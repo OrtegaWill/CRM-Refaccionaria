@@ -42,6 +42,8 @@ export const patronesProhibidosEnUi = [
       '@fiscal/*',
       '@taller',
       '@taller/*',
+      '@portal',
+      '@portal/*',
       '**/bibliotecas/pos/**',
       '**/bibliotecas/terceros/**',
       '**/bibliotecas/catalogo/**',
@@ -53,6 +55,7 @@ export const patronesProhibidosEnUi = [
       '**/bibliotecas/reportes/**',
       '**/bibliotecas/fiscal/**',
       '**/bibliotecas/taller/**',
+      '**/bibliotecas/portal/**',
     ],
     message:
       'La biblioteca ui no puede importar de la aplicación ni de módulos de negocio (regla dura 2).',
@@ -64,6 +67,51 @@ export const patronSalirDeUi = {
   group: ['../../*', '../../**'],
   message: 'Una ruta relativa no puede salir de la biblioteca ui.',
 };
+
+/**
+ * Separación de la sucursal y el portal central (IT-635): son dos aplicaciones. La de la sucursal no importa el portal y
+ * el portal no arranca con la sesión, la autorización ni la identidad de PC de la sucursal.
+ */
+export const patronesProhibidosEnAplicacion = [
+  {
+    group: [
+      '@portal',
+      '@portal/*',
+      '**/bibliotecas/portal',
+      '**/bibliotecas/portal/**',
+      '**/portal/src/**',
+    ],
+    message: 'La aplicación de la sucursal no importa el portal central (IT-635).',
+  },
+];
+/**
+ * Lo que el portal no importa de nucleo, por alias y por ruta relativa (SPEC-SYN-003 §6, IT-641).
+ * `formato` sigue permitido (D1); el barril relativo se cierra con regex (D2): `**\/nucleo` cerraría también `formato`.
+ */
+export const patronesProhibidosEnPortal = [
+  {
+    group: [
+      '@nucleo/sesion/*',
+      '@nucleo/autorizacion/*',
+      '@nucleo/dispositivo/*',
+      '@nucleo/actualizacion/*',
+      '**/nucleo/sesion',
+      '**/nucleo/sesion/**',
+      '**/nucleo/autorizacion',
+      '**/nucleo/autorizacion/**',
+      '**/nucleo/dispositivo',
+      '**/nucleo/dispositivo/**',
+      '**/nucleo/actualizacion',
+      '**/nucleo/actualizacion/**',
+      '**/aplicacion/**',
+    ],
+    message: 'El portal no arranca con la sesión ni la autorización de la sucursal (IT-635).',
+  },
+  {
+    regex: '(^|/)nucleo(/index)?$',
+    message: 'El portal no importa el barril de nucleo por ruta relativa (IT-641).',
+  },
+];
 
 export default defineConfig([
   { ignores: ['dist/**', '.angular/**', 'node_modules/**', 'herramientas/**'] },
@@ -103,6 +151,24 @@ export default defineConfig([
       'no-restricted-imports': [
         'error',
         { patterns: [...patronesProhibidosEnUi, patronSalirDeUi] },
+      ],
+    },
+  },
+  {
+    files: ['aplicacion/**/*.ts', 'bibliotecas/nucleo/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: patronesProhibidosEnAplicacion }] },
+  },
+  {
+    files: ['portal/**/*.ts', 'bibliotecas/portal/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: '@nucleo', message: 'El portal no importa el barril de nucleo (IT-635).' },
+          ],
+          patterns: patronesProhibidosEnPortal,
+        },
       ],
     },
   },

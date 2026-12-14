@@ -115,6 +115,13 @@ export const routes: Routes = [
         canActivate: [guardiaDePermiso(PERMISO_MODULOS, 'core002', aAdministracion)],
         loadComponent: () => import('./administracion/modulos/modulos').then((m) => m.Modulos),
       },
+      // IT-630 (SPEC-SYN-004 §8).
+      {
+        path: 'licencia',
+        title: 'Licencia',
+        canActivate: [guardiaDePermiso(PERMISO_PARAMETROS, 'core002', aAdministracion)],
+        loadComponent: () => import('./administracion/licencia/licencia').then((m) => m.Licencia),
+      },
       // IT-073: configuración fiscal, detrás de la bandera `fis` (apagada: no coincide).
       ...rutasFiscalDeAdministracion,
     ],

@@ -5,7 +5,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Catalogo (cat): lo que declara el módulo para las pruebas que cuentan (IT-037).</summary>
 public sealed record CuentasDeCatalogo() : CuentasDelModulo(
     "cat",
-    Rutas: 46,
+    Rutas: 47,
     Permisos: 8,
     Migraciones: [
         "0001_conceptos_clasificaciones_precios:00e5b694836e",

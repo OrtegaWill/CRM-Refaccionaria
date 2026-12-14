@@ -115,6 +115,9 @@ public sealed record LatidoDeSucursal(
     int Epoca, string? Version, long SecuenciaActual, long Pendientes, IReadOnlyList<VersionActiva>? Versiones, DateTimeOffset Reloj, JsonElement? Disco, JsonElement? Respaldo,
     IReadOnlyList<VersionRechazada>? Rechazadas = null);
 
+/// <summary>Resultado del latido en el central: la respuesta, o el rechazo (409 <c>syn.lote.epoca</c>) sin entregar órdenes ni cambios (IT-618).</summary>
+public sealed record ResultadoDelLatido(RespuestaDeLatido? Respuesta, RechazoDeLote? Rechazo);
+
 public sealed record RespuestaDeLatido(
     DateTimeOffset HoraCentral, long RecibidoHasta, long AplicadoHasta, long PurgableHasta, IReadOnlyList<VersionActiva> VersionesDisponibles, bool HayCambios,
     IReadOnlyList<object> Ordenes, object? Licencia);
@@ -197,6 +200,8 @@ public sealed class RecibirEventos(
             return Rechazo(new RechazoDeLote(403, ErroresSincronizacion.IdentidadDistinta()));
         }
 
+        // Época vigente más uno: el servidor se restauró y la adopta (§8.9 punto 2; IT-618). Menor o salto mayor: 409 al comparar dentro de la recepción.
+        await EpocaDelCentral.AdoptarSiSigueAsync(operacion, identidad, lote.Epoca, ahora, cancelacion);
         var respuesta = (await operacion.EjecutarAsync(async ct => Resultado.Correcto(await RecibirAsync(identidad, lote, ahora, ct)), cancelacion)).Valor;
         if (respuesta.Rechazo is null)
         {
@@ -233,9 +238,10 @@ public sealed class RecibirEventos(
             return Rechazo(new RechazoDeLote(422, ErroresSincronizacion.VersionNoSoportada(), VersionMinima: minima));
         }
 
-        if (lote.Epoca != identidad.Epoca)
+        var vigente = await EpocaDelCentral.VigenteAsync(sql, identidad, ct);
+        if (lote.Epoca != vigente)
         {
-            return Rechazo(new RechazoDeLote(409, ErroresSincronizacion.LoteDeOtraEpoca(), EpocaVigente: identidad.Epoca));
+            return Rechazo(new RechazoDeLote(409, ErroresSincronizacion.LoteDeOtraEpoca(), EpocaVigente: vigente));
         }
 
         if (lote.Desde > estado.Recibido + 1)
@@ -250,7 +256,8 @@ public sealed class RecibirEventos(
                 "SELECT COUNT(*) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND epoca = @ep AND secuencia = @secuencia AND id = @idBinario "
                 + "AND resumen = UNHEX(SHA2(CAST(" + NormalizadoCon("@") + " AS CHAR), 256))",
                 ct, [("@s", identidad.SucursalId), ("@ep", lote.Epoca), ("@idBinario", repetido.Id), .. Parametros(repetido, "")]);
-            if (igual != 1)
+            // Un repetido que en su primera llegada se confirmó como ya recibido en otra época (punto 6) no tiene fila en esta secuencia.
+            if (igual != 1 && !(await SecuenciaLibreAsync(sql, identidad, repetido, ct) && await YaRecibidoEnOtroLugarAsync(sql, identidad, repetido, ct)))
             {
                 return Rechazo(new RechazoDeLote(409, ErroresSincronizacion.SecuenciaUsada()));
             }
@@ -262,15 +269,21 @@ public sealed class RecibirEventos(
             return new RespuestaDeRecepcion(new ConfirmacionDeLote(estado.Recibido, estado.Aplicado, estado.Purgable), null);
         }
 
-        // Un id que ya llegó con otra secuencia es otro evento con la misma identidad.
+        // Un id que ya llegó con otra época o secuencia: si es el mismo evento (mismo contenido, de esta sucursal), es un pendiente del respaldo que
+        // la sucursal renumeró al restaurar (§8.9; IT-618, punto 6) y se confirma sin guardarlo otra vez; si no, es otro evento con la misma identidad.
         var ids = string.Join(", ", nuevos.Select((_, i) => "@i" + i.ToString(CultureInfo.InvariantCulture)));
-        if (await sql.ContarAsync(
-                "SELECT COUNT(*) FROM syn_bandeja_entrada WHERE id IN (" + ids + ")", ct, [.. nuevos.Select((e, i) => ("@i" + i.ToString(CultureInfo.InvariantCulture), (object?)e.Id))]) > 0)
+        var existentes = (await sql.ListarAsync(
+            "SELECT id FROM syn_bandeja_entrada WHERE id IN (" + ids + ")", l => l.GetGuid(0), ct,
+            [.. nuevos.Select((e, i) => ("@i" + i.ToString(CultureInfo.InvariantCulture), (object?)e.Id))])).ToHashSet();
+        foreach (var existente in nuevos.Where(e => existentes.Contains(e.Id)))
         {
-            return Rechazo(new RechazoDeLote(409, ErroresSincronizacion.SecuenciaUsada()));
+            if (!await YaRecibidoEnOtroLugarAsync(sql, identidad, existente, ct))
+            {
+                return Rechazo(new RechazoDeLote(409, ErroresSincronizacion.SecuenciaUsada()));
+            }
         }
 
-        foreach (var grupo in nuevos.Chunk(FilasPorInsercion))
+        foreach (var grupo in nuevos.Where(e => !existentes.Contains(e.Id)).Chunk(FilasPorInsercion))
         {
             await InsertarAsync(sql, identidad, grupo, ahora, ct);
         }
@@ -281,6 +294,21 @@ public sealed class RecibirEventos(
             ct, ("@hasta", hasta), ("@ep", lote.Epoca), ("@ahora", ahora), ("@s", identidad.SucursalId));
         return new RespuestaDeRecepcion(new ConfirmacionDeLote(hasta, estado.Aplicado, estado.Purgable), null);
     }
+
+    private static async Task<bool> SecuenciaLibreAsync(ComandosSql sql, IdentidadDelEnlace identidad, SobreDeEnlace e, CancellationToken ct) =>
+        await sql.ContarAsync(
+            "SELECT COUNT(*) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND epoca = @ep AND secuencia = @sec", ct, ("@s", identidad.SucursalId), ("@ep", e.Epoca), ("@sec", e.Secuencia)) == 0;
+
+    /// <summary>
+    /// El mismo evento ya está guardado en otra época o secuencia de esta sucursal: mismo <c>id</c> y mismo resumen cuando se calcula con la época y la
+    /// secuencia con que llegó la primera vez (las únicas partes del sobre que la renumeración cambia).
+    /// </summary>
+    private static async Task<bool> YaRecibidoEnOtroLugarAsync(ComandosSql sql, IdentidadDelEnlace identidad, SobreDeEnlace e, CancellationToken ct) =>
+        await sql.ContarAsync(
+            "SELECT COUNT(*) FROM syn_bandeja_entrada b WHERE b.id = @idBinario AND b.sucursal_id = @s AND NOT (b.epoca = @epocaLlegada AND b.secuencia = @secuenciaLlegada) "
+            + "AND b.resumen = UNHEX(SHA2(CAST(" + NormalizadoCon("@").Replace("'epoca', @epoca", "'epoca', b.epoca", StringComparison.Ordinal)
+                .Replace("'secuencia', @secuencia", "'secuencia', b.secuencia", StringComparison.Ordinal) + " AS CHAR), 256))",
+            ct, [("@idBinario", e.Id), ("@s", identidad.SucursalId), ("@epocaLlegada", e.Epoca), ("@secuenciaLlegada", e.Secuencia), .. Parametros(e, "")]) == 1;
 
     private static async Task InsertarAsync(ComandosSql sql, IdentidadDelEnlace identidad, SobreDeEnlace[] grupo, DateTimeOffset ahora, CancellationToken ct)
     {
@@ -334,7 +362,7 @@ public sealed class RecibirLatido(
 {
     public const string AccionDesfase = "desfase_reloj";
 
-    public async Task<RespuestaDeLatido> EjecutarAsync(IdentidadDelEnlace identidad, LatidoDeSucursal latido, CancellationToken cancelacion)
+    public async Task<ResultadoDelLatido> EjecutarAsync(IdentidadDelEnlace identidad, LatidoDeSucursal latido, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(identidad);
         ArgumentNullException.ThrowIfNull(latido);
@@ -342,10 +370,21 @@ public sealed class RecibirLatido(
         await EstadoDeLaSucursal.AsegurarAsync(operacion, identidad, ahora, cancelacion);
         var desfase = (int)Math.Round((latido.Reloj - ahora).TotalSeconds, MidpointRounding.AwayFromZero);
         var marca = Math.Abs(desfase) > opciones.Value.DesfaseMaximoSegundos;
+        await EpocaDelCentral.AdoptarSiSigueAsync(operacion, identidad, latido.Epoca, ahora, cancelacion);
         return (await operacion.EjecutarAsync(
             async ct =>
             {
                 var sql = new ComandosSql(operacion);
+
+                // Época (§8.9 punto 2; IT-618): la fila de la sucursal primero, como la recepción y la adopción; un servidor viejo no guarda nada ni recibe
+                // órdenes ni cambios.
+                _ = await sql.ListarAsync("SELECT epoca FROM syn_estado_sucursal WHERE sucursal_id = @s FOR UPDATE", l => l.GetInt32(0), ct, ("@s", identidad.SucursalId));
+                var vigente = await EpocaDelCentral.VigenteAsync(sql, identidad, ct);
+                if (latido.Epoca != vigente)
+                {
+                    return Resultado.Correcto(new ResultadoDelLatido(null, new RechazoDeLote(409, ErroresSincronizacion.LoteDeOtraEpoca(), EpocaVigente: vigente)));
+                }
+
                 _ = await sql.EjecutarAsync(
                     "UPDATE syn_estado_sucursal SET ultimo_latido_en = @ahora, ultima_llamada_en = @ahora, version_aplicacion = @version, secuencia_actual = @secuencia, "
                     + "pendientes = @pendientes, disco = @disco, respaldo = @respaldo, desfase_segundos = @desfase, marca_desfase = @marca, actualizado_en = @ahora WHERE sucursal_id = @s",
@@ -366,7 +405,7 @@ public sealed class RecibirLatido(
                 var disponibles = await VersionesDelLatido.RegistrarAsync(sql, identidad, latido, ahora, ct);
                 // Cambios y órdenes (SYN-06, IT-584): solo los de la sucursal y la empresa del token.
                 var (hayCambios, ordenes) = await CambiosYOrdenesDelLatido.LeerAsync(sql, identidad, cambiosYOrdenes.Value.OrdenesPorLatido, ahora, ct);
-                return Resultado.Correcto(new RespuestaDeLatido(ahora, estado.Recibido, estado.Aplicado, estado.Purgable, disponibles, hayCambios, ordenes, null));
+                return Resultado.Correcto(new ResultadoDelLatido(new RespuestaDeLatido(ahora, estado.Recibido, estado.Aplicado, estado.Purgable, disponibles, hayCambios, ordenes, null), null));
             },
             cancelacion)).Valor;
     }

@@ -332,3 +332,111 @@ export interface DatosDeExcedeSaldo {
   readonly documentoPorCobrarId?: string;
   readonly saldo?: number;
 }
+
+// ---- saldos a favor de proveedor (IT-631; SPEC-FIN-002 §5.2, contrato de `SaldosFavorProveedor.cs`) ----
+
+/** Una fila del libro del saldo a favor: la aplicación a un documento (`aplicacion`) o su reversa (`reversa`, con `compensaAId`). */
+export interface AplicacionDeSaldoFavorProveedor {
+  readonly id: string;
+  readonly tipo: 'aplicacion' | 'reversa';
+  readonly operacionId: string;
+  readonly saldoFavorId: string;
+  readonly documentoPorPagarId: string;
+  readonly folioProveedor: string;
+  readonly proveedorId: string;
+  readonly importe: number;
+  /** Los saldos de ahora, del servidor. */
+  readonly saldoFavor: number;
+  readonly saldoDocumento: number;
+  readonly creadoEn: string;
+  /** Solo en una `aplicacion`. */
+  readonly estado?: 'vigente' | 'revertida';
+  readonly compensaAId?: string;
+  readonly reversaId?: string;
+}
+
+/** Saldo a favor de un proveedor (nace de una nota de crédito de Compras). Importe, aplicado y saldo son del servidor. */
+export interface SaldoFavorProveedor {
+  readonly id: string;
+  readonly proveedorId: string;
+  readonly proveedor: Persona;
+  readonly origen: { readonly tipo: string; readonly id: string };
+  readonly importe: number;
+  readonly aplicado: number;
+  readonly saldo: number;
+  readonly estado: string;
+  readonly sucursalId: string;
+  readonly version: number;
+  readonly creadoEn: string;
+  /** Solo en el detalle (`GET /{id}`). */
+  readonly aplicaciones?: readonly AplicacionDeSaldoFavorProveedor[];
+}
+
+export interface ConsultaDeSaldosFavorProveedor {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly proveedorId?: string | null;
+  readonly conSaldo?: boolean | null;
+}
+
+/** Cuerpo de `POST /fin/saldos-favor-proveedor/aplicar`. Ningún saldo viaja. */
+export interface PeticionDeAplicarSaldoFavorProveedor {
+  readonly operacionId: string;
+  readonly saldoFavorId: string;
+  readonly documentoPorPagarId: string;
+  readonly importe: number;
+}
+
+/** Cuerpo de `POST /fin/saldos-favor-proveedor/aplicaciones/{id}/revertir`. Total: sin importe ni versión. */
+export interface PeticionDeReversaDeSaldoFavorProveedor {
+  readonly operacionId: string;
+  readonly motivoId: string;
+}
+
+// ---- estado de cuenta del proveedor (IT-636; SPEC-FIN-002 §5.2, AC-V1B-17) ----
+
+export type TipoDeMovimientoDeProveedor =
+  'cargo' | 'pago' | 'saldoFavor' | 'cancelacion' | 'reversa';
+
+export interface MovimientoDeCuentaProveedor {
+  /** Instante en UTC (hora de alta del documento o de la fila del libro). */
+  readonly fecha: string;
+  /** El servidor puede agregar tipos: uno desconocido se enseña tal cual. */
+  readonly tipo: TipoDeMovimientoDeProveedor | string;
+  readonly documento: { readonly id: string; readonly folio: string };
+  /** Folio del pago o, si no es un pago, el tipo de origen (`com.documento_proveedor`, …). */
+  readonly referencia?: string | null;
+  readonly cargo: number;
+  readonly abono: number;
+  /** Saldo corrido que dijo el servidor: la pantalla no lo recalcula. */
+  readonly saldo: number;
+}
+
+export interface DocumentoAbiertoPorPagar {
+  readonly id: string;
+  readonly folioProveedor: string;
+  readonly fechaDocumento: string;
+  readonly importe: number;
+  readonly saldo: number;
+  readonly vence: string;
+  readonly diasVencido: number;
+  readonly fechaProgramada: string | null;
+}
+
+export interface EstadoDeCuentaProveedor {
+  readonly proveedor: Persona;
+  readonly moneda: string;
+  readonly desde?: string | null;
+  readonly hasta?: string | null;
+  readonly saldoInicial: number;
+  readonly movimientos: readonly MovimientoDeCuentaProveedor[];
+  readonly saldoFinal: number;
+  readonly documentosAbiertos: readonly DocumentoAbiertoPorPagar[];
+  readonly saldosFavor: { readonly saldo: number };
+}
+
+/** Periodo como instantes (D1 de IT-636): el servidor compara `fecha >= desde` y `fecha < hasta`. */
+export interface PeriodoDeEstadoDeCuentaProveedor {
+  readonly desde?: string | null;
+  readonly hasta?: string | null;
+}

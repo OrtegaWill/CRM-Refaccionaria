@@ -19,6 +19,9 @@ public sealed class InventariosModulo : IModulo
     {
         RegistrarParaElCentral(servicios);
         servicios.AddHostedService<TareasPeriodicasDeInventarios>();
+
+        // Flujo de cambios del central (SPEC-SYN-002 §8.8; IT-617): la sucursal guarda la existencia en red de las demás.
+        servicios.AddScoped<IAplicadorDeCambio, AplicadorDeCambiosDeInventarios>();
     }
 
     /// <summary>

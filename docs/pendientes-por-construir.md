@@ -62,4 +62,8 @@
 - La sesión de emergencia se ata a un `dispositivoId` que envía el cliente y no es secreto: la ficha de rutas debe exigir prueba de posesión o aceptar el riesgo de forma explícita.
 - Quien da de alta la credencial de emergencia conoce la contraseña (D4): lo confirma Ortega.
 
-- Pruebas que aún cuentan consultas con el contador global `Com_select` (posible inestabilidad, tras IT-629): PreciosPorLote, Taller/SeguridadYVolumen y Sincronizacion/BandejaAlFinal. Pasarlas a `Base/OrdenesDeLaPeticion.cs` cuando entre el PR 457.
+- Conteo con el contador global `Com_select`: solo faltaba Taller/SeguridadYVolumen (IT-632). PreciosPorLote cuenta en proceso y BandejaAlFinal no cuenta consultas: no requieren cambio.
+
+- IT-635 montó la web del portal (solo desarrollo, puerto del central 5090). Falta: que el central sirva los archivos, conservar la marca al recargar y prohibir en eslint que el portal importe la sesión de la sucursal por ruta relativa.
+
+- Tras IT-609 (PR 453): al desplegar, actualizar el central antes que las sucursales (un central anterior rechaza la línea base con «syn»). Una sucursal que ya envió su línea base no manda sus PCs activas hasta que se suspendan o revoquen y reactiven (D3): para usar emergencia en ellas hará falta una ficha de reenvío de PCs.

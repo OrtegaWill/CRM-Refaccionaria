@@ -1,6 +1,10 @@
 /** Textos de los errores de CORE que se presentan por estado HTTP y no por la administración (P-19). */
 export const MENSAJES_CORE: Readonly<Record<string, string>> = {
   'core.archivo.entidad_no_permitida': 'Ese tipo de registro no admite archivos.',
+  'core.licencia.no_valida':
+    'El archivo de licencia no es válido. La licencia instalada no cambió.',
+  'core.licencia.numero_anterior':
+    'El archivo no sustituye a la licencia instalada: el número solo sube. La instalada no cambió.',
   'core.sesion.credenciales_o_acceso_no_validos': 'Credenciales o acceso no válidos.',
   'core.sesion.no_valida': 'La sesión no es válida o venció. Inicia sesión de nuevo.',
   'core.usuario.bloqueo_puesto_por_administrador':

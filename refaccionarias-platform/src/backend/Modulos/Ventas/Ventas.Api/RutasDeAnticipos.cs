@@ -5,6 +5,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
 using Plataforma.Ventas.Aplicacion;
 using Plataforma.Ventas.Contratos;
 using Plataforma.Ventas.Dominio;
@@ -21,8 +22,8 @@ internal static class RutasDeAnticipos
     {
         grupo.MapGet("/anticipos", ListarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).LecturaHistorica();
         grupo.MapGet("/anticipos/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).LecturaHistorica();
-        grupo.MapPost("/anticipos/{id:guid}/aplicar", AplicarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).Idempotente();
-        grupo.MapPost("/anticipos/{id:guid}/devolver", DevolverAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).Idempotente();
+        grupo.MapPost("/anticipos/{id:guid}/aplicar", AplicarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).SuspendibleEnEmergencia().Idempotente();
+        grupo.MapPost("/anticipos/{id:guid}/devolver", DevolverAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).SuspendibleEnEmergencia().Idempotente();
     }
 
     private static IResult Falla(HttpContext http, ErrorRegla error) =>

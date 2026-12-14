@@ -132,7 +132,7 @@ export interface DatosDeComprobantePanel {
         />
       } @else if (puedeCambiar() && c.estado === 'timbrado') {
         <div class="acciones">
-          @if (c.tipo === 'ingreso') {
+          @if (c.tipo === 'ingreso' && !amparaVarias()) {
             <button uiBoton type="button" data-abrir-sustituir (click)="abrir('sustituir')">
               Corregir y sustituir
             </button>
@@ -147,6 +147,12 @@ export interface DatosDeComprobantePanel {
             Cancelar comprobante
           </button>
         </div>
+        @if (c.tipo === 'ingreso' && amparaVarias()) {
+          <p class="ayuda" data-consolidado-sin-sustituir>
+            Este comprobante ampara varias ventas y no se corrige con un sustituto: cancélalo y
+            vuelve a facturar.
+          </p>
+        }
       }
     } @else if (!error()) {
       <ui-esqueleto tipo="lineas" [cantidad]="6" texto="Cargando el comprobante" />
@@ -169,6 +175,13 @@ export class ComprobantePanel {
   /** Cancelar y sustituir se deciden con el permiso de la sesión y el estado; el servidor es la autoridad. */
   protected readonly puedeCambiar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_FIS.cancelar),
+  );
+
+  /** IT-624: un consolidado que ampara activamente más de una venta no se sustituye (SPEC-VEN-004 §5); solo cuentan las filas `ampara` activas. */
+  protected readonly amparaVarias = computed(
+    () =>
+      (this.comprobante()?.documentos ?? []).filter((d) => d.papel === 'ampara' && d.activo)
+        .length > 1,
   );
 
   protected readonly atencion = signal<ModoDeAtencion | null>(null);

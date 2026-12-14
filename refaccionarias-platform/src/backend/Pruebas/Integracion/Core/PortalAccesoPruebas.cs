@@ -37,7 +37,9 @@ internal sealed class NavegadorDePortal(TestServer servidor, string origen = "19
             c.Request.Method = metodo;
             c.Request.Scheme = "https";
             c.Request.Host = new Microsoft.AspNetCore.Http.HostString("central.prueba.invalid");
-            c.Request.Path = "/api/v1/portal" + ruta;
+            var consulta = ruta.IndexOf('?', StringComparison.Ordinal);
+            c.Request.Path = "/api/v1/portal" + (consulta < 0 ? ruta : ruta[..consulta]);
+            c.Request.QueryString = consulta < 0 ? Microsoft.AspNetCore.Http.QueryString.Empty : new Microsoft.AspNetCore.Http.QueryString(ruta[consulta..]);
             c.Connection.RemoteIpAddress = IPAddress.Parse(Origen);
             c.Request.Headers.UserAgent = "NavegadorFicticio/1.0";
             if (ReenviadoPor is not null)

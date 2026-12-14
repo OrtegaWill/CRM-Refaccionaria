@@ -77,6 +77,8 @@ export interface LineaCalculada {
   readonly cantidad: number;
   readonly listaPrecioId?: string;
   readonly precioLista: number;
+  /** De dónde salió el precio de lista: solo `sucursal` se marca en pantalla (SPEC-CAT-002 §5). */
+  readonly origenPrecio?: 'empresa' | 'sucursal' | null;
   readonly descuentos?: readonly CandidatoDeDescuento[];
   readonly descuento: DescuentoElegido;
   readonly precioAplicado: number;
@@ -193,6 +195,7 @@ export interface LineaDeDetalle {
   readonly unidad: UnidadDeLinea;
   readonly cantidad: number;
   readonly precioLista: number;
+  readonly origenPrecio?: 'empresa' | 'sucursal' | null;
   readonly descuento: DescuentoElegido;
   readonly precioAplicado: number;
   readonly base: number;

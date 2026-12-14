@@ -74,6 +74,8 @@ public sealed class ReportesModulo : IModulo
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeOportunidadesPorEtapa(p.GetRequiredService<Plataforma.Terceros.Contratos.IConsultasSeguimiento>(), p.GetRequiredService<Plataforma.Core.Contratos.IConfiguracionDeEmpresa>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeClientesSinCompra(p.GetRequiredService<Plataforma.Terceros.Contratos.IConsultasSeguimiento>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeActividadesPorVencer(p.GetRequiredService<Plataforma.Terceros.Contratos.IConsultasSeguimiento>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+        // Indicadores de taller V1 (IT-638, SPEC-REP-002 §5.3); IConsultasTaller es opcional.
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeReingresosPorGarantia(p.GetService<Plataforma.Taller.Contratos.IConsultasTaller>()));
         // Caja y cartera (IT-056 parte 2).
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCortes(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IResolucionesParaReportes>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCobros(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IFormasDePago>()));

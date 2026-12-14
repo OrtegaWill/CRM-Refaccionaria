@@ -25,6 +25,7 @@ import { PERMISOS_FIS } from '../fiscal/permisos';
 import { DatosDeFormularioDeReceptor, FormularioDeReceptor } from '../fiscal/receptor-formulario';
 import { FichaCondiciones } from './ficha-condiciones';
 import { FichaContactos } from './ficha-contactos';
+import { FichaDuplicados } from './ficha-duplicados';
 import { FichaDirecciones } from './ficha-direcciones';
 import { FichaHistorial } from './ficha-historial';
 import { DatosDeEdicionDeTercero, TerceroEdicion } from './tercero-edicion';
@@ -41,6 +42,7 @@ import { ROLES } from './tercero-formulario';
   selector: 'app-tercero-ficha',
   imports: [
     ArchivosDeEntidad,
+    FichaDuplicados,
     Aviso,
     Boton,
     FichaCondiciones,
@@ -216,6 +218,9 @@ import { ROLES } from './tercero-formulario';
             @case ('historial') {
               <app-ficha-historial [terceroId]="t.id" />
             }
+            @case ('duplicados') {
+              <app-ficha-duplicados [terceroId]="t.id" />
+            }
             @case ('seguimiento') {
               <app-seguimiento-del-tercero [terceroId]="t.id" [terceroNombre]="t.nombre" />
             }
@@ -278,6 +283,11 @@ export class TerceroFicha {
       puedeLeerCrm(this.sesion.permisos()) &&
       moduloAdmitido(this.sesion.modulosDeLaPc(), 'crm'),
   );
+  /** IT-637: posibles duplicados exige `ter.tercero.crear` y no aplica al público en general (DEC-265 D1). */
+  protected readonly puedeDuplicados = computed(
+    () =>
+      tienePermiso(this.sesion.permisos(), PERMISOS_TER.crear) && !this.tercero()?.esPublicoGeneral,
+  );
   protected readonly pestanas = computed<Pestana[]>(() => [
     { clave: 'datos', etiqueta: 'Datos' },
     { clave: 'contactos', etiqueta: 'Contactos' },
@@ -287,6 +297,7 @@ export class TerceroFicha {
     // Llevan datos personales: ver y subir exigen `ter.tercero.editar` (SPEC-CORE-002 §5.1, DEC-125).
     ...(this.puedeEditar() ? [{ clave: 'documentos', etiqueta: 'Documentos' }] : []),
     { clave: 'historial', etiqueta: 'Historial' },
+    ...(this.puedeDuplicados() ? [{ clave: 'duplicados', etiqueta: 'Duplicados' }] : []),
     ...(this.puedeSeguimiento() ? [{ clave: 'seguimiento', etiqueta: 'Seguimiento' }] : []),
   ]);
 

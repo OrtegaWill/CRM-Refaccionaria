@@ -147,6 +147,24 @@ public sealed class ConsultasTaller(ComandosSql sql, IPeriodosDeReporte periodos
         return new CumplimientoDeFechas(aTiempo, conFecha, conFecha == 0 ? null : (decimal)aTiempo / conFecha);
     }
 
+    public async Task<ReingresosPorGarantia> ReingresosPorGarantiaAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        ArgumentNullException.ThrowIfNull(periodo);
+        if (alcance.SucursalIds.Count == 0)
+        {
+            return new ReingresosPorGarantia(0, 0);
+        }
+
+        var reingresos = await sql.ContarAsync(
+            $"SELECT COUNT(*) FROM tal_orden o WHERE {Del(alcance, "o")} AND o.tipo = 'garantia' AND o.estado <> 'cancelada' AND o.creado_en >= @ini AND o.creado_en < @fin{Propias(alcance)}",
+            cancelacion, [.. Parametros(alcance, periodo)]);
+        var entregadas = await sql.ContarAsync(
+            $"SELECT COUNT(*) FROM tal_orden o WHERE {Del(alcance, "o")} AND o.entregada_en >= @ini AND o.entregada_en < @fin{Propias(alcance)}",
+            cancelacion, [.. Parametros(alcance, periodo)]);
+        return new ReingresosPorGarantia(reingresos, entregadas);
+    }
+
     private static DateTimeOffset? PromesaAnterior(string detalle)
     {
         var json = JsonElement.Parse(detalle);

@@ -163,6 +163,19 @@ for caso in TERM:padre HUP:padre INT:padre INT:grupo; do
   [ ! -d "$T/tmp-$n" ] && [ ! -d "$T/padre-$n" ] || falla "IT-093: tras $senal al $destino quedaron temporales"
   pasa "IT-093: ante $senal al $destino el instalador termina, vacía la base y no quedan temporales (código $rc)"
 done
+# IT-628: la segunda señal llega ya dentro de la limpieza, antes de ignorar_senales (la carrera de Ctrl+C al grupo, que hace que terminar_hijo le mande
+# TERM a un instalador que ya está saliendo por INT). Determinista: la trampa EXIT se manda TERM a sí misma y luego corre salida_del_instalador
+# con el código de salida original ("set +e" para que "(exit r)" no termine ahí).
+admin -e "CREATE TABLE \`$B\`.a_medias (id INT)"
+mkdir -p "$T/tmp-segunda"; cp "$T/mig-senal.cnf" "$T/tmp-segunda/migracion.cnf"; chmod 600 "$T/tmp-segunda/migracion.cnf"
+rc=0
+LIB="$LIB" TMP_MYSQL="$T/tmp-segunda" MY_MIG="$T/tmp-segunda/migracion.cnf" CLIENTE_MYSQL="$MY" BASE="$B" \
+  bash -c 'set -euo pipefail; . "$LIB"; BASE_CARGADA=1; atrapar_senales
+    trap '"'"'r=$?; kill -s TERM $$; set +e; (exit "$r"); salida_del_instalador'"'"' EXIT; kill -s INT $$; sleep 5' || rc=$?
+[ "$rc" -ne 0 ] || falla "IT-628: tras una segunda señal en la limpieza el guion terminó como si todo hubiera salido bien"
+base_vacia "$T/admin.cnf" "$MY" "$B" || falla "IT-628: una segunda señal durante la limpieza cortó el vaciado y la base quedó cargada"
+[ ! -d "$T/tmp-segunda" ] || falla "IT-628: una segunda señal durante la limpieza dejó los temporales con credenciales"
+pasa "IT-628: una segunda señal durante la limpieza no la corta: la base se vacía y no quedan temporales (código $rc)"
 grep -q '^correr_hijo "\$PAQUETE/instalar.sh" ' "$INSTALADOR/linux/restaurar.sh" || falla "IT-093: restaurar.sh no corre el instalador con correr_hijo"
 for g in instalar restaurar respaldo; do
   grep -q '^atrapar_senales' "$INSTALADOR/linux/$g.sh" || falla "IT-093: $g.sh no atrapa las señales"

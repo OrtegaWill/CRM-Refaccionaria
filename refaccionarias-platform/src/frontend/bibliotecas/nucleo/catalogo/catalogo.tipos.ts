@@ -474,3 +474,25 @@ export interface RespuestaDePrecioDeSucursal {
   readonly precioEmpresa: number;
   readonly rango: RangoDePrecio;
 }
+
+/** Por qué un precio de sucursal no se aplicaría (SPEC-CAT-002 §6, DV2-12; IT-607). */
+export type MotivoFueraDePolitica = 'sinPolitica' | 'sinPrecioEmpresa' | 'fueraDeRango';
+
+/**
+ * Un precio de sucursal abierto o programado que, en `evaluadoEn` (hoy, o su inicio si es futuro), no se aplicaría:
+ * en la venta se usa el de la empresa. No se edita ni se borra. `precioEmpresa` y `rango` son nulos cuando no hay de
+ * dónde sacarlos. Sin costo. Solo trae el id de la lista.
+ */
+export interface PrecioFueraDePolitica {
+  readonly id: string;
+  readonly conceptoId: string;
+  readonly listaPrecioId: string;
+  readonly importe: number;
+  readonly vigenteDesde: string;
+  readonly vigenteHasta: string | null;
+  readonly evaluadoEn: string;
+  readonly precioEmpresa: number | null;
+  readonly rango: RangoDePrecio | null;
+  readonly motivo: MotivoFueraDePolitica;
+  readonly concepto: { readonly codigo: string; readonly nombre: string };
+}

@@ -46,6 +46,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 - Las llaves únicas de negocio incluyen la columna de aislamiento (`empresa_id` o `sucursal_id`).
 - Restricciones de verificación para: cantidades positivas en movimientos, sentido válido, estados dentro de su lista, `autorizada <= presupuestada`, `consumida <= autorizada`.
 - `precio_origen` de `ven_documento_linea` y `ven_cotizacion_linea` (`ven/0016`, IT-603): nulo, `empresa` o `sucursal` (`ck_ven_documento_linea_precio_origen`, `ck_ven_cotizacion_linea_precio_origen`); las filas anteriores quedan nulas.
+- Portal central (`core/0026`, IT-614): `core_invitacion.tipo` admite `operador` y `organizacion`; `core_acceso_portal.administra_organizacion` (0/1, nunca junto con `es_operador`, `ck_core_acceso_portal_administra_organizacion`) marca al administrador de la organización, que alcanza todas sus empresas y sucursales.
+- `precio_origen` de `tal_orden_linea` y `tal_presupuesto_linea` (`tal/0011`, IT-619): nulo, `empresa` o `sucursal` (`ck_tal_orden_linea_precio_origen`, `ck_tal_presupuesto_linea_precio_origen`); las filas anteriores, el cargo por diagnóstico y el convenido sin precio en la lista quedan nulos. La copia firme lo lleva al documento del cierre.
 - `unidad_identificador` y `unidad_descripcion` de `ven_cotizacion` (`ven/0017`, IT-608): copia de la unidad al cotizar (BR-VEN-007), nulas sin unidad; las filas anteriores no se rellenan.
 - Las reglas que cruzan filas (saldo igual a la suma de movimientos) no son restricciones de base: las garantiza la aplicación en la transacción y las comprueba la verificación diaria.
 
@@ -109,8 +111,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `com_recepcion`, `com_devolucion`, `com_compra` | `id` (`recepcionId`, `devolucionId`, `compraId`, que genera la terminal) y `sucursal_id, folio_serie, folio_numero` | Un reintento con otra clave responde 409 |
 | `ter_unidad_propietario` | Un propietario vigente por unidad | BR-TER-004 |
 | `cat_concepto` | `empresa_id, codigo` | BR-CAT-001 |
-| `cat_politica_precio_sucursal` | `empresa_id, lista_precio_id, alcance` (generada: la categoría o «lista» si es nula) | SPEC-CAT-002 §4 |
-| `cat_precio_sucursal` | Un abierto y un inicio activo por `sucursal_id, concepto_id, lista_precio_id` (columnas generadas) | SPEC-CAT-002 §4 y §8 |
+| `cat_politica_precio_sucursal` | `empresa_id, lista_precio_id, alcance` (generada: la categoría o «lista» si es nula). Viaja en la versión «empresa» (lista `politicas`, IT-607) | SPEC-CAT-002 §4 |
+| `cat_precio_sucursal` | Un abierto y un inicio activo por `sucursal_id, concepto_id, lista_precio_id` (columnas generadas). Sube por su evento y en la línea base de su sucursal, nunca en la versión; en el central `creado_por` queda nulo (IT-607) | SPEC-CAT-002 §4 y §8 |
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
 | `syn_sucursal_enlace` | Un enlace no revocado por sucursal (columna generada `sucursal_vigente`) | SPEC-SYN-002 §6 |
 | `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`) | SPEC-SYN-002 §6 |

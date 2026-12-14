@@ -1,9 +1,9 @@
 # Biblioteca `portal` (IT-616; SPEC-SYN-003 §6, §8.2, §8.3 y §11)
 
-Pantallas de acceso del portal central como biblioteca. Nadie la monta todavía: la aplicación aparte (proyecto en
-`angular.json`, `index.html`, proxy y HTTPS) es la ficha siguiente (D5). No usa la sesión de la sucursal.
+Pantallas de acceso del portal central como biblioteca (alias `@portal`). La monta la aplicación aparte `portal/`
+(IT-635; proyecto `portal` de `angular.json`, ver `portal/LEEME.md`). No usa la sesión de la sucursal.
 
-## Montaje (ficha siguiente)
+## Montaje (`portal/src/portal.config.ts`)
 
 - Proveedores: `provideHttpClient(withInterceptors([interceptorDelPortal]))` y `provideRouter(rutasDelPortal)` (o
   `loadChildren`). **No** agregar `interceptorSesion` de la sucursal: `/api/v1/portal` empieza con su `urlApi`.

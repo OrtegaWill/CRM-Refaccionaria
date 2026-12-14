@@ -51,6 +51,7 @@ import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
 import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { CampanaDeAvisos } from '../avisos/campana-de-avisos';
+import { FranjaDeLicencia } from './franja-de-licencia';
 import { IndicadorRespaldo } from './indicador-respaldo';
 import { AvisoInstalacion } from '../instalacion/aviso-instalacion';
 import { SECCIONES } from './menu';
@@ -126,6 +127,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     ConfirmarCierre,
     TerminalNoAutorizada,
     IndicadorRespaldo,
+    FranjaDeLicencia,
     AvisoInstalacion,
     CampanaDeAvisos,
   ],

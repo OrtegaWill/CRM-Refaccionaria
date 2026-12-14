@@ -42,6 +42,36 @@ public sealed record RangoDto(decimal Minimo, decimal Maximo);
 public sealed record ResultadoDePrecioDeSucursal(
     PrecioDeSucursalDto Precio, PrecioAnteriorDto? Anterior, IReadOnlyList<AdvertenciaDto> Advertencias, decimal PrecioEmpresa, RangoDto Rango);
 
+/// <summary>Por qué un precio de sucursal no se aplicaría (SPEC-CAT-002 §6, DV2-12; IT-607).</summary>
+public static class MotivosFueraDePolitica
+{
+    /// <summary>No hay política activa y vigente de la lista (ni de la categoría del concepto).</summary>
+    public const string SinPolitica = "sinPolitica";
+
+    /// <summary>No hay precio de la empresa vigente del que sacar el rango.</summary>
+    public const string SinPrecioEmpresa = "sinPrecioEmpresa";
+
+    /// <summary>El importe queda fuera del rango de la política sobre el precio de la empresa.</summary>
+    public const string FueraDeRango = "fueraDeRango";
+}
+
+/// <summary>
+/// Un precio de sucursal abierto o programado que, en <see cref="EvaluadoEn"/> (hoy, o su inicio si es futuro), no se aplicaría. <see cref="PrecioEmpresa"/> y
+/// <see cref="Rango"/> son nulos cuando no hay de dónde sacarlos. Sin costo.
+/// </summary>
+public sealed record PrecioFueraDePoliticaDto(
+    Guid Id,
+    Guid ConceptoId,
+    Guid ListaPrecioId,
+    decimal Importe,
+    DateTimeOffset VigenteDesde,
+    DateTimeOffset? VigenteHasta,
+    DateTimeOffset EvaluadoEn,
+    decimal? PrecioEmpresa,
+    RangoDto? Rango,
+    string Motivo,
+    ConceptoDePrecioDto Concepto);
+
 /// <summary>Cuerpo del alta. No trae <c>sucursalId</c>: sale de la sesión (regla dura 4).</summary>
 public sealed record PeticionDePrecioDeSucursal(Guid? ConceptoId, Guid? ListaPrecioId, decimal? Importe, DateTimeOffset? VigenteDesde, string? Motivo, Guid? AutorizacionId);
 
@@ -249,6 +279,62 @@ public sealed class AdministrarPreciosDeSucursal(
         var total = (int)await sql.ContarAsync("SELECT COUNT(*)" + filtro, cancelacion, p);
         var filas = await sql.ListarAsync("SELECT " + Columnas + filtro + " ORDER BY p.vigente_desde DESC, p.id DESC LIMIT @t OFFSET @s", Leer, cancelacion, [.. p, ("@t", pagina.Tamano), ("@s", pagina.Saltar)]);
         return Resultado.Correcto(new PaginaDeDatos<PrecioDeSucursalDto>(await ADtoAsync(filas, cancelacion), pagina.Pagina, pagina.Tamano, total));
+    }
+
+    // ---------- fuera de política ----------
+
+    /// <summary>
+    /// Los precios abiertos o programados de la sucursal de la sesión que hoy (o en su inicio, si es futuro) no se aplicarían (SPEC-CAT-002 §5 y §6, AC-V2-06;
+    /// IT-607), juzgados con <see cref="ReglasDePrecioDeSucursal"/> igual que al resolver. Cuatro consultas, cualquiera que sea el número de precios: los precios con
+    /// la categoría de su concepto, las políticas de la empresa y los precios de la empresa de esas llaves vigentes desde hoy. Orden: código del concepto, inicio, id.
+    /// </summary>
+    public async Task<PaginaDeDatos<PrecioFueraDePoliticaDto>> FueraDePoliticaAsync(SesionActual sesion, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(pagina);
+        var ahora = Utiles.Truncar(reloj.Ahora);
+        var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@ahora", ahora) };
+        const string Vigentes = "ps.empresa_id = @e AND ps.sucursal_id = @s AND ps.estado = 'activo' AND (ps.vigente_hasta IS NULL OR ps.vigente_hasta > @ahora)";
+
+        var precios = await sql.ListarAsync(
+            "SELECT ps.id, ps.concepto_id, ps.lista_precio_id, ps.importe, ps.vigente_desde, ps.vigente_hasta, c.categoria_id, c.codigo, c.nombre FROM cat_precio_sucursal ps "
+            + "JOIN cat_concepto c ON c.id = ps.concepto_id AND c.empresa_id = ps.empresa_id WHERE " + Vigentes + " ORDER BY c.codigo, ps.vigente_desde, ps.id",
+            l => (Id: l.GetGuid(0), Concepto: l.GetGuid(1), Lista: l.GetGuid(2), Importe: l.GetDecimal(3), Desde: ComandosSql.Fecha(l, 4), Hasta: ComandosSql.FechaONula(l, 5),
+                Categoria: Lectura.GuidONulo(l, 6), Codigo: l.GetString(7), Nombre: l.GetString(8)),
+            cancelacion, p);
+        var politicas = (await sql.ListarAsync(
+            "SELECT id, lista_precio_id, categoria_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde FROM cat_politica_precio_sucursal WHERE empresa_id = @e ORDER BY id",
+            l => (Lista: l.GetGuid(1), Politica: new PoliticaDePrecioSucursal(l.GetGuid(0), Lectura.GuidONulo(l, 2), l.GetDecimal(3), l.GetDecimal(4), l.GetBoolean(5), ComandosSql.Fecha(l, 6))),
+            cancelacion, p)).ToLookup(x => x.Lista, x => x.Politica);
+
+        // Los precios de la empresa de las mismas llaves que siguen vigentes hoy o después: el de la fecha evaluada (hoy o un inicio futuro) está entre ellos.
+        var deEmpresa = (await sql.ListarAsync(
+            "SELECT pr.concepto_id, pr.lista_precio_id, pr.importe, pr.vigente_desde, pr.vigente_hasta FROM cat_precio pr WHERE pr.empresa_id = @e AND pr.estado = 'activo' "
+            + "AND (pr.vigente_hasta IS NULL OR pr.vigente_hasta > @ahora) AND EXISTS (SELECT 1 FROM cat_precio_sucursal ps WHERE " + Vigentes
+            + " AND ps.concepto_id = pr.concepto_id AND ps.lista_precio_id = pr.lista_precio_id)",
+            l => (Concepto: l.GetGuid(0), Lista: l.GetGuid(1), Importe: l.GetDecimal(2), Desde: ComandosSql.Fecha(l, 3), Hasta: ComandosSql.FechaONula(l, 4)),
+            cancelacion, p)).ToLookup(x => (x.Concepto, x.Lista));
+
+        var fuera = new List<PrecioFueraDePoliticaDto>();
+        foreach (var x in precios)
+        {
+            var fecha = x.Desde > ahora ? x.Desde : ahora;
+            var empresa = deEmpresa[(x.Concepto, x.Lista)].Where(e => e.Desde <= fecha && (e.Hasta is null || fecha < e.Hasta)).OrderByDescending(e => e.Desde).Select(e => (decimal?)e.Importe).FirstOrDefault();
+            var politica = ReglasDePrecioDeSucursal.Aplicable(politicas[x.Lista], x.Categoria, fecha);
+            var rango = politica is not null && empresa is { } pe ? ReglasDePrecioDeSucursal.Rango(pe, politica) : null;
+            var motivo = politica is null ? MotivosFueraDePolitica.SinPolitica
+                : rango is null ? MotivosFueraDePolitica.SinPrecioEmpresa
+                : ReglasDePrecioDeSucursal.Dentro(x.Importe, rango) ? null
+                : MotivosFueraDePolitica.FueraDeRango;
+            if (motivo is not null)
+            {
+                fuera.Add(new PrecioFueraDePoliticaDto(
+                    x.Id, x.Concepto, x.Lista, x.Importe, x.Desde, x.Hasta, fecha, empresa, rango is null ? null : new RangoDto(rango.Minimo, rango.Maximo), motivo,
+                    new ConceptoDePrecioDto(x.Codigo, x.Nombre)));
+            }
+        }
+
+        return new PaginaDeDatos<PrecioFueraDePoliticaDto>([.. fuera.Skip(pagina.Saltar).Take(pagina.Tamano)], pagina.Pagina, pagina.Tamano, fuera.Count);
     }
 
     // ---------- alta ----------

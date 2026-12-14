@@ -1,7 +1,9 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Plataforma.Core.Dominio.Licencias;
@@ -15,34 +17,59 @@ public sealed record InstalacionDeLicencia(long Numero, bool Cambio);
 /// Instalar y comprobar una licencia desde archivo (SPEC-SYN-004 §9.1; IT-599, punto 3). Instalar corre en una transacción con la fila de la organización
 /// bloqueada: verifica contra lo guardado (número mayor y llaves anuladas conocidas), marca la activa como <c>sustituida</c>, inserta la nueva, registra su
 /// hora de emisión como hora confiable y deja bitácora. Si algo falla no se escribe nada: sigue la anterior. El mismo número con los mismos bytes
-/// responde sin cambios; con otro contenido, 409 (D5). Orden de bloqueos: organización, licencias, tiempo.
+/// responde sin cambios; con otro contenido, 409 (D5). Orden de bloqueos: organización, licencias, tiempo. Tras confirmar (también con el mismo archivo
+/// otra vez) se guarda la copia buena en disco (IT-627); comprobar o una licencia rechazada no la tocan.
 /// </summary>
 public sealed class InstalarLicencia(
     IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IGeneradorIdentificador identificadores, IBitacora bitacora,
-    IRelojMonotonico monotonico, IOptions<OpcionesDeLicencia> opciones)
+    IRelojMonotonico monotonico, IOptions<OpcionesDeLicencia> opciones, IOptions<OpcionesDeArchivos> archivos, ILogger<InstalarLicencia> registro)
 {
     /// <summary>Con la sesión: organización e instalador salen de ella, nunca del cliente.</summary>
-    public Task<Resultado<InstalacionDeLicencia>> InstalarAsync(string? archivo, CancellationToken cancelacion)
+    public async Task<Resultado<InstalacionDeLicencia>> InstalarAsync(string? archivo, CancellationToken cancelacion)
     {
         var sesion = contexto.SesionRequerida;
-        return operacion.EjecutarAsync(
+        var resultado = await operacion.EjecutarAsync(
             ct => InstalarEnLaTransaccionAsync(sesion.OrganizacionId, archivo, sesion.UsuarioId, sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId, ct),
             cancelacion);
+        GuardarCopia(resultado, sesion.OrganizacionId, archivo);
+        return resultado;
     }
 
     /// <summary>
     /// El comando <c>instalar-licencia</c> del servidor: sin sesión, para la organización de la instalación (debe haber una sola). Sin instalador en la fila.
     /// </summary>
-    public Task<Resultado<InstalacionDeLicencia>> InstalarDesdeElServidorAsync(string? archivo, CancellationToken cancelacion) =>
-        operacion.EjecutarAsync(
+    public async Task<Resultado<InstalacionDeLicencia>> InstalarDesdeElServidorAsync(string? archivo, CancellationToken cancelacion)
+    {
+        Guid? organizacion = null;
+        var resultado = await operacion.EjecutarAsync(
             async ct =>
             {
                 var organizaciones = await sql.ListarAsync("SELECT id FROM core_organizacion ORDER BY id LIMIT 2", l => l.GetGuid(0), ct);
-                return organizaciones.Count == 1
-                    ? await InstalarEnLaTransaccionAsync(organizaciones[0], archivo, null, null, ct)
-                    : Resultado.Fallo<InstalacionDeLicencia>(ErroresCore.LicenciaNoValida("La instalación no tiene una sola organización: no se sabe a cuál instalarla."));
+                if (organizaciones.Count != 1)
+                {
+                    return Resultado.Fallo<InstalacionDeLicencia>(ErroresCore.LicenciaNoValida("La instalación no tiene una sola organización: no se sabe a cuál instalarla."));
+                }
+
+                organizacion = organizaciones[0];
+                return await InstalarEnLaTransaccionAsync(organizaciones[0], archivo, null, null, ct);
             },
             cancelacion);
+        if (organizacion is { } o)
+        {
+            GuardarCopia(resultado, o, archivo);
+        }
+
+        return resultado;
+    }
+
+    // Solo tras confirmar la transacción con éxito: la copia nunca adelanta a la base (IT-627, puntos 1 y 2). Un fallo de disco se registra y se sigue.
+    private void GuardarCopia(Resultado<InstalacionDeLicencia> resultado, Guid organizacion, string? archivo)
+    {
+        if (resultado.EsCorrecto && archivo is not null)
+        {
+            CopiaDeLicencia.Guardar(archivos.Value, organizacion, archivo, registro);
+        }
+    }
 
     /// <summary>Verifica sin instalar ni escribir nada; mismas reglas y errores que instalar.</summary>
     public Task<Resultado<ComprobacionDeLicenciaDto>> ComprobarAsync(string? archivo, CancellationToken cancelacion) =>
@@ -109,7 +136,7 @@ public sealed class InstalarLicencia(
     private async Task<(Licencia? Licencia, ErrorRegla? Error, bool Repetida, long? Anterior)> VerificarAsync(Guid organizacion, string? archivo, CancellationToken ct)
     {
         var verificador = ConsultarLicencia.Verificador(opciones.Value);
-        var vigente = await LicenciaVigente.CargarAsync(sql, verificador, organizacion, ct);
+        var vigente = await LicenciaVigente.CargarAsync(sql, verificador, organizacion, () => CopiaDeLicencia.Leer(archivos.Value, organizacion, registro), ct);
         var verificacion = verificador.Verificar(archivo ?? string.Empty, new ContextoDeVerificacion(organizacion, vigente.NumeroMayor, vigente.Anuladas));
         if (verificacion.Licencia is not { } licencia)
         {
