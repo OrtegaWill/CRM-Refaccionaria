@@ -69,10 +69,10 @@ public static class DeclaracionSincronizacion
             new(
                 PermisosDeSincronizacion.EmergenciaActivar,
                 "Abrir y cerrar el modo emergencia de la sucursal y dar de alta credenciales de emergencia",
-                RolesSemilla: [RolGerenteDeSucursal]),
+                RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal]),
             new(
                 PermisosDeSincronizacion.EmergenciaOperar,
                 "Operar en modo emergencia contra el central",
-                RolesSemilla: [RolCajero]),
+                RolesSemilla: [RolAdministradorDeEmpresa, RolCajero]),
         ]);
 }
