@@ -87,14 +87,14 @@ public sealed class ConsultarParaIntegracion(ComandosSql sql, IUsuarios usuarios
         var porLinea = autorizaciones.ToLookup(a => a.Linea, a => new AutorizacionDeLinea(a.Accion, a.Autorizacion, a.Autorizador is { } quien ? Persona(quien) : new PersonaNombrada(Guid.Empty, string.Empty), a.Heredada));
         var lineas = (await sql.ListarAsync(
             "SELECT documento_id, id, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, cantidad, lista_precio_id, precio_lista, descuento_tipo, descuento_porcentaje, descuento_monto, "
-            + $"precio_aplicado, base, importe, almacen_id, surtida_por_origen, cantidad_devuelta FROM ven_documento_linea WHERE documento_id IN ({lista}) AND empresa_id = @e AND sucursal_id = @s ORDER BY documento_id, numero",
+            + $"precio_aplicado, base, importe, almacen_id, surtida_por_origen, cantidad_devuelta, precio_origen FROM ven_documento_linea WHERE documento_id IN ({lista}) AND empresa_id = @e AND sucursal_id = @s ORDER BY documento_id, numero",
             l =>
             {
                 var id = l.GetGuid(1);
                 return (Documento: l.GetGuid(0), Linea: new LineaDeDocumento(
                     id, l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), new UnidadCopiada(l.GetString(6), l.GetString(7)), l.GetDecimal(8), l.GetGuid(9), l.GetDecimal(10),
                     new DescuentoElegido(l.GetString(11), l.GetDecimal(12), l.GetDecimal(13)), l.GetDecimal(14), l.GetDecimal(15), [.. impuestos[id]], l.GetDecimal(16), null, null,
-                    Utiles.GuidONulo(l, 17), l.GetBoolean(18), l.GetDecimal(19), [.. porLinea[id]]));
+                    Utiles.GuidONulo(l, 17), l.GetBoolean(18), l.GetDecimal(19), [.. porLinea[id]], Utiles.TextoONulo(l, 20)));
             },
             cancelacion, p)).ToLookup(x => x.Documento, x => x.Linea);
         var canceladas = await sql.ListarAsync(

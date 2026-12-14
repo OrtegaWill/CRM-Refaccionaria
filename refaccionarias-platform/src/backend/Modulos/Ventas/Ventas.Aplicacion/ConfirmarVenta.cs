@@ -691,14 +691,14 @@ public sealed class ConfirmarVenta(
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, categoria_nombre, marca_nombre, "
                 + "cantidad, lista_precio_id, precio_lista, precio_manual, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe, costo_unitario, "
-                + "surtida_por_origen, almacen_id, origen_linea_id, creado_en) VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp, "
-                + "@costo, @surtida, @alm, @olinea, @ahora)",
+                + "surtida_por_origen, almacen_id, origen_linea_id, precio_origen, creado_en) VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp, "
+                + "@costo, @surtida, @alm, @olinea, @porigen, @ahora)",
                 cancelacion,
                 ("@id", l.Solicitud.LineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documentoId), ("@n", numero), ("@c", l.Copia.ConceptoId), ("@tipo", l.Copia.Tipo),
                 ("@codigo", l.Copia.Codigo), ("@desc", l.Copia.Nombre), ("@uc", l.Copia.UnidadClave), ("@un", l.Copia.UnidadNombre), ("@cat", l.Copia.CategoriaNombre), ("@marca", l.Copia.MarcaNombre),
                 ("@cant", i.Cantidad), ("@lista", l.Copia.Precio.ListaPrecioId), ("@pl", i.PrecioLista), ("@pm", i.PrecioEsManual ? i.PrecioUsado : null), ("@pa", i.PrecioAplicado),
                 ("@dt", i.Descuento.Tipo), ("@dp", i.Descuento.Porcentaje), ("@dm", i.Descuento.Monto), ("@regla", l.ReglaId), ("@base", i.Base), ("@imp", i.Importe),
-                ("@costo", costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : null), ("@surtida", l.Solicitud.SurtidaPorOrigen), ("@alm", l.MueveInventario ? l.AlmacenId : null), ("@olinea", OrigenDeLaLinea(l)), ("@ahora", venta.Fecha));
+                ("@costo", costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : null), ("@surtida", l.Solicitud.SurtidaPorOrigen), ("@alm", l.MueveInventario ? l.AlmacenId : null), ("@olinea", OrigenDeLaLinea(l)), ("@porigen", l.Copia.Precio.Origen), ("@ahora", venta.Fecha));
             for (var n = 0; n < i.Impuestos.Count; n++)
             {
                 var impuesto = i.Impuestos[n];
@@ -804,6 +804,7 @@ public sealed class ConfirmarVenta(
                 cantidad = l.Importes.Cantidad,
                 listaPrecioId = l.Copia.Precio.ListaPrecioId,
                 precioLista = l.Importes.PrecioLista,
+                origenPrecio = l.Copia.Precio.Origen,
                 precioAplicado = l.Importes.PrecioAplicado,
                 descuento = l.Importes.Descuento,
                 @base = l.Importes.Base,

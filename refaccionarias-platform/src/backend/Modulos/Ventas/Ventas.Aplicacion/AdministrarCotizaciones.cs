@@ -421,13 +421,13 @@ public sealed class AdministrarCotizaciones(
                 var i = l.Importes;
                 _ = await sql.EjecutarAsync(
                     "INSERT INTO ven_cotizacion_linea (id, empresa_id, sucursal_id, cotizacion_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, cantidad, "
-                    + "lista_precio_id, precio_lista, precio_manual, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe) VALUES "
-                    + "(@id, @e, @s, @k, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp)",
+                    + "lista_precio_id, precio_lista, precio_manual, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe, precio_origen) VALUES "
+                    + "(@id, @e, @s, @k, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp, @porigen)",
                     cancelacion,
                     ("@id", l.Solicitud.LineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@k", cotizacionId), ("@n", numero), ("@c", l.Copia.ConceptoId), ("@tipo", l.Copia.Tipo),
                     ("@codigo", l.Copia.Codigo), ("@desc", l.Copia.Nombre), ("@uc", l.Copia.UnidadClave), ("@un", l.Copia.UnidadNombre), ("@cant", i.Cantidad), ("@lista", l.Copia.Precio.ListaPrecioId),
                     ("@pl", i.PrecioLista), ("@pm", i.PrecioEsManual ? i.PrecioUsado : null), ("@pa", i.PrecioAplicado), ("@dt", i.Descuento.Tipo), ("@dp", i.Descuento.Porcentaje),
-                    ("@dm", i.Descuento.Monto), ("@regla", l.ReglaId), ("@base", i.Base), ("@imp", i.Importe));
+                    ("@dm", i.Descuento.Monto), ("@regla", l.ReglaId), ("@base", i.Base), ("@imp", i.Importe), ("@porigen", l.Copia.Precio.Origen));
                 for (var n = 0; n < i.Impuestos.Count; n++)
                 {
                     var impuesto = i.Impuestos[n];
@@ -515,6 +515,7 @@ public sealed class AdministrarCotizaciones(
             cantidadConvertida = l.CantidadConvertida,
             listaPrecioId = l.ListaPrecioId,
             precioLista = l.PrecioLista,
+            origenPrecio = l.PrecioOrigen,
             precioAplicado = l.PrecioAplicado,
             descuento = new DescuentoElegido(l.DescuentoTipo, l.DescuentoPorcentaje, l.DescuentoMonto),
             @base = l.Base,
