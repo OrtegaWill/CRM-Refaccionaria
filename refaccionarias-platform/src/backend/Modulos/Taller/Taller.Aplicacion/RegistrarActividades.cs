@@ -521,9 +521,7 @@ public sealed class RegistrarActividades(
         }
 
         // El responsable o el jefe (quien ve todas las órdenes).
-        if (!await alcance.VeTodasAsync(ct) && await sql.ContarAsync(
-            "SELECT COUNT(*) FROM tal_asignacion a JOIN tal_tecnico t ON t.id = a.tecnico_id WHERE a.orden_id = @o AND a.papel = 'responsable' AND a.hasta IS NULL AND t.usuario_id = @usr "
-            + "AND a.empresa_id = @e AND a.sucursal_id = @s", ct, ("@o", ordenId), ("@usr", actor.UsuarioId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)) == 0)
+        if (!await alcance.PuedeTerminarTrabajoAsync(ordenId, ct))
         {
             return Resultado.Fallo<TerminarTrabajoRespuesta>(new ErrorRegla(ErroresTaller.CodigoPermisoDenegado, "Termina el trabajo el técnico responsable de la orden o el jefe de taller."));
         }
