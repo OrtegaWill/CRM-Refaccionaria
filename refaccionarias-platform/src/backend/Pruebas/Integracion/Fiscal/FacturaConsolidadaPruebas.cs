@@ -337,9 +337,10 @@ public sealed class FacturaConsolidadaPruebas(MySqlDesechable mysql) : PruebaDeI
         // Mutación 6: solo cuentan las filas «ampara» activas; una «corrige» y una «ampara» retirada de otras ventas no la vuelven consolidado.
         foreach (var (papel, activo) in new[] { ("corrige", 1), ("ampara", 0) })
         {
+            var otra = await VentaAsync(w);
             await e.EjecutarAsync(
                 "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, documento_folio, papel, total, activo, creado_en) " +
-                $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), empresa_id, sucursal_id, comprobante_id, UUID_TO_BIN('{Guid.CreateVersion7()}'), 'V-FICTICIO-{papel}', '{papel}', 1.00, {activo}, UTC_TIMESTAMP(3) " +
+                $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), empresa_id, sucursal_id, comprobante_id, UUID_TO_BIN('{otra}'), 'V-FICTICIO-{papel}', '{papel}', 1.00, {activo}, UTC_TIMESTAMP(3) " +
                 $"FROM fis_comprobante_documento WHERE comprobante_id = UUID_TO_BIN('{individual}') AND papel = 'ampara' AND activo = 1");
         }
 
