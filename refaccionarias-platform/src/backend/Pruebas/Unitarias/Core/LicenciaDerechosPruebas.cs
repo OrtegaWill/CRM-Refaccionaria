@@ -160,7 +160,9 @@ public sealed class LicenciaDerechosPruebas
         var hoy = DateOnly.Parse(fecha, System.Globalization.CultureInfo.InvariantCulture);
 
         Assert.Equal(esperado, d.Estado(derecho, hoy));
-        Assert.Equal(esperado is EstadoDeDerecho.Vigente or EstadoDeDerecho.PorVencer or EstadoDeDerecho.EnGracia, d.ModuloContratado("ven", EnA, hoy));
+
+        // IT-599 (D2): lo que aún no empieza rige como lo anterior; sin licencia anterior, no se limita.
+        Assert.Equal(esperado is not EstadoDeDerecho.Vencido, d.ModuloContratado("ven", EnA, hoy));
     }
 
     [Fact]
