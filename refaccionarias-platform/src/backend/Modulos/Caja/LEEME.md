@@ -98,3 +98,6 @@ Con POS apagado solo responden `GET /pagos/{pagoId}`, `/comprobantes/{documentoI
 - Corte a ciegas: el esperado de los turnos abiertos solo se consulta para quien tiene `pos.corte.autorizar_diferencia`; el de los cerrados sale del corte vigente.
 - La zona se lee una vez por página (`IZonaDeLaSucursal.ZonaHorariaAsync`) y el día local se calcula en Caja con la misma regla de CORE (zona desconocida = UTC).
 - Los pendientes capturados salen de `IConsultaDeDocumentos.ContarPendientesDeCobroAsync` (VEN). Pruebas: `ListaDeTurnosPruebas`.
+
+## Modo emergencia (IT-597, IT-610; SPEC-SYN-005, ADR-015 punto 1)
+`POST /pos/ventas` y `POST /pos/cobros` llevan `.SuspendibleEnEmergencia()` antes de `.Idempotente()`: con la venta suspendida por `suspenderVenta` responden 409 `syn.emergencia.activa` sin ejecutar nada, y el 409 no queda bajo la clave (el mismo reintento cobra al reabrir). Va después del permiso: sin permiso sigue siendo 403. Turnos, cortes y reembolsos no llevan la guardia (SPEC-SYN-005 §7 no los pide; decide el coordinador). Pruebas: `Pruebas/Integracion/Sincronizacion/EmergenciaEnEscriturasPruebas.cs`.
