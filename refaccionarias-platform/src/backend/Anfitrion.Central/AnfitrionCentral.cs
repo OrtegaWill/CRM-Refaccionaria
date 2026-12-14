@@ -25,6 +25,7 @@ using Plataforma.Inventarios.Api;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Reportes.Contratos;
 using Plataforma.Sincronizacion.Api;
+using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Sincronizacion.Contratos;
 using Plataforma.Taller.Contratos;
 using Plataforma.Terceros.Contratos;
@@ -98,6 +99,10 @@ public static class AnfitrionCentral
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
         SincronizacionModulo.AgregarAplicacionDelCentral(constructor.Services);
+
+        // Estado de las sucursales en el portal (SPEC-SYN-003 §7.5; IT-623, D5): solo en el central, por eso no va en SincronizacionModulo.
+        constructor.Services.AddOptions<OpcionesDeMonitoreo>().Bind(constructor.Configuration.GetSection(OpcionesDeMonitoreo.Seccion));
+        constructor.Services.AddScoped<ConsultarEstadoDeSucursales>();
 
         // Portal central, orden 1 (SPEC-SYN-003 §8.1 a §8.4 y §8.6; IT-586): acceso con segundo factor y sesión por cookie. Solo aquí.
         RutasDelPortal.RegistrarServicios(constructor.Services, constructor.Configuration);

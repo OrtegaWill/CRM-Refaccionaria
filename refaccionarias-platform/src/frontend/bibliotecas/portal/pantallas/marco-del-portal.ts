@@ -23,7 +23,7 @@ import { ESTILOS_PORTAL } from './estilos';
 import { FormularioSegundoFactor } from './formulario-segundo-factor';
 
 /**
- * Marco de las pantallas de acceso del portal. Lleva el menú de la sesión completa, la salida y la confirmación del
+ * Marco de las pantallas del portal. Lleva el menú de la sesión completa (cuenta y administración, IT-644), la salida y la confirmación del
  * segundo factor que piden las acciones delicadas (`portal.sesion.confirmar`): mientras se confirma, la pantalla de
  * abajo queda inerte; Escape cancela y el foco vuelve a donde estaba.
  */
@@ -57,8 +57,23 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
     <header class="barra">
       <span>Portal</span>
       @if (sesion.nivel() === 'completa') {
-        <nav aria-label="Mi cuenta">
+        <nav aria-label="Portal">
           <ul>
+            <li>
+              <a routerLink="empresas" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Empresas</a
+              >
+            </li>
+            <li>
+              <a routerLink="sucursales" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Sucursales</a
+              >
+            </li>
+            <li>
+              <a routerLink="invitar" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Invitar administrador</a
+              >
+            </li>
             <li>
               <a routerLink="sesiones" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >Mis sesiones</a
