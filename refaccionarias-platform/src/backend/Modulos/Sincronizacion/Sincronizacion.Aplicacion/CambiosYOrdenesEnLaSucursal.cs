@@ -331,7 +331,11 @@ public sealed class EjecutarOrdenesDelCentral(
                     llamadas.Operacion, EntidadDeBitacora, orden.Id, estado, null,
                     EscritorDeBitacora.Serializar(new Dictionary<string, object?>
                     {
-                        ["tipo"] = orden.Tipo, ["cuerpo"] = orden.Cuerpo, ["solicitadaPor"] = orden.SolicitadaPor, ["detalle"] = detalle, ["enlaceId"] = enlace.Id,
+                        ["tipo"] = orden.Tipo,
+                        ["cuerpo"] = orden.Cuerpo,
+                        ["solicitadaPor"] = orden.SolicitadaPor,
+                        ["detalle"] = detalle,
+                        ["enlaceId"] = enlace.Id,
                     }),
                     null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, ahora);
                 return Resultado.Correcto();
