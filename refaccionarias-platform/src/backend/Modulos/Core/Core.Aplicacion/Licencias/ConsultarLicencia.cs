@@ -1,7 +1,9 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio.Licencias;
 
@@ -33,7 +35,7 @@ public sealed record ComprobacionDeLicenciaDto(long Numero, Guid Organizacion, D
 /// </summary>
 public sealed class ConsultarLicencia(
     IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IRelojMonotonico monotonico, IOptions<OpcionesDeLicencia> opciones,
-    IEnumerable<IConteoDePcs> conteosDePcs)
+    IEnumerable<IConteoDePcs> conteosDePcs, IOptions<OpcionesDeArchivos> archivos, ILogger<ConsultarLicencia> registro)
 {
     /// <summary>Nombre de la tarea periódica que lee el reloj.</summary>
     public const string Tarea = "core.licencia.reloj";
@@ -49,7 +51,8 @@ public sealed class ConsultarLicencia(
                 var organizacion = contexto.SesionRequerida.OrganizacionId;
                 var zona = await ZonaAsync(sql, organizacion, ct);
                 var tiempo = await Reloj.LeerYGuardarAsync(organizacion, Reloj.Umbrales(zona), ct);
-                var vigente = await LicenciaVigente.CargarAsync(sql, Verificador(Opciones), organizacion, ct);
+                var vigente = await LicenciaVigente.CargarAsync(
+                    sql, Verificador(Opciones), organizacion, () => CopiaDeLicencia.Leer(archivos.Value, organizacion, registro), ct);
                 return Resultado.Correcto(await ArmarAsync(organizacion, zona, tiempo, vigente, ct));
             },
             cancelacion);

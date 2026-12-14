@@ -360,8 +360,8 @@ describe('Estado de cuenta (IT-038; SPEC-FIN-001 §5.1, FR-FIN-005)', () => {
     boton(m.el, 'Consultar')?.click();
     await m.esperar();
     const q2 = m.ctl.expectOne((r) => r.url === `${FIN}/por-cobrar/estado-cuenta/t-1`);
-    expect(q2.request.params.get('desde')).toBe('2026-11-01');
-    expect(q2.request.params.get('hasta')).toBe('2026-12-01');
+    expect(q2.request.params.get('desde')).toBe(new Date(2026, 10, 1).toISOString());
+    expect(q2.request.params.get('hasta')).toBe(new Date(2026, 11, 2).toISOString());
     q2.flush(ESTADO);
   });
 

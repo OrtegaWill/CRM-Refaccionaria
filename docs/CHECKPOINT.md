@@ -1495,3 +1495,10 @@ Reglas y criterios que deben conservarse al retomar:
 - 17:00: abiertos 467 (IT-641) y 468 (IT-639, revisada). En curso IT-640.
 - 18:00: abierto 469 (IT-640). Sin programadores activos.
 - 19:00: fusionado 449. 443 a una comprobación.
+- 20:00: en curso IT-642 y 643 (destrabadas por 449).
+- 21:00: fusionado 443. main tenía marcadores de conflicto en Core/LEEME.md (corregido). 453 actualizado. En curso IT-623, 642 y 643.
+- 22:00: fusionado 468. Abierto 470 (IT-642, revisada). En curso IT-623 y 643.
+- 23:00: abierto 471 (IT-623, revisada). Locales en espera del 453: 625, 626, 643; 632 espera al 457.
+- 00:00: pidiendo fichas 644-646 del portal (destrabadas por 443 y 463).
+- 01:00: abierto 473 (IT-644, revisada). 470 a Windows. 645 y 646 esperan al 471.
+- 02:00: 453, 471 y 472 a Windows. 473 cae en prueba de códigos del portal; en revisión.
