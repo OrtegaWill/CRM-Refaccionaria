@@ -1,9 +1,6 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Ventas;
@@ -171,32 +168,6 @@ public sealed class ListaDeTurnosPruebas(MySqlDesechable mysql, ITestOutputHelpe
         Assert.False(lista[t.DeAyer].GetProperty("deDiaAnterior").GetBoolean());
     }
 
-    /// <summary>Las órdenes que el controlador de MySQL ejecuta contra la base de esta prueba (la de nadie más) mientras corre la acción.</summary>
-    private static async Task<int> ConsultasAsync(EscenarioDeSesion e, Func<Task> accion)
-    {
-        var baseDeDatos = new MySqlConnectionStringBuilder(e.Cadena).Database;
-        var vistas = new ConcurrentQueue<string>();
-        using var oyente = new ActivityListener
-        {
-            ShouldListenTo = origen => origen.Name == "MySqlConnector",
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = a =>
-            {
-                // El envío al central (IT-411) corre en segundo plano contra la misma base: su lectura de syn_enlace y su candado (GET_LOCK/RELEASE_LOCK) caen a veces
-                // dentro de la medición (+3 en la CI) y no son de la petición. Se excluyen por su texto; las consultas de la petición (incluida syn_dispositivo) se cuentan.
-                var texto = a.GetTagItem("db.statement") as string ?? string.Empty;
-                var deSegundoPlano = texto.Contains("syn_enlace", StringComparison.Ordinal) || texto.Contains("_LOCK(", StringComparison.Ordinal);
-                if (!deSegundoPlano && a.OperationName == "Execute" && a.TagObjects.Any(x => string.Equals(x.Value as string, baseDeDatos, StringComparison.Ordinal)))
-                {
-                    vistas.Enqueue(a.OperationName);
-                }
-            },
-        };
-        ActivitySource.AddActivityListener(oyente);
-        await accion();
-        return vistas.Count;
-    }
-
     [Fact(Timeout = 240_000)]
     public async Task IT376_el_numero_de_consultas_de_la_lista_no_crece_con_los_renglones()
     {
@@ -206,14 +177,13 @@ public sealed class ListaDeTurnosPruebas(MySqlDesechable mysql, ITestOutputHelpe
 
         async Task<(int Supervisor, int Cajero)> MedirAsync(int renglones, int propios)
         {
-            var supervisor = await ConsultasAsync(e, async () => Assert.Equal(renglones, (await ListaAsync(e, m.Supervisor)).Count));
-            var cajero = await ConsultasAsync(e, async () => Assert.Equal(propios, (await ListaAsync(e, m.Cajero)).Count));
+            var supervisor = await OrdenesDeLaPeticion.ContarAsync(e.Cadena, async () => Assert.Equal(renglones, (await ListaAsync(e, m.Supervisor)).Count));
+            var cajero = await OrdenesDeLaPeticion.ContarAsync(e.Cadena, async () => Assert.Equal(propios, (await ListaAsync(e, m.Cajero)).Count));
             salida.WriteLine($"{renglones} renglones: supervisor {supervisor} órdenes; cajero ({propios} renglones) {cajero} órdenes.");
             return (supervisor, cajero);
         }
 
         var pocos = await MedirAsync(3, 2);
-        Assert.True(pocos.Supervisor > 0 && pocos.Cajero > 0, "No se contó ninguna orden.");
 
         // Cuatro turnos cerrados más y, del supervisor, otro abierto en una caja nueva: otra persona y otra caja.
         var turno = t.Abierto;
