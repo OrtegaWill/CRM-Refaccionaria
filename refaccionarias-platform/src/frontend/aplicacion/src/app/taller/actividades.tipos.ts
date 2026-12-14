@@ -101,3 +101,17 @@ export interface ActividadRespuesta {
   readonly estadoOrden: string;
   readonly version: number;
 }
+
+/** `POST /tal/ordenes/{id}/terminar-trabajo` (SPEC-TAL-003 §6.1 punto 8, transición 12). */
+export interface TrabajoTerminado {
+  readonly lineas: readonly { readonly lineaId: string; readonly estado: string }[];
+  readonly estadoOrden: string;
+  readonly version: number;
+}
+
+/** Condiciones del 422 `tal.orden.trabajo_incompleto`, todas juntas en `detalle`. */
+export interface FaltaParaTerminar {
+  readonly condicion: string;
+  readonly lineas?: readonly string[] | null;
+  readonly actividades?: readonly string[] | null;
+}

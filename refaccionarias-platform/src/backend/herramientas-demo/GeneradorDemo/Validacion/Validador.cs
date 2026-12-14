@@ -155,6 +155,26 @@ public static class Validador
             }
         }
 
+        // IT-595 (RC-19 y RC-20): escenarios de cotizaciones y compra por orden (los que caben en los días del historial) y lo recibido de cada orden.
+        List<EscenarioComercialV>? comerciales = null;
+        if (desde is { } c0 && hasta is { } c1)
+        {
+            comerciales = [];
+            foreach (var (escenario, _, sql) in ReglasDeConsistencia.EscenariosComerciales.Where(x => x.DiasMinimos <= c1.DayNumber - c0.DayNumber + 1))
+            {
+                comerciales.Add(new EscenarioComercialV(escenario, (await Filas(sql, l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
+            }
+        }
+
+        var lineasDeOrden = await Filas(
+            "SELECT BIN_TO_UUID(cl.id), ol.cantidad, COALESCE(SUM(rl.cantidad_recibida), 0) FROM com_orden o JOIN com_compra_linea cl ON cl.compra_id = o.compra_id " +
+            "JOIN com_orden_linea ol ON ol.orden_id = o.id AND ol.orden = cl.orden LEFT JOIN com_recepcion_linea rl ON rl.compra_linea_id = cl.id GROUP BY cl.id, ol.cantidad",
+            l => new LineaDeOrdenV(G(l, 0), l.GetDecimal(1), l.GetDecimal(2)));
+        var recepcionesDeOrden = await Filas(
+            "SELECT BIN_TO_UUID(rl.id), rl.cantidad_recibida, rl.cantidad_danada, m.cantidad, m.sentido FROM com_recepcion_linea rl JOIN com_compra_linea cl ON cl.id = rl.compra_linea_id " +
+            "JOIN com_orden o ON o.compra_id = cl.compra_id LEFT JOIN inv_movimiento m ON m.id = rl.movimiento_id",
+            l => new RecepcionDeOrdenV(G(l, 0), l.GetDecimal(1), l.GetDecimal(2), DN(l, 3), l.IsDBNull(4) ? null : l.GetInt32(4)));
+
         var consumos = await Filas(
             "SELECT BIN_TO_UUID(l.id), l.cantidad_consumida, COALESCE(SUM(CASE WHEN r.sentido = 'entrega' THEN r.cantidad END), 0), COALESCE(SUM(CASE WHEN r.sentido = 'devolucion' THEN r.cantidad END), 0) " +
             "FROM tal_orden_linea l LEFT JOIN tal_entrega_refaccion r ON r.orden_linea_id = l.id WHERE l.tipo = 'refaccion' GROUP BY l.id, l.cantidad_consumida",
@@ -198,7 +218,8 @@ public static class Validador
         var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
         return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja,
             CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat),
-            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas, Textos: textos, TablasDeModulos: tablasDeModulos, FiscalDeLaDemo: fiscalDeLaDemo);
+            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas, Textos: textos, TablasDeModulos: tablasDeModulos, FiscalDeLaDemo: fiscalDeLaDemo,
+            EscenariosComerciales: comerciales, LineasDeOrden: lineasDeOrden, RecepcionesDeOrden: recepcionesDeOrden);
     }
 
     /// <summary>(módulo, tabla) que exige RC-17, de <c>Datos/pantallas.json</c>; los nombres solo admiten minúsculas, dígitos y guion bajo.</summary>

@@ -22,6 +22,8 @@ public static class OperacionesDeAlmacen
             await ComprarAsync(j);
         }
 
+        await OperacionesDeCompraPorOrden.DelDiaAsync(j);
+
         if (j.Dia % 7 == 3)
         {
             await AjustarAsync(j, "ajuste", e.Bodega, 1, 2m);
@@ -126,13 +128,18 @@ public static class OperacionesDeAlmacen
         await RecibirAsync(j, compra, segunda: false);
     }
 
-    /// <summary>Recepción: completa, o la mitad (compra <c>parcial</c>) y el resto dos días después.</summary>
-    private static async Task RecibirAsync(Jornada j, CompraDelPlan compra, bool segunda)
+    /// <summary>Recepción: completa, o la mitad (compra <c>parcial</c>) y el resto dos días después. También la de la compra de una orden (IT-595).</summary>
+    internal static async Task RecibirAsync(Jornada j, CompraDelPlan compra, bool segunda)
     {
         var e = j.E;
         var mitad = compra.DiaDeLaSegunda is not null;
         var paso = $"his.{j.Dia:D3}.recepcion.{compra.Numero:D3}.{(segunda ? 2 : 1)}";
-        var lineas = compra.Lineas.Select((l, i) => (Id: j.Id($"{paso}.l{i}"), l.LineaId, l.ConceptoId, Cantidad: mitad ? CantidadComprada / 2 : l.Cantidad)).ToList();
+        if (j.Actuar && compra.OrdenId is { } orden && compra.Id == Guid.Empty)
+        {
+            await OperacionesDeCompraPorOrden.ResolverCompraAsync(j, compra, orden, paso);
+        }
+
+        var lineas = compra.Lineas.Select((l, i) => (Id: j.Id($"{paso}.l{i}"), l.LineaId, l.ConceptoId, Cantidad: mitad ? l.Cantidad / 2 : l.Cantidad)).ToList();
         var recepcion = j.Id(paso);
         compra.Recepciones.Add(recepcion);
         foreach (var l in lineas)
