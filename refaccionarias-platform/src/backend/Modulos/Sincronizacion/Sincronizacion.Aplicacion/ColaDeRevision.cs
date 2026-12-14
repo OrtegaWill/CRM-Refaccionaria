@@ -158,7 +158,7 @@ public sealed class ResolverRevision(
         }
 
         var abiertas = await AplicarPendientes.LeerAbiertasAsync(sql, fila.SucursalId, cancelacion);
-        if (AplicarPendientes.Bloqueo(abiertas, fila.OperacionId, fila.PrimeraSecuencia, claves) is { } bloqueo)
+        if (AplicarPendientes.Bloqueo(abiertas, fila.OperacionId, eventos[0].Epoca, eventos[0].Secuencia, claves) is { } bloqueo)
         {
             // Va detrás de otra detenida que toca lo mismo: aplicarla antes rompería el orden (§8.3 punto 5).
             _ = await aplicar.RegistrarAsync(
