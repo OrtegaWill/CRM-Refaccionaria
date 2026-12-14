@@ -258,4 +258,43 @@ describe('Portal: servicio e interceptor de sesión (IT-616; SPEC-SYN-003 §8.2-
     expect(await l).toMatchObject({ ok: false, error: { estado: 0 } });
     expect(c.sesion.nivel()).toBe('completa');
   });
+
+  describe('restaurar al arrancar (IT-645)', () => {
+    it('recupera marca y nivel con una lectura sin marca; la marca recuperada va en la siguiente escritura', async () => {
+      const c = montar();
+      const r = c.portal.restaurar();
+      const req = c.ctl.expectOne(`${P}/sesiones/actual`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.headers.has('X-Marca-Portal')).toBe(false);
+      req.flush({ marca: 'marca-de-la-cookie', nivel: 'completa', venceEn: 'x' });
+      await r;
+      expect(c.sesion.nivel()).toBe('completa');
+      const k = c.portal.codigosNuevos();
+      const w = c.ctl.expectOne(`${P}/yo/codigos-recuperacion`);
+      expect(w.request.headers.get('X-Marca-Portal')).toBe('marca-de-la-cookie');
+      w.flush({ codigos: [] });
+      await k;
+    });
+
+    it('mutación 7: sin sesión queda fuera sin motivo ni redirección', async () => {
+      const c = montar();
+      const r = c.portal.restaurar();
+      c.ctl
+        .expectOne(`${P}/sesiones/actual`)
+        .flush({ codigo: 'portal.sesion.requerida' }, { status: 401, statusText: 'x' });
+      await r;
+      expect(c.sesion.nivel()).toBe('fuera');
+      expect(c.sesion.motivo()).toBeNull();
+      expect(c.sesion.redireccion()).toBeNull();
+    });
+
+    it('una respuesta sin nivel válido no abre la sesión', async () => {
+      const c = montar();
+      const r = c.portal.restaurar();
+      c.ctl.expectOne(`${P}/sesiones/actual`).flush({ marca: 'm', nivel: 'fuera', venceEn: 'x' });
+      await r;
+      expect(c.sesion.nivel()).toBe('fuera');
+      expect(c.sesion.marca()).toBeNull();
+    });
+  });
 });
