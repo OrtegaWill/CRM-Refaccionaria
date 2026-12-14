@@ -9,6 +9,7 @@ using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Licencias;
+using Plataforma.Core.Aplicacion.Emergencia;
 using Plataforma.Core.Aplicacion.Sincronizacion;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
@@ -140,6 +141,12 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<InstalarLicencia>();
         servicios.AddScoped<ConsultarLicencia>();
         servicios.AddHostedService<TareaDeRelojDeLicencia>();
+
+        // Modo emergencia B (IT-609, SPEC-SYN-005 §9): credencial de emergencia y sesión de emergencia en el central. La PC y la emergencia abierta las da SYN
+        // (IIdentidadDeEmergencia). Sin rutas aún (D2).
+        servicios.AddScoped<AdministrarCredencialDeEmergencia>();
+        servicios.AddScoped<AbrirSesionDeEmergencia>();
+        servicios.AddScoped<LeerSesionDeEmergencia>();
 
         // Un solo limitador para todo el servidor: el tope de rechazos es por terminal, no por petición (IT-005, m1).
         servicios.AddSingleton<LimitadorDeRechazos>();

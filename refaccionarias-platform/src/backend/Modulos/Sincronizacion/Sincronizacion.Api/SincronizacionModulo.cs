@@ -100,6 +100,8 @@ public sealed class SincronizacionModulo : IModulo
         // de la PC y la emergencia abierta que pide CORE para la sesión de emergencia.
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDePcs>();
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDePcs>();
+        servicios.AddScoped<IIdentidadDeEmergencia, IdentidadDeEmergenciaEnSyn>();
+        servicios.AddScoped<EmitirDesafioDeEmergencia>();
 
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
