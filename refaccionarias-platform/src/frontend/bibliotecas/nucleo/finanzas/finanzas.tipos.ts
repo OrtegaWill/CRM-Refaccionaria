@@ -392,3 +392,51 @@ export interface PeticionDeReversaDeSaldoFavorProveedor {
   readonly operacionId: string;
   readonly motivoId: string;
 }
+
+// ---- estado de cuenta del proveedor (IT-636; SPEC-FIN-002 §5.2, AC-V1B-17) ----
+
+export type TipoDeMovimientoDeProveedor =
+  'cargo' | 'pago' | 'saldoFavor' | 'cancelacion' | 'reversa';
+
+export interface MovimientoDeCuentaProveedor {
+  /** Instante en UTC (hora de alta del documento o de la fila del libro). */
+  readonly fecha: string;
+  /** El servidor puede agregar tipos: uno desconocido se enseña tal cual. */
+  readonly tipo: TipoDeMovimientoDeProveedor | string;
+  readonly documento: { readonly id: string; readonly folio: string };
+  /** Folio del pago o, si no es un pago, el tipo de origen (`com.documento_proveedor`, …). */
+  readonly referencia?: string | null;
+  readonly cargo: number;
+  readonly abono: number;
+  /** Saldo corrido que dijo el servidor: la pantalla no lo recalcula. */
+  readonly saldo: number;
+}
+
+export interface DocumentoAbiertoPorPagar {
+  readonly id: string;
+  readonly folioProveedor: string;
+  readonly fechaDocumento: string;
+  readonly importe: number;
+  readonly saldo: number;
+  readonly vence: string;
+  readonly diasVencido: number;
+  readonly fechaProgramada: string | null;
+}
+
+export interface EstadoDeCuentaProveedor {
+  readonly proveedor: Persona;
+  readonly moneda: string;
+  readonly desde?: string | null;
+  readonly hasta?: string | null;
+  readonly saldoInicial: number;
+  readonly movimientos: readonly MovimientoDeCuentaProveedor[];
+  readonly saldoFinal: number;
+  readonly documentosAbiertos: readonly DocumentoAbiertoPorPagar[];
+  readonly saldosFavor: { readonly saldo: number };
+}
+
+/** Periodo como instantes (D1 de IT-636): el servidor compara `fecha >= desde` y `fecha < hasta`. */
+export interface PeriodoDeEstadoDeCuentaProveedor {
+  readonly desde?: string | null;
+  readonly hasta?: string | null;
+}

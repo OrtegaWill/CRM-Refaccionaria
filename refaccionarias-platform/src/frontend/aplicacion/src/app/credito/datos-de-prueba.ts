@@ -274,3 +274,79 @@ export const documentoPorPagarSfp = (
   version: 1,
   ...extra,
 });
+
+// ---- estado de cuenta del proveedor (IT-636). Todo inventado. ----
+
+/**
+ * El saldo corrido y el final NO cuadran con cargos y abonos a propósito: la pantalla enseña lo que dice el servidor. Un
+ * movimiento con un tipo y una referencia que la pantalla no conoce se enseña tal cual.
+ */
+export const ESTADO_PROVEEDOR = {
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  moneda: 'MXN',
+  desde: null,
+  hasta: null,
+  saldoInicial: 111.11,
+  movimientos: [
+    {
+      fecha: '2026-11-03T16:00:00Z',
+      tipo: 'cargo',
+      documento: { id: 'dp-1', folio: 'FP-301' },
+      referencia: null,
+      cargo: 1000,
+      abono: 0,
+      saldo: 1234.56,
+    },
+    {
+      fecha: '2026-11-04T16:00:00Z',
+      tipo: 'pago',
+      documento: { id: 'dp-1', folio: 'FP-301' },
+      referencia: 'PP-000017',
+      cargo: 0,
+      abono: 400,
+      saldo: 777.77,
+    },
+    {
+      fecha: '2026-11-05T16:00:00Z',
+      tipo: 'cancelacion',
+      documento: { id: 'dp-2', folio: 'FP-302' },
+      referencia: 'com.documento_proveedor',
+      cargo: 0,
+      abono: 50,
+      saldo: 700.01,
+    },
+    {
+      fecha: '2026-11-06T16:00:00Z',
+      tipo: 'ajusteRaro',
+      documento: { id: 'dp-2', folio: 'FP-302' },
+      referencia: 'fin.otro_origen',
+      cargo: 0,
+      abono: 10,
+      saldo: 690.02,
+    },
+  ],
+  saldoFinal: 654.32,
+  documentosAbiertos: [
+    {
+      id: 'dp-1',
+      folioProveedor: 'FP-301',
+      fechaDocumento: '2026-11-03',
+      importe: 1000,
+      saldo: 600,
+      vence: '2026-11-20',
+      diasVencido: 4,
+      fechaProgramada: '2026-11-28',
+    },
+    {
+      id: 'dp-3',
+      folioProveedor: 'FP-303',
+      fechaDocumento: '2026-11-07',
+      importe: 54.32,
+      saldo: 54.32,
+      vence: '2026-12-07',
+      diasVencido: 0,
+      fechaProgramada: null,
+    },
+  ],
+  saldosFavor: { saldo: 88.8 },
+};
