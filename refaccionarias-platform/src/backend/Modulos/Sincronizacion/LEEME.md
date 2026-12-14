@@ -61,6 +61,10 @@ SPEC-SYN-001 y SPEC-SYN-002 §13. Servidor: `Sincronizacion.Api`, `.Aplicacion`,
 - `IdentidadDeEmergenciaEnSyn` implementa `IIdentidadDeEmergencia` (CORE): `VerificadorDePosesion` de siempre sobre la clave replicada + emergencia de la sucursal de la PC en estado `emergencia`; `SigueVigenteAsync` en cada uso (D6). `EmitirDesafioDeEmergencia`: sin PC activa con emergencia abierta, respuesta de PC no reconocida; si no, `EmitirDesafio` sobre `syn_desafio` del central (sin `syn/0019`). Sin rutas (D2).
 - Permisos `syn.emergencia.activar` (Gerente de sucursal) y `syn.emergencia.operar` (Cajero), alcance sucursal, ambos también al Administrador; excepción literal en `AC_IT053_4`.
 
+## Recuperación tras restaurar (IT-643, SPEC-SYN-002 §8.9 punto 3)
+- Central (`RecuperacionEnElCentral.cs`, `ServirRecuperacion`): `GET /api/v1/syn/enlace/recuperacion?epoca&secuencia&limite` con el token → `{ eventos: [ sobre §7.1 ], siguiente: { epoca, secuencia } | null }`. Solo la sucursal, empresa y organización del token; posteriores a (época, secuencia) y de épocas MENORES que la vigente (`syn_sucursal_enlace.epoca`), orden (época, secuencia), con todo estado (D3). Solo lee.
+- Tope: `limite` 1..`Enlace:EventosPorLote` (por omisión ese) y bytes `Enlace:BytesPorLote` sobre `LENGTH(cuerpo)`; un evento mayor viaja solo. Página llena = `siguiente` no nulo (la última puede llegar vacía). 422 `syn.recuperacion.consulta_no_valida` (código en el propio archivo) con parámetros ausentes o `epoca` ≥ vigente (D2). Pruebas: `Central/RecuperacionDeEventosPruebas.cs`. Pedirla y aplicarla en la sucursal: B2.
+
 ## Contratos
 Ofrece `IEventos` (la bandeja de salida) y el verificador de dispositivo. `IEventos.PublicarAsync` NO devuelve la secuencia: ningún módulo la usa.
 
