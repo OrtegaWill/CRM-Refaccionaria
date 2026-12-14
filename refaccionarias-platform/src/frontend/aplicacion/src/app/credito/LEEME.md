@@ -44,3 +44,11 @@ La interfaz no toca tablas. Saldos, disponible y vencido los calcula el servidor
 - Pagos a proveedores (F2): `/credito/pagos-proveedor` (`pago-proveedor.ts`, formulario y reversa en `pago-proveedor-formulario.ts` y `-reversa.ts`), solo con `fin.cxp.administrar`. `POST/GET /fin/pagos-proveedor`, `GET /{id}`, `POST /{id}/revertir` `{ operacionId, motivoId, version }` (total; 428 de otra persona lo atiende el interceptor). No mueve caja ni banco.
 - `pagoId` y `operacionId` se fijan al abrir: un reintento o un 409 `ya_registrado`/`ya_revertido` son la misma operación. El reparto por documento es opcional y debe sumar el importe; sin él el servidor aplica a lo más antiguo.
 - Forma de pago y motivo de reversa salen del catálogo `motivos` (tipos `formaPagoProveedor`, `reversaPagoProveedor`), sin semilla: vacío se dice y no deja guardar («pendiente de dato»).
+
+## Saldos a favor de proveedores (IT-631; SPEC-FIN-002 §5.2, US-FIN-011c)
+
+- Ruta `/credito/saldos-favor-proveedor` (`saldos-favor-proveedor.ts`), con `fin.cxp.administrar` o `.consultar`. Detalle en panel (`-detalle.ts`); aplicar (`-aplicar.ts`) y revertir (`-reversa.ts`) en diálogos sobre el panel, solo con administrar. Al cerrar uno, el detalle se relee y llama `ref.releer()` (la lista).
+- Servidor (`SaldosFavorProveedor.cs`): `GET /fin/saldos-favor-proveedor?proveedorId&conSaldo`, `GET /{id}` (con `aplicaciones`), `POST /aplicar` `{ operacionId, saldoFavorId, documentoPorPagarId, importe }` (201) y `POST /aplicaciones/{id}/revertir` `{ operacionId, motivoId }` (sin `version`; 428 lo atiende el interceptor). Métodos en `FinanzasServicio`; textos en `MENSAJES_FIN`.
+- Documentos a elegir: `GET /fin/por-pagar?proveedorId&estado=abierto` y además se filtran por proveedor, abierto y saldo > 0 (`documentosAplicables`). El importe no se propone ni se topa aquí: lo decide el servidor (D1).
+- Motivo de reversa: tipo `reversaPagoProveedor`, el mismo que la reversa de pago (D3); sin motivos se dice y no se envía.
+- Trampas: `operacionId` se fija al abrir el diálogo. 422 `insuficiente` relee el saldo a favor; `fin.por_pagar.excede_saldo` relee los documentos; lo capturado se conserva. 409 `ya_registrado` trae `aplicacion` al nivel del error. Solo `tipo: aplicacion` con `estado: vigente` y sin `reversaId` se revierte (`esReversible`).
