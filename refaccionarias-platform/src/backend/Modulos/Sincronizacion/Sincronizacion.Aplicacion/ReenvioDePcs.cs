@@ -31,7 +31,7 @@ public sealed class ReenviarPcs(IConexionOperacion operacion, IEventos eventos, 
 {
     public const string AccionDeBitacora = "pcs_reenviadas";
 
-    private sealed record Enlace(Guid Id, Guid EmpresaId, Guid SucursalId, string Estado, long RecibidoHasta, DateTimeOffset? ReenviadasEn);
+    private sealed record Enlace(Guid Id, Guid EmpresaId, Guid SucursalId, int Epoca, string Estado, long RecibidoHasta, DateTimeOffset? ReenviadasEn);
 
     public async Task<VueltaDeReenvio> EjecutarAsync(CancellationToken cancelacion) =>
         (await operacion.EjecutarAsync(async ct => Resultado.Correcto(await VueltaAsync(ct)), cancelacion)).Valor;
@@ -40,8 +40,8 @@ public sealed class ReenviarPcs(IConexionOperacion operacion, IEventos eventos, 
     {
         var sql = new ComandosSql(operacion);
         var enlace = await sql.PrimeroAsync(
-            "SELECT id, empresa_id, sucursal_id, estado, COALESCE(recibido_hasta, 0), pcs_reenviadas_en FROM syn_enlace WHERE vigente = 1 FOR UPDATE",
-            l => new Enlace(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetInt64(4), ComandosSql.FechaONula(l, 5)), ct);
+            "SELECT id, empresa_id, sucursal_id, epoca, estado, COALESCE(recibido_hasta, 0), pcs_reenviadas_en FROM syn_enlace WHERE vigente = 1 FOR UPDATE",
+            l => new Enlace(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetInt32(3), l.GetString(4), l.GetInt64(5), ComandosSql.FechaONula(l, 6)), ct);
         if (enlace is not { Estado: "enlazado" })
         {
             return VueltaDeReenvio.SinEnlace;
@@ -52,10 +52,11 @@ public sealed class ReenviarPcs(IConexionOperacion operacion, IEventos eventos, 
             return VueltaDeReenvio.YaReenviadas;
         }
 
-        // D3: con envíos previos (recibido_hasta > 0) o con la línea base aceptada; antes no, porque un envío anularía la línea base.
+        // D3: con envíos previos (recibido_hasta > 0) o con la línea base aceptada DE LA ÉPOCA DEL ENLACE; antes no, porque un envío anularía la línea base.
+        // Tras nueva-epoca, recibido_hasta vuelve a 0 y la línea base aceptada de una época anterior no cuenta.
         if (enlace.RecibidoHasta <= 0 && await sql.ContarAsync(
-                "SELECT COUNT(*) FROM syn_linea_base WHERE empresa_id = @e AND sucursal_id = @s AND estado = 'aceptada'",
-                ct, ("@e", enlace.EmpresaId), ("@s", enlace.SucursalId)) == 0)
+                "SELECT COUNT(*) FROM syn_linea_base WHERE empresa_id = @e AND sucursal_id = @s AND epoca = @ep AND estado = 'aceptada'",
+                ct, ("@e", enlace.EmpresaId), ("@s", enlace.SucursalId), ("@ep", enlace.Epoca)) == 0)
         {
             return VueltaDeReenvio.Pendiente;
         }

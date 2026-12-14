@@ -1,7 +1,9 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Sincronizacion.Api;
 using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 
@@ -92,10 +94,44 @@ public sealed class ReenvioDePcsPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal(antes, await EventosDeAsync(e, pc.Id));
         Assert.Equal(0, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_enlace WHERE pcs_reenviadas_en IS NOT NULL"));
 
-        // Con la línea base aceptada (corte 0, sin envíos) sí.
+        // Una línea base aceptada de OTRA época (tras nueva-epoca, recibido_hasta = 0) no cuenta: la de la época nueva aún no llega.
         await e.Sucursal.EjecutarAsync("UPDATE syn_linea_base SET estado = 'aceptada'");
+        await e.Sucursal.EjecutarAsync("UPDATE syn_enlace SET epoca = 2, recibido_hasta = 0");
+        Assert.Equal(VueltaDeReenvio.Pendiente, await ReenviarAsync(e));
+        Assert.Equal(antes, await EventosDeAsync(e, pc.Id));
+
+        // Con la línea base aceptada de la época del enlace (corte 0, sin envíos) sí.
+        await e.Sucursal.EjecutarAsync("UPDATE syn_linea_base SET epoca = 2");
         Assert.Equal(VueltaDeReenvio.Reenviadas, await ReenviarAsync(e));
         Assert.Equal(antes + 1, await EventosDeAsync(e, pc.Id));
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task IT647_4_una_falla_del_reenvio_se_registra_y_no_detiene_la_vuelta_de_la_tarea()
+    {
+        // Sin ReenviarPcs registrado, resolverlo lanza: el paso de la tarea lo atrapa, lo registra y devuelve nulo en lugar de propagar.
+        await using var servicios = new ServiceCollection().BuildServiceProvider();
+        var registro = new RegistroDePrueba();
+        Assert.Null(await ReenvioDePcsEnLaTarea.IntentarAsync(servicios, registro, CancellationToken.None));
+        Assert.Equal(1, registro.Avisos);
+    }
+
+    private sealed class RegistroDePrueba : ILogger
+    {
+        public int Avisos { get; private set; }
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning && exception is not null)
+            {
+                Avisos++;
+            }
+        }
     }
 
     [Fact(Timeout = 300_000)]
