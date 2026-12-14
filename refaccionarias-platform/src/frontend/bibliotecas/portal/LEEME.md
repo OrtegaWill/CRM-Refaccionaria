@@ -1,4 +1,4 @@
-# Biblioteca `portal` (IT-616; SPEC-SYN-003 §6, §8.2, §8.3 y §11)
+# Biblioteca `portal` (IT-616 e IT-644; SPEC-SYN-003 §6, §7.1, §8.2, §8.3 y §11)
 
 Pantallas de acceso del portal central como biblioteca (alias `@portal`). La monta la aplicación aparte `portal/`
 (IT-635; proyecto `portal` de `angular.json`, ver `portal/LEEME.md`). No usa la sesión de la sucursal.
@@ -18,6 +18,9 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `segundo-factor` | Código de la aplicación o de recuperación                               | solo contraseña |
 | `sesiones`       | Mis sesiones: ver y cerrar las otras                                    | completa        |
 | `codigos`        | Códigos de recuperación nuevos, una vez                                 | completa        |
+| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                | completa        |
+| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace | completa        |
+| `invitar`        | Invitar administrador; el código se muestra una vez                     | completa        |
 
 `guardiaDelPortal(nivel)`: con otro nivel redirige a la hermana que corresponde (con solo la contraseña nunca se ve una
 pantalla de sesión completa).
@@ -27,6 +30,14 @@ pantalla de sesión completa).
 `POST /sesiones`, `POST /sesiones/segundo-factor` → `{ marca, venceEn }`; `DELETE /sesiones/actual`; `GET /yo/sesiones`
 → `{ elementos }`; `DELETE /yo/sesiones/{id}`; `POST /yo/codigos-recuperacion` → `{ codigos }`;
 `POST /invitaciones/aceptar` → 201 `{ usuarioId, correo, secreto, enlace }`. Códigos de error en `portal.mensajes.ts`.
+
+`OrganizacionServicio` (IT-644; `Core.Api/Portal/RutasDeEmpresasDelPortal.cs`, `Sincronizacion.Api/RutasDelPortalDeSincronizacion.cs`):
+`GET/POST /empresas`, `PUT /empresas/{id}` (empresa completa + `version`); `GET /sucursales?empresaId=`, `POST /sucursales`
+`{ empresaId, codigo, nombre, zonaHoraria }`, `PUT /sucursales/{id}` `{ nombre, zonaHoraria, version }` (zona nula: hereda);
+`POST /sucursales/{id}/codigo-enlace` `{ modo: adoptar|nueva }` → `{ enlaceId, codigo, modo, venceEn }`;
+`POST …/suspender-enlace` y `…/revocar-enlace` `{}` → `{ enlaceId, sucursalId, estado, version }`; `POST /invitaciones`
+`{ correo }` → 201 `{ id, codigo, venceEn }`. Revocar e invitar piden sesión reciente (el interceptor repite el segundo
+factor). Estas rutas no leen `Idempotency-Key`: no se manda.
 
 ## Reglas y trampas
 
@@ -41,5 +52,11 @@ pantalla de sesión completa).
 - 429: `Retry-After` se respeta en `PortalServicio` (entrar, segundo factor y aceptar no se envían antes) y el botón
   queda deshabilitado.
 - La política de contraseña la valida el servidor (D4); las reglas `largo`, `comun` y `contiene-correo` se traducen sin
-  copiar el mínimo. Sin código QR (D2). Sin WebAuthn, invitar, empresas ni sucursales (fuera de esta ficha).
+  copiar el mínimo. Sin código QR (D2). Sin WebAuthn.
+- IT-644: un 403 de lista se muestra como falta de permiso, nunca como lista vacía (D1: sin ruta de permisos, las acciones
+  se ofrecen y el servidor decide). Sin estado del enlace en `main` (D2): las tres acciones siempre, con el error del
+  servidor. Un 409 relee la lista, conserva lo escrito y toma la versión nueva para el siguiente «Guardar». Revocar pide
+  confirmación en pantalla; con el segundo factor cancelado no se reintenta ni se da por hecho. Los códigos de enlace e
+  invitación son estado de su pantalla. Selectores nativos (`<select>` con `[selected]` por opción: `[value]` en el
+  `select` llega antes que las opciones).
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.

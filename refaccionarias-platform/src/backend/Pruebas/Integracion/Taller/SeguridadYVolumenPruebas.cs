@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
-using MySqlConnector;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -110,16 +109,6 @@ public sealed class SeguridadYVolumenPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Empty(canceladaP);
     }
 
-    private static async Task<long> ConsultasAsync(string cadena)
-    {
-        await using var c = new MySqlConnection(cadena);
-        await c.OpenAsync();
-        await using var cmd = new MySqlCommand("SHOW GLOBAL STATUS LIKE 'Com_select'", c);
-        await using var l = await cmd.ExecuteReaderAsync();
-        _ = await l.ReadAsync();
-        return Convert.ToInt64(l.GetString(1), System.Globalization.CultureInfo.InvariantCulture);
-    }
-
     [Fact(Timeout = 280_000)]
     public async Task Con_20000_ordenes_la_lista_hace_un_numero_fijo_de_consultas_por_pagina()
     {
@@ -134,27 +123,14 @@ public sealed class SeguridadYVolumenPruebas(MySqlDesechable mysql) : PruebaDeIn
             + $"UTC_TIMESTAMP(3) - INTERVAL n MINUTE FROM (SELECT a.d + 10 * b.d + 100 * c.d + 1000 * d.d + 10000 * f.d AS n FROM {digitos} a, {digitos} b, {digitos} c, {digitos} d, (SELECT 0 AS d UNION ALL SELECT 1) f) numeros");
         Assert.Equal(20_001, await e.ContarAsync("tal_orden"));
 
-        // El mínimo de varias medidas descarta el ruido de otras bases del mismo servidor, que solo suma.
-        async Task<long> MenorAsync(string consulta)
-        {
-            var menor = long.MaxValue;
-            for (var i = 0; i < 3; i++)
-            {
-                var antes = await ConsultasAsync(e.Cadena);
-                var r = await e.ObtenerAsync(consulta, m.Lector);
-                Assert.Equal(HttpStatusCode.OK, r.Estado);
-                var despues = await ConsultasAsync(e.Cadena);
-                menor = Math.Min(menor, despues - antes - 1);
-            }
-
-            return menor;
-        }
+        // IT-632: solo las órdenes de la petición; el contador global del servidor sumaba las de otras bases y las tareas de fondo.
+        Task<int> OrdenesAsync(string consulta) => OrdenesDeLaPeticion.ContarAsync(e.Cadena, async () => Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync(consulta, m.Lector)).Estado));
 
         var grande = await e.ObtenerAsync(EscenarioTaller.Ruta + "?q=volumen&pagina=1&tamano=50", m.Lector);
         Assert.Equal(50, grande.Cuerpo.GetProperty("datos").GetArrayLength());
         Assert.Equal(20_000, grande.Cuerpo.GetProperty("total").GetInt32());
-        var con50 = await MenorAsync(EscenarioTaller.Ruta + "?q=volumen&pagina=1&tamano=50");
-        var con5 = await MenorAsync(EscenarioTaller.Ruta + "?q=volumen&pagina=1&tamano=5");
+        var con50 = await OrdenesAsync(EscenarioTaller.Ruta + "?q=volumen&pagina=1&tamano=50");
+        var con5 = await OrdenesAsync(EscenarioTaller.Ruta + "?q=volumen&pagina=1&tamano=5");
         Assert.True(con50 <= con5 + 1, $"Con 50 renglones hizo {con50} consultas y con 5, {con5}.");
         Assert.True(con50 < 30, $"Hizo {con50} consultas por página.");
     }
