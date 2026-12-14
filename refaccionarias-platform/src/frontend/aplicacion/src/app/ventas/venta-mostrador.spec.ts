@@ -284,6 +284,22 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
       m.ctl.verify();
     });
+
+    it('«Ver precio» (F4) con origen «empresa» no marca nada', async () => {
+      const m = await montar();
+      pulsar('F4');
+      await asentar(m.f);
+      const campo = capa().querySelector('app-dialogo-precio input') as HTMLInputElement;
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${VEN}/precios/calcular`);
+      const c = calculoDePrueba(q.request.body.lineas);
+      q.flush({ ...c, lineas: c.lineas.map((l) => ({ ...l, origenPrecio: 'empresa' })) });
+      await asentar(m.f);
+      expect(capa().querySelector('[data-precio-total]')).not.toBeNull();
+      expect(capa().querySelector('[data-origen-precio]')).toBeNull();
+    });
   });
 
   describe('IT-166: `Alt+G` guarda la cotización (DEC-201)', () => {

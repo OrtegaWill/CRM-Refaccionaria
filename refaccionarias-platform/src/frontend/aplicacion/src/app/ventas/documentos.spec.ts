@@ -123,7 +123,13 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     boton(m.el, 'Ver documento A-000123')?.click();
     await asentar(m.f);
     const linea = DETALLE.lineas[0];
-    const otra = { ...linea, id: 'l-2', codigo: 'COD-002', origenPrecio: 'empresa' };
+    const otra = {
+      ...linea,
+      id: 'l-2',
+      codigo: 'COD-002',
+      descripcion: 'Concepto de prueba dos',
+      origenPrecio: 'empresa',
+    };
     m.ctl
       .expectOne(`${VEN}/documentos/doc-1`)
       .flush({ ...DETALLE, lineas: [{ ...linea, origenPrecio: 'sucursal' }, otra] });
