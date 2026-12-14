@@ -90,6 +90,12 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, SuspenderPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, RevocarPcPorOrden>();
 
+        // Modo emergencia A (IT-597, SPEC-SYN-005): el central abre y consulta; la sucursal ejecuta suspenderVenta y la guardia de VEN y POS la consulta.
+        servicios.AddScoped<AbrirEmergencia>();
+        servicios.AddScoped<ConsultarEmergencias>();
+        servicios.AddScoped<IOrdenDelCentral, SuspenderVentaPorOrden>();
+        servicios.AddScoped<IEmergenciaDeLaSucursal, EmergenciaDeLaSucursalEnSyn>();
+
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
         servicios.AddScoped<AplicacionEnCurso>();

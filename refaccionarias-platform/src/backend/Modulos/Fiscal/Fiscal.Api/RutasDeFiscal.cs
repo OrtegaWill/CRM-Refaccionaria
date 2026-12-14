@@ -61,6 +61,28 @@ internal static class RutasDeFiscal
                 : RespuestasApi.Creado($"/api/v1/fis/comprobantes/{r.Valor.Comprobante.Id}", r.Valor.Comprobante);
         }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
 
+        // Factura consolidada (SPEC-VEN-004 §5, IT-613): 201 en pendiente; 200 si ya existía con los mismos documentos; 409 BR-FIS-002 si alguno ya está facturado.
+        grupo.MapPost("/comprobantes/consolidado", async (HttpContext http, IContextoOperacion c, SolicitarComprobante caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeConsolidado>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.SolicitarConsolidadoAsync(c.SesionRequerida, p, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo is ErroresFiscales.CodigoYaAmparado or ErroresFiscales.CodigoComprobanteYaRegistrado
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            return r.Valor.YaExistia
+                ? RespuestasApi.Json(new { yaExistia = true, comprobante = r.Valor.Comprobante })
+                : RespuestasApi.Creado($"/api/v1/fis/comprobantes/{r.Valor.Comprobante.Id}", r.Valor.Comprobante);
+        }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
+
         // Descartar (punto 6): retira de la cola lo que consta que no se envió y libera la venta.
         grupo.MapPost("/comprobantes/{id:guid}/descartar", async (Guid id, HttpContext http, IContextoOperacion c, DescartarComprobante caso, CancellationToken ct) =>
         {

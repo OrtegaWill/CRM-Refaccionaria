@@ -302,7 +302,8 @@ public sealed class EjecutarOrdenesDelCentral(
 
                 var ahora = llamadas.Reloj.Ahora;
                 ResultadoDeOrden resultado;
-                if (orden.VenceEn <= ahora)
+                // IT-597 D1: suspenderVenta no vence en la sucursal; solo detiene la venta y el central la manda solo con su emergencia abierta.
+                if (orden.VenceEn <= ahora && orden.Tipo != TiposDeOrden.SuspenderVenta)
                 {
                     resultado = new ResultadoDeOrden(EstadosDeOrden.Vencida, null);
                 }
