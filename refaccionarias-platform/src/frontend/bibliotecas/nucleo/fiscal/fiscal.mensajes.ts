@@ -43,6 +43,13 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.documento.linea_en_cero': 'La venta tiene una línea en cero y no se puede facturar.',
   'fis.documento.moneda_no_admitida': 'La moneda de la venta no se admite para facturar.',
   'fis.forma_pago.requerida': 'Elige la forma de pago.',
+  // Factura consolidada (SPEC-VEN-004 §5 y §7).
+  'fis.documento.otro_cliente':
+    'Ese documento es de otro cliente: la factura consolidada solo junta documentos del mismo cliente.',
+  'fis.documento.en_factura_global':
+    'Ese documento ya está en una factura global: no entra a la factura consolidada.',
+  'fis.forma_pago.distinta':
+    'Los documentos marcados no tienen la misma forma de pago: factúralos por separado.',
   // Factura global (renglón G).
   'fis.global.sin_periodicidad':
     'No está definida la periodicidad de la factura global: no se emite hasta que el contador la confirme.',

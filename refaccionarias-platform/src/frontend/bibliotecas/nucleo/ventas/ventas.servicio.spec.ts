@@ -73,6 +73,33 @@ describe('VentasServicio: rutas y cuerpos de SPEC-VEN-001 §6.1 (IT-033)', () =>
     expect(ctl.expectOne(`${BASE}/documentos/doc%201%2Fx`).request.method).toBe('GET');
   });
 
+  it('IT-620: consumos por unidad: GET con cliente, unidad y días; sin unidad no la manda', () => {
+    void api.consultarConsumosPorUnidad({
+      pagina: 3,
+      tamano: 25,
+      clienteId: 'cl-7',
+      unidadId: 'un-4',
+      desde: '2026-11-01',
+      hasta: '2026-11-30',
+    });
+    const q = ctl.expectOne((r) => r.url === `${BASE}/consumos-por-unidad`);
+    expect(q.request.method).toBe('GET');
+    expect(q.request.params.toString()).toBe(
+      'pagina=3&tamano=25&clienteId=cl-7&unidadId=un-4&desde=2026-11-01&hasta=2026-11-30',
+    );
+    q.flush({});
+    void api.consultarConsumosPorUnidad({
+      pagina: 1,
+      tamano: 50,
+      clienteId: 'cl-7',
+      desde: '2026-11-01',
+      hasta: '2026-11-01',
+    });
+    const s = ctl.expectOne((r) => r.url === `${BASE}/consumos-por-unidad`);
+    expect(s.request.params.has('unidadId')).toBe(false);
+    s.flush({});
+  });
+
   it('no hay editar ni borrar un documento: el servicio no los ofrece (BR-CORE-005)', () => {
     const metodos = Object.getOwnPropertyNames(Object.getPrototypeOf(api));
     expect(metodos.filter((m) => /editarDoc|borrarDoc|cancelar/i.test(m))).toEqual([]);
