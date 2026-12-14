@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Taller;
+using Plataforma.Taller.Contratos;
 using Xunit;
 using ModulosApagados = Plataforma.Pruebas.Integracion.Transversales.ModulosApagados;
 
@@ -203,5 +206,102 @@ public sealed class ReportesDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInt
         await ModulosApagados.DeshabilitarAsync(e, "tal");
         var apagado = await PedirAsync(e, lector);
         Assert.True(apagado.Estado == HttpStatusCode.Forbidden && apagado.Texto.Contains("core.modulo.deshabilitado", StringComparison.Ordinal), apagado.Texto);
+    }
+
+    // IT-638 (REP-002 indicador 11; SPEC-REP-002 §5.3, CP-REP-54).
+    private const string Reingresos = "/api/v1/rep/taller-11?desde=2030-06-01&hasta=2030-06-14";
+
+    private static Task DeTipoAsync(EscenarioDeSesion e, int folio, string tipo, string estado, string creada, string? entregada = null, Guid? sucursal = null, Guid? empresa = null) =>
+        e.EjecutarAsync(
+            "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, tipo, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, "
+            + "unidad_descripcion, motivo_ingreso, asesor_id, entregada_en, cancelada_en, motivo_cancelacion, creado_en) VALUES ("
+            + $"{B(Guid.NewGuid())}, {B(empresa ?? EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? Principal)}, 'G', {folio}, 'G{folio}', '{tipo}', '{estado}', UTC_TIMESTAMP(3), {B(Guid.NewGuid())}, 'Cliente {folio}', {B(Guid.NewGuid())}, "
+            + $"{B(Guid.NewGuid())}, 'U-{folio}', 'Unidad ficticia', 'Motivo ficticio', {UnUsuario}, {(entregada is null ? "NULL" : $"'{entregada}'")}, "
+            + $"{(estado == "cancelada" ? "UTC_TIMESTAMP(3)" : "NULL")}, {(estado == "cancelada" ? "'Ficticio'" : "NULL")}, '{creada}')");
+
+    /// <summary>Del 1 al 14 de junio en la sucursal (UTC-6): 3 reingresos y 5 entregadas en la principal; lo demás queda fuera.</summary>
+    private static async Task SembrarReingresosAsync(EscenarioDeSesion e)
+    {
+        const string Mayo = "2030-05-10 18:00:00";
+        await DeTipoAsync(e, 1, "garantia", "recibida", "2030-06-01 06:00:00");
+        await DeTipoAsync(e, 2, "garantia", "entregada", "2030-06-10 18:00:00", "2030-06-12 18:00:00");
+        await DeTipoAsync(e, 3, "garantia", "en_proceso", "2030-06-15 05:59:59");
+        await DeTipoAsync(e, 4, "garantia", "recibida", "2030-06-01 05:59:59");
+        await DeTipoAsync(e, 5, "garantia", "recibida", "2030-06-15 06:00:00");
+        await DeTipoAsync(e, 6, "garantia", "cancelada", "2030-06-05 18:00:00");
+        await DeTipoAsync(e, 7, "cliente", "recibida", "2030-06-05 18:00:00");
+        await DeTipoAsync(e, 8, "interna", "terminada", "2030-06-05 18:00:00");
+        await DeTipoAsync(e, 9, "cliente", "entregada", Mayo, "2030-06-05 18:00:00");
+        await DeTipoAsync(e, 10, "interna", "entregada", Mayo, "2030-06-06 18:00:00");
+        await DeTipoAsync(e, 11, "cliente", "entregada", Mayo, "2030-06-15 05:59:59");
+        await DeTipoAsync(e, 12, "cliente", "entregada", Mayo, "2030-06-01 06:00:00");
+        await DeTipoAsync(e, 13, "cliente", "entregada", Mayo, "2030-06-01 05:59:59");
+        await DeTipoAsync(e, 14, "cliente", "entregada", Mayo, "2030-06-15 06:00:00");
+        await DeTipoAsync(e, 20, "garantia", "entregada", "2030-06-05 18:00:00", "2030-06-06 18:00:00", Otra);
+        await DeTipoAsync(e, 30, "garantia", "entregada", "2030-06-05 18:00:00", "2030-06-06 18:00:00", empresa: EscenarioDeSesion.OtraEmpresaId);
+    }
+
+    private static (int, int, decimal?) Cifras(JsonElement x) => (
+        x.GetProperty("reingresos").GetInt32(),
+        x.GetProperty("entregadas").GetInt32(),
+        x.GetProperty("porcentaje").ValueKind == JsonValueKind.Null ? null : x.GetProperty("porcentaje").GetDecimal());
+
+    private static async Task<List<string>> ClavesAsync(EscenarioDeSesion e, string token) =>
+        [.. Cuerpo(await e.ObtenerAsync("/api/v1/rep", token)).GetProperty("datos").EnumerateArray().Select(x => x.GetProperty("reporte").GetString()!)];
+
+    [Fact(Timeout = 280_000)]
+    public async Task CP_REP_54_reingresos_por_garantia_entre_entregadas_de_la_sucursal_y_el_periodo()
+    {
+        using var e = await CrearAsync();
+        var lector = await EscenarioCatalogo.UsuarioAsync(e, "rep-taller", "rep.taller.consultar");
+
+        // Sin una sola orden: porcentaje nulo, no cero.
+        var vacio = Cuerpo(await e.ObtenerAsync(Reingresos, lector));
+        Assert.Equal((0, 0, (decimal?)null), Cifras(Assert.Single(vacio.GetProperty("datos").EnumerateArray())));
+        Assert.Equal((0, 0, (decimal?)null), Cifras(vacio.GetProperty("totales")));
+
+        await DeTipoAsync(e, 90, "garantia", "recibida", "2030-06-05 18:00:00");
+        var sinEntregadas = Cuerpo(await e.ObtenerAsync(Reingresos, lector));
+        Assert.Equal((1, 0, (decimal?)null), Cifras(sinEntregadas.GetProperty("totales")));
+        await e.EjecutarAsync("DELETE FROM tal_orden");
+
+        await SembrarReingresosAsync(e);
+        var c = Cuerpo(await e.ObtenerAsync(Reingresos + $"&sucursalId={Otra}&empresaId={EscenarioDeSesion.OtraEmpresaId}", lector));
+        Assert.Equal((3, 5, (decimal?)60.00m), Cifras(Assert.Single(c.GetProperty("datos").EnumerateArray())));
+        Assert.Equal((3, 5, (decimal?)60.00m), Cifras(c.GetProperty("totales")));
+        Assert.Equal(["reingresos", "entregadas", "porcentaje"], c.GetProperty("columnas").EnumerateArray().Select(x => x.GetProperty("clave").GetString()!));
+
+        Assert.Contains("taller-11", await ClavesAsync(e, lector));
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync(Reingresos + "&formato=xlsx", lector)).Estado);
+
+        // Con alcance de solo asesor, ambos lados se limitan a sus órdenes.
+        var ajeno = await e.EnOperacionAsync(async s => await s.GetRequiredService<IConsultasTaller>().ReingresosPorGarantiaAsync(
+            new AlcanceDeReporte(EscenarioDeSesion.EmpresaId, [Principal], Guid.NewGuid(), false),
+            await s.GetRequiredService<IPeriodosDeReporte>().ResolverAsync(EscenarioDeSesion.EmpresaId, Principal, new(2030, 6, 1), new(2030, 6, 14), CancellationToken.None),
+            CancellationToken.None));
+        Assert.Equal((0L, 0L), (ajeno.Reingresos, ajeno.Entregadas));
+
+        // Entre sucursales el porcentaje se recalcula, no se suma.
+        var junto = Plataforma.Reportes.Aplicacion.ConsultarReportes.JuntarTotales(
+            Plataforma.Reportes.Dominio.ReportesDeTallerDefinidos.Reingresos,
+            [new Dictionary<string, object?> { ["reingresos"] = 3L, ["entregadas"] = 5L, ["porcentaje"] = 60m }, new Dictionary<string, object?> { ["reingresos"] = 1L, ["entregadas"] = 3L, ["porcentaje"] = 33.33m }]);
+        Assert.Equal(50.00m, junto["porcentaje"]);
+    }
+
+    [Fact(Timeout = 280_000)]
+    public async Task BR_CORE_003_reingresos_exige_rep_taller_consultar_y_el_modulo_de_taller()
+    {
+        using var e = await CrearAsync();
+        var sinPermiso = await EscenarioCatalogo.UsuarioAsync(e, "sin-rep", "tal.orden.consultar", "rep.ventas.consultar");
+        var lector = await EscenarioCatalogo.UsuarioAsync(e, "rep-taller", "rep.taller.consultar");
+
+        var negada = await e.ObtenerAsync(Reingresos, sinPermiso);
+        Assert.True(negada.Estado == HttpStatusCode.Forbidden && negada.Texto.Contains("core.permiso.denegado", StringComparison.Ordinal), negada.Texto);
+        Assert.DoesNotContain("taller-11", await ClavesAsync(e, sinPermiso));
+
+        await ModulosApagados.DeshabilitarAsync(e, "tal");
+        var apagado = await e.ObtenerAsync(Reingresos, lector);
+        Assert.True(apagado.Estado == HttpStatusCode.Forbidden && apagado.Texto.Contains("core.modulo.deshabilitado", StringComparison.Ordinal), apagado.Texto);
+        Assert.DoesNotContain("taller-11", await ClavesAsync(e, lector));
     }
 }
