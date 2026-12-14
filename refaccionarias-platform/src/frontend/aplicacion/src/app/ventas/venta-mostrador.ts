@@ -2273,7 +2273,7 @@ export class VentaMostrador {
       }
       return true;
     }
-    if (CODIGOS_DE_UNIDAD.has(e.codigo)) {
+    if (e.codigo && CODIGOS_DE_UNIDAD.has(e.codigo)) {
       this.atenderUnidad(e);
       return true;
     }

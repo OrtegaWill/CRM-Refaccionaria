@@ -229,3 +229,50 @@ describe('IT-351 U5, diseño §5: una línea quitada se puede reponer', () => {
     ctl.match(`${VEN}/precios/calcular`);
   });
 });
+
+describe('IT-612: la unidad del cliente en la venta (SPEC-VEN-004 §5)', () => {
+  const conCalculo = async () => {
+    const x = nuevo();
+    x.c.agregar(A);
+    x.c.fijarCliente({ id: 'cl-1', nombre: 'Cliente de prueba' });
+    for (const q of x.ctl.match(`${VEN}/precios/calcular`))
+      q.flush(calculoDePrueba(q.request.body.lineas));
+    await tick();
+    return x;
+  };
+
+  it('la venta lleva `unidadId` si se eligió, y no la clave si no', async () => {
+    const { c } = await conCalculo();
+    expect(Object.keys(c.peticionDeVenta() ?? {})).not.toContain('unidadId');
+    c.unidadId.set('un-1');
+    expect(c.peticionDeVenta()?.unidadId).toBe('un-1');
+  });
+
+  it('cambiar de cliente la quita; el mismo cliente la conserva', async () => {
+    const { ctl, c } = await conCalculo();
+    c.unidadId.set('un-1');
+    c.fijarCliente({ id: 'cl-1', nombre: 'Cliente de prueba' });
+    expect(c.unidadId()).toBe('un-1');
+    c.fijarCliente({ id: 'cl-2', nombre: 'Otro cliente' });
+    expect(c.unidadId()).toBeNull();
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+
+  it('convertir una cotización toma su unidad; sin ella queda vacía', () => {
+    const { ctl, c } = nuevo();
+    const prep = {
+      cotizacionId: 'cot-1',
+      folio: 'C-000001',
+      venta: {
+        clienteId: 'cl-1',
+        lineas: [{ conceptoId: 'c-1', cantidad: 1, cotizacionLineaId: 'l-1' }],
+      },
+    };
+    const cliente = { id: 'cl-1', nombre: 'Cliente de prueba' };
+    c.cargarParaConvertir(prep, cliente, new Map(), 'un-7');
+    expect(c.unidadId()).toBe('un-7');
+    c.cargarParaConvertir(prep, cliente, new Map());
+    expect(c.unidadId()).toBeNull();
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+});
