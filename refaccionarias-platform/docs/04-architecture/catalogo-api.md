@@ -1029,6 +1029,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 |---|---|---|---|
 | POST | `/comprobantes` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/revisar` | `fis.factura.emitir` | No |
+| POST | `/comprobantes/consolidado` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/{id}/descartar` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/{id}/reintentar` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/{id}/verificar` | `fis.factura.cancelar` | Sí |
@@ -1069,6 +1070,8 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 | PUT | `/formas-pago` | `fis.clave.administrar` | Sí |
 | GET | `/receptores/{terceroId}` | `fis.factura.emitir` | No |
 | PUT | `/receptores/{terceroId}` | `fis.factura.emitir` | Sí |
+
+`POST /comprobantes/consolidado` (IT-613, SPEC-VEN-004 §5) `{ comprobanteId, clienteId, documentoIds[], usoCfdi, formaPago? }`: un `ingreso` con las líneas de todos los documentos (máximo 100) y una fila `ampara` por documento. 201; 200 `yaExistia` con el mismo `comprobanteId` y los mismos documentos; 409 `BR-FIS-002` (documento ya facturado; el `fis.documento.ya_facturado` de la SPEC, D3) y `fis.comprobante.ya_registrado`; 422 `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `BR-FIS-001` (receptor sin datos), `fis.forma_pago.distinta` (D1) y los de la factura individual; 404 documento inexistente. Un consolidado no se sustituye (409 `fis.comprobante.transicion_no_valida`, D2).
 
 ### TAL — `/api/v1/tal` (74 rutas)
 
