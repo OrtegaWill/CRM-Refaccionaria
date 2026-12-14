@@ -16,6 +16,7 @@ using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Api;
 using Plataforma.Core.Api.Portal;
+using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
 using Plataforma.Finanzas.Contratos;
@@ -85,6 +86,11 @@ public static class AnfitrionCentral
             modulo.RegistrarServicios(constructor.Services, constructor.Configuration);
         }
 
+        // Permisos que exigen alcance de toda la empresa (DEC-099): los de todos los módulos del producto. CORE los toma de los IModulo registrados, y el
+        // central no registra los módulos como IModulo: sin esto, una asignación de sucursal daría desde el portal los de SYN (IT-614).
+        constructor.Services.AddSingleton<IPermisosDeAdministracion>(new PermisosDeAdministracionDeclarados(
+            DelProducto.SelectMany(d => d.Permisos).Where(p => p.ExigeAlcanceDeEmpresa).Select(p => p.Codigo)));
+
         // CAT e INV (SPEC-SYN-002 §8.5 y §8.6; IT-524): versión de catálogo, línea base y aplicador de INV, después de CORE. Sin sus tareas en segundo plano.
         CatalogoModulo.RegistrarParaElCentral(constructor.Services);
         InventariosModulo.RegistrarParaElCentral(constructor.Services);
@@ -108,7 +114,11 @@ public static class AnfitrionCentral
         aplicacion.UseResponseCompression();
         aplicacion.MapGet(RutaDeSalud, SaludAsync);
         RutasDelEnlace.Mapear(aplicacion.MapGroup(RutasDelEnlace.RutaBase));
-        RutasDelPortal.Mapear(aplicacion.MapGroup(RutasDelPortal.RutaBase));
+        var portal = aplicacion.MapGroup(RutasDelPortal.RutaBase);
+        RutasDelPortal.Mapear(portal);
+
+        // Rutas del portal de los demás módulos (IT-614, D2): el filtro de sesión del portal de CORE se aplica aquí, al grupo de cada módulo.
+        RutasDelPortalDeSincronizacion.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         return aplicacion;
     }
 

@@ -1159,7 +1159,7 @@ De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-13, hasta IT-557); no
 
 Notas de IT-498 e IT-508 (de sus reportes; los códigos, de `ErroresTaller.cs`): cada cambio de línea recalcula el borrador con VEN y guarda copia y totales. Crear versión parte de `recibida` o `en_diagnostico`, y desde `presupuestada` o `rechazada` copia las líneas (IT-508). `POST` de hallazgo y «descartar» comparan `version` solo si viene. Enviar recalcula y exige `totalEsperado`: otro total, 422 `tal.presupuesto.desactualizado` con el cálculo. Estado que no admite la acción: 409 `tal.presupuesto.estado_no_valido`; hallazgo ya presupuestado: 409 `tal.hallazgo.ya_presupuestado`. Descartar: borrador o complementario enviado sin respuesta; el principal enviado, 409.
 
-### Portal central — `/api/v1/portal` (7 rutas; solo en el anfitrión central, IT-586)
+### Portal central — `/api/v1/portal` (17 rutas; solo en el anfitrión central, IT-586 e IT-614)
 
 Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); toda escritura con sesión exige la marca en `X-Marca-Portal` (403 `portal.marca.no_valida`). Respuestas con `Cache-Control: no-store`. «contraseña»: basta haber pasado la contraseña; «sesión»: con segundo factor; «reciente»: segundo factor repetido hace poco (403 `portal.sesion.confirmar`). Sin `Idempotency-Key`: ninguna crea un documento de negocio; la invitación es de un solo uso.
 
@@ -1172,8 +1172,20 @@ Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); to
 | DELETE | `/yo/sesiones/{id}` | reciente | No |
 | POST | `/yo/codigos-recuperacion` | reciente | No |
 | POST | `/invitaciones/aceptar` | sin sesión (código de un solo uso; 404 `portal.invitacion.no_valida`) | No |
+| POST | `/invitaciones` `{ correo }` | reciente; `core.usuario.administrar` de la organización (solo su administrador). Invitación `organizacion`; 201 `{ id, codigo, venceEn }` | No |
+| GET | `/empresas` | sesión; las de la organización donde tiene `core.sucursal.administrar` con alcance de empresa | No |
+| POST | `/empresas` | sesión; solo el administrador de la organización (403 `core.permiso.denegado`) | No |
+| PUT | `/empresas/{id}` | sesión; `core.sucursal.administrar` en esa empresa | No |
+| GET | `/sucursales?empresaId` | sesión; las de su alcance con `core.sucursal.administrar`; `empresaId` filtra (ajena: 404) | No |
+| POST | `/sucursales` `{ empresaId, codigo, nombre, zonaHoraria }` | sesión; `core.sucursal.administrar` en esa empresa | No |
+| PUT | `/sucursales/{id}` `{ nombre, zonaHoraria, version }` | sesión; `core.sucursal.administrar` | No |
+| POST | `/sucursales/{id}/codigo-enlace` `{ modo }` | sesión; `syn.enlace.administrar` (SYN). 200 `{ enlaceId, codigo, modo, venceEn }`, el código se muestra una vez | No |
+| POST | `/sucursales/{id}/suspender-enlace` | sesión; `syn.enlace.administrar` | No |
+| POST | `/sucursales/{id}/revocar-enlace` | reciente; `syn.enlace.administrar` | No |
 
-La primera invitación la emite el comando del central `crear-operador --correo C --organizacion ID`.
+**Alcance (IT-614, §8.5):** la organización sale de la sesión; las sucursales y la empresa, de las asignaciones de rol de la persona (todas las de su organización si administra la organización). `empresaId` y los identificadores de la ruta son filtros: ajeno o inexistente responde 404 `core.no_existe`; visible sin el permiso, 403 `core.permiso.denegado`. Los permisos que exigen alcance de empresa (DEC-099) no los da una asignación de sucursal. El operador de la plataforma no ve datos del negocio. Una prueba recorre todas las rutas con dos organizaciones (`PortalAlcancePruebas`): una ruta nueva sin su caso la hace fallar.
+
+La primera invitación la emite el comando del central `crear-operador --correo C --organizacion ID`; la del primer administrador de una organización, `invitar-administrador --correo C (--organizacion ID | --nombre N)` (con `--nombre`, crea la organización si no hay otra con ese nombre).
 
 ### Planeado, sin rutas en el código
 

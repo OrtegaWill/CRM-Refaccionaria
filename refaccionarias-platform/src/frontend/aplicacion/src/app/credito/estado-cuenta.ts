@@ -33,8 +33,26 @@ export function etiquetaDeMovimiento(x: MovimientoDeCuenta): string {
 /** `fecha` de un movimiento es un instante en UTC: se dice el día del equipo. `vence` y `fechaDocumento` ya son solo fecha. */
 const diaDelEquipo = (instante: string) => mostrarFecha(instante).slice(0, 10);
 
-/** La página que se imprime: todo escapado y sin estilos externos. Los importes son los que dijo el servidor. */
-export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
+/**
+ * El periodo como instantes. El servidor filtra `fecha >= desde` y `fecha < hasta` y lee una fecha sola como medianoche UTC:
+ * «desde» es el inicio de ese día del equipo y «hasta» el inicio del día siguiente, para que el día «hasta» quede dentro.
+ */
+function periodoComoInstantes(desde: string, hasta: string) {
+  const inicio = (texto: string, mas: number) => {
+    const [a, m, d] = texto.split('-').map(Number);
+    return new Date(a, m - 1, d + mas).toISOString();
+  };
+  return { desde: desde ? inicio(desde, 0) : null, hasta: hasta ? inicio(hasta, 1) : null };
+}
+
+/**
+ * La página que se imprime: todo escapado y sin estilos externos. Los importes son los que dijo el servidor; el periodo, las
+ * fechas que escribió la persona (no los instantes que devuelve el servidor).
+ */
+export function htmlDeEstadoDeCuenta(
+  e: DatosDeEstadoDeCuenta,
+  escrito: { desde: string; hasta: string } = { desde: '', hasta: '' },
+): string {
   const m = (n: number) => escaparHtml(importeFin(n, e.moneda));
   const filas = e.movimientos
     .map(
@@ -49,7 +67,9 @@ export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
     )
     .join('');
   const periodo =
-    e.desde || e.hasta ? ` · ${escaparHtml(e.desde ?? '')} a ${escaparHtml(e.hasta ?? '')}` : '';
+    escrito.desde || escrito.hasta
+      ? ` · ${escaparHtml(escrito.desde || 'inicio')} a ${escaparHtml(escrito.hasta || 'hoy')}`
+      : '';
   return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Estado de cuenta</title><style>body{font:12px/1.4 sans-serif;margin:16px}table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{border-bottom:1px solid #999;padding:3px 6px;text-align:left}.c{text-align:right}</style></head><body><h1>Estado de cuenta</h1><p><strong>${escaparHtml(e.tercero.nombre)}</strong>${periodo}</p><p>Saldo inicial: ${m(e.saldoInicial)}</p><table><thead><tr><th>Fecha</th><th>Movimiento</th><th>Documento</th><th class="c">Cargo</th><th class="c">Abono</th><th class="c">Saldo</th></tr></thead><tbody>${filas}</tbody></table><p>Saldo final: <strong>${m(e.saldoFinal)}</strong> · Saldo a favor: ${m(e.saldoFavor.saldo)} · Disponible: ${m(e.disponible)}</p><h2>Documentos abiertos</h2><table><thead><tr><th>Folio</th><th>Vence</th><th class="c">Saldo</th><th>Vencido</th></tr></thead><tbody>${abiertos}</tbody></table></body></html>`;
 }
 
@@ -242,6 +262,8 @@ export class EstadoDeCuenta {
   protected dia = diaDelEquipo;
   protected tipo = etiquetaDeMovimiento;
   private numero = 0;
+  /** Las fechas escritas de la consulta pintada. */
+  private escrito = { desde: '', hasta: '' };
 
   protected cambiarCliente(id: string | null): void {
     this.clienteId.set(id);
@@ -275,14 +297,18 @@ export class EstadoDeCuenta {
     this.errorFechas.set(
       (d && !esFecha(d)) || (h && !esFecha(h)) ? 'Escribe las fechas como AAAA-MM-DD.' : null,
     );
+    if (!this.errorFechas() && d && h && d > h) {
+      this.errorFechas.set('«Desde» no puede ser posterior a «Hasta».');
+    }
     if (this.errorFechas()) return;
     const mia = ++this.numero;
     this.cargando.set(true);
     this.error.set(null);
     this.estado.set(null);
-    const r = await this.api.estadoDeCuenta(id, { desde: d || null, hasta: h || null });
+    const r = await this.api.estadoDeCuenta(id, periodoComoInstantes(d, h));
     if (mia !== this.numero) return;
     this.cargando.set(false);
+    this.escrito = { desde: d, hasta: h };
     if (r.ok) this.estado.set(r.valor);
     else this.error.set(r.error);
   }
@@ -290,7 +316,7 @@ export class EstadoDeCuenta {
   protected imprimir(): void {
     const e = this.estado();
     if (!e) return;
-    this.falloImpresion.set(!this.impresion.imprimir(htmlDeEstadoDeCuenta(e)));
+    this.falloImpresion.set(!this.impresion.imprimir(htmlDeEstadoDeCuenta(e, this.escrito)));
   }
 
   protected irAlInicio(): void {
