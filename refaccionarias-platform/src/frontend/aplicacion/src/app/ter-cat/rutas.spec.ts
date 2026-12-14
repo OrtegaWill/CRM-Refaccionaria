@@ -99,4 +99,28 @@ describe('Rutas de TER y CAT detrás de la bandera terCat (IT-024)', () => {
       /Cannot match any routes/,
     );
   });
+
+  it('IT-600: la política por sucursal solo se ofrece y abre con cat.precio.administrar', async () => {
+    const sin = await ir('/catalogo/politicas-sucursal', ['cat.precio.consultar'], true);
+    expect(sin.url()).not.toBe('/catalogo/politicas-sucursal');
+    expect(sin.el.textContent).not.toContain('Política por sucursal');
+    expect(sin.el.textContent).toContain('Precios de sucursal');
+    TestBed.resetTestingModule();
+    const con = await ir(
+      '/catalogo/politicas-sucursal',
+      ['cat.precio.consultar', 'cat.precio.administrar'],
+      true,
+    );
+    expect(con.url()).toBe('/catalogo/politicas-sucursal');
+    expect(con.el.querySelector('app-politicas-sucursal')).not.toBeNull();
+  });
+
+  it('IT-600: precios de sucursal se abre con cat.precio.consultar y no sin él', async () => {
+    const con = await ir('/catalogo/precios-sucursal', ['cat.precio.consultar'], true);
+    expect(con.url()).toBe('/catalogo/precios-sucursal');
+    expect(con.el.querySelector('app-precios-sucursal')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const sin = await ir('/catalogo/precios-sucursal', ['cat.producto.consultar'], true);
+    expect(sin.url()).not.toBe('/catalogo/precios-sucursal');
+  });
 });

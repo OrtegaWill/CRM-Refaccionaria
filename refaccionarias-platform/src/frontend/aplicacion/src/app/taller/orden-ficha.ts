@@ -31,6 +31,7 @@ import { CancelacionDeLaOrden, type ModoDeCancelacion } from './cancelacion';
 import { CierreDeLaOrden, type DestinoDeCierre } from './cierre';
 import { ComplementarioDeLaOrden } from './complementario';
 import { Diagnostico } from './diagnostico';
+import { EjecucionDeLaOrden } from './ejecucion';
 import { EntregaDeLaOrden } from './entrega';
 import { GarantiasActivas } from './garantias-activas';
 import {
@@ -42,7 +43,9 @@ import {
 } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
 import { PresupuestoDeOrden } from './presupuesto';
+import { RecomendacionesAnteriores } from './recomendaciones-anteriores';
 import { RefaccionesDeOrden } from './refacciones';
+import { ReingresoDePieza } from './reingreso';
 import { SinConexion } from './sin-conexion';
 import { MENSAJE_TERMINADO, TerminarTrabajo } from './terminar-trabajo';
 
@@ -69,6 +72,18 @@ const ATENDIDAS = new Set([
   'pasarACredito',
   'entregar',
   'terminarTrabajo',
+  'reingresar',
+]);
+/** Se hacen por línea o actividad en «Trabajo» (o en almacén): tienen pantalla y no llevan botón en el encabezado. */
+const POR_LINEA = new Set([
+  'solicitarSurtido',
+  'completarReservas',
+  'entregarRefaccion',
+  'devolverRefaccion',
+  'ajustarRequerido',
+  'sustituir',
+  'cancelarLinea',
+  'registrarActividad',
 ]);
 const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
 
@@ -90,6 +105,7 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
     CierreDeLaOrden,
     ComplementarioDeLaOrden,
     Diagnostico,
+    EjecucionDeLaOrden,
     EntregaDeLaOrden,
     EstadoVacio,
     GarantiasActivas,
@@ -97,7 +113,9 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
     PiePaginacion,
     Pestanas,
     PresupuestoDeOrden,
+    RecomendacionesAnteriores,
     RefaccionesDeOrden,
+    ReingresoDePieza,
     RouterLink,
   ],
   template: `
@@ -149,6 +167,13 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
           </p>
         }
         <app-taller-garantias-activas [unidadId]="o.unidad.id" [recarga]="o.estado" />
+        @if (atiendeRecomendaciones(o)) {
+          <app-taller-recomendaciones-anteriores
+            class="solo-escritorio"
+            [orden]="o"
+            (cambiada)="alCambiar($event)"
+          />
+        }
         <div class="acciones acciones-ficha" role="group" aria-label="Acciones de la orden">
           @for (a of accionesDe(o); track a) {
             <button
@@ -196,6 +221,14 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
             (cerrar)="asignando.set(false)"
           />
         }
+        @if (reingresando()) {
+          <app-taller-reingreso
+            class="solo-escritorio"
+            [orden]="o"
+            (cambiada)="alCambiar($event)"
+            (cerrar)="reingresando.set(false)"
+          />
+        }
         @if (revisando()) {
           <app-taller-calidad
             [orden]="o"
@@ -233,6 +266,7 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
           @if (vistas().trabajo) {
             <div [hidden]="pestana() !== 'trabajo'">
               <app-taller-refacciones [orden]="o" (cambiada)="alCambiar($event)" />
+              <app-taller-ejecucion [orden]="o" (cambiada)="alCambiar($event)" />
             </div>
           }
           @if (vistas().entrega && muestraEntrega(o)) {
@@ -415,6 +449,9 @@ export class OrdenFicha {
   private readonly diagnostico = viewChild(Diagnostico);
   private readonly presupuesto = viewChild(PresupuestoDeOrden);
   private readonly refacciones = viewChild(RefaccionesDeOrden);
+  private readonly ejecucion = viewChild(EjecucionDeLaOrden);
+  private readonly reingreso = viewChild(ReingresoDePieza);
+  private readonly recomendaciones = viewChild(RecomendacionesAnteriores);
   private readonly cancelacion = viewChild(CancelacionDeLaOrden);
   private readonly asignacion = viewChild(AsignacionDeLaOrden);
   private readonly calidad = viewChild(CalidadDeLaOrden);
@@ -424,10 +461,6 @@ export class OrdenFicha {
   private readonly avisoTerminado = viewChild<ElementRef<HTMLElement>>('avisoTerminado');
   protected readonly terminar = new TerminarTrabajo();
   protected readonly mensajeTerminado = MENSAJE_TERMINADO;
-  private readonly puedeTerminar = computed(() =>
-    tienePermiso(this.sesion.permisos(), PERMISOS_TAL.actividad),
-  );
-
   protected readonly veExpediente = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultarTodas),
   );
@@ -447,6 +480,7 @@ export class OrdenFicha {
   protected readonly cancelando = signal<ModoDeCancelacion | null>(null);
   protected readonly asignando = signal(false);
   protected readonly revisando = signal(false);
+  protected readonly reingresando = signal(false);
   /** El documento principal quedó cancelado: se ofrece el nuevo cierre (fila 17). */
   protected readonly volviendoACerrar = signal(false);
   protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
@@ -542,6 +576,9 @@ export class OrdenFicha {
       this.diagnostico()?.envio.porConfirmar() ||
       this.presupuesto()?.porConfirmar() ||
       this.refacciones()?.porConfirmar() ||
+      this.ejecucion()?.escritura.porConfirmar() ||
+      this.reingreso()?.escritura.porConfirmar() ||
+      this.recomendaciones()?.escritura.porConfirmar() ||
       this.cancelacion()?.envio.porConfirmar() ||
       this.complementario()?.envio.porConfirmar() ||
       this.asignacion()?.envio.porConfirmar() ||
@@ -569,15 +606,9 @@ export class OrdenFicha {
     void this.cargarBitacora();
   }
 
-  /**
-   * Los botones son los de `acciones`. SPEC-TAL-003 §10 agrega `terminarTrabajo`, pero el servidor todavía no lo manda
-   * (IT-601): mientras tanto se ofrece en `enProceso` con `tal.actividad.registrar`; quién puede lo decide el servidor.
-   */
+  /** Los botones son los de `acciones`; lo que es por línea se ofrece en su pestaña. */
   protected accionesDe(o: OrdenDetalle): readonly string[] {
-    if (o.acciones.includes('terminarTrabajo')) return o.acciones;
-    return o.estado === 'enProceso' && this.puedeTerminar()
-      ? [...o.acciones, 'terminarTrabajo']
-      : o.acciones;
+    return o.acciones.filter((a) => !POR_LINEA.has(a));
   }
 
   private async terminarTrabajo(): Promise<void> {
@@ -599,10 +630,25 @@ export class OrdenFicha {
       this.aceptando.set(a === 'aceptar');
     } else if (a === 'asignar') this.asignando.set(true);
     else if (a === 'registrarCalidad') this.revisando.set(true);
+    else if (a === 'reingresar') this.reingresando.set(true);
     else if (['cerrar', 'cobroComplementario', 'pasarACredito', 'entregar'].includes(a))
       this.pestana.set('entrega');
     else if (a === 'cancelar') this.cancelando.set('cancelar');
     else if (a === 'clasificarConsumo') this.cancelando.set('clasificar');
+  }
+
+  /**
+   * Recomendaciones de otras órdenes de la unidad (IT-602): leerlas pide `consultar_todas` (expediente) y atenderlas
+   * `presupuesto.elaborar`; con la orden entregada o cancelada no se atienden.
+   */
+  protected atiendeRecomendaciones(o: OrdenDetalle): boolean {
+    const p = this.sesion.permisos();
+    return (
+      tienePermiso(p, PERMISOS_TAL.consultarTodas) &&
+      tienePermiso(p, PERMISOS_TAL.presupuestar) &&
+      o.estado !== 'entregada' &&
+      o.estado !== 'cancelada'
+    );
   }
 
   /** El cierre se ve mientras la orden admite cerrar y, después, para enseñar el folio que generó. */

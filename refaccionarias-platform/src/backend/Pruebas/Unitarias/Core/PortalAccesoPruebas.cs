@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Plataforma.Compartido;
+using Plataforma.Core.Aplicacion.Portal;
 using Plataforma.Core.Dominio.Portal;
 using Xunit;
 
@@ -93,6 +94,35 @@ public sealed class PortalAccesoPruebas
         var codigos = CodigosDeRecuperacion.Generar();
         Assert.Equal(10, codigos.Distinct().Count());
         Assert.All(codigos, c => Assert.Matches("^[A-Z2-7]{5}-[A-Z2-7]{5}$", c));
-        Assert.Equal(CodigosDeRecuperacion.Resumen(codigos[0]), CodigosDeRecuperacion.Resumen(codigos[0].Replace("-", string.Empty, StringComparison.Ordinal).ToLowerInvariant()));
+        var llave = RandomNumberGenerator.GetBytes(32);
+        Assert.Equal(ResumenDeRecuperacion.Calcular(llave, codigos[0]), ResumenDeRecuperacion.Calcular(llave, codigos[0].Replace("-", string.Empty, StringComparison.Ordinal).ToLowerInvariant()));
+    }
+
+    [Fact]
+    public void IT606_el_resumen_de_un_codigo_de_recuperacion_es_un_HMAC_que_depende_de_la_llave()
+    {
+        var llave = RandomNumberGenerator.GetBytes(32);
+        const string codigo = "ABCDE-FGH23";
+        Assert.Equal(HMACSHA256.HashData(llave, Encoding.UTF8.GetBytes("ABCDEFGH23")), ResumenDeRecuperacion.Calcular(llave, codigo));
+        Assert.NotEqual(ResumenDeRecuperacion.Calcular(llave, codigo), ResumenDeRecuperacion.Calcular(RandomNumberGenerator.GetBytes(32), codigo));
+        Assert.NotEqual(SHA256.HashData(Encoding.UTF8.GetBytes("ABCDEFGH23")), ResumenDeRecuperacion.Calcular(llave, codigo));
+    }
+
+    [Theory]
+    [InlineData(32, 32, true)]
+    [InlineData(32, 48, true)]
+    [InlineData(0, 32, false)]
+    [InlineData(32, 0, false)]
+    [InlineData(31, 32, false)]
+    [InlineData(32, 16, false)]
+    public void IT606_las_llaves_del_portal_se_validan_por_largo(int llave, int clave, bool validas)
+    {
+        var opciones = new OpcionesDelPortal
+        {
+            LlaveDeSecretos = llave == 0 ? null : Convert.ToBase64String(RandomNumberGenerator.GetBytes(llave)),
+            ClaveAdicional = clave == 0 ? null : Convert.ToBase64String(RandomNumberGenerator.GetBytes(clave)),
+        };
+        Assert.Equal(validas, opciones.LlavesValidas());
+        Assert.False(new OpcionesDelPortal { LlaveDeSecretos = "no es base64", ClaveAdicional = "tampoco" }.LlavesValidas());
     }
 }

@@ -70,6 +70,31 @@ export interface Actividad {
   readonly minutosReales: number;
 }
 
+/** Un tramo de tiempo de la actividad; `version` es la de la fila (se manda al corregirlo). */
+export interface Tramo {
+  readonly id: string;
+  readonly inicio: string;
+  readonly fin: string | null;
+  readonly motivoPausa: string | null;
+  readonly corregido: string | null;
+  readonly version: number;
+}
+
+/** La actividad como la manda `GET /ordenes/{id}/actividades`, con sus tramos (SPEC-TAL-003 §6.1 punto 4). */
+export interface ActividadConTramos extends Actividad {
+  readonly tramos: readonly Tramo[];
+  readonly version: number;
+}
+
+/** `POST /ordenes/{id}/lineas/{lineaId}/cancelar` (mano de obra autorizada). */
+export interface LineaCancelada {
+  readonly lineaId: string;
+  readonly estado: string;
+  readonly motivo: string;
+  readonly estadoOrden: string;
+  readonly version: number;
+}
+
 export interface CrearActividad {
   readonly actividadId: string;
   readonly clase: Exclude<ClaseDeActividad, 'incidencia'>;

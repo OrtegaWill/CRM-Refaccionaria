@@ -34,6 +34,17 @@ const SUBSECCIONES_CAT: readonly DatosDeSubseccion[] = [
   { ruta: 'margenes', titulo: 'Margen mínimo', permiso: PERMISOS_CAT.consultarCosto },
   { ruta: 'listas', titulo: 'Listas de precios', permiso: PERMISOS_CAT.consultarPrecios },
   { ruta: 'precios', titulo: 'Precios', permiso: PERMISOS_CAT.consultarPrecios },
+  // IT-600 (SPEC-CAT-002): la política es de la empresa; el precio, de la sucursal de la sesión.
+  {
+    ruta: 'politicas-sucursal',
+    titulo: 'Política por sucursal',
+    permiso: PERMISOS_CAT.administrarPrecios,
+  },
+  {
+    ruta: 'precios-sucursal',
+    titulo: 'Precios de sucursal',
+    permiso: PERMISOS_CAT.consultarPrecios,
+  },
   { ruta: 'importacion', titulo: 'Importación', permiso: PERMISOS_CAT.administrarConceptos },
   // IT-032: las de AUT, solo con la bandera `aut`.
   ...SUBSECCIONES_AUT,
@@ -144,6 +155,24 @@ export const rutasTerCat: Routes = [
           guardiaDePermiso(PERMISOS_CAT.consultarPrecios, 'terCat', aSeccion('/catalogo')),
         ],
         loadComponent: () => import('../catalogo/precios').then((m) => m.Precios),
+      },
+      {
+        path: 'politicas-sucursal',
+        title: 'Política por sucursal',
+        canActivate: [
+          guardiaDePermiso(PERMISOS_CAT.administrarPrecios, 'terCat', aSeccion('/catalogo')),
+        ],
+        loadComponent: () =>
+          import('../catalogo/politicas-sucursal').then((m) => m.PoliticasDeSucursal),
+      },
+      {
+        path: 'precios-sucursal',
+        title: 'Precios de sucursal',
+        canActivate: [
+          guardiaDePermiso(PERMISOS_CAT.consultarPrecios, 'terCat', aSeccion('/catalogo')),
+        ],
+        loadComponent: () =>
+          import('../catalogo/precios-sucursal').then((m) => m.PreciosDeSucursal),
       },
       {
         path: 'importacion',

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
 import { ENTORNO } from '../configuracion/entorno';
 import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { MENSAJES_SYN } from '../dispositivo/syn.mensajes';
 import { MENSAJES_CAT } from './catalogo.mensajes';
 import type {
   CambioDeClasificacion,
@@ -15,6 +16,7 @@ import type {
   Concepto,
   ConsultaDeConceptos,
   ConsultaDePrecios,
+  ConsultaDePreciosDeSucursal,
   DatosDeAltaUrgente,
   DatosDeClasificacion,
   DatosDeConceptoNuevo,
@@ -22,18 +24,23 @@ import type {
   DatosDeImpuesto,
   DatosDeLista,
   DatosDeMargen,
+  DatosDePoliticaDePrecioSucursal,
   DatosDePrecio,
+  DatosDePrecioDeSucursal,
   Equivalencia,
   Impuesto,
   Importacion,
   ListaDePrecios,
   MargenMinimo,
   NombreDeClasificacion,
+  PoliticaDePrecioSucursal,
   Precio,
+  PrecioDeSucursal,
   RenglonDeHistorialDeConcepto,
   RespuestaDeAltaUrgente,
   RespuestaDeCambioMasivo,
   RespuestaDePrecio,
+  RespuestaDePrecioDeSucursal,
 } from './catalogo.tipos';
 
 /** Un segmento de la ruta: se codifica para que un id raro no cambie la ruta. */
@@ -57,6 +64,83 @@ export class CatalogoServicio {
 
   private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
     return llamarApi(p, MENSAJES_CAT);
+  }
+
+  /** Las escrituras de un dato de la empresa también pueden responder 409 `syn.dato.lo_administra_el_central`. */
+  private llamarConCentral<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
+    return llamarApi(p, { ...MENSAJES_CAT, ...MENSAJES_SYN });
+  }
+
+  // ---- política y precios de sucursal (IT-600; SPEC-CAT-002 §5) ----
+
+  /** `cat.precio.administrar` con alcance de empresa. */
+  listarPoliticasDeSucursal(p: {
+    pagina: number;
+    tamano: number;
+    listaPrecioId?: string | null;
+  }): Promise<ResultadoApi<Pagina<PoliticaDePrecioSucursal>>> {
+    return this.llamar(
+      this.http.get<Pagina<PoliticaDePrecioSucursal>>(`${this.base}/politicas-precio-sucursal`, {
+        params: parametros(p, { listaPrecioId: p.listaPrecioId }),
+      }),
+    );
+  }
+
+  /** `PUT`: crea la política de (lista, categoría) o la cambia con `version` (409 `core.version_obsoleta`). */
+  fijarPoliticaDeSucursal(
+    d: DatosDePoliticaDePrecioSucursal,
+    clave: string,
+  ): Promise<ResultadoApi<PoliticaDePrecioSucursal>> {
+    return this.llamarConCentral(
+      this.http.put<PoliticaDePrecioSucursal>(
+        `${this.base}/politicas-precio-sucursal`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** Solo de la sucursal de la sesión; exige `conceptoId` o `listaPrecioId`. */
+  listarPreciosDeSucursal(
+    c: ConsultaDePreciosDeSucursal,
+  ): Promise<ResultadoApi<Pagina<PrecioDeSucursal>>> {
+    const params = parametros(c, {
+      conceptoId: c.conceptoId,
+      listaPrecioId: c.listaPrecioId,
+      vigenteEn: c.vigenteEn,
+    });
+    return this.llamar(
+      this.http.get<Pagina<PrecioDeSucursal>>(`${this.base}/precios-sucursal`, { params }),
+    );
+  }
+
+  /** Puede responder 428 (bajo el costo): el interceptor autoriza y reenvía con la misma clave. */
+  crearPrecioDeSucursal(
+    d: DatosDePrecioDeSucursal,
+    clave: string,
+  ): Promise<ResultadoApi<RespuestaDePrecioDeSucursal>> {
+    return this.llamar(
+      this.http.post<RespuestaDePrecioDeSucursal>(
+        `${this.base}/precios-sucursal`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** Cancela un precio de sucursal programado que aún no entra en vigor. */
+  cancelarPrecioDeSucursal(
+    id: string,
+    motivo: string | null,
+    clave: string,
+  ): Promise<ResultadoApi<PrecioDeSucursal>> {
+    return this.llamar(
+      this.http.post<PrecioDeSucursal>(
+        `${this.base}/precios-sucursal/${seg(id)}/cancelar`,
+        motivo ? { motivo } : {},
+        conClave(clave),
+      ),
+    );
   }
 
   // ---- conceptos ----
