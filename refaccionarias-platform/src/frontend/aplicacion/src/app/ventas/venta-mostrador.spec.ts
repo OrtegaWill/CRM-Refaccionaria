@@ -278,7 +278,9 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       const c = calculoDePrueba(q.request.body.lineas);
       q.flush({ ...c, lineas: c.lineas.map((l) => ({ ...l, origenPrecio: 'sucursal' })) });
       await asentar(m.f);
-      expect(capa().querySelector('[data-origen-precio]')?.textContent?.trim()).toBe('Precio de sucursal');
+      expect(capa().querySelector('[data-origen-precio]')?.textContent?.trim()).toBe(
+        'Precio de sucursal',
+      );
       expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
       m.ctl.verify();
     });
