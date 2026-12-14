@@ -249,7 +249,11 @@ sql_cuentas() {
 }
 # Una señal del sistema (Ctrl+C, apagado, terminal cerrada) termina por la misma salida que un error, para que corra la limpieza de la trampa EXIT con un
 # código distinto de cero. Sin esto bash corre EXIT con el código de la última orden, que puede ser 0.
-atrapar_senales() { trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM; }
+# IT-628: solo la primera señal sale; una segunda (p. ej. el TERM de terminar_hijo tras un Ctrl+C a todo el grupo) que llegue ya en la limpieza, antes
+# de ignorar_senales, no corta la trampa EXIT (con "exit" dentro de ella la base cargada quedaba sin vaciar).
+SALIENDO=0
+salir_por_senal() { [ "$SALIENDO" = 1 ] && return 0; SALIENDO=1; exit "$1"; }
+atrapar_senales() { trap 'salir_por_senal 129' HUP; trap 'salir_por_senal 130' INT; trap 'salir_por_senal 143' TERM; }
 # Mientras se limpia, una segunda señal no la corta a la mitad.
 ignorar_senales() { trap '' HUP INT TERM; }
 # correr_hijo ORDEN...: corre la orden y espera con "wait", para que una señal que llega solo a este guion se atienda de inmediato (con la orden en primer
