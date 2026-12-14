@@ -1457,3 +1457,5 @@ Reglas y criterios que deben conservarse al retomar:
 - 03:00: 437 (precios en sincronización) y 438 (consumos por unidad) revisados y en CI, con 434-436. IT-611 en curso. IT-597 sube tras 435.
 - 04:00: fusionados 434 y 436. En CI 435, 437, 438, 439. En curso IT-612, 613, 614. Inventario en docs/pendientes-por-construir.md. IT-597 sube tras 435.
 - 05:00: fusionado 435. En CI 437-442 (437 reintentado). En curso IT-614. 441 y 442 revisados.
+- 06:00: fusionado 439. En CI 437, 438, 440-443. IT-614 revisado (PR 443). En curso IT-615 y 616. Pendiente de Ortega: permiso de angular.json para montar el portal.
+- 07:00: 445 revisado (PASA). En CI 437, 438, 440-445. En curso IT-617, 618, 619. Reserva: 609, 610 (esperan 440).

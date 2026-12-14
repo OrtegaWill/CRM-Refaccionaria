@@ -12,6 +12,7 @@ namespace Plataforma.Ventas.Aplicacion.Sincronizacion;
 /// <summary>
 /// Escribe en el central lo que dicen los eventos <c>ven.cotizacion.*</c> (SPEC-SYN-002 §7.3 y §13.2; SPEC-VEN-002 §5.1, «Eventos publicados»; IT-558). Copia, no recalcula; corre en la
 /// transacción que abre SYN. Repetir no cambia nada: el estado y el encabezado solo avanzan de versión y lo convertido (un acumulado) solo crece.
+/// <para>IT-608 (SPEC-VEN-004): <c>unidadIdentificador</c> y <c>unidadDescripcion</c> en <c>creada</c> y <c>actualizada</c> son opcionales; si no vienen (sucursal anterior), la copia queda nula.</para>
 /// <para><b>Lo que no viaja</b> queda nulo: <c>precio_manual</c> y <c>descuento_regla_id</c> (no son columnas de copia del diccionario §9). <c>huella</c> va en ceros.</para>
 /// </summary>
 public sealed class AplicadorDeCotizaciones(ComandosSql sql, IConceptos conceptos, IGeneradorIdentificador identificadores) : IAplicadorDeEvento
@@ -97,6 +98,8 @@ public sealed class AplicadorDeCotizaciones(ComandosSql sql, IConceptos concepto
 
     private static decimal Numero(JsonElement e, string propiedad) => e.GetProperty(propiedad).GetDecimal();
 
+    private static string? TextoOpcional(JsonElement e, string propiedad) => e.TryGetProperty(propiedad, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetString() : null;
+
     private static DateTime Dia(JsonElement e, string propiedad) => DateOnly.ParseExact(Texto(e, propiedad), "yyyy-MM-dd", CultureInfo.InvariantCulture).ToDateTime(TimeOnly.MinValue);
 
     /// <summary>De quién es la cotización y en qué versión va; nulo si no está. Mira todas las empresas a propósito: un identificador ajeno no se toca.</summary>
@@ -124,7 +127,8 @@ public sealed class AplicadorDeCotizaciones(ComandosSql sql, IConceptos concepto
         return
         [
             ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@cli", c.GetProperty("clienteId").GetGuid()), ("@nombre", Texto(c, "clienteNombre")),
-            ("@unidad", c.GetProperty("unidadId") is { ValueKind: not JsonValueKind.Null } u ? u.GetGuid() : null), ("@estado", Texto(c, "estado")), ("@vig", Dia(c, "vigenteHasta")),
+            ("@unidad", c.GetProperty("unidadId") is { ValueKind: not JsonValueKind.Null } u ? u.GetGuid() : null),
+            ("@uident", TextoOpcional(c, "unidadIdentificador")), ("@udesc", TextoOpcional(c, "unidadDescripcion")), ("@estado", Texto(c, "estado")), ("@vig", Dia(c, "vigenteHasta")),
             ("@moneda", Texto(c, "moneda")), ("@con", c.GetProperty("preciosConImpuesto").GetBoolean()), ("@sub", Numero(c, "subtotal")), ("@desc", Numero(c, "descuentoTotal")),
             ("@imp", Numero(c, "impuestos")), ("@total", Numero(c, "total")), ("@obs", c.GetProperty("observaciones").GetString()),
             ("@ctipo", contexto is { } t ? Texto(t, "tipo") : null), ("@cid", contexto is { } i ? i.GetProperty("id").GetGuid() : null), ("@ctexto", contexto is { } x ? Texto(x, "texto") : null),
@@ -141,9 +145,9 @@ public sealed class AplicadorDeCotizaciones(ComandosSql sql, IConceptos concepto
         }
 
         _ = await sql.EjecutarAsync(
-            "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, unidad_id, estado, vigente_hasta, moneda, precios_con_impuesto, "
-            + "subtotal, descuento_total, impuestos, total, observaciones, contexto_tipo, contexto_id, contexto_texto, huella, creado_en, creado_por, dispositivo_id, version) "
-            + "VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @unidad, @estado, @vig, @moneda, @con, @sub, @desc, @imp, @total, @obs, @ctipo, @cid, @ctexto, @huella, @en, @u, @dsp, @version)",
+            "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, unidad_id, unidad_identificador, unidad_descripcion, estado, vigente_hasta, "
+            + "moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, observaciones, contexto_tipo, contexto_id, contexto_texto, huella, creado_en, creado_por, dispositivo_id, version) "
+            + "VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @unidad, @uident, @udesc, @estado, @vig, @moneda, @con, @sub, @desc, @imp, @total, @obs, @ctipo, @cid, @ctexto, @huella, @en, @u, @dsp, @version)",
             ct,
             [
                 .. Encabezado(sobre, c, id), ("@serie", Texto(c, "folioSerie")), ("@numero", c.GetProperty("folioNumero").GetInt64()), ("@folio", Texto(c, "folio")), ("@huella", HuellaSinDato),
@@ -168,7 +172,7 @@ public sealed class AplicadorDeCotizaciones(ComandosSql sql, IConceptos concepto
         _ = await sql.EjecutarAsync($"DELETE FROM ven_cotizacion_linea_impuesto WHERE empresa_id = @e AND linea_id IN {Hijas}", ct, k);
         _ = await sql.EjecutarAsync("DELETE FROM ven_cotizacion_linea WHERE cotizacion_id = @k AND empresa_id = @e AND sucursal_id = @s", ct, k);
         _ = await sql.EjecutarAsync(
-            "UPDATE ven_cotizacion SET cliente_id = @cli, cliente_nombre = @nombre, unidad_id = @unidad, estado = @estado, vigente_hasta = @vig, moneda = @moneda, precios_con_impuesto = @con, subtotal = @sub, "
+            "UPDATE ven_cotizacion SET cliente_id = @cli, cliente_nombre = @nombre, unidad_id = @unidad, unidad_identificador = @uident, unidad_descripcion = @udesc, estado = @estado, vigente_hasta = @vig, moneda = @moneda, precios_con_impuesto = @con, subtotal = @sub, "
             + "descuento_total = @desc, impuestos = @imp, total = @total, observaciones = @obs, contexto_tipo = @ctipo, contexto_id = @cid, contexto_texto = @ctexto, actualizado_en = @en, "
             + "actualizado_por = @u, version = @version WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
             ct,

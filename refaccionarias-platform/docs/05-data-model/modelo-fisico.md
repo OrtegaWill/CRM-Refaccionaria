@@ -47,6 +47,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 - Restricciones de verificación para: cantidades positivas en movimientos, sentido válido, estados dentro de su lista, `autorizada <= presupuestada`, `consumida <= autorizada`.
 - `precio_origen` de `ven_documento_linea` y `ven_cotizacion_linea` (`ven/0016`, IT-603): nulo, `empresa` o `sucursal` (`ck_ven_documento_linea_precio_origen`, `ck_ven_cotizacion_linea_precio_origen`); las filas anteriores quedan nulas.
 - Portal central (`core/0026`, IT-614): `core_invitacion.tipo` admite `operador` y `organizacion`; `core_acceso_portal.administra_organizacion` (0/1, nunca junto con `es_operador`, `ck_core_acceso_portal_administra_organizacion`) marca al administrador de la organización, que alcanza todas sus empresas y sucursales.
+- `unidad_identificador` y `unidad_descripcion` de `ven_cotizacion` (`ven/0017`, IT-608): copia de la unidad al cotizar (BR-VEN-007), nulas sin unidad; las filas anteriores no se rellenan.
 - Las reglas que cruzan filas (saldo igual a la suma de movimientos) no son restricciones de base: las garantiza la aplicación en la transacción y las comprueba la verificación diaria.
 
 ## 4. Llaves únicas que sostienen reglas de negocio
