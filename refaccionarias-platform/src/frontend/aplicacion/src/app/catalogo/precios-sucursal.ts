@@ -128,7 +128,17 @@ const TONO = {
             variante="sin-datos"
             titulo="Elige una lista o un concepto"
             descripcion="Los precios de esta sucursal se consultan por lista, por concepto o por ambos."
-          />
+          >
+            @if (puedeAdministrar()) {
+              <button uiBoton accion type="button" (click)="nuevo()">
+                Nuevo precio de sucursal
+              </button>
+            } @else {
+              <button uiBoton accion type="button" (click)="irAPreciosDeEmpresa()">
+                Ver precios de la empresa
+              </button>
+            }
+          </ui-estado-vacio>
         } @else {
           <div class="fila-controles"><ui-interruptor-filas /></div>
           <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
@@ -142,6 +152,8 @@ const TONO = {
               tituloVacio="No hay precios de sucursal con ese criterio"
               descripcionVacio="Sin precio de sucursal se usa el de la empresa."
               varianteVacio="sin-resultados"
+              [accionVacio]="puedeAdministrar() ? 'Nuevo precio de sucursal' : 'Quitar filtros'"
+              (accionVacioElegida)="puedeAdministrar() ? nuevo() : quitarFiltros()"
             />
           </div>
           <app-pie-paginacion
@@ -275,6 +287,11 @@ export class PreciosDeSucursal {
     this.pagina.set(1);
     void this.cargar();
   }
+  protected quitarFiltros(): void {
+    this.listaPrecioId.set(null);
+    this.conceptoId.set(null);
+    void this.cargar();
+  }
   protected irA(p: number): void {
     if (p < 1 || p === this.pagina()) return;
     this.pagina.set(p);
@@ -346,6 +363,10 @@ export class PreciosDeSucursal {
     }
     this.notificaciones.mostrar('Precio de sucursal programado cancelado');
     void this.cargar();
+  }
+
+  protected irAPreciosDeEmpresa(): void {
+    void this.router.navigateByUrl('/catalogo/precios');
   }
 
   protected irAlInicio(): void {

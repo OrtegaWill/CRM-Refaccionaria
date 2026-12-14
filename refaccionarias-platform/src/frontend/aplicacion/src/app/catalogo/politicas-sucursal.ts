@@ -218,6 +218,7 @@ export class PoliticasDeSucursal {
     ]);
     if (l.ok) this.listas.set(l.valor.datos);
     if (c.ok) this.categorias.set(c.valor.datos);
+    void this.cargar();
   }
 
   private nombreLista(id: string): string {
