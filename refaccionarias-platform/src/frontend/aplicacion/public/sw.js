@@ -32,7 +32,20 @@ async function instalar() {
     );
   const cache = await caches.open(CACHE);
   try {
-    await cache.addAll(precarga.archivos.map((a) => new Request(absoluta(a), { cache: 'reload' })));
+    // Primero se descargan y revisan todos; solo entonces se guardan. El servidor de la sucursal responde
+    // index.html con 200 a un archivo que no existe: un text/html que no sea index.html es un archivo ausente.
+    const descargados = await Promise.all(
+      precarga.archivos.map(async (a) => {
+        const pedido = new Request(absoluta(a), { cache: 'reload' });
+        const r = await fetch(pedido);
+        if (!r.ok) throw new Error(`${a} respondió ${r.status}`);
+        const tipo = r.headers.get('content-type') ?? '';
+        if (a !== 'index.html' && tipo.toLowerCase().includes('text/html'))
+          throw new Error(`${a} respondió text/html: no existe en el servidor`);
+        return [pedido, r];
+      }),
+    );
+    for (const [pedido, r] of descargados) await cache.put(pedido, r);
   } catch (error) {
     await caches.delete(CACHE);
     throw error;

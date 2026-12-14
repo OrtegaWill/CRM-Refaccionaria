@@ -12,8 +12,10 @@ const codigoSw = readFileSync(rutaDe('../aplicacion/public/sw.js', import.meta.u
 const textoMain = readFileSync(rutaDe('../aplicacion/src/main.ts', import.meta.url), 'utf8');
 
 const respuesta = (cuerpo, status = 200) => new Response(cuerpo, { status });
+const html = (cuerpo) =>
+  new Response(cuerpo, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
 
-/** Caché ficticia con la semántica que usa el trabajador (addAll es todo o nada, como en el navegador). */
+/** Caché ficticia con la semántica que usa el trabajador . */
 function cachesFicticias(redFetch) {
   const almacen = new Map();
   const abrir = (nombre) => {
@@ -21,16 +23,7 @@ function cachesFicticias(redFetch) {
     const m = almacen.get(nombre);
     return {
       match: async (url) => m.get(typeof url === 'string' ? url : url.url)?.clone(),
-      put: async (url, r) => void m.set(url, r),
-      addAll: async (pedidos) => {
-        const nuevas = [];
-        for (const p of pedidos) {
-          const r = await redFetch(p);
-          if (!r.ok) throw new TypeError(`addAll: ${p.url} respondió ${r.status}`);
-          nuevas.push([p.url, r]);
-        }
-        for (const [u, r] of nuevas) m.set(u, r);
-      },
+      put: async (url, r) => void m.set(typeof url === 'string' ? url : url.url, r),
     };
   };
   return {
@@ -102,7 +95,7 @@ function servidor(huella, archivos = ['index.html', 'main-AAA.js', 'chunk-DIFERI
   return (url) => {
     const ruta = new URL(url).pathname.slice(1);
     if (ruta === 'precarga.json') return respuesta(JSON.stringify({ huella, archivos }));
-    if (ruta === 'index.html') return respuesta(`indice ${huella}`);
+    if (ruta === 'index.html') return html(`indice ${huella}`);
     if (archivos.includes(ruta)) return respuesta(`archivo ${ruta}`);
     return respuesta(`red ${ruta}`);
   };
@@ -143,6 +136,15 @@ describe('Trabajador de servicio: instalación y versiones (IT-615)', () => {
       red: (url, p) => (url.endsWith('chunk-DIFERIDO.js') ? respuesta('no', 404) : vivo(url, p)),
     });
     await expect(t.ciclo('install')).rejects.toThrow();
+    expect([...t.caches.almacen.keys()]).toEqual([]);
+  });
+
+  it('un archivo ausente (el servidor responde index.html con 200) hace fallar toda la instalación', async () => {
+    const vivo = servidor('h-nueva');
+    const t = cargarTrabajador({
+      red: (url, p) => (url.endsWith('chunk-DIFERIDO.js') ? html('indice') : vivo(url, p)),
+    });
+    await expect(t.ciclo('install')).rejects.toThrow(/text\/html/);
     expect([...t.caches.almacen.keys()]).toEqual([]);
   });
 
