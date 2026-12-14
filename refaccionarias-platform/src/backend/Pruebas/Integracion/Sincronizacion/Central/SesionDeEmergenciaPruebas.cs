@@ -298,4 +298,29 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Null(await LeerAsync(e, otra.Token, m.Pc.Id));
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM core_sesion_emergencia WHERE cerrada_en IS NULL"));
     }
+    [Fact(Timeout = 300_000)]
+    public async Task IT609_5_una_pc_revocada_por_orden_del_central_llega_revocada_y_no_abre_sesion_de_emergencia()
+    {
+        await using var m = await MontarAsync();
+        var e = m.E;
+        Assert.True((await AltaAsync(e, CajeroId)).EsCorrecto);
+
+        // El portal ordena revocar la PC; la sucursal la recibe en el latido, la ejecuta y el evento sube al central.
+        var orden = await EnCentralAsync(e, p => p.GetRequiredService<EmitirOrden>().EjecutarAsync(EscenarioCentral.Sesion, EscenarioDeSesion.SucursalId, "revocarPc", m.Pc.Id, CancellationToken.None));
+        Assert.True(orden.EsCorrecto, orden.Error?.Codigo);
+        Assert.Equal(VueltaDelEnlace.Enviada, await e.LatidoAsync());
+        _ = await e.EnAlcanceAsync(s => s.GetRequiredService<EjecutarOrdenesDelCentral>().EjecutarAsync(CancellationToken.None));
+        Assert.Equal(1, await e.EnSucursalAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(m.Pc.Id)} AND estado = 'revocada'"));
+        Assert.Equal(3, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada'"));
+        Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
+        _ = await e.Central.AplicarAsync(EscenarioDeSesion.SucursalId);
+        Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(m.Pc.Id)} AND estado = 'revocada'"));
+
+        // Con la emergencia abierta (pasado el plazo sin latido), la PC revocada no recibe desafío ni abre sesión; la otra sí.
+        e.Central.Reloj.Avanzar(TimeSpan.FromMinutes(31));
+        await AbrirEmergenciaAsync(e, EscenarioDeSesion.SucursalId);
+        Assert.Null(await DesafioAsync(e, m.Pc.Id, "10.0.8.1"));
+        Assert.False((await SesionAsync(e, new PruebaDePosesion(m.Pc.Id.ToString(), new string('A', 43), m.Pc.Firmar(new string('A', 43))), Cajero, Credencial, "10.0.8.2")).Valor.Aceptada);
+        Assert.True((await EntrarAsync(m, m.Otra, origen: "10.0.8.3")).Aceptada);
+    }
 }
