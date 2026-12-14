@@ -1480,3 +1480,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 02:00: fusionado 452. 443, 454 y 456 a Windows. En curso IT-626.
 - 03:00: IT-626 PASA (local en iter/IT-626, sobre IT-609; PR al fusionar 453). Falta su línea en LEEME de SYN.
 - 04:00: en curso IT-632 (conteos restantes) y fichas 630-631. 456: corrida cancelada, sin falla real.
+- 05:00: fusionado 437. Abierto 458 (IT-622). En curso IT-630, 631 (web) y 632.
