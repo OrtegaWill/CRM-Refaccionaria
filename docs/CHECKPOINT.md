@@ -1462,3 +1462,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 08:00: fusionado 438. 445 cerrado y sustituido por 446 (detector de secretos, valor de prueba). 442 a Windows. En curso IT-617, 618, 619.
 - 09:00: fusionado 441. 437 a Windows (corrida repetida). 447 (IT-619, PASA) abierto. En curso IT-617 y 618.
 - 10:00: programados sin cambios. En CI 437, 440, 442-444, 446, 447. IT-617 por cerrar, IT-618 en DEC-272. Reserva: 609, 610; escribiendo 620-622.
+- 11:00: 449 (IT-618) abierto y en revisión. 437 vuelve a borrador para correr sobre main. IT-620 en curso.
