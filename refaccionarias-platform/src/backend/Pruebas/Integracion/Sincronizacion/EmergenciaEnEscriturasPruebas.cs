@@ -19,7 +19,8 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 /// <summary>
 /// IT-610 (SPEC-SYN-005 §6 paso 4; ADR-015 punto 1; AC-V2-35): con la venta suspendida por <c>suspenderVenta</c>, las demás escrituras que crean o cobran un
 /// documento responden 409 <c>syn.emergencia.activa</c> sin efecto: <c>POST /pos/cobros</c>, el cierre técnico del taller (<c>POST /tal/ordenes/{id}/cerrar</c>),
-/// <c>POST /ven/documentos/{id}/aplicar-saldo-favor</c> y <c>POST /ven/devoluciones</c>.
+/// <c>POST /ven/documentos/{id}/aplicar-saldo-favor</c>, <c>POST /ven/devoluciones</c>, <c>POST /ven/documentos/{id}/cancelar</c>, <c>POST /ven/anticipos/{id}/aplicar</c>,
+/// <c>/devolver</c> y <c>POST /pos/reembolsos</c>.
 /// El 409 no queda bajo la clave de idempotencia: al reabrir, la misma petición se aplica. Literales propios (L4); datos ficticios.
 /// </summary>
 public sealed class EmergenciaEnEscriturasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -167,5 +168,49 @@ public sealed class EmergenciaEnEscriturasPruebas(MySqlDesechable mysql) : Prueb
         var registrada = await m.DevolverAutorizadaAsync(pagada, [EscenarioCorrecciones.Linea(linea, 1m)], "saldoFavor");
         Assert.True(registrada.Estado == HttpStatusCode.Created, registrada.Texto);
         Assert.Equal(devolucionesAntes + 1, await m.E.ContarAsync("ven_devolucion"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT610_4_AC_V2_35_con_la_venta_suspendida_cancelar_anticipos_y_reembolsos_responden_409_sin_efecto_y_al_reabrir_la_cancelacion_no_quedo_guardada()
+    {
+        var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = m.E;
+        var p = await m.E.ProductoAsync(m.T, "EME-6104", 100m, existencia: 30m);
+        var documento = await m.VenderAsync([new(p, 1m)]);
+        var version = await m.VersionAsync(documento);
+        var caja = await m.E.UsuarioConLimitesAsync("caja6104", ["ven.anticipo.recibir", "pos.cobro.registrar", "ven.venta.crear"]);
+        var eventosAntes = await m.E.ContarAsync("syn_bandeja_salida");
+
+        await SuspenderAsync(m.E);
+
+        // Cancelar una venta confirmada: 409 sin cancelación ni cambio de estado.
+        var cancelacionId = EscenarioVentas.NuevoId();
+        var cancelar = await m.CancelarAsync(documento, version, cancelacionId, clave: "emergencia-610-g");
+        Assert.True(cancelar.Estado == HttpStatusCode.Conflict && cancelar.Codigo == Codigo, cancelar.Texto);
+        Assert.Equal(0, await m.E.ContarAsync("ven_cancelacion"));
+        Assert.Equal(version, await m.VersionAsync(documento));
+
+        // Anticipos (aplicar y devolver) y reembolsos: la guardia responde antes de leer el cuerpo o buscar el anticipo.
+        var anticipo = EscenarioVentas.NuevoId();
+        foreach (var (ruta, clave) in new[]
+                 {
+                     ($"/api/v1/ven/anticipos/{anticipo}/aplicar", "emergencia-610-h"),
+                     ($"/api/v1/ven/anticipos/{anticipo}/devolver", "emergencia-610-i"),
+                     ("/api/v1/pos/reembolsos", "emergencia-610-j"),
+                 })
+        {
+            var r = await m.E.ConClaveAsync(HttpMethod.Post, ruta, caja, new { documentoId = documento, importe = 100m, version = 1 }, clave);
+            Assert.True(r.Estado == HttpStatusCode.Conflict && r.Codigo == Codigo, $"{ruta}: {r.Texto}");
+        }
+
+        Assert.Equal(eventosAntes, await m.E.ContarAsync("syn_bandeja_salida"));
+
+        // Al reabrir, la misma cancelación con la misma clave ya no responde el 409 de la emergencia: no quedó guardado.
+        await m.E.EjecutarAsync("DELETE FROM syn_emergencia_local");
+        var reintento = await m.CancelarAsync(documento, version, cancelacionId, clave: "emergencia-610-g");
+        Assert.NotEqual(Codigo, reintento.Codigo);
+        var cancelada = await m.CancelarAutorizadaAsync(documento, version);
+        Assert.True(cancelada.Estado is HttpStatusCode.OK or HttpStatusCode.Created, cancelada.Texto);
+        Assert.Equal(1, await m.E.ContarAsync("ven_cancelacion"));
     }
 }

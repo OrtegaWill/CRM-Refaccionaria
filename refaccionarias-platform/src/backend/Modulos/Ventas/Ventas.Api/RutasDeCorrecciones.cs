@@ -38,7 +38,7 @@ internal static class RutasDeCorrecciones
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
-        grupo.MapPost("/documentos/{id:guid}/cancelar", CancelarAsync).ConPermiso(PermisosDeVentas.VentaCancelar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/documentos/{id:guid}/cancelar", CancelarAsync).ConPermiso(PermisosDeVentas.VentaCancelar).SuspendibleEnEmergencia().Idempotente().WithMetadata(limite);
         grupo.MapPost("/documentos/{id:guid}/aplicar-saldo-favor", AplicarSaldoFavorAsync).ConPermiso(PermisosDeVentas.VentaCrear).SuspendibleEnEmergencia().Idempotente();
         grupo.MapPost("/devoluciones/calcular", CalcularAsync).ConPermiso(PermisosDeVentas.DevolucionRegistrar).WithMetadata(limite);
         grupo.MapPost("/devoluciones", RegistrarAsync).ConPermiso(PermisosDeVentas.DevolucionRegistrar).SuspendibleEnEmergencia().Idempotente().WithMetadata(limite);
