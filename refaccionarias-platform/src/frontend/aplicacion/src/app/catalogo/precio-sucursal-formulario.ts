@@ -29,6 +29,8 @@ export interface DatosDeFormularioDePrecioDeSucursal {
   readonly listas: readonly ListaDePrecios[];
   readonly listaPrecioId: string | null;
   readonly conceptoId: string | null;
+  /** Etiqueta del concepto ya puesto (desde una fila), para que se vea sin buscarlo. */
+  readonly concepto?: OpcionSelector | null;
 }
 
 /** El rango que manda el servidor con `fuera_de_politica`; `null` si no viene completo. */
@@ -94,7 +96,11 @@ export function rangoDelError(e: ErrorDeApi | null): RangoDePrecio | null {
           [(valor)]="listaPrecioId"
           [error]="errorLista()"
         />
-        <app-selector-concepto [error]="errorConcepto()" [(valor)]="conceptoId" />
+        <app-selector-concepto
+          [error]="errorConcepto()"
+          [semilla]="semillaConcepto"
+          [(valor)]="conceptoId"
+        />
         <ui-campo
           etiqueta="Importe"
           [(valor)]="importe"
@@ -152,6 +158,7 @@ export class PrecioSucursalFormulario {
     .map((l) => ({ valor: l.id, etiqueta: l.nombre }));
   protected readonly listaPrecioId = signal<string | null>(this.datos.listaPrecioId);
   protected readonly conceptoId = signal<string | null>(this.datos.conceptoId);
+  protected readonly semillaConcepto = this.datos.concepto ?? null;
   protected readonly importe = signal('');
   protected readonly vigenteDesde = signal('');
   protected readonly motivo = signal('');

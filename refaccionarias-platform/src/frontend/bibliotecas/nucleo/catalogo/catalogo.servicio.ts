@@ -36,6 +36,7 @@ import type {
   PoliticaDePrecioSucursal,
   Precio,
   PrecioDeSucursal,
+  PrecioFueraDePolitica,
   RenglonDeHistorialDeConcepto,
   RespuestaDeAltaUrgente,
   RespuestaDeCambioMasivo,
@@ -111,6 +112,21 @@ export class CatalogoServicio {
     });
     return this.llamar(
       this.http.get<Pagina<PrecioDeSucursal>>(`${this.base}/precios-sucursal`, { params }),
+    );
+  }
+
+  /** Los de la sucursal de la sesión que no se aplicarían (DV2-12); `cat.precio_sucursal.administrar`. */
+  listarPreciosFueraDePolitica(p: {
+    pagina: number;
+    tamano: number;
+  }): Promise<ResultadoApi<Pagina<PrecioFueraDePolitica>>> {
+    return this.llamar(
+      this.http.get<Pagina<PrecioFueraDePolitica>>(
+        `${this.base}/precios-sucursal/fuera-de-politica`,
+        {
+          params: parametros(p),
+        },
+      ),
     );
   }
 

@@ -26,7 +26,9 @@ import {
   ColumnaTabla,
   FilasServicio,
   InterruptorFilas,
+  OpcionSegmentada,
   OpcionSelector,
+  Segmentado,
   Selector,
   Tabla,
   recargarAlCambiarTamano,
@@ -39,7 +41,14 @@ import {
   DatosDeFormularioDePrecioDeSucursal,
   PrecioSucursalFormulario,
 } from './precio-sucursal-formulario';
+import { FueraDePolitica } from './fuera-de-politica';
 import { SelectorConcepto } from './selector-concepto';
+
+type Vista = 'historial' | 'fuera';
+const VISTAS: OpcionSegmentada<Vista>[] = [
+  { valor: 'historial', etiqueta: 'Historial' },
+  { valor: 'fuera', etiqueta: 'Fuera de política' },
+];
 
 export type EstadoDePrecioDeSucursal = 'vigente' | 'programado' | 'cerrado' | 'cancelado';
 
@@ -81,8 +90,10 @@ const TONO = {
     Aviso,
     Boton,
     EstadoVacio,
+    FueraDePolitica,
     Insignia,
     PiePaginacion,
+    Segmentado,
     SelectorConcepto,
     Selector,
     Tabla,
@@ -104,6 +115,18 @@ const TONO = {
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
+        @if (puedeAdministrar()) {
+          <ui-segmentado
+            etiqueta="Vista"
+            [opciones]="vistas"
+            [valor]="vista()"
+            (valorChange)="vista.set($event ?? 'historial')"
+          />
+        }
+      }
+      @if (verFuera()) {
+        <app-fuera-de-politica [listas]="listas()" />
+      } @else if (!sinPermiso()) {
         <div class="rejilla">
           <ui-selector
             etiqueta="Lista de precios"
@@ -207,7 +230,13 @@ export class PreciosDeSucursal {
     tienePermiso(this.sesion.permisos(), PERMISOS_CAT.administrarPrecioSucursal),
   );
 
-  private readonly listas = signal<readonly ListaDePrecios[]>([]);
+  protected readonly vistas = VISTAS;
+  protected readonly vista = signal<Vista>('historial');
+  /** Solo con `cat.precio_sucursal.administrar` (IT-622). */
+  protected readonly verFuera = computed(
+    () => this.puedeVer() && this.puedeAdministrar() && this.vista() === 'fuera',
+  );
+  protected readonly listas = signal<readonly ListaDePrecios[]>([]);
   protected readonly opcionesListas = computed<OpcionSelector[]>(() =>
     this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
   );
@@ -224,6 +253,7 @@ export class PreciosDeSucursal {
   /** Un intento por precio cancelado: repetir la misma cancelación reutiliza su clave. */
   private readonly cancelaciones = new Map<string, IntentoLogico>();
 
+  private readonly fuera = viewChild(FueraDePolitica);
   private readonly celdaEstado =
     viewChild<TemplateRef<{ $implicit: PrecioDeSucursal }>>('celdaEstado');
   private readonly celdaAcciones =
@@ -334,8 +364,14 @@ export class PreciosDeSucursal {
     };
     this.superposicion.abrirPanel<boolean, DatosDeFormularioDePrecioDeSucursal>(
       PrecioSucursalFormulario,
-      { titulo: 'Nuevo precio de sucursal', datos, releer: () => void this.cargar() },
+      { titulo: 'Nuevo precio de sucursal', datos, releer: () => void this.releer() },
     );
+  }
+
+  /** Relee la lista de la vista activa: el historial o la de fuera de política. */
+  private releer(): Promise<void> {
+    const fuera = this.fuera();
+    return this.verFuera() && fuera ? fuera.cargar() : this.cargar();
   }
 
   /** Cancela un precio programado (aún no vigente); queda en bitácora con el motivo. */
