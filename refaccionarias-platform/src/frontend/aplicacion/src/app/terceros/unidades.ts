@@ -34,6 +34,7 @@ import {
 } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
+import { CambioPropietario, DatosDeCambioPropietario } from './cambio-propietario';
 import { mostrarFecha } from '../ter-cat/comun';
 import { PERMISOS_TER } from '../ter-cat/permisos';
 import { DatosDeFormularioDeUnidad, UnidadFormulario } from './unidad-formulario';
@@ -45,8 +46,8 @@ type Filtro = 'activa' | 'baja';
 
 /**
  * Unidades de los clientes (IT-024; SPEC-TER-001 §5.1): lista con búsqueda y filtro por estado, alta, edición,
- * baja y reactivación (DEC-116, decisión 13), y el historial de propietarios. El cambio de propietario es de E2
- * y no se ofrece. Todo con `ter.unidad.administrar`. TER no sabe qué es la unidad: lo que agrega AUT va aparte.
+ * baja y reactivación (DEC-116, decisión 13), el historial de propietarios y su cambio en unidades activas (IT-633).
+ * Todo con `ter.unidad.administrar`. TER no sabe qué es la unidad: lo que agrega AUT va aparte.
  */
 @Component({
   selector: 'app-unidades',
@@ -161,6 +162,18 @@ type Filtro = 'activa' | 'baja';
               (click)="s.abrir(u, superposicion)"
             >
               {{ s.etiqueta }}
+            </button>
+          }
+          @if (u.estado === 'activa' && puedeVer()) {
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              data-cambiar-propietario
+              [attr.aria-label]="'Cambiar propietario de la unidad ' + u.identificador"
+              (click)="cambiarPropietario(u)"
+            >
+              Cambiar propietario
             </button>
           }
           @if (u.estado === 'activa') {
@@ -336,6 +349,14 @@ export class Unidades {
     this.superposicion.abrirPanel(PropietariosDeUnidad, {
       titulo: `Propietarios de ${u.identificador}`,
       datos: { propietarios: lista, error: r.ok ? null : r.error.mensaje, fecha: mostrarFecha },
+    });
+  }
+
+  protected cambiarPropietario(u: Unidad): void {
+    this.superposicion.abrirPanel<boolean, DatosDeCambioPropietario>(CambioPropietario, {
+      titulo: `Cambiar propietario de ${u.identificador}`,
+      datos: { unidad: u },
+      releer: () => void this.cargar(),
     });
   }
 

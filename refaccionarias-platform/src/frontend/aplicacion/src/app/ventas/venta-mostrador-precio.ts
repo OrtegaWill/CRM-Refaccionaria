@@ -69,7 +69,12 @@ interface Precio {
           </p>
           <dl>
             <dt>Precio de lista</dt>
-            <dd>{{ importe(p.linea.precioLista) }}</dd>
+            <dd>
+              {{ importe(p.linea.precioLista) }}
+              @if (p.linea.origenPrecio === 'sucursal') {
+                <span class="origen-precio" data-origen-precio>Precio de sucursal</span>
+              }
+            </dd>
             @if (p.linea.descuento.porcentaje) {
               <dt>Descuento</dt>
               <dd>{{ p.linea.descuento.porcentaje }} %</dd>

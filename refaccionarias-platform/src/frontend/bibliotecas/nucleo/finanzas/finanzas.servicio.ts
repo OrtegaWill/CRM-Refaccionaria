@@ -16,9 +16,11 @@ import type {
   DatosDeLineaDeCredito,
   DocumentoPorCobrar,
   EstadoDeCuenta,
+  EstadoDeCuentaProveedor,
   LineaDeCredito,
   ListaDeSaldosFavor,
   PagosReembolsables,
+  PeriodoDeEstadoDeCuentaProveedor,
   PeticionDeAplicarSaldoFavorProveedor,
   PeticionDeReversaDeSaldoFavorProveedor,
   ReversaDeAbonoPeticion,
@@ -220,6 +222,27 @@ export class FinanzasServicio {
         `${this.base}/saldos-favor-proveedor/aplicaciones/${seg(aplicacionId)}/revertir`,
         d,
         conClave(clave),
+      ),
+    );
+  }
+
+  // ---- estado de cuenta del proveedor (IT-636; SPEC-FIN-002 §5.2) ----
+
+  /**
+   * Con `fin.cxp.administrar` o `fin.cxp.consultar`. `desde` y `hasta` son instantes ISO (el servidor compara `fecha >= desde` y
+   * `fecha < hasta`): la pantalla los arma con el día del equipo. Van en UTC («Z»): un «+hh:mm» llegaría como espacio.
+   */
+  estadoDeCuentaProveedor(
+    proveedorId: string,
+    f: PeriodoDeEstadoDeCuentaProveedor = {},
+  ): Promise<ResultadoApi<EstadoDeCuentaProveedor>> {
+    let params = new HttpParams();
+    if (f.desde) params = params.set('desde', f.desde);
+    if (f.hasta) params = params.set('hasta', f.hasta);
+    return this.llamar(
+      this.http.get<EstadoDeCuentaProveedor>(
+        `${this.base}/por-pagar/estado-cuenta/${seg(proveedorId)}`,
+        { params },
       ),
     );
   }

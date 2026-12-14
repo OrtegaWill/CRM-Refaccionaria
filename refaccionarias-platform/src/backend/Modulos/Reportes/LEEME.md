@@ -119,3 +119,7 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 - `pendientes.importe` suma solo la moneda de la empresa (el contrato suma todo: no se usa su total); otras monedas dan el aviso `rep.taller.otras_monedas`. `razon` nula sin denominador, redondeada a 4 decimales.
 - Las fórmulas son PROPUESTAS (`06-modules/taller/README.md` §8): las valida el negocio.
 - `syn/0016` abre `rep` en las PC de tipo taller.
+
+## Indicadores de taller V1 (IT-638, SPEC-REP-002 §5.3)
+- `GET /rep/taller-11?desde&hasta` (indicador 11): órdenes `garantia` creadas en el periodo y no canceladas ÷ órdenes entregadas en él; porcentaje nulo sin entregadas. Módulo `tal`, permiso `rep.taller.consultar`, con lista y exportación genéricas. TAL calcula (`IConsultasTaller.ReingresosPorGarantiaAsync`). Definiciones en `ReportesDeTallerDefinidos`; ejecutor en `ReportesDeTaller.cs`.
+- Fórmula PROPUESTA: la valida el negocio (CP-REP-54). Indicadores 3 a 9 sin construir.

@@ -38,17 +38,35 @@ public sealed class LicenciaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     private readonly ECDsa _emisora = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     private readonly MonotonicoDePrueba _monotonico = new();
 
+    // IT-627: carpeta de archivos propia de cada prueba, para la copia de la licencia en disco.
+    private readonly string _archivos = Directory.CreateTempSubdirectory("it627-").FullName;
+
     public void Dispose()
     {
         _raiz.Dispose();
         _reserva.Dispose();
         _emisora.Dispose();
+        try
+        {
+            Directory.Delete(_archivos, recursive: true);
+        }
+        catch (IOException)
+        {
+            // Carpeta temporal: si queda, la limpia el sistema.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Ídem.
+        }
     }
+
+    private string Copia => Path.Combine(_archivos, "licencia", Org.ToString("N") + ".lic");
 
     private Dictionary<string, string?> Raices() => new()
     {
         ["Plataforma:Licencias:RaicesPublicas:0"] = Convert.ToBase64String(_raiz.ExportSubjectPublicKeyInfo()),
         ["Plataforma:Licencias:RaicesPublicas:1"] = Convert.ToBase64String(_reserva.ExportSubjectPublicKeyInfo()),
+        ["Plataforma:Archivos:Ruta"] = _archivos,
     };
 
     private async Task<(EscenarioDeSesion E, string Admin, string Nadie)> EscenarioAsync(bool conRaices = true)
@@ -250,7 +268,9 @@ public sealed class LicenciaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal(1, await e.ContarAsync("core_licencia", "numero = 8 AND estado = 'activa'"));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'licencia' AND JSON_EXTRACT(valores_anteriores, '$.numero') = 7 AND JSON_EXTRACT(valores_nuevos, '$.numero') = 8"));
 
-        // Alguien edita el archivo guardado de la 8 para darse más PCs (otro documento, misma firma): ya no verifica y rige la 7.
+        // Sin copia en disco (instalada antes de IT-627, D3), alguien edita el archivo guardado de la 8 para darse más PCs (otro documento, misma firma):
+        // ya no verifica y rige la 7.
+        File.Delete(Copia);
         var guardado = await e.ConsultarEscalarAsync<string>("SELECT archivo FROM core_licencia WHERE numero = 8");
         await e.EjecutarAsync($"UPDATE core_licencia SET archivo = '{ConOtroDocumento(guardado, Documento(8, derechos: Derechos(pcs: 99)))}' WHERE numero = 8");
         var conLaAnterior = Cuerpo(await e.ObtenerAsync(Ruta, admin));
@@ -346,11 +366,106 @@ public sealed class LicenciaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
             Assert.Contains("core.licencia.no_valida", rechazada.Texto, StringComparison.Ordinal);
             Assert.Equal(2, sinArchivo.Codigo);
             Assert.Equal(1, await e.ContarAsync("core_licencia", "numero = 7 AND estado = 'activa' AND instalada_por IS NULL"));
+            Assert.Equal(await File.ReadAllBytesAsync(ruta), await File.ReadAllBytesAsync(Copia));
         }
         finally
         {
             carpeta.Delete(recursive: true);
         }
+    }
+
+    // ---- IT-627: copia buena en disco (SPEC-SYN-004 §10, fila 1) ----
+
+    /// <summary>Daña el archivo guardado de una fila (cambia un carácter del documento firmado), como en AC_IT599_04.</summary>
+    private static Task DanarFilaAsync(EscenarioDeSesion e, long numero) =>
+        e.EjecutarAsync($"UPDATE core_licencia SET archivo = REPLACE(archivo, SUBSTRING(archivo, 31, 1), IF(SUBSTRING(archivo, 31, 1) = 'A', 'B', 'A')) WHERE numero = {numero}");
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_IT627_01_instalar_deja_los_bytes_exactos_el_mismo_archivo_la_reescribe_y_rechazar_o_comprobar_no_la_tocan()
+    {
+        var (e, admin, _) = await EscenarioAsync();
+        using var _e = e;
+        var archivo = Archivo(Documento(7));
+
+        Assert.Equal(HttpStatusCode.OK, (await EnviarArchivoAsync(e, Ruta, admin, archivo)).Estado);
+        Assert.Equal(Encoding.UTF8.GetBytes(archivo), await File.ReadAllBytesAsync(Copia));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(Copia)!, "*.tmp"));
+
+        File.Delete(Copia);
+        Assert.Equal(HttpStatusCode.OK, (await EnviarArchivoAsync(e, Ruta, admin, archivo)).Estado);
+        Assert.Equal(Encoding.UTF8.GetBytes(archivo), await File.ReadAllBytesAsync(Copia));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await EnviarArchivoAsync(e, Ruta, admin, Alterado(Archivo(Documento(8))))).Estado);
+        Assert.Equal(HttpStatusCode.Conflict, (await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(7, derechos: Derechos(pcs: 40))))).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await EnviarArchivoAsync(e, Ruta + "/comprobar", admin, Archivo(Documento(9)))).Estado);
+        Assert.Equal(Encoding.UTF8.GetBytes(archivo), await File.ReadAllBytesAsync(Copia));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_IT627_03_con_la_activa_danada_rige_la_copia_buena_con_aviso_y_no_se_instala_un_numero_menor_que_el_suyo()
+    {
+        var (e, admin, _) = await EscenarioAsync();
+        using var _e = e;
+        Assert.Equal(HttpStatusCode.OK, (await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(7)))).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(9, derechos: Derechos(pcs: 5))))).Estado);
+        await DanarFilaAsync(e, 9);
+
+        var conLaCopia = Cuerpo(await e.ObtenerAsync(Ruta, admin));
+        Assert.Equal(9, conLaCopia.GetProperty("numero").GetInt64());
+        Assert.Equal(5, Derecho(conLaCopia, "pcs", "organizacion").GetProperty("valor").GetInt32());
+        Assert.Contains("licencia.no_verifica", Avisos(conLaCopia));
+
+        var menor = await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(8)));
+        Assert.Equal(HttpStatusCode.Conflict, menor.Estado);
+        Assert.Equal("core.licencia.numero_anterior", menor.Codigo);
+        Assert.Equal(0, await e.ContarAsync("core_licencia", "numero = 8"));
+
+        // Sin copia, el orden de IT-599: rige la sustituida.
+        File.Delete(Copia);
+        var sinCopia = Cuerpo(await e.ObtenerAsync(Ruta, admin));
+        Assert.Equal(7, sinCopia.GetProperty("numero").GetInt64());
+        Assert.Contains("licencia.no_verifica", Avisos(sinCopia));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_IT627_04_una_copia_alterada_de_otra_organizacion_o_no_mas_nueva_no_rige()
+    {
+        var (e, admin, _) = await EscenarioAsync();
+        using var _e = e;
+        Assert.Equal(HttpStatusCode.OK, (await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(7)))).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(8)))).Estado);
+        await DanarFilaAsync(e, 8);
+
+        foreach (var copia in new[]
+        {
+            Alterado(Archivo(Documento(9, derechos: Derechos(pcs: 60)))),
+            Archivo(Documento(9, organizacion: Guid.Parse("0e000000-0000-0000-0000-000000000627"), derechos: Derechos(pcs: 60))),
+            Archivo(Documento(6, derechos: Derechos(pcs: 60))),
+        })
+        {
+            await File.WriteAllTextAsync(Copia, copia);
+            var licencia = Cuerpo(await e.ObtenerAsync(Ruta, admin));
+            Assert.Equal(7, licencia.GetProperty("numero").GetInt64());
+            Assert.Equal(3, Derecho(licencia, "pcs", "organizacion").GetProperty("valor").GetInt32());
+            Assert.Contains("licencia.no_verifica", Avisos(licencia));
+        }
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_IT627_05_si_la_copia_no_se_puede_escribir_la_instalacion_sigue()
+    {
+        var (e, admin, _) = await EscenarioAsync();
+        using var _e = e;
+        // «licencia» es un archivo, no una carpeta: no se puede crear la copia (portátil, sin depender de permisos del sistema).
+        await File.WriteAllTextAsync(Path.Combine(_archivos, "licencia"), "ocupado");
+
+        var instalada = await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(7)));
+        var consulta = await e.ObtenerAsync(Ruta, admin);
+
+        Assert.True(instalada.Estado == HttpStatusCode.OK, instalada.Texto);
+        Assert.Equal(1, await e.ContarAsync("core_licencia", "numero = 7 AND estado = 'activa'"));
+        Assert.Equal(7, Cuerpo(consulta).GetProperty("numero").GetInt64());
+        Assert.False(File.Exists(Copia));
     }
 
     private async Task<(int Codigo, string Texto)> ComandoAsync(string cadena, params string[] args)

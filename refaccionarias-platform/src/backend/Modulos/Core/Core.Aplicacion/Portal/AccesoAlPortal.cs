@@ -24,10 +24,8 @@ public sealed record EntradaAlPortal(bool Aceptada, TimeSpan? Espera, string? To
 
 /// <summary>Una sesión del portal leída de su cookie: puede estar todavía sin segundo factor.</summary>
 public sealed record SesionDePortalLeida(
-    Guid SesionId, Guid UsuarioId, Guid OrganizacionId, string Correo, bool EsOperador, byte[] ResumenMarca, DateTimeOffset? SegundoFactorEn, DateTimeOffset? RepetidoEn)
-{
-    public SesionDePortal Contexto() => new(SesionId, UsuarioId, OrganizacionId, null, [], EsOperador);
-}
+    Guid SesionId, Guid UsuarioId, Guid OrganizacionId, string Correo, bool EsOperador, byte[] ResumenMarca, DateTimeOffset? SegundoFactorEn, DateTimeOffset? RepetidoEn,
+    bool AdministraOrganizacion = false);
 
 public sealed record SesionAbiertaDto(Guid Id, DateTimeOffset CreadoEn, DateTimeOffset UltimoUsoEn, DateTimeOffset VenceEn, string? Direccion, string? Navegador, bool Actual);
 
@@ -116,31 +114,8 @@ public sealed class IntentosDeAcceso(ComandosSql sql, IGeneradorIdentificador id
 public sealed class CrearOperador(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores, IOptions<OpcionesDelPortal> opciones)
 {
     public Task<Resultado<InvitacionEmitida>> EjecutarAsync(string? correo, Guid organizacionId, CancellationToken cancelacion) =>
-        operacion.EjecutarAsync(async ct =>
-        {
-            var normalizado = CuentaDelPortal.Normalizar(correo);
-            if (!CuentaDelPortal.TieneForma(normalizado) || normalizado.Length > Usuario.LongitudNombreAcceso)
-            {
-                return Resultado.Fallo<InvitacionEmitida>(new ErrorRegla(ErroresCore.CodigoDatosInvalidos, "Datos no válidos.", [new DetalleError("correo", "Correo no válido.")]));
-            }
-
-            if (await sql.EscalarAsync("SELECT 1 FROM core_organizacion WHERE id = @o", ct, ("@o", organizacionId)) is null)
-            {
-                return Resultado.Fallo<InvitacionEmitida>(new ErrorRegla(ErroresCore.CodigoNoExiste, "La organización no existe."));
-            }
-
-            var ahora = Hora.Truncar(reloj.Ahora);
-            var (codigo, resumen) = TokenOpaco.Generar();
-            var id = identificadores.Nuevo();
-            var vence = ahora.AddHours(opciones.Value.VigenciaInvitacionHoras);
-            _ = await sql.EjecutarAsync(
-                "INSERT INTO core_invitacion (id, correo, organizacion_id, tipo, resumen_codigo, vence_en, invitado_por, creado_en) VALUES (@id, @c, @o, 'operador', @r, @v, NULL, @t)",
-                ct, ("@id", id), ("@c", normalizado), ("@o", organizacionId), ("@r", resumen), ("@v", vence), ("@t", ahora));
-            await EscritorDeBitacora.EscribirAsync(
-                operacion, "core_invitacion", id, "crear", null, EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["tipo"] = "operador", ["organizacionId"] = organizacionId }),
-                null, null, null, ct, ahora: ahora);
-            return Resultado.Correcto(new InvitacionEmitida(id, codigo, vence));
-        }, cancelacion);
+        operacion.EjecutarAsync(
+            ct => EmisionDeInvitacion.EmitirAsync(operacion, sql, reloj, identificadores, opciones.Value, "operador", correo, organizacionId, null, ct), cancelacion);
 }
 
 /// <summary>
@@ -198,9 +173,10 @@ public sealed class AceptarInvitacion(IConexionOperacion operacion, ComandosSql 
             }
 
             _ = await sql.EjecutarAsync(
-                "INSERT INTO core_acceso_portal (usuario_id, correo, resumen_contrasena, estado, es_operador, creado_en) VALUES (@u, @c, @r, 'pendiente_factor', @op, @t)",
+                "INSERT INTO core_acceso_portal (usuario_id, correo, resumen_contrasena, estado, es_operador, administra_organizacion, creado_en) "
+                + "VALUES (@u, @c, @r, 'pendiente_factor', @op, @adm, @t)",
                 ct, ("@u", usuarioId), ("@c", invitacion.Correo), ("@r", ContrasenaDelPortal.Derivar(contrasena!, clave, o.IteracionesContrasena)),
-                ("@op", invitacion.Tipo == "operador"), ("@t", ahora));
+                ("@op", invitacion.Tipo == "operador"), ("@adm", invitacion.Tipo == InvitarAdministrador.Tipo), ("@t", ahora));
             var factorId = identificadores.Nuevo();
             var secreto = Totp.NuevoSecreto();
             _ = await sql.EjecutarAsync(
@@ -375,13 +351,13 @@ public sealed class LeerSesionDePortal(IConexionOperacion operacion, ComandosSql
         {
             var ahora = Hora.Truncar(reloj.Ahora);
             var fila = await sql.PrimeroAsync(
-                "SELECT s.id, s.usuario_id, u.organizacion_id, a.correo, a.es_operador, s.resumen_marca, s.segundo_factor_en, s.repetido_en, s.ultimo_uso_en, s.vence_en, a.estado, u.estado "
+                "SELECT s.id, s.usuario_id, u.organizacion_id, a.correo, a.es_operador, s.resumen_marca, s.segundo_factor_en, s.repetido_en, s.ultimo_uso_en, s.vence_en, a.estado, u.estado, a.administra_organizacion "
                 + "FROM core_sesion_portal s JOIN core_acceso_portal a ON a.usuario_id = s.usuario_id JOIN core_usuario u ON u.id = s.usuario_id "
                 + "WHERE s.resumen = @r AND s.cerrada_en IS NULL FOR UPDATE",
                 l => new
                 {
                     Sesion = new SesionDePortalLeida(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetBoolean(4), (byte[])l.GetValue(5),
-                        ComandosSql.FechaONula(l, 6), ComandosSql.FechaONula(l, 7)),
+                        ComandosSql.FechaONula(l, 6), ComandosSql.FechaONula(l, 7), l.GetBoolean(12)),
                     UltimoUso = ComandosSql.Fecha(l, 8),
                     Vence = ComandosSql.Fecha(l, 9),
                     Activa = l.GetString(10) != "suspendido" && l.GetString(11) == "activo",

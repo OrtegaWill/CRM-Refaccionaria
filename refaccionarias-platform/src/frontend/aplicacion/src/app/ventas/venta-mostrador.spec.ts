@@ -212,6 +212,96 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     m.ctl.verify();
   });
 
+  describe('IT-640 (SPEC-CAT-002 AC-V2-03 y 05): «Precio de sucursal» en el ticket y en «Ver precio»', () => {
+    /** Responde los cálculos pendientes marcando el origen de cada línea, como lo manda el servidor. */
+    const responderConOrigen = (m: M, origen: string | null) => {
+      for (const q of m.ctl.match(`${VEN}/precios/calcular`)) {
+        const c = calculoDePrueba(q.request.body.lineas);
+        q.flush({ ...c, lineas: c.lineas.map((l) => ({ ...l, origenPrecio: origen })) });
+      }
+    };
+    const marcas = (el: ParentNode) => el.querySelectorAll('[data-origen-precio]');
+
+    it('AC-V2-03: la línea con origen «sucursal» lleva la marca en texto, junto al precio', async () => {
+      const m = await montar();
+      const campo = campoDeBusqueda(m);
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      responderConOrigen(m, 'sucursal');
+      await asentar(m.f);
+      const marca = m.el.querySelector('[data-linea] [data-origen-precio]');
+      expect(marca?.textContent?.trim()).toBe('Precio de sucursal');
+      expect(marca?.parentElement?.querySelector('[data-precio-linea]')).not.toBeNull();
+    });
+
+    it('con origen «empresa» o sin dato no sale ninguna marca', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      expect(marcas(m.el).length).toBe(0);
+      const campo = campoDeBusqueda(m);
+      escribir(campo, 'COD-002');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      responderConOrigen(m, 'empresa');
+      await asentar(m.f);
+      expect(marcas(m.el).length).toBe(0);
+    });
+
+    it('recalcular no deja la marca del cálculo anterior mientras el servidor responde', async () => {
+      const m = await montar();
+      const campo = campoDeBusqueda(m);
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      responderConOrigen(m, 'sucursal');
+      await asentar(m.f);
+      expect(marcas(m.el).length).toBe(1);
+      escribir(campo, 'COD-002');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      expect(marcas(m.el).length).toBe(0);
+      responderConOrigen(m, 'sucursal');
+      await asentar(m.f);
+      expect(marcas(m.el).length).toBe(2);
+    });
+
+    it('«Ver precio» (F4) marca el precio de sucursal y no toca el ticket', async () => {
+      const m = await montar();
+      pulsar('F4');
+      await asentar(m.f);
+      const campo = capa().querySelector('app-dialogo-precio input') as HTMLInputElement;
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${VEN}/precios/calcular`);
+      const c = calculoDePrueba(q.request.body.lineas);
+      q.flush({ ...c, lineas: c.lineas.map((l) => ({ ...l, origenPrecio: 'sucursal' })) });
+      await asentar(m.f);
+      expect(capa().querySelector('[data-origen-precio]')?.textContent?.trim()).toBe(
+        'Precio de sucursal',
+      );
+      expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
+      m.ctl.verify();
+    });
+
+    it('«Ver precio» (F4) con origen «empresa» no marca nada', async () => {
+      const m = await montar();
+      pulsar('F4');
+      await asentar(m.f);
+      const campo = capa().querySelector('app-dialogo-precio input') as HTMLInputElement;
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${VEN}/precios/calcular`);
+      const c = calculoDePrueba(q.request.body.lineas);
+      q.flush({ ...c, lineas: c.lineas.map((l) => ({ ...l, origenPrecio: 'empresa' })) });
+      await asentar(m.f);
+      expect(capa().querySelector('[data-precio-total]')).not.toBeNull();
+      expect(capa().querySelector('[data-origen-precio]')).toBeNull();
+    });
+  });
+
   describe('IT-166: `Alt+G` guarda la cotización (DEC-201)', () => {
     const COTIZAR = [...PERMISOS_DE_VENTA, 'ven.cotizacion.crear'];
     const COT_URL = `${VEN}/cotizaciones`;

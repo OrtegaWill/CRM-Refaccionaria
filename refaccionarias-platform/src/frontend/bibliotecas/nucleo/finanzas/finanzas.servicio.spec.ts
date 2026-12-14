@@ -271,3 +271,38 @@ describe('FinanzasServicio: rutas y cuerpos de SPEC-FIN-001 §5.1 (IT-038)', () 
     credito.flush({});
   });
 });
+
+describe('IT-636: estado de cuenta del proveedor (SPEC-FIN-002 §5.2, AC-V1B-17)', () => {
+  let api: FinanzasServicio;
+  let ctl: HttpTestingController;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ENTORNO, useValue: { urlApi: '/api/v1', tokenTerminal: null } },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    api = TestBed.inject(FinanzasServicio);
+    ctl = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => ctl.verify());
+
+  it('GET /fin/por-pagar/estado-cuenta/{proveedorId} con los instantes tal cual; sin periodo, sin parámetros', async () => {
+    const p = api.estadoDeCuentaProveedor('pv-7', {
+      desde: '2026-10-01T06:00:00.000Z',
+      hasta: '2026-11-01T06:00:00.000Z',
+    });
+    const e = ctl.expectOne((r) => r.url === `${BASE}/por-pagar/estado-cuenta/pv-7`);
+    expect(e.request.method).toBe('GET');
+    expect(e.request.params.get('desde')).toBe('2026-10-01T06:00:00.000Z');
+    expect(e.request.params.get('hasta')).toBe('2026-11-01T06:00:00.000Z');
+    expect(e.request.timeout).toBeUndefined();
+    e.flush({ saldoFinal: 12.5 });
+    expect(await p).toEqual({ ok: true, valor: { saldoFinal: 12.5 } });
+    void api.estadoDeCuentaProveedor('pv/8');
+    const sin = ctl.expectOne((r) => r.url === `${BASE}/por-pagar/estado-cuenta/pv%2F8`);
+    expect(sin.request.params.keys()).toEqual([]);
+    sin.flush({});
+  });
+});

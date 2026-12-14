@@ -57,6 +57,13 @@ const PANTALLAS_FIN: readonly Pantalla[] = [
     cargar: () => import('./saldos-favor-proveedor').then((m) => m.SaldosFavorProveedor),
   },
   {
+    ruta: 'estado-cuenta-proveedor',
+    titulo: 'Estado de cuenta de proveedores',
+    permiso: P.cxpAdministrar,
+    condicion: cualquiera(P.cxpAdministrar, P.cxpConsultar),
+    cargar: () => import('./estado-cuenta-proveedor').then((m) => m.EstadoDeCuentaProveedor),
+  },
+  {
     ruta: 'estado-cuenta',
     titulo: 'Estado de cuenta',
     permiso: P.abono,

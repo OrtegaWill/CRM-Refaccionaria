@@ -118,6 +118,37 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 
+  it('IT-640 (SPEC-CAT-002 AC-V2-03): el detalle marca en texto solo la línea con precio de sucursal', async () => {
+    const m = await montar();
+    boton(m.el, 'Ver documento A-000123')?.click();
+    await asentar(m.f);
+    const linea = DETALLE.lineas[0];
+    const otra = {
+      ...linea,
+      id: 'l-2',
+      codigo: 'COD-002',
+      descripcion: 'Concepto de prueba dos',
+      origenPrecio: 'empresa',
+    };
+    m.ctl
+      .expectOne(`${VEN}/documentos/doc-1`)
+      .flush({ ...DETALLE, lineas: [{ ...linea, origenPrecio: 'sucursal' }, otra] });
+    await asentar(m.f);
+    const marcas = capa().querySelectorAll('[data-origen-precio]');
+    expect(marcas.length).toBe(1);
+    expect(marcas[0].textContent?.trim()).toBe('Precio de sucursal');
+    expect(marcas[0].closest('tr')?.textContent).toContain('Concepto de prueba uno');
+  });
+
+  it('IT-640: sin origen de precio en el detalle no sale ninguna marca', async () => {
+    const m = await montar();
+    boton(m.el, 'Ver documento A-000123')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${VEN}/documentos/doc-1`).flush(DETALLE);
+    await asentar(m.f);
+    expect(capa().querySelector('[data-origen-precio]')).toBeNull();
+  });
+
   it('IT-612 (SPEC-VEN-004): el detalle muestra la unidad copiada (identificador y descripción)', async () => {
     const m = await montar();
     boton(m.el, 'Ver documento A-000123')?.click();
