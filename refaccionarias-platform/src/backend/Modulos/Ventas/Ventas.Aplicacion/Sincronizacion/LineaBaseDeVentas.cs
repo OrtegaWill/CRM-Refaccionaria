@@ -61,7 +61,7 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
         Nueva("ven_cotizacion_linea_autorizacion", "id:g empresa_id:g linea_id:g" + Autorizado, "linea_id:ven_cotizacion_linea"),
         Nueva(
             "ven_documento",
-            "id:g empresa_id:g sucursal_id:g" + Folio + " cliente_id:g cliente_nombre:t estado:t clase:t origen_tipo:t origen_id:g vendedor_id:g turno_id:g moneda:t precios_con_impuesto:n" + Totales4
+            "id:g empresa_id:g sucursal_id:g" + Folio + " cliente_id:g cliente_nombre:t unidad_id:g unidad_identificador:t unidad_descripcion:t estado:t clase:t origen_tipo:t origen_id:g vendedor_id:g turno_id:g moneda:t precios_con_impuesto:n" + Totales4
             + " a_credito:n importe_a_credito:d importe_pagado:d importe_anticipos:d importe_saldo_favor:d importe_devuelto:d saldo_por_pagar:d fecha_local:a autorizacion_credito_id:g observaciones:t huella:t"
             + Alta + Cambio,
             ""),

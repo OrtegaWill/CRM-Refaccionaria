@@ -14,7 +14,7 @@ public sealed record LineaDeVentaPeticion(
 /// <summary>Cuerpo de <c>POST /pos/ventas</c>: el de VEN-001 §6.1 más <c>pagos</c>. Ni empresa, ni sucursal, ni turno, ni cajero: salen de la sesión.</summary>
 public sealed record VentaConCobroPeticion(
     Guid? DocumentoId, Guid? ClienteId, Guid? CotizacionId, IReadOnlyList<LineaDeVentaPeticion>? Lineas, decimal? TotalEsperado, bool? ACredito, Guid? AutorizacionId, Guid? AutorizacionCreditoId,
-    string? Observaciones, IReadOnlyList<PagoPeticion>? Pagos);
+    string? Observaciones, IReadOnlyList<PagoPeticion>? Pagos, Guid? UnidadId = null);
 
 /// <summary>La respuesta de VEN-001 y, además, los pagos y el turno (SPEC-POS-001 §5.1).</summary>
 public sealed record VentaConCobroDto(
@@ -115,7 +115,7 @@ public sealed class CobrarVentas(IConexionOperacion operacion, IConfirmacionVent
                     documentoId, datos.ClienteId, datos.CotizacionId,
                     [.. lineas.Select(l => new LineaDeVenta(
                         l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante is null ? null : DecisionDeFaltante.AutorizarNegativo, l.CotizacionLineaId))],
-                    totalEsperado, aCredito, datos.AutorizacionId, datos.AutorizacionCreditoId, datos.Observaciones, entregado, enEfectivo, turno.Valor.Id);
+                    totalEsperado, aCredito, datos.AutorizacionId, datos.AutorizacionCreditoId, datos.Observaciones, entregado, enEfectivo, turno.Valor.Id, datos.UnidadId);
                 var confirmada = await confirmacion.ConfirmarAsync(comando, ct);
                 if (!confirmada.EsCorrecto)
                 {
