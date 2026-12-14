@@ -143,6 +143,8 @@ Abierta a propósito (SPEC-CAT-003, DEC-140): `POST /cat/conceptos/alta-urgente`
 | `/syn/enlace/versiones/{ambito}/{numero}/partes/{n}` | Central (IT-503). `GET`; `Bearer`. → 200 `{ numero, contenido }`. Parte inexistente o de otra empresa: 404 `syn.version.no_existe`. La sucursal reanuda la descarga por parte | Token del enlace |
 | `/syn/enlace/cambios` | Central (IT-584, SPEC-SYN-002 §8.8). `GET ?desde&limite`; `Bearer`. `desde` (obligatorio, ≥ 0) es el último cursor que la sucursal aplicó; `limite` de 1 a `CambiosPorPaginaMaximo` (1000; por omisión 200) → 200 `{ cambios: [ { id, tipo, version, organizacionId, empresaId, sucursalId, cursor, ocurrio, datos } ], siguiente }` (`siguiente`: el `desde` de la página que sigue, o `null`). Solo los cambios de la sucursal y la empresa del token, en orden de cursor. 422 `syn.cambios.consulta_no_valida`; 429 como en `/eventos` | Token del enlace |
 | `/syn/enlace/ordenes/{id}/resultado` | Central (IT-584, SPEC-SYN-002 §7.1, §10). `POST { estado: "ejecutada"\|"rechazada"\|"vencida", detalle }`; `Bearer` → 200 `{ id, estado }` (el mismo resultado repetido se confirma sin cambios). 404 `syn.orden.no_existe` (inexistente o de otra sucursal); 409 `syn.orden.ya_resuelta` (ya tiene otro resultado); 422 `syn.orden.resultado_no_valido`. Bitácora del central `orden`/`resultado` | Token del enlace |
+| `/syn/emergencia` (sin ruta aún) | Central (IT-597, SPEC-SYN-005 §5; la ruta del portal, su permiso `syn.emergencia.activar` y el segundo factor llegan con la ficha del portal, D5). Caso de uso `AbrirEmergencia(sesionDelPortal, sucursalId, motivo)`: 422 `syn.datos_invalidos` (motivo obligatorio, ≤ 500); 404 `core.no_existe` (sucursal sin enlace con la empresa de la sesión); **422 `syn.emergencia.no_configurada`** (sin valor de `syn.emergencia.minutos_sin_latido`, DV2-04; código nuevo de IT-597 D4); 409 `syn.emergencia.activa` (ya hay una abierta); 409 `syn.emergencia.sucursal_en_linea` (latido más reciente que el plazo). Crea `syn_emergencia`, la orden `suspenderVenta` y la bitácora `emergencia`/`abrir` en una transacción. Consultas `ConsultarEmergencias.PorSucursalAsync` (lo de `GET /syn/emergencia`) y `UnaAsync` (lo de `GET /syn/emergencia/{id}`; ajena: 404) | Portal (pendiente) |
+| `POST /pos/ventas`, `POST /ven/documentos` (guardia) | Sucursal (IT-597, ADR-015 punto 1; AC-V2-35). Con la venta suspendida por `suspenderVenta` (`syn_emergencia_local` activa de la sucursal de la sesión) responden 409 `syn.emergencia.activa` sin ejecutar nada; corre después del permiso (403 primero). El 409 no se guarda bajo la clave de idempotencia | Las de cada ruta |
 
 Notas de IT-011: las listas responden `{ datos, pagina, tamano, total }` con tamaño máximo 200; `PUT` exige `version`; los valores enumerados viajan como texto en camelCase (por ejemplo, `tipoAlcance: "sucursal"`); la idempotencia (`Idempotency-Key`) llega con SPEC-CORE-002.
 
@@ -1030,6 +1032,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 |---|---|---|---|
 | POST | `/comprobantes` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/revisar` | `fis.factura.emitir` | No |
+| POST | `/comprobantes/consolidado` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/{id}/descartar` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/{id}/reintentar` | `fis.factura.emitir` | Sí |
 | POST | `/comprobantes/{id}/verificar` | `fis.factura.cancelar` | Sí |
@@ -1070,6 +1073,8 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 | PUT | `/formas-pago` | `fis.clave.administrar` | Sí |
 | GET | `/receptores/{terceroId}` | `fis.factura.emitir` | No |
 | PUT | `/receptores/{terceroId}` | `fis.factura.emitir` | Sí |
+
+`POST /comprobantes/consolidado` (IT-613, SPEC-VEN-004 §5) `{ comprobanteId, clienteId, documentoIds[], usoCfdi, formaPago? }`: un `ingreso` con las líneas de todos los documentos (máximo 100) y una fila `ampara` por documento. 201; 200 `yaExistia` con el mismo `comprobanteId` y los mismos documentos; 409 `BR-FIS-002` (documento ya facturado; el `fis.documento.ya_facturado` de la SPEC, D3) y `fis.comprobante.ya_registrado`; 422 `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `BR-FIS-001` (receptor sin datos), `fis.forma_pago.distinta` (D1) y los de la factura individual; 404 documento inexistente. Un consolidado no se sustituye (409 `fis.comprobante.transicion_no_valida`, D2).
 
 ### TAL — `/api/v1/tal` (74 rutas)
 
