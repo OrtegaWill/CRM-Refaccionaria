@@ -109,20 +109,19 @@ const ESTADOS: Readonly<Record<string, string>> = {
       }
       <div class="seleccion">
         <label for="portal-filtro-empresa">Empresa</label>
-        <select id="portal-filtro-empresa" [value]="filtro()" (change)="filtrar($event)">
-          <option value="">Todas las empresas</option>
+        <select id="portal-filtro-empresa" (change)="filtrar($event)">
+          <option value="" [selected]="!filtro()">Todas las empresas</option>
           @for (e of empresas(); track e.id) {
-            <option [value]="e.id">{{ e.razonSocial }}</option>
+            <option [value]="e.id" [selected]="e.id === filtro()">{{ e.razonSocial }}</option>
           }
         </select>
       </div>
-      @if (editando() === null) {
-        <div class="acciones">
-          <button uiBoton type="button" variante="primario" (click)="abrir(null, $event)">
-            Nueva sucursal
-          </button>
-        </div>
-      } @else {
+      <div class="acciones">
+        <button uiBoton type="button" variante="primario" (click)="abrir(null, $event)">
+          Nueva sucursal
+        </button>
+      </div>
+      @if (editando() !== null) {
         <form
           novalidate
           class="tarjeta"
@@ -141,14 +140,15 @@ const ESTADOS: Readonly<Record<string, string>> = {
               <label for="portal-empresa-sucursal">Empresa de la sucursal</label>
               <select
                 id="portal-empresa-sucursal"
-                [value]="empresaId()"
                 [attr.aria-invalid]="err('empresaId') ? 'true' : null"
                 [attr.aria-describedby]="err('empresaId') ? 'portal-empresa-error' : null"
                 (change)="empresaId.set($any($event.target).value)"
               >
-                <option value="">Elige una empresa</option>
+                <option value="" [selected]="!empresaId()">Elige una empresa</option>
                 @for (e of empresas(); track e.id) {
-                  <option [value]="e.id">{{ e.razonSocial }}</option>
+                  <option [value]="e.id" [selected]="e.id === empresaId()">
+                    {{ e.razonSocial }}
+                  </option>
                 }
               </select>
               @if (err('empresaId'); as t) {
@@ -183,7 +183,9 @@ const ESTADOS: Readonly<Record<string, string>> = {
           <button uiBoton accion type="button" (click)="cargar()">Reintentar</button>
         </ui-estado-vacio>
       } @else if (sucursales().length === 0) {
-        <ui-estado-vacio titulo="No hay sucursales a tu alcance" />
+        <ui-estado-vacio titulo="No hay sucursales a tu alcance">
+          <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
+        </ui-estado-vacio>
       } @else {
         <ul class="lista">
           @for (s of sucursales(); track s.id) {

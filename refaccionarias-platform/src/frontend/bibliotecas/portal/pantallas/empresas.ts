@@ -32,13 +32,12 @@ export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
   template: `
     <section class="tarjeta" aria-labelledby="portal-empresas">
       <h1 id="portal-empresas">Empresas</h1>
-      @if (editando() === null) {
-        <div class="acciones">
-          <button uiBoton type="button" variante="primario" (click)="abrir(null, $event)">
-            Nueva empresa
-          </button>
-        </div>
-      } @else {
+      <div class="acciones">
+        <button uiBoton type="button" variante="primario" (click)="abrir(null, $event)">
+          Nueva empresa
+        </button>
+      </div>
+      @if (editando() !== null) {
         <form
           novalidate
           class="tarjeta"
@@ -92,7 +91,9 @@ export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
           <button uiBoton accion type="button" (click)="cargar()">Reintentar</button>
         </ui-estado-vacio>
       } @else if (empresas().length === 0) {
-        <ui-estado-vacio titulo="No hay empresas a tu alcance" />
+        <ui-estado-vacio titulo="No hay empresas a tu alcance">
+          <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
+        </ui-estado-vacio>
       } @else {
         <ul class="lista">
           @for (e of empresas(); track e.id) {
