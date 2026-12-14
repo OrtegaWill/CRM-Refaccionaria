@@ -12,7 +12,14 @@ import {
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
 import { elegirOpcion } from '../../pruebas/inv';
-import { CRM, REGISTRAR, configurarCrm, pag, permisosCrm } from './ayudas-de-prueba';
+import {
+  CRM,
+  REGISTRAR,
+  cambiarConsulta,
+  configurarCrm,
+  pag,
+  permisosCrm,
+} from './ayudas-de-prueba';
 import { Oportunidades } from './oportunidades';
 
 // IT-432 (PC1; SPEC-CRM-002 §5 a §7; US-CRM-011; BR-CRM-003). Literales copiados del servidor
@@ -87,6 +94,75 @@ async function abrirFicha(m: Awaited<ReturnType<typeof montar>>, o: object = OPO
 
 const alerta = () => capa().querySelector<HTMLElement>('[role="alertdialog"]');
 const accion = (clave: string) => capa().querySelector<HTMLElement>(`[data-${clave}]`);
+
+describe('Aviso «Ir al origen» de una oportunidad (IT-634; AC-CRM-08; SPEC-CRM-002 §6.7)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  const DETALLE = (id: string) => `${CRM}/oportunidades/${id}`;
+  const LISTA_ABIERTAS = `${CRM}/oportunidades?pagina=1&tamano=50&estado=abierta`;
+
+  async function montarEn(consulta: Record<string, string>, permisos = permisosCrm(ADMINISTRAR)) {
+    const ctl = configurarCrm({}, {}, consulta);
+    await conSesion(ctl, permisos);
+    const f = TestBed.createComponent(Oportunidades);
+    f.detectChanges();
+    await asentar(f);
+    return { f, ctl, el: f.nativeElement as HTMLElement };
+  }
+
+  it('llegar con ?id= abre la ficha de una oportunidad fuera de la primera página', async () => {
+    const m = await montarEn({ id: 'o-9' });
+    m.ctl.expectOne(LISTA_ABIERTAS).flush(pag([OPORTUNIDAD]));
+    m.ctl.expectOne(DETALLE('o-9')).flush({ ...OPORTUNIDAD, id: 'o-9' });
+    await asentar(m.f);
+    m.ctl.expectOne(DETALLE('o-9')).flush({ ...OPORTUNIDAD, id: 'o-9', historial: HISTORIAL });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-historial]')).not.toBeNull();
+    expect(m.el.querySelector('[data-error-pedido]')).toBeNull();
+  });
+
+  it('404 core.no_existe: aviso en la pantalla y ninguna ficha', async () => {
+    const m = await montarEn({ id: 'o-404' });
+    m.ctl.expectOne(LISTA_ABIERTAS).flush(pag([OPORTUNIDAD]));
+    m.ctl
+      .expectOne(DETALLE('o-404'))
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'Not Found' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-pedido]')?.textContent?.trim()).toBeTruthy();
+    expect(capa().querySelector('[data-historial]')).toBeNull();
+  });
+
+  it('sin permiso de embudo no se pide la oportunidad', async () => {
+    const m = await montarEn({ id: 'o-9' }, permisosCrm());
+    m.ctl.expectNone(DETALLE('o-9'));
+  });
+
+  it('ya en la pantalla, un aviso nuevo abre su ficha, y el mismo aviso otra vez también', async () => {
+    const m = await montarEn({});
+    m.ctl.expectOne(LISTA_ABIERTAS).flush(pag([OPORTUNIDAD]));
+    await asentar(m.f);
+    const abrirDe = async (id: string) => {
+      cambiarConsulta({ id });
+      await asentar(m.f);
+      m.ctl.match(DETALLE(id)).forEach((r) =>
+        r.flush({ ...OPORTUNIDAD, id, historial: HISTORIAL }),
+      );
+      await asentar(m.f);
+    };
+    await abrirDe('o-7');
+    expect(capa().querySelector('[data-historial]')).not.toBeNull();
+    cambiarConsulta({});
+    await asentar(m.f);
+    await abrirDe('o-7');
+    expect(m.ctl.match(DETALLE('o-7')).length).toBe(0);
+    expect(capa().querySelector('[data-historial]')).not.toBeNull();
+  });
+});
 
 describe('Oportunidades (IT-432; SPEC-CRM-002 §6; US-CRM-011)', () => {
   let restaurar: () => void;

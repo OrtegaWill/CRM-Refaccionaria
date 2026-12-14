@@ -1,9 +1,10 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
 import { ENTORNO, Entorno, interceptorAutorizacion, interceptorSesion } from '@nucleo';
 import type { FilaDeSeguimiento, Pendientes, Tarea } from '@nucleo/crm';
+import { BehaviorSubject } from 'rxjs';
 import { API, TERMINAL_DE_PRUEBA } from '../../pruebas/aplicacion';
 
 /**
@@ -17,12 +18,21 @@ export const permisosCrm = (...nombres: string[]) =>
 export const REGISTRAR = 'crm.actividad.registrar';
 export const TODAS = 'crm.actividad.consultar_todas';
 
+/** Parámetros de la dirección de la ruta activa (`?id=`), vivos: se cambian con `cambiarConsulta` (IT-634). */
+let consultaDeRuta: BehaviorSubject<ParamMap> | null = null;
+
+/** Cambia la consulta de la ruta ya montada, como al abrir un aviso estando en la pantalla (IT-634). */
+export function cambiarConsulta(consulta: Record<string, string>): void {
+  consultaDeRuta?.next(convertToParamMap(consulta));
+}
+
 /** Configura el módulo con la ruta activada con `data` (lo que la ruta de la pantalla le da). */
 export function configurarCrm(
   data: Record<string, unknown> = {},
   entorno: Partial<Entorno> = {},
   consulta: Record<string, string> = {},
 ) {
+  consultaDeRuta = new BehaviorSubject<ParamMap>(convertToParamMap(consulta));
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -36,6 +46,7 @@ export function configurarCrm(
         provide: ActivatedRoute,
         useValue: {
           snapshot: { data, paramMap: new Map(), queryParamMap: convertToParamMap(consulta) },
+          queryParamMap: consultaDeRuta,
         },
       },
     ],
