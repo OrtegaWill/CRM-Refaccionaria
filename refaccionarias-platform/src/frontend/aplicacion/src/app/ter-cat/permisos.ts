@@ -17,6 +17,12 @@ export const PERMISOS_TER = {
   importar: 'ter.tercero.importar',
 } as const;
 
+/**
+ * IT-620 (SPEC-VEN-004 §5): «Consumos por unidad» cuelga de Clientes pero el permiso es de REP, como `GET /ven/consumos-por-unidad`
+ * (IT-608 D2). Elegir el cliente pide además `PERMISOS_TER.consultar`.
+ */
+export const PERMISO_CONSUMOS = 'rep.ventas.consultar';
+
 export const PERMISOS_CAT = {
   consultarConceptos: 'cat.producto.consultar',
   administrarConceptos: 'cat.producto.administrar',
