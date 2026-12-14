@@ -25,6 +25,8 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
         "core_aviso", "core_aviso_lectura", "core_instalacion_marca",
         // Portal central (core/0024, IT-586): SQL directo; su esquema y uso los cubre PortalAccesoPruebas.
         "core_invitacion", "core_acceso_portal", "core_segundo_factor", "core_codigo_recuperacion", "core_sesion_portal", "core_intento_de_acceso", "core_licencia", "core_licencia_tiempo",
+        // Emergencia en el central (core/0027, IT-609): SQL directo; lo cubre SesionDeEmergenciaPruebas.
+        "core_credencial_central", "core_sesion_emergencia",
     ];
 
     private static async Task<IReadOnlyList<string>> CompararAsync(EscenarioCore escenario)
