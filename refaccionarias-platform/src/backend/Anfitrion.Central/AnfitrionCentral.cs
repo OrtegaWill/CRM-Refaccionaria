@@ -15,6 +15,7 @@ using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Api;
+using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Api.Portal;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
@@ -84,6 +85,11 @@ public static class AnfitrionCentral
         {
             modulo.RegistrarServicios(constructor.Services, constructor.Configuration);
         }
+
+        // Permisos que exigen alcance de toda la empresa (DEC-099): los de todos los módulos del producto. CORE los toma de los IModulo registrados, y el
+        // central no registra los módulos como IModulo: sin esto, una asignación de sucursal daría desde el portal los de SYN (IT-614).
+        constructor.Services.AddSingleton<IPermisosDeAdministracion>(new PermisosDeAdministracionDeclarados(
+            DelProducto.SelectMany(d => d.Permisos).Where(p => p.ExigeAlcanceDeEmpresa).Select(p => p.Codigo)));
 
         // CAT e INV (SPEC-SYN-002 §8.5 y §8.6; IT-524): versión de catálogo, línea base y aplicador de INV, después de CORE. Sin sus tareas en segundo plano.
         CatalogoModulo.RegistrarParaElCentral(constructor.Services);
