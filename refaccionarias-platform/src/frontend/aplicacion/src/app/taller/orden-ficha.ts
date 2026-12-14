@@ -74,6 +74,17 @@ const ATENDIDAS = new Set([
   'terminarTrabajo',
   'reingresar',
 ]);
+/** Se hacen por línea o actividad en «Trabajo» (o en almacén): tienen pantalla y no llevan botón en el encabezado. */
+const POR_LINEA = new Set([
+  'solicitarSurtido',
+  'completarReservas',
+  'entregarRefaccion',
+  'devolverRefaccion',
+  'ajustarRequerido',
+  'sustituir',
+  'cancelarLinea',
+  'registrarActividad',
+]);
 const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
 
 /**
@@ -450,10 +461,6 @@ export class OrdenFicha {
   private readonly avisoTerminado = viewChild<ElementRef<HTMLElement>>('avisoTerminado');
   protected readonly terminar = new TerminarTrabajo();
   protected readonly mensajeTerminado = MENSAJE_TERMINADO;
-  private readonly puedeTerminar = computed(() =>
-    tienePermiso(this.sesion.permisos(), PERMISOS_TAL.actividad),
-  );
-
   protected readonly veExpediente = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultarTodas),
   );
@@ -599,15 +606,9 @@ export class OrdenFicha {
     void this.cargarBitacora();
   }
 
-  /**
-   * Los botones son los de `acciones`. SPEC-TAL-003 §10 agrega `terminarTrabajo`, pero el servidor todavía no lo manda
-   * (IT-601): mientras tanto se ofrece en `enProceso` con `tal.actividad.registrar`; quién puede lo decide el servidor.
-   */
+  /** Los botones son los de `acciones`; lo que es por línea se ofrece en su pestaña. */
   protected accionesDe(o: OrdenDetalle): readonly string[] {
-    if (o.acciones.includes('terminarTrabajo')) return o.acciones;
-    return o.estado === 'enProceso' && this.puedeTerminar()
-      ? [...o.acciones, 'terminarTrabajo']
-      : o.acciones;
+    return o.acciones.filter((a) => !POR_LINEA.has(a));
   }
 
   private async terminarTrabajo(): Promise<void> {
