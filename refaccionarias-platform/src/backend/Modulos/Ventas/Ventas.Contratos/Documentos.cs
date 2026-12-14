@@ -7,7 +7,8 @@ public sealed record AutorizacionDeLinea(string Accion, Guid AutorizacionId, Per
 
 /// <summary>
 /// Una línea del documento tal como se vendió: todo es copia (BR-VEN-007, AC-VEN-05). <see cref="CostoUnitario"/> y <see cref="Margen"/> son nulos para quien no
-/// tiene <c>cat.costo.consultar</c> (se omiten, no van en <c>null</c>): el que expone HTTP decide; este contrato es de proceso a proceso.
+/// tiene <c>cat.costo.consultar</c> (se omiten, no van en <c>null</c>): el que expone HTTP decide; este contrato es de proceso a proceso. <see cref="OrigenPrecio"/>: de dónde salió
+/// <see cref="PrecioLista"/> (<c>empresa</c>, <c>sucursal</c> o nulo: líneas anteriores a IT-603, copia de otro módulo o precio convenido sin precio de lista).
 /// </summary>
 public sealed record LineaDeDocumento(
     Guid Id,
@@ -29,7 +30,8 @@ public sealed record LineaDeDocumento(
     Guid? AlmacenId,
     bool SurtidaPorOrigen,
     decimal CantidadDevuelta,
-    IReadOnlyList<AutorizacionDeLinea> Autorizaciones);
+    IReadOnlyList<AutorizacionDeLinea> Autorizaciones,
+    string? OrigenPrecio = null);
 
 /// <summary>La cancelación de un documento (SPEC-VEN-003 duda T10).</summary>
 public sealed record CancelacionDeDocumento(Guid Id, string Motivo, DateTimeOffset CanceladoEn);

@@ -40,7 +40,10 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
     private const string Cambio = " actualizado_en:f actualizado_por:g version:n";
     private const string Folio = " folio_serie:t folio_numero:n folio:t";
     private const string Totales4 = " subtotal:d descuento_total:d impuestos:d total:d";
-    private const string Precios = " lista_precio_id:g precio_lista:d precio_manual:d precio_aplicado:d descuento_tipo:t descuento_porcentaje:d descuento_monto:d descuento_regla_id:g base:d importe:d";
+    private const string Precios = " lista_precio_id:g precio_lista:d precio_manual:d precio_aplicado:d descuento_tipo:t descuento_porcentaje:d descuento_monto:d descuento_regla_id:g base:d importe:d precio_origen:t";
+
+    /// <summary>Columnas agregadas después del formato 1 (IT-603): un bloque de una sucursal anterior que no las trae se carga con nulo; las demás siguen siendo obligatorias.</summary>
+    private static readonly HashSet<string> Agregadas = new(["precio_origen"], StringComparer.Ordinal);
     private const string Impuesto = " numero:n clave:t nombre:t tasa:d monto:d";
     private const string Autorizado = " accion:t excepcion:t autorizacion_id:g autorizador_id:g";
 
@@ -277,7 +280,7 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
             var tabla = raiz.GetProperty("formato").GetInt32() == Formato ? Tablas.FirstOrDefault(t => t.Nombre == raiz.GetProperty("tabla").GetString()) : null;
             return tabla is null
                 ? throw new InvalidOperationException("ven.linea_base.formato_no_soportado")
-                : (tabla, [.. raiz.GetProperty("filas").EnumerateArray().Select(f => tabla.Columnas.ToDictionary(c => c.Nombre, c => Valor(c, f.GetProperty(c.Nombre)), StringComparer.Ordinal))]);
+                : (tabla, [.. raiz.GetProperty("filas").EnumerateArray().Select(f => tabla.Columnas.ToDictionary(c => c.Nombre, c => Agregadas.Contains(c.Nombre) && !f.TryGetProperty(c.Nombre, out _) ? null : Valor(c, f.GetProperty(c.Nombre)), StringComparer.Ordinal))]);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException)
         {

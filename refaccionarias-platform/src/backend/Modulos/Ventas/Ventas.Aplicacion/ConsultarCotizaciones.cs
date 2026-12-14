@@ -10,7 +10,7 @@ public sealed record AutorizacionDeCotizacion(string Accion, Guid AutorizacionId
 /// <summary>Una línea de la respuesta de cotización (<c>cotizaciones.tipos.ts</c>): la copia de lo cotizado, sin costo ni margen.</summary>
 public sealed record LineaDeCotizacionDetalle(
     Guid Id, Guid ConceptoId, string Tipo, string Codigo, string Descripcion, UnidadCopiada Unidad, decimal Cantidad, decimal CantidadConvertida, decimal Pendiente, Guid ListaPrecioId, decimal PrecioLista,
-    DescuentoElegido Descuento, decimal PrecioAplicado, decimal Base, IReadOnlyList<ImpuestoCalculado> Impuestos, decimal Importe, IReadOnlyList<AutorizacionDeCotizacion> Autorizaciones);
+    string? OrigenPrecio, DescuentoElegido Descuento, decimal PrecioAplicado, decimal Base, IReadOnlyList<ImpuestoCalculado> Impuestos, decimal Importe, IReadOnlyList<AutorizacionDeCotizacion> Autorizaciones);
 
 public sealed record ConversionDeCotizacion(Guid DocumentoId, string Folio, DateTimeOffset ConvertidaEn);
 
@@ -63,7 +63,7 @@ public sealed class ConsultarCotizaciones(IContextoOperacion contexto, ComandosS
         return new CotizacionDetalle(
             c.Id, c.Folio, c.Estado, new PersonaNombrada(c.ClienteId, c.ClienteNombre), c.UnidadId, c.ContextoDeBusqueda, c.VigenteHasta, c.Moneda, c.PreciosConImpuesto, c.Subtotal, c.DescuentoTotal, c.Impuestos, c.Total,
             [.. c.Lineas.Select(l => new LineaDeCotizacionDetalle(
-                l.Id, l.ConceptoId, l.Tipo, l.Codigo, l.Descripcion, new UnidadCopiada(l.UnidadClave, l.UnidadNombre), l.Cantidad, l.CantidadConvertida, l.Pendiente, l.ListaPrecioId, l.PrecioLista,
+                l.Id, l.ConceptoId, l.Tipo, l.Codigo, l.Descripcion, new UnidadCopiada(l.UnidadClave, l.UnidadNombre), l.Cantidad, l.CantidadConvertida, l.Pendiente, l.ListaPrecioId, l.PrecioLista, l.PrecioOrigen,
                 new DescuentoElegido(l.DescuentoTipo, l.DescuentoPorcentaje, l.DescuentoMonto), l.PrecioAplicado, l.Base, l.Impuestos, l.Importe,
                 [.. l.Autorizaciones.Select(a => new AutorizacionDeCotizacion(a.Accion, a.AutorizacionId, Persona(a.AutorizadorId)))]))],
             conversiones, perdida, c.Observaciones, c.CreadoPor is { } quien ? Persona(quien) : new PersonaNombrada(Guid.Empty, string.Empty), c.CreadoEn, c.Version);

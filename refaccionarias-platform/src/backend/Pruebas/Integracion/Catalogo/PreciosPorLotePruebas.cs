@@ -5,6 +5,8 @@ using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Datos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Finanzas;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
 
@@ -165,5 +167,72 @@ public sealed class PreciosPorLotePruebas(MySqlDesechable mysql) : PruebaDeInteg
         // Otra empresa: lo que no es de la empresa no existe.
         Assert.Empty(await precios.CopiasParaLasLineasAsync(EscenarioDeSesion.OtraEmpresaId, [primero, enMedio, ultimo], lista, ahora, default));
         Assert.All(await margenes.MinimosAsync(EscenarioDeSesion.OtraEmpresaId, [new(primero, k), new(ultimo, null)], default), x => Assert.Null(x.Value));
+    }
+
+    /// <summary>
+    /// IT-603 (SPEC-CAT-002 §6): con una sesión, el lote y la consulta individual resuelven igual el precio de sucursal y su origen (mutación 3), solo con la sucursal de la sesión
+    /// (mutación 2) y con la política de la categoría del concepto. Sin sesión, el de la empresa.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT_603_AC_V2_03_el_lote_y_la_consulta_individual_resuelven_igual_el_precio_de_la_sucursal_de_la_sesion()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var gerente = await PrecioDeSucursal.GerenteAsync(e);
+        var categoria = await e.PublicarAsync("/api/v1/cat/categorias", t.Admin, new { clave = "PS603", nombre = "Categoría ficticia 603" });
+        Assert.True(categoria.Estado == HttpStatusCode.Created, categoria.Texto);
+        var k = categoria.Propiedad("id")!;
+        Assert.Equal(HttpStatusCode.OK, (await PrecioDeSucursal.PoliticaAsync(e, t.Admin, t.Lista, -10m, 5m)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await PrecioDeSucursal.PoliticaAsync(e, t.Admin, t.Lista, -3m, 2m, categoriaId: k)).Estado);
+        var deSucursal = await e.ProductoAsync(t, "PS-A", 100m);
+        var deCategoria = await e.ProductoAsync(t, "PS-B", 100m, categoriaId: k);
+        var sinPropio = await e.ProductoAsync(t, "PS-C", 100m);
+        var alTope = await e.ProductoAsync(t, "PS-D", 200m);
+        await PrecioDeSucursal.PrecioAsync(e, gerente, deSucursal, t.Lista, 95m);
+        await PrecioDeSucursal.PrecioAsync(e, gerente, deCategoria, t.Lista, 98m);
+        await PrecioDeSucursal.PrecioAsync(e, gerente, alTope, t.Lista, 210m);
+        // La política de la categoría se aprieta después: el 98.00 de PS-B queda fuera (-1 % .. +2 %).
+        var version = await e.ConsultarEscalarAsync<int>("SELECT version FROM cat_politica_precio_sucursal WHERE categoria_id IS NOT NULL");
+        Assert.Equal(HttpStatusCode.OK, (await PrecioDeSucursal.PoliticaAsync(e, t.Admin, t.Lista, -1m, 2m, categoriaId: k, version: version)).Estado);
+        e.Reloj.Avanzar(TimeSpan.FromSeconds(1));
+        var deS2 = await e.UsuarioEnLaSegundaSucursalAsync("lote603", EscenarioCatalogo.TodosLosPermisos);
+        var ids = new[] { deSucursal, deCategoria, sinPropio, alTope }.Select(Guid.Parse).ToList();
+        var lista = Guid.Parse(t.Lista);
+
+        async Task<(IReadOnlyDictionary<Guid, CopiaDeLoVendido> Lote, Dictionary<Guid, CopiaDeLoVendido?> Copias, Dictionary<Guid, PrecioVigente?> Vigentes)> ResolverAsync(IServiceProvider s)
+        {
+            var precios = s.GetRequiredService<IPrecios>();
+            var copias = new Dictionary<Guid, CopiaDeLoVendido?>();
+            var vigentes = new Dictionary<Guid, PrecioVigente?>();
+            foreach (var id in ids)
+            {
+                copias[id] = await precios.CopiaParaLaLineaAsync(Empresa, id, lista, e.Reloj.Ahora, default);
+                vigentes[id] = await precios.VigenteAsync(Empresa, id, lista, e.Reloj.Ahora, default);
+            }
+
+            return (await precios.CopiasParaLasLineasAsync(Empresa, ids, lista, e.Reloj.Ahora, default), copias, vigentes);
+        }
+
+        async Task<IReadOnlyList<(decimal, string?)>> ComoAsync(string token)
+        {
+            var r = await e.ComoAsync(token, async s => Plataforma.Compartido.Resultado.Correcto(await ResolverAsync(s)));
+            var (lote, copias, vigentes) = r.Valor;
+            foreach (var id in ids)
+            {
+                Assert.Equal(JsonSerializer.Serialize(copias[id]), JsonSerializer.Serialize(lote[id]));
+                Assert.Equal(JsonSerializer.Serialize(vigentes[id]), JsonSerializer.Serialize(lote[id].Precio));
+            }
+
+            return [.. ids.Select(id => (lote[id].Precio.Importe, lote[id].Precio.Origen))];
+        }
+
+        Assert.Equal([(95m, "sucursal"), (100m, "empresa"), (100m, "empresa"), (210m, "sucursal")], await ComoAsync(t.Admin));
+        Assert.Equal([(100m, "empresa"), (100m, "empresa"), (100m, "empresa"), (200m, "empresa")], await ComoAsync(deS2));
+
+        // Sin sesión (un proceso de fondo), el de la empresa.
+        await using var alcance = e.Servicios.CreateAsyncScope();
+        var sinSesion = await ResolverAsync(alcance.ServiceProvider);
+        Assert.All(ids, id => Assert.Equal("empresa", sinSesion.Lote[id].Precio.Origen));
+        Assert.Equal(100m, sinSesion.Vigentes[ids[0]]!.Importe);
     }
 }

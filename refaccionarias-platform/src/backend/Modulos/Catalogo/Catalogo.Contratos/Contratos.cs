@@ -76,7 +76,10 @@ public interface IEquivalencias
     Task<bool> SonEquivalentesAsync(Guid empresaId, Guid conceptoId, Guid equivalenteId, CancellationToken cancelacion);
 }
 
-/// <summary>El precio de un concepto en una lista, vigente en una fecha (§6.1).</summary>
+/// <summary>
+/// El precio de un concepto en una lista, vigente en una fecha (§6.1). <see cref="Origen"/> dice de dónde salió (SPEC-CAT-002 §5; IT-603): <c>empresa</c> o <c>sucursal</c>
+/// (ver <see cref="OrigenesDePrecio"/>). Nulo cuando no lo resolvió el catálogo (una copia firme o un precio convenido sin precio de lista): no se inventa.
+/// </summary>
 public sealed record PrecioVigente(
     Guid PrecioId,
     Guid ConceptoId,
@@ -85,7 +88,15 @@ public sealed record PrecioVigente(
     bool ImpuestoIncluido,
     Guid MonedaId,
     DateTimeOffset VigenteDesde,
-    DateTimeOffset? VigenteHasta);
+    DateTimeOffset? VigenteHasta,
+    string? Origen = null);
+
+/// <summary>Los valores de <see cref="PrecioVigente.Origen"/> (SPEC-CAT-002 §5).</summary>
+public static class OrigenesDePrecio
+{
+    public const string Empresa = "empresa";
+    public const string Sucursal = "sucursal";
+}
 
 /// <summary>Un impuesto aplicado a un concepto, con su tasa en porcentaje.</summary>
 public sealed record ImpuestoDeConcepto(Guid Id, string Clave, string Nombre, decimal Tasa);
@@ -111,8 +122,10 @@ public sealed record CopiaDeLoVendido(
     string? MarcaNombre);
 
 /// <summary>
-/// Precio vigente por lista y copia de lo vendido, para VEN y TAL (no pasan por HTTP). La regla es la de §6.1: el registro activo cuya
-/// vigencia contiene la fecha, con el cierre excluido; sin registro, nulo.
+/// Precio vigente por lista y copia de lo vendido, para VEN, TAL y AUT (no pasan por HTTP). La regla es la de SPEC-CAT-001 §6.1 (el registro activo cuya vigencia contiene la
+/// fecha, con el cierre excluido; sin registro, nulo) más la de SPEC-CAT-002 §6: con una sesión de la misma empresa, el precio de la sucursal de la sesión vigente en la fecha se
+/// usa si está dentro de la política aplicable en esa fecha (rango sobre el precio de la empresa de esa fecha); si no, el de la empresa. Sin precio de empresa, nulo aunque haya
+/// precio de sucursal. Sin sesión, siempre el de la empresa. La consulta individual y la de lote resuelven igual.
 /// </summary>
 public interface IPrecios
 {
