@@ -8,8 +8,7 @@ export const CODIGO_TRABAJO_INCOMPLETO = 'tal.orden.trabajo_incompleto';
 export const CODIGO_PERMISO_DENEGADO = 'core.permiso.denegado';
 export const MENSAJE_SOLO_RESPONSABLE =
   'Termina el trabajo el técnico responsable de la orden o el jefe de taller.';
-export const MENSAJE_TERMINADO =
-  'El trabajo quedó terminado: la orden pasó a control de calidad.';
+export const MENSAJE_TERMINADO = 'El trabajo quedó terminado: la orden pasó a control de calidad.';
 
 const veces = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 

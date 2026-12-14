@@ -6,7 +6,13 @@ import { ORDEN, RECEPCION, TAL, configurarTaller, permisosTal } from './ayudas-d
 import { OrdenFicha } from './orden-ficha';
 
 /** Datos ficticios: una orden en proceso con la versión 7. */
-const EN_PROCESO = { ...ORDEN, estado: 'enProceso', sinAceptacion: false, acciones: [], version: 7 };
+const EN_PROCESO = {
+  ...ORDEN,
+  estado: 'enProceso',
+  sinAceptacion: false,
+  acciones: [],
+  version: 7,
+};
 const URL = `${TAL}/ordenes/o-1/terminar-trabajo`;
 const CON_PERMISO = ['tal.orden.consultar', 'tal.actividad.registrar'];
 
