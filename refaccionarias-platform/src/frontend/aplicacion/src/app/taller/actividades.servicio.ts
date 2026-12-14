@@ -104,7 +104,12 @@ export class ActividadesServicio {
       clave,
     );
   }
-  cancelarLinea(ordenId: string, lineaId: string, d: { motivo: string; version: number }, clave: string) {
+  cancelarLinea(
+    ordenId: string,
+    lineaId: string,
+    d: { motivo: string; version: number },
+    clave: string,
+  ) {
     return this.escribir<LineaCancelada>(
       `${this.orden(ordenId)}/lineas/${seg(lineaId)}/cancelar`,
       d,

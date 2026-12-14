@@ -215,7 +215,9 @@ const claveDe = (f: Formulario): string =>
                         <form
                           class="paso"
                           data-form-tramo
-                          [attr.aria-label]="'Corregir el tramo de ' + a.descripcion + ' del ' + fecha(t.inicio)"
+                          [attr.aria-label]="
+                            'Corregir el tramo de ' + a.descripcion + ' del ' + fecha(t.inicio)
+                          "
                           (submit)="enviar($event)"
                           (keydown.escape)="cerrarFormulario()"
                         >
@@ -338,8 +340,7 @@ export class EjecucionDeLaOrden implements OnInit {
   );
   protected readonly corrige = computed(
     () =>
-      tienePermiso(this.permisos(), PERMISOS_TAL.configurar) &&
-      !FINALES.has(this.orden().estado),
+      tienePermiso(this.permisos(), PERMISOS_TAL.configurar) && !FINALES.has(this.orden().estado),
   );
 
   /** Solo las líneas de mano de obra que llegaron a autorizarse (no las propuestas ni las rechazadas). */
@@ -348,7 +349,9 @@ export class EjecucionDeLaOrden implements OnInit {
   );
 
   protected readonly cancelaLinea = (l: LineaDeOrden) =>
-    this.presupuesta() && l.estado === 'autorizada' && ADMITE_CANCELAR_LINEA.has(this.orden().estado);
+    this.presupuesta() &&
+    l.estado === 'autorizada' &&
+    ADMITE_CANCELAR_LINEA.has(this.orden().estado);
   protected readonly cancelaActividad = (a: ActividadConTramos) =>
     this.registraActividad() && ABIERTAS.has(a.estado) && !FINALES.has(this.orden().estado);
   protected readonly abiertoEs = (clave: string) => {

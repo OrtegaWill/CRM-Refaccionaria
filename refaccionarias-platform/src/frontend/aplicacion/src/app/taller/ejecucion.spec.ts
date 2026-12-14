@@ -177,7 +177,11 @@ describe('Mano de obra y actividades (IT-602; SPEC-TAL-003 §6.1 punto 4)', () =
     const r2 = m.ctl.expectOne(`${BASE}/actividades/a-1/cancelar`);
     expect(r2.request.body).toEqual({ motivo: 'Ya no se necesita' });
     expect(r2.request.headers.get('Idempotency-Key')).toBe(clave);
-    r2.flush({ actividad: { ...ACTIVIDAD, estado: 'cancelada' }, estadoOrden: 'enProceso', version: 6 });
+    r2.flush({
+      actividad: { ...ACTIVIDAD, estado: 'cancelada' },
+      estadoOrden: 'enProceso',
+      version: 6,
+    });
     await asentar(m.f);
     await releer(m);
     expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();

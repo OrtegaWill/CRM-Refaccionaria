@@ -31,7 +31,11 @@ type Recomendacion = Expediente['recomendaciones'][number];
   imports: [Aviso, Boton],
   template: `
     @if (pendientes().length || error() || hecho() || escritura.porConfirmar()) {
-      <section class="tarjeta" aria-labelledby="titulo-recomendaciones" data-recomendaciones-anteriores>
+      <section
+        class="tarjeta"
+        aria-labelledby="titulo-recomendaciones"
+        data-recomendaciones-anteriores
+      >
         <h3 id="titulo-recomendaciones">Recomendaciones de órdenes anteriores</h3>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>

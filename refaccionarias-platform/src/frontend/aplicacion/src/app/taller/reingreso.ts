@@ -105,7 +105,8 @@ interface Devolvible {
                       [checked]="entregaId() === d.entrega.id"
                       (change)="elegirEntrega(d)"
                     />
-                    {{ fecha(d.entrega.creadoEn) }} · entregadas sin devolver {{ numero(d.cantidad) }}
+                    {{ fecha(d.entrega.creadoEn) }} · entregadas sin devolver
+                    {{ numero(d.cantidad) }}
                   </label>
                 }
               </fieldset>

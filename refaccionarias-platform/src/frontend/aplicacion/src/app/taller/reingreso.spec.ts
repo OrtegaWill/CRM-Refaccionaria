@@ -156,16 +156,14 @@ describe('Reingreso de pieza (IT-602; SPEC-TAL-004 §6.1 punto 9)', () => {
     const m = await montar();
     await capturar(m);
     await pulsar(m, '[data-confirmar-reingreso]');
-    m.ctl
-      .expectOne(`${BASE}/reingresos`)
-      .flush(
-        {
-          codigo: 'tal.reingreso.sin_devolucion',
-          mensaje: 'Primero registra la devolución en ventas.',
-          maximo: 0.25,
-        },
-        { status: 422, statusText: 'x' },
-      );
+    m.ctl.expectOne(`${BASE}/reingresos`).flush(
+      {
+        codigo: 'tal.reingreso.sin_devolucion',
+        mensaje: 'Primero registra la devolución en ventas.',
+        maximo: 0.25,
+      },
+      { status: 422, statusText: 'x' },
+    );
     await asentar(m.f);
     const aviso = m.el.querySelector('[data-error-reingreso]')!.textContent!;
     expect(aviso).toContain('Primero registra la devolución en ventas.');
