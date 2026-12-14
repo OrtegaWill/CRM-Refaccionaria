@@ -128,6 +128,8 @@ export interface ConfirmarVentaPeticion {
   readonly aCredito: boolean;
   readonly autorizacionCreditoId?: string;
   readonly observaciones?: string;
+  /** La unidad del cliente (SPEC-VEN-004 §5): obligatoria si el cliente la exige (422 `ven.unidad.requerida`). Solo viaja si se eligió. */
+  readonly unidadId?: string;
 }
 
 /** `VentaConfirmadaRespuesta` (201 de `POST /ven/documentos` y, con pagos y turno, de `POST /pos/ventas`). */
@@ -237,8 +239,17 @@ export interface DocumentoDetalle {
   } | null;
   /** Lo devuelto hasta ahora; `total` es verdadero si todas las líneas están devueltas por completo (VEN-003, T10). */
   readonly devuelto?: { readonly importe: number; readonly total: boolean } | null;
+  /** La copia de la unidad del cliente guardada con el documento (SPEC-VEN-004, IT-598); nula sin unidad. */
+  readonly unidad?: UnidadDelDocumento | null;
   readonly version: number;
   readonly creadoEn: string;
+}
+
+/** `UnidadDelDocumento`: la unidad copiada al confirmar (identificador y descripción de ese momento). */
+export interface UnidadDelDocumento {
+  readonly id: string;
+  readonly identificador: string;
+  readonly descripcion: string;
 }
 
 export interface ConsultaDeDocumentos {
