@@ -9,11 +9,11 @@ fallas=0
 caso() {  # caso <id> <esperado: lista de grupos separada por coma, «TODOS» o «ninguno»> <archivo>...
   local id=$1 esperado=$2; shift 2
   local obtenido
-  obtenido=$(printf '%s\n' "$@" | python3 "$G" --archivos - 2>/dev/null | python3 -c 'import json,sys; g=[x["grupo"] for x in json.load(sys.stdin)]; print("TODOS" if len(g)==16 else (",".join(g) or "ninguno"))')
+  obtenido=$(printf '%s\n' "$@" | python3 "$G" --archivos - 2>/dev/null | python3 -c 'import json,sys; g=[x["grupo"] for x in json.load(sys.stdin)]; print("TODOS" if len(g)==17 else (",".join(g) or "ninguno"))')
   if [ "$obtenido" = "$esperado" ]; then echo "pasa  $id: $obtenido"; else echo "FALLA $id: esperado «${esperado}», obtenido «${obtenido}»"; fallas=$((fallas+1)); fi
 }
 # IT-535: Reportes consume Compras (Reportes.Api y Reportes.Aplicacion referencian Compras.Contratos), así que Compras corre también «reportes».
-caso C1-compras "inventario y compras,reportes" $S/Modulos/Compras/Compras.Aplicacion/X.cs $S/Pruebas/Integracion/Compras/XPruebas.cs
+caso C1-compras "compras y red,reportes" $S/Modulos/Compras/Compras.Aplicacion/X.cs $S/Pruebas/Integracion/Compras/XPruebas.cs
 caso C2-core TODOS $S/Modulos/Core/Core.Contratos/X.cs
 caso C2-compartido TODOS $S/Compartido/X.cs
 caso C2-anfitrion TODOS $S/Anfitrion.Sucursal/Program.cs
@@ -33,11 +33,12 @@ caso IT579-pruebas-taller "taller" $S/Pruebas/Integracion/Taller/XPruebas.cs
 caso IT579-migracion-taller "migraciones y datos,reportes,taller" $M/tal/V010__x.sql
 caso IT579-pruebas-crm "modulos" $S/Pruebas/Integracion/Crm/XPruebas.cs
 # IT-579: «verificar-datos» sigue corriendo con cambios de Inventarios, Finanzas o Ventas.
-caso IT579-verificacion-inventarios "ventas,caja,inventario y compras,reportes,fiscal,automotriz y terceros,taller,verificacion" $S/Modulos/Inventarios/Inventarios.Api/X.cs
-caso IT579-verificacion-finanzas "ventas,caja,finanzas,inventario y compras,reportes,fiscal,taller,verificacion" $S/Modulos/Finanzas/Finanzas.Api/X.cs
+caso IT579-verificacion-inventarios "ventas,caja,inventarios,compras y red,reportes,fiscal,automotriz y terceros,taller,verificacion" $S/Modulos/Inventarios/Inventarios.Api/X.cs
+# IT-587: Finanzas solo llega a Compras (Inventarios no depende de Finanzas).
+caso IT579-verificacion-finanzas "ventas,caja,finanzas,compras y red,reportes,fiscal,taller,verificacion" $S/Modulos/Finanzas/Finanzas.Api/X.cs
 caso IT579-verificacion-migracion-ventas "migraciones y datos,ventas,caja,reportes,fiscal,taller,verificacion" $M/ven/V010__x.sql
 caso IT579-pruebas-verificacion "verificacion" $S/Pruebas/Integracion/Verificacion/XPruebas.cs
-caso C3-migracion-compras "migraciones y datos,inventario y compras,reportes" $M/com/V010__x.sql
+caso C3-migracion-compras "migraciones y datos,compras y red,reportes" $M/com/V010__x.sql
 caso C4-desconocido TODOS $S/otra-carpeta/x.json
 caso C4-pruebas-nueva-carpeta TODOS $S/Pruebas/Integracion/Nueva/XPruebas.cs
 caso solo-pruebas-caja "caja" $S/Pruebas/Integracion/Caja/XPruebas.cs
@@ -55,9 +56,12 @@ n=$(python3 "$G" --modulo Sincronizacion 2>/dev/null | python3 -c 'import json,s
 [ "$n" = "sincronizacion,transversales" ] && echo "pasa  P2-manual Sincronizacion: $n" || { echo "FALLA P2-manual Sincronizacion: $n"; fallas=$((fallas+1)); }
 n=$(python3 "$G" --sin-consumidores --archivos - <<<"$S/Modulos/Sincronizacion/X.cs" 2>/dev/null | python3 -c 'import json,sys; print(",".join(x["grupo"] for x in json.load(sys.stdin)))')
 [ "$n" = "sincronizacion" ] && echo "pasa  P2-sin-consumidores: $n" || { echo "FALLA P2-sin-consumidores: $n"; fallas=$((fallas+1)); }
+# IT-587: Inventarios está repartido en dos grupos; un cambio en el módulo o en sus pruebas corre los dos.
+caso IT587-pruebas-inventarios "inventarios,compras y red,verificacion" $S/Pruebas/Integracion/Inventarios/XPruebas.cs
+caso IT587-pruebas-compras "compras y red" $S/Pruebas/Integracion/Compras/XPruebas.cs
 # DEC-242: el grupo de contadores sigue disponible e intacto.
 python3 "$G" --contadores | grep -q "Integracion.Datos.CuentasDeBaseDeDatosPruebas." && echo "pasa  DEC-242 contadores" || { echo "FALLA DEC-242 contadores"; fallas=$((fallas+1)); }
-for m in "todos|16" "|16" "Taller|2" "tal|2" "taller|1" "Compras|2" "pos|2" "caja|1" "Catalogo|10" "Sincronizacion|2"; do
+for m in "todos|17" "|17" "Taller|2" "tal|2" "taller|1" "Compras|2" "pos|2" "caja|1" "Catalogo|11" "Sincronizacion|2"; do
   n=$(python3 "$G" --modulo "${m%%|*}" 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
   [ "$n" = "${m##*|}" ] && echo "pasa  C7-manual «${m%%|*}»: $n grupos" || { echo "FALLA C7-manual «${m%%|*}»: $n"; fallas=$((fallas+1)); }
 done
@@ -73,7 +77,11 @@ antes = re.findall(r"- grupo: (.+)\n +filtro: \"(.*)\"", y)
 i = [n for n, _ in antes].index("modulos")
 antes[i:i+1] = [("taller", "FullyQualifiedName~Integracion.Taller."), ("verificacion", "FullyQualifiedName~Integracion.Verificacion."),
                ("modulos", antes[i][1] + "&FullyQualifiedName!~Integracion.Taller.&FullyQualifiedName!~Integracion.Verificacion.")]
-sys.exit(0 if antes == g.GRUPOS else 1)' "$G" && echo "pasa  C8: 13 filtros idénticos a los de main; «taller» y «verificacion» salen de «modulos»" || { echo "FALLA C8: los filtros cambiaron"; fallas=$((fallas+1)); }
+i = [n for n, _ in antes].index("inventario y compras")
+red = ["Integracion.Inventarios.%sPruebas." % c for c in ["CierreRed", "RecepcionRed", "SolicitudesRed", "SolicitudesSinRespuesta", "SucursalesRed", "TraspasosRed"]]
+antes[i:i+1] = [("inventarios", "FullyQualifiedName~Integracion.Inventarios." + "".join("&FullyQualifiedName!~" + c for c in red)),
+               ("compras y red", "FullyQualifiedName~Integracion.Compras." + "".join("|FullyQualifiedName~" + c for c in red))]
+sys.exit(0 if antes == g.GRUPOS else 1)' "$G" && echo "pasa  C8: filtros iguales a los de antes de IT-413; «taller» y «verificacion» salen de «modulos»; «inventario y compras» va en dos" || { echo "FALLA C8: los filtros cambiaron"; fallas=$((fallas+1)); }
 # IT-579: la suma de los grupos cubre cada clase de integración (leída del código) una sola vez, y el grupo que la corre
 # es el que selecciona un cambio en su carpeta. Evalúa los filtros como «dotnet test»: «|» une, «&» cruza, ~ y !~.
 python3 - "$G" "$S/Pruebas/Integracion" <<'PY' || fallas=$((fallas+1))
