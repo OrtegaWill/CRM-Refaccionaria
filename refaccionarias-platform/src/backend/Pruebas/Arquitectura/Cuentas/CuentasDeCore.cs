@@ -2,10 +2,10 @@ using Plataforma.Pruebas.Arquitectura.Reglas;
 
 namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 
-/// <summary>Cuentas de Core (core): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas administrativas y de sesión de CORE: ninguna crea un documento de negocio, así que no llevan Idempotency-Key. Las cuatro de avisos (IT-418) son de sesión; las dos escrituras sí aceptan clave.</summary>
+/// <summary>Cuentas de Core (core): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas administrativas y de sesión de CORE: ninguna crea un documento de negocio, así que no llevan Idempotency-Key. Las cuatro de avisos (IT-418) son de sesión; las dos escrituras sí aceptan clave. Las dos de licencia (IT-599) no: el mismo archivo otra vez no cambia nada.</summary>
 public sealed record CuentasDeCore() : CuentasDelModulo(
     "core",
-    Rutas: 66,
+    Rutas: 69,
     Permisos: 8,
     Migraciones: [
         "0001_organizacion_empresa_sucursal:7ce55aba0128",
@@ -32,6 +32,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0022_organizacion_empresa_duena:c28f86dc9e09",
         "0023_instalacion_marca:4210b2622b79",
         "0024_portal_acceso:ac559dc77a1d",
+        "0025_licencia:dd4c7e5cc570",
     ],
     EscriturasSinIdempotencia:
     [
@@ -62,4 +63,6 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "POST /api/v1/core/autorizaciones/{id:guid}/aprobar",
         "POST /api/v1/core/autorizaciones/{id:guid}/rechazar",
         "POST /api/v1/core/archivos",
+        "POST /api/v1/core/licencia",
+        "POST /api/v1/core/licencia/comprobar",
     ]);

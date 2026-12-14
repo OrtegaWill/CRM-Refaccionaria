@@ -37,6 +37,10 @@ public static class ErroresCore
     public const string CodigoUsuarioNoBloqueado = "core.usuario.no_bloqueado";
     public const string CodigoNombreAccesoAmbiguo = "core.usuario.nombre_acceso_ambiguo";
 
+    // Licencias (SPEC-SYN-004 §8, IT-599): 422 y 409. Los mismos textos que CodigosDeLicencia del dominio.
+    public const string CodigoLicenciaNoValida = Licencias.CodigosDeLicencia.NoValida;
+    public const string CodigoLicenciaNumeroAnterior = Licencias.CodigosDeLicencia.NumeroAnterior;
+
     // Sesión (IT-005 P5). El mensaje de los rechazos de acceso no distingue la causa: no da pistas a un atacante.
     public const string CodigoCredencialesOAccesoNoValidos = "core.sesion.credenciales_o_acceso_no_validos";
     public const string CodigoDispositivoNoAutorizado = ErroresDeCanal.CodigoDispositivoNoAutorizado;
@@ -147,4 +151,12 @@ public static class ErroresCore
 
     public static ErrorRegla SesionNoValida() =>
         new(CodigoSesionNoValida, "La sesión no es válida o venció. Inicie sesión de nuevo (SPEC-CORE-001 §8).");
+
+    /// <summary>422: la licencia no se instala (firma, formato, cadena de llaves, otra organización); la explicación va en palabras (SPEC-SYN-004 §8).</summary>
+    public static ErrorRegla LicenciaNoValida(string explicacion) =>
+        new(CodigoLicenciaNoValida, "La licencia no es válida; sigue la que estaba instalada (SPEC-SYN-004 §9.1).", [new DetalleError("archivo", explicacion)]);
+
+    /// <summary>409: el número es menor al instalado, o es el mismo con otro contenido (SPEC-SYN-004 §6; IT-599, D5).</summary>
+    public static ErrorRegla LicenciaNumeroAnterior(string explicacion) =>
+        new(CodigoLicenciaNumeroAnterior, "La licencia no sustituye a la instalada: el número solo sube (SPEC-SYN-004 §6).", [new DetalleError("numero", explicacion)]);
 }

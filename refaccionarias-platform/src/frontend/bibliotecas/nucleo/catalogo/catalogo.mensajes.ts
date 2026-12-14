@@ -51,5 +51,9 @@ export const MENSAJES_CAT: Readonly<Record<string, string>> = {
   'cat.equivalencia.repetida': 'Esa equivalencia ya existe.',
   'cat.margen.alcance_no_valido':
     'El margen mínimo es de un producto o de una categoría, no de los dos ni de ninguno.',
+  'cat.precio_sucursal.sin_politica':
+    'No hay política de precio de sucursal para esa lista (o no hay precio de la empresa en esa fecha): sin ella no se admite precio de sucursal.',
+  'cat.precio_sucursal.fuera_de_politica':
+    'El importe sale del rango que fija la política de la empresa para esta lista.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
 };

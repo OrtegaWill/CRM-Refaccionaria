@@ -230,7 +230,7 @@ public static class CuentaDelPortal
     public static byte[] Resumen(string correoNormalizado) => SHA256.HashData(Encoding.UTF8.GetBytes(correoNormalizado));
 }
 
-/// <summary>Diez códigos de recuperación de un solo uso (§8.3): 10 caracteres Base32 en dos grupos. Solo se guarda el resumen del código normalizado.</summary>
+/// <summary>Diez códigos de recuperación de un solo uso (§8.3): 10 caracteres Base32 en dos grupos. Solo se guarda su HMAC (ResumenDeRecuperacion, Core.Aplicacion; IT-606).</summary>
 public static class CodigosDeRecuperacion
 {
     public const int Cantidad = 10;
@@ -248,8 +248,6 @@ public static class CodigosDeRecuperacion
     }
 
     public static string Normalizar(string? codigo) => (codigo ?? string.Empty).Replace("-", string.Empty, StringComparison.Ordinal).Trim().ToUpperInvariant();
-
-    public static byte[] Resumen(string codigo) => SHA256.HashData(Encoding.UTF8.GetBytes(Normalizar(codigo)));
 }
 
 /// <summary>

@@ -1,9 +1,11 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Plataforma.Anfitrion.Central;
 using Plataforma.Core.Aplicacion.Portal;
 using Plataforma.Core.Dominio.Portal;
@@ -24,6 +26,9 @@ internal sealed class NavegadorDePortal(TestServer servidor, string origen = "19
 
     public string Origen { get; set; } = origen;
 
+    /// <summary>Si no es nulo, va en <c>X-Forwarded-For</c> (IT-606).</summary>
+    public string? ReenviadoPor { get; set; }
+
     public async Task<(HttpStatusCode Estado, JsonElement Cuerpo, EncabezadosDeRespuesta Encabezados)> EnviarAsync(string metodo, string ruta, object? cuerpo = null, bool conMarca = true)
     {
         var bytes = cuerpo is null ? [] : JsonSerializer.SerializeToUtf8Bytes(cuerpo, Json);
@@ -35,6 +40,10 @@ internal sealed class NavegadorDePortal(TestServer servidor, string origen = "19
             c.Request.Path = "/api/v1/portal" + ruta;
             c.Connection.RemoteIpAddress = IPAddress.Parse(Origen);
             c.Request.Headers.UserAgent = "NavegadorFicticio/1.0";
+            if (ReenviadoPor is not null)
+            {
+                c.Request.Headers["X-Forwarded-For"] = ReenviadoPor;
+            }
             if (Cookie is not null)
             {
                 c.Request.Headers.Cookie = "__Host-portal=" + Cookie;
@@ -350,5 +359,91 @@ public sealed class PortalAccesoPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var n = new NavegadorDePortal(Servidor(c));
         Assert.Equal(HttpStatusCode.Created, (await n.EnviarAsync("POST", "/invitaciones/aceptar", new { codigo, nombre = "Operadora Ficticia", contrasena = Contrasena })).Estado);
         Assert.Equal(1L, await c.EscalarAsync("SELECT COUNT(*) FROM core_acceso_portal WHERE es_operador = 1"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT606_sin_llaves_del_portal_el_central_no_arranca_ni_el_comando_corre()
+    {
+        foreach (var (clave, valor) in new (string, string?)[]
+        {
+            ("Plataforma:Portal:LlaveDeSecretos", null),
+            ("Plataforma:Portal:ClaveAdicional", null),
+            ("Plataforma:Portal:ClaveAdicional", Convert.ToBase64String(RandomNumberGenerator.GetBytes(16))),
+        })
+        {
+            var ajustes = new Dictionary<string, string?>(Ajustes) { [clave] = valor };
+            var error = await Assert.ThrowsAsync<OptionsValidationException>(() => EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes: ajustes));
+            Assert.Contains("Plataforma:Portal", error.Message, StringComparison.Ordinal);
+        }
+
+        await using var c = await CentralAsync();
+        using var salida = new StringWriter();
+        using var errores = new StringWriter();
+        var codigo = await ComandosDelCentral.EjecutarAsync(["crear-operador", "--correo", Correo, "--organizacion", EscenarioDeSesion.OrganizacionId.ToString()], salida, errores, b =>
+        {
+            b.Configuration["Plataforma:BaseDatos:CadenaConexion"] = c.Cadena;
+            b.Configuration["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto;
+        });
+        Assert.Equal(ComandosDelCentral.Fallido, codigo);
+        Assert.Contains("Plataforma:Portal", errores.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_invitacion"));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT606_X_Forwarded_For_solo_cuenta_si_viene_de_un_proxy_de_confianza()
+    {
+        const string Proxy = "198.51.100.40";
+        const string Cliente = "192.0.2.50";
+        const string Ajeno = "198.51.100.41";
+        async Task<object?> OrigenAnotadoAsync(EscenarioCentral c, string desde, string reenviado)
+        {
+            _ = await new NavegadorDePortal(Servidor(c), desde) { ReenviadoPor = reenviado }.EnviarAsync("POST", "/sesiones", new { correo = "nadie@ficticia.invalid", contrasena = "equivocada " + desde });
+            return await c.EscalarAsync($"SELECT origen FROM core_intento_de_acceso ORDER BY creado_en DESC, id DESC LIMIT 1");
+        }
+
+        // Sin proxies configurados no se cree ningún encabezado: el origen de los límites es la conexión.
+        await using (var sin = await CentralAsync())
+        {
+            Assert.Equal(Proxy, await OrigenAnotadoAsync(sin, Proxy, Cliente));
+            sin.Reloj.Avanzar(TimeSpan.FromSeconds(1));
+            Assert.Equal("127.0.0.1", await OrigenAnotadoAsync(sin, "127.0.0.1", Cliente));
+        }
+
+        await using var con = await CentralAsync(("Plataforma:Central:ProxiesDeConfianza:0", Proxy), ("Plataforma:Central:ProxiesDeConfianza:1", "10.20.0.0/16"));
+        Assert.Equal(Cliente, await OrigenAnotadoAsync(con, Proxy, Cliente));
+        con.Reloj.Avanzar(TimeSpan.FromSeconds(1));
+        Assert.Equal("192.0.2.51", await OrigenAnotadoAsync(con, "10.20.3.4", "192.0.2.51"));
+        con.Reloj.Avanzar(TimeSpan.FromSeconds(1));
+        Assert.Equal(Ajeno, await OrigenAnotadoAsync(con, Ajeno, "192.0.2.52"));
+
+        // Un origen ajeno no se libra de su espera inventando otra dirección en cada intento.
+        for (var i = 0; i < 25; i++)
+        {
+            _ = await new NavegadorDePortal(Servidor(con), Ajeno) { ReenviadoPor = "192.0.2." + (100 + i) }.EnviarAsync("POST", "/sesiones", new { correo = Correo, contrasena = "intento " + i });
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await new NavegadorDePortal(Servidor(con), Ajeno) { ReenviadoPor = "192.0.2.200" }.EnviarAsync("POST", "/sesiones", new { correo = Correo, contrasena = Contrasena })).Estado);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT606_los_codigos_de_recuperacion_se_guardan_con_HMAC_de_una_llave_fuera_de_la_base()
+    {
+        await using var c = await CentralAsync();
+        var secreto = await CuentaAsync(c);
+        var n = await DentroAsync(c, secreto);
+        var codigos = (await n.EnviarAsync("POST", "/yo/codigos-recuperacion")).Cuerpo.GetProperty("codigos").EnumerateArray().Select(e => e.GetString()!).ToList();
+        Assert.Equal(10, codigos.Count);
+
+        // Literales propios: HKDF-SHA256 de la clave adicional con el uso «portal.codigos-de-recuperacion.v1» y HMAC-SHA256 del código sin guion.
+        var llave = HKDF.DeriveKey(HashAlgorithmName.SHA256, Convert.FromBase64String(Ajustes["Plataforma:Portal:ClaveAdicional"]!), 32,
+            info: Encoding.UTF8.GetBytes("portal.codigos-de-recuperacion.v1"));
+        var normalizado = Encoding.UTF8.GetBytes(codigos[0].Replace("-", string.Empty, StringComparison.Ordinal));
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_codigo_recuperacion WHERE resumen = X'{Convert.ToHexString(HMACSHA256.HashData(llave, normalizado))}'"));
+        Assert.Equal(0L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_codigo_recuperacion WHERE resumen = X'{Convert.ToHexString(SHA256.HashData(normalizado))}'"));
+
+        // Y se verifica con esa llave: el código sirve para pasar el segundo factor.
+        var otro = new NavegadorDePortal(Servidor(c));
+        _ = await otro.EnviarAsync("POST", "/sesiones", new { correo = Correo, contrasena = Contrasena });
+        Assert.Equal(HttpStatusCode.OK, (await otro.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigoRecuperacion = codigos[0].ToLowerInvariant() })).Estado);
     }
 }
