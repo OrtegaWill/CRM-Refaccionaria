@@ -178,6 +178,7 @@ internal static class RutasDeVentas
         ["devuelto"] = d.Devuelto,
         ["version"] = d.Version,
         ["creadoEn"] = d.CreadoEn,
+        ["unidad"] = d.Unidad, // IT-598: la copia guardada en el documento (SPEC-VEN-004), nula sin unidad
     };
 
     private static Dictionary<string, object?> Linea(LineaDeDocumento l, bool verCosto)

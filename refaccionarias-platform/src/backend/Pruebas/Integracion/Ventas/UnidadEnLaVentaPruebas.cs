@@ -85,6 +85,7 @@ public sealed class UnidadEnLaVentaPruebas(MySqlDesechable mysql) : PruebaDeInte
         var bien = await VenderAsync(m, libre, m.Libre, null);
         Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
         Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{libre}') AND unidad_id IS NULL AND unidad_identificador IS NULL AND unidad_descripcion IS NULL"));
+        Assert.Equal(JsonValueKind.Null, (await e.ObtenerAsync($"{Ruta}/{libre}", m.T.Admin)).Cuerpo.GetProperty("unidad").ValueKind);
         var ev = await EventoAsync(e, libre);
         Assert.Equal(JsonValueKind.Null, ev.GetProperty("unidadId").ValueKind);
         Assert.Equal(JsonValueKind.Null, ev.GetProperty("unidadIdentificador").ValueKind);
@@ -148,12 +149,22 @@ public sealed class UnidadEnLaVentaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
         await e.EjecutarAsync($"UPDATE ter_unidad SET identificador = 'OTRA-598', descripcion = 'Otra descripción' WHERE id = UUID_TO_BIN('{m.UnidadPropia}')");
         Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{documento}') AND unidad_id = UUID_TO_BIN('{m.UnidadPropia}') AND {Copia}"));
+        await GetConLaCopiaAsync(m, documento);
 
         // Repetir la misma venta (otra clave, mismo contenido) responde la misma venta aunque la unidad ya sea de otro: la comprobación de repetición va antes.
         var repetida = await VenderAsync(m, documento, m.Exigente, m.UnidadPropia, clave: "uni-598-b");
         Assert.True(repetida.Estado == HttpStatusCode.Created, repetida.Texto);
         Assert.Equal(r.Propiedad("folio"), repetida.Propiedad("folio"));
         Assert.Equal(1, await e.ContarAsync("ven_documento"));
+    }
+
+    /// <summary>Punto 5: <c>GET /ven/documentos/{id}</c> devuelve la copia guardada, aunque la unidad ya haya cambiado en TER.</summary>
+    private static async Task GetConLaCopiaAsync(Mundo m, string documento)
+    {
+        var detalle = await m.E.ObtenerAsync($"{Ruta}/{documento}", m.T.Admin);
+        Assert.True(detalle.Estado == HttpStatusCode.OK, detalle.Texto);
+        var unidad = detalle.Cuerpo.GetProperty("unidad");
+        Assert.Equal((m.UnidadPropia, "U1-598", "Unidad de prueba"), (unidad.GetProperty("id").GetString(), unidad.GetProperty("identificador").GetString(), unidad.GetProperty("descripcion").GetString()));
     }
 
     [Fact(Timeout = 300_000)]

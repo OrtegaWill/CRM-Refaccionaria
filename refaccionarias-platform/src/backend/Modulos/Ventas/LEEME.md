@@ -173,4 +173,4 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 - Huella: `|unidad:{id}` solo cuando viene; las huellas anteriores no cambian. Repetir el `documentoId` con otra unidad es 409.
 - Al convertir una cotización con unidad, el servidor no la hereda: la manda la pantalla (D3). El crédito sigue siendo del cliente (DV2-15).
 - Documento por origen (`CrearDocumentoPorOrigen`) no lleva unidad todavía (IT-598 C).
-- **Pendiente:** `GET /ven/documentos/{id}` aún no devuelve la unidad: hace falta un campo en `DocumentoVentaDetalle` (`Ventas.Contratos/Documentos.cs`, fuera de la reserva de IT-598).
+- `GET /ven/documentos/{id}` devuelve `unidad` (`{ id, identificador, descripcion }` o nulo), leída de la copia del documento (`DocumentoVentaDetalle.Unidad`, último parámetro, opcional). **Trampa:** nunca se completa desde TER.
