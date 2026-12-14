@@ -511,3 +511,41 @@ describe('Datos fiscales desde la ficha (IT-148; SPEC-FIS-001, FR-FIS-001)', () 
     expect(accion(m.el)).toBeNull();
   });
 });
+
+describe('IT-637: posibles duplicados en la ficha (SPEC-TER-001 §5)', () => {
+  afterEach(limpiar);
+
+  it('con ter.tercero.crear hay pestaña Duplicados y consulta la ficha actual', async () => {
+    const m = await montar();
+    await irA(m, 'Duplicados');
+    m.ctl.expectOne(`${T}/duplicados`).flush({ coincidencias: [] });
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('Sin coincidencias');
+    m.ctl.verify();
+  });
+
+  it('sin ter.tercero.crear no hay pestaña Duplicados ni se pide la ruta', async () => {
+    const m = await montar(TODOS.filter((p) => p !== 'ter.tercero.crear'));
+    expect(boton(m.el, 'Duplicados')).toBeNull();
+    m.ctl.expectNone(`${T}/duplicados`);
+  });
+
+  it('el público en general no ofrece la pestaña Duplicados (DEC-265 D1)', async () => {
+    const m = await montar(TODOS, { ...ANA, esPublicoGeneral: true });
+    expect(boton(m.el, 'Duplicados')).toBeNull();
+  });
+
+  it('un fallo de duplicados no afecta a las demás pestañas', async () => {
+    const m = await montar();
+    await irA(m, 'Duplicados');
+    m.ctl
+      .expectOne(`${T}/duplicados`)
+      .flush({ codigo: 'core.error' }, { status: 500, statusText: 'Error' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')).not.toBeNull();
+    expect(m.el.textContent).not.toContain('Sin coincidencias');
+    await irA(m, 'Datos');
+    expect(m.el.querySelector('[data-datos]')?.textContent).toContain('XAXX010101000');
+    m.ctl.verify();
+  });
+});

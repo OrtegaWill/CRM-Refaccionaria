@@ -65,7 +65,11 @@ const CRITERIO: Record<CriterioDeDuplicado, string> = {
             <tbody>
               @for (c of lista; track c.tercero.id) {
                 <tr [attr.data-fila]="c.tercero.id">
-                  <td><a [routerLink]="['/clientes/terceros', c.tercero.id]">{{ c.tercero.nombre }}</a></td>
+                  <td>
+                    <a [routerLink]="['/clientes/terceros', c.tercero.id]">{{
+                      c.tercero.nombre
+                    }}</a>
+                  </td>
                   <td>{{ c.tercero.identificadorFiscal || '—' }}</td>
                   <td>{{ roles(c) }}</td>
                   <td>{{ c.tercero.estado === 'activo' ? 'Activo' : 'Inactivo' }}</td>

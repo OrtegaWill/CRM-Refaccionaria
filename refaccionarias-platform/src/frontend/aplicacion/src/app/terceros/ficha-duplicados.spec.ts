@@ -16,7 +16,13 @@ const COINCIDE = {
   criterios: ['identificadorFiscal', 'telefono'],
 };
 const OTRA = {
-  tercero: { id: 't-7', nombre: 'Beto', identificadorFiscal: null, roles: ['prospecto'], estado: 'inactivo' },
+  tercero: {
+    id: 't-7',
+    nombre: 'Beto',
+    identificadorFiscal: null,
+    roles: ['prospecto'],
+    estado: 'inactivo',
+  },
   criterios: ['nombre'],
 };
 
