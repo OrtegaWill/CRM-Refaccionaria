@@ -179,4 +179,10 @@ public interface IAplicadorDeCambio
 public interface IRegistroDeCambios
 {
     Task<long> RegistrarAsync(Guid empresaId, Guid sucursalDestinoId, string tipo, int version, string datos, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Las sucursales a las que va un cambio que nació en <paramref name="sucursalOrigenId"/> (IT-617): las de la empresa con enlace no revocado, sin la de origen,
+    /// en orden de identificador (el orden en que se bloquean sus contadores). Corre en la transacción del que llama.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> DestinosAsync(Guid empresaId, Guid sucursalOrigenId, CancellationToken cancelacion);
 }

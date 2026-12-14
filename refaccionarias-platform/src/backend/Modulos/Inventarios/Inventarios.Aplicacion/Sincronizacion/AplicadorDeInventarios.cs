@@ -16,14 +16,15 @@ namespace Plataforma.Inventarios.Aplicacion.Sincronizacion;
 /// <para><b>Idempotente.</b> Un movimiento ya escrito no se repite ni toca el saldo, y nunca se edita ni se borra (BR-INV-001, BR-INV-009); un documento o maestro solo avanza
 /// de versión; lo reservado y el tránsito se vuelven a sumar de su origen (BR-INV-002).</para>
 /// <para>En los traspasos y solicitudes entre sucursales escribe las dos copias que el central guarda: la de quien publicó y, con los mismos casos de uso de la sucursal
-/// receptora (SPEC-INV-003 §5.2), la de la otra. <c>inv.existencia.publicada</c> y <c>inv.saldo.bajo_minimo</c> son avisos: no hay fila que copiar.</para>
+/// receptora (SPEC-INV-003 §5.2), la de la otra. <c>inv.saldo.bajo_minimo</c> es aviso: no hay fila que copiar. <c>inv.existencia.publicada</c> tampoco tiene fila: registra un cambio
+/// para cada otra sucursal (<see cref="CambioDeExistenciaEnRed"/>, IT-617).</para>
 /// Orden de bloqueos: el del libro (<c>inv_costo</c> y después <c>inv_saldo</c>); en un documento, su fila y luego sus líneas.
 /// </summary>
 public sealed class AplicadorDeEventosDeInventarios(
     ComandosSql sql, IConceptos conceptos, IGeneradorIdentificador identificadores, AplicarSolicitudRed solicitudes, AplicarTraspasoEntrante entrantes,
-    ReflejarRecepcion recepciones, AplicarTraspasoCerrado cierres) : IAplicadorDeEvento
+    ReflejarRecepcion recepciones, AplicarTraspasoCerrado cierres, IRegistroDeCambios cambios) : IAplicadorDeEvento
 {
-    private static readonly string[] Avisos = [EventosDeInventarios.SaldoBajoMinimo, EventosDeInventarios.ExistenciaPublicada];
+    private static readonly string[] Avisos = [EventosDeInventarios.SaldoBajoMinimo];
 
     public IReadOnlyList<string> Tipos { get; } =
     [
@@ -95,6 +96,12 @@ public sealed class AplicadorDeEventosDeInventarios(
         if (Avisos.Contains(sobre.Tipo))
         {
             return ResultadoDeAplicacion.Aplicado;
+        }
+
+        // La existencia publicada no tiene fila en el central: baja a las demás sucursales por el flujo de cambios (IT-617).
+        if (sobre.Tipo == EventosDeInventarios.ExistenciaPublicada)
+        {
+            return await CambioDeExistenciaEnRed.RegistrarAsync(cambios, sobre, cancelacion);
         }
 
         try

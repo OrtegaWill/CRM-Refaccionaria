@@ -81,6 +81,13 @@ public sealed class RegistroDeCambios(IConexionOperacion operacion, IReloj reloj
         return RegistrarEnLaOperacionAsync(empresaId, sucursalDestinoId, tipo, version, datos, cancelacion);
     }
 
+    public async Task<IReadOnlyList<Guid>> DestinosAsync(Guid empresaId, Guid sucursalOrigenId, CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto<IReadOnlyList<Guid>>(await new ComandosSql(operacion).ListarAsync(
+                "SELECT DISTINCT sucursal_id FROM syn_sucursal_enlace WHERE empresa_id = @e AND sucursal_id <> @s AND estado <> 'revocado' ORDER BY sucursal_id",
+                l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalOrigenId))),
+            cancelacion)).Valor;
+
     private async Task<long> RegistrarEnLaOperacionAsync(Guid empresaId, Guid sucursalDestinoId, string tipo, int version, string datos, CancellationToken cancelacion) =>
         (await operacion.EjecutarAsync(
             async ct =>
