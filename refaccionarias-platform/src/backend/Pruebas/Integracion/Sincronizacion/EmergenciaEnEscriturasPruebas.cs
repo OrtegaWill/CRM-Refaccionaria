@@ -18,7 +18,8 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 /// <summary>
 /// IT-610 (SPEC-SYN-005 §6 paso 4; ADR-015 punto 1; AC-V2-35): con la venta suspendida por <c>suspenderVenta</c>, las demás escrituras que crean o cobran un
-/// documento responden 409 <c>syn.emergencia.activa</c> sin efecto: <c>POST /pos/cobros</c> y el cierre técnico del taller (<c>POST /tal/ordenes/{id}/cerrar</c>).
+/// documento responden 409 <c>syn.emergencia.activa</c> sin efecto: <c>POST /pos/cobros</c>, el cierre técnico del taller (<c>POST /tal/ordenes/{id}/cerrar</c>),
+/// <c>POST /ven/documentos/{id}/aplicar-saldo-favor</c> y <c>POST /ven/devoluciones</c>.
 /// El 409 no queda bajo la clave de idempotencia: al reabrir, la misma petición se aplica. Literales propios (L4); datos ficticios.
 /// </summary>
 public sealed class EmergenciaEnEscriturasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -123,5 +124,48 @@ public sealed class EmergenciaEnEscriturasPruebas(MySqlDesechable mysql) : Prueb
         var reintento = await e.ConClaveAsync(HttpMethod.Post, $"{orden}/cerrar", jefe, cuerpo, clave);
         Assert.True(reintento.Estado == HttpStatusCode.OK, reintento.Texto);
         Assert.Equal(1, await e.ContarAsync("ven_documento"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT610_3_AC_V2_35_con_la_venta_suspendida_la_devolucion_y_el_saldo_a_favor_responden_409_sin_efecto_y_al_reabrir_la_misma_clave_aplica()
+    {
+        var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = m.E;
+        var p = await m.E.ProductoAsync(m.T, "EME-610", 100m, existencia: 30m);
+        var cliente = await m.E.ClienteAsync(m.T, "Cliente de emergencia");
+
+        // Saldo a favor de 100.00 por una devolución previa; una venta pagada para devolver y otra pendiente para aplicar el saldo.
+        var origen = await m.VenderAsync([new(p, 1m)], cliente);
+        await m.CobrarAsync(origen, 100m);
+        var lineaOrigen = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{origen}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var previa = await m.DevolverAutorizadaAsync(origen, [EscenarioCorrecciones.Linea(lineaOrigen, 1m)], "saldoFavor");
+        Assert.True(previa.Estado == HttpStatusCode.Created, previa.Texto);
+        var pagada = await m.VenderAsync([new(p, 1m)], cliente);
+        await m.CobrarAsync(pagada, 100m);
+        var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{pagada}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var destino = await m.VenderAsync([new(p, 1m)], cliente);
+        var devolucionesAntes = await m.E.ContarAsync("ven_devolucion");
+        var eventosAntes = await m.E.ContarAsync("syn_bandeja_salida");
+
+        await SuspenderAsync(m.E);
+
+        var devolucion = await m.DevolverAsync(pagada, await m.VersionAsync(pagada), [EscenarioCorrecciones.Linea(linea, 1m)], clave: "emergencia-610-e");
+        Assert.True(devolucion.Estado == HttpStatusCode.Conflict && devolucion.Codigo == Codigo, devolucion.Texto);
+        var cuerpo = new { aplicacionId = EscenarioVentas.NuevoId(), importe = 100m, version = await m.VersionAsync(destino) };
+        var ruta = $"/api/v1/ven/documentos/{destino}/aplicar-saldo-favor";
+        var aplicar = await m.E.ConClaveAsync(HttpMethod.Post, ruta, m.Cajero, cuerpo, "emergencia-610-f");
+        Assert.True(aplicar.Estado == HttpStatusCode.Conflict && aplicar.Codigo == Codigo, aplicar.Texto);
+        Assert.Equal(devolucionesAntes, await m.E.ContarAsync("ven_devolucion"));
+        Assert.Equal(eventosAntes, await m.E.ContarAsync("syn_bandeja_salida"));
+        Assert.Equal(100m, await m.SaldoFavorAsync(cliente));
+
+        // Al reabrir, la misma petición con la misma clave aplica el saldo, y la devolución se registra.
+        await m.E.EjecutarAsync("DELETE FROM syn_emergencia_local");
+        var reintento = await m.E.ConClaveAsync(HttpMethod.Post, ruta, m.Cajero, cuerpo, "emergencia-610-f");
+        Assert.True(reintento.Estado == HttpStatusCode.OK, reintento.Texto);
+        Assert.Equal(0m, await m.SaldoFavorAsync(cliente));
+        var registrada = await m.DevolverAutorizadaAsync(pagada, [EscenarioCorrecciones.Linea(linea, 1m)], "saldoFavor");
+        Assert.True(registrada.Estado == HttpStatusCode.Created, registrada.Texto);
+        Assert.Equal(devolucionesAntes + 1, await m.E.ContarAsync("ven_devolucion"));
     }
 }
