@@ -1467,3 +1467,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 13:00: fusionados 442 y 446. 450 (IT-620) abierto. 440 con falla IT-093 del instalador (señales), reintento. En curso IT-617 y 621.
 - 14:00: 450 (formato corregido) y 451 (IT-621) abiertos; 451 en revisión. Reserva: 609, 610 (esperan 440), 622 (espera 437).
 - 15:00: en curso IT-609, 610 y 622 sobre ramas revisadas sin fusionar. En CI 437, 440, 443, 447-451. Flujos programados en verde. Escribiendo fichas 623-625.
+- 16:00: IT-622 lista (rama, sin PR hasta el 437). IT-610 lista en local. En curso IT-609, 624 y ampliación de 610. Fichas 623 y 625 en espera de 443, 440 y 448.
