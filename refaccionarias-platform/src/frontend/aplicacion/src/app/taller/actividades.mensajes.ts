@@ -25,4 +25,6 @@ export const MENSAJES_ACTIVIDADES: Readonly<Record<string, string>> = {
   'tal.actividad.ya_registrada': 'Ese trabajo ya estaba registrado.',
   'tal.actividad.transicion_invalida': 'El trabajo ya cambió de estado. Se volvió a leer.',
   'tal.orden.estado_no_admitido': 'La orden no admite esta operación en su estado actual.',
+  'tal.orden.trabajo_incompleto':
+    'El trabajo no se puede terminar todavía: revise las condiciones pendientes.',
 };

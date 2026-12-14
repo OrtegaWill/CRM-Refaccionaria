@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -43,6 +44,7 @@ import { PERMISOS_TAL } from './permisos';
 import { PresupuestoDeOrden } from './presupuesto';
 import { RefaccionesDeOrden } from './refacciones';
 import { SinConexion } from './sin-conexion';
+import { MENSAJE_TERMINADO, TerminarTrabajo } from './terminar-trabajo';
 
 export const TAMANO_DE_BITACORA = 25;
 /** «Entrega» aloja el cierre, el cobro complementario, el crédito y la entrega. */
@@ -66,6 +68,7 @@ const ATENDIDAS = new Set([
   'cobroComplementario',
   'pasarACredito',
   'entregar',
+  'terminarTrabajo',
 ]);
 const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
 
@@ -147,13 +150,13 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
         }
         <app-taller-garantias-activas [unidadId]="o.unidad.id" [recarga]="o.estado" />
         <div class="acciones acciones-ficha" role="group" aria-label="Acciones de la orden">
-          @for (a of o.acciones; track a) {
+          @for (a of accionesDe(o); track a) {
             <button
               uiBoton
               type="button"
               [attr.data-accion]="a"
               [class.tambien-telefono]="enTelefono(a)"
-              [disabled]="!atendida(a)"
+              [disabled]="!atendida(a) || (a === 'terminarTrabajo' && terminar.bloqueado())"
               [attr.title]="atendida(a) ? null : 'Esta acción llega en una próxima entrega.'"
               (click)="accion(a)"
             >
@@ -161,6 +164,25 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
             </button>
           }
         </div>
+        @if (terminar.error(); as e) {
+          <div data-error-terminar>
+            <ui-aviso tono="peligro">
+              {{ e }}
+              @if (terminar.faltas().length) {
+                <ul class="lista" data-faltas-terminar>
+                  @for (f of terminar.faltas(); track f) {
+                    <li>{{ f }}</li>
+                  }
+                </ul>
+              }
+            </ui-aviso>
+          </div>
+        }
+        @if (terminar.hecho()) {
+          <div tabindex="-1" data-trabajo-terminado #avisoTerminado>
+            <ui-aviso tono="correcto">{{ mensajeTerminado }}</ui-aviso>
+          </div>
+        }
         @if (o.complementarioPendiente) {
           <ui-aviso tono="advertencia" data-complementario>
             Trabajo adicional por autorizar. Lo ya autorizado sigue operable.
@@ -399,6 +421,12 @@ export class OrdenFicha {
   private readonly cierre = viewChild(CierreDeLaOrden);
   private readonly complementario = viewChild(ComplementarioDeLaOrden);
   private readonly entrega = viewChild(EntregaDeLaOrden);
+  private readonly avisoTerminado = viewChild<ElementRef<HTMLElement>>('avisoTerminado');
+  protected readonly terminar = new TerminarTrabajo();
+  protected readonly mensajeTerminado = MENSAJE_TERMINADO;
+  private readonly puedeTerminar = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_TAL.actividad),
+  );
 
   protected readonly veExpediente = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultarTodas),
@@ -541,8 +569,32 @@ export class OrdenFicha {
     void this.cargarBitacora();
   }
 
+  /**
+   * Los botones son los de `acciones`. SPEC-TAL-003 §10 agrega `terminarTrabajo`, pero el servidor todavía no lo manda
+   * (IT-601): mientras tanto se ofrece en `enProceso` con `tal.actividad.registrar`; quién puede lo decide el servidor.
+   */
+  protected accionesDe(o: OrdenDetalle): readonly string[] {
+    if (o.acciones.includes('terminarTrabajo')) return o.acciones;
+    return o.estado === 'enProceso' && this.puedeTerminar()
+      ? [...o.acciones, 'terminarTrabajo']
+      : o.acciones;
+  }
+
+  private async terminarTrabajo(): Promise<void> {
+    const o = this.orden();
+    if (!o) return;
+    const r = await this.terminar.ejecutar(o.id, o.version);
+    if (r) {
+      this.alCambiar(r.version);
+      void this.refacciones()?.cargar();
+      setTimeout(() => this.avisoTerminado()?.nativeElement.focus());
+    } else if (this.terminar.error()) void this.refrescar();
+  }
+
   protected accion(a: string): void {
-    if (a === 'aceptar' || a === 'editarRecepcion') {
+    if (a !== 'terminarTrabajo') this.terminar.limpiar();
+    if (a === 'terminarTrabajo') void this.terminarTrabajo();
+    else if (a === 'aceptar' || a === 'editarRecepcion') {
       this.pestana.set('recepcion');
       this.aceptando.set(a === 'aceptar');
     } else if (a === 'asignar') this.asignando.set(true);
