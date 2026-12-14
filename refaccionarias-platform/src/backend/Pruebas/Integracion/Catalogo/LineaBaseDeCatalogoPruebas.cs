@@ -21,6 +21,10 @@ public sealed class LineaBaseDeCatalogoPruebas(MySqlDesechable mysql) : PruebaDe
     private const string E1 = "00000000-0000-7000-8000-00005b000001";
     private const string E3 = "00000000-0000-7000-8000-00005b000003";
     private const string S1 = "00000000-0000-7000-8000-00005c000001";
+    private const string S2 = "00000000-0000-7000-8000-00005c000002";
+    private const string Ps1 = "00000000-0000-7000-8000-000058000001";
+    private const string Ps2 = "00000000-0000-7000-8000-000058000002";
+    private const string PsDeS2 = "00000000-0000-7000-8000-000058000009";
     private const string Mxn = "00000000-0000-7000-8000-000000d10001";
     private const string Un = "00000000-0000-7000-8000-000050000001";
     private const string Un3 = "00000000-0000-7000-8000-000050000003";
@@ -43,7 +47,7 @@ public sealed class LineaBaseDeCatalogoPruebas(MySqlDesechable mysql) : PruebaDe
         "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo, creado_en) VALUES "
             + $"({Id(E1)}, {Id(O1)}, 'Empresa Ficticia Base Uno', 'AAA010101AAA', 'MXN', 'America/Mexico_City', 1, 1, {C}), "
             + $"({Id(E3)}, {Id(O1)}, 'Empresa Ficticia Base Tres', 'CCC030303CCC', 'MXN', 'America/Mexico_City', 1, 1, {C})",
-        $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Id(S1)}, {Id(E1)}, 'LB1', 'Sucursal ficticia base', {C})",
+        $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Id(S1)}, {Id(E1)}, 'LB1', 'Sucursal ficticia base', {C}), ({Id(S2)}, {Id(E1)}, 'LB2', 'Otra sucursal ficticia', {C})",
     ];
 
     /// <summary>
@@ -69,7 +73,33 @@ public sealed class LineaBaseDeCatalogoPruebas(MySqlDesechable mysql) : PruebaDe
             + $"(UUID_TO_BIN('00000000-0000-7000-8000-00005e000002'), {Id(E1)}, {Id(Nuevo)}, {Id(L1)}, 2500.17, '2026-06-01 06:00:00.000', NULL, 'activo', NULL, {C}), "
             + $"(UUID_TO_BIN('00000000-0000-7000-8000-00005e000003'), {Id(E1)}, {Id(Viejo)}, {Id(L1)}, 99.41, '2026-01-01 06:00:00.000', NULL, 'cancelado', NULL, {C})",
         $"INSERT INTO cat_equivalencia (id, empresa_id, concepto_id, equivalente_id, direccion, nota, activa, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-00005f000001'), {Id(E1)}, {Id(Nuevo)}, {Id(Viejo)}, 'bidireccional', NULL, 1, {C})",
+        "INSERT INTO cat_politica_precio_sucursal (id, empresa_id, lista_precio_id, categoria_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde, creado_en) VALUES "
+            + $"(UUID_TO_BIN('00000000-0000-7000-8000-000059000001'), {Id(E1)}, {Id(L1)}, NULL, -10.0000, 5.0000, 1, {C}, {C})",
+
+        // IT-607: precios de sucursal; los de S1 viajan en su línea base (uno cerrado y uno abierto), el de S2 no.
+        "INSERT INTO cat_precio_sucursal (id, empresa_id, sucursal_id, concepto_id, lista_precio_id, importe, vigente_desde, vigente_hasta, estado, motivo, creado_en) VALUES "
+            + $"({Id(Ps1)}, {Id(E1)}, {Id(S1)}, {Id(Nuevo)}, {Id(L1)}, 2391.57, '2026-06-01 06:00:00.000', '2026-07-01 06:00:00.000', 'activo', 'Competencia ficticia', {C}), "
+            + $"({Id(Ps2)}, {Id(E1)}, {Id(S1)}, {Id(Nuevo)}, {Id(L1)}, 2405.13, '2026-07-01 06:00:00.000', NULL, 'activo', 'Competencia ficticia', {C}), "
+            + $"({Id(PsDeS2)}, {Id(E1)}, {Id(S2)}, {Id(Nuevo)}, {Id(L1)}, 2388.91, '2026-06-01 06:00:00.000', NULL, 'activo', 'De otra sucursal', {C})",
     ];
+
+    private const string PreciosDeS1 =
+        "SELECT HEX(id), HEX(sucursal_id), HEX(concepto_id), HEX(lista_precio_id), importe, vigente_desde, vigente_hasta, estado, motivo, version FROM cat_precio_sucursal "
+        + "WHERE sucursal_id = UUID_TO_BIN('" + S1 + "') ORDER BY id";
+
+    private static async Task<List<string>> FilasAsync(EscenarioCore e, string consulta)
+    {
+        var filas = new List<string>();
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand(consulta, conexion).ExecuteReaderAsync();
+        while (await lector.ReadAsync())
+        {
+            filas.Add(string.Join("|", Enumerable.Range(0, lector.FieldCount).Select(i => lector.IsDBNull(i) ? "NULL" : Convert.ToString(lector.GetValue(i), System.Globalization.CultureInfo.InvariantCulture))));
+        }
+
+        return filas;
+    }
 
     private static async Task SqlAsync(EscenarioCore e, IEnumerable<string> sentencias, bool sinLlaves = true)
     {
@@ -152,13 +182,25 @@ public sealed class LineaBaseDeCatalogoPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(3m, totales.Totales["filas.precios"]);
         Assert.Equal(5017.21m, totales.Totales["importePrecios"]);
         Assert.Equal(4917.80m, totales.Totales["importePreciosActivos"]);
-        Assert.Equal(["importePrecios", "importePreciosActivos"], totales.Totales.Keys.Where(k => !k.StartsWith("filas.", StringComparison.Ordinal)));
+        Assert.Equal(["importePrecios", "importePreciosActivos", "importePreciosSucursal"], totales.Totales.Keys.Where(k => !k.StartsWith("filas.", StringComparison.Ordinal)));
+
+        // IT-607: la política y, solo de la sucursal que exporta, sus precios; al final y con su total.
+        Assert.Equal(1m, totales.Totales["filas.politicas"]);
+        Assert.Equal(2m, totales.Totales["filas.preciosSucursal"]);
+        Assert.Equal(4796.70m, totales.Totales["importePreciosSucursal"]);
+        var deSucursal = JsonElement.Parse(bloques[^1].Contenido);
+        Assert.Equal("preciosSucursal", deSucursal.GetProperty("lista").GetString());
+        Assert.Equal([Ps1, Ps2], deSucursal.GetProperty("filas").EnumerateArray().Select(f => f.GetProperty("id").GetString()!));
+        Assert.All(bloques, b => Assert.DoesNotContain(PsDeS2, b.Contenido, StringComparison.Ordinal));
 
         // Con las llaves foráneas del central encendidas: la hija y el producto viejo llegan después de su padre y su sustituto.
         await CargarAsync(central, bloques, Contexto);
         var esperado = await CatalogoAsync(sucursal);
         Assert.Equal(esperado, await CatalogoAsync(central));
         Assert.Equal(totales.Totales, (await TotalesAsync(central, DateOnly.MinValue, DateOnly.MaxValue)).Totales);
+        Assert.Equal(await FilasAsync(sucursal, PreciosDeS1), await FilasAsync(central, PreciosDeS1));
+        Assert.Equal(2L, await central.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM cat_precio_sucursal WHERE creado_por IS NULL"));
+        Assert.Equal(1L, await central.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM cat_politica_precio_sucursal"));
 
         var versiones = await central.ConsultarEscalarAsync<long>("SELECT SUM(version) FROM cat_marca");
         await CargarAsync(central, bloques, Contexto);
@@ -199,6 +241,33 @@ public sealed class LineaBaseDeCatalogoPruebas(MySqlDesechable mysql) : PruebaDe
             _ = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarAsync(central, bloques, Contexto));
             Assert.Equal(0L, await CatalogoDeE1Async(central));
             Assert.Equal("Unidad de Tres", await central.ConsultarEscalarAsync<string>($"SELECT nombre FROM cat_unidad_medida WHERE id = {Id(Un)}"));
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_el_central_rechaza_precios_de_sucursal_de_otra_sucursal_que_la_autenticada()
+    {
+        using var sucursal = await BaseAsync(CatalogoDeLaSucursal());
+        var bloques = await ExportarAsync(sucursal);
+        var precios = bloques[^1];
+        Assert.Contains("\"lista\":\"preciosSucursal\"", precios.Contenido, StringComparison.Ordinal);
+
+        // Autenticada S2: los precios de S1 no entran, ni lo demás de la línea base.
+        using (var central = await BaseAsync())
+        {
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarAsync(central, bloques, Contexto with { SucursalId = Guid.Parse(S2) }));
+            Assert.StartsWith("cat.linea_base.rechazada: trae una fila de otra sucursal", ex.Message, StringComparison.Ordinal);
+            Assert.Equal(0L, await central.ContarAsync("cat_precio_sucursal"));
+            Assert.Equal(0L, await CatalogoDeE1Async(central));
+        }
+
+        // Una fila de otra sucursal dentro del bloque de S1.
+        using (var central = await BaseAsync())
+        {
+            var cambiado = precios with { Contenido = precios.Contenido.Replace("\"sucursalId\":\"" + S1 + "\"", "\"sucursalId\":\"" + S2 + "\"", StringComparison.Ordinal) };
+            Assert.NotEqual(precios.Contenido, cambiado.Contenido);
+            _ = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarAsync(central, [.. bloques.SkipLast(1), cambiado], Contexto));
+            Assert.Equal(0L, await central.ContarAsync("cat_precio_sucursal"));
         }
     }
 
