@@ -54,6 +54,11 @@ describe('Portal: pantallas de acceso (IT-616; SPEC-SYN-003 §8.2, §8.3 y §11)
       Array.from(raiz().querySelectorAll('button')).find((b) => b.textContent?.trim() === texto)!;
     return { harness, ctl, sesion, router, el, raiz, listo, campo, escribir, enviar, boton };
   }
+  // Otro archivo del mismo proceso pudo dejar vivo el latido de la pestaña (`pestana.viva.*`, cada 5 s, en
+  // `diario-de-envios`): escribe en localStorage a media prueba y la cuenta deja de ser de lo que hace el portal.
+  // Se apaga como al cerrar la pestaña; las comprobaciones de «nada en el navegador» siguen exigiendo cero.
+  beforeEach(() => window.dispatchEvent(new Event('pagehide')));
+
   type Montaje = Awaited<ReturnType<typeof montar>>;
 
   async function entrarCompleto(m: Montaje) {
