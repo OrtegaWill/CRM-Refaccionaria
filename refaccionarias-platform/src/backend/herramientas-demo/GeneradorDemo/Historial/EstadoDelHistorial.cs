@@ -1,15 +1,20 @@
 namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 
-/// <summary>Una compra que el plan conoce: sus líneas (el identificador de línea lo manda la terminal) y sus recepciones.</summary>
-public sealed class CompraDelPlan(int numero, Guid id, Guid proveedorId, IReadOnlyList<(Guid LineaId, Guid ConceptoId, decimal Cantidad, decimal Costo)> lineas, int? diaDeLaSegunda)
+/// <summary>
+/// Una compra que el plan conoce: sus líneas (el identificador de línea lo manda la terminal) y sus recepciones. La compra de una orden enviada
+/// (IT-595, <see cref="OrdenId"/>) la crea el servidor con identificadores propios: compra y líneas se leen con GET antes de recibir.
+/// </summary>
+public sealed class CompraDelPlan(int numero, Guid id, Guid proveedorId, IReadOnlyList<(Guid LineaId, Guid ConceptoId, decimal Cantidad, decimal Costo)> lineas, int? diaDeLaSegunda, Guid? ordenId = null)
 {
     public int Numero { get; } = numero;
 
-    public Guid Id { get; } = id;
+    public Guid Id { get; set; } = id;
 
     public Guid ProveedorId { get; } = proveedorId;
 
-    public IReadOnlyList<(Guid LineaId, Guid ConceptoId, decimal Cantidad, decimal Costo)> Lineas { get; } = lineas;
+    public IReadOnlyList<(Guid LineaId, Guid ConceptoId, decimal Cantidad, decimal Costo)> Lineas { get; set; } = lineas;
+
+    public Guid? OrdenId { get; } = ordenId;
 
     public int? DiaDeLaSegunda { get; } = diaDeLaSegunda;
 
@@ -51,6 +56,9 @@ public sealed class EstadoDelHistorial
     public SortedDictionary<Guid, decimal> DeudaConProveedor { get; } = [];
 
     public int Compras { get; set; }
+
+    /// <summary>Órdenes de compra del historial (IT-595).</summary>
+    public int Ordenes { get; set; }
 
     public List<ResultadoDeEscenario> Escenarios { get; } = [];
 
