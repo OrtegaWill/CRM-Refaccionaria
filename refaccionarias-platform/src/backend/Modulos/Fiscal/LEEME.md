@@ -219,3 +219,11 @@ Con `fis` deshabilitado responden solo 6 `GET` marcados `.LecturaHistorica()`: `
 - Orden de bloqueos de `PUT /emisor/proveedor`: `core_idempotencia` → `fis_credencial` → `fis_emisor`.
 - Pruebas: `FacturarSinCertificadoLocalPruebas` (CP-594-1 y 2), `ProveedorDeTimbradoRutasPruebas` (CP-594-3 y 4) y `FacturacionEnElSandboxPruebas` (sandbox real, sin SQL ni certificado).
 - Pendiente: el rearmado con sello propio sigue exigiendo certificado (correcto); global y nota sin certificado no tienen prueba propia.
+
+## Factura consolidada (IT-613, SPEC-VEN-004 §5 a §8; FR-FIS-012, BR-FIS-002)
+- `POST /comprobantes/consolidado` `{ comprobanteId, clienteId, documentoIds[], usoCfdi, formaPago? }` (`fis.factura.emitir`, idempotente): `SolicitarComprobante.SolicitarConsolidadoAsync` (parcial en `Comprobantes/SolicitarConsolidado.cs`). Un `ingreso` con las líneas de todos los documentos en el orden pedido, una fila `ampara` por documento (insertadas en orden de id) y una sola entrada de cola, bitácora y evento `fis.comprobante.registrado` con `documentos[]`. Sin migración: `uq_fis_comprobante_documento_ampara_activo` impide amparar dos veces.
+- Por documento, las reglas de la individual (cancelado, devuelto por completo, sin cobrar, crédito, moneda) y F6: se factura completo y cada devolución, anterior o posterior, saca su egreso relacionado con el consolidado (`EmisionDeNotasDeCredito` ya trabaja por documento). Los documentos deben expresar sus precios igual.
+- Errores: 409 `BR-FIS-002` (ya facturado, D3), 422 `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `BR-FIS-001` (receptor sin datos), `fis.forma_pago.distinta` (D1: la pareja forma y método se resuelve por documento y debe coincidir). Máximo 100 documentos (D4, técnico).
+- Orden de bloqueos: folio de `fis.ingreso` (después del punto de guardado `fis_consolidado`) y luego las llaves `ampara_activo`. Todo rechazo posterior vuelve al punto de guardado: no queda folio ni fila.
+- Cancelar libera todas las filas (`ProcesadorDeCola.Cancelacion`). Sustituir un comprobante con más de un documento amparado responde `fis.comprobante.transicion_no_valida` (D2).
+- Sin campos fiscales por unidad (DV2-18). Pruebas: `Pruebas/Integracion/Fiscal/FacturaConsolidadaPruebas`.

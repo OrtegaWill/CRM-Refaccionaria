@@ -114,6 +114,14 @@ public sealed class SustituirComprobante(
                     return Resultado.Correcto(new ResultadoDeSolicitud(true, (await lectura.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, timbrado.Id, ct))!));
                 }
 
+                // El consolidado (IT-613 D2) ampara varias ventas: sustituirlo queda para otra ficha.
+                if (await sql.ContarAsync(
+                    "SELECT COUNT(*) FROM fis_comprobante_documento WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND papel = 'ampara' AND activo = 1",
+                    ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) > 1)
+                {
+                    return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.TransicionNoValida("Un comprobante consolidado no se sustituye; cancélelo y vuelva a facturar"));
+                }
+
                 var documento = await sql.EscalarAsync(
                     "SELECT documento_venta_id FROM fis_comprobante_documento WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND papel = 'ampara' AND activo = 1",
                     ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
