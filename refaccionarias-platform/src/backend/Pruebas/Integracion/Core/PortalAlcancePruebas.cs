@@ -165,6 +165,14 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["POST /sucursales/{id:guid}/codigo-enlace"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/codigo-enlace", new { modo = "nueva" }),
             ["POST /sucursales/{id:guid}/suspender-enlace"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/suspender-enlace"),
             ["POST /sucursales/{id:guid}/revocar-enlace"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/revocar-enlace"),
+            ["GET /sucursales/estado"] = async () =>
+            {
+                var r = await a.EnviarAsync("GET", "/sucursales/estado");
+                Assert.Equal(HttpStatusCode.OK, r.Estado);
+                Assert.DoesNotContain(SucursalB.ToString(), r.Cuerpo.ToString(), StringComparison.Ordinal);
+                Assert.Equal(2, r.Cuerpo.GetProperty("elementos").GetArrayLength());
+            },
+            ["GET /sucursales/{id:guid}/estado"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/estado"),
         };
 
         // §8.5, punto 3: una ruta del portal sin caso aquí (o un caso sin ruta) hace fallar la prueba.

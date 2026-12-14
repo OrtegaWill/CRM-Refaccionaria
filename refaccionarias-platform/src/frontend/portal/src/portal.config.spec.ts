@@ -34,6 +34,16 @@ describe('configuración del portal (IT-635)', () => {
     const rutas = TestBed.inject(Router).config;
     const hijas = (rutas[0]?.children ?? []).map((r) => r.path);
     expect(rutas[0]?.path).toBe('');
-    expect(hijas).toEqual(['', 'entrar', 'invitacion', 'segundo-factor', 'sesiones', 'codigos']);
+    expect(hijas).toEqual([
+      '',
+      'entrar',
+      'invitacion',
+      'segundo-factor',
+      'sesiones',
+      'codigos',
+      'empresas',
+      'sucursales',
+      'invitar',
+    ]);
   });
 });
