@@ -1502,3 +1502,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 00:00: pidiendo fichas 644-646 del portal (destrabadas por 443 y 463).
 - 01:00: abierto 473 (IT-644, revisada). 470 a Windows. 645 y 646 esperan al 471.
 - 02:00: 453, 471 y 472 a Windows. 473 cae en prueba de códigos del portal; en revisión.
+- 03:00: fusionados 453 y 472. Abiertos 474 (IT-625), 475 (IT-626) y 476 (IT-643). Falta documentar en catalogo-api la ruta de recuperación cuando entren 471 y 476.
