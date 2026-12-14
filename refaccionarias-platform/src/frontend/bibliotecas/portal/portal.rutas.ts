@@ -55,6 +55,25 @@ export const rutasDelPortal: Routes = [
         canActivate: [guardiaDelPortal('completa')],
         title: 'Códigos de recuperación',
       },
+      // Administración (IT-644): carga diferida y solo con la sesión completa (§8.3).
+      {
+        path: 'empresas',
+        loadComponent: () => import('./pantallas/empresas').then((m) => m.EmpresasDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Empresas',
+      },
+      {
+        path: 'sucursales',
+        loadComponent: () => import('./pantallas/sucursales').then((m) => m.SucursalesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Sucursales',
+      },
+      {
+        path: 'invitar',
+        loadComponent: () => import('./pantallas/invitar').then((m) => m.InvitarAlPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Invitar administrador',
+      },
     ],
   },
 ];
