@@ -17,6 +17,9 @@ export const MENSAJES_VEN: Readonly<Record<string, string>> = {
     'No hay existencia suficiente y la sucursal no permite vender sin existencia. Vende lo disponible o quita la línea.',
   'ven.cliente.no_valido': 'El cliente no existe, está inactivo o no es cliente.',
   'ven.cliente.bloqueado': 'El cliente está bloqueado para ventas.',
+  'ven.unidad.requerida': 'Este cliente exige la unidad en cada venta: elige la unidad.',
+  'ven.unidad.no_es_del_cliente': 'La unidad no es del cliente de la venta: elige otra.',
+  'ven.unidad.inactiva': 'La unidad está dada de baja: elige otra.',
   'ven.concepto.no_valido': 'Uno de los productos no es válido.',
   'ven.concepto.inactivo': 'Uno de los productos está inactivo y no se puede vender.',
   'ven.precio.sin_precio':

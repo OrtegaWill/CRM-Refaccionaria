@@ -6,3 +6,7 @@
 - Importación de clientes y proveedores (IT-203; §14): ruta `/clientes/importacion` (IT-228) y entrada desde la lista, ambas con `ter.tercero.importar`. Vista en `importacion-terceros.ts`; estado en `importacion-terceros.estado.ts` (raíz: cambiar de subsección conserva archivo, simulación y envío congelado; se borra al terminar la sesión; las consultas de avance paran fuera de la vista). Usa `POST/GET /ter/importaciones`, `/plantilla` y `/{id}`. Trampas: aplicar exige la `huella` de la simulación; sin respuesta, solo se repite el mismo envío (misma clave e `id`); `errores` y `advertencias` comparten `pagina`; la lista de cargas no los trae.
 - Historial: la sección con `soloLectura` (módulo deshabilitado, D-12) se muestra y lo dice.
 - Condiciones (IT-315): si falla la lectura hay «Reintentar»; ante 409 `core.version_obsoleta` se relee, se conserva lo escrito, lo no tocado toma lo nuevo y se avisa lo que la otra persona cambió. Nada se reenvía solo. Un campo nuevo se agrega también a `campos`.
+
+## Marca «exige unidad en cada venta» (IT-612, SPEC-VEN-004)
+
+`ficha-condiciones.ts`: casilla del bloque de cliente (`cliente.exigeUnidad`). Solo viaja si la persona la cambió: omitida, el servidor la conserva (IT-598 D2). En el 409 se trata como un campo más (valor `'si'` o `null`).

@@ -31,7 +31,8 @@ public sealed record ConvertirCotizacionPeticion(IReadOnlyList<LineaAConvertir>?
 
 public sealed record LineaPorConfirmar(Guid ConceptoId, decimal Cantidad, Guid CotizacionLineaId);
 
-public sealed record VentaPorConfirmar(Guid ClienteId, Guid CotizacionId, IReadOnlyList<LineaPorConfirmar> Lineas);
+/// <summary>Lo que la pantalla manda al confirmar la venta de una cotización. <see cref="UnidadId"/> es la unidad de la cotización (SPEC-VEN-004; IT-608): el servidor no la hereda al confirmar (IT-598 D3).</summary>
+public sealed record VentaPorConfirmar(Guid ClienteId, Guid CotizacionId, IReadOnlyList<LineaPorConfirmar> Lineas, Guid? UnidadId = null);
 
 /// <summary>La preparación sin efecto de una venta desde una cotización (SPEC-VEN-002 §5.1, «Convertir»).</summary>
 public sealed record ConversionPreparada(Guid CotizacionId, string Folio, DateOnly VigenteHasta, VentaPorConfirmar Venta, CalculoDePrecios Calculo, IReadOnlyList<AdvertenciaDeCalculo> Advertencias);
@@ -43,7 +44,8 @@ public sealed record ConversionPreparada(Guid CotizacionId, string Folio, DateOn
 /// </summary>
 public sealed class AdministrarCotizaciones(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, CalcularPrecios calculo, ConfirmarVenta confirmacion, CotizacionDeOrigen origen, ConsultarCotizaciones consulta,
-    IParametros parametros, IUnidades unidades, IMotivos motivos, IFolios folios, IAutorizaciones autorizaciones, RegistroDeVentas registro, IReloj reloj, IGeneradorIdentificador identificadores)
+    IParametros parametros, IUnidades unidades, IMotivos motivos, IFolios folios, IAutorizaciones autorizaciones, RegistroDeVentas registro, IReloj reloj, IGeneradorIdentificador identificadores,
+    ITerceros terceros)
 {
     public const string TipoDeFolio = "ven.cotizacion";
     public const string DocumentoDeAutorizacion = "ven.cotizacion_linea";
@@ -54,7 +56,8 @@ public sealed class AdministrarCotizaciones(
     public const int TipoDeContextoMaximo = 60;
     public const int TextoDeContextoMaximo = 200;
 
-    private sealed record Cotizada(VentaPreparada Venta, IReadOnlyList<ConfirmarVenta.ExcepcionAutorizada> Autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> Resoluciones, DateOnly VigenteHasta, ContextoDeBusqueda? Contexto);
+    private sealed record Cotizada(VentaPreparada Venta, IReadOnlyList<ConfirmarVenta.ExcepcionAutorizada> Autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> Resoluciones, DateOnly VigenteHasta, ContextoDeBusqueda? Contexto,
+        ConfirmarVenta.UnidadDeLaVenta? Unidad);
 
     // ---------- Crear ----------
 
@@ -98,13 +101,14 @@ public sealed class AdministrarCotizaciones(
         try
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, unidad_id, estado, vigente_hasta, moneda, precios_con_impuesto, "
-                + $"subtotal, descuento_total, impuestos, total, observaciones, contexto_tipo, contexto_id, contexto_texto, huella, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @unidad, 'abierta', @vig, "
+                "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, unidad_id, unidad_identificador, unidad_descripcion, estado, vigente_hasta, moneda, "
+                + $"precios_con_impuesto, subtotal, descuento_total, impuestos, total, observaciones, contexto_tipo, contexto_id, contexto_texto, huella, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @unidad, @uident, @udesc, 'abierta', @vig, "
                 + $"@moneda, @con, @sub, @desc, @imp, @total, @obs, @ctipo, @cid, @ctexto, @huella, {Utiles.ValoresDeCreacion})",
                 cancelacion,
                 Utiles.Origen(actor, ahora).Con(
                     ("@id", peticion.CotizacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
-                    ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@unidad", peticion.UnidadId), ("@vig", cotizada.Valor.VigenteHasta.ToDateTime(TimeOnly.MinValue)), ("@moneda", venta.Moneda),
+                    ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@unidad", cotizada.Valor.Unidad?.Id), ("@uident", cotizada.Valor.Unidad?.Identificador),
+                    ("@udesc", cotizada.Valor.Unidad?.Descripcion), ("@vig", cotizada.Valor.VigenteHasta.ToDateTime(TimeOnly.MinValue)), ("@moneda", venta.Moneda),
                     ("@con", venta.PreciosConImpuesto), ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", venta.Totales.Total),
                     ("@obs", Limpio(peticion.Observaciones)), ("@ctipo", cotizada.Valor.Contexto?.Tipo), ("@cid", cotizada.Valor.Contexto?.Id), ("@ctexto", cotizada.Valor.Contexto?.Texto), ("@huella", huella)));
         }
@@ -184,11 +188,12 @@ public sealed class AdministrarCotizaciones(
         _ = await sql.EjecutarAsync($"DELETE FROM ven_cotizacion_linea_impuesto WHERE empresa_id = @e AND linea_id IN {Hijas}", cancelacion, k);
         _ = await sql.EjecutarAsync("DELETE FROM ven_cotizacion_linea WHERE cotizacion_id = @k AND empresa_id = @e AND sucursal_id = @s", cancelacion, k);
         _ = await sql.EjecutarAsync(
-            "UPDATE ven_cotizacion SET cliente_id = @cli, cliente_nombre = @nombre, unidad_id = @unidad, vigente_hasta = @vig, moneda = @moneda, precios_con_impuesto = @con, subtotal = @sub, "
-            + $"descuento_total = @desc, impuestos = @imp, total = @total, observaciones = @obs, contexto_tipo = @ctipo, contexto_id = @cid, contexto_texto = @ctexto, {Utiles.AsignacionDeCambio} WHERE id = @k AND empresa_id = @e AND sucursal_id = @s",
+            "UPDATE ven_cotizacion SET cliente_id = @cli, cliente_nombre = @nombre, unidad_id = @unidad, unidad_identificador = @uident, unidad_descripcion = @udesc, vigente_hasta = @vig, moneda = @moneda, "
+            + $"precios_con_impuesto = @con, subtotal = @sub, descuento_total = @desc, impuestos = @imp, total = @total, observaciones = @obs, contexto_tipo = @ctipo, contexto_id = @cid, contexto_texto = @ctexto, {Utiles.AsignacionDeCambio} WHERE id = @k AND empresa_id = @e AND sucursal_id = @s",
             cancelacion,
             Utiles.Origen(actor, ahora).Con(
-                ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@unidad", unidad), ("@vig", cotizada.Valor.VigenteHasta.ToDateTime(TimeOnly.MinValue)), ("@moneda", venta.Moneda),
+                ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@unidad", cotizada.Valor.Unidad?.Id), ("@uident", cotizada.Valor.Unidad?.Identificador),
+                ("@udesc", cotizada.Valor.Unidad?.Descripcion), ("@vig", cotizada.Valor.VigenteHasta.ToDateTime(TimeOnly.MinValue)), ("@moneda", venta.Moneda),
                 ("@con", venta.PreciosConImpuesto), ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", venta.Totales.Total),
                 ("@obs", Limpio(observaciones)), ("@ctipo", contextoNuevo?.Tipo), ("@cid", contextoNuevo?.Id), ("@ctexto", contextoNuevo?.Texto), ("@k", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         if (await GuardarLineasAsync(actor, id, cotizada.Valor, ahora, cancelacion) is { } error)
@@ -285,7 +290,7 @@ public sealed class AdministrarCotizaciones(
         }
 
         var venta = new VentaPorConfirmar(
-            cotizacion.ClienteId, cotizacion.Id, [.. resuelta.Valor.Lineas.Select(l => new LineaPorConfirmar(l.ConceptoId, l.Cantidad, l.CotizacionLineaId!.Value))]);
+            cotizacion.ClienteId, cotizacion.Id, [.. resuelta.Valor.Lineas.Select(l => new LineaPorConfirmar(l.ConceptoId, l.Cantidad, l.CotizacionLineaId!.Value))], cotizacion.UnidadId);
         return Resultado.Correcto(new ConversionPreparada(cotizacion.Id, cotizacion.Folio, cotizacion.VigenteHasta, venta, preparada.Valor.ACalculo(incluirExistencia: true), []));
     }
 
@@ -353,11 +358,22 @@ public sealed class AdministrarCotizaciones(
             }
         }
 
-        if (unidadId is { } unidad
-            && (await unidades.ObtenerAsync(sesion.EmpresaId, unidad, cancelacion) is not { Estado: "activa" }
-                || await unidades.PropietarioEnAsync(sesion.EmpresaId, unidad, venta.Fecha, cancelacion) != venta.Cliente.Id))
+        // SPEC-VEN-004 §5 y §7 (BR-VEN-014; IT-608): sin unidad, solo si el cliente no la exige (ven.unidad.requerida); con unidad, activa y del cliente a la fecha, con el código que ya
+        // usa la pantalla (ven.cotizacion.unidad_no_valida, D1). Se guarda la copia (BR-VEN-007), no la unidad viva.
+        ConfirmarVenta.UnidadDeLaVenta? copia = null;
+        if (unidadId is { } unidad)
         {
-            return Resultado.Fallo<Cotizada>(ErroresVentas.UnidadNoValida());
+            if (await unidades.ObtenerAsync(sesion.EmpresaId, unidad, cancelacion) is not { Estado: "activa" } resumen
+                || await unidades.PropietarioEnAsync(sesion.EmpresaId, unidad, venta.Fecha, cancelacion) != venta.Cliente.Id)
+            {
+                return Resultado.Fallo<Cotizada>(ErroresVentas.UnidadNoValida());
+            }
+
+            copia = new ConfirmarVenta.UnidadDeLaVenta(resumen.Id, resumen.Identificador, resumen.Descripcion);
+        }
+        else if (!venta.Cliente.EsPublicoGeneral && (await terceros.CondicionesDeClienteAsync(sesion.EmpresaId, venta.Cliente.Id, cancelacion))?.ExigeUnidad == true)
+        {
+            return Resultado.Fallo<Cotizada>(ErroresVentas.UnidadDelClienteRequerida());
         }
 
         if (totalEsperado != venta.Totales.Total)
@@ -380,7 +396,7 @@ public sealed class AdministrarCotizaciones(
         }
 
         var vigenteHasta = (await origen.HoyAsync(cancelacion)).AddDays(vigencia);
-        return Resultado.Correcto(new Cotizada(venta, autorizadas, resoluciones, vigenteHasta, deBusqueda));
+        return Resultado.Correcto(new Cotizada(venta, autorizadas, resoluciones, vigenteHasta, deBusqueda, copia));
     }
 
     /// <summary>
@@ -473,6 +489,7 @@ public sealed class AdministrarCotizaciones(
     {
         ["folio"] = c.Folio,
         ["clienteId"] = c.ClienteId,
+        ["unidadId"] = c.UnidadId,
         ["vigenteHasta"] = c.VigenteHasta.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         ["total"] = c.Total,
         ["contextoDeBusqueda"] = c.ContextoDeBusqueda,
@@ -480,7 +497,10 @@ public sealed class AdministrarCotizaciones(
         ["lineas"] = c.Lineas.Select(l => new { lineaId = l.Id, conceptoId = l.ConceptoId, cantidad = l.Cantidad, precioLista = l.PrecioLista, descuento = l.DescuentoPorcentaje, precioAplicado = l.PrecioAplicado, importe = l.Importe }).ToList(),
     };
 
-    /// <summary>Cuerpo de <c>ven.cotizacion.creada</c> y <c>.actualizada</c> (SPEC-VEN-002 §5.1, «Eventos publicados»): el conjunto completo de líneas, sin costo.</summary>
+    /// <summary>
+    /// Cuerpo de <c>ven.cotizacion.creada</c> y <c>.actualizada</c> (SPEC-VEN-002 §5.1, «Eventos publicados»): el conjunto completo de líneas, sin costo. <c>unidadIdentificador</c> y
+    /// <c>unidadDescripcion</c> son opcionales, sin subir la versión (SPEC-VEN-004; IT-608).
+    /// </summary>
     private static object CuerpoDeEvento(CotizacionGuardada c) => new
     {
         cotizacionId = c.Id,
@@ -491,6 +511,8 @@ public sealed class AdministrarCotizaciones(
         clienteId = c.ClienteId,
         clienteNombre = c.ClienteNombre,
         unidadId = c.UnidadId,
+        unidadIdentificador = c.UnidadIdentificador,
+        unidadDescripcion = c.UnidadDescripcion,
         vigenteHasta = c.VigenteHasta,
         moneda = c.Moneda,
         preciosConImpuesto = c.PreciosConImpuesto,
