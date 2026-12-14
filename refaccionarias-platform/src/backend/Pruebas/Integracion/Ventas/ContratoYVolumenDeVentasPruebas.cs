@@ -89,7 +89,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
         Assert.Equal(
             Ordenados(
                 "id", "folio", "estado", "clase", "origen", "cliente", "vendedor", "turnoId", "moneda", "preciosConImpuesto", "subtotal", "descuentoTotal", "impuestos", "total", "aCredito", "importeACredito",
-                "saldoPorPagar", "lineas", "cancelacion", "devuelto", "version", "creadoEn"),
+                "saldoPorPagar", "lineas", "cancelacion", "devuelto", "version", "creadoEn", "unidad"),
             Campos(detalle.Cuerpo));
         Assert.Equal(
             Ordenados(
