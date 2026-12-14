@@ -39,6 +39,15 @@ public sealed record ConsumoDeTallerV(Guid LineaId, decimal Consumida, decimal E
 /// <summary>Una entrega o devolución de refacción del taller y el movimiento de INV que la respalda (nulo si falta).</summary>
 public sealed record EntregaDeTallerV(Guid Id, string Sentido, decimal Cantidad, decimal? CantidadMovimiento, int? SentidoMovimiento);
 
+/// <summary>IT-595 (RC-19): un escenario comercial (cotizaciones de mostrador y compra por orden) y sus filas.</summary>
+public sealed record EscenarioComercialV(string Escenario, long Filas);
+
+/// <summary>IT-595 (RC-20): una línea de la compra de una orden: lo ordenado y lo recibido (suma de sus recepciones).</summary>
+public sealed record LineaDeOrdenV(Guid CompraLineaId, decimal Ordenada, decimal Recibida);
+
+/// <summary>IT-595 (RC-20): una línea de recepción de la compra de una orden y su movimiento de INV (nulos si no lo tiene).</summary>
+public sealed record RecepcionDeOrdenV(Guid Id, decimal Recibida, decimal Danada, decimal? CantidadMovimiento, int? SentidoMovimiento);
+
 /// <summary>IT-588 (RC-16): una columna de texto revisada y cuántas filas dicen «DEMO» como palabra (mayúsculas).</summary>
 public sealed record TextoRevisadoV(string Columna, long ConMarca);
 
@@ -71,7 +80,10 @@ public sealed record DatosDeValidacion(
     IReadOnlyList<EntregaDeTallerV>? EntregasDeTaller = null,
     IReadOnlyList<TextoRevisadoV>? Textos = null,
     IReadOnlyList<TablaDeModuloV>? TablasDeModulos = null,
-    IReadOnlyList<FiscalDeLaDemoV>? FiscalDeLaDemo = null);
+    IReadOnlyList<FiscalDeLaDemoV>? FiscalDeLaDemo = null,
+    IReadOnlyList<EscenarioComercialV>? EscenariosComerciales = null,
+    IReadOnlyList<LineaDeOrdenV>? LineasDeOrden = null,
+    IReadOnlyList<RecepcionDeOrdenV>? RecepcionesDeOrden = null);
 
 /// <summary>Una regla del encargo §7 y lo que encontró: cuántas filas revisó y hasta cinco muestras (identificadores o folios, nunca importes de terceros reales: todo es DEMO).</summary>
 public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Revisados, int Violaciones, IReadOnlyList<string> Muestras);
@@ -142,6 +154,10 @@ public static class ReglasDeConsistencia
                 d.TablasDeModulos ?? [], x => x.Filas <= 0, x => x.Modulo + "." + x.Tabla),
             Regla("RC-18", "Facturación de la demo (IT-591, DEC-271): emisor de pruebas del sandbox en ambiente pruebas, ninguna credencial del proveedor en la base y la sucursal con el código postal del emisor",
                 d.FiscalDeLaDemo ?? [], x => x.Falla, x => x.Clave),
+            Regla("RC-19", "Cotizaciones y compra por orden (IT-595): cada escenario posible con los días del historial tiene al menos una fila en la base",
+                d.EscenariosComerciales ?? [], x => x.Filas <= 0, x => x.Escenario),
+            Regla("RC-20", "Órdenes de compra: lo recibido por línea no pasa de lo ordenado y cada recepción tiene su movimiento de INV con lo recibido sin dañado (BR-INV-001, BR-INV-002)",
+                RecepcionesDeOrdenes(d), x => x.Roto, x => x.Clave),
         ];
     }
 
@@ -186,6 +202,36 @@ public static class ReglasDeConsistencia
         ("garantías otorgadas", 20, "SELECT COUNT(*) FROM tal_garantia"),
         ("reingreso por garantía (consumo no cobrado)", 20, "SELECT COUNT(*) FROM tal_consumo_no_cobrado WHERE clasificacion = 'garantia'"),
         ("recomendaciones pendientes", 20, "SELECT COUNT(*) FROM tal_hallazgo WHERE clase = 'recomendacion' AND estado = 'abierto'"),
+    ];
+
+    /// <summary>
+    /// Los escenarios de cotizaciones y compra por orden que exige RC-19 (IT-595), con los días de historial desde los que el generador los produce:
+    /// cotización del día 2 convertida (caja del gerente), del 3 perdida, la del día 0 vence en el día 6 (vigencia 5); la orden del día 0 es parcial y se completa en el 2;
+    /// la requisición rechazada es del día 3. Solo SELECT.
+    /// </summary>
+    public static readonly (string Escenario, int DiasMinimos, string Sql)[] EscenariosComerciales =
+    [
+        ("cotización vigente", 1, "SELECT COUNT(*) FROM ven_cotizacion WHERE estado = 'abierta'"),
+        ("cotización convertida en venta", 3, "SELECT COUNT(*) FROM ven_cotizacion c WHERE c.estado = 'convertida' AND EXISTS (SELECT 1 FROM ven_documento d WHERE d.origen_tipo = 'ven.cotizacion' AND d.origen_id = c.id)"),
+        ("cotización perdida", 4, "SELECT COUNT(*) FROM ven_cotizacion WHERE estado = 'perdida'"),
+        ("cotización vencida", 7, "SELECT COUNT(*) FROM ven_cotizacion WHERE estado = 'vencida'"),
+        ("requisición atendida por una orden", 1, "SELECT COUNT(*) FROM com_orden_linea l JOIN com_orden o ON o.id = l.orden_id WHERE o.estado <> 'cancelada' AND l.requisicion_linea_id IS NOT NULL"),
+        ("requisición rechazada", 4, "SELECT COUNT(*) FROM com_requisicion WHERE estado_accion = 'rechazada'"),
+        ("cotizaciones de proveedor comparables (dos o más de una requisición)", 1, "SELECT COUNT(*) FROM (SELECT requisicion_id FROM com_cotizacion_proveedor WHERE requisicion_id IS NOT NULL GROUP BY requisicion_id HAVING COUNT(*) >= 2) x"),
+        ("orden de compra autorizada por encima del límite", 1, "SELECT COUNT(*) FROM com_orden WHERE autorizacion_id IS NOT NULL"),
+        ("orden enviada con recepción parcial", 1, "SELECT COUNT(*) FROM com_orden o JOIN com_compra c ON c.id = o.compra_id WHERE o.estado = 'enviada' AND (c.estado = 'parcial' OR (SELECT COUNT(*) FROM com_recepcion r WHERE r.compra_id = c.id) > 1)"),
+        ("orden recibida completa", 3, "SELECT COUNT(*) FROM com_orden o JOIN com_compra c ON c.id = o.compra_id WHERE c.estado = 'recibida'"),
+    ];
+
+    private static List<Tramo> RecepcionesDeOrdenes(DatosDeValidacion d) =>
+    [
+        .. (d.LineasDeOrden ?? []).Select(l => new Tramo("línea de orden " + l.CompraLineaId, l.Recibida > l.Ordenada || l.Recibida < 0m)),
+        .. (d.RecepcionesDeOrden ?? []).Select(r =>
+        {
+            var neto = r.Recibida - r.Danada;
+            var roto = neto == 0m ? r.CantidadMovimiento is not null : r.CantidadMovimiento != Math.Abs(neto) || r.SentidoMovimiento != Math.Sign(neto);
+            return new Tramo("recepción " + r.Id, roto);
+        }),
     ];
 
     private static List<Tramo> ConsumosDelTaller(DatosDeValidacion d) =>

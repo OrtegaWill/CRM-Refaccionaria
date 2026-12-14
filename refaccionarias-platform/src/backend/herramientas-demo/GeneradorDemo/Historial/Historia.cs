@@ -57,6 +57,7 @@ public static class Historia
         var c = j.C;
         var e = j.E;
         j.IrA(Apertura);
+        await OperacionesDeCotizacion.VencerAsync(j);
         var operadorC2 = j.Dia % 5 == 2 ? e.Personal["demo.gerente"] : e.Personal["demo.cajero2"];
         j.Turnos.Add(new TurnoDelDia("C1", e.Personal["demo.cajero1"]));
         j.Turnos.Add(new TurnoDelDia("C2", operadorC2));
@@ -90,6 +91,9 @@ public static class Historia
                     break;
                 case 3:
                     await OperacionesDeAlmacen.DelDiaAsync(j);
+                    break;
+                case 4:
+                    await OperacionesDeCotizacion.DelDiaAsync(j);
                     break;
                 case 6:
                     await OperacionesDeCaja.CorreccionesYMovimientosAsync(j);

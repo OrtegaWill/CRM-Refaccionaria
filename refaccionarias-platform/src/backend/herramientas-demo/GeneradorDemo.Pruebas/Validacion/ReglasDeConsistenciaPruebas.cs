@@ -55,8 +55,68 @@ public sealed class ReglasDeConsistenciaPruebas
     public void CP_DEMO_205_Datos_consistentes_no_tienen_violaciones()
     {
         var reglas = ReglasDeConsistencia.Evaluar(Consistentes());
-        Assert.Equal(18, reglas.Count);
+        Assert.Equal(20, reglas.Count);
         Assert.All(reglas, r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
+    }
+
+    private static readonly Guid LineaDeOrden = Guid.Parse("0193a000-0000-7000-8000-0000000000b1");
+    private static readonly Guid RecepcionParcial = Guid.Parse("0193a000-0000-7000-8000-0000000000b2");
+    private static readonly Guid RecepcionResto = Guid.Parse("0193a000-0000-7000-8000-0000000000b3");
+
+    private static List<EscenarioComercialV> ComercialesCompletos() => [.. ReglasDeConsistencia.EscenariosComerciales.Select((x, i) => new EscenarioComercialV(x.Escenario, i + 2))];
+
+    /// <summary>Una línea de orden de 4 piezas recibida en dos partes (2 y 2), cada recepción con su entrada en INV.</summary>
+    private static DatosDeValidacion ConOrden(IReadOnlyList<EscenarioComercialV>? escenarios = null, decimal recibida = 4m, decimal? movimientoParcial = 2m, int? sentidoResto = 1) =>
+        Consistentes() with
+        {
+            EscenariosComerciales = escenarios ?? ComercialesCompletos(),
+            LineasDeOrden = [new LineaDeOrdenV(LineaDeOrden, 4m, recibida)],
+            RecepcionesDeOrden = [new RecepcionDeOrdenV(RecepcionParcial, 2m, 0m, movimientoParcial, 1), new RecepcionDeOrdenV(RecepcionResto, 2m, 0m, 2m, sentidoResto)],
+        };
+
+    [Fact]
+    public void IT_595_RC19_RC20_Cotizaciones_y_orden_completas_no_violan()
+    {
+        Assert.All(ReglasDeConsistencia.Evaluar(ConOrden()), r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
+        Assert.Equal(ReglasDeConsistencia.EscenariosComerciales.Length, De(ConOrden(), "RC-19").Revisados);
+        Assert.Equal(3, De(ConOrden(), "RC-20").Revisados);
+    }
+
+    /// <summary>Mutación 1 de IT-595: sin cotizaciones (en cualquiera de sus estados), la validación no pasa.</summary>
+    [Theory]
+    [InlineData("cotización vigente")]
+    [InlineData("cotización convertida en venta")]
+    [InlineData("cotización perdida")]
+    [InlineData("cotización vencida")]
+    [InlineData("orden enviada con recepción parcial")]
+    public void IT_595_M1_RC19_Sin_cotizaciones_o_sin_orden_parcial_viola(string escenario)
+    {
+        var sinUno = ComercialesCompletos().Select(x => x.Escenario == escenario ? x with { Filas = 0 } : x).ToList();
+        var r = De(ConOrden(sinUno), "RC-19");
+        Assert.Equal(1, r.Violaciones);
+        Assert.Equal([escenario], r.Muestras);
+    }
+
+    [Fact]
+    public void IT_595_M1_RC17_Sin_cotizaciones_ni_ordenes_en_la_base_viola()
+    {
+        var exigidas = Validador.TablasDePantallas(conHistorial: true);
+        Assert.Contains(("VEN", "ven_cotizacion"), exigidas);
+        Assert.Contains(("COM", "com_orden"), exigidas);
+        Assert.Contains(("COM", "com_requisicion"), exigidas);
+        Assert.Contains(("COM", "com_cotizacion_proveedor"), exigidas);
+        var vacias = Consistentes() with { TablasDeModulos = [.. exigidas.Select(t => new TablaDeModuloV(t.Modulo, t.Tabla, t.Tabla is "ven_cotizacion" ? 0 : 5))] };
+        Assert.Equal(["VEN.ven_cotizacion"], De(vacias, "RC-17").Muestras);
+    }
+
+    /// <summary>Mutación 2 de IT-595: una orden recibida parcialmente que deja la existencia mal (movimiento que no es lo recibido, o de más) viola.</summary>
+    [Fact]
+    public void IT_595_M2_RC20_Recepcion_parcial_que_deja_la_existencia_mal_viola()
+    {
+        Assert.Equal(["recepción " + RecepcionParcial], De(ConOrden(movimientoParcial: 4m), "RC-20").Muestras);
+        Assert.Equal(["recepción " + RecepcionParcial], De(ConOrden(movimientoParcial: null), "RC-20").Muestras);
+        Assert.Equal(["recepción " + RecepcionResto], De(ConOrden(sentidoResto: -1), "RC-20").Muestras);
+        Assert.Equal(["línea de orden " + LineaDeOrden], De(ConOrden(recibida: 6m), "RC-20").Muestras);
     }
 
     private static readonly Guid LineaDeTaller = Guid.Parse("0193a000-0000-7000-8000-0000000000a1");
