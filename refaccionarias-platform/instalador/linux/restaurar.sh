@@ -164,5 +164,12 @@ SUC="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM 
 USU="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM core_usuario' 2> /dev/null || true)"
 [[ "$SUC" =~ ^[0-9]+$ ]] || fallo_comprobacion "no se pudo consultar la base restaurada."
 [ "$SUC" -ge 1 ] || fallo_comprobacion "la base restaurada no tiene sucursales."
+# Época nueva de sincronización (SPEC-SYN-002 §8.9; IT-618): el respaldo vuelve a usar secuencias que el central ya recibió; con la época nueva el
+# central cierra la anterior y un servidor viejo encendido después ya no mezcla sus datos. No usa red; sin enlace con el central no hace nada.
+echo "== Época nueva de sincronización"
+if ! "$CARPETA/comando.sh" nueva-epoca; then
+  echo "AVISO: no se pudo subir la época de sincronización. Hasta hacerlo, el envío al central queda detenido. Córralo a mano: sudo $CARPETA/comando.sh nueva-epoca" >&2
+fi
 echo "Restauración terminada: $SUC sucursal(es) y $USU usuario(s) restaurados; el servicio responde por HTTPS."
+echo "AVISO: el respaldo puede no tener las ventas posteriores a él; los folios siguientes pueden repetir folios ya impresos. Revise el último folio impreso antes de vender."
 echo "Las PCs siguen confiando en la autoridad local (es la misma). Si este equipo tiene otra dirección, actualice el nombre o la IP con que las PCs abren la aplicación."
