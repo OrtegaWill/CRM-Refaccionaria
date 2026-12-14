@@ -108,6 +108,12 @@ import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
+/** Los 422 de la unidad en la venta (SPEC-VEN-004 §5): se corrigen en el selector. */
+const CODIGOS_DE_UNIDAD: ReadonlySet<string> = new Set([
+  'ven.unidad.requerida',
+  'ven.unidad.no_es_del_cliente',
+  'ven.unidad.inactiva',
+]);
 const CORRIGE_LAS_CANTIDADES = 'Corrige las cantidades marcadas antes de continuar.';
 /** La acción del 428 de crédito sin disponible o con vencido (SPEC-FIN-001 §5.1). */
 const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
@@ -644,9 +650,10 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   }
                 </section>
               }
-              @if (puedeElegirUnidad() && carrito.origen()?.modo !== 'conversion') {
+              @if (puedeElegirUnidad()) {
                 @if (carrito.cliente(); as c) {
                   <app-unidad-de-cotizacion
+                    etiqueta="Unidad del cliente"
                     [clienteId]="c.id"
                     [valor]="carrito.unidadId()"
                     (valorChange)="carrito.unidadId.set($event)"
@@ -921,15 +928,30 @@ export class VentaMostrador {
   protected readonly puedeCotizar = computed(
     () => this.cotizacionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
-  /** Elegir la unidad es parte de cotizar; leer las del cliente exige poder consultar terceros. */
-  protected readonly puedeElegirUnidad = computed(
-    () => this.puedeCotizar() && tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar),
+  /**
+   * La unidad viaja con la cotización y con la venta (SPEC-VEN-004); leer las del cliente exige poder consultar terceros.
+   * Basta con eso: quien vende sin cotizar también la elige (IT-612).
+   */
+  protected readonly puedeElegirUnidad = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar),
   );
-  /** El rechazo de la unidad vale solo mientras siga elegida la que se rechazó. */
-  private readonly unidadRechazada = signal<{ id: string; mensaje: string } | null>(null);
+  private readonly selectorDeUnidad = viewChild(UnidadDeCotizacion);
+  /**
+   * El rechazo de la unidad vale solo mientras sigan el mismo cliente y la unidad que se rechazó (`id: null`: se rechazó
+   * no traer ninguna).
+   */
+  private readonly unidadRechazada = signal<{
+    id: string | null;
+    mensaje: string;
+    clienteId?: string;
+  } | null>(null);
   protected readonly errorDeUnidad = computed(() => {
     const r = this.unidadRechazada();
-    return r && r.id === this.carrito.unidadId() ? r.mensaje : null;
+    return r &&
+      r.id === this.carrito.unidadId() &&
+      (r.clienteId === undefined || r.clienteId === this.carrito.cliente()?.id)
+      ? r.mensaje
+      : null;
   });
   private readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
   protected readonly puedeCobrarConAnticipo = computed(
@@ -1810,7 +1832,12 @@ export class VentaMostrador {
       const nombres = new Map(
         r.cotizacion.lineas.map((l) => [l.conceptoId, { codigo: l.codigo, nombre: l.descripcion }]),
       );
-      this.carrito.cargarParaConvertir(r.prep, r.cotizacion.cliente, nombres);
+      this.carrito.cargarParaConvertir(
+        r.prep,
+        r.cotizacion.cliente,
+        nombres,
+        r.cotizacion.unidadId ?? null,
+      );
     } else if (d === 'hoy') this.carrito.cargarConPreciosDeHoy(r.cotizacion);
     this.busqueda()?.enfocar();
   }
@@ -2112,7 +2139,8 @@ export class VentaMostrador {
     void firstResult(ref.cerrado).then(() => {
       // Cerrar el diálogo con la venta registrada es empezar otra; con un envío sin respuesta no se pierde nada.
       if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
-      this.busqueda()?.enfocar();
+      if (this.errorDeUnidad() !== null) this.enfocarUnidad();
+      else this.busqueda()?.enfocar();
     });
   }
 
@@ -2197,7 +2225,34 @@ export class VentaMostrador {
   private async atenderYVolver(totalQueSeVio: number): Promise<void> {
     const faltantes = this.controlador.error()?.codigo === CODIGO_FALTANTE;
     await this.atenderRechazo(totalQueSeVio, false);
-    if (!faltantes) this.volverABusqueda();
+    if (this.errorDeUnidad() !== null) this.enfocarUnidad();
+    else if (!faltantes) this.volverABusqueda();
+  }
+
+  /** Tras el 422 de la unidad el foco va al selector, ya pintado. */
+  private enfocarUnidad(): void {
+    afterNextRender(() => this.selectorDeUnidad()?.enfocar(), { injector: this.inyector });
+  }
+
+  /**
+   * SPEC-VEN-004 §5: la unidad falta, no es del cliente o está inactiva. Nada se registró: el ticket se conserva y el
+   * error se enseña en el selector. Sin permiso de consultar terceros no hay selector (IT-612 D3): se dice en la pantalla.
+   */
+  private atenderUnidad(e: ErrorDeApi): void {
+    this.controlador.cancelarEnvio();
+    if (this.puedeElegirUnidad() && this.carrito.cliente()) {
+      this.errorDeAccion.set(null);
+      this.unidadRechazada.set({
+        id: this.carrito.unidadId(),
+        mensaje: e.mensaje,
+        clienteId: this.carrito.cliente()?.id,
+      });
+      return;
+    }
+    this.errorDeAccion.set({
+      ...e,
+      mensaje: `${e.mensaje} Para elegirla hace falta el permiso «Consultar terceros» (ter.tercero.consultar).`,
+    });
   }
 
   /**
@@ -2216,6 +2271,10 @@ export class VentaMostrador {
       } else {
         await this.carrito.recalcular();
       }
+      return true;
+    }
+    if (CODIGOS_DE_UNIDAD.has(e.codigo)) {
+      this.atenderUnidad(e);
       return true;
     }
     if (e.codigo === CODIGO_FALTANTE) {

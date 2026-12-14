@@ -452,6 +452,9 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'ven.saldo_favor.cliente_no_identificado',
   'ven.saldo_favor.insuficiente',
   'ven.saldo_favor.modulo_no_disponible',
+  'ven.unidad.inactiva',
+  'ven.unidad.no_es_del_cliente',
+  'ven.unidad.requerida',
 ];
 
 /** Mapas que el frontend usa por módulo, con los de los dos módulos de CORE y SYN. */
