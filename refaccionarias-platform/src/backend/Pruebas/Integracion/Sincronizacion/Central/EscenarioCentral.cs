@@ -191,6 +191,10 @@ public sealed class EscenarioCentral : IAsyncDisposable
 
         // La tarea de aplicación (IT-419) no corre sola en las pruebas: cada una llama sus vueltas (las que la quieren la encienden en sus ajustes).
         constructor.Configuration["Plataforma:Sincronizacion:Aplicacion:AplicacionAutomatica"] = "false";
+
+        // Llaves del portal (IT-606): el central no arranca sin ellas. Se generan al correr, nunca literales; una prueba puede quitarlas o cambiarlas en sus ajustes.
+        constructor.Configuration["Plataforma:Portal:LlaveDeSecretos"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        constructor.Configuration["Plataforma:Portal:ClaveAdicional"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         foreach (var (clave, valor) in ajustes ?? new Dictionary<string, string?>())
         {
             constructor.Configuration[clave] = valor;
@@ -199,7 +203,16 @@ public sealed class EscenarioCentral : IAsyncDisposable
         constructor.Services.AddSingleton<IReloj>(relojDelCentral);
         servicios?.Invoke(constructor.Services);
         var aplicacion = AnfitrionCentral.Construir(constructor);
-        await aplicacion.StartAsync();
+        try
+        {
+            await aplicacion.StartAsync();
+        }
+        catch
+        {
+            await aplicacion.DisposeAsync();
+            throw;
+        }
+
         var escenario = new EscenarioCentral(aplicacion, cadena, relojDelCentral);
         foreach (var sql in new[]
         {
