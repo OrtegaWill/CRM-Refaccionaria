@@ -1487,3 +1487,5 @@ Reglas y criterios que deben conservarse al retomar:
 - 09:00: permiso de Ortega para angular.json; IT-635 (web del portal) en revisión. Fusionados 454 y 456. 453: ajustando prueba de línea base.
 - 10:00: fusionados 448, 459 y 460. 455 a Windows. En curso IT-625. Abierto 463 (web del portal).
 - 11:00: IT-625 lista (local, sobre IT-609), en revisión. Escribiendo fichas 636-638.
+- 12:00: IT-625 PASA (local, sobre IT-609). En curso IT-636, 637 y 638.
+- 13:00: abiertos 464 (IT-637) y 465 (IT-636). En curso IT-638.
