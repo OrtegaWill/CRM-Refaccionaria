@@ -61,6 +61,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `core_idempotencia` | `sucursal_id, clave` | NFR-INT-02 |
 | `core_aviso` | `empresa_id, clave_unica` (los nulos no chocan) | SPEC-CORE-003 §8: el mismo hecho no avisa dos veces |
 | `core_aviso_lectura` | `aviso_id, usuario_id` | SPEC-CORE-003 §8: leer es idempotente |
+| `core_licencia` | `organizacion_id, numero`; `activa_organizacion_id` (columna generada: la organización solo si `estado = 'activa'`; `core/0025`) | SPEC-SYN-004 §6: el número solo sube y hay una sola licencia activa por organización (IT-599) |
 | `core_autorizacion` | `clave_pendiente` (columna virtual: huella SHA-256 de empresa, sucursal, solicitante, acción, documento, valor y unidad, solo si `estado = 'pendiente'`; `core/0007`) | BR-CORE-004: una sola solicitud pendiente igual por solicitante; antes de crear la llave, las duplicadas previas pasaron a `vencida` |
 | `com_requisicion`, `com_orden` | `sucursal_id, folio` (`com/0003`, `com/0005`); `com_orden.compra_id` y `com_compra.orden_id` únicos | BR-CORE-006; una orden da una compra a lo más |
 | `com_requisicion_linea`, `com_cotizacion_proveedor_linea`, `com_orden_linea` | `(padre_id, orden)` | Una posición por línea |
@@ -192,6 +193,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | `syn_bandeja_salida` | Alto | **Solo se purgan los enviados** con más de N días. Lo no enviado nunca se borra: en una instalación sin central, la bandeja se conserva completa (DEC-139, que sustituye a DEC-096). Son de 4.6 a 9.5 KB por venta, medidos (SPEC-SYN-002 §12) |
 | `core_idempotencia` | Alto | Purga a las 24 horas, la vigencia de la respuesta guardada (SC-015); lo que impide el duplicado después es el identificador de la terminal, que no caduca |
 | `core_aviso`, `core_aviso_lectura` | Medio | Solo inserción hasta AV2, que purga los leídos por todos y los caducados con un parámetro de la empresa sin valor por omisión (SPEC-CORE-003 §6.5) |
+| `core_licencia`, `core_licencia_tiempo` | Bajo | Sin purga: una fila por licencia instalada y una de tiempo por organización (IT-599). Nivel organización, sin empresa: la licencia se ata a la organización (SPEC-SYN-004 §6) |
 | `core_sesion` | Medio | Purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora |
 | Archivos | Alto con el taller | Compresión de fotografías al subir; alerta de espacio |
 
