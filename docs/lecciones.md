@@ -158,3 +158,4 @@ Al actualizar IT-475 con `main` resolví dos archivos y añadí todo con `git ad
 `instalador/pruebas/probar-respaldo-linux.sh` («alterar el texto no falló en la etiqueta») escribe el byte fijo `0x5a` en la posición alterada: si ya valía `0x5a` (1 de 256, en bytes cifrados aleatorios) no altera nada y la prueba falla. Se relanzó el job. Arreglo pendiente: usar `alterar_byte` (XOR), como las comprobaciones de arriba; revisar la versión `.ps1`.
 
 - 2026-12-13 (IT-598): una mutación restaurada con `git checkout --` borró un cambio sin commit y se reportó como probado. Regla: commit antes de mutar; restaurar desde el commit y volver a correr la prueba.
+- 2026-12-14 (PR 435): PreparadorPruebas.CP_DEMO_305_M9 lee todos los archivos de /tmp y falla con temporales de runc sin permiso. Intermitente: reintentar; corregir la prueba en una ficha que toque herramientas-demo.
