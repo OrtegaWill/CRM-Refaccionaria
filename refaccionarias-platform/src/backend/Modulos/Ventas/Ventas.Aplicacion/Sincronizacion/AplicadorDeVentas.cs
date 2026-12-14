@@ -14,7 +14,7 @@ namespace Plataforma.Ventas.Aplicacion.Sincronizacion;
 /// IT-551). El central copia, no recalcula: cada importe sale del cuerpo del evento. Corre en la transacción que abre SYN; no abre otra ni publica eventos.
 /// <para><b>Idempotente.</b> Un documento, un pago anotado, una cancelación o una devolución que ya están no se repiten, y el documento solo avanza de versión.</para>
 /// <para><b>Campos opcionales</b> (IT-551, DEC-265; sin subir la versión): <c>autorizacionCreditoId</c> en <c>confirmado</c> y <c>pagado</c> y <c>observaciones</c> en <c>cancelado</c> y en la
-/// devolución. Si no vienen, la columna queda nula (o conserva lo que tenía). El desglose de la devolución (<c>aSaldoPendiente</c>, <c>aSaldoFavorAplicado</c>, <c>aAnticipos</c>) sí es
+/// devolución; IT-598 (SPEC-VEN-004 §5): <c>unidadId</c>, <c>unidadIdentificador</c> y <c>unidadDescripcion</c> en <c>confirmado</c>, la copia de la sucursal. Si no vienen, la columna queda nula (o conserva lo que tenía). El desglose de la devolución (<c>aSaldoPendiente</c>, <c>aSaldoFavorAplicado</c>, <c>aAnticipos</c>) sí es
 /// obligatorio: sin él la fila no cuadra y el evento va a revisión.</para>
 /// <para><b>Lo que no viaja</b> queda nulo: <c>observaciones</c> del documento, <c>precio_manual</c> y <c>descuento_regla_id</c> (no son columnas de copia del diccionario §9). <c>huella</c> solo
 /// sirve para el reintento de la terminal en la sucursal: va en ceros. <c>excepcion</c> de una autorización es la de su acción (una acción por excepción, DEC-148).</para>
@@ -145,8 +145,9 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMo
         _ = await sql.EjecutarAsync(
             "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, origen_tipo, origen_id, vendedor_id, turno_id, moneda, precios_con_impuesto, "
             + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, importe_pagado, importe_anticipos, importe_saldo_favor, importe_devuelto, saldo_por_pagar, fecha_local, "
-            + "autorizacion_credito_id, huella, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @estado, @clase, @otipo, @oid, @vendedor, "
-            + "@turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, @pagado, @ant, @favor, @dev, @saldo, @local, @autcred, @huella, @en, @vendedor, @dsp, @version)",
+            + "autorizacion_credito_id, unidad_id, unidad_identificador, unidad_descripcion, huella, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, "
+            + "@nombre, @estado, @clase, @otipo, @oid, @vendedor, @turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, @pagado, @ant, @favor, @dev, @saldo, @local, @autcred, @unidad, @uident, "
+            + "@udesc, @huella, @en, @vendedor, @dsp, @version)",
             ct,
             ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@serie", Texto(c, "folioSerie")), ("@numero", c.GetProperty("folioNumero").GetInt64()), ("@folio", Texto(c, "folio")),
             ("@cli", Id(c, "clienteId")), ("@nombre", Texto(c, "clienteNombre")), ("@estado", Texto(c, "estado")), ("@clase", Texto(c, "clase")),
@@ -155,7 +156,8 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMo
             ("@imp", Numero(c, "impuestos")), ("@total", Numero(c, "total")), ("@acred", c.GetProperty("aCredito").GetBoolean()), ("@cred", Numero(c, "importeACredito")),
             ("@pagado", Numero(c, "importePagado")), ("@ant", Numero(c, "importeAnticipos")), ("@favor", Numero(c, "importeSaldoFavor")), ("@dev", Numero(c, "importeDevuelto")),
             ("@saldo", Numero(c, "saldoPorPagar")), ("@local", DateOnly.ParseExact(Texto(c, "fechaLocal"), "yyyy-MM-dd", CultureInfo.InvariantCulture).ToDateTime(TimeOnly.MinValue)),
-            ("@autcred", IdOpcional(c, "autorizacionCreditoId")), ("@huella", HuellaSinDato), ("@en", creadoEn), ("@dsp", sobre.DispositivoId), ("@version", c.GetProperty("version").GetInt32()));
+            ("@autcred", IdOpcional(c, "autorizacionCreditoId")), ("@unidad", IdOpcional(c, "unidadId")), ("@uident", TextoOpcional(c, "unidadIdentificador")),
+            ("@udesc", TextoOpcional(c, "unidadDescripcion")), ("@huella", HuellaSinDato), ("@en", creadoEn), ("@dsp", sobre.DispositivoId), ("@version", c.GetProperty("version").GetInt32()));
 
         // El número de línea y de impuesto es su posición: el evento las lleva en el orden en que la sucursal las guardó.
         for (var n = 0; n < lineas.Count; n++)

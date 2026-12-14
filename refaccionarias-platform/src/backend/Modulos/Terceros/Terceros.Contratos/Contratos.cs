@@ -14,7 +14,7 @@ public sealed record TerceroResumen(
 
 /// <summary>
 /// Condiciones comerciales de un cliente. El descuento es un dato: que gane el mayor de los descuentos de una línea y que no se sumen
-/// lo decide VEN (regla dura 7). El tope es un porcentaje (DEC-116 punto 11).
+/// lo decide VEN (regla dura 7). El tope es un porcentaje (DEC-116 punto 11). <c>ExigeUnidad</c>: VEN no confirma una venta del cliente sin unidad (SPEC-VEN-004 §7).
 /// </summary>
 public sealed record CondicionesDeCliente(
     Guid TerceroId,
@@ -23,7 +23,8 @@ public sealed record CondicionesDeCliente(
     DateTimeOffset? DescuentoDesde,
     DateTimeOffset? DescuentoHasta,
     decimal? DescuentoTope,
-    Guid? VendedorId);
+    Guid? VendedorId,
+    bool ExigeUnidad = false);
 
 /// <summary>
 /// Terceros para VEN, COM, FIN, CRM y TAL. Un tercero de otra empresa devuelve nulo, igual que uno inexistente. VEN consulta aquí el
