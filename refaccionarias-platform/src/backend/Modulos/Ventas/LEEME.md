@@ -166,3 +166,11 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 - `AplicadorDeCotizaciones`: `ven.cotizacion.creada|actualizada|convertida|vencida|perdida`. `actualizada` reemplaza las líneas; lo convertido toma el mayor; estado y versión solo avanzan.
 - `AplicadorDeAnticipos`: `ven.anticipo.aplicado|regresado` (movimiento y versión del anticipo; no toca el documento).
 - `recibido` y `devuelto`: ver IT-551 arriba.
+
+## Unidad del cliente en el documento (IT-598, SPEC-VEN-004 A)
+- `ConfirmarVentaComando.UnidadId` (opcional); lo aceptan `POST /ven/documentos` y `POST /pos/ventas` (Caja). `ConfirmarVenta.UnidadDeLaVentaAsync`, justo después del cálculo y antes de cualquier efecto: sin unidad y cliente con `CondicionesDeCliente.ExigeUnidad`, 422 `ven.unidad.requerida`; con unidad: público en general, unidad inexistente en la empresa o propietario a `venta.Fecha` (`IUnidades.PropietarioEnAsync`, no el actual) distinto del cliente, 422 `ven.unidad.no_es_del_cliente`; unidad en `baja`, 422 `ven.unidad.inactiva`.
+- Copia (BR-VEN-007, `ven/0015`): `ven_documento.unidad_id`, `unidad_identificador`, `unidad_descripcion`; índice `(empresa_id, unidad_id)` para la consulta por unidad (IT-598 B). El evento `ven.documento.confirmado` lleva `unidadId`, `unidadIdentificador` y `unidadDescripcion` (opcionales, de la copia); `AplicadorDeVentas` los escribe y `LineaBaseDeVentas` los exporta.
+- Huella: `|unidad:{id}` solo cuando viene; las huellas anteriores no cambian. Repetir el `documentoId` con otra unidad es 409.
+- Al convertir una cotización con unidad, el servidor no la hereda: la manda la pantalla (D3). El crédito sigue siendo del cliente (DV2-15).
+- Documento por origen (`CrearDocumentoPorOrigen`) no lleva unidad todavía (IT-598 C).
+- **Pendiente:** `GET /ven/documentos/{id}` aún no devuelve la unidad: hace falta un campo en `DocumentoVentaDetalle` (`Ventas.Contratos/Documentos.cs`, fuera de la reserva de IT-598).

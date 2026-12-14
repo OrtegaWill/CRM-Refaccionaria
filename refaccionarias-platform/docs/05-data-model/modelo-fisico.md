@@ -131,6 +131,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Kardex | `inv_movimiento (concepto_id, almacen_id, creado_en)` |
 | Reservas de un documento | `inv_reserva (origen_tipo, origen_id)` |
 | Documentos de un cliente | `ven_documento (cliente_id, creado_en)` |
+| Documentos de una unidad del cliente | `ven_documento (empresa_id, unidad_id)` (`ven/0015`, IT-598) |
 | Ventas del día | `ven_documento (sucursal_id, creado_en)` |
 | Pagos de un turno | `pos_pago (turno_id)` |
 | Pagos de un documento y reembolsos de un pago | `pos_pago (pagado_tipo, pagado_id)`, `pos_pago (compensa_a_id)` |
