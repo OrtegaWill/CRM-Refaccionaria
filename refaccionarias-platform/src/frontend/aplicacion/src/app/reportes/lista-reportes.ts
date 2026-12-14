@@ -3,9 +3,10 @@ import { Router, RouterLink } from '@angular/router';
 import { ReportesServicio } from '@nucleo/reportes';
 import type { DefinicionDeReporte } from '@nucleo/reportes';
 import { REPORTES_DE_MARGEN, PERMISO_DE_MARGEN } from '@nucleo/reportes';
-import { SesionServicio, tienePermiso } from '@nucleo';
+import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { Aviso, Boton, Campo, EstadoVacio, Esqueleto } from '@ui';
 import { REPORTES_DE_COMPRAS } from './costos-compras';
+import { PanelTaller } from './panel-taller';
 import { PERMISOS_REP, REPORTES_DE_PAGAR } from './permisos';
 
 /** Los grupos en el orden de SPEC-REP-001 §6.1 punto 6; uno nuevo del servidor va al final. */
@@ -28,12 +29,15 @@ export const SIN_REPORTES = 'No tiene reportes asignados. Pídalos a quien admin
  */
 @Component({
   selector: 'app-lista-reportes',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Esqueleto, RouterLink],
+  imports: [Aviso, Boton, Campo, EstadoVacio, Esqueleto, PanelTaller, RouterLink],
   template: `
     <section class="pagina" aria-labelledby="titulo-reportes">
       <header class="encabezado">
         <h2 id="titulo-reportes">Reportes</h2>
       </header>
+      @if (conTaller()) {
+        <app-panel-taller (moduloApagado)="tallerApagado.set(true)" />
+      }
       @if (cargando()) {
         <ui-esqueleto tipo="lineas" [cantidad]="4" texto="Cargando reportes" />
       } @else if (error(); as e) {
@@ -41,12 +45,14 @@ export const SIN_REPORTES = 'No tiene reportes asignados. Pídalos a quien admin
           {{ e }}
           <button uiBoton type="button" (click)="cargar()">Reintentar</button>
         </ui-aviso>
-      } @else if (disponibles().length === 0) {
+      } @else if (disponibles().length === 0 && !conTaller()) {
         <ui-estado-vacio titulo="Sin reportes" [descripcion]="sinReportes" data-sin-reportes>
           <button uiBoton accion type="button" (click)="alInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
-        <ui-campo etiqueta="Buscar un reporte" tipo="search" [(valor)]="busqueda" />
+        @if (disponibles().length > 0) {
+          <ui-campo etiqueta="Buscar un reporte" tipo="search" [(valor)]="busqueda" />
+        }
         @for (g of grupos(); track g.grupo) {
           <section class="grupo" [attr.aria-label]="g.grupo">
             <h3>{{ g.grupo }}</h3>
@@ -60,15 +66,17 @@ export const SIN_REPORTES = 'No tiene reportes asignados. Pídalos a quien admin
             </div>
           </section>
         } @empty {
-          <ui-estado-vacio
-            variante="sin-resultados"
-            titulo="Ningún reporte coincide"
-            descripcion="Cambie lo que escribió en el buscador."
-          >
-            <button uiBoton accion type="button" (click)="busqueda.set('')">
-              Quitar la búsqueda
-            </button>
-          </ui-estado-vacio>
+          @if (disponibles().length > 0) {
+            <ui-estado-vacio
+              variante="sin-resultados"
+              titulo="Ningún reporte coincide"
+              descripcion="Cambie lo que escribió en el buscador."
+            >
+              <button uiBoton accion type="button" (click)="busqueda.set('')">
+                Quitar la búsqueda
+              </button>
+            </ui-estado-vacio>
+          }
         }
       }
     </section>
@@ -80,6 +88,17 @@ export class ListaReportes {
   private readonly api = inject(ReportesServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly router = inject(Router);
+  private readonly banderas = inject(ENTORNO).banderas;
+
+  private readonly tallerApagado = signal(false);
+
+  /** El panel del taller (IT-581): bandera `taller` y permiso; el servidor decide además si el módulo `tal` está. */
+  protected readonly conTaller = computed(
+    () =>
+      !this.tallerApagado() &&
+      this.banderas?.taller === true &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_REP.taller),
+  );
 
   protected readonly sinReportes = SIN_REPORTES;
   protected readonly cargando = signal(true);

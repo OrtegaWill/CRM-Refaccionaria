@@ -259,7 +259,7 @@ public sealed class EjecucionDeReportes(ISucursales sucursalesDeLaEmpresa, Coman
 
 
     /// <summary>Vista consistente y de solo lectura: filas, totales y páginas salen del mismo instante (§6.1 punto 1).</summary>
-    private async Task<T> EnTransaccionDeLecturaAsync<T>(Func<Task<T>> trabajo, CancellationToken cancelacion)
+    internal async Task<T> EnTransaccionDeLecturaAsync<T>(Func<Task<T>> trabajo, CancellationToken cancelacion)
     {
         await sql.EjecutarAsync("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ", cancelacion);
         await sql.EjecutarAsync("START TRANSACTION READ ONLY", cancelacion);

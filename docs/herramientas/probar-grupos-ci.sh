@@ -26,10 +26,11 @@ caso C2-base-de-pruebas TODOS $S/Pruebas/Integracion/Base/FabricaAnfitrion.cs
 caso C2-migracion-core TODOS $M/core/V099__x.sql
 caso C3-ventas "ventas,caja,reportes,fiscal,taller,verificacion" $S/Modulos/Ventas/Ventas.Api/X.cs
 caso C3-caja "caja,reportes" $S/Modulos/Caja/Caja.Api/X.cs
-caso C3-taller "taller" $S/Modulos/Taller/Taller.Api/X.cs
+# IT-581: Reportes consume Taller (Reportes.Aplicacion referencia Taller.Contratos), así que Taller corre también «reportes».
+caso C3-taller "reportes,taller" $S/Modulos/Taller/Taller.Api/X.cs
 # IT-579: Taller tiene su grupo; sus pruebas y su migración lo seleccionan, y lo que no es Taller sigue en «modulos».
 caso IT579-pruebas-taller "taller" $S/Pruebas/Integracion/Taller/XPruebas.cs
-caso IT579-migracion-taller "migraciones y datos,taller" $M/tal/V010__x.sql
+caso IT579-migracion-taller "migraciones y datos,reportes,taller" $M/tal/V010__x.sql
 caso IT579-pruebas-crm "modulos" $S/Pruebas/Integracion/Crm/XPruebas.cs
 # IT-579: «verificar-datos» sigue corriendo con cambios de Inventarios, Finanzas o Ventas.
 caso IT579-verificacion-inventarios "ventas,caja,inventario y compras,reportes,fiscal,automotriz y terceros,taller,verificacion" $S/Modulos/Inventarios/Inventarios.Api/X.cs
@@ -56,7 +57,7 @@ n=$(python3 "$G" --sin-consumidores --archivos - <<<"$S/Modulos/Sincronizacion/X
 [ "$n" = "sincronizacion" ] && echo "pasa  P2-sin-consumidores: $n" || { echo "FALLA P2-sin-consumidores: $n"; fallas=$((fallas+1)); }
 # DEC-242: el grupo de contadores sigue disponible e intacto.
 python3 "$G" --contadores | grep -q "Integracion.Datos.CuentasDeBaseDeDatosPruebas." && echo "pasa  DEC-242 contadores" || { echo "FALLA DEC-242 contadores"; fallas=$((fallas+1)); }
-for m in "todos|16" "|16" "Taller|1" "tal|1" "taller|1" "Compras|2" "pos|2" "caja|1" "Catalogo|10" "Sincronizacion|2"; do
+for m in "todos|16" "|16" "Taller|2" "tal|2" "taller|1" "Compras|2" "pos|2" "caja|1" "Catalogo|10" "Sincronizacion|2"; do
   n=$(python3 "$G" --modulo "${m%%|*}" 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
   [ "$n" = "${m##*|}" ] && echo "pasa  C7-manual «${m%%|*}»: $n grupos" || { echo "FALLA C7-manual «${m%%|*}»: $n"; fallas=$((fallas+1)); }
 done

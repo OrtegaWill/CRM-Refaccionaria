@@ -75,7 +75,7 @@ import { puedeLeerCrm } from './permisos';
             @if (doc.porVencer > 0) {
               <p class="texto" data-documento>
                 {{ doc.titulo }} por vencer: {{ doc.porVencer }}.
-                <a routerLink="/seguimiento/cotizaciones">Ver</a>
+                <a routerLink="/seguimiento/cotizaciones" [queryParams]="{ tipo: doc.tipo }">Ver</a>
               </p>
             }
           }

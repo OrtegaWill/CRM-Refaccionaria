@@ -43,6 +43,9 @@ public interface IDocumentosPorSeguir
     /// <summary>Quien no lo tiene solo ve lo suyo.</summary>
     string PermisoVerTodos { get; }
 
+    /// <summary>Si la tarea programada de CRM crea sus tareas automáticas «por vencer» (SPEC-TAL-005 §8, P3: la fuente que no, se sigue a mano).</summary>
+    bool CreaTareaPorVencer => true;
+
     /// <summary><paramref name="tomar"/> = 0 devuelve solo el total.</summary>
     Task<PaginaDeDocumentosPorSeguir> ListarAsync(AlcanceDeSeguimiento alcance, FiltroDeSeguimiento filtro, int saltar, int tomar, CancellationToken cancelacion);
 

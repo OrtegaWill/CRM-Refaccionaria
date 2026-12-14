@@ -25,8 +25,8 @@ const respuesta = (datos: object[]) => ({
   total: datos.length,
 });
 
-async function montar(permisos = permisosCrm(REGISTRAR), entorno = {}) {
-  const ctl = configurarCrm({}, entorno);
+async function montar(permisos = permisosCrm(REGISTRAR), entorno = {}, consulta = {}) {
+  const ctl = configurarCrm({}, entorno, consulta);
   await conSesion(ctl, permisos);
   const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const f = TestBed.createComponent(Cotizaciones);
@@ -93,7 +93,7 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error]')).toBeNull();
-    expect(m.el.textContent).toContain('No hay cotizaciones por vencer.');
+    expect(m.el.textContent).toContain('No hay nada por seguir.');
   });
 
   it('error: aviso con «Reintentar»; no se pinta como lista vacía', async () => {
@@ -101,7 +101,7 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     m.ctl.expectOne(URL1).flush({}, { status: 500, statusText: 'x' });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error]')).not.toBeNull();
-    expect(m.el.textContent).not.toContain('No hay cotizaciones por vencer.');
+    expect(m.el.textContent).not.toContain('No hay nada por seguir');
   });
 
   it('CRM deshabilitado en pantalla abierta: «El seguimiento no está habilitado.»', async () => {
@@ -134,12 +134,12 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     });
   });
 
-  it('con consultar_todas aparece el filtro de vendedor; sin ella no, ni se piden responsables', async () => {
+  it('con consultar_todas aparece el filtro de responsable; sin ella no, ni se piden responsables', async () => {
     const solo = await montar();
     solo.ctl.expectOne(URL1).flush(respuesta([FILA]));
     await asentar(solo.f);
     solo.ctl.expectNone((r) => r.url === `${CRM}/responsables`);
-    expect(solo.el.textContent).not.toContain('Vendedor');
+    expect(solo.el.textContent).not.toContain('Responsable');
     TestBed.resetTestingModule();
     const todo = await montar(permisosCrm(REGISTRAR, TODAS));
     todo.ctl.expectOne(URL1).flush(respuesta([FILA]));
@@ -147,9 +147,9 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
       .expectOne(`${CRM}/responsables?pagina=1&tamano=20`)
       .flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }], 150));
     await asentar(todo.f);
-    expect(todo.el.textContent).toContain('Vendedor');
-    // El vendedor que no está en la primera página se busca en el servidor.
-    const caja = campoPorEtiqueta(todo.el, 'Buscar vendedor') as HTMLInputElement;
+    expect(todo.el.textContent).toContain('Responsable');
+    // El responsable que no está en la primera página se busca en el servidor.
+    const caja = campoPorEtiqueta(todo.el, 'Buscar responsable') as HTMLInputElement;
     escribir(caja, 'Zoe');
     caja.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await new Promise((r) => setTimeout(r, 400));
@@ -158,7 +158,7 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     expect(busquedas.at(-1)?.request.params.get('q')).toBe('Zoe');
   });
 
-  it('solo con consultar_todas (sin registrar) no hay selector de vendedor ni se piden responsables (IT-078; BR-CORE-003)', async () => {
+  it('solo con consultar_todas (sin registrar) no hay selector de responsable ni se piden responsables (IT-078; BR-CORE-003)', async () => {
     const m = await montar(permisosCrm(TODAS));
     m.ctl.expectOne(URL1).flush(respuesta([FILA]));
     await asentar(m.f);
@@ -204,7 +204,7 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
       );
     radio('Por vencer')?.click();
     await asentar(m.f);
-    radio('Vencidas')?.click();
+    radio('Vencidos')?.click();
     await asentar(m.f);
     const vieja = m.ctl.expectOne(
       `${CRM}/seguimiento?pagina=1&tamano=50&tipo=ven.cotizacion&vista=porVencer`,
@@ -218,6 +218,93 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     await asentar(m.f);
     expect(m.el.textContent).toContain('COT-NUEVA');
     expect(m.el.textContent).not.toContain('COT-VIEJA');
+  });
+
+  it('US-CRM-004, CP-CRM-51: desde un presupuesto rechazado se crea la tarea con el cliente y el documento; no hay «Abrir cotización»', async () => {
+    const m = await montar(permisosCrm(REGISTRAR), { banderas: { cotizaciones: true } });
+    m.ctl.expectOne(URL1).flush({
+      ...respuesta([
+        {
+          ...FILA,
+          tipo: 'tal.presupuesto',
+          id: 'p-1',
+          folio: 'S101 v1',
+          estado: 'rechazada',
+          porVencer: false,
+        },
+      ]),
+      fuentes: [{ tipo: 'tal.presupuesto', titulo: 'Presupuestos de taller' }],
+      tipo: 'tal.presupuesto',
+    });
+    await asentar(m.f);
+    expect(m.el.querySelector('h2')?.textContent).toContain('Presupuestos de taller');
+    expect(m.el.textContent).toContain('Rechazada');
+    expect(boton(m.el, 'Abrir cotización')).toBeNull();
+    expect(boton(m.el, 'Registrar seguimiento')).not.toBeNull();
+    boton(m.el, 'Crear tarea')?.click();
+    await asentar(m.f);
+    expect(capa().textContent).toContain('Ana Pérez');
+    expect(capa().textContent).toContain('S101 v1');
+    expect(capa().querySelector('app-selector-tercero')).toBeNull();
+    m.ctl.match((r) => r.url === `${CRM}/responsables`).forEach((c) => c.flush(pag([])));
+    escribir(campoPorEtiqueta(capa(), 'Asunto de la tarea'), 'Recuperar la venta');
+    escribir(campoPorEtiqueta(capa(), 'Fecha de compromiso'), '2026-12-07');
+    capa().querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await asentar(m.f);
+    const r = m.ctl.expectOne(`${CRM}/tareas`);
+    expect(r.request.body).toEqual({
+      terceroId: 't-1',
+      relacionado: { tipo: 'tal.presupuesto', id: 'p-1' },
+      asunto: 'Recuperar la venta',
+      fechaCompromiso: '2026-12-07',
+    });
+    expect(r.request.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('lo que no vence (recomendaciones) no lleva la columna «Vigencia»; el vacío nombra la fuente', async () => {
+    const m = await montar();
+    const recomendados = {
+      fuentes: [{ tipo: 'tal.recomendacion', titulo: 'Trabajos recomendados' }],
+      tipo: 'tal.recomendacion',
+    };
+    m.ctl.expectOne(URL1).flush({
+      ...respuesta([
+        {
+          ...FILA,
+          tipo: 'tal.recomendacion',
+          id: 'h-1',
+          folio: 'S101 h1',
+          vigenteHasta: null,
+          estado: 'pendiente',
+          porVencer: false,
+        },
+      ]),
+      ...recomendados,
+    });
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('S101 h1');
+    expect(m.el.textContent).not.toContain('Vigencia');
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    TestBed.resetTestingModule();
+    const vacio = await montar();
+    vacio.ctl.expectOne(URL1).flush({ ...respuesta([]), ...recomendados });
+    await asentar(vacio.f);
+    expect(vacio.el.textContent).toContain('No hay nada por seguir en «Trabajos recomendados».');
+  });
+
+  it('IT-580: con `?tipo=` abre esa fuente y no la primera', async () => {
+    const m = await montar(permisosCrm(REGISTRAR), {}, { tipo: 'ven.cotizacion' });
+    m.ctl
+      .expectOne(`${CRM}/seguimiento?pagina=1&tamano=50&tipo=ven.cotizacion&vista=abiertos`)
+      .flush({
+        ...respuesta([FILA]),
+        fuentes: [
+          { tipo: 'tal.presupuesto', titulo: 'Presupuestos de taller' },
+          { tipo: 'ven.cotizacion', titulo: 'Cotizaciones' },
+        ],
+      });
+    await asentar(m.f);
+    expect(m.el.querySelector('h2')?.textContent).toContain('Cotizaciones');
   });
 
   it('axe', async () => {

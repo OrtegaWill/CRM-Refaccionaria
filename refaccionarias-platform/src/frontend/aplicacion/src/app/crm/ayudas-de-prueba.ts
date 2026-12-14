@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { ENTORNO, Entorno, interceptorAutorizacion, interceptorSesion } from '@nucleo';
 import type { FilaDeSeguimiento, Pendientes, Tarea } from '@nucleo/crm';
 import { API, TERMINAL_DE_PRUEBA } from '../../pruebas/aplicacion';
@@ -18,7 +18,11 @@ export const REGISTRAR = 'crm.actividad.registrar';
 export const TODAS = 'crm.actividad.consultar_todas';
 
 /** Configura el módulo con la ruta activada con `data` (lo que la ruta de la pantalla le da). */
-export function configurarCrm(data: Record<string, unknown> = {}, entorno: Partial<Entorno> = {}) {
+export function configurarCrm(
+  data: Record<string, unknown> = {},
+  entorno: Partial<Entorno> = {},
+  consulta: Record<string, string> = {},
+) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -28,7 +32,12 @@ export function configurarCrm(data: Record<string, unknown> = {}, entorno: Parti
       },
       provideHttpClient(withInterceptors([interceptorAutorizacion, interceptorSesion])),
       provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { snapshot: { data, paramMap: new Map() } } },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: { data, paramMap: new Map(), queryParamMap: convertToParamMap(consulta) },
+        },
+      },
     ],
   });
   return TestBed.inject(HttpTestingController);
