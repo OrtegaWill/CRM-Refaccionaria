@@ -56,6 +56,7 @@ public sealed partial class EscrituraCerradaPruebas(MySqlDesechable mysql) : Pru
         "PUT /api/v1/cat/impuestos/{id:guid}",
         "PUT /api/v1/cat/listas-precio/{id:guid}",
         "PUT /api/v1/cat/margenes-minimos",
+        "PUT /api/v1/cat/politicas-precio-sucursal",
         "PUT /api/v1/cat/marcas/{id:guid}",
         "PUT /api/v1/cat/unidades/{id:guid}",
         "PUT /api/v1/core/catalogos/{nombre}/{id:guid}",
@@ -98,8 +99,8 @@ public sealed partial class EscrituraCerradaPruebas(MySqlDesechable mysql) : Pru
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(Cerradas.Order(StringComparer.Ordinal), marcadas);
-        // CP-12: las 21 de CAT siguen cerradas y el alta urgente existe, declarada abierta.
-        Assert.Equal(21, Cerradas.Count(r => r.Contains(" /api/v1/cat/", StringComparison.Ordinal)));
+        // CP-12: las 22 de CAT siguen cerradas (la política de precio de sucursal, IT-596 D3) y el alta urgente existe, declarada abierta.
+        Assert.Equal(22, Cerradas.Count(r => r.Contains(" /api/v1/cat/", StringComparison.Ordinal)));
         var todas = e.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .SelectMany(r => r.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Select(m => m + " /" + r.RoutePattern.RawText!.TrimStart('/')) ?? []).ToList();
         Assert.All(Abiertas, a => Assert.Contains(a, todas));

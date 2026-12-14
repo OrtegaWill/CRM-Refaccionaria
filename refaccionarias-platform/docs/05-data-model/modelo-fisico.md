@@ -105,6 +105,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `com_recepcion`, `com_devolucion`, `com_compra` | `id` (`recepcionId`, `devolucionId`, `compraId`, que genera la terminal) y `sucursal_id, folio_serie, folio_numero` | Un reintento con otra clave responde 409 |
 | `ter_unidad_propietario` | Un propietario vigente por unidad | BR-TER-004 |
 | `cat_concepto` | `empresa_id, codigo` | BR-CAT-001 |
+| `cat_politica_precio_sucursal` | `empresa_id, lista_precio_id, alcance` (generada: la categoría o «lista» si es nula) | SPEC-CAT-002 §4 |
+| `cat_precio_sucursal` | Un abierto y un inicio activo por `sucursal_id, concepto_id, lista_precio_id` (columnas generadas) | SPEC-CAT-002 §4 y §8 |
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
 | `syn_sucursal_enlace` | Un enlace no revocado por sucursal (columna generada `sucursal_vigente`) | SPEC-SYN-002 §6 |
 | `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`) | SPEC-SYN-002 §6 |
@@ -134,6 +136,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Kardex | `inv_movimiento (concepto_id, almacen_id, creado_en)` |
 | Reservas de un documento | `inv_reserva (origen_tipo, origen_id)` |
 | Documentos de un cliente | `ven_documento (cliente_id, creado_en)` |
+| Documentos de una unidad del cliente | `ven_documento (empresa_id, unidad_id)` (`ven/0015`, IT-598) |
 | Ventas del día | `ven_documento (sucursal_id, creado_en)` |
 | Pagos de un turno | `pos_pago (turno_id)` |
 | Pagos de un documento y reembolsos de un pago | `pos_pago (pagado_tipo, pagado_id)`, `pos_pago (compensa_a_id)` |

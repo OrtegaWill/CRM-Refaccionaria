@@ -89,7 +89,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `ter_importacion` | Carga masiva de terceros: archivo, huella, conteos, errores y avance; `simulada`, `aplicada`, `procesando`, `fallida` | S | E1 | construida (`ter/0002`) |
 | `ter_direccion` | Direcciones por tipo | E | E1 | construida (`ter/0001`) |
 | `ter_clasificacion` | Clasificaciones de cliente configurables | E | E1 | construida (`ter/0001`) |
-| `ter_condicion_cliente` | Lista de precios, descuento, vigencia, tope, vendedor | E | E1 | construida (`ter/0001`) |
+| `ter_condicion_cliente` | Lista de precios, descuento, vigencia, tope, vendedor y `exige_unidad` (`ter/0004`, IT-598) | E | E1 | construida (`ter/0001`) |
 | `ter_condicion_proveedor` | Condiciones de pago, plazo, moneda | E | E1 | construida (`ter/0001`) |
 | `ter_tipo_unidad` | Tipos de unidad y su forma de medir el uso | E | E1 | construida (`ter/0001`) |
 | `ter_unidad` | Bien del cliente que se atiende | E | E1 | construida (`ter/0001`) |
@@ -115,8 +115,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `cat_importacion` | Importaciones realizadas y su resultado | E | E1 | construida (`cat/0001`) |
 | `cat_promocion` | Promociones con vigencia | E | V1 | planeado |
 | `cat_atributo_definicion`, `cat_atributo_valor` | Atributos configurables por categoría | E | V1 | planeado |
-| `cat_precio_sucursal` | Excepciones de precio por sucursal; las posee la sucursal y viajan por evento (SPEC-CAT-002 §4, DV2-10; SC-036) | S | V2 | planeado |
-| `cat_politica_precio_sucursal` | Límites de variación del precio de sucursal por lista y categoría; del central, por versión (SPEC-CAT-002 §4, DV2-11; SC-036) | E | V2 | planeado |
+| `cat_precio_sucursal` | Excepciones de precio por sucursal; las posee la sucursal y viajan por evento (SPEC-CAT-002 §4, DV2-10; SC-036) | S | V2 | construida (`cat/0006`, IT-596) |
+| `cat_politica_precio_sucursal` | Límites de variación del precio de sucursal por lista y categoría; del central, por versión (SPEC-CAT-002 §4, DV2-11; SC-036) | E | V2 | construida (`cat/0006`, IT-596) |
 
 ## INV
 
@@ -162,7 +162,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 |---|---|---|---|---|
 | `ven_cotizacion`, `ven_cotizacion_linea` | Cotización con vigencia. La cotización guarda el contexto de la búsqueda, opaco para VEN: `contexto_tipo`, `contexto_id` y `contexto_texto`, las tres nulas o las tres con valor (`ven/0013`, SPEC-VEN-002 §14, IT-201) | S | E1 | construida (`ven/0002`) |
 | `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` | Impuestos y excepciones autorizadas de cada línea de cotización (SC-015) | S | E1 | construida (`ven/0002`) |
-| `ven_documento` | Documento de venta confirmado. Índice del historial del cliente `(empresa_id, sucursal_id, cliente_id, creado_en, id, vendedor_id)` (`ven/0012`, IT-173) | S | E1 | construida (`ven/0001`) |
+| `ven_documento` | Documento de venta confirmado. Índice del historial del cliente `(empresa_id, sucursal_id, cliente_id, creado_en, id, vendedor_id)` (`ven/0012`, IT-173). Unidad del cliente y su copia: `unidad_id`, `unidad_identificador`, `unidad_descripcion` (`ven/0015`, IT-598) | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea` | Líneas con copia de datos y descuento aplicado | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea_impuesto` | Impuestos de cada línea, con su copia (SC-015) | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea_autorizacion` | Excepciones autorizadas de cada línea, hasta tres (SC-015) | S | E1 | construida (`ven/0001`) |

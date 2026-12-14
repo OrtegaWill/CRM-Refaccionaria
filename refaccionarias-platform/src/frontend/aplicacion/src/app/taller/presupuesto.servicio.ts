@@ -81,6 +81,21 @@ export class PresupuestoServicio {
     );
   }
 
+  /** Atiende en `ordenId` una recomendación de otra orden de la misma unidad (SPEC-TAL-002 §6.1; IT-602). */
+  atenderHallazgo(
+    hallazgoId: string,
+    ordenId: string,
+    clave: string,
+  ): Promise<ResultadoApi<HallazgoRespuesta>> {
+    return this.llamar(
+      this.http.post<HallazgoRespuesta>(
+        `${this.entorno.urlApi}/tal/hallazgos/${seg(hallazgoId)}/atender`,
+        { ordenId },
+        conClave(clave),
+      ),
+    );
+  }
+
   // ---- presupuesto ----
 
   versiones(ordenId: string): Promise<ResultadoApi<Elementos<ResumenDePresupuesto>>> {

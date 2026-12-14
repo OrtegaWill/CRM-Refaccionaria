@@ -5,6 +5,7 @@ SPEC-CAT-001. Servidor: `Catalogo.Api`, `Catalogo.Aplicacion` (SQL directo), `Ca
 ## Rutas (`/api/v1/cat`)
 - Conceptos: `GET|POST /conceptos`, `GET|PUT /conceptos/{id}`, `POST /conceptos/{id}/desactivar|reactivar`, `GET /conceptos/{id}/historial`, `GET|POST /conceptos/{id}/equivalencias`, `PUT …/equivalencias/{equivalenciaId}`.
 - Clasificaciones: `GET|POST /categorias|marcas|unidades|impuestos`, `GET|PUT …/{id}`.
+- Precios de sucursal (IT-596): `GET|PUT /politicas-precio-sucursal`, `GET|POST /precios-sucursal`, `POST /precios-sucursal/{id}/cancelar` (abajo).
 - Precios: `GET|POST /listas-precio`, `GET|PUT /listas-precio/{id}`, `GET|POST /precios`, `POST /precios/cambio-masivo`, `POST /precios/{id}/cancelar`, `GET|PUT /margenes-minimos`.
 - Importaciones: `GET|POST /importaciones`, `GET /importaciones/{id}|plantilla` (en segundo plano).
 
@@ -18,7 +19,7 @@ SPEC-CAT-001. Servidor: `Catalogo.Api`, `Catalogo.Aplicacion` (SQL directo), `Ca
 No usa a otro módulo de negocio.
 
 ## Tablas (`database/migrations/cat`)
-`cat_concepto`, `cat_codigo`, `cat_producto_detalle`, `cat_servicio_detalle`, `cat_categoria`, `cat_marca`, `cat_unidad_medida`, `cat_conversion_unidad`, `cat_impuesto`, `cat_concepto_impuesto`, `cat_lista_precio`, `cat_precio`, `cat_margen_minimo`, `cat_equivalencia`, `cat_importacion`.
+`cat_concepto`, `cat_codigo`, `cat_producto_detalle`, `cat_servicio_detalle`, `cat_categoria`, `cat_marca`, `cat_unidad_medida`, `cat_conversion_unidad`, `cat_impuesto`, `cat_concepto_impuesto`, `cat_lista_precio`, `cat_precio`, `cat_politica_precio_sucursal`, `cat_precio_sucursal` (`cat/0006`), `cat_margen_minimo`, `cat_equivalencia`, `cat_importacion`.
 
 ## Orden de bloqueos
 La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, primero la lista compartida (`FOR SHARE`) y después el precio: así lo hacen el alta, el cambio masivo y la importación (que toma las listas que cita su archivo antes de validar y las retiene hasta confirmar), y esperan un cambio de forma en curso para juzgar con la que quede (IT-343). Cancelar bloquea solo el precio (`FOR UPDATE OF p`): no pide la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento (el del filtro de idempotencia o, sin clave, el de `EditarAsync`) rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
@@ -78,3 +79,13 @@ Las 21 escrituras de CAT llevan `.EscrituraDelCentral()` (`Core.Contratos/DatosD
 - Totales de todo el historial: `filas.<lista>`, `importePrecios`, `importePreciosActivos`; sin costo ni margen. Día o rango (conciliación): vacío. La empresa sale de `ISucursales.ListarTodasAsync` (CORE), sin leer sus tablas.
 - El central carga CAT con `CatalogoModulo.RegistrarParaElCentral` (sin `ProcesadorDeImportaciones`).
 - Pruebas: `Pruebas/Integracion/Catalogo/LineaBaseDeCatalogoPruebas` y `Sincronizacion/Central/LineaBaseCatalogoEInventariosPruebas`.
+
+## Precios de sucursal, parte A (IT-596, SPEC-CAT-002 §4, §5, §7 a §9)
+**Sin efecto en ventas todavía (D4):** se guardan, pero `IPrecios` no los usa; la resolución con `origen`, la copia en VEN, «fuera de política», la sección de versión, la línea base y el aplicador del central son de IT-596 B y C. No lo des por entregado.
+- `AdministrarPoliticasDePrecioSucursal` (`Catalogo.Aplicacion/PreciosDeSucursal.cs`): `PUT` con `cat.precio.administrar` (alcance de empresa) y `.EscrituraDelCentral()` (D3: una sucursal enlazada no tiene política, y por eso tampoco precio de sucursal). Una por (empresa, lista, categoría; nula = la lista, llave sobre la columna generada `alcance`). Se edita en su lugar con `version` y bitácora (D2); un campo nulo no cambia. No se siembra ninguna (DP-26).
+- `AdministrarPreciosDeSucursal`: `POST` y cancelar con `cat.precio_sucursal.administrar` (alcance sucursal; semilla Gerente de sucursal y, por la regla de arquitectura de que el rol Administrador de empresa trae todo CAT, también él). La sucursal sale de la sesión; los registros no se editan (cierre de vigencia, como `cat_precio`).
+- Reglas puras en `ReglasDePrecioDeSucursal`: política aplicable (activa, `vigente_desde` alcanzado; la de la categoría gana a la de la lista) y rango `[P×(1+min%), P×(1+max%)]` sobre el precio de empresa vigente en `vigenteDesde`, con mínimo hacia arriba y máximo hacia abajo al centavo (D1); límites incluidos.
+- Errores: 422 `cat.precio_sucursal.sin_politica` (también si no hay precio de empresa vigente: no hay rango), 422 `cat.precio_sucursal.fuera_de_politica` con `rango`, los `cat.precio.*` y 428 bajo el costo (precio sin impuesto, `PrecioNeto`; documento ligado a sucursal, concepto, lista e importe).
+- Orden de bloqueos: lista `FOR SHARE` → política `FOR SHARE` → precio de sucursal abierto `FOR UPDATE`. 409 `core.version_obsoleta` si el abierto cambió mientras se esperaba el bloqueo (se compara con una lectura sin bloqueo previa), si empieza en el mismo instante que el nuevo o por llave repetida. Cancelar bloquea solo el precio.
+- Evento `cat.precio_sucursal.cambiado` (fila completa, sin costo) y bitácora en `cat_precio_sucursal` (`alta`, `cancelacion`) y `cat_politica_precio_sucursal` (`alta`, `cambio`). `autorizacion_id` sin llave foránea a CORE (modelo-logico §8).
+- Pruebas: `Pruebas/Unitarias/Catalogo/ReglasDePrecioDeSucursalPruebas`, `Pruebas/Integracion/Catalogo/PreciosDeSucursalPruebas`.

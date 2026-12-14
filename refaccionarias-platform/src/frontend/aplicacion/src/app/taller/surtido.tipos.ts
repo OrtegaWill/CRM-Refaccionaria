@@ -97,6 +97,32 @@ export interface Devolver {
   readonly nota?: string;
 }
 
+/** `POST /ordenes/{id}/reingresos` (SPEC-TAL-004 §6.1 punto 9): la pieza que vuelve después del cierre. */
+export interface Reingresar {
+  readonly reingresoId: string;
+  readonly lineaId: string;
+  readonly entregaOriginalId: string;
+  readonly cantidad: number;
+  readonly condicion: string;
+  readonly motivo: string;
+  readonly nota?: string;
+  readonly almacenDestinoId?: string;
+  readonly version: number;
+}
+
+export interface Reingreso {
+  readonly reingresoId: string;
+  readonly lineaId: string;
+  readonly movimientoId: string | null;
+  readonly cantidad: number;
+  readonly consumida: number;
+  readonly cobrada: number;
+  readonly devuelta: number;
+  readonly reingresable: number;
+  readonly estadoOrden: string;
+  readonly version: number;
+}
+
 export interface MovimientoDeRefaccion {
   readonly entregaId: string;
   readonly consumida: number;

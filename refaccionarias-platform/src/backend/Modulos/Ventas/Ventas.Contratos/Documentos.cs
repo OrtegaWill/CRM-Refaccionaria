@@ -37,9 +37,12 @@ public sealed record CancelacionDeDocumento(Guid Id, string Motivo, DateTimeOffs
 /// <summary>Lo devuelto de un documento: el importe acumulado y si todas las líneas quedaron devueltas por completo.</summary>
 public sealed record DevueltoDeDocumento(decimal Importe, bool Total);
 
+/// <summary>La unidad del cliente guardada en el documento: la copia de cuando se vendió (SPEC-VEN-004; BR-VEN-007), no la unidad viva de TER.</summary>
+public sealed record UnidadDelDocumento(Guid Id, string Identificador, string Descripcion);
+
 /// <summary>
 /// El documento de venta completo (<c>DocumentoVentaDetalle</c>). <see cref="Estado"/> es <c>confirmado</c> o <c>cancelado</c>; «pendiente de cobro» y «pagado» se derivan del saldo.
-/// <see cref="Clase"/> es <c>principal</c> o <c>complementario</c>. Los pagos no viajan aquí: son de POS.
+/// <see cref="Clase"/> es <c>principal</c> o <c>complementario</c>. Los pagos no viajan aquí: son de POS. <see cref="Unidad"/> es nula sin unidad (IT-598).
 /// </summary>
 public sealed record DocumentoVentaDetalle(
     Guid Id,
@@ -63,7 +66,8 @@ public sealed record DocumentoVentaDetalle(
     CancelacionDeDocumento? Cancelacion,
     DevueltoDeDocumento Devuelto,
     int Version,
-    DateTimeOffset CreadoEn);
+    DateTimeOffset CreadoEn,
+    UnidadDelDocumento? Unidad = null);
 
 /// <summary>
 /// Filtros de los documentos pendientes de cobro. <see cref="CapturadoPor"/> lo usa el corte de caja para su advertencia. <see cref="Desde"/> y <see cref="Hasta"/> son instantes;

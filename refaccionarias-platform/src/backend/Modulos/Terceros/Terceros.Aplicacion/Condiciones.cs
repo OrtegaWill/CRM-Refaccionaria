@@ -8,18 +8,21 @@ namespace Plataforma.Terceros.Aplicacion;
 
 /// <summary>Condiciones de cliente (FR-TER-006). <c>Version</c> en cero significa que aún no se guardan; el tope es un porcentaje (DEC-116 punto 11).</summary>
 public sealed record CondicionDeClienteDto(
-    Guid? ListaPrecioId, decimal? DescuentoPorcentaje, DateTimeOffset? DescuentoDesde, DateTimeOffset? DescuentoHasta, decimal? DescuentoTope, Guid? VendedorId, int Version);
+    Guid? ListaPrecioId, decimal? DescuentoPorcentaje, DateTimeOffset? DescuentoDesde, DateTimeOffset? DescuentoHasta, decimal? DescuentoTope, Guid? VendedorId, int Version, bool ExigeUnidad = false);
 
 public sealed record CondicionDeProveedorDto(string? CondicionesPago, int? PlazoEntregaDias, Guid? MonedaId, int Version);
 
 public sealed record CondicionesDto(CondicionDeClienteDto? Cliente, CondicionDeProveedorDto? Proveedor);
 
 public sealed record PeticionDeCondicionesDeCliente(
-    Guid? ListaPrecioId, decimal? DescuentoPorcentaje, DateTimeOffset? DescuentoDesde, DateTimeOffset? DescuentoHasta, decimal? DescuentoTope, Guid? VendedorId, int? Version);
+    Guid? ListaPrecioId, decimal? DescuentoPorcentaje, DateTimeOffset? DescuentoDesde, DateTimeOffset? DescuentoHasta, decimal? DescuentoTope, Guid? VendedorId, int? Version, bool? ExigeUnidad = null);
 
 public sealed record PeticionDeCondicionesDeProveedor(string? CondicionesPago, int? PlazoEntregaDias, Guid? MonedaId, int? Version);
 
-/// <summary>Cuerpo del <c>PUT</c>: reemplaza el bloque que se envía. <c>Motivo</c> es obligatorio y queda en la bitácora.</summary>
+/// <summary>
+/// Cuerpo del <c>PUT</c>: reemplaza el bloque que se envía. <c>Motivo</c> es obligatorio y queda en la bitácora. Excepción: <c>cliente.exigeUnidad</c> ausente (o nulo)
+/// conserva la marca guardada, para que una pantalla que no lo envía no la apague al editar un descuento (SPEC-VEN-004; IT-598 D2).
+/// </summary>
 public sealed record PeticionDeCondiciones(PeticionDeCondicionesDeCliente? Cliente, PeticionDeCondicionesDeProveedor? Proveedor, string? Motivo);
 
 /// <summary>
@@ -92,21 +95,23 @@ public sealed class AdministrarCondiciones(
                     }
 
                     var origen = Utiles.Origen(sesion, ahora);
+                    var exigeUnidad = cliente.ExigeUnidad ?? antes.Cliente.ExigeUnidad;
                     var valores = new (string, object?)[]
                     {
                         ("@l", cliente.ListaPrecioId), ("@dp", cliente.DescuentoPorcentaje), ("@dd", cliente.DescuentoDesde), ("@dh", cliente.DescuentoHasta), ("@dt", cliente.DescuentoTope), ("@v", cliente.VendedorId),
+                        ("@xu", exigeUnidad),
                     };
                     if (antes.Cliente.Version == 0)
                     {
                         _ = await sql.EjecutarAsync(
-                            "INSERT INTO ter_condicion_cliente (id, empresa_id, tercero_id, lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, "
-                            + Utiles.ColumnasDeCreacion + ") VALUES (@id, @e, @t, @l, @dp, @dd, @dh, @dt, @v, " + Utiles.ValoresDeCreacion + ")",
+                            "INSERT INTO ter_condicion_cliente (id, empresa_id, tercero_id, lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, exige_unidad, "
+                            + Utiles.ColumnasDeCreacion + ") VALUES (@id, @e, @t, @l, @dp, @dd, @dh, @dt, @v, @xu, " + Utiles.ValoresDeCreacion + ")",
                             ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@t", terceroId)).Con(valores));
                     }
                     else
                     {
                         _ = await sql.EjecutarAsync(
-                            "UPDATE ter_condicion_cliente SET lista_precio_id = @l, descuento_porcentaje = @dp, descuento_desde = @dd, descuento_hasta = @dh, descuento_tope = @dt, vendedor_id = @v, "
+                            "UPDATE ter_condicion_cliente SET lista_precio_id = @l, descuento_porcentaje = @dp, descuento_desde = @dd, descuento_hasta = @dh, descuento_tope = @dt, vendedor_id = @v, exige_unidad = @xu, "
                             + Utiles.AsignacionDeCambio + " WHERE tercero_id = @t AND empresa_id = @e",
                             ct, origen.Con(("@t", terceroId), ("@e", sesion.EmpresaId)).Con(valores));
                     }
@@ -227,8 +232,9 @@ public sealed class AdministrarCondiciones(
         if (roles.Contains("cliente"))
         {
             cliente = await sql.PrimeroAsync(
-                "SELECT lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, version FROM ter_condicion_cliente WHERE tercero_id = @t AND empresa_id = @e",
-                l => new CondicionDeClienteDto(Lectura.GuidONulo(l, 0), Lectura.DecimalONulo(l, 1), ComandosSql.FechaONula(l, 2), ComandosSql.FechaONula(l, 3), Lectura.DecimalONulo(l, 4), Lectura.GuidONulo(l, 5), l.GetInt32(6)),
+                "SELECT lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, version, exige_unidad FROM ter_condicion_cliente WHERE tercero_id = @t AND empresa_id = @e",
+                l => new CondicionDeClienteDto(
+                    Lectura.GuidONulo(l, 0), Lectura.DecimalONulo(l, 1), ComandosSql.FechaONula(l, 2), ComandosSql.FechaONula(l, 3), Lectura.DecimalONulo(l, 4), Lectura.GuidONulo(l, 5), l.GetInt32(6), l.GetBoolean(7)),
                 ct, ("@t", terceroId), ("@e", empresaId)) ?? new CondicionDeClienteDto(null, null, null, null, null, null, 0);
         }
 
@@ -252,6 +258,7 @@ public sealed class AdministrarCondiciones(
         ["clienteDescuentoHasta"] = c.Cliente?.DescuentoHasta,
         ["clienteDescuentoTope"] = c.Cliente?.DescuentoTope,
         ["clienteVendedorId"] = c.Cliente?.VendedorId,
+        ["clienteExigeUnidad"] = c.Cliente?.ExigeUnidad,
         ["proveedorCondicionesPago"] = c.Proveedor?.CondicionesPago,
         ["proveedorPlazoEntregaDias"] = c.Proveedor?.PlazoEntregaDias,
         ["proveedorMonedaId"] = c.Proveedor?.MonedaId,

@@ -44,6 +44,27 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     expect(b.el.textContent).toContain('En diagnóstico');
   });
 
+  it('las acciones por línea no salen como «próxima entrega» en el encabezado (IT-605)', async () => {
+    const m = await montar({
+      ...ORDEN,
+      estado: 'enProceso',
+      acciones: [
+        'asignar',
+        'solicitarSurtido',
+        'completarReservas',
+        'entregarRefaccion',
+        'devolverRefaccion',
+        'ajustarRequerido',
+        'sustituir',
+        'cancelarLinea',
+        'registrarActividad',
+        'terminarTrabajo',
+      ],
+    });
+    expect(acciones(m.el)).toEqual(['asignar', 'terminarTrabajo']);
+    expect(m.el.querySelector('[data-accion][disabled]')).toBeNull();
+  });
+
   it('muestra «Sin aceptación» en el encabezado y la recepción guardada', async () => {
     const m = await montar();
     expect(m.el.querySelector('[data-sin-aceptacion]')).not.toBeNull();
