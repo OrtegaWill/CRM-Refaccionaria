@@ -1162,7 +1162,7 @@ De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-13, hasta IT-557); no
 
 Notas de IT-498 e IT-508 (de sus reportes; los códigos, de `ErroresTaller.cs`): cada cambio de línea recalcula el borrador con VEN y guarda copia y totales. Crear versión parte de `recibida` o `en_diagnostico`, y desde `presupuestada` o `rechazada` copia las líneas (IT-508). `POST` de hallazgo y «descartar» comparan `version` solo si viene. Enviar recalcula y exige `totalEsperado`: otro total, 422 `tal.presupuesto.desactualizado` con el cálculo. Estado que no admite la acción: 409 `tal.presupuesto.estado_no_valido`; hallazgo ya presupuestado: 409 `tal.hallazgo.ya_presupuestado`. Descartar: borrador o complementario enviado sin respuesta; el principal enviado, 409.
 
-### Portal central — `/api/v1/portal` (17 rutas; solo en el anfitrión central, IT-586 e IT-614)
+### Portal central — `/api/v1/portal` (18 rutas; solo en el anfitrión central, IT-586, IT-614 e IT-645)
 
 Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); toda escritura con sesión exige la marca en `X-Marca-Portal` (403 `portal.marca.no_valida`). Respuestas con `Cache-Control: no-store`. «contraseña»: basta haber pasado la contraseña; «sesión»: con segundo factor; «reciente»: segundo factor repetido hace poco (403 `portal.sesion.confirmar`). Sin `Idempotency-Key`: ninguna crea un documento de negocio; la invitación es de un solo uso.
 
@@ -1170,6 +1170,7 @@ Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); to
 |---|---|---|---|
 | POST | `/sesiones` | sin sesión (límites por cuenta y origen, 429 `portal.acceso.espera` con `Retry-After`) | No |
 | POST | `/sesiones/segundo-factor` | contraseña (`codigo` TOTP o `codigoRecuperacion`) | No |
+| GET | `/sesiones/actual` | contraseña. 200 `{ marca, nivel, venceEn }`, `nivel` ∈ `contrasena`, `completa`. La marca es HMAC del identificador de sesión (llave HKDF de `ClaveAdicional`): no rota la sesión ni invalida otras pestañas; sesión abierta antes de IT-645, 401 `portal.sesion.requerida` (IT-645) | No |
 | DELETE | `/sesiones/actual` | contraseña | No |
 | GET | `/yo/sesiones` | reciente | No |
 | DELETE | `/yo/sesiones/{id}` | reciente | No |
