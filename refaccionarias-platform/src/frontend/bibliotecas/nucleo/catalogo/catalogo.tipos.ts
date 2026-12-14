@@ -390,3 +390,87 @@ export interface CambioDeEquivalencia {
   readonly activa?: boolean;
   readonly version: number;
 }
+
+// ---- precios de sucursal y su política (IT-600; SPEC-CAT-002 §5) ----
+
+/** Política de precio de sucursal de una lista y, si trae `categoriaId`, de una categoría. Es dato de la empresa. */
+export interface PoliticaDePrecioSucursal {
+  readonly id: string;
+  readonly listaPrecioId: string;
+  readonly categoriaId: string | null;
+  /** Variación mínima y máxima sobre el precio de la empresa, en porcentaje (puede ser negativa). */
+  readonly variacionMinPct: number;
+  readonly variacionMaxPct: number;
+  readonly activa: boolean;
+  readonly vigenteDesde: string;
+  readonly version: number;
+}
+
+/**
+ * Cuerpo del `PUT /cat/politicas-precio-sucursal`: crea o cambia la de (lista, categoría). Al cambiar, `version` es
+ * obligatoria y solo viaja lo que cambió (un campo que no viene no cambia).
+ */
+export interface DatosDePoliticaDePrecioSucursal {
+  readonly listaPrecioId: string;
+  readonly categoriaId?: string;
+  readonly variacionMinPct?: number;
+  readonly variacionMaxPct?: number;
+  readonly activa?: boolean;
+  readonly vigenteDesde?: string;
+  readonly version?: number;
+}
+
+/** Precio de la sucursal de la sesión; nunca se edita: se cierra su vigencia o se cancela si está programado. */
+export interface PrecioDeSucursal {
+  readonly id: string;
+  readonly sucursalId: string;
+  readonly conceptoId: string;
+  readonly listaPrecioId: string;
+  readonly importe: number;
+  readonly impuestoIncluido: boolean;
+  readonly vigenteDesde: string;
+  readonly vigenteHasta: string | null;
+  /** `activo` o `cancelado`. */
+  readonly estado: string;
+  readonly motivo: string;
+  readonly creadoPor: { readonly id: string; readonly nombre: string };
+  readonly creadoEn: string;
+  readonly cancelado: boolean;
+  readonly concepto: { readonly codigo: string; readonly nombre: string };
+}
+
+/** Exige `conceptoId` o `listaPrecioId` (o los dos). */
+export interface ConsultaDePreciosDeSucursal {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly conceptoId?: string | null;
+  readonly listaPrecioId?: string | null;
+  readonly vigenteEn?: string;
+}
+
+/** Cuerpo del alta. Sin `sucursalId`: sale de la sesión (regla dura 4). `autorizacionId` lo agrega el interceptor tras el 428. */
+export interface DatosDePrecioDeSucursal {
+  readonly conceptoId: string;
+  readonly listaPrecioId: string;
+  readonly importe: number;
+  readonly vigenteDesde?: string;
+  readonly motivo: string;
+}
+
+export interface RangoDePrecio {
+  readonly minimo: number;
+  readonly maximo: number;
+}
+
+/** Como la respuesta de `POST /cat/precios`, más el precio de la empresa y el rango con que se juzgó. */
+export interface RespuestaDePrecioDeSucursal {
+  readonly precio: PrecioDeSucursal;
+  readonly anterior: {
+    readonly id: string;
+    readonly importe: number;
+    readonly vigenteHasta: string | null;
+  } | null;
+  readonly advertencias: readonly AdvertenciaDePrecio[];
+  readonly precioEmpresa: number;
+  readonly rango: RangoDePrecio;
+}
