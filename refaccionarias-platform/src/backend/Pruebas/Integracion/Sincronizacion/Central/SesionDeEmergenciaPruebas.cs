@@ -255,6 +255,12 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(2, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'rechazar' AND valores_nuevos LIKE '%sin_permiso%'"));
         Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM core_sesion_emergencia WHERE usuario_id = {Bin(CajeroId)} AND dispositivo_id = {Bin(m.Pc.Id)}"));
         Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'abrir'"));
+
+        // Mutación 1: con la emergencia ya cerrada no hay desafío de emergencia ni sesión.
+        _ = await e.Central.EjecutarSqlAsync("UPDATE syn_emergencia SET estado = 'cerrada'");
+        Assert.Null(await DesafioAsync(e, m.Pc.Id, "10.0.7.1"));
+        var trasCerrar = (await EnCentralAsync(e, p => p.GetRequiredService<EmitirDesafio>().EjecutarAsync(m.Pc.Id, "10.0.7.2", CancellationToken.None))).Valor.Desafio!.Desafio;
+        Assert.False((await SesionAsync(e, new PruebaDePosesion(m.Pc.Id.ToString(), trasCerrar, m.Pc.Firmar(trasCerrar)), Cajero, Credencial, "10.0.7.2")).Valor.Aceptada);
     }
 
     [Fact(Timeout = 300_000)]
