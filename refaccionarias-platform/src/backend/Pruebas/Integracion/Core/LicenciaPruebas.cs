@@ -105,6 +105,15 @@ public sealed class LicenciaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         return archivo[..i] + (archivo[i] == 'A' ? 'B' : 'A') + archivo[(i + 1)..];
     }
 
+    /// <summary>El mismo archivo con otro documento y la firma original: lo que haría quien edita la base.</summary>
+    private static string ConOtroDocumento(string archivo, string documento)
+    {
+        const string Marca = "\"documento\":\"";
+        var inicio = archivo.IndexOf(Marca, StringComparison.Ordinal) + Marca.Length;
+        var fin = archivo.IndexOf('"', inicio);
+        return archivo[..inicio] + Base64Url.EncodeToString(Encoding.UTF8.GetBytes(documento)) + archivo[fin..];
+    }
+
     private static async Task<RespuestaHttp> EnviarArchivoAsync(EscenarioDeSesion e, string ruta, string? token, string archivo)
     {
         using var peticion = new HttpRequestMessage(HttpMethod.Post, ruta) { Content = new StringContent(archivo, Encoding.UTF8, "application/json") };
@@ -241,8 +250,9 @@ public sealed class LicenciaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal(1, await e.ContarAsync("core_licencia", "numero = 8 AND estado = 'activa'"));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'licencia' AND JSON_EXTRACT(valores_anteriores, '$.numero') = 7 AND JSON_EXTRACT(valores_nuevos, '$.numero') = 8"));
 
-        // Alguien edita el archivo guardado de la 8 para darse más PCs: ya no verifica y rige la 7.
-        await e.EjecutarAsync("UPDATE core_licencia SET archivo = REPLACE(archivo, SUBSTRING(archivo, 31, 1), IF(SUBSTRING(archivo, 31, 1) = 'A', 'B', 'A')) WHERE numero = 8");
+        // Alguien edita el archivo guardado de la 8 para darse más PCs (otro documento, misma firma): ya no verifica y rige la 7.
+        var guardado = await e.ConsultarEscalarAsync<string>("SELECT archivo FROM core_licencia WHERE numero = 8");
+        await e.EjecutarAsync($"UPDATE core_licencia SET archivo = '{ConOtroDocumento(guardado, Documento(8, derechos: Derechos(pcs: 99)))}' WHERE numero = 8");
         var conLaAnterior = Cuerpo(await e.ObtenerAsync(Ruta, admin));
         Assert.Equal(7, conLaAnterior.GetProperty("numero").GetInt64());
         Assert.Equal(3, Derecho(conLaAnterior, "pcs", "organizacion").GetProperty("valor").GetInt32());
