@@ -60,6 +60,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `core_idempotencia` | `sucursal_id, clave` | NFR-INT-02 |
 | `core_aviso` | `empresa_id, clave_unica` (los nulos no chocan) | SPEC-CORE-003 §8: el mismo hecho no avisa dos veces |
 | `core_aviso_lectura` | `aviso_id, usuario_id` | SPEC-CORE-003 §8: leer es idempotente |
+| `core_licencia` | `organizacion_id, numero`; `activa_organizacion_id` (columna generada: la organización solo si `estado = 'activa'`; `core/0025`) | SPEC-SYN-004 §6: el número solo sube y hay una sola licencia activa por organización (IT-599) |
 | `core_autorizacion` | `clave_pendiente` (columna virtual: huella SHA-256 de empresa, sucursal, solicitante, acción, documento, valor y unidad, solo si `estado = 'pendiente'`; `core/0007`) | BR-CORE-004: una sola solicitud pendiente igual por solicitante; antes de crear la llave, las duplicadas previas pasaron a `vencida` |
 | `com_requisicion`, `com_orden` | `sucursal_id, folio` (`com/0003`, `com/0005`); `com_orden.compra_id` y `com_compra.orden_id` únicos | BR-CORE-006; una orden da una compra a lo más |
 | `com_requisicion_linea`, `com_cotizacion_proveedor_linea`, `com_orden_linea` | `(padre_id, orden)` | Una posición por línea |
@@ -168,7 +169,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 ## 6. Auditoría en la base
 
 - Columnas de origen y cambio en cada tabla (`modelo-logico.md` §1).
-- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora` y `syn_bandeja_salida`. De esta última, la aplicación sí puede borrar lo ya enviado con secuencia ≤ `purgable_hasta`, porque la purga corre con ella (DEC-139), y desde la sincronización (V1, IT-411, DEC-243) puede actualizarla, porque el envío al central corre con la misma cuenta y marca lo confirmado: el privilegio es de tabla (la declaración no da privilegios por columna) y una prueba de arquitectura vigila que el código solo cambie `estado` y `enviado_en`; el cuerpo, la secuencia, el tipo y la identidad del evento no se reescriben. La estructura la cambia otra cuenta, la de migrar, y los privilegios de operar se conceden tabla por tabla (IT-055).
+- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora`, `core_intento_de_acceso` (portal, IT-586) y `syn_bandeja_salida`. De esta última, la aplicación sí puede borrar lo ya enviado con secuencia ≤ `purgable_hasta`, porque la purga corre con ella (DEC-139), y desde la sincronización (V1, IT-411, DEC-243) puede actualizarla, porque el envío al central corre con la misma cuenta y marca lo confirmado: el privilegio es de tabla (la declaración no da privilegios por columna) y una prueba de arquitectura vigila que el código solo cambie `estado` y `enviado_en`; el cuerpo, la secuencia, el tipo y la identidad del evento no se reescriben. La estructura la cambia otra cuenta, la de migrar, y los privilegios de operar se conceden tabla por tabla (IT-055).
 - No se usan disparadores para la bitácora: el registro lo hace la aplicación en la misma transacción, donde conoce al usuario y a la terminal.
 
 ## 7. Concurrencia
@@ -191,6 +192,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | `syn_bandeja_salida` | Alto | **Solo se purgan los enviados** con más de N días. Lo no enviado nunca se borra: en una instalación sin central, la bandeja se conserva completa (DEC-139, que sustituye a DEC-096). Son de 4.6 a 9.5 KB por venta, medidos (SPEC-SYN-002 §12) |
 | `core_idempotencia` | Alto | Purga a las 24 horas, la vigencia de la respuesta guardada (SC-015); lo que impide el duplicado después es el identificador de la terminal, que no caduca |
 | `core_aviso`, `core_aviso_lectura` | Medio | Solo inserción hasta AV2, que purga los leídos por todos y los caducados con un parámetro de la empresa sin valor por omisión (SPEC-CORE-003 §6.5) |
+| `core_licencia`, `core_licencia_tiempo` | Bajo | Sin purga: una fila por licencia instalada y una de tiempo por organización (IT-599). Nivel organización, sin empresa: la licencia se ata a la organización (SPEC-SYN-004 §6) |
 | `core_sesion` | Medio | Purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora |
 | Archivos | Alto con el taller | Compresión de fotografías al subir; alerta de espacio |
 
