@@ -93,7 +93,8 @@ public sealed class RecepcionDeEventosPruebas(MySqlDesechable mysql) : PruebaDeI
         var (_, token, servidor) = await c.EnlaceConTokenAsync(S1);
         using var _servidor = servidor;
 
-        var r = await c.ConTokenAsync("eventos", token, Lote(1, 2, s => Sobre(s, epoca: 2), epoca: 2));
+        // IT-618: la vigente más uno se adopta (restauración, §8.9); un salto de dos épocas sigue siendo 409.
+        var r = await c.ConTokenAsync("eventos", token, Lote(1, 2, s => Sobre(s, epoca: 3), epoca: 3));
 
         Assert.Equal(HttpStatusCode.Conflict, r.Estado);
         Assert.Equal("syn.lote.epoca", r.Cuerpo.GetProperty("codigo").GetString());
