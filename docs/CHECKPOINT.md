@@ -1449,3 +1449,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 22:00: fusionados 426 (guion demo E2). 427 (botón terminar trabajo, no está en el instalador 2026.12.13.1), 424 y 425 en CI. IT-586 pasa revisión, espera a 424. IT-596 en revisión. Pendiente de ficha: pantallas de cancelar mano de obra/actividad, corregir tramo, atender hallazgo y reingreso; `OrdenDetalle.acciones` sin terminarTrabajo (SPEC-TAL-003 §10).
 - 22:10: PR 427 (terminar trabajo), 429 (pantallas taller, depende de 427), 424, 425 y 428 en CI. IT-603 en reserva (tras 425 y 428).
 - 23:10: fusionados 424 y 427. En CI: 429, 425, 428, 431 (portal), 432 (acciones de la orden; incluye 430, fusionar 432 y no el 430 solo). En curso IT-599 e IT-603. Reserva: IT-597, 600, 606.
+- 00:05 (14-dic): IT-603 pasa revisión (subir tras 428). IT-599 en revisión; IT-597 en curso sobre IT-603+599.
