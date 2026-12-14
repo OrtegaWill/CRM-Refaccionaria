@@ -49,6 +49,12 @@ internal sealed partial class TareaDeEnvio(IServiceScopeFactory alcances, SenalD
                             _ = await alcance.ServiceProvider.GetRequiredService<EjecutarOrdenesDelCentral>().EjecutarAsync(detener);
                             _ = await alcance.ServiceProvider.GetRequiredService<BajarCambios>().EjecutarAsync(detener);
                         }
+
+                        // PCs al central (IT-647): una sola vez por enlace, tras un latido correcto y antes de enviar, para que viajen en este envío.
+                        if (latido == VueltaDelEnlace.Enviada)
+                        {
+                            _ = await alcance.ServiceProvider.GetRequiredService<ReenviarPcs>().EjecutarAsync(detener);
+                        }
                     }
 
                     _ = await alcance.ServiceProvider.GetRequiredService<EnviarAlCentral>().EjecutarAsync(detener);
