@@ -105,3 +105,9 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - Las opciones de técnico y bahía salen de las tarjetas vistas: `GET /tecnicos` y `/bahias` piden `tal.asignacion.administrar`.
 - `expediente-contenido.ts` se usa en su ruta, y en la recepción dentro del asistente y sin enlaces (no se pierde lo capturado). La ficha enlaza a él y explica el 404 de una orden de otra sucursal.
 - `totalAutorizado` solo con `tal.importe.consultar`.
+
+## Terminar el trabajo (IT-601; SPEC-TAL-003 §6.1 punto 8, transición 12)
+
+- Botón «Terminar el trabajo» en las acciones de la ficha: `POST /tal/ordenes/{id}/terminar-trabajo` `{ version }` (`ActividadesServicio.terminarTrabajo`), lógica en `terminar-trabajo.ts` con `IntentoLogico` (sin red se repite la misma clave).
+- El servidor aún no manda `terminarTrabajo` en `acciones` (SPEC §10 lo pide): mientras, la ficha lo agrega en `enProceso` con `tal.actividad.registrar`. Si llega en `acciones`, sale una sola vez.
+- Sin diálogo (no es irreversible: calidad «No pasa» regresa la orden). El 422 `tal.orden.trabajo_incompleto` enseña cada condición de `detalle`; tras cualquier error se relee la orden. Solo escritorio y tableta, como el resto de la ficha.

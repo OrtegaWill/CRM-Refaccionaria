@@ -58,6 +58,11 @@ public static class ErroresSincronizacion
     public const string CodigoVersionResumenDistinto = "syn.version.resumen_distinto";
     public const string CodigoVersionNoValida = "syn.version.no_valida";
     public const string CodigoVersionActivacionFallida = "syn.version.activacion_fallida";
+    public const string CodigoOrdenNoPermitida = "syn.orden.no_permitida";
+    public const string CodigoOrdenNoExiste = "syn.orden.no_existe";
+    public const string CodigoOrdenYaResuelta = "syn.orden.ya_resuelta";
+    public const string CodigoResultadoDeOrdenNoValido = "syn.orden.resultado_no_valido";
+    public const string CodigoCambiosNoValidos = "syn.cambios.consulta_no_valida";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -209,4 +214,19 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla VersionNoExiste() =>
         new(CodigoVersionNoExiste, "La versión no existe o no es de la empresa (SPEC-SYN-002 §8.5).");
+
+    public static ErrorRegla OrdenNoPermitida() =>
+        new(CodigoOrdenNoPermitida, "La orden no está en la lista cerrada o su cuerpo no es válido; no hay orden que ejecute texto, SQL ni archivos (SPEC-SYN-002 §10).");
+
+    public static ErrorRegla OrdenNoExiste() =>
+        new(CodigoOrdenNoExiste, "La orden no existe o es de otra sucursal (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla OrdenYaResuelta() =>
+        new(CodigoOrdenYaResuelta, "La orden ya tiene otro resultado (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla ResultadoDeOrdenNoValido() =>
+        new(CodigoResultadoDeOrdenNoValido, "El resultado de una orden es 'ejecutada', 'rechazada' o 'vencida', con detalle de hasta 500 caracteres (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla CambiosNoValidos() =>
+        new(CodigoCambiosNoValidos, "La descarga de cambios pide 'desde' de 0 en adelante y 'limite' dentro del tope (SPEC-SYN-002 §7.1, §8.8).");
 }

@@ -116,6 +116,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `syn_linea_base` | `abierta_sucursal` (generada: una `preparada` o `abierta` por sucursal) | SPEC-SYN-002 §8.6 |
 | `syn_linea_base_parte` | `linea_base_id, numero` | SPEC-SYN-002 §8.6 paso 4 |
 | `syn_conciliacion` | `sucursal_id, dia, modulo` (una por día y módulo; se actualiza al repetir) | SPEC-SYN-002 §8.10 |
+| `syn_cambio` | `sucursal_id, cursor_cambio` (cursor consecutivo por sucursal destino, de `syn_cambio_contador` bloqueado) | SPEC-SYN-002 §8.8 |
+| `syn_orden_recibida` | `id` (el de la orden en el central: se guarda y ejecuta una sola vez) | SPEC-SYN-002 §10 |
 | `syn_codigo_enlace`, `syn_desafio_enlace`, `syn_token_enlace` | `resumen` (SHA-256; el secreto en claro nunca se guarda) | SPEC-SYN-002 §10 |
 
 Donde la unicidad es condicional ("un turno abierto por caja") y MySQL no ofrece índice único parcial, se usa una columna generada que vale la llave cuando la condición se cumple y nulo cuando no; los nulos no chocan.

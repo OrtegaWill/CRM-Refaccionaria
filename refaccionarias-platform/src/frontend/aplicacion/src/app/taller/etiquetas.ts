@@ -39,6 +39,7 @@ const ACCIONES: Readonly<Record<string, string>> = {
   entregar: 'Entregar la unidad',
   cobroComplementario: 'Cobro complementario',
   crearPresupuesto: 'Crear presupuesto',
+  terminarTrabajo: 'Terminar el trabajo',
 };
 export const ACTIVIDAD_TEXTO: Readonly<Record<string, string>> = {
   pendiente: 'Pendiente',

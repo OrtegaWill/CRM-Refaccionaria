@@ -16,6 +16,7 @@ import type {
   MiActividad,
   Referencia,
   Tecnico,
+  TrabajoTerminado,
 } from './actividades.tipos';
 
 const seg = encodeURIComponent;
@@ -101,6 +102,15 @@ export class ActividadesServicio {
     clave: string,
   ) {
     return this.escribir<ActividadRespuesta>(`${this.orden(ordenId)}/incidencias`, d, clave);
+  }
+
+  /** Transición 12: `en_proceso` → `en_control_calidad` (IT-601). El cuerpo es solo la versión de la orden. */
+  terminarTrabajo(ordenId: string, version: number, clave: string) {
+    return this.escribir<TrabajoTerminado>(
+      `${this.orden(ordenId)}/terminar-trabajo`,
+      { version },
+      clave,
+    );
   }
 
   /** Usuarios que pueden darse de alta como técnicos (IT-567); no requiere permisos de CORE. */

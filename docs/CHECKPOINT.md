@@ -1447,3 +1447,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 20:30: fusionados 421 (grupo lento partido) y 422 (recorridos del taller). 423 (datos demo) marcando listo. Paquete F (IT-584+585) en curso.
 - 21:25: fusionado 423. IT-598 revisión ciclo 1 NO PASA (GET sin unidad), devuelta. 424 en corrección de prueba de esquema.
 - 22:00: fusionados 426 (guion demo E2). 427 (botón terminar trabajo, no está en el instalador 2026.12.13.1), 424 y 425 en CI. IT-586 pasa revisión, espera a 424. IT-596 en revisión. Pendiente de ficha: pantallas de cancelar mano de obra/actividad, corregir tramo, atender hallazgo y reingreso; `OrdenDetalle.acciones` sin terminarTrabajo (SPEC-TAL-003 §10).
+- 22:10: PR 427 (terminar trabajo), 429 (pantallas taller, depende de 427), 424, 425 y 428 en CI. IT-603 en reserva (tras 425 y 428).
