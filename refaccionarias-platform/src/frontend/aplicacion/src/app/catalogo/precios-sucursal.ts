@@ -26,7 +26,9 @@ import {
   ColumnaTabla,
   FilasServicio,
   InterruptorFilas,
+  OpcionSegmentada,
   OpcionSelector,
+  Segmentado,
   Selector,
   Tabla,
   recargarAlCambiarTamano,
@@ -39,7 +41,14 @@ import {
   DatosDeFormularioDePrecioDeSucursal,
   PrecioSucursalFormulario,
 } from './precio-sucursal-formulario';
+import { FueraDePolitica } from './fuera-de-politica';
 import { SelectorConcepto } from './selector-concepto';
+
+type Vista = 'historial' | 'fuera';
+const VISTAS: OpcionSegmentada<Vista>[] = [
+  { valor: 'historial', etiqueta: 'Historial' },
+  { valor: 'fuera', etiqueta: 'Fuera de política' },
+];
 
 export type EstadoDePrecioDeSucursal = 'vigente' | 'programado' | 'cerrado' | 'cancelado';
 
@@ -81,8 +90,10 @@ const TONO = {
     Aviso,
     Boton,
     EstadoVacio,
+    FueraDePolitica,
     Insignia,
     PiePaginacion,
+    Segmentado,
     SelectorConcepto,
     Selector,
     Tabla,
@@ -104,6 +115,18 @@ const TONO = {
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
+        @if (puedeAdministrar()) {
+          <ui-segmentado
+            etiqueta="Vista"
+            [opciones]="vistas"
+            [valor]="vista()"
+            (valorChange)="vista.set($event ?? 'historial')"
+          />
+        }
+      }
+      @if (verFuera()) {
+        <app-fuera-de-politica [listas]="listas()" />
+      } @else if (!sinPermiso()) {
         <div class="rejilla">
           <ui-selector
             etiqueta="Lista de precios"
@@ -207,7 +230,13 @@ export class PreciosDeSucursal {
     tienePermiso(this.sesion.permisos(), PERMISOS_CAT.administrarPrecioSucursal),
   );
 
-  private readonly listas = signal<readonly ListaDePrecios[]>([]);
+  protected readonly vistas = VISTAS;
+  protected readonly vista = signal<Vista>('historial');
+  /** Solo con `cat.precio_sucursal.administrar` (IT-622). */
+  protected readonly verFuera = computed(
+    () => this.puedeVer() && this.puedeAdministrar() && this.vista() === 'fuera',
+  );
+  protected readonly listas = signal<readonly ListaDePrecios[]>([]);
   protected readonly opcionesListas = computed<OpcionSelector[]>(() =>
     this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
   );
