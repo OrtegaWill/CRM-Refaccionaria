@@ -18,7 +18,7 @@ internal static class RutasDeConsumos
     private const string ConsultarVentas = "rep.ventas.consultar";
 
     public static void Mapear(IEndpointRouteBuilder grupo) =>
-        grupo.MapGet("/consumos-por-unidad", ListarAsync).ConSesion().LecturaHistorica(); // el permiso es de REP: lo comprueba la ruta, como GET /ven/documentos
+        grupo.MapGet("/consumos-por-unidad", ListarAsync).ConSesion(); // el permiso es de REP: lo comprueba la ruta, como GET /ven/documentos. Sin lectura histórica: DEC-212 no la cubre
 
     private static async Task<IResult> ListarAsync(HttpContext http, IPermisos permisos, ConsultarConsumosPorUnidad consulta, CancellationToken ct)
     {
