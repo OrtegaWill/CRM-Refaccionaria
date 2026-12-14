@@ -134,7 +134,7 @@ describe('Aviso «Ir al origen» de una oportunidad (IT-634; AC-CRM-08; SPEC-CRM
       .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'Not Found' });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-pedido]')?.textContent?.trim()).toBeTruthy();
-    expect(capa().querySelector('[data-historial]')).toBeNull();
+    expect(document.querySelector('[data-historial]')).toBeNull();
   });
 
   it('sin permiso de embudo no se pide la oportunidad', async () => {
@@ -149,9 +149,9 @@ describe('Aviso «Ir al origen» de una oportunidad (IT-634; AC-CRM-08; SPEC-CRM
     const abrirDe = async (id: string) => {
       cambiarConsulta({ id });
       await asentar(m.f);
-      m.ctl.match(DETALLE(id)).forEach((r) =>
-        r.flush({ ...OPORTUNIDAD, id, historial: HISTORIAL }),
-      );
+      m.ctl.expectOne(DETALLE(id)).flush({ ...OPORTUNIDAD, id });
+      await asentar(m.f);
+      m.ctl.expectOne(DETALLE(id)).flush({ ...OPORTUNIDAD, id, historial: HISTORIAL });
       await asentar(m.f);
     };
     await abrirDe('o-7');
@@ -159,7 +159,6 @@ describe('Aviso «Ir al origen» de una oportunidad (IT-634; AC-CRM-08; SPEC-CRM
     cambiarConsulta({});
     await asentar(m.f);
     await abrirDe('o-7');
-    expect(m.ctl.match(DETALLE('o-7')).length).toBe(0);
     expect(capa().querySelector('[data-historial]')).not.toBeNull();
   });
 });

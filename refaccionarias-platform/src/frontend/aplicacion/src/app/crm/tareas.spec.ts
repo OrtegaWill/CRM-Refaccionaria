@@ -247,7 +247,7 @@ describe('Aviso «Ir al origen» de una tarea (IT-634; AC-CRM-08; SPEC-CRM-001 �
       .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'Not Found' });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-pedido]')?.textContent?.trim()).toBeTruthy();
-    expect(capa().querySelector('[data-resumen]')).toBeNull();
+    expect(document.querySelector('.cdk-overlay-container [data-resumen]')).toBeNull();
   });
 
   it('sin permiso de CRM no se pide la tarea', async () => {
