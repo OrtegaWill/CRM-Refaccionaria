@@ -1506,3 +1506,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 04:00: fusionados 471 y 473. En curso 646, 647 y 648. En CI 474, 475 y 476.
 - 05:00: abiertos 477 (IT-647) y 478 (IT-646), revisados. Lanzada 645; sigue 648.
 - 06:00: 474, 475 y 476 a Windows. En CI además 477, 478 y 479. Sigue 645.
+- 07:00: abierto 480 (IT-645, revisada). Hueco menor sin ficha: probar que la llave de la marca del portal es la derivada (MarcaDelPortal.Derivar).
