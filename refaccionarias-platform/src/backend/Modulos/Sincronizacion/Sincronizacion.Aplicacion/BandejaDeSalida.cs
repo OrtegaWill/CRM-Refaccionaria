@@ -98,11 +98,11 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
         foreach (var grupo in _acumulados.GroupBy(e => e.SucursalId).OrderBy(g => g.Key))
         {
             var eventos = grupo.ToList();
-            var ultima = await ReservarSecuenciasAsync(grupo.Key, eventos.Count, cancelacion);
+            var (ultima, epoca) = await ReservarSecuenciasAsync(grupo.Key, eventos.Count, cancelacion);
             var secuencia = ultima - eventos.Count;
             foreach (var lote in eventos.Chunk(EventosPorInsercion))
             {
-                secuencia = await InsertarAsync(lote, secuencia, operacionId, cancelacion);
+                secuencia = await InsertarAsync(lote, secuencia, epoca, operacionId, cancelacion);
             }
         }
     }
@@ -120,8 +120,11 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
         _escrita = false;
     }
 
-    /// <returns>La última secuencia reservada: las <paramref name="cuantas"/> anteriores, hasta ella, son de esta operación.</returns>
-    private async Task<long> ReservarSecuenciasAsync(Guid sucursalId, int cuantas, CancellationToken cancelacion)
+    /// <returns>
+    /// La última secuencia reservada (las <paramref name="cuantas"/> anteriores, hasta ella, son de esta operación) y la época del contador: el evento nace
+    /// en ella (SPEC-SYN-002 §8.9; IT-618), y tras restaurar un respaldo es la que dejó el comando <c>nueva-epoca</c>.
+    /// </returns>
+    private async Task<(long Ultima, int Epoca)> ReservarSecuenciasAsync(Guid sucursalId, int cuantas, CancellationToken cancelacion)
     {
         // La fila del contador se crea la primera vez, en una transacción propia que se confirma de inmediato: crearla dentro de la
         // transacción de la operación hace que dos primeras publicaciones simultáneas se interbloqueen. Con la fila ya creada, la
@@ -141,18 +144,17 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
 
         _ = await sql.EjecutarAsync(
             "UPDATE syn_bandeja_contador SET ultima_secuencia = ultima_secuencia + @n WHERE sucursal_id = @s", cancelacion, ("@n", cuantas), ("@s", sucursalId));
-        return Convert.ToInt64(
-            await sql.EscalarAsync("SELECT ultima_secuencia FROM syn_bandeja_contador WHERE sucursal_id = @s", cancelacion, ("@s", sucursalId)),
-            System.Globalization.CultureInfo.InvariantCulture);
+        return (await sql.ListarAsync(
+            "SELECT ultima_secuencia, epoca FROM syn_bandeja_contador WHERE sucursal_id = @s", l => (l.GetInt64(0), l.GetInt32(1)), cancelacion, ("@s", sucursalId)))[0];
     }
 
     /// <returns>La secuencia del último evento insertado.</returns>
-    private async Task<long> InsertarAsync(EventoNuevo[] lote, long secuenciaAnterior, Guid operacionId, CancellationToken cancelacion)
+    private async Task<long> InsertarAsync(EventoNuevo[] lote, long secuenciaAnterior, int epoca, Guid operacionId, CancellationToken cancelacion)
     {
         var auditoria = operacion.Auditoria;
         var texto = new StringBuilder(
-            "INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, operacion_id, tipo, version_tipo, cuerpo, ocurrio_en, estado, intentos, creado_por, dispositivo_id) VALUES ");
-        var parametros = new List<(string, object?)> { ("@operacion", operacionId), ("@usuario", auditoria.UsuarioId), ("@dispositivo", auditoria.DispositivoId) };
+            "INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, epoca, secuencia, operacion_id, tipo, version_tipo, cuerpo, ocurrio_en, estado, intentos, creado_por, dispositivo_id) VALUES ");
+        var parametros = new List<(string, object?)> { ("@operacion", operacionId), ("@usuario", auditoria.UsuarioId), ("@dispositivo", auditoria.DispositivoId), ("@epoca", epoca) };
         var secuencia = secuenciaAnterior;
         for (var i = 0; i < lote.Length; i++)
         {
@@ -160,7 +162,7 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
             secuencia++;
             var n = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
             _ = texto.Append(i == 0 ? string.Empty : ", ")
-                .Append("(@id").Append(n).Append(", @empresa").Append(n).Append(", @sucursal").Append(n).Append(", @secuencia").Append(n).Append(", @operacion, @tipo").Append(n)
+                .Append("(@id").Append(n).Append(", @empresa").Append(n).Append(", @sucursal").Append(n).Append(", @epoca, @secuencia").Append(n).Append(", @operacion, @tipo").Append(n)
                 .Append(", @version").Append(n).Append(", @cuerpo").Append(n).Append(", @ocurrio").Append(n).Append(", 'pendiente', 0, @usuario, @dispositivo)");
             parametros.Add(("@id" + n, identificadores.Nuevo()));
             parametros.Add(("@empresa" + n, evento.EmpresaId));

@@ -334,7 +334,7 @@ public sealed class EnviarAlCentral(LlamadasDelEnlace llamadas, ICandadoPorClave
                     await llamadas.DetenerAsync(enlace, MotivosDeEnvioDetenido.SecuenciaUsada, cancelacion);
                     return VueltaDelEnlace.Detenida;
                 case (409, ErroresSincronizacion.CodigoLoteDeOtraEpoca):
-                    // El procedimiento de restauración es de SYN-08: aquí se detiene y se conserva todo.
+                    // Época que ya no es la vigente (este es el servidor viejo, o se restauró sin correr nueva-epoca, §8.9): se detiene y se conserva todo.
                     await llamadas.DetenerAsync(enlace, MotivosDeEnvioDetenido.Epoca, cancelacion);
                     return VueltaDelEnlace.Detenida;
                 case (422, ErroresSincronizacion.CodigoVersionNoSoportada):
@@ -445,6 +445,12 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
             return VueltaDelEnlace.SinEnlace;
         }
 
+        // Detenido por época (IT-618): el central ya la cerró; repetir el latido solo repetiría el 409. Lo destraba nueva-epoca o una persona.
+        if (enlace.EnvioDetenido == MotivosDeEnvioDetenido.Epoca)
+        {
+            return VueltaDelEnlace.Detenida;
+        }
+
         try
         {
             var (secuencia, pendientes, versiones) = (await llamadas.Operacion.EjecutarAsync(
@@ -481,6 +487,13 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
             if (respuesta.Estado == 403 && await llamadas.AnotarEstadoAsync(enlace, respuesta.Codigo, cancelacion))
             {
                 return VueltaDelEnlace.Suspendida;
+            }
+
+            if (respuesta.Estado == 409 && respuesta.Codigo == ErroresSincronizacion.CodigoLoteDeOtraEpoca)
+            {
+                // IT-618 (§8.9): el central ya cerró esta época; el servidor viejo deja de enviar y no recibe órdenes ni cambios.
+                await llamadas.DetenerAsync(enlace, MotivosDeEnvioDetenido.Epoca, cancelacion);
+                return VueltaDelEnlace.Detenida;
             }
 
             if (respuesta.Estado != 200)

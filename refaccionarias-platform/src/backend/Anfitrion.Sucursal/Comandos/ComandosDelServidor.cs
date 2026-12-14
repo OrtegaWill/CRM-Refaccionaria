@@ -43,6 +43,7 @@ public static class ComandosDelServidor
     public const string VerificarLosDatos = "verificar-datos";
     public const string EnlazarCentral = "enlazar-central";
     public const string MarcaInstalacion = "marca-instalacion";
+    public const string NuevaEpoca = "nueva-epoca";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -56,7 +57,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -72,7 +73,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ".");
             return UsoIncorrecto;
         }
 
@@ -99,6 +100,7 @@ public static class ComandosDelServidor
                 CargarCatalogosFiscales => null,
                 MarcaInstalacion => ValidarMarca(subcomando, opciones),
                 EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
+                NuevaEpoca => Desconocidas(opciones, ["--epoca"]) ?? (opciones.TryGetValue("--epoca", out var epoca) && !EpocaValida(epoca) ? "La época debe ser un número entero mayor que 1." : null),
                 _ => ValidarDesbloqueo(opciones),
             };
         }
@@ -184,6 +186,8 @@ public static class ComandosDelServidor
                 return await EjecutarMarcaAsync(alcance.ServiceProvider, subcomando!, opciones, salida, errores, registro, cancelacion);
             case EnlazarCentral:
                 return await EjecutarEnlaceAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+            case NuevaEpoca:
+                return await EjecutarNuevaEpocaAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case PrimeraPc:
                 return await EjecutarPrimeraPcAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             default:
@@ -428,6 +432,36 @@ public static class ComandosDelServidor
         return Correcto;
     }
 
+    /// <summary>
+    /// <c>nueva-epoca [--epoca N]</c> (SPEC-SYN-002 §8.9 punto 1; IT-618): lo corre el guion de restauración tras cargar la base, sin red. Sube la época del
+    /// enlace y de la bandeja y renumera los pendientes; sin enlace no hace nada (0). <c>--epoca</c> fija la época (restaurar dos veces el mismo respaldo):
+    /// si no es mayor que la actual, sale con 1 sin cambiar nada.
+    /// </summary>
+    private static async Task<int> EjecutarNuevaEpocaAsync(
+        IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        int? pedida = opciones.TryGetValue("--epoca", out var texto) ? int.Parse(texto!, CultureInfo.InvariantCulture) : null;
+        var r = await servicios.GetRequiredService<AbrirEpocaNueva>().EjecutarAsync(pedida, cancelacion);
+        if (r.SinEnlace)
+        {
+            await salida.WriteLineAsync("Sin enlace con el central: no hay época que subir. No se cambió nada.");
+            return Correcto;
+        }
+
+        if (r.EpocaNoMayor)
+        {
+            await errores.WriteLineAsync($"La época {r.Nueva} no es mayor que la actual ({r.Anterior}). No se cambió nada.");
+            return Rechazado;
+        }
+
+        registro.LogInformation("Comando {Comando}: época {Anterior} -> {Nueva}, {Renumerados} pendientes renumerados", NuevaEpoca, r.Anterior, r.Nueva, r.Renumerados);
+        await salida.WriteLineAsync($"Época nueva: {r.Nueva} (antes {r.Anterior}). Eventos pendientes renumerados: {r.Renumerados}.");
+        return Correcto;
+    }
+
+    private static bool EpocaValida(string? texto) =>
+        int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 1;
+
     private static string? ValidarPrimeraPc(Dictionary<string, string?> opciones) =>
         Falta(opciones, "--nombre") ?? Falta(opciones, "--tipo") ?? Desconocidas(opciones, ["--nombre", "--tipo", "--sucursal", "--confirmar"]);
 
@@ -446,6 +480,7 @@ public static class ComandosDelServidor
         Migrar => "Uso: migrar",
         VerificarLosDatos => "Uso: verificar-datos",
         EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
+        NuevaEpoca => "Uso: nueva-epoca [--epoca <número>]",
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         MarcaInstalacion => "Uso: marca-instalacion leer | marca-instalacion fijar [--tipo <productiva|demo>] [--catalogos <no_solicitados|cargados|pendientes>]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
