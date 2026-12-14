@@ -145,6 +145,9 @@ public static class ErroresVentas
     public const string CotizacionLineaConPrecioPropio = "ven.cotizacion.linea_con_precio_propio";
     public const string CotizacionPublicoGeneralNoPermitido = "ven.cotizacion.publico_general_no_permitido";
     public const string CotizacionUnidadNoValida = "ven.cotizacion.unidad_no_valida";
+    public const string UnidadRequerida = "ven.unidad.requerida";
+    public const string UnidadInactiva = "ven.unidad.inactiva";
+    public const string UnidadNoEsDelCliente = "ven.unidad.no_es_del_cliente";
     public const string CotizacionVigenciaNoConfigurada = "ven.cotizacion.vigencia_no_configurada";
     public const string CotizacionMotivoRequerido = "ven.cotizacion.motivo_requerido";
 
@@ -174,6 +177,18 @@ public static class ErroresVentas
 
     public static ErrorRegla UnidadNoValida() =>
         new(CotizacionUnidadNoValida, "La unidad no existe, está inactiva o no es del cliente.", [new DetalleError("unidadId", "No es válida para el cliente.")]);
+
+    /// <summary>SPEC-VEN-004 §5 y §7 (BR-VEN-014): el cliente exige la unidad en cada consumo y la venta no la trae.</summary>
+    public static ErrorRegla UnidadDelClienteRequerida() =>
+        new(UnidadRequerida, "El cliente exige la unidad en cada venta: capture la unidad.", [new DetalleError("unidadId", "Es obligatoria para este cliente.")]);
+
+    /// <summary>SPEC-VEN-004 §5: la unidad existe y es del cliente, pero está inactiva.</summary>
+    public static ErrorRegla UnidadDeLaVentaInactiva() =>
+        new(UnidadInactiva, "La unidad está inactiva.", [new DetalleError("unidadId", "Está inactiva.")]);
+
+    /// <summary>SPEC-VEN-004 §7 (BR-TER-004): la unidad no existe en la empresa o su propietario a la fecha de la venta no es el cliente; también con público en general.</summary>
+    public static ErrorRegla UnidadDeOtroCliente() =>
+        new(UnidadNoEsDelCliente, "La unidad no es del cliente de la venta.", [new DetalleError("unidadId", "No es del cliente.")]);
 
     public static ErrorRegla VigenciaNoConfigurada() =>
         new(CotizacionVigenciaNoConfigurada, "No está configurada la vigencia de las cotizaciones (parámetro ven.cotizacion_vigencia_dias).");

@@ -6,6 +6,7 @@ using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
+using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
 using Plataforma.Ventas.Dominio;
 
@@ -22,7 +23,7 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed class ConfirmarVenta(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, CalcularPrecios calculo, ConsultarDocumentos consulta, IAutorizaciones autorizaciones, IParametros parametros,
     IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<ICredito> credito, IFolios folios, IZonaDeLaSucursal zona, RegistroDeVentas registro,
-    IGeneradorIdentificador identificadores, CotizacionDeOrigen deCotizacion, ExistenciaEnRedDeFaltantes existenciaEnRed)
+    IGeneradorIdentificador identificadores, CotizacionDeOrigen deCotizacion, ExistenciaEnRedDeFaltantes existenciaEnRed, ITerceros terceros, IUnidades unidades)
     : IConfirmacionVentas
 {
     public const string TipoDeFolio = "ven.documento";
@@ -105,6 +106,14 @@ public sealed class ConfirmarVenta(
         }
 
         var venta = preparacion.Valor;
+
+        // SPEC-VEN-004 §7 (BR-VEN-014, BR-TER-004): la unidad del cliente, por contrato de TER. Antes de cualquier efecto: si falla, no se crea nada.
+        var unidad = await UnidadDeLaVentaAsync(comando.UnidadId, venta, cancelacion);
+        if (!unidad.EsCorrecto)
+        {
+            return Resultado.Fallo<VentaConfirmada>(unidad.Error!);
+        }
+
         var total = venta.Totales.Total;
         if (comando.TotalEsperado != total)
         {
@@ -270,14 +279,15 @@ public sealed class ConfirmarVenta(
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, origen_tipo, origen_id, vendedor_id, turno_id, moneda, precios_con_impuesto, "
                 + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, saldo_por_pagar, fecha_local, autorizacion_credito_id, observaciones, huella, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, 'confirmado', 'principal', @otipo, @oid, @u, @turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, "
-                + $"@saldo, @local, @autcred, @obs, @huella, {Utiles.ValoresDeCreacion})",
+                + $"unidad_id, unidad_identificador, unidad_descripcion, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, 'confirmado', 'principal', @otipo, @oid, @u, "
+                + $"@turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, @saldo, @local, @autcred, @obs, @huella, @unidad, @uident, @udesc, {Utiles.ValoresDeCreacion})",
                 cancelacion,
                 origen.Con(
                     ("@id", comando.DocumentoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
                     ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@otipo", cotizacion is null ? null : CotizacionDeOrigen.TipoDeOrigen), ("@oid", cotizacion?.Id), ("@turno", comando.TurnoId), ("@moneda", venta.Moneda), ("@con", venta.PreciosConImpuesto),
                     ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", total), ("@acred", importeACredito > 0),
-                    ("@cred", importeACredito), ("@saldo", saldo), ("@local", fechaLocal.ToDateTime(TimeOnly.MinValue)), ("@autcred", importeACredito > 0 ? autorizacionDeCredito : null), ("@obs", Limpio(comando.Observaciones)), ("@huella", huella)));
+                    ("@cred", importeACredito), ("@saldo", saldo), ("@local", fechaLocal.ToDateTime(TimeOnly.MinValue)), ("@autcred", importeACredito > 0 ? autorizacionDeCredito : null), ("@obs", Limpio(comando.Observaciones)), ("@huella", huella),
+                    ("@unidad", unidad.Valor?.Id), ("@uident", unidad.Valor?.Identificador), ("@udesc", unidad.Valor?.Descripcion)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -321,7 +331,7 @@ public sealed class ConfirmarVenta(
 
         var saldos = new SaldosDelEvento(importeACredito, 0m, 0m, 0m, 0m, saldo);
         var autorizacionDeCreditoGuardada = importeACredito > 0 ? autorizacionDeCredito : null;
-        await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, fechaLocal, saldos, costos, autorizadas, resoluciones, autorizacionDeCreditoGuardada), cancelacion);
+        await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, fechaLocal, saldos, costos, autorizadas, resoluciones, autorizacionDeCreditoGuardada, unidad.Valor), cancelacion);
         if (cotizacion is not null)
         {
             // Solo ahora, con la venta guardada y en esta misma transacción, la cotización cambia (convertir fue una preparación sin efecto).
@@ -409,6 +419,34 @@ public sealed class ConfirmarVenta(
         return errores.Count > 0 ? ErroresVentas.DatosInvalidos(errores) : null;
     }
 
+    /// <summary>La copia de la unidad que se guarda en el documento y viaja en el evento (BR-VEN-007): no se vuelve a leer de TER.</summary>
+    internal sealed record UnidadDeLaVenta(Guid Id, string Identificador, string Descripcion);
+
+    /// <summary>
+    /// SPEC-VEN-004 §5 y §7: sin unidad, solo si el cliente no la exige; con unidad, debe existir en la empresa, estar activa y ser del cliente a la fecha de la venta (no la de hoy,
+    /// BR-TER-004). Con público en general nunca hay unidad del cliente (IT-598 D5). El crédito no cambia: sigue siendo del cliente (DV2-15).
+    /// </summary>
+    private async Task<Resultado<UnidadDeLaVenta?>> UnidadDeLaVentaAsync(Guid? unidadId, VentaPreparada venta, CancellationToken cancelacion)
+    {
+        var empresa = contexto.SesionRequerida.EmpresaId;
+        if (unidadId is not { } id)
+        {
+            var exige = !venta.Cliente.EsPublicoGeneral && (await terceros.CondicionesDeClienteAsync(empresa, venta.Cliente.Id, cancelacion))?.ExigeUnidad == true;
+            return exige ? Resultado.Fallo<UnidadDeLaVenta?>(ErroresVentas.UnidadDelClienteRequerida()) : Resultado.Correcto<UnidadDeLaVenta?>(null);
+        }
+
+        if (venta.Cliente.EsPublicoGeneral
+            || await unidades.ObtenerAsync(empresa, id, cancelacion) is not { } resumen
+            || await unidades.PropietarioEnAsync(empresa, id, venta.Fecha, cancelacion) != venta.Cliente.Id)
+        {
+            return Resultado.Fallo<UnidadDeLaVenta?>(ErroresVentas.UnidadDeOtroCliente());
+        }
+
+        return resumen.Estado != "activa"
+            ? Resultado.Fallo<UnidadDeLaVenta?>(ErroresVentas.UnidadDeLaVentaInactiva())
+            : Resultado.Correcto<UnidadDeLaVenta?>(new UnidadDeLaVenta(resumen.Id, resumen.Identificador, resumen.Descripcion));
+    }
+
     private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
     /// <summary>La huella de lo que se pidió confirmar: con ella se sabe si repetir un <c>documentoId</c> es la misma venta u otra. No incluye los pagos (son de POS) ni las autorizaciones.</summary>
@@ -419,6 +457,12 @@ public sealed class ConfirmarVenta(
         if (c.CotizacionId is { } origenDeVenta)
         {
             _ = texto.Append(CultureInfo.InvariantCulture, $"|cotizacion:{origenDeVenta}");
+        }
+
+        // La unidad entra solo cuando viene (SPEC-VEN-004; IT-598): así no cambian las huellas de los documentos ya guardados.
+        if (c.UnidadId is { } unidadDeVenta)
+        {
+            _ = texto.Append(CultureInfo.InvariantCulture, $"|unidad:{unidadDeVenta}");
         }
 
         foreach (var l in lineas)
@@ -699,19 +743,22 @@ public sealed class ConfirmarVenta(
 
     private static object CuerpoDeConfirmado(
         Actor actor, ConfirmarVentaComando comando, VentaPreparada venta, FolioAsignado folio, DateOnly fechaLocal, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos,
-        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, Guid? autorizacionCreditoId) =>
+        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, Guid? autorizacionCreditoId,
+        UnidadDeLaVenta? unidad) =>
         CuerpoDeConfirmado(
             actor, comando.DocumentoId, comando.TurnoId, comando.CotizacionId is { } cotizacionDeOrigen ? new { tipo = CotizacionDeOrigen.TipoDeOrigen, id = cotizacionDeOrigen } : null, "principal",
-            venta, folio, fechaLocal, saldos, costos, autorizadas, resoluciones, autorizacionCreditoId);
+            venta, folio, fechaLocal, saldos, costos, autorizadas, resoluciones, autorizacionCreditoId, unidad);
 
     /// <summary>
     /// Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia. IT-529 (SPEC-SYN-002 §13.2,
     /// DEC-143): <c>fechaLocal</c> es la misma que se guarda en el documento y <c>categoriaNombre</c>/<c>marcaNombre</c> la copia de la línea; campos opcionales, sin subir la versión (§9.2).
     /// IT-551 (DEC-265): <c>autorizacionCreditoId</c>, la que se guarda en <c>ven_documento</c> (nula sin crédito o sin autorización), también opcional.
+    /// IT-598 (SPEC-VEN-004 §5): <c>unidadId</c>, <c>unidadIdentificador</c> y <c>unidadDescripcion</c>, la copia guardada; opcionales, nulos sin unidad.
     /// </summary>
     internal static object CuerpoDeConfirmado(
         Actor actor, Guid documentoId, Guid? turnoId, object? origen, string clase, VentaPreparada venta, FolioAsignado folio, DateOnly fechaLocal, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos,
-        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, Guid? autorizacionCreditoId) => new
+        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, Guid? autorizacionCreditoId,
+        UnidadDeLaVenta? unidad = null) => new
         {
             documentoId,
             folio = folio.Texto,
@@ -738,6 +785,9 @@ public sealed class ConfirmarVenta(
             saldos.ImporteDevuelto,
             saldos.SaldoPorPagar,
             autorizacionCreditoId,
+            unidadId = unidad?.Id,
+            unidadIdentificador = unidad?.Identificador,
+            unidadDescripcion = unidad?.Descripcion,
             version = 1,
             creadoEn = venta.Fecha,
             fechaLocal = fechaLocal.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),

@@ -52,6 +52,10 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_conciliacion` | Conciliación de un día local cerrado por módulo: totales de la sucursal y del central, diferencia, estado (`cuadra`, `alerta`, `repetir`) | S | V1 | construida (`syn/0014`) |
 | `syn_version_recibida` | Versiones de catálogo y configuración activas | S | V1 | planeado |
 | `syn_estado_sucursal` | Última conexión y pendientes (en el central): recibido, aplicado y purgable hasta, latido, desfase del reloj y su marca, última alerta | O | V1 | construida (`syn/0012`) |
+| `syn_cambio` | Flujo de cambios hacia una sucursal (en el central): cursor consecutivo por sucursal destino, tipo, versión y cuerpo; inmutable (SPEC-SYN-002 §8.8; IT-584) | S | V1 | construida (`syn/0017`) |
+| `syn_cambio_contador` | Último cursor de cambios por sucursal destino (fila bloqueada, nunca `MAX + 1`) | S | V1 | construida (`syn/0017`) |
+| `syn_orden` | Órdenes del portal a una sucursal (en el central; lista cerrada §10): tipo, cuerpo, quién la pidió, vence, estado (`pendiente`, `ejecutada`, `rechazada`, `vencida`) y detalle | S | V1 | construida (`syn/0017`) |
+| `syn_orden_recibida` | Órdenes recibidas en el latido (en la sucursal): estado de su ejecución, detalle e `informada` (el central ya tiene el resultado) | S | V1 | construida (`syn/0017`) |
 | `syn_emergencia` | Emergencia de una sucursal: estado, época, quién la abrió y resultado de la verificación; vive en el central (SPEC-SYN-005 §4; ADR-015; SC-036) | S | V2 | planeado |
 | `syn_emergencia_paso` | Los cinco pasos de cierre y conciliación de una emergencia; en el central (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |
 | `syn_emergencia_local` | Estado de la emergencia en la sucursal (venta suspendida, aplicando, aplicada); una fila activa a la vez (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |
@@ -78,7 +82,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `ter_importacion` | Carga masiva de terceros: archivo, huella, conteos, errores y avance; `simulada`, `aplicada`, `procesando`, `fallida` | S | E1 | construida (`ter/0002`) |
 | `ter_direccion` | Direcciones por tipo | E | E1 | construida (`ter/0001`) |
 | `ter_clasificacion` | Clasificaciones de cliente configurables | E | E1 | construida (`ter/0001`) |
-| `ter_condicion_cliente` | Lista de precios, descuento, vigencia, tope, vendedor | E | E1 | construida (`ter/0001`) |
+| `ter_condicion_cliente` | Lista de precios, descuento, vigencia, tope, vendedor y `exige_unidad` (`ter/0004`, IT-598) | E | E1 | construida (`ter/0001`) |
 | `ter_condicion_proveedor` | Condiciones de pago, plazo, moneda | E | E1 | construida (`ter/0001`) |
 | `ter_tipo_unidad` | Tipos de unidad y su forma de medir el uso | E | E1 | construida (`ter/0001`) |
 | `ter_unidad` | Bien del cliente que se atiende | E | E1 | construida (`ter/0001`) |
@@ -151,7 +155,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 |---|---|---|---|---|
 | `ven_cotizacion`, `ven_cotizacion_linea` | Cotización con vigencia. La cotización guarda el contexto de la búsqueda, opaco para VEN: `contexto_tipo`, `contexto_id` y `contexto_texto`, las tres nulas o las tres con valor (`ven/0013`, SPEC-VEN-002 §14, IT-201) | S | E1 | construida (`ven/0002`) |
 | `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` | Impuestos y excepciones autorizadas de cada línea de cotización (SC-015) | S | E1 | construida (`ven/0002`) |
-| `ven_documento` | Documento de venta confirmado. Índice del historial del cliente `(empresa_id, sucursal_id, cliente_id, creado_en, id, vendedor_id)` (`ven/0012`, IT-173) | S | E1 | construida (`ven/0001`) |
+| `ven_documento` | Documento de venta confirmado. Índice del historial del cliente `(empresa_id, sucursal_id, cliente_id, creado_en, id, vendedor_id)` (`ven/0012`, IT-173). Unidad del cliente y su copia: `unidad_id`, `unidad_identificador`, `unidad_descripcion` (`ven/0015`, IT-598) | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea` | Líneas con copia de datos y descuento aplicado | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea_impuesto` | Impuestos de cada línea, con su copia (SC-015) | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea_autorizacion` | Excepciones autorizadas de cada línea, hasta tres (SC-015) | S | E1 | construida (`ven/0001`) |

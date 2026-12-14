@@ -28,16 +28,17 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
     private sealed record Encabezado(
         Guid Id, string Folio, string Estado, string Clase, string? OrigenTipo, Guid? OrigenId, Guid ClienteId, string ClienteNombre, Guid VendedorId, Guid? TurnoId, string Moneda,
         bool PreciosConImpuesto, decimal Subtotal, decimal DescuentoTotal, decimal Impuestos, decimal Total, bool ACredito, decimal ImporteACredito, decimal ImportePagado, decimal SaldoPorPagar,
-        decimal ImporteDevuelto, int Version, DateTimeOffset CreadoEn);
+        decimal ImporteDevuelto, int Version, DateTimeOffset CreadoEn, UnidadDelDocumento? Unidad);
 
     private const string ColumnasDeEncabezado =
         "id, folio, estado, clase, origen_tipo, origen_id, cliente_id, cliente_nombre, vendedor_id, turno_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, a_credito, "
-        + "importe_a_credito, importe_pagado, saldo_por_pagar, importe_devuelto, version, creado_en";
+        + "importe_a_credito, importe_pagado, saldo_por_pagar, importe_devuelto, version, creado_en, unidad_id, unidad_identificador, unidad_descripcion";
 
     private static Encabezado LeerEncabezado(DbDataReader l) => new(
         l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.TextoONulo(l, 4), Utiles.GuidONulo(l, 5), l.GetGuid(6), l.GetString(7), l.GetGuid(8), Utiles.GuidONulo(l, 9), l.GetString(10),
         l.GetBoolean(11), l.GetDecimal(12), l.GetDecimal(13), l.GetDecimal(14), l.GetDecimal(15), l.GetBoolean(16), l.GetDecimal(17), l.GetDecimal(18), l.GetDecimal(19), l.GetDecimal(20),
-        l.GetInt32(21), ComandosSql.Fecha(l, 22));
+        l.GetInt32(21), ComandosSql.Fecha(l, 22),
+        Utiles.GuidONulo(l, 23) is { } unidad ? new UnidadDelDocumento(unidad, l.GetString(24), l.GetString(25)) : null); // la copia guardada (BR-VEN-007), nunca TER
 
     public async Task<DocumentoVentaDetalle?> ObtenerAsync(Guid documentoId, CancellationToken cancelacion)
     {
@@ -96,7 +97,7 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
             encabezado.OrigenTipo is { } tipo && encabezado.OrigenId is { } origen ? new OrigenDeDocumento(tipo, origen) : null,
             new PersonaNombrada(encabezado.ClienteId, encabezado.ClienteNombre), Persona(encabezado.VendedorId), encabezado.TurnoId, encabezado.Moneda, encabezado.PreciosConImpuesto,
             encabezado.Subtotal, encabezado.DescuentoTotal, encabezado.Impuestos, encabezado.Total, encabezado.ACredito, encabezado.ImporteACredito, encabezado.SaldoPorPagar, lineas, cancelacionDelDocumento,
-            new DevueltoDeDocumento(encabezado.ImporteDevuelto, devueltoPorCompleto), encabezado.Version, encabezado.CreadoEn);
+            new DevueltoDeDocumento(encabezado.ImporteDevuelto, devueltoPorCompleto), encabezado.Version, encabezado.CreadoEn, encabezado.Unidad);
     }
 
     /// <summary>Margen de la línea en porcentaje, sobre el precio sin impuesto ya descontado y con el costo guardado al vender. Nulo si no hay costo.</summary>

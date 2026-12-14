@@ -53,6 +53,12 @@ public static class RutasDelEnlace
             ConLineaBaseAsync<object>(http, v, t, (i, _) => c.IndiceAsync(i, ambito, numero, ct), ct, leerCuerpo: false));
         grupo.MapGet("/versiones/{ambito}/{numero:long}/partes/{n:int}", (string ambito, long numero, int n, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, ServirVersion c, CancellationToken ct) =>
             ConLineaBaseAsync<object>(http, v, t, (i, _) => c.ParteAsync(i, ambito, numero, n, ct), ct, leerCuerpo: false));
+
+        // SYN-06 (IT-584): flujo de cambios hacia la sucursal y resultado de las órdenes (SPEC-SYN-002 §7.1, §8.8, §10). Solo de la sucursal del token.
+        grupo.MapGet("/cambios", (long? desde, int? limite, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, ServirCambios c, CancellationToken ct) =>
+            ConLineaBaseAsync<object>(http, v, t, (i, _) => c.EjecutarAsync(i, desde, limite, ct), ct, leerCuerpo: false));
+        grupo.MapPost("/ordenes/{id:guid}/resultado", (Guid id, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, RecibirResultadoDeOrden c, CancellationToken ct) =>
+            ConLineaBaseAsync<Plataforma.Core.Contratos.ResultadoDeOrden>(http, v, t, (i, p) => c.EjecutarAsync(i, id, p, ct), ct)).WithMetadata(limite);
     }
 
     /// <summary>Tope del cuerpo de una parte de la línea base (descomprimido). Parámetro técnico: los exportadores parten sus bloques por debajo.</summary>

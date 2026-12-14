@@ -77,6 +77,18 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<ServirVersion>();
         servicios.AddScoped<BajarVersiones>();
 
+        // Cambios hacia la sucursal y órdenes del central (SYN-06, IT-584): el central registra, sirve y emite; la sucursal baja, aplica y ejecuta.
+        servicios.AddOptions<OpcionesDeCambiosYOrdenes>().Bind(configuracion.GetSection(OpcionesDeCambiosYOrdenes.Seccion));
+        servicios.AddScoped<IRegistroDeCambios, RegistroDeCambios>();
+        servicios.AddScoped<ServirCambios>();
+        servicios.AddScoped<EmitirOrden>();
+        servicios.AddScoped<RecibirResultadoDeOrden>();
+        servicios.AddScoped<BajarCambios>();
+        servicios.AddScoped<ContextoDeOrdenDelCentral>();
+        servicios.AddScoped<EjecutarOrdenesDelCentral>();
+        servicios.AddScoped<IOrdenDelCentral, SuspenderPcPorOrden>();
+        servicios.AddScoped<IOrdenDelCentral, RevocarPcPorOrden>();
+
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
         servicios.AddScoped<AplicacionEnCurso>();

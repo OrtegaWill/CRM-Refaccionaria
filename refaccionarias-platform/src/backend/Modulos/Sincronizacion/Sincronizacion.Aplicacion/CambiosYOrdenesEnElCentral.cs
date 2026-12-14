@@ -1,0 +1,281 @@
+using System.Text.Json;
+using Microsoft.Extensions.Options;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Sincronizacion.Dominio;
+
+namespace Plataforma.Sincronizacion.Aplicacion;
+
+/// <summary>
+/// Parámetros del flujo de cambios y de las órdenes (SPEC-SYN-002 §8.8 y §10; IT-584). Valores técnicos revisables, ninguno es dato del negocio.
+/// </summary>
+public sealed class OpcionesDeCambiosYOrdenes
+{
+    public const string Seccion = "Plataforma:Sincronizacion:CambiosYOrdenes";
+
+    /// <summary>Cambios por página de <c>GET /cambios</c> cuando la sucursal no pide <c>limite</c>, y lo que pide la sucursal.</summary>
+    public int CambiosPorPagina { get; set; } = 200;
+
+    /// <summary>Tope de <c>limite</c> que acepta el central.</summary>
+    public int CambiosPorPaginaMaximo { get; set; } = 1000;
+
+    /// <summary>
+    /// Vigencia de una orden desde que se emite (IT-584, D3): parámetro técnico revisable, sin valor de negocio. Un día deja que una sucursal sin red
+    /// por horas la reciba; pasado ese plazo, la orden ya no se ejecuta y el portal la ve vencida.
+    /// </summary>
+    public int VigenciaDeOrdenHoras { get; set; } = 24;
+
+    /// <summary>Órdenes por latido.</summary>
+    public int OrdenesPorLatido { get; set; } = 20;
+
+    /// <summary>Si la tarea del envío baja cambios y ejecuta órdenes tras el latido. Las pruebas la apagan con el envío automático.</summary>
+    public bool Automatico { get; set; } = true;
+}
+
+/// <summary>
+/// Lista cerrada de órdenes del central (SPEC-SYN-002 §10). Esta versión trae suspender y revocar una PC (IT-584); las demás de §10 se agregan con su
+/// ficha. No existe una orden que ejecute texto, SQL ni archivos. La sucursal no ejecuta un tipo fuera de esta lista aunque haya quien lo implemente.
+/// </summary>
+public static class TiposDeOrden
+{
+    public const string SuspenderPc = "suspenderPc";
+    public const string RevocarPc = "revocarPc";
+
+    public static IReadOnlyList<string> Permitidos { get; } = [SuspenderPc, RevocarPc];
+
+    public static bool Es(string? tipo) => tipo is not null && Permitidos.Contains(tipo, StringComparer.Ordinal);
+}
+
+/// <summary>Estados de una orden en el central y en la sucursal.</summary>
+public static class EstadosDeOrden
+{
+    public const string Pendiente = "pendiente";
+    public const string Ejecutada = "ejecutada";
+    public const string Rechazada = "rechazada";
+    public const string Vencida = "vencida";
+
+    public static bool EsFinal(string? estado) => estado is Ejecutada or Rechazada or Vencida;
+}
+
+public sealed record OrdenEmitidaDto(Guid Id, Guid SucursalId, string Tipo, string Estado, DateTimeOffset VenceEn);
+
+/// <summary>
+/// En el central: registra un cambio para una sucursal destino (SPEC-SYN-002 §8.8; IT-584, D1). Corre en la transacción del que llama. El cursor sale
+/// del contador de la sucursal con su fila bloqueada (nunca <c>MAX + 1</c>): consecutivo, sin huecos. La organización sale del enlace de la sucursal.
+/// </summary>
+public sealed class RegistroDeCambios(IConexionOperacion operacion, IReloj reloj, IGeneradorIdentificador identificadores) : IRegistroDeCambios
+{
+    public Task<long> RegistrarAsync(Guid empresaId, Guid sucursalDestinoId, string tipo, int version, string datos, CancellationToken cancelacion)
+    {
+        if (string.IsNullOrWhiteSpace(tipo) || tipo.Length > 100 || version < 1)
+        {
+            throw new InvalidOperationException("syn.cambio: tipo de 1 a 100 caracteres y versión de 1 en adelante.");
+        }
+
+        if (JsonElement.Parse(datos).ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException("syn.cambio: el cuerpo es un objeto JSON.");
+        }
+
+        return RegistrarEnLaOperacionAsync(empresaId, sucursalDestinoId, tipo, version, datos, cancelacion);
+    }
+
+    private async Task<long> RegistrarEnLaOperacionAsync(Guid empresaId, Guid sucursalDestinoId, string tipo, int version, string datos, CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                var enlaces = await sql.ListarAsync(
+                    "SELECT organizacion_id FROM syn_sucursal_enlace WHERE empresa_id = @e AND sucursal_id = @s AND estado <> 'revocado' LIMIT 1",
+                    l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalDestinoId));
+                var organizacion = enlaces.Count == 1 ? enlaces[0] : throw new InvalidOperationException("syn.cambio: la sucursal destino no tiene enlace con la empresa.");
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO syn_cambio_contador (sucursal_id, ultimo) VALUES (@s, 1) ON DUPLICATE KEY UPDATE ultimo = ultimo + 1", ct, ("@s", sucursalDestinoId));
+                var cursor = await sql.ContarAsync("SELECT ultimo FROM syn_cambio_contador WHERE sucursal_id = @s FOR UPDATE", ct, ("@s", sucursalDestinoId));
+                var ahora = reloj.Ahora;
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO syn_cambio (id, organizacion_id, empresa_id, sucursal_id, cursor_cambio, tipo, version_tipo, cuerpo, ocurrio_en, creado_en) "
+                    + "VALUES (@id, @o, @e, @s, @c, @t, @v, @d, @ahora, @ahora)",
+                    ct, ("@id", identificadores.Nuevo()), ("@o", organizacion), ("@e", empresaId), ("@s", sucursalDestinoId), ("@c", cursor), ("@t", tipo), ("@v", version),
+                    ("@d", datos), ("@ahora", ahora));
+                return Resultado.Correcto(cursor);
+            },
+            cancelacion)).Valor;
+}
+
+/// <summary>
+/// <c>GET /cambios?desde&amp;limite</c> en el central (SPEC-SYN-002 §7.1, §8.8): los cambios de la sucursal y la empresa del token con cursor mayor que
+/// <c>desde</c>, en orden. <c>desde</c> es lo que la sucursal ya aplicó: se guarda como confirmado para que el latido sepa si hay más. <c>siguiente</c>
+/// es el <c>desde</c> de la página que sigue, o nulo si no hay más.
+/// </summary>
+public sealed class ServirCambios(IConexionOperacion operacion, IReloj reloj, IOptions<OpcionesDeCambiosYOrdenes> opciones)
+{
+    private sealed record Fila(Guid Id, string Tipo, int Version, Guid OrganizacionId, Guid EmpresaId, Guid SucursalId, long Cursor, DateTimeOffset Ocurrio, string Datos);
+
+    public async Task<RespuestaDeLineaBase> EjecutarAsync(IdentidadDelEnlace identidad, long? desde, int? limite, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(identidad);
+        var o = opciones.Value;
+        var tope = limite ?? o.CambiosPorPagina;
+        if (desde is not >= 0 || tope < 1 || tope > o.CambiosPorPaginaMaximo)
+        {
+            return RespuestaDeLineaBase.Sin(422, ErroresSincronizacion.CambiosNoValidos());
+        }
+
+        await EstadoDeLaSucursal.AsegurarAsync(operacion, identidad, reloj.Ahora, cancelacion);
+        var filas = (await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                _ = await sql.EjecutarAsync(
+                    "UPDATE syn_estado_sucursal SET cambios_confirmados_hasta = GREATEST(cambios_confirmados_hasta, "
+                    + "LEAST(@desde, COALESCE((SELECT ultimo FROM syn_cambio_contador WHERE sucursal_id = @s), 0))) WHERE sucursal_id = @s AND empresa_id = @e",
+                    ct, ("@desde", desde), ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId));
+                return Resultado.Correcto(await sql.ListarAsync(
+                    "SELECT id, tipo, version_tipo, organizacion_id, empresa_id, sucursal_id, cursor_cambio, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_cambio "
+                    + "WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND cursor_cambio > @desde ORDER BY cursor_cambio LIMIT @l",
+                    l => new Fila(l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.GetInt64(6), ComandosSql.Fecha(l, 7), l.GetString(8)),
+                    ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@o", identidad.OrganizacionId), ("@desde", desde), ("@l", tope)));
+            },
+            cancelacion)).Valor;
+        var cambios = filas.Select(f => new
+        {
+            id = f.Id,
+            tipo = f.Tipo,
+            version = f.Version,
+            organizacionId = f.OrganizacionId,
+            empresaId = f.EmpresaId,
+            sucursalId = f.SucursalId,
+            cursor = f.Cursor,
+            ocurrio = f.Ocurrio,
+            datos = JsonElement.Parse(f.Datos),
+        }).ToList();
+        return RespuestaDeLineaBase.Con(new { cambios, siguiente = filas.Count == tope ? filas[^1].Cursor : (long?)null });
+    }
+}
+
+/// <summary>
+/// En el central: el portal emite una orden para una sucursal de su empresa (SPEC-SYN-002 §10; IT-584). Solo de la lista cerrada y con cuerpo
+/// <c>{ dispositivoId }</c>; vence a las <see cref="OpcionesDeCambiosYOrdenes.VigenciaDeOrdenHoras"/> (D3). Bitácora del central con el usuario del
+/// portal, en la misma transacción. Las rutas del portal son de SYN-003.
+/// </summary>
+public sealed class EmitirOrden(IConexionOperacion operacion, IReloj reloj, IGeneradorIdentificador identificadores, IOptions<OpcionesDeCambiosYOrdenes> opciones)
+{
+    public const string EntidadDeBitacora = "orden";
+
+    public Task<Resultado<OrdenEmitidaDto>> EjecutarAsync(SesionDelPortal sesion, Guid sucursalId, string? tipo, Guid dispositivoId, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        if (!TiposDeOrden.Es(tipo) || dispositivoId == Guid.Empty)
+        {
+            return Task.FromResult(Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.OrdenNoPermitida()));
+        }
+
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                var enlaces = await sql.ListarAsync(
+                    "SELECT organizacion_id FROM syn_sucursal_enlace WHERE empresa_id = @e AND organizacion_id = @o AND sucursal_id = @s AND estado <> 'revocado' LIMIT 1",
+                    l => l.GetGuid(0), ct, ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalId));
+                if (enlaces.Count == 0)
+                {
+                    return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.NoExiste("Sucursal"));
+                }
+
+                var ahora = reloj.Ahora;
+                var id = identificadores.Nuevo();
+                var vence = ahora.AddHours(opciones.Value.VigenciaDeOrdenHoras);
+                var cuerpo = JsonSerializer.Serialize(new { dispositivoId });
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO syn_orden (id, organizacion_id, empresa_id, sucursal_id, tipo, cuerpo, solicitada_por, vence_en, estado, creado_en) "
+                    + "VALUES (@id, @o, @e, @s, @t, @c, @u, @vence, 'pendiente', @ahora)",
+                    ct, ("@id", id), ("@o", enlaces[0]), ("@e", sesion.EmpresaId), ("@s", sucursalId), ("@t", tipo), ("@c", cuerpo), ("@u", sesion.UsuarioId),
+                    ("@vence", vence), ("@ahora", ahora));
+                await EscritorDeBitacora.EscribirAsync(
+                    operacion, EntidadDeBitacora, id, "emitir", null,
+                    EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["tipo"] = tipo, ["dispositivoId"] = dispositivoId, ["venceEn"] = vence }),
+                    sesion.UsuarioId, null, null, ct, sesion.EmpresaId, sucursalId, ahora);
+                return Resultado.Correcto(new OrdenEmitidaDto(id, sucursalId, tipo!, EstadosDeOrden.Pendiente, vence));
+            },
+            cancelacion);
+    }
+}
+
+/// <summary>
+/// <c>POST /ordenes/{id}/resultado</c> en el central (SPEC-SYN-002 §7.1): solo una orden de la sucursal y la empresa del token (otra: 404). Pendiente
+/// pasa al estado que contesta la sucursal, con bitácora; el mismo resultado repetido se confirma sin cambios; otro resultado sobre una ya resuelta, 409.
+/// </summary>
+public sealed class RecibirResultadoDeOrden(IConexionOperacion operacion, IReloj reloj)
+{
+    public async Task<RespuestaDeLineaBase> EjecutarAsync(IdentidadDelEnlace identidad, Guid ordenId, ResultadoDeOrden resultado, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(identidad);
+        ArgumentNullException.ThrowIfNull(resultado);
+        if (!EstadosDeOrden.EsFinal(resultado.Estado) || resultado.Detalle is { Length: > 500 })
+        {
+            return RespuestaDeLineaBase.Sin(422, ErroresSincronizacion.ResultadoDeOrdenNoValido());
+        }
+
+        return (await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                var estado = await sql.PrimeroAsync(
+                    "SELECT estado FROM syn_orden WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND organizacion_id = @o FOR UPDATE",
+                    l => l.GetString(0), ct, ("@id", ordenId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId), ("@o", identidad.OrganizacionId));
+                if (estado is null)
+                {
+                    return Resultado.Correcto(RespuestaDeLineaBase.Sin(404, ErroresSincronizacion.OrdenNoExiste()));
+                }
+
+                if (estado != EstadosDeOrden.Pendiente)
+                {
+                    return Resultado.Correcto(estado == resultado.Estado
+                        ? RespuestaDeLineaBase.Con(new { id = ordenId, estado })
+                        : RespuestaDeLineaBase.Sin(409, ErroresSincronizacion.OrdenYaResuelta()));
+                }
+
+                var ahora = reloj.Ahora;
+                _ = await sql.EjecutarAsync(
+                    "UPDATE syn_orden SET estado = @estado, detalle = @detalle, resuelta_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                    ct, ("@estado", resultado.Estado), ("@detalle", resultado.Detalle), ("@ahora", ahora), ("@id", ordenId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId));
+                await EscritorDeBitacora.EscribirAsync(
+                    operacion, EmitirOrden.EntidadDeBitacora, ordenId, "resultado",
+                    EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = estado }),
+                    EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = resultado.Estado, ["detalle"] = resultado.Detalle, ["enlaceId"] = identidad.EnlaceId }),
+                    null, null, null, ct, identidad.EmpresaId, identidad.SucursalId, ahora);
+                return Resultado.Correcto(RespuestaDeLineaBase.Con(new { id = ordenId, estado = resultado.Estado }));
+            },
+            cancelacion)).Valor;
+    }
+}
+
+/// <summary>Lo del latido del central que toca a cambios y órdenes: si hay cambios sin confirmar y las órdenes vigentes de la sucursal (las vencidas se marcan).</summary>
+internal static class CambiosYOrdenesDelLatido
+{
+    public static async Task<(bool HayCambios, IReadOnlyList<object> Ordenes)> LeerAsync(ComandosSql sql, IdentidadDelEnlace identidad, int tope, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var hayCambios = await sql.ContarAsync(
+            "SELECT EXISTS (SELECT 1 FROM syn_cambio c JOIN syn_estado_sucursal e ON e.sucursal_id = c.sucursal_id "
+            + "WHERE c.sucursal_id = @s AND c.empresa_id = @e AND c.cursor_cambio > e.cambios_confirmados_hasta)",
+            ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId)) > 0;
+        _ = await sql.EjecutarAsync(
+            "UPDATE syn_orden SET estado = 'vencida', resuelta_en = @ahora, version = version + 1 WHERE sucursal_id = @s AND empresa_id = @e AND estado = 'pendiente' AND vence_en <= @ahora",
+            ct, ("@ahora", ahora), ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId));
+        var ordenes = await sql.ListarAsync(
+            "SELECT id, tipo, CAST(cuerpo AS CHAR), solicitada_por, vence_en FROM syn_orden "
+            + "WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND estado = 'pendiente' ORDER BY creado_en, id LIMIT @l",
+            l => (object)new
+            {
+                id = l.GetGuid(0),
+                tipo = l.GetString(1),
+                cuerpo = JsonElement.Parse(l.GetString(2)),
+                solicitadaPor = l.GetGuid(3),
+                venceEn = ComandosSql.Fecha(l, 4),
+            },
+            ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@o", identidad.OrganizacionId), ("@l", tope));
+        return (hayCambios, ordenes);
+    }
+}

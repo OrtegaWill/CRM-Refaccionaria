@@ -114,6 +114,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `syn_linea_base` | `abierta_sucursal` (generada: una `preparada` o `abierta` por sucursal) | SPEC-SYN-002 §8.6 |
 | `syn_linea_base_parte` | `linea_base_id, numero` | SPEC-SYN-002 §8.6 paso 4 |
 | `syn_conciliacion` | `sucursal_id, dia, modulo` (una por día y módulo; se actualiza al repetir) | SPEC-SYN-002 §8.10 |
+| `syn_cambio` | `sucursal_id, cursor_cambio` (cursor consecutivo por sucursal destino, de `syn_cambio_contador` bloqueado) | SPEC-SYN-002 §8.8 |
+| `syn_orden_recibida` | `id` (el de la orden en el central: se guarda y ejecuta una sola vez) | SPEC-SYN-002 §10 |
 | `syn_codigo_enlace`, `syn_desafio_enlace`, `syn_token_enlace` | `resumen` (SHA-256; el secreto en claro nunca se guarda) | SPEC-SYN-002 §10 |
 
 Donde la unicidad es condicional ("un turno abierto por caja") y MySQL no ofrece índice único parcial, se usa una columna generada que vale la llave cuando la condición se cumple y nulo cuando no; los nulos no chocan.
@@ -131,6 +133,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Kardex | `inv_movimiento (concepto_id, almacen_id, creado_en)` |
 | Reservas de un documento | `inv_reserva (origen_tipo, origen_id)` |
 | Documentos de un cliente | `ven_documento (cliente_id, creado_en)` |
+| Documentos de una unidad del cliente | `ven_documento (empresa_id, unidad_id)` (`ven/0015`, IT-598) |
 | Ventas del día | `ven_documento (sucursal_id, creado_en)` |
 | Pagos de un turno | `pos_pago (turno_id)` |
 | Pagos de un documento y reembolsos de un pago | `pos_pago (pagado_tipo, pagado_id)`, `pos_pago (compensa_a_id)` |

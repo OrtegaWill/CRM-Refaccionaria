@@ -24,7 +24,7 @@ public sealed record LineaDePeticion(
 /// </summary>
 public sealed record ConfirmarVentaPeticion(
     Guid DocumentoId, Guid? ClienteId, Guid? CotizacionId, IReadOnlyList<LineaDePeticion>? Lineas, decimal? TotalEsperado, bool? ACredito, Guid? AutorizacionId, Guid? AutorizacionCreditoId,
-    string? Observaciones);
+    string? Observaciones, Guid? UnidadId = null);
 
 /// <summary>
 /// Rutas de VEN de la venta de mostrador (SPEC-VEN-001 §6 y §6.1): calcular, confirmar sin cobro inmediato y consultar. Leen, llaman al caso de uso y responden; sin reglas.
@@ -95,7 +95,7 @@ internal static class RutasDeVentas
             peticion.DocumentoId, peticion.ClienteId, peticion.CotizacionId,
             [.. lineas.Select(l => new LineaDeVenta(
                 l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante is null ? null : DecisionDeFaltante.AutorizarNegativo, l.CotizacionLineaId))],
-            totalEsperado, peticion.ACredito ?? false, peticion.AutorizacionId, peticion.AutorizacionCreditoId, peticion.Observaciones, 0m, 0m, null);
+            totalEsperado, peticion.ACredito ?? false, peticion.AutorizacionId, peticion.AutorizacionCreditoId, peticion.Observaciones, 0m, 0m, null, peticion.UnidadId);
         // Esta ruta es la dueña de la transacción: ante un interbloqueo la repite completa con el único reintento de la plataforma (DEC-139). Con Idempotency-Key la abre el
         // filtro, y entonces esto solo participa.
         var resultado = await ReintentoDeOperacion.EjecutarAsync(
@@ -178,6 +178,7 @@ internal static class RutasDeVentas
         ["devuelto"] = d.Devuelto,
         ["version"] = d.Version,
         ["creadoEn"] = d.CreadoEn,
+        ["unidad"] = d.Unidad, // IT-598: la copia guardada en el documento (SPEC-VEN-004), nula sin unidad
     };
 
     private static Dictionary<string, object?> Linea(LineaDeDocumento l, bool verCosto)
