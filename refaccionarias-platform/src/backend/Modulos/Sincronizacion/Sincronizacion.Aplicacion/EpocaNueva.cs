@@ -44,10 +44,11 @@ public sealed class AbrirEpocaNueva(IConexionOperacion operacion, IReloj reloj)
                     return Resultado.Correcto(new ResultadoDeEpocaNueva(false, true, anterior, nueva, 0));
                 }
 
-                // Los pendientes, en su orden de siempre, pasan a la época nueva desde 1 (la llave única es por época: syn/0019).
+                // Los pendientes, en su orden de siempre, pasan a la época nueva desde 1 (la llave única es por época: syn/0019). Única excepción a la secuencia
+                // inmutable (DEC-272): Arquitectura admite esta sentencia exacta y solo en este archivo.
                 var renumerados = await sql.EjecutarAsync(
                     "UPDATE syn_bandeja_salida b JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY epoca, secuencia) AS n FROM syn_bandeja_salida "
-                    + "WHERE sucursal_id = @s AND estado = 'pendiente') r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n",
+                    + "WHERE sucursal_id = @s AND estado = 'pendiente' AND epoca < @nueva) r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n",
                     ct, ("@s", enlace.Sucursal), ("@nueva", nueva));
                 _ = await sql.EjecutarAsync(
                     "UPDATE syn_bandeja_contador SET epoca = @nueva, ultima_secuencia = @n WHERE sucursal_id = @s",
