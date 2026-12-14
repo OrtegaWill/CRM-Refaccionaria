@@ -208,7 +208,7 @@ public sealed class LlamadasDelEnlace(
 
     /// <summary>Detiene el envío hasta que una persona decida, con renglón de bitácora (alerta, SC-034 T-d).</summary>
     internal Task DetenerAsync(EnlaceVigente enlace, string motivo, CancellationToken cancelacion) =>
-        ActualizarAsync(enlace, "envio_detenido = @valor", ("@valor", motivo), cancelacion, bitacora: "envio_detenido_" + motivo);
+        ActualizarAsync(enlace, "envio_detenido = @valor", ("@valor", motivo), cancelacion, bitacora: "envio_detenido_" + motivo, deLaEpoca: true);
 
     /// <summary>Falla de red o del central: espera creciente con tope y azar (§8.1 punto 4), o la que pidió el central con <c>Retry-After</c>.</summary>
     internal Task FallaAsync(EnlaceVigente enlace, TimeSpan? reintentarTras, CancellationToken cancelacion)
@@ -221,14 +221,20 @@ public sealed class LlamadasDelEnlace(
             enlace, "fallos_seguidos = fallos_seguidos + 1, reintentar_en = @valor", ("@valor", reloj.Ahora + espera), cancelacion);
     }
 
-    internal Task ActualizarAsync(EnlaceVigente enlace, string asignaciones, (string, object?) valor, CancellationToken cancelacion, string? bitacora = null) =>
+    /// <summary>
+    /// Con <c>deLaEpoca</c>, solo si el enlace sigue en la época con que se armó la llamada (IT-618): lo que responde el central sobre una época que
+    /// <c>nueva-epoca</c> ya cerró no toca la nueva (un hueco o una detención de la época vieja no se aplican a la renumerada).
+    /// </summary>
+    internal Task ActualizarAsync(
+        EnlaceVigente enlace, string asignaciones, (string, object?) valor, CancellationToken cancelacion, string? bitacora = null, bool deLaEpoca = false) =>
         operacion.EjecutarAsync(
             async ct =>
             {
                 var ahora = reloj.Ahora;
-                _ = await new ComandosSql(operacion).EjecutarAsync(
-                    "UPDATE syn_enlace SET " + asignaciones + ", actualizado_en = @ahora WHERE id = @id", ct, valor, ("@ahora", ahora), ("@id", enlace.Id));
-                if (bitacora is not null)
+                var cambiadas = await new ComandosSql(operacion).EjecutarAsync(
+                    "UPDATE syn_enlace SET " + asignaciones + ", actualizado_en = @ahora WHERE id = @id" + (deLaEpoca ? " AND epoca = @epocaDeLaLlamada" : string.Empty),
+                    ct, valor, ("@ahora", ahora), ("@id", enlace.Id), ("@epocaDeLaLlamada", enlace.Epoca));
+                if (bitacora is not null && cambiadas > 0)
                 {
                     await EscritorDeBitacora.EscribirAsync(
                         operacion, Bitacora, enlace.Id, bitacora, null, EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["valor"] = valor.Item2 }),
@@ -316,11 +322,21 @@ public sealed class EnviarAlCentral(LlamadasDelEnlace llamadas, ICandadoPorClave
                 case (200, _):
                     recibido = await ConfirmarAsync(enlace, JsonElement.Parse(respuesta.Cuerpo), cancelacion);
                     estado.TopeReducido = null;
+                    if (await EpocaCambioAsync(enlace, cancelacion))
+                    {
+                        return VueltaDelEnlace.Enviada;
+                    }
+
                     continue;
                 case (409, ErroresSincronizacion.CodigoLoteConHueco):
                     // El central perdió algo (restauración): se reenvía desde lo que tiene (§7.1). Un hueco nunca se salta.
                     recibido = JsonElement.Parse(respuesta.Cuerpo).GetProperty("recibidoHasta").GetInt64();
-                    await llamadas.ActualizarAsync(enlace, "recibido_hasta = @valor", ("@valor", recibido), cancelacion);
+                    await llamadas.ActualizarAsync(enlace, "recibido_hasta = @valor", ("@valor", recibido), cancelacion, deLaEpoca: true);
+                    if (await EpocaCambioAsync(enlace, cancelacion))
+                    {
+                        return VueltaDelEnlace.Enviada;
+                    }
+
                     continue;
                 case (413, _) when cuantos > 1:
                     estado.TopeReducido = Math.Max(1, cuantos / 2);
@@ -334,7 +350,7 @@ public sealed class EnviarAlCentral(LlamadasDelEnlace llamadas, ICandadoPorClave
                     await llamadas.DetenerAsync(enlace, MotivosDeEnvioDetenido.SecuenciaUsada, cancelacion);
                     return VueltaDelEnlace.Detenida;
                 case (409, ErroresSincronizacion.CodigoLoteDeOtraEpoca):
-                    // El procedimiento de restauración es de SYN-08: aquí se detiene y se conserva todo.
+                    // Época que ya no es la vigente (este es el servidor viejo, o se restauró sin correr nueva-epoca, §8.9): se detiene y se conserva todo.
                     await llamadas.DetenerAsync(enlace, MotivosDeEnvioDetenido.Epoca, cancelacion);
                     return VueltaDelEnlace.Detenida;
                 case (422, ErroresSincronizacion.CodigoVersionNoSoportada):
@@ -346,6 +362,10 @@ public sealed class EnviarAlCentral(LlamadasDelEnlace llamadas, ICandadoPorClave
             }
         }
     }
+
+    /// <summary>IT-618: <c>nueva-epoca</c> corrió mientras la llamada viajaba; la vuelta termina y la siguiente envía la época nueva desde su inicio.</summary>
+    private async Task<bool> EpocaCambioAsync(EnlaceVigente enlace, CancellationToken cancelacion) =>
+        await llamadas.LeerAsync(cancelacion) is not { } actual || actual.Epoca != enlace.Epoca;
 
     private async Task<long> ConfirmarAsync(EnlaceVigente enlace, JsonElement cuerpo, CancellationToken cancelacion)
     {
@@ -359,8 +379,8 @@ public sealed class EnviarAlCentral(LlamadasDelEnlace llamadas, ICandadoPorClave
                 var sql = new ComandosSql(llamadas.Operacion);
                 _ = await sql.EjecutarAsync(
                     "UPDATE syn_enlace SET recibido_hasta = @r, aplicado_hasta = @a, purgable_hasta = @p, ultima_llamada_en = @ahora, fallos_seguidos = 0, reintentar_en = NULL, "
-                    + "actualizado_en = @ahora WHERE id = @id",
-                    ct, ("@r", recibido), ("@a", aplicado), ("@p", purgable), ("@ahora", ahora), ("@id", enlace.Id));
+                    + "actualizado_en = @ahora WHERE id = @id AND epoca = @ep",
+                    ct, ("@r", recibido), ("@a", aplicado), ("@p", purgable), ("@ahora", ahora), ("@id", enlace.Id), ("@ep", enlace.Epoca));
                 _ = await sql.EjecutarAsync(
                     "UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora WHERE sucursal_id = @s AND epoca = @ep AND secuencia <= @r AND estado = 'pendiente'",
                     ct, ("@ahora", ahora), ("@s", enlace.SucursalId), ("@ep", enlace.Epoca), ("@r", recibido));
@@ -445,6 +465,12 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
             return VueltaDelEnlace.SinEnlace;
         }
 
+        // Detenido por época (IT-618): el central ya la cerró; repetir el latido solo repetiría el 409. Lo destraba nueva-epoca o una persona.
+        if (enlace.EnvioDetenido == MotivosDeEnvioDetenido.Epoca)
+        {
+            return VueltaDelEnlace.Detenida;
+        }
+
         try
         {
             var (secuencia, pendientes, versiones) = (await llamadas.Operacion.EjecutarAsync(
@@ -483,6 +509,13 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
                 return VueltaDelEnlace.Suspendida;
             }
 
+            if (respuesta.Estado == 409 && respuesta.Codigo == ErroresSincronizacion.CodigoLoteDeOtraEpoca)
+            {
+                // IT-618 (§8.9): el central ya cerró esta época; el servidor viejo deja de enviar y no recibe órdenes ni cambios.
+                await llamadas.DetenerAsync(enlace, MotivosDeEnvioDetenido.Epoca, cancelacion);
+                return VueltaDelEnlace.Detenida;
+            }
+
             if (respuesta.Estado != 200)
             {
                 await llamadas.FallaAsync(enlace, respuesta.Estado is 429 or 503 ? respuesta.ReintentarTras : null, cancelacion);
@@ -508,9 +541,9 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
                 var marca = Math.Abs(desfase) > opciones.Value.DesfaseMaximoSegundos;
                 _ = await new ComandosSql(llamadas.Operacion).EjecutarAsync(
                     "UPDATE syn_enlace SET aplicado_hasta = @a, purgable_hasta = @p, desfase_segundos = @d, ultima_llamada_en = @ahora, fallos_seguidos = 0, reintentar_en = NULL, "
-                    + "estado = IF(estado = 'suspendido', 'enlazado', estado), actualizado_en = @ahora WHERE id = @id",
+                    + "estado = IF(estado = 'suspendido', 'enlazado', estado), actualizado_en = @ahora WHERE id = @id AND epoca = @ep",
                     ct, ("@a", cuerpo.GetProperty("aplicadoHasta").GetInt64()), ("@p", cuerpo.GetProperty("purgableHasta").GetInt64()), ("@d", marca ? desfase : null),
-                    ("@ahora", ahora), ("@id", enlace.Id));
+                    ("@ahora", ahora), ("@id", enlace.Id), ("@ep", enlace.Epoca));
                 await VersionesParaElLatido.GuardarAsync(new ComandosSql(llamadas.Operacion), enlace.Id, rechazadasInformadas, cuerpo, ct);
 
                 // Cambios y órdenes (SYN-06, IT-584): si hay cambios para bajar y las órdenes recibidas (cada una se guarda una sola vez).

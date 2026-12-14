@@ -23,6 +23,9 @@ public static class Registro
         servicios.AddScoped<IClienteDelCentral, ClienteDelCentral>();
         servicios.TryAddSingleton<IAlmacenDeClaveDelEnlace, AlmacenDeClaveDelEnlace>();
 
+        // Comando nueva-epoca de la sucursal (IT-618, SPEC-SYN-002 §8.9): lo corre el guion de restauración, sin red.
+        servicios.AddScoped<AbrirEpocaNueva>();
+
         // Puertos de CORE que SYN implementa (ADR-016): identificar la PC de la petición, probar su posesión y registrar su actividad.
         servicios.AddSingleton<IVerificadorDispositivo, VerificadorDeDispositivo>();
         servicios.AddScoped<IdentificarDispositivo>();

@@ -1055,6 +1055,12 @@ switch ($modo) {
         if (-not $RestaurarBase) { Guardar-Parametros }
         if (-not $RestaurarBase) { Respaldar-AntesDeMigrar }
         Migrar-InstalacionNueva
+        if ($RestaurarBase) {
+            # Época nueva de sincronización (SPEC-SYN-002 §8.9; IT-618) ANTES de arrancar el servicio: el respaldo vuelve a usar secuencias que el central ya
+            # recibió; con el servicio arriba en la época vieja, una venta nueva podría quedar marcada como enviada sin viajar. Sin red; sin enlace no hace nada.
+            Write-Host '== Época nueva de sincronización (antes de arrancar el servicio)'
+            if ((Correr-Comando @('nueva-epoca')) -ne 0) { Fallar 'No se pudo subir la época de sincronización (nueva-epoca); el servicio no se arrancó. Corrija la causa y repita la restauración.' }
+        }
         if (-not $RestaurarBase) { Configurar-PrimeraVez }
         if (-not (Arrancar-Y-Verificar)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible).' }
         Anotar-Version

@@ -1010,6 +1010,12 @@ case "$MODO" in
     [ -n "$RESTAURAR_BASE" ] || guardar_parametros
     [ -n "$RESTAURAR_BASE" ] || respaldar_antes_de_migrar
     migrar_instalacion_nueva
+    if [ -n "$RESTAURAR_BASE" ]; then
+      # Época nueva de sincronización (SPEC-SYN-002 §8.9; IT-618) ANTES de arrancar el servicio: el respaldo vuelve a usar secuencias que el central ya
+      # recibió; con el servicio arriba en la época vieja, una venta nueva podría quedar marcada como enviada sin viajar. Sin red; sin enlace no hace nada.
+      info "Época nueva de sincronización (antes de arrancar el servicio)"
+      "$CARPETA/comando.sh" nueva-epoca || die "No se pudo subir la época de sincronización (nueva-epoca); el servicio no se arrancó. Corrija la causa y repita la restauración."
+    fi
     [ -n "$RESTAURAR_BASE" ] || configurar_primera_vez
     arrancar_y_verificar || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible)."; }
     anotar_version
