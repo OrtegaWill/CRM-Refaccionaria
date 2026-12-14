@@ -1,0 +1,57 @@
+# Pendientes por construir (inventario del 14-dic)
+
+
+**Ventas y precios**
+- Pantalla de consumos por unidad: PR 438.
+- Pantalla de factura consolidada: IT-613.
+- Detalle por unidad en el comprobante (DV2-18): contador y proveedor de timbrado.
+- Unidad en el documento por origen (taller): sin bloqueo técnico; VEN-004 deja el taller fuera, conviene confirmar el alcance.
+- Pantalla «fuera de política»: PR 437.
+- `origenPrecio` en `tal_orden_linea` y `CopiaFirme`: sin bloqueo (servidor, TAL y VEN).
+- Mostrar `origenPrecio` en venta y cotización: sin bloqueo; ninguna SPEC exige la pantalla.
+- Consulta previa del rango para el gerente (IT-600 D2): opcional.
+- Rutas del portal para la política de precios (una sucursal enlazada no puede cambiarla): IT-614 y el borrador con publicación.
+- Porcentajes de la política (DP-26): dato del negocio.
+
+**Licencias (SYN-004)**
+- Pantalla «Licencia» y franja de aviso (IT-599 B): PR 435.
+- Topes en altas, `ILicencias` y CP-SYN-110: PR 435.
+- Entrega por latido (paso 7): PR 435 y la emisión.
+- Emisión, plantillas y revocación en el portal (paso 6): IT-614, PR 435 y llaves raíz.
+- Llaves raíz reales y copia en disco de §10: decisión N7 de Ortega para las llaves; la copia, PR 435.
+
+**Emergencia (SYN-005)**
+- Trabajador de servicio (paso 1, T-01): sin bloqueo; buen candidato siguiente.
+- IT-597: PR 435 y falta abrir su PR.
+- IT-609 (PCs, credencial y sesión) e IT-610 (guardias): IT-597.
+- Rutas del portal para abrir y cerrar, con segundo factor: IT-597 e IT-614.
+- Serie de emergencia (paso 4): prefijo pendiente de dato; no lo verifiqué contra el código de series.
+- Venta, cobro y turno en modo central (paso 5): IT-609, IT-610 y la serie.
+- Conciliación y `syn_emergencia_paso` (pasos 6 y 7): paso 5.
+- Pantallas de emergencia: las rutas anteriores.
+- Minutos sin latido y plazo de factura (DV2-04 y 08): datos del negocio.
+
+**Portal (SYN-003)**
+- Aplicación web del portal (aceptar invitación, entrar, segundo factor, sesiones, códigos): sin bloqueo, las rutas ya están en `main`; la cookie `__Host-` exige HTTPS en desarrollo y falta resolver cómo conservar la marca al recargar.
+- Estado de sucursales: IT-614.
+- Tableros y reportes consolidados (`rep_resumen_diario`): IT-614.
+- Borrador, publicación y bandeja de altas urgentes: IT-614.
+- Órdenes, PCs y cola de revisión por rutas: IT-614.
+- Existencia en red: IT-614 y el flujo de cambios.
+- Acceso de soporte y auditoría: IT-614.
+- Llave de acceso WebAuthn: sin bloqueo técnico; puede requerir aprobar una biblioteca.
+- Recuperación de acceso y avisos por correo: proveedor de correo (T3).
+- Revisión de seguridad externa: persona externa, antes de abrir a un cliente.
+
+**Sincronización (SYN-002)**
+- Flujo de cambios §8.8 (ningún módulo produce ni aplica aún): sin bloqueo; candidato servidor.
+- Restauración con época y recuperación §8.9: no encontré construcción; sin bloqueo.
+- Sucursal nueva §8.7 (`--unirse`): no encontré construcción; necesita el instalador.
+- Prueba de 72 horas y de carga: lo anterior y un equipo.
+- Instalador del central (dos llaves, proxies, dos cuentas MySQL): no hay central desplegado (DEC-138).
+
+**Otros**
+- TAL (IT-602): atender una recomendación no la presupuesta (decisión del negocio); mover el mensaje de reingreso a `surtido.mensajes.ts` (menor, sin bloqueo).
+- Pantalla de accesos de usuario (CP-CORE-66, fuera de las SPEC pedidas): sin bloqueo.
+- Correcciones de especificación por SC (IT-598 D1 y D6, IT-603 D2, IT-608 D1 y D6): coordinador.
+- El roadmap no se actualiza con el avance y no aportó pendientes nuevos.

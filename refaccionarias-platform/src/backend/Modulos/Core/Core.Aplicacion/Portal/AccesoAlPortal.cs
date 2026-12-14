@@ -291,7 +291,7 @@ public sealed class ConfirmarSegundoFactor(
             }
 
             var resultado = codigoRecuperacion is not null
-                ? await RecuperacionAsync(sesion.UsuarioId, codigoRecuperacion, ahora, ct)
+                ? await RecuperacionAsync(sesion.UsuarioId, codigoRecuperacion, o, ahora, ct)
                 : await TotpAsync(sesion.UsuarioId, codigo, llave, ahora, ct);
             if (resultado is null)
             {
@@ -352,11 +352,11 @@ public sealed class ConfirmarSegundoFactor(
         return null;
     }
 
-    private async Task<string?> RecuperacionAsync(Guid usuarioId, string codigo, DateTimeOffset ahora, CancellationToken ct)
+    private async Task<string?> RecuperacionAsync(Guid usuarioId, string codigo, OpcionesDelPortal o, DateTimeOffset ahora, CancellationToken ct)
     {
         var usados = await sql.EjecutarAsync(
             "UPDATE core_codigo_recuperacion SET usado_en = @t WHERE usuario_id = @u AND resumen = @r AND usado_en IS NULL",
-            ct, ("@t", ahora), ("@u", usuarioId), ("@r", CodigosDeRecuperacion.Resumen(codigo)));
+            ct, ("@t", ahora), ("@u", usuarioId), ("@r", ResumenDeRecuperacion.Calcular(o, codigo)));
         return usados == 1 ? ResultadosDeIntento.RecuperacionCorrecta : null;
     }
 }
@@ -409,7 +409,8 @@ public sealed class LeerSesionDePortal(IConexionOperacion operacion, ComandosSql
 }
 
 /// <summary>Salir (cierra la sesión actual), ver y cerrar las propias sesiones abiertas (§8.2), y generar códigos de recuperación (§8.3).</summary>
-public sealed class SesionesDelPortal(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores, IntentosDeAcceso intentos)
+public sealed class SesionesDelPortal(
+    IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores, IntentosDeAcceso intentos, IOptions<OpcionesDelPortal> opciones)
 {
     public Task<Resultado> SalirAsync(SesionDePortalLeida sesion, string origen, string? navegador, CancellationToken cancelacion)
     {
@@ -452,12 +453,13 @@ public sealed class SesionesDelPortal(IConexionOperacion operacion, ComandosSql 
         }, cancelacion);
     }
 
-    /// <summary>Diez códigos nuevos que se muestran una sola vez; los anteriores dejan de servir.</summary>
+    /// <summary>Diez códigos nuevos que se muestran una sola vez; los anteriores dejan de servir. Se guarda su HMAC, no el código (IT-606).</summary>
     public Task<Resultado<IReadOnlyList<string>>> GenerarCodigosAsync(SesionDePortal sesion, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         return operacion.EjecutarAsync(async ct =>
         {
+            var llave = opciones.Value.LlaveDeRecuperacion();
             var ahora = Hora.Truncar(reloj.Ahora);
             _ = await sql.EjecutarAsync("DELETE FROM core_codigo_recuperacion WHERE usuario_id = @u", ct, ("@u", sesion.UsuarioId));
             var codigos = CodigosDeRecuperacion.Generar();
@@ -465,7 +467,7 @@ public sealed class SesionesDelPortal(IConexionOperacion operacion, ComandosSql 
             {
                 _ = await sql.EjecutarAsync(
                     "INSERT INTO core_codigo_recuperacion (id, usuario_id, resumen, creado_en) VALUES (@id, @u, @r, @t)",
-                    ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", CodigosDeRecuperacion.Resumen(codigo)), ("@t", ahora));
+                    ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ResumenDeRecuperacion.Calcular(llave, codigo)), ("@t", ahora));
             }
 
             await EscritorDeBitacora.EscribirAsync(operacion, "core_codigo_recuperacion", sesion.UsuarioId, "generar", null,

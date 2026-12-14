@@ -48,10 +48,13 @@ public static class RutasDelPortal
     private const int LimiteDeCuerpo = 4 * 1024;
     private const string ClaveDeSesion = "portal.sesion";
 
-    /// <summary>Servicios del portal: solo el central los registra.</summary>
+    /// <summary>Servicios del portal: solo el central los registra. Sin las dos llaves el central no arranca (<c>ValidateOnStart</c>, IT-606).</summary>
     public static void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
-        servicios.AddOptions<OpcionesDelPortal>().Bind(configuracion.GetSection(OpcionesDelPortal.Seccion));
+        servicios.AddOptions<OpcionesDelPortal>()
+            .Bind(configuracion.GetSection(OpcionesDelPortal.Seccion))
+            .Validate(o => o.LlavesValidas(), OpcionesDelPortal.MensajeSinLlaves)
+            .ValidateOnStart();
         servicios.AddScoped<LimitesDelPortal>();
         servicios.AddScoped<IntentosDeAcceso>();
         servicios.AddScoped<CrearOperador>();

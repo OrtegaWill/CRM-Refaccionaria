@@ -31,17 +31,23 @@ public sealed class DerechosEfectivos
     private readonly Licencia? _licencia;
     private readonly int _diasDeAviso;
     private readonly IReadOnlyDictionary<string, IReadOnlyCollection<string>> _requiere;
+    private readonly Licencia? _anterior;
 
     /// <param name="licencia">La licencia instalada y verificada; nula: sin licencia.</param>
     /// <param name="diasDeAviso">Desde cuántos días antes de <c>hasta</c> el derecho está «por vencer» (parámetro).</param>
     /// <param name="requiere">Dependencias obligatorias directas de cada módulo (las de <c>core_modulo.requiere</c>).</param>
-    public DerechosEfectivos(Licencia? licencia, int diasDeAviso, IReadOnlyDictionary<string, IReadOnlyCollection<string>> requiere)
+    /// <param name="anterior">
+    /// La licencia sustituida más reciente que verifica (IT-599, D2). Rige para los derechos de <paramref name="licencia"/> que aún no empiezan: un tope o un
+    /// módulo cuya vigencia está por iniciar no queda en 0 ni se apaga hasta su <c>desde</c>. Nula: lo que aún no empieza no se limita.
+    /// </param>
+    public DerechosEfectivos(Licencia? licencia, int diasDeAviso, IReadOnlyDictionary<string, IReadOnlyCollection<string>> requiere, Licencia? anterior = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(diasDeAviso);
         ArgumentNullException.ThrowIfNull(requiere);
         _licencia = licencia;
         _diasDeAviso = diasDeAviso;
         _requiere = requiere;
+        _anterior = anterior;
     }
 
     public bool SinLicencia => _licencia is null;
@@ -97,9 +103,20 @@ public sealed class DerechosEfectivos
             return resultado;
         }
 
-        var pendientes = new Stack<string>(_licencia.Derechos
-            .Where(d => d.Tipo == TipoDeDerecho.Modulo && Aplica(d.Alcance, lugar) && Activo(d, hoy))
-            .Select(d => d.Codigo));
+        var deModulo = _licencia.Derechos.Where(d => d.Tipo == TipoDeDerecho.Modulo && Aplica(d.Alcance, lugar)).ToList();
+        var pendientes = new Stack<string>(deModulo.Where(d => Activo(d, hoy)).Select(d => d.Codigo));
+
+        // Un módulo cuyos derechos aún no empiezan (ninguno activo) sigue con lo que daba la licencia anterior hasta su «desde» (D2).
+        foreach (var codigo in deModulo.GroupBy(d => d.Codigo, StringComparer.Ordinal)
+            .Where(g => !g.Any(d => Activo(d, hoy)) && g.Any(d => Estado(d, hoy) == EstadoDeDerecho.PorIniciar))
+            .Select(g => g.Key))
+        {
+            if (Anterior() is not { } anterior || anterior.ModuloContratado(codigo, lugar, hoy))
+            {
+                pendientes.Push(codigo);
+            }
+        }
+
         while (pendientes.TryPop(out var modulo))
         {
             if (resultado.Add(modulo) && _requiere.TryGetValue(modulo, out var requeridos))
@@ -131,9 +148,24 @@ public sealed class DerechosEfectivos
         return [.. _licencia.Derechos
             .Where(d => d.Tipo == TipoDeDerecho.Limite && string.Equals(d.Codigo, codigo, StringComparison.Ordinal) && Aplica(d.Alcance, lugar))
             .GroupBy(d => d.Alcance)
-            .Select(g => new TopeAplicable(g.Key, Sumar(g.Where(d => Activo(d, hoy)))))
+            .Select(g => new TopeAplicable(g.Key, TopeDelGrupo(codigo, g.Key, [.. g], lugar, hoy)))
             .OrderBy(t => t.Alcance.Nivel)];
     }
+
+    // Sin derechos activos pero con alguno por iniciar, rige el tope de la licencia anterior para ese código y alcance; sin anterior, o si no lo
+    // mencionaba, no se limita (D2). Un grupo sin activos ni por iniciar (todo vencido) queda en 0.
+    private int? TopeDelGrupo(string codigo, AlcanceDeDerecho alcance, IReadOnlyList<Derecho> grupo, LugarDeLicencia lugar, DateOnly hoy)
+    {
+        var activos = grupo.Where(d => Activo(d, hoy)).ToList();
+        if (activos.Count > 0 || !grupo.Any(d => Estado(d, hoy) == EstadoDeDerecho.PorIniciar))
+        {
+            return Sumar(activos);
+        }
+
+        return Anterior()?.Topes(codigo, lugar, hoy).FirstOrDefault(t => t.Alcance == alcance)?.Tope;
+    }
+
+    private DerechosEfectivos? Anterior() => _anterior is null ? null : new DerechosEfectivos(_anterior, _diasDeAviso, _requiere);
 
     /// <summary>¿Se puede agregar uno más? <paramref name="usado"/> da lo que hoy se cuenta en cada alcance (§5.3).</summary>
     public DecisionDeTope PuedeAgregar(string codigo, LugarDeLicencia lugar, DateOnly hoy, Func<AlcanceDeDerecho, int> usado)

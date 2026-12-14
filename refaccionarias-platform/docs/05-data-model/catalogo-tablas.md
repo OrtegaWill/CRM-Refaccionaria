@@ -42,7 +42,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_credencial_central` (nombre provisional) | Credencial de emergencia propia del usuario, en el central (SPEC-SYN-005 §4; ADR-015 punto 6, DV2-06 = B; SC-036) | S | V2 | planeado |
 | `core_tarea_ejecucion` | Resultado de cada ejecución de una tarea programada | S | E1 | construida (`core/0005`) |
 | `core_idempotencia` | Clave de idempotencia y resultado guardado | S | E1 | construida (`core/0005`) |
-| `core_licencia` | Licencia de la organización | O | V1 | planeado |
+| `core_licencia` | Licencia de la organización: archivo firmado completo, número, estado (`activa`, `sustituida`, `revocada`), recibida por, instalada por; los derechos se leen del archivo (SPEC-SYN-004 §5.4) | O | V1 | construida (`core/0025`, IT-599) |
+| `core_licencia_tiempo` | Tiempo de la licencia por organización: hora confiable, mayor hora vista, días operados, contador monotónico y reloj dudoso (SPEC-SYN-004 §9.3) | O | V1 | construida (`core/0025`, IT-599) |
 
 ## SYN
 
