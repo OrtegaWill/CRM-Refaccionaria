@@ -8,11 +8,13 @@ import type {
   CalcularPreciosPeticion,
   CambioDeRegla,
   ConfirmarVentaPeticion,
+  ConsultaDeConsumosPorUnidad,
   ConsultaDeDocumentos,
   ConsultaDeReglas,
   DatosDeReglaNueva,
   DocumentoDetalle,
   ElementoDeDocumento,
+  PaginaDeConsumosPorUnidad,
   ReglaDeDescuento,
   VentaConfirmada,
 } from './ventas.tipos';
@@ -70,6 +72,21 @@ export class VentasServicio {
   /** 200: el documento se confirmó (con su id del diario local se recupera una respuesta perdida). 404: no. */
   obtenerDocumento(id: string): Promise<ResultadoApi<DocumentoDetalle>> {
     return this.llamar(this.http.get<DocumentoDetalle>(`${this.base}/documentos/${seg(id)}`));
+  }
+
+  /** Consumos por unidad del cliente (SPEC-VEN-004 §5): solo lectura, con los totales de todo el filtro. */
+  consultarConsumosPorUnidad(
+    c: ConsultaDeConsumosPorUnidad,
+  ): Promise<ResultadoApi<PaginaDeConsumosPorUnidad>> {
+    const params = parametros(c, {
+      clienteId: c.clienteId,
+      unidadId: c.unidadId,
+      desde: c.desde,
+      hasta: c.hasta,
+    });
+    return this.llamar(
+      this.http.get<PaginaDeConsumosPorUnidad>(`${this.base}/consumos-por-unidad`, { params }),
+    );
   }
 
   // ---- reglas de descuento (cat.precio.administrar) ----

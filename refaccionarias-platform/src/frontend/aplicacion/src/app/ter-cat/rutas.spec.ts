@@ -5,8 +5,8 @@ import { asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacio
 import { permisos } from '../../pruebas/ter-cat';
 import { routes } from '../app.routes';
 
-async function ir(url: string, concedidos: string[], terCat: boolean) {
-  const ctl = configurar(routes, { banderas: { terCat } });
+async function ir(url: string, concedidos: string[], terCat: boolean, venPos = false) {
+  const ctl = configurar(routes, { banderas: { terCat, venPos } });
   await conSesion(ctl, permisos(...concedidos));
   const h = await RouterTestingHarness.create();
   await h.navigateByUrl(url);
@@ -122,5 +122,38 @@ describe('Rutas de TER y CAT detrás de la bandera terCat (IT-024)', () => {
     TestBed.resetTestingModule();
     const sin = await ir('/catalogo/precios-sucursal', ['cat.producto.consultar'], true);
     expect(sin.url()).not.toBe('/catalogo/precios-sucursal');
+  });
+
+  it('IT-620: consumos por unidad se ofrece y abre con rep.ventas.consultar y venPos', async () => {
+    const r = await ir(
+      '/clientes/consumos',
+      ['ter.tercero.consultar', 'rep.ventas.consultar'],
+      true,
+      true,
+    );
+    expect(r.url()).toBe('/clientes/consumos');
+    expect(r.el.querySelector('app-consumos-por-unidad')).not.toBeNull();
+    expect(r.el.querySelector('a[href="/clientes/consumos"]')?.textContent).toContain(
+      'Consumos por unidad',
+    );
+  });
+
+  it('IT-620: sin rep.ventas.consultar no se abre ni se ofrece', async () => {
+    const r = await ir('/clientes/consumos', ['ter.tercero.consultar'], true, true);
+    expect(r.url()).toBe('/clientes/terceros');
+    expect(r.el.querySelector('app-consumos-por-unidad')).toBeNull();
+    expect(r.el.querySelector('a[href="/clientes/consumos"]')).toBeNull();
+  });
+
+  it('IT-620: con venPos apagada no se abre ni se ofrece aunque haya permiso', async () => {
+    const r = await ir(
+      '/clientes/consumos',
+      ['ter.tercero.consultar', 'rep.ventas.consultar'],
+      true,
+      false,
+    );
+    expect(r.url()).toBe('/clientes/terceros');
+    expect(r.el.querySelector('app-consumos-por-unidad')).toBeNull();
+    expect(r.el.querySelector('a[href="/clientes/consumos"]')).toBeNull();
   });
 });
