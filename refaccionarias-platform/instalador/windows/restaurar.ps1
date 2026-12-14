@@ -159,13 +159,7 @@ try {
                 "Para repetir la restauración: $quitar y vuelva a correr restaurar.ps1 con el mismo respaldo y la clave.")
         }
     }
-    # Época nueva de sincronización (SPEC-SYN-002 §8.9; IT-618): el respaldo vuelve a usar secuencias que el central ya recibió; con la época nueva el
-    # central cierra la anterior y un servidor viejo encendido después ya no mezcla sus datos. No usa red; sin enlace con el central no hace nada.
-    Write-Host '== Época nueva de sincronización'
-    $comando = Join-Path $Carpeta 'comando.ps1'
-    $epoca = Invoke-Nativo $comando @('nueva-epoca')
-    if ($epoca.Codigo -ne 0) { Write-Warning "No se pudo subir la época de sincronización. Hasta hacerlo, el envío al central queda detenido. Córralo a mano: $comando nueva-epoca`n$($epoca.Salida)" }
-    else { Write-Host $epoca.Salida.Trim() }
+    # La época nueva de sincronización (SPEC-SYN-002 §8.9; IT-618) la subió el instalador tras cargar la base y antes de arrancar el servicio.
     Write-Host "Restauración terminada: $($cuentas[0]) sucursal(es) y $($cuentas[1]) usuario(s) restaurados; el servicio responde por HTTPS."
     Write-Warning 'El respaldo puede no tener las ventas posteriores a él; los folios siguientes pueden repetir folios ya impresos. Revise el último folio impreso antes de vender.'
     Write-Host 'Las PCs siguen confiando en la autoridad local (es la misma). Si este equipo tiene otra dirección, actualice el nombre o la IP con que las PCs abren la aplicación.'
