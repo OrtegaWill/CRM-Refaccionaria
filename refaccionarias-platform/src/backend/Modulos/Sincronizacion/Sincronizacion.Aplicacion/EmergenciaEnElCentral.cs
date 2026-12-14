@@ -33,7 +33,8 @@ public sealed record EstadoDeEmergenciaDto(Guid SucursalId, string Estado, Guid?
 /// de <c>syn.emergencia.minutos_sin_latido</c>, 422 <c>syn.emergencia.no_configurada</c>; con una emergencia abierta, 409 <c>syn.emergencia.activa</c>;
 /// con un latido más reciente que ese plazo, 409 <c>syn.emergencia.sucursal_en_linea</c>. Si procede, en UNA transacción: la emergencia con su época
 /// (contador propio por sucursal, D3), la orden <c>suspenderVenta</c> y la bitácora del central con el usuario del portal.
-/// Orden de bloqueos: la fila del enlace de la sucursal (<c>FOR UPDATE</c>) serializa dos aperturas a la vez; la única abierta por sucursal
+/// Orden de bloqueos: la fila del enlace de la sucursal (<c>FOR UPDATE</c>) serializa dos aperturas a la vez; después, la de <c>syn_estado_sucursal</c>
+/// (<c>FOR UPDATE</c>, la misma que toma el latido, que no bloquea el enlace): apertura y latido se ordenan sin bloqueo mutuo. La única abierta por sucursal
 /// (<c>uq_syn_emergencia_sucursal_abierta</c>) queda de respaldo. Las rutas del portal (permiso y segundo factor) son de otra ficha (D5).
 /// </summary>
 public sealed class AbrirEmergencia(
@@ -85,7 +86,7 @@ public sealed class AbrirEmergencia(
 
         var ahora = reloj.Ahora;
         var latidos = await sql.ListarAsync(
-            "SELECT ultimo_latido_en FROM syn_estado_sucursal WHERE sucursal_id = @s AND empresa_id = @e",
+            "SELECT ultimo_latido_en FROM syn_estado_sucursal WHERE sucursal_id = @s AND empresa_id = @e FOR UPDATE",
             l => ComandosSql.FechaONula(l, 0), ct, ("@s", sucursalId), ("@e", sesion.EmpresaId));
         var latido = latidos.Count > 0 ? latidos[0] : null;
         if (latido is { } ultimo && ultimo > ahora.AddMinutes(-minutos))

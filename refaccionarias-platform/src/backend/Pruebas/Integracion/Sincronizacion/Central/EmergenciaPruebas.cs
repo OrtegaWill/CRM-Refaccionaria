@@ -160,4 +160,37 @@ public sealed class EmergenciaPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         var orden = Assert.Single(latido.Cuerpo.GetProperty("ordenes").EnumerateArray());
         Assert.Equal(("suspenderVenta", deLaOtra.Valor.OrdenId), (orden.GetProperty("tipo").GetString(), orden.GetProperty("id").GetGuid()));
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT597_7_latido_y_apertura_a_la_vez_se_ordenan_sin_bloqueo_mutuo_y_la_apertura_ve_el_latido_confirmado()
+    {
+        await using var e = await EnlazadaAsync();
+        _ = await MinutosAsync(e, EscenarioDeSesion.SucursalId, 30);
+        Assert.Equal(VueltaDelEnlace.Enviada, await e.LatidoAsync());
+        var primero = await e.EnCentralAsync($"SELECT UNIX_TIMESTAMP(ultimo_latido_en) * 1000 FROM syn_estado_sucursal WHERE sucursal_id = {Bin(EscenarioDeSesion.SucursalId)}");
+        e.Central.Reloj.Avanzar(TimeSpan.FromMinutes(31));
+
+        // La carrera: el latido que vuelve y la apertura, juntos. Lo que pase primero decide; ninguno falla por bloqueo mutuo.
+        var latido = Task.Run(() => e.LatidoAsync());
+        var apertura = Task.Run(() => AbrirAsync(e, EscenarioDeSesion.SucursalId));
+        await Task.WhenAll(latido, apertura);
+        Assert.Equal(VueltaDelEnlace.Enviada, await latido);
+        var r = await apertura;
+        if (r.EsCorrecto)
+        {
+            // La apertura fue antes: vio el latido anterior (el que se confirmó), no uno a medias.
+            Assert.Equal(primero, (long)r.Valor.UltimoLatidoVisto!.Value.ToUnixTimeMilliseconds());
+            Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_orden WHERE tipo = 'suspenderVenta' AND estado = 'pendiente'"));
+        }
+        else
+        {
+            // El latido fue antes: la sucursal está en línea y no queda nada abierto.
+            Assert.Equal("syn.emergencia.sucursal_en_linea", r.Error?.Codigo);
+            Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_emergencia"));
+        }
+
+        // Y después del latido ya confirmado, abrir siempre ve la sucursal en línea o la emergencia ya abierta.
+        var otra = await AbrirAsync(e, EscenarioDeSesion.SucursalId);
+        Assert.Contains(otra.Error?.Codigo, new[] { "syn.emergencia.activa", "syn.emergencia.sucursal_en_linea" });
+    }
 }
