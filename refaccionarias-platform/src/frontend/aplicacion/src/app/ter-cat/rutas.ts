@@ -4,7 +4,7 @@ import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
 import { HIJAS_AUT, SUBSECCIONES_AUT } from '../automotriz/rutas';
-import { PERMISOS_CAT, PERMISOS_TER } from './permisos';
+import { PERMISO_CONSUMOS, PERMISOS_CAT, PERMISOS_TER } from './permisos';
 
 /** Una subsección de `/clientes` o `/catalogo`: su ruta, su título y el permiso que la habilita. */
 export interface DatosDeSubseccion {
@@ -25,6 +25,13 @@ const SUBSECCIONES_TER: readonly DatosDeSubseccion[] = [
   { ruta: 'unidades', titulo: 'Unidades', permiso: PERMISOS_TER.unidades },
   { ruta: 'clasificaciones', titulo: 'Clasificaciones', permiso: PERMISOS_TER.consultar },
   { ruta: 'importacion', titulo: 'Importación', permiso: PERMISOS_TER.importar },
+  // IT-620 (SPEC-VEN-004): documentos de VEN, solo con la bandera `venPos`.
+  {
+    ruta: 'consumos',
+    titulo: 'Consumos por unidad',
+    permiso: PERMISO_CONSUMOS,
+    bandera: 'venPos',
+  },
 ];
 
 const SUBSECCIONES_CAT: readonly DatosDeSubseccion[] = [
@@ -96,6 +103,13 @@ export const rutasTerCat: Routes = [
         canActivate: [guardiaDePermiso(PERMISOS_TER.importar, 'terCat', aSeccion('/clientes'))],
         loadComponent: () =>
           import('../terceros/importacion-terceros').then((m) => m.ImportacionDeTercerosPantalla),
+      },
+      {
+        path: 'consumos',
+        title: 'Consumos por unidad',
+        canActivate: [guardiaDePermiso(PERMISO_CONSUMOS, 'venPos', aSeccion('/clientes'))],
+        loadComponent: () =>
+          import('../terceros/consumos-por-unidad').then((m) => m.ConsumosPorUnidad),
       },
     ],
   },

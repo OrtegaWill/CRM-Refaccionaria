@@ -293,8 +293,8 @@ El módulo existe desde IT-388 (OC-06): `tal/0001` crea las diez tablas de recep
 | `tal_pertenencia` | Pertenencias y daños registrados | S | E2 | construida (`tal/0001`) |
 | `tal_hallazgo` | Hallazgos de inspección y diagnóstico | S | E2 | planeado |
 | `tal_presupuesto` | Versión del presupuesto | S | E2 | planeado |
-| `tal_orden_linea` | Concepto de la orden con sus cuatro cantidades y su estado | S | E2 | planeado |
-| `tal_presupuesto_linea` | Qué líneas y con qué valores formaban cada versión | S | E2 | planeado |
+| `tal_orden_linea` | Concepto de la orden con sus cuatro cantidades y su estado; `precio_origen` (`empresa`, `sucursal` o nulo) dice de dónde salió el precio de lista (`tal/0011`, SPEC-CAT-002, IT-619) | S | E2 | planeado |
+| `tal_presupuesto_linea` | Qué líneas y con qué valores formaban cada versión, con el `precio_origen` de la línea al enviarla (`tal/0011`, IT-619) | S | E2 | planeado |
 | `tal_presupuesto_linea_impuesto`, `tal_presupuesto_linea_autorizacion` | Impuestos y autorizaciones internas de la copia enviada | S | E2 | planeado |
 | `tal_autorizacion`, `tal_autorizacion_linea` | Evidencia de lo que el cliente autorizó o rechazó | S | E2 | planeado |
 | `tal_tecnico` | Técnicos y especialidades | S | E2 | construida (`tal/0002`, IT-399) |

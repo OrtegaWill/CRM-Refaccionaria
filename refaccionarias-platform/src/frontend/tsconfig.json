@@ -16,7 +16,8 @@
       "@ui": ["./bibliotecas/ui/index.ts"],
       "@ui/*": ["./bibliotecas/ui/*"],
       "@nucleo": ["./bibliotecas/nucleo/index.ts"],
-      "@nucleo/*": ["./bibliotecas/nucleo/*"]
+      "@nucleo/*": ["./bibliotecas/nucleo/*"],
+      "@portal": ["./bibliotecas/portal/index.ts"]
     }
   },
   "angularCompilerOptions": {
@@ -28,6 +29,8 @@
   "files": [],
   "references": [
     { "path": "./aplicacion/tsconfig.app.json" },
-    { "path": "./aplicacion/tsconfig.spec.json" }
+    { "path": "./aplicacion/tsconfig.spec.json" },
+    { "path": "./portal/tsconfig.app.json" },
+    { "path": "./portal/tsconfig.spec.json" }
   ]
 }

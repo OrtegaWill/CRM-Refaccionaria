@@ -159,7 +159,9 @@ try {
                 "Para repetir la restauración: $quitar y vuelva a correr restaurar.ps1 con el mismo respaldo y la clave.")
         }
     }
+    # La época nueva de sincronización (SPEC-SYN-002 §8.9; IT-618) la subió el instalador tras cargar la base y antes de arrancar el servicio.
     Write-Host "Restauración terminada: $($cuentas[0]) sucursal(es) y $($cuentas[1]) usuario(s) restaurados; el servicio responde por HTTPS."
+    Write-Warning 'El respaldo puede no tener las ventas posteriores a él; los folios siguientes pueden repetir folios ya impresos. Revise el último folio impreso antes de vender.'
     Write-Host 'Las PCs siguen confiando en la autoridad local (es la misma). Si este equipo tiene otra dirección, actualice el nombre o la IP con que las PCs abren la aplicación.'
 } finally {
     Set-Location ([IO.Path]::GetTempPath())   # el instalador deja esta sesión dentro de la carpeta de instalación

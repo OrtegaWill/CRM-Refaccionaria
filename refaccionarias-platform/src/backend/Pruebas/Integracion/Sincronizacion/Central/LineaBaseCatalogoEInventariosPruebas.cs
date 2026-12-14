@@ -40,6 +40,18 @@ public sealed class LineaBaseCatalogoEInventariosPruebas(MySqlDesechable mysql) 
         Assert.True((await s.EntradaAsync(admin, a, bodega, 10m, 8.4127m)).EsCorrecto);
         Assert.True((await s.EntradaAsync(admin, b, bodega, 9m, 4.1m)).EsCorrecto);
         Assert.True((await s.SalidaAsync(admin, a, bodega, 3m)).EsCorrecto);
+
+        // IT-607: una política de la empresa y un precio de la sucursal, que viajan en la línea base de CAT.
+        await s.EjecutarAsync(
+            "INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, moneda_id, incluye_impuesto, activa, creado_en) VALUES "
+            + $"({Bin(ListaLb)}, {Bin(Empresa)}, 'LBE', 'Lista ficticia', UUID_TO_BIN('00000000-0000-7000-8000-000000d10001'), 1, 1, UTC_TIMESTAMP(3))");
+        await s.EjecutarAsync(
+            "INSERT INTO cat_politica_precio_sucursal (id, empresa_id, lista_precio_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde, creado_en) VALUES "
+            + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000607a0001'), {Bin(Empresa)}, {Bin(ListaLb)}, -10.0000, 5.0000, 1, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+        await s.EjecutarAsync(
+            "INSERT INTO cat_precio_sucursal (id, empresa_id, sucursal_id, concepto_id, lista_precio_id, importe, vigente_desde, motivo, creado_en) VALUES "
+            + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000607b0001'), {Bin(Empresa)}, {Bin(EscenarioDeSesion.SucursalId.ToString())}, {Bin(a)}, {Bin(ListaLb)}, 187.43, "
+            + "UTC_TIMESTAMP(3), 'Competencia ficticia', UTC_TIMESTAMP(3))");
         await s.EjecutarAsync($"UPDATE syn_enlace SET estado = '{estado}' WHERE id = {Bin(e.EnlaceId.ToString())}");
         Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1"));
         return (e, new Operacion(unidad, a, b));
@@ -50,6 +62,8 @@ public sealed class LineaBaseCatalogoEInventariosPruebas(MySqlDesechable mysql) 
 
     private static Task<ResultadoDeSubida> SubirAsync(SucursalEnlazada e) =>
         e.EnAlcanceAsync(p => p.GetRequiredService<SubirLineaBase>().EjecutarAsync(CancellationToken.None));
+
+    private const string ListaLb = "00000000-0000-7000-8000-0000607c0001";
 
     private static string ConceptosDeLaEmpresa => $"SELECT COUNT(*) FROM cat_concepto WHERE empresa_id = {Bin(Empresa)}";
 
@@ -78,6 +92,8 @@ public sealed class LineaBaseCatalogoEInventariosPruebas(MySqlDesechable mysql) 
         Assert.Equal(3, await e.EnCentralAsync(Movimientos));
         Assert.Equal(160_000, await e.EnCentralAsync(Existencia));
         Assert.Equal(await e.EnSucursalAsync("SELECT COUNT(*) FROM cat_precio"), await e.EnCentralAsync("SELECT COUNT(*) FROM cat_precio"));
+        Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM cat_precio_sucursal WHERE importe = 187.43 AND sucursal_id = {Bin(EscenarioDeSesion.SucursalId.ToString())}"));
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM cat_politica_precio_sucursal"));
         Assert.Equal(subida.Corte, await e.EnCentralAsync("SELECT recibido_hasta FROM syn_estado_sucursal"));
     }
 

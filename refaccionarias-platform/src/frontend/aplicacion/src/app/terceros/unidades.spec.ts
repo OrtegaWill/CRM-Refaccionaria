@@ -96,7 +96,7 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     expect(m.ctl.expectOne(`${L}/u-1`).request.body).toEqual({ estado: 'activa', version: 8 });
   });
 
-  it('el historial de propietarios se pide al abrirlo y no ofrece cambiar de propietario (E2)', async () => {
+  it('el historial de propietarios se pide al abrirlo y no se cambia desde él', async () => {
     const m = await montar();
     boton(m.el, 'Propietarios')?.click();
     await asentar(m.f);
@@ -112,7 +112,7 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     await asentar(m.f);
     expect(panel().textContent).toContain('Beto Ruiz');
     expect(panel().textContent).toContain('propietario actual');
-    expect(document.body.textContent).not.toContain('Cambiar propietario');
+    expect(panel().textContent).not.toContain('Cambiar propietario');
   });
 
   it('alta: pide tipo, identificador y propietario; el propietario sale de una búsqueda de clientes', async () => {
@@ -182,7 +182,7 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     expect(body).toEqual({ descripcion: 'Otra descripción', version: 7 });
   });
 
-  it('§8 un identificador repetido a nombre de otro cliente lo explica y remite a E2', async () => {
+  it('§8 un identificador repetido a nombre de otro cliente lo explica y remite a «Cambiar propietario»', async () => {
     const m = await montar();
     boton(m.el, 'Editar la unidad AB-123')?.click();
     await asentar(m.f);
@@ -207,6 +207,8 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     );
     await asentar(m.f);
     expect(panel().querySelector('[data-existente]')?.textContent).toContain('Beto Ruiz');
+    expect(panel().textContent).toContain('Cambiar propietario');
+    expect(panel().textContent).not.toContain('segunda entrega');
     expect(panel().querySelector('[data-error]')?.textContent).toContain('Ya existe una unidad');
   });
 

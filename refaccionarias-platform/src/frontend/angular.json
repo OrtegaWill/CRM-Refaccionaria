@@ -100,6 +100,86 @@
           }
         }
       }
+    },
+    "portal": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "portal",
+      "sourceRoot": "portal/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "portal/src/main.ts",
+            "tsConfig": "portal/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "portal/public"
+              }
+            ],
+            "styles": ["portal/src/styles.css"],
+            "polyfills": []
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "portal/proxy.conf.mjs",
+            "port": 4300,
+            "ssl": true
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "portal:build:production"
+            },
+            "development": {
+              "buildTarget": "portal:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "portal/tsconfig.spec.json",
+            "buildTarget": "portal:build:development",
+            "runner": "vitest",
+            "setupFiles": ["aplicacion/src/pruebas/arranque.ts"],
+            "include": ["**/*.spec.ts"]
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["portal/**/*.ts", "portal/**/*.html"]
+          }
+        }
+      }
     }
   }
 }

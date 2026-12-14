@@ -340,3 +340,6 @@ Sin rutas ni migración. `Taller.Contratos/ConsultasTaller.cs` (referencia `Core
 ## Trampas de OC-30
 - Terminadas y lista para entrega cuentan solo la **primera** llegada (`tal_orden_evento`); la orden que vuelve (fila 17) no cuenta otra vez. No usar `terminada_en` ni `lista_entrega_en`: cada cierre los sobrescribe.
 - La fecha prometida se puede editar hasta la entrega: la vigente al llegar es `fechaPrometidaAnterior` del primer renglón `editar` posterior con `cambiaPromesa`; si se agrega otra vía que cambie la promesa en `lista_entrega`, debe dejar ese detalle.
+
+## Modo emergencia (IT-610; SPEC-SYN-005, ADR-015 punto 1)
+`POST /tal/ordenes/{id}/cerrar` y `/cobro-complementario` crean el documento de VEN (`IDocumentosPorOrigen`): llevan `.SuspendibleEnEmergencia()` antes de `.Idempotente()`. Con la venta suspendida, 409 `syn.emergencia.activa` sin cierre ni documento; el 409 no queda bajo la clave. Pruebas: `Pruebas/Integracion/Sincronizacion/EmergenciaEnEscriturasPruebas.cs`.

@@ -211,7 +211,17 @@ public static class RutasDelEnlace
                 RutasComunes.OpcionesJson, statusCode: StatusCodes.Status422UnprocessableEntity);
         }
 
-        return RutasComunes.Json(await caso.EjecutarAsync(identidad, latido, cancelacion));
+        var resultado = await caso.EjecutarAsync(identidad, latido, cancelacion);
+        if (resultado.Respuesta is { } respuesta)
+        {
+            return RutasComunes.Json(respuesta);
+        }
+
+        // Época menor o salto de época (IT-618, §8.9): 409 syn.lote.epoca con la vigente, sin órdenes ni cambios.
+        var rechazo = resultado.Rechazo!;
+        return Results.Json(
+            new ErrorDeLote(RutasComunes.TipoConflicto, rechazo.Error.Codigo, rechazo.Error.Mensaje, http.Response.Headers["X-Correlacion"].ToString(), null, rechazo.EpocaVigente),
+            RutasComunes.OpcionesJson, statusCode: rechazo.Estado);
     }
 
     /// <summary>Tope de llamadas por enlace (§10, D-411-3): por encima, 429 con <c>Retry-After</c>; la sucursal espera ese tiempo (§7.1).</summary>

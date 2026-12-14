@@ -177,14 +177,14 @@ public sealed class EnviarPresupuesto(
             var copiaId = identificadores.Nuevo();
             _ = await sql.EjecutarAsync(
                 "INSERT INTO tal_presupuesto_linea (id, empresa_id, sucursal_id, presupuesto_id, orden_linea_id, numero, cantidad, tipo, concepto_id, libre, codigo, descripcion, unidad_clave, "
-                + "unidad_nombre, maneja_existencias, almacen_id, lista_precio_id, precio_lista, precio_convenido, descuento_manual, descuento_tipo, descuento_porcentaje, descuento_monto, "
-                + $"precio_aplicado, base, impuestos, importe, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @p, @l, @n, @can, @t, @c, @lib, @cod, @des, @uc, @un, @me, @alm, @lp, @pl, @pc, @dm, "
+                + "unidad_nombre, maneja_existencias, almacen_id, lista_precio_id, precio_lista, precio_origen, precio_convenido, descuento_manual, descuento_tipo, descuento_porcentaje, descuento_monto, "
+                + $"precio_aplicado, base, impuestos, importe, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @p, @l, @n, @can, @t, @c, @lib, @cod, @des, @uc, @un, @me, @alm, @lp, @pl, @po, @pc, @dm, "
                 + $"@dt, @dp, @dmo, @pa, @b, @imp, @i, {Utiles.ValoresDeCreacion})", ct,
                 Utiles.Origen(actor, ahora).Con(
                     ("@id", copiaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@p", borrador.Id), ("@l", viva.Id), ("@n", viva.Numero), ("@can", viva.Cantidad), ("@t", viva.Tipo),
                     ("@c", viva.ConceptoId), ("@lib", viva.Libre), ("@cod", c.Codigo), ("@des", viva.Descripcion), ("@uc", c.Unidad.Clave), ("@un", c.Unidad.Nombre), ("@me", viva.ManejaExistencias),
-                    ("@alm", viva.AlmacenId), ("@lp", c.ListaPrecioId == Guid.Empty ? null : c.ListaPrecioId), ("@pl", c.PrecioLista), ("@pc", viva.PrecioConvenido), ("@dm", viva.DescuentoManual),
-                    ("@dt", c.Descuento.Tipo), ("@dp", c.Descuento.Porcentaje), ("@dmo", c.Descuento.Monto), ("@pa", c.PrecioAplicado), ("@b", c.Base), ("@imp", c.Impuestos.Sum(x => x.Monto)),
+                    ("@alm", viva.AlmacenId), ("@lp", c.ListaPrecioId == Guid.Empty ? null : c.ListaPrecioId), ("@pl", c.PrecioLista), ("@po", c.OrigenPrecio), ("@pc", viva.PrecioConvenido),
+                    ("@dm", viva.DescuentoManual), ("@dt", c.Descuento.Tipo), ("@dp", c.Descuento.Porcentaje), ("@dmo", c.Descuento.Monto), ("@pa", c.PrecioAplicado), ("@b", c.Base), ("@imp", c.Impuestos.Sum(x => x.Monto)),
                     ("@i", c.Importe)));
             _ = huella.Append(CultureInfo.InvariantCulture,
                 $"\n{viva.Id}|{viva.Numero}|{viva.ConceptoId}|{Utiles.Num(viva.Cantidad)}|{Utiles.Num(c.PrecioLista)}|{Utiles.Num(viva.PrecioConvenido)}|{c.Descuento.Tipo}|"

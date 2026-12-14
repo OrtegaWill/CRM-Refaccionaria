@@ -107,6 +107,9 @@
       <button uiBoton type="button" data-recargar (click)="recargar()">Recargar</button>
     </ui-aviso>
   }
+  @if (core002) {
+    <app-franja-de-licencia />
+  }
   <router-outlet />
 </main>
 <footer class="barra-estado" [attr.inert]="cubierto() ? '' : null">

@@ -286,6 +286,23 @@ export interface CambioDeUnidad {
   readonly version: number;
 }
 
+/** `POST /ter/unidades/{id}/cambiar-propietario` (SPEC-TER-001 §6.4). */
+export interface DatosDeCambioDePropietario {
+  readonly nuevoPropietarioId: string;
+  readonly motivo?: string;
+  readonly version: number;
+}
+
+export interface CambioDePropietarioHecho {
+  readonly unidad: Unidad;
+  readonly propietarioAnterior: {
+    readonly terceroId: string;
+    readonly desde: string;
+    readonly hasta: string;
+  };
+  readonly propietarioNuevo: { readonly terceroId: string; readonly desde: string };
+}
+
 export interface PropietarioDeUnidad {
   readonly terceroId: string;
   readonly nombre: string;

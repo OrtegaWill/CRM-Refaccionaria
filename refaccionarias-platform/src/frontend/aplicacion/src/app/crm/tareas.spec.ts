@@ -20,6 +20,7 @@ import {
   REGISTRAR,
   TAREA,
   TODAS,
+  cambiarConsulta,
   configurarCrm,
   pag,
   permisosCrm,
@@ -204,6 +205,73 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
     await asentar(m.f);
     expect(capa().querySelector('[data-resumen]')).not.toBeNull();
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});
+
+describe('Aviso «Ir al origen» de una tarea (IT-634; AC-CRM-08; SPEC-CRM-001 §6.1, punto 5)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  const DETALLE = (id: string) => `${CRM}/tareas/${id}`;
+  const LISTA_MIAS = `${LISTA}?pagina=1&tamano=50&alcance=mias&estado=abierta`;
+
+  async function montarEn(consulta: Record<string, string>, permisos = permisosCrm(REGISTRAR)) {
+    const ctl = configurarCrm({}, {}, consulta);
+    await conSesion(ctl, permisos);
+    const f = TestBed.createComponent(Tareas);
+    f.detectChanges();
+    await asentar(f);
+    return { f, ctl, el: f.nativeElement as HTMLElement };
+  }
+
+  it('llegar con ?id= abre el panel de una tarea que no está en la primera página', async () => {
+    const m = await montarEn({ id: 'ta-9' });
+    m.ctl.expectOne(LISTA_MIAS).flush(pag([TAREA]));
+    m.ctl.expectOne(PEND).flush(PENDIENTES);
+    m.ctl.expectOne(DETALLE('ta-9')).flush({ ...TAREA, id: 'ta-9' });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-resumen]')).not.toBeNull();
+    expect(m.el.querySelector('[data-error-pedido]')).toBeNull();
+  });
+
+  it('404 core.no_existe: aviso en la pantalla y ningún panel vacío', async () => {
+    const m = await montarEn({ id: 'ta-404' });
+    m.ctl.expectOne(LISTA_MIAS).flush(pag([TAREA]));
+    m.ctl.expectOne(PEND).flush(PENDIENTES);
+    m.ctl
+      .expectOne(DETALLE('ta-404'))
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'Not Found' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-pedido]')?.textContent?.trim()).toBeTruthy();
+    expect(document.querySelector('.cdk-overlay-container [data-resumen]')).toBeNull();
+  });
+
+  it('sin permiso de CRM no se pide la tarea', async () => {
+    const m = await montarEn({ id: 'ta-9' }, permisosCrm());
+    m.ctl.expectNone(DETALLE('ta-9'));
+  });
+
+  it('ya en la pantalla, un aviso nuevo abre su panel, y el mismo aviso otra vez también', async () => {
+    const m = await montarEn({});
+    m.ctl.expectOne(LISTA_MIAS).flush(pag([TAREA]));
+    m.ctl.expectOne(PEND).flush(PENDIENTES);
+    await asentar(m.f);
+    cambiarConsulta({ id: 'ta-7' });
+    await asentar(m.f);
+    m.ctl.expectOne(DETALLE('ta-7')).flush({ ...TAREA, id: 'ta-7' });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-resumen]')).not.toBeNull();
+    cambiarConsulta({});
+    await asentar(m.f);
+    cambiarConsulta({ id: 'ta-7' });
+    await asentar(m.f);
+    m.ctl.expectOne(DETALLE('ta-7')).flush({ ...TAREA, id: 'ta-7' });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-resumen]')).not.toBeNull();
   });
 });
 

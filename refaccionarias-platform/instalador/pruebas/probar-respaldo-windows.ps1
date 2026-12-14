@@ -370,6 +370,8 @@ try {
     finally { Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue }
     $esperada = $false; for ($i = 0; $i -lt 60 -and -not $esperada; $i++) { $esperada = Salud; if (-not $esperada) { Start-Sleep -Seconds 1 } }
     Afirmar $esperada 'tras restaurar el servicio responde por HTTPS'
+    # IT-618 (SPEC-SYN-002 §8.9): nueva-epoca corre antes de arrancar el servicio; esta sucursal no tiene enlace con el central, así que no cambia nada.
+    Afirmar ($salidaRestaurar -match 'antes de arrancar el servicio' -and $salidaRestaurar -match 'Sin enlace con el central') 'IT-618: la restauración sube la época de sincronización antes de arrancar el servicio (sin enlace: no cambia nada)'
     Afirmar ((Leer-Protegido (Join-Path $Carpeta 'secretos\datos-protegidos.clave.dpapi')) -ceq $maestraAntes) 'la llave maestra vuelve del respaldo cifrado y es la misma'
     $viejaCa = Certificado-DePem (Join-Path $T 'ca-original.crt')
     Afirmar ((Huella-Formato (Certificado-DePem $ca)) -eq $huellaCaAntes -and (Huella-Formato $viejaCa) -eq $huellaCaAntes) 'la autoridad local es la misma (las PCs siguen confiando)'

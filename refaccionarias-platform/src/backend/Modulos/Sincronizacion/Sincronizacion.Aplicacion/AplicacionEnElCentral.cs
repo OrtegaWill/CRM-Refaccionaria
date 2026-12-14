@@ -247,24 +247,24 @@ public sealed class AplicarPendientes(
     }
 
     /// <summary>
-    /// Las operaciones de la vuelta, en orden de secuencia: las que esperan (las más antiguas primero) sin pasar de tres cuartos del tope, y las nuevas
+    /// Las operaciones de la vuelta, en orden de época y secuencia (IT-618: lo que quedó sin aplicar de una época anterior va antes que la nueva): las que esperan (las más antiguas primero) sin pasar de tres cuartos del tope, y las nuevas
     /// en el resto; así una cola larga de espera no deja fuera para siempre a lo que llega después. Con tope 1, solo una (la más antigua).
     /// </summary>
     internal static async Task<IReadOnlyList<(Guid Clave, long Primera)>> UnidadesDeLaVueltaAsync(ComandosSql sql, Guid sucursalId, int tope, CancellationToken ct)
     {
         const string Consulta =
-            "SELECT COALESCE(operacion_id, id), MIN(secuencia) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND estado IN (@recibido, @espera) "
-            + "GROUP BY COALESCE(operacion_id, id) HAVING SUM(estado = @espera) {0} 0 ORDER BY MIN(secuencia) LIMIT @n";
+            "SELECT COALESCE(operacion_id, id), MIN(secuencia), MIN(epoca) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND estado IN (@recibido, @espera) "
+            + "GROUP BY COALESCE(operacion_id, id) HAVING SUM(estado = @espera) {0} 0 ORDER BY MIN(epoca), MIN(secuencia) LIMIT @n";
         var reservadas = tope >= 2 ? Math.Max(1, tope / 4) : 0;
         var enEspera = await sql.ListarAsync(
-            string.Format(CultureInfo.InvariantCulture, Consulta, ">"), l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1)), ct,
+            string.Format(CultureInfo.InvariantCulture, Consulta, ">"), l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1), Epoca: l.GetInt32(2)), ct,
             ("@s", sucursalId), ("@recibido", ReglasDeAplicacion.Recibido), ("@espera", ReglasDeAplicacion.EnEspera), ("@n", tope - reservadas));
         var nuevas = tope - enEspera.Count <= 0
             ? []
             : await sql.ListarAsync(
-                string.Format(CultureInfo.InvariantCulture, Consulta, "="), l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1)), ct,
+                string.Format(CultureInfo.InvariantCulture, Consulta, "="), l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1), Epoca: l.GetInt32(2)), ct,
                 ("@s", sucursalId), ("@recibido", ReglasDeAplicacion.Recibido), ("@espera", ReglasDeAplicacion.EnEspera), ("@n", tope - enEspera.Count));
-        return [.. enEspera.Concat(nuevas).OrderBy(u => u.Primera)];
+        return [.. enEspera.Concat(nuevas).OrderBy(u => u.Epoca).ThenBy(u => u.Primera).Select(u => (u.Clave, u.Primera))];
     }
 
     /// <summary>La revisión abierta más antigua que toca algo de la operación y empieza antes que ella (§8.3 punto 5).</summary>
@@ -313,7 +313,7 @@ public sealed class AplicarPendientes(
         parametros.AddRange(estados.Select((e, i) => ("@e" + i.ToString(CultureInfo.InvariantCulture), (object?)e)));
         return await sql.ListarAsync(
             $"SELECT {ColumnasDeEvento} FROM syn_bandeja_entrada WHERE sucursal_id = @s AND (operacion_id = @k OR (operacion_id IS NULL AND id = @k)) "
-            + "AND estado IN (" + string.Join(", ", estados.Select((_, i) => "@e" + i.ToString(CultureInfo.InvariantCulture))) + ") ORDER BY secuencia"
+            + "AND estado IN (" + string.Join(", ", estados.Select((_, i) => "@e" + i.ToString(CultureInfo.InvariantCulture))) + ") ORDER BY epoca, secuencia"
             + (bloquear ? " FOR UPDATE" : string.Empty),
             l => new SobreDeEvento(
                 l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.IsDBNull(6) ? null : l.GetGuid(6),
