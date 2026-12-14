@@ -6,7 +6,7 @@ import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { PERMISOS_FIS as F } from '../fiscal/permisos';
 import { coincideConBandera, guardiaDeCondicion, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
-import { PERMISOS_VEN as P, con, cualquiera } from './permisos';
+import { PERMISOS_VEN as P, con, cualquiera, todos } from './permisos';
 
 const seccion = (id: string) => DATOS_SECCIONES.find((s) => s.id === id) as DatosSeccion;
 const cargarSeccion = () => import('../ter-cat/seccion').then((m) => m.SeccionConSubsecciones);
@@ -74,6 +74,15 @@ const PANTALLAS_VENTAS: readonly Pantalla[] = [
     condicion: con(F.consultar),
     bandera: 'fis',
     cargar: () => import('../fiscal/facturas').then((m) => m.Facturas),
+  },
+  {
+    // SPEC-VEN-004 §5 (IT-621). D3: pide rep.ventas.consultar para no ocultar consumos de otros vendedores.
+    ruta: 'factura-consolidada',
+    titulo: 'Factura consolidada',
+    permiso: F.emitir,
+    condicion: todos(F.emitir, F.consultar, P.consultarVentas),
+    bandera: 'fis',
+    cargar: () => import('../fiscal/factura-consolidada').then((m) => m.FacturaConsolidada),
   },
 ];
 

@@ -326,7 +326,7 @@ public sealed partial class SolicitarComprobante(
             return Resultado.Fallo<ResultadoDeSolicitud>(new ErrorRegla(Carrera, "Otra petición facturó el documento al mismo tiempo."));
         }
 
-        await InsertarConceptosAsync(origen, es, comprobanteId, doc, comprobante, ct);
+        await InsertarConceptosAsync(origen, es, comprobanteId, [.. doc.Lineas.Select(l => (doc.Id, l.Id))], comprobante, ct);
         if (sustitucion is not null)
         {
             _ = await sql.EjecutarAsync(
@@ -359,7 +359,7 @@ public sealed partial class SolicitarComprobante(
         }, ct);
         _ = await eventos.PublicarAsync(
             new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version, CuerpoRegistrado(comprobanteId, serie, numeroDeFolio, fecha, emisor, receptor, p.UsoCfdi!,
-                forma.Valor, comprobante, documentoId, doc.Total, papel, sustitucion), ahora),
+                forma.Valor, comprobante, [new { documentoId, papel, total = doc.Total }], sustitucion), ahora),
             ct);
 
         // Carrera con la cancelación de la venta (punto 7, mutación 8): después de insertar y antes de confirmar, se relee el documento.
@@ -636,7 +636,9 @@ public sealed partial class SolicitarComprobante(
         }
     }
 
-    private async Task InsertarConceptosAsync((string, object?)[] origen, (string, object?)[] es, Guid comprobanteId, DocumentoVentaDetalle doc, Dominio.Armado.Comprobante comprobante, CancellationToken ct)
+    /// <summary>Un concepto por línea, en el orden del armado; <paramref name="lineas"/> dice de qué documento y línea sale cada uno (también en el consolidado, IT-613).</summary>
+    private async Task InsertarConceptosAsync(
+        (string, object?)[] origen, (string, object?)[] es, Guid comprobanteId, List<(Guid DocumentoId, Guid LineaId)> lineas, Dominio.Armado.Comprobante comprobante, CancellationToken ct)
     {
         for (var n = 0; n < comprobante.Conceptos.Count; n++)
         {
@@ -648,7 +650,7 @@ public sealed partial class SolicitarComprobante(
                 "descripcion, valor_unitario, importe, descuento, base, objeto_impuesto, ajuste, creado_en, creado_por, dispositivo_id) VALUES (@id, @e, @s, @c, @n, @linea, @doc, @clave, @noid, @cant, @cu, " +
                 "@unidad, @descr, @vu, @importe, @descuento, @base, @objeto, @ajuste, @ahora, @u, @dsp)",
                 ct,
-                [.. origen, .. es, ("@id", conceptoId), ("@c", comprobanteId), ("@n", n + 1), ("@linea", doc.Lineas[n].Id), ("@doc", doc.Id), ("@clave", c.ClaveProdServ), ("@noid", c.NoIdentificacion ?? string.Empty),
+                [.. origen, .. es, ("@id", conceptoId), ("@c", comprobanteId), ("@n", n + 1), ("@linea", lineas[n].LineaId), ("@doc", lineas[n].DocumentoId), ("@clave", c.ClaveProdServ), ("@noid", c.NoIdentificacion ?? string.Empty),
                     ("@cant", c.Cantidad), ("@cu", c.ClaveUnidad), ("@unidad", c.Unidad), ("@descr", c.Descripcion), ("@vu", c.ValorUnitario), ("@importe", c.Importe), ("@descuento", descuento),
                     ("@base", c.Importe - descuento), ("@objeto", c.ObjetoImp), ("@ajuste", c.Ajuste)]);
             for (var i = 0; i < c.Traslados.Count; i++)
@@ -663,8 +665,8 @@ public sealed partial class SolicitarComprobante(
     }
 
     private static string CuerpoRegistrado(
-        Guid id, string serie, string folio, DateTime fecha, EmisorLeido emisor, ReceptorLeido receptor, string uso, FormaElegida forma, Dominio.Armado.Comprobante c, Guid documentoId, decimal totalDocumento,
-        string papel, Sustitucion? sustitucion) =>
+        Guid id, string serie, string folio, DateTime fecha, EmisorLeido emisor, ReceptorLeido receptor, string uso, FormaElegida forma, Dominio.Armado.Comprobante c, IReadOnlyList<object> documentos,
+        Sustitucion? sustitucion) =>
         JsonSerializer.Serialize(
             new
             {
@@ -698,7 +700,7 @@ public sealed partial class SolicitarComprobante(
                     objetoImp = k.ObjetoImp,
                     impuestos = k.Traslados.Select(t => new { impuesto = t.Impuesto, tipoFactor = t.TipoFactor, tasaOCuota = t.Tasa, @base = t.Base, importe = t.Importe }),
                 }),
-                documentos = new[] { new { documentoId, papel, total = totalDocumento } },
+                documentos,
                 relaciones = sustitucion is null ? [] : new object[] { new { comprobanteId = sustitucion.OriginalId, uuid = sustitucion.OriginalUuid, tipoRelacion = RelacionDeSustitucion } },
                 version = 1,
             },

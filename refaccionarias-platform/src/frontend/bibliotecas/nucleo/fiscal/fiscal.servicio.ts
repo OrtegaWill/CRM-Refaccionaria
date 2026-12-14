@@ -15,6 +15,7 @@ import type {
   PaginaDeComprobantes,
   PeticionDeCancelacion,
   PeticionDeComprobante,
+  PeticionDeConsolidado,
   PeticionDeDescarte,
   PeticionDeResolucion,
   PeticionDeRevision,
@@ -149,6 +150,19 @@ export class FiscalServicio {
     return this.llamar(
       this.http
         .post<Comprobante | ResultadoDeFacturar>(`${this.base}/comprobantes`, d, conClave(clave))
+        .pipe(map((r) => ('yaExistia' in r ? r : { yaExistia: false, comprobante: r }))),
+    );
+  }
+
+  /** Factura consolidada (SPEC-VEN-004 §5): 201 responde el comprobante; 200, `{ yaExistia: true, comprobante }`. */
+  consolidar(d: PeticionDeConsolidado, clave: string): Promise<ResultadoApi<ResultadoDeFacturar>> {
+    return this.llamar(
+      this.http
+        .post<Comprobante | ResultadoDeFacturar>(
+          `${this.base}/comprobantes/consolidado`,
+          d,
+          conClave(clave),
+        )
         .pipe(map((r) => ('yaExistia' in r ? r : { yaExistia: false, comprobante: r }))),
     );
   }

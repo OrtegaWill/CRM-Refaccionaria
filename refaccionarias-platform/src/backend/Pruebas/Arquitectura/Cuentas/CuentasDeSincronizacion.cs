@@ -25,6 +25,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0015_versiones_completas:b7113e3b6569",
         "0016_modulo_rep_en_pc_de_taller:d6de88382e3e",
         "0017_cambios_y_ordenes:cd992ba08640",
+        "0018_emergencia:b97a4aaddf60",
         "0019_secuencia_por_epoca:5c5ad0b61250",
     ],
     EscriturasSinIdempotencia:

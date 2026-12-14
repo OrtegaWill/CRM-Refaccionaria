@@ -10,3 +10,11 @@
 ## Marca «exige unidad en cada venta» (IT-612, SPEC-VEN-004)
 
 `ficha-condiciones.ts`: casilla del bloque de cliente (`cliente.exigeUnidad`). Solo viaja si la persona la cambió: omitida, el servidor la conserva (IT-598 D2). En el 409 se trata como un campo más (valor `'si'` o `null`).
+
+## Consumos por unidad (IT-620, SPEC-VEN-004 §5)
+
+`consumos-por-unidad.ts`, ruta `/clientes/consumos`: permiso `rep.ventas.consultar` (`PERMISO_CONSUMOS`, el del servidor; IT-608 D2) y bandera `venPos`. Usa `GET /ven/consumos-por-unidad` (`VentasServicio.consultarConsumosPorUnidad`), `GET /ter/terceros?rol=cliente` y `GET /ter/unidades?clienteId&estado=activa` y `&estado=baja` (sin estado el servidor da solo activas; se unen, D2). Lista con `ListaInv`.
+
+- Cliente, desde y hasta obligatorios (`AAAA-MM-DD`, `hasta` >= `desde`): sin ellos no se pide y se dice qué falta.
+- Totales (documentos, importe) los da el servidor por todo el filtro; solo se toman de la respuesta más reciente y se borran al cambiar un filtro. Sin total de saldos ni costo. `saldoACredito` nulo se muestra vacío.
+- Cambiar de cliente vacía unidad, totales y filas. Unidad de otro propietario: no sale en el selector; sus documentos sí, sin filtro (D3). Sin `ter.tercero.consultar` se dice qué permiso falta (D4).

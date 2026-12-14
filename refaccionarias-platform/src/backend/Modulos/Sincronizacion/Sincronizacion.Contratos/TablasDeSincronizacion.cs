@@ -23,6 +23,8 @@ public static class TablasDeSincronizacion
         new("syn_desafio", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar, NoContrastable: true),
         new("syn_desafio_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_dispositivo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
+        new("syn_emergencia", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("syn_emergencia_local", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("syn_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_conciliacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_estado_sucursal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
