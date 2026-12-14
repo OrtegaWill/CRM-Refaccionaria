@@ -352,6 +352,7 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
         // Mutación 6 (D1): pasado su vence_en, sin latido que la marque vencida, la orden sigue contando.
         e.Central.Reloj.Avanzar(TimeSpan.FromHours(25));
         Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_orden WHERE tipo = 'revocarPc' AND estado = 'pendiente' AND vence_en < '{e.Central.Reloj.Ahora.UtcDateTime:yyyy-MM-dd HH:mm:ss.fff}'"));
+        Assert.True((await EntrarAsync(m, m.Otra, origen: "10.6.26.9")).Aceptada);
         Assert.Null(await DesafioAsync(e, m.Pc.Id, "10.6.26.7"));
 
         // Mutación 5: si la sucursal la rechaza, la PC vuelve a entrar.
