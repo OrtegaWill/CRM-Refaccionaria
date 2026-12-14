@@ -1,19 +1,23 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
+import { ResultadoApi, llamarApi } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
+import { MENSAJES_CORE } from './core.mensajes';
 import { ErrorUi, errorUi } from './administracion.errores';
 import type {
   Acceso,
   AccionDeSucursal,
   AccionDeUsuario,
   Asignacion,
+  ComprobacionDeLicencia,
   ContrasenaTemporal,
   DatosDeEmpresa,
   DatosDeRol,
   DatosDeUsuarioNuevo,
   Empresa,
   EstadoUsuario,
+  LicenciaDeSucursal,
   Organizacion,
   Pagina,
   PermisoDelCatalogo,
@@ -213,5 +217,26 @@ export class AdministracionServicio {
 
   obtenerOrganizacion(): Promise<Resultado<Organizacion>> {
     return this.llamar(this.http.get<Organizacion>(`${this.base}/organizacion`));
+  }
+
+  // ---- licencia (SPEC-SYN-004 §8; IT-630) ----
+
+  obtenerLicencia(): Promise<ResultadoApi<LicenciaDeSucursal>> {
+    return llamarApi(this.http.get<LicenciaDeSucursal>(`${this.base}/licencia`), MENSAJES_CORE);
+  }
+
+  /** El cuerpo es el archivo tal cual. Sin clave de idempotencia: repetir el mismo archivo no cambia nada (IT-599, D5). */
+  comprobarLicencia(archivo: string): Promise<ResultadoApi<ComprobacionDeLicencia>> {
+    return llamarApi(
+      this.http.post<ComprobacionDeLicencia>(`${this.base}/licencia/comprobar`, archivo),
+      MENSAJES_CORE,
+    );
+  }
+
+  instalarLicencia(archivo: string): Promise<ResultadoApi<LicenciaDeSucursal>> {
+    return llamarApi(
+      this.http.post<LicenciaDeSucursal>(`${this.base}/licencia`, archivo),
+      MENSAJES_CORE,
+    );
   }
 }

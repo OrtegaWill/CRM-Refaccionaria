@@ -24,6 +24,7 @@ const RUTAS = [
       { path: 'catalogos', component: Subseccion },
       { path: 'series', component: Subseccion },
       { path: 'modulos', component: Subseccion },
+      { path: 'licencia', component: Subseccion },
       { path: 'fiscal', component: Subseccion },
       { path: 'factura-global', component: Subseccion },
       { path: 'cola-fiscal', component: Subseccion },
@@ -126,6 +127,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
       'catalogos',
       'series',
       'modulos',
+      'licencia',
       'fiscal',
       'factura-global',
       'cola-fiscal',
@@ -187,6 +189,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
         'Catálogos',
         'Series de folios',
         'Módulos',
+        'Licencia',
       ]);
     });
 

@@ -21,6 +21,12 @@ public sealed class OpcionesDeCambiosYOrdenes
     public int CambiosPorPaginaMaximo { get; set; } = 1000;
 
     /// <summary>
+    /// Tope de bytes de los cuerpos de una página de <c>GET /cambios</c> (IT-617, D4): un cambio de existencia con 1,000 conceptos mide unos 78 KB, así que 200 cambios
+    /// serían unos 16 MB y 1,000 unos 78 MB. La página se corta antes de pasar el tope, siempre con al menos un cambio, y <c>siguiente</c> dice que hay más. Valor técnico revisable.
+    /// </summary>
+    public int BytesPorPaginaMaximo { get; set; } = 8 * 1024 * 1024;
+
+    /// <summary>
     /// Vigencia de una orden desde que se emite (IT-584, D3): parámetro técnico revisable, sin valor de negocio. Un día deja que una sucursal sin red
     /// por horas la reciba; pasado ese plazo, la orden ya no se ejecuta y el portal la ve vencida.
     /// </summary>
@@ -85,6 +91,13 @@ public sealed class RegistroDeCambios(IConexionOperacion operacion, IReloj reloj
         return RegistrarEnLaOperacionAsync(empresaId, sucursalDestinoId, tipo, version, datos, cancelacion);
     }
 
+    public async Task<IReadOnlyList<Guid>> DestinosAsync(Guid empresaId, Guid sucursalOrigenId, CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto<IReadOnlyList<Guid>>(await new ComandosSql(operacion).ListarAsync(
+                "SELECT DISTINCT sucursal_id FROM syn_sucursal_enlace WHERE empresa_id = @e AND sucursal_id <> @s AND estado <> 'revocado' ORDER BY sucursal_id",
+                l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalOrigenId))),
+            cancelacion)).Valor;
+
     private async Task<long> RegistrarEnLaOperacionAsync(Guid empresaId, Guid sucursalDestinoId, string tipo, int version, string datos, CancellationToken cancelacion) =>
         (await operacion.EjecutarAsync(
             async ct =>
@@ -128,7 +141,7 @@ public sealed class ServirCambios(IConexionOperacion operacion, IReloj reloj, IO
         }
 
         await EstadoDeLaSucursal.AsegurarAsync(operacion, identidad, reloj.Ahora, cancelacion);
-        var filas = (await operacion.EjecutarAsync(
+        var (filas, cortada) = (await operacion.EjecutarAsync(
             async ct =>
             {
                 var sql = new ComandosSql(operacion);
@@ -136,11 +149,29 @@ public sealed class ServirCambios(IConexionOperacion operacion, IReloj reloj, IO
                     "UPDATE syn_estado_sucursal SET cambios_confirmados_hasta = GREATEST(cambios_confirmados_hasta, "
                     + "LEAST(@desde, COALESCE((SELECT ultimo FROM syn_cambio_contador WHERE sucursal_id = @s), 0))) WHERE sucursal_id = @s AND empresa_id = @e",
                     ct, ("@desde", desde), ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId));
-                return Resultado.Correcto(await sql.ListarAsync(
+                // Primero los tamaños: la página se corta por bytes sin leer cuerpos que no van a salir (D4). Siempre al menos uno.
+                var tamanos = await sql.ListarAsync(
+                    "SELECT cursor_cambio, LENGTH(cuerpo) FROM syn_cambio WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND cursor_cambio > @desde "
+                    + "ORDER BY cursor_cambio LIMIT @l",
+                    l => (Cursor: l.GetInt64(0), Bytes: l.GetInt64(1)), ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@o", identidad.OrganizacionId),
+                    ("@desde", desde), ("@l", tope));
+                if (tamanos.Count == 0)
+                {
+                    return Resultado.Correcto<(IReadOnlyList<Fila> Filas, bool Cortada)>(([], false));
+                }
+
+                var cuantos = 1;
+                for (var acumulado = tamanos[0].Bytes; cuantos < tamanos.Count && acumulado + tamanos[cuantos].Bytes <= o.BytesPorPaginaMaximo; cuantos++)
+                {
+                    acumulado += tamanos[cuantos].Bytes;
+                }
+
+                var leidas = await sql.ListarAsync(
                     "SELECT id, tipo, version_tipo, organizacion_id, empresa_id, sucursal_id, cursor_cambio, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_cambio "
-                    + "WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND cursor_cambio > @desde ORDER BY cursor_cambio LIMIT @l",
+                    + "WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND cursor_cambio > @desde AND cursor_cambio <= @hasta ORDER BY cursor_cambio",
                     l => new Fila(l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.GetInt64(6), ComandosSql.Fecha(l, 7), l.GetString(8)),
-                    ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@o", identidad.OrganizacionId), ("@desde", desde), ("@l", tope)));
+                    ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@o", identidad.OrganizacionId), ("@desde", desde), ("@hasta", tamanos[cuantos - 1].Cursor));
+                return Resultado.Correcto<(IReadOnlyList<Fila> Filas, bool Cortada)>((leidas, cuantos < tamanos.Count || tamanos.Count == tope));
             },
             cancelacion)).Valor;
         var cambios = filas.Select(f => new
@@ -155,7 +186,7 @@ public sealed class ServirCambios(IConexionOperacion operacion, IReloj reloj, IO
             ocurrio = f.Ocurrio,
             datos = JsonElement.Parse(f.Datos),
         }).ToList();
-        return RespuestaDeLineaBase.Con(new { cambios, siguiente = filas.Count == tope ? filas[^1].Cursor : (long?)null });
+        return RespuestaDeLineaBase.Con(new { cambios, siguiente = cortada ? filas[^1].Cursor : (long?)null });
     }
 }
 

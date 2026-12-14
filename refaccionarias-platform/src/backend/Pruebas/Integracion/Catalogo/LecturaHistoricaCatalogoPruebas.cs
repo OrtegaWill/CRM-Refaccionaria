@@ -128,7 +128,7 @@ public sealed class LecturaHistoricaCatalogoPruebas(MySqlDesechable mysql) : Pru
         }
 
         // Todo lo demás de CAT (escrituras, márgenes mínimos y la plantilla) sigue negado, aunque comparta permiso con una lectura (H1).
-        Assert.Equal(29, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "cat")); // 24 + las 5 de precios de sucursal (IT-596), que nacen sin marca
+        Assert.Equal(30, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "cat")); // 24 + las 5 de precios de sucursal (IT-596) + fuera de política (IT-607), que nacen sin marca
     }
 
     private static async Task ExigirLecturasAsync(EscenarioDeSesion e, IEnumerable<string> rutas, string lector, string sinPermisos)

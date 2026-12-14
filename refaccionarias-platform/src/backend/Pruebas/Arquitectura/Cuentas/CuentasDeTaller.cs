@@ -16,5 +16,6 @@ public sealed record CuentasDeTaller() : CuentasDelModulo(
         "0007_consumo_no_cobrado:34386af0d01f",
         "0008_control_de_calidad:e41203e469cb",
         "0009_cierre_tecnico:bd91e511ad9f",
-        "0010_entrega_y_garantias:1bcef7b6612c"],
+        "0010_entrega_y_garantias:1bcef7b6612c",
+        "0011_origen_del_precio:4b18086d2465"],
     EscriturasSinIdempotencia: ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/calcular"]);

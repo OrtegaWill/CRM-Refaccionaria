@@ -133,7 +133,10 @@ internal sealed class BloqueDeCatalogo
             return null;
         }
 
-        var faltan = CapturaDeCatalogo.Tablas.Where(t => !raiz.TryGetProperty(t.Lista, out var l) || l.ValueKind != JsonValueKind.Array).Select(t => t.Lista).ToList();
+        // Una lista opcional (agregada a formato 1) que no viene se lee vacía; si viene, debe ser lista.
+        var faltan = CapturaDeCatalogo.Tablas
+            .Where(t => raiz.TryGetProperty(t.Lista, out var l) ? l.ValueKind != JsonValueKind.Array : !t.Opcional)
+            .Select(t => t.Lista).ToList();
         if (faltan.Count > 0)
         {
             motivos.Agregar("cat.version.formato_invalido: faltan " + string.Join(", ", faltan));
@@ -144,7 +147,8 @@ internal sealed class BloqueDeCatalogo
         {
             var empresa = Guid.ParseExact(raiz.GetProperty("empresaId").GetString()!, "D");
             var filas = CapturaDeCatalogo.Tablas.ToDictionary(
-                t => t.Lista, t => raiz.GetProperty(t.Lista).EnumerateArray().Select(e => CapturaDeCatalogo.DesdeJson(t.Columnas, e)).ToList());
+                t => t.Lista,
+                t => raiz.TryGetProperty(t.Lista, out var l) ? l.EnumerateArray().Select(e => CapturaDeCatalogo.DesdeJson(t.Columnas, e)).ToList() : []);
             return new BloqueDeCatalogo { EmpresaId = empresa, Filas = filas };
         }
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException or JsonException or ArgumentNullException or OverflowException)
@@ -169,6 +173,7 @@ internal static class ReglasDelBloque
         ("precios", "conceptoId", "conceptos"), ("precios", "listaPrecioId", "listas"),
         ("margenes", "conceptoId", "conceptos"), ("margenes", "categoriaId", "categorias"),
         ("equivalencias", "conceptoId", "conceptos"), ("equivalencias", "equivalenteId", "conceptos"),
+        ("politicas", "listaPrecioId", "listas"), ("politicas", "categoriaId", "categorias"),
     ];
 
     /// <summary>
@@ -216,6 +221,10 @@ internal static class ReglasDelBloque
                 break;
             case "equivalencias":
                 yield return V("conceptoId") + "~" + V("equivalenteId");
+                break;
+            case "politicas":
+                // Una por (lista, categoría; nula = toda la lista), como uq_cat_politica_precio_sucursal_empresa_lista_alcance (IT-607 D4: otro id con la misma llave se rechaza).
+                yield return "politica:" + V("listaPrecioId") + "/" + (f[t.Indice("categoriaId")] is null ? "lista" : V("categoriaId"));
                 break;
             case "precios" when V("estado") == "activo":
                 if (f[t.Indice("vigenteHasta")] is null)
