@@ -339,13 +339,12 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
         var desconocida = await EnCentralAsync(e, p => p.GetRequiredService<EmitirDesafioDeEmergencia>().EjecutarAsync(Guid.Parse("00000000-0000-7000-8000-000000626098"), "10.6.26.4", CancellationToken.None));
         Assert.Equal(desconocida.Valor, desafio.Valor);
 
-        // Con un desafío de la ruta normal, firmado: no abre sesión; el rechazo es el de siempre (sin emergencia), no menciona la orden (D3).
+        // Con un desafío de la ruta normal, firmado: no abre sesión; el rechazo es el de siempre (sin emergencia abierta: solo el intento, sin bitácora; D3).
         var normal = (await EnCentralAsync(e, p => p.GetRequiredService<EmitirDesafio>().EjecutarAsync(m.Pc.Id, "10.6.26.5", CancellationToken.None))).Valor.Desafio!.Desafio;
         var rechazada = await SesionAsync(e, new PruebaDePosesion(m.Pc.Id.ToString(), normal, m.Pc.Firmar(normal)), Cajero, Credencial, "10.6.26.5");
-        Assert.False(rechazada.Valor.Aceptada);
-        Assert.Null(rechazada.Valor.Token);
-        Assert.Equal(1, await e.EnCentralAsync(
-            "SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'rechazar' AND valores_nuevos LIKE '%sin_emergencia%' AND valores_nuevos NOT LIKE '%orden%'"));
+        Assert.Equal(SesionDeEmergenciaAbierta.Rechazada, rechazada.Valor);
+        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'rechazar'"));
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM core_intento_de_acceso WHERE resultado = 'rechazado'"));
 
         // La otra PC de la sucursal sigue entrando.
         Assert.True((await EntrarAsync(m, m.Otra, origen: "10.6.26.6")).Aceptada);
