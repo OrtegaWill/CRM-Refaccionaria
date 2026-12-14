@@ -40,6 +40,7 @@ public sealed class VentasModulo : IModulo
 
         // Venta de mostrador (SPEC-VEN-001, IT-040). Los contratos en proceso que usa POS: cálculo, confirmación, pagos aplicados y consulta.
         servicios.AddScoped<IConsultasVentas, ConsultasVentasParaReportes>();
+        servicios.AddScoped<ConsultarConsumosPorUnidad>(); // Consumos por unidad del cliente (SPEC-VEN-004 §5; IT-608).
         servicios.AddScoped<IOperacionFechadaDeLaEmpresa, OperacionFechadaDeVentas>();
         servicios.AddScoped<RegistroDeVentas>();
         servicios.AddScoped<CalcularPrecios>();
@@ -111,5 +112,6 @@ public sealed class VentasModulo : IModulo
         RutasDeCotizaciones.Mapear(grupo);
         RutasDeCorrecciones.Mapear(grupo);
         RutasDeAnticipos.Mapear(grupo);
+        RutasDeConsumos.Mapear(grupo);
     }
 }

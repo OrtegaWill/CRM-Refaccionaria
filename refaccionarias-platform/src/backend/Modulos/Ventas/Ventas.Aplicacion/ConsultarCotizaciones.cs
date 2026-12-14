@@ -21,10 +21,13 @@ public sealed record ContextoDeBusqueda(string Tipo, Guid Id, string Texto);
 
 public sealed record PerdidaDeCotizacion(MotivoNombrado Motivo, string? Comentario);
 
+/// <summary>La unidad del cliente guardada en la cotización (SPEC-VEN-004; BR-VEN-007): la copia de cuando se cotizó, nunca la unidad viva de TER. Sin copia (cotizaciones anteriores a IT-608), el identificador y la descripción son nulos.</summary>
+public sealed record UnidadDeCotizacion(Guid Id, string? Identificador, string? Descripcion);
+
 public sealed record CotizacionDetalle(
     Guid Id, string Folio, string Estado, PersonaNombrada Cliente, Guid? UnidadId, ContextoDeBusqueda? ContextoDeBusqueda, DateOnly VigenteHasta, string Moneda, bool PreciosConImpuesto, decimal Subtotal, decimal DescuentoTotal,
     decimal Impuestos, decimal Total, IReadOnlyList<LineaDeCotizacionDetalle> Lineas, IReadOnlyList<ConversionDeCotizacion> Conversiones, PerdidaDeCotizacion? Perdida, string? Observaciones,
-    PersonaNombrada CreadaPor, DateTimeOffset CreadaEn, int Version);
+    PersonaNombrada CreadaPor, DateTimeOffset CreadaEn, int Version, UnidadDeCotizacion? Unidad = null);
 
 /// <summary>Un renglón de <c>GET /ven/cotizaciones</c>.</summary>
 public sealed record ElementoDeCotizacion(Guid Id, string Folio, string Estado, PersonaNombrada Cliente, decimal Total, DateOnly VigenteHasta, PersonaNombrada CreadaPor, DateTimeOffset CreadaEn);
@@ -66,7 +69,8 @@ public sealed class ConsultarCotizaciones(IContextoOperacion contexto, ComandosS
                 l.Id, l.ConceptoId, l.Tipo, l.Codigo, l.Descripcion, new UnidadCopiada(l.UnidadClave, l.UnidadNombre), l.Cantidad, l.CantidadConvertida, l.Pendiente, l.ListaPrecioId, l.PrecioLista, l.PrecioOrigen,
                 new DescuentoElegido(l.DescuentoTipo, l.DescuentoPorcentaje, l.DescuentoMonto), l.PrecioAplicado, l.Base, l.Impuestos, l.Importe,
                 [.. l.Autorizaciones.Select(a => new AutorizacionDeCotizacion(a.Accion, a.AutorizacionId, Persona(a.AutorizadorId)))]))],
-            conversiones, perdida, c.Observaciones, c.CreadoPor is { } quien ? Persona(quien) : new PersonaNombrada(Guid.Empty, string.Empty), c.CreadoEn, c.Version);
+            conversiones, perdida, c.Observaciones, c.CreadoPor is { } quien ? Persona(quien) : new PersonaNombrada(Guid.Empty, string.Empty), c.CreadoEn, c.Version,
+            c.UnidadId is { } unidad ? new UnidadDeCotizacion(unidad, c.UnidadIdentificador, c.UnidadDescripcion) : null);
     }
 
     public async Task<PaginaDeDatos<ElementoDeCotizacion>> ListarAsync(FiltroDeCotizaciones filtro, ParametrosDePagina pagina, CancellationToken cancelacion)
