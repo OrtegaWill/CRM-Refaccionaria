@@ -115,7 +115,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `cat_precio_sucursal` | Un abierto y un inicio activo por `sucursal_id, concepto_id, lista_precio_id` (columnas generadas). Sube por su evento y en la línea base de su sucursal, nunca en la versión; en el central `creado_por` queda nulo (IT-607) | SPEC-CAT-002 §4 y §8 |
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
 | `syn_sucursal_enlace` | Un enlace no revocado por sucursal (columna generada `sucursal_vigente`) | SPEC-SYN-002 §6 |
-| `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`) | SPEC-SYN-002 §6 |
+| `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`); `pcs_reenviadas_en` nula hasta el reenvío único de las PCs (`syn/0020`, IT-647) | SPEC-SYN-002 §6 y §8.6 |
 | `syn_bandeja_entrada` | `id` (evento) y `sucursal_id, epoca, secuencia` | SPEC-SYN-002 §8.2, BR-SYN-004 |
 | `syn_estado_sucursal` | `sucursal_id` (su bloqueo serializa la recepción y la aplicación de la sucursal) | SPEC-SYN-002 §8.2, §8.3 |
 | `syn_revision` | `sucursal_id, operacion_id` (una revisión por operación detenida) | SPEC-SYN-002 §8.3, §8.4 |
