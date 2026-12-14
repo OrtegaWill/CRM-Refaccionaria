@@ -1484,3 +1484,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 06:00: abiertos 459 (IT-630) y 460 (IT-631), revisados. IT-632 local, espera al 457.
 - 07:00: fusionado 447. 443 sin conflicto, 449 a Windows. Escribiendo fichas 633-634.
 - 08:00: abiertos 461 (IT-633) y 462 (IT-634). En reserva: 623 y 625 (esperan 443 y 448).
+- 09:00: permiso de Ortega para angular.json; IT-635 (web del portal) en revisión. Fusionados 454 y 456. 453: ajustando prueba de línea base.
