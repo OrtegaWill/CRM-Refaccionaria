@@ -83,7 +83,7 @@ export class CarritoDeVenta {
   /** Con un cobro sin confirmar nada se edita ni se recalcula: se repite ese mismo envío (L27). */
   readonly congelado = signal(false);
   readonly origen = signal<OrigenDeCotizacion | null>(null);
-  /** La unidad del cliente que se guarda con la cotización (SPEC-VEN-002, T9); no cambia el cálculo. */
+  /** La unidad del cliente que se guarda con la cotización (SPEC-VEN-002, T9) y viaja con la venta (SPEC-VEN-004); no cambia el cálculo. */
   readonly unidadId = signal<string | null>(null);
   /** La venta se hace a crédito (SPEC-VEN-001 §6.1): solo con cliente identificado; se decide al pulsar «Vender a crédito». */
   readonly aCredito = signal(false);
@@ -273,10 +273,13 @@ export class CarritoDeVenta {
     },
     cliente: PersonaDeDocumento,
     nombres: ReadonlyMap<string, { codigo: string; nombre: string }>,
+    unidadId: string | null = null,
   ): void {
     this.limpiar();
     this.origen.set({ modo: 'conversion', cotizacionId: prep.cotizacionId, folio: prep.folio });
     this.cliente.set({ id: prep.venta.clienteId, nombre: cliente.nombre });
+    // El servidor no hereda la unidad de la cotización (IT-598 D3): se toma aquí y la persona puede cambiarla.
+    this.unidadId.set(unidadId);
     this.lineas.set(
       prep.venta.lineas.map((l) => ({
         lineaId: uuidV7(),
@@ -398,6 +401,7 @@ export class CarritoDeVenta {
     const total = this.total();
     if (total === null) return null;
     const c = this.cliente();
+    const unidad = this.unidadId();
     return {
       documentoId: this.documentoId(),
       ...(c ? { clienteId: c.id } : {}),
@@ -413,6 +417,7 @@ export class CarritoDeVenta {
       })),
       totalEsperado: total,
       aCredito: this.aCredito() && c !== null,
+      ...(c && unidad ? { unidadId: unidad } : {}),
     };
   }
 

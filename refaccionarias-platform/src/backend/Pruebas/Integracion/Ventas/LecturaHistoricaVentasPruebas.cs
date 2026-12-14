@@ -144,7 +144,7 @@ public sealed class LecturaHistoricaVentasPruebas(MySqlDesechable mysql) : Prueb
         }
 
         // Todo lo demás de VEN (escrituras, «calcular» y las reglas de descuento) sigue negado, aunque comparta permiso con una lectura (H1).
-        Assert.Equal(16, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "ven"));
+        Assert.Equal(17, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "ven")); // 17: GET /ven/consumos-por-unidad (IT-608) no es lectura histórica
     }
 
     [Fact(Timeout = 120_000)]

@@ -118,6 +118,30 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 
+  it('IT-612 (SPEC-VEN-004): el detalle muestra la unidad copiada (identificador y descripción)', async () => {
+    const m = await montar();
+    boton(m.el, 'Ver documento A-000123')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${VEN}/documentos/doc-1`).flush({
+      ...DETALLE,
+      unidad: { id: 'un-9', identificador: 'ECO-09', descripcion: 'Unidad ficticia nueve' },
+    });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-unidad-documento]')?.textContent?.trim()).toBe(
+      'ECO-09 · Unidad ficticia nueve',
+    );
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('IT-612: un documento sin unidad no tiene renglón de unidad', async () => {
+    const otra = await montar();
+    boton(otra.el, 'Ver documento A-000123')?.click();
+    await asentar(otra.f);
+    otra.ctl.expectOne(`${VEN}/documentos/doc-1`).flush({ ...DETALLE, unidad: null });
+    await asentar(otra.f);
+    expect(capa().querySelector('[data-unidad-documento]')).toBeNull();
+  });
+
   it('IT-166 (DEC-201): en el detalle, `Alt+U` factura la venta cobrada como el botón', async () => {
     const ctl = configurar([], { banderas: { venPos: true, fis: true } });
     await conSesion(
