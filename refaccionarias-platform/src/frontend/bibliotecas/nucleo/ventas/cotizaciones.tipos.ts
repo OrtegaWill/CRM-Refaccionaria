@@ -39,6 +39,7 @@ export interface LineaDeCotizacion {
   readonly pendiente: number;
   readonly listaPrecioId?: string;
   readonly precioLista: number;
+  readonly origenPrecio?: 'empresa' | 'sucursal' | null;
   readonly descuento: DescuentoElegido;
   readonly precioAplicado: number;
   readonly base: number;

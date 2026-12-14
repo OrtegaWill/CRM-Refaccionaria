@@ -19,7 +19,10 @@ public sealed record PendientesDeAutorizacion(int Numero, decimal Importe, IRead
 /// <summary><c>Razon</c> = <c>ATiempo</c> ÷ <c>ConFecha</c>; sin órdenes con fecha prometida es nula, no cero.</summary>
 public sealed record CumplimientoDeFechas(long ATiempo, long ConFecha, decimal? Razon);
 
-/// <summary>Indicadores 1, 2, 10 y 12 del taller.</summary>
+/// <summary>Indicador 11: órdenes de garantía abiertas en el periodo (sin las canceladas) y órdenes entregadas en él.</summary>
+public sealed record ReingresosPorGarantia(long Reingresos, long Entregadas);
+
+/// <summary>Indicadores 1, 2, 10, 11 y 12 del taller.</summary>
 public interface IConsultasTaller
 {
     /// <summary>Indicador 1: órdenes en estado distinto de entregada y cancelada, por estado; solo los estados que tienen órdenes, en el orden del ciclo de vida.</summary>
@@ -36,4 +39,9 @@ public interface IConsultasTaller
     /// su sucursal).
     /// </summary>
     Task<CumplimientoDeFechas> CumplimientoDeFechasAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Indicador 11: órdenes de tipo garantía creadas en el periodo y no canceladas, y órdenes (de cualquier tipo) entregadas en el periodo; cada orden cuenta una vez.
+    /// </summary>
+    Task<ReingresosPorGarantia> ReingresosPorGarantiaAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken cancelacion);
 }

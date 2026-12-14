@@ -1497,3 +1497,6 @@ Reglas y criterios que deben conservarse al retomar:
 - 19:00: fusionado 449. 443 a una comprobación.
 - 20:00: en curso IT-642 y 643 (destrabadas por 449).
 - 21:00: fusionado 443. main tenía marcadores de conflicto en Core/LEEME.md (corregido). 453 actualizado. En curso IT-623, 642 y 643.
+- 22:00: fusionado 468. Abierto 470 (IT-642, revisada). En curso IT-623 y 643.
+- 23:00: abierto 471 (IT-623, revisada). Locales en espera del 453: 625, 626, 643; 632 espera al 457.
+- 00:00: pidiendo fichas 644-646 del portal (destrabadas por 443 y 463).

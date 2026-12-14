@@ -343,3 +343,6 @@ Sin rutas ni migración. `Taller.Contratos/ConsultasTaller.cs` (referencia `Core
 
 ## Modo emergencia (IT-610; SPEC-SYN-005, ADR-015 punto 1)
 `POST /tal/ordenes/{id}/cerrar` y `/cobro-complementario` crean el documento de VEN (`IDocumentosPorOrigen`): llevan `.SuspendibleEnEmergencia()` antes de `.Idempotente()`. Con la venta suspendida, 409 `syn.emergencia.activa` sin cierre ni documento; el 409 no queda bajo la clave. Pruebas: `Pruebas/Integracion/Sincronizacion/EmergenciaEnEscriturasPruebas.cs`.
+
+## IT-638: indicador 11 (SPEC-REP-002 §5.3)
+`IConsultasTaller.ReingresosPorGarantiaAsync`: órdenes `tipo = 'garantia'` por `creado_en` en el periodo, sin canceladas, y órdenes entregadas por `entregada_en`. Con `SoloUsuarioId`, solo las del asesor.
