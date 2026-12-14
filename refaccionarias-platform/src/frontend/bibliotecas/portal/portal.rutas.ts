@@ -1,0 +1,60 @@
+import { inject } from '@angular/core';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, Routes, UrlTree } from '@angular/router';
+import { AceptarInvitacion } from './pantallas/aceptar-invitacion';
+import { CodigosDeRecuperacion } from './pantallas/codigos-recuperacion';
+import { EntrarAlPortal } from './pantallas/entrar';
+import { MarcoDelPortal } from './pantallas/marco-del-portal';
+import { MisSesionesDelPortal } from './pantallas/mis-sesiones';
+import { SegundoFactorDelPortal } from './pantallas/segundo-factor';
+import type { NivelDelPortal } from './portal.tipos';
+import { SesionDelPortal } from './sesion-del-portal';
+
+/** La dirección hermana `destino`, relativa al marco del portal (sea cual sea donde se monte). */
+function hermana(ruta: ActivatedRouteSnapshot, destino: string): UrlTree {
+  const base = ruta.pathFromRoot.slice(0, -1).flatMap((r) => r.url.map((s) => s.path));
+  return inject(Router).createUrlTree(['/', ...base, destino]);
+}
+
+/**
+ * Una pantalla solo se muestra con el nivel de sesión que pide (SPEC-SYN-003 §8.3): con solo la contraseña no hay
+ * pantalla de sesión completa; sin sesión, a entrar.
+ */
+export function guardiaDelPortal(nivel: Exclude<NivelDelPortal, 'fuera'>): CanActivateFn {
+  return (ruta) => {
+    const actual = inject(SesionDelPortal).nivel();
+    if (actual === nivel) return true;
+    if (actual === 'fuera') return hermana(ruta, 'entrar');
+    return hermana(ruta, actual === 'contrasena' ? 'segundo-factor' : 'sesiones');
+  };
+}
+
+/** Rutas del portal para el montaje posterior (aplicación aparte; ficha siguiente con `angular.json`). */
+export const rutasDelPortal: Routes = [
+  {
+    path: '',
+    component: MarcoDelPortal,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'entrar' },
+      { path: 'entrar', component: EntrarAlPortal, title: 'Entrar al portal' },
+      { path: 'invitacion', component: AceptarInvitacion, title: 'Aceptar invitación' },
+      {
+        path: 'segundo-factor',
+        component: SegundoFactorDelPortal,
+        canActivate: [guardiaDelPortal('contrasena')],
+        title: 'Segundo factor',
+      },
+      {
+        path: 'sesiones',
+        component: MisSesionesDelPortal,
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Mis sesiones',
+      },
+      {
+        path: 'codigos',
+        component: CodigosDeRecuperacion,
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Códigos de recuperación',
+      },
+    ],
+  },
+];

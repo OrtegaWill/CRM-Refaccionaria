@@ -54,3 +54,5 @@
 - TAL (IT-602): atender una recomendación no la presupuesta (decisión del negocio); mover el mensaje de reingreso a `surtido.mensajes.ts` (menor, sin bloqueo).
 - Correcciones de especificación por SC (IT-598 D1 y D6, IT-603 D2, IT-608 D1 y D6): coordinador.
 - El roadmap no se actualiza con el avance y no aportó pendientes nuevos.
+
+- SYN §8.8 (IT-617): tras un corte por tamaño, `BajarCambios` no pide la página siguiente hasta el próximo latido (solo lo hace si llegó llena). Sin bloqueo.

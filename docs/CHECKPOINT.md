@@ -1464,3 +1464,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 10:00: programados sin cambios. En CI 437, 440, 442-444, 446, 447. IT-617 por cerrar, IT-618 en DEC-272. Reserva: 609, 610; escribiendo 620-622.
 - 11:00: 449 (IT-618) abierto y en revisión. 437 vuelve a borrador para correr sobre main. IT-620 en curso.
 - 12:00: fusionado 444. IT-618 revisado (PR 449). Cola de CI llena: 437, 440, 442, 443, 446-449. En curso IT-617 y 620.
+- 13:00: fusionados 442 y 446. 450 (IT-620) abierto. 440 con falla IT-093 del instalador (señales), reintento. En curso IT-617 y 621.
