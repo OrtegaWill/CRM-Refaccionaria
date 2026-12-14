@@ -1504,3 +1504,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 02:00: 453, 471 y 472 a Windows. 473 cae en prueba de códigos del portal; en revisión.
 - 03:00: fusionados 453 y 472. Abiertos 474 (IT-625), 475 (IT-626) y 476 (IT-643). Falta documentar en catalogo-api la ruta de recuperación cuando entren 471 y 476.
 - 04:00: fusionados 471 y 473. En curso 646, 647 y 648. En CI 474, 475 y 476.
+- 05:00: abiertos 477 (IT-647) y 478 (IT-646), revisados. Lanzada 645; sigue 648.
