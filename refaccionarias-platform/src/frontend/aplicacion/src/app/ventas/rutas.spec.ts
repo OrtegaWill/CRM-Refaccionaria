@@ -82,7 +82,9 @@ describe('Rutas de VEN y POS detrás de la bandera venPos (IT-033)', () => {
     });
 
     it('con la bandera fis apagada no se ofrece ni se abre por la dirección', async () => {
-      const r = await ir('/ventas/factura-consolidada', TODOS, true, false);
+      // Con ven.venta.crear la sección Ventas sí se abre: solo la bandera impide la pantalla.
+      const r = await ir('/ventas/factura-consolidada', [...TODOS, 'ven.venta.crear'], true, false);
+      expect(r.url()).toBe('/ventas/documentos');
       expect(r.url()).not.toBe('/ventas/factura-consolidada');
       expect(r.el.querySelector('app-factura-consolidada')).toBeNull();
       expect(r.el.textContent).not.toContain('Factura consolidada');
