@@ -58,7 +58,8 @@ public sealed class EmergenciaEnLaSucursalPruebas(MySqlDesechable mysql) : Prueb
 
         // AC-V2-35: POS y VEN responden 409 syn.emergencia.activa y no crean documento, pago ni evento.
         var documento = EscenarioVentas.NuevoId();
-        var venta = await m.VenderAsync(m.Cajero, documento, 100m, [MarcoDeCobro.Pago("efectivo", 100m)], "emergencia-597-a");
+        object[] pago = [MarcoDeCobro.Pago("efectivo", 100m, id: Guid.Parse("00000000-0000-7000-8000-0000000e597a"))];
+        var venta = await m.VenderAsync(m.Cajero, documento, 100m, pago, "emergencia-597-a");
         Assert.True(venta.Estado == HttpStatusCode.Conflict && venta.Codigo == "syn.emergencia.activa", venta.Texto);
         var enVen = await e.VenderAsync(m.Cajero, EscenarioVentas.NuevoId(), [new(m.Producto, 1m)], 100m, clave: "emergencia-597-b");
         Assert.True(enVen.Estado == HttpStatusCode.Conflict && enVen.Codigo == "syn.emergencia.activa", enVen.Texto);
@@ -72,7 +73,7 @@ public sealed class EmergenciaEnLaSucursalPruebas(MySqlDesechable mysql) : Prueb
 
         // D6: se reabre borrando la fila. El 409 no quedó bajo la clave: el mismo reintento ahora vende.
         await e.EjecutarAsync("DELETE FROM syn_emergencia_local");
-        var reintento = await m.VenderAsync(m.Cajero, documento, 100m, [MarcoDeCobro.Pago("efectivo", 100m)], "emergencia-597-a");
+        var reintento = await m.VenderAsync(m.Cajero, documento, 100m, pago, "emergencia-597-a"); // la misma petición, byte a byte
         Assert.True(reintento.Estado == HttpStatusCode.Created, reintento.Texto);
         Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{documento}')"));
     }
