@@ -63,6 +63,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_cambio_contador` | Último cursor de cambios por sucursal destino (fila bloqueada, nunca `MAX + 1`) | S | V1 | construida (`syn/0017`) |
 | `syn_orden` | Órdenes del portal a una sucursal (en el central; lista cerrada §10): tipo, cuerpo, quién la pidió, vence, estado (`pendiente`, `ejecutada`, `rechazada`, `vencida`) y detalle | S | V1 | construida (`syn/0017`) |
 | `syn_orden_recibida` | Órdenes recibidas en el latido (en la sucursal): estado de su ejecución, detalle e `informada` (el central ya tiene el resultado) | S | V1 | construida (`syn/0017`) |
+| `syn_emergencia` | Emergencia de una sucursal (en el central; SPEC-SYN-005 §4): estado (`emergencia`, `conciliando`, `cerrada`), época propia por sucursal (1, 2, …), motivo, quién y cuándo la abrió, último latido visto, la orden `suspenderVenta` y el cierre | S | V2 | construida (`syn/0018`, IT-597) |
+| `syn_emergencia_local` | Venta suspendida por la emergencia del central (en la sucursal): emergencia, época, estado (`ventaSuspendida`), orden y quién la pidió; una activa por sucursal | S | V2 | construida (`syn/0018`, IT-597) |
 | `syn_emergencia` | Emergencia de una sucursal: estado, época, quién la abrió y resultado de la verificación; vive en el central (SPEC-SYN-005 §4; ADR-015; SC-036) | S | V2 | planeado |
 | `syn_emergencia_paso` | Los cinco pasos de cierre y conciliación de una emergencia; en el central (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |
 | `syn_emergencia_local` | Estado de la emergencia en la sucursal (venta suspendida, aplicando, aplicada); una fila activa a la vez (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |

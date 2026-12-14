@@ -74,7 +74,7 @@ public sealed class SuspenderVentaPorOrden(IConexionOperacion operacion, Context
 /// </summary>
 public sealed class EmergenciaDeLaSucursalEnSyn(IConexionOperacion operacion) : IEmergenciaDeLaSucursal
 {
-    public async Task<bool> VentaSuspendidaAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
+    public async Task<bool> SuspendidaAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
     {
         var resultado = await operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await new ComandosSql(operacion).ContarAsync(
