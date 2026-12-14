@@ -21,16 +21,6 @@ public sealed class PreciosYEquivalenciasPruebas(MySqlDesechable mysql) : Prueba
 
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
 
-    private static async Task<long> SelectsAsync(EscenarioDeSesion e)
-    {
-        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
-        await conexion.OpenAsync();
-        await using var comando = new MySqlConnector.MySqlCommand("SHOW GLOBAL STATUS LIKE 'Com_select'", conexion);
-        await using var lector = await comando.ExecuteReaderAsync();
-        Assert.True(await lector.ReadAsync());
-        return long.Parse(lector.GetString(1), System.Globalization.CultureInfo.InvariantCulture);
-    }
-
     [Fact(Timeout = 180_000)]
     public async Task AC_IT028_cada_precio_trae_su_concepto_y_la_lista_no_hace_mas_consultas_con_mas_filas()
     {
@@ -52,12 +42,9 @@ public sealed class PreciosYEquivalenciasPruebas(MySqlDesechable mysql) : Prueba
         Assert.StartsWith("PX-", fila.GetProperty("concepto").GetProperty("codigo").GetString(), StringComparison.Ordinal);
         Assert.Equal("Concepto de prueba", fila.GetProperty("concepto").GetProperty("nombre").GetString());
 
-        var antes1 = await SelectsAsync(e);
-        _ = await e.ObtenerAsync($"/api/v1/cat/precios?listaPrecioId={lista}&tamano=1", admin);
-        var consultas1 = await SelectsAsync(e) - antes1;
-        var antes25 = await SelectsAsync(e);
-        var veinticinco = await e.ObtenerAsync($"/api/v1/cat/precios?listaPrecioId={lista}&tamano=25", admin);
-        var consultas25 = await SelectsAsync(e) - antes25;
+        var consultas1 = await OrdenesDeLaPeticion.ContarAsync(e.Cadena, async () => _ = await e.ObtenerAsync($"/api/v1/cat/precios?listaPrecioId={lista}&tamano=1", admin));
+        var veinticinco = uno;
+        var consultas25 = await OrdenesDeLaPeticion.ContarAsync(e.Cadena, async () => veinticinco = await e.ObtenerAsync($"/api/v1/cat/precios?listaPrecioId={lista}&tamano=25", admin));
 
         Assert.Equal(25, veinticinco.Cuerpo.GetProperty("datos").GetArrayLength());
         Assert.All(veinticinco.Cuerpo.GetProperty("datos").EnumerateArray(), p => Assert.False(string.IsNullOrEmpty(p.GetProperty("concepto").GetProperty("codigo").GetString())));
