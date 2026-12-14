@@ -1463,3 +1463,15 @@ Reglas y criterios que deben conservarse al retomar:
 - 09:00: fusionado 441. 437 a Windows (corrida repetida). 447 (IT-619, PASA) abierto. En curso IT-617 y 618.
 - 10:00: programados sin cambios. En CI 437, 440, 442-444, 446, 447. IT-617 por cerrar, IT-618 en DEC-272. Reserva: 609, 610; escribiendo 620-622.
 - 11:00: 449 (IT-618) abierto y en revisión. 437 vuelve a borrador para correr sobre main. IT-620 en curso.
+- 12:00: fusionado 444. IT-618 revisado (PR 449). Cola de CI llena: 437, 440, 442, 443, 446-449. En curso IT-617 y 620.
+- 13:00: fusionados 442 y 446. 450 (IT-620) abierto. 440 con falla IT-093 del instalador (señales), reintento. En curso IT-617 y 621.
+- 14:00: 450 (formato corregido) y 451 (IT-621) abiertos; 451 en revisión. Reserva: 609, 610 (esperan 440), 622 (espera 437).
+- 15:00: en curso IT-609, 610 y 622 sobre ramas revisadas sin fusionar. En CI 437, 440, 443, 447-451. Flujos programados en verde. Escribiendo fichas 623-625.
+- 16:00: IT-622 lista (rama, sin PR hasta el 437). IT-610 lista en local. En curso IT-609, 624 y ampliación de 610. Fichas 623 y 625 en espera de 443, 440 y 448.
+- 17:00: 452 (IT-624) en borrador. IT-610 ciclo 2 (más rutas con guardia). IT-609 en curso. CI con cola de más de una hora.
+- 18:00: IT-609 completa en local y en revisión; 447 cae en IT376 (consultas de turnos, parece intermitente), reintento.
+- 19:00: IT-610 ampliada (rutas de taller). CI: 437, 440, 447 a una comprobación. Flujos programados en verde. Escribiendo fichas 626-627.
+- 20:00: fusionado 440. 437 a Windows. Abiertos 453 (IT-609) y 454 (IT-610), revisados. En curso IT-627.
+- 21:00: fusionados 450 y 451. Abierto 455 (IT-627, PASA). Sin programadores activos; 623, 625 y 626 esperan a 443, 448 y 453.
+- 22:00: IT-628 (PR 456): IT-093 era defecto real del instalador (segunda señal corta la limpieza). 449 sin conflicto. 452 a Windows.
+- 23:00: IT-628 PASA (PR 456). Pendiente menor: señal durante limpieza por error normal (comun.sh:282). En contenedor local falla §5.1 de probar-existente también en main (revisar si aparece en CI).

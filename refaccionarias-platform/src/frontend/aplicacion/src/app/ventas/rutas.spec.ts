@@ -7,8 +7,8 @@ import { permisos } from '../../pruebas/ter-cat';
 import { routes } from '../app.routes';
 import { buscadorDeCatalogo, buscadorDeExtension } from './buscadores';
 
-async function ir(url: string, concedidos: string[], venPos: boolean) {
-  const ctl = configurar(routes, { banderas: { venPos } });
+async function ir(url: string, concedidos: string[], venPos: boolean, fis = false) {
+  const ctl = configurar(routes, { banderas: { venPos, fis } as never });
   const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
   ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
   await p;
@@ -69,6 +69,40 @@ describe('Rutas de VEN y POS detrás de la bandera venPos (IT-033)', () => {
   it('por la dirección, /ventas/reglas sin permiso no se abre', async () => {
     const r = await ir('/ventas/reglas', ['ven.venta.crear'], true);
     expect(r.url()).not.toBe('/ventas/reglas');
+  });
+
+  describe('Factura consolidada (IT-621; SPEC-VEN-004 §5, D3)', () => {
+    const TODOS = ['fis.factura.emitir', 'fis.comprobante.consultar', 'rep.ventas.consultar'];
+
+    it('con fis y los tres permisos se ofrece y se abre', async () => {
+      const r = await ir('/ventas/factura-consolidada', TODOS, true, true);
+      expect(r.url()).toBe('/ventas/factura-consolidada');
+      expect(r.el.textContent).toContain('Factura consolidada');
+      expect(r.el.querySelector('app-factura-consolidada')).not.toBeNull();
+    });
+
+    it('con la bandera fis apagada no se ofrece ni se abre por la dirección', async () => {
+      // Con ven.venta.crear la sección Ventas sí se abre: solo la bandera impide la pantalla.
+      const r = await ir('/ventas/factura-consolidada', [...TODOS, 'ven.venta.crear'], true, false);
+      expect(r.url()).toBe('/ventas/documentos');
+      expect(r.url()).not.toBe('/ventas/factura-consolidada');
+      expect(r.el.querySelector('app-factura-consolidada')).toBeNull();
+      expect(r.el.textContent).not.toContain('Factura consolidada');
+    });
+
+    for (const falta of TODOS) {
+      it(`sin ${falta} no se ofrece ni se abre por la dirección`, async () => {
+        const r = await ir(
+          '/ventas/factura-consolidada',
+          [...TODOS.filter((p) => p !== falta), 'ven.venta.crear'],
+          true,
+          true,
+        );
+        expect(r.url()).not.toBe('/ventas/factura-consolidada');
+        expect(r.el.querySelector('app-factura-consolidada')).toBeNull();
+        expect(r.el.textContent).not.toContain('Factura consolidada');
+      });
+    }
   });
 
   it('encendida, /venta abre la venta de mostrador con ven.venta.crear', async () => {

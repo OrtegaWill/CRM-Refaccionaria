@@ -264,6 +264,47 @@ export interface ConsultaDeDocumentos {
   readonly aCredito?: boolean;
 }
 
+// ---- Consumos por unidad (SPEC-VEN-004 §5; IT-608, IT-620) ----
+
+/** `GET /ven/consumos-por-unidad`: cliente, `desde` y `hasta` (días locales `AAAA-MM-DD`, incluidos) obligatorios; unidad opcional. */
+export interface ConsultaDeConsumosPorUnidad {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly clienteId: string;
+  readonly unidadId?: string;
+  readonly desde: string;
+  readonly hasta: string;
+}
+
+/**
+ * Un documento confirmado con unidad. `importe` = total menos lo devuelto. `saldoPorPagar` es el de VEN y `saldoACredito`
+ * el adeudo en FIN, nulo si no es a crédito o FIN no está. Sin costo ni margen.
+ */
+export interface ConsumoPorUnidad {
+  readonly documentoId: string;
+  readonly folio: string;
+  /** Día local del documento (`AAAA-MM-DD`). */
+  readonly fecha: string;
+  /** La copia guardada con el documento, no la unidad actual de TER. */
+  readonly unidad: UnidadDelDocumento;
+  readonly total: number;
+  readonly importeDevuelto: number;
+  readonly importe: number;
+  readonly aCredito: boolean;
+  readonly saldoPorPagar: number;
+  readonly saldoACredito: number | null;
+}
+
+/** Totales de todo el filtro (no de la página). Sin total de saldos. */
+export interface TotalesDeConsumos {
+  readonly documentos: number;
+  readonly importe: number;
+}
+
+export interface PaginaDeConsumosPorUnidad extends Pagina<ConsumoPorUnidad> {
+  readonly totales: TotalesDeConsumos;
+}
+
 // ---- Reglas de descuento ----
 
 export type TipoDeRegla = 'producto' | 'categoria' | 'volumen' | 'promocion';
