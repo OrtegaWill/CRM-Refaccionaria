@@ -35,13 +35,15 @@ internal sealed record ColumnaCat(string Json, string Db, TipoCat Tipo, bool Opc
 /// <summary>
 /// Una lista del bloque y su tabla. La columna 0 es siempre <c>id</c> y la 1 <c>empresaId</c>. <see cref="Reemplaza"/>: la tabla que CAT reemplaza por
 /// conjunto (códigos, impuestos por concepto, conversiones): al activar se quitan las filas locales del padre que el bloque trae y que el central ya no tiene.
+/// <see cref="Opcional"/>: lista agregada a <c>formato: 1</c> (IT-607): si el bloque no la trae se lee vacía. <see cref="DeSucursal"/>: dato de una sucursal (columna 2,
+/// <c>sucursalId</c>); solo viaja en la línea base de esa sucursal, nunca en la versión.
 /// </summary>
-internal sealed record TablaCat(string Lista, string Tabla, ColumnaCat[] Columnas, string? Reemplaza = null)
+internal sealed record TablaCat(string Lista, string Tabla, ColumnaCat[] Columnas, string? Reemplaza = null, bool Opcional = false, bool DeSucursal = false)
 {
     public int Indice(string json) => Array.FindIndex(Columnas, c => c.Json == json);
 
     public string Consulta =>
-        $"SELECT {string.Join(", ", Columnas.Select(c => c.Db))} FROM {Tabla} WHERE empresa_id = @e ORDER BY id";
+        $"SELECT {string.Join(", ", Columnas.Select(c => c.Db))} FROM {Tabla} WHERE empresa_id = @e{(DeSucursal ? " AND sucursal_id = @s" : string.Empty)} ORDER BY id";
 }
 
 /// <summary>
@@ -91,6 +93,14 @@ internal static class CapturaDeCatalogo
             Id, Empresa, C("clave", "clave", TipoCat.Texto), C("nombre", "nombre", TipoCat.Texto), C("descripcion", "descripcion", TipoCat.TextoONulo),
             C("monedaId", "moneda_id", TipoCat.Guid), C("incluyeImpuesto", "incluye_impuesto", TipoCat.Logico), C("activa", "activa", TipoCat.Logico),
         ]),
+
+        // Política de precio de sucursal (SPEC-CAT-002 §4; IT-607): dato de la empresa, después de categorías y listas. Si falta, vacía (sigue formato 1).
+        new("politicas", "cat_politica_precio_sucursal",
+        [
+            Id, Empresa, C("listaPrecioId", "lista_precio_id", TipoCat.Guid), C("categoriaId", "categoria_id", TipoCat.GuidONulo),
+            C("variacionMinPct", "variacion_min_pct", TipoCat.Decimal4), C("variacionMaxPct", "variacion_max_pct", TipoCat.Decimal4), C("activa", "activa", TipoCat.Logico),
+            C("vigenteDesde", "vigente_desde", TipoCat.Fecha),
+        ], Opcional: true),
         new("precios", "cat_precio",
         [
             Id, Empresa, C("conceptoId", "concepto_id", TipoCat.Guid), C("listaPrecioId", "lista_precio_id", TipoCat.Guid), C("importe", "importe", TipoCat.Decimal2),
@@ -107,11 +117,26 @@ internal static class CapturaDeCatalogo
         ]),
     ];
 
+    /// <summary>
+    /// Precio de sucursal (SPEC-CAT-002 §4, DV2-10; IT-607): dato de la sucursal. Solo en la línea base de la sucursal que lo creó (SPEC-SYN-002 §8.6), nunca en la
+    /// versión: lo demás sube por su evento. Sin <c>creado_por</c> (columna de origen), como las otras listas.
+    /// </summary>
+    public static readonly TablaCat PreciosSucursal = new("preciosSucursal", "cat_precio_sucursal",
+    [
+        Id, Empresa, C("sucursalId", "sucursal_id", TipoCat.Guid), C("conceptoId", "concepto_id", TipoCat.Guid), C("listaPrecioId", "lista_precio_id", TipoCat.Guid),
+        C("importe", "importe", TipoCat.Decimal2), C("vigenteDesde", "vigente_desde", TipoCat.Fecha), C("vigenteHasta", "vigente_hasta", TipoCat.FechaONula),
+        C("estado", "estado", TipoCat.Texto), C("motivo", "motivo", TipoCat.Texto), C("autorizacionId", "autorizacion_id", TipoCat.GuidONulo),
+        C("canceladoEn", "cancelado_en", TipoCat.FechaONula), C("canceladoPor", "cancelado_por", TipoCat.GuidONulo), C("motivoCancelacion", "motivo_cancelacion", TipoCat.TextoONulo),
+    ], DeSucursal: true);
+
+    /// <summary>Las listas de la línea base: las de la versión y, al final, las de la sucursal.</summary>
+    public static readonly TablaCat[] TablasDeLineaBase = [.. Tablas, PreciosSucursal];
+
     public static TablaCat Tabla(string lista) => Tablas.Single(t => t.Lista == lista);
 
-    /// <summary>Las filas de la empresa en una tabla, en el orden del bloque.</summary>
-    public static Task<IReadOnlyList<object?[]>> LeerAsync(ComandosSql sql, TablaCat tabla, Guid empresaId, CancellationToken ct) =>
-        sql.ListarAsync(tabla.Consulta, l => Leer(l, tabla.Columnas), ct, ("@e", empresaId));
+    /// <summary>Las filas de la empresa (y de la sucursal, si la tabla es de sucursal) en una tabla, en el orden del bloque.</summary>
+    public static Task<IReadOnlyList<object?[]>> LeerAsync(ComandosSql sql, TablaCat tabla, Guid empresaId, CancellationToken ct, Guid? sucursalId = null) =>
+        sql.ListarAsync(tabla.Consulta, l => Leer(l, tabla.Columnas), ct, ("@e", empresaId), ("@s", sucursalId));
 
     /// <summary>El bloque completo de la empresa: <c>{ formato, seccion, empresaId, listas… }</c>.</summary>
     public static async Task<string> EscribirAsync(ComandosSql sql, Guid empresaId, CancellationToken ct)

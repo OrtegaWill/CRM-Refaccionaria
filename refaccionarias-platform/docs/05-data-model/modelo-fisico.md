@@ -107,8 +107,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `com_recepcion`, `com_devolucion`, `com_compra` | `id` (`recepcionId`, `devolucionId`, `compraId`, que genera la terminal) y `sucursal_id, folio_serie, folio_numero` | Un reintento con otra clave responde 409 |
 | `ter_unidad_propietario` | Un propietario vigente por unidad | BR-TER-004 |
 | `cat_concepto` | `empresa_id, codigo` | BR-CAT-001 |
-| `cat_politica_precio_sucursal` | `empresa_id, lista_precio_id, alcance` (generada: la categoría o «lista» si es nula) | SPEC-CAT-002 §4 |
-| `cat_precio_sucursal` | Un abierto y un inicio activo por `sucursal_id, concepto_id, lista_precio_id` (columnas generadas) | SPEC-CAT-002 §4 y §8 |
+| `cat_politica_precio_sucursal` | `empresa_id, lista_precio_id, alcance` (generada: la categoría o «lista» si es nula). Viaja en la versión «empresa» (lista `politicas`, IT-607) | SPEC-CAT-002 §4 |
+| `cat_precio_sucursal` | Un abierto y un inicio activo por `sucursal_id, concepto_id, lista_precio_id` (columnas generadas). Sube por su evento y en la línea base de su sucursal, nunca en la versión; en el central `creado_por` queda nulo (IT-607) | SPEC-CAT-002 §4 y §8 |
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
 | `syn_sucursal_enlace` | Un enlace no revocado por sucursal (columna generada `sucursal_vigente`) | SPEC-SYN-002 §6 |
 | `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`) | SPEC-SYN-002 §6 |
