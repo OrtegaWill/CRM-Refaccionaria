@@ -302,6 +302,51 @@ public sealed class FacturaConsolidadaPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.True(otraVez.Estado == HttpStatusCode.Created, otraVez.Texto);
     }
 
+    private static async Task<List<string>> AccionesAsync(Mundo w, Guid comprobante)
+    {
+        var r = await w.E.ObtenerAsync($"/api/v1/fis/comprobantes/{comprobante}", w.Cancela);
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        return [.. r.Cuerpo.GetProperty("acciones").EnumerateArray().Select(a => a.GetString()!)];
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT_624_el_consolidado_de_varias_ventas_no_anuncia_sustituir_pero_si_cancelar_y_la_factura_de_una_venta_lo_sigue_anunciando()
+    {
+        using var w = await MundoAsync();
+        var e = w.E;
+
+        // Mutaciones 1 y 5: dos ventas amparadas; se cancela y se vuelve a facturar, no se sustituye.
+        var dos = await ConsolidadoTimbradoAsync(w, [await VentaAsync(w), await VentaAsync(w)]);
+        var deDos = await AccionesAsync(w, dos);
+        Assert.DoesNotContain("sustituir", deDos);
+        Assert.Contains("cancelar", deDos);
+
+        // D3: el consolidado de un solo documento se sustituye, como la factura de una venta.
+        var uno = await ConsolidadoTimbradoAsync(w, [await VentaAsync(w)]);
+        Assert.Equal(["sustituir", "cancelar"], await AccionesAsync(w, uno));
+
+        // Mutación 2: la factura individual de una venta lo sigue anunciando.
+        var venta = await VentaAsync(w);
+        var individual = Guid.CreateVersion7();
+        var r = await w.M.FacturarAsync(venta, individual);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("timbrado", await w.M.EstadoAsync(individual));
+        Assert.Equal(["sustituir", "cancelar"], await AccionesAsync(w, individual));
+
+        // Mutación 6: solo cuentan las filas «ampara» activas; una «corrige» y una «ampara» retirada de otras ventas no la vuelven consolidado.
+        foreach (var (papel, activo) in new[] { ("corrige", 1), ("ampara", 0) })
+        {
+            await e.EjecutarAsync(
+                "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, documento_folio, papel, total, activo, creado_en) " +
+                $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), empresa_id, sucursal_id, comprobante_id, UUID_TO_BIN('{Guid.CreateVersion7()}'), 'V-FICTICIO-{papel}', '{papel}', 1.00, {activo}, UTC_TIMESTAMP(3) " +
+                $"FROM fis_comprobante_documento WHERE comprobante_id = UUID_TO_BIN('{individual}') AND papel = 'ampara' AND activo = 1");
+        }
+
+        Assert.Equal(3, await e.ContarAsync("fis_comprobante_documento", $"comprobante_id = UUID_TO_BIN('{individual}')"));
+        Assert.Equal(["sustituir", "cancelar"], await AccionesAsync(w, individual));
+    }
+
     [Fact(Timeout = 300_000)]
     public async Task BR_FIS_003_la_devolucion_de_un_documento_del_consolidado_saca_su_nota_de_credito_y_la_anterior_a_facturar_tambien_F6()
     {
