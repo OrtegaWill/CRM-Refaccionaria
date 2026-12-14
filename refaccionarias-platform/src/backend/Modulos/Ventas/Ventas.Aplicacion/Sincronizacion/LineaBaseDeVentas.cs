@@ -42,8 +42,11 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
     private const string Totales4 = " subtotal:d descuento_total:d impuestos:d total:d";
     private const string Precios = " lista_precio_id:g precio_lista:d precio_manual:d precio_aplicado:d descuento_tipo:t descuento_porcentaje:d descuento_monto:d descuento_regla_id:g base:d importe:d precio_origen:t";
 
-    /// <summary>Columnas agregadas después del formato 1 (IT-603): un bloque de una sucursal anterior que no las trae se carga con nulo; las demás siguen siendo obligatorias.</summary>
-    private static readonly HashSet<string> Agregadas = new(["precio_origen"], StringComparer.Ordinal);
+    /// <summary>
+    /// Columnas agregadas después del formato 1 (IT-603; IT-608 con tabla, porque en <c>ven_documento</c> las de unidad sí son obligatorias): un bloque de una sucursal anterior que no las trae
+    /// se carga con nulo; las demás siguen siendo obligatorias.
+    /// </summary>
+    private static readonly HashSet<string> Agregadas = new(["precio_origen", "ven_cotizacion.unidad_identificador", "ven_cotizacion.unidad_descripcion"], StringComparer.Ordinal);
     private const string Impuesto = " numero:n clave:t nombre:t tasa:d monto:d";
     private const string Autorizado = " accion:t excepcion:t autorizacion_id:g autorizador_id:g";
 
@@ -53,7 +56,7 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
         Nueva("ven_regla_descuento", "id:g empresa_id:g tipo:t nombre:t concepto_id:g categoria_id:g cantidad_minima:d porcentaje:d vigente_desde:f vigente_hasta:f activa:n" + Alta + Cambio, ""),
         Nueva(
             "ven_cotizacion",
-            "id:g empresa_id:g sucursal_id:g" + Folio + " cliente_id:g cliente_nombre:t unidad_id:g estado:t vigente_hasta:a moneda:t precios_con_impuesto:n" + Totales4
+            "id:g empresa_id:g sucursal_id:g" + Folio + " cliente_id:g cliente_nombre:t unidad_id:g unidad_identificador:t unidad_descripcion:t estado:t vigente_hasta:a moneda:t precios_con_impuesto:n" + Totales4
             + " perdida_motivo_id:g perdida_comentario:t observaciones:t contexto_tipo:t contexto_id:g contexto_texto:t huella:t" + Alta + Cambio,
             ""),
         Nueva(
@@ -280,7 +283,7 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
             var tabla = raiz.GetProperty("formato").GetInt32() == Formato ? Tablas.FirstOrDefault(t => t.Nombre == raiz.GetProperty("tabla").GetString()) : null;
             return tabla is null
                 ? throw new InvalidOperationException("ven.linea_base.formato_no_soportado")
-                : (tabla, [.. raiz.GetProperty("filas").EnumerateArray().Select(f => tabla.Columnas.ToDictionary(c => c.Nombre, c => Agregadas.Contains(c.Nombre) && !f.TryGetProperty(c.Nombre, out _) ? null : Valor(c, f.GetProperty(c.Nombre)), StringComparer.Ordinal))]);
+                : (tabla, [.. raiz.GetProperty("filas").EnumerateArray().Select(f => tabla.Columnas.ToDictionary(c => c.Nombre, c => (Agregadas.Contains(c.Nombre) || Agregadas.Contains(tabla.Nombre + "." + c.Nombre)) && !f.TryGetProperty(c.Nombre, out _) ? null : Valor(c, f.GetProperty(c.Nombre)), StringComparer.Ordinal))]);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException)
         {

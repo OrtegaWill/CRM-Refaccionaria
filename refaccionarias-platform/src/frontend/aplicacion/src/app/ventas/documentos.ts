@@ -85,6 +85,12 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
           <dd data-folio>{{ d.folio }}</dd>
           <dt>Cliente</dt>
           <dd>{{ d.cliente.nombre }}</dd>
+          @if (d.unidad; as u) {
+            <dt>Unidad</dt>
+            <dd data-unidad-documento>
+              {{ u.descripcion ? u.identificador + ' · ' + u.descripcion : u.identificador }}
+            </dd>
+          }
           <dt>Vendedor</dt>
           <dd>{{ d.vendedor.nombre }}</dd>
           <dt>Fecha</dt>
