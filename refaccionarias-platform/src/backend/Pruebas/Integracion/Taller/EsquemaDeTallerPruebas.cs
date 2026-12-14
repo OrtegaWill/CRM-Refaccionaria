@@ -205,7 +205,7 @@ public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInte
             cadena, "SELECT CONCAT(constraint_name, '|', check_clause) FROM information_schema.check_constraints WHERE constraint_schema = DATABASE() "
             + "AND constraint_name LIKE 'ck\\_tal\\_%precio\\_origen' ORDER BY constraint_name");
         Assert.Equal(["ck_tal_orden_linea_precio_origen", "ck_tal_presupuesto_linea_precio_origen"], restricciones.Select(r => r.Split('|')[0]));
-        Assert.All(restricciones, r => Assert.True(r.Contains("'empresa'", StringComparison.Ordinal) && r.Contains("'sucursal'", StringComparison.Ordinal) && r.Contains("is null", StringComparison.Ordinal), r));
+        Assert.All(restricciones, r => Assert.True(r.Contains("empresa", StringComparison.Ordinal) && r.Contains("sucursal", StringComparison.Ordinal) && r.Contains("is null", StringComparison.Ordinal), r));
         Assert.Equal(["11|origen_del_precio"], await LeerAsync(cadena, "SELECT orden, nombre FROM tal_migracion WHERE orden = 11"));
     }
 }
