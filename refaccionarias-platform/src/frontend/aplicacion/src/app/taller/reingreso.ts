@@ -21,6 +21,8 @@ import { SurtidoServicio } from './surtido.servicio';
 import type { EntregaDeRefaccion, LineaDeOrden } from './surtido.tipos';
 
 export const CODIGO_SIN_DEVOLUCION = 'tal.reingreso.sin_devolucion';
+/** El texto de SPEC-TAL-004 §6.1 punto 9; `MENSAJES_SURTIDO` aún no trae este código. */
+export const MENSAJE_SIN_DEVOLUCION = 'Primero registra la devolución en ventas.';
 export const CODIGO_YA_REGISTRADO = 'tal.entrega_refaccion.ya_registrada';
 
 interface Devolvible {
@@ -373,9 +375,11 @@ export class ReingresoDePieza implements OnInit {
         if (e.codigo === CODIGO_YA_REGISTRADO) return this.terminar(null, cuerpo.cantidad);
         const maximo = e.cuerpo?.['maximo'];
         this.error.set(
-          e.codigo === CODIGO_SIN_DEVOLUCION && typeof maximo === 'number'
-            ? `${e.mensaje} Lo más que puede reingresar ahora: ${formatearCantidad(maximo)}.`
-            : e.mensaje,
+          e.codigo !== CODIGO_SIN_DEVOLUCION
+            ? e.mensaje
+            : typeof maximo === 'number'
+              ? `${MENSAJE_SIN_DEVOLUCION} Lo más que puede reingresar ahora: ${formatearCantidad(maximo)}.`
+              : MENSAJE_SIN_DEVOLUCION,
         );
         if (e.codigo === 'tal.almacen.no_definido') await this.leerAlmacenes();
         else if (esConflicto(e) || e.codigo === 'BR-TAL-009') {
