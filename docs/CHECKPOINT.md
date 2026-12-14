@@ -1443,3 +1443,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 15:28: 418 listo para Windows; 419 en Windows; 420 en CI (excepción de secretos aplicada). IT-582 parte A hecha en local; completando PI-TAL-04 y 10.
 - 17:40: 418 repite inventario y compras (tarda ~1 h, no estaba colgada). 420 en Windows. Anotado en IT-587 partir ese grupo.
 - 18:45: 418 y 420 fusionados (taller completo y demostración en main, 9e2119ee). Instalador 2026.12.13.1 en generación; falta CI de main en verde. 421 (partir grupo lento) en CI.
+- 19:00: instalador 2026.12.13.1 generado en ~/entrega-instalador/2026.12.13.1 (main 9e2119ee; 0 violaciones; no instalado aún). Faltan datos demo de cotizaciones de venta y órdenes de compra: pendiente de que Ortega decida si se completan y se regenera.
