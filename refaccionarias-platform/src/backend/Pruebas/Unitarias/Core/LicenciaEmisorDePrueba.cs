@@ -58,13 +58,13 @@ internal sealed class LicenciaEmisorDePrueba : IDisposable
     })), firmante);
 
     /// <summary>El archivo completo: documento firmado por la de emisión, que firma la raíz (o el firmante dado).</summary>
-    public string Archivo(string documento, ECDsa? firmaDelDocumento = null, ECDsa? firmaDeLaLlave = null, string[]? anuladas = null, ECDsa? firmaDeAnuladas = null)
+    public string Archivo(string documento, ECDsa? firmaDelDocumento = null, ECDsa? firmaDeLaLlave = null, string[]? anuladas = null, ECDsa? firmaDeAnuladas = null, int formatoDeAnuladas = 1)
     {
         var sobre = Firmado(Encoding.UTF8.GetBytes(documento), firmaDelDocumento ?? Emisora);
         var resto = ",\"emision\":" + Llave(firmaDeLaLlave ?? Raiz);
         if (anuladas is not null)
         {
-            resto += ",\"anuladas\":" + Firmado(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { formato = 1, llaves = anuladas })), firmaDeAnuladas ?? Raiz);
+            resto += ",\"anuladas\":" + Firmado(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { formato = formatoDeAnuladas, llaves = anuladas })), firmaDeAnuladas ?? Raiz);
         }
 
         return sobre[..^1] + resto + "}";

@@ -156,13 +156,20 @@ public sealed class VerificadorDeLicencia
         {
             using var ecdsa = ECDsa.Create();
             ecdsa.ImportSubjectPublicKeyInfo(spki, out _);
-            return ecdsa.KeySize == 256
+            return EsP256(ecdsa)
                 && ecdsa.VerifyData(datos, firma, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
         }
         catch (Exception ex) when (ex is CryptographicException or PlatformNotSupportedException)
         {
             return false;
         }
+    }
+
+    /// <summary>Solo la curva P-256 (ADR-016): hay otras curvas de 256 bits y el tamaño no las distingue.</summary>
+    private static bool EsP256(ECDsa ecdsa)
+    {
+        var curva = ecdsa.ExportParameters(false).Curve;
+        return curva.IsNamed && curva.Oid.Value == "1.2.840.10045.3.1.7";
     }
 
     private static byte[]? LeerPublica(string? base64)
@@ -177,7 +184,7 @@ public sealed class VerificadorDeLicencia
             var spki = Convert.FromBase64String(base64);
             using var ecdsa = ECDsa.Create();
             ecdsa.ImportSubjectPublicKeyInfo(spki, out _);
-            return ecdsa.KeySize == 256 ? spki : null;
+            return EsP256(ecdsa) ? spki : null;
         }
         catch (Exception ex) when (ex is FormatException or CryptographicException or PlatformNotSupportedException)
         {
@@ -230,7 +237,7 @@ public sealed class VerificadorDeLicencia
             using var d = JsonDocument.Parse(utf8);
             var r = d.RootElement;
             if (r.ValueKind != JsonValueKind.Object
-                || !r.TryGetProperty("formato", out var f) || f.ValueKind != JsonValueKind.Number || !f.TryGetInt32(out var formato) || formato != 1
+                || !EsFormato1(r)
                 || Texto(r, "llaveId") is not { } id
                 || LeerPublica(Texto(r, "publica")) is not { } publica
                 || !Hora(Texto(r, "desde"), out var desde)
@@ -254,7 +261,7 @@ public sealed class VerificadorDeLicencia
         {
             using var d = JsonDocument.Parse(utf8);
             var r = d.RootElement;
-            if (r.ValueKind != JsonValueKind.Object || !r.TryGetProperty("llaves", out var llaves) || llaves.ValueKind != JsonValueKind.Array)
+            if (r.ValueKind != JsonValueKind.Object || !EsFormato1(r) || !r.TryGetProperty("llaves", out var llaves) || llaves.ValueKind != JsonValueKind.Array)
             {
                 return null;
             }
@@ -277,6 +284,9 @@ public sealed class VerificadorDeLicencia
             return null;
         }
     }
+
+    private static bool EsFormato1(JsonElement o) =>
+        o.TryGetProperty("formato", out var f) && f.ValueKind == JsonValueKind.Number && f.TryGetInt32(out var formato) && formato == 1;
 
     private static string? Texto(JsonElement o, string nombre) =>
         o.TryGetProperty(nombre, out var p) && p.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(p.GetString()) ? p.GetString() : null;

@@ -94,6 +94,40 @@ public sealed class LicenciaFirmaPruebas : IDisposable
     }
 
     [Fact]
+    public void IT585_la_lista_de_anuladas_con_formato_distinto_de_1_se_rechaza_aunque_la_firme_la_raiz()
+    {
+        var r = Verificar(_emisor.Archivo(LicenciaEmisorDePrueba.Documento(), anuladas: ["otra"], formatoDeAnuladas: 2));
+
+        Assert.False(r.EsValida);
+        Assert.Contains("anuladas", r.Explicacion, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void IT585_una_llave_de_256_bits_que_no_es_P256_no_vale_como_raiz()
+    {
+        ECDsa otra;
+        try
+        {
+            otra = ECDsa.Create(ECCurve.CreateFromValue("1.3.132.0.10")); // secp256k1
+        }
+        catch (Exception ex) when (ex is CryptographicException or PlatformNotSupportedException)
+        {
+            return; // La plataforma (macOS) no conoce la curva: tampoco podría leer una llave de ella.
+        }
+
+        using (otra)
+        {
+            var r = new VerificadorDeLicencia([LicenciaEmisorDePrueba.Publica(otra)]).Verificar(
+                _emisor.Archivo(LicenciaEmisorDePrueba.Documento(), firmaDeLaLlave: otra),
+                new ContextoDeVerificacion(LicenciaEmisorDePrueba.Organizacion, null, []));
+
+            Assert.Equal(256, otra.KeySize);
+            Assert.False(r.EsValida);
+            Assert.Contains("raíz", r.Explicacion, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void IT585_vale_lo_emitido_mientras_la_llave_era_valida_y_no_lo_emitido_fuera()
     {
         _emisor.LlaveHasta = LicenciaEmisorDePrueba.Emision.AddDays(1);
