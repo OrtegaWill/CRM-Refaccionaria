@@ -145,3 +145,9 @@ Solo salen las sucursales de la empresa (también las de baja) donde la persona 
 - **Contrato `IConteoDePcs`** (`Core.Contratos/Licencias.cs`): lo implementa SYN (`ConteoDePcs`, PCs `activa`/`pendiente` de las sucursales que da CORE). Sin SYN, `usado` de `pcs` va nulo.
 - **Comando** `instalar-licencia <archivo>` (`Anfitrion.Sucursal/Program.cs`, `ComandoDeLicencia`): una sola organización en la base; no migra. Salida 0/1/2.
 - **Trampas:** (1) `ErroresCore.CodigoLicencia*` reusan `CodigosDeLicencia` del dominio. (2) Topes en altas, `ILicencias` y CP-SYN-110 son el paso 5; la pantalla, IT-599 B. (3) `ModeloContraEsquemaPruebas` debe listar las dos tablas como SQL directo.
+
+## Credencial y sesión de emergencia en el central (SPEC-SYN-005 §4 y §9; ADR-015 punto 6; DV2-06 = B; IT-609)
+- `Core.Aplicacion/Emergencia/CredencialYSesionDeEmergencia.cs`, tablas `core/0027` (`core_credencial_central`, una por usuario, solo el resumen; `core_sesion_emergencia`, solo el SHA-256 del token). Sin rutas (D2).
+- `AdministrarCredencialDeEmergencia` (`SesionDePortal` con `EmpresaId`): alta y baja por quien tiene `syn.emergencia.activar` en la sucursal (D4); regla y derivación de la contraseña del portal (D5); bitácora `core_credencial_central` sin resumen; la baja cierra las sesiones.
+- `AbrirSesionDeEmergencia`: todo a la vez (emergencia abierta, PC activa de esa sucursal y firma por `IIdentidadDeEmergencia` de SYN, usuario activo de la organización, credencial correcta y `syn.emergencia.operar` en esa sucursal). Un rechazo es `Resultado.Correcto(Rechazada)`: la transacción confirma el desafío consumido, el intento y la bitácora. Límites del portal con cuenta `SHA-256("emergencia|" + usuario)`. Token 10 h, atado a la PC. `LeerSesionDeEmergencia` vuelve a comprobar todo en cada uso (D6).
+- Los códigos `syn.emergencia.*` van como texto en `ReglasDeEmergencia` (CORE no referencia a SYN).

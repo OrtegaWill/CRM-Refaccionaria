@@ -6,7 +6,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
     "syn",
     Rutas: 10,
-    Permisos: 5,
+    Permisos: 7,
     Migraciones: [
         "0001_dispositivos_activacion_y_desafios:d0b1a5ce9e60",
         "0002_bandeja_de_salida:0798ee4651a5",

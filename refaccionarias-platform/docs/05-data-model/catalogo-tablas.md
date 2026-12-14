@@ -39,7 +39,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_archivo_vinculo` | Relación del archivo con una entidad (genérica) | E (igual que `core_archivo`) | E1 | construida (`core/0005`) |
 | `core_aviso` | Avisos a usuarios o a un rol (`destino_rol_id` con FK a `core_rol`; SPEC-CORE-003, T-02; SC-035) | S | V1 | construida (`core/0017`) |
 | `core_aviso_lectura` | Lectura de un aviso por persona; solo inserción (SPEC-CORE-003; SC-035) | S | V1 | construida (`core/0017`) |
-| `core_credencial_central` (nombre provisional) | Credencial de emergencia propia del usuario, en el central (SPEC-SYN-005 §4; ADR-015 punto 6, DV2-06 = B; SC-036) | S | V2 | planeado |
+| `core_credencial_central` | Credencial de emergencia propia del usuario, en el central (SPEC-SYN-005 §4; ADR-015 punto 6, DV2-06 = B): una por usuario, sucursal de alta, solo el resumen derivado (regla del portal), estado (`activa`, `baja`) | S | V2 | construida (`core/0027`, IT-609) |
+| `core_sesion_emergencia` | Sesión de emergencia en el central: resumen del token, usuario, PC, sucursal, emergencia, 10 h de vigencia y cierre (SPEC-SYN-005 §9; IT-609) | S | V2 | construida (`core/0027`, IT-609) |
 | `core_tarea_ejecucion` | Resultado de cada ejecución de una tarea programada | S | E1 | construida (`core/0005`) |
 | `core_idempotencia` | Clave de idempotencia y resultado guardado | S | E1 | construida (`core/0005`) |
 | `core_licencia` | Licencia de la organización: archivo firmado completo, número, estado (`activa`, `sustituida`, `revocada`), recibida por, instalada por; los derechos se leen del archivo (SPEC-SYN-004 §5.4) | O | V1 | construida (`core/0025`, IT-599) |
