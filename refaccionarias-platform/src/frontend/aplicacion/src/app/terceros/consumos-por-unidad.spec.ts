@@ -79,10 +79,28 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
     q.flush(pagina([quien], 20));
     await m.esperar();
     await elegirOpcion(m.esperar, m.el, 'Cliente', quien.nombre);
-    const u = m.ctl.expectOne((r) => r.url === UNIDADES);
-    expect(u.request.params.toString()).toBe(`pagina=1&tamano=50&clienteId=${quien.id}`);
-    u.flush(pagina(unidades));
+    responderUnidades(m.ctl, quien.id, unidades);
     await m.esperar();
+  }
+
+  /** Como el servidor: sin estado trae solo las activas; cada estado se pide aparte. */
+  function responderUnidades(
+    ctl: HttpTestingController,
+    clienteId: string,
+    unidades: object[],
+    totales?: { activa: number; baja: number },
+  ) {
+    const pedidas = ctl.match((r) => r.url === UNIDADES);
+    expect(pedidas.map((q) => q.request.params.toString()).sort()).toEqual([
+      `pagina=1&tamano=50&clienteId=${clienteId}&estado=activa`,
+      `pagina=1&tamano=50&clienteId=${clienteId}&estado=baja`,
+    ]);
+    for (const q of pedidas) {
+      const estado = q.request.params.get('estado') ?? 'activa';
+      const datos = unidades.filter((u) => (u as { estado: string }).estado === estado);
+      const total = totales ? totales[estado as 'activa' | 'baja'] : datos.length;
+      q.flush({ datos, pagina: 1, tamano: 50, total });
+    }
   }
 
   async function fechas(m: Montaje, desde: string, hasta: string) {
@@ -188,9 +206,7 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
     // Mientras llega la respuesta, nada del cliente anterior.
     expect(m.el.querySelector('[data-totales]')).toBeNull();
     expect(m.el.textContent).not.toContain('A-000777');
-    const u = m.ctl.expectOne((r) => r.url === UNIDADES);
-    expect(u.request.params.get('clienteId')).toBe('t-2');
-    u.flush(pagina([]));
+    responderUnidades(m.ctl, 't-2', []);
     await m.esperar();
     expect(m.el.textContent).not.toContain('ECO-01');
     nueva.flush(respuesta([], { documentos: 0, importe: 0 }));
@@ -261,5 +277,37 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
       'ter.tercero.consultar',
     );
     expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('D2: une activas y dadas de baja; si el total de las dos pasa de lo traído lo dice', async () => {
+    const m = await montar();
+    escribir(m.el.querySelector('ui-busqueda input'), 'Ana');
+    await esperarMs(400);
+    await m.esperar();
+    m.ctl.expectOne((r) => r.url === TERCEROS).flush(pagina([ANA], 20));
+    await m.esperar();
+    await elegirOpcion(m.esperar, m.el, 'Cliente', ANA.nombre);
+    responderUnidades(m.ctl, 't-1', [U1, U2], { activa: 1, baja: 60 });
+    await m.esperar();
+    expect(m.el.querySelector('[data-mas-unidades]')).not.toBeNull();
+    await elegirOpcion(m.esperar, m.el, 'Unidad', 'ECO-01');
+  });
+
+  it('D2: si falla una de las dos lecturas de unidades se dice', async () => {
+    const m = await montar();
+    escribir(m.el.querySelector('ui-busqueda input'), 'Ana');
+    await esperarMs(400);
+    await m.esperar();
+    m.ctl.expectOne((r) => r.url === TERCEROS).flush(pagina([ANA], 20));
+    await m.esperar();
+    await elegirOpcion(m.esperar, m.el, 'Cliente', ANA.nombre);
+    for (const q of m.ctl.match((r) => r.url === UNIDADES)) {
+      if (q.request.params.get('estado') === 'baja') q.flush({}, { status: 500, statusText: 'x' });
+      else q.flush(pagina([U1]));
+    }
+    await m.esperar();
+    expect(m.el.querySelector('[data-error-unidades]')?.textContent).toContain(
+      'No se pudieron consultar las unidades.',
+    );
   });
 });

@@ -91,7 +91,7 @@ const etiquetaDeUnidad = (u: { identificador: string; descripcion?: string | nul
         }
         @if (hayMasUnidades()) {
           <p class="ayuda" data-mas-unidades>
-            Se ofrecen las primeras {{ tamanoDeUnidades }} unidades; para las demás consulta todas.
+            No se ofrecen todas las unidades del cliente; para las demás consulta todas.
           </p>
         }
         <ui-campo
@@ -276,21 +276,24 @@ export class ConsumosPorUnidad {
     void this.cargarUnidades(id);
   }
 
-  /** Todas las unidades del cliente, también las dadas de baja (D2). Una respuesta vieja no pisa a la nueva. */
+  /**
+   * Todas las unidades del cliente, también las dadas de baja (D2). `GET /ter/unidades` sin estado solo trae las activas
+   * (el servidor toma «activa» por omisión): se piden las activas y las dadas de baja por separado y se unen. Una
+   * respuesta vieja no pisa a la nueva.
+   */
   private async cargarUnidades(clienteId: string | null): Promise<void> {
     const mio = ++this.numeroDeUnidades;
     if (clienteId === null) return;
-    const r = await this.terceros.listarUnidades({
-      pagina: 1,
-      tamano: TAMANO_DE_UNIDADES,
-      clienteId,
-    });
+    const pedir = (estado: 'activa' | 'baja') =>
+      this.terceros.listarUnidades({ pagina: 1, tamano: TAMANO_DE_UNIDADES, clienteId, estado });
+    const [activas, bajas] = await Promise.all([pedir('activa'), pedir('baja')]);
     if (mio !== this.numeroDeUnidades) return;
-    if (r.ok) {
-      this.unidades.set(r.valor.datos);
-      this.totalDeUnidades.set(r.valor.total);
+    if (activas.ok && bajas.ok) {
+      this.unidades.set([...activas.valor.datos, ...bajas.valor.datos]);
+      this.totalDeUnidades.set(activas.valor.total + bajas.valor.total);
     } else {
-      this.fallaDeUnidades.set(`No se pudieron consultar las unidades. ${r.error.mensaje}`);
+      const e = !activas.ok ? activas.error : !bajas.ok ? bajas.error : null;
+      this.fallaDeUnidades.set(`No se pudieron consultar las unidades. ${e?.mensaje ?? ''}`.trim());
     }
   }
 }
