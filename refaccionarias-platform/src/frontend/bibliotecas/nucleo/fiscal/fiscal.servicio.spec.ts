@@ -130,6 +130,53 @@ describe('Cliente de configuración de FIS (IT-068; SPEC-FIS-001 §6.1 punto 6)'
     expect(p.urlWithParams).not.toContain('secreto');
   });
 
+  it('AC-V2-11: el consolidado va por su ruta con su cuerpo exacto y la clave; 201 y 200 yaExistia se unifican', async () => {
+    const cuerpo = {
+      comprobanteId: 'cc-1',
+      clienteId: 'cli-1',
+      documentoIds: ['d-2', 'd-1'],
+      usoCfdi: 'U-1',
+      formaPago: 'P-1',
+    };
+    const nuevo = api.consolidar(cuerpo, 'k7');
+    const p = ctl.expectOne(`${F}/comprobantes/consolidado`);
+    expect(p.request.method).toBe('POST');
+    expect(p.request.headers.get('Idempotency-Key')).toBe('k7');
+    expect(p.request.body).toEqual(cuerpo);
+    p.flush({ id: 'cc-1', estado: 'pendiente' }, { status: 201, statusText: 'Created' });
+    expect(await nuevo).toEqual({
+      ok: true,
+      valor: { yaExistia: false, comprobante: { id: 'cc-1', estado: 'pendiente' } },
+    });
+    const repetido = api.consolidar(cuerpo, 'k7');
+    ctl
+      .expectOne(`${F}/comprobantes/consolidado`)
+      .flush({ yaExistia: true, comprobante: { id: 'cc-1', estado: 'timbrado' } });
+    expect(await repetido).toEqual({
+      ok: true,
+      valor: { yaExistia: true, comprobante: { id: 'cc-1', estado: 'timbrado' } },
+    });
+  });
+
+  it('FR-FIS-012: otro cliente trae su documentoId al nivel del error y su texto propio', async () => {
+    const p = api.consolidar(
+      { comprobanteId: 'cc-2', clienteId: 'cli-1', documentoIds: ['d-9'], usoCfdi: 'U-1' },
+      'k8',
+    );
+    ctl
+      .expectOne(`${F}/comprobantes/consolidado`)
+      .flush(
+        { codigo: 'fis.documento.otro_cliente', mensaje: 'interno', documentoId: 'd-9' },
+        { status: 422, statusText: 'x' },
+      );
+    const r = await p;
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.codigo).toBe('fis.documento.otro_cliente');
+    expect(r.error.mensaje).toContain('otro cliente');
+    expect(r.error.cuerpo?.['documentoId']).toBe('d-9');
+  });
+
   it('traduce el código del contrato y entrega el error de cada campo', async () => {
     const p = api.guardarSucursal({ codigoPostal: '1', zonaHoraria: 'x' }, 'k6');
     ctl.expectOne(`${F}/sucursal`).flush(
