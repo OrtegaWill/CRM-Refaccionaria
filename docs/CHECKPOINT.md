@@ -1472,3 +1472,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 18:00: IT-609 completa en local y en revisión; 447 cae en IT376 (consultas de turnos, parece intermitente), reintento.
 - 19:00: IT-610 ampliada (rutas de taller). CI: 437, 440, 447 a una comprobación. Flujos programados en verde. Escribiendo fichas 626-627.
 - 20:00: fusionado 440. 437 a Windows. Abiertos 453 (IT-609) y 454 (IT-610), revisados. En curso IT-627.
+- 21:00: fusionados 450 y 451. Abierto 455 (IT-627, PASA). Sin programadores activos; 623, 625 y 626 esperan a 443, 448 y 453.
