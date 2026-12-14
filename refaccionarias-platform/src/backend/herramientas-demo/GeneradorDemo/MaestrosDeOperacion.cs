@@ -1,6 +1,6 @@
 namespace Plataforma.Herramientas.GeneradorDemo;
 
-/// <summary>POS: cajas ligadas a sus PCs; CRM: etapas del embudo (SPEC-DEMO-001 §4).</summary>
+/// <summary>POS: cajas ligadas a sus PCs; VEN: vigencia de cotizaciones (IT-595); CRM: etapas del embudo (SPEC-DEMO-001 §4).</summary>
 public static class MaestrosDeOperacion
 {
     /// <summary>Nombres de las PCs de las cajas (IT-588: de <c>Datos/textos.json</c>).</summary>
@@ -29,6 +29,9 @@ public static class MaestrosDeOperacion
         }
 
         c.Contar("pos.cajas", 2);
+
+        // IT-595: vigencia de las cotizaciones de mostrador (dato de la demo; sin ella VEN no cotiza).
+        await MaestrosDeCore.Parametro(c, "ven.cotizacion_vigencia_dias", "empresa", Historial.OperacionesDeCotizacion.VigenciaDias);
 
         foreach (var (nombre, orden, probabilidad, tipo) in Etapas)
         {

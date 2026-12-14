@@ -116,7 +116,7 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         Assert.Equal(2 * HistorialReducido.Dias, c["pos_corte"]);
         Assert.Equal(HistorialReducido.Dias, c["pos_corte.arqueo"]);
         Assert.Equal(1, c["pos_corte.con_diferencia_autorizada"]);
-        Assert.Equal(4, c["com_compra"]);
+        Assert.Equal(4 + 2, c["com_compra"]); // 4 directas y las de las 2 órdenes enviadas (días 0 y 4, IT-595)
         Assert.True(c["com_compra.parcial"] >= 1, "la compra 4 queda con recepción parcial");
         Assert.Equal(3, c["inv_traspaso"]);
         Assert.Equal(1, c["inv_conteo"]);
@@ -126,9 +126,19 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         Assert.True(c["crm_tarea"] >= HistorialReducido.Dias && c["crm_oportunidad"] >= 2 && c["crm_interaccion"] >= 3);
         Assert.True(c["inv_ajuste"] >= 2, "un ajuste, una merma y el del conteo");
         // Las ventas del día y, desde §2 bis (DEC-269), los documentos de los cierres del taller (a lo más uno por día).
-        Assert.InRange(c["ven_documento"], 10 * HistorialReducido.Dias, (Historia.VentasPorDia + 1) * HistorialReducido.Dias);
+        Assert.InRange(c["ven_documento"], 10 * HistorialReducido.Dias, ((Historia.VentasPorDia + 1) * HistorialReducido.Dias) + 1); // + la cotización convertida (IT-595)
         Assert.Equal(0, c["fis_comprobante"]);
         Assert.Equal(HistorialReducido.Dias, c["tal_orden"]); // §2 bis (DEC-269): una orden de taller por día
+        // IT-595: una cotización de mostrador por día (días 0 a 6: convertida la 2, perdida la 3, vencida la 0 y vigentes las demás).
+        Assert.Equal(HistorialReducido.Dias, c["ven_cotizacion"]);
+        Assert.Equal(1, c["ven_cotizacion.convertida"]);
+        Assert.Equal(1, c["ven_cotizacion.perdida"]);
+        Assert.Equal(1, c["ven_cotizacion.vencida"]);
+        Assert.Equal(4, c["ven_cotizacion.abierta"]);
+        Assert.Equal(3, c["com_requisicion"]); // las de las 2 órdenes y la rechazada del día 3
+        Assert.Equal(1, c["com_requisicion.rechazada"]);
+        Assert.Equal(4, c["com_cotizacion_proveedor"]);
+        Assert.Equal(2, c["com_orden.enviada"]);
         Assert.Equal(0, h.CodigoValidar);
         var validacion = JsonElement.Parse(await File.ReadAllTextAsync(Path.Combine(h.SalidaA, "validacion.json")));
         Assert.Equal(0, validacion.GetProperty("violaciones").GetInt32());

@@ -87,9 +87,18 @@
     "merma": ["Pieza golpeada en el manejo", "Producto caducado o contaminado"],
     "retiro": ["Envío de efectivo a la caja fuerte", "Pago de gastos menores autorizado"],
     "cancelacion": ["Error de captura en la venta", "El cliente desistió de la compra"],
-    "devolucion": ["Pieza no corresponde a la unidad", "Pieza con defecto de fábrica"]
+    "devolucion": ["Pieza no corresponde a la unidad", "Pieza con defecto de fábrica"],
+    "perdidaCotizacion": ["El cliente consiguió mejor precio", "El cliente pospuso la reparación"],
+    "rechazoRequisicion": ["Hay existencia suficiente en bodega", "Pieza descontinuada por el fabricante"]
   },
   "textos": {
+    "cotizacion": "Precios sujetos a existencia al momento de la compra",
+    "cotizacionPerdida": "El cliente compró en otra refaccionaria",
+    "requisicionArea": "Mostrador",
+    "requisicion": "Piezas con poca existencia en piso",
+    "requisicionNota": "Para resurtir el piso de venta",
+    "ordenDeCompra": "Entregar en el almacén de piso, en horario de mostrador",
+    "ordenAutorizada": "Compra revisada por la administración",
     "ajuste": "Ajuste por diferencia de conteo",
     "merma": "Merma por pieza dañada",
     "ajusteRevisado": "Ajuste revisado por la gerencia",
