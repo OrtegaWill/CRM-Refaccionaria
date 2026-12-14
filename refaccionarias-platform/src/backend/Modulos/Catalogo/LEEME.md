@@ -5,7 +5,7 @@ SPEC-CAT-001. Servidor: `Catalogo.Api`, `Catalogo.Aplicacion` (SQL directo), `Ca
 ## Rutas (`/api/v1/cat`)
 - Conceptos: `GET|POST /conceptos`, `GET|PUT /conceptos/{id}`, `POST /conceptos/{id}/desactivar|reactivar`, `GET /conceptos/{id}/historial`, `GET|POST /conceptos/{id}/equivalencias`, `PUT …/equivalencias/{equivalenciaId}`.
 - Clasificaciones: `GET|POST /categorias|marcas|unidades|impuestos`, `GET|PUT …/{id}`.
-- Precios de sucursal (IT-596): `GET|PUT /politicas-precio-sucursal`, `GET|POST /precios-sucursal`, `POST /precios-sucursal/{id}/cancelar` (abajo).
+- Precios de sucursal (IT-596, IT-607): `GET|PUT /politicas-precio-sucursal`, `GET|POST /precios-sucursal`, `GET /precios-sucursal/fuera-de-politica`, `POST /precios-sucursal/{id}/cancelar` (abajo).
 - Precios: `GET|POST /listas-precio`, `GET|PUT /listas-precio/{id}`, `GET|POST /precios`, `POST /precios/cambio-masivo`, `POST /precios/{id}/cancelar`, `GET|PUT /margenes-minimos`.
 - Importaciones: `GET|POST /importaciones`, `GET /importaciones/{id}|plantilla` (en segundo plano).
 
@@ -81,7 +81,7 @@ Las 21 escrituras de CAT llevan `.EscrituraDelCentral()` (`Core.Contratos/DatosD
 - Pruebas: `Pruebas/Integracion/Catalogo/LineaBaseDeCatalogoPruebas` y `Sincronizacion/Central/LineaBaseCatalogoEInventariosPruebas`.
 
 ## Precios de sucursal, parte A (IT-596, SPEC-CAT-002 §4, §5, §7 a §9)
-La resolución y la copia en VEN ya están (IT-603, abajo). Faltan (IT-596 C): «fuera de política», la política en la sección de versión, el precio de sucursal en la línea base de CAT y su aplicador en el central.
+La resolución y la copia en VEN (IT-603) y la sincronización y «fuera de política» (IT-607) están abajo.
 - `AdministrarPoliticasDePrecioSucursal` (`Catalogo.Aplicacion/PreciosDeSucursal.cs`): `PUT` con `cat.precio.administrar` (alcance de empresa) y `.EscrituraDelCentral()` (D3: una sucursal enlazada no tiene política, y por eso tampoco precio de sucursal). Una por (empresa, lista, categoría; nula = la lista, llave sobre la columna generada `alcance`). Se edita en su lugar con `version` y bitácora (D2); un campo nulo no cambia. No se siembra ninguna (DP-26).
 - `AdministrarPreciosDeSucursal`: `POST` y cancelar con `cat.precio_sucursal.administrar` (alcance sucursal; semilla Gerente de sucursal y, por la regla de arquitectura de que el rol Administrador de empresa trae todo CAT, también él). La sucursal sale de la sesión; los registros no se editan (cierre de vigencia, como `cat_precio`).
 - Reglas puras en `ReglasDePrecioDeSucursal`: política aplicable (activa, `vigente_desde` alcanzado; la de la categoría gana a la de la lista) y rango `[P×(1+min%), P×(1+max%)]` sobre el precio de empresa vigente en `vigenteDesde`, con mínimo hacia arriba y máximo hacia abajo al centavo (D1); límites incluidos.
@@ -97,3 +97,11 @@ La resolución y la copia en VEN ya están (IT-603, abajo). Faltan (IT-596 C): �
 - D3: un `PUT` de política que ya rige con `vigenteDesde` futuro: 422 `core.datos_invalidos` (la política se edita en su lugar y quitarla hasta esa fecha apagaría los precios de sucursal). Al crearla sí se admite futura.
 - D5: una sucursal enlazada al central sigue sin política (IT-596 D3), así que ahí nada cambia hasta la ficha C.
 - Pruebas: `ReglasDePrecioDeSucursalPruebas` (resolución), `PreciosPorLotePruebas` (lote = individual con sesión, S1 contra S2, sin sesión), `Ventas/PrecioDeSucursalEnLaVentaPruebas`.
+
+## Precios de sucursal, parte C: fuera de política y sincronización (IT-607, SPEC-CAT-002 §5 a §7; SPEC-SYN-002 §8.3, §8.5, §8.6)
+- `GET /precios-sucursal/fuera-de-politica` (`cat.precio_sucursal.administrar`, paginado, solo la sucursal de la sesión): precios activos abiertos o programados (`vigente_hasta` nulo o futuro) que en `evaluadoEn` (hoy, o su inicio si es futuro) no se aplicarían, juzgados con `ReglasDePrecioDeSucursal` como al resolver. Cada uno con `precioEmpresa`, `rango` (nulos si no hay de dónde sacarlos) y `motivo`: `sinPolitica`, `sinPrecioEmpresa`, `fueraDeRango`. Cuatro consultas fijas (precios, políticas, precios de empresa de esas llaves vigentes desde hoy, y el filtro se pagina en memoria); orden código del concepto, inicio, id. Sin costo.
+- Versión «empresa»: lista `politicas` (después de `listas`; `CapturaDeCatalogo`, `TablaCat.Opcional`): sigue `formato: 1`; si falta se lee vacía. Referencias a `listas` y `categorias`; llave (lista, categoría o «lista»). Una política local con la misma llave y otro id rechaza la versión (D4, no se fusiona). Se actualiza en su lugar; activar no borra.
+- Línea base: 14 listas de la versión y, al final y solo aquí, `preciosSucursal` de la sucursal que exporta (`TablaCat.DeSucursal`, `CapturaDeCatalogo.TablasDeLineaBase`). El central rechaza el bloque si una fila no es de la sucursal autenticada (`cat.linea_base.rechazada: trae una fila de otra sucursal`). Totales: `filas.politicas`, `filas.preciosSucursal` (de esa sucursal) e `importePreciosSucursal`. Un central anterior rechaza la línea base con listas nuevas (D3: el central se actualiza primero).
+- Central: `AplicadorDePrecioDeSucursal` (`cat.precio_sucursal.cambiado`, registrado en `RegistrarParaElCentral`). Idempotente por id y `version`; empresa del cuerpo = la del sobre (`OtraEmpresa`), sucursal del cuerpo = la del sobre (`Error`); `Falta` sin concepto, lista o usuario que canceló (llave foránea). El alta cierra el abierto anterior (`abierto = 1`, inicio menor); la cancelación primero cancela y después reabre el que cerraba en su inicio. `creado_por` nulo (D2: el evento no lo trae). Clave: `cat.concepto`.
+- Trampa (D1): con sucursal enlazada nadie puede cambiar la política hasta que exista el portal (IT-596 D3): el `PUT` sigue cerrado con `.EscrituraDelCentral()`.
+- Pruebas: `FueraDePoliticaPruebas`, `SincronizacionDePrecioDeSucursalPruebas`, y las de versión y línea base de arriba.
