@@ -45,6 +45,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 - Las llaves foráneas se declaran siempre que la relación sea obligatoria según `modelo-logico.md` §8. Sin borrado en cascada: el borrado físico no es una operación del sistema.
 - Las llaves únicas de negocio incluyen la columna de aislamiento (`empresa_id` o `sucursal_id`).
 - Restricciones de verificación para: cantidades positivas en movimientos, sentido válido, estados dentro de su lista, `autorizada <= presupuestada`, `consumida <= autorizada`.
+- `precio_origen` de `ven_documento_linea` y `ven_cotizacion_linea` (`ven/0016`, IT-603): nulo, `empresa` o `sucursal` (`ck_ven_documento_linea_precio_origen`, `ck_ven_cotizacion_linea_precio_origen`); las filas anteriores quedan nulas.
 - Las reglas que cruzan filas (saldo igual a la suma de movimientos) no son restricciones de base: las garantiza la aplicación en la transacción y las comprueba la verificación diaria.
 
 ## 4. Llaves únicas que sostienen reglas de negocio
