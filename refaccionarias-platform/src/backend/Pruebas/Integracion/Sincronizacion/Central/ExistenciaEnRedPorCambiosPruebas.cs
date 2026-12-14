@@ -60,7 +60,10 @@ public sealed class ExistenciaEnRedPorCambiosPruebas(MySqlDesechable mysql) : Pr
     public async Task IT617_1_SPEC_SYN_002_8_8_A_publica_el_central_registra_un_cambio_por_destino_y_B_lo_muestra_con_su_fecha()
     {
         await using var p = await SucursalEnlazada.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        // El catálogo de una sucursal enlazada lo administra el central: el producto se siembra con el enlace apartado un momento (solo en la prueba).
+        await p.Sucursal.EjecutarAsync("UPDATE syn_enlace SET vigente = 0 WHERE vigente = 1");
         var (admin, _, producto) = await p.Sucursal.SembrarAsync("RED-617");
+        await p.Sucursal.EjecutarAsync($"UPDATE syn_enlace SET vigente = 1 WHERE id = {Bin(p.EnlaceId)}");
         var otras = await OtrasSucursalesAsync(p.Central);
         var (_, tokenA, servidorA) = await p.Central.EnlaceConTokenAsync(A);
         using var _a = servidorA;
@@ -151,5 +154,48 @@ public sealed class ExistenciaEnRedPorCambiosPruebas(MySqlDesechable mysql) : Pr
 
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(true))!.Tipo);
         Assert.Equal(1, await CambiosDeAsync(c, B));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT617_4_D4_la_pagina_de_cambios_se_corta_por_bytes_con_al_menos_un_cambio_y_siguiente_dice_que_hay_mas()
+    {
+        await using var c = await EscenarioCentral.CrearAsync(
+            MySql, RutaDeMigracionesDelProducto, ajustes: new Dictionary<string, string?> { ["Plataforma:Sincronizacion:CambiosYOrdenes:BytesPorPaginaMaximo"] = "1000" });
+        var (_, token, servidor) = await c.EnlaceConTokenAsync(B);
+        using var _s = servidor;
+        await using (var alcance = c.Servicios.CreateAsyncScope())
+        {
+            var registro = alcance.ServiceProvider.GetRequiredService<IRegistroDeCambios>();
+            _ = await alcance.ServiceProvider.GetRequiredService<IConexionOperacion>().EjecutarAsync(
+                async ct =>
+                {
+                    foreach (var largo in new[] { 600, 300, 5000, 100 })
+                    {
+                        _ = await registro.RegistrarAsync(EscenarioDeSesion.EmpresaId, B, "prueba.registro.actualizado", 1, "{\"t\":\"" + new string('x', largo) + "\"}", ct);
+                    }
+
+                    return Resultado.Correcto();
+                },
+                CancellationToken.None);
+        }
+
+        async Task<(long[] Cursores, long? Siguiente)> PaginaAsync(long desde)
+        {
+            var r = await c.ConTokenAsync(HttpMethod.Get, $"cambios?desde={desde}&limite=200", token, "{}");
+            Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+            var siguiente = r.Cuerpo.GetProperty("siguiente");
+            return ([.. r.Cuerpo.GetProperty("cambios").EnumerateArray().Select(x => x.GetProperty("cursor").GetInt64())],
+                siguiente.ValueKind == System.Text.Json.JsonValueKind.Null ? null : siguiente.GetInt64());
+        }
+
+        var primera = await PaginaAsync(0);
+        Assert.Equal([1L, 2L], primera.Cursores);
+        Assert.Equal(2L, primera.Siguiente);
+        var sola = await PaginaAsync(2); // más grande que el tope: sale sola y no detiene el flujo
+        Assert.Equal([3L], sola.Cursores);
+        Assert.Equal(3L, sola.Siguiente);
+        var ultima = await PaginaAsync(3);
+        Assert.Equal([4L], ultima.Cursores);
+        Assert.Null(ultima.Siguiente);
     }
 }
