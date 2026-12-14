@@ -1500,3 +1500,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 22:00: fusionado 468. Abierto 470 (IT-642, revisada). En curso IT-623 y 643.
 - 23:00: abierto 471 (IT-623, revisada). Locales en espera del 453: 625, 626, 643; 632 espera al 457.
 - 00:00: pidiendo fichas 644-646 del portal (destrabadas por 443 y 463).
+- 01:00: abierto 473 (IT-644, revisada). 470 a Windows. 645 y 646 esperan al 471.
