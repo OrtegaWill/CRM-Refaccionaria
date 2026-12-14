@@ -1491,3 +1491,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 13:00: abiertos 464 (IT-637) y 465 (IT-636). En curso IT-638.
 - 14:00: fusionado 462. Abierto 466 (IT-638). En reserva: 623 (espera 443).
 - 15:00: fusionado 461. 457 a Windows. 453 falla solo porque core/0026 (PR 443) aún no está: tras fusionar 443, gh pr update-branch 453.
+- 16:00: fichas 639-641. Queda poco trabajo sin bloqueo: lo demás espera a 443/IT-623, 453, 449 y datos de Ortega.
