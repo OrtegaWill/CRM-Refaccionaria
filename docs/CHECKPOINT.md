@@ -1483,3 +1483,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 05:00: fusionado 437. Abierto 458 (IT-622). En curso IT-630, 631 (web) y 632.
 - 06:00: abiertos 459 (IT-630) y 460 (IT-631), revisados. IT-632 local, espera al 457.
 - 07:00: fusionado 447. 443 sin conflicto, 449 a Windows. Escribiendo fichas 633-634.
+- 08:00: abiertos 461 (IT-633) y 462 (IT-634). En reserva: 623 y 625 (esperan 443 y 448).
