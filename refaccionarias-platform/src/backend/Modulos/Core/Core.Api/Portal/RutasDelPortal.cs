@@ -1,0 +1,230 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion.Portal;
+using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
+using Plataforma.Core.Dominio.Portal;
+
+namespace Plataforma.Core.Api.Portal;
+
+internal sealed record PeticionDeEntrada(string? Correo, string? Contrasena);
+
+internal sealed record PeticionDeSegundoFactor(string? Codigo, string? CodigoRecuperacion);
+
+internal sealed record PeticionDeAceptacion(string? Codigo, string? Nombre, string? Contrasena);
+
+/// <summary>Qué tan completa debe estar la sesión del portal para una ruta (§8.2, §8.3).</summary>
+public enum NivelDeSesionDePortal
+{
+    /// <summary>Basta la contraseña: pasar el segundo factor y salir.</summary>
+    Contrasena,
+
+    /// <summary>Con segundo factor.</summary>
+    Completa,
+
+    /// <summary>Con segundo factor repetido hace poco: acciones delicadas y «mis sesiones y factores».</summary>
+    Reciente,
+}
+
+/// <summary>
+/// Rutas de acceso del portal central (SPEC-SYN-003 §6; IT-586), bajo <c>/api/v1/portal</c>. Solo las mapea el anfitrión central. La sesión va en la cookie
+/// <c>__Host-portal</c> (<c>Secure</c>, <c>HttpOnly</c>, <c>SameSite=Strict</c>); toda escritura con sesión exige además la marca en <c>X-Marca-Portal</c>. Ninguna
+/// respuesta se guarda en caché. Entrar y aceptar una invitación van sin sesión: el código de un solo uso y los límites las protegen, no la clave de
+/// idempotencia (no crean un documento de negocio).
+/// </summary>
+public static class RutasDelPortal
+{
+    public const string RutaBase = "/api/v1/portal";
+    public const string Cookie = "__Host-portal";
+    public const string EncabezadoMarca = "X-Marca-Portal";
+    private const int LimiteDeCuerpo = 4 * 1024;
+    private const string ClaveDeSesion = "portal.sesion";
+
+    /// <summary>Servicios del portal: solo el central los registra.</summary>
+    public static void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        servicios.AddOptions<OpcionesDelPortal>().Bind(configuracion.GetSection(OpcionesDelPortal.Seccion));
+        servicios.AddScoped<LimitesDelPortal>();
+        servicios.AddScoped<IntentosDeAcceso>();
+        servicios.AddScoped<CrearOperador>();
+        servicios.AddScoped<AceptarInvitacion>();
+        servicios.AddScoped<EntrarAlPortal>();
+        servicios.AddScoped<ConfirmarSegundoFactor>();
+        servicios.AddScoped<LeerSesionDePortal>();
+        servicios.AddScoped<SesionesDelPortal>();
+    }
+
+    public static void Mapear(RouteGroupBuilder grupo)
+    {
+        ArgumentNullException.ThrowIfNull(grupo);
+        _ = grupo.AddEndpointFilter(async (contexto, siguiente) =>
+        {
+            contexto.HttpContext.Response.Headers.CacheControl = "no-store";
+            return await siguiente(contexto);
+        });
+        var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
+        grupo.MapPost("/sesiones", EntrarAsync).WithMetadata(limite);
+        grupo.MapPost("/sesiones/segundo-factor", SegundoFactorAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
+        grupo.MapDelete("/sesiones/actual", SalirAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
+        grupo.MapGet("/yo/sesiones", MisSesionesAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapDelete("/yo/sesiones/{id:guid}", CerrarSesionAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapPost("/yo/codigos-recuperacion", CodigosAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapPost("/invitaciones/aceptar", AceptarAsync).WithMetadata(limite);
+    }
+
+    /// <summary>El contexto del portal de la petición en curso (solo en rutas con sesión completa).</summary>
+    public static SesionDePortal? SesionDePortal(this HttpContext http) =>
+        http?.Items[ClaveDeSesion] is SesionDePortalLeida { SegundoFactorEn: not null } leida ? leida.Contexto() : null;
+
+    private static Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object?>> Filtro(NivelDeSesionDePortal nivel) => async (contexto, siguiente) =>
+    {
+        var http = contexto.HttpContext;
+        var opciones = http.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpcionesDelPortal>>().Value;
+        var sesion = await http.RequestServices.GetRequiredService<LeerSesionDePortal>().EjecutarAsync(http.Request.Cookies[Cookie], http.RequestAborted);
+        if (sesion is null)
+        {
+            return Error(http, StatusCodes.Status401Unauthorized, ErroresDelPortal.SinSesion);
+        }
+
+        if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method) && !MarcaValida(http.Request.Headers[EncabezadoMarca].ToString(), sesion.ResumenMarca))
+        {
+            return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.Marca);
+        }
+
+        if (nivel >= NivelDeSesionDePortal.Completa && sesion.SegundoFactorEn is null)
+        {
+            return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.FaltaSegundoFactor);
+        }
+
+        var ultimo = sesion.RepetidoEn ?? sesion.SegundoFactorEn;
+        var ahora = http.RequestServices.GetRequiredService<IReloj>().Ahora;
+        if (nivel == NivelDeSesionDePortal.Reciente && (ultimo is null || ultimo.Value.AddMinutes(opciones.ReconfirmarMinutos) <= ahora))
+        {
+            return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.Confirmar);
+        }
+
+        http.Items[ClaveDeSesion] = sesion;
+        http.RequestServices.GetRequiredService<IConexionOperacion>().Auditoria.UsuarioId = sesion.UsuarioId;
+        return await siguiente(contexto);
+    };
+
+    private static bool MarcaValida(string marca, byte[] resumen) =>
+        TokenOpaco.TieneForma(marca) && CryptographicOperations.FixedTimeEquals(TokenOpaco.Resumir(marca), resumen);
+
+    private static async Task<IResult> EntrarAsync(HttpContext http, EntrarAlPortal caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeEntrada>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.EjecutarAsync(peticion.Correo, peticion.Contrasena, Origen(http), Navegador(http), cancelacion);
+        return Entrada(http, resultado, ErroresDelPortal.AccesoRechazado);
+    }
+
+    private static async Task<IResult> SegundoFactorAsync(HttpContext http, ConfirmarSegundoFactor caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeSegundoFactor>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var sesion = (SesionDePortalLeida)http.Items[ClaveDeSesion]!;
+        var resultado = await caso.EjecutarAsync(sesion, peticion.Codigo, peticion.CodigoRecuperacion, Origen(http), Navegador(http), cancelacion);
+        return Entrada(http, resultado, ErroresDelPortal.Codigo);
+    }
+
+    private static async Task<IResult> SalirAsync(HttpContext http, SesionesDelPortal caso, CancellationToken cancelacion)
+    {
+        _ = await caso.SalirAsync((SesionDePortalLeida)http.Items[ClaveDeSesion]!, Origen(http), Navegador(http), cancelacion);
+        http.Response.Cookies.Delete(Cookie, OpcionesDeCookie());
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> MisSesionesAsync(HttpContext http, SesionesDelPortal caso, CancellationToken cancelacion) =>
+        RutasComunes.Json(new { elementos = await caso.ListarAsync(http.SesionDePortal()!, cancelacion) });
+
+    private static async Task<IResult> CerrarSesionAsync(HttpContext http, Guid id, SesionesDelPortal caso, CancellationToken cancelacion)
+    {
+        var resultado = await caso.CerrarOtraAsync(http.SesionDePortal()!, id, cancelacion);
+        return resultado.EsCorrecto ? Results.NoContent() : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> CodigosAsync(HttpContext http, SesionesDelPortal caso, CancellationToken cancelacion)
+    {
+        var resultado = await caso.GenerarCodigosAsync(http.SesionDePortal()!, cancelacion);
+        return resultado.EsCorrecto ? RutasComunes.Json(new { codigos = resultado.Valor }) : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> AceptarAsync(HttpContext http, AceptarInvitacion caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeAceptacion>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.EjecutarAsync(peticion.Codigo, peticion.Nombre, peticion.Contrasena, cancelacion);
+        if (resultado.EsCorrecto)
+        {
+            var v = resultado.Valor;
+            return RutasComunes.Json(new { usuarioId = v.UsuarioId, correo = v.Correo, secreto = v.Secreto, enlace = v.Enlace }, StatusCodes.Status201Created);
+        }
+
+        return resultado.Error!.Codigo == ErroresDelPortal.InvitacionNoValida
+            ? Error(http, StatusCodes.Status404NotFound, resultado.Error)
+            : RutasComunes.ErrorDeRegla(http, resultado.Error);
+    }
+
+    private static IResult Entrada(HttpContext http, Resultado<EntradaAlPortal> resultado, ErrorRegla rechazo)
+    {
+        if (!resultado.EsCorrecto)
+        {
+            http.Response.Cookies.Delete(Cookie, OpcionesDeCookie());
+            return Error(http, StatusCodes.Status401Unauthorized, resultado.Error!);
+        }
+
+        var entrada = resultado.Valor;
+        if (entrada.Espera is { } espera)
+        {
+            http.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(espera.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            return Error(http, StatusCodes.Status429TooManyRequests, ErroresDelPortal.Espera);
+        }
+
+        if (!entrada.Aceptada)
+        {
+            return Error(http, StatusCodes.Status401Unauthorized, rechazo);
+        }
+
+        http.Response.Cookies.Append(Cookie, entrada.Token!, OpcionesDeCookie());
+        return RutasComunes.Json(new { marca = entrada.Marca, venceEn = entrada.VenceEn });
+    }
+
+    private static CookieOptions OpcionesDeCookie() => new() { Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true };
+
+    private static IResult Error(HttpContext http, int estado, ErrorRegla error) => RutasComunes.Error(
+        http, estado,
+        estado switch
+        {
+            StatusCodes.Status401Unauthorized => RutasComunes.TipoAutenticacion,
+            StatusCodes.Status403Forbidden => RutasComunes.TipoAcceso,
+            StatusCodes.Status404NotFound => RutasComunes.TipoNoEncontrado,
+            StatusCodes.Status429TooManyRequests => "demasiadas-peticiones",
+            _ => RutasComunes.TipoRegla,
+        },
+        error);
+
+    private static string Origen(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "desconocido";
+
+    private static string? Navegador(HttpContext http) => http.Request.Headers.UserAgent.ToString() is { Length: > 0 } agente ? agente : null;
+}
