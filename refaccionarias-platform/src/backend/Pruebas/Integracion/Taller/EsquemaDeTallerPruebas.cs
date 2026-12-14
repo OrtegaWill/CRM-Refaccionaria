@@ -191,4 +191,21 @@ public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Contains("ck_tal_sustitucion_impuesto_monto", (await RechazoAsync(cadena, Impuesto(Id2, "003", "0.16", "-0.0001"))).Message, StringComparison.Ordinal);
         Assert.Contains("ck_tal_sustitucion_impuesto_tasa", (await RechazoAsync(cadena, Impuesto(Id2, "003", "-0.01", "1"))).Message, StringComparison.Ordinal);
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT_619_tal_0011_agrega_el_origen_del_precio_nulo_y_restringido_en_la_linea_y_en_su_copia()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        Assert.Equal(
+            ["tal_orden_linea|YES|varchar(10)", "tal_presupuesto_linea|YES|varchar(10)"],
+            await LeerAsync(cadena, "SELECT CONCAT(table_name, '|', is_nullable, '|', column_type) FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'precio_origen' "
+                + "AND table_name LIKE 'tal\\_%' ORDER BY table_name"));
+        var restricciones = await LeerAsync(
+            cadena, "SELECT CONCAT(constraint_name, '|', check_clause) FROM information_schema.check_constraints WHERE constraint_schema = DATABASE() "
+            + "AND constraint_name LIKE 'ck\\_tal\\_%precio\\_origen' ORDER BY constraint_name");
+        Assert.Equal(["ck_tal_orden_linea_precio_origen", "ck_tal_presupuesto_linea_precio_origen"], restricciones.Select(r => r.Split('|')[0]));
+        Assert.All(restricciones, r => Assert.True(r.Contains("'empresa'", StringComparison.Ordinal) && r.Contains("'sucursal'", StringComparison.Ordinal) && r.Contains("is null", StringComparison.Ordinal), r));
+        Assert.Equal(["11|origen_del_precio"], await LeerAsync(cadena, "SELECT orden, nombre FROM tal_migracion WHERE orden = 11"));
+    }
 }
