@@ -1469,3 +1469,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 15:00: en curso IT-609, 610 y 622 sobre ramas revisadas sin fusionar. En CI 437, 440, 443, 447-451. Flujos programados en verde. Escribiendo fichas 623-625.
 - 16:00: IT-622 lista (rama, sin PR hasta el 437). IT-610 lista en local. En curso IT-609, 624 y ampliación de 610. Fichas 623 y 625 en espera de 443, 440 y 448.
 - 17:00: 452 (IT-624) en borrador. IT-610 ciclo 2 (más rutas con guardia). IT-609 en curso. CI con cola de más de una hora.
+- 18:00: IT-609 completa en local y en revisión; 447 cae en IT376 (consultas de turnos, parece intermitente), reintento.
