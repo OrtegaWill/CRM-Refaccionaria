@@ -6,6 +6,7 @@ import { Paginacion, ResultadoApi, conClave, llamarApi, parametros } from '../co
 import { MENSAJES_TER } from './terceros.mensajes';
 import type {
   CambioDeClasificacionDeTercero,
+  CambioDePropietarioHecho,
   CambioDeCondiciones,
   CambioDeTercero,
   CambioDeTipoDeUnidad,
@@ -14,6 +15,7 @@ import type {
   Coincidencia,
   Condiciones,
   ConsultaDeDuplicados,
+  DatosDeCambioDePropietario,
   DatosDeClasificacionDeTercero,
   DatosDeTipoDeUnidad,
   ConsultaDeTerceros,
@@ -352,6 +354,20 @@ export class TercerosServicio {
   editarUnidad(id: string, c: CambioDeUnidad, clave: string): Promise<ResultadoApi<Unidad>> {
     return this.llamar(
       this.http.put<Unidad>(`${this.base}/unidades/${seg(id)}`, c, conClave(clave)),
+    );
+  }
+
+  cambiarPropietario(
+    id: string,
+    d: DatosDeCambioDePropietario,
+    clave: string,
+  ): Promise<ResultadoApi<CambioDePropietarioHecho>> {
+    return this.llamar(
+      this.http.post<CambioDePropietarioHecho>(
+        `${this.base}/unidades/${seg(id)}/cambiar-propietario`,
+        d,
+        conClave(clave),
+      ),
     );
   }
 

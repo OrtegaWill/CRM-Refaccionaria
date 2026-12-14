@@ -164,6 +164,15 @@ describe('TercerosServicio: rutas y cuerpos de SPEC-TER-001 §5.1 (IT-024)', () 
     ctl.expectOne((r) => r.url === `${BASE}/tipos-unidad`).flush({});
   });
 
+  it('BR-TER-004 cambiar propietario: POST con nuevoPropietarioId, motivo, version y Idempotency-Key', () => {
+    void api.cambiarPropietario('u1', { nuevoPropietarioId: 't2', motivo: 'Venta', version: 7 }, K);
+    const q = ctl.expectOne(`${BASE}/unidades/u1/cambiar-propietario`);
+    expect(q.request.method).toBe('POST');
+    expect(q.request.body).toEqual({ nuevoPropietarioId: 't2', motivo: 'Venta', version: 7 });
+    expect(q.request.headers.get('Idempotency-Key')).toBe(K);
+    q.flush({});
+  });
+
   it('un 409 de duplicado conserva su cuerpo y se explica con el texto de TER', async () => {
     const p = api.crearTercero({ nombre: 'Ana' }, K);
     ctl

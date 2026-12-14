@@ -18,3 +18,7 @@
 - Cliente, desde y hasta obligatorios (`AAAA-MM-DD`, `hasta` >= `desde`): sin ellos no se pide y se dice qué falta.
 - Totales (documentos, importe) los da el servidor por todo el filtro; solo se toman de la respuesta más reciente y se borran al cambiar un filtro. Sin total de saldos ni costo. `saldoACredito` nulo se muestra vacío.
 - Cambiar de cliente vacía unidad, totales y filas. Unidad de otro propietario: no sale en el selector; sus documentos sí, sin filtro (D3). Sin `ter.tercero.consultar` se dice qué permiso falta (D4).
+
+## Cambio de propietario (IT-633, SPEC-TER-001 §6.4)
+
+`cambio-propietario.ts`, desde Unidades en unidades activas con `ter.unidad.administrar`; buscar al cliente pide además `ter.tercero.consultar`. `POST /ter/unidades/{id}/cambiar-propietario` con `{ nuevoPropietarioId, motivo?, version }` e `Idempotency-Key`. Confirma con ambos nombres; sin respuesta se reintenta el mismo envío congelado; en 409 `core.version_obsoleta` relee la unidad y no reenvía. No toca órdenes ni documentos anteriores.
