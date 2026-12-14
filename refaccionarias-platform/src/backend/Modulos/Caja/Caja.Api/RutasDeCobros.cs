@@ -22,7 +22,7 @@ internal static class RutasDeCobros
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
-        grupo.MapPost("/ventas", VenderAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ventas", VenderAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).VentaSuspendible().Idempotente().WithMetadata(limite);
         grupo.MapPost("/cobros", CobrarAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/pagos/{pagoId:guid}", ObtenerPagoAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).LecturaHistorica();
         grupo.MapGet("/pendientes-cobro", PendientesAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
