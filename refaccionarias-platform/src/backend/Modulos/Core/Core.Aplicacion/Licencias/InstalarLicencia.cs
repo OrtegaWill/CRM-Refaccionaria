@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
-using Plataforma.Core.Contratos;
 using Plataforma.Core.Aplicacion.Transversales;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Plataforma.Core.Dominio.Licencias;
 
