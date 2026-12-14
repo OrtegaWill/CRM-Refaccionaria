@@ -43,6 +43,8 @@ public static class ErroresCatalogo
     public const string CodigoCambioMasivoVacio = "cat.precio.cambio_masivo_vacio";
     public const string CodigoSimulacionRequerida = "cat.precio.simulacion_requerida";
     public const string CodigoSimulacionObsoleta = "cat.precio.simulacion_obsoleta";
+    public const string CodigoPrecioSucursalSinPolitica = "cat.precio_sucursal.sin_politica";
+    public const string CodigoPrecioSucursalFueraDePolitica = "cat.precio_sucursal.fuera_de_politica";
     public const string CodigoImportacionSimulacionRequerida = "cat.importacion.simulacion_requerida";
     public const string CodigoImportacionSimulacionObsoleta = "cat.importacion.simulacion_obsoleta";
 
@@ -180,6 +182,21 @@ public static class ErroresCatalogo
 
     public static ErrorRegla AltaUrgenteSinCentral() =>
         new(CodigoAltaUrgenteSinCentral, "El alta urgente es para cuando el catálogo lo administra el central; aquí use el alta normal (SPEC-CAT-003 §5).");
+
+    /// <summary>Sin política activa y vigente para la lista (o su categoría), o sin precio de empresa del que sacar el rango: no se inventa un rango (SPEC-CAT-002 §4, BR-CAT-003).</summary>
+    public static ErrorRegla PrecioSucursalSinPolitica(string? motivo = null) =>
+        new(CodigoPrecioSucursalSinPolitica, "No hay política de precio de sucursal que aplique: sin ella no se admite precio de sucursal (BR-CAT-003).",
+            [new DetalleError("listaPrecioId", motivo ?? "La lista no tiene política de precio de sucursal activa en esa fecha.")]);
+
+    /// <summary>El importe sale del rango de la política; el rango viaja en la respuesta (AC-V2-02).</summary>
+    public static ErrorRegla PrecioSucursalFueraDePolitica(RangoDePrecio rango)
+    {
+        ArgumentNullException.ThrowIfNull(rango);
+        return new(CodigoPrecioSucursalFueraDePolitica, "El importe sale del rango que fija la política de la empresa (BR-CAT-003).", [new DetalleError("importe", "Fuera del rango de la política.")])
+        {
+            Datos = new Dictionary<string, object?> { ["rango"] = new Dictionary<string, object?> { ["minimo"] = rango.Minimo, ["maximo"] = rango.Maximo } },
+        };
+    }
 
     public static ErrorRegla PeticionMalFormada() =>
         new(CodigoPeticionMalFormada, "El cuerpo o los parámetros de la petición no tienen la forma esperada.");

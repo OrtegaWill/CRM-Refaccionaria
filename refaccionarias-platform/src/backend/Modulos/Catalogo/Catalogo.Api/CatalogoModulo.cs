@@ -46,6 +46,8 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<AdministrarPrecios>();
         servicios.AddScoped<AdministrarMargenes>();
         servicios.AddScoped<AdministrarEquivalencias>();
+        servicios.AddScoped<AdministrarPoliticasDePrecioSucursal>();
+        servicios.AddScoped<AdministrarPreciosDeSucursal>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeConceptos>();
         servicios.AddScoped<ImportarConceptos>();
         servicios.AddScoped<ConsultarImportaciones>();
@@ -80,6 +82,7 @@ public sealed class CatalogoModulo : IModulo
         RutasDeConceptos.Mapear(grupo);
         RutasDeClasificaciones.Mapear(grupo);
         RutasDePrecios.Mapear(grupo);
+        RutasDePreciosDeSucursal.Mapear(grupo);
         RutasDeImportaciones.Mapear(grupo);
     }
 }
