@@ -251,7 +251,8 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
 
         // Un rechazo deja el intento y la bitácora con su motivo; la aceptada, su sesión y su bitácora.
         Assert.True(await e.EnCentralAsync("SELECT COUNT(*) FROM core_intento_de_acceso WHERE resultado = 'rechazado'") >= 6);
-        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'rechazar' AND valores_nuevos LIKE '%sin_permiso%'"));
+        // Dos sin permiso: el usuario sin syn.emergencia.operar y el cajero desde la PC de la otra sucursal (su permiso es solo de la suya).
+        Assert.Equal(2, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'rechazar' AND valores_nuevos LIKE '%sin_permiso%'"));
         Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM core_sesion_emergencia WHERE usuario_id = {Bin(CajeroId)} AND dispositivo_id = {Bin(m.Pc.Id)}"));
         Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'abrir'"));
     }
