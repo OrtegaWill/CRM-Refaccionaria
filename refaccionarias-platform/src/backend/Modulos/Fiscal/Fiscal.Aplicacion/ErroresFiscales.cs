@@ -90,6 +90,9 @@ public static class ErroresFiscales
     public const string CodigoPendienteDeCobro = "fis.documento.pendiente_de_cobro";
     public const string CodigoCreditoNoHabilitado = "fis.documento.credito_no_habilitado";
     public const string CodigoMonedaNoAdmitida = "fis.documento.moneda_no_admitida";
+    public const string CodigoOtroCliente = "fis.documento.otro_cliente";
+    public const string CodigoEnFacturaGlobal = "fis.documento.en_factura_global";
+    public const string CodigoFormaPagoDistinta = "fis.forma_pago.distinta";
     public const string CodigoFormaPagoRequerida = "fis.forma_pago.requerida";
     public const string CodigoTransicionNoValida = "fis.comprobante.transicion_no_valida";
     public const string CodigoYaEnviado = "fis.comprobante.ya_enviado";
@@ -134,6 +137,17 @@ public static class ErroresFiscales
     public static ErrorRegla CreditoNoHabilitado() => new(CodigoCreditoNoHabilitado, "Facturar ventas a crédito no está habilitado (fis.facturar_credito; SPEC-FIS-001 §6.1 punto 11, F3).");
 
     public static ErrorRegla MonedaNoAdmitida() => new(CodigoMonedaNoAdmitida, "La moneda del documento no se admite para facturar (SPEC-FIS-001 §6.1 punto 6).");
+
+    public static ErrorRegla OtroCliente(Guid documentoId) =>
+        new ErrorRegla(CodigoOtroCliente, "El documento es de otro cliente: el consolidado solo junta documentos del mismo cliente y receptor (FR-FIS-012, SPEC-VEN-004 §7).")
+        { Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId } };
+
+    public static ErrorRegla EnFacturaGlobal(Guid documentoId) =>
+        new ErrorRegla(CodigoEnFacturaGlobal, "El documento ya está en una factura global: no entra a un consolidado (BR-FIS-002, SPEC-VEN-004 §5).")
+        { Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId } };
+
+    public static ErrorRegla FormaPagoDistinta() =>
+        new(CodigoFormaPagoDistinta, "Los documentos no resuelven a la misma forma y el mismo método de pago: facture por separado (IT-613 D1, pendiente del contador).");
 
     public static ErrorRegla FormaPagoRequerida(IReadOnlyList<string> opciones) =>
         new ErrorRegla(CodigoFormaPagoRequerida, "Elija la forma de pago: hay empate o no se conocen los pagos (SPEC-FIS-001 §6.1 punto 11).") { Datos = new Dictionary<string, object?> { ["opciones"] = opciones } };

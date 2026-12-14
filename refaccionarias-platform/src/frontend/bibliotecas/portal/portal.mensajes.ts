@@ -1,0 +1,42 @@
+/**
+ * Códigos de error del portal (`ErroresDelPortal` en `Core.Dominio/Portal/AccesoDelPortal.cs`, copiados a propósito, L4)
+ * y su texto. La política de contraseña la valida el servidor: aquí no se copia el mínimo (D4).
+ */
+export const CODIGO_SESION_REQUERIDA = 'portal.sesion.requerida';
+export const CODIGO_ACCESO_NO_VALIDO = 'portal.acceso.no_valido';
+export const CODIGO_SEGUNDO_FACTOR_REQUERIDO = 'portal.segundo_factor.requerido';
+export const CODIGO_SESION_CONFIRMAR = 'portal.sesion.confirmar';
+export const CODIGO_ACCESO_ESPERA = 'portal.acceso.espera';
+export const CODIGO_MARCA_NO_VALIDA = 'portal.marca.no_valida';
+export const CODIGO_INVITACION_NO_VALIDA = 'portal.invitacion.no_valida';
+export const CODIGO_CONTRASENA_NO_CUMPLE = 'portal.contrasena.no_cumple_politica';
+export const CODIGO_CODIGO_NO_VALIDO = 'portal.segundo_factor.codigo_no_valido';
+export const CODIGO_SIN_CONFIGURACION = 'portal.configuracion.incompleta';
+
+export const MENSAJES_PORTAL: Readonly<Record<string, string>> = {
+  [CODIGO_SESION_REQUERIDA]: 'Tu sesión del portal terminó. Vuelve a entrar.',
+  [CODIGO_ACCESO_NO_VALIDO]: 'Correo o contraseña no válidos.',
+  [CODIGO_SEGUNDO_FACTOR_REQUERIDO]: 'Falta confirmar tu segundo factor.',
+  [CODIGO_SESION_CONFIRMAR]: 'Esta acción pide repetir tu segundo factor.',
+  [CODIGO_ACCESO_ESPERA]: 'Demasiados intentos. Espera antes de volver a intentar.',
+  [CODIGO_MARCA_NO_VALIDA]: 'La sesión de esta pestaña ya no es válida. Vuelve a entrar.',
+  [CODIGO_INVITACION_NO_VALIDA]: 'La invitación no existe, ya se usó o venció. Pide una nueva.',
+  [CODIGO_CONTRASENA_NO_CUMPLE]: 'La contraseña o los datos no cumplen la política del portal.',
+  [CODIGO_CODIGO_NO_VALIDO]: 'El código no es válido o ya se usó.',
+  [CODIGO_SIN_CONFIGURACION]: 'El portal no está configurado. Avisa al administrador.',
+};
+
+/** Reglas de `ContrasenaDelPortal` (campo `mensaje` del detalle). Sin cifras: el mínimo es parámetro del servidor. */
+export const MENSAJES_REGLA_CONTRASENA: Readonly<Record<string, string>> = {
+  largo: 'La contraseña no tiene el largo que pide el portal.',
+  comun: 'Esa contraseña es muy común o apareció en filtraciones. Elige otra.',
+  'contiene-correo': 'La contraseña no puede contener tu correo.',
+};
+
+export const MENSAJE_SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
+export const MENSAJE_SERVIDOR = 'El portal no pudo responder. Inténtalo de nuevo en un momento.';
+export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).';
+
+/** Texto de la espera con los segundos que dijo `Retry-After`. */
+export const mensajeDeEspera = (segundos: number) =>
+  `Demasiados intentos. Podrás intentar de nuevo en ${segundos} s.`;
