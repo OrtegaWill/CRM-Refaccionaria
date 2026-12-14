@@ -62,4 +62,4 @@
 - La sesión de emergencia se ata a un `dispositivoId` que envía el cliente y no es secreto: la ficha de rutas debe exigir prueba de posesión o aceptar el riesgo de forma explícita.
 - Quien da de alta la credencial de emergencia conoce la contraseña (D4): lo confirma Ortega.
 
-- Pruebas que aún cuentan consultas con el contador global `Com_select` (posible inestabilidad, tras IT-629): PreciosPorLote, Taller/SeguridadYVolumen y Sincronizacion/BandejaAlFinal. Pasarlas a `Base/OrdenesDeLaPeticion.cs` cuando entre el PR 457.
+- Conteo con el contador global `Com_select`: solo faltaba Taller/SeguridadYVolumen (IT-632). PreciosPorLote cuenta en proceso y BandejaAlFinal no cuenta consultas: no requieren cambio.
