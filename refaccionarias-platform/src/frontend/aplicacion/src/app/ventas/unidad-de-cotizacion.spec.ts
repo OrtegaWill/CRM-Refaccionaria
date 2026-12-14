@@ -249,8 +249,8 @@ describe('Unidad del cliente en la cotización (IT-133; FR-VEN-001, BR-AUT-008, 
 const PARA_VENDER = [...PERMISOS_DE_VENTA, 'ter.tercero.consultar'];
 
 /** El mostrador con una línea y el cliente «cl-1»; con permiso de consultar terceros responde sus unidades. */
-async function vender(p = PARA_VENDER) {
-  const ctl = configurarVen();
+async function vender(p = PARA_VENDER, banderas?: Parameters<typeof configurarVen>[1]) {
+  const ctl = configurarVen([], banderas);
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(VentaMostrador);
   f.detectChanges();
@@ -357,6 +357,40 @@ describe('Unidad del cliente en la venta (IT-612; SPEC-VEN-004 §5 y §7, BR-VEN
       expect(m.el.querySelector('[data-unidad]')?.textContent).not.toContain(texto);
     });
   }
+
+  it('IT-612 revisión 1: empezar otro ticket no hereda el rechazo de la unidad', async () => {
+    const m = await vender();
+    rechazar(await cobrar(m), 'ven.unidad.requerida');
+    await asentar(m.f);
+    const texto = 'Este cliente exige la unidad en cada venta';
+    expect(m.el.querySelector('[data-unidad]')?.textContent).toContain(texto);
+    const carrito = carritoDe(m);
+    carrito.limpiar();
+    carrito.agregar({ conceptoId: 'c-1', codigo: 'COD-001', nombre: 'Concepto de prueba uno' });
+    carrito.fijarCliente({ id: 'cl-1', nombre: 'Cliente de prueba' });
+    await asentar(m.f);
+    responderCalculos(m.ctl);
+    await asentar(m.f);
+    // El mismo cliente sin unidad: la regla del rechazo coincidiría, pero es otro ticket.
+    expect(carrito.unidadId()).toBeNull();
+    expect(m.el.querySelector('[data-unidad]')?.textContent).not.toContain(texto);
+  });
+
+  it('IT-612 revisión 2: cobrar con anticipo y el 422 de unidad lleva el foco al selector', async () => {
+    const m = await vender([...PARA_VENDER, 'ven.anticipo.recibir'], {
+      banderas: { venPos: true, core002: true, anticipos: true },
+    });
+    (m.el.querySelector('[data-con-anticipo]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    rechazar(m.ctl.expectOne(`${VEN}/documentos`), 'ven.unidad.requerida');
+    await asentar(m.f);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-unidad]')?.textContent).toContain(
+      'Este cliente exige la unidad en cada venta',
+    );
+    expect(document.activeElement).toBe(selector(m));
+    expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+  });
 
   it('IT-612 D3: sin `ter.tercero.consultar` no hay selector y el 422 dice qué permiso falta', async () => {
     const m = await vender([...PERMISOS_DE_VENTA]);

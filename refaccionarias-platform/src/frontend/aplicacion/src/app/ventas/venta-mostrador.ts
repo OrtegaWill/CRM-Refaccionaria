@@ -1162,6 +1162,11 @@ export class VentaMostrador {
         this.noAgregados.set([]);
       },
     );
+    // Otro ticket (otro `documentoId`) no hereda el rechazo de la unidad del anterior (IT-612).
+    effect(() => {
+      this.carrito.documentoId();
+      untracked(() => this.unidadRechazada.set(null));
+    });
     // Con un envío en curso o sin respuesta, nada del ticket se edita ni se recalcula (L27).
     effect(() => {
       const f = this.controlador.fase();
@@ -2167,6 +2172,7 @@ export class VentaMostrador {
     this.errorDeAccion.set(null);
     await this.controlador.dejarPendiente(base);
     await this.atenderRechazo(base.totalEsperado, false);
+    if (this.errorDeUnidad() !== null) this.enfocarUnidad();
     const hecho =
       this.controlador.resuelto()?.documentoId === base.documentoId
         ? this.controlador.resuelto()
