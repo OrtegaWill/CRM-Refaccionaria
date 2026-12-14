@@ -349,6 +349,47 @@ describe('Cancelar y sustituir un comprobante (IT-121; SPEC-FIS-001 §6.1 punto 
   });
 });
 
+describe('Un consolidado de varias ventas no ofrece «Corregir y sustituir» (IT-624; SPEC-VEN-004 §5)', () => {
+  afterEach(limpiar);
+
+  const DOS_VENTAS = {
+    ...TIMBRADO,
+    total: 3000.0,
+    documentos: [
+      { documentoId: 'd-1', folio: 'V-001', papel: 'ampara', total: 1000.0, activo: true },
+      { documentoId: 'd-2', folio: 'V-002', papel: 'ampara', total: 2000.0, activo: true },
+    ],
+  };
+
+  it('dos ventas amparadas: sin sustituir, explica cancelar y volver a facturar, y cancelar sigue', async () => {
+    await montar(DOS_VENTAS);
+    expect(q('[data-abrir-sustituir]')).toBeNull();
+    expect(q('[data-abrir-cancelar]')).not.toBeNull();
+    expect(texto('[data-consolidado-sin-sustituir]')).toContain('cancélalo y vuelve a facturar');
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('una sola venta amparada, también un consolidado de un documento: sí ofrece sustituir', async () => {
+    await montar(TIMBRADO);
+    expect(q('[data-abrir-sustituir]')).not.toBeNull();
+    expect(q('[data-abrir-cancelar]')).not.toBeNull();
+    expect(q('[data-consolidado-sin-sustituir]')).toBeNull();
+  });
+
+  it('solo cuentan las filas «ampara» activas: una retirada o una «corrige» no lo vuelven consolidado', async () => {
+    await montar({
+      ...TIMBRADO,
+      documentos: [
+        ...TIMBRADO.documentos,
+        { documentoId: 'd-2', folio: 'V-002', papel: 'ampara', total: 10.0, activo: false },
+        { documentoId: 'd-3', folio: 'V-003', papel: 'corrige', total: 5.0, activo: true },
+      ],
+    });
+    expect(q('[data-abrir-sustituir]')).not.toBeNull();
+    expect(q('[data-consolidado-sin-sustituir]')).toBeNull();
+  });
+});
+
 describe('Sustituir una factura de una venta a público en general (IT-183; SPEC-FIS-001 F15)', () => {
   afterEach(limpiar);
 
