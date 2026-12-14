@@ -89,7 +89,8 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMo
 
     private static string Texto(JsonElement e, string propiedad) => e.GetProperty(propiedad).GetString()!;
 
-    private static string? TextoONulo(JsonElement e, string propiedad) => e.GetProperty(propiedad).GetString();
+    /// <summary>Ausente o <c>null</c> es nulo (IT-603): un campo opcional del evento no sube su versión y un evento anterior que no lo trae se aplica igual.</summary>
+    private static string? TextoONulo(JsonElement e, string propiedad) => e.TryGetProperty(propiedad, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetString() : null;
 
     /// <summary>Un campo opcional (IT-551): ausente o <c>null</c> es nulo.</summary>
     private static Guid? IdOpcional(JsonElement e, string propiedad) => e.TryGetProperty(propiedad, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetGuid() : null;
@@ -175,15 +176,15 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMo
         var descuento = l.GetProperty("descuento");
         _ = await sql.EjecutarAsync(
             "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, categoria_nombre, marca_nombre, "
-            + "cantidad, lista_precio_id, precio_lista, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, base, importe, costo_unitario, surtida_por_origen, almacen_id, origen_linea_id, creado_en) "
-            + "VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pa, @dt, @dp, @dm, @base, @imp, @costo, @surtida, @alm, @olinea, @en)",
+            + "cantidad, lista_precio_id, precio_lista, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, base, importe, costo_unitario, surtida_por_origen, almacen_id, origen_linea_id, precio_origen, creado_en) "
+            + "VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pa, @dt, @dp, @dm, @base, @imp, @costo, @surtida, @alm, @olinea, @porigen, @en)",
             ct,
             ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@d", documentoId), ("@n", numero), ("@c", Id(l, "conceptoId")), ("@tipo", Texto(l, "tipo")),
             ("@codigo", Texto(l, "codigo")), ("@desc", Texto(l, "descripcion")), ("@uc", Texto(unidad, "clave")), ("@un", Texto(unidad, "nombre")),
             ("@cat", TextoONulo(l, "categoriaNombre")), ("@marca", TextoONulo(l, "marcaNombre")), ("@cant", Numero(l, "cantidad")), ("@lista", Id(l, "listaPrecioId")),
             ("@pl", Numero(l, "precioLista")), ("@pa", Numero(l, "precioAplicado")), ("@dt", Texto(descuento, "tipo")), ("@dp", Numero(descuento, "porcentaje")), ("@dm", Numero(descuento, "monto")),
             ("@base", Numero(l, "base")), ("@imp", Numero(l, "importe")), ("@costo", l.GetProperty("costoUnitario") is { ValueKind: not JsonValueKind.Null } costo ? costo.GetDecimal() : null),
-            ("@surtida", l.GetProperty("surtidaPorOrigen").GetBoolean()), ("@alm", IdONulo(l, "almacenId")), ("@olinea", IdONulo(l, "origenLineaId")), ("@en", creadoEn));
+            ("@surtida", l.GetProperty("surtidaPorOrigen").GetBoolean()), ("@alm", IdONulo(l, "almacenId")), ("@olinea", IdONulo(l, "origenLineaId")), ("@porigen", TextoONulo(l, "origenPrecio")), ("@en", creadoEn));
 
         var orden = 0;
         foreach (var i in l.GetProperty("impuestos").EnumerateArray())

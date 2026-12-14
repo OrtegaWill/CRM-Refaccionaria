@@ -109,6 +109,13 @@ public sealed class AdministrarPoliticasDePrecioSucursal(
                     return Resultado.Fallo<PoliticaDePrecioSucursalDto>(ErroresCatalogo.VersionObsoleta("Política de precio de sucursal"));
                 }
 
+                // IT-603 D3: la política se edita en su lugar; mover a futuro una que ya rige la quitaría hasta esa fecha y los precios de sucursal dejarían de aplicar.
+                if (actual is not null && actual.VigenteDesde <= ahora && desdePedido > ahora)
+                {
+                    return Resultado.Fallo<PoliticaDePrecioSucursalDto>(
+                        ErroresCatalogo.DatoInvalido("vigenteDesde", "Una política que ya rige no se programa a futuro: cámbiela con efecto inmediato."));
+                }
+
                 var errores = new List<DetalleError>();
                 var minimo = Porcentaje("variacionMinPct", datos.VariacionMinPct ?? actual?.VariacionMinPct, errores);
                 var maximo = Porcentaje("variacionMaxPct", datos.VariacionMaxPct ?? actual?.VariacionMaxPct, errores);
@@ -184,7 +191,7 @@ public sealed class AdministrarPoliticasDePrecioSucursal(
 
 /// <summary>
 /// Precio de sucursal (SPEC-CAT-002 §5 a §9; IT-596). Dato de la sucursal de la sesión, dentro del rango de la política de la empresa. Los registros no se editan:
-/// un cambio cierra la vigencia del abierto y crea otro; uno programado se cancela. Esta parte guarda los precios pero <c>IPrecios</c> aún no los usa (IT-596 D4).
+/// un cambio cierra la vigencia del abierto y crea otro; uno programado se cancela. <c>IPrecios</c> los usa al resolver el precio de una línea (IT-603).
 /// Bloqueos: lista (<c>FOR SHARE</c>), política (<c>FOR SHARE</c>) y precio de sucursal (<c>FOR UPDATE</c>).
 /// </summary>
 public sealed class AdministrarPreciosDeSucursal(

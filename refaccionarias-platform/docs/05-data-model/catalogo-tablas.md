@@ -16,6 +16,12 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_sucursal` | Punto de operación con ciclo de vida | E | E1 | construida (`core/0001`; `core/0021`) |
 | `core_instalacion_marca` | Marca de la instalación: tipo y catálogos (global, sin empresa; DEC-258) | P | E1 | construida (`core/0023`) |
 | `core_usuario` | Persona que inicia sesión | O | E1 | construida (`core/0002`) |
+| `core_invitacion` | Invitación de un solo uso al portal: correo, organización, tipo (`operador`), resumen del código, vencimiento (central; IT-586) | O | V1 | construida (`core/0024`) |
+| `core_acceso_portal` | Credencial del portal: correo, contraseña derivada con clave adicional, estado (central; SPEC-SYN-003 §5) | O | V1 | construida (`core/0024`) |
+| `core_segundo_factor` | Segundo factor del portal: TOTP con secreto cifrado fuera de la base y último paso usado (central) | O | V1 | construida (`core/0024`) |
+| `core_codigo_recuperacion` | Resumen de cada código de recuperación de un solo uso (central) | O | V1 | construida (`core/0024`) |
+| `core_sesion_portal` | Sesión del portal: resumen del identificador y de la marca, vencimientos, segundo factor (central) | O | V1 | construida (`core/0024`) |
+| `core_intento_de_acceso` | Intentos de acceso al portal, aceptados o rechazados; solo inserción; base de los límites (central) | P | V1 | construida (`core/0024`) |
 | `core_rol` | Conjunto de permisos con nombre | E | E1 | construida (`core/0002`) |
 | `core_permiso` | Operaciones que los módulos declaran | P | E1 | construida (`core/0003`) |
 | `core_rol_permiso` | Permisos de un rol, con límite cuando aplica | E | E1 | construida (`core/0003`) |
@@ -153,10 +159,10 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
-| `ven_cotizacion`, `ven_cotizacion_linea` | Cotización con vigencia. La cotización guarda el contexto de la búsqueda, opaco para VEN: `contexto_tipo`, `contexto_id` y `contexto_texto`, las tres nulas o las tres con valor (`ven/0013`, SPEC-VEN-002 §14, IT-201) | S | E1 | construida (`ven/0002`) |
+| `ven_cotizacion`, `ven_cotizacion_linea` | Cotización con vigencia. La cotización guarda el contexto de la búsqueda, opaco para VEN: `contexto_tipo`, `contexto_id` y `contexto_texto`, las tres nulas o las tres con valor (`ven/0013`, SPEC-VEN-002 §14, IT-201). La línea guarda `precio_origen` (`empresa`, `sucursal` o nulo; `ven/0016`, SPEC-CAT-002, IT-603) | S | E1 | construida (`ven/0002`) |
 | `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` | Impuestos y excepciones autorizadas de cada línea de cotización (SC-015) | S | E1 | construida (`ven/0002`) |
 | `ven_documento` | Documento de venta confirmado. Índice del historial del cliente `(empresa_id, sucursal_id, cliente_id, creado_en, id, vendedor_id)` (`ven/0012`, IT-173). Unidad del cliente y su copia: `unidad_id`, `unidad_identificador`, `unidad_descripcion` (`ven/0015`, IT-598) | S | E1 | construida (`ven/0001`) |
-| `ven_documento_linea` | Líneas con copia de datos y descuento aplicado | S | E1 | construida (`ven/0001`) |
+| `ven_documento_linea` | Líneas con copia de datos y descuento aplicado; `precio_origen` (`empresa`, `sucursal` o nulo) dice de dónde salió el precio de lista (`ven/0016`, SPEC-CAT-002, IT-603) | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea_impuesto` | Impuestos de cada línea, con su copia (SC-015) | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea_autorizacion` | Excepciones autorizadas de cada línea, hasta tres (SC-015) | S | E1 | construida (`ven/0001`) |
 | `ven_cancelacion` | Cancelación de un documento | S | E1 | construida (`ven/0003`) |

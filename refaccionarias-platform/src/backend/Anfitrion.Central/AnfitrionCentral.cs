@@ -13,6 +13,7 @@ using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Api;
+using Plataforma.Core.Api.Portal;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
 using Plataforma.Finanzas.Contratos;
@@ -31,7 +32,7 @@ namespace Plataforma.Anfitrion.Central;
 
 /// <summary>
 /// Arranque del central (SPEC-SYN-002 §14; SC-034, T-a). Migra los mismos módulos del producto que la sucursal, con el mismo ejecutor, y
-/// sirve solo la salud y las rutas del enlace (<c>/api/v1/syn/enlace/*</c>): ninguna ruta de operación ni de sesión de PC. Su canal es
+/// sirve solo la salud, las rutas del enlace (<c>/api/v1/syn/enlace/*</c>) y las de acceso del portal (<c>/api/v1/portal/*</c>, IT-586): ninguna ruta de operación ni de sesión de PC. Su canal es
 /// propio y delgado: correlación, formato de error de <c>catalogo-api.md</c> §1, gzip en ambos sentidos y límite de cuerpo por ruta.
 /// Solo existe simulado, en proceso y en la CI (DEC-138).
 /// </summary>
@@ -83,12 +84,16 @@ public static class AnfitrionCentral
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
         SincronizacionModulo.AgregarAplicacionDelCentral(constructor.Services);
 
+        // Portal central, orden 1 (SPEC-SYN-003 §8.1 a §8.4 y §8.6; IT-586): acceso con segundo factor y sesión por cookie. Solo aquí.
+        RutasDelPortal.RegistrarServicios(constructor.Services, constructor.Configuration);
+
         var aplicacion = constructor.Build();
         aplicacion.UseMiddleware<CanalDelCentral>();
         aplicacion.UseRequestDecompression();
         aplicacion.UseResponseCompression();
         aplicacion.MapGet(RutaDeSalud, SaludAsync);
         RutasDelEnlace.Mapear(aplicacion.MapGroup(RutasDelEnlace.RutaBase));
+        RutasDelPortal.Mapear(aplicacion.MapGroup(RutasDelPortal.RutaBase));
         return aplicacion;
     }
 

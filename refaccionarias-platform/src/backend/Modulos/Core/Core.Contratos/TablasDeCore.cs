@@ -5,7 +5,7 @@ namespace Plataforma.Core.Contratos;
 /// Tablas del módulo CORE y lo que la cuenta de operar puede hacer en cada una (IT-055, modelo-fisico.md §6). El instalador y el comando <c>migrar</c> conceden
 /// estos privilegios tabla por tabla al terminar de migrar; una tabla que una migración crea y que no está aquí hace fallar la prueba de arquitectura.
 /// Leer siempre está concedido; Insertar, Actualizar y Borrar solo donde el módulo los usa. <c>NoContrastable</c> marca las tablas que escribe el ORM o un SQL armado con el nombre de la tabla (no se pueden contrastar con el SQL del código).
-/// core_bitacora es de solo inserción (modelo-fisico.md §6, BR-CORE-003): sin Actualizar ni Borrar.
+/// core_bitacora y core_intento_de_acceso (portal, IT-586) son de solo inserción (modelo-fisico.md §6, BR-CORE-003): sin Actualizar ni Borrar.
 /// </summary>
 public static class TablasDeCore
 {
@@ -38,5 +38,11 @@ public static class TablasDeCore
         new("core_sucursal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
         new("core_tarea_ejecucion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("core_usuario", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
+        new("core_acceso_portal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("core_codigo_recuperacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar),
+        new("core_intento_de_acceso", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("core_invitacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("core_segundo_factor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("core_sesion_portal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
     ]);
 }

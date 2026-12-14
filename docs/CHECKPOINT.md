@@ -1451,3 +1451,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 23:10: fusionados 424 y 427. En CI: 429, 425, 428, 431 (portal), 432 (acciones de la orden; incluye 430, fusionar 432 y no el 430 solo). En curso IT-599 e IT-603. Reserva: IT-597, 600, 606.
 - 00:05 (14-dic): IT-603 pasa revisión (subir tras 428). IT-599 en revisión; IT-597 en curso sobre IT-603+599.
 - 00:40: fichas 607-609 en reserva. Pregunta abierta para Ortega (IT-609 D4): quién da de alta la credencial de emergencia; se aplica la recomendación (quien tenga syn.emergencia.activar).
+- 01:30: fusionado 432 (con 430). PR 431, 433, 434 en CI. IT-599 (espera 431) e IT-597 (espera 599 y 433) revisadas y listas en local. Reserva: 606-610.

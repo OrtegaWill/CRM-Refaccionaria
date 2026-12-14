@@ -45,6 +45,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 - Las llaves foráneas se declaran siempre que la relación sea obligatoria según `modelo-logico.md` §8. Sin borrado en cascada: el borrado físico no es una operación del sistema.
 - Las llaves únicas de negocio incluyen la columna de aislamiento (`empresa_id` o `sucursal_id`).
 - Restricciones de verificación para: cantidades positivas en movimientos, sentido válido, estados dentro de su lista, `autorizada <= presupuestada`, `consumida <= autorizada`.
+- `precio_origen` de `ven_documento_linea` y `ven_cotizacion_linea` (`ven/0016`, IT-603): nulo, `empresa` o `sucursal` (`ck_ven_documento_linea_precio_origen`, `ck_ven_cotizacion_linea_precio_origen`); las filas anteriores quedan nulas.
 - Las reglas que cruzan filas (saldo igual a la suma de movimientos) no son restricciones de base: las garantiza la aplicación en la transacción y las comprueba la verificación diaria.
 
 ## 4. Llaves únicas que sostienen reglas de negocio
@@ -167,7 +168,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 ## 6. Auditoría en la base
 
 - Columnas de origen y cambio en cada tabla (`modelo-logico.md` §1).
-- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora` y `syn_bandeja_salida`. De esta última, la aplicación sí puede borrar lo ya enviado con secuencia ≤ `purgable_hasta`, porque la purga corre con ella (DEC-139), y desde la sincronización (V1, IT-411, DEC-243) puede actualizarla, porque el envío al central corre con la misma cuenta y marca lo confirmado: el privilegio es de tabla (la declaración no da privilegios por columna) y una prueba de arquitectura vigila que el código solo cambie `estado` y `enviado_en`; el cuerpo, la secuencia, el tipo y la identidad del evento no se reescriben. La estructura la cambia otra cuenta, la de migrar, y los privilegios de operar se conceden tabla por tabla (IT-055).
+- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora`, `core_intento_de_acceso` (portal, IT-586) y `syn_bandeja_salida`. De esta última, la aplicación sí puede borrar lo ya enviado con secuencia ≤ `purgable_hasta`, porque la purga corre con ella (DEC-139), y desde la sincronización (V1, IT-411, DEC-243) puede actualizarla, porque el envío al central corre con la misma cuenta y marca lo confirmado: el privilegio es de tabla (la declaración no da privilegios por columna) y una prueba de arquitectura vigila que el código solo cambie `estado` y `enviado_en`; el cuerpo, la secuencia, el tipo y la identidad del evento no se reescriben. La estructura la cambia otra cuenta, la de migrar, y los privilegios de operar se conceden tabla por tabla (IT-055).
 - No se usan disparadores para la bitácora: el registro lo hace la aplicación en la misma transacción, donde conoce al usuario y a la terminal.
 
 ## 7. Concurrencia

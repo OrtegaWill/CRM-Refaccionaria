@@ -66,4 +66,37 @@ public sealed class ReglasDePrecioDeSucursalPruebas
     {
         Assert.NotNull(ReglasDePrecioDeSucursal.Aplicable([Politica(-10m, 5m, desde: Hoy)], null, Hoy));
     }
+
+    [Fact]
+    public void AC_V2_03_dentro_de_la_politica_se_usa_el_precio_de_sucursal_con_origen_sucursal()
+    {
+        Assert.Equal((95.00m, "sucursal"), ReglasDePrecioDeSucursal.Resolver(100m, 95.00m, [Politica(-10m, 5m)], null, Hoy));
+        // Los límites exactos entran.
+        Assert.Equal((90.00m, "sucursal"), ReglasDePrecioDeSucursal.Resolver(100m, 90.00m, [Politica(-10m, 5m)], null, Hoy));
+        Assert.Equal((105.00m, "sucursal"), ReglasDePrecioDeSucursal.Resolver(100m, 105.00m, [Politica(-10m, 5m)], null, Hoy));
+    }
+
+    [Fact]
+    public void AC_V2_06_fuera_de_la_politica_vigente_o_sin_ella_se_usa_el_precio_de_empresa()
+    {
+        // La política cambió a -3 % .. +5 %: 95.00 queda fuera y rige el de la empresa (mutación 1 de IT-603).
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, 95.00m, [Politica(-3m, 5m)], null, Hoy));
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, 89.99m, [Politica(-10m, 5m)], null, Hoy));
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, 105.01m, [Politica(-10m, 5m)], null, Hoy));
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, 95.00m, [], null, Hoy));
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, 95.00m, [Politica(-10m, 5m, activa: false)], null, Hoy));
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, 95.00m, [Politica(-10m, 5m, desde: Hoy.AddDays(1))], null, Hoy));
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, null, [Politica(-10m, 5m)], null, Hoy));
+    }
+
+    [Fact]
+    public void BR_CAT_003_la_resolucion_juzga_con_la_politica_de_la_categoria_y_el_precio_de_empresa_de_la_fecha()
+    {
+        // La de la categoría (-3 % .. +2 %) gana: 95.00 queda fuera aunque la de la lista lo admita.
+        var politicas = new[] { Politica(-10m, 5m), Politica(-3m, 2m, Categoria) };
+        Assert.Equal((100m, "empresa"), ReglasDePrecioDeSucursal.Resolver(100m, 95.00m, politicas, Categoria, Hoy));
+        Assert.Equal((95.00m, "sucursal"), ReglasDePrecioDeSucursal.Resolver(100m, 95.00m, politicas, null, Hoy));
+        // El rango se recalcula con el precio de empresa (§8): con 110.00, 95.00 cae bajo el mínimo de 99.00.
+        Assert.Equal((110m, "empresa"), ReglasDePrecioDeSucursal.Resolver(110m, 95.00m, [Politica(-10m, 5m)], null, Hoy));
+    }
 }
