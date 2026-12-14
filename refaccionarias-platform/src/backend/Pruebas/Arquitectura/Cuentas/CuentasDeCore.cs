@@ -32,6 +32,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0022_organizacion_empresa_duena:c28f86dc9e09",
         "0023_instalacion_marca:4210b2622b79",
         "0024_portal_acceso:ac559dc77a1d",
+        "0027_portal_alcance:74170de05467",
     ],
     EscriturasSinIdempotencia:
     [

@@ -108,7 +108,11 @@ public static class AnfitrionCentral
         aplicacion.UseResponseCompression();
         aplicacion.MapGet(RutaDeSalud, SaludAsync);
         RutasDelEnlace.Mapear(aplicacion.MapGroup(RutasDelEnlace.RutaBase));
-        RutasDelPortal.Mapear(aplicacion.MapGroup(RutasDelPortal.RutaBase));
+        var portal = aplicacion.MapGroup(RutasDelPortal.RutaBase);
+        RutasDelPortal.Mapear(portal);
+
+        // Rutas del portal de los demás módulos (IT-614, D2): el filtro de sesión del portal de CORE se aplica aquí, al grupo de cada módulo.
+        RutasDelPortalDeSincronizacion.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         return aplicacion;
     }
 
