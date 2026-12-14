@@ -5,17 +5,21 @@ namespace Plataforma.Herramientas.GeneradorDemo;
 /// <summary>Usuarios con roles copiados de las semillas, motivos y series de CORE (SPEC-DEMO-001 §4).</summary>
 public static class MaestrosDeCore
 {
-    /// <summary>Usuario, nombre, rol semilla que se copia y si queda desactivado (§4: 9 usuarios, uno desactivado).</summary>
+    /// <summary>Usuario, nombre, rol semilla que se copia y si queda desactivado (§4: 9 usuarios, uno desactivado; §2 bis: asesor, jefe de taller y dos mecánicos).</summary>
     private static readonly (string Acceso, string Nombre, string Rol, bool Desactivado)[] Usuarios =
     [
-        ("demo.gerente", "DEMO Gerente", "Gerente de sucursal", false),
-        ("demo.cajero1", "DEMO Cajero 1", "Cajero", false),
-        ("demo.cajero2", "DEMO Cajero 2", "Cajero", false),
-        ("demo.vendedor", "DEMO Vendedor", "Vendedor", false),
-        ("demo.almacenista", "DEMO Almacenista", "Almacenista", false),
-        ("demo.comprador", "DEMO Comprador", "Comprador", false),
-        ("demo.administrativo", "DEMO Administrativo", "Administrativo", false),
-        ("demo.vendedor2", "DEMO Vendedor 2", "Vendedor", true),
+        ("demo.gerente", "demo.gerente", "Gerente de sucursal", false),
+        ("demo.cajero1", "demo.cajero1", "Cajero", false),
+        ("demo.cajero2", "demo.cajero2", "Cajero", false),
+        ("demo.vendedor", "demo.vendedor", "Vendedor", false),
+        ("demo.almacenista", "demo.almacenista", "Almacenista", false),
+        ("demo.comprador", "demo.comprador", "Comprador", false),
+        ("demo.administrativo", "demo.administrativo", "Administrativo", false),
+        ("demo.asesor", "demo.asesor", "Asesor de servicio", false),
+        ("demo.jefetaller", "demo.jefetaller", "Jefe de taller", false),
+        ("demo.mecanico1", "demo.mecanico1", "Mecánico", false),
+        ("demo.mecanico2", "demo.mecanico2", "Mecánico", false),
+        ("demo.vendedor2", "demo.vendedor2", "Vendedor", true),
     ];
 
     public static async Task CargarAsync(ContextoDeGeneracion c)
@@ -34,7 +38,7 @@ public static class MaestrosDeCore
         var semillas = Ayudas.PorPropiedad(roles.Where(r => r.TryGetProperty("esSemilla", out var s) && s.GetBoolean()), "nombre");
         var existentes = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "core.usuarios.listar", "/core/usuarios"), "nombreAcceso");
 
-        foreach (var (acceso, nombre, rolSemilla, desactivado) in Usuarios)
+        foreach (var (acceso, _, rolSemilla, desactivado) in Usuarios)
         {
             if (!rolesPorNombre.TryGetValue(rolSemilla, out var rol))
             {
@@ -53,7 +57,7 @@ public static class MaestrosDeCore
             }
             else
             {
-                var alta = await c.Api.EnviarAsync(HttpMethod.Post, "core.usuario." + acceso, "/core/usuarios", new { nombreAcceso = acceso, nombre }, c.Admin);
+                var alta = await c.Api.EnviarAsync(HttpMethod.Post, "core.usuario." + acceso, "/core/usuarios", new { nombreAcceso = acceso, nombre = DatosDeLaDemo.Actual.Persona(acceso) }, c.Admin);
                 if (alta.TextoDe("contrasenaTemporal") is { } temporal)
                 {
                     c.TemporalesDeUsuarios[acceso] = c.Secretos.Agregar(temporal);
@@ -95,7 +99,7 @@ public static class MaestrosDeCore
         c.Contar("core.usuarios.total", (await Ayudas.ListarTodoAsync(c, "core.usuarios.contar", "/core/usuarios")).Count);
     }
 
-    /// <summary>Dos motivos DEMO por cada tipo de motivo que declaran los módulos (ajustes, retiros, cancelaciones, devoluciones, pérdidas…).</summary>
+    /// <summary>Dos motivos por cada tipo de motivo que declaran los módulos (ajustes, retiros, cancelaciones, devoluciones, pérdidas…).</summary>
     private static async Task CargarMotivosAsync(ContextoDeGeneracion c)
     {
         var tipos = await c.Api.GetAsync("core.tipos_motivo", "/core/tipos-de-motivo", c.Admin);
@@ -117,13 +121,13 @@ public static class MaestrosDeCore
 
             for (var n = 1; n <= 2; n++)
             {
-                var claveMotivo = $"DEMO-T{numeroDeTipo:D2}-{n}";
+                var claveMotivo = $"MT{numeroDeTipo:D2}-{n}";
                 if (existentes.ContainsKey(claveMotivo))
                 {
                     continue;
                 }
 
-                await c.Api.PostAsync("core.motivo." + claveMotivo, "/core/catalogos/motivos", new { clave = claveMotivo, descripcion = $"DEMO motivo {n} de {clave}", tipo = clave }, c.Admin);
+                await c.Api.PostAsync("core.motivo." + claveMotivo, "/core/catalogos/motivos", new { clave = claveMotivo, descripcion = DatosDeLaDemo.Actual.MotivosDe(clave)[(n - 1) % 2], tipo = clave }, c.Admin);
                 c.Contar("core.motivos");
             }
         }
@@ -131,7 +135,7 @@ public static class MaestrosDeCore
 
     private static async Task CargarParametrosBasicosAsync(ContextoDeGeneracion c)
     {
-        // Valores DEMO declarados en docs/Demo-BD/generacion.md: no son datos del negocio.
+        // Valores de la demostración declarados en docs/Demo-BD/generacion.md: no son datos del negocio.
         await Parametro(c, "ven.cancelacion_dias", "empresa", "3");
         await Parametro(c, "ven.devolucion_dias", "empresa", "30");
         await Parametro(c, "pos.tolerancia_diferencia", "sucursal", 5m);

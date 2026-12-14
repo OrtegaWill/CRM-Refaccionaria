@@ -14,6 +14,7 @@ namespace Plataforma.Pruebas.Integracion.Caja;
 /// IT-050 parte 3: con 100,000 documentos pagados, una décima parte devuelta, la lista y el detalle de devoluciones y los pagos reembolsables responden en menos de 1 segundo y usan índices.
 /// La carga tarda minutos: solo corre con <c>PLATAFORMA_VOLUMEN_VEN=1</c> (fuera de la CI) y se mide una vez en local. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeCorreccionesPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const int Documentos = 100_000;

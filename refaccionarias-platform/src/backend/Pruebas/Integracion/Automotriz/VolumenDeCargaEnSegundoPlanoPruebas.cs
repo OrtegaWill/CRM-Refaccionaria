@@ -14,6 +14,7 @@ namespace Plataforma.Pruebas.Integracion.Automotriz;
 /// SPEC-AUT-001 §5.1, carga en segundo plano (IT-048, parte 3c; DEC-156): con una carga de unas 100,000 filas en marcha, la búsqueda sigue por debajo de un segundo y una captura manual no espera más
 /// de dos (los bloqueos duran un lote, no la carga). Solo corre con <c>PLATAFORMA_VOLUMEN_AUT=1</c>, fuera de la integración continua. Todo dato es inventado.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeCargaEnSegundoPlanoPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const string Ruta = "/api/v1/aut/versiones";

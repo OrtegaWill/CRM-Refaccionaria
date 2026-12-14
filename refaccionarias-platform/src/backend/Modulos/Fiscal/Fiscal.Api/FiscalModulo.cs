@@ -78,12 +78,14 @@ public sealed class FiscalModulo : IModulo
         }
 
         servicios.AddSingleton<IComprobanteGuardado, ComprobanteGuardadoEnSql>();
+        servicios.AddSingleton<IFuenteDeLlave, LlaveDeLaCredencial>();
         servicios.AddSingleton<IProveedorTimbrado>(s => new AdaptadorDeCfdiExpress(
             new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(10), PooledConnectionLifetime = TimeSpan.FromMinutes(5) },
             opciones,
             s.GetRequiredService<Plataforma.Compartido.IReloj>(),
             s.GetRequiredService<IComprobanteGuardado>(),
-            s.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AdaptadorDeCfdiExpress>>()));
+            s.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AdaptadorDeCfdiExpress>>(),
+            s.GetRequiredService<IFuenteDeLlave>()));
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

@@ -38,6 +38,12 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
     /// <summary>Cancelaciones cobradas: una por clave de cancelación aceptada (R6, RP).</summary>
     public int CancelacionesCobradas { get; private set; }
 
+    /// <summary>Rutas de cada alta recibida, en orden (IT-592: la nota de crédito va a <c>/v1/credit_notes</c>).</summary>
+    public List<string> RutasDeAlta { get; } = [];
+
+    /// <summary>Como el sandbox (IT-590): tras cancelar, la misma clave de cancelación responde 400 <c>validation_error</c> en lugar de repetir.</summary>
+    public bool CancelacionRepetidaCon400 { get; set; }
+
     /// <summary>Quién certifica el próximo timbre (R3: dos PAC, nombres ficticios).</summary>
     public string Certificador { get; set; } = "PAC-FICTICIO-A";
 
@@ -204,7 +210,7 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
         if (metodo == "POST" && ruta == "/v1/invoices/preview") { return VistaPrevia(cuerpo); }
         if (metodo != "POST") { return Error(HttpStatusCode.NotFound, "not_found"); }
 
-        var esAlta = ruta == "/v1/invoices";
+        var esAlta = ruta is "/v1/invoices" or "/v1/credit_notes";
         var esCancelacion = ruta.StartsWith("/v1/invoices/", StringComparison.Ordinal) && ruta.EndsWith("/cancel", StringComparison.Ordinal);
         if (!esAlta && !esCancelacion) { return Error(HttpStatusCode.NotFound, "not_found"); }
 
@@ -223,6 +229,10 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
             _claves.Remove((llave, clave));
             previa = null;
         }
+        if (previa is not null && previa.EsCancelacion && CancelacionRepetidaCon400 && !previa.EnProceso)
+        {
+            return Error(HttpStatusCode.BadRequest, "validation_error");
+        }
         if (previa is not null)
         {
             if (!string.Equals(previa.Identidad, identidad, StringComparison.Ordinal)) { return Error(HttpStatusCode.UnprocessableEntity, "idempotency_key_reuse"); }
@@ -230,6 +240,7 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
             return Repetir(previa);
         }
 
+        if (esAlta) { RutasDeAlta.Add(ruta); }
         entrada = new Entrada(clave, identidad, ahora) { EnProceso = true };
         _claves[(llave, clave)] = entrada;
         if (esCancelacion)
@@ -432,8 +443,8 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
                 if (_o.CancelacionRechazadaConsumeTimbre) { CancelacionesCobradas++; }
                 var rechazo = Error(HttpStatusCode.UnprocessableEntity, "sat_rejected");
                 var nodo = JsonNode.Parse(rechazo.Content.ReadAsStringAsync().GetAwaiter().GetResult())!;
-                nodo["error"]!["satStatus"] = c.Codigo;
-                if (c.Detalle is not null) { nodo["error"]!["satMessage"] = c.Detalle; }
+                nodo["satStatus"] = c.Codigo;
+                if (c.Detalle is not null) { nodo["satMessage"] = c.Detalle; }
                 return Registrar(entrada, Json(HttpStatusCode.UnprocessableEntity, nodo));
             case TipoDeComportamiento.Interno500 or TipoDeComportamiento.NoDisponible503 or TipoDeComportamiento.Corte:
                 if (c.ConTimbre)
@@ -533,7 +544,9 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
             ["status"] = f.Estado,
             ["livemode"] = f.EnModoReal,
             ["serie"] = f.Serie,
-            ["folio"] = f.Folio,
+            // Como el recurso real (IT-590): «folio» es la secuencia numérica interna de la cuenta y el folio enviado viene en «folioText».
+            ["folio"] = int.Parse(f.Id[4..], System.Globalization.CultureInfo.InvariantCulture),
+            ["folioText"] = f.Folio,
             ["total"] = f.Total,
             ["receiver"] = new JsonObject { ["rfc"] = f.RfcReceptor },
             ["needsReconciliation"] = f.NecesitaReconciliacion,
@@ -545,13 +558,12 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
         return r;
     }
 
-    // El sobre del error es pendiente de dato: solo constan los códigos (error.code) y los textos que cita R2.
+    // Sobre real (visto en el sandbox, IT-592): application/problem+json con type, title, status, code, detail (puede venir vacío) y errors [{path, message}] en la validación.
     private static HttpResponseMessage Error(HttpStatusCode estado, string codigo, string? subcodigo = null, string? detalle = null)
     {
-        var e = new JsonObject { ["code"] = codigo };
+        var e = new JsonObject { ["type"] = "https://falso.invalid/errors/" + codigo, ["title"] = codigo, ["status"] = (int)estado, ["code"] = codigo, ["detail"] = detalle ?? string.Empty };
         if (subcodigo is not null) { e["subcode"] = subcodigo; }
-        if (detalle is not null) { e["detail"] = detalle; }
-        return Json(estado, new JsonObject { ["error"] = e });
+        return Texto(estado, e.ToJsonString(), "application/problem+json");
     }
 
     private static HttpResponseMessage Limite429(int segundos)

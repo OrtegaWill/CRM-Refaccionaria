@@ -1,6 +1,6 @@
 # Catálogo de la base DEMO (SPEC-DEMO-001; IT-444)
 
-Base `demo_*` generada por `GeneradorDemo generar`, con la semilla 1, 75 días y volumen «propuesta». Todo dato es ficticio y lleva «DEMO». Las
+Base `demo_*` generada por `GeneradorDemo generar`, con la semilla 1, 75 días y volumen «propuesta». Todo dato es ficticio. **IT-588 (DEC-270):** los nombres ya no llevan «DEMO» (refaccionaria de vehículo pesado inventada; listas en `GeneradorDemo/Datos/`); la base se reconoce por la marca `tipo=demo`. Las cifras de abajo son de la corrida del 2026-12-08 y se actualizan al regenerar. Las
 cifras salen de `conteos.json` de la corrida completa del 2026-12-08 (`--fin 2026-12-07`). El historial va del 2026-09-24 al 2026-12-07.
 Generar tardó 347 s; validar dio 0 violaciones en 120 reglas, con `verificar-datos` en PASA, y `volcar` produjo `demo.sql.gz` de 2.5 MB.
 La versión que se va a entregar se vuelve a generar en D4.
@@ -32,7 +32,10 @@ La versión que se va a entregar se vuelve a generar en D4.
 | CORE | `core_autorizacion` | Autorizaciones de devoluciones, cancelaciones, diferencias de corte, ajustes, conteo y crédito excedido | 102 |
 | FIS, TAL | `fis_comprobante`, `tal_orden` | Vacías a propósito: no hay CFDI (DEMO-D2) y el taller está apagado | 0 / 0 |
 
-## Lo que no está y por qué
+## Lo que no está y por qué (IT-588: lista viva en `GeneradorDemo/Datos/pantallas.json`, «sinDatos»)
+- **REP:** los reportes se calculan de los demás módulos; las exportaciones las pide el usuario.
+- **VEN cotizaciones y COM requisiciones/órdenes:** el generador aún no las recorre (ficha siguiente).
+- **SYN enlace:** una sucursal sola.
 - **CFDI:** no hay proveedor de timbrado en Release (R9, inventario-funcional §3.12).
 - **Taller:** solo existe la apertura de la orden; la bandera está apagada.
 - **Turno de un día anterior:** no se genera (ver `escenarios.md`).

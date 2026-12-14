@@ -11,12 +11,13 @@ namespace Plataforma.Herramientas.PreparadorDemo.Pruebas;
 /// <summary>Una base DEMO real con los usuarios de D1 (generador, solo maestros) y su manifiesto (§6.2), compartida por las pruebas del preparador.</summary>
 public sealed class BaseDemoGenerada : IAsyncLifetime
 {
-    /// <summary>Los usuarios de <c>docs/Demo-BD/usuarios-y-accesos.md</c>; demo.vendedor2 está desactivado.</summary>
+    /// <summary>Los usuarios de <c>docs/Demo-BD/usuarios-y-accesos.md</c> (con los cuatro del taller, §2 bis); demo.vendedor2 está desactivado.</summary>
     public static readonly (string Nombre, string Rol, bool Activo)[] Usuarios =
     [
         ("demo.admin", "Administrador de empresa", true), ("demo.gerente", "Gerente de sucursal", true), ("demo.cajero1", "Cajero", true),
         ("demo.cajero2", "Cajero", true), ("demo.vendedor", "Vendedor", true), ("demo.almacenista", "Almacenista", true),
-        ("demo.comprador", "Comprador", true), ("demo.administrativo", "Administrativo", true), ("demo.vendedor2", "Vendedor", false),
+        ("demo.comprador", "Comprador", true), ("demo.administrativo", "Administrativo", true), ("demo.asesor", "Asesor de servicio", true),
+        ("demo.jefetaller", "Jefe de taller", true), ("demo.mecanico1", "Mecánico", true), ("demo.mecanico2", "Mecánico", true), ("demo.vendedor2", "Vendedor", false),
     ];
 
     public MySqlDeLasPruebas MySql { get; } = new();
@@ -150,9 +151,9 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         Assert.Equal(Preparador.Encabezado, lineas[0]);
         Assert.Equal(BaseDemoGenerada.Usuarios.Where(u => u.Activo).Select(u => $"{u.Nombre} · {u.Rol}"), lineas.Skip(1).Select(l => string.Join(" · ", l.Split(" · ")[..2])));
         Assert.DoesNotContain("demo.vendedor2", segunda.Salida, StringComparison.Ordinal);
-        Assert.Equal(8, segunda.Temporales.Values.Distinct().Count());
+        Assert.Equal(12, segunda.Temporales.Values.Distinct().Count());
         Assert.All(segunda.Temporales, t => Assert.NotEqual(primera.Temporales[t.Key], t.Value));
-        Assert.Equal(8, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_usuario WHERE debe_cambiar_contrasena = 1 AND estado = 'activo'"));
+        Assert.Equal(12, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_usuario WHERE debe_cambiar_contrasena = 1 AND estado = 'activo'"));
 
         using var sesion = await SesionDePruebaAsync();
         var anterior = await sesion.EntrarAsync("demo.cajero1", primera.Temporales["demo.cajero1"]);
@@ -178,7 +179,7 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         var inicio = DateTime.UtcNow.AddSeconds(-1);
         var corrida = await PrepararAsync(EntornoDelServicio());
         Assert.Equal(Preparador.Correcto, corrida.Codigo);
-        Assert.Equal(8, corrida.Temporales.Count);
+        Assert.Equal(12, corrida.Temporales.Count);
         foreach (var temporal in corrida.Temporales.Values)
         {
             Assert.DoesNotContain(temporal, corrida.Errores, StringComparison.Ordinal);
@@ -245,6 +246,25 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         Assert.Contains("no empieza con «demo_»", corrida.Errores, StringComparison.Ordinal);
         Assert.Equal(string.Empty, corrida.Salida);
         Assert.Equal(antes, await HuellaAsync());
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT_588_M3_Una_base_sin_la_marca_tipo_demo_se_niega_sin_cambiar_nada()
+    {
+        var antes = await HuellaAsync();
+        await g.MySql.EjecutarAsync($"UPDATE `{g.Base}`.core_instalacion_marca SET valor = 'productiva' WHERE clave = 'tipo'");
+        try
+        {
+            var corrida = await PrepararAsync(EntornoDelServicio());
+            Assert.Equal(Preparador.Proteccion, corrida.Codigo);
+            Assert.Contains("tipo=demo", corrida.Errores, StringComparison.Ordinal);
+            Assert.Equal(string.Empty, corrida.Salida);
+            Assert.Equal(antes, await HuellaAsync());
+        }
+        finally
+        {
+            await g.MySql.EjecutarAsync($"UPDATE `{g.Base}`.core_instalacion_marca SET valor = 'demo' WHERE clave = 'tipo'");
+        }
     }
 
     [Fact(Timeout = 120_000)]

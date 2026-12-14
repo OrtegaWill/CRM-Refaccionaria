@@ -17,7 +17,15 @@ public static class OperacionesDeCaja
         var lineas = new List<(Guid LineaId, Guid ConceptoId, decimal Cantidad)>();
         for (var i = 0; i < renglones; i++)
         {
-            var p = e.Activos[j.Azar.Next(e.Activos.Count)];
+            // A crédito se elige entre los de hasta 3,000 con existencia: con precios de vehículo pesado (IT-588) un sorteo
+            // sobre todo el catálogo dejaba días sin venta a crédito.
+            var candidatos = clienteACredito is null ? e.Activos : [.. e.Activos.Where(a => a.PrecioMostrador <= 3000m && e.De(a.Id, e.Piso) >= 1m)];
+            if (candidatos.Count == 0)
+            {
+                continue;
+            }
+
+            var p = candidatos[j.Azar.Next(candidatos.Count)];
             var cantidad = clienteACredito is null ? 1m + j.Azar.Next(2) : 1m;
             if (lineas.Any(l => l.ConceptoId == p.Id) || e.De(p.Id, e.Piso) < cantidad || (clienteACredito is not null && p.PrecioMostrador > 3000m))
             {
@@ -64,7 +72,7 @@ public static class OperacionesDeCaja
                 totalEsperado = total,
                 aCredito = true,
                 autorizacionCreditoId = ids.Count > 0 ? ids[^1] : (Guid?)null,
-            }, "Crédito DEMO autorizado por la administración");
+            }, DatosDeLaDemo.Actual.Texto("textos.credito"));
             return;
         }
 
@@ -75,7 +83,7 @@ public static class OperacionesDeCaja
             var tarjeta = Math.Round(total / 2, 2, MidpointRounding.AwayFromZero);
             pagos =
             [
-                new { pagoId = j.Id(paso + ".p1"), formaPagoId = "tarjeta", importe = tarjeta, referencia = "DEMO-" + paso[^4..] },
+                new { pagoId = j.Id(paso + ".p1"), formaPagoId = "tarjeta", importe = tarjeta, referencia = "AUT-" + paso[^4..] },
                 new { pagoId = pagoEfectivo, formaPagoId = "efectivo", importe = total - tarjeta },
             ];
             turno.Tarjeta += tarjeta;
@@ -137,7 +145,7 @@ public static class OperacionesDeCaja
                     documentoTipo = "fin.abono",
                     documentoId = j.Id(p + ".abono"),
                     pagos = new[] { new { pagoId = j.Id(p + ".abono.p1"), formaPagoId = "efectivo", importe = Historia.Abono } },
-                    abono = new { terceroId = cliente, excedente = "saldoFavor", observaciones = "Abono DEMO" },
+                    abono = new { terceroId = cliente, excedente = "saldoFavor", observaciones = DatosDeLaDemo.Actual.Texto("textos.abono") },
                 });
                 c1.Efectivo += Historia.Abono;
             }
@@ -156,7 +164,7 @@ public static class OperacionesDeCaja
                     tipo = "retiro",
                     importe = Historia.Retiro,
                     motivoId = e.MotivoPorTipo["movimientoCaja"],
-                    observaciones = "Retiro DEMO a caja fuerte",
+                    observaciones = DatosDeLaDemo.Actual.Texto("textos.retiro"),
                 });
                 c2.Efectivo -= Historia.Retiro;
             }
@@ -193,7 +201,7 @@ public static class OperacionesDeCaja
             version,
             reembolsos = new[] { new { pagoId = j.Id(paso + ".r1"), compensaAPagoId = venta.PagoEfectivoId, formaPagoId = "efectivo", importe } },
             autorizacionIds = ids,
-        }, "Devolución DEMO revisada");
+        }, DatosDeLaDemo.Actual.Texto("textos.devolucion"));
         turno.Efectivo -= importe;
     }
 
@@ -223,7 +231,7 @@ public static class OperacionesDeCaja
             version = documento.Cuerpo!.Value.Version(),
             reembolsos = new[] { new { pagoId = j.Id(paso + ".r1"), compensaAPagoId = venta.PagoEfectivoId, formaPagoId = "efectivo", importe } },
             autorizacionIds = ids,
-        }, "Cancelación DEMO revisada");
+        }, DatosDeLaDemo.Actual.Texto("textos.cancelacion"));
         turno.Efectivo -= importe;
     }
 
@@ -274,9 +282,9 @@ public static class OperacionesDeCaja
             corteId = j.Id(paso),
             declarado,
             version,
-            observaciones = faltante ? "Faltante DEMO" : null,
+            observaciones = faltante ? DatosDeLaDemo.Actual.Texto("textos.faltante") : null,
             autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null,
-        }, "Faltante DEMO revisado con el cajero", prevista: solicitud => DiferenciaPrevista(faltante, solicitud));
+        }, DatosDeLaDemo.Actual.Texto("textos.faltanteRevisado"), prevista: solicitud => DiferenciaPrevista(faltante, solicitud));
         if (r.Estado != HttpStatusCode.Created && r.Estado != HttpStatusCode.OK)
         {
             throw new FallaDeRutaException(paso, "corte", r.Estado, r.CodigoDeError);

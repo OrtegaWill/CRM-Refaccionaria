@@ -26,6 +26,7 @@ internal sealed class FuenteDePrueba(Guid conceptoId) : IFuenteBusqueda
 }
 
 /// <summary>SPEC-CAT-001 §5.1, §6, §7 y §10 (IT-023): conceptos, códigos, costo, desactivación, historial, idempotencia, aislamiento y búsqueda.</summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly IReadOnlyDictionary<string, string?> Ajustes = new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600" };

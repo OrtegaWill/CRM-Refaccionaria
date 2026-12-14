@@ -286,4 +286,57 @@ describe('Proveedor de timbrado (IT-433; SPEC-FIS-002 §5.2)', () => {
       limpiar();
     }
   });
+
+  describe('IT-594: id del emisor en el proveedor', () => {
+    // Ids inventados para estas pruebas.
+    const ID_GUARDADO = 'mer_ficticio_guardado_594';
+    const ID_NUEVO = 'mer_ficticio_nuevo_594';
+    const campoEmisor = (m: Montaje) => campoPorEtiqueta(m.el, 'Id del emisor en CFDI Express')!;
+
+    it('AC-FIS-594-1: se precarga el guardado por ambiente y viaja como emisorEnProveedor', async () => {
+      const m = await montar({
+        ...EMISOR,
+        credenciales: [
+          { ...EMISOR.credenciales[0], emisorEnProveedor: ID_GUARDADO },
+          EMISOR.credenciales[1],
+        ],
+      });
+      expect(campoEmisor(m).value).toBe(ID_GUARDADO);
+      boton(m.el, 'Producción')!.click();
+      await asentar(m.f);
+      expect(campoEmisor(m).value).toBe('');
+      boton(m.el, 'Pruebas')!.click();
+      await asentar(m.f);
+      escribir(campoEmisor(m), ` ${ID_NUEVO} `);
+      escribirLlave(m, LLAVE_PRUEBAS);
+      await enviar(m);
+      const p = m.ctl.expectOne(`${F}/emisor/proveedor`);
+      expect(p.request.body).toEqual({
+        proveedor: 'cfdiexpress',
+        ambiente: 'pruebas',
+        credencial: { llaveApi: LLAVE_PRUEBAS },
+        emisorEnProveedor: ID_NUEVO,
+      });
+      p.flush({
+        proveedor: 'cfdiexpress',
+        ambiente: 'pruebas',
+        configurada: true,
+        actualizadaEn: '2026-04-01T10:00:00Z',
+        version: 2,
+        emisorEnProveedor: ID_NUEVO,
+      });
+      await asentar(m.f);
+      expect(campoEmisor(m).value).toBe(ID_NUEVO);
+      expect(await violacionesAxe(m.el)).toEqual([]);
+    });
+
+    it('AC-FIS-594-2: un id con espacios o «|» se señala en su campo y no se envía', async () => {
+      const m = await montar(SIN_LLAVES);
+      escribir(campoEmisor(m), 'mer ficticio|594');
+      escribirLlave(m, LLAVE_PRUEBAS);
+      await enviar(m);
+      m.ctl.expectNone(`${F}/emisor/proveedor`);
+      expect(m.el.querySelector('[data-emisor-proveedor]')?.textContent).toContain('sin espacios');
+    });
+  });
 });

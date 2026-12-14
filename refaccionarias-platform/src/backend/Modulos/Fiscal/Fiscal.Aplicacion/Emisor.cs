@@ -31,7 +31,7 @@ public sealed record EmisorDto(string Rfc, string Nombre, string RegimenFiscal, 
     public IReadOnlyList<CredencialConfiguradaDto> Credenciales { get; init; } = [];
 }
 
-public sealed record CredencialConfiguradaDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset? ActualizadaEn);
+public sealed record CredencialConfiguradaDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset? ActualizadaEn, string? EmisorEnProveedor = null);
 
 public sealed record SucursalFiscalDto(string CodigoPostal, string ZonaHoraria, int Version);
 
@@ -57,7 +57,8 @@ public sealed record Preparacion(bool Lista, IReadOnlyList<Faltante> Faltantes, 
 /// catálogos cargados no se guarda y el error dice qué falta.
 /// </summary>
 public sealed class AdministrarEmisor(
-    IConexionOperacion operacion, ComandosSql sql, RegistroFiscal registro, IReloj reloj, IGeneradorIdentificador identificadores, ApoyoFiscal apoyo, ConsultaDeCatalogos catalogos, ProtectorDeSecretos protector)
+    IConexionOperacion operacion, ComandosSql sql, RegistroFiscal registro, IReloj reloj, IGeneradorIdentificador identificadores, ApoyoFiscal apoyo, ConsultaDeCatalogos catalogos, ProtectorDeSecretos protector,
+    IEnumerable<Proveedores.IProveedorTimbrado> proveedores)
 {
     private const string ColumnasEmisor = "rfc, nombre, regimen_fiscal, ambiente, proveedor, cola_detenida, cola_motivo, version";
 
@@ -302,7 +303,10 @@ public sealed class AdministrarEmisor(
             "SELECT vigente_hasta FROM fis_certificado WHERE empresa_id = @e AND estado = 'activo' AND vigente_hasta >= @ahora", l => (DateTimeOffset?)Utiles.Fecha(l, 0), cancelacion,
             ("@e", sesion.EmpresaId), ("@ahora", Utiles.Truncar(reloj.Ahora)));
         var vence = vigentes.Count > 0 ? vigentes[0] : null;
-        if (vence is null || !protector.Disponible)
+
+        // Cuando sella el proveedor, el CSD vive en él y no se pide certificado local (IT-594); la llave maestra sigue haciendo falta para la credencial del proveedor.
+        var sellaElProveedor = emisor?.Proveedor is { } clave && proveedores.FirstOrDefault(x => string.Equals(x.Clave, clave, StringComparison.Ordinal)) is { Capacidades.SellaElEmisor: false };
+        if ((vence is null && !sellaElProveedor) || !protector.Disponible)
         {
             faltantes.Add(new Faltante("certificado", "Cargue un certificado de sello vigente y verifique la llave maestra de la instalación."));
         }
@@ -342,16 +346,16 @@ public sealed class AdministrarEmisor(
             return null;
         }
 
-        // Solo la existencia y la fecha de cada credencial: nunca columnas de contenido (SPEC-FIS-002 §5.2).
+        // Solo la existencia, la fecha y el emisor en el proveedor (no secreto) de cada credencial: nunca columnas de contenido (SPEC-FIS-002 §5.2).
         var guardadas = await sql.ListarAsync(
-            "SELECT ambiente, COALESCE(actualizado_en, creado_en) FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p",
-            l => Tuple.Create(l.GetString(0), Utiles.Fecha(l, 1)), cancelacion, ("@e", empresaId), ("@p", Proveedores.AdministrarProveedor.ClaveCfdiExpress));
+            "SELECT ambiente, COALESCE(actualizado_en, creado_en), emisor_en_proveedor FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p",
+            l => Tuple.Create(l.GetString(0), Utiles.Fecha(l, 1), l.IsDBNull(2) ? null : l.GetString(2)), cancelacion, ("@e", empresaId), ("@p", Proveedores.AdministrarProveedor.ClaveCfdiExpress));
         return emisor with
         {
             Credenciales = [.. new[] { Proveedores.AmbientesFiscales.Pruebas, Proveedores.AmbientesFiscales.Produccion }.Select(a =>
             {
                 var fila = guardadas.FirstOrDefault(g => g.Item1 == a);
-                return new CredencialConfiguradaDto(Proveedores.AdministrarProveedor.ClaveCfdiExpress, a, fila is not null, fila?.Item2);
+                return new CredencialConfiguradaDto(Proveedores.AdministrarProveedor.ClaveCfdiExpress, a, fila is not null, fila?.Item2, fila?.Item3);
             })],
         };
     }

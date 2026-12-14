@@ -68,12 +68,12 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     {
         Assert.Equal(0, g.CodigoPrimera);
         var c = g.ConteosPrimera;
-        Assert.Equal(9, c["core_usuario"]);
-        Assert.Equal(600, c["cat_concepto"]);
-        Assert.Equal(1200, c["cat_precio"]);
+        Assert.Equal(13, c["core_usuario"]); // Administrador + 12 del generador: 8 de §4 y 4 del taller (§2 bis, IT-583).
+        Assert.Equal(603, c["cat_concepto"]); // 600 productos + 3 servicios del taller (§2 bis).
+        Assert.Equal(1206, c["cat_precio"]); // y sus precios en las dos listas.
         Assert.Equal(12, c["cat_categoria"]);
         Assert.Equal(2, c["cat_lista_precio"]);
-        Assert.Equal(48, c["ter_tercero"]);
+        Assert.Equal(52, c["ter_tercero"]); // 40 clientes + 8 proveedores + 4 receptores fiscales de prueba (IT-588).
         Assert.Equal(8, c["fin_linea_credito"]);
         Assert.Equal(2, c["inv_almacen"]);
         Assert.Equal(2, c["pos_caja"]);
@@ -137,7 +137,7 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     [Fact(Timeout = 300_000)]
     public async Task CP_DEMO_103_La_sesion_del_generador_usa_una_PC_activada_por_la_ruta_real()
     {
-        var activas = await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^GENERADOR DEMO( [0-9]+)?$' AND estado = 'activa' AND clave_publica IS NOT NULL AND activada_en IS NOT NULL");
+        var activas = await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^PC GENERADORA( [0-9]+)?$' AND estado = 'activa' AND clave_publica IS NOT NULL AND activada_en IS NOT NULL");
         Assert.True(activas >= 1);
         var log = File.ReadAllText(Path.Combine(g.Salida, "generacion.log"));
         Assert.Contains("POST /api/v1/syn/activacion", log, StringComparison.Ordinal);
@@ -167,8 +167,8 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     [Fact(Timeout = 300_000)]
     public async Task CP_DEMO_104_Queda_una_sola_PC_del_generador_activa()
     {
-        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^GENERADOR DEMO( [0-9]+)?$' AND estado = 'activa'"));
-        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^GENERADOR DEMO( [0-9]+)?$' AND estado = 'revocada'"));
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^PC GENERADORA( [0-9]+)?$' AND estado = 'activa'"));
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^PC GENERADORA( [0-9]+)?$' AND estado = 'revocada'"));
     }
 
     [Fact(Timeout = 300_000)]
@@ -186,15 +186,23 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task CP_DEMO_106_Todo_lleva_DEMO()
+    public async Task IT_588_Ningun_nombre_dice_DEMO_la_base_lleva_su_marca_y_todos_los_modulos_tienen_datos()
     {
-        foreach (var (tabla, columna) in new[] { ("cat_concepto", "nombre"), ("ter_tercero", "nombre"), ("inv_almacen", "nombre"), ("pos_caja", "nombre"), ("cat_lista_precio", "nombre"), ("core_organizacion", "nombre") })
-        {
-            var sinMarca = await g.MySql.EscalarAsync(g.Base, $"SELECT COUNT(*) FROM `{tabla}` WHERE `{columna}` NOT LIKE '%DEMO%'");
-            Assert.True(sinMarca == 0, $"{tabla}: {sinMarca} filas sin DEMO");
-        }
-
-        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre NOT LIKE '%DEMO%'"));
+        // DEC-270: nombres verosímiles; la demo se reconoce por core_instalacion_marca tipo=demo (RC-16 y RC-17 del validador sobre la base real).
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo' AND valor = 'demo'"));
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM cat_concepto WHERE nombre LIKE '%DEMO%' OR descripcion LIKE '%DEMO%'"));
+        var datos = await Validacion.Validador.LeerAsync(g.MySql.CadenaDe(g.Base), null, null, CancellationToken.None);
+        var reglas = Validacion.ReglasDeConsistencia.Evaluar(datos);
+        var rc16 = reglas.Single(r => r.Codigo == "RC-16");
+        var rc17 = reglas.Single(r => r.Codigo == "RC-17");
+        Assert.True(rc16.Revisados > 100, "RC-16 debía revisar las columnas de texto");
+        Assert.True(rc16.Violaciones == 0, "Con «DEMO»: " + string.Join(", ", rc16.Muestras));
+        Assert.True(rc17.Violaciones == 0, "Sin datos: " + string.Join(", ", rc17.Muestras));
+        // IT-591 (DEC-271): emisor de pruebas del sandbox en ambiente pruebas, sin llave en la base y la sucursal con el CP del emisor.
+        var rc18 = reglas.Single(r => r.Codigo == "RC-18");
+        Assert.True(rc18.Revisados == 4 && rc18.Violaciones == 0, "RC-18: " + string.Join(", ", rc18.Muestras));
+        Assert.Equal(15, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM cat_marca"));
+        Assert.True(await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_clave_concepto") >= 600, "productos sin clave del SAT");
     }
 }
 
@@ -231,6 +239,34 @@ public sealed class ProteccionPruebas : IAsyncLifetime
         {
             Directory.Delete(carpeta, recursive: true);
         }
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT_588_Una_base_demo_con_datos_sin_la_marca_tipo_demo_se_niega_aunque_sus_nombres_parezcan_de_la_demo()
+    {
+        var nombre = await _mysql.CrearBaseAsync("sinmarca");
+        await _mysql.EjecutarAsync($"CREATE TABLE `{nombre}`.core_organizacion (id INT PRIMARY KEY, nombre VARCHAR(100))");
+        await _mysql.EjecutarAsync($"INSERT INTO `{nombre}`.core_organizacion VALUES (1, 'DEMO Refacciones Diésel del Altiplano')");
+        var salida = Directory.CreateTempSubdirectory("demo-gen-").FullName;
+        var codigo = await new Generador(Con(nombre, salida), _mysql.Cadena, new StringWriter(), new StringWriter()).EjecutarAsync();
+        Assert.Equal(CodigosDeSalida.Proteccion, codigo);
+        Assert.Equal(1, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
+        Assert.False(File.Exists(Path.Combine(salida, "generacion.log")));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT_588_Una_base_migrada_sin_organizaciones_con_marca_productiva_se_niega_y_no_cambia_la_marca()
+    {
+        var nombre = await _mysql.CrearBaseAsync("productiva");
+        await _mysql.EjecutarAsync($"CREATE TABLE `{nombre}`.core_organizacion (id INT PRIMARY KEY, nombre VARCHAR(100))");
+        await _mysql.EjecutarAsync($"CREATE TABLE `{nombre}`.core_instalacion_marca (clave VARCHAR(40) PRIMARY KEY, valor VARCHAR(100))");
+        await _mysql.EjecutarAsync($"INSERT INTO `{nombre}`.core_instalacion_marca VALUES ('tipo', 'productiva')");
+        var salida = Directory.CreateTempSubdirectory("demo-gen-").FullName;
+        var codigo = await new Generador(Con(nombre, salida), _mysql.Cadena, new StringWriter(), new StringWriter()).EjecutarAsync();
+        Assert.Equal(CodigosDeSalida.Proteccion, codigo);
+        Assert.Equal(1, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo' AND valor = 'productiva'"));
+        Assert.Equal(2, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
+        Assert.False(File.Exists(Path.Combine(salida, "generacion.log")));
     }
 
     [Fact(Timeout = 120_000)]
@@ -312,13 +348,13 @@ public sealed class ProteccionPruebas : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("GENERADOR DEMO", true)]
-    [InlineData("GENERADOR DEMO 2", true)]
-    [InlineData("GENERADOR DEMO 12", true)]
-    [InlineData("GENERADOR DEMOX", false)]
-    [InlineData("GENERADOR DEMO 2X", false)]
-    [InlineData("MI GENERADOR DEMO", false)]
-    [InlineData("GENERADOR DEMO ", false)]
+    [InlineData("PC GENERADORA", true)]
+    [InlineData("PC GENERADORA 2", true)]
+    [InlineData("PC GENERADORA 12", true)]
+    [InlineData("PC GENERADORAX", false)]
+    [InlineData("PC GENERADORA 2X", false)]
+    [InlineData("MI PC GENERADORA", false)]
+    [InlineData("PC GENERADORA ", false)]
     public void CP_DEMO_104_Solo_el_nombre_exacto_es_una_PC_del_generador(string nombre, bool esperado) =>
         Assert.Equal(esperado, Generador.EsPcDelGenerador(nombre));
 

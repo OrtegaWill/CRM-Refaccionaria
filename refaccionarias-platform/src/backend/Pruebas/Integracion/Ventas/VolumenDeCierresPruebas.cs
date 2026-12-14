@@ -13,6 +13,7 @@ namespace Plataforma.Pruebas.Integracion.Ventas;
 /// IT-070, SPEC-CRM-001 §6.1 (meta de tiempo del cierre): el índice de <c>ven/0007</c> sobre <c>ven_cotizacion</c>. La primera prueba corre siempre; la de volumen solo con
 /// <c>PLATAFORMA_VOLUMEN_CIERRES=1</c> (no en la CI) y mide antes (sin el índice) y después sobre las mismas 200,000 cotizaciones del supuesto de §6.1 punto 13. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeCierresPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeCrm(mysql)
 {
     private const string Indice = "ix_ven_cotizacion_empresa_id_sucursal_id_estado_actualizado_en";

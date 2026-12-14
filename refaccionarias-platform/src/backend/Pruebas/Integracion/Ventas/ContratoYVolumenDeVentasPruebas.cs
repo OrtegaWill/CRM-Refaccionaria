@@ -13,6 +13,7 @@ namespace Plataforma.Pruebas.Integracion.Ventas;
 /// <b>Volumen:</b> con 1,000,000 de documentos, confirmar una venta de 10 líneas (NFR-REN-03: 2 segundos o menos) y consultar documentos. La carga tarda minutos: solo corre con
 /// <c>PLATAFORMA_VOLUMEN_VEN=1</c> y se mide una vez en local. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private static string[] Campos(JsonElement objeto) => [.. objeto.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)];

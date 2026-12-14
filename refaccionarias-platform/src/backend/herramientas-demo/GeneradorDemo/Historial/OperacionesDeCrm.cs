@@ -6,6 +6,13 @@ namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 /// </summary>
 public static class OperacionesDeCrm
 {
+    /// <summary>El nombre inventado del prospecto del día (IT-588).</summary>
+    public static string Prospecto(int dia)
+    {
+        var nombres = DatosDeLaDemo.Actual.ListaDeTerceros("prospectos");
+        return nombres[dia % nombres.Length] + (dia >= nombres.Length ? " " + ((dia / nombres.Length) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
+    }
+
     public static async Task DelDiaAsync(Jornada j)
     {
         var e = j.E;
@@ -18,9 +25,9 @@ public static class OperacionesDeCrm
             {
                 await Personal.PostAsync(j.C, vendedor, p + ".prospecto", "/crm/prospectos", new
                 {
-                    nombre = $"DEMO Prospecto {j.Dia + 1:D2}",
+                    nombre = Prospecto(j.Dia),
                     telefono = $"0000009{j.Dia + 1:D3}",
-                    interes = "Refacciones DEMO para flotilla",
+                    interes = DatosDeLaDemo.Actual.Lista("crm.interes")[j.Dia % DatosDeLaDemo.Actual.Lista("crm.interes").Length],
                 });
             }
         }
@@ -47,14 +54,14 @@ public static class OperacionesDeCrm
             return;
         }
 
-        var tarea = await Personal.PostAsync(j.C, vendedor, p + ".tarea", "/crm/tareas", new { terceroId = cliente, asunto = "Seguimiento DEMO de pedido", fechaCompromiso = Historia.F(j.Fecha.AddDays(2)) });
+        var tarea = await Personal.PostAsync(j.C, vendedor, p + ".tarea", "/crm/tareas", new { terceroId = cliente, asunto = DatosDeLaDemo.Actual.Texto("crm.tarea"), fechaCompromiso = Historia.F(j.Fecha.AddDays(2)) });
         if (j.Dia % 2 == 0)
         {
-            await Personal.PostAsync(j.C, vendedor, p + ".tarea.cerrar", $"/crm/tareas/{tarea.Id}/cerrar", new { resultado = "Atendida DEMO", version = tarea.Cuerpo!.Value.Version() });
+            await Personal.PostAsync(j.C, vendedor, p + ".tarea.cerrar", $"/crm/tareas/{tarea.Id}/cerrar", new { resultado = DatosDeLaDemo.Actual.Texto("crm.tareaCerrada"), version = tarea.Cuerpo!.Value.Version() });
         }
         else
         {
-            await Personal.PostAsync(j.C, vendedor, p + ".interaccion", "/crm/interacciones", new { terceroId = cliente, tipo = "llamada", resumen = "Llamada DEMO de seguimiento" });
+            await Personal.PostAsync(j.C, vendedor, p + ".interaccion", "/crm/interacciones", new { terceroId = cliente, tipo = "llamada", resumen = DatosDeLaDemo.Actual.Texto("crm.interaccion") });
         }
 
         if (j.Dia % 5 != 0)
@@ -65,13 +72,13 @@ public static class OperacionesDeCrm
         var o = await Personal.PostAsync(j.C, vendedor, p + ".oportunidad", "/crm/oportunidades", new
         {
             terceroId = cliente,
-            titulo = $"DEMO Oportunidad {(j.Dia / 5) + 1:D2}",
+            titulo = $"{DatosDeLaDemo.Actual.Lista("crm.oportunidad")[(j.Dia / 5) % DatosDeLaDemo.Actual.Lista("crm.oportunidad").Length]} {(j.Dia / 5) + 1:D2}",
             montoEstimado = 5000m + (100m * j.Dia),
             moneda = "MXN",
             fechaEsperada = Historia.F(j.Fecha.AddDays(30)),
         });
         var id = o.Id;
-        o = await Personal.PostAsync(j.C, vendedor, p + ".oportunidad.avanzar", $"/crm/oportunidades/{id}/avanzar", new { etapaId = e.Etapas["DEMO Contactado"], version = o.Cuerpo!.Value.Version() });
+        o = await Personal.PostAsync(j.C, vendedor, p + ".oportunidad.avanzar", $"/crm/oportunidades/{id}/avanzar", new { etapaId = e.Etapas[MaestrosDeOperacion.Etapa(1)], version = o.Cuerpo!.Value.Version() });
         switch (j.Dia / 5 % 3)
         {
             case 1:

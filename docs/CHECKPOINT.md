@@ -1437,3 +1437,10 @@ Reglas y criterios que deben conservarse al retomar:
 - 11:28: activos IT-588, IT-592 y el arreglo de la prueba del tablero (415). PR 415 y 416 en CI. Fichas en reserva: IT-582, 584, 585, 586, 587, 591.
 - 12:30: activos IT-592 (timbrado), IT-593 (pruebas en paralelo) y revisor de IT-588. PR 415 y 416 en CI tras actualizar la rama. Cuentas de prueba huérfanas borradas (autorizado); bases pl_ de hoy se conservan. SPEC-DEMO-001 alineada con DEC-270.
 - 13:28: fusionados 415 (servidor del taller) y 416 (independientes); en CI 417 (pantallas del taller) y 418 (CRM y reportes). IT-593 en rama: con un MySQL de pruebas en memoria (contenedor mysql-pruebas, puerto 3307) Terceros baja a 6 min.
+- 14:28: IT-592 aceptada en rama (timbra en sandbox; PR cuando haya lugar en CI). Paquete E abriendo PR. 418 y 419 en CI.
+- 14:40: PR 420 (demostración) en borrador. IT-591 en curso sobre 420 + IT-592. Revisión 2 de IT-588 en curso.
+- 15:10: IT-591 e IT-594 revisadas (PASA) y sumadas al PR 420. CI: 418, 419, 420. Pendiente para el instalador: fusionar los tres, IT-582 y CI completa en main.
+- 15:28: 418 listo para Windows; 419 en Windows; 420 en CI (excepción de secretos aplicada). IT-582 parte A hecha en local; completando PI-TAL-04 y 10.
+- 17:40: 418 repite inventario y compras (tarda ~1 h, no estaba colgada). 420 en Windows. Anotado en IT-587 partir ese grupo.
+- 18:45: 418 y 420 fusionados (taller completo y demostración en main, 9e2119ee). Instalador 2026.12.13.1 en generación; falta CI de main en verde. 421 (partir grupo lento) en CI.
+- 19:00: instalador 2026.12.13.1 generado en ~/entrega-instalador/2026.12.13.1 (main 9e2119ee; 0 violaciones; no instalado aún). Faltan datos demo de cotizaciones de venta y órdenes de compra: pendiente de que Ortega decida si se completan y se regenera.

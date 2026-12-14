@@ -12,6 +12,7 @@ namespace Plataforma.Pruebas.Integracion.Reportes;
 /// <summary>
 /// IT-056 parte 3, SPEC-REP-001 §2.5, §2.6 (I12, I13) y §6.1 puntos 3 y «Precisiones al construir». Los importes esperados están escritos a mano en <see cref="ConjuntoDeMargenes"/>.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ReportesDeMargenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static decimal D(JsonElement e, string p) => e.GetProperty(p).GetDecimal();

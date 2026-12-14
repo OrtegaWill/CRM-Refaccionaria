@@ -570,5 +570,5 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     }
 
     private static async Task<long> EsperandoAsync(EscenarioDeSesion e) =>
-        await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM information_schema.processlist WHERE id <> CONNECTION_ID() AND command = 'Query' AND info LIKE '%FROM com_orden o%FOR UPDATE%'");
+        await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM information_schema.processlist WHERE db = DATABASE() AND id <> CONNECTION_ID() AND command = 'Query' AND info LIKE '%FROM com_orden o%FOR UPDATE%'");
 }

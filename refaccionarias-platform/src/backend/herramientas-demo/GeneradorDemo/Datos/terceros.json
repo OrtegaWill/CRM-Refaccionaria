@@ -1,0 +1,55 @@
+{
+  "_nota": "IT-588 (DEC-270). Nombres, direcciones y teléfonos inventados; correos en example.com. RFC de terceros: el genérico del SAT. Los receptores fiscales usan RFC de prueba que el SAT publica para ambientes de pruebas (verificar contra el sandbox del PAC en IT-591).",
+  "organizacion": {
+    "nombre": "Refacciones Diésel del Altiplano",
+    "razonSocial": "Refacciones y Servicio Diésel del Altiplano S.A. de C.V.",
+    "sucursal": "Matriz Carretera Norte"
+  },
+  "clasificaciones": [
+    { "clave": "MOSTRADOR", "nombre": "Público de mostrador" },
+    { "clave": "FRECUENTE", "nombre": "Cliente frecuente" },
+    { "clave": "TALLER", "nombre": "Taller mecánico" },
+    { "clave": "FLOTILLA", "nombre": "Transportista y flotilla" }
+  ],
+  "clientes": [
+    "Rogelio Fuentes Ibarra", "Martha Leticia Cárdenas Ruiz", "Taller Diésel El Sabino", "Autotransportes Lomaverde S.A. de C.V.",
+    "Juan Carlos Mejía Tovar", "Graciela Pineda Robles", "Servicio Mecánico Hermanos Treviño", "Fletes y Mudanzas Cerro Azul S.A. de C.V.",
+    "Arturo Villalobos Peña", "Norma Elizabeth Quiroz Salas", "Taller de Frenos La Garita", "Transportes Refrigerados del Bajío Norte S.A. de C.V.",
+    "Héctor Manuel Zamora Lugo", "Patricia Esquivel Montes", "Diésel y Suspensiones Ocampo", "Constructora Peñasco Alto S.A. de C.V.",
+    "Ernesto Galindo Rangel", "Silvia Arellano Durán", "Taller Industrial Mezquital", "Carga Pesada Los Altos de Jalpa S.A. de C.V.",
+    "Fernando Ruelas Cisneros", "Adriana Montoya Ledesma", "Mecánica Pesada San Isidro", "Autolíneas Valle de Tecozautla S.A. de C.V.",
+    "Raúl Ortega Barrientos", "Verónica Salgado Ponce", "Rectificaciones y Servicio Santa Lucía", "Agregados y Materiales Cañada Honda S.A. de C.V.",
+    "Gilberto Nava Echeverría", "Lorena Bautista Carrillo", "Taller Eléctrico Automotriz Ramos", "Transportes Ganaderos Llano Grande S.A. de C.V.",
+    "Óscar Iván Medrano Soto", "Claudia Ivonne Rivas Mata", "Servicio de Suspensión El Puente", "Logística Terrestre Sierra Gorda S.A. de C.V.",
+    "Alfredo Becerra Lozano", "Rosa María Ibáñez Pacheco", "Taller de Diferenciales Hidalgo", "Pipas y Acarreos La Joya S.A. de C.V."
+  ],
+  "calles": ["Av. de los Mezquites", "Calle Fresno", "Carretera Federal km 12", "Blvd. Industrial", "Calle Álamo", "Privada Encino", "Av. del Transporte", "Calle Sauce"],
+  "colonias": ["Centro", "Parque Industrial Norte", "Ejido San Pedro", "La Loma", "Valle Verde", "El Mirador"],
+  "contactos": ["Luis Alberto Serrano", "Mónica Fajardo", "Iván Cervantes", "Teresa Olvera", "Jorge Valdez", "Andrea Lucero", "Ricardo Ponce", "Sandra Trujillo"],
+  "proveedores": [
+    { "nombre": "Distribuidora de Refacciones Pesadas del Centro S.A. de C.V.", "condiciones": "Crédito a 30 días" },
+    { "nombre": "Mayoreo Diésel y Frenos de Occidente S.A. de C.V.", "condiciones": "Contado contra entrega" },
+    { "nombre": "Lubricantes y Filtros Industriales Valle Norte S.A. de C.V.", "condiciones": "Crédito a 30 días" },
+    { "nombre": "Suspensiones y Muelles del Golfo S.A. de C.V.", "condiciones": "Contado contra entrega" },
+    { "nombre": "Grupo Importador de Partes Eléctricas Automotrices S.A. de C.V.", "condiciones": "Crédito a 30 días" },
+    { "nombre": "Comercializadora de Transmisiones y Cardanes del Norte S.A. de C.V.", "condiciones": "Contado contra entrega" },
+    { "nombre": "Refaccionaria Mayorista Escape y Carrocería S.A. de C.V.", "condiciones": "Crédito a 30 días" },
+    { "nombre": "Almacén Regional de Herrajes y Rodamientos S.A. de C.V.", "condiciones": "Contado contra entrega" }
+  ],
+  "prospectos": [
+    "Transportes Mineros Cerro Prieto", "Acarreos y Volteos La Cantera", "Fletes Express Altiplano", "Gasera Regional Ruta Sur",
+    "Taller Diésel Los Pinos", "Distribuidora de Abarrotes Hermanos Lira", "Constructora Vía Corta", "Lechera del Valle Grande",
+    "Servicios Agrícolas El Surco", "Mudanzas Puerto Seco", "Transportes Escolares Nuevo Amanecer", "Recolección de Residuos Zona Norte",
+    "Embotelladora Manantial Azul", "Carga Refrigerada Polar Norte", "Grúas y Arrastres El Crucero", "Cementos y Block La Peña",
+    "Autobuses Suburbanos Ruta Verde", "Paquetería Terrestre Rápida del Bajío", "Taller de Remolques San Andrés", "Granjas Avícolas Los Encinos"
+  ],
+  "fiscal": {
+    "emisor": { "rfc": "CACX7605101P8", "nombre": "XOCHILT CASAS CHAVEZ", "regimen": "612", "codigoPostal": "36257" },
+    "receptores": [
+      { "rfc": "XIA190128J61", "nombre": "XENON INDUSTRIAL ARTICLES", "regimen": "601", "codigoPostal": "76343", "uso": "G03" },
+      { "rfc": "IIA040805DZ4", "nombre": "INDISTRIA ILUMINADORA DE ALMACENES", "regimen": "601", "codigoPostal": "62661", "uso": "G03" },
+      { "rfc": "URE180429TM6", "nombre": "UNIVERSIDAD ROBOTICA ESPAÑOLA", "regimen": "601", "codigoPostal": "86991", "uso": "G03" },
+      { "rfc": "EKU9003173C9", "nombre": "ESCUELA KEMPER URGATE", "regimen": "601", "codigoPostal": "42501", "uso": "G03" }
+    ]
+  }
+}

@@ -61,7 +61,8 @@ demo_cargar_manifiesto() {
   case "$(demo_json "$m" organizacion.preciosConImpuesto)" in true) M_PRECIOS=si;; *) M_PRECIOS=no;; esac
   M_SUC_CODIGO="$(demo_json "$m" sucursal.codigo)"; M_SUC_NOMBRE="$(demo_json "$m" sucursal.nombre)"
   M_DESDE="$(demo_json "$m" historial.desde)"; M_HASTA="$(demo_json "$m" historial.hasta)"
-  case "$M_ORG" in DEMO*) ;; *) demo_niega "la organización del manifiesto ('$M_ORG') no empieza con DEMO: no es un paquete de demostración.";; esac
+  # IT-588 (DEC-270): el paquete es de demostración por su manifiesto del generador, no por «DEMO» en los nombres.
+  [ -n "$M_ORG" ] && [ -n "$(demo_json "$m" versionGenerador)" ] || demo_niega "el manifiesto no es de un paquete de demostración (sin organización o sin versionGenerador)."
   u="$(python3 -I -c '
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))

@@ -12,6 +12,7 @@ namespace Plataforma.Pruebas.Integracion.Catalogo;
 /// IT-390 (OC-33): el tipo «concepto» (FR-CAT-017, BR-CAT-005, CP-CAT-53). Se vende y se cotiza sin existencias ni movimientos de inventario; los literales van escritos aquí (L4).
 /// Datos ficticios: ningún concepto, código, precio ni clave SAT real.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class TipoConceptoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     [Fact(Timeout = 120_000)]

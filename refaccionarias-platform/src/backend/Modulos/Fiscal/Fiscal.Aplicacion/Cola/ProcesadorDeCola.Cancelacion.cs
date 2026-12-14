@@ -152,9 +152,14 @@ public sealed partial class ProcesadorDeCola
 
         // El acuse, si consta cancelado y no llegó con la respuesta; tampoco con bloqueos.
         byte[]? acuse = resultado is ResultadoDeCancelacion.Cancelado k && !k.Acuse.IsEmpty ? k.Acuse.ToArray() : null;
-        if (resultado is ResultadoDeCancelacion.Cancelado && acuse is null && await protegido.DescargarAsync(c.Uuid, TipoDeArchivo.Acuse, cancelacion) is ResultadoDeDescarga.Archivo archivo)
+        if (resultado is ResultadoDeCancelacion.Cancelado && acuse is null)
         {
-            acuse = archivo.Bytes.ToArray();
+            // La descarga no lleva referencia: la llave se toma de la empresa del comprobante (IT-592).
+            using var empresa = Proveedores.CfdiExpress.EmpresaDeLaLlamada.Fijar(e.EmpresaId);
+            if (await protegido.DescargarAsync(c.Uuid, TipoDeArchivo.Acuse, cancelacion) is ResultadoDeDescarga.Archivo archivo)
+            {
+                acuse = archivo.Bytes.ToArray();
+            }
         }
 
         var duracion = (int)Math.Min(reloj0.ElapsedMilliseconds, int.MaxValue);

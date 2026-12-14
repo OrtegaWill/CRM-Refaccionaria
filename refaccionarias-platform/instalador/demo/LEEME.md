@@ -16,6 +16,9 @@ Variante del instalador que **envuelve** al real sin modificarlo (`instalador/{l
 - **Preparador (§6.4):** `demo/preparador/Plataforma.Herramientas.PreparadorDemo[.exe] preparar --manifiesto <archivo>` con la configuración del servicio; salida `0|2|3|4`; la tabla de contraseñas **solo por la salida estándar**. **Pendiente (fase B, tras IT-443):** el preparador real (`PreparadorDemo/Preparador.cs`, `Preparacion/**`); mientras tanto las pruebas usan `pruebas/preparador-simulado.sh` y un exe de prueba (Windows) con el mismo contrato (CP-DEMO-305 queda para la fase B).
 - Parámetros: ver `./instalar-demo.sh --ayuda`. Salida: `0` correcto, `2` uso, `3` se niega (no cambió nada), `1` falló un paso ya iniciado.
 
+## Facturación en el sandbox (IT-591, DEC-271)
+El instalador real, solo con la marca `tipo=demo`, agrega el adaptador de CFDI Express en ambiente `test` (Linux: complemento `/etc/systemd/system/<servicio>.service.d/fiscal-demo.conf`; Windows: variables en `Environment` del servicio) y reinicia si cambió; cualquier otra marca lo quita, igual que restablecer a limpia y desinstalar. Sin llave ni ruta de llave: el dueño la captura en Configuración fiscal → Proveedor. Pruebas: `instalador/pruebas/probar-modos-{linux.sh,windows.ps1}`. Guía: `docs/guia-prueba-facturacion.md`.
+
 ## Decisiones de diseño
 - La carga de la base usa `--restaurar-base` del instalador real (equivale a «vaciar y cargar con la cuenta de migrar» de §7.1, sin leer secretos). Consecuencia: el instalador real no ejecuta `primera-configuracion` ni emite contraseña o código; el filtro de salida es defensa adicional. Tampoco guarda `parametros-instalacion.env`: la protección distingue por `VERSION`.
 - Para reinstalar: `desinstalar.sh|ps1 --borrar-todo` y volver a instalar (la variante nunca instala encima).

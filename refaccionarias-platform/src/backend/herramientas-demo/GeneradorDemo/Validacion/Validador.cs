@@ -111,8 +111,11 @@ public static class Validador
 
         var sucursal = await Filas("SELECT BIN_TO_UUID(empresa_id), BIN_TO_UUID(id) FROM core_sucursal ORDER BY creado_en LIMIT 1", l => (G(l, 0), G(l, 1)));
         var documentos = await Filas(
-            "SELECT BIN_TO_UUID(id), folio, estado, total, impuestos, importe_pagado, a_credito, fecha_local, creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id) FROM ven_documento",
-            l => new DocumentoV(G(l, 0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetBoolean(6), DateOnly.FromDateTime(l.GetDateTime(7)), l.GetDateTime(8), G(l, 9), G(l, 10)));
+            "SELECT BIN_TO_UUID(d.id), d.folio, d.estado, d.total, d.impuestos, d.importe_pagado, d.a_credito, d.fecha_local, d.creado_en, BIN_TO_UUID(d.empresa_id), BIN_TO_UUID(d.sucursal_id), d.origen_tipo, " +
+            "COALESCE((SELECT SUM(a.importe - a.importe_reembolsado) FROM ven_anticipo_aplicacion a WHERE a.documento_id = d.id AND a.tipo = 'aplicacion'), 0), " +
+            "(SELECT o.estado FROM tal_orden o WHERE d.origen_tipo = 'tal.orden' AND o.id = d.origen_id) FROM ven_documento d",
+            l => new DocumentoV(G(l, 0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetBoolean(6), DateOnly.FromDateTime(l.GetDateTime(7)), l.GetDateTime(8), G(l, 9), G(l, 10),
+                l.IsDBNull(11) ? null : l.GetString(11), l.GetDecimal(12), l.IsDBNull(13) ? null : l.GetString(13)));
         var lineas = await Filas(
             "SELECT BIN_TO_UUID(l.id), BIN_TO_UUID(l.documento_id), l.base, COALESCE(i.monto, 0) FROM ven_documento_linea l " +
             "LEFT JOIN (SELECT linea_id, SUM(monto) AS monto FROM ven_documento_linea_impuesto GROUP BY linea_id) i ON i.linea_id = l.id",
@@ -141,9 +144,81 @@ public static class Validador
         var catalogosSat = await Filas(
             "SELECT v.catalogo, COUNT(*) FROM fis_catalogo_valor v JOIN fis_catalogo_version r ON r.id = v.version_id WHERE r.estado = 'vigente' GROUP BY v.catalogo ORDER BY v.catalogo",
             l => (l.GetString(0), l.GetInt32(1)));
+        // Taller (§2 bis): los escenarios que el historial alcanza a producir con sus días (todos con 20 o más); el consumo contra INV, siempre.
+        List<EscenarioDeTallerV>? escenarios = null;
+        if (desde is { } d0 && hasta is { } d1)
+        {
+            escenarios = [];
+            foreach (var (escenario, _, sql) in ReglasDeConsistencia.EscenariosDelTaller.Where(x => x.DiasMinimos <= d1.DayNumber - d0.DayNumber + 1))
+            {
+                escenarios.Add(new EscenarioDeTallerV(escenario, (await Filas(sql, l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
+            }
+        }
+
+        var consumos = await Filas(
+            "SELECT BIN_TO_UUID(l.id), l.cantidad_consumida, COALESCE(SUM(CASE WHEN r.sentido = 'entrega' THEN r.cantidad END), 0), COALESCE(SUM(CASE WHEN r.sentido = 'devolucion' THEN r.cantidad END), 0) " +
+            "FROM tal_orden_linea l LEFT JOIN tal_entrega_refaccion r ON r.orden_linea_id = l.id WHERE l.tipo = 'refaccion' GROUP BY l.id, l.cantidad_consumida",
+            l => new ConsumoDeTallerV(G(l, 0), l.GetDecimal(1), l.GetDecimal(2), l.GetDecimal(3)));
+        var entregas = await Filas(
+            "SELECT BIN_TO_UUID(r.id), r.sentido, r.cantidad, m.cantidad, m.sentido FROM tal_entrega_refaccion r LEFT JOIN inv_movimiento m ON m.id = r.movimiento_id",
+            l => new EntregaDeTallerV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), l.IsDBNull(4) ? null : l.GetInt32(4)));
+        // IT-588 (RC-16): toda columna de texto, salvo catálogos del SAT, XML timbrado, idempotencia y bitácora (copias de lo que ya se revisa).
+        var columnas = await Filas(
+            "SELECT c.table_name, c.column_name FROM information_schema.columns c JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name " +
+            "WHERE c.table_schema = DATABASE() AND t.table_type = 'BASE TABLE' AND c.data_type IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext') " +
+            "AND c.table_name NOT IN ('fis_catalogo_valor', 'fis_catalogo_version', 'fis_comprobante_xml', 'core_idempotencia', 'core_bitacora', 'fis_bitacora') ORDER BY c.table_name, c.ordinal_position",
+            l => (Tabla: l.GetString(0), Columna: l.GetString(1)));
+        var textos = new List<TextoRevisadoV>();
+        foreach (var (tabla, columna) in columnas)
+        {
+            var conMarca = (await Filas($"SELECT COUNT(*) FROM `{tabla}` WHERE REGEXP_LIKE(`{columna}`, '\\bDEMO\\b', 'c')", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
+            textos.Add(new TextoRevisadoV(tabla + "." + columna, conMarca));
+        }
+
+        // IT-588 (RC-17): las tablas de pantallas de Datos/pantallas.json; las de historial, solo con historial declarado.
+        var tablasDeModulos = new List<TablaDeModuloV>();
+        foreach (var (modulo, tabla) in TablasDePantallas(desde is not null && hasta is not null))
+        {
+            tablasDeModulos.Add(new TablaDeModuloV(modulo, tabla, (await Filas($"SELECT COUNT(*) FROM `{tabla}`", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
+        }
+
+        // IT-591 (RC-18): la facturación queda lista para el sandbox sin llave en la base (la captura el dueño en Configuración fiscal → Proveedor).
+        var emisorDeLaDemo = DatosDeLaDemo.Actual.Terceros.GetProperty("fiscal").GetProperty("emisor");
+        var emisores = await Filas("SELECT rfc, ambiente FROM fis_emisor", l => (Rfc: l.GetString(0), Ambiente: l.GetString(1)));
+        var codigos = await Filas("SELECT codigo_postal FROM fis_sucursal", l => l.GetString(0));
+        var credenciales = (await Filas("SELECT COUNT(*) FROM fis_credencial", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
+        var fiscalDeLaDemo = new List<FiscalDeLaDemoV>
+        {
+            new("emisor de pruebas del sandbox", emisores.Count != 1 || emisores[0].Rfc != emisorDeLaDemo.GetProperty("rfc").GetString()),
+            new("emisor en ambiente pruebas", emisores.Count != 1 || emisores[0].Ambiente != "pruebas"),
+            new("sin credencial del proveedor en la base", credenciales != 0),
+            new("sucursal con el código postal del emisor", codigos.Count == 0 || codigos.Any(c => c != emisorDeLaDemo.GetProperty("codigoPostal").GetString())),
+        };
+
         var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
         return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja,
-            CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat));
+            CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat),
+            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas, Textos: textos, TablasDeModulos: tablasDeModulos, FiscalDeLaDemo: fiscalDeLaDemo);
+    }
+
+    /// <summary>(módulo, tabla) que exige RC-17, de <c>Datos/pantallas.json</c>; los nombres solo admiten minúsculas, dígitos y guion bajo.</summary>
+    public static IReadOnlyList<(string Modulo, string Tabla)> TablasDePantallas(bool conHistorial)
+    {
+        using var documento = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Datos", "pantallas.json")));
+        var lista = new List<(string, string)>();
+        foreach (var m in documento.RootElement.GetProperty("exigidas").EnumerateArray())
+        {
+            var modulo = m.GetProperty("modulo").GetString()!;
+            foreach (var grupo in conHistorial ? new[] { "tablas", "historial" } : ["tablas"])
+            {
+                if (m.TryGetProperty(grupo, out var tablas))
+                {
+                    lista.AddRange(tablas.EnumerateArray().Select(t => t.GetString()!).Where(t => t.All(ch => ch is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_')).Select(t => (modulo, t)));
+                }
+            }
+        }
+
+        return lista;
     }
 }
 

@@ -125,9 +125,10 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         Assert.True(c["fin_abono"] >= 2 && c["fin_pago_proveedor"] >= 1 && c["com_documento_proveedor"] >= 2);
         Assert.True(c["crm_tarea"] >= HistorialReducido.Dias && c["crm_oportunidad"] >= 2 && c["crm_interaccion"] >= 3);
         Assert.True(c["inv_ajuste"] >= 2, "un ajuste, una merma y el del conteo");
-        Assert.InRange(c["ven_documento"], 10 * HistorialReducido.Dias, Historia.VentasPorDia * HistorialReducido.Dias);
+        // Las ventas del día y, desde §2 bis (DEC-269), los documentos de los cierres del taller (a lo más uno por día).
+        Assert.InRange(c["ven_documento"], 10 * HistorialReducido.Dias, (Historia.VentasPorDia + 1) * HistorialReducido.Dias);
         Assert.Equal(0, c["fis_comprobante"]);
-        Assert.Equal(0, c["tal_orden"]);
+        Assert.Equal(HistorialReducido.Dias, c["tal_orden"]); // §2 bis (DEC-269): una orden de taller por día
         Assert.Equal(0, h.CodigoValidar);
         var validacion = JsonElement.Parse(await File.ReadAllTextAsync(Path.Combine(h.SalidaA, "validacion.json")));
         Assert.Equal(0, validacion.GetProperty("violaciones").GetInt32());
