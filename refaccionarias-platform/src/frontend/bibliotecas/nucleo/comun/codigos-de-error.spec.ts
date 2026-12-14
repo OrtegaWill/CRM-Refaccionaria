@@ -251,9 +251,12 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'fis.documento.cancelado',
   'fis.documento.credito_no_habilitado',
   'fis.documento.devuelto_por_completo',
+  'fis.documento.en_factura_global',
   'fis.documento.moneda_no_admitida',
+  'fis.documento.otro_cliente',
   'fis.documento.pendiente_de_cobro',
   'fis.emisor.incompleto',
+  'fis.forma_pago.distinta',
   'fis.forma_pago.requerida',
   'fis.nota_credito.en_espera',
   'fis.nota_credito.ya_reintentada',
@@ -452,6 +455,9 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'ven.saldo_favor.cliente_no_identificado',
   'ven.saldo_favor.insuficiente',
   'ven.saldo_favor.modulo_no_disponible',
+  'ven.unidad.inactiva',
+  'ven.unidad.no_es_del_cliente',
+  'ven.unidad.requerida',
 ];
 
 /** Mapas que el frontend usa por módulo, con los de los dos módulos de CORE y SYN. */
@@ -486,9 +492,9 @@ function textoDe(codigo: string): string | undefined {
 }
 
 describe('P-19: todo código de error del contrato tiene mensaje en español', () => {
-  it('la lista del contrato no se achica sin querer (425 códigos únicos)', () => {
+  it('la lista del contrato no se achica sin querer (431 códigos únicos)', () => {
     expect(new Set(CODIGOS_DEL_SERVIDOR).size).toBe(CODIGOS_DEL_SERVIDOR.length);
-    expect(CODIGOS_DEL_SERVIDOR.length).toBe(425);
+    expect(CODIGOS_DEL_SERVIDOR.length).toBe(431);
   });
 
   it('los códigos sin texto, todos juntos (la lista debe quedar vacía)', () => {

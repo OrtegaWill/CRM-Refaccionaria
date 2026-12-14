@@ -139,6 +139,11 @@ export interface CondicionDeCliente {
   /** Porcentaje (DEC-116, decisión 11). */
   readonly descuentoTope: number | null;
   readonly vendedorId: string | null;
+  /**
+   * El cliente exige la unidad en cada venta (SPEC-VEN-004, BR-VEN-014). Al guardar, omitirlo conserva la marca: solo
+   * `true` o `false` explícitos la cambian (IT-598 D2).
+   */
+  readonly exigeUnidad?: boolean;
   readonly version: number;
 }
 

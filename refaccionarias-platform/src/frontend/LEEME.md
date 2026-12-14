@@ -433,3 +433,12 @@ Si se publica una versión mientras una pestaña sigue abierta, los fragmentos v
 Todos los recorridos comprueban, en cada captura (`sinBotonesTapados` en `navegador/lib.mjs`), que ningún botón visible quede fuera de la ventana por los lados ni tapado a 1280×720. Una columna de acciones cortada se corrige con el `peso` de la columna (la fila es de alto fijo: no se parte en renglones).
 
 **Corte de red con archivo (IT-054).** El guion de automotriz corta la respuesta con el protocolo del navegador (`Fetch.failRequest` en la etapa de respuesta): el servidor recibe la carga completa y la respuesta se pierde. No uses `route.fetch` para eso: Playwright no reenvía el contenido de los archivos de un formulario y el «reintento» daría un 422 falso. El reintento con la misma clave y otro `boundary` recibe lo guardado (el filtro de idempotencia resume el multiparte con el separador sustituido; `IdempotenciaMiddleware.Resumir`). El panel de recibir mercancía usa `tabla-recibiendo` y el de devolución `tabla-devolucion` para no desplazarse de lado a 1280 px.
+
+## La aplicación abre sin el servidor (IT-615; SPEC-SYN-005 T-01, ADR-015 punto 6)
+
+- `aplicacion/public/sw.js` es un trabajador de servicio escrito a mano (sin `@angular/service-worker`). `npm run build` corre al final `herramientas/precarga.mjs`, que escribe `precarga.json` (todos los archivos de la salida, también los de carga diferida, y la huella del contenido) y sella `sw.js` con esa huella.
+- Al instalar guarda la lista completa o nada en la caché `aplicacion-<huella>`; al activar borra las anteriores. Una versión nueva entra cuando se cierran todas las pestañas (sin `skipWaiting`).
+- Navegación: primero la red; si falla, tarda más de 5 s o responde 5xx, el `index.html` guardado. Archivos de la lista: primero la caché. Nunca toca `/api`, escrituras ni otros orígenes, y no guarda nada en ejecución. `banderas.json` no se guarda: sin servidor valen las banderas compiladas.
+- `main.ts` lo registra fuera de modo desarrollo, al terminar de cargar; si falla, la aplicación arranca igual.
+- **Requisito:** el navegador solo lo instala con HTTPS y certificado confiable, o en `localhost`. Sin eso la aplicación funciona igual, pero no abre sin el servidor.
+- Fuera de esta parte: ofrecer «entrar en emergencia», detectar el servidor caído, cambiar la dirección de la API y la sesión de emergencia.
