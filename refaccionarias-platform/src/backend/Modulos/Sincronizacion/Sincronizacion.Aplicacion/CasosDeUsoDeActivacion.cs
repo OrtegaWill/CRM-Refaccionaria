@@ -63,7 +63,8 @@ public sealed class ActivarDispositivo(
     ICandadoPorClave candado,
     ISucursales sucursales,
     IReloj reloj,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores,
+    IEventos eventos)
 {
     public Task<Resultado<ResultadoDeActivacion>> EjecutarAsync(ComandoDeActivacion comando, CancellationToken cancelacion)
     {
@@ -161,6 +162,8 @@ public sealed class ActivarDispositivo(
             return null;
         }
 
+        // IT-609: la clave pública llega al central (syn.pc.actualizada, en la misma transacción que la activación).
+        await PcsEnElCentral.PublicarAsync(eventos, pc, ahora, ct);
         return new ActivacionDto(pc.Id, new SucursalActivadaDto(sucursal.Id, sucursal.Codigo, sucursal.Nombre), pc.Tipo);
     }
 }

@@ -96,6 +96,11 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, SuspenderVentaPorOrden>();
         servicios.AddScoped<IEmergenciaDeLaSucursal, EmergenciaDeLaSucursalEnSyn>();
 
+        // Modo emergencia B (IT-609): las PCs llegan al central (evento y línea base); el central emite el desafío de emergencia e implementa la identidad
+        // de la PC y la emergencia abierta que pide CORE para la sesión de emergencia.
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDePcs>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDePcs>();
+
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
         servicios.AddScoped<AplicacionEnCurso>();
