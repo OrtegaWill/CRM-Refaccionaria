@@ -20,7 +20,7 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 /// IT-610 (SPEC-SYN-005 §6 paso 4; ADR-015 punto 1; AC-V2-35): con la venta suspendida por <c>suspenderVenta</c>, las demás escrituras que crean o cobran un
 /// documento responden 409 <c>syn.emergencia.activa</c> sin efecto: <c>POST /pos/cobros</c>, el cierre técnico del taller (<c>POST /tal/ordenes/{id}/cerrar</c>),
 /// <c>POST /ven/documentos/{id}/aplicar-saldo-favor</c>, <c>POST /ven/devoluciones</c>, <c>POST /ven/documentos/{id}/cancelar</c>, <c>POST /ven/anticipos/{id}/aplicar</c>,
-/// <c>/devolver</c> y <c>POST /pos/reembolsos</c>.
+/// <c>/devolver</c>, <c>POST /pos/reembolsos</c> y <c>POST /tal/ordenes/{id}/pasar-a-credito</c>.
 /// El 409 no queda bajo la clave de idempotencia: al reabrir, la misma petición se aplica. Literales propios (L4); datos ficticios.
 /// </summary>
 public sealed class EmergenciaEnEscriturasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -212,5 +212,22 @@ public sealed class EmergenciaEnEscriturasPruebas(MySqlDesechable mysql) : Prueb
         var cancelada = await m.CancelarAutorizadaAsync(documento, version);
         Assert.True(cancelada.Estado is HttpStatusCode.OK or HttpStatusCode.Created, cancelada.Texto);
         Assert.Equal(1, await m.E.ContarAsync("ven_cancelacion"));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT610_5_AC_V2_35_con_la_venta_suspendida_pasar_a_credito_la_orden_responde_409_sin_cambiarla()
+    {
+        using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, new FallaDeTaller());
+        _ = await e.TiendaAsync();
+        var mundo = await EscenarioTaller.MundoAsync(e);
+        var entrega = await e.UsuarioConLimitesAsync("entrega6105", ["tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar"]);
+        var orden = (await mundo.AbiertaAsync()).Propiedad("id")!;
+        var version = await e.ConsultarEscalarAsync<int>($"SELECT version FROM tal_orden WHERE id = UUID_TO_BIN('{orden}')");
+
+        await SuspenderAsync(e);
+
+        var r = await e.ConClaveAsync(HttpMethod.Post, $"/api/v1/tal/ordenes/{orden}/pasar-a-credito", entrega, new { version, motivo = "Prueba" }, "emergencia-610-k");
+        Assert.True(r.Estado == HttpStatusCode.Conflict && r.Codigo == Codigo, r.Texto);
+        Assert.Equal(version, await e.ConsultarEscalarAsync<int>($"SELECT version FROM tal_orden WHERE id = UUID_TO_BIN('{orden}')"));
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
 using Plataforma.Taller.Aplicacion;
 using Plataforma.Taller.Contratos;
 using Plataforma.Taller.Dominio;
@@ -16,7 +17,7 @@ internal static class RutasDeEntrega
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         grupo.MapGet("/ordenes/{id:guid}/entrega", PrevioAsync).ConPermiso(PermisosDeTaller.OrdenConsultar);
-        grupo.MapPost("/ordenes/{id:guid}/pasar-a-credito", PasarACreditoAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/pasar-a-credito", PasarACreditoAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).SuspendibleEnEmergencia().Idempotente();
         grupo.MapPost("/ordenes/{id:guid}/entregar", EntregarAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).Idempotente();
 
         // OC-19b (IT-554): comprobante de entrega, garantías y reingreso de piezas después del cierre.
