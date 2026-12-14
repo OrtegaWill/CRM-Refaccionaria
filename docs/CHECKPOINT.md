@@ -1482,3 +1482,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 04:00: en curso IT-632 (conteos restantes) y fichas 630-631. 456: corrida cancelada, sin falla real.
 - 05:00: fusionado 437. Abierto 458 (IT-622). En curso IT-630, 631 (web) y 632.
 - 06:00: abiertos 459 (IT-630) y 460 (IT-631), revisados. IT-632 local, espera al 457.
+- 07:00: fusionado 447. 443 sin conflicto, 449 a Windows. Escribiendo fichas 633-634.
