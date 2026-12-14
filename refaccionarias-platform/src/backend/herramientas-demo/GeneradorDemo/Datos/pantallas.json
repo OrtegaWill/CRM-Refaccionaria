@@ -7,8 +7,8 @@
     { "modulo": "CAT", "tablas": ["cat_concepto", "cat_categoria", "cat_marca", "cat_unidad_medida", "cat_impuesto", "cat_lista_precio", "cat_precio"] },
     { "modulo": "AUT", "tablas": ["aut_version_catalogo", "aut_marca_vehiculo", "aut_modelo_vehiculo", "aut_aplicacion", "aut_vinculo_concepto"] },
     { "modulo": "INV", "tablas": ["inv_almacen", "inv_saldo", "inv_movimiento"], "historial": ["inv_ajuste", "inv_traspaso", "inv_conteo"] },
-    { "modulo": "COM", "historial": ["com_compra", "com_recepcion", "com_documento_proveedor"] },
-    { "modulo": "VEN", "historial": ["ven_documento", "ven_devolucion", "ven_cancelacion"] },
+    { "modulo": "COM", "historial": ["com_compra", "com_recepcion", "com_documento_proveedor", "com_requisicion", "com_cotizacion_proveedor", "com_orden"] },
+    { "modulo": "VEN", "historial": ["ven_documento", "ven_devolucion", "ven_cancelacion", "ven_cotizacion"] },
     { "modulo": "POS", "tablas": ["pos_caja"], "historial": ["pos_turno", "pos_corte", "pos_pago", "pos_movimiento_caja"] },
     { "modulo": "FIN", "tablas": ["fin_linea_credito"], "historial": ["fin_abono", "fin_pago_proveedor"] },
     { "modulo": "CRM", "tablas": ["crm_etapa"], "historial": ["crm_oportunidad", "crm_tarea", "crm_interaccion"] },
@@ -18,8 +18,6 @@
   "sinDatos": [
     { "modulo": "REP", "tabla": "rep_exportacion", "motivo": "Los reportes se calculan de VEN, INV, POS, COM y FIN (con datos); las exportaciones las pide el usuario desde la pantalla." },
     { "modulo": "FIS", "tabla": "fis_comprobante", "motivo": "Sin timbrado ni PAC en la demo (R9); el timbrado en sandbox es IT-591 (DEC-271)." },
-    { "modulo": "VEN", "tabla": "ven_cotizacion", "motivo": "El generador aún no recorre cotizaciones de mostrador (pendiente para una ficha siguiente)." },
-    { "modulo": "COM", "tabla": "com_orden", "motivo": "El historial compra directo (com_compra); requisiciones, órdenes y cotizaciones de proveedor quedan para una ficha siguiente." },
     { "modulo": "SYN", "tabla": "syn_enlace", "motivo": "Una sucursal sola: no hay enlace con servicios centrales ni otra sucursal." }
   ]
 }

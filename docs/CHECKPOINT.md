@@ -1445,3 +1445,5 @@ Reglas y criterios que deben conservarse al retomar:
 - 18:45: 418 y 420 fusionados (taller completo y demostración en main, 9e2119ee). Instalador 2026.12.13.1 en generación; falta CI de main en verde. 421 (partir grupo lento) en CI.
 - 19:00: instalador 2026.12.13.1 generado en ~/entrega-instalador/2026.12.13.1 (main 9e2119ee; 0 violaciones; no instalado aún). Faltan datos demo de cotizaciones de venta y órdenes de compra: pendiente de que Ortega decida si se completan y se regenera.
 - 20:30: fusionados 421 (grupo lento partido) y 422 (recorridos del taller). 423 (datos demo) marcando listo. Paquete F (IT-584+585) en curso.
+- 21:25: fusionado 423. IT-598 revisión ciclo 1 NO PASA (GET sin unidad), devuelta. 424 en corrección de prueba de esquema.
+- 22:00: fusionados 426 (guion demo E2). 427 (botón terminar trabajo, no está en el instalador 2026.12.13.1), 424 y 425 en CI. IT-586 pasa revisión, espera a 424. IT-596 en revisión. Pendiente de ficha: pantallas de cancelar mano de obra/actividad, corregir tramo, atender hallazgo y reingreso; `OrdenDetalle.acciones` sin terminarTrabajo (SPEC-TAL-003 §10).
