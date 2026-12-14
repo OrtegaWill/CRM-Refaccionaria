@@ -1460,3 +1460,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 06:00: fusionado 439. En CI 437, 438, 440-443. IT-614 revisado (PR 443). En curso IT-615 y 616. Pendiente de Ortega: permiso de angular.json para montar el portal.
 - 07:00: 445 revisado (PASA). En CI 437, 438, 440-445. En curso IT-617, 618, 619. Reserva: 609, 610 (esperan 440).
 - 08:00: fusionado 438. 445 cerrado y sustituido por 446 (detector de secretos, valor de prueba). 442 a Windows. En curso IT-617, 618, 619.
+- 09:00: fusionado 441. 437 a Windows (corrida repetida). 447 (IT-619, PASA) abierto. En curso IT-617 y 618.
