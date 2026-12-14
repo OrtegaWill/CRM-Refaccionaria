@@ -108,8 +108,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `cat_importacion` | Importaciones realizadas y su resultado | E | E1 | construida (`cat/0001`) |
 | `cat_promocion` | Promociones con vigencia | E | V1 | planeado |
 | `cat_atributo_definicion`, `cat_atributo_valor` | Atributos configurables por categoría | E | V1 | planeado |
-| `cat_precio_sucursal` | Excepciones de precio por sucursal; las posee la sucursal y viajan por evento (SPEC-CAT-002 §4, DV2-10; SC-036) | S | V2 | planeado |
-| `cat_politica_precio_sucursal` | Límites de variación del precio de sucursal por lista y categoría; del central, por versión (SPEC-CAT-002 §4, DV2-11; SC-036) | E | V2 | planeado |
+| `cat_precio_sucursal` | Excepciones de precio por sucursal; las posee la sucursal y viajan por evento (SPEC-CAT-002 §4, DV2-10; SC-036) | S | V2 | construida (`cat/0006`, IT-596) |
+| `cat_politica_precio_sucursal` | Límites de variación del precio de sucursal por lista y categoría; del central, por versión (SPEC-CAT-002 §4, DV2-11; SC-036) | E | V2 | construida (`cat/0006`, IT-596) |
 
 ## INV
 
