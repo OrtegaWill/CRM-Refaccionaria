@@ -55,6 +55,12 @@ SPEC-SYN-001 y SPEC-SYN-002 §13. Servidor: `Sincronizacion.Api`, `.Aplicacion`,
 - Sucursal (`EmergenciaEnLaSucursal.cs`): `SuspenderVentaPorOrden` (idempotente por `emergencia_id`; con otra activa, `ya_suspendida_por_otra`; bitácora `emergencia_local`/`suspender_venta` con `solicitadaPor`). `EmergenciaDeLaSucursalEnSyn` implementa `IEmergenciaDeLaSucursal` (`Core.Contratos/EmergenciaDeLaSucursal.cs`); el filtro `.SuspendibleEnEmergencia()` está en `POST /pos/ventas` y `POST /ven/documentos` y responde 409 `syn.emergencia.activa` después del permiso; `IdempotenciaMiddleware` no guarda ese 409. Reabrir la venta: sin ruta (D6; las pruebas borran la fila).
 - Tablas `syn/0018`. Pruebas: `Central/EmergenciaPruebas.cs` y `EmergenciaEnLaSucursalPruebas.cs`.
 
+## Modo emergencia, parte B (IT-609, SPEC-SYN-005 §7 y §9; ADR-015 punto 6; ADR-016)
+- PCs al central (`PcsEnElCentral.cs`): `syn.pc.actualizada` v1 en la misma transacción que activar, suspender, reactivar o revocar (`ActivarDispositivo`, `CambiarEstadoDePc`); cuerpo `PcReplicada` (solo la clave pública). `AplicadorDePcs` guarda en el `syn_dispositivo` del central por id y `version` (`FOR UPDATE`; viejo o repetido: nada; sucursal ausente: `Falta`; cuerpo de otra sucursal: `OtraEmpresa`). Sin `creado_por` (los usuarios de la sucursal pueden no existir en el central). No hay renombrar. **Pendiente:** `SuspenderPcPorOrden`/`RevocarPcPorOrden` (`CambiosYOrdenesEnLaSucursal.cs`, fuera de la reserva) no publican: el central no ve esas PCs suspendidas hasta otro cambio.
+- Línea base `syn` (`LineaBaseDePcs.cs`): un bloque con las PCs no pendientes; carga con la misma regla; una fila de otra sucursal rechaza todo. Sin totales de conciliación. Sin relleno para sucursales ya enlazadas (D3).
+- `IdentidadDeEmergenciaEnSyn` implementa `IIdentidadDeEmergencia` (CORE): `VerificadorDePosesion` de siempre sobre la clave replicada + emergencia de la sucursal de la PC en estado `emergencia`; `SigueVigenteAsync` en cada uso (D6). `EmitirDesafioDeEmergencia`: sin PC activa con emergencia abierta, respuesta de PC no reconocida; si no, `EmitirDesafio` sobre `syn_desafio` del central (sin `syn/0019`). Sin rutas (D2).
+- Permisos `syn.emergencia.activar` (Gerente de sucursal) y `syn.emergencia.operar` (Cajero), alcance sucursal, ambos también al Administrador; excepción literal en `AC_IT053_4`.
+
 ## Contratos
 Ofrece `IEventos` (la bandeja de salida) y el verificador de dispositivo. `IEventos.PublicarAsync` NO devuelve la secuencia: ningún módulo la usa.
 
