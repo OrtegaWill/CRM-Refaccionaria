@@ -223,7 +223,8 @@ export class FueraDePolitica {
     void this.cargar();
   }
 
-  protected async cargar(): Promise<void> {
+  /** También la llama la pantalla cuando el alta se abrió desde su encabezado. */
+  async cargar(): Promise<void> {
     if (!this.puede()) return;
     const mia = ++this.consulta;
     this.cargando.set(true);

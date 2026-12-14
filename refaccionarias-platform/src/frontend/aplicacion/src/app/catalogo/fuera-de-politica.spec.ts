@@ -237,6 +237,19 @@ describe('Fuera de política en precios de sucursal (IT-622; SPEC-CAT-002 §5, �
     expect(m.el.textContent).toContain('FIC-909');
   });
 
+  it('«Nuevo precio de sucursal» del encabezado, en esta vista, relee la lista de fuera de política', async () => {
+    const m = await montar();
+    await conFuera(m, [RANGO]);
+    boton(m.el, 'Nuevo precio de sucursal')?.click();
+    await asentar(m.f);
+    boton(panel(), 'Cancelar')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(FUERA).flush(pagina([]));
+    m.ctl.expectNone((r) => r.url === PS && r.method === 'GET');
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('No hay precios de sucursal fuera de política');
+  });
+
   it('un error al listar se dice como error, con «Reintentar»', async () => {
     const m = await montar();
     irAFuera(m);

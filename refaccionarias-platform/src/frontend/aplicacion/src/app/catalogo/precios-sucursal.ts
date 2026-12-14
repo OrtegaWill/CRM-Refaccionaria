@@ -253,6 +253,7 @@ export class PreciosDeSucursal {
   /** Un intento por precio cancelado: repetir la misma cancelación reutiliza su clave. */
   private readonly cancelaciones = new Map<string, IntentoLogico>();
 
+  private readonly fuera = viewChild(FueraDePolitica);
   private readonly celdaEstado =
     viewChild<TemplateRef<{ $implicit: PrecioDeSucursal }>>('celdaEstado');
   private readonly celdaAcciones =
@@ -363,8 +364,14 @@ export class PreciosDeSucursal {
     };
     this.superposicion.abrirPanel<boolean, DatosDeFormularioDePrecioDeSucursal>(
       PrecioSucursalFormulario,
-      { titulo: 'Nuevo precio de sucursal', datos, releer: () => void this.cargar() },
+      { titulo: 'Nuevo precio de sucursal', datos, releer: () => void this.releer() },
     );
+  }
+
+  /** Relee la lista de la vista activa: el historial o la de fuera de política. */
+  private releer(): Promise<void> {
+    const fuera = this.fuera();
+    return this.verFuera() && fuera ? fuera.cargar() : this.cargar();
   }
 
   /** Cancela un precio programado (aún no vigente); queda en bitácora con el motivo. */
