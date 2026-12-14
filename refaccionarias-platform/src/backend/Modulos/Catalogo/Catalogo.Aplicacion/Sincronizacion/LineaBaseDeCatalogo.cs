@@ -10,9 +10,10 @@ namespace Plataforma.Catalogo.Aplicacion.Sincronizacion;
 
 /// <summary>
 /// Línea base de CAT (SPEC-SYN-002 §7.2 y §8.6 pasos 3 a 5; IT-524). <c>ExportarAsync</c> (sucursal) lee por la conexión de la operación, así que ve la lectura
-/// consistente que abre SYN, y entrega el catálogo de la empresa en bloques <c>{ formato, seccion: "cat", lista, empresaId, filas }</c> con las 13 listas y la forma
+/// consistente que abre SYN, y entrega el catálogo de la empresa en bloques <c>{ formato, seccion: "cat", lista, empresaId, filas }</c> con las 14 listas y la forma
 /// canónica de la versión (<see cref="CapturaDeCatalogo"/>): lo referido antes que quien lo refiere, y categorías y conceptos en orden topológico (el padre y el
-/// sustituto antes). <c>CargarAsync</c> (central) solo inserta lo que falta: repetir un bloque no cambia nada. Un bloque con una fila de otra empresa, o con un
+/// sustituto antes). Al final, solo aquí y nunca en la versión, <c>preciosSucursal</c> de la sucursal que exporta (IT-607); el central exige que cada fila sea de
+/// la sucursal autenticada. <c>CargarAsync</c> (central) solo inserta lo que falta: repetir un bloque no cambia nada. Un bloque con una fila de otra empresa, o con un
 /// identificador que en el central ya es de otra empresa, se rechaza completo (BR-CORE-001): lanza y SYN revierte toda la línea base.
 /// </summary>
 public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursales sucursales) : IExportadorDeLineaBase
@@ -28,9 +29,9 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
     public async IAsyncEnumerable<BloqueDeLineaBase> ExportarAsync(Guid empresaId, Guid sucursalId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancelacion)
     {
         var numero = 0;
-        foreach (var tabla in CapturaDeCatalogo.Tablas)
+        foreach (var tabla in CapturaDeCatalogo.TablasDeLineaBase)
         {
-            await foreach (var filas in LeerAsync(tabla, empresaId, cancelacion))
+            await foreach (var filas in LeerAsync(tabla, empresaId, sucursalId, cancelacion))
             {
                 yield return new BloqueDeLineaBase(Modulo, ++numero, Escribir(tabla, empresaId, filas));
             }
@@ -41,7 +42,7 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
     {
         ArgumentNullException.ThrowIfNull(bloque);
         ArgumentNullException.ThrowIfNull(contexto);
-        var (tabla, filas) = Leer(bloque.Contenido, contexto.EmpresaId);
+        var (tabla, filas) = Leer(bloque.Contenido, contexto.EmpresaId, contexto.SucursalId);
         if (filas.Count == 0)
         {
             return;
@@ -80,8 +81,8 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
     }
 
     /// <summary>
-    /// Totales de todo el historial (la línea base): filas de cada lista e importes de los precios, todos y los activos. No lleva costo ni margen (solo salen con
-    /// el permiso de costos). El catálogo no tiene día: la conciliación de un día o rango no trae totales de CAT.
+    /// Totales de todo el historial (la línea base): filas de cada lista e importes de los precios, todos y los activos, y el de los precios de la sucursal (IT-607).
+    /// No lleva costo ni margen (solo salen con el permiso de costos). El catálogo no tiene día: la conciliación de un día o rango no trae totales de CAT.
     /// </summary>
     public async Task<TotalesDeModulo> TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion)
     {
@@ -90,28 +91,31 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
         var empresa = todo ? (await sucursales.ListarTodasAsync(cancelacion)).FirstOrDefault(s => s.Id == sucursalId)?.EmpresaId : null;
         if (empresa is { } e)
         {
-            foreach (var tabla in CapturaDeCatalogo.Tablas)
+            foreach (var tabla in CapturaDeCatalogo.TablasDeLineaBase)
             {
-                totales["filas." + tabla.Lista] = await sql.ContarAsync($"SELECT COUNT(*) FROM {tabla.Tabla} WHERE empresa_id = @e", cancelacion, ("@e", e));
+                totales["filas." + tabla.Lista] = await sql.ContarAsync(
+                    $"SELECT COUNT(*) FROM {tabla.Tabla} WHERE empresa_id = @e" + (tabla.DeSucursal ? " AND sucursal_id = @s" : string.Empty), cancelacion, ("@e", e), ("@s", sucursalId));
             }
 
-            totales["importePrecios"] = await SumarAsync("SELECT COALESCE(SUM(importe), 0) FROM cat_precio WHERE empresa_id = @e", e, cancelacion);
-            totales["importePreciosActivos"] = await SumarAsync("SELECT COALESCE(SUM(importe), 0) FROM cat_precio WHERE empresa_id = @e AND estado = 'activo'", e, cancelacion);
+            totales["importePrecios"] = await SumarAsync("SELECT COALESCE(SUM(importe), 0) FROM cat_precio WHERE empresa_id = @e", e, sucursalId, cancelacion);
+            totales["importePreciosActivos"] = await SumarAsync("SELECT COALESCE(SUM(importe), 0) FROM cat_precio WHERE empresa_id = @e AND estado = 'activo'", e, sucursalId, cancelacion);
+            totales["importePreciosSucursal"] = await SumarAsync(
+                "SELECT COALESCE(SUM(importe), 0) FROM cat_precio_sucursal WHERE empresa_id = @e AND sucursal_id = @s", e, sucursalId, cancelacion);
         }
 
         return new TotalesDeModulo(Modulo, totales);
     }
 
-    private async Task<decimal> SumarAsync(string consulta, Guid empresaId, CancellationToken ct) =>
-        Convert.ToDecimal(await sql.EscalarAsync(consulta, ct, ("@e", empresaId)), CultureInfo.InvariantCulture);
+    private async Task<decimal> SumarAsync(string consulta, Guid empresaId, Guid sucursalId, CancellationToken ct) =>
+        Convert.ToDecimal(await sql.EscalarAsync(consulta, ct, ("@e", empresaId), ("@s", sucursalId)), CultureInfo.InvariantCulture);
 
     private static InvalidOperationException Rechazo(string motivo) => new("cat.linea_base.rechazada: " + motivo + ".");
 
     /// <summary>
     /// Las filas de la empresa en bloques. Las tablas que se apuntan a sí mismas (categorías y conceptos) se leen completas y salen en orden topológico; las demás se
-    /// paginan por identificador.
+    /// paginan por identificador. Las de sucursal, solo las de <paramref name="sucursalId"/>.
     /// </summary>
-    private async IAsyncEnumerable<object?[][]> LeerAsync(TablaCat tabla, Guid empresaId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    private async IAsyncEnumerable<object?[][]> LeerAsync(TablaCat tabla, Guid empresaId, Guid sucursalId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
         if (ReglasDelBloque.AutoReferencias.TryGetValue(tabla.Lista, out var columna))
         {
@@ -131,9 +135,9 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
         while (true)
         {
             var leidas = await sql.ListarAsync(
-                $"SELECT {columnas} FROM {tabla.Tabla} WHERE empresa_id = @e" + (desde is null ? string.Empty : " AND id > @k")
+                $"SELECT {columnas} FROM {tabla.Tabla} WHERE empresa_id = @e" + (tabla.DeSucursal ? " AND sucursal_id = @s" : string.Empty) + (desde is null ? string.Empty : " AND id > @k")
                 + $" ORDER BY id LIMIT {FilasPorBloque.ToString(CultureInfo.InvariantCulture)}",
-                l => CapturaDeCatalogo.Leer(l, tabla.Columnas), ct, ("@e", empresaId), ("@k", desde));
+                l => CapturaDeCatalogo.Leer(l, tabla.Columnas), ct, ("@e", empresaId), ("@s", sucursalId), ("@k", desde));
             if (leidas.Count > 0)
             {
                 yield return [.. leidas];
@@ -171,8 +175,11 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
         return Encoding.UTF8.GetString(memoria.ToArray());
     }
 
-    /// <summary>Lee y valida un bloque contra la empresa autenticada: formato, lista conocida, empresa del bloque y de cada fila, e identificadores sin repetir.</summary>
-    private static (TablaCat Tabla, List<object?[]> Filas) Leer(string contenido, Guid empresaId)
+    /// <summary>
+    /// Lee y valida un bloque contra la empresa y la sucursal autenticadas: formato, lista conocida, empresa del bloque y de cada fila, sucursal de cada fila en las
+    /// listas de sucursal (BR-CORE-001; IT-607), e identificadores sin repetir.
+    /// </summary>
+    private static (TablaCat Tabla, List<object?[]> Filas) Leer(string contenido, Guid empresaId, Guid sucursalId)
     {
         TablaCat? tabla;
         List<object?[]> filas;
@@ -181,7 +188,7 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
         {
             var raiz = JsonElement.Parse(contenido);
             tabla = raiz.GetProperty("formato").GetInt32() == CapturaDeCatalogo.Formato && raiz.GetProperty("seccion").GetString() == CapturaDeCatalogo.Seccion
-                ? CapturaDeCatalogo.Tablas.FirstOrDefault(t => t.Lista == raiz.GetProperty("lista").GetString())
+                ? CapturaDeCatalogo.TablasDeLineaBase.FirstOrDefault(t => t.Lista == raiz.GetProperty("lista").GetString())
                 : null;
             if (tabla is null)
             {
@@ -199,6 +206,11 @@ public sealed class LineaBaseDeCatalogo(ComandosSql sql, IReloj reloj, ISucursal
         if (empresaDelBloque != empresaId || filas.Any(f => (Guid)f[1]! != empresaId))
         {
             throw Rechazo("trae una fila de otra empresa");
+        }
+
+        if (tabla.DeSucursal && filas.Any(f => (Guid)f[2]! != sucursalId))
+        {
+            throw Rechazo("trae una fila de otra sucursal");
         }
 
         if (filas.GroupBy(f => (Guid)f[0]!).Any(g => g.Count() > 1))
