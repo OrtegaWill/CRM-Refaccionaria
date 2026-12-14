@@ -416,7 +416,12 @@ public sealed class AdministrarPreciosDeSucursal(
                     anterior is null ? null : new Dictionary<string, object?> { ["importe"] = anterior, ["precioSucursalId"] = abierto.Id },
                     new Dictionary<string, object?>
                     {
-                        ["importe"] = importe, ["sucursalId"] = sucursal, ["conceptoId"] = conceptoId, ["listaPrecioId"] = listaId, ["vigenteDesde"] = desde, ["motivo"] = motivo,
+                        ["importe"] = importe,
+                        ["sucursalId"] = sucursal,
+                        ["conceptoId"] = conceptoId,
+                        ["listaPrecioId"] = listaId,
+                        ["vigenteDesde"] = desde,
+                        ["motivo"] = motivo,
                     },
                     ct, autorizacionUsada);
                 await registro.EventoAsync(sesion, EventosDeCatalogo.PrecioSucursalCambiado, await RegistroCompletoAsync(sesion, id, anterior, ct), ct);
