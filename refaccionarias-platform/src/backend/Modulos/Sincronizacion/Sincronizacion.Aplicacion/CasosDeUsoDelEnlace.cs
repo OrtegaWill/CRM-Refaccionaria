@@ -201,15 +201,32 @@ public sealed class CambiarEstadoDelEnlace(IConexionOperacion operacion, IReloj 
     public Task<Resultado<EstadoDeEnlaceDto>> RevocarAsync(SesionDelPortal sesion, Guid enlaceId, CancellationToken cancelacion) =>
         CambiarAsync(sesion, enlaceId, "revocar", ReglasDelEnlace.Revocado, e => e != ReglasDelEnlace.Revocado, cancelacion);
 
+    /// <summary>Suspende el enlace vigente de la sucursal (ruta del portal; IT-623 movió aquí la búsqueda que hacía la ruta). Sin enlace vigente: 404.</summary>
+    public Task<Resultado<EstadoDeEnlaceDto>> SuspenderDeSucursalAsync(SesionDelPortal sesion, Guid sucursalId, CancellationToken cancelacion) =>
+        CambiarAsync(sesion, sucursalId, porSucursal: true, "suspender", ReglasDelEnlace.Suspendido, e => e == ReglasDelEnlace.Activo, cancelacion);
+
+    /// <summary>Revoca el enlace vigente de la sucursal (ruta del portal). Uno ya revocado no es vigente: 404.</summary>
+    public Task<Resultado<EstadoDeEnlaceDto>> RevocarDeSucursalAsync(SesionDelPortal sesion, Guid sucursalId, CancellationToken cancelacion) =>
+        CambiarAsync(sesion, sucursalId, porSucursal: true, "revocar", ReglasDelEnlace.Revocado, e => e != ReglasDelEnlace.Revocado, cancelacion);
+
     private Task<Resultado<EstadoDeEnlaceDto>> CambiarAsync(
-        SesionDelPortal sesion, Guid enlaceId, string accion, string nuevo, Func<string, bool> admite, CancellationToken cancelacion)
+        SesionDelPortal sesion, Guid enlaceId, string accion, string nuevo, Func<string, bool> admite, CancellationToken cancelacion) =>
+        CambiarAsync(sesion, enlaceId, porSucursal: false, accion, nuevo, admite, cancelacion);
+
+    private Task<Resultado<EstadoDeEnlaceDto>> CambiarAsync(
+        SesionDelPortal sesion, Guid id, bool porSucursal, string accion, string nuevo, Func<string, bool> admite, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         return operacion.EjecutarAsync(
             async ct =>
             {
                 var sql = new ComandosSql(operacion);
-                if (await SqlDelEnlace.DeEmpresaAsync(sql, sesion.EmpresaId, enlaceId, ct) is not { } fila)
+
+                // El enlace vigente de la sucursal, de la empresa del alcance (uno revocado ya no es vigente).
+                var enlaceId = porSucursal
+                    ? await sql.EscalarAsync("SELECT id FROM syn_sucursal_enlace WHERE sucursal_vigente = @s AND empresa_id = @e", ct, ("@s", id), ("@e", sesion.EmpresaId)) as Guid?
+                    : id;
+                if (enlaceId is not { } elegido || await SqlDelEnlace.DeEmpresaAsync(sql, sesion.EmpresaId, elegido, ct) is not { } fila)
                 {
                     return Resultado.Fallo<EstadoDeEnlaceDto>(ErroresSincronizacion.NoExiste("Enlace"));
                 }
