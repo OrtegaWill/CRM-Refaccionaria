@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
 using Plataforma.Ventas.Aplicacion;
+using Plataforma.Ventas.Dominio;
 
 namespace Plataforma.Ventas.Api;
 
@@ -16,10 +18,15 @@ internal static class RutasDeConsumos
     private const string ConsultarVentas = "rep.ventas.consultar";
 
     public static void Mapear(IEndpointRouteBuilder grupo) =>
-        grupo.MapGet("/consumos-por-unidad", ListarAsync).ConPermiso(ConsultarVentas).LecturaHistorica();
+        grupo.MapGet("/consumos-por-unidad", ListarAsync).ConSesion().LecturaHistorica(); // el permiso es de REP: lo comprueba la ruta, como GET /ven/documentos
 
-    private static async Task<IResult> ListarAsync(HttpContext http, ConsultarConsumosPorUnidad consulta, CancellationToken ct)
+    private static async Task<IResult> ListarAsync(HttpContext http, IPermisos permisos, ConsultarConsumosPorUnidad consulta, CancellationToken ct)
     {
+        if (!(await permisos.DeLaSesionAsync(ct)).Tiene(ConsultarVentas))
+        {
+            return RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, ErroresVentas.PermisoDenegado(ConsultarVentas));
+        }
+
         if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "clienteId", out var cliente)
             || !ParametrosDeConsulta.TryGuid(http, "unidadId", out var unidad))
         {
