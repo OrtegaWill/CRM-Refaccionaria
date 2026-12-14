@@ -139,3 +139,44 @@ public interface IOrdenDelCentral
 
     Task<ResultadoDeOrden> EjecutarAsync(OrdenDelCentral orden, CancellationToken cancelacion);
 }
+
+/// <summary>
+/// Un cambio que el central manda a una sucursal (SPEC-SYN-002 §8.8): el mismo sobre del evento con el <see cref="Cursor"/> del flujo de esa
+/// sucursal en lugar de época y secuencia. <see cref="SucursalId"/> es la sucursal destino; <see cref="Datos"/> es el cuerpo JSON.
+/// </summary>
+public sealed record SobreDeCambio(
+    Guid Id,
+    string Tipo,
+    int Version,
+    Guid OrganizacionId,
+    Guid EmpresaId,
+    Guid SucursalId,
+    long Cursor,
+    DateTimeOffset Ocurrio,
+    string Datos);
+
+/// <summary>
+/// Aplica en la sucursal un cambio que bajó del central (SPEC-SYN-002 §8.8; IT-584). Lo implementa el módulo dueño del dato y corre en la transacción
+/// que abre SYN, la misma en la que avanza el cursor: si no devuelve <c>Aplicado</c>, nada se guarda y el cursor no avanza. Debe ser idempotente:
+/// el mismo cambio (mismo <see cref="SobreDeCambio.Id"/>) aplicado dos veces deja lo mismo.
+/// </summary>
+public interface IAplicadorDeCambio
+{
+    /// <summary>Los tipos de cambio que aplica.</summary>
+    IReadOnlyList<string> Tipos { get; }
+
+    /// <summary>Las versiones del cuerpo que sabe aplicar.</summary>
+    IReadOnlyList<int> Versiones { get; }
+
+    Task<ResultadoDeAplicacion> AplicarAsync(SobreDeCambio cambio, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// En el central: registra un cambio para una sucursal destino (SPEC-SYN-002 §8.8; IT-584, D1). Corre en la transacción del que lo llama, así el cambio
+/// nace o se revierte con el hecho que lo produce. Devuelve el cursor asignado. La sucursal debe tener enlace con la empresa; si no, lanza
+/// <see cref="InvalidOperationException"/>.
+/// </summary>
+public interface IRegistroDeCambios
+{
+    Task<long> RegistrarAsync(Guid empresaId, Guid sucursalDestinoId, string tipo, int version, string datos, CancellationToken cancelacion);
+}
