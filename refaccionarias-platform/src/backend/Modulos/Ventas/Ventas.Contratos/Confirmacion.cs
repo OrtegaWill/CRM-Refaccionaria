@@ -15,7 +15,8 @@ public sealed record LineaDeVenta(
 /// <summary>
 /// Lo que POS ya validó forma por forma (VEN no conoce las formas de pago): <see cref="ImportePagado"/> es la suma entregada, <see cref="ImporteEnEfectivo"/> la parte en
 /// efectivo y <see cref="TurnoId"/> es opaco (sin llave foránea). Sin pagos (<c>POST /ven/documentos</c>), los tres valen cero y nulo.
-/// <see cref="AutorizacionId"/> es la autorización de excepciones de la raíz (DEC-137 punto 1).
+/// <see cref="AutorizacionId"/> es la autorización de excepciones de la raíz (DEC-137 punto 1). <see cref="UnidadId"/> es la unidad del cliente (SPEC-VEN-004; opcional salvo que el
+/// cliente la exija): VEN guarda su copia y no la hereda de la cotización de origen.
 /// </summary>
 public sealed record ConfirmarVentaComando(
     Guid DocumentoId,
@@ -29,7 +30,8 @@ public sealed record ConfirmarVentaComando(
     string? Observaciones,
     decimal ImportePagado,
     decimal ImporteEnEfectivo,
-    Guid? TurnoId);
+    Guid? TurnoId,
+    Guid? UnidadId = null);
 
 /// <summary>La cantidad efectivamente vendida de una línea (puede ser menor que la pedida) y su importe.</summary>
 public sealed record LineaConfirmada(Guid LineaId, decimal Cantidad, decimal Importe);
