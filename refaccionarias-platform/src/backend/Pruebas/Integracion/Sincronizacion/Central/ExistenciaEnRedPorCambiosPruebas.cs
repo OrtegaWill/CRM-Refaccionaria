@@ -61,9 +61,9 @@ public sealed class ExistenciaEnRedPorCambiosPruebas(MySqlDesechable mysql) : Pr
     {
         await using var p = await SucursalEnlazada.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         // El catálogo de una sucursal enlazada lo administra el central: el producto se siembra con el enlace apartado un momento (solo en la prueba).
-        await p.Sucursal.EjecutarAsync("UPDATE syn_enlace SET vigente = 0 WHERE vigente = 1");
+        await p.Sucursal.EjecutarAsync($"UPDATE syn_enlace SET estado = 'revocado' WHERE id = {Bin(p.EnlaceId)}");
         var (admin, _, producto) = await p.Sucursal.SembrarAsync("RED-617");
-        await p.Sucursal.EjecutarAsync($"UPDATE syn_enlace SET vigente = 1 WHERE id = {Bin(p.EnlaceId)}");
+        await p.Sucursal.EjecutarAsync($"UPDATE syn_enlace SET estado = 'enlazado' WHERE id = {Bin(p.EnlaceId)}");
         var otras = await OtrasSucursalesAsync(p.Central);
         var (_, tokenA, servidorA) = await p.Central.EnlaceConTokenAsync(A);
         using var _a = servidorA;
@@ -103,7 +103,7 @@ public sealed class ExistenciaEnRedPorCambiosPruebas(MySqlDesechable mysql) : Pr
         var sucursal = Assert.Single(r.Cuerpo.GetProperty("sucursales").EnumerateArray());
         Assert.Equal(A.ToString(), sucursal.GetProperty("sucursalId").GetString());
         Assert.Equal(Corte, sucursal.GetProperty("fechaCorte").GetDateTimeOffset());
-        Assert.Equal(4m, sucursal.GetProperty("disponible").GetDecimal());
+        Assert.True(sucursal.GetProperty("hayExistencia").GetBoolean()); // la cantidad pide otro permiso; la base ya mostró 4
         foreach (var o in otras)
         {
             o.Dispose();
