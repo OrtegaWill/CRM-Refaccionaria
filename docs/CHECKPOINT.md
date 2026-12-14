@@ -1477,3 +1477,8 @@ Reglas y criterios que deben conservarse al retomar:
 - 23:00: IT-628 PASA (PR 456). Pendiente menor: señal durante limpieza por error normal (comun.sh:282). En contenedor local falla §5.1 de probar-existente también en main (revisar si aparece en CI).
 - 00:00: 447 y 448 a Windows. 443: cae AC_IT028 (conteo inestable), reintento; IT-629 lo corrige junto con IT376.
 - 01:00: 453 cae en AC_IT053_4 (falta la excepción de los permisos de emergencia); en corrección. 437/447/448/452 en Windows.
+- 02:00: fusionado 452. 443, 454 y 456 a Windows. En curso IT-626.
+- 03:00: IT-626 PASA (local en iter/IT-626, sobre IT-609; PR al fusionar 453). Falta su línea en LEEME de SYN.
+- 04:00: en curso IT-632 (conteos restantes) y fichas 630-631. 456: corrida cancelada, sin falla real.
+- 05:00: fusionado 437. Abierto 458 (IT-622). En curso IT-630, 631 (web) y 632.
+- 06:00: abiertos 459 (IT-630) y 460 (IT-631), revisados. IT-632 local, espera al 457.
