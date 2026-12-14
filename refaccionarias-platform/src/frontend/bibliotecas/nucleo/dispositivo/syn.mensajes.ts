@@ -2,6 +2,8 @@
 export const MENSAJES_SYN: Readonly<Record<string, string>> = {
   'syn.activacion.no_valida':
     'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos.',
+  'syn.dato.lo_administra_el_central':
+    'Este dato lo administra la oficina central: cámbialo desde allá. Aquí solo se consulta.',
   'syn.datos_invalidos': 'Revisa los datos: alguno no es válido.',
   'syn.desafio.demasiados_intentos':
     'Se pidieron demasiados desafíos sin contestar desde este origen. Espera 15 minutos.',

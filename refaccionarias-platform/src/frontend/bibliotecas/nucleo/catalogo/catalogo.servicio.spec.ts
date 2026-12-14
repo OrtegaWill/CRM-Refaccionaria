@@ -150,4 +150,60 @@ describe('CatalogoServicio: rutas y cuerpos de SPEC-CAT-001 §5.1 (IT-024)', () 
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.mensaje).toContain('traslapa');
   });
+  it('IT-600 SPEC-CAT-002 §5: política por PUT con version y precios de sucursal sin sucursalId', async () => {
+    void api.listarPoliticasDeSucursal({ pagina: 1, tamano: 50, listaPrecioId: 'lista-9' });
+    ctl
+      .expectOne(`${BASE}/politicas-precio-sucursal?pagina=1&tamano=50&listaPrecioId=lista-9`)
+      .flush({});
+    void api.fijarPoliticaDeSucursal(
+      { listaPrecioId: 'lista-9', variacionMaxPct: 7.5, version: 4 },
+      K,
+    );
+    const put = ctl.expectOne(`${BASE}/politicas-precio-sucursal`);
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({
+      listaPrecioId: 'lista-9',
+      variacionMaxPct: 7.5,
+      version: 4,
+    });
+    expect(put.request.headers.get('Idempotency-Key')).toBe(K);
+    put.flush({});
+
+    void api.listarPreciosDeSucursal({ pagina: 2, tamano: 25, conceptoId: 'conc-3' });
+    ctl.expectOne(`${BASE}/precios-sucursal?pagina=2&tamano=25&conceptoId=conc-3`).flush({});
+    void api.crearPrecioDeSucursal(
+      {
+        conceptoId: 'conc-3',
+        listaPrecioId: 'lista-9',
+        importe: 95.5,
+        motivo: 'competencia local',
+      },
+      K,
+    );
+    const post = ctl.expectOne(`${BASE}/precios-sucursal`);
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({
+      conceptoId: 'conc-3',
+      listaPrecioId: 'lista-9',
+      importe: 95.5,
+      motivo: 'competencia local',
+    });
+    expect(post.request.headers.get('Idempotency-Key')).toBe(K);
+    post.flush({});
+    void api.cancelarPrecioDeSucursal('ps-7', 'capturado por error', K);
+    const can = ctl.expectOne(`${BASE}/precios-sucursal/ps-7/cancelar`);
+    expect(can.request.body).toEqual({ motivo: 'capturado por error' });
+    expect(can.request.headers.get('Idempotency-Key')).toBe(K);
+    can.flush({});
+  });
+
+  it('IT-600: el 409 syn.dato.lo_administra_el_central de la política se explica en español', async () => {
+    const r = api.fijarPoliticaDeSucursal({ listaPrecioId: 'lista-9', variacionMinPct: -5 }, K);
+    ctl
+      .expectOne(`${BASE}/politicas-precio-sucursal`)
+      .flush({ codigo: 'syn.dato.lo_administra_el_central' }, { status: 409, statusText: 'x' });
+    const v = await r;
+    expect(v.ok).toBe(false);
+    if (!v.ok) expect(v.error.mensaje).toContain('oficina central');
+  });
 });
