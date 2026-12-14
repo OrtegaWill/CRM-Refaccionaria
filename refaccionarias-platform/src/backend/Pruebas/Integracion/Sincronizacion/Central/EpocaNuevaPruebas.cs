@@ -209,6 +209,35 @@ public sealed class EpocaNuevaPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_enlace WHERE envio_detenido = 'epoca'"));
     }
 
+    [Fact(Timeout = 180_000)]
+    public async Task IT618_la_confirmacion_de_un_lote_de_la_epoca_vieja_que_llega_despues_de_nueva_epoca_no_toca_la_epoca_nueva()
+    {
+        await using var e = await SucursalEnlazada.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await e.EventosAsync(1, 3, porOperacion: 1);
+        var puerta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        e.Red.Retraso = puerta;
+
+        // Barrera: el lote de la época 1 ya está armado y la llamada espera en la red; mientras tanto se restaura y corre nueva-epoca.
+        var vuelta = e.VueltaAsync();
+        await e.Red.EnLaPuerta.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        var r = await e.EnAlcanceAsync(p => p.GetRequiredService<AbrirEpocaNueva>().EjecutarAsync(null, CancellationToken.None));
+        Assert.Equal(3, r.Renumerados);
+        puerta.SetResult();
+        Assert.Equal(VueltaDelEnlace.Enviada, await vuelta);
+
+        // El central confirmó 3 de la época 1: la sucursal no lo anota en la época 2 ni marca nada enviado.
+        Assert.Equal(3, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_bandeja_entrada"));
+        Assert.Equal(0, await e.EnSucursalAsync("SELECT recibido_hasta FROM syn_enlace WHERE vigente = 1"));
+        Assert.Equal(3, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_bandeja_salida WHERE epoca = 2 AND estado = 'pendiente'"));
+
+        // La vuelta siguiente sube la época 2 desde 1: el central la adopta y confirma los ya recibidos sin duplicarlos.
+        Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
+        Assert.Equal(2, await e.EnCentralAsync("SELECT epoca FROM syn_sucursal_enlace"));
+        Assert.Equal(3, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_bandeja_entrada"));
+        Assert.Equal(3, await e.EnSucursalAsync("SELECT recibido_hasta FROM syn_enlace WHERE vigente = 1"));
+        Assert.Equal(0, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_bandeja_salida WHERE estado = 'pendiente'"));
+    }
+
     private static Action<WebApplicationBuilder> Entorno(string cadena) => constructor =>
     {
         constructor.Environment.EnvironmentName = "Production";
