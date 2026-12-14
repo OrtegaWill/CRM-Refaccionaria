@@ -57,6 +57,7 @@ public sealed class SincronizacionModulo : IModulo
 
         // Escritura cerrada (IT-511, SPEC-SYN-002 §5): CORE y CAT preguntan si el central administra los datos de empresa.
         servicios.AddScoped<IPropiedadDeLosDatos, PropiedadDeLosDatos>();
+        servicios.AddScoped<IConteoDePcs, ConteoDePcs>();
         servicios.AddHostedService<TareaDeEnvio>();
 
         // Línea base «adoptar» y conciliación diaria (SYN-04, IT-430): el central usa LineaBaseEnElCentral y RecibirConciliacion; la sucursal, el resto.

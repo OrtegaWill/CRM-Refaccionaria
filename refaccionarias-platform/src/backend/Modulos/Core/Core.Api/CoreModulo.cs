@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
+using Plataforma.Core.Aplicacion.Licencias;
 using Plataforma.Core.Aplicacion.Sincronizacion;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
@@ -133,6 +134,13 @@ public sealed class CoreModulo : IModulo
         servicios.AddHostedService<TareaDePurgaDeAvisos>();
         servicios.AddScoped<ConsultarEstadoDeRespaldo>();
 
+        // Licencias (SPEC-SYN-004 §8 y §9.3, IT-599): instalar, comprobar y consultar; el reloj se lee también en una tarea periódica.
+        servicios.AddOptions<OpcionesDeLicencia>().Bind(configuracion.GetSection(OpcionesDeLicencia.Seccion));
+        servicios.TryAddSingleton<IRelojMonotonico, RelojMonotonicoDelProceso>();
+        servicios.AddScoped<InstalarLicencia>();
+        servicios.AddScoped<ConsultarLicencia>();
+        servicios.AddHostedService<TareaDeRelojDeLicencia>();
+
         // Un solo limitador para todo el servidor: el tope de rechazos es por terminal, no por petición (IT-005, m1).
         servicios.AddSingleton<LimitadorDeRechazos>();
     }
@@ -152,6 +160,7 @@ public sealed class CoreModulo : IModulo
         RutasTransversales.Mapear(grupo);
         RutasDeAvisos.Mapear(grupo);
         RutasDeInstalacion.Mapear(grupo);
+        RutasDeLicencia.Mapear(grupo);
     }
 
     /// <summary>
