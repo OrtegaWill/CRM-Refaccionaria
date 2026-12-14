@@ -49,6 +49,12 @@ _CORE_AP = "ABC" + _CORE_DP
 _FUERA_DE_MODULOS = ["Reportes", "Core", "Sincronizacion", "Transversales", "Anfitrion", "Base", "Migraciones", "Datos",
                      "Ventas", "Caja", "Finanzas", "Inventarios", "Compras", "Fiscal", "Automotriz", "Terceros", "Taller", "Verificacion"]
 
+# IT-587: «inventario y compras» (335 pruebas, hasta 64 min) se parte en dos de tamaño parecido por número de pruebas.
+# Estas clases de Inventarios (existencia en red, solicitudes y traspasos) van con Compras; las demás, también las
+# nuevas, caen solas en «inventarios».
+_RED = [f"Inventarios.{c}Pruebas." for c in ["CierreRed", "RecepcionRed", "SolicitudesRed", "SolicitudesSinRespuesta",
+                                             "SucursalesRed", "TraspasosRed"]]
+
 # Mismo orden y mismos filtros que la matriz anterior de backend.yml, salvo «taller» y «verificacion», sacados de «modulos» (IT-579)
 # (C8 de IT-413 lo comprueba).
 GRUPOS = [
@@ -61,7 +67,8 @@ GRUPOS = [
     ("ventas", f"{I}Ventas."),
     ("caja", f"{I}Caja."),
     ("finanzas", f"{I}Finanzas."),
-    ("inventario y compras", f"{I}Inventarios.|{I}Compras."),
+    ("inventarios", f"{I}Inventarios.&" + "&".join(f"{NO}{c}" for c in _RED)),
+    ("compras y red", f"{I}Compras.|" + "|".join(f"{I}{c}" for c in _RED)),
     ("reportes", f"{I}Reportes."),
     ("fiscal", f"{I}Fiscal."),
     ("automotriz y terceros", f"{I}Automotriz.|{I}Terceros."),
@@ -88,7 +95,7 @@ CONTADORES = "|".join(f"FullyQualifiedName~{c}" for c in [
 
 GRUPO_DE_MODULO = {
     "Core": TODOS, "Sincronizacion": "sincronizacion", "Ventas": "ventas", "Caja": "caja", "Finanzas": "finanzas",
-    "Inventarios": "inventario y compras", "Compras": "inventario y compras", "Reportes": "reportes",
+    "Inventarios": ["inventarios", "compras y red"], "Compras": "compras y red", "Reportes": "reportes",
     "Fiscal": "fiscal", "Automotriz": "automotriz y terceros", "Terceros": "automotriz y terceros",
     "Catalogo": "modulos", "Crm": "modulos", "Taller": "taller",
 }
@@ -101,8 +108,8 @@ GRUPO_DE_CARPETA_DE_PRUEBAS = {
     "Core": ["core a-c", "core d-p", "core r-z"], "Sincronizacion": ["sincronizacion"],
     "Transversales": ["transversales"], "Anfitrion": ["transversales"],
     "Migraciones": ["migraciones y datos"], "Datos": ["migraciones y datos"],
-    "Ventas": ["ventas"], "Caja": ["caja"], "Finanzas": ["finanzas"], "Inventarios": ["inventario y compras"],
-    "Compras": ["inventario y compras"], "Reportes": ["reportes"], "Fiscal": ["fiscal"],
+    "Ventas": ["ventas"], "Caja": ["caja"], "Finanzas": ["finanzas"], "Inventarios": ["inventarios", "compras y red"],
+    "Compras": ["compras y red"], "Reportes": ["reportes"], "Fiscal": ["fiscal"],
     "Automotriz": ["automotriz y terceros"], "Terceros": ["automotriz y terceros"],
     "Catalogo": ["modulos"], "Crm": ["modulos"], "Taller": ["taller"], "Rendimiento": ["modulos"],
     "Verificacion": ["verificacion"],
@@ -163,7 +170,7 @@ def grupos_de_modulo(modulo, deps):
         x = GRUPO_DE_MODULO.get(m, "modulos")  # un módulo nuevo entra en «modulos» (L41)
         if x == TODOS:
             return {TODOS}
-        g.add(x)
+        g.update(x if isinstance(x, list) else [x])  # un módulo puede repartirse en varios grupos (IT-587)
     if USAR_CONSUMIDORES:
         for m in dependientes(modulo, deps) | {modulo}:
             g |= CONSUMIDORES_POR_TABLA.get(m, set())
