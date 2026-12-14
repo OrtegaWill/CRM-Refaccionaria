@@ -27,6 +27,8 @@ public sealed class PresupuestosPorSeguir(ComandosSql sql, IZonaDeLaSucursal zon
 
     public string PermisoVerTodos => PermisosDeTaller.OrdenConsultarTodas;
 
+    public bool CreaTareaPorVencer => false;
+
     private static DateTime Dia(DateOnly d) => d.ToDateTime(TimeOnly.MinValue);
 
     private static DocumentoPorSeguir Leer(DbDataReader l, DateOnly? hoy)
@@ -193,6 +195,8 @@ public sealed class RecomendacionesPorSeguir(ComandosSql sql, IConfiguracionDeEm
     public string PermisoRequerido => PermisosDeTaller.PresupuestoElaborar;
 
     public string PermisoVerTodos => PermisosDeTaller.OrdenConsultarTodas;
+
+    public bool CreaTareaPorVencer => false;
 
     private static List<(string, object?)> Parametros(AlcanceDeSeguimiento alcance) => [("@e", alcance.EmpresaId), ("@s", alcance.SucursalId)];
 

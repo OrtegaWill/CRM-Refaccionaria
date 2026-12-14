@@ -116,6 +116,12 @@ Tras actualizar una instalación anterior (sin marca), ejecutar `comando.sh carg
 
 `demo/instalar-demo.sh|ps1` es el modo 3 y conserva su interfaz. Pruebas: `pruebas/probar-modos-linux.sh` y `pruebas/probar-modos-windows.ps1`.
 
+## Banderas de la demo (IT-589, DEC-269 y DEC-270)
+
+Solo una instalación cuya marca es `tipo=demo` tiene `<carpeta>/wwwroot/banderas.json` (`{"banderas":{"taller":true,"fis":true}}`): la aplicación web lo lee
+al arrancar y muestra taller y facturación; los permisos los sigue aplicando el servidor. `instalar` lo escribe o lo quita según la marca en cada corrida
+(instalar, reinstalar, actualizar, restaurar) y `restablecer-limpia` lo quita. Sin el archivo valen las banderas compiladas.
+
 ## Restablecer una instalación demo a limpia (IT-487, DEC-257)
 `restablecer-limpia.sh` (Windows `restablecer-limpia.ps1`, desde la carpeta del paquete, como administrador; `--carpeta` indica la instalación) convierte una
 instalación **demo** en productiva **sin convertir datos: los borra**. Barreras: (1) solo si la marca de la instalación es `tipo=demo` (productiva, sin marca o

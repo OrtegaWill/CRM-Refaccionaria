@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Plataforma.Fiscal.Aplicacion.Cola;
 
 namespace Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
@@ -34,7 +35,7 @@ public sealed record RecursoDelProveedor(
         DateTimeOffset? canceladoEn = Texto(cancelacion, "cancelledAt") is { } fecha
             && DateTimeOffset.TryParse(fecha, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var en) ? en : null;
         return new RecursoDelProveedor(
-            id, estado, livemode, Texto(e, "serie"), Texto(e, "folio"), receptor, total, conciliacion, Texto(e, "uuid"),
+            id, estado, livemode, Texto(e, "serie"), Texto(e, "folioText"), receptor, total, conciliacion, Texto(e, "uuid"),
             Texto(archivos, "xmlUrl"), Texto(cancelacion, "acuseUrl"), Texto(falla, "code"), Texto(falla, "detail"), canceladoEn);
     }
 
@@ -67,8 +68,11 @@ public sealed record RecursoDelProveedor(
             : null;
 }
 
-/// <summary>El error del proveedor (<c>error.code</c>, <c>subcode</c>, <c>detail</c>; R2, R6). La forma del sobre es pendiente de dato: lo que falte queda nulo.</summary>
-public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string? Detalle, string? SatStatus, string? SatMessage)
+/// <summary>
+/// El error del proveedor (R2, R6): <c>application/problem+json</c> en la raíz con <c>code</c>, <c>subcode</c>, <c>detail</c> y, en la validación, <c>errors [{path, message}]</c> (visto en el
+/// sandbox, IT-592). Si <c>detail</c> viene vacío, el detalle son los campos señalados. Lo que falte queda nulo.
+/// </summary>
+public sealed partial record ErrorDelProveedor(string? Codigo, string? Subcodigo, string? Detalle, string? SatStatus, string? SatMessage)
 {
     public static ErrorDelProveedor Leer(string? cuerpo)
     {
@@ -79,16 +83,43 @@ public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string
 
         try
         {
-            var raiz = JsonElement.Parse(cuerpo);
-            var e = raiz.ValueKind == JsonValueKind.Object && raiz.TryGetProperty("error", out var x) && x.ValueKind == JsonValueKind.Object ? x : default;
+            var e = JsonElement.Parse(cuerpo);
+            var detalle = SinDatos(RecursoDelProveedor.Texto(e, "detail"));
+            if (string.IsNullOrWhiteSpace(detalle))
+            {
+                detalle = Campos(e);
+            }
+
             return new(
-                RecursoDelProveedor.Texto(e, "code"), RecursoDelProveedor.Texto(e, "subcode"), RecursoDelProveedor.Texto(e, "detail"),
+                RecursoDelProveedor.Texto(e, "code"), RecursoDelProveedor.Texto(e, "subcode"), detalle,
                 RecursoDelProveedor.Texto(e, "satStatus"), RecursoDelProveedor.Texto(e, "satMessage"));
         }
         catch (JsonException)
         {
             return new(null, null, null, null, null);
         }
+    }
+
+    /// <summary>
+    /// El detalle va a la bitácora fiscal y a la pantalla (motivo y atención): se quitan los valores que el proveedor pudiera repetir del receptor (revisión fiscal de IT-592). Texto entre
+    /// comillas, RFC, correos y números sueltos de cinco o más cifras (no los códigos como CFDI40147) quedan como <c>…</c>; los nombres de campo y el mensaje se conservan.
+    /// </summary>
+    public static string? SinDatos(string? texto) =>
+        texto is null ? null : Valores().Replace(texto, "…");
+
+    [GeneratedRegex("\"[^\"]*\"|'[^']*'|“[^”]*”|\\b[A-ZÑ&]{3,4}\\d{6}[A-Z0-9]{3}\\b|[^\\s@]+@[^\\s@]+|\\b\\d{5,}\\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Valores();
+
+    private static string? Campos(JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("errors", out var lista) || lista.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var partes = lista.EnumerateArray().Take(8).Select(x => SinDatos($"{RecursoDelProveedor.Texto(x, "path")}: {RecursoDelProveedor.Texto(x, "message")}")).ToList();
+        var texto = string.Join("; ", partes);
+        return partes.Count == 0 ? null : texto.Length > 400 ? texto[..400] : texto;
     }
 }
 
@@ -184,7 +215,7 @@ public static class ClasificadorDeRespuestas
             || (string.Equals(recurso.Serie, esperado.Serie, StringComparison.Ordinal)
                 && string.Equals(recurso.Folio, esperado.Folio, StringComparison.Ordinal)
                 && (recurso.ReceptorRfc is null || string.Equals(recurso.ReceptorRfc, esperado.ReceptorRfc, StringComparison.Ordinal))
-                && (recurso.Total is null || recurso.Total == esperado.Total));
+                && (recurso.Total is not { } total || esperado.TotalCoincide(total)));
     }
 
     /// <summary>Respuesta a <c>POST /v1/invoices/{id}/cancel</c> (§6.7). <c>null</c> con recurso <c>cancelled</c>: hay que descargar el acuse.</summary>

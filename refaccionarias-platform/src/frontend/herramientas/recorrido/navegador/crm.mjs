@@ -49,7 +49,7 @@ export async function recorrer({ navegador, siembra: s }) {
   await paso(
     'B. Registra el seguimiento de la cotización por vencer y se pierde la respuesta',
     async () => {
-      await ir(p, 'Cotizaciones');
+      await ir(p, 'Por seguir');
       R.subVendedor = await subsecciones(p);
       await situacion(p, 'Por vencer').click();
       await fila(p, s.cotizacion.folio).waitFor();
@@ -145,7 +145,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await equipo.waitFor();
       R.inicioSupervisor = limpio(await equipo.innerText());
       await foto(q, 'S11-inicio-supervisor');
-      await ir(q, 'Cotizaciones');
+      await ir(q, 'Por seguir');
       await q.locator('nav.subsecciones a', { hasText: 'Indicadores' }).waitFor();
       R.subSupervisor = await subsecciones(q);
       await situacion(q, 'Por vencer').click();

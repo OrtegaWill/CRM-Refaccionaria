@@ -20,6 +20,10 @@ Al terminar la pantalla muestra la URL, la tabla de usuarios con su contraseña 
 ## Desde el instalador único: modo 3 (IT-486, DEC-257 y DEC-258)
 El paquete DEMO es un paquete normal con `demo/` dentro («todo en uno»). Con él, `sudo ./instalar.sh --modo 3 --direccion mi-servidor` (Windows `.\instalar.ps1 -Modo 3 -Direccion mi-servidor`) instala la demo; sin `--modo` y con terminal aparece el menú **1** base limpia · **2** base limpia con los catálogos del SAT · **3** demostración completa. El modo 3 solo va sobre una base **vacía** (si no, se niega con código 3), trae su propia organización (no admite los datos del negocio), marca la base como demo (`tipo=demo`, `catalogos=cargados`) y no caduca. Reinstalar o actualizar nunca preguntan ni cargan la demo.
 
+## Taller y facturación en la demo (IT-589)
+La demo muestra Taller y Facturación porque el instalador deja `banderas.json` en `<carpeta>/wwwroot/`; una instalación productiva no lo tiene. Al abrir la
+aplicación después de instalar o restablecer, recargue la página.
+
 ## Pasar la demo a productiva: restablecer a limpia (IT-487)
 `sudo ./restablecer-limpia.sh --carpeta <carpeta>` (Windows `.\restablecer-limpia.ps1 -Carpeta <carpeta>`). **Borra** la base demo: se pide teclear exactamente `RESTABLECER`, antes se guarda un respaldo cifrado verificado en `respaldos-previos/` (con la historia de la demo; la clave se muestra una sola vez si la instalación no tenía una) y la base se recrea con migraciones y catálogos del SAT, marcada productiva y sin organización. Solo opera sobre una base marcada demo. Detalle: `instalador/LEEME.md`.
 

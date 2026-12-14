@@ -1109,6 +1109,14 @@ switch ($modo) {
     }
 }
 
+# IT-589: después de cambiar archivos, la demo recupera sus banderas y ninguna otra instalación las conserva.
+Banderas-Demo $Carpeta (Marca-Leer 'tipo')
+# IT-591: el adaptador de CFDI Express (sandbox) solo en la demo; si cambió, el servicio se reinicia con él y debe volver sano.
+if (Fiscal-Demo $claveServicio (Marca-Leer 'tipo')) {
+    Restart-Service -Name $NombreServicio -Force
+    if (-not (Verificar-Instalacion)) { Fallar 'El servicio no volvió sano tras ajustar la facturación de la demo (IT-591). Vea el visor de eventos.' }
+}
+
 # ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
 Cargar-Catalogos
 

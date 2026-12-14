@@ -148,3 +148,35 @@ export interface PaginaDeExportaciones {
 export type ResultadoDeExportar =
   | { readonly tipo: 'archivo'; readonly archivo: Blob; readonly nombre: string }
   | { readonly tipo: 'segundoPlano'; readonly exportacionId: string; readonly estado: string };
+
+/** `GET /rep/taller` (IT-581, SPEC-TAL-005 §5.2). Sin `tal.importe.consultar` no viaja ningún importe ni moneda de línea. */
+export interface IndicadoresDelTaller {
+  readonly hoy: string;
+  readonly periodo: { readonly desde: string; readonly hasta: string; readonly zona: string };
+  readonly generadoEn: string;
+  readonly moneda: string;
+  readonly abiertas: readonly { readonly estado: string; readonly total: number }[];
+  readonly terminadas: number;
+  readonly pendientes: {
+    readonly numero: number;
+    readonly importe?: number;
+    readonly elementos: readonly PendienteDeAutorizar[];
+  };
+  readonly cumplimiento: {
+    readonly numerador: number;
+    readonly denominador: number;
+    readonly razon: number | null;
+  };
+  readonly avisos: readonly { readonly codigo: string; readonly mensaje: string }[];
+}
+
+export interface PendienteDeAutorizar {
+  readonly presupuestoId: string;
+  readonly ordenId: string;
+  readonly folio: string;
+  readonly cliente: string;
+  readonly enviadoEn: string;
+  readonly dias: number;
+  readonly importe?: number;
+  readonly moneda?: string;
+}

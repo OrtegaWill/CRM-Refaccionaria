@@ -11,7 +11,7 @@ namespace Plataforma.Crm.Aplicacion;
 /// <summary>
 /// La tarea programada <c>crm.tareas.revisar</c> (SPEC-CRM-001 §6.1 punto 7), sin sesión. Paso 1: publica <c>crm.tarea.vencida</c> una vez por tarea y fecha compromiso. Recorre las
 /// sucursales activas con CRM habilitado, cada una con su fecha local, en lotes de 200 y cada tarea en su transacción: bloquea la fila, vuelve a comprobar, guarda la fecha avisada
-/// y publica. Paso 2: las tareas automáticas por vencer (solo con <c>crm.tarea_automatica_por_vencer</c>). Paso 3: cierra las automáticas cuyo documento quedó convertido o perdido, aunque el interruptor
+/// y publica. Paso 2: las tareas automáticas por vencer (solo con <c>crm.tarea_automatica_por_vencer</c>). Paso 3: cierra las automáticas cuyo documento quedó convertido (o autorizado) o perdido (o rechazado), aunque el interruptor
 /// ya esté apagado. Paso 4: los avisos en la bandeja de lo que está por vencer y de las oportunidades vencidas (SPEC-CRM-002 §6 punto 7); el de la tarea vencida va en la transacción del paso 1. No sube la versión: no debe causar un 409 a quien la está editando. Un fallo en una sucursal o una tarea no detiene a las demás; repetir la vuelta no cambia nada.
 /// </summary>
 public sealed partial class RevisarTareasDeCrm(
@@ -151,7 +151,7 @@ public sealed partial class RevisarTareasDeCrm(
         var creadas = 0;
         var sin = 0;
         var fallos = 0;
-        foreach (var fuente in fuentes.OrderBy(f => f.Tipo, StringComparer.Ordinal))
+        foreach (var fuente in fuentes.Where(f => f.CreaTareaPorVencer).OrderBy(f => f.Tipo, StringComparer.Ordinal))
         {
 #pragma warning disable CA1031 // Un fallo en una fuente no detiene a las demás.
             try
@@ -297,7 +297,7 @@ public sealed partial class RevisarTareasDeCrm(
                     var documentos = await LeerAsync(ct => fuente.ObtenerAsync(alcance, [.. grupo.Select(g => g.Documento).Distinct()], ct), cancelacion);
                     foreach (var (id, documentoId) in grupo)
                     {
-                        if (documentos.TryGetValue(documentoId, out var d) && d.Estado is "convertida" or "perdida"
+                        if (documentos.TryGetValue(documentoId, out var d) && d.Estado is "convertida" or "autorizada" or "perdida" or "rechazada"
                             && (await operacion.EjecutarAsync(async ct => Resultado.Correcto(await CerrarUnaAsync(id, d, empresaId, sucursalId, ct)), cancelacion)).Valor)
                         {
                             cerradas++;

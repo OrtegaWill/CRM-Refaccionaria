@@ -1,8 +1,8 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
 
 /**
- * ¿Se muestra «Cotizaciones» en Seguimiento? Solo si el servidor dice que hay fuentes (SPEC-CRM-001 §6.1, punto 10).
- * Una consulta que falla no es «no hay cotizaciones»: se muestra y la pantalla dice el error con «Reintentar».
+ * ¿Se muestra «Por seguir» en Seguimiento? Solo si el servidor dice que hay fuentes (SPEC-CRM-001 §6.1, punto 10).
+ * Una consulta que falla no es «no hay documentos»: se muestra y la pantalla dice el error con «Reintentar».
  * Las rutas cargan este archivo al arrancar: `CrmServicio` se trae en diferido, nunca por el barril `@nucleo/crm`.
  */
 @Injectable({ providedIn: 'root' })

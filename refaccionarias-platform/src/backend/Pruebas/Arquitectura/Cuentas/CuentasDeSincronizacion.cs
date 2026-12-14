@@ -23,6 +23,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0013_aplicacion_y_cola_de_revision:069f80ba4556",
         "0014_linea_base_y_conciliacion:84d3b6cf52ce",
         "0015_versiones_completas:b7113e3b6569",
+        "0016_modulo_rep_en_pc_de_taller:d6de88382e3e",
     ],
     EscriturasSinIdempotencia:
     [

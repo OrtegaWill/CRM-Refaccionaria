@@ -21,7 +21,7 @@ const conCualquiera = (permisos: readonly { permiso: string }[]) =>
 const conTodas = (permisos: readonly { permiso: string }[]) =>
   permisos.some((p) => p.permiso === PERMISOS_CRM.consultarTodas);
 
-/** Subsecciones del menú de «Seguimiento». «Cotizaciones» solo aparece si hay fuentes (ver `conFuentes`). */
+/** Subsecciones del menú de «Seguimiento». «Por seguir» solo aparece si hay fuentes (ver `conFuentes`). */
 export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
   {
     ruta: 'tareas',
@@ -31,7 +31,7 @@ export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
   },
   {
     ruta: 'cotizaciones',
-    titulo: 'Cotizaciones',
+    titulo: 'Por seguir',
     permiso: PERMISOS_CRM.registrar,
     condicion: conCualquiera,
   },
@@ -66,7 +66,7 @@ export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
   },
 ];
 
-/** Sustituye la lista de la ruta: no detiene la navegación y «Cotizaciones» aparece cuando el servidor lo confirma. */
+/** Sustituye la lista de la ruta: no detiene la navegación y «Por seguir» aparece cuando el servidor lo confirma. */
 const conFuentes: ResolveFn<readonly DatosDeSubseccion[]> = () => {
   const fuentes = inject(FuentesCrmServicio);
   void fuentes.consultar();
@@ -88,7 +88,7 @@ export const HIJAS_CRM: Routes = [
   },
   {
     path: 'cotizaciones',
-    title: 'Cotizaciones',
+    title: 'Por seguir',
     loadComponent: () => import('./cotizaciones').then((m) => m.Cotizaciones),
   },
   {

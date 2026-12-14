@@ -4,7 +4,7 @@ namespace Plataforma.Reportes.Contratos;
 
 /// <summary>
 /// Permisos que declara REP (SPEC-REP-001 §6.1 punto 6; <c>permisos.md</c> §3). <c>cat.costo.consultar</c>, <c>core.bitacora.consultar</c> y <c>pos.corte.autorizar_diferencia</c> son de otros
-/// módulos y REP solo los consulta. <c>rep.taller.consultar</c> y <c>rep.consolidado.consultar</c> no se declaran en E1.
+/// módulos y REP solo los consulta. <c>rep.consolidado.consultar</c> no se declara todavía.
 /// </summary>
 public static class PermisosDeReportes
 {
@@ -17,6 +17,7 @@ public static class PermisosDeReportes
     public const string ComprasConsultar = "rep.compras.consultar";
     public const string PagarConsultar = "rep.pagar.consultar";
     public const string CrmConsultar = "rep.crm.consultar";
+    public const string TallerConsultar = "rep.taller.consultar";
 }
 
 /// <summary>Parámetros de REP (nivel empresa, valores técnicos; SPEC-REP-001 §6.1 punto 1). Se siembran en <c>database/migrations/rep</c>.</summary>
@@ -34,7 +35,7 @@ public static class ParametrosDeReportes
 }
 
 /// <summary>
-/// Declaración del módulo REP: depende solo de CORE. VEN, INV, POS, FIN y CAT son integraciones opcionales de lectura (REP las consume por sus contratos) y ninguno conoce a REP.
+/// Declaración del módulo REP: depende solo de CORE. VEN, INV, POS, FIN, CAT y TAL son integraciones opcionales de lectura (REP las consume por sus contratos) y ninguno conoce a REP.
 /// Roles de origen según <c>permisos.md</c> §3.
 /// </summary>
 public static class DeclaracionReportes
@@ -51,6 +52,7 @@ public static class DeclaracionReportes
     private const string Administrativo = "Administrativo";
     private const string Direccion = "Dirección (consulta)";
     private const string Jefe = "Jefe de taller";
+    private const string Asesor = "Asesor de servicio";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
@@ -66,5 +68,6 @@ public static class DeclaracionReportes
             new(PermisosDeReportes.ComprasConsultar, "Consultar los reportes de compras", RolesSemilla: [Administrador, Gerente, Supervisor, Almacenista, Comprador, Direccion]),
             new(PermisosDeReportes.PagarConsultar, "Consultar por pagar y la antigüedad de saldos", RolesSemilla: [Administrador, Gerente, Supervisor, Administrativo, Direccion]),
             new(PermisosDeReportes.CrmConsultar, "Consultar los indicadores de CRM", RolesSemilla: [Administrador, Gerente, Supervisor, Direccion, Jefe]),
+            new(PermisosDeReportes.TallerConsultar, "Consultar los indicadores del taller", RolesSemilla: [Administrador, Gerente, Direccion, Jefe, Asesor]),
         ]);
 }
