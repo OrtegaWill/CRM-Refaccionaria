@@ -63,6 +63,9 @@ public static class ErroresSincronizacion
     public const string CodigoOrdenYaResuelta = "syn.orden.ya_resuelta";
     public const string CodigoResultadoDeOrdenNoValido = "syn.orden.resultado_no_valido";
     public const string CodigoCambiosNoValidos = "syn.cambios.consulta_no_valida";
+    public const string CodigoEmergenciaActiva = "syn.emergencia.activa";
+    public const string CodigoEmergenciaSucursalEnLinea = "syn.emergencia.sucursal_en_linea";
+    public const string CodigoEmergenciaNoConfigurada = "syn.emergencia.no_configurada";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -229,4 +232,13 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla CambiosNoValidos() =>
         new(CodigoCambiosNoValidos, "La descarga de cambios pide 'desde' de 0 en adelante y 'limite' dentro del tope (SPEC-SYN-002 §7.1, §8.8).");
+
+    public static ErrorRegla EmergenciaYaAbierta() =>
+        new(CodigoEmergenciaActiva, "La sucursal ya tiene una emergencia abierta; solo puede haber una (ADR-015 punto 1).");
+
+    public static ErrorRegla EmergenciaSucursalEnLinea() =>
+        new(CodigoEmergenciaSucursalEnLinea, "La sucursal llamó al central hace menos del tiempo configurado; la emergencia no se abre (ADR-015 punto 2).");
+
+    public static ErrorRegla EmergenciaNoConfigurada() =>
+        new(CodigoEmergenciaNoConfigurada, "Falta capturar syn.emergencia.minutos_sin_latido; sin ese valor la emergencia no se puede abrir (ADR-015 punto 2, DV2-04).");
 }
