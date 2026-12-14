@@ -259,7 +259,8 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | Recurso | Operaciones | Permiso |
 |---|---|---|
 | `/ven/precios/calcular` | `POST` (cliente, líneas) → precio, descuento elegido, impuestos, faltantes y excepciones por autorizar. Cada línea trae `origenPrecio` (`empresa`, `sucursal` o `null`; SPEC-CAT-002 §5, IT-603), igual que las líneas del detalle de documento y de cotización y de los eventos `ven.documento.*` y `ven.cotizacion.*` (campo opcional, sin subir versión). Solo lectura: sin idempotencia ni 428 | `ven.venta.crear` o `ven.cotizacion.crear` |
-| `/ven/cotizaciones` | `POST`, `GET`; `GET`, `PUT /{id}` (solo abierta); `POST /{id}/convertir` (preparación sin efecto), `/perder`; `GET /{id}/pdf`. Sin `DELETE`. `POST` y `PUT` aceptan `contextoDeBusqueda: { tipo, id, texto }` opcional (en `PUT`, ausente no cambia y `null` lo borra); el objeto `Cotizacion` y los eventos `ven.cotizacion.creada` y `.actualizada` lo devuelven (SPEC-VEN-002 §14). En `GET`, `desde` y `hasta` con solo fecha (`AAAA-MM-DD`) son el día completo en la zona de la sucursal, incluidos; con hora, el instante | `ven.cotizacion.crear`; convertir, `ven.venta.crear` |
+| `/ven/cotizaciones` | `POST`, `GET`; `GET`, `PUT /{id}` (solo abierta); `POST /{id}/convertir` (preparación sin efecto), `/perder`; `GET /{id}/pdf`. Sin `DELETE`. `POST` y `PUT` aceptan `contextoDeBusqueda: { tipo, id, texto }` opcional (en `PUT`, ausente no cambia y `null` lo borra); el objeto `Cotizacion` y los eventos `ven.cotizacion.creada` y `.actualizada` lo devuelven (SPEC-VEN-002 §14). Unidad del cliente (SPEC-VEN-004, IT-608): `unidadId?`; cliente con «exige unidad» sin ella, 422 `ven.unidad.requerida` (al crear y al editar; las abiertas anteriores se conservan); unidad inexistente, inactiva o de otro, 422 `ven.cotizacion.unidad_no_valida`. El objeto suma `unidad: { id, identificador, descripcion }` o nulo (la copia; sin copia en las anteriores, identificador y descripción nulos), convertir devuelve `venta.unidadId` y los eventos `creada` y `.actualizada` llevan `unidadIdentificador` y `unidadDescripcion` opcionales, sin subir versión. En `GET`, `desde` y `hasta` con solo fecha (`AAAA-MM-DD`) son el día completo en la zona de la sucursal, incluidos; con hora, el instante | `ven.cotizacion.crear`; convertir, `ven.venta.crear` |
+| `/ven/consumos-por-unidad` | `GET ?clienteId&unidadId?&desde&hasta&pagina&tamano` (SPEC-VEN-004 §5, IT-608): documentos confirmados con unidad de la sucursal de la sesión; `desde` y `hasta` obligatorios, días locales `AAAA-MM-DD` incluidos (con hora, 400); orden (fecha, id). → `{ datos: [ { documentoId, folio, fecha, unidad: { id, identificador, descripcion }, total, importeDevuelto, importe, aCredito, saldoPorPagar, saldoACredito } ], pagina, tamano, total, totales: { documentos, importe } }`; `importe` = total − devuelto; `saldoACredito` de FIN, nulo sin crédito o sin FIN; sin costo. 422 `core.datos_invalidos` | `rep.ventas.consultar` |
 | `/ven/documentos` | `POST` confirmar sin cobro inmediato (a crédito o pendiente de cobro), con `unidadId?` (SPEC-VEN-004; 422 `ven.unidad.requerida`, `ven.unidad.inactiva`, `ven.unidad.no_es_del_cliente`); `GET`; `GET /{id}`; `POST /{id}/cancelar` (sin dinero de caja); `POST /{id}/aplicar-saldo-favor`. `PUT`, `PATCH` y `DELETE`: 405. En `GET`, `desde` y `hasta` con solo fecha (`AAAA-MM-DD`) son el día completo en la zona de la sucursal, incluidos; con hora, el instante | `ven.venta.crear` o `rep.ventas.consultar` (lecturas); cancelar, `ven.venta.cancelar` más la autorización `ven.cancelacion.autorizar` |
 | `/ven/reglas-descuento` | `GET`, `POST`; `GET`, `PUT /{id}` (POST y PUT: 409 `syn.dato.lo_administra_el_central` con enlace vigente, IT-527) | `cat.precio.administrar` |
 | `/ven/devoluciones` | `POST` (sin dinero de caja); `POST /calcular` (solo lectura); `GET ?documentoId&folio&clienteId&desde&hasta` (una fecha `AAAA-MM-DD` es el día completo en la zona de la sucursal, ambos extremos incluidos; con hora, el instante); `GET /{id}`. Cada línea de las consultas trae `descripcion`, copiada de la línea vendida (BR-VEN-007), sin costo (IT-501) | `ven.devolucion.registrar` más la autorización `ven.devolucion.autorizar` y, fuera de plazo, `ven.devolucion.autorizar_fuera_de_plazo` |
@@ -873,7 +874,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | POST | `/ordenes/{id}/cancelar` | `com.compra.registrar` | Sí |
 | POST | `/ordenes/{id}/cerrar` | `com.compra.registrar` | Sí |
 
-### VEN — `/api/v1/ven` (25 rutas)
+### VEN — `/api/v1/ven` (26 rutas)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -902,6 +903,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | GET | `/anticipos/{id}` | `ven.anticipo.recibir` | No |
 | POST | `/anticipos/{id}/aplicar` | `ven.anticipo.recibir` | Sí |
 | POST | `/anticipos/{id}/devolver` | `ven.anticipo.recibir`; el caso de uso pide además la autorización `ven.anticipo.autorizar` | Sí |
+| GET | `/consumos-por-unidad` | `rep.ventas.consultar` (IT-608 D2) | No |
 
 ### POS — `/api/v1/pos` (24 rutas)
 
