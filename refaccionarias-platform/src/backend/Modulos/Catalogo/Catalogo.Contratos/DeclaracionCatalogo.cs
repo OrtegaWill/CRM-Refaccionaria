@@ -18,6 +18,9 @@ public static class PermisosDeCatalogo
 
     /// <summary>Dar de alta en mostrador, con su precio, una pieza que queda «por revisar» (SPEC-CAT-003 §9). No da administrar el catálogo ni los precios.</summary>
     public const string ProductoAltaUrgente = "cat.producto.alta_urgente";
+
+    /// <summary>Poner o cancelar el precio de su sucursal dentro de la política de la empresa (SPEC-CAT-002 §5 y §9). Alcance de sucursal: la política la fija <see cref="PrecioAdministrar"/>.</summary>
+    public const string PrecioSucursalAdministrar = "cat.precio_sucursal.administrar";
 }
 
 /// <summary>Tipos de evento que publica CAT en la misma transacción del cambio (regla dura 11).</summary>
@@ -26,6 +29,9 @@ public static class EventosDeCatalogo
     public const string ConceptoCreado = "cat.concepto.creado";
     public const string ConceptoActualizado = "cat.concepto.actualizado";
     public const string PrecioCambiado = "cat.precio.cambiado";
+
+    /// <summary>Alta o cancelación de un precio de sucursal (SPEC-CAT-002 §5).</summary>
+    public const string PrecioSucursalCambiado = "cat.precio_sucursal.cambiado";
 }
 
 /// <summary>Declaración del módulo CAT: depende de CORE y declara sus permisos. El rol semilla «Administrador de empresa» los trae todos. Administrar el catálogo y los precios, y autorizar un precio bajo el costo, afectan a todas las sucursales: exigen alcance de empresa (DEC-099 punto 8).</summary>
@@ -62,5 +68,8 @@ public static class DeclaracionCatalogo
             new(PermisosDeCatalogo.PrecioAutorizar, "Autorizar un precio por debajo del costo", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
             // SPEC-CAT-003 §9: todos los roles de la sucursal; «Dirección (consulta)» no, porque solo consulta.
             new(PermisosDeCatalogo.ProductoAltaUrgente, "Dar de alta en mostrador una pieza que queda por revisar", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Asesor, Jefe, Mecanico]),
+            // permisos.md §3.2 y SC-036: el Gerente de sucursal. El Administrador de empresa lo trae porque el rol semilla conserva todos los permisos de CAT (la matriz es
+            // un mínimo para él, AC-IT053-5); que lo use en la operación sigue pendiente de dato.
+            new(PermisosDeCatalogo.PrecioSucursalAdministrar, "Poner o cancelar el precio de su sucursal dentro de la política de la empresa", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
         ]);
 }

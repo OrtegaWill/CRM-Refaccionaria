@@ -831,9 +831,9 @@ public sealed class TercerosEnProceso(ComandosSql sql, PublicoEnGeneral publico)
 
     public async Task<CondicionesDeCliente?> CondicionesDeClienteAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion) =>
         await sql.PrimeroAsync(
-            "SELECT c.tercero_id, c.lista_precio_id, c.descuento_porcentaje, c.descuento_desde, c.descuento_hasta, c.descuento_tope, c.vendedor_id FROM ter_condicion_cliente c "
+            "SELECT c.tercero_id, c.lista_precio_id, c.descuento_porcentaje, c.descuento_desde, c.descuento_hasta, c.descuento_tope, c.vendedor_id, c.exige_unidad FROM ter_condicion_cliente c "
             + "JOIN ter_tercero t ON t.id = c.tercero_id WHERE t.empresa_id = @e AND c.tercero_id = @t AND EXISTS (SELECT 1 FROM ter_tercero_rol r WHERE r.tercero_id = t.id AND r.rol = 'cliente')",
             l => new CondicionesDeCliente(
-                l.GetGuid(0), Lectura.GuidONulo(l, 1), Lectura.DecimalONulo(l, 2), ComandosSql.FechaONula(l, 3), ComandosSql.FechaONula(l, 4), Lectura.DecimalONulo(l, 5), Lectura.GuidONulo(l, 6)),
+                l.GetGuid(0), Lectura.GuidONulo(l, 1), Lectura.DecimalONulo(l, 2), ComandosSql.FechaONula(l, 3), ComandosSql.FechaONula(l, 4), Lectura.DecimalONulo(l, 5), Lectura.GuidONulo(l, 6), l.GetBoolean(7)),
             cancelacion, ("@e", empresaId), ("@t", terceroId));
 }

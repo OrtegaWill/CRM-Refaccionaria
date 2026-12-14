@@ -35,7 +35,7 @@ internal static class FotoDeRegistro
             "SELECT id, tipo, calle, numero_exterior, numero_interior, colonia, municipio, estado, codigo_postal, pais, referencias, activo, " + Auditoria
             + " FROM ter_direccion WHERE tercero_id = @id AND empresa_id = @e ORDER BY id", l => Fila(l, "direccionId"), cancelacion, p);
         cuerpo["condicionesCliente"] = await sql.PrimeroAsync(
-            "SELECT id, lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, " + Auditoria
+            "SELECT id, lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, exige_unidad, " + Auditoria
             + " FROM ter_condicion_cliente WHERE tercero_id = @id AND empresa_id = @e", l => Fila(l, "condicionId"), cancelacion, p);
         cuerpo["condicionesProveedor"] = await sql.PrimeroAsync(
             "SELECT id, condiciones_pago, plazo_entrega_dias, moneda_id, " + Auditoria
@@ -70,7 +70,7 @@ internal static class FotoDeRegistro
             {
                 null => null,
                 DateTime f => new DateTimeOffset(DateTime.SpecifyKind(f, DateTimeKind.Utc)),
-                sbyte or byte or short or ushort when columna is "es_principal" or "consentimiento_comunicaciones" or "activo" or "bloqueado_ventas" or "bloqueado_compras" or "es_publico_general" or "incompleto" => Convert.ToInt32(valor, System.Globalization.CultureInfo.InvariantCulture) != 0,
+                sbyte or byte or short or ushort when columna is "es_principal" or "consentimiento_comunicaciones" or "activo" or "bloqueado_ventas" or "bloqueado_compras" or "es_publico_general" or "incompleto" or "exige_unidad" => Convert.ToInt32(valor, System.Globalization.CultureInfo.InvariantCulture) != 0,
                 _ => valor,
             };
         }
