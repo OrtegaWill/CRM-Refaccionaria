@@ -194,6 +194,7 @@ internal static class RutasDeVentas
             ["cantidad"] = l.Cantidad,
             ["listaPrecioId"] = l.ListaPrecioId,
             ["precioLista"] = l.PrecioLista,
+            ["origenPrecio"] = l.OrigenPrecio,
             ["descuento"] = l.Descuento,
             ["precioAplicado"] = l.PrecioAplicado,
             ["base"] = l.Base,

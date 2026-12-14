@@ -852,19 +852,96 @@ public sealed class AdministrarPrecios(
     }
 }
 
-/// <summary>Contratos en proceso de precios y listas para VEN, TAL y TER (SPEC-CAT-001 §11): la misma regla de §6.1, sin pasar por HTTP.</summary>
-public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio, IMargenesMinimos, ICategorias
+/// <summary>
+/// Contratos en proceso de precios y listas para VEN, TAL, AUT y TER (SPEC-CAT-001 §11): la misma regla de §6.1, sin pasar por HTTP, y el precio de sucursal de SPEC-CAT-002 §6
+/// (IT-603). La sucursal sale de la sesión de la operación (<see cref="IContextoOperacion"/>), nunca de quien llama; sin sesión, o con la de otra empresa, el de la empresa.
+/// </summary>
+public sealed class PreciosEnProceso(ComandosSql sql, IContextoOperacion contexto) : IPrecios, IListasPrecio, IMargenesMinimos, ICategorias
 {
     private const string SeleccionDePrecio =
         "SELECT p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, l.moneda_id, p.vigente_desde, p.vigente_hasta FROM cat_precio p "
         + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id AND l.empresa_id = p.empresa_id WHERE p.empresa_id = @e AND p.concepto_id = @c AND p.lista_precio_id = @l AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) "
         + "ORDER BY p.vigente_desde DESC LIMIT 1";
 
-    public async Task<PrecioVigente?> VigenteAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion) =>
-        await sql.PrimeroAsync(
-            SeleccionDePrecio,
-            l => new PrecioVigente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), l.GetGuid(5), ComandosSql.Fecha(l, 6), ComandosSql.FechaONula(l, 7)),
-            cancelacion, ("@e", empresaId), ("@c", conceptoId), ("@l", listaPrecioId), ("@f", Utiles.Truncar(fecha)));
+    /// <summary>Un precio de sucursal vigente en la fecha.</summary>
+    private sealed record DeSucursal(Guid Id, Guid ConceptoId, decimal Importe, DateTimeOffset Desde, DateTimeOffset? Hasta);
+
+    private static PrecioVigente LeerPrecio(DbDataReader l) =>
+        new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), l.GetGuid(5), ComandosSql.Fecha(l, 6), ComandosSql.FechaONula(l, 7));
+
+    /// <summary>La sucursal de la sesión, solo si la sesión es de la misma empresa que se consulta.</summary>
+    private Guid? SucursalDe(Guid empresaId) => contexto.Sesion is { } sesion && sesion.EmpresaId == empresaId ? sesion.SucursalId : null;
+
+    /// <summary>Las políticas activas de la lista (son pocas: una por categoría y una general). La vigencia en la fecha la decide <see cref="ReglasDePrecioDeSucursal.Aplicable"/>.</summary>
+    private async Task<IReadOnlyList<PoliticaDePrecioSucursal>> PoliticasAsync(Guid empresaId, Guid listaPrecioId, CancellationToken ct) =>
+        await sql.ListarAsync(
+            "SELECT id, categoria_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde FROM cat_politica_precio_sucursal WHERE empresa_id = @e AND lista_precio_id = @l AND activa = 1",
+            l => new PoliticaDePrecioSucursal(l.GetGuid(0), Lectura.GuidONulo(l, 1), l.GetDecimal(2), l.GetDecimal(3), l.GetBoolean(4), ComandosSql.Fecha(l, 5)),
+            ct, ("@e", empresaId), ("@l", listaPrecioId));
+
+    /// <summary>Los precios de sucursal vigentes en la fecha, uno por concepto (el de vigencia más reciente, como el de la empresa).</summary>
+    private async Task<Dictionary<Guid, DeSucursal>> DeSucursalAsync(
+        Guid empresaId, Guid sucursalId, IReadOnlyList<Guid> conceptoIds, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken ct)
+    {
+        var resultado = new Dictionary<Guid, DeSucursal>();
+        if (conceptoIds.Count == 0)
+        {
+            return resultado;
+        }
+
+        var (ids, parametros) = EnLista("s", conceptoIds);
+        foreach (var p in await sql.ListarAsync(
+            "SELECT id, concepto_id, importe, vigente_desde, vigente_hasta FROM cat_precio_sucursal WHERE empresa_id = @e AND sucursal_id = @su AND lista_precio_id = @l AND concepto_id IN (" + ids + ") "
+            + "AND estado = 'activo' AND vigente_desde <= @f AND (vigente_hasta IS NULL OR @f < vigente_hasta) ORDER BY vigente_desde DESC",
+            l => new DeSucursal(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2), ComandosSql.Fecha(l, 3), ComandosSql.FechaONula(l, 4)),
+            ct, [.. parametros, ("@e", empresaId), ("@su", sucursalId), ("@l", listaPrecioId), ("@f", Utiles.Truncar(fecha))]))
+        {
+            resultado.TryAdd(p.ConceptoId, p);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>El precio que rige: el de sucursal si está dentro de la política aplicable en la fecha, si no el de la empresa (SPEC-CAT-002 §6).</summary>
+    private static PrecioVigente Resolver(PrecioVigente empresa, DeSucursal? sucursal, IReadOnlyList<PoliticaDePrecioSucursal> politicas, Guid? categoriaId, DateTimeOffset fecha)
+    {
+        var (importe, origen) = ReglasDePrecioDeSucursal.Resolver(empresa.Importe, sucursal?.Importe, politicas, categoriaId, Utiles.Truncar(fecha));
+        return origen == OrigenesDePrecio.Sucursal && sucursal is not null
+            ? empresa with { PrecioId = sucursal.Id, Importe = importe, VigenteDesde = sucursal.Desde, VigenteHasta = sucursal.Hasta, Origen = OrigenesDePrecio.Sucursal }
+            : empresa with { Origen = OrigenesDePrecio.Empresa };
+    }
+
+    public Task<PrecioVigente?> VigenteAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion) =>
+        VigenteAsync(empresaId, conceptoId, listaPrecioId, fecha, null, cancelacion);
+
+    /// <summary>La consulta individual. La categoría (para elegir la política) se pide solo si hay precio de sucursal, salvo que quien llama ya la tenga.</summary>
+    private async Task<PrecioVigente?> VigenteAsync(
+        Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, (Guid? Id, bool Conocida)? categoria, CancellationToken cancelacion)
+    {
+        var empresa = await sql.PrimeroAsync(
+            SeleccionDePrecio, LeerPrecio, cancelacion, ("@e", empresaId), ("@c", conceptoId), ("@l", listaPrecioId), ("@f", Utiles.Truncar(fecha)));
+        if (empresa is null)
+        {
+            return null;
+        }
+
+        if (SucursalDe(empresaId) is not { } sucursalId)
+        {
+            return empresa with { Origen = OrigenesDePrecio.Empresa };
+        }
+
+        var politicas = await PoliticasAsync(empresaId, listaPrecioId, cancelacion);
+        if (politicas.Count == 0 || (await DeSucursalAsync(empresaId, sucursalId, [conceptoId], listaPrecioId, fecha, cancelacion)).GetValueOrDefault(conceptoId) is not { } deSucursal)
+        {
+            return empresa with { Origen = OrigenesDePrecio.Empresa };
+        }
+
+        var categoriaId = categoria is { Conocida: true } c
+            ? c.Id
+            : (await sql.ListarAsync(
+                "SELECT categoria_id FROM cat_concepto WHERE id = @c AND empresa_id = @e", l => Lectura.GuidONulo(l, 0), cancelacion, ("@c", conceptoId), ("@e", empresaId))) is [var fila, ..] ? fila : null;
+        return Resolver(empresa, deSucursal, politicas, categoriaId, fecha);
+    }
 
     public async Task<CopiaDeLoVendido?> CopiaParaLaLineaAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion)
     {
@@ -876,7 +953,7 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio,
             l => (Tipo: l.GetString(0), Codigo: l.GetString(1), Nombre: l.GetString(2), Unidad: l.GetGuid(3), Existencias: l.GetBoolean(4), UnidadClave: l.GetString(5), UnidadNombre: l.GetString(6),
                 CategoriaId: Lectura.GuidONulo(l, 7), Categoria: Lectura.TextoONulo(l, 8), Marca: Lectura.TextoONulo(l, 9)),
             cancelacion, ("@i", conceptoId), ("@e", empresaId));
-        if (filas.Count == 0 || await VigenteAsync(empresaId, conceptoId, listaPrecioId, fecha, cancelacion) is not { } precio)
+        if (filas.Count == 0 || await VigenteAsync(empresaId, conceptoId, listaPrecioId, fecha, (filas[0].CategoriaId, true), cancelacion) is not { } precio)
         {
             return null;
         }
@@ -901,6 +978,9 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio,
     {
         ArgumentNullException.ThrowIfNull(conceptoIds);
         var resultado = new Dictionary<Guid, CopiaDeLoVendido>();
+        // La sucursal y sus políticas, una vez por llamada; sin política activa en la lista no se consultan precios de sucursal (nunca aplicarían).
+        var sucursalId = SucursalDe(empresaId);
+        var politicas = sucursalId is null ? [] : await PoliticasAsync(empresaId, listaPrecioId, cancelacion);
         foreach (var lote in conceptoIds.Distinct().Chunk(TamanoDeLote))
         {
             var (ids, parametros) = EnLista("i", lote);
@@ -924,8 +1004,7 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio,
                 "SELECT p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, l.moneda_id, p.vigente_desde, p.vigente_hasta FROM cat_precio p "
                 + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id AND l.empresa_id = p.empresa_id WHERE p.empresa_id = @e AND p.concepto_id IN (" + idsP + ") AND p.lista_precio_id = @l AND p.estado = 'activo' "
                 + "AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) ORDER BY p.vigente_desde DESC",
-                l => new PrecioVigente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), l.GetGuid(5), ComandosSql.Fecha(l, 6), ComandosSql.FechaONula(l, 7)),
-                cancelacion, [.. parametrosP, ("@e", empresaId), ("@l", listaPrecioId), ("@f", Utiles.Truncar(fecha))]))
+                LeerPrecio, cancelacion, [.. parametrosP, ("@e", empresaId), ("@l", listaPrecioId), ("@f", Utiles.Truncar(fecha))]))
             {
                 preciosDe.TryAdd(p.ConceptoId, p);
             }
@@ -935,15 +1014,19 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio,
                 continue;
             }
 
+            var deSucursal = sucursalId is { } s && politicas.Count > 0
+                ? await DeSucursalAsync(empresaId, s, [.. preciosDe.Keys], listaPrecioId, fecha, cancelacion)
+                : [];
             var (idsI, parametrosI) = EnLista("i", [.. preciosDe.Keys]);
             var impuestosDe = (await sql.ListarAsync(
                 "SELECT ci.concepto_id, i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = ci.empresa_id "
                 + "WHERE ci.concepto_id IN (" + idsI + ") AND ci.empresa_id = @e AND i.activo = 1 ORDER BY i.clave",
                 l => (Concepto: l.GetGuid(0), Impuesto: new ImpuestoDeConcepto(l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetDecimal(4))), cancelacion, [.. parametrosI, ("@e", empresaId)]))
                 .GroupBy(x => x.Concepto).ToDictionary(g => g.Key, g => (IReadOnlyList<ImpuestoDeConcepto>)[.. g.Select(x => x.Impuesto)]);
-            foreach (var (id, precio) in preciosDe)
+            foreach (var (id, deEmpresa) in preciosDe)
             {
                 var c = conceptos[id];
+                var precio = Resolver(deEmpresa, deSucursal.GetValueOrDefault(id), politicas, c.CategoriaId, fecha);
                 resultado[id] = new CopiaDeLoVendido(
                     id, c.Tipo, c.Codigo, c.Nombre, c.Unidad, c.Existencias, precio, impuestosDe.GetValueOrDefault(id, []), c.UnidadClave, c.UnidadNombre, c.CategoriaId, c.Categoria, c.Marca);
             }

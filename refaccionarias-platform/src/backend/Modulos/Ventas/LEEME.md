@@ -153,7 +153,7 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 - `AplicadorDeVentas` (`Ventas.Aplicacion/Sincronizacion`): `IAplicadorDeEvento` de `ven.documento.confirmado`, `.saldo_actualizado`, `.pagado` y `.cancelado`, v1. Copia sin recalcular en `ven_documento` (con líneas, impuestos y autorizaciones), `ven_documento_pago_aplicado` (causas `pago`, `reembolso`, `saldoFavor`) y `ven_cancelacion`. Usa `IConceptos` de CAT.
 - Idempotente; el documento solo avanza de versión (el pago anotado se agrega aunque el evento llegue atrasado). `Claves` = el documento. Sin documento, `Falta`; de otra empresa o sucursal, `OtraEmpresa`.
 - Quedan nulos (no viajan): `observaciones` del documento, `precio_manual`, `descuento_regla_id`; `huella` va en ceros. La línea base los trae.
-- Trampas: un campo nuevo en esos eventos se agrega también al aplicador. No se comprueba cliente (TER no carga en el central) ni almacén (INV no tiene contrato sin sesión).
+- Trampas: un campo nuevo en esos eventos se agrega también al aplicador (opcional: `TryGetProperty`, como `origenPrecio`). No se comprueba cliente (TER no carga en el central) ni almacén (INV no tiene contrato sin sesión).
 
 ## Devoluciones y campos opcionales en el central (IT-551, DEC-265)
 - `ven.devolucion.registrada`: cabecera, líneas e impuestos (solo si no están), `cantidad_devuelta` con `GREATEST` del acumulado del evento y el documento solo si `documento.version` avanza. Sin documento, `Falta`; línea de otro documento o empresa, `OtraEmpresa`.
@@ -174,3 +174,10 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 - Al convertir una cotización con unidad, el servidor no la hereda: la manda la pantalla (D3). El crédito sigue siendo del cliente (DV2-15).
 - Documento por origen (`CrearDocumentoPorOrigen`) no lleva unidad todavía (IT-598 C).
 - `GET /ven/documentos/{id}` devuelve `unidad` (`{ id, identificador, descripcion }` o nulo), leída de la copia del documento (`DocumentoVentaDetalle.Unidad`, último parámetro, opcional). **Trampa:** nunca se completa desde TER.
+
+## Origen del precio (IT-603, SPEC-CAT-002 §5 y §6)
+- `ven/0016`: `precio_origen` (nulo, `empresa`, `sucursal`) en `ven_documento_linea` y `ven_cotizacion_linea`; las filas anteriores quedan nulas. Describe `precio_lista`: lo da `PrecioVigente.Origen` de CAT, que ya resuelve el precio de la sucursal de la sesión.
+- Se copia al cotizar y al confirmar; al convertir, el cotizado (`LineaFirme.PrecioOrigen`), nunca el de hoy. La copia firme de otro módulo (taller) no lo trae: nulo (D1, no se inventa `empresa`). Convenido sin precio de lista: nulo (D4); con precio de lista, el de ese precio.
+- Sale como `origenPrecio` en calcular, detalle de documento y de cotización, y como campo opcional en las líneas de `ven.documento.*` y `ven.cotizacion.*` (sin subir versión). Los aplicadores del central lo leen con `TryGetProperty` (un evento anterior se aplica con nulo) y la línea base lo lleva en `precio_origen`; un bloque anterior sin la columna se carga con nulo (`Agregadas`).
+- D2: el nombre es `origenPrecio`/`precio_origen` porque «origen» ya es el documento por origen.
+- Pruebas: `PrecioDeSucursalEnLaVentaPruebas`, `ContratoYVolumenDeVentasPruebas` (campos exactos).

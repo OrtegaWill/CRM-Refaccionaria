@@ -63,7 +63,7 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
 
         var lineas = await sql.ListarAsync(
             "SELECT id, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, cantidad, lista_precio_id, precio_lista, descuento_tipo, descuento_porcentaje, descuento_monto, "
-            + "precio_aplicado, base, importe, costo_unitario, almacen_id, surtida_por_origen, cantidad_devuelta FROM ven_documento_linea WHERE documento_id = @d AND empresa_id = @e AND sucursal_id = @s ORDER BY numero",
+            + "precio_aplicado, base, importe, costo_unitario, almacen_id, surtida_por_origen, cantidad_devuelta, precio_origen FROM ven_documento_linea WHERE documento_id = @d AND empresa_id = @e AND sucursal_id = @s ORDER BY numero",
             l =>
             {
                 var id = l.GetGuid(0);
@@ -73,7 +73,7 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
                 return new LineaDeDocumento(
                     id, l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetString(4), new UnidadCopiada(l.GetString(5), l.GetString(6)), cantidad, l.GetGuid(8), l.GetDecimal(9),
                     new DescuentoElegido(l.GetString(10), l.GetDecimal(11), l.GetDecimal(12)), l.GetDecimal(13), baseGravable, [.. impuestos[id]], l.GetDecimal(15), costo, Margen(baseGravable, cantidad, costo),
-                    Utiles.GuidONulo(l, 17), l.GetBoolean(18), l.GetDecimal(19), [.. porLinea[id]]);
+                    Utiles.GuidONulo(l, 17), l.GetBoolean(18), l.GetDecimal(19), [.. porLinea[id]], Utiles.TextoONulo(l, 20));
             },
             cancelacion, p);
 

@@ -188,13 +188,14 @@ public sealed class AplicadorDeCotizaciones(ComandosSql sql, IConceptos concepto
             var descuento = l.GetProperty("descuento");
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_cotizacion_linea (id, empresa_id, sucursal_id, cotizacion_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, cantidad, "
-                + "cantidad_convertida, lista_precio_id, precio_lista, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, base, importe) "
-                + "VALUES (@id, @e, @s, @k, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cant, @conv, @lista, @pl, @pa, @dt, @dp, @dm, @base, @imp)",
+                + "cantidad_convertida, lista_precio_id, precio_lista, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, base, importe, precio_origen) "
+                + "VALUES (@id, @e, @s, @k, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cant, @conv, @lista, @pl, @pa, @dt, @dp, @dm, @base, @imp, @porigen)",
                 ct,
                 ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@k", cotizacionId), ("@n", n + 1), ("@c", l.GetProperty("conceptoId").GetGuid()), ("@tipo", Texto(l, "tipo")),
                 ("@codigo", Texto(l, "codigo")), ("@desc", Texto(l, "descripcion")), ("@uc", Texto(unidad, "clave")), ("@un", Texto(unidad, "nombre")), ("@cant", Numero(l, "cantidad")),
                 ("@conv", Numero(l, "cantidadConvertida")), ("@lista", l.GetProperty("listaPrecioId").GetGuid()), ("@pl", Numero(l, "precioLista")), ("@pa", Numero(l, "precioAplicado")),
-                ("@dt", Texto(descuento, "tipo")), ("@dp", Numero(descuento, "porcentaje")), ("@dm", Numero(descuento, "monto")), ("@base", Numero(l, "base")), ("@imp", Numero(l, "importe")));
+                ("@dt", Texto(descuento, "tipo")), ("@dp", Numero(descuento, "porcentaje")), ("@dm", Numero(descuento, "monto")), ("@base", Numero(l, "base")), ("@imp", Numero(l, "importe")),
+                ("@porigen", l.TryGetProperty("origenPrecio", out var origenPrecio) && origenPrecio.ValueKind != JsonValueKind.Null ? origenPrecio.GetString() : null));
 
             var orden = 0;
             foreach (var i in l.GetProperty("impuestos").EnumerateArray())

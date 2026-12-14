@@ -10,7 +10,7 @@ public sealed record LineaACalcular(
 /// <summary>Cuerpo de «Calcular». Sin <see cref="ClienteId"/> se usa el cliente «público en general» de la empresa (BR-TER-005). <see cref="IncluirExistencia"/> vale verdadero por omisión si INV está habilitado.</summary>
 public sealed record CalcularPreciosPeticion(Guid? ClienteId, Guid? CotizacionId, IReadOnlyList<LineaACalcular> Lineas, bool? IncluirExistencia);
 
-/// <summary>Una línea calculada. <c>existencia</c> y <c>faltante</c> se omiten cuando no aplican (no viajan en <c>null</c>). <see cref="Importe"/> es lo que paga el cliente por ella; <c>Base + Σ impuestos = Importe</c> siempre (BR-CAT-006, BR-CAT-007).</summary>
+/// <summary>Una línea calculada. <see cref="OrigenPrecio"/> dice de dónde salió <see cref="PrecioLista"/>: <c>empresa</c>, <c>sucursal</c> o nulo (SPEC-CAT-002 §5; IT-603). <c>existencia</c> y <c>faltante</c> se omiten cuando no aplican (no viajan en <c>null</c>). <see cref="Importe"/> es lo que paga el cliente por ella; <c>Base + Σ impuestos = Importe</c> siempre (BR-CAT-006, BR-CAT-007).</summary>
 public sealed record LineaCalculada(
     Guid LineaId,
     Guid ConceptoId,
@@ -21,6 +21,7 @@ public sealed record LineaCalculada(
     decimal Cantidad,
     Guid ListaPrecioId,
     decimal PrecioLista,
+    string? OrigenPrecio,
     IReadOnlyList<CandidatoDeDescuento> Descuentos,
     DescuentoElegido Descuento,
     decimal PrecioAplicado,

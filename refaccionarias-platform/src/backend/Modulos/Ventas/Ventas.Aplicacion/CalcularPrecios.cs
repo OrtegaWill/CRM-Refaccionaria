@@ -30,10 +30,12 @@ public sealed record AutorizacionHeredada(string Accion, string Excepcion, Guid 
 /// <summary>
 /// Lo cotizado de una línea que se convierte, mientras la cotización esté vigente (BR-VEN-001, BR-VEN-002): precio de lista, lista, descuento e impuestos son los copiados
 /// y con ellos se vuelve a calcular el importe de la cantidad que se convierte con el mismo algoritmo de la venta. Sin excepciones: ya se autorizaron al cotizar.
+/// <see cref="PrecioOrigen"/> es el cotizado (IT-603), nunca el de hoy; la copia de otro módulo no lo trae (nulo, IT-603 D1).
 /// </summary>
 public sealed record LineaFirme(
     Guid CotizacionLineaId, string Tipo, string Codigo, string Nombre, string UnidadClave, string UnidadNombre, Guid ListaPrecioId, decimal PrecioLista, decimal? PrecioManual,
-    string DescuentoTipo, decimal DescuentoPorcentaje, Guid? ReglaId, bool PreciosConImpuesto, IReadOnlyList<ImpuestoAplicable> Impuestos, IReadOnlyList<AutorizacionHeredada> Autorizaciones);
+    string DescuentoTipo, decimal DescuentoPorcentaje, Guid? ReglaId, bool PreciosConImpuesto, IReadOnlyList<ImpuestoAplicable> Impuestos, IReadOnlyList<AutorizacionHeredada> Autorizaciones,
+    string? PrecioOrigen = null);
 
 /// <summary>Una línea con todo lo que la confirmación necesita: la copia de lo vendido, sus importes, de dónde sale y cuánto falta. El costo se queda aquí: nunca sale en una respuesta de cálculo.</summary>
 internal sealed record LineaPreparada(
@@ -48,7 +50,7 @@ internal sealed record VentaPreparada(
         Fecha, Moneda, PreciosConImpuesto,
         [.. Lineas.Select(l => new LineaCalculada(
             l.Solicitud.LineaId, l.Copia.ConceptoId, l.Copia.Tipo, l.Copia.Codigo, l.Copia.Nombre, new UnidadCopiada(l.Copia.UnidadClave, l.Copia.UnidadNombre), l.Importes.Cantidad,
-            l.Copia.Precio.ListaPrecioId, l.Importes.PrecioLista, l.Importes.Descuentos, l.Importes.Descuento, l.Importes.PrecioAplicado, l.Importes.ImporteBruto, l.Importes.Base,
+            l.Copia.Precio.ListaPrecioId, l.Importes.PrecioLista, l.Copia.Precio.Origen, l.Importes.Descuentos, l.Importes.Descuento, l.Importes.PrecioAplicado, l.Importes.ImporteBruto, l.Importes.Base,
             l.Importes.Impuestos, l.Importes.Importe,
             incluirExistencia && l.AlmacenId is { } almacen && l.Disponible is { } disponible ? new ExistenciaDeLinea(almacen, disponible) : null,
             incluirExistencia && l.Faltante > 0 ? new FaltanteDeLinea(l.Faltante) : null,
@@ -396,7 +398,7 @@ public sealed class CalcularPrecios(
     {
         return new CopiaDeLoVendido(
             conceptoId, firme.Tipo, firme.Codigo, firme.Nombre, resumen.UnidadMedidaId, resumen.ManejaExistencias,
-            new PrecioVigente(Guid.Empty, conceptoId, firme.ListaPrecioId, firme.PrecioLista, firme.PreciosConImpuesto, Guid.Empty, fecha, null),
+            new PrecioVigente(Guid.Empty, conceptoId, firme.ListaPrecioId, firme.PrecioLista, firme.PreciosConImpuesto, Guid.Empty, fecha, null, firme.PrecioOrigen),
             [.. firme.Impuestos.Select(x => new ImpuestoDeConcepto(Guid.Empty, x.Clave, x.Nombre, x.Tasa))], firme.UnidadClave, firme.UnidadNombre,
             actual?.CategoriaId ?? resumen.CategoriaId, actual?.CategoriaNombre ?? resumen.CategoriaNombre, actual?.MarcaNombre ?? resumen.MarcaNombre);
     }
