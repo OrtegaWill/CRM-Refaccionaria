@@ -106,7 +106,8 @@ public sealed record VueltaDeAplicacion(bool Ocupada, int Aplicadas, int Detenid
 
 internal sealed record EnlaceDeAplicacion(Guid OrganizacionId, Guid EmpresaId, Guid SucursalId);
 
-internal sealed record RevisionAbierta(Guid Id, Guid Operacion, string Estado, string Motivo, long Primera, DateTimeOffset DetenidaEn, HashSet<ReferenciaDeEvento> Claves);
+/// <summary>Una revisión sin cerrar. <c>Epoca</c> y <c>Primera</c> son las de su primer evento en orden (época, secuencia) (IT-642).</summary>
+internal sealed record RevisionAbierta(Guid Id, Guid Operacion, string Estado, string Motivo, int Epoca, long Primera, DateTimeOffset DetenidaEn, HashSet<ReferenciaDeEvento> Claves);
 
 /// <summary>Por qué no se aplicó una operación: el resultado del aplicador (o el que puso SYN) y el motivo de la revisión.</summary>
 internal sealed record Desenlace(ResultadoDeAplicacion Resultado, string Motivo);
@@ -202,7 +203,7 @@ public sealed class AplicarPendientes(
         await using var alcance = alcances.CreateAsyncScope();
         var catalogo = Catalogo(alcance.ServiceProvider);
         int aplicadas = 0, detenidas = 0;
-        foreach (var (clave, primera) in unidades)
+        foreach (var clave in unidades)
         {
             var eventos = await LeerEventosAsync(sql, sucursalId, clave, [ReglasDeAplicacion.Recibido, ReglasDeAplicacion.EnEspera], false, ct);
             if (eventos.Count == 0)
@@ -212,7 +213,7 @@ public sealed class AplicarPendientes(
 
             var claves = catalogo.Claves(eventos);
             _ = abiertas.TryGetValue(clave, out var propia);
-            if (Bloqueo(abiertas, clave, primera, claves) is { } bloqueo)
+            if (Bloqueo(abiertas, clave, eventos[0].Epoca, eventos[0].Secuencia, claves) is { } bloqueo)
             {
                 if (propia is null)
                 {
@@ -250,7 +251,7 @@ public sealed class AplicarPendientes(
     /// Las operaciones de la vuelta, en orden de época y secuencia (IT-618: lo que quedó sin aplicar de una época anterior va antes que la nueva): las que esperan (las más antiguas primero) sin pasar de tres cuartos del tope, y las nuevas
     /// en el resto; así una cola larga de espera no deja fuera para siempre a lo que llega después. Con tope 1, solo una (la más antigua).
     /// </summary>
-    internal static async Task<IReadOnlyList<(Guid Clave, long Primera)>> UnidadesDeLaVueltaAsync(ComandosSql sql, Guid sucursalId, int tope, CancellationToken ct)
+    internal static async Task<IReadOnlyList<Guid>> UnidadesDeLaVueltaAsync(ComandosSql sql, Guid sucursalId, int tope, CancellationToken ct)
     {
         const string Consulta =
             "SELECT COALESCE(operacion_id, id), MIN(secuencia), MIN(epoca) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND estado IN (@recibido, @espera) "
@@ -264,12 +265,17 @@ public sealed class AplicarPendientes(
             : await sql.ListarAsync(
                 string.Format(CultureInfo.InvariantCulture, Consulta, "="), l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1), Epoca: l.GetInt32(2)), ct,
                 ("@s", sucursalId), ("@recibido", ReglasDeAplicacion.Recibido), ("@espera", ReglasDeAplicacion.EnEspera), ("@n", tope - enEspera.Count));
-        return [.. enEspera.Concat(nuevas).OrderBy(u => u.Epoca).ThenBy(u => u.Primera).Select(u => (u.Clave, u.Primera))];
+        return [.. enEspera.Concat(nuevas).OrderBy(u => u.Epoca).ThenBy(u => u.Primera).Select(u => u.Clave)];
     }
 
-    /// <summary>La revisión abierta más antigua que toca algo de la operación y empieza antes que ella (§8.3 punto 5).</summary>
-    internal static RevisionAbierta? Bloqueo(IReadOnlyDictionary<Guid, RevisionAbierta> abiertas, Guid clave, long primera, HashSet<ReferenciaDeEvento> claves) =>
-        abiertas.Values.Where(r => r.Operacion != clave && r.Primera < primera && r.Claves.Overlaps(claves)).OrderBy(r => r.Primera).FirstOrDefault();
+    /// <summary>
+    /// La revisión abierta más antigua que toca algo de la operación y empieza antes que ella (§8.3 punto 5). El orden es (época, secuencia): la época
+    /// nueva vuelve a empezar en 1 (§8.9, IT-642). <paramref name="epoca"/> y <paramref name="primera"/> son las del primer evento de la operación.
+    /// </summary>
+    internal static RevisionAbierta? Bloqueo(IReadOnlyDictionary<Guid, RevisionAbierta> abiertas, Guid clave, int epoca, long primera, HashSet<ReferenciaDeEvento> claves) =>
+        abiertas.Values
+            .Where(r => r.Operacion != clave && (r.Epoca < epoca || (r.Epoca == epoca && r.Primera < primera)) && r.Claves.Overlaps(claves))
+            .OrderBy(r => r.Epoca).ThenBy(r => r.Primera).FirstOrDefault();
 
     internal static CatalogoDeAplicadores Catalogo(IServiceProvider proveedor) =>
         new(proveedor.GetServices<IAplicadorDeEvento>(), proveedor.GetServices<IConversorDeEvento>());
@@ -289,8 +295,12 @@ public sealed class AplicarPendientes(
     internal static async Task<Dictionary<Guid, RevisionAbierta>> LeerAbiertasAsync(ComandosSql sql, Guid sucursalId, CancellationToken ct)
     {
         var revisiones = (await sql.ListarAsync(
-            "SELECT id, operacion_id, estado, motivo, primera_secuencia, detenida_en FROM syn_revision WHERE sucursal_id = @s AND estado <> @cerrada",
-            l => new RevisionAbierta(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetInt64(4), Utc(l.GetDateTime(5)), []),
+            // La época sale de los eventos de la operación en ESTA sucursal (sin columna nueva, D1); con eventos en dos épocas, la menor (D2).
+            "SELECT r.id, r.operacion_id, r.estado, r.motivo, r.primera_secuencia, r.detenida_en, "
+            + "COALESCE((SELECT MIN(b.epoca) FROM syn_bandeja_entrada b WHERE b.sucursal_id = r.sucursal_id "
+            + "AND (b.operacion_id = r.operacion_id OR (b.operacion_id IS NULL AND b.id = r.operacion_id))), 1) "
+            + "FROM syn_revision r WHERE r.sucursal_id = @s AND r.estado <> @cerrada",
+            l => new RevisionAbierta(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), Convert.ToInt32(l.GetValue(6), CultureInfo.InvariantCulture), l.GetInt64(4), Utc(l.GetDateTime(5)), []),
             ct, ("@s", sucursalId), ("@cerrada", ReglasDeAplicacion.Cerrada))).ToDictionary(r => r.Id);
         foreach (var (revision, tipo, id) in await sql.ListarAsync(
                      "SELECT c.revision_id, c.tipo, c.clave_id FROM syn_revision_clave c JOIN syn_revision r ON r.id = c.revision_id "
@@ -505,7 +515,7 @@ public sealed class AplicarPendientes(
                     await enLaMisma(operacion, id, ct);
                 }
 
-                return Resultado.Correcto(new RevisionAbierta(id, clave, estado, desenlace.Motivo, eventos[0].Secuencia, detenidaEn, claves));
+                return Resultado.Correcto(new RevisionAbierta(id, clave, estado, desenlace.Motivo, eventos[0].Epoca, eventos[0].Secuencia, detenidaEn, claves));
             },
             cancelacion)).Valor;
 
