@@ -53,11 +53,13 @@ const ACTIVIDAD = {
 };
 const TERMINADA = { ...ACTIVIDAD, id: 'a-2', estado: 'terminada', descripcion: 'Revisión' };
 
-async function montar(permisos: string[], estado = 'enProceso') {
+const POR_LINEA = ['cancelarLinea', 'registrarActividad'];
+
+async function montar(permisos: string[], acciones: string[] = [], estado = 'enProceso') {
   const ctl = configurarTaller();
   await conSesion(ctl, permisosTal('tal.orden.consultar', ...permisos));
   const f = TestBed.createComponent(EjecucionDeLaOrden);
-  f.componentRef.setInput('orden', { ...ORDEN, estado, version: 5 });
+  f.componentRef.setInput('orden', { ...ORDEN, estado, acciones, version: 5 });
   const avisos: (number | null)[] = [];
   f.componentInstance.cambiada.subscribe((v) => avisos.push(v));
   f.detectChanges();
@@ -98,21 +100,26 @@ describe('Mano de obra y actividades (IT-602; SPEC-TAL-003 §6.1 punto 4)', () =
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 
-  it('cancelar línea pide tal.presupuesto.elaborar y no aparece con la orden entregada', async () => {
-    const sin = await montar(['tal.actividad.registrar']);
+  it('cancelar línea y actividad salen de `acciones`, no del estado ni del permiso', async () => {
+    const sin = await montar(TODOS, ['registrarActividad']);
     expect(sin.el.querySelector('[data-cancelar-linea]')).toBeNull();
     expect(sin.el.querySelector('[data-cancelar-actividad]')).not.toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const solo = await montar(TODOS, ['cancelarLinea']);
+    expect(solo.el.querySelector('[data-cancelar-linea]')).not.toBeNull();
+    expect(solo.el.querySelector('[data-cancelar-actividad]')).toBeNull();
   });
 
   it('con la orden entregada no se cancela ni se corrige', async () => {
-    const entregada = await montar(TODOS, 'entregada');
+    const entregada = await montar(TODOS, [], 'entregada');
     expect(entregada.el.querySelector('[data-cancelar-linea]')).toBeNull();
     expect(entregada.el.querySelector('[data-cancelar-actividad]')).toBeNull();
     expect(entregada.el.querySelector('[data-corregir-tramo]')).toBeNull();
   });
 
   it('cancelar línea: pide motivo y manda { motivo, version } con Idempotency-Key', async () => {
-    const m = await montar(TODOS);
+    const m = await montar(TODOS, POR_LINEA);
     await pulsar(m, '[data-cancelar-linea]');
     await pulsar(m, '[data-form-linea] [data-confirmar]');
     expect(m.el.querySelector('[data-error-captura]')!.textContent).toContain('motivo');
@@ -139,7 +146,7 @@ describe('Mano de obra y actividades (IT-602; SPEC-TAL-003 §6.1 punto 4)', () =
   });
 
   it('cancelar línea con actividades abiertas: el texto habla de la línea, no de reasignar', async () => {
-    const m = await montar(TODOS);
+    const m = await montar(TODOS, POR_LINEA);
     await pulsar(m, '[data-cancelar-linea]');
     await poner(m, '[data-motivo]', 'Se hizo menos');
     await pulsar(m, '[data-form-linea] [data-confirmar]');
@@ -157,7 +164,7 @@ describe('Mano de obra y actividades (IT-602; SPEC-TAL-003 §6.1 punto 4)', () =
   });
 
   it('cancelar actividad sin respuesta: queda por confirmar y se repite con la misma clave', async () => {
-    const m = await montar(TODOS);
+    const m = await montar(TODOS, POR_LINEA);
     await pulsar(m, '[data-cancelar-actividad]');
     await poner(m, '[data-motivo]', 'Ya no se necesita');
     await pulsar(m, '[data-form-actividad] [data-confirmar]');
@@ -189,7 +196,7 @@ describe('Mano de obra y actividades (IT-602; SPEC-TAL-003 §6.1 punto 4)', () =
   });
 
   it('cancelar actividad que ya cambió (409): relee y avisa a la ficha', async () => {
-    const m = await montar(TODOS);
+    const m = await montar(TODOS, POR_LINEA);
     await pulsar(m, '[data-cancelar-actividad]');
     await poner(m, '[data-motivo]', 'Ya no se necesita');
     await pulsar(m, '[data-form-actividad] [data-confirmar]');
@@ -206,12 +213,12 @@ describe('Mano de obra y actividades (IT-602; SPEC-TAL-003 §6.1 punto 4)', () =
   });
 
   it('corregir tramo pide tal.asignacion.administrar', async () => {
-    const m = await montar(['tal.actividad.registrar', 'tal.presupuesto.elaborar']);
+    const m = await montar(['tal.actividad.registrar', 'tal.presupuesto.elaborar'], POR_LINEA);
     expect(m.el.querySelector('[data-corregir-tramo]')).toBeNull();
   });
 
   it('corregir tramo: valida fin, manda la versión del tramo y enseña el traslape en su campo', async () => {
-    const m = await montar(TODOS);
+    const m = await montar(TODOS, POR_LINEA);
     await pulsar(m, '[data-corregir-tramo]');
     expect(m.el.querySelector<HTMLInputElement>('[data-inicio]')!.value).not.toBe('');
     await poner(m, '[data-inicio]', '2026-12-10T10:00');
@@ -244,7 +251,7 @@ describe('Mano de obra y actividades (IT-602; SPEC-TAL-003 §6.1 punto 4)', () =
   });
 
   it('teclado: Escape cierra el formulario y el foco vuelve al botón que lo abrió', async () => {
-    const m = await montar(TODOS);
+    const m = await montar(TODOS, POR_LINEA);
     await pulsar(m, '[data-cancelar-actividad]');
     await new Promise((r) => setTimeout(r));
     expect(document.activeElement?.id).toBe('ejec-motivo');

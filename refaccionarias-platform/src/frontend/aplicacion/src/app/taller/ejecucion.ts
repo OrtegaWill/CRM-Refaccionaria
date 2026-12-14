@@ -26,8 +26,6 @@ import type { LineaDeOrden } from './surtido.tipos';
 
 /** Largo del motivo en el servidor (`Actividades.MotivoMaximo`, `Refacciones.MotivoMaximo`). */
 export const LARGO_DE_MOTIVO = 300;
-/** Estados en los que se cancela una línea (SPEC-TAL-003 §6.1, tabla de estados: «cancelar una línea»). */
-const ADMITE_CANCELAR_LINEA = new Set(['autorizada', 'enProceso', 'enEsperaRefaccion']);
 const FINALES = new Set(['entregada', 'cancelada']);
 const ABIERTAS = new Set(['pendiente', 'enCurso', 'pausada']);
 const LINEA_TEXTO: Readonly<Record<string, string>> = {
@@ -332,12 +330,6 @@ export class EjecucionDeLaOrden implements OnInit {
   protected readonly fin = signal('');
 
   private readonly permisos = computed(() => this.sesion.permisos());
-  private readonly presupuesta = computed(() =>
-    tienePermiso(this.permisos(), PERMISOS_TAL.presupuestar),
-  );
-  private readonly registraActividad = computed(() =>
-    tienePermiso(this.permisos(), PERMISOS_TAL.actividad),
-  );
   protected readonly corrige = computed(
     () =>
       tienePermiso(this.permisos(), PERMISOS_TAL.configurar) && !FINALES.has(this.orden().estado),
@@ -348,12 +340,12 @@ export class EjecucionDeLaOrden implements OnInit {
     this.lineas().filter((l) => l.tipo === 'manoObra' && l.estado in LINEA_TEXTO),
   );
 
+  // El estado de la orden y el permiso los trae `acciones`; aquí solo se mira la línea o la actividad.
   protected readonly cancelaLinea = (l: LineaDeOrden) =>
-    this.presupuesta() &&
-    l.estado === 'autorizada' &&
-    ADMITE_CANCELAR_LINEA.has(this.orden().estado);
+    l.estado === 'autorizada' && this.orden().acciones.includes('cancelarLinea');
+  /** Cancelar una actividad admite los estados y el permiso de registrarla (SPEC-TAL-003 §10). */
   protected readonly cancelaActividad = (a: ActividadConTramos) =>
-    this.registraActividad() && ABIERTAS.has(a.estado) && !FINALES.has(this.orden().estado);
+    ABIERTAS.has(a.estado) && this.orden().acciones.includes('registrarActividad');
   protected readonly abiertoEs = (clave: string) => {
     const f = this.abierto();
     return !!f && claveDe(f) === clave;
