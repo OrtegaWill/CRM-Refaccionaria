@@ -221,10 +221,10 @@ public sealed class LlamadasDelEnlace(
             enlace, "fallos_seguidos = fallos_seguidos + 1, reintentar_en = @valor", ("@valor", reloj.Ahora + espera), cancelacion);
     }
 
-    /// <param name="deLaEpoca">
-    /// Solo si el enlace sigue en la época con que se armó la llamada (IT-618): lo que responde el central sobre una época que <c>nueva-epoca</c> ya cerró no
-    /// toca la nueva (un hueco o una detención de la época vieja no se aplican a la renumerada).
-    /// </param>
+    /// <summary>
+    /// Con <c>deLaEpoca</c>, solo si el enlace sigue en la época con que se armó la llamada (IT-618): lo que responde el central sobre una época que
+    /// <c>nueva-epoca</c> ya cerró no toca la nueva (un hueco o una detención de la época vieja no se aplican a la renumerada).
+    /// </summary>
     internal Task ActualizarAsync(
         EnlaceVigente enlace, string asignaciones, (string, object?) valor, CancellationToken cancelacion, string? bitacora = null, bool deLaEpoca = false) =>
         operacion.EjecutarAsync(
