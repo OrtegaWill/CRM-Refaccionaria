@@ -40,3 +40,11 @@ Servicios de `bibliotecas/nucleo/`: `ventas`, `pos` y `finanzas` (línea de cré
 - Resultados en tabla; ↑↓ marcan fila y Enter agrega la marcada solo si el campo dice lo mismo que se buscó. Sin marca, Enter va a la cola de lectura (el lector no pulsa flechas).
 - Atajos: F2, F3, F4, F8, F9, Alt+C, Alt+G, Alt+D (ajuste de la última línea), Alt+E (ventas en espera, ↑↓ en la lista).
 - Cobro: el efectivo ya no se prellena; sin importes, Enter cobra el total en efectivo exacto y lo deja escrito. «Poner lo que falta» por forma; recuadro falta/completo/cambio/se-pasa. Mutaciones vigiladas en `cobro-dialogo.spec.ts`: no efectivo mayor que lo que falta, faltante en cobro no parcial, folio obligatorio.
+
+## Unidad del cliente en la venta (IT-612, SPEC-VEN-004)
+
+- `unidad-de-cotizacion.ts` sirve a cotización y venta; se ofrece con `ter.tercero.consultar` (sin exigir cotizar) y también al convertir, que toma la `unidadId` de la cotización (el servidor no la hereda, IT-598 D3).
+- `carrito.peticionDeVenta()` manda `unidadId` solo si hay cliente y unidad: viaja en `POST /ven/documentos` y `POST /pos/ventas`. Cambiar de cliente la vacía; en espera no se guarda (D2).
+- No se leen las condiciones antes de vender (D1): los 422 `ven.unidad.requerida`, `.no_es_del_cliente` e `.inactiva` cierran el cobro (`cancelarEnvio`), conservan el ticket y salen en el selector con el foco (`enfocarUnidad`). Sin `ter.tercero.consultar`, el aviso dice qué permiso falta (D3).
+- Trampa: el rechazo vale mientras sigan el cliente y la unidad rechazados (`id: null` = sin unidad); el reenvío lleva otra clave porque `cancelarEnvio` la descarta.
+- El detalle de documentos muestra `unidad` (identificador · descripción) si viene.

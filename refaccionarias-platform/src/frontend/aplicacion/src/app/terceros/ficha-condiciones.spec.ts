@@ -22,7 +22,11 @@ const fin = (dia: number) => new Date(2026, 11, dia, 23, 59, 59, 999).toISOStrin
 describe('IT-280: vigencia por día del descuento de cliente (BR-VEN-005, DEC-218)', () => {
   afterEach(() => limpiar());
 
-  async function montar(descuentoDesde: string | null, descuentoHasta: string | null) {
+  async function montar(
+    descuentoDesde: string | null,
+    descuentoHasta: string | null,
+    exigeUnidad?: boolean,
+  ) {
     const ctl = configurarConRuta('t-1', {});
     await conSesion(
       ctl,
@@ -47,6 +51,7 @@ describe('IT-280: vigencia por día del descuento de cliente (BR-VEN-005, DEC-21
         descuentoHasta,
         descuentoTope: null,
         vendedorId: null,
+        ...(exigeUnidad !== undefined ? { exigeUnidad } : {}),
         version: 6,
       },
       proveedor: null,
@@ -70,7 +75,8 @@ describe('IT-280: vigencia por día del descuento de cliente (BR-VEN-005, DEC-21
       await asentar(f);
       return ctl.expectOne(`${T}/condiciones`).request.body.cliente;
     };
-    return { campo, guardar };
+    const casilla = () => el.querySelector('[data-exige-unidad]') as HTMLInputElement;
+    return { campo, guardar, casilla, el };
   }
 
   const DESDE = 'Descuento desde (AAAA-MM-DD)';
@@ -92,6 +98,39 @@ describe('IT-280: vigencia por día del descuento de cliente (BR-VEN-005, DEC-21
     const c = await m.guardar();
     expect(c.descuentoDesde).toBe(inicio(1));
     expect(c.descuentoHasta).toBe(fin(10));
+  });
+
+  describe('IT-612: marca «exige unidad en cada venta» (SPEC-VEN-004, BR-VEN-014)', () => {
+    it('se muestra como viene y, sin tocarla, guardar no la manda: la marca se conserva (mutación 5)', async () => {
+      const m = await montar(null, null, true);
+      expect(m.casilla().checked).toBe(true);
+      expect(m.casilla().closest('label')?.textContent).toContain('Exige unidad en cada venta');
+      const c = await m.guardar();
+      expect(Object.keys(c)).not.toContain('exigeUnidad');
+      expect(c.version).toBe(6);
+    });
+
+    it('marcarla manda `exigeUnidad: true` con el motivo y la versión', async () => {
+      const m = await montar(null, null, false);
+      expect(m.casilla().checked).toBe(false);
+      m.casilla().click();
+      const c = await m.guardar();
+      expect(c).toMatchObject({ exigeUnidad: true, version: 6 });
+    });
+
+    it('desmarcarla manda `exigeUnidad: false`', async () => {
+      const m = await montar(null, null, true);
+      m.casilla().click();
+      const c = await m.guardar();
+      expect(c.exigeUnidad).toBe(false);
+    });
+
+    it('un servidor que no la manda se toma como apagada y guardar no la cambia', async () => {
+      const m = await montar(null, null);
+      expect(m.casilla().checked).toBe(false);
+      const c = await m.guardar();
+      expect(Object.keys(c)).not.toContain('exigeUnidad');
+    });
   });
 
   it('una hora escrita a propósito se respeta', async () => {

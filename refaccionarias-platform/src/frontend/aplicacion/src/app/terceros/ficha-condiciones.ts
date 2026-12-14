@@ -68,7 +68,7 @@ function campo<T extends string | null>(
 
 /**
  * Condiciones comerciales del tercero (IT-024; SPEC-TER-001 §5.1 y §9): el bloque de cliente (lista de
- * precios, descuento, vigencia, tope en porcentaje y vendedor) y el de proveedor (condiciones de pago, plazo de
+ * precios, descuento, vigencia, tope en porcentaje, vendedor y si exige la unidad en cada venta, SPEC-VEN-004) y el de proveedor (condiciones de pago, plazo de
  * entrega y moneda). Cada bloque solo aparece si el tercero tiene ese rol. Guardar pide el motivo (queda en
  * bitácora). Que gane el mayor de los descuentos de una línea lo decide VEN, no esta pantalla (regla dura 7).
  * Solo se ve con `ter.tercero.condiciones`.
@@ -136,6 +136,16 @@ function campo<T extends string | null>(
                 [buscable]="true"
                 [(valor)]="vendedorId"
               />
+              <label class="casilla-fila">
+                <input
+                  class="casilla"
+                  type="checkbox"
+                  data-exige-unidad
+                  [checked]="exigeUnidad() === 'si'"
+                  (change)="exigeUnidad.set($any($event.target).checked ? 'si' : null)"
+                />
+                Exige unidad en cada venta
+              </label>
               <p class="ayuda">
                 En una línea de venta gana el mayor descuento; los descuentos no se suman.
               </p>
@@ -207,6 +217,8 @@ export class FichaCondiciones {
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
   protected readonly vendedorId = signal<string | null>(null);
+  /** `'si'` con la marca puesta (texto para que el 409 la trate como los demás campos). */
+  protected readonly exigeUnidad = signal<'si' | null>(null);
   protected readonly condicionesPago = signal('');
   protected readonly plazo = signal('');
   protected readonly monedaId = signal<string | null>(null);
@@ -264,6 +276,13 @@ export class FichaCondiciones {
     campo('Descuento desde', this.desde, (c) => soloFecha(c.cliente?.descuentoDesde ?? null)),
     campo('Descuento hasta', this.hasta, (c) => soloFecha(c.cliente?.descuentoHasta ?? null)),
     campo('Vendedor', this.vendedorId, (c) => c.cliente?.vendedorId ?? null, this.vendedores),
+    {
+      rotulo: 'Exige unidad en cada venta',
+      leer: (c: Condiciones): string | null => (c.cliente?.exigeUnidad ? 'si' : null),
+      actual: (): string | null => this.exigeUnidad(),
+      poner: (v: string | null) => this.exigeUnidad.set(v === 'si' ? 'si' : null),
+      mostrar: (v: string | null): string => (v === 'si' ? 'sí' : 'no'),
+    },
     campo('Condiciones de pago', this.condicionesPago, (c) => c.proveedor?.condicionesPago ?? ''),
     campo('Plazo de entrega (días)', this.plazo, (c) => texto(c.proveedor?.plazoEntregaDias)),
     campo('Moneda', this.monedaId, (c) => c.proveedor?.monedaId ?? null, this.monedas),
@@ -326,6 +345,8 @@ export class FichaCondiciones {
       if (d && h && h < d) e['hasta'] = 'La fecha final no puede ser anterior a la inicial.';
       if ((d || h) && pct === null && !e['descuento'])
         e['descuento'] = 'Una vigencia necesita un porcentaje.';
+      // La marca solo viaja si la persona la cambió: omitida, el servidor la conserva (IT-598 D2).
+      const exige = this.exigeUnidad() === 'si';
       cliente = {
         listaPrecioId: this.listaPrecioId(),
         descuentoPorcentaje: pct,
@@ -333,6 +354,7 @@ export class FichaCondiciones {
         descuentoHasta: h,
         descuentoTope: tope,
         vendedorId: this.vendedorId(),
+        ...(exige !== (c.cliente.exigeUnidad === true) ? { exigeUnidad: exige } : {}),
         version: c.cliente.version,
       };
     }

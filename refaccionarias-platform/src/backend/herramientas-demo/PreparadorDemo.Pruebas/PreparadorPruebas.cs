@@ -177,6 +177,7 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
     public async Task CP_DEMO_305_M9_Las_temporales_solo_salen_por_la_salida_estandar()
     {
         var inicio = DateTime.UtcNow.AddSeconds(-1);
+        using var ajeno = ArchivoAjenoIlegible();
         var corrida = await PrepararAsync(EntornoDelServicio());
         Assert.Equal(Preparador.Correcto, corrida.Codigo);
         Assert.Equal(12, corrida.Temporales.Count);
@@ -190,27 +191,49 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         var carpetas = new[] { (AppContext.BaseDirectory, SearchOption.AllDirectories), (g.Carpeta, SearchOption.AllDirectories), (Path.GetTempPath(), SearchOption.TopDirectoryOnly) };
         foreach (var (carpeta, alcance) in carpetas)
         {
-            foreach (var archivo in Directory.EnumerateFiles(carpeta, "*", new EnumerationOptions { RecurseSubdirectories = alcance == SearchOption.AllDirectories, IgnoreInaccessible = true }))
+            // La temporal del sistema es compartida: ahí hay archivos de otros procesos que no se pueden abrir o que desaparecen.
+            var compartida = alcance == SearchOption.TopDirectoryOnly;
+            foreach (var archivo in Directory.EnumerateFiles(carpeta, "*", new EnumerationOptions { RecurseSubdirectories = !compartida, IgnoreInaccessible = true }))
             {
-                var info = new FileInfo(archivo);
-                if (info.LastWriteTimeUtc < inicio || info.Length > 4_000_000)
-                {
-                    continue;
-                }
-
                 string texto;
                 try
                 {
+                    var info = new FileInfo(archivo);
+                    // Un archivo vacío no contiene nada (y abrir una tubería de otro proceso dejaría la prueba colgada).
+                    if (info.LastWriteTimeUtc < inicio || info.Length is 0 or > 4_000_000)
+                    {
+                        continue;
+                    }
+
                     texto = File.ReadAllText(archivo);
                 }
                 catch (IOException)
                 {
                     continue;
                 }
+                catch (UnauthorizedAccessException) when (compartida)
+                {
+                    continue; // lo que escribe esta corrida es de este usuario y se puede leer: este es de otro
+                }
 
                 Assert.All(corrida.Temporales.Values, t => Assert.DoesNotContain(t, texto, StringComparison.Ordinal));
             }
         }
+    }
+
+    /// <summary>Simula en la temporal compartida un archivo reciente de otro proceso, sin permiso de lectura.</summary>
+    private static FileStream ArchivoAjenoIlegible()
+    {
+        var ruta = Path.Combine(Path.GetTempPath(), "ajeno-" + Guid.NewGuid().ToString("N"));
+        var archivo = new FileStream(ruta, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.DeleteOnClose);
+        archivo.Write("ajeno"u8);
+        archivo.Flush();
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(ruta, UnixFileMode.None); // en Windows basta con FileShare.None
+        }
+
+        return archivo;
     }
 
     [Theory(Timeout = 120_000)]
