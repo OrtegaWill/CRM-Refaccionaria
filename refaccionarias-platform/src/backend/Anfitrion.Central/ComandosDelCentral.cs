@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Plataforma.Core.Aplicacion.Portal;
 
 namespace Plataforma.Anfitrion.Central;
@@ -50,6 +51,18 @@ public static class ComandosDelCentral
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
         configurar?.Invoke(constructor);
         await using var aplicacion = AnfitrionCentral.Construir(constructor);
+
+        // El comando no arranca el anfitrión: valida aquí las llaves del portal, igual que el arranque (IT-606).
+        try
+        {
+            _ = aplicacion.Services.GetRequiredService<IOptions<OpcionesDelPortal>>().Value;
+        }
+        catch (OptionsValidationException)
+        {
+            await errores.WriteLineAsync(OpcionesDelPortal.MensajeSinLlaves);
+            return Fallido;
+        }
+
         foreach (var migraciones in aplicacion.Services.GetServices<IHostedService>().OfType<MigracionesDelCentral>())
         {
             await migraciones.StartAsync(cancelacion);

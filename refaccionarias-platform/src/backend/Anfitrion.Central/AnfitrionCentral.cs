@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MySqlConnector;
@@ -40,6 +42,12 @@ public static class AnfitrionCentral
 {
     public const string RutaDeSalud = "/api/v1/salud";
 
+    /// <summary>
+    /// Direcciones o redes (CIDR) de los proxies inversos de confianza (SPEC-SYN-003 §8.7: el proxy termina TLS; IT-606). Solo de ellos se cree
+    /// <c>X-Forwarded-For</c> y <c>X-Forwarded-Proto</c>; sin ninguna, no se cree ningún encabezado y el origen es la conexión.
+    /// </summary>
+    public const string SeccionProxiesDeConfianza = "Plataforma:Central:ProxiesDeConfianza";
+
     /// <summary>Los módulos del producto: se migran todos, igual que en la sucursal (estrategia-migraciones §2, regla 4).</summary>
     public static IReadOnlyList<ModuloDeclaracion> DelProducto { get; } =
     [
@@ -71,6 +79,7 @@ public static class AnfitrionCentral
             o.Providers.Add<GzipCompressionProvider>();
         });
         constructor.Services.AddHostedService<MigracionesDelCentral>();
+        var proxies = ProxiesDeConfianza(constructor.Configuration);
         foreach (var modulo in Cargados)
         {
             modulo.RegistrarServicios(constructor.Services, constructor.Configuration);
@@ -88,6 +97,12 @@ public static class AnfitrionCentral
         RutasDelPortal.RegistrarServicios(constructor.Services, constructor.Configuration);
 
         var aplicacion = constructor.Build();
+        if (proxies is not null)
+        {
+            // Primero, para que el origen de los límites del portal y de la bitácora ya sea el del cliente detrás del proxy.
+            aplicacion.UseForwardedHeaders(proxies);
+        }
+
         aplicacion.UseMiddleware<CanalDelCentral>();
         aplicacion.UseRequestDecompression();
         aplicacion.UseResponseCompression();
@@ -95,6 +110,42 @@ public static class AnfitrionCentral
         RutasDelEnlace.Mapear(aplicacion.MapGroup(RutasDelEnlace.RutaBase));
         RutasDelPortal.Mapear(aplicacion.MapGroup(RutasDelPortal.RutaBase));
         return aplicacion;
+    }
+
+    /// <summary>
+    /// Opciones de encabezados reenviados con solo los proxies configurados, o <see langword="null"/> si no hay ninguno. Con las listas vacías el middleware
+    /// de ASP.NET Core confía en cualquiera, y por omisión confía en la dirección local: por eso se vacían y, sin proxies, no se instala.
+    /// </summary>
+    internal static ForwardedHeadersOptions? ProxiesDeConfianza(IConfiguration configuracion)
+    {
+        var entradas = configuracion.GetSection(SeccionProxiesDeConfianza).GetChildren().Select(h => h.Value).Append(configuracion[SeccionProxiesDeConfianza])
+            .SelectMany(v => (v ?? string.Empty).Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToList();
+        if (entradas.Count == 0)
+        {
+            return null;
+        }
+
+        var opciones = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto, ForwardLimit = 1 };
+        opciones.KnownProxies.Clear();
+        opciones.KnownIPNetworks.Clear();
+        foreach (var entrada in entradas)
+        {
+            if (entrada.Contains('/', StringComparison.Ordinal) && System.Net.IPNetwork.TryParse(entrada, out var red))
+            {
+                opciones.KnownIPNetworks.Add(red);
+            }
+            else if (IPAddress.TryParse(entrada, out var direccion))
+            {
+                opciones.KnownProxies.Add(direccion);
+            }
+            else
+            {
+                throw new InvalidOperationException("Dirección de proxy no válida en " + SeccionProxiesDeConfianza + ".");
+            }
+        }
+
+        return opciones;
     }
 
     private static async Task<IResult> SaludAsync(IConfiguration configuracion, CancellationToken cancelacion)

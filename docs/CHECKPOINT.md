@@ -1454,3 +1454,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 01:30: fusionado 432 (con 430). PR 431, 433, 434 en CI. IT-599 (espera 431) e IT-597 (espera 599 y 433) revisadas y listas en local. Reserva: 606-610.
 - 02:00: fusionado 433. En CI 434, 435, 436. En curso IT-607 e IT-608. IT-597 revisada, sube tras 435. Reserva: 609, 610.
 - 02:50: IT-607 en revisión, IT-608 en curso. 434, 435, 436 en CI (relanzadas corridas canceladas).
+- 03:00: 437 (precios en sincronización) y 438 (consumos por unidad) revisados y en CI, con 434-436. IT-611 en curso. IT-597 sube tras 435.

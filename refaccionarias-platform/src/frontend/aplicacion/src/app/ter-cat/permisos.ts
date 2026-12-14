@@ -23,4 +23,6 @@ export const PERMISOS_CAT = {
   consultarPrecios: 'cat.precio.consultar',
   administrarPrecios: 'cat.precio.administrar',
   consultarCosto: 'cat.costo.consultar',
+  /** SPEC-CAT-002 §5 (IT-600): alta y cancelación del precio de la sucursal de la sesión (alcance sucursal). */
+  administrarPrecioSucursal: 'cat.precio_sucursal.administrar',
 } as const;
