@@ -18,19 +18,20 @@ visuales son las de `docs/04-architecture/diseno-interfaz.md`; la guía de imple
 
 ## Comandos (desde `refaccionarias-platform/src/frontend`)
 
-| Qué                                                                                                 | Comando                                                                  |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Instalar (limpio, igual que la integración continua)                                                | `npm ci`                                                                 |
-| Servidor de desarrollo                                                                              | `npm start` y abrir <http://localhost:4200>                              |
-| Ver la muestra del Design System                                                                    | `npm start` y abrir <http://localhost:4200/muestra> (solo en desarrollo) |
-| Lint, con la frontera de `ui`                                                                       | `npm run lint`                                                           |
-| Pruebas de componentes (una sola corrida)                                                           | `npm test`                                                               |
-| Pruebas de herramientas: contraste, valores sueltos, palabras del giro, frontera, licencias, salida | `npm run test:herramientas`                                              |
-| Licencias de los paquetes npm                                                                       | `npm run licencias`                                                      |
-| Formato                                                                                             | `npm run formato` (revisa) · `npx prettier --write .` (corrige)          |
-| Compilación de producción                                                                           | `npm run build` (sale en `dist/aplicacion/browser`)                      |
-| Revisar la salida de producción                                                                     | `npm run salida` (después de compilar)                                   |
-| Todo lo anterior, en orden                                                                          | `npm run verificar`                                                      |
+| Qué                                                                                                 | Comando                                                                     |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Instalar (limpio, igual que la integración continua)                                                | `npm ci`                                                                    |
+| Servidor de desarrollo                                                                              | `npm start` y abrir <http://localhost:4200>                                 |
+| Portal central en desarrollo (HTTPS, IT-635; ver `portal/LEEME.md`)                                 | `npm run portal` y abrir <https://localhost:4300>                           |
+| Ver la muestra del Design System                                                                    | `npm start` y abrir <http://localhost:4200/muestra> (solo en desarrollo)    |
+| Lint, con la frontera de `ui`                                                                       | `npm run lint`                                                              |
+| Pruebas de componentes (una sola corrida)                                                           | `npm test`                                                                  |
+| Pruebas de herramientas: contraste, valores sueltos, palabras del giro, frontera, licencias, salida | `npm run test:herramientas`                                                 |
+| Licencias de los paquetes npm                                                                       | `npm run licencias`                                                         |
+| Formato                                                                                             | `npm run formato` (revisa) · `npx prettier --write .` (corrige)             |
+| Compilación de producción (sucursal y portal)                                                       | `npm run build` (sale en `dist/aplicacion/browser` y `dist/portal/browser`) |
+| Revisar la salida de producción                                                                     | `npm run salida` (después de compilar)                                      |
+| Todo lo anterior, en orden                                                                          | `npm run verificar`                                                         |
 
 ## Windows y Linux (IT-019; NFR-COM-02, DEC-085)
 
@@ -46,7 +47,8 @@ La plataforma funciona en ambos sistemas y la integración continua corre el fro
 
 ```text
 src/frontend/
-  aplicacion/                 la aplicación (un solo espacio de trabajo, una aplicación: P2)
+  aplicacion/                 la aplicación de la sucursal
+  portal/                     la aplicación del portal central (IT-635): monta bibliotecas/portal
     src/app/cascaron/         marco: barra superior 52 px, riel 76 px, barra de estado 30 px
     src/app/muestra/          página de muestra, solo en desarrollo
     src/app/muestra.rutas*.ts rutas de la muestra: vacías en producción, reales en desarrollo
@@ -61,7 +63,9 @@ src/frontend/
   herramientas/               pruebas y guiones que no son Angular (Node)
 ```
 
-Alias de importación: `@ui` y `@ui/*`, `@nucleo` y `@nucleo/*` (carpetas, no paquetes publicados).
+Alias de importación: `@ui` y `@ui/*`, `@nucleo` y `@nucleo/*`, `@portal` (carpetas, no paquetes publicados). El lint
+impide que `aplicacion` o `nucleo` importen el portal y que el portal importe la sesión, la autorización, la PC o la
+actualización de la sucursal; `npm run salida` comprueba lo mismo en la salida compilada.
 
 **Paquete inicial (presupuesto de 500 kB).** Un barril (`@ui`, `@nucleo`) deja en el paquete inicial todo lo que
 re-exporta, aunque solo lo use una pantalla de carga diferida. Por eso: el código del arranque y del inicio de
