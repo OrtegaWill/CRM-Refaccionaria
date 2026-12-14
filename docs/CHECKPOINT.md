@@ -1475,3 +1475,5 @@ Reglas y criterios que deben conservarse al retomar:
 - 21:00: fusionados 450 y 451. Abierto 455 (IT-627, PASA). Sin programadores activos; 623, 625 y 626 esperan a 443, 448 y 453.
 - 22:00: IT-628 (PR 456): IT-093 era defecto real del instalador (segunda señal corta la limpieza). 449 sin conflicto. 452 a Windows.
 - 23:00: IT-628 PASA (PR 456). Pendiente menor: señal durante limpieza por error normal (comun.sh:282). En contenedor local falla §5.1 de probar-existente también en main (revisar si aparece en CI).
+- 00:00: 447 y 448 a Windows. 443: cae AC_IT028 (conteo inestable), reintento; IT-629 lo corrige junto con IT376.
+- 01:00: 453 cae en AC_IT053_4 (falta la excepción de los permisos de emergencia); en corrección. 437/447/448/452 en Windows.
