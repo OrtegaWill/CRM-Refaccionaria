@@ -1185,6 +1185,8 @@ Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); to
 | POST | `/sucursales/{id}/codigo-enlace` `{ modo }` | sesión; `syn.enlace.administrar` (SYN). 200 `{ enlaceId, codigo, modo, venceEn }`, el código se muestra una vez | No |
 | POST | `/sucursales/{id}/suspender-enlace` | sesión; `syn.enlace.administrar` | No |
 | POST | `/sucursales/{id}/revocar-enlace` | reciente; `syn.enlace.administrar` | No |
+| GET | `/sucursales/estado` | sesión; `syn.estado.consultar` (SYN, alcance de empresa). 200 `{ elementos: [estado] }`: solo las sucursales del alcance con el permiso (IT-623) | No |
+| GET | `/sucursales/{id}/estado` | sesión; `syn.estado.consultar`. 200 `{ sucursalId, estado, enlace, ultimaLlamada, version, pendientes, disco, respaldo, desfaseSegundos, desfaseMarcado, alerta, alertaEn, recibidoHasta, aplicadoHasta, revisionesAbiertas }`; `estado` ∈ `sinEnlace`, `conError`, `actualizacionNecesaria`, `sinConexion`, `atrasada`, `alDia` (uno, en ese orden de prioridad); lo no informado va `null`, nunca 0 (IT-623) | No |
 
 **Alcance (IT-614, §8.5):** la organización sale de la sesión; las sucursales y la empresa, de las asignaciones de rol de la persona (todas las de su organización si administra la organización). `empresaId` y los identificadores de la ruta son filtros: ajeno o inexistente responde 404 `core.no_existe`; visible sin el permiso, 403 `core.permiso.denegado`. Los permisos que exigen alcance de empresa (DEC-099) no los da una asignación de sucursal. El operador de la plataforma no ve datos del negocio. Una prueba recorre todas las rutas con dos organizaciones (`PortalAlcancePruebas`): una ruta nueva sin su caso la hace fallar.
 
