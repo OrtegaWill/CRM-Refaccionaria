@@ -1146,6 +1146,22 @@ De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-13, hasta IT-557); no
 
 Notas de IT-498 e IT-508 (de sus reportes; los códigos, de `ErroresTaller.cs`): cada cambio de línea recalcula el borrador con VEN y guarda copia y totales. Crear versión parte de `recibida` o `en_diagnostico`, y desde `presupuestada` o `rechazada` copia las líneas (IT-508). `POST` de hallazgo y «descartar» comparan `version` solo si viene. Enviar recalcula y exige `totalEsperado`: otro total, 422 `tal.presupuesto.desactualizado` con el cálculo. Estado que no admite la acción: 409 `tal.presupuesto.estado_no_valido`; hallazgo ya presupuestado: 409 `tal.hallazgo.ya_presupuestado`. Descartar: borrador o complementario enviado sin respuesta; el principal enviado, 409.
 
+### Portal central — `/api/v1/portal` (7 rutas; solo en el anfitrión central, IT-586)
+
+Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); toda escritura con sesión exige la marca en `X-Marca-Portal` (403 `portal.marca.no_valida`). Respuestas con `Cache-Control: no-store`. «contraseña»: basta haber pasado la contraseña; «sesión»: con segundo factor; «reciente»: segundo factor repetido hace poco (403 `portal.sesion.confirmar`). Sin `Idempotency-Key`: ninguna crea un documento de negocio; la invitación es de un solo uso.
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| POST | `/sesiones` | sin sesión (límites por cuenta y origen, 429 `portal.acceso.espera` con `Retry-After`) | No |
+| POST | `/sesiones/segundo-factor` | contraseña (`codigo` TOTP o `codigoRecuperacion`) | No |
+| DELETE | `/sesiones/actual` | contraseña | No |
+| GET | `/yo/sesiones` | reciente | No |
+| DELETE | `/yo/sesiones/{id}` | reciente | No |
+| POST | `/yo/codigos-recuperacion` | reciente | No |
+| POST | `/invitaciones/aceptar` | sin sesión (código de un solo uso; 404 `portal.invitacion.no_valida`) | No |
+
+La primera invitación la emite el comando del central `crear-operador --correo C --organizacion ID`.
+
 ### Planeado, sin rutas en el código
 
 Las rutas de `/tal/*` de §6 que no están en la tabla de TAL de arriba (citas, tablero, expediente de unidad y garantías); de la sincronización (`/syn/*` de SPEC-SYN-002 a 004), lo que no está en la tabla de SYN. Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
@@ -1163,6 +1179,7 @@ Tomados de `Errores*.cs` de cada módulo (`*.Dominio`; FIS, de `Fiscal.Aplicacio
 
 | Módulo | Códigos |
 |---|---|
+| Portal (CORE, solo central) | `portal.acceso.espera`, `portal.acceso.no_valido`, `portal.contrasena.no_cumple_politica`, `portal.invitacion.no_valida`, `portal.marca.no_valida`, `portal.segundo_factor.codigo_no_valido`, `portal.segundo_factor.requerido`, `portal.sesion.confirmar`, `portal.sesion.requerida` (IT-586) |
 | Automotriz | `aut.aplicacion.posicion_o_lado_no_valido`, `aut.aplicacion.referencia_no_valida`, `aut.aplicacion.repetida`, `aut.aplicacion.transicion_invalida`, `aut.busqueda.sin_criterio`, `aut.catalogo.de_plataforma`, `aut.configuracion.motor_requerido`, `aut.numero.repetido`, `aut.numero.vacio`, `aut.paquete.columna_faltante`, `aut.paquete.concepto_no_existe`, `aut.paquete.fila_repetida`, `aut.paquete.referencia_no_valida`, `aut.paquete.valor_no_valido`, `aut.referencia.ciclo_de_sustitucion`, `aut.referencia.consigo_misma`, `aut.referencia.repetida`, `aut.unidad.configuracion_no_valida`, `aut.unidad.numero_serie_repetido`, `aut.unidad.serie_no_estandar`, `aut.unidad.unidad_en_baja`, `aut.version.archivo_demasiado_grande`, `aut.version.archivo_no_valido`, `aut.version.con_errores`, `aut.version.en_proceso`, `aut.version.incompleta`, `aut.version.motivo_requerido`, `aut.version.numero_con_otro_contenido`, `aut.version.numero_no_valido`, `aut.version.pendiente`, `aut.version.transicion_invalida`, `aut.vinculo.concepto_no_valido`, `aut.vinculo.parte_no_valida`, `aut.vinculo.repetido` |
 | Caja | `BR-POS-001`, `BR-POS-002`, `BR-POS-005`, `pos.arqueo.ya_registrado`, `pos.caja.clave_repetida`, `pos.caja.con_turno_abierto`, `pos.caja.dispositivo_ya_asignado`, `pos.caja.inactiva`, `pos.caja.no_corresponde_a_la_terminal`, `pos.cobro.documento_tipo_no_valido`, `pos.cobro.excede_saldo`, `pos.corte.ya_registrado`, `pos.movimiento.excede_efectivo`, `pos.movimiento.motivo_requerido`, `pos.movimiento.ya_registrado`, `pos.pago.forma_no_valida`, `pos.pago.referencia_no_valida`, `pos.pago.ya_registrado`, `pos.reembolso.excede_efectivo`, `pos.reembolso.excede_pagado`, `pos.reembolso.forma_no_permitida`, `pos.reembolso.orden_no_valido`, `pos.turno.de_dia_anterior`, `pos.turno.motivo_requerido`, `pos.turno.no_abierto`, `pos.turno.no_es_el_ultimo`, `pos.turno.transicion_invalida`, `pos.turno.usuario_con_turno_abierto`, `ven.documento.cambio_mayor_al_efectivo`, `ven.documento.ya_confirmado`, `pos.caja.dispositivo_invalido` |
 | Catalogo | `cat.alta_urgente.sin_central`, `cat.categoria.ciclo`, `cat.categoria.clave_repetida`, `cat.clasificacion.en_uso`, `cat.codigo.repetido`, `cat.concepto.cambio_unidad_con_operaciones`, `cat.concepto.codigo_repetido`, `cat.concepto.motivo_requerido`, `cat.concepto.referencia_no_valida`, `cat.concepto.sin_existencias`, `cat.concepto.sustituto_no_valido`, `cat.concepto.sustituto_requerido`, `cat.concepto.transicion_invalida`, `cat.equivalencia.repetida`, `cat.importacion.archivo_demasiado_grande`, `cat.importacion.archivo_no_valido`, `cat.importacion.con_errores`, `cat.importacion.fila_repetida`, `cat.importacion.simulacion_obsoleta`, `cat.importacion.simulacion_requerida`, `cat.impuesto.clave_repetida`, `cat.lista.clave_repetida`, `cat.lista.impuesto_no_modificable`, `cat.lista.inactiva`, `cat.lista.moneda_no_valida`, `cat.marca.clave_repetida`, `cat.margen.alcance_no_valido`, `cat.precio.cambio_masivo_vacio`, `cat.precio.concepto_no_valido`, `cat.precio.negativo`, `cat.precio.no_cancelable`, `cat.precio.simulacion_obsoleta`, `cat.precio.simulacion_requerida`, `cat.precio.sin_cambio`, `cat.precio.vigencia_en_el_pasado`, `cat.precio.vigencia_traslape`, `cat.unidad.clave_repetida`, `cat.unidad.conversion_invalida` |

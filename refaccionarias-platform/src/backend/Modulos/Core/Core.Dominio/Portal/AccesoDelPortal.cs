@@ -38,7 +38,7 @@ public static class ErroresDelPortal
 }
 
 /// <summary>
-/// Código de un solo uso basado en tiempo (TOTP, RFC 6238 sobre HOTP de RFC 4226): HMAC-SHA1, pasos de 30 segundos y 6 cifras. Un código se acepta en el
+/// Código de un solo uso basado en tiempo (TOTP, IETF 6238 sobre HOTP de IETF 4226): HMAC-SHA1, pasos de 30 segundos y 6 cifras. Un código se acepta en el
 /// paso actual o en el anterior o siguiente (desfase de reloj), y solo si su paso es posterior al último aceptado: así sirve una sola vez (§8.3).
 /// </summary>
 public static class Totp
@@ -49,7 +49,7 @@ public static class Totp
 
     public static long PasoDe(DateTimeOffset momento) => momento.ToUnixTimeSeconds() / Paso;
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5350", Justification = "RFC 6238: las aplicaciones de códigos usan HMAC-SHA1; aquí es un MAC con secreto, no un resumen.")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5350", Justification = "IETF 6238: las aplicaciones de códigos usan HMAC-SHA1; aquí es un MAC con secreto, no un resumen.")]
     public static string Calcular(ReadOnlySpan<byte> secreto, long paso, int cifras = Cifras)
     {
         Span<byte> contador = stackalloc byte[8];
@@ -90,7 +90,7 @@ public static class Totp
         $"otpauth://totp/{Uri.EscapeDataString(emisor)}:{Uri.EscapeDataString(cuenta)}?secret={Base32.Codificar(secreto)}&issuer={Uri.EscapeDataString(emisor)}&digits={Cifras}&period={Paso}";
 }
 
-/// <summary>Base32 de RFC 4648 sin relleno (lo que leen las aplicaciones de códigos).</summary>
+/// <summary>Base32 de IETF 4648 sin relleno (lo que leen las aplicaciones de códigos).</summary>
 public static class Base32
 {
     private const string Alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -146,7 +146,7 @@ public static class Base32
 
 /// <summary>
 /// Contraseña del portal (§8.1, DEC-086): larga, sin caracteres obligatorios, comparada con la lista local de contraseñas comunes y sin cambio por
-/// calendario. Se deriva con el PBKDF2 del producto sobre un HMAC con una clave adicional que vive fuera de la base: quien copie la base no puede
+/// calendario. Se deriva con el PBKDF2 de la plataforma sobre un HMAC con una clave adicional que vive fuera de la base: quien copie la base no puede
 /// probar contraseñas sin esa clave. La regla de 4 a 8 de DEC-085 no aplica aquí.
 /// </summary>
 public static class ContrasenaDelPortal
