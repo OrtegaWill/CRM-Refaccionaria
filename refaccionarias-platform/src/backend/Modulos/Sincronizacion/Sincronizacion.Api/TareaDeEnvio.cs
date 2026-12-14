@@ -42,6 +42,13 @@ internal sealed partial class TareaDeEnvio(IServiceScopeFactory alcances, SenalD
                         {
                             _ = await alcance.ServiceProvider.GetRequiredService<BajarVersiones>().EjecutarAsync(detener);
                         }
+
+                        // Cambios y órdenes (SYN-06, IT-584): tras un latido correcto se ejecutan las órdenes recibidas y se bajan los cambios.
+                        if (latido == VueltaDelEnlace.Enviada && alcance.ServiceProvider.GetRequiredService<IOptions<OpcionesDeCambiosYOrdenes>>().Value.Automatico)
+                        {
+                            _ = await alcance.ServiceProvider.GetRequiredService<EjecutarOrdenesDelCentral>().EjecutarAsync(detener);
+                            _ = await alcance.ServiceProvider.GetRequiredService<BajarCambios>().EjecutarAsync(detener);
+                        }
                     }
 
                     _ = await alcance.ServiceProvider.GetRequiredService<EnviarAlCentral>().EjecutarAsync(detener);

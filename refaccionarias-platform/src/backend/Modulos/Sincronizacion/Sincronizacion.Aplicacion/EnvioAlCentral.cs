@@ -512,6 +512,9 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
                     ct, ("@a", cuerpo.GetProperty("aplicadoHasta").GetInt64()), ("@p", cuerpo.GetProperty("purgableHasta").GetInt64()), ("@d", marca ? desfase : null),
                     ("@ahora", ahora), ("@id", enlace.Id));
                 await VersionesParaElLatido.GuardarAsync(new ComandosSql(llamadas.Operacion), enlace.Id, rechazadasInformadas, cuerpo, ct);
+
+                // Cambios y órdenes (SYN-06, IT-584): si hay cambios para bajar y las órdenes recibidas (cada una se guarda una sola vez).
+                await CambiosYOrdenesParaElLatido.GuardarAsync(new ComandosSql(llamadas.Operacion), enlace, cuerpo, ahora, ct);
                 if (marca)
                 {
                     await EscritorDeBitacora.EscribirAsync(

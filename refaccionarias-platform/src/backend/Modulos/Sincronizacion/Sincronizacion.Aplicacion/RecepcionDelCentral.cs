@@ -326,9 +326,11 @@ public sealed class RecibirEventos(
 /// <summary>
 /// Latido en el central (<c>POST /latido</c>; SPEC-SYN-002 §7.1 y §9.3). Guarda lo que la sucursal informa y mide el desfase de su reloj; si
 /// pasa de <c>syn.reloj.desfase_maximo_segundos</c>, marca y deja bitácora (SC-034, T-d). Responde lo recibido, lo aplicado y lo purgable
-/// (0 mientras no haya respaldo verificado del central, T-c). Versiones disponibles desde SYN-05 (IT-503); cambios, órdenes y licencia, después.
+/// (0 mientras no haya respaldo verificado del central, T-c). Versiones disponibles desde SYN-05 (IT-503); cambios y órdenes desde SYN-06 (IT-584); licencia, después.
 /// </summary>
-public sealed class RecibirLatido(IConexionOperacion operacion, IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones)
+public sealed class RecibirLatido(
+    IConexionOperacion operacion, IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones,
+    Microsoft.Extensions.Options.IOptions<OpcionesDeCambiosYOrdenes> cambiosYOrdenes)
 {
     public const string AccionDesfase = "desfase_reloj";
 
@@ -362,7 +364,9 @@ public sealed class RecibirLatido(IConexionOperacion operacion, IReloj reloj, Mi
                     l => (Recibido: l.GetInt64(0), Aplicado: l.GetInt64(1), Purgable: l.GetInt64(2)), ct, ("@s", identidad.SucursalId)))[0];
                 // Versiones (SYN-05, IT-503): lo que la sucursal activó o rechazó, y la última publicada de cada ámbito de su empresa.
                 var disponibles = await VersionesDelLatido.RegistrarAsync(sql, identidad, latido, ahora, ct);
-                return Resultado.Correcto(new RespuestaDeLatido(ahora, estado.Recibido, estado.Aplicado, estado.Purgable, disponibles, false, [], null));
+                // Cambios y órdenes (SYN-06, IT-584): solo los de la sucursal y la empresa del token.
+                var (hayCambios, ordenes) = await CambiosYOrdenesDelLatido.LeerAsync(sql, identidad, cambiosYOrdenes.Value.OrdenesPorLatido, ahora, ct);
+                return Resultado.Correcto(new RespuestaDeLatido(ahora, estado.Recibido, estado.Aplicado, estado.Purgable, disponibles, hayCambios, ordenes, null));
             },
             cancelacion)).Valor;
     }
