@@ -7,12 +7,14 @@ import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { MENSAJES_ACTIVIDADES } from './actividades.mensajes';
 import type {
   Actividad,
+  ActividadConTramos,
   ActividadRespuesta,
   Asignacion,
   Asignada,
   Asignar,
   Bahia,
   CrearActividad,
+  LineaCancelada,
   MiActividad,
   Referencia,
   Tecnico,
@@ -73,6 +75,40 @@ export class ActividadesServicio {
   actividades(ordenId: string) {
     return this.llamar(
       this.http.get<{ elementos: Actividad[] }>(`${this.orden(ordenId)}/actividades`),
+    );
+  }
+  /** La misma lectura, con tramos y versión (IT-602). */
+  actividadesConTramos(ordenId: string) {
+    return this.llamar(
+      this.http.get<{ elementos: ActividadConTramos[] }>(`${this.orden(ordenId)}/actividades`),
+    );
+  }
+  cancelarActividad(ordenId: string, id: string, motivo: string, clave: string) {
+    return this.escribir<ActividadRespuesta>(
+      `${this.actividad(ordenId, id)}/cancelar`,
+      { motivo },
+      clave,
+    );
+  }
+  /** `version` es la del tramo, no la de la orden (SPEC-TAL-003 §6.1, «Versión»). */
+  corregirTramo(
+    ordenId: string,
+    id: string,
+    tramoId: string,
+    d: { inicio: string; fin: string; motivo: string; version: number },
+    clave: string,
+  ) {
+    return this.escribir<ActividadRespuesta>(
+      `${this.actividad(ordenId, id)}/tramos/${seg(tramoId)}/corregir`,
+      d,
+      clave,
+    );
+  }
+  cancelarLinea(ordenId: string, lineaId: string, d: { motivo: string; version: number }, clave: string) {
+    return this.escribir<LineaCancelada>(
+      `${this.orden(ordenId)}/lineas/${seg(lineaId)}/cancelar`,
+      d,
+      clave,
     );
   }
   crearActividad(ordenId: string, d: CrearActividad, clave: string) {
