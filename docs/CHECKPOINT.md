@@ -1452,3 +1452,5 @@ Reglas y criterios que deben conservarse al retomar:
 - 00:05 (14-dic): IT-603 pasa revisión (subir tras 428). IT-599 en revisión; IT-597 en curso sobre IT-603+599.
 - 00:40: fichas 607-609 en reserva. Pregunta abierta para Ortega (IT-609 D4): quién da de alta la credencial de emergencia; se aplica la recomendación (quien tenga syn.emergencia.activar).
 - 01:30: fusionado 432 (con 430). PR 431, 433, 434 en CI. IT-599 (espera 431) e IT-597 (espera 599 y 433) revisadas y listas en local. Reserva: 606-610.
+- 02:00: fusionado 433. En CI 434, 435, 436. En curso IT-607 e IT-608. IT-597 revisada, sube tras 435. Reserva: 609, 610.
+- 02:50: IT-607 en revisión, IT-608 en curso. 434, 435, 436 en CI (relanzadas corridas canceladas).

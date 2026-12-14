@@ -1,3 +1,5 @@
+using Plataforma.Catalogo.Contratos;
+
 namespace Plataforma.Catalogo.Dominio;
 
 /// <summary>Una política de precio de sucursal (SPEC-CAT-002 §4): variación en porcentaje sobre el precio de la empresa; sin categoría, vale para toda la lista.</summary>
@@ -30,6 +32,19 @@ public static class ReglasDePrecioDeSucursal
         var minimo = precioEmpresa * (1m + (politica.VariacionMinPct / 100m));
         var maximo = precioEmpresa * (1m + (politica.VariacionMaxPct / 100m));
         return new RangoDePrecio(Math.Ceiling(minimo * 100m) / 100m, Math.Floor(maximo * 100m) / 100m);
+    }
+
+    /// <summary>
+    /// Resolución del precio (SPEC-CAT-002 §6; IT-603): el de la sucursal se usa solo si hay una política aplicable en <paramref name="fecha"/> y el importe queda dentro de su
+    /// rango sobre <paramref name="precioEmpresa"/> (el de la empresa en esa misma fecha). Si no, el de la empresa. Devuelve el importe y su origen (<see cref="OrigenesDePrecio"/>).
+    /// </summary>
+    public static (decimal Importe, string Origen) Resolver(
+        decimal precioEmpresa, decimal? precioSucursal, IEnumerable<PoliticaDePrecioSucursal> politicas, Guid? categoriaId, DateTimeOffset fecha)
+    {
+        ArgumentNullException.ThrowIfNull(politicas);
+        return precioSucursal is { } importe && Aplicable(politicas, categoriaId, fecha) is { } politica && Dentro(importe, Rango(precioEmpresa, politica))
+            ? (importe, OrigenesDePrecio.Sucursal)
+            : (precioEmpresa, OrigenesDePrecio.Empresa);
     }
 
     /// <summary>Los dos límites entran (AC-V2-02: 105.00 pasa, 106.00 no).</summary>

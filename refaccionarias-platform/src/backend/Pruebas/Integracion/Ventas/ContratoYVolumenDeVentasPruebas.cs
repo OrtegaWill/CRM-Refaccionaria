@@ -37,7 +37,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
         var conFaltante = calculo.Cuerpo.GetProperty("lineas")[0];
         Assert.Equal(
             Ordenados(
-                "lineaId", "conceptoId", "tipo", "codigo", "nombre", "unidad", "cantidad", "listaPrecioId", "precioLista", "descuentos", "descuento", "precioAplicado", "importeBruto", "base", "impuestos",
+                "lineaId", "conceptoId", "tipo", "codigo", "nombre", "unidad", "cantidad", "listaPrecioId", "precioLista", "origenPrecio", "descuentos", "descuento", "precioAplicado", "importeBruto", "base", "impuestos",
                 "importe", "existencia", "faltante", "requiereAutorizacion", "advertencias"),
             Campos(conFaltante));
         Assert.Equal(Ordenados("clave", "nombre"), Campos(conFaltante.GetProperty("unidad")));
@@ -93,7 +93,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
             Campos(detalle.Cuerpo));
         Assert.Equal(
             Ordenados(
-                "id", "conceptoId", "tipo", "codigo", "descripcion", "unidad", "cantidad", "listaPrecioId", "precioLista", "descuento", "precioAplicado", "base", "impuestos", "importe", "costoUnitario", "margen",
+                "id", "conceptoId", "tipo", "codigo", "descripcion", "unidad", "cantidad", "listaPrecioId", "precioLista", "origenPrecio", "descuento", "precioAplicado", "base", "impuestos", "importe", "costoUnitario", "margen",
                 "almacenId", "surtidaPorOrigen", "cantidadDevuelta", "autorizaciones"),
             Campos(detalle.Cuerpo.GetProperty("lineas")[0]));
 

@@ -10,7 +10,7 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed record LineaDeCotizacionGuardada(
     Guid Id, int Numero, Guid ConceptoId, string Tipo, string Codigo, string Descripcion, string UnidadClave, string UnidadNombre, decimal Cantidad, decimal CantidadConvertida, Guid ListaPrecioId,
     decimal PrecioLista, decimal? PrecioManual, decimal PrecioAplicado, string DescuentoTipo, decimal DescuentoPorcentaje, decimal DescuentoMonto, Guid? ReglaId, decimal Base, decimal Importe,
-    IReadOnlyList<ImpuestoCalculado> Impuestos, IReadOnlyList<AutorizacionHeredada> Autorizaciones)
+    IReadOnlyList<ImpuestoCalculado> Impuestos, IReadOnlyList<AutorizacionHeredada> Autorizaciones, string? PrecioOrigen)
 {
     public decimal Pendiente => Cantidad - CantidadConvertida;
 }
@@ -65,11 +65,11 @@ public sealed class CotizacionDeOrigen(IContextoOperacion contexto, ComandosSql 
             l => (Linea: l.GetGuid(0), Autorizacion: new AutorizacionHeredada(l.GetString(1), l.GetString(2), l.GetGuid(3), l.GetGuid(4))), cancelacion, p)).ToLookup(x => x.Linea, x => x.Autorizacion);
         var lineas = await sql.ListarAsync(
             "SELECT id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, cantidad, cantidad_convertida, lista_precio_id, precio_lista, precio_manual, precio_aplicado, "
-            + "descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe FROM ven_cotizacion_linea WHERE cotizacion_id = @c AND empresa_id = @e AND sucursal_id = @s ORDER BY numero",
+            + "descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe, precio_origen FROM ven_cotizacion_linea WHERE cotizacion_id = @c AND empresa_id = @e AND sucursal_id = @s ORDER BY numero",
             l => new LineaDeCotizacionGuardada(
                 l.GetGuid(0), l.GetInt32(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetDecimal(8), l.GetDecimal(9), l.GetGuid(10), l.GetDecimal(11),
                 Utiles.DecimalONulo(l, 12), l.GetDecimal(13), l.GetString(14), l.GetDecimal(15), l.GetDecimal(16), Utiles.GuidONulo(l, 17), l.GetDecimal(18), l.GetDecimal(19), [.. impuestos[l.GetGuid(0)]],
-                [.. autorizaciones[l.GetGuid(0)]]),
+                [.. autorizaciones[l.GetGuid(0)]], Utiles.TextoONulo(l, 20)),
             cancelacion, p);
         return new CotizacionGuardada(
             c.Id, c.Folio, c.Serie, c.Numero, c.Cliente, c.Nombre, c.Unidad, c.Estado, c.Vigente, c.Moneda, c.ConImpuesto, c.Subtotal, c.Descuento, c.Impuestos, c.Total, c.Motivo, c.Comentario,
@@ -147,7 +147,7 @@ public sealed class CotizacionDeOrigen(IContextoOperacion contexto, ComandosSql 
 
     private static LineaFirme Firmar(CotizacionGuardada cotizacion, LineaDeCotizacionGuardada l) =>
         new(l.Id, l.Tipo, l.Codigo, l.Descripcion, l.UnidadClave, l.UnidadNombre, l.ListaPrecioId, l.PrecioLista, l.PrecioManual, l.DescuentoTipo, l.DescuentoPorcentaje, l.ReglaId, cotizacion.PreciosConImpuesto,
-            [.. l.Impuestos.Select(i => new ImpuestoAplicable(i.Clave, i.Nombre, i.Tasa))], l.Autorizaciones);
+            [.. l.Impuestos.Select(i => new ImpuestoAplicable(i.Clave, i.Nombre, i.Tasa))], l.Autorizaciones, l.PrecioOrigen);
 
     /// <summary>
     /// Ya guardada la venta (en su misma transacción y con la cotización bloqueada): suma lo convertido por línea, pasa a <c>convertida</c> si todo se vendió, deja la bitácora y
