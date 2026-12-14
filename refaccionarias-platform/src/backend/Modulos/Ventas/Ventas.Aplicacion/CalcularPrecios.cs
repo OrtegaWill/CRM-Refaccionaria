@@ -30,7 +30,7 @@ public sealed record AutorizacionHeredada(string Accion, string Excepcion, Guid 
 /// <summary>
 /// Lo cotizado de una línea que se convierte, mientras la cotización esté vigente (BR-VEN-001, BR-VEN-002): precio de lista, lista, descuento e impuestos son los copiados
 /// y con ellos se vuelve a calcular el importe de la cantidad que se convierte con el mismo algoritmo de la venta. Sin excepciones: ya se autorizaron al cotizar.
-/// <see cref="PrecioOrigen"/> es el cotizado (IT-603), nunca el de hoy; la copia de otro módulo no lo trae (nulo, IT-603 D1).
+/// <see cref="PrecioOrigen"/> es el cotizado (IT-603), nunca el de hoy; en la copia de otro módulo, el que esa copia guardó (IT-619).
 /// </summary>
 public sealed record LineaFirme(
     Guid CotizacionLineaId, string Tipo, string Codigo, string Nombre, string UnidadClave, string UnidadNombre, Guid ListaPrecioId, decimal PrecioLista, decimal? PrecioManual,
@@ -423,10 +423,10 @@ public sealed class CalcularPrecios(
         return resultado;
     }
 
-    /// <summary>Una copia firme de otro módulo como <see cref="LineaFirme"/>: el importe sale de la copia; tipo, código, nombre y unidad, del catálogo.</summary>
+    /// <summary>Una copia firme de otro módulo como <see cref="LineaFirme"/>: el importe y el origen del precio (IT-619) salen de la copia; tipo, código, nombre y unidad, del catálogo.</summary>
     private static LineaFirme DeOrigen(CopiaFirme f, ConceptoResumen resumen) => new(
         Guid.Empty, resumen.Tipo, resumen.Codigo, resumen.Nombre, resumen.UnidadClave ?? string.Empty, resumen.UnidadNombre ?? string.Empty, f.ListaPrecioId, f.PrecioLista, f.PrecioConvenido,
-        f.DescuentoTipo, f.DescuentoPorcentaje, null, f.PreciosConImpuesto, [.. f.Impuestos.Select(x => new ImpuestoAplicable(x.Clave, x.Nombre, x.Tasa))], []);
+        f.DescuentoTipo, f.DescuentoPorcentaje, null, f.PreciosConImpuesto, [.. f.Impuestos.Select(x => new ImpuestoAplicable(x.Clave, x.Nombre, x.Tasa))], [], f.OrigenPrecio);
 
     /// <summary>
     /// La copia de las líneas con precio convenido: la de la lista si hay precio en ella (precio de lista informativo) y, si no, la del concepto con sus impuestos vigentes

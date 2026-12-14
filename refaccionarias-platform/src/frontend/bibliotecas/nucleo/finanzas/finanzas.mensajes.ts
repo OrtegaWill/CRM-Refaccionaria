@@ -47,6 +47,15 @@ export const MENSAJES_FIN: Readonly<Record<string, string>> = {
     'Ese destino ya consumió saldo a favor por otro importe o de otro cliente.',
   'fin.saldo_favor.ya_registrado':
     'Ese origen ya generó un saldo a favor con otro cliente o importe.',
+  'fin.saldo_favor_proveedor.insuficiente':
+    'El saldo a favor del proveedor ya no alcanza para ese importe. Se volvió a leer: revisa el saldo y corrige el importe.',
+  'fin.saldo_favor_proveedor.no_coincide':
+    'El saldo a favor y el documento deben ser del mismo proveedor y de esta sucursal.',
+  'fin.saldo_favor_proveedor.ya_registrado':
+    'Esa aplicación del saldo a favor ya estaba registrada.',
+  'fin.saldo_favor_proveedor.ya_revertido': 'Esa aplicación del saldo a favor ya estaba revertida.',
+  'fin.por_pagar.excede_saldo':
+    'El documento ya debe menos que el importe que quieres aplicar. Se volvió a leer: revisa su saldo y corrige el importe.',
   'fin.saldo_inicial.cliente_no_encontrado': 'No hay un cliente de la empresa con esa clave.',
   'fin.saldo_inicial.fecha_posterior_al_corte':
     'La fecha del documento es posterior a la fecha de corte.',

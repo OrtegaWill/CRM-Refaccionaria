@@ -138,7 +138,7 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
     public void AC_IT055_1_syn_bandeja_salida_solo_actualiza_el_estado_de_envio_y_solo_purga_lo_enviado_hasta_purgable()
     {
         var declarada = CuentasDeBaseDeDatos.Declaraciones.SelectMany(d => d.Tablas).Single(t => t.Nombre == "syn_bandeja_salida");
-        var problemas = CodigoFuente().SelectMany(a => UsosIndebidosDeLaBandejaDeSalida(File.ReadAllText(a)).Select(p => $"{Path.GetFileName(a)}: {p}")).ToList();
+        var problemas = CodigoFuente().SelectMany(a => UsosIndebidosDeLaBandejaDeSalida(File.ReadAllText(a), Path.GetFileName(a)).Select(p => $"{Path.GetFileName(a)}: {p}")).ToList();
 
         Assert.Equal(OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar, declarada.Operaciones);
         Assert.True(problemas.Count == 0, string.Join(Environment.NewLine, problemas));
@@ -181,6 +181,38 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
     public void BR_IT411_la_regla_de_la_bandeja_de_salida_rechaza_cada_sentencia_fuera_de_la_lista_blanca(string sentencia)
     {
         Assert.NotEmpty(UsosIndebidosDeLaBandejaDeSalida("_ = await sql.EjecutarAsync(\"" + sentencia + "\", ct);"));
+    }
+
+    // DEC-272: la renumeración de la época nueva, tal como está en EpocaNueva.cs.
+    private const string Renumeracion =
+        "UPDATE syn_bandeja_salida b JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY epoca, secuencia) AS n FROM syn_bandeja_salida "
+        + "WHERE sucursal_id = @s AND estado = 'pendiente' AND epoca < @nueva) r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n";
+
+    [Fact]
+    public void DEC_272_la_renumeracion_de_la_epoca_nueva_se_admite_exacta_y_solo_en_EpocaNueva_cs()
+    {
+        Assert.Empty(UsosIndebidosDeLaBandejaDeSalida("_ = await sql.EjecutarAsync(\"" + Renumeracion + "\", ct);", "EpocaNueva.cs"));
+    }
+
+    // Lo que la excepción sigue rechazando: otro archivo, sin el filtro de pendientes o de época anterior, otras columnas, sin la unión y dos sentencias.
+    [Theory]
+    [InlineData("BandejaDeSalida.cs", Renumeracion)]
+    [InlineData("EpocaNueva.cs", "UPDATE syn_bandeja_salida b JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY epoca, secuencia) AS n FROM syn_bandeja_salida "
+        + "WHERE sucursal_id = @s AND epoca < @nueva) r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n")]
+    [InlineData("EpocaNueva.cs", "UPDATE syn_bandeja_salida b JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY epoca, secuencia) AS n FROM syn_bandeja_salida "
+        + "WHERE sucursal_id = @s AND estado = 'pendiente') r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n")]
+    [InlineData("EpocaNueva.cs", "UPDATE syn_bandeja_salida b JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY epoca, secuencia) AS n FROM syn_bandeja_salida "
+        + "WHERE sucursal_id = @s AND estado = 'pendiente' OR 1 = 1 AND epoca < @nueva) r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n")]
+    [InlineData("EpocaNueva.cs", "UPDATE syn_bandeja_salida b JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY epoca, secuencia) AS n FROM syn_bandeja_salida "
+        + "WHERE sucursal_id = @s AND estado = 'pendiente' AND epoca < @nueva) r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n, b.cuerpo = '{}'")]
+    [InlineData("EpocaNueva.cs", "UPDATE syn_bandeja_salida b JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY epoca, secuencia) AS n FROM syn_bandeja_salida "
+        + "WHERE sucursal_id = @s AND estado = 'pendiente' AND epoca < @nueva) r ON r.id = b.id SET b.epoca = @nueva, b.secuencia = r.n, b.estado = 'enviado'")]
+    [InlineData("EpocaNueva.cs", "UPDATE syn_bandeja_salida SET epoca = @nueva, secuencia = secuencia - 1 WHERE estado = 'pendiente'")]
+    [InlineData("EpocaNueva.cs", "UPDATE syn_bandeja_salida SET tipo = 'x' WHERE estado = 'pendiente'")]
+    [InlineData("EpocaNueva.cs", Renumeracion + "; UPDATE syn_bandeja_salida SET cuerpo = @c WHERE id = @i")]
+    public void DEC_272_la_excepcion_de_la_epoca_nueva_no_admite_nada_mas(string archivo, string sentencia)
+    {
+        Assert.NotEmpty(UsosIndebidosDeLaBandejaDeSalida("_ = await sql.EjecutarAsync(\"" + sentencia + "\", ct);", archivo));
     }
 
     // Formas de esconder la sentencia en el código C#: concatenación, interpolación, nombre en una constante y ON DUPLICATE agregado aparte.
@@ -259,7 +291,7 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
     /// <c>estado</c> y <c>enviado_en</c>, con WHERE) o la purga (DELETE de una sola tabla, sin modificadores, con <c>estado = 'enviado'</c> y
     /// <c>secuencia ≤ purgable_hasta</c> unidas por AND, sin OR). El nombre de la tabla no puede ir suelto en una constante.
     /// </summary>
-    private static List<string> UsosIndebidosDeLaBandejaDeSalida(string codigo)
+    private static List<string> UsosIndebidosDeLaBandejaDeSalida(string codigo, string archivo = "")
     {
         var problemas = new List<string>();
         var literales = LiteralesDeCadena(codigo);
@@ -287,7 +319,7 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
                 continue;
             }
 
-            if (sql.Contains(';', StringComparison.Ordinal) || !(MarcadoDeEnvio().IsMatch(sql) || EsLaPurga(sql)))
+            if (sql.Contains(';', StringComparison.Ordinal) || !(MarcadoDeEnvio().IsMatch(sql) || EsLaPurga(sql) || EsLaRenumeracionDeEpocaNueva(sql, archivo)))
             {
                 problemas.Add($"Sentencia sobre syn_bandeja_salida fuera de la lista blanca (solo el marcado de estado y enviado_en, y la purga de enviados hasta purgable_hasta): «{sql}»");
             }
@@ -295,6 +327,18 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
 
         return problemas;
     }
+
+    /// <summary>
+    /// DEC-272 (IT-618, SPEC-SYN-002 §8.9): la única excepción a la secuencia inmutable. Al abrir una época nueva, los eventos <c>pendiente</c> de una época
+    /// anterior pasan a la nueva renumerados desde 1: solo esta sentencia, exacta (texto normalizado), solo en <c>EpocaNueva.cs</c> y solo <c>epoca</c> y
+    /// <c>secuencia</c>. Literal propio (L4).
+    /// </summary>
+    private const string RenumeracionDeEpocaNueva =
+        "UPDATE SYN_BANDEJA_SALIDA B JOIN (SELECT ID,ROW_NUMBER() OVER (ORDER BY EPOCA,SECUENCIA) AS N FROM SYN_BANDEJA_SALIDA "
+        + "WHERE SUCURSAL_ID=@S AND ESTADO='PENDIENTE' AND EPOCA<@NUEVA) R ON R.ID=B.ID SET B.EPOCA=@NUEVA,B.SECUENCIA=R.N";
+
+    private static bool EsLaRenumeracionDeEpocaNueva(string sql, string archivo) =>
+        archivo == "EpocaNueva.cs" && sql == RenumeracionDeEpocaNueva;
 
     private static bool EsLaPurga(string sql)
     {

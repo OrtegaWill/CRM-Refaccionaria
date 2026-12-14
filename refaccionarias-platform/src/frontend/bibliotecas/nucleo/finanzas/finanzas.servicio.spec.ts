@@ -172,6 +172,63 @@ describe('FinanzasServicio: rutas y cuerpos de SPEC-FIN-001 §5.1 (IT-038)', () 
     q.flush({});
   });
 
+  it('saldos a favor de proveedor (IT-631): lista, detalle, aplicar y revertir con sus cuerpos exactos', async () => {
+    void api.listarSaldosFavorProveedor({
+      pagina: 2,
+      tamano: 25,
+      proveedorId: 'pv-3',
+      conSaldo: true,
+    });
+    const l = ctl.expectOne((r) => r.url === `${BASE}/saldos-favor-proveedor`);
+    expect(l.request.params.get('proveedorId')).toBe('pv-3');
+    expect(l.request.params.get('conSaldo')).toBe('true');
+    expect(l.request.params.get('pagina')).toBe('2');
+    l.flush({});
+    void api.obtenerSaldoFavorProveedor('sf-3');
+    ctl.expectOne(`${BASE}/saldos-favor-proveedor/sf-3`).flush({});
+    void api.aplicarSaldoFavorProveedor(
+      { operacionId: 'op-3', saldoFavorId: 'sf-3', documentoPorPagarId: 'dp-3', importe: 12.34 },
+      K,
+    );
+    const a = ctl.expectOne(`${BASE}/saldos-favor-proveedor/aplicar`);
+    expect(a.request.method).toBe('POST');
+    expect(a.request.body).toEqual({
+      operacionId: 'op-3',
+      saldoFavorId: 'sf-3',
+      documentoPorPagarId: 'dp-3',
+      importe: 12.34,
+    });
+    expect(a.request.headers.get('Idempotency-Key')).toBe(K);
+    a.flush({});
+    const p = api.revertirAplicacionDeSaldoFavorProveedor(
+      'ap-3',
+      { operacionId: 'op-4', motivoId: 'mo-4' },
+      K,
+    );
+    const v = ctl.expectOne(`${BASE}/saldos-favor-proveedor/aplicaciones/ap-3/revertir`);
+    expect(v.request.method).toBe('POST');
+    expect(v.request.body).toEqual({ operacionId: 'op-4', motivoId: 'mo-4' });
+    expect(v.request.headers.get('Idempotency-Key')).toBe(K);
+    v.flush({ codigo: 'fin.saldo_favor_proveedor.ya_revertido' }, { status: 409, statusText: 'x' });
+    const r = await p;
+    expect(!r.ok && r.error.mensaje).toBe('Esa aplicación del saldo a favor ya estaba revertida.');
+  });
+
+  it('fin.por_pagar.excede_saldo se explica en español (IT-631)', async () => {
+    const p = api.aplicarSaldoFavorProveedor(
+      { operacionId: 'op-5', saldoFavorId: 'sf-5', documentoPorPagarId: 'dp-5', importe: 1 },
+      K,
+    );
+    ctl
+      .expectOne(`${BASE}/saldos-favor-proveedor/aplicar`)
+      .flush(
+        { codigo: 'fin.por_pagar.excede_saldo', saldo: 0.5 },
+        { status: 422, statusText: 'x' },
+      );
+    const r = await p;
+    expect(!r.ok && r.error.mensaje).toContain('ya debe menos');
+  });
+
   it('no hay ninguna ruta de edición ni de borrado de abonos, documentos ni saldos', () => {
     const metodos = Object.getOwnPropertyNames(FinanzasServicio.prototype);
     expect(metodos.some((m) => /editar|borrar|eliminar|ajustarSaldo/i.test(m))).toBe(false);
@@ -212,5 +269,40 @@ describe('FinanzasServicio: rutas y cuerpos de SPEC-FIN-001 §5.1 (IT-038)', () 
     const credito = ctl.expectOne(`${BASE}/creditos/t-9`);
     expect(credito.request.timeout).toBeUndefined();
     credito.flush({});
+  });
+});
+
+describe('IT-636: estado de cuenta del proveedor (SPEC-FIN-002 §5.2, AC-V1B-17)', () => {
+  let api: FinanzasServicio;
+  let ctl: HttpTestingController;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ENTORNO, useValue: { urlApi: '/api/v1', tokenTerminal: null } },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    api = TestBed.inject(FinanzasServicio);
+    ctl = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => ctl.verify());
+
+  it('GET /fin/por-pagar/estado-cuenta/{proveedorId} con los instantes tal cual; sin periodo, sin parámetros', async () => {
+    const p = api.estadoDeCuentaProveedor('pv-7', {
+      desde: '2026-10-01T06:00:00.000Z',
+      hasta: '2026-11-01T06:00:00.000Z',
+    });
+    const e = ctl.expectOne((r) => r.url === `${BASE}/por-pagar/estado-cuenta/pv-7`);
+    expect(e.request.method).toBe('GET');
+    expect(e.request.params.get('desde')).toBe('2026-10-01T06:00:00.000Z');
+    expect(e.request.params.get('hasta')).toBe('2026-11-01T06:00:00.000Z');
+    expect(e.request.timeout).toBeUndefined();
+    e.flush({ saldoFinal: 12.5 });
+    expect(await p).toEqual({ ok: true, valor: { saldoFinal: 12.5 } });
+    void api.estadoDeCuentaProveedor('pv/8');
+    const sin = ctl.expectOne((r) => r.url === `${BASE}/por-pagar/estado-cuenta/pv%2F8`);
+    expect(sin.request.params.keys()).toEqual([]);
+    sin.flush({});
   });
 });

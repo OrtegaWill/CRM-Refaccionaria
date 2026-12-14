@@ -171,6 +171,10 @@ describe('CatalogoServicio: rutas y cuerpos de SPEC-CAT-001 §5.1 (IT-024)', () 
 
     void api.listarPreciosDeSucursal({ pagina: 2, tamano: 25, conceptoId: 'conc-3' });
     ctl.expectOne(`${BASE}/precios-sucursal?pagina=2&tamano=25&conceptoId=conc-3`).flush({});
+    void api.listarPreciosFueraDePolitica({ pagina: 3, tamano: 20 });
+    const fuera = ctl.expectOne(`${BASE}/precios-sucursal/fuera-de-politica?pagina=3&tamano=20`);
+    expect(fuera.request.method).toBe('GET');
+    fuera.flush({});
     void api.crearPrecioDeSucursal(
       {
         conceptoId: 'conc-3',

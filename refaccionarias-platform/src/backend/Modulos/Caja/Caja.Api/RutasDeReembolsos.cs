@@ -22,7 +22,7 @@ internal static class RutasDeReembolsos
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapGet("/reembolsos/pagos-reembolsables", PagosReembolsablesAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
-        grupo.MapPost("/reembolsos", ReembolsarAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/reembolsos", ReembolsarAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).SuspendibleEnEmergencia().Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> PagosReembolsablesAsync(HttpContext http, IContextoOperacion c, ConsultarPagosReembolsables caso, CancellationToken ct)
