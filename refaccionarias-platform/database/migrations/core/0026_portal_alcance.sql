@@ -1,4 +1,4 @@
--- core/0027: alcance del portal central (SPEC-SYN-003 §4, §7.1 y §8.5; IT-614). Solo cambia tablas de core/0024, que en la sucursal quedan vacías.
+-- core/0026: alcance del portal central (SPEC-SYN-003 §4, §7.1 y §8.5; IT-614). Solo cambia tablas de core/0024, que en la sucursal quedan vacías.
 -- 1) Invitación de tipo «organizacion»: la del administrador de la organización. La primera la emite el comando del servidor «invitar-administrador»
 --    (invitado_por nulo); las demás, un administrador de la organización desde el portal (invitado_por = quien invita).
 -- 2) administra_organizacion: la persona administra toda su organización en el portal (todas sus empresas y sucursales). Lo pone solo la aceptación
