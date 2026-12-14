@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -21,7 +22,8 @@ const etiquetaDe = (u: Unidad): string =>
   u.descripcion ? `${u.identificador} · ${u.descripcion}` : u.identificador;
 
 /**
- * La unidad del cliente que se guarda con la cotización (SPEC-VEN-002 §5.1, duda T9). Es la unidad genérica de TER: esta
+ * La unidad del cliente que se guarda con la cotización (SPEC-VEN-002 §5.1, duda T9) y que viaja con la venta
+ * (SPEC-VEN-004 §5; si el cliente la exige, el servidor responde 422 `ven.unidad.requerida` y aquí se enseña). Es la unidad genérica de TER: esta
  * pantalla no sabe qué es. Solo se ofrecen las activas del cliente; quien decide si es válida es el servidor.
  */
 @Component({
@@ -41,7 +43,7 @@ const etiquetaDe = (u: Unidad): string =>
         <ui-campo etiqueta="Buscar unidad" [valor]="texto()" (valorChange)="buscar($event)" />
       }
       <ui-selector
-        etiqueta="Unidad del cliente (opcional)"
+        [etiqueta]="etiqueta()"
         marcador="Sin unidad"
         [opciones]="opciones()"
         [valor]="valor() ?? ''"
@@ -62,7 +64,10 @@ export class UnidadDeCotizacion {
   readonly valor = model<string | null>(null);
   readonly errorDeUnidad = input<string | null>(null);
   readonly deshabilitado = input(false);
+  /** En la venta no se sabe si el cliente la exige (IT-612 D1): no se le llama opcional. */
+  readonly etiqueta = input('Unidad del cliente (opcional)');
 
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(TercerosServicio);
   private readonly lista = signal<readonly Unidad[]>([]);
   private readonly total = signal<number | null>(null);
@@ -101,6 +106,11 @@ export class UnidadDeCotizacion {
         void this.cargar();
       });
     });
+  }
+
+  /** Lleva el foco al selector (el 422 de la unidad se corrige aquí). */
+  enfocar(): void {
+    this.elemento.nativeElement.querySelector<HTMLElement>('[role="combobox"]')?.focus();
   }
 
   protected elegir(v: string | null): void {
