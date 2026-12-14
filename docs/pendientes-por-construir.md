@@ -61,3 +61,5 @@
 - El central no mira las órdenes `revocarPc`/`suspenderPc` pendientes: con la sucursal caída, una PC revocada desde el portal aún puede abrir sesión. Ficha: considerarlas en `SigueVigenteAsync`/`VerificarAsync`.
 - La sesión de emergencia se ata a un `dispositivoId` que envía el cliente y no es secreto: la ficha de rutas debe exigir prueba de posesión o aceptar el riesgo de forma explícita.
 - Quien da de alta la credencial de emergencia conoce la contraseña (D4): lo confirma Ortega.
+
+- Pruebas que aún cuentan consultas con el contador global `Com_select` (posible inestabilidad, tras IT-629): PreciosPorLote, Taller/SeguridadYVolumen y Sincronizacion/BandejaAlFinal. Pasarlas a `Base/OrdenesDeLaPeticion.cs` cuando entre el PR 457.
