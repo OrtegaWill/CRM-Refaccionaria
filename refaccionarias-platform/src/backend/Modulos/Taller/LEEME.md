@@ -299,6 +299,7 @@ Clases: `SurtirRefacciones.Reingreso.cs` (parcial; comparte inserción y `Compen
 - **Orden de bloqueo:** orden `FOR UPDATE`, líneas, INV; VEN se lee sin bloquear (una devolución en VEN solo sube el tope). Reingresos simultáneos: uno gana, los demás 409 por versión.
 - Reingreso: `reponer = 0` (lo no requerido sube lo mismo que baja lo consumido), técnico = el de la entrega original (R1), renglón `pieza_reingresada`, evento `tal.refaccion.devuelta` con `reingreso: true`. Lo cobrado no cambia.
 - `activa` con la fecha **local** (`IZonaDeLaSucursal`) y la última lectura de TER: el día final y la lectura igual al límite siguen cubiertos; `motivoInactiva` `fecha` o `uso` (R3). Con `activas`, la fecha filtra en SQL y el uso en memoria: la página se arma después.
+- `GET /garantias` va de la más reciente a la más antigua; con `activas=true`, antes de paginar, por fecha límite (sin fecha al final), luego uso (sin uso al final) e `id` (IT-648).
 - Comprobante sin precios para nadie; el saldo al entregar solo con `tal.importe.consultar` (R5). Marca «DOCUMENTO DE PRUEBA» (N6); nada de piezas usadas (N7).
 - Pruebas: `CierreTecnicoPruebas.Reingreso.cs` (zona `Etc/GMT-14` con el reloj de la prueba a las 12:00 UTC para que fecha local y UTC difieran); `ReingresosYGarantiasPruebas` (unitarias).
 
