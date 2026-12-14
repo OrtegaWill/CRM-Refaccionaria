@@ -95,7 +95,16 @@ public sealed class PortalAccesoPruebas(MySqlDesechable mysql) : PruebaDeIntegra
 
     private static TestServer Servidor(EscenarioCentral c) => (TestServer)c.Servicios.GetRequiredService<IServer>();
 
-    private Task<EscenarioCentral> CentralAsync() => EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes: Ajustes);
+    private Task<EscenarioCentral> CentralAsync(params (string Clave, string Valor)[] extra)
+    {
+        var ajustes = new Dictionary<string, string?>(Ajustes);
+        foreach (var (clave, valor) in extra)
+        {
+            ajustes[clave] = valor;
+        }
+
+        return EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes: ajustes);
+    }
 
     private static async Task<string> InvitacionAsync(EscenarioCentral c, string correo = Correo)
     {
@@ -189,7 +198,8 @@ public sealed class PortalAccesoPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     [Fact]
     public async Task CP_SYN_83_los_intentos_desde_fuera_no_dejan_fuera_al_dueno_en_su_equipo_habitual_ni_bloquean_para_siempre()
     {
-        await using var c = await CentralAsync();
+        // Espera básica de 2 minutos: así la espera sigue vigente cuando el dueño entra 30 segundos después.
+        await using var c = await CentralAsync(("Plataforma:Portal:EsperaBasicaSegundos", "120"));
         var secreto = await CuentaAsync(c);
         _ = await DentroAsync(c, secreto); // Su equipo habitual: ya entró completo desde ahí.
 
