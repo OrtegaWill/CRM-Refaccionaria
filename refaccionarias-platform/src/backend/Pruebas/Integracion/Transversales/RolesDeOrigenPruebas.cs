@@ -149,9 +149,12 @@ public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     {
         using var e = await EscenarioAsync();
 
+        // SPEC-SYN-005: syn.emergencia.activar va a Gerente de sucursal y syn.emergencia.operar a Cajero.
         Assert.Equal(0, await e.ContarAsync(
             "core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id JOIN core_permiso p ON p.id = rp.permiso_id",
-            "r.es_semilla = 1 AND r.nombre <> 'Administrador de empresa' AND (p.codigo LIKE 'core.%' OR p.codigo LIKE 'syn.%')"));
+            "r.es_semilla = 1 AND r.nombre <> 'Administrador de empresa' AND (p.codigo LIKE 'core.%' OR p.codigo LIKE 'syn.%')"
+            + " AND NOT ((r.nombre = 'Gerente de sucursal' AND p.codigo = 'syn.emergencia.activar')"
+            + " OR (r.nombre = 'Cajero' AND p.codigo = 'syn.emergencia.operar'))"));
     }
 
     [Fact(Timeout = 240_000)]

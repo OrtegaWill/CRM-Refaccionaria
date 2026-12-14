@@ -11,7 +11,7 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 
 /// <summary>
 /// IT-524 (SPEC-SYN-002 §8.6 pasos 3 a 5; BR-CORE-001; BR-INV-002): la línea base «adoptar» con CORE, CAT e INV reales, de extremo a extremo. El central carga CAT e
-/// INV (antes rechazaba toda adopción con «sin_exportador»), recibe las partes en el orden de registro (CORE, CAT, INV) y compara los totales de cada módulo: si
+/// INV (antes rechazaba toda adopción con «sin_exportador»), recibe las partes en el orden de registro (CORE, SYN, CAT, INV) y compara los totales de cada módulo: si
 /// algo no cuadra o un módulo rechaza su carga, no queda nada y se puede repetir. Datos 100 % ficticios; literales propios (L4).
 /// </summary>
 public sealed class LineaBaseCatalogoEInventariosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -79,10 +79,10 @@ public sealed class LineaBaseCatalogoEInventariosPruebas(MySqlDesechable mysql) 
         var tomada = await TomarAsync(e);
         Assert.True(tomada.EsCorrecto, tomada.Error?.Codigo);
 
-        // Las partes van en el orden de registro de los módulos: CORE, después CAT y al final INV.
+        // Las partes van en el orden de registro de los módulos: CORE, después SYN (las PCs, IT-609), CAT y al final INV.
         var orden = await e.Sucursal.ConsultarEscalarAsync<string>(
             "SELECT GROUP_CONCAT(DISTINCT modulo ORDER BY numero SEPARATOR ',') FROM (SELECT modulo, MIN(numero) AS numero FROM syn_linea_base_parte GROUP BY modulo) t");
-        Assert.Equal("core,cat,inv", orden);
+        Assert.Equal("core,syn,cat,inv", orden);
 
         var subida = await SubirAsync(e);
 

@@ -152,7 +152,7 @@ internal static class GeneradorDeCodigos
 /// Suspende, reactiva o revoca una PC de la sucursal de la sesión. Nadie suspende ni revoca la PC desde la que opera (DEC-091,
 /// DEC-094). Si el cliente envía la versión que leyó, debe ser la actual; si dos cambios chocan, el segundo recibe la versión obsoleta.
 /// </summary>
-public abstract class CambiarEstadoDePc(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj)
+public abstract class CambiarEstadoDePc(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IEventos eventos)
 {
     /// <summary>Verbo de la acción, para los mensajes ("suspender").</summary>
     protected abstract string Accion { get; }
@@ -199,14 +199,16 @@ public abstract class CambiarEstadoDePc(IConexionOperacion operacion, IRepositor
                     return Resultado.Fallo<DispositivoDto>(ErroresSincronizacion.VersionObsoleta());
                 }
 
+                // IT-609: el central conoce el estado nuevo de la PC (syn.pc.actualizada, en la misma transacción).
+                await PcsEnElCentral.PublicarAsync(eventos, pc, reloj.Ahora, ct);
                 return Resultado.Correcto(DispositivoDto.De(pc));
             },
             cancelacion);
     }
 }
 
-public sealed class SuspenderDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj)
-    : CambiarEstadoDePc(operacion, dispositivos, reloj)
+public sealed class SuspenderDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IEventos eventos)
+    : CambiarEstadoDePc(operacion, dispositivos, reloj, eventos)
 {
     protected override string Accion => "suspender";
 
@@ -215,8 +217,8 @@ public sealed class SuspenderDispositivo(IConexionOperacion operacion, IReposito
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora, OrigenDelCambio origen) => pc.Suspender(ahora, origen);
 }
 
-public sealed class ReactivarDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj)
-    : CambiarEstadoDePc(operacion, dispositivos, reloj)
+public sealed class ReactivarDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IEventos eventos)
+    : CambiarEstadoDePc(operacion, dispositivos, reloj, eventos)
 {
     protected override string Accion => "reactivar";
 
@@ -225,8 +227,8 @@ public sealed class ReactivarDispositivo(IConexionOperacion operacion, IReposito
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora, OrigenDelCambio origen) => pc.Reactivar(ahora, origen);
 }
 
-public sealed class RevocarDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj)
-    : CambiarEstadoDePc(operacion, dispositivos, reloj)
+public sealed class RevocarDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IEventos eventos)
+    : CambiarEstadoDePc(operacion, dispositivos, reloj, eventos)
 {
     protected override string Accion => "revocar";
 

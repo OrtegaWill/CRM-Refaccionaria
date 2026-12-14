@@ -63,6 +63,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `core_aviso` | `empresa_id, clave_unica` (los nulos no chocan) | SPEC-CORE-003 §8: el mismo hecho no avisa dos veces |
 | `core_aviso_lectura` | `aviso_id, usuario_id` | SPEC-CORE-003 §8: leer es idempotente |
 | `core_licencia` | `organizacion_id, numero`; `activa_organizacion_id` (columna generada: la organización solo si `estado = 'activa'`; `core/0025`) | SPEC-SYN-004 §6: el número solo sube y hay una sola licencia activa por organización (IT-599) |
+| `core_credencial_central` | `usuario_id` (una credencial por usuario; la baja la deja en `baja`, no la borra; `core/0027`) | SPEC-SYN-005 §4; DV2-06 = B (IT-609) |
+| `core_sesion_emergencia` | `resumen` (el token solo como SHA-256; `core/0027`) | SPEC-SYN-005 §9 (IT-609) |
 | `core_autorizacion` | `clave_pendiente` (columna virtual: huella SHA-256 de empresa, sucursal, solicitante, acción, documento, valor y unidad, solo si `estado = 'pendiente'`; `core/0007`) | BR-CORE-004: una sola solicitud pendiente igual por solicitante; antes de crear la llave, las duplicadas previas pasaron a `vencida` |
 | `com_requisicion`, `com_orden` | `sucursal_id, folio` (`com/0003`, `com/0005`); `com_orden.compra_id` y `com_compra.orden_id` únicos | BR-CORE-006; una orden da una compra a lo más |
 | `com_requisicion_linea`, `com_cotizacion_proveedor_linea`, `com_orden_linea` | `(padre_id, orden)` | Una posición por línea |

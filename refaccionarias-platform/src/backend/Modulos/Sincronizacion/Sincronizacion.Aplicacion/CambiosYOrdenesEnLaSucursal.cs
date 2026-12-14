@@ -390,7 +390,7 @@ public sealed class EjecutarOrdenesDelCentral(
 }
 
 /// <summary>Orden <c>suspenderPc</c> o <c>revocarPc</c> (SPEC-SYN-002 §10; CP-SYN-87): cambia el estado de una PC de la sucursal del enlace, sin usuario de la sucursal (la pidió el portal).</summary>
-public abstract class OrdenSobrePc(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj) : IOrdenDelCentral
+public abstract class OrdenSobrePc(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos) : IOrdenDelCentral
 {
     public abstract string Tipo { get; }
 
@@ -418,18 +418,23 @@ public abstract class OrdenSobrePc(IRepositorioDispositivos dispositivos, Contex
         }
 
         await dispositivos.GuardarAsync(cancelacion);
+
+        // IT-609: el central conoce el estado nuevo de la PC (syn.pc.actualizada, en la misma transacción que la orden).
+        await PcsEnElCentral.PublicarAsync(eventos, pc, reloj.Ahora, cancelacion);
         return new ResultadoDeOrden(EstadosDeOrden.Ejecutada, null);
     }
 }
 
-public sealed class SuspenderPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj) : OrdenSobrePc(dispositivos, contexto, reloj)
+public sealed class SuspenderPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos)
+    : OrdenSobrePc(dispositivos, contexto, reloj, eventos)
 {
     public override string Tipo => TiposDeOrden.SuspenderPc;
 
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Suspender(ahora, OrigenDelCambio.Servidor);
 }
 
-public sealed class RevocarPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj) : OrdenSobrePc(dispositivos, contexto, reloj)
+public sealed class RevocarPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos)
+    : OrdenSobrePc(dispositivos, contexto, reloj, eventos)
 {
     public override string Tipo => TiposDeOrden.RevocarPc;
 
