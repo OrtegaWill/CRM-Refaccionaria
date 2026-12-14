@@ -40,13 +40,17 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
     private const string P1 = "00000000-0000-7000-8000-000027000001";
     private const string P2 = "00000000-0000-7000-8000-000027000002";
     private const string P3 = "00000000-0000-7000-8000-000027000003";
+    private const string Po1 = "00000000-0000-7000-8000-000029000001";
+    private const string Po2 = "00000000-0000-7000-8000-000029000002";
+    private const string Ps1 = "00000000-0000-7000-8000-00002f000001";
+    private const string S1 = "00000000-0000-7000-8000-00001c000001";
     private const string C = "'2026-01-01 00:00:00.000'";
 
     private static string Id(string guid) => $"UUID_TO_BIN('{guid}')";
 
     private static readonly string[] Tablas =
         ["cat_unidad_medida", "cat_conversion_unidad", "cat_impuesto", "cat_marca", "cat_categoria", "cat_concepto", "cat_servicio_detalle",
-         "cat_codigo", "cat_concepto_impuesto", "cat_lista_precio", "cat_precio", "cat_margen_minimo", "cat_equivalencia"];
+         "cat_codigo", "cat_concepto_impuesto", "cat_lista_precio", "cat_precio", "cat_margen_minimo", "cat_equivalencia", "cat_politica_precio_sucursal"];
 
     private static List<string> Nucleo() =>
     [
@@ -77,6 +81,13 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
             + $"({Id(P2)}, {Id(E1)}, {Id(C1)}, {Id(L1)}, 2500.17, '2026-06-01 06:00:00.000', NULL, 'activo', NULL, {C})",
         $"INSERT INTO cat_margen_minimo (id, empresa_id, concepto_id, categoria_id, porcentaje, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-00002c000001'), {Id(E1)}, NULL, {Id(CatP)}, 10.5000, {C})",
         $"INSERT INTO cat_equivalencia (id, empresa_id, concepto_id, equivalente_id, direccion, nota, activa, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-00002d000001'), {Id(E1)}, {Id(C1)}, {Id(C3)}, 'bidireccional', NULL, 1, {C})",
+        "INSERT INTO cat_politica_precio_sucursal (id, empresa_id, lista_precio_id, categoria_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde, creado_en) VALUES "
+            + $"({Id(Po1)}, {Id(E1)}, {Id(L1)}, NULL, -10.0000, 5.0000, 1, '2026-01-01 06:00:00.000', {C}), "
+            + $"({Id(Po2)}, {Id(E1)}, {Id(L1)}, {Id(CatH)}, -3.2500, 2.1250, 0, '2026-02-01 06:00:00.000', {C})",
+
+        // Precio de la sucursal S1 que el central ya tiene: es de la sucursal y nunca viaja en la versión (IT-607).
+        "INSERT INTO cat_precio_sucursal (id, empresa_id, sucursal_id, concepto_id, lista_precio_id, importe, vigente_desde, motivo, creado_en) VALUES "
+            + $"({Id(Ps1)}, {Id(E1)}, {Id(S1)}, {Id(C1)}, {Id(L1)}, 2391.57, '2026-06-01 06:00:00.000', 'Precio de sucursal ficticio', {C})",
     ];
 
     private static async Task SqlAsync(EscenarioCore e, IEnumerable<string> sentencias)
@@ -134,6 +145,8 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
         return total;
     }
 
+    private static Task<long> Cuenta(EscenarioCore e, string tabla, string condicion) => e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM {tabla} WHERE {condicion}");
+
     private static BloqueDeVersion Cambiar(BloqueDeVersion b, Action<JsonNode> cambio)
     {
         var raiz = JsonNode.Parse(b.Contenido)!;
@@ -163,6 +176,14 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
         Assert.DoesNotContain(X3, b1.Contenido, StringComparison.Ordinal);
         Assert.DoesNotContain(Un3, b1.Contenido, StringComparison.Ordinal);
         Assert.DoesNotContain("creadoEn", b1.Contenido, StringComparison.Ordinal);
+
+        // IT-607: la política va después de las listas; el precio de sucursal no viaja en la versión.
+        Assert.Contains("\"listas\":[", b1.Contenido, StringComparison.Ordinal);
+        Assert.True(b1.Contenido.IndexOf("\"politicas\":[", StringComparison.Ordinal) > b1.Contenido.IndexOf("\"listas\":[", StringComparison.Ordinal));
+        Assert.Contains($"{{\"id\":\"{Po2}\",\"empresaId\":\"{E1}\",\"listaPrecioId\":\"{L1}\",\"categoriaId\":\"{CatH}\",\"variacionMinPct\":-3.2500,\"variacionMaxPct\":2.1250,\"activa\":false,\"vigenteDesde\":\"2026-02-01T06:00:00.000\"}}", b1.Contenido, StringComparison.Ordinal);
+        Assert.DoesNotContain(Ps1, b1.Contenido, StringComparison.Ordinal);
+        Assert.DoesNotContain("2391.57", b1.Contenido, StringComparison.Ordinal);
+        Assert.DoesNotContain("preciosSucursal", b1.Contenido, StringComparison.Ordinal);
         Assert.DoesNotContain("\"version\"", b1.Contenido, StringComparison.Ordinal);
     }
 
@@ -289,6 +310,54 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(bloque.Contenido, (await ExportarAsync(b)).Contenido);
         Assert.Equal("cancelado", await b.ConsultarEscalarAsync<string>($"SELECT estado FROM cat_precio WHERE id = {Id(P2)}"));
         Assert.Equal(1, await b.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM cat_precio WHERE id = {Id(P1)} AND vigente_hasta IS NULL AND estado = 'activo'"));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task SPEC_CAT_002_la_politica_llega_por_version_se_cambia_en_su_lugar_y_un_bloque_sin_politicas_se_lee_vacio()
+    {
+        using var a = await CentralAsync();
+        using var b = await SucursalAsync();
+
+        // Un bloque anterior, sin la lista «politicas», sigue siendo formato 1: se valida y se activa sin políticas.
+        var sinPoliticas = Cambiar(await ExportarAsync(a), r => r.AsObject().Remove("politicas"));
+        Assert.Empty(await ValidarAsync(b, sinPoliticas));
+        await ActivarAsync(b, sinPoliticas);
+        Assert.Equal(0, await b.ContarAsync("cat_politica_precio_sucursal"));
+        Assert.Equal(2, await b.ContarAsync("cat_precio"));
+
+        await ActivarAsync(b, await ExportarAsync(a));
+        Assert.Equal(1, await Cuenta(b, "cat_politica_precio_sucursal", $"id = {Id(Po1)} AND activa = 1 AND variacion_min_pct = -10 AND variacion_max_pct = 5 AND categoria_id IS NULL"));
+        Assert.Equal(1, await Cuenta(b, "cat_politica_precio_sucursal", $"id = {Id(Po2)} AND activa = 0 AND variacion_min_pct = -3.25 AND categoria_id = {Id(CatH)}"));
+        Assert.Equal(0, await b.ContarAsync("cat_precio_sucursal"));
+
+        // Se cambia en su lugar (misma fila, versión 2) y activar no borra la que el central ya no trae.
+        await SqlAsync(a, [$"UPDATE cat_politica_precio_sucursal SET variacion_min_pct = -3.0000, version = version + 1 WHERE id = {Id(Po1)}", $"DELETE FROM cat_politica_precio_sucursal WHERE id = {Id(Po2)}"]);
+        var cambiada = await ExportarAsync(a);
+        Assert.Empty(await ValidarAsync(b, cambiada));
+        await ActivarAsync(b, cambiada);
+        Assert.Equal(1, await Cuenta(b, "cat_politica_precio_sucursal", $"id = {Id(Po1)} AND variacion_min_pct = -3 AND version = 2"));
+        Assert.Equal(1, await Cuenta(b, "cat_politica_precio_sucursal", $"id = {Id(Po2)}"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task SPEC_CAT_002_politicas_con_referencia_faltante_o_con_la_llave_de_una_local_se_rechazan()
+    {
+        using var a = await CentralAsync();
+
+        // IT-607 D4: la sucursal tiene su propia política de (L1, toda la lista) con otro id: no se fusiona, la versión se rechaza.
+        using var b = await SucursalAsync(
+            $"INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, moneda_id, incluye_impuesto, activa, creado_en) VALUES ({Id(L1)}, {Id(E1)}, 'GEN', 'Lista ficticia', {Id(Mxn)}, 1, 1, {C})",
+            "INSERT INTO cat_politica_precio_sucursal (id, empresa_id, lista_precio_id, categoria_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde, creado_en) VALUES "
+                + $"(UUID_TO_BIN('00000000-0000-7000-8000-000029000009'), {Id(E1)}, {Id(L1)}, NULL, -1.0000, 1.0000, 1, {C}, {C})");
+        var bloque = await ExportarAsync(a);
+        var sinLista = Cambiar(bloque, r => Fila(r, "politicas", Po1)["listaPrecioId"] = "00000000-0000-7000-8000-0000ffff0002");
+        var repetida = Cambiar(bloque, r => Fila(r, "politicas", Po2)["categoriaId"] = null);
+
+        Assert.Contains(await ValidarAsync(b, bloque), m => m == $"cat.version.clave_repetida: politicas politica:{L1}/lista (fila local)");
+        Assert.Contains(await ValidarAsync(b, sinLista), m => m.StartsWith("cat.version.referencia_faltante: politicas.listaPrecioId", StringComparison.Ordinal));
+        Assert.Contains(await ValidarAsync(b, repetida), m => m == $"cat.version.clave_repetida: politicas politica:{L1}/lista");
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => ActivarAsync(b, bloque));
+        Assert.Equal(1, await b.ContarAsync("cat_politica_precio_sucursal"));
     }
 
     [Fact(Timeout = 120_000)]

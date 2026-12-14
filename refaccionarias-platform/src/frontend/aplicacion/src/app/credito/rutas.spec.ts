@@ -85,4 +85,19 @@ describe('Rutas de FIN detrás de la bandera fin (IT-038)', () => {
     const r = await ir('/credito/por-cobrar', CAJA, true, ['ven']);
     expect(r.url()).toContain('/modulo-no-admitido');
   });
+
+  it('«Saldos a favor de proveedores» se abre con fin.cxp.administrar o consultar, y sin ellos no (IT-631)', async () => {
+    for (const permiso of ['fin.cxp.administrar', 'fin.cxp.consultar']) {
+      TestBed.resetTestingModule();
+      const r = await ir('/credito/saldos-favor-proveedor', [permiso], true);
+      expect(r.url()).toBe('/credito/saldos-favor-proveedor');
+      expect(r.el.querySelector('app-saldos-favor-proveedor')).not.toBeNull();
+    }
+    TestBed.resetTestingModule();
+    const sin = await ir('/credito', CAJA, true);
+    expect(sin.el.textContent).not.toContain('Saldos a favor de proveedores');
+    TestBed.resetTestingModule();
+    const dir = await ir('/credito/saldos-favor-proveedor', CAJA, true);
+    expect(dir.url()).not.toBe('/credito/saldos-favor-proveedor');
+  });
 });

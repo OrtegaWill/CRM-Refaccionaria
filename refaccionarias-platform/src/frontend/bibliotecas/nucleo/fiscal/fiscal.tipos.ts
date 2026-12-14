@@ -423,6 +423,18 @@ export interface PeticionDeComprobante {
   readonly versionReceptor: number;
 }
 
+/**
+ * `POST /comprobantes/consolidado` (SPEC-VEN-004 §5; IT-613): un comprobante por varios documentos del mismo cliente, a él
+ * mismo como receptor. `documentoIds` en el orden en que se marcaron; máximo 100. `formaPago` solo si el servidor la pidió.
+ */
+export interface PeticionDeConsolidado {
+  readonly comprobanteId: string;
+  readonly clienteId: string;
+  readonly documentoIds: readonly string[];
+  readonly usoCfdi: string;
+  readonly formaPago?: string;
+}
+
 /** 201 (nuevo, en `pendiente`) y 200 `yaExistia` unificados. */
 export interface ResultadoDeFacturar {
   readonly yaExistia: boolean;

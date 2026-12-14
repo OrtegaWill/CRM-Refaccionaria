@@ -137,3 +137,54 @@ export interface Organizacion {
   readonly activo: boolean;
   readonly version: number;
 }
+
+// ---- licencia (SPEC-SYN-004 §8; IT-630) ----
+
+export interface DerechoDeLicencia {
+  readonly tipo: 'modulo' | 'limite' | 'servicio';
+  readonly codigo: string;
+  readonly alcance: {
+    readonly nivel: 'organizacion' | 'empresa' | 'sucursal';
+    readonly id: string;
+  };
+  /** `null`: sin tope (o no aplica, en un módulo). */
+  readonly valor: number | null;
+  /** `null`: el código no se cuenta o no se pudo contar. No es cero. */
+  readonly usado: number | null;
+  readonly modalidad: 'renta' | 'pagoUnico' | 'prueba' | 'cortesia';
+  readonly desde: string;
+  readonly hasta: string | null;
+  readonly graciaDias: number;
+  readonly estado: 'por_iniciar' | 'vigente' | 'por_vencer' | 'en_gracia' | 'vencido';
+}
+
+export interface AvisoDeLicencia {
+  readonly codigo: string;
+  readonly mensaje: string;
+}
+
+export interface LicenciaDeSucursal {
+  readonly estado: 'activa' | 'sin_licencia';
+  readonly numero: number | null;
+  readonly organizacion: string;
+  readonly derechos: readonly DerechoDeLicencia[];
+  readonly avisos: readonly AvisoDeLicencia[];
+  readonly reloj: {
+    readonly lectura: 'normal' | 'atrasado' | 'dudoso';
+    readonly fechaEfectiva: string | null;
+    readonly ultimaHoraConfiable: string | null;
+    readonly mayorHoraVista: string | null;
+    readonly diasOperados: number;
+    readonly dudoso: boolean;
+  };
+  readonly contacto: string | null;
+}
+
+/** `POST /core/licencia/comprobar`: lo que traería el archivo, sin instalarlo. */
+export interface ComprobacionDeLicencia {
+  readonly numero: number;
+  readonly organizacion: string;
+  readonly emitidaEn: string;
+  readonly derechos: readonly DerechoDeLicencia[];
+  readonly contacto: string;
+}

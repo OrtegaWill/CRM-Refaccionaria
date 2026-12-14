@@ -1472,3 +1472,16 @@ Reglas y criterios que deben conservarse al retomar:
 - 18:00: IT-609 completa en local y en revisión; 447 cae en IT376 (consultas de turnos, parece intermitente), reintento.
 - 19:00: IT-610 ampliada (rutas de taller). CI: 437, 440, 447 a una comprobación. Flujos programados en verde. Escribiendo fichas 626-627.
 - 20:00: fusionado 440. 437 a Windows. Abiertos 453 (IT-609) y 454 (IT-610), revisados. En curso IT-627.
+- 21:00: fusionados 450 y 451. Abierto 455 (IT-627, PASA). Sin programadores activos; 623, 625 y 626 esperan a 443, 448 y 453.
+- 22:00: IT-628 (PR 456): IT-093 era defecto real del instalador (segunda señal corta la limpieza). 449 sin conflicto. 452 a Windows.
+- 23:00: IT-628 PASA (PR 456). Pendiente menor: señal durante limpieza por error normal (comun.sh:282). En contenedor local falla §5.1 de probar-existente también en main (revisar si aparece en CI).
+- 00:00: 447 y 448 a Windows. 443: cae AC_IT028 (conteo inestable), reintento; IT-629 lo corrige junto con IT376.
+- 01:00: 453 cae en AC_IT053_4 (falta la excepción de los permisos de emergencia); en corrección. 437/447/448/452 en Windows.
+- 02:00: fusionado 452. 443, 454 y 456 a Windows. En curso IT-626.
+- 03:00: IT-626 PASA (local en iter/IT-626, sobre IT-609; PR al fusionar 453). Falta su línea en LEEME de SYN.
+- 04:00: en curso IT-632 (conteos restantes) y fichas 630-631. 456: corrida cancelada, sin falla real.
+- 05:00: fusionado 437. Abierto 458 (IT-622). En curso IT-630, 631 (web) y 632.
+- 06:00: abiertos 459 (IT-630) y 460 (IT-631), revisados. IT-632 local, espera al 457.
+- 07:00: fusionado 447. 443 sin conflicto, 449 a Windows. Escribiendo fichas 633-634.
+- 08:00: abiertos 461 (IT-633) y 462 (IT-634). En reserva: 623 y 625 (esperan 443 y 448).
+- 09:00: permiso de Ortega para angular.json; IT-635 (web del portal) en revisión. Fusionados 454 y 456. 453: ajustando prueba de línea base.

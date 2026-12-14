@@ -77,10 +77,12 @@ public sealed record LineaPorCalcularDeOrigen(
 /// Lo ya decidido y guardado: se recalcula la cantidad con esto, aunque el catálogo haya cambiado. Sin excepciones ni consulta de precios.
 /// <para><see cref="DescuentoTipo"/> es «ninguno», «cliente», «producto», «categoria», «volumen», «promocion» o «manual»; otro valor, o un impuesto nulo o sin clave o nombre, es
 /// <c>core.datos_invalidos</c>. En el documento por origen, una línea con copia firme ignora su <c>PrecioAplicado</c> y su <c>Descuento</c> en el cálculo (solo cuentan para la huella).</para>
+/// <para><see cref="OrigenPrecio"/> es el origen guardado de <see cref="PrecioLista"/> (<c>empresa</c>, <c>sucursal</c> o nulo; SPEC-CAT-002 §5; IT-619): VEN lo copia tal cual a la línea calculada y al
+/// documento, nunca lo vuelve a resolver. No cambia ningún importe.</para>
 /// </summary>
 public sealed record CopiaFirme(
     Guid ListaPrecioId, decimal PrecioLista, decimal? PrecioConvenido, string DescuentoTipo, decimal DescuentoPorcentaje,
-    bool PreciosConImpuesto, IReadOnlyList<ImpuestoFirme> Impuestos);
+    bool PreciosConImpuesto, IReadOnlyList<ImpuestoFirme> Impuestos, string? OrigenPrecio = null);
 
 /// <summary>Un impuesto copiado, con su tasa en porcentaje.</summary>
 public sealed record ImpuestoFirme(string Clave, string Nombre, decimal Tasa);

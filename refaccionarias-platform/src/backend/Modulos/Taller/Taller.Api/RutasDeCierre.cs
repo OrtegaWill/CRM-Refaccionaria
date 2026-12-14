@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
 using Plataforma.Taller.Aplicacion;
 using Plataforma.Taller.Contratos;
 using Plataforma.Taller.Dominio;
@@ -19,8 +20,8 @@ internal static class RutasDeCierre
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         grupo.MapGet("/ordenes/{id:guid}/condiciones-cierre", CondicionesAsync).ConPermiso(PermisosDeTaller.OrdenConsultar);
-        grupo.MapPost("/ordenes/{id:guid}/cerrar", CerrarAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/cobro-complementario", ComplementarioAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).Idempotente(); // IT-539
+        grupo.MapPost("/ordenes/{id:guid}/cerrar", CerrarAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).SuspendibleEnEmergencia().Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/cobro-complementario", ComplementarioAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).SuspendibleEnEmergencia().Idempotente(); // IT-539; IT-610: crea documento
     }
 
     private static async Task<IResult> CondicionesAsync(Guid id, HttpContext http, CierreTecnico caso, CancellationToken ct)

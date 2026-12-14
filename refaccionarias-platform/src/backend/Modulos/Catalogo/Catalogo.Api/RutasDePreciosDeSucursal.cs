@@ -26,6 +26,7 @@ internal static class RutasDePreciosDeSucursal
         grupo.MapPut("/politicas-precio-sucursal", FijarPoliticaAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/precios-sucursal", ListarAsync).ConPermiso(PermisosDeCatalogo.PrecioConsultar);
+        grupo.MapGet("/precios-sucursal/fuera-de-politica", FueraDePoliticaAsync).ConPermiso(DeSucursal);
         grupo.MapPost("/precios-sucursal", DefinirAsync).ConPermiso(DeSucursal).Idempotente().WithMetadata(limite);
         grupo.MapPost("/precios-sucursal/{id:guid}/cancelar", CancelarAsync).ConPermiso(DeSucursal).Idempotente().WithMetadata(limite);
     }
@@ -51,6 +52,11 @@ internal static class RutasDePreciosDeSucursal
 
         return RespuestasApi.Respuesta(http, await caso.ListarAsync(contexto.SesionRequerida, concepto, lista, vigenteEn, pagina, ct));
     }
+
+    private static async Task<IResult> FueraDePoliticaAsync(HttpContext http, IContextoOperacion contexto, AdministrarPreciosDeSucursal caso, CancellationToken ct) =>
+        !RespuestasApi.TryLeerPagina(http, out var pagina)
+            ? RespuestasApi.PeticionMalFormada(http)
+            : RespuestasApi.Json(await caso.FueraDePoliticaAsync(contexto.SesionRequerida, pagina, ct));
 
     private static async Task<IResult> DefinirAsync(HttpContext http, IContextoOperacion contexto, AdministrarPreciosDeSucursal caso, CancellationToken ct)
     {

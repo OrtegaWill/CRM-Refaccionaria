@@ -179,3 +179,98 @@ export const MOTIVO_DE_SALDO = {
   activo: true,
   tipo: 'reversaSaldoInicial',
 };
+
+// ---- saldos a favor de proveedor (IT-631). Todo inventado. ----
+
+export const PROVEEDOR_SFP = {
+  id: 'pv-1',
+  tipoPersona: 'moral',
+  nombre: 'Proveedor de prueba',
+  nombreComercial: null,
+  identificadorFiscal: null,
+  clasificacionId: null,
+  estado: 'activo',
+  bloqueadoVentas: false,
+  bloqueadoCompras: false,
+  esPublicoGeneral: false,
+  incompleto: false,
+  roles: ['proveedor'],
+  contactoPrincipal: null,
+  version: 1,
+  creadoEn: '2026-12-01T10:00:00-06:00',
+};
+
+/** Una aplicación vigente, otra revertida y la fila de su reversa. Los saldos son los de ahora, del servidor. */
+export const aplicacionSfp = (
+  id: string,
+  folio: string,
+  importe: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  tipo: 'aplicacion',
+  operacionId: `op-${id}`,
+  saldoFavorId: 'sf-1',
+  documentoPorPagarId: `d-${id}`,
+  folioProveedor: folio,
+  proveedorId: 'pv-1',
+  importe,
+  saldoFavor: 517.37,
+  saldoDocumento: 82.63,
+  creadoEn: '2026-12-03T10:00:00-06:00',
+  estado: 'vigente',
+  ...extra,
+});
+
+/** `aplicado` NO es `importe − saldo` a propósito: la pantalla muestra lo que dice el servidor. */
+export const SALDO_FAVOR_PROVEEDOR = {
+  id: 'sf-1',
+  proveedorId: 'pv-1',
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  origen: { tipo: 'com.documento_proveedor', id: 'nc-1' },
+  importe: 900,
+  aplicado: 382.63,
+  saldo: 517.37,
+  estado: 'vigente',
+  sucursalId: 's-1',
+  version: 3,
+  creadoEn: '2026-12-02T10:00:00-06:00',
+};
+
+export const SALDO_FAVOR_PROVEEDOR_DETALLE = {
+  ...SALDO_FAVOR_PROVEEDOR,
+  aplicaciones: [
+    aplicacionSfp('ap-1', 'FP-10', 300),
+    aplicacionSfp('ap-2', 'FP-11', 82.63, { estado: 'revertida', reversaId: 'ap-3' }),
+    aplicacionSfp('ap-3', 'FP-11', 82.63, {
+      tipo: 'reversa',
+      estado: undefined,
+      compensaAId: 'ap-2',
+    }),
+  ],
+};
+
+export const documentoPorPagarSfp = (
+  id: string,
+  folio: string,
+  saldo: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  proveedorId: 'pv-1',
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  origen: { tipo: 'com.documento_proveedor', id: `o-${id}` },
+  folioProveedor: folio,
+  fechaDocumento: '2026-11-01',
+  vence: '2026-11-30',
+  fechaProgramada: null,
+  importe: 1000,
+  saldo,
+  vencido: false,
+  diasVencido: 0,
+  estado: 'abierto',
+  moneda: 'MXN',
+  sucursalId: 's-1',
+  version: 1,
+  ...extra,
+});
