@@ -1490,3 +1490,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 12:00: IT-625 PASA (local, sobre IT-609). En curso IT-636, 637 y 638.
 - 13:00: abiertos 464 (IT-637) y 465 (IT-636). En curso IT-638.
 - 14:00: fusionado 462. Abierto 466 (IT-638). En reserva: 623 (espera 443).
+- 15:00: fusionado 461. 457 a Windows. 453 falla solo porque core/0026 (PR 443) aún no está: tras fusionar 443, gh pr update-branch 453.
