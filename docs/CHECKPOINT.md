@@ -1494,3 +1494,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 16:00: fichas 639-641. Queda poco trabajo sin bloqueo: lo demás espera a 443/IT-623, 453, 449 y datos de Ortega.
 - 17:00: abiertos 467 (IT-641) y 468 (IT-639, revisada). En curso IT-640.
 - 18:00: abierto 469 (IT-640). Sin programadores activos.
+- 19:00: fusionado 449. 443 a una comprobación.
