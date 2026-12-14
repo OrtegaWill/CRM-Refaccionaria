@@ -17,6 +17,8 @@ import type {
   LineaDeOrden,
   MovimientoDeRefaccion,
   PendienteDeSurtir,
+  Reingresar,
+  Reingreso,
   Reservas,
   SolicitudDeSurtido,
   Sustitucion,
@@ -90,6 +92,11 @@ export class SurtidoServicio {
       d,
       clave,
     );
+  }
+
+  /** La pieza que vuelve después del cierre (SPEC-TAL-004 §6.1 punto 9; IT-602). */
+  reingresar(ordenId: string, d: Reingresar, clave: string) {
+    return this.escribir<Reingreso>(`${this.orden(ordenId)}/reingresos`, d, clave);
   }
 
   devolver(ordenId: string, lineaId: string, d: Devolver, clave: string) {
