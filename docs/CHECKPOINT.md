@@ -1477,3 +1477,25 @@ Reglas y criterios que deben conservarse al retomar:
 - 23:00: IT-628 PASA (PR 456). Pendiente menor: señal durante limpieza por error normal (comun.sh:282). En contenedor local falla §5.1 de probar-existente también en main (revisar si aparece en CI).
 - 00:00: 447 y 448 a Windows. 443: cae AC_IT028 (conteo inestable), reintento; IT-629 lo corrige junto con IT376.
 - 01:00: 453 cae en AC_IT053_4 (falta la excepción de los permisos de emergencia); en corrección. 437/447/448/452 en Windows.
+- 02:00: fusionado 452. 443, 454 y 456 a Windows. En curso IT-626.
+- 03:00: IT-626 PASA (local en iter/IT-626, sobre IT-609; PR al fusionar 453). Falta su línea en LEEME de SYN.
+- 04:00: en curso IT-632 (conteos restantes) y fichas 630-631. 456: corrida cancelada, sin falla real.
+- 05:00: fusionado 437. Abierto 458 (IT-622). En curso IT-630, 631 (web) y 632.
+- 06:00: abiertos 459 (IT-630) y 460 (IT-631), revisados. IT-632 local, espera al 457.
+- 07:00: fusionado 447. 443 sin conflicto, 449 a Windows. Escribiendo fichas 633-634.
+- 08:00: abiertos 461 (IT-633) y 462 (IT-634). En reserva: 623 y 625 (esperan 443 y 448).
+- 09:00: permiso de Ortega para angular.json; IT-635 (web del portal) en revisión. Fusionados 454 y 456. 453: ajustando prueba de línea base.
+- 10:00: fusionados 448, 459 y 460. 455 a Windows. En curso IT-625. Abierto 463 (web del portal).
+- 11:00: IT-625 lista (local, sobre IT-609), en revisión. Escribiendo fichas 636-638.
+- 12:00: IT-625 PASA (local, sobre IT-609). En curso IT-636, 637 y 638.
+- 13:00: abiertos 464 (IT-637) y 465 (IT-636). En curso IT-638.
+- 14:00: fusionado 462. Abierto 466 (IT-638). En reserva: 623 (espera 443).
+- 15:00: fusionado 461. 457 a Windows. 453 falla solo porque core/0026 (PR 443) aún no está: tras fusionar 443, gh pr update-branch 453.
+- 16:00: fichas 639-641. Queda poco trabajo sin bloqueo: lo demás espera a 443/IT-623, 453, 449 y datos de Ortega.
+- 17:00: abiertos 467 (IT-641) y 468 (IT-639, revisada). En curso IT-640.
+- 18:00: abierto 469 (IT-640). Sin programadores activos.
+- 19:00: fusionado 449. 443 a una comprobación.
+- 20:00: en curso IT-642 y 643 (destrabadas por 449).
+- 21:00: fusionado 443. main tenía marcadores de conflicto en Core/LEEME.md (corregido). 453 actualizado. En curso IT-623, 642 y 643.
+- 22:00: fusionado 468. Abierto 470 (IT-642, revisada). En curso IT-623 y 643.
+- 23:00: abierto 471 (IT-623, revisada). Locales en espera del 453: 625, 626, 643; 632 espera al 457.

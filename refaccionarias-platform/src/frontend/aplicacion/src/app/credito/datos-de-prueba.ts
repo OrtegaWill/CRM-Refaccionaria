@@ -179,3 +179,174 @@ export const MOTIVO_DE_SALDO = {
   activo: true,
   tipo: 'reversaSaldoInicial',
 };
+
+// ---- saldos a favor de proveedor (IT-631). Todo inventado. ----
+
+export const PROVEEDOR_SFP = {
+  id: 'pv-1',
+  tipoPersona: 'moral',
+  nombre: 'Proveedor de prueba',
+  nombreComercial: null,
+  identificadorFiscal: null,
+  clasificacionId: null,
+  estado: 'activo',
+  bloqueadoVentas: false,
+  bloqueadoCompras: false,
+  esPublicoGeneral: false,
+  incompleto: false,
+  roles: ['proveedor'],
+  contactoPrincipal: null,
+  version: 1,
+  creadoEn: '2026-12-01T10:00:00-06:00',
+};
+
+/** Una aplicación vigente, otra revertida y la fila de su reversa. Los saldos son los de ahora, del servidor. */
+export const aplicacionSfp = (
+  id: string,
+  folio: string,
+  importe: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  tipo: 'aplicacion',
+  operacionId: `op-${id}`,
+  saldoFavorId: 'sf-1',
+  documentoPorPagarId: `d-${id}`,
+  folioProveedor: folio,
+  proveedorId: 'pv-1',
+  importe,
+  saldoFavor: 517.37,
+  saldoDocumento: 82.63,
+  creadoEn: '2026-12-03T10:00:00-06:00',
+  estado: 'vigente',
+  ...extra,
+});
+
+/** `aplicado` NO es `importe − saldo` a propósito: la pantalla muestra lo que dice el servidor. */
+export const SALDO_FAVOR_PROVEEDOR = {
+  id: 'sf-1',
+  proveedorId: 'pv-1',
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  origen: { tipo: 'com.documento_proveedor', id: 'nc-1' },
+  importe: 900,
+  aplicado: 382.63,
+  saldo: 517.37,
+  estado: 'vigente',
+  sucursalId: 's-1',
+  version: 3,
+  creadoEn: '2026-12-02T10:00:00-06:00',
+};
+
+export const SALDO_FAVOR_PROVEEDOR_DETALLE = {
+  ...SALDO_FAVOR_PROVEEDOR,
+  aplicaciones: [
+    aplicacionSfp('ap-1', 'FP-10', 300),
+    aplicacionSfp('ap-2', 'FP-11', 82.63, { estado: 'revertida', reversaId: 'ap-3' }),
+    aplicacionSfp('ap-3', 'FP-11', 82.63, {
+      tipo: 'reversa',
+      estado: undefined,
+      compensaAId: 'ap-2',
+    }),
+  ],
+};
+
+export const documentoPorPagarSfp = (
+  id: string,
+  folio: string,
+  saldo: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  proveedorId: 'pv-1',
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  origen: { tipo: 'com.documento_proveedor', id: `o-${id}` },
+  folioProveedor: folio,
+  fechaDocumento: '2026-11-01',
+  vence: '2026-11-30',
+  fechaProgramada: null,
+  importe: 1000,
+  saldo,
+  vencido: false,
+  diasVencido: 0,
+  estado: 'abierto',
+  moneda: 'MXN',
+  sucursalId: 's-1',
+  version: 1,
+  ...extra,
+});
+
+// ---- estado de cuenta del proveedor (IT-636). Todo inventado. ----
+
+/**
+ * El saldo corrido y el final NO cuadran con cargos y abonos a propósito: la pantalla enseña lo que dice el servidor. Un
+ * movimiento con un tipo y una referencia que la pantalla no conoce se enseña tal cual.
+ */
+export const ESTADO_PROVEEDOR = {
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  moneda: 'MXN',
+  desde: null,
+  hasta: null,
+  saldoInicial: 111.11,
+  movimientos: [
+    {
+      fecha: '2026-11-03T16:00:00Z',
+      tipo: 'cargo',
+      documento: { id: 'dp-1', folio: 'FP-301' },
+      referencia: null,
+      cargo: 1000,
+      abono: 0,
+      saldo: 1234.56,
+    },
+    {
+      fecha: '2026-11-04T16:00:00Z',
+      tipo: 'pago',
+      documento: { id: 'dp-1', folio: 'FP-301' },
+      referencia: 'PP-000017',
+      cargo: 0,
+      abono: 400,
+      saldo: 777.77,
+    },
+    {
+      fecha: '2026-11-05T16:00:00Z',
+      tipo: 'cancelacion',
+      documento: { id: 'dp-2', folio: 'FP-302' },
+      referencia: 'com.documento_proveedor',
+      cargo: 0,
+      abono: 50,
+      saldo: 700.01,
+    },
+    {
+      fecha: '2026-11-06T16:00:00Z',
+      tipo: 'ajusteRaro',
+      documento: { id: 'dp-2', folio: 'FP-302' },
+      referencia: 'fin.otro_origen',
+      cargo: 0,
+      abono: 10,
+      saldo: 690.02,
+    },
+  ],
+  saldoFinal: 654.32,
+  documentosAbiertos: [
+    {
+      id: 'dp-1',
+      folioProveedor: 'FP-301',
+      fechaDocumento: '2026-11-03',
+      importe: 1000,
+      saldo: 600,
+      vence: '2026-11-20',
+      diasVencido: 4,
+      fechaProgramada: '2026-11-28',
+    },
+    {
+      id: 'dp-3',
+      folioProveedor: 'FP-303',
+      fechaDocumento: '2026-11-07',
+      importe: 54.32,
+      saldo: 54.32,
+      vence: '2026-12-07',
+      diasVencido: 0,
+      fechaProgramada: null,
+    },
+  ],
+  saldosFavor: { saldo: 88.8 },
+};

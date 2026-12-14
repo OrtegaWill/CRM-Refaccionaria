@@ -37,3 +37,9 @@ Código: `aplicacion/src/app/crm/` y `bibliotecas/nucleo/crm/` (`@nucleo/crm`). 
 - **Reglas de criterios**: esquema versión 1 (`version`, `clasificaciones`, `roles`, `conUnidades`, `compras`). Las fechas de compras van juntas y `desde` no es posterior a `hasta`. Sin criterios el segmento abarca a todos los terceros. Clasificaciones guardadas que ya no están activas se conservan en el criterio sin ofrecerse.
 - **409** (`core.version_obsoleta`): se relee; lo no tocado toma lo vigente; no se reenvía. **422** `crm.segmento.demasiado_grande` se muestra tal cual, sin reintento automático.
 - **Pendiente de dato**: no hay un límite de terceros en el cliente; lo fija el servidor.
+
+## Aviso «Ir al origen» (IT-634; AC-CRM-08; SPEC-CRM-002 §6.7)
+
+- **Qué hace**: `tareas.ts` y `oportunidades.ts` leen `?id=` (`queryParamMap`), piden el registro (`GET /crm/tareas/{id}` u `/crm/oportunidades/{id}`) y abren su panel aunque no esté en la página. Un error (p. ej. `core.no_existe`) va como `[data-error-pedido]` en la pantalla, sin panel.
+- **Reglas**: el `id` se quita de la dirección al atenderlo (así recargar no repite y el mismo aviso vuelve a abrir). Cada valor de `id` se atiende una vez hasta que la dirección quede sin él. Sin permiso de la pantalla no se pide nada.
+- **Trampas de prueba**: `configurarCrm(data, entorno, consulta)` deja vivo `queryParamMap`; `cambiarConsulta({...})` simula un aviso con la pantalla ya abierta. La comprobación de «panel abierto» va dentro de `.cdk-overlay-container` (la paginación también tiene `data-resumen`).

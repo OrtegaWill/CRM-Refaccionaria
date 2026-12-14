@@ -7,18 +7,25 @@ import { MENSAJES_FIN } from './finanzas.mensajes';
 import type {
   Abono,
   AbonoRegistrado,
+  AplicacionDeSaldoFavorProveedor,
   CobroDeAbonoPeticion,
   ConsultaDeAbonos,
   ConsultaDePorCobrar,
   ConsultaDeSaldosFavor,
+  ConsultaDeSaldosFavorProveedor,
   DatosDeLineaDeCredito,
   DocumentoPorCobrar,
   EstadoDeCuenta,
+  EstadoDeCuentaProveedor,
   LineaDeCredito,
   ListaDeSaldosFavor,
   PagosReembolsables,
+  PeriodoDeEstadoDeCuentaProveedor,
+  PeticionDeAplicarSaldoFavorProveedor,
+  PeticionDeReversaDeSaldoFavorProveedor,
   ReversaDeAbonoPeticion,
   ReversaDeAbonoRegistrada,
+  SaldoFavorProveedor,
 } from './finanzas.tipos';
 
 const seg = encodeURIComponent;
@@ -169,6 +176,75 @@ export class FinanzasServicio {
   listarSaldosFavor(c: ConsultaDeSaldosFavor): Promise<ResultadoApi<ListaDeSaldosFavor>> {
     const params = parametros(c, { terceroId: c.terceroId, conSaldo: c.conSaldo });
     return this.llamar(this.http.get<ListaDeSaldosFavor>(`${this.base}/saldos-favor`, { params }));
+  }
+
+  // ---- saldos a favor de proveedor (IT-631; SPEC-FIN-002 §5.2) ----
+
+  /** Con `fin.cxp.administrar` o `fin.cxp.consultar`. Solo los de la sucursal de la sesión. */
+  listarSaldosFavorProveedor(
+    c: ConsultaDeSaldosFavorProveedor,
+  ): Promise<ResultadoApi<Pagina<SaldoFavorProveedor>>> {
+    const params = parametros(c, { proveedorId: c.proveedorId, conSaldo: c.conSaldo });
+    return this.llamar(
+      this.http.get<Pagina<SaldoFavorProveedor>>(`${this.base}/saldos-favor-proveedor`, { params }),
+    );
+  }
+
+  /** El saldo a favor con sus aplicaciones y reversas. */
+  obtenerSaldoFavorProveedor(id: string): Promise<ResultadoApi<SaldoFavorProveedor>> {
+    return this.llamar(
+      this.http.get<SaldoFavorProveedor>(`${this.base}/saldos-favor-proveedor/${seg(id)}`),
+    );
+  }
+
+  /** 201 con la aplicación. Un 409 `ya_registrado` trae la aplicación ya hecha con ese `operacionId`. */
+  aplicarSaldoFavorProveedor(
+    d: PeticionDeAplicarSaldoFavorProveedor,
+    clave: string,
+  ): Promise<ResultadoApi<AplicacionDeSaldoFavorProveedor>> {
+    return this.llamar(
+      this.http.post<AplicacionDeSaldoFavorProveedor>(
+        `${this.base}/saldos-favor-proveedor/aplicar`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** Reversa total de una aplicación. El 428 (autorización de otra persona) lo atiende el interceptor. */
+  revertirAplicacionDeSaldoFavorProveedor(
+    aplicacionId: string,
+    d: PeticionDeReversaDeSaldoFavorProveedor,
+    clave: string,
+  ): Promise<ResultadoApi<AplicacionDeSaldoFavorProveedor>> {
+    return this.llamar(
+      this.http.post<AplicacionDeSaldoFavorProveedor>(
+        `${this.base}/saldos-favor-proveedor/aplicaciones/${seg(aplicacionId)}/revertir`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  // ---- estado de cuenta del proveedor (IT-636; SPEC-FIN-002 §5.2) ----
+
+  /**
+   * Con `fin.cxp.administrar` o `fin.cxp.consultar`. `desde` y `hasta` son instantes ISO (el servidor compara `fecha >= desde` y
+   * `fecha < hasta`): la pantalla los arma con el día del equipo. Van en UTC («Z»): un «+hh:mm» llegaría como espacio.
+   */
+  estadoDeCuentaProveedor(
+    proveedorId: string,
+    f: PeriodoDeEstadoDeCuentaProveedor = {},
+  ): Promise<ResultadoApi<EstadoDeCuentaProveedor>> {
+    let params = new HttpParams();
+    if (f.desde) params = params.set('desde', f.desde);
+    if (f.hasta) params = params.set('hasta', f.hasta);
+    return this.llamar(
+      this.http.get<EstadoDeCuentaProveedor>(
+        `${this.base}/por-pagar/estado-cuenta/${seg(proveedorId)}`,
+        { params },
+      ),
+    );
   }
 
   // ---- catálogos de CORE ----

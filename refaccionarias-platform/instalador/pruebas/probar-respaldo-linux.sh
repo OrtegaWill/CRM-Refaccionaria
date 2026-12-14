@@ -422,6 +422,10 @@ PLATAFORMA_CLAVE_RECUPERACION="$(printf '%s' "$CLAVE_MOSTRADA" | tr 'a-f' 'A-F' 
   "$V1/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" --respaldo-destino "$D1" "${RESTAURAR_EXTRA[@]}" --puerto "$PUERTO" > "$T/restaurar.txt" 2>&1 || { cat "$T/restaurar.txt"; falla "la restauración falló"; }
 tail -6 "$T/restaurar.txt"
 esperar_salud || falla "tras restaurar el servicio no responde"
+# IT-618 (SPEC-SYN-002 §8.9): nueva-epoca corre antes de arrancar el servicio; esta sucursal no tiene enlace con el central, así que no cambia nada.
+grep -q 'Época nueva de sincronización (antes de arrancar el servicio)' "$T/restaurar.txt" && grep -q 'Sin enlace con el central' "$T/restaurar.txt" \
+  || falla "IT-618: la restauración no corrió nueva-epoca antes de arrancar: $(tail -8 "$T/restaurar.txt")"
+pasa "IT-618: la restauración sube la época de sincronización antes de arrancar el servicio (sin enlace: no cambia nada)"
 curl -fsS --cacert "$T/ca-original.crt" --connect-to "$NOMBRE_PRUEBA:$PUERTO:127.0.0.1:$PUERTO" "https://$NOMBRE_PRUEBA:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "la autoridad local original no valida el servidor restaurado"
 [ "$(openssl x509 -in "$CA" -noout -fingerprint -sha256)" = "$HUELLA_CA_ANTES" ] || falla "la autoridad local cambió"
 pasa "la salud responde y la autoridad local es la misma (las PCs siguen confiando)"

@@ -10,6 +10,7 @@ import {
   limpiar,
 } from '../../pruebas/aplicacion';
 import { elegirOpcion } from '../../pruebas/inv';
+import { ImpresionServicio } from '../ventas/impresion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { CLIENTE, FIN } from './datos-de-prueba';
 import { EstadoDeCuenta, htmlDeEstadoDeCuenta } from './estado-cuenta';
@@ -161,4 +162,98 @@ describe('IT-313 (E1): el estado de cuenta es de lo que dicen los filtros (SPEC-
       await esperar();
       sinEstado(el);
     });
+});
+
+describe('IT-639: el día «hasta» entra en el estado de cuenta (SPEC-FIN-001 §5.1, FR-FIN-005)', () => {
+  const URL = `${FIN}/por-cobrar/estado-cuenta/t-1`;
+  const DESDE = 'Desde (AAAA-MM-DD, opcional)';
+  const HASTA = 'Hasta (AAAA-MM-DD, opcional)';
+
+  // Zona fija (UTC−6 todo el año): en un ejecutor en UTC, el día del equipo y el de UTC no se distinguirían.
+  beforeEach(() => vi.stubEnv('TZ', 'America/Mexico_City'));
+  afterEach(() => {
+    limpiar();
+    vi.unstubAllEnvs();
+  });
+
+  async function consultarCon(desde: string, hasta: string) {
+    const ctl = configurar();
+    await conSesion(ctl, permisos('fin.abono.registrar'));
+    const f = TestBed.createComponent(EstadoDeCuenta);
+    const esperar = () => asentar(f);
+    f.detectChanges();
+    await esperar();
+    const el = f.nativeElement as HTMLElement;
+    escribir(el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
+    await new Promise((r) => setTimeout(r, 400));
+    await esperar();
+    ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+    await esperar();
+    await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba');
+    escribir(campoPorEtiqueta(el, DESDE), desde);
+    escribir(campoPorEtiqueta(el, HASTA), hasta);
+    boton(el, 'Consultar')?.click();
+    await esperar();
+    return { ctl, el, esperar };
+  }
+
+  /** El servidor devuelve los instantes que recibió; se imprime la página y se lee su encabezado. */
+  async function encabezadoImpreso(m: Awaited<ReturnType<typeof consultarCon>>) {
+    const q = m.ctl.expectOne((r) => r.url === URL);
+    q.flush({
+      ...ESTADO,
+      desde: q.request.params.get('desde'),
+      hasta: q.request.params.get('hasta'),
+    });
+    await m.esperar();
+    const espiar = vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(true);
+    boton(m.el, 'Imprimir')?.click();
+    await m.esperar();
+    return /<p><strong>.*?<\/p>/.exec(espiar.mock.calls[0][0])?.[0];
+  }
+
+  it('manda el inicio de «desde» y el del día siguiente a «hasta»: el último día queda dentro', async () => {
+    const m = await consultarCon('2026-11-01', '2026-11-30');
+    const q = m.ctl.expectOne((r) => r.url === URL);
+    expect(q.request.params.get('desde')).toBe('2026-11-01T06:00:00.000Z');
+    expect(q.request.params.get('hasta')).toBe('2026-12-01T06:00:00.000Z');
+    const limite = new Date(q.request.params.get('hasta') as string).getTime();
+    // 23:30 del 30 en la zona del equipo cumple `fecha < hasta`.
+    expect(new Date('2026-11-30T23:30:00-06:00').getTime()).toBeLessThan(limite);
+    q.flush(ESTADO);
+  });
+
+  it('la impresión dice las fechas escritas, no los instantes que devuelve el servidor', async () => {
+    const m = await consultarCon('2026-11-01', '2026-11-30');
+    expect(await encabezadoImpreso(m)).toBe(
+      '<p><strong>Cliente de prueba</strong> · 2026-11-01 a 2026-11-30</p>',
+    );
+  });
+
+  it('solo «hasta»: se manda solo ese filtro y el 31 de diciembre pasa al 1 de enero', async () => {
+    const m = await consultarCon('', '2026-12-31');
+    const q = m.ctl.match((r) => r.url === URL);
+    expect(q[0].request.params.keys()).toEqual(['hasta']);
+    expect(q[0].request.params.get('hasta')).toBe('2027-01-01T06:00:00.000Z');
+    q[0].flush(ESTADO);
+  });
+
+  it('solo «desde»: se manda solo ese filtro y la impresión llega a «hoy»', async () => {
+    const m = await consultarCon('2026-11-01', '');
+    expect(await encabezadoImpreso(m)).toBe(
+      '<p><strong>Cliente de prueba</strong> · 2026-11-01 a hoy</p>',
+    );
+  });
+
+  it('D3: «desde» posterior a «hasta» avisa y no consulta; el mismo día sí', async () => {
+    const m = await consultarCon('2026-11-02', '2026-11-01');
+    expect(m.el.querySelector('[data-error-fechas]')?.textContent).toContain(
+      '«Desde» no puede ser posterior a «Hasta».',
+    );
+    m.ctl.expectNone((r) => r.url === URL);
+    escribir(campoPorEtiqueta(m.el, HASTA), '2026-11-02');
+    boton(m.el, 'Consultar')?.click();
+    await m.esperar();
+    m.ctl.expectOne((r) => r.url === URL).flush(ESTADO);
+  });
 });

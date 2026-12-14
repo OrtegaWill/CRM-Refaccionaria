@@ -9,8 +9,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom, map } from 'rxjs';
 import {
   CrmServicio,
   type ErrorDeApi,
@@ -70,6 +71,10 @@ type Filtro = EstadoDeOportunidad | 'todas';
           </button>
         }
       </header>
+
+      @if (errorDePedido(); as e) {
+        <ui-aviso tono="peligro" data-error-pedido>{{ e.mensaje }}</ui-aviso>
+      }
 
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" titulo="No tienes permiso para ver las oportunidades">
@@ -131,6 +136,12 @@ export class Oportunidades {
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly ruta = inject(ActivatedRoute);
+  /** `?id=` de la dirección: el aviso «Ir al origen» (IT-634). Cada aviso se atiende una vez, aunque ya se esté aquí. */
+  private readonly idEnDireccion = toSignal(this.ruta.queryParamMap.pipe(map((p) => p.get('id'))), {
+    initialValue: null,
+  });
+  private atendido: string | null = null;
 
   protected readonly filas = inject(FilasServicio);
   protected readonly estadoDe = (e: EstadoDeOportunidad) => ESTADO_DE_OPORTUNIDAD[e];
@@ -150,6 +161,8 @@ export class Oportunidades {
   protected readonly datos = signal<readonly Oportunidad[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
+  /** Lo que devolvió el servidor al pedir la oportunidad del aviso (p. ej. 404): se dice aquí, sin ficha. */
+  protected readonly errorDePedido = signal<ErrorDeApi | null>(null);
   protected readonly opciones = [
     { valor: 'abierta' as Filtro, etiqueta: 'Abiertas' },
     { valor: 'ganada' as Filtro, etiqueta: 'Ganadas' },
@@ -187,6 +200,16 @@ export class Oportunidades {
     });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
+    });
+    effect(() => {
+      const id = this.idEnDireccion();
+      if (id === null) {
+        this.atendido = null;
+        return;
+      }
+      if (id === this.atendido || !this.puedeVer()) return;
+      this.atendido = id;
+      untracked(() => void this.abrirPedido(id));
     });
   }
 
@@ -245,6 +268,26 @@ export class Oportunidades {
     );
     // Algo cambió (avanzar, ganar o perder): se vuelve a pedir lo que el servidor dice ahora.
     if (await firstValueFrom(ref.cerrado)) this.recargar();
+  }
+
+  /** Abre la ficha del aviso: la oportunidad se pide por su id, esté o no en la página (IT-634). */
+  private async abrirPedido(id: string): Promise<void> {
+    this.errorDePedido.set(null);
+    this.quitarIdDeLaDireccion();
+    const r = await this.api.obtenerOportunidad(id);
+    if (!r.ok) {
+      this.errorDePedido.set(r.error);
+      return;
+    }
+    await this.abrir(r.valor);
+  }
+
+  /** Quita el `id` de la dirección: así recargar no lo repite y el mismo aviso vuelve a abrir (IT-634, D1). */
+  private quitarIdDeLaDireccion(): void {
+    const arbol = this.router.parseUrl(this.router.url);
+    if (!('id' in arbol.queryParams)) return;
+    delete arbol.queryParams['id'];
+    void this.router.navigateByUrl(arbol, { replaceUrl: true });
   }
 
   protected irAlInicio(): void {

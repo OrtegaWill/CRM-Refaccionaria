@@ -21,6 +21,8 @@ internal sealed record PeticionDeSegundoFactor(string? Codigo, string? CodigoRec
 
 internal sealed record PeticionDeAceptacion(string? Codigo, string? Nombre, string? Contrasena);
 
+internal sealed record PeticionDeInvitacion(string? Correo);
+
 /// <summary>Qué tan completa debe estar la sesión del portal para una ruta (§8.2, §8.3).</summary>
 public enum NivelDeSesionDePortal
 {
@@ -63,6 +65,12 @@ public static class RutasDelPortal
         servicios.AddScoped<ConfirmarSegundoFactor>();
         servicios.AddScoped<LeerSesionDePortal>();
         servicios.AddScoped<SesionesDelPortal>();
+
+        // Alcance y aislamiento (§8.5; IT-614): una sola pieza por petición, que también responde a los demás módulos por sus contratos.
+        servicios.AddScoped<AlcanceDelPortal>();
+        servicios.AddScoped<IPermisosDelPortal>(s => s.GetRequiredService<AlcanceDelPortal>());
+        servicios.AddScoped<ISesionDePortalActual>(s => s.GetRequiredService<AlcanceDelPortal>());
+        servicios.AddScoped<InvitarAdministrador>();
     }
 
     public static void Mapear(RouteGroupBuilder grupo)
@@ -81,11 +89,24 @@ public static class RutasDelPortal
         grupo.MapDelete("/yo/sesiones/{id:guid}", CerrarSesionAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/yo/codigos-recuperacion", CodigosAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/invitaciones/aceptar", AceptarAsync).WithMetadata(limite);
+        grupo.MapPost("/invitaciones", InvitarAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        RutasDeEmpresasDelPortal.Mapear(grupo.MapGroup(string.Empty).ConSesionDePortal());
     }
 
-    /// <summary>El contexto del portal de la petición en curso (solo en rutas con sesión completa).</summary>
+    /// <summary>
+    /// Exige la sesión completa del portal (con segundo factor) a todas las rutas del grupo, o la reciente a las que llevan
+    /// <see cref="ConfirmacionRecienteDelPortal"/>, y establece su alcance (D2: el anfitrión central lo aplica al grupo de cada módulo).
+    /// </summary>
+    public static RouteGroupBuilder ConSesionDePortal(this RouteGroupBuilder grupo)
+    {
+        ArgumentNullException.ThrowIfNull(grupo);
+        _ = grupo.AddEndpointFilter(Filtro(NivelDeSesionDePortal.Completa));
+        return grupo;
+    }
+
+    /// <summary>El contexto del portal de la petición en curso, con su alcance (solo en rutas con sesión completa).</summary>
     public static SesionDePortal? SesionDePortal(this HttpContext http) =>
-        http?.Items[ClaveDeSesion] is SesionDePortalLeida { SegundoFactorEn: not null } leida ? leida.Contexto() : null;
+        http?.RequestServices.GetRequiredService<ISesionDePortalActual>().Sesion;
 
     private static Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object?>> Filtro(NivelDeSesionDePortal nivel) => async (contexto, siguiente) =>
     {
@@ -102,6 +123,11 @@ public static class RutasDelPortal
             return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.Marca);
         }
 
+        if (nivel == NivelDeSesionDePortal.Completa && http.GetEndpoint()?.Metadata.GetMetadata<ConfirmacionRecienteDelPortal>() is not null)
+        {
+            nivel = NivelDeSesionDePortal.Reciente;
+        }
+
         if (nivel >= NivelDeSesionDePortal.Completa && sesion.SegundoFactorEn is null)
         {
             return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.FaltaSegundoFactor);
@@ -116,6 +142,11 @@ public static class RutasDelPortal
 
         http.Items[ClaveDeSesion] = sesion;
         http.RequestServices.GetRequiredService<IConexionOperacion>().Auditoria.UsuarioId = sesion.UsuarioId;
+        if (nivel >= NivelDeSesionDePortal.Completa)
+        {
+            _ = await http.RequestServices.GetRequiredService<AlcanceDelPortal>().EstablecerAsync(sesion, http.RequestAborted);
+        }
+
         return await siguiente(contexto);
     };
 
@@ -187,6 +218,26 @@ public static class RutasDelPortal
         return resultado.Error!.Codigo == ErroresDelPortal.InvitacionNoValida
             ? Error(http, StatusCodes.Status404NotFound, resultado.Error)
             : RutasComunes.ErrorDeRegla(http, resultado.Error);
+    }
+
+    private static async Task<IResult> InvitarAsync(HttpContext http, IPermisosDelPortal permisos, InvitarAdministrador caso, CancellationToken cancelacion)
+    {
+        var sesion = http.SesionDePortal()!;
+        if (!permisos.EnOrganizacion(sesion, PermisosDeCore.UsuarioAdministrar))
+        {
+            return RutasComunes.ErrorDeRegla(http, RutasDeEmpresasDelPortal.PermisoDenegado);
+        }
+
+        var peticion = await RutasComunes.LeerAsync<PeticionDeInvitacion>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.EjecutarAsync(peticion.Correo, sesion.OrganizacionId, sesion.UsuarioId, cancelacion);
+        return resultado.EsCorrecto
+            ? RutasComunes.Json(new { id = resultado.Valor.Id, codigo = resultado.Valor.Codigo, venceEn = resultado.Valor.VenceEn }, StatusCodes.Status201Created)
+            : RutasComunes.ErrorDeRegla(http, resultado.Error!);
     }
 
     private static IResult Entrada(HttpContext http, Resultado<EntradaAlPortal> resultado, ErrorRegla rechazo)

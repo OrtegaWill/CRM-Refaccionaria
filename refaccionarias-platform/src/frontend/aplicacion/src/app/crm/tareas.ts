@@ -9,8 +9,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import {
   CrmServicio,
   type VencimientoDeTarea,
@@ -71,6 +72,10 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
           </button>
         }
       </header>
+
+      @if (errorDePedido(); as e) {
+        <ui-aviso tono="peligro" data-error-pedido>{{ e.mensaje }}</ui-aviso>
+      }
 
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" titulo="No tienes permiso para ver las tareas">
@@ -169,6 +174,12 @@ export class Tareas {
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly ruta = inject(ActivatedRoute);
+  /** `?id=` de la dirección: el aviso «Ir al origen» (IT-634). Cada aviso se atiende una vez, aunque ya se esté aquí. */
+  private readonly idEnDireccion = toSignal(this.ruta.queryParamMap.pipe(map((p) => p.get('id'))), {
+    initialValue: null,
+  });
+  private atendido: string | null = null;
   protected readonly equipo =
     (inject(ActivatedRoute).snapshot.data as { alcance?: string }).alcance === 'equipo';
 
@@ -202,6 +213,8 @@ export class Tareas {
   protected readonly datos = signal<readonly Tarea[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
+  /** Lo que devolvió el servidor al pedir el registro del aviso (p. ej. 404): se dice aquí, sin panel. */
+  protected readonly errorDePedido = signal<ErrorDeApi | null>(null);
 
   protected readonly opcionesDeEstado = [
     { valor: 'abierta' as Estado, etiqueta: 'Abiertas' },
@@ -265,6 +278,16 @@ export class Tareas {
       if (!this.puedeVer()) return;
       this.pagina.set(1);
       void this.cargar();
+    });
+    effect(() => {
+      const id = this.idEnDireccion();
+      if (id === null) {
+        this.atendido = null;
+        return;
+      }
+      if (id === this.atendido || !this.puedeVer()) return;
+      this.atendido = id;
+      untracked(() => void this.abrirPedido(id));
     });
     effect(() => {
       if (this.puedeVer()) {
@@ -366,6 +389,26 @@ export class Tareas {
     const r = await firstValueFrom(ref.cerrado);
     // Algo cambió (cerrar, corregir o reasignar): se vuelve a pedir lo que el servidor dice ahora.
     if (r) this.recargar();
+  }
+
+  /** Abre el panel del aviso: la tarea se pide por su id, esté o no en la página (IT-634). */
+  private async abrirPedido(id: string): Promise<void> {
+    this.errorDePedido.set(null);
+    this.quitarIdDeLaDireccion();
+    const r = await this.api.obtenerTarea(id);
+    if (!r.ok) {
+      this.errorDePedido.set(r.error);
+      return;
+    }
+    await this.abrir(r.valor);
+  }
+
+  /** Quita el `id` de la dirección: así recargar no lo repite y el mismo aviso vuelve a abrir (IT-634, D1). */
+  private quitarIdDeLaDireccion(): void {
+    const arbol = this.router.parseUrl(this.router.url);
+    if (!('id' in arbol.queryParams)) return;
+    delete arbol.queryParams['id'];
+    void this.router.navigateByUrl(arbol, { replaceUrl: true });
   }
 
   protected irAlInicio(): void {

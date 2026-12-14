@@ -6,15 +6,18 @@ namespace Plataforma.Anfitrion.Central;
 /// <summary>
 /// Comandos del servidor central (SPEC-SYN-003 §11). <c>crear-operador --correo C --organizacion ID</c> migra lo pendiente y emite una invitación de un solo uso
 /// para la primera cuenta del portal; el código se muestra una sola vez y solo se guarda su resumen. La organización debe existir (el operador vive en ella).
+/// <c>invitar-administrador --correo C (--organizacion ID | --nombre N)</c> (IT-614, D1) emite la invitación del primer administrador de una organización;
+/// con <c>--nombre</c> crea la organización si no hay otra con ese nombre.
 /// </summary>
 public static class ComandosDelCentral
 {
     public const string ComandoCrearOperador = "crear-operador";
+    public const string ComandoInvitarAdministrador = "invitar-administrador";
     public const int Correcto = 0;
     public const int Fallido = 1;
     public const int UsoIncorrecto = 2;
 
-    public static bool EsComando(string[] args) => args is { Length: > 0 } && args[0] == ComandoCrearOperador;
+    public static bool EsComando(string[] args) => args is { Length: > 0 } && args[0] is ComandoCrearOperador or ComandoInvitarAdministrador;
 
     public static async Task<int> EjecutarAsync(
         string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default)
@@ -24,6 +27,8 @@ public static class ComandosDelCentral
         ArgumentNullException.ThrowIfNull(errores);
         string? correo = null;
         Guid? organizacion = null;
+        string? nombre = null;
+        var administrador = EsComando(args) && args[0] == ComandoInvitarAdministrador;
         var valido = EsComando(args) && args.Length % 2 == 1;
         for (var i = 1; valido && i < args.Length; i += 2)
         {
@@ -35,15 +40,20 @@ public static class ComandosDelCentral
                 case "--organizacion" when Guid.TryParse(args[i + 1], out var id):
                     organizacion = id;
                     break;
+                case "--nombre" when administrador:
+                    nombre = args[i + 1];
+                    break;
                 default:
                     valido = false;
                     break;
             }
         }
 
-        if (!valido || correo is null || organizacion is null)
+        if (!valido || correo is null || (organizacion is null) == (nombre is null))
         {
-            await errores.WriteLineAsync("Uso: " + ComandoCrearOperador + " --correo <correo> --organizacion <id>");
+            await errores.WriteLineAsync(administrador
+                ? "Uso: " + ComandoInvitarAdministrador + " --correo <correo> (--organizacion <id> | --nombre <nombre>)"
+                : "Uso: " + ComandoCrearOperador + " --correo <correo> --organizacion <id>");
             return UsoIncorrecto;
         }
 
@@ -69,7 +79,26 @@ public static class ComandosDelCentral
         }
 
         await using var alcance = aplicacion.Services.CreateAsyncScope();
-        var resultado = await alcance.ServiceProvider.GetRequiredService<CrearOperador>().EjecutarAsync(correo, organizacion.Value, cancelacion);
+        Plataforma.Compartido.Resultado<InvitacionEmitida> resultado;
+        if (!administrador)
+        {
+            resultado = await alcance.ServiceProvider.GetRequiredService<CrearOperador>().EjecutarAsync(correo, organizacion!.Value, cancelacion);
+        }
+        else if (organizacion is { } existente)
+        {
+            resultado = await alcance.ServiceProvider.GetRequiredService<InvitarAdministrador>().EjecutarAsync(correo, existente, null, cancelacion);
+        }
+        else
+        {
+            var nueva = await alcance.ServiceProvider.GetRequiredService<InvitarAdministrador>().ConOrganizacionNuevaAsync(correo, nombre, cancelacion);
+            if (nueva.EsCorrecto)
+            {
+                await salida.WriteLineAsync("Organización creada: " + nueva.Valor.OrganizacionId);
+            }
+
+            resultado = nueva.EsCorrecto ? Plataforma.Compartido.Resultado.Correcto(nueva.Valor.Invitacion) : Plataforma.Compartido.Resultado.Fallo<InvitacionEmitida>(nueva.Error!);
+        }
+
         if (!resultado.EsCorrecto)
         {
             await errores.WriteLineAsync(resultado.Error!.Codigo + ": " + resultado.Error.Mensaje);

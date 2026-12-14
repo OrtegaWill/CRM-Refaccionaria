@@ -34,7 +34,7 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
 
 /**
  * Alta y edición de una unidad (IT-024; SPEC-TER-001 §5.1). El propietario sale de un cliente (cualquier tercero
- * con rol de cliente, DEC-116 decisión 12) y solo se elige al crearla: el cambio de propietario es de E2. Un
+ * con rol de cliente, DEC-116 decisión 12) y solo se elige al crearla: cambiarlo es otra acción (IT-633). Un
  * identificador repetido muestra a quién pertenece la unidad (§8). Se cierra con `true` si algo cambió.
  */
 @Component({
@@ -47,8 +47,8 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
           {{ e.mensaje }}
           @if (existente(); as x) {
             <span data-existente>
-              La unidad ya existe a nombre de {{ x }}. El cambio de propietario llega en la segunda
-              entrega.
+              La unidad ya existe a nombre de {{ x }}. Para pasarla a otro cliente usa «Cambiar
+              propietario» en la lista de unidades.
             </span>
           }
         </ui-aviso>

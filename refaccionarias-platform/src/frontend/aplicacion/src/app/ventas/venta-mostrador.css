@@ -180,6 +180,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* IT-640: la marca es texto; el color no es lo único que la distingue (D3). */
+.linea .origen-precio {
+  font: var(--text-small);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
 .linea .importe {
   text-align: right;
   font-weight: 600;

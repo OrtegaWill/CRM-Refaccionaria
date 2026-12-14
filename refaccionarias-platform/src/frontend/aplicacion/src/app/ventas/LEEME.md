@@ -48,3 +48,10 @@ Servicios de `bibliotecas/nucleo/`: `ventas`, `pos` y `finanzas` (línea de cré
 - No se leen las condiciones antes de vender (D1): los 422 `ven.unidad.requerida`, `.no_es_del_cliente` e `.inactiva` cierran el cobro (`cancelarEnvio`), conservan el ticket y salen en el selector con el foco (`enfocarUnidad`). Sin `ter.tercero.consultar`, el aviso dice qué permiso falta (D3).
 - Trampa: el rechazo vale mientras sigan el cliente y la unidad rechazados (`id: null` = sin unidad); el reenvío lleva otra clave porque `cancelarEnvio` la descarta.
 - El detalle de documentos muestra `unidad` (identificador · descripción) si viene.
+
+## Precio de sucursal en la venta y la cotización (IT-640, SPEC-CAT-002 §5 y §6, AC-V2-03 y 05)
+
+- El servidor manda `origenPrecio` (`empresa`, `sucursal` o nulo) en la línea calculada, en el detalle de documento y en el de cotización. La pantalla solo lo lee.
+- Se marca únicamente `sucursal`, con el texto «Precio de sucursal» (no solo color): en el ticket junto al precio unitario, en «Ver precio» (F4), en el detalle de documento y en el de cotización. `empresa` o nulo no muestran nada.
+- En el ticket la marca depende de `!calculando()`: mientras recalcula no queda la del cálculo anterior.
+- No va en el comprobante impreso ni en el PDF (fuera de IT-640).

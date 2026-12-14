@@ -1223,3 +1223,19 @@ describe('Campana de avisos en la barra superior (IT-428, SPEC-CORE-003 §6.2)',
     );
   });
 });
+
+describe('Cascaron: franja de licencia (IT-630)', () => {
+  afterEach(limpiar);
+
+  it('con core002 y core.parametro.editar, la franja está en el área de trabajo', async () => {
+    const { f, el, ctl } = await montar([{ permiso: 'core.parametro.editar', limite: null }], {
+      banderas: { core002: true },
+    });
+    ctl.expectOne(`${API}/core/licencia`).flush({ avisos: [{ mensaje: 'Aviso ficticio' }] });
+    await tick();
+    f.detectChanges();
+    expect(el.querySelector('main [data-franja-licencia]')?.textContent).toContain(
+      'Aviso ficticio',
+    );
+  });
+});

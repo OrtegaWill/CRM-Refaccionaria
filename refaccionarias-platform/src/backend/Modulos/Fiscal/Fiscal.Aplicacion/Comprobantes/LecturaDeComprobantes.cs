@@ -355,7 +355,7 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
             var s = situaciones[f.Id];
             var propios = documentos[f.Id].ToList();
             var situacion = new SituacionDelComprobante(
-                f.Tipo, f.Estado, s.Item2, s.Item3, s.Item4, s.Item5, propios.Any(d => d is { Papel: "ampara", Activo: true }), reintentadoPor.ContainsKey(f.Id), s.Item6);
+                f.Tipo, f.Estado, s.Item2, s.Item3, s.Item4, s.Item5, propios.Count(d => d is { Papel: "ampara", Activo: true }), reintentadoPor.ContainsKey(f.Id), s.Item6);
             return f with
             {
                 Documentos = propios,

@@ -183,17 +183,19 @@ public sealed class SustituirLinea(
             }
         }
 
+        // El origen del precio (IT-619 D2) es el de este cálculo: la heredada lo conserva en su copia firme (nunca se recalcula) y la propuesta lo renueva al recalcular su borrador.
         try
         {
             _ = await sql.EjecutarAsync(
                 "INSERT INTO tal_orden_linea (id, empresa_id, sucursal_id, orden_id, numero, presupuesto_id, tipo, concepto_id, libre, codigo, descripcion, unidad_clave, unidad_nombre, "
-                + "maneja_existencias, almacen_id, hallazgo_id, sustituye_a_id, lista_precio_id, precio_lista, descuento_tipo, descuento_porcentaje, descuento_monto, precio_aplicado, base, impuestos, "
-                + $"importe, cantidad_presupuestada, cantidad_autorizada, estado, {Utiles.ColumnasDeCreacion}) VALUES (@l, @e, @s, @o, @n, @p, 'refaccion', @c, 0, @cod, @des, @uc, @un, @me, @alm, "
-                + $"@h, @orig, @lp, @pl, @dt, @dp, @dmo, @pa, @b, @imp, @i, @can, @aut, @estado, {Utiles.ValoresDeCreacion})", ct,
+                + "maneja_existencias, almacen_id, hallazgo_id, sustituye_a_id, lista_precio_id, precio_lista, precio_origen, descuento_tipo, descuento_porcentaje, descuento_monto, precio_aplicado, "
+                + $"base, impuestos, importe, cantidad_presupuestada, cantidad_autorizada, estado, {Utiles.ColumnasDeCreacion}) VALUES (@l, @e, @s, @o, @n, @p, 'refaccion', @c, 0, @cod, @des, @uc, @un, @me, "
+                + $"@alm, @h, @orig, @lp, @pl, @po, @dt, @dp, @dmo, @pa, @b, @imp, @i, @can, @aut, @estado, {Utiles.ValoresDeCreacion})", ct,
                 Utiles.Origen(actor, ahora).Con(
                     ("@l", lineaNuevaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@n", numero), ("@p", presupuestoId), ("@c", conceptoId), ("@cod", c.Codigo),
                     ("@des", descripcion), ("@uc", c.Unidad.Clave), ("@un", c.Unidad.Nombre), ("@me", concepto.ManejaExistencias), ("@alm", almacenId), ("@h", original.HallazgoId), ("@orig", original.Id),
-                    ("@lp", c.ListaPrecioId == Guid.Empty ? null : c.ListaPrecioId), ("@pl", c.PrecioLista), ("@dt", c.Descuento.Tipo), ("@dp", c.Descuento.Porcentaje), ("@dmo", c.Descuento.Monto),
+                    ("@lp", c.ListaPrecioId == Guid.Empty ? null : c.ListaPrecioId), ("@pl", c.PrecioLista), ("@po", c.OrigenPrecio), ("@dt", c.Descuento.Tipo), ("@dp", c.Descuento.Porcentaje),
+                    ("@dmo", c.Descuento.Monto),
                     ("@pa", c.PrecioAplicado), ("@b", c.Base), ("@imp", c.Impuestos.Sum(x => x.Monto)), ("@i", c.Importe), ("@can", cantidad), ("@aut", hereda ? cantidad : 0m),
                     ("@estado", hereda ? AutorizacionesDelCliente.Autorizada : LineasDeOrden.Propuesta)));
             _ = await sql.EjecutarAsync(

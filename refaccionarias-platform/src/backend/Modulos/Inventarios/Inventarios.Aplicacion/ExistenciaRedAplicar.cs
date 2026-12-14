@@ -24,7 +24,17 @@ public sealed class AplicarExistenciaRed(ComandosSql sql, IConceptos conceptos, 
     /// <param name="sucursalId">Sucursal que recibe (la propia).</param>
     /// <param name="sobre">El sobre del evento tal como lo entrega el central; su <c>EmpresaId</c> y <c>SucursalId</c> son los de quien publicó.</param>
     /// <param name="cancelacion">Cancelación de la operación.</param>
-    public async Task<ResultadoDeAplicacion> AplicarAsync(Guid empresaId, Guid sucursalId, SobreDeEvento sobre, CancellationToken cancelacion)
+    public Task<ResultadoDeAplicacion> AplicarAsync(Guid empresaId, Guid sucursalId, SobreDeEvento sobre, CancellationToken cancelacion) =>
+        AplicarAsync(empresaId, sucursalId, sobre, false, cancelacion);
+
+    /// <summary>
+    /// Como <see cref="AplicarAsync(Guid, Guid, SobreDeEvento, CancellationToken)"/>, pero un concepto que la sucursal aún no conoce se omite y se guardan los demás (IT-617, D2):
+    /// el dato es informativo y vuelve con el siguiente corte, y un <c>Falta</c> detendría todo el flujo de cambios de la sucursal (IT-584, D2).
+    /// </summary>
+    public Task<ResultadoDeAplicacion> AplicarOmitiendoDesconocidosAsync(Guid empresaId, Guid sucursalId, SobreDeEvento sobre, CancellationToken cancelacion) =>
+        AplicarAsync(empresaId, sucursalId, sobre, true, cancelacion);
+
+    private async Task<ResultadoDeAplicacion> AplicarAsync(Guid empresaId, Guid sucursalId, SobreDeEvento sobre, bool omitirDesconocidos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sobre);
         if (sobre.Tipo != EventosDeInventarios.ExistenciaPublicada || sobre.Version != CargasDeEventosDeRed.Version)
@@ -65,6 +75,15 @@ public sealed class AplicarExistenciaRed(ComandosSql sql, IConceptos conceptos, 
         }
 
         var conocidos = await conceptos.ObtenerVariosAsync(empresaId, [.. porConcepto.Select(c => c.ConceptoId)], cancelacion);
+        if (omitirDesconocidos)
+        {
+            porConcepto = [.. porConcepto.Where(c => conocidos.ContainsKey(c.ConceptoId))];
+            if (porConcepto.Count == 0)
+            {
+                return ResultadoDeAplicacion.Aplicado;
+            }
+        }
+
         var falta = porConcepto.FirstOrDefault(c => !conocidos.ContainsKey(c.ConceptoId));
         if (falta is not null)
         {

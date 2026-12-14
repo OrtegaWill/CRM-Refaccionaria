@@ -525,6 +525,9 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                         @if (precioDeLinea(l); as p) {
                           <span class="precio-unitario" data-precio-linea>{{ p }} c/u</span>
                         }
+                        @if (marcaDePrecioDeSucursal(l)) {
+                          <span class="origen-precio" data-origen-precio>Precio de sucursal</span>
+                        }
                       </span>
                       <span class="importe" data-importe-linea>{{ importeDeLinea(l) }}</span>
                       <div class="controles">
@@ -1713,6 +1716,12 @@ export class VentaMostrador {
   protected importeDeLinea(l: LineaCapturada): string {
     const c = this.carrito.calculada(l.lineaId);
     return c && !this.carrito.calculando() ? this.importe(c.importe) : '';
+  }
+
+  /** «Precio de sucursal» solo cuando el servidor lo dice en el cálculo vigente; nunca mientras recalcula. */
+  protected marcaDePrecioDeSucursal(l: LineaCapturada): boolean {
+    const c = this.carrito.calculada(l.lineaId);
+    return !!c && !this.carrito.calculando() && c.origenPrecio === 'sucursal';
   }
 
   /** El precio unitario que aplicó el servidor; vacío mientras calcula. */

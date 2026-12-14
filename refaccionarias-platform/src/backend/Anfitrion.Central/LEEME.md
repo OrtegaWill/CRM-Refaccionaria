@@ -6,6 +6,8 @@ Arranque del central (SPEC-SYN-002 §14; SPEC-SYN-003). Solo existe simulado, en
 - **Canal:** `UseForwardedHeaders` (solo si hay proxies) → `CanalDelCentral` (correlación y error uniforme) → descompresión y gzip.
 - **Migraciones:** `MigracionesDelCentral` migra todos los módulos del producto (`DelProducto`) y registra permisos.
 - **Comando:** `crear-operador --correo C --organizacion ID` (`ComandosDelCentral`): migra, valida las llaves del portal y emite una invitación de un solo uso.
+- **Comando (IT-614):** `invitar-administrador --correo C (--organizacion ID | --nombre N)`: invitación `organizacion` del primer administrador; con `--nombre` crea la organización si no existe otra con ese nombre.
+- **Rutas del portal de otros módulos (IT-614, D2):** `RutasDelPortalDeSincronizacion` (código de enlace, suspender y revocar) se mapea en `portal.MapGroup("").ConSesionDePortal()`.
 
 ## Configuración obligatoria y de seguridad (IT-606)
 - `Plataforma:Portal:LlaveDeSecretos` (32 bytes, Base64) y `Plataforma:Portal:ClaveAdicional` (≥ 32 bytes, Base64): sin ellas el central **no arranca** (`ValidateOnStart`) y el comando termina con 1. Fuera de la base y del repositorio.
