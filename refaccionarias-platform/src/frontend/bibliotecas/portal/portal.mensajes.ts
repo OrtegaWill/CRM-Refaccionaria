@@ -33,6 +33,32 @@ export const MENSAJES_REGLA_CONTRASENA: Readonly<Record<string, string>> = {
   'contiene-correo': 'La contraseña no puede contener tu correo.',
 };
 
+/**
+ * Empresas, sucursales, enlace e invitación (IT-644): `ErroresCore`, `ErroresSincronizacion` y `RespuestasApi`, copiados a
+ * propósito (L4). Un código que no esté aquí muestra el texto del servidor.
+ */
+export const CODIGO_PERMISO_DENEGADO = 'core.permiso.denegado';
+export const CODIGO_NO_EXISTE = 'core.no_existe';
+export const CODIGO_VERSION_OBSOLETA = 'core.version_obsoleta';
+export const CODIGO_DATOS_INVALIDOS = 'core.datos_invalidos';
+
+export const MENSAJES_ORGANIZACION: Readonly<Record<string, string>> = {
+  [CODIGO_PERMISO_DENEGADO]: 'No tienes permiso para esta acción. Pídelo al administrador.',
+  [CODIGO_NO_EXISTE]: 'Ya no existe o no está a tu alcance. Actualiza la lista.',
+  [CODIGO_VERSION_OBSOLETA]:
+    'Otra persona cambió esto mientras lo editabas. Se cargó la versión nueva; tus datos siguen escritos: revísalos y guarda otra vez.',
+  'core.empresa.identificador_fiscal_repetido': 'Ya hay una empresa con ese identificador fiscal.',
+  'core.sucursal.codigo_repetido': 'Ya hay una sucursal con ese código en la empresa.',
+  'syn.enlace.modo_no_valido': 'El modo del código de enlace no es válido.',
+  'syn.enlace.transicion_invalida': 'El enlace no está en un estado que permita esa acción.',
+};
+
+export const MENSAJE_SIN_PERMISO_LISTA =
+  'No tienes permiso para ver esta lista. Pídelo al administrador.';
+export const MENSAJE_REVOCAR_CANCELADO = 'No se revocó el enlace: no se repitió el segundo factor.';
+export const MENSAJE_INVITAR_CANCELADO =
+  'No se envió la invitación: no se repitió el segundo factor.';
+
 export const MENSAJE_SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
 export const MENSAJE_SERVIDOR = 'El portal no pudo responder. Inténtalo de nuevo en un momento.';
 export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).';
