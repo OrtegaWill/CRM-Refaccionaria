@@ -52,3 +52,11 @@ La interfaz no toca tablas. Saldos, disponible y vencido los calcula el servidor
 - Documentos a elegir: `GET /fin/por-pagar?proveedorId&estado=abierto` y además se filtran por proveedor, abierto y saldo > 0 (`documentosAplicables`). El importe no se propone ni se topa aquí: lo decide el servidor (D1).
 - Motivo de reversa: tipo `reversaPagoProveedor`, el mismo que la reversa de pago (D3); sin motivos se dice y no se envía.
 - Trampas: `operacionId` se fija al abrir el diálogo. 422 `insuficiente` relee el saldo a favor; `fin.por_pagar.excede_saldo` relee los documentos; lo capturado se conserva. 409 `ya_registrado` trae `aplicacion` al nivel del error. Solo `tipo: aplicacion` con `estado: vigente` y sin `reversaId` se revierte (`esReversible`).
+
+## Estado de cuenta de proveedores (IT-636; SPEC-FIN-002 §5.2, AC-V1B-17)
+
+- Ruta `/credito/estado-cuenta-proveedor` (`estado-cuenta-proveedor.ts`), con `fin.cxp.administrar` o `.consultar`. Proveedor y periodo opcional; imprimible. Sin antigüedad por rangos ni exportación.
+- Servidor: `GET /fin/por-pagar/estado-cuenta/{proveedorId}?desde&hasta` → `{ proveedor, moneda, saldoInicial, movimientos[{ fecha, tipo, documento{id,folio}, referencia, cargo, abono, saldo }], saldoFinal, documentosAbiertos[{ id, folioProveedor, fechaDocumento, importe, saldo, vence, diasVencido, fechaProgramada }], saldosFavor{saldo} }`. Método `estadoDeCuentaProveedor` en `FinanzasServicio`.
+- Trampas: el servidor filtra `fecha >= desde` y `fecha < hasta` y lee una fecha sola como medianoche UTC. Por eso `periodoComoInstantes` manda el inicio del día del equipo para «desde» y el del día siguiente para «hasta», en UTC con `toISOString` (un «+hh:mm» en la consulta llegaría como espacio y el servidor respondería 400). El estado de cuenta de clientes manda la fecha sola (D2, ficha aparte).
+- Saldo corrido, saldo final y días vencidos son del servidor. Un tipo de movimiento desconocido se enseña tal cual; la referencia `com.documento_proveedor` se dice «Documento del proveedor» y otra, tal cual (D3).
+- Cambiar proveedor o fechas descarta lo pintado y la respuesta en camino (contador `numero`); lo impreso lleva el periodo consultado, no el escrito después.
