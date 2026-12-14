@@ -116,6 +116,9 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
               <tr>
                 <td>
                   <code>{{ l.codigo }}</code> {{ l.descripcion }}
+                  @if (l.origenPrecio === 'sucursal') {
+                    <span data-origen-precio>Precio de sucursal</span>
+                  }
                 </td>
                 <td class="cifra">{{ cantidad(l.cantidad) }} {{ l.unidad.clave }}</td>
                 <td class="cifra">

@@ -422,6 +422,26 @@ describe('Lista y detalle de cotizaciones (IT-042; SPEC-VEN-002 §5.1)', () => {
       expect(p.querySelector(`[data-${a}]`)).not.toBeNull();
   });
 
+  it('IT-640 (SPEC-CAT-002 AC-V2-03): el detalle marca en texto la línea con precio de sucursal y no las demás', async () => {
+    const m = await montar([...COTIZAR, 'ven.venta.crear']);
+    await abrirDetalle(m, {
+      ...COT,
+      lineas: [
+        { ...LINEA, origenPrecio: 'sucursal' },
+        { ...LINEA, id: 'cl-l2', codigo: 'COD-002', origenPrecio: 'empresa' },
+      ],
+    });
+    const marcas = capa().querySelectorAll('[data-origen-precio]');
+    expect(marcas.length).toBe(1);
+    expect(marcas[0].textContent?.trim()).toBe('Precio de sucursal');
+  });
+
+  it('IT-640: sin origen de precio en la cotización no sale ninguna marca', async () => {
+    const m = await montar([...COTIZAR, 'ven.venta.crear']);
+    await abrirDetalle(m);
+    expect(capa().querySelector('[data-origen-precio]')).toBeNull();
+  });
+
   it('una convertida solo se consulta y sin ver ventas no se ofrece convertir', async () => {
     const m = await montar(COTIZAR);
     await abrirDetalle(m, { ...COT, estado: 'convertida' });
