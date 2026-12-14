@@ -147,3 +147,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - Autorización de equipos: Ortega se inclina por la opción C; guardada para revisar (docs/propuestas/equipo-autorizado-una-sola-vez-2026-12-13.md). Sin fichas ni programación.
 - 12:15: MySQL reiniciado y ajustado (6.7 → 0.8 GB). IT-593 (pruebas en paralelo) lanzada.
 - 19:20: en curso IT-584 (SYN-06), IT-585 (licencias L1), IT-595 (demo: cotizaciones y órdenes). Sin generar instalador hasta que Ortega lo indique. PR 421 y 422 en CI.
+- 20:30: en curso IT-586 (portal P1), IT-596 (precios por sucursal), IT-598 (unidad en venta). Reserva: IT-597; IT-599 y 600 redactándose. PR 423 y 424 en CI.
