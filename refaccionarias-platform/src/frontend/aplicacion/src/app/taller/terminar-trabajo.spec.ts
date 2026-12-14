@@ -10,7 +10,7 @@ const EN_PROCESO = {
   ...ORDEN,
   estado: 'enProceso',
   sinAceptacion: false,
-  acciones: [],
+  acciones: ['terminarTrabajo'],
   version: 7,
 };
 const URL = `${TAL}/ordenes/o-1/terminar-trabajo`;
@@ -61,7 +61,7 @@ describe('Terminar el trabajo (IT-601; SPEC-TAL-003 §6.1 punto 8, transición 1
     await asentar(m.f);
     m.ctl
       .expectOne(`${TAL}/ordenes/o-1`)
-      .flush({ ...EN_PROCESO, estado: 'enControlCalidad', version: 8 });
+      .flush({ ...EN_PROCESO, estado: 'enControlCalidad', acciones: [], version: 8 });
     await asentar(m.f);
     await new Promise((r) => setTimeout(r));
     const aviso = m.el.querySelector<HTMLElement>('[data-trabajo-terminado]')!;
@@ -72,18 +72,9 @@ describe('Terminar el trabajo (IT-601; SPEC-TAL-003 §6.1 punto 8, transición 1
     m.ctl.verify();
   });
 
-  it('sin tal.actividad.registrar el botón no aparece (CP-permiso)', async () => {
-    const m = await montar(EN_PROCESO, ['tal.orden.consultar']);
+  it('sin `terminarTrabajo` en `acciones` no aparece, aunque esté en proceso y tenga el permiso (CP-permiso)', async () => {
+    const m = await montar({ ...EN_PROCESO, acciones: [] });
     expect(terminar(m.el)).toBeNull();
-  });
-
-  it('fuera de «En proceso» no aparece, y si el servidor ya lo manda en `acciones` sale una sola vez', async () => {
-    const a = await montar({ ...EN_PROCESO, estado: 'enEsperaRefaccion' });
-    expect(terminar(a.el)).toBeNull();
-    limpiar();
-    TestBed.resetTestingModule();
-    const b = await montar({ ...EN_PROCESO, acciones: ['terminarTrabajo'] });
-    expect(b.el.querySelectorAll('[data-accion="terminarTrabajo"]').length).toBe(1);
   });
 
   it('422 tal.orden.trabajo_incompleto: enseña todas las faltas en español y vuelve a leer la orden', async () => {
@@ -140,7 +131,9 @@ describe('Terminar el trabajo (IT-601; SPEC-TAL-003 §6.1 punto 8, transición 1
       .expectOne(URL)
       .flush(fallar('tal.orden.estado_no_admitido'), { status: 409, statusText: 'Conflict' });
     await asentar(m.f);
-    m.ctl.expectOne(`${TAL}/ordenes/o-1`).flush({ ...EN_PROCESO, estado: 'enEsperaRefaccion' });
+    m.ctl
+      .expectOne(`${TAL}/ordenes/o-1`)
+      .flush({ ...EN_PROCESO, estado: 'enEsperaRefaccion', acciones: [] });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-terminar]')!.textContent).toContain(
       'La orden no admite esta operación en su estado actual.',

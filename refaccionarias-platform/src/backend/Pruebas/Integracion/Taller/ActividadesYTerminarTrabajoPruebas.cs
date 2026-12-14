@@ -133,6 +133,58 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
         x.E.ConClaveAsync(HttpMethod.Post, $"{Orden(x)}/terminar-trabajo", token ?? x.Jefe, new { version }, EscenarioTaller.NuevoId());
 
     [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_003_10_acciones_de_la_orden_solo_con_el_estado_y_el_permiso_que_admite_cada_ruta()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var completo = await e.UsuarioConLimitesAsync("completo", [.. PermisosDelJefe, "tal.refaccion.devolver"]);
+        var mirador = await e.UsuarioConLimitesAsync("mirador", ["tal.orden.consultar", "tal.orden.consultar_todas"]);
+        Assert.Equal(HttpStatusCode.Created, (await AsignarAsync(x, null, x.TecnicoId)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await AsignarAsync(x, null, x.OtroTecnicoId, "apoyo")).Estado);
+
+        string[] deEsteCorte =
+        [
+            "solicitarSurtido", "entregarRefaccion", "devolverRefaccion", "ajustarRequerido", "sustituir", "completarReservas", "registrarActividad", "cancelarLinea", "terminarTrabajo",
+        ];
+        const string Surtido = "ajustarRequerido,cancelarLinea,completarReservas,devolverRefaccion,entregarRefaccion,registrarActividad,solicitarSurtido,sustituir";
+        const string SurtidoEnProceso = "ajustarRequerido,cancelarLinea,completarReservas,devolverRefaccion,entregarRefaccion,registrarActividad,solicitarSurtido,sustituir,terminarTrabajo";
+
+        async Task<string> AccionesAsync(string token)
+        {
+            var r = await e.ObtenerAsync(Orden(x), token);
+            Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+            return string.Join(',', r.Cuerpo.GetProperty("acciones").EnumerateArray().Select(a => a.GetString()!).Where(deEsteCorte.Contains).Order(StringComparer.Ordinal));
+        }
+
+        // estado, jefe con todo, responsable, apoyo
+        (string Estado, string Jefe, string Responsable, string Apoyo)[] tabla =
+        [
+            ("recibida", "", "", ""),
+            ("en_diagnostico", "registrarActividad", "registrarActividad", "registrarActividad"),
+            ("presupuestada", "", "", ""),
+            ("rechazada", "", "", ""),
+            ("autorizada", Surtido, "registrarActividad", "registrarActividad"),
+            ("en_espera_refaccion", Surtido, "registrarActividad", "registrarActividad"),
+            ("en_proceso", SurtidoEnProceso, "registrarActividad,terminarTrabajo", "registrarActividad"),
+            ("en_control_calidad", "devolverRefaccion", "", ""),
+            ("terminada", "", "", ""),
+            ("lista_entrega", "", "", ""),
+            ("entregada", "", "", ""),
+            ("cancelada", "", "", ""),
+        ];
+        foreach (var fila in tabla)
+        {
+            // Las restricciones ck_tal_orden_* exigen la fecha de los dos estados finales.
+            await e.EjecutarAsync(
+                $"UPDATE tal_orden SET estado = '{fila.Estado}', entregada_en = {(fila.Estado == "entregada" ? "NOW(3)" : "NULL")}, cancelada_en = {(fila.Estado == "cancelada" ? "NOW(3)" : "NULL")} "
+                + $"WHERE id = UUID_TO_BIN('{x.Orden}')");
+            Assert.Equal(
+                (fila.Estado, fila.Jefe, fila.Responsable, fila.Apoyo, ""),
+                (fila.Estado, await AccionesAsync(completo), await AccionesAsync(x.Mecanico), await AccionesAsync(x.OtroMecanico), await AccionesAsync(mirador)));
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task SPEC_TAL_003_6_1_punto_8_tramos_con_la_hora_del_servidor_linea_realizada_incidencia_y_terminar_el_trabajo_con_todas_las_faltas()
     {
         var x = await MarcoAsync();

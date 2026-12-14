@@ -37,6 +37,20 @@ public sealed class AlcanceDelTecnico(ComandosSql sql, IContextoOperacion contex
             ("@o", ordenId), ("@alc_u", sesion.UsuarioId), ("@alc_e", sesion.EmpresaId), ("@alc_s", sesion.SucursalId)) > 0;
     }
 
+    /// <summary>Terminar el trabajo: el técnico responsable vigente de la orden o el jefe (quien ve todas).</summary>
+    public async Task<bool> PuedeTerminarTrabajoAsync(Guid ordenId, CancellationToken cancelacion)
+    {
+        if (await VeTodasAsync(cancelacion))
+        {
+            return true;
+        }
+
+        var sesion = contexto.SesionRequerida;
+        return await sql.ContarAsync(
+            "SELECT COUNT(*) FROM tal_asignacion a JOIN tal_tecnico t ON t.id = a.tecnico_id WHERE a.orden_id = @o AND a.papel = 'responsable' AND a.hasta IS NULL AND t.usuario_id = @usr "
+            + "AND a.empresa_id = @e AND a.sucursal_id = @s", cancelacion, ("@o", ordenId), ("@usr", sesion.UsuarioId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) > 0;
+    }
+
     /// <summary>La condición SQL que acota una consulta de órdenes a las del mecánico, o nula si ve todas. <paramref name="columnaDeOrden"/> es la columna que trae el identificador de la orden.</summary>
     public async Task<(string Condicion, (string, object?)[] Parametros)?> RestriccionAsync(string columnaDeOrden, CancellationToken cancelacion)
     {

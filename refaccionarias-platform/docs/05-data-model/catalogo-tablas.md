@@ -16,6 +16,12 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_sucursal` | Punto de operación con ciclo de vida | E | E1 | construida (`core/0001`; `core/0021`) |
 | `core_instalacion_marca` | Marca de la instalación: tipo y catálogos (global, sin empresa; DEC-258) | P | E1 | construida (`core/0023`) |
 | `core_usuario` | Persona que inicia sesión | O | E1 | construida (`core/0002`) |
+| `core_invitacion` | Invitación de un solo uso al portal: correo, organización, tipo (`operador`), resumen del código, vencimiento (central; IT-586) | O | V1 | construida (`core/0024`) |
+| `core_acceso_portal` | Credencial del portal: correo, contraseña derivada con clave adicional, estado (central; SPEC-SYN-003 §5) | O | V1 | construida (`core/0024`) |
+| `core_segundo_factor` | Segundo factor del portal: TOTP con secreto cifrado fuera de la base y último paso usado (central) | O | V1 | construida (`core/0024`) |
+| `core_codigo_recuperacion` | Resumen de cada código de recuperación de un solo uso (central) | O | V1 | construida (`core/0024`) |
+| `core_sesion_portal` | Sesión del portal: resumen del identificador y de la marca, vencimientos, segundo factor (central) | O | V1 | construida (`core/0024`) |
+| `core_intento_de_acceso` | Intentos de acceso al portal, aceptados o rechazados; solo inserción; base de los límites (central) | P | V1 | construida (`core/0024`) |
 | `core_rol` | Conjunto de permisos con nombre | E | E1 | construida (`core/0002`) |
 | `core_permiso` | Operaciones que los módulos declaran | P | E1 | construida (`core/0003`) |
 | `core_rol_permiso` | Permisos de un rol, con límite cuando aplica | E | E1 | construida (`core/0003`) |

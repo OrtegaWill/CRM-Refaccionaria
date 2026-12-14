@@ -127,6 +127,45 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
             acciones.Add("asignar");
         }
 
+        // SPEC-TAL-003 §10: el estado y el permiso de cada ruta; lo que depende de la línea o de la actividad lo valida la operación.
+        var surte = Refacciones.AdmiteSurtir(o.Estado);
+        if (surte && await permisos.TieneAsync(PermisosDeTaller.RefaccionSolicitar, cancelacion))
+        {
+            acciones.Add("solicitarSurtido");
+            acciones.Add("completarReservas");
+        }
+
+        if (surte && await permisos.TieneAsync(PermisosDeTaller.RefaccionEntregar, cancelacion))
+        {
+            acciones.Add("entregarRefaccion");
+        }
+
+        // En control de calidad solo se devuelve sin reposición.
+        if (Refacciones.AdmiteDevolver(o.Estado, reponer: false) && await permisos.TieneAsync(PermisosDeTaller.RefaccionDevolver, cancelacion))
+        {
+            acciones.Add("devolverRefaccion");
+        }
+
+        if (surte && await permisos.TieneAsync(PermisosDeTaller.PresupuestoElaborar, cancelacion))
+        {
+            acciones.Add("ajustarRequerido");
+            acciones.Add("sustituir");
+            acciones.Add("cancelarLinea");
+        }
+
+        // La clase diagnóstico (y la incidencia) son las que admiten más estados: también en diagnóstico.
+        if (Actividades.AdmiteEnOrden(o.Estado, Actividades.Diagnostico) && await permisos.TieneAsync(PermisosDeTaller.ActividadRegistrar, cancelacion))
+        {
+            acciones.Add("registrarActividad");
+        }
+
+        // Fila 12: solo desde en proceso, y solo el responsable o el jefe.
+        if (TransicionesDeOrden.Existe(o.Estado, EstadosDeOrden.EnControlCalidad) && await permisos.TieneAsync(PermisosDeTaller.ActividadRegistrar, cancelacion)
+            && await alcance.PuedeTerminarTrabajoAsync(o.Id, cancelacion))
+        {
+            acciones.Add("terminarTrabajo");
+        }
+
         // OC-16: cancelar (filas 19 a 21) y clasificar lo que no regresa; la actividad iniciada la valida la operación.
         if (Cancelacion.AdmiteCancelar(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.OrdenCancelar, cancelacion))
         {
