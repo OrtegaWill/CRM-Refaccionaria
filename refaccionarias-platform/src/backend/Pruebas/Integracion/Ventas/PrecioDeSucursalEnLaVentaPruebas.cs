@@ -276,8 +276,9 @@ public sealed class PrecioDeSucursalEnLaVentaPruebas(MySqlDesechable mysql) : Pr
         Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
         await e.ParametroAsync(m.T.Admin, "ven.cotizacion_vigencia_dias", "sucursal", "30");
         var cliente = await e.ClienteAsync(m.T, "Cliente Ficticio Sincronizado 603");
+        var vendedor = await e.UsuarioConLimitesAsync("sincroniza603", [.. EscenarioVentas.PermisosDeVender, "ven.cotizacion.crear"]);
         var cotizada = await e.ConClaveAsync(
-            HttpMethod.Post, "/api/v1/ven/cotizaciones", m.T.Admin,
+            HttpMethod.Post, "/api/v1/ven/cotizaciones", vendedor,
             new { cotizacionId = EscenarioVentas.NuevoId(), clienteId = cliente, lineas = new[] { new { lineaId = EscenarioVentas.NuevoId(), conceptoId = m.Producto, cantidad = 1m } }, totalEsperado = 95.00m },
             null);
         Assert.True(cotizada.Estado == HttpStatusCode.Created, cotizada.Texto);

@@ -39,9 +39,8 @@ public sealed class VolumenDePrecioDeSucursalPruebas(MySqlDesechable mysql, ITes
             + string.Join(", ", otras.Select((s, i) => $"(UUID_TO_BIN('{s}'), UUID_TO_BIN('{empresa}'), 'V{i + 3}', 'Sucursal de volumen {i + 3}', {e.AhoraSql()})")));
         var sucursales = new[] { EscenarioDeSesion.SucursalId, EscenarioDeSesion.OtraSucursalId }.Concat(otras).ToList();
 
-        await e.EjecutarAsync("SET SESSION cte_max_recursion_depth = 100000");
         await e.EjecutarAsync("CREATE TABLE numeros_603 (i INT NOT NULL PRIMARY KEY)");
-        await e.EjecutarAsync($"INSERT INTO numeros_603 (i) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {Conceptos}) SELECT i FROM n");
+        await e.EjecutarAsync($"SET SESSION cte_max_recursion_depth = 100000; INSERT INTO numeros_603 (i) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {Conceptos}) SELECT i FROM n");
         await e.EjecutarAsync(
             "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) "
             + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{empresa}'), 'producto', CONCAT('V603-', LPAD(i, 6, '0')), CONCAT('Producto de volumen ', i), UUID_TO_BIN('{t.Unidad}'), 1, 'activo', {e.AhoraSql()} FROM numeros_603");
@@ -66,7 +65,7 @@ public sealed class VolumenDePrecioDeSucursalPruebas(MySqlDesechable mysql, ITes
         salida.WriteLine($"Carga: {guardia.Elapsed.TotalSeconds:0.0} s");
 
         var muestra = await e.ConsultarEscalarAsync<string>(
-            $"SELECT GROUP_CONCAT(BIN_TO_UUID(id) ORDER BY codigo SEPARATOR ',') FROM (SELECT id, codigo FROM cat_concepto WHERE codigo LIKE 'V603-%' ORDER BY codigo LIMIT {Lote} OFFSET 24000) m");
+            $"SET SESSION group_concat_max_len = 100000; SELECT GROUP_CONCAT(BIN_TO_UUID(id) ORDER BY codigo SEPARATOR ',') FROM (SELECT id, codigo FROM cat_concepto WHERE codigo LIKE 'V603-%' ORDER BY codigo LIMIT {Lote} OFFSET 24000) m");
         var ids = muestra.Split(',').Select(Guid.Parse).ToList();
         var lista = Guid.Parse(t.Lista);
         var tiempos = new List<double>();
