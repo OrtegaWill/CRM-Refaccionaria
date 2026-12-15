@@ -96,7 +96,7 @@ export const LARGO_MAXIMO_DE_MOTIVO = 300;
               (input)="motivo.set($any($event.target).value)"
             ></textarea>
             @if (faltaMotivo()) {
-              <p class="error-campo">Escribe el motivo para continuar sin firma.</p>
+              <p class="error-campo" role="alert">Escribe el motivo para continuar sin firma.</p>
             }
           </div>
         }

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
@@ -7,6 +14,7 @@ import { MENSAJES_PORTAL, CODIGO_SESION_REQUERIDA } from '../portal.mensajes';
 import { PortalServicio } from '../portal.servicio';
 import { SesionDelPortal } from '../sesion-del-portal';
 import { ESTILOS_PORTAL } from './estilos';
+import { enfocarPrimerError } from './foco';
 
 /** Entrar al portal con correo y contraseña (SPEC-SYN-003 §8.2). La contraseña no se conserva tras enviarla. */
 @Component({
@@ -47,6 +55,7 @@ export class EntrarAlPortal {
   private readonly portal = inject(PortalServicio);
   protected readonly sesion = inject(SesionDelPortal);
   private readonly router = inject(Router);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ruta = inject(ActivatedRoute);
 
   protected readonly correo = signal('');
@@ -67,7 +76,10 @@ export class EntrarAlPortal {
     this.error.set(null);
     this.errorCorreo.set(this.correo().trim() ? null : 'Escribe tu correo.');
     this.errorContrasena.set(this.contrasena() ? null : 'Escribe tu contraseña.');
-    if (this.errorCorreo() || this.errorContrasena()) return;
+    if (this.errorCorreo() || this.errorContrasena()) {
+      enfocarPrimerError(this.anfitrion);
+      return;
+    }
     this.enviando.set(true);
     const r = await this.portal.entrar(this.correo().trim(), this.contrasena());
     this.enviando.set(false);

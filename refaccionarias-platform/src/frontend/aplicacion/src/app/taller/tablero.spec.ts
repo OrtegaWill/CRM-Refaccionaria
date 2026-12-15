@@ -92,6 +92,13 @@ describe('Tablero del taller (IT-576; SPEC-TAL-001 §6.1, puntos 4 y 8)', () => 
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 
+  it('IT-670: región viva con el total tras cada lectura', async () => {
+    const { el } = await conDatos();
+    const a = el.querySelector('[data-anuncio]')!;
+    expect(a.getAttribute('role')).toBe('status');
+    expect(a.textContent).toContain('2 órdenes en el tablero.');
+  });
+
   it('sin «tal.orden.consultar_todas» no se pide nada y lo dice', async () => {
     const m = await montar(['tal.orden.consultar']);
     await asentar(m.f);
