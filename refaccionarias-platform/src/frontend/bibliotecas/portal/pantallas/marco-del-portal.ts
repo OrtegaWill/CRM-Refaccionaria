@@ -70,6 +70,11 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a routerLink="estado" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Estado de las sucursales</a
+              >
+            </li>
+            <li>
               <a routerLink="invitar" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >Invitar administrador</a
               >

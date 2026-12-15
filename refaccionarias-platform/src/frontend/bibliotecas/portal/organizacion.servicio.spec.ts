@@ -26,6 +26,16 @@ describe('Portal: empresas, sucursales, enlace e invitación (IT-644; SPEC-SYN-0
     };
   }
 
+  it('IT-651: el estado de las sucursales es una lectura sin marca que entrega los elementos', async () => {
+    const c = montar();
+    const respuesta = c.org.estadosDeSucursales();
+    const p = c.ctl.expectOne(`${P}/sucursales/estado`);
+    expect(p.request.method).toBe('GET');
+    expect(p.request.headers.has('X-Marca-Portal')).toBe(false);
+    p.flush({ elementos: [{ sucursalId: 's-1', estado: 'alDia' }] });
+    expect(await respuesta).toEqual({ ok: true, valor: [{ sucursalId: 's-1', estado: 'alDia' }] });
+  });
+
   it('cuerpos exactos de cada escritura, con la marca; las lecturas sin marca', async () => {
     const c = montar();
     const datos = {
