@@ -1529,3 +1529,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 03:00: fusionado 482. IT-661 ajusta tres pruebas (DEC-275).
 - 04:00: fusionado 485; IT-661 revisada (PASA). En curso 663. Cadena por subir: 656, 657, 658, 659, 660, 661, 662.
 - 05:00: IT-665 revisada (PASA). En curso 663 y 664.
+- 06:00: IT-663 revisada (PASA). 486 y 487 en Windows. En curso 664. Cadena por subir: 656, 657, 658, 659, 660, 661, 662, 663, 665.
