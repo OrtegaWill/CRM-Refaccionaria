@@ -20,11 +20,13 @@
     <ProjectReference Include="../Modulos/Ventas/Ventas.Api/Plataforma.Ventas.Api.csproj" />
     <ProjectReference Include="../Modulos/Caja/Caja.Contratos/Plataforma.Caja.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Caja/Caja.Api/Plataforma.Caja.Api.csproj" />
+    <ProjectReference Include="../Modulos/Terceros/Terceros.Api/Plataforma.Terceros.Api.csproj" />
     <ProjectReference Include="../Modulos/Finanzas/Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Compras/Compras.Contratos/Plataforma.Compras.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Reportes/Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Crm/Crm.Contratos/Plataforma.Crm.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Fiscal/Fiscal.Contratos/Plataforma.Fiscal.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Fiscal/Fiscal.Aplicacion/Plataforma.Fiscal.Aplicacion.csproj" />
     <ProjectReference Include="../Modulos/Taller/Taller.Contratos/Plataforma.Taller.Contratos.csproj" />
   </ItemGroup>
 </Project>
