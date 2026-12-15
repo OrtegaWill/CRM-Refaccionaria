@@ -50,16 +50,21 @@ public sealed class TercerosModulo : IModulo
         servicios.AddScoped<IRolesDeTercero, RolesDeTerceroEnProceso>();
         servicios.AddScoped<ICriteriosDeSegmento, CriteriosDeSegmentoEnProceso>();
         RegistrarParaElCentral(servicios);
+
+        // Flujo de cambios del central (SPEC-SYN-002 §8.8; IT-668): la sucursal escribe los terceros creados o editados en otra sucursal.
+        servicios.AddScoped<IAplicadorDeCambio, AplicadorDeCambiosDeTerceros>();
     }
 
     /// <summary>
     /// Lo que también carga el central (SPEC-SYN-002 §8.3 y §8.6; IT-657): el aplicador de los eventos <c>ter.*</c> y el exportador de la línea base. En el central lo llama
-    /// <c>AnfitrionCentral</c>, como a <c>CajaModulo.RegistrarParaElCentral</c>.
+    /// <c>AnfitrionCentral</c>, como a <c>CajaModulo.RegistrarParaElCentral</c>. El aplicador va envuelto en <see cref="CambiosDeTercerosEnElCentral"/>, que registra el cambio
+    /// para las demás sucursales de la empresa (§8.8; IT-668).
     /// </summary>
     public static void RegistrarParaElCentral(IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
-        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeTerceros>();
+        servicios.AddScoped<AplicadorDeTerceros>();
+        servicios.AddScoped<IAplicadorDeEvento, CambiosDeTercerosEnElCentral>();
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeTerceros>();
     }
 
