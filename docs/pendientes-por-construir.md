@@ -72,3 +72,4 @@
 - Central (IT-657): el mismo cliente (mismo RFC, otro id) capturado en dos sucursales hace rechazar el bloque de línea base de la segunda (LineaBaseDeTerceros). Hace falta ficha de unificación o carga en revisión. Ídem revisar ter_tipo_unidad (sufijo sin prueba propia).
 - Portal (IT-656): syn.dispositivo.administrar exige alcance de empresa (DEC-099), pero SPEC-SYN-003 §4 dice que el gerente suspende PCs de su sucursal. Se dejó el alcance de empresa.
 - Central (IT-658), menores de revisión: una sucursal con versión mayor puede reescribir la línea de crédito que el central conserva (contra «gana el central» cuando el central la edite); credito.bloqueado de la segunda sucursal se pierde; referencias entre tablas FIN no comprueban sucursal; sin tope de tamaño para `filas`.
+- Central (IT-659 / DEC-274): línea base de Compras con producto-proveedor y relleno de producto_proveedor_id nulos.
