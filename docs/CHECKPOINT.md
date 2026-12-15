@@ -1538,3 +1538,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 12:00: IT-670 revisada (PASA, ciclo 2) y subida. En curso 671. Abiertos 488, 489, 490 y el de 670.
 - 13:00: IT-671 revisada (PASA, ciclo 2) y subida; IT-670 con formato corregido (491). Sin programadores activos. Pendiente: fichas nuevas.
 - 14:00: IT-673 revisada (PASA) y subida (493). En curso 672 y 674. PR abiertos 488-493 en la cola de CI.
+- 15:00: IT-674 revisada (PASA); reserva ampliada registrada en estado.md. 22 rutas a pendientes.
