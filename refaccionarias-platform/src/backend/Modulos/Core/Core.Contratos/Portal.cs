@@ -18,8 +18,12 @@ public enum AccesoDelPortal
     Permitido,
 }
 
-/// <summary>Resultado de cruzar un recurso con el alcance de la sesión: el acceso y, si existe para quien pregunta, la empresa a la que pertenece.</summary>
-public sealed record AlcanceResuelto(AccesoDelPortal Acceso, Guid EmpresaId)
+/// <summary>
+/// Resultado de cruzar un recurso con el alcance de la sesión: el acceso y, si existe para quien pregunta, la empresa a la que pertenece.
+/// <see cref="NombreDeSucursal"/> solo lo llena <see cref="IPermisosDelPortal.EnSucursalAsync"/> y solo con el acceso permitido (IT-652): así otro
+/// módulo muestra el nombre sin leer tablas de CORE ni recibir el de una sucursal que el permiso preguntado no deja ver.
+/// </summary>
+public sealed record AlcanceResuelto(AccesoDelPortal Acceso, Guid EmpresaId, string? NombreDeSucursal = null)
 {
     public static AlcanceResuelto NoExiste { get; } = new(AccesoDelPortal.NoExiste, Guid.Empty);
 }
