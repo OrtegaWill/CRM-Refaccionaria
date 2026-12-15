@@ -75,11 +75,12 @@ export interface EstadoDeEnlace {
 
 /**
  * Un elemento de `GET /sucursales/estado` (`EstadoDeSucursalDto` en `Sincronizacion.Aplicacion/EstadoDeSucursales.cs`;
- * IT-651). Lo que la sucursal no ha informado llega nulo, nunca cero. `disco` y `respaldo` aún no tienen forma definida
+ * IT-651 e IT-652). El nombre llega solo de las sucursales que `syn.estado.consultar` deja ver. Lo que la sucursal no ha informado llega nulo, nunca cero. `disco` y `respaldo` aún no tienen forma definida
  * (la sucursal los envía nulos).
  */
 export interface EstadoInformado {
   readonly sucursalId: string;
+  readonly nombre: string;
   readonly estado: string;
   readonly enlace: string | null;
   readonly ultimaLlamada: string | null;

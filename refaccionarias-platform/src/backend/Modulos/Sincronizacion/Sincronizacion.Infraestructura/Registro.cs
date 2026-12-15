@@ -29,6 +29,9 @@ public static class Registro
         // Recuperación en el central (IT-643, §8.9 punto 3): la ruta del enlace solo la mapea Anfitrion.Central.
         servicios.AddScoped<ServirRecuperacion>();
 
+        // Recuperación en la sucursal (IT-649, §8.9 punto 3): comando recuperar-del-central; baja y guarda lo perdido, no lo aplica.
+        servicios.AddScoped<RecuperarDelCentral>();
+
         // Puertos de CORE que SYN implementa (ADR-016): identificar la PC de la petición, probar su posesión y registrar su actividad.
         servicios.AddSingleton<IVerificadorDispositivo, VerificadorDeDispositivo>();
         servicios.AddScoped<IdentificarDispositivo>();
