@@ -25,6 +25,7 @@ import {
 } from '../portal.mensajes';
 import { enfocarFormulario } from './empresas';
 import { ESTILOS_PORTAL } from './estilos';
+import { enfocarPrimerError } from './foco';
 
 const ESTADOS: Readonly<Record<string, string>> = {
   activa: 'Activa',
@@ -187,7 +188,7 @@ const ESTADOS: Readonly<Record<string, string>> = {
           <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
         </ui-estado-vacio>
       } @else {
-        <ul class="lista">
+        <ul class="lista" aria-label="Sucursales">
           @for (s of sucursales(); track s.id) {
             <li class="fila" data-sucursal>
               <div>
@@ -361,7 +362,10 @@ export class SucursalesDelPortal {
     if (!nombre) faltan['nombre'] = 'Escribe el nombre de la sucursal.';
     this.errores.set(faltan);
     this.errorForm.set(null);
-    if (Object.keys(faltan).length) return;
+    if (Object.keys(faltan).length) {
+      enfocarPrimerError(this.anfitrion);
+      return;
+    }
     this.guardando.set(true);
     const r = nueva
       ? await this.org.crearSucursal({
@@ -379,6 +383,7 @@ export class SucursalesDelPortal {
     }
     this.errores.set(r.error.campos ?? {});
     this.errorForm.set(r.error.mensaje);
+    enfocarPrimerError(this.anfitrion);
     if (r.error.codigo === CODIGO_VERSION_OBSOLETA) {
       await this.cargar();
       const actual = this.sucursales().find((s) => s.id === id);

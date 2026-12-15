@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
@@ -7,6 +14,7 @@ import { PortalServicio } from '../portal.servicio';
 import type { InvitacionAceptada } from '../portal.tipos';
 import { SesionDelPortal } from '../sesion-del-portal';
 import { ESTILOS_PORTAL } from './estilos';
+import { enfocarPrimerError } from './foco';
 
 /**
  * Aceptar una invitación (SPEC-SYN-003 §11): código, nombre y contraseña. El código se escribe o se pega; no viaja en la
@@ -65,6 +73,7 @@ import { ESTILOS_PORTAL } from './estilos';
   `,
 })
 export class AceptarInvitacion {
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly portal = inject(PortalServicio);
   protected readonly sesion = inject(SesionDelPortal);
 
@@ -89,7 +98,10 @@ export class AceptarInvitacion {
     this.errorCodigo.set(this.codigo().trim() ? null : 'Escribe o pega el código de invitación.');
     this.errorNombre.set(this.nombre().trim() ? null : 'Escribe tu nombre.');
     this.errorContrasena.set(this.contrasena() ? null : 'Escribe una contraseña.');
-    if (this.errorCodigo() || this.errorNombre() || this.errorContrasena()) return;
+    if (this.errorCodigo() || this.errorNombre() || this.errorContrasena()) {
+      enfocarPrimerError(this.anfitrion);
+      return;
+    }
     this.enviando.set(true);
     const r = await this.portal.aceptarInvitacion(
       this.codigo().trim(),
@@ -107,5 +119,6 @@ export class AceptarInvitacion {
     this.errorNombre.set(campos['nombre'] ?? null);
     this.errorContrasena.set(campos['contrasena'] ?? null);
     this.error.set(r.error.mensaje);
+    enfocarPrimerError(this.anfitrion);
   }
 }
