@@ -69,6 +69,13 @@ export const rutasDelPortal: Routes = [
         title: 'Sucursales',
       },
       {
+        path: 'estado',
+        loadComponent: () =>
+          import('./pantallas/estado-de-sucursales').then((m) => m.EstadoDeSucursalesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Estado de las sucursales',
+      },
+      {
         path: 'invitar',
         loadComponent: () => import('./pantallas/invitar').then((m) => m.InvitarAlPortal),
         canActivate: [guardiaDelPortal('completa')],

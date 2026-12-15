@@ -99,6 +99,7 @@ public sealed class SincronizacionModulo : IModulo
         // Modo emergencia B (IT-609): las PCs llegan al central (evento y línea base); el central emite el desafío de emergencia e implementa la identidad
         // de la PC y la emergencia abierta que pide CORE para la sesión de emergencia.
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDePcs>();
+        servicios.AddScoped<ReenviarPcs>(); // IT-647: reenvío único de las PCs de una sucursal ya enlazada.
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDePcs>();
         servicios.AddScoped<IIdentidadDeEmergencia, IdentidadDeEmergenciaEnSyn>();
         servicios.AddScoped<EmitirDesafioDeEmergencia>();

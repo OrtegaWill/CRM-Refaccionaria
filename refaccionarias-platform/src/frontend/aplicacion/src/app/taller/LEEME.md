@@ -40,7 +40,7 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - Toda escritura usa `EnvioDeOrden`: sin respuesta se congela y se repite igual. Las pestañas visitadas no se desmontan para no perderlo; la ruta confirma antes de salir.
 - En teléfono, presupuesto y autorización son de lectura (`.solo-escritorio`); diagnóstico funciona completo.
 - Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). Al editar, el descuento a mano se precarga de `descuentoManual` (IT-540), no del descuento aplicado, que puede ser otro mayor.
-- Pendiente: atender recomendaciones de otra orden (con el expediente, OC-27), búsqueda por vehículo (AUT), técnico y almacén por línea.
+- Pendiente: búsqueda por vehículo (AUT), técnico y almacén por línea.
 
 ## Surtido, devolución, refacciones y cancelar (IT-552, OC-24; SPEC-TAL-003 y 004)
 
@@ -96,7 +96,6 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 
 - `garantias-activas.ts`: en la recepción (paso 1, al elegir unidad) y arriba en la ficha. `GET /tal/garantias?unidadId=&activas=true` pide `tal.orden.consultar_todas` (§5.1 dice `consultar`; manda el servidor): sin él no se pide. Ordena por la fecha que vence antes; las de solo uso, al final.
 - «Descargar comprobante de entrega» en «Entrega» con la unidad entregada: `GET …/entrega/pdf`. Cliente en `garantias.servicio.ts`.
-- Pendiente: expediente (OC-27). El reingreso de piezas no tiene pantalla.
 
 ## Tablero y expediente (IT-576, OC-27; SPEC-TAL-001 §6.1 puntos 4 y 8; contrato de IT-575)
 
@@ -115,7 +114,7 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 ## Rutas que no tenían pantalla (IT-602; SPEC-TAL-002 a 004)
 
 - `ejecucion.ts` en «Trabajo» (debajo de refacciones): líneas de mano de obra y actividades con sus tramos (`GET …/lineas`, `GET …/actividades`). «Cancelar línea» (`POST …/lineas/{id}/cancelar` `{ motivo, version }`, mano de obra autorizada con `cancelarLinea` en `acciones`), «Cancelar actividad» (`POST …/actividades/{id}/cancelar` `{ motivo }`, actividad abierta con `registrarActividad` en `acciones`) y «Corregir tramo» (`POST …/tramos/{id}/corregir` `{ inicio, fin, motivo, version }`, la versión es **del tramo**, `tal.asignacion.administrar`). El 422 `tal.actividad.tramo_traslapado` va en el campo de inicio.
-- `reingreso.ts`: la acción `reingresar` de la ficha (ya no deshabilitada). Refacciones con consumo; parte de la entrega como la devolución. `reingresoId` de `IdDeCaptura`; el tope lo decide el servidor (422 `tal.reingreso.sin_devolucion` con `maximo`, texto propio porque `MENSAJES_SURTIDO` no lo trae); 409 `tal.entrega_refaccion.ya_registrada` = ya entró.
+- `reingreso.ts`: la acción `reingresar` de la ficha (ya no deshabilitada). Refacciones con consumo; parte de la entrega como la devolución. `reingresoId` de `IdDeCaptura`; el tope lo decide el servidor (422 `tal.reingreso.sin_devolucion` con `maximo`, texto de `MENSAJES_SURTIDO`); 409 `tal.entrega_refaccion.ya_registrada` = ya entró.
 - `recomendaciones-anteriores.ts` arriba en la ficha: recomendaciones del expediente que vienen de **otra** orden de la unidad; «Atender en esta orden» (`POST /tal/hallazgos/{id}/atender` `{ ordenId }`) con confirmación. Pide `consultar_todas` (expediente) y `presupuesto.elaborar`; no en órdenes entregadas o canceladas.
 - Las tres escriben con `EscrituraConIntento` (`escritura-intento.ts`): `IntentoLogico` por cuerpo; sin respuesta (`sin-red`/`servidor`) se congela, no sale otro envío y solo se repite igual con la misma clave. La ficha pregunta al salir con uno por confirmar.
 - Las acciones por línea (`solicitarSurtido`, `completarReservas`, `entregarRefaccion`, `devolverRefaccion`, `ajustarRequerido`, `sustituir`, `cancelarLinea`, `registrarActividad`) no llevan botón en el encabezado (IT-605). Un código nuevo sin pantalla sí sale deshabilitado.
