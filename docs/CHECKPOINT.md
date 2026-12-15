@@ -1519,3 +1519,12 @@ Reglas y criterios que deben conservarse al retomar:
 - 17:00: IT-654 revisada (PASA), PR al fusionar 480 y 484. En curso 656 (apilada) y 657.
 - 18:00: IT-657 NO PASA (ciclo 1): choque del público en general y de claves de clasificación entre sucursales. Decisión DEC-265: el central conserva cada fila con su id y degrada o sufija el duplicado. En corrección.
 - 19:00: IT-657 revisada (PASA, ciclo 2); PR al fusionar 483. Pendiente anotado: clientes repetidos entre sucursales.
+- 20:00: IT-656 revisada (PASA). Cadena local por subir: 654 (al fusionar 484), 656 (tras 654); 655, 657 (al fusionar 483). En curso 658.
+- 21:00: 484 a Windows. mysql-pruebas al 76%: reiniciarlo cuando no haya pruebas corriendo (mysql-pruebas.sh detener y arrancar).
+- 22:00: IT-658 revisada (PASA). En curso 659 y 660 (apiladas sobre 658).
+- 23:00: IT-660 revisada (PASA). DEC-273 registrada. En curso 659.
+- 00:00: IT-659 revisada (PASA). DEC-274. Cadena local por subir: 654, 656, 657, 658, 659, 660.
+- 01:00: fusionado 484; abierto el PR de IT-654. En curso 661 y 662.
+- 02:00: IT-662 revisada (PASA, ciclo 2). En curso 661. Cadena por subir: 656, 657, 658, 659, 660, 662.
+- 03:00: fusionado 482. IT-661 ajusta tres pruebas (DEC-275).
+- 04:00: fusionado 485; IT-661 revisada (PASA). En curso 663. Cadena por subir: 656, 657, 658, 659, 660, 661, 662.
