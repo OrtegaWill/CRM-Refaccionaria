@@ -36,13 +36,13 @@ public static class EstadosDeSucursal
 /// desfase). <see cref="Enlace"/> es el estado del enlace vigente (nulo sin enlace o revocado).
 /// </summary>
 public sealed record EstadoDeSucursalDto(
-    Guid SucursalId, string Estado, string? Enlace, DateTimeOffset? UltimaLlamada, string? Version, long? Pendientes, JsonElement? Disco, JsonElement? Respaldo,
+    Guid SucursalId, string Nombre, string Estado, string? Enlace, DateTimeOffset? UltimaLlamada, string? Version, long? Pendientes, JsonElement? Disco, JsonElement? Respaldo,
     int? DesfaseSegundos, bool DesfaseMarcado, string? Alerta, DateTimeOffset? AlertaEn, long? RecibidoHasta, long? AplicadoHasta, long RevisionesAbiertas);
 
 /// <summary>
 /// Consulta del estado de las sucursales (SPEC-SYN-003 §6 y §7.5; FR-SYN-012; IT-623). Lee solo tablas de SYN (`syn_sucursal_enlace`,
 /// `syn_estado_sucursal`, `syn_revision`), siempre con la empresa que resolvió el alcance de la sesión: la sucursal llega ya cruzada con él.
-/// El nombre de la sucursal lo pone la pantalla con <c>GET /sucursales</c> (D4: SYN no lee tablas de CORE).
+/// El nombre llega de CORE junto con el permiso ya resuelto (IT-652; SYN no lee tablas de CORE).
 /// </summary>
 public sealed class ConsultarEstadoDeSucursales(
     IConexionOperacion operacion, IReloj reloj, IOptions<OpcionesDelEnlace> enlace, IOptions<OpcionesDeMonitoreo> monitoreo)
@@ -55,8 +55,9 @@ public sealed class ConsultarEstadoDeSucursales(
         + "LEFT JOIN syn_sucursal_enlace se ON se.sucursal_vigente = @s AND se.empresa_id = @e "
         + "LEFT JOIN syn_estado_sucursal es ON es.sucursal_id = @s AND es.empresa_id = @e";
 
-    /// <summary>El estado de cada sucursal dada, con la empresa a la que pertenece según el alcance; en el mismo orden.</summary>
-    public async Task<IReadOnlyList<EstadoDeSucursalDto>> EjecutarAsync(IReadOnlyList<(Guid EmpresaId, Guid SucursalId)> sucursales, CancellationToken cancelacion)
+    /// <summary>El estado de cada sucursal dada, con su empresa y su nombre según el alcance; en el mismo orden.</summary>
+    public async Task<IReadOnlyList<EstadoDeSucursalDto>> EjecutarAsync(
+        IReadOnlyList<(Guid EmpresaId, Guid SucursalId, string Nombre)> sucursales, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sucursales);
         var ahora = reloj.Ahora;
@@ -65,9 +66,9 @@ public sealed class ConsultarEstadoDeSucursales(
             {
                 var sql = new ComandosSql(operacion);
                 var estados = new List<EstadoDeSucursalDto>(sucursales.Count);
-                foreach (var (empresaId, sucursalId) in sucursales)
+                foreach (var (empresaId, sucursalId, nombre) in sucursales)
                 {
-                    var filas = await sql.ListarAsync(Consulta, l => Leer(l, sucursalId), ct, ("@s", sucursalId), ("@e", empresaId));
+                    var filas = await sql.ListarAsync(Consulta, l => Leer(l, sucursalId, nombre), ct, ("@s", sucursalId), ("@e", empresaId));
                     var fila = filas[0];
                     estados.Add(fila with { Estado = Calcular(fila, ahora, enlace.Value, monitoreo.Value) });
                 }
@@ -111,8 +112,9 @@ public sealed class ConsultarEstadoDeSucursales(
         return atraso > enlace.EventosPorLote ? EstadosDeSucursal.Atrasada : EstadosDeSucursal.AlDia;
     }
 
-    private static EstadoDeSucursalDto Leer(DbDataReader l, Guid sucursalId) => new(
+    private static EstadoDeSucursalDto Leer(DbDataReader l, Guid sucursalId, string nombre) => new(
         sucursalId,
+        nombre,
         string.Empty,
         l.IsDBNull(0) ? null : l.GetString(0),
         ComandosSql.FechaONula(l, 1),
