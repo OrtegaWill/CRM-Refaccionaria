@@ -137,6 +137,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["POST /sesiones"] = () => Task.CompletedTask,
             ["POST /sesiones/segundo-factor"] = () => Task.CompletedTask,
             ["DELETE /sesiones/actual"] = () => Task.CompletedTask,
+            ["GET /sesiones/actual"] = async () => Assert.Equal("completa", (await a.EnviarAsync("GET", "/sesiones/actual")).Cuerpo.GetProperty("nivel").GetString()),
             ["POST /invitaciones/aceptar"] = () => Task.CompletedTask,
             ["POST /yo/codigos-recuperacion"] = () => Task.CompletedTask,
             ["GET /yo/sesiones"] = async () => Assert.DoesNotContain(sesionDeB, Ids((await a.EnviarAsync("GET", "/yo/sesiones")).Cuerpo)),
@@ -193,7 +194,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         await using var c = await CentralAsync();
         var cuenta = await CuentaAsync(c, OrganizacionA, "dueno.a@ficticia.invalid");
         var n = await EntrarAsync(c, "dueno.a@ficticia.invalid", cuenta.Secreto, conFactor: false);
-        var sinSesionDeDatos = new HashSet<string>(StringComparer.Ordinal) { "POST /sesiones", "POST /sesiones/segundo-factor", "DELETE /sesiones/actual", "POST /invitaciones/aceptar" };
+        var sinSesionDeDatos = new HashSet<string>(StringComparer.Ordinal) { "POST /sesiones", "POST /sesiones/segundo-factor", "DELETE /sesiones/actual", "GET /sesiones/actual", "POST /invitaciones/aceptar" };
         var rutas = RutasDelPortal(c).Except(sinSesionDeDatos).ToList();
         Assert.True(rutas.Count >= 13);
         foreach (var ruta in rutas)
