@@ -139,6 +139,7 @@ public static class AnfitrionCentral
 
         // Rutas del portal de los demás módulos (IT-614, D2): el filtro de sesión del portal de CORE se aplica aquí, al grupo de cada módulo.
         RutasDelPortalDeSincronizacion.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
+        RutasDeCredencialDeEmergenciaDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
 
         // Sesión de emergencia de las PCs (SPEC-SYN-005 §5; IT-650): sin sesión, solo aquí. SYN emite el desafío y CORE abre la sesión con la credencial central.
         var emergencia = aplicacion.MapGroup(RutasDeEmergenciaCentral.RutaBase);

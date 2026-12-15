@@ -47,6 +47,10 @@ internal static class PermisoEnSucursal
 
 public sealed record CredencialDeEmergenciaDto(Guid Id, Guid UsuarioId, Guid SucursalId, string Estado, int Version);
 
+/// <summary>Una credencial de emergencia en la lista del portal (IT-679a): nunca lleva el resumen de la contraseña.</summary>
+public sealed record CredencialDeEmergenciaListadaDto(
+    Guid UsuarioId, string NombreAcceso, string Estado, DateTimeOffset AltaEn, Guid AltaPor, DateTimeOffset? ActualizadaEn, Guid? ActualizadaPor);
+
 /// <summary>
 /// En el central: alta y baja de la credencial de emergencia de un usuario (IT-609 punto 3; DV2-06 = B). Lo hace un usuario del portal con
 /// <c>syn.emergencia.activar</c> en la sucursal (D4); la contraseña sigue la regla del portal y se guarda con su misma derivación (D5). Bitácora sin el resumen.
@@ -58,6 +62,37 @@ public sealed class AdministrarCredencialDeEmergencia(
     private static ErrorRegla NoExiste(string recurso) => new(RespuestasApi.CodigoNoExiste, $"{recurso} no existe.");
 
     private static ErrorRegla SinPermiso() => new(RespuestasApi.CodigoPermisoDenegado, $"Hace falta {ReglasDeEmergencia.PermisoActivar} en la sucursal.");
+
+    /// <summary>
+    /// Las credenciales de emergencia dadas de alta en la sucursal (IT-679a), activas y de baja, por nombre de acceso. La sucursal debe ser de la empresa de
+    /// la sesión (404) y quien pregunta debe tener <c>syn.emergencia.activar</c> en ella (403). El resumen nunca se lee.
+    /// </summary>
+    public Task<Resultado<IReadOnlyList<CredencialDeEmergenciaListadaDto>>> ListarAsync(SesionDePortal sesion, Guid sucursalId, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        return operacion.EjecutarAsync(async ct =>
+        {
+            if (sesion.EmpresaId is not { } empresa
+                || await sql.EscalarAsync("SELECT 1 FROM core_sucursal WHERE id = @s AND empresa_id = @e", ct, ("@s", sucursalId), ("@e", empresa)) is null)
+            {
+                return Resultado.Fallo<IReadOnlyList<CredencialDeEmergenciaListadaDto>>(NoExiste("Sucursal"));
+            }
+
+            if (!await PermisoEnSucursal.TieneAsync(sql, sesion.UsuarioId, sesion.OrganizacionId, empresa, sucursalId, ReglasDeEmergencia.PermisoActivar, ct))
+            {
+                return Resultado.Fallo<IReadOnlyList<CredencialDeEmergenciaListadaDto>>(SinPermiso());
+            }
+
+            var filas = await sql.ListarAsync(
+                "SELECT c.usuario_id, u.nombre_acceso, c.estado, c.creado_en, c.creado_por, c.actualizado_en, c.actualizado_por FROM core_credencial_central c "
+                + "JOIN core_usuario u ON u.id = c.usuario_id AND u.organizacion_id = c.organizacion_id "
+                + "WHERE c.sucursal_id = @s AND c.empresa_id = @e AND c.organizacion_id = @o ORDER BY u.nombre_acceso, c.usuario_id",
+                l => new CredencialDeEmergenciaListadaDto(
+                    l.GetGuid(0), l.GetString(1), l.GetString(2), ComandosSql.Fecha(l, 3), l.GetGuid(4), ComandosSql.FechaONula(l, 5), ComandosSql.GuidONulo(l, 6)),
+                ct, ("@s", sucursalId), ("@e", empresa), ("@o", sesion.OrganizacionId));
+            return Resultado.Correcto(filas);
+        }, cancelacion);
+    }
 
     public Task<Resultado<CredencialDeEmergenciaDto>> DarDeAltaAsync(
         SesionDePortal sesion, Guid sucursalId, Guid usuarioId, string? contrasena, CancellationToken cancelacion)
