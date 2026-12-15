@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { formatearFechaHora } from '@nucleo/formato/formato';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
@@ -7,6 +14,7 @@ import { OrganizacionServicio } from '../organizacion.servicio';
 import type { InvitacionEmitida } from '../organizacion.tipos';
 import { CODIGO_SESION_CONFIRMAR, MENSAJE_INVITAR_CANCELADO } from '../portal.mensajes';
 import { ESTILOS_PORTAL } from './estilos';
+import { enfocarPrimerError } from './foco';
 
 /**
  * Invitar al administrador de la organización (SPEC-SYN-003 §6 y §7.1; `core.usuario.administrar`, sesión reciente §8.3).
@@ -46,6 +54,7 @@ import { ESTILOS_PORTAL } from './estilos';
   `,
 })
 export class InvitarAlPortal {
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly org = inject(OrganizacionServicio);
   protected readonly fecha = formatearFechaHora;
   protected readonly correo = signal('');
@@ -64,7 +73,10 @@ export class InvitarAlPortal {
     const correo = this.correo().trim();
     this.error.set(null);
     this.errorCorreo.set(correo ? null : 'Escribe el correo de la persona que invitas.');
-    if (!correo) return;
+    if (!correo) {
+      enfocarPrimerError(this.anfitrion);
+      return;
+    }
     this.enviando.set(true);
     const r = await this.org.invitar(correo);
     this.enviando.set(false);
@@ -74,6 +86,7 @@ export class InvitarAlPortal {
       return;
     }
     this.errorCorreo.set(r.error.campos?.['correo'] ?? null);
+    enfocarPrimerError(this.anfitrion);
     this.error.set(
       r.error.codigo === CODIGO_SESION_CONFIRMAR ? MENSAJE_INVITAR_CANCELADO : r.error.mensaje,
     );

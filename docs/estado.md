@@ -378,3 +378,6 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 **IT-399 (OC-08)** lanzada sobre IT-398: `Modulos/Taller/**`. **IT-401 (V1-b F2):** `Modulos/Finanzas/**`, `migrations/fin/0009_*`. **IT-402 (V1-b PC1):** `app/compras/requisicion*`, `cotizacion*`, `rutas.ts`, `permisos.ts`, `app/cascaron/menu.ts`.
 **IT-404 (V1-b C3):** `Modulos/Compras/**`, `migrations/com/0005_*` (orden). **IT-405 (V1-b PF1):** `app/credito/por-pagar*`, `pago-proveedor*`, `rutas.ts`, `permisos.ts`, `comun-fin.ts`, `app/cascaron/menu.ts`.
 **IT-406 (SYN-01, V1-a):** ver su ficha (módulo Sincronización, `Anfitrion.Central`, contratos de §7.2, migración syn/0011, permisos syn.*).
+**IT-674 (seguridad de rutas), reserva ampliada (coordinador, 2026-12-15):** además de su prueba nueva, 2 líneas de registro de middleware en `Anfitrion.Sucursal/AnfitrionSucursal.cs` y 2 en `Anfitrion.Central/AnfitrionCentral.cs` (nosniff y sin `Server`).
+
+- 2026-12-15: reserva de IT-679a ampliada a `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (5 casos nuevos de CP_SYN_80 y sustituir `{usuarioId:guid}` en CP_SYN_81); archivo libre.

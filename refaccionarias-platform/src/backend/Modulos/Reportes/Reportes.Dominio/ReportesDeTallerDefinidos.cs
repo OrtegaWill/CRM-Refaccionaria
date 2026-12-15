@@ -14,7 +14,7 @@ public static class ReportesDeTallerDefinidos
 
     public static DefinicionDeReporte Reingresos { get; } = new(
         "taller-11", "Reingresos por garantía", Grupo, Modulo, TiempoDeReporte.Periodo, PermisosDeReportes.TallerConsultar, null,
-        [], [], string.Empty,
+        [new("desde", "Desde", "fecha", true), new("hasta", "Hasta", "fecha", true)], [], string.Empty,
         new Dictionary<string, IReadOnlyList<ColumnaDeReporte>>
         {
             [string.Empty] = [new("reingresos", "Reingresos por garantía", "entero"), new("entregadas", "Órdenes entregadas", "entero"), new("porcentaje", "Porcentaje", "porcentaje")],

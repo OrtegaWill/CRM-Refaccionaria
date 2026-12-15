@@ -40,19 +40,9 @@ async function montar(nivel: 'contrasena' | 'completa' = 'completa') {
   return { ctl, raiz, listo, actualizar, filas };
 }
 
-const sucursal = (id: string, nombre: string) => ({
-  id,
-  empresaId: 'e-1',
-  codigo: `C-${id}`,
-  nombre,
-  estado: 'activa',
-  version: 1,
-  zonaHoraria: null,
-  zonaEfectiva: 'America/Mexico_City',
-});
-
-const informado = (sucursalId: string, estado: string, mas: object = {}) => ({
+const informado = (sucursalId: string, nombre: string, estado: string, mas: object = {}) => ({
   sucursalId,
+  nombre,
   estado,
   enlace: 'activo',
   ultimaLlamada: null,
@@ -70,9 +60,8 @@ const informado = (sucursalId: string, estado: string, mas: object = {}) => ({
   ...mas,
 });
 
-async function abrir(sucursales: object[], estados: object[]) {
+async function abrir(estados: object[]) {
   const m = await montar();
-  m.ctl.expectOne(`${P}/sucursales`).flush({ elementos: sucursales });
   m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: estados });
   await m.listo();
   return m;
@@ -86,25 +75,14 @@ const dato = (fila: HTMLElement, nombre: string) =>
 
 describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-012)', () => {
   it('cada estado con su sucursal, primero las que no están al día y luego por nombre; axe', async () => {
-    const m = await abrir(
-      [
-        sucursal('s-1', 'Alameda'),
-        sucursal('s-2', 'Bravo'),
-        sucursal('s-3', 'Centro'),
-        sucursal('s-4', 'Delta'),
-        sucursal('s-5', 'Este'),
-        sucursal('s-6', 'Faro'),
-        sucursal('s-7', 'Sin permiso de estado'),
-      ],
-      [
-        informado('s-6', 'sinEnlace'),
-        informado('s-5', 'actualizacionNecesaria'),
-        informado('s-4', 'atrasada'),
-        informado('s-3', 'conError'),
-        informado('s-2', 'sinConexion'),
-        informado('s-1', 'alDia'),
-      ],
-    );
+    const m = await abrir([
+      informado('s-6', 'Faro', 'sinEnlace'),
+      informado('s-5', 'Este', 'actualizacionNecesaria'),
+      informado('s-4', 'Delta', 'atrasada'),
+      informado('s-3', 'Centro', 'conError'),
+      informado('s-2', 'Bravo', 'sinConexion'),
+      informado('s-1', 'Alameda', 'alDia'),
+    ]);
     const vistas = m.filas().map((f) => ({
       nombre: f.querySelector('h2')!.textContent!.trim(),
       estado: f.querySelector('ui-insignia')!.textContent!.trim(),
@@ -127,13 +105,12 @@ describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-0
       { nombre: 'Faro', estado: 'Sin enlazar', sugerencia: null },
       { nombre: 'Alameda', estado: 'Al día', sugerencia: null },
     ]);
-    expect(m.raiz().textContent).not.toContain('Sin permiso de estado');
     expect(m.raiz().querySelector('a[href="/portal/estado"]')).not.toBeNull();
     expect(await violacionesAxe(m.raiz())).toEqual([]);
   });
 
   it('mutación 1: lo no informado dice «sin dato», nunca 0', async () => {
-    const m = await abrir([sucursal('s-1', 'Centro')], [informado('s-1', 'sinConexion')]);
+    const m = await abrir([informado('s-1', 'Centro', 'sinConexion')]);
     const fila = m.filas()[0]!;
     for (const nombre of [
       'Última llamada',
@@ -149,22 +126,19 @@ describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-0
   });
 
   it('muestra el detalle informado, con el 0 real como 0', async () => {
-    const m = await abrir(
-      [sucursal('s-1', 'Centro')],
-      [
-        informado('s-1', 'conError', {
-          ultimaLlamada: '2026-12-14T16:00:00Z',
-          version: '1.4.2',
-          pendientes: 0,
-          disco: { libre: 7 },
-          respaldo: '2026-12-13',
-          desfaseSegundos: -95,
-          desfaseMarcado: true,
-          alerta: 'syn.alerta.ficticia',
-          revisionesAbiertas: 3,
-        }),
-      ],
-    );
+    const m = await abrir([
+      informado('s-1', 'Centro', 'conError', {
+        ultimaLlamada: '2026-12-14T16:00:00Z',
+        version: '1.4.2',
+        pendientes: 0,
+        disco: { libre: 7 },
+        respaldo: '2026-12-13',
+        desfaseSegundos: -95,
+        desfaseMarcado: true,
+        alerta: 'syn.alerta.ficticia',
+        revisionesAbiertas: 3,
+      }),
+    ]);
     const fila = m.filas()[0]!;
     expect(dato(fila, 'Última llamada')).toContain('14/12/26');
     expect(dato(fila, 'Versión')).toBe('1.4.2');
@@ -178,7 +152,6 @@ describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-0
 
   it('mutación 2: un 403 o un error se dicen, nunca se ven como lista vacía; «Actualizar» relee', async () => {
     const m = await montar();
-    m.ctl.expectOne(`${P}/sucursales`).flush({ elementos: [sucursal('s-1', 'Centro')] });
     m.ctl
       .expectOne(`${P}/sucursales/estado`)
       .flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'x' });
@@ -188,8 +161,9 @@ describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-0
     expect(await violacionesAxe(m.raiz())).toEqual([]);
 
     m.actualizar().click();
-    m.ctl.expectOne(`${P}/sucursales`).flush({ mensaje: 'x' }, { status: 500, statusText: 'x' });
-    m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
+    m.ctl
+      .expectOne(`${P}/sucursales/estado`)
+      .flush({ mensaje: 'x' }, { status: 500, statusText: 'x' });
     await m.listo();
     expect(m.raiz().textContent).toContain('No se pudieron cargar los estados');
     expect(m.raiz().textContent).not.toContain('No hay sucursales');
@@ -197,11 +171,21 @@ describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-0
     m.actualizar().focus();
     m.actualizar().click();
     m.actualizar().click();
-    m.ctl.expectOne(`${P}/sucursales`).flush({ elementos: [] });
     m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
     await m.listo();
     expect(m.raiz().textContent).toContain('No hay sucursales a tu alcance');
     expect(m.raiz().ownerDocument.activeElement).toBe(m.actualizar());
+    m.ctl.verify();
+  });
+
+  it('IT-652: el nombre viene del estado; no pide `GET /sucursales`, que exige administrar', async () => {
+    const m = await montar();
+    m.ctl.expectNone(`${P}/sucursales`);
+    m.ctl
+      .expectOne(`${P}/sucursales/estado`)
+      .flush({ elementos: [informado('s-1', 'Norte Ficticia', 'alDia')] });
+    await m.listo();
+    expect(m.filas()[0]!.querySelector('h2')!.textContent!.trim()).toBe('Norte Ficticia');
     m.ctl.verify();
   });
 

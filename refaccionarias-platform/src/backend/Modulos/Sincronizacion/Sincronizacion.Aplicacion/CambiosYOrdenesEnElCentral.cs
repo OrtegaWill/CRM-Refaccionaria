@@ -65,6 +65,10 @@ public static class EstadosDeOrden
     public const string Rechazada = "rechazada";
     public const string Vencida = "vencida";
 
+    /// <summary>Solo del central (IT-656): la canceló el portal antes de que un latido la entregara. La sucursal nunca la contesta.</summary>
+    public const string Cancelada = "cancelada";
+
+    /// <summary>Los resultados que puede contestar la sucursal. <see cref="Cancelada"/> no es uno de ellos (IT-656, mutación 4).</summary>
     public static bool EsFinal(string? estado) => estado is Ejecutada or Rechazada or Vencida;
 }
 
@@ -319,18 +323,28 @@ internal static class CambiosYOrdenesDelLatido
             + "WHERE o.sucursal_id = @s AND o.empresa_id = @e AND o.estado = 'pendiente' AND o.vence_en <= @ahora "
             + "AND NOT (o.tipo = 'suspenderVenta' AND EXISTS (SELECT 1 FROM syn_emergencia m WHERE m.orden_id = o.id AND m.estado IN ('emergencia', 'conciliando')))",
             ct, ("@ahora", ahora), ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId));
-        var ordenes = await sql.ListarAsync(
+        // IT-656: lectura con bloqueo (ve lo último confirmado y frena una cancelación del portal hasta que el latido confirme); las que salen quedan
+        // entregadas en esta misma transacción, aunque la respuesta se pierda (D1). Una cancelada ya no es pendiente y no sale.
+        var filas = await sql.ListarAsync(
             "SELECT id, tipo, CAST(cuerpo AS CHAR), solicitada_por, vence_en FROM syn_orden "
-            + "WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND estado = 'pendiente' ORDER BY creado_en, id LIMIT @l",
-            l => (object)new
-            {
-                id = l.GetGuid(0),
-                tipo = l.GetString(1),
-                cuerpo = JsonElement.Parse(l.GetString(2)),
-                solicitadaPor = l.GetGuid(3),
-                venceEn = ComandosSql.Fecha(l, 4),
-            },
+            + "WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND estado = 'pendiente' ORDER BY creado_en, id LIMIT @l FOR UPDATE",
+            l => (Id: l.GetGuid(0), Tipo: l.GetString(1), Cuerpo: l.GetString(2), SolicitadaPor: l.GetGuid(3), VenceEn: ComandosSql.Fecha(l, 4)),
             ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@o", identidad.OrganizacionId), ("@l", tope));
+        foreach (var f in filas)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE syn_orden SET entregada_en = @ahora WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND entregada_en IS NULL",
+                ct, ("@ahora", ahora), ("@id", f.Id), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId));
+        }
+
+        var ordenes = filas.Select(f => (object)new
+        {
+            id = f.Id,
+            tipo = f.Tipo,
+            cuerpo = JsonElement.Parse(f.Cuerpo),
+            solicitadaPor = f.SolicitadaPor,
+            venceEn = f.VenceEn,
+        }).ToList();
         return (hayCambios, ordenes);
     }
 }

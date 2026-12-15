@@ -151,7 +151,7 @@ export const LARGO_DE_MOTIVO_DE_CORRECCION = 300;
           (valorChange)="elegirMedio($event)"
         />
         @if (errores()['medio']; as e) {
-          <p class="error-campo">{{ e }}</p>
+          <p class="error-campo" role="alert">{{ e }}</p>
         }
 
         @if (medio() === 'presencial') {
@@ -185,13 +185,13 @@ export const LARGO_DE_MOTIVO_DE_CORRECCION = 300;
               (change)="alElegirArchivo($event)"
             />
             @if (errores()['evidenciaArchivoId'] ?? errorEvidencia(); as e) {
-              <p class="error-campo">{{ e }}</p>
+              <p class="error-campo" role="alert">{{ e }}</p>
             }
           </div>
         }
         @if (medio() === 'presencial' && modoEvidencia() === 'firma') {
           @if (errores()['evidenciaArchivoId']; as e) {
-            <p class="error-campo">{{ e }}</p>
+            <p class="error-campo" role="alert">{{ e }}</p>
           }
         }
 
@@ -207,7 +207,7 @@ export const LARGO_DE_MOTIVO_DE_CORRECCION = 300;
             (input)="observaciones.set($any($event.target).value)"
           ></textarea>
           @if (errores()['observaciones'] ?? errorObservaciones(); as e) {
-            <p class="error-campo">{{ e }}</p>
+            <p class="error-campo" role="alert">{{ e }}</p>
           }
         </div>
 
@@ -222,7 +222,7 @@ export const LARGO_DE_MOTIVO_DE_CORRECCION = 300;
               (input)="motivo.set($any($event.target).value)"
             ></textarea>
             @if (errores()['motivoCorreccion'] ?? errorMotivo(); as e) {
-              <p class="error-campo">{{ e }}</p>
+              <p class="error-campo" role="alert">{{ e }}</p>
             }
           </div>
         }

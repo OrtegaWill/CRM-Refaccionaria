@@ -14,6 +14,7 @@ import { Campo } from '@ui/campo/campo';
 import { PortalServicio } from '../portal.servicio';
 import { SesionDelPortal } from '../sesion-del-portal';
 import { ESTILOS_PORTAL } from './estilos';
+import { enfocarPrimerError } from './foco';
 
 /**
  * Formulario del segundo factor (SPEC-SYN-003 §8.3): código de la aplicación o código de recuperación. Lo usan la pantalla
@@ -90,7 +91,10 @@ export class FormularioSegundoFactor {
     this.error.set(null);
     const codigo = this.codigo().trim();
     this.errorCampo.set(codigo ? null : 'Escribe el código.');
-    if (!codigo) return;
+    if (!codigo) {
+      enfocarPrimerError(this.anfitrion);
+      return;
+    }
     this.enviando.set(true);
     const r = await this.portal.segundoFactor(
       this.recuperacion() ? { codigoRecuperacion: codigo } : { codigo },
