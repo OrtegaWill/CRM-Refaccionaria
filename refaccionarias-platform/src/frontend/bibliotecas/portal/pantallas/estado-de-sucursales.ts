@@ -5,7 +5,7 @@ import { EstadoVacio } from '@ui/estado-vacio/estado-vacio';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
 import { Insignia, type TonoInsignia } from '@ui/insignia/insignia';
 import { OrganizacionServicio } from '../organizacion.servicio';
-import type { EstadoInformado, Sucursal } from '../organizacion.tipos';
+import type { EstadoInformado } from '../organizacion.tipos';
 import { CODIGO_PERMISO_DENEGADO, MENSAJE_SIN_PERMISO_LISTA } from '../portal.mensajes';
 import { ESTILOS_PORTAL } from './estilos';
 
@@ -51,7 +51,7 @@ function informado(valor: unknown): string {
   return typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
 }
 
-function aFila(e: EstadoInformado, nombre: string): Fila {
+function aFila(e: EstadoInformado): Fila {
   const estado = ESTADOS[e.estado] ?? { texto: e.estado, tono: 'neutra', sugerencia: null };
   const desfase =
     e.desfaseSegundos === null
@@ -59,7 +59,7 @@ function aFila(e: EstadoInformado, nombre: string): Fila {
       : `${e.desfaseSegundos} s${e.desfaseMarcado ? ' (reloj mal)' : ''}`;
   return {
     id: e.sucursalId,
-    nombre,
+    nombre: e.nombre,
     alDia: e.estado === AL_DIA,
     ...estado,
     datos: [
@@ -76,8 +76,8 @@ function aFila(e: EstadoInformado, nombre: string): Fila {
 }
 
 /**
- * Estado de las sucursales (SPEC-SYN-003 §6 y §7.5; FR-SYN-012; `syn.estado.consultar`). El estado sale de
- * `GET /sucursales/estado` y el nombre de `GET /sucursales`, unidos por identificador. Sin refresco automático.
+ * Estado de las sucursales (SPEC-SYN-003 §6 y §7.5; FR-SYN-012; `syn.estado.consultar`). El estado y el nombre salen de
+ * `GET /sucursales/estado` (IT-652). Sin refresco automático.
  */
 @Component({
   selector: 'app-portal-estado',
@@ -184,30 +184,24 @@ export class EstadoDeSucursalesDelPortal {
     if (this.cargando()) return;
     this.cargando.set(true);
     this.error.set(null);
-    const [sucursales, estados] = await Promise.all([
-      this.org.sucursales(),
-      this.org.estadosDeSucursales(),
-    ]);
+    const estados = await this.org.estadosDeSucursales();
     this.cargando.set(false);
-    const falla = !estados.ok ? estados.error : !sucursales.ok ? sucursales.error : null;
-    if (falla) {
+    if (!estados.ok) {
       this.filas.set([]);
       this.error.set(
-        falla.codigo === CODIGO_PERMISO_DENEGADO ? MENSAJE_SIN_PERMISO_LISTA : falla.mensaje,
+        estados.error.codigo === CODIGO_PERMISO_DENEGADO
+          ? MENSAJE_SIN_PERMISO_LISTA
+          : estados.error.mensaje,
       );
       return;
     }
-    if (estados.ok && sucursales.ok) this.filas.set(ordenar(estados.valor, sucursales.valor));
+    this.filas.set(ordenar(estados.valor));
   }
 }
 
 /** Primero las que no están al día y después por nombre (IT-651, D2). */
-function ordenar(
-  estados: readonly EstadoInformado[],
-  sucursales: readonly Sucursal[],
-): readonly Fila[] {
-  const nombres = new Map(sucursales.map((s) => [s.id, s.nombre]));
+function ordenar(estados: readonly EstadoInformado[]): readonly Fila[] {
   return estados
-    .map((e) => aFila(e, nombres.get(e.sucursalId) ?? `Sucursal ${e.sucursalId}`))
+    .map(aFila)
     .sort((a, b) => Number(a.alDia) - Number(b.alDia) || a.nombre.localeCompare(b.nombre, 'es'));
 }

@@ -32,8 +32,11 @@ describe('Portal: empresas, sucursales, enlace e invitación (IT-644; SPEC-SYN-0
     const p = c.ctl.expectOne(`${P}/sucursales/estado`);
     expect(p.request.method).toBe('GET');
     expect(p.request.headers.has('X-Marca-Portal')).toBe(false);
-    p.flush({ elementos: [{ sucursalId: 's-1', estado: 'alDia' }] });
-    expect(await respuesta).toEqual({ ok: true, valor: [{ sucursalId: 's-1', estado: 'alDia' }] });
+    p.flush({ elementos: [{ sucursalId: 's-1', nombre: 'Centro', estado: 'alDia' }] });
+    expect(await respuesta).toEqual({
+      ok: true,
+      valor: [{ sucursalId: 's-1', nombre: 'Centro', estado: 'alDia' }],
+    });
   });
 
   it('cuerpos exactos de cada escritura, con la marca; las lecturas sin marca', async () => {
