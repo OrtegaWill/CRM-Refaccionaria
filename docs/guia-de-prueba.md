@@ -2,11 +2,11 @@
 
 Para quien va a probar el sistema en una PC con Windows, con **datos inventados**. Sirve después como base para capacitar al personal: cada paso dice quién lo hace, dónde entra, qué escribe, qué debe ver y qué hacer si no sale.
 
-Se escribió leyendo lo que la aplicación hace de verdad (pantallas, mensajes y los guiones de recorrido que ya se probaron con un navegador). Al día con `main` el 2026-12-04, con los pull requests 103 y 104; lo agregado ese día se leyó en el código y **no se recorrió en pantalla**. Lo que aún no está integrado va aparte (sección 8). Si algo de esta guía no coincide con lo que ve en pantalla, **anótelo** (sección 7): es justo lo que se busca.
+Se escribió leyendo lo que la aplicación hace de verdad (pantallas, mensajes y los guiones de recorrido que ya se probaron con un navegador). Al día con `main` el 2026-12-04, con los pull requests 103 y 104; lo agregado ese día se leyó en el código y **no se recorrió en pantalla**. Las secciones 9 (taller) y 10 (portal central) se agregaron el 2026-12-14 leyendo `main` en `e5d00363`; **tampoco se recorrieron en pantalla**. Lo que aún no está integrado va aparte (sección 8). Si algo de esta guía no coincide con lo que ve en pantalla, **anótelo** (sección 7): es justo lo que se busca.
 
 > **Todo lo de esta guía es ficticio.** No escriba nombres, precios, teléfonos ni contraseñas reales. Esta guía vive en un repositorio público.
 
-**Qué no cubre.** Los reportes sí están en el menú (sección **Reportes**, paso 11). El seguimiento de clientes (CRM) está encendido: aparece como **Seguimiento** en el menú (sección 6). La facturación no entra en esta prueba (sección 6).
+**Qué no cubre.** Los reportes sí están en el menú (sección **Reportes**, paso 11). El seguimiento de clientes (CRM) está encendido: aparece como **Seguimiento** en el menú (sección 6). La facturación no entra en esta prueba (sección 6). El taller y el portal central se prueban aparte (secciones 9 y 10).
 
 ---
 
@@ -574,8 +574,8 @@ Solo los que existen hoy en la aplicación. En algunas laptops las teclas **F** 
 - **Facturación.** Las pantallas están construidas (facturar, facturas, factura global, cola, cancelar y sustituir, descartar y verificar), pero con la bandera `fis` **apagada**: en el paquete instalado no aparecen y las ventas no se timbran. Se prueban aparte, solo desde el código fuente y contra un simulador, con la [guía de facturación](guia-prueba-facturacion.md). Los catálogos del SAT no se cargan desde pantalla: el instalador los carga si el paquete los trae, y el administrador del servidor puede cargar uno con el comando `cargar-catalogos-fiscales <zip>` (con `--reactivar` vuelve a una versión reemplazada). Quien prueba la tienda no necesita ese comando.
 - **Reportes.** Sí están en el menú (paso 11). Esta guía no revisa cada reporte uno por uno ni la exportación a todos los formatos.
 - **Seguimiento de clientes (CRM).** Encendido en esta versión: la sección **Seguimiento** está en el menú, con las tareas y las interacciones de cada cliente, **Mis pendientes** en el inicio, una pestaña en la ficha del cliente y el registro de seguimiento desde las cotizaciones. Lo que ve cada usuario depende de sus permisos. Esta guía no tiene un paso propio para CRM: si lo prueba, anótelo con el formato de la sección 7. No hay recordatorios automáticos.
-- **Taller.** La sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». No hay órdenes de servicio.
-- Otras ausencias: sucursales conectadas entre sí, tienda en línea, IA por foto o voz, nómina, contabilidad completa.
+- **Taller.** En la instalación normal está apagado: la sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». Se prueba en la instalación de demostración (sección 9).
+- Otras ausencias: sucursales conectadas entre sí (no hay central instalado; ver sección 10), tienda en línea, IA por foto o voz, nómina, contabilidad completa.
 - **Respaldo.** El indicador «Sin respaldo» en rojo es normal en una prueba (el respaldo programado se configura aparte).
 
 ---
@@ -613,3 +613,77 @@ Ya integrado: PR 105 (rama `iter/tanda-e1c-2026-12-04`), PR 107 (`iter/tanda-e1d
 | E1D | **Compras → Sugerencia de compra**, con un mínimo y punto de reorden definidos en **Existencias → Mínimos y máximos** | Columnas «Disponible», «En tránsito», «Sugerida», «Pendiente de recibir», «Pendiente sin almacén» y «A comprar»; sin máximo, «Sin máximo definido»; sin nada que resurtir, «Ningún producto necesita resurtido» |
 | E1D | Tarea programada que falla (no se provoca a mano) | Junto al respaldo, «1 tarea con falla» |
 
+---
+
+## 9. Taller (solo en la instalación de demostración)
+
+En la instalación de las secciones 1 a 3 el taller está apagado. Para probarlo se instala la **demostración** (modo 3) en
+un equipo o carpeta aparte, con la [guía de instalación de la demostración](Demo-BD/guia-instalacion-demo.md), y se
+sigue el [guion de demostración del taller](aceptacion/guion-demo-e2.md). Sus usuarios son `demo.*`; las contraseñas
+temporales salen al instalar y se muestran una sola vez.
+
+**El guion se quedó atrás en dos puntos.** Ya existen en `main`, pero el paquete tiene que armarse después de que se
+fusionaron (el instalador 2026.12.13.1 **no** los trae):
+
+- **Terminar el trabajo.** Después del paso 15, `demo.jefetaller` abre la orden **T** y pulsa **Terminar el trabajo** (lo
+  puede hacer el técnico responsable o el jefe de taller). **Debe ver** la orden en control de calidad. Si faltan
+  condiciones, la pantalla las enumera; anótelas. Con esto se puede seguir con **T** desde el paso 17 hasta la entrega.
+- **Cancelar mano de obra.** En la pestaña **Trabajo** de la orden está **Cancelar línea**.
+
+**Pantallas que el guion no recorre.** Cada botón aparece solo con el permiso y en el estado que lo admite; si no sale,
+anote el usuario y el estado de la orden.
+
+| Qué probar | Dónde | Debe ver |
+|---|---|---|
+| **Cancelar actividad** (una sin terminar) y **Corregir tramo** (jefe de taller; pide motivo) | Ficha de la orden, pestaña **Trabajo** | El cambio queda en la lista; un horario que se encima con otro se rechaza en el campo de inicio |
+| **Recomendaciones de órdenes anteriores** → **Atender en esta orden** | Arriba en la ficha de una orden abierta de una unidad con recomendaciones pendientes | Pide confirmación |
+| **Reingresar** una pieza ya consumida | Acciones de la ficha | No deja reingresar más de lo devuelto y dice cuánto se puede |
+| **Cobro complementario** y **Volver a cerrar** | Pestaña **Entrega** | **Calcular total** antes de cobrar; sin importe no ofrece cobrar |
+| **Pasar a crédito** | Pestaña **Entrega**, orden lista para entrega | El estado del pago lo muestra la pantalla |
+| **Garantías activas** | Recepción, al elegir la unidad de una orden ya entregada | La garantía registrada al entregar |
+| Sin conexión con el servidor | Cualquier pantalla del taller | Los botones que escriben quedan apagados y lo capturado no se borra |
+
+Para reportar un problema, use la sección 7. No capture datos reales.
+
+## 10. Portal central (solo desde el código fuente)
+
+El portal **no se instala**: no hay central desplegado. Solo se puede probar en la computadora de quien tiene el código,
+con datos inventados. Hace falta lo de `refaccionarias-platform/src/backend/LEEME.md` (SDK de .NET 10 y Docker), Node
+(versión de `src/frontend/.nvmrc`) y una aplicación de códigos de segundo factor en el teléfono.
+
+### 10.1 Arrancar
+
+Desde `refaccionarias-platform/src/backend`:
+
+1. Siga los pasos 1 a 3 de «Levantar el servidor» de ese LEEME (archivo `.env`, MySQL y cargar las variables).
+2. Cree una base vacía para el central:
+   `docker compose --env-file desarrollo/.env -f desarrollo/docker-compose.yml exec mysql mysql -uroot -p -e "CREATE DATABASE portal_prueba"`
+3. En esa misma terminal cambie tres cosas:
+   - En `Plataforma__BaseDatos__CadenaConexion`, `Database=portal_prueba`.
+   - `ASPNETCORE_URLS=http://127.0.0.1:5090`
+   - Dos llaves nuevas: `Plataforma__Portal__LlaveDeSecretos` (32 bytes en Base64) y `Plataforma__Portal__ClaveAdicional`
+     (32 bytes o más, en Base64). En macOS o Linux cada una sale con `openssl rand -base64 32`. Sin ellas el central no
+     arranca. No las guarde en el repositorio.
+4. Cree el primer administrador (correo inventado):
+   `dotnet run --project Anfitrion.Central -- invitar-administrador --correo admin@example.com --nombre "Organización de prueba"`
+   **Debe ver** «Organización creada», una invitación de un solo uso y cuándo vence. Anote el código.
+5. Arranque: `dotnet run --project Anfitrion.Central`
+6. En otra terminal, desde `refaccionarias-platform/src/frontend`: `npm ci` y luego `npm run portal`. Abra
+   `https://localhost:4300/invitacion`. El navegador avisa que el certificado no es de confianza: acéptelo para esa prueba.
+
+### 10.2 Probar
+
+| # | Qué hacer | Debe ver |
+|---|---|---|
+| 1 | **Aceptar invitación:** código, nombre y una contraseña inventada de 12 caracteres o más; **Crear mi cuenta** | «Cuenta creada», con el secreto **una sola vez**. Agréguelo a la aplicación de códigos antes de salir |
+| 2 | **Ya lo agregué: entrar**; correo y contraseña; **Entrar**; **Código de la aplicación**; **Confirmar** | Pantalla **Mis sesiones** |
+| 3 | **Códigos de recuperación** | Códigos nuevos, una sola vez. Con uno se puede entrar en lugar del código de la aplicación |
+| 4 | **Empresas → Nueva empresa:** razón social inventada, identificador fiscal genérico `XAXX010101000`, moneda `MXN`, zona horaria `America/Mexico_City`; **Guardar** | La empresa en la lista |
+| 5 | **Sucursales → Nueva sucursal:** empresa, código `S1`, nombre inventado, zona vacía; **Guardar** | La sucursal con la zona de la empresa |
+| 6 | En la sucursal, **Código: nueva** | El código **una sola vez**. **Ya lo entregué** lo quita |
+| 7 | **Invitar administrador:** otro correo inventado; **Invitar** | El código de invitación, una sola vez. Si pide repetir el segundo factor, es la regla |
+| 8 | Recargar la página | Vuelve a pedir que entre |
+
+**Lo que no se puede probar así:** enlazar una sucursal de verdad (el comando `enlazar-central` exige que el central
+atienda por `https://`) y, por lo tanto, ver su sincronización. La pantalla de estado de las sucursales, conservar la
+sesión al recargar y que el central sirva el portal por sí mismo están en pull requests sin fusionar.
