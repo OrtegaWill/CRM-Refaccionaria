@@ -12,7 +12,8 @@ namespace Plataforma.Compras.Aplicacion.Sincronizacion;
 /// <summary>
 /// Línea base y conciliación de COM (SPEC-SYN-002 §7.2, §8.6 y §8.10; IT-662, DEC-274), con el patrón de <c>ExportadorDeLineaBaseDeCaja</c>. <c>ExportarAsync</c> (sucursal) lee por la
 /// conexión de la operación (la lectura consistente que abre SYN) y entrega, en bloques y en orden de carga, el producto por proveedor de la empresa y las tablas de
-/// <see cref="TablasDeComprasReplicadas.Todas"/> de la sucursal, cada una por fecha de alta (una corrección después de lo que corrige). <c>CargarAsync</c> (central) solo inserta lo
+/// <see cref="TablasDeComprasReplicadas.Todas"/> de la sucursal; de las recepciones y sus líneas, primero las originales y después las correcciones (solo se corrige una recepción
+/// original, así que dos pasadas bastan). <c>CargarAsync</c> (central) solo inserta lo
 /// que falta: repetir un bloque no cambia nada. Única excepción: una línea de compra ya copiada por un evento con <c>producto_proveedor_id</c> nulo lo recibe (D2). Un bloque con una
 /// fila o una referencia de otra empresa o sucursal, o sin su padre, o que rompe una llave (el folio de un documento del proveedor que ya tiene otra sucursal, D3), se rechaza
 /// completo (lanza, y SYN revierte).
@@ -62,10 +63,16 @@ public sealed class ExportadorDeLineaBaseDeCompras(ComandosSql sql, ISucursales 
         var numero = 0;
         foreach (var tabla in Tablas)
         {
-            await foreach (var filas in LeerAsync(tabla, empresaId, sucursalId, cancelacion))
+            // Una corrección apunta a la recepción (y a la línea) que corrige: las originales van primero.
+            var propia = tabla.Nombre switch { "com_recepcion" => "corrige_a_id", "com_recepcion_linea" => "recepcion_linea_origen_id", _ => null };
+            string[] pasadas = propia is null ? [string.Empty] : [$" AND t.{propia} IS NULL", $" AND t.{propia} IS NOT NULL"];
+            foreach (var pasada in pasadas)
             {
-                var contenido = new JsonObject { ["formato"] = Formato, ["tabla"] = tabla.Nombre, ["filas"] = new JsonArray([.. filas]) };
-                yield return new BloqueDeLineaBase(Modulo, ++numero, contenido.ToJsonString());
+                await foreach (var filas in LeerAsync(tabla, pasada, empresaId, sucursalId, cancelacion))
+                {
+                    var contenido = new JsonObject { ["formato"] = Formato, ["tabla"] = tabla.Nombre, ["filas"] = new JsonArray([.. filas]) };
+                    yield return new BloqueDeLineaBase(Modulo, ++numero, contenido.ToJsonString());
+                }
             }
         }
     }
@@ -276,9 +283,9 @@ public sealed class ExportadorDeLineaBaseDeCompras(ComandosSql sql, ISucursales 
 
     private static InvalidOperationException Rechazo(string motivo) => new("com.linea_base.rechazada: " + motivo + ".");
 
-    /// <summary>Las filas en bloques, por fecha de alta e identificador (una corrección va después de lo que corrige; el orden es estable).</summary>
+    /// <summary>Las filas en bloques, por fecha de alta e identificador (el orden es estable).</summary>
     private async IAsyncEnumerable<IReadOnlyList<JsonObject>> LeerAsync(
-        TablaBase tabla, Guid empresaId, Guid sucursalId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+        TablaBase tabla, string pasada, Guid empresaId, Guid sucursalId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
         var columnas = tabla.Tabla.Columnas;
         var lista = string.Join(", ", columnas.Select(c => "t." + c.Nombre));
@@ -287,7 +294,7 @@ public sealed class ExportadorDeLineaBaseDeCompras(ComandosSql sql, ISucursales 
         while (true)
         {
             var filas = await sql.ListarAsync(
-                $"SELECT {lista}, t.creado_en, t.id FROM {tabla.Nombre} t WHERE t.empresa_id = @e{deSucursal}"
+                $"SELECT {lista}, t.creado_en, t.id FROM {tabla.Nombre} t WHERE t.empresa_id = @e{deSucursal}{pasada}"
                 + (desde is null ? string.Empty : " AND (t.creado_en > @c OR (t.creado_en = @c AND t.id > @k))")
                 + " ORDER BY t.creado_en, t.id LIMIT " + FilasPorBloque.ToString(CultureInfo.InvariantCulture),
                 l => (Fila: Fila(tabla.Tabla, l), En: l.GetDateTime(columnas.Length), Id: l.GetGuid(columnas.Length + 1)),
