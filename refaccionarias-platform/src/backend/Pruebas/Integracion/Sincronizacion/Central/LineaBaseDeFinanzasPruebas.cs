@@ -124,13 +124,13 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
     private static void AssertTotalesIguales(TotalesDeModulo sucursal, TotalesDeModulo central) =>
         Assert.Empty(ComparadorDeTotales.Comparar("fin", sucursal.Totales, central.Totales));
 
-    private sealed record Operado(EscenarioDeSesion E, string Admin, string Supervisor, string MotivoAbono, string Ana, Guid Documento1, Guid DocumentoNorte, Guid PagoVigente) : IDisposable
+    private sealed record Operado(EscenarioDeSesion E, string Admin, string Supervisor, string MotivoAbono, string Ana, Guid Documento1, Guid Documento3, Guid DocumentoNorte) : IDisposable
     {
         public void Dispose() => E.Dispose();
     }
 
     /// <summary>
-    /// En S1: línea de Ana, dos ventas a crédito, un abono revertido y otro con excedente a saldo a favor; por pagar: dos documentos, un pago revertido y otro vigente, y un saldo a favor
+    /// En S1: línea de Ana, dos ventas a crédito, un abono revertido, otro con excedente a saldo a favor y una tercera venta, abierta; por pagar: dos documentos, un pago revertido y otro vigente, y un saldo a favor
     /// del proveedor aplicado. En S2: una venta a crédito, su abono y un documento por pagar.
     /// </summary>
     private async Task<Operado> OperarAsync()
@@ -157,6 +157,7 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.True(reversa.EsCorrecto, reversa.Error?.Codigo);
         var segundo = await e.AbonarAsync(admin, ana, 1_600.11m, excedente: ExcedenteDeAbono.SaldoFavor);
         Assert.True(segundo.EsCorrecto, segundo.Error?.Codigo);
+        var d3 = await e.VentaConFolioAsync(admin, ana, 333.17m, 3);
 
         // Por pagar.
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio 660");
@@ -185,7 +186,7 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
         var enNorte = await e.VentaConFolioAsync(norte, ana, 250.19m, 1);
         var abonoNorte = await e.AbonarAsync(norte, ana, 100.03m, aplicaciones: [new AplicacionDeAbonoSolicitada(enNorte.DocumentoPorCobrarId, 100.03m)]);
         Assert.True(abonoNorte.EsCorrecto, abonoNorte.Error?.Codigo);
-        return new Operado(e, admin, supervisor, motivoAbono, ana, d1.DocumentoPorCobrarId, enNorte.DocumentoPorCobrarId, Guid.Parse(vigente.Propiedad("id")!));
+        return new Operado(e, admin, supervisor, motivoAbono, ana, d1.DocumentoPorCobrarId, d3.DocumentoPorCobrarId, enNorte.DocumentoPorCobrarId);
     }
 
     [Fact(Timeout = 400_000)]
@@ -206,8 +207,8 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
 
         Assert.Equal(Enumerable.Range(1, b1.Count), b1.Select(b => b.Numero));
         Assert.All(b1.Concat(b2), b => Assert.Equal("fin", b.Modulo));
-        Assert.Equal(Tablas, b1.Select(TablaDe).Distinct());
-        Assert.Equal(503, b1.Where(b => TablaDe(b) == "fin_documento_cobrar").Sum(b => JsonElement.Parse(b.Contenido).GetProperty("filas").GetArrayLength()));
+        Assert.Equal(Tablas.Where(t => t != "fin_saldo_favor_aplicacion"), b1.Select(TablaDe).Distinct());
+        Assert.Equal(504, b1.Where(b => TablaDe(b) == "fin_documento_cobrar").Sum(b => JsonElement.Parse(b.Contenido).GetProperty("filas").GetArrayLength()));
 
         // Las filas del libro que compensan van en un bloque posterior al de sus originales.
         foreach (var tabla in new[] { "fin_abono_aplicacion", "fin_pago_proveedor_aplicacion" })
@@ -219,7 +220,7 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
 
         // Nada de la otra sucursal en las tablas de sucursal; las de la empresa (línea, saldo a favor) viajan con las dos.
         Assert.All(b1, b => Assert.DoesNotContain(o.DocumentoNorte.ToString(), b.Contenido, StringComparison.Ordinal));
-        Assert.Equal(["fin_linea_credito", "fin_documento_cobrar", "fin_saldo_favor", "fin_abono", "fin_abono_aplicacion", "fin_saldo_favor_aplicacion"], b2.Select(TablaDe).Distinct());
+        Assert.Equal(["fin_linea_credito", "fin_documento_cobrar", "fin_saldo_favor", "fin_abono", "fin_abono_aplicacion"], b2.Select(TablaDe).Distinct());
 
         // Ninguna columna se queda atrás: cada bloque trae exactamente las columnas no calculadas de su tabla.
         foreach (var bloque in b1.Where(b => b.Numero == 1 || TablaDe(b) != TablaDe(b1[b.Numero - 2])))
@@ -266,7 +267,6 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
         var lineas = De("fin_linea_credito");
         var documentos = De("fin_documento_cobrar");
         var saldos = De("fin_saldo_favor");
-        var abonos = De("fin_abono");
         var aplicaciones = De("fin_abono_aplicacion");
         var pagar = De("fin_documento_pagar");
         var favorProveedor = De("fin_saldo_favor_proveedor");
@@ -275,15 +275,17 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
         async Task RechazaAsync(IEnumerable<BloqueDeLineaBase> carga, ContextoDeCarga contexto, string motivo)
         {
             var antes = await FotoAsync(e);
-            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarAsync(e, carga, contexto));
+            var excepcion = await Record.ExceptionAsync(() => CargarAsync(e, carga, contexto));
+            Assert.True(excepcion is InvalidOperationException, $"{string.Join(",", carga.Select(TablaDe))} {contexto.SucursalId}: {motivo}; {excepcion}");
+            var error = (InvalidOperationException)excepcion;
             Assert.StartsWith("fin.linea_base.rechazada", error.Message, StringComparison.Ordinal);
             Assert.Contains(motivo, error.Message, StringComparison.Ordinal);
             Assert.Equal(antes, await FotoAsync(e), new ComparadorDeFotos());
         }
 
-        // El libro no entra antes que su documento, ni el abono antes que su saldo a favor, ni la aplicación del proveedor antes que su saldo.
-        await RechazaAsync([lineas, documentos, aplicaciones], Contexto(S1), "no se ha cargado");
-        await RechazaAsync([lineas, abonos], Contexto(S1), "no se ha cargado");
+        // El libro no entra antes que su documento, ni la aplicación del proveedor antes que su saldo.
+        await RechazaAsync([lineas, aplicaciones], Contexto(S1), "no se ha cargado");
+        await RechazaAsync([De("fin_pago_proveedor_aplicacion")], Contexto(S1), "no se ha cargado");
         await RechazaAsync([pagar, aplicacionesProveedor], Contexto(S1), "no se ha cargado");
 
         // Mutación 2: el bloque de S1 lo sube S2, o es de otra empresa; o trae una sola fila de S2.
@@ -326,7 +328,7 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
         var delDia = await DelDiaAsync(e, S1, dia);
         Assert.Equal("fin", delDia.Modulo);
         Assert.Equal(
-            (2m, 1_517.66m, 2m, 1_900.36m, 2m, 1_740.54m, 2m, 1_000.18m),
+            (3m, 1_850.83m, 2m, 1_900.36m, 2m, 1_740.54m, 2m, 1_000.18m),
             (delDia.Totales["documentosPorCobrar"], delDia.Totales["importeDocumentosPorCobrar"], delDia.Totales["abonos"], delDia.Totales["importeAbonos"],
                 delDia.Totales["documentosPorPagar"], delDia.Totales["importeDocumentosPorPagar"], delDia.Totales["pagosProveedor"], delDia.Totales["importePagosProveedor"]));
         Assert.Single(delDia.Totales, t => t.Key.StartsWith("importePagosProveedor.", StringComparison.Ordinal) && t.Value == 1_000.18m);
@@ -346,11 +348,11 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
         AssertTotalesIguales(todo, await CargarAsync(e, b1, Contexto(S1)));
         var abono = await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM fin_abono WHERE sucursal_id = {Gu(S1)} AND estado <> 'revertido' LIMIT 1");
         await e.EjecutarAsync($"SET FOREIGN_KEY_CHECKS = 0; DELETE FROM fin_abono WHERE id = {Gu(abono)}; SET FOREIGN_KEY_CHECKS = 1;");
-        await e.EjecutarAsync($"UPDATE fin_documento_cobrar SET saldo = saldo - 0.01 WHERE id = {Gu(o.Documento1)}");
+        await e.EjecutarAsync($"UPDATE fin_documento_cobrar SET saldo = saldo + 0.01 WHERE id = {Gu(o.Documento1)}");
         Assert.Contains(ComparadorDeTotales.Comparar("fin", delDia.Totales, (await DelDiaAsync(e, S1, dia)).Totales), d => d.Total == "importeAbonos");
         var historial = ComparadorDeTotales.Comparar("fin", todo.Totales, (await CargarAsync(e, b1.Where(b => TablaDe(b) == "fin_linea_credito"), Contexto(S1))).Totales);
         Assert.Contains(historial, d => d.Total == "filas.fin_abono");
-        Assert.Contains(historial, d => d.Total == "saldo.fin_documento_cobrar" && d.Sucursal - d.Central == 0.01m);
+        Assert.Contains(historial, d => d.Total == "saldo.fin_documento_cobrar" && d.Central - d.Sucursal == 0.01m);
     }
 
     [Fact(Timeout = 400_000)]
@@ -364,7 +366,7 @@ public sealed class LineaBaseDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDe
 
         // Después del corte: un abono sobre el documento anterior y su reversa.
         e.Reloj.Avanzar(TimeSpan.FromMinutes(5));
-        var abono = await e.AbonarAsync(o.Admin, o.Ana, 41.07m, aplicaciones: [new AplicacionDeAbonoSolicitada(o.Documento1, 41.07m)]);
+        var abono = await e.AbonarAsync(o.Admin, o.Ana, 41.07m, aplicaciones: [new AplicacionDeAbonoSolicitada(o.Documento3, 41.07m)]);
         Assert.True(abono.EsCorrecto, abono.Error?.Codigo);
         e.Reloj.Avanzar(TimeSpan.FromMinutes(5));
         var reversa = await e.ReversaAutorizadaAsync(o.Admin, o.Supervisor, abono.Valor.Id, o.MotivoAbono);
