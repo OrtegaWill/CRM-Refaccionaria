@@ -100,16 +100,22 @@ public sealed class LicenciaPasoCuatroPruebas
     }
 
     [Fact]
-    public void BR_IT599_D4_la_revocacion_es_una_licencia_mayor_con_los_derechos_vencidos_y_deja_las_pcs_en_su_suma_sin_crecer_IT685_D1()
+    public void BR_IT599_D4_la_revocacion_es_una_licencia_mayor_con_los_derechos_ya_vencidos_al_emitirse_y_deja_las_pcs_en_0_sin_reponer_IT685()
     {
         var hoy = new DateOnly(2027, 1, 10);
         var anterior = Licencia(7, Pcs(5, new DateOnly(2026, 12, 15), null), Modulo("tal", new DateOnly(2026, 12, 15), null));
-        var revocacion = Licencia(8, Pcs(5, new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 31)), Modulo("tal", new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 31)));
+        var emitida = new DateTimeOffset(2027, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var revocacion = new Licencia(
+            1, Guid.NewGuid(), 8, null, Org, emitida, emitida,
+            [Pcs(5, new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 31)), Modulo("tal", new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 31))], string.Empty);
 
         var efectivos = new DerechosEfectivos(revocacion, 15, SinDependencias, anterior);
 
-        Assert.Equal(5, Assert.Single(efectivos.Topes("pcs", Lugar, hoy)).Tope);
-        Assert.False(efectivos.PuedeAgregar("pcs", Lugar, hoy, _ => 5).Puede);
+        // §9.6: efecto de vencida, nunca más; sin reposición (decisión del coordinador, IT-685 ciclo 1).
+        var tope = Assert.Single(efectivos.Topes("pcs", Lugar, hoy));
+        Assert.Equal(0, tope.Tope);
+        Assert.False(tope.SoloReponer);
+        Assert.False(efectivos.PuedeAgregar("pcs", Lugar, hoy, _ => 0, repone: true).Puede);
         Assert.False(efectivos.ModuloContratado("tal", Lugar, hoy));
     }
 }

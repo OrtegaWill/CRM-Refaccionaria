@@ -166,10 +166,12 @@ public static class ErroresCore
     /// 422: agregar uno más pasaría el tope contratado (SPEC-SYN-004 §5.1, §7 y §8; IT-685). El detalle lleva <c>codigo</c>, <c>tope</c>, <c>usado</c> y
     /// <c>contacto</c> (vacío si la licencia no lo trae). Nada se apaga: solo se niega el alta.
     /// </summary>
-    public static ErrorRegla LicenciaTopeAlcanzado(string codigo, int tope, int usado, string? contacto) =>
+    public static ErrorRegla LicenciaTopeAlcanzado(string codigo, int tope, int usado, string? contacto, bool soloReponer = false) =>
         new(
             CodigoLicenciaTopeAlcanzado,
-            $"Se alcanzó el tope de «{codigo}» de la licencia ({usado} de {tope}); no se agregan más. Lo que ya existe sigue operando (SPEC-SYN-004 §7).",
+            soloReponer && usado < tope
+                ? $"El derecho de «{codigo}» de la licencia venció: solo se repone una que se revocó, no se agregan más ({usado} de {tope}) (SPEC-SYN-004 §7)."
+                : $"Se alcanzó el tope de «{codigo}» de la licencia ({usado} de {tope}); no se agregan más. Lo que ya existe sigue operando (SPEC-SYN-004 §7).",
             [
                 new DetalleError("codigo", codigo),
                 new DetalleError("tope", tope.ToString(System.Globalization.CultureInfo.InvariantCulture)),

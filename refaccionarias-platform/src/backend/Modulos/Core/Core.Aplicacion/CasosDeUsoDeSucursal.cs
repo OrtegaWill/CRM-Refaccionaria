@@ -41,7 +41,7 @@ public sealed class CrearSucursal(
                 }
 
                 // IT-685 (SPEC-SYN-004 §8): el tope de sucursales se consulta antes de insertar, en esta transacción.
-                var cabe = await licencias.PuedeAgregarAsync(CodigosDeTope.Sucursales, new LugarDelAlta(organizacionId, empresaId, null), ct);
+                var cabe = await licencias.PuedeAgregarAsync(CodigosDeTope.Sucursales, new LugarDelAlta(organizacionId, empresaId, null), repone: false, ct);
                 if (!cabe.EsCorrecto)
                 {
                     return Resultado.Fallo<SucursalDto>(cabe.Error!);

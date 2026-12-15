@@ -135,17 +135,20 @@ public sealed class LicenciaDerechosPruebas
     }
 
     [Fact]
-    public void CP_SYN_101_IT685_D1_un_tope_de_pcs_todo_vencido_conserva_su_suma_para_reponer_sin_crecer()
+    public void CP_SYN_101_IT685_D1_un_tope_de_pcs_vencido_solo_deja_reponer_una_revocada_sin_pasar_su_suma()
     {
+        // La licencia se emitió antes de que vencieran: es una renta que venció, no una revocación.
         var vencido = Con(Limite("pcs", 5, De(SucursalA), FinDeMes), Limite("pcs", 2, De(SucursalA), FinDeMes, gracia: 3));
         var despues = FinDeMes.AddDays(10);
 
-        Assert.Equal([new TopeAplicable(De(SucursalA), 7)], vencido.Topes("pcs", EnA, despues));
-        Assert.True(vencido.PuedeAgregar("pcs", EnA, despues, _ => 6).Puede);
-        Assert.Equal(new DecisionDeTope(false, De(SucursalA), 7, 7), vencido.PuedeAgregar("pcs", EnA, despues, _ => 7));
+        Assert.Equal([new TopeAplicable(De(SucursalA), 7, SoloReponer: true)], vencido.Topes("pcs", EnA, despues));
+        Assert.Equal(new DecisionDeTope(false, De(SucursalA), 7, 6, SoloReponer: true), vencido.PuedeAgregar("pcs", EnA, despues, _ => 6));
+        Assert.True(vencido.PuedeAgregar("pcs", EnA, despues, _ => 6, repone: true).Puede);
+        Assert.Equal(new DecisionDeTope(false, De(SucursalA), 7, 7, SoloReponer: true), vencido.PuedeAgregar("pcs", EnA, despues, _ => 7, repone: true));
 
-        // En gracia sigue siendo activo: la suma de los activos, como siempre.
+        // En gracia sigue siendo activo: la suma de los activos, como siempre, y se puede crecer hasta ella.
         Assert.Equal([new TopeAplicable(De(SucursalA), 2)], vencido.Topes("pcs", EnA, FinDeMes.AddDays(2)));
+        Assert.True(vencido.PuedeAgregar("pcs", EnA, FinDeMes.AddDays(2), _ => 1).Puede);
     }
 
     [Fact]

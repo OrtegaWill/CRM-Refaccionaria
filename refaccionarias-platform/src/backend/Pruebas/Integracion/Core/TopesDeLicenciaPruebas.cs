@@ -74,10 +74,10 @@ public sealed class TopesDeLicenciaPruebas(MySqlDesechable mysql) : PruebaDeInte
         "{\"documento\":\"" + Base64Url.EncodeToString(datos) + "\",\"firma\":\""
         + Base64Url.EncodeToString(llave.SignData(datos, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)) + "\"}";
 
-    private string Archivo(long numero, params string[] derechos)
+    private string Archivo(long numero, string emitida, params string[] derechos)
     {
         var documento = "{\"formato\":1,\"licenciaId\":\"" + Guid.NewGuid() + "\",\"numero\":" + numero + ",\"organizacionId\":\"" + Org
-            + "\",\"emitidaEn\":\"2026-11-30T00:00:00Z\",\"horaDeEmision\":\"2026-11-30T00:00:00Z\",\"derechos\":[" + string.Join(",", derechos)
+            + "\",\"emitidaEn\":\"" + emitida + "T00:00:00Z\",\"horaDeEmision\":\"" + emitida + "T00:00:00Z\",\"derechos\":[" + string.Join(",", derechos)
             + "],\"contacto\":\"Soporte ficticio 685\"}";
         var llave = Firmado(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
         {
@@ -90,11 +90,14 @@ public sealed class TopesDeLicenciaPruebas(MySqlDesechable mysql) : PruebaDeInte
         return Firmado(Encoding.UTF8.GetBytes(documento), _emisora)[..^1] + ",\"emision\":" + llave + "}";
     }
 
-    private async Task InstalarAsync(EscenarioDeSesion e, string admin, long numero, params string[] derechos)
+    private Task InstalarAsync(EscenarioDeSesion e, string admin, long numero, params string[] derechos) =>
+        InstalarEmitidaAsync(e, admin, numero, "2026-11-30", derechos);
+
+    private async Task InstalarEmitidaAsync(EscenarioDeSesion e, string admin, long numero, string emitida, params string[] derechos)
     {
         using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/core/licencia")
         {
-            Content = new StringContent(Archivo(numero, derechos), Encoding.UTF8, "application/json"),
+            Content = new StringContent(Archivo(numero, emitida, derechos), Encoding.UTF8, "application/json"),
         };
         peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
         peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + admin);
@@ -197,15 +200,35 @@ public sealed class TopesDeLicenciaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(Tope, (await e.RegistrarAsync(admin, "Caja cuatro")).Codigo);
         Assert.Equal(3, await e.ContarAsync("syn_dispositivo", "estado = 'activa'"));
 
-        // CP-SYN-101: la renta venció (el 15 de noviembre); se revoca la descompuesta y se repone, pero no se crece.
-        await InstalarAsync(e, admin, 8, PcsEnLaSucursal(2, hasta: "2026-11-15", desde: "2026-10-01"));
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/syn/dispositivos/{await IdDePcAsync(e, "pc-uno")}/revocar", admin)).Estado);
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/syn/dispositivos/{await IdDePcAsync(e, "pc-dos")}/revocar", admin)).Estado);
-        var repuesta = await e.RegistrarAsync(admin, "Caja repuesta");
-        var crecer = await e.RegistrarAsync(admin, "Caja de crecer");
+        // CP-SYN-101: la renta (emitida el 10, vence el 15 de noviembre) venció con tope 4. Hay lugar en la suma, pero sin una PC revocada no se crece.
+        await InstalarEmitidaAsync(e, admin, 8, "2026-11-10", Derecho("limite", "pcs", 4, "sucursal", EscenarioDeSesion.SucursalId, "2026-10-01", "2026-11-15"));
+        var sinReponer = await e.RegistrarAsync(admin, "Caja de crecer");
+        Assert.Equal(Tope, sinReponer.Codigo);
+        Assert.Equal(3, await PcsEnSucursalAsync(e));
 
+        // Se revoca la descompuesta y se repone; reactivar una suspendida no es reponer.
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/syn/dispositivos/{await IdDePcAsync(e, "pc-uno")}/revocar", admin)).Estado);
+        var repuesta = await e.RegistrarAsync(admin, "Caja repuesta");
         Assert.True(repuesta.Estado == HttpStatusCode.Created, repuesta.Texto);
-        Assert.Equal(Tope, crecer.Codigo);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/syn/dispositivos/{await IdDePcAsync(e, "pc-dos")}/suspender", admin)).Estado);
+        var reactivar = await e.PublicarAsync($"/api/v1/syn/dispositivos/{await IdDePcAsync(e, "pc-dos")}/reactivar", admin);
+        Assert.Equal(Tope, reactivar.Codigo);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT685_una_revocacion_de_licencia_deja_las_pcs_en_0_sin_reponer()
+    {
+        var (e, admin) = await EscenarioAsync();
+        using var _ = e;
+        await SembrarPcAsync(e, "pc-uno", "activa");
+        await SembrarPcAsync(e, "pc-dos", "revocada");
+
+        // §9.6: la revocación llega con los derechos ya vencidos al emitirse (emitida el 30, venció el 15): efecto de vencida, sin reposición.
+        await InstalarAsync(e, admin, 7, Derecho("limite", "pcs", 4, "sucursal", EscenarioDeSesion.SucursalId, "2026-10-01", "2026-11-15"));
+        var r = await e.RegistrarAsync(admin, "Caja repuesta");
+
+        Assert.Equal(Tope, r.Codigo);
+        Assert.Equal("0", Detalle(r)["tope"]);
     }
 
     [Fact(Timeout = 180_000)]
@@ -242,6 +265,33 @@ public sealed class TopesDeLicenciaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(["usuarios", "2", "2"], segundo.Error!.Detalle.Take(3).Select(d => d.Mensaje));
         Assert.Equal(0, await e.ContarAsync("core_asignacion_rol", $"usuario_id = UUID_TO_BIN('{dos.Id}')"));
         Assert.True(otroAlcance.EsCorrecto, otroAlcance.Error?.Mensaje);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT685_reactivar_un_usuario_que_conserva_roles_cuenta_como_agregar()
+    {
+        var (e, admin) = await EscenarioAsync();
+        using var _ = e;
+        var conRol = await e.CrearUsuarioAsync("con-rol-685", alcance: TipoDeAlcance.Sucursal);
+        var sinRol = await e.CrearUsuarioAsync("sin-rol-685", alcance: null);
+        foreach (var id in new[] { conRol.Id, sinRol.Id })
+        {
+            Assert.True((await e.EnOperacionAsync(s => s.GetRequiredService<DesactivarUsuario>().EjecutarAsync(
+                Org, EscenarioDeSesion.EmpresaId, id, OrigenDelCambio.Anonimo, CancellationToken.None))).EsCorrecto);
+        }
+
+        Task<Resultado<UsuarioDto>> ReactivarAsync(Guid id) => e.EnOperacionAsync(s => s.GetRequiredService<ReactivarUsuario>().EjecutarAsync(
+            Org, EscenarioDeSesion.EmpresaId, id, OrigenDelCambio.Anonimo, CancellationToken.None));
+
+        // Cuenta solo el administrador (1): con tope 1, el que conserva su rol no vuelve; el que no tiene rol no cuenta y sí.
+        await InstalarAsync(e, admin, 7, Derecho("limite", "usuarios", 1, "organizacion", Org));
+        var lleno = await ReactivarAsync(conRol.Id);
+        Assert.Equal(Tope, lleno.Error?.Codigo);
+        Assert.Equal(1, await e.ContarAsync("core_usuario", $"id = UUID_TO_BIN('{conRol.Id}') AND estado = 'desactivado'"));
+        Assert.True((await ReactivarAsync(sinRol.Id)).EsCorrecto);
+
+        await InstalarAsync(e, admin, 8, Derecho("limite", "usuarios", 2, "organizacion", Org));
+        Assert.True((await ReactivarAsync(conRol.Id)).EsCorrecto);
     }
 
     [Fact(Timeout = 180_000)]

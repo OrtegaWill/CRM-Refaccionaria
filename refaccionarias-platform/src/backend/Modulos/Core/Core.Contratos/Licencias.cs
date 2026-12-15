@@ -35,9 +35,10 @@ public interface ILicencias
     /// <summary>
     /// ¿Cabe uno más del código (<see cref="CodigosDeTope"/>) en el lugar? Si hay tope, toma la fila de la organización (<c>FOR UPDATE</c>) antes de
     /// contar, así dos altas a la vez se turnan (§10). Fallo: 422 <c>core.licencia.tope_alcanzado</c> con <c>codigo</c>, <c>tope</c>, <c>usado</c> y
-    /// <c>contacto</c> en el detalle.
+    /// <c>contacto</c> en el detalle. <paramref name="repone"/>: lo que se agrega sustituye a una PC revocada del mismo lugar; con el derecho vencido
+    /// es lo único que se permite, sin pasar la suma vencida (§4 principio 4, §7; IT-685, D1).
     /// </summary>
-    Task<Resultado> PuedeAgregarAsync(string codigo, LugarDelAlta lugar, CancellationToken cancelacion);
+    Task<Resultado> PuedeAgregarAsync(string codigo, LugarDelAlta lugar, bool repone, CancellationToken cancelacion);
 
     /// <summary>¿El módulo está contratado en el lugar? Fallo: 422 <c>core.licencia.modulo_no_contratado</c>.</summary>
     Task<Resultado> ModuloContratadoAsync(string modulo, LugarDelAlta lugar, CancellationToken cancelacion);

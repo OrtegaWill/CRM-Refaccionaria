@@ -82,11 +82,11 @@ public sealed partial class TopesDeLicencia(
 {
     private sealed record Evaluacion(Licencia Licencia, DerechosEfectivos Efectivos, DateOnly Hoy);
 
-    public Task<Resultado> PuedeAgregarAsync(string codigo, LugarDelAlta lugar, CancellationToken cancelacion)
+    public Task<Resultado> PuedeAgregarAsync(string codigo, LugarDelAlta lugar, bool repone, CancellationToken cancelacion)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
         ArgumentNullException.ThrowIfNull(lugar);
-        return DecidirAsync(codigo, lugar.OrganizacionId, () => Task.FromResult<IReadOnlyList<LugarDelAlta>>([lugar]), null, cancelacion);
+        return DecidirAsync(codigo, lugar.OrganizacionId, () => Task.FromResult<IReadOnlyList<LugarDelAlta>>([lugar]), null, repone, cancelacion);
     }
 
     /// <summary>
@@ -98,19 +98,54 @@ public sealed partial class TopesDeLicencia(
         DecidirAsync(
             CodigosDeTope.Usuarios,
             organizacionId,
+            async () => sucursalId is { } sucursal
+                ? [new LugarDelAlta(organizacionId, empresaId, sucursal)]
+                : await LugaresDeEmpresaAsync(organizacionId, empresaId, cancelacion),
+            usuarioId,
+            repone: false,
+            cancelacion);
+
+    /// <summary>
+    /// Reactivar a un usuario desactivado que conserva roles lo vuelve a contar (§5.3; IT-685, ciclo 1): en cada alcance de sus asignaciones, como si
+    /// las recibiera de nuevo. Sin asignaciones no cuenta y no se limita.
+    /// </summary>
+    public Task<Resultado> PuedeReactivarUsuarioAsync(Guid usuarioId, Guid organizacionId, CancellationToken cancelacion) =>
+        DecidirAsync(
+            CodigosDeTope.Usuarios,
+            organizacionId,
             async () =>
             {
-                if (sucursalId is { } sucursal)
+                var asignaciones = await sql.ListarAsync(
+                    "SELECT a.tipo_alcance, a.alcance_id, s.empresa_id FROM core_asignacion_rol a LEFT JOIN core_sucursal s ON a.tipo_alcance = 'sucursal' AND s.id = a.alcance_id "
+                    + "WHERE a.usuario_id = @u ORDER BY a.tipo_alcance, a.alcance_id",
+                    l => (Tipo: l.GetString(0), Id: l.GetGuid(1), Empresa: ComandosSql.GuidONulo(l, 2)), cancelacion, ("@u", usuarioId));
+                var lugares = new List<LugarDelAlta>();
+                foreach (var (tipo, id, empresa) in asignaciones)
                 {
-                    return [new LugarDelAlta(organizacionId, empresaId, sucursal)];
+                    switch (tipo)
+                    {
+                        case "sucursal" when empresa is { } deLaSucursal:
+                            lugares.Add(new LugarDelAlta(organizacionId, deLaSucursal, id));
+                            break;
+                        case "empresa":
+                            lugares.AddRange(await LugaresDeEmpresaAsync(organizacionId, id, cancelacion));
+                            break;
+                        case "organizacion":
+                            lugares.Add(new LugarDelAlta(organizacionId, null, null));
+                            foreach (var deLaOrganizacion in await sql.ListarAsync(
+                                "SELECT id FROM core_empresa WHERE organizacion_id = @o ORDER BY id", l => l.GetGuid(0), cancelacion, ("@o", organizacionId)))
+                            {
+                                lugares.AddRange(await LugaresDeEmpresaAsync(organizacionId, deLaOrganizacion, cancelacion));
+                            }
+
+                            break;
+                    }
                 }
 
-                var deLaEmpresa = await sql.ListarAsync(
-                    "SELECT s.id FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE e.organizacion_id = @o AND s.empresa_id = @e ORDER BY s.id",
-                    l => l.GetGuid(0), cancelacion, ("@o", organizacionId), ("@e", empresaId));
-                return [new LugarDelAlta(organizacionId, empresaId, null), .. deLaEmpresa.Select(s => new LugarDelAlta(organizacionId, empresaId, s))];
+                return lugares.Distinct().ToList();
             },
             usuarioId,
+            repone: false,
             cancelacion);
 
     public async Task<Resultado> ModuloContratadoAsync(string modulo, LugarDelAlta lugar, CancellationToken cancelacion)
@@ -157,8 +192,17 @@ public sealed partial class TopesDeLicencia(
         return true;
     }
 
+    // La empresa y cada una de sus sucursales.
+    private async Task<IReadOnlyList<LugarDelAlta>> LugaresDeEmpresaAsync(Guid organizacionId, Guid empresaId, CancellationToken ct)
+    {
+        var deLaEmpresa = await sql.ListarAsync(
+            "SELECT s.id FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE e.organizacion_id = @o AND s.empresa_id = @e ORDER BY s.id",
+            l => l.GetGuid(0), ct, ("@o", organizacionId), ("@e", empresaId));
+        return [new LugarDelAlta(organizacionId, empresaId, null), .. deLaEmpresa.Select(s => new LugarDelAlta(organizacionId, empresaId, s))];
+    }
+
     private async Task<Resultado> DecidirAsync(
-        string codigo, Guid organizacion, Func<Task<IReadOnlyList<LugarDelAlta>>> lugaresDelAlta, Guid? usuario, CancellationToken ct)
+        string codigo, Guid organizacion, Func<Task<IReadOnlyList<LugarDelAlta>>> lugaresDelAlta, Guid? usuario, bool repone, CancellationToken ct)
     {
         try
         {
@@ -192,10 +236,11 @@ public sealed partial class TopesDeLicencia(
 
             foreach (var lugar in lugares)
             {
-                var decision = evaluacion.Efectivos.PuedeAgregar(codigo, Dominio(lugar), evaluacion.Hoy, a => usados.GetValueOrDefault(a));
+                var decision = evaluacion.Efectivos.PuedeAgregar(codigo, Dominio(lugar), evaluacion.Hoy, a => usados.GetValueOrDefault(a), repone);
                 if (!decision.Puede)
                 {
-                    return Resultado.Fallo(ErroresCore.LicenciaTopeAlcanzado(codigo, decision.Tope ?? 0, decision.Usado ?? 0, evaluacion.Licencia.Contacto));
+                    return Resultado.Fallo(ErroresCore.LicenciaTopeAlcanzado(
+                        codigo, decision.Tope ?? 0, decision.Usado ?? 0, evaluacion.Licencia.Contacto, decision.SoloReponer));
                 }
             }
 

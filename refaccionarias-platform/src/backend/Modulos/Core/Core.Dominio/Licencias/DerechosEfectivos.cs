@@ -13,11 +13,14 @@ public enum EstadoDeDerecho
 /// <summary>El lugar donde se quiere agregar algo o usar un módulo. Empresa y sucursal salen de la sesión, no del cliente.</summary>
 public sealed record LugarDeLicencia(Guid OrganizacionId, Guid? EmpresaId, Guid? SucursalId);
 
-/// <summary>Un tope que aplica al lugar: la suma de los derechos activos del mismo código y alcance; nulo es sin tope.</summary>
-public sealed record TopeAplicable(AlcanceDeDerecho Alcance, int? Tope);
+/// <summary>
+/// Un tope que aplica al lugar: la suma de los derechos activos del mismo código y alcance; nulo es sin tope. <see cref="SoloReponer"/>: el derecho
+/// venció y solo se puede reponer (IT-685, D1), no crecer.
+/// </summary>
+public sealed record TopeAplicable(AlcanceDeDerecho Alcance, int? Tope, bool SoloReponer = false);
 
 /// <summary>Si se puede agregar uno más y, si no, qué tope se alcanzó y cuántos hay.</summary>
-public sealed record DecisionDeTope(bool Puede, AlcanceDeDerecho? Alcance, int? Tope, int? Usado)
+public sealed record DecisionDeTope(bool Puede, AlcanceDeDerecho? Alcance, int? Tope, int? Usado, bool SoloReponer = false)
 {
     public static readonly DecisionDeTope Si = new(true, null, null, null);
 }
@@ -151,43 +154,50 @@ public sealed class DerechosEfectivos
         return [.. _licencia.Derechos
             .Where(d => d.Tipo == TipoDeDerecho.Limite && string.Equals(d.Codigo, codigo, StringComparison.Ordinal) && Aplica(d.Alcance, lugar))
             .GroupBy(d => d.Alcance)
-            .Select(g => new TopeAplicable(g.Key, TopeDelGrupo(codigo, g.Key, [.. g], lugar, hoy)))
+            .Select(g => TopeDelGrupo(codigo, g.Key, [.. g], lugar, hoy))
             .OrderBy(t => t.Alcance.Nivel)];
     }
 
     // Sin derechos activos pero con alguno por iniciar, rige el tope de la licencia anterior para ese código y alcance; sin anterior, o si no lo
-    // mencionaba, no se limita (D2). Un grupo sin activos ni por iniciar (todo vencido) queda en 0, salvo el de PCs (IT-685, D1): conserva su
-    // suma, para que se pueda reponer una PC (§4 principio 4, CP-SYN-101) sin crecer. Una revocación tiene el efecto de vencida (§9.6).
-    private int? TopeDelGrupo(string codigo, AlcanceDeDerecho alcance, IReadOnlyList<Derecho> grupo, LugarDeLicencia lugar, DateOnly hoy)
+    // mencionaba, no se limita (D2). Un grupo sin activos ni por iniciar (todo vencido) queda en 0, salvo el de PCs (IT-685, D1, provisional):
+    // conserva su suma marcada «solo reponer» (§4 principio 4, §7 «No, salvo reponer», CP-SYN-101). Una revocación (§9.6: la licencia llega con
+    // derechos que ya estaban vencidos al emitirse) no admite reponer: queda en 0.
+    private TopeAplicable TopeDelGrupo(string codigo, AlcanceDeDerecho alcance, IReadOnlyList<Derecho> grupo, LugarDeLicencia lugar, DateOnly hoy)
     {
         var activos = grupo.Where(d => Activo(d, hoy)).ToList();
         if (activos.Count == 0 && string.Equals(codigo, CodigoDePcs, StringComparison.Ordinal) && grupo.All(d => Estado(d, hoy) == EstadoDeDerecho.Vencido))
         {
-            return Sumar(grupo);
+            return grupo.Any(EmitidoVencido) ? new TopeAplicable(alcance, 0) : new TopeAplicable(alcance, Sumar(grupo), SoloReponer: true);
         }
 
         if (activos.Count > 0 || !grupo.Any(d => Estado(d, hoy) == EstadoDeDerecho.PorIniciar))
         {
-            return Sumar(activos);
+            return new TopeAplicable(alcance, Sumar(activos));
         }
 
-        return Anterior()?.Topes(codigo, lugar, hoy).FirstOrDefault(t => t.Alcance == alcance)?.Tope;
+        return Anterior()?.Topes(codigo, lugar, hoy).FirstOrDefault(t => t.Alcance == alcance) ?? new TopeAplicable(alcance, null);
     }
+
+    // Un derecho que ya había terminado su gracia el día en que se emitió su licencia: así llega una revocación (§9.6; IT-599, D4).
+    private bool EmitidoVencido(Derecho derecho) =>
+        derecho.Hasta is { } hasta && _licencia is { } licencia
+        && hasta.AddDays(derecho.GraciaDias) < DateOnly.FromDateTime(licencia.EmitidaEn.UtcDateTime);
 
     private DerechosEfectivos? Anterior() => _anterior is null ? null : new DerechosEfectivos(_anterior, _diasDeAviso, _requiere);
 
     /// <summary>
     /// ¿Se puede agregar uno más? <paramref name="usado"/> da lo que hoy se cuenta en cada alcance (§5.3); nulo: en ese alcance no se agrega nada
-    /// (lo que se agrega ya cuenta ahí) o no se puede contar, y ese tope no se aplica (IT-685).
+    /// (lo que se agrega ya cuenta ahí) o no se puede contar, y ese tope no se aplica (IT-685). <paramref name="repone"/>: lo que se agrega sustituye a
+    /// una PC revocada; un tope «solo reponer» lo exige además de no pasar la suma (D1).
     /// </summary>
-    public DecisionDeTope PuedeAgregar(string codigo, LugarDeLicencia lugar, DateOnly hoy, Func<AlcanceDeDerecho, int?> usado)
+    public DecisionDeTope PuedeAgregar(string codigo, LugarDeLicencia lugar, DateOnly hoy, Func<AlcanceDeDerecho, int?> usado, bool repone = false)
     {
         ArgumentNullException.ThrowIfNull(usado);
         foreach (var tope in Topes(codigo, lugar, hoy))
         {
-            if (tope.Tope is { } maximo && usado(tope.Alcance) is { } cuenta && cuenta >= maximo)
+            if (tope.Tope is { } maximo && usado(tope.Alcance) is { } cuenta && (cuenta >= maximo || (tope.SoloReponer && !repone)))
             {
-                return new DecisionDeTope(false, tope.Alcance, maximo, cuenta);
+                return new DecisionDeTope(false, tope.Alcance, maximo, cuenta, tope.SoloReponer);
             }
         }
 

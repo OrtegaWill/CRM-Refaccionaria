@@ -11,7 +11,7 @@ namespace Plataforma.Sincronizacion.Aplicacion;
 /// pregunta a la licencia si cabe una PC más en la sucursal (SPEC-SYN-004 §8, IT-685): sin licencia no se limita.
 /// </summary>
 public sealed class RegistrarDispositivo(
-    IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IGeneradorIdentificador identificadores, ILicencias licencias)
+    IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IGeneradorIdentificador identificadores, ILicencias licencias, ComandosSql sql)
 {
     public Task<Resultado<DispositivoDto>> EjecutarAsync(SesionActual sesion, string? nombre, string? tipo, CancellationToken cancelacion)
     {
@@ -37,8 +37,13 @@ public sealed class RegistrarDispositivo(
                     return Resultado.Fallo<DispositivoDto>(ErroresSincronizacion.NombreRepetido());
                 }
 
-                // IT-685: el tope de PCs se consulta antes de insertar (la nueva no se cuenta a sí misma), en esta misma transacción.
-                var cabe = await licencias.PuedeAgregarAsync(CodigosDeTope.Pcs, new LugarDelAlta(sesion.OrganizacionId, sesion.EmpresaId, sesion.SucursalId), ct);
+                // IT-685: el tope de PCs se consulta antes de insertar (la nueva no se cuenta a sí misma), en esta misma transacción. Repone si en la
+                // sucursal hay una PC revocada (D1, provisional: sin historial de reposiciones, basta una); con el derecho vencido es lo único permitido.
+                var repone = await sql.ContarAsync(
+                    "SELECT COUNT(*) FROM syn_dispositivo WHERE empresa_id = @e AND sucursal_id = @s AND estado = 'revocada'", ct,
+                    ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) > 0;
+                var cabe = await licencias.PuedeAgregarAsync(
+                    CodigosDeTope.Pcs, new LugarDelAlta(sesion.OrganizacionId, sesion.EmpresaId, sesion.SucursalId), repone, ct);
                 if (!cabe.EsCorrecto)
                 {
                     return Resultado.Fallo<DispositivoDto>(cabe.Error!);
@@ -245,7 +250,7 @@ public sealed class ReactivarDispositivo(IConexionOperacion operacion, IReposito
     // Solo una suspendida se reactiva; en otro estado responde la transición inválida, sin preguntar a la licencia.
     protected override Task<Resultado> AntesDeAplicarAsync(SesionActual sesion, Dispositivo pc, CancellationToken ct) =>
         pc.Estado == EstadoDePc.Suspendida
-            ? licencias.PuedeAgregarAsync(CodigosDeTope.Pcs, new LugarDelAlta(sesion.OrganizacionId, sesion.EmpresaId, pc.SucursalId), ct)
+            ? licencias.PuedeAgregarAsync(CodigosDeTope.Pcs, new LugarDelAlta(sesion.OrganizacionId, sesion.EmpresaId, pc.SucursalId), repone: false, ct)
             : Task.FromResult(Resultado.Correcto());
 
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora, OrigenDelCambio origen) => pc.Reactivar(ahora, origen);
