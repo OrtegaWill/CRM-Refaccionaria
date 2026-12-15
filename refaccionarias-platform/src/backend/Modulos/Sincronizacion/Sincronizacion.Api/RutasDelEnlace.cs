@@ -59,6 +59,10 @@ public static class RutasDelEnlace
             ConLineaBaseAsync<object>(http, v, t, (i, _) => c.EjecutarAsync(i, desde, limite, ct), ct, leerCuerpo: false));
         grupo.MapPost("/ordenes/{id:guid}/resultado", (Guid id, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, RecibirResultadoDeOrden c, CancellationToken ct) =>
             ConLineaBaseAsync<Plataforma.Core.Contratos.ResultadoDeOrden>(http, v, t, (i, p) => c.EjecutarAsync(i, id, p, ct), ct)).WithMetadata(limite);
+
+        // SYN-02 §8.9 punto 3 (IT-643): lo que la sucursal perdió al restaurar un respaldo. Solo lee, solo de la sucursal del token.
+        grupo.MapGet("/recuperacion", (int? epoca, long? secuencia, int? limite, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, ServirRecuperacion c, CancellationToken ct) =>
+            ConLineaBaseAsync<object>(http, v, t, (i, _) => c.EjecutarAsync(i, epoca, secuencia, limite, ct), ct, leerCuerpo: false));
     }
 
     /// <summary>Tope del cuerpo de una parte de la línea base (descomprimido). Parámetro técnico: los exportadores parten sus bloques por debajo.</summary>
