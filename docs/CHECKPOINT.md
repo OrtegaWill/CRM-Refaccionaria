@@ -1536,3 +1536,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 10:00: el flujo programado «recorridos» falló (ng build sin proyecto desde que hay dos proyectos Angular): arreglo en curso. Fichas 669-671 escritas; en curso 669, 671 y el arreglo; 670 en reserva.
 - 11:00: IT-669 revisada (PASA). En curso 670 y 671. PR abiertos 488, 489, 490.
 - 12:00: IT-670 revisada (PASA, ciclo 2) y subida. En curso 671. Abiertos 488, 489, 490 y el de 670.
+- 13:00: IT-671 revisada (PASA, ciclo 2) y subida; IT-670 con formato corregido (491). Sin programadores activos. Pendiente: fichas nuevas.
