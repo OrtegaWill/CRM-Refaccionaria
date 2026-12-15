@@ -1540,3 +1540,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 14:00: IT-673 revisada (PASA) y subida (493). En curso 672 y 674. PR abiertos 488-493 en la cola de CI.
 - 15:00: IT-674 revisada (PASA); reserva ampliada registrada en estado.md. 22 rutas a pendientes.
 - 16:00: fusionado 488; abierto el PR de IT-658.
+- 17:00: IT-672 revisada (PASA) y subida. Sin programadores activos; PR en cola de CI.
