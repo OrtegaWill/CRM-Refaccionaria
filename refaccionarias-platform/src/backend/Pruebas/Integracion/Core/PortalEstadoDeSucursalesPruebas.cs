@@ -46,7 +46,9 @@ public sealed class PortalEstadoDeSucursalesPruebas(MySqlDesechable mysql) : Pru
         {
             $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('{OrganizacionB}'), 'Organización Ficticia', UTC_TIMESTAMP(3))",
             $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES (UUID_TO_BIN('{EmpresaB}'), UUID_TO_BIN('{OrganizacionB}'), 'Empresa Ficticia Uno', 'EMP1', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))",
-            $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (UUID_TO_BIN('{SucursalB}'), UUID_TO_BIN('{EmpresaB}'), 'S1', 'Sucursal Uno', UTC_TIMESTAMP(3))",
+            $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (UUID_TO_BIN('{SucursalB}'), UUID_TO_BIN('{EmpresaB}'), 'S1', 'Ajena Ficticia', UTC_TIMESTAMP(3))",
+            $"UPDATE core_sucursal SET nombre = 'Norte Ficticia' WHERE id = UUID_TO_BIN('{SucursalA}')",
+            $"UPDATE core_sucursal SET nombre = 'Sur Ficticia' WHERE id = UUID_TO_BIN('{OtraSucursalA}')",
         })
         {
             _ = await c.EjecutarSqlAsync(sql);
@@ -110,6 +112,18 @@ public sealed class PortalEstadoDeSucursalesPruebas(MySqlDesechable mysql) : Pru
 
     private static string Estado(JsonElement e) => e.GetProperty("estado").GetString()!;
 
+    private static List<string> Nombres(JsonElement lista) =>
+        [.. lista.GetProperty("elementos").EnumerateArray().Select(e => e.GetProperty("nombre").GetString()!).Order(StringComparer.Ordinal)];
+
+    /// <summary>Un rechazo no lleva el nombre de ninguna sucursal.</summary>
+    private static void SinNombres(JsonElement cuerpo)
+    {
+        foreach (var nombre in new[] { "Norte Ficticia", "Sur Ficticia", "Ajena Ficticia" })
+        {
+            Assert.DoesNotContain(nombre, cuerpo.GetRawText(), StringComparison.Ordinal);
+        }
+    }
+
     [Fact(Timeout = 300_000)]
     public async Task IT623_estados_por_prioridad_y_lo_no_informado_va_nulo()
     {
@@ -120,6 +134,7 @@ public sealed class PortalEstadoDeSucursalesPruebas(MySqlDesechable mysql) : Pru
         var sin = await EstadoAsync(n, SucursalA);
         Assert.Equal("sinEnlace", Estado(sin));
         Assert.Equal(SucursalA.ToString(), sin.GetProperty("sucursalId").GetString());
+        Assert.Equal("Norte Ficticia", sin.GetProperty("nombre").GetString());
         foreach (var campo in new[] { "enlace", "ultimaLlamada", "version", "pendientes", "disco", "respaldo", "desfaseSegundos", "alerta", "aplicadoHasta" })
         {
             Assert.Equal(JsonValueKind.Null, sin.GetProperty(campo).ValueKind);
@@ -202,7 +217,10 @@ public sealed class PortalEstadoDeSucursalesPruebas(MySqlDesechable mysql) : Pru
         var ajena = await b.EnviarAsync("GET", $"/sucursales/{SucursalA}/estado");
         Assert.Equal(HttpStatusCode.NotFound, ajena.Estado);
         Assert.Equal("core.no_existe", CodigoDeError(ajena));
-        var deB = (await b.EnviarAsync("GET", "/sucursales/estado")).Cuerpo.GetProperty("elementos").EnumerateArray().Select(e => e.GetProperty("sucursalId").GetString()).ToList();
+        SinNombres(ajena.Cuerpo);
+        var listaDeB = (await b.EnviarAsync("GET", "/sucursales/estado")).Cuerpo;
+        Assert.Equal(["Ajena Ficticia"], Nombres(listaDeB));
+        var deB = listaDeB.GetProperty("elementos").EnumerateArray().Select(e => e.GetProperty("sucursalId").GetString()).ToList();
         Assert.Equal([SucursalB.ToString()], deB);
 
         // Fuera del alcance en la misma organización: un rol de la otra empresa no ve las sucursales de la primera.
@@ -229,7 +247,24 @@ public sealed class PortalEstadoDeSucursalesPruebas(MySqlDesechable mysql) : Pru
         await AsignarAsync(c, conPermiso.UsuarioId, EmpresaA, "empresa", EmpresaA, "syn.estado.consultar");
         var p = await EntrarAsync(c, "con.permiso@ficticia.invalid", conPermiso.Secreto);
         Assert.Equal("sinEnlace", Estado(await EstadoAsync(p, SucursalA)));
-        Assert.Equal(2, (await p.EnviarAsync("GET", "/sucursales/estado")).Cuerpo.GetProperty("elementos").GetArrayLength());
+        // IT-652 (SPEC-SYN-003 §7.5): con solo syn.estado.consultar llegan los nombres, sin core.sucursal.administrar.
+        Assert.Equal(["Norte Ficticia", "Sur Ficticia"], Nombres((await p.EnviarAsync("GET", "/sucursales/estado")).Cuerpo));
+        Assert.Equal("Norte Ficticia", (await EstadoAsync(p, SucursalA)).GetProperty("nombre").GetString());
+
+        // IT-652, mutación 1: en la misma sesión, la sucursal visible sin el permiso de estado no entrega su nombre.
+        var propia = Guid.Parse("00000000-0000-7000-8000-000000652001");
+        _ = await c.EjecutarSqlAsync(
+            $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (UUID_TO_BIN('{propia}'), UUID_TO_BIN('{OtraEmpresaA}'), 'S9', 'Poniente Ficticia', UTC_TIMESTAMP(3))");
+        var mixta = await CuentaAsync(c, OrganizacionA, "mixta@ficticia.invalid", administra: false);
+        await AsignarAsync(c, mixta.UsuarioId, EmpresaA, "empresa", EmpresaA, "core.sucursal.administrar");
+        await AsignarAsync(c, mixta.UsuarioId, OtraEmpresaA, "empresa", OtraEmpresaA, "syn.estado.consultar");
+        var m = await EntrarAsync(c, "mixta@ficticia.invalid", mixta.Secreto);
+        var listaMixta = (await m.EnviarAsync("GET", "/sucursales/estado")).Cuerpo;
+        Assert.Equal(["Poniente Ficticia"], Nombres(listaMixta));
+        SinNombres(listaMixta);
+        var negada = await m.EnviarAsync("GET", $"/sucursales/{SucursalA}/estado");
+        Assert.Equal("core.permiso.denegado", CodigoDeError(negada));
+        SinNombres(negada.Cuerpo);
 
         // Sin segundo factor, ninguna de las dos responde.
         var solo = await EntrarAsync(c, "dueno.a@ficticia.invalid", a.Secreto, conFactor: false);

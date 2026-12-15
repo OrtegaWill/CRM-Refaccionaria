@@ -278,6 +278,8 @@ La clave también puede ir en un archivo (`--clave-archivo` · `-ClaveArchivo`) 
 
 **Época de sincronización (SPEC-SYN-002 §8.9; IT-618):** tras cargar la base y migrar, y antes de arrancar el servicio, el instalador corre `comando nueva-epoca` (sin red). Sube la época del enlace con el central, pasa los eventos pendientes del respaldo a la época nueva, renumerados desde 1, y quita el envío detenido; sin enlace no hace nada. El central adopta la época nueva en la primera llamada y desde entonces rechaza (409 `syn.lote.epoca`) al servidor viejo si alguien lo enciende. Si falla, la restauración se detiene sin arrancar el servicio, quita lo que creó y se puede repetir. **Restaurar dos veces el mismo respaldo** repetiría la época: fíjela con `sudo <carpeta>/comando.sh nueva-epoca --epoca N`, con N mayor que la que el central rechazó (`epocaVigente` + 1). **Folios:** el respaldo no tiene lo vendido después de él; hasta que exista la recuperación desde el central (§8.9 puntos 3 y 4) los folios siguientes pueden repetir folios ya impresos: el guion lo avisa.
 
+**Recuperar lo perdido (SPEC-SYN-002 §8.9 punto 3; IT-649):** con red y después de `nueva-epoca`, `sudo <carpeta>/comando.sh recuperar-del-central` envía un latido (el central adopta la época) y baja del central, por páginas, los eventos que el respaldo no tenía. Los guarda en la bandeja de entrada de la sucursal sin aplicarlos (aplicarlos y los folios vienen después) y sin volver a subirlos. Sin enlace o sin época nueva no hace nada (sale con 0). Si la red falla o llega un evento que no es de esta sucursal, sale con 1: lo ya guardado se queda y repetir el comando sigue desde ahí sin duplicar. Hoy no lo corre el guion de restauración: es a mano.
+
 Los respaldos de Linux y de Windows no son intercambiables (los secretos de Windows se protegen con DPAPI de cada equipo; dentro del respaldo viajan descifrados y se vuelven a proteger al restaurar).
 
 ## Primera configuración y comandos del servidor
@@ -286,7 +288,7 @@ Los respaldos de Linux y de Windows no son intercambiables (los secretos de Wind
 - **Usuario bloqueado (DEC-101):** `sudo <carpeta>/comando.sh desbloquear-usuario --nombre-acceso ana`. Libera al bloqueado por intentos o por tres bloqueos en un día; no cambia su contraseña.
 - **Verificar los datos (tras actualizar o restaurar):** `sudo <carpeta>/comando.sh verificar-datos` (Windows, como administrador: `<carpeta>\comando.ps1 verificar-datos`). Solo lee: comprueba saldos, folios y referencias huérfanas. Termina con `Resultado: PASA` y código 0; mientras haya módulos sin verificación de datos los nombra y el resultado es `Resultado: PASA (parcial: hay módulos sin revisar).`, también con código 0 (D-31, DEC-194). Si falla, código 1. Las pruebas de actualización y de restauración lo corren en Linux y en Windows (PI-PLA-06 y PI-PLA-07).
 
-Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquear-usuario`, `registrar-respaldo`, `verificar-datos` y `nueva-epoca` corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
+Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquear-usuario`, `registrar-respaldo`, `verificar-datos`, `nueva-epoca` y `recuperar-del-central` (este sí llama al central) corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
 
 ## Desinstalar
 
