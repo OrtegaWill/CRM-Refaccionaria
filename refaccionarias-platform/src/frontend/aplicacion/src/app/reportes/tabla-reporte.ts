@@ -155,8 +155,8 @@ export class TablaReporte {
   protected formato = formatearValor;
   protected texto = (c: ColumnaDeReporte, f: FilaDeReporte) => formatearValor(c.tipo, f[c.clave]);
   protected negativo = (c: ColumnaDeReporte, f: FilaDeReporte) => ES_NEGATIVO(c.tipo, f[c.clave]);
-  protected tieneTotal = (clave: string) =>
-    this.totales()[clave] !== undefined && this.totales()[clave] !== null;
+  /** El servidor mandó la clave (aunque sea nula: se escribe «—»). */
+  protected tieneTotal = (clave: string) => this.totales()[clave] !== undefined;
 
   protected esEnlace(c: ColumnaDeReporte, f: FilaDeReporte): boolean {
     return this.puedeAbrir() && COLUMNAS_CON_ENLACE.has(c.clave) && !!f.documentoId && !!f[c.clave];
