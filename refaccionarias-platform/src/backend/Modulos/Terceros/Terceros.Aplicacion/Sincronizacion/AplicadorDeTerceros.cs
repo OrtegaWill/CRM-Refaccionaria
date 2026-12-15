@@ -72,13 +72,10 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
                 return [new ReferenciaDeEvento(Tercero, Id(c, "terceroId"))];
             }
 
-            var claves = new List<ReferenciaDeEvento> { new(Unidad, Id(c, "unidadId")) };
-            if (c.TryGetProperty("propietarios", out var propietarios) && propietarios.ValueKind == JsonValueKind.Array)
-            {
-                claves.AddRange(propietarios.EnumerateArray().Select(p => new ReferenciaDeEvento(Tercero, Id(p, "terceroId"))).Distinct());
-            }
-
-            return claves;
+            var terceros = sobre.Tipo == EventosDeTerceros.UnidadPropietarioCambiado
+                ? new[] { Opcional(c, "propietarioAnteriorId"), Opcional(c, "propietarioNuevoId") }.Where(p => p is not null).Select(p => p!.Value.GetGuid())
+                : c.GetProperty("propietarios").EnumerateArray().Select(p => Id(p, "terceroId"));
+            return [new ReferenciaDeEvento(Unidad, Id(c, "unidadId")), .. terceros.Distinct().Select(t => new ReferenciaDeEvento(Tercero, t))];
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
@@ -97,9 +94,12 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
         try
         {
             var c = JsonElement.Parse(sobre.Datos);
-            return sobre.Tipo is EventosDeTerceros.TerceroCreado or EventosDeTerceros.TerceroActualizado
-                ? await TerceroAsync(sobre, c, cancelacion)
-                : await UnidadAsync(sobre, c, cancelacion);
+            return sobre.Tipo switch
+            {
+                EventosDeTerceros.TerceroCreado or EventosDeTerceros.TerceroActualizado => await TerceroAsync(sobre, c, cancelacion),
+                EventosDeTerceros.UnidadPropietarioCambiado => await PropietarioCambiadoAsync(sobre, c, cancelacion),
+                _ => await UnidadAsync(sobre, c, cancelacion),
+            };
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentNullException)
         {
@@ -311,16 +311,9 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
         // La vigencia que se cierra se escribe antes que la nueva vigente (una sola vigente por unidad).
         foreach (var fila in c.GetProperty("propietarios").EnumerateArray().OrderBy(f => Valor(DelPropietario.Single(x => x.Nombre == "hasta"), f) is null))
         {
-            var propietario = Id(fila, "terceroId");
-            var tercero = await sql.ListarAsync("SELECT empresa_id FROM ter_tercero WHERE id = @id", l => l.GetGuid(0), ct, ("@id", propietario));
-            if (tercero.Count == 0)
+            if (await PropietarioAsync(sobre, Id(fila, "terceroId"), ct) is { } falta)
             {
-                return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Tercero, propietario));
-            }
-
-            if (tercero[0] != sobre.EmpresaId)
-            {
-                return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Tercero, propietario));
+                return falta;
             }
 
             var vigencia = Id(fila, "vigenciaId");
@@ -342,6 +335,44 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
         foreach (var (fila, vigencia, existe) in vigencias)
         {
             await EscribirAsync("ter_unidad_propietario", DelPropietario, fila, vigencia, existe, sobre.EmpresaId, ct, ("unidad_id", id));
+        }
+
+        return ResultadoDeAplicacion.Aplicado;
+    }
+
+    /// <summary>El propietario de una vigencia: <c>null</c> si está y es de la empresa; si no, el resultado que detiene el evento.</summary>
+    private async Task<ResultadoDeAplicacion?> PropietarioAsync(SobreDeEvento sobre, Guid terceroId, CancellationToken ct)
+    {
+        var tercero = await sql.ListarAsync("SELECT empresa_id FROM ter_tercero WHERE id = @id", l => l.GetGuid(0), ct, ("@id", terceroId));
+        return tercero.Count == 0 ? ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Tercero, terceroId))
+            : tercero[0] != sobre.EmpresaId ? ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Tercero, terceroId))
+            : null;
+    }
+
+    /// <summary>
+    /// <c>ter.unidad.propietario_cambiado</c> es el aviso del cambio: las vigencias viajan completas en el <c>ter.unidad.creada</c> o <c>.actualizada</c> de la misma operación. Aquí
+    /// solo se comprueba que la unidad y los propietarios estén y sean de la empresa; no escribe nada.
+    /// </summary>
+    private async Task<ResultadoDeAplicacion> PropietarioCambiadoAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var id = Id(c, "unidadId");
+        var unidad = await sql.ListarAsync("SELECT empresa_id FROM ter_unidad WHERE id = @id", l => l.GetGuid(0), ct, ("@id", id));
+        if (unidad.Count == 0)
+        {
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Unidad, id));
+        }
+
+        if (unidad[0] != sobre.EmpresaId)
+        {
+            return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Unidad, id));
+        }
+
+        foreach (var propietario in new[] { Opcional(c, "propietarioAnteriorId"), Opcional(c, "propietarioNuevoId") }.Where(p => p is not null).Select(p => p!.Value.GetGuid()))
+        {
+            if (await PropietarioAsync(sobre, propietario, ct) is { } falta)
+            {
+                return falta;
+            }
         }
 
         return ResultadoDeAplicacion.Aplicado;
