@@ -54,7 +54,8 @@ internal static class CambiosYOrdenesParaElLatido
 /// Baja y aplica los cambios del central (SPEC-SYN-002 §8.8; IT-584). Una vuelta a la vez por sucursal (candado). Pide <c>GET /cambios?desde=cursor</c>
 /// y aplica cada cambio, en orden, con el <see cref="IAplicadorDeCambio"/> de su tipo y versión, en UNA transacción con el avance del cursor: si el
 /// aplicador no devuelve <c>Aplicado</c>, lanza o no existe, nada se guarda, el cursor no avanza y el motivo queda en <c>syn_enlace.cambios_detenidos</c>
-/// con bitácora (D2: nunca se salta). Un cambio de otra empresa o sucursal, o fuera de orden, también detiene. Se reintenta en cada vuelta.
+/// con bitácora (D2: nunca se salta). Un cambio de otra empresa o sucursal, o fuera de orden, también detiene. Se reintenta en cada vuelta. Pide la
+/// página siguiente mientras la respuesta traiga <c>siguiente</c>; solo con <c>siguiente</c> nulo apaga <c>hay_cambios</c> (IT-625).
 /// </summary>
 public sealed class BajarCambios(
     LlamadasDelEnlace llamadas, IEnumerable<IAplicadorDeCambio> aplicadores, ICandadoPorClave candado, AplicacionEnCurso aplicacion, IOptions<OpcionesDeCambiosYOrdenes> opciones)
@@ -107,7 +108,11 @@ public sealed class BajarCambios(
                     return VueltaDeCambios.Falla;
                 }
 
-                var cambios = JsonElement.Parse(respuesta.Cuerpo).GetProperty("cambios").EnumerateArray().Select(Leer).ToList();
+                // IT-625: se sigue `siguiente`, no el tamaño de la página (el central la corta por bytes, IT-617). Sin la propiedad, falla (D2).
+                var pagina = JsonElement.Parse(respuesta.Cuerpo);
+                var cambios = pagina.GetProperty("cambios").EnumerateArray().Select(Leer).ToList();
+                var siguiente = pagina.GetProperty("siguiente");
+                var antes = cursor;
                 foreach (var cambio in cambios)
                 {
                     if (await AplicarAsync(enlace, cursor, cambio.Sobre, cancelacion) is { } motivo)
@@ -120,7 +125,7 @@ public sealed class BajarCambios(
                     aplicados++;
                 }
 
-                if (cambios.Count < limite)
+                if (siguiente.ValueKind == JsonValueKind.Null)
                 {
                     await llamadas.Operacion.EjecutarAsync(
                         async ct =>
@@ -131,6 +136,15 @@ public sealed class BajarCambios(
                         cancelacion);
                     return aplicados > 0 ? VueltaDeCambios.Aplicados : VueltaDeCambios.AlDia;
                 }
+
+                // Hay más, pero la página no avanzó el cursor (vacía) o `siguiente` no es un número: falla de la vuelta, nunca un ciclo sin fin (D3).
+                if (siguiente.ValueKind != JsonValueKind.Number || cambios.Count == 0 || cursor == antes)
+                {
+                    await llamadas.FallaAsync(enlace, null, cancelacion);
+                    return VueltaDeCambios.Falla;
+                }
+
+                // La página siguiente se pide desde el cursor local, lo que de verdad se aplicó (D1).
             }
         }
         catch (Exception ex) when (ex is CentralNoDisponibleException or TaskCanceledException or JsonException or KeyNotFoundException or FormatException)
