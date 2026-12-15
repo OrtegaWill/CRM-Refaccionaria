@@ -169,7 +169,8 @@ public sealed class EmergenciaDelPortalEscriturasPruebas(MySqlDesechable mysql) 
         // CP-SYN-121 y mutación 5: visible sin el permiso, 403; fuera del alcance (S2 para el gerente), de otra organización o inexistente, 404.
         var sinPermiso = await AbrirAsync(consultor, S1);
         Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (sinPermiso.Estado, Codigo(sinPermiso)));
-        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), ((await AbrirAsync(gerente, S2)).Estado, Codigo(await AbrirAsync(gerente, S2))));
+        var fueraDeAlcance = await AbrirAsync(gerente, S2);
+        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (fueraDeAlcance.Estado, Codigo(fueraDeAlcance)));
         Assert.Equal("core.no_existe", Codigo(await AbrirAsync(duenoB, S1)));
         Assert.Equal("core.no_existe", Codigo(await AbrirAsync(duenoA, SucursalB)));
         Assert.Equal("core.no_existe", Codigo(await AbrirAsync(duenoA, Guid.CreateVersion7())));
@@ -184,7 +185,17 @@ public sealed class EmergenciaDelPortalEscriturasPruebas(MySqlDesechable mysql) 
         await ConfirmarAsync(c, gerente, duenoA, duenoB);
 
         // Sin el parámetro capturado (S2), 422 no_configurada.
-        Assert.Equal((HttpStatusCode.UnprocessableEntity, "syn.emergencia.no_configurada"), ((await AbrirAsync(duenoA, S2)).Estado, Codigo(await AbrirAsync(duenoA, S2))));
+        var sinConfigurar = await AbrirAsync(duenoA, S2);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "syn.emergencia.no_configurada"), (sinConfigurar.Estado, Codigo(sinConfigurar)));
+
+        // Latido de S1 más reciente que el plazo (30 min): por la ruta, 409 sucursal_en_linea (no 422) y no se crea fila.
+        var latido = c.Reloj.Ahora.AddMinutes(-1).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+        _ = await c.EjecutarSqlAsync(
+            $"INSERT INTO syn_estado_sucursal (sucursal_id, empresa_id, ultimo_latido_en, actualizado_en) VALUES ({Bin(S1)}, {Bin(EmpresaA)}, '{latido}', '{latido}')");
+        var enLinea = await AbrirAsync(gerente, S1);
+        Assert.Equal((HttpStatusCode.Conflict, "syn.emergencia.sucursal_en_linea"), (enLinea.Estado, Codigo(enLinea)));
+        Assert.Equal(0, await ContarAsync(c, $"SELECT COUNT(*) FROM syn_emergencia WHERE sucursal_id = {Bin(S1)}"));
+        _ = await c.EjecutarSqlAsync($"DELETE FROM syn_estado_sucursal WHERE sucursal_id = {Bin(S1)}");
 
         // CP-SYN-122 y mutación 1: 201; la sucursal y la empresa salen de la ruta y del alcance, nunca del cuerpo.
         var abierta = await AbrirAsync(gerente, S1, new { motivo = Motivo, sucursalId = S2, empresaId = EscenarioDeSesion.OtraEmpresaId });
@@ -202,7 +213,8 @@ public sealed class EmergenciaDelPortalEscriturasPruebas(MySqlDesechable mysql) 
             $"SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'emergencia' AND accion = 'abrir' AND entidad_id = {Bin(id)} AND usuario_id = {Bin(gerente.UsuarioId)} AND sucursal_id = {Bin(S1)}"));
 
         // Otra vez, 409 activa, sin segunda fila. La organización B abre la suya sin tocar la de A.
-        Assert.Equal((HttpStatusCode.Conflict, "syn.emergencia.activa"), ((await AbrirAsync(gerente, S1)).Estado, Codigo(await AbrirAsync(duenoA, S1))));
+        var otraVez = await AbrirAsync(gerente, S1);
+        Assert.Equal((HttpStatusCode.Conflict, "syn.emergencia.activa"), (otraVez.Estado, Codigo(otraVez)));
         Assert.Equal(1, await ContarAsync(c, $"SELECT COUNT(*) FROM syn_emergencia WHERE sucursal_id = {Bin(S1)}"));
         var deB = await AbiertaAsync(duenoB, SucursalB);
         Assert.Equal(1, await ContarAsync(c, $"SELECT COUNT(*) FROM syn_emergencia WHERE id = {Bin(deB)} AND empresa_id = {Bin(EmpresaB)} AND abierta_por = {Bin(duenoB.UsuarioId)}"));
@@ -220,7 +232,8 @@ public sealed class EmergenciaDelPortalEscriturasPruebas(MySqlDesechable mysql) 
         Assert.Equal(HttpStatusCode.Unauthorized, (await new NavegadorDePortal(Servidor(c)).EnviarAsync("POST", $"/emergencias/{id}/cerrar")).Estado);
         var sinPermiso = await CerrarAsync(consultor, id);
         Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (sinPermiso.Estado, Codigo(sinPermiso)));
-        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), ((await CerrarAsync(duenoB, id)).Estado, Codigo(await CerrarAsync(duenoB, id))));
+        var deOtraOrganizacion = await CerrarAsync(duenoB, id);
+        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (deOtraOrganizacion.Estado, Codigo(deOtraOrganizacion)));
         Assert.Equal("core.no_existe", Codigo(await CerrarAsync(gerente, deB)));
         Assert.Equal("core.no_existe", Codigo(await CerrarAsync(duenoA, deB)));
         Assert.Equal("core.no_existe", Codigo(await CerrarAsync(gerente, CerradaS2)));
