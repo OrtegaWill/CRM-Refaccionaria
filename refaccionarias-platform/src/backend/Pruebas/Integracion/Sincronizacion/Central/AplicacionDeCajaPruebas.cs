@@ -344,5 +344,15 @@ public sealed class AplicacionDeCajaPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Empty(await ClavesAsync(m.E, devuelto with { Datos = "no es json" }));
     }
 
+    [Fact(Timeout = 180_000)]
+    public async Task CP_SYN_63_el_anfitrion_central_real_registra_el_aplicador_de_cada_evento_de_caja()
+    {
+        await using var c = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var alcance = c.Servicios.CreateAsyncScope();
+        var aplicadores = alcance.ServiceProvider.GetServices<IAplicadorDeEvento>().ToList();
+        var sinAplicador = TiposDeCaja.Where(t => !aplicadores.Any(a => a.Tipos.Contains(t, StringComparer.Ordinal))).ToList();
+        Assert.Empty(sinAplicador);
+    }
+
     private static (TipoDeAplicacion, ReferenciaDeEvento) Par(ResultadoDeAplicacion r) => (r.Tipo, r.Referencia!);
 }
