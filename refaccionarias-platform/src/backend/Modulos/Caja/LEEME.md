@@ -101,3 +101,10 @@ Con POS apagado solo responden `GET /pagos/{pagoId}`, `/comprobantes/{documentoI
 
 ## Modo emergencia (IT-597, IT-610; SPEC-SYN-005, ADR-015 punto 1)
 `POST /pos/ventas`, `POST /pos/cobros` y `POST /pos/reembolsos` llevan `.SuspendibleEnEmergencia()` antes de `.Idempotente()`: con la venta suspendida por `suspenderVenta` responden 409 `syn.emergencia.activa` sin ejecutar nada, y el 409 no queda bajo la clave (el mismo reintento cobra al reabrir). Va después del permiso: sin permiso sigue siendo 403. Turnos, cortes y movimientos de turno no la llevan (decisión del coordinador, SPEC-SYN-005 §7). Pruebas: `Pruebas/Integracion/Sincronizacion/EmergenciaEnEscriturasPruebas.cs`.
+
+## Aplicación en el central (IT-653; SPEC-SYN-002 §8.3 y §14 paso 4)
+- `Sincronizacion/AplicadorDeCaja` (`IAplicadorDeEvento`) aplica los nueve `pos.*`: caja registrada/actualizada, turno abierto/cerrado/reabierto, movimiento, arqueo, pago registrado/devuelto. Lo registra `CajaModulo.RegistrarParaElCentral`; **el central (`AnfitrionCentral`) aún no lo llama ni referencia `Caja.Api`**: falta esa línea fuera de la reserva de IT-653.
+- Copia sin recalcular (esperado y diferencia del corte salen del evento); usuario y PC, del sobre. Idempotente: lo que ya está no se repite; caja y turno solo avanzan de versión (gana la mayor). El cierre inserta el corte y sus renglones (id propio del central); la reapertura anula el corte solo si está vigente.
+- `Falta`: caja del turno (D1, sin relleno; la línea base es IT-655), turno de movimiento/arqueo/pago/cierre, pago que compensa un reembolso, corte que anula la reapertura. `OtraEmpresa` si la fila es de otra empresa o sucursal (mira todas las empresas a propósito).
+- Claves: `pos.caja`, `pos.turno`, `pos.pago` (y el pago compensado). Un devuelto con importe ≥ 0 o sin `compensaAId`, o un registrado negativo o con `compensaAId`, es `Error` (revisión).
+- No viajan: `pos_corte_intento`, `pos_abono_cobrado`, `pos_anticipo_cobrado`, `pos_venta_espera`. Pruebas: `Pruebas/Integracion/Sincronizacion/Central/AplicacionDeCajaPruebas.cs`.
