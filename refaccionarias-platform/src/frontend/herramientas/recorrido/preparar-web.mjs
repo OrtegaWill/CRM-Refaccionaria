@@ -44,7 +44,7 @@ export function prepararWeb({ destino, tokenTerminal, fis = false, anticipos = f
   writeFileSync(archivo, t);
   const r = spawnSync(
     process.execPath,
-    [join(destino, 'node_modules/@angular/cli/bin/ng.js'), 'build'],
+    [join(destino, 'node_modules/@angular/cli/bin/ng.js'), 'build', 'aplicacion'],
     { cwd: destino, encoding: 'utf8' },
   );
   if (r.status !== 0)
