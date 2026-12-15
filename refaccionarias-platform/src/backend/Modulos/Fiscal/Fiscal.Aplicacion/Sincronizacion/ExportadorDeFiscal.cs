@@ -44,7 +44,7 @@ public sealed class ExportadorDeLineaBaseDeFiscal(ComandosSql sql, ISucursales s
             t.Nombre == "fis_comprobante_xml" ? " AND t.tipo IN ('timbrado', 'acuse')" : string.Empty)),
     ];
 
-    private static readonly IReadOnlyList<Columna> ColumnasDeVersion = TablasDeFiscalReplicadas.VersionDeCatalogoTabla.Columnas;
+    private static readonly Columna[] ColumnasDeVersion = TablasDeFiscalReplicadas.VersionDeCatalogoTabla.Columnas;
 
     public string Modulo => "fis";
 
@@ -190,7 +190,7 @@ public sealed class ExportadorDeLineaBaseDeFiscal(ComandosSql sql, ISucursales s
             var valores = ColumnasDeVersion.Select(c => ("@" + c.Nombre, TablasDeFiscalReplicadas.Valor(c, version))).ToArray();
             if (ValorDeVersion("estado", version) is "vigente" && await sql.ContarAsync($"SELECT COUNT(*) FROM {TablaDeVersiones} WHERE estado = 'vigente'", ct) > 0)
             {
-                valores[ColumnasDeVersion.ToList().FindIndex(c => c.Nombre == "estado")] = ("@estado", "reemplazada");
+                valores[Array.FindIndex(ColumnasDeVersion, c => c.Nombre == "estado")] = ("@estado", "reemplazada");
             }
 
             _ = await sql.EjecutarAsync(
@@ -303,7 +303,7 @@ public sealed class ExportadorDeLineaBaseDeFiscal(ComandosSql sql, ISucursales s
 
             foreach (var version in versiones)
             {
-                if (version.EnumerateObject().Count() != ColumnasDeVersion.Count || ColumnasDeVersion.Any(c => !version.TryGetProperty(c.Nombre, out _)))
+                if (version.EnumerateObject().Count() != ColumnasDeVersion.Length || ColumnasDeVersion.Any(c => !version.TryGetProperty(c.Nombre, out _)))
                 {
                     throw new FormatException();
                 }
