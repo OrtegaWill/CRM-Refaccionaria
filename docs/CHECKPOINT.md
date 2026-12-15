@@ -1508,3 +1508,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 06:00: 474, 475 y 476 a Windows. En CI además 477, 478 y 479. Sigue 645.
 - 07:00: abierto 480 (IT-645, revisada). Hueco menor sin ficha: probar que la llave de la marca del portal es la derivada (MarcaDelPortal.Derivar).
 - 08:00: fusionado 476; 477, 478 y 479 a Windows; ruta /syn/enlace/recuperacion anotada en catalogo-api.
+- 09:00: sin fichas en reserva; pidiendo IT-649 a 651.
