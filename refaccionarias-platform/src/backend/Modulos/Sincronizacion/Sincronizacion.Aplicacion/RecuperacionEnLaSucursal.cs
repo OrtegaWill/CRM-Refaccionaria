@@ -162,7 +162,7 @@ public sealed class RecuperarDelCentral(
                 posicion = siguiente;
             }
         }
-        catch (Exception ex) when (ex is CentralNoDisponibleException or HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception ex) when (ex is CentralNoDisponibleException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             return new ResultadoDeRecuperacion(FinDeRecuperacion.Falla, guardados, desde.Epoca, desde.Secuencia, ex.GetType().Name);
         }
