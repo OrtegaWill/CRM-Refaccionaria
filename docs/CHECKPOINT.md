@@ -1542,3 +1542,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 16:00: fusionado 488; abierto el PR de IT-658.
 - 17:00: IT-672 revisada (PASA) y subida. Sin programadores activos; PR en cola de CI.
 - 18:00: fusionados 490 y 491. «recorridos» ya compila pero falla en dos recorridos reales (botones fuera de pantalla en Clientes-Unidades a 1280x720; GET /rep/taller-11 da 422): arreglos en curso (arreglo-unidades, arreglo-taller11).
+- 20:00: fusionados 489, 492, 493, 496, 497. Abierto 499 (IT-665 + IT-669). En espera 494, 495, 498. Fichas 675-677 en reserva (tras 494). Cadena local por subir: 659-664, 666, 668.
