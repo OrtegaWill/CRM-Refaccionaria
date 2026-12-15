@@ -41,20 +41,27 @@ public sealed class OpcionesDeCambiosYOrdenes
 
 /// <summary>
 /// Lista cerrada de órdenes del central (SPEC-SYN-002 §10). Esta versión trae suspender y revocar una PC (IT-584) y suspender la venta por una
-/// emergencia (IT-597, SPEC-SYN-005 §5); las demás de §10 se agregan con su ficha. No existe una orden que ejecute texto, SQL ni archivos. La sucursal no ejecuta un tipo fuera de esta lista aunque haya quien lo implemente.
+/// emergencia (IT-597, SPEC-SYN-005 §5) y reanudarla al cerrar la conciliación (IT-683, DEC-278); las demás de §10 se agregan con su ficha. No existe una orden que ejecute texto, SQL ni archivos. La sucursal no ejecuta un tipo fuera de esta lista aunque haya quien lo implemente.
 /// </summary>
 public static class TiposDeOrden
 {
     public const string SuspenderPc = "suspenderPc";
     public const string RevocarPc = "revocarPc";
     public const string SuspenderVenta = "suspenderVenta";
+    public const string ReanudarVenta = "reanudarVenta";
 
-    public static IReadOnlyList<string> Permitidos { get; } = [SuspenderPc, RevocarPc, SuspenderVenta];
+    public static IReadOnlyList<string> Permitidos { get; } = [SuspenderPc, RevocarPc, SuspenderVenta, ReanudarVenta];
 
     public static bool Es(string? tipo) => tipo is not null && Permitidos.Contains(tipo, StringComparer.Ordinal);
 
     /// <summary>Las que el portal emite sobre una PC con <see cref="EmitirOrden"/>. <see cref="SuspenderVenta"/> solo nace al abrir la emergencia.</summary>
     public static bool EsSobrePc(string? tipo) => tipo is SuspenderPc or RevocarPc;
+
+    /// <summary>
+    /// <see cref="ReanudarVenta"/> no vence nunca, ni en el central ni en la sucursal, y el portal no la cancela (IT-683): si venciera, la sucursal
+    /// quedaría sin vender para siempre. Solo nace en el paso 5 de la conciliación.
+    /// </summary>
+    public static bool NuncaVence(string? tipo) => tipo is ReanudarVenta;
 }
 
 /// <summary>Estados de una orden en el central y en la sucursal.</summary>
@@ -308,7 +315,7 @@ public sealed class RecibirResultadoDeOrden(IConexionOperacion operacion, IReloj
 /// <summary>
 /// Lo del latido del central que toca a cambios y órdenes: si hay cambios sin confirmar y las órdenes vigentes de la sucursal (las vencidas se marcan).
 /// IT-597 D1: <c>suspenderVenta</c> no vence mientras su emergencia esté en <c>emergencia</c> o <c>conciliando</c> (la sucursal tampoco la vence): un
-/// servidor caído más de un día la recibe al volver; si venciera, venderían los dos.
+/// servidor caído más de un día la recibe al volver; si venciera, venderían los dos. IT-683: <c>reanudarVenta</c> no vence nunca.
 /// </summary>
 internal static class CambiosYOrdenesDelLatido
 {
@@ -321,6 +328,7 @@ internal static class CambiosYOrdenesDelLatido
         _ = await sql.EjecutarAsync(
             "UPDATE syn_orden o SET o.estado = 'vencida', o.resuelta_en = @ahora, o.version = o.version + 1 "
             + "WHERE o.sucursal_id = @s AND o.empresa_id = @e AND o.estado = 'pendiente' AND o.vence_en <= @ahora "
+            + "AND o.tipo <> 'reanudarVenta' " // IT-683: no vence nunca.
             + "AND NOT (o.tipo = 'suspenderVenta' AND EXISTS (SELECT 1 FROM syn_emergencia m WHERE m.orden_id = o.id AND m.estado IN ('emergencia', 'conciliando')))",
             ct, ("@ahora", ahora), ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId));
         // IT-656: lectura con bloqueo (ve lo último confirmado y frena una cancelación del portal hasta que el latido confirme); las que salen quedan
