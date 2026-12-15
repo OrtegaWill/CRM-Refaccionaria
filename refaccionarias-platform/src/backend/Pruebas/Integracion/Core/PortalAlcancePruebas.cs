@@ -29,6 +29,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
     private static readonly Guid OrganizacionB = Guid.Parse("00000000-0000-7000-8000-0000006140b1");
     private static readonly Guid EmpresaB = Guid.Parse("00000000-0000-7000-8000-0000006140b2");
     private static readonly Guid SucursalB = Guid.Parse("00000000-0000-7000-8000-0000006140b3");
+    private static readonly Guid RevisionB = Guid.Parse("00000000-0000-7000-8000-0000006540b4");
 
     private sealed record Cuenta(NavegadorDePortal Navegador, Guid UsuarioId, byte[] Secreto);
 
@@ -122,6 +123,10 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(new[] { EmpresaA.ToString(), OtraEmpresaA.ToString() }.Order(StringComparer.Ordinal), Ids(empresas.Cuerpo).Order(StringComparer.Ordinal).ToList());
         Assert.Equal(new[] { SucursalA.ToString(), OtraSucursalA.ToString() }.Order(StringComparer.Ordinal), Ids((await a.EnviarAsync("GET", "/sucursales")).Cuerpo).Order(StringComparer.Ordinal).ToList());
         Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("POST", $"/sucursales/{SucursalA}/codigo-enlace", new { modo = "nueva" })).Estado);
+        _ = await c.EjecutarSqlAsync(
+            "INSERT INTO syn_revision (id, empresa_id, sucursal_id, operacion_id, primera_secuencia, ultima_secuencia, estado, motivo, detenida_en, actualizado_en) "
+            + $"VALUES (UUID_TO_BIN('{RevisionB}'), UUID_TO_BIN('{EmpresaB}'), UUID_TO_BIN('{SucursalB}'), UUID_TO_BIN(UUID()), 1, 1, 'enRevision', 'error', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+        Assert.Equal([RevisionB.ToString()], Ids((await b.EnviarAsync("GET", "/revisiones")).Cuerpo));
 
         async Task NoExisteAsync(string metodo, string ruta, object? cuerpo = null)
         {
@@ -174,6 +179,13 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.Equal(2, r.Cuerpo.GetProperty("elementos").GetArrayLength());
             },
             ["GET /sucursales/{id:guid}/estado"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/estado"),
+            ["GET /revisiones"] = async () =>
+            {
+                Assert.DoesNotContain(RevisionB.ToString(), (await a.EnviarAsync("GET", "/revisiones")).Cuerpo.ToString(), StringComparison.Ordinal);
+                await NoExisteAsync("GET", $"/revisiones?sucursalId={SucursalB}");
+            },
+            ["POST /revisiones/{id:guid}/reintentar"] = () => NoExisteAsync("POST", $"/revisiones/{RevisionB}/reintentar", new { nota = "Nota ficticia" }),
+            ["POST /revisiones/{id:guid}/resolver"] = () => NoExisteAsync("POST", $"/revisiones/{RevisionB}/resolver", new { resolucion = "descartar", nota = "Nota ficticia" }),
         };
 
         // §8.5, punto 3: una ruta del portal sin caso aquí (o un caso sin ruta) hace fallar la prueba.
@@ -184,6 +196,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         }
 
         Assert.Equal("porEnlazar", await c.EscalarAsync($"SELECT estado FROM syn_sucursal_enlace WHERE sucursal_id = UUID_TO_BIN('{SucursalB}')"));
+        Assert.Equal("enRevision", await c.EscalarAsync($"SELECT estado FROM syn_revision WHERE id = UUID_TO_BIN('{RevisionB}')"));
+        Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'revision'"));
         Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_sucursal WHERE empresa_id = UUID_TO_BIN('{EmpresaB}')"));
         Assert.Equal("Empresa Ficticia Uno", await c.EscalarAsync($"SELECT razon_social FROM core_empresa WHERE id = UUID_TO_BIN('{EmpresaB}')"));
     }
