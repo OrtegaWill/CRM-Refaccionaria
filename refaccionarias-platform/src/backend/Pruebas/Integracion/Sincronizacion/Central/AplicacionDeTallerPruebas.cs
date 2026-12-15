@@ -351,7 +351,8 @@ public sealed class AplicacionDeTallerPruebas(MySqlDesechable mysql) : PruebaDeI
             fila["sucursal_id"] = EscenarioDeSesion.OtraSucursalId.ToString();
             fila["movimiento_id"] = Guid.CreateVersion7().ToString();
             f["tal_entrega_refaccion"] = new JsonArray(fila.DeepClone());
-        }) with { SucursalId = EscenarioDeSesion.OtraSucursalId })).Tipo);
+        }) with
+        { SucursalId = EscenarioDeSesion.OtraSucursalId })).Tipo);
         AssertIguales(foto, await FotoAsync(e));
     }
 
