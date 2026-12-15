@@ -60,11 +60,15 @@ public sealed class FinanzasModulo : IModulo
         RegistrarParaElCentral(servicios);
     }
 
-    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-658): el aplicador de los eventos <c>fin.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §8.3, §8.6 y §8.10): el aplicador de los eventos <c>fin.*</c> (IT-658) y el exportador de la línea base (IT-660). En el central lo
+    /// llama <c>AnfitrionCentral</c>.
+    /// </summary>
     public static void RegistrarParaElCentral(IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDeFinanzas>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeFinanzas>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
