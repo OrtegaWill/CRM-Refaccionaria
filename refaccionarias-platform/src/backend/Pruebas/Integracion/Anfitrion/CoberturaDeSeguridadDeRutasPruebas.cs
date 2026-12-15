@@ -46,22 +46,30 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
     };
 
     /// <summary>
+    /// Sucursal: escrituras toleradas por diseño (IT-675, DEC-265): el caso de uso decide el permiso según el dato o acepta uno u otro, así
+    /// que la ruta no puede declarar uno solo. Si alguna llega a declarar permiso, la prueba falla para sacarla de aquí.
+    /// </summary>
+    private static readonly Dictionary<string, string> ToleradasPorDiseno = new(StringComparer.Ordinal)
+    {
+        ["POST /api/v1/core/autorizaciones/{id:guid}/aprobar"] = "permiso dinámico: el de la acción de la solicitud, y con credenciales el del autorizador presencial",
+        ["POST /api/v1/core/autorizaciones/{id:guid}/rechazar"] = "permiso dinámico: el de la acción de la solicitud, y con credenciales el del autorizador presencial",
+        ["POST /api/v1/core/archivos"] = "permiso dinámico: el de carga de la entidad vinculada que llega en la petición",
+        ["POST /api/v1/ter/terceros/{id:guid}/roles"] = "permiso dinámico: crear para el rol cliente, editar para los demás",
+        ["POST /api/v1/ter/terceros/{id:guid}/contactos"] = "permiso dinámico: editar contacto o editar tercero",
+        ["PUT /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
+        ["DELETE /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
+        ["POST /api/v1/ter/terceros/{id:guid}/direcciones"] = "permiso dinámico: editar contacto o editar tercero",
+        ["PUT /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
+        ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
+    };
+
+    /// <summary>
     /// Sucursal: escrituras que hoy no declaran permiso en la ruta (lo comprueba el caso de uso o el manejador). NO es lista blanca: se
     /// reportaron al coordinador (IT-674) para que decida; la prueba las imprime en cada corrida y falla si aparece otra o si una ya
     /// declara permiso (para sacarla de aquí). No se inventó ningún permiso.
     /// </summary>
     private static readonly string[] PendientesDePermisoEnLaRuta =
     [
-        "POST /api/v1/core/autorizaciones/{id:guid}/aprobar",
-        "POST /api/v1/core/autorizaciones/{id:guid}/rechazar",
-        "POST /api/v1/core/archivos",
-        "POST /api/v1/ter/terceros/{id:guid}/roles",
-        "POST /api/v1/ter/terceros/{id:guid}/contactos",
-        "PUT /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}",
-        "DELETE /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}",
-        "POST /api/v1/ter/terceros/{id:guid}/direcciones",
-        "PUT /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}",
-        "DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}",
         "POST /api/v1/inv/almacenes",
         "PUT /api/v1/inv/almacenes/{id:guid}",
         "POST /api/v1/inv/ubicaciones",
@@ -139,10 +147,12 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
             salida.WriteLine("  " + p);
         }
 
-        var nuevas = sinPermiso.Where(p => !EscriturasDeLaPropiaSesion.ContainsKey(p) && !PendientesDePermisoEnLaRuta.Contains(p)).ToList();
+        var nuevas = sinPermiso.Where(p => !EscriturasDeLaPropiaSesion.ContainsKey(p) && !ToleradasPorDiseno.ContainsKey(p) && !PendientesDePermisoEnLaRuta.Contains(p)).ToList();
         Assert.True(nuevas.Count == 0, "Escrituras sin permiso concreto (reportar al coordinador, no inventar permiso): " + string.Join("; ", nuevas));
         var resueltas = PendientesDePermisoEnLaRuta.Where(p => !sinPermiso.Contains(p)).ToList();
         Assert.True(resueltas.Count == 0, "Ya declaran permiso o ya no existen; quitarlas de la lista de pendientes: " + string.Join("; ", resueltas));
+        var toleradasConPermiso = ToleradasPorDiseno.Keys.Where(p => !sinPermiso.Contains(p)).ToList();
+        Assert.True(toleradasConPermiso.Count == 0, "IT-675: ya declaran permiso o ya no existen; quitarlas de las toleradas por diseño: " + string.Join("; ", toleradasConPermiso));
     }
 
     [Fact(Timeout = 240_000)]
