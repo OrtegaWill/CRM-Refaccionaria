@@ -38,6 +38,13 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 ## Eventos (`EventosDeCompras`; en la misma transacción del cambio)
 `com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`, `com.requisicion.registrada|actualizada|cancelada|rechazada`, `com.documento_proveedor.registrado|cancelado`. Los productos por proveedor no publican evento.
 
+## Sincronización con el central (IT-659, SPEC-SYN-002 §7.3, §8.3, §8.4)
+- `Compras.Aplicacion/Sincronizacion/AplicadorDeComprasTablas.cs`: las 15 tablas que viajan (sin `empresa_id` ni columnas generadas; `com_producto_proveedor` no viaja) y `EventosConFilasDeCompras`, que `ComprasModulo` pone solo en el `RegistroDeCambios` de COM: los 21 eventos `com.*` llevan `filas` (raíz, sus líneas completas; en una recepción también su compra y el historial de sus líneas y de las que corrige; en una orden, su compra). Versión 1, campo opcional.
+- `AplicadorDeCompras` (lo registra `ComprasModulo.RegistrarParaElCentral`, que llama `AnfitrionCentral`): copia sin recalcular. Documento versionado: gana la versión mayor o igual y con él se reemplazan sus líneas (borra las que ya no trae); foto vieja, no toca nada. Recepción, devolución y sus líneas: una vez; del historial solo sube `corregido`. Referencias de COM ausentes: `Falta(com.compra|com.orden|…)`; ajenas (otra empresa o sucursal): `OtraEmpresa`. Proveedor o producto que no llegó: `Falta(ter.tercero|cat.concepto)` por su llave foránea; otra llave foránea (usuario): `Falta(com.referencia)`. Sin `filas`: solo comprueba que la raíz esté.
+- Llaves únicas: `producto_proveedor_id` de una línea se copia solo si el central lo tiene (si no, nulo); el folio vigente del documento del proveedor es de la empresa: repetido desde otra sucursal, `Error` (revisión). Folio repetido de la misma sucursal, igual.
+- Claves: proveedor (`ter.tercero`, la misma que FIN), documento raíz, compra y orden.
+- Pruebas: `Pruebas/Integracion/Sincronizacion/Central/AplicacionDeComprasPruebas.cs` (la última, con el anfitrión central real y una sucursal enlazada).
+
 ## Movimientos de INV (`OrigenesDeCompras`, `TiposDeMovimientoCompra`)
 `origen.tipo`: `com.recepcion_linea`, `com.recepcion_linea_danada`, `com.recepcion_correccion`, `com.recepcion_correccion_danada`, `com.devolucion_linea`. Tipos: `entrada_compra`, `salida_devolucion_proveedor`, `salida_ajuste`.
 Tipos de motivo que declara COM: `devolucionProveedor`, `correccionRecepcion`, `cancelacionRequisicion`, `rechazoRequisicion`, `cancelacionOrden`, `cierreOrden`, `cancelacionDocumentoProveedor`.
