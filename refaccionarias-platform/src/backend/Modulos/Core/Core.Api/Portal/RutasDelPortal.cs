@@ -84,6 +84,7 @@ public static class RutasDelPortal
         var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
         grupo.MapPost("/sesiones", EntrarAsync).WithMetadata(limite);
         grupo.MapPost("/sesiones/segundo-factor", SegundoFactorAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
+        grupo.MapGet("/sesiones/actual", Actual).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
         grupo.MapDelete("/sesiones/actual", SalirAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
         grupo.MapGet("/yo/sesiones", MisSesionesAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapDelete("/yo/sesiones/{id:guid}", CerrarSesionAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
@@ -176,6 +177,23 @@ public static class RutasDelPortal
         var sesion = (SesionDePortalLeida)http.Items[ClaveDeSesion]!;
         var resultado = await caso.EjecutarAsync(sesion, peticion.Codigo, peticion.CodigoRecuperacion, Origen(http), Navegador(http), cancelacion);
         return Entrada(http, resultado, ErroresDelPortal.Codigo);
+    }
+
+    /// <summary>
+    /// La sesión de la cookie, para recargar la página sin entrar de nuevo (§8.2; IT-645): marca, nivel y vencimiento. No rota la sesión, así que la marca
+    /// de las otras pestañas sigue sirviendo (D1). Una sesión abierta antes de derivar la marca no la puede recuperar: 401 y se entra de nuevo (D2).
+    /// </summary>
+    private static IResult Actual(HttpContext http, Microsoft.Extensions.Options.IOptions<OpcionesDelPortal> opciones)
+    {
+        var sesion = (SesionDePortalLeida)http.Items[ClaveDeSesion]!;
+        var marca = MarcaDelPortal.Derivar(opciones.Value, http.Request.Cookies[Cookie]!);
+        if (!MarcaValida(marca, sesion.ResumenMarca))
+        {
+            return Error(http, StatusCodes.Status401Unauthorized, ErroresDelPortal.SinSesion);
+        }
+
+        var nivel = sesion.SegundoFactorEn is null ? "contrasena" : "completa";
+        return RutasComunes.Json(new { marca, nivel, venceEn = sesion.VenceEn });
     }
 
     private static async Task<IResult> SalirAsync(HttpContext http, SesionesDelPortal caso, CancellationToken cancelacion)
