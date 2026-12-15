@@ -26,6 +26,7 @@ public sealed class LineaBaseDeTercerosPruebas(MySqlDesechable mysql) : PruebaDe
     private const string E2 = "00000000-0000-7000-8000-000657000003";
     private const string S1 = "00000000-0000-7000-8000-000657000004";
     private const string U1 = "00000000-0000-7000-8000-000657000005";
+    private const string S2 = "00000000-0000-7000-8000-000657000006";
     private const string C = "'2026-03-10 18:00:00.000'";
 
     private static readonly ContextoDeCarga Contexto = new(Guid.Parse(O1), Guid.Parse(E1), Guid.Parse(S1));
@@ -47,7 +48,7 @@ public sealed class LineaBaseDeTercerosPruebas(MySqlDesechable mysql) : PruebaDe
         $"INSERT INTO core_organizacion (id, nombre, activo, creado_en) VALUES ({Id(O1)}, 'Organización Ficticia TER', 1, {C})",
         "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo, creado_en) VALUES "
             + $"({Id(E1)}, {Id(O1)}, 'Empresa Ficticia TER', 'AAA010101AAA', 'MXN', 'America/Mexico_City', 1, 1, {C}), ({Id(E2)}, {Id(O1)}, 'Otra Ficticia TER', 'BBB010101BBB', 'MXN', 'America/Mexico_City', 1, 1, {C})",
-        $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Id(S1)}, {Id(E1)}, 'LT1', 'Sucursal ficticia TER', {C})",
+        $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Id(S1)}, {Id(E1)}, 'LT1', 'Sucursal ficticia TER', {C}), ({Id(S2)}, {Id(E1)}, 'LT2', 'Otra sucursal ficticia TER', {C})",
         $"INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, creado_en) VALUES ({Id(U1)}, {Id(O1)}, 'ficticio.ter', 'Persona Ficticia', 'x', {C})",
     ];
 
@@ -307,7 +308,7 @@ public sealed class LineaBaseDeTercerosPruebas(MySqlDesechable mysql) : PruebaDe
         ]);
         using var central = await BaseAsync();
         var desdeB = await ExportarAsync(b);
-        var contextoB = Contexto with { SucursalId = Guid.Parse("00000000-0000-7000-8000-000657000006") };
+        var contextoB = Contexto with { SucursalId = Guid.Parse(S2) };
 
         var totalesA = await CargarYContarAsync(central, await ExportarAsync(a), Contexto);
         var totalesB = await CargarYContarAsync(central, desdeB, contextoB);
