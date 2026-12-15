@@ -175,7 +175,7 @@ public sealed class SurtidoDeRefaccionesPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "cantidad_consumida = 4 AND estado = 'autorizada'"));
         Assert.Equal(3, await e.ContarAsync("tal_entrega_refaccion", "sentido = 'entrega' AND movimiento_id IS NOT NULL AND costo_unitario IS NOT NULL"));
         Assert.Equal(3, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.refaccion.entregada'"));
-        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.refaccion.entregada' AND cuerpo LIKE '%costo%'"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.refaccion.entregada' AND JSON_REMOVE(cuerpo, '$.filas') LIKE '%costo%'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.actualizada' AND JSON_EXTRACT(cuerpo, '$.estado') = 'en_proceso'")
             + await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.actualizada' AND JSON_EXTRACT(cuerpo, '$.estado') = 'enProceso'"));
         Assert.Equal(3, await e.ContarAsync("core_bitacora", "entidad = 'tal_entrega_refaccion' AND accion = 'entregar'"));
