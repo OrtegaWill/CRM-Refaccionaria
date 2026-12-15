@@ -291,6 +291,20 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task IT656_una_ruta_que_pide_segundo_factor_reciente_no_se_lo_exige_despues_a_las_demas_del_grupo()
+    {
+        await using var c = await CentralAsync();
+        var n = (await CuentaAsync(c, OrganizacionA, "dueno.a@ficticia.invalid")).Navegador;
+        c.Reloj.Avanzar(TimeSpan.FromMinutes(11));
+
+        // Revocar pide repetir el factor; el filtro del grupo no debe quedar marcado para las demás rutas (variable capturada en el filtro).
+        Assert.Equal("portal.sesion.confirmar", CodigoDeError(await n.EnviarAsync("POST", $"/sucursales/{SucursalA}/revocar-enlace")));
+        var codigo = await n.EnviarAsync("POST", $"/sucursales/{SucursalA}/codigo-enlace", new { modo = "nueva" });
+        Assert.True(codigo.Estado == HttpStatusCode.OK, $"{(int)codigo.Estado}: {codigo.Cuerpo}");
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("GET", "/sucursales/estado")).Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task IT614_codigo_de_enlace_suspender_y_revocar_que_repite_el_segundo_factor()
     {
         await using var c = await CentralAsync();
