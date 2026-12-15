@@ -294,8 +294,15 @@ public sealed class LineaBaseDeCajaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(
             new SortedDictionary<string, decimal>(StringComparer.Ordinal)
             {
-                ["pagos"] = 3m, ["importePagos"] = 170m, ["pagos.efectivo"] = 2m, ["importePagos.efectivo"] = 120m, ["pagos.tarjeta"] = 1m, ["importePagos.tarjeta"] = 50m,
-                ["movimientos"] = 1m, ["movimientos.entrada"] = 1m, ["importeMovimientos.entrada"] = 20.17m,
+                ["pagos"] = 3m,
+                ["importePagos"] = 170m,
+                ["pagos.efectivo"] = 2m,
+                ["importePagos.efectivo"] = 120m,
+                ["pagos.tarjeta"] = 1m,
+                ["importePagos.tarjeta"] = 50m,
+                ["movimientos"] = 1m,
+                ["movimientos.entrada"] = 1m,
+                ["importeMovimientos.entrada"] = 20.17m,
             },
             new SortedDictionary<string, decimal>(dia10.Totales.ToDictionary(), StringComparer.Ordinal));
         var dia11 = await TotalesAsync(sucursal, new DateOnly(2026, 3, 11), new DateOnly(2026, 3, 11));
@@ -344,7 +351,7 @@ public sealed class LineaBaseDeCajaPruebas(MySqlDesechable mysql) : PruebaDeInte
         var producto = await s.ProductoAsync(tienda, "LBP-1", 100m, existencia: 40m);
         var caja = await s.CajaAsync(admin, "K655");
         var m = new MarcoDeCobro(s, tienda, admin, jefe, jefe, jefe, caja, caja, producto);
-        var motivo = await s.MotivoAsync(admin, "M655");
+        var motivo = await EscenarioCaja.MotivoAsync(s, admin, "M655");
 
         async Task CobrarAsync(decimal efectivo)
         {
