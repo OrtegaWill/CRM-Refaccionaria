@@ -25,7 +25,26 @@ public sealed record EntradaAlPortal(bool Aceptada, TimeSpan? Espera, string? To
 /// <summary>Una sesión del portal leída de su cookie: puede estar todavía sin segundo factor.</summary>
 public sealed record SesionDePortalLeida(
     Guid SesionId, Guid UsuarioId, Guid OrganizacionId, string Correo, bool EsOperador, byte[] ResumenMarca, DateTimeOffset? SegundoFactorEn, DateTimeOffset? RepetidoEn,
-    bool AdministraOrganizacion = false);
+    bool AdministraOrganizacion = false, DateTimeOffset VenceEn = default);
+
+/// <summary>
+/// Marca contra peticiones de otros sitios (SPEC-SYN-003 §8.2; IT-645): HMAC-SHA256 del identificador de la sesión con una llave derivada de la clave adicional
+/// (HKDF, uso propio). Se deriva, no se sortea: el servidor la puede volver a entregar al recargar sin rotar la sesión (D1), y cambia cuando cambia el
+/// identificador (al entrar y al pasar el segundo factor). En la base sigue solo su resumen.
+/// </summary>
+public static class MarcaDelPortal
+{
+    private static readonly byte[] Uso = System.Text.Encoding.UTF8.GetBytes("plataforma.portal.marca.v1");
+
+    public static string Derivar(OpcionesDelPortal opciones, string token)
+    {
+        ArgumentNullException.ThrowIfNull(opciones);
+        ArgumentNullException.ThrowIfNull(token);
+        var llave = System.Security.Cryptography.HKDF.DeriveKey(System.Security.Cryptography.HashAlgorithmName.SHA256, opciones.Clave(), 32, info: Uso);
+        var bytes = System.Security.Cryptography.HMACSHA256.HashData(llave, System.Text.Encoding.UTF8.GetBytes(token));
+        return System.Buffers.Text.Base64Url.EncodeToString(bytes);
+    }
+}
 
 public sealed record SesionAbiertaDto(Guid Id, DateTimeOffset CreadoEn, DateTimeOffset UltimoUsoEn, DateTimeOffset VenceEn, string? Direccion, string? Navegador, bool Actual);
 
@@ -232,7 +251,8 @@ public sealed class EntrarAlPortal(
 
             await intentos.AnotarAsync(cuenta, acceso.Usuario, origen, navegador, ResultadosDeIntento.ContrasenaCorrecta, ahora, ct);
             var (token, resumen) = TokenOpaco.Generar();
-            var (marca, resumenMarca) = TokenOpaco.Generar();
+            var marca = MarcaDelPortal.Derivar(o, token);
+            var resumenMarca = TokenOpaco.Resumir(marca);
             var vence = ahora.AddHours(o.DuracionHoras);
             _ = await sql.EjecutarAsync(
                 "INSERT INTO core_sesion_portal (id, usuario_id, resumen, resumen_marca, creado_en, ultimo_uso_en, vence_en, direccion, navegador) VALUES (@id, @u, @r, @m, @t, @t, @v, @d, @n)",
@@ -295,7 +315,8 @@ public sealed class ConfirmarSegundoFactor(
             }
 
             var (token, resumen) = TokenOpaco.Generar();
-            var (marca, resumenMarca) = TokenOpaco.Generar();
+            var marca = MarcaDelPortal.Derivar(o, token);
+            var resumenMarca = TokenOpaco.Resumir(marca);
             var vence = await sql.EscalarAsync("SELECT vence_en FROM core_sesion_portal WHERE id = @id", ct, ("@id", sesion.SesionId));
             var cambiadas = await sql.EjecutarAsync(
                 "UPDATE core_sesion_portal SET resumen = @r, resumen_marca = @m, segundo_factor_en = COALESCE(segundo_factor_en, @t), repetido_en = @t, ultimo_uso_en = @t, version = version + 1 "
@@ -357,7 +378,7 @@ public sealed class LeerSesionDePortal(IConexionOperacion operacion, ComandosSql
                 l => new
                 {
                     Sesion = new SesionDePortalLeida(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetBoolean(4), (byte[])l.GetValue(5),
-                        ComandosSql.FechaONula(l, 6), ComandosSql.FechaONula(l, 7), l.GetBoolean(12)),
+                        ComandosSql.FechaONula(l, 6), ComandosSql.FechaONula(l, 7), l.GetBoolean(12), ComandosSql.Fecha(l, 9)),
                     UltimoUso = ComandosSql.Fecha(l, 8),
                     Vence = ComandosSql.Fecha(l, 9),
                     Activa = l.GetString(10) != "suspendido" && l.GetString(11) == "activo",

@@ -20,6 +20,7 @@ import type {
   InvitacionAceptada,
   ResultadoDelPortal,
   SesionAbierta,
+  SesionActualDelPortal,
 } from './portal.tipos';
 import { SesionDelPortal, URL_DEL_PORTAL } from './sesion-del-portal';
 
@@ -62,6 +63,21 @@ export class PortalServicio {
     );
     if (r.ok) this.sesion.completo(r.valor.marca);
     return r;
+  }
+
+  /**
+   * Al arrancar, antes de la primera navegación (IT-645): recupera de la cookie la marca y el nivel. No rota la
+   * sesión, así que no invalida la marca de otras pestañas. Sin sesión (o sin red) la pestaña queda «fuera», sin aviso.
+   */
+  async restaurar(): Promise<void> {
+    const r = await this.llamar(
+      this.http.get<SesionActualDelPortal>(`${this.base}/sesiones/actual`),
+    );
+    const valido =
+      r.ok &&
+      typeof r.valor?.marca === 'string' &&
+      (r.valor.nivel === 'contrasena' || r.valor.nivel === 'completa');
+    this.sesion.restaurar(valido ? r.valor : null);
   }
 
   /** Cierra la sesión actual. En memoria se olvida todo aunque la sesión ya no existiera en el servidor. */
