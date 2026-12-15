@@ -183,14 +183,12 @@ public sealed class AplicadorDeTaller(ComandosSql sql) : IAplicadorDeEvento
             }
         }
 
-        // La versión de la orden manda sobre el resto de la foto: una foto vieja de la orden no toca nada de ella (un evento atrasado no regresa una línea ni un estado).
-        var vieja = porEscribir.FirstOrDefault(p => p.Tabla.Nombre == "tal_orden") is { Escrita: { } guardada } orden && (long)Valor(orden.Tabla.Col("version"), orden.Fila)! < guardada.Version;
         var diferidas = new List<(Tabla Tabla, Guid Id, object Valor)>();
         foreach (var (tabla, fila, id, escrita) in porEscribir)
         {
-            if (escrita is not null && (vieja || !tabla.Mutable || !tabla.Versionada || (long)Valor(tabla.Col("version"), fila)! < escrita.Version))
+            if (escrita is not null && (!tabla.Mutable || !tabla.Versionada || (long)Valor(tabla.Col("version"), fila)! < escrita.Version))
             {
-                continue; // inmutable (el mismo identificador es la misma fila) o foto vieja
+                continue; // inmutable (el mismo identificador es la misma fila) o foto vieja: cada fila lleva su versión, un evento atrasado no regresa nada
             }
 
             if (tabla.Diferida is { } diferida && Valor(tabla.Col(diferida), fila) is { } valor)
