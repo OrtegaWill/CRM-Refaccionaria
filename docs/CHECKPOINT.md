@@ -1539,3 +1539,6 @@ Reglas y criterios que deben conservarse al retomar:
 - 13:00: IT-671 revisada (PASA, ciclo 2) y subida; IT-670 con formato corregido (491). Sin programadores activos. Pendiente: fichas nuevas.
 - 14:00: IT-673 revisada (PASA) y subida (493). En curso 672 y 674. PR abiertos 488-493 en la cola de CI.
 - 15:00: IT-674 revisada (PASA); reserva ampliada registrada en estado.md. 22 rutas a pendientes.
+- 16:00: fusionado 488; abierto el PR de IT-658.
+- 17:00: IT-672 revisada (PASA) y subida. Sin programadores activos; PR en cola de CI.
+- 18:00: fusionados 490 y 491. «recorridos» ya compila pero falla en dos recorridos reales (botones fuera de pantalla en Clientes-Unidades a 1280x720; GET /rep/taller-11 da 422): arreglos en curso (arreglo-unidades, arreglo-taller11).
