@@ -82,6 +82,13 @@ export const rutasDelPortal: Routes = [
         title: 'Cola de revisión',
       },
       {
+        path: 'pcs-y-ordenes',
+        loadComponent: () =>
+          import('./pantallas/pcs-y-ordenes').then((m) => m.PcsYOrdenesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'PCs y órdenes',
+      },
+      {
         path: 'invitar',
         loadComponent: () => import('./pantallas/invitar').then((m) => m.InvitarAlPortal),
         canActivate: [guardiaDelPortal('completa')],
