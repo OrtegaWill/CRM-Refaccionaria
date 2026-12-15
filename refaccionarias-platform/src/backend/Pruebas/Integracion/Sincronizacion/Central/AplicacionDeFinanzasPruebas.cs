@@ -79,7 +79,8 @@ public sealed class AplicacionDeFinanzasPruebas(MySqlDesechable mysql) : PruebaD
         await using var conexion = new MySqlConnection(e.Cadena + ";GuidFormat=Binary16");
         await conexion.OpenAsync();
         await using var lector = await new MySqlCommand(
-            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, dispositivo_id, creado_por, secuencia, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo LIKE 'fin.%' ORDER BY secuencia",
+            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, dispositivo_id, creado_por, secuencia, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo LIKE 'fin.%' "
+            + $"ORDER BY sucursal_id <> UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), secuencia",
             conexion).ExecuteReaderAsync();
         while (await lector.ReadAsync())
         {
@@ -154,12 +155,16 @@ public sealed class AplicacionDeFinanzasPruebas(MySqlDesechable mysql) : PruebaD
         // Por cobrar.
         var ana = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Ana Ficticia 658"), 10_000m, 30);
         var d1 = await e.VentaConFolioAsync(admin, ana, 1_000.37m, 1);
-        _ = await e.VentaConFolioAsync(admin, ana, 517.29m, 2);
+        var venta2 = Guid.CreateVersion7();
+        _ = await e.VentaConFolioAsync(admin, ana, 517.29m, 2, venta2);
         var primero = await e.AbonarAsync(admin, ana, 300.25m);
         Assert.True(primero.EsCorrecto, primero.Error?.Codigo);
         e.Reloj.Avanzar(TimeSpan.FromMinutes(5));
         var reversa = await e.ReversaAutorizadaAsync(admin, supervisor, primero.Valor.Id, motivoAbono);
         Assert.True(reversa.EsCorrecto, reversa.Error?.Codigo);
+        var devuelto = await e.ComoAsync(admin, s => s.GetRequiredService<ICredito>().ReducirSaldoDeDocumentoAsync(
+            venta2, 17.29m, new OrigenDeOperacion("ven.devolucion", Guid.CreateVersion7()), CancellationToken.None));
+        Assert.True(devuelto.EsCorrecto, devuelto.Error?.Codigo);
         var segundo = await e.AbonarAsync(admin, ana, 1_600m, excedente: ExcedenteDeAbono.SaldoFavor);
         Assert.True(segundo.EsCorrecto, segundo.Error?.Codigo);
         Ok(await e.LineaAsync(admin, ana, 12_000m, 45, version: 1));
@@ -249,8 +254,13 @@ public sealed class AplicacionDeFinanzasPruebas(MySqlDesechable mysql) : PruebaD
         var abono = sobres.First(s => s.Tipo == "fin.abono.registrado");
         await VaciarAsync(e);
 
-        // D1: el abono espera a su documento; un tercero que no llegó, también. No queda nada escrito.
-        Assert.Equal((TipoDeAplicacion.Falta, new ReferenciaDeEvento("fin.documento_cobrar", o.Documento1)), Par(await AplicarAsync(e, abono)));
+        // D1: una fila del libro espera a su documento (el evento completo lo trae; aquí se quita); un tercero que no llegó, también. No queda nada escrito.
+        Assert.Equal(
+            (TipoDeAplicacion.Falta, new ReferenciaDeEvento("fin.documento_cobrar", o.Documento1)),
+            Par(await AplicarAsync(e, Con(abono, c => c["filas"]!.AsObject().Remove("fin_documento_cobrar")))));
+        await AplicadoAsync(e, abono);
+        Assert.Equal(1, await e.ContarAsync("fin_documento_cobrar", $"id = {Gu(o.Documento1)} AND saldo = 700.12"));
+        await VaciarAsync(e);
         var otroTercero = Guid.CreateVersion7();
         var sinTercero = Con(registrado, c => c["filas"]!["fin_documento_cobrar"]![0]!["tercero_id"] = otroTercero.ToString());
         Assert.Equal((TipoDeAplicacion.Falta, new ReferenciaDeEvento("ter.tercero", otroTercero)), Par(await AplicarAsync(e, sinTercero)));
