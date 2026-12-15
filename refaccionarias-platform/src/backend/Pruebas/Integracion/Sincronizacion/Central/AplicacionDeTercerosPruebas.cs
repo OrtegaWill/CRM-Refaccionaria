@@ -322,7 +322,8 @@ public sealed class AplicacionDeTercerosPruebas(MySqlDesechable mysql) : PruebaD
             c["contactos"] = new JsonArray();
             c["clasificacionId"] = clasificacionB.ToString();
             c["clasificacion"]!["clasificacionId"] = clasificacionB.ToString();
-        }) with { SucursalId = EscenarioDeSesion.OtraSucursalId };
+        }) with
+        { SucursalId = EscenarioDeSesion.OtraSucursalId };
         await AplicadoAsync(e, deB);
         await AplicadoAsync(e, conClasificacion);
 
