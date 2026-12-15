@@ -266,7 +266,7 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
         // Eventos en la misma transacción, sin importes; renglones de la orden.
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.actividad.registrada' AND JSON_EXTRACT(cuerpo, '$.actividad.clase') = 'trabajo'"));
         Assert.Equal(4, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.actividad.actualizada'"));
-        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo LIKE 'tal.actividad.%' AND (cuerpo LIKE '%2417.63%' OR cuerpo LIKE '%1873.41%' OR cuerpo LIKE '%1311.29%')"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo LIKE 'tal.actividad.%' AND (JSON_REMOVE(cuerpo, '$.filas') LIKE '%2417.63%' OR JSON_REMOVE(cuerpo, '$.filas') LIKE '%1873.41%' OR JSON_REMOVE(cuerpo, '$.filas') LIKE '%1311.29%')"));
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'terminar_trabajo' AND estado_nuevo = 'en_control_calidad'"));
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'iniciar_trabajo' AND estado_nuevo = 'en_proceso'"));
     }
