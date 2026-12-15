@@ -343,8 +343,8 @@ public sealed class LineaBaseDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
         await VaciarAsync(e);
 
         // Mutación 2: con la sucursal o la empresa de otra sesión, nada entra (ni las listas de los primeros bloques).
-        await RechazadoAsync(e, bloques, Contexto(S2), "otra empresa o sucursal");
-        await RechazadoAsync(e, bloques, Contexto(S1, EscenarioDeSesion.OtraEmpresaId), "otra empresa o sucursal");
+        await RechazadoAsync(e, bloques, Contexto(S2), "trae una fila de otra empresa o sucursal");
+        await RechazadoAsync(e, bloques, Contexto(S1, EscenarioDeSesion.OtraEmpresaId), "trae una fila de otra empresa o sucursal");
         foreach (var tabla in Tablas)
         {
             Assert.Equal(0, await e.ContarAsync(tabla));
