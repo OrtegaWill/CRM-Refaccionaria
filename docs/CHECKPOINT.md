@@ -1534,3 +1534,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 08:00: IT-667 detenida (hallazgos en pendientes). En curso 666 y 668.
 - 09:00: IT-666 y IT-668 revisadas (PASA). Fusionado 487 si consta MERGED; abierto 488. Cadena local por subir: 656, 658-666, 668.
 - 10:00: el flujo programado «recorridos» falló (ng build sin proyecto desde que hay dos proyectos Angular): arreglo en curso. Fichas 669-671 escritas; en curso 669, 671 y el arreglo; 670 en reserva.
+- 11:00: IT-669 revisada (PASA). En curso 670 y 671. PR abiertos 488, 489, 490.
