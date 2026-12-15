@@ -101,3 +101,17 @@ Con POS apagado solo responden `GET /pagos/{pagoId}`, `/comprobantes/{documentoI
 
 ## Modo emergencia (IT-597, IT-610; SPEC-SYN-005, ADR-015 punto 1)
 `POST /pos/ventas`, `POST /pos/cobros` y `POST /pos/reembolsos` llevan `.SuspendibleEnEmergencia()` antes de `.Idempotente()`: con la venta suspendida por `suspenderVenta` responden 409 `syn.emergencia.activa` sin ejecutar nada, y el 409 no queda bajo la clave (el mismo reintento cobra al reabrir). Va después del permiso: sin permiso sigue siendo 403. Turnos, cortes y movimientos de turno no la llevan (decisión del coordinador, SPEC-SYN-005 §7). Pruebas: `Pruebas/Integracion/Sincronizacion/EmergenciaEnEscriturasPruebas.cs`.
+
+## Aplicación en el central (IT-653; SPEC-SYN-002 §8.3 y §14 paso 4)
+- `Sincronizacion/AplicadorDeCaja` (`IAplicadorDeEvento`) aplica los nueve `pos.*`: caja registrada/actualizada, turno abierto/cerrado/reabierto, movimiento, arqueo, pago registrado/devuelto. Lo registra `CajaModulo.RegistrarParaElCentral`, que llama `AnfitrionCentral` (referencia `Caja.Api`); la prueba `CP_SYN_63_el_anfitrion_central_real…` falla sin ese registro.
+- Copia sin recalcular (esperado y diferencia del corte salen del evento); usuario y PC, del sobre. Idempotente: lo que ya está no se repite; caja y turno solo avanzan de versión (gana la mayor). El cierre inserta el corte y sus renglones (id propio del central); la reapertura anula el corte solo si está vigente.
+- `Falta`: caja del turno (D1, sin relleno; la línea base es IT-655), turno de movimiento/arqueo/pago/cierre, pago que compensa un reembolso, corte que anula la reapertura. `OtraEmpresa` si la fila es de otra empresa o sucursal (mira todas las empresas a propósito).
+- Claves: `pos.caja`, `pos.turno`, `pos.pago` (y el pago compensado). Un devuelto con importe ≥ 0 o sin `compensaAId`, o un registrado negativo o con `compensaAId`, es `Error` (revisión).
+- No viajan por eventos: `pos_corte_intento`, `pos_abono_cobrado`, `pos_anticipo_cobrado`, `pos_venta_espera`. Pruebas: `Pruebas/Integracion/Sincronizacion/Central/AplicacionDeCajaPruebas.cs`.
+
+## Línea base y conciliación (IT-655; SPEC-SYN-002 §7.2, §8.6 y §8.10)
+- `Sincronizacion/LineaBaseDeCaja` (`ExportadorDeLineaBaseDeCaja`, módulo `pos`), registrado en `RegistrarParaElCentral` (sucursal y central). Patrón de `LineaBaseDeVentas`: columnas de lista cerrada, sin las calculadas, bloques de 500 por id.
+- Orden de carga: `pos_caja`, `pos_turno`, `pos_movimiento_caja`, `pos_corte`, `pos_corte_forma`, `pos_pago` (primero los originales, luego los que compensan), `pos_abono_cobrado`, `pos_anticipo_cobrado`. Toda la historia de la sucursal (D1). No viajan ventas en espera ni intentos de corte.
+- Carga: solo inserta lo que falta (por id; `pos_corte_forma` también por corte y forma, porque el aplicador les da id propio). Lo que el central ya avanzó por eventos no se pisa. Fila, id o padre de otra empresa o sucursal, o padre sin cargar: `pos.linea_base.rechazada` y el bloque completo no entra. Tabla desconocida: `pos.linea_base.formato_no_soportado`.
+- Totales por día local (`IPeriodosDeReporte`): `pagos`/`importePagos` y por forma (`pagos.<forma>`, importe menos cambio; los reembolsos restan); `movimientos` y por tipo. Con todo el historial, además `filas.<tabla>`, `fondoInicial`, `declaradoEnCortes`, `importeAbonosCobrados`, `importeAnticiposCobrados`.
+- Pruebas: `Pruebas/Integracion/Sincronizacion/Central/LineaBaseDeCajaPruebas.cs` (incluye CP-SYN-71 con cobros reales alrededor del corte).

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MySqlConnector;
 using Plataforma.Automotriz.Contratos;
+using Plataforma.Caja.Api;
 using Plataforma.Caja.Contratos;
 using Plataforma.Catalogo.Api;
 using Plataforma.Catalogo.Contratos;
@@ -15,6 +16,7 @@ using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Api;
+using Plataforma.Core.Api.Emergencia;
 using Plataforma.Core.Api.Portal;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
@@ -36,7 +38,7 @@ namespace Plataforma.Anfitrion.Central;
 
 /// <summary>
 /// Arranque del central (SPEC-SYN-002 §14; SC-034, T-a). Migra los mismos módulos del producto que la sucursal, con el mismo ejecutor, y
-/// sirve solo la salud, las rutas del enlace (<c>/api/v1/syn/enlace/*</c>) y las de acceso del portal (<c>/api/v1/portal/*</c>, IT-586), más los archivos del portal si su carpeta existe (IT-646): ninguna ruta de operación ni de sesión de PC. Su canal es
+/// sirve solo la salud, las rutas del enlace (<c>/api/v1/syn/enlace/*</c>) y las de acceso del portal (<c>/api/v1/portal/*</c>, IT-586), las de la sesión de emergencia de las PCs (<c>/api/v1/syn/emergencia/sesion*</c>, IT-650), más los archivos del portal si su carpeta existe (IT-646): ninguna ruta de operación ni de sesión de PC. Su canal es
 /// propio y delgado: correlación, formato de error de <c>catalogo-api.md</c> §1, gzip en ambos sentidos y límite de cuerpo por ruta.
 /// Solo existe simulado, en proceso y en la CI (DEC-138).
 /// </summary>
@@ -96,6 +98,7 @@ public static class AnfitrionCentral
         CatalogoModulo.RegistrarParaElCentral(constructor.Services);
         InventariosModulo.RegistrarParaElCentral(constructor.Services);
         VentasModulo.RegistrarParaElCentral(constructor.Services); // Sección de versión de las reglas de descuento (SPEC-SYN-002 §7.2; IT-527), después de CAT.
+        CajaModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de pos.* (SPEC-SYN-002 §8.3; IT-653).
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
         SincronizacionModulo.AgregarAplicacionDelCentral(constructor.Services);
@@ -127,6 +130,11 @@ public static class AnfitrionCentral
 
         // Rutas del portal de los demás módulos (IT-614, D2): el filtro de sesión del portal de CORE se aplica aquí, al grupo de cada módulo.
         RutasDelPortalDeSincronizacion.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
+
+        // Sesión de emergencia de las PCs (SPEC-SYN-005 §5; IT-650): sin sesión, solo aquí. SYN emite el desafío y CORE abre la sesión con la credencial central.
+        var emergencia = aplicacion.MapGroup(RutasDeEmergenciaCentral.RutaBase);
+        RutasDeEmergenciaCentral.Mapear(emergencia);
+        RutasDeSesionDeEmergencia.Mapear(emergencia);
         return aplicacion;
     }
 

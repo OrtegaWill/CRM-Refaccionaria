@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Caja.Aplicacion;
+using Plataforma.Caja.Aplicacion.Sincronizacion;
 using Plataforma.Caja.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
@@ -50,6 +51,18 @@ public sealed class CajaModulo : IModulo
         servicios.AddScoped<ConsultarPagosReembolsables>();
         servicios.AddScoped<IPagosRecibidosDeDocumento, ConsultarPagosRecibidos>();
         servicios.AddScoped<ConsultarComprobantes>();
+        RegistrarParaElCentral(servicios);
+    }
+
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §8.3 y §14 paso 4; IT-653): el aplicador de los eventos <c>pos.*</c> y el exportador de la línea base (IT-655). En el central lo debe llamar <c>AnfitrionCentral</c>,
+    /// como a <c>VentasModulo.RegistrarParaElCentral</c>.
+    /// </summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeCaja>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeCaja>(); // Línea base y conciliación (§8.6 y §8.10; IT-655).
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
