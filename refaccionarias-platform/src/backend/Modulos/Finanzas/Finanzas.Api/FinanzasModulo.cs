@@ -3,7 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Finanzas.Aplicacion;
+using Plataforma.Finanzas.Aplicacion.Sincronizacion;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Terceros.Contratos;
 
@@ -24,7 +27,9 @@ public sealed class FinanzasModulo : IModulo
 
         servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeFinanzas>();
 
-        servicios.AddScoped<RegistroDeCambios>();
+        // Los eventos de FIN llevan las filas que su hecho escribió (SPEC-SYN-002 §7.3; IT-658): solo los de RegistroDeCambios, los demás módulos publican igual.
+        servicios.AddScoped(p => new RegistroDeCambios(
+            p.GetRequiredService<IBitacora>(), new EventosConFilasDeFinanzas(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<LibroDeCobranza>();
         servicios.AddScoped<CalculoDeCredito>();
         servicios.AddScoped<ValidacionDeCliente>();
@@ -52,6 +57,14 @@ public sealed class FinanzasModulo : IModulo
         servicios.AddScoped<IPorPagar, PorPagar>();
         servicios.AddScoped<IConsultasCartera, ConsultasCarteraParaReportes>();
         servicios.AddScoped<IConsultasPorPagar, ConsultasPorPagarParaReportes>();
+        RegistrarParaElCentral(servicios);
+    }
+
+    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-658): el aplicador de los eventos <c>fin.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeFinanzas>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
