@@ -381,3 +381,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 **IT-674 (seguridad de rutas), reserva ampliada (coordinador, 2026-12-15):** además de su prueba nueva, 2 líneas de registro de middleware en `Anfitrion.Sucursal/AnfitrionSucursal.cs` y 2 en `Anfitrion.Central/AnfitrionCentral.cs` (nosniff y sin `Server`).
 
 - 2026-12-15: reserva de IT-679a ampliada a `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (5 casos nuevos de CP_SYN_80 y sustituir `{usuarioId:guid}` en CP_SYN_81); archivo libre.
+
+- 2026-12-15: reserva de IT-679b ampliada a `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (casos de CP_SYN_80/81 para las dos rutas nuevas) y `Modulos/Sincronizacion/LEEME.md`. `Compartido/Rutas/RespuestasApi.cs` NO se toca (409 manual en la ruta; el mapeo 409→422 de `activa` y `sucursal_en_linea` queda en pendientes).
