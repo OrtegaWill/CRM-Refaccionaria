@@ -7,7 +7,8 @@ biblioteca `bibliotecas/portal` (`@portal`) en `/`.
 
 - `src/portal.config.ts`: router con `rutasDelPortal`, `HttpClient` con **solo** `interceptorDelPortal` y formato es-MX.
   Sin `interceptorSesion`, sin autorización (428), sin identidad de PC y **sin trabajador de servicio**.
-- La marca vive en memoria: al recargar se entra de nuevo. El tema sale de la preferencia del sistema; el portal no lee
+- La marca vive en memoria: `provideAppInitializer` llama a `PortalServicio.restaurar()` antes de la primera navegación
+  (IT-645), así que recargar con sesión viva no lleva a `entrar`. El tema sale de la preferencia del sistema; el portal no lee
   ni escribe el almacenamiento del navegador.
 
 ## Abrirlo en local
@@ -31,4 +32,4 @@ biblioteca `bibliotecas/portal` (`@portal`) en `/`.
 
 ## Fuera (fichas siguientes)
 
-Despliegue y que el central sirva los archivos, conservar la marca al recargar y pantallas nuevas.
+Despliegue y que el central sirva los archivos, y pantallas nuevas.
