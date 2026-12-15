@@ -35,6 +35,7 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
       @if (!puede()) {
         <ui-aviso tono="peligro" data-sin-permiso>No tienes permiso para ver el tablero.</ui-aviso>
       } @else {
+        <p class="solo-lector" role="status" data-anuncio>{{ anuncio() }}</p>
         <div class="rejilla" role="group" aria-label="Filtros del tablero">
           <label class="campo-nativo">
             Técnico
@@ -201,6 +202,12 @@ export class Tablero {
   protected readonly filtrado = computed(
     () => !!this.tecnicoId() || !!this.bahiaId() || this.soloRetrasadas(),
   );
+  /** Región viva: el total tras cada lectura o filtro (IT-670). El fallo lo anuncia su aviso `alert`. */
+  protected readonly anuncio = computed(() => {
+    if (!this.datos() || this.error()) return '';
+    const n = this.total();
+    return n === 1 ? '1 orden en el tablero.' : `${n} órdenes en el tablero.`;
+  });
   protected readonly estado = estadoLegible;
   protected readonly alerta = alertaLegible;
   protected readonly fecha = fechaHora;

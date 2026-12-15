@@ -111,16 +111,16 @@ const CLASES: OpcionSegmentada<ClaseDeHallazgo>[] = [
               [attr.aria-invalid]="intentado() && !descripcion().trim()"
             ></textarea>
             @if (intentado() && !descripcion().trim()) {
-              <p class="error-campo">Describa lo que se encontró.</p>
+              <p class="error-campo" role="alert">Describa lo que se encontró.</p>
             }
           </div>
           <ui-segmentado etiqueta="Gravedad" [opciones]="gravedades" [(valor)]="gravedad" />
           @if (intentado() && !gravedad()) {
-            <p class="error-campo">Elija la gravedad.</p>
+            <p class="error-campo" role="alert">Elija la gravedad.</p>
           }
           <ui-segmentado etiqueta="Clase" [opciones]="clases" [(valor)]="clase" />
           @if (intentado() && !clase()) {
-            <p class="error-campo">Elija si es necesario o una recomendación.</p>
+            <p class="error-campo" role="alert">Elija si es necesario o una recomendación.</p>
           }
           <div class="acciones">
             <button
