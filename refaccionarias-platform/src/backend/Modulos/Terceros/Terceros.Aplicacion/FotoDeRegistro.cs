@@ -40,6 +40,12 @@ internal static class FotoDeRegistro
         cuerpo["condicionesProveedor"] = await sql.PrimeroAsync(
             "SELECT id, condiciones_pago, plazo_entrega_dias, moneda_id, " + Auditoria
             + " FROM ter_condicion_proveedor WHERE tercero_id = @id AND empresa_id = @e", l => Fila(l, "condicionId"), cancelacion, p);
+
+        // D2 (IT-657): la clasificación no tiene evento propio; viaja como campo opcional para que el central la tenga aunque se haya creado después del enlace.
+        cuerpo["clasificacion"] = cuerpo["clasificacionId"] is Guid clasificacion
+            ? await sql.PrimeroAsync(
+                "SELECT id, clave, nombre, activa, " + Auditoria + " FROM ter_clasificacion WHERE id = @c AND empresa_id = @e", l => Fila(l, "clasificacionId"), cancelacion, ("@c", clasificacion), ("@e", empresaId))
+            : null;
         return cuerpo;
     }
 
@@ -53,6 +59,11 @@ internal static class FotoDeRegistro
         cuerpo["propietarios"] = await sql.ListarAsync(
             "SELECT id, tercero_id, desde, hasta, motivo, " + Auditoria + " FROM ter_unidad_propietario WHERE unidad_id = @id AND empresa_id = @e ORDER BY desde, id",
             l => Fila(l, "vigenciaId"), cancelacion, p);
+
+        // D2 (IT-657): el tipo de unidad no tiene evento propio; viaja como campo opcional.
+        cuerpo["tipoUnidad"] = await sql.PrimeroAsync(
+            "SELECT id, clave, nombre, medida_uso, activo, " + Auditoria + " FROM ter_tipo_unidad WHERE id = @t AND empresa_id = @e", l => Fila(l, "tipoUnidadId"), cancelacion,
+            ("@t", cuerpo["tipoUnidadId"]), ("@e", empresaId));
         return cuerpo;
     }
 
@@ -70,7 +81,7 @@ internal static class FotoDeRegistro
             {
                 null => null,
                 DateTime f => new DateTimeOffset(DateTime.SpecifyKind(f, DateTimeKind.Utc)),
-                sbyte or byte or short or ushort when columna is "es_principal" or "consentimiento_comunicaciones" or "activo" or "bloqueado_ventas" or "bloqueado_compras" or "es_publico_general" or "incompleto" or "exige_unidad" => Convert.ToInt32(valor, System.Globalization.CultureInfo.InvariantCulture) != 0,
+                sbyte or byte or short or ushort when columna is "es_principal" or "consentimiento_comunicaciones" or "activo" or "activa" or "bloqueado_ventas" or "bloqueado_compras" or "es_publico_general" or "incompleto" or "exige_unidad" => Convert.ToInt32(valor, System.Globalization.CultureInfo.InvariantCulture) != 0,
                 _ => valor,
             };
         }
