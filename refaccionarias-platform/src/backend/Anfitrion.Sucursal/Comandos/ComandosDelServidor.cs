@@ -44,6 +44,7 @@ public static class ComandosDelServidor
     public const string EnlazarCentral = "enlazar-central";
     public const string MarcaInstalacion = "marca-instalacion";
     public const string NuevaEpoca = "nueva-epoca";
+    public const string RecuperarDelCentral = "recuperar-del-central";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -57,7 +58,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -73,7 +74,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ".");
             return UsoIncorrecto;
         }
 
@@ -100,6 +101,7 @@ public static class ComandosDelServidor
                 CargarCatalogosFiscales => null,
                 MarcaInstalacion => ValidarMarca(subcomando, opciones),
                 EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
+                RecuperarDelCentral => Desconocidas(opciones, []),
                 NuevaEpoca => Desconocidas(opciones, ["--epoca"]) ?? (opciones.TryGetValue("--epoca", out var epoca) && !EpocaValida(epoca) ? "La época debe ser un número entero mayor que 1." : null),
                 _ => ValidarDesbloqueo(opciones),
             };
@@ -188,6 +190,8 @@ public static class ComandosDelServidor
                 return await EjecutarEnlaceAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case NuevaEpoca:
                 return await EjecutarNuevaEpocaAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+            case RecuperarDelCentral:
+                return await EjecutarRecuperacionAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
             case PrimeraPc:
                 return await EjecutarPrimeraPcAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             default:
@@ -459,6 +463,34 @@ public static class ComandosDelServidor
         return Correcto;
     }
 
+    /// <summary>
+    /// <c>recuperar-del-central</c> (SPEC-SYN-002 §8.9 punto 3; IT-649): tras <c>nueva-epoca</c> y con red, baja del central lo que el respaldo perdió y lo
+    /// guarda sin aplicarlo. Sin enlace o sin época nueva no hace nada (0). Falla de red o del central, enlace suspendido o un sobre ajeno: sale con 1; lo
+    /// guardado se queda y repetir el comando sigue desde ahí sin duplicar.
+    /// </summary>
+    private static async Task<int> EjecutarRecuperacionAsync(
+        IServiceProvider servicios, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        var r = await servicios.GetRequiredService<Plataforma.Sincronizacion.Aplicacion.RecuperarDelCentral>().EjecutarAsync(cancelacion);
+        switch (r.Fin)
+        {
+            case FinDeRecuperacion.SinEnlace:
+                await salida.WriteLineAsync("Sin enlace con el central: no hay nada que recuperar. No se cambió nada.");
+                return Correcto;
+            case FinDeRecuperacion.SinEpocaNueva:
+                await salida.WriteLineAsync("El enlace no tiene época nueva (corra nueva-epoca tras restaurar): no hay nada que recuperar. No se cambió nada.");
+                return Correcto;
+            case FinDeRecuperacion.Completa:
+                registro.LogInformation("Comando {Comando}: {Guardados} eventos guardados desde época {Epoca}, secuencia {Secuencia}", RecuperarDelCentral, r.Guardados, r.DesdeEpoca, r.DesdeSecuencia);
+                await salida.WriteLineAsync($"Recuperación completa: {r.Guardados} eventos guardados (desde época {r.DesdeEpoca}, secuencia {r.DesdeSecuencia}).");
+                return Correcto;
+            default:
+                registro.LogWarning("Comando {Comando}: {Fin} ({Detalle}); {Guardados} guardados", RecuperarDelCentral, r.Fin, r.Detalle, r.Guardados);
+                await errores.WriteLineAsync($"La recuperación no terminó ({r.Fin}: {r.Detalle}). Guardados en esta corrida: {r.Guardados}. Repita el comando: sigue desde lo guardado.");
+                return Rechazado;
+        }
+    }
+
     private static bool EpocaValida(string? texto) =>
         int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 1;
 
@@ -481,6 +513,7 @@ public static class ComandosDelServidor
         VerificarLosDatos => "Uso: verificar-datos",
         EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
         NuevaEpoca => "Uso: nueva-epoca [--epoca <número>]",
+        RecuperarDelCentral => "Uso: recuperar-del-central",
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         MarcaInstalacion => "Uso: marca-instalacion leer | marca-instalacion fijar [--tipo <productiva|demo>] [--catalogos <no_solicitados|cargados|pendientes>]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
