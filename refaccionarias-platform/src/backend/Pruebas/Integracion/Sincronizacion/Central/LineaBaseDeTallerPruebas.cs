@@ -435,7 +435,6 @@ public sealed class LineaBaseDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.True(tomada.EsCorrecto, tomada.Error?.Codigo);
         var subida = await e.EnAlcanceAsync(p => p.GetRequiredService<SubirLineaBase>().EjecutarAsync(CancellationToken.None));
         Assert.True(subida.Vuelta == VueltaDeLineaBase.Aceptada, subida.Diferencias);
-        Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM tal_orden WHERE id = {Gu(orden)}"));
 
         // Después del enlace: devolución de lo entregado antes, la entrega completa, la actividad, el trabajo terminado, la calidad y el cierre técnico.
         await DevolverAsync(a, linea, antes, 1m);
@@ -470,5 +469,6 @@ public sealed class LineaBaseDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         Assert.Equal(3, await e.EnCentralAsync("SELECT COUNT(*) FROM tal_entrega_refaccion"));
         Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM tal_cierre"));
+        Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM tal_orden WHERE id = {Gu(orden)}"));
     }
 }
