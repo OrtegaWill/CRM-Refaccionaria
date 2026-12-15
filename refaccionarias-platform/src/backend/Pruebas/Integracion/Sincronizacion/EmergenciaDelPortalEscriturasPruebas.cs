@@ -225,6 +225,22 @@ public sealed class EmergenciaDelPortalEscriturasPruebas(MySqlDesechable mysql) 
         Assert.Equal("core.no_existe", Codigo(await CerrarAsync(duenoA, deB)));
         Assert.Equal("core.no_existe", Codigo(await CerrarAsync(gerente, CerradaS2)));
         Assert.Equal("core.no_existe", Codigo(await CerrarAsync(gerente, Guid.CreateVersion7())));
+        // Mutación 5, segunda capa: el caso de uso filtra por organización, empresa y sucursal aunque la ruta ya haya cruzado el alcance.
+        foreach (var (ajena, sucursal) in new[]
+        {
+            (new SesionDelPortal(OrganizacionB, EmpresaB, duenoB.UsuarioId), S1),
+            (new SesionDelPortal(OrganizacionA, EmpresaB, duenoA.UsuarioId), S1),
+            (new SesionDelPortal(OrganizacionB, EmpresaA, duenoB.UsuarioId), S1),
+            (new SesionDelPortal(OrganizacionA, EmpresaA, duenoA.UsuarioId), S2),
+        })
+        {
+            await using var alcance = c.Servicios.CreateAsyncScope();
+            var p = alcance.ServiceProvider;
+            var r = await new PedirCierreDeEmergencia(p.GetRequiredService<Plataforma.Compartido.Datos.IConexionOperacion>(), p.GetRequiredService<Plataforma.Compartido.IReloj>())
+                .EjecutarAsync(ajena, sucursal, id, null, CancellationToken.None);
+            Assert.Equal("core.no_existe", r.Error?.Codigo);
+        }
+
         Assert.Equal(2, await ContarAsync(c, "SELECT COUNT(*) FROM syn_emergencia WHERE estado = 'emergencia' AND cerrada_por IS NULL"));
 
         // Mutación 1: pasado el plazo del segundo factor, 403 portal.sesion.confirmar y sigue en emergencia.
