@@ -59,6 +59,31 @@ export const MENSAJE_REVOCAR_CANCELADO = 'No se revocó el enlace: no se repiti�
 export const MENSAJE_INVITAR_CANCELADO =
   'No se envió la invitación: no se repitió el segundo factor.';
 
+/**
+ * Cola de revisión (IT-665): motivos y estados de `ReglasDeAplicacion`, copiados a propósito (L4). Los rechazos `syn.revision.*`
+ * no se traducen: se muestra el texto del servidor, que dice la regla.
+ */
+export const MOTIVOS_DE_REVISION: Readonly<Record<string, string>> = {
+  falta: 'Falta un dato anterior',
+  detras: 'Detrás de otra operación detenida',
+  esperaVencida: 'Venció la espera',
+  otraEmpresa: 'Es de otra empresa',
+  error: 'Error al aplicar',
+  version: 'Versión incompatible',
+  sinAplicador: 'El central no sabe aplicarla',
+};
+
+export const ESTADOS_DE_REVISION: Readonly<Record<string, string>> = {
+  enEspera: 'En espera',
+  enRevision: 'En revisión',
+  cerrada: 'Cerrada',
+};
+
+export const MENSAJE_NOTA_OBLIGATORIA = 'Escribe una nota que explique la decisión.';
+export const MENSAJE_NOTA_LARGA = 'La nota admite 500 caracteres como máximo.';
+export const MENSAJE_SIN_CONFIRMAR =
+  'No se confirmó si se hizo. Revisa la lista antes de repetir la acción.';
+
 export const MENSAJE_SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
 export const MENSAJE_SERVIDOR = 'El portal no pudo responder. Inténtalo de nuevo en un momento.';
 export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).';
