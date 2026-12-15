@@ -39,23 +39,23 @@ public static class RutasDelPortalDeSincronizacion
         grupo.MapGet("/sucursales/{id:guid}/estado", EstadoAsync);
     }
 
-    private static async Task<(SesionDelPortal? Sesion, IResult? Rechazo)> AlcanceAsync(
+    private static async Task<(SesionDelPortal? Sesion, string? NombreDeSucursal, IResult? Rechazo)> AlcanceAsync(
         Guid sucursalId, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, CancellationToken ct, string permiso = Permiso)
     {
         var sesion = actual.Sesion ?? throw new InvalidOperationException("Ruta del portal sin el filtro de sesión.");
         var alcance = await permisos.EnSucursalAsync(sesion, sucursalId, permiso, ct);
         return alcance.Acceso switch
         {
-            AccesoDelPortal.Permitido => (new SesionDelPortal(sesion.OrganizacionId, alcance.EmpresaId, sesion.UsuarioId), null),
-            AccesoDelPortal.SinPermiso => (null, RespuestasApi.ErrorDeRegla(http, new ErrorRegla(RespuestasApi.CodigoPermisoDenegado, "No tiene permiso para esta acción en el portal."))),
-            _ => (null, RespuestasApi.ErrorDeRegla(http, ErroresSincronizacion.NoExiste("Sucursal"))),
+            AccesoDelPortal.Permitido => (new SesionDelPortal(sesion.OrganizacionId, alcance.EmpresaId, sesion.UsuarioId), alcance.NombreDeSucursal, null),
+            AccesoDelPortal.SinPermiso => (null, null, RespuestasApi.ErrorDeRegla(http, new ErrorRegla(RespuestasApi.CodigoPermisoDenegado, "No tiene permiso para esta acción en el portal."))),
+            _ => (null, null, RespuestasApi.ErrorDeRegla(http, ErroresSincronizacion.NoExiste("Sucursal"))),
         };
     }
 
     private static async Task<IResult> CodigoAsync(
         Guid id, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, GenerarCodigoDeEnlace caso, CancellationToken ct)
     {
-        var (sesion, rechazo) = await AlcanceAsync(id, http, actual, permisos, ct);
+        var (sesion, _, rechazo) = await AlcanceAsync(id, http, actual, permisos, ct);
         if (rechazo is not null)
         {
             return rechazo;
@@ -77,7 +77,7 @@ public static class RutasDelPortalDeSincronizacion
         Guid id, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos,
         Func<SesionDelPortal, Guid, Task<Resultado<EstadoDeEnlaceDto>>> cambio, CancellationToken ct)
     {
-        var (sesion, rechazo) = await AlcanceAsync(id, http, actual, permisos, ct);
+        var (sesion, _, rechazo) = await AlcanceAsync(id, http, actual, permisos, ct);
         return rechazo ?? RespuestasApi.Respuesta(http, await cambio(sesion!, id));
     }
 
@@ -85,8 +85,8 @@ public static class RutasDelPortalDeSincronizacion
     private static async Task<IResult> EstadoAsync(
         Guid id, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, ConsultarEstadoDeSucursales caso, CancellationToken ct)
     {
-        var (sesion, rechazo) = await AlcanceAsync(id, http, actual, permisos, ct, PermisoDeEstado);
-        return rechazo ?? RespuestasApi.Json((await caso.EjecutarAsync([(sesion!.EmpresaId, id)], ct))[0]);
+        var (sesion, nombre, rechazo) = await AlcanceAsync(id, http, actual, permisos, ct, PermisoDeEstado);
+        return rechazo ?? RespuestasApi.Json((await caso.EjecutarAsync([(sesion!.EmpresaId, id, nombre!)], ct))[0]);
     }
 
     /// <summary>El estado de las sucursales del alcance de la sesión con el permiso (las demás no se listan), ordenadas por identificador.</summary>
@@ -94,13 +94,13 @@ public static class RutasDelPortalDeSincronizacion
         HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, ConsultarEstadoDeSucursales caso, CancellationToken ct)
     {
         var sesion = actual.Sesion ?? throw new InvalidOperationException("Ruta del portal sin el filtro de sesión.");
-        var visibles = new List<(Guid EmpresaId, Guid SucursalId)>();
+        var visibles = new List<(Guid EmpresaId, Guid SucursalId, string Nombre)>();
         foreach (var sucursalId in sesion.SucursalesPermitidas.Distinct().Order())
         {
             var alcance = await permisos.EnSucursalAsync(sesion, sucursalId, PermisoDeEstado, ct);
             if (alcance.Acceso == AccesoDelPortal.Permitido)
             {
-                visibles.Add((alcance.EmpresaId, sucursalId));
+                visibles.Add((alcance.EmpresaId, sucursalId, alcance.NombreDeSucursal!));
             }
         }
 
