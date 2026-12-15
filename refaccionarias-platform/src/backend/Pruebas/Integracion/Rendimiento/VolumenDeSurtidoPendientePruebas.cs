@@ -33,9 +33,10 @@ public sealed class VolumenDeSurtidoPendientePruebas(MySqlDesechable mysql) : Pr
         _ = await e.CrearUsuarioConRolAsync("almacenista", ["tal.orden.consultar", "tal.orden.consultar_todas", "tal.refaccion.entregar"]);
         var token = await e.TokenDeAsync("almacenista");
         var emp = $"UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')";
-        string Orden(string sucursal, string idExpr, string tabla, string desplazamiento) =>
+        var empresaAjena = $"UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')";
+        string Orden(string empresa, string sucursal, string idExpr, string tabla, string desplazamiento) =>
             "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, unidad_descripcion, motivo_ingreso, asesor_id, creado_en) "
-            + $"SELECT {idExpr}, {emp}, UUID_TO_BIN('{sucursal}'), 'V', {desplazamiento} + n, CONCAT('V', {desplazamiento} + n), 'autorizada', UTC_TIMESTAMP(3), "
+            + $"SELECT {idExpr}, {empresa}, UUID_TO_BIN('{sucursal}'), 'V', {desplazamiento} + n, CONCAT('V', {desplazamiento} + n), 'autorizada', UTC_TIMESTAMP(3), "
             + "UNHEX(REPLACE(UUID(), '-', '')), CONCAT('Cliente de volumen ', n), UNHEX(REPLACE(UUID(), '-', '')), UNHEX(REPLACE(UUID(), '-', '')), CONCAT('SUR-', n), 'Unidad de volumen', 'Motivo ficticio', (SELECT id FROM core_usuario LIMIT 1), "
             + $"UTC_TIMESTAMP(3) FROM {tabla}";
         // Cada tabla deriva de la misma serie de números; las líneas toman k de los dígitos.
@@ -45,13 +46,23 @@ public sealed class VolumenDeSurtidoPendientePruebas(MySqlDesechable mysql) : Pr
         var otra = EscenarioDeSesion.OtraSucursalId.ToString();
         await e.EjecutarAsync(
             "SET FOREIGN_KEY_CHECKS = 0; "
-            + Orden(s, IdDeOrden("(100000 + n)"), propias, "2000") + "; "
-            + Orden(otra, IdDeOrden("(900000 + n)"), ajenas, "9000") + "; "
+            + Orden(emp, s, IdDeOrden("(100000 + n)"), propias, "2000") + "; "
+            + Orden(emp, otra, IdDeOrden("(900000 + n)"), ajenas, "9000") + "; "
+            + Orden(empresaAjena, s, IdDeOrden("(950000 + n)"), ajenas, "9500") + "; "
             + LineasSql(emp, s, 100000, propias) + "; "
             + LineasSql(emp, otra, 900000, ajenas) + "; "
+            + LineasSql(empresaAjena, s, 950000, ajenas) + "; "
+            + SolicitudesSql(emp, s, 100000, propias) + "; "
             + "SET FOREIGN_KEY_CHECKS = 1");
         return (e, token);
     }
+
+    /// <summary>Solicita el surtido de las líneas con k múltiplo de 3 (1 200) con una fecha que no sigue al identificador, para que perder el ORDER BY cambie el resultado.</summary>
+    private static string SolicitudesSql(string emp, string sucursal, int desplazamiento, string numeros) =>
+        "INSERT INTO tal_linea_surtido (id, empresa_id, sucursal_id, orden_id, solicitada_en, creado_en) "
+        + $"SELECT UNHEX(LPAD(HEX(({desplazamiento} + n) * 100 + k), 32, '0')), {emp}, UUID_TO_BIN('{sucursal}'), UNHEX(LPAD(HEX({desplazamiento} + n), 32, '0')), "
+        + "TIMESTAMP('2030-01-01 00:00:00') + INTERVAL ((n * 37 + k * 11) % 997) MINUTE, UTC_TIMESTAMP(3) "
+        + $"FROM {numeros} JOIN (SELECT d AS k FROM {Digitos} dd WHERE d % 3 = 0) kk ON 1 = 1";
 
     private static string LineasSql(string emp, string sucursal, int desplazamiento, string numeros) =>
         "INSERT INTO tal_orden_linea (id, empresa_id, sucursal_id, orden_id, numero, presupuesto_id, tipo, concepto_id, codigo, descripcion, unidad_clave, unidad_nombre, maneja_existencias, "
@@ -68,14 +79,15 @@ public sealed class VolumenDeSurtidoPendientePruebas(MySqlDesechable mysql) : Pr
     {
         var (e, token) = await SembrarAsync(MySql, RutaDeMigracionesDelProducto);
         using var _ = e;
-        Assert.Equal(Ordenes * LineasPorOrden + OrdenesDeOtraSucursal * LineasPorOrden, await e.ContarAsync("tal_orden_linea"));
+        Assert.Equal((Ordenes + 2 * OrdenesDeOtraSucursal) * LineasPorOrden, await e.ContarAsync("tal_orden_linea"));
 
         // Aislamiento y total: solo las 3 000 líneas de la sucursal de la sesión.
         var primera = await e.ObtenerAsync(Ruta + "?pagina=1&tamano=50", token);
         Assert.True(primera.Estado == HttpStatusCode.OK, primera.Texto);
         Assert.Equal(Ordenes * LineasPorOrden, primera.Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(50, primera.Cuerpo.GetProperty("datos").GetArrayLength());
-        Assert.All(primera.Cuerpo.GetProperty("datos").EnumerateArray(), x => Assert.StartsWith("V2", x.GetProperty("folio").GetString()!, StringComparison.Ordinal));
+        Assert.All(primera.Cuerpo.GetProperty("datos").EnumerateArray(), x => Assert.StartsWith("V2", x.GetProperty("folio").GetString()!, StringComparison.Ordinal)); // ni V9 de otra sucursal ni de otra empresa
+        Assert.True(true);
 
         // Orden estable y páginas sin repeticiones ni huecos.
         var ids1 = Lineas(primera.Cuerpo);
@@ -84,9 +96,21 @@ public sealed class VolumenDeSurtidoPendientePruebas(MySqlDesechable mysql) : Pr
         var segunda = await e.ObtenerAsync(Ruta + "?pagina=2&tamano=50", token);
         var ids2 = Lineas(segunda.Cuerpo);
         Assert.Empty(ids1.Intersect(ids2));
-        Assert.Equal(ids1.Concat(ids2).OrderBy(x => x, StringComparer.Ordinal).ToList(), ids1.Concat(ids2).ToList());
         var enUnaSola = Lineas((await e.ObtenerAsync(Ruta + "?pagina=1&tamano=100", token)).Cuerpo);
         Assert.Equal(ids1.Concat(ids2).ToList(), enUnaSola);
+
+        // Orden de las 3 000 líneas: primero las solicitadas por fecha (n * 37 + k * 11 mod 997) e identificador y después las sin solicitar por identificador (n, k).
+        var todas = new List<(int N, int K)>();
+        for (var pagina = 1; pagina <= 30; pagina++)
+        {
+            var r = await e.ObtenerAsync($"{Ruta}?pagina={pagina}&tamano=100", token);
+            Assert.Equal(100, r.Cuerpo.GetProperty("datos").GetArrayLength());
+            todas.AddRange(r.Cuerpo.GetProperty("datos").EnumerateArray().Select(x => x.GetProperty("codigo").GetString()!.Split('-')).Select(c => (int.Parse(c[1]), int.Parse(c[2]))));
+        }
+
+        var esperado = Enumerable.Range(0, Ordenes).SelectMany(n => Enumerable.Range(0, LineasPorOrden).Select(k => (N: n, K: k)))
+            .OrderBy(x => x.K % 3 == 0 ? 0 : 1).ThenBy(x => x.K % 3 == 0 ? (x.N * 37 + x.K * 11) % 997 : 0).ThenBy(x => x.N).ThenBy(x => x.K).ToList();
+        Assert.Equal(esperado, todas);
         var ultima = await e.ObtenerAsync(Ruta + "?pagina=60&tamano=50", token);
         Assert.Equal(50, ultima.Cuerpo.GetProperty("datos").GetArrayLength());
         Assert.Empty((await e.ObtenerAsync(Ruta + "?pagina=61&tamano=50", token)).Cuerpo.GetProperty("datos").EnumerateArray());
