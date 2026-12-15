@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Terceros.Aplicacion;
+using Plataforma.Terceros.Aplicacion.Sincronizacion;
 using Plataforma.Terceros.Contratos;
 
 namespace Plataforma.Terceros.Api;
@@ -48,6 +49,18 @@ public sealed class TercerosModulo : IModulo
         servicios.AddScoped<IContactos, ContactosEnProceso>();
         servicios.AddScoped<IRolesDeTercero, RolesDeTerceroEnProceso>();
         servicios.AddScoped<ICriteriosDeSegmento, CriteriosDeSegmentoEnProceso>();
+        RegistrarParaElCentral(servicios);
+    }
+
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §8.3 y §8.6; IT-657): el aplicador de los eventos <c>ter.*</c> y el exportador de la línea base. En el central lo llama
+    /// <c>AnfitrionCentral</c>, como a <c>CajaModulo.RegistrarParaElCentral</c>.
+    /// </summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeTerceros>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeTerceros>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
