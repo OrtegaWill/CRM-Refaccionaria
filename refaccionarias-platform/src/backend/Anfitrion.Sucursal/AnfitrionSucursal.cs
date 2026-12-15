@@ -31,6 +31,7 @@ public static class AnfitrionSucursal
         ArgumentNullException.ThrowIfNull(modulos);
 
         ServidorWeb.ConfigurarHttps(constructor);
+        CabecerasDeSeguridad.Configurar(constructor);
 
         // Como servicio nativo de Windows (SPEC-INS-001 §8): fuera de un servicio de Windows no hace nada, y en uno fija la raíz de contenido
         // en la carpeta del ejecutable y avisa al administrador de servicios cuando el servidor arranca y se detiene.
@@ -81,6 +82,7 @@ public static class AnfitrionSucursal
 
         var aplicacion = constructor.Build();
 
+        CabecerasDeSeguridad.Usar(aplicacion);
         aplicacion.UseMiddleware<CorrelacionMiddleware>();
         aplicacion.UseMiddleware<RegistroDeAccesoMiddleware>();
         aplicacion.UseMiddleware<ManejoErroresMiddleware>();

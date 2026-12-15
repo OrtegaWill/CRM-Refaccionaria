@@ -231,8 +231,8 @@ internal static class RutasDeReglasDeDescuento
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         grupo.MapGet("/reglas-descuento", ListarAsync).ConSesion();
         grupo.MapGet("/reglas-descuento/{id:guid}", ObtenerAsync).ConSesion();
-        grupo.MapPost("/reglas-descuento", CrearAsync).ConSesion().EscrituraDelCentralConPermiso().Idempotente().WithMetadata(limite);
-        grupo.MapPut("/reglas-descuento/{id:guid}", EditarAsync).ConSesion().EscrituraDelCentralConPermiso().Idempotente().WithMetadata(limite);
+        grupo.MapPost("/reglas-descuento", CrearAsync).ConPermiso(Administrar).EscrituraDelCentralConPermiso().Idempotente().WithMetadata(limite);
+        grupo.MapPut("/reglas-descuento/{id:guid}", EditarAsync).ConPermiso(Administrar).EscrituraDelCentralConPermiso().Idempotente().WithMetadata(limite);
     }
 
     /// <summary>

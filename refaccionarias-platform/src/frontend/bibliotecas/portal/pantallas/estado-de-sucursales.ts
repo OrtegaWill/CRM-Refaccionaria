@@ -139,7 +139,7 @@ function aFila(e: EstadoInformado): Fila {
           </button>
         </ui-estado-vacio>
       } @else {
-        <ul class="lista">
+        <ul class="lista" aria-label="Estado de las sucursales">
           @for (f of filas(); track f.id) {
             <li class="fila" data-sucursal>
               <h2>{{ f.nombre }}</h2>

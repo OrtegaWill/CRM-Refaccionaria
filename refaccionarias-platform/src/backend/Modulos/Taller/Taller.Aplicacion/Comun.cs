@@ -25,10 +25,20 @@ public sealed class RegistroDeTaller(ComandosSql sql, IBitacora bitacora, IEvent
     public Task BitacoraAsync(string entidad, Guid id, string accion, IReadOnlyDictionary<string, object?>? anteriores, IReadOnlyDictionary<string, object?>? nuevos, CancellationToken cancelacion) =>
         bitacora.RegistrarAsync(new EntradaDeBitacora(entidad, id, accion, anteriores, nuevos), cancelacion);
 
-    public Task EventoAsync(Actor actor, string tipo, object cuerpo, CancellationToken cancelacion)
+    /// <summary>
+    /// Publica el evento con el campo opcional <c>filas</c> (SPEC-SYN-002 §7.3; IT-661): la orden completa, o el técnico o la bahía, tal como quedaron en la transacción, para que el
+    /// central los copie sin recalcular (<see cref="Sincronizacion.TablasDeTallerReplicadas"/>). Sin subir la versión del evento.
+    /// </summary>
+    public async Task EventoAsync(Actor actor, string tipo, object cuerpo, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        return eventos.PublicarAsync(new EventoNuevo(actor.EmpresaId, actor.SucursalId, tipo, VersionDeEvento, JsonSerializer.Serialize(cuerpo, RespuestasApi.OpcionesJson), reloj.Ahora), cancelacion);
+        var json = JsonSerializer.SerializeToNode(cuerpo, RespuestasApi.OpcionesJson)!.AsObject();
+        if (Sincronizacion.TablasDeTallerReplicadas.TiposConFilas.Contains(tipo, StringComparer.Ordinal))
+        {
+            json["filas"] = await Sincronizacion.TablasDeTallerReplicadas.LeerAsync(sql, actor.EmpresaId, tipo, JsonElement.Parse(json.ToJsonString()), cancelacion);
+        }
+
+        _ = await eventos.PublicarAsync(new EventoNuevo(actor.EmpresaId, actor.SucursalId, tipo, VersionDeEvento, json.ToJsonString(RespuestasApi.OpcionesJson), reloj.Ahora), cancelacion);
     }
 
     /// <summary>Inserta los renglones de <c>tal_orden_evento</c> que el dominio agregó (solo inserción; NFR-PRO-04). El número sigue al último de la orden, que debe estar bloqueada.</summary>

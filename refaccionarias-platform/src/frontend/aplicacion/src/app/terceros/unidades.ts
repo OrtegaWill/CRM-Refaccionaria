@@ -133,7 +133,7 @@ type Filtro = 'activa' | 'baja';
         }
       }
       <ng-template #celdaAcciones let-u>
-        <span class="acciones-fila">
+        <span class="acciones-fila acciones-unidad">
           <button
             uiBoton
             type="button"
@@ -204,6 +204,12 @@ type Filtro = 'activa' | 'baja';
     </section>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styles: `
+    .acciones-unidad {
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Unidades {

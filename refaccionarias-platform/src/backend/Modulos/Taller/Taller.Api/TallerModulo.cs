@@ -105,6 +105,16 @@ public sealed class TallerModulo : IModulo
         // Presupuestos y recomendaciones por seguir para CRM (SPEC-TAL-005 §5.1; IT-577, OC-29). CRM solo los ofrece con «tal» habilitado.
         servicios.AddScoped<Plataforma.Terceros.Contratos.IDocumentosPorSeguir, PresupuestosPorSeguir>();
         servicios.AddScoped<Plataforma.Terceros.Contratos.IDocumentosPorSeguir, RecomendacionesPorSeguir>();
+
+        // El aplicador de tal.* también en la sucursal (como COM y FIN): la misma base puede hacer de central en las pruebas.
+        RegistrarParaElCentral(servicios);
+    }
+
+    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-661): el aplicador de los eventos <c>tal.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, Plataforma.Taller.Aplicacion.Sincronizacion.AplicadorDeTaller>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

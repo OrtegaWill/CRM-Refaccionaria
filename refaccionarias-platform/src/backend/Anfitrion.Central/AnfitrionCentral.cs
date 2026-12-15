@@ -14,6 +14,7 @@ using Plataforma.Compartido.Configuracion;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Compras.Api;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Api;
 using Plataforma.Core.Api.Emergencia;
@@ -21,6 +22,7 @@ using Plataforma.Core.Api.Portal;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
+using Plataforma.Finanzas.Api;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Fiscal.Contratos;
 using Plataforma.Inventarios.Api;
@@ -29,6 +31,7 @@ using Plataforma.Reportes.Contratos;
 using Plataforma.Sincronizacion.Api;
 using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Sincronizacion.Contratos;
+using Plataforma.Taller.Api;
 using Plataforma.Taller.Contratos;
 using Plataforma.Terceros.Api;
 using Plataforma.Terceros.Contratos;
@@ -84,6 +87,7 @@ public static class AnfitrionCentral
             o.Providers.Add<GzipCompressionProvider>();
         });
         constructor.Services.AddHostedService<MigracionesDelCentral>();
+        CabecerasDeSeguridadDelCentral.Configurar(constructor);
         var proxies = ProxiesDeConfianza(constructor.Configuration);
         foreach (var modulo in Cargados)
         {
@@ -101,6 +105,9 @@ public static class AnfitrionCentral
         VentasModulo.RegistrarParaElCentral(constructor.Services); // Sección de versión de las reglas de descuento (SPEC-SYN-002 §7.2; IT-527), después de CAT.
         CajaModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de pos.* (SPEC-SYN-002 §8.3; IT-653).
         TercerosModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de ter.* y línea base de TER (SPEC-SYN-002 §8.3 y §8.6; IT-657).
+        FinanzasModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de fin.* (SPEC-SYN-002 §8.3; IT-658).
+        ComprasModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de com.* (SPEC-SYN-002 §8.3; IT-659).
+        TallerModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de tal.* (SPEC-SYN-002 §8.3; IT-661).
         constructor.Services.AddSingleton<IIdentificadoresGenericos, Plataforma.Fiscal.Aplicacion.IdentificadoresGenericosDeFiscal>(); // RFC genéricos para el aplicador de TER (IT-657).
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
@@ -120,6 +127,7 @@ public static class AnfitrionCentral
             aplicacion.UseForwardedHeaders(proxies);
         }
 
+        CabecerasDeSeguridadDelCentral.Usar(aplicacion);
         aplicacion.UseMiddleware<CanalDelCentral>();
         aplicacion.UseRequestDecompression();
         aplicacion.UseResponseCompression();
@@ -133,6 +141,7 @@ public static class AnfitrionCentral
 
         // Rutas del portal de los demás módulos (IT-614, D2): el filtro de sesión del portal de CORE se aplica aquí, al grupo de cada módulo.
         RutasDelPortalDeSincronizacion.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
+        RutasDeCredencialDeEmergenciaDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
 
         // Sesión de emergencia de las PCs (SPEC-SYN-005 §5; IT-650): sin sesión, solo aquí. SYN emite el desafío y CORE abre la sesión con la credencial central.
         var emergencia = aplicacion.MapGroup(RutasDeEmergenciaCentral.RutaBase);

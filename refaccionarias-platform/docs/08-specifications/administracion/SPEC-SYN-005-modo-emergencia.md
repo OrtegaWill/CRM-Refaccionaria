@@ -63,7 +63,7 @@ Eventos (sucursal ← central): `ven.documento.confirmado`, `pos.pago.registrado
 1. **Abrir:** gerente de la sucursal en el portal (DV2-09 = A) → central comprueba falta de latido durante `syn.emergencia.minutos_sin_latido` (**pendiente de dato**, DV2-04; sin valor capturado no se puede abrir) → crea `syn_emergencia`, época y orden `suspenderVenta` → bitácora. Misma transacción.
 2. **Operar:** la PC abre la aplicación desde caché → detecta servidor caído (NFR-OFF-02) → ofrece «entrar en emergencia» si el central dice `emergencia` → firma desafío → usuario con credencial central → abre turno de emergencia → vende de contado (DV2-03 = A: solo contado, cobro, turno y consultas).
 3. **Venta:** igual a SPEC-VEN-001 y SPEC-POS-001 en una transacción del central (BR-VEN-008), con folio de la serie de emergencia, sin reserva ni salida de inventario; cada línea guarda copia de lo vendido (BR-VEN-007) y, si aplica, la marca `sinExistenciaConocida` (solo con `inv.emergencia.vender_sin_existencia` encendido en la sucursal; apagado por omisión, DV2-07 = B). La factura se pide después en la sucursal, en el plazo que fije el negocio (DV2-08, **pendiente de dato**) o va a la global.
-4. **Volver:** la sucursal llama, recibe 409 o la orden y suspende la venta. Cierre y conciliación según ADR-015 punto 9.
+4. **Volver:** la sucursal llama, recibe 409 o la orden y suspende la venta. Cierre y conciliación según ADR-015 punto 9; al cerrar, el central emite la orden `reanudarVenta`, que levanta la suspensión de esa emergencia (DEC-278).
 
 ## 7. Validaciones
 
