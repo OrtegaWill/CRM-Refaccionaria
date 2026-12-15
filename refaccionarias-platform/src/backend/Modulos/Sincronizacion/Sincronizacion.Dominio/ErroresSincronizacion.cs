@@ -50,6 +50,7 @@ public static class ErroresSincronizacion
     public const string CodigoLineaBaseNoCuadra = "syn.linea_base.no_cuadra";
     public const string CodigoLineaBaseCerrada = "syn.linea_base.cerrada";
     public const string CodigoLineaBaseOcupada = "syn.linea_base.ocupada";
+    public const string CodigoLineaBaseParteExcedeElTope = "syn.linea_base.parte_excede_el_tope";
     public const string CodigoVersionNoPublicable = "syn.version.no_publicable";
     public const string CodigoVersionSinClaveDeFirma = "syn.version.sin_clave_de_firma";
     public const string CodigoVersionNoExiste = "syn.version.no_existe";
@@ -210,6 +211,12 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla LineaBaseOcupada() =>
         new(CodigoLineaBaseOcupada, "La sucursal se está aplicando en este momento; intente de nuevo (SPEC-SYN-002 §8.3).");
+
+    public static ErrorRegla LineaBaseParteExcedeElTope(int filas, int bytes, int topeDeFilas, int topeDeBytes) =>
+        new(CodigoLineaBaseParteExcedeElTope, $"La parte trae {filas} filas y {bytes} bytes; el tope es de {topeDeFilas} filas y {topeDeBytes} bytes por parte. No se guardó (IT-684).")
+        {
+            Datos = new Dictionary<string, object?> { ["filas"] = filas, ["bytes"] = bytes, ["topeDeFilas"] = topeDeFilas, ["topeDeBytes"] = topeDeBytes },
+        };
 
     public static ErrorRegla VersionNoPublicable(IReadOnlyList<DetalleError> faltantes) =>
         new(CodigoVersionNoPublicable, "La versión no se puede publicar; revise la lista de faltantes (SPEC-SYN-002 §8.5; SPEC-SYN-003).", faltantes);
