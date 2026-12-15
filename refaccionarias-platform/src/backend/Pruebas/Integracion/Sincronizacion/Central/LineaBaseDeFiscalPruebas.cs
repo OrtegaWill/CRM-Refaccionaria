@@ -352,7 +352,8 @@ public sealed class LineaBaseDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeIn
         await RechazaAsync(central, [impuestos], Contexto, "apunta a una fila de otra empresa o sucursal");
 
         // D2: una columna fuera de la lista blanca (un secreto que se colara) o una tabla que no viaja invalidan el bloque.
-        var conSecreto = comprobantes.Contenido.Replace("\"id\":", "\"llave_cifrada\":\"AAAA\",\"id\":", StringComparison.Ordinal);
+        var conSecreto = comprobantes.Contenido.Replace("\"filas\":[{\"id\":", "\"filas\":[{\"llave_cifrada\":\"AAAA\",\"id\":", StringComparison.Ordinal);
+        Assert.NotEqual(comprobantes.Contenido, conSecreto);
         var formato = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarAsync(central, [comprobantes with { Contenido = conSecreto }], Contexto));
         Assert.Equal("fis.linea_base.formato_no_soportado", formato.Message);
         var desconocida = await Assert.ThrowsAsync<InvalidOperationException>(() =>
