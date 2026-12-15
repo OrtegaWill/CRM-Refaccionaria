@@ -29,7 +29,9 @@ public sealed partial class ProcesadorDeCola
         await BitacoraDeSesionAsync(sesion, id, "descartar", "descartado", motivo, ahora, ct);
         var version = Convert.ToInt32(
             await sql.EscalarAsync("SELECT version FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, p), System.Globalization.CultureInfo.InvariantCulture);
-        var cuerpo = JsonSerializer.Serialize(new { comprobanteId = id, estado = "descartado", uuid = (string?)null, version }, OpcionesEvento);
+        var cuerpo = await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
+            sql, sesion.EmpresaId, sesion.SucursalId, id, EventosFiscales.Descartado,
+            JsonSerializer.Serialize(new { comprobanteId = id, estado = "descartado", uuid = (string?)null, version }, OpcionesEvento), ct);
         _ = await eventos.PublicarAsync(new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Descartado, EventosFiscales.Version, cuerpo, ahora), ct);
     }
 

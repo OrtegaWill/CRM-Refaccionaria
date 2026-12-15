@@ -24,6 +24,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
 using Plataforma.Finanzas.Api;
 using Plataforma.Finanzas.Contratos;
+using Plataforma.Fiscal.Api;
 using Plataforma.Fiscal.Contratos;
 using Plataforma.Inventarios.Api;
 using Plataforma.Inventarios.Contratos;
@@ -107,6 +108,7 @@ public static class AnfitrionCentral
         FinanzasModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de fin.* (SPEC-SYN-002 §8.3; IT-658).
         ComprasModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de com.* (SPEC-SYN-002 §8.3; IT-659).
         TallerModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de tal.* (SPEC-SYN-002 §8.3; IT-661).
+        FiscalModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de fis.comprobante.* (SPEC-SYN-002 §8.3; IT-664): copia, nunca encola ni timbra.
         constructor.Services.AddSingleton<IIdentificadoresGenericos, Plataforma.Fiscal.Aplicacion.IdentificadoresGenericosDeFiscal>(); // RFC genéricos para el aplicador de TER (IT-657).
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.

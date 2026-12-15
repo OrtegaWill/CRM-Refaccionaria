@@ -58,12 +58,23 @@ public sealed class FiscalModulo : IModulo
         servicios.AddHostedService<VerificadorDeProveedorAlArrancar>();
         servicios.AddSingleton<IVerificadorDeComprobantesSimulados, VerificadorDeComprobantesSimulados>();
         servicios.AddHostedService<VerificadorDeComprobantesSimuladosAlArrancar>();
+        RegistrarParaElCentral(servicios);
         servicios.AddHostedService<ProcesadorDeLaColaFiscal>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.NotasDeCredito.EmisionDeNotasDeCredito>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.NotasDeCredito.ReintentarNotaDeCredito>();
         servicios.AddSingleton<Plataforma.Fiscal.Aplicacion.NotasDeCredito.SenalDeTimbrado>();
         servicios.AddHostedService<EmisorDeNotasDeCredito>();
         RegistrarCfdiExpress(servicios, configuracion);
+    }
+
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §8.3; IT-664): el aplicador de los eventos <c>fis.comprobante.*</c>, que copia sin encolar, timbrar ni cancelar. En el central lo
+    /// llama <c>AnfitrionCentral</c>: sin la cola, el proveedor ni las tareas en segundo plano de FIS.
+    /// </summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, Plataforma.Fiscal.Aplicacion.Sincronizacion.AplicadorDeFiscal>();
     }
 
     /// <summary>

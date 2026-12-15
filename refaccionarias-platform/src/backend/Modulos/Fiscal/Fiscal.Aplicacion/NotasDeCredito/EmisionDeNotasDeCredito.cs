@@ -526,8 +526,10 @@ public sealed class EmisionDeNotasDeCredito(
 
         await registro.BitacoraAsync("fis_comprobante", id, operacionDeBitacora, null, nuevos, ct);
         var cuerpo = CuerpoRegistrado(id, serie, numeroDeFolio, fecha, emisor, factura, uso, comprobante, devolucion, configuracion.TipoRelacion);
+        cuerpo = await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
+            sql, empresaId, sucursalId, id, EventosFiscales.Registrado, reintento is null ? cuerpo : ConReintento(cuerpo, reintento.OrigenId), ct);
         _ = await eventos.PublicarAsync(
-            new EventoNuevo(empresaId, sucursalId, EventosFiscales.Registrado, EventosFiscales.Version, reintento is null ? cuerpo : ConReintento(cuerpo, reintento.OrigenId), ahora),
+            new EventoNuevo(empresaId, sucursalId, EventosFiscales.Registrado, EventosFiscales.Version, cuerpo, ahora),
             ct);
         return new IntentoDeNotaDeCredito(ResultadoDeNotaDeCredito.Emitida, id);
     }
