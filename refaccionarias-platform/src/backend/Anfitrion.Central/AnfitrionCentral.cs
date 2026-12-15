@@ -83,6 +83,7 @@ public static class AnfitrionCentral
             o.Providers.Add<GzipCompressionProvider>();
         });
         constructor.Services.AddHostedService<MigracionesDelCentral>();
+        CabecerasDeSeguridadDelCentral.Configurar(constructor);
         var proxies = ProxiesDeConfianza(constructor.Configuration);
         foreach (var modulo in Cargados)
         {
@@ -117,6 +118,7 @@ public static class AnfitrionCentral
             aplicacion.UseForwardedHeaders(proxies);
         }
 
+        CabecerasDeSeguridadDelCentral.Usar(aplicacion);
         aplicacion.UseMiddleware<CanalDelCentral>();
         aplicacion.UseRequestDecompression();
         aplicacion.UseResponseCompression();
