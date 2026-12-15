@@ -1513,3 +1513,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 11:00: en curso 650, 652 y 653 (Caja no aplica sus eventos en el central: una venta cobrada quedaría en revisión). En reserva 654 y 655.
 - 12:00: IT-650 revisada (PASA), PR al fusionar 480. Menor: el 429 usa portal.acceso.espera en una ruta de SYN.
 - 13:00: fusionado 481. Abierto 483 (IT-653, Caja en el central, revisada). En curso IT-655 (apilada) y comprobaciones de IT-652 (revisada PASA).
+- 14:00: abierto 484 (IT-652). 482 falló AC_SYN_03 (red fuera de Infraestructura), en corrección. En curso 649, 654 y 655.
