@@ -66,6 +66,7 @@ SPEC-SYN-001 y SPEC-SYN-002 §13. Servidor: `Sincronizacion.Api`, `.Aplicacion`,
 ## Recuperación tras restaurar (IT-643, SPEC-SYN-002 §8.9 punto 3)
 - Central (`RecuperacionEnElCentral.cs`, `ServirRecuperacion`): `GET /api/v1/syn/enlace/recuperacion?epoca&secuencia&limite` con el token → `{ eventos: [ sobre §7.1 ], siguiente: { epoca, secuencia } | null }`. Solo la sucursal, empresa y organización del token; posteriores a (época, secuencia) y de épocas MENORES que la vigente (`syn_sucursal_enlace.epoca`), orden (época, secuencia), con todo estado (D3). Solo lee.
 - Tope: `limite` 1..`Enlace:EventosPorLote` (por omisión ese) y bytes `Enlace:BytesPorLote` sobre `LENGTH(cuerpo)`; un evento mayor viaja solo. Página llena = `siguiente` no nulo (la última puede llegar vacía). 422 `syn.recuperacion.consulta_no_valida` (código en el propio archivo) con parámetros ausentes o `epoca` ≥ vigente (D2). Pruebas: `Central/RecuperacionDeEventosPruebas.cs`. Pedirla y aplicarla en la sucursal: B2.
+- Portal (IT-654, `RutasDeRevisionDelPortal.cs`): `GET /revisiones`, `POST /revisiones/{id}/reintentar|resolver` (solo descartar) con `syn.revision.resolver`; la empresa y la sucursal salen de la revisión; dinero e inventario no se descartan.
 
 ## Contratos
 Ofrece `IEventos` (la bandeja de salida) y el verificador de dispositivo. `IEventos.PublicarAsync` NO devuelve la secuencia: ningún módulo la usa.
