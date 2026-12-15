@@ -14,6 +14,7 @@ using Plataforma.Compartido.Configuracion;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Compras.Api;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Api;
 using Plataforma.Core.Api.Portal;
@@ -102,6 +103,7 @@ public static class AnfitrionCentral
         CajaModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de pos.* (SPEC-SYN-002 §8.3; IT-653).
         TercerosModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de ter.* y línea base de TER (SPEC-SYN-002 §8.3 y §8.6; IT-657).
         FinanzasModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de fin.* (SPEC-SYN-002 §8.3; IT-658).
+        ComprasModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de com.* (SPEC-SYN-002 §8.3; IT-659).
         constructor.Services.AddSingleton<IIdentificadoresGenericos, Plataforma.Fiscal.Aplicacion.IdentificadoresGenericosDeFiscal>(); // RFC genéricos para el aplicador de TER (IT-657).
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
