@@ -75,6 +75,7 @@ public sealed class FiscalModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<IAplicadorDeEvento, Plataforma.Fiscal.Aplicacion.Sincronizacion.AplicadorDeFiscal>();
+        servicios.AddScoped<IExportadorDeLineaBase, Plataforma.Fiscal.Aplicacion.Sincronizacion.ExportadorDeLineaBaseDeFiscal>(); // Línea base y conciliación (§8.6 y §8.10; IT-666).
     }
 
     /// <summary>
