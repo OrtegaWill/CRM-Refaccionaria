@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Aplicacion.Portal;
@@ -189,8 +191,14 @@ public sealed class PortalRevisionesPruebas(MySqlDesechable mysql) : PruebaDeInt
         var otra = await a.EnviarAsync("POST", $"/revisiones/{aviso}/resolver", new { resolucion = "reintentar", nota = Nota });
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "syn.revision.accion_no_valida"), (otra.Estado, CodigoDeError(otra)));
         Assert.Equal(HttpStatusCode.BadRequest, (await a.EnviarAsync("POST", $"/revisiones/{aviso}/resolver", "no es un objeto")).Estado);
-        var grande = await a.EnviarAsync("POST", $"/revisiones/{aviso}/resolver", new { resolucion = "descartar", nota = Nota, relleno = new string('x', 5000) });
-        Assert.True(grande.Estado is HttpStatusCode.RequestEntityTooLarge or HttpStatusCode.BadRequest, $"{(int)grande.Estado}");
+
+        // Tope de cuerpo de 4 KB en las dos escrituras (el servidor de pruebas no lo aplica: se lee de la ruta).
+        var topes = c.Servicios.GetServices<EndpointDataSource>().SelectMany(f => f.Endpoints).OfType<RouteEndpoint>()
+            .Where(r => r.RoutePattern.RawText?.StartsWith("/api/v1/portal/revisiones/", StringComparison.Ordinal) == true)
+            .ToDictionary(r => r.RoutePattern.RawText!, r => r.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize, StringComparer.Ordinal);
+        Assert.Equal(
+            new Dictionary<string, long?>(StringComparer.Ordinal) { ["/api/v1/portal/revisiones/{id:guid}/reintentar"] = 4096, ["/api/v1/portal/revisiones/{id:guid}/resolver"] = 4096 },
+            topes);
 
         // Mutación 4: un evento de dinero no se descarta.
         var dinero = await a.EnviarAsync("POST", $"/revisiones/{venta}/resolver", new { resolucion = "descartar", nota = Nota });
