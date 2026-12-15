@@ -169,7 +169,10 @@ public sealed class AplicacionDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeI
             HttpMethod.Post, "/api/v1/fis/globales", cancela,
             new
             {
-                globalId = global, desde = dia, hasta = dia, totalEsperado = propuesta.Cuerpo.GetProperty("total").GetDecimal(),
+                globalId = global,
+                desde = dia,
+                hasta = dia,
+                totalEsperado = propuesta.Cuerpo.GetProperty("total").GetDecimal(),
                 documentosEsperados = propuesta.Cuerpo.GetProperty("documentos").GetInt32(),
             },
             Guid.NewGuid().ToString());
