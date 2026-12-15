@@ -126,7 +126,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `syn_cambio` | `sucursal_id, cursor_cambio` (cursor consecutivo por sucursal destino, de `syn_cambio_contador` bloqueado) | SPEC-SYN-002 §8.8 |
 | `syn_orden_recibida` | `id` (el de la orden en el central: se guarda y ejecuta una sola vez) | SPEC-SYN-002 §10 |
 | `syn_emergencia` | `sucursal_abierta` (generada: una `emergencia` o `conciliando` por sucursal); `sucursal_id, epoca`; `orden_id` | SPEC-SYN-005 §4; ADR-015 punto 1 |
-| `syn_emergencia_local` | `sucursal_activa` (generada: una `ventaSuspendida` por sucursal); `emergencia_id` (la orden se aplica una sola vez) | SPEC-SYN-005 §4 |
+| `syn_emergencia_local` | `sucursal_activa` (generada: una `ventaSuspendida` o `aplicando` por sucursal; syn/0022); `emergencia_id` (la orden se aplica una sola vez) | SPEC-SYN-005 §4 |
+| `syn_emergencia_paso` | `emergencia_id, paso` (un renglón por paso de la conciliación, 1 a 5) | SPEC-SYN-005 §4; ADR-015 punto 9 |
 | `syn_codigo_enlace`, `syn_desafio_enlace`, `syn_token_enlace` | `resumen` (SHA-256; el secreto en claro nunca se guarda) | SPEC-SYN-002 §10 |
 
 Donde la unicidad es condicional ("un turno abierto por caja") y MySQL no ofrece índice único parcial, se usa una columna generada que vale la llave cuando la condición se cumple y nulo cuando no; los nulos no chocan.

@@ -96,6 +96,11 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, SuspenderVentaPorOrden>();
         servicios.AddScoped<IEmergenciaDeLaSucursal, EmergenciaDeLaSucursalEnSyn>();
 
+        // Conciliación mínima y reapertura (IT-683, ADR-015 punto 9): el central concilia (la tarea la agrega AgregarAplicacionDelCentral); la sucursal
+        // ejecuta reanudarVenta. Los participantes (IParticipanteDeConciliacionDeEmergencia) los registra cada módulo con su ficha.
+        servicios.AddScoped<ConciliarEmergencia>();
+        servicios.AddScoped<IOrdenDelCentral, ReanudarVentaPorOrden>();
+
         // Modo emergencia B (IT-609): las PCs llegan al central (evento y línea base); el central emite el desafío de emergencia e implementa la identidad
         // de la PC y la emergencia abierta que pide CORE para la sesión de emergencia.
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDePcs>();
@@ -119,8 +124,15 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddHostedService<PurgaPeriodicaDeBandeja>();
     }
 
-    /// <summary>La tarea que aplica lo recibido de las sucursales (SPEC-SYN-002 §8.3). Solo la agrega el central: en la sucursal no hay nada que aplicar.</summary>
-    public static void AgregarAplicacionDelCentral(IServiceCollection servicios) => servicios.AddHostedService<TareaDeAplicacion>();
+    /// <summary>
+    /// Las tareas que aplican lo recibido de las sucursales (SPEC-SYN-002 §8.3) y concilian sus emergencias (IT-683). Solo las agrega el central: en la
+    /// sucursal no hay nada que aplicar.
+    /// </summary>
+    public static void AgregarAplicacionDelCentral(IServiceCollection servicios)
+    {
+        servicios.AddHostedService<TareaDeAplicacion>();
+        servicios.AddHostedService<TareaDeConciliacionDeEmergencia>();
+    }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {

@@ -29,6 +29,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0019_secuencia_por_epoca:5c5ad0b61250",
         "0020_reenvio_de_pcs:57f9dd994d62",
         "0021_entrega_de_orden:4e6df6323dbd",
+        "0022_conciliacion_de_emergencia:d87f1699700b",
     ],
     EscriturasSinIdempotencia:
     [
