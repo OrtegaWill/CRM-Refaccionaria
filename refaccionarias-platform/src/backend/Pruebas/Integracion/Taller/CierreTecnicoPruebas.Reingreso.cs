@@ -195,6 +195,27 @@ public sealed partial class CierreTecnicoPruebas
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync(ruta, x.Mecanico)).Estado);
         Assert.Equal(0, (await e.ObtenerAsync($"/api/v1/tal/garantias?clienteId={EscenarioTaller.NuevoId()}", quien.Asesor)).Cuerpo.GetProperty("total").GetInt32());
 
+        // IT-648: con activas=true se ordena por la que vence antes, antes de paginar; sin activas, por fecha de entrega (la más reciente primero).
+        async Task<string[]> LineasAsync(string filtro) =>
+            [.. (await e.ObtenerAsync($"{ruta}{filtro}", quien.Asesor)).Cuerpo.GetProperty("datos").EnumerateArray().Select(g => g.GetProperty("lineaId").GetString()!)];
+        Task GarantiaAsync(string linea, string cambios) => e.EjecutarAsync($"UPDATE tal_garantia SET {cambios} WHERE orden_linea_id = UUID_TO_BIN('{linea}')");
+        string Fecha(int dias) => $"'{hoyLocal.AddDays(dias):yyyy-MM-dd}'";
+
+        // La mano de obra es la entregada antes y la que vence antes.
+        await GarantiaAsync(c.ManoObra, $"desde = {Fecha(-10)}, vigente_hasta_fecha = {Fecha(5)}");
+        await GarantiaAsync(c.Refaccion, $"vigente_hasta_fecha = {Fecha(60)}");
+        Assert.Equal([c.ManoObra], await LineasAsync("&activas=true&tamano=1"));
+        Assert.Equal([c.Refaccion], await LineasAsync("&activas=true&tamano=1&pagina=2"));
+        Assert.Equal([c.Refaccion, c.ManoObra], await LineasAsync(string.Empty));
+
+        // La que solo vence por uso va después de la que tiene fecha.
+        await GarantiaAsync(c.Refaccion, "vigente_hasta_fecha = NULL");
+        Assert.Equal([c.ManoObra, c.Refaccion], await LineasAsync("&activas=true"));
+
+        // Con la misma fecha, primero la que tiene uso.
+        await GarantiaAsync(c.Refaccion, $"vigente_hasta_fecha = {Fecha(5)}");
+        Assert.Equal([c.Refaccion, c.ManoObra], await LineasAsync("&activas=true"));
+
         // Fecha local: la mano de obra vence el día que la fecha local (no la UTC) lo dice: hasta = ayer local = hoy UTC, vencida (con la fecha UTC seguiría activa).
         var hasta = hoyLocal.AddDays(-1);
         await e.EjecutarAsync($"UPDATE tal_garantia SET vigente_hasta_fecha = '{hasta:yyyy-MM-dd}' WHERE orden_linea_id = UUID_TO_BIN('{c.ManoObra}')");

@@ -7,9 +7,11 @@ sí sola.
 
 > Todo es ficticio. No capture nombres, teléfonos, placas, firmas, fotografías ni contraseñas reales: el repositorio es público.
 
-**Corte importante:** hoy no hay botón para **terminar el trabajo** de una orden (ver «Lo que no está construido»). Por eso
-la parte A llega con una orden nueva hasta «En proceso» y la parte B sigue con una orden del historial que ya está en
-control de calidad.
+Puesto al día el 2026-12-14 contra el código de `main`; **sigue sin recorrerse en pantalla**.
+
+**Ojo con el paquete:** el instalador **2026.12.13.1 no trae** los botones **Terminar el trabajo** ni **Cancelar línea**.
+Hace falta un paquete armado después. Con el 2026.12.13.1 la orden nueva se queda en «En proceso» (paso 15): salte el
+paso 15b y en la parte B use una orden del historial que ya esté en control de calidad.
 
 ## Antes (no cuenta en el tiempo)
 
@@ -22,7 +24,7 @@ control de calidad.
 | Usuario | Rol | Pasos |
 |---|---|---|
 | `demo.asesor` | Asesor de servicio | recibe, presupuesta, registra la autorización, cierra, entrega |
-| `demo.jefetaller` | Jefe de taller | asigna, diagnostica, crea la actividad |
+| `demo.jefetaller` | Jefe de taller | asigna, diagnostica, crea la actividad, termina el trabajo |
 | `demo.almacenista` | Almacenista | surte |
 | `demo.mecanico1` | Mecánico | trabaja |
 | `demo.gerente` | Gerente de sucursal | tablero, control de calidad |
@@ -31,7 +33,7 @@ control de calidad.
 Para cambiar de usuario: **Cerrar sesión** y entre con el siguiente. Las órdenes del historial tienen fechas pasadas: es
 normal verlas «Retrasada».
 
-## Parte A: una orden nueva, hasta «En proceso»
+## Parte A: una orden nueva, hasta control de calidad
 
 La unidad de ejemplo es la placa `32-AK-4D` (generada, con historial y sin orden abierta en la demo de 75 días).
 
@@ -51,28 +53,37 @@ La unidad de ejemplo es la placa `32-AK-4D` (generada, con historial y sin orden
 | 12 | `demo.jefetaller` · ficha de **T** → **Asignar** | Papel **Responsable**, Pedro, misma bahía, **Guardar asignación**. En «Actividades», mano de obra sin actividad: Pedro, `60` minutos, **Crear actividad** | Actividad pendiente de Pedro | |
 | 13 | `demo.almacenista` · **Taller → Surtido** | Busque el folio **T**, **Entregar**: cantidad `1`, técnico que recibe Pedro, **Entregar** | La línea sale de pendientes. Aquí sí sale la pieza del inventario. No se ven importes | |
 | 14 | `demo.mecanico1` · **Taller → Mis trabajos** | En **T**, **Comenzar** | Corre el cronómetro; la orden pasa a «En proceso» | |
-| 15 | ídem | **Pausar** con motivo «Comida», **Pausar**; **Comenzar**; **Terminar**, «¿Quedó hecho el trabajo?» **Sí**, **Terminar trabajo** | La actividad termina y la línea de mano de obra queda realizada. La orden **sigue «En proceso»**: aquí se corta la parte A | |
+| 15 | ídem | **Pausar** con motivo «Comida», **Pausar**; **Comenzar**; **Terminar**, «¿Quedó hecho el trabajo?» **Sí**, **Terminar trabajo** | La actividad termina y la línea de mano de obra queda realizada. La orden **sigue «En proceso»** | |
+| 15b | `demo.jefetaller` · ficha de **T** | **Terminar el trabajo** | «El trabajo quedó terminado: la orden pasó a control de calidad.» Si faltan condiciones, las enumera: anótelas | |
 
-## Parte B: orden del historial, de calidad a la entrega
+## Parte B: la orden **T**, de calidad a la entrega
 
 | # | Usuario · pantalla | Qué hacer | Qué debe ver | Pasa / falla |
 |---|---|---|---|---|
-| 16 | `demo.gerente` · **Taller → Tablero** | Revise las columnas; marque y desmarque **Solo retrasadas** | Órdenes en cada etapa; las alertas traen texto. **T** está «En proceso» | |
-| 17 | ídem · columna «En control de calidad» | Abra la orden (anote folio **C**) → **Control de calidad**; observaciones «Prueba de manejo correcta», **Pasa** | La revisión queda registrada y la orden ofrece **Cerrar la orden** | |
-| 18 | `demo.asesor` · ficha de **C**, pestaña **Entrega** | Lea «Condiciones de cierre» y «Qué se cobra»; **Cerrar y generar documento por …** | Todas «Cumple»; «Orden cerrada. Documento …» (anote folio y saldo **S**). «Lista para entrega» | |
+| 16 | `demo.gerente` · **Taller → Tablero** | Revise las columnas; marque y desmarque **Solo retrasadas** | Órdenes en cada etapa; las alertas traen texto. **T** está «En control de calidad» | |
+| 17 | ídem · columna «En control de calidad» | Abra la orden **T** → **Control de calidad**; observaciones «Prueba de manejo correcta», **Pasa** | La revisión queda registrada y la orden ofrece **Cerrar la orden** | |
+| 18 | `demo.asesor` · ficha de **T**, pestaña **Entrega** | Lea «Condiciones de cierre» y «Qué se cobra»; **Cerrar y generar documento por …** | Todas «Cumple»; «Orden cerrada. Documento …» (anote folio y «Saldo por pagar», **S**). «Lista para entrega» | |
 | 19 | `demo.cajero1` · **Caja → Mi turno** | Elija la caja, fondo inicial `500.00`, **Abrir turno** (si ya hay turno abierto, siga) | Turno abierto | |
-| 20 | ídem · **Caja → Pendientes de cobro** | Busque el documento de **C**, **Cobrar**; efectivo exacto **S**, **Cobrar … en efectivo** | Insignia «Taller»; «Cobro registrado». El cobro no mueve inventario | |
-| 21 | `demo.asesor` · ficha de **C**, pestaña **Entrega** | Lectura de salida igual o mayor que la de ingreso, quién recibe (ficticio), deje las garantías propuestas, «No firma: motivo», **Entregar la unidad** | «Unidad entregada», pagada; orden «Entregada» con sus garantías | |
-| 22 | ídem | **Descargar comprobante de entrega**; **Ver el expediente de la unidad** | PDF de prueba; la orden **C** y sus garantías en el historial | |
+| 20 | ídem · **Caja → Pendientes de cobro** | Busque el documento de **T** en «Folio o cliente», **Cobrar**; sin escribir importes, **Cobrar … en efectivo** (es el total exacto) | Insignia «Taller»; «Cobro registrado». El cobro no mueve inventario | |
+| 21 | `demo.asesor` · ficha de **T**, pestaña **Entrega** | Lectura de salida igual o mayor que la de ingreso, quién recibe (ficticio), deje las garantías propuestas, «No firma: motivo», **Entregar la unidad** | «Unidad entregada», pagada; orden «Entregada» con sus garantías | |
+| 22 | ídem | **Descargar comprobante de entrega**; **Ver el expediente de la unidad** | PDF de prueba; la orden **T** y sus garantías en el historial | |
 
 ## Cuentas para comparar
 
 - Total presentado = total autorizado (**P**): mano de obra 850.00 más la refacción de lista, más impuestos.
-- La existencia de la refacción de **T** no cambia al autorizar (queda reservada, baja lo disponible) y baja 1 al surtir.
-- En **C**: saldo del documento = **S** y, tras cobrar, 0. La existencia no cambia al cerrar, cobrar ni entregar.
+- Sin anticipo, el saldo **S** es igual a **P**.
+- La existencia de la refacción de **T** no cambia al autorizar (queda reservada, baja lo disponible), baja 1 al surtir y ya
+  no cambia al cerrar, cobrar ni entregar.
+- El saldo del documento es **S** y, tras cobrar, 0.
 
 ## Extra, si sobra tiempo
 
+- **Cancelar línea de mano de obra:** en otra orden nueva (pasos 2 a 11 con otra unidad), **antes de crearle actividad**:
+  `demo.asesor`, ficha de la orden, pestaña **Trabajo**, «Líneas de mano de obra» → **Cancelar línea**, escriba el
+  **Motivo** y **Cancelar la línea**. Debe ver «La línea «…» quedó cancelada.» No se puede si la línea ya tiene
+  actividades abiertas o terminadas (por eso no se prueba con **T**).
+- **Cancelar actividad y corregir tramo:** `demo.jefetaller`, pestaña **Trabajo**, «Actividades»: **Cancelar actividad**
+  (solo una sin terminar) y **Corregir tramo** (pide motivo).
 - **Trabajo adicional:** en el tablero abra la orden con «Trabajo adicional por autorizar» y vea su presupuesto complementario.
 - **Faltante:** abra la orden «En espera de refacción»: la pestaña **Trabajo** muestra lo que falta.
 - **Devolución de sobrante:** en una orden con piezas entregadas, pestaña **Trabajo** → **Devolver** (`demo.jefetaller`).
@@ -82,14 +93,11 @@ La unidad de ejemplo es la placa `32-AK-4D` (generada, con historial y sin orden
 ## Lo que no está construido o no muestra esta demo
 
 - **Citas (OC-21):** no están; esperan al cliente. La recepción empieza sin cita.
-- **Botón para terminar el trabajo de la orden:** el servidor lo tiene (`POST /tal/ordenes/{id}/terminar-trabajo`) pero
-  ninguna pantalla lo llama. **Sin él no se recorre una sola orden de punta a punta**; requiere ficha propia.
 - **Lista de verificación de recepción:** la demo no trae ninguna, por eso el asistente salta ese paso (se configura en
   **Taller → Configuración**).
-- **Cancelar una línea de mano de obra:** sin pantalla (IT-530).
 - **Facturar el documento del taller:** fuera de este guion (`docs/guia-prueba-facturacion.md`).
-- Cancelación de orden, complementario completo, garantía no cobrada y regreso a trabajo desde calidad: existen, no se
-  recorren aquí.
+- Cancelación de orden, complementario completo, garantía no cobrada, regreso a trabajo desde calidad, reingreso de una
+  pieza y atender una recomendación de otra orden: existen, no se recorren aquí.
 
 ## Resultado
 
