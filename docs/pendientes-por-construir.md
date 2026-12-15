@@ -58,7 +58,6 @@
 - SYN §8.8 (IT-617): tras un corte por tamaño, `BajarCambios` no pide la página siguiente hasta el próximo latido (solo lo hace si llegó llena). Sin bloqueo.
 
 **Emergencia, riesgos de la revisión de IT-609 (antes de abrir rutas de emergencia)**
-- El central no mira las órdenes `revocarPc`/`suspenderPc` pendientes: con la sucursal caída, una PC revocada desde el portal aún puede abrir sesión. Ficha: considerarlas en `SigueVigenteAsync`/`VerificarAsync`.
 - La sesión de emergencia se ata a un `dispositivoId` que envía el cliente y no es secreto: la ficha de rutas debe exigir prueba de posesión o aceptar el riesgo de forma explícita.
 - Quien da de alta la credencial de emergencia conoce la contraseña (D4): lo confirma Ortega.
 

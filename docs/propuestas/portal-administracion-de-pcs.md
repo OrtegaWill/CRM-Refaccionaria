@@ -4,7 +4,7 @@ Origen: lista de capacidades deseadas por Ortega (2026-12-15). Estado: propuesta
 
 | Capacidad | Hoy | Para completarla |
 |---|---|---|
-| Revocar una PC robada | Ruta en `main` (`POST /pcs/{id}/revocar`, IT-656; segundo factor reciente). Pantalla en curso: IT-678. | Nada más; opcional que el aviso de «pendiente hasta que la sucursal se conecte» sea claro. Con la sucursal caída, el central aún no mira las órdenes pendientes al validar la sesión (pendientes, IT-656). |
+| Revocar una PC robada | Ruta en `main` (`POST /pcs/{id}/revocar`, IT-656; segundo factor reciente). Pantalla en curso: IT-678. | Nada más; opcional que el aviso de «pendiente hasta que la sucursal se conecte» sea claro. Con la sucursal caída, el central ya niega la sesión de emergencia de una PC con orden pendiente (IT-626). |
 | Suspender temporalmente | Ruta en `main` y pantalla en IT-678. Reactivar: solo con el comando local del servidor de la sucursal (SPEC-SYN-003 §8, DEC-101). | Decidir si el portal también reactiva (orden `reactivarPc`): cambia SPEC-SYN-003 y SPEC-SYN-001. |
 | Consultar PCs autorizadas por sucursal | `GET /sucursales/{id}/pcs` en `main`; pantalla en IT-678. | Nada. |
 | Autorizar una PC nueva | Se activa en la sucursal: código de un solo uso (`GenerarCodigo`, `ActivarDispositivo`, SPEC-SYN-001). Ninguna ruta del portal. | Decidir si el portal genera el código de activación para una sucursal (el portal hoy no opera una sucursal, SPEC-SYN-003 §2). Requiere spec, orden hacia la sucursal y segundo factor. |
