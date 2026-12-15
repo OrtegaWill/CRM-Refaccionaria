@@ -149,7 +149,7 @@ public static class TablasDeFiscalReplicadas
             }
         }
 
-        if (tipo == EventosFiscales.Registrado)
+        // En todos los tipos: el comprobante de un cambio de estado también cita su versión, y el central puede haberla reasignado (DEC-265).
         {
             var version = VersionDeCatalogoTabla;
             var leidas = await sql.ListarAsync(

@@ -336,6 +336,56 @@ public sealed class AplicacionDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeI
             (TipoDeAplicacion.OtraEmpresa, new ReferenciaDeEvento("fis.comprobante", o.Original)),
             await AplicarAsync(e, registro with { SucursalId = EscenarioDeSesion.OtraSucursalId, Datos = cuerpo.ToJsonString() }) is var ajeno ? (ajeno.Tipo, ajeno.Referencia!) : default);
         AssertIguales(foto, await FotoAsync(e));
+
+        // DEC-265: la otra sucursal cargó el mismo archivo de catálogo (mismo sha256) con otro identificador. Su factura entra apuntando a la versión que el central ya tiene, sin otra
+        // fila; con el mismo sha256 y otro contenido, a revisión.
+        var deLaFactura = sobres.Single(s => s.Tipo == "fis.comprobante.registrado" && Del(s) == o.Factura);
+        var versiones = await e.ContarAsync("fis_catalogo_version");
+        var existente = Guid.Parse(JsonNode.Parse(deLaFactura.Datos)!["filas"]!["fis_catalogo_version"]![0]!["id"]!.GetValue<string>());
+        var (otraFactura, otraVersion) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        r = await AplicarAsync(e, EnLaOtraSucursal(deLaFactura, otraFactura, otraVersion, null));
+        Assert.True(r.Tipo == TipoDeAplicacion.Aplicado, $"{r.Tipo} {r.Detalle} {r.Referencia}");
+        Assert.Equal(versiones, await e.ContarAsync("fis_catalogo_version"));
+        Assert.Equal(1, await e.ContarAsync("fis_comprobante", $"id = {Gu(otraFactura)} AND catalogo_version_id = {Gu(existente)} AND sucursal_id = {Gu(EscenarioDeSesion.OtraSucursalId)}"));
+        Assert.Equal(0, await e.ContarAsync("fis_comprobante", $"catalogo_version_id = {Gu(otraVersion)}"));
+        var tercera = Guid.CreateVersion7();
+        r = await AplicarAsync(e, EnLaOtraSucursal(deLaFactura, tercera, Guid.CreateVersion7(), "2020-01-01"));
+        Assert.Equal(TipoDeAplicacion.Error, r.Tipo);
+        Assert.Equal((versiones, 0L), (await e.ContarAsync("fis_catalogo_version"), await e.ContarAsync("fis_comprobante", $"id = {Gu(tercera)}")));
+    }
+
+    /// <summary>El registro de la factura hecho en la otra sucursal: otros identificadores y folio, sin documentos ni relaciones, y su propia versión del mismo archivo.</summary>
+    private static SobreDeEvento EnLaOtraSucursal(SobreDeEvento registro, Guid comprobante, Guid version, string? publicadoEn)
+    {
+        var texto = registro.Datos;
+        var cuerpo = JsonNode.Parse(texto)!;
+        var filas = cuerpo["filas"]!.AsObject();
+        var mapa = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [cuerpo["comprobanteId"]!.GetValue<string>()] = comprobante.ToString(),
+            [filas["fis_catalogo_version"]![0]!["id"]!.GetValue<string>()] = version.ToString(),
+            [EscenarioDeSesion.SucursalId.ToString()] = EscenarioDeSesion.OtraSucursalId.ToString(),
+        };
+        foreach (var tabla in new[] { "fis_comprobante_concepto", "fis_comprobante_impuesto" })
+        {
+            foreach (var fila in filas[tabla]!.AsArray())
+            {
+                mapa[fila!["id"]!.GetValue<string>()] = Guid.CreateVersion7().ToString();
+            }
+        }
+
+        cuerpo = JsonNode.Parse(mapa.Aggregate(texto, (t, par) => t.Replace(par.Key, par.Value, StringComparison.Ordinal)))!;
+        filas = cuerpo["filas"]!.AsObject();
+        _ = filas.Remove("fis_comprobante_documento");
+        _ = filas.Remove("fis_comprobante_relacion");
+        _ = cuerpo.AsObject().Remove("documentos");
+        filas["fis_comprobante"]![0]!["folio"] = "664" + comprobante.ToString("N")[^6..];
+        if (publicadoEn is not null)
+        {
+            filas["fis_catalogo_version"]![0]!["publicado_en"] = publicadoEn;
+        }
+
+        return registro with { Id = Guid.NewGuid(), SucursalId = EscenarioDeSesion.OtraSucursalId, Datos = cuerpo.ToJsonString() };
     }
 
     [Fact(Timeout = 500_000)]

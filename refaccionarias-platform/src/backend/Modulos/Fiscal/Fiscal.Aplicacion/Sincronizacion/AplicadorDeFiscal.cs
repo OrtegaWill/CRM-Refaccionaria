@@ -165,14 +165,36 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
         }
 
         // DEC-265 (1): la versión de catálogo que viene en el evento y el central no tiene se inserta (al escribir), con su mismo identificador.
+        // Si el central ya tiene la versión del mismo archivo (mismo sha256) con otro identificador (la cargó otra sucursal), la reutiliza: el comprobante apunta a la existente. Mismo
+        // sha256 con otra fecha de publicación u otro número de filas: revisión.
         var versiones = new List<JsonElement>();
+        var reasignadas = new Dictionary<Guid, Guid>();
         if (filas.TryGetProperty(VersionDeCatalogoTabla.Nombre, out var delEvento))
         {
             foreach (var version in delEvento.EnumerateArray())
             {
-                if (await EscritaAsync(VersionDeCatalogoTabla.Nombre, version.GetProperty("id").GetGuid(), bloquear: true, ct) is null)
+                var suyaId = version.GetProperty("id").GetGuid();
+                if (await EscritaAsync(VersionDeCatalogoTabla.Nombre, suyaId, bloquear: true, ct) is not null)
+                {
+                    continue;
+                }
+
+                var mismas = await sql.ListarAsync(
+                    "SELECT id, publicado_en, filas FROM fis_catalogo_version WHERE sha256 = @sha LIMIT 1 FOR UPDATE",
+                    l => (Id: l.GetGuid(0), Publicado: DateOnly.FromDateTime(l.GetDateTime(1)), Filas: Convert.ToInt64(l.GetValue(2), CultureInfo.InvariantCulture)), ct,
+                    ("@sha", Valor(VersionDeCatalogoTabla.Col("sha256"), version)));
+                if (mismas.Count == 0)
                 {
                     versiones.Add(version);
+                }
+                else if (mismas[0].Publicado == (DateOnly)Valor(VersionDeCatalogoTabla.Col("publicado_en"), version)!
+                    && mismas[0].Filas == (long)Valor(VersionDeCatalogoTabla.Col("filas"), version)!)
+                {
+                    reasignadas[suyaId] = mismas[0].Id;
+                }
+                else
+                {
+                    return ResultadoDeAplicacion.Error($"{sobre.Tipo}: la versión de catálogo repite el sha256 de otra con distinto contenido.");
                 }
             }
         }
@@ -223,7 +245,7 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
                 foreach (var (columna, destino, tipo) in tabla.Referencias)
                 {
                     if (Valor(tabla.Col(columna), fila) is not Guid referida || porEscribir.Any(p => p.Tabla.Nombre == destino && p.Id == referida)
-                        || (destino == VersionDeCatalogoTabla.Nombre && versiones.Any(v => v.GetProperty("id").GetGuid() == referida)))
+                        || (destino == VersionDeCatalogoTabla.Nombre && (versiones.Any(v => v.GetProperty("id").GetGuid() == referida) || reasignadas.ContainsKey(referida))))
                     {
                         continue;
                     }
@@ -262,7 +284,7 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
                 continue; // de solo inserción (el mismo identificador es la misma fila) o foto vieja: un evento atrasado no regresa nada
             }
 
-            await EscribirFilaAsync(sobre, tabla, fila, id, escrita is not null, sinCertificado.Contains(id), ct);
+            await EscribirFilaAsync(sobre, tabla, fila, id, escrita is not null, sinCertificado.Contains(id), reasignadas, ct);
         }
 
         return ResultadoDeAplicacion.Aplicado;
@@ -285,11 +307,17 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
             $"INSERT INTO {tabla.Nombre} ({string.Join(", ", tabla.Columnas.Select(c => c.Nombre))}) VALUES ({string.Join(", ", tabla.Columnas.Select(c => "@" + c.Nombre))})", ct, valores);
     }
 
-    private async Task EscribirFilaAsync(SobreDeEvento sobre, Tabla tabla, JsonElement fila, Guid id, bool existe, bool sinCertificado, CancellationToken ct)
+    private async Task EscribirFilaAsync(
+        SobreDeEvento sobre, Tabla tabla, JsonElement fila, Guid id, bool existe, bool sinCertificado, Dictionary<Guid, Guid> reasignadas, CancellationToken ct)
     {
         var columnas = tabla.Columnas.Where(c => c.Nombre != "id").ToList();
-        (string, object?)[] parametros =
-            [("@id", id), ("@e", sobre.EmpresaId), .. columnas.Select(c => ("@" + c.Nombre, sinCertificado && c.Nombre == "certificado_id" ? null : Valor(c, fila)))];
+        object? ValorDe(Columna c) => c.Nombre switch
+        {
+            "certificado_id" when sinCertificado => null,
+            "catalogo_version_id" when Valor(c, fila) is Guid v && reasignadas.TryGetValue(v, out var existente) => existente,
+            _ => Valor(c, fila),
+        };
+        (string, object?)[] parametros = [("@id", id), ("@e", sobre.EmpresaId), .. columnas.Select(c => ("@" + c.Nombre, ValorDe(c)))];
         _ = existe
             ? await sql.EjecutarAsync(
                 $"UPDATE {tabla.Nombre} SET {string.Join(", ", columnas.Select(c => $"{c.Nombre} = @{c.Nombre}"))} WHERE id = @id AND empresa_id = @e", ct, parametros)
