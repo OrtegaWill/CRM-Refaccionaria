@@ -13,7 +13,9 @@ namespace Plataforma.Compras.Aplicacion.Sincronizacion;
 /// Las tablas de COM que viajan al central y qué filas toca cada evento (SPEC-SYN-002 §7.3 «regla del evento completo», §8.3; IT-659). Las usan la sucursal, al publicar, y el central,
 /// al aplicar: las dos vías leen la misma lista de columnas. <c>empresa_id</c> no viaja en la fila: es la del sobre; las columnas generadas (<c>documento_vigente</c>,
 /// <c>folio_vigente</c>) tampoco.
-/// <para><b>No viajan</b>: <c>com_producto_proveedor</c> (sin evento; fuera de IT-659). La línea de compra que lo cita llega con él si el central ya lo tiene y, si no, sin él (nulo).</para>
+/// <para><b>Producto por proveedor</b> (IT-662): es de la empresa (sin <c>sucursal_id</c>) y no tiene evento propio. Viaja en las <c>filas</c> del evento de la compra cuyas líneas lo
+/// citan (<see cref="ProductoProveedor"/>) y en la línea base. Si en el central ya hay otro con el mismo proveedor y producto, código o principal, queda el del central (D1), y la
+/// línea apunta al del central solo si coinciden proveedor y producto (<see cref="ResolverProductoProveedorAsync"/>); si no, nulo.</para>
 /// </summary>
 public static class TablasDeComprasReplicadas
 {
@@ -127,6 +129,40 @@ public static class TablasDeComprasReplicadas
             ("documento_id", "com_documento_proveedor"), [], Hija: HijaDeDocumento.Mutable),
     ];
 
+    /// <summary>El producto por proveedor (IT-662): de la empresa, sin <c>sucursal_id</c>; no está en <see cref="Todas"/> porque no es de sucursal. Se escribe antes que las líneas.</summary>
+    public static readonly Tabla ProductoProveedor = new(
+        "com_producto_proveedor", Columnas("id:g proveedor_id:g concepto_id:g codigo_proveedor:t es_principal:b activo:b" + Auditoria), null, []);
+
+    /// <summary>
+    /// D1 (IT-662): el producto por proveedor que el central ya tiene para el proveedor de la compra y el producto de la línea, o nulo. Por la llave única (empresa, proveedor,
+    /// producto) hay uno a lo más: si es el mismo que traía la línea, queda; si es otro (dado de alta en otra sucursal), la línea apunta a él; nunca a uno de otro proveedor o producto.
+    /// </summary>
+    public static async Task<Guid?> ResolverProductoProveedorAsync(ComandosSql sql, Guid empresaId, Guid compraId, Guid conceptoId, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        var ids = await sql.ListarAsync(
+            "SELECT pp.id FROM com_producto_proveedor pp JOIN com_compra c ON c.proveedor_id = pp.proveedor_id "
+            + "WHERE c.id = @c AND c.empresa_id = @e AND pp.empresa_id = @e AND pp.concepto_id = @k LIMIT 1",
+            l => l.GetGuid(0), ct, ("@c", compraId), ("@e", empresaId), ("@k", conceptoId));
+        return ids.Count == 0 ? null : ids[0];
+    }
+
+    /// <summary>
+    /// D1 (IT-662): si el central ya tiene OTRO producto por proveedor con el mismo proveedor y producto, el mismo proveedor y código, o principal del mismo producto (las tres llaves
+    /// únicas de la tabla). Entonces queda el del central y el que llega no se escribe.
+    /// </summary>
+    public static async Task<bool> ProductoProveedorChocaAsync(ComandosSql sql, Guid empresaId, JsonElement fila, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        var t = ProductoProveedor;
+        var principal = Valor(t.Col("es_principal"), fila) is true && Valor(t.Col("activo"), fila) is true;
+        return await sql.ContarAsync(
+            "SELECT COUNT(*) FROM com_producto_proveedor WHERE empresa_id = @e AND id <> @id AND ((proveedor_id = @p AND (concepto_id = @k OR codigo_proveedor = @codigo)) "
+            + "OR (@principal = 1 AND principal_clave = @k))",
+            ct, ("@e", empresaId), ("@id", Valor(t.Col("id"), fila)), ("@p", Valor(t.Col("proveedor_id"), fila)), ("@k", Valor(t.Col("concepto_id"), fila)),
+            ("@codigo", Valor(t.Col("codigo_proveedor"), fila)), ("@principal", principal ? 1 : 0)) > 0;
+    }
+
     public static readonly IReadOnlyDictionary<string, Tabla> PorNombre = Todas.ToDictionary(t => t.Nombre, StringComparer.Ordinal);
 
     /// <summary>Los tipos que llevan filas: todos los de COM.</summary>
@@ -164,7 +200,7 @@ public static class TablasDeComprasReplicadas
         var filas = new Dictionary<string, Dictionary<Guid, JsonObject>>(StringComparer.Ordinal);
         async Task<IReadOnlyList<JsonObject>> LeerUnaAsync(string nombre, string columna, IReadOnlyCollection<Guid> valores)
         {
-            var tabla = PorNombre[nombre];
+            var tabla = nombre == ProductoProveedor.Nombre ? ProductoProveedor : PorNombre[nombre];
             var lista = valores.Distinct().ToList();
             if (lista.Count == 0)
             {
@@ -213,8 +249,14 @@ public static class TablasDeComprasReplicadas
                 "com_costo_historial", "recepcion_linea_id", [.. lineas.Keys.Concat(lineas.Values.Select(f => Id(f, "recepcion_linea_origen_id")).OfType<Guid>())]);
         }
 
+        // El producto por proveedor que citan las líneas de compra (IT-662): sin evento propio, viaja con la compra (creado o cambiado después del enlace).
+        if (filas.TryGetValue("com_compra_linea", out var lineasDeCompra))
+        {
+            _ = await LeerUnaAsync(ProductoProveedor.Nombre, "id", [.. lineasDeCompra.Values.Select(f => Id(f, "producto_proveedor_id")).OfType<Guid>()]);
+        }
+
         var resultado = new JsonObject();
-        foreach (var tabla in Todas.Where(t => filas.TryGetValue(t.Nombre, out var f) && f.Count > 0))
+        foreach (var tabla in Todas.Prepend(ProductoProveedor).Where(t => filas.TryGetValue(t.Nombre, out var f) && f.Count > 0))
         {
             resultado[tabla.Nombre] = new JsonArray([.. filas[tabla.Nombre].OrderBy(f => f.Key).Select(f => (JsonNode)f.Value)]);
         }
@@ -224,8 +266,11 @@ public static class TablasDeComprasReplicadas
 
     private static Guid? Id(JsonObject fila, string columna) => fila[columna] is { } v ? Guid.Parse(v.GetValue<string>()) : null;
 
-    private static JsonObject Fila(Tabla tabla, DbDataReader l)
+    /// <summary>Las columnas de la tabla, en su orden, como fila JSON (también la usa la línea base de COM).</summary>
+    public static JsonObject Fila(Tabla tabla, DbDataReader l)
     {
+        ArgumentNullException.ThrowIfNull(tabla);
+        ArgumentNullException.ThrowIfNull(l);
         var fila = new JsonObject();
         for (var i = 0; i < tabla.Columnas.Length; i++)
         {

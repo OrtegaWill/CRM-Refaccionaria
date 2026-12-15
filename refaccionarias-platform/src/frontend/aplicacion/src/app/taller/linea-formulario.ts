@@ -95,7 +95,7 @@ const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
           }
         }
         @if (intentado() && !concepto()) {
-          <p class="error-campo">Elija un concepto del catálogo.</p>
+          <p class="error-campo" role="alert">Elija un concepto del catálogo.</p>
         }
       }
       @if (tipo() === 'manoObra') {

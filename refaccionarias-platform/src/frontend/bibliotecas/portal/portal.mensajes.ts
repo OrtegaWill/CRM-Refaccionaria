@@ -59,6 +59,68 @@ export const MENSAJE_REVOCAR_CANCELADO = 'No se revocó el enlace: no se repiti�
 export const MENSAJE_INVITAR_CANCELADO =
   'No se envió la invitación: no se repitió el segundo factor.';
 
+/**
+ * Cola de revisión (IT-665): motivos y estados de `ReglasDeAplicacion`, copiados a propósito (L4). Los rechazos `syn.revision.*`
+ * no se traducen: se muestra el texto del servidor, que dice la regla.
+ */
+export const MOTIVOS_DE_REVISION: Readonly<Record<string, string>> = {
+  falta: 'Falta un dato anterior',
+  detras: 'Detrás de otra operación detenida',
+  esperaVencida: 'Venció la espera',
+  otraEmpresa: 'Es de otra empresa',
+  error: 'Error al aplicar',
+  version: 'Versión incompatible',
+  sinAplicador: 'El central no sabe aplicarla',
+};
+
+export const ESTADOS_DE_REVISION: Readonly<Record<string, string>> = {
+  enEspera: 'En espera',
+  enRevision: 'En revisión',
+  cerrada: 'Cerrada',
+};
+
+export const MENSAJE_NOTA_OBLIGATORIA = 'Escribe una nota que explique la decisión.';
+export const MENSAJE_NOTA_LARGA = 'La nota admite 500 caracteres como máximo.';
+export const MENSAJE_SIN_CONFIRMAR =
+  'No se confirmó si se hizo. Revisa la lista antes de repetir la acción.';
+
+/**
+ * PCs y órdenes (IT-678): códigos de `ErroresSincronizacion`, tipos de `TiposDeOrden`, estados de `EstadosDeOrden` y de
+ * `Dispositivo.NombreDeEstado`, copiados a propósito (L4). Un valor que no esté aquí se muestra tal cual.
+ */
+export const CODIGO_ORDEN_NO_CANCELABLE = 'syn.orden.transicion_invalida';
+export const CODIGO_ESTADO_DE_ORDEN_NO_VALIDO = 'syn.orden.estado_no_valido';
+
+export const MENSAJES_ORDENES: Readonly<Record<string, string>> = {
+  [CODIGO_ORDEN_NO_CANCELABLE]:
+    'Esa orden ya no se puede cancelar: solo una pendiente, vigente y que la sucursal aún no recibió. La de suspender la venta no se cancela.',
+  [CODIGO_ESTADO_DE_ORDEN_NO_VALIDO]: 'El estado elegido para filtrar no es válido.',
+};
+
+export const TIPOS_DE_ORDEN: Readonly<Record<string, string>> = {
+  suspenderPc: 'Suspender PC',
+  revocarPc: 'Revocar PC',
+  suspenderVenta: 'Suspender la venta',
+};
+
+export const ESTADOS_DE_ORDEN: Readonly<Record<string, string>> = {
+  pendiente: 'Pendiente',
+  ejecutada: 'Ejecutada',
+  rechazada: 'Rechazada',
+  vencida: 'Vencida',
+  cancelada: 'Cancelada',
+};
+
+export const ESTADOS_DE_PC: Readonly<Record<string, string>> = {
+  pendiente: 'Pendiente de activar',
+  activa: 'Activa',
+  suspendida: 'Suspendida',
+  revocada: 'Revocada',
+};
+
+export const MENSAJE_REVOCAR_PC_CANCELADO = 'No se revocó la PC: no se repitió el segundo factor.';
+export const MENSAJE_ORDEN_PENDIENTE = 'Queda pendiente de que la sucursal se conecte.';
+
 export const MENSAJE_SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
 export const MENSAJE_SERVIDOR = 'El portal no pudo responder. Inténtalo de nuevo en un momento.';
 export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).';

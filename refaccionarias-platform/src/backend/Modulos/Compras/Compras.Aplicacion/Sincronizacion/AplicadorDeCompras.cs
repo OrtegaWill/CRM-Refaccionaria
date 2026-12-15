@@ -16,7 +16,9 @@ namespace Plataforma.Compras.Aplicacion.Sincronizacion;
 /// líneas); una foto vieja no toca ni el documento ni sus líneas. Recepciones, devoluciones y sus líneas se insertan una vez; del historial de costos solo sube <c>corregido</c>.</para>
 /// <para><b>Referencias</b> (§8.3 punto 6): la compra, la orden, la requisición, la cotización, la recepción y las líneas que se citan deben estar; si no, <c>Falta</c> (D1: una
 /// anterior al enlace la trae la línea base de COM). De otra empresa u otra sucursal: <c>OtraEmpresa</c>. Proveedor y producto los dice su llave foránea (frontera de módulos).</para>
-/// <para><b>Llaves únicas.</b> El producto por proveedor es de la empresa y cada sucursal da de alta el suyo sin evento: la línea de compra lo cita solo si el central lo tiene. El
+/// <para><b>Llaves únicas.</b> El producto por proveedor es de la empresa y cada sucursal da de alta el suyo sin evento: llega en las filas de la compra que lo cita (IT-662) y se
+/// inserta, o se reescribe si su versión es mayor o igual, salvo que el central ya tenga otro con la misma llave (D1: queda el del central). La línea apunta al producto por proveedor
+/// del central con su proveedor y su producto, o a ninguno. El
 /// folio vigente de un documento del proveedor es de la empresa: el mismo folio desde dos sucursales es <c>Error</c>, a revisión (§8.4).</para>
 /// </summary>
 public sealed partial class AplicadorDeCompras(ComandosSql sql) : IAplicadorDeEvento
@@ -133,13 +135,31 @@ public sealed partial class AplicadorDeCompras(ComandosSql sql) : IAplicadorDeEv
     {
         foreach (var propiedad in filas.EnumerateObject())
         {
-            if (!PorNombre.ContainsKey(propiedad.Name))
+            if (!PorNombre.ContainsKey(propiedad.Name) && propiedad.Name != ProductoProveedor.Nombre)
             {
                 return ResultadoDeAplicacion.Error($"{sobre.Tipo} trae filas de una tabla que COM no aplica: {propiedad.Name}.");
             }
         }
 
         // Primero se revisa todo (empresa, sucursal y referencias) y después se escribe: un evento detenido no deja nada a medias.
+        var productos = new List<(JsonElement Fila, Guid Id, long? Version)>();
+        if (filas.TryGetProperty(ProductoProveedor.Nombre, out var deProductos))
+        {
+            foreach (var fila in deProductos.EnumerateArray())
+            {
+                var id = fila.GetProperty("id").GetGuid();
+                var guardado = await sql.ListarAsync(
+                    "SELECT empresa_id, version FROM com_producto_proveedor WHERE id = @v LIMIT 1 FOR UPDATE",
+                    l => (Empresa: l.GetGuid(0), Version: Convert.ToInt64(l.GetValue(1), CultureInfo.InvariantCulture)), ct, ("@v", id));
+                if (guardado.Count > 0 && guardado[0].Empresa != sobre.EmpresaId)
+                {
+                    return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(ProductoProveedor.Nombre, id));
+                }
+
+                productos.Add((fila, id, guardado.Count == 0 ? null : guardado[0].Version));
+            }
+        }
+
         var porEscribir = new List<PorEscribir>();
         foreach (var tabla in Todas)
         {
@@ -212,6 +232,16 @@ public sealed partial class AplicadorDeCompras(ComandosSql sql) : IAplicadorDeEv
             }
         }
 
+        // El producto por proveedor antes que las líneas que lo citan: nuevo o con versión mayor o igual, y sin chocar con otro del central (D1).
+        foreach (var (fila, id, version) in productos)
+        {
+            if ((version is null || (long)Valor(ProductoProveedor.Col("version"), fila)! >= version) && !await ProductoProveedorChocaAsync(sql, sobre.EmpresaId, fila, ct)
+                && await EscribirAsync(sobre, ProductoProveedor, fila, id, version is not null, ct) is { } falta)
+            {
+                return falta;
+            }
+        }
+
         foreach (var (tabla, fila, id, escrita) in porEscribir)
         {
             var padre = tabla.Padre is { } p && Valor(tabla.Col(p.Columna), fila) is Guid g ? (p.Tabla, g) : default;
@@ -270,11 +300,11 @@ public sealed partial class AplicadorDeCompras(ComandosSql sql) : IAplicadorDeEv
     {
         var columnas = tabla.Columnas.Where(c => c.Nombre != "id").ToList();
         var valores = columnas.Select(c => ("@" + c.Nombre, Valor(c, fila))).ToList();
-        if (tabla.Nombre == "com_compra_linea" && Valor(tabla.Col("producto_proveedor_id"), fila) is Guid productoProveedor
-            && await sql.ContarAsync("SELECT COUNT(*) FROM com_producto_proveedor WHERE id = @id AND empresa_id = @e", ct, ("@id", productoProveedor), ("@e", empresaId)) == 0)
+        if (tabla.Nombre == "com_compra_linea" && Valor(tabla.Col("producto_proveedor_id"), fila) is Guid)
         {
-            // El producto por proveedor no viaja (cada sucursal da de alta el suyo, sin evento): sin él en el central, la línea no lo cita.
-            valores[columnas.FindIndex(c => c.Nombre == "producto_proveedor_id")] = ("@producto_proveedor_id", null);
+            // D1 (IT-662): el del central con el proveedor de la compra y el producto de la línea, o ninguno.
+            valores[columnas.FindIndex(c => c.Nombre == "producto_proveedor_id")] = ("@producto_proveedor_id", await ResolverProductoProveedorAsync(
+                sql, empresaId, (Guid)Valor(tabla.Col("compra_id"), fila)!, (Guid)Valor(tabla.Col("concepto_id"), fila)!, ct));
         }
 
         (string, object?)[] parametros = [("@id", id), ("@e", empresaId), .. valores];
