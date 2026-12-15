@@ -148,7 +148,10 @@ public static class RutasDeEmergenciaDelPortal
         var resultado = await caso.EjecutarAsync(new SesionDelPortal(sesion.OrganizacionId, alcance.EmpresaId, sesion.UsuarioId), id, peticion.Motivo, ct);
         if (!resultado.EsCorrecto)
         {
-            return RespuestasApi.ErrorDeRegla(http, resultado.Error!);
+            // SPEC-SYN-005 §5: «activa» y «sucursal_en_linea» son 409; RespuestasApi los mandaría a 422 por su sufijo (Compartido, fuera de la reserva).
+            return resultado.Error!.Codigo is ErroresSincronizacion.CodigoEmergenciaActiva or ErroresSincronizacion.CodigoEmergenciaSucursalEnLinea
+                ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, resultado.Error)
+                : RespuestasApi.ErrorDeRegla(http, resultado.Error!);
         }
 
         var m = resultado.Valor;

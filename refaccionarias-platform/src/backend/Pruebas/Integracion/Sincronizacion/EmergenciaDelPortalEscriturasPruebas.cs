@@ -318,21 +318,27 @@ public sealed class EmergenciaDelPortalEscriturasPruebas(MySqlDesechable mysql) 
         Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
         _ = await e.Central.AplicarAsync(S1);
 
-        var rol = Guid.CreateVersion7();
-        foreach (var sql in new[]
+        var gerenteId = Guid.Parse("00000000-0000-7000-8000-00000679b0d2");
+        var sentencias = new List<string> { Parametro(S1) };
+        foreach (var (usuario, nombre, permiso) in new[] { (cajeroId, "cajero.679b", "syn.emergencia.operar"), (gerenteId, "gerente.679b", "syn.emergencia.activar") })
         {
-            "INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, estado, intentos_fallidos, debe_cambiar_contrasena, creado_en, version) "
-            + $"VALUES ({Bin(cajeroId)}, {Bin(OrganizacionA)}, 'cajero.679b', 'Persona Ficticia', 'sin-contrasena', 'activo', 0, 0, UTC_TIMESTAMP(3), 1)",
-            $"INSERT INTO core_rol (id, empresa_id, nombre, es_semilla, creado_en) VALUES ({Bin(rol)}, {Bin(EmpresaA)}, 'Rol ficticio 679b', 0, UTC_TIMESTAMP(3))",
-            $"INSERT INTO core_rol_permiso (id, rol_id, permiso_id, creado_en) SELECT UUID_TO_BIN(UUID()), {Bin(rol)}, id, UTC_TIMESTAMP(3) FROM core_permiso WHERE codigo = 'syn.emergencia.operar'",
-            $"INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES (UUID_TO_BIN(UUID()), {Bin(cajeroId)}, {Bin(rol)}, 'sucursal', {Bin(S1)}, UTC_TIMESTAMP(3))",
-            Parametro(S1),
-        })
+            var rol = Guid.CreateVersion7();
+            sentencias.AddRange(
+            [
+                "INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, estado, intentos_fallidos, debe_cambiar_contrasena, creado_en, version) "
+                + $"VALUES ({Bin(usuario)}, {Bin(OrganizacionA)}, '{nombre}', 'Persona Ficticia', 'sin-contrasena', 'activo', 0, 0, UTC_TIMESTAMP(3), 1)",
+                $"INSERT INTO core_rol (id, empresa_id, nombre, es_semilla, creado_en) VALUES ({Bin(rol)}, {Bin(EmpresaA)}, 'Rol ficticio {nombre}', 0, UTC_TIMESTAMP(3))",
+                $"INSERT INTO core_rol_permiso (id, rol_id, permiso_id, creado_en) SELECT UUID_TO_BIN(UUID()), {Bin(rol)}, id, UTC_TIMESTAMP(3) FROM core_permiso WHERE codigo = '{permiso}'",
+                $"INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES (UUID_TO_BIN(UUID()), {Bin(usuario)}, {Bin(rol)}, 'sucursal', {Bin(S1)}, UTC_TIMESTAMP(3))",
+            ]);
+        }
+
+        foreach (var sql in sentencias)
         {
             _ = await e.Central.EjecutarSqlAsync(sql);
         }
 
-        var portal = new SesionDePortal(Guid.CreateVersion7(), EscenarioCentral.AdministradorId, OrganizacionA, EmpresaA, [], false);
+        var portal = new SesionDePortal(Guid.CreateVersion7(), gerenteId, OrganizacionA, EmpresaA, [], false);
         await using (var alcance = e.Central.Servicios.CreateAsyncScope())
         {
             var alta = await alcance.ServiceProvider.GetRequiredService<AdministrarCredencialDeEmergencia>().DarDeAltaAsync(portal, S1, cajeroId, Credencial, CancellationToken.None);
