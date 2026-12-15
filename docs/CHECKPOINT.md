@@ -1517,3 +1517,8 @@ Reglas y criterios que deben conservarse al retomar:
 - 15:00: IT-655 revisada (PASA), PR al fusionar 483. En curso 654 y auditoría de eventos sin aplicador en el central.
 - 16:00: auditoría de eventos sin aplicador (ver pendientes). Fichas IT-657 a 659; lanzada 657.
 - 17:00: IT-654 revisada (PASA), PR al fusionar 480 y 484. En curso 656 (apilada) y 657.
+- 18:00: IT-657 NO PASA (ciclo 1): choque del público en general y de claves de clasificación entre sucursales. Decisión DEC-265: el central conserva cada fila con su id y degrada o sufija el duplicado. En corrección.
+- 19:00: IT-657 revisada (PASA, ciclo 2); PR al fusionar 483. Pendiente anotado: clientes repetidos entre sucursales.
+- 20:00: IT-656 revisada (PASA). Cadena local por subir: 654 (al fusionar 484), 656 (tras 654); 655, 657 (al fusionar 483). En curso 658.
+- 21:00: 484 a Windows. mysql-pruebas al 76%: reiniciarlo cuando no haya pruebas corriendo (mysql-pruebas.sh detener y arrancar).
+- 22:00: IT-658 revisada (PASA). En curso 659 y 660 (apiladas sobre 658).
