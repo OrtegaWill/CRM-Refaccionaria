@@ -45,6 +45,9 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
         ["POST /api/v1/core/avisos/leer-todos"] = "marcar leídos los avisos propios",
     };
 
+    /// <summary>Motivo del grupo de INV que pide un permiso de CORE (IT-676, DEC-265).</summary>
+    private const string DeCoreSinDependencia = "permiso de CORE (core.sucursal.administrar); INV no declara dependencia con core, DEC-155";
+
     /// <summary>
     /// Sucursal: escrituras toleradas por diseño (IT-675, DEC-265): el caso de uso decide el permiso según el dato o acepta uno u otro, así
     /// que la ruta no puede declarar uno solo. Si alguna llega a declarar permiso, la prueba falla para sacarla de aquí.
@@ -62,6 +65,11 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
         ["PUT /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
         ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
         ["POST /api/v1/inv/traspasos/{id:guid}/cerrar"] = "uno u otro: recibir traspaso entre almacenes, autorizar traspaso hacia otra sucursal (IT-676)",
+        // Permiso de otro módulo (IT-676, DEC-265): se podrán declarar si INV llega a depender de core; no son «uno u otro».
+        ["POST /api/v1/inv/almacenes"] = DeCoreSinDependencia,
+        ["PUT /api/v1/inv/almacenes/{id:guid}"] = DeCoreSinDependencia,
+        ["POST /api/v1/inv/ubicaciones"] = DeCoreSinDependencia,
+        ["PUT /api/v1/inv/ubicaciones/{id:guid}"] = DeCoreSinDependencia,
     };
 
     /// <summary>
@@ -71,10 +79,6 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
     /// </summary>
     private static readonly string[] PendientesDePermisoEnLaRuta =
     [
-        "POST /api/v1/inv/almacenes",
-        "PUT /api/v1/inv/almacenes/{id:guid}",
-        "POST /api/v1/inv/ubicaciones",
-        "PUT /api/v1/inv/ubicaciones/{id:guid}",
         "POST /api/v1/ven/precios/calcular",
         "POST /api/v1/ven/reglas-descuento",
         "PUT /api/v1/ven/reglas-descuento/{id:guid}",
