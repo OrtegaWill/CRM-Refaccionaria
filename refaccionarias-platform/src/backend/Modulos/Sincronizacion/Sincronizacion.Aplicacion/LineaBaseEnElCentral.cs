@@ -52,6 +52,50 @@ public static class ComparadorDeTotales
 }
 
 /// <summary>
+/// Tope de una parte de línea base en el central (IT-684). La sucursal manda bloques de 500 filas; 5,000 filas es 10 veces eso (y el tope por evento de
+/// IT-680). Los bytes (UTF-8 del contenido completo) cubren también las partes sin <c>filas</c> (CORE, PCs): 8 MiB son 16 KB por fila de 500 y 1/8 del PUT.
+/// Justo en el tope se acepta; solo se rechaza lo que lo pasa.
+/// </summary>
+public static class TopeDeParteDeLineaBase
+{
+    public const int Filas = 5_000;
+
+    public const int Bytes = 8_388_608;
+
+    /// <summary>Filas y bytes de una parte. Las filas son la suma de las listas <c>filas</c> del contenido (arreglo, o un objeto cuyas propiedades son arreglos).</summary>
+    public static (int Filas, int Bytes) Medir(string contenido)
+    {
+        var bytes = System.Text.Encoding.UTF8.GetByteCount(contenido);
+        if (bytes > Bytes)
+        {
+            return (0, bytes);
+        }
+
+        try
+        {
+            var raiz = JsonElement.Parse(contenido);
+            if (raiz.ValueKind != JsonValueKind.Object || !raiz.TryGetProperty("filas", out var filas))
+            {
+                return (0, bytes);
+            }
+
+            return filas.ValueKind switch
+            {
+                JsonValueKind.Array => (filas.GetArrayLength(), bytes),
+                JsonValueKind.Object => (filas.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Array).Sum(p => p.Value.GetArrayLength()), bytes),
+                _ => (0, bytes),
+            };
+        }
+        catch (JsonException)
+        {
+            return (0, bytes);
+        }
+    }
+
+    public static bool Excede((int Filas, int Bytes) medida) => medida.Filas > Filas || medida.Bytes > Bytes;
+}
+
+/// <summary>
 /// Lado del central de la línea base (SPEC-SYN-002 §8.6 pasos 4 y 5). Cada operación bloquea primero la fila de <c>syn_estado_sucursal</c> (el mismo primer
 /// bloqueo que la recepción) y después la línea base. Las partes se guardan sin cargar; el cierre las carga y compara los totales en UNA transacción: si
 /// no cuadra, no queda nada cargado y la línea base queda <c>rechazada</c> con sus diferencias.
@@ -126,6 +170,13 @@ public sealed class LineaBaseEnElCentral(
         if (!string.Equals(TomarLineaBase.Hex(resumen), parte.Resumen.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             return RespuestaDeLineaBase.Sin(422, ErroresSincronizacion.LineaBaseResumenDistinto());
+        }
+
+        // El tope también va antes de abrir la transacción: una parte que lo pasa no se guarda (IT-684).
+        var medida = TopeDeParteDeLineaBase.Medir(parte.Contenido);
+        if (TopeDeParteDeLineaBase.Excede(medida))
+        {
+            return RespuestaDeLineaBase.Sin(422, ErroresSincronizacion.LineaBaseParteExcedeElTope(medida.Filas, medida.Bytes, TopeDeParteDeLineaBase.Filas, TopeDeParteDeLineaBase.Bytes));
         }
 
         return (await operacion.EjecutarAsync(
@@ -205,6 +256,15 @@ public sealed class LineaBaseEnElCentral(
                 if (partes.Count != linea.Partes || partes.Select((p, i) => p.Numero == i + 1).Contains(false))
                 {
                     rechazo = new RechazoDeLineaBase(409, ErroresSincronizacion.LineaBaseIncompleta());
+                    return Resultado.Fallo(rechazo.Error);
+                }
+
+                // Una parte guardada antes del tope (IT-684) que lo pase: se rechaza la línea base sin cargar nada, como carga_rechazada.
+                var excedida = partes.FirstOrDefault(p => TopeDeParteDeLineaBase.Excede(TopeDeParteDeLineaBase.Medir(p.Contenido)));
+                if (excedida.Modulo is not null)
+                {
+                    diferencias = [new DiferenciaDeTotal(excedida.Modulo, "parte_excede_el_tope", null, null)];
+                    rechazo = new RechazoDeLineaBase(422, ErroresSincronizacion.LineaBaseNoCuadra(), diferencias);
                     return Resultado.Fallo(rechazo.Error);
                 }
 
