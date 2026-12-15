@@ -147,6 +147,63 @@ public sealed class PortalAccesoPruebas(MySqlDesechable mysql) : PruebaDeIntegra
 
     private static string CodigoDeError((HttpStatusCode, JsonElement Cuerpo, EncabezadosDeRespuesta) r) => r.Cuerpo.GetProperty("codigo").GetString()!;
 
+    /// <summary>IT-645 (§8.2, §8.3): al recargar, la marca se recupera de la cookie sin rotar la sesión. Mutaciones 1 a 4 de la ficha.</summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT645_la_sesion_actual_devuelve_la_marca_derivada_sin_rotar_y_solo_con_sesion_viva()
+    {
+        await using var c = await CentralAsync();
+        var secreto = await CuentaAsync(c);
+
+        // Mutación 1: sin cookie (o con una que no es token) no responde.
+        var sinCookie = await new NavegadorDePortal(Servidor(c)).EnviarAsync("GET", "/sesiones/actual");
+        Assert.Equal(HttpStatusCode.Unauthorized, sinCookie.Estado);
+        Assert.Equal("portal.sesion.requerida", CodigoDeError(sinCookie));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await new NavegadorDePortal(Servidor(c)) { Cookie = "no-es-un-token" }.EnviarAsync("GET", "/sesiones/actual")).Estado);
+
+        // Mutación 2: con la sola contraseña el nivel es «contrasena», con la misma marca que dio entrar.
+        c.Reloj.Avanzar(TimeSpan.FromSeconds(30));
+        var n = new NavegadorDePortal(Servidor(c));
+        var entrada = await n.EnviarAsync("POST", "/sesiones", new { correo = Correo, contrasena = Contrasena });
+        var marcaSinFactor = entrada.Cuerpo.GetProperty("marca").GetString()!;
+        var actual = await n.EnviarAsync("GET", "/sesiones/actual", conMarca: false);
+        Assert.Equal(HttpStatusCode.OK, actual.Estado);
+        Assert.Equal("contrasena", actual.Cuerpo.GetProperty("nivel").GetString());
+        Assert.Equal(marcaSinFactor, actual.Cuerpo.GetProperty("marca").GetString());
+        Assert.Equal(entrada.Cuerpo.GetProperty("venceEn").GetDateTimeOffset(), actual.Cuerpo.GetProperty("venceEn").GetDateTimeOffset());
+        Assert.Equal("no-store", actual.Encabezados.Valor("Cache-Control"));
+        Assert.Null(actual.Encabezados.Valor("Set-Cookie")); // no rota la sesión
+        Assert.NotEqual(n.Cookie, marcaSinFactor);
+
+        // Mutación 3: tras el segundo factor la marca cambia, la recuperada sirve para escribir y la de antes ya no.
+        var factor = await n.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo = Codigo(c, secreto) });
+        Assert.Equal(HttpStatusCode.OK, factor.Estado);
+        var marcaCompleta = factor.Cuerpo.GetProperty("marca").GetString()!;
+        Assert.NotEqual(marcaSinFactor, marcaCompleta);
+        var recarga = new NavegadorDePortal(Servidor(c)) { Cookie = n.Cookie };
+        var completa = await recarga.EnviarAsync("GET", "/sesiones/actual");
+        Assert.Equal("completa", completa.Cuerpo.GetProperty("nivel").GetString());
+        Assert.Equal(marcaCompleta, recarga.Marca);
+        Assert.Equal(HttpStatusCode.OK, (await recarga.EnviarAsync("POST", "/yo/codigos-recuperacion")).Estado);
+        var vieja = new NavegadorDePortal(Servidor(c)) { Cookie = n.Cookie, Marca = marcaSinFactor };
+        Assert.Equal("portal.marca.no_valida", CodigoDeError(await vieja.EnviarAsync("POST", "/yo/codigos-recuperacion")));
+
+        // Mutación 4: pedirla en otra pestaña no invalida la marca de la primera.
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/yo/codigos-recuperacion")).Estado);
+
+        // D2: una sesión cuya marca guardada no es la derivada (abierta antes del cambio) no la recupera.
+        _ = await c.EjecutarSqlAsync("UPDATE core_sesion_portal SET resumen_marca = UNHEX(SHA2('marca-de-antes', 256)) WHERE cerrada_en IS NULL");
+        Assert.Equal("portal.sesion.requerida", CodigoDeError(await n.EnviarAsync("GET", "/sesiones/actual")));
+
+        // Mutación 1: ni cerrada ni vencida.
+        var otra = await DentroAsync(c, secreto);
+        var galleta = otra.Cookie;
+        Assert.Equal(HttpStatusCode.NoContent, (await otra.EnviarAsync("DELETE", "/sesiones/actual")).Estado);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await new NavegadorDePortal(Servidor(c)) { Cookie = galleta }.EnviarAsync("GET", "/sesiones/actual")).Estado);
+        var vencida = await DentroAsync(c, secreto);
+        c.Reloj.Avanzar(TimeSpan.FromHours(13));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await vencida.EnviarAsync("GET", "/sesiones/actual")).Estado);
+    }
+
     [Fact]
     public async Task CP_SYN_81_con_la_contrasena_correcta_sin_segundo_factor_ninguna_ruta_de_datos_responde()
     {

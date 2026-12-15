@@ -75,7 +75,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_intento_activacion` | Intentos fallidos de activar, por origen y por código, para el límite de intentos; los antiguos se purgan | S | E1 | construida (`syn/0001`, `syn/0009`) |
 | `syn_desafio` | Desafío de un solo uso de la prueba de posesión (solo su resumen) | S | E1 | construida (`syn/0001`) |
 | `syn_bandeja_contador` | Consecutivo por sucursal de la bandeja de salida, sin huecos | S | E1 | construida (`syn/0002`; `epoca` en `syn/0011`) |
-| `syn_enlace` | Enlace de la sucursal con el central: URL, identificador, huella de la clave propia, época, cursores y estado; una fila vigente | S | V1 | construida (`syn/0011`) |
+| `syn_enlace` | Enlace de la sucursal con el central: URL, identificador, huella de la clave propia, época, cursores y estado; una fila vigente; `pcs_reenviadas_en` marca el reenvío único de las PCs (IT-647) | S | V1 | construida (`syn/0011`, `syn/0020`) |
 | `syn_sucursal_enlace` | En el central: enlace de cada sucursal, clave pública, época y estado (`porEnlazar`, `activo`, `suspendido`, `revocado`) | O | V1 | construida (`syn/0011`) |
 | `syn_codigo_enlace` | En el central: código de enlace de un solo uso (solo su resumen), modo `adoptar`/`nueva`, vence a los 15 min | O | V1 | construida (`syn/0011`) |
 | `syn_intento_enlace` | En el central: intentos fallidos de alta por origen y por código; los antiguos se purgan | O | V1 | construida (`syn/0011`) |

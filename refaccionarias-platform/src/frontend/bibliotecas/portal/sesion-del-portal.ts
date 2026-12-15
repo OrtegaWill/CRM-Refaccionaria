@@ -27,8 +27,8 @@ export interface Redireccion {
 /**
  * Estado de la sesión del portal en esta pestaña (SPEC-SYN-003 §8.2). No usa la sesión de la sucursal.
  * - La sesión va en la credencial `HttpOnly` que pone el servidor: ningún guion la lee.
- * - La marca llega solo al entrar y al pasar el segundo factor; vive **en memoria** (D1): al recargar se entra de nuevo.
- *   Nada de esto va al almacenamiento del navegador ni a la dirección.
+ * - La marca llega al entrar, al pasar el segundo factor y al arrancar (`GET /sesiones/actual`, IT-645); vive **en
+ *   memoria**: al recargar se pide otra vez al servidor. Nada de esto va al almacenamiento del navegador ni a la dirección.
  * - La espera de un 429 se cuenta con `Retry-After`; antes no se reenvía.
  * - `portal.sesion.confirmar` abre una sola confirmación del segundo factor; quien la pidió reintenta al confirmarse.
  */
@@ -66,6 +66,20 @@ export class SesionDelPortal {
     this.marcaActual = marca;
     this.nivel.set('completa');
     this.terminarConfirmacion(true);
+  }
+
+  /**
+   * Al arrancar (IT-645): la sesión de la cookie vuelve a esta pestaña sin aviso. Sin sesión se queda «fuera» y sin
+   * motivo: la primera visita no es una sesión que terminó.
+   */
+  restaurar(
+    actual: { readonly marca: string; readonly nivel: 'contrasena' | 'completa' } | null,
+  ): void {
+    if (this.nivel() !== 'fuera') return;
+    this.motivo.set(null);
+    if (!actual) return;
+    this.marcaActual = actual.marca;
+    this.nivel.set(actual.nivel);
   }
 
   /** La sesión terminó (salir, `portal.sesion.requerida` o marca rechazada). */

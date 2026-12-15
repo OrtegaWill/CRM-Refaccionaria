@@ -73,6 +73,29 @@ export interface EstadoDeEnlace {
   readonly version: number;
 }
 
+/**
+ * Un elemento de `GET /sucursales/estado` (`EstadoDeSucursalDto` en `Sincronizacion.Aplicacion/EstadoDeSucursales.cs`;
+ * IT-651). Lo que la sucursal no ha informado llega nulo, nunca cero. `disco` y `respaldo` aún no tienen forma definida
+ * (la sucursal los envía nulos).
+ */
+export interface EstadoInformado {
+  readonly sucursalId: string;
+  readonly estado: string;
+  readonly enlace: string | null;
+  readonly ultimaLlamada: string | null;
+  readonly version: string | null;
+  readonly pendientes: number | null;
+  readonly disco: unknown;
+  readonly respaldo: unknown;
+  readonly desfaseSegundos: number | null;
+  readonly desfaseMarcado: boolean;
+  readonly alerta: string | null;
+  readonly alertaEn: string | null;
+  readonly recibidoHasta: number | null;
+  readonly aplicadoHasta: number | null;
+  readonly revisionesAbiertas: number;
+}
+
 /** `POST /invitaciones` (201): el código se muestra una sola vez. */
 export interface InvitacionEmitida {
   readonly id: string;

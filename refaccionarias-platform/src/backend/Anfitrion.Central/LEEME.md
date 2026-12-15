@@ -3,7 +3,8 @@
 Arranque del central (SPEC-SYN-002 §14; SPEC-SYN-003). Solo existe simulado, en proceso y en la CI (DEC-138): el instalador no lo despliega.
 
 - **Rutas:** `/api/v1/salud`, enlace `/api/v1/syn/enlace/*` (`RutasDelEnlace`), portal `/api/v1/portal/*` (`RutasDelPortal`, Core.Api/Portal).
-- **Canal:** `UseForwardedHeaders` (solo si hay proxies) → `CanalDelCentral` (correlación y error uniforme) → descompresión y gzip.
+- **Canal:** `UseForwardedHeaders` (solo si hay proxies) → `CanalDelCentral` (correlación y error uniforme) → descompresión y gzip → `ArchivosDelPortal` → rutas.
+- **Archivos del portal (IT-646, SPEC-SYN-003 §8.7):** `ArchivosDelPortal` sirve `Plataforma:Central:RutaDelPortal` (por omisión `wwwroot` de la raíz del contenido); sin carpeta no instala nada y el central sirve solo la API. Toda navegación GET o HEAD fuera de `/api` responde `index.html` con `no-cache`; `/api` desconocido sigue en 404. Fuera de `/api`: CSP solo `'self'` (scripts sin `'unsafe-inline'`, con el `sha256` de cada guion en línea del índice, calculado al arrancar: cambiar el índice exige reiniciar; estilos con `'unsafe-inline'` porque Angular los inserta, D2), `frame-ancestors 'none'` y `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` y HSTS solo si la petición es HTTPS (detrás del proxy, por `X-Forwarded-Proto`). El portal se compila sin `inlineCritical` (`angular.json`, `herramientas/portal-csp.prueba.mjs`): sus `onload` en línea romperían la CSP. Código propio: no usa `ServidorWeb` de la sucursal (D1).
 - **Migraciones:** `MigracionesDelCentral` migra todos los módulos del producto (`DelProducto`) y registra permisos.
 - **Comando:** `crear-operador --correo C --organizacion ID` (`ComandosDelCentral`): migra, valida las llaves del portal y emite una invitación de un solo uso.
 - **Comando (IT-614):** `invitar-administrador --correo C (--organizacion ID | --nombre N)`: invitación `organizacion` del primer administrador; con `--nombre` crea la organización si no existe otra con ese nombre.
@@ -16,4 +17,4 @@ Arranque del central (SPEC-SYN-002 §14; SPEC-SYN-003). Solo existe simulado, en
 - Códigos de recuperación: se guarda HMAC-SHA256 del código normalizado con una llave derivada (HKDF, uso `portal.codigos-de-recuperacion.v1`) de `ClaveAdicional`. Cambiar la clave invalida contraseñas y códigos.
 
 ## Pruebas
-`EscenarioCentral` (Pruebas/Integracion/Sincronizacion/Central) genera las dos llaves al correr; una prueba las quita o cambia en sus ajustes. Es el único arranque del central en pruebas, junto con el comando en `Core/PortalAccesoPruebas`.
+`EscenarioCentral` (Pruebas/Integracion/Sincronizacion/Central) genera las dos llaves al correr; una prueba las quita o cambia en sus ajustes. Es el único arranque del central en pruebas, junto con el comando en `Core/PortalAccesoPruebas`. Archivos del portal: `Core/PortalArchivosPruebas` (carpeta temporal con índice ficticio, D3).

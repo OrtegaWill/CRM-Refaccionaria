@@ -21,6 +21,7 @@ export const MENSAJES_SURTIDO: Readonly<Record<string, string>> = {
   'tal.devolucion.consumo_clasificado':
     'Esa pieza ya se clasificó como no cobrada: entra después, como reingreso.',
   'tal.almacen.no_definido': 'Elija a qué almacén de piezas no vendibles regresa.',
+  'tal.reingreso.sin_devolucion': 'Primero registra la devolución en ventas.',
   'tal.sustitucion.mismo_concepto': 'Elija una pieza distinta de la original.',
   'tal.sustitucion.excede_pendiente': 'La línea original ya no tiene esa cantidad pendiente.',
   'tal.sustitucion.ya_registrada': 'Esa sustitución ya estaba registrada.',

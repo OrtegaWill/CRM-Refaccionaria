@@ -8,6 +8,7 @@ import type {
   DatosDeEmpresa,
   Empresa,
   EstadoDeEnlace,
+  EstadoInformado,
   InvitacionEmitida,
   ModoDeEnlace,
   Sucursal,
@@ -61,6 +62,14 @@ export class OrganizacionServicio {
     const params = empresaId ? new HttpParams().set('empresaId', empresaId) : undefined;
     const r = await this.llamar(
       this.http.get<{ elementos: Sucursal[] }>(`${this.base}/sucursales`, { params }),
+    );
+    return r.ok ? { ok: true, valor: r.valor.elementos } : r;
+  }
+
+  /** El estado de las sucursales del alcance con `syn.estado.consultar` (§7.5); las demás no vienen. */
+  async estadosDeSucursales(): Promise<ResultadoDelPortal<readonly EstadoInformado[]>> {
+    const r = await this.llamar(
+      this.http.get<{ elementos: EstadoInformado[] }>(`${this.base}/sucursales/estado`),
     );
     return r.ok ? { ok: true, valor: r.valor.elementos } : r;
   }

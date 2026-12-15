@@ -9,6 +9,13 @@ export interface EntradaAlPortal {
   readonly venceEn: string;
 }
 
+/** `GET /sesiones/actual` (IT-645): la sesión de la cookie al recargar. No rota la sesión. */
+export interface SesionActualDelPortal {
+  readonly marca: string;
+  readonly nivel: Exclude<NivelDelPortal, 'fuera'>;
+  readonly venceEn: string;
+}
+
 /** `POST /invitaciones/aceptar` (201): el secreto y el enlace `otpauth` se muestran una sola vez. */
 export interface InvitacionAceptada {
   readonly usuarioId: string;
