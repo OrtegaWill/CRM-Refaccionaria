@@ -25,11 +25,23 @@ public static class TablasDeComprasReplicadas
     /// para <c>Falta</c>) y las columnas que solo suben (de 0 a 1; <c>corregido</c> del historial de costos). Con <c>version</c>, gana la mayor o igual; sin ella ni padre versionado, la
     /// fila se inserta una vez.
     /// </summary>
-    public sealed record Tabla(string Nombre, Columna[] Columnas, (string Columna, string Tabla)? Padre, IReadOnlyList<(string Columna, string Tabla, string Tipo)> Referencias, string[]? QueSoloSuben = null)
+    public sealed record Tabla(string Nombre, Columna[] Columnas, (string Columna, string Tabla)? Padre, IReadOnlyList<(string Columna, string Tabla, string Tipo)> Referencias, string[]? QueSoloSuben = null,
+        HijaDeDocumento Hija = HijaDeDocumento.Inmutable)
     {
         public bool Versionada { get; } = Columnas.Any(c => c.Nombre == "version");
 
         public Columna Col(string nombre) => Columnas.Single(c => c.Nombre == nombre);
+    }
+
+    /// <summary>
+    /// Qué se hace con una línea ya guardada cuando su documento se reescribe, según lo que la cuenta de operar puede hacer en la tabla (<c>TablasDeCompras</c>): <c>Inmutable</c>, nada;
+    /// <c>Reemplazable</c>, se borra si el documento ya no la trae (un cambio reemplaza las líneas con otros identificadores); <c>Mutable</c>, se reescribe (la vigencia de un origen).
+    /// </summary>
+    public enum HijaDeDocumento
+    {
+        Inmutable,
+        Reemplazable,
+        Mutable,
     }
 
     public const string Tercero = "ter.tercero";
@@ -55,7 +67,7 @@ public static class TablasDeComprasReplicadas
         new("com_requisicion", Columnas("id:g sucursal_id:g" + Folio + " area:t observaciones:t estado_accion:t motivo_id:g motivo:t huella:t" + Auditoria), null, []),
         new(
             "com_requisicion_linea", Columnas("id:g sucursal_id:g requisicion_id:g orden:n concepto_id:g cantidad:d fecha_requerida:D nota:t creado_en:f"),
-            ("requisicion_id", "com_requisicion"), []),
+            ("requisicion_id", "com_requisicion"), [], Hija: HijaDeDocumento.Reemplazable),
         new(
             "com_cotizacion_proveedor",
             Columnas("id:g sucursal_id:g proveedor_id:g requisicion_id:g referencia_proveedor:t fecha:D vigente_hasta:D plazo_entrega_dias:n moneda:t descartada:b huella:t" + Auditoria),
@@ -73,7 +85,7 @@ public static class TablasDeComprasReplicadas
         new(
             "com_compra_linea",
             Columnas("id:g sucursal_id:g compra_id:g orden:n concepto_id:g cantidad:d costo_unitario:d importe:d producto_proveedor_id:g creado_en:f"),
-            ("compra_id", "com_compra"), []),
+            ("compra_id", "com_compra"), [], Hija: HijaDeDocumento.Reemplazable),
         new(
             "com_orden",
             Columnas(
@@ -83,7 +95,7 @@ public static class TablasDeComprasReplicadas
         new(
             "com_orden_linea",
             Columnas("id:g sucursal_id:g orden_id:g orden:n concepto_id:g cantidad:d costo_unitario:d importe:d requisicion_linea_id:g cotizacion_linea_id:g creado_en:f"),
-            ("orden_id", "com_orden"), []),
+            ("orden_id", "com_orden"), [], Hija: HijaDeDocumento.Reemplazable),
         new(
             "com_recepcion",
             Columnas("id:g sucursal_id:g" + Folio + " compra_id:g tipo:t corrige_a_id:g almacen_id:g observaciones:t motivo_id:g autorizacion_id:g huella:t" + Creacion),
@@ -112,7 +124,7 @@ public static class TablasDeComprasReplicadas
             null, []),
         new(
             "com_documento_proveedor_origen", Columnas("id:g sucursal_id:g documento_id:g origen_tipo:t origen_id:g importe_referencia:d vigente:b creado_en:f"),
-            ("documento_id", "com_documento_proveedor"), []),
+            ("documento_id", "com_documento_proveedor"), [], Hija: HijaDeDocumento.Mutable),
     ];
 
     public static readonly IReadOnlyDictionary<string, Tabla> PorNombre = Todas.ToDictionary(t => t.Nombre, StringComparer.Ordinal);

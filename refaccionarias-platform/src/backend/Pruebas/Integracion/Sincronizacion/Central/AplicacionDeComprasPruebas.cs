@@ -238,7 +238,7 @@ public sealed class AplicacionDeComprasPruebas(MySqlDesechable mysql) : PruebaDe
         Ok(await Post("/api/v1/com/documentos-proveedor", Documento(Nuevo(), "notaCredito", "NC-659", 200.74m, "com.devolucion", devolucion.Propiedad("id")!)), HttpStatusCode.Created);
 
         // La segunda sucursal: su almacén, sus series, su compra y su recepción.
-        var norte = await e.UsuarioEnLaSegundaSucursalAsync("norte659", [.. MarcoDeCompras.PermisosDeCom, .. EscenarioInventarios.Todos, PermisosDeCatalogo.CostoConsultar]);
+        var norte = await e.UsuarioEnLaSegundaSucursalAsync("norte659", [.. MarcoDeCompras.PermisosDeCom.Concat(EscenarioInventarios.Todos).Append(PermisosDeCatalogo.CostoConsultar).Distinct()]);
         foreach (var (tipo, prefijo) in new[] { ("com.compra", "N2C-"), ("com.recepcion", "N2R-") })
         {
             Ok(await e.DesdeLaSegundaAsync(HttpMethod.Post, "/api/v1/core/series", norte, new { tipoDocumento = tipo, prefijo, siguiente = 1, longitud = 5 }), HttpStatusCode.Created);

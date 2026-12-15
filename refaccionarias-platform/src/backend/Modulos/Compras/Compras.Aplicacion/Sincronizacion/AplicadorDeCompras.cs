@@ -195,8 +195,8 @@ public sealed partial class AplicadorDeCompras(ComandosSql sql) : IAplicadorDeEv
             _ = p.Escrita is null || version >= p.Escrita.Version ? reescritos.Add((p.Tabla.Nombre, p.Id)) : viejos.Add((p.Tabla.Nombre, p.Id));
         }
 
-        // Las líneas que el documento reescrito ya no trae se borran antes de escribir (la llave única de documento y renglón).
-        foreach (var hija in Todas.Where(t => t.Padre is { } padre && PorNombre[padre.Tabla].Versionada))
+        // Las líneas (reemplazables) que el documento reescrito ya no trae se borran antes de escribir (la llave única de documento y renglón).
+        foreach (var hija in Todas.Where(t => t.Padre is not null && t.Hija == HijaDeDocumento.Reemplazable))
         {
             var (columna, padre) = hija.Padre!.Value;
             foreach (var (_, documento) in reescritos.Where(r => r.Item1 == padre))
@@ -221,9 +221,9 @@ public sealed partial class AplicadorDeCompras(ComandosSql sql) : IAplicadorDeEv
             }
 
             var actualizar = escrita is not null;
-            if (actualizar && !tabla.Versionada && !(padre != default && reescritos.Contains(padre)))
+            if (actualizar && !tabla.Versionada && !(tabla.Hija == HijaDeDocumento.Mutable && padre != default && reescritos.Contains(padre)))
             {
-                // Inmutable: ya está. Solo suben sus marcas (el historial corregido).
+                // Inmutable (también una línea ya guardada: el mismo identificador es la misma línea): ya está. Solo suben sus marcas (el historial corregido).
                 foreach (var marca in tabla.QueSoloSuben ?? [])
                 {
                     if (Valor(tabla.Col(marca), fila) is true)
