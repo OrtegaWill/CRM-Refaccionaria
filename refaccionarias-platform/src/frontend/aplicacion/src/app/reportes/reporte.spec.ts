@@ -270,6 +270,18 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     expect(t).not.toContain('9'); // sin definición no se deduce título ni tipo
   });
 
+  it('totales: un total que el servidor manda nulo se escribe «—», no vacío', async () => {
+    const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
+    opcionesPedidas(ctl).forEach((x) => x.flush({ datos: [] }));
+    unaConsulta(ctl).flush({
+      ...VENTAS_POR_DIA,
+      totales: { ...VENTAS_POR_DIA.totales, ventaNeta: null },
+    });
+    await asentar(f);
+    const t = el.querySelector('tfoot td[data-clave="ventaNeta"]')!.textContent!;
+    expect(t.trim()).toBe('—');
+  });
+
   it('criterio 3: con el permiso general sí se ofrece y se manda', async () => {
     const { ctl, el } = await montar(`/reportes/ventas?${PERIODO}&vendedorId=v-1`, PIDE);
     expect(porTexto(el, 'label', 'Vendedor')).toBeTruthy();
