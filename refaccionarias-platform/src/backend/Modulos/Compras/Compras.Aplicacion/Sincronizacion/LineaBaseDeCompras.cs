@@ -232,9 +232,12 @@ public sealed class ExportadorDeLineaBaseDeCompras(ComandosSql sql, ISucursales 
             if (tabla.Nombre == "com_compra_linea" && Valor(tabla.Tabla.Col("producto_proveedor_id"), fila) is Guid
                 && await ResolverAsync(tabla, fila, contexto, ct) is Guid resuelto)
             {
+                // Solo si la línea guardada es de la misma compra y el mismo producto que dice la fila (con los que se resolvió).
                 _ = await sql.EjecutarAsync(
-                    "UPDATE com_compra_linea SET producto_proveedor_id = @p WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND producto_proveedor_id IS NULL",
-                    ct, ("@p", resuelto), ("@id", id), ("@e", contexto.EmpresaId), ("@s", contexto.SucursalId));
+                    "UPDATE com_compra_linea SET producto_proveedor_id = @p WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND compra_id = @c AND concepto_id = @k "
+                    + "AND producto_proveedor_id IS NULL",
+                    ct, ("@p", resuelto), ("@id", id), ("@e", contexto.EmpresaId), ("@s", contexto.SucursalId),
+                    ("@c", Valor(tabla.Tabla.Col("compra_id"), fila)), ("@k", Valor(tabla.Tabla.Col("concepto_id"), fila)));
             }
 
             return true;

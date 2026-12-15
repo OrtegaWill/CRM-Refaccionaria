@@ -366,6 +366,20 @@ public sealed class LineaBaseDeComprasPruebas(MySqlDesechable mysql) : PruebaDeI
 
         // D2: líneas ya copiadas por un evento sin producto por proveedor. Repetir la carga solo rellena la del mismo proveedor y producto.
         await e.EjecutarAsync($"UPDATE com_compra_linea SET producto_proveedor_id = NULL WHERE id IN ({Gu(o.LineaConPp)}, {Gu(o.LineaSurP1)})");
+
+        // Una fila que dice otra compra u otro producto que la línea guardada no la rellena, aunque con esos datos sí haya producto por proveedor en el central (Y).
+        var otraCompra = await e.ConsultarEscalarAsync<string>(
+            $"SELECT BIN_TO_UUID(id) FROM com_compra WHERE sucursal_id = {Gu(EscenarioDeSesion.SucursalId)} AND id <> {Gu(o.CompraConPp)} ORDER BY id LIMIT 1");
+        var otroProducto = await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(concepto_id) FROM com_compra_linea WHERE id = {Gu(o.LineaSurP2)}");
+        var y = Nuevo();
+        await e.EjecutarAsync(
+            "INSERT INTO com_producto_proveedor (id, empresa_id, proveedor_id, concepto_id, creado_en) "
+            + $"VALUES ({Gu(y)}, {Gu(EscenarioDeSesion.EmpresaId)}, {Gu(o.C.Proveedor)}, {Gu(otroProducto)}, UTC_TIMESTAMP(3))");
+        await CargarAsync(e, Cambiar(norte, "com_compra_linea", filas => Con(filas, "id", o.LineaConPp).Single()["compra_id"] = otraCompra), Norte);
+        await CargarAsync(e, Cambiar(sur, "com_compra_linea", filas => Con(filas, "id", o.LineaSurP1).Single()["concepto_id"] = otroProducto), Sur);
+        Assert.Equal(2, await e.ContarAsync("com_compra_linea", $"id IN ({Gu(o.LineaConPp)}, {Gu(o.LineaSurP1)}) AND producto_proveedor_id IS NULL"));
+        await e.EjecutarAsync($"UPDATE com_compra_linea SET producto_proveedor_id = NULL WHERE id = {Gu(o.LineaSurP2)}; DELETE FROM com_producto_proveedor WHERE id = {Gu(y)}");
+
         await CargarAsync(e, norte, Norte);
         await CargarAsync(e, sur, Sur);
         Assert.Equal(1, await e.ContarAsync("com_compra_linea", $"id = {Gu(o.LineaConPp)} AND producto_proveedor_id = {Gu(o.Pp1)}"));
