@@ -157,7 +157,9 @@ public sealed class VolumenDeAplicacionesYReferenciasPruebas(MySqlDesechable mys
         var muchas = await MedirAsync(e, "Partes por vehículo, página de 50", $"/api/v1/aut/configuraciones/{d.Configuracion}/partes?tamano=50", d.Admin);
 
         Assert.Equal(5, pocas.R.Cuerpo.GetProperty("datos").GetArrayLength());
-        Assert.Equal(20, muchas.R.Cuerpo.GetProperty("datos").GetArrayLength()); // 50 000 / 2 500 configuraciones.
+        var partesDelVehiculo = await e.ConsultarEscalarAsync<long>($"SELECT COUNT(DISTINCT parte_referencia_id) FROM aut_aplicacion WHERE configuracion_id = UUID_TO_BIN('{d.Configuracion}')");
+        Assert.InRange(partesDelVehiculo, 15, 50); // Unas 20 por configuración: 50 000 / 2 500.
+        Assert.Equal((int)partesDelVehiculo, muchas.R.Cuerpo.GetProperty("datos").GetArrayLength());
         Assert.True(muchas.Consultas <= pocas.Consultas + 1, $"N+1: 20 partes hicieron {muchas.Consultas} consultas y 5, {pocas.Consultas}.");
         Assert.True(muchas.Filas < 3_000, $"Las partes de un vehículo leyeron {muchas.Filas} filas de 50 000 aplicaciones (¿recorrido completo?).");
         Assert.True(muchas.Consultas < 40, $"Hizo {muchas.Consultas} consultas.");
