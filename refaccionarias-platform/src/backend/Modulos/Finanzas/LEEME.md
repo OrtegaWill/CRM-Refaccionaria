@@ -76,6 +76,14 @@ Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie
 - Trampa: un abono de una sucursal sobre un documento de otra (posible solo con base compartida) va a revisión, porque la fila del documento es de otra sucursal.
 - Pruebas: `Pruebas/Integracion/Sincronizacion/Central/AplicacionDeFinanzasPruebas` (ordenan la bandeja por sucursal y secuencia: la secuencia es por sucursal).
 
+## Línea base y conciliación (IT-660, SPEC-SYN-002 §7.2, §8.6 y §8.10; `Sincronizacion/LineaBaseDeFinanzas.cs`)
+- `ExportadorDeLineaBaseDeFinanzas` (módulo `fin`), registrado en `RegistrarParaElCentral` (sucursal y central). Mismas tablas y columnas que los eventos (`TablasDeFinanzasReplicadas.Todas`, en su orden) más `empresa_id`: no viajan candados, carga/partidas/reversa de saldos iniciales, `fin_devolucion_de_abono` ni `fin_verificacion`. En las tablas del libro (`compensa_a_id`), las filas que compensan van en bloques posteriores.
+- Alcance: tablas con `sucursal_id`, por empresa y sucursal; línea de crédito, saldo a favor de cliente y sus aplicaciones, por empresa (D3: viajan con cada sucursal que adopta); aplicaciones de saldo a favor de proveedor, por la sucursal de su saldo a favor.
+- Carga: solo inserta lo que falta (por id; la línea, también por cliente: si el central ya tiene una con otro id, se conserva la suya, como el aplicador). Fila, id o padre de otra empresa o sucursal, o padre no cargado: lanza `fin.linea_base.rechazada` y SYN revierte.
+- Totales del día (fecha de alta, día local): `documentosPorCobrar`, `documentosPorPagar`, `abonos` (sin forma: la tiene CAJA), `pagosProveedor` y `pagosProveedor.<formaId>`, cada uno con su `importe…`. Del historial, además `filas.`, `importe.` y `saldo.` por tabla (la línea, sin sumar el límite).
+- Trampa: las filas de la empresa se cuentan solo las de esta línea base (las exportadas, o las cargadas o presentes), en la misma instancia del exportador: el central guarda las de todas las sucursales. Un exportador nuevo sin exportar ni cargar las da en cero.
+- Pruebas: `Pruebas/Integracion/Sincronizacion/Central/LineaBaseDeFinanzasPruebas` (la misma base hace de sucursal y de central; dos sucursales cargan).
+
 ## Verificación tras migrar o restaurar (IT-127)
 
 El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): saldos contra su libro, huérfanas entre tablas `fin_` y folios de abono. Una tabla o relación nueva se agrega a su lista.
