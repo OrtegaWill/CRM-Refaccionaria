@@ -1546,3 +1546,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 22:00: IT-678 revisada (PASA); IT-675 sin cambios de código (10 rutas toleradas por diseño); propuesta de administración de PC en docs/propuestas. Por subir: 678 (tras 499), 659-664, 666, 668.
 - 23:00: IT-676 revisada (PASA); IT-675 subida (500). En curso 677. Pendiente de arquitectura: dependencia con core para declarar permisos de CORE (DEC-155).
 - 00:00: IT-677 revisada (PASA); recorridos relanzado tras fusionar 497 y 498. Por subir: 676+677 (tras 500), 678 (tras 499), 659-664, 666, 668.
+- 01:00: fusionados 495 y 499; abiertos 501 (IT-678), y los PR de IT-659 e IT-660. Por subir: 661-664, 666, 668, 676+677 (en 500).
