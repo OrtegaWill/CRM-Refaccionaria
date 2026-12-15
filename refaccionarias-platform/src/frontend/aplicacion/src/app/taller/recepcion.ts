@@ -144,7 +144,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                   </button>
                 </p>
                 @if (errorDe('clienteId'); as m) {
-                  <p class="error-campo">{{ m }}</p>
+                  <p class="error-campo" role="alert">{{ m }}</p>
                 }
                 @if (errorUnidades(); as m) {
                   <ui-aviso tono="peligro" data-error-unidades>
@@ -280,7 +280,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                   (input)="poner('sintomas', $any($event.target).value)"
                 ></textarea>
                 @if (errorDe('sintomas'); as m) {
-                  <p class="error-campo">{{ m }}</p>
+                  <p class="error-campo" role="alert">{{ m }}</p>
                 }
               </div>
             </div>
@@ -311,7 +311,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                     }
                   </select>
                   @if (errorDe('recepcion.nivelCombustible'); as m) {
-                    <p class="error-campo">{{ m }}</p>
+                    <p class="error-campo" role="alert">{{ m }}</p>
                   }
                 </div>
                 <ui-campo
@@ -331,7 +331,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                   (input)="poner('condiciones', $any($event.target).value)"
                 ></textarea>
                 @if (errorDe('recepcion.condiciones'); as m) {
-                  <p class="error-campo">{{ m }}</p>
+                  <p class="error-campo" role="alert">{{ m }}</p>
                 }
               </div>
               <div class="campo-nativo">
@@ -348,10 +348,10 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
             <div class="paso" data-paso="lista">
               <h3>Lista de verificación</h3>
               @if (errorDe('recepcion.respuestas'); as m) {
-                <p class="error-campo">{{ m }}</p>
+                <p class="error-campo" role="alert">{{ m }}</p>
               }
               @if (errorDe('recepcion.listaId'); as m) {
-                <p class="error-campo">{{ m }}</p>
+                <p class="error-campo" role="alert">{{ m }}</p>
               }
               @for (p of lista()?.puntos ?? []; track p.id) {
                 <div class="campo-nativo">
@@ -381,7 +381,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                     </select>
                   }
                   @if (errorDe('recepcion.respuestas[' + p.id + ']'); as m) {
-                    <p class="error-campo">{{ m }}</p>
+                    <p class="error-campo" role="alert">{{ m }}</p>
                   }
                 </div>
               }
@@ -391,7 +391,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
             <div class="paso" data-paso="pertenencias">
               <h3>Pertenencias y daños</h3>
               @if (errorDe('recepcion.pertenencias'); as m) {
-                <p class="error-campo">{{ m }}</p>
+                <p class="error-campo" role="alert">{{ m }}</p>
               }
               <div class="rejilla">
                 <div class="campo-nativo">

@@ -52,6 +52,7 @@ describe('configuración del portal (IT-635)', () => {
       'empresas',
       'sucursales',
       'estado',
+      'revisiones',
       'invitar',
     ]);
   });

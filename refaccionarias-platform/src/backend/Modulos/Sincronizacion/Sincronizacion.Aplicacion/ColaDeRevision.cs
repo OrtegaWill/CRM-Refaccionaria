@@ -45,6 +45,66 @@ public sealed class ConsultarRevisiones(IConexionOperacion operacion)
             + " ORDER BY estado = @cerrada, detenida_en, id LIMIT " + Tope.ToString(System.Globalization.CultureInfo.InvariantCulture),
             FilaDeRevision.Leer, cancelacion, ("@e", sesion.EmpresaId), ("@cerrada", ReglasDeAplicacion.Cerrada));
     }
+
+    /// <summary>
+    /// La cola de las sucursales dadas (IT-654, SPEC-SYN-003 §6): cada par empresa y sucursal sale del alcance de la sesión del portal, nunca de la
+    /// petición; <paramref name="motivo"/> solo filtra. Las abiertas primero y en el orden en que se detuvieron, con el mismo tope.
+    /// </summary>
+    public async Task<IReadOnlyList<RevisionDto>> EjecutarAsync(
+        IReadOnlyCollection<(Guid EmpresaId, Guid SucursalId)> sucursales, string? motivo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sucursales);
+        if (sucursales.Count == 0)
+        {
+            return [];
+        }
+
+        var (filtro, parametros) = Alcance(sucursales);
+        if (motivo is not null)
+        {
+            filtro += " AND motivo = @motivo";
+            parametros.Add(("@motivo", motivo));
+        }
+
+        parametros.Add(("@cerrada", ReglasDeAplicacion.Cerrada));
+        return await new ComandosSql(operacion).ListarAsync(
+            $"SELECT {FilaDeRevision.Columnas} FROM syn_revision WHERE {filtro} ORDER BY estado = @cerrada, detenida_en, id LIMIT "
+            + Tope.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            FilaDeRevision.Leer, cancelacion, [.. parametros]);
+    }
+
+    /// <summary>
+    /// La sucursal de una revisión, buscada solo entre las sucursales dadas (las visibles para la sesión del portal); fuera de ellas, nulo (IT-654, D1).
+    /// </summary>
+    public async Task<Guid?> SucursalDeAsync(IReadOnlyCollection<(Guid EmpresaId, Guid SucursalId)> sucursales, Guid revisionId, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sucursales);
+        if (sucursales.Count == 0)
+        {
+            return null;
+        }
+
+        var (filtro, parametros) = Alcance(sucursales);
+        parametros.Add(("@id", revisionId));
+        var filas = await new ComandosSql(operacion).ListarAsync(
+            $"SELECT sucursal_id FROM syn_revision WHERE id = @id AND ({filtro})", l => l.GetGuid(0), cancelacion, [.. parametros]);
+        return filas.Count == 0 ? null : filas[0];
+    }
+
+    private static (string Filtro, List<(string, object?)> Parametros) Alcance(IReadOnlyCollection<(Guid EmpresaId, Guid SucursalId)> sucursales)
+    {
+        var parametros = new List<(string, object?)>();
+        var condiciones = new List<string>();
+        foreach (var (empresaId, sucursalId) in sucursales.Distinct())
+        {
+            var i = condiciones.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            condiciones.Add($"(empresa_id = @e{i} AND sucursal_id = @s{i})");
+            parametros.Add(("@e" + i, empresaId));
+            parametros.Add(("@s" + i, sucursalId));
+        }
+
+        return ("(" + string.Join(" OR ", condiciones) + ")", parametros);
+    }
 }
 
 /// <summary>

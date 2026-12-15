@@ -135,7 +135,9 @@ interface Borrador {
                     }
                   </select>
                   @if (errorRepetida()) {
-                    <p class="error-campo" data-error-repetida>{{ errorRepetida() }}</p>
+                    <p class="error-campo" role="alert" data-error-repetida>
+                      {{ errorRepetida() }}
+                    </p>
                   }
                 </div>
                 <label class="campo-nativo">
