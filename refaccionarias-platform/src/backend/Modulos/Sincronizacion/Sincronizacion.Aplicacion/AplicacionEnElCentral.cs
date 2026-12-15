@@ -1,6 +1,8 @@
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
+using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido;
@@ -99,6 +101,55 @@ public static class ReglasDeAplicacion
 
     /// <summary>Referencia que se reporta cuando el propio sobre no es de la empresa o la sucursal del enlace.</summary>
     public const string ReferenciaDeEvento = "syn.evento";
+}
+
+/// <summary>
+/// Tope de tamaño de <c>filas</c> (la copia completa de un evento) en el central (IT-680). Valores técnicos, no datos del negocio: 1 MiB es el tope de
+/// bytes de un lote completo (SPEC-SYN-002 §12, <c>BytesPorLote</c>), así que un evento sano no lo alcanza solo; 5,000 filas son ese mismo MiB a unos
+/// 200 bytes por fila, holgado para el documento más largo de mostrador (cientos de líneas con sus aplicaciones) y cierra la puerta a miles de filas
+/// mínimas que pasan por debajo del tope de bytes. Se cuentan las dos cosas: filas (todas las listas de <c>filas</c>) y bytes (UTF-8 del JSON tal
+/// como quedó guardado). Justo en el tope se aplica; por encima, la operación entera va a revisión antes de que ningún aplicador escriba.
+/// </summary>
+public static class TopeDeFilas
+{
+    /// <summary>Filas como máximo en <c>filas</c> de un evento (suma de todas sus listas).</summary>
+    public const int MaximoDeFilas = 5_000;
+
+    /// <summary>Bytes UTF-8 como máximo del JSON de <c>filas</c> de un evento.</summary>
+    public const int MaximoDeBytes = 1024 * 1024;
+
+    /// <summary>Código del motivo, en el detalle de la revisión.</summary>
+    public const string Codigo = "syn.aplicacion.filas_excede_el_tope";
+
+    /// <summary>El motivo si el <c>filas</c> del cuerpo pasa del tope; nulo si no hay <c>filas</c>, cabe, o el cuerpo no es JSON (eso lo decide el aplicador).</summary>
+    public static string? Excede(string datos)
+    {
+        JsonElement raiz;
+        try
+        {
+            raiz = JsonElement.Parse(datos);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (raiz.ValueKind != JsonValueKind.Object || !raiz.TryGetProperty("filas", out var filas))
+        {
+            return null;
+        }
+
+        var bytes = Encoding.UTF8.GetByteCount(filas.GetRawText());
+        long cuantas = filas.ValueKind switch
+        {
+            JsonValueKind.Array => filas.GetArrayLength(),
+            JsonValueKind.Object => filas.EnumerateObject().Where(t => t.Value.ValueKind == JsonValueKind.Array).Sum(t => (long)t.Value.GetArrayLength()),
+            _ => 0,
+        };
+        return cuantas > MaximoDeFilas || bytes > MaximoDeBytes
+            ? string.Create(CultureInfo.InvariantCulture, $"{Codigo}: {cuantas} filas y {bytes} bytes; el tope es {MaximoDeFilas} filas y {MaximoDeBytes} bytes")
+            : null;
+    }
 }
 
 /// <summary>Resultado de una vuelta de aplicación de una sucursal. <c>Ocupada</c>: otra tarea tiene el candado de la sucursal y esta no hizo nada.</summary>
@@ -358,6 +409,16 @@ public sealed class AplicarPendientes(
                     if (eventos.Count == 0)
                     {
                         return Resultado.Correcto();
+                    }
+
+                    // IT-680: el tope de `filas` se revisa en TODOS los eventos antes de aplicar el primero: nada queda a medias.
+                    foreach (var evento in eventos)
+                    {
+                        if (TopeDeFilas.Excede(evento.Datos) is { } excede)
+                        {
+                            desenlace = new Desenlace(new ResultadoDeAplicacion(TipoDeAplicacion.Error, new ReferenciaDeEvento(ReglasDeAplicacion.ReferenciaDeEvento, evento.Id), excede), ReglasDeAplicacion.MotivoError);
+                            return Resultado.Fallo(ErroresSincronizacion.OperacionDetenida());
+                        }
                     }
 
                     foreach (var evento in eventos)
