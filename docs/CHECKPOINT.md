@@ -1550,3 +1550,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 02:00: «recorridos» solo falla ya en el total nulo de taller-11 (PR 504). Abiertos 500-504.
 - 03:00: IT-681 cerrada como duplicado de IT-626 (pendiente desactualizado retirado). En curso 680 y 682.
 - 04:00: Ortega (DEC-277): primero cerrar al 100 la administración central; la autorización de terminales (análisis del 15-dic) se retoma después, sin programar nada. En curso 680; 682 aprobada. Abiertos 502, 503, 505.
+- 05:00: IT-679a, IT-680 e IT-682 revisadas (PASA). Abiertos 502, 505, 506, 507; 503 fusionado. Por abrir: 679a (tras fusionar alguno), 661-664, 666, 668.

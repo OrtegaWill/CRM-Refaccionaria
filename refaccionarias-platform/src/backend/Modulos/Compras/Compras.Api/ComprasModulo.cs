@@ -2,8 +2,11 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Aplicacion;
+using Plataforma.Compras.Aplicacion.Sincronizacion;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
@@ -40,7 +43,9 @@ public sealed class ComprasModulo : IModulo
         // FIN es opcional: sin él (no cargado o deshabilitado) el documento del proveedor se registra sin adeudo (SPEC-COM-002 §5.4).
         servicios.AgregarIntegracionOpcional<IPorPagar>("fin");
 
-        servicios.AddScoped<RegistroDeCambios>();
+        // Los eventos de COM llevan las filas que su hecho escribió (SPEC-SYN-002 §7.3; IT-659): solo los de este RegistroDeCambios, los demás módulos publican igual.
+        servicios.AddScoped(p => new RegistroDeCambios(
+            p.GetRequiredService<IBitacora>(), new EventosConFilasDeCompras(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<FoliosDeCompras>();
         servicios.AddScoped<AdministrarProductosProveedor>();
         servicios.AddScoped<AdministrarCompras>();
@@ -54,6 +59,14 @@ public sealed class ComprasModulo : IModulo
         servicios.AddScoped<AdministrarDocumentosProveedor>();
         servicios.AddScoped<ConsultarSugerenciaDeCompra>();
         servicios.AddScoped<IConsultasCompras, ConsultasComprasParaReportes>();
+        RegistrarParaElCentral(servicios);
+    }
+
+    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-659): el aplicador de los eventos <c>com.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeCompras>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
