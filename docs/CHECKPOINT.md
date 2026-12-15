@@ -1515,3 +1515,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 13:00: fusionado 481. Abierto 483 (IT-653, Caja en el central, revisada). En curso IT-655 (apilada) y comprobaciones de IT-652 (revisada PASA).
 - 14:00: abierto 484 (IT-652). 482 falló AC_SYN_03 (red fuera de Infraestructura), en corrección. En curso 649, 654 y 655.
 - 15:00: IT-655 revisada (PASA), PR al fusionar 483. En curso 654 y auditoría de eventos sin aplicador en el central.
+- 16:00: auditoría de eventos sin aplicador (ver pendientes). Fichas IT-657 a 659; lanzada 657.
