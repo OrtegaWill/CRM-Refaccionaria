@@ -107,6 +107,13 @@ public sealed class TallerModulo : IModulo
         servicios.AddScoped<Plataforma.Terceros.Contratos.IDocumentosPorSeguir, RecomendacionesPorSeguir>();
     }
 
+    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-661): el aplicador de los eventos <c>tal.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, Plataforma.Taller.Aplicacion.Sincronizacion.AplicadorDeTaller>();
+    }
+
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
