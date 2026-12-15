@@ -64,6 +64,9 @@ export class FirmaEnPantalla implements AfterViewInit, OnDestroy {
   private readonly lienzo = viewChild.required<ElementRef<HTMLCanvasElement>>('lienzo');
   private dibujando = false;
   private espera: ReturnType<typeof setTimeout> | undefined;
+  /** El disparador: al cerrar la firma el foco vuelve a él (IT-670). */
+  private readonly disparador =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   ngAfterViewInit(): void {
     this.espera = setTimeout(() => {
@@ -75,6 +78,7 @@ export class FirmaEnPantalla implements AfterViewInit, OnDestroy {
   }
   ngOnDestroy(): void {
     clearTimeout(this.espera);
+    if (this.disparador?.isConnected) this.disparador.focus();
   }
 
   private punto(e: PointerEvent, c: HTMLCanvasElement) {
