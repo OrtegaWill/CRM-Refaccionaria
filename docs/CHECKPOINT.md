@@ -1512,3 +1512,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 10:00: abiertos 481 (IT-651) y 482 (IT-649), revisados. En reserva 650 (espera 478 y 480). Pendiente: aplicar lo recuperado (B2b) y folios.
 - 11:00: en curso 650, 652 y 653 (Caja no aplica sus eventos en el central: una venta cobrada quedaría en revisión). En reserva 654 y 655.
 - 12:00: IT-650 revisada (PASA), PR al fusionar 480. Menor: el 429 usa portal.acceso.espera en una ruta de SYN.
+- 13:00: fusionado 481. Abierto 483 (IT-653, Caja en el central, revisada). En curso IT-655 (apilada) y comprobaciones de IT-652 (revisada PASA).
