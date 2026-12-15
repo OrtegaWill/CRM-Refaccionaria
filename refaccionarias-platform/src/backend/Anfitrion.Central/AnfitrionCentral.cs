@@ -21,6 +21,7 @@ using Plataforma.Core.Api.Portal;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
+using Plataforma.Finanzas.Api;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Fiscal.Contratos;
 using Plataforma.Inventarios.Api;
@@ -102,6 +103,7 @@ public static class AnfitrionCentral
         VentasModulo.RegistrarParaElCentral(constructor.Services); // Sección de versión de las reglas de descuento (SPEC-SYN-002 §7.2; IT-527), después de CAT.
         CajaModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de pos.* (SPEC-SYN-002 §8.3; IT-653).
         TercerosModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de ter.* y línea base de TER (SPEC-SYN-002 §8.3 y §8.6; IT-657).
+        FinanzasModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de fin.* (SPEC-SYN-002 §8.3; IT-658).
         constructor.Services.AddSingleton<IIdentificadoresGenericos, Plataforma.Fiscal.Aplicacion.IdentificadoresGenericosDeFiscal>(); // RFC genéricos para el aplicador de TER (IT-657).
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
