@@ -67,6 +67,13 @@ export function estadosSoloColor(texto) {
   return malos;
 }
 
+/** Cualquier elemento con clase `error-campo` sin `role`. */
+export function errorCampoSinRole(texto) {
+  return (texto.match(/<[a-z-]+\b[^>]*\bclass="[^"]*\berror-campo\b[^"]*"[^>]*>/g) ?? []).filter(
+    (t) => !/\brole\s*=/.test(t),
+  );
+}
+
 export function plantillasTaller() {
   return archivosDe(['aplicacion/src/app/taller'], ['.ts']).filter((p) =>
     p.texto.includes('template'),
@@ -89,6 +96,11 @@ describe('Accesibilidad de las pantallas del taller (IT-670)', () => {
     });
   }
 
+  it('el detector de error-campo marca cualquier variante sin role', () => {
+    expect(errorCampoSinRole('<p class="error-campo" data-x>{{ m }}</p>')).toHaveLength(1);
+    expect(errorCampoSinRole('<p class="error-campo" role="alert">{{ m }}</p>')).toHaveLength(0);
+  });
+
   it('los detectores marcan lo que se quitó', () => {
     expect(camposSinEtiqueta('<input type="text" />')).toHaveLength(1);
     expect(camposSinEtiqueta('<label>X <input type="text" /></label>')).toHaveLength(0);
@@ -109,7 +121,7 @@ describe('Accesibilidad de las pantallas del taller (IT-670)', () => {
   });
 
   it('todo mensaje de error de campo se anuncia (role alert)', () => {
-    for (const p of plantillas) expect(p.texto, p.ruta).not.toMatch(/<p class="error-campo">/);
+    for (const p of plantillas) expect(errorCampoSinRole(p.texto), p.ruta).toEqual([]);
   });
 
   it('la firma en pantalla enfoca al abrir, cierra con Esc y devuelve el foco al disparador', () => {
