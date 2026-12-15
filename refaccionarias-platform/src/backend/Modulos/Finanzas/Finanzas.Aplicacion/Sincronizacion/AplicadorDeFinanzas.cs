@@ -13,7 +13,7 @@ namespace Plataforma.Finanzas.Aplicacion.Sincronizacion;
 /// (<see cref="EventosConFilasDeFinanzas"/>): el central las copia tal cual, sin recalcular saldos, fechas ni formas de pago. Corre en la transacción que abre SYN; no abre otra ni publica.
 /// <para><b>Idempotente.</b> Una fila del libro (sin <c>version</c>) se inserta una vez; una fila con <c>version</c> se escribe si la del evento es mayor o igual: aplicar dos veces o
 /// una foto vieja no cambia nada.</para>
-/// <para><b>Referencias</b> (§8.3 punto 6): tercero, documento, saldo a favor y fila compensada deben estar; si no, <c>Falta</c> (D1: un documento anterior al enlace lo trae la línea base de
+/// <para><b>Referencias</b> (§8.3 punto 6): tercero (por su llave foránea), documento, saldo a favor y fila compensada deben estar; si no, <c>Falta</c> (D1: un documento anterior al enlace lo trae la línea base de
 /// FIN, sin relleno). De otra empresa, o una fila de otra sucursal: <c>OtraEmpresa</c>. Mira todas las empresas a propósito: un identificador ajeno no se toca.</para>
 /// <para><b>Línea de crédito</b>: la administra el central (§5). Si la empresa ya tiene línea para el cliente con otro identificador (la de otra sucursal), se conserva la del central y la
 /// del evento no se escribe. Otra llave de negocio repetida (folio de la sucursal): <c>Error</c>, a revisión (§8.4).</para>
@@ -21,6 +21,8 @@ namespace Plataforma.Finanzas.Aplicacion.Sincronizacion;
 /// </summary>
 public sealed class AplicadorDeFinanzas(ComandosSql sql) : IAplicadorDeEvento
 {
+    private static readonly string[] ColumnasDeTercero = ["tercero_id", "proveedor_id"];
+
     public IReadOnlyList<string> Tipos { get; } = [.. TiposConFilas, EventosDeFinanzas.SaldoInicialAplicado, EventosDeFinanzas.SaldoInicialRevertido];
 
     /// <summary>El documento de venta de <c>fin.documento_cobrar.registrado</c> va en versión 2 (SPEC-FIN-001 §14.4); el resto, en 1.</summary>
@@ -209,11 +211,15 @@ public sealed class AplicadorDeFinanzas(ComandosSql sql) : IAplicadorDeEvento
                     continue;
                 }
 
-                await EscribirAsync(tabla, fila, id, existe: false, sobre.EmpresaId, ct);
+                if (await EscribirAsync(sobre, tabla, fila, id, existe: false, ct) is { } falta)
+                {
+                    return falta;
+                }
             }
-            else if (tabla.Versionada && (int)(long)Valor(tabla.Columnas.Single(x => x.Nombre == "version"), fila)! >= escrita.Version)
+            else if (tabla.Versionada && (int)(long)Valor(tabla.Columnas.Single(x => x.Nombre == "version"), fila)! >= escrita.Version
+                && await EscribirAsync(sobre, tabla, fila, id, existe: true, ct) is { } falta)
             {
-                await EscribirAsync(tabla, fila, id, existe: true, sobre.EmpresaId, ct);
+                return falta;
             }
         }
 
@@ -225,7 +231,25 @@ public sealed class AplicadorDeFinanzas(ComandosSql sql) : IAplicadorDeEvento
         (await sql.ListarAsync(
             "SELECT id FROM fin_linea_credito WHERE empresa_id = @e AND tercero_id = @t FOR UPDATE", l => l.GetGuid(0), ct, ("@e", empresaId), ("@t", terceroId))).Any(otra => otra != id);
 
-    private async Task EscribirAsync(Tabla tabla, JsonElement fila, Guid id, bool existe, Guid empresaId, CancellationToken ct)
+    /// <summary>
+    /// Inserta o reescribe la fila. Un tercero que el central no tiene lo dice la llave foránea de <c>tercero_id</c> o <c>proveedor_id</c>: <c>Falta(ter.tercero)</c> (SYN revierte la
+    /// transacción). Uno de otra empresa no se distingue sin leer TER: como en VEN y POS, la llave es el identificador global.
+    /// </summary>
+    private async Task<ResultadoDeAplicacion?> EscribirAsync(SobreDeEvento sobre, Tabla tabla, JsonElement fila, Guid id, bool existe, CancellationToken ct)
+    {
+        try
+        {
+            await EscribirFilaAsync(tabla, fila, id, existe, sobre.EmpresaId, ct);
+            return null;
+        }
+        catch (DbException ex) when (ex.Message.Contains("foreign key constraint fails", StringComparison.Ordinal)
+            && ColumnasDeTercero.FirstOrDefault(c => ex.Message.Contains($"_{c}`", StringComparison.Ordinal)) is { } columna)
+        {
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Tercero, (Guid)Valor(tabla.Columnas.Single(x => x.Nombre == columna), fila)!));
+        }
+    }
+
+    private async Task EscribirFilaAsync(Tabla tabla, JsonElement fila, Guid id, bool existe, Guid empresaId, CancellationToken ct)
     {
         var columnas = tabla.Columnas.Where(c => c.Nombre != "id").ToList();
         (string, object?)[] parametros = [("@id", id), ("@e", empresaId), .. columnas.Select(c => ("@" + c.Nombre, Valor(c, fila)))];

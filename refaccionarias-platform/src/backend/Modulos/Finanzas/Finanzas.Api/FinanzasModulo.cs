@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Compartido.Modulos;
-using Plataforma.Core.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Aplicacion;
 using Plataforma.Finanzas.Aplicacion.Sincronizacion;
 using Plataforma.Finanzas.Contratos;

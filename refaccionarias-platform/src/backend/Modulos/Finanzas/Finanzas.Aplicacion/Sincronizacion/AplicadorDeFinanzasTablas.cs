@@ -23,7 +23,8 @@ public static class TablasDeFinanzasReplicadas
 
     /// <summary>
     /// Una tabla: sus columnas (sin <c>empresa_id</c>), si guarda <c>version</c> (gana la mayor o igual; sin versión, la fila es inmutable: se inserta una vez), si es de sucursal y sus
-    /// referencias (columna → tabla y tipo de referencia para <c>Falta</c>).
+    /// referencias de FIN (columna → tabla y tipo de referencia para <c>Falta</c>). El tercero (<c>tercero_id</c>, <c>proveedor_id</c>) es de TER: no se lee su tabla (frontera de
+    /// módulos); si falta, lo dice su llave foránea al escribir.
     /// </summary>
     public sealed record Tabla(string Nombre, Columna[] Columnas, IReadOnlyList<(string Columna, string Tabla, string Tipo)> Referencias)
     {
@@ -42,24 +43,22 @@ public static class TablasDeFinanzasReplicadas
     private static Columna[] Columnas(string texto) =>
         [.. texto.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(c => new Columna(c[..c.IndexOf(':', StringComparison.Ordinal)], c[^1]))];
 
-    private static readonly (string, string, string) AlTercero = ("tercero_id", "ter_tercero", Tercero);
-    private static readonly (string, string, string) AlProveedor = ("proveedor_id", "ter_tercero", Tercero);
 
     /// <summary>En el orden en que se escriben (llaves foráneas primero).</summary>
     public static readonly Tabla[] Todas =
     [
-        new("fin_linea_credito", Columnas("id:g tercero_id:g limite:d dias_plazo:n estado:t bloqueo_vencido:b" + Auditoria), [AlTercero]),
+        new("fin_linea_credito", Columnas("id:g tercero_id:g limite:d dias_plazo:n estado:t bloqueo_vencido:b" + Auditoria), []),
         new(
             "fin_documento_cobrar",
             Columnas("id:g sucursal_id:g tercero_id:g documento_venta_id:g origen_tipo:t folio_serie:t folio_numero:n folio:t fecha_documento:D importe:d saldo:d vence:D estado:t" + Auditoria),
-            [AlTercero]),
-        new("fin_saldo_favor", Columnas("id:g tercero_id:g origen_tipo:t origen_id:g importe:d saldo:d motivo:t" + Auditoria), [AlTercero]),
+            []),
+        new("fin_saldo_favor", Columnas("id:g tercero_id:g origen_tipo:t origen_id:g importe:d saldo:d motivo:t" + Auditoria), []),
         new(
             "fin_abono",
             Columnas(
                 "id:g sucursal_id:g folio_serie:t folio_numero:n folio:t tercero_id:g importe:d excedente_tipo:t saldo_favor_id:g estado:t turno_id:g observaciones:t cambio:d "
                 + "saldo_restante_cliente:d reversa_id:g reversa_motivo_id:g reversa_autorizacion_id:g revertido_en:f" + Auditoria),
-            [AlTercero, ("saldo_favor_id", "fin_saldo_favor", "fin.saldo_favor")]),
+            [("saldo_favor_id", "fin_saldo_favor", "fin.saldo_favor")]),
         new(
             "fin_abono_aplicacion",
             Columnas("id:g sucursal_id:g documento_cobrar_id:g origen_tipo:t origen_id:g tipo:t importe:d compensa_a_id:g saldo_despues:d" + Creacion),
@@ -71,17 +70,17 @@ public static class TablasDeFinanzasReplicadas
         new(
             "fin_documento_pagar",
             Columnas("id:g sucursal_id:g proveedor_id:g origen_tipo:t origen_id:g folio_proveedor:t fecha_documento:D vence:D fecha_programada:D importe:d saldo:d estado:t moneda:t" + Auditoria),
-            [AlProveedor]),
+            []),
         new(
             "fin_saldo_favor_proveedor",
             Columnas("id:g sucursal_id:g proveedor_id:g origen_tipo:t origen_id:g importe:d saldo:d estado:t" + Auditoria),
-            [AlProveedor]),
+            []),
         new(
             "fin_pago_proveedor",
             Columnas(
                 "id:g sucursal_id:g folio_serie:t folio_numero:n folio:t proveedor_id:g fecha_pago:D forma_pago_id:g referencia:t importe:d estado:t observaciones:t reversa_operacion_id:g "
                 + "reversa_motivo_id:g reversa_autorizacion_id:g reversa_en:f" + Auditoria),
-            [AlProveedor]),
+            []),
         new(
             "fin_pago_proveedor_aplicacion",
             Columnas("id:g sucursal_id:g documento_pagar_id:g tipo:t origen_tipo:t origen_id:g importe:d compensa_a_id:g saldo_despues:d" + Creacion),
