@@ -124,26 +124,26 @@ public static class RutasDelPortal
             return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.Marca);
         }
 
-        if (nivel == NivelDeSesionDePortal.Completa && http.GetEndpoint()?.Metadata.GetMetadata<ConfirmacionRecienteDelPortal>() is not null)
-        {
-            nivel = NivelDeSesionDePortal.Reciente;
-        }
+        // Nivel de esta petición en una variable propia: reasignar `nivel` cambiaría el del filtro para todas las rutas del grupo (IT-656).
+        var exigido = nivel == NivelDeSesionDePortal.Completa && http.GetEndpoint()?.Metadata.GetMetadata<ConfirmacionRecienteDelPortal>() is not null
+            ? NivelDeSesionDePortal.Reciente
+            : nivel;
 
-        if (nivel >= NivelDeSesionDePortal.Completa && sesion.SegundoFactorEn is null)
+        if (exigido >= NivelDeSesionDePortal.Completa && sesion.SegundoFactorEn is null)
         {
             return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.FaltaSegundoFactor);
         }
 
         var ultimo = sesion.RepetidoEn ?? sesion.SegundoFactorEn;
         var ahora = http.RequestServices.GetRequiredService<IReloj>().Ahora;
-        if (nivel == NivelDeSesionDePortal.Reciente && (ultimo is null || ultimo.Value.AddMinutes(opciones.ReconfirmarMinutos) <= ahora))
+        if (exigido == NivelDeSesionDePortal.Reciente && (ultimo is null || ultimo.Value.AddMinutes(opciones.ReconfirmarMinutos) <= ahora))
         {
             return Error(http, StatusCodes.Status403Forbidden, ErroresDelPortal.Confirmar);
         }
 
         http.Items[ClaveDeSesion] = sesion;
         http.RequestServices.GetRequiredService<IConexionOperacion>().Auditoria.UsuarioId = sesion.UsuarioId;
-        if (nivel >= NivelDeSesionDePortal.Completa)
+        if (exigido >= NivelDeSesionDePortal.Completa)
         {
             _ = await http.RequestServices.GetRequiredService<AlcanceDelPortal>().EstablecerAsync(sesion, http.RequestAborted);
         }
