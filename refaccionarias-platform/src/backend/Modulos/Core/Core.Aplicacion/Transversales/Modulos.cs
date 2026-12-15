@@ -39,7 +39,7 @@ public sealed class ModulosHabilitadosPorEmpresa(ComandosSql sql) : IModulosHabi
 /// </summary>
 public sealed class AdministrarModulos(
     IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IGeneradorIdentificador identificadores, IBitacora bitacora,
-    IEnumerable<IProcesosAbiertos> procesos)
+    IEnumerable<IProcesosAbiertos> procesos, ILicencias licencias)
 {
     private sealed record Fila(Guid Id, string Codigo, string Nombre, IReadOnlyList<string> Requiere, bool Obligatorio, bool Habilitado);
 
@@ -85,6 +85,13 @@ public sealed class AdministrarModulos(
                     if (faltan.Count > 0)
                     {
                         return Resultado.Fallo<ModuloDto>(ErroresTransversales.ModuloDependenciaFaltante(faltan));
+                    }
+
+                    // IT-685 (SPEC-SYN-004 §7 y §8): solo se habilita lo contratado; sin licencia no se limita. Deshabilitar nunca pregunta.
+                    var contratado = await licencias.ModuloContratadoAsync(codigo, new LugarDelAlta(sesion.OrganizacionId, sesion.EmpresaId, sesion.SucursalId), ct);
+                    if (!contratado.EsCorrecto)
+                    {
+                        return Resultado.Fallo<ModuloDto>(contratado.Error!);
                     }
                 }
                 else

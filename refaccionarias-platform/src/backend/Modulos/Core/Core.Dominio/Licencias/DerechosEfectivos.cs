@@ -28,6 +28,9 @@ public sealed record DecisionDeTope(bool Puede, AlcanceDeDerecho? Alcance, int? 
 /// </summary>
 public sealed class DerechosEfectivos
 {
+    /// <summary>El código del tope de PCs (§5.3).</summary>
+    public const string CodigoDePcs = "pcs";
+
     private readonly Licencia? _licencia;
     private readonly int _diasDeAviso;
     private readonly IReadOnlyDictionary<string, IReadOnlyCollection<string>> _requiere;
@@ -153,10 +156,16 @@ public sealed class DerechosEfectivos
     }
 
     // Sin derechos activos pero con alguno por iniciar, rige el tope de la licencia anterior para ese código y alcance; sin anterior, o si no lo
-    // mencionaba, no se limita (D2). Un grupo sin activos ni por iniciar (todo vencido) queda en 0.
+    // mencionaba, no se limita (D2). Un grupo sin activos ni por iniciar (todo vencido) queda en 0, salvo el de PCs (IT-685, D1): conserva su
+    // suma, para que se pueda reponer una PC (§4 principio 4, CP-SYN-101) sin crecer. Una revocación tiene el efecto de vencida (§9.6).
     private int? TopeDelGrupo(string codigo, AlcanceDeDerecho alcance, IReadOnlyList<Derecho> grupo, LugarDeLicencia lugar, DateOnly hoy)
     {
         var activos = grupo.Where(d => Activo(d, hoy)).ToList();
+        if (activos.Count == 0 && string.Equals(codigo, CodigoDePcs, StringComparison.Ordinal) && grupo.All(d => Estado(d, hoy) == EstadoDeDerecho.Vencido))
+        {
+            return Sumar(grupo);
+        }
+
         if (activos.Count > 0 || !grupo.Any(d => Estado(d, hoy) == EstadoDeDerecho.PorIniciar))
         {
             return Sumar(activos);
@@ -167,19 +176,18 @@ public sealed class DerechosEfectivos
 
     private DerechosEfectivos? Anterior() => _anterior is null ? null : new DerechosEfectivos(_anterior, _diasDeAviso, _requiere);
 
-    /// <summary>¿Se puede agregar uno más? <paramref name="usado"/> da lo que hoy se cuenta en cada alcance (§5.3).</summary>
-    public DecisionDeTope PuedeAgregar(string codigo, LugarDeLicencia lugar, DateOnly hoy, Func<AlcanceDeDerecho, int> usado)
+    /// <summary>
+    /// ¿Se puede agregar uno más? <paramref name="usado"/> da lo que hoy se cuenta en cada alcance (§5.3); nulo: en ese alcance no se agrega nada
+    /// (lo que se agrega ya cuenta ahí) o no se puede contar, y ese tope no se aplica (IT-685).
+    /// </summary>
+    public DecisionDeTope PuedeAgregar(string codigo, LugarDeLicencia lugar, DateOnly hoy, Func<AlcanceDeDerecho, int?> usado)
     {
         ArgumentNullException.ThrowIfNull(usado);
         foreach (var tope in Topes(codigo, lugar, hoy))
         {
-            if (tope.Tope is { } maximo)
+            if (tope.Tope is { } maximo && usado(tope.Alcance) is { } cuenta && cuenta >= maximo)
             {
-                var cuenta = usado(tope.Alcance);
-                if (cuenta >= maximo)
-                {
-                    return new DecisionDeTope(false, tope.Alcance, maximo, cuenta);
-                }
+                return new DecisionDeTope(false, tope.Alcance, maximo, cuenta);
             }
         }
 

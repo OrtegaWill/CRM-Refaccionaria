@@ -129,8 +129,33 @@ public sealed class LicenciaDerechosPruebas
         var despues = FinDeMes.AddDays(1);
         Assert.Equal([new TopeAplicable(De(SucursalA), 2)], vencida.Topes("pcs", EnA, despues));
 
-        var todoVencido = Con(Limite("pcs", 5, De(SucursalA), FinDeMes));
-        Assert.Equal(new DecisionDeTope(false, De(SucursalA), 0, 3), todoVencido.PuedeAgregar("pcs", EnA, despues, _ => 3));
+        var todoVencido = Con(Limite("usuarios", 5, De(SucursalA), FinDeMes), Limite("sucursales", 4, EnOrg, FinDeMes));
+        Assert.Equal(new DecisionDeTope(false, De(SucursalA), 0, 3), todoVencido.PuedeAgregar("usuarios", EnA, despues, _ => 3));
+        Assert.Equal(new DecisionDeTope(false, EnOrg, 0, 0), todoVencido.PuedeAgregar("sucursales", EnA, despues, _ => 0));
+    }
+
+    [Fact]
+    public void CP_SYN_101_IT685_D1_un_tope_de_pcs_todo_vencido_conserva_su_suma_para_reponer_sin_crecer()
+    {
+        var vencido = Con(Limite("pcs", 5, De(SucursalA), FinDeMes), Limite("pcs", 2, De(SucursalA), FinDeMes, gracia: 3));
+        var despues = FinDeMes.AddDays(10);
+
+        Assert.Equal([new TopeAplicable(De(SucursalA), 7)], vencido.Topes("pcs", EnA, despues));
+        Assert.True(vencido.PuedeAgregar("pcs", EnA, despues, _ => 6).Puede);
+        Assert.Equal(new DecisionDeTope(false, De(SucursalA), 7, 7), vencido.PuedeAgregar("pcs", EnA, despues, _ => 7));
+
+        // En gracia sigue siendo activo: la suma de los activos, como siempre.
+        Assert.Equal([new TopeAplicable(De(SucursalA), 2)], vencido.Topes("pcs", EnA, FinDeMes.AddDays(2)));
+    }
+
+    [Fact]
+    public void IT685_un_alcance_que_no_se_cuenta_o_donde_ya_cuenta_no_limita()
+    {
+        var d = Con(Limite("usuarios", 1, EnOrg), Limite("usuarios", 1, De(SucursalA)));
+
+        Assert.Equal(new DecisionDeTope(false, EnOrg, 1, 1), d.PuedeAgregar("usuarios", EnA, Hoy, _ => 1));
+        Assert.Equal(new DecisionDeTope(false, De(SucursalA), 1, 1), d.PuedeAgregar("usuarios", EnA, Hoy, a => a.Nivel == NivelDeAlcance.Organizacion ? null : 1));
+        Assert.True(d.PuedeAgregar("usuarios", EnA, Hoy, _ => null).Puede);
     }
 
     [Fact]

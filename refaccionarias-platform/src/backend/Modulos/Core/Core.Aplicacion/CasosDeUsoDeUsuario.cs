@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion.Licencias;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
@@ -290,7 +291,8 @@ public sealed class AsignarRol(
     IRepositorioAsignaciones asignaciones,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    IPermisosDeAdministracion administracion)
+    IPermisosDeAdministracion administracion,
+    TopesDeLicencia licencias)
 {
     // solicitante: los permisos de quien asigna; el rol no puede contener nada que él no tenga (DEC-091, punto 2).
     public Task<Resultado<AsignacionRolDto>> EjecutarAsync(
@@ -362,6 +364,14 @@ public sealed class AsignarRol(
                 if (await asignaciones.ExisteAsync(usuarioId, rolId, tipoAlcance, alcanceId, ct))
                 {
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AsignacionRepetida());
+                }
+
+                // IT-685 (SPEC-SYN-004 §5.3 y §8): con el rol, el usuario empieza a contar en el alcance; el tope se consulta antes de guardar.
+                var cabe = await licencias.PuedeAsignarRolAsync(
+                    usuarioId, organizacionId, empresaDelRol, tipoAlcance == TipoDeAlcance.Sucursal ? alcanceId : null, ct);
+                if (!cabe.EsCorrecto)
+                {
+                    return Resultado.Fallo<AsignacionRolDto>(cabe.Error!);
                 }
 
                 var asignacion = AsignacionRol.Crear(identificadores.Nuevo(), usuarioId, rolId, tipoAlcance, alcanceId, reloj.Ahora, origen);
