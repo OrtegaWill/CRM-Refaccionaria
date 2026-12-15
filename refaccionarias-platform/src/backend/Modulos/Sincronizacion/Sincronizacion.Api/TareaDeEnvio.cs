@@ -49,6 +49,13 @@ internal sealed partial class TareaDeEnvio(IServiceScopeFactory alcances, SenalD
                             _ = await alcance.ServiceProvider.GetRequiredService<EjecutarOrdenesDelCentral>().EjecutarAsync(detener);
                             _ = await alcance.ServiceProvider.GetRequiredService<BajarCambios>().EjecutarAsync(detener);
                         }
+
+                        // PCs al central (IT-647): una sola vez por enlace, tras un latido correcto y antes de enviar, para que viajen en este envío.
+                        // Aislado: una falla del reenvío se registra y nunca impide el envío de esta vuelta.
+                        if (latido == VueltaDelEnlace.Enviada)
+                        {
+                            _ = await ReenvioDePcsEnLaTarea.IntentarAsync(alcance.ServiceProvider, registro, detener);
+                        }
                     }
 
                     _ = await alcance.ServiceProvider.GetRequiredService<EnviarAlCentral>().EjecutarAsync(detener);
@@ -67,4 +74,28 @@ internal sealed partial class TareaDeEnvio(IServiceScopeFactory alcances, SenalD
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Una vuelta del envío al central falló; se reintenta en la siguiente.")]
     private static partial void LogVueltaFallida(ILogger registro, Exception ex);
+}
+
+/// <summary>
+/// Paso del reenvío único de PCs dentro de <see cref="TareaDeEnvio"/> (IT-647): cualquier falla (salvo la cancelación) se registra y se traga, para que
+/// <c>EnviarAlCentral</c> corra en la misma vuelta. Devuelve la vuelta, o nulo si falló.
+/// </summary>
+public static partial class ReenvioDePcsEnLaTarea
+{
+    public static async Task<VueltaDeReenvio?> IntentarAsync(IServiceProvider servicios, ILogger registro, CancellationToken detener)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        try
+        {
+            return await servicios.GetRequiredService<ReenviarPcs>().EjecutarAsync(detener);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogReenvioFallido(registro, ex);
+            return null;
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "El reenvío de las PCs al central falló; el envío sigue y se reintenta en la siguiente vuelta.")]
+    private static partial void LogReenvioFallido(ILogger registro, Exception ex);
 }
