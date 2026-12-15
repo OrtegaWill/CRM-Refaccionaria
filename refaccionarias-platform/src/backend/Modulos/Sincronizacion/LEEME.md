@@ -65,6 +65,7 @@ SPEC-SYN-001 y SPEC-SYN-002 §13. Servidor: `Sincronizacion.Api`, `.Aplicacion`,
 ## Recuperación tras restaurar (IT-643, SPEC-SYN-002 §8.9 punto 3)
 - Central (`RecuperacionEnElCentral.cs`, `ServirRecuperacion`): `GET /api/v1/syn/enlace/recuperacion?epoca&secuencia&limite` con el token → `{ eventos: [ sobre §7.1 ], siguiente: { epoca, secuencia } | null }`. Solo la sucursal, empresa y organización del token; posteriores a (época, secuencia) y de épocas MENORES que la vigente (`syn_sucursal_enlace.epoca`), orden (época, secuencia), con todo estado (D3). Solo lee.
 - Tope: `limite` 1..`Enlace:EventosPorLote` (por omisión ese) y bytes `Enlace:BytesPorLote` sobre `LENGTH(cuerpo)`; un evento mayor viaja solo. Página llena = `siguiente` no nulo (la última puede llegar vacía). 422 `syn.recuperacion.consulta_no_valida` (código en el propio archivo) con parámetros ausentes o `epoca` ≥ vigente (D2). Pruebas: `Central/RecuperacionDeEventosPruebas.cs`. Pedirla y aplicarla en la sucursal: B2.
+- Sucursal (IT-649, `RecuperacionEnLaSucursal.cs`): comando `recuperar-del-central`; corte de la última bitácora `enlace`/`epoca_nueva`; latido y páginas hasta `siguiente` nulo, una transacción por página en `syn_bandeja_entrada` (`recibido`, sin eco). Reanuda desde lo guardado; un sobre ajeno o fuera de orden deja su página sin guardar y sale con 1. Aplicar lo guardado y los folios quedan pendientes.
 
 ## Contratos
 Ofrece `IEventos` (la bandeja de salida) y el verificador de dispositivo. `IEventos.PublicarAsync` NO devuelve la secuencia: ningún módulo la usa.
