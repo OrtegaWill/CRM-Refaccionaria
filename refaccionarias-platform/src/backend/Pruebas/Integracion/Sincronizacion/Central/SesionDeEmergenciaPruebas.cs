@@ -298,6 +298,86 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Null(await LeerAsync(e, otra.Token, m.Pc.Id));
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM core_sesion_emergencia WHERE cerrada_en IS NULL"));
     }
+
+    /// <summary>Una orden escrita directo en el central (para las que el portal no emite: otra sucursal, otro tipo, otro estado).</summary>
+    private static Task OrdenDirectaAsync(SucursalEnlazada e, Guid sucursalId, string tipo, Guid dispositivoId, string estado, string venceEn = "DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 DAY)") =>
+        e.Central.EjecutarSqlAsync(
+            "INSERT INTO syn_orden (id, organizacion_id, empresa_id, sucursal_id, tipo, cuerpo, solicitada_por, vence_en, estado, creado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), {Bin(EscenarioDeSesion.OrganizacionId)}, {Bin(EscenarioDeSesion.EmpresaId)}, {Bin(sucursalId)}, '{tipo}', "
+            + $"JSON_OBJECT('dispositivoId', '{dispositivoId}'), {Bin(GerenteId)}, {venceEn}, '{estado}', UTC_TIMESTAMP(3))");
+
+    private static async Task EmitirAsync(SucursalEnlazada e, string tipo, Guid dispositivoId)
+    {
+        var orden = await EnCentralAsync(e, p => p.GetRequiredService<EmitirOrden>().EjecutarAsync(EscenarioCentral.Sesion, EscenarioDeSesion.SucursalId, tipo, dispositivoId, CancellationToken.None));
+        Assert.True(orden.EsCorrecto, orden.Error?.Codigo);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT626_1_una_orden_revocarPc_pendiente_deja_fuera_a_la_pc_sin_desafio_sin_sesion_y_con_el_token_abierto_invalido_aun_vencida_su_hora()
+    {
+        await using var m = await MontarAsync();
+        var e = m.E;
+        Assert.True((await AltaAsync(e, CajeroId)).EsCorrecto);
+        await AbrirEmergenciaAsync(e, EscenarioDeSesion.SucursalId);
+        var previa = await EntrarAsync(m, m.Pc, origen: "10.6.26.1");
+
+        // Mutaciones 4 y 5: no cuentan suspenderVenta, la orden de otra PC, la de otra sucursal, la rechazada, la ejecutada ni la vencida (D2).
+        await OrdenDirectaAsync(e, EscenarioDeSesion.SucursalId, TiposDeOrden.SuspenderVenta, m.Pc.Id, "pendiente");
+        await OrdenDirectaAsync(e, EscenarioDeSesion.SucursalId, TiposDeOrden.RevocarPc, Guid.Parse("00000000-0000-7000-8000-000000626099"), "pendiente");
+        await OrdenDirectaAsync(e, EscenarioDeSesion.OtraSucursalId, TiposDeOrden.RevocarPc, m.Pc.Id, "pendiente");
+        await OrdenDirectaAsync(e, EscenarioDeSesion.SucursalId, TiposDeOrden.RevocarPc, m.Pc.Id, "rechazada");
+        await OrdenDirectaAsync(e, EscenarioDeSesion.SucursalId, TiposDeOrden.SuspenderPc, m.Pc.Id, "ejecutada");
+        await OrdenDirectaAsync(e, EscenarioDeSesion.SucursalId, TiposDeOrden.SuspenderPc, m.Pc.Id, "vencida", "DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 1 DAY)");
+        Assert.NotNull(await LeerAsync(e, previa.Token, m.Pc.Id));
+        Assert.True((await EntrarAsync(m, m.Pc, origen: "10.6.26.2")).Aceptada);
+
+        // Mutaciones 1 y 3: el portal ordena revocar; el central aún la ve activa (la sucursal está caída), pero queda fuera y el token previo deja de valer.
+        await EmitirAsync(e, TiposDeOrden.RevocarPc, m.Pc.Id);
+        Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(m.Pc.Id)} AND estado = 'activa'"));
+        Assert.Null(await LeerAsync(e, previa.Token, m.Pc.Id));
+        var desafio = await EnCentralAsync(e, p => p.GetRequiredService<EmitirDesafioDeEmergencia>().EjecutarAsync(m.Pc.Id, "10.6.26.3", CancellationToken.None));
+        var desconocida = await EnCentralAsync(e, p => p.GetRequiredService<EmitirDesafioDeEmergencia>().EjecutarAsync(Guid.Parse("00000000-0000-7000-8000-000000626098"), "10.6.26.4", CancellationToken.None));
+        Assert.Equal(desconocida.Valor, desafio.Valor);
+
+        // Con un desafío de la ruta normal, firmado: no abre sesión; el rechazo es el de siempre (sin emergencia abierta: solo el intento, sin bitácora; D3).
+        var normal = (await EnCentralAsync(e, p => p.GetRequiredService<EmitirDesafio>().EjecutarAsync(m.Pc.Id, "10.6.26.5", CancellationToken.None))).Valor.Desafio!.Desafio;
+        var rechazada = await SesionAsync(e, new PruebaDePosesion(m.Pc.Id.ToString(), normal, m.Pc.Firmar(normal)), Cajero, Credencial, "10.6.26.5");
+        Assert.Equal(SesionDeEmergenciaAbierta.Rechazada, rechazada.Valor);
+        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'core_sesion_emergencia' AND accion = 'rechazar'"));
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM core_intento_de_acceso WHERE resultado = 'rechazado'"));
+
+        // La otra PC de la sucursal sigue entrando.
+        Assert.True((await EntrarAsync(m, m.Otra, origen: "10.6.26.6")).Aceptada);
+
+        // Mutación 6 (D1): pasado su vence_en, sin latido que la marque vencida, la orden sigue contando.
+        e.Central.Reloj.Avanzar(TimeSpan.FromHours(25));
+        Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_orden WHERE tipo = 'revocarPc' AND estado = 'pendiente' AND vence_en < '{e.Central.Reloj.Ahora.UtcDateTime:yyyy-MM-dd HH:mm:ss.fff}'"));
+        Assert.True((await EntrarAsync(m, m.Otra, origen: "10.6.26.9")).Aceptada);
+        Assert.Null(await DesafioAsync(e, m.Pc.Id, "10.6.26.7"));
+
+        // Mutación 5: si la sucursal la rechaza, la PC vuelve a entrar.
+        _ = await e.Central.EjecutarSqlAsync($"UPDATE syn_orden SET estado = 'rechazada' WHERE estado = 'pendiente' AND tipo = 'revocarPc' AND sucursal_id = {Bin(EscenarioDeSesion.SucursalId)}");
+        Assert.True((await EntrarAsync(m, m.Pc, origen: "10.6.26.8")).Aceptada);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT626_2_una_orden_suspenderPc_pendiente_tambien_deja_fuera_a_la_pc_y_a_su_sesion_abierta()
+    {
+        await using var m = await MontarAsync();
+        var e = m.E;
+        Assert.True((await AltaAsync(e, CajeroId)).EsCorrecto);
+        await AbrirEmergenciaAsync(e, EscenarioDeSesion.SucursalId);
+        var previa = await EntrarAsync(m, m.Otra, origen: "10.6.26.11");
+
+        // Mutación 2: suspenderPc pendiente sobre la otra PC; la primera no se ve afectada.
+        await EmitirAsync(e, TiposDeOrden.SuspenderPc, m.Otra.Id);
+        Assert.Null(await LeerAsync(e, previa.Token, m.Otra.Id));
+        Assert.Null(await DesafioAsync(e, m.Otra.Id, "10.6.26.12"));
+        var normal = (await EnCentralAsync(e, p => p.GetRequiredService<EmitirDesafio>().EjecutarAsync(m.Otra.Id, "10.6.26.13", CancellationToken.None))).Valor.Desafio!.Desafio;
+        Assert.False((await SesionAsync(e, new PruebaDePosesion(m.Otra.Id.ToString(), normal, m.Otra.Firmar(normal)), Cajero, Credencial, "10.6.26.13")).Valor.Aceptada);
+        Assert.True((await EntrarAsync(m, m.Pc, origen: "10.6.26.14")).Aceptada);
+    }
+
     [Fact(Timeout = 300_000)]
     public async Task IT609_5_una_pc_revocada_por_orden_del_central_llega_revocada_y_no_abre_sesion_de_emergencia()
     {
