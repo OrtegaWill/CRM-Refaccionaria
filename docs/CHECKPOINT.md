@@ -1524,3 +1524,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 22:00: IT-658 revisada (PASA). En curso 659 y 660 (apiladas sobre 658).
 - 23:00: IT-660 revisada (PASA). DEC-273 registrada. En curso 659.
 - 00:00: IT-659 revisada (PASA). DEC-274. Cadena local por subir: 654, 656, 657, 658, 659, 660.
+- 01:00: fusionado 484; abierto el PR de IT-654. En curso 661 y 662.
