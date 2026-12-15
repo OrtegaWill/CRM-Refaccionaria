@@ -62,6 +62,8 @@ public static class ErroresSincronizacion
     public const string CodigoOrdenNoExiste = "syn.orden.no_existe";
     public const string CodigoOrdenYaResuelta = "syn.orden.ya_resuelta";
     public const string CodigoResultadoDeOrdenNoValido = "syn.orden.resultado_no_valido";
+    public const string CodigoOrdenNoCancelable = "syn.orden.transicion_invalida";
+    public const string CodigoEstadoDeOrdenNoValido = "syn.orden.estado_no_valido";
     public const string CodigoCambiosNoValidos = "syn.cambios.consulta_no_valida";
     public const string CodigoEmergenciaActiva = "syn.emergencia.activa";
     public const string CodigoEmergenciaSucursalEnLinea = "syn.emergencia.sucursal_en_linea";
@@ -223,6 +225,12 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla OrdenNoExiste() =>
         new(CodigoOrdenNoExiste, "La orden no existe o es de otra sucursal (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla OrdenNoCancelable() =>
+        new(CodigoOrdenNoCancelable, "Solo se cancela una orden pendiente, vigente y que ningún latido haya entregado; suspenderVenta no se cancela (SPEC-SYN-003 §6, IT-656).");
+
+    public static ErrorRegla EstadoDeOrdenNoValido() =>
+        new(CodigoEstadoDeOrdenNoValido, "El filtro de estado es 'pendiente', 'ejecutada', 'rechazada', 'vencida' o 'cancelada' (SPEC-SYN-003 §6).");
 
     public static ErrorRegla OrdenYaResuelta() =>
         new(CodigoOrdenYaResuelta, "La orden ya tiene otro resultado (SPEC-SYN-002 §7.1).");
