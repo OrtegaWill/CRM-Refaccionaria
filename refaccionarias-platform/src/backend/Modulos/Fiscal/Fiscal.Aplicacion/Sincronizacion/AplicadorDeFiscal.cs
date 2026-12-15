@@ -146,7 +146,7 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
     {
         foreach (var propiedad in filas.EnumerateObject())
         {
-            if (!PorNombre.ContainsKey(propiedad.Name))
+            if (!PorNombre.ContainsKey(propiedad.Name) && propiedad.Name != VersionDeCatalogoTabla.Nombre)
             {
                 return ResultadoDeAplicacion.Error($"{sobre.Tipo} trae filas de una tabla que FIS no aplica: {propiedad.Name}.");
             }
@@ -164,8 +164,22 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
             return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Comprobante, comprobante));
         }
 
+        // DEC-265 (1): la versión de catálogo que viene en el evento y el central no tiene se inserta (al escribir), con su mismo identificador.
+        var versiones = new List<JsonElement>();
+        if (filas.TryGetProperty(VersionDeCatalogoTabla.Nombre, out var delEvento))
+        {
+            foreach (var version in delEvento.EnumerateArray())
+            {
+                if (await EscritaAsync(VersionDeCatalogoTabla.Nombre, version.GetProperty("id").GetGuid(), bloquear: true, ct) is null)
+                {
+                    versiones.Add(version);
+                }
+            }
+        }
+
         // Primero se revisa todo (empresa, sucursal y referencias) y después se escribe: un evento detenido no deja nada a medias.
         var porEscribir = new List<PorEscribir>();
+        var sinCertificado = new HashSet<Guid>();
         foreach (var tabla in Todas)
         {
             if (!filas.TryGetProperty(tabla.Nombre, out var lista))
@@ -208,12 +222,19 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
 
                 foreach (var (columna, destino, tipo) in tabla.Referencias)
                 {
-                    if (Valor(tabla.Col(columna), fila) is not Guid referida || porEscribir.Any(p => p.Tabla.Nombre == destino && p.Id == referida))
+                    if (Valor(tabla.Col(columna), fila) is not Guid referida || porEscribir.Any(p => p.Tabla.Nombre == destino && p.Id == referida)
+                        || (destino == VersionDeCatalogoTabla.Nombre && versiones.Any(v => v.GetProperty("id").GetGuid() == referida)))
                     {
                         continue;
                     }
 
                     var suya = await EscritaAsync(destino, referida, bloquear: false, ct);
+                    if (suya is null && destino == "fis_certificado")
+                    {
+                        _ = sinCertificado.Add(id); // DEC-265 (2): el certificado nunca viaja; el central guarda la referencia nula (el número del certificado sí se copia).
+                        continue;
+                    }
+
                     if (suya is null)
                     {
                         return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(tipo, referida));
@@ -229,6 +250,11 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
             }
         }
 
+        foreach (var version in versiones)
+        {
+            await InsertarVersionAsync(version, ct);
+        }
+
         foreach (var (tabla, fila, id, escrita) in porEscribir)
         {
             if (escrita is not null && (!tabla.Versionada || (long)Valor(tabla.Col("version"), fila)! < escrita.Version))
@@ -236,16 +262,34 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
                 continue; // de solo inserción (el mismo identificador es la misma fila) o foto vieja: un evento atrasado no regresa nada
             }
 
-            await EscribirFilaAsync(sobre, tabla, fila, id, escrita is not null, ct);
+            await EscribirFilaAsync(sobre, tabla, fila, id, escrita is not null, sinCertificado.Contains(id), ct);
         }
 
         return ResultadoDeAplicacion.Aplicado;
     }
 
-    private async Task EscribirFilaAsync(SobreDeEvento sobre, Tabla tabla, JsonElement fila, Guid id, bool existe, CancellationToken ct)
+    /// <summary>
+    /// La versión de catálogo de una sucursal, tal cual. Si el central ya tiene otra vigente (otra sucursal cargó otro archivo), esta entra como <c>reemplazada</c>: solo es la referencia
+    /// del comprobante y la vigencia del central no la decide una sucursal. El mismo archivo con otro identificador choca con la llave del <c>sha256</c> y va a revisión.
+    /// </summary>
+    private async Task InsertarVersionAsync(JsonElement version, CancellationToken ct)
+    {
+        var tabla = VersionDeCatalogoTabla;
+        var valores = tabla.Columnas.Select(c => ("@" + c.Nombre, Valor(c, version))).ToArray();
+        if (Valor(tabla.Col("estado"), version) is "vigente" && await sql.ContarAsync("SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'", ct) > 0)
+        {
+            valores[Array.FindIndex(tabla.Columnas, c => c.Nombre == "estado")] = ("@estado", "reemplazada");
+        }
+
+        _ = await sql.EjecutarAsync(
+            $"INSERT INTO {tabla.Nombre} ({string.Join(", ", tabla.Columnas.Select(c => c.Nombre))}) VALUES ({string.Join(", ", tabla.Columnas.Select(c => "@" + c.Nombre))})", ct, valores);
+    }
+
+    private async Task EscribirFilaAsync(SobreDeEvento sobre, Tabla tabla, JsonElement fila, Guid id, bool existe, bool sinCertificado, CancellationToken ct)
     {
         var columnas = tabla.Columnas.Where(c => c.Nombre != "id").ToList();
-        (string, object?)[] parametros = [("@id", id), ("@e", sobre.EmpresaId), .. columnas.Select(c => ("@" + c.Nombre, Valor(c, fila)))];
+        (string, object?)[] parametros =
+            [("@id", id), ("@e", sobre.EmpresaId), .. columnas.Select(c => ("@" + c.Nombre, sinCertificado && c.Nombre == "certificado_id" ? null : Valor(c, fila)))];
         _ = existe
             ? await sql.EjecutarAsync(
                 $"UPDATE {tabla.Nombre} SET {string.Join(", ", columnas.Select(c => $"{c.Nombre} = @{c.Nombre}"))} WHERE id = @id AND empresa_id = @e", ct, parametros)

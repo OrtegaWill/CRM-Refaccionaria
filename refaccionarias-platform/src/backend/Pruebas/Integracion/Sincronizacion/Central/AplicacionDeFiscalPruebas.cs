@@ -358,11 +358,11 @@ public sealed class AplicacionDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeI
 
     /// <summary>
     /// El anfitrión central real con una sucursal enlazada: aplica los siete tipos (sin <c>sinAplicador</c>), no carga la cola fiscal y aplica un registro, su timbrado y su cancelación
-    /// publicados por la sucursal. La versión de catálogo no viaja (configuración del producto, fuera de IT-664): mientras el central no la tenga, el comprobante espera con
-    /// <c>Falta</c> de <c>fis.catalogo_version</c>; con ella, se aplica completo y nada queda en <c>fis_cola</c>.
+    /// publicados por la sucursal, sin poner nada a mano en el central. DEC-265: la versión de catálogo viaja como referencia y el central la inserta; el certificado nunca viaja y el
+    /// central guarda la referencia nula con el número copiado. Nada queda en <c>fis_cola</c>.
     /// </summary>
     [Fact(Timeout = 400_000)]
-    public async Task SYN_002_8_3_el_anfitrion_central_real_aplica_fiscal_sin_encolar_y_espera_la_version_de_catalogo_que_no_tiene()
+    public async Task SYN_002_8_3_el_anfitrion_central_real_aplica_fiscal_sin_encolar_con_la_version_de_catalogo_y_sin_el_certificado()
     {
         await using var e = await SucursalEnlazada.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await using (var alcance = e.Central.Servicios.CreateAsyncScope())
@@ -377,6 +377,11 @@ public sealed class AplicacionDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeI
         var catalogo = Guid.CreateVersion7();
         await s.EjecutarAsync(
             $"INSERT INTO fis_catalogo_version (id, nombre_archivo, sha256, publicado_en, estado, creado_en) VALUES ({Gu(catalogo)}, 'catalogo-664.zip', UNHEX(SHA2('664', 256)), '2026-11-01', 'vigente', UTC_TIMESTAMP(3))");
+        var certificado = Guid.CreateVersion7();
+        await s.EjecutarAsync(
+            "INSERT INTO fis_certificado (id, empresa_id, numero, rfc, nombre, vigente_desde, vigente_hasta, certificado, version_llave, estado, creado_en) VALUES "
+            + $"({Gu(certificado)}, UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), '30001000000500000664', 'AAA010101AAA', 'EMPRESA INVENTADA', '2026-01-01', '2030-01-01', "
+            + "X'00', 1, 'retirado', UTC_TIMESTAMP(3))");
         var id = Guid.CreateVersion7();
         var x = Guid.CreateVersion7();
         const string Uuid = "6640a000-0000-4000-8000-000000000664";
@@ -402,9 +407,10 @@ public sealed class AplicacionDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeI
             "fis.comprobante.registrado",
             "INSERT INTO fis_comprobante (id, empresa_id, sucursal_id, tipo, estado, ambiente, proveedor, serie, folio, fecha, zona_horaria, emisor_rfc, emisor_nombre, emisor_regimen, "
             + "lugar_expedicion, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, "
-            + "catalogo_version_id, creado_en) VALUES "
+            + "certificado_id, certificado_numero, catalogo_version_id, creado_en) VALUES "
             + $"({Gu(id)}, {comunes}, 'ingreso', 'pendiente', 'simulado', 'simulado', 'S6F-', '000664', '2026-11-30 10:15:00', 'America/Mexico_City', 'AAA010101AAA', 'EMPRESA INVENTADA', "
-            + $"'601', '06600', 'BBB010101BBA', 'RECEPTOR INVENTADO', '601', '06600', 'G03', '01', 'PUE', 'MXN', 2081.53, 0, 333.04, 2414.57, {Gu(catalogo)}, UTC_TIMESTAMP(3)); "
+            + $"'601', '06600', 'BBB010101BBA', 'RECEPTOR INVENTADO', '601', '06600', 'G03', '01', 'PUE', 'MXN', 2081.53, 0, 333.04, 2414.57, {Gu(certificado)}, '30001000000500000664', "
+            + $"{Gu(catalogo)}, UTC_TIMESTAMP(3)); "
             + $"INSERT INTO fis_comprobante_concepto (id, empresa_id, sucursal_id, comprobante_id, numero, clave_producto, no_identificacion, cantidad, clave_unidad, descripcion, valor_unitario, "
             + $"importe, descuento, base, objeto_impuesto, creado_en) VALUES ({Gu(x)}, {comunes}, {Gu(id)}, 1, '01010101', 'FIS-664', 1.5, 'H87', 'Pieza ficticia', 1387.686667, 2081.53, 0, "
             + "2081.53, '02', UTC_TIMESTAMP(3)); "
@@ -423,15 +429,6 @@ public sealed class AplicacionDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeI
 
         Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
         _ = await e.Central.AplicarAsync(EscenarioDeSesion.SucursalId);
-        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE tipo LIKE 'fis.%' AND estado = 'aplicado'"));
-        Assert.Equal(
-            1, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_revision WHERE referencia_tipo = 'fis.catalogo_version' AND referencia_id = {Gu(catalogo)} AND motivo <> 'sinAplicador'"));
-        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_revision WHERE motivo = 'sinAplicador'"));
-
-        // Con la versión de catálogo en el central (lo que resolverá la línea base de FIS o su decisión), el comprobante entra completo, cancelado, y la cola sigue vacía.
-        _ = await e.Central.EscalarAsync(
-            $"INSERT INTO fis_catalogo_version (id, nombre_archivo, sha256, publicado_en, estado, creado_en) VALUES ({Gu(catalogo)}, 'catalogo-664.zip', UNHEX(SHA2('664', 256)), '2026-11-01', 'vigente', UTC_TIMESTAMP(3))");
-        _ = await e.Central.AplicarAsync(EscenarioDeSesion.SucursalId);
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE tipo LIKE 'fis.%' AND estado <> 'aplicado'"));
         foreach (var consulta in new[]
         {
@@ -444,5 +441,10 @@ public sealed class AplicacionDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeI
         }
 
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM fis_cola"));
+        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_revision"));
+        Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM fis_catalogo_version WHERE id = {Gu(catalogo)} AND sha256 = UNHEX(SHA2('664', 256))"));
+        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM fis_certificado"));
+        Assert.Equal(
+            1, await e.EnCentralAsync($"SELECT COUNT(*) FROM fis_comprobante WHERE id = {Gu(id)} AND certificado_id IS NULL AND certificado_numero = '30001000000500000664'"));
     }
 }

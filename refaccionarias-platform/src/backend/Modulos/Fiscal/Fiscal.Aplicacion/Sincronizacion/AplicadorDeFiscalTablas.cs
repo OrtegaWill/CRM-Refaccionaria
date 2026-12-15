@@ -95,6 +95,14 @@ public static class TablasDeFiscalReplicadas
             [AComprobante("comprobante_id")], "comprobante_id = @c AND tipo = @x", EnCambios: "comprobante_id = @c AND tipo = @x"),
     ];
 
+    /// <summary>
+    /// DEC-265 (1): la versión de catálogo que cita el comprobante viaja en el registro como referencia, solo su fila de identidad y vigencia (sin los valores del catálogo). Es del
+    /// producto, sin empresa ni sucursal; el central la inserta si no la tiene. Los certificados nunca viajan (DEC-265 (2)).
+    /// </summary>
+    public static readonly Tabla VersionDeCatalogoTabla = new(
+        "fis_catalogo_version", Columnas("id:g nombre_archivo:t sha256:x publicado_en:D cargado_en:f estado:t filas:n creado_en:f actualizado_en:f version:n"), [],
+        "id = (SELECT catalogo_version_id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s)", null);
+
     public static readonly IReadOnlyDictionary<string, Tabla> PorNombre = Todas.ToDictionary(t => t.Nombre, StringComparer.Ordinal);
 
     /// <summary>Los siete tipos que aplica el central.</summary>
@@ -138,6 +146,18 @@ public static class TablasDeFiscalReplicadas
             if (leidas.Count > 0)
             {
                 filas[tabla.Nombre] = new JsonArray([.. leidas.Select(f => (JsonNode)f)]);
+            }
+        }
+
+        if (tipo == EventosFiscales.Registrado)
+        {
+            var version = VersionDeCatalogoTabla;
+            var leidas = await sql.ListarAsync(
+                $"SELECT {string.Join(", ", version.Columnas.Select(x => x.Nombre))} FROM {version.Nombre} WHERE {version.Filtro}", l => Fila(version, l), ct,
+                ("@e", empresaId), ("@s", sucursalId), ("@c", comprobanteId));
+            if (leidas.Count > 0)
+            {
+                filas[version.Nombre] = new JsonArray([.. leidas.Select(f => (JsonNode)f)]);
             }
         }
 
