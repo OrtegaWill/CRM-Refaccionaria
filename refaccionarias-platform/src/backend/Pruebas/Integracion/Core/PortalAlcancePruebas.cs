@@ -32,6 +32,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
     private static readonly Guid RevisionB = Guid.Parse("00000000-0000-7000-8000-0000006540b4");
     private static readonly Guid PcB = Guid.Parse("00000000-0000-7000-8000-0000006560b4");
     private static readonly Guid OrdenB = Guid.Parse("00000000-0000-7000-8000-0000006560b5");
+    private static readonly Guid EmergenciaB = Guid.Parse("00000000-0000-7000-8000-0000006790b6");
 
     private sealed record Cuenta(NavegadorDePortal Navegador, Guid UsuarioId, byte[] Secreto);
 
@@ -116,7 +117,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
     {
         await using var c = await CentralAsync();
         var a = (await CuentaAsync(c, OrganizacionA, "dueno.a@ficticia.invalid")).Navegador;
-        var b = (await CuentaAsync(c, OrganizacionB, "dueno.b@ficticia.invalid")).Navegador;
+        var cuentaB = await CuentaAsync(c, OrganizacionB, "dueno.b@ficticia.invalid");
+        var b = cuentaB.Navegador;
         var sesionDeB = (string)(await c.EscalarAsync("SELECT BIN_TO_UUID(id) FROM core_sesion_portal WHERE cerrada_en IS NULL ORDER BY creado_en DESC LIMIT 1"))!;
         Assert.Equal(HttpStatusCode.OK, (await b.EnviarAsync("POST", $"/sucursales/{SucursalB}/codigo-enlace", new { modo = "nueva" })).Estado);
 
@@ -138,6 +140,10 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             + $"JSON_OBJECT('dispositivoId', '{PcB}'), UUID_TO_BIN(UUID()), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 DAY), 'pendiente', UTC_TIMESTAMP(3))");
         Assert.Equal([PcB.ToString()], Ids((await b.EnviarAsync("GET", $"/sucursales/{SucursalB}/pcs")).Cuerpo));
         Assert.Equal([OrdenB.ToString()], Ids((await b.EnviarAsync("GET", "/ordenes")).Cuerpo));
+        _ = await c.EjecutarSqlAsync(
+            "INSERT INTO syn_emergencia (id, organizacion_id, empresa_id, sucursal_id, estado, epoca, motivo, abierta_por, abierta_en, orden_id, creado_por, creado_en) "
+            + $"VALUES (UUID_TO_BIN('{EmergenciaB}'), UUID_TO_BIN('{OrganizacionB}'), UUID_TO_BIN('{EmpresaB}'), UUID_TO_BIN('{SucursalB}'), 'emergencia', 1, 'Motivo ficticio', "
+            + $"UUID_TO_BIN(UUID()), UTC_TIMESTAMP(3), UUID_TO_BIN('{OrdenB}'), UUID_TO_BIN(UUID()), UTC_TIMESTAMP(3))");
 
         async Task NoExisteAsync(string metodo, string ruta, object? cuerpo = null)
         {
@@ -206,6 +212,19 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 await NoExisteAsync("GET", $"/ordenes?sucursalId={SucursalB}");
             },
             ["DELETE /ordenes/{id:guid}"] = () => NoExisteAsync("DELETE", $"/ordenes/{OrdenB}"),
+            ["GET /emergencias"] = async () =>
+            {
+                var r = await a.EnviarAsync("GET", "/emergencias");
+                Assert.Equal(HttpStatusCode.OK, r.Estado);
+                Assert.DoesNotContain(SucursalB.ToString(), r.Cuerpo.ToString(), StringComparison.Ordinal);
+                Assert.DoesNotContain(EmergenciaB.ToString(), r.Cuerpo.ToString(), StringComparison.Ordinal);
+            },
+            ["GET /emergencias/{id:guid}"] = () => NoExisteAsync("GET", $"/emergencias/{EmergenciaB}"),
+            ["GET /sucursales/{id:guid}/credenciales-emergencia"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/credenciales-emergencia"),
+            ["PUT /sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}"] = () =>
+                NoExisteAsync("PUT", $"/sucursales/{SucursalB}/credenciales-emergencia/{cuentaB.UsuarioId}", new { contrasena = "otra frase ficticia de emergencia" }),
+            ["DELETE /sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}"] = () =>
+                NoExisteAsync("DELETE", $"/sucursales/{SucursalB}/credenciales-emergencia/{cuentaB.UsuarioId}"),
         };
 
         // §8.5, punto 3: una ruta del portal sin caso aquí (o un caso sin ruta) hace fallar la prueba.
@@ -221,6 +240,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(1L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_orden"));
         Assert.Equal("pendiente", await c.EscalarAsync($"SELECT estado FROM syn_orden WHERE id = UUID_TO_BIN('{OrdenB}')"));
         Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'orden'"));
+        Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_credencial_central"));
         Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_sucursal WHERE empresa_id = UUID_TO_BIN('{EmpresaB}')"));
         Assert.Equal("Empresa Ficticia Uno", await c.EscalarAsync($"SELECT razon_social FROM core_empresa WHERE id = UUID_TO_BIN('{EmpresaB}')"));
     }
@@ -236,7 +256,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.True(rutas.Count >= 13);
         foreach (var ruta in rutas)
         {
-            var (metodo, plantilla) = (ruta.Split(' ')[0], ruta.Split(' ')[1].Replace("{id:guid}", SucursalA.ToString(), StringComparison.Ordinal));
+            var (metodo, plantilla) = (ruta.Split(' ')[0], ruta.Split(' ')[1].Replace("{id:guid}", SucursalA.ToString(), StringComparison.Ordinal)
+                .Replace("{usuarioId:guid}", SucursalA.ToString(), StringComparison.Ordinal));
             var r = await n.EnviarAsync(metodo, plantilla, metodo is "POST" or "PUT" ? new { modo = "nueva", empresaId = EmpresaA, correo = "x@ficticia.invalid" } : null);
             Assert.True(r.Estado == HttpStatusCode.Forbidden, $"{ruta}: {(int)r.Estado}");
             Assert.Equal("portal.segundo_factor.requerido", CodigoDeError(r));
