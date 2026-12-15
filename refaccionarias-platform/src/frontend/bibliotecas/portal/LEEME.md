@@ -21,6 +21,7 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                | completa        |
 | `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace | completa        |
 | `invitar`        | Invitar administrador; el código se muestra una vez                     | completa        |
+| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)     | completa        |
 
 `guardiaDelPortal(nivel)`: con otro nivel redirige a la hermana que corresponde (con solo la contraseña nunca se ve una
 pantalla de sesión completa).
@@ -61,4 +62,9 @@ factor). Estas rutas no leen `Idempotency-Key`: no se manda.
   confirmación en pantalla; con el segundo factor cancelado no se reintenta ni se da por hecho. Los códigos de enlace e
   invitación son estado de su pantalla. Selectores nativos (`<select>` con `[selected]` por opción: `[value]` en el
   `select` llega antes que las opciones).
+- Cola de revisión (IT-665; `RevisionesServicio`, rutas de `Sincronizacion.Api/RutasDeRevisionDelPortal.cs`):
+  `GET /revisiones?sucursalId&motivo`, `POST /revisiones/{id}/reintentar` `{ nota }` y `…/resolver`
+  `{ resolucion: 'descartar', nota }`. Un 200 de reintentar con la revisión aún abierta **no** es éxito. «Descartar» se
+  ofrece siempre: decide el servidor. Los nombres salen de `GET /sucursales/estado`; sin permiso, el identificador.
+  El servidor corta la lista en 500.
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.
