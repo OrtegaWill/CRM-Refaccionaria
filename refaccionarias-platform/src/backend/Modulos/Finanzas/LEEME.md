@@ -66,6 +66,16 @@ Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie
 - El aviso de vencidos va cliente por cliente: una falla no detiene a los demás y la ejecución de `fin.credito.avisar_vencidos` queda fallida con los conteos.
 - Una reversa que falla después de consumir la autorización revierte todo: la autorización queda disponible.
 
+## En el central (IT-658, SPEC-SYN-002 §7.3 y §8.3; `Finanzas.Aplicacion/Sincronizacion`)
+- Publicar: `FinanzasModulo` arma `RegistroDeCambios` con `EventosConFilasDeFinanzas`, que agrega a cada evento de `TablasDeFinanzasReplicadas.TiposConFilas` el campo opcional `filas` (tabla → filas completas tal como quedaron en la transacción, columnas con su nombre de base, sin `empresa_id`), sin subir la versión. Qué filas: las que nombra el cuerpo (`Directas`) más el documento y el saldo a favor de cada fila del libro. Los de saldos iniciales (`aplicado`, `revertido`) no llevan filas.
+- No viajan: candados, carga y partidas de saldos iniciales y su operación de reversa, `fin_devolucion_de_abono` y `fin_verificacion`.
+- Aplicar (`AplicadorDeFinanzas`, registrado por `FinanzasModulo.RegistrarParaElCentral`, que llama `AnfitrionCentral`): copia sin recalcular. Primero revisa todo y después escribe. Fila del libro (sin `version`): se inserta una vez. Con `version`: se escribe si la del evento es ≥ la guardada. Fila con `sucursal_id` distinto del sobre, o ya guardada de otra empresa o sucursal: `OtraEmpresa`. Referencia de FIN (documento, saldo a favor, fila compensada) que no está: `Falta` (`fin.documento_cobrar`, …); de otra empresa: `OtraEmpresa`. El tercero no se lee (frontera con TER): si falta, su llave foránea da `Falta(ter.tercero)`; uno de otra empresa no se distingue (como en VEN y POS). Usuario que falta (llave foránea): `Falta(fin.referencia)`. Folio repetido: `Error` (revisión).
+- Línea de crédito: si la empresa ya tiene una para el cliente con otro id (la de otra sucursal), se conserva la del central y la del evento no se escribe (§5; `uq_fin_linea_credito_empresa_id_tercero_id`).
+- Evento sin `filas` (anterior a IT-658): solo comprueba que lo que nombra ya esté (lo trae la línea base, D1); si no, `Falta`.
+- Claves: `terceroId`/`proveedorId` del cuerpo y los documentos de las filas; los de saldos iniciales, la carga.
+- Trampa: un abono de una sucursal sobre un documento de otra (posible solo con base compartida) va a revisión, porque la fila del documento es de otra sucursal.
+- Pruebas: `Pruebas/Integracion/Sincronizacion/Central/AplicacionDeFinanzasPruebas` (ordenan la bandeja por sucursal y secuencia: la secuencia es por sucursal).
+
 ## Verificación tras migrar o restaurar (IT-127)
 
 El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): saldos contra su libro, huérfanas entre tablas `fin_` y folios de abono. Una tabla o relación nueva se agrega a su lista.
