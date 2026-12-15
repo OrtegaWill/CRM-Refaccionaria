@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Aplicacion.Emergencia;
@@ -278,16 +280,21 @@ public sealed class RutasDeSesionDeEmergenciaPruebas(MySqlDesechable mysql) : Pr
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task IT650_4_cuerpo_de_mas_de_4_KB_no_se_lee_y_la_sucursal_no_tiene_estas_rutas()
+    public async Task IT650_4_las_rutas_topan_el_cuerpo_a_4_KB_y_la_sucursal_no_tiene_estas_rutas()
     {
         await using var m = await MontarAsync();
         var e = m.E;
 
-        var grande = Encoding.UTF8.GetBytes("{\"usuario\":\"" + new string('x', 5000) + "\"}");
-        var sesion = await PostAsync(e, RutaSesion, "10.65.5.1", null, crudo: grande);
-        Assert.Equal(HttpStatusCode.BadRequest, sesion.Estado);
-        Assert.Equal("no-store", sesion.CacheControl);
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(e, RutaDesafio, "10.65.5.1", null, crudo: grande)).Estado);
+        // El servidor de prueba no aplica el tope (Kestrel sí): se comprueba que las dos rutas lo declaran, de 4 KB.
+        var rutas = e.Central.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(r => r.RoutePattern.RawText is { } t && t.StartsWith("/api/v1/syn/emergencia/", StringComparison.Ordinal)).ToList();
+        Assert.Equal(new[] { RutaSesion, RutaDesafio }, rutas.Select(r => r.RoutePattern.RawText).Order(StringComparer.Ordinal));
+        Assert.All(rutas, r => Assert.Equal(4096, r.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize));
+
+        // Un cuerpo que no es JSON no se lee ni cuenta como intento.
+        var malo = await PostAsync(e, RutaSesion, "10.65.5.1", null, crudo: Encoding.UTF8.GetBytes("{no es json"));
+        Assert.Equal(HttpStatusCode.BadRequest, malo.Estado);
+        Assert.Equal("no-store", malo.CacheControl);
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM core_intento_de_acceso"));
 
         // Mutación 4: en la sucursal, las dos rutas no existen.
