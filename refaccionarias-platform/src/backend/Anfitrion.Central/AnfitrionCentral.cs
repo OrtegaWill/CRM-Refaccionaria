@@ -36,7 +36,7 @@ namespace Plataforma.Anfitrion.Central;
 
 /// <summary>
 /// Arranque del central (SPEC-SYN-002 §14; SC-034, T-a). Migra los mismos módulos del producto que la sucursal, con el mismo ejecutor, y
-/// sirve solo la salud, las rutas del enlace (<c>/api/v1/syn/enlace/*</c>) y las de acceso del portal (<c>/api/v1/portal/*</c>, IT-586): ninguna ruta de operación ni de sesión de PC. Su canal es
+/// sirve solo la salud, las rutas del enlace (<c>/api/v1/syn/enlace/*</c>) y las de acceso del portal (<c>/api/v1/portal/*</c>, IT-586), más los archivos del portal si su carpeta existe (IT-646): ninguna ruta de operación ni de sesión de PC. Su canal es
 /// propio y delgado: correlación, formato de error de <c>catalogo-api.md</c> §1, gzip en ambos sentidos y límite de cuerpo por ruta.
 /// Solo existe simulado, en proceso y en la CI (DEC-138).
 /// </summary>
@@ -117,6 +117,9 @@ public static class AnfitrionCentral
         aplicacion.UseMiddleware<CanalDelCentral>();
         aplicacion.UseRequestDecompression();
         aplicacion.UseResponseCompression();
+
+        // Archivos del portal (SPEC-SYN-003 §8.7; IT-646): solo si su carpeta existe; navegación al índice y encabezados estrictos fuera de /api.
+        ArchivosDelPortal.Usar(aplicacion);
         aplicacion.MapGet(RutaDeSalud, SaludAsync);
         RutasDelEnlace.Mapear(aplicacion.MapGroup(RutasDelEnlace.RutaBase));
         var portal = aplicacion.MapGroup(RutasDelPortal.RutaBase);

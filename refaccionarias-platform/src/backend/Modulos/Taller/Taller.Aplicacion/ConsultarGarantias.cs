@@ -30,7 +30,7 @@ public sealed class ConsultarGarantias(IContextoOperacion contexto, ComandosSql 
 
     /// <summary>
     /// <c>GET /garantias</c>: de la sucursal, de la más reciente a la más antigua. Con <paramref name="activas"/>, la fecha se filtra en SQL y el uso, que depende de la lectura en TER, aquí;
-    /// por eso la página se arma después de calcular <c>activa</c>.
+    /// por eso la página se arma después de calcular <c>activa</c>. Las activas (<c>activas=true</c>) se ordenan antes de paginar por la que vence antes (IT-648).
     /// </summary>
     public async Task<PaginaDeDatos<GarantiaConsultadaDto>> ListarAsync(Guid? unidadId, Guid? clienteId, bool? activas, ParametrosDePagina pagina, CancellationToken ct)
     {
@@ -60,6 +60,12 @@ public sealed class ConsultarGarantias(IContextoOperacion contexto, ComandosSql 
         var filas = await sql.ListarAsync($"SELECT {Columnas} {donde} ORDER BY g.desde DESC, g.id DESC", Leer, ct, [.. p]);
         var todas = await ConEstadoAsync(actor, filas, hoy, ct);
         var elegidas = activas is { } a ? todas.Where(g => g.Activa == a).ToList() : todas;
+        if (activas == true)
+        {
+            // Sin fecha al final y, a igualdad, sin uso al final (mismo orden que la pantalla).
+            elegidas = [.. elegidas.OrderBy(g => g.VigenteHastaFecha ?? DateOnly.MaxValue).ThenBy(g => g.VigenteHastaUso ?? decimal.MaxValue).ThenBy(g => g.Id)];
+        }
+
         var datos = elegidas.Skip((pagina.Pagina - 1) * pagina.Tamano).Take(pagina.Tamano).ToList();
         return new PaginaDeDatos<GarantiaConsultadaDto>(datos, pagina.Pagina, pagina.Tamano, elegidas.Count);
     }
