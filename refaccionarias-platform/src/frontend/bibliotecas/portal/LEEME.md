@@ -27,7 +27,8 @@ pantalla de sesión completa).
 
 ## Contratos que usa (servidor `Core.Api/Portal/RutasDelPortal.cs`)
 
-`POST /sesiones`, `POST /sesiones/segundo-factor` → `{ marca, venceEn }`; `DELETE /sesiones/actual`; `GET /yo/sesiones`
+`POST /sesiones`, `POST /sesiones/segundo-factor` → `{ marca, venceEn }`; `GET /sesiones/actual` → `{ marca, nivel, venceEn }`
+(IT-645, `PortalServicio.restaurar`); `DELETE /sesiones/actual`; `GET /yo/sesiones`
 → `{ elementos }`; `DELETE /yo/sesiones/{id}`; `POST /yo/codigos-recuperacion` → `{ codigos }`;
 `POST /invitaciones/aceptar` → 201 `{ usuarioId, correo, secreto, enlace }`. Códigos de error en `portal.mensajes.ts`.
 
@@ -43,7 +44,8 @@ factor). Estas rutas no leen `Idempotency-Key`: no se manda.
 
 - La credencial de sesión es `HttpOnly` y la pone el servidor; el interceptor solo pide `withCredentials`.
 - La marca (`X-Marca-Portal`) vive en memoria en `SesionDelPortal` (D1); cambia al entrar y al pasar el segundo factor.
-  Solo va en escrituras a `/api/v1/portal`. Al recargar se entra de nuevo.
+  Solo va en escrituras a `/api/v1/portal`. Al recargar, `restaurar()` la pide a `GET /sesiones/actual` (IT-645): no rota
+  la sesión. Sin sesión queda «fuera» y sin motivo (la primera visita no muestra «tu sesión terminó»).
 - Secreto, contraseña, códigos y marca nunca van al almacenamiento ni a la dirección (D3). El secreto y los códigos son
   estado de su pantalla y se olvidan al salir de ella.
 - `portal.sesion.confirmar` no es sesión perdida: el marco abre la repetición del segundo factor (la pantalla queda
