@@ -1527,3 +1527,27 @@ Reglas y criterios que deben conservarse al retomar:
 - 01:00: fusionado 484; abierto el PR de IT-654. En curso 661 y 662.
 - 02:00: IT-662 revisada (PASA, ciclo 2). En curso 661. Cadena por subir: 656, 657, 658, 659, 660, 662.
 - 03:00: fusionado 482. IT-661 ajusta tres pruebas (DEC-275).
+- 04:00: fusionado 485; IT-661 revisada (PASA). En curso 663. Cadena por subir: 656, 657, 658, 659, 660, 661, 662.
+- 05:00: IT-665 revisada (PASA). En curso 663 y 664.
+- 06:00: IT-663 revisada (PASA). 486 y 487 en Windows. En curso 664. Cadena por subir: 656, 657, 658, 659, 660, 661, 662, 663, 665.
+- 07:00: IT-664 revisada (PASA), DEC-276. Abiertos 487 y 488. Cadena local por subir: 656, 658-665.
+- 08:00: IT-667 detenida (hallazgos en pendientes). En curso 666 y 668.
+- 09:00: IT-666 y IT-668 revisadas (PASA). Fusionado 487 si consta MERGED; abierto 488. Cadena local por subir: 656, 658-666, 668.
+- 10:00: el flujo programado «recorridos» falló (ng build sin proyecto desde que hay dos proyectos Angular): arreglo en curso. Fichas 669-671 escritas; en curso 669, 671 y el arreglo; 670 en reserva.
+- 11:00: IT-669 revisada (PASA). En curso 670 y 671. PR abiertos 488, 489, 490.
+- 12:00: IT-670 revisada (PASA, ciclo 2) y subida. En curso 671. Abiertos 488, 489, 490 y el de 670.
+- 13:00: IT-671 revisada (PASA, ciclo 2) y subida; IT-670 con formato corregido (491). Sin programadores activos. Pendiente: fichas nuevas.
+- 14:00: IT-673 revisada (PASA) y subida (493). En curso 672 y 674. PR abiertos 488-493 en la cola de CI.
+- 15:00: IT-674 revisada (PASA); reserva ampliada registrada en estado.md. 22 rutas a pendientes.
+- 16:00: fusionado 488; abierto el PR de IT-658.
+- 17:00: IT-672 revisada (PASA) y subida. Sin programadores activos; PR en cola de CI.
+- 18:00: fusionados 490 y 491. «recorridos» ya compila pero falla en dos recorridos reales (botones fuera de pantalla en Clientes-Unidades a 1280x720; GET /rep/taller-11 da 422): arreglos en curso (arreglo-unidades, arreglo-taller11).
+- 20:00: fusionados 489, 492, 493, 496, 497. Abierto 499 (IT-665 + IT-669). En espera 494, 495, 498. Fichas 675-677 en reserva (tras 494). Cadena local por subir: 659-664, 666, 668.
+- 22:00: IT-678 revisada (PASA); IT-675 sin cambios de código (10 rutas toleradas por diseño); propuesta de administración de PC en docs/propuestas. Por subir: 678 (tras 499), 659-664, 666, 668.
+- 23:00: IT-676 revisada (PASA); IT-675 subida (500). En curso 677. Pendiente de arquitectura: dependencia con core para declarar permisos de CORE (DEC-155).
+- 00:00: IT-677 revisada (PASA); recorridos relanzado tras fusionar 497 y 498. Por subir: 676+677 (tras 500), 678 (tras 499), 659-664, 666, 668.
+- 01:00: fusionados 495 y 499; abiertos 501 (IT-678), y los PR de IT-659 e IT-660. Por subir: 661-664, 666, 668, 676+677 (en 500).
+- 02:00: «recorridos» solo falla ya en el total nulo de taller-11 (PR 504). Abiertos 500-504.
+- 03:00: IT-681 cerrada como duplicado de IT-626 (pendiente desactualizado retirado). En curso 680 y 682.
+- 04:00: Ortega (DEC-277): primero cerrar al 100 la administración central; la autorización de terminales (análisis del 15-dic) se retoma después, sin programar nada. En curso 680; 682 aprobada. Abiertos 502, 503, 505.
+- 05:00: IT-679a, IT-680 e IT-682 revisadas (PASA). Abiertos 502, 505, 506, 507; 503 fusionado. Por abrir: 679a (tras fusionar alguno), 661-664, 666, 668.

@@ -36,7 +36,7 @@ import { ESTILOS_PORTAL } from './estilos';
           <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
         </ui-estado-vacio>
       } @else {
-        <ul class="lista">
+        <ul class="lista" aria-label="Sesiones abiertas">
           @for (s of sesiones(); track s.id) {
             <li class="fila" data-sesion>
               <div>
