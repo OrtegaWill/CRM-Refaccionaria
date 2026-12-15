@@ -253,7 +253,9 @@ public sealed class LineaBaseDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
                 version = await Actividades.VersionAsync(a),
             },
             EscenarioTaller.NuevoId()));
-        _ = await m.AbiertaAsync();
+        _ = await m.AbiertaAsync(EscenarioTaller.Apertura(
+            m.Cliente, m.Unidad,
+            recepcion: new { listaId = lista.Propiedad("id"), condiciones = "Sin golpes", respuestas = new[] { new { puntoId = EscenarioTaller.PuntoId(lista, 0), respuesta = "si" } } }));
         return new Operado(a, lista.Propiedad("id")!);
     }
 
@@ -268,7 +270,7 @@ public sealed class LineaBaseDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
     private static async Task DevolverAsync(Actividades.Marco a, string linea, string entrega, decimal cantidad) =>
         Ok(await a.E.ConClaveAsync(
             HttpMethod.Post, $"{Actividades.Orden(a)}/lineas/{linea}/devoluciones", a.Jefe,
-            new { devolucionId = EscenarioTaller.NuevoId(), entregaOriginalId = entrega, cantidad, motivo = "sobrante", condicion = "vendible", reponer = false, tecnicoId = a.TecnicoId },
+            new { devolucionId = EscenarioTaller.NuevoId(), entregaOriginalId = entrega, cantidad, motivo = "sobrante", condicion = "vendible", reponer = true, tecnicoId = a.TecnicoId },
             EscenarioTaller.NuevoId()), HttpStatusCode.Created);
 
     [Fact(Timeout = 400_000)]
@@ -384,7 +386,11 @@ public sealed class LineaBaseDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         // Mutación 4: falta la entrega de la unidad, y después una orden.
         await e.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; DELETE FROM tal_entrega; SET FOREIGN_KEY_CHECKS = 1;");
-        Assert.Equal(["entregas", "filas.tal_entrega"], Diferencias(enLaSucursal, await TotalesAsync(e, S1, DateOnly.MinValue, DateOnly.MaxValue)).Order(StringComparer.Ordinal));
+        // Con otro exportador, las filas de la empresa no son «de esta línea base» (se cuentan al cargar): se comparan las de la sucursal.
+        Assert.Equal(
+            ["entregas", "filas.tal_entrega"],
+            Diferencias(enLaSucursal, await TotalesAsync(e, S1, DateOnly.MinValue, DateOnly.MaxValue))
+                .Where(d => !d.StartsWith("filas.tal_lista", StringComparison.Ordinal) && d != "filas.tal_recepcion_campo").Order(StringComparer.Ordinal));
         Assert.Equal(["entregas"], Diferencias(delDia, await TotalesAsync(e, S1, dia, dia)));
         await e.EjecutarAsync($"SET FOREIGN_KEY_CHECKS = 0; DELETE FROM tal_orden WHERE sucursal_id = {Gu(S1)} AND estado <> 'entregada'; SET FOREIGN_KEY_CHECKS = 1;");
         var sinOrden = Diferencias(delDia, await TotalesAsync(e, S1, dia, dia));
