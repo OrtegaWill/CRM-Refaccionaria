@@ -177,6 +177,8 @@ public sealed class CambiosDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIn
             $"INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, nombre_busqueda, creado_en, version) VALUES ({Bin(ajeno)}, {Bin(EscenarioDeSesion.OtraEmpresaId)}, 'moral', 'Ajeno 668', 'ajeno 668', UTC_TIMESTAMP(3), 1)");
         var otra = await AplicarEnBAsync(Foto(ajeno, "Pisado 668", 5, Alta.AddHours(1)));
         Assert.Equal(TipoDeAplicacion.OtraEmpresa, otra.Tipo);
+        Assert.Equal(TipoDeAplicacion.OtraEmpresa, (await AplicarEnBAsync(Foto(ajeno, "Pisado 668", 1, null))).Tipo); // misma versión: no se acepta como descartado
+        Assert.Equal(0, await p.EnSucursalAsync($"SELECT COUNT(*) FROM core_bitacora WHERE entidad_id = {Bin(ajeno)}"));
         Assert.Equal(1, await p.EnSucursalAsync($"SELECT COUNT(*) FROM ter_tercero WHERE id = {Bin(ajeno)} AND nombre = 'Ajeno 668' AND version = 1"));
     }
 }
