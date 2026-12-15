@@ -1513,3 +1513,14 @@ Reglas y criterios que deben conservarse al retomar:
 - 11:00: en curso 650, 652 y 653 (Caja no aplica sus eventos en el central: una venta cobrada quedaría en revisión). En reserva 654 y 655.
 - 12:00: IT-650 revisada (PASA), PR al fusionar 480. Menor: el 429 usa portal.acceso.espera en una ruta de SYN.
 - 13:00: fusionado 481. Abierto 483 (IT-653, Caja en el central, revisada). En curso IT-655 (apilada) y comprobaciones de IT-652 (revisada PASA).
+- 14:00: abierto 484 (IT-652). 482 falló AC_SYN_03 (red fuera de Infraestructura), en corrección. En curso 649, 654 y 655.
+- 15:00: IT-655 revisada (PASA), PR al fusionar 483. En curso 654 y auditoría de eventos sin aplicador en el central.
+- 16:00: auditoría de eventos sin aplicador (ver pendientes). Fichas IT-657 a 659; lanzada 657.
+- 17:00: IT-654 revisada (PASA), PR al fusionar 480 y 484. En curso 656 (apilada) y 657.
+- 18:00: IT-657 NO PASA (ciclo 1): choque del público en general y de claves de clasificación entre sucursales. Decisión DEC-265: el central conserva cada fila con su id y degrada o sufija el duplicado. En corrección.
+- 19:00: IT-657 revisada (PASA, ciclo 2); PR al fusionar 483. Pendiente anotado: clientes repetidos entre sucursales.
+- 20:00: IT-656 revisada (PASA). Cadena local por subir: 654 (al fusionar 484), 656 (tras 654); 655, 657 (al fusionar 483). En curso 658.
+- 21:00: 484 a Windows. mysql-pruebas al 76%: reiniciarlo cuando no haya pruebas corriendo (mysql-pruebas.sh detener y arrancar).
+- 22:00: IT-658 revisada (PASA). En curso 659 y 660 (apiladas sobre 658).
+- 23:00: IT-660 revisada (PASA). DEC-273 registrada. En curso 659.
+- 00:00: IT-659 revisada (PASA). DEC-274. Cadena local por subir: 654, 656, 657, 658, 659, 660.

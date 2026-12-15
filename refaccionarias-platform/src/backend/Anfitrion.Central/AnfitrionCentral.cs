@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using MySqlConnector;
 using Plataforma.Automotriz.Contratos;
+using Plataforma.Caja.Api;
 using Plataforma.Caja.Contratos;
 using Plataforma.Catalogo.Api;
 using Plataforma.Catalogo.Contratos;
@@ -96,6 +97,7 @@ public static class AnfitrionCentral
         CatalogoModulo.RegistrarParaElCentral(constructor.Services);
         InventariosModulo.RegistrarParaElCentral(constructor.Services);
         VentasModulo.RegistrarParaElCentral(constructor.Services); // Sección de versión de las reglas de descuento (SPEC-SYN-002 §7.2; IT-527), después de CAT.
+        CajaModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de pos.* (SPEC-SYN-002 §8.3; IT-653).
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
         SincronizacionModulo.AgregarAplicacionDelCentral(constructor.Services);
