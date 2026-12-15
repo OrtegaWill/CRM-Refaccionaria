@@ -45,6 +45,12 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
         ["POST /api/v1/core/avisos/leer-todos"] = "marcar leídos los avisos propios",
     };
 
+    /// <summary>Motivo del grupo de INV que pide un permiso de CORE (IT-676, DEC-265).</summary>
+    private const string DeCoreSinDependencia = "permiso de CORE (core.sucursal.administrar); INV no declara dependencia con core, DEC-155";
+
+    /// <summary>Motivo del grupo de POS que pide un permiso de CORE (IT-677, DEC-265): POS solo declara dependencia con ven.</summary>
+    private const string DeCoreSinDependenciaEnPos = "permiso de CORE (core.sucursal.administrar); POS no declara dependencia con core, DEC-155";
+
     /// <summary>
     /// Sucursal: escrituras toleradas por diseño (IT-675, DEC-265): el caso de uso decide el permiso según el dato o acepta uno u otro, así
     /// que la ruta no puede declarar uno solo. Si alguna llega a declarar permiso, la prueba falla para sacarla de aquí.
@@ -61,6 +67,16 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
         ["POST /api/v1/ter/terceros/{id:guid}/direcciones"] = "permiso dinámico: editar contacto o editar tercero",
         ["PUT /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
         ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
+        ["POST /api/v1/inv/traspasos/{id:guid}/cerrar"] = "uno u otro: recibir traspaso entre almacenes, autorizar traspaso hacia otra sucursal (IT-676)",
+        ["POST /api/v1/ven/precios/calcular"] = "uno u otro: ven.venta.crear o ven.cotizacion.crear (IT-677)",
+        // Permiso de otro módulo (IT-676, DEC-265): se podrán declarar si INV llega a depender de core; no son «uno u otro».
+        ["POST /api/v1/inv/almacenes"] = DeCoreSinDependencia,
+        ["PUT /api/v1/inv/almacenes/{id:guid}"] = DeCoreSinDependencia,
+        ["POST /api/v1/inv/ubicaciones"] = DeCoreSinDependencia,
+        ["PUT /api/v1/inv/ubicaciones/{id:guid}"] = DeCoreSinDependencia,
+        // Lo mismo en POS (IT-677): core.sucursal.administrar y POS solo depende de ven.
+        ["POST /api/v1/pos/cajas"] = DeCoreSinDependenciaEnPos,
+        ["PUT /api/v1/pos/cajas/{id:guid}"] = DeCoreSinDependenciaEnPos,
     };
 
     /// <summary>
@@ -68,21 +84,7 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
     /// reportaron al coordinador (IT-674) para que decida; la prueba las imprime en cada corrida y falla si aparece otra o si una ya
     /// declara permiso (para sacarla de aquí). No se inventó ningún permiso.
     /// </summary>
-    private static readonly string[] PendientesDePermisoEnLaRuta =
-    [
-        "POST /api/v1/inv/almacenes",
-        "PUT /api/v1/inv/almacenes/{id:guid}",
-        "POST /api/v1/inv/ubicaciones",
-        "PUT /api/v1/inv/ubicaciones/{id:guid}",
-        "POST /api/v1/inv/traspasos/{id:guid}/cerrar",
-        "POST /api/v1/ven/precios/calcular",
-        "POST /api/v1/ven/reglas-descuento",
-        "PUT /api/v1/ven/reglas-descuento/{id:guid}",
-        "POST /api/v1/pos/cajas",
-        "PUT /api/v1/pos/cajas/{id:guid}",
-        "POST /api/v1/pos/ventas-espera",
-        "DELETE /api/v1/pos/ventas-espera/{id:guid}",
-    ];
+    private static readonly string[] PendientesDePermisoEnLaRuta = [];
 
     /// <summary>
     /// Central: rutas que responden sin sesión del portal ni credencial de enlace, cada una con su motivo. Toda otra debe responder 401 o 403
