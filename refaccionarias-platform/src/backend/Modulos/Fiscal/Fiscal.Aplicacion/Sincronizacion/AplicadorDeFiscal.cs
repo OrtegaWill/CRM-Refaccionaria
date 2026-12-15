@@ -52,7 +52,7 @@ public sealed class AplicadorDeFiscal(ComandosSql sql) : IAplicadorDeEvento
             {
                 foreach (var (tabla, columna, tipo) in new[]
                 {
-                    ("fis_comprobante", "sustituye_a_id", Comprobante), ("fis_comprobante", "reintento_de_id", Comprobante), ("fis_comprobante_relacion", "relacionado_id", Comprobante),
+                    ("fis_comprobante", "id", Comprobante), ("fis_comprobante", "sustituye_a_id", Comprobante), ("fis_comprobante", "reintento_de_id", Comprobante), ("fis_comprobante_relacion", "relacionado_id", Comprobante),
                     ("fis_comprobante_documento", "documento_venta_id", Documento),
                 })
                 {
