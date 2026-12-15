@@ -71,7 +71,7 @@ public sealed class PortalPcsYOrdenesPruebas(MySqlDesechable mysql) : PruebaDeIn
             $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES ({Bin(OrganizacionB)}, 'Organización Ficticia', UTC_TIMESTAMP(3))",
             $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES ({Bin(EmpresaB)}, {Bin(OrganizacionB)}, 'Empresa Ficticia Uno', 'EMP1', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))",
             $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Bin(SucursalB)}, {Bin(EmpresaB)}, 'S1', 'Ajena Ficticia', UTC_TIMESTAMP(3))",
-            $"INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, creado_en) VALUES ({Bin(PcB)}, {Bin(EmpresaB)}, {Bin(SucursalB)}, 'caja-ajena', 'caja', 'activa', UTC_TIMESTAMP(3))",
+            $"INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en) VALUES ({Bin(PcB)}, {Bin(EmpresaB)}, {Bin(SucursalB)}, 'caja-ajena', 'caja', 'activa', 'clave-ficticia', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))",
             OrdenSql(OrdenB, OrganizacionB, EmpresaB, SucursalB, TiposDeOrden.SuspenderPc, PcB, "pendiente", "DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 DAY)"),
         })
         {
@@ -196,10 +196,12 @@ public sealed class PortalPcsYOrdenesPruebas(MySqlDesechable mysql) : PruebaDeIn
             Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (r.Estado, CodigoDeError(r)));
         }
 
-        // Gerente de su sucursal: suspende PCs (la misma orden pendiente, D3), pero no administra órdenes.
+        // Rol de la empresa con solo syn.dispositivo.administrar (que exige alcance de empresa, DEC-099): suspende PCs (la misma orden pendiente, D3),
+        // pero no administra órdenes.
         var gerente = await CuentaAsync(c, OrganizacionA, "gerente@ficticia.invalid", administra: false);
-        await AsignarAsync(c, gerente.UsuarioId, EmpresaA, "sucursal", S1, "syn.dispositivo.administrar");
+        await AsignarAsync(c, gerente.UsuarioId, EmpresaA, "empresa", EmpresaA, "syn.dispositivo.administrar");
         var otraVez = await gerente.Navegador.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/suspender");
+        Assert.True(otraVez.Estado == HttpStatusCode.Accepted, $"{(int)otraVez.Estado}: {otraVez.Cuerpo}");
         Assert.Equal((HttpStatusCode.Accepted, ordenAId), (otraVez.Estado, otraVez.Cuerpo.GetProperty("id").GetString()));
         Assert.Equal(HttpStatusCode.Forbidden, (await gerente.Navegador.EnviarAsync("DELETE", $"/ordenes/{ordenAId}")).Estado);
         Assert.Equal(2, await OrdenesEnCentralAsync(m));
@@ -227,9 +229,10 @@ public sealed class PortalPcsYOrdenesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         // Mutación 5: revocar sin segundo factor reciente no emite; suspender no lo pide.
         c.Reloj.Avanzar(TimeSpan.FromMinutes(11));
+        var sinFactor = await a.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/suspender");
+        Assert.True(sinFactor.Estado == HttpStatusCode.Accepted, $"{(int)sinFactor.Estado}: {sinFactor.Cuerpo}");
         Assert.Equal("portal.sesion.confirmar", CodigoDeError(await a.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/revocar")));
         Assert.Equal(0, await m.E.EnCentralAsync("SELECT COUNT(*) FROM syn_orden WHERE tipo = 'revocarPc'"));
-        Assert.Equal(HttpStatusCode.Accepted, (await a.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/suspender")).Estado);
         Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo = Totp.Calcular(dueno.Secreto, Totp.PasoDe(c.Reloj.Ahora)) })).Estado);
         var revocar = await a.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/revocar");
         Assert.Equal(HttpStatusCode.Accepted, revocar.Estado);

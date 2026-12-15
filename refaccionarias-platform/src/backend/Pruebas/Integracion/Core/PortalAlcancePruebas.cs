@@ -130,8 +130,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             + $"VALUES (UUID_TO_BIN('{RevisionB}'), UUID_TO_BIN('{EmpresaB}'), UUID_TO_BIN('{SucursalB}'), UUID_TO_BIN(UUID()), 1, 1, 'enRevision', 'error', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
         Assert.Equal([RevisionB.ToString()], Ids((await b.EnviarAsync("GET", "/revisiones")).Cuerpo));
         _ = await c.EjecutarSqlAsync(
-            "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{PcB}'), UUID_TO_BIN('{EmpresaB}'), UUID_TO_BIN('{SucursalB}'), 'caja-ajena', 'caja', 'activa', UTC_TIMESTAMP(3))");
+            "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en) "
+            + $"VALUES (UUID_TO_BIN('{PcB}'), UUID_TO_BIN('{EmpresaB}'), UUID_TO_BIN('{SucursalB}'), 'caja-ajena', 'caja', 'activa', 'clave-ficticia', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
         _ = await c.EjecutarSqlAsync(
             "INSERT INTO syn_orden (id, organizacion_id, empresa_id, sucursal_id, tipo, cuerpo, solicitada_por, vence_en, estado, creado_en) "
             + $"VALUES (UUID_TO_BIN('{OrdenB}'), UUID_TO_BIN('{OrganizacionB}'), UUID_TO_BIN('{EmpresaB}'), UUID_TO_BIN('{SucursalB}'), 'suspenderPc', "
