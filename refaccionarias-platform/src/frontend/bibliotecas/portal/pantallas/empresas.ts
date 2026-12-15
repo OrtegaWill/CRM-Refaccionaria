@@ -13,6 +13,7 @@ import {
   MENSAJE_SIN_PERMISO_LISTA,
 } from '../portal.mensajes';
 import { ESTILOS_PORTAL } from './estilos';
+import { enfocarPrimerError } from './foco';
 
 /** Al terminar una petición, enfoca el primer campo del formulario abierto. */
 export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
@@ -95,7 +96,7 @@ export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
           <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
         </ui-estado-vacio>
       } @else {
-        <ul class="lista">
+        <ul class="lista" aria-label="Empresas">
           @for (e of empresas(); track e.id) {
             <li class="fila" data-empresa>
               <div>
@@ -201,7 +202,10 @@ export class EmpresasDelPortal {
     if (!datos.zonaHoraria) faltan['zonaHoraria'] = 'Escribe la zona horaria (Región/Ciudad).';
     this.errores.set(faltan);
     this.errorForm.set(null);
-    if (Object.keys(faltan).length) return;
+    if (Object.keys(faltan).length) {
+      enfocarPrimerError(this.anfitrion);
+      return;
+    }
     this.guardando.set(true);
     const r =
       id === 'nueva'
@@ -216,6 +220,7 @@ export class EmpresasDelPortal {
     // Lo escrito se conserva siempre; un 409 de versión relee y toma la versión nueva para el siguiente intento.
     this.errores.set(r.error.campos ?? {});
     this.errorForm.set(r.error.mensaje);
+    enfocarPrimerError(this.anfitrion);
     if (r.error.codigo === CODIGO_VERSION_OBSOLETA) {
       await this.cargar();
       const nueva = this.empresas().find((e) => e.id === id);

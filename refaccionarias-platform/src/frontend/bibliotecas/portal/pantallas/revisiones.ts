@@ -135,7 +135,7 @@ interface Resolviendo {
           </button>
         </ui-estado-vacio>
       } @else {
-        <ul class="lista">
+        <ul class="lista" aria-label="Revisiones pendientes">
           @for (r of revisiones(); track r.id) {
             <li class="fila" data-revision>
               <h2>{{ nombre(r.sucursalId) }}</h2>
