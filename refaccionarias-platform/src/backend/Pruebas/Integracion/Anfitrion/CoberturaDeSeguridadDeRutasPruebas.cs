@@ -61,6 +61,7 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
         ["POST /api/v1/ter/terceros/{id:guid}/direcciones"] = "permiso dinámico: editar contacto o editar tercero",
         ["PUT /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
         ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = "permiso dinámico: editar contacto o editar tercero",
+        ["POST /api/v1/inv/traspasos/{id:guid}/cerrar"] = "uno u otro: recibir traspaso entre almacenes, autorizar traspaso hacia otra sucursal (IT-676)",
     };
 
     /// <summary>
@@ -74,7 +75,6 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
         "PUT /api/v1/inv/almacenes/{id:guid}",
         "POST /api/v1/inv/ubicaciones",
         "PUT /api/v1/inv/ubicaciones/{id:guid}",
-        "POST /api/v1/inv/traspasos/{id:guid}/cerrar",
         "POST /api/v1/ven/precios/calcular",
         "POST /api/v1/ven/reglas-descuento",
         "PUT /api/v1/ven/reglas-descuento/{id:guid}",
