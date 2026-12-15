@@ -100,22 +100,30 @@ public sealed class AlcanceDelPortal(ComandosSql sql, IRepositorioAsignaciones a
     public async Task<AlcanceResuelto> EnSucursalAsync(SesionDePortal sesion, Guid sucursalId, string permiso, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        if (sesion.EsOperador || !sesion.SucursalesPermitidas.Contains(sucursalId)
-            || await sql.EscalarAsync(
-                "SELECT s.empresa_id FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s AND e.organizacion_id = @o",
-                cancelacion, ("@s", sucursalId), ("@o", sesion.OrganizacionId)) is not Guid empresaId)
+        if (sesion.EsOperador || !sesion.SucursalesPermitidas.Contains(sucursalId))
         {
             return AlcanceResuelto.NoExiste;
         }
 
+        var filas = await sql.ListarAsync(
+            "SELECT s.empresa_id, s.nombre FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s AND e.organizacion_id = @o",
+            l => (EmpresaId: l.GetGuid(0), Nombre: l.GetString(1)), cancelacion, ("@s", sucursalId), ("@o", sesion.OrganizacionId));
+        if (filas.Count == 0)
+        {
+            return AlcanceResuelto.NoExiste;
+        }
+
+        var (empresaId, nombre) = filas[0];
         if (EnOrganizacion(sesion, permiso))
         {
-            return new AlcanceResuelto(AccesoDelPortal.Permitido, empresaId);
+            return new AlcanceResuelto(AccesoDelPortal.Permitido, empresaId, nombre);
         }
 
         var permisos = EvaluadorDePermisos.Evaluar(
             new UbicacionEvaluable(sucursalId, empresaId, sesion.OrganizacionId), await EvaluablesAsync(sesion.UsuarioId, cancelacion), administracion.ExigeAlcanceDeEmpresa);
-        return new AlcanceResuelto(permisos.Tiene(permiso) ? AccesoDelPortal.Permitido : AccesoDelPortal.SinPermiso, empresaId);
+        return permisos.Tiene(permiso)
+            ? new AlcanceResuelto(AccesoDelPortal.Permitido, empresaId, nombre)
+            : new AlcanceResuelto(AccesoDelPortal.SinPermiso, empresaId);
     }
 
     /// <summary>Una asignación de empresa o de organización cuyo rol es de esa empresa (las de sucursal solo la hacen visible por su sucursal).</summary>
