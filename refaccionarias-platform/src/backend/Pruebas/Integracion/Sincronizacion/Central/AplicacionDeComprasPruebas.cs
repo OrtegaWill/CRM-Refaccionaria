@@ -187,8 +187,14 @@ public sealed class AplicacionDeComprasPruebas(MySqlDesechable mysql) : PruebaDe
         // Cotizaciones: una vigente y otra descartada.
         object Cotizacion(string id, decimal costo) => new
         {
-            cotizacionId = id, proveedorId = c.Proveedor, requisicionId = requisicion, referenciaProveedor = "COT-659", fecha = "2026-12-01", vigenteHasta = "2099-01-01",
-            plazoEntregaDias = 3, lineas = new[] { new { lineaId = Nuevo(), conceptoId = c.Producto, cantidad = 8m, costoUnitario = costo, requisicionLineaId = linea } },
+            cotizacionId = id,
+            proveedorId = c.Proveedor,
+            requisicionId = requisicion,
+            referenciaProveedor = "COT-659",
+            fecha = "2026-12-01",
+            vigenteHasta = "2099-01-01",
+            plazoEntregaDias = 3,
+            lineas = new[] { new { lineaId = Nuevo(), conceptoId = c.Producto, cantidad = 8m, costoUnitario = costo, requisicionLineaId = linea } },
         };
         var cotizacion = Nuevo();
         Ok(await Post("/api/v1/com/cotizaciones-proveedor", Cotizacion(cotizacion, 100.37m)), HttpStatusCode.Created);
@@ -199,7 +205,11 @@ public sealed class AplicacionDeComprasPruebas(MySqlDesechable mysql) : PruebaDe
         // Orden: confirmada, enviada (nace su compra), recibida en parte y cerrada; otra cancelada en borrador.
         object Orden(string id) => new
         {
-            ordenId = id, proveedorId = c.Proveedor, cotizacionId = cotizacion, almacenId = c.Almacen, fechaEntregaEsperada = "2099-01-15",
+            ordenId = id,
+            proveedorId = c.Proveedor,
+            cotizacionId = cotizacion,
+            almacenId = c.Almacen,
+            fechaEntregaEsperada = "2099-01-15",
             lineas = new[] { new { lineaId = Nuevo(), conceptoId = c.Producto, cantidad = 8m, costoUnitario = 100.37m, requisicionLineaId = linea } },
         };
         var orden = Nuevo();
@@ -227,8 +237,15 @@ public sealed class AplicacionDeComprasPruebas(MySqlDesechable mysql) : PruebaDe
         // Documentos del proveedor: una factura cancelada y otra vigente sobre la recepción de la orden (5 × 100.37), y una nota de crédito por la devolución (2 × 100.37).
         object Documento(string id, string tipo, string folio, decimal subtotal, string origenTipo, string origen) => new
         {
-            documentoId = id, tipo, proveedorId = c.Proveedor, folioProveedor = folio, fechaDocumento = "2026-01-10", vence = tipo == "factura" ? "2026-02-09" : null, subtotal,
-            impuestos = 16.07m, origenes = new[] { new { tipo = origenTipo, id = origen } },
+            documentoId = id,
+            tipo,
+            proveedorId = c.Proveedor,
+            folioProveedor = folio,
+            fechaDocumento = "2026-01-10",
+            vence = tipo == "factura" ? "2026-02-09" : null,
+            subtotal,
+            impuestos = 16.07m,
+            origenes = new[] { new { tipo = origenTipo, id = origen } },
         };
         var primera = Nuevo();
         Ok(await Post("/api/v1/com/documentos-proveedor", Documento(primera, "factura", "F-6591", 501.85m, "com.recepcion", recepcionDeOrden.ToString())), HttpStatusCode.Created);
