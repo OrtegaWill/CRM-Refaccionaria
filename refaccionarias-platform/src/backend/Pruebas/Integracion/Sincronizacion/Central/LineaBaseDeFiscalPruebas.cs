@@ -212,9 +212,9 @@ public sealed class LineaBaseDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeIn
     public async Task AC_SYN_8_6_FIS_01_la_linea_base_viaja_en_orden_de_carga_sin_secretos_se_carga_igual_y_repetir_no_cambia_nada()
     {
         // 501 conceptos más: dos bloques de conceptos.
-        var muchos = "SET SESSION cte_max_recursion_depth = 5000; INSERT INTO fis_comprobante_concepto (id, empresa_id, sucursal_id, comprobante_id, numero, clave_producto, cantidad, clave_unidad, "
-            + "descripcion, valor_unitario, importe, descuento, base, objeto_impuesto, creado_en) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 496) "
-            + $"SELECT UUID_TO_BIN(CONCAT('00000000-0000-7000-8000-0000669', LPAD(HEX(i), 5, '0'))), {Fila(S1)}, {N(0x105)}, i + 1, '01010101', 1, 'H87', 'Ficticio', 0.01, 0.01, 0, 0.01, '02', {C} FROM n";
+        var muchos = "SET SESSION cte_max_recursion_depth = 5000; INSERT INTO fis_comprobante_concepto (id, empresa_id, sucursal_id, comprobante_id, numero, clave_producto, no_identificacion, cantidad, "
+            + "clave_unidad, descripcion, valor_unitario, importe, descuento, base, objeto_impuesto, creado_en) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 496) "
+            + $"SELECT UUID_TO_BIN(CONCAT('00000000-0000-7000-8000-0000669', LPAD(HEX(i), 5, '0'))), {Fila(S1)}, {N(0x105)}, i + 1, '01010101', 'FIS-666', 1, 'H87', 'Ficticio', 0.01, 0.01, 0, 0.01, '02', {C} FROM n";
         using var sucursal = await BaseAsync(Ventas(), Configuracion(V1), Comprobantes(), [muchos]);
         using var central = await BaseAsync(Ventas());
 
@@ -428,8 +428,8 @@ public sealed class LineaBaseDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeIn
             + $"(UUID_TO_BIN('{id}'), {comunes}, 'ingreso', 'timbrado', 'simulado', 'simulado', 'E6F-', '000666', '2026-11-30 10:15:00', 'America/Mexico_City', 'AAA010101AAA', "
             + "'EMPRESA INVENTADA', '601', '06600', 'BBB010101BBA', 'RECEPTOR INVENTADO', '601', '06600', 'G03', '01', 'PUE', 'MXN', 2084.16, 0, 333.47, 2417.63, "
             + $"UUID_TO_BIN('{certificado}'), '30001000000500000666', UUID_TO_BIN('{catalogo}'), '6660e000-0000-4000-8000-000000000666', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3), 2); "
-            + "INSERT INTO fis_comprobante_concepto (id, empresa_id, sucursal_id, comprobante_id, numero, clave_producto, cantidad, clave_unidad, descripcion, valor_unitario, importe, descuento, "
-            + $"base, objeto_impuesto, creado_en) VALUES (UUID_TO_BIN('{concepto}'), {comunes}, UUID_TO_BIN('{id}'), 1, '01010101', 1.5, 'H87', 'Pieza ficticia', 1389.44, 2084.16, 0, 2084.16, "
+            + "INSERT INTO fis_comprobante_concepto (id, empresa_id, sucursal_id, comprobante_id, numero, clave_producto, no_identificacion, cantidad, clave_unidad, descripcion, valor_unitario, importe, "
+            + $"descuento, base, objeto_impuesto, creado_en) VALUES (UUID_TO_BIN('{concepto}'), {comunes}, UUID_TO_BIN('{id}'), 1, '01010101', 'FIS-666', 1.5, 'H87', 'Pieza ficticia', 1389.44, 2084.16, 0, 2084.16, "
             + "'02', UTC_TIMESTAMP(3)); "
             + "INSERT INTO fis_comprobante_xml (id, empresa_id, sucursal_id, comprobante_id, tipo, numero, contenido, sha256, creado_en) VALUES "
             + $"(UUID_TO_BIN(UUID()), {comunes}, UUID_TO_BIN('{id}'), 'timbrado', 1, '<cfdi666/>', UNHEX(SHA2('<cfdi666/>', 256)), UTC_TIMESTAMP(3))");
