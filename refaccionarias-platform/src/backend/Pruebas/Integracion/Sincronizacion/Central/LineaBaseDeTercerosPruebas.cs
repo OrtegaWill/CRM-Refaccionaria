@@ -269,6 +269,66 @@ public sealed class LineaBaseDeTercerosPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal("ter.linea_base.formato_no_soportado", desconocida.Message);
     }
 
+    /// <summary>Carga y pide los totales en el mismo alcance, como el central al cerrar la línea base.</summary>
+    private static Task<TotalesDeModulo> CargarYContarAsync(EscenarioCore e, IEnumerable<BloqueDeLineaBase> bloques, ContextoDeCarga contexto) =>
+        e.EnOperacionAsync(async s =>
+        {
+            var exportador = s.GetServices<IExportadorDeLineaBase>().OfType<ExportadorDeLineaBaseDeTerceros>().Single();
+            TotalesDeModulo? totales = null;
+            _ = await s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
+                async ct =>
+                {
+                    foreach (var b in bloques)
+                    {
+                        await exportador.CargarAsync(b, contexto, ct);
+                    }
+
+                    totales = await exportador.TotalesAsync(contexto.SucursalId, DateOnly.MinValue, DateOnly.MaxValue, ct);
+                    return Resultado.Correcto();
+                },
+                CancellationToken.None);
+            return totales!;
+        });
+
+    private static string Publico(int n) =>
+        "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, es_publico_general, nombre_busqueda, creado_en) VALUES "
+        + $"({N(n)}, {Id(E1)}, 'fisica', 'Público en general', 1, 'publico en general', {C})";
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_265_dos_sucursales_de_la_empresa_por_linea_base_conservan_su_publico_y_su_clasificacion_con_su_id()
+    {
+        // Sucursal A: lo de siempre más su público. Sucursal B (S2, la misma empresa): su público y una clasificación con la misma clave C657, con un tercero que la usa.
+        using var a = await BaseAsync(TercerosDeLaEmpresa(), [Publico(0x2a1)]);
+        using var b = await BaseAsync([
+            Publico(0xb02),
+            $"INSERT INTO ter_clasificacion (id, empresa_id, clave, nombre, creado_en) VALUES ({N(0xb01)}, {Id(E1)}, 'C657', 'La de B', {C})",
+            Tercero(0xb03, E1, "Tercero de B", null, 0xb01),
+            $"INSERT INTO ter_tercero_rol (id, empresa_id, tercero_id, rol, desde, creado_en) VALUES ({N(0xb04)}, {Id(E1)}, {N(0xb02)}, 'cliente', {C}, {C})",
+        ]);
+        using var central = await BaseAsync();
+        var desdeB = await ExportarAsync(b);
+        var contextoB = Contexto with { SucursalId = Guid.Parse("00000000-0000-7000-8000-000657000006") };
+
+        var totalesA = await CargarYContarAsync(central, await ExportarAsync(a), Contexto);
+        var totalesB = await CargarYContarAsync(central, desdeB, contextoB);
+
+        // Los totales de cada una cuadran aunque el central ya guarde lo de la otra.
+        Assert.Equal((await TotalesAsync(a, DateOnly.MinValue, DateOnly.MaxValue)).Totales, totalesA.Totales);
+        Assert.Equal((await TotalesAsync(b, DateOnly.MinValue, DateOnly.MaxValue)).Totales, totalesB.Totales);
+
+        var sufijo = "C657~" + G(0xb01).Replace("-", string.Empty, StringComparison.Ordinal)[^12..];
+        Assert.Equal(1L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0x2a1)} AND es_publico_general = 1"));
+        Assert.Equal(1L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0xb02)} AND es_publico_general = 0"));
+        Assert.Equal("C657", await central.ConsultarEscalarAsync<string>($"SELECT clave FROM ter_clasificacion WHERE id = {N(0x101)}"));
+        Assert.Equal(sufijo, await central.ConsultarEscalarAsync<string>($"SELECT clave FROM ter_clasificacion WHERE id = {N(0xb01)}"));
+        Assert.Equal(1L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0xb03)} AND clasificacion_id = {N(0xb01)}"));
+
+        // Repetir la de B no cambia nada.
+        var foto = await FotoAsync(central);
+        Assert.Equal(totalesB.Totales, (await CargarYContarAsync(central, desdeB, contextoB)).Totales);
+        Assert.Equal(foto, await FotoAsync(central));
+    }
+
     [Fact(Timeout = 240_000)]
     public async Task SYN_002_8_10_los_totales_son_registros_por_tabla_y_detectan_un_tercero_que_falta()
     {

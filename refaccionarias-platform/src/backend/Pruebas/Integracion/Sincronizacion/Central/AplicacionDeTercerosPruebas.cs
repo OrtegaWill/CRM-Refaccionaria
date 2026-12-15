@@ -294,6 +294,57 @@ public sealed class AplicacionDeTercerosPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task DEC_265_dos_sucursales_de_la_empresa_por_eventos_conservan_su_publico_y_su_clasificacion_con_su_id()
+    {
+        using var o = await OperarAsync();
+        var e = o.E;
+
+        // Listar crea «público en general» en la sucursal, con su evento.
+        var admin = await e.UsuarioAsync("admin2");
+        Ok(await e.ObtenerAsync("/api/v1/ter/terceros", admin));
+        var sobres = await BandejaAsync(e);
+        var publicoA = sobres.Single(s => s.Tipo == "ter.tercero.creado" && JsonNode.Parse(s.Datos)!["esPublicoGeneral"]!.GetValue<bool>());
+        var altaDeAna = sobres.First(s => s.Tipo == "ter.tercero.creado" && Campo(s, "terceroId") == Guid.Parse(o.Ana));
+        await VaciarAsync(e);
+        await e.EjecutarAsync("DELETE FROM ter_tercero_rol WHERE empresa_id = UUID_TO_BIN('" + EscenarioDeSesion.EmpresaId + "'); DELETE FROM ter_tercero WHERE es_publico_general = 1");
+        foreach (var sobre in sobres)
+        {
+            await AplicadoAsync(e, sobre);
+        }
+
+        // La otra sucursal de la empresa: su propio «público en general» y una clasificación con la misma clave, cada uno con su identificador.
+        var (publicoB, terceroB, clasificacionB) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var deB = Con(publicoA, c => c["terceroId"] = publicoB.ToString()) with { SucursalId = EscenarioDeSesion.OtraSucursalId };
+        var conClasificacion = Con(altaDeAna, c =>
+        {
+            c["terceroId"] = terceroB.ToString();
+            c["identificadorFiscal"] = null;
+            c["contactos"] = new JsonArray();
+            c["clasificacionId"] = clasificacionB.ToString();
+            c["clasificacion"]!["clasificacionId"] = clasificacionB.ToString();
+        }) with { SucursalId = EscenarioDeSesion.OtraSucursalId };
+        await AplicadoAsync(e, deB);
+        await AplicadoAsync(e, conClasificacion);
+
+        // Los eventos posteriores de esas filas conservan lo mismo.
+        await AplicadoAsync(e, Con(deB, c => c["version"] = 2));
+        await AplicadoAsync(e, Con(conClasificacion, c =>
+        {
+            c["version"] = 2;
+            c["clasificacion"]!["version"] = 9;
+            c["clasificacion"]!["nombre"] = "Nombre posterior";
+        }));
+        await AplicadoAsync(e, deB);
+
+        var sufijo = "C657~" + clasificacionB.ToString("N")[^12..];
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", $"id = UUID_TO_BIN('{Campo(publicoA, "terceroId")}') AND es_publico_general = 1"));
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", $"id = UUID_TO_BIN('{publicoB}') AND es_publico_general = 0 AND version = 2"));
+        Assert.Equal(1, await e.ContarAsync("ter_clasificacion", $"id = UUID_TO_BIN('{o.Clasificacion}') AND clave = 'C657'"));
+        Assert.Equal(1, await e.ContarAsync("ter_clasificacion", $"id = UUID_TO_BIN('{clasificacionB}') AND clave = '{sufijo}' AND nombre = 'Nombre posterior' AND version = 9"));
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", $"id = UUID_TO_BIN('{terceroB}') AND clasificacion_id = UUID_TO_BIN('{clasificacionB}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task SYN_002_8_3_claves_tercero_y_unidad_con_sus_propietarios()
     {
         using var o = await OperarAsync();

@@ -34,7 +34,7 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
     private const string Auditoria = " creado_en:f creado_por:g dispositivo_id:g actualizado_en:f actualizado_por:g version:n";
 
     private static readonly Columna[] DelTercero = Columnas(
-        "tipo_persona:t nombre:t nombre_comercial:t identificador_fiscal:t clave_externa:t clasificacion_id:g estado:t bloqueado_ventas:b bloqueado_compras:b es_publico_general:b incompleto:b" + Auditoria);
+        "tipo_persona:t nombre:t nombre_comercial:t identificador_fiscal:t clave_externa:t clasificacion_id:g estado:t bloqueado_ventas:b bloqueado_compras:b incompleto:b" + Auditoria);
 
     private static readonly Columna[] DelContacto = Columnas(
         "nombre:t puesto:t telefono:t telefono_alterno:t correo:t preferencia_contacto:t es_principal:b consentimiento_comunicaciones:b consentimiento_en:f activo:b" + Auditoria);
@@ -189,7 +189,10 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
 
         if (escrita is null || Version(f) > escrita.Version)
         {
-            await EscribirAsync(tabla, columnas, f, id, escrita is not null, sobre.EmpresaId, ct);
+            // DEC-265: la misma clave con otro identificador (otra sucursal de la empresa) se guarda con un sufijo estable derivado del identificador.
+            var clave = f.GetProperty("clave").GetString() ?? throw new FormatException("clave");
+            clave = await ClavesDelCentral.SinChoqueAsync(sql, tabla, sobre.EmpresaId, id, clave, ct);
+            await EscribirAsync(tabla, [.. columnas.Where(x => x.Nombre != "clave")], f, id, escrita is not null, sobre.EmpresaId, ct, ("clave", clave));
         }
 
         return null;
@@ -253,8 +256,11 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
         var nombre = Valor(DelTercero.Single(x => x.Nombre == "nombre"), c) as string ?? throw new FormatException("nombre");
         var identificador = Valor(DelTercero.Single(x => x.Nombre == "identificador_fiscal"), c) as string;
         var clave = identificador is not null && !genericos.Any(g => g.EsGenerico(identificador)) ? identificador : null;
+        // DEC-265: si la empresa ya tiene otro «público en general» (el de otra sucursal), este se guarda como tercero común, también en sus eventos posteriores.
+        var publico = Valor(new Columna("es_publico_general", 'b'), c) is true && !await ClavesDelCentral.HayOtroPublicoAsync(sql, sobre.EmpresaId, id, ct);
         await EscribirAsync(
-            "ter_tercero", DelTercero, c, id, escrito is not null, sobre.EmpresaId, ct, ("nombre_busqueda", TextoDeBusqueda.Normalizar(nombre)), ("identificador_fiscal_clave", clave));
+            "ter_tercero", DelTercero, c, id, escrito is not null, sobre.EmpresaId, ct,
+            ("nombre_busqueda", TextoDeBusqueda.Normalizar(nombre)), ("identificador_fiscal_clave", clave), ("es_publico_general", publico));
 
         foreach (var (tabla, columnas, fila, hijo, existe) in hijos)
         {
@@ -377,4 +383,30 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
 
         return ResultadoDeAplicacion.Aplicado;
     }
+}
+
+/// <summary>
+/// Lo que el central resuelve al juntar las filas de varias sucursales de la misma empresa (DEC-265, IT-657): cada fila conserva su identificador, porque las ventas la
+/// referencian. Lo usan el aplicador y la línea base, así que las dos vías dan lo mismo.
+/// </summary>
+internal static class ClavesDelCentral
+{
+    private const int LargoDeClave = 50;
+
+    /// <summary>La clave tal cual o, si otra fila de la empresa ya la usa, con el sufijo <c>~</c> y los últimos 12 dígitos del identificador (estable: el mismo en cada evento).</summary>
+    public static async Task<string> SinChoqueAsync(ComandosSql sql, string tabla, Guid empresaId, Guid id, string clave, CancellationToken ct)
+    {
+        if (await sql.ContarAsync($"SELECT COUNT(*) FROM {tabla} WHERE empresa_id = @e AND clave = @c AND id <> @id FOR UPDATE", ct, ("@e", empresaId), ("@c", clave), ("@id", id)) == 0)
+        {
+            return clave;
+        }
+
+        var sufijo = "~" + id.ToString("N")[^12..];
+        return clave[..Math.Min(clave.Length, LargoDeClave - sufijo.Length)] + sufijo;
+    }
+
+    /// <summary>La empresa ya tiene otro «público en general». Lee con bloqueo por la llave única, para que dos sucursales a la vez no lo marquen las dos.</summary>
+    public static async Task<bool> HayOtroPublicoAsync(ComandosSql sql, Guid empresaId, Guid id, CancellationToken ct) =>
+        (await sql.ListarAsync(
+            "SELECT id FROM ter_tercero WHERE empresa_id = @e AND publico_general_clave = 1 FOR UPDATE", l => l.GetGuid(0), ct, ("@e", empresaId))).Any(otro => otro != id);
 }

@@ -105,9 +105,22 @@ public sealed class ExportadorDeLineaBaseDeTerceros(ComandosSql sql, ISucursales
                 }
             }
 
-            if (await YaEstaAsync(tabla, fila, contexto, cancelacion))
+            if (await YaEstaAsync(tabla, fila, contexto, cancelacion) is { } presente)
             {
+                Anotar(tabla, presente);
                 continue;
+            }
+
+            // DEC-265: lo que llega de otra sucursal de la empresa conserva su identificador; la clave repetida lleva sufijo y el segundo «público en general» queda como común.
+            if (tabla.Nombre is "ter_clasificacion" or "ter_tipo_unidad" && fila["clave"] is string clave && fila["id"] is Guid propio)
+            {
+                fila["clave"] = await ClavesDelCentral.SinChoqueAsync(sql, tabla.Nombre, contexto.EmpresaId, propio, clave, cancelacion);
+            }
+
+            if (tabla.Nombre == "ter_tercero" && fila["es_publico_general"] is long and not 0 && fila["id"] is Guid tercero
+                && await ClavesDelCentral.HayOtroPublicoAsync(sql, contexto.EmpresaId, tercero, cancelacion))
+            {
+                fila["es_publico_general"] = 0L;
             }
 
             try
@@ -120,7 +133,22 @@ public sealed class ExportadorDeLineaBaseDeTerceros(ComandosSql sql, ISucursales
             {
                 throw new InvalidOperationException("ter.linea_base.rechazada: una fila rompe una llave o una regla de " + tabla.Nombre + ".", ex);
             }
+
+            Anotar(tabla, (Guid)fila["id"]!);
         }
+    }
+
+    /// <summary>En el central, las filas de esta línea base que quedaron (insertadas o ya presentes), por tabla.</summary>
+    private readonly Dictionary<string, HashSet<Guid>> _cargadas = new(StringComparer.Ordinal);
+
+    private void Anotar(Tabla tabla, Guid id)
+    {
+        if (!_cargadas.TryGetValue(tabla.Nombre, out var ids))
+        {
+            _cargadas[tabla.Nombre] = ids = [];
+        }
+
+        _ = ids.Add(id);
     }
 
     /// <summary>
@@ -137,10 +165,29 @@ public sealed class ExportadorDeLineaBaseDeTerceros(ComandosSql sql, ISucursales
 
         foreach (var tabla in Tablas)
         {
-            totales["filas." + tabla.Nombre] = await sql.ContarAsync($"SELECT COUNT(*) FROM {tabla.Nombre} t WHERE t.empresa_id = @e", cancelacion, ("@e", sucursal.EmpresaId));
+            totales["filas." + tabla.Nombre] = _cargadas.Count == 0
+                ? await sql.ContarAsync($"SELECT COUNT(*) FROM {tabla.Nombre} t WHERE t.empresa_id = @e", cancelacion, ("@e", sucursal.EmpresaId))
+                : await CargadasAsync(tabla, sucursal.EmpresaId, cancelacion);
         }
 
         return new TotalesDeModulo(Modulo, totales);
+    }
+
+    /// <summary>
+    /// En el central, tras cargar: TER es de la empresa y el central guarda también lo de las otras sucursales, así que se cuentan, en la base, las filas de esta línea base (por
+    /// su identificador; un rol que ya estaba con otro identificador cuenta por él).
+    /// </summary>
+    private async Task<decimal> CargadasAsync(Tabla tabla, Guid empresaId, CancellationToken ct)
+    {
+        var total = 0L;
+        foreach (var lote in (_cargadas.GetValueOrDefault(tabla.Nombre) ?? []).Chunk(FilasPorBloque))
+        {
+            total += await sql.ContarAsync(
+                $"SELECT COUNT(*) FROM {tabla.Nombre} t WHERE t.empresa_id = @e AND t.id IN ({string.Join(", ", lote.Select((_, i) => "@i" + i.ToString(CultureInfo.InvariantCulture)))})",
+                ct, [("@e", empresaId), .. lote.Select((g, i) => ("@i" + i.ToString(CultureInfo.InvariantCulture), (object?)g))]);
+        }
+
+        return total;
     }
 
     /// <summary>El padre ya está cargado y es de la empresa: si no, lo que cuelga de él no entra.</summary>
@@ -159,20 +206,26 @@ public sealed class ExportadorDeLineaBaseDeTerceros(ComandosSql sql, ISucursales
     }
 
     /// <summary>
-    /// Si la fila ya está, por su identificador o por su llave natural. Mira todas las empresas a propósito: un identificador ajeno no se toca y rechaza el bloque. La llave
+    /// El identificador con que la fila ya está, por el suyo o por su llave natural; nulo si no está. Mira todas las empresas a propósito: un identificador ajeno no se toca y rechaza el bloque. La llave
     /// natural cuelga de un padre ya comprobado, así que solo puede ser de la empresa.
     /// </summary>
-    private async Task<bool> YaEstaAsync(Tabla tabla, Dictionary<string, object?> fila, ContextoDeCarga contexto, CancellationToken ct)
+    private async Task<Guid?> YaEstaAsync(Tabla tabla, Dictionary<string, object?> fila, ContextoDeCarga contexto, CancellationToken ct)
     {
         var filas = await sql.ListarAsync($"SELECT t.empresa_id FROM {tabla.Nombre} t WHERE t.id = @id", l => l.GetGuid(0), ct, ("@id", fila["id"]));
         if (filas.Count > 0)
         {
-            return filas[0] == contexto.EmpresaId ? true : throw Rechazo("un identificador ya es de otra empresa");
+            return filas[0] == contexto.EmpresaId ? (Guid)fila["id"]! : throw Rechazo("un identificador ya es de otra empresa");
         }
 
-        return tabla.Natural.Count > 0 && await sql.ContarAsync(
-            $"SELECT COUNT(*) FROM {tabla.Nombre} t WHERE t.empresa_id = @e AND " + string.Join(" AND ", tabla.Natural.Select(c => $"t.{c} = @{c}")),
-            ct, [("@e", contexto.EmpresaId), .. tabla.Natural.Select(c => ("@" + c, fila[c]))]) > 0;
+        if (tabla.Natural.Count == 0)
+        {
+            return null;
+        }
+
+        var natural = await sql.ListarAsync(
+                $"SELECT t.id FROM {tabla.Nombre} t WHERE t.empresa_id = @e AND " + string.Join(" AND ", tabla.Natural.Select(c => $"t.{c} = @{c}")) + " LIMIT 1",
+                l => l.GetGuid(0), ct, [("@e", contexto.EmpresaId), .. tabla.Natural.Select(c => ("@" + c, fila[c]))]);
+        return natural.Count == 0 ? null : natural[0];
     }
 
     private static (Tabla Tabla, List<Dictionary<string, object?>> Filas) Interpretar(string contenido)

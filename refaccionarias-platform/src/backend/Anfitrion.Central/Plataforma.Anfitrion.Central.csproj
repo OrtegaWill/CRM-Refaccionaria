@@ -26,6 +26,7 @@
     <ProjectReference Include="../Modulos/Reportes/Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Crm/Crm.Contratos/Plataforma.Crm.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Fiscal/Fiscal.Contratos/Plataforma.Fiscal.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Fiscal/Fiscal.Aplicacion/Plataforma.Fiscal.Aplicacion.csproj" />
     <ProjectReference Include="../Modulos/Taller/Taller.Contratos/Plataforma.Taller.Contratos.csproj" />
   </ItemGroup>
 </Project>
