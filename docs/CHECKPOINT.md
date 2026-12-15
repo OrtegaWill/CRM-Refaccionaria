@@ -1532,3 +1532,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 06:00: IT-663 revisada (PASA). 486 y 487 en Windows. En curso 664. Cadena por subir: 656, 657, 658, 659, 660, 661, 662, 663, 665.
 - 07:00: IT-664 revisada (PASA), DEC-276. Abiertos 487 y 488. Cadena local por subir: 656, 658-665.
 - 08:00: IT-667 detenida (hallazgos en pendientes). En curso 666 y 668.
+- 09:00: IT-666 y IT-668 revisadas (PASA). Fusionado 487 si consta MERGED; abierto 488. Cadena local por subir: 656, 658-666, 668.
