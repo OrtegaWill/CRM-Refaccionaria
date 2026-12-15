@@ -1521,3 +1521,5 @@ Reglas y criterios que deben conservarse al retomar:
 - 19:00: IT-657 revisada (PASA, ciclo 2); PR al fusionar 483. Pendiente anotado: clientes repetidos entre sucursales.
 - 20:00: IT-656 revisada (PASA). Cadena local por subir: 654 (al fusionar 484), 656 (tras 654); 655, 657 (al fusionar 483). En curso 658.
 - 21:00: 484 a Windows. mysql-pruebas al 76%: reiniciarlo cuando no haya pruebas corriendo (mysql-pruebas.sh detener y arrancar).
+- 22:00: IT-658 revisada (PASA). En curso 659 y 660 (apiladas sobre 658).
+- 23:00: IT-660 revisada (PASA). DEC-273 registrada. En curso 659.
