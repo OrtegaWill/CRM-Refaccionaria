@@ -24,6 +24,16 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 - `ter.tercero.creado` y `.actualizado`: el registro completo con roles, contactos, direcciones, condiciones y `versionAnterior`. Cada cambio de un hijo (contacto, dirección, condiciones) publica `.actualizado` del tercero.
 - `ter.unidad.creada`, `.actualizada` y `ter.unidad.propietario_cambiado`: la unidad con sus vigencias de propietario.
 - Es el único maestro que viaja en ambos sentidos. Ninguna de estas tablas guarda secretos.
+- D2 (IT-657): la foto del tercero lleva además `clasificacion` (la fila, o `null`) y la de la unidad `tipoUnidad`: no tienen evento propio. Campo opcional, sin subir la versión del evento.
+- `ter.unidad.propietario_cambiado` es un aviso: las vigencias viajan en el `.creada` o `.actualizada` de la misma operación.
+
+## En el central (IT-657, SPEC-SYN-002 §8.3 y §8.6; `Terceros.Aplicacion/Sincronizacion`)
+- `TercerosModulo.RegistrarParaElCentral` (también la llama la sucursal): `AplicadorDeTerceros` y `ExportadorDeLineaBaseDeTerceros` (módulo `ter`). `AnfitrionCentral` la llama.
+- Aplicador: gana la versión mayor del tercero o de la unidad; la foto que gana reescribe hijos por su id (contactos, direcciones, condiciones, vigencias) y los roles (quita los que faltan; los nuevos con id del central y `desde` = hora del evento). Calcula `nombre_busqueda` e `identificador_fiscal_clave` (con `IIdentificadoresGenericos`; **en el central FIS no está cargado**, así que un RFC genérico repetido va a revisión). Clasificación o tipo que falta: se escribe desde la foto o `Falta`. Propietario que falta: `Falta(ter.tercero)`. Fila ajena: `OtraEmpresa`. Llave de negocio repetida con otro id (fiscal, clave, público en general): `Error` (revisión, D1). Usuario o moneda que falta (FK): `Falta(ter.referencia)`.
+- Orden dentro de la foto: el contacto que deja de ser principal antes que el nuevo; la vigencia que se cierra antes que la nueva.
+- Claves: `ter.tercero`; `ter.unidad` más los terceros propietarios.
+- Línea base: por empresa (sin `sucursal_id`), en orden clasificación → tercero → rol (natural: tercero y rol) → contacto → dirección → condiciones (natural: tercero) → tipo → unidad → propietario. Solo inserta lo que falta. Totales: `filas.<tabla>` del historial; por día, vacío.
+- Pruebas: `Pruebas/Integracion/Sincronizacion/Central/{AplicacionDeTercerosPruebas,LineaBaseDeTercerosPruebas}`.
 
 ## Importación
 - `PlanificadorDeImportacion` valida y decide sin escribir; `AplicadorDeImportacion` escribe con bitácora y un evento por tercero; `ImportarTerceros` orquesta (inmediata hasta `Plataforma:Terceros:FilasInmediatas`, 5000; más, en cola). El archivo se borra al terminar.
