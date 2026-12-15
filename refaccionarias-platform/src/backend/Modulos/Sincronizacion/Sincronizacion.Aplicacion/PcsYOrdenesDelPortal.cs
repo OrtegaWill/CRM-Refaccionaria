@@ -22,9 +22,9 @@ public sealed class ConsultarPcsYOrdenes(IConexionOperacion operacion, IReloj re
 {
     private const int Tope = 500;
 
-    /// <summary>Lo que se muestra como estado: una pendiente con su hora pasada es <c>vencida</c>, salvo <c>suspenderVenta</c> con su emergencia abierta (IT-597 D1).</summary>
+    /// <summary>Lo que se muestra como estado: una pendiente con su hora pasada es <c>vencida</c>, salvo <c>suspenderVenta</c> con su emergencia abierta (IT-597 D1) y <c>reanudarVenta</c>, que no vence (IT-683).</summary>
     private const string EstadoVisible =
-        "CASE WHEN o.estado = 'pendiente' AND o.vence_en <= @ahora AND NOT (o.tipo = 'suspenderVenta' AND EXISTS (SELECT 1 FROM syn_emergencia m "
+        "CASE WHEN o.estado = 'pendiente' AND o.vence_en <= @ahora AND o.tipo <> 'reanudarVenta' AND NOT (o.tipo = 'suspenderVenta' AND EXISTS (SELECT 1 FROM syn_emergencia m "
         + "WHERE m.orden_id = o.id AND m.estado IN ('emergencia', 'conciliando'))) THEN 'vencida' ELSE o.estado END";
 
     private const string ColumnasDeOrden =
@@ -176,7 +176,7 @@ public sealed class CancelarOrden(IConexionOperacion operacion, IReloj reloj)
                 }
 
                 var orden = filas[0];
-                if (orden.Tipo == TiposDeOrden.SuspenderVenta || orden.Estado != EstadosDeOrden.Pendiente || orden.Entregada || orden.VenceEn <= ahora)
+                if (orden.Tipo == TiposDeOrden.SuspenderVenta || TiposDeOrden.NuncaVence(orden.Tipo) || orden.Estado != EstadosDeOrden.Pendiente || orden.Entregada || orden.VenceEn <= ahora)
                 {
                     return Resultado.Fallo<OrdenDelPortalDto>(ErroresSincronizacion.OrdenNoCancelable());
                 }
