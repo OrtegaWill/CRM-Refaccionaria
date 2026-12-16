@@ -31,7 +31,7 @@ public sealed record ComprobacionDeLicenciaDto(long Numero, Guid Organizacion, D
 /// <summary>
 /// Consulta de la licencia de la organización de la sesión (SPEC-SYN-004 §8; IT-599, puntos 4 a 6). Lee el reloj y guarda el tiempo (por eso corre en una
 /// transacción), vuelve a verificar los archivos guardados y calcula cada derecho con la fecha efectiva. El uso de PCs lo cuenta SYN por
-/// <see cref="IConteoDePcs"/>; sucursales y usuarios, CORE.
+/// <see cref="IConteoDePcs"/>; sucursales y usuarios, CORE. Qué cuenta cada código lo define <see cref="ConteoDeLicencia"/>, el mismo de las altas (IT-685).
 /// </summary>
 public sealed class ConsultarLicencia(
     IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IRelojMonotonico monotonico, IOptions<OpcionesDeLicencia> opciones,
@@ -128,6 +128,7 @@ public sealed class ConsultarLicencia(
     private async Task<LicenciaDto> ArmarAsync(Guid organizacion, TimeZoneInfo zona, TiempoGuardado tiempo, LicenciaVigente vigente, CancellationToken ct)
     {
         var hoy = Hoy(tiempo.Tiempo, zona, reloj.Ahora);
+        var conteo = new ConteoDeLicencia(sql, conteosDePcs);
         var efectivos = new DerechosEfectivos(vigente.Actual, Math.Max(Opciones.DiasDeAviso, 0), await RequiereAsync(sql, ct), vigente.Anterior);
         var avisos = new List<AvisoDeLicenciaDto>();
         var derechos = new List<DerechoDto>();
@@ -135,7 +136,7 @@ public sealed class ConsultarLicencia(
         var sufijo = string.IsNullOrWhiteSpace(contacto) ? string.Empty : " " + contacto;
         foreach (var (derecho, estado) in efectivos.Estados(hoy))
         {
-            derechos.Add(Dto(derecho, estado, derecho.Tipo == TipoDeDerecho.Limite ? await UsadoAsync(organizacion, derecho.Codigo, derecho.Alcance, ct) : null));
+            derechos.Add(Dto(derecho, estado, derecho.Tipo == TipoDeDerecho.Limite ? await conteo.UsadoAsync(organizacion, derecho.Codigo, derecho.Alcance, null, ct) : null));
             var hasta = derecho.Hasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             switch (estado)
             {
@@ -175,51 +176,5 @@ public sealed class ConsultarLicencia(
             t.FechaEfectiva(zona), t.UltimaHoraConfiable, t.MayorHoraVista, t.DiasEfectivos, t.RelojDudoso);
         return new LicenciaDto(
             vigente.Actual is null ? "sin_licencia" : "activa", vigente.Actual?.Numero, organizacion, derechos, avisos, relojDto, contacto);
-    }
-
-    // Lo que cuenta cada código (§5.3), siempre dentro de la organización de la sesión. Un código que no se cuenta: nulo.
-    private async Task<int?> UsadoAsync(Guid organizacion, string codigo, AlcanceDeDerecho alcance, CancellationToken ct)
-    {
-        switch (codigo)
-        {
-            case "pcs":
-                return conteosDePcs.FirstOrDefault() is { } conteo ? await conteo.ContarAsync(await SucursalesAsync(organizacion, alcance, soloActivas: false, ct), ct) : null;
-            case "sucursales":
-                return (await SucursalesAsync(organizacion, alcance, soloActivas: true, ct)).Count;
-            case "usuarios":
-                var (condicion, id) = alcance.Nivel switch
-                {
-                    NivelDeAlcance.Organizacion => ("1 = 1", alcance.Id),
-                    NivelDeAlcance.Empresa =>
-                        ("(a.tipo_alcance = 'organizacion' OR (a.tipo_alcance = 'empresa' AND a.alcance_id = @id) OR (a.tipo_alcance = 'sucursal' AND a.alcance_id IN "
-                        + "(SELECT s.id FROM core_sucursal s WHERE s.empresa_id = @id)))", alcance.Id),
-                    _ => ("(a.tipo_alcance = 'organizacion' OR (a.tipo_alcance = 'sucursal' AND a.alcance_id = @id) OR (a.tipo_alcance = 'empresa' AND a.alcance_id = "
-                        + "(SELECT s.empresa_id FROM core_sucursal s WHERE s.id = @id)))", alcance.Id),
-                };
-                if (alcance.Nivel == NivelDeAlcance.Organizacion && alcance.Id != organizacion)
-                {
-                    return 0;
-                }
-
-                return (int)await sql.ContarAsync(
-                    "SELECT COUNT(DISTINCT u.id) FROM core_usuario u JOIN core_asignacion_rol a ON a.usuario_id = u.id "
-                    + $"WHERE u.organizacion_id = @o AND u.estado <> 'desactivado' AND {condicion}", ct, ("@o", organizacion), ("@id", id));
-            default:
-                return null;
-        }
-    }
-
-    private async Task<IReadOnlyList<Guid>> SucursalesAsync(Guid organizacion, AlcanceDeDerecho alcance, bool soloActivas, CancellationToken ct)
-    {
-        var filtro = alcance.Nivel switch
-        {
-            NivelDeAlcance.Organizacion => "e.organizacion_id = @id",
-            NivelDeAlcance.Empresa => "s.empresa_id = @id",
-            _ => "s.id = @id",
-        };
-        return await sql.ListarAsync(
-            $"SELECT s.id FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE e.organizacion_id = @o AND {filtro}"
-            + (soloActivas ? " AND s.estado = 'activa'" : string.Empty),
-            l => l.GetGuid(0), ct, ("@o", organizacion), ("@id", alcance.Id));
     }
 }

@@ -140,6 +140,10 @@ public sealed class CoreModulo : IModulo
         servicios.TryAddSingleton<IRelojMonotonico, RelojMonotonicoDelProceso>();
         servicios.AddScoped<InstalarLicencia>();
         servicios.AddScoped<ConsultarLicencia>();
+
+        // Topes en las altas y módulos contratados (SPEC-SYN-004 §8, IT-685): solo las altas y la habilitación de módulos lo llaman.
+        servicios.AddScoped<TopesDeLicencia>();
+        servicios.AddScoped<ILicencias>(proveedor => proveedor.GetRequiredService<TopesDeLicencia>());
         servicios.AddHostedService<TareaDeRelojDeLicencia>();
 
         // Modo emergencia B (IT-609, SPEC-SYN-005 §9): credencial de emergencia y sesión de emergencia en el central. La PC y la emergencia abierta las da SYN
