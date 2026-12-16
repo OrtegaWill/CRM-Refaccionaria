@@ -336,12 +336,23 @@ public sealed class AdministrarPreciosDeSucursal(
     /// IT-607), juzgados con <see cref="ReglasDePrecioDeSucursal"/> igual que al resolver. Cuatro consultas, cualquiera que sea el número de precios: los precios con
     /// la categoría de su concepto, las políticas de la empresa y los precios de la empresa de esas llaves vigentes desde hoy. Orden: código del concepto, inicio, id.
     /// </summary>
-    public async Task<PaginaDeDatos<PrecioFueraDePoliticaDto>> FueraDePoliticaAsync(SesionActual sesion, ParametrosDePagina pagina, CancellationToken cancelacion)
+    public Task<PaginaDeDatos<PrecioFueraDePoliticaDto>> FueraDePoliticaAsync(SesionActual sesion, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
+        return FueraDePoliticaAsync(sql, sesion.EmpresaId, sesion.SucursalId, reloj.Ahora, pagina, cancelacion);
+    }
+
+    /// <summary>
+    /// La regla única de «fuera de política» (IT-703): la usan la ruta de la sucursal (empresa y sucursal de la sesión) y la del portal (la sucursal ya cruzada
+    /// con el alcance de la sesión del portal). Solo lee; toda consulta filtra por <paramref name="empresaId"/> y, los precios, por <paramref name="sucursalId"/>.
+    /// </summary>
+    internal static async Task<PaginaDeDatos<PrecioFueraDePoliticaDto>> FueraDePoliticaAsync(
+        ComandosSql sql, Guid empresaId, Guid sucursalId, DateTimeOffset ahora, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(pagina);
-        var ahora = Utiles.Truncar(reloj.Ahora);
-        var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@ahora", ahora) };
+        ahora = Utiles.Truncar(ahora);
+        var p = new (string, object?)[] { ("@e", empresaId), ("@s", sucursalId), ("@ahora", ahora) };
         const string Vigentes = "ps.empresa_id = @e AND ps.sucursal_id = @s AND ps.estado = 'activo' AND (ps.vigente_hasta IS NULL OR ps.vigente_hasta > @ahora)";
 
         var precios = await sql.ListarAsync(
