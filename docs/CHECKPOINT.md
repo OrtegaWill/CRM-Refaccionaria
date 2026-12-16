@@ -1554,3 +1554,8 @@ Reglas y criterios que deben conservarse al retomar:
 
 ### 2026-12-15 21:04 · Orden de Ortega: máxima capacidad hasta las 08:00
 Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por medición: carga ≤6 y ≥2 GB disponibles). En curso: IT-688 (versiones y diferencias), IT-690 (historial de accesos), PR 516, 519, 520, 521, 523. Fichas de administración de PCs (IT-691–700) y política de precios (IT-701–710) en redacción. Los archivos compartidos (PortalAlcancePruebas.cs, catalogo-api.md, CoreModulo.cs) se editan al final de cada ficha, tras traer main.
+
+## 2026-12-15 23:30 — control horario (coordinador refac3)
+- Fusionados desde las 21:04: 515, 514, 516–523. Abiertos en borrador: 524 (IT-696), 525 (IT-697), 526 (IT-688, ya listo, CI en curso), 527 (IT-706), 528 (IT-691, revisión PASA), 529 (IT-708, revisión PASA; CI roja por importar `@ui/pesados`: corrigiendo), 530 (IT-690, revisión PASA).
+- En programación: IT-692 y IT-693 (apiladas sobre iter/IT-691), IT-702, IT-703. Siguientes: IT-694, IT-695, IT-698, IT-701, IT-704, IT-705, IT-707, IT-709.
+- Carga alta (22) por pruebas en paralelo: no se lanzan más hasta que baje. Corridas programadas: recorridos y backend en verde.
