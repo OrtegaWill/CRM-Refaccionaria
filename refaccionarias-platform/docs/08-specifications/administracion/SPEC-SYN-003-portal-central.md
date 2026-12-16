@@ -22,7 +22,7 @@ Que el dueño vea y administre todas sus sucursales desde cualquier lugar, con d
 - catálogo, precios y configuración centrales, con borrador y publicación;
 - existencia en red;
 - estado de las sucursales, cola de revisión y órdenes a una sucursal;
-- PCs de cada sucursal: consultar, suspender y revocar;
+- PCs de cada sucursal: consultar, dar de alta (con su código de activación), otro código, renombrar, reasignar de caja, suspender, reactivar, revocar y ver su historial (DEC-280, DEC-281);
 - auditoría, aislamiento entre organizaciones y operación del servidor.
 
 **No incluye:**
@@ -50,7 +50,7 @@ Que el dueño vea y administre todas sus sucursales desde cualquier lugar, con d
 | **Dueño o administrador de la organización** | Todas sus empresas | Todo lo de su organización |
 | **Administrador de empresa** | Su empresa | Catálogo, precios, configuración y usuarios de su empresa |
 | **Dirección (consulta)** | Lo de su alcance | Solo consulta y exporta |
-| **Gerente de sucursal** | Su sucursal y la existencia en red | Consulta; suspende PCs de su sucursal |
+| **Gerente de sucursal** | Su sucursal y la existencia en red | Consulta; suspende PCs de su sucursal. En política de precios solo consulta (§7.3). Si además da de alta, reactiva o reasigna PCs: dato pendiente (O1) |
 | **Contador externo** (duda N5) | Lo fiscal y las ventas de una empresa | Solo consulta y exporta |
 
 Los roles y el alcance (organización, empresa o sucursal) son los que ya existen (`permisos.md` §1). Un cajero o un vendedor **no tiene acceso al portal** si nadie se lo da de forma expresa.
@@ -87,12 +87,13 @@ Ruta base `/api/v1/portal`. Existe solo en el anfitrión central. Convenciones d
 | Organizaciones | `GET`, `POST /organizaciones`; `POST /{id}/suspender`, `/reactivar` | `core.plataforma.administrar` |
 | Empresas y sucursales | `GET`, `POST`, `PUT /empresas`, `/sucursales`; `POST /sucursales/{id}/codigo-enlace` `{ modo }`; `POST /sucursales/{id}/suspender-enlace`, `/revocar-enlace` | `core.sucursal.administrar`, `syn.enlace.administrar` |
 | Estado de sucursales | `GET /sucursales/estado`; `GET /sucursales/{id}/estado` | `syn.estado.consultar` |
-| PCs | `GET /sucursales/{id}/pcs`; `POST /pcs/{id}/suspender`, `/revocar` → 202 con la orden | `syn.dispositivo.administrar` |
+| PCs | `GET /sucursales/{id}/pcs`; `POST /pcs/{id}/suspender`, `/revocar` → 202 con la orden. Administración completa en «PCs desde el portal» (abajo) | `syn.dispositivo.administrar` |
 | Órdenes | `GET /ordenes?sucursalId&estado`; `DELETE /ordenes/{id}` mientras no se entregue | `syn.enlace.administrar` |
 | Revisión | `GET /revisiones?sucursalId&motivo`; `POST /{id}/reintentar`, `/resolver` `{ resolucion, nota }` | `syn.revision.resolver` |
 | Altas urgentes | `GET /cat/altas-urgentes`; `POST /cat/altas-urgentes/{id}/adoptar` (corrige nombre, categoría o precio); `POST /cat/altas-urgentes/{id}/unir` `{ sustitutoId, nota }` | `syn.revision.resolver` |
 | Datos centrales | Las rutas de CAT, VEN (descuentos) y CORE que ya existen, sobre el borrador | Los mismos permisos de cada módulo |
-| Publicar | `GET /versiones?ambito`; `GET /versiones/borrador/diferencias`; `POST /versiones` `{ ambito, nota, huellaDelBorrador }`; `POST /versiones/{n}/restaurar`; `GET /versiones/{n}/sucursales` | `syn.version.publicar` |
+| Publicar | `GET /versiones?ambito`; `GET /versiones/borrador/diferencias?ambito&empresaId`; `POST /versiones` `{ ambito, nota, huellaDelBorrador }`; `POST /versiones/{n}/restaurar` `{ nota }`; `GET /versiones/{n}/sucursales` | `syn.version.publicar` con alcance de empresa; los dos GET de versiones también con `syn.estado.consultar`. Publicar y restaurar piden repetir el segundo factor (§8.3) |
+| Política de precios | `GET`, `PUT /cat/politicas-precio-sucursal?empresaId` (con `version` por registro, 409); `GET /cat/precios-sucursal?empresaId&sucursalId[&fueraDePolitica]` (solo lectura) | `cat.precio.administrar` con alcance de empresa (editar); `cat.precio.consultar` (leer) |
 | Existencia en red | `GET /existencias?q&conceptoId&sucursalId` | `inv.existencia.consultar` |
 | Tableros y reportes | `GET /tableros/{tablero}`; `GET /rep/{reporte}?empresaId&sucursalIds&desde&hasta`; exportación igual que SPEC-REP-001 | El del reporte |
 | Auditoría | `GET /auditoria?desde&hasta&usuarioId&accion&sucursalId` | `core.bitacora.consultar` |
@@ -104,6 +105,26 @@ Ruta base `/api/v1/portal`. Existe solo en el anfitrión central. Convenciones d
 - Una orden a la sucursal responde **202**: se cumple cuando la sucursal llame. La pantalla lo dice: «pendiente de que la sucursal se conecte».
 - Costos y márgenes se omiten sin `cat.costo.consultar`.
 - Publicar con una `huellaDelBorrador` vieja responde 409: alguien cambió algo después de que se revisó.
+
+**PCs desde el portal (DEC-280, DEC-281, DEC-283).** Todas las rutas cuelgan de la base `/api/v1/portal`, responden **202** con la orden (SPEC-SYN-002 §10), toman el alcance de la sesión y devuelven 404 `core.no_existe` para lo ajeno. Todas piden `syn.dispositivo.administrar`.
+
+| Capacidad | Ruta | Segundo factor repetido |
+|---|---|---|
+| Alta | `POST /sucursales/{id}/pcs` `{ nombre, tipo }` → 202 `{ dispositivoId, codigo, venceEn, orden }` | Sí (crea una credencial) |
+| Otro código | `POST /pcs/{id}/codigo` → 202 igual | Sí |
+| Renombrar | `POST /pcs/{id}/renombrar` `{ nombre }` | No |
+| Reasignar caja | `POST /pcs/{id}/reasignar` `{ cajaId\|null }`; `GET /sucursales/{id}/cajas` (copia de `pos_caja`) | No |
+| Reactivar | `POST /pcs/{id}/reactivar` | Sí (DEC-280) |
+| Historial | `GET /pcs/{id}/historial?antesDe&tamano` (cursor fecha e id; tamaño máximo 200; `no-store`) | No |
+
+- **El código se genera en el central** con generador criptográfico, se muestra **una sola vez** y a la sucursal solo viaja su SHA-256. La respuesta lleva `no-store`; ningún registro del central escribe cuerpos de petición o respuesta. La caja **no** se asigna en el alta: POS exige una PC activa, y se asigna con «reasignar» cuando la PC ya está activa.
+- **Errores en el central** (comprobación previa sobre la copia; la sucursal tiene la última palabra): 409 `syn.dispositivo.transicion_invalida`; 422 `syn.dispositivo.nombre_repetido` (cuenta también las altas y renombres pendientes); 422 `syn.dispositivo.tipo_no_valido`; 409 si el enlace no está activo; 403 `portal.sesion.confirmar`; 409 `syn.pc.alta_repetida` (abajo). La sucursal puede rechazar además con `core.licencia.tope_alcanzado`, `codigo_repetido` o `pos.caja.dispositivo_ya_asignado`; la pantalla muestra un mensaje por código.
+- **Idempotencia.** Se reutiliza una orden pendiente igual solo si es la última pendiente de esa PC. Un `renombrarPc` o `reasignarPc` nuevo cancela el anterior que aún no se entregó. En la sucursal, la orden se inserta una sola vez por su id y la PC tiene el id fijado por el central. **En el alta no se guarda la respuesta** (contiene el código): repetir la misma clave de idempotencia responde 409 `syn.pc.alta_repetida` con el `dispositivoId`, sin el código, y la pantalla ofrece «Generar otro código».
+- **Bitácora.** En el central: emitir, cancelar y resultado, con quién lo pidió. En la sucursal: `orden_central` con quién la pidió y **sin el resumen**.
+- **Vencimiento.** `altaPc` y «otro código» vencen a los 15 minutos de generarse (orden y código a la vez); las demás órdenes, a las 24 horas (§9).
+- **Sucursal desconectada.** La pantalla dice «pendiente de que la sucursal se conecte» y la hora de su última llamada. En el alta, si la sucursal está «Sin conexión», avisa **antes** de generar: «el código vence a las HH:MM; si la sucursal no se conecta antes, habrá que generar otro». Una orden vencida se muestra como tal, con «Generar otro código». El alta local y `codigo-primera-pc` siguen existiendo para una sucursal sin enlace.
+- **Historial de accesos.** Viaja un evento nuevo de CORE, `core.sesion.registrada` v1 (`sesionId`, `sucursalId`, `dispositivoId`, `usuarioId` o nulo, `resultado` iniciada, cerrada o rechazada, `motivo`, `ocurrio`), en la misma transacción que escribe `core_sesion`, sin nombre de acceso tecleado, dirección, navegador ni datos de token; el rechazo por PC no activa conserva `dispositivoId` y sucursal. El 403 de una PC suspendida o revocada viaja agregado por PC y por hora como `syn.pc.rechazada` v1 (`dispositivoId`, `motivo`, `primera`, `ultima`, `cuantas`). Las renovaciones no viajan. El ciclo de vida de la PC sale de las órdenes y de `syn.pc.actualizada`. En el central, tabla de solo inserción, única por id de evento, que CORE expone por un contrato y SYN compone sin leer tablas ajenas.
+- **Datos pendientes (solo Ortega):** quién puede dar de alta, reactivar y reasignar (O1); si con enlace activo la sucursal deja de poder hacerlo (409 `syn.dato.lo_administra_el_central`) o conviven ambos lados (O2); cuánto tiempo guarda el central el historial (O3; no se purga mientras tanto, como SPEC-CORE-001 A3); quién ve el historial con nombres de personas (O4).
 
 **Errores propios:** 401 `portal.sesion.requerida`; 401 `portal.acceso.no_valido` (uniforme: correo, contraseña o cuenta inexistente); 403 `portal.segundo_factor.requerido`; 403 `portal.sesion.confirmar` (la acción pide repetir el segundo factor); 429 `portal.acceso.espera` con `Retry-After`; 409 `syn.version.borrador_cambio`; 422 `syn.version.no_publicable` con la lista de faltantes.
 
@@ -131,10 +152,13 @@ Las fórmulas son las de SPEC-REP-001 §5: el portal **no inventa otra definici�
 - Los comparativos salen de `rep_resumen_diario`, que se recalcula para el día afectado cuando llega un evento atrasado. Los detalles salen de las tablas de los módulos.
 
 ### 7.3 Catálogo, precios y configuración
-- Todo cambio va al **borrador** de la empresa. Antes de publicar se ve qué cambia: productos nuevos, precios que suben o bajan y cuánto, y qué se desactiva.
-- Publicar pide una nota. Se puede programar la vigencia de los precios para una fecha y hora.
-- Un cambio de precio que pase el límite del rol necesita la autorización de otra persona, con las reglas que ya tiene CAT (BR-CORE-004).
-- La pantalla muestra qué sucursales ya activaron la versión, cuáles no y por qué.
+- Todo cambio va al **borrador** de la empresa: son las filas de la empresa en las tablas del central, sin tabla aparte (SPEC-SYN-002 §8.5). Antes de publicar se ve qué cambia (`GET /versiones/borrador/diferencias`): productos nuevos y desactivados, precios que suben o bajan, cuánto y desde cuándo, cambios de política, la proporción de precios que cambian y los faltantes (422 `syn.version.no_publicable`) para corregirlos antes. La base de comparación es la última versión publicada. Los precios se paginan y se omite el costo sin `cat.costo.consultar`.
+- Publicar pide una nota, el permiso `syn.version.publicar` y repetir el segundo factor. Se puede programar la vigencia de los precios para una fecha y hora. El servidor exporta, calcula la huella y la compara en la misma lectura; si difiere, 409 `syn.version.borrador_cambio` y no consume número. Repetir la publicación con la huella de la última versión devuelve esa versión (200).
+- **Restaurar** (`POST /versiones/{n}/restaurar`) pide el mismo permiso y el mismo segundo factor, publica un número nuevo con el contenido de la versión elegida y **no cambia el borrador**: las diferencias siguientes muestran lo que se deshizo, para que nadie lo vuelva a publicar sin verlo.
+- **Quién (DEC-284, N1).** Entran al portal el dueño o administrador de la organización, el administrador de empresa, Dirección (solo consulta) y el gerente de sucursal (consulta, como en §4). Editan la política quienes tienen `cat.precio.administrar` con alcance de empresa; publican quienes tienen `syn.version.publicar`. Hoy ambos permisos son solo del Administrador de empresa. El gerente sigue poniendo el precio de su sucursal en el mostrador; el portal **no escribe** precios de sucursal (DV2-10), solo muestra los que el central conoce por eventos, con su fecha.
+- **Casos de CAT con la sesión del portal.** La ruta resuelve `empresaId` contra el permiso `cat.precio.administrar` en la empresa (lo ajeno, 404 `core.no_existe`; lo visible sin el permiso, 403) y traduce la sesión a un contexto propio de CAT con empresa y usuario, sin sucursal ni PC en el origen, y con `empresaId` en la bitácora. `SesionActual` no se vuelve opcional (§5).
+- **Autorización de un precio bajo el costo (DEC-284, §7.3).** En CAT no existe un «límite del rol» para precios; el único caso fuera de límite es el precio bajo el costo (428 `cat.precio.autorizar`, DEC-116). En el portal lo autoriza quien tiene `cat.precio.autorizar` con alcance de empresa, con motivo y segundo factor repetido. BR-CORE-004 exige que la autorización quede **registrada** (quién y por qué), no que sea otra persona: puede ser la misma si tiene el permiso. La publicación da 422 mientras haya una autorización pendiente. **Dato pendiente (solo Ortega):** si acepta que el mismo administrador autorice un precio bajo el costo con segundo factor. Para la política, el límite no aplica al publicarla: lo valida la sucursal cuando el gerente registra su precio (422, y 428 si queda bajo el costo).
+- **Cómo llega a la sucursal.** Solo el número más alto viaja en el latido; cada versión es completa, así que saltarse las intermedias es correcto. La política y los precios llegan en el mismo bloque. Las vigencias futuras se estrenan a su hora sin internet. La sucursal puede dejar la versión en espera de su confirmación (§8.8). La pantalla muestra qué sucursales la activaron, cuáles esperan confirmación («esperando confirmación en la sucursal»), cuáles la rechazaron y por qué, con fecha.
 - Las importaciones de SPEC-CAT-001 funcionan igual, sobre el borrador.
 - Los productos que una sucursal dio de alta con la marca «por revisar» (SPEC-SYN-002 N2) llegan a una bandeja: adoptar, corregir o unir.
 - Altas urgentes (SPEC-CAT-003 §6 y §8, por delegación DEC-265): la bandeja `GET /cat/altas-urgentes` lista las altas con su código repetido, si lo hay. **Adoptar** corrige nombre, categoría o precio y deja el concepto `adoptado` para la siguiente versión. **Unir** declara el sustituto (`sustituido`, `sustitutoId`) y deja el urgente `unido`.
@@ -177,7 +201,7 @@ Aquí no hay red local que proteja. Cada punto de esta sección es requisito, no
 - Dos opciones: **llave de acceso** (WebAuthn: huella, rostro o PIN del equipo), que es la recomendada porque resiste páginas falsas; y **aplicación de códigos** (TOTP). Sin mensajes SMS: cuestan y se interceptan.
 - Un código TOTP se usa una sola vez.
 - Diez códigos de recuperación, que se muestran una vez. Quien pierde todo lo recupera otro administrador de su organización. Si era el único, el operador, con comprobación de identidad fuera del sistema, registro y aviso a todos los administradores.
-- Las acciones delicadas piden repetir el segundo factor aunque la sesión esté abierta: publicar precios, invitar administradores, revocar una sucursal, exportar datos personales, autorizar a soporte y cambiar factores.
+- Las acciones delicadas piden repetir el segundo factor aunque la sesión esté abierta: publicar precios, restaurar una versión, invitar administradores, revocar una sucursal, dar de alta una PC o pedir otro código de activación, reactivar una PC, autorizar un precio bajo el costo, exportar datos personales, autorizar a soporte y cambiar factores. Renombrar, reasignar de caja y ver el historial de una PC no lo piden.
 
 ### 8.4 Límites de intentos
 - Por cuenta y por origen, con espera creciente. **La cuenta no se bloquea de forma definitiva por intentos ajenos**: si bastaran unos fallos para bloquear al dueño, cualquiera podría dejarlo fuera. Es distinto de la sucursal (DEC-085), donde el atacante tendría que estar en el mostrador.
@@ -212,7 +236,7 @@ Aquí no hay red local que proteja. Cada punto de esta sección es requisito, no
 Las sucursales siguen vendiendo. Lo no enviado se acumula. Un intruso en el central **no puede** vender, cobrar ni mover inventario en una sucursal, porque no existe esa orden. **Sí podría** publicar precios falsos o suspender PCs. Por eso:
 - la sucursal valida la firma de cada versión y guarda las anteriores;
 - el administrador local puede volver a la versión anterior y pausar el enlace desde la sucursal, sin permiso del central;
-- una versión que cambie más de un porcentaje de los precios espera la confirmación de una persona en la sucursal (parámetro; duda N3);
+- una versión que cambie más de un porcentaje de los precios espera la confirmación de una persona en la sucursal (DEC-284): la sucursal calcula por su cuenta la proporción de precios que cambian frente a su versión activa y, si pasa su parámetro `syn.version.confirmar_si_cambian_pct`, la deja `en_espera` hasta que alguien con `syn.version.confirmar` la confirme o la rechace; el parámetro es dato de la sucursal y no viaja en la versión. Mecánica en SPEC-SYN-002 §8.5. **Dato pendiente (solo Ortega):** el umbral. Mientras no se capture, se aplica sin pedir confirmación y la pantalla de estado de la sucursal avisa «umbral sin capturar»;
 - las PCs suspendidas por orden se reactivan **desde el portal central** con la orden `reactivarPc` (DEC-280, sustituye al comando local de DEC-101; el comando local sigue existiendo para una sucursal sin enlace).
 
 ## 9. Validaciones y excepciones
@@ -222,7 +246,8 @@ Las sucursales siguen vendiendo. Lo no enviado se acumula. Un intruso en el cent
 | Publicar con productos sin precio, unidad o impuesto | 422 con la lista; se corrige o se excluye |
 | Dos personas editan el borrador | `version` por registro (409). Al publicar, la huella protege lo revisado |
 | La sucursal rechaza una versión | El portal muestra el motivo. Las demás siguen |
-| Orden que la sucursal no recoge | Vence y avisa. No se ejecuta tarde por sorpresa |
+| Orden que la sucursal no recoge | Vence y avisa. No se ejecuta tarde por sorpresa. Las de alta de PC y otro código vencen a los 15 minutos; las demás, a las 24 horas |
+| Versión que cambia muchos precios | La sucursal la deja `en_espera` hasta que una persona local la confirme o la rechace (§8.8) |
 | Datos que llegan atrasados | El día se recalcula y la tarjeta indica «actualizado después» |
 | Se va el único administrador de la organización | No se puede desactivar ni quitar el rol al último |
 | Reporte pesado | Se genera en segundo plano, como en SPEC-REP-001, con un tope por organización |
@@ -247,7 +272,7 @@ Las sucursales siguen vendiendo. Lo no enviado se acumula. Un intruso en el cent
 
 Además: prueba de carga con el volumen de NFR-ESC-02 en varias sucursales, accesibilidad y las pruebas de seguridad de `pruebas-seguridad.md` contra el anfitrión central.
 
-**Mutaciones que deben morir:** quitar el filtro de organización; aceptar la sesión sin segundo factor; bloquear la cuenta por intentos ajenos; publicar sin comparar la huella; sumar como cero una sucursal sin datos.
+**Mutaciones que deben morir:** quitar el filtro de organización; aceptar la sesión sin segundo factor; bloquear la cuenta por intentos ajenos; publicar sin comparar la huella; comparar contra una lectura distinta de la que se publica; crear un número en la repetición; publicar o restaurar sin segundo factor reciente; sumar como cero una sucursal sin datos; guardar o mostrar el resumen del código de una PC.
 
 ## 11. Plan técnico
 
@@ -274,10 +299,10 @@ Además: prueba de carga con el volumen de NFR-ESC-02 en varias sucursales, acce
 - **T5.** Quitar `uq_core_organizacion_nombre` (`core/0001:18`) en el central. Recomendación: sí.
 
 **De negocio**
-- **N1.** ¿Quién va a entrar al portal y qué debe ver cada quién? Recomendación: al inicio, solo el dueño y quien lleva precios.
-- **N2.** Los precios, ¿son iguales en todas las sucursales? Recomendación: sí al inicio; precios por sucursal están en V2. Las listas actuales ya permiten una lista por tipo de cliente.
-- **N3.** Si alguien publica por error un cambio enorme de precios, ¿quiere que la sucursal pregunte antes de aplicarlo? ¿A partir de qué porcentaje? Recomendación: sí; el porcentaje lo da el negocio.
-- **N4.** ¿Cómo quiere enterarse de que una sucursal está fallando: solo al abrir el portal, por correo o por mensaje? Recomendación: correo al inicio.
+- **N1.** ¿Quién va a entrar al portal y qué debe ver cada quién? **Resuelta para precios (DEC-284):** §7.3. Para PCs: pendiente de dato (O1 a O4, §6).
+- **N2.** Los precios, ¿son iguales en todas las sucursales? **Resuelta (DEC-282):** la política por sucursal entra en V1 (SPEC-CAT-002); el precio de sucursal lo sigue poniendo el gerente en su sucursal (DV2-10). Las listas actuales ya permiten una lista por tipo de cliente. Pendientes de dato: los porcentajes de la política (DP-26) y qué listas admiten precio de sucursal (DV2-13).
+- **N3.** Si alguien publica por error un cambio enorme de precios, ¿quiere que la sucursal pregunte antes de aplicarlo? **Resuelta en el mecanismo (DEC-284):** sí, por proporción de precios que cambian (§8.8). **Dato pendiente:** el porcentaje y si se mide así o por magnitud de una baja.
+- **N4.** ¿Cómo quiere enterarse de que una sucursal está fallando, o de que una versión quedó en espera o fue rechazada: solo al abrir el portal, por correo o por mensaje? Recomendación: correo al inicio.
 - **N5.** ¿El contador va a tener su propia entrada? Recomendación: sí, solo consulta.
 - **N6.** ¿Acepta que para entrar al portal siempre se pida un segundo paso en el teléfono? Recomendación: sí; con una contraseña sola, quien la robe ve toda la venta del negocio.
 - **N7.** Si nos pide ayuda, ¿quiere autorizar cada vez que veamos sus datos? Recomendación: sí, con permiso por horas.
@@ -287,4 +312,7 @@ Además: prueba de carga con el volumen de NFR-ESC-02 en varias sucursales, acce
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | | Pendiente |
+| Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
+| Coordinador | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (PCs desde el portal) |
+
+**Otros datos pendientes (solo Ortega, sin valor inventado):** las llaves de firma de versiones (la privada del central y la pública de confianza de cada sucursal; sin la pública, la sucursal rechaza toda versión) y si la oficina podrá poner precios de sucursal (cambiaría DV2-10).

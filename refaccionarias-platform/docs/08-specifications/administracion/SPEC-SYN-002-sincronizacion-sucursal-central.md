@@ -93,8 +93,8 @@ Nombres provisionales; se confirman al escribir el modelo físico. `syn_bandeja_
 | `syn_sucursal_enlace` | Central | Sucursal, clave pública del servidor, época vigente, estado (`porEnlazar`, `activo`, `suspendido`, `revocado`), quién la dio de alta |
 | `syn_bandeja_entrada` | Ambos | `id` del evento (llave primaria), sucursal de origen, época, secuencia, operación, tipo, versión, cuerpo, resumen SHA-256, recibido, aplicado, estado (`recibido`, `aplicado`, `enEspera`, `enRevision`, `descartado`). Llave única: sucursal, época y secuencia |
 | `syn_revision` | Central | Operación, motivo, intentos, resolución, quién, cuándo y nota |
-| `syn_version_publicada` | Central | Ámbito, empresa, número, autor, fecha, nota, versión mínima de la aplicación, tamaño, resumen, firma |
-| `syn_version_recibida` | Sucursal | Ámbito, número, estado (`descargando`, `validada`, `activa`, `rechazada`), motivo, activada en |
+| `syn_version_publicada` | Central | Ámbito, empresa, número, autor, fecha, nota, versión mínima de la aplicación, tamaño, resumen, firma y `huella_borrador` (SHA-256, 32 bytes; nula en las versiones anteriores a DEC-282; §8.5) |
+| `syn_version_recibida` | Sucursal | Ámbito, número, estado (`descargando`, `validada`, `en_espera`, `activa`, `rechazada`; `en_espera` es la versión validada que aguarda la confirmación de una persona, §8.5), motivo, activada en |
 | `syn_cambio` | Central | Flujo de cambios por sucursal destino: cursor, tipo, versión, cuerpo |
 | `syn_orden` | Central | Sucursal, tipo, cuerpo, quién la pidió, vence, estado, resultado |
 | `syn_estado_sucursal` | Central | Última llamada, versión, `recibido_hasta`, `aplicado_hasta`, pendientes, versiones activas, disco, respaldo, desfase del reloj |
@@ -248,6 +248,22 @@ Toda resolución pide nota y queda en bitácora (FR-SYN-009). «Descartar» exis
 
 **Precio que cambia el mismo día en todas las sucursales.** El precio ya tiene vigencia (`vigente_desde`). Se publica con anticipación, y cada sucursal lo estrena a la hora indicada aunque ese día no tenga internet.
 
+**Borrador y huella (DEC-282).**
+- **Dónde vive el borrador.** El borrador de un ámbito son las filas de la empresa en las tablas del central (las mismas de la sucursal, ADR-002). Editarlo es escribir esas tablas con las reglas de cada módulo; no existe una tabla de borrador. Mientras haya enlace, la sucursal no las escribe (409 `syn.dato.lo_administra_el_central`), salvo el alta urgente (SPEC-CAT-003).
+- **`huellaDelBorrador`.** SHA-256, en hexadecimal, de la cadena `ambito` + `\n` + por cada bloque, en el orden de registro de las secciones, `ambitoDelBloque:resumenHexDelContenido\n`. Los bloques son los que produce la exportación en ese momento (JSON canónico). No lleva número, autor ni fecha: dos personas que ven el mismo borrador ven la misma huella. Se guarda en `syn_version_publicada.huella_borrador`.
+- **Diferencias.** La base de comparación es la última versión publicada del ámbito. Cada sección puede declarar cómo compararse (contrato opcional `IDiferenciasDeSeccion`; CAT lo implementa); las que no lo declaran se comparan por `id` en altas, cambios y bajas.
+- **Publicar compara y numera en una sola lectura.** En la misma transacción se exporta, se calcula la huella sobre esa lectura y se compara con la pedida. Si difiere, 409 `syn.version.borrador_cambio` y no se consume número. Si hay faltantes, 422 `syn.version.no_publicable`. Se firma y se guarda todo en esa transacción.
+- **Idempotencia.** Si la huella pedida es igual a la `huella_borrador` de la última versión publicada del ámbito, responde 200 con esa versión y no crea otra.
+- **Restaurar** crea una versión nueva con el contenido de otra; no cambia el borrador. Las diferencias siguientes muestran lo que se deshizo.
+- **La política y el precio viajan juntos.** La política de precios por sucursal (SPEC-CAT-002) va en el mismo bloque de CAT que los precios de empresa: un precio nunca llega sin su política. El precio de sucursal no viaja en la versión: es dato de la sucursal (DV2-10). Al activar, los precios de sucursal que queden fuera del nuevo rango dejan de aplicarse y se listan (DV2-12); no se borran.
+
+**Aplicar o diferir en la sucursal (N3, DEC-284).**
+- Tras validar, la sucursal calcula **por su cuenta** la proporción de precios de empresa vigentes (concepto por lista) cuyo importe cambia frente a su versión activa. No confía en ningún dato que mande el central.
+- Si la proporción pasa el parámetro **de la sucursal** `syn.version.confirmar_si_cambian_pct`, la versión queda `en_espera`. Se sigue vendiendo con la versión anterior y el latido informa la espera en un campo opcional nuevo, `enEspera` (no sube la versión del contrato).
+- Una persona con el permiso local `syn.version.confirmar` la **confirma** o la **rechaza** con motivo (`POST /api/v1/syn/versiones/{ambito}/{numero}/confirmar` y `.../rechazar`). Confirmada, se activa como cualquier versión; rechazada, queda `rechazada` con su motivo y sigue la anterior.
+- Si llega una versión más nueva, reemplaza a la que espera y se evalúa de nuevo contra la **activa**: la comparación es siempre acumulada.
+- El parámetro es dato de la sucursal y **no viaja en la versión**: si viajara, un intruso en el central podría subirlo en la misma publicación. Nace **sin valor**; sin valor, se aplica sin pedir confirmación y la pantalla de estado de la sucursal muestra «umbral sin capturar». Las pruebas usan un valor marcado «de prueba». **Dato pendiente (solo Ortega):** el umbral y si se mide por proporción de precios que cambian o por magnitud de una baja.
+
 **Imágenes del catálogo:** van por su resumen SHA-256, en descargas aparte que no detienen la activación.
 
 ### 8.6 Activar el central en la sucursal que ya opera («adoptar»)
@@ -343,10 +359,18 @@ Identificadores globales, eventos completos, clave pública de las PCs en el cen
 - **Identidad del servidor:** par de claves ECDSA P-256 generado en la sucursal al enlazar. La clave privada se guarda como los demás secretos del instalador (SPEC-INS-001 §6). El central solo guarda la pública. Robar la base del central no permite suplantar a una sucursal.
 - **TLS obligatorio** y con certificado público válido. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.
 - **La contraseña de mostrador no sale de la sucursal.** Es de 4 a 8 caracteres (DEC-085): quien robara sus resúmenes del central las adivinaría en minutos. El central distribuye a la persona, su estado y sus roles. En cada sucursal un administrador le genera su contraseña temporal. El portal usa otra credencial (SPEC-SYN-003).
-- **Órdenes permitidas:** lista cerrada (suspender o revocar una PC, reenviar un registro, pedir línea base, cambiar la dirección del central, subir diagnóstico sin datos personales; en V2, `suspenderVenta` de ADR-015, SC-036, y `reanudarVenta`, que la levanta al cerrar la conciliación, DEC-278; y `reactivarPc`, DEC-280). No existe una orden que ejecute texto, SQL o archivos. Cada orden queda en la bitácora de la sucursal con quién la pidió.
+- **Órdenes permitidas:** lista cerrada (suspender o revocar una PC, reenviar un registro, pedir línea base, cambiar la dirección del central, subir diagnóstico sin datos personales; en V2, `suspenderVenta` de ADR-015, SC-036, y `reanudarVenta`, que la levanta al cerrar la conciliación, DEC-278; y `reactivarPc`, DEC-280; y, para administrar las PCs desde el portal, `altaPc`, `renombrarPc` y `reasignarPc`, DEC-281 y DEC-283). No existe una orden que ejecute texto, SQL o archivos: ninguna lleva texto libre más allá de `nombre`.
+- **Órdenes de PC (SPEC-SYN-003 §6).**
+  - `altaPc { dispositivoId, nombre, tipo, resumen, venceEn }`: comprueba primero el tope de licencia (`ILicencias`, SPEC-SYN-004); registra la PC `pendiente` con el id dado y guarda el código a partir de `resumen` (SHA-256 hexadecimal; el código en claro no viaja nunca), con `venceEn` como vencimiento. Si la PC ya existe `pendiente`, anula los códigos vigentes y guarda el nuevo; si existe en otro estado, `transicion_invalida`. Rechazos: `nombre_repetido`, `tipo_no_valido`, `codigo_repetido`, `core.licencia.tope_alcanzado`. Publica `syn.pc.actualizada`.
+  - `renombrarPc { dispositivoId, nombre }`: aplica a PC pendiente, activa o suspendida; nombre único entre las no revocadas.
+  - `reactivarPc { dispositivoId }`: solo desde `suspendida`.
+  - `reasignarPc { dispositivoId, cajaId|null }`: la ejecuta POS (`IOrdenDelCentral` en su módulo, sin que POS dependa de SYN). En una transacción quita la PC de su caja anterior y la pone en la nueva. Rechaza si la PC no está activa, si alguna de las dos cajas tiene turno abierto (BR-POS-005), o si la caja destino ya tiene PC (`pos.caja.dispositivo_ya_asignado`; no hay intercambio implícito). Una caja de otra sucursal se trata como `core.no_existe`. Emite `pos.caja.actualizada`.
+- **Orden de ejecución.** La sucursal ejecuta las órdenes por orden de emisión: cada una lleva `emitidaEn` y se ordena por ese campo, no por la hora de recepción (las de un mismo latido llegan juntas).
+- **El central reutiliza una orden pendiente igual solo si es la última pendiente de esa PC.** Si no, suspender, reactivar y volver a suspender dejaría la PC activa contra la última intención.
+- **El `resumen` no se expone.** `GET /ordenes` y la bitácora de la sucursal ocultan `resumen`; tras ejecutarse o vencer se borra del cuerpo en `syn_orden` y en `syn_orden_recibida`. Cada orden queda en la bitácora de la sucursal con quién la pidió.
 - **Datos personales y fiscales:** suben los de clientes porque el central consolida. Viajan cifrados y el respaldo del central va cifrado. Los certificados fiscales y las credenciales del PAC **no suben**.
 - **Límites:** tamaño del lote, del cuerpo descomprimido y de llamadas por enlace. Un lote que se infla más de lo permitido se corta.
-- **Permisos:** `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar`. Al inicio solo los trae el Administrador de empresa, con alcance de empresa (`permisos.md`).
+- **Permisos:** `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar`. Al inicio solo los trae el Administrador de empresa, con alcance de empresa (`permisos.md`). `syn.version.confirmar` (local de la sucursal; DEC-284) confirma o rechaza una versión en espera; qué rol lo trae es dato pendiente (`permisos.md`).
 - **Estado del enlace en `/syn/estado`:** el campo `central` vale `no-configurado`, `enlazado`, `sin-conexion`, `suspendido` o `revocado` (`catalogo-api.md`).
 
 ## 11. Pruebas
@@ -493,4 +517,5 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | | Pendiente |
+| Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
+| Coordinador | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |

@@ -1,5 +1,7 @@
 # Enmienda propuesta: política de precios en el portal, borrador y publicación (DEC-282)
 
+**Incorporada a las especificaciones el 2026-12-15** (SPEC-SYN-001, SPEC-SYN-002, SPEC-SYN-003, SPEC-CAT-002 y `permisos.md`).
+
 Estado: PROPUESTA del planificador; resoluciones N1/N3/§7.3 aceptadas por el coordinador en DEC-284 (revocables por Ortega). Pasa a las especificaciones con la ficha F0. Fichas F1–F6 más abajo (§3); F1 usa un archivo nuevo bajo Core.Contratos (autorizado por el coordinador).
 
 Informe de solo lectura para DEC-282 sobre `main` (10dbbed72). No compilé, no corrí pruebas y no escribí archivos.
