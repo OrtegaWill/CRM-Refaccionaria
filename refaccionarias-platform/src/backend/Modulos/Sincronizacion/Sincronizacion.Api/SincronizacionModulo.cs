@@ -91,6 +91,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, SuspenderPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, RevocarPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, ReactivarPcPorOrden>(); // IT-691 (DEC-280).
+        servicios.AddScoped<IOrdenDelCentral, AltaDePcPorOrden>(); // IT-693: alta y «otro código» desde el portal.
         servicios.AddScoped<IOrdenDelCentral, RenombrarPcPorOrden>(); // IT-692.
         servicios.AddScoped<NombresDePc>(); // IT-691: comprobación previa de nombre en el central (renombrar y alta).
 

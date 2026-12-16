@@ -40,6 +40,7 @@ public static class RutasDelPortalDeSincronizacion
         RutasDeRevisionDelPortal.Mapear(grupo);
         RutasDePcsYOrdenesDelPortal.Mapear(grupo);
         RutasDeHistorialDePcDelPortal.Mapear(grupo); // IT-695.
+        RutasDeAltaDePcDelPortal.Mapear(grupo);
         RutasDeRenombrarPcDelPortal.Mapear(grupo);
         RutasDeEmergenciaDelPortal.Mapear(grupo);
         RutasDeVersionesDelPortal.Mapear(grupo);
