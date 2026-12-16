@@ -62,11 +62,12 @@ public sealed class ComprasModulo : IModulo
         RegistrarParaElCentral(servicios);
     }
 
-    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-659): el aplicador de los eventos <c>com.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3 y §8.6; IT-659 e IT-662): el aplicador de los eventos <c>com.*</c> y la línea base. En el central lo llama <c>AnfitrionCentral</c>.</summary>
     public static void RegistrarParaElCentral(IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDeCompras>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeCompras>(); // Línea base y conciliación (§8.6 y §8.10; IT-662).
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

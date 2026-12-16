@@ -122,30 +122,81 @@ public sealed class AbrirEmergencia(
     }
 }
 
+/// <summary>Una fila de <c>GET /api/v1/portal/emergencias</c>: el estado de emergencia de la sucursal y su orden <c>suspenderVenta</c>, si hay una abierta.</summary>
+public sealed record EstadoDeEmergenciaDelPortalDto(EstadoDeEmergenciaDto Estado, string? EstadoDeLaOrden, DateTimeOffset? OrdenEntregadaEn);
+
+/// <summary>El detalle de una emergencia para el portal (IT-679a): lo de <see cref="EmergenciaDto"/> más quién la cerró y el resultado de la verificación.</summary>
+public sealed record DetalleDeEmergenciaDto(EmergenciaDto Emergencia, Guid EmpresaId, Guid? CerradaPor, string? ResultadoVerificacion, string EstadoDeLaOrden, DateTimeOffset? OrdenEntregadaEn);
+
 /// <summary>
-/// En el central: lo que leerán <c>GET /syn/emergencia</c> y <c>GET /syn/emergencia/{id}</c> (SPEC-SYN-005 §5). Solo sucursales y emergencias de la
-/// empresa y la organización de la sesión del portal; una emergencia ajena no existe (404).
+/// En el central: lo que leen las rutas de emergencia del portal (SPEC-SYN-005 §5; IT-679a). Solo sucursales y emergencias de la empresa y la organización
+/// de la sesión del portal; una emergencia ajena no existe (404). La lista del portal se limita además a las sucursales que la ruta ya cruzó con el alcance
+/// (<c>sucursalesPermitidas</c> con <c>syn.emergencia.activar</c>): este caso no amplía nada de lo que recibe.
 /// </summary>
 public sealed class ConsultarEmergencias(IConexionOperacion operacion)
 {
     private const string Columnas =
         "id, sucursal_id, estado, epoca, motivo, abierta_por, abierta_en, ultimo_latido_visto, orden_id, cerrada_en";
 
+    private const string ConsultaPorSucursal =
+        "SELECT se.sucursal_id, m.id, m.estado, m.epoca, m.abierta_en, es.ultimo_latido_en, o.estado, o.entregada_en FROM syn_sucursal_enlace se "
+        + "LEFT JOIN syn_emergencia m ON m.sucursal_abierta = se.sucursal_id AND m.empresa_id = se.empresa_id "
+        + "LEFT JOIN syn_orden o ON o.id = m.orden_id AND o.empresa_id = se.empresa_id "
+        + "LEFT JOIN syn_estado_sucursal es ON es.sucursal_id = se.sucursal_id AND es.empresa_id = se.empresa_id "
+        + "WHERE se.empresa_id = @e AND se.organizacion_id = @o AND se.estado <> 'revocado'";
+
+    private static EstadoDeEmergenciaDelPortalDto LeerEstado(System.Data.Common.DbDataReader l) => new(
+        new EstadoDeEmergenciaDto(
+            l.GetGuid(0), l.IsDBNull(2) ? EstadosDeEmergencia.Normal : l.GetString(2), ComandosSql.GuidONulo(l, 1), l.IsDBNull(3) ? null : l.GetInt32(3),
+            ComandosSql.FechaONula(l, 4), ComandosSql.FechaONula(l, 5)),
+        ComandosSql.TextoONulo(l, 6), ComandosSql.FechaONula(l, 7));
+
     public async Task<IReadOnlyList<EstadoDeEmergenciaDto>> PorSucursalAsync(SesionDelPortal sesion, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         return (await operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await new ComandosSql(operacion).ListarAsync(
-                "SELECT se.sucursal_id, m.id, m.estado, m.epoca, m.abierta_en, es.ultimo_latido_en FROM syn_sucursal_enlace se "
-                + "LEFT JOIN syn_emergencia m ON m.sucursal_abierta = se.sucursal_id AND m.empresa_id = se.empresa_id "
-                + "LEFT JOIN syn_estado_sucursal es ON es.sucursal_id = se.sucursal_id AND es.empresa_id = se.empresa_id "
-                + "WHERE se.empresa_id = @e AND se.organizacion_id = @o AND se.estado <> 'revocado' ORDER BY se.sucursal_id",
-                l => new EstadoDeEmergenciaDto(
-                    l.GetGuid(0), l.IsDBNull(2) ? EstadosDeEmergencia.Normal : l.GetString(2), ComandosSql.GuidONulo(l, 1), l.IsDBNull(3) ? null : l.GetInt32(3),
-                    ComandosSql.FechaONula(l, 4), ComandosSql.FechaONula(l, 5)),
-                ct, ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId))),
+                ConsultaPorSucursal + " ORDER BY se.sucursal_id", LeerEstado, ct, ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId))),
+            cancelacion)).Valor.Select(f => f.Estado).ToList();
+    }
+
+    /// <summary>
+    /// El estado de cada sucursal enlazada (no revocada) de <paramref name="visibles"/>, que la ruta ya cruzó con el alcance de la sesión, filtrado por la
+    /// organización y la empresa de cada una. Las sucursales sin enlace no aparecen. Ordenadas por identificador.
+    /// </summary>
+    public async Task<IReadOnlyList<EstadoDeEmergenciaDelPortalDto>> DeSucursalesAsync(
+        Guid organizacionId, IReadOnlyCollection<(Guid EmpresaId, Guid SucursalId)> visibles, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(visibles);
+        if (visibles.Count == 0)
+        {
+            return [];
+        }
+
+        return (await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                var filas = new List<EstadoDeEmergenciaDelPortalDto>();
+                foreach (var empresa in visibles.GroupBy(v => v.EmpresaId))
+                {
+                    var sucursales = empresa.Select(v => v.SucursalId).Distinct().ToList();
+                    var nombres = sucursales.Select((_, i) => $"@s{i}").ToList();
+                    var parametros = sucursales.Select((s, i) => ($"@s{i}", (object?)s)).Append(("@e", empresa.Key)).Append(("@o", organizacionId)).ToArray();
+                    filas.AddRange(await sql.ListarAsync($"{ConsultaPorSucursal} AND se.sucursal_id IN ({string.Join(", ", nombres)})", LeerEstado, ct, parametros));
+                }
+
+                return Resultado.Correcto<IReadOnlyList<EstadoDeEmergenciaDelPortalDto>>([.. filas.OrderBy(f => f.Estado.SucursalId)]);
+            },
             cancelacion)).Valor;
     }
+
+    /// <summary>La sucursal de una emergencia de la organización, o nula si no existe en ella (para cruzarla con el alcance antes de leer el detalle).</summary>
+    public async Task<Guid?> SucursalDeAsync(Guid organizacionId, Guid emergenciaId, CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await new ComandosSql(operacion).ListarAsync(
+                "SELECT sucursal_id FROM syn_emergencia WHERE id = @id AND organizacion_id = @o", l => l.GetGuid(0), ct, ("@id", emergenciaId), ("@o", organizacionId))),
+            cancelacion)).Valor is [var sucursal] ? sucursal : null;
 
     public async Task<Resultado<EmergenciaDto>> UnaAsync(SesionDelPortal sesion, Guid emergenciaId, CancellationToken cancelacion)
     {
@@ -159,5 +210,28 @@ public sealed class ConsultarEmergencias(IConexionOperacion operacion)
                 ct, ("@id", emergenciaId), ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId))),
             cancelacion)).Valor;
         return fila is null ? Resultado.Fallo<EmergenciaDto>(ErroresSincronizacion.NoExiste("Emergencia")) : Resultado.Correcto(fila);
+    }
+
+    /// <summary>
+    /// El detalle del portal: la emergencia con quién la cerró, el resultado de la verificación y el estado de su orden <c>suspenderVenta</c>. Filtra por la
+    /// organización y la empresa de la sesión, y por la sucursal que la ruta ya cruzó con el alcance; otra cosa no existe (404).
+    /// </summary>
+    public async Task<Resultado<DetalleDeEmergenciaDto>> DetalleAsync(SesionDelPortal sesion, Guid sucursalId, Guid emergenciaId, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var fila = (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await new ComandosSql(operacion).PrimeroAsync(
+                "SELECT m.id, m.sucursal_id, m.estado, m.epoca, m.motivo, m.abierta_por, m.abierta_en, m.ultimo_latido_visto, m.orden_id, m.cerrada_en, "
+                + "m.empresa_id, m.cerrada_por, m.resultado_verificacion, o.estado, o.entregada_en FROM syn_emergencia m "
+                + "JOIN syn_orden o ON o.id = m.orden_id AND o.empresa_id = m.empresa_id "
+                + "WHERE m.id = @id AND m.empresa_id = @e AND m.organizacion_id = @o AND m.sucursal_id = @s",
+                l => new DetalleDeEmergenciaDto(
+                    new EmergenciaDto(
+                        l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetInt32(3), l.GetString(4), l.GetGuid(5), ComandosSql.Fecha(l, 6), ComandosSql.FechaONula(l, 7),
+                        l.GetGuid(8), ComandosSql.FechaONula(l, 9)),
+                    l.GetGuid(10), ComandosSql.GuidONulo(l, 11), ComandosSql.TextoONulo(l, 12), l.GetString(13), ComandosSql.FechaONula(l, 14)),
+                ct, ("@id", emergenciaId), ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalId))),
+            cancelacion)).Valor;
+        return fila is null ? Resultado.Fallo<DetalleDeEmergenciaDto>(ErroresSincronizacion.NoExiste("Emergencia")) : Resultado.Correcto(fila);
     }
 }

@@ -110,11 +110,15 @@ public sealed class TallerModulo : IModulo
         RegistrarParaElCentral(servicios);
     }
 
-    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-661): el aplicador de los eventos <c>tal.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §8.3, §8.6 y §8.10): el aplicador de los eventos <c>tal.*</c> (IT-661) y el exportador de la línea base (IT-663). En el central lo
+    /// llama <c>AnfitrionCentral</c>.
+    /// </summary>
     public static void RegistrarParaElCentral(IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<IAplicadorDeEvento, Plataforma.Taller.Aplicacion.Sincronizacion.AplicadorDeTaller>();
+        servicios.AddScoped<IExportadorDeLineaBase, Plataforma.Taller.Aplicacion.Sincronizacion.ExportadorDeLineaBaseDeTaller>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

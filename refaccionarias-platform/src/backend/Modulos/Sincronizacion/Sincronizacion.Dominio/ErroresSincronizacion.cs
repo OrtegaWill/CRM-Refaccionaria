@@ -50,6 +50,7 @@ public static class ErroresSincronizacion
     public const string CodigoLineaBaseNoCuadra = "syn.linea_base.no_cuadra";
     public const string CodigoLineaBaseCerrada = "syn.linea_base.cerrada";
     public const string CodigoLineaBaseOcupada = "syn.linea_base.ocupada";
+    public const string CodigoLineaBaseParteExcedeElTope = "syn.linea_base.parte_excede_el_tope";
     public const string CodigoVersionNoPublicable = "syn.version.no_publicable";
     public const string CodigoVersionSinClaveDeFirma = "syn.version.sin_clave_de_firma";
     public const string CodigoVersionNoExiste = "syn.version.no_existe";
@@ -62,6 +63,8 @@ public static class ErroresSincronizacion
     public const string CodigoOrdenNoExiste = "syn.orden.no_existe";
     public const string CodigoOrdenYaResuelta = "syn.orden.ya_resuelta";
     public const string CodigoResultadoDeOrdenNoValido = "syn.orden.resultado_no_valido";
+    public const string CodigoOrdenNoCancelable = "syn.orden.transicion_invalida";
+    public const string CodigoEstadoDeOrdenNoValido = "syn.orden.estado_no_valido";
     public const string CodigoCambiosNoValidos = "syn.cambios.consulta_no_valida";
     public const string CodigoEmergenciaActiva = "syn.emergencia.activa";
     public const string CodigoEmergenciaSucursalEnLinea = "syn.emergencia.sucursal_en_linea";
@@ -209,6 +212,12 @@ public static class ErroresSincronizacion
     public static ErrorRegla LineaBaseOcupada() =>
         new(CodigoLineaBaseOcupada, "La sucursal se está aplicando en este momento; intente de nuevo (SPEC-SYN-002 §8.3).");
 
+    public static ErrorRegla LineaBaseParteExcedeElTope(int filas, int bytes, int topeDeFilas, int topeDeBytes) =>
+        new(CodigoLineaBaseParteExcedeElTope, $"La parte trae {filas} filas y {bytes} bytes; el tope es de {topeDeFilas} filas y {topeDeBytes} bytes por parte. No se guardó (IT-684).")
+        {
+            Datos = new Dictionary<string, object?> { ["filas"] = filas, ["bytes"] = bytes, ["topeDeFilas"] = topeDeFilas, ["topeDeBytes"] = topeDeBytes },
+        };
+
     public static ErrorRegla VersionNoPublicable(IReadOnlyList<DetalleError> faltantes) =>
         new(CodigoVersionNoPublicable, "La versión no se puede publicar; revise la lista de faltantes (SPEC-SYN-002 §8.5; SPEC-SYN-003).", faltantes);
 
@@ -223,6 +232,12 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla OrdenNoExiste() =>
         new(CodigoOrdenNoExiste, "La orden no existe o es de otra sucursal (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla OrdenNoCancelable() =>
+        new(CodigoOrdenNoCancelable, "Solo se cancela una orden pendiente, vigente y que ningún latido haya entregado; suspenderVenta no se cancela (SPEC-SYN-003 §6, IT-656).");
+
+    public static ErrorRegla EstadoDeOrdenNoValido() =>
+        new(CodigoEstadoDeOrdenNoValido, "El filtro de estado es 'pendiente', 'ejecutada', 'rechazada', 'vencida' o 'cancelada' (SPEC-SYN-003 §6).");
 
     public static ErrorRegla OrdenYaResuelta() =>
         new(CodigoOrdenYaResuelta, "La orden ya tiene otro resultado (SPEC-SYN-002 §7.1).");
