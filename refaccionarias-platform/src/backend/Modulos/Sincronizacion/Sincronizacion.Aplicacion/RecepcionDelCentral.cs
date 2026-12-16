@@ -110,10 +110,13 @@ public sealed record RespuestaDeRecepcion(ConfirmacionDeLote? Confirmacion, Rech
 
 public sealed record VersionActiva(string Ambito, long Numero);
 
-/// <summary>Cuerpo del latido (§7.1). <c>Reloj</c> es la hora de la sucursal al mandarlo.</summary>
+/// <summary>
+/// Cuerpo del latido (§7.1). <c>Reloj</c> es la hora de la sucursal al mandarlo. <c>EnEspera</c> (IT-705, política de precios E7): opcional y al final,
+/// sin subir la versión del contrato; una sucursal anterior no lo manda y su latido sigue siendo válido.
+/// </summary>
 public sealed record LatidoDeSucursal(
     int Epoca, string? Version, long SecuenciaActual, long Pendientes, IReadOnlyList<VersionActiva>? Versiones, DateTimeOffset Reloj, JsonElement? Disco, JsonElement? Respaldo,
-    IReadOnlyList<VersionRechazada>? Rechazadas = null);
+    IReadOnlyList<VersionRechazada>? Rechazadas = null, IReadOnlyList<VersionActiva>? EnEspera = null);
 
 /// <summary>Resultado del latido en el central: la respuesta, o el rechazo (409 <c>syn.lote.epoca</c>) sin entregar órdenes ni cambios (IT-618).</summary>
 public sealed record ResultadoDelLatido(RespuestaDeLatido? Respuesta, RechazoDeLote? Rechazo);
@@ -403,6 +406,8 @@ public sealed class RecibirLatido(
                     l => (Recibido: l.GetInt64(0), Aplicado: l.GetInt64(1), Purgable: l.GetInt64(2)), ct, ("@s", identidad.SucursalId)))[0];
                 // Versiones (SYN-05, IT-503): lo que la sucursal activó o rechazó, y la última publicada de cada ámbito de su empresa.
                 var disponibles = await VersionesDelLatido.RegistrarAsync(sql, identidad, latido, ahora, ct);
+                // Versiones en espera (IT-705): después de lo activo y lo rechazado, sin pisarlo.
+                await EsperasDelLatido.RegistrarAsync(sql, identidad, latido.EnEspera, ahora, ct);
                 // Cambios y órdenes (SYN-06, IT-584): solo los de la sucursal y la empresa del token.
                 var (hayCambios, ordenes) = await CambiosYOrdenesDelLatido.LeerAsync(sql, identidad, cambiosYOrdenes.Value.OrdenesPorLatido, ahora, ct);
                 return Resultado.Correcto(new ResultadoDelLatido(new RespuestaDeLatido(ahora, estado.Recibido, estado.Aplicado, estado.Purgable, disponibles, hayCambios, ordenes, null), null));
