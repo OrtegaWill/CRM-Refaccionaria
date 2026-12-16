@@ -85,6 +85,11 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a routerLink="emergencia" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Emergencia</a
+              >
+            </li>
+            <li>
               <a routerLink="invitar" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >Invitar administrador</a
               >

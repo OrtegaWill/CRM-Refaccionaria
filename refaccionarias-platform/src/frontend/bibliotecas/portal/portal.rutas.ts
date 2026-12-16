@@ -89,6 +89,12 @@ export const rutasDelPortal: Routes = [
         title: 'PCs y órdenes',
       },
       {
+        path: 'emergencia',
+        loadComponent: () => import('./pantallas/emergencia').then((m) => m.EmergenciaDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Emergencia',
+      },
+      {
         path: 'invitar',
         loadComponent: () => import('./pantallas/invitar').then((m) => m.InvitarAlPortal),
         canActivate: [guardiaDelPortal('completa')],
