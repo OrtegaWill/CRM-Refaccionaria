@@ -191,15 +191,15 @@
     "clientesDeMigracion": [
       {
         "cliente": 1,
-        "nombre": "Transportes Ficticios del Norte"
+        "nombre": "Transportes Laguneros del Norte"
       },
       {
         "cliente": 2,
-        "nombre": "Fletes Ejemplo del Bajio"
+        "nombre": "Fletes Rapidos del Bajio"
       },
       {
         "cliente": 3,
-        "nombre": "Autobuses Imaginarios de la Sierra"
+        "nombre": "Autobuses Sierra Madre"
       }
     ]
   },
@@ -227,5 +227,37 @@
       "fin.saldo_inicial.cargar",
       "fin.saldo_inicial.autorizar_reversa"
     ]
+  },
+  "listas": {
+    "ingreso": {
+      "nombre": "Recepcion de unidad",
+      "puntos": [
+        { "texto": "Tablero sin luces de falla encendidas", "tipo": "si_no", "obligatorio": true, "respuesta": "si" },
+        { "texto": "Estado general de llantas", "tipo": "bien_regular_mal", "obligatorio": true, "respuesta": "bien" },
+        { "texto": "Nivel de aceite del motor", "tipo": "bien_regular_mal", "obligatorio": true, "respuesta": "regular" },
+        { "texto": "Entrega herramienta y llanta de refaccion", "tipo": "si_no", "obligatorio": false, "respuesta": "si" },
+        { "texto": "Golpes o danos previos visibles", "tipo": "texto", "obligatorio": false, "respuesta": "Rayon leve en la salpicadera derecha" }
+      ]
+    },
+    "calidad": {
+      "nombre": "Revision de calidad antes de entregar",
+      "puntos": [
+        { "texto": "El trabajo coincide con lo autorizado", "tipo": "si_no", "obligatorio": true, "respuesta": "si" },
+        { "texto": "Limpieza del area de trabajo", "tipo": "bien_regular_mal", "obligatorio": true, "respuesta": "bien" },
+        { "texto": "Fugas despues del recorrido", "tipo": "si_no", "obligatorio": true, "respuesta": "si" },
+        { "texto": "Observaciones del revisor", "tipo": "texto", "obligatorio": false, "respuesta": "Sin pendientes" }
+      ],
+      "pruebas": [
+        { "descripcion": "Recorrido de ruta de cinco kilometros", "medicion": "5 km" },
+        { "descripcion": "Revision de fugas con el motor en marcha", "medicion": "10 min" }
+      ]
+    }
+  },
+  "taller": {
+    "sustitucion": "El proveedor de la pieza autorizada no la surte esta semana; se propone otra equivalente",
+    "solicitudSurtido": "Pieza autorizada, surtir al tecnico responsable",
+    "abonoACuenta": "Abono a cuenta del cliente para el servicio",
+    "saldoFavorActivo": 0,
+    "importeMaximoDeSaldoFavor": 200
   }
 }

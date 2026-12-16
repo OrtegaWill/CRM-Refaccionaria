@@ -16,12 +16,12 @@ public sealed partial class PantallasJsonPruebas
     private static readonly string[] DeHistorial =
     [
         "core_aviso", "core_aviso_lectura", "fin_saldo_inicial_carga", "fin_saldo_inicial_partida", "fin_saldo_inicial_reversa_operacion", "fin_devolucion_de_abono",
-        "fin_saldo_favor", "fin_saldo_favor_aplicacion", "fin_saldo_favor_proveedor", "fin_saldo_favor_proveedor_aplicacion", "tal_verificacion_respuesta",
-        "tal_control_calidad_prueba", "tal_sustitucion", "tal_linea_surtido", "com_devolucion", "com_devolucion_linea", "inv_negativo_pendiente", "pos_venta_espera",
+        "fin_saldo_favor", "fin_saldo_favor_proveedor", "fin_saldo_favor_proveedor_aplicacion", "tal_verificacion_respuesta",
+        "tal_sustitucion", "tal_linea_surtido", "com_devolucion", "com_devolucion_linea", "inv_negativo_pendiente", "pos_venta_espera",
     ];
 
     private static readonly string[] SinDatos =
-        ["tal_cita", "core_licencia", "core_licencia_tiempo", "inv_traspaso_entrante", "inv_traspaso_entrante_linea"];
+        ["tal_cita", "fin_saldo_favor_aplicacion", "tal_control_calidad_prueba", "core_licencia", "core_licencia_tiempo", "inv_traspaso_entrante", "inv_traspaso_entrante_linea"];
 
     private static JsonElement Pantallas() =>
         JsonElement.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Datos", "pantallas.json")));

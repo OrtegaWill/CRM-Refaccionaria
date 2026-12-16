@@ -44,6 +44,38 @@ public static class MaestrosDePantallas
         await ProductosPorProveedorAsync(c);
         await CarteraAsync(c);
         await ModulosHabilitadosAsync(c);
+        await ListasDeVerificacionAsync(c);
+    }
+
+    /// <summary>
+    /// IT-719 tarea 5: las listas de verificación del taller (ingreso y calidad), generales (sin tipo de unidad) y activas, con puntos obligatorios. Se crean cuando el historial ya
+    /// sabe contestarlas (recepción y calidad). Los identificadores de la lista y de sus puntos quedan en <c>Ids</c> (<c>pan.lista.ingreso</c>, <c>pan.lista.ingreso.p1</c>…); al reanudar,
+    /// la misma clave de idempotencia devuelve lo ya creado.
+    /// </summary>
+    private static async Task ListasDeVerificacionAsync(ContextoDeGeneracion c)
+    {
+        foreach (var momento in new[] { "ingreso", "calidad" })
+        {
+            var lista = DatosDePantallas.Actual.Nodo("listas." + momento);
+            var puntos = lista.GetProperty("puntos").EnumerateArray().ToList();
+            var creada = await c.Api.PostAsync(
+                "pan.lista." + momento, "/tal/listas-verificacion",
+                new
+                {
+                    nombre = lista.GetProperty("nombre").GetString(),
+                    momento,
+                    activa = true,
+                    puntos = puntos.Select(x => new { texto = x.GetProperty("texto").GetString(), tipoRespuesta = x.GetProperty("tipo").GetString(), obligatorio = x.GetProperty("obligatorio").GetBoolean() }).ToList(),
+                }, c.Admin);
+            c.Ids["pan.lista." + momento] = creada.Id;
+            var guardados = creada.Cuerpo!.Value.GetProperty("puntos").EnumerateArray().OrderBy(x => x.GetProperty("numero").GetInt32()).ToList();
+            for (var n = 0; n < guardados.Count; n++)
+            {
+                c.Ids[$"pan.lista.{momento}.p{n + 1}"] = guardados[n].IdDe();
+            }
+
+            c.Contar("pan.listas_verificacion");
+        }
     }
 
     /// <summary>
@@ -65,7 +97,7 @@ public static class MaestrosDePantallas
         }
 
         var usuarios = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "pan.cartera.usuarios", "/core/usuarios"), "nombreAcceso");
-        var usuario = usuarios[datos.Texto("cartera.usuario")].IdDe();
+        var usuario = usuarios[DatosDeLaDemo.Actual.Acceso(datos.Texto("cartera.usuario"))].IdDe();
         var asignaciones = await Ayudas.ListarTodoAsync(c, "pan.cartera.asignaciones", $"/core/usuarios/{usuario}/asignaciones");
         if (!asignaciones.Any(a => a.IdDe("rolId") == rol.IdDe()))
         {
