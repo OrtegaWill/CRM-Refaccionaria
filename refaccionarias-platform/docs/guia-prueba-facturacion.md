@@ -14,7 +14,7 @@ IT-591 e IT-594, DEC-271. Solo **ambiente de pruebas** del proveedor: nada de lo
 
 ## Pasos (una sola vez, solo en pantalla)
 1. Instale la demo como siempre (`instalar-demo.sh` o `instalar-demo.ps1`; guía de instalación de la demo) y entre como
-   `demo.admin` con la contraseña temporal que muestra el instalador.
+   `relizondo` con la contraseña temporal que muestra el instalador.
 2. En el tablero del sandbox de CFDI Express, copie dos datos: la **llave de API** de pruebas (`sk_test_…`) y el **id del
    emisor** `CACX7605101P8` (sección de emisores).
 3. **Configuración fiscal → Proveedor de timbrado:** ambiente **Pruebas**; pegue la llave en «Llave de API» y el id en «Id

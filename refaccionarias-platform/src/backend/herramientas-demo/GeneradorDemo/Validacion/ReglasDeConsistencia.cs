@@ -48,7 +48,7 @@ public sealed record LineaDeOrdenV(Guid CompraLineaId, decimal Ordenada, decimal
 /// <summary>IT-595 (RC-20): una línea de recepción de la compra de una orden y su movimiento de INV (nulos si no lo tiene).</summary>
 public sealed record RecepcionDeOrdenV(Guid Id, decimal Recibida, decimal Danada, decimal? CantidadMovimiento, int? SentidoMovimiento);
 
-/// <summary>IT-588 (RC-16): una columna de texto revisada y cuántas filas dicen «DEMO» como palabra (mayúsculas).</summary>
+/// <summary>IT-588 e IT-718 (RC-16): una columna de texto revisada y cuántas filas dicen demo, ejemplo, ficticio o «de prueba» (sin importar mayúsculas), traen CP 00000 o un teléfono de ceros.</summary>
 public sealed record TextoRevisadoV(string Columna, long ConMarca);
 
 /// <summary>IT-588 (RC-17, AC-DEMO-03): una tabla de una pantalla de un módulo y sus filas.</summary>
@@ -95,6 +95,52 @@ public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Rev
 public static class ReglasDeConsistencia
 {
     public const string PagoDeVenta = "ven.documento";
+
+    /// <summary>IT-718 (D2, RC-16): lo que delata un dato de prueba, sin importar mayúsculas (REGEXP_LIKE con la opción «i»).</summary>
+    public const string PatronDeTextoDeDemo = @"\bdemo(\b|_)|de ejemplo|fictici[oa]s?|valor(es)? de prueba|datos? de prueba";
+
+    /// <summary>IT-718 (D2, RC-16): teléfono con cuatro ceros al inicio o cinco seguidos.</summary>
+    public const string PatronDeTelefonoDeCeros = "^0{4}|0{5}";
+
+    /// <summary>
+    /// IT-718 (D2): tablas de texto que RC-16 no revisa. <c>core_instalacion_marca</c>: la marca tipo=demo es la identificación legítima de la demo.
+    /// <c>core_parametro_definicion</c>: semilla del producto (migración de CORE), la demo no la cambia; queda como pendiente de producto.
+    /// </summary>
+    public static readonly IReadOnlyList<string> TablasExcluidasDeRc16 = ["core_instalacion_marca", "core_parametro_definicion"];
+
+    /// <summary>
+    /// IT-718 (D2): las columnas de texto que RC-16 revisa: todas, salvo catálogos del SAT, XML timbrado, idempotencia y bitácora (copias de lo que ya se
+    /// revisa) y <see cref="TablasExcluidasDeRc16"/> (se escriben aquí y en esa lista; la prueba compara ambas).
+    /// </summary>
+    public const string ConsultaDeColumnasDeTexto =
+        "SELECT c.table_name, c.column_name FROM information_schema.columns c JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name " +
+        "WHERE c.table_schema = DATABASE() AND t.table_type = 'BASE TABLE' AND c.data_type IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext') " +
+        "AND c.table_name NOT IN ('fis_catalogo_valor', 'fis_catalogo_version', 'fis_comprobante_xml', 'core_idempotencia', 'core_bitacora', 'fis_bitacora', " +
+        "'core_instalacion_marca', 'core_parametro_definicion') ORDER BY c.table_name, c.ordinal_position";
+
+    /// <summary>
+    /// IT-718 (D2): la consulta de RC-16 para una columna de texto. En <c>core_moneda</c> y <c>core_forma_pago</c> solo cuentan las filas de la empresa
+    /// (<c>empresa_id</c> no nulo): las de <c>NULL</c> son semillas del producto («(valor de prueba)») y la API no las edita. Además,
+    /// <c>ter_direccion.codigo_postal</c> no puede ser 00000 y, si <paramref name="revisarTelefonos"/>, una columna <c>telefono*</c> no puede ser de ceros.
+    /// </summary>
+    public static string ConsultaDeTexto(string tabla, string columna, bool revisarTelefonos = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tabla);
+        ArgumentException.ThrowIfNullOrWhiteSpace(columna);
+        var condicion = $"REGEXP_LIKE(`{columna}`, '{PatronDeTextoDeDemo.Replace("\\", "\\\\", StringComparison.Ordinal)}', 'i')";
+        if (tabla == "ter_direccion" && columna == "codigo_postal")
+        {
+            condicion += $" OR `{columna}` = '00000'";
+        }
+
+        if (revisarTelefonos && columna.StartsWith("telefono", StringComparison.Ordinal))
+        {
+            condicion += $" OR REGEXP_LIKE(`{columna}`, '{PatronDeTelefonoDeCeros}')";
+        }
+
+        var soloDeEmpresa = tabla is "core_moneda" or "core_forma_pago" ? " AND empresa_id IS NOT NULL" : string.Empty;
+        return $"SELECT COUNT(*) FROM `{tabla}` WHERE ({condicion}){soloDeEmpresa}";
+    }
     private const int MaximoDeMuestras = 5;
 
     public static IReadOnlyList<ResultadoDeRegla> Evaluar(DatosDeValidacion d)
@@ -148,7 +194,7 @@ public static class ReglasDeConsistencia
                 d.EscenariosDeTaller ?? [], x => x.Filas <= 0, x => x.Escenario),
             Regla("RC-15", "Taller: consumo de cada refacción = entregas − devoluciones al técnico, y cada entrega o devolución tiene su movimiento de INV con la misma cantidad y sentido (BR-INV-001, BR-TAL-008)",
                 ConsumosDelTaller(d), x => x.Roto, x => x.Clave),
-            Regla("RC-16", "Ningún nombre, descripción ni texto de la base dice «DEMO» (DEC-270): la demo se distingue por su marca tipo=demo",
+            Regla("RC-16", "Ningún nombre, descripción ni texto de la base dice demo, ejemplo, ficticio ni «de prueba» (DEC-270, IT-718), sin importar mayúsculas: la demo se distingue por su marca tipo=demo",
                 d.Textos ?? [], x => x.ConMarca > 0, x => x.Columna),
             Regla("RC-17", "Todos los módulos con datos: cada tabla de una lista de pantalla tiene filas (AC-DEMO-03)",
                 d.TablasDeModulos ?? [], x => x.Filas <= 0, x => x.Modulo + "." + x.Tabla),

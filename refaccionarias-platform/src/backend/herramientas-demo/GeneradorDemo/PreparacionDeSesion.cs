@@ -21,7 +21,7 @@ public static class PreparacionDeSesion
         // 1. Primera configuración (idempotente: repetirla no cambia nada).
         var datos = new DatosDePrimeraConfiguracion(
             Generador.NombreDeLaOrganizacion, Generador.RazonSocial, Generador.RfcDePrueba, Generador.CodigoDeSucursal, Generador.NombreDeLaSucursal,
-            "America/Mexico_City", Generador.AdminNombreAcceso, DatosDeLaDemo.Actual.Persona(Generador.AdminNombreAcceso), "MXN", true);
+            "America/Mexico_City", DatosDeLaDemo.Actual.Acceso(Generador.AdminNombreAcceso), DatosDeLaDemo.Actual.Persona(Generador.AdminNombreAcceso), "MXN", true);
         var configurada = await alcance.ServiceProvider.GetRequiredService<PrimeraConfiguracion>().EjecutarAsync(datos, cancelacion);
         if (!configurada.EsCorrecto)
         {
