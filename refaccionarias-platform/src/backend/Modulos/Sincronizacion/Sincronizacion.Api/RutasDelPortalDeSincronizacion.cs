@@ -39,6 +39,8 @@ public static class RutasDelPortalDeSincronizacion
         grupo.MapGet("/sucursales/{id:guid}/estado", EstadoAsync);
         RutasDeRevisionDelPortal.Mapear(grupo);
         RutasDePcsYOrdenesDelPortal.Mapear(grupo);
+        RutasDeHistorialDePcDelPortal.Mapear(grupo); // IT-695.
+        RutasDeAltaDePcDelPortal.Mapear(grupo);
         RutasDeRenombrarPcDelPortal.Mapear(grupo);
         RutasDeEmergenciaDelPortal.Mapear(grupo);
         RutasDeVersionesDelPortal.Mapear(grupo);

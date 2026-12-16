@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | Transversal (operación) |
 | Entrega | V1 |
-| Estado | **Borrador, pendiente de aprobación de Ortega** |
+| Estado | **Aprobada por Ortega el 2026-12-16 (DEC-289)**, con A-2 y A-3 anotados como abiertos |
 | Depende de | SPEC-INS-001 (guiones comunes), SPEC-SYN-002 (§8.9, §10, §12, §14), SPEC-SYN-003 (§8.7), SPEC-SYN-004 |
 | Decisiones | DEC-287 (resoluciones D-1 a D-12 de la propuesta); DEC-138 (central distinto del de desarrollo); DEC-139 (4) y DEC-241 (`purgableHasta = 0` sin respaldo verificado); DEC-276 (el central nunca encola, timbra ni cancela); DEC-140 (custodia de llaves); DEC-265 (la clave de firma, los secretos y la producción quedan fuera de la delegación) |
 | Origen | `docs/propuestas/instalador-del-central.md` |
@@ -227,8 +227,8 @@ Los secretos nunca van como argumento: van por archivo o por entorno.
 
 ## 9. Preguntas abiertas
 
-1. **ABIERTO A-1, el dominio:** no se sabe si existe. Sin él no hay certificado público ni instalación de producción. No bloquea IT-b a IT-f, que en la CI usan un certificado de prueba.
-2. **ABIERTO A-2, el VPS:** faltan la distribución y versión exactas, si tiene systemd, si el 80 y el 443 están libres y alcanzables desde internet, si se puede montar un destino remoto (y con qué método) y cuánta memoria tiene para `MemoryMax`. Lo confirma Ortega. Si no hay systemd o falta el 80 o el 443, el diseño de §2 cambia.
+1. **A-1, el dominio: resuelto (2026-12-16).** Ortega ya tiene dominio propio. Su nombre no se escribe en el repositorio: se da como `--dominio` al instalar y su DNS debe apuntar a la IP del VPS (A-2).
+2. **A-2, el VPS: parcialmente resuelto (2026-12-16, DEC-290).** Ubuntu 22.04.5 LTS, puertos 80 y 443 libres, 8 GB de RAM. El VPS está asegurado solo hasta el 28 de diciembre de 2026 y Ortega aún no decide si se queda. `systemctl --version` dice systemd 249 (249.11-0ubuntu3.23), el de Ubuntu 22.04; `ps -p 1 -o comm=` dice systemd: es el proceso 1, no un contenedor (confirmado por Ortega). Siguen abiertos: que el DNS del dominio apunte a la IP del VPS, el método del destino remoto de respaldo y la decisión de permanencia del VPS. No se instala en producción mientras no se decida.
 3. **ABIERTO A-3, el canal de la alerta del certificado:** no hay correo saliente en V1. Hoy la alerta queda en el journal y en `registro/alertas.log`. Falta decidir si además se muestra en el portal.
 4. **Hechos ya verificados, no abiertos:** H-3 (nada avanza `purgable_hasta`) y H-4 (el central no exige la llave maestra fiscal), en §3.
 
@@ -236,4 +236,4 @@ Los secretos nunca van como argumento: van por archivo o por entorno.
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto (Ortega) | — | Pendiente |
+| Dueño del producto (Ortega) | 2026-12-16 | **Aprobada** («apruebo SPEC-INS-002 con D1, D2, D3 y A-3 como recomiendas»): D1 (`COPIAS HECHAS`), D2 (temporizador propio de la alerta del certificado) y D3 (`registrar-respaldo` sin migración nueva) confirmadas; A-3: la alerta queda solo en el registro y en `registro/alertas.log` en V1 |

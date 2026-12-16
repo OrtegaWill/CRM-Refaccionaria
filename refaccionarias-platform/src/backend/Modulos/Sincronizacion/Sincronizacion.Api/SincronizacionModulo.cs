@@ -91,6 +91,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, SuspenderPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, RevocarPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, ReactivarPcPorOrden>(); // IT-691 (DEC-280).
+        servicios.AddScoped<IOrdenDelCentral, AltaDePcPorOrden>(); // IT-693: alta y «otro código» desde el portal.
         servicios.AddScoped<IOrdenDelCentral, RenombrarPcPorOrden>(); // IT-692.
         servicios.AddScoped<NombresDePc>(); // IT-691: comprobación previa de nombre en el central (renombrar y alta).
 
@@ -112,6 +113,11 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDePcs>();
         servicios.AddScoped<IIdentidadDeEmergencia, IdentidadDeEmergenciaEnSyn>();
         servicios.AddScoped<EmitirDesafioDeEmergencia>();
+
+        // Historial de PC E2 (IT-695): la sucursal suma los rechazos por hora y publica las horas cerradas; el central los guarda.
+        servicios.AddScoped<PublicarRechazosDePc>();
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeRechazosDePc>();
+        servicios.AddHostedService<TareaDeRechazosDePc>();
 
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
