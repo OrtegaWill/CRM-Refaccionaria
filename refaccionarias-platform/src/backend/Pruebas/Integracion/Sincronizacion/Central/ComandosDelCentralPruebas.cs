@@ -169,6 +169,21 @@ public sealed class ComandosDelCentralPruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task IT713_3_crear_operador_con_solo_verificar_no_migra_aunque_la_cuenta_pudiera()
+    {
+        // Con una cuenta que sí podría crear tablas (la del administrador de la base desechable), «solo verificar» tampoco migra: sale con 1 y no deja tablas.
+        var admin = await MySql.CrearBaseVaciaAsync();
+        using var salida = new StringWriter();
+        using var errores = new StringWriter();
+
+        Assert.Equal(
+            ComandosDelCentral.Fallido,
+            await ComandosDelCentral.EjecutarAsync(["crear-operador", "--correo", Correo, "--organizacion", Guid.CreateVersion7().ToString()], salida, errores, Configurar(admin, null, "false")));
+
+        Assert.Equal(0L, await TablasAsync(admin));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task IT713_4_migrar_con_una_opcion_sale_con_2_y_con_la_clave_equivocada_sale_con_1_sin_mostrarla()
     {
         var (_, cuentas) = await BaseConCuentasAsync();
