@@ -342,6 +342,7 @@ function mostrarFecha(iso: string): string {
                 class="panel"
                 data-formulario
                 aria-labelledby="portal-politica-formulario"
+                tabindex="-1"
                 (keydown.escape)="cancelar()"
               >
                 <h2 id="portal-politica-formulario" tabindex="-1" data-titulo-formulario>

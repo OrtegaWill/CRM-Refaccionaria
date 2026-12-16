@@ -13,6 +13,7 @@ import type {
   PrecioDeSucursalConocido,
   PrecioFueraDePolitica,
 } from '../politica-de-precios.tipos';
+import { rutasDelPortal } from '../portal.rutas';
 import { PoliticaDePreciosDelPortal, aFechaIso, leerPorcentaje } from './politica-de-precios';
 
 const P = '/api/v1/portal';
@@ -172,6 +173,14 @@ afterEach(() => {
 });
 
 describe('Portal: política de precios (IT-708; SPEC-CAT-002 §5 y §6; SPEC-SYN-003 §6)', () => {
+  it('ruta con guardia de sesión completa y carga diferida', async () => {
+    const hijas = rutasDelPortal.flatMap((r) => r.children ?? [r]);
+    const ruta = hijas.find((r) => r.path === 'politica-de-precios')!;
+    expect(ruta.canActivate?.length).toBe(1);
+    expect(ruta.title).toBe('Política de precios');
+    expect(await ruta.loadComponent!()).toBe(PoliticaDePreciosDelPortal);
+  });
+
   it('lectores: porcentaje con signo sin coma; fecha local a ISO', () => {
     expect(leerPorcentaje('-7.5')).toBe(-7.5);
     expect(leerPorcentaje('1,5')).toBeNull();

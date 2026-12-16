@@ -69,6 +69,13 @@ export const rutasDelPortal: Routes = [
         title: 'Sucursales',
       },
       {
+        path: 'politica-de-precios',
+        loadComponent: () =>
+          import('./pantallas/politica-de-precios').then((m) => m.PoliticaDePreciosDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Política de precios',
+      },
+      {
         path: 'estado',
         loadComponent: () =>
           import('./pantallas/estado-de-sucursales').then((m) => m.EstadoDeSucursalesDelPortal),
