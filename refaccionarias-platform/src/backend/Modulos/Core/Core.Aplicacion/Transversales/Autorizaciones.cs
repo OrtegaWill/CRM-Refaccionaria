@@ -617,7 +617,7 @@ public sealed class ResolverAutorizacion(
             {
                 var fallo = usuario.RegistrarFalloDeAcceso(ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion.ZonaHoraria), origen);
                 await usuarios.GuardarAsync(ct);
-                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct, _accesos);
+                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, _accesos, ct);
             }
 
             return null;

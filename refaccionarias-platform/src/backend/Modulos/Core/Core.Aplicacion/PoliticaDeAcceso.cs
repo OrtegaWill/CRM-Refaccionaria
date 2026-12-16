@@ -36,8 +36,6 @@ public sealed class GeneradorDeContrasenaTemporal : IGeneradorDeContrasenaTempor
 /// </summary>
 internal static class RegistroDeBloqueos
 {
-    // CA1068: el parámetro va después de la cancelación para no cambiar a los tres llamadores de IT-690 (fuera de la reserva de IT-710).
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1068:CancellationToken parameters must come last", Justification = "Posición fijada por la ficha IT-710 para no tocar a los llamadores existentes.")]
     public static async Task AnotarAsync(
         ResultadoDeFallo resultado,
         IRepositorioSesiones sesiones,
@@ -46,8 +44,8 @@ internal static class RegistroDeBloqueos
         Guid sucursalId,
         Guid dispositivoId,
         DateTimeOffset ahora,
-        CancellationToken cancelacion,
-        AccesosDeSesion accesos)
+        AccesosDeSesion accesos,
+        CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(accesos);
         if (resultado == ResultadoDeFallo.Contado)
