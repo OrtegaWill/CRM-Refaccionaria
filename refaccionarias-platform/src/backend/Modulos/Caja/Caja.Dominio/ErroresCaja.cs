@@ -24,6 +24,10 @@ public static class ErroresCaja
     public const string CodigoCajaDispositivoInvalido = "pos.caja.dispositivo_invalido";
     public const string CodigoCajaConTurnoAbierto = "pos.caja.con_turno_abierto";
     public const string CodigoCajaInactiva = "pos.caja.inactiva";
+
+    /// <summary>La PC de la orden <c>reasignarPc</c> no está activa (IT-694): el código de SYN, literal, porque POS no referencia SYN.</summary>
+    public const string CodigoPcNoActiva = "syn.dispositivo.transicion_invalida";
+
     public const string CodigoCajaNoCorrespondeALaTerminal = "pos.caja.no_corresponde_a_la_terminal";
 
     public const string CodigoTurnoUsuarioConTurnoAbierto = "pos.turno.usuario_con_turno_abierto";
