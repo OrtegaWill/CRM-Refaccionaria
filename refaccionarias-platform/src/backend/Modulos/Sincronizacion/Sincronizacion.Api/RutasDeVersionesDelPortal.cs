@@ -16,7 +16,7 @@ internal sealed record PeticionDePublicar(string? Ambito, string? Nota, string? 
 internal sealed record PeticionDeRestaurar(string? Nota);
 
 /// <summary>
-/// Versiones en el portal central, solo lectura (enmienda de la política de precios E3, E4, E5 «Otras rutas» y E9, DEC-282 y DEC-284; IT-688), bajo
+/// Versiones en el portal central (enmienda de la política de precios E3, E4, E5 «Otras rutas» y E9, DEC-282 y DEC-284; IT-688), bajo
 /// <c>/api/v1/portal</c> y con la sesión completa. La organización sale de la sesión y <c>empresaId</c> es un filtro que se cruza con el alcance (nunca lo
 /// amplía): de otra organización o inexistente, 404 <c>core.no_existe</c>; visible sin el permiso, 403.
 /// <list type="bullet">

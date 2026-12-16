@@ -30,6 +30,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0020_reenvio_de_pcs:57f9dd994d62",
         "0021_entrega_de_orden:4e6df6323dbd",
         "0022_conciliacion_de_emergencia:d87f1699700b",
+        "0023_huella_del_borrador:79cfb40a0c85",
     ],
     EscriturasSinIdempotencia:
     [

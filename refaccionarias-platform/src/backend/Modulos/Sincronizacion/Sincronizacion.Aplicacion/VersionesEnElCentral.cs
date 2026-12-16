@@ -405,7 +405,12 @@ public sealed class PublicarVersion(
             operacion, EntidadDeBitacora, id, restauradaDe is null ? "publicar" : "restaurar", null,
             EscritorDeBitacora.Serializar(new Dictionary<string, object?>
             {
-                ["ambito"] = ambito, ["numero"] = numero, ["nota"] = nota, ["partes"] = partes.Count, ["restauradaDe"] = restauradaDe, ["huellaDelBorrador"] = TomarLineaBase.Hex(huella),
+                ["ambito"] = ambito,
+                ["numero"] = numero,
+                ["nota"] = nota,
+                ["partes"] = partes.Count,
+                ["restauradaDe"] = restauradaDe,
+                ["huellaDelBorrador"] = TomarLineaBase.Hex(huella),
             }),
             sesion.UsuarioId, null, null, ct, sesion.EmpresaId, null, ahora);
         return Resultado.Correcto(new VersionPublicadaDto(id, ambito, numero, partes.Count, tamano, TomarLineaBase.Hex(resumen), restauradaDe, ahora));
