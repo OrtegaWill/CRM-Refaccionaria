@@ -33,13 +33,14 @@ public static class MaestrosDeTerceros
         for (var i = 0; i < v.Clientes; i++)
         {
             var grupo = i % clasif.Count;
+            var nombreDelCliente = NombreDeCliente(c, i, grupo, empresas);
             var respuesta = await c.Api.PostAsync(
                 $"ter.cliente.{i + 1:D3}",
                 "/ter/terceros",
                 new
                 {
                     tipoPersona = grupo >= 2 ? "moral" : "fisica",
-                    nombre = NombreDeCliente(c, i, grupo, empresas),
+                    nombre = nombreDelCliente,
                     identificadorFiscal = RfcGenerico,
                     clasificacionId = clasif[grupo],
                     roles = RolCliente,
@@ -51,7 +52,7 @@ public static class MaestrosDeTerceros
             if (grupo >= 2)
             {
                 await c.Api.PutAsync($"ter.cliente.condiciones.{i + 1:D3}", $"/ter/terceros/{respuesta.Id}/condiciones", new { cliente = new { listaPrecioId = c.Ids["cat.lista.mayoreo"] }, motivo = datos.Texto("textos.condicionCliente") }, c.Admin);
-                await ContactoYDireccionAsync(c, $"ter.cliente.{i + 1:D3}", respuesta.Id, i);
+                await ContactoYDireccionAsync(c, $"ter.cliente.{i + 1:D3}", respuesta.Id, i, nombreDelCliente);
             }
         }
 
@@ -61,13 +62,14 @@ public static class MaestrosDeTerceros
         for (var i = 0; i < v.Proveedores; i++)
         {
             var proveedor = proveedores[i % proveedores.Count];
+            var nombreDelProveedor = proveedor.GetProperty("nombre").GetString() + (i >= proveedores.Count ? " " + (i / proveedores.Count + 1).ToString(CultureInfo.InvariantCulture) : string.Empty);
             var respuesta = await c.Api.PostAsync(
                 $"ter.proveedor.{i + 1:D2}",
                 "/ter/terceros",
                 new
                 {
                     tipoPersona = "moral",
-                    nombre = proveedor.GetProperty("nombre").GetString() + (i >= proveedores.Count ? " " + (i / proveedores.Count + 1).ToString(CultureInfo.InvariantCulture) : string.Empty),
+                    nombre = nombreDelProveedor,
                     identificadorFiscal = RfcGenerico,
                     roles = RolProveedor,
                     telefono = $"0000001{i + 1:D3}",
@@ -76,7 +78,7 @@ public static class MaestrosDeTerceros
                 c.Admin);
             c.Ids[$"ter.proveedor.{i + 1:D2}"] = respuesta.Id;
             await c.Api.PutAsync($"ter.proveedor.condiciones.{i + 1:D2}", $"/ter/terceros/{respuesta.Id}/condiciones", new { proveedor = new { condicionesPago = proveedor.GetProperty("condiciones").GetString(), plazoEntregaDias = 2 + (i % 5) }, motivo = "Condiciones pactadas con el proveedor" }, c.Admin);
-            await ContactoYDireccionAsync(c, $"ter.proveedor.{i + 1:D2}", respuesta.Id, 100 + i);
+            await ContactoYDireccionAsync(c, $"ter.proveedor.{i + 1:D2}", respuesta.Id, 100 + i, nombreDelProveedor);
         }
 
         c.Contar("ter.proveedores", v.Proveedores);
@@ -120,7 +122,7 @@ public static class MaestrosDeTerceros
                 confirmaDistinto = true,
             }, c.Admin);
             c.Ids[$"ter.cliente.fiscal.{n + 1}"] = respuesta.Id;
-            await ContactoYDireccionAsync(c, $"ter.cliente.fiscal.{n + 1}", respuesta.Id, 200 + n);
+            await ContactoYDireccionAsync(c, $"ter.cliente.fiscal.{n + 1}", respuesta.Id, 200 + n, r.GetProperty("nombre").GetString()!);
         }
 
         c.Contar("ter.clientes_con_datos_fiscales", receptores.Count);
@@ -158,8 +160,17 @@ public static class MaestrosDeTerceros
     }
 
     /// <summary>Un contacto (persona inventada, correo en example.com) y una dirección de entrega con una localidad real.</summary>
-    private static async Task ContactoYDireccionAsync(ContextoDeGeneracion c, string paso, Guid tercero, int n)
+    private static async Task ContactoYDireccionAsync(ContextoDeGeneracion c, string paso, Guid tercero, int n, string nombreDelTercero)
     {
+        // IT-718 (D5): al dar de alta el tercero con teléfono, TER crea un contacto con el nombre del tercero; en una empresa se vuelve el de una persona.
+        var lectura = await c.Api.GetAsync(paso + ".contacto.leer", $"/ter/terceros/{tercero}/contactos", c.Admin);
+        var filas = lectura.Cuerpo is { ValueKind: System.Text.Json.JsonValueKind.Array } arreglo ? arreglo : lectura.Cuerpo!.Value.GetProperty("datos");
+        foreach (var automatico in filas.EnumerateArray().Where(x => x.Cadena("nombre") == nombreDelTercero))
+        {
+            await c.Api.PutAsync(paso + ".contacto.persona", $"/ter/terceros/{tercero}/contactos/{automatico.IdDe()}",
+                new { nombre = NombreDePersona(3000 + n, c.Opciones.Semilla), puesto = DatosDeLaDemo.Actual.ListaDeTerceros("puestos")[(n + 3) % DatosDeLaDemo.Actual.ListaDeTerceros("puestos").Length], version = automatico.Version() }, c.Admin);
+        }
+
         var t = DatosDeLaDemo.Actual;
         var puestos = t.ListaDeTerceros("puestos");
         var localidades = t.Terceros.GetProperty("localidades").EnumerateArray().ToList();
