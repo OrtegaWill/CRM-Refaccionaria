@@ -77,6 +77,9 @@ public sealed class CatalogoModulo : IModulo
         // El precio de sucursal que sube por su evento (SPEC-CAT-002 §4, DV2-10; IT-607).
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDePrecioDeSucursal>();
 
+        // Cuántos precios cambian frente a la versión activa, medido en la sucursal (política de precios E7; IT-704).
+        servicios.AddScoped<IEvaluadorDeCambioDeVersion, EvaluadorDeCambioDePrecios>();
+
         // Adoptar o unir un alta urgente: solo lo usa el portal del central (SPEC-CAT-003 §6 paso 2; IT-549); sin rutas hasta que exista.
         servicios.AddScoped<RevisarAltasUrgentes>();
     }

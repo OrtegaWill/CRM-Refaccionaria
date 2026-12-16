@@ -132,6 +132,9 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IEventos, BandejaDeSalida>();
         servicios.AddScoped<PurgarBandejaDeSalida>();
         servicios.AddHostedService<PurgaPeriodicaDeBandeja>();
+
+        // Versión en espera de confirmación en la sucursal (política de precios E7, IT-704): consultar, confirmar y rechazar.
+        servicios.AddScoped<VersionesEnEspera>();
     }
 
     /// <summary>
@@ -148,5 +151,6 @@ public sealed class SincronizacionModulo : IModulo
     {
         RutasDeDispositivos.Mapear(grupo);
         RutasDeActivacion.Mapear(grupo);
+        RutasDeVersionesDeLaSucursal.Mapear(grupo);
     }
 }

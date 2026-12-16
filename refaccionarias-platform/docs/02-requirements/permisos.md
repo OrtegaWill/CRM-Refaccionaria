@@ -55,7 +55,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `syn.revision.resolver` | S | | | | | | | | | | | |
 | `syn.version.publicar` | S | | | | | | | | | | | |
 | `syn.estado.consultar` | S | | | | | | | | | | | |
-| `syn.version.confirmar` (local de la sucursal; DEC-284) | | | | | | | | | | | | |
+| `syn.version.confirmar` (local de la sucursal; DEC-284, DEC-286) | S | S | | | | | | | | | | |
 | `syn.emergencia.activar` (alcance de su sucursal; V2) | | S | | | | | | | | | | |
 | `syn.emergencia.operar` (alcance sucursal; V2) | | | | | S | | | | | | | |
 | `ter.tercero.consultar` | S | S | S | S | S | | S | S | S | S | | C |

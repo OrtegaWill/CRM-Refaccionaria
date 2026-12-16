@@ -160,7 +160,8 @@ public sealed class RolesDeOrigenPruebas
     public void AC_IT053_4_los_permisos_de_core_solo_los_trae_el_administrador_de_empresa()
     {
         // IT-609: los dos permisos de emergencia los traen el Gerente de sucursal y el Cajero, como manda permisos.md (SC-036).
-        string[] deEmergencia = ["syn.emergencia.activar", "syn.emergencia.operar"];
+        // IT-704: syn.version.confirmar lo trae también el Gerente de sucursal (DEC-286).
+        string[] deEmergencia = ["syn.emergencia.activar", "syn.emergencia.operar", "syn.version.confirmar"];
         foreach (var (codigo, (_, roles)) in Declarados().Where(d => (d.Key.StartsWith("core.", StringComparison.Ordinal) || d.Key.StartsWith("syn.", StringComparison.Ordinal))
             && !deEmergencia.Contains(d.Key)))
         {
