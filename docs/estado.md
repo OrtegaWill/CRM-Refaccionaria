@@ -393,3 +393,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-701..709 (política de precios en el portal, F2–F6): fichas escritas. Servidor: 521 → IT-688 → IT-701; IT-702 e IT-703 sobre IT-687; IT-704 → IT-705. Pantallas IT-706/707/708/709 se programan ya contra el contrato y se fusionan tras su servidor. Pedidos a IT-688: proporción `internal static` en DiferenciasDeCatalogo y `concepto {codigo,nombre}` en `cat.precios`.
 
 - IT-690: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/Cuentas/CuentasDeCore.cs (línea de la migración core/0028) y Pruebas/Integracion/Datos/ModeloContraEsquemaPruebas.cs (TablasDeSqlDirecto).
+
+- IT-691: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (línea de la migración syn/0025). El enlace `porEnlazar` sigue emitiendo órdenes como antes (solo `suspendido` da 409).
