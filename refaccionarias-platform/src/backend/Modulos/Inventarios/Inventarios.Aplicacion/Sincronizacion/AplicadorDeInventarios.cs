@@ -17,7 +17,8 @@ namespace Plataforma.Inventarios.Aplicacion.Sincronizacion;
 /// de versión; lo reservado y el tránsito se vuelven a sumar de su origen (BR-INV-002).</para>
 /// <para>En los traspasos y solicitudes entre sucursales escribe las dos copias que el central guarda: la de quien publicó y, con los mismos casos de uso de la sucursal
 /// receptora (SPEC-INV-003 §5.2), la de la otra. <c>inv.saldo.bajo_minimo</c> es aviso: no hay fila que copiar. <c>inv.existencia.publicada</c> tampoco tiene fila: registra un cambio
-/// para cada otra sucursal (<see cref="CambioDeExistenciaEnRed"/>, IT-617).</para>
+/// para cada otra sucursal (<see cref="CambioDeExistenciaEnRed"/>, IT-617). El envío, la recepción y el cierre entre sucursales y las solicitudes de red, ya escritas las copias,
+/// registran un cambio para la otra sucursal (<see cref="CambiosDeTraspasosEnRed"/>, IT-686).</para>
 /// Orden de bloqueos: el del libro (<c>inv_costo</c> y después <c>inv_saldo</c>); en un documento, su fila y luego sus líneas.
 /// </summary>
 public sealed class AplicadorDeEventosDeInventarios(
@@ -118,19 +119,24 @@ public sealed class AplicadorDeEventosDeInventarios(
 
                 // El envío, la recepción y el cierre entre sucursales tienen su propio cuerpo; entre almacenes viaja la foto del documento, que trae el almacén de origen.
                 EventosDeInventarios.TraspasoEnviado or EventosDeInventarios.TraspasoRecibido or EventosDeInventarios.TraspasoCerrado when !raiz.TryGetProperty("almacenOrigenId", out _) =>
-                    sobre.Tipo switch
-                    {
-                        EventosDeInventarios.TraspasoEnviado => await EnvioEnRedAsync(sobre, raiz, cancelacion),
-                        EventosDeInventarios.TraspasoRecibido => await RecepcionEnRedAsync(sobre, raiz, cancelacion),
-                        _ => await CierreEnRedAsync(sobre, raiz, cancelacion),
-                    },
+                    await CambiosDeTraspasosEnRed.RegistrarAsync(
+                        cambios,
+                        sobre,
+                        raiz,
+                        sobre.Tipo switch
+                        {
+                            EventosDeInventarios.TraspasoEnviado => await EnvioEnRedAsync(sobre, raiz, cancelacion),
+                            EventosDeInventarios.TraspasoRecibido => await RecepcionEnRedAsync(sobre, raiz, cancelacion),
+                            _ => await CierreEnRedAsync(sobre, raiz, cancelacion),
+                        },
+                        cancelacion),
                 EventosDeInventarios.TraspasoSolicitado or EventosDeInventarios.TraspasoAutorizado or EventosDeInventarios.TraspasoRechazado or EventosDeInventarios.TraspasoEnviado
                     or EventosDeInventarios.TraspasoRecibido or EventosDeInventarios.TraspasoCerrado => await TraspasoAsync(sobre, raiz, cancelacion),
                 EventosDeInventarios.AjusteSolicitado or EventosDeInventarios.AjusteAutorizado or EventosDeInventarios.AjusteRechazado =>
                     await DocumentoAsync(sobre, raiz, TablasReplicadas.Ajuste, TablasReplicadas.AjusteLinea, "ajusteId", "ajuste_id", cancelacion),
                 EventosDeInventarios.ConteoCerrado or EventosDeInventarios.ConteoAutorizado or EventosDeInventarios.ConteoCancelado =>
                     await DocumentoAsync(sobre, raiz, TablasReplicadas.Conteo, TablasReplicadas.ConteoLinea, "conteoId", "conteo_id", cancelacion),
-                _ => await SolicitudAsync(sobre, raiz, cancelacion),
+                _ => await CambiosDeTraspasosEnRed.RegistrarAsync(cambios, sobre, raiz, await SolicitudAsync(sobre, raiz, cancelacion), cancelacion),
             };
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentNullException)

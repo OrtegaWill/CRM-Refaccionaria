@@ -58,26 +58,60 @@ public static class CambioDeExistenciaEnRed
 }
 
 /// <summary>
-/// En la sucursal: aplica el cambio de existencia en red que bajó del central (SPEC-SYN-002 §8.8; IT-617). Arma el sobre con la sucursal de ORIGEN que trae el cuerpo (la del cambio
-/// es la propia) y llama a <see cref="AplicarExistenciaRed"/>, en la transacción que abre SYN: solo un corte más nuevo pisa al guardado y un concepto que la sucursal aún no conoce
-/// se omite sin detener el flujo (D2). SYN ya comprobó que el cambio es de la empresa y la sucursal del enlace.
+/// En la sucursal: aplica los cambios de INV que bajaron del central (SPEC-SYN-002 §8.8), en la transacción que abre SYN. SYN ya comprobó que el cambio es de la empresa y la
+/// sucursal del enlace. El sobre se arma con la sucursal de ORIGEN que trae el cuerpo (la del cambio es la propia): <c>sucursalId</c> en la existencia en red (IT-617) y
+/// <c>sucursalEmisoraId</c> en traspasos y solicitudes (IT-686).
+/// <para>Existencia: <see cref="AplicarExistenciaRed.AplicarOmitiendoDesconocidosAsync"/>, solo un corte más nuevo pisa al guardado y un concepto desconocido se omite (D2).</para>
+/// <para>Traspasos y solicitudes: los mismos casos de uso que el central usa para la copia de la otra sucursal (<see cref="AplicarSolicitudRed"/>, <see cref="AplicarTraspasoEntrante"/>,
+/// <see cref="ReflejarRecepcion"/>, <see cref="AplicarTraspasoCerrado"/>), idempotentes. Una referencia que la sucursal aún no tiene (concepto, solicitud, traspaso) es <c>Falta</c>:
+/// el flujo se detiene y se reintenta, nunca se salta (IT-686, D1).</para>
 /// </summary>
-public sealed class AplicadorDeCambiosDeInventarios(AplicarExistenciaRed existencia) : IAplicadorDeCambio
+public sealed class AplicadorDeCambiosDeInventarios(
+    AplicarExistenciaRed existencia, AplicarSolicitudRed solicitudes, AplicarTraspasoEntrante entrantes, ReflejarRecepcion recepciones, AplicarTraspasoCerrado cierres)
+    : IAplicadorDeCambio
 {
-    public IReadOnlyList<string> Tipos { get; } = [CambioDeExistenciaEnRed.Tipo];
+    public IReadOnlyList<string> Tipos { get; } = [CambioDeExistenciaEnRed.Tipo, .. CambiosDeTraspasosEnRed.Tipos];
 
     public IReadOnlyList<int> Versiones { get; } = [CambioDeExistenciaEnRed.Version];
 
     public Task<ResultadoDeAplicacion> AplicarAsync(SobreDeCambio cambio, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(cambio);
+        if (cambio.Tipo != CambioDeExistenciaEnRed.Tipo)
+        {
+            return TraspasoOSolicitudAsync(cambio, cancelacion);
+        }
+
         if (CambioDeExistenciaEnRed.Leer(cambio.Datos) is not { } carga)
         {
             return Task.FromResult(ResultadoDeAplicacion.Error("El cuerpo del cambio de existencia en red no es válido."));
         }
 
-        var sobre = new SobreDeEvento(
-            cambio.Id, cambio.Tipo, cambio.Version, cambio.OrganizacionId, cambio.EmpresaId, carga.SucursalId, null, null, cambio.Id, 1, cambio.Cursor, cambio.Ocurrio, cambio.Datos);
-        return existencia.AplicarOmitiendoDesconocidosAsync(cambio.EmpresaId, cambio.SucursalId, sobre, cancelacion);
+        return existencia.AplicarOmitiendoDesconocidosAsync(cambio.EmpresaId, cambio.SucursalId, Sobre(cambio, carga.SucursalId), cancelacion);
+    }
+
+    private static SobreDeEvento Sobre(SobreDeCambio cambio, Guid origen) =>
+        new(cambio.Id, cambio.Tipo, cambio.Version, cambio.OrganizacionId, cambio.EmpresaId, origen, null, null, cambio.Id, 1, cambio.Cursor, cambio.Ocurrio, cambio.Datos);
+
+    private async Task<ResultadoDeAplicacion> TraspasoOSolicitudAsync(SobreDeCambio cambio, CancellationToken cancelacion)
+    {
+        if (!CambiosDeTraspasosEnRed.Tipos.Contains(cambio.Tipo) || cambio.Version != CambiosDeTraspasosEnRed.Version)
+        {
+            return ResultadoDeAplicacion.Error($"Tipo o versión que INV no aplica: {cambio.Tipo} v{cambio.Version}.");
+        }
+
+        if (CambiosDeTraspasosEnRed.LeerEmisora(cambio.Datos) is not { } emisora || emisora == cambio.SucursalId)
+        {
+            return ResultadoDeAplicacion.Error($"El cambio {cambio.Tipo} no dice qué otra sucursal lo publicó.");
+        }
+
+        var sobre = Sobre(cambio, emisora);
+        return cambio.Tipo switch
+        {
+            EventosDeInventarios.TraspasoEnviado => await entrantes.AplicarAsync(cambio.EmpresaId, cambio.SucursalId, sobre, cancelacion),
+            EventosDeInventarios.TraspasoRecibido => await recepciones.AplicarAsync(cambio.EmpresaId, cambio.SucursalId, sobre, cancelacion),
+            EventosDeInventarios.TraspasoCerrado => await cierres.AplicarAsync(cambio.EmpresaId, cambio.SucursalId, sobre, cancelacion),
+            _ => await solicitudes.AplicarAsync(cambio.EmpresaId, cambio.SucursalId, sobre, cancelacion),
+        };
     }
 }

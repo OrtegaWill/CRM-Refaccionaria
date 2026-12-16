@@ -80,6 +80,11 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a routerLink="altas-urgentes" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Altas urgentes</a
+              >
+            </li>
+            <li>
               <a routerLink="pcs-y-ordenes" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >PCs y órdenes</a
               >
