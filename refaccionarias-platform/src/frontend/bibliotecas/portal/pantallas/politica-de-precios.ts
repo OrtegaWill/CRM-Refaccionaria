@@ -14,7 +14,6 @@ import { Campo } from '@ui/campo/campo';
 import { EstadoVacio } from '@ui/estado-vacio/estado-vacio';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
 import { Insignia } from '@ui/insignia/insignia';
-import { Pestanas, type Pestana } from '@ui/pesados';
 import { OrganizacionServicio } from '../organizacion.servicio';
 import { PoliticaDePreciosServicio } from '../politica-de-precios.servicio';
 import {
@@ -58,6 +57,8 @@ type Formulario =
 type VistaDePrecios =
   | { readonly tipo: 'conocidos'; readonly datos: readonly PrecioDeSucursalConocido[] }
   | { readonly tipo: 'fuera'; readonly datos: readonly PrecioFueraDePolitica[] };
+
+type Seccion = 'politica' | 'precios';
 
 type CampoDelFormulario = 'lista' | 'categoria' | 'minimo' | 'maximo' | 'desde';
 
@@ -109,7 +110,7 @@ function mostrarFecha(iso: string): string {
  */
 @Component({
   selector: 'app-portal-politica-de-precios',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Esqueleto, Insignia, Pestanas],
+  imports: [Aviso, Boton, Campo, EstadoVacio, Esqueleto, Insignia],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -181,6 +182,25 @@ function mostrarFecha(iso: string): string {
         outline: 2px solid var(--focus-ring, currentColor);
         outline-offset: 2px;
       }
+      .pestanas {
+        display: flex;
+        gap: var(--space-2);
+        border-bottom: 1px solid var(--border);
+      }
+      [role='tab'] {
+        min-height: 2.75rem;
+        padding: var(--space-2) var(--space-3);
+        border: 0;
+        border-bottom: 3px solid transparent;
+        background: inherit;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [role='tab'][aria-selected='true'] {
+        border-bottom-color: currentColor;
+        font-weight: 600;
+      }
       .seccion {
         display: flex;
         flex-direction: column;
@@ -203,10 +223,26 @@ function mostrarFecha(iso: string): string {
           </select>
         </div>
       }
-      <ui-pestanas
-        etiqueta="Secciones de la política de precios"
-        [pestanas]="pestanas"
-        [(activa)]="pestana"
+      <div role="tablist" aria-label="Secciones de la política de precios" class="pestanas">
+        @for (p of pestanas; track p.clave; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'portal-politica-pestana-' + p.clave"
+            aria-controls="portal-politica-panel"
+            [attr.aria-selected]="pestana() === p.clave"
+            [tabIndex]="pestana() === p.clave ? 0 : -1"
+            (click)="pestana.set(p.clave)"
+            (keydown)="teclaEnPestanas($event, i)"
+          >
+            {{ p.etiqueta }}
+          </button>
+        }
+      </div>
+      <div
+        role="tabpanel"
+        id="portal-politica-panel"
+        [attr.aria-labelledby]="'portal-politica-pestana-' + pestana()"
       >
         @if (pestana() === 'precios') {
           <div class="seccion" data-seccion-precios>
@@ -362,6 +398,7 @@ function mostrarFecha(iso: string): string {
                     <select
                       id="portal-politica-lista"
                       data-campo-lista
+                      [disabled]="congelado() !== null"
                       [attr.aria-invalid]="errores()['lista'] ? 'true' : null"
                       [attr.aria-describedby]="
                         errores()['lista'] ? 'portal-politica-lista-error' : null
@@ -383,6 +420,7 @@ function mostrarFecha(iso: string): string {
                     <label for="portal-politica-categoria">Categoría</label>
                     <select
                       id="portal-politica-categoria"
+                      [disabled]="congelado() !== null"
                       [attr.aria-invalid]="errores()['categoria'] ? 'true' : null"
                       (change)="fCategoria.set(valorDe($event))"
                     >
@@ -554,7 +592,7 @@ function mostrarFecha(iso: string): string {
             }
           </div>
         }
-      </ui-pestanas>
+      </div>
     </section>
   `,
 })
@@ -569,11 +607,11 @@ export class PoliticaDePreciosDelPortal {
   protected readonly textoCategoriaGana = TEXTO_CATEGORIA_GANA;
   protected readonly textoSoloLectura = MENSAJE_POLITICA_SOLO_LECTURA;
   protected readonly textoGuardada = MENSAJE_POLITICA_GUARDADA;
-  protected readonly pestanas: readonly Pestana[] = [
+  protected readonly pestanas: readonly { clave: Seccion; etiqueta: string }[] = [
     { clave: 'politica', etiqueta: 'Política' },
     { clave: 'precios', etiqueta: 'Precios de sucursal' },
   ];
-  protected readonly pestana = signal<string | null>('politica');
+  protected readonly pestana = signal<Seccion>('politica');
 
   protected readonly empresas = signal<readonly { id: string; nombre: string }[]>([]);
   protected readonly empresa = signal('');
@@ -632,6 +670,26 @@ export class PoliticaDePreciosDelPortal {
 
   constructor() {
     void this.iniciar();
+  }
+
+  /** Pestañas propias (la guarda del paquete inicial no lista el portal): flechas, Inicio y Fin mueven y eligen. */
+  protected teclaEnPestanas(e: KeyboardEvent, i: number): void {
+    const n = this.pestanas.length;
+    const destino =
+      e.key === 'ArrowRight'
+        ? (i + 1) % n
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + n) % n
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? n - 1
+              : -1;
+    const p = this.pestanas[destino];
+    if (!p) return;
+    e.preventDefault();
+    this.pestana.set(p.clave);
+    setTimeout(() => this.enfocar(`#portal-politica-pestana-${p.clave}`));
   }
 
   private async iniciar(): Promise<void> {

@@ -325,6 +325,24 @@ describe('Portal: política de precios (IT-708; SPEC-CAT-002 §5 y §6; SPEC-SYN
     });
   });
 
+  it('alta sin respuesta: lista y categoría también quedan congeladas y se repite el mismo cuerpo', async () => {
+    const m = await montar();
+    await m.pulsar('[data-nueva]');
+    await m.elegir('portal-politica-lista', 'lis-1');
+    await m.elegir('portal-politica-categoria', 'cat-1');
+    await m.escribir('[data-campo-minimo]', '-4');
+    await m.escribir('[data-campo-maximo]', '6');
+    await m.pulsar('[data-guardar]');
+    const primero = m.unaPut();
+    const cuerpo = primero.request.body;
+    primero.error(new ProgressEvent('error'));
+    await m.listo();
+    expect(m.q<HTMLSelectElement>('#portal-politica-lista')!.disabled).toBe(true);
+    expect(m.q<HTMLSelectElement>('#portal-politica-categoria')!.disabled).toBe(true);
+    await m.pulsar('[data-guardar]');
+    expect(m.unaPut().request.body).toEqual(cuerpo);
+  });
+
   it('respuesta perdida de algo que sí se guardó: congela, repite igual y el 409 relee', async () => {
     const m = await montar();
     await m.pulsar('[data-cambiar]');
@@ -404,6 +422,14 @@ describe('Portal: política de precios (IT-708; SPEC-CAT-002 §5 y §6; SPEC-SYN
     await m.listo();
     expect(m.q('[data-seccion-precios]')).not.toBeNull();
     expect(m.foco()?.textContent).toContain('Precios de sucursal');
+    const panel = m.q('[role="tabpanel"]')!;
+    expect(panel.getAttribute('aria-labelledby')).toBe(m.foco()!.id);
+    expect(m.foco()!.getAttribute('aria-selected')).toBe('true');
+    expect(m.foco()!.getAttribute('tabindex')).toBe('0');
+    m.foco()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    await m.listo();
+    expect(m.q('[data-seccion-politica]')).not.toBeNull();
+    expect(m.foco()?.textContent).toContain('Política');
   });
 
   it('mutaciones 3 y 6: precios de sucursal sin sucursal no piden; conocido el …; sin botones de escritura', async () => {
