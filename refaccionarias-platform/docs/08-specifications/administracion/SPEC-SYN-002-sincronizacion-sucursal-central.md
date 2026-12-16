@@ -262,7 +262,7 @@ Toda resolución pide nota y queda en bitácora (FR-SYN-009). «Descartar» exis
 - Si la proporción pasa el parámetro **de la sucursal** `syn.version.confirmar_si_cambian_pct`, la versión queda `en_espera`. Se sigue vendiendo con la versión anterior y el latido informa la espera en un campo opcional nuevo, `enEspera` (no sube la versión del contrato).
 - Una persona con el permiso local `syn.version.confirmar` la **confirma** o la **rechaza** con motivo (`POST /api/v1/syn/versiones/{ambito}/{numero}/confirmar` y `.../rechazar`). Confirmada, se activa como cualquier versión; rechazada, queda `rechazada` con su motivo y sigue la anterior.
 - Si llega una versión más nueva, reemplaza a la que espera y se evalúa de nuevo contra la **activa**: la comparación es siempre acumulada.
-- El parámetro es dato de la sucursal y **no viaja en la versión**: si viajara, un intruso en el central podría subirlo en la misma publicación. Nace **sin valor**; sin valor, se aplica sin pedir confirmación y la pantalla de estado de la sucursal muestra «umbral sin capturar». Las pruebas usan un valor marcado «de prueba». **Dato pendiente (solo Ortega):** el umbral y si se mide por proporción de precios que cambian o por magnitud de una baja.
+- El parámetro es dato de la sucursal y **no viaja en la versión**: si viajara, un intruso en el central podría subirlo en la misma publicación. Nace **sin valor**; sin valor, se aplica sin pedir confirmación y la pantalla de estado de la sucursal muestra «umbral sin capturar». Las pruebas usan un valor marcado «de prueba». **Dato pendiente (solo Ortega):** el valor del umbral y si se mide por proporción de precios que cambian o por magnitud de una baja (DEC-284).
 
 **Imágenes del catálogo:** van por su resumen SHA-256, en descargas aparte que no detienen la activación.
 
@@ -370,7 +370,7 @@ Identificadores globales, eventos completos, clave pública de las PCs en el cen
 - **El `resumen` no se expone.** `GET /ordenes` y la bitácora de la sucursal ocultan `resumen`; tras ejecutarse o vencer se borra del cuerpo en `syn_orden` y en `syn_orden_recibida`. Cada orden queda en la bitácora de la sucursal con quién la pidió.
 - **Datos personales y fiscales:** suben los de clientes porque el central consolida. Viajan cifrados y el respaldo del central va cifrado. Los certificados fiscales y las credenciales del PAC **no suben**.
 - **Límites:** tamaño del lote, del cuerpo descomprimido y de llamadas por enlace. Un lote que se infla más de lo permitido se corta.
-- **Permisos:** `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar`. Al inicio solo los trae el Administrador de empresa, con alcance de empresa (`permisos.md`). `syn.version.confirmar` (local de la sucursal; DEC-284) confirma o rechaza una versión en espera; qué rol lo trae es dato pendiente (`permisos.md`).
+- **Permisos:** `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar`. Al inicio solo los trae el Administrador de empresa, con alcance de empresa (`permisos.md`). `syn.version.confirmar` (local de la sucursal; DEC-284) confirma o rechaza una versión en espera; qué rol lo trae: `permisos.md`.
 - **Estado del enlace en `/syn/estado`:** el campo `central` vale `no-configurado`, `enlazado`, `sin-conexion`, `suspendido` o `revocado` (`catalogo-api.md`).
 
 ## 11. Pruebas
@@ -518,4 +518,4 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
-| Coordinador | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |
+| Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |

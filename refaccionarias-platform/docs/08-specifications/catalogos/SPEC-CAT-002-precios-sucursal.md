@@ -85,7 +85,7 @@ Migración CAT aditiva; dominio y rutas en `Modulos/Catalogo` (en V1, además, l
 
 Negocio (DEC-243): DV2-10 = A (el precio de sucursal lo pone el gerente de la sucursal, dentro de la política de la empresa; dato de la sucursal); DV2-11 = B (rango en porcentaje sobre el precio de empresa, por lista y opcionalmente por categoría); DV2-12 = A (un precio que queda fuera de política deja de aplicarse y se lista; no se edita ni se borra).
 
-**Pendiente de dato (sin valor inventado):** los porcentajes mínimo y máximo de cada política (DV2-11; DP-26); qué listas admiten precio de sucursal (DV2-13: sin política capturada, no hay precio de sucursal). Pendientes de Ortega añadidos por DEC-282: si la oficina podrá poner el precio de sucursal (cambiaría DV2-10; por ahora lo pone el gerente) y cómo quiere enterarse de una versión en espera o rechazada (SPEC-SYN-003 N4).
+**Pendiente de dato (sin valor inventado):** los porcentajes mínimo y máximo de cada política (DV2-11; DP-26, que conserva además el límite por rol, el cambio de precio sin permiso y el margen mínimo; el descuento por tipo de cliente sale de DP-26 por DEC-285: se configura por cliente, SPEC-VEN-001 §5); qué listas admiten precio de sucursal (DV2-13: sin política capturada, no hay precio de sucursal). Pendientes de Ortega añadidos por DEC-282: si la oficina podrá poner el precio de sucursal (cambiaría DV2-10; por ahora lo pone el gerente, DEC-284) y cómo quiere enterarse de una versión en espera o rechazada (SPEC-SYN-003 N4).
 
 **Enmienda del 2026-12-15 (DEC-282, DEC-284):** entrega V1; política editada y publicada desde el portal central; confirmación en la sucursal cuando la versión cambia muchos precios (SPEC-SYN-002 §8.5).
 
@@ -96,7 +96,7 @@ Técnica T-01 (decide el coordinador): ¿el `origen` cabe en `CopiaDeLoVendido` 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-06 | Aprobada, DEC-243 punto 9 (recomendaciones escritas de `dudas-negocio.md`; aplicada por SC-035) |
-| Coordinador | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) |
+| Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) |
 
 ## Anexo A. Historias y criterios de aceptación
 
