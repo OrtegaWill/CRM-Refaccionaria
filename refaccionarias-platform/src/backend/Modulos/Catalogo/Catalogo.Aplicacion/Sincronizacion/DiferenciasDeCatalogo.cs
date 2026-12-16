@@ -121,14 +121,23 @@ public sealed class DiferenciasDeCatalogo : IDiferenciasDeSeccion
         };
     }
 
-    private sealed record PrecioQueCambia(Guid ConceptoId, Guid ListaPrecioId, decimal? Anterior, decimal? Nuevo, decimal? VariacionPct, DateTimeOffset? VigenteDesde);
+    /// <summary>El concepto del precio, para que la pantalla lo muestre sin otra consulta.</summary>
+    private sealed record ConceptoDelPrecio(string Codigo, string Nombre);
 
-    /// <summary>
-    /// Por concepto y lista, el precio activo de vigencia más reciente de cada bloque; cambia si su importe es otro o si aparece o desaparece. La proporción
-    /// es la de esos pares sobre todos los pares de los dos bloques (0 sin pares), con cuatro decimales.
-    /// </summary>
+    private sealed record PrecioQueCambia(
+        Guid ConceptoId, ConceptoDelPrecio? Concepto, Guid ListaPrecioId, decimal? Anterior, decimal? Nuevo, decimal? VariacionPct, DateTimeOffset? VigenteDesde);
+
+    /// <summary>Por concepto y lista, el precio activo de vigencia más reciente de cada bloque; cambia si su importe es otro o si aparece o desaparece.</summary>
     private static (List<PrecioQueCambia> Lista, decimal Proporcion) Precios(BloqueDeCatalogo? antes, BloqueDeCatalogo despues)
     {
+        var conceptos = CapturaDeCatalogo.Tabla("conceptos");
+        int codigo = conceptos.Indice("codigo"), nombre = conceptos.Indice("nombre");
+        var nombres = new Dictionary<Guid, ConceptoDelPrecio>();
+        foreach (var f in (antes?.De("conceptos") ?? []).Concat(despues.De("conceptos")))
+        {
+            nombres[(Guid)f[0]!] = new ConceptoDelPrecio((string)f[codigo]!, (string)f[nombre]!);
+        }
+
         var previos = Vigentes(antes);
         var actuales = Vigentes(despues);
         var pares = previos.Keys.Union(actuales.Keys).OrderBy(k => k.Concepto).ThenBy(k => k.Lista).ToList();
@@ -140,12 +149,20 @@ public sealed class DiferenciasDeCatalogo : IDiferenciasDeSeccion
             if (anterior != nuevo)
             {
                 var variacion = anterior is > 0m && nuevo is { } v ? Math.Round((v - anterior.Value) / anterior.Value * 100m, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
-                lista.Add(new PrecioQueCambia(par.Concepto, par.Lista, anterior, nuevo, variacion, nuevo is null ? null : new DateTimeOffset(n.Desde, TimeSpan.Zero)));
+                lista.Add(new PrecioQueCambia(
+                    par.Concepto, nombres.GetValueOrDefault(par.Concepto), par.Lista, anterior, nuevo, variacion, nuevo is null ? null : new DateTimeOffset(n.Desde, TimeSpan.Zero)));
             }
         }
 
-        return (lista, pares.Count == 0 ? 0m : Math.Round((decimal)lista.Count / pares.Count, 4, MidpointRounding.AwayFromZero));
+        return (lista, ProporcionDePreciosQueCambian(lista.Count, pares.Count));
     }
+
+    /// <summary>
+    /// Proporción de precios que cambian: FRACCIÓN de 0 a 1 (no porcentaje), con cuatro decimales redondeados lejos de cero, de los pares concepto × lista
+    /// cuyo precio vigente cambia (otro importe, o aparece o desaparece) sobre todos los pares de los dos bloques. Sin pares, 0. IT-704 la reutiliza.
+    /// </summary>
+    internal static decimal ProporcionDePreciosQueCambian(int queCambian, int pares) =>
+        pares <= 0 ? 0m : Math.Round((decimal)queCambian / pares, 4, MidpointRounding.AwayFromZero);
 
     private static Dictionary<(Guid Concepto, Guid Lista), (decimal Importe, DateTime Desde)> Vigentes(BloqueDeCatalogo? bloque)
     {
