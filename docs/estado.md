@@ -405,3 +405,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-693: reserva ampliada por el coordinador (DEC-265), registro formal: Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (línea de la migración syn/0026). Con esto la revisión de IT-693 queda en PASA.
 
 - IT-692: reserva ampliada (registro formal): también Pruebas/Integracion/Sincronizacion/Central/SesionDeEmergenciaPruebas.cs (IT609_1 e IT609_5 cuentan ahora los eventos `syn.pc.actualizada` de registrar).
+
+- IT-704: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/RolesDeOrigenPruebas.cs y Pruebas/Integracion/Transversales/RolesDeOrigenPruebas.cs (excepción de `syn.version.confirmar`, AC_IT053_4) y EXP/02-requirements/permisos.md (fila `syn.version.confirmar`: Administrador de empresa y Gerente de sucursal, DEC-286; AC_IT053_5).
