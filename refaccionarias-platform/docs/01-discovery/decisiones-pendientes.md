@@ -48,7 +48,7 @@ Cada decisión trae una recomendación del equipo de análisis para que pueda re
 | DP-23 | RPO y RTO del servidor local; retención de respaldos | Definir con el cliente. Propuesta inicial para discutir: perder como máximo una hora de operación y recuperar en menos de cuatro horas |
 | DP-24 | Formas de pago y terminales bancarias | Catálogo configurable; terminal bancaria sin integración (captura de referencia) en la Entrega 1 |
 | DP-25 | Vigencia de apartados y de cotizaciones | Parámetros por empresa |
-| DP-26 | Porcentajes de descuento por tipo de cliente, tope por rol y margen mínimo | Datos de configuración que debe dar el cliente; no son requisito de diseño |
+| DP-26 | ~~Porcentajes de descuento por tipo de cliente~~ (se configuran por cliente, DEC-285), tope por rol y margen mínimo | Datos de configuración que debe dar el cliente; no son requisito de diseño |
 | DP-27 | Modelo comercial y licenciamiento de la plataforma | Definir antes de la primera versión comercial; no bloquea las primeras entregas |
 | DP-28 | Nombre del producto y del repositorio | "refaccionarias-platform" contradice un núcleo independiente del giro. Elegir un nombre neutro cuando convenga |
 | DP-29 | Reglas de comisión a mecánicos | Recabar con el negocio; posterior a la primera entrega de taller |

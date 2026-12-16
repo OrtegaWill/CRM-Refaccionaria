@@ -11,18 +11,19 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 
 ## Rutas (`rutasDelPortal`, relativas a donde se monte)
 
-| Ruta             | Pantalla                                                                | Nivel           |
-| ---------------- | ----------------------------------------------------------------------- | --------------- |
-| `entrar`         | Correo y contraseña                                                     | sin sesión      |
-| `invitacion`     | Código, nombre y contraseña; muestra una vez secreto y enlace `otpauth` | sin sesión      |
-| `segundo-factor` | Código de la aplicación o de recuperación                               | solo contraseña |
-| `sesiones`       | Mis sesiones: ver y cerrar las otras                                    | completa        |
-| `codigos`        | Códigos de recuperación nuevos, una vez                                 | completa        |
-| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                | completa        |
-| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace | completa        |
-| `invitar`        | Invitar administrador; el código se muestra una vez                     | completa        |
-| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)     | completa        |
-| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar) y órdenes (filtrar, cancelar)  | completa        |
+| Ruta             | Pantalla                                                                       | Nivel           |
+| ---------------- | ------------------------------------------------------------------------------ | --------------- |
+| `entrar`         | Correo y contraseña                                                            | sin sesión      |
+| `invitacion`     | Código, nombre y contraseña; muestra una vez secreto y enlace `otpauth`        | sin sesión      |
+| `segundo-factor` | Código de la aplicación o de recuperación                                      | solo contraseña |
+| `sesiones`       | Mis sesiones: ver y cerrar las otras                                           | completa        |
+| `codigos`        | Códigos de recuperación nuevos, una vez                                        | completa        |
+| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                       | completa        |
+| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace        | completa        |
+| `invitar`        | Invitar administrador; el código se muestra una vez                            | completa        |
+| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)            | completa        |
+| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar) y órdenes (filtrar, cancelar)         | completa        |
+| `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales | completa        |
 
 `guardiaDelPortal(nivel)`: con otro nivel redirige a la hermana que corresponde (con solo la contraseña nunca se ve una
 pantalla de sesión completa).
@@ -74,4 +75,14 @@ estado, venceEn }`): se avisa «pendiente de que la sucursal se conecte»; `GET 
   `DELETE /ordenes/{id}`. Revocar pide confirmación en pantalla y luego el interceptor repite el segundo factor; cancelado,
   «no se revocó». Suspender no pide nada. «Cancelar» siempre visible (D1, decide el servidor: 409
   `syn.orden.transicion_invalida`). 403 por sección (D2). El aviso de cada acción recibe el foco y se relee. Sin reenviar.
+- Emergencia (IT-679c; `EmergenciaServicio`, rutas de `Sincronizacion.Api/RutasDeEmergenciaDelPortal.cs` y
+  `Core.Api/Emergencia/RutasDeCredencialDeEmergenciaDelPortal.cs`): `GET /emergencias`, `GET /emergencias/{id}`,
+  `POST /sucursales/{id}/emergencia` `{ motivo }` → 201, `POST /emergencias/{id}/cerrar` `{ motivo? }` → 202,
+  `GET /sucursales/{id}/credenciales-emergencia`, `PUT …/{usuarioId}` `{ contrasena }` y `DELETE …/{usuarioId}`. Abrir,
+  pedir cierre y el alta repiten el segundo factor (el interceptor); cancelado, «No se abrió / no se pidió / no se guardó»,
+  nunca el éxito. La baja no lo pide. Motivo obligatorio ≤ 500 al abrir, opcional al cerrar; se valida antes de enviar.
+  Diálogos en línea (`role="dialog"`, foco atrapado, Esc y foco devuelto) porque el marco deja inerte el `main` al pedir
+  el segundo factor. Pestañas propias, no `@ui/pesados` (la guarda del paquete inicial no lista el portal). La
+  contraseña solo vive en el diálogo; el resumen nunca se pinta. Sin ruta de usuarios en el portal: el alta de otro
+  usuario pide su identificador.
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.

@@ -213,7 +213,7 @@ Las sucursales siguen vendiendo. Lo no enviado se acumula. Un intruso en el cent
 - la sucursal valida la firma de cada versión y guarda las anteriores;
 - el administrador local puede volver a la versión anterior y pausar el enlace desde la sucursal, sin permiso del central;
 - una versión que cambie más de un porcentaje de los precios espera la confirmación de una persona en la sucursal (parámetro; duda N3);
-- las PCs suspendidas por orden se pueden reactivar con el comando local del servidor (DEC-101 es el antecedente).
+- las PCs suspendidas por orden se reactivan **desde el portal central** con la orden `reactivarPc` (DEC-280, sustituye al comando local de DEC-101; el comando local sigue existiendo para una sucursal sin enlace).
 
 ## 9. Validaciones y excepciones
 
