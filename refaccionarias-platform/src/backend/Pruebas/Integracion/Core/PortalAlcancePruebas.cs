@@ -186,6 +186,9 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.Equal(OrganizacionA.ToString(), r.Cuerpo.GetProperty("organizacionId").GetString());
             },
             ["PUT /empresas/{id:guid}"] = () => NoExisteAsync("PUT", $"/empresas/{EmpresaB}", new { razonSocial = "Cambio", identificadorFiscal = "EMP1", moneda = "USD", zonaHoraria = "UTC", version = 1 }),
+            ["GET /cat/politicas-precio-sucursal"] = () => NoExisteAsync("GET", $"/cat/politicas-precio-sucursal?empresaId={EmpresaB}"),
+            ["PUT /cat/politicas-precio-sucursal"] = () =>
+                NoExisteAsync("PUT", $"/cat/politicas-precio-sucursal?empresaId={EmpresaB}", new { listaPrecioId = Guid.CreateVersion7(), variacionMinPct = -1m, variacionMaxPct = 1m }),
             ["GET /sucursales"] = async () =>
             {
                 Assert.DoesNotContain(SucursalB.ToString(), Ids((await a.EnviarAsync("GET", "/sucursales")).Cuerpo));
