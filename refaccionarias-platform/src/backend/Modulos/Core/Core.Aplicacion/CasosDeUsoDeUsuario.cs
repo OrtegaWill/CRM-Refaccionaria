@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion.Licencias;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
@@ -155,6 +156,9 @@ public abstract class CambiarEstadoDeUsuario(
 
     protected abstract Resultado Aplicar(Usuario usuario, DateTimeOffset ahora, OrigenDelCambio origen);
 
+    /// <summary>Lo que se comprueba antes de aplicar el cambio, en la misma transacción. Por omisión, nada.</summary>
+    protected virtual Task<Resultado> AntesDeAplicarAsync(Guid organizacionId, Usuario usuario, CancellationToken ct) => Task.FromResult(Resultado.Correcto());
+
     public Task<Resultado<UsuarioDto>> EjecutarAsync(
         Guid organizacionId, Guid empresaId, Guid usuarioId, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
@@ -171,6 +175,12 @@ public abstract class CambiarEstadoDeUsuario(
                 var antes = PuedeQuitarAdministrador
                     ? await guardia.TomarAsync(usuarioId, ct)
                     : null;
+
+                var previo = await AntesDeAplicarAsync(organizacionId, usuario, ct);
+                if (!previo.EsCorrecto)
+                {
+                    return Resultado.Fallo<UsuarioDto>(previo.Error!);
+                }
 
                 var aplicado = Aplicar(usuario, reloj.Ahora, origen);
                 if (!aplicado.EsCorrecto)
@@ -234,10 +244,20 @@ public sealed class DesactivarUsuario(IConexionOperacion operacion, IRepositorio
         usuario.Desactivar(ahora, origen);
 }
 
-/// <summary>Un administrador reactiva a un usuario desactivado (DEC-080, confirmada en DEC-083). Nada se borró: conserva su historia.</summary>
-public sealed class ReactivarUsuario(IConexionOperacion operacion, IRepositorioUsuarios usuarios, GuardiaDeAdministradores guardia, IReloj reloj)
+/// <summary>
+/// Un administrador reactiva a un usuario desactivado (DEC-080, confirmada en DEC-083). Nada se borró: conserva su historia. Si conserva roles,
+/// vuelve a contar para el tope <c>usuarios</c> de la licencia y se consulta antes de guardar (SPEC-SYN-004 §5.3; IT-685).
+/// </summary>
+public sealed class ReactivarUsuario(
+    IConexionOperacion operacion, IRepositorioUsuarios usuarios, GuardiaDeAdministradores guardia, IReloj reloj, TopesDeLicencia licencias)
     : CambiarEstadoDeUsuario(operacion, usuarios, guardia, reloj)
 {
+    // Solo un desactivado se reactiva; en otro estado responde la transición inválida, sin preguntar a la licencia.
+    protected override Task<Resultado> AntesDeAplicarAsync(Guid organizacionId, Usuario usuario, CancellationToken ct) =>
+        usuario.Estado == EstadoDeUsuario.Desactivado
+            ? licencias.PuedeReactivarUsuarioAsync(usuario.Id, organizacionId, ct)
+            : Task.FromResult(Resultado.Correcto());
+
     protected override Resultado Aplicar(Usuario usuario, DateTimeOffset ahora, OrigenDelCambio origen) =>
         usuario.Reactivar(ahora, origen);
 }
@@ -290,7 +310,8 @@ public sealed class AsignarRol(
     IRepositorioAsignaciones asignaciones,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    IPermisosDeAdministracion administracion)
+    IPermisosDeAdministracion administracion,
+    TopesDeLicencia licencias)
 {
     // solicitante: los permisos de quien asigna; el rol no puede contener nada que él no tenga (DEC-091, punto 2).
     public Task<Resultado<AsignacionRolDto>> EjecutarAsync(
@@ -362,6 +383,14 @@ public sealed class AsignarRol(
                 if (await asignaciones.ExisteAsync(usuarioId, rolId, tipoAlcance, alcanceId, ct))
                 {
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AsignacionRepetida());
+                }
+
+                // IT-685 (SPEC-SYN-004 §5.3 y §8): con el rol, el usuario empieza a contar en el alcance; el tope se consulta antes de guardar.
+                var cabe = await licencias.PuedeAsignarRolAsync(
+                    usuarioId, organizacionId, empresaDelRol, tipoAlcance == TipoDeAlcance.Sucursal ? alcanceId : null, ct);
+                if (!cabe.EsCorrecto)
+                {
+                    return Resultado.Fallo<AsignacionRolDto>(cabe.Error!);
                 }
 
                 var asignacion = AsignacionRol.Crear(identificadores.Nuevo(), usuarioId, rolId, tipoAlcance, alcanceId, reloj.Ahora, origen);

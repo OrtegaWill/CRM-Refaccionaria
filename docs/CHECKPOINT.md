@@ -1551,3 +1551,6 @@ Reglas y criterios que deben conservarse al retomar:
 - 03:00: IT-681 cerrada como duplicado de IT-626 (pendiente desactualizado retirado). En curso 680 y 682.
 - 04:00: Ortega (DEC-277): primero cerrar al 100 la administración central; la autorización de terminales (análisis del 15-dic) se retoma después, sin programar nada. En curso 680; 682 aprobada. Abiertos 502, 503, 505.
 - 05:00: IT-679a, IT-680 e IT-682 revisadas (PASA). Abiertos 502, 505, 506, 507; 503 fusionado. Por abrir: 679a (tras fusionar alguno), 661-664, 666, 668.
+
+### 2026-12-15 21:04 · Orden de Ortega: máxima capacidad hasta las 08:00
+Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por medición: carga ≤6 y ≥2 GB disponibles). En curso: IT-688 (versiones y diferencias), IT-690 (historial de accesos), PR 516, 519, 520, 521, 523. Fichas de administración de PCs (IT-691–700) y política de precios (IT-701–710) en redacción. Los archivos compartidos (PortalAlcancePruebas.cs, catalogo-api.md, CoreModulo.cs) se editan al final de cada ficha, tras traer main.
