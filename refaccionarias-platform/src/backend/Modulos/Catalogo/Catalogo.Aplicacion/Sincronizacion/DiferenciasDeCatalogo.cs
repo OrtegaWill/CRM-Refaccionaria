@@ -33,7 +33,7 @@ public sealed class DiferenciasDeCatalogo : IDiferenciasDeSeccion
         return Task.FromResult<DiferenciasDeSeccion?>(new DiferenciasDeSeccion(CapturaDeCatalogo.Seccion, Resumen(antes, despues, consulta.VeCosto), Detalle(antes, despues, consulta)));
     }
 
-    private static BloqueDeCatalogo? Leer(BloqueDeVersion bloque)
+    internal static BloqueDeCatalogo? Leer(BloqueDeVersion bloque)
     {
         try
         {
@@ -164,7 +164,7 @@ public sealed class DiferenciasDeCatalogo : IDiferenciasDeSeccion
     internal static decimal ProporcionDePreciosQueCambian(int queCambian, int pares) =>
         pares <= 0 ? 0m : Math.Round((decimal)queCambian / pares, 4, MidpointRounding.AwayFromZero);
 
-    private static Dictionary<(Guid Concepto, Guid Lista), (decimal Importe, DateTime Desde)> Vigentes(BloqueDeCatalogo? bloque)
+    internal static Dictionary<(Guid Concepto, Guid Lista), (decimal Importe, DateTime Desde)> Vigentes(BloqueDeCatalogo? bloque)
     {
         var t = CapturaDeCatalogo.Tabla("precios");
         int concepto = t.Indice("conceptoId"), lista = t.Indice("listaPrecioId"), importe = t.Indice("importe"), desde = t.Indice("vigenteDesde"), estado = t.Indice("estado");

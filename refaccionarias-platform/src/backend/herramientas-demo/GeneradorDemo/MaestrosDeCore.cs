@@ -5,22 +5,12 @@ namespace Plataforma.Herramientas.GeneradorDemo;
 /// <summary>Usuarios con roles copiados de las semillas, motivos y series de CORE (SPEC-DEMO-001 §4).</summary>
 public static class MaestrosDeCore
 {
-    /// <summary>Usuario, nombre, rol semilla que se copia y si queda desactivado (§4: 9 usuarios, uno desactivado; §2 bis: asesor, jefe de taller y dos mecánicos).</summary>
-    private static readonly (string Acceso, string Nombre, string Rol, bool Desactivado)[] Usuarios =
-    [
-        ("demo.gerente", "demo.gerente", "Gerente de sucursal", false),
-        ("demo.cajero1", "demo.cajero1", "Cajero", false),
-        ("demo.cajero2", "demo.cajero2", "Cajero", false),
-        ("demo.vendedor", "demo.vendedor", "Vendedor", false),
-        ("demo.almacenista", "demo.almacenista", "Almacenista", false),
-        ("demo.comprador", "demo.comprador", "Comprador", false),
-        ("demo.administrativo", "demo.administrativo", "Administrativo", false),
-        ("demo.asesor", "demo.asesor", "Asesor de servicio", false),
-        ("demo.jefetaller", "demo.jefetaller", "Jefe de taller", false),
-        ("demo.mecanico1", "demo.mecanico1", "Mecánico", false),
-        ("demo.mecanico2", "demo.mecanico2", "Mecánico", false),
-        ("demo.vendedor2", "demo.vendedor2", "Vendedor", true),
-    ];
+    /// <summary>
+    /// Los usuarios de <c>textos.json</c> (IT-718, D1): clave interna, nombre de acceso real, rol semilla que se copia y si queda desactivado (§4: 9 usuarios,
+    /// uno desactivado; §2 bis: asesor, jefe de taller y cuatro mecánicos). El administrador lo da de alta la primera configuración.
+    /// </summary>
+    private static (string Clave, string Acceso, string Rol, bool Desactivado)[] Usuarios =>
+        [.. DatosDeLaDemo.Actual.Personal().Where(p => p.Clave != Generador.AdminNombreAcceso).Select(p => (p.Clave, p.Acceso, p.Rol, p.Desactivado))];
 
     public static async Task CargarAsync(ContextoDeGeneracion c)
     {
@@ -38,7 +28,7 @@ public static class MaestrosDeCore
         var semillas = Ayudas.PorPropiedad(roles.Where(r => r.TryGetProperty("esSemilla", out var s) && s.GetBoolean()), "nombre");
         var existentes = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "core.usuarios.listar", "/core/usuarios"), "nombreAcceso");
 
-        foreach (var (acceso, _, rolSemilla, desactivado) in Usuarios)
+        foreach (var (clave, acceso, rolSemilla, desactivado) in Usuarios)
         {
             if (!rolesPorNombre.TryGetValue(rolSemilla, out var rol))
             {
@@ -57,7 +47,7 @@ public static class MaestrosDeCore
             }
             else
             {
-                var alta = await c.Api.EnviarAsync(HttpMethod.Post, "core.usuario." + acceso, "/core/usuarios", new { nombreAcceso = acceso, nombre = DatosDeLaDemo.Actual.Persona(acceso) }, c.Admin);
+                var alta = await c.Api.EnviarAsync(HttpMethod.Post, "core.usuario." + acceso, "/core/usuarios", new { nombreAcceso = acceso, nombre = DatosDeLaDemo.Actual.Persona(clave) }, c.Admin);
                 if (alta.TextoDe("contrasenaTemporal") is { } temporal)
                 {
                     c.TemporalesDeUsuarios[acceso] = c.Secretos.Agregar(temporal);

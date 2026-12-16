@@ -26,7 +26,7 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 - m9: `Plataforma:Fiscal:CfdiExpress:Activo=false` y tareas fiscales apagadas también con `UseSetting` (el servidor lee configuración antes de `Build()`). m10: MySQL local o el declarado en `PLATAFORMA_DEMO_MYSQL_SERVIDOR` (`servidor:puerto`).
 
 ## Taller (IT-583; SPEC-DEMO-001 §2 bis, DEC-269)
-- Maestros: `MaestrosDeTaller.cs` (tipo y 12 unidades de clientes con crédito, técnicos = `demo.mecanico1|2`, 4 bahías, 3 servicios con precio, `tal.presupuesto_vigencia_dias` = 15). Usuarios nuevos: `demo.asesor`, `demo.jefetaller`, `demo.mecanico1`, `demo.mecanico2` (roles semilla de core/0016 copiados).
+- Maestros: `MaestrosDeTaller.cs` (tipo y 12 unidades de clientes con crédito, técnicos = los cuatro mecánicos (IT-718; claves `demo.mecanico1` a `4`), 4 bahías, 3 servicios con precio, `tal.presupuesto_vigencia_dias` = 15). Usuarios nuevos: asesor, jefe de taller y cuatro mecánicos (roles semilla de core/0016 copiados; accesos reales en `textos.json` `personal`).
 - Historial: `Historial/OperacionesDeTaller.cs`, una orden por día: `MananaAsync` tras la venta 1, `TardeAsync` tras la venta 8 (`Jornada.Taller`). Perfil por día (`PerfilDe`): las 10 últimas en una etapa del tablero; antes, variantes por `dia % 10` (1 parcial, 3 cancelada, 5 anticipo, 7 complementario, 9 garantía). Cobros y anticipos en la caja 1 (suman a `TurnoDelDia.Efectivo`). El estado de existencias descuenta lo reservado al autorizar y suma lo devuelto.
 - Validación: RC-14 (34 escenarios con filas; con historial corto, los que caben en sus días) y RC-15 (consumo = entregas − devoluciones; cada una con su movimiento de INV). RC-04 admite el documento del taller por cobrar; pagado + anticipos aplicados ≤ total.
 - Reanudación por fase: la mañana y la tarde corren enteras entre dos ventas. Si la orden ya existe, la mañana no se repite; si ya está en su estado final, la tarde tampoco (solo se aplica su plan, y el efectivo cobrado vuelve al turno). Las versiones van leídas con GET: una fase cortada a la mitad (falla, no la interrupción de prueba) exige base nueva.
@@ -34,11 +34,11 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 
 ## Datos realistas (IT-588, DEC-270)
 - Listas editables sin tocar el código en `GeneradorDemo/Datos/` (se copian junto al ejecutable): `catalogo.json` (12 familias de vehículo pesado con plantillas y medidas, 15 marcas inventadas, unidades con clave SAT, alto valor), `terceros.json` (organización, clientes, proveedores, prospectos, contactos, direcciones, emisor y receptores con RFC de prueba del SAT), `textos.json` (personal, PCs, almacenes, CRM, taller, catálogo vehicular, motivos y textos de operación), `pantallas.json` (tablas por módulo que exige RC-17 y lo que queda sin datos con su motivo: REP, `fis_comprobante`, `syn_enlace`). Lector: `DatosDeLaDemo.cs`.
-- Códigos: `<prefijo de marca>-<n>`; barras EAN-13 con prefijo GS1 `20` (uso interno). RFC de terceros: el genérico `XAXX010101000`; teléfonos con `00…`; correos `@example.com`; CP `00000`.
+- Códigos: `<prefijo de marca>-<n>`; barras EAN-13 con prefijo GS1 `20` (uso interno). RFC de terceros: el genérico `XAXX010101000` y teléfonos con `00…` (pendientes de IT-718 tarea 6: D-RFC y D-TEL de Ortega); correos `@example.com`; direcciones con localidades y CP reales de `terceros.json` `localidades` (IT-718).
 - **Marca:** el generador fija `tipo=demo` con `IMarcaDeInstalacion` (servicio del comando `marca-instalacion`, excepción R1 a) tras cargar los catálogos (`MarcaDeLaDemo.cs`). La reanudación y el preparador miran la marca, no los nombres. PC del generador: `PC GENERADORA[ n]`.
 - **FIS** (`MaestrosDeFiscal.cs`, sin timbrado): emisor y lugar de expedición, unidades (`H87`, `SET`, `LTR`, `KT`, `E48`), IVA (`002`, Tasa 0.16), formas de pago de CORE con clave de `c_FormaPago`, clave de producto del SAT por concepto (las de `catalogo.json`, validadas por el servidor contra el catálogo cargado; servicios `78181500`) y 4 receptores.
 - **TER:** contacto y dirección de entrega por cliente de crédito, proveedor y cliente con datos fiscales.
-- Validación: RC-16 (ninguna columna de texto con «DEMO» como palabra, salvo catálogos del SAT, XML, idempotencia y bitácoras) y RC-17 (tablas de `pantallas.json` con filas; las de historial solo con historial).
+- Validación: RC-16 (ninguna columna de texto dice demo, ejemplo, ficticio ni «de prueba», sin importar mayúsculas: `ReglasDeConsistencia.PatronDeTextoDeDemo`; salvo catálogos del SAT, XML, idempotencia, bitácoras, `core_instalacion_marca`, `core_parametro_definicion` y las semillas del producto de `core_moneda` y `core_forma_pago` con `empresa_id` nulo; además CP `00000` y, cuando la tarea 6 lo encienda, teléfonos de ceros) y RC-17 (tablas de `pantallas.json` con filas; las de historial solo con historial).
 
 ## Facturación en el sandbox (IT-591, DEC-271)
 - Emisor = el de pruebas ya dado de alta en la cuenta del sandbox (`CACX7605101P8`, régimen 612, CP `36257`); la sucursal usa ese CP (el proveedor lo exige con RFC genérico). Receptor 4: `EKU9003173C9`. Los cuatro receptores timbraron el 2026-12-13.
@@ -67,3 +67,11 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 
 ## Preparador (`PreparadorDemo`)
 Implementado en IT-445 fase B: ver `PreparadorDemo/LEEME.md`.
+
+## Textos verosímiles (IT-718, DEC-270)
+- **Accesos:** la clave interna `demo.*` vive solo en el código del historial; `textos.json` `personal` la traduce a `{ acceso, nombre, rol, desactivado }` y `DatosDeLaDemo.Acceso(clave)` da el nombre de usuario real (inicial y primer apellido, p. ej. `relizondo`). 15 usuarios: los cuatro mecánicos se suman a `Personal.PrepararAsync` aunque `Historia.Accesos` no los liste. El manifiesto y el preparador leen `core_usuario`, no esta tabla.
+- **Personas:** `MaestrosDeTerceros.NombreDePersona(n, semilla)` combina `nombresDePila` y `apellidos` (permutación sin repetir nombre completo). Rangos de `n`: clientes 0 a 39, prospectos 500+, contactos de prospecto 600+, contactos de empresa 1000+ y 3000+. TER crea un contacto con el nombre del tercero al dar de alta con teléfono: en una empresa se renombra por `PUT /ter/terceros/{id}/contactos/{cid}`.
+- **Catálogo:** cada plantilla trae `detalles`; descripción = nombre, marca y detalle (sin código). El par (nombre, marca) es único: si la marca de la rotación ya está usada se toma la siguiente.
+- **Taller:** listas de ≥12 hallazgos y motivos y ≥6 de síntomas, calidad, terminado y pausa; `OperacionesDeTaller.TextoDelDia(j, ruta)` elige `(día + n) % tamaño`.
+- **Pendiente (tarea 6):** RFC y teléfonos verosímiles esperan D-RFC y D-TEL de Ortega; `Validador.TelefonosVerosimiles` enciende la revisión de teléfonos en RC-16.
+- Trampa: la consulta de RC-16 duplica la barra invertida del patrón para MySQL (`\\b`); `ConsultaDeTexto` lo hace.
