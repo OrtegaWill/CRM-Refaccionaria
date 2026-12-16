@@ -85,16 +85,7 @@ public sealed class ReactivarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
         var licencia = new LicenciaDePrueba();
         var e = await SucursalEnlazada.CrearAsync(
             MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Portal:IteracionesContrasena"] = "1000" },
-            serviciosSucursal: s =>
-            {
-                s.AddScoped<ILicencias>(_ => new LicenciasDePrueba(licencia));
-
-                // Hasta que SincronizacionModulo la registre (archivo compartido, al final de la ficha), la prueba la agrega una sola vez.
-                if (!s.Any(d => d.ServiceType == typeof(IOrdenDelCentral) && d.ImplementationType == typeof(ReactivarPcPorOrden)))
-                {
-                    s.AddScoped<IOrdenDelCentral, ReactivarPcPorOrden>();
-                }
-            });
+            serviciosSucursal: s => s.AddScoped<ILicencias>(_ => new LicenciasDePrueba(licencia)));
         var token = await e.Sucursal.AdministradorAsync();
         var pc = await e.Sucursal.NuevaPcActivaAsync(token, "caja-691");
         Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
