@@ -588,8 +588,11 @@ public sealed class CambiarContrasena(
     IRepositorioSucursales sucursales,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    IOptions<OpcionesDeSesion> opciones)
+    IOptions<OpcionesDeSesion> opciones,
+    IEventos eventos)
 {
+    private readonly AccesosDeSesion _accesos = new(eventos, sucursales);
+
     public Task<Resultado<ResultadoDeCambioDeContrasena>> EjecutarAsync(
         SesionActual sesion,
         string? contrasenaActual,
@@ -630,7 +633,7 @@ public sealed class CambiarContrasena(
                     var fallo = usuario.RegistrarFalloDeAcceso(
                         ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion?.ZonaHoraria), origen);
                     await usuarios.GuardarAsync(ct);
-                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct);
+                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct, _accesos);
                     return Resultado.Correcto(ResultadoDeCambioDeContrasena.ContrasenaActualIncorrecta);
                 }
 
@@ -643,7 +646,8 @@ public sealed class CambiarContrasena(
                 }
 
                 usuario.CambiarContrasena(DerivacionDeContrasena.Derivar(contrasenaNueva!, configuracion.IteracionesContrasena), ahora, origen);
-                foreach (var otra in (await sesiones.ListarActivasParaModificarAsync(usuario.Id, ct)).Where(x => x.Id != sesion.SesionId))
+                var cerradas = (await sesiones.ListarActivasParaModificarAsync(usuario.Id, ct)).Where(x => x.Id != sesion.SesionId).ToList();
+                foreach (var otra in cerradas)
                 {
                     otra.Cerrar(MotivosDeSesion.ContrasenaCambiada, ahora, origen);
                 }
@@ -657,6 +661,8 @@ public sealed class CambiarContrasena(
                     return Resultado.Fallo<ResultadoDeCambioDeContrasena>(ErroresCore.VersionObsoleta("Usuario"));
                 }
 
+                // Cada sesión cerrada sale como core.sesion.registrada «cerrada», en la misma transacción (IT-690).
+                await _accesos.CerradasAsync(cerradas, ahora, ct);
                 return Resultado.Correcto(ResultadoDeCambioDeContrasena.Cambiada);
             },
             cancelacion);
@@ -679,8 +685,12 @@ public sealed class RestablecerContrasena(
     IRepositorioSesiones sesiones,
     IGeneradorDeContrasenaTemporal generador,
     IReloj reloj,
-    IOptions<OpcionesDeSesion> opciones)
+    IOptions<OpcionesDeSesion> opciones,
+    IRepositorioSucursales sucursales,
+    IEventos eventos)
 {
+    private readonly AccesosDeSesion _accesos = new(eventos, sucursales);
+
     private const int IntentosDeGeneracion = 20;
 
     public Task<Resultado<ContrasenaTemporalEmitida>> EjecutarAsync(
@@ -707,7 +717,8 @@ public sealed class RestablecerContrasena(
                     return Resultado.Fallo<ContrasenaTemporalEmitida>(restablecida.Error!);
                 }
 
-                foreach (var sesion in await sesiones.ListarActivasParaModificarAsync(usuario.Id, ct))
+                var cerradas = await sesiones.ListarActivasParaModificarAsync(usuario.Id, ct);
+                foreach (var sesion in cerradas)
                 {
                     sesion.Cerrar(MotivosDeSesion.ContrasenaRestablecida, ahora, origen);
                 }
@@ -720,6 +731,9 @@ public sealed class RestablecerContrasena(
                 {
                     return Resultado.Fallo<ContrasenaTemporalEmitida>(ErroresCore.VersionObsoleta("Usuario"));
                 }
+
+                // Cada sesión cerrada sale como core.sesion.registrada «cerrada», en la misma transacción (IT-690).
+                await _accesos.CerradasAsync(cerradas, ahora, ct);
 
                 return Resultado.Correcto(new ContrasenaTemporalEmitida(temporal, venceEn));
             },
