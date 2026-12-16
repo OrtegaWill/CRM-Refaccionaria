@@ -50,12 +50,24 @@ public static class TiposDeOrden
     public const string SuspenderVenta = "suspenderVenta";
     public const string ReanudarVenta = "reanudarVenta";
 
-    public static IReadOnlyList<string> Permitidos { get; } = [SuspenderPc, RevocarPc, SuspenderVenta, ReanudarVenta];
+    /// <summary>Administración de PCs desde el portal (DEC-280, DEC-281; IT-691). Mientras no tengan ejecutor, la sucursal las rechaza <c>fuera_de_lista</c>.</summary>
+    public const string AltaPc = "altaPc";
+    public const string RenombrarPc = "renombrarPc";
+    public const string ReasignarPc = "reasignarPc";
+    public const string ReactivarPc = "reactivarPc";
+
+    public static IReadOnlyList<string> Permitidos { get; } = [SuspenderPc, RevocarPc, SuspenderVenta, ReanudarVenta, AltaPc, RenombrarPc, ReasignarPc, ReactivarPc];
 
     public static bool Es(string? tipo) => tipo is not null && Permitidos.Contains(tipo, StringComparer.Ordinal);
 
-    /// <summary>Las que el portal emite sobre una PC con <see cref="EmitirOrden"/>. <see cref="SuspenderVenta"/> solo nace al abrir la emergencia.</summary>
-    public static bool EsSobrePc(string? tipo) => tipo is SuspenderPc or RevocarPc;
+    /// <summary>
+    /// Las que el portal emite sobre una PC que ya está en la copia del central (<see cref="EmitirOrden"/>, <c>OrdenarSobrePc</c>). <see cref="AltaPc"/>
+    /// no, porque la PC aún no existe; <see cref="SuspenderVenta"/> y <see cref="ReanudarVenta"/> solo nacen en la emergencia.
+    /// </summary>
+    public static bool EsSobrePc(string? tipo) => tipo is SuspenderPc or RevocarPc or ReactivarPc or RenombrarPc or ReasignarPc;
+
+    /// <summary>Las que <see cref="EmitirOrden"/> acepta: las de PC y el alta. Todas llevan <c>dispositivoId</c> en el cuerpo.</summary>
+    public static bool LaEmiteElPortal(string? tipo) => EsSobrePc(tipo) || tipo is AltaPc;
 
     /// <summary>
     /// <see cref="ReanudarVenta"/> no vence nunca, ni en el central ni en la sucursal, y el portal no la cancela (IT-683): si venciera, la sucursal
@@ -80,6 +92,13 @@ public static class EstadosDeOrden
 }
 
 public sealed record OrdenEmitidaDto(Guid Id, Guid SucursalId, string Tipo, string Estado, DateTimeOffset VenceEn);
+
+/// <summary>SQL común de las órdenes resueltas (IT-691): al resolverse, el cuerpo pierde <c>resumen</c> (el SHA-256 del código de activación).</summary>
+public static class CuerpoDeOrden
+{
+    /// <summary>Expresión SQL para <c>SET cuerpo = …</c>: quita <c>$.resumen</c> (sin la ruta, deja el cuerpo igual).</summary>
+    public const string SinResumen = "JSON_REMOVE(cuerpo, '$.resumen')";
+}
 
 /// <summary>
 /// En el central: registra un cambio para una sucursal destino (SPEC-SYN-002 §8.8; IT-584, D1). Corre en la transacción del que llama. El cursor sale
@@ -202,18 +221,31 @@ public sealed class ServirCambios(IConexionOperacion operacion, IReloj reloj, IO
 }
 
 /// <summary>
-/// En el central: el portal emite una orden para una sucursal de su empresa (SPEC-SYN-002 §10; IT-584). Solo de la lista cerrada y con cuerpo
-/// <c>{ dispositivoId }</c>; vence a las <see cref="OpcionesDeCambiosYOrdenes.VigenciaDeOrdenHoras"/> (D3). Bitácora del central con el usuario del
-/// portal, en la misma transacción. Las rutas del portal son de SYN-003.
+/// En el central: el portal emite una orden para una sucursal de su empresa (SPEC-SYN-002 §10; IT-584, IT-691). Solo las de
+/// <see cref="TiposDeOrden.LaEmiteElPortal"/>, con un cuerpo objeto que lleve <c>dispositivoId</c>; vence a la vigencia dada o, sin ella, a las
+/// <see cref="OpcionesDeCambiosYOrdenes.VigenciaDeOrdenHoras"/> (D3). Con el enlace suspendido no se emite: 409 <c>syn.enlace.suspendido</c>
+/// (SPEC-SYN-003 §6). Bitácora del central con el usuario del portal, en la misma transacción, solo con tipo, PC y vencimiento (nunca el cuerpo).
 /// </summary>
 public sealed class EmitirOrden(IConexionOperacion operacion, IReloj reloj, IGeneradorIdentificador identificadores, IOptions<OpcionesDeCambiosYOrdenes> opciones)
 {
     public const string EntidadDeBitacora = "orden";
 
-    public Task<Resultado<OrdenEmitidaDto>> EjecutarAsync(SesionDelPortal sesion, Guid sucursalId, string? tipo, Guid dispositivoId, CancellationToken cancelacion)
+    /// <summary>La de siempre: orden sobre una PC con cuerpo <c>{ dispositivoId }</c> y la vigencia por omisión.</summary>
+    public Task<Resultado<OrdenEmitidaDto>> EjecutarAsync(SesionDelPortal sesion, Guid sucursalId, string? tipo, Guid dispositivoId, CancellationToken cancelacion) =>
+        dispositivoId == Guid.Empty || !TiposDeOrden.EsSobrePc(tipo)
+            ? Task.FromResult(Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.OrdenNoPermitida()))
+            : EjecutarAsync(sesion, sucursalId, tipo, new { dispositivoId }, null, cancelacion);
+
+    /// <summary>Genérica (IT-691): <paramref name="cuerpo"/> se serializa tal cual; <paramref name="vigencia"/> nula = la de las opciones.</summary>
+    public Task<Resultado<OrdenEmitidaDto>> EjecutarAsync(
+        SesionDelPortal sesion, Guid sucursalId, string? tipo, object cuerpo, TimeSpan? vigencia, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        if (!TiposDeOrden.EsSobrePc(tipo) || dispositivoId == Guid.Empty)
+        ArgumentNullException.ThrowIfNull(cuerpo);
+        var texto = JsonSerializer.Serialize(cuerpo);
+        var leido = JsonElement.Parse(texto);
+        if (!TiposDeOrden.LaEmiteElPortal(tipo) || leido.ValueKind != JsonValueKind.Object || !leido.TryGetProperty("dispositivoId", out var d)
+            || !d.TryGetGuid(out var dispositivoId) || dispositivoId == Guid.Empty || vigencia is { Ticks: <= 0 })
         {
             return Task.FromResult(Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.OrdenNoPermitida()));
         }
@@ -223,17 +255,22 @@ public sealed class EmitirOrden(IConexionOperacion operacion, IReloj reloj, IGen
             {
                 var sql = new ComandosSql(operacion);
                 var enlaces = await sql.ListarAsync(
-                    "SELECT organizacion_id FROM syn_sucursal_enlace WHERE empresa_id = @e AND organizacion_id = @o AND sucursal_id = @s AND estado <> 'revocado' LIMIT 1",
-                    l => l.GetGuid(0), ct, ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalId));
+                    "SELECT organizacion_id, estado FROM syn_sucursal_enlace WHERE empresa_id = @e AND organizacion_id = @o AND sucursal_id = @s AND estado <> 'revocado' LIMIT 1",
+                    l => (Organizacion: l.GetGuid(0), Estado: l.GetString(1)), ct, ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalId));
                 if (enlaces.Count == 0)
                 {
                     return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.NoExiste("Sucursal"));
                 }
 
+                if (enlaces[0].Estado == "suspendido")
+                {
+                    return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.EnlaceSuspendido());
+                }
+
                 var ahora = reloj.Ahora;
                 var id = identificadores.Nuevo();
-                var vence = ahora.AddHours(opciones.Value.VigenciaDeOrdenHoras);
-                await OrdenesDelCentral.RegistrarAsync(sql, id, enlaces[0], sesion.EmpresaId, sucursalId, tipo!, JsonSerializer.Serialize(new { dispositivoId }), sesion.UsuarioId, vence, ahora, ct);
+                var vence = ahora.Add(vigencia ?? TimeSpan.FromHours(opciones.Value.VigenciaDeOrdenHoras));
+                await OrdenesDelCentral.RegistrarAsync(sql, id, enlaces[0].Organizacion, sesion.EmpresaId, sucursalId, tipo!, texto, sesion.UsuarioId, vence, ahora, ct);
                 await EscritorDeBitacora.EscribirAsync(
                     operacion, EntidadDeBitacora, id, "emitir", null,
                     EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["tipo"] = tipo, ["dispositivoId"] = dispositivoId, ["venceEn"] = vence }),
@@ -299,7 +336,8 @@ public sealed class RecibirResultadoDeOrden(IConexionOperacion operacion, IReloj
 
                 var ahora = reloj.Ahora;
                 _ = await sql.EjecutarAsync(
-                    "UPDATE syn_orden SET estado = @estado, detalle = @detalle, resuelta_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                    "UPDATE syn_orden SET estado = @estado, detalle = @detalle, resuelta_en = @ahora, cuerpo = " + CuerpoDeOrden.SinResumen + ", version = version + 1 "
+                    + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
                     ct, ("@estado", resultado.Estado), ("@detalle", resultado.Detalle), ("@ahora", ahora), ("@id", ordenId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId));
                 await EscritorDeBitacora.EscribirAsync(
                     operacion, EmitirOrden.EntidadDeBitacora, ordenId, "resultado",
@@ -326,7 +364,7 @@ internal static class CambiosYOrdenesDelLatido
             + "WHERE c.sucursal_id = @s AND c.empresa_id = @e AND c.cursor_cambio > e.cambios_confirmados_hasta)",
             ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId)) > 0;
         _ = await sql.EjecutarAsync(
-            "UPDATE syn_orden o SET o.estado = 'vencida', o.resuelta_en = @ahora, o.version = o.version + 1 "
+            "UPDATE syn_orden o SET o.estado = 'vencida', o.resuelta_en = @ahora, o.cuerpo = JSON_REMOVE(o.cuerpo, '$.resumen'), o.version = o.version + 1 "
             + "WHERE o.sucursal_id = @s AND o.empresa_id = @e AND o.estado = 'pendiente' AND o.vence_en <= @ahora "
             + "AND o.tipo <> 'reanudarVenta' " // IT-683: no vence nunca.
             + "AND NOT (o.tipo = 'suspenderVenta' AND EXISTS (SELECT 1 FROM syn_emergencia m WHERE m.orden_id = o.id AND m.estado IN ('emergencia', 'conciliando')))",
@@ -334,9 +372,9 @@ internal static class CambiosYOrdenesDelLatido
         // IT-656: lectura con bloqueo (ve lo último confirmado y frena una cancelación del portal hasta que el latido confirme); las que salen quedan
         // entregadas en esta misma transacción, aunque la respuesta se pierda (D1). Una cancelada ya no es pendiente y no sale.
         var filas = await sql.ListarAsync(
-            "SELECT id, tipo, CAST(cuerpo AS CHAR), solicitada_por, vence_en FROM syn_orden "
+            "SELECT id, tipo, CAST(cuerpo AS CHAR), solicitada_por, vence_en, creado_en FROM syn_orden "
             + "WHERE sucursal_id = @s AND empresa_id = @e AND organizacion_id = @o AND estado = 'pendiente' ORDER BY creado_en, id LIMIT @l FOR UPDATE",
-            l => (Id: l.GetGuid(0), Tipo: l.GetString(1), Cuerpo: l.GetString(2), SolicitadaPor: l.GetGuid(3), VenceEn: ComandosSql.Fecha(l, 4)),
+            l => (Id: l.GetGuid(0), Tipo: l.GetString(1), Cuerpo: l.GetString(2), SolicitadaPor: l.GetGuid(3), VenceEn: ComandosSql.Fecha(l, 4), EmitidaEn: ComandosSql.Fecha(l, 5)),
             ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@o", identidad.OrganizacionId), ("@l", tope));
         foreach (var f in filas)
         {
@@ -352,6 +390,9 @@ internal static class CambiosYOrdenesDelLatido
             cuerpo = JsonElement.Parse(f.Cuerpo),
             solicitadaPor = f.SolicitadaPor,
             venceEn = f.VenceEn,
+
+            // IT-691: la sucursal ejecuta por orden de emisión (SPEC-SYN-002 §10), no por la hora en que las recibió (las de un latido llegan juntas).
+            emitidaEn = f.EmitidaEn,
         }).ToList();
         return (hayCambios, ordenes);
     }
