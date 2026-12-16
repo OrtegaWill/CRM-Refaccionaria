@@ -387,3 +387,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-686 (traspasos y solicitudes por el flujo de cambios): reserva en su ficha; Inventarios/Sincronizacion. IT-687 (bandeja de altas urgentes, lectura): ficha escrita, NO lanzar hasta fusionar el PR 517 (comparte PortalAlcancePruebas.cs y catalogo-api.md).
 
 - IT-688 (política de precios F1, lectura): ficha escrita; base main con 521 fusionado (edita PortalAlcancePruebas.cs y catalogo-api.md). IT-689 (pantalla Altas urgentes, frontend): libre de backend; reserva portal.rutas.ts, marco-del-portal.ts, portal.mensajes.ts, portal.config.spec.ts, portal/LEEME.md, nuevos altas-urgentes.*. IT-690 (historial de accesos E1, Core): base main con 516 fusionado.
+
+- IT-691..698 (administración de PCs desde el portal): fichas escritas. Cadena servidor: IT-691 (tronco, base 516+521) → IT-692/693/694 en paralelo → IT-695 (tras IT-690 e IT-691). Frontend IT-696/697/698 se programan ya contra el contrato; sus archivos compartidos (pcs-y-ordenes.ts, portal.mensajes.ts, portal/LEEME.md) se editan al final y se fusionan en serie tras 523.
