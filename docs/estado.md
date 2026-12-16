@@ -395,3 +395,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-690: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/Cuentas/CuentasDeCore.cs (línea de la migración core/0028) y Pruebas/Integracion/Datos/ModeloContraEsquemaPruebas.cs (TablasDeSqlDirecto).
 
 - IT-691: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (línea de la migración syn/0025). El enlace `porEnlazar` sigue emitiendo órdenes como antes (solo `suspendido` da 409).
+
+- IT-693: reserva ampliada por el coordinador (DEC-265): Modulos/Sincronizacion/Sincronizacion.Contratos/TablasDeSincronizacion.cs (declarar `syn_alta_de_pc_clave`) y Pruebas/Integracion/Sincronizacion/Central/ReactivarPcDesdeElPortalPruebas.cs (IT691_5: `altaPc` ya tiene ejecutor → «cuerpo_no_valido»).
