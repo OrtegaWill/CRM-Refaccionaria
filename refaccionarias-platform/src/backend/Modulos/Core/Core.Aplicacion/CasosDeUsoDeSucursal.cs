@@ -15,7 +15,8 @@ public sealed class CrearSucursal(
     IRepositorioSucursales sucursales,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    SeriesDeSucursal series)
+    SeriesDeSucursal series,
+    ILicencias licencias)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
         Guid organizacionId, Guid empresaId, string? codigo, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion, string? zonaHoraria = null) =>
@@ -37,6 +38,13 @@ public sealed class CrearSucursal(
                 if (await sucursales.ExisteCodigoAsync(empresaId, sucursal.Codigo, ct))
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.CodigoSucursalRepetido());
+                }
+
+                // IT-685 (SPEC-SYN-004 §8): el tope de sucursales se consulta antes de insertar, en esta transacción.
+                var cabe = await licencias.PuedeAgregarAsync(CodigosDeTope.Sucursales, new LugarDelAlta(organizacionId, empresaId, null), repone: false, ct);
+                if (!cabe.EsCorrecto)
+                {
+                    return Resultado.Fallo<SucursalDto>(cabe.Error!);
                 }
 
                 try
