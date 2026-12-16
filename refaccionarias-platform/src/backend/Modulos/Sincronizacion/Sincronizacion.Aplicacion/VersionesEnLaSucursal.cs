@@ -20,6 +20,9 @@ public enum VueltaDeVersiones
 
     /// <summary>Enlace «adoptar» sin línea base aceptada y conciliada: la versión queda validada, sin activar, hasta que lo esté (§8.6 pasos 5 y 6).</summary>
     EsperaLineaBase,
+
+    /// <summary>La proporción de precios que cambian frente a la activa pasa el umbral de la sucursal: espera confirmación (E7; IT-704).</summary>
+    EnEspera,
 }
 
 /// <summary>
@@ -33,9 +36,11 @@ public enum VueltaDeVersiones
 /// </summary>
 public sealed class BajarVersiones(
     LlamadasDelEnlace llamadas, IEnumerable<ISeccionDeVersion> secciones, IVerificadorDeVersiones verificador, ICandadoPorClave candado,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores, IEnumerable<IEvaluadorDeCambioDeVersion> evaluadores, IParametros parametros)
 {
     public const string Candado = "syn.version";
+
+    public const string AccionEnEspera = "version_en_espera";
 
     public const string AccionActivar = "version_activada";
 
@@ -103,7 +108,8 @@ public sealed class BajarVersiones(
                     l => new Recibida(l.GetGuid(0), l.GetString(1), ComandosSql.TextoONulo(l, 2), l.GetInt32(3)), ct, ("@s", enlace.SucursalId), ("@a", ambito), ("@n", numero)));
             },
             cancelacion)).Valor;
-        if (recibida is null || recibida.Estado is "rechazada" or "activa")
+        // Una versión en espera no se vuelve a bajar ni a medir: solo la confirma o la rechaza alguien en la sucursal, o la reemplaza una más nueva (E7).
+        if (recibida is null || recibida.Estado is "rechazada" or "activa" or "en_espera")
         {
             return VueltaDeVersiones.AlDia;
         }
@@ -204,18 +210,124 @@ public sealed class BajarVersiones(
                 return await RechazarAsync(enlace, recibida.Id, ambito, numero, ErroresSincronizacion.CodigoVersionNoValida + ": " + string.Join("; ", motivos), cancelacion);
             }
 
+            // E7 (IT-704): con versión activa del ámbito y umbral de la sucursal, la sucursal mide por su cuenta cuántos precios cambian frente a la ACTIVA.
+            // Si la proporción (en porcentaje) pasa el umbral, la versión queda en espera sin activar y se sigue vendiendo con la anterior.
+            var medicion = await MedirAsync(enlace, ambito, recibida.Id, cancelacion);
+            var enEspera = medicion is { } m && m.Cambio.Proporcion * 100m > m.UmbralPct;
             _ = await operacion.EjecutarAsync(
                 async ct =>
                 {
-                    _ = await sql.EjecutarAsync(
-                        "UPDATE syn_version_recibida SET estado = 'validada', actualizado_en = @ahora, version = version + 1 WHERE id = @id AND estado = 'descargando'",
-                        ct, ("@ahora", llamadas.Reloj.Ahora), ("@id", recibida.Id));
+                    var ahora = llamadas.Reloj.Ahora;
+                    var cambio = await sql.EjecutarAsync(
+                        "UPDATE syn_version_recibida SET estado = @estado, proporcion_pct = @p, precios_cambian = @c, precios_comparados = @t, "
+                        + "en_espera_desde = @desde, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND estado = 'descargando'",
+                        ct, ("@estado", enEspera ? "en_espera" : "validada"), ("@p", medicion is null ? null : medicion.Cambio.Proporcion * 100m),
+                        ("@c", medicion?.Cambio.PreciosQueCambian), ("@t", medicion?.Cambio.PreciosComparados), ("@desde", enEspera ? ahora : null), ("@ahora", ahora), ("@id", recibida.Id));
+                    if (cambio > 0)
+                    {
+                        await ReemplazarEnEsperaAsync(sql, enlace, ambito, numero, ahora, ct);
+                        if (enEspera)
+                        {
+                            await EscritorDeBitacora.EscribirAsync(
+                                operacion, LlamadasDelEnlace.Bitacora, enlace.Id, AccionEnEspera, null,
+                                EscritorDeBitacora.Serializar(new Dictionary<string, object?>
+                                {
+                                    ["ambito"] = ambito, ["numero"] = numero, ["proporcionPct"] = medicion!.Cambio.Proporcion * 100m, ["umbralPct"] = medicion.UmbralPct,
+                                    ["preciosQueCambian"] = medicion.Cambio.PreciosQueCambian, ["preciosComparados"] = medicion.Cambio.PreciosComparados,
+                                }),
+                                null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, ahora);
+                        }
+                    }
+
                     return Resultado.Correcto();
                 },
                 cancelacion);
+            if (enEspera)
+            {
+                return VueltaDeVersiones.EnEspera;
+            }
         }
 
         return await ActivarAsync(enlace, recibida.Id, ambito, numero, cancelacion);
+    }
+
+    private sealed record Medicion(decimal UmbralPct, CambioDePreciosDeVersion Cambio);
+
+    /// <summary>
+    /// Mide la versión recibida contra la ACTIVA del ámbito con los evaluadores de cada módulo (E7). Nulo, y se activa como siempre, si la sucursal no
+    /// tiene umbral, si no hay versión activa (la primera, o en un enlace «adoptar») o si ningún evaluador reconoce un bloque. El umbral es el parámetro
+    /// de nivel sucursal (la versión no lo puede traer) y la proporción la calcula la sucursal con los bloques que ya validó. Los bloques se emparejan
+    /// por su campo <c>seccion</c>; con varios, manda el que más cambia.
+    /// </summary>
+    private async Task<Medicion?> MedirAsync(EnlaceVigente enlace, string ambito, Guid id, CancellationToken cancelacion)
+    {
+        var operacion = llamadas.Operacion;
+        var (umbral, activaId) = (await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var activa = await new ComandosSql(operacion).EscalarAsync(
+                    "SELECT id FROM syn_version_recibida WHERE sucursal_id = @s AND ambito = @a AND estado = 'activa' ORDER BY numero DESC LIMIT 1", ct,
+                    ("@s", enlace.SucursalId), ("@a", ambito)) as Guid?;
+                var valor = await parametros.ObtenerAsync(ParametrosDeVersion.ConfirmarSiCambianPct, enlace.SucursalId, ct);
+                return Resultado.Correcto((UmbralDe(valor), activa));
+            },
+            cancelacion)).Valor;
+        if (umbral is null || activaId is null)
+        {
+            return null;
+        }
+
+        var activos = await BloquesAsync(activaId.Value, cancelacion);
+        CambioDePreciosDeVersion? mayor = null;
+        foreach (var bloque in await BloquesAsync(id, cancelacion))
+        {
+            var seccion = SeccionDe(bloque);
+            var activo = seccion is null ? null : activos.FirstOrDefault(a => a.Ambito == bloque.Ambito && SeccionDe(a) == seccion);
+            foreach (var evaluador in evaluadores.Where(e => e.Ambito == bloque.Ambito))
+            {
+                if (await evaluador.ProporcionAsync(activo, bloque, cancelacion) is { } cambio && (mayor is null || cambio.Proporcion > mayor.Proporcion))
+                {
+                    mayor = cambio;
+                }
+            }
+        }
+
+        return mayor is null ? null : new Medicion(umbral.Value, mayor);
+    }
+
+    /// <summary>El umbral de la sucursal en porcentaje; nulo si no tiene valor (o no se puede leer): sin umbral no se pide confirmación.</summary>
+    internal static decimal? UmbralDe(Resultado<ParametroResuelto> valor) =>
+        valor.EsCorrecto && decimal.TryParse(valor.Valor.Valor, NumberStyles.Number, CultureInfo.InvariantCulture, out var umbral) ? umbral : null;
+
+    private static string? SeccionDe(BloqueDeVersion bloque)
+    {
+        try
+        {
+            var raiz = JsonElement.Parse(bloque.Contenido);
+            return raiz.ValueKind == JsonValueKind.Object && raiz.TryGetProperty("seccion", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Una versión más nueva y válida reemplaza a las que esperaban confirmación en su ámbito: quedan rechazadas con su motivo (D2 de IT-704).</summary>
+    private async Task ReemplazarEnEsperaAsync(ComandosSql sql, EnlaceVigente enlace, string ambito, long numero, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var motivo = "reemplazada por la " + numero.ToString(CultureInfo.InvariantCulture);
+        foreach (var (id, anterior) in await sql.ListarAsync(
+            "SELECT id, numero FROM syn_version_recibida WHERE sucursal_id = @s AND ambito = @a AND estado = 'en_espera' AND numero < @n ORDER BY numero FOR UPDATE",
+            l => (l.GetGuid(0), l.GetInt64(1)), ct, ("@s", enlace.SucursalId), ("@a", ambito), ("@n", numero)))
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE syn_version_recibida SET estado = 'rechazada', motivo = @m, informada = 0, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND estado = 'en_espera'",
+                ct, ("@m", motivo), ("@ahora", ahora), ("@id", id));
+            await EscritorDeBitacora.EscribirAsync(
+                llamadas.Operacion, LlamadasDelEnlace.Bitacora, enlace.Id, AccionRechazar, null,
+                EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["ambito"] = ambito, ["numero"] = anterior, ["motivo"] = motivo }), null, null, null, ct,
+                enlace.EmpresaId, enlace.SucursalId, ahora);
+        }
     }
 
     private static string? IndiceNoValido(IndiceDeVersion? indice, EnlaceVigente enlace, string ambito, long numero)
@@ -355,6 +467,157 @@ public sealed class BajarVersiones(
         }
 
         return VueltaDeVersiones.Falla;
+    }
+}
+
+/// <summary>Una versión que espera confirmación en la sucursal, con lo que midió la sucursal (E7; IT-704).</summary>
+public sealed record VersionEnEsperaDto(string Ambito, long Numero, decimal? ProporcionPct, int? PreciosQueCambian, int? PreciosComparados, DateTimeOffset? EnEsperaDesde);
+
+/// <summary>Respuesta de <c>GET /syn/versiones/en-espera</c>: el umbral de la sucursal (nulo = sin capturar) y las versiones en espera.</summary>
+public sealed record VersionesEnEsperaDto(decimal? UmbralPct, IReadOnlyList<VersionEnEsperaDto> Elementos);
+
+/// <summary>Resultado de confirmar o rechazar una versión en espera. <c>Motivo</c> solo al rechazar.</summary>
+public sealed record VersionResueltaDto(string Ambito, long Numero, string Estado, string? Motivo = null);
+
+/// <summary>
+/// Confirmar o rechazar en la sucursal una versión en espera (enmienda de la política de precios E7, DEC-284 N3, DEC-286; IT-704), con el permiso
+/// local <c>syn.version.confirmar</c>. La empresa y la sucursal salen de la sesión. Confirmar activa la versión en UNA transacción (todas las secciones,
+/// el estado y la bitácora con el usuario) o nada; rechazar la deja rechazada con su motivo (el latido lo informa). Ya no en espera: 409.
+/// </summary>
+public sealed class VersionesEnEspera(IConexionOperacion operacion, IParametros parametros, IEnumerable<ISeccionDeVersion> secciones, IReloj reloj)
+{
+    /// <summary>La versión ya no está en espera (otra persona la resolvió o la reemplazó una más nueva). Se responde 409.</summary>
+    public const string CodigoTransicionInvalida = "syn.version.transicion_invalida";
+
+    public const string AccionConfirmar = "version_confirmada";
+
+    public const string AccionRechazar = "version_rechazada_en_sucursal";
+
+    public const int LargoMaximoDelMotivo = 500;
+
+    private sealed record Fila(Guid Id, string Estado);
+
+    public async Task<VersionesEnEsperaDto> ConsultarAsync(SesionActual sesion, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var umbral = BajarVersiones.UmbralDe(await parametros.ObtenerAsync(ParametrosDeVersion.ConfirmarSiCambianPct, sesion.SucursalId, cancelacion));
+        var elementos = await new ComandosSql(operacion).ListarAsync(
+            "SELECT ambito, numero, proporcion_pct, precios_cambian, precios_comparados, en_espera_desde FROM syn_version_recibida "
+            + "WHERE empresa_id = @e AND sucursal_id = @s AND estado = 'en_espera' ORDER BY ambito, numero",
+            l => new VersionEnEsperaDto(
+                l.GetString(0), l.GetInt64(1), l.IsDBNull(2) ? null : l.GetDecimal(2), l.IsDBNull(3) ? null : l.GetInt32(3), l.IsDBNull(4) ? null : l.GetInt32(4),
+                ComandosSql.FechaONula(l, 5)),
+            cancelacion, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        return new VersionesEnEsperaDto(umbral, elementos);
+    }
+
+    public async Task<Resultado<VersionResueltaDto>> ConfirmarAsync(SesionActual sesion, string ambito, long numero, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        try
+        {
+            return await operacion.EjecutarAsync(
+                async ct =>
+                {
+                    var sql = new ComandosSql(operacion);
+                    if (await EnEsperaAsync(sql, sesion, ambito, numero, ct) is not { } fila)
+                    {
+                        return Resultado.Fallo<VersionResueltaDto>(await NoEnEsperaAsync(sql, sesion, ambito, numero, ct));
+                    }
+
+                    var activa = await sql.ContarAsync(
+                        "SELECT COALESCE(MAX(numero), 0) FROM syn_version_recibida WHERE empresa_id = @e AND sucursal_id = @s AND ambito = @a AND estado = 'activa'", ct,
+                        ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", ambito));
+                    if (numero <= activa)
+                    {
+                        return Resultado.Fallo<VersionResueltaDto>(TransicionInvalida("activa"));
+                    }
+
+                    // Todas las secciones dentro de esta transacción: si una lanza, no queda nada y la versión sigue en espera (§8.5 punto 3).
+                    foreach (var bloque in await sql.ListarAsync(
+                        "SELECT ambito, contenido FROM syn_version_recibida_parte WHERE version_recibida_id = @id ORDER BY numero",
+                        l => new BloqueDeVersion(l.GetString(0), l.GetString(1)), ct, ("@id", fila.Id)))
+                    {
+                        foreach (var seccion in secciones.Where(x => x.Ambito == bloque.Ambito))
+                        {
+                            await seccion.ActivarAsync(bloque, ct);
+                        }
+                    }
+
+                    var ahora = reloj.Ahora;
+                    _ = await sql.EjecutarAsync(
+                        "UPDATE syn_version_recibida SET estado = 'activa', activada_en = @ahora, informada = 0, actualizado_en = @ahora, version = version + 1 WHERE id = @id",
+                        ct, ("@ahora", ahora), ("@id", fila.Id));
+                    await BitacoraAsync(sql, sesion, fila.Id, AccionConfirmar, new Dictionary<string, object?> { ["ambito"] = ambito, ["numero"] = numero, ["estado"] = "activa" }, ahora, ct);
+                    return Resultado.Correcto(new VersionResueltaDto(ambito, numero, "activa"));
+                },
+                cancelacion);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not MySqlConnector.MySqlException)
+        {
+            // Una sección no pudo activar: la transacción ya se revirtió, la versión sigue en espera y se sigue vendiendo con la anterior.
+            return Resultado.Fallo<VersionResueltaDto>(new ErrorRegla(
+                ErroresSincronizacion.CodigoVersionActivacionFallida, "La versión no se pudo activar; sigue en espera y rige la anterior (SPEC-SYN-002 §8.5): " + ex.Message));
+        }
+    }
+
+    public Task<Resultado<VersionResueltaDto>> RechazarAsync(SesionActual sesion, string ambito, long numero, string? motivo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var texto = motivo?.Trim();
+        if (string.IsNullOrEmpty(texto) || texto.Length > LargoMaximoDelMotivo)
+        {
+            return Task.FromResult(Resultado.Fallo<VersionResueltaDto>(ErroresSincronizacion.DatosInvalidos(
+                [new DetalleError("motivo", "Es obligatorio, de 1 a " + LargoMaximoDelMotivo.ToString(CultureInfo.InvariantCulture) + " caracteres.")])));
+        }
+
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                if (await EnEsperaAsync(sql, sesion, ambito, numero, ct) is not { } fila)
+                {
+                    return Resultado.Fallo<VersionResueltaDto>(await NoEnEsperaAsync(sql, sesion, ambito, numero, ct));
+                }
+
+                var ahora = reloj.Ahora;
+                _ = await sql.EjecutarAsync(
+                    "UPDATE syn_version_recibida SET estado = 'rechazada', motivo = @m, informada = 0, actualizado_en = @ahora, version = version + 1 WHERE id = @id",
+                    ct, ("@m", texto), ("@ahora", ahora), ("@id", fila.Id));
+                await BitacoraAsync(
+                    sql, sesion, fila.Id, AccionRechazar, new Dictionary<string, object?> { ["ambito"] = ambito, ["numero"] = numero, ["estado"] = "rechazada", ["motivo"] = texto }, ahora, ct);
+                return Resultado.Correcto(new VersionResueltaDto(ambito, numero, "rechazada", texto));
+            },
+            cancelacion);
+    }
+
+    /// <summary>La fila de la versión, bloqueada, solo si es de la empresa y la sucursal de la sesión y está en espera.</summary>
+    private static async Task<Fila?> EnEsperaAsync(ComandosSql sql, SesionActual sesion, string ambito, long numero, CancellationToken ct) =>
+        await sql.PrimeroAsync(
+            "SELECT id, estado FROM syn_version_recibida WHERE empresa_id = @e AND sucursal_id = @s AND ambito = @a AND numero = @n FOR UPDATE",
+            l => new Fila(l.GetGuid(0), l.GetString(1)), ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", ambito), ("@n", numero))
+        is { Estado: "en_espera" } fila ? fila : null;
+
+    private static async Task<ErrorRegla> NoEnEsperaAsync(ComandosSql sql, SesionActual sesion, string ambito, long numero, CancellationToken ct)
+    {
+        var estado = (string?)await sql.EscalarAsync(
+            "SELECT estado FROM syn_version_recibida WHERE empresa_id = @e AND sucursal_id = @s AND ambito = @a AND numero = @n", ct,
+            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", ambito), ("@n", numero));
+        return estado is null ? ErroresSincronizacion.NoExiste("Versión") : TransicionInvalida(estado);
+    }
+
+    private static ErrorRegla TransicionInvalida(string estado) =>
+        new(CodigoTransicionInvalida, "La versión ya no está en espera de confirmación (estado: " + estado + "); vuelva a consultar (IT-704, E7).");
+
+    private async Task BitacoraAsync(
+        ComandosSql sql, SesionActual sesion, Guid versionId, string accion, Dictionary<string, object?> nuevos, DateTimeOffset ahora, CancellationToken ct)
+    {
+        // Misma entidad que la activación automática (el enlace vigente), ahora con el usuario y la PC de quien decidió.
+        var enlace = await sql.EscalarAsync("SELECT id FROM syn_enlace WHERE vigente = 1 AND sucursal_id = @s", ct, ("@s", sesion.SucursalId)) as Guid?;
+        await EscritorDeBitacora.EscribirAsync(
+            operacion, LlamadasDelEnlace.Bitacora, enlace ?? versionId, accion,
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = "en_espera" }), EscritorDeBitacora.Serializar(nuevos),
+            sesion.UsuarioId, sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId, null, ct, sesion.EmpresaId, sesion.SucursalId, ahora);
     }
 }
 
