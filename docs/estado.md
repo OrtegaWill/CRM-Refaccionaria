@@ -430,3 +430,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - **IT-719** (programador-1, rama iter/IT-719-pantallas-con-datos), reserva: ver su ficha (nuevos `MaestrosDePantallas.cs`, `DatosDePantallas.cs`, `Datos/complementos.json`, `Historial/OperacionesDeCredito.cs`, `Historial/OperacionesDePantallas.cs`; existentes `Datos/pantallas.json`, `Maestros.cs`, `Historial/{Historia,ConteosDelHistorial,OperacionesDeAlmacen,OperacionesDeCaja}.cs`, `docs/Demo-BD/{inventario-funcional,catalogo-de-la-base}.md`). EN SERIE tras fusionar IT-718: `Historial/OperacionesDeTaller.cs` y `herramientas-demo/LEEME.md`.
 
 - IT-718: reserva ampliada por el coordinador (DEC-265): `docs/Demo-BD/guia-instalacion-demo.md` (solo los accesos `demo.*` que cita). `instalador/demo/pruebas/*` NO se toca (simulados que no leen la base).
+
+- IT-721 (programador-2, abierta 2026-12-16): reserva `frontend/bibliotecas/ui/tabla/ajuste-filas.ts` (+ spec) y `administracion/bitacora/bitacora.ts` + `bitacora.spec.ts`. Rama `iter/IT-721-bitacora-parpadeo`.
