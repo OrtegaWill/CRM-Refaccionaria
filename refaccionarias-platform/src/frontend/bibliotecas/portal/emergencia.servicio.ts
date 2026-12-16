@@ -90,7 +90,10 @@ export class EmergenciaServicio {
     );
   }
 
-  darDeBaja(sucursalId: string, usuarioId: string): Promise<ResultadoDelPortal<CredencialCambiada>> {
+  darDeBaja(
+    sucursalId: string,
+    usuarioId: string,
+  ): Promise<ResultadoDelPortal<CredencialCambiada>> {
     return this.llamar(
       this.http.delete<CredencialCambiada>(
         `${this.rutaDeCredenciales(sucursalId)}/${encodeURIComponent(usuarioId)}`,
@@ -132,8 +135,7 @@ function traducir(e: unknown): ErrorDelPortal {
   if (Array.isArray(cuerpo?.detalle))
     for (const d of cuerpo.detalle as { campo?: unknown; mensaje?: unknown }[])
       if (typeof d.campo === 'string' && typeof d.mensaje === 'string' && !campos[d.campo])
-        campos[d.campo] =
-          d.campo === 'contrasena' ? reglaDeContrasena(d.mensaje) : d.mensaje;
+        campos[d.campo] = d.campo === 'contrasena' ? reglaDeContrasena(d.mensaje) : d.mensaje;
   return {
     estado: e.status,
     codigo,

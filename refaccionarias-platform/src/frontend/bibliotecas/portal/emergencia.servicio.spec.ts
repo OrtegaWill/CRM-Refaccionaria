@@ -69,21 +69,47 @@ describe('Portal: servicio de emergencia (IT-679c; SPEC-SYN-005 §5 bis propuest
   it('mutación 3: los códigos de emergencia se traducen; el 422 llega a su campo; sin red, estado 0', async () => {
     const { s, ctl } = montar();
     const casos: [number, object, string, string | undefined][] = [
-      [409, { codigo: 'syn.emergencia.sucursal_en_linea', mensaje: 'x' }, 'La sucursal se conectó hace poco', undefined],
-      [422, { codigo: 'syn.emergencia.no_configurada', mensaje: 'x' }, 'Falta capturar los minutos', undefined],
-      [409, { codigo: 'syn.emergencia.activa', mensaje: 'x' }, 'Ya hay una emergencia abierta', undefined],
-      [409, { codigo: 'syn.emergencia.transicion_invalida', mensaje: 'x' }, 'no está en un estado', undefined],
+      [
+        409,
+        { codigo: 'syn.emergencia.sucursal_en_linea', mensaje: 'x' },
+        'La sucursal se conectó hace poco',
+        undefined,
+      ],
+      [
+        422,
+        { codigo: 'syn.emergencia.no_configurada', mensaje: 'x' },
+        'Falta capturar los minutos',
+        undefined,
+      ],
+      [
+        409,
+        { codigo: 'syn.emergencia.activa', mensaje: 'x' },
+        'Ya hay una emergencia abierta',
+        undefined,
+      ],
+      [
+        409,
+        { codigo: 'syn.emergencia.transicion_invalida', mensaje: 'x' },
+        'no está en un estado',
+        undefined,
+      ],
       [404, { codigo: 'core.no_existe', mensaje: 'x' }, 'Ya no existe', undefined],
       [
         422,
-        { codigo: 'syn.datos_invalidos', mensaje: 'Datos', detalle: [{ campo: 'motivo', mensaje: 'Es obligatorio.' }] },
+        {
+          codigo: 'syn.datos_invalidos',
+          mensaje: 'Datos',
+          detalle: [{ campo: 'motivo', mensaje: 'Es obligatorio.' }],
+        },
         'Datos',
         'Es obligatorio.',
       ],
     ];
     for (const [estado, cuerpo, texto, motivo] of casos) {
       const r = s.abrir('suc-1', 'm');
-      ctl.expectOne(`${P}/sucursales/suc-1/emergencia`).flush(cuerpo, { status: estado, statusText: 'x' });
+      ctl
+        .expectOne(`${P}/sucursales/suc-1/emergencia`)
+        .flush(cuerpo, { status: estado, statusText: 'x' });
       const v = await r;
       expect(v.ok).toBe(false);
       if (v.ok) continue;

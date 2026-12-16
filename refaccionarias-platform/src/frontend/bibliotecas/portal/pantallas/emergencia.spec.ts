@@ -118,13 +118,28 @@ async function montar(nivel: 'contrasena' | 'completa' = 'completa') {
     await listo();
   };
   const tecla = async (el: Element, key: string, shiftKey = false) => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }),
+    );
     await listo();
   };
   const aviso = () => raiz().querySelector('[data-aviso]');
   const foco = () => raiz().ownerDocument.activeElement;
   const dialogo = () => raiz().querySelector('[data-dialogo]');
-  return { ctl, raiz, listo, boton, nombrado, pulsar, escribir, enviar, tecla, aviso, foco, dialogo };
+  return {
+    ctl,
+    raiz,
+    listo,
+    boton,
+    nombrado,
+    pulsar,
+    escribir,
+    enviar,
+    tecla,
+    aviso,
+    foco,
+    dialogo,
+  };
 }
 
 type Montaje = Awaited<ReturnType<typeof montar>>;
@@ -138,7 +153,9 @@ async function conLista(filas = [fila('suc-1', 'Centro'), enEmergencia()]): Prom
 
 /** Responde con el 403 de confirmación y repite el segundo factor (o lo cancela). */
 async function segundoFactor(m: Montaje, url: string, repetir: boolean) {
-  m.ctl.expectOne(url).flush({ codigo: 'portal.sesion.confirmar' }, { status: 403, statusText: 'Forbidden' });
+  m.ctl
+    .expectOne(url)
+    .flush({ codigo: 'portal.sesion.confirmar' }, { status: 403, statusText: 'Forbidden' });
   await m.listo();
   const confirmacion = m.raiz().querySelector('[data-confirmacion]')!;
   expect(confirmacion).not.toBeNull();
@@ -159,7 +176,11 @@ async function segundoFactor(m: Montaje, url: string, repetir: boolean) {
 }
 
 async function aCredenciales(m: Montaje, lista = [credencial('usr-1', 'cajero.uno')]) {
-  await m.pulsar(Array.from(m.raiz().querySelectorAll<HTMLElement>('[role="tab"]')).find((t) => t.textContent?.includes('Credenciales'))!);
+  await m.pulsar(
+    Array.from(m.raiz().querySelectorAll<HTMLElement>('[role="tab"]')).find((t) =>
+      t.textContent?.includes('Credenciales'),
+    )!,
+  );
   m.ctl.expectOne(`${P}/sucursales`).flush({ elementos: [sucursal('suc-1', 'Centro')] });
   await m.listo();
   const s = m.raiz().querySelector<HTMLSelectElement>('#portal-emergencia-sucursal')!;
@@ -184,8 +205,18 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
         ordenSuspender: { estado: 'ejecutada', entregadaEn: '2026-12-14T12:00:00Z' },
       }),
     ]);
-    const encabezados = Array.from(m.raiz().querySelectorAll('th[scope="col"]')).map((t) => t.textContent?.trim());
-    expect(encabezados).toEqual(['Sucursal', 'Estado', 'Último latido', 'Época', 'Abierta', 'Venta en la sucursal', 'Acciones']);
+    const encabezados = Array.from(m.raiz().querySelectorAll('th[scope="col"]')).map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(encabezados).toEqual([
+      'Sucursal',
+      'Estado',
+      'Último latido',
+      'Época',
+      'Abierta',
+      'Venta en la sucursal',
+      'Acciones',
+    ]);
     const filas = m.raiz().querySelectorAll('[data-fila]');
     expect(filas[0]!.textContent).toContain('Normal');
     expect(filas[0]!.textContent).toContain('Sin suspensión');
@@ -198,7 +229,9 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     expect(m.nombrado('Abrir emergencia en Norte')).toBeNull();
     expect(m.nombrado('Pedir el cierre de la emergencia de Norte')).not.toBeNull();
     expect(m.nombrado('Pedir el cierre de la emergencia de Sur')).toBeNull();
-    expect(m.raiz().querySelector('a[href="/portal/emergencia"]')?.textContent).toContain('Emergencia');
+    expect(m.raiz().querySelector('a[href="/portal/emergencia"]')?.textContent).toContain(
+      'Emergencia',
+    );
     expect(m.raiz().querySelector('[aria-live="polite"]')).not.toBeNull();
     expect(await violacionesAxe(m.raiz())).toEqual([]);
   });
@@ -232,7 +265,10 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     expect(p.request.body).toEqual({ motivo: 'Sin internet ficticio' });
     m.ctl.expectNone((x) => x.url.endsWith('/cerrar'));
     expect(m.raiz().querySelector('[data-confirmacion]')).toBeNull();
-    p.flush({ id: 'em-9', sucursalId: 'suc-1', estado: 'emergencia', epoca: 1 }, { status: 201, statusText: 'Created' });
+    p.flush(
+      { id: 'em-9', sucursalId: 'suc-1', estado: 'emergencia', epoca: 1 },
+      { status: 201, statusText: 'Created' },
+    );
     await m.listo();
     m.ctl.expectOne(LISTA).flush({ elementos: [enEmergencia()] });
     await m.listo();
@@ -263,7 +299,10 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await segundoFactor(m, `${P}/sucursales/suc-1/emergencia`, true);
     const repetida = m.ctl.expectOne(`${P}/sucursales/suc-1/emergencia`);
     expect(repetida.request.headers.get('X-Marca-Portal')).toBe('marca-tres');
-    repetida.flush({ id: 'em-9', sucursalId: 'suc-1', estado: 'emergencia', epoca: 4 }, { status: 201, statusText: 'Created' });
+    repetida.flush(
+      { id: 'em-9', sucursalId: 'suc-1', estado: 'emergencia', epoca: 4 },
+      { status: 201, statusText: 'Created' },
+    );
     await m.listo();
     m.ctl.expectOne(LISTA).flush({ elementos: [enEmergencia()] });
     await m.listo();
@@ -276,16 +315,26 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await m.pulsar(m.nombrado('Abrir emergencia en Centro'));
     await m.escribir('Motivo uno');
     await m.enviar();
-    m.ctl
-      .expectOne(`${P}/sucursales/suc-1/emergencia`)
-      .flush({ codigo: 'syn.datos_invalidos', mensaje: 'x', detalle: [{ campo: 'motivo', mensaje: 'Es obligatorio, de hasta 500 caracteres.' }] }, { status: 422, statusText: 'x' });
+    m.ctl.expectOne(`${P}/sucursales/suc-1/emergencia`).flush(
+      {
+        codigo: 'syn.datos_invalidos',
+        mensaje: 'x',
+        detalle: [{ campo: 'motivo', mensaje: 'Es obligatorio, de hasta 500 caracteres.' }],
+      },
+      { status: 422, statusText: 'x' },
+    );
     await m.listo();
     expect(m.dialogo()).not.toBeNull();
     expect(m.raiz().querySelector('[data-error-motivo]')?.textContent).toContain('Es obligatorio');
     expect(m.aviso()).toBeNull();
 
     await m.enviar();
-    m.ctl.expectOne(`${P}/sucursales/suc-1/emergencia`).flush({ codigo: 'syn.emergencia.activa', mensaje: 'x' }, { status: 409, statusText: 'Conflict' });
+    m.ctl
+      .expectOne(`${P}/sucursales/suc-1/emergencia`)
+      .flush(
+        { codigo: 'syn.emergencia.activa', mensaje: 'x' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await m.listo();
     m.ctl.expectOne(LISTA).flush({ elementos: [enEmergencia()] });
     await m.listo();
@@ -301,7 +350,9 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await m2.pulsar(m2.nombrado('Abrir emergencia en Centro'));
     await m2.escribir('Motivo dos');
     await m2.enviar();
-    m2.ctl.expectOne(`${P}/sucursales/suc-1/emergencia`).flush({ codigo: 'x' }, { status: 503, statusText: 'x' });
+    m2.ctl
+      .expectOne(`${P}/sucursales/suc-1/emergencia`)
+      .flush({ codigo: 'x' }, { status: 503, statusText: 'x' });
     await m2.listo();
     m2.ctl.expectOne(LISTA).flush({ elementos: [fila('suc-1', 'Centro')] });
     await m2.listo();
@@ -340,7 +391,10 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     expect(p.request.method).toBe('POST');
     expect(p.request.body).toEqual({});
     m.ctl.expectNone(`${P}/sucursales/suc-2/emergencia`);
-    p.flush({ codigo: 'syn.emergencia.transicion_invalida', mensaje: 'x' }, { status: 409, statusText: 'Conflict' });
+    p.flush(
+      { codigo: 'syn.emergencia.transicion_invalida', mensaje: 'x' },
+      { status: 409, statusText: 'Conflict' },
+    );
     await m.listo();
     m.ctl.expectOne(LISTA).flush({ elementos: [enEmergencia()] });
     await m.listo();
@@ -352,7 +406,9 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await segundoFactor(m, `${P}/emergencias/em-2/cerrar`, false);
     m.ctl.expectOne(LISTA).flush({ elementos: [enEmergencia()] });
     await m.listo();
-    expect(m.aviso()?.textContent).toContain('No se pidió el cierre de la emergencia: no se repitió el segundo factor.');
+    expect(m.aviso()?.textContent).toContain(
+      'No se pidió el cierre de la emergencia: no se repitió el segundo factor.',
+    );
 
     await m.pulsar(cerrar());
     await m.escribir('Volvió la conexión');
@@ -360,7 +416,10 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await segundoFactor(m, `${P}/emergencias/em-2/cerrar`, true);
     const repetida = m.ctl.expectOne(`${P}/emergencias/em-2/cerrar`);
     expect(repetida.request.body).toEqual({ motivo: 'Volvió la conexión' });
-    repetida.flush({ id: 'em-2', sucursalId: 'suc-2', estado: 'conciliando', cerradaPor: 'u' }, { status: 202, statusText: 'Accepted' });
+    repetida.flush(
+      { id: 'em-2', sucursalId: 'suc-2', estado: 'conciliando', cerradaPor: 'u' },
+      { status: 202, statusText: 'Accepted' },
+    );
     await m.listo();
     m.ctl.expectOne(LISTA).flush({ elementos: [enEmergencia({ estado: 'conciliando' })] });
     await m.listo();
@@ -398,9 +457,16 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
 
   it('403 por sección: la lista dice que falta el permiso, no que está vacía', async () => {
     const m = await montar();
-    m.ctl.expectOne(LISTA).flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'Forbidden' });
+    m.ctl
+      .expectOne(LISTA)
+      .flush(
+        { codigo: 'core.permiso.denegado', mensaje: 'x' },
+        { status: 403, statusText: 'Forbidden' },
+      );
     await m.listo();
-    expect(m.raiz().querySelector('[data-error-lista]')?.textContent).toContain('No tienes permiso para ver esta lista.');
+    expect(m.raiz().querySelector('[data-error-lista]')?.textContent).toContain(
+      'No tienes permiso para ver esta lista.',
+    );
     expect(m.raiz().querySelector('[data-sin-filas]')).toBeNull();
   });
 
@@ -413,7 +479,9 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
 
   it('mutación 6: credenciales sin resumen; la baja es DELETE y no pide el segundo factor', async () => {
     const m = await conLista();
-    await aCredenciales(m, [credencial('usr-1', 'cajero.uno', { resumen: 'RESUMEN-FICTICIO-7781' })]);
+    await aCredenciales(m, [
+      credencial('usr-1', 'cajero.uno', { resumen: 'RESUMEN-FICTICIO-7781' }),
+    ]);
     const filaCred = m.raiz().querySelector('[data-credencial]')!;
     expect(filaCred.textContent).toContain('cajero.uno');
     expect(filaCred.textContent).toContain('Activa');
@@ -426,7 +494,9 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     expect(b.request.method).toBe('DELETE');
     b.flush({ usuarioId: 'usr-1', sucursalId: 'suc-1', estado: 'baja', version: 2 });
     await m.listo();
-    m.ctl.expectOne(CRED).flush({ elementos: [credencial('usr-1', 'cajero.uno', { estado: 'baja' })] });
+    m.ctl
+      .expectOne(CRED)
+      .flush({ elementos: [credencial('usr-1', 'cajero.uno', { estado: 'baja' })] });
     await m.listo();
     expect(m.raiz().querySelector('[data-confirmacion]')).toBeNull();
     expect(m.aviso()?.textContent).toContain('Se dio de baja la credencial de cajero.uno.');
@@ -437,7 +507,8 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     const m = await conLista();
     await aCredenciales(m);
     await m.pulsar(m.nombrado('Dar de alta o cambiar la credencial de cajero.uno'));
-    const clave = () => m.raiz().querySelector<HTMLInputElement>('[data-dialogo] input[type="password"]')!;
+    const clave = () =>
+      m.raiz().querySelector<HTMLInputElement>('[data-dialogo] input[type="password"]')!;
     await m.enviar();
     m.ctl.expectNone(`${CRED}/usr-1`);
     expect(m.dialogo()?.textContent).toContain('Escribe la contraseña de emergencia.');
@@ -447,7 +518,14 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     const p = m.ctl.expectOne(`${CRED}/usr-1`);
     expect(p.request.method).toBe('PUT');
     expect(p.request.body).toEqual({ contrasena: 'corta' });
-    p.flush({ codigo: 'core.datos_invalidos', mensaje: 'x', detalle: [{ campo: 'contrasena', mensaje: 'largo' }] }, { status: 422, statusText: 'x' });
+    p.flush(
+      {
+        codigo: 'core.datos_invalidos',
+        mensaje: 'x',
+        detalle: [{ campo: 'contrasena', mensaje: 'largo' }],
+      },
+      { status: 422, statusText: 'x' },
+    );
     await m.listo();
     expect(m.dialogo()?.textContent).toContain('no tiene el largo');
     expect(clave().value).toBe('');
@@ -458,9 +536,27 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await segundoFactor(m, `${CRED}/usr-1`, false);
     m.ctl.expectOne(CRED).flush({ elementos: [credencial('usr-1', 'cajero.uno')] });
     await m.listo();
-    expect(m.aviso()?.textContent).toContain('No se guardó la credencial: no se repitió el segundo factor.');
+    expect(m.aviso()?.textContent).toContain(
+      'No se guardó la credencial: no se repitió el segundo factor.',
+    );
     expect(m.dialogo()).toBeNull();
     expect(m.raiz().innerHTML).not.toContain('Larga-y-ficticia-2026');
+  });
+
+  it('teclado: las pestañas se cambian con flechas y piden las sucursales una sola vez', async () => {
+    const m = await conLista();
+    const tabs = () => Array.from(m.raiz().querySelectorAll<HTMLElement>('[role="tab"]'));
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+    await m.tecla(tabs()[0]!, 'ArrowRight');
+    m.ctl.expectOne(`${P}/sucursales`).flush({ elementos: [sucursal('suc-1', 'Centro')] });
+    await m.listo();
+    expect(tabs()[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(m.foco()).toBe(tabs()[1]);
+    expect(m.raiz().querySelector('#portal-emergencia-sucursal')).not.toBeNull();
+    await m.tecla(tabs()[1]!, 'Home');
+    await m.tecla(tabs()[0]!, 'End');
+    m.ctl.expectNone(`${P}/sucursales`);
+    expect(await violacionesAxe(m.raiz())).toEqual([]);
   });
 
   it('alta de otro usuario: pide el identificador y lo pone en la ruta', async () => {
@@ -468,7 +564,9 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await aCredenciales(m, []);
     expect(m.raiz().querySelector('[data-sin-credenciales]')).not.toBeNull();
     await m.pulsar(m.boton('Dar de alta a otro usuario'));
-    const [usuario, clave] = Array.from(m.raiz().querySelectorAll<HTMLInputElement>('[data-dialogo] input'));
+    const [usuario, clave] = Array.from(
+      m.raiz().querySelectorAll<HTMLInputElement>('[data-dialogo] input'),
+    );
     clave!.value = 'Larga-y-ficticia-2026';
     clave!.dispatchEvent(new Event('input'));
     await m.enviar();

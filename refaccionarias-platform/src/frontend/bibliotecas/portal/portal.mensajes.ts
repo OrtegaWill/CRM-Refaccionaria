@@ -155,7 +155,8 @@ export const ESTADOS_DE_CREDENCIAL: Readonly<Record<string, string>> = {
 
 export const TEXTO_ABRIR_EMERGENCIA =
   'La sucursal dejará de vender en cuanto se conecte; solo se podrá vender de contado desde las PCs autorizadas.';
-export const MENSAJE_ABRIR_CANCELADO = 'No se abrió la emergencia: no se repitió el segundo factor.';
+export const MENSAJE_ABRIR_CANCELADO =
+  'No se abrió la emergencia: no se repitió el segundo factor.';
 export const MENSAJE_CIERRE_CANCELADO =
   'No se pidió el cierre de la emergencia: no se repitió el segundo factor.';
 export const MENSAJE_CREDENCIAL_CANCELADA =
@@ -165,9 +166,10 @@ export const MENSAJE_MOTIVO_OBLIGATORIO = 'Escribe el motivo de la emergencia.';
 export const MENSAJE_MOTIVO_LARGO = 'El motivo admite 500 caracteres como máximo.';
 export const MENSAJE_CONTRASENA_OBLIGATORIA = 'Escribe la contraseña de emergencia.';
 export const MENSAJE_USUARIO_OBLIGATORIO = 'Escribe el identificador del usuario.';
-export const MENSAJE_PASOS_NO_DISPONIBLES = 'Los pasos de la conciliación aún no están disponibles.';
+export const MENSAJE_PASOS_NO_DISPONIBLES =
+  'Los pasos de la conciliación aún no están disponibles.';
 
-export const MENSAJE_SIN_RED ='No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
+export const MENSAJE_SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
 export const MENSAJE_SERVIDOR = 'El portal no pudo responder. Inténtalo de nuevo en un momento.';
 export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).';
 

@@ -14,7 +14,6 @@ import { Boton } from '@ui/boton/boton';
 import { Campo } from '@ui/campo/campo';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
 import { Insignia, type TonoInsignia } from '@ui/insignia/insignia';
-import { Pestanas, type Pestana } from '@ui/pesados';
 import { EmergenciaServicio } from '../emergencia.servicio';
 import type {
   CredencialDeEmergencia,
@@ -47,13 +46,15 @@ import type { ErrorDelPortal } from '../portal.tipos';
 import { ESTILOS_PORTAL } from './estilos';
 
 type Tono = 'correcto' | 'advertencia' | 'peligro';
+type Seccion = 'emergencias' | 'credenciales';
 type Dialogo =
   | { readonly tipo: 'abrir'; readonly fila: EstadoDeEmergencia }
   | { readonly tipo: 'cerrar'; readonly fila: EstadoDeEmergencia }
   | { readonly tipo: 'alta'; readonly credencial: CredencialDeEmergencia | null };
 
 const LARGO_MOTIVO = 500;
-const ENFOCABLES = 'button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+const ENFOCABLES =
+  'button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
 
 const TONOS: Readonly<Record<string, TonoInsignia>> = {
   normal: 'neutra',
@@ -73,7 +74,7 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
  */
 @Component({
   selector: 'app-portal-emergencia',
-  imports: [Aviso, Boton, Campo, Esqueleto, Insignia, Pestanas],
+  imports: [Aviso, Boton, Campo, Esqueleto, Insignia],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -151,6 +152,24 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
       }
       .tabla {
         overflow-x: auto;
+      }
+      .pestanas {
+        display: flex;
+        gap: var(--space-2);
+        border-bottom: 1px solid var(--border);
+      }
+      [role='tab'] {
+        padding: var(--space-2) var(--space-3);
+        border: 0;
+        border-bottom: 3px solid transparent;
+        background: inherit;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      [role='tab'][aria-selected='true'] {
+        border-bottom-color: currentColor;
+        font-weight: 600;
       }
       table {
         width: 100%;
@@ -300,7 +319,27 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
         </div>
       }
 
-      <ui-pestanas etiqueta="Secciones de emergencia" [pestanas]="pestanas" [(activa)]="seccion">
+      <div role="tablist" aria-label="Secciones de emergencia" class="pestanas">
+        @for (p of pestanas; track p.clave; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'portal-emergencia-pestana-' + p.clave"
+            aria-controls="portal-emergencia-panel"
+            [attr.aria-selected]="seccion() === p.clave"
+            [tabIndex]="seccion() === p.clave ? 0 : -1"
+            (click)="elegirSeccion(p.clave)"
+            (keydown)="teclaEnPestanas($event, i)"
+          >
+            {{ p.etiqueta }}
+          </button>
+        }
+      </div>
+      <div
+        role="tabpanel"
+        id="portal-emergencia-panel"
+        [attr.aria-labelledby]="'portal-emergencia-pestana-' + seccion()"
+      >
         @if (seccion() === 'credenciales') {
           <section aria-labelledby="portal-credenciales">
             <h2 id="portal-credenciales">Credenciales de emergencia</h2>
@@ -375,7 +414,9 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
                                   type="button"
                                   variante="destructivo"
                                   data-baja
-                                  [attr.aria-label]="'Dar de baja la credencial de ' + c.nombreAcceso"
+                                  [attr.aria-label]="
+                                    'Dar de baja la credencial de ' + c.nombreAcceso
+                                  "
                                   [attr.aria-disabled]="enviando()"
                                   (click)="darDeBaja(c)"
                                 >
@@ -452,7 +493,9 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
                                   uiBoton
                                   type="button"
                                   data-cerrar
-                                  [attr.aria-label]="'Pedir el cierre de la emergencia de ' + f.nombre"
+                                  [attr.aria-label]="
+                                    'Pedir el cierre de la emergencia de ' + f.nombre
+                                  "
                                   [attr.aria-disabled]="enviando()"
                                   (click)="abrirDialogo({ tipo: 'cerrar', fila: f }, $event)"
                                 >
@@ -464,7 +507,9 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
                                   uiBoton
                                   type="button"
                                   data-ver
-                                  [attr.aria-label]="'Ver el detalle de la emergencia de ' + f.nombre"
+                                  [attr.aria-label]="
+                                    'Ver el detalle de la emergencia de ' + f.nombre
+                                  "
                                   (click)="verDetalle(f, $event)"
                                 >
                                   Ver detalle
@@ -537,7 +582,7 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
             }
           </div>
         }
-      </ui-pestanas>
+      </div>
     </div>
   `,
 })
@@ -549,11 +594,11 @@ export class EmergenciaDelPortal {
   protected readonly textoAbrir = TEXTO_ABRIR_EMERGENCIA;
   protected readonly sinPasos = MENSAJE_PASOS_NO_DISPONIBLES;
   protected readonly largoMotivo = LARGO_MOTIVO;
-  protected readonly pestanas: readonly Pestana[] = [
+  protected readonly pestanas: readonly { clave: Seccion; etiqueta: string }[] = [
     { clave: 'emergencias', etiqueta: 'Emergencias' },
     { clave: 'credenciales', etiqueta: 'Credenciales' },
   ];
-  protected readonly seccion = signal<string | null>('emergencias');
+  protected readonly seccion = signal<Seccion>('emergencias');
 
   protected readonly filas = signal<readonly EstadoDeEmergencia[]>([]);
   protected readonly cargandoLista = signal(true);
@@ -601,6 +646,30 @@ export class EmergenciaDelPortal {
       pedidas = true;
       untracked(() => void this.cargarSucursales());
     });
+  }
+
+  protected elegirSeccion(s: Seccion): void {
+    this.seccion.set(s);
+  }
+
+  /** Patrón de pestañas: flechas, Inicio y Fin mueven y eligen (sin teclas F, que son del POS). */
+  protected teclaEnPestanas(e: KeyboardEvent, i: number): void {
+    const n = this.pestanas.length;
+    const destino =
+      e.key === 'ArrowRight'
+        ? (i + 1) % n
+        : e.key === 'ArrowLeft'
+          ? (i - 1 + n) % n
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? n - 1
+              : -1;
+    const p = this.pestanas[destino];
+    if (!p) return;
+    e.preventDefault();
+    this.seccion.set(p.clave);
+    setTimeout(() => this.enfocar(`#portal-emergencia-pestana-${p.clave}`));
   }
 
   protected estado(e: string): string {
@@ -744,7 +813,9 @@ export class EmergenciaDelPortal {
     this.dialogo.set(d);
     setTimeout(() => {
       const caja = this.anfitrion.nativeElement.querySelector<HTMLElement>('[data-dialogo]');
-      caja?.querySelector<HTMLElement>(d.tipo === 'cerrar' ? '[data-no]' : 'textarea, input')?.focus();
+      caja
+        ?.querySelector<HTMLElement>(d.tipo === 'cerrar' ? '[data-no]' : 'textarea, input')
+        ?.focus();
     });
   }
 
