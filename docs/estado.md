@@ -419,3 +419,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-710: reserva ampliada por el coordinador (DEC-265): Modulos/Core/Core.Aplicacion/CasosDeUsoDeSesion.cs y Modulos/Core/Core.Aplicacion/CasosDeUsoDeUsuario.cs (solo las llamadas a `RegistroDeBloqueos.AnotarAsync`, para mover `accesos` antes de `cancelacion` y cumplir CA1068 sin `SuppressMessage`).
 
 - IT-704: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Core/CanalDePeticionesPruebas.cs (AC_IT011_3: las rutas locales nuevas con `{numero:long}`) y cualquier otra prueba de cuentas/rutas/permisos que la CI del PR 540 marque en rojo por las rutas y el permiso de IT-704.
+
+- IT-704: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Transversales/EsquemaCore002Pruebas.cs (AC_IT021_2: la lista esperada de parámetros de core/syn debe incluir `syn.version.confirmar_si_cambian_pct`, sembrado por su migración).
