@@ -483,7 +483,8 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
                 },
                 cancelacion)).Valor;
 
-            // Versiones (SYN-05, IT-503): la activa de cada ámbito y las rechazadas con su motivo, para que el portal las muestre (§8.5 punto 4).
+            // Versiones (SYN-05, IT-503): la activa de cada ámbito y las rechazadas con su motivo, para que el portal las muestre (§8.5 punto 4). Las que
+            // esperan confirmación (IT-705) van en CADA latido mientras esperen: es un estado, no un evento.
             var cuerpo = JsonSerializer.Serialize(
                 new
                 {
@@ -493,6 +494,7 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
                     pendientes,
                     versiones = versiones.Activas,
                     rechazadas = versiones.Rechazadas,
+                    enEspera = versiones.EnEspera,
                     reloj = llamadas.Reloj.Ahora,
                     disco = (object?)null,
                     respaldo = (object?)null,
