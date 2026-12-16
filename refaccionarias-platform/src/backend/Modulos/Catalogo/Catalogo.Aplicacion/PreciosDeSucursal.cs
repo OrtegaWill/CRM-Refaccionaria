@@ -75,30 +75,78 @@ public sealed record PrecioFueraDePoliticaDto(
 /// <summary>Cuerpo del alta. No trae <c>sucursalId</c>: sale de la sesión (regla dura 4).</summary>
 public sealed record PeticionDePrecioDeSucursal(Guid? ConceptoId, Guid? ListaPrecioId, decimal? Importe, DateTimeOffset? VigenteDesde, string? Motivo, Guid? AutorizacionId);
 
-/// <summary>Políticas de precio de sucursal (SPEC-CAT-002 §5). Las cambia quien tiene <c>cat.precio.administrar</c> con alcance de empresa.</summary>
+/// <summary>
+/// Políticas de precio de sucursal (SPEC-CAT-002 §5). Las cambia quien tiene <c>cat.precio.administrar</c> con alcance de empresa: en la sucursal sin enlace
+/// (<see cref="SesionActual"/>) o desde el portal central (<see cref="SesionDeOficina"/>, IT-702, enmienda E8). Las dos entradas comparten un solo núcleo:
+/// la regla del rango, la versión y el orden de bloqueos son los mismos. Sin evento: la política viaja en la versión del catálogo.
+/// </summary>
 public sealed class AdministrarPoliticasDePrecioSucursal(
     IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
 {
+    private const string Entidad = "cat_politica_precio_sucursal";
+
     private const string Seleccion =
         "SELECT id, lista_precio_id, categoria_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde, version FROM cat_politica_precio_sucursal WHERE empresa_id = @e";
+
+    /// <summary>Quién fija la política: la sesión de la sucursal o la de la oficina, nunca las dos. La empresa sale de ella, nunca de la petición.</summary>
+    private sealed record Quien(SesionActual? DeSucursal, SesionDeOficina? DeOficina)
+    {
+        public Guid EmpresaId => DeSucursal?.EmpresaId ?? DeOficina!.EmpresaId;
+    }
 
     private static PoliticaDePrecioSucursalDto Mapa(DbDataReader l) =>
         new(l.GetGuid(0), l.GetGuid(1), Lectura.GuidONulo(l, 2), l.GetDecimal(3), l.GetDecimal(4), l.GetBoolean(5), ComandosSql.Fecha(l, 6), l.GetInt32(7));
 
-    public async Task<PaginaDeDatos<PoliticaDePrecioSucursalDto>> ListarAsync(SesionActual sesion, Guid? listaId, ParametrosDePagina pagina, CancellationToken cancelacion)
+    public Task<PaginaDeDatos<PoliticaDePrecioSucursalDto>> ListarAsync(SesionActual sesion, Guid? listaId, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        const string Filtro = " AND (@l IS NULL OR lista_precio_id = @l)";
-        var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@l", listaId) };
-        var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM cat_politica_precio_sucursal WHERE empresa_id = @e" + Filtro, cancelacion, p);
-        var datos = await sql.ListarAsync(Seleccion + Filtro + " ORDER BY lista_precio_id, alcance, id LIMIT @t OFFSET @s", Mapa, cancelacion, [.. p, ("@t", pagina.Tamano), ("@s", pagina.Saltar)]);
-        return new PaginaDeDatos<PoliticaDePrecioSucursalDto>(datos, pagina.Pagina, pagina.Tamano, total);
+        return ListarDeEmpresaAsync(sesion.EmpresaId, listaId, pagina, cancelacion);
+    }
+
+    /// <summary>Lo mismo desde el portal: la empresa la resolvió la ruta con el alcance de la sesión del portal.</summary>
+    public Task<PaginaDeDatos<PoliticaDePrecioSucursalDto>> ListarAsync(SesionDeOficina sesion, Guid? listaId, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        return ListarDeEmpresaAsync(sesion.EmpresaId, listaId, pagina, cancelacion);
     }
 
     public Task<Resultado<PoliticaDePrecioSucursalDto>> FijarAsync(SesionActual sesion, PeticionDePoliticaDePrecioSucursal datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
+        return FijarEnEmpresaAsync(new Quien(sesion, null), datos, cancelacion);
+    }
+
+    /// <summary>Lo mismo desde el portal: origen sin terminal y bitácora con la empresa y sin sucursal (enmienda E8).</summary>
+    public Task<Resultado<PoliticaDePrecioSucursalDto>> FijarAsync(SesionDeOficina sesion, PeticionDePoliticaDePrecioSucursal datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        return FijarEnEmpresaAsync(new Quien(null, sesion), datos, cancelacion);
+    }
+
+    private async Task<PaginaDeDatos<PoliticaDePrecioSucursalDto>> ListarDeEmpresaAsync(Guid empresaId, Guid? listaId, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        const string Filtro = " AND (@l IS NULL OR lista_precio_id = @l)";
+        var p = new (string, object?)[] { ("@e", empresaId), ("@l", listaId) };
+        var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM cat_politica_precio_sucursal WHERE empresa_id = @e" + Filtro, cancelacion, p);
+        var datos = await sql.ListarAsync(Seleccion + Filtro + " ORDER BY lista_precio_id, alcance, id LIMIT @t OFFSET @s", Mapa, cancelacion, [.. p, ("@t", pagina.Tamano), ("@s", pagina.Saltar)]);
+        return new PaginaDeDatos<PoliticaDePrecioSucursalDto>(datos, pagina.Pagina, pagina.Tamano, total);
+    }
+
+    private (string, object?)[] OrigenDe(Quien quien) =>
+        quien.DeSucursal is { } s ? Utiles.Origen(s, reloj.Ahora) : Utiles.Origen(quien.DeOficina!, reloj.Ahora);
+
+    private Task BitacoraAsync(
+        Quien quien, Guid id, string accion, IReadOnlyDictionary<string, object?>? antes, IReadOnlyDictionary<string, object?> despues, CancellationToken ct) =>
+        quien.DeOficina is { } o
+            ? EscritorDeBitacora.EscribirAsync(
+                operacion, Entidad, id, accion, EscritorDeBitacora.Serializar(antes), EscritorDeBitacora.Serializar(despues), o.UsuarioId, null, null, ct, o.EmpresaId, null,
+                Utiles.Truncar(reloj.Ahora))
+            : registro.BitacoraAsync(Entidad, id, accion, antes, despues, ct);
+
+    private Task<Resultado<PoliticaDePrecioSucursalDto>> FijarEnEmpresaAsync(Quien quien, PeticionDePoliticaDePrecioSucursal datos, CancellationToken cancelacion)
+    {
         ArgumentNullException.ThrowIfNull(datos);
+        var empresaId = quien.EmpresaId;
         return operacion.EjecutarAsync(
             async ct =>
             {
@@ -115,20 +163,20 @@ public sealed class AdministrarPoliticasDePrecioSucursal(
                 }
 
                 // Mismo orden que el alta de precio de sucursal: la lista compartida y después la política.
-                if ((await sql.ListarAsync("SELECT id FROM cat_lista_precio WHERE id = @l AND empresa_id = @e FOR SHARE", l => l.GetGuid(0), ct, ("@l", listaId), ("@e", sesion.EmpresaId))).Count == 0)
+                if ((await sql.ListarAsync("SELECT id FROM cat_lista_precio WHERE id = @l AND empresa_id = @e FOR SHARE", l => l.GetGuid(0), ct, ("@l", listaId), ("@e", empresaId))).Count == 0)
                 {
                     return Resultado.Fallo<PoliticaDePrecioSucursalDto>(ErroresCatalogo.DatoInvalido("listaPrecioId", "No existe."));
                 }
 
                 if (datos.CategoriaId is { } k
-                    && await sql.ContarAsync("SELECT COUNT(*) FROM cat_categoria WHERE id = @k AND empresa_id = @e", ct, ("@k", k), ("@e", sesion.EmpresaId)) == 0)
+                    && await sql.ContarAsync("SELECT COUNT(*) FROM cat_categoria WHERE id = @k AND empresa_id = @e", ct, ("@k", k), ("@e", empresaId)) == 0)
                 {
                     return Resultado.Fallo<PoliticaDePrecioSucursalDto>(ErroresCatalogo.DatoInvalido("categoriaId", "No existe."));
                 }
 
                 var actual = await sql.PrimeroAsync(
                     Seleccion + " AND lista_precio_id = @l AND " + (datos.CategoriaId is null ? "categoria_id IS NULL" : "categoria_id = @k") + " FOR UPDATE", Mapa, ct,
-                    ("@e", sesion.EmpresaId), ("@l", listaId), ("@k", datos.CategoriaId));
+                    ("@e", empresaId), ("@l", listaId), ("@k", datos.CategoriaId));
                 if (actual is not null && datos.Version is null)
                 {
                     return Resultado.Fallo<PoliticaDePrecioSucursalDto>(ErroresCatalogo.DatoInvalido("version", "Es obligatoria para cambiar una política que ya existe."));
@@ -162,7 +210,7 @@ public sealed class AdministrarPoliticasDePrecioSucursal(
                 var nueva = new PoliticaDePrecioSucursalDto(
                     actual?.Id ?? identificadores.Nuevo(), listaId, datos.CategoriaId, minimo, maximo, datos.Activa ?? actual?.Activa ?? true, desdePedido ?? actual?.VigenteDesde ?? ahora,
                     (actual?.Version ?? 0) + 1);
-                var origen = Utiles.Origen(sesion, reloj.Ahora);
+                var origen = OrigenDe(quien);
                 if (actual is null)
                 {
                     try
@@ -170,7 +218,7 @@ public sealed class AdministrarPoliticasDePrecioSucursal(
                         _ = await sql.EjecutarAsync(
                             "INSERT INTO cat_politica_precio_sucursal (id, empresa_id, lista_precio_id, categoria_id, variacion_min_pct, variacion_max_pct, activa, vigente_desde, "
                             + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @l, @k, @min, @max, @a, @desde, {Utiles.ValoresDeCreacion})",
-                            ct, origen.Con(("@id", nueva.Id), ("@e", sesion.EmpresaId), ("@l", listaId), ("@k", datos.CategoriaId), ("@min", minimo), ("@max", maximo), ("@a", nueva.Activa), ("@desde", nueva.VigenteDesde)));
+                            ct, origen.Con(("@id", nueva.Id), ("@e", empresaId), ("@l", listaId), ("@k", datos.CategoriaId), ("@min", minimo), ("@max", maximo), ("@a", nueva.Activa), ("@desde", nueva.VigenteDesde)));
                     }
                     catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                     {
@@ -178,15 +226,15 @@ public sealed class AdministrarPoliticasDePrecioSucursal(
                         return Resultado.Fallo<PoliticaDePrecioSucursalDto>(ErroresCatalogo.VersionObsoleta("Política de precio de sucursal"));
                     }
 
-                    await registro.BitacoraAsync("cat_politica_precio_sucursal", nueva.Id, "alta", null, Foto(nueva), ct);
+                    await BitacoraAsync(quien, nueva.Id, "alta", null, Foto(nueva), ct);
                     return Resultado.Correcto(nueva);
                 }
 
                 _ = await sql.EjecutarAsync(
                     $"UPDATE cat_politica_precio_sucursal SET variacion_min_pct = @min, variacion_max_pct = @max, activa = @a, vigente_desde = @desde, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e",
-                    ct, origen.Con(("@min", minimo), ("@max", maximo), ("@a", nueva.Activa), ("@desde", nueva.VigenteDesde), ("@i", actual.Id), ("@e", sesion.EmpresaId)));
+                    ct, origen.Con(("@min", minimo), ("@max", maximo), ("@a", nueva.Activa), ("@desde", nueva.VigenteDesde), ("@i", actual.Id), ("@e", empresaId)));
                 var (antes, despues) = RegistroDeCambios.Diferencia(Foto(actual), Foto(nueva));
-                await registro.BitacoraAsync("cat_politica_precio_sucursal", actual.Id, "cambio", antes, despues, ct);
+                await BitacoraAsync(quien, actual.Id, "cambio", antes, despues, ct);
                 return Resultado.Correcto(nueva);
             },
             cancelacion);
