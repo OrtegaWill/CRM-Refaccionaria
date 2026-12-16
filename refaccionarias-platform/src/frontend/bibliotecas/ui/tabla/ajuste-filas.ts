@@ -72,8 +72,10 @@ export class AjusteFilas {
       const observador = new ResizeObserver(() => {
         const ventana = typeof window === 'undefined' ? 0 : window.innerHeight;
         if (altoDeVentana !== null && ventana === altoDeVentana) return;
+        const alto = this.elemento.clientHeight;
+        if (alto <= 0) return; // sin medida válida se sigue midiendo
         altoDeVentana = ventana;
-        this.filas.ajustarA(this.elemento.clientHeight);
+        this.filas.ajustarA(alto);
       });
       observador.observe(this.elemento);
       limpiar(() => observador.disconnect());

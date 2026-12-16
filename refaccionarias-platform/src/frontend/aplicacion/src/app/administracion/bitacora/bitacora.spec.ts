@@ -111,9 +111,9 @@ describe('Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1 y §9)', () => {
     (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
     await asentar(f);
     ctl.expectNone(esBitacora);
-    expect(
-      el.querySelector('ui-campo [role="alert"], ui-campo .error, ui-campo')?.textContent,
-    ).toContain('Escribe el identificador completo del usuario');
+    expect(el.querySelector('ui-campo p.error[role="alert"]')?.textContent).toContain(
+      'Escribe el identificador completo del usuario',
+    );
     expect(el.querySelector('[data-error]')).toBeNull();
   });
 

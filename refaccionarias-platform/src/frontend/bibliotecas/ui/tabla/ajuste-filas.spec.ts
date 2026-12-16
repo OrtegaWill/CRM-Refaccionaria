@@ -137,5 +137,19 @@ describe('Ajuste de filas (IT-485; DEC-255)', () => {
       await f.whenStable();
       expect(TestBed.inject(FilasServicio).tamano()).toBe(9);
     });
+
+    it('IT-721: un primer aviso con alto 0 no fija la ventana; el siguiente con alto real sí mide', async () => {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      const f = TestBed.createComponent(Anfitrion);
+      f.detectChanges();
+      await f.whenStable();
+      const caja = (f.nativeElement as HTMLElement).querySelector('.caja') as HTMLElement;
+      let altoCaja = 0;
+      Object.defineProperty(caja, 'clientHeight', { configurable: true, get: () => altoCaja });
+      devoluciones[devoluciones.length - 1]();
+      altoCaja = alto(7);
+      devoluciones[devoluciones.length - 1]();
+      expect(TestBed.inject(FilasServicio).tamano()).toBe(7);
+    });
   });
 });
