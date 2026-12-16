@@ -34,10 +34,9 @@ public static class Validador
     private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
 
     /// <summary>
-    /// IT-718 (D2): RC-16 revisa también los teléfonos de ceros. Se enciende con la tarea 6 (teléfonos verosímiles, dato D-TEL de Ortega): mientras los
-    /// maestros sigan con <c>0000000nnn</c>, encenderlo haría fallar toda generación.
+    /// IT-718 (D2) e IT-720 (DEC-291): RC-16 revisa también los teléfonos de ceros. Encendido desde que los maestros usan <see cref="DatosVerosimiles"/>.
     /// </summary>
-    internal static bool TelefonosVerosimiles => false;
+    public static bool TelefonosVerosimiles => true;
 
     public static async Task<InformeDeValidacion> ValidarAsync(string cadena, string migraciones, string salida, CancellationToken cancelacion)
     {
@@ -199,6 +198,13 @@ public static class Validador
             var conMarca = (await Filas(ReglasDeConsistencia.ConsultaDeTexto(tabla, columna, TelefonosVerosimiles), l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
             textos.Add(new TextoRevisadoV(tabla + "." + columna, conMarca));
         }
+
+        // IT-720 (DEC-291, RC-16): ningún RFC de tercero es el genérico ni trae dígito verificador válido. Quedan fuera el público en general (mostrador)
+        // y los receptores fiscales de prueba del SAT (RC-18), que son datos del SAT y sí lo traen válido.
+        var delSat = DatosDeLaDemo.Actual.Terceros.GetProperty("fiscal").GetProperty("receptores").EnumerateArray().Select(r => r.GetProperty("rfc").GetString()!).ToHashSet(StringComparer.Ordinal);
+        var rfcs = await Filas("SELECT identificador_fiscal FROM ter_tercero WHERE es_publico_general = 0 AND identificador_fiscal IS NOT NULL", l => l.GetString(0));
+        textos.Add(new TextoRevisadoV("ter_tercero.identificador_fiscal (RFC genérico o con dígito válido)",
+            DatosVerosimiles.CuantosDelatan(rfcs, delSat)));
 
         // IT-588 (RC-17): las tablas de pantallas de Datos/pantallas.json; las de historial, solo con historial declarado.
         var tablasDeModulos = new List<TablaDeModuloV>();
