@@ -68,7 +68,7 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     {
         Assert.Equal(0, g.CodigoPrimera);
         var c = g.ConteosPrimera;
-        Assert.Equal(13, c["core_usuario"]); // Administrador + 12 del generador: 8 de §4 y 4 del taller (§2 bis, IT-583).
+        Assert.Equal(15, c["core_usuario"]); // Administrador + 14: 8 de §4 y 6 del taller (§2 bis, IT-583; IT-718 pasa los mecánicos de 2 a 4).
         Assert.Equal(603, c["cat_concepto"]); // 600 productos + 3 servicios del taller (§2 bis).
         Assert.Equal(1206, c["cat_precio"]); // y sus precios en las dos listas.
         Assert.Equal(12, c["cat_categoria"]);

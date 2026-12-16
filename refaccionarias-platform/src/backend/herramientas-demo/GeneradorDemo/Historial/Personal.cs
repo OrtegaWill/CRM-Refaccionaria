@@ -4,10 +4,15 @@ using System.Text.Json;
 
 namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 
-/// <summary>Una persona DEMO que opera en el historial: su contraseña (solo memoria) y su sesión vigente.</summary>
+/// <summary>
+/// Una persona del personal de la demo que opera en el historial: su contraseña (solo memoria) y su sesión vigente. <see cref="Acceso"/> es la clave
+/// interna (<c>demo.*</c>, solo del código); el nombre de usuario real de la base es <see cref="NombreDeAcceso"/> (IT-718, D1).
+/// </summary>
 public sealed class Persona(string acceso, string contrasena)
 {
     public string Acceso { get; } = acceso;
+
+    public string NombreDeAcceso => DatosDeLaDemo.Actual.Acceso(Acceso);
 
     public string Contrasena { get; } = contrasena;
 
@@ -26,7 +31,7 @@ public static class Personal
     public static readonly TimeSpan Renovar = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// Contraseñas del personal, en el día 0 con la sesión del administrador vigente: el administrador las restablece y cada quien cambia la temporal
+    /// Contraseñas del personal (las claves de <paramref name="accesos"/> más los mecánicos, que también operan), en el día 0 con la sesión del administrador vigente: el administrador las restablece y cada quien cambia la temporal
     /// por una aleatoria en memoria. El administrador usa la suya de la corrida. Vale igual en una corrida nueva y al reanudar.
     /// </summary>
     public static async Task<Dictionary<string, Persona>> PrepararAsync(ContextoDeGeneracion c, IEnumerable<string> accesos)
@@ -38,12 +43,12 @@ public static class Personal
                 ?? throw new FallaDeRutaException("his.admin", "PreparacionDeSesion", HttpStatusCode.PreconditionFailed, "sin contraseña del administrador")),
         };
         var usuarios = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "his.usuarios", "/core/usuarios"), "nombreAcceso");
-        foreach (var acceso in accesos)
+        foreach (var acceso in accesos.Concat(MaestrosDeTaller.Mecanicos).Distinct(StringComparer.Ordinal))
         {
-            var restablecida = await c.Api.EnviarAsync(HttpMethod.Post, "his.restablecer." + acceso, $"/core/usuarios/{usuarios[acceso].IdDe()}/restablecer-contrasena", new { }, c.Admin);
+            var restablecida = await c.Api.EnviarAsync(HttpMethod.Post, "his.restablecer." + acceso, $"/core/usuarios/{usuarios[DatosDeLaDemo.Actual.Acceso(acceso)].IdDe()}/restablecer-contrasena", new { }, c.Admin);
             var temporal = c.Secretos.Agregar(restablecida.TextoDe("contrasenaTemporal")
                 ?? throw new FallaDeRutaException("his.restablecer." + acceso, "restablecer-contrasena", restablecida.Estado, "sin temporal"));
-            var (sesion, debeCambiar) = await c.Api.IniciarSesionAsync("his.sesion." + acceso, acceso, temporal, c.Admin.Pc);
+            var (sesion, debeCambiar) = await c.Api.IniciarSesionAsync("his.sesion." + acceso, DatosDeLaDemo.Actual.Acceso(acceso), temporal, c.Admin.Pc);
             var definitiva = temporal;
             if (debeCambiar)
             {
@@ -69,7 +74,7 @@ public static class Personal
         }
 
         await SalirAsync(c, p, paso);
-        (p.Sesion, _) = await c.Api.IniciarSesionAsync(paso + ".sesion", p.Acceso, p.Contrasena, c.Admin.Pc);
+        (p.Sesion, _) = await c.Api.IniciarSesionAsync(paso + ".sesion", p.NombreDeAcceso, p.Contrasena, c.Admin.Pc);
         p.IniciadaEn = c.Reloj.Ahora;
         return p.Sesion;
     }
