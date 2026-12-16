@@ -21,7 +21,7 @@ public sealed record ConsultaDeDiferencias(bool VeCosto, int Pagina, int Tamano)
 /// </summary>
 public interface IDiferenciasDeSeccion
 {
-    /// <summary>El ámbito de versión de la sección (<c>empresa</c> o <c>automotriz</c>).</summary>
+    /// <summary>El ámbito de versión de la sección, el mismo de su <see cref="ISeccionDeVersion"/>.</summary>
     string Ambito { get; }
 
     /// <summary>El permiso que deja ver los costos de la sección, o nulo si no tiene costos. SYN lo evalúa con alcance de empresa y pasa el resultado.</summary>
