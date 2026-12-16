@@ -22,7 +22,16 @@ public sealed class DiezPreciosDePrueba
 {
     public Dictionary<string, decimal> Precios { get; } = new(StringComparer.Ordinal)
     {
-        ["A"] = 10.13m, ["B"] = 20.27m, ["C"] = 30.41m, ["D"] = 40.59m, ["E"] = 50.63m, ["F"] = 60.77m, ["G"] = 70.81m, ["H"] = 80.99m, ["I"] = 91.03m, ["J"] = 101.17m,
+        ["A"] = 10.13m,
+        ["B"] = 20.27m,
+        ["C"] = 30.41m,
+        ["D"] = 40.59m,
+        ["E"] = 50.63m,
+        ["F"] = 60.77m,
+        ["G"] = 70.81m,
+        ["H"] = 80.99m,
+        ["I"] = 91.03m,
+        ["J"] = 101.17m,
     };
 
     public bool FallarAlActivar { get; set; }

@@ -232,8 +232,12 @@ public sealed class BajarVersiones(
                                 operacion, LlamadasDelEnlace.Bitacora, enlace.Id, AccionEnEspera, null,
                                 EscritorDeBitacora.Serializar(new Dictionary<string, object?>
                                 {
-                                    ["ambito"] = ambito, ["numero"] = numero, ["proporcionPct"] = medicion!.Cambio.Proporcion * 100m, ["umbralPct"] = medicion.UmbralPct,
-                                    ["preciosQueCambian"] = medicion.Cambio.PreciosQueCambian, ["preciosComparados"] = medicion.Cambio.PreciosComparados,
+                                    ["ambito"] = ambito,
+                                    ["numero"] = numero,
+                                    ["proporcionPct"] = medicion!.Cambio.Proporcion * 100m,
+                                    ["umbralPct"] = medicion.UmbralPct,
+                                    ["preciosQueCambian"] = medicion.Cambio.PreciosQueCambian,
+                                    ["preciosComparados"] = medicion.Cambio.PreciosComparados,
                                 }),
                                 null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, ahora);
                         }
