@@ -187,6 +187,45 @@
       "saldoFavor": "Saldo a favor de una devolución aplicado a una compra nueva",
       "reversaSaldoInicial": "Saldo inicial capturado por error en la migración"
     },
-    "saldosInicialesActivos": 0
+    "saldosInicialesActivos": 1,
+    "clientesDeMigracion": [
+      {
+        "cliente": 1,
+        "nombre": "Transportes Ficticios del Norte"
+      },
+      {
+        "cliente": 2,
+        "nombre": "Fletes Ejemplo del Bajio"
+      },
+      {
+        "cliente": 3,
+        "nombre": "Autobuses Imaginarios de la Sierra"
+      }
+    ]
+  },
+  "proveedor": {
+    "devolucion": "Pieza con defecto de fabrica, se regresa al proveedor",
+    "notaCredito": "Nota de credito por la devolucion de mercancia con defecto",
+    "prefijoFolioNota": "NCP-",
+    "cantidad": 1
+  },
+  "espera": {
+    "etiquetas": [
+      "Cliente va por efectivo",
+      "Pide otra cotizacion",
+      "Espera a su mecanico",
+      "Consulta con su flotilla"
+    ]
+  },
+  "negativo": {
+    "autorizacion": "Pieza vendida con el proveedor en camino; entra en la tarde"
+  },
+  "cartera": {
+    "rol": "Responsable de cartera",
+    "usuario": "demo.administrativo",
+    "permisos": [
+      "fin.saldo_inicial.cargar",
+      "fin.saldo_inicial.autorizar_reversa"
+    ]
   }
 }

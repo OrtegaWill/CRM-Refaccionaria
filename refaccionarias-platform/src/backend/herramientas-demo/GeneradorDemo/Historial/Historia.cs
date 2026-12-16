@@ -44,6 +44,7 @@ public static class Historia
             c.Registro.Escribir("historial.dia", F(fecha), j.Actuar ? "ok" : "ya-estaba", 0);
         }
 
+        await OperacionesDePantallas.AvisosAsync(c, e);
         foreach (var p in e.Personal.Values)
         {
             await Personal.SalirAsync(c, p, "his.fin." + p.Acceso);
@@ -91,6 +92,9 @@ public static class Historia
                     break;
                 case 3:
                     await OperacionesDeAlmacen.DelDiaAsync(j);
+                    break;
+                case 2:
+                    await OperacionesDePantallas.DelDiaAsync(j);
                     break;
                 case 4:
                     await OperacionesDeCotizacion.DelDiaAsync(j);

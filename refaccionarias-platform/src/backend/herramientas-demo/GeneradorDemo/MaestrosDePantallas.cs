@@ -42,7 +42,36 @@ public static class MaestrosDePantallas
         }
 
         await ProductosPorProveedorAsync(c);
+        await CarteraAsync(c);
         await ModulosHabilitadosAsync(c);
+    }
+
+    /// <summary>
+    /// Pedir y autorizar la reversa de un saldo inicial exige dos personas distintas con permisos de FIN que solo trae el rol semilla «Administrador de empresa»: el administrador de la
+    /// corrida pide y la administrativa autoriza con un rol propio de la demo, de solo esos dos permisos (la persona nunca recibe más que lo que la autorización necesita).
+    /// </summary>
+    private static async Task CarteraAsync(ContextoDeGeneracion c)
+    {
+        var datos = DatosDePantallas.Actual;
+        var nombre = datos.Texto("cartera.rol");
+        var roles = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "pan.cartera.roles", "/core/roles"), "nombre");
+        if (!roles.TryGetValue(nombre, out var rol))
+        {
+            var creado = await c.Api.PostAsync(
+                "pan.cartera.rol", "/core/roles",
+                new { nombre, permisos = datos.Textos("cartera.permisos").Select(p => new { permiso = p, limite = (decimal?)null }).ToList() }, c.Admin);
+            rol = creado.Cuerpo!.Value;
+            c.Contar("pan.roles");
+        }
+
+        var usuarios = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "pan.cartera.usuarios", "/core/usuarios"), "nombreAcceso");
+        var usuario = usuarios[datos.Texto("cartera.usuario")].IdDe();
+        var asignaciones = await Ayudas.ListarTodoAsync(c, "pan.cartera.asignaciones", $"/core/usuarios/{usuario}/asignaciones");
+        if (!asignaciones.Any(a => a.IdDe("rolId") == rol.IdDe()))
+        {
+            await c.Api.PostAsync("pan.cartera.asignacion", $"/core/usuarios/{usuario}/asignaciones", new { rolId = rol.IdDe(), tipoAlcance = "empresa", alcanceId = c.EmpresaId }, c.Admin);
+            c.Contar("pan.asignaciones");
+        }
     }
 
     private static async Task MargenesYConversionesAsync(ContextoDeGeneracion c)

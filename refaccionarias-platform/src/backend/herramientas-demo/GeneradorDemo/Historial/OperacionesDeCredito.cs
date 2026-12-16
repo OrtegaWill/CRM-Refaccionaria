@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -6,20 +7,20 @@ namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 
 /// <summary>
 /// IT-719 (DEC-270): crédito y saldos a favor de clientes, solo por rutas reales. Día 0: carga de saldos iniciales (CSV de la plantilla, simulada y
-/// aplicada) y reversa de una partida. Días 1 a 5 y cada nueve días desde el 4: el cliente abona una venta a crédito y la devuelve (VEN → FIN: abonos a
+/// aplicada) y reversa de una partida. Días 1 a 4 y cada nueve días desde el 4: el cliente abona una venta a crédito y la devuelve (VEN → FIN: abonos a
 /// saldo a favor. PENDIENTE: aplicar ese saldo (<c>aplicar-saldo-favor</c> exige un documento con saldo por pagar en VEN: una venta a crédito no lo tiene; sirve el
 /// documento del taller al cierre técnico, tarea 5 tras IT-718).
 /// </summary>
 public static class OperacionesDeCredito
 {
-    public static bool HayFlujoDeSaldoFavor(int dia) => dia is >= 1 and <= 5 || (dia >= 4 && dia % 9 == 4);
+    public static bool HayFlujoDeSaldoFavor(int dia) => dia is >= 1 and <= 4 || (dia >= 4 && dia % 9 == 4);
 
     public static async Task DelDiaAsync(Jornada j)
     {
         ArgumentNullException.ThrowIfNull(j);
-        // PENDIENTE (relevo IT-719): FIN reconoce al cliente por su clave externa y solo la escribe la importación de terceros (POST /ter/importaciones); ver la ficha.
         if (j.Dia == 0 && DatosDePantallas.Actual.Numero("credito.saldosInicialesActivos") == 1)
         {
+            await ClientesDeMigracionAsync(j);
             await SaldosInicialesAsync(j);
         }
 
@@ -31,12 +32,38 @@ public static class OperacionesDeCredito
 
     private static string Clave(int cliente) => DatosDePantallas.Actual.Texto("credito.prefijoClave") + cliente.ToString("D4", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// FIN reconoce al cliente de un saldo inicial por su clave externa, que solo escribe la importación de terceros: los clientes que «vienen del sistema anterior» entran por
+    /// <c>POST /ter/importaciones</c> (simulada y aplicada), con nombres de ficción.
+    /// </summary>
+    private static async Task ClientesDeMigracionAsync(Jornada j)
+    {
+        j.C.Contar("historial.clientes_de_migracion");
+        if (!j.Actuar)
+        {
+            return;
+        }
+
+        var filas = new StringBuilder("clave_externa,nombre,roles\r\n");
+        foreach (var f in DatosDePantallas.Actual.Lista("credito.clientesDeMigracion"))
+        {
+            filas.Append(CultureInfo.InvariantCulture, $"{Clave(f.GetProperty("cliente").GetInt32())},{f.GetProperty("nombre").GetString()},cliente\r\n");
+        }
+
+        var contenido = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(filas.ToString())).ToArray();
+        var sesion = await Personal.SesionAsync(j.C, j.E.Personal[Generador.AdminNombreAcceso], "his.000.migracion.sesion");
+        await j.C.Api.PostArchivoAsync("his.000.migracion.simular", "/ter/importaciones", sesion, "clientes-de-migracion.csv", contenido, new Dictionary<string, string> { ["simular"] = "true" });
+        await j.C.Api.PostArchivoAsync(
+            "his.000.migracion.aplicar", "/ter/importaciones", sesion, "clientes-de-migracion.csv", contenido,
+            new Dictionary<string, string> { ["simular"] = "false", ["huella"] = Convert.ToHexStringLower(SHA256.HashData(contenido)) });
+    }
+
     /// <summary>Una carga de saldos iniciales con cargos y un saldo a favor, y la reversa de una de sus partidas (con autorización).</summary>
     private static async Task SaldosInicialesAsync(Jornada j)
     {
         var e = j.E;
         j.C.Contar("historial.saldos_iniciales");
-        if (!j.Actuar || e.ClientesConCredito.Count < DatosDePantallas.Actual.Lista("credito.cargas").Max(x => x.GetProperty("cliente").GetInt32()))
+        if (!j.Actuar)
         {
             return;
         }
@@ -93,7 +120,7 @@ public static class OperacionesDeCredito
         var partidaId = partida.IdDe();
         var version = partida.Version();
         await Personal.ConAutorizacionAsync(
-            j.C, admin, e.Personal["demo.gerente"], "his.000.saldos.revertir", $"/fin/saldos-iniciales/partidas/{partidaId}/revertir",
+            j.C, admin, e.Personal[DatosDePantallas.Actual.Texto("cartera.usuario")], "his.000.saldos.revertir", $"/fin/saldos-iniciales/partidas/{partidaId}/revertir",
             ids => new { operacionId = j.Id("his.000.saldos.revertir"), motivoId = e.MotivoPorTipo["reversaSaldoInicial"], version, autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null },
             DatosDePantallas.Actual.Texto("credito.motivos.reversaSaldoInicial"));
     }
@@ -171,5 +198,68 @@ public static class OperacionesDeCredito
             autorizacionIds = ids,
             version,
         }, DatosDeLaDemo.Actual.Texto("textos.devolucion"));
+    }
+
+    /// <summary>
+    /// Saldo a favor de proveedor, solo por rutas reales: una pieza de la compra recién recibida se devuelve al proveedor (COM → INV, salida), el administrador registra su nota de
+    /// crédito (COM → FIN: nace el saldo a favor) y lo aplica a la factura de la misma compra; la deuda con el proveedor baja lo aplicado. Un día por vez.
+    /// </summary>
+    public static async Task SaldoFavorDeProveedorAsync(Jornada j, CompraDelPlan compra, JsonElement? factura)
+    {
+        ArgumentNullException.ThrowIfNull(j);
+        ArgumentNullException.ThrowIfNull(compra);
+        var e = j.E;
+        var linea = compra.Lineas.Select((l, i) => (Linea: l, Indice: i)).FirstOrDefault(x => e.De(x.Linea.ConceptoId, e.Piso) >= 1m);
+        if (linea.Linea.LineaId == Guid.Empty && linea.Linea.ConceptoId == Guid.Empty)
+        {
+            return;
+        }
+
+        var cantidad = DatosDePantallas.Actual.Numero("proveedor.cantidad");
+        var importe = Math.Round(cantidad * linea.Linea.Costo, 2, MidpointRounding.AwayFromZero);
+        var impuestos = Math.Round(importe * 0.16m, 2, MidpointRounding.AwayFromZero);
+        var total = importe + impuestos;
+        e.Mover(linea.Linea.ConceptoId, e.Piso, -cantidad);
+        e.DeudaConProveedor[compra.ProveedorId] = e.DeudaConProveedor.GetValueOrDefault(compra.ProveedorId) - total;
+        j.C.Contar("historial.devoluciones_proveedor");
+        j.C.Contar("historial.saldos_favor_proveedor");
+        if (!j.Actuar)
+        {
+            return;
+        }
+
+        var admin = e.Personal[Generador.AdminNombreAcceso];
+        var paso = $"his.{j.Dia:D3}.prov.{compra.Numero:D3}";
+        var recepcionPaso = $"his.{j.Dia:D3}.recepcion.{compra.Numero:D3}.1";
+        var recepcion = compra.Recepciones[0];
+        var devolucion = j.Id(paso + ".dev");
+        await Personal.PostAsync(j.C, admin, paso + ".dev", "/com/devoluciones", new
+        {
+            devolucionId = devolucion,
+            recepcionId = recepcion,
+            motivoId = e.MotivoPorTipo["devolucionProveedor"],
+            observaciones = DatosDePantallas.Actual.Texto("proveedor.devolucion"),
+            lineas = new[] { new { devolucionLineaId = j.Id(paso + ".dev.l0"), recepcionLineaId = j.Id($"{recepcionPaso}.l{linea.Indice}"), cantidad, almacenId = e.Piso, origen = "vendible" } },
+        });
+        var nota = await Personal.PostAsync(j.C, admin, paso + ".nota", "/com/documentos-proveedor", new
+        {
+            documentoId = j.Id(paso + ".nota"),
+            tipo = "notaCredito",
+            proveedorId = compra.ProveedorId,
+            folioProveedor = DatosDePantallas.Actual.Texto("proveedor.prefijoFolioNota") + (4100 + compra.Numero).ToString("D5", CultureInfo.InvariantCulture),
+            fechaDocumento = Historia.F(j.Fecha),
+            subtotal = importe,
+            impuestos,
+            origenes = new[] { new { tipo = "com.devolucion", id = devolucion } },
+            observaciones = DatosDePantallas.Actual.Texto("proveedor.notaCredito"),
+        });
+        var saldoFavor = nota.Cuerpo!.Value.IdDe("porPagarId");
+        var porPagar = factura!.Value.IdDe("porPagarId");
+        if (saldoFavor == Guid.Empty || porPagar == Guid.Empty)
+        {
+            throw new FallaDeRutaException(paso, "/com/documentos-proveedor", System.Net.HttpStatusCode.PreconditionFailed, "sin el saldo a favor o la factura por pagar");
+        }
+
+        await Personal.PostAsync(j.C, admin, paso + ".aplicar", "/fin/saldos-favor-proveedor/aplicar", new { operacionId = j.Id(paso + ".aplicar"), saldoFavorId = saldoFavor, documentoPorPagarId = porPagar, importe = total });
     }
 }
