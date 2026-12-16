@@ -385,3 +385,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - 2026-12-15: reserva de IT-679b ampliada a `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (casos de CP_SYN_80/81 para las dos rutas nuevas) y `Modulos/Sincronizacion/LEEME.md`. `Compartido/Rutas/RespuestasApi.cs` NO se toca (409 manual en la ruta; el mapeo 409→422 de `activa` y `sucursal_en_linea` queda en pendientes).
 
 - IT-686 (traspasos y solicitudes por el flujo de cambios): reserva en su ficha; Inventarios/Sincronizacion. IT-687 (bandeja de altas urgentes, lectura): ficha escrita, NO lanzar hasta fusionar el PR 517 (comparte PortalAlcancePruebas.cs y catalogo-api.md).
+
+- IT-688 (política de precios F1, lectura): ficha escrita; base main con 521 fusionado (edita PortalAlcancePruebas.cs y catalogo-api.md). IT-689 (pantalla Altas urgentes, frontend): libre de backend; reserva portal.rutas.ts, marco-del-portal.ts, portal.mensajes.ts, portal.config.spec.ts, portal/LEEME.md, nuevos altas-urgentes.*. IT-690 (historial de accesos E1, Core): base main con 516 fusionado.
