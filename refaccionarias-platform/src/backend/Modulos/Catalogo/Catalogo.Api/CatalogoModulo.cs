@@ -66,6 +66,7 @@ public sealed class CatalogoModulo : IModulo
 
         // Sección de CAT de la versión de ámbito «empresa» (SPEC-SYN-002 §8.5; IT-518). Se activa después de la de CORE: CatalogoModulo va después de CoreModulo.
         servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeCatalogo>();
+        servicios.AddScoped<IDiferenciasDeSeccion, DiferenciasDeCatalogo>(); // Diferencias del borrador para el portal (política de precios E4; IT-688).
 
         // Línea base «adoptar» (SPEC-SYN-002 §8.6; IT-524). SYN la toma en el orden de registro: después de CORE (empresa y usuarios) y antes de INV (productos).
         servicios.AddScoped<IExportadorDeLineaBase, LineaBaseDeCatalogo>();

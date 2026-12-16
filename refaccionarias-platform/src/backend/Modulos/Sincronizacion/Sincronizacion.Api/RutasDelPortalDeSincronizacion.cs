@@ -39,7 +39,9 @@ public static class RutasDelPortalDeSincronizacion
         grupo.MapGet("/sucursales/{id:guid}/estado", EstadoAsync);
         RutasDeRevisionDelPortal.Mapear(grupo);
         RutasDePcsYOrdenesDelPortal.Mapear(grupo);
+        RutasDeRenombrarPcDelPortal.Mapear(grupo);
         RutasDeEmergenciaDelPortal.Mapear(grupo);
+        RutasDeVersionesDelPortal.Mapear(grupo);
     }
 
     private static async Task<(SesionDelPortal? Sesion, string? NombreDeSucursal, IResult? Rechazo)> AlcanceAsync(
