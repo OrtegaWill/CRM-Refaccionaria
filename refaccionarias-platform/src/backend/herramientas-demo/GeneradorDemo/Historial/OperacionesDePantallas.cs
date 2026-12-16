@@ -75,22 +75,29 @@ public static class OperacionesDePantallas
         var documentoId = j.Id(paso);
         // BR-INV-006: la excepción está apagada de origen. Se enciende (parámetro de la sucursal) solo mientras dura esta venta, para no cambiar el comportamiento del resto de la demo.
         await ParametroAsync(j, paso + ".param.on", true);
-        var lineas = new[] { new { lineaId = j.Id(paso + ".l0"), conceptoId = producto.Id, cantidad, faltante = "autorizarNegativo" } };
-        var calculo = await j.C.Api.EnviarAsync(
-            HttpMethod.Post, paso + ".calcular", "/ven/precios/calcular",
-            new { clienteId = (Guid?)null, lineas = lineas.Select(l => new { l.lineaId, l.conceptoId, l.cantidad }).ToList(), incluirExistencia = false }, await Personal.SesionAsync(j.C, turno.Persona, paso));
-        var total = Historia.Numero(calculo.Cuerpo, "totales", "total") is var t && t > 0 ? t : Historia.Numero(calculo.Cuerpo, "total");
-        var pagos = new[] { new { pagoId = j.Id(paso + ".p1"), formaPagoId = "efectivo", importe = Math.Ceiling(total / 10m) * 10m } };
-        await Personal.ConAutorizacionAsync(j.C, turno.Persona, e.Personal["demo.gerente"], paso, "/pos/ventas", ids => new
+        try
         {
-            documentoId,
-            lineas,
-            totalEsperado = total,
-            pagos,
-            autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null,
-        }, DatosDePantallas.Actual.Texto("negativo.autorizacion"));
-        turno.Efectivo += total;
-        await ParametroAsync(j, paso + ".param.off", false);
+            var lineas = new[] { new { lineaId = j.Id(paso + ".l0"), conceptoId = producto.Id, cantidad, faltante = "autorizarNegativo" } };
+            var calculo = await j.C.Api.EnviarAsync(
+                HttpMethod.Post, paso + ".calcular", "/ven/precios/calcular",
+                new { clienteId = (Guid?)null, lineas = lineas.Select(l => new { l.lineaId, l.conceptoId, l.cantidad }).ToList(), incluirExistencia = false }, await Personal.SesionAsync(j.C, turno.Persona, paso));
+            var total = Historia.Numero(calculo.Cuerpo, "totales", "total") is var t && t > 0 ? t : Historia.Numero(calculo.Cuerpo, "total");
+            var pagos = new[] { new { pagoId = j.Id(paso + ".p1"), formaPagoId = "efectivo", importe = Math.Ceiling(total / 10m) * 10m } };
+            await Personal.ConAutorizacionAsync(j.C, turno.Persona, e.Personal["demo.gerente"], paso, "/pos/ventas", ids => new
+            {
+                documentoId,
+                lineas,
+                totalEsperado = total,
+                pagos,
+                autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null,
+            }, DatosDePantallas.Actual.Texto("negativo.autorizacion"));
+            turno.Efectivo += total;
+        }
+        finally
+        {
+            // Pase lo que pase (422, 428, red) la excepción de BR-INV-006 no queda encendida.
+            await ParametroAsync(j, paso + ".param.off", false);
+        }
     }
 
     /// <summary>

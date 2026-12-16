@@ -60,6 +60,13 @@ public sealed class PantallasDelHistorialPruebas(HistorialReducido h) : IClassFi
     }
 
     [Fact(Timeout = 600_000)]
+    public async Task IT719_4_BR_INV_006_la_excepcion_de_negativo_no_queda_encendida_al_terminar()
+    {
+        Assert.True(await N("SELECT COUNT(*) FROM inv_negativo_pendiente") >= 1, "la corrida debe haber usado la excepción");
+        Assert.Equal(0, await N("SELECT COUNT(*) FROM core_parametro_valor v JOIN core_parametro_definicion d ON d.id = v.parametro_id WHERE d.codigo = 'inv.negativo_permitido' AND LOWER(v.valor) IN ('true', '1')"));
+    }
+
+    [Fact(Timeout = 600_000)]
     public async Task IT719_5_Maestros_ventas_en_espera_avisos_y_conteos_de_las_pantallas()
     {
         Assert.True(await N("SELECT COUNT(*) FROM cat_impuesto") >= 3);

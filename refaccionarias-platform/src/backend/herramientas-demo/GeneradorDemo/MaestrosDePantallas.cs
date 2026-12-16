@@ -245,7 +245,8 @@ public static class MaestrosDePantallas
     {
         await using var conexion = new MySqlConnection(c.Cadena);
         await conexion.OpenAsync();
-        await using var comando = new MySqlCommand("SELECT COUNT(*) FROM core_modulo_habilitado", conexion);
+        await using var comando = new MySqlCommand("SELECT COUNT(*) FROM core_modulo_habilitado WHERE empresa_id = @e", conexion);
+        comando.Parameters.AddWithValue("@e", c.EmpresaId.ToByteArray(bigEndian: true));
         return Convert.ToInt64(await comando.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
 }

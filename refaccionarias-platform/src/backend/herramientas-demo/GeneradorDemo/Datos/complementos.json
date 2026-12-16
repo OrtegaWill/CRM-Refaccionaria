@@ -191,15 +191,15 @@
     "clientesDeMigracion": [
       {
         "cliente": 1,
-        "nombre": "Transportes Laguneros del Norte"
+        "nombre": "Acarreos Quetzal y Hermanos"
       },
       {
         "cliente": 2,
-        "nombre": "Fletes Rapidos del Bajio"
+        "nombre": "Mudanzas Tlaloc Ibarra"
       },
       {
         "cliente": 3,
-        "nombre": "Autobuses Sierra Madre"
+        "nombre": "Viajes Ayotl de Ponciano"
       }
     ]
   },
