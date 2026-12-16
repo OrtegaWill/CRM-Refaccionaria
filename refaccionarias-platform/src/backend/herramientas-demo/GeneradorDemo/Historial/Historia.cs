@@ -98,6 +98,9 @@ public static class Historia
                 case 6:
                     await OperacionesDeCaja.CorreccionesYMovimientosAsync(j);
                     break;
+                case 7:
+                    await OperacionesDeCredito.DelDiaAsync(j);
+                    break;
                 case 8:
                     await OperacionesDeTaller.TardeAsync(j);
                     break;

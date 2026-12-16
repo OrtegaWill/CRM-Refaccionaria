@@ -1,32 +1,117 @@
 {
   "_nota": "IT-719 (DEC-270): datos de la demostración para las pantallas que quedaban vacías. Todo es inventado y editable sin tocar el código; son datos de la demo, nunca semillas del producto.",
   "impuestos": [
-    { "clave": "IVA8", "nombre": "IVA 8% (región fronteriza)", "tasa": 8 },
-    { "clave": "IVA0", "nombre": "IVA tasa 0%", "tasa": 0 }
+    {
+      "clave": "IVA8",
+      "nombre": "IVA 8% (región fronteriza)",
+      "tasa": 8
+    },
+    {
+      "clave": "IVA0",
+      "nombre": "IVA tasa 0%",
+      "tasa": 0
+    }
   ],
   "tiposDeUnidad": [
-    { "clave": "REMOLQUE", "nombre": "Remolque y caja seca", "medidaUso": "kilometros" },
-    { "clave": "MAQUINARIA", "nombre": "Maquinaria de patio", "medidaUso": "horas" },
-    { "clave": "AUTOBUS", "nombre": "Autobús de pasajeros", "medidaUso": "kilometros" }
+    {
+      "clave": "REMOLQUE",
+      "nombre": "Remolque y caja seca",
+      "medidaUso": "kilometros"
+    },
+    {
+      "clave": "MAQUINARIA",
+      "nombre": "Maquinaria de patio",
+      "medidaUso": "horas"
+    },
+    {
+      "clave": "AUTOBUS",
+      "nombre": "Autobús de pasajeros",
+      "medidaUso": "kilometros"
+    }
   ],
   "ubicaciones": {
     "piso": [
-      { "nivel": "zona", "clave": "Z-A", "nombre": "Zona A, mostrador", "padre": null },
-      { "nivel": "pasillo", "clave": "P-A1", "nombre": "Pasillo 1, frenos y suspensión", "padre": "Z-A" },
-      { "nivel": "anaquel", "clave": "AN-A1-1", "nombre": "Anaquel 1, balatas y tambores", "padre": "P-A1" },
-      { "nivel": "pasillo", "clave": "P-A2", "nombre": "Pasillo 2, filtros y lubricantes", "padre": "Z-A" },
-      { "nivel": "anaquel", "clave": "AN-A2-1", "nombre": "Anaquel 1, filtros", "padre": "P-A2" }
+      {
+        "nivel": "zona",
+        "clave": "Z-A",
+        "nombre": "Zona A, mostrador",
+        "padre": null
+      },
+      {
+        "nivel": "pasillo",
+        "clave": "P-A1",
+        "nombre": "Pasillo 1, frenos y suspensión",
+        "padre": "Z-A"
+      },
+      {
+        "nivel": "anaquel",
+        "clave": "AN-A1-1",
+        "nombre": "Anaquel 1, balatas y tambores",
+        "padre": "P-A1"
+      },
+      {
+        "nivel": "pasillo",
+        "clave": "P-A2",
+        "nombre": "Pasillo 2, filtros y lubricantes",
+        "padre": "Z-A"
+      },
+      {
+        "nivel": "anaquel",
+        "clave": "AN-A2-1",
+        "nombre": "Anaquel 1, filtros",
+        "padre": "P-A2"
+      }
     ],
     "bodega": [
-      { "nivel": "zona", "clave": "Z-B", "nombre": "Zona B, bodega general", "padre": null },
-      { "nivel": "pasillo", "clave": "P-B1", "nombre": "Pasillo 1, piezas pesadas", "padre": "Z-B" },
-      { "nivel": "anaquel", "clave": "AN-B1-1", "nombre": "Anaquel 1, ejes y flechas", "padre": "P-B1" }
+      {
+        "nivel": "zona",
+        "clave": "Z-B",
+        "nombre": "Zona B, bodega general",
+        "padre": null
+      },
+      {
+        "nivel": "pasillo",
+        "clave": "P-B1",
+        "nombre": "Pasillo 1, piezas pesadas",
+        "padre": "Z-B"
+      },
+      {
+        "nivel": "anaquel",
+        "clave": "AN-B1-1",
+        "nombre": "Anaquel 1, ejes y flechas",
+        "padre": "P-B1"
+      }
     ]
   },
   "segmentos": [
-    { "nombre": "Clientes con crédito y unidades", "criterios": { "version": 1, "roles": ["cliente"], "conUnidades": true } },
-    { "nombre": "Todos los clientes", "criterios": { "version": 1, "roles": ["cliente"] } },
-    { "nombre": "Proveedores activos", "criterios": { "version": 1, "roles": ["proveedor"] } }
+    {
+      "nombre": "Clientes con crédito y unidades",
+      "criterios": {
+        "version": 1,
+        "roles": [
+          "cliente"
+        ],
+        "conUnidades": true
+      }
+    },
+    {
+      "nombre": "Todos los clientes",
+      "criterios": {
+        "version": 1,
+        "roles": [
+          "cliente"
+        ]
+      }
+    },
+    {
+      "nombre": "Proveedores activos",
+      "criterios": {
+        "version": 1,
+        "roles": [
+          "proveedor"
+        ]
+      }
+    }
   ],
   "equivalencias": [
     "Mismo uso; cambia la marca",
@@ -36,7 +121,72 @@
   ],
   "margenMinimo": 15,
   "conversiones": [
-    { "desde": "JGO", "hacia": "PZA", "factor": 2 },
-    { "desde": "KIT", "hacia": "PZA", "factor": 4 }
-  ]
+    {
+      "desde": "JGO",
+      "hacia": "PZA",
+      "factor": 2
+    },
+    {
+      "desde": "KIT",
+      "hacia": "PZA",
+      "factor": 4
+    }
+  ],
+  "credito": {
+    "clientesConClave": 3,
+    "prefijoClave": "CL-",
+    "cargas": [
+      {
+        "cliente": 1,
+        "tipo": "cargo",
+        "referencia": "NV-10231",
+        "diasDocumento": 62,
+        "diasVence": 32,
+        "saldo": "1850.50",
+        "observaciones": "Saldo del sistema anterior"
+      },
+      {
+        "cliente": 1,
+        "tipo": "cargo",
+        "referencia": "NV-10287",
+        "diasDocumento": 41,
+        "diasVence": 11,
+        "saldo": "920.00",
+        "observaciones": "Saldo del sistema anterior"
+      },
+      {
+        "cliente": 2,
+        "tipo": "cargo",
+        "referencia": "NV-09984",
+        "diasDocumento": 78,
+        "diasVence": 48,
+        "saldo": "2310.75",
+        "observaciones": "Saldo del sistema anterior"
+      },
+      {
+        "cliente": 3,
+        "tipo": "cargo",
+        "referencia": "NV-10102",
+        "diasDocumento": 55,
+        "diasVence": 25,
+        "saldo": "1475.20",
+        "observaciones": "Saldo del sistema anterior"
+      },
+      {
+        "cliente": 3,
+        "tipo": "favor",
+        "referencia": "NC-00456",
+        "diasDocumento": 0,
+        "diasVence": 0,
+        "saldo": "300.00",
+        "observaciones": "Anticipo del sistema anterior"
+      }
+    ],
+    "revertirReferencia": "NV-09984",
+    "motivos": {
+      "abonoDevuelto": "Abono aplicado a una venta que se devolvió",
+      "saldoFavor": "Saldo a favor de una devolución aplicado a una compra nueva",
+      "reversaSaldoInicial": "Saldo inicial capturado por error en la migración"
+    }
+  }
 }
