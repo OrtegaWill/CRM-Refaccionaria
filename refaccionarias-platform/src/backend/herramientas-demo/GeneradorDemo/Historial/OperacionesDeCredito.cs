@@ -132,25 +132,29 @@ public static class OperacionesDeCredito
         var cuenta = Historia.Filas(cuentas.Cuerpo).FirstOrDefault(d => d.IdDe("documentoVentaId") == s1.DocumentoId);
         var importe = Historia.Numero(cuenta, "importe");
         var saldo = Historia.Numero(cuenta, "saldo");
-        if (cuenta.ValueKind == System.Text.Json.JsonValueKind.Undefined || importe <= 0m || saldo != importe)
+        if (cuenta.ValueKind == System.Text.Json.JsonValueKind.Undefined || importe <= 0m || saldo < 0m)
         {
             throw new FallaDeRutaException(paso, "/fin/por-cobrar", System.Net.HttpStatusCode.PreconditionFailed, "sin el documento por cobrar de la venta a crédito");
         }
 
-        await Personal.PostAsync(j.C, c1.Persona, paso + ".abono", "/pos/cobros", new
+        // Un abono del día (FIFO) pudo pagar parte de esta venta: se abona solo lo que falta.
+        if (saldo > 0m)
         {
-            documentoTipo = "fin.abono",
-            documentoId = j.Id(paso + ".abono"),
-            pagos = new[] { new { pagoId = j.Id(paso + ".abono.p1"), formaPagoId = "efectivo", importe = saldo } },
-            abono = new
+            await Personal.PostAsync(j.C, c1.Persona, paso + ".abono", "/pos/cobros", new
             {
-                terceroId = cliente,
-                aplicaciones = new[] { new { documentoPorCobrarId = cuenta.IdDe(), importe = saldo } },
-                excedente = "saldoFavor",
-                observaciones = DatosDePantallas.Actual.Texto("credito.motivos.abonoDevuelto"),
-            },
-        });
-        c1.Efectivo += saldo;
+                documentoTipo = "fin.abono",
+                documentoId = j.Id(paso + ".abono"),
+                pagos = new[] { new { pagoId = j.Id(paso + ".abono.p1"), formaPagoId = "efectivo", importe = saldo } },
+                abono = new
+                {
+                    terceroId = cliente,
+                    aplicaciones = new[] { new { documentoPorCobrarId = cuenta.IdDe(), importe = saldo } },
+                    excedente = "saldoFavor",
+                    observaciones = DatosDePantallas.Actual.Texto("credito.motivos.abonoDevuelto"),
+                },
+            });
+            c1.Efectivo += saldo;
+        }
 
         var lineas = s1.Lineas.Select(l => new { lineaId = l.LineaId, cantidad = l.Cantidad, destino = "vendible", almacenId = e.Piso }).ToList();
         var calculo = await j.C.Api.EnviarAsync(
