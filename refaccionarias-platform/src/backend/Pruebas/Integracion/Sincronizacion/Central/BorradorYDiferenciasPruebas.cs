@@ -359,7 +359,7 @@ public sealed class BorradorYDiferenciasPruebas(MySqlDesechable mysql) : PruebaD
 
             // Versión inexistente o de otra empresa: 404; de otra organización: 404 core.no_existe.
             var inexistente = await dueno.Navegador.EnviarAsync("GET", $"/versiones/99/sucursales?ambito=empresa&empresaId={EmpresaA}");
-            Assert.Equal((HttpStatusCode.NotFound, "syn.version.no_existe"), (inexistente.Estado, Codigo(inexistente)));
+            Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (inexistente.Estado, Codigo(inexistente)));
             Assert.Equal(HttpStatusCode.NotFound, (await duenoB.Navegador.EnviarAsync("GET", $"/versiones/2/sucursales?ambito=empresa&empresaId={EmpresaB}")).Estado);
             Assert.Equal("core.no_existe", Codigo(await duenoB.Navegador.EnviarAsync("GET", $"/versiones/2/sucursales?ambito=empresa&empresaId={EmpresaA}")));
         }

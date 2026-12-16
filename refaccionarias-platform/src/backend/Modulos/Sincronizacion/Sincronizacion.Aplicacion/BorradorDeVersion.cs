@@ -165,7 +165,7 @@ public sealed class ConsultarBorradorDeVersion(IConexionOperacion operacion, IEn
 
     /// <summary>
     /// Lo que cada sucursal visible informó de la versión <paramref name="numero"/> (D2: quien solo ve unas sucursales, solo recibe esas), en el orden de
-    /// <paramref name="visibles"/>. Versión de otra empresa o inexistente: 404 <c>syn.version.no_existe</c>.
+    /// <paramref name="visibles"/>. Versión de otra empresa o inexistente: 404 <c>core.no_existe</c>, como todo lo ajeno en el portal (E9).
     /// </summary>
     public Task<Resultado<IReadOnlyList<VersionEnSucursalDto>>> SucursalesAsync(
         Guid empresaId, string? ambito, long numero, IReadOnlyList<Guid> visibles, CancellationToken cancelacion)
@@ -183,7 +183,7 @@ public sealed class ConsultarBorradorDeVersion(IConexionOperacion operacion, IEn
                 if (await sql.ContarAsync(
                     "SELECT COUNT(*) FROM syn_version_publicada WHERE empresa_id = @e AND ambito = @a AND numero = @n", ct, ("@e", empresaId), ("@a", ambito), ("@n", numero)) == 0)
                 {
-                    return Resultado.Fallo<IReadOnlyList<VersionEnSucursalDto>>(ErroresSincronizacion.VersionNoExiste());
+                    return Resultado.Fallo<IReadOnlyList<VersionEnSucursalDto>>(ErroresSincronizacion.NoExiste("Versión"));
                 }
 
                 var informadas = (await sql.ListarAsync(
