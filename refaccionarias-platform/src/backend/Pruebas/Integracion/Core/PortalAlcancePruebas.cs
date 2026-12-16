@@ -215,6 +215,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["POST /pcs/{id:guid}/suspender"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/suspender"),
             ["POST /pcs/{id:guid}/revocar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/revocar"),
             ["POST /pcs/{id:guid}/reactivar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reactivar"),
+            ["POST /pcs/{id:guid}/renombrar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/renombrar", new { nombre = "Nombre ficticio" }),
             ["GET /ordenes"] = async () =>
             {
                 Assert.DoesNotContain(OrdenB.ToString(), (await a.EnviarAsync("GET", "/ordenes")).Cuerpo.ToString(), StringComparison.Ordinal);

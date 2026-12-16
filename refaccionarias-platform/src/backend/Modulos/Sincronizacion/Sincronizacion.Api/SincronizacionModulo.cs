@@ -90,6 +90,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, SuspenderPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, RevocarPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, ReactivarPcPorOrden>(); // IT-691 (DEC-280).
+        servicios.AddScoped<IOrdenDelCentral, RenombrarPcPorOrden>(); // IT-692.
         servicios.AddScoped<NombresDePc>(); // IT-691: comprobación previa de nombre en el central (renombrar y alta).
 
         // Modo emergencia A (IT-597, SPEC-SYN-005): el central abre y consulta; la sucursal ejecuta suspenderVenta y la guardia de VEN y POS la consulta.
