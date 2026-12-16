@@ -102,6 +102,12 @@ export const rutasDelPortal: Routes = [
         title: 'Emergencia',
       },
       {
+        path: 'versiones',
+        loadComponent: () => import('./pantallas/versiones').then((m) => m.VersionesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Versiones',
+      },
+      {
         path: 'invitar',
         loadComponent: () => import('./pantallas/invitar').then((m) => m.InvitarAlPortal),
         canActivate: [guardiaDelPortal('completa')],
