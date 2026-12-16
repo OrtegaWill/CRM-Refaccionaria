@@ -285,7 +285,7 @@ public sealed class PoliticaEnElPortalPruebas(MySqlDesechable mysql) : PruebaDeI
     public async Task IT702_consulta_el_gerente_y_solo_cambia_quien_administra_precios_de_toda_la_empresa()
     {
         await using var c = await MundoAsync();
-        var (admin, _) = await PersonaAsync(c, "admin.702b@ficticia.invalid", "empresa", EmpresaA, "cat.precio.administrar");
+        var (admin, _) = await PersonaAsync(c, "admin.702b@ficticia.invalid", "empresa", EmpresaA, "cat.precio.administrar", "cat.precio.consultar");
         Assert.Equal(HttpStatusCode.OK, (await Fijar(admin, new { listaPrecioId = Lista, variacionMinPct = -9m, variacionMaxPct = 9m })).Estado);
 
         // Solo consulta de empresa: lee y el PUT da 403 sin escribir.
