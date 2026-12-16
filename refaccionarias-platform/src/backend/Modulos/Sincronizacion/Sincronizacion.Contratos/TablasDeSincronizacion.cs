@@ -35,6 +35,8 @@ public static class TablasDeSincronizacion
         new("syn_linea_base_parte", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_orden", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_orden_recibida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_pc_rechazo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_pc_rechazo_recibido", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("syn_revision", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_revision_clave", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
         new("syn_sucursal_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),

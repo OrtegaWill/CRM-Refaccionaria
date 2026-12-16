@@ -111,6 +111,11 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IIdentidadDeEmergencia, IdentidadDeEmergenciaEnSyn>();
         servicios.AddScoped<EmitirDesafioDeEmergencia>();
 
+        // Historial de PC E2 (IT-695): la sucursal suma los rechazos por hora y publica las horas cerradas; el central los guarda.
+        servicios.AddScoped<PublicarRechazosDePc>();
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeRechazosDePc>();
+        servicios.AddHostedService<TareaDeRechazosDePc>();
+
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
         servicios.AddScoped<AplicacionEnCurso>();

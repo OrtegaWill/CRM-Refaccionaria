@@ -52,7 +52,7 @@ public sealed class HistorialDePcPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     [Fact(Timeout = 300_000)]
     public async Task IT695_1_cien_desafios_en_una_hora_son_un_evento_con_cuantas_100_la_hora_en_curso_no_sale_y_no_cuentan_como_intento()
     {
-        await using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var token = await e.AdministradorAsync();
         using var suspendida = await e.NuevaPcActivaAsync(token, "caja-695-a");
         using var activa = await e.NuevaPcActivaAsync(token, "caja-695-b");
@@ -98,7 +98,7 @@ public sealed class HistorialDePcPruebas(MySqlDesechable mysql) : PruebaDeIntegr
             "SELECT CAST(JSON_EXTRACT(cuerpo, '$.cuantas') AS SIGNED) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.rechazada' ORDER BY secuencia DESC LIMIT 1"));
 
         // Una revocada suma con su motivo.
-        await SuspenderAsync(e, token, suspendida.Id, "revocar");
+        await SuspenderAsync(e, await e.AdministradorAsync("admin-695-b"), suspendida.Id, "revocar");
         Assert.Equal(HttpStatusCode.Forbidden, (await e.DesafioAsync(suspendida.Id.ToString())).Estado);
         Assert.Equal(1, await e.ConsultarEscalarAsync<long>(
             $"SELECT COUNT(*) FROM syn_pc_rechazo WHERE dispositivo_id = {Bin(suspendida.Id)} AND motivo = 'revocada' AND cuantas = 1 AND publicado_en IS NULL"));
@@ -185,7 +185,7 @@ public sealed class HistorialDePcPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         var sql = new List<string>
         {
             "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en, version) "
-            + $"VALUES ({Bin(Pc)}, {Bin(E1)}, {Bin(S1)}, 'caja-695-h', 'caja', 'suspendida', NULL, {Fecha(T0.AddDays(-1))}, {Fecha(T0.AddDays(-1))}, 2)",
+            + $"VALUES ({Bin(Pc)}, {Bin(E1)}, {Bin(S1)}, 'caja-695-h', 'caja', 'revocada', NULL, {Fecha(T0.AddDays(-1))}, {Fecha(T0.AddDays(-1))}, 2)",
         };
         var esperados = new List<Esperado>();
         var n = 0x100;
@@ -330,7 +330,7 @@ public sealed class HistorialDePcPruebas(MySqlDesechable mysql) : PruebaDeIntegr
             $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES ({Bin(empresa)}, {Bin(organizacion)}, 'Empresa Ajena', 'EMPX', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))",
             $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Bin(sucursal)}, {Bin(empresa)}, 'SX', 'Sucursal Ajena', UTC_TIMESTAMP(3))",
             "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en, version) "
-            + $"VALUES ({Bin(ajena)}, {Bin(empresa)}, {Bin(sucursal)}, 'caja-ajena', 'caja', 'activa', NULL, {Fecha(T0)}, {Fecha(T0)}, 1)",
+            + $"VALUES ({Bin(ajena)}, {Bin(empresa)}, {Bin(sucursal)}, 'caja-ajena', 'caja', 'revocada', NULL, {Fecha(T0)}, {Fecha(T0)}, 1)",
         })
         {
             _ = await c.EjecutarSqlAsync(s);
