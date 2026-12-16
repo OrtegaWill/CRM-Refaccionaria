@@ -7,7 +7,7 @@ public sealed record CajaDelPortalDto(Guid Id, string Clave, string Nombre, Guid
 
 /// <summary>
 /// Las cajas de una sucursal para el portal central (SPEC-SYN-002 §10, SPEC-SYN-003 §6; IT-694, DEC-265). POS lo implementa en el central sobre su copia
-/// (<c>pos_caja</c>, <c>pos_turno</c>); SYN lo consume para <c>GET /sucursales/{id}/cajas</c> y para la comprobación previa de <c>reasignarPc</c>. Así SYN no
+/// (cajas y turnos); SYN lo consume para <c>GET /sucursales/{id}/cajas</c> y para la comprobación previa de <c>reasignarPc</c>. Así SYN no
 /// lee tablas de POS ni POS depende de SYN. La empresa y la sucursal las da quien llama, ya validadas contra la sesión del portal.
 /// </summary>
 public interface ICajasDelPortal
