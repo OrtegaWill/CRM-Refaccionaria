@@ -482,6 +482,14 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
 
         foreach (var p in Json.Lista(raiz, "parametros"))
         {
+            // Los valores de sucursal son de la sucursal y el umbral de confirmación de versiones no viaja en la versión en ningún nivel: si viajara, quien
+            // publica podría subirlo en la misma publicación (política de precios E7; IT-704).
+            if (Json.SONulo(p, "nivel") == "sucursal" || Json.S(p, "codigo") == ParametrosDeVersion.ConfirmarSiCambianPct)
+            {
+                motivos.Add("core.version.parametro_de_sucursal: " + Json.S(p, "codigo"));
+                continue;
+            }
+
             if (await sql.ContarAsync("SELECT COUNT(*) FROM core_parametro_definicion WHERE codigo = @c", ct, ("@c", Json.S(p, "codigo"))) == 0)
             {
                 motivos.Add("core.version.parametro_desconocido: " + Json.S(p, "codigo"));
