@@ -77,6 +77,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<PublicarVersion>();
         servicios.AddScoped<ServirVersion>();
         servicios.AddScoped<BajarVersiones>();
+        servicios.AddScoped<ConsultarBorradorDeVersion>(); // Huella y diferencias del borrador para el portal (política de precios E3 y E4; IT-688): solo lee.
 
         // Cambios hacia la sucursal y órdenes del central (SYN-06, IT-584): el central registra, sirve y emite; la sucursal baja, aplica y ejecuta.
         servicios.AddOptions<OpcionesDeCambiosYOrdenes>().Bind(configuracion.GetSection(OpcionesDeCambiosYOrdenes.Seccion));
@@ -91,6 +92,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, RevocarPcPorOrden>();
         servicios.AddScoped<IOrdenDelCentral, ReactivarPcPorOrden>(); // IT-691 (DEC-280).
         servicios.AddScoped<IOrdenDelCentral, AltaDePcPorOrden>(); // IT-693: alta y «otro código» desde el portal.
+        servicios.AddScoped<IOrdenDelCentral, RenombrarPcPorOrden>(); // IT-692.
         servicios.AddScoped<NombresDePc>(); // IT-691: comprobación previa de nombre en el central (renombrar y alta).
 
         // Modo emergencia A (IT-597, SPEC-SYN-005): el central abre y consulta; la sucursal ejecuta suspenderVenta y la guardia de VEN y POS la consulta.

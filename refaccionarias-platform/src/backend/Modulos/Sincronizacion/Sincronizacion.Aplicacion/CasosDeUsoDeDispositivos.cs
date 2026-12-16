@@ -11,7 +11,8 @@ namespace Plataforma.Sincronizacion.Aplicacion;
 /// pregunta a la licencia si cabe una PC más en la sucursal (SPEC-SYN-004 §8, IT-685): sin licencia no se limita.
 /// </summary>
 public sealed class RegistrarDispositivo(
-    IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IGeneradorIdentificador identificadores, ILicencias licencias, ComandosSql sql)
+    IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IGeneradorIdentificador identificadores, ILicencias licencias, ComandosSql sql,
+    IEventos eventos)
 {
     public Task<Resultado<DispositivoDto>> EjecutarAsync(SesionActual sesion, string? nombre, string? tipo, CancellationToken cancelacion)
     {
@@ -58,6 +59,8 @@ public sealed class RegistrarDispositivo(
                     return Resultado.Fallo<DispositivoDto>(ErroresSincronizacion.NombreRepetido());
                 }
 
+                // IT-692: una PC pendiente también llega al central (syn.pc.actualizada, en la misma transacción).
+                await PcsEnElCentral.PublicarAsync(eventos, pc, reloj.Ahora, ct);
                 return Resultado.Correcto(DispositivoDto.De(pc));
             },
             cancelacion);
