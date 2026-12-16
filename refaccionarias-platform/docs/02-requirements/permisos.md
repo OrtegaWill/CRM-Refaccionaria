@@ -55,6 +55,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `syn.revision.resolver` | S | | | | | | | | | | | |
 | `syn.version.publicar` | S | | | | | | | | | | | |
 | `syn.estado.consultar` | S | | | | | | | | | | | |
+| `syn.version.confirmar` (local de la sucursal; DEC-284) | | | | | | | | | | | | |
 | `syn.emergencia.activar` (alcance de su sucursal; V2) | | S | | | | | | | | | | |
 | `syn.emergencia.operar` (alcance sucursal; V2) | | | | | S | | | | | | | |
 | `ter.tercero.consultar` | S | S | S | S | S | | S | S | S | S | | C |
@@ -71,6 +72,8 @@ El «L» de editar tercero (vendedor, comprador, asesor) es el permiso limitado 
 Roles de un tercero (DEC-219 H-28 A; SPEC-TER-001 §5.1): agregar el rol «cliente» pide `ter.tercero.crear`; agregar cualquier otro rol y quitar roles piden `ter.tercero.editar`.
 
 Sincronización con el central (SPEC-SYN-002 §10; SC-034, D-01): `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar` los trae solo el Administrador de empresa, con alcance de empresa, igual que `syn.dispositivo.administrar`. Los roles del portal se agregan con SPEC-SYN-003.
+
+Confirmación de versiones en la sucursal (DEC-284; SPEC-SYN-002 §8.5 y SPEC-SYN-003 §8.8): `syn.version.confirmar` (alcance sucursal) permite confirmar o rechazar una versión que quedó `en_espera` por cambiar más precios que el umbral de esa sucursal. Qué rol lo trae no lo fija ninguna decisión: pendiente de dato (por eso su fila va sin marcar). Portal (DEC-282, DEC-284): editan la política de precios quienes tienen `cat.precio.administrar` con alcance de empresa y publican quienes tienen `syn.version.publicar`; hoy los dos son solo del Administrador de empresa. Un precio bajo el costo lo autoriza quien tiene `cat.precio.autorizar` con alcance de empresa, con motivo y segundo factor (puede ser la misma persona). Administrar PCs desde el portal usa `syn.dispositivo.administrar` (DEC-280, DEC-281), pero dar de alta, reactivar y reasignar es solo del rol de Administrador de empresa; el Gerente de sucursal sigue solo con suspender y consultar (DEC-283, O1).
 
 Modo emergencia, V2 (SC-036; DEC-243, ADR-015 punto 2 y 6, SPEC-SYN-005 §9): `syn.emergencia.activar` (abrir y pedir el cierre desde el portal, con segundo factor) lo trae el Gerente de sucursal con alcance de su sucursal (DV2-09 = A); `syn.emergencia.operar` lo trae el Cajero, con alcance sucursal, y solo opera quien además tiene dada de alta su credencial de emergencia propia (DV2-06 = B). Qué otros roles los llevan, incluido quien autoriza una excepción en emergencia (ADR-015 punto 4), no lo fijan ADR ni SPEC: pendiente de dato.
 

@@ -39,7 +39,7 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 
 | Operación | Ruta | Permiso |
 |---|---|---|
-| Terminales | `GET /syn/dispositivos` (paginado; `estado`, `tipo`); `POST /syn/dispositivos` `{ nombre, tipo }` → 201 con la PC en estado `pendiente`; `GET /syn/dispositivos/{id}`; `POST /{id}/codigo` → 201 `{ codigo, venceEn }`; `POST /{id}/suspender`, `/reactivar`, `/revocar` (definitiva) | `syn.dispositivo.administrar` |
+| Terminales | `GET /syn/dispositivos` (paginado; `estado`, `tipo`); `POST /syn/dispositivos` `{ nombre, tipo }` → 201 con la PC en estado `pendiente` (también nace así por orden del central; ver «Enmienda del 2026-12-15»); `GET /syn/dispositivos/{id}`; `POST /{id}/codigo` → 201 `{ codigo, venceEn }`; `POST /{id}/suspender`, `/reactivar`, `/revocar` (definitiva) | `syn.dispositivo.administrar` |
 | Activación | `POST /syn/activacion` `{ codigo, clavePublica (JWK EC P-256: kty, crv, x, y), descripcion: { nombre?, navegador, sistema } }` → 201 `{ dispositivoId, sucursal: { id, codigo, nombre }, tipo }`. Código inválido, vencido, usado o con demasiados intentos: el mismo 422 `syn.activacion.no_valida` | Sin sesión |
 | Desafío | `POST /syn/desafios` `{ dispositivoId }` → 200 `{ desafio, venceEn }`. El desafío son 32 bytes aleatorios en base64url, de un solo uso, con vida de 60 segundos. PC desconocida, suspendida o revocada: 403 `core.sesion.dispositivo_no_autorizado` | Sin sesión |
 | Sesión con prueba de posesión | `POST /core/sesiones` y `POST /core/sesiones/renovar` agregan al cuerpo `dispositivo: { id, desafio, firma }`. La firma es ECDSA P-256 con SHA-256 sobre los bytes UTF-8 del texto `desafio`, en formato IEEE P1363 (r‖s, el de WebCrypto) y codificada en base64url. Firma inválida, desafío vencido o usado: 403 `core.sesion.dispositivo_no_autorizado` | Sin sesión |
@@ -77,7 +77,7 @@ Precisiones del contrato (coordinador, 2026-11-30, DEC-076 A; contrato primero p
 
 ## 7. Validaciones
 
-- Código de 8 dígitos, un solo uso, 15 minutos.
+- Código de 8 dígitos, un solo uso, 15 minutos. Si nació por una orden del central (`altaPc`), vence a los 15 minutos de generarse en el central, no de llegar a la sucursal.
 - Activación: 5 intentos fallidos por origen en 15 minutos; después, 15 minutos de espera. La respuesta es la misma 422 en todos los casos (DEC-094).
 - Activación, además, por código: 5 intentos fallidos con el mismo código, desde cualquier origen, en 15 minutos, ponen en espera ese código 15 minutos, con la misma respuesta (DEC-112, punto 5; DEC-212, N-07). Los intentos de más de 30 minutos (la ventana más la espera: lo más que cuenta la regla) se borran en el siguiente intento de activar.
 - Desafíos: el mismo límite por origen (DEC-212, N-06). Cuenta como intento fallido el desafío emitido que no se contesta con una firma válida; con 5 en 15 minutos no se emite otro a ese origen durante 15 minutos: 429 `syn.desafio.demasiados_intentos`. Contestarlo con una firma válida lo descuenta, aunque la contraseña falle. Una petición de una PC no autorizada sigue recibiendo su 403 y no cuenta.
@@ -106,7 +106,7 @@ Integración: petición sin dispositivo; dispositivo de otra sucursal; código v
 |---|---|
 | Entidades | `Dispositivo`, `CodigoEnrolamiento`, `EventoSalida` |
 | Contratos | `Sincronizacion.Contratos.IDispositivos`; implementa el almacén de eventos que usa `Core.Contratos.IEventos` |
-| Casos de uso | `RegistrarDispositivo`, `GenerarCodigo`, `ActivarDispositivo`, `EmitirDesafio`, `VerificarPosesion`, `SuspenderDispositivo`, `ReactivarDispositivo`, `RevocarDispositivo`, `ConsultarEstadoConexion`, `PurgarEventos` |
+| Casos de uso | `RegistrarDispositivo`, `RenombrarDispositivo`, `CrearPcPorOrden`, `GenerarCodigo`, `ActivarDispositivo`, `EmitirDesafio`, `VerificarPosesion`, `SuspenderDispositivo`, `ReactivarDispositivo`, `RevocarDispositivo`, `ConsultarEstadoConexion`, `PurgarEventos` |
 | Infraestructura | Paso de dispositivo en el canal de peticiones |
 | Rutas (DEC-067) | grupo `Dispositivos`, grupo `Enrolamiento`, grupo `Estado` |
 | Migraciones | Tres tablas; tipos de terminal y módulos admitidos |
@@ -131,5 +131,12 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 | Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |
 
 **Precisiones después de IT-018 (DEC-112):** `internet` en `/syn/estado` vale `conectado`, `sin-conexion` o `desconocido`; el nombre es único solo entre las PCs no revocadas; revocar una PC pendiente cancela el registro e invalida su código; los intentos de activación se cuentan por IP y por código; la restricción tipo de terminal → módulo se aplica en el canal con la primera ruta de VEN, CAT o INV, y CORE y SYN se admiten siempre (SC-011).
+
+**Enmienda del 2026-12-15 (DEC-280, DEC-281, DEC-283; administración de PCs desde el portal):**
+- **Alta por orden (§5 y §7).** Con enlace activo, una PC `pendiente` también nace por la orden `altaPc` del central (SPEC-SYN-002 §10), con el identificador que el central le dio. Su código de activación puede llegar ya resumido: la sucursal guarda el SHA-256 y nunca conoce el código en claro. Si la PC ya existe `pendiente`, la orden anula los códigos vigentes y guarda el nuevo ("otro código"); si existe en otro estado, rechaza con `syn.dispositivo.transicion_invalida`. El alta local y `codigo-primera-pc` siguen existiendo para una sucursal sin enlace.
+- **Renombrar (§5).** Una PC `pendiente`, `activa` o `suspendida` se renombra; el nombre sigue siendo único entre las no revocadas (422 `syn.dispositivo.nombre_repetido`).
+- **Eventos.** La sucursal publica `syn.pc.actualizada` también al registrar y al renombrar una PC, para que el central conozca las pendientes.
+- **Casos de uso nuevos (§11):** `RenombrarDispositivo` y `CrearPcPorOrden`. Rutas del portal y sus permisos: SPEC-SYN-003 §6.
+- **Historial (dato pendiente de retención):** una PC suspendida o revocada que recibe 403 en el desafío o en el canal sigue sin contar como intento (§7); para el historial del portal se agrega por PC y por hora el evento `syn.pc.rechazada` (SPEC-SYN-003 §6).
 
 **Enmienda del 2026-12-04 (DEC-212, N-06 y N-07; IT-246):** límite de desafíos por origen, intentos de activación contados también por código y purga de los intentos viejos (§7).

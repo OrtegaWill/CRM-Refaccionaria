@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Módulo | CAT (VEN solo consume el contrato `IPrecios`, sin cambiar su forma) |
-| Entrega | V2 |
+| Entrega | **V1** (DEC-282; antes V2) |
 | Estado | **Aprobada (DEC-243)** el 2026-12-06 por el dueño del producto, con las dudas DV2-10 a DV2-13 resueltas por su recomendación escrita (§12). Los porcentajes de la política quedan «pendiente de dato». Aplicada por SC-035 |
 | Depende de | SPEC-CAT-001 (listas y precios, `IPrecios`), SPEC-CORE-002 (autorizaciones, bitácora), SPEC-SYN-002 (dueño del dato) |
 | Decisiones | BR-CAT-002, BR-CAT-003 (RN-26), BR-VEN-004 a 007, DEC-052, DEC-116, DEC-209; DEC-243; DV2-10 a DV2-13 (§12) |
@@ -49,7 +49,8 @@ Sin política activa para la lista, no se admite precio de sucursal (no se inven
 - Errores: 422 `cat.precio_sucursal.sin_politica`; 422 `cat.precio_sucursal.fuera_de_politica`; los de `cat.precio.*` (negativo, vigencia en el pasado, traslape, sin cambio); 428 `cat.precio.autorizar` si queda bajo el costo de referencia (misma regla de SPEC-CAT-001 §5.1).
 - `IPrecios.Resolver(concepto, lista, fecha)` agrega la sucursal de la operación y devuelve `origen: "empresa"|"sucursal"`. VEN guarda `origen` en la copia de lo vendido (BR-VEN-007).
 - Evento: `cat.precio_sucursal.cambiado` en la misma transacción.
-
+- **Desde el portal central (DEC-282, DEC-284; SPEC-SYN-003 §6 y §7.3).** `GET`, `PUT /portal/cat/politicas-precio-sucursal?empresaId` (con `version` por registro, 409) y `GET /portal/cat/precios-sucursal?empresaId&sucursalId[&fueraDePolitica]`. La política es borrador de la empresa y llega a las sucursales con la versión publicada, en el mismo bloque que los precios de empresa. El segundo GET es **solo lectura** de lo que el central conoce por eventos, con su fecha: el portal **no escribe** precios de sucursal (DV2-10). Los casos de CAT reciben sobrecargas con un contexto propio de la oficina (empresa y usuario, sin sucursal ni PC en el origen, con `empresaId` en la bitácora); `SesionActual` no cambia. La sección de CAT implementa el contrato opcional de diferencias de versión (SPEC-SYN-002 §8.5), que muestra los cambios de política antes de publicar (`antes`, `despues`, `vigenteDesde`).
+- Con enlace activo, la sucursal no escribe la política (409 `syn.dato.lo_administra_el_central`); sí escribe su precio dentro de ella.
 ## 6. Flujos
 
 **Resolución (cada cálculo de línea):** 1) precio de sucursal vigente en la fecha para (sucursal, concepto, lista); 2) si existe y está dentro de la política vigente en ese momento, se usa; 3) si no, el precio de la empresa (SPEC-CAT-001 §6.1). Después VEN aplica el único descuento mayor (BR-VEN-004) y el margen mínimo (BR-VEN-006) sobre el precio resuelto.
@@ -78,13 +79,15 @@ Unitarias de la resolución y del rango (límites exactos, sin política, polít
 
 ## 11. Plan técnico
 
-Migración CAT aditiva; dominio y rutas en `Modulos/Catalogo`; ampliación de `IPrecios` (contrato compartido: un solo programador a la vez); copia del `origen` en VEN (archivo de VEN: reserva aparte); pantalla de precios de sucursal. Compleja (dinero).
+Migración CAT aditiva; dominio y rutas en `Modulos/Catalogo` (en V1, además, las rutas del portal y las sobrecargas con el contexto de la oficina; el contrato de diferencias y el mapeo en el anfitrión central los reservan las fichas); ampliación de `IPrecios` (contrato compartido: un solo programador a la vez); copia del `origen` en VEN (archivo de VEN: reserva aparte); pantalla de precios de sucursal. Compleja (dinero).
 
 ## 12. Preguntas abiertas
 
 Negocio (DEC-243): DV2-10 = A (el precio de sucursal lo pone el gerente de la sucursal, dentro de la política de la empresa; dato de la sucursal); DV2-11 = B (rango en porcentaje sobre el precio de empresa, por lista y opcionalmente por categoría); DV2-12 = A (un precio que queda fuera de política deja de aplicarse y se lista; no se edita ni se borra).
 
-**Pendiente de dato (sin valor inventado):** los porcentajes mínimo y máximo de cada política (DV2-11; DP-26); qué listas admiten precio de sucursal (DV2-13: sin política capturada, no hay precio de sucursal).
+**Pendiente de dato (sin valor inventado):** los porcentajes mínimo y máximo de cada política (DV2-11; DP-26, que conserva además el límite por rol, el cambio de precio sin permiso y el margen mínimo; el descuento por tipo de cliente sale de DP-26 por DEC-285: se configura por cliente, SPEC-VEN-001 §5); qué listas admiten precio de sucursal (DV2-13: sin política capturada, no hay precio de sucursal). Pendientes de Ortega añadidos por DEC-282: si la oficina podrá poner el precio de sucursal (cambiaría DV2-10; por ahora lo pone el gerente, DEC-284) y cómo quiere enterarse de una versión en espera o rechazada (SPEC-SYN-003 N4).
+
+**Enmienda del 2026-12-15 (DEC-282, DEC-284):** entrega V1; política editada y publicada desde el portal central; confirmación en la sucursal cuando la versión cambia muchos precios (SPEC-SYN-002 §8.5).
 
 Técnica T-01 (decide el coordinador): ¿el `origen` cabe en `CopiaDeLoVendido` sin cambiar la versión del evento de VEN? Recomendación: campo opcional nuevo (SPEC-SYN-002 §9.2).
 
@@ -93,6 +96,7 @@ Técnica T-01 (decide el coordinador): ¿el `origen` cabe en `CopiaDeLoVendido` 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-06 | Aprobada, DEC-243 punto 9 (recomendaciones escritas de `dudas-negocio.md`; aplicada por SC-035) |
+| Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) |
 
 ## Anexo A. Historias y criterios de aceptación
 
