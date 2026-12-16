@@ -403,3 +403,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-692: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Sincronizacion/Central/ReenvioDePcsPruebas.cs (IT647_1: registrar ahora publica `syn.pc.actualizada`) y otras pruebas que afirmen cero eventos de una PC recién registrada.
 
 - IT-693: reserva ampliada por el coordinador (DEC-265), registro formal: Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (línea de la migración syn/0026). Con esto la revisión de IT-693 queda en PASA.
+
+- IT-692: reserva ampliada (registro formal): también Pruebas/Integracion/Sincronizacion/Central/SesionDeEmergenciaPruebas.cs (IT609_1 e IT609_5 cuentan ahora los eventos `syn.pc.actualizada` de registrar).
