@@ -515,7 +515,9 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
     private sealed record RutaDeLaApi(string Metodo, string Patron, AccesoRuta Acceso)
     {
-        public string Url(Guid id) => System.Text.RegularExpressions.Regex.Replace(Patron, @"\{[^}]+\}", id.ToString());
+        /// <summary>Cada marcador con un valor que su restricción acepta: los numéricos (<c>:long</c>, <c>:int</c>; IT-704), un número; los demás, el id.</summary>
+        public string Url(Guid id) => System.Text.RegularExpressions.Regex.Replace(
+            Patron, @"\{[^}]+\}", m => m.Value.EndsWith(":long}", StringComparison.Ordinal) || m.Value.EndsWith(":int}", StringComparison.Ordinal) ? "1" : id.ToString());
 
         public override string ToString() => $"{Metodo} {Patron}";
     }
