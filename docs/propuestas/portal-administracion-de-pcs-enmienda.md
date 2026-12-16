@@ -1,5 +1,7 @@
 # Enmienda propuesta: administración de PCs desde el portal central (DEC-280, DEC-281)
 
+**Incorporada a las especificaciones el 2026-12-15** (SPEC-SYN-001, SPEC-SYN-002, SPEC-SYN-003, SPEC-CAT-002 y `permisos.md`).
+
 Estado: PROPUESTA del planificador, con dudas resueltas por el coordinador (DEC-283). No es especificación aprobada hasta que se incorpore a SPEC-SYN-001/002/003; las fichas esperan a que se fusionen los PR 517 e IT-687 (comparten PortalAlcancePruebas.cs y catalogo-api.md). Las fichas del servidor van en serie.
 
 ## Propuesta: administración de PCs desde el portal central (DEC-280, DEC-281)
