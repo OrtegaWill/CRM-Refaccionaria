@@ -333,8 +333,9 @@ public sealed partial class SolicitarComprobante
             ["estado"] = "pendiente",
         }, ct);
         _ = await eventos.PublicarAsync(
-            new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version, CuerpoRegistrado(comprobanteId, serie, numeroDeFolio, fecha, emisor, receptor, p.UsoCfdi!,
-                formaComun, comprobante, [.. integrados.Select(i => (object)new { documentoId = i.Documento.Id, papel = "ampara", total = i.Documento.Total })], null), ahora),
+            new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version, await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
+                sql, sesion.EmpresaId, sesion.SucursalId, comprobanteId, EventosFiscales.Registrado, CuerpoRegistrado(comprobanteId, serie, numeroDeFolio, fecha, emisor, receptor, p.UsoCfdi!,
+                formaComun, comprobante, [.. integrados.Select(i => (object)new { documentoId = i.Documento.Id, papel = "ampara", total = i.Documento.Total })], null), ct), ahora),
             ct);
 
         // Carrera con la cancelación de alguna venta (como en la individual): después de insertar y antes de confirmar, se relee cada documento.

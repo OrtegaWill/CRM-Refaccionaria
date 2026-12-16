@@ -354,8 +354,9 @@ public sealed partial class ProcesadorDeCola
             "WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
             l => new { estado = l.GetString(0), uuid = Utiles.TextoONulo(l, 1), motivo = Utiles.TextoONulo(l, 2), sustitutoUuid = Utiles.TextoONulo(l, 3), rechazo = Utiles.TextoONulo(l, 4), version = l.GetInt32(5) },
             ct, ("@c", comprobanteId), ("@e", empresaId), ("@s", sucursalId)))!;
-        var cuerpo = JsonSerializer.Serialize(
-            new { comprobanteId, f.estado, f.uuid, cancelacion = new { f.motivo, f.sustitutoUuid, f.rechazo }, f.version }, OpcionesEvento);
+        var cuerpo = await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
+            sql, empresaId, sucursalId, comprobanteId, tipo,
+            JsonSerializer.Serialize(new { comprobanteId, f.estado, f.uuid, cancelacion = new { f.motivo, f.sustitutoUuid, f.rechazo }, f.version }, OpcionesEvento), ct);
         _ = await eventos.PublicarAsync(new EventoNuevo(empresaId, sucursalId, tipo, EventosFiscales.Version, cuerpo, ahora), ct);
     }
 
