@@ -46,6 +46,13 @@ public sealed class RegistroDeCambios(IBitacora bitacora, IEventos eventos, IRel
     }
 }
 
+/// <summary>
+/// Quién opera desde el portal central sobre un dato de la empresa (IT-702, enmienda E8): la empresa ya cruzada con el alcance de la sesión del portal y su
+/// usuario. La ruta del portal la traduce de <c>SesionDePortal</c>, como <see cref="SesionDeRevision"/>; <see cref="SesionActual"/> no se vuelve opcional.
+/// Sin terminal ni sucursal.
+/// </summary>
+public sealed record SesionDeOficina(Guid EmpresaId, Guid UsuarioId);
+
 internal static class Utiles
 {
     /// <summary>La hora, truncada al milisegundo que guarda <c>DATETIME(3)</c>, para que lo escrito y lo comparado coincidan.</summary>
@@ -76,6 +83,10 @@ internal static class Utiles
     /// <summary>Parámetros de origen: <c>@ahora</c>, <c>@u</c> (usuario) y <c>@d</c> (terminal; nulo si la sesión no tiene).</summary>
     public static (string, object?)[] Origen(SesionActual sesion, DateTimeOffset ahora) =>
         [("@ahora", Truncar(ahora)), ("@u", sesion.UsuarioId), ("@dsp", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId)];
+
+    /// <summary>Origen de una fila escrita desde el portal (enmienda E8): el usuario del portal y sin terminal.</summary>
+    public static (string, object?)[] Origen(SesionDeOficina sesion, DateTimeOffset ahora) =>
+        [("@ahora", Truncar(ahora)), ("@u", sesion.UsuarioId), ("@dsp", null)];
 
     public static (string, object?)[] Con(this (string, object?)[] origen, params (string, object?)[] mas) => [.. origen, .. mas];
 }

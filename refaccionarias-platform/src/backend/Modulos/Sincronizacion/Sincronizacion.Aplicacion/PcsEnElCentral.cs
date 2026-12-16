@@ -35,8 +35,8 @@ public enum GuardadoDePc
 
 /// <summary>
 /// PCs de la sucursal hacia el central (IT-609 punto 1). La sucursal publica <c>syn.pc.actualizada</c> en la misma transacción que activa, suspende, reactiva o
-/// revoca una PC; el central la guarda en su propio <c>syn_dispositivo</c>, por id y <c>version</c> (un evento viejo o repetido no cambia nada). Hoy no hay
-/// operación de renombrar (D1). También publican las órdenes del central <c>suspenderPc</c> y <c>revocarPc</c> (<c>OrdenSobrePc</c>).
+/// revoca una PC; el central la guarda en su propio <c>syn_dispositivo</c>, por id y <c>version</c> (un evento viejo o repetido no cambia nada). También publican registrar una PC, la orden <c>renombrarPc</c> (IT-692) y las órdenes
+/// <c>suspenderPc</c>, <c>revocarPc</c> y <c>reactivarPc</c> (<c>OrdenSobrePc</c>).
 /// </summary>
 public static class PcsEnElCentral
 {

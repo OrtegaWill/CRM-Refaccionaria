@@ -225,21 +225,6 @@ public sealed class OrdenarSobrePc(IConexionOperacion operacion, EmitirOrden emi
             },
             cancelacion);
     }
-
-    /// <summary>Deja <c>cancelada</c> una orden pendiente ya bloqueada, sin <c>resumen</c> en el cuerpo, con bitácora <c>orden</c>/<c>cancelar</c>.</summary>
-    internal static async Task CancelarAsync(
-        ComandosSql sql, IConexionOperacion operacion, SesionDelPortal sesion, Guid sucursalId, Guid ordenId, string tipo, DateTimeOffset ahora, CancellationToken ct)
-    {
-        _ = await sql.EjecutarAsync(
-            "UPDATE syn_orden SET estado = 'cancelada', resuelta_en = @ahora, cuerpo = " + CuerpoDeOrden.SinResumen + ", version = version + 1 "
-            + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-            ct, ("@ahora", ahora), ("@id", ordenId), ("@e", sesion.EmpresaId), ("@s", sucursalId));
-        await EscritorDeBitacora.EscribirAsync(
-            operacion, EmitirOrden.EntidadDeBitacora, ordenId, "cancelar",
-            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = EstadosDeOrden.Pendiente }),
-            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = EstadosDeOrden.Cancelada, ["tipo"] = tipo }),
-            sesion.UsuarioId, null, null, ct, sesion.EmpresaId, sucursalId, ahora);
-    }
 }
 
 /// <summary>
