@@ -92,4 +92,12 @@ estado, venceEn }`): se avisa «pendiente de que la sucursal se conecte»; `GET 
   el segundo factor. Pestañas propias, no `@ui/pesados` (la guarda del paquete inicial no lista el portal). La
   contraseña solo vive en el diálogo; el resumen nunca se pinta. Sin ruta de usuarios en el portal: el alta de otro
   usuario pide su identificador.
+- Publicar y restaurar (IT-707; `PublicacionServicio`, rutas de `Sincronizacion.Api/RutasDeVersionesDelPortal.cs`):
+  `POST /versiones?empresaId` `{ ambito, nota, huellaDelBorrador }` y `POST /versiones/{numero}/restaurar?empresaId&ambito`
+  `{ nota }` → 201 (nueva) o 200 (ya estaba: nunca se anuncia como nueva). Sin `Idempotency-Key`. Componentes en
+  `pantallas/publicar-version.ts`, montados en `versiones.ts` con la empresa, el ámbito, la huella, la base y los
+  faltantes de la última carga de «qué cambia» (nunca valores por omisión). Publicar: deshabilitado sin huella o con
+  faltantes, nota recortada de 1 a 500, confirmación con resumen y un solo envío; 409 `syn.version.borrador_cambio`
+  avisa y relee, nunca reintenta; segundo factor cancelado no reintenta; sin respuesta, el envío queda congelado y solo
+  se repite igual (el servidor responde 200 si ya quedó).
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.
