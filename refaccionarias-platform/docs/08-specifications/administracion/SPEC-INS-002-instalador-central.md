@@ -228,7 +228,7 @@ Los secretos nunca van como argumento: van por archivo o por entorno.
 ## 9. Preguntas abiertas
 
 1. **A-1, el dominio: resuelto (2026-12-16).** Ortega ya tiene dominio propio. Su nombre no se escribe en el repositorio: se da como `--dominio` al instalar y su DNS debe apuntar a la IP del VPS (A-2).
-2. **ABIERTO A-2, el VPS:** confirmado por Ortega que es **Linux** (DEC-288). Faltan la distribución y versión exactas, si tiene systemd, si el 80 y el 443 están libres y alcanzables desde internet, si se puede montar un destino remoto (y con qué método), cuánta memoria tiene para `MemoryMax` y si el DNS del dominio ya apunta a su IP. Lo confirma Ortega. Si no hay systemd o falta el 80 o el 443, el diseño de §2 cambia.
+2. **A-2, el VPS: parcialmente resuelto (2026-12-16, DEC-290).** Ubuntu 22.04.5 LTS, puertos 80 y 443 libres, 8 GB de RAM. El VPS está asegurado solo hasta el 28 de diciembre de 2026 y Ortega aún no decide si se queda. Siguen abiertos: confirmar `systemd` real (no contenedor), que el DNS del dominio apunte a la IP del VPS, el método del destino remoto de respaldo y la decisión de permanencia del VPS. No se instala en producción mientras no se decida.
 3. **ABIERTO A-3, el canal de la alerta del certificado:** no hay correo saliente en V1. Hoy la alerta queda en el journal y en `registro/alertas.log`. Falta decidir si además se muestra en el portal.
 4. **Hechos ya verificados, no abiertos:** H-3 (nada avanza `purgable_hasta`) y H-4 (el central no exige la llave maestra fiscal), en §3.
 
