@@ -53,7 +53,7 @@ SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas a
 |---|---|
 | Todas | Ya cumplido: SRS y modelo de datos aprobados como línea base (DEC-056), supuestos confirmados (DEC-058) y ADR aceptados (DEC-059). Falta la aprobación de cada una de las dieciocho restantes |
 | SPEC-FIS-001 | PAC (DP-15) y validación del contador |
-| SPEC-VEN-001, SPEC-CAT-001 | Porcentajes de descuento, límites por rol y márgenes (DP-26) |
+| SPEC-VEN-001, SPEC-CAT-001 | Límites por rol y márgenes (DP-26); el descuento por cliente es configuración (DEC-285) |
 | SPEC-VEN-003 | Política de devoluciones (DP-20) |
 | SPEC-POS-001 | Si vendedor y cajero están separados; formas de pago (DP-08, DP-24) |
 | SPEC-AUT-001 | Validación de la taxonomía para vehículo pesado (DP-08) |
