@@ -126,8 +126,19 @@ public interface IExportadorDeLineaBase
     Task<TotalesDeModulo> TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion);
 }
 
-/// <summary>Una orden del central para la sucursal (SPEC-SYN-002 §10, lista cerrada): tipo, cuerpo JSON y quién la pidió.</summary>
-public sealed record OrdenDelCentral(Guid Id, string Tipo, string Cuerpo, Guid? SolicitadaPor);
+/// <summary>
+/// Una orden del central para la sucursal (SPEC-SYN-002 §10, lista cerrada): tipo, cuerpo JSON y quién la pidió. <see cref="OrganizacionId"/>,
+/// <see cref="EmpresaId"/> y <see cref="SucursalId"/> son los del enlace que la recibió (IT-691): así un módulo que no depende de SYN (POS) ejecuta
+/// la suya sin leer tablas ajenas. Son <c>init</c> para no romper a quien ya la construye.
+/// </summary>
+public sealed record OrdenDelCentral(Guid Id, string Tipo, string Cuerpo, Guid? SolicitadaPor)
+{
+    public Guid OrganizacionId { get; init; }
+
+    public Guid EmpresaId { get; init; }
+
+    public Guid SucursalId { get; init; }
+}
 
 /// <summary>Cómo terminó una orden: estado y detalle (lo que la sucursal contesta en <c>POST /ordenes/{id}/resultado</c>).</summary>
 public sealed record ResultadoDeOrden(string Estado, string? Detalle);
