@@ -42,7 +42,6 @@ public static class MaestrosDePantallas
         }
 
         await ProductosPorProveedorAsync(c);
-        await ClavesDeClientesAsync(c);
         await ModulosHabilitadosAsync(c);
     }
 
@@ -117,29 +116,6 @@ public static class MaestrosDePantallas
                 $"pan.minimo.ubicacion.{p.Indice + 1:D4}", "/inv/productos-almacen",
                 new { conceptoId = p.Id, almacenId = c.Ids["inv.almacen." + clave], ubicacionId = lista[p.Indice % lista.Count], version = 1 }, c.Admin);
             c.Contar("pan.productos_ubicados");
-        }
-    }
-
-    /// <summary>La clave externa de los primeros clientes con crédito: con ella el CSV de saldos iniciales reconoce al cliente (SPEC-FIN-001 §14 R5).</summary>
-    private static async Task ClavesDeClientesAsync(ContextoDeGeneracion c)
-    {
-        var prefijo = DatosDePantallas.Actual.Texto("credito.prefijoClave");
-        for (var i = 1; i <= (int)DatosDePantallas.Actual.Numero("credito.clientesConClave"); i++)
-        {
-            if (!c.Ids.TryGetValue($"fin.credito.{i:D3}", out var id))
-            {
-                continue;
-            }
-
-            var clave = prefijo + i.ToString("D4", System.Globalization.CultureInfo.InvariantCulture);
-            var actual = await c.Api.GetAsync($"pan.cliente.leer.{i}", $"/ter/terceros/{id}", c.Admin);
-            if (actual.TextoDe("claveExterna") == clave)
-            {
-                continue;
-            }
-
-            await c.Api.PutAsync($"pan.cliente.clave.{i}", $"/ter/terceros/{id}", new { claveExterna = clave, version = actual.Cuerpo!.Value.Version() }, c.Admin);
-            c.Contar("pan.claves_externas");
         }
     }
 

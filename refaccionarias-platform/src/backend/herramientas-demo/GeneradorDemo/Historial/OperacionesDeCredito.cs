@@ -16,7 +16,8 @@ public static class OperacionesDeCredito
     public static async Task DelDiaAsync(Jornada j)
     {
         ArgumentNullException.ThrowIfNull(j);
-        if (j.Dia == 0)
+        // PENDIENTE (relevo IT-719): FIN reconoce al cliente por su clave externa y solo la escribe la importación de terceros (POST /ter/importaciones); ver la ficha.
+        if (j.Dia == 0 && DatosDePantallas.Actual.Numero("credito.saldosInicialesActivos") == 1)
         {
             await SaldosInicialesAsync(j);
         }

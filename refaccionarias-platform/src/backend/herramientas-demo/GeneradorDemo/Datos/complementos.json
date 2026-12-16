@@ -133,7 +133,6 @@
     }
   ],
   "credito": {
-    "clientesConClave": 3,
     "prefijoClave": "CL-",
     "cargas": [
       {
@@ -187,6 +186,7 @@
       "abonoDevuelto": "Abono aplicado a una venta que se devolvió",
       "saldoFavor": "Saldo a favor de una devolución aplicado a una compra nueva",
       "reversaSaldoInicial": "Saldo inicial capturado por error en la migración"
-    }
+    },
+    "saldosInicialesActivos": 0
   }
 }
