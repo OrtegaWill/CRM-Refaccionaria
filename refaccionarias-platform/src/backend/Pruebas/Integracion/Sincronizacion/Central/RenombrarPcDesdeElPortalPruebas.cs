@@ -7,6 +7,7 @@ using Plataforma.Core.Aplicacion.Portal;
 using Plataforma.Core.Dominio.Portal;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
@@ -21,8 +22,10 @@ public sealed class RenombrarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
     private static readonly Guid S1 = EscenarioDeSesion.SucursalId;
     private static readonly Guid Solicitante = Guid.Parse("00000000-0000-7000-8000-0000006920c1");
 
-    private sealed class Montaje(SucursalEnlazada e, PcDePrueba pc, PcDePrueba otra, NavegadorDePortal portal) : IAsyncDisposable
+    private sealed class Montaje(SucursalEnlazada e, PcDePrueba pc, PcDePrueba otra, NavegadorDePortal portal, string token) : IAsyncDisposable
     {
+        public string Token { get; } = token;
+
         public SucursalEnlazada E { get; } = e;
 
         public PcDePrueba Pc { get; } = pc;
@@ -53,7 +56,7 @@ public sealed class RenombrarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
         var otra = await e.Sucursal.NuevaPcActivaAsync(token, "caja-692-b");
         Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
         _ = await e.Central.AplicarAsync(S1);
-        return new Montaje(e, pc, otra, await PortalAsync(e.Central, "dueno.692@ficticia.invalid"));
+        return new Montaje(e, pc, otra, await PortalAsync(e.Central, "dueno.692@ficticia.invalid"), token);
     }
 
     private static async Task<NavegadorDePortal> PortalAsync(EscenarioCentral c, string correo)
@@ -194,8 +197,8 @@ public sealed class RenombrarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
         var ajena = await a.EnviarAsync("POST", $"/pcs/{Guid.Parse("00000000-0000-7000-8000-000000692999")}/renombrar", new { nombre = "Algo" });
         Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (ajena.Estado, Codigo(ajena)));
 
-        // Solo se emitieron las dos aceptadas (la libre y la reservada): nada de lo rechazado dejó fila.
-        Assert.Equal(ordenes + 2, await OrdenesAsync(m));
+        // Solo las dos aceptadas (la libre y la reservada) y la altaPc sembrada: nada de lo rechazado dejó fila.
+        Assert.Equal(ordenes + 3, await OrdenesAsync(m));
     }
 
     [Fact(Timeout = 300_000)]
@@ -203,12 +206,23 @@ public sealed class RenombrarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
     {
         await using var m = await MontarAsync();
 
+        // Registrar una PC pendiente publica syn.pc.actualizada (hoy no llegaba al portal).
+        var registrada = await m.E.Sucursal.RegistrarAsync(m.Token, "caja-692-pendiente");
+        Assert.Equal(HttpStatusCode.Created, registrada.Estado);
+        var id = registrada.Propiedad("id")!;
+        Assert.Equal(1, await m.E.EnSucursalAsync(
+            $"SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.id')) = '{id}' "
+            + "AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.estado')) = 'pendiente'"));
+        Assert.Equal(VueltaDelEnlace.Enviada, await m.E.VueltaAsync());
+        _ = await m.C.AplicarAsync(S1);
+        Assert.Equal("pendiente", await m.C.EscalarAsync($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(Guid.Parse(id))}"));
+
         // La previa del central no basta: la sucursal tiene la última palabra (copia vieja, nombre ya tomado allá).
         var repetida = Guid.Parse("00000000-0000-7000-8000-000000692002");
         var revocada = Guid.Parse("00000000-0000-7000-8000-000000692003");
-        _ = await m.C.EjecutarSqlAsync(OrdenSql(repetida, "renombrarPc", $"JSON_OBJECT('dispositivoId', '{m.Pc.Id}', 'nombre', 'caja-692-b')", Manana(m), m.C.Reloj.Ahora.AddSeconds(-2)));
+        _ = await m.C.EjecutarSqlAsync(OrdenSql(repetida, "renombrarPc", $"JSON_OBJECT('dispositivoId', '{m.Pc.Id}', 'nombre', 'caja-692-pendiente')", Manana(m), m.C.Reloj.Ahora.AddSeconds(-2)));
         _ = await m.C.EjecutarSqlAsync(OrdenSql(revocada, "renombrarPc", $"JSON_OBJECT('dispositivoId', '{m.Otra.Id}', 'nombre', 'Otro')", Manana(m), m.C.Reloj.Ahora.AddSeconds(-1)));
-        _ = await m.E.Sucursal.EjecutarAsync($"UPDATE syn_dispositivo SET estado = 'revocada' WHERE id = {Bin(m.Otra.Id)}");
+        await m.E.Sucursal.EjecutarAsync($"UPDATE syn_dispositivo SET estado = 'revocada' WHERE id = {Bin(m.Otra.Id)}");
         var eventos = await EventosDePcAsync(m, m.Pc) + await EventosDePcAsync(m, m.Otra);
         await SincronizarAsync(m);
         Assert.Equal(
@@ -219,17 +233,5 @@ public sealed class RenombrarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
                 await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(revocada)}"))]);
         Assert.Equal("caja-692", await NombreEnSucursalAsync(m, m.Pc));
         Assert.Equal(eventos, await EventosDePcAsync(m, m.Pc) + await EventosDePcAsync(m, m.Otra));
-
-        // Registrar una PC pendiente publica syn.pc.actualizada (hoy no llegaba al portal).
-        var token = await m.E.Sucursal.AdministradorAsync();
-        var registrada = await m.E.Sucursal.RegistrarAsync(token, "caja-692-pendiente");
-        Assert.Equal(HttpStatusCode.Created, registrada.Estado);
-        var id = registrada.Propiedad("id")!;
-        Assert.Equal(1, await m.E.EnSucursalAsync(
-            $"SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.id')) = '{id}' "
-            + "AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.estado')) = 'pendiente'"));
-        Assert.Equal(VueltaDelEnlace.Enviada, await m.E.VueltaAsync());
-        _ = await m.C.AplicarAsync(S1);
-        Assert.Equal("pendiente", await m.C.EscalarAsync($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(Guid.Parse(id))}"));
     }
 }

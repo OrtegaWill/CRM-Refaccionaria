@@ -8,7 +8,6 @@ using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Sincronizacion.Contratos;
-using Plataforma.Sincronizacion.Dominio;
 
 namespace Plataforma.Sincronizacion.Api;
 
