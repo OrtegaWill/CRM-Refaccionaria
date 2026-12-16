@@ -83,6 +83,27 @@ export const ESTADOS_DE_CONEXION: Readonly<Record<string, string>> = {
   sinEnlace: 'Sin enlazar',
 };
 
+/** Tarjetas de totales de la pantalla de PCs, en este orden. */
+export const ESTADOS_DE_TOTALES: Readonly<Record<string, string>> = {
+  activa: 'Activas',
+  pendiente: 'Pendientes',
+  suspendida: 'Suspendidas',
+  revocada: 'Revocadas',
+};
+
+export const TEXTO_ORDEN_ALTA_PC = 'Alta de PC';
+
+/** Un campo de texto del `cuerpo` de una orden (`nombre`, `tipo`); vacío si no viene. */
+export function textoDelCuerpo(cuerpo: unknown, campo: string): string {
+  const valor = (cuerpo as Record<string, unknown> | null)?.[campo];
+  return typeof valor === 'string' ? valor : '';
+}
+
+/** `cuerpo.dispositivoId` de una orden de PC, si viene (sin él no se ofrece «Generar otro código»). */
+export function dispositivoDeLaOrden(cuerpo: unknown): string | null {
+  return textoDelCuerpo(cuerpo, 'dispositivoId') || null;
+}
+
 /** Hora y minuto locales, `HH:MM` en 24 horas. */
 export function horaCorta(valor: number | string): string {
   return new Intl.DateTimeFormat('es-MX', {

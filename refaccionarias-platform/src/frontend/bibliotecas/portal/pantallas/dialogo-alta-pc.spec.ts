@@ -70,7 +70,10 @@ async function montar() {
     await listo();
     const req = ctl.expectOne(ESTADO);
     if (estado === null)
-      req.flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'x' });
+      req.flush(
+        { codigo: 'core.permiso.denegado', mensaje: 'x' },
+        { status: 403, statusText: 'x' },
+      );
     else req.flush({ elementos: [{ sucursalId: 'suc-1', estado }] });
     await listo();
   };
@@ -303,7 +306,9 @@ describe('Portal: alta de PC y diálogo del código (IT-697; SPEC-SYN-003 §6 y 
     await new Promise((r) => setTimeout(r, 1100));
     await m.listo();
     expect(m.q('[data-cuenta]')).toBeNull();
-    expect(m.q('[data-vencido]')?.textContent).toContain('El código ya venció. Genera otro código.');
+    expect(m.q('[data-vencido]')?.textContent).toContain(
+      'El código ya venció. Genera otro código.',
+    );
     m.q('[data-cerrar]')!.click();
     await m.listo();
     expect(m.q('[data-codigo]')).toBeNull();

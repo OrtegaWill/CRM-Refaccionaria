@@ -22,7 +22,7 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace        | completa        |
 | `invitar`        | Invitar administrador; el código se muestra una vez                            | completa        |
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)            | completa        |
-| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar) y órdenes (filtrar, cancelar)         | completa        |
+| `pcs-y-ordenes`  | PCs de una sucursal (alta, otro código, suspender, revocar) y órdenes          | completa        |
 | `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales | completa        |
 
 `guardiaDelPortal(nivel)`: con otro nivel redirige a la hermana que corresponde (con solo la contraseña nunca se ve una
@@ -75,6 +75,19 @@ estado, venceEn }`): se avisa «pendiente de que la sucursal se conecte»; `GET 
   `DELETE /ordenes/{id}`. Revocar pide confirmación en pantalla y luego el interceptor repite el segundo factor; cancelado,
   «no se revocó». Suspender no pide nada. «Cancelar» siempre visible (D1, decide el servidor: 409
   `syn.orden.transicion_invalida`). 403 por sección (D2). El aviso de cada acción recibe el foco y se relee. Sin reenviar.
+- Alta de PC, F2 (IT-697; `AltaDePcServicio`, `pantallas/dialogo-alta-pc.ts` y `dialogo-codigo-pc.ts`; contrato de la
+  ficha, no hay JSON): `POST /sucursales/{id}/pcs` `{ nombre, tipo }` con `Idempotency-Key` (una por apertura del
+  diálogo, la misma en cada reintento; el interceptor reenvía la misma petición tras el segundo factor) y
+  `POST /pcs/{id}/codigo` `{}` → 202 `{ dispositivoId, codigo, venceEn, orden }`. Tipos fijos en `alta-de-pc.tipos.ts`,
+  con sus mensajes (no en `portal.mensajes.ts`). Antes de generar se lee `GET /sucursales/estado`: «Sin conexión» o sin
+  dato → aviso con la hora (ahora + 15 min, §6) y se permite (O5); «Generar código» espera esa lectura. El código vive
+  **solo** en la señal privada de `DialogoCodigoPc` (que también hace «Generar otro código»): Esc o «Cerrar» lo borran,
+  no hay forma de volver a verlo, nunca va a almacenamiento, dirección ni consola. Cuenta atrás contra `venceEn`. Al
+  cerrar se avisa «queda por crear» (nunca «PC creada») y se relee. 409 `syn.pc.alta_repetida` → aviso sin código y
+  «Generar otro código» con su `dispositivoId`. «Generar otro código» también en la PC pendiente y en la `altaPc`
+  vencida (con `cuerpo.dispositivoId`). Tarjetas de totales por estado y fila «por crear» (`GET /ordenes?sucursalId&
+estado=pendiente`, tipo `altaPc`, `cuerpo.nombre` y `cuerpo.tipo`). Los rechazos de la sucursal en `detalle` se
+  traducen por código.
 - Emergencia (IT-679c; `EmergenciaServicio`, rutas de `Sincronizacion.Api/RutasDeEmergenciaDelPortal.cs` y
   `Core.Api/Emergencia/RutasDeCredencialDeEmergenciaDelPortal.cs`): `GET /emergencias`, `GET /emergencias/{id}`,
   `POST /sucursales/{id}/emergencia` `{ motivo }` → 201, `POST /emergencias/{id}/cerrar` `{ motivo? }` → 202,

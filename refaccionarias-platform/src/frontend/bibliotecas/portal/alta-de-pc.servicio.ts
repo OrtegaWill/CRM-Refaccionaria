@@ -26,7 +26,8 @@ export interface ErrorDeAltaDePc extends ErrorDelPortal {
 }
 
 export type ResultadoDeAltaDePc<T> =
-  { readonly ok: true; readonly valor: T } | { readonly ok: false; readonly error: ErrorDeAltaDePc };
+  | { readonly ok: true; readonly valor: T }
+  | { readonly ok: false; readonly error: ErrorDeAltaDePc };
 
 /**
  * Alta de PC y «Generar otro código» desde el portal (IT-697; SPEC-SYN-003 §6). Una petición por método, nunca lanza y
@@ -69,11 +70,16 @@ export class AltaDePcServicio {
       this.http.get<{ elementos: EstadoInformado[] }>(`${this.base}/sucursales/estado`),
     );
     if (!r.ok) return r;
-    return { ok: true, valor: r.valor.elementos.find((e) => e.sucursalId === sucursalId)?.estado ?? null };
+    return {
+      ok: true,
+      valor: r.valor.elementos.find((e) => e.sucursalId === sucursalId)?.estado ?? null,
+    };
   }
 
   /** Las `altaPc` pendientes de la sucursal: la fila «por crear». */
-  async altasPendientes(sucursalId: string): Promise<ResultadoDeAltaDePc<readonly OrdenDelPortal[]>> {
+  async altasPendientes(
+    sucursalId: string,
+  ): Promise<ResultadoDeAltaDePc<readonly OrdenDelPortal[]>> {
     const params = new HttpParams().set('sucursalId', sucursalId).set('estado', 'pendiente');
     const r = await this.llamar(
       this.http.get<{ elementos: OrdenDelPortal[] }>(`${this.base}/ordenes`, { params }),
@@ -96,7 +102,11 @@ function traducir(e: unknown): ErrorDeAltaDePc {
   if (!(e instanceof HttpErrorResponse)) return { estado: -1, mensaje: MENSAJE_SERVIDOR };
   if (e.status === 0) return { estado: 0, mensaje: MENSAJE_SIN_RED };
   const codigo = codigoDelError(e);
-  const cuerpo = e.error as { mensaje?: unknown; detalle?: unknown; dispositivoId?: unknown } | null;
+  const cuerpo = e.error as {
+    mensaje?: unknown;
+    detalle?: unknown;
+    dispositivoId?: unknown;
+  } | null;
   const servidor = typeof cuerpo?.mensaje === 'string' && cuerpo.mensaje ? cuerpo.mensaje : null;
   const conocido = codigo
     ? (MENSAJES_ALTA_DE_PC[codigo] ??
