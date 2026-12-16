@@ -1,5 +1,7 @@
 # Pendientes por construir (inventario del 14-dic)
 
+> Desactualizado en varios ítems: la conciliación vigente con el código es `docs/pendientes-conciliados-2026-12-15.md`.
+
 
 **Ventas y precios**
 - Pantalla de consumos por unidad: PR 438.
