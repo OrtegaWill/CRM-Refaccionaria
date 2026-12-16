@@ -47,7 +47,7 @@ El coordinador verifica la lista al planear. El dueño del producto confirma las
 | EP-FIS-01 | PAC (DP-15) |
 | US-VEN-010 | Política de devoluciones (DP-20) |
 | US-AUT-006 | Datos y taxonomía de unidades pesadas (DP-08) |
-| US-VEN-001, US-VEN-004, US-CAT-005 | Porcentajes de descuento, límites por rol y margen mínimo (DP-26). Se pueden construir con valores de prueba; no se pueden aceptar sin los reales |
+| US-VEN-001, US-VEN-004, US-CAT-005 | Límites por rol y margen mínimo (DP-26); el descuento por cliente se configura por cada cliente (DEC-285). Se pueden construir con valores de prueba; no se pueden aceptar sin los reales |
 | US-POS-002 | Si vendedor y cajero están separados (DP-08). Se construye admitiendo ambas formas |
 | US-TAL-003, US-TAL-006, US-TAL-009, US-TAL-023 | Respuestas del negocio sobre campos obligatorios, vigencia del presupuesto, cobro de diagnóstico y garantías |
 | Historias de V1 y V2 | Detalle completo de criterios |

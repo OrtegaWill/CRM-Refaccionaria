@@ -329,7 +329,7 @@ Orden: 1) calculadora de precios con su tabla de casos; 2) documento y líneas; 
 
 ## 13. Preguntas abiertas
 
-1. Porcentajes de descuento por tipo de cliente, límite por rol y margen mínimo (DP-26).
+1. ~~Porcentajes de descuento por tipo de cliente~~ **Resuelta (DEC-285):** no es dato que dé el cliente al construir: se configura por cada cliente del negocio (descuento y tope por cliente, §5 paso 2). Siguen pendientes el límite por rol y el margen mínimo (DP-26).
 2. ~~Orden de desempate entre descuentos iguales.~~ **Resuelta (DEC-204):** el de §5, paso 3.
 3. ¿El tope del descuento por cliente es porcentaje o monto acumulado?
 4. ¿Vendedor y cajero separados? (DP-08).
