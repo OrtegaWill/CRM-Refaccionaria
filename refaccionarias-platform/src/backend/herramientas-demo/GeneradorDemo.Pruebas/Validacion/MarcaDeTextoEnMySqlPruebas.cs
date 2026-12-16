@@ -103,4 +103,26 @@ public sealed class MarcaDeTextoEnMySqlPruebas : IAsyncLifetime
         Assert.Equal(0, await ContarAsync(nombre, ReglasDeConsistencia.ConsultaDeTexto("ter_direccion", "telefono")));
         Assert.Equal(2, await ContarAsync(nombre, ReglasDeConsistencia.ConsultaDeTexto("ter_direccion", "telefono", revisarTelefonos: true)));
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT718_3_RC_16_revisa_los_nombres_de_acceso_de_core_usuario()
+    {
+        var nombre = await _mysql.CrearBaseAsync("rc16usr");
+        await _mysql.EjecutarAsync($"CREATE TABLE `{nombre}`.core_usuario (id INT PRIMARY KEY, nombre_acceso VARCHAR(100), nombre VARCHAR(100))");
+        await _mysql.EjecutarAsync($"INSERT INTO `{nombre}`.core_usuario VALUES (1, 'demo.admin', 'Ramiro Elizondo'), (2, 'relizondo', 'Laura Méndez')");
+        var columnas = new List<string>();
+        await using (var conexion = new MySqlConnection(_mysql.CadenaDe(nombre)))
+        {
+            await conexion.OpenAsync();
+            await using var comando = new MySqlCommand(ReglasDeConsistencia.ConsultaDeColumnasDeTexto, conexion);
+            await using var lector = await comando.ExecuteReaderAsync();
+            while (await lector.ReadAsync())
+            {
+                columnas.Add(lector.GetString(0) + "." + lector.GetString(1));
+            }
+        }
+
+        Assert.Contains("core_usuario.nombre_acceso", columnas);
+        Assert.Equal(1, await ContarAsync(nombre, ReglasDeConsistencia.ConsultaDeTexto("core_usuario", "nombre_acceso")));
+    }
 }
