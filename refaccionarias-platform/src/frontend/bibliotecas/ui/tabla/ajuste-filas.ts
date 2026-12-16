@@ -65,7 +65,16 @@ export class AjusteFilas {
   constructor() {
     effect((limpiar) => {
       if (!this.filas.ajustar() || typeof ResizeObserver === 'undefined') return;
-      const observador = new ResizeObserver(() => this.filas.ajustarA(this.elemento.clientHeight));
+      // IT-721: el alto del contenedor también cambia con lo que se muestra o se quita sobre la tabla (un aviso de
+      // error al consultar). Si cada cambio de alto recalculara el tamaño, la consulta se repetiría sin fin. Por eso se
+      // mide la primera vez y después solo cuando cambia el alto de la ventana.
+      let altoDeVentana: number | null = null;
+      const observador = new ResizeObserver(() => {
+        const ventana = typeof window === 'undefined' ? 0 : window.innerHeight;
+        if (altoDeVentana !== null && ventana === altoDeVentana) return;
+        altoDeVentana = ventana;
+        this.filas.ajustarA(this.elemento.clientHeight);
+      });
       observador.observe(this.elemento);
       limpiar(() => observador.disconnect());
     });
