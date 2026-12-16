@@ -40,6 +40,8 @@ public static class ErroresCore
     // Licencias (SPEC-SYN-004 §8, IT-599): 422 y 409. Los mismos textos que CodigosDeLicencia del dominio.
     public const string CodigoLicenciaNoValida = Licencias.CodigosDeLicencia.NoValida;
     public const string CodigoLicenciaNumeroAnterior = Licencias.CodigosDeLicencia.NumeroAnterior;
+    public const string CodigoLicenciaTopeAlcanzado = "core.licencia.tope_alcanzado";
+    public const string CodigoLicenciaModuloNoContratado = "core.licencia.modulo_no_contratado";
 
     // Sesión (IT-005 P5). El mensaje de los rechazos de acceso no distingue la causa: no da pistas a un atacante.
     public const string CodigoCredencialesOAccesoNoValidos = "core.sesion.credenciales_o_acceso_no_validos";
@@ -159,4 +161,28 @@ public static class ErroresCore
     /// <summary>409: el número es menor al instalado, o es el mismo con otro contenido (SPEC-SYN-004 §6; IT-599, D5).</summary>
     public static ErrorRegla LicenciaNumeroAnterior(string explicacion) =>
         new(CodigoLicenciaNumeroAnterior, "La licencia no sustituye a la instalada: el número solo sube (SPEC-SYN-004 §6).", [new DetalleError("numero", explicacion)]);
+
+    /// <summary>
+    /// 422: agregar uno más pasaría el tope contratado (SPEC-SYN-004 §5.1, §7 y §8; IT-685). El detalle lleva <c>codigo</c>, <c>tope</c>, <c>usado</c> y
+    /// <c>contacto</c> (vacío si la licencia no lo trae). Nada se apaga: solo se niega el alta.
+    /// </summary>
+    public static ErrorRegla LicenciaTopeAlcanzado(string codigo, int tope, int usado, string? contacto, bool soloReponer = false) =>
+        new(
+            CodigoLicenciaTopeAlcanzado,
+            soloReponer && usado < tope
+                ? $"El derecho de «{codigo}» de la licencia venció: solo se repone una que se revocó, no se agregan más ({usado} de {tope}) (SPEC-SYN-004 §7)."
+                : $"Se alcanzó el tope de «{codigo}» de la licencia ({usado} de {tope}); no se agregan más. Lo que ya existe sigue operando (SPEC-SYN-004 §7).",
+            [
+                new DetalleError("codigo", codigo),
+                new DetalleError("tope", tope.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                new DetalleError("usado", usado.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                new DetalleError("contacto", contacto ?? string.Empty),
+            ]);
+
+    /// <summary>422: el módulo no está en la licencia en este lugar (SPEC-SYN-004 §7 y §8; IT-685). Los datos y lo ya habilitado no se tocan.</summary>
+    public static ErrorRegla LicenciaModuloNoContratado(string modulo, string? contacto) =>
+        new(
+            CodigoLicenciaModuloNoContratado,
+            $"El módulo «{modulo}» no está contratado en la licencia; no se habilita (SPEC-SYN-004 §7).",
+            [new DetalleError("modulo", modulo), new DetalleError("contacto", contacto ?? string.Empty)]);
 }
