@@ -33,6 +33,12 @@ public static class Validador
 {
     private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
 
+    /// <summary>
+    /// IT-718 (D2): RC-16 revisa también los teléfonos de ceros. Se enciende con la tarea 6 (teléfonos verosímiles, dato D-TEL de Ortega): mientras los
+    /// maestros sigan con <c>0000000nnn</c>, encenderlo haría fallar toda generación.
+    /// </summary>
+    internal static bool TelefonosVerosimiles => false;
+
     public static async Task<InformeDeValidacion> ValidarAsync(string cadena, string migraciones, string salida, CancellationToken cancelacion)
     {
         var (desde, hasta) = await HistorialDeclarado.LeerAsync(salida, cancelacion);
@@ -182,16 +188,15 @@ public static class Validador
         var entregas = await Filas(
             "SELECT BIN_TO_UUID(r.id), r.sentido, r.cantidad, m.cantidad, m.sentido FROM tal_entrega_refaccion r LEFT JOIN inv_movimiento m ON m.id = r.movimiento_id",
             l => new EntregaDeTallerV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), l.IsDBNull(4) ? null : l.GetInt32(4)));
-        // IT-588 (RC-16): toda columna de texto, salvo catálogos del SAT, XML timbrado, idempotencia y bitácora (copias de lo que ya se revisa).
+        // IT-588 e IT-718 (RC-16): toda columna de texto, salvo catálogos del SAT, XML timbrado, idempotencia y bitácora (copias de lo que ya se revisa)
+        // y las tablas de ReglasDeConsistencia.TablasExcluidasDeRc16 (cada exclusión está documentada allí).
         var columnas = await Filas(
-            "SELECT c.table_name, c.column_name FROM information_schema.columns c JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name " +
-            "WHERE c.table_schema = DATABASE() AND t.table_type = 'BASE TABLE' AND c.data_type IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext') " +
-            "AND c.table_name NOT IN ('fis_catalogo_valor', 'fis_catalogo_version', 'fis_comprobante_xml', 'core_idempotencia', 'core_bitacora', 'fis_bitacora') ORDER BY c.table_name, c.ordinal_position",
+            ReglasDeConsistencia.ConsultaDeColumnasDeTexto,
             l => (Tabla: l.GetString(0), Columna: l.GetString(1)));
         var textos = new List<TextoRevisadoV>();
         foreach (var (tabla, columna) in columnas)
         {
-            var conMarca = (await Filas($"SELECT COUNT(*) FROM `{tabla}` WHERE REGEXP_LIKE(`{columna}`, '\\bDEMO\\b', 'c')", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
+            var conMarca = (await Filas(ReglasDeConsistencia.ConsultaDeTexto(tabla, columna, TelefonosVerosimiles), l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
             textos.Add(new TextoRevisadoV(tabla + "." + columna, conMarca));
         }
 

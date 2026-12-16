@@ -112,3 +112,5 @@
 - **IT-714 (revisión, PASA ciclo 2):** el análisis de contenido solo lee texto; un `.p12`/`.pfx` binario con otro nombre no se detecta (límite declarado). Los guiones de `central/**` no pueden escribir los literales `PRIVATE KEY` ni `Plataforma__Fiscal__CfdiExpress__` (solo se eximen `lib/comun.sh` y `lib/cifrado.sh`; nota en IT-715).
 
 - **DEC-292 (decidido por Ortega, sin construir):** (a) valor inicial 15 % del parámetro `syn.version.confirmar_si_cambian_pct` (hoy nace sin valor; decidir si se siembra por migración de SYN o se captura al instalar); (b) purga del historial de accesos de PCs a los 12 meses (hoy no se purga nada; SPEC-CORE-001 A3 y DEC-283 O3). Cada uno necesita ficha con su especificación aprobada o enmienda.
+
+- **Selector de usuarios por nombre en la Bitácora (mejora, sin especificación):** hoy el filtro pide el identificador completo (GUID); IT-721 solo valida el formato. Una búsqueda por nombre necesita especificación aprobada.
