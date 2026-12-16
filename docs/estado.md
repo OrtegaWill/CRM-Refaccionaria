@@ -383,3 +383,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - 2026-12-15: reserva de IT-679a ampliada a `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (5 casos nuevos de CP_SYN_80 y sustituir `{usuarioId:guid}` en CP_SYN_81); archivo libre.
 
 - 2026-12-15: reserva de IT-679b ampliada a `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (casos de CP_SYN_80/81 para las dos rutas nuevas) y `Modulos/Sincronizacion/LEEME.md`. `Compartido/Rutas/RespuestasApi.cs` NO se toca (409 manual en la ruta; el mapeo 409→422 de `activa` y `sucursal_en_linea` queda en pendientes).
+
+- IT-686 (traspasos y solicitudes por el flujo de cambios): reserva en su ficha; Inventarios/Sincronizacion. IT-687 (bandeja de altas urgentes, lectura): ficha escrita, NO lanzar hasta fusionar el PR 517 (comparte PortalAlcancePruebas.cs y catalogo-api.md).
