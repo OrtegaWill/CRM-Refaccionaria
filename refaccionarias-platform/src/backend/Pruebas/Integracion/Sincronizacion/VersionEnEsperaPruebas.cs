@@ -170,11 +170,20 @@ public sealed class VersionEnEsperaPruebas(MySqlDesechable mysql) : PruebaDeInte
     private static Task<string?> PrecioAsync(Pareja p, string clave) =>
         p.E.Sucursal.ConsultarEscalarAsync<string?>($"SELECT CAST(precio AS CHAR) FROM prueba_precio WHERE seccion = '{clave}'");
 
-    /// <summary>Un usuario con uno de los roles semilla, con alcance de la sucursal, y su sesión.</summary>
-    private static async Task<(Guid Id, string Token)> ConRolSemillaAsync(Pareja p, string nombre, Guid rol)
+    /// <summary>
+    /// Un usuario con la copia de un rol semilla en la empresa (un rol semilla no se asigna: se copia, SPEC-CORE-001 §7), con los mismos permisos que el
+    /// semilla registró al arrancar, alcance de la sucursal y su sesión.
+    /// </summary>
+    private static async Task<(Guid Id, string Token)> ConRolSemillaAsync(Pareja p, string nombre, Guid semilla)
     {
         var usuario = await p.E.Sucursal.CrearUsuarioAsync(nombre, alcance: null);
         await p.E.Sucursal.LiberarDelCambioDeContrasenaAsync(usuario.Id);
+        var rol = Guid.NewGuid();
+        await p.E.Sucursal.EjecutarAsync(
+            $"INSERT INTO core_rol (id, empresa_id, nombre, es_semilla, creado_en) VALUES (UUID_TO_BIN('{rol}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'Copia {nombre}', 0, UTC_TIMESTAMP(3))");
+        await p.E.Sucursal.EjecutarAsync(
+            "INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) "
+            + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{rol}'), permiso_id, limite, UTC_TIMESTAMP(3) FROM core_rol_permiso WHERE rol_id = UUID_TO_BIN('{semilla}')");
         await p.E.Sucursal.EjecutarAsync(
             "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
             + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario.Id}'), UUID_TO_BIN('{rol}'), 'sucursal', UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UTC_TIMESTAMP(3))");
