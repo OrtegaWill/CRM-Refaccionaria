@@ -129,9 +129,14 @@ describe('Portal: servicio de política de precios (IT-708; SPEC-CAT-002 §5 y �
 
   it('mutación 6: sin sucursal no hay petición (ni sucursalId= vacío)', async () => {
     const { s, ctl } = montar();
-    const r = await s.preciosConocidos({ sucursalId: '', pagina: 1, tamano: 25 });
-    const f = await s.preciosFueraDePolitica({ sucursalId: '  ', pagina: 1, tamano: 25 });
-    ctl.expectNone(() => true);
+    const pr = s.preciosConocidos({ sucursalId: '', pagina: 1, tamano: 25 });
+    const pf = s.preciosFueraDePolitica({ sucursalId: '  ', pagina: 1, tamano: 25 });
+    // Sin esperar antes: si saliera una petición, falla aquí y no por tiempo agotado.
+    const salieron = ctl.match(() => true);
+    for (const p of salieron) p.flush({ datos: [], pagina: 1, tamano: 25, total: 0 });
+    expect(salieron.map((p) => p.request.urlWithParams)).toEqual([]);
+    const r = await pr;
+    const f = await pf;
     expect(r.ok).toBe(false);
     expect(f.ok).toBe(false);
     if (!r.ok) expect(r.error.campos?.['sucursalId']).toBe('Elige la sucursal.');
