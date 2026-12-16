@@ -220,6 +220,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.DoesNotContain(EmergenciaB.ToString(), r.Cuerpo.ToString(), StringComparison.Ordinal);
             },
             ["GET /emergencias/{id:guid}"] = () => NoExisteAsync("GET", $"/emergencias/{EmergenciaB}"),
+            ["POST /sucursales/{id:guid}/emergencia"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/emergencia", new { motivo = "Motivo ficticio 679b" }),
+            ["POST /emergencias/{id:guid}/cerrar"] = () => NoExisteAsync("POST", $"/emergencias/{EmergenciaB}/cerrar", new { motivo = "Motivo ficticio 679b" }),
             ["GET /sucursales/{id:guid}/credenciales-emergencia"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/credenciales-emergencia"),
             ["PUT /sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}"] = () =>
                 NoExisteAsync("PUT", $"/sucursales/{SucursalB}/credenciales-emergencia/{cuentaB.UsuarioId}", new { contrasena = "otra frase ficticia de emergencia" }),

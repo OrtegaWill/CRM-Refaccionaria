@@ -278,7 +278,9 @@ public sealed class FacturaGlobal(
             }, ct);
             _ = await eventos.PublicarAsync(
                 new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version,
-                    CuerpoRegistrado(comprobanteId, serie, numero, calculo, forma.Valor.Forma, comprobante, parte), ahora),
+                    await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
+                        sql, sesion.EmpresaId, sesion.SucursalId, comprobanteId, EventosFiscales.Registrado, CuerpoRegistrado(comprobanteId, serie, numero, calculo, forma.Valor.Forma, comprobante, parte),
+                        ct), ahora),
                 ct);
             ids.Add(comprobanteId);
         }

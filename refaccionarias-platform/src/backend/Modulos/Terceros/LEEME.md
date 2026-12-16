@@ -36,6 +36,12 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 - Línea base: por empresa (sin `sucursal_id`), en orden clasificación → tercero → rol (natural: tercero y rol) → contacto → dirección → condiciones (natural: tercero) → tipo → unidad → propietario. Solo inserta lo que falta. Totales: `filas.<tabla>` del historial (en el central, tras cargar, solo las filas de esa línea base); por día, vacío.
 - Pruebas: `Pruebas/Integracion/Sincronizacion/Central/{AplicacionDeTercerosPruebas,LineaBaseDeTercerosPruebas}`.
 
+## Cambios hacia las sucursales (IT-668, SPEC-SYN-002 §8.8 y §9.1; `Sincronizacion/CambiosDeTerceros.cs`)
+- Central: `IAplicadorDeEvento` es `CambiosDeTercerosEnElCentral`, que envuelve a `AplicadorDeTerceros` (registrado también como clase). Para `ter.tercero.creado|actualizado`: bloquea el tercero, aplica y, solo si la foto quedó escrita (versión mayor), registra el MISMO tipo, versión y cuerpo para `IRegistroDeCambios.DestinosAsync` (empresa del sobre, sin la de origen ni revocadas), en la transacción de la aplicación. Una foto vieja o repetida no se reenvía.
+- Sucursal: `AplicadorDeCambiosDeTerceros` (`IAplicadorDeCambio`, solo en `RegistrarServicios`). Bloquea el tercero; de otra empresa: `OtraEmpresa`. Local con versión ≥ y misma versión y fechas: nada (idempotente). Local con versión ≥ distinta (edición local, D1): se queda la local y bitácora `ter_tercero`/`cambio_del_central_descartado` (versión local y recibida, cambio y cursor). Si no, escribe con `AplicadorDeTerceros` (Falta detiene y se reintenta, D2) y bitácora `cambio_del_central`. No publica eventos (sin eco).
+- Fuera: unidades, condiciones y crédito como dato del central, saldo y **fusión** (no existe en TER: sin columna ni evento; SPEC-TER-001 la deja para V1).
+- Pruebas: `Central/CambiosDeTercerosPruebas.cs` (dos sucursales de la empresa y una de otra).
+
 ## Importación
 - `PlanificadorDeImportacion` valida y decide sin escribir; `AplicadorDeImportacion` escribe con bitácora y un evento por tercero; `ImportarTerceros` orquesta (inmediata hasta `Plataforma:Terceros:FilasInmediatas`, 5000; más, en cola). El archivo se borra al terminar.
 - La carga real bloquea primero las fichas que resuelve (orden por id). Una llave única tomada a media aplicación revierte toda la carga.

@@ -449,7 +449,8 @@ public sealed partial class ProcesadorDeCola(
         var version = Convert.ToInt32(
             await sql.EscalarAsync("SELECT version FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)),
             System.Globalization.CultureInfo.InvariantCulture);
-        var cuerpo = JsonSerializer.Serialize(new { comprobanteId = e.ComprobanteId, estado, uuid, version }, OpcionesEvento);
+        var cuerpo = await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
+            sql, e.EmpresaId, e.SucursalId, e.ComprobanteId, tipo, JsonSerializer.Serialize(new { comprobanteId = e.ComprobanteId, estado, uuid, version }, OpcionesEvento), ct);
         _ = await eventos.PublicarAsync(new EventoNuevo(e.EmpresaId, e.SucursalId, tipo, EventosFiscales.Version, cuerpo, ahora), ct);
     }
 

@@ -358,8 +358,9 @@ public sealed partial class SolicitarComprobante(
             ["sustituyeA"] = sustitucion?.OriginalId,
         }, ct);
         _ = await eventos.PublicarAsync(
-            new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version, CuerpoRegistrado(comprobanteId, serie, numeroDeFolio, fecha, emisor, receptor, p.UsoCfdi!,
-                forma.Valor, comprobante, [new { documentoId, papel, total = doc.Total }], sustitucion), ahora),
+            new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version, await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
+                sql, sesion.EmpresaId, sesion.SucursalId, comprobanteId, EventosFiscales.Registrado, CuerpoRegistrado(comprobanteId, serie, numeroDeFolio, fecha, emisor, receptor, p.UsoCfdi!,
+                forma.Valor, comprobante, [new { documentoId, papel, total = doc.Total }], sustitucion), ct), ahora),
             ct);
 
         // Carrera con la cancelación de la venta (punto 7, mutación 8): después de insertar y antes de confirmar, se relee el documento.
