@@ -301,7 +301,7 @@ public sealed class PoliticaEnElPortalPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("core.permiso.denegado", Codigo(await Fijar(gerente, new { listaPrecioId = Lista, variacionMaxPct = 1m, version = 1 }, $"?empresaId={EmpresaA}")));
 
         // Con un rol de la empresa sin permisos de precio: la empresa es visible, 403 en las dos.
-        var (sinPermiso, _) = await PersonaAsync(c, "nada.702@ficticia.invalid", "empresa", EmpresaA, "cat.concepto.consultar");
+        var (sinPermiso, _) = await PersonaAsync(c, "nada.702@ficticia.invalid", "empresa", EmpresaA, "cat.producto.consultar");
         Assert.Equal("core.permiso.denegado", Codigo(await sinPermiso.EnviarAsync("GET", Ruta)));
         Assert.Equal("core.permiso.denegado", Codigo(await Fijar(sinPermiso, new { listaPrecioId = Lista, variacionMaxPct = 1m, version = 1 })));
 
