@@ -135,7 +135,8 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
     {
         await using var m = await MontarAsync();
         var e = m.E;
-        Assert.Equal(2, await e.EnSucursalAsync($"SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada'"));
+        // IT-692: registrar también publica; dos PCs = dos registros y dos activaciones.
+        Assert.Equal(4, await e.EnSucursalAsync($"SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada'"));
         Assert.Equal(1, await e.EnCentralAsync(
             $"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(m.Pc.Id)} AND estado = 'activa' AND clave_publica IS NOT NULL AND activada_en IS NOT NULL "
             + $"AND sucursal_id = {Bin(EscenarioDeSesion.SucursalId)} AND empresa_id = {Bin(EscenarioDeSesion.EmpresaId)} AND navegador IS NULL AND sistema IS NULL"));
@@ -391,7 +392,8 @@ public sealed class SesionDeEmergenciaPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(VueltaDelEnlace.Enviada, await e.LatidoAsync());
         _ = await e.EnAlcanceAsync(s => s.GetRequiredService<EjecutarOrdenesDelCentral>().EjecutarAsync(CancellationToken.None));
         Assert.Equal(1, await e.EnSucursalAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(m.Pc.Id)} AND estado = 'revocada'"));
-        Assert.Equal(3, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada'"));
+        // IT-692: dos registros, dos activaciones y la revocación.
+        Assert.Equal(5, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada'"));
         Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
         _ = await e.Central.AplicarAsync(EscenarioDeSesion.SucursalId);
         Assert.Equal(1, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(m.Pc.Id)} AND estado = 'revocada'"));
