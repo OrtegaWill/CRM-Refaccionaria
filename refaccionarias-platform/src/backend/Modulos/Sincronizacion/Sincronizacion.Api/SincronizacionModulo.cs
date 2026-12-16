@@ -77,6 +77,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<PublicarVersion>();
         servicios.AddScoped<ServirVersion>();
         servicios.AddScoped<BajarVersiones>();
+        servicios.AddScoped<ConsultarBorradorDeVersion>(); // Huella y diferencias del borrador para el portal (política de precios E3 y E4; IT-688): solo lee.
 
         // Cambios hacia la sucursal y órdenes del central (SYN-06, IT-584): el central registra, sirve y emite; la sucursal baja, aplica y ejecuta.
         servicios.AddOptions<OpcionesDeCambiosYOrdenes>().Bind(configuracion.GetSection(OpcionesDeCambiosYOrdenes.Seccion));
