@@ -204,6 +204,26 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.Equal(15, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM cat_marca"));
         Assert.True(await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_clave_concepto") >= 600, "productos sin clave del SAT");
     }
+
+    /// <summary>
+    /// IT-718 (criterio 3): accesos de persona, direcciones con CP real, descripciones distintas y sin textos de prueba, cuatro técnicos y contactos de persona.
+    /// Reusa la misma generación de maestros que IT_588 (RC-16 en 0 ya lo comprueba esa prueba).
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT718_3_Los_maestros_no_delatan_datos_de_prueba()
+    {
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_usuario WHERE LOWER(nombre_acceso) LIKE '%demo%'"));
+        Assert.Equal(15, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_usuario"));
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM ter_direccion WHERE codigo_postal = '00000' OR municipio LIKE '%ejemplo%' OR estado LIKE '%ejemplo%'"));
+        Assert.True(await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM ter_direccion") > 0);
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM cat_concepto WHERE descripcion LIKE '%Número de parte%' OR descripcion LIKE '%ficticio%' OR nombre LIKE '%ficticio%'"));
+        var productos = await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM cat_concepto WHERE tipo = 'producto'");
+        Assert.True(productos >= 600);
+        Assert.True(await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(DISTINCT descripcion) FROM cat_concepto WHERE tipo = 'producto'") >= 0.9 * productos);
+        Assert.Equal(productos, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM (SELECT DISTINCT nombre, marca_id FROM cat_concepto WHERE tipo = 'producto') p"));
+        Assert.Equal(4, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM tal_tecnico"));
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM ter_contacto c JOIN ter_tercero t ON t.id = c.tercero_id WHERE t.tipo_persona = 'moral' AND c.nombre = t.nombre"));
+    }
 }
 
 [Collection("GeneradorDemo")]

@@ -21,7 +21,7 @@ public static class MaestrosDeTerceros
         var v = c.Volumen;
         var clasif = new List<Guid>();
         var datos = DatosDeLaDemo.Actual;
-        var nombres = datos.ListaDeTerceros("clientes");
+        var empresas = datos.ListaDeTerceros("clientesMorales");
         foreach (var (clave, nombre) in Clasificaciones)
         {
             clasif.Add((await c.Api.PostAsync("ter.clasificacion." + clave, "/ter/clasificaciones", new { clave, nombre }, c.Admin)).Id);
@@ -39,7 +39,7 @@ public static class MaestrosDeTerceros
                 new
                 {
                     tipoPersona = grupo >= 2 ? "moral" : "fisica",
-                    nombre = nombres[i % nombres.Length] + (i >= nombres.Length ? " " + (i / nombres.Length + 1).ToString(CultureInfo.InvariantCulture) : string.Empty),
+                    nombre = NombreDeCliente(c, i, grupo, empresas),
                     identificadorFiscal = RfcGenerico,
                     clasificacionId = clasif[grupo],
                     roles = RolCliente,
@@ -126,34 +126,67 @@ public static class MaestrosDeTerceros
         c.Contar("ter.clientes_con_datos_fiscales", receptores.Count);
     }
 
-    /// <summary>Un contacto (correo en example.com) y una dirección de entrega inventados.</summary>
+    /// <summary>
+    /// IT-718 (D6): el nombre completo de la persona número <paramref name="n"/>, combinado con la semilla a partir de <c>nombresDePila</c> y <c>apellidos</c>
+    /// (dos apellidos distintos). Una permutación del espacio nombre x apellido x apellido: mientras <paramref name="n"/> sea menor que ese espacio, no se
+    /// repite un nombre completo. Clientes, prospectos y contactos usan rangos distintos de <paramref name="n"/>.
+    /// </summary>
+    public static string NombreDePersona(int n, int semilla)
+    {
+        var t = DatosDeLaDemo.Actual;
+        var pilas = t.ListaDeTerceros("nombresDePila");
+        var apellidos = t.ListaDeTerceros("apellidos");
+        long total = (long)pilas.Length * apellidos.Length * (apellidos.Length - 1);
+        var m = (((long)n * 7919) + ((long)semilla * 104_729)) % total;
+        var pila = (int)(m % pilas.Length);
+        var resto = m / pilas.Length;
+        var primero = (int)(resto % apellidos.Length);
+        var segundo = (primero + 1 + (int)(resto / apellidos.Length)) % apellidos.Length;
+        return $"{pilas[pila]} {apellidos[primero]} {apellidos[segundo]}";
+    }
+
+    /// <summary>Un cliente de mostrador o frecuente es una persona; uno de taller o flotilla, una empresa de la lista (con número si se acaba).</summary>
+    private static string NombreDeCliente(ContextoDeGeneracion c, int i, int grupo, string[] empresas)
+    {
+        if (grupo < 2)
+        {
+            return NombreDePersona(i, c.Opciones.Semilla);
+        }
+
+        var j = (i / 4 * 2) + (grupo - 2);
+        return empresas[j % empresas.Length] + (j >= empresas.Length ? " " + (j / empresas.Length + 1).ToString(CultureInfo.InvariantCulture) : string.Empty);
+    }
+
+    /// <summary>Un contacto (persona inventada, correo en example.com) y una dirección de entrega con una localidad real.</summary>
     private static async Task ContactoYDireccionAsync(ContextoDeGeneracion c, string paso, Guid tercero, int n)
     {
         var t = DatosDeLaDemo.Actual;
-        var contactos = t.ListaDeTerceros("contactos");
+        var puestos = t.ListaDeTerceros("puestos");
+        var localidades = t.Terceros.GetProperty("localidades").EnumerateArray().ToList();
         var calles = t.ListaDeTerceros("calles");
         var colonias = t.ListaDeTerceros("colonias");
-        var nombre = contactos[n % contactos.Length];
+        var nombre = NombreDePersona(1000 + n, c.Opciones.Semilla);
         var correo = new string([.. nombre.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD).Where(ch => ch is >= 'a' and <= 'z' or ' ')]).Replace(' ', '.') + "@example.com";
         await c.Api.PostAsync(paso + ".contacto", $"/ter/terceros/{tercero}/contactos", new
         {
             nombre,
-            puesto = n % 2 == 0 ? "Compras" : "Mantenimiento de flotilla",
+            puesto = puestos[n % puestos.Length],
             telefono = $"0040000{n:D3}",
             correo,
             preferenciaContacto = "telefono",
             esPrincipal = true,
             consentimientoComunicaciones = false,
         }, c.Admin);
+        var localidad = localidades[n % localidades.Count];
         await c.Api.PostAsync(paso + ".direccion", $"/ter/terceros/{tercero}/direcciones", new
         {
             tipo = "entrega",
             calle = calles[n % calles.Length],
             numeroExterior = (100 + (n * 37 % 900)).ToString(CultureInfo.InvariantCulture),
             colonia = colonias[n % colonias.Length],
-            municipio = "Municipio de ejemplo",
-            estado = "Estado de ejemplo",
-            codigoPostal = "00000",
+            municipio = localidad.GetProperty("municipio").GetString(),
+            estado = localidad.GetProperty("estado").GetString(),
+            codigoPostal = localidad.GetProperty("cp").GetString(),
             pais = "MEX",
         }, c.Admin);
         c.Contar("ter.contactos");
