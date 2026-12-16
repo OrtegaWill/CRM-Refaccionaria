@@ -241,7 +241,8 @@ public sealed class VerificadorDePosesion(IRepositorioDispositivos dispositivos,
 
         if (pc.Estado != EstadoDePc.Activa)
         {
-            return ResultadoDePosesion.Rechazado(EmitirDesafio.MotivoDe(pc.Estado), MotivosDeRechazoDePosesion.NoActivo);
+            // La PC existe y no está activa: el rechazo queda atribuido a ella y a su sucursal en el historial (IT-690, D1).
+            return ResultadoDePosesion.Rechazado(EmitirDesafio.MotivoDe(pc.Estado), MotivosDeRechazoDePosesion.NoActivo, new PcConocida(pc.Id, pc.SucursalId));
         }
 
         var clave = ClavePublica.Leer(pc.ClavePublica);
