@@ -207,6 +207,23 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.Equal(2, r.Cuerpo.GetProperty("elementos").GetArrayLength());
             },
             ["GET /sucursales/{id:guid}/estado"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/estado"),
+            ["GET /cat/precios-sucursal"] = async () =>
+            {
+                Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalA}")).Estado);
+                await NoExisteAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalB}");
+                await NoExisteAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalB}&fueraDePolitica=true");
+                await NoExisteAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalA}&empresaId={EmpresaB}");
+            },
+            ["GET /cat/listas-precio"] = async () =>
+            {
+                Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("GET", $"/cat/listas-precio?empresaId={EmpresaA}")).Estado);
+                await NoExisteAsync("GET", $"/cat/listas-precio?empresaId={EmpresaB}");
+            },
+            ["GET /cat/categorias"] = async () =>
+            {
+                Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("GET", $"/cat/categorias?empresaId={EmpresaA}")).Estado);
+                await NoExisteAsync("GET", $"/cat/categorias?empresaId={EmpresaB}");
+            },
             ["GET /revisiones"] = async () =>
             {
                 Assert.DoesNotContain(RevisionB.ToString(), (await a.EnviarAsync("GET", "/revisiones")).Cuerpo.ToString(), StringComparison.Ordinal);
@@ -220,6 +237,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["POST /pcs/{id:guid}/reactivar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reactivar"),
             ["GET /sucursales/{id:guid}/cajas"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/cajas"),
             ["POST /pcs/{id:guid}/reasignar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reasignar", new { cajaId = (string?)null }),
+            ["POST /sucursales/{id:guid}/pcs"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/pcs", new { nombre = "caja-ajena", tipo = "caja" }),
+            ["POST /pcs/{id:guid}/codigo"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/codigo"),
             ["POST /pcs/{id:guid}/renombrar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/renombrar", new { nombre = "Nombre ficticio" }),
             ["GET /ordenes"] = async () =>
             {

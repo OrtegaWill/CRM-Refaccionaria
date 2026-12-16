@@ -291,9 +291,9 @@ public sealed class ReactivarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(HttpStatusCode.OK, (await m.A.EnviarAsync("DELETE", $"/ordenes/{cancelable}")).Estado);
         Assert.Equal(0, await m.E.EnCentralAsync($"SELECT COUNT(*) FROM syn_orden WHERE id = {Bin(cancelable)} AND JSON_CONTAINS_PATH(cuerpo, 'one', '$.resumen')"));
 
-        // La otra llega a la sucursal (sin ejecutor: rechazada fuera_de_lista) y se informa. Mutación 4: la bitácora de la sucursal nunca lo guarda.
+        // La otra llega a la sucursal (IT-693: el ejecutor de altaPc rechaza este cuerpo sin venceEn) y se informa. Mutación 4: la bitácora de la sucursal nunca lo guarda.
         await SincronizarAsync(m);
-        Assert.Equal(("rechazada", "fuera_de_lista"), (
+        Assert.Equal(("rechazada", "cuerpo_no_valido"), (
             await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(alta)}"),
             await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(alta)}")));
         Assert.Equal("rechazada", await m.C.EscalarAsync($"SELECT estado FROM syn_orden WHERE id = {Bin(alta)}"));
