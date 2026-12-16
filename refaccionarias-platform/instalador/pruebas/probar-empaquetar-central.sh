@@ -54,6 +54,14 @@ srv; echo 'Plataforma__Secretos__ArchivoDeLlave=/x' > "$T/srv/c.conf"; armar; re
 srv; echo x > "$T/srv/.env"; armar; rechaza ".env"
 srv; por; echo x > "$T/por/clave.KEY"; armar; rechaza "clave.KEY en el portal"
 
+# AC-3: un enlace simbólico (aunque apunte a una llave) cancela; la exención es solo de lib/comun.sh y lib/cifrado.sh.
+srv; por; printf -- '-----BEGIN RSA %s-----\n' 'PRIVATE KEY' > "$T/llave-fuera.txt"; ln -s "$T/llave-fuera.txt" "$T/srv/llave.pem"; armar; rechaza "enlace simbólico a una llave"
+srv; por; ln -s /etc/hosts "$T/srv/hosts"; armar; rechaza "enlace simbólico cualquiera"
+srv; por; CL="$T/plat/instalador/central/lib"
+printf 'Plataforma__Fiscal__CfdiExpress__Activo=true\n' > "$CL/x.sh"; armar; rechaza "secreto en central/lib/x.sh"; rm -f "$CL/x.sh"
+printf 'Plataforma__Fiscal__CfdiExpress__Activo=true\n' > "$CL/comun.sh.bak"; armar; rechaza "secreto en lib/comun.sh.bak"; rm -f "$CL/comun.sh.bak"
+armar; [ "$RC" -eq 0 ] || { cat "$T/s.txt"; falla "AC-3: sin los secretos plantados debía armarse (rc=$RC)"; }
+
 # AC-4: uso incorrecto sale con 2.
 usa2() {  # descripción, argumentos...
   local d="$1"; shift; RC=0; "$EMP" "$@" > "$T/s.txt" 2>&1 || RC=$?
@@ -67,6 +75,7 @@ usa2 "sin --salida" --version 1 --servidor "$T/srv" --portal "$T/por"
 mkdir -p "$T/por-vacio"; usa2 "portal sin index.html" --version 1 --salida "$T/s2" --servidor "$T/srv" --portal "$T/por-vacio"
 mkdir -p "$T/srv-vacio"; usa2 "servidor sin ejecutable" --version 1 --salida "$T/s2" --servidor "$T/srv-vacio" --portal "$T/por"
 usa2 "opción sin valor" --version
+usa2 "--salida que empieza con -" --version 1 --salida -x --servidor "$T/srv" --portal "$T/por"
 
 # AC-5: la misma entrada da la misma HUELLA.
 armar; [ "$RC" -eq 0 ] || falla "AC-5: la segunda corrida debía salir con 0"

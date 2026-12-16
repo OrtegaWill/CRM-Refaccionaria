@@ -26,6 +26,7 @@ while [ $# -gt 0 ]; do
 done
 [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]*$ ]] || uso "--version es obligatoria y solo admite letras, números, . _ + -"
 [ -n "$salida" ] || uso "Falta --salida"
+[[ "$salida" != -* ]] || uso "--salida no puede empezar con -: $salida"
 [ -z "$servidor" ] || [ -f "$servidor/Plataforma.Anfitrion.Central" ] || uso "El servidor no tiene el ejecutable Plataforma.Anfitrion.Central: $servidor"
 [ -z "$portal" ] || [ -f "$portal/index.html" ] || uso "El portal no tiene index.html: $portal"
 [ -z "$fuente" ] || [ -d "$fuente/database/migrations" ] || uso "--fuente no es una copia de refaccionarias-platform: $fuente"
@@ -78,20 +79,34 @@ find "$raiz" -type f -name '*.sh' -exec chmod 755 {} +
 
 echo "== Análisis de secretos (SPEC-INS-002 §6)"
 hallazgos=0
-# Por nombre: certificados, llaves, entornos y configuración por ambiente.
+# Enlaces simbólicos: find -type f no los ve y cp -a y tar los conservan, así que uno podría apuntar a una llave. Se rechaza todo enlace.
+enlaces="$(find "$raiz" -type l -print)"
+if [ -n "$enlaces" ]; then
+  echo "secreto: el paquete no admite enlaces simbólicos (podrían apuntar a una llave); enlaces:" >&2
+  printf '%s\n' "$enlaces" | sed "s|^$trabajo/||" >&2
+  hallazgos=1
+fi
+# Por nombre: certificados, llaves, entornos y configuración por ambiente. Los .pfx/.p12 binarios con otro nombre no se detectan (límite declarado).
 nombres="$(find "$raiz" -type f \( -iname '*.pem' -o -iname '*.key' -o -iname '*.pfx' -o -iname '*.p12' -o -iname '*.cer' -o -iname '*.env' -o -iname '.env' -o -iname 'appsettings.*.json' \) -print)"
 if [ -n "$nombres" ]; then
   echo "secreto: el paquete llevaría archivos de secretos por su nombre:" >&2
   printf '%s\n' "$nombres" | sed "s|^$trabajo/||" >&2
   hallazgos=1
 fi
-# Por contenido (texto; los binarios no se leen). lib/comun.sh y lib/cifrado.sh son copias sin editar de linux/lib: nombran esas variables
-# para escribir la unidad de systemd y rechazar llaves pegadas, no las contienen con valor.
-contenido="$(find "$raiz" -type f ! -path "$raiz/lib/comun.sh" ! -path "$raiz/lib/cifrado.sh" -print0 \
-  | xargs -0 grep -IlE -e 'PRIVATE KEY' -e 'Plataforma__Fiscal__CfdiExpress__' -e 'Plataforma__Secretos__ArchivoDeLlave' 2> /dev/null || true)"
+# Por contenido (texto; los binarios no se leen). Solo lib/comun.sh y lib/cifrado.sh, copias sin editar de linux/lib, están exentos: nombran esas
+# variables para escribir la unidad de systemd y rechazar llaves pegadas. grep: 0 hallazgo, 1 limpio, 2 o más error de lectura (se cancela).
+contenido=""
+while IFS= read -r -d '' f; do
+  rc=0; grep -Iq -e 'PRIVATE KEY' -e 'Plataforma__Fiscal__CfdiExpress__' -e 'Plataforma__Secretos__ArchivoDeLlave' "$f" 2> /dev/null || rc=$?
+  case "$rc" in
+    0) contenido="$contenido$f"$'\n';;
+    1) ;;
+    *) echo "No se pudo leer $f para buscar secretos (grep rc=$rc)" >&2; exit 1;;
+  esac
+done < <(find "$raiz" -type f ! -path "$raiz/lib/comun.sh" ! -path "$raiz/lib/cifrado.sh" -print0)
 if [ -n "$contenido" ]; then
   echo "secreto: archivos con una llave privada o con variables de secretos (DEC-276):" >&2
-  printf '%s\n' "$contenido" | sed "s|^$trabajo/||" >&2
+  printf '%s' "$contenido" | sed "s|^$trabajo/||" >&2
   hallazgos=1
 fi
 if [ "$hallazgos" = 1 ]; then
