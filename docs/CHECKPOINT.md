@@ -1566,3 +1566,11 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fichas escritas en reserva: IT-710 (accesos obligatorios, espera 530), IT-711 (riel `syn.version.confirmar`, espera IT-709), IT-712 (pruebas de borde, espera 531/533/534/536). Autorización general de compartidos de cierre en `docs/estado.md`.
 - Cuello de botella: la CI de GitHub (17+ PR en cola); no hay agentes de programación activos. Siguiente: fusionar en orden conforme haya verde y actualizar ramas apiladas.
 - Lecciones: registrar los compartidos de cierre desde la ficha; el MySQL de pruebas se llena (reiniciar sin pruebas en curso); programadores no deben importar `@ui/pesados` en el portal.
+
+## 2026-12-16 17:30 · refac3 · estado
+- Fusionados: 526, 528, 530–534, 538, 540, 541, 542, 544, 546 (IT-718), 547 (flujo instalador-central), 548 (IT-721, parpadeo de la bitácora). Gitleaks: 2 huellas de credenciales ficticias del prototipo en `.gitleaksignore`.
+- Decisiones: DEC-287 a DEC-290 (instalador del central, VPS), DEC-291 (RFC y teléfonos generados en la demo), DEC-292 (umbral N3 15 %, historial de accesos 12 meses; falta construir ambos).
+- Abiertos: 543 (IT-710), 545 (IT-713), 536 (IT-694), 549 (IT-720, revisión PASA), 550 (IT-719, ciclo 2 de revisión en curso tras NO PASA por apagado del negativo en `finally`). Frontend 524/525/527/529/535/537/539 esperan sus servidores.
+- Fichas en reserva: IT-711, IT-712, IT-715. Limpiadas 146 carpetas de trabajo de iteraciones fusionadas (89 → 7.6 GB).
+- Instalador: Ortega autorizó generarlo cuando se cumplan las 4 puertas (PC/precios fusionados, CI y secretos de main en verde, demo completa IT-719/720). No generado.
+- CI de GitHub: la cola de backend es el cuello de botella; hubo una falla de infraestructura (20:20–20:30 UTC) que no es de código.

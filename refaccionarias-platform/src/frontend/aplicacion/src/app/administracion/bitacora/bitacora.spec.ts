@@ -31,6 +31,7 @@ const REG = {
 };
 const pag = (datos: object[]) => ({ datos, pagina: 1, tamano: 50, total: datos.length });
 const esBitacora = (r: HttpRequest<unknown>) => r.url === RUTA;
+const USUARIO = '3f2b8c1e-7a4d-4c0a-9e51-0b6d2f8a1c34';
 const PERMISOS = [{ permiso: 'core.bitacora.consultar', limite: null }];
 
 async function montar(permisos = PERMISOS) {
@@ -90,16 +91,55 @@ describe('Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1 y §9)', () => {
     const { ctl, f, el } = await montar();
     ctl.expectOne(esBitacora).flush(pag([]));
     await asentar(f);
-    escribir(el.querySelectorAll('ui-campo input')[0], 'u-9');
+    escribir(el.querySelectorAll('ui-campo input')[0], USUARIO);
     escribir(el.querySelectorAll('ui-campo input')[1], 'core_serie_folio');
     escribir(el.querySelectorAll('ui-campo input')[2], 'serie.crear');
     (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
     await asentar(f);
     const q = ctl.expectOne(esBitacora);
-    expect(q.request.params.get('usuarioId')).toBe('u-9');
+    expect(q.request.params.get('usuarioId')).toBe(USUARIO);
     expect(q.request.params.get('entidad')).toBe('core_serie_folio');
     expect(q.request.params.get('accion')).toBe('serie.crear');
     q.flush(pag([]));
+  });
+
+  it('IT-721 criterio 1: un usuario que no es GUID no llama al servidor y dice cómo corregirlo', async () => {
+    const { ctl, f, el } = await montar();
+    ctl.expectOne(esBitacora).flush(pag([]));
+    await asentar(f);
+    escribir(el.querySelectorAll('ui-campo input')[0], 'Ana');
+    (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
+    await asentar(f);
+    ctl.expectNone(esBitacora);
+    expect(el.querySelector('ui-campo p.error[role="alert"]')?.textContent).toContain(
+      'Escribe el identificador completo del usuario',
+    );
+    expect(el.querySelector('[data-error]')).toBeNull();
+  });
+
+  it('IT-721 criterio 2: un GUID sin resultados deja la pantalla quieta, una sola consulta', async () => {
+    const { ctl, f, el } = await montar();
+    ctl.expectOne(esBitacora).flush(pag([]));
+    await asentar(f);
+    escribir(el.querySelectorAll('ui-campo input')[0], USUARIO);
+    (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
+    await asentar(f);
+    ctl.expectOne(esBitacora).flush(pag([]));
+    await asentar(f);
+    ctl.expectNone(esBitacora);
+  });
+
+  it('IT-721 criterio 3: con un error del servidor y el alto medido cambiando al mostrarse el aviso, no hay segunda consulta', async () => {
+    const { ctl, f, el } = await montar();
+    ctl.expectOne(esBitacora).flush(pag([]));
+    await asentar(f);
+    escribir(el.querySelectorAll('ui-campo input')[0], USUARIO);
+    (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
+    await asentar(f);
+    ctl.expectOne(esBitacora).flush({ error: 'x' }, { status: 400, statusText: 'Bad Request' });
+    await asentar(f);
+    expect(el.querySelector('[data-error]')).not.toBeNull();
+    ctl.expectNone(esBitacora);
   });
 
   it('el detalle muestra la diferencia antes y después', async () => {
