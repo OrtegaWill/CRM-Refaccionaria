@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Plataforma.Herramientas.GeneradorDemo.Validacion;
 using Xunit;
 
 namespace Plataforma.Herramientas.GeneradorDemo.Pruebas;
@@ -6,7 +7,7 @@ namespace Plataforma.Herramientas.GeneradorDemo.Pruebas;
 /// <summary>
 /// IT-718 (D3 a D7): las listas de <c>Datos/*.json</c> sin base de datos. Nombres de persona únicos y fuera de la lista de vetados, localidades con
 /// código postal que existe en el catálogo del SAT, y listas de textos del taller y del catálogo con la variedad que pide la ficha.
-/// Las pruebas de teléfonos y RFC (tarea 6, datos D-TEL y D-RFC de Ortega) se agregan cuando se decidan. Literales propios (L4).
+/// IT-720 (DEC-291): RFC y teléfonos de <see cref="DatosVerosimiles"/>. Literales propios (L4).
 /// </summary>
 public sealed class TextosVerosimilesPruebas
 {
@@ -138,5 +139,81 @@ public sealed class TextosVerosimilesPruebas
             Assert.True(detalles.Count >= 3, p.GetProperty("base").GetString());
             Assert.DoesNotContain(detalles, d => d.Contains("prueba", StringComparison.OrdinalIgnoreCase) || d.Contains("ficticio", StringComparison.OrdinalIgnoreCase) || d.Contains("ejemplo", StringComparison.OrdinalIgnoreCase));
         }
+    }
+
+    private static readonly int[] Semillas = [1, 7, 2026];
+
+    [Fact]
+    public void IT720_RFC_El_digito_verificador_sigue_el_modulo_11_del_SAT()
+    {
+        // El emisor y los receptores de prueba del SAT (Datos/terceros.json) traen dígito válido: validan el algoritmo, de 12 y de 13.
+        var fiscal = DatosDeLaDemo.Actual.Terceros.GetProperty("fiscal");
+        var delSat = fiscal.GetProperty("receptores").EnumerateArray().Select(r => r.GetProperty("rfc").GetString()!).Append(fiscal.GetProperty("emisor").GetProperty("rfc").GetString()!).ToList();
+        Assert.Contains(delSat, r => r.Length == 12);
+        Assert.Contains(delSat, r => r.Length == 13);
+        Assert.All(delSat, r => Assert.True(DatosVerosimiles.TieneDigitoValido(r), r));
+        Assert.All(delSat, r => Assert.False(DatosVerosimiles.TieneDigitoValido(r[..^1] + (r[^1] == '5' ? '6' : '5')), r));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(2026)]
+    public void IT720_RFC_Estructura_valida_digito_incorrecto_y_unicos(int semilla)
+    {
+        var moral = Enumerable.Range(0, 300).Select(n => DatosVerosimiles.Rfc(true, n, semilla)).ToList();
+        var fisica = Enumerable.Range(0, 300).Select(n => DatosVerosimiles.Rfc(false, n, semilla)).ToList();
+        Assert.All(moral, r => Assert.Equal(12, r.Length));
+        Assert.All(fisica, r => Assert.Equal(13, r.Length));
+        Assert.All(moral.Concat(fisica), r =>
+        {
+            Assert.True(DatosVerosimiles.EsEstructuraValida(r), r);
+            Assert.False(DatosVerosimiles.TieneDigitoValido(r), r);
+            Assert.NotEqual("XAXX010101000", r);
+            Assert.DoesNotContain("XAXX", r, StringComparison.Ordinal);
+        });
+        var todos = moral.Concat(fisica).ToList();
+        Assert.Equal(todos.Count, todos.Distinct().Count());
+    }
+
+    [Fact]
+    public void IT720_RFC_Misma_semilla_mismos_valores_y_otra_semilla_otros()
+    {
+        Assert.Equal(DatosVerosimiles.Rfc(true, 12, 7), DatosVerosimiles.Rfc(true, 12, 7));
+        Assert.Equal(DatosVerosimiles.Telefono(12, 7), DatosVerosimiles.Telefono(12, 7));
+        Assert.NotEqual(DatosVerosimiles.Rfc(true, 12, 7), DatosVerosimiles.Rfc(true, 12, 8));
+        Assert.NotEqual(DatosVerosimiles.Telefono(12, 7), DatosVerosimiles.Telefono(12, 8));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(2026)]
+    public void IT720_TEL_Diez_digitos_local_que_empieza_en_cero_sin_cinco_ceros_y_unicos(int semilla)
+    {
+        var telefonos = Enumerable.Range(0, 1500).Select(n => DatosVerosimiles.Telefono(n, semilla)).ToList();
+        Assert.All(telefonos, t =>
+        {
+            Assert.Matches("^[0-9]{10}$", t);
+            Assert.Equal('0', t[3]);
+            Assert.False(t.StartsWith("0000", StringComparison.Ordinal), t);
+            Assert.DoesNotContain("00000", t, StringComparison.Ordinal);
+            Assert.DoesNotMatch(ReglasDeConsistencia.PatronDeTelefonoDeCeros, t);
+        });
+        Assert.Equal(telefonos.Count, telefonos.Distinct().Count());
+    }
+
+    [Fact]
+    public void IT720_RC16_Delatan_el_generico_y_el_digito_valido_pero_no_el_incorrecto_ni_los_del_sat()
+    {
+        var delSat = new HashSet<string> { "AAA010101AAA" };
+        var valido = "AAA010101AA" + DatosVerosimiles.DigitoVerificador("AAA010101AA");
+        Assert.True(DatosVerosimiles.TieneDigitoValido(valido));
+        var incorrecto = DatosVerosimiles.Rfc(true, 3, 1);
+        Assert.Equal(0, DatosVerosimiles.CuantosDelatan([incorrecto, DatosVerosimiles.Rfc(false, 3, 1)], delSat));
+        Assert.Equal(1, DatosVerosimiles.CuantosDelatan([incorrecto, "XAXX010101000"], delSat));
+        Assert.Equal(1, DatosVerosimiles.CuantosDelatan([incorrecto, valido], delSat));
+        Assert.Equal(0, DatosVerosimiles.CuantosDelatan([valido], new HashSet<string> { valido }));
+        Assert.True(Validador.TelefonosVerosimiles);
     }
 }
