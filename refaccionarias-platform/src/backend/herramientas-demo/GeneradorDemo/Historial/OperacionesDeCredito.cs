@@ -7,7 +7,8 @@ namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 /// <summary>
 /// IT-719 (DEC-270): crédito y saldos a favor de clientes, solo por rutas reales. Día 0: carga de saldos iniciales (CSV de la plantilla, simulada y
 /// aplicada) y reversa de una partida. Días 1 a 5 y cada nueve días desde el 4: el cliente abona una venta a crédito y la devuelve (VEN → FIN: abonos a
-/// saldo a favor), y ese saldo se aplica a una venta nueva a crédito del mismo cliente (el importe nunca pasa del saldo, BR-FIN, AC-DEMO-03).
+/// saldo a favor. PENDIENTE: aplicar ese saldo (<c>aplicar-saldo-favor</c> exige un documento con saldo por pagar en VEN: una venta a crédito no lo tiene; sirve el
+/// documento del taller al cierre técnico, tarea 5 tras IT-718).
 /// </summary>
 public static class OperacionesDeCredito
 {
@@ -97,7 +98,7 @@ public static class OperacionesDeCredito
             DatosDePantallas.Actual.Texto("credito.motivos.reversaSaldoInicial"));
     }
 
-    /// <summary>El cliente de la venta a crédito del día la abona completa por caja, la devuelve a saldo a favor y aplica ese saldo a una venta nueva a crédito.</summary>
+    /// <summary>El cliente de la venta a crédito del día la abona completa por caja y la devuelve: lo abonado pasa a saldo a favor.</summary>
     private static async Task SaldoFavorDeClienteAsync(Jornada j)
     {
         var e = j.E;
@@ -122,10 +123,6 @@ public static class OperacionesDeCredito
         }
 
         j.C.Contar("historial.abonos_devueltos");
-        var s2Paso = $"his.{j.Dia:D3}.v090";
-        await OperacionesDeCaja.VenderAsync(j, c1, s2Paso, cliente);
-        var s2 = j.Ventas.FirstOrDefault(v => v.DocumentoId == j.Id(s2Paso));
-        j.C.Contar("historial.saldos_favor_aplicados");
         if (!j.Actuar)
         {
             return;
@@ -170,15 +167,5 @@ public static class OperacionesDeCredito
             autorizacionIds = ids,
             version,
         }, DatosDeLaDemo.Actual.Texto("textos.devolucion"));
-
-        if (s2 is null)
-        {
-            return;
-        }
-
-        var documento = await Personal.GetAsync(j.C, admin, paso + ".s2", $"/ven/documentos/{s2.DocumentoId}");
-        var pendiente = Historia.Numero(documento.Cuerpo, "saldoPorPagar") is var p && p > 0m ? p : Historia.Numero(documento.Cuerpo, "total");
-        var aplicar = Math.Min(importe, pendiente);
-        await Personal.PostAsync(j.C, admin, paso + ".aplicar", $"/ven/documentos/{s2.DocumentoId}/aplicar-saldo-favor", new { aplicacionId = j.Id(paso + ".aplicar"), importe = aplicar, version = documento.Cuerpo!.Value.Version() });
     }
 }
