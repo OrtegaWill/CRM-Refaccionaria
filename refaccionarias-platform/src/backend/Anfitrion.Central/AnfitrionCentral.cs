@@ -145,6 +145,7 @@ public static class AnfitrionCentral
         RutasDelPortalDeSincronizacion.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         RutasDeCredencialDeEmergenciaDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         RutasDeAltasUrgentesDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
+        RutasDeLecturasDePreciosDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
 
         // Sesión de emergencia de las PCs (SPEC-SYN-005 §5; IT-650): sin sesión, solo aquí. SYN emite el desafío y CORE abre la sesión con la credencial central.
         var emergencia = aplicacion.MapGroup(RutasDeEmergenciaCentral.RutaBase);
