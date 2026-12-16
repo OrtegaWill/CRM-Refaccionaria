@@ -31,6 +31,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0021_entrega_de_orden:4e6df6323dbd",
         "0022_conciliacion_de_emergencia:d87f1699700b",
         "0024_version_en_espera:aee9db772ba2",
+        "0025_orden_emitida_en:b751406966b9",
     ],
     EscriturasSinIdempotencia:
     [
