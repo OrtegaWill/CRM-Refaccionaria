@@ -391,6 +391,12 @@ public sealed class HistorialDeAccesosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync("core_acceso_de_sucursal"));
         Assert.Equal(1, await e.ContarAsync("core_acceso_de_sucursal", $"id = UUID_TO_BIN('{id}') AND resultado = 'rechazada' AND motivo = 'credenciales' AND usuario_id IS NULL"));
 
+        // La llave única por id de evento está en el esquema, no solo en el código.
+        Assert.Equal(1, await e.ContarAsync(
+            "information_schema.KEY_COLUMN_USAGE",
+            "TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'core_acceso_de_sucursal' AND CONSTRAINT_NAME = 'PRIMARY' AND COLUMN_NAME = 'id'"));
+        Assert.Equal(1, await e.ContarAsync("information_schema.KEY_COLUMN_USAGE", "TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'core_acceso_de_sucursal' AND CONSTRAINT_NAME = 'PRIMARY'"));
+
         var ajenas = await AplicarAsync(
             e,
             Sobre(Guid.CreateVersion7(), e.Reloj.Ahora, sucursalDelCuerpo: EscenarioDeSesion.OtraSucursalId),
