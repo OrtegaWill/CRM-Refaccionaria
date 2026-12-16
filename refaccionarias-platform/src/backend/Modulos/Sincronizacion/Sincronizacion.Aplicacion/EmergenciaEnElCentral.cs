@@ -235,3 +235,77 @@ public sealed class ConsultarEmergencias(IConexionOperacion operacion)
         return fila is null ? Resultado.Fallo<DetalleDeEmergenciaDto>(ErroresSincronizacion.NoExiste("Emergencia")) : Resultado.Correcto(fila);
     }
 }
+
+/// <summary>El resultado de pedir el cierre: la emergencia queda (o ya estaba) en <c>conciliando</c>, con quien pidió el cierre.</summary>
+public sealed record CierreDeEmergenciaDto(Guid Id, Guid SucursalId, string Estado, Guid? CerradaPor);
+
+/// <summary>
+/// En el central: el portal pide el cierre de una emergencia (propuesta de enmienda a SPEC-SYN-005 §5 bis; ADR-015 punto 9; IT-679b). En UNA transacción y
+/// con la fila de <c>syn_emergencia</c> bloqueada (<c>FOR UPDATE</c>): <c>emergencia</c> → <c>conciliando</c>, <c>cerrada_por</c> = el usuario del portal
+/// (con él se firma después la orden <c>reanudarVenta</c>) y bitácora <c>emergencia</c>/<c>pedirCierre</c> <c>{ estadoAnterior, motivo }</c>. Idempotente por
+/// estado: ya en <c>conciliando</c>, el mismo resultado sin otra transición ni otra bitácora (también dos a la vez: el bloqueo los ordena). Desde otro estado,
+/// 409 <c>syn.emergencia.transicion_invalida</c>. La emergencia se busca por la organización, la empresa y la sucursal que la ruta ya cruzó con el alcance:
+/// otra no existe (404). <c>cerrada_en</c> y <c>resultado_verificacion</c> son del paso 5 de la conciliación, no de aquí.
+/// </summary>
+public sealed class PedirCierreDeEmergencia(IConexionOperacion operacion, IReloj reloj)
+{
+    /// <summary>Código nuevo (IT-679b). Vive aquí mientras <c>ErroresSincronizacion.cs</c> está reservado a otra ficha (IT-684); después se muda allá.</summary>
+    public const string CodigoTransicionInvalida = "syn.emergencia.transicion_invalida";
+
+    public static ErrorRegla TransicionInvalida(string estado) =>
+        new(CodigoTransicionInvalida, $"La emergencia está en «{estado}»; solo una en «emergencia» puede pasar a «conciliando».");
+
+    public async Task<Resultado<CierreDeEmergenciaDto>> EjecutarAsync(
+        SesionDelPortal sesion, Guid sucursalId, Guid emergenciaId, string? motivo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var texto = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        if (texto is { Length: > 500 })
+        {
+            return Resultado.Fallo<CierreDeEmergenciaDto>(ErroresSincronizacion.DatosInvalidos([new DetalleError("motivo", "Es opcional, de hasta 500 caracteres.")]));
+        }
+
+        return await operacion.EjecutarAsync(ct => PedirAsync(sesion, sucursalId, emergenciaId, texto, ct), cancelacion);
+    }
+
+    private async Task<Resultado<CierreDeEmergenciaDto>> PedirAsync(SesionDelPortal sesion, Guid sucursalId, Guid emergenciaId, string? motivo, CancellationToken ct)
+    {
+        var sql = new ComandosSql(operacion);
+        var filas = await sql.ListarAsync(
+            "SELECT estado, cerrada_por FROM syn_emergencia WHERE id = @id AND empresa_id = @e AND organizacion_id = @o AND sucursal_id = @s FOR UPDATE",
+            l => (Estado: l.GetString(0), CerradaPor: ComandosSql.GuidONulo(l, 1)), ct,
+            ("@id", emergenciaId), ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalId));
+        if (filas.Count == 0)
+        {
+            return Resultado.Fallo<CierreDeEmergenciaDto>(ErroresSincronizacion.NoExiste("Emergencia"));
+        }
+
+        var (estado, cerradaPor) = filas[0];
+        if (estado == EstadosDeEmergencia.Conciliando)
+        {
+            return Resultado.Correcto(new CierreDeEmergenciaDto(emergenciaId, sucursalId, estado, cerradaPor));
+        }
+
+        if (estado != EstadosDeEmergencia.Emergencia)
+        {
+            return Resultado.Fallo<CierreDeEmergenciaDto>(TransicionInvalida(estado));
+        }
+
+        var ahora = reloj.Ahora;
+        _ = await sql.EjecutarAsync(
+            "UPDATE syn_emergencia SET estado = 'conciliando', cerrada_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e",
+            ct, ("@u", sesion.UsuarioId), ("@id", emergenciaId), ("@e", sesion.EmpresaId));
+        await EscritorDeBitacora.EscribirAsync(
+            operacion, AbrirEmergencia.EntidadDeBitacora, emergenciaId, "pedirCierre",
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = estado }),
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?>
+            {
+                ["estadoAnterior"] = estado,
+                ["estado"] = EstadosDeEmergencia.Conciliando,
+                ["motivo"] = motivo,
+                ["cerradaPor"] = sesion.UsuarioId,
+            }),
+            sesion.UsuarioId, null, null, ct, sesion.EmpresaId, sucursalId, ahora);
+        return Resultado.Correcto(new CierreDeEmergenciaDto(emergenciaId, sucursalId, EstadosDeEmergencia.Conciliando, sesion.UsuarioId));
+    }
+}
