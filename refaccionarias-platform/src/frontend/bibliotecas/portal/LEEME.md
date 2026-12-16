@@ -11,19 +11,19 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 
 ## Rutas (`rutasDelPortal`, relativas a donde se monte)
 
-| Ruta             | Pantalla                                                                       | Nivel           |
-| ---------------- | ------------------------------------------------------------------------------ | --------------- |
-| `entrar`         | Correo y contraseña                                                            | sin sesión      |
-| `invitacion`     | Código, nombre y contraseña; muestra una vez secreto y enlace `otpauth`        | sin sesión      |
-| `segundo-factor` | Código de la aplicación o de recuperación                                      | solo contraseña |
-| `sesiones`       | Mis sesiones: ver y cerrar las otras                                           | completa        |
-| `codigos`        | Códigos de recuperación nuevos, una vez                                        | completa        |
-| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                       | completa        |
-| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace        | completa        |
-| `invitar`        | Invitar administrador; el código se muestra una vez                            | completa        |
-| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)            | completa        |
-| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar) y órdenes (filtrar, cancelar)         | completa        |
-| `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales | completa        |
+| Ruta             | Pantalla                                                                               | Nivel           |
+| ---------------- | -------------------------------------------------------------------------------------- | --------------- |
+| `entrar`         | Correo y contraseña                                                                    | sin sesión      |
+| `invitacion`     | Código, nombre y contraseña; muestra una vez secreto y enlace `otpauth`                | sin sesión      |
+| `segundo-factor` | Código de la aplicación o de recuperación                                              | solo contraseña |
+| `sesiones`       | Mis sesiones: ver y cerrar las otras                                                   | completa        |
+| `codigos`        | Códigos de recuperación nuevos, una vez                                                | completa        |
+| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                               | completa        |
+| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace                | completa        |
+| `invitar`        | Invitar administrador; el código se muestra una vez                                    | completa        |
+| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                    | completa        |
+| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar, renombrar, reactivar, asignar caja) y órdenes | completa        |
+| `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales         | completa        |
 
 `guardiaDelPortal(nivel)`: con otro nivel redirige a la hermana que corresponde (con solo la contraseña nunca se ve una
 pantalla de sesión completa).
@@ -86,3 +86,20 @@ estado, venceEn }`): se avisa «pendiente de que la sucursal se conecte»; `GET 
   contraseña solo vive en el diálogo; el resumen nunca se pinta. Sin ruta de usuarios en el portal: el alta de otro
   usuario pide su identificador.
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.
+
+## Administración de PCs, F1 (IT-696)
+
+`AdministracionDePcsServicio` (`administracion-de-pcs.servicio.ts`, tipos en `administracion-de-pcs.tipos.ts`):
+`GET /sucursales/{id}/cajas` → `{ elementos: [{ id, clave, nombre, dispositivoId|null, activa, turnoAbierto }] }`;
+`POST /pcs/{id}/renombrar` `{ nombre }`, `…/reactivar` `{}` (segundo factor por el interceptor) y `…/reasignar`
+`{ cajaId|null }` → 202 `OrdenEmitida`. Sin `Idempotency-Key`. La pantalla `acciones-de-pc.ts` (`app-portal-acciones-de-pc`,
+entradas `pc` y `cajas`, salida `hecho`) ofrece cada acción solo en su estado: renombrar (pendiente, activa, suspendida),
+reactivar (suspendida) y asignar caja (activa). Trampas:
+
+- `reasignar` manda siempre `cajaId` (`null` = sin caja); nunca se omite.
+- Solo se ofrecen cajas activas, sin turno abierto y libres (o ya de esa PC). Con turno abierto en su caja actual, el botón
+  queda `aria-disabled` y el motivo va en texto.
+- Los errores se deciden por `codigo`, nunca por estado HTTP; `syn.datos_invalidos` y `syn.dispositivo.nombre_repetido`
+  se quedan en el campo `nombre` del diálogo. Red o 5xx dicen «No se confirmó si se hizo». Cada 202 avisa pendiente y relee
+  PCs, cajas y órdenes. Si no se repite el segundo factor al reactivar: «No se reactivó la PC…».
+- El diálogo es en línea (`role="dialog"`/`alertdialog`, foco atrapado, Esc), no `@ui/superposicion`.

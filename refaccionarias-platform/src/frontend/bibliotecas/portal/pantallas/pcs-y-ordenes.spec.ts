@@ -104,6 +104,7 @@ type Montaje = Awaited<ReturnType<typeof montar>>;
 async function conSucursal(
   pcs = [pc('pc-1', 'Caja uno'), pc('pc-2', 'Caja dos')],
   lista = [orden('o-1')],
+  cajas: object[] = [],
 ): Promise<Montaje> {
   const m = await montar();
   m.ctl
@@ -113,14 +114,21 @@ async function conSucursal(
   await m.listo();
   await m.elegir('portal-pcs-sucursal', 'suc-1');
   m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: pcs });
+  m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: cajas });
   m.ordenes().flush({ elementos: lista });
   await m.listo();
   return m;
 }
 
 /** Relectura tras una acción: PCs y órdenes. */
-function releer(m: Montaje, pcs = [pc('pc-1', 'Caja uno')], lista = [orden('o-1')]) {
+function releer(
+  m: Montaje,
+  pcs = [pc('pc-1', 'Caja uno')],
+  lista = [orden('o-1')],
+  cajas: object[] = [],
+) {
   m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: pcs });
+  m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: cajas });
   m.ordenes().flush({ elementos: lista });
 }
 
@@ -140,6 +148,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
       'Nombre',
       'Tipo',
       'Estado',
+      'Caja',
       'Activación',
       'Acciones',
       'Tipo',
@@ -176,6 +185,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     expect(m.raiz().querySelector('[data-sin-ordenes]')).not.toBeNull();
     await m.elegir('portal-pcs-sucursal', 'suc-1');
     m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: [] });
+    m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: [] });
     m.ordenes().flush({ elementos: [] });
     await m.listo();
     expect(m.raiz().querySelector('[data-sin-pcs]')).not.toBeNull();
@@ -325,6 +335,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
         { codigo: 'core.permiso.denegado', mensaje: 'x' },
         { status: 403, statusText: 'Forbidden' },
       );
+    m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: [] });
     m.ordenes().flush({ elementos: [orden('o-1')] });
     await m.listo();
     expect(m.raiz().querySelector('[data-error-pcs]')?.textContent).toContain(
@@ -346,6 +357,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     await m.listo();
     await m.elegir('portal-pcs-sucursal', 'suc-2');
     m.ctl.expectOne(`${P}/sucursales/suc-2/pcs`).flush({ elementos: [] });
+    m.ctl.expectOne(`${P}/sucursales/suc-2/cajas`).flush({ elementos: [] });
     const porSucursal = m.ordenes();
     expect(porSucursal.request.params.get('sucursalId')).toBe('suc-2');
     porSucursal.flush({ elementos: [] });
