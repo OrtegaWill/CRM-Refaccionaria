@@ -94,6 +94,9 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IMotivos, ConsultaDeMotivos>();
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeCore>();
         servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeCore>();
+        // Historial de accesos de PC en el central (IT-690): aplica core.sesion.registrada en core_acceso_de_sucursal y lo consulta.
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeAccesosDeSucursal>();
+        servicios.AddScoped<IAccesosDeSucursal, ConsultaDeAccesosDeSucursal>();
         servicios.AddScoped<IFormasDePago, ConsultaDeFormasDePago>();
         servicios.AddScoped<IConsultaDeHistorial, ConsultaDeHistorial>();
         servicios.AddScoped<ConsultarBitacora>();

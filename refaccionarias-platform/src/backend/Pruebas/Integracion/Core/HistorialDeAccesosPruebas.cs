@@ -346,6 +346,32 @@ public sealed class HistorialDeAccesosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(0, await e.ContarAsync(Eventos, DelTipo));
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task IT690_cambiar_y_restablecer_la_contrasena_publican_el_cierre_de_cada_sesion_que_cierran()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var ana = await e.CrearUsuarioAsync("ana");
+        var propia = await e.IniciarCorrectamenteAsync("ana");
+        var otra = await e.IniciarCorrectamenteAsync("ana");
+
+        var cambio = await e.CambiarContrasenaAsync(ana.Id, propia.SesionId, EscenarioDeSesion.Contrasena, "otra-contrasena-ficticia-456");
+        Assert.Equal(ResultadoDeCambioDeContrasena.Cambiada, cambio.Valor);
+        var cuerpos = await CuerposAsync(e);
+        Assert.Equal(3, cuerpos.Count);
+        Assert.Equal(otra.SesionId, cuerpos[2].GetProperty("sesionId").GetGuid());
+        Assert.Equal("cerrada", cuerpos[2].GetProperty("resultado").GetString());
+        Assert.Equal("contrasena_cambiada", cuerpos[2].GetProperty("motivo").GetString());
+
+        var restablecida = await e.EnOperacionAsync(s => s.GetRequiredService<RestablecerContrasena>()
+            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, ana.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        Assert.True(restablecida.EsCorrecto, restablecida.Error?.Mensaje);
+        cuerpos = await CuerposAsync(e);
+        Assert.Equal(4, cuerpos.Count);
+        Assert.Equal(propia.SesionId, cuerpos[3].GetProperty("sesionId").GetGuid());
+        Assert.Equal("contrasena_restablecida", cuerpos[3].GetProperty("motivo").GetString());
+        Assert.Equal(await e.ContarAsync("core_sesion", "estado = 'cerrada'"), await e.ContarAsync(Eventos, DelTipo + " AND JSON_EXTRACT(cuerpo, '$.resultado') = 'cerrada'"));
+    }
+
     // ---- en el central ----
 
     private static readonly Guid Pc = Guid.Parse("00000000-0000-7000-8000-00000000f0e1");
@@ -358,7 +384,7 @@ public sealed class HistorialDeAccesosPruebas(MySqlDesechable mysql) : PruebaDeI
     private static Task<List<ResultadoDeAplicacion>> AplicarAsync(EscenarioDeSesion e, params SobreDeEvento[] sobres) =>
         e.EnOperacionAsync(async s =>
         {
-            var aplicador = ActivatorUtilities.CreateInstance<AplicadorDeAccesosDeSucursal>(s);
+            var aplicador = s.GetServices<IAplicadorDeEvento>().OfType<AplicadorDeAccesosDeSucursal>().Single();
             var resultados = new List<ResultadoDeAplicacion>();
             _ = await s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
                 async ct =>
@@ -375,7 +401,7 @@ public sealed class HistorialDeAccesosPruebas(MySqlDesechable mysql) : PruebaDeI
         });
 
     private static Task<IReadOnlyList<AccesoDePc>> ListarAsync(EscenarioDeSesion e, Guid empresa, CursorDeAccesos? antesDe, int tamano) =>
-        e.EnOperacionAsync(s => ActivatorUtilities.CreateInstance<ConsultaDeAccesosDeSucursal>(s)
+        e.EnOperacionAsync(s => s.GetRequiredService<IAccesosDeSucursal>()
             .ListarDePcAsync(empresa, EscenarioDeSesion.SucursalId, Pc, antesDe, tamano, CancellationToken.None));
 
     [Fact(Timeout = 120_000)]
