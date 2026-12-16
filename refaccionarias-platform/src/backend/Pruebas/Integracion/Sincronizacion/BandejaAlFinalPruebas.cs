@@ -97,6 +97,15 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         return filas;
     }
 
+    /// <summary>
+    /// La última secuencia ya usada en la sucursal de la sesión: el inicio de sesión publica <c>core.sesion.registrada</c> (IT-690), así que la primera operación de la prueba
+    /// no empieza en 1. Las secuencias que la prueba espera se cuentan desde aquí.
+    /// </summary>
+    private static Task<long> SecuenciaDespuesDelInicioAsync(EscenarioDeSesion e) =>
+        e.ConsultarEscalarAsync<long>($"SELECT COALESCE(MAX(secuencia), 0) FROM syn_bandeja_salida WHERE sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')");
+
+    private const string SinEventosDeSesion = "tipo <> 'core.sesion.registrada'";
+
     /// <summary>La secuencia de cada sucursal va de 1 al valor de su contador, sin huecos ni repetidos.</summary>
     private static async Task AssertSecuenciaSinHuecosAsync(EscenarioDeSesion e)
     {
@@ -203,18 +212,19 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
     {
         using var e = await EscenarioAsync();
         var admin = await e.AdminAsync();
+        var inicio = await SecuenciaDespuesDelInicioAsync(e);
 
         Assert.Equal(HttpStatusCode.Created, (await VentaAsync(e, admin, "/api/v1/pruebab/muchos-eventos", new { cuantos = 120 }, "m-1")).Estado);
         Assert.Equal(HttpStatusCode.Created, (await VentaAsync(e, admin, "/api/v1/pruebab/muchos-eventos", new { cuantos = 7, otraSucursal = true }, "m-2")).Estado);
 
-        var filas = (await FilasAsync(e, "SELECT BIN_TO_UUID(sucursal_id), secuencia, CAST(JSON_EXTRACT(cuerpo, '$.n') AS SIGNED), BIN_TO_UUID(operacion_id) FROM syn_bandeja_salida ORDER BY sucursal_id, secuencia"))
+        var filas = (await FilasAsync(e, $"SELECT BIN_TO_UUID(sucursal_id), secuencia, CAST(JSON_EXTRACT(cuerpo, '$.n') AS SIGNED), BIN_TO_UUID(operacion_id) FROM syn_bandeja_salida WHERE {SinEventosDeSesion} ORDER BY sucursal_id, secuencia"))
             .Select(f => (Sucursal: Guid.Parse((string)f[0]), Secuencia: Convert.ToInt64(f[1], System.Globalization.CultureInfo.InvariantCulture), N: Convert.ToInt32(f[2], System.Globalization.CultureInfo.InvariantCulture), Operacion: (string)f[3]))
             .ToList();
         var propia = filas.Where(f => f.Sucursal == EscenarioDeSesion.SucursalId).ToList();
         var otra = filas.Where(f => f.Sucursal == EscenarioDeSesion.OtraSucursalId).ToList();
 
         // Primera operación: 120 eventos (más de un lote de inserción), en orden. Segunda: los pares aquí y los impares en la otra sucursal, cada una en su orden.
-        Assert.Equal(Enumerable.Range(1, 123).Select(n => (long)n), propia.Select(f => f.Secuencia));
+        Assert.Equal(Enumerable.Range(1, 123).Select(n => inicio + n), propia.Select(f => f.Secuencia));
         Assert.Equal([.. Enumerable.Range(1, 120), 2, 4, 6], propia.Select(f => f.N));
         Assert.Equal([1L, 2L, 3L, 4L], otra.Select(f => f.Secuencia));
         Assert.Equal([1, 3, 5, 7], otra.Select(f => f.N));
@@ -427,29 +437,32 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
     {
         using var e = await EscenarioAsync();
         var admin = await e.AdminAsync();
+        // El inicio de sesión ya publicó sus eventos (IT-690): quedan pendientes, con las secuencias hasta «b», y la purga no debe tocarlos.
+        var b = await SecuenciaDespuesDelInicioAsync(e);
         Assert.Equal(HttpStatusCode.Created, (await VentaAsync(e, admin, "/api/v1/pruebab/muchos-eventos", new { cuantos = 4 }, "purga-1")).Estado);
 
-        // 1: enviado hace mucho. 2: pendiente y muy viejo. 3: ocurrió hace mucho pero se envió hoy (los días cuentan desde el envío). 4: la secuencia más alta, enviada hace mucho.
-        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = 1");
-        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 400 DAY WHERE secuencia = 2");
-        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3), ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 200 DAY WHERE secuencia = 3");
-        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = 4");
-        // IT-411: solo se purga lo que el central ya confirmó (secuencia <= purgable_hasta). Se confirma hasta la 4: el pendiente (2) sigue sin borrarse por viejo que sea.
+        // b+1: enviado hace mucho. b+2: pendiente y muy viejo. b+3: ocurrió hace mucho pero se envió hoy (los días cuentan desde el envío). b+4: la secuencia más alta, enviada hace mucho.
+        await e.EjecutarAsync($"UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = {b + 1}");
+        await e.EjecutarAsync($"UPDATE syn_bandeja_salida SET ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 400 DAY WHERE secuencia = {b + 2}");
+        await e.EjecutarAsync($"UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3), ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 200 DAY WHERE secuencia = {b + 3}");
+        await e.EjecutarAsync($"UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = {b + 4}");
+        // IT-411: solo se purga lo que el central ya confirmó (secuencia <= purgable_hasta). Se confirma hasta b+4: el pendiente (b+2) sigue sin borrarse por viejo que sea.
         await e.EjecutarAsync(
             "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, purgable_hasta, creado_en, actualizado_en) "
             + $"VALUES (UUID_TO_BIN(UUID()), 'https://central.prueba.invalid', UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), "
-            + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'adoptar', UNHEX(SHA2('prueba', 256)), 1, 'enlazado', 4, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+            + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'adoptar', UNHEX(SHA2('prueba', 256)), 1, 'enlazado', {b + 4}, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
         e.Reloj.Ahora = DateTimeOffset.UtcNow;
 
         var borrados = await e.EnOperacionAsync(s => s.GetRequiredService<PurgarBandejaDeSalida>().EjecutarAsync(CancellationToken.None));
 
         Assert.Equal(2, borrados);
-        Assert.Equal([2L, 3L], (await FilasAsync(e, "SELECT secuencia FROM syn_bandeja_salida ORDER BY secuencia")).Select(f => Convert.ToInt64(f[0], System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal([b + 2, b + 3], (await FilasAsync(e, $"SELECT secuencia FROM syn_bandeja_salida WHERE {SinEventosDeSesion} ORDER BY secuencia")).Select(f => Convert.ToInt64(f[0], System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(b, await e.ContarAsync("syn_bandeja_salida", $"secuencia <= {b}"));
 
-        // La secuencia no se reinicia ni se calcula con lo que queda: tras purgar la más alta, la siguiente es la 5 y no la 4.
+        // La secuencia no se reinicia ni se calcula con lo que queda: tras purgar la más alta, la siguiente es b+5 y no b+4.
         Assert.Equal(HttpStatusCode.Created, (await VentaAsync(e, admin, "/api/v1/pruebab/muchos-eventos", new { cuantos = 1 }, "purga-2")).Estado);
-        Assert.Equal(5, await e.ConsultarEscalarAsync<long>("SELECT MAX(secuencia) FROM syn_bandeja_salida"));
-        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "secuencia = 5"));
+        Assert.Equal(b + 5, await e.ConsultarEscalarAsync<long>("SELECT MAX(secuencia) FROM syn_bandeja_salida"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", $"secuencia = {b + 5}"));
     }
 
     /// <summary>
