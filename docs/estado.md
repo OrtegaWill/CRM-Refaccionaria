@@ -403,3 +403,15 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-692: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Sincronizacion/Central/ReenvioDePcsPruebas.cs (IT647_1: registrar ahora publica `syn.pc.actualizada`) y otras pruebas que afirmen cero eventos de una PC recién registrada.
 
 - IT-693: reserva ampliada por el coordinador (DEC-265), registro formal: Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (línea de la migración syn/0026). Con esto la revisión de IT-693 queda en PASA.
+
+- IT-692: reserva ampliada (registro formal): también Pruebas/Integracion/Sincronizacion/Central/SesionDeEmergenciaPruebas.cs (IT609_1 e IT609_5 cuentan ahora los eventos `syn.pc.actualizada` de registrar).
+
+- IT-704: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/RolesDeOrigenPruebas.cs y Pruebas/Integracion/Transversales/RolesDeOrigenPruebas.cs (excepción de `syn.version.confirmar`, AC_IT053_4) y EXP/02-requirements/permisos.md (fila `syn.version.confirmar`: Administrador de empresa y Gerente de sucursal, DEC-286; AC_IT053_5).
+
+- IT-695: reserva ampliada por el coordinador (DEC-265): Modulos/Sincronizacion/Sincronizacion.Contratos/TablasDeSincronizacion.cs (declarar `syn_pc_rechazo` y `syn_pc_rechazo_recibido`) y Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (huella de syn/0027). Editarlos al final, tras `git fetch && git merge origin/main`.
+
+- IT-695: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Sincronizacion/EsquemaSincronizacionPruebas.cs (dos literales en orden alfabético: `syn_pc_rechazo`, `syn_pc_rechazo_recibido`; líneas 89 y 148). Editar al final tras `git merge origin/main` (IT-691/693/701/704 también agregan sus tablas).
+
+- IT-709: reserva ampliada por el coordinador (DEC-265): aplicacion/src/app/administracion/administracion.spec.ts (agregar `'versiones-en-espera'` después de `'licencia'` en la lista de rutas hijas).
+
+- **Compartidos de cierre, autorizados para toda la cadena de administración de PCs y política de precios (IT-686 a IT-709) por el coordinador (DEC-265), a editar solo AL FINAL tras `git fetch && git merge origin/main`, conservando ambos lados en cualquier conflicto:** `Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs` (línea de la migración propia), `Modulos/Sincronizacion/Sincronizacion.Contratos/TablasDeSincronizacion.cs` y `Pruebas/Integracion/Sincronizacion/EsquemaSincronizacionPruebas.cs` (tablas nuevas, en orden alfabético), `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (un caso por ruta), `04-architecture/catalogo-api.md` y `Modulos/Sincronizacion/LEEME.md` (filas y resumen). Con esto la revisión de IT-704 (y las que aleguen solo esta reserva) queda en PASA; el LEEME del portal sigue en serie (IT-696/697/698).
