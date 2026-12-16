@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | Transversal (operación) |
 | Entrega | V1 |
-| Estado | **Borrador, pendiente de aprobación de Ortega** |
+| Estado | **Aprobada por Ortega el 2026-12-16 (DEC-289)**, con A-2 y A-3 anotados como abiertos |
 | Depende de | SPEC-INS-001 (guiones comunes), SPEC-SYN-002 (§8.9, §10, §12, §14), SPEC-SYN-003 (§8.7), SPEC-SYN-004 |
 | Decisiones | DEC-287 (resoluciones D-1 a D-12 de la propuesta); DEC-138 (central distinto del de desarrollo); DEC-139 (4) y DEC-241 (`purgableHasta = 0` sin respaldo verificado); DEC-276 (el central nunca encola, timbra ni cancela); DEC-140 (custodia de llaves); DEC-265 (la clave de firma, los secretos y la producción quedan fuera de la delegación) |
 | Origen | `docs/propuestas/instalador-del-central.md` |
@@ -236,4 +236,4 @@ Los secretos nunca van como argumento: van por archivo o por entorno.
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto (Ortega) | — | Pendiente |
+| Dueño del producto (Ortega) | 2026-12-16 | **Aprobada** («apruebo SPEC-INS-002 con D1, D2, D3 y A-3 como recomiendas»): D1 (`COPIAS HECHAS`), D2 (temporizador propio de la alerta del certificado) y D3 (`registrar-respaldo` sin migración nueva) confirmadas; A-3: la alerta queda solo en el registro y en `registro/alertas.log` en V1 |
