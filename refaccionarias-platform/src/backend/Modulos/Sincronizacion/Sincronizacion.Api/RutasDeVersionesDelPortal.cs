@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Rutas;
@@ -9,6 +10,10 @@ using Plataforma.Sincronizacion.Contratos;
 using Plataforma.Sincronizacion.Dominio;
 
 namespace Plataforma.Sincronizacion.Api;
+
+internal sealed record PeticionDePublicar(string? Ambito, string? Nota, string? HuellaDelBorrador);
+
+internal sealed record PeticionDeRestaurar(string? Nota);
 
 /// <summary>
 /// Versiones en el portal central, solo lectura (enmienda de la política de precios E3, E4, E5 «Otras rutas» y E9, DEC-282 y DEC-284; IT-688), bajo
@@ -20,12 +25,20 @@ namespace Plataforma.Sincronizacion.Api;
 /// <item><c>GET /versiones?ambito&amp;empresaId</c> y <c>GET /versiones/{numero}/sucursales?ambito&amp;empresaId</c>: <c>syn.version.publicar</c> o
 /// <c>syn.estado.consultar</c>; las sucursales listadas son solo las visibles con alguno de los dos (D2).</item>
 /// </list>
-/// Publicar y restaurar (los POST) son de F2.
+/// Publicar y restaurar (F2, E5; IT-701), con <c>syn.version.publicar</c> con alcance de empresa y el segundo factor reciente
+/// (<see cref="ConfirmacionRecienteDelPortal"/>):
+/// <list type="bullet">
+/// <item><c>POST /versiones?empresaId</c> <c>{ ambito, nota, huellaDelBorrador }</c>: 201 con la forma de un elemento de <c>GET /versiones</c>; la repetición,
+/// 200 con la última; el borrador que cambió, 409 <c>syn.version.borrador_cambio</c>; con faltantes, 422 <c>syn.version.no_publicable</c>.</item>
+/// <item><c>POST /versiones/{numero}/restaurar?empresaId&amp;ambito</c> <c>{ nota }</c>: 201, mismo cuerpo (200 si la última ya tiene ese contenido). Un
+/// número que no es de la empresa, 404 <c>core.no_existe</c>.</item>
+/// </list>
 /// </summary>
 public static class RutasDeVersionesDelPortal
 {
     private const string Publicar = PermisosDeSincronizacion.VersionPublicar;
     private const string Consultar = PermisosDeSincronizacion.EstadoConsultar;
+    private const int LimiteDeCuerpo = 8192;
 
     public static void Mapear(RouteGroupBuilder grupo)
     {
@@ -33,6 +46,9 @@ public static class RutasDeVersionesDelPortal
         grupo.MapGet("/versiones", ListarAsync);
         grupo.MapGet("/versiones/borrador/diferencias", DiferenciasAsync);
         grupo.MapGet("/versiones/{numero:long}/sucursales", SucursalesAsync);
+        var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
+        grupo.MapPost("/versiones", PublicarAsync).WithMetadata(limite).WithMetadata(ConfirmacionRecienteDelPortal.Instancia);
+        grupo.MapPost("/versiones/{numero:long}/restaurar", RestaurarAsync).WithMetadata(limite).WithMetadata(ConfirmacionRecienteDelPortal.Instancia);
     }
 
     private static Aplicacion.ParametrosDePagina DeSyn(Compartido.Rutas.ParametrosDePagina p) => Aplicacion.ParametrosDePagina.Normalizar(p.Pagina, p.Tamano);
@@ -209,5 +225,73 @@ public static class RutasDeVersionesDelPortal
                 actualizadoEn = v.ActualizadoEn,
             }),
         });
+    }
+
+    /// <summary>La empresa pedida con <c>syn.version.publicar</c> y alcance de empresa (una asignación de sucursal no basta): la sesión del caso de uso, o el rechazo.</summary>
+    private static async Task<(SesionDelPortal? Sesion, IResult? Rechazo)> AlcanceDePublicarAsync(
+        HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, CancellationToken ct)
+    {
+        var sesion = Sesion(actual);
+        if (Empresa(http, sesion, out var empresaId) is { } invalida)
+        {
+            return (null, invalida);
+        }
+
+        var alcance = await permisos.EnEmpresaAsync(sesion, empresaId, Publicar, ct);
+        return alcance.Acceso switch
+        {
+            AccesoDelPortal.Permitido => (new SesionDelPortal(sesion.OrganizacionId, alcance.EmpresaId, sesion.UsuarioId), null),
+            AccesoDelPortal.SinPermiso => (null, SinPermiso(http)),
+            _ => (null, RespuestasApi.ErrorDeRegla(http, ErroresSincronizacion.NoExiste("Empresa"))),
+        };
+    }
+
+    /// <summary>
+    /// 201 si se creó un número, 200 si ya estaba; el borrador que cambió, 409 explícito (<c>RespuestasApi</c> lo daría como 422); una versión que no es de
+    /// la empresa, 404 <c>core.no_existe</c>, como todo lo ajeno en el portal.
+    /// </summary>
+    private static IResult Responder(HttpContext http, Resultado<PublicacionDelPortal> resultado)
+    {
+        if (resultado.EsCorrecto)
+        {
+            return RespuestasApi.Json(resultado.Valor.Version, resultado.Valor.Creada ? StatusCodes.Status201Created : StatusCodes.Status200OK);
+        }
+
+        return resultado.Error!.Codigo switch
+        {
+            PublicarVersion.CodigoBorradorCambio => RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, resultado.Error),
+            ErroresSincronizacion.CodigoVersionNoExiste => RespuestasApi.ErrorDeRegla(http, ErroresSincronizacion.NoExiste("Versión")),
+            _ => RespuestasApi.ErrorDeRegla(http, resultado.Error),
+        };
+    }
+
+    private static async Task<IResult> PublicarAsync(
+        HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, PublicarVersion caso, CancellationToken ct)
+    {
+        var (sesion, rechazo) = await AlcanceDePublicarAsync(http, actual, permisos, ct);
+        if (rechazo is not null)
+        {
+            return rechazo;
+        }
+
+        var peticion = await RespuestasApi.LeerAsync<PeticionDePublicar>(http, ct);
+        return peticion is null
+            ? RespuestasApi.PeticionMalFormada(http)
+            : Responder(http, await caso.EjecutarAsync(sesion!, peticion.Ambito, peticion.Nota, peticion.HuellaDelBorrador, ct));
+    }
+
+    private static async Task<IResult> RestaurarAsync(
+        long numero, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, PublicarVersion caso, CancellationToken ct)
+    {
+        var (sesion, rechazo) = await AlcanceDePublicarAsync(http, actual, permisos, ct);
+        if (rechazo is not null)
+        {
+            return rechazo;
+        }
+
+        var peticion = await RespuestasApi.LeerAsync<PeticionDeRestaurar>(http, ct);
+        return peticion is null
+            ? RespuestasApi.PeticionMalFormada(http)
+            : Responder(http, await caso.RestaurarDesdeElPortalAsync(sesion!, ParametrosDeConsulta.Texto(http, "ambito"), numero, peticion.Nota, ct));
     }
 }
