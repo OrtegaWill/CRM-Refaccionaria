@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Plataforma.Catalogo.Dominio;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -17,6 +18,30 @@ public sealed record PeticionDeAdopcion(string? Codigo = null, string? Nombre = 
 
 /// <summary>Declara el sustituto del urgente. <c>Codigo</c>: el definitivo de la pieza unida cuando el suyo choca; sin él se le agrega un sufijo.</summary>
 public sealed record PeticionDeUnion(Guid? SustitutoId, string? Nota, string? Codigo = null);
+
+/// <summary>
+/// Una sucursal que la sesión del portal puede revisar (IT-687): la empresa y la sucursal salen del alcance de la sesión, nunca de la petición;
+/// <see cref="VeCosto"/> si además tiene <c>cat.costo.consultar</c> en ella.
+/// </summary>
+public sealed record SucursalDeRevision(Guid EmpresaId, Guid SucursalId, bool VeCosto);
+
+/// <summary>El precio abierto del alta urgente (el primero de sus listas abiertas, por inicio).</summary>
+public sealed record PrecioDeAltaUrgenteDto(Guid Id, Guid ListaPrecioId, decimal Importe, DateTimeOffset VigenteDesde);
+
+/// <summary>Otro concepto de la empresa con el que choca: por su código interno (<c>codigo</c>) o por un código de barras o secundario (<c>codigoBarras</c>).</summary>
+public sealed record ChoqueDeAltaUrgenteDto(Guid ConceptoId, string Codigo, string Nombre, string Por, string Valor);
+
+/// <summary>
+/// Una alta urgente en la bandeja del portal (SPEC-SYN-003 §6 y §7.3; SPEC-CAT-003 §6 paso 2). <c>Nota</c> es la del alta (el motivo de su precio).
+/// <c>RevisionMotivo</c>: <c>codigo_repetido</c> si su código interno o alguno de sus códigos choca. El costo solo sale con <c>cat.costo.consultar</c>.
+/// </summary>
+public sealed record AltaUrgenteDto(
+    Guid Id, Guid EmpresaId, Guid SucursalId, string Codigo, string Nombre, Guid? CategoriaId, string? CategoriaNombre, string Estado, string RevisionEstado,
+    string? RevisionMotivo, PrecioDeAltaUrgenteDto? Precio, string? Nota, IReadOnlyList<ChoqueDeAltaUrgenteDto> ChocaCon, DateTimeOffset CreadoEn, int Version)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? CostoReferencia { get; init; }
+}
 
 /// <summary>
 /// La oficina adopta o une una pieza dada de alta con urgencia (SPEC-CAT-003 §6 paso 2 y §8, CP-10; SPEC-SYN-003 §7.3; IT-549). Solo en el central: sin evento, porque
@@ -226,6 +251,124 @@ public sealed class RevisarAltasUrgentes(IConexionOperacion operacion, ComandosS
                 return Resultado.Correcto((await _lector.UnoAsync(sesion.EmpresaId, conceptoId, false, ct))!);
             },
             cancelacion);
+    }
+
+    /// <summary>Motivo de revisión que se filtra en la bandeja (IT-687).</summary>
+    public const string MotivoCodigoRepetido = "codigo_repetido";
+
+    /// <summary>El motivo del concepto o, si solo choca un código de barras, el de ese código.</summary>
+    private const string Motivo =
+        "COALESCE(c.revision_motivo, (SELECT MIN(k.revision_motivo) FROM cat_codigo k WHERE k.empresa_id = c.empresa_id AND k.concepto_id = c.id))";
+
+    private const string Columnas =
+        "c.id, c.empresa_id, c.alta_sucursal_id, c.codigo, c.nombre, c.categoria_id, g.nombre, c.estado, c.revision_estado, " + Motivo + ", c.costo_referencia, c.creado_en, c.version "
+        + "FROM cat_concepto c LEFT JOIN cat_categoria g ON g.id = c.categoria_id AND g.empresa_id = c.empresa_id";
+
+    private sealed record FilaDeAlta(
+        Guid Id, Guid EmpresaId, Guid SucursalId, string Codigo, string Nombre, Guid? CategoriaId, string? Categoria, string Estado, string Revision, string? Motivo, decimal? Costo,
+        DateTimeOffset CreadoEn, int Version);
+
+    /// <summary>
+    /// La bandeja de altas urgentes del portal (SPEC-SYN-003 §6 y §7.3; IT-687): las <c>por_revisar</c> cuya sucursal de alta está entre las dadas (el
+    /// alcance de la sesión con <c>syn.revision.resolver</c>). Sin sucursales, vacía. Orden: alta y id. <paramref name="motivo"/> solo filtra.
+    /// </summary>
+    public async Task<Resultado<PaginaDeDatos<AltaUrgenteDto>>> ListarAsync(
+        IReadOnlyCollection<SucursalDeRevision> sucursales, string? motivo, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sucursales);
+        ArgumentNullException.ThrowIfNull(pagina);
+        if (motivo is not (null or MotivoCodigoRepetido))
+        {
+            return Resultado.Fallo<PaginaDeDatos<AltaUrgenteDto>>(ErroresCatalogo.DatoInvalido("motivo", "Motivo no válido: codigo_repetido."));
+        }
+
+        if (sucursales.Count == 0)
+        {
+            return Resultado.Correcto(new PaginaDeDatos<AltaUrgenteDto>([], pagina.Pagina, pagina.Tamano, 0));
+        }
+
+        var (filtro, parametros) = Alcance(sucursales);
+        filtro = "c.revision_estado = @porRevisar AND " + filtro;
+        parametros.Add(("@porRevisar", PorRevisar));
+        if (motivo is not null)
+        {
+            filtro += " AND " + Motivo + " = @motivo";
+            parametros.Add(("@motivo", motivo));
+        }
+
+        var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM cat_concepto c WHERE " + filtro, cancelacion, [.. parametros]);
+        var filas = await sql.ListarAsync(
+            "SELECT " + Columnas + " WHERE " + filtro + " ORDER BY c.creado_en, c.id LIMIT @t OFFSET @s", LeerAlta, cancelacion,
+            [.. parametros, ("@t", pagina.Tamano), ("@s", pagina.Saltar)]);
+        return Resultado.Correcto(new PaginaDeDatos<AltaUrgenteDto>(await CompletarAsync(filas, sucursales, cancelacion), pagina.Pagina, pagina.Tamano, total));
+    }
+
+    /// <summary>
+    /// Una alta urgente (en cualquier estado de revisión) cuya sucursal de alta está entre las dadas; fuera de ellas, de otra organización o inexistente,
+    /// nulo (IT-687). Quien llama decide 403 por la sucursal del resultado.
+    /// </summary>
+    public async Task<AltaUrgenteDto?> UnaAsync(IReadOnlyCollection<SucursalDeRevision> sucursales, Guid conceptoId, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sucursales);
+        if (sucursales.Count == 0)
+        {
+            return null;
+        }
+
+        var (filtro, parametros) = Alcance(sucursales);
+        var filas = await sql.ListarAsync(
+            "SELECT " + Columnas + " WHERE c.id = @id AND c.revision_estado IS NOT NULL AND " + filtro, LeerAlta, cancelacion, [.. parametros, ("@id", conceptoId)]);
+        return filas.Count == 0 ? null : (await CompletarAsync(filas, sucursales, cancelacion))[0];
+    }
+
+    private static FilaDeAlta LeerAlta(System.Data.Common.DbDataReader l) =>
+        new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), Lectura.GuidONulo(l, 5), Lectura.TextoONulo(l, 6), l.GetString(7), l.GetString(8),
+            Lectura.TextoONulo(l, 9), Lectura.DecimalONulo(l, 10), ComandosSql.Fecha(l, 11), l.GetInt32(12));
+
+    /// <summary>Cada par empresa y sucursal de alta, siempre con la empresa (BR-CORE-001).</summary>
+    private static (string Filtro, List<(string, object?)> Parametros) Alcance(IReadOnlyCollection<SucursalDeRevision> sucursales)
+    {
+        var parametros = new List<(string, object?)>();
+        var condiciones = new List<string>();
+        foreach (var (empresaId, sucursalId) in sucursales.Select(s => (s.EmpresaId, s.SucursalId)).Distinct())
+        {
+            var i = condiciones.Count.ToString(CultureInfo.InvariantCulture);
+            condiciones.Add($"(c.empresa_id = @e{i} AND c.alta_sucursal_id = @s{i})");
+            parametros.Add(("@e" + i, empresaId));
+            parametros.Add(("@s" + i, sucursalId));
+        }
+
+        return ("(" + string.Join(" OR ", condiciones) + ")", parametros);
+    }
+
+    /// <summary>Precio abierto, nota y choques de cada alta; el costo, solo donde la sucursal lo deja ver.</summary>
+    private async Task<IReadOnlyList<AltaUrgenteDto>> CompletarAsync(IReadOnlyList<FilaDeAlta> filas, IReadOnlyCollection<SucursalDeRevision> sucursales, CancellationToken ct)
+    {
+        var resultado = new List<AltaUrgenteDto>(filas.Count);
+        foreach (var f in filas)
+        {
+            var precios = await sql.ListarAsync(
+                "SELECT id, lista_precio_id, importe, vigente_desde, motivo FROM cat_precio WHERE empresa_id = @e AND concepto_id = @c AND abierto = 1 ORDER BY vigente_desde, id LIMIT 1",
+                l => (Precio: new PrecioDeAltaUrgenteDto(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2), ComandosSql.Fecha(l, 3)), Nota: Lectura.TextoONulo(l, 4)),
+                ct, ("@e", f.EmpresaId), ("@c", f.Id));
+            IReadOnlyList<ChoqueDeAltaUrgenteDto> choques = f.Motivo is null
+                ? []
+                : await sql.ListarAsync(
+                    "SELECT o.id, o.codigo, o.nombre, 'codigo', o.codigo FROM cat_concepto o WHERE o.empresa_id = @e AND o.codigo = @cod AND o.id <> @c "
+                    + "UNION ALL SELECT o.id, o.codigo, o.nombre, 'codigoBarras', k.valor FROM cat_codigo k "
+                    + "JOIN cat_codigo x ON x.empresa_id = k.empresa_id AND x.valor = k.valor AND x.concepto_id <> k.concepto_id "
+                    + "JOIN cat_concepto o ON o.id = x.concepto_id AND o.empresa_id = x.empresa_id WHERE k.empresa_id = @e AND k.concepto_id = @c ORDER BY 4, 5, 1",
+                    l => new ChoqueDeAltaUrgenteDto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetString(4)), ct, ("@e", f.EmpresaId), ("@cod", f.Codigo), ("@c", f.Id));
+            var veCosto = sucursales.Any(s => s.EmpresaId == f.EmpresaId && s.SucursalId == f.SucursalId && s.VeCosto);
+            resultado.Add(new AltaUrgenteDto(
+                f.Id, f.EmpresaId, f.SucursalId, f.Codigo, f.Nombre, f.CategoriaId, f.Categoria, f.Estado, f.Revision, f.Motivo, precios.Count > 0 ? precios[0].Precio : null,
+                precios.Count > 0 ? precios[0].Nota : null, choques, f.CreadoEn, f.Version)
+            {
+                CostoReferencia = veCosto ? f.Costo : null,
+            });
+        }
+
+        return resultado;
     }
 
     private async Task<Fila?> BloquearAsync(Guid empresaId, Guid id, CancellationToken ct) =>

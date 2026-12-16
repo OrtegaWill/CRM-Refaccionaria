@@ -82,6 +82,13 @@ export const rutasDelPortal: Routes = [
         title: 'Cola de revisión',
       },
       {
+        path: 'altas-urgentes',
+        loadComponent: () =>
+          import('./pantallas/altas-urgentes').then((m) => m.AltasUrgentesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Altas urgentes',
+      },
+      {
         path: 'pcs-y-ordenes',
         loadComponent: () =>
           import('./pantallas/pcs-y-ordenes').then((m) => m.PcsYOrdenesDelPortal),
