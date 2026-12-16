@@ -13,6 +13,7 @@ public static class TablasDeSincronizacion
 {
     public static DeclaracionDeTablas Declaracion { get; } = new("syn",
     [
+        new("syn_alta_de_pc_clave", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-693: idempotencia del alta de PC (central).
         new("syn_bandeja_contador", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_bandeja_entrada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_bandeja_salida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar),
