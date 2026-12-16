@@ -54,6 +54,7 @@ describe('configuración del portal (IT-635)', () => {
       'estado',
       'revisiones',
       'pcs-y-ordenes',
+      'emergencia',
       'invitar',
     ]);
   });

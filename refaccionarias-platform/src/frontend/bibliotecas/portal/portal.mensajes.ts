@@ -121,7 +121,53 @@ export const ESTADOS_DE_PC: Readonly<Record<string, string>> = {
 export const MENSAJE_REVOCAR_PC_CANCELADO = 'No se revocó la PC: no se repitió el segundo factor.';
 export const MENSAJE_ORDEN_PENDIENTE = 'Queda pendiente de que la sucursal se conecte.';
 
-export const MENSAJE_SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
+/**
+ * Emergencia del portal (IT-679c; propuesta de enmienda a SPEC-SYN-005 §5 bis y §3): códigos de `ErroresSincronizacion`
+ * y de `PedirCierreDeEmergencia`, y estados de la emergencia y de su orden, copiados a propósito (L4).
+ */
+export const CODIGO_EMERGENCIA_ACTIVA = 'syn.emergencia.activa';
+export const CODIGO_EMERGENCIA_EN_LINEA = 'syn.emergencia.sucursal_en_linea';
+export const CODIGO_EMERGENCIA_NO_CONFIGURADA = 'syn.emergencia.no_configurada';
+export const CODIGO_EMERGENCIA_TRANSICION = 'syn.emergencia.transicion_invalida';
+export const CODIGO_SYN_DATOS_INVALIDOS = 'syn.datos_invalidos';
+
+export const MENSAJES_EMERGENCIA: Readonly<Record<string, string>> = {
+  [CODIGO_EMERGENCIA_EN_LINEA]:
+    'La sucursal se conectó hace poco; revise su servidor antes de abrir.',
+  [CODIGO_EMERGENCIA_NO_CONFIGURADA]:
+    'Falta capturar los minutos sin conexión para permitir la emergencia.',
+  [CODIGO_EMERGENCIA_ACTIVA]: 'Ya hay una emergencia abierta. Se actualizó la lista.',
+  [CODIGO_EMERGENCIA_TRANSICION]:
+    'La emergencia no está en un estado que permita esa acción. Se actualizó la lista.',
+};
+
+export const ESTADOS_DE_EMERGENCIA: Readonly<Record<string, string>> = {
+  normal: 'Normal',
+  emergencia: 'En emergencia',
+  conciliando: 'Conciliando',
+  cerrada: 'Cerrada',
+};
+
+export const ESTADOS_DE_CREDENCIAL: Readonly<Record<string, string>> = {
+  activa: 'Activa',
+  baja: 'De baja',
+};
+
+export const TEXTO_ABRIR_EMERGENCIA =
+  'La sucursal dejará de vender en cuanto se conecte; solo se podrá vender de contado desde las PCs autorizadas.';
+export const MENSAJE_ABRIR_CANCELADO = 'No se abrió la emergencia: no se repitió el segundo factor.';
+export const MENSAJE_CIERRE_CANCELADO =
+  'No se pidió el cierre de la emergencia: no se repitió el segundo factor.';
+export const MENSAJE_CREDENCIAL_CANCELADA =
+  'No se guardó la credencial: no se repitió el segundo factor.';
+export const MENSAJE_SUSPENSION_PENDIENTE = 'Suspensión pendiente de que la sucursal se conecte';
+export const MENSAJE_MOTIVO_OBLIGATORIO = 'Escribe el motivo de la emergencia.';
+export const MENSAJE_MOTIVO_LARGO = 'El motivo admite 500 caracteres como máximo.';
+export const MENSAJE_CONTRASENA_OBLIGATORIA = 'Escribe la contraseña de emergencia.';
+export const MENSAJE_USUARIO_OBLIGATORIO = 'Escribe el identificador del usuario.';
+export const MENSAJE_PASOS_NO_DISPONIBLES = 'Los pasos de la conciliación aún no están disponibles.';
+
+export const MENSAJE_SIN_RED ='No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
 export const MENSAJE_SERVIDOR = 'El portal no pudo responder. Inténtalo de nuevo en un momento.';
 export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).';
 
