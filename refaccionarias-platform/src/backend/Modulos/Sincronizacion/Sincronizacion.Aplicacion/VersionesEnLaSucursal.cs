@@ -625,10 +625,13 @@ public sealed class VersionesEnEspera(IConexionOperacion operacion, IParametros 
     }
 }
 
-/// <summary>Lo que el latido de la sucursal informa de las versiones: la activa de cada ámbito y las rechazadas que el central aún no conoce.</summary>
+/// <summary>
+/// Lo que el latido de la sucursal informa de las versiones: la activa de cada ámbito, las rechazadas que el central aún no conoce y las que esperan
+/// confirmación (IT-705; 20 como máximo, por ámbito y número). Las en espera no se marcan como informadas: se repiten mientras esperen.
+/// </summary>
 internal static class VersionesParaElLatido
 {
-    public static async Task<(IReadOnlyList<VersionActiva> Activas, IReadOnlyList<VersionRechazada> Rechazadas, IReadOnlyList<Guid> Ids)> LeerAsync(
+    public static async Task<(IReadOnlyList<VersionActiva> Activas, IReadOnlyList<VersionRechazada> Rechazadas, IReadOnlyList<Guid> Ids, IReadOnlyList<VersionActiva> EnEspera)> LeerAsync(
         ComandosSql sql, Guid sucursalId, CancellationToken ct)
     {
         var activas = await sql.ListarAsync(
@@ -637,7 +640,10 @@ internal static class VersionesParaElLatido
         var rechazadas = await sql.ListarAsync(
             "SELECT ambito, numero, motivo, id FROM syn_version_recibida WHERE sucursal_id = @s AND estado = 'rechazada' AND informada = 0 ORDER BY numero, id LIMIT 20",
             l => (Version: new VersionRechazada(l.GetString(0), l.GetInt64(1), ComandosSql.TextoONulo(l, 2)), Id: l.GetGuid(3)), ct, ("@s", sucursalId));
-        return (activas, [.. rechazadas.Select(r => r.Version)], [.. rechazadas.Select(r => r.Id)]);
+        var enEspera = await sql.ListarAsync(
+            "SELECT ambito, numero FROM syn_version_recibida WHERE sucursal_id = @s AND estado = 'en_espera' ORDER BY ambito, numero LIMIT 20",
+            l => new VersionActiva(l.GetString(0), l.GetInt64(1)), ct, ("@s", sucursalId));
+        return (activas, [.. rechazadas.Select(r => r.Version)], [.. rechazadas.Select(r => r.Id)], enEspera);
     }
 
     /// <summary>Tras un latido correcto: guarda lo disponible y da por informadas las rechazadas que viajaron en él.</summary>
