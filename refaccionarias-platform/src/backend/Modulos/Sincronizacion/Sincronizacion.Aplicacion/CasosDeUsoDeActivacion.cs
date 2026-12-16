@@ -200,7 +200,15 @@ public sealed class EmitirDesafio(
 
         if (pc.Estado != EstadoDePc.Activa)
         {
-            return Resultado.Correcto(new ResultadoDeDesafio(null, MotivoDe(pc.Estado)));
+            var motivo = MotivoDe(pc.Estado);
+
+            // IT-695: el rechazo de una PC suspendida o revocada se suma a su hora en la misma transacción; no cuenta como intento (SPEC-SYN-001 §7).
+            if (pc.Estado is EstadoDePc.Suspendida or EstadoDePc.Revocada)
+            {
+                await RechazosDePc.SumarAsync(operacion, identificadores.Nuevo(), pc.EmpresaId, pc.SucursalId, pc.Id, motivo, reloj.Ahora, ct);
+            }
+
+            return Resultado.Correcto(new ResultadoDeDesafio(null, motivo));
         }
 
         var ahora = reloj.Ahora;
