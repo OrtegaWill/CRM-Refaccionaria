@@ -114,6 +114,34 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         return Resultado.Correcto();
     }
 
+    /// <summary>
+    /// Cambia el nombre de una PC pendiente, activa o suspendida (IT-692; SPEC-SYN-002 §10): mismo recorte, obligatoriedad y largo que <see cref="Registrar"/>.
+    /// Una revocada no se renombra. Con el mismo nombre no cambia nada (ni la versión).
+    /// </summary>
+    public Resultado Renombrar(string? nombre, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (Estado == EstadoDePc.Revocada)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("renombrar", NombreDeEstado(Estado)));
+        }
+
+        var errores = new List<DetalleError>();
+        var limpio = Texto("nombre", nombre, LongitudNombre, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos(errores));
+        }
+
+        if (string.Equals(limpio, Nombre, StringComparison.Ordinal))
+        {
+            return Resultado.Correcto();
+        }
+
+        Nombre = limpio;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
     /// <summary>La versión que el cliente leyó debe ser la actual.</summary>
     public bool EsVersion(int version) => Version == version;
 
