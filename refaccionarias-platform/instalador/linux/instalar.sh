@@ -167,6 +167,7 @@ VERSION="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"; HUELLA="$(tr -d '[:space:]'
 DB_USU="$SERVICIO"; DB_SISTEMA="$SERVICIO-db"; UNIDAD="$SERVICIO.service"; UNIDAD_MYSQL="$SERVICIO-mysql.service"
 [ ${#DB_SISTEMA} -le 32 ] || die "--nombre-servicio es demasiado largo (el usuario de MySQL del sistema pasa de 32 caracteres)."
 SEC="$CARPETA/secretos"; PKI="$CARPETA/pki"; CONF="$CARPETA/configuracion"; RESP="$CARPETA/respaldos"
+grep -qsx 'ROL=central' "$CONF/parametros-instalacion.env" && { echo "ERROR: '$CARPETA' es un servidor central (ROL=central). No se cambió nada." >&2; exit 3; }
 ARCHIVO_ENTORNO="$CONF/servidor.env"; CA_CRT="$PKI/autoridad-local.crt"
 SERVIDOR_BIN="$CARPETA/servidor/Plataforma.Anfitrion.Sucursal"
 APP_USUARIO="plataforma_app"   # cuenta de OPERAR: solo datos, tabla por tabla (IT-055); la concede el comando "migrar"

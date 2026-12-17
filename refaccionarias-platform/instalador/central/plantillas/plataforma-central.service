@@ -1,0 +1,19 @@
+[Unit]
+Description=Servidor central de la plataforma (@SERVICIO@)
+After=network.target@DESPUES@
+@REQUIERE@
+
+[Service]
+User=@SERVICIO@
+WorkingDirectory=@CARPETA@/servidor
+EnvironmentFile=@CARPETA@/configuracion/servidor.env
+ExecStart=@CARPETA@/servidor/Plataforma.Anfitrion.Central
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
