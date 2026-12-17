@@ -436,3 +436,6 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-715 (programador-2, abierta 2026-12-16): reserva `instalador/central/{instalar.sh,lib/central.sh,plantillas/*,descargas-central.txt}`, `instalador/pruebas/probar-central-linux.sh` y una línea de `instalador/linux/instalar.sh`. Rama `iter/IT-715-instalar-central`. Cumple: IT-713 e IT-714 fusionadas.
 
 - IT-712 (programador-1, abierta 2026-12-17): solo pruebas; reserva los cuatro archivos de prueba de IT-692, IT-693, IT-694 e IT-702 (ver su ficha). Rama `iter/IT-712-pruebas-de-borde`. Cumple: 531, 533, 534 y 536 fusionadas.
+
+- IT-716 (programador-2, abierta 2026-12-17): reserva `instalador/central/lib/actualizar.sh` y `instalador/pruebas/probar-central-actualizar.sh` (nuevos). Rama `iter/IT-716-actualizar-central`.
+- IT-717 (programador-1, abierta 2026-12-17): reserva `instalador/central/{respaldo.sh,restaurar.sh,desinstalar.sh,alerta-certificado.sh,lib/respaldo-remoto.sh,lib/alerta-certificado.sh,plantillas/respaldo.*,plantillas/alerta-certificado.*,LEEME*}`, `instalador/pruebas/probar-central-{respaldo,desinstalar}.sh` y una línea de `instalador/central/instalar.sh` (D-1). Rama `iter/IT-717-respaldo-central`. Sin choques con IT-716.

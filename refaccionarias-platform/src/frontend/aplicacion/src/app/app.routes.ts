@@ -122,6 +122,16 @@ export const routes: Routes = [
         canActivate: [guardiaDePermiso(PERMISO_PARAMETROS, 'core002', aAdministracion)],
         loadComponent: () => import('./administracion/licencia/licencia').then((m) => m.Licencia),
       },
+      // IT-709 (SPEC-SYN-002 §8.5): versiones de precios en espera; el permiso lo siembra IT-704.
+      {
+        path: 'versiones-en-espera',
+        title: 'Versiones en espera',
+        canActivate: [guardiaDePermiso('syn.version.confirmar', undefined, aAdministracion)],
+        loadComponent: () =>
+          import('./administracion/versiones-en-espera/versiones-en-espera').then(
+            (m) => m.VersionesEnEsperaPantalla,
+          ),
+      },
       // IT-073: configuración fiscal, detrás de la bandera `fis` (apagada: no coincide).
       ...rutasFiscalDeAdministracion,
     ],
