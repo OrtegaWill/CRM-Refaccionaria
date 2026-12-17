@@ -1594,3 +1594,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Paquete: `~/entrega-instalador/2026.12.17.1/` (Linux tar.gz y Windows zip con .sha256 verificados, INSTALAR.md). Generado desde main `5469583db` con `regenerar-demo.sh --semilla 42 --fin 2026-12-17`; 0 violaciones en 129 reglas. No instalado en ninguna máquina.
 - Para generar en este Mac hicieron falta envoltorios temporales (mysqldump vía Docker, `wc`, `tar --wildcards`); ver `docs/pendientes-por-construir.md`.
 - Falta confirmar la CI de main sobre `5469583db` (instalador de sucursal en curso al generar).
+
+## 2026-12-17 15:40 · IT-725 fusionada (PR 559)
+- La llave del enlace con el central vive en `<carpeta>/enlace/` (fuera de `servidor/`), Linux y Windows; migración desde la ruta vieja sin seguir enlaces (root no escribe dentro de `enlace/`; la llave vieja con otra ya presente va a `enlace-previo/`); Windows: servicio solo RX y negación ante uniones. LEEME documenta `enlazar-central`. Revisiones: Sonnet ciclo 1 NO PASA (symlink, root escribía en carpeta del servicio), Opus ciclo 1 NO PASA (Windows Modify→junction), Opus ciclo 2 PASA de seguridad; CI Linux y Windows verde tras tres arreglos de pruebas por ACL por defecto del runner.
+- Guía `docs/guias/prueba-central-sucursal.md` (huecos H-1…H-6). Pendiente crítico H-1: «adoptar» y «unirse» no construidos; hoy dos máquinas solo prueban enlace, latido y estado. Siguiente: ficha de adoptar/unirse (SPEC-SYN-002 §8.6/§8.7) y ficha de uniones en `icacls /T` de Windows (pendientes-por-construir).
+- DEC-277 espera a Ortega: agente local vs por cuenta en Windows y laboratorio de la Fase 0.
