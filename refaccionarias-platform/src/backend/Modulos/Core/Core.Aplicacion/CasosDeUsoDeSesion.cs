@@ -138,7 +138,7 @@ public sealed class IniciarSesion(
                 var fallo = usuario.RegistrarFalloDeAcceso(
                     ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion.ZonaHoraria), origen);
                 await usuarios.GuardarAsync(ct);
-                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct, _accesos);
+                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, _accesos, ct);
             }
 
             await RegistrarRechazoAsync(MotivosDeSesion.Credenciales, usuario?.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
@@ -502,7 +502,7 @@ public sealed class VerificarContrasena(
                     var ubicacion = await sucursales.BuscarUbicacionAsync(sesion.SucursalId, ct);
                     var fallo = usuario.RegistrarFalloDeAcceso(ahora, politica, ZonaDelNegocio.DiaLocal(ahora, ubicacion?.ZonaHoraria), origen);
                     await usuarios.GuardarAsync(ct);
-                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct, _accesos);
+                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, _accesos, ct);
                     return Resultado.Correcto(new ResultadoDeVerificacion(false, usuario.IntentosRestantes(ahora, politica)));
                 }
                 catch (ConflictoDeVersionException)
