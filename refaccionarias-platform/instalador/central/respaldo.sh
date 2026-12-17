@@ -119,7 +119,13 @@ rm -f "$TMP/salida.respaldo"
 sync "$PARCIAL" 2> /dev/null || sync
 VER="$TMP/verificacion"; mkdir -p "$VER"; chmod 700 "$VER"
 if ! errores="$(abrir_respaldo "$PARCIAL" "$CLAVE" "$VER" 2>&1)"; then
-  fallar "El respaldo escrito no pasó la verificación: $(printf '%s' "$errores" | head -1)"
+  # abrir_respaldo (lib/cifrado.sh) calla el error de tar; para diagnosticar se repite la extracción y se anota su causa (sin claves ni rutas de secretos).
+  DIAG="$TMP/diagnostico"; rm -rf "$DIAG"; mkdir -p "$DIAG"; chmod 700 "$DIAG"; causa=""
+  if descifrar_archivo "$PARCIAL" "$DIAG/d.tgz" "$CLAVE" > /dev/null 2>&1; then
+    causa="$(tar -xzf "$DIAG/d.tgz" --no-same-owner -C "$DIAG" 2>&1 | head -3 | tr '\n' ' ' | grep -viE 'password|clave|secret|llave' || true)"
+  else causa="no se pudo descifrar"; fi
+  rm -rf "$DIAG"
+  fallar "El respaldo escrito no pasó la verificación: $(printf '%s' "$errores" | head -1)${causa:+ (causa de tar: $causa)}"
 fi
 mv -fT "$PARCIAL" "$DESTINO/$NOMBRE"; PARCIAL=""
 TAMANO="$(stat -c %s "$DESTINO/$NOMBRE")"
