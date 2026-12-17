@@ -353,7 +353,7 @@ if ($comprobarBase -and $Mysql -eq 'existente') {
     } finally { Remove-Item -Recurse -Force -LiteralPath $tmpClase -ErrorAction SilentlyContinue }
 }
 
-foreach ($d in @($Carpeta, $sec, $pki, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'datos'), (Join-Path $Carpeta 'archivos'))) {
+foreach ($d in @($Carpeta, $sec, $pki, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'datos'), (Join-Path $Carpeta 'archivos'), (Join-Path $Carpeta 'enlace'))) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null }
 }
 # DEC-212 (N-02): la carpeta raíz corta la herencia de permisos de la unidad (que puede dar escritura a todos los usuarios): solo SYSTEM y
@@ -365,6 +365,28 @@ Info "Instalación $modo de la versión $version en $Carpeta (servicio $NombreSe
 Proteger-Ruta $sec @() 'F'; Proteger-Ruta $resp @() 'F'
 # Los archivos adjuntos (core_archivo) viven fuera de "servidor", que cambia en cada actualización; el respaldo los incluye.
 $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'archivos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/T', '/C', '/Q')
+# IT-725: la llave privada del enlace con el central vive en <carpeta>\enlace, fuera de "servidor" (que cada actualización mueve a "previa"). Misma
+# protección que los secretos (SYSTEM y Administradores; DEC-212, N-02) y solo lectura de la cuenta del servicio (la escribe comando.ps1, como administrador). Actualizar y volver atrás no la tocan;
+# -BorrarTodo la borra con la carpeta. El respaldo no la incluye todavía (pendiente anotado en el LEEME).
+$carpetaLlaveEnlace = Join-Path $Carpeta 'enlace'
+$archivoLlaveEnlace = Join-Path $carpetaLlaveEnlace 'enlace-central.key'
+# La llave la escribe comando.ps1 (corre como el administrador que lo llama): LocalService solo necesita LEERLA, así que no tiene escritura en la carpeta
+# (con Modify podría vaciarla y volverla una unión a otra ruta, que icacls seguiría al correr como SYSTEM). Se niega ante cualquier enlace.
+function Negar-SiEsEnlace([string]$Ruta) {
+    if ((Test-Path -LiteralPath $Ruta) -and ((Get-Item -LiteralPath $Ruta -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        Fallar "$Ruta es un enlace o unión, no una carpeta o archivo normal. No se tocó nada; revísela a mano."
+    }
+}
+Negar-SiEsEnlace $carpetaLlaveEnlace
+Proteger-Ruta $carpetaLlaveEnlace @($SID_LOCALSERVICE) 'RX'
+# Instalación anterior a IT-725: si la llave quedó en la ruta vieja, pasa a la nueva ANTES de que la actualización mueva "servidor" a "previa".
+$llaveEnlaceVieja = Join-Path $Carpeta 'servidor\datos\enlace-central.key'
+Negar-SiEsEnlace $llaveEnlaceVieja
+Negar-SiEsEnlace $archivoLlaveEnlace
+if (Test-Path -LiteralPath $llaveEnlaceVieja) {
+    if (-not (Test-Path -LiteralPath $archivoLlaveEnlace)) { Copy-Item -LiteralPath $llaveEnlaceVieja -Destination $archivoLlaveEnlace }   # hereda la ACL de la carpeta
+    Remove-Item -LiteralPath $llaveEnlaceVieja -Force
+}
 
 # ---------------------------------------------------------------- secretos (DPAPI de la máquina; nunca en el paquete)
 $appClave = Obtener-Secreto $sec 'mysql-aplicacion.clave' 32
@@ -653,6 +675,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Https__Contrasena' = $pfxClave
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
         'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
+        'Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace' = (Join-Path (Join-Path $Carpeta 'enlace') 'enlace-central.key')
         'Plataforma__Secretos__ArchivoDeLlave' = $llaveMaestra
     }
     if ($claveVersiones) { $vars['Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma'] = $claveVersiones }

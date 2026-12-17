@@ -370,6 +370,33 @@ chown root:"$SERVICIO" "$PKI"; chmod 750 "$PKI"
 # Los archivos adjuntos (core_archivo) viven fuera de "servidor", que cambia en cada actualización; el respaldo los incluye.
 chown -R "$SERVICIO":"$SERVICIO" "$CARPETA/archivos"; chmod 750 "$CARPETA/archivos"
 
+# IT-725: la llave privada del enlace con el central vive en una carpeta propia, fuera de "servidor" (que es de root, no la puede escribir el
+# servicio y cada actualización la mueve a "previa"). Carpeta aparte de "archivos" (adjuntos): otro propósito, otro permiso (700) y no se sirve ni se
+# comparte. El respaldo no la incluye todavía (pendiente anotado en el LEEME). La actualización y la vuelta atrás no la tocan; desinstalar
+# conservando datos la conserva, y --borrar-todo la borra con la carpeta.
+CARPETA_LLAVE_ENLACE="$CARPETA/enlace"; ARCHIVO_LLAVE_ENLACE="$CARPETA_LLAVE_ENLACE/enlace-central.key"
+install -d -m 700 -o "$SERVICIO" -g "$SERVICIO" "$CARPETA_LLAVE_ENLACE"
+chown "$SERVICIO":"$SERVICIO" "$CARPETA_LLAVE_ENLACE"; chmod 700 "$CARPETA_LLAVE_ENLACE"
+# Instalación anterior a IT-725: si la llave quedó en la ruta vieja, pasa a la nueva ANTES de que la actualización mueva "servidor" a "previa".
+# Seguridad: "enlace/" es del servicio, que podría plantar enlaces simbólicos; root NUNCA escribe ahí. La copia la hace el propio servicio
+# (runuser) con noclobber, que se niega ante cualquier archivo o enlace ya presente; el origen debe ser un archivo regular, no un enlace.
+LLAVE_ENLACE_VIEJA="$CARPETA/servidor/datos/enlace-central.key"
+if [ -L "$LLAVE_ENLACE_VIEJA" ] || { [ -e "$LLAVE_ENLACE_VIEJA" ] && [ ! -f "$LLAVE_ENLACE_VIEJA" ]; }; then
+  die "La llave del enlace en $LLAVE_ENLACE_VIEJA no es un archivo regular (¿enlace simbólico?). No se tocó; revísela a mano."
+elif [ -f "$LLAVE_ENLACE_VIEJA" ]; then
+  if [ ! -e "$ARCHIVO_LLAVE_ENLACE" ] && [ ! -L "$ARCHIVO_LLAVE_ENLACE" ]; then
+    runuser -u "$SERVICIO" -- sh -c 'umask 077; set -C; cat > "$1.nuevo" && chmod 600 "$1.nuevo" && mv -T "$1.nuevo" "$1"' _ "$ARCHIVO_LLAVE_ENLACE" < "$LLAVE_ENLACE_VIEJA" \
+      || die "No se pudo mover la llave del enlace a $ARCHIVO_LLAVE_ENLACE (¿hay un archivo o enlace plantado en $CARPETA_LLAVE_ENLACE?)."
+    rm -f "$LLAVE_ENLACE_VIEJA"
+    info "La llave del enlace con el central pasó de $LLAVE_ENLACE_VIEJA a $ARCHIVO_LLAVE_ENLACE."
+  else
+    # Carpeta de root que respaldo.sh no copia (solo copia secretos, pki, configuracion y archivos): la llave vieja no debe entrar al respaldo.
+    install -d -m 700 -o root -g root "$CARPETA/enlace-previo"
+    mv -f "$LLAVE_ENLACE_VIEJA" "$CARPETA/enlace-previo/enlace-central.key.vieja" && chown root:root "$CARPETA/enlace-previo/enlace-central.key.vieja" && chmod 600 "$CARPETA/enlace-previo/enlace-central.key.vieja"
+    info "Ya había una llave del enlace en $ARCHIVO_LLAVE_ENLACE: se conserva esa. La de la ruta vieja se guardó en $CARPETA/enlace-previo/enlace-central.key.vieja (no se borró)."
+  fi
+fi
+
 # ---------------------------------------------------------------- secretos (nunca en el paquete ni en el repositorio)
 secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
   if [ ! -s "$SEC/$1" ]; then ( umask 077; aleatorio "$2" > "$SEC/$1" ); fi
@@ -649,6 +676,7 @@ Plataforma__Https__Certificado=$PKI/servidor.pfx
 Plataforma__Https__Contrasena=$PFX_CLAVE
 Plataforma__Web__Ruta=$CARPETA/wwwroot
 Plataforma__Archivos__Ruta=$CARPETA/archivos
+Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace=$ARCHIVO_LLAVE_ENLACE
 Plataforma__Secretos__ArchivoDeLlave=$LLAVE_MAESTRA"
   [ -z "$CLAVE_VERSIONES" ] || contenido="$contenido
 Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma=$CLAVE_VERSIONES"

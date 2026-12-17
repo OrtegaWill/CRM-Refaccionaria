@@ -56,7 +56,7 @@ configurar() {  # dada(0|1) clave
     # Sin ser administrador no se puede dar el archivo a root.
     chown() { :; }
     PKI="$T/pki"; SEC="$T/conf"; ARCHIVO_ENTORNO="$T/conf/servidor.env"; CLAVE_VERSIONES_DADA="$DADA"; CLAVE_VERSIONES="$CLAVE"
-    CADENA=x; PUERTO=1; CARPETA="$T"; PFX_CLAVE=x; LLAVE_MAESTRA=x; MYSQL_ANF=x; MYSQL_PUERTO=1; BASE=x; MIG_USUARIO=x; MIG_CLAVE=x
+    CADENA=x; PUERTO=1; CARPETA="$T"; PFX_CLAVE=x; LLAVE_MAESTRA=x; ARCHIVO_LLAVE_ENLACE="$T/enlace/enlace-central.key"; MYSQL_ANF=x; MYSQL_PUERTO=1; BASE=x; MIG_USUARIO=x; MIG_CLAVE=x
     eval "$BLOQUE"; eval "$FUNCION"; escribir_entorno false || true'
 }
 VARIABLE=Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma
