@@ -11,6 +11,9 @@ import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
 import { HistorialPc } from './historial-pc';
+import { Insignia, type TonoInsignia } from '@ui/insignia/insignia';
+import { AdministracionDePcsServicio } from '../administracion-de-pcs.servicio';
+import type { CajaDelPortal } from '../administracion-de-pcs.tipos';
 import { OrganizacionServicio } from '../organizacion.servicio';
 import type { Sucursal } from '../organizacion.tipos';
 import { PcsYOrdenesServicio } from '../pcs-y-ordenes.servicio';
@@ -27,9 +30,17 @@ import {
   TIPOS_DE_ORDEN,
 } from '../portal.mensajes';
 import type { ErrorDelPortal } from '../portal.tipos';
+import { AccionesDePc, type ResultadoDeAccionDePc } from './acciones-de-pc';
 import { ESTILOS_PORTAL } from './estilos';
 
 type Tono = 'correcto' | 'advertencia' | 'peligro';
+
+const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
+  pendiente: 'informacion',
+  activa: 'correcto',
+  suspendida: 'advertencia',
+  revocada: 'neutra',
+};
 
 /**
  * PCs y órdenes (SPEC-SYN-003 §6, filas PCs y Órdenes; SPEC-SYN-002 §10; IT-678). Se elige la sucursal; sus PCs se
@@ -40,7 +51,7 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
  */
 @Component({
   selector: 'app-portal-pcs-y-ordenes',
-  imports: [Aviso, Boton, Esqueleto, HistorialPc],
+  imports: [AccionesDePc, Aviso, Boton, Esqueleto, HistorialPc, Insignia],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -146,6 +157,7 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
                   <th scope="col">Nombre</th>
                   <th scope="col">Tipo</th>
                   <th scope="col">Estado</th>
+                  <th scope="col">Caja</th>
                   <th scope="col">Activación</th>
                   <th scope="col">Acciones</th>
                 </tr>
@@ -155,7 +167,10 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
                   <tr data-pc>
                     <th scope="row">{{ pc.nombre }}</th>
                     <td>{{ pc.tipo }}</td>
-                    <td>{{ estadoDePc(pc.estado) }}</td>
+                    <td>
+                      <ui-insignia [tono]="tonoDePc(pc.estado)" [texto]="estadoDePc(pc.estado)" />
+                    </td>
+                    <td data-caja>{{ cajaDe(pc) }}</td>
                     <td>{{ pc.activadaEn ? fecha(pc.activadaEn) : 'Sin activar' }}</td>
                     <td>
                       <div class="acciones">
@@ -191,6 +206,11 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
                           Historial
                         </button>
                       </div>
+                      <app-portal-acciones-de-pc
+                        [pc]="pc"
+                        [cajas]="cajas()"
+                        (hecho)="alHacer($event)"
+                      />
                     </td>
                   </tr>
                 }
@@ -282,6 +302,7 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
 export class PcsYOrdenesDelPortal {
   private readonly servicio = inject(PcsYOrdenesServicio);
   private readonly org = inject(OrganizacionServicio);
+  private readonly administracion = inject(AdministracionDePcsServicio);
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly fecha = formatearFechaHora;
   protected readonly estados = Object.entries(ESTADOS_DE_ORDEN);
@@ -295,6 +316,8 @@ export class PcsYOrdenesDelPortal {
   protected readonly estado = signal('');
 
   protected readonly pcs = signal<readonly PcDelPortal[]>([]);
+  /** Cajas de la sucursal; `null` si no se pudieron leer (la columna dice «Sin dato»). */
+  protected readonly cajas = signal<readonly CajaDelPortal[] | null>(null);
   protected readonly cargandoPcs = signal(false);
   protected readonly errorPcs = signal<string | null>(null);
   protected readonly ordenes = signal<readonly OrdenDelPortal[]>([]);
@@ -326,6 +349,17 @@ export class PcsYOrdenesDelPortal {
 
   protected estadoDeOrden(e: string): string {
     return ESTADOS_DE_ORDEN[e] ?? e;
+  }
+
+  protected tonoDePc(e: string): TonoInsignia {
+    return TONOS_DE_PC[e] ?? 'neutra';
+  }
+
+  /** Caja de la PC según `GET /cajas`, por `dispositivoId`. */
+  protected cajaDe(pc: PcDelPortal): string {
+    const cajas = this.cajas();
+    if (cajas === null) return 'Sin dato';
+    return cajas.find((c) => c.dispositivoId === pc.id)?.nombre ?? 'Sin caja';
   }
 
   protected tipoDeOrden(t: string): string {
@@ -368,14 +402,19 @@ export class PcsYOrdenesDelPortal {
     const sucursalId = this.sucursal();
     if (!sucursalId) {
       this.pcs.set([]);
+      this.cajas.set(null);
       this.errorPcs.set(null);
       this.cargandoPcs.set(false);
       return;
     }
     if (!silencioso) this.cargandoPcs.set(true);
-    const r = await this.servicio.pcs(sucursalId);
+    const [r, c] = await Promise.all([
+      this.servicio.pcs(sucursalId),
+      this.administracion.cajas(sucursalId),
+    ]);
     if (lectura !== this.lecturaPcs) return;
     this.cargandoPcs.set(false);
+    this.cajas.set(c.ok ? c.valor : null);
     if (r.ok) {
       this.errorPcs.set(null);
       this.pcs.set(r.valor);
@@ -445,6 +484,12 @@ export class PcsYOrdenesDelPortal {
     } else {
       this.avisar('peligro', textoDeAccion(r.error));
     }
+    await Promise.all([this.cargarPcs(true), this.cargarOrdenes(true)]);
+  }
+
+  /** Renombrar, reactivar o asignar caja: el aviso recibe el foco y se relee todo. */
+  protected async alHacer(r: ResultadoDeAccionDePc): Promise<void> {
+    this.avisar(r.tono, r.texto);
     await Promise.all([this.cargarPcs(true), this.cargarOrdenes(true)]);
   }
 
