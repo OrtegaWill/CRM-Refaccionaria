@@ -148,3 +148,11 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - 12:15: MySQL reiniciado y ajustado (6.7 → 0.8 GB). IT-593 (pruebas en paralelo) lanzada.
 - 19:20: en curso IT-584 (SYN-06), IT-585 (licencias L1), IT-595 (demo: cotizaciones y órdenes). Sin generar instalador hasta que Ortega lo indique. PR 421 y 422 en CI.
 - 20:30: en curso IT-586 (portal P1), IT-596 (precios por sucursal), IT-598 (unidad en venta). Reserva: IT-597; IT-599 y 600 redactándose. PR 423 y 424 en CI.
+
+**Fichas escritas el 2026-12-17 (tras IT-725):**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-726 `icacls /T` de Windows sin uniones (seguridad; revisión Opus, DEC-170) | instalador Windows | — | **lanzable** |
+| 2 | IT-727a el alta compara la identidad y falla cerrada (H-1; seguridad, revisión Opus) | servidor | enmienda E-1 de la ficha, que registra el coordinador por DEC-265 | lanzable al registrar E-1 (archivos disjuntos con IT-726) |
+| 3 | IT-727b línea base al adoptar: retención del envío y `subir-linea-base` (H-5) | servidor | IT-727a fusionada (mismos archivos) | en cola |
+| — | IT-727c adoptar los identificadores de la sucursal (H-1 de fondo) | servidor | D-1 a D-5 de Ortega y enmienda de SPEC-SYN-002/003 | **BLOQUEADA** |
