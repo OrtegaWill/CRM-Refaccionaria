@@ -364,7 +364,11 @@ $script:ArchivoRegistro = Join-Path $Carpeta 'registro\instalacion.log'
 Info "Instalación $modo de la versión $version en $Carpeta (servicio $NombreServicio)"
 Proteger-Ruta $sec @() 'F'; Proteger-Ruta $resp @() 'F'
 # Los archivos adjuntos (core_archivo) viven fuera de "servidor", que cambia en cada actualización; el respaldo los incluye.
-$r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'archivos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/T', '/C', '/Q')
+# IT-726: SIN /T. LocalService ya escribe en "archivos" y podría plantar una unión o un enlace simbólico en cualquier nivel; icacls /T, que corre
+# como administrador, lo seguiría y daría Modify sobre el destino (secretos, pki, respaldos, sistema). Con la concesión solo en la raíz, Windows
+# propaga la entrada heredable (OI)(CI) a los hijos normales y no atraviesa puntos de reanálisis. Enlaces duros: crear uno exige escritura de atributos
+# sobre el archivo destino, que LocalService no tiene en las rutas protegidas, así que no puede apuntar a ellas.
+$r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'archivos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/C', '/Q')
 # IT-725: la llave privada del enlace con el central vive en <carpeta>\enlace, fuera de "servidor" (que cada actualización mueve a "previa"). Misma
 # protección que los secretos (SYSTEM y Administradores; DEC-212, N-02) y solo lectura de la cuenta del servicio (la escribe comando.ps1, como administrador). Actualizar y volver atrás no la tocan;
 # -BorrarTodo la borra con la carpeta. El respaldo no la incluye todavía (pendiente anotado en el LEEME).
@@ -493,7 +497,9 @@ function Instalar-MysqlLocal {
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @('--install', $servicioMysql, "--defaults-file=$(Join-Path $mdir 'my.ini')", '--local-service')
         if ($r.Codigo -ne 0) { Fallar "No se pudo registrar el servicio de MySQL: $($r.Salida)" }
     }
-    $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'datos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/T', '/C', '/Q')
+    # IT-726: SIN /T en "datos" (MySQL corre como LocalService y puede plantar uniones ahí; ver el comentario de "archivos"). La entrada heredable se propaga sola.
+    $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'datos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/C', '/Q')
+    # IT-726: "mysql" (programas) solo da lectura y ejecución a LocalService (hereda RX de la carpeta raíz): no puede plantar enlaces ahí, así que /T es seguro.
     $r = Invoke-Nativo 'icacls.exe' @($mdir, '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)RX", '/T', '/C', '/Q')
     Set-Service -Name $servicioMysql -StartupType Automatic
     if ((Get-Service -Name $servicioMysql).Status -ne 'Running') { Start-Service -Name $servicioMysql }
@@ -769,6 +775,7 @@ function Copiar-Version {
     }
     foreach ($x in @('servidor', 'wwwroot', 'migraciones')) { Move-Item (Join-Path $nuevo $x) (Join-Path $Carpeta $x) }
     Remove-Item $nuevo
+    # IT-726: LocalService solo tiene lectura y ejecución aquí (no escribe, no puede plantar enlaces): /T es seguro.
     foreach ($x in @('servidor', 'wwwroot', 'migraciones')) {
         $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta $x), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)RX", '/T', '/C', '/Q')
     }
