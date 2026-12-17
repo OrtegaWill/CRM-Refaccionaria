@@ -1580,3 +1580,10 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - IT-722 (umbral 15 %) e IT-723 (purga 12 meses): fichas escritas, BLOQUEADAS hasta que Ortega apruebe `docs/propuestas/dec-292-umbral-y-conservacion-enmienda.md` (cambio de especificación y borrado: fuera de DEC-265).
 - Medición 02:27: carga 2.4, memoria libre 58 %, swap 6.0/7.2 GB (vigilar). Programados: backend rojo del 12-16 18:57 UTC (infra); los de hoy corren 08:17 y 09:47 UTC.
 - Instalador de sucursal: faltan fusionar 524, 525 (puerta 1) y verde de `backend` programado sobre ese main.
+
+## 2026-12-17 08:30 (refac3, control horario)
+- Fusionados desde la entrada anterior: PR 556 (IT-711), 524 (IT-696), 553 (IT-716), 525 (IT-697), 554 (IT-717), 552 (IT-712). Van 32 de la cadena; no queda PR abierto. Puerta 1 (administración de PCs y política de precios) cumplida.
+- Seguridad: IT-717 pasó dos revisiones Opus (ciclo 1 NO PASA por escritura de root siguiendo enlaces en el destino; corregido; ciclo 2 PASA) e IT-716 una (PASA). Bajos anotados en `docs/pendientes-por-construir.md`. En IT-717, R-8 falló al añadir `RestrictSUIDSGID` y `PrivateDevices` a respaldo.service; al quitarlos pasó (causa probable, no aislada).
+- CI: las pruebas de instalación real del central exigen `PLATAFORMA_VM_DESECHABLE=1` bajo sudo (PR 555). Un fallo intermitente por puerto 443 ocupado se resolvió reintentando.
+- Los flujos programados (`backend`, `recorridos`) no salieron desde 12-16 19:39 UTC; puerta 2 se cubre con `gh workflow run` sobre main e22b90210 (recorridos success; backend de main success; backend manual en curso).
+- Fichas IT-722 e IT-723 BLOQUEADAS a la espera de que Ortega apruebe `docs/propuestas/dec-292-umbral-y-conservacion-enmienda.md`.
