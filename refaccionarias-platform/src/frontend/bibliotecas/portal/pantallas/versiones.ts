@@ -31,6 +31,7 @@ import type {
   VersionEnSucursal,
 } from '../versiones.tipos';
 import { ESTILOS_PORTAL } from './estilos';
+import { PublicarVersion, RestaurarVersion } from './publicar-version';
 
 const TAMANO = 25;
 
@@ -42,7 +43,7 @@ const TAMANO = 25;
  */
 @Component({
   selector: 'app-portal-versiones',
-  imports: [Aviso, Boton, EstadoVacio, Esqueleto],
+  imports: [Aviso, Boton, EstadoVacio, Esqueleto, PublicarVersion, RestaurarVersion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -183,6 +184,12 @@ const TAMANO = 25;
                   Ver sucursales
                 </button>
               </div>
+              <app-portal-restaurar-version
+                [numero]="v.numero"
+                [ambito]="diferencias()?.ambito ?? ''"
+                [empresaId]="diferencias()?.empresaId ?? ''"
+                (restaurada)="cargarTodo()"
+              />
             </li>
           }
         </ul>
@@ -361,6 +368,19 @@ const TAMANO = 25;
       }
       <div data-publicar>
         <ng-content select="[publicar]" />
+        @if (diferencias(); as d) {
+          <app-portal-publicar-version
+            [empresaId]="d.empresaId"
+            [ambito]="d.ambito"
+            [huella]="d.huellaDelBorrador"
+            [base]="d.base"
+            [faltantes]="d.faltantes"
+            [proporcion]="d.cat?.proporcionDePreciosQueCambian ?? null"
+            [precios]="d.cat?.pagina?.totalPrecios ?? null"
+            (publicada)="cargarTodo()"
+            (recargar)="cargarTodo()"
+          />
+        }
       </div>
     </section>
   `,
