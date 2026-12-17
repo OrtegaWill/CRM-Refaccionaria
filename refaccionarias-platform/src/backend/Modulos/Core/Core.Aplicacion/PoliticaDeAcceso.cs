@@ -32,7 +32,7 @@ public sealed class GeneradorDeContrasenaTemporal : IGeneradorDeContrasenaTempor
 /// <summary>
 /// Deja en el historial de accesos cada bloqueo de cuenta, con el usuario, la hora y la terminal (DEC-085). Es una fila aparte
 /// del rechazo que lo produjo y no pasa por el tope de rechazos por terminal: un bloqueo es raro y no lo provoca quien no se
-/// autenticó. Hasta que llegue la bitácora de CORE-002 este es el registro. Con <c>accesos</c>, publica además core.sesion.registrada (IT-690).
+/// autenticó. Hasta que llegue la bitácora de CORE-002 este es el registro. Siempre publica además core.sesion.registrada «rechazada» con <c>accesos</c>, obligatorio (IT-690, IT-710).
 /// </summary>
 internal static class RegistroDeBloqueos
 {
@@ -44,9 +44,10 @@ internal static class RegistroDeBloqueos
         Guid sucursalId,
         Guid dispositivoId,
         DateTimeOffset ahora,
-        CancellationToken cancelacion,
-        AccesosDeSesion? accesos = null)
+        AccesosDeSesion accesos,
+        CancellationToken cancelacion)
     {
+        ArgumentNullException.ThrowIfNull(accesos);
         if (resultado == ResultadoDeFallo.Contado)
         {
             return;
@@ -56,13 +57,7 @@ internal static class RegistroDeBloqueos
             ? MotivosDeSesion.BloqueoExigeAdministrador
             : MotivosDeSesion.BloqueoTemporalAplicado;
         var fila = Sesion.Rechazar(identificadores.Nuevo(), motivo, usuarioId, sucursalId, dispositivoId, ahora);
-        if (accesos is null)
-        {
-            await sesiones.AgregarAsync(fila, cancelacion);
-            return;
-        }
-
-        // Con quien publica, la fila sale también como core.sesion.registrada «rechazada» (IT-690).
+        // La fila sale también como core.sesion.registrada «rechazada» (IT-690).
         await accesos.AgregarAsync(sesiones, fila, ahora, cancelacion);
     }
 }

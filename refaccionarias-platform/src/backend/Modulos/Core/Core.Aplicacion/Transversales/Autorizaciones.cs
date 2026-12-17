@@ -431,6 +431,8 @@ public sealed class ResolverAutorizacion(
     /// <summary>Tipo del evento que deja una autorización aprobada o rechazada (SPEC-SYN-002 §13.3; DEC-139).</summary>
     public const string EventoResuelta = "core.autorizacion.resuelta";
 
+    private readonly AccesosDeSesion _accesos = new(eventos, sucursales);
+
     public Task<Resultado<ResultadoDeResolucion>> EjecutarAsync(Guid id, bool aprobar, CuerpoDeResolucion cuerpo, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(cuerpo);
@@ -615,7 +617,7 @@ public sealed class ResolverAutorizacion(
             {
                 var fallo = usuario.RegistrarFalloDeAcceso(ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion.ZonaHoraria), origen);
                 await usuarios.GuardarAsync(ct);
-                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct);
+                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, _accesos, ct);
             }
 
             return null;
