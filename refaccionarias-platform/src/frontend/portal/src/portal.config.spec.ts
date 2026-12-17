@@ -57,6 +57,7 @@ describe('configuración del portal (IT-635)', () => {
       'altas-urgentes',
       'pcs-y-ordenes',
       'emergencia',
+      'versiones',
       'invitar',
     ]);
   });
