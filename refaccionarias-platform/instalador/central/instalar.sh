@@ -332,6 +332,8 @@ fi
 # ---------------------------------------------------------------- avisos del sistema y llamadas a IT-717
 [ "$CERT_MODO" != archivo ] || aviso "Certificado de PRUEBA (--certificado-archivo): no es para producción; las sucursales lo rechazarán."
 revisar_ssh_y_actualizaciones
+# shellcheck source=/dev/null
+[ ! -f "$PAQUETE/lib/alerta-certificado.sh" ] || { . "$PAQUETE/lib/alerta-certificado.sh"; configurar_alerta_certificado || aviso "La alerta del certificado no quedó programada."; }
 if [ -n "$RESP_DESTINO" ]; then
   if [ -f "$PAQUETE/lib/respaldo-remoto.sh" ]; then
     # shellcheck source=/dev/null
