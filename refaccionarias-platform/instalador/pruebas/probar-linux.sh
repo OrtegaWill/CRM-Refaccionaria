@@ -218,6 +218,7 @@ case "$ENLACE_LLAVE" in "$CARPETA/servidor/"*) falla "A-1: la llave del enlace q
 [ "$(stat -c '%a %U %G' "$ENLACE_DIR")" = "700 $SERVICIO $SERVICIO" ] || falla "A-1: la carpeta de la llave del enlace no es 700 del servicio ($(stat -c '%a %U %G' "$ENLACE_DIR"))"
 # Lo que hace el servidor al enlazar: el servicio escribe su llave (en servidor/datos no podía: es de root).
 runuser -u "$SERVICIO" -- sh -c "umask 077; printf 'llave-de-prueba' > '$ENLACE_LLAVE'" || falla "A-1: el servicio no puede escribir la llave del enlace"
+mkdir -p "$CARPETA/servidor/datos"
 runuser -u "$SERVICIO" -- sh -c "echo x > '$CARPETA/servidor/datos/enlace-central.key'" > /dev/null 2>&1 && falla "A-1: el servicio pudo escribir en servidor/ (el problema de origen)"
 runuser -u nobody -- head -c 1 "$ENLACE_LLAVE" > /dev/null 2>&1 && falla "A-1: otra cuenta puede leer la llave del enlace"
 [ -z "$(find "$CARPETA" -name 'enlace-central.key' -perm /077 2> /dev/null)" ] || falla "A-1: hay una llave del enlace legible por otros"
@@ -398,6 +399,18 @@ mkdir -p "$CARPETA/servidor/datos"; mv -f "$ENLACE_LLAVE" "$CARPETA/servidor/dat
 instalar "$T/v5/p" > "$T/salida-llave.txt" 2>&1 || { tail -20 "$T/salida-llave.txt"; falla "A-2: la reinstalación con la llave en la ruta vieja falló"; }
 [ ! -e "$CARPETA/servidor/datos/enlace-central.key" ] && [ "$(sha256sum "$ENLACE_LLAVE" | cut -d' ' -f1)" = "$HUELLA_ENLACE" ] && [ "$(stat -c '%a %U' "$ENLACE_LLAVE")" = "600 $SERVICIO" ] || falla "A-2: la llave de la ruta vieja no pasó a la nueva con su contenido y modo 600"
 pasa "A-2 (IT-725): una llave en la ruta vieja se mueve a la nueva (modo 600, del servicio) y no queda en la vieja"
+# Seguridad: enlaces plantados por el servicio en enlace/ (sobre el nombre temporal y sobre el destino) hacia un canario: root no debe seguirlos.
+CANARIO="$T/canario.txt"; echo canario > "$CANARIO"; chmod 644 "$CANARIO"; chown nobody "$CANARIO" 2> /dev/null || true
+CANARIO_ANTES="$(sha256sum "$CANARIO" | cut -d' ' -f1) $(stat -c '%a %U' "$CANARIO")"
+for plantado in "$ENLACE_LLAVE.nuevo" "$ENLACE_LLAVE"; do
+  rm -f "$ENLACE_LLAVE" "$ENLACE_LLAVE.nuevo"; ln -s "$CANARIO" "$plantado"; chown -h "$SERVICIO" "$plantado"
+  mv -f "$CARPETA/servidor/datos/enlace-central.key" "$T/vieja.key" 2> /dev/null || printf 'llave-de-prueba' > "$T/vieja.key"
+  cp "$T/vieja.key" "$CARPETA/servidor/datos/enlace-central.key"
+  instalar "$T/v5/p" > "$T/salida-plantado.txt" 2>&1 || true
+  [ "$(sha256sum "$CANARIO" | cut -d' ' -f1) $(stat -c '%a %U' "$CANARIO")" = "$CANARIO_ANTES" ] || falla "IT-725 seguridad: un enlace plantado en $plantado cambió el archivo canario (contenido, modo o dueño)"
+done
+rm -f "$ENLACE_LLAVE" "$ENLACE_LLAVE.nuevo" "$CARPETA/servidor/datos/enlace-central.key" "$SEC/enlace-central.key.vieja" 2> /dev/null || true
+pasa "IT-725 seguridad: con enlaces plantados en enlace/ (temporal y destino) hacia un canario, el instalador no los sigue"
 
 echo "== Actualización cortada a medias (IT-155, A1)"
 # v6 crea una tabla y se queda esperando en la migración siguiente: se mata todo el instalador (kill -9, como un apagón) a media migración.

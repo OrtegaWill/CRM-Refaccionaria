@@ -378,13 +378,21 @@ CARPETA_LLAVE_ENLACE="$CARPETA/enlace"; ARCHIVO_LLAVE_ENLACE="$CARPETA_LLAVE_ENL
 install -d -m 700 -o "$SERVICIO" -g "$SERVICIO" "$CARPETA_LLAVE_ENLACE"
 chown "$SERVICIO":"$SERVICIO" "$CARPETA_LLAVE_ENLACE"; chmod 700 "$CARPETA_LLAVE_ENLACE"
 # Instalación anterior a IT-725: si la llave quedó en la ruta vieja, pasa a la nueva ANTES de que la actualización mueva "servidor" a "previa".
+# Seguridad: "enlace/" es del servicio, que podría plantar enlaces simbólicos; root NUNCA escribe ahí. La copia la hace el propio servicio
+# (runuser) con noclobber, que se niega ante cualquier archivo o enlace ya presente; el origen debe ser un archivo regular, no un enlace.
 LLAVE_ENLACE_VIEJA="$CARPETA/servidor/datos/enlace-central.key"
-if [ -f "$LLAVE_ENLACE_VIEJA" ]; then
-  if [ ! -e "$ARCHIVO_LLAVE_ENLACE" ]; then
-    ( umask 077; cat "$LLAVE_ENLACE_VIEJA" > "$ARCHIVO_LLAVE_ENLACE.nuevo" ) && chown "$SERVICIO":"$SERVICIO" "$ARCHIVO_LLAVE_ENLACE.nuevo" \
-      && chmod 600 "$ARCHIVO_LLAVE_ENLACE.nuevo" && mv -f "$ARCHIVO_LLAVE_ENLACE.nuevo" "$ARCHIVO_LLAVE_ENLACE" || die "No se pudo mover la llave del enlace a $ARCHIVO_LLAVE_ENLACE."
+if [ -L "$LLAVE_ENLACE_VIEJA" ] || { [ -e "$LLAVE_ENLACE_VIEJA" ] && [ ! -f "$LLAVE_ENLACE_VIEJA" ]; }; then
+  die "La llave del enlace en $LLAVE_ENLACE_VIEJA no es un archivo regular (¿enlace simbólico?). No se tocó; revísela a mano."
+elif [ -f "$LLAVE_ENLACE_VIEJA" ]; then
+  if [ ! -e "$ARCHIVO_LLAVE_ENLACE" ] && [ ! -L "$ARCHIVO_LLAVE_ENLACE" ]; then
+    runuser -u "$SERVICIO" -- sh -c 'umask 077; set -C; cat > "$1.nuevo" && mv -T "$1.nuevo" "$1"' _ "$ARCHIVO_LLAVE_ENLACE" < "$LLAVE_ENLACE_VIEJA" \
+      || die "No se pudo mover la llave del enlace a $ARCHIVO_LLAVE_ENLACE (¿hay un archivo o enlace plantado en $CARPETA_LLAVE_ENLACE?)."
+    rm -f "$LLAVE_ENLACE_VIEJA"
+    info "La llave del enlace con el central pasó de $LLAVE_ENLACE_VIEJA a $ARCHIVO_LLAVE_ENLACE."
+  else
+    mv -f "$LLAVE_ENLACE_VIEJA" "$SEC/enlace-central.key.vieja" && chmod 600 "$SEC/enlace-central.key.vieja"
+    info "Ya había una llave del enlace en $ARCHIVO_LLAVE_ENLACE: se conserva esa. La de la ruta vieja se guardó en $SEC/enlace-central.key.vieja (no se borró)."
   fi
-  rm -f "$LLAVE_ENLACE_VIEJA"
 fi
 
 # ---------------------------------------------------------------- secretos (nunca en el paquete ni en el repositorio)
