@@ -9,7 +9,8 @@ public static class MaestrosDeTaller
 {
     public const int Unidades = 12;
 
-    public static readonly string[] Mecanicos = ["demo.mecanico1", "demo.mecanico2"];
+    /// <summary>Las claves internas de los cuatro mecánicos (IT-718, D7); su acceso real está en <c>Datos/textos.json</c>.</summary>
+    public static readonly string[] Mecanicos = ["demo.mecanico1", "demo.mecanico2", "demo.mecanico3", "demo.mecanico4"];
 
     private static readonly (string Codigo, string Nombre, decimal Precio)[] Servicios =
     [
@@ -80,7 +81,7 @@ public static class MaestrosDeTaller
 
         for (var i = 0; i < Mecanicos.Length; i++)
         {
-            var usuario = usuarios[Mecanicos[i]].IdDe();
+            var usuario = usuarios[DatosDeLaDemo.Actual.Acceso(Mecanicos[i])].IdDe();
             var id = tecnicos.TryGetValue(usuario, out var existente) ? existente
                 : (await c.Api.PostAsync($"tal.tecnico.{i + 1}", "/tal/tecnicos", new { usuarioId = usuario, especialidades = DatosDeLaDemo.Actual.Lista("taller.especialidades")[i % 2] }, c.Admin)).Id;
             c.Ids[$"tal.tecnico.{i + 1}"] = id;
@@ -107,7 +108,7 @@ public static class MaestrosDeTaller
                 tipo = "servicio",
                 codigo,
                 nombre,
-                descripcion = nombre + ". Precio ficticio.",
+                descripcion = nombre + ".",
                 unidadMedidaId = c.Ids["cat.unidad.servicio"],
                 impuestoIds = new[] { c.Ids["cat.iva"] },
             }, c.Admin);

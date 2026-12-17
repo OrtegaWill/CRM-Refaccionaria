@@ -51,11 +51,12 @@ public sealed class CajaModulo : IModulo
         servicios.AddScoped<ConsultarPagosReembolsables>();
         servicios.AddScoped<IPagosRecibidosDeDocumento, ConsultarPagosRecibidos>();
         servicios.AddScoped<ConsultarComprobantes>();
+        servicios.AddScoped<IOrdenDelCentral, ReasignarPcPorOrden>(); // Orden reasignarPc del portal (IT-694).
         RegistrarParaElCentral(servicios);
     }
 
     /// <summary>
-    /// Lo que también carga el central (SPEC-SYN-002 §8.3 y §14 paso 4; IT-653): el aplicador de los eventos <c>pos.*</c> y el exportador de la línea base (IT-655). En el central lo debe llamar <c>AnfitrionCentral</c>,
+    /// Lo que también carga el central (SPEC-SYN-002 §8.3 y §14 paso 4; IT-653): el aplicador de los eventos <c>pos.*</c>, el exportador de la línea base (IT-655) y las cajas del portal (IT-694). En el central lo debe llamar <c>AnfitrionCentral</c>,
     /// como a <c>VentasModulo.RegistrarParaElCentral</c>.
     /// </summary>
     public static void RegistrarParaElCentral(IServiceCollection servicios)
@@ -63,6 +64,7 @@ public sealed class CajaModulo : IModulo
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDeCaja>();
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeCaja>(); // Línea base y conciliación (§8.6 y §8.10; IT-655).
+        servicios.AddScoped<ICajasDelPortal, CajasDelPortal>(); // Cajas de la copia para el portal (IT-694).
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

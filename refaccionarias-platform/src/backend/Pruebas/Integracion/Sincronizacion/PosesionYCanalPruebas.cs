@@ -230,6 +230,15 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         AssertDispositivoNoAutorizado(await e.IniciarConPcAsync("ana", pruebaR, revocada.Id.ToString()), "revocada");
         Assert.Equal(0, await e.ContarAsync("core_sesion", SoloDePc));
         Assert.Equal(2, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_no_activo'"));
+
+        // IT-690: el rechazo queda atribuido a la PC y a su sucursal, y sale como core.sesion.registrada.
+        foreach (var pc in new[] { suspendida.Id, revocada.Id })
+        {
+            Assert.Equal(1, await e.ContarAsync("core_sesion", $"motivo = 'dispositivo_no_activo' AND dispositivo_id = UUID_TO_BIN('{pc}') AND sucursal_id IS NOT NULL"));
+            Assert.Equal(1, await e.ContarAsync(
+                "syn_bandeja_salida",
+                $"tipo = 'core.sesion.registrada' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.dispositivoId')) = '{pc}' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.resultado')) = 'rechazada'"));
+        }
     }
 
     [Fact(Timeout = 120_000)]

@@ -11,13 +11,17 @@ namespace Plataforma.Herramientas.PreparadorDemo.Pruebas;
 /// <summary>Una base DEMO real con los usuarios de D1 (generador, solo maestros) y su manifiesto (§6.2), compartida por las pruebas del preparador.</summary>
 public sealed class BaseDemoGenerada : IAsyncLifetime
 {
-    /// <summary>Los usuarios de <c>docs/Demo-BD/usuarios-y-accesos.md</c> (con los cuatro del taller, §2 bis); demo.vendedor2 está desactivado.</summary>
+    /// <summary>
+    /// Los usuarios de <c>docs/Demo-BD/usuarios-y-accesos.md</c> (IT-718, D1): nombre de acceso real (inicial y primer apellido), rol y si están activos; con los
+    /// cuatro mecánicos del taller (§2 bis). <c>tespinoza</c> está desactivado.
+    /// </summary>
     public static readonly (string Nombre, string Rol, bool Activo)[] Usuarios =
     [
-        ("demo.admin", "Administrador de empresa", true), ("demo.gerente", "Gerente de sucursal", true), ("demo.cajero1", "Cajero", true),
-        ("demo.cajero2", "Cajero", true), ("demo.vendedor", "Vendedor", true), ("demo.almacenista", "Almacenista", true),
-        ("demo.comprador", "Comprador", true), ("demo.administrativo", "Administrativo", true), ("demo.asesor", "Asesor de servicio", true),
-        ("demo.jefetaller", "Jefe de taller", true), ("demo.mecanico1", "Mecánico", true), ("demo.mecanico2", "Mecánico", true), ("demo.vendedor2", "Vendedor", false),
+        ("relizondo", "Administrador de empresa", true), ("lmendez", "Gerente de sucursal", true), ("druiz", "Cajero", true),
+        ("mtorres", "Cajero", true), ("jnavarro", "Vendedor", true), ("bramirez", "Almacenista", true),
+        ("caguilar", "Comprador", true), ("scastaneda", "Administrativo", true), ("esalinas", "Asesor de servicio", true),
+        ("arosales", "Jefe de taller", true), ("phernandez", "Mecánico", true), ("jdominguez", "Mecánico", true),
+        ("acisneros", "Mecánico", true), ("rocampo", "Mecánico", true), ("tespinoza", "Vendedor", false),
     ];
 
     public MySqlDeLasPruebas MySql { get; } = new();
@@ -150,27 +154,27 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         var lineas = segunda.Salida.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         Assert.Equal(Preparador.Encabezado, lineas[0]);
         Assert.Equal(BaseDemoGenerada.Usuarios.Where(u => u.Activo).Select(u => $"{u.Nombre} · {u.Rol}"), lineas.Skip(1).Select(l => string.Join(" · ", l.Split(" · ")[..2])));
-        Assert.DoesNotContain("demo.vendedor2", segunda.Salida, StringComparison.Ordinal);
-        Assert.Equal(12, segunda.Temporales.Values.Distinct().Count());
+        Assert.DoesNotContain("tespinoza", segunda.Salida, StringComparison.Ordinal);
+        Assert.Equal(14, segunda.Temporales.Values.Distinct().Count());
         Assert.All(segunda.Temporales, t => Assert.NotEqual(primera.Temporales[t.Key], t.Value));
-        Assert.Equal(12, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_usuario WHERE debe_cambiar_contrasena = 1 AND estado = 'activo'"));
+        Assert.Equal(14, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_usuario WHERE debe_cambiar_contrasena = 1 AND estado = 'activo'"));
 
         using var sesion = await SesionDePruebaAsync();
-        var anterior = await sesion.EntrarAsync("demo.cajero1", primera.Temporales["demo.cajero1"]);
+        var anterior = await sesion.EntrarAsync("druiz", primera.Temporales["druiz"]);
         Assert.Equal(HttpStatusCode.Unauthorized, anterior.Estado); // la temporal de la corrida anterior ya no sirve
 
-        var temporal = segunda.Temporales["demo.cajero1"];
-        var entrada = await sesion.EntrarAsync("demo.cajero1", temporal);
+        var temporal = segunda.Temporales["druiz"];
+        var entrada = await sesion.EntrarAsync("druiz", temporal);
         Assert.Equal(HttpStatusCode.OK, entrada.Estado);
         Assert.True(entrada.DebeCambiar, "la temporal obliga a cambiar la contraseña");
         const string nueva = "Nv7q";
         var cambio = await sesion.Api.EnviarAsync(HttpMethod.Post, "cambio", "/core/sesiones/contrasena", new { contrasenaActual = temporal, contrasenaNueva = nueva }, entrada.Sesion, exigirExito: false);
         Assert.True(cambio.Correcta, cambio.Texto);
 
-        var conLaNueva = await sesion.EntrarAsync("demo.cajero1", nueva);
+        var conLaNueva = await sesion.EntrarAsync("druiz", nueva);
         Assert.Equal(HttpStatusCode.OK, conLaNueva.Estado);
         Assert.False(conLaNueva.DebeCambiar);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await sesion.EntrarAsync("demo.cajero1", temporal)).Estado);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await sesion.EntrarAsync("druiz", temporal)).Estado);
     }
 
     [Fact(Timeout = 120_000)]
@@ -180,7 +184,7 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         using var ajeno = ArchivoAjenoIlegible();
         var corrida = await PrepararAsync(EntornoDelServicio());
         Assert.Equal(Preparador.Correcto, corrida.Codigo);
-        Assert.Equal(12, corrida.Temporales.Count);
+        Assert.Equal(14, corrida.Temporales.Count);
         foreach (var temporal in corrida.Temporales.Values)
         {
             Assert.DoesNotContain(temporal, corrida.Errores, StringComparison.Ordinal);
@@ -317,8 +321,8 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
     }
 
     [Theory(Timeout = 120_000)]
-    [InlineData("demo.vendedor2", null)] // desactivado en la base
-    [InlineData("demo.almacenista", "bloqueado")]
+    [InlineData("tespinoza", null)] // desactivado en la base
+    [InlineData("bramirez", "bloqueado")]
     public async Task R6_Un_usuario_activo_en_el_manifiesto_pero_no_en_la_base_se_niega_sin_cambiar_nada(string usuario, string? estadoEnLaBase)
     {
         if (estadoEnLaBase is not null)

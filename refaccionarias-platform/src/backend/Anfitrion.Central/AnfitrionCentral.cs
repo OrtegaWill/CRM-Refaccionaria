@@ -145,6 +145,8 @@ public static class AnfitrionCentral
         RutasDelPortalDeSincronizacion.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         RutasDeCredencialDeEmergenciaDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         RutasDeAltasUrgentesDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
+        RutasDeLecturasDePreciosDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
+        RutasDePoliticasDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
 
         // Sesión de emergencia de las PCs (SPEC-SYN-005 §5; IT-650): sin sesión, solo aquí. SYN emite el desafío y CORE abre la sesión con la credencial central.
         var emergencia = aplicacion.MapGroup(RutasDeEmergenciaCentral.RutaBase);
@@ -250,6 +252,16 @@ public sealed class CanalDelCentral(RequestDelegate siguiente, ILogger<CanalDelC
 public sealed class MigracionesDelCentral(IConfiguration configuracion, IReloj reloj, IHostEnvironment entorno, IServiceProvider servicios, ILogger<MigracionesDelCentral> registro)
     : IHostedService
 {
+    /// <summary>
+    /// Las declaraciones de tablas de todos los módulos del producto, para conceder privilegios a la cuenta de la aplicación (SPEC-INS-002 §3). Copia de
+    /// <c>CuentasDeBaseDeDatos.Declaraciones</c> de la sucursal, que el central no referencia; una prueba vigila que no diverjan (IT-713, criterio 5).
+    /// </summary>
+    public static IReadOnlyList<DeclaracionDeTablas> Tablas { get; } =
+    [
+        TablasDeCore.Declaracion, TablasDeSincronizacion.Declaracion, TablasDeCatalogo.Declaracion, TablasDeTerceros.Declaracion, TablasDeInventarios.Declaracion,
+        TablasDeAutomotriz.Declaracion, TablasDeVentas.Declaracion, TablasDeCaja.Declaracion, TablasDeFinanzas.Declaracion, TablasDeCompras.Declaracion, TablasDeReportes.Declaracion, TablasDeCrm.Declaracion, TablasFiscales.Declaracion, TablasDeTaller.Declaracion,
+    ];
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         var cadena = configuracion[ClavesConfiguracion.CadenaConexion];
@@ -259,7 +271,11 @@ public sealed class MigracionesDelCentral(IConfiguration configuracion, IReloj r
             throw new InvalidOperationException("Falta Plataforma:BaseDatos:CadenaConexion o Plataforma:Migraciones:Ruta.");
         }
 
-        var ejecutor = new EjecutorMigraciones(cadena, Path.GetFullPath(ruta, entorno.ContentRootPath), reloj, new ReintentosDeConexion(5, ReintentosDeConexion.EsperaPorOmision));
+        // Dos cuentas (SPEC-INS-002 §3): migrar con la de migrar si hay una; con una sola cadena todo sigue como antes.
+        var cadenaMigrar = configuracion[ComandosDelCentral.CadenaMigrar];
+        var conDosCuentas = !string.IsNullOrWhiteSpace(cadenaMigrar);
+        var reintentos = new ReintentosDeConexion(5, ReintentosDeConexion.EsperaPorOmision);
+        var ejecutor = new EjecutorMigraciones(conDosCuentas ? cadenaMigrar! : cadena, Path.GetFullPath(ruta, entorno.ContentRootPath), reloj, reintentos);
         if (string.Equals(configuracion["Plataforma:Migraciones:EjecutarAlArrancar"], "false", StringComparison.OrdinalIgnoreCase))
         {
             await ejecutor.VerificarAsync(AnfitrionCentral.DelProducto, cancellationToken);
@@ -268,12 +284,41 @@ public sealed class MigracionesDelCentral(IConfiguration configuracion, IReloj r
         {
             var aplicadas = await ejecutor.EjecutarAsync(AnfitrionCentral.DelProducto, cancellationToken);
             registro.LogInformation("Central: migraciones aplicadas: {Cantidad}", aplicadas.Count);
+            if (conDosCuentas)
+            {
+                await ConcederPrivilegiosAsync(cadenaMigrar!, cadena, reintentos, cancellationToken);
+            }
         }
 
         await using var alcance = servicios.CreateAsyncScope();
         if (alcance.ServiceProvider.GetService<IRegistroDePermisos>() is { } permisos)
         {
             _ = await permisos.RegistrarAsync(AnfitrionCentral.DelProducto, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Concede a la cuenta de la aplicación sus privilegios tabla por tabla, ya terminada la migración. La cuenta es la de <c>CadenaConexionOperar</c> (la
+    /// pone el comando <c>migrar</c>) o, si no está, la principal. Los mensajes nunca llevan cadenas de conexión.
+    /// </summary>
+    private async Task ConcederPrivilegiosAsync(string cadenaMigrar, string cadenaPrincipal, ReintentosDeConexion reintentos, CancellationToken cancelacion)
+    {
+        var cadenaOperar = configuracion[ComandosDelCentral.CadenaOperar] is { Length: > 0 } o ? o : cadenaPrincipal;
+        var baseDatos = new MySqlConnectionStringBuilder(cadenaMigrar).Database;
+        try
+        {
+            // La cuenta de la aplicación entra sin base: aún puede no tener privilegio alguno sobre ella.
+            var sinBase = new MySqlConnectionStringBuilder(CadenaConexionPlataforma.Normalizar(cadenaOperar)) { Database = string.Empty }.ConnectionString;
+            await using var comoOperar = await reintentos.AbrirAsync(sinBase, cancelacion);
+            await using var comoMigrar = await reintentos.AbrirAsync(CadenaConexionPlataforma.Normalizar(cadenaMigrar), cancelacion);
+            var resumen = await ConcesionDePrivilegios.ConcederAsync(
+                comoMigrar, comoOperar, baseDatos, Tablas, AnfitrionCentral.DelProducto.Select(d => d.Codigo), cancelacion);
+            registro.LogInformation(
+                "Central: privilegios de la cuenta de la aplicación: {Concedidos} concedidos, {Quitados} quitados, {SinDeclarar} tablas sin declarar", resumen.Concedidos, resumen.Quitados, resumen.TablasSinDeclarar);
+        }
+        catch (MySqlException ex)
+        {
+            throw new InvalidOperationException($"No se pudieron conceder los privilegios de la cuenta de la aplicación (código {(int)ex.ErrorCode}).", ex);
         }
     }
 

@@ -104,13 +104,13 @@ public static class Escenarios
         // Usuario inactivo con su contraseña correcta (m1): así el rechazo es por estar desactivado y no por credenciales. Un desactivado no
         // admite restablecer contraseña: se reactiva, se le restablece y se desactiva otra vez, por las rutas reales. El cliente recibe el
         // 401 genérico; el motivo real (usuario_desactivado) queda en core_sesion y es lo que se comprueba.
-        var usuario = await UsuarioAsync(c, UsuarioInactivo);
+        var usuario = await UsuarioAsync(c, DatosDeLaDemo.Actual.Acceso(UsuarioInactivo));
         await CambiarEstadoAsync(c, sesion, p + ".usuario-inactivo.reactivar", usuario, "reactivar");
         var temporal = c.Secretos.Agregar((await c.Api.EnviarAsync(HttpMethod.Post, p + ".usuario-inactivo.restablecer", $"/core/usuarios/{usuario}/restablecer-contrasena", new { }, sesion))
             .TextoDe("contrasenaTemporal") ?? throw new FallaDeRutaException(p + ".usuario-inactivo", "restablecer-contrasena", System.Net.HttpStatusCode.OK, "sin temporal"));
         await CambiarEstadoAsync(c, sesion, p + ".usuario-inactivo.desactivar", usuario, "desactivar");
         var rechazadas = await ContarAsync(c, "SELECT COUNT(*) FROM core_sesion WHERE usuario_id = UUID_TO_BIN(@d) AND motivo = 'usuario_desactivado'", usuario);
-        var inactivo = await SesionAsync(c, p + ".usuario-inactivo", UsuarioInactivo, temporal, pc);
+        var inactivo = await SesionAsync(c, p + ".usuario-inactivo", DatosDeLaDemo.Actual.Acceso(UsuarioInactivo), temporal, pc);
         var motivoReal = await ContarAsync(c, "SELECT COUNT(*) FROM core_sesion WHERE usuario_id = UUID_TO_BIN(@d) AND motivo = 'usuario_desactivado'", usuario) - rechazadas;
         var usuarioInactivo = Resultado("Usuario inactivo", "POST /core/sesiones", 401, CodigoDeAccesoNoValido, inactivo,
             "El vendedor desactivado, con su contraseña correcta, no inicia sesión (motivo usuario_desactivado en core_sesion)");
@@ -125,7 +125,7 @@ public static class Escenarios
         await c.Api.EnviarAsync(HttpMethod.Post, p + ".pc.activacion", "/syn/activacion",
             new { codigo, clavePublica = new { kty = "EC", crv = "P-256", x = otra.X, y = otra.Y }, descripcion = new { nombre, navegador = "GeneradorDemo", sistema = "Generador" } });
         await c.Api.EnviarAsync(HttpMethod.Post, p + ".pc.suspender", $"/syn/dispositivos/{alta.Id}/suspender", new { }, sesion);
-        var suspendida = await SesionAsync(c, p + ".dispositivo", Generador.AdminNombreAcceso, admin.Contrasena, otra);
+        var suspendida = await SesionAsync(c, p + ".dispositivo", admin.NombreDeAcceso, admin.Contrasena, otra);
         resultados.Add(Resultado("Dispositivo no autorizado", "POST /core/sesiones", 403, "core.sesion.dispositivo_no_autorizado", suspendida,
             "Una PC suspendida no abre sesión (la llave correcta no basta)"));
     }
@@ -173,7 +173,7 @@ public static class Escenarios
             new { nombreAcceso = acceso, contrasena, dispositivo = new { id = pc.Id.ToString(), desafio = texto, firma = pc.Firmar(texto) } }, dispositivo: pc.Id, exigirExito: false);
     }
 
-    /// <summary>El identificador de un usuario DEMO, leído (solo SELECT) de la base.</summary>
+    /// <summary>El identificador de un usuario (por su nombre de acceso real), leído (solo SELECT) de la base.</summary>
     private static async Task<Guid> UsuarioAsync(ContextoDeGeneracion c, string acceso)
     {
         await using var conexion = new MySqlConnection(c.Cadena);

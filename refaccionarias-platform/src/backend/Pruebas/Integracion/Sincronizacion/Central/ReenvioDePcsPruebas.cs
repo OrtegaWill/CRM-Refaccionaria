@@ -52,11 +52,14 @@ public sealed class ReenvioDePcsPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var versionSuspendida = await e.EnSucursalAsync($"SELECT version FROM syn_dispositivo WHERE id = {Bin(suspendida.Id)}");
         var antes = await e.EnSucursalAsync($"SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = '{Tipo}'");
 
+        // IT-692: registrar ya publica la PC pendiente; el reenvío no debe agregarle otro evento.
+        var deLaPendienteAntes = await EventosDeAsync(e, pendienteId);
+
         Assert.Equal(VueltaDeReenvio.Reenviadas, await ReenviarAsync(e));
 
         // Un evento por PC no pendiente de la sucursal; ni la pendiente ni la de otra sucursal; la versión de la PC no sube.
         Assert.Equal(antes + 2, await e.EnSucursalAsync($"SELECT COUNT(*) FROM syn_bandeja_salida WHERE tipo = '{Tipo}'"));
-        Assert.Equal(0, await EventosDeAsync(e, pendienteId));
+        Assert.Equal(deLaPendienteAntes, await EventosDeAsync(e, pendienteId));
         Assert.Equal(0, await EventosDeAsync(e, ajenaId));
         Assert.Equal(versionSuspendida, await e.EnSucursalAsync($"SELECT version FROM syn_dispositivo WHERE id = {Bin(suspendida.Id)}"));
         Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1 AND pcs_reenviadas_en IS NOT NULL"));
