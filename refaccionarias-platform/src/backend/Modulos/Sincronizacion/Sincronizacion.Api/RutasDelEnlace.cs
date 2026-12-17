@@ -7,7 +7,7 @@ using Plataforma.Sincronizacion.Dominio;
 
 namespace Plataforma.Sincronizacion.Api;
 
-internal sealed record PeticionDeAltaDeEnlace(string? Codigo, ClavePublicaPeticion? ClavePublica, string? Version);
+internal sealed record PeticionDeAltaDeEnlace(string? Codigo, ClavePublicaPeticion? ClavePublica, string? Version, IdentidadDelAlta? Identidad = null);
 
 internal sealed record PeticionDeDesafioDeEnlace(string? EnlaceId);
 
@@ -271,10 +271,10 @@ public static class RutasDelEnlace
 
         var clave = peticion.ClavePublica;
         var respuesta = await caso.EjecutarAsync(
-            new ComandoDeAltaDeEnlace(peticion.Codigo, clave?.Kty, clave?.Crv, clave?.X, clave?.Y, peticion.Version, OrigenDe(http)), cancelacion);
+            new ComandoDeAltaDeEnlace(peticion.Codigo, clave?.Kty, clave?.Crv, clave?.X, clave?.Y, peticion.Version, OrigenDe(http), peticion.Identidad), cancelacion);
         return respuesta.Valor is { } alta
             ? RutasComunes.Json(alta, StatusCodes.Status201Created)
-            : RutasComunes.Error(http, StatusCodes.Status422UnprocessableEntity, RutasComunes.TipoRegla, ErroresSincronizacion.AltaNoValida());
+            : RutasComunes.Error(http, StatusCodes.Status422UnprocessableEntity, RutasComunes.TipoRegla, respuesta.Rechazo?.Error ?? ErroresSincronizacion.AltaNoValida());
     }
 
     private static async Task<IResult> DesafiarAsync(HttpContext http, EmitirDesafioDeEnlace caso, CancellationToken cancelacion)

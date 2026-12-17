@@ -7,7 +7,27 @@ using Plataforma.Sincronizacion.Dominio;
 namespace Plataforma.Sincronizacion.Aplicacion;
 
 /// <summary>Lo que la sucursal manda a <c>POST /alta</c> del central (SPEC-SYN-002 §7.1).</summary>
-public sealed record PeticionDeAltaAlCentral(string Codigo, string Kty, string Crv, string X, string Y, string Version);
+public sealed record PeticionDeAltaAlCentral(string Codigo, string Kty, string Crv, string X, string Y, string Version, IdentidadDelAlta? Identidad = null);
+
+/// <summary>La identidad de la base local que viaja en el alta (enmienda E-1, DEC-293). Un identificador ausente nunca coincide con otro.</summary>
+public sealed record IdentidadDelAlta(Guid? OrganizacionId, Guid? EmpresaId, Guid? SucursalId);
+
+/// <summary>
+/// Regla de la enmienda E-1 (DEC-293) que comparten el central y la sucursal: con <c>adoptar</c> la identidad de la sucursal debe existir e igualar la del
+/// enlace; con <c>nueva</c>, ser nula o igual. Cualquier otro modo se trata como <c>adoptar</c> (falla cerrada).
+/// </summary>
+public static class ReglaDeIdentidadDelAlta
+{
+    public static bool Coincide(string modo, IdentidadDelAlta? local, Guid organizacionId, Guid empresaId, Guid sucursalId)
+    {
+        if (local is null)
+        {
+            return modo == "nueva";
+        }
+
+        return local.OrganizacionId == organizacionId && local.EmpresaId == empresaId && local.SucursalId == sucursalId;
+    }
+}
 
 /// <summary>La respuesta del central al alta: 201 con el enlace, o el estado y el código de error que devolvió.</summary>
 public sealed record RespuestaDeAltaDelCentral(AltaDeEnlaceDto? Alta, int Estado, string? CodigoDeError);
@@ -71,6 +91,7 @@ public sealed class EnlazarSucursal(
     IConexionOperacion operacion,
     IClienteDelCentral cliente,
     IAlmacenDeClaveDelEnlace almacen,
+    Plataforma.Core.Contratos.IIdentidadDelServidor identidadLocal,
     IReloj reloj)
 {
     /// <summary>Versión de la aplicación que se informa al central.</summary>
@@ -94,10 +115,17 @@ public sealed class EnlazarSucursal(
         var y = Base64Url.EncodeToString(publica.Q.Y!);
         var huella = ReglasDelEnlace.Huella(ClavePublica.Crear("EC", "P-256", x, y)!);
 
+        var local = await LeerIdentidadAsync(cancelacion);
+        if (!local.EsCorrecto)
+        {
+            return Resultado.Fallo<EnlaceDeLaSucursalDto>(local.Error!);
+        }
+
+        var enviada = local.Valor is { } l ? new IdentidadDelAlta(l.OrganizacionId, l.EmpresaId, l.SucursalId) : null;
         RespuestaDeAltaDelCentral respuesta;
         try
         {
-            respuesta = await cliente.AltaAsync(central, new PeticionDeAltaAlCentral(codigo?.Trim() ?? string.Empty, "EC", "P-256", x, y, VersionDeLaAplicacion), cancelacion);
+            respuesta = await cliente.AltaAsync(central, new PeticionDeAltaAlCentral(codigo?.Trim() ?? string.Empty, "EC", "P-256", x, y, VersionDeLaAplicacion, enviada), cancelacion);
         }
         catch (Exception ex) when (ex is CentralNoDisponibleException or TaskCanceledException or System.Text.Json.JsonException)
         {
@@ -106,7 +134,9 @@ public sealed class EnlazarSucursal(
 
         if (respuesta.Alta is not { } alta)
         {
-            return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.AltaRechazada(respuesta.CodigoDeError ?? respuesta.Estado.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            return Resultado.Fallo<EnlaceDeLaSucursalDto>(respuesta.CodigoDeError == ErroresSincronizacion.CodigoIdentidadNoCoincide
+                ? ErroresSincronizacion.IdentidadNoCoincide()
+                : ErroresSincronizacion.AltaRechazada(respuesta.CodigoDeError ?? respuesta.Estado.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         var urlCentral = central.GetLeftPart(UriPartial.Authority) + central.AbsolutePath.TrimEnd('/');
@@ -117,6 +147,19 @@ public sealed class EnlazarSucursal(
                 if (await sql.ContarAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1 FOR UPDATE", ct) > 0)
                 {
                     return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.YaEnlazada());
+                }
+
+                // Defensa en profundidad (DEC-293): se vuelve a comparar con la base antes de escribir nada, aunque el central ya comparó.
+                var ahoraLocal = await identidadLocal.LeerAsync(ct);
+                if (!ahoraLocal.EsCorrecto)
+                {
+                    return Resultado.Fallo<EnlaceDeLaSucursalDto>(ahoraLocal.Error!);
+                }
+
+                var vigente = ahoraLocal.Valor is { } v ? new IdentidadDelAlta(v.OrganizacionId, v.EmpresaId, v.SucursalId) : null;
+                if (!ReglaDeIdentidadDelAlta.Coincide(alta.Modo, vigente, alta.OrganizacionId, alta.EmpresaId, alta.SucursalId))
+                {
+                    return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.IdentidadNoCoincide());
                 }
 
                 var ahora = reloj.Ahora;
@@ -137,6 +180,9 @@ public sealed class EnlazarSucursal(
             },
             cancelacion);
     }
+
+    private async Task<Resultado<Plataforma.Core.Contratos.IdentidadDelServidor?>> LeerIdentidadAsync(CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(async ct => Resultado.Correcto(await identidadLocal.LeerAsync(ct)), cancelacion)).Valor;
 
     private async Task<bool> HayEnlaceVigenteAsync(CancellationToken cancelacion) =>
         (await operacion.EjecutarAsync(

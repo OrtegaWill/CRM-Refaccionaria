@@ -278,12 +278,15 @@ public sealed class EscenarioCentral : IAsyncDisposable
     }
 
     public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaAsync(string? codigo, object clavePublica) =>
-        PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0" });
+        PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0", identidad = IdentidadDelEscenario });
+
+    /// <summary>La identidad de la sucursal de las pruebas del enlace (la misma que el central tiene para sus enlaces; DEC-293).</summary>
+    public static object IdentidadDelEscenario { get; } = new { organizacionId = EscenarioDeSesion.OrganizacionId, empresaId = EscenarioDeSesion.EmpresaId, sucursalId = EscenarioDeSesion.SucursalId };
 
     /// <summary>Alta desde una dirección de origen dada (el servidor de prueba no tiene una propia): para los límites por origen y por código.</summary>
     public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaDesdeAsync(string origen, string? codigo, object clavePublica)
     {
-        var cuerpo = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { codigo, clavePublica, version = "1.0.0" }, Json));
+        var cuerpo = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { codigo, clavePublica, version = "1.0.0", identidad = IdentidadDelEscenario }, Json));
         var contexto = await _aplicacion.GetTestServer().SendAsync(c =>
         {
             c.Request.Method = "POST";
@@ -335,6 +338,64 @@ public sealed class EscenarioCentral : IAsyncDisposable
         var json = texto.Length > 0 && texto[0] == '{' ? JsonElement.Parse(texto) : default;
         return (respuesta.StatusCode, texto, json);
     }
+
+    /// <summary>
+    /// Una base de sucursal tiene una sola empresa y una sola sucursal (DEC-293): deja en la sucursal de prueba solo la de las pruebas del enlace
+    /// (<see cref="EscenarioDeSesion.SucursalId"/>), que el escenario genérico siembra junto con otras para otras pruebas.
+    /// </summary>
+    public static async Task<EscenarioDeSesion> UnaSolaSucursalAsync(EscenarioDeSesion sucursal)
+    {
+        ArgumentNullException.ThrowIfNull(sucursal);
+        await EjecutarEnAsync(
+            sucursal.Cadena,
+            $"DELETE FROM core_sucursal WHERE id <> UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')",
+            $"DELETE FROM core_empresa WHERE id <> UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        return sucursal;
+    }
+
+    /// <summary>Como <see cref="UnaSolaSucursalAsync"/>, y además cambia la identidad local: solo los identificadores que se den (los demás quedan).</summary>
+    public static async Task<EscenarioDeSesion> ConIdentidadLocalAsync(EscenarioDeSesion sucursal, Guid? organizacion = null, Guid? empresa = null, Guid? sucursalId = null)
+    {
+        await UnaSolaSucursalAsync(sucursal);
+        var sentencias = new List<string> { "SET FOREIGN_KEY_CHECKS = 0" };
+        if (organizacion is { } o)
+        {
+            sentencias.Add($"UPDATE core_empresa SET organizacion_id = UUID_TO_BIN('{o}')");
+            sentencias.Add($"UPDATE core_organizacion SET empresa_duena_id = NULL, id = UUID_TO_BIN('{o}')");
+        }
+
+        if (empresa is { } e)
+        {
+            sentencias.Add($"UPDATE core_sucursal SET empresa_id = UUID_TO_BIN('{e}')");
+            sentencias.Add($"UPDATE core_empresa SET id = UUID_TO_BIN('{e}')");
+        }
+
+        if (sucursalId is { } s)
+        {
+            sentencias.Add($"UPDATE core_sucursal SET id = UUID_TO_BIN('{s}')");
+        }
+
+        sentencias.Add("SET FOREIGN_KEY_CHECKS = 1");
+        await EjecutarEnAsync(sucursal.Cadena, [.. sentencias]);
+        return sucursal;
+    }
+
+    private static async Task EjecutarEnAsync(string cadena, params string[] sentencias)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        foreach (var sql in sentencias)
+        {
+            await using var comando = new MySqlCommand(sql, conexion);
+            _ = await comando.ExecuteNonQueryAsync();
+        }
+    }
+
+    /// <summary>Alta directa con la identidad dada (nula = sin el campo, como una sucursal vieja).</summary>
+    public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaConIdentidadAsync(string? codigo, object clavePublica, object? identidad, bool conCampo = true) =>
+        conCampo
+            ? PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0", identidad })
+            : PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0" });
 
     public async Task<object?> EscalarAsync(string sql)
     {

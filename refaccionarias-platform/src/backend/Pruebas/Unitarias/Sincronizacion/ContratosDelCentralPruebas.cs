@@ -101,7 +101,7 @@ public sealed class ContratosDelCentralPruebas
     public async Task IT406_11_una_url_que_no_es_https_se_rechaza_antes_de_llamar(string url)
     {
         var cliente = new ClienteQueCuenta();
-        var resultado = await new EnlazarSucursal(null!, cliente, null!, null!).EjecutarAsync(url, "12345678", CancellationToken.None);
+        var resultado = await new EnlazarSucursal(null!, cliente, null!, null!, null!).EjecutarAsync(url, "12345678", CancellationToken.None);
 
         Assert.False(resultado.EsCorrecto);
         Assert.Equal("syn.enlace.url_no_segura", resultado.Error!.Codigo);

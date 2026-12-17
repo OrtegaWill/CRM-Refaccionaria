@@ -89,7 +89,7 @@ public sealed class RecuperacionEnLaSucursalPruebas(MySqlDesechable mysql) : Pru
         var c = await EscenarioCentral.CrearAsync(mysql, RutaDeMigracionesDelProducto);
         var red = new ReescrituraDeRecuperacion(c.Red);
         var archivo = Path.Combine(Path.GetTempPath(), "it649-" + Guid.NewGuid().ToString("N") + ".key");
-        var s = await EscenarioDeSesion.CrearAsync(
+        var s = await EscenarioCentral.UnaSolaSucursalAsync(await EscenarioDeSesion.CrearAsync(
             mysql, RutaDeMigracionesDelProducto,
             new Dictionary<string, string?>
             {
@@ -97,7 +97,7 @@ public sealed class RecuperacionEnLaSucursalPruebas(MySqlDesechable mysql) : Pru
                 ["Plataforma:Sincronizacion:Enlace:EnvioAutomatico"] = "false",
                 ["Plataforma:Sincronizacion:Enlace:EventosPorLote"] = "3",
             },
-            servicios: x => x.AddSingleton<IManejadorDelCentral>(new ManejadorDePrueba(red)));
+            servicios: x => x.AddSingleton<IManejadorDelCentral>(new ManejadorDePrueba(red))));
         var codigo = await c.CodigoAsync(EscenarioDeSesion.SucursalId);
         await using (var alcance = s.Servicios.CreateAsyncScope())
         {

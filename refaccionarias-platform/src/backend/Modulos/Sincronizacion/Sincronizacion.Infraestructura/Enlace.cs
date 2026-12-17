@@ -115,6 +115,7 @@ internal sealed class ClienteDelCentral(IManejadorDelCentral manejador) : IClien
             codigo = peticion.Codigo,
             clavePublica = new { kty = peticion.Kty, crv = peticion.Crv, x = peticion.X, y = peticion.Y },
             version = peticion.Version,
+            identidad = peticion.Identidad,
         };
         using var respuesta = await http.PostAsJsonAsync(destino, cuerpo, Json, cancelacion);
         if (respuesta.StatusCode == HttpStatusCode.Created)
