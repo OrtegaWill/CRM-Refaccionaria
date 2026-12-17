@@ -93,9 +93,17 @@ async function montar(nivel: 'contrasena' | 'completa' = 'completa') {
     await listo();
   };
   const ordenes = () => ctl.expectOne((p) => p.url === ORDENES);
+  /** Las `altaPc` pendientes (IT-697): se piden con cada lectura de PCs, antes que la lista de órdenes. */
+  const altas = (elementos: object[] = []) =>
+    ctl
+      .expectOne(
+        (p) =>
+          p.url === ORDENES && p.params.get('estado') === 'pendiente' && p.params.has('sucursalId'),
+      )
+      .flush({ elementos });
   const aviso = () => raiz().querySelector('[data-aviso]');
   const foco = () => raiz().ownerDocument.activeElement;
-  return { ctl, sesion, raiz, listo, boton, nombrado, pulsar, elegir, ordenes, aviso, foco };
+  return { ctl, sesion, raiz, listo, boton, nombrado, pulsar, elegir, ordenes, altas, aviso, foco };
 }
 
 type Montaje = Awaited<ReturnType<typeof montar>>;
@@ -104,6 +112,7 @@ type Montaje = Awaited<ReturnType<typeof montar>>;
 async function conSucursal(
   pcs = [pc('pc-1', 'Caja uno'), pc('pc-2', 'Caja dos')],
   lista = [orden('o-1')],
+  altas: object[] = [],
   cajas: object[] = [],
 ): Promise<Montaje> {
   const m = await montar();
@@ -114,6 +123,7 @@ async function conSucursal(
   await m.listo();
   await m.elegir('portal-pcs-sucursal', 'suc-1');
   m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: pcs });
+  m.altas(altas);
   m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: cajas });
   m.ordenes().flush({ elementos: lista });
   await m.listo();
@@ -128,6 +138,7 @@ function releer(
   cajas: object[] = [],
 ) {
   m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: pcs });
+  m.altas();
   m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: cajas });
   m.ordenes().flush({ elementos: lista });
 }
@@ -185,6 +196,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     expect(m.raiz().querySelector('[data-sin-ordenes]')).not.toBeNull();
     await m.elegir('portal-pcs-sucursal', 'suc-1');
     m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: [] });
+    m.altas();
     m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: [] });
     m.ordenes().flush({ elementos: [] });
     await m.listo();
@@ -335,6 +347,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
         { codigo: 'core.permiso.denegado', mensaje: 'x' },
         { status: 403, statusText: 'Forbidden' },
       );
+    m.altas();
     m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: [] });
     m.ordenes().flush({ elementos: [orden('o-1')] });
     await m.listo();
@@ -357,6 +370,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     await m.listo();
     await m.elegir('portal-pcs-sucursal', 'suc-2');
     m.ctl.expectOne(`${P}/sucursales/suc-2/pcs`).flush({ elementos: [] });
+    m.altas();
     m.ctl.expectOne(`${P}/sucursales/suc-2/cajas`).flush({ elementos: [] });
     const porSucursal = m.ordenes();
     expect(porSucursal.request.params.get('sucursalId')).toBe('suc-2');
@@ -399,6 +413,151 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     m.ctl.expectNone((p) => p.url.startsWith(`${P}/pcs/`));
     expect(m.foco()).toBe(revocar);
   });
+
+  describe('IT-697: alta de PC, totales, «por crear» y «Generar otro código»', () => {
+    const altaPc = (id: string, mas: object = {}) =>
+      orden(id, {
+        tipo: 'altaPc',
+        cuerpo: { dispositivoId: 'pc-nueva', nombre: 'Almacén norte', tipo: 'almacen' },
+        venceEn: '2026-12-15T16:15:00Z',
+        ...mas,
+      });
+    const codigo = (valor: string) => ({
+      dispositivoId: 'pc-nueva',
+      codigo: valor,
+      venceEn: new Date(Date.now() + 15 * 60_000).toISOString(),
+      orden: emitida('altaPc'),
+    });
+    const total = (m: Montaje, estado: string) =>
+      Array.from(m.raiz().querySelectorAll(`[data-total="${estado}"] > *`)).map((e) =>
+        e.textContent?.trim(),
+      );
+    const texto = (m: Montaje, sel: string) =>
+      m.raiz().querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it('tarjetas de totales por estado y fila «por crear» con nombre y tipo del cuerpo', async () => {
+      const m = await conSucursal(
+        [
+          pc('pc-1', 'Caja uno'),
+          pc('pc-2', 'Caja dos', { estado: 'pendiente', activadaEn: null }),
+          pc('pc-3', 'Caja tres', { estado: 'suspendida' }),
+          pc('pc-4', 'Caja cuatro'),
+        ],
+        [orden('o-1')],
+        [altaPc('o-alta')],
+      );
+      expect(total(m, 'activa')).toEqual(['2', 'Activas']);
+      expect(total(m, 'pendiente')).toEqual(['1', 'Pendientes']);
+      expect(total(m, 'suspendida')).toEqual(['1', 'Suspendidas']);
+      expect(total(m, 'revocada')).toEqual(['0', 'Revocadas']);
+      const fila = texto(m, '[data-por-crear]') ?? '';
+      expect(fila).toContain('Almacén norte');
+      expect(fila).toContain('Almacén');
+      expect(fila).toContain('Por crear');
+      // Solo la PC pendiente ofrece «Generar otro código».
+      expect(m.raiz().querySelectorAll('[data-otro-codigo-pc]')).toHaveLength(1);
+      expect(m.nombrado('Generar otro código para la PC Caja dos')).not.toBeNull();
+      expect(await violacionesAxe(m.raiz())).toEqual([]);
+    });
+
+    it('alta desde la pantalla: el código solo en su diálogo; al cerrar, «pendiente» y relectura (mutación 6)', async () => {
+      const m = await conSucursal();
+      const alta = m.raiz().querySelector<HTMLElement>('[data-alta-pc]')!;
+      await m.pulsar(alta);
+      m.ctl
+        .expectOne(`${P}/sucursales/estado`)
+        .flush({ elementos: [{ sucursalId: 'suc-1', estado: 'alDia' }] });
+      await m.listo();
+      const nombre = m.raiz().querySelector<HTMLInputElement>('[data-nombre]')!;
+      nombre.value = 'Almacén norte';
+      nombre.dispatchEvent(new Event('input'));
+      const tipo = m.raiz().querySelector<HTMLSelectElement>('[data-tipo]')!;
+      tipo.value = 'almacen';
+      tipo.dispatchEvent(new Event('change'));
+      m.raiz()
+        .querySelector('[data-dialogo-alta] form')!
+        .dispatchEvent(new Event('submit', { cancelable: true }));
+      await m.listo();
+      const req = m.ctl.expectOne({ method: 'POST', url: `${P}/sucursales/suc-1/pcs` });
+      expect(req.request.body).toEqual({ nombre: 'Almacén norte', tipo: 'almacen' });
+      req.flush(codigo('PANTALLA-FICTICIO-8'), { status: 202, statusText: 'Accepted' });
+      await m.listo();
+      m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
+      await m.listo();
+      expect(texto(m, '[data-codigo]')).toBe('PANTALLA-FICTICIO-8');
+      expect(m.aviso()).toBeNull();
+      m.raiz()
+        .querySelector('[data-dialogo-codigo]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await m.listo();
+      releer(m);
+      await m.listo();
+      expect(m.raiz().textContent).not.toContain('PANTALLA-FICTICIO-8');
+      const a = m.aviso()?.textContent ?? '';
+      expect(a).toContain('Se generó el código de la PC Almacén norte.');
+      expect(a).toContain('queda por crear');
+      expect(a).not.toMatch(/PC creada/i);
+    });
+
+    it('PC pendiente: «Generar otro código» abre el código; cancelado el segundo factor, su aviso', async () => {
+      const m = await conSucursal([pc('pc-2', 'Caja dos', { estado: 'pendiente' })]);
+      const boton = m.nombrado('Generar otro código para la PC Caja dos');
+      await m.pulsar(boton);
+      m.ctl
+        .expectOne(`${P}/pcs/pc-2/codigo`)
+        .flush({ codigo: 'portal.sesion.confirmar' }, { status: 403, statusText: 'Forbidden' });
+      await m.listo();
+      m.boton('Cancelar').click();
+      await m.listo();
+      m.ctl.expectNone(`${P}/pcs/pc-2/codigo`);
+      expect(m.aviso()?.textContent).toContain(
+        'No se generó el código: no se repitió el segundo factor.',
+      );
+      expect(m.raiz().querySelector('[data-codigo]')).toBeNull();
+
+      await m.pulsar(m.nombrado('Generar otro código para la PC Caja dos'));
+      const req = m.ctl.expectOne({ method: 'POST', url: `${P}/pcs/pc-2/codigo` });
+      expect(req.request.body).toEqual({});
+      req.flush(codigo('OTRO-PANTALLA-2'), { status: 202, statusText: 'Accepted' });
+      await m.listo();
+      m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
+      await m.listo();
+      expect(texto(m, '[data-codigo]')).toBe('OTRO-PANTALLA-2');
+      m.raiz().querySelector<HTMLElement>('[data-cerrar]')!.click();
+      await m.listo();
+      releer(m, [pc('pc-2', 'Caja dos', { estado: 'pendiente' })]);
+      await m.listo();
+      expect(m.raiz().querySelector('[data-codigo]')).toBeNull();
+      expect(m.aviso()?.textContent).toContain('Se generó el código de la PC Caja dos.');
+    });
+
+    it('altaPc vencida: «Generar otro código» con el dispositivoId; rechazo de la sucursal traducido', async () => {
+      const m = await conSucursal(
+        [],
+        [
+          altaPc('o-v', { estado: 'vencida' }),
+          altaPc('o-r', { estado: 'rechazada', detalle: 'core.licencia.tope_alcanzado' }),
+        ],
+      );
+      const filas = m.raiz().querySelectorAll('[data-orden]');
+      expect(filas[0]!.textContent).toContain('Alta de PC');
+      expect(filas[1]!.textContent).toContain('ya tiene todas las PCs de su licencia');
+      expect(m.raiz().querySelectorAll('[data-otro-codigo-orden]')).toHaveLength(1);
+      await m.pulsar(m.nombrado('Generar otro código para la PC Almacén norte'));
+      m.ctl
+        .expectOne({ method: 'POST', url: `${P}/pcs/pc-nueva/codigo` })
+        .flush(
+          { codigo: 'syn.dispositivo.transicion_invalida', mensaje: 'x' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await m.listo();
+      expect(m.aviso()?.textContent).toContain(
+        'La PC ya no está en un estado que permita generar un código.',
+      );
+      expect(m.foco()).toBe(m.aviso());
+    });
+  });
+
   it('IT-698: «Historial» por fila abre el panel de esa PC, sin ruta hija, y al cerrar el foco vuelve a la fila', async () => {
     const m = await conSucursal();
     const boton = m.nombrado('Historial de la PC Caja dos');

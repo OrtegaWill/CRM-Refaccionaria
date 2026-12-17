@@ -68,7 +68,15 @@ async function montar(pcs: object[], cajas: object[]) {
     await harness.fixture.whenStable();
   };
   await listo();
-  const ordenes = () => ctl.expectOne((p) => p.url === `${P}/ordenes`);
+  const esAltas = (p: {
+    url: string;
+    params: { get(k: string): string | null; has(k: string): boolean };
+  }) =>
+    p.url === `${P}/ordenes` &&
+    p.params.get('estado') === 'pendiente' &&
+    p.params.has('sucursalId');
+  const ordenes = () => ctl.expectOne((p) => p.url === `${P}/ordenes` && !esAltas(p));
+  const altas = () => ctl.expectOne(esAltas).flush({ elementos: [] });
   const pulsar = async (b: HTMLElement) => {
     b.focus();
     b.click();
@@ -81,6 +89,7 @@ async function montar(pcs: object[], cajas: object[]) {
   const releer = (nuevas = pcs, nuevasCajas = cajas) => {
     ctl.expectOne(PCS).flush({ elementos: nuevas });
     ctl.expectOne(CAJAS).flush({ elementos: nuevasCajas });
+    altas();
     ordenes().flush({ elementos: [] });
   };
 
@@ -106,6 +115,7 @@ async function montar(pcs: object[], cajas: object[]) {
   await listo();
   ctl.expectOne(PCS).flush({ elementos: pcs });
   ctl.expectOne(CAJAS).flush({ elementos: cajas });
+  altas();
   ordenes().flush({ elementos: [] });
   await listo();
   return {
