@@ -86,6 +86,10 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
             Assert.Null(await c.EscalarAsync("SELECT clave_publica FROM syn_sucursal_enlace"));
             Assert.Equal(1L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'enlace' AND accion = 'alta_identidad_distinta'"));
             Assert.Equal(1L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_intento_enlace"));
+            Assert.Equal(
+                (EscenarioDeSesion.SucursalId.ToString(), (sucursalId ?? EscenarioDeSesion.SucursalId).ToString()),
+                ((string)(await c.EscalarAsync("SELECT JSON_UNQUOTE(JSON_EXTRACT(valores_anteriores, '$.sucursalId')) FROM core_bitacora WHERE accion = 'alta_identidad_distinta'"))!,
+                    (string)(await c.EscalarAsync("SELECT JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.sucursalId')) FROM core_bitacora WHERE accion = 'alta_identidad_distinta'"))!));
         }
         finally
         {
@@ -169,6 +173,7 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, sinCampo.Estado);
         Assert.Equal(NoCoincide, sinCampo.Cuerpo.GetProperty("codigo").GetString());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, conNulo.Estado);
         Assert.Equal(NoCoincide, conNulo.Cuerpo.GetProperty("codigo").GetString());
         Assert.Equal(AltaNoValida, invalido.Cuerpo.GetProperty("codigo").GetString());
         Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_codigo_enlace WHERE usado_en IS NOT NULL"));
