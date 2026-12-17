@@ -305,14 +305,20 @@ pasa "8 negativas: reemplazar la clave 3, paquete viejo 3, respaldos inmutable 1
 # ---------------------------------------------------------------- 6. Candado
 exec 7> "$C/datos/respaldo.lock"; flock 7
 N_RESP="$(find "$C/respaldos" -maxdepth 1 -name '*.sql.gz' | wc -l)"; PID_6="$(pid_servicio)"
-( printf '' | "$PQ/v6/instalar.sh" "${COMUN[@]}" > "$T/terminal-6.txt" 2>&1; echo $? > "$T/rc6" ) 7>&- &
+( rc=0; printf '' | "$PQ/v6/instalar.sh" "${COMUN[@]}" > "$T/terminal-6.txt" 2>&1 || rc=$?; echo "$rc" > "$T/rc6.nuevo"; mv "$T/rc6.nuevo" "$T/rc6" ) 7>&- &
 PID_BG=$!
 sleep 15
 [ "$(pid_servicio)" = "$PID_6" ] && [ "$(tr -d '[:space:]' < "$C/VERSION")" = "$(tr -d '[:space:]' < "$PQ/v2/VERSION")" ] || falla "6: con el candado tomado la actualización ya detuvo el servicio o cambió VERSION"
 [ ! -e "$C/actualizacion-en-curso" ] && [ "$(find "$C/respaldos" -maxdepth 1 -name '*.sql.gz' | wc -l)" -eq "$N_RESP" ] || falla "6: con el candado tomado ya puso la marca o volcó"
 exec 7>&-
 wait "$PID_BG" 2> /dev/null || true; PID_BG=""
-[ "$(cat "$T/rc6")" = 4 ] || { tail -20 "$T/terminal-6.txt" >&2; falla "6: soltado el candado debía terminar con 4 (salió $(cat "$T/rc6"))"; }
+for _ in $(seq 1 600); do [ -s "$T/rc6" ] && break; sleep 1; done   # el código lo escribe el subshell al terminar; no se confía solo en wait
+RC6="$(cat "$T/rc6" 2> /dev/null || true)"
+if [ "$RC6" != 4 ]; then
+  echo "Diagnóstico: rc='$RC6' VERSION=$(tr -d '[:space:]' < "$C/VERSION") marca=$([ -e "$C/actualizacion-en-curso" ] && echo si || echo no)" >&2
+  sed -E 's/(assword|Clave|Llave)[^ ;]*=[^ ;]*/\1=***/g' "$T/terminal-6.txt" | tail -20 >&2
+  falla "6: soltado el candado debía terminar con 4 (salió '$RC6')"
+fi
 [ "$(tr -d '[:space:]' < "$C/VERSION")" = "$(tr -d '[:space:]' < "$PQ/v6/VERSION")" ] || falla "6: VERSION debía ser la de v6"
 pasa "6 candado: 15 s sin detener, volcar ni poner marca; soltado, termina con 4 y VERSION de v6"
 
