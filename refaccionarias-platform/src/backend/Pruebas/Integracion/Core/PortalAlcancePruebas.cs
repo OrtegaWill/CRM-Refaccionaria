@@ -235,6 +235,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["POST /pcs/{id:guid}/suspender"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/suspender"),
             ["POST /pcs/{id:guid}/revocar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/revocar"),
             ["POST /pcs/{id:guid}/reactivar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reactivar"),
+            ["GET /sucursales/{id:guid}/cajas"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/cajas"),
+            ["POST /pcs/{id:guid}/reasignar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reasignar", new { cajaId = (string?)null }),
             ["GET /pcs/{id:guid}/historial"] = () => NoExisteAsync("GET", $"/pcs/{PcB}/historial"),
             ["POST /sucursales/{id:guid}/pcs"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/pcs", new { nombre = "caja-ajena", tipo = "caja" }),
             ["POST /pcs/{id:guid}/codigo"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/codigo"),
