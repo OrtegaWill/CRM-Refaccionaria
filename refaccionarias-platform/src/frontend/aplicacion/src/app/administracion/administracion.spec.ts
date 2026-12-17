@@ -128,6 +128,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
       'series',
       'modulos',
       'licencia',
+      'versiones-en-espera',
       'fiscal',
       'factura-global',
       'cola-fiscal',
