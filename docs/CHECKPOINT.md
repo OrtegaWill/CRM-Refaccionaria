@@ -1587,3 +1587,10 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - CI: las pruebas de instalación real del central exigen `PLATAFORMA_VM_DESECHABLE=1` bajo sudo (PR 555). Un fallo intermitente por puerto 443 ocupado se resolvió reintentando.
 - Los flujos programados (`backend`, `recorridos`) no salieron desde 12-16 19:39 UTC; puerta 2 se cubre con `gh workflow run` sobre main e22b90210 (recorridos success; backend de main success; backend manual en curso).
 - Fichas IT-722 e IT-723 BLOQUEADAS a la espera de que Ortega apruebe `docs/propuestas/dec-292-umbral-y-conservacion-enmienda.md`.
+
+## 2026-12-17 11:05 (refac3) · instalador de sucursal 2026.12.17.1 generado
+- Cumplidas las 4 puertas (DEC: autorización condicional de Ortega, 2026-12-16): PR de administración de PCs y política de precios fusionados con Linux y Windows en verde (último 525); CI de main verde (backend, instalador central, secretos; backend programado de hoy y manual en verde); secretos en verde; datos demo completos (IT-718, 719, 720).
+- Bloqueo resuelto: RC-14 (orden en espera de refacción) fallaba en la generación; causa: las compras de reposición del generador elegían el producto que esperaba la orden y TAL la devolvía a en_proceso. IT-724 (PR 557) lo corrige solo en herramientas-demo.
+- Paquete: `~/entrega-instalador/2026.12.17.1/` (Linux tar.gz y Windows zip con .sha256 verificados, INSTALAR.md). Generado desde main `5469583db` con `regenerar-demo.sh --semilla 42 --fin 2026-12-17`; 0 violaciones en 129 reglas. No instalado en ninguna máquina.
+- Para generar en este Mac hicieron falta envoltorios temporales (mysqldump vía Docker, `wc`, `tar --wildcards`); ver `docs/pendientes-por-construir.md`.
+- Falta confirmar la CI de main sobre `5469583db` (instalador de sucursal en curso al generar).
