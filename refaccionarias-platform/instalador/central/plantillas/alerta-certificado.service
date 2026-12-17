@@ -1,0 +1,17 @@
+[Unit]
+Description=Alerta de vencimiento del certificado del central (@SERVICIO@)
+After=@UNIDAD_CADDY@
+
+[Service]
+Type=oneshot
+ExecStart=@CARPETA@/alerta-certificado.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=@CARPETA@/registro
