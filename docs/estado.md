@@ -432,3 +432,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-718: reserva ampliada por el coordinador (DEC-265): `docs/Demo-BD/guia-instalacion-demo.md` (solo los accesos `demo.*` que cita). `instalador/demo/pruebas/*` NO se toca (simulados que no leen la base).
 
 - IT-721 (programador-2, abierta 2026-12-16): reserva `frontend/bibliotecas/ui/tabla/ajuste-filas.ts` (+ spec) y `administracion/bitacora/bitacora.ts` + `bitacora.spec.ts`. Rama `iter/IT-721-bitacora-parpadeo`.
+
+- IT-715 (programador-2, abierta 2026-12-16): reserva `instalador/central/{instalar.sh,lib/central.sh,plantillas/*,descargas-central.txt}`, `instalador/pruebas/probar-central-linux.sh` y una línea de `instalador/linux/instalar.sh`. Rama `iter/IT-715-instalar-central`. Cumple: IT-713 e IT-714 fusionadas.
