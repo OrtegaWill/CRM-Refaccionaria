@@ -120,3 +120,5 @@
 - **IT-717 (respaldo del central), por IT-715:** el respaldo diario debe excluir `secretos/firma/` (la clave de firma vive en `secretos/firma/firma-versiones.pem`, no en `secretos/`) y `configuracion/firma-copias-confirmadas`; SPEC-INS-002 CA-5 dice que la clave de firma no entra en el respaldo diario.
 
 - **IT-715, menores de la revisión de seguridad (Opus), sin hacer:** endurecimiento adicional de las unidades systemd del central, MySQL y Caddy (`ProtectSystem=strict`, `ProtectKernel*`, `PrivateDevices`, `RestrictAddressFamilies`, `CapabilityBoundingSet=`); iniciar MySQL con `--skip-networking` hasta fijar la contraseña de root; TOCTOU del paquete entre la verificación de la huella y su uso (documentado en el LEEME: el paquete debe estar en una carpeta de root).
+
+- **IT-712, 1c:** el tope de 1 KB del cuerpo de `POST /pcs/{id}/renombrar` se comprueba solo por el metadato `IRequestSizeLimitMetadata` (el servidor de pruebas no aplica el límite; lo aplica Kestrel). Una prueba contra Kestrel real (arranque del anfitrión) cerraría el hueco. Además, la prueba concurrente 4 pasaría en serie; una barrera de arranque simultáneo la haría estricta.

@@ -10,6 +10,7 @@ import { formatearFechaHora } from '@nucleo/formato/formato';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
+import { HistorialPc } from './historial-pc';
 import { OrganizacionServicio } from '../organizacion.servicio';
 import type { Sucursal } from '../organizacion.tipos';
 import { PcsYOrdenesServicio } from '../pcs-y-ordenes.servicio';
@@ -39,7 +40,7 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
  */
 @Component({
   selector: 'app-portal-pcs-y-ordenes',
-  imports: [Aviso, Boton, Esqueleto],
+  imports: [Aviso, Boton, Esqueleto, HistorialPc],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -179,6 +180,16 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
                         >
                           Revocar
                         </button>
+                        <button
+                          uiBoton
+                          type="button"
+                          data-historial-pc
+                          [attr.aria-label]="'Historial de la PC ' + pc.nombre"
+                          [attr.aria-expanded]="historialDe()?.id === pc.id"
+                          (click)="verHistorial(pc)"
+                        >
+                          Historial
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -186,6 +197,13 @@ type Tono = 'correcto' | 'advertencia' | 'peligro';
               </tbody>
             </table>
           </div>
+        }
+        @if (historialDe(); as h) {
+          <app-portal-historial-pc
+            [pcId]="h.id"
+            [pcNombre]="h.nombre"
+            (cerrado)="historialDe.set(null)"
+          />
         }
       </section>
 
@@ -286,6 +304,7 @@ export class PcsYOrdenesDelPortal {
   protected readonly aviso = signal<{ tono: Tono; texto: string } | null>(null);
   protected readonly porRevocar = signal<PcDelPortal | null>(null);
   protected readonly enviando = signal(false);
+  protected readonly historialDe = signal<PcDelPortal | null>(null);
 
   /** Solo la respuesta de la última lectura pedida se aplica. */
   private lecturaPcs = 0;
@@ -321,7 +340,12 @@ export class PcsYOrdenesDelPortal {
     } else this.errorSucursales.set(textoDeLista(r.error));
   }
 
+  protected verHistorial(pc: PcDelPortal): void {
+    this.historialDe.set(pc);
+  }
+
   protected elegirSucursal(evento: Event): void {
+    this.historialDe.set(null);
     this.sucursal.set((evento.target as HTMLSelectElement).value);
     this.aviso.set(null);
     void this.cargarPcs();
