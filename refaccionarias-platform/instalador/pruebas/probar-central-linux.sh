@@ -84,13 +84,23 @@ SV="prueba-central"; C="/opt/prueba-central"; DOM="central.prueba.test"; BD="cen
 [ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
 # Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
+# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y hace falta el enlace.
 if command -v apt-get > /dev/null; then
-  paquetes=(); BIBS="$(ldconfig -p)"
-  if ! grep -q 'libaio\.so\.1' <<< "$BIBS"; then
-    if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi
+  BIBS="$(ldconfig -p)"; paquetes=()
+  grep -q 'libaio\.so\.1 ' <<< "$BIBS" || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
+  grep -q 'libnuma\.so\.1 ' <<< "$BIBS" || paquetes+=(libnuma1)
+  if [ ${#paquetes[@]} -gt 0 ]; then
+    echo "apt-get: instalando ${paquetes[*]}"
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" 2>&1 | tail -5 || true
+    ldconfig; BIBS="$(ldconfig -p)"
   fi
-  grep -q 'libnuma\.so\.1' <<< "$BIBS" || paquetes+=(libnuma1)
-  [ ${#paquetes[@]} -eq 0 ] || { DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${paquetes[@]}"; } > /dev/null || falla "no se pudieron instalar ${paquetes[*]}"
+  if ! grep -q 'libaio\.so\.1 ' <<< "$BIBS"; then
+    real="$(awk '/libaio\.so\.1t64/{print $NF; exit}' <<< "$BIBS")"
+    [ -n "$real" ] || falla "no hay libaio.so.1 ni libaio.so.1t64 después de instalar los paquetes"
+    ln -sf "$real" /usr/lib/x86_64-linux-gnu/libaio.so.1; ldconfig; echo "enlace libaio.so.1 -> $real"
+  fi
+  BIBS="$(ldconfig -p)"
+  for lib in 'libaio\.so\.1 ' 'libnuma\.so\.1 '; do grep -q "$lib" <<< "$BIBS" || falla "falta la biblioteca ${lib%%\\*} después de preparar la VM"; done
 fi
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"

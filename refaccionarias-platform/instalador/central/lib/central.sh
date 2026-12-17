@@ -168,7 +168,7 @@ instalar_mysql_local() {
     rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
   fi
   if ldd "$mdir/bin/mysqld" 2> /dev/null | grep -q 'not found'; then
-    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes (el instalador no instala paquetes del sistema): libaio.so.1 es libaio1 en Ubuntu 22.04 y libaio1t64 en 24.04; libnuma.so.1 es libnuma1."
+    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes (el instalador no instala paquetes del sistema): libaio.so.1 es libaio1 en Ubuntu 22.04 y libaio1t64 en 24.04; libnuma.so.1 es libnuma1. En Ubuntu 24.04 o más nuevo puede hacer falta el enlace libaio.so.1 -> libaio.so.1t64."
   fi
   getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"
   cnf="[mysqld]
