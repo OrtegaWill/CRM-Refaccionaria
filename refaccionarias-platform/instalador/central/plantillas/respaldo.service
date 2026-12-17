@@ -6,6 +6,8 @@ After=@UNIDAD@
 Type=oneshot
 ExecStart=@CARPETA@/respaldo.sh
 Nice=10
+# dotnet (registrar-respaldo) con ProtectHome y ProtectSystem=strict: HOME y la extracción en /tmp, que es privado y escribible.
+Environment=HOME=/tmp DOTNET_CLI_HOME=/tmp DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/dotnet-bundle DOTNET_CLI_TELEMETRY_OPTOUT=1
 IOSchedulingClass=idle
 NoNewPrivileges=true
 PrivateTmp=true

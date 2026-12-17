@@ -164,14 +164,20 @@ pasa "R-2 destinos malos (mismo volumen, espacios, inexistente, --bind): aviso, 
 # ---------------------------------------------------------------- R-3: primer respaldo con la instantánea vacía. El muestreo de procesos (R-9) corre hasta el final.
 ( while :; do ps -eo args >> "$T/ps.txt"; sleep 0.2; done ) &
 SAMP=$!
+# La carpeta de la instantánea es transitoria: se muestrea su dueño y permisos mientras el respaldo corre.
+( while :; do for d in "$C"/instantanea.??????; do [ -d "$d" ] && stat -c '%n %a %U:%G' "$d" "$d"/instantanea.tsv >> "$T/stat-inst.txt" 2> /dev/null; done; sleep 0.05; done ) &
+SAMP2=$!
 RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
-[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; falla "R-3: el primer respaldo debía salir con 0 (salió $RC)"; }
+kill "$SAMP2" 2> /dev/null || true; wait "$SAMP2" 2> /dev/null || true
+[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; diagnostico "$SV-respaldo.service"; falla "R-3: el primer respaldo debía salir con 0 (salió $RC)"; }
 ARCH="$(ultimo)"; [ -n "$ARCH" ] && [ "$(cuenta "$REM")" = 1 ] || falla "R-3: debía quedar un respaldo plataforma-$SV-central-*.respaldo"
 grep -q '0 sucursales avanzaron' "$C/registro/respaldo.log" || falla "R-3: el registro debe decir que avanzaron 0 sucursales"
 RC=0; PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_REC" "$C/respaldo.sh" --verificar "$ARCH" > /dev/null 2>&1 || RC=$?
 [ "$RC" -eq 0 ] || falla "R-3: --verificar con la clave debía salir con 0"
 RC=0; PLATAFORMA_CLAVE_RECUPERACION="$(openssl rand -hex 32)" "$C/respaldo.sh" --verificar "$ARCH" > /dev/null 2>&1 || RC=$?
 [ "$RC" -eq 1 ] || falla "R-3: --verificar con otra clave debía salir con 1"
+grep -qE "instantanea\.[A-Za-z0-9]{6} 750 root:$SV\$" "$T/stat-inst.txt" 2> /dev/null && grep -qE "instantanea\.tsv 640 root:$SV\$" "$T/stat-inst.txt" \
+  || { cat "$T/stat-inst.txt" >&2 || true; falla "R-5/mutación 8: la carpeta de la instantánea debía ser 750 root:$SV y el archivo 640 root:$SV"; }
 pasa "R-3 primer respaldo con la instantánea vacía: 0, un archivo, 0 sucursales, --verificar"
 
 # ---------------------------------------------------------------- R-4: contenido (CA-5)
@@ -210,6 +216,15 @@ case "\$*" in *"enc -d"*) exit 1;; esac
 exec "$(command -v openssl)" "\$@"
 FALSO
 mkdir "$T/shim"; install -m 755 "$T/openssl-falso" "$T/shim/openssl"
+diagnostico() {  # UNIDAD: últimas líneas de la unidad y de registrar-respaldo (stderr a un archivo del test), sin líneas con claves
+  local f="$T/diag-err.txt"
+  echo "--- diagnóstico: journal de $1" >&2
+  journalctl -u "$1" -n 30 --no-pager 2>&1 | grep -viE 'password|contrase|clave|secret|llave' >&2 || true
+  : > "$T/diag-vacia.tsv"; chmod 644 "$T/diag-vacia.tsv"
+  timeout 120 "$C/comando.sh" registrar-respaldo --resultado correcto --instantanea "$T/diag-vacia.tsv" > /dev/null 2> "$f" || true
+  echo "--- diagnóstico: registrar-respaldo (stderr, últimas 20 líneas)" >&2
+  tail -20 "$f" | grep -viE 'password|contrase|clave|secret|llave' >&2 || true
+}
 caso_falla() {  # DESCRIPCIÓN CARPETA_DESTINO ORDEN...: la orden debe salir con 1 sin dejar respaldo ni .parcial y sin avanzar nada
   local que="$1" dest="$2" antes rc=0; shift 2
   antes="$(cuenta "$dest")"
@@ -232,7 +247,7 @@ caso_falla "marca actualizacion-en-curso" "$REM" "$C/respaldo.sh"
 rm -f "$C/actualizacion-en-curso"
 sleep 1.1
 RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
-[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; falla "R-5: después de las fallas, un respaldo correcto debía salir con 0 (salió $RC)"; }
+[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; diagnostico "$SV-respaldo.service"; falla "R-5: después de las fallas, un respaldo correcto debía salir con 0 (salió $RC)"; }
 [ "$(purgable "$A")" = 50 ] && [ "$(purgable "$B")" = 30 ] && [ "$(bitacoras)" = 2 ] || falla "R-5: A debía quedar en 50, B en 30 y con 2 bitácoras (A=$(purgable "$A") B=$(purgable "$B") bitácoras=$(bitacoras))"
 ARCH="$(ultimo)"; mkdir "$T/ab2"; chmod 700 "$T/ab2"; abrir_respaldo "$ARCH" "$CLAVE_REC" "$T/ab2" || falla "R-5: no abre el respaldo correcto"
 [ "$(wc -l < "$T/ab2/instantanea.tsv" | tr -d ' ')" = 2 ] && grep -qP "^$A\t1\t50$" "$T/ab2/instantanea.tsv" && grep -qP "^$B\t1\t30$" "$T/ab2/instantanea.tsv" \
@@ -263,9 +278,9 @@ pasa "R-7 conservación: 7 más recientes, el de otro servicio intacto"
 
 # ---------------------------------------------------------------- R-8: por el temporizador
 antes="$(ultimo)"; sleep 2
-systemctl start "$SV-respaldo.service" || { journalctl -u "$SV-respaldo.service" -n 30 --no-pager >&2; falla "R-8: systemctl start del respaldo falló"; }
+systemctl start "$SV-respaldo.service" || { diagnostico "$SV-respaldo.service"; falla "R-8: systemctl start del respaldo falló"; }
 [ "$(systemctl show -p Result --value "$SV-respaldo.service")" = success ] && [ "$(ultimo)" != "$antes" ] \
-  || { journalctl -u "$SV-respaldo.service" -n 30 --no-pager >&2; falla "R-8: la unidad debía terminar con Result=success y dejar un archivo nuevo"; }
+  || { diagnostico "$SV-respaldo.service"; falla "R-8: la unidad debía terminar con Result=success y dejar un archivo nuevo"; }
 pasa "R-8 la unidad del respaldo termina con Result=success y deja un archivo nuevo (endurece: NoNewPrivileges, ProtectSystem=strict, etc.)"
 
 # ---------------------------------------------------------------- R-10: restaurar (CA-9)
