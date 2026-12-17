@@ -118,4 +118,4 @@ jobs:
           GUION: ${{ matrix.guion }}
         run: |
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
-          sudo timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"
+          sudo env PLATAFORMA_VM_DESECHABLE=1 timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"
