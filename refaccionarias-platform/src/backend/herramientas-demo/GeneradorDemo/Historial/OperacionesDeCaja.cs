@@ -121,7 +121,8 @@ public static class OperacionesDeCaja
 
         j.C.Contar("historial.arqueos");
 
-        if (j.Ventas.FirstOrDefault(v => v.Caja == "C1" && v.SoloEfectivo) is { } venta)
+        // IT-719: los días del flujo de saldo a favor la devolución del día es la de la venta a crédito (OperacionesDeCredito): no se agrega otra.
+        if (!OperacionesDeCredito.HayFlujoDeSaldoFavor(j.Dia) && j.Ventas.FirstOrDefault(v => v.Caja == "C1" && v.SoloEfectivo) is { } venta)
         {
             if (j.Dia % 2 == 0)
             {
