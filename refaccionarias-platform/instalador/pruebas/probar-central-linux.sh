@@ -179,7 +179,9 @@ code() { $VER -o "$T/cuerpo.txt" -w '%{http_code}' "https://$DOM$1"; }
 [ "$(code /una/ruta)" = 200 ] && grep -qi '<html' "$T/cuerpo.txt" || falla "CA-1: /una/ruta debía devolver index.html"
 [ "$(code /api/x)" = 404 ] || falla "CA-1: /api/x debía dar 404 (dio $(code /api/x))"
 CAB="$($VER -I "https://$DOM/")"; grep -qi '^strict-transport-security:' <<< "$CAB" || falla "CA-1: falta HSTS"
-[ "$(curl -s --max-time 15 --resolve "$DOM:80:127.0.0.1" -o /dev/null -w '%{http_code}' "http://$DOM/x")" = 308 ] || falla "CA-1: el 80 debía redirigir"
+REDIR="$(curl -s --max-time 15 --resolve "$DOM:80:127.0.0.1" -D - -o /dev/null "http://$DOM/x" || true)"
+# Caddy: "redir ... permanent" responde 301 (redirección permanente); se acepta también 308.
+{ grep -qE '^HTTP/[0-9.]+ (301|308)' <<< "$REDIR" && grep -qi "^location: https://$DOM/x" <<< "$REDIR"; } || falla "CA-1: el 80 debía redirigir de forma permanente a https. Respuesta real: $REDIR"
 pasa "CA-1 instalación nueva: 4, salud 200 modo=central, portal, 404 de /api/x, HSTS y redirección"
 
 SEC="$C/secretos"; ENT="$C/configuracion/servidor.env"
