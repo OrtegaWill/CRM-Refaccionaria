@@ -517,6 +517,18 @@ try {
     Move-Item -LiteralPath $enlaceLlave -Destination (Join-Path $viejaDir 'enlace-central.key') -Force
     Instalar (Join-Path $T 'v5')   # misma versión: el instalador corre el movimiento de la llave de la ruta vieja
     Afirmar ((-not (Test-Path -LiteralPath (Join-Path $viejaDir 'enlace-central.key'))) -and ((Get-FileHash $enlaceLlave -Algorithm SHA256).Hash -eq $huellaEnlace)) 'A-2: una llave en la ruta vieja pasa a la nueva y no queda en la vieja'
+    # IT-725: una unión en <carpeta>\enlace (a una carpeta inocua) hace que el instalador se niegue sin seguirla.
+    $blanco = Join-Path $T 'blanco-de-la-union'; New-Item -ItemType Directory -Force $blanco | Out-Null
+    $copiaEnlace = Join-Path $T 'enlace-copia'; Move-Item -LiteralPath (Join-Path $Carpeta 'enlace') -Destination $copiaEnlace
+    New-Item -ItemType Junction -Path (Join-Path $Carpeta 'enlace') -Target $blanco | Out-Null
+    try {
+        try { Instalar (Join-Path $T 'v5') } catch { $script:UltimaSalida = "$_" }
+        Afirmar ($script:UltimaSalida -match 'es un enlace o unión') 'IT-725: con una unión en enlace, el instalador se niega (Negar-SiEsEnlace)'
+        Afirmar (@(Get-ChildItem -LiteralPath $blanco -Force).Count -eq 0) 'IT-725: el instalador no escribió en el destino de la unión'
+    } finally {
+        cmd /c rmdir "$(Join-Path $Carpeta 'enlace')" | Out-Null   # quita la unión sin seguirla
+        Move-Item -LiteralPath $copiaEnlace -Destination (Join-Path $Carpeta 'enlace')
+    }
 
     Write-Host '== Actualización cuyo servicio no arranca (IT-155, A3; IT-196)'
     # La migración es buena y "migrar" la termina; lo que falla es Start-Service, que lanza una excepción: debe restaurarse igual.
