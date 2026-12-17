@@ -439,3 +439,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 
 - IT-716 (programador-2, abierta 2026-12-17): reserva `instalador/central/lib/actualizar.sh` y `instalador/pruebas/probar-central-actualizar.sh` (nuevos). Rama `iter/IT-716-actualizar-central`.
 - IT-717 (programador-1, abierta 2026-12-17): reserva `instalador/central/{respaldo.sh,restaurar.sh,desinstalar.sh,alerta-certificado.sh,lib/respaldo-remoto.sh,lib/alerta-certificado.sh,plantillas/respaldo.*,plantillas/alerta-certificado.*,LEEME*}`, `instalador/pruebas/probar-central-{respaldo,desinstalar}.sh` y una línea de `instalador/central/instalar.sh` (D-1). Rama `iter/IT-717-respaldo-central`. Sin choques con IT-716.
+
+- IT-711 (programador-2, abierta 2026-12-17): solo frontend, `cascaron/secciones.ts` y sus especificaciones (ver ficha). Rama `iter/IT-711-riel-confirmar-version`. Cumple: IT-709 fusionada (PR 539).
