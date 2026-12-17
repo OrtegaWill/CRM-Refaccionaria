@@ -145,7 +145,7 @@ code() { $VER -o "$T/cuerpo.txt" -w '%{http_code}' "https://$DOM$1"; }
 [ "$(code /)" = 200 ] && grep -qi '<html' "$T/cuerpo.txt" || falla "CA-1: / debía devolver index.html"
 [ "$(code /una/ruta)" = 200 ] && grep -qi '<html' "$T/cuerpo.txt" || falla "CA-1: /una/ruta debía devolver index.html"
 [ "$(code /api/x)" = 404 ] || falla "CA-1: /api/x debía dar 404 (dio $(code /api/x))"
-$VER -I "https://$DOM/" | grep -qi '^strict-transport-security:' || falla "CA-1: falta HSTS"
+CAB="$($VER -I "https://$DOM/")"; grep -qi '^strict-transport-security:' <<< "$CAB" || falla "CA-1: falta HSTS"
 [ "$(curl -s --max-time 15 --resolve "$DOM:80:127.0.0.1" -o /dev/null -w '%{http_code}' "http://$DOM/x")" = 308 ] || falla "CA-1: el 80 debía redirigir"
 pasa "CA-1 instalación nueva: 4, salud 200 modo=central, portal, 404 de /api/x, HSTS y redirección"
 
@@ -165,7 +165,7 @@ if command -v gitleaks > /dev/null; then
 else echo "OMITE  CA-6 gitleaks: no está instalado aquí (la CI lo corre sobre el paquete)"; fi
 for d in "$C" "$SEC" "$C/configuracion" "$C/pki"; do [ "$(stat -c %U "$d")" = root ] || falla "revisión 3: $d debe ser de root"; done
 for f in "$C"/*; do [ "${f##*/}" = caddy-datos ] || [ "$(stat -c %U "$f")" = root ] || falla "revisión 3: $f debe ser de root"; done
-[ -z "$(ls -A "$SEC/firma" | grep '^\.' || true)" ] && [ -z "$(ls -A "$SEC" | grep '^\.firma' || true)" ] || falla "revisión 1: quedó un temporal de la clave de firma"
+[ -z "$(find "$SEC/firma" -maxdepth 1 -name '.*' ! -name . ! -name ..)" ] && [ -z "$(find "$SEC" -maxdepth 1 -name '.firma*')" ] || falla "revisión 1: quedó un temporal de la clave de firma"
 [ "$(stat -c %U "$C/instalar.sh" "$C/descargas.txt")" = "$(printf 'root\nroot')" ] || falla "revisión 3: los archivos de primer nivel deben ser de root"
 [ "$(stat -c '%a %U' "$ENT")" = "600 root" ] || falla "CA-7: servidor.env debe ser 600 de root (es $(stat -c '%a %U' "$ENT"))"
 
@@ -191,13 +191,13 @@ H="$(openssl pkey -in "$CLAVE" -pubout -outform DER | sha256sum | cut -d' ' -f1)
 grep -q "$H" "$T/terminal-nueva.txt" || falla "CA-4: la huella mostrada no es la de openssl"
 printf 'datos de prueba' > "$T/datos.bin"
 openssl dgst -sha256 -sign "$CLAVE" -out "$T/firma.bin" "$T/datos.bin"
-openssl dgst -sha256 -verify "$C/pki/firma-versiones.pub" -signature "$T/firma.bin" "$T/datos.bin" | grep -q 'Verified OK' || falla "CA-4: la pública de pki/ no verifica la firma"
+VERIF="$(openssl dgst -sha256 -verify "$C/pki/firma-versiones.pub" -signature "$T/firma.bin" "$T/datos.bin")"; grep -q 'Verified OK' <<< "$VERIF" || falla "CA-4: la pública de pki/ no verifica la firma"
 grep -q 'ArchivoDeClaveDeFirma' "$ENT" || falla "CA-4: servidor.env no apunta a la clave de firma"
 pasa "CA-4 clave 400 y carpeta 700 del servicio, huella igual a la de openssl, firma verificada con la pública"
 
 # ---------------------------------------------------------------- CA-7
 grep -qx 'Plataforma__Migraciones__EjecutarAlArrancar=false' "$ENT" || falla "CA-7: EjecutarAlArrancar debe ser false"
-systemctl show -p EnvironmentFiles "$SV.service" | grep -q 'servidor.env' && ! systemctl show -p EnvironmentFiles "$SV.service" | grep -q 'migrar.env' || falla "CA-7: el servicio no debe cargar migrar.env"
+EF="$(systemctl show -p EnvironmentFiles "$SV.service")"; grep -q 'servidor.env' <<< "$EF" && ! grep -q 'migrar.env' <<< "$EF" || falla "CA-7: el servicio no debe cargar migrar.env"
 ( umask 077; printf '[client]\nhost=127.0.0.1\nport=3306\nuser=central_app\npassword=%s\n' "$(cat "$SEC/mysql-aplicacion.clave")" > "$T/app.cnf" )
 MY="$C/mysql/bin/mysql"; [ -x "$MY" ] || MY="$(command -v mysql)"
 "$MY" --defaults-extra-file="$T/app.cnf" -e 'SELECT 1' "$BD" > /dev/null 2>&1 || falla "CA-7: central_app no puede conectarse"
