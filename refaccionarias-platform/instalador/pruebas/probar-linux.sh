@@ -211,6 +211,18 @@ runuser -u nobody -- head -c 1 "$MAESTRA" > /dev/null 2>&1 && falla "otra cuenta
 grep -qF "Plataforma__Secretos__ArchivoDeLlave=$MAESTRA" "$CARPETA/configuracion/servidor.env" || falla "el servicio no sabe dónde está la llave maestra"
 HUELLA_MAESTRA="$(sha256sum "$MAESTRA" | cut -d' ' -f1)"
 pasa "llave maestra: 32 bytes, solo la lee el servicio, fuera de la base y declarada en su configuración"
+# IT-725 (A-1): la llave del enlace con el central vive fuera de "servidor", en una carpeta 700 del servicio, y la configuración la declara.
+ENLACE_DIR="$CARPETA/enlace"; ENLACE_LLAVE="$ENLACE_DIR/enlace-central.key"
+grep -qxF "Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace=$ENLACE_LLAVE" "$CARPETA/configuracion/servidor.env" || falla "A-1: la configuración no declara la llave del enlace (ruta absoluta)"
+case "$ENLACE_LLAVE" in "$CARPETA/servidor/"*) falla "A-1: la llave del enlace quedó dentro de servidor/";; /*) ;; *) falla "A-1: la ruta de la llave del enlace no es absoluta";; esac
+[ "$(stat -c '%a %U %G' "$ENLACE_DIR")" = "700 $SERVICIO $SERVICIO" ] || falla "A-1: la carpeta de la llave del enlace no es 700 del servicio ($(stat -c '%a %U %G' "$ENLACE_DIR"))"
+# Lo que hace el servidor al enlazar: el servicio escribe su llave (en servidor/datos no podía: es de root).
+runuser -u "$SERVICIO" -- sh -c "umask 077; printf 'llave-de-prueba' > '$ENLACE_LLAVE'" || falla "A-1: el servicio no puede escribir la llave del enlace"
+runuser -u "$SERVICIO" -- sh -c "echo x > '$CARPETA/servidor/datos/enlace-central.key'" > /dev/null 2>&1 && falla "A-1: el servicio pudo escribir en servidor/ (el problema de origen)"
+runuser -u nobody -- head -c 1 "$ENLACE_LLAVE" > /dev/null 2>&1 && falla "A-1: otra cuenta puede leer la llave del enlace"
+[ -z "$(find "$CARPETA" -name 'enlace-central.key' -perm /077 2> /dev/null)" ] || falla "A-1: hay una llave del enlace legible por otros"
+HUELLA_ENLACE="$(sha256sum "$ENLACE_LLAVE" | cut -d' ' -f1)"
+pasa "A-1 (IT-725): la llave del enlace se declara con ruta absoluta fuera de servidor/, en una carpeta 700 del servicio, y nadie más la lee"
 
 echo "== Dos cuentas de base de datos (IT-055)"
 consulta_app() { CUENTA_PRUEBA=plataforma_app CLAVE_PRUEBA=mysql-aplicacion.clave consulta "$1"; }
@@ -377,6 +389,15 @@ pasa "R6: tras una actualización terminada quedan 3 respaldos previos, incluido
 
 [ "$(sha256sum "$MAESTRA" | cut -d' ' -f1)" = "$HUELLA_MAESTRA" ] && [ "$(stat -c '%a %U' "$MAESTRA")" = "600 $SERVICIO" ] || falla "las actualizaciones cambiaron la llave maestra o sus permisos"
 pasa "llave maestra: la misma tras reinstalar y actualizar"
+# IT-725 (A-2): ni las actualizaciones ni las vueltas atrás (migración rota, verificación rota, corte) tocan la llave del enlace.
+[ "$(sha256sum "$ENLACE_LLAVE" | cut -d' ' -f1)" = "$HUELLA_ENLACE" ] && [ "$(stat -c '%a %U' "$ENLACE_LLAVE")" = "600 $SERVICIO" ] && [ "$(stat -c '%a' "$ENLACE_DIR")" = 700 ] || falla "A-2: las actualizaciones o la vuelta atrás cambiaron la llave del enlace o sus permisos"
+[ ! -e "$CARPETA/previa/servidor/datos/enlace-central.key" ] || falla "A-2: la llave del enlace quedó en previa/"
+pasa "A-2 (IT-725): la llave del enlace sigue igual (contenido y permisos) tras actualizar y volver atrás"
+# A-2: una instalación anterior con la llave en la ruta vieja (servidor/datos): al correr el instalador pasa a la nueva sin quedar en la vieja.
+mkdir -p "$CARPETA/servidor/datos"; mv -f "$ENLACE_LLAVE" "$CARPETA/servidor/datos/enlace-central.key"; chmod 644 "$CARPETA/servidor/datos/enlace-central.key"
+instalar "$T/v5/p" > "$T/salida-llave.txt" 2>&1 || { tail -20 "$T/salida-llave.txt"; falla "A-2: la reinstalación con la llave en la ruta vieja falló"; }
+[ ! -e "$CARPETA/servidor/datos/enlace-central.key" ] && [ "$(sha256sum "$ENLACE_LLAVE" | cut -d' ' -f1)" = "$HUELLA_ENLACE" ] && [ "$(stat -c '%a %U' "$ENLACE_LLAVE")" = "600 $SERVICIO" ] || falla "A-2: la llave de la ruta vieja no pasó a la nueva con su contenido y modo 600"
+pasa "A-2 (IT-725): una llave en la ruta vieja se mueve a la nueva (modo 600, del servicio) y no queda en la vieja"
 
 echo "== Actualización cortada a medias (IT-155, A1)"
 # v6 crea una tabla y se queda esperando en la migración siguiente: se mata todo el instalador (kill -9, como un apagón) a media migración.

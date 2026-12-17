@@ -356,6 +356,15 @@ try {
     Afirmar ($entornoDelServicio.Contains("Plataforma__Secretos__ArchivoDeLlave=$maestra")) 'el servicio sabe dónde está la llave maestra'
     $huellaMaestra = (Get-FileHash $maestra -Algorithm SHA256).Hash
 
+    Write-Host '== Llave del enlace con el central (IT-725, A-1 y A-3)'
+    $enlaceLlave = Join-Path $Carpeta 'enlace\enlace-central.key'
+    Afirmar ($entornoDelServicio.Contains("Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace=$enlaceLlave")) 'A-3: el servicio declara la llave del enlace con ruta absoluta'
+    Afirmar (-not $enlaceLlave.StartsWith((Join-Path $Carpeta 'servidor') + '\')) 'A-3: la llave del enlace queda fuera de servidor'
+    $quienesEnlace = @((Get-Acl (Join-Path $Carpeta 'enlace')).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+    Afirmar (($quienesEnlace -join ',') -eq 'S-1-5-18,S-1-5-19,S-1-5-32-544') "A-3: la carpeta de la llave del enlace solo la abren SYSTEM, Administradores y la cuenta del servicio ($($quienesEnlace -join ','))"
+    [IO.File]::WriteAllText($enlaceLlave, 'llave-de-prueba')
+    $huellaEnlace = (Get-FileHash $enlaceLlave -Algorithm SHA256).Hash
+
     Write-Host '== Dos cuentas de base de datos (IT-055)'
     Verificar-Limitada 'tras instalar'
     # IN-5: las dos cuentas reciben la base con el guion bajo escapado (como comodín alcanzaría a las bases parecidas).
@@ -498,6 +507,12 @@ try {
     Verificar-Limitada 'tras la actualización correcta'
 
     Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
+    Afirmar ((Get-FileHash $enlaceLlave -Algorithm SHA256).Hash -eq $huellaEnlace) 'A-2: la llave del enlace es la misma tras actualizar y volver atrás'
+    Afirmar (-not (Test-Path -LiteralPath (Join-Path $Carpeta 'previa\servidor\datos\enlace-central.key'))) 'A-2: la llave del enlace no quedó en previa'
+    $viejaDir = Join-Path $Carpeta 'servidor\datos'; New-Item -ItemType Directory -Force $viejaDir | Out-Null
+    Move-Item -LiteralPath $enlaceLlave -Destination (Join-Path $viejaDir 'enlace-central.key') -Force
+    Instalar (Join-Path $T 'v5')   # misma versión: el instalador corre el movimiento de la llave de la ruta vieja
+    Afirmar ((-not (Test-Path -LiteralPath (Join-Path $viejaDir 'enlace-central.key'))) -and ((Get-FileHash $enlaceLlave -Algorithm SHA256).Hash -eq $huellaEnlace)) 'A-2: una llave en la ruta vieja pasa a la nueva y no queda en la vieja'
 
     Write-Host '== Actualización cuyo servicio no arranca (IT-155, A3; IT-196)'
     # La migración es buena y "migrar" la termina; lo que falla es Start-Service, que lanza una excepción: debe restaurarse igual.

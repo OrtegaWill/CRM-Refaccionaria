@@ -370,6 +370,23 @@ chown root:"$SERVICIO" "$PKI"; chmod 750 "$PKI"
 # Los archivos adjuntos (core_archivo) viven fuera de "servidor", que cambia en cada actualización; el respaldo los incluye.
 chown -R "$SERVICIO":"$SERVICIO" "$CARPETA/archivos"; chmod 750 "$CARPETA/archivos"
 
+# IT-725: la llave privada del enlace con el central vive en una carpeta propia, fuera de "servidor" (que es de root, no la puede escribir el
+# servicio y cada actualización la mueve a "previa"). Carpeta aparte de "archivos" (adjuntos): otro propósito, otro permiso (700) y no se sirve ni se
+# comparte. El respaldo no la incluye todavía (pendiente anotado en el LEEME). La actualización y la vuelta atrás no la tocan; desinstalar
+# conservando datos la conserva, y --borrar-todo la borra con la carpeta.
+CARPETA_LLAVE_ENLACE="$CARPETA/enlace"; ARCHIVO_LLAVE_ENLACE="$CARPETA_LLAVE_ENLACE/enlace-central.key"
+install -d -m 700 -o "$SERVICIO" -g "$SERVICIO" "$CARPETA_LLAVE_ENLACE"
+chown "$SERVICIO":"$SERVICIO" "$CARPETA_LLAVE_ENLACE"; chmod 700 "$CARPETA_LLAVE_ENLACE"
+# Instalación anterior a IT-725: si la llave quedó en la ruta vieja, pasa a la nueva ANTES de que la actualización mueva "servidor" a "previa".
+LLAVE_ENLACE_VIEJA="$CARPETA/servidor/datos/enlace-central.key"
+if [ -f "$LLAVE_ENLACE_VIEJA" ]; then
+  if [ ! -e "$ARCHIVO_LLAVE_ENLACE" ]; then
+    ( umask 077; cat "$LLAVE_ENLACE_VIEJA" > "$ARCHIVO_LLAVE_ENLACE.nuevo" ) && chown "$SERVICIO":"$SERVICIO" "$ARCHIVO_LLAVE_ENLACE.nuevo" \
+      && chmod 600 "$ARCHIVO_LLAVE_ENLACE.nuevo" && mv -f "$ARCHIVO_LLAVE_ENLACE.nuevo" "$ARCHIVO_LLAVE_ENLACE" || die "No se pudo mover la llave del enlace a $ARCHIVO_LLAVE_ENLACE."
+  fi
+  rm -f "$LLAVE_ENLACE_VIEJA"
+fi
+
 # ---------------------------------------------------------------- secretos (nunca en el paquete ni en el repositorio)
 secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
   if [ ! -s "$SEC/$1" ]; then ( umask 077; aleatorio "$2" > "$SEC/$1" ); fi
@@ -649,6 +666,7 @@ Plataforma__Https__Certificado=$PKI/servidor.pfx
 Plataforma__Https__Contrasena=$PFX_CLAVE
 Plataforma__Web__Ruta=$CARPETA/wwwroot
 Plataforma__Archivos__Ruta=$CARPETA/archivos
+Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace=$ARCHIVO_LLAVE_ENLACE
 Plataforma__Secretos__ArchivoDeLlave=$LLAVE_MAESTRA"
   [ -z "$CLAVE_VERSIONES" ] || contenido="$contenido
 Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma=$CLAVE_VERSIONES"
