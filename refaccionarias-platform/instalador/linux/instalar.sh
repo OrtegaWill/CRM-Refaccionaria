@@ -385,7 +385,7 @@ if [ -L "$LLAVE_ENLACE_VIEJA" ] || { [ -e "$LLAVE_ENLACE_VIEJA" ] && [ ! -f "$LL
   die "La llave del enlace en $LLAVE_ENLACE_VIEJA no es un archivo regular (¿enlace simbólico?). No se tocó; revísela a mano."
 elif [ -f "$LLAVE_ENLACE_VIEJA" ]; then
   if [ ! -e "$ARCHIVO_LLAVE_ENLACE" ] && [ ! -L "$ARCHIVO_LLAVE_ENLACE" ]; then
-    runuser -u "$SERVICIO" -- sh -c 'umask 077; set -C; cat > "$1.nuevo" && mv -T "$1.nuevo" "$1"' _ "$ARCHIVO_LLAVE_ENLACE" < "$LLAVE_ENLACE_VIEJA" \
+    runuser -u "$SERVICIO" -- sh -c 'umask 077; set -C; cat > "$1.nuevo" && chmod 600 "$1.nuevo" && mv -T "$1.nuevo" "$1"' _ "$ARCHIVO_LLAVE_ENLACE" < "$LLAVE_ENLACE_VIEJA" \
       || die "No se pudo mover la llave del enlace a $ARCHIVO_LLAVE_ENLACE (¿hay un archivo o enlace plantado en $CARPETA_LLAVE_ENLACE?)."
     rm -f "$LLAVE_ENLACE_VIEJA"
     info "La llave del enlace con el central pasó de $LLAVE_ENLACE_VIEJA a $ARCHIVO_LLAVE_ENLACE."
