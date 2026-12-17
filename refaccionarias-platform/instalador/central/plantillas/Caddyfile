@@ -1,0 +1,14 @@
+# Caddy del servidor central (SPEC-INS-002 §2). Lo llena instalar.sh; no se edita a mano.
+{
+	admin off
+}
+
+http://@DOMINIO@ {
+	redir https://@DOMINIO@{uri} permanent
+}
+
+@DOMINIO@ {
+	tls @TLS@
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:@PUERTO@
+}
