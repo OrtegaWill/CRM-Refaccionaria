@@ -530,6 +530,40 @@ try {
         Move-Item -LiteralPath $copiaEnlace -Destination (Join-Path $Carpeta 'enlace')
     }
 
+    # IT-726 (A-1): uniones y enlaces simbólicos plantados dentro de datos y archivos no reciben la concesión de LocalService al reinstalar.
+    Write-Host '== icacls sin seguir uniones ni enlaces (IT-726, A-1)'
+    $blanco2 = Join-Path $T 'blanco-726'; New-Item -ItemType Directory -Force $blanco2 | Out-Null
+    $archBlanco = Join-Path $blanco2 'intacto.txt'; [IO.File]::WriteAllText($archBlanco, 'x')
+    $sddlAntes = @((Get-Acl -LiteralPath $blanco2).Sddl, (Get-Acl -LiteralPath $archBlanco).Sddl)
+    $trampaDatos = Join-Path $Carpeta 'datos\trampa'
+    $hondo = Join-Path $Carpeta 'archivos\x\y'; $trampaHonda = Join-Path $hondo 'trampa'
+    $enlaceArch = Join-Path $Carpeta 'archivos\enlace-archivo.txt'
+    $simbolico = $false
+    try {
+        New-Item -ItemType Junction -Path $trampaDatos -Target $blanco2 | Out-Null
+        New-Item -ItemType Directory -Force $hondo | Out-Null
+        New-Item -ItemType Junction -Path $trampaHonda -Target $blanco2 | Out-Null
+        # P-3 FALLA si no se puede crear el enlace simbólico (los runners son administradores); solo se omite con IT726_OMITIR_SIMBOLICO=1.
+        try { New-Item -ItemType SymbolicLink -Path $enlaceArch -Target $archBlanco -ErrorAction Stop | Out-Null; $simbolico = $true }
+        catch { if ($env:IT726_OMITIR_SIMBOLICO -eq '1') { Write-Host "P-3 omitida por IT726_OMITIR_SIMBOLICO ($_)" } else { Afirmar $false "IT-726 P-3: no se pudo crear el enlace simbólico ($_)" } }
+        $script:UltimaSalida = ''; $falloReinstalar = $null
+        try { Instalar (Join-Path $T 'v5') } catch { $falloReinstalar = "$_"; $script:UltimaSalida = "$_" }
+        Afirmar ((-not $falloReinstalar) -and ($script:UltimaSalida -notmatch 'ERROR')) "IT-726: la reinstalación terminó sin error ($falloReinstalar)"
+        Afirmar ((Test-Path -LiteralPath $trampaDatos) -and (Test-Path -LiteralPath $trampaHonda) -and ((Get-Item -LiteralPath $trampaDatos -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -and ((Get-Item -LiteralPath $trampaHonda -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) 'IT-726 P-1/P-2: las uniones plantadas siguen siendo uniones (el instalador no las siguió ni las borró)'
+        if ($simbolico) { Afirmar ((Test-Path -LiteralPath $enlaceArch) -and ((Get-Item -LiteralPath $enlaceArch -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) 'IT-726 P-3: el enlace simbólico plantado sigue existiendo' }
+        $sddlDespues = @((Get-Acl -LiteralPath $blanco2).Sddl, (Get-Acl -LiteralPath $archBlanco).Sddl)
+        Afirmar ($sddlAntes[0] -eq $sddlDespues[0]) 'IT-726 P-1/P-2: la ACL de la carpeta destino de las uniones no cambió'
+        Afirmar ($sddlAntes[1] -eq $sddlDespues[1]) 'IT-726 P-1/P-2: la ACL del archivo destino de las uniones no cambió'
+        Afirmar (($sddlDespues[0] -notmatch ';;;LS\)') -and ($sddlDespues[1] -notmatch ';;;LS\)') -and ($sddlDespues[0] -notmatch 'S-1-5-19') -and ($sddlDespues[1] -notmatch 'S-1-5-19')) 'IT-726 P-1/P-2: LocalService no ganó ninguna entrada en el destino'
+        if ($simbolico) { Afirmar ($sddlAntes[1] -eq $sddlDespues[1]) 'IT-726 P-3: la ACL del archivo destino del enlace simbólico no cambió' }
+        Afirmar (Salud) 'IT-726: la instalación terminó y el servicio responde'
+    } finally {
+        foreach ($u in @($trampaDatos, $trampaHonda)) { if (Test-Path -LiteralPath $u) { cmd /c rmdir "$u" | Out-Null } }   # quita la unión sin seguirla
+        if (Test-Path -LiteralPath $enlaceArch) { cmd /c del /f /q "$enlaceArch" | Out-Null }   # quita el enlace sin seguirlo
+        if (Test-Path -LiteralPath (Join-Path $Carpeta 'archivos\x')) { Remove-Item -LiteralPath (Join-Path $Carpeta 'archivos\x') -Recurse -Force }
+        if (Test-Path -LiteralPath $blanco2) { Remove-Item -LiteralPath $blanco2 -Recurse -Force }
+    }
+
     Write-Host '== Actualización cuyo servicio no arranca (IT-155, A3; IT-196)'
     # La migración es buena y "migrar" la termina; lo que falla es Start-Service, que lanza una excepción: debe restaurarse igual.
     Variante (Join-Path $T 'v5') "$ver1-g" (Join-Path $T 'v7') @{ '9008_prueba_no_arranca.sql' = 'CREATE TABLE core_prueba_no_arranca (id INT PRIMARY KEY) ENGINE=InnoDB;' }

@@ -119,7 +119,7 @@ HTTPS, JSON comprimido con gzip, ruta base `/api/v1/syn/enlace`. Errores con el 
 
 | Operación | Ruta | Cuerpo y respuesta |
 |---|---|---|
-| Enlazar | `POST /alta` | `{ codigo, clavePublica (JWK P-256), version }` → 201 `{ enlaceId, organizacionId, empresaId, sucursalId, modo: "adoptar"\|"nueva", epoca }`. Código de un solo uso y con vencimiento; error uniforme 422 `syn.enlace.alta_no_valida`. Vida del código de enlace: 15 minutos, como parámetro técnico revisable. Intentos: la misma regla de la activación de PC (DEC-094, DEC-212): 5 en 15 minutos por origen y por código, 15 minutos de espera, 422 uniforme |
+| Enlazar | `POST /alta` | `{ codigo, clavePublica (JWK P-256), version, identidad: { organizacionId, empresaId, sucursalId } \| null }` → 201 `{ enlaceId, organizacionId, empresaId, sucursalId, modo: "adoptar"\|"nueva", epoca }`. Código de un solo uso y con vencimiento; error uniforme 422 `syn.enlace.alta_no_valida`. Vida del código de enlace: 15 minutos, como parámetro técnico revisable. Intentos: la misma regla de la activación de PC (DEC-094, DEC-212): 5 en 15 minutos por origen y por código, 15 minutos de espera, 422 uniforme |
 | Desafío y acceso | `POST /desafios`, `POST /accesos` | El mismo mecanismo de ADR-016 entre servidores: 32 bytes de un solo uso, firmados con ECDSA P-256 → token opaco de vida corta |
 | Latido | `POST /latido` | `{ epoca, version, secuenciaActual, pendientes, versiones: [ { ambito, numero } ], reloj, disco, respaldo }` → `{ horaCentral, recibidoHasta, aplicadoHasta, purgableHasta, versionesDisponibles, hayCambios, ordenes, licencia }` |
 | Enviar eventos | `POST /eventos` | `{ epoca, desde, eventos: [ sobre ] }` → 200 `{ recibidoHasta, aplicadoHasta, purgableHasta }` |
@@ -128,6 +128,8 @@ HTTPS, JSON comprimido con gzip, ruta base `/api/v1/syn/enlace`. Errores con el 
 | Línea base | `POST /linea-base`, `PUT /linea-base/{id}/partes/{n}`, `POST /linea-base/{id}/cerrar` | Subida por partes con resumen; al cerrar se comparan los totales |
 | Órdenes | `POST /ordenes/{id}/resultado` | `{ estado, detalle }` |
 | Conciliación | `POST /conciliaciones` | `{ dia, modulos: [ { modulo, totales } ] }` → `{ diferencias }` |
+
+**Identidad en el alta (DEC-293, IT-727a).** `identidad` es la de la base local de la sucursal (nula si no tiene organización). Con código `adoptar` el central exige que sea igual a la del enlace; con `nueva`, nula o igual. Si no se cumple responde 422 `syn.enlace.identidad_no_coincide` (solo después de validar el código; con un código inválido sigue el 422 uniforme `alta_no_valida`), no consume el código, cuenta el intento para el límite de 5 en 15 minutos y lo anota en la bitácora con las dos identidades. La sucursal vuelve a comparar la respuesta con su base y, si difiere, no guarda el enlace ni la llave. La adopción de identificadores (§8.6) no cambia con esto.
 
 **Sobre del evento.** Es el de `catalogo-api.md` §7 más `epoca` y `operacionId`:
 
