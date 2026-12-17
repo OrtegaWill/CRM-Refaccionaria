@@ -59,3 +59,41 @@ describe('Rutas de Compras para quien solo administra cuentas por pagar (IT-472)
     expect(r.url()).not.toBe('/compras/directas');
   });
 });
+
+const administracion = DATOS_SECCIONES.find((s) => s.id === 'administracion')!;
+
+describe('Riel de Administración para quien solo tiene syn.version.confirmar (IT-711)', () => {
+  it('AC1: prefijosDe incluye el permiso exacto, sin bandera; no incluye syn. ni syn.version.', () => {
+    const prefijos = prefijosDe(administracion, { banderas: {} });
+    expect(prefijos).toContain('syn.version.confirmar');
+    expect(prefijos).not.toContain('syn.');
+    expect(prefijos).not.toContain('syn.version.');
+  });
+
+  it('AC1: con las banderas apagadas, los prefijos con bandera de IT-017, IT-020, IT-073 e IT-120 siguen fuera', () => {
+    expect(prefijosDe(administracion, { banderas: {} })).toEqual([
+      'core.',
+      'syn.version.confirmar',
+    ]);
+  });
+
+});
+
+describe('Rutas de Administración para quien solo tiene syn.version.confirmar (IT-711)', () => {
+  afterEach(limpiar);
+
+  it('AC2: con solo syn.version.confirmar, /administracion termina en versiones-en-espera', async () => {
+    const r = await ir('/administracion', ['syn.version.confirmar']);
+    expect(r.url()).toBe('/administracion/versiones-en-espera');
+  });
+
+  it('AC2: con syn.estado.consultar (sin el permiso exacto) no entra a /administracion', async () => {
+    const r = await ir('/administracion', ['syn.estado.consultar']);
+    expect(r.url()).not.toBe('/administracion');
+  });
+
+  it('AC2: con solo syn.version.confirmar no abre Usuarios', async () => {
+    const r = await ir('/administracion/usuarios', ['syn.version.confirmar']);
+    expect(r.url()).not.toBe('/administracion/usuarios');
+  });
+});
