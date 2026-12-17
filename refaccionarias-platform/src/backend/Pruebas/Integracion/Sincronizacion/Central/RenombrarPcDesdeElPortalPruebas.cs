@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Aplicacion.Portal;
@@ -73,6 +75,33 @@ public sealed class RenombrarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo = Totp.Calcular(secreto, Totp.PasoDe(c.Reloj.Ahora)) })).Estado);
         return n;
     }
+
+    /// <summary>Persona de la empresa con un rol de empresa y solo los permisos dados (sin administrar la organización), ya con sesión y segundo factor (IT-712).</summary>
+    private static async Task<NavegadorDePortal> PersonaConPermisosAsync(EscenarioCentral c, string correo, params string[] permisos)
+    {
+        await using var alcance = c.Servicios.CreateAsyncScope();
+        var emitida = await alcance.ServiceProvider.GetRequiredService<InvitarAdministrador>().EjecutarAsync(correo, EscenarioDeSesion.OrganizacionId, null, CancellationToken.None);
+        var servidor = (TestServer)c.Servicios.GetRequiredService<IServer>();
+        var aceptada = await new NavegadorDePortal(servidor).EnviarAsync("POST", "/invitaciones/aceptar", new { codigo = emitida.Valor.Codigo, nombre = "Persona Ficticia", contrasena = Contrasena });
+        Assert.Equal(HttpStatusCode.Created, aceptada.Estado);
+        var usuario = Guid.Parse(aceptada.Cuerpo.GetProperty("usuarioId").GetString()!);
+        _ = await c.EjecutarSqlAsync($"UPDATE core_acceso_portal SET administra_organizacion = 0 WHERE correo = '{correo}'");
+        var rol = Guid.CreateVersion7();
+        _ = await c.EjecutarSqlAsync($"INSERT INTO core_rol (id, empresa_id, nombre, creado_en) VALUES ({Bin(rol)}, {Bin(EscenarioDeSesion.EmpresaId)}, 'Rol {rol:N}', UTC_TIMESTAMP(3))");
+        _ = await c.EjecutarSqlAsync(
+            $"INSERT INTO core_rol_permiso (id, rol_id, permiso_id, creado_en) SELECT UUID_TO_BIN(UUID()), {Bin(rol)}, id, UTC_TIMESTAMP(3) FROM core_permiso WHERE codigo IN ({string.Join(", ", permisos.Select(p => $"'{p}'"))})");
+        Assert.Equal((long)permisos.Length, await c.EscalarAsync($"SELECT COUNT(*) FROM core_rol_permiso WHERE rol_id = {Bin(rol)}"));
+        _ = await c.EjecutarSqlAsync(
+            $"INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES (UUID_TO_BIN(UUID()), {Bin(usuario)}, {Bin(rol)}, 'empresa', {Bin(EscenarioDeSesion.EmpresaId)}, UTC_TIMESTAMP(3))");
+        var secreto = Base32.Decodificar(aceptada.Cuerpo.GetProperty("secreto").GetString()!);
+        c.Reloj.Avanzar(TimeSpan.FromSeconds(30));
+        var n = new NavegadorDePortal(servidor);
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones", new { correo, contrasena = Contrasena })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo = Totp.Calcular(secreto, Totp.PasoDe(c.Reloj.Ahora)) })).Estado);
+        return n;
+    }
+
+    private static Task<long> BitacorasDeOrdenAsync(Montaje m) => m.E.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'orden'");
 
     /// <summary>Latido (entrega), ejecución e informe en la sucursal, envío del evento de la PC y aplicación en el central.</summary>
     private static async Task SincronizarAsync(Montaje m)
@@ -233,5 +262,53 @@ public sealed class RenombrarPcDesdeElPortalPruebas(MySqlDesechable mysql) : Pru
                 await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(revocada)}"))]);
         Assert.Equal("caja-692", await NombreEnSucursalAsync(m, m.Pc));
         Assert.Equal(eventos, await EventosDePcAsync(m, m.Pc) + await EventosDePcAsync(m, m.Otra));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT712_1a_BR_CORE_003_sin_syn_dispositivo_administrar_403_y_sin_orden_ni_bitacora()
+    {
+        await using var m = await MontarAsync();
+        var consultor = await PersonaConPermisosAsync(m.C, "consultor.712@ficticia.invalid", "syn.estado.consultar");
+        var ordenes = await OrdenesAsync(m);
+        var bitacoras = await BitacorasDeOrdenAsync(m);
+
+        var r = await consultor.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/renombrar", new { nombre = "caja-712" });
+
+        Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (r.Estado, Codigo(r)));
+        Assert.Equal((ordenes, bitacoras), (await OrdenesAsync(m), await BitacorasDeOrdenAsync(m)));
+        Assert.Equal(0, await m.E.EnCentralAsync("SELECT COUNT(*) FROM syn_orden"));
+        Assert.Equal(0, bitacoras);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT712_1b_enlace_suspendido_409_syn_enlace_suspendido_sin_orden_y_al_restaurarlo_se_acepta()
+    {
+        await using var m = await MontarAsync();
+        var bitacoras = await BitacorasDeOrdenAsync(m);
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_sucursal_enlace SET estado = 'suspendido' WHERE sucursal_id = {Bin(S1)} AND estado = 'activo'");
+
+        var r = await m.A.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/renombrar", new { nombre = "caja-712" });
+
+        Assert.Equal((HttpStatusCode.Conflict, "syn.enlace.suspendido"), (r.Estado, Codigo(r)));
+        Assert.Equal(0, await OrdenesAsync(m));
+        Assert.Equal(bitacoras, await BitacorasDeOrdenAsync(m));
+
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_sucursal_enlace SET estado = 'activo' WHERE sucursal_id = {Bin(S1)} AND estado = 'suspendido'");
+        Assert.Equal(HttpStatusCode.Accepted, (await m.A.EnviarAsync("POST", $"/pcs/{m.Pc.Id}/renombrar", new { nombre = "caja-712" })).Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT712_1c_tope_de_cuerpo_de_1_KB_en_el_metadato_de_la_ruta()
+    {
+        await using var m = await MontarAsync();
+
+        // El servidor de pruebas no aplica el tope (D1): se lee del metadato de la ruta.
+        var topes = m.C.Servicios.GetServices<EndpointDataSource>().SelectMany(f => f.Endpoints).OfType<RouteEndpoint>()
+            .Where(r => r.RoutePattern.RawText?.EndsWith("/pcs/{id:guid}/renombrar", StringComparison.Ordinal) == true)
+            .Select(r => r.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize)
+            .ToList();
+        Assert.Equal<long?>([1024], topes);
+
+        // El 413 real lo da Kestrel y el servidor de pruebas no lo reproduce: un cuerpo de 1,100 espacios daría 202 aquí (D1 de la ficha).
     }
 }

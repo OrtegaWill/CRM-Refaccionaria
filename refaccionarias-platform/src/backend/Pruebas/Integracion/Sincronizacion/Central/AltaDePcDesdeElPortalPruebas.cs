@@ -361,4 +361,58 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(HttpStatusCode.OK, (await m.A.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo = Totp.Calcular(m.Secreto, Totp.PasoDe(m.C.Reloj.Ahora)) })).Estado);
         Assert.Equal(HttpStatusCode.Accepted, (await AltaAsync(m, "caja-693-z")).Estado);
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT712_2a_BR_SYN_transicion_invalida_otro_codigo_sobre_una_pc_ya_activa_en_la_sucursal_se_rechaza_y_no_cambia_nada()
+    {
+        await using var m = await MontarAsync();
+        var r = await AltaAsync(m, "caja-712");
+        Assert.Equal(HttpStatusCode.Accepted, r.Estado);
+        var pcId = Guid.Parse(r.Prop("dispositivoId"));
+        await SincronizarAsync(m);
+
+        // La PC se activa en la sucursal con su código, pero el central aún no aplica el evento: la copia dice «pendiente».
+        var activada = await ActivarAsync(m, r.Prop("codigo"));
+        Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
+        Assert.Equal("pendiente", await m.C.EscalarAsync($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        m.C.Reloj.Avanzar(TimeSpan.FromMilliseconds(5));
+        var otro = await OtroCodigoAsync(m, pcId);
+        Assert.True(otro.Estado == HttpStatusCode.Accepted, otro.Texto);
+        var ordenId = Guid.Parse(otro.Cuerpo.GetProperty("orden").GetProperty("id").GetString()!);
+
+        await SincronizarAsync(m);
+
+        Assert.Equal(("rechazada", "syn.dispositivo.transicion_invalida"), (
+            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(ordenId)}"),
+            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(ordenId)}")));
+        Assert.Equal("activa", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        Assert.Equal(0, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{Hex(otro.Prop("codigo"))}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT712_2b_BR_SYN_codigo_repetido_una_orden_con_el_resumen_de_otra_ya_ejecutada_se_rechaza_y_no_crea_la_pc()
+    {
+        await using var m = await MontarAsync();
+        var r = await AltaAsync(m, "caja-712");
+        Assert.Equal(HttpStatusCode.Accepted, r.Estado);
+        var anterior = Guid.Parse(r.Cuerpo.GetProperty("orden").GetProperty("id").GetString()!);
+        await SincronizarAsync(m);
+        Assert.Equal("ejecutada", await m.C.EscalarAsync($"SELECT estado FROM syn_orden WHERE id = {Bin(anterior)}"));
+
+        // Otra altaPc con el mismo resumen y otro dispositivo (y otro nombre, para que solo falle por el código). Al ejecutarse, la orden pierde su resumen: se repone.
+        var repetida = Guid.Parse("00000000-0000-7000-8000-000000712001");
+        var otraPc = Guid.Parse("00000000-0000-7000-8000-000000712101");
+        m.C.Reloj.Avanzar(TimeSpan.FromMilliseconds(5));
+        _ = await m.C.EjecutarSqlAsync(
+            "INSERT INTO syn_orden (id, organizacion_id, empresa_id, sucursal_id, tipo, cuerpo, solicitada_por, vence_en, estado, creado_en) "
+            + $"SELECT {Bin(repetida)}, organizacion_id, empresa_id, sucursal_id, tipo, JSON_SET(cuerpo, '$.dispositivoId', '{otraPc}', '$.nombre', 'caja-712-repetida', '$.resumen', '{Hex(r.Prop("codigo"))}'), "
+            + $"solicitada_por, vence_en, 'pendiente', '{m.C.Reloj.Ahora.UtcDateTime:yyyy-MM-dd HH:mm:ss.fff}' FROM syn_orden WHERE id = {Bin(anterior)}");
+
+        await SincronizarAsync(m);
+
+        Assert.Equal(("rechazada", "syn.dispositivo.codigo_repetido"), (
+            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(repetida)}"),
+            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(repetida)}")));
+        Assert.Equal(0, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(otraPc)}"));
+    }
 }

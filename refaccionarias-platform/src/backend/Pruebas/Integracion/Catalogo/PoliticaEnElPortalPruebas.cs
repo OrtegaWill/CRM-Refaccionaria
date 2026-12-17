@@ -320,4 +320,24 @@ public sealed class PoliticaEnElPortalPruebas(MySqlDesechable mysql) : PruebaDeI
         _ = await Assert.ThrowsAsync<ArgumentNullException>(() => caso.ListarAsync((SesionActual)null!, null, new ParametrosDePagina(1, 20), CancellationToken.None));
         _ = await Assert.ThrowsAsync<ArgumentNullException>(() => caso.FijarAsync((SesionDeOficina)null!, datos, CancellationToken.None));
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT712_4_CP_CAT_concurrencia_cuatro_altas_a_la_vez_para_la_misma_lista_dejan_un_ganador_una_fila_y_ningun_500()
+    {
+        await using var c = await MundoAsync();
+        var (n, _) = await PersonaAsync(c, "admin.712@ficticia.invalid", "empresa", EmpresaA, "cat.precio.administrar", "cat.precio.consultar");
+
+        var respuestas = await Task.WhenAll(Enumerable.Range(1, 4).Select(i => Fijar(n, new { listaPrecioId = Lista, variacionMinPct = -1m * i, variacionMaxPct = 2m * i })));
+
+        var detalle = string.Join(" | ", respuestas.Select(r => $"{(int)r.Estado} {r.Cuerpo}"));
+        Assert.True(respuestas.Count(r => r.Estado == HttpStatusCode.OK) == 1, detalle);
+        Assert.DoesNotContain(respuestas, r => (int)r.Estado >= 500);
+        Assert.All(
+            respuestas.Where(r => r.Estado != HttpStatusCode.OK),
+            r => Assert.True((r.Estado, Codigo(r)) is (HttpStatusCode.Conflict, "core.version_obsoleta") or (HttpStatusCode.UnprocessableEntity, _), detalle));
+        var donde = $"FROM cat_politica_precio_sucursal WHERE lista_precio_id = UUID_TO_BIN('{Lista}')";
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) {donde}"));
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) {donde} AND version = 1"));
+        Assert.Equal(1L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'cat_politica_precio_sucursal' AND accion = 'alta' AND empresa_id = UUID_TO_BIN('" + EmpresaA + "')"));
+    }
 }

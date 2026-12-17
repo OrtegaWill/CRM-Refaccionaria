@@ -89,6 +89,31 @@ public sealed class CajasDePcsDelPortalPruebas(MySqlDesechable mysql) : PruebaDe
         return n;
     }
 
+    /// <summary>Persona de la empresa con un rol de empresa y solo <c>syn.estado.consultar</c> (sin administrar la organización), ya con sesión y segundo factor (IT-712).</summary>
+    private static async Task<NavegadorDePortal> ConsultorAsync(EscenarioCentral c, string correo)
+    {
+        await using var alcance = c.Servicios.CreateAsyncScope();
+        var emitida = await alcance.ServiceProvider.GetRequiredService<InvitarAdministrador>().EjecutarAsync(correo, EscenarioDeSesion.OrganizacionId, null, CancellationToken.None);
+        var servidor = (TestServer)c.Servicios.GetRequiredService<IServer>();
+        var aceptada = await new NavegadorDePortal(servidor).EnviarAsync("POST", "/invitaciones/aceptar", new { codigo = emitida.Valor.Codigo, nombre = "Persona Ficticia", contrasena = Contrasena });
+        Assert.Equal(HttpStatusCode.Created, aceptada.Estado);
+        var usuario = Guid.Parse(aceptada.Cuerpo.GetProperty("usuarioId").GetString()!);
+        _ = await c.EjecutarSqlAsync($"UPDATE core_acceso_portal SET administra_organizacion = 0 WHERE correo = '{correo}'");
+        var rol = Guid.CreateVersion7();
+        _ = await c.EjecutarSqlAsync($"INSERT INTO core_rol (id, empresa_id, nombre, creado_en) VALUES ({Bin(rol)}, {Bin(EscenarioDeSesion.EmpresaId)}, 'Rol {rol:N}', UTC_TIMESTAMP(3))");
+        _ = await c.EjecutarSqlAsync(
+            $"INSERT INTO core_rol_permiso (id, rol_id, permiso_id, creado_en) SELECT UUID_TO_BIN(UUID()), {Bin(rol)}, id, UTC_TIMESTAMP(3) FROM core_permiso WHERE codigo = 'syn.estado.consultar'");
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_rol_permiso WHERE rol_id = {Bin(rol)}"));
+        _ = await c.EjecutarSqlAsync(
+            $"INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES (UUID_TO_BIN(UUID()), {Bin(usuario)}, {Bin(rol)}, 'empresa', {Bin(EscenarioDeSesion.EmpresaId)}, UTC_TIMESTAMP(3))");
+        var secreto = Base32.Decodificar(aceptada.Cuerpo.GetProperty("secreto").GetString()!);
+        c.Reloj.Avanzar(TimeSpan.FromSeconds(30));
+        var n = new NavegadorDePortal(servidor);
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones", new { correo, contrasena = Contrasena })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo = Totp.Calcular(secreto, Totp.PasoDe(c.Reloj.Ahora)) })).Estado);
+        return n;
+    }
+
     /// <summary>Envío de lo pendiente, latido (entrega), ejecución e informe en la sucursal, envío de los eventos y aplicación en el central.</summary>
     private static async Task SincronizarAsync(Montaje m)
     {
@@ -221,5 +246,22 @@ public sealed class CajasDePcsDelPortalPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal("pos.caja.con_turno_abierto", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(id)}"));
         Assert.Equal(m.Pc1.Id.ToString(), await PcEnCentralAsync(m, m.C1));
         Assert.Equal("ninguna", await PcEnCentralAsync(m, m.C2));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT712_3_BR_CORE_003_con_solo_consultar_el_estado_el_listado_y_reasignar_son_403_sin_orden_ni_bitacora()
+    {
+        await using var m = await MontarAsync();
+        var consultor = await ConsultorAsync(m.C, "consultor.712@ficticia.invalid");
+        var bitacoras = await m.E.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'orden'");
+
+        var lista = await consultor.EnviarAsync("GET", $"/sucursales/{S1}/cajas");
+        var reasignar = await consultor.EnviarAsync("POST", $"/pcs/{m.Pc1.Id}/reasignar", new { cajaId = (string?)null });
+
+        Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (lista.Estado, Codigo(lista)));
+        Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (reasignar.Estado, Codigo(reasignar)));
+        Assert.Equal(0, await OrdenesAsync(m));
+        Assert.Equal(0, await m.E.EnCentralAsync("SELECT COUNT(*) FROM syn_orden"));
+        Assert.Equal(bitacoras, await m.E.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'orden'"));
     }
 }
