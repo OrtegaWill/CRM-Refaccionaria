@@ -76,7 +76,6 @@ describe('Riel de Administración para quien solo tiene syn.version.confirmar (I
       'syn.version.confirmar',
     ]);
   });
-
 });
 
 describe('Rutas de Administración para quien solo tiene syn.version.confirmar (IT-711)', () => {
