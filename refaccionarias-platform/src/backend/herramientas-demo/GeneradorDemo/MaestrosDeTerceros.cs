@@ -4,12 +4,11 @@ namespace Plataforma.Herramientas.GeneradorDemo;
 
 /// <summary>
 /// TER y FIN: clasificaciones, clientes, proveedores, contactos, direcciones, condiciones y líneas de crédito (SPEC-DEMO-001 §4). Nombres inventados de
-/// <c>Datos/terceros.json</c> (IT-588, DEC-270); RFC genérico del SAT, teléfonos que no existen (empiezan con 00) y correos en <c>example.com</c>.
+/// <c>Datos/terceros.json</c> (IT-588, DEC-270); RFC y teléfonos inventados e inalcanzables de <see cref="DatosVerosimiles"/> (IT-720, DEC-291) y correos
+/// en <c>example.com</c>. El RFC genérico del SAT queda solo para el público en general (mostrador).
 /// </summary>
 public static class MaestrosDeTerceros
 {
-    public const string RfcGenerico = "XAXX010101000";
-
     private static readonly string[] RolCliente = ["cliente"];
     private static readonly string[] RolProveedor = ["proveedor"];
 
@@ -41,10 +40,10 @@ public static class MaestrosDeTerceros
                 {
                     tipoPersona = grupo >= 2 ? "moral" : "fisica",
                     nombre = nombreDelCliente,
-                    identificadorFiscal = RfcGenerico,
+                    identificadorFiscal = DatosVerosimiles.Rfc(grupo >= 2, i, c.Opciones.Semilla),
                     clasificacionId = clasif[grupo],
                     roles = RolCliente,
-                    telefono = $"0000000{i + 1:D3}",
+                    telefono = DatosVerosimiles.Telefono(i, c.Opciones.Semilla),
                     confirmaDistinto = true,
                 },
                 c.Admin);
@@ -70,9 +69,9 @@ public static class MaestrosDeTerceros
                 {
                     tipoPersona = "moral",
                     nombre = nombreDelProveedor,
-                    identificadorFiscal = RfcGenerico,
+                    identificadorFiscal = DatosVerosimiles.Rfc(true, 1000 + i, c.Opciones.Semilla),
                     roles = RolProveedor,
-                    telefono = $"0000001{i + 1:D3}",
+                    telefono = DatosVerosimiles.Telefono(500 + i, c.Opciones.Semilla),
                     confirmaDistinto = true,
                 },
                 c.Admin);
@@ -118,7 +117,7 @@ public static class MaestrosDeTerceros
                 identificadorFiscal = r.GetProperty("rfc").GetString(),
                 clasificacionId = clasif[^1],
                 roles = RolCliente,
-                telefono = $"0030000{n + 1:D3}",
+                telefono = DatosVerosimiles.Telefono(800 + n, c.Opciones.Semilla),
                 confirmaDistinto = true,
             }, c.Admin);
             c.Ids[$"ter.cliente.fiscal.{n + 1}"] = respuesta.Id;
@@ -182,7 +181,7 @@ public static class MaestrosDeTerceros
         {
             nombre,
             puesto = puestos[n % puestos.Length],
-            telefono = $"0040000{n:D3}",
+            telefono = DatosVerosimiles.Telefono(2000 + n, c.Opciones.Semilla),
             correo,
             preferenciaContacto = "telefono",
             esPrincipal = true,

@@ -188,7 +188,7 @@ public static class OperacionesDeTaller
 
         var p = $"his.{j.Dia:D3}.tal";
         var motivo = o.Perfil == PerfilDeOrden.Garantia ? DatosDeLaDemo.Actual.Texto("taller.garantia") : Motivos[j.Dia % Motivos.Length];
-        await PostAsync(j, Asesor, p + ".abrir", "/tal/ordenes", new { ordenId = o.Id, clienteId = o.Cliente, unidadId = o.Unidad, motivoIngreso = motivo, sintomas = TextoDelDia(j, "taller.sintomas") });
+        await PostAsync(j, Asesor, p + ".abrir", "/tal/ordenes", new { ordenId = o.Id, clienteId = o.Cliente, unidadId = o.Unidad, motivoIngreso = motivo, sintomas = TextoDelDia(j, "taller.sintomas"), recepcion = new { listaId = j.C.Ids["pan.lista.ingreso"], respuestas = Respuestas(j, "ingreso") } });
         var promesa = j.Fecha.AddDays(1).ToDateTime(new TimeOnly(18, 0));
         var fechaPrometida = new DateTimeOffset(promesa, e.Zona.GetUtcOffset(promesa)).ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
         await j.C.Api.PutAsync(p + ".promesa", ruta, new { fechaPrometida, sintomas = TextoDelDia(j, "taller.sintomas"), version = await VersionAsync(j, o) }, await SesionAsync(j, Asesor, p + ".promesa"));
@@ -254,6 +254,13 @@ public static class OperacionesDeTaller
 
         e.Mover(o.Refaccion.Id, e.Piso, -o.Cantidad);
         await PostAsync(j, Jefe, p + ".asignar.responsable", ruta + "/asignaciones", new { asignacionId = j.Id(p + ".asignar.responsable"), papel = "responsable", tecnicoId = o.Tecnico, bahiaId = o.Bahia, version = await VersionAsync(j, o) });
+        await PostAsync(j, Jefe, p + ".surtido", ruta + "/solicitudes-surtido", new { lineas = new[] { o.LineaRefaccion }, nota = DatosDePantallas.Actual.Texto("taller.solicitudSurtido") });
+        c.Contar("historial.taller.solicitudes_surtido");
+        if (o.Perfil == PerfilDeOrden.Autorizada)
+        {
+            await SustituirAsync(j, o, p);
+        }
+
         if (o.Perfil is PerfilDeOrden.Autorizada or PerfilDeOrden.Espera)
         {
             return;
@@ -328,6 +335,15 @@ public static class OperacionesDeTaller
                 var entrega = await Personal.GetAsync(c, e.Personal[Asesor], $"his.{j.Dia:D3}.tal.releer", ruta + "/entrega");
                 var documentado = Historia.Filas(entrega.Cuerpo, "documentos").Where(x => x.Cadena("clase") == "principal").Sum(x => Historia.Numero(x, "total"));
                 j.Turnos[0].Efectivo += documentado - (o.Perfil == PerfilDeOrden.Anticipo ? ImporteDeAnticipo : 0m);
+                if (AplicaSaldoFavor(o) && documentado > 0m)
+                {
+                    // El abono a cuenta ya se hizo si existe: su parte aplicada a la deuda (la que no quedó a favor) es efectivo que no regresó al documento.
+                    var abono = await j.C.Api.EnviarAsync(HttpMethod.Get, $"his.{j.Dia:D3}.tal.abono.releer", $"/fin/abonos/{j.Id($"his.{j.Dia:D3}.tal.abono")}", null, await Personal.SesionAsync(c, e.Personal[Generador.AdminNombreAcceso], $"his.{j.Dia:D3}.tal.abono.releer"), exigirExito: false);
+                    if (abono.Correcta)
+                    {
+                        j.Turnos[0].Efectivo += Historia.Filas(abono.Cuerpo, "aplicaciones").Sum(x => Historia.Numero(x, "importe"));
+                    }
+                }
             }
 
             return;
@@ -373,7 +389,16 @@ public static class OperacionesDeTaller
             return;
         }
 
-        await PostAsync(j, "demo.gerente", p + ".calidad", ruta + "/calidad", new { controlId = j.Id(p + ".calidad"), resultado = "pasa", observaciones = TextoDelDia(j, "taller.calidad"), version = await VersionAsync(j, o) });
+        await PostAsync(j, "demo.gerente", p + ".calidad", ruta + "/calidad", new
+        {
+            controlId = j.Id(p + ".calidad"),
+            resultado = "pasa",
+            listaId = c.Ids["pan.lista.calidad"],
+            respuestas = Respuestas(j, "calidad"),
+            pruebas = DatosDePantallas.Actual.Lista("listas.calidad.pruebas").Select(x => new { descripcion = x.GetProperty("descripcion").GetString(), resultado = "correcta", medicion = x.GetProperty("medicion").GetString(), nota = (string?)null }).ToList(),
+            observaciones = TextoDelDia(j, "taller.calidad"),
+            version = await VersionAsync(j, o),
+        });
         var condiciones = await Personal.GetAsync(c, e.Personal[Asesor], p + ".condiciones", ruta + "/condiciones-cierre");
         var total = Historia.Numero(condiciones.Cuerpo, "documento", "total");
         object[]? noCobrados = null;
@@ -398,6 +423,11 @@ public static class OperacionesDeTaller
 
         var documento = cierre.Cuerpo!.Value.GetProperty("documento");
         var saldo = Historia.Numero(documento, "saldoPorPagar");
+        if (saldo > 0m && AplicaSaldoFavor(o))
+        {
+            saldo -= await AplicarSaldoFavorAsync(j, o, p, documento.IdDe(), saldo);
+        }
+
         if (saldo > 0m)
         {
             var turno = j.Turnos[0];
@@ -424,6 +454,62 @@ public static class OperacionesDeTaller
         });
         c.Contar("historial.taller.entregadas");
     }
+
+    /// <summary>IT-719 (apagado por <c>taller.saldoFavorActivo</c>: RC-04 no reconoce un documento pagado en parte con saldo a favor): al cierre de las órdenes completas y parciales el cliente deja un abono a cuenta y se aplica como saldo a favor al documento (VEN → FIN).</summary>
+    private static bool AplicaSaldoFavor(OrdenDelDia o) => DatosDePantallas.Actual.Numero("taller.saldoFavorActivo") == 1 && o.Perfil is PerfilDeOrden.Completa or PerfilDeOrden.Parcial;
+
+    /// <summary>
+    /// El abono a cuenta (caja 1, a saldo a favor) por lo menor entre el saldo del documento y el máximo de la demo, y su aplicación al documento. Neto en caja: lo que entra por el
+    /// abono es lo que se deja de cobrar al documento. Devuelve lo aplicado.
+    /// </summary>
+    private static async Task<decimal> AplicarSaldoFavorAsync(Jornada j, OrdenDelDia o, string p, Guid documentoId, decimal saldo)
+    {
+        var importe = Math.Min(saldo, DatosDePantallas.Actual.Numero("taller.importeMaximoDeSaldoFavor"));
+        var turno = j.Turnos[0];
+        // El cliente de la orden puede deber (FIFO se llevaría todo el abono): se aplican diez pesos a su cuenta más antigua y el resto queda a su favor.
+        var cuentas = Historia.Filas((await Personal.GetAsync(j.C, j.E.Personal[Generador.AdminNombreAcceso], p + ".por-cobrar", $"/fin/por-cobrar?terceroId={o.Cliente}&tamano=200")).Cuerpo)
+            .Where(d => Historia.Numero(d, "saldo") > 0m).ToList();
+        var diez = cuentas.Count == 0 ? 0m : Math.Min(Historia.Numero(cuentas[0], "saldo"), 10m);
+        object[] aplicaciones = cuentas.Count == 0 ? [] : [new { documentoPorCobrarId = cuentas[0].IdDe(), importe = diez }];
+        await PostAsync(j, turno.Persona.Acceso, p + ".abono", "/pos/cobros", new
+        {
+            documentoTipo = "fin.abono",
+            documentoId = j.Id(p + ".abono"),
+            pagos = new[] { new { pagoId = j.Id(p + ".abono.p1"), formaPagoId = "efectivo", importe = importe + diez } },
+            abono = new { terceroId = o.Cliente, aplicaciones, excedente = "saldoFavor", observaciones = DatosDePantallas.Actual.Texto("taller.abonoACuenta") },
+        });
+        var version = (await Personal.GetAsync(j.C, j.E.Personal[turno.Persona.Acceso], p + ".documento", $"/ven/documentos/{documentoId}")).Cuerpo!.Value.Version();
+        await PostAsync(j, turno.Persona.Acceso, p + ".saldo-favor", $"/ven/documentos/{documentoId}/aplicar-saldo-favor", new { aplicacionId = j.Id(p + ".saldo-favor"), importe, version });
+        turno.Efectivo += importe + diez;
+        j.C.Contar("historial.taller.saldos_favor_aplicados");
+        return importe;
+    }
+
+    /// <summary>Sustituye la refacción autorizada por otra del catálogo: si es equivalente registrada y no cuesta más hereda la autorización; si no, queda propuesta en el complementario.</summary>
+    private static async Task SustituirAsync(Jornada j, OrdenDelDia o, string p)
+    {
+        var e = j.E;
+        var sustituta = e.Activos.Where(x => x.Id != o.Refaccion.Id && x.PrecioMostrador <= 3000m && e.De(x.Id, e.Piso) >= 8m).OrderBy(x => x.Indice).ElementAtOrDefault(j.Dia % 5);
+        if (sustituta is null)
+        {
+            return;
+        }
+
+        await PostAsync(j, Asesor, p + ".sustitucion", $"/tal/ordenes/{o.Id}/lineas/{o.LineaRefaccion}/sustituir", new
+        {
+            sustitucionId = j.Id(p + ".sustitucion"),
+            lineaNuevaId = j.Id(p + ".sustitucion.linea"),
+            conceptoId = sustituta.Id,
+            cantidad = o.Cantidad,
+            motivo = DatosDePantallas.Actual.Texto("taller.sustitucion"),
+            version = await VersionAsync(j, o),
+        });
+        j.C.Contar("historial.taller.sustituciones");
+    }
+
+    /// <summary>Las respuestas de la lista de verificación del momento (ingreso o calidad), con los identificadores de sus puntos.</summary>
+    private static object[] Respuestas(Jornada j, string momento) =>
+        [.. DatosDePantallas.Actual.Lista($"listas.{momento}.puntos").Select((x, n) => (object)new { puntoId = j.C.Ids[$"pan.lista.{momento}.p{n + 1}"], respuesta = x.GetProperty("respuesta").GetString() })];
 
     /// <summary>Crea la versión (principal o complementaria), agrega las líneas, lee el total con VEN y la envía. Devuelve número y huella.</summary>
     private static async Task<(int Numero, string Huella)> PresupuestarAsync(

@@ -39,7 +39,8 @@ public static class OperacionesDeAlmacen
             await TraspasarAsync(j);
         }
 
-        if (j.Dia == (dias / 2) + 1)
+        // IT-719: un conteo cíclico cada diez días (el del día 4 y los que siguen), además del de la mitad del historial.
+        if (j.Dia == (dias / 2) + 1 || (j.Dia >= 4 && j.Dia % 10 == 4))
         {
             await ContarAsync(j);
         }
@@ -50,6 +51,7 @@ public static class OperacionesDeAlmacen
     {
         var e = j.E;
         var admin = e.Personal[Generador.AdminNombreAcceso];
+        var conSaldoDeProveedor = false;
         foreach (var compra in e.ComprasPendientes.Where(x => x.Recepciones.Count > 0 && (x.DiaDeLaSegunda is null || x.DiaDeLaSegunda == j.Dia)).ToList())
         {
             e.ComprasPendientes.Remove(compra);
@@ -57,10 +59,11 @@ public static class OperacionesDeAlmacen
             var impuestos = Math.Round(subtotal * 0.16m, 2, MidpointRounding.AwayFromZero);
             e.DeudaConProveedor[compra.ProveedorId] = e.DeudaConProveedor.GetValueOrDefault(compra.ProveedorId) + subtotal + impuestos;
             j.C.Contar("historial.documentos_proveedor");
+            Respuesta? factura = null;
             if (j.Actuar)
             {
                 var paso = $"his.{j.Dia:D3}.factura.{compra.Numero:D3}";
-                await Personal.PostAsync(j.C, admin, paso, "/com/documentos-proveedor", new
+                factura = await Personal.PostAsync(j.C, admin, paso, "/com/documentos-proveedor", new
                 {
                     documentoId = j.Id(paso),
                     tipo = "factura",
@@ -72,6 +75,13 @@ public static class OperacionesDeAlmacen
                     impuestos,
                     origenes = compra.Recepciones.Select(r => new { tipo = "com.recepcion", id = r }).ToList(),
                 });
+            }
+
+            // IT-719: el saldo a favor de proveedor (devolución, nota de crédito y su aplicación a esta factura), una vez al día en los primeros días y cada nueve.
+            if (!conSaldoDeProveedor && compra.DiaDeLaSegunda is null && compra.Recepciones.Count == 1 && (j.Dia is >= 1 and <= 6 || (j.Dia >= 4 && j.Dia % 9 == 4)))
+            {
+                conSaldoDeProveedor = true;
+                await OperacionesDeCredito.SaldoFavorDeProveedorAsync(j, compra, factura?.Cuerpo);
             }
         }
 

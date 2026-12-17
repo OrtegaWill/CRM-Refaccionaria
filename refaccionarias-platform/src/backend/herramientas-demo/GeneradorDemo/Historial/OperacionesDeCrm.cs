@@ -55,7 +55,7 @@ public static class OperacionesDeCrm
                 var creado = await Personal.PostAsync(j.C, vendedor, p + ".prospecto", "/crm/prospectos", new
                 {
                     nombre = Prospecto(j.Dia, j.C.Opciones.Semilla),
-                    telefono = $"0000009{j.Dia + 1:D3}",
+                    telefono = DatosVerosimiles.Telefono(4000 + j.Dia, j.C.Opciones.Semilla),
                     interes = DatosDeLaDemo.Actual.Lista("crm.interes")[j.Dia % DatosDeLaDemo.Actual.Lista("crm.interes").Length],
                 });
                 if (EsEmpresa(j.Dia))
