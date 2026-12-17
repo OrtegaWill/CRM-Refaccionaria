@@ -293,7 +293,13 @@ inst "$PQ/v6" ""
 chattr -i "$C/respaldos"
 espera_rc 1 "8: el respaldo previo no se puede escribir"
 [ "$(vh)" = "$(vh_de "$PQ/v2")" ] && [ ! -e "$C/actualizacion-en-curso" ] && [ "$(suma "$C")" = "$SUMA_V2" ] || falla "8: sin respaldo debía quedar todo igual"
-systemctl is-active --quiet "$SV.service" && salud_ok || falla "8: el servicio debía seguir activo con la salud en 200"
+for _ in $(seq 1 90); do salud_ok && break; sleep 1; done
+if ! { systemctl is-active --quiet "$SV.service" && salud_ok; }; then
+  echo "Diagnóstico: is-active=$(systemctl is-active "$SV.service" || true); salud=$(code /api/v1/salud)" >&2
+  journalctl -u "$SV.service" -n 20 --no-pager 2> /dev/null | sed -E 's/(assword|Clave|Llave)[^ ;]*=[^ ;]*/\1=***/g' >&2 || true
+  tail -10 "$T/terminal.txt" >&2
+  falla "8: el servicio debía seguir activo con la salud en 200"
+fi
 pasa "8 negativas: reemplazar la clave 3, paquete viejo 3, respaldos inmutable 1; nada cambió"
 
 # ---------------------------------------------------------------- 6. Candado

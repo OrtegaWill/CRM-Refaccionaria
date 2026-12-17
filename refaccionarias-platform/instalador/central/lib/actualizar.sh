@@ -225,6 +225,7 @@ actualizar_central() {
   RESPALDO="$RESP/$(date -u +%Y%m%d-%H%M%S)-v$VERSION_INSTALADA.sql.gz"
   if ! volcar_base "$MY_MIG" "$DUMP_MYSQL" "$BASE" "$RESPALDO"; then
     systemctl start "$UNIDAD" 2> /dev/null || true
+    esperar_salud_interna 90 || aviso "El servicio no volvió a responder la salud tras el respaldo fallido; revise 'journalctl -u $UNIDAD'."
     die "No se pudo hacer el respaldo previo; no se cambió nada."
   fi
   info "Respaldo previo: $RESPALDO"
