@@ -116,3 +116,5 @@
 - **Selector de usuarios por nombre en la Bitácora (mejora, sin especificación):** hoy el filtro pide el identificador completo (GUID); IT-721 solo valida el formato. Una búsqueda por nombre necesita especificación aprobada.
 
 - **Demo: aplicación de saldo a favor de clientes a un documento (`fin_saldo_favor_aplicacion`):** IT-719 la dejó en `sinDatos`; el flujo existe en el generador pero está apagado (`taller.saldoFavorActivo`=0 en `Datos/complementos.json`) porque la regla RC-04 del validador no reconoce un documento pagado en parte con saldo a favor (2 violaciones). Para cerrarla: ficha propia que ajuste RC-04 (`Validacion/`), encienda la bandera y vuelva a exigir la tabla. Además `tal_control_calidad_prueba` queda en `sinDatos` en historiales de menos de 8 días (con 75 días trae filas).
+
+- **IT-717 (respaldo del central), por IT-715:** el respaldo diario debe excluir `secretos/firma/` (la clave de firma vive en `secretos/firma/firma-versiones.pem`, no en `secretos/`) y `configuracion/firma-copias-confirmadas`; SPEC-INS-002 CA-5 dice que la clave de firma no entra en el respaldo diario.
