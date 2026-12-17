@@ -68,8 +68,10 @@ describe('Sección de Administración con `fis` (IT-073)', () => {
     const seccion = DATOS_SECCIONES.find((s) => s.id === 'administracion')!;
     const apagada = prefijosDe(seccion, { banderas: { fis: false } as never });
     const encendida = prefijosDe(seccion, { banderas: { fis: true } as never });
-    expect(apagada).toEqual(['core.']);
-    expect(encendida).toEqual([
+    // IT-711: `syn.version.confirmar` vale sin bandera; el resto de prefijos sigue siendo solo `core.`.
+    expect(apagada.filter((p) => p !== 'syn.version.confirmar')).toEqual(['core.']);
+    expect(apagada.some((p) => p.startsWith('fis.'))).toBe(false);
+    expect(encendida.filter((p) => p !== 'syn.version.confirmar')).toEqual([
       'core.',
       'fis.emisor.',
       'fis.clave.',

@@ -51,10 +51,13 @@ describe('configuración del portal (IT-635)', () => {
       'codigos',
       'empresas',
       'sucursales',
+      'politica-de-precios',
       'estado',
       'revisiones',
+      'altas-urgentes',
       'pcs-y-ordenes',
       'emergencia',
+      'versiones',
       'invitar',
     ]);
   });

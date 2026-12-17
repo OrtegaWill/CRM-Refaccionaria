@@ -113,6 +113,7 @@ async function conSucursal(
   pcs = [pc('pc-1', 'Caja uno'), pc('pc-2', 'Caja dos')],
   lista = [orden('o-1')],
   altas: object[] = [],
+  cajas: object[] = [],
 ): Promise<Montaje> {
   const m = await montar();
   m.ctl
@@ -123,15 +124,22 @@ async function conSucursal(
   await m.elegir('portal-pcs-sucursal', 'suc-1');
   m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: pcs });
   m.altas(altas);
+  m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: cajas });
   m.ordenes().flush({ elementos: lista });
   await m.listo();
   return m;
 }
 
 /** Relectura tras una acción: PCs y órdenes. */
-function releer(m: Montaje, pcs = [pc('pc-1', 'Caja uno')], lista = [orden('o-1')]) {
+function releer(
+  m: Montaje,
+  pcs = [pc('pc-1', 'Caja uno')],
+  lista = [orden('o-1')],
+  cajas: object[] = [],
+) {
   m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: pcs });
   m.altas();
+  m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: cajas });
   m.ordenes().flush({ elementos: lista });
 }
 
@@ -151,6 +159,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
       'Nombre',
       'Tipo',
       'Estado',
+      'Caja',
       'Activación',
       'Acciones',
       'Tipo',
@@ -188,6 +197,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     await m.elegir('portal-pcs-sucursal', 'suc-1');
     m.ctl.expectOne(`${P}/sucursales/suc-1/pcs`).flush({ elementos: [] });
     m.altas();
+    m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: [] });
     m.ordenes().flush({ elementos: [] });
     await m.listo();
     expect(m.raiz().querySelector('[data-sin-pcs]')).not.toBeNull();
@@ -338,6 +348,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
         { status: 403, statusText: 'Forbidden' },
       );
     m.altas();
+    m.ctl.expectOne(`${P}/sucursales/suc-1/cajas`).flush({ elementos: [] });
     m.ordenes().flush({ elementos: [orden('o-1')] });
     await m.listo();
     expect(m.raiz().querySelector('[data-error-pcs]')?.textContent).toContain(
@@ -360,6 +371,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     await m.elegir('portal-pcs-sucursal', 'suc-2');
     m.ctl.expectOne(`${P}/sucursales/suc-2/pcs`).flush({ elementos: [] });
     m.altas();
+    m.ctl.expectOne(`${P}/sucursales/suc-2/cajas`).flush({ elementos: [] });
     const porSucursal = m.ordenes();
     expect(porSucursal.request.params.get('sucursalId')).toBe('suc-2');
     porSucursal.flush({ elementos: [] });
@@ -544,5 +556,22 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
       );
       expect(m.foco()).toBe(m.aviso());
     });
+  });
+
+  it('IT-698: «Historial» por fila abre el panel de esa PC, sin ruta hija, y al cerrar el foco vuelve a la fila', async () => {
+    const m = await conSucursal();
+    const boton = m.nombrado('Historial de la PC Caja dos');
+    expect(boton).not.toBeNull();
+    await m.pulsar(boton);
+    const p = m.ctl.expectOne((r) => r.url === `${P}/pcs/pc-2/historial`);
+    expect(p.request.params.get('tamano')).toBe('50');
+    p.flush({ elementos: [], siguiente: null });
+    await m.listo();
+    expect(m.raiz().querySelector('[data-historial]')!.textContent).toContain('Caja dos');
+    expect(TestBed.inject(Router).url).toBe('/portal/pcs-y-ordenes');
+    (m.raiz().querySelector('[data-cerrar-historial]') as HTMLElement).click();
+    await m.listo();
+    expect(m.raiz().querySelector('[data-historial]')).toBeNull();
+    expect(m.foco()).toBe(boton);
   });
 });

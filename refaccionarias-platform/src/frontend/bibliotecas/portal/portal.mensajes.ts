@@ -101,6 +101,11 @@ export const TIPOS_DE_ORDEN: Readonly<Record<string, string>> = {
   suspenderPc: 'Suspender PC',
   revocarPc: 'Revocar PC',
   suspenderVenta: 'Suspender la venta',
+  reanudarVenta: 'Reanudar la venta',
+  altaPc: 'Dar de alta una PC',
+  renombrarPc: 'Renombrar PC',
+  reactivarPc: 'Reactivar PC',
+  reasignarPc: 'Asignar caja a una PC',
 };
 
 export const ESTADOS_DE_ORDEN: Readonly<Record<string, string>> = {
@@ -120,6 +125,30 @@ export const ESTADOS_DE_PC: Readonly<Record<string, string>> = {
 
 export const MENSAJE_REVOCAR_PC_CANCELADO = 'No se revocó la PC: no se repitió el segundo factor.';
 export const MENSAJE_ORDEN_PENDIENTE = 'Queda pendiente de que la sucursal se conecte.';
+
+/**
+ * Administración de PCs, F1 (IT-696): códigos de `ErroresSincronizacion` y de POS que el servidor puede dar al renombrar,
+ * reactivar y asignar caja (también como `detalle` de la orden rechazada por la sucursal), copiados a propósito (L4).
+ */
+export const CODIGO_NOMBRE_REPETIDO = 'syn.dispositivo.nombre_repetido';
+
+export const MENSAJES_ADMINISTRACION_DE_PCS: Readonly<Record<string, string>> = {
+  'syn.dispositivo.transicion_invalida':
+    'La PC no está en un estado que permita esa acción. Actualiza la lista.',
+  [CODIGO_NOMBRE_REPETIDO]: 'Ya hay otra PC con ese nombre en la sucursal.',
+  'pos.caja.con_turno_abierto': 'La caja tiene un turno abierto: ciérralo antes de cambiarla.',
+  'pos.caja.dispositivo_ya_asignado': 'Esa caja ya tiene otra PC asignada.',
+  'pos.caja.inactiva': 'La caja está inactiva.',
+  'core.licencia.tope_alcanzado': 'La licencia ya no permite activar más PCs.',
+  fuera_de_lista: 'La sucursal no reconoció esa PC en su lista.',
+};
+
+export const MENSAJE_NOMBRE_DE_PC = 'Escribe un nombre de 1 a 100 caracteres.';
+export const MENSAJE_REACTIVAR_CANCELADO = 'No se reactivó la PC: no se repitió el segundo factor.';
+export const MENSAJE_CAJA_CON_TURNO =
+  'No se puede cambiar la caja: tiene un turno abierto. Ciérralo primero.';
+export const MENSAJE_CAJAS_NO_DISPONIBLES =
+  'No se pudieron leer las cajas de la sucursal. Actualiza la lista.';
 
 /**
  * Emergencia del portal (IT-679c; propuesta de enmienda a SPEC-SYN-005 §5 bis y §3): códigos de `ErroresSincronizacion`
@@ -176,3 +205,19 @@ export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).'
 /** Texto de la espera con los segundos que dijo `Retry-After`. */
 export const mensajeDeEspera = (segundos: number) =>
   `Demasiados intentos. Podrás intentar de nuevo en ${segundos} s.`;
+
+/**
+ * Altas urgentes (IT-689; `RutasDeAltasUrgentesDelPortal`): motivo y estados de revisión, copiados a propósito (L4).
+ * El único motivo de filtro es `codigo_repetido`.
+ */
+export const MOTIVOS_DE_ALTA_URGENTE: Readonly<Record<string, string>> = {
+  codigo_repetido: 'Código repetido',
+};
+
+export const ESTADOS_DE_ALTA_URGENTE: Readonly<Record<string, string>> = {
+  por_revisar: 'Por revisar',
+  adoptado: 'Adoptada',
+  unido: 'Unida',
+};
+
+export const MENSAJE_ALTA_NO_EXISTE = 'Ya no existe o no está a su alcance.';

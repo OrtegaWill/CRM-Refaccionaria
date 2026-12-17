@@ -5,3 +5,6 @@ b94facbed8336fb07e885fdd314a9a12bd4f16d9:refaccionarias-platform/src/backend/Pru
 # IT-592: llaves ficticias (sk_test_/sk_live_ inventadas) de la prueba del filtro de ambiente, sin valor real.
 ef63a1690f0214bb80d50c95a0c0f75daa545f4d:refaccionarias-platform/src/backend/Pruebas/Integracion/Fiscal/CfdiExpress/NotaYCredencialDeCfdiExpressPruebas.cs:stripe-access-token:163
 ef63a1690f0214bb80d50c95a0c0f75daa545f4d:refaccionarias-platform/src/backend/Pruebas/Integracion/Fiscal/CfdiExpress/NotaYCredencialDeCfdiExpressPruebas.cs:stripe-access-token:165
+# Prototipo de administración de terminales (commit 5db332f, subido por Ortega): identificadores de credencial ficticios de datos de demostración (CRT-A81F-29D0 y CRT-E19A-76B3), sin valor real.
+5db332f33c8a6928d3645499c3c2e2b20c94493b:docs/prototipo_admin_terminales/prototipo_administracion_terminales.html:generic-api-key:87
+5db332f33c8a6928d3645499c3c2e2b20c94493b:docs/prototipo_admin_terminales/prototipo_administracion_terminales.html:generic-api-key:92
