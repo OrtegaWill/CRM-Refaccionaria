@@ -19,6 +19,22 @@ llenar() {
   printf '%s' "$texto"
 }
 
+# Rutas que nunca pueden ser la carpeta de instalación: la raíz, las del sistema y las carpetas generales (devuelve 0 si está prohibida).
+carpeta_prohibida() {
+  case "$1" in
+    /|//*|*//*) return 0;;
+    /bin|/boot|/dev|/etc|/home|/lib|/lib32|/lib64|/media|/mnt|/opt|/proc|/root|/run|/sbin|/srv|/sys|/tmp|/usr|/var|/var/lib|/var/log|/var/tmp|/usr/local|/usr/local/bin) return 0;;
+    /bin/*|/boot/*|/dev/*|/etc/*|/lib/*|/lib32/*|/lib64/*|/proc/*|/root/*|/run/*|/sbin/*|/sys/*|/usr/*) return 0;;
+  esac
+  return 1
+}
+# Valor para un archivo de opciones de MySQL (--defaults-extra-file): entre comillas dobles y con la barra y la comilla escapadas; sin saltos de línea.
+valor_cnf() {
+  case "$1" in *$'\n'*|*$'\r'*) return 1;; esac
+  local v="${1//\\/\\\\}"; v="${v//\"/\\\"}"
+  printf '"%s"' "$v"
+}
+
 # ---------------------------------------------------------------- validaciones (se niegan con 3 antes de cambiar nada)
 hay_fiscal_en_entorno() { [ -n "$(compgen -e | grep "^$PREFIJO_FISCAL" || true)" ]; }
 hay_fiscal_en_configuracion() {  # CARPETA: CSD (*.cer, *.key) o variables del PAC en <carpeta>/configuracion
@@ -200,11 +216,16 @@ WantedBy=multi-user.target"
   ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$MY_ADMIN" )
 }
 
+escribir_cnf_admin() {
+  local u c
+  u="$(valor_cnf "$MYSQL_ADMIN_USU")" && c="$(valor_cnf "$ADMIN_CLAVE_MYSQL")" || die "El usuario o la contraseña de administrador de MySQL tienen saltos de línea."
+  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$u" "$c" > "$MY_ADMIN" )
+}
 preparar_base() {
   local anfitriones="localhost 127.0.0.1"
   if mysql_mig -e "SELECT 1" "$BASE" > /dev/null 2>&1; then info "La base '$BASE' y sus dos cuentas ya existen."; return 0; fi
   if [ "$MYSQL_MODO" = existente ]; then
-    ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MYSQL_ADMIN_USU" "${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}" > "$MY_ADMIN" )
+    escribir_cnf_admin
   fi
   local intento
   for intento in 1 2 3 4 5 6 7 8 9 10; do mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 && break; sleep 3; done

@@ -55,6 +55,7 @@ while [ $# -gt 0 ]; do
 done
 [[ "$CARPETA" = /* ]] && [[ "$CARPETA" =~ ^[A-Za-z0-9_./-]+$ ]] && [[ "$CARPETA" != *'..'* ]] || uso "--carpeta debe ser una ruta absoluta (letras, números y . _ / -), sin '..'"
 CARPETA="${CARPETA%/}"; [ -n "$CARPETA" ] || uso "--carpeta no puede ser la raíz"
+! carpeta_prohibida "$CARPETA" || uso "--carpeta no puede ser una ruta del sistema ni una carpeta general (use, por ejemplo, /opt/plataforma-central)"
 CONF="$CARPETA/configuracion"; PARAMETROS="$CONF/parametros-instalacion.env"
 # Lo omitido al repetir es lo instalado; sin instalación previa, la omisión técnica de la especificación (§4).
 valor_guardado() { guardado "$PARAMETROS" "$1" || true; }  # CLAVE del archivo de parámetros
@@ -110,6 +111,9 @@ fi
 if [ "$MYSQL_MODO" = existente ] && [ ! -s "$CARPETA/secretos/mysql-migracion.clave" ]; then
   [ -n "$MYSQL_ADMIN_USU" ] && [ -n "${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}" ] || uso "Con --mysql existente use --mysql-admin-usuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA (solo esta vez; no se guarda)"
 fi
+
+# La contraseña de administrador de MySQL sale del entorno de una vez: ni comando.sh ni sus hijos la heredan.
+ADMIN_CLAVE_MYSQL="${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}"; unset PLATAFORMA_MYSQL_ADMIN_CONTRASENA
 
 # ---------------------------------------------------------------- nombres derivados
 DB_SISTEMA="$SERVICIO-db"; UNIDAD="$SERVICIO.service"; UNIDAD_MYSQL="$SERVICIO-mysql.service"; UNIDAD_CADDY="$SERVICIO-caddy.service"; USUARIO_CADDY="$SERVICIO-caddy"
@@ -168,11 +172,11 @@ mysql_mig() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" --default-charact
 mysql_admin() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_ADMIN" --default-character-set=utf8mb4 "$@"; }
 trap 'rm -rf "$TMP_MYSQL"' EXIT
 if [ "$MYSQL_MODO" = existente ] && [ ! -s "$SEC/mysql-migracion.clave" ]; then
-  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MYSQL_ADMIN_USU" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$MY_ADMIN" )
+  escribir_cnf_admin
   mysql_admin -e "SELECT 1" > /dev/null 2>&1 || niega "No se pudo conectar a MySQL como administrador."
   comprobar_base_elegida "$MY_ADMIN" "$CLIENTE_MYSQL"
 fi
-exec 9> /run/lock/plataforma-central-instalar.lock
+exec 9> /run/plataforma-central-instalar.lock
 flock -n 9 || niega "Ya hay otra instalación del central en curso."
 
 # ---------------------------------------------------------------- modo: nueva, igual o actualizar
@@ -194,9 +198,13 @@ if [ "$MODO" = actualizar ]; then
 fi
 
 # ---------------------------------------------------------------- carpeta, usuario y registro
-mkdir -p "$CARPETA"; chmod 755 "$CARPETA"
-mkdir -p "$SEC" "$PKI" "$CONF" "$CARPETA/registro" "$CARPETA/datos"
-chmod 711 "$SEC"; chmod 700 "$CONF"; chmod 750 "$CARPETA/registro"
+mkdir -p "$CARPETA"; mkdir -p "$SEC" "$PKI" "$CONF" "$CARPETA/registro" "$CARPETA/datos"
+# Nada de enlaces ni de dueños ajenos: las carpetas de la instalación son de root.
+for d in "$CARPETA" "$SEC" "$PKI" "$CONF" "$CARPETA/registro" "$CARPETA/datos"; do
+  [ -d "$d" ] && [ ! -L "$d" ] || die "'$d' no es una carpeta normal (¿es un enlace?). No se sigue."
+  chown root:root "$d"
+done
+chmod 755 "$CARPETA"; chmod 711 "$SEC"; chmod 700 "$CONF"; chmod 750 "$CARPETA/registro"
 ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
 info "Instalación $MODO de la versión $VERSION en $CARPETA (servicio $SERVICIO)"
 getent passwd "$SERVICIO" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$SERVICIO"
@@ -226,7 +234,11 @@ if [ "$MODO" = nueva ]; then
     case "$n" in VERSION|HUELLA) continue;; esac
     rm -rf "${CARPETA:?}/$n"; cp -a "$x" "$CARPETA/$n"
   done
-  chown -R root:root "$CARPETA/servidor" "$CARPETA/portal" "$CARPETA/migraciones" "$CARPETA/lib" "$CARPETA/plantillas"
+  for x in "$PAQUETE"/*; do
+    n="$(basename "$x")"
+    case "$n" in VERSION|HUELLA) continue;; esac
+    chown -R root:root "$CARPETA/$n"
+  done
   chmod 755 "$SERVIDOR_BIN"
 fi
 
@@ -252,17 +264,19 @@ fi
 preparar_base
 
 # ---------------------------------------------------------------- clave de firma, configuración y migraciones
-poner_clave_firma() {  # ORIGEN o vacío para generar
-  local tmp="$FIRMA_DIR/.nueva.$$"
-  if [ -s "$ARCHIVO_FIRMA" ]; then mv -f "$ARCHIVO_FIRMA" "$FIRMA_DIR/anterior-$(date -u +%Y%m%d%H%M%S).pem" ; fi
-  ( umask 077
-    if [ -n "$1" ]; then cp "$1" "$tmp"
-    else openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$tmp" 2> /dev/null; fi )
-  chown "$SERVICIO":"$SERVICIO" "$tmp"; chmod 400 "$tmp"; mv -f "$tmp" "$ARCHIVO_FIRMA"
-  openssl pkey -in "$ARCHIVO_FIRMA" -pubout -out "$ARCHIVO_PUBLICA_FIRMA.nueva" 2> /dev/null && mv -f "$ARCHIVO_PUBLICA_FIRMA.nueva" "$ARCHIVO_PUBLICA_FIRMA"
-  chmod 644 "$ARCHIVO_PUBLICA_FIRMA"
+poner_clave_firma() {  # ORIGEN o vacío para generar. Todo se arma en una carpeta de root y solo el mv final entra a la del servicio (sin seguir enlaces).
+  local tmp pub
+  [ ! -L "$FIRMA_DIR" ] && [ ! -L "$ARCHIVO_FIRMA" ] || die "$FIRMA_DIR o la clave de firma es un enlace simbólico. No se sigue."
+  tmp="$(mktemp "$SEC/.firma.XXXXXX")"; pub="$(mktemp "$PKI/.publica.XXXXXX")"
+  if [ -n "$1" ]; then cp "$1" "$tmp" || die "No se pudo copiar la clave de firma."
+  else openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$tmp" 2> /dev/null || die "No se pudo generar la clave de firma."; fi
+  openssl pkey -in "$tmp" -pubout -out "$pub" 2> /dev/null || die "No se pudo derivar la clave pública de firma."
+  chown "$SERVICIO":"$SERVICIO" "$tmp"; chmod 400 "$tmp"; chmod 644 "$pub"; chown root:root "$pub"
+  if [ -s "$ARCHIVO_FIRMA" ]; then mv -f "$ARCHIVO_FIRMA" "$FIRMA_DIR/anterior-$(date -u +%Y%m%d%H%M%S).pem"; fi
+  mv -f "$tmp" "$ARCHIVO_FIRMA"; mv -f "$pub" "$ARCHIVO_PUBLICA_FIRMA"
   rm -f "$CONF/firma-copias-confirmadas"
 }
+[ ! -L "$FIRMA_DIR" ] || die "$FIRMA_DIR es un enlace simbólico. No se sigue."
 mkdir -p "$FIRMA_DIR"; chown "$SERVICIO":"$SERVICIO" "$FIRMA_DIR"; chmod 700 "$FIRMA_DIR"
 FIRMA_NUEVA=0
 case "$CLAVE_FIRMA" in

@@ -52,6 +52,13 @@ pasa "CA-5 clave_firma_valida: P-256 sí; pública, RSA, P-384 y basura no"
 printf 'a @X@ b @Y@ @X@' > "$T/plantilla.txt"
 [ "$(llenar "$T/plantilla.txt" 'X=1&2' 'Y=\3')" = 'a 1&2 b \3 1&2' ] || falla "llenar: debe reemplazar sin interpretar los valores"
 pasa "llenar reemplaza marcas sin interpretar valores"
+for r in / /usr /opt /var /var/lib /home /root /etc/x //opt/x; do carpeta_prohibida "$r" || falla "revisión 7: '$r' debía estar prohibida como carpeta"; done
+for r in /opt/plataforma-central /srv/central; do ! carpeta_prohibida "$r" || falla "revisión 7: '$r' debía permitirse"; done
+pasa "revisión 7 --carpeta rechaza rutas del sistema"
+[ "$(valor_cnf 'a"b\\c#d')" = '"a\"b\\\\c#d"' ] && ! valor_cnf "$(printf 'a\nb')" > /dev/null || falla "revisión 8: valor_cnf debe escapar y rechazar saltos de línea"
+grep -q '^ADMIN_CLAVE_MYSQL=.*unset PLATAFORMA_MYSQL_ADMIN_CONTRASENA' "$INST/central/instalar.sh" || falla "revisión 2: instalar.sh debe sacar la contraseña de administrador del entorno"
+! grep -n 'mktemp.*FIRMA_DIR\|\.nueva\.\$\$' "$INST/central/instalar.sh" || falla "revisión 1: la clave de firma no se arma dentro de la carpeta del servicio"
+pasa "revisiones 1, 2 y 8 (comprobaciones estáticas y valor_cnf)"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable
@@ -141,6 +148,10 @@ if command -v gitleaks > /dev/null; then
   gitleaks detect --no-git --source "$T/gl" --no-banner --redact > /dev/null 2>&1 || falla "CA-6: gitleaks encontró algo en la carpeta (sin secretos/ ni servidor.env)"
   pasa "CA-6 gitleaks sin hallazgos"
 else echo "OMITE  CA-6 gitleaks: no está instalado aquí (la CI lo corre sobre el paquete)"; fi
+for d in "$C" "$SEC" "$C/configuracion" "$C/pki"; do [ "$(stat -c %U "$d")" = root ] || falla "revisión 3: $d debe ser de root"; done
+for f in "$C"/*; do [ "${f##*/}" = caddy-datos ] || [ "$(stat -c %U "$f")" = root ] || falla "revisión 3: $f debe ser de root"; done
+[ -z "$(ls -A "$SEC/firma" | grep '^\.' || true)" ] && [ -z "$(ls -A "$SEC" | grep '^\.firma' || true)" ] || falla "revisión 1: quedó un temporal de la clave de firma"
+[ "$(stat -c %U "$C/instalar.sh" "$C/descargas.txt")" = "$(printf 'root\nroot')" ] || falla "revisión 3: los archivos de primer nivel deben ser de root"
 [ "$(stat -c '%a %U' "$ENT")" = "600 root" ] || falla "CA-7: servidor.env debe ser 600 de root (es $(stat -c '%a %U' "$ENT"))"
 
 # ---------------------------------------------------------------- CA-3
@@ -219,6 +230,12 @@ COPIAS HECHAS
 " --reemplazar-clave-firma --clave-firma "archivo:$T/p256.pem"
 [ "$(huella_firma "$CLAVE")" = "$(huella_firma "$T/p256.pem")" ] && ls "$SEC"/firma/anterior-*.pem > /dev/null 2>&1 || falla "CA-5: el reemplazo confirmado debe poner la clave nueva y guardar la anterior"
 [ "$(stat -c '%a' "$CLAVE")" = 400 ] || falla "CA-5: la clave reemplazada debe quedar en 400"
+mv "$CLAVE" "$CLAVE.bak"; ln -s "$T/victima" "$CLAVE"
+inst "REEMPLAZAR
+COPIAS HECHAS
+" --reemplazar-clave-firma --clave-firma generar
+[ "$RC" -ne 0 ] && [ "$RC" -ne 4 ] && [ ! -e "$T/victima" ] || falla "revisión 1: con la clave como enlace simbólico debe fallar sin escribir al destino (salió $RC)"
+rm -f "$CLAVE"; mv "$CLAVE.bak" "$CLAVE"
 pasa "CA-5 conserva la clave, repite el aviso sin COPIAS HECHAS y solo reemplaza con confirmación"
 
 # ---------------------------------------------------------------- CA-12, primera mitad: el instalador de sucursal sobre la carpeta del central
