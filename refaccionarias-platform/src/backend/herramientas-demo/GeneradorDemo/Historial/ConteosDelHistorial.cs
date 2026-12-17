@@ -50,6 +50,19 @@ public static class ConteosDelHistorial
         ("tal_bahia", "SELECT COUNT(*) FROM tal_bahia"),
         ("tal_cierre", "SELECT COUNT(*) FROM tal_cierre"),
         ("tal_garantia", "SELECT COUNT(*) FROM tal_garantia"),
+        ("fin_devolucion_de_abono", "SELECT COUNT(*) FROM fin_devolucion_de_abono"),
+        ("fin_saldo_favor", "SELECT COUNT(*) FROM fin_saldo_favor"),
+        ("fin_saldo_favor_aplicacion", "SELECT COUNT(*) FROM fin_saldo_favor_aplicacion"),
+        ("fin_saldo_favor_proveedor", "SELECT COUNT(*) FROM fin_saldo_favor_proveedor"),
+        ("fin_saldo_favor_proveedor_aplicacion", "SELECT COUNT(*) FROM fin_saldo_favor_proveedor_aplicacion"),
+        ("fin_saldo_inicial_carga", "SELECT COUNT(*) FROM fin_saldo_inicial_carga"),
+        ("fin_saldo_inicial_partida", "SELECT COUNT(*) FROM fin_saldo_inicial_partida"),
+        ("fin_saldo_inicial_partida.revertida", "SELECT COUNT(*) FROM fin_saldo_inicial_reversa_operacion"),
+        ("com_devolucion", "SELECT COUNT(*) FROM com_devolucion"),
+        ("inv_negativo_pendiente", "SELECT COUNT(*) FROM inv_negativo_pendiente"),
+        ("pos_venta_espera", "SELECT COUNT(*) FROM pos_venta_espera"),
+        ("core_aviso", "SELECT COUNT(*) FROM core_aviso"),
+        ("core_aviso_lectura", "SELECT COUNT(*) FROM core_aviso_lectura"),
     ];
 
     public static async Task<SortedDictionary<string, long>> LeerTodoAsync(string cadena, CancellationToken cancelacion)

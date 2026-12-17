@@ -83,4 +83,73 @@ describe('Ajuste de filas (IT-485; DEC-255)', () => {
     await f.whenStable();
     expect(f.componentInstance.recargas()).toEqual([13, 50]);
   });
+
+  describe('IT-721: el aviso que cambia el alto no repite la consulta', () => {
+    let devoluciones: (() => void)[];
+    let originalRO: unknown;
+    let altoVentana: PropertyDescriptor | undefined;
+    beforeEach(() => {
+      devoluciones = [];
+      originalRO = (globalThis as Record<string, unknown>)['ResizeObserver'];
+      altoVentana = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+      (globalThis as Record<string, unknown>)['ResizeObserver'] = class {
+        constructor(cb: () => void) {
+          devoluciones.push(cb);
+        }
+        observe(): void {
+          /* sin efecto */
+        }
+        disconnect(): void {
+          /* sin efecto */
+        }
+      };
+    });
+    afterEach(() => {
+      (globalThis as Record<string, unknown>)['ResizeObserver'] = originalRO;
+      if (altoVentana) Object.defineProperty(window, 'innerHeight', altoVentana);
+    });
+
+    it('IT-721 criterio 3: un cambio de alto del contenedor sin cambio de ventana no recalcula; con ventana distinta, sí', async () => {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      const f = TestBed.createComponent(Anfitrion);
+      f.detectChanges();
+      await f.whenStable();
+      const caja = (f.nativeElement as HTMLElement).querySelector('.caja') as HTMLElement;
+      let altoCaja = alto(13);
+      Object.defineProperty(caja, 'clientHeight', { configurable: true, get: () => altoCaja });
+      const avisar = () => devoluciones[devoluciones.length - 1]();
+      avisar(); // primera medición
+      f.detectChanges();
+      await f.whenStable();
+      altoCaja = alto(9); // aparece el aviso
+      avisar();
+      altoCaja = alto(13); // desaparece
+      avisar();
+      altoCaja = alto(9);
+      avisar();
+      f.detectChanges();
+      await f.whenStable();
+      expect(TestBed.inject(FilasServicio).tamano()).toBe(13);
+      expect(f.componentInstance.recargas().length).toBeLessThanOrEqual(1);
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 600 });
+      avisar();
+      f.detectChanges();
+      await f.whenStable();
+      expect(TestBed.inject(FilasServicio).tamano()).toBe(9);
+    });
+
+    it('IT-721: un primer aviso con alto 0 no fija la ventana; el siguiente con alto real sí mide', async () => {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      const f = TestBed.createComponent(Anfitrion);
+      f.detectChanges();
+      await f.whenStable();
+      const caja = (f.nativeElement as HTMLElement).querySelector('.caja') as HTMLElement;
+      let altoCaja = 0;
+      Object.defineProperty(caja, 'clientHeight', { configurable: true, get: () => altoCaja });
+      devoluciones[devoluciones.length - 1]();
+      altoCaja = alto(7);
+      devoluciones[devoluciones.length - 1]();
+      expect(TestBed.inject(FilasServicio).tamano()).toBe(7);
+    });
+  });
 });

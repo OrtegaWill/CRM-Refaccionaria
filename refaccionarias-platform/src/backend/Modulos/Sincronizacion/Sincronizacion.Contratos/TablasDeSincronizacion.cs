@@ -13,6 +13,7 @@ public static class TablasDeSincronizacion
 {
     public static DeclaracionDeTablas Declaracion { get; } = new("syn",
     [
+        new("syn_alta_de_pc_clave", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-693: idempotencia del alta de PC (central).
         new("syn_bandeja_contador", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_bandeja_entrada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_bandeja_salida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar),
@@ -35,6 +36,8 @@ public static class TablasDeSincronizacion
         new("syn_linea_base_parte", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_orden", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_orden_recibida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_pc_rechazo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_pc_rechazo_recibido", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("syn_revision", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_revision_clave", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
         new("syn_sucursal_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
