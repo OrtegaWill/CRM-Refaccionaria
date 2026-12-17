@@ -12,10 +12,10 @@ export interface DatosSeccion {
   readonly prefijo: string;
   /** Si se indica, la sección no existe (ni en el riel, ni en «Ir a», ni por su dirección) con esta bandera apagada. */
   readonly bandera?: keyof Banderas;
-  /** Otros prefijos que también la habilitan, mientras su bandera esté encendida (IT-017). */
+  /** Otros prefijos que también la habilitan, mientras su bandera esté encendida (IT-017). Sin bandera, el prefijo vale siempre (IT-711). */
   readonly prefijosConBandera?: readonly {
     readonly prefijo: string;
-    readonly bandera: keyof Banderas;
+    readonly bandera?: keyof Banderas;
   }[];
 }
 
@@ -76,6 +76,8 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
       // Factura global y cola (IT-120): solo estos dos permisos de FIS; cada subpantalla tiene su guardia.
       { prefijo: 'fis.global.emitir', bandera: 'fis' },
       { prefijo: 'fis.comprobante.consultar', bandera: 'fis' },
+      // IT-709/IT-711: versiones en espera, sin bandera como su guardia.
+      { prefijo: 'syn.version.confirmar' },
     ],
   },
 ];
@@ -89,7 +91,7 @@ export function prefijosDe(seccion: DatosSeccion, entorno: Pick<Entorno, 'bander
   return [
     seccion.prefijo,
     ...(seccion.prefijosConBandera ?? [])
-      .filter((p) => entorno.banderas?.[p.bandera] === true)
+      .filter((p) => p.bandera === undefined || entorno.banderas?.[p.bandera] === true)
       .map((p) => p.prefijo),
   ];
 }
