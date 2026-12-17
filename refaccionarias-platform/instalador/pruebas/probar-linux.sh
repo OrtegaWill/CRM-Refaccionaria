@@ -218,8 +218,14 @@ case "$ENLACE_LLAVE" in "$CARPETA/servidor/"*) falla "A-1: la llave del enlace q
 [ "$(stat -c '%a %U %G' "$ENLACE_DIR")" = "700 $SERVICIO $SERVICIO" ] || falla "A-1: la carpeta de la llave del enlace no es 700 del servicio ($(stat -c '%a %U %G' "$ENLACE_DIR"))"
 # Lo que hace el servidor al enlazar: el servicio escribe su llave (en servidor/datos no podía: es de root).
 runuser -u "$SERVICIO" -- sh -c "umask 077; printf 'llave-de-prueba' > '$ENLACE_LLAVE'" || falla "A-1: el servicio no puede escribir la llave del enlace"
+# Evidencia primero: servidor/ (y datos/, si ya existe) deben ser root:root sin escritura para otros; después se intenta escribir como el servicio.
+for d in "$CARPETA/servidor" "$CARPETA/servidor/datos"; do
+  [ ! -e "$d" ] || [ "$(stat -c '%U:%G' "$d")" = root:root ] || falla "A-1: $d no es root:root ($(stat -c '%a %U:%G' "$d")); el servicio podría escribir en servidor/"
+done
 mkdir -p "$CARPETA/servidor/datos"
-runuser -u "$SERVICIO" -- sh -c "echo x > '$CARPETA/servidor/datos/enlace-central.key'" > /dev/null 2>&1 && falla "A-1: el servicio pudo escribir en servidor/ (el problema de origen)"
+if runuser -u "$SERVICIO" -- sh -c "echo x > '$CARPETA/servidor/datos/enlace-central.key'" > /dev/null 2>&1; then
+  falla "A-1: el servicio pudo escribir en servidor/datos (el problema de origen); servidor $(stat -c '%a %U:%G' "$CARPETA/servidor") datos $(stat -c '%a %U:%G' "$CARPETA/servidor/datos") ACL: $(getfacl -p "$CARPETA/servidor/datos" 2> /dev/null | tr '\n' ' ')"
+fi
 runuser -u nobody -- head -c 1 "$ENLACE_LLAVE" > /dev/null 2>&1 && falla "A-1: otra cuenta puede leer la llave del enlace"
 [ -z "$(find "$CARPETA" -name 'enlace-central.key' -perm /077 2> /dev/null)" ] || falla "A-1: hay una llave del enlace legible por otros"
 HUELLA_ENLACE="$(sha256sum "$ENLACE_LLAVE" | cut -d' ' -f1)"
