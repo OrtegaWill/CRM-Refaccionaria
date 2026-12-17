@@ -179,6 +179,8 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       ['cat.parte.consultar', ['Catálogo']],
       ['ter.cliente.consultar', ['Clientes']],
       ['core.usuario.administrar', ['Administración']],
+      // IT-711: quien solo tiene la versión en espera ve Administración (sin bandera).
+      ['syn.version.confirmar', ['Administración']],
     ];
     for (const [nombre, secciones] of correspondencias) {
       it(`el permiso ${nombre} muestra solo ${secciones.join(' y ')}`, async () => {

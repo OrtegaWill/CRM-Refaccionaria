@@ -1574,3 +1574,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fichas en reserva: IT-711, IT-712, IT-715. Limpiadas 146 carpetas de trabajo de iteraciones fusionadas (89 → 7.6 GB).
 - Instalador: Ortega autorizó generarlo cuando se cumplan las 4 puertas (PC/precios fusionados, CI y secretos de main en verde, demo completa IT-719/720). No generado.
 - CI de GitHub: la cola de backend es el cuello de botella; hubo una falla de infraestructura (20:20–20:30 UTC) que no es de código.
+
+## 2026-12-17 02:30 (refac3, control horario)
+- Fusionados: PR 539 (IT-709), 555 (CI: PLATAFORMA_VM_DESECHABLE=1 bajo sudo), 529 (IT-708), 537 (IT-707); van 26 de la cadena. Abiertos: 524 (IT-696, main fusionado, listo), 525 (IT-697, conflicto con 524/main: resolver al fusionar 524), 552 (IT-712), 553 (IT-716), 554 (IT-717, la CI real ya pasó una vez completa; reintento por puerto 443 ocupado), 556 (IT-711).
+- IT-722 (umbral 15 %) e IT-723 (purga 12 meses): fichas escritas, BLOQUEADAS hasta que Ortega apruebe `docs/propuestas/dec-292-umbral-y-conservacion-enmienda.md` (cambio de especificación y borrado: fuera de DEC-265).
+- Medición 02:27: carga 2.4, memoria libre 58 %, swap 6.0/7.2 GB (vigilar). Programados: backend rojo del 12-16 18:57 UTC (infra); los de hoy corren 08:17 y 09:47 UTC.
+- Instalador de sucursal: faltan fusionar 524, 525 (puerta 1) y verde de `backend` programado sobre ese main.
