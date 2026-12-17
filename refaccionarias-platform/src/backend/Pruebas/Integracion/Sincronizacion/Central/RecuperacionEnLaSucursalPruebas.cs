@@ -89,7 +89,7 @@ public sealed class RecuperacionEnLaSucursalPruebas(MySqlDesechable mysql) : Pru
         var c = await EscenarioCentral.CrearAsync(mysql, RutaDeMigracionesDelProducto);
         var red = new ReescrituraDeRecuperacion(c.Red);
         var archivo = Path.Combine(Path.GetTempPath(), "it649-" + Guid.NewGuid().ToString("N") + ".key");
-        var s = await EscenarioCentral.UnaSolaSucursalAsync(await EscenarioDeSesion.CrearAsync(
+        var s = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(
             mysql, RutaDeMigracionesDelProducto,
             new Dictionary<string, string?>
             {

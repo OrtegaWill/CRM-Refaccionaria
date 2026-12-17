@@ -48,7 +48,7 @@ internal sealed class SucursalEnlazada : IAsyncDisposable
         }
 
         var delEnlace = c.ServiciosDeSucursal();
-        var s = await EscenarioCentral.UnaSolaSucursalAsync(await EscenarioDeSesion.CrearAsync(mysql, migraciones, ajustes, servicios: x =>
+        var s = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(mysql, migraciones, ajustes, servicios: x =>
         {
             delEnlace(x);
             serviciosSucursal?.Invoke(x);

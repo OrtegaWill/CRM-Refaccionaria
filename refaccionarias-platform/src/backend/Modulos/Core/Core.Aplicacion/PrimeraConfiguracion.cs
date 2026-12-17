@@ -49,7 +49,8 @@ public sealed class PrimeraConfiguracion(
     CrearUsuario crearUsuario,
     CopiarRol copiarRol,
     AsignarRol asignarRol,
-    SeriesDeSucursal series)
+    SeriesDeSucursal series,
+    IIdentidadDelServidor identidadLocal)
 {
     public Task<Resultado<ResultadoDePrimeraConfiguracion>> EjecutarAsync(DatosDePrimeraConfiguracion datos, CancellationToken cancelacion)
     {
@@ -104,6 +105,9 @@ public sealed class PrimeraConfiguracion(
             sucursal = await sucursales.BuscarAsync(empresa.Id, r.Valor.Id, ct);
             creado = true;
         }
+
+        // IT-727a (DEC-293): esta base identifica SU sucursal. Solo se fija si aún no hay clave: repetir con otra sucursal no la cambia.
+        _ = await identidadLocal.FijarSucursalLocalAsync(sucursal!.Id, ct);
 
         // DEC-143: todas las series de folio desde la primera instalación. Al actualizar una instalación anterior se crean solo las que faltan: no se renumera ni se toca ninguna existente.
         if (await series.CompletarAsync(sucursal!.Id, null, ct) > 0)

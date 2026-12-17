@@ -73,6 +73,7 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
 
             var (salida, errores) = await EnlazarAsync(c, sucursal, archivo, codigo.Codigo);
 
+            Assert.Equal(3L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM core_sucursal")); // las hermanas siguen ahí
             Assert.NotEqual(0, salida);
             Assert.Contains(NoCoincide, errores, StringComparison.Ordinal);
             Assert.DoesNotContain("00000000-0000-7000", errores, StringComparison.Ordinal); // no imprime identificadores completos
@@ -139,7 +140,7 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
     public async Task IT727a_I4_con_identidades_iguales_el_alta_funciona_como_antes()
     {
         await using var c = await CentralAsync();
-        using var sucursal = await EscenarioCentral.UnaSolaSucursalAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
+        using var sucursal = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
         var carpeta = Directory.CreateTempSubdirectory("it727a-clave-");
         try
         {
@@ -149,6 +150,7 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
             var (salida, errores) = await EnlazarAsync(c, sucursal, archivo, codigo.Codigo);
 
             Assert.True(salida == 0, errores);
+            Assert.Equal(3L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM core_sucursal")); // con hermanas presentes (DEC-293)
             Assert.True(File.Exists(archivo));
             Assert.Equal(1L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM syn_enlace"));
             Assert.Equal("activo", await c.EscalarAsync("SELECT estado FROM syn_sucursal_enlace"));
@@ -158,6 +160,125 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
         {
             carpeta.Delete(recursive: true);
         }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT727a_B1_con_hermanas_y_sin_clave_falla_cerrado_con_un_mensaje_claro_y_sin_efectos()
+    {
+        await using var c = await CentralAsync();
+        using var sucursal = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto); // 3 sucursales y sin sucursal_local
+        var carpeta = Directory.CreateTempSubdirectory("it727a-clave-");
+        try
+        {
+            var archivo = Path.Combine(carpeta.FullName, "enlace.key");
+            var codigo = await c.CodigoAsync(S1, "adoptar");
+
+            var (salida, errores) = await EnlazarAsync(c, sucursal, archivo, codigo.Codigo);
+
+            Assert.NotEqual(0, salida);
+            Assert.Contains("core.identidad.no_es_unica", errores, StringComparison.Ordinal);
+            Assert.Contains("no sabe cuál es la suya", errores, StringComparison.Ordinal);
+            Assert.Equal(0L, c.Red.Llamadas); // ni siquiera llamó al central
+            Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_codigo_enlace WHERE usado_en IS NOT NULL"));
+            Assert.Equal(0L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM syn_enlace"));
+            Assert.False(File.Exists(archivo));
+        }
+        finally
+        {
+            carpeta.Delete(recursive: true);
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT727a_B1_primera_configuracion_fija_la_sucursal_local_y_repetirla_con_otra_sucursal_no_la_cambia()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        string[] datos =
+        [
+            "--organizacion", "Organización Ficticia", "--empresa", "Empresa Ficticia SA", "--rfc", "EFI010101AAA", "--sucursal-codigo", "S1", "--sucursal-nombre", "Sucursal Uno",
+            "--zona", "America/Mexico_City", "--admin-nombre-acceso", "admin", "--admin-nombre", "Administradora Ficticia",
+        ];
+        Action<WebApplicationBuilder> entorno = constructor =>
+        {
+            constructor.Environment.EnvironmentName = "Production";
+            constructor.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
+                ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+                ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+                ["Plataforma:Sesion:IteracionesContrasena"] = "1000",
+            });
+        };
+        using var salida = new StringWriter();
+        using var errores = new StringWriter();
+        Assert.True(await ComandosDelServidor.EjecutarAsync(["migrar"], salida, errores, entorno) == 0, errores.ToString());
+        Assert.True(await ComandosDelServidor.EjecutarAsync(["primera-configuracion", .. datos], salida, errores, entorno) == 0, errores.ToString());
+
+        var propia = await ConsultarAsync(cadena, "SELECT BIN_TO_UUID(id) FROM core_sucursal WHERE codigo = 'S1'");
+        Assert.Equal(propia, await ConsultarAsync(cadena, "SELECT valor FROM core_instalacion_marca WHERE clave = 'sucursal_local'"));
+
+        // Una hermana con otro código no cambia la clave.
+        var otros = datos.ToArray();
+        otros[Array.IndexOf(otros, "S1")] = "S2";
+        _ = await ComandosDelServidor.EjecutarAsync(["primera-configuracion", .. otros], salida, errores, entorno);
+        Assert.Equal(propia, await ConsultarAsync(cadena, "SELECT valor FROM core_instalacion_marca WHERE clave = 'sucursal_local'"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT727a_B1_una_sucursal_nueva_sin_organizacion_fija_la_suya_tras_el_alta()
+    {
+        await using var c = await CentralAsync();
+        using var sucursal = await EscenarioCentral.SinOrganizacionAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
+        var carpeta = Directory.CreateTempSubdirectory("it727a-clave-");
+        try
+        {
+            var archivo = Path.Combine(carpeta.FullName, "enlace.key");
+            var codigo = await c.CodigoAsync(S1, "nueva");
+
+            var (salida, errores) = await EnlazarAsync(c, sucursal, archivo, codigo.Codigo);
+
+            Assert.True(salida == 0, errores);
+            Assert.Equal(S1.ToString(), await sucursal.ConsultarEscalarAsync<string>("SELECT valor FROM core_instalacion_marca WHERE clave = 'sucursal_local'"));
+            Assert.Equal(1L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM syn_enlace"));
+        }
+        finally
+        {
+            carpeta.Delete(recursive: true);
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT727a_B1_con_otra_sucursal_ya_fijada_el_enlace_no_la_cambia_y_falla_cerrado()
+    {
+        await using var c = await CentralAsync();
+        using var sucursal = await EscenarioCentral.SinOrganizacionAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
+        _ = await EscenarioCentral.ConSucursalLocalAsync(sucursal, OtraSucursal); // su sucursal es otra, y aún no llegó su fila (identidad nula)
+        var carpeta = Directory.CreateTempSubdirectory("it727a-clave-");
+        try
+        {
+            var archivo = Path.Combine(carpeta.FullName, "enlace.key");
+            var codigo = await c.CodigoAsync(S1, "nueva");
+
+            var (salida, errores) = await EnlazarAsync(c, sucursal, archivo, codigo.Codigo);
+
+            Assert.NotEqual(0, salida);
+            Assert.Contains("core.identidad.sucursal_local_distinta", errores, StringComparison.Ordinal);
+            Assert.Equal(OtraSucursal.ToString(), await sucursal.ConsultarEscalarAsync<string>("SELECT valor FROM core_instalacion_marca WHERE clave = 'sucursal_local'"));
+            Assert.Equal(0L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM syn_enlace"));
+            Assert.False(File.Exists(archivo));
+        }
+        finally
+        {
+            carpeta.Delete(recursive: true);
+        }
+    }
+
+    private static async Task<string> ConsultarAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnector.MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlConnector.MySqlCommand(sql, conexion);
+        return Convert.ToString(await comando.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture)!;
     }
 
     [Fact(Timeout = 240_000)]
@@ -206,7 +327,7 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
     public async Task IT727a_I7_un_central_que_responde_con_otra_identidad_no_deja_enlace_ni_llave()
     {
         await using var c = await CentralAsync();
-        using var sucursal = await EscenarioCentral.UnaSolaSucursalAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
+        using var sucursal = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
         var carpeta = Directory.CreateTempSubdirectory("it727a-clave-");
         try
         {

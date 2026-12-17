@@ -340,23 +340,21 @@ public sealed class EscenarioCentral : IAsyncDisposable
     }
 
     /// <summary>
-    /// Una base de sucursal tiene una sola empresa y una sola sucursal (DEC-293): deja en la sucursal de prueba solo la de las pruebas del enlace
-    /// (<see cref="EscenarioDeSesion.SucursalId"/>), que el escenario genérico siembra junto con otras para otras pruebas.
+    /// Fija en la base de la sucursal de prueba cuál es la suya (clave <c>sucursal_local</c>, como lo haría primera-configuracion; DEC-293). Las hermanas
+    /// que siembra el escenario genérico se conservan: una base real las tiene.
     /// </summary>
-    public static async Task<EscenarioDeSesion> UnaSolaSucursalAsync(EscenarioDeSesion sucursal)
+    public static async Task<EscenarioDeSesion> ConSucursalLocalAsync(EscenarioDeSesion sucursal, Guid? sucursalId = null)
     {
         ArgumentNullException.ThrowIfNull(sucursal);
         await EjecutarEnAsync(
             sucursal.Cadena,
-            $"DELETE FROM core_sucursal WHERE id <> UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')",
-            $"DELETE FROM core_empresa WHERE id <> UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+            $"INSERT INTO core_instalacion_marca (clave, valor, version, actualizado_en) VALUES ('sucursal_local', '{sucursalId ?? EscenarioDeSesion.SucursalId}', 1, UTC_TIMESTAMP(3))");
         return sucursal;
     }
 
-    /// <summary>Como <see cref="UnaSolaSucursalAsync"/>, y además cambia la identidad local: solo los identificadores que se den (los demás quedan).</summary>
+    /// <summary>Como <see cref="ConSucursalLocalAsync"/>, y además cambia la identidad local: solo los identificadores que se den (los demás quedan). Las hermanas no se tocan.</summary>
     public static async Task<EscenarioDeSesion> ConIdentidadLocalAsync(EscenarioDeSesion sucursal, Guid? organizacion = null, Guid? empresa = null, Guid? sucursalId = null)
     {
-        await UnaSolaSucursalAsync(sucursal);
         var sentencias = new List<string> { "SET FOREIGN_KEY_CHECKS = 0" };
         if (organizacion is { } o)
         {
@@ -366,17 +364,25 @@ public sealed class EscenarioCentral : IAsyncDisposable
 
         if (empresa is { } e)
         {
-            sentencias.Add($"UPDATE core_sucursal SET empresa_id = UUID_TO_BIN('{e}')");
-            sentencias.Add($"UPDATE core_empresa SET id = UUID_TO_BIN('{e}')");
+            sentencias.Add($"UPDATE core_sucursal SET empresa_id = UUID_TO_BIN('{e}') WHERE empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+            sentencias.Add($"UPDATE core_empresa SET id = UUID_TO_BIN('{e}') WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
         }
 
         if (sucursalId is { } s)
         {
-            sentencias.Add($"UPDATE core_sucursal SET id = UUID_TO_BIN('{s}')");
+            sentencias.Add($"UPDATE core_sucursal SET id = UUID_TO_BIN('{s}') WHERE id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')");
         }
 
         sentencias.Add("SET FOREIGN_KEY_CHECKS = 1");
         await EjecutarEnAsync(sucursal.Cadena, [.. sentencias]);
+        return await ConSucursalLocalAsync(sucursal, sucursalId);
+    }
+
+    /// <summary>Deja la base sin organización, empresa ni sucursal: una sucursal «nueva» que aún no recibió nada del central (§8.7).</summary>
+    public static async Task<EscenarioDeSesion> SinOrganizacionAsync(EscenarioDeSesion sucursal)
+    {
+        ArgumentNullException.ThrowIfNull(sucursal);
+        await EjecutarEnAsync(sucursal.Cadena, "SET FOREIGN_KEY_CHECKS = 0", "DELETE FROM core_sucursal", "DELETE FROM core_empresa", "UPDATE core_organizacion SET empresa_duena_id = NULL", "DELETE FROM core_organizacion", "SET FOREIGN_KEY_CHECKS = 1");
         return sucursal;
     }
 

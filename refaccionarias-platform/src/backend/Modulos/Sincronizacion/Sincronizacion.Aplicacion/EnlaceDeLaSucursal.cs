@@ -162,6 +162,13 @@ public sealed class EnlazarSucursal(
                     return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.IdentidadNoCoincide());
                 }
 
+                // La sucursal «nueva» no corre primera-configuracion (§8.7): su sucursal es la del alta. Con clave distinta, falla cerrado.
+                var fijada = await identidadLocal.FijarSucursalLocalAsync(alta.SucursalId, ct);
+                if (!fijada.EsCorrecto)
+                {
+                    return Resultado.Fallo<EnlaceDeLaSucursalDto>(fijada.Error!);
+                }
+
                 var ahora = reloj.Ahora;
                 _ = await sql.EjecutarAsync(
                     "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, creado_en, actualizado_en) "
