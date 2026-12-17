@@ -70,6 +70,14 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a
+                routerLink="politica-de-precios"
+                routerLinkActive="activo"
+                ariaCurrentWhenActive="page"
+                >Política de precios</a
+              >
+            </li>
+            <li>
               <a routerLink="estado" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >Estado de las sucursales</a
               >
