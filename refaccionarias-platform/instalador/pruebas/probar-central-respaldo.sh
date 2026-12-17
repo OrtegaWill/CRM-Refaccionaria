@@ -216,14 +216,19 @@ case "\$*" in *"enc -d"*) exit 1;; esac
 exec "$(command -v openssl)" "\$@"
 FALSO
 mkdir "$T/shim"; install -m 755 "$T/openssl-falso" "$T/shim/openssl"
-diagnostico() {  # UNIDAD: últimas líneas de la unidad y de registrar-respaldo (stderr a un archivo del test), sin líneas con claves
-  local f="$T/diag-err.txt"
+diagnostico() {  # UNIDAD: journal, permisos de central_app y registrar-respaldo con la instantánea real (stderr a un archivo del test), sin líneas con claves
+  local f="$T/diag-err.txt" h
   echo "--- diagnóstico: journal de $1" >&2
   journalctl -u "$1" -n 30 --no-pager 2>&1 | grep -viE 'password|contrase|clave|secret|llave' >&2 || true
-  : > "$T/diag-vacia.tsv"; chmod 644 "$T/diag-vacia.tsv"
-  timeout 120 "$C/comando.sh" registrar-respaldo --resultado correcto --instantanea "$T/diag-vacia.tsv" > /dev/null 2> "$f" || true
+  echo "--- diagnóstico: permisos de central_app" >&2
+  for h in localhost 127.0.0.1; do sql "SHOW GRANTS FOR 'central_app'@'$h'" 2>&1 | grep -viE 'password|identified' >&2 || true; done
+  echo "--- diagnóstico: estado de las sucursales" >&2
+  sql "SELECT HEX(sucursal_id), epoca, recibido_hasta, purgable_hasta FROM syn_estado_sucursal" >&2 2>&1 || true
+  sql "SELECT sucursal_id FROM syn_estado_sucursal LIMIT 0" > /dev/null 2>&1 || true
+  printf '%s\t1\t70\n%s\t1\t30\n' "${A:-}" "${B:-}" > "$T/diag-inst.tsv"; chmod 644 "$T/diag-inst.tsv"
+  timeout 120 "$C/comando.sh" registrar-respaldo --resultado correcto --instantanea "$T/diag-inst.tsv" > /dev/null 2> "$f" || true
   echo "--- diagnóstico: registrar-respaldo (stderr, últimas 20 líneas)" >&2
-  tail -20 "$f" | grep -viE 'password|contrase|clave|secret|llave' >&2 || true
+  tail -20 "$f" | grep -viE 'password|contrase|secret|llave' >&2 || true
 }
 caso_falla() {  # DESCRIPCIÓN CARPETA_DESTINO ORDEN...: la orden debe salir con 1 sin dejar respaldo ni .parcial y sin avanzar nada
   local que="$1" dest="$2" antes rc=0; shift 2
@@ -265,13 +270,17 @@ journalctl -a --no-pager > "$T/journal.txt" 2>&1 || true
 ! grep -rqF 'Password=' "$C/registro" && ! grep -qF 'Password=' "$T/journal.txt" && ! grep -rqF -- "$APP_PASS" "$C/registro" && ! grep -qF -- "$APP_PASS" "$T/journal.txt" "$T/salida.txt" \
   || falla "R-6: Password= o la contraseña de central_app aparecieron en registro/, en el journal o en la salida"
 sql "GRANT UPDATE ON $BD.syn_estado_sucursal TO 'central_app'@'localhost'"; sql "GRANT UPDATE ON $BD.syn_estado_sucursal TO 'central_app'@'127.0.0.1'"
+for h in localhost 127.0.0.1; do
+  PERMISOS="$(sql "SHOW GRANTS FOR 'central_app'@'$h'")"
+  grep -qE 'GRANT [A-Z, ]*UPDATE[A-Z, ]* ON `?central`?\.`?syn_estado_sucursal`?' <<< "$PERMISOS" || { diagnostico "$SV-respaldo.service"; falla "R-6: el permiso UPDATE de central_app@$h no se restauró"; }
+done
 pasa "R-6 el registro falla con el respaldo verificado: 1, archivo conservado, A sigue en 50, sin cadenas de conexión"
 
 # ---------------------------------------------------------------- R-7: conservación
 for d in 100 90 80 70 60 50 40 30 20; do : > "$REM/plataforma-$SV-central-$(date -u -d "-$d days" +%Y%m%d)-120000.respaldo"; done
 OTRO="$REM/plataforma-otro-servicio-central-$(date -u -d '-100 days' +%Y%m%d)-120000.respaldo"; : > "$OTRO"
 sleep 1.1; RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
-[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; falla "R-7: el respaldo correcto debía salir con 0 (salió $RC)"; }
+[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; diagnostico "$SV-respaldo.service"; falla "R-7: el respaldo correcto debía salir con 0 (salió $RC)"; }
 [ "$(cuenta "$REM")" = 7 ] && [ -e "$OTRO" ] || falla "R-7: debían quedar los 7 más recientes de este servicio ($(cuenta "$REM")) y el de otro servicio intacto"
 [ ! -e "$REM/plataforma-$SV-central-$(date -u -d '-100 days' +%Y%m%d)-120000.respaldo" ] || falla "R-7: el de 100 días debía borrarse"
 pasa "R-7 conservación: 7 más recientes, el de otro servicio intacto"
@@ -293,8 +302,8 @@ CONTRASENA="frase aleatoria $(openssl rand -hex 16)"
 api() { curl -sk --max-time 30 --resolve "$DOM:443:127.0.0.1" -H 'Content-Type: application/json' --data "@$1" -o "$T/api.txt" -w '%{http_code}' "https://$DOM$2"; }
 [ "$(api "$T/acepta.json" /api/v1/portal/invitaciones/aceptar)" = 201 ] || { cat "$T/api.txt" >&2; falla "R-10: aceptar la invitación del operador debía dar 201"; }
 [ "$(api "$T/entra.json" /api/v1/portal/sesiones)" = 200 ] || { cat "$T/api.txt" >&2; falla "R-10: el inicio de sesión debía dar 200"; }
-sleep 1.1; "$C/respaldo.sh" > /dev/null 2>&1 || falla "R-10: el respaldo previo a la restauración debía salir con 0"
-sleep 1.1; "$C/respaldo.sh" > /dev/null 2>&1 || falla "R-10: el segundo respaldo previo debía salir con 0"
+sleep 1.1; "$C/respaldo.sh" > /dev/null 2>&1 || { diagnostico "$SV-respaldo.service"; falla "R-10: el respaldo previo a la restauración debía salir con 0"; }
+sleep 1.1; "$C/respaldo.sh" > /dev/null 2>&1 || { diagnostico "$SV-respaldo.service"; falla "R-10: el segundo respaldo previo debía salir con 0"; }
 snapshot() {  # una suma de las filas (sin la marca de tiempo del registro del respaldo) de las tablas que deben sobrevivir
   local t
   for t in core_organizacion core_usuario core_invitacion; do printf '%s ' "$t"; sql "SELECT * FROM $t ORDER BY 1" | sha256sum; done
@@ -360,7 +369,7 @@ for orden in "CREATE TABLE ca7_x (a INT)" "DROP TABLE core_bitacora" "UPDATE cor
   grep -qi 'denied' <<< "$err" || falla "CA-7: central_app no debía poder: $orden (respuesta: $err)"
 done
 sleep 1.1; RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
-[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; falla "R-10: un respaldo posterior debía salir con 0 (salió $RC)"; }
+[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; diagnostico "$SV-respaldo.service"; falla "R-10: un respaldo posterior debía salir con 0 (salió $RC)"; }
 RC=0; PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_REC" "$C/respaldo.sh" --verificar "$(ultimo)" > /dev/null 2>&1 || RC=$?
 [ "$RC" -eq 0 ] || falla "R-10: el respaldo posterior debía verificarse con la misma clave"
 pasa "R-10 restaurar: 4, filas, llaves, contraseñas, clave de firma y temporizador iguales; el mismo inicio de sesión entra; CA-7; respaldo posterior verificable"
