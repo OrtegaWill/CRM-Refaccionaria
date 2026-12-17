@@ -36,12 +36,12 @@ public static class MaestrosDeCatalogo
         }
 
         var marcasDeDatos = datos.GetProperty("marcas").EnumerateArray().ToList();
-        var marcas = new List<(Guid Id, string Prefijo)>();
+        var marcas = new List<(Guid Id, string Prefijo, string Nombre)>();
         for (var i = 0; i < v.Marcas; i++)
         {
             var m = marcasDeDatos[i % marcasDeDatos.Count];
             var nombre = m.GetProperty("nombre").GetString()! + (i >= marcasDeDatos.Count ? " " + (i / marcasDeDatos.Count + 1).ToString(CultureInfo.InvariantCulture) : string.Empty);
-            marcas.Add(((await c.Api.PostAsync($"cat.marca.{i:D2}", "/cat/marcas", new { clave = $"MRC{i + 1:D2}", nombre }, c.Admin)).Id, m.GetProperty("prefijo").GetString()!));
+            marcas.Add(((await c.Api.PostAsync($"cat.marca.{i:D2}", "/cat/marcas", new { clave = $"MRC{i + 1:D2}", nombre }, c.Admin)).Id, m.GetProperty("prefijo").GetString()!, nombre));
         }
 
         c.Contar("cat.categorias", categorias.Count);
@@ -58,6 +58,7 @@ public static class MaestrosDeCatalogo
         var azar = new Random(c.Opciones.Semilla);
         var salto = Math.Max(1, v.Productos / Math.Max(1, v.ProductosDeAltoValor));
         var numeroAltoValor = 0;
+        var paresUsados = new HashSet<(string Nombre, Guid Marca)>();
         for (var i = 0; i < v.Productos; i++)
         {
             var altoValor = i % salto == 0;
@@ -81,9 +82,17 @@ public static class MaestrosDeCatalogo
             var rango = plantilla.GetProperty("costo").EnumerateArray().Select(x => x.GetInt32()).ToArray();
             var costo = azar.Next(rango[0], rango[1] + 1);
             var precio = Math.Ceiling(costo * 1.45m * 1.16m);
-            var marca = marcas[(i * 7 + k) % marcas.Count];
-            var codigo = $"{marca.Prefijo}-{1001 + i:D4}";
             var nombre = $"{plantilla.GetProperty("base").GetString()} {variante}";
+
+            // IT-718 (D4): cada producto tiene un par (nombre, marca) único: si la marca de la rotación ya lo usa, se toma la siguiente.
+            var marca = marcas[(i * 7 + k) % marcas.Count];
+            for (var intento = 1; !paresUsados.Add((nombre, marca.Id)); intento++)
+            {
+                marca = intento < marcas.Count ? marcas[((i * 7) + k + intento) % marcas.Count] : throw new InvalidOperationException("Sin marca libre para " + nombre);
+            }
+
+            var codigo = $"{marca.Prefijo}-{1001 + i:D4}";
+            var detalles = plantilla.GetProperty("detalles").EnumerateArray().Select(x => x.GetString()!).ToList();
             var unidad = c.Unidades[plantilla.GetProperty("unidad").GetString()!];
             var respuesta = await c.Api.PostAsync(
                 $"cat.producto.{i + 1:D4}",
@@ -93,7 +102,7 @@ public static class MaestrosDeCatalogo
                     tipo = "producto",
                     codigo,
                     nombre,
-                    descripcion = $"{nombre}. Número de parte del proveedor {codigo}.",
+                    descripcion = $"{nombre}, marca {marca.Nombre}. {detalles[(i / marcas.Count + k) % detalles.Count]}.",
                     categoriaId = categorias[familia],
                     marcaId = marca.Id,
                     unidadMedidaId = unidad.Id,

@@ -121,12 +121,17 @@ public sealed class VerificadorDeConfiguracion(IOptions<OpcionesDeVersiones> opc
 /// <summary>Una versión publicada, como la ve el portal.</summary>
 public sealed record VersionPublicadaDto(Guid Id, string Ambito, long Numero, int Partes, long Tamano, string Resumen, long? RestauradaDe, DateTimeOffset CreadoEn);
 
+/// <summary>Lo que responde publicar o restaurar desde el portal: la versión (con la forma de un elemento de la lista) y si se creó (201) o ya estaba (200).</summary>
+public sealed record PublicacionDelPortal(VersionDelPortalDto Version, bool Creada);
+
 /// <summary>
 /// Publica una versión numerada e inmutable de un ámbito de la empresa de la sesión (SPEC-SYN-002 §8.5; §8.6 paso 6 publica la versión 1 tras la
 /// línea base). Cada <see cref="ISeccionDeVersion"/> del ámbito exporta su bloque (en el orden en que se registraron los módulos: CORE antes que
 /// CAT, para que un precio nunca llegue antes que su producto); el número sale del contador bloqueado y nunca baja; el índice se firma y todo
-/// se guarda en UNA transacción con su bitácora. Restaurar (deshacer) publica un número nuevo con el contenido de uno anterior. Las rutas del
-/// portal (borrador, huella y permiso <c>syn.version.publicar</c>) son de SPEC-SYN-003.
+/// se guarda en UNA transacción con su bitácora. Restaurar (deshacer) publica un número nuevo con el contenido de uno anterior. Desde el portal
+/// (enmienda de la política de precios E5, DEC-282 y DEC-284; IT-701) se publica con la huella del borrador que se revisó: se bloquea primero el contador,
+/// la repetición (huella igual a la de la ÚLTIMA publicada) devuelve esa versión sin número, y la huella se calcula sobre la misma exportación que se
+/// guarda; si difiere, 409 sin consumir número. Cada versión guarda su <c>huella_borrador</c>.
 /// </summary>
 public sealed class PublicarVersion(
     IConexionOperacion operacion, IEnumerable<ISeccionDeVersion> secciones, IFirmanteDeVersiones firmante, IReloj reloj, IGeneradorIdentificador identificadores,
@@ -134,6 +139,13 @@ public sealed class PublicarVersion(
 {
     public const string EntidadDeBitacora = "version";
 
+    /// <summary>El borrador cambió entre el GET de diferencias y el POST: la ruta lo responde 409 de forma explícita (E5).</summary>
+    public const string CodigoBorradorCambio = "syn.version.borrador_cambio";
+
+    public static ErrorRegla BorradorCambio() =>
+        new(CodigoBorradorCambio, "El borrador cambió mientras se revisaba; vuelva a ver las diferencias antes de publicar (enmienda de la política de precios E5).");
+
+    /// <summary>Publica sin comparar huella (línea base y procesos internos). Cada llamada crea un número.</summary>
     public Task<Resultado<VersionPublicadaDto>> EjecutarAsync(SesionDelPortal sesion, string? ambito, string? nota, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
@@ -145,30 +157,74 @@ public sealed class PublicarVersion(
         var delAmbito = secciones.Where(s => s.Ambito == ambito).ToList();
         if (delAmbito.Count == 0)
         {
-            return Task.FromResult(Resultado.Fallo<VersionPublicadaDto>(ErroresSincronizacion.VersionNoPublicable([new DetalleError("ambito", "Ningún módulo publica este ámbito.")])));
+            return Task.FromResult(Resultado.Fallo<VersionPublicadaDto>(SinSecciones()));
         }
 
         return operacion.EjecutarAsync(
             async ct =>
             {
-                var bloques = new List<BloqueDeVersion>();
-                var faltantes = new List<DetalleError>();
-                foreach (var seccion in delAmbito)
+                var sql = new ComandosSql(operacion);
+                await BloquearContadorAsync(sql, sesion.EmpresaId, ambito!, ct);
+                var exportado = await ExportacionDelBorrador.ExportarAsync(delAmbito, sesion.EmpresaId, ct);
+                return exportado.Faltantes.Count > 0
+                    ? Resultado.Fallo<VersionPublicadaDto>(ErroresSincronizacion.VersionNoPublicable(exportado.Faltantes))
+                    : await GuardarAsync(sesion, ambito!, nota!.Trim(), exportado.Bloques, null, Huella(ambito!, exportado.Bloques), ct);
+            },
+            cancelacion);
+    }
+
+    /// <summary>
+    /// Publicar desde el portal (E5) con la huella del borrador revisado. En UNA transacción: bloquea el contador; si la huella es la de la última publicada
+    /// del ámbito, la devuelve (200) sin número; exporta y calcula la huella sobre esa exportación; con faltantes, 422; distinta, 409 sin subir el contador.
+    /// </summary>
+    public Task<Resultado<PublicacionDelPortal>> EjecutarAsync(
+        SesionDelPortal sesion, string? ambito, string? nota, string? huellaDelBorrador, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var detalle = Detalle(ambito, nota);
+        var pedida = LeerHuella(huellaDelBorrador);
+        if (pedida is null)
+        {
+            detalle.Add(new DetalleError("huellaDelBorrador", "Obligatoria: la huella de 64 caracteres hexadecimales que dio el GET de diferencias."));
+        }
+
+        if (detalle.Count > 0)
+        {
+            return Task.FromResult(Resultado.Fallo<PublicacionDelPortal>(ErroresSincronizacion.DatosInvalidos(detalle)));
+        }
+
+        var delAmbito = secciones.Where(s => s.Ambito == ambito).ToList();
+        if (delAmbito.Count == 0)
+        {
+            return Task.FromResult(Resultado.Fallo<PublicacionDelPortal>(SinSecciones()));
+        }
+
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+
+                // Primero el contador: dos POST con la misma huella se ordenan aquí y el segundo ya ve la versión del primero (una sola).
+                await BloquearContadorAsync(sql, sesion.EmpresaId, ambito!, ct);
+                if (await UltimaAsync(sql, sesion.EmpresaId, ambito!, ct) is { } ultima && ultima.Huella is { } h && h.AsSpan().SequenceEqual(pedida))
                 {
-                    try
-                    {
-                        bloques.Add(await seccion.ExportarAsync(sesion.EmpresaId, ct));
-                    }
-                    catch (InvalidOperationException ex)
-                    {
-                        // Lo que una sección no puede exportar (por ejemplo, prefijos de serie repetidos) es un faltante del borrador, no una falla.
-                        faltantes.Add(new DetalleError(seccion.GetType().Name, ex.Message));
-                    }
+                    return Resultado.Correcto(new PublicacionDelPortal(ultima.Version, false));
                 }
 
-                return faltantes.Count > 0
-                    ? Resultado.Fallo<VersionPublicadaDto>(ErroresSincronizacion.VersionNoPublicable(faltantes))
-                    : await GuardarAsync(sesion, ambito!, nota!.Trim(), bloques, null, ct);
+                var exportado = await ExportacionDelBorrador.ExportarAsync(delAmbito, sesion.EmpresaId, ct);
+                if (exportado.Faltantes.Count > 0)
+                {
+                    return Resultado.Fallo<PublicacionDelPortal>(ErroresSincronizacion.VersionNoPublicable(exportado.Faltantes));
+                }
+
+                // La huella de ESTA exportación, que es la que se guarda; si no es la que se revisó, nada se escribe ni se numera.
+                var calculada = Huella(ambito!, exportado.Bloques);
+                if (!calculada.AsSpan().SequenceEqual(pedida))
+                {
+                    return Resultado.Fallo<PublicacionDelPortal>(BorradorCambio());
+                }
+
+                return DelPortal(await GuardarAsync(sesion, ambito!, nota!.Trim(), exportado.Bloques, null, calculada, ct), nota!.Trim(), sesion.UsuarioId);
             },
             cancelacion);
     }
@@ -186,18 +242,115 @@ public sealed class PublicarVersion(
             async ct =>
             {
                 var sql = new ComandosSql(operacion);
-                var bloques = await sql.ListarAsync(
-                    "SELECT p.ambito, p.contenido FROM syn_version_publicada_parte p JOIN syn_version_publicada v ON v.id = p.version_id "
-                    + "WHERE v.empresa_id = @e AND v.ambito = @a AND v.numero = @n ORDER BY p.numero",
-                    l => new BloqueDeVersion(l.GetString(0), l.GetString(1)), ct, ("@e", sesion.EmpresaId), ("@a", ambito), ("@n", numero));
+                await BloquearContadorAsync(sql, sesion.EmpresaId, ambito!, ct);
+                var bloques = await BloquesDeAsync(sql, sesion.EmpresaId, ambito!, numero, ct);
                 return bloques.Count == 0
                     ? Resultado.Fallo<VersionPublicadaDto>(ErroresSincronizacion.VersionNoExiste())
-                    : await GuardarAsync(sesion, ambito!, nota!.Trim(), bloques, numero, ct);
+                    : await GuardarAsync(sesion, ambito!, nota!.Trim(), bloques, numero, Huella(ambito!, bloques), ct);
             },
             cancelacion);
     }
 
+    /// <summary>
+    /// Restaurar desde el portal (E5): no cambia el borrador y guarda como huella la de los bloques restaurados (D2). Si la última publicada ya tiene ese
+    /// contenido, la devuelve (200) sin número (D3).
+    /// </summary>
+    public Task<Resultado<PublicacionDelPortal>> RestaurarDesdeElPortalAsync(SesionDelPortal sesion, string? ambito, long numero, string? nota, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        if (Invalida(ambito, nota) is { } error)
+        {
+            return Task.FromResult(Resultado.Fallo<PublicacionDelPortal>(error));
+        }
+
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                await BloquearContadorAsync(sql, sesion.EmpresaId, ambito!, ct);
+                var bloques = await BloquesDeAsync(sql, sesion.EmpresaId, ambito!, numero, ct);
+                if (bloques.Count == 0)
+                {
+                    return Resultado.Fallo<PublicacionDelPortal>(ErroresSincronizacion.VersionNoExiste());
+                }
+
+                var huella = Huella(ambito!, bloques);
+                if (await UltimaAsync(sql, sesion.EmpresaId, ambito!, ct) is { } ultima && ultima.Huella is { } h && h.AsSpan().SequenceEqual(huella))
+                {
+                    return Resultado.Correcto(new PublicacionDelPortal(ultima.Version, false));
+                }
+
+                return DelPortal(await GuardarAsync(sesion, ambito!, nota!.Trim(), bloques, numero, huella, ct), nota!.Trim(), sesion.UsuarioId);
+            },
+            cancelacion);
+    }
+
+    private sealed record Ultima(VersionDelPortalDto Version, byte[]? Huella);
+
+    private static ErrorRegla SinSecciones() => ErroresSincronizacion.VersionNoPublicable([new DetalleError("ambito", "Ningún módulo publica este ámbito.")]);
+
+    private static byte[] Huella(string ambito, IReadOnlyList<BloqueDeVersion> bloques) => Convert.FromHexString(HuellaDelBorrador.Calcular(ambito, bloques));
+
+    /// <summary>La huella pedida: 64 caracteres hexadecimales (32 bytes); cualquier otra cosa, nula.</summary>
+    private static byte[]? LeerHuella(string? huella)
+    {
+        var texto = huella?.Trim();
+        if (texto is not { Length: 64 })
+        {
+            return null;
+        }
+
+        try
+        {
+            return Convert.FromHexString(texto);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    private static Resultado<PublicacionDelPortal> DelPortal(Resultado<VersionPublicadaDto> guardada, string nota, Guid usuario) =>
+        guardada.EsCorrecto
+            ? Resultado.Correcto(new PublicacionDelPortal(
+                new VersionDelPortalDto(guardada.Valor.Numero, nota, guardada.Valor.Tamano, guardada.Valor.RestauradaDe, guardada.Valor.CreadoEn, usuario), true))
+            : Resultado.Fallo<PublicacionDelPortal>(guardada.Error!);
+
+    /// <summary>
+    /// Bloquea la fila del contador de (empresa, ámbito) hasta confirmar; si no existe, la crea en 0 (el CHECK lo admite) sin consumir número. El
+    /// <c>ON DUPLICATE KEY UPDATE</c> toma el bloqueo exclusivo de una vez (un <c>INSERT IGNORE</c> tomaría uno compartido y dos a la vez se bloquearían
+    /// mutuamente al pedir el exclusivo).
+    /// </summary>
+    private static async Task BloquearContadorAsync(ComandosSql sql, Guid empresaId, string ambito, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO syn_version_contador (empresa_id, ambito, ultimo) VALUES (@e, @a, 0) ON DUPLICATE KEY UPDATE ultimo = ultimo", ct, ("@e", empresaId), ("@a", ambito));
+        _ = await sql.ContarAsync("SELECT ultimo FROM syn_version_contador WHERE empresa_id = @e AND ambito = @a FOR UPDATE", ct, ("@e", empresaId), ("@a", ambito));
+    }
+
+    /// <summary>La ÚLTIMA publicada del ámbito (la de mayor número, también si es un restaurar), siempre de la empresa, con su huella.</summary>
+    private static Task<Ultima?> UltimaAsync(ComandosSql sql, Guid empresaId, string ambito, CancellationToken ct) =>
+        sql.PrimeroAsync(
+            "SELECT numero, nota, tamano, restaurada_de, creado_en, creado_por, huella_borrador FROM syn_version_publicada WHERE empresa_id = @e AND ambito = @a "
+            + "ORDER BY numero DESC LIMIT 1",
+            l => new Ultima(
+                new VersionDelPortalDto(l.GetInt64(0), l.GetString(1), l.GetInt64(2), l.IsDBNull(3) ? null : l.GetInt64(3), ComandosSql.Fecha(l, 4), l.GetGuid(5)),
+                l.IsDBNull(6) ? null : (byte[])l.GetValue(6)),
+            ct, ("@e", empresaId), ("@a", ambito));
+
+    private static Task<IReadOnlyList<BloqueDeVersion>> BloquesDeAsync(ComandosSql sql, Guid empresaId, string ambito, long numero, CancellationToken ct) =>
+        sql.ListarAsync(
+            "SELECT p.ambito, p.contenido FROM syn_version_publicada_parte p JOIN syn_version_publicada v ON v.id = p.version_id "
+            + "WHERE v.empresa_id = @e AND v.ambito = @a AND v.numero = @n ORDER BY p.numero",
+            l => new BloqueDeVersion(l.GetString(0), l.GetString(1)), ct, ("@e", empresaId), ("@a", ambito), ("@n", numero));
+
     private static ErrorRegla? Invalida(string? ambito, string? nota)
+    {
+        var detalle = Detalle(ambito, nota);
+        return detalle.Count > 0 ? ErroresSincronizacion.DatosInvalidos(detalle) : null;
+    }
+
+    private static List<DetalleError> Detalle(string? ambito, string? nota)
     {
         var detalle = new List<DetalleError>();
         if (!AmbitosDeVersion.Es(ambito))
@@ -210,18 +363,17 @@ public sealed class PublicarVersion(
             detalle.Add(new DetalleError("nota", "Obligatoria, de 500 caracteres como máximo."));
         }
 
-        return detalle.Count > 0 ? ErroresSincronizacion.DatosInvalidos(detalle) : null;
+        return detalle;
     }
 
+    /// <summary>Numera (el contador ya está bloqueado por quien llama), firma y guarda la versión, sus partes, su huella y su bitácora.</summary>
     private async Task<Resultado<VersionPublicadaDto>> GuardarAsync(
-        SesionDelPortal sesion, string ambito, string nota, IReadOnlyList<BloqueDeVersion> bloques, long? restauradaDe, CancellationToken ct)
+        SesionDelPortal sesion, string ambito, string nota, IReadOnlyList<BloqueDeVersion> bloques, long? restauradaDe, byte[] huella, CancellationToken ct)
     {
         var sql = new ComandosSql(operacion);
         var ahora = reloj.Ahora;
 
-        // Contador: la fila de (empresa, ámbito) queda bloqueada hasta confirmar; dos publicaciones a la vez se ordenan y nunca repiten número.
-        _ = await sql.EjecutarAsync(
-            "INSERT INTO syn_version_contador (empresa_id, ambito, ultimo) VALUES (@e, @a, 1) ON DUPLICATE KEY UPDATE ultimo = ultimo + 1", ct, ("@e", sesion.EmpresaId), ("@a", ambito));
+        _ = await sql.EjecutarAsync("UPDATE syn_version_contador SET ultimo = ultimo + 1 WHERE empresa_id = @e AND ambito = @a", ct, ("@e", sesion.EmpresaId), ("@a", ambito));
         var numero = await sql.ContarAsync("SELECT ultimo FROM syn_version_contador WHERE empresa_id = @e AND ambito = @a FOR UPDATE", ct, ("@e", sesion.EmpresaId), ("@a", ambito));
 
         var partes = bloques.Select((b, i) => new ParteDelIndice(i + 1, b.Ambito, TomarLineaBase.Hex(TomarLineaBase.ResumenDe(b.Contenido)), Encoding.UTF8.GetByteCount(b.Contenido))).ToList();
@@ -237,11 +389,11 @@ public sealed class PublicarVersion(
         var tamano = partes.Sum(p => p.Bytes);
         var resumen = SHA256.HashData(bytes);
         _ = await sql.EjecutarAsync(
-            "INSERT INTO syn_version_publicada (id, organizacion_id, empresa_id, ambito, numero, nota, version_minima, tamano, resumen, indice, firma, restaurada_de, creado_en, creado_por) "
-            + "VALUES (@id, @o, @e, @a, @n, @nota, @min, @t, @r, @i, @f, @rd, @ahora, @u)",
+            "INSERT INTO syn_version_publicada (id, organizacion_id, empresa_id, ambito, numero, nota, version_minima, tamano, resumen, indice, firma, restaurada_de, creado_en, creado_por, huella_borrador) "
+            + "VALUES (@id, @o, @e, @a, @n, @nota, @min, @t, @r, @i, @f, @rd, @ahora, @u, @h)",
             ct, ("@id", id), ("@o", sesion.OrganizacionId), ("@e", sesion.EmpresaId), ("@a", ambito), ("@n", numero), ("@nota", nota),
             ("@min", opcionesDelEnlace.Value.VersionMinima ?? string.Empty), ("@t", tamano), ("@r", resumen), ("@i", indice), ("@f", firma), ("@rd", restauradaDe),
-            ("@ahora", ahora), ("@u", sesion.UsuarioId));
+            ("@ahora", ahora), ("@u", sesion.UsuarioId), ("@h", huella));
         for (var i = 0; i < bloques.Count; i++)
         {
             _ = await sql.EjecutarAsync(
@@ -251,7 +403,15 @@ public sealed class PublicarVersion(
 
         await EscritorDeBitacora.EscribirAsync(
             operacion, EntidadDeBitacora, id, restauradaDe is null ? "publicar" : "restaurar", null,
-            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["ambito"] = ambito, ["numero"] = numero, ["nota"] = nota, ["partes"] = partes.Count, ["restauradaDe"] = restauradaDe }),
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?>
+            {
+                ["ambito"] = ambito,
+                ["numero"] = numero,
+                ["nota"] = nota,
+                ["partes"] = partes.Count,
+                ["restauradaDe"] = restauradaDe,
+                ["huellaDelBorrador"] = TomarLineaBase.Hex(huella),
+            }),
             sesion.UsuarioId, null, null, ct, sesion.EmpresaId, null, ahora);
         return Resultado.Correcto(new VersionPublicadaDto(id, ambito, numero, partes.Count, tamano, TomarLineaBase.Hex(resumen), restauradaDe, ahora));
     }

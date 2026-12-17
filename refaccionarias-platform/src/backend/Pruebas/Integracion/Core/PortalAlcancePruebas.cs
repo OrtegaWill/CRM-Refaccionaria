@@ -186,6 +186,9 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.Equal(OrganizacionA.ToString(), r.Cuerpo.GetProperty("organizacionId").GetString());
             },
             ["PUT /empresas/{id:guid}"] = () => NoExisteAsync("PUT", $"/empresas/{EmpresaB}", new { razonSocial = "Cambio", identificadorFiscal = "EMP1", moneda = "USD", zonaHoraria = "UTC", version = 1 }),
+            ["GET /cat/politicas-precio-sucursal"] = () => NoExisteAsync("GET", $"/cat/politicas-precio-sucursal?empresaId={EmpresaB}"),
+            ["PUT /cat/politicas-precio-sucursal"] = () =>
+                NoExisteAsync("PUT", $"/cat/politicas-precio-sucursal?empresaId={EmpresaB}", new { listaPrecioId = Guid.CreateVersion7(), variacionMinPct = -1m, variacionMaxPct = 1m }),
             ["GET /sucursales"] = async () =>
             {
                 Assert.DoesNotContain(SucursalB.ToString(), Ids((await a.EnviarAsync("GET", "/sucursales")).Cuerpo));
@@ -204,6 +207,23 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.Equal(2, r.Cuerpo.GetProperty("elementos").GetArrayLength());
             },
             ["GET /sucursales/{id:guid}/estado"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/estado"),
+            ["GET /cat/precios-sucursal"] = async () =>
+            {
+                Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalA}")).Estado);
+                await NoExisteAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalB}");
+                await NoExisteAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalB}&fueraDePolitica=true");
+                await NoExisteAsync("GET", $"/cat/precios-sucursal?sucursalId={SucursalA}&empresaId={EmpresaB}");
+            },
+            ["GET /cat/listas-precio"] = async () =>
+            {
+                Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("GET", $"/cat/listas-precio?empresaId={EmpresaA}")).Estado);
+                await NoExisteAsync("GET", $"/cat/listas-precio?empresaId={EmpresaB}");
+            },
+            ["GET /cat/categorias"] = async () =>
+            {
+                Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("GET", $"/cat/categorias?empresaId={EmpresaA}")).Estado);
+                await NoExisteAsync("GET", $"/cat/categorias?empresaId={EmpresaB}");
+            },
             ["GET /revisiones"] = async () =>
             {
                 Assert.DoesNotContain(RevisionB.ToString(), (await a.EnviarAsync("GET", "/revisiones")).Cuerpo.ToString(), StringComparison.Ordinal);
@@ -214,6 +234,13 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["GET /sucursales/{id:guid}/pcs"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/pcs"),
             ["POST /pcs/{id:guid}/suspender"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/suspender"),
             ["POST /pcs/{id:guid}/revocar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/revocar"),
+            ["POST /pcs/{id:guid}/reactivar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reactivar"),
+            ["GET /sucursales/{id:guid}/cajas"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/cajas"),
+            ["POST /pcs/{id:guid}/reasignar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reasignar", new { cajaId = (string?)null }),
+            ["GET /pcs/{id:guid}/historial"] = () => NoExisteAsync("GET", $"/pcs/{PcB}/historial"),
+            ["POST /sucursales/{id:guid}/pcs"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/pcs", new { nombre = "caja-ajena", tipo = "caja" }),
+            ["POST /pcs/{id:guid}/codigo"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/codigo"),
+            ["POST /pcs/{id:guid}/renombrar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/renombrar", new { nombre = "Nombre ficticio" }),
             ["GET /ordenes"] = async () =>
             {
                 Assert.DoesNotContain(OrdenB.ToString(), (await a.EnviarAsync("GET", "/ordenes")).Cuerpo.ToString(), StringComparison.Ordinal);
@@ -244,6 +271,19 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 await NoExisteAsync("GET", $"/cat/altas-urgentes?empresaId={EmpresaB}");
             },
             ["GET /cat/altas-urgentes/{id:guid}"] = () => NoExisteAsync("GET", $"/cat/altas-urgentes/{AltaUrgenteB}"),
+
+            // Versiones (IT-688, política de precios E9): el empresaId de otra organización no amplía el alcance.
+            ["GET /versiones"] = () => NoExisteAsync("GET", $"/versiones?ambito=empresa&empresaId={EmpresaB}"),
+            ["GET /versiones/borrador/diferencias"] = () => NoExisteAsync("GET", $"/versiones/borrador/diferencias?ambito=empresa&empresaId={EmpresaB}"),
+            ["GET /versiones/{numero:long}/sucursales"] = () => NoExisteAsync("GET", $"/versiones/1/sucursales?ambito=empresa&empresaId={EmpresaB}"),
+
+            // Publicar y restaurar (IT-701, E5): el empresaId de otra organización no amplía el alcance ni escribe nada en B.
+            ["POST /versiones"] = () => NoExisteAsync("POST", $"/versiones?empresaId={EmpresaB}", new { ambito = "empresa", nota = "Ajena ficticia", huellaDelBorrador = new string('a', 64) }),
+            ["POST /versiones/{numero:long}/restaurar"] = async () =>
+            {
+                await NoExisteAsync("POST", $"/versiones/1/restaurar?ambito=empresa&empresaId={EmpresaB}", new { nota = "Ajena ficticia" });
+                Assert.Equal(0L, await c.EscalarAsync($"SELECT COUNT(*) FROM syn_version_publicada WHERE empresa_id = UUID_TO_BIN('{EmpresaB}')"));
+            },
         };
 
         // §8.5, punto 3: una ruta del portal sin caso aquí (o un caso sin ruta) hace fallar la prueba.
@@ -276,7 +316,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         foreach (var ruta in rutas)
         {
             var (metodo, plantilla) = (ruta.Split(' ')[0], ruta.Split(' ')[1].Replace("{id:guid}", SucursalA.ToString(), StringComparison.Ordinal)
-                .Replace("{usuarioId:guid}", SucursalA.ToString(), StringComparison.Ordinal));
+                .Replace("{usuarioId:guid}", SucursalA.ToString(), StringComparison.Ordinal).Replace("{numero:long}", "1", StringComparison.Ordinal));
             var r = await n.EnviarAsync(metodo, plantilla, metodo is "POST" or "PUT" ? new { modo = "nueva", empresaId = EmpresaA, correo = "x@ficticia.invalid" } : null);
             Assert.True(r.Estado == HttpStatusCode.Forbidden, $"{ruta}: {(int)r.Estado}");
             Assert.Equal("portal.segundo_factor.requerido", CodigoDeError(r));

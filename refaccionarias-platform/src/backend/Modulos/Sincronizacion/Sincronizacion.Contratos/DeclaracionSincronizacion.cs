@@ -21,6 +21,9 @@ public static class PermisosDeSincronizacion
 
     /// <summary>Operar en emergencia con la credencial propia y la PC autorizada (SPEC-SYN-005 §9; DV2-06 = B). Alcance de sucursal.</summary>
     public const string EmergenciaOperar = "syn.emergencia.operar";
+
+    /// <summary>Confirmar o rechazar en la sucursal una versión que espera confirmación (política de precios E7, DEC-286; IT-704). Local, sin alcance de empresa.</summary>
+    public const string VersionConfirmar = "syn.version.confirmar";
 }
 
 /// <summary>Declaración del módulo SYN: depende de CORE y declara el permiso de administrar PCs y los cuatro del central (SPEC-SYN-002 §10), con alcance de toda la empresa (DEC-099, punto 8).</summary>
@@ -74,5 +77,9 @@ public static class DeclaracionSincronizacion
                 PermisosDeSincronizacion.EmergenciaOperar,
                 "Operar en modo emergencia contra el central",
                 RolesSemilla: [RolAdministradorDeEmpresa, RolCajero]),
+            new(
+                PermisosDeSincronizacion.VersionConfirmar,
+                "Confirmar o rechazar en la sucursal una versión del central que espera confirmación",
+                RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal]),
         ]);
 }

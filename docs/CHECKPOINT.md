@@ -1559,3 +1559,18 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionados desde las 21:04: 515, 514, 516–523. Abiertos en borrador: 524 (IT-696), 525 (IT-697), 526 (IT-688, ya listo, CI en curso), 527 (IT-706), 528 (IT-691, revisión PASA), 529 (IT-708, revisión PASA; CI roja por importar `@ui/pesados`: corrigiendo), 530 (IT-690, revisión PASA).
 - En programación: IT-692 y IT-693 (apiladas sobre iter/IT-691), IT-702, IT-703. Siguientes: IT-694, IT-695, IT-698, IT-701, IT-704, IT-705, IT-707, IT-709.
 - Carga alta (22) por pruebas en paralelo: no se lanzan más hasta que baje. Corridas programadas: recorridos y backend en verde.
+
+## 2026-12-16 02:30 — control horario (coordinador refac3)
+- Fusionado: 528 (IT-691, tronco de órdenes de PC). Listos esperando CI: 526 (IT-688), 534 (IT-692). Rojo corregido y a la espera de CI: 530 (IT-690, pruebas de bandeja).
+- Con revisión PASA y en borrador: 531 (IT-702), 532 (IT-703), 533 (IT-693), 535 (IT-698, sin revisor), 536 (IT-694), 537 (IT-707), 538 (IT-701), 539 (IT-709), 540 (IT-704), 541 (IT-695), 542 (IT-705); 524/525/527/529 (frontend) también en borrador.
+- Fichas escritas en reserva: IT-710 (accesos obligatorios, espera 530), IT-711 (riel `syn.version.confirmar`, espera IT-709), IT-712 (pruebas de borde, espera 531/533/534/536). Autorización general de compartidos de cierre en `docs/estado.md`.
+- Cuello de botella: la CI de GitHub (17+ PR en cola); no hay agentes de programación activos. Siguiente: fusionar en orden conforme haya verde y actualizar ramas apiladas.
+- Lecciones: registrar los compartidos de cierre desde la ficha; el MySQL de pruebas se llena (reiniciar sin pruebas en curso); programadores no deben importar `@ui/pesados` en el portal.
+
+## 2026-12-16 17:30 · refac3 · estado
+- Fusionados: 526, 528, 530–534, 538, 540, 541, 542, 544, 546 (IT-718), 547 (flujo instalador-central), 548 (IT-721, parpadeo de la bitácora). Gitleaks: 2 huellas de credenciales ficticias del prototipo en `.gitleaksignore`.
+- Decisiones: DEC-287 a DEC-290 (instalador del central, VPS), DEC-291 (RFC y teléfonos generados en la demo), DEC-292 (umbral N3 15 %, historial de accesos 12 meses; falta construir ambos).
+- Abiertos: 543 (IT-710), 545 (IT-713), 536 (IT-694), 549 (IT-720, revisión PASA), 550 (IT-719, ciclo 2 de revisión en curso tras NO PASA por apagado del negativo en `finally`). Frontend 524/525/527/529/535/537/539 esperan sus servidores.
+- Fichas en reserva: IT-711, IT-712, IT-715. Limpiadas 146 carpetas de trabajo de iteraciones fusionadas (89 → 7.6 GB).
+- Instalador: Ortega autorizó generarlo cuando se cumplan las 4 puertas (PC/precios fusionados, CI y secretos de main en verde, demo completa IT-719/720). No generado.
+- CI de GitHub: la cola de backend es el cuello de botella; hubo una falla de infraestructura (20:20–20:30 UTC) que no es de código.

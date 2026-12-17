@@ -211,6 +211,49 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task IT710_el_bloqueo_que_nace_de_credenciales_malas_del_autorizador_publica_core_sesion_registrada_a_nombre_del_autorizador()
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        var (sup, _) = await e.UsuarioConLimitesAsync("sup", (Autorizar, 20m));
+        var solicitud = (await Descuento(e, ana, Guid.NewGuid(), 10m)).Propiedad("solicitudId")!;
+        const string Rechazadas = "tipo = 'core.sesion.registrada' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.resultado')) = 'rechazada'";
+
+        async Task FallarAsync(int veces)
+        {
+            for (var i = 0; i < veces; i++)
+            {
+                _ = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
+            }
+        }
+
+        // Criterio 1: cuatro fallos solo cuentan, no bloquean ni publican.
+        await FallarAsync(4);
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", Rechazadas));
+
+        // Criterio 2: el quinto bloquea; el evento es del autorizador y copia la fila de core_sesion.
+        await FallarAsync(1);
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", Rechazadas));
+        var cuerpo = JsonDocument.Parse(await e.ConsultarEscalarAsync<string>($"SELECT cuerpo FROM syn_bandeja_salida WHERE {Rechazadas}")).RootElement;
+        Assert.Equal(sup.Id.ToString(), cuerpo.GetProperty("usuarioId").GetString());
+        Assert.Equal("bloqueo_temporal_aplicado", cuerpo.GetProperty("motivo").GetString());
+        var fila = $"motivo = 'bloqueo_temporal_aplicado' AND usuario_id = UUID_TO_BIN('{sup.Id}')";
+        Assert.Equal(1, await e.ContarAsync("core_sesion", fila));
+        Assert.Equal(await e.ConsultarEscalarAsync<string>($"SELECT LOWER(BIN_TO_UUID(id)) FROM core_sesion WHERE {fila}"), cuerpo.GetProperty("sesionId").GetString());
+        Assert.Equal(await e.ConsultarEscalarAsync<string>($"SELECT LOWER(BIN_TO_UUID(sucursal_id)) FROM core_sesion WHERE {fila}"), cuerpo.GetProperty("sucursalId").GetString());
+        Assert.Equal(await e.ConsultarEscalarAsync<string>($"SELECT LOWER(BIN_TO_UUID(dispositivo_id)) FROM core_sesion WHERE {fila}"), cuerpo.GetProperty("dispositivoId").GetString());
+
+        // Criterio 3: el tercer bloqueo del día exige al administrador.
+        var paso = TimeSpan.FromMinutes(EscenarioDeSesion.BloqueoMinutos + 1);
+        e.Reloj.Avanzar(paso);
+        await FallarAsync(5);
+        e.Reloj.Avanzar(paso);
+        await FallarAsync(5);
+        Assert.Equal(3, await e.ContarAsync("syn_bandeja_salida", Rechazadas));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", $"{Rechazadas} AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.motivo')) = 'bloqueo_exige_administrador'"));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT021_5_una_solicitud_vence_y_una_aprobada_que_vencio_obliga_a_pedirla_otra_vez_con_428()
     {
         using var e = await EscenarioAsync();

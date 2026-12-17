@@ -33,6 +33,11 @@ public static class Validador
 {
     private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
 
+    /// <summary>
+    /// IT-718 (D2) e IT-720 (DEC-291): RC-16 revisa también los teléfonos de ceros. Encendido desde que los maestros usan <see cref="DatosVerosimiles"/>.
+    /// </summary>
+    public static bool TelefonosVerosimiles => true;
+
     public static async Task<InformeDeValidacion> ValidarAsync(string cadena, string migraciones, string salida, CancellationToken cancelacion)
     {
         var (desde, hasta) = await HistorialDeclarado.LeerAsync(salida, cancelacion);
@@ -182,18 +187,24 @@ public static class Validador
         var entregas = await Filas(
             "SELECT BIN_TO_UUID(r.id), r.sentido, r.cantidad, m.cantidad, m.sentido FROM tal_entrega_refaccion r LEFT JOIN inv_movimiento m ON m.id = r.movimiento_id",
             l => new EntregaDeTallerV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), l.IsDBNull(4) ? null : l.GetInt32(4)));
-        // IT-588 (RC-16): toda columna de texto, salvo catálogos del SAT, XML timbrado, idempotencia y bitácora (copias de lo que ya se revisa).
+        // IT-588 e IT-718 (RC-16): toda columna de texto, salvo catálogos del SAT, XML timbrado, idempotencia y bitácora (copias de lo que ya se revisa)
+        // y las tablas de ReglasDeConsistencia.TablasExcluidasDeRc16 (cada exclusión está documentada allí).
         var columnas = await Filas(
-            "SELECT c.table_name, c.column_name FROM information_schema.columns c JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name " +
-            "WHERE c.table_schema = DATABASE() AND t.table_type = 'BASE TABLE' AND c.data_type IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext') " +
-            "AND c.table_name NOT IN ('fis_catalogo_valor', 'fis_catalogo_version', 'fis_comprobante_xml', 'core_idempotencia', 'core_bitacora', 'fis_bitacora') ORDER BY c.table_name, c.ordinal_position",
+            ReglasDeConsistencia.ConsultaDeColumnasDeTexto,
             l => (Tabla: l.GetString(0), Columna: l.GetString(1)));
         var textos = new List<TextoRevisadoV>();
         foreach (var (tabla, columna) in columnas)
         {
-            var conMarca = (await Filas($"SELECT COUNT(*) FROM `{tabla}` WHERE REGEXP_LIKE(`{columna}`, '\\bDEMO\\b', 'c')", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
+            var conMarca = (await Filas(ReglasDeConsistencia.ConsultaDeTexto(tabla, columna, TelefonosVerosimiles), l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
             textos.Add(new TextoRevisadoV(tabla + "." + columna, conMarca));
         }
+
+        // IT-720 (DEC-291, RC-16): ningún RFC de tercero es el genérico ni trae dígito verificador válido. Quedan fuera el público en general (mostrador)
+        // y los receptores fiscales de prueba del SAT (RC-18), que son datos del SAT y sí lo traen válido.
+        var delSat = DatosDeLaDemo.Actual.Terceros.GetProperty("fiscal").GetProperty("receptores").EnumerateArray().Select(r => r.GetProperty("rfc").GetString()!).ToHashSet(StringComparer.Ordinal);
+        var rfcs = await Filas("SELECT identificador_fiscal FROM ter_tercero WHERE es_publico_general = 0 AND identificador_fiscal IS NOT NULL", l => l.GetString(0));
+        textos.Add(new TextoRevisadoV("ter_tercero.identificador_fiscal (RFC genérico o con dígito válido)",
+            DatosVerosimiles.CuantosDelatan(rfcs, delSat)));
 
         // IT-588 (RC-17): las tablas de pantallas de Datos/pantallas.json; las de historial, solo con historial declarado.
         var tablasDeModulos = new List<TablaDeModuloV>();

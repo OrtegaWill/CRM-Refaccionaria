@@ -92,4 +92,10 @@ estado, venceEn }`): se avisa «pendiente de que la sucursal se conecte»; `GET 
   el segundo factor. Pestañas propias, no `@ui/pesados` (la guarda del paquete inicial no lista el portal). La
   contraseña solo vive en el diálogo; el resumen nunca se pinta. Sin ruta de usuarios en el portal: el alta de otro
   usuario pide su identificador.
+- Historial de accesos de PC (IT-698; `HistorialPcServicio`, `pantallas/historial-pc.ts`, `historial-pc.tipos.ts`; ruta del
+  servidor de IT-695): `GET /pcs/{id}/historial?tamano=50[&antesDe=<siguiente>]` → `{ elementos, siguiente }`. Panel en la
+  misma pantalla (botón «Historial» por fila de PCs y órdenes), sin ruta hija; lo más reciente arriba; «Cargar más»
+  mientras `siguiente` no sea nulo. El cursor es opaco (se devuelve tal cual; la primera página no manda `antesDe`);
+  `tamano` ≤ 200. Cambiar de PC descarta lo cargado y solo vale la última lectura. 403/404 se dicen, nunca lista vacía.
+  Usuario como `usuarioId` corto (O4). Foco al panel al abrir y a la fila al cerrar.
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.

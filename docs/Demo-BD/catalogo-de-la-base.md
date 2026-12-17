@@ -32,6 +32,13 @@ La versión que se va a entregar se vuelve a generar en D4.
 | CORE | `core_autorizacion` | Autorizaciones de devoluciones, cancelaciones, diferencias de corte, ajustes, conteo y crédito excedido | 102 |
 | FIS, TAL | `fis_comprobante`, `tal_orden` | Vacías a propósito: no hay CFDI (DEMO-D2) y el taller está apagado | 0 / 0 |
 
+## Pantallas con datos (IT-719, DEC-270)
+Además de lo anterior, el generador llena (por rutas reales; el cómo está en `inventario-funcional.md` §5): `cat_impuesto` (3), `ter_tipo_unidad` (4), `cat_equivalencia`, `cat_margen_minimo`,
+`cat_conversion_unidad`, `inv_ubicacion` (8), `crm_segmento` (3), `com_producto_proveedor`, `core_modulo_habilitado` (12: los módulos opcionales), una carga de saldos iniciales con 5 partidas y una
+revertida (`fin_saldo_inicial_*`, con tres clientes «del sistema anterior» importados por `POST /ter/importaciones`), `fin_devolucion_de_abono` y `fin_saldo_favor`, `com_devolucion` con su nota de
+crédito y un saldo a favor de proveedor aplicado (`fin_saldo_favor_proveedor*`), `pos_venta_espera`, `inv_negativo_pendiente` (con su autorización), `core_aviso`/`_lectura` y un conteo cíclico cada diez días.
+Cifras de la corrida de 75 días (semilla 7, volumen «propuesta», 7:38 min, RC-01 a RC-20 en 0 y verificar-datos PASA): `cat_impuesto` 3, `ter_tipo_unidad` 4, `inv_conteo` 9, `inv_ubicacion` 8, `crm_segmento` 3, `pos_venta_espera` 11, `core_modulo_habilitado` 12, `inv_negativo_pendiente` 5, `fin_devolucion_de_abono` 11, `fin_saldo_favor` 17, `fin_saldo_inicial_partida` 5, `com_devolucion` 5, `core_aviso` 41, `tal_lista_verificacion` 2, `tal_verificacion_respuesta` 611, `tal_control_calidad_prueba` 118, `tal_linea_surtido` 64 y `tal_sustitucion` 1. `fin_saldo_favor_aplicacion` y `tal_control_calidad_prueba` están en `sinDatos` (historiales de menos de 8 días; la aplicación, además, apagada por RC-04). Siguen sin datos, con su motivo en `pantallas.json`: `tal_cita`, `core_licencia`, `core_licencia_tiempo`, `inv_traspaso_entrante` y `_linea`.
+
 ## Lo que no está y por qué (IT-588: lista viva en `GeneradorDemo/Datos/pantallas.json`, «sinDatos»)
 - **REP:** los reportes se calculan de los demás módulos; las exportaciones las pide el usuario.
 - **VEN cotizaciones y COM requisiciones/órdenes:** el generador aún no las recorre (ficha siguiente).
