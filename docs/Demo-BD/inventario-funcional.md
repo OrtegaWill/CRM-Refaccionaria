@@ -169,3 +169,25 @@ Habilitación de módulos en el servidor: tabla `core_modulo_habilitado` (sin fi
 | CRM: etapas, prospectos, oportunidades, tareas, interacciones | Enlace con la central |
 | AUT: paquete de versión ficticio, vínculos y aplicaciones | |
 | TAL: técnicos, bahías, órdenes recibidas con recepción (pantallas apagadas) | |
+
+## 5. Pantallas con datos (IT-719, DEC-270; SPEC-DEMO-001 R4, R7 y R8)
+
+Qué tabla llena cada pantalla y por qué ruta. Todo por rutas reales, con claves de idempotencia deterministas (misma semilla, mismos conteos; reanudar no duplica).
+Lo que no se puede sembrar sin falsificar queda en `sinDatos` de `Datos/pantallas.json`, con su motivo (RC-17 lo exige o lo exceptúa).
+
+| Pantalla | Tablas | Cómo se siembra |
+|---|---|---|
+| Crédito: saldos iniciales | `fin_saldo_inicial_carga`, `_partida`, `_reversa_operacion` | Día 0: tres clientes «del sistema anterior» entran por `POST /ter/importaciones` (con `clave_externa`, que es como FIN los reconoce); la carga por `POST /fin/saldos-iniciales` (simulada y aplicada) con 5 partidas y la reversa de una (`…/partidas/{id}/revertir`) autorizada por la persona de cartera |
+| Crédito: saldo a favor de clientes | `fin_devolucion_de_abono`, `fin_saldo_favor` | Días 1 a 5 y cada nueve: el cliente abona completa su venta a crédito (`POST /pos/cobros`) y se la devuelve a saldo a favor (`POST /ven/devoluciones`, autoriza el gerente) |
+| Crédito: aplicación del saldo | `fin_saldo_favor_aplicacion` | **Sin datos** hasta que el taller (IT-719 tarea 5) lo aplique a un documento con saldo por pagar: una venta a crédito da 422 `sin_saldo` |
+| Crédito: saldo a favor de proveedor | `com_devolucion`, `_linea`, `fin_saldo_favor_proveedor`, `_aplicacion` | Una pieza de la compra recién recibida se devuelve al proveedor (`POST /com/devoluciones`), su nota de crédito (`POST /com/documentos-proveedor`, tipo `notaCredito`) crea el saldo a favor y `POST /fin/saldos-favor-proveedor/aplicar` lo aplica a la factura de la misma compra |
+| Caja | `pos_venta_espera` | `POST /pos/ventas-espera`: un carrito cada siete días; no vence ni toca el inventario |
+| Inventarios | `inv_negativo_pendiente` | Venta de contado con una pieza más de las que hay y `faltante: autorizarNegativo`; autoriza el gerente (428); la siguiente compra la regulariza |
+| Inventarios | `inv_ubicacion`, `inv_conteo` | `POST /inv/ubicaciones`, `PUT /inv/productos-almacen`; un conteo cíclico cada diez días |
+| Catálogo | `cat_impuesto`, `cat_equivalencia`, `cat_margen_minimo`, `cat_conversion_unidad` | `POST /cat/impuestos`, `…/conceptos/{id}/equivalencias`, `PUT /cat/margenes-minimos`, `PUT /cat/unidades/{id}` |
+| Terceros, CRM, Compras | `ter_tipo_unidad`, `crm_segmento`, `com_producto_proveedor` | `POST /ter/tipos-unidad`, `POST /crm/segmentos`, `POST /com/productos-proveedor` |
+| Administración | `core_modulo_habilitado` | Se deshabilita y vuelve a habilitar cada módulo **opcional** (12); CORE y SYN son obligatorios y no llevan fila |
+| Administración | `core_aviso`, `_lectura` | Al final del historial corre una vez `crm.tareas.revisar` (apagada en el anfitrión) con el reloj del generador; el vendedor lee un aviso por `POST /core/avisos/{id}/leer` |
+| Administración | rol «Responsable de cartera» | Rol propio de la demo, con solo `fin.saldo_inicial.cargar` y `…autorizar_reversa`, asignado a la administrativa: pedir y autorizar la reversa exigen dos personas distintas con esos permisos |
+| Taller | listas de verificación, respuestas, pruebas de calidad, sustituciones, surtido | Pendiente de IT-718 (tarea 5) |
+| **Sin datos** | `tal_cita`, `core_licencia`, `core_licencia_tiempo`, `inv_traspaso_entrante`, `_linea` | Sin escritor (citas), licencia firmada por el fabricante (no se inventa) o evento de otra sucursal por SYN (no se simula) |
