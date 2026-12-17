@@ -59,6 +59,21 @@ pasa "revisión 7 --carpeta rechaza rutas del sistema"
 grep -q '^ADMIN_CLAVE_MYSQL=.*unset PLATAFORMA_MYSQL_ADMIN_CONTRASENA' "$INST/central/instalar.sh" || falla "revisión 2: instalar.sh debe sacar la contraseña de administrador del entorno"
 ! grep -n 'mktemp.*FIRMA_DIR\|\.nueva\.\$\$' "$INST/central/instalar.sh" || falla "revisión 1: la clave de firma no se arma dentro de la carpeta del servicio"
 pasa "revisiones 1, 2 y 8 (comprobaciones estáticas y valor_cnf)"
+ln -s /etc "$T/enlace"; camino_con_enlaces "$T/enlace/x" && ! camino_con_enlaces "$(cd "$T" && pwd -P)" || falla "revisión 2.º ciclo: camino_con_enlaces"
+for r in /. /./etc /tmp/. /opt// /var/lib// /home// /opt/x/../y; do ! ruta_normal "$r" || falla "ruta_normal debía rechazar '$r'"; done
+# El USO: instalar.sh de verdad (paquete falso, nada se instala) sale con 2 con cada ruta peligrosa.
+mkdir -p "$T/falso/lib" "$T/falso/servidor" "$T/falso/portal"; cp "$INST/central/instalar.sh" "$T/falso/"; cp "$INST/central/lib/central.sh" "$INST/linux/lib/comun.sh" "$INST/linux/lib/cifrado.sh" "$T/falso/lib/"
+for r in / /. /./etc /tmp/. /opt// /var/lib// /home// /etc/x /usr/x /opt /var/lib; do
+  rc=0; "$T/falso/instalar.sh" --carpeta "$r" --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
+  [ "$rc" -eq 2 ] || falla "instalar.sh --carpeta '$r' debía salir con 2 (salió $rc)"
+done
+rc=0; "$T/falso/instalar.sh" --carpeta /opt/ok-x --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
+[ "$rc" -ne 2 ] || falla "una carpeta válida no debía salir con 2"
+pasa "--carpeta peligrosa sale con 2 desde instalar.sh"
+# valor_cnf se usa al escribir el .cnf de administrador.
+MYSQL_ANF=h; MYSQL_PUERTO=1; MYSQL_ADMIN_USU='u"ser'; ADMIN_CLAVE_MYSQL='pa#ss"\x'; MY_ADMIN="$T/admin.cnf"
+escribir_cnf_admin; grep -qxF 'password="pa#ss\"\\x"' "$T/admin.cnf" && grep -qxF 'user="u\"ser"' "$T/admin.cnf" || falla "escribir_cnf_admin debe escapar con valor_cnf"
+pasa "escribir_cnf_admin escapa usuario y contraseña"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable

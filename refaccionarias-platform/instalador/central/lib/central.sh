@@ -28,6 +28,21 @@ carpeta_prohibida() {
   esac
   return 1
 }
+# 0 si la ruta no tiene componentes vacíos (//), '.' ni '..' (se revisa la entrada original, antes de recortar la barra final).
+ruta_normal() {
+  case "$1" in *//*|*/./*|*/.|*/../*|*/..) return 1;; esac
+  return 0
+}
+# 0 si algún componente existente del camino es un enlace simbólico.
+camino_con_enlaces() {
+  local resto="${1#/}" acum="" c
+  while [ -n "$resto" ]; do
+    c="${resto%%/*}"; acum="$acum/$c"
+    [ ! -L "$acum" ] || return 0
+    case "$resto" in */*) resto="${resto#*/}";; *) resto="";; esac
+  done
+  return 1
+}
 # Valor para un archivo de opciones de MySQL (--defaults-extra-file): entre comillas dobles y con la barra y la comilla escapadas; sin saltos de línea.
 valor_cnf() {
   case "$1" in *$'\n'*|*$'\r'*) return 1;; esac

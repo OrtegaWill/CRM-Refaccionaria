@@ -54,6 +54,7 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 [[ "$CARPETA" = /* ]] && [[ "$CARPETA" =~ ^[A-Za-z0-9_./-]+$ ]] && [[ "$CARPETA" != *'..'* ]] || uso "--carpeta debe ser una ruta absoluta (letras, números y . _ / -), sin '..'"
+ruta_normal "$CARPETA" || uso "--carpeta no admite componentes vacíos (//), '.' ni '..'"
 CARPETA="${CARPETA%/}"; [ -n "$CARPETA" ] || uso "--carpeta no puede ser la raíz"
 ! carpeta_prohibida "$CARPETA" || uso "--carpeta no puede ser una ruta del sistema ni una carpeta general (use, por ejemplo, /opt/plataforma-central)"
 CONF="$CARPETA/configuracion"; PARAMETROS="$CONF/parametros-instalacion.env"
@@ -140,6 +141,7 @@ VERSION="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"; HUELLA="$(tr -d '[:space:]'
 [ "$PAQUETE" != "$CARPETA" ] || niega "Corra el instalador desde la carpeta del paquete, no desde la carpeta de la instalación."
 ! hay_fiscal_en_entorno || niega "Hay variables de datos fiscales del PAC en el entorno: el central nunca timbra (DEC-276). Quítelas."
 ! hay_fiscal_en_configuracion "$CARPETA" || niega "Hay certificados (CSD) o variables fiscales del PAC en $CONF: el central nunca timbra (DEC-276)."
+! camino_con_enlaces "$CARPETA" || niega "Un componente de '$CARPETA' es un enlace simbólico."
 ! es_carpeta_de_sucursal "$CARPETA" || niega "'$CARPETA' es una instalación de sucursal: central y sucursal no comparten carpeta."
 ! hay_unidad_de_sucursal || niega "Esta máquina ya tiene el servicio plataforma-sucursal: central y sucursal no comparten máquina (DEC-287)."
 if [ "$(valor_guardado ROL)" != "" ] && [ "$(valor_guardado ROL)" != central ]; then niega "'$CARPETA' tiene ROL=$(valor_guardado ROL), no es un central."; fi
@@ -273,7 +275,7 @@ poner_clave_firma() {  # ORIGEN o vacío para generar. Todo se arma en una carpe
   openssl pkey -in "$tmp" -pubout -out "$pub" 2> /dev/null || die "No se pudo derivar la clave pública de firma."
   chown "$SERVICIO":"$SERVICIO" "$tmp"; chmod 400 "$tmp"; chmod 644 "$pub"; chown root:root "$pub"
   if [ -s "$ARCHIVO_FIRMA" ]; then mv -f "$ARCHIVO_FIRMA" "$FIRMA_DIR/anterior-$(date -u +%Y%m%d%H%M%S).pem"; fi
-  mv -f "$tmp" "$ARCHIVO_FIRMA"; mv -f "$pub" "$ARCHIVO_PUBLICA_FIRMA"
+  mv -fT "$tmp" "$ARCHIVO_FIRMA"; mv -fT "$pub" "$ARCHIVO_PUBLICA_FIRMA"
   rm -f "$CONF/firma-copias-confirmadas"
 }
 [ ! -L "$FIRMA_DIR" ] || die "$FIRMA_DIR es un enlace simbólico. No se sigue."
