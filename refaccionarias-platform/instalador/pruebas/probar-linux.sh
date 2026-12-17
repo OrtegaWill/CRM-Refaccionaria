@@ -222,13 +222,18 @@ runuser -u "$SERVICIO" -- sh -c "umask 077; printf 'llave-de-prueba' > '$ENLACE_
 for d in "$CARPETA/servidor" "$CARPETA/servidor/datos"; do
   [ ! -e "$d" ] || [ "$(stat -c '%U:%G' "$d")" = root:root ] || falla "A-1: $d no es root:root ($(stat -c '%a %U:%G' "$d")); el servicio podría escribir en servidor/"
 done
-mkdir -p "$CARPETA/servidor/datos"
+# La carpeta que crea la prueba puede heredar ACL por defecto del padre (en el ejecutor de GitHub queda 777): se deja 755 root:root sin ACL.
+DATOS_EXISTIA=0; [ -d "$CARPETA/servidor/datos" ] && DATOS_EXISTIA=1
+install -d -m 755 -o root -g root "$CARPETA/servidor/datos"
+if [ "$DATOS_EXISTIA" = 0 ]; then command -v setfacl > /dev/null && setfacl -b "$CARPETA/servidor/datos"; chmod 755 "$CARPETA/servidor/datos"; fi
+[ "$(stat -c '%a %U:%G' "$CARPETA/servidor/datos")" = "755 root:root" ] || falla "A-1 (preparación de la prueba): servidor/datos no quedó 755 root:root ($(stat -c '%a %U:%G' "$CARPETA/servidor/datos"))"
 if runuser -u "$SERVICIO" -- sh -c "echo x > '$CARPETA/servidor/datos/enlace-central.key'" > /dev/null 2>&1; then
   falla "A-1: el servicio pudo escribir en servidor/datos (el problema de origen); servidor $(stat -c '%a %U:%G' "$CARPETA/servidor") datos $(stat -c '%a %U:%G' "$CARPETA/servidor/datos") ACL: $(getfacl -p "$CARPETA/servidor/datos" 2> /dev/null | tr '\n' ' ')"
 fi
 runuser -u nobody -- head -c 1 "$ENLACE_LLAVE" > /dev/null 2>&1 && falla "A-1: otra cuenta puede leer la llave del enlace"
 [ -z "$(find "$CARPETA" -name 'enlace-central.key' -perm /077 2> /dev/null)" ] || falla "A-1: hay una llave del enlace legible por otros"
 HUELLA_ENLACE="$(sha256sum "$ENLACE_LLAVE" | cut -d' ' -f1)"
+[ "$DATOS_EXISTIA" = 1 ] || rmdir "$CARPETA/servidor/datos" 2> /dev/null || true
 pasa "A-1 (IT-725): la llave del enlace se declara con ruta absoluta fuera de servidor/, en una carpeta 700 del servicio, y nadie más la lee"
 
 echo "== Dos cuentas de base de datos (IT-055)"
