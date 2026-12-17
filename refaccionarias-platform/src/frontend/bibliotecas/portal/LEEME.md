@@ -24,20 +24,20 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                    | completa        |
 | `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar, renombrar, reactivar, asignar caja) y órdenes | completa        |
 | `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales         | completa        |
-| Ruta             | Pantalla                                                                       | Nivel           |
-| ---------------- | ------------------------------------------------------------------------------ | --------------- |
-| `entrar`         | Correo y contraseña                                                            | sin sesión      |
-| `invitacion`     | Código, nombre y contraseña; muestra una vez secreto y enlace `otpauth`        | sin sesión      |
-| `segundo-factor` | Código de la aplicación o de recuperación                                      | solo contraseña |
-| `sesiones`       | Mis sesiones: ver y cerrar las otras                                           | completa        |
-| `codigos`        | Códigos de recuperación nuevos, una vez                                        | completa        |
-| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                       | completa        |
-| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace        | completa        |
-| `invitar`        | Invitar administrador; el código se muestra una vez                            | completa        |
-| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)            | completa        |
-| `altas-urgentes` | Altas urgentes: lista paginada y detalle, solo lectura (IT-689)                | completa        |
-| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar) y órdenes (filtrar, cancelar)         | completa        |
-| `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales | completa        |
+| Ruta             | Pantalla                                                                               | Nivel           |
+| ---------------- | ------------------------------------------------------------------------------         | --------------- |
+| `entrar`         | Correo y contraseña                                                                    | sin sesión      |
+| `invitacion`     | Código, nombre y contraseña; muestra una vez secreto y enlace `otpauth`                | sin sesión      |
+| `segundo-factor` | Código de la aplicación o de recuperación                                              | solo contraseña |
+| `sesiones`       | Mis sesiones: ver y cerrar las otras                                                   | completa        |
+| `codigos`        | Códigos de recuperación nuevos, una vez                                                | completa        |
+| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                               | completa        |
+| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace                | completa        |
+| `invitar`        | Invitar administrador; el código se muestra una vez                                    | completa        |
+| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                    | completa        |
+| `altas-urgentes` | Altas urgentes: lista paginada y detalle, solo lectura (IT-689)                        | completa        |
+| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar) y órdenes (filtrar, cancelar)                 | completa        |
+| `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales         | completa        |
 
 `guardiaDelPortal(nivel)`: con otro nivel redirige a la hermana que corresponde (con solo la contraseña nunca se ve una
 pantalla de sesión completa).
