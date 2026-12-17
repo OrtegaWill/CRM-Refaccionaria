@@ -74,6 +74,21 @@ pasa "--carpeta peligrosa sale con 2 desde instalar.sh"
 MYSQL_ANF=h; MYSQL_PUERTO=1; MYSQL_ADMIN_USU='u"ser'; ADMIN_CLAVE_MYSQL='pa#ss"\x'; MY_ADMIN="$T/admin.cnf"
 escribir_cnf_admin; grep -qxF 'password="pa#ss\"\\x"' "$T/admin.cnf" && grep -qxF 'user="u\"ser"' "$T/admin.cnf" || falla "escribir_cnf_admin debe escapar con valor_cnf"
 pasa "escribir_cnf_admin escapa usuario y contraseña"
+# ldconfig indexa por el SONAME del archivo real, no por el nombre de un enlace: se mira también el directorio (el cargador sí lo encuentra por nombre).
+BIBDIRS="/usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib64 /usr/lib"
+hay_biblioteca() {  # NOMBRE (libaio.so.1)
+  local d b; b="$(ldconfig -p 2> /dev/null || true)"
+  grep -qF "$1 " <<< "$b" && return 0
+  for d in $BIBDIRS; do [ -e "$d/$1" ] && return 0; done
+  return 1
+}
+( # prueba de hay_biblioteca con un directorio falso; no instala nada
+  BIBDIRS="$T/lib-falsa"; mkdir "$BIBDIRS"; ldconfig() { return 1; }
+  ! hay_biblioteca libaio.so.1 || falla "hay_biblioteca: no debía encontrarla"
+  touch "$BIBDIRS/libaio.so.1t64"; ! hay_biblioteca libaio.so.1 || falla "hay_biblioteca: 1t64 no es libaio.so.1"
+  ln -s "$BIBDIRS/libaio.so.1t64" "$BIBDIRS/libaio.so.1"; hay_biblioteca libaio.so.1 || falla "hay_biblioteca: debía ver el enlace"
+)
+pasa "hay_biblioteca ve el enlace libaio.so.1 aunque ldconfig no lo indexe"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable
@@ -86,21 +101,20 @@ for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está 
 # Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
 # El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y hace falta el enlace.
 if command -v apt-get > /dev/null; then
-  BIBS="$(ldconfig -p)"; paquetes=()
-  grep -q 'libaio\.so\.1 ' <<< "$BIBS" || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
-  grep -q 'libnuma\.so\.1 ' <<< "$BIBS" || paquetes+=(libnuma1)
+  paquetes=()
+  hay_biblioteca libaio.so.1 || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
+  hay_biblioteca libnuma.so.1 || paquetes+=(libnuma1)
   if [ ${#paquetes[@]} -gt 0 ]; then
     echo "apt-get: instalando ${paquetes[*]}"
     DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" 2>&1 | tail -5 || true
-    ldconfig; BIBS="$(ldconfig -p)"
+    ldconfig
   fi
-  if ! grep -q 'libaio\.so\.1 ' <<< "$BIBS"; then
-    real="$(awk '/libaio\.so\.1t64/{print $NF; exit}' <<< "$BIBS")"
+  if ! hay_biblioteca libaio.so.1; then
+    real="$(ldconfig -p | awk '/libaio\.so\.1t64/{print $NF; exit}')"
     [ -n "$real" ] || falla "no hay libaio.so.1 ni libaio.so.1t64 después de instalar los paquetes"
     ln -sf "$real" /usr/lib/x86_64-linux-gnu/libaio.so.1; ldconfig; echo "enlace libaio.so.1 -> $real"
   fi
-  BIBS="$(ldconfig -p)"
-  for lib in 'libaio\.so\.1 ' 'libnuma\.so\.1 '; do grep -q "$lib" <<< "$BIBS" || falla "falta la biblioteca ${lib%%\\*} después de preparar la VM"; done
+  for lib in libaio.so.1 libnuma.so.1; do hay_biblioteca "$lib" || falla "falta la biblioteca $lib después de preparar la VM"; done
 fi
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"
