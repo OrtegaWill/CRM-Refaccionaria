@@ -116,7 +116,7 @@ public static class OperacionesDeAlmacen
         var numero = ++e.Compras;
         var paso = $"his.{j.Dia:D3}.compra.{numero:D3}";
         var proveedor = e.Proveedores[numero % e.Proveedores.Count];
-        var elegidos = e.Activos.OrderBy(p => e.De(p.Id, e.Piso)).ThenBy(p => (p.Indice + (numero * 7)) % e.Activos.Count).Take(3).ToList();
+        var elegidos = e.Comprables.OrderBy(p => e.De(p.Id, e.Piso)).ThenBy(p => (p.Indice + (numero * 7)) % e.Activos.Count).Take(3).ToList();
         var lineas = elegidos.Select((p, i) => (j.Id($"{paso}.l{i}"), p.Id, CantidadComprada, p.Costo)).ToList();
         var parcial = numero % 3 == 1;
         var compra = new CompraDelPlan(numero, j.Id(paso), proveedor, lineas, parcial ? j.Dia + 2 : null);

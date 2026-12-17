@@ -41,7 +41,20 @@ public sealed class EstadoDelHistorial
 
     public Guid Bodega { get; private set; }
 
-    public List<ProductoDemo> Activos { get; private set; } = [];
+    public List<ProductoDemo> Activos { get; set; } = [];
+
+    /// <summary>
+    /// IT-724: productos que la orden «en espera de refacción» espera. Ninguna compra los pide mientras dure el historial: si llegaran, la tarea de completar
+    /// reservas de TAL devolvería la orden a «en proceso» y RC-14 quedaría sin su escenario.
+    /// </summary>
+    public HashSet<Guid> RetenidosPorEspera { get; } = [];
+
+    /// <summary>Los productos activos que una compra puede pedir (IT-724): todos menos los retenidos por la orden en espera.</summary>
+    public IEnumerable<ProductoDemo> Comprables => Activos.Where(p => !RetenidosPorEspera.Contains(p.Id));
+
+    /// <summary>Un producto agotado en los dos almacenes y sin compra pendiente que lo traiga (IT-724): el faltante de la orden en espera.</summary>
+    public ProductoDemo? ElegirAgotado() =>
+        Activos.Where(p => De(p.Id, Piso) <= 0m && De(p.Id, Bodega) <= 0m).FirstOrDefault(p => !ComprasPendientes.Any(c => c.Lineas.Any(l => l.ConceptoId == p.Id)));
 
     public Dictionary<(Guid Concepto, Guid Almacen), decimal> Existencia { get; } = [];
 

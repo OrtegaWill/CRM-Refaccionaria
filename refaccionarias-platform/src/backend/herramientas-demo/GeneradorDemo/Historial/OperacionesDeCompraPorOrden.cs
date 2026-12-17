@@ -56,7 +56,7 @@ public static class OperacionesDeCompraPorOrden
         var p = $"his.{j.Dia:D3}.orden.{n:D3}";
         var proveedor = e.Proveedores[n % e.Proveedores.Count];
         var otro = e.Proveedores.Count > 1 ? e.Proveedores[(n + 1) % e.Proveedores.Count] : (Guid?)null;
-        var elegidos = e.Activos.OrderBy(x => e.De(x.Id, e.Piso)).ThenBy(x => (x.Indice + (n * 11)) % e.Activos.Count).Take(2).ToList();
+        var elegidos = e.Comprables.OrderBy(x => e.De(x.Id, e.Piso)).ThenBy(x => (x.Indice + (n * 11)) % e.Activos.Count).Take(2).ToList();
         var lineasReq = elegidos.Select((x, i) => (Id: j.Id($"{p}.req.l{i}"), Producto: x)).ToList();
         var lineasCot = elegidos.Select((x, i) => j.Id($"{p}.cot.l{i}")).ToList();
         var lineasOrden = elegidos.Select((x, i) => (Id: j.Id($"{p}.l{i}"), x.Id, Cantidad: CantidadOrdenada, x.Costo)).ToList();

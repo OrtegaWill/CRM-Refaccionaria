@@ -150,7 +150,7 @@ public static class OperacionesDeTaller
             Refaccion = Elegir(0),
             Cantidad = d % 2 == 0 ? 2m : 1m,
             Rechazada = perfil == PerfilDeOrden.Parcial ? Elegir(3) : null,
-            Agotada = perfil == PerfilDeOrden.Espera ? e.Activos.FirstOrDefault(p => e.De(p.Id, e.Piso) <= 0m && e.De(p.Id, e.Bodega) <= 0m) : null,
+            Agotada = perfil == PerfilDeOrden.Espera ? e.ElegirAgotado() : null,
             Complementaria = perfil is PerfilDeOrden.Complementario or PerfilDeOrden.ComplementarioPendiente ? Elegir(5) : null,
             ManoObra = j.Id($"his.{d:D3}.tal.linea.mo"),
             LineaRefaccion = j.Id($"his.{d:D3}.tal.linea.r"),
@@ -218,6 +218,7 @@ public static class OperacionesDeTaller
 
         if (o.Agotada is { } agotada)
         {
+            e.RetenidosPorEspera.Add(agotada.Id);
             lineas.Add((j.Id(p + ".linea.agotada"), "refaccion", agotada.Id, 1m, null));
         }
 
