@@ -1,0 +1,9 @@
+[Unit]
+Description=Respaldo diario del central (@SERVICIO@)
+
+[Timer]
+OnCalendar=*-*-* @HORA@:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

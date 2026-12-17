@@ -1,0 +1,9 @@
+[Unit]
+Description=Revisión diaria del certificado del central (@SERVICIO@)
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
