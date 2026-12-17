@@ -35,6 +35,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0025_licencia:dd4c7e5cc570",
         "0026_portal_alcance:42699d6141fe",
         "0027_credencial_y_sesion_de_emergencia:9f8252ec7483",
+        "0028_acceso_de_sucursal:9168cc911db3",
     ],
     EscriturasSinIdempotencia:
     [

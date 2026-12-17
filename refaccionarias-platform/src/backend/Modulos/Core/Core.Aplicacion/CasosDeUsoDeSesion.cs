@@ -12,8 +12,11 @@ namespace Plataforma.Core.Aplicacion;
 /// </summary>
 public sealed record ComandoDeInicio(string? NombreAcceso, string? Contrasena, string? TokenDispositivo, PruebaDePosesion? Prueba = null);
 
-/// <summary>Cómo salió la verificación de la terminal: la terminal activa, o el motivo real (para el historial) y el que se le dice al cliente.</summary>
-internal sealed record VerificacionDeTerminal(DispositivoVerificado? Dispositivo, string? MotivoInterno, string? MotivoPublico);
+/// <summary>
+/// Cómo salió la verificación de la terminal: la terminal activa, o el motivo real (para el historial) y el que se le dice al cliente. <c>Conocido</c> es la PC registrada
+/// que no está activa, para atribuirle el rechazo (IT-690); nulo si no se conoce.
+/// </summary>
+internal sealed record VerificacionDeTerminal(DispositivoVerificado? Dispositivo, string? MotivoInterno, string? MotivoPublico, PcConocida? Conocido = null);
 
 internal static class VerificacionDeDispositivo
 {
@@ -40,7 +43,7 @@ internal static class VerificacionDeDispositivo
             var resultado = await verificador.VerificarAsync(prueba, cancelacion);
             return resultado.Dispositivo is { } d
                 ? new VerificacionDeTerminal(d, null, null)
-                : new VerificacionDeTerminal(null, resultado.MotivoInterno, resultado.Motivo);
+                : new VerificacionDeTerminal(null, resultado.MotivoInterno, resultado.Motivo, resultado.Conocido);
         }
 
         if (string.IsNullOrWhiteSpace(token))
@@ -54,7 +57,8 @@ internal static class VerificacionDeDispositivo
             {
                 return dispositivo.Estado == EstadoDeDispositivo.Activo
                     ? new VerificacionDeTerminal(dispositivo, null, null)
-                    : new VerificacionDeTerminal(null, MotivosDeSesion.DispositivoNoActivo, MotivosDeDispositivo.De(dispositivo.Estado));
+                    : new VerificacionDeTerminal(
+                        null, MotivosDeSesion.DispositivoNoActivo, MotivosDeDispositivo.De(dispositivo.Estado), new PcConocida(dispositivo.DispositivoId, dispositivo.SucursalId));
             }
         }
 
@@ -79,8 +83,11 @@ public sealed class IniciarSesion(
     IReloj reloj,
     IGeneradorIdentificador identificadores,
     LimitadorDeRechazos limitador,
-    IOptions<OpcionesDeSesion> opciones)
+    IOptions<OpcionesDeSesion> opciones,
+    IEventos eventos)
 {
+    private readonly AccesosDeSesion _accesos = new(eventos, sucursales);
+
     public Task<Resultado<ResultadoDeInicio>> EjecutarAsync(ComandoDeInicio comando, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(comando);
@@ -95,7 +102,10 @@ public sealed class IniciarSesion(
         var terminal = await VerificacionDeDispositivo.VerificarAsync(verificadores, posesion, comando.TokenDispositivo, comando.Prueba, ct);
         if (terminal.Dispositivo is not { } dispositivo)
         {
-            await RegistrarRechazoAsync(terminal.MotivoInterno!, null, null, null, ahora, ct);
+            // Una PC registrada que no está activa conserva su id y su sucursal en el rechazo (IT-690); la sucursal, solo si existe en esta base.
+            var conocida = terminal.Conocido;
+            var sucursalConocida = conocida is not null && await sucursales.BuscarUbicacionAsync(conocida.SucursalId, ct) is not null ? conocida.SucursalId : (Guid?)null;
+            await RegistrarRechazoAsync(terminal.MotivoInterno!, null, sucursalConocida, conocida?.DispositivoId, ahora, ct);
             return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Dispositivo, terminal.MotivoPublico));
         }
 
@@ -128,7 +138,7 @@ public sealed class IniciarSesion(
                 var fallo = usuario.RegistrarFalloDeAcceso(
                     ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion.ZonaHoraria), origen);
                 await usuarios.GuardarAsync(ct);
-                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
+                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, _accesos, ct);
             }
 
             await RegistrarRechazoAsync(MotivosDeSesion.Credenciales, usuario?.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
@@ -174,7 +184,7 @@ public sealed class IniciarSesion(
             configuracion.VidaAcceso,
             configuracion.VidaRenovacion,
             ahora);
-        await sesiones.AgregarAsync(sesion, ct);
+        await _accesos.AgregarAsync(sesiones, sesion, ahora, ct);
 
         var tokens = new TokensDeSesion(tokenAcceso, sesion.AccesoVenceEn!.Value, tokenRenovacion, sesion.RenovacionVenceEn!.Value);
         return Resultado.Correcto(ResultadoDeInicio.Aceptado(
@@ -199,7 +209,7 @@ public sealed class IniciarSesion(
         var terminal = dispositivoId?.ToString() ?? LimitadorDeRechazos.TerminalDesconocida;
         if (limitador.Permitir(terminal, ahora, configuracion.RechazosPorVentana, configuracion.VentanaDeRechazos))
         {
-            await sesiones.AgregarAsync(Sesion.Rechazar(identificadores.Nuevo(), motivo, usuarioId, sucursalId, dispositivoId, ahora), ct);
+            await _accesos.AgregarAsync(sesiones, Sesion.Rechazar(identificadores.Nuevo(), motivo, usuarioId, sucursalId, dispositivoId, ahora), ahora, ct);
         }
     }
 }
@@ -267,8 +277,11 @@ public sealed class RenovarSesion(
     IRepositorioUsuarios usuarios,
     IRepositorioSucursales sucursales,
     IReloj reloj,
-    IOptions<OpcionesDeSesion> opciones)
+    IOptions<OpcionesDeSesion> opciones,
+    IEventos eventos)
 {
+    private readonly AccesosDeSesion _accesos = new(eventos, sucursales);
+
     public Task<Resultado<ResultadoDeRenovacion>> EjecutarAsync(
         string? tokenRenovacion, string? tokenDispositivo, CancellationToken cancelacion) =>
         EjecutarAsync(tokenRenovacion, tokenDispositivo, null, cancelacion);
@@ -322,8 +335,7 @@ public sealed class RenovarSesion(
             var reutilizada = await sesiones.BuscarParaModificarPorRenovacionAnteriorAsync(resumen, ct);
             if (reutilizada is not null)
             {
-                reutilizada.Cerrar(MotivosDeSesion.RenovacionReutilizada, ahora, origen);
-                await sesiones.GuardarAsync(ct);
+                await _accesos.CerrarAsync(sesiones, reutilizada, MotivosDeSesion.RenovacionReutilizada, ahora, origen, ct);
             }
 
             return Rechazo(RechazoDeRenovacion.Sesion);
@@ -331,30 +343,26 @@ public sealed class RenovarSesion(
 
         if (sesion.DispositivoId != dispositivo.DispositivoId)
         {
-            sesion.Cerrar(MotivosDeSesion.OtroDispositivo, ahora, origen);
-            await sesiones.GuardarAsync(ct);
+            await _accesos.CerrarAsync(sesiones, sesion, MotivosDeSesion.OtroDispositivo, ahora, origen, ct);
             return Rechazo(RechazoDeRenovacion.Sesion);
         }
 
         if (!sesion.RenovacionVigente(ahora))
         {
-            sesion.Cerrar(MotivosDeSesion.RenovacionVencida, ahora, origen);
-            await sesiones.GuardarAsync(ct);
+            await _accesos.CerrarAsync(sesiones, sesion, MotivosDeSesion.RenovacionVencida, ahora, origen, ct);
             return Rechazo(RechazoDeRenovacion.Sesion);
         }
 
         var usuario = sesion.UsuarioId is { } id ? await usuarios.BuscarPorIdAsync(id, ct) : null;
         if (usuario is { Estado: EstadoDeUsuario.Activo } && usuario.ContrasenaTemporalVencida(ahora))
         {
-            sesion.Cerrar(MotivosDeSesion.ContrasenaTemporalVencida, ahora, origen);
-            await sesiones.GuardarAsync(ct);
+            await _accesos.CerrarAsync(sesiones, sesion, MotivosDeSesion.ContrasenaTemporalVencida, ahora, origen, ct);
             return Rechazo(RechazoDeRenovacion.Sesion);
         }
 
         if (usuario is not { Estado: EstadoDeUsuario.Activo })
         {
-            sesion.Cerrar(MotivosDeSesion.UsuarioNoActivo, ahora, origen);
-            await sesiones.GuardarAsync(ct);
+            await _accesos.CerrarAsync(sesiones, sesion, MotivosDeSesion.UsuarioNoActivo, ahora, origen, ct);
             return Rechazo(RechazoDeRenovacion.Sesion);
         }
 
@@ -362,8 +370,7 @@ public sealed class RenovarSesion(
         var ubicacion = sesion.SucursalId is { } sucursalId ? await sucursales.BuscarUbicacionAsync(sucursalId, ct) : null;
         if (ubicacion is not { Estado: EstadoSucursal.Activa })
         {
-            sesion.Cerrar(MotivosDeSesion.SucursalNoActiva, ahora, origen);
-            await sesiones.GuardarAsync(ct);
+            await _accesos.CerrarAsync(sesiones, sesion, MotivosDeSesion.SucursalNoActiva, ahora, origen, ct);
             return Rechazo(RechazoDeRenovacion.Sesion);
         }
 
@@ -387,8 +394,12 @@ public sealed class RenovarSesion(
 public sealed class CerrarSesion(
     IConexionOperacion operacion,
     IRepositorioSesiones sesiones,
-    IReloj reloj)
+    IRepositorioSucursales sucursales,
+    IReloj reloj,
+    IEventos eventos)
 {
+    private readonly AccesosDeSesion _accesos = new(eventos, sucursales);
+
     public Task<Resultado> EjecutarAsync(SesionActual actual, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(actual);
@@ -401,10 +412,9 @@ public sealed class CerrarSesion(
                     return Resultado.Fallo(ErroresCore.NoExiste("Sesión"));
                 }
 
-                sesion.Cerrar(MotivosDeSesion.CierreDelUsuario, reloj.Ahora, new OrigenDelCambio(actual.UsuarioId, actual.DispositivoId));
                 try
                 {
-                    await sesiones.GuardarAsync(ct);
+                    await _accesos.CerrarAsync(sesiones, sesion, MotivosDeSesion.CierreDelUsuario, reloj.Ahora, new OrigenDelCambio(actual.UsuarioId, actual.DispositivoId), ct);
                 }
                 catch (ConflictoDeVersionException)
                 {
@@ -451,8 +461,11 @@ public sealed class VerificarContrasena(
     IRepositorioSesiones sesiones,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    IOptions<OpcionesDeSesion> opciones)
+    IOptions<OpcionesDeSesion> opciones,
+    IEventos eventos)
 {
+    private readonly AccesosDeSesion _accesos = new(eventos, sucursales);
+
     public Task<Resultado<ResultadoDeVerificacion>> EjecutarAsync(SesionActual sesion, string? contrasena, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
@@ -489,7 +502,7 @@ public sealed class VerificarContrasena(
                     var ubicacion = await sucursales.BuscarUbicacionAsync(sesion.SucursalId, ct);
                     var fallo = usuario.RegistrarFalloDeAcceso(ahora, politica, ZonaDelNegocio.DiaLocal(ahora, ubicacion?.ZonaHoraria), origen);
                     await usuarios.GuardarAsync(ct);
-                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct);
+                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, _accesos, ct);
                     return Resultado.Correcto(new ResultadoDeVerificacion(false, usuario.IntentosRestantes(ahora, politica)));
                 }
                 catch (ConflictoDeVersionException)
