@@ -4,6 +4,9 @@
 # (SPEC-INS-001 §2: respaldo previo, marca de actualización en curso, volver atrás con volcado, IT-155, IT-255, DEC-214, H2).
 # Regla (DEC-265): no escribe los textos de una llave privada ni de las variables fiscales del PAC.
 # Orden: marca -> candado -> respaldo previo -> marca y centinela -> previa/ -> parámetros, entorno, migrar, arranque y verificación.
+# Límites conocidos (revisión, sin cambiar): un corte tras escribir la HUELLA nueva recupera una actualización ya completa (seguro: vuelve a la
+# anterior y se repite); tras un kill -9 queda en /tmp el TMP_MYSQL de instalar.sh con los .cnf en una carpeta 700 de root; y el criterio 10 de la
+# prueba (respaldo remoto) es débil hasta que IT-717 aporte lib/respaldo-remoto.sh.
 # Si algo falla desde la marca: volcado antes-de-volver-atras, archivos y base anteriores, y sale con 1.
 
 act_marca() { sed -n "s/^$1=//p" "$MARCA" | head -1; }
@@ -167,7 +170,7 @@ act_volver_atras() {
     act_detenido "se restauró, pero la versión anterior no responde"
   fi
   act_poner "$CARPETA/HUELLA" "$ACT_PREVIA_HUELLA" || die "No se pudo devolver la HUELLA anterior; la marca $MARCA sigue."
-  rm -f "$MARCA"
+  rm -f "$MARCA" "$ACT_HUELLA_PREVIA"
   die "${2//@BASE@/$BASE_CONSERVADA}"
 }
 
@@ -176,6 +179,7 @@ actualizar_central() {
   local rc=0 recuperar=0
   ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
   RESP="$CARPETA/respaldos"; MARCA="$CARPETA/actualizacion-en-curso"; PREVIA_DIR="$CARPETA/previa"
+  ACT_HUELLA_PREVIA="$CARPETA/actualizacion-en-curso.huella"
   RESPALDO=""; ACT_PREVIA_HUELLA=""; ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0
   # 1. La marca de una actualización cortada se mira antes que todo.
   if [ -f "$MARCA" ]; then
@@ -208,22 +212,33 @@ actualizar_central() {
     act_volver_atras recuperar "La actualización de $VERSION_INSTALADA a $(act_marca DESTINO) quedó cortada: se recuperó la versión $VERSION_INSTALADA con su base. La base que había antes de recuperar quedó en @BASE@. Vuelva a correr el instalador para actualizar."
   fi
   info "Actualizando de $VERSION_INSTALADA a $VERSION"
+  # La HUELLA anterior: la del archivo, o la guardada aparte si una corrida anterior se cortó entre el centinela y la marca (sin marca no se movió nada).
+  ACT_PREVIA_HUELLA="$(tr -d '[:space:]' < "$CARPETA/HUELLA")"
+  if [ "$ACT_PREVIA_HUELLA" = actualizacion-en-curso ]; then
+    ACT_PREVIA_HUELLA="$(tr -d '[:space:]' < "$ACT_HUELLA_PREVIA" 2> /dev/null || true)"
+    [ -n "$ACT_PREVIA_HUELLA" ] || die "HUELLA vale actualizacion-en-curso y no hay HUELLA anterior guardada. Ver LEEME, sección Recuperación."
+  fi
   # 4. Respaldo previo, con el servicio detenido (IT-155 A2: tiene todo lo recibido hasta la parada).
   systemctl stop "$UNIDAD" 2> /dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do systemctl is-active --quiet "$UNIDAD" || break; sleep 1; done
+  ! systemctl is-active --quiet "$UNIDAD" || die "No se pudo detener el servicio; no se volcó ni se cambió nada."
   RESPALDO="$RESP/$(date -u +%Y%m%d-%H%M%S)-v$VERSION_INSTALADA.sql.gz"
   if ! volcar_base "$MY_MIG" "$DUMP_MYSQL" "$BASE" "$RESPALDO"; then
     systemctl start "$UNIDAD" 2> /dev/null || true
     die "No se pudo hacer el respaldo previo; no se cambió nada."
   fi
   info "Respaldo previo: $RESPALDO"
-  # 5. Marca y centinela, antes de mover nada. VERSION nunca se mueve: sin ella instalar.sh tomaría esto por una instalación nueva.
-  ACT_PREVIA_HUELLA="$(tr -d '[:space:]' < "$CARPETA/HUELLA")"
+  # 5. Centinela y marca, antes de mover nada. VERSION nunca se mueve: sin ella instalar.sh tomaría esto por una instalación nueva.
+  # Orden (IT-716, revisión): primero la HUELLA anterior se guarda aparte, luego el centinela y al final la marca. Así no existe el estado «marca con
+  # HUELLA vieja» (repetir la misma versión entraría como «igual» sin recuperar): con el centinela y sin marca todavía no se movió nada, y repetir la
+  # versión nueva lo continúa con la HUELLA guardada; repetir la anterior sale con 3.
   rm -rf "$PREVIA_DIR"
+  act_poner "$ACT_HUELLA_PREVIA" "$ACT_PREVIA_HUELLA" || die "No se pudo guardar la HUELLA anterior; no se cambió nada."
+  act_poner "$CARPETA/HUELLA" "actualizacion-en-curso" || die "No se pudo escribir el centinela en HUELLA."
   ( umask 077; act_poner "$MARCA" "PREVIA=$VERSION_INSTALADA
 PREVIA_HUELLA=$ACT_PREVIA_HUELLA
 DESTINO=$VERSION
-RESPALDO=$RESPALDO" ) || die "No se pudo escribir la marca de actualización; no se cambió nada."
-  act_poner "$CARPETA/HUELLA" "actualizacion-en-curso" || die "No se pudo escribir el centinela en HUELLA."
+RESPALDO=$RESPALDO" ) || die "No se pudo escribir la marca de actualización; no se movió ningún archivo."
   # 6. Archivos, parámetros, entorno, migrar, arranque y verificación; en un subshell con -e, para que cualquier falla (también un die) lleve a volver atrás.
   set +e; ( set -e; act_aplicar ); rc=$?; set -e
   if [ "$rc" -ne 0 ]; then
@@ -233,7 +248,7 @@ RESPALDO=$RESPALDO" ) || die "No se pudo escribir la marca de actualización; no
   fi
   # 7. Al terminar bien: HUELLA nueva, quitar la marca y VERSION nueva, en ese orden.
   act_poner "$CARPETA/HUELLA" "$HUELLA" || die "No se pudo anotar la HUELLA nueva."
-  rm -f "$MARCA"; act_sync "$CARPETA"
+  rm -f "$MARCA" "$ACT_HUELLA_PREVIA"; act_sync "$CARPETA"
   act_poner "$CARPETA/VERSION" "$VERSION" || die "No se pudo anotar la versión nueva."
   info "Actualización a $VERSION terminada."
   conservar_previos "$RESP" "$RESPALDO" > /dev/null || aviso "No se pudieron depurar los respaldos previos de $RESP."

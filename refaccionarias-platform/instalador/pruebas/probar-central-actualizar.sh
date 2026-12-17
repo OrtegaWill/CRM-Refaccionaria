@@ -55,6 +55,10 @@ esperado="$(eval "printf '%s' \"$orig\"")"
 [ "$(act_texto_parametros)" = "$esperado" ] || falla "act_texto_parametros difiere del texto que escribe instalar.sh"
 [ "$(act_texto_parametros | head -1)" = "ROL=central" ] && [ "$(act_texto_parametros | wc -l)" -eq 12 ] || falla "act_texto_parametros: forma inesperada"
 pasa "1 los parámetros se escriben con el mismo texto que instalar.sh"
+# Estáticas (revisión ciclo 1): se verifica que el servicio se detuvo antes de volcar y que el centinela se escribe antes que la marca.
+grep -q '! systemctl is-active --quiet "\$UNIDAD" || die "No se pudo detener' "$INST/central/lib/actualizar.sh" || falla "actualizar.sh debe comprobar que el servicio se detuvo antes de volcar"
+[ "$(grep -n 'act_poner "\$CARPETA/HUELLA" "actualizacion-en-curso"' "$INST/central/lib/actualizar.sh" | head -1 | cut -d: -f1)" -lt "$(grep -n 'act_poner "\$MARCA"' "$INST/central/lib/actualizar.sh" | head -1 | cut -d: -f1)" ] || falla "actualizar.sh: el centinela debe escribirse antes que la marca"
+pasa "1 comprobaciones estáticas: parada verificada y centinela antes que la marca"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable
