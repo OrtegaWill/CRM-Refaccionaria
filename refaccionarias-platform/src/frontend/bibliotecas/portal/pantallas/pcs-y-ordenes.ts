@@ -5,11 +5,22 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { formatearFechaHora } from '@nucleo/formato/formato';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
+import { AltaDePcServicio } from '../alta-de-pc.servicio';
+import {
+  ESTADOS_DE_TOTALES,
+  MENSAJES_ALTA_DE_PC,
+  TEXTO_ORDEN_ALTA_PC,
+  TIPOS_DE_PC,
+  TIPO_ORDEN_ALTA_PC,
+  dispositivoDeLaOrden,
+  textoDelCuerpo,
+} from '../alta-de-pc.tipos';
 import { HistorialPc } from './historial-pc';
 import { Insignia, type TonoInsignia } from '@ui/insignia/insignia';
 import { AdministracionDePcsServicio } from '../administracion-de-pcs.servicio';
@@ -30,6 +41,8 @@ import {
   TIPOS_DE_ORDEN,
 } from '../portal.mensajes';
 import type { ErrorDelPortal } from '../portal.tipos';
+import { DialogoAltaPc } from './dialogo-alta-pc';
+import { DialogoCodigoPc, type AvisoDeCodigoPc, type PcDelCodigo } from './dialogo-codigo-pc';
 import { AccionesDePc, type ResultadoDeAccionDePc } from './acciones-de-pc';
 import { ESTILOS_PORTAL } from './estilos';
 
@@ -51,7 +64,16 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
  */
 @Component({
   selector: 'app-portal-pcs-y-ordenes',
-  imports: [AccionesDePc, Aviso, Boton, Esqueleto, HistorialPc, Insignia],
+  imports: [
+    AccionesDePc,
+    Aviso,
+    Boton,
+    DialogoAltaPc,
+    DialogoCodigoPc,
+    Esqueleto,
+    HistorialPc,
+    Insignia,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -97,6 +119,29 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
         vertical-align: top;
         overflow-wrap: anywhere;
       }
+      .totales {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .totales li {
+        display: flex;
+        flex-direction: column;
+        min-width: 8rem;
+        padding: var(--space-3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+      }
+      .totales strong {
+        font: var(--text-display);
+      }
+      h3 {
+        margin: 0;
+        font: var(--text-heading);
+      }
     `,
   ],
   template: `
@@ -141,6 +186,29 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
 
       <section aria-labelledby="portal-pcs">
         <h2 id="portal-pcs">PCs</h2>
+        @if (sucursal()) {
+          <app-portal-dialogo-alta-pc [sucursalId]="sucursal()" (hecho)="alCerrarCodigo($event)" />
+          <ul class="totales" aria-label="Totales de PCs" data-totales>
+            @for (t of totales(); track t.estado) {
+              <li [attr.data-total]="t.estado">
+                <strong>{{ t.cuantas }}</strong>
+                <span>{{ t.texto }}</span>
+              </li>
+            }
+          </ul>
+          @if (altas().length > 0) {
+            <h3 id="portal-por-crear">Por crear</h3>
+            <ul class="lista" aria-labelledby="portal-por-crear">
+              @for (o of altas(); track o.id) {
+                <li class="fila" data-por-crear>
+                  <span>{{ textoDelCuerpo(o.cuerpo, 'nombre') }}</span>
+                  <span>{{ tipoDePc(textoDelCuerpo(o.cuerpo, 'tipo')) }}</span>
+                  <span>Por crear: el código vence {{ fecha(o.venceEn) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        }
         @if (!sucursal()) {
           <p data-sin-sucursal>Elige una sucursal para ver sus PCs.</p>
         } @else if (cargandoPcs()) {
@@ -195,6 +263,17 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
                         >
                           Revocar
                         </button>
+                        @if (pc.estado === 'pendiente') {
+                          <button
+                            uiBoton
+                            type="button"
+                            data-otro-codigo-pc
+                            [attr.aria-label]="'Generar otro código para la PC ' + pc.nombre"
+                            (click)="otroCodigo(pc.id, pc.nombre, $event)"
+                          >
+                            Generar otro código
+                          </button>
+                        }
                         <button
                           uiBoton
                           type="button"
@@ -271,8 +350,23 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
                     <td>{{ fecha(o.creadaEn) }}</td>
                     <td>{{ fecha(o.venceEn) }}</td>
                     <td>{{ o.entregadaEn ? fecha(o.entregadaEn) : 'Sin entregar' }}</td>
-                    <td>{{ o.detalle ?? 'Sin detalle' }}</td>
+                    <td>{{ detalle(o.detalle) }}</td>
                     <td>
+                      @if (otroCodigoDe(o); as dispositivoId) {
+                        <button
+                          uiBoton
+                          type="button"
+                          data-otro-codigo-orden
+                          [attr.aria-label]="
+                            'Generar otro código para la PC ' + textoDelCuerpo(o.cuerpo, 'nombre')
+                          "
+                          (click)="
+                            otroCodigo(dispositivoId, textoDelCuerpo(o.cuerpo, 'nombre'), $event)
+                          "
+                        >
+                          Generar otro código
+                        </button>
+                      }
                       <button
                         uiBoton
                         type="button"
@@ -296,6 +390,7 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
           </div>
         }
       </section>
+      <app-portal-dialogo-codigo-pc (cerrado)="alCerrarCodigo($event)" />
     </div>
   `,
 })
@@ -304,6 +399,9 @@ export class PcsYOrdenesDelPortal {
   private readonly org = inject(OrganizacionServicio);
   private readonly administracion = inject(AdministracionDePcsServicio);
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly altaDePc = inject(AltaDePcServicio);
+  private readonly dialogoCodigo = viewChild.required(DialogoCodigoPc);
+  protected readonly textoDelCuerpo = textoDelCuerpo;
   protected readonly fecha = formatearFechaHora;
   protected readonly estados = Object.entries(ESTADOS_DE_ORDEN);
 
@@ -324,6 +422,16 @@ export class PcsYOrdenesDelPortal {
   protected readonly cargandoOrdenes = signal(true);
   protected readonly errorOrdenes = signal<string | null>(null);
 
+  /** `altaPc` pendientes de la sucursal (fila «por crear», IT-697). */
+  protected readonly altas = signal<readonly OrdenDelPortal[]>([]);
+  protected readonly totales = computed(() =>
+    Object.entries(ESTADOS_DE_TOTALES).map(([estado, texto]) => ({
+      estado,
+      texto,
+      cuantas: this.pcs().filter((p) => p.estado === estado).length,
+    })),
+  );
+
   protected readonly aviso = signal<{ tono: Tono; texto: string } | null>(null);
   protected readonly porRevocar = signal<PcDelPortal | null>(null);
   protected readonly enviando = signal(false);
@@ -332,6 +440,7 @@ export class PcsYOrdenesDelPortal {
   /** Solo la respuesta de la última lectura pedida se aplica. */
   private lecturaPcs = 0;
   private lecturaOrdenes = 0;
+  private lecturaAltas = 0;
   private focoPrevio: HTMLElement | null = null;
 
   constructor() {
@@ -363,7 +472,49 @@ export class PcsYOrdenesDelPortal {
   }
 
   protected tipoDeOrden(t: string): string {
-    return TIPOS_DE_ORDEN[t] ?? t;
+    return t === TIPO_ORDEN_ALTA_PC ? TEXTO_ORDEN_ALTA_PC : (TIPOS_DE_ORDEN[t] ?? t);
+  }
+
+  protected tipoDePc(t: string): string {
+    return TIPOS_DE_PC[t] ?? t;
+  }
+
+  /** Un rechazo de la sucursal llega como código en `detalle`: se dice con su mensaje. */
+  protected detalle(d: string | null): string {
+    return d === null ? 'Sin detalle' : (MENSAJES_ALTA_DE_PC[d] ?? d);
+  }
+
+  /** `altaPc` vencida con su PC: se ofrece «Generar otro código». */
+  protected otroCodigoDe(o: OrdenDelPortal): string | null {
+    return o.tipo === TIPO_ORDEN_ALTA_PC && o.estado === 'vencida'
+      ? dispositivoDeLaOrden(o.cuerpo)
+      : null;
+  }
+
+  /** PC pendiente o `altaPc` vencida. El código solo pasa por el diálogo del código. */
+  protected async otroCodigo(dispositivoId: string, nombre: string, evento: Event): Promise<void> {
+    if (this.enviando()) return;
+    const foco = evento.currentTarget instanceof HTMLElement ? evento.currentTarget : null;
+    const pc: PcDelCodigo = { dispositivoId, nombre, sucursalId: this.sucursal() };
+    this.enviando.set(true);
+    this.aviso.set(null);
+    const falla = await this.dialogoCodigo().generarOtro(pc, foco);
+    this.enviando.set(false);
+    if (falla) this.avisar(falla.tono, falla.texto);
+  }
+
+  /** Cerrado el código (o el alta): se avisa que queda pendiente y se relee. */
+  protected async alCerrarCodigo(a: AvisoDeCodigoPc): Promise<void> {
+    this.avisar(a.tono, a.texto);
+    await Promise.all([this.cargarPcs(true), this.cargarOrdenes(true)]);
+  }
+
+  private async cargarAltas(sucursalId: string): Promise<void> {
+    const lectura = ++this.lecturaAltas;
+    if (!sucursalId) return this.altas.set([]);
+    const r = await this.altaDePc.altasPendientes(sucursalId);
+    if (lectura !== this.lecturaAltas) return;
+    this.altas.set(r.ok ? r.valor : []);
   }
 
   private async cargarSucursales(): Promise<void> {
@@ -400,6 +551,7 @@ export class PcsYOrdenesDelPortal {
   private async cargarPcs(silencioso = false): Promise<void> {
     const lectura = ++this.lecturaPcs;
     const sucursalId = this.sucursal();
+    void this.cargarAltas(sucursalId);
     if (!sucursalId) {
       this.pcs.set([]);
       this.cajas.set(null);
