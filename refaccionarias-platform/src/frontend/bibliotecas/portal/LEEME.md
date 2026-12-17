@@ -24,6 +24,20 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                    | completa        |
 | `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar, renombrar, reactivar, asignar caja) y órdenes | completa        |
 | `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales         | completa        |
+| Ruta             | Pantalla                                                                       | Nivel           |
+| ---------------- | ------------------------------------------------------------------------------ | --------------- |
+| `entrar`         | Correo y contraseña                                                            | sin sesión      |
+| `invitacion`     | Código, nombre y contraseña; muestra una vez secreto y enlace `otpauth`        | sin sesión      |
+| `segundo-factor` | Código de la aplicación o de recuperación                                      | solo contraseña |
+| `sesiones`       | Mis sesiones: ver y cerrar las otras                                           | completa        |
+| `codigos`        | Códigos de recuperación nuevos, una vez                                        | completa        |
+| `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                       | completa        |
+| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace        | completa        |
+| `invitar`        | Invitar administrador; el código se muestra una vez                            | completa        |
+| `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)            | completa        |
+| `altas-urgentes` | Altas urgentes: lista paginada y detalle, solo lectura (IT-689)                | completa        |
+| `pcs-y-ordenes`  | PCs de una sucursal (suspender, revocar) y órdenes (filtrar, cancelar)         | completa        |
+| `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales | completa        |
 
 `guardiaDelPortal(nivel)`: con otro nivel redirige a la hermana que corresponde (con solo la contraseña nunca se ve una
 pantalla de sesión completa).
@@ -69,6 +83,12 @@ factor). Estas rutas no leen `Idempotency-Key`: no se manda.
   `{ resolucion: 'descartar', nota }`. Un 200 de reintentar con la revisión aún abierta **no** es éxito. «Descartar» se
   ofrece siempre: decide el servidor. Los nombres salen de `GET /sucursales/estado`; sin permiso, el identificador.
   El servidor corta la lista en 500.
+- Altas urgentes (IT-689; `AltasUrgentesServicio`, `Catalogo.Api/RutasDeAltasUrgentesDelPortal.cs`, solo lectura):
+  `GET /cat/altas-urgentes?empresaId&sucursalId&motivo&pagina&tamano` → `{ datos, pagina, tamano, total }` y
+  `GET /cat/altas-urgentes/{id}`. Filtro vacío no se envía; filtrar vuelve a la página 1. Paginación propia (el portal no
+  importa `aplicacion/`). `costoReferencia` solo si viene: si falta, no se pinta nada. 403 = sin permiso, nunca lista
+  vacía; 404 del detalle «Ya no existe…». Sin adoptar ni unir (no hay ruta). Detalle en panel de la misma pantalla.
+  La moneda no viene en el DTO: MXN por omisión.
 - PCs y órdenes (IT-678; `PcsYOrdenesServicio`, rutas de `Sincronizacion.Api/RutasDePcsYOrdenesDelPortal.cs`):
   `GET /sucursales/{id}/pcs`; `POST /pcs/{id}/suspender|revocar` `{}` → 202 con la orden pendiente (`{ id, sucursalId, tipo,
 estado, venceEn }`): se avisa «pendiente de que la sucursal se conecte»; `GET /ordenes?sucursalId&estado`;
@@ -85,6 +105,12 @@ estado, venceEn }`): se avisa «pendiente de que la sucursal se conecte»; `GET 
   el segundo factor. Pestañas propias, no `@ui/pesados` (la guarda del paquete inicial no lista el portal). La
   contraseña solo vive en el diálogo; el resumen nunca se pinta. Sin ruta de usuarios en el portal: el alta de otro
   usuario pide su identificador.
+- Historial de accesos de PC (IT-698; `HistorialPcServicio`, `pantallas/historial-pc.ts`, `historial-pc.tipos.ts`; ruta del
+  servidor de IT-695): `GET /pcs/{id}/historial?tamano=50[&antesDe=<siguiente>]` → `{ elementos, siguiente }`. Panel en la
+  misma pantalla (botón «Historial» por fila de PCs y órdenes), sin ruta hija; lo más reciente arriba; «Cargar más»
+  mientras `siguiente` no sea nulo. El cursor es opaco (se devuelve tal cual; la primera página no manda `antesDe`);
+  `tamano` ≤ 200. Cambiar de PC descarta lo cargado y solo vale la última lectura. 403/404 se dicen, nunca lista vacía.
+  Usuario como `usuarioId` corto (O4). Foco al panel al abrir y a la fila al cerrar.
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.
 
 ## Administración de PCs, F1 (IT-696)

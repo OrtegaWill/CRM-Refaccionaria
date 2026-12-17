@@ -1,0 +1,121 @@
+name: instalador-central
+
+# Paquete del servidor central para Linux (SPEC-INS-002 §2, §6 y IT-c; IT-714): revisa los guiones de instalador/central, prueba el
+# empaquetador, arma el paquete con el servidor real y el portal, lo pasa por gitleaks y lo entrega a los guiones probar-central-*.sh
+# (IT-715 a IT-717), que lo instalan de verdad. Linux solamente (DEC-287). Acciones fijadas por SHA, como en instalador.yml.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'refaccionarias-platform/instalador/central/**'
+      - 'refaccionarias-platform/instalador/comun/**'
+      - 'refaccionarias-platform/instalador/linux/lib/**'
+      - 'refaccionarias-platform/instalador/pruebas/probar-*central*.sh'
+      - 'refaccionarias-platform/src/backend/**'
+      - 'refaccionarias-platform/src/frontend/**'
+      - 'refaccionarias-platform/database/migrations/**'
+      - '.github/workflows/instalador-central.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'refaccionarias-platform/instalador/central/**'
+      - 'refaccionarias-platform/instalador/comun/**'
+      - 'refaccionarias-platform/instalador/linux/lib/**'
+      - 'refaccionarias-platform/instalador/pruebas/probar-*central*.sh'
+      - 'refaccionarias-platform/src/backend/**'
+      - 'refaccionarias-platform/src/frontend/**'
+      - 'refaccionarias-platform/database/migrations/**'
+      - '.github/workflows/instalador-central.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalador-central-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PLATAFORMA: refaccionarias-platform
+  INSTALADOR: refaccionarias-platform/instalador
+
+jobs:
+  paquete:
+    name: "Paquete del central: guiones, empaquetado y secretos"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      guiones: ${{ steps.lista.outputs.guiones }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bash (sintaxis y shellcheck)
+        run: |
+          mapfile -d '' guiones < <(find "$INSTALADOR/central" -name '*.sh' -print0; find "$INSTALADOR/pruebas" -name 'probar-*central*.sh' -print0)
+          [ "${#guiones[@]}" -gt 0 ] || { echo "No hay guiones del central" >&2; exit 1; }
+          for g in "${guiones[@]}"; do bash -n "$g"; done
+          shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155 "${guiones[@]}"
+      - name: Empaquetador con servidor y portal falsos (IT-714, CA-6)
+        run: timeout 300 "$INSTALADOR/pruebas/probar-empaquetar-central.sh"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.PLATAFORMA }}/src/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.PLATAFORMA }}/src/frontend/package-lock.json
+      - name: Portal
+        working-directory: ${{ env.PLATAFORMA }}/src/frontend
+        run: |
+          npm ci
+          npm run build:portal
+      - name: Empaquetar el central
+        run: |
+          mkdir -p "$RUNNER_TEMP/paquetes"
+          "$INSTALADOR/central/empaquetar-central.sh" --version "0.0.0-ci.${{ github.run_number }}" --salida "$RUNNER_TEMP/paquetes" \
+            --portal "$PLATAFORMA/src/frontend/dist/portal/browser"
+      - name: Secretos en el paquete desempacado (gitleaks fijado por digest, como secretos.yml)
+        run: |
+          mkdir "$RUNNER_TEMP/desempacado"
+          (cd "$RUNNER_TEMP/paquetes" && sha256sum -c ./*.sha256)
+          tar -xzf "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz -C "$RUNNER_TEMP/desempacado"
+          docker run --rm -v "$RUNNER_TEMP/desempacado:/paquete" \
+            zricethezav/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46 \
+            detect --no-git --source /paquete --no-banner --redact
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes/*
+          retention-days: 3
+      - name: Guiones de prueba con contenedor (probar-central-*.sh)
+        id: lista
+        run: |
+          lista="$(find "$INSTALADOR/pruebas" -maxdepth 1 -name 'probar-central-*.sh' -printf '%f\n' | LC_ALL=C sort | jq -R . | jq -sc .)"
+          [ -n "$lista" ] || lista='[]'
+          echo "guiones=$lista" >> "$GITHUB_OUTPUT"
+
+  probar:
+    name: "Central en Linux: ${{ matrix.guion }}"
+    needs: paquete
+    if: ${{ needs.paquete.outputs.guiones != '[]' && needs.paquete.outputs.guiones != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        guion: ${{ fromJSON(needs.paquete.outputs.guiones) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes
+      - name: ${{ matrix.guion }}
+        env:
+          GUION: ${{ matrix.guion }}
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
+          sudo env PLATAFORMA_VM_DESECHABLE=1 timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"

@@ -56,10 +56,17 @@ Con `cat` deshabilitado responden solo 17 `GET` marcados `.LecturaHistorica()`: 
 Código repetido (`cat/0005`): solo un alta «por revisar» que choca se guarda con `revision_motivo = 'codigo_repetido'` (columnas `codigo_unico` y `valor_unico`, nulas en esas filas). Es la cola de la oficina; mientras exista, `ExportarAsync` falla (422 `syn.version.no_publicable`). Trampa para adoptar o unir: quitar la marca exige que el código deje de repetirse (también el de la pieza unida, o la sucursal rechazaría la versión). Pruebas: `AplicacionDeCatalogoEnElCentralPruebas`.
 
 ## Adoptar y unir en el central (IT-549, SPEC-CAT-003 §6 paso 2, CP-10)
-`RevisarAltasUrgentes` (`AdoptarAsync`, `UnirAsync`; sin rutas: llegan con el portal, que traduce `SesionDelPortal` a `SesionDeRevision` y exige `syn.revision.resolver`). Solo sobre `por_revisar` (si no, `cat.concepto.transicion_invalida`). Sin eventos (llega por versión), con bitácora `adoptar`/`unir` y `revisado_por`/`revisado_en`.
+`RevisarAltasUrgentes` (`AdoptarAsync`, `UnirAsync`; sin rutas todavía (la lectura ya está en el portal, IT-687), que traduce `SesionDelPortal` a `SesionDeRevision` y exige `syn.revision.resolver`). Solo sobre `por_revisar` (si no, `cat.concepto.transicion_invalida`). Sin eventos (llega por versión), con bitácora `adoptar`/`unir` y `revisado_por`/`revisado_en`.
 - Adoptar: código, nombre, categoría o precio (precio nuevo, el anterior se cierra; bajo el costo se rechaza: el portal aún no autoriza). Código interno de otro: 409 `cat.concepto.codigo_repetido`; código de barras de otro: 409 `cat.codigo.repetido` (se une).
 - Unir: `sustituido` y `unido`, sustituto `activo`. Si su código choca se le pone el dado o un sufijo `~…`, y se le quitan los códigos de barras que ya son de otro. No toca ventas ni existencia.
 - Ambos limpian `revision_motivo` de quien deja de chocar. La activación suelta primero los códigos que cambian (código temporal), para que otro concepto los tome en la misma versión. Pruebas: `RevisionDeAltasUrgentesPruebas`.
+
+## Bandeja de altas urgentes en el portal (IT-687, SPEC-SYN-003 §6 y §7.3)
+`RutasDeAltasUrgentesDelPortal` (solo central; el anfitrión aplica `ConSesionDePortal()` al grupo): `GET /api/v1/portal/cat/altas-urgentes?empresaId&sucursalId&motivo&pagina&tamano` y `GET …/{id}`, con `syn.revision.resolver` (texto: CAT no referencia a SYN; D1).
+- Alcance: cada sucursal de `SucursalesPermitidas` por `IPermisosDelPortal.EnSucursalAsync`; un alta se ve por su `alta_sucursal_id` (D2). `empresaId`/`sucursalId` solo filtran: fuera del alcance, 404 `core.no_existe`; visible sin el permiso, 403. El permiso exige alcance de empresa: un rol de sucursal recibe 403.
+- `RevisarAltasUrgentes.ListarAsync` (solo `por_revisar`, orden `creado_en, id`, paginada) y `UnaAsync` (cualquier estado de revisión, para ver lo adoptado o unido; un concepto normal no existe aquí). Toda consulta filtra por el par empresa y sucursal de alta.
+- Cada alta: categoría, precio abierto (el primero por inicio), `nota` (motivo de ese precio), `revisionMotivo` (`codigo_repetido` del concepto o de alguno de sus códigos), `chocaCon` (`por`: `codigo` o `codigoBarras`). `motivo` solo admite `codigo_repetido` (otro: 422). `costoReferencia` se omite sin `cat.costo.consultar` en la sucursal del alta.
+- Adoptar y unir por el portal: siguiente ficha. Pruebas: `AltasUrgentesEnElPortalPruebas` y los casos de `PortalAlcancePruebas`.
 
 ## Sección de versión «empresa» (IT-518, SPEC-SYN-002 §8.5)
 `Catalogo.Aplicacion/Sincronizacion`: `SeccionDeVersionDeCatalogo` (`ISeccionDeVersion`, registrada en `CatalogoModulo`, después de CORE) y `CapturaDeCatalogo` (formato).

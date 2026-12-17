@@ -43,8 +43,20 @@ public sealed class DatosDeLaDemo
 
     public string[] ListaDeTerceros(string ruta) => [.. Nodo(Terceros, ruta).EnumerateArray().Select(e => e.GetString()!)];
 
-    /// <summary>El nombre de la persona de un usuario (<c>personal.&lt;acceso&gt;</c>).</summary>
-    public string Persona(string acceso) => Textos.GetProperty("personal").GetProperty(acceso).GetString()!;
+    /// <summary>El nombre de la persona de un usuario (<c>personal.&lt;clave&gt;.nombre</c>; la clave interna es <c>demo.*</c>).</summary>
+    public string Persona(string clave) => Textos.GetProperty("personal").GetProperty(clave).GetProperty("nombre").GetString()!;
+
+    /// <summary>
+    /// IT-718 (D1): el nombre de acceso real (inicial y primer apellido) de una clave interna <c>demo.*</c>. Las claves viven en el código del historial y
+    /// nunca llegan a la base: toda llamada a la API y toda búsqueda de usuario pasa por aquí.
+    /// </summary>
+    public string Acceso(string clave) => Textos.GetProperty("personal").GetProperty(clave).GetProperty("acceso").GetString()!;
+
+    /// <summary>IT-718 (D1): el personal de <c>textos.json</c>, en su orden.</summary>
+    public IReadOnlyList<(string Clave, string Acceso, string Nombre, string Rol, bool Desactivado)> Personal() =>
+    [
+        .. Textos.GetProperty("personal").EnumerateObject().Select(p => (p.Name, p.Value.GetProperty("acceso").GetString()!, p.Value.GetProperty("nombre").GetString()!, p.Value.GetProperty("rol").GetString()!, p.Value.GetProperty("desactivado").GetBoolean())),
+    ];
 
     /// <summary>Dos descripciones de motivo para un tipo declarado por los módulos: por palabra clave del tipo, o las de omisión.</summary>
     public string[] MotivosDe(string tipo)

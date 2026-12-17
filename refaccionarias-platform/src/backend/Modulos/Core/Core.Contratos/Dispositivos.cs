@@ -72,15 +72,19 @@ public interface IVerificadorDispositivo
 /// <summary>Lo que la terminal envía en <c>dispositivo</c> al iniciar o renovar la sesión: su id, el desafío y la firma (SPEC-SYN-001 §5).</summary>
 public sealed record PruebaDePosesion(string? Id, string? Desafio, string? Firma);
 
+/// <summary>Una PC registrada que no se autorizó: su id y su sucursal, para que el rechazo quede atribuido a ella en el historial (IT-690).</summary>
+public sealed record PcConocida(Guid DispositivoId, Guid SucursalId);
+
 /// <summary>
 /// Resultado de verificar una prueba de posesión. <see cref="Dispositivo"/> viene solo si la firma es válida y la terminal está activa.
-/// <see cref="Motivo"/> viene cuando la terminal está registrada y no se autoriza; nulo si no se conoce.
+/// <see cref="Motivo"/> viene cuando la terminal está registrada y no se autoriza; nulo si no se conoce. <see cref="Conocido"/> viene cuando la PC existe y no está
+/// activa (IT-690); una PC desconocida lo deja nulo.
 /// </summary>
-public sealed record ResultadoDePosesion(DispositivoVerificado? Dispositivo, string? Motivo, string MotivoInterno)
+public sealed record ResultadoDePosesion(DispositivoVerificado? Dispositivo, string? Motivo, string MotivoInterno, PcConocida? Conocido = null)
 {
     public static ResultadoDePosesion Correcto(DispositivoVerificado dispositivo) => new(dispositivo, null, "ok");
 
-    public static ResultadoDePosesion Rechazado(string? motivo, string motivoInterno) => new(null, motivo, motivoInterno);
+    public static ResultadoDePosesion Rechazado(string? motivo, string motivoInterno, PcConocida? conocido = null) => new(null, motivo, motivoInterno, conocido);
 }
 
 /// <summary>

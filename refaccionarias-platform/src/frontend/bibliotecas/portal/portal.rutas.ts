@@ -69,6 +69,13 @@ export const rutasDelPortal: Routes = [
         title: 'Sucursales',
       },
       {
+        path: 'politica-de-precios',
+        loadComponent: () =>
+          import('./pantallas/politica-de-precios').then((m) => m.PoliticaDePreciosDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Política de precios',
+      },
+      {
         path: 'estado',
         loadComponent: () =>
           import('./pantallas/estado-de-sucursales').then((m) => m.EstadoDeSucursalesDelPortal),
@@ -82,6 +89,13 @@ export const rutasDelPortal: Routes = [
         title: 'Cola de revisión',
       },
       {
+        path: 'altas-urgentes',
+        loadComponent: () =>
+          import('./pantallas/altas-urgentes').then((m) => m.AltasUrgentesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Altas urgentes',
+      },
+      {
         path: 'pcs-y-ordenes',
         loadComponent: () =>
           import('./pantallas/pcs-y-ordenes').then((m) => m.PcsYOrdenesDelPortal),
@@ -93,6 +107,12 @@ export const rutasDelPortal: Routes = [
         loadComponent: () => import('./pantallas/emergencia').then((m) => m.EmergenciaDelPortal),
         canActivate: [guardiaDelPortal('completa')],
         title: 'Emergencia',
+      },
+      {
+        path: 'versiones',
+        loadComponent: () => import('./pantallas/versiones').then((m) => m.VersionesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Versiones',
       },
       {
         path: 'invitar',

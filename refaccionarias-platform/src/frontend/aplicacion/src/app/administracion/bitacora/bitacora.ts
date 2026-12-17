@@ -29,6 +29,8 @@ import { DIAS_MAXIMOS_DE_BITACORA, aTextoDeFecha, validarRango } from './rango';
 
 /** Rango con el que abre la pantalla: los últimos 7 días. */
 const DIAS_INICIALES = 7;
+/** El servidor exige un GUID en `usuarioId` (un nombre da 400): se valida antes de consultar (IT-721). */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1): consulta con un rango de fechas obligatorio de 31
@@ -69,7 +71,11 @@ const DIAS_INICIALES = 7;
               (input)="hasta.set(valorDe($event))"
             />
           </div>
-          <ui-campo etiqueta="Usuario (identificador)" [(valor)]="usuarioId" />
+          <ui-campo
+            etiqueta="Usuario (identificador)"
+            [(valor)]="usuarioId"
+            [error]="errorUsuario()"
+          />
           <ui-campo etiqueta="Entidad" [(valor)]="entidad" />
           <ui-campo etiqueta="Acción" [(valor)]="accion" />
           <button uiBoton type="submit" variante="primario" [disabled]="cargando()">
@@ -151,6 +157,7 @@ export class Bitacora {
   protected readonly entidad = signal('');
   protected readonly accion = signal('');
   protected readonly errorRango = signal<string | null>(null);
+  protected readonly errorUsuario = signal<string | null>(null);
 
   protected readonly datos = signal<readonly RegistroDeBitacora[]>([]);
   protected readonly cargando = signal(false);
@@ -210,10 +217,16 @@ export class Bitacora {
       return;
     }
     this.errorRango.set(null);
+    const usuario = this.usuarioId().trim();
+    if (usuario && !GUID.test(usuario)) {
+      this.errorUsuario.set('Escribe el identificador completo del usuario');
+      return;
+    }
+    this.errorUsuario.set(null);
     this.vigente = {
       desde: v.rango.desde,
       hasta: v.rango.hasta,
-      usuarioId: this.usuarioId().trim(),
+      usuarioId: usuario,
       entidad: this.entidad().trim(),
       accion: this.accion().trim(),
     };

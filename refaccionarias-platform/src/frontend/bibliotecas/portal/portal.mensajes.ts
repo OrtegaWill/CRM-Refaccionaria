@@ -205,3 +205,19 @@ export const MENSAJE_NOMBRE = 'Escribe tu nombre (200 caracteres como máximo).'
 /** Texto de la espera con los segundos que dijo `Retry-After`. */
 export const mensajeDeEspera = (segundos: number) =>
   `Demasiados intentos. Podrás intentar de nuevo en ${segundos} s.`;
+
+/**
+ * Altas urgentes (IT-689; `RutasDeAltasUrgentesDelPortal`): motivo y estados de revisión, copiados a propósito (L4).
+ * El único motivo de filtro es `codigo_repetido`.
+ */
+export const MOTIVOS_DE_ALTA_URGENTE: Readonly<Record<string, string>> = {
+  codigo_repetido: 'Código repetido',
+};
+
+export const ESTADOS_DE_ALTA_URGENTE: Readonly<Record<string, string>> = {
+  por_revisar: 'Por revisar',
+  adoptado: 'Adoptada',
+  unido: 'Unida',
+};
+
+export const MENSAJE_ALTA_NO_EXISTE = 'Ya no existe o no está a su alcance.';

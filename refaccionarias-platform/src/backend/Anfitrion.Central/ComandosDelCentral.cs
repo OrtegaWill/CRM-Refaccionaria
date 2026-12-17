@@ -1,5 +1,12 @@
+using System.Globalization;
 using Microsoft.Extensions.Options;
+using MySqlConnector;
+using Plataforma.Compartido.Migraciones;
+using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Portal;
+using Plataforma.Core.Dominio;
+using Plataforma.Core.Dominio.Portal;
+using Plataforma.Sincronizacion.Aplicacion;
 
 namespace Plataforma.Anfitrion.Central;
 
@@ -8,16 +15,28 @@ namespace Plataforma.Anfitrion.Central;
 /// para la primera cuenta del portal; el código se muestra una sola vez y solo se guarda su resumen. La organización debe existir (el operador vive en ella).
 /// <c>invitar-administrador --correo C (--organizacion ID | --nombre N)</c> (IT-614, D1) emite la invitación del primer administrador de una organización;
 /// con <c>--nombre</c> crea la organización si no hay otra con ese nombre.
+/// IT-713 (SPEC-INS-002): <c>crear-operador --correo C --organizacion-nombre N</c> crea la organización si no hay otra con ese nombre; <c>migrar</c> migra con la
+/// cuenta de migrar y concede a la de la aplicación; <c>registrar-respaldo --resultado correcto|fallido [--instantanea ARCHIVO]</c> avanza <c>purgable_hasta</c>.
 /// </summary>
 public static class ComandosDelCentral
 {
     public const string ComandoCrearOperador = "crear-operador";
     public const string ComandoInvitarAdministrador = "invitar-administrador";
+    public const string ComandoMigrar = "migrar";
+    public const string ComandoRegistrarRespaldo = "registrar-respaldo";
+
+    /// <summary>La cuenta de migrar (la misma clave que la sucursal, <c>CuentasDeBaseDeDatos.CadenaMigrar</c>; el central no referencia la sucursal).</summary>
+    public const string CadenaMigrar = "Plataforma:BaseDatos:CadenaConexionMigrar";
+
+    /// <summary>La cuenta de la aplicación, a la que se conceden privilegios cuando la cadena principal ya es la de migrar (la pone el comando <c>migrar</c>).</summary>
+    public const string CadenaOperar = "Plataforma:BaseDatos:CadenaConexionOperar";
+
     public const int Correcto = 0;
     public const int Fallido = 1;
     public const int UsoIncorrecto = 2;
 
-    public static bool EsComando(string[] args) => args is { Length: > 0 } && args[0] is ComandoCrearOperador or ComandoInvitarAdministrador;
+    public static bool EsComando(string[] args) =>
+        args is { Length: > 0 } && args[0] is ComandoCrearOperador or ComandoInvitarAdministrador or ComandoMigrar or ComandoRegistrarRespaldo;
 
     public static async Task<int> EjecutarAsync(
         string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default)
@@ -25,6 +44,16 @@ public static class ComandosDelCentral
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(salida);
         ArgumentNullException.ThrowIfNull(errores);
+        if (EsComando(args) && args[0] == ComandoMigrar)
+        {
+            return await MigrarAsync(args, errores, salida, configurar, cancelacion);
+        }
+
+        if (EsComando(args) && args[0] == ComandoRegistrarRespaldo)
+        {
+            return await RegistrarRespaldoAsync(args, salida, errores, configurar, cancelacion);
+        }
+
         string? correo = null;
         Guid? organizacion = null;
         string? nombre = null;
@@ -41,6 +70,7 @@ public static class ComandosDelCentral
                     organizacion = id;
                     break;
                 case "--nombre" when administrador:
+                case "--organizacion-nombre" when !administrador:
                     nombre = args[i + 1];
                     break;
                 default:
@@ -53,7 +83,7 @@ public static class ComandosDelCentral
         {
             await errores.WriteLineAsync(administrador
                 ? "Uso: " + ComandoInvitarAdministrador + " --correo <correo> (--organizacion <id> | --nombre <nombre>)"
-                : "Uso: " + ComandoCrearOperador + " --correo <correo> --organizacion <id>");
+                : "Uso: " + ComandoCrearOperador + " --correo <correo> (--organizacion <id> | --organizacion-nombre <nombre>)");
             return UsoIncorrecto;
         }
 
@@ -73,14 +103,39 @@ public static class ComandosDelCentral
             return Fallido;
         }
 
-        foreach (var migraciones in aplicacion.Services.GetServices<IHostedService>().OfType<MigracionesDelCentral>())
+        if (await MigrarOVerificarAsync(aplicacion, errores, cancelacion) is { } falla)
         {
-            await migraciones.StartAsync(cancelacion);
+            return falla;
         }
 
         await using var alcance = aplicacion.Services.CreateAsyncScope();
         Plataforma.Compartido.Resultado<InvitacionEmitida> resultado;
-        if (!administrador)
+        if (!administrador && nombre is not null)
+        {
+            // El correo se valida antes de crear nada: una organización sin operador no se deja a medias por un correo malo.
+            if (!CuentaDelPortal.TieneForma(CuentaDelPortal.Normalizar(correo)))
+            {
+                await errores.WriteLineAsync("Correo no válido.");
+                return Fallido;
+            }
+
+            if (await alcance.ServiceProvider.GetRequiredService<IRepositorioOrganizaciones>().ExisteNombreAsync(nombre.Trim(), cancelacion))
+            {
+                await errores.WriteLineAsync("Ya existe una organización con ese nombre: use --organizacion <id>.");
+                return Fallido;
+            }
+
+            var creada = await alcance.ServiceProvider.GetRequiredService<RegistrarOrganizacion>().EjecutarAsync(nombre, OrigenDelCambio.Anonimo, cancelacion);
+            if (!creada.EsCorrecto)
+            {
+                await errores.WriteLineAsync(creada.Error!.Codigo + ": " + creada.Error.Mensaje);
+                return Fallido;
+            }
+
+            await salida.WriteLineAsync("Organización creada: " + creada.Valor.Id);
+            resultado = await alcance.ServiceProvider.GetRequiredService<CrearOperador>().EjecutarAsync(correo, creada.Valor.Id, cancelacion);
+        }
+        else if (!administrador)
         {
             resultado = await alcance.ServiceProvider.GetRequiredService<CrearOperador>().EjecutarAsync(correo, organizacion!.Value, cancelacion);
         }
@@ -108,5 +163,161 @@ public static class ComandosDelCentral
         await salida.WriteLineAsync("Invitación de un solo uso (se muestra una vez): " + resultado.Valor.Codigo);
         await salida.WriteLineAsync("Vence: " + resultado.Valor.VenceEn.ToString("u", System.Globalization.CultureInfo.InvariantCulture));
         return Correcto;
+    }
+
+    /// <summary>
+    /// Arranca las migraciones del central (lo configurado: aplicar o solo verificar) y traduce sus fallas a un mensaje sin cadenas de conexión.
+    /// Devuelve el código de salida si falló, o nulo.
+    /// </summary>
+    private static async Task<int?> MigrarOVerificarAsync(WebApplication aplicacion, TextWriter errores, CancellationToken cancelacion)
+    {
+        try
+        {
+            foreach (var migraciones in aplicacion.Services.GetServices<IHostedService>().OfType<MigracionesDelCentral>())
+            {
+                await migraciones.StartAsync(cancelacion);
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (ex is MigracionInvalidaException or MigracionModificadaException or InvalidOperationException or MySqlException)
+        {
+            await errores.WriteLineAsync("Las migraciones del central fallaron: " + MensajeSeguro(ex));
+            return Fallido;
+        }
+    }
+
+    /// <summary>Nunca deja pasar una cadena de conexión: un mensaje que la mencione se reemplaza por uno genérico.</summary>
+    private static string MensajeSeguro(Exception ex)
+    {
+        var mensaje = ex is MySqlException m ? $"la base rechazó la operación (código {(int)m.ErrorCode})." : ex.Message;
+        return mensaje.Contains("Password", StringComparison.OrdinalIgnoreCase) || mensaje.Contains("Pwd=", StringComparison.OrdinalIgnoreCase)
+            || mensaje.Contains("Server=", StringComparison.OrdinalIgnoreCase)
+            ? "revise la configuración de la base."
+            : mensaje;
+    }
+
+    /// <summary><c>migrar</c> (SPEC-INS-002 §3): sin opciones; aplica lo pendiente con la cuenta de migrar y concede a la de la aplicación.</summary>
+    private static async Task<int> MigrarAsync(string[] args, TextWriter errores, TextWriter salida, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
+    {
+        if (args.Length != 1)
+        {
+            await errores.WriteLineAsync("Uso: " + ComandoMigrar + " (sin opciones)");
+            return UsoIncorrecto;
+        }
+
+        var constructor = WebApplication.CreateBuilder();
+        constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
+        configurar?.Invoke(constructor);
+        // El comando existe para migrar: aplica lo pendiente aunque el servicio esté configurado para solo verificar, y solo él.
+        constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
+        var migrar = constructor.Configuration[CadenaMigrar];
+        if (!string.IsNullOrWhiteSpace(migrar))
+        {
+            constructor.Configuration[CadenaOperar] = constructor.Configuration[Plataforma.Compartido.Configuracion.ClavesConfiguracion.CadenaConexion];
+            constructor.Configuration[Plataforma.Compartido.Configuracion.ClavesConfiguracion.CadenaConexion] = migrar;
+        }
+
+        await using var aplicacion = AnfitrionCentral.Construir(constructor);
+        if (await MigrarOVerificarAsync(aplicacion, errores, cancelacion) is { } falla)
+        {
+            return falla;
+        }
+
+        await salida.WriteLineAsync("Migraciones al día.");
+        return Correcto;
+    }
+
+    /// <summary><c>registrar-respaldo</c> (SPEC-INS-002 §2.1): con un respaldo verificado avanza <c>purgable_hasta</c>; con uno fallido no avanza nada.</summary>
+    private static async Task<int> RegistrarRespaldoAsync(string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
+    {
+        const string Uso = "Uso: " + ComandoRegistrarRespaldo + " --resultado correcto|fallido [--instantanea <archivo>]";
+        string? resultado = null;
+        string? archivo = null;
+        var valido = args.Length % 2 == 1;
+        for (var i = 1; valido && i < args.Length; i += 2)
+        {
+            switch (args[i])
+            {
+                case "--resultado" when args[i + 1] is "correcto" or "fallido":
+                    resultado = args[i + 1];
+                    break;
+                case "--instantanea":
+                    archivo = args[i + 1];
+                    break;
+                default:
+                    valido = false;
+                    break;
+            }
+        }
+
+        if (!valido || resultado is null || (resultado == "correcto" && string.IsNullOrWhiteSpace(archivo)))
+        {
+            await errores.WriteLineAsync(Uso);
+            return UsoIncorrecto;
+        }
+
+        if (resultado == "fallido")
+        {
+            await salida.WriteLineAsync("Respaldo fallido: no se avanzó nada.");
+            return Correcto;
+        }
+
+        // Se valida todo antes de escribir: una línea mala no deja nada a medias.
+        var lineas = new List<LineaDeRespaldo>();
+        string[] texto;
+        try
+        {
+            texto = await File.ReadAllLinesAsync(archivo!, cancelacion);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await errores.WriteLineAsync("No se pudo leer la instantánea.");
+            return UsoIncorrecto;
+        }
+
+        for (var n = 0; n < texto.Length; n++)
+        {
+            if (string.IsNullOrWhiteSpace(texto[n]))
+            {
+                continue;
+            }
+
+            if (LineaDeInstantanea(texto[n]) is not { } linea)
+            {
+                await errores.WriteLineAsync($"Línea {n + 1} de la instantánea no válida: se espera SUCURSAL(32 hexadecimales)<TAB>época<TAB>recibido_hasta.");
+                return UsoIncorrecto;
+            }
+
+            lineas.Add(linea);
+        }
+
+        var constructor = WebApplication.CreateBuilder();
+        constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
+        configurar?.Invoke(constructor);
+        await using var aplicacion = AnfitrionCentral.Construir(constructor);
+        try
+        {
+            await using var alcance = aplicacion.Services.CreateAsyncScope();
+            var caso = ActivatorUtilities.CreateInstance<RegistrarRespaldoDelCentral>(alcance.ServiceProvider);
+            var resumen = await caso.EjecutarAsync(lineas, cancelacion);
+            await salida.WriteLineAsync($"Respaldo registrado: {resumen.Avanzaron} sucursales avanzaron, {resumen.SinCambio} sin cambio.");
+            return Correcto;
+        }
+        catch (Exception ex) when (ex is MySqlException or InvalidOperationException)
+        {
+            await errores.WriteLineAsync("No se pudo registrar el respaldo: " + MensajeSeguro(ex));
+            return Fallido;
+        }
+    }
+
+    private static LineaDeRespaldo? LineaDeInstantanea(string linea)
+    {
+        var partes = linea.TrimEnd('\r').Split('\t');
+        return partes.Length == 3 && partes[0].Length == 32 && partes[0].All(char.IsAsciiHexDigit)
+            && int.TryParse(partes[1], NumberStyles.None, CultureInfo.InvariantCulture, out var epoca) && epoca >= 1
+            && long.TryParse(partes[2], NumberStyles.None, CultureInfo.InvariantCulture, out var recibido)
+            ? new LineaDeRespaldo(partes[0], epoca, recibido)
+            : null;
     }
 }

@@ -70,6 +70,14 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a
+                routerLink="politica-de-precios"
+                routerLinkActive="activo"
+                ariaCurrentWhenActive="page"
+                >Política de precios</a
+              >
+            </li>
+            <li>
               <a routerLink="estado" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >Estado de las sucursales</a
               >
@@ -80,6 +88,11 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a routerLink="altas-urgentes" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Altas urgentes</a
+              >
+            </li>
+            <li>
               <a routerLink="pcs-y-ordenes" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >PCs y órdenes</a
               >
@@ -87,6 +100,11 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
             <li>
               <a routerLink="emergencia" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >Emergencia</a
+              >
+            </li>
+            <li>
+              <a routerLink="versiones" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Versiones</a
               >
             </li>
             <li>
