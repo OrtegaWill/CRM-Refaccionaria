@@ -390,8 +390,10 @@ elif [ -f "$LLAVE_ENLACE_VIEJA" ]; then
     rm -f "$LLAVE_ENLACE_VIEJA"
     info "La llave del enlace con el central pasó de $LLAVE_ENLACE_VIEJA a $ARCHIVO_LLAVE_ENLACE."
   else
-    mv -f "$LLAVE_ENLACE_VIEJA" "$SEC/enlace-central.key.vieja" && chmod 600 "$SEC/enlace-central.key.vieja"
-    info "Ya había una llave del enlace en $ARCHIVO_LLAVE_ENLACE: se conserva esa. La de la ruta vieja se guardó en $SEC/enlace-central.key.vieja (no se borró)."
+    # Carpeta de root que respaldo.sh no copia (solo copia secretos, pki, configuracion y archivos): la llave vieja no debe entrar al respaldo.
+    install -d -m 700 -o root -g root "$CARPETA/enlace-previo"
+    mv -f "$LLAVE_ENLACE_VIEJA" "$CARPETA/enlace-previo/enlace-central.key.vieja" && chown root:root "$CARPETA/enlace-previo/enlace-central.key.vieja" && chmod 600 "$CARPETA/enlace-previo/enlace-central.key.vieja"
+    info "Ya había una llave del enlace en $ARCHIVO_LLAVE_ENLACE: se conserva esa. La de la ruta vieja se guardó en $CARPETA/enlace-previo/enlace-central.key.vieja (no se borró)."
   fi
 fi
 

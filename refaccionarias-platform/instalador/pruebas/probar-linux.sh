@@ -407,9 +407,11 @@ for plantado in "$ENLACE_LLAVE.nuevo" "$ENLACE_LLAVE"; do
   mv -f "$CARPETA/servidor/datos/enlace-central.key" "$T/vieja.key" 2> /dev/null || printf 'llave-de-prueba' > "$T/vieja.key"
   cp "$T/vieja.key" "$CARPETA/servidor/datos/enlace-central.key"
   instalar "$T/v5/p" > "$T/salida-plantado.txt" 2>&1 || true
+  if [ "$plantado" = "$ENLACE_LLAVE.nuevo" ]; then grep -q 'No se pudo mover la llave' "$T/salida-plantado.txt" || falla "IT-725 seguridad: con el temporal plantado la instalación debía llegar a la migración y negarse"
+  else [ -f "$CARPETA/enlace-previo/enlace-central.key.vieja" ] || falla "IT-725 seguridad: con el destino plantado la llave vieja debía guardarse en enlace-previo/"; fi
   [ "$(sha256sum "$CANARIO" | cut -d' ' -f1) $(stat -c '%a %U' "$CANARIO")" = "$CANARIO_ANTES" ] || falla "IT-725 seguridad: un enlace plantado en $plantado cambió el archivo canario (contenido, modo o dueño)"
 done
-rm -f "$ENLACE_LLAVE" "$ENLACE_LLAVE.nuevo" "$CARPETA/servidor/datos/enlace-central.key" "$SEC/enlace-central.key.vieja" 2> /dev/null || true
+rm -f "$ENLACE_LLAVE" "$ENLACE_LLAVE.nuevo" "$CARPETA/servidor/datos/enlace-central.key" "$CARPETA/enlace-previo/enlace-central.key.vieja" 2> /dev/null || true
 pasa "IT-725 seguridad: con enlaces plantados en enlace/ (temporal y destino) hacia un canario, el instalador no los sigue"
 
 echo "== Actualización cortada a medias (IT-155, A1)"

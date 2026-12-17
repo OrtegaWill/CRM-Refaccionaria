@@ -362,7 +362,11 @@ try {
     Afirmar (-not $enlaceLlave.StartsWith((Join-Path $Carpeta 'servidor') + '\')) 'A-3: la llave del enlace queda fuera de servidor'
     $quienesEnlace = @((Get-Acl (Join-Path $Carpeta 'enlace')).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
     Afirmar (($quienesEnlace -join ',') -eq 'S-1-5-18,S-1-5-19,S-1-5-32-544') "A-3: la carpeta de la llave del enlace solo la abren SYSTEM, Administradores y la cuenta del servicio ($($quienesEnlace -join ','))"
+    $reglasEnlace = @((Get-Acl (Join-Path $Carpeta 'enlace')).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -eq 'S-1-5-19' -and $_.AccessControlType -eq 'Allow' })
+    Afirmar ($reglasEnlace.Count -gt 0 -and -not ($reglasEnlace | Where-Object { $_.FileSystemRights -band ([Security.AccessControl.FileSystemRights]::WriteData -bor [Security.AccessControl.FileSystemRights]::CreateFiles -bor [Security.AccessControl.FileSystemRights]::Delete -bor [Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor [Security.AccessControl.FileSystemRights]::AppendData) })) 'IT-725: LocalService no tiene escritura ni borrado en la carpeta de la llave del enlace (solo lectura)'
     [IO.File]::WriteAllText($enlaceLlave, 'llave-de-prueba')
+    $reglasLlave = @((Get-Acl $enlaceLlave).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -eq 'S-1-5-19' -and ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::ReadData) })
+    Afirmar ($reglasLlave.Count -gt 0) 'IT-725: LocalService puede leer la llave del enlace (la hereda de la carpeta)'
     $huellaEnlace = (Get-FileHash $enlaceLlave -Algorithm SHA256).Hash
 
     Write-Host '== Dos cuentas de base de datos (IT-055)'
