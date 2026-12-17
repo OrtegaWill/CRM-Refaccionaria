@@ -37,7 +37,9 @@ public sealed class InmutabilidadDeMovimientosPruebas
     private static readonly (string Archivo, string Tabla)[] Declaraciones =
     [
         ("Modulos/Core/Core.Contratos/TablasDeCore.cs", "core_bitacora"),
+        ("Modulos/Core/Core.Contratos/TablasDeCore.cs", "core_acceso_de_sucursal"),
         ("Modulos/Inventarios/Inventarios.Contratos/TablasDeInventarios.cs", "inv_movimiento"),
+        ("Modulos/Sincronizacion/Sincronizacion.Contratos/TablasDeSincronizacion.cs", "syn_pc_rechazo_recibido"),
     ];
 
     private static IReadOnlyList<string> Codigo(string tabla)
@@ -63,6 +65,8 @@ public sealed class InmutabilidadDeMovimientosPruebas
     [Theory]
     [InlineData("inv_movimiento")]
     [InlineData("core_bitacora")]
+    [InlineData("core_acceso_de_sucursal")]
+    [InlineData("syn_pc_rechazo_recibido")]
     public void BR_INV_001_el_codigo_real_solo_lee_o_inserta_en_las_tablas_de_solo_insercion(string tabla)
     {
         var violaciones = Codigo(tabla);
@@ -72,6 +76,8 @@ public sealed class InmutabilidadDeMovimientosPruebas
     [Theory]
     [InlineData("inv_movimiento")]
     [InlineData("core_bitacora")]
+    [InlineData("core_acceso_de_sucursal")]
+    [InlineData("syn_pc_rechazo_recibido")]
     public void BR_INV_001_la_declaracion_de_privilegios_deja_la_tabla_de_solo_insercion_y_sin_sentencias(string tabla)
     {
         var (archivo, _) = Declaraciones.Single(d => d.Tabla == tabla);
@@ -93,6 +99,8 @@ public sealed class InmutabilidadDeMovimientosPruebas
     [Theory]
     [InlineData("inv_movimiento")]
     [InlineData("core_bitacora")]
+    [InlineData("core_acceso_de_sucursal")]
+    [InlineData("syn_pc_rechazo_recibido")]
     public void BR_INV_001_los_guiones_reales_solo_crean_la_tabla_sus_indices_y_sus_llaves(string tabla)
     {
         var violaciones = Guiones(tabla);

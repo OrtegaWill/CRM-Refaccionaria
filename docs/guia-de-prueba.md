@@ -619,13 +619,13 @@ Ya integrado: PR 105 (rama `iter/tanda-e1c-2026-12-04`), PR 107 (`iter/tanda-e1d
 
 En la instalación de las secciones 1 a 3 el taller está apagado. Para probarlo se instala la **demostración** (modo 3) en
 un equipo o carpeta aparte, con la [guía de instalación de la demostración](Demo-BD/guia-instalacion-demo.md), y se
-sigue el [guion de demostración del taller](aceptacion/guion-demo-e2.md). Sus usuarios son `demo.*`; las contraseñas
+sigue el [guion de demostración del taller](aceptacion/guion-demo-e2.md). Sus usuarios están en [usuarios y accesos](Demo-BD/usuarios-y-accesos.md); las contraseñas
 temporales salen al instalar y se muestran una sola vez.
 
 **El guion se quedó atrás en dos puntos.** Ya existen en `main`, pero el paquete tiene que armarse después de que se
 fusionaron (el instalador 2026.12.13.1 **no** los trae):
 
-- **Terminar el trabajo.** Después del paso 15, `demo.jefetaller` abre la orden **T** y pulsa **Terminar el trabajo** (lo
+- **Terminar el trabajo.** Después del paso 15, `arosales` abre la orden **T** y pulsa **Terminar el trabajo** (lo
   puede hacer el técnico responsable o el jefe de taller). **Debe ver** la orden en control de calidad. Si faltan
   condiciones, la pantalla las enumera; anótelas. Con esto se puede seguir con **T** desde el paso 17 hasta la entrega.
 - **Cancelar mano de obra.** En la pestaña **Trabajo** de la orden está **Cancelar línea**.

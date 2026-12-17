@@ -13,6 +13,8 @@ public static class ErroresSincronizacion
     public const string CodigoPcYaActivada = "syn.dispositivo.ya_activada";
     public const string CodigoTipoNoValido = "syn.dispositivo.tipo_no_valido";
     public const string CodigoTransicionInvalida = "syn.dispositivo.transicion_invalida";
+    public const string CodigoAltaRepetida = "syn.pc.alta_repetida";
+    public const string CodigoCodigoRepetido = "syn.dispositivo.codigo_repetido";
     public const string CodigoActivacionNoValida = "syn.activacion.no_valida";
     public const string CodigoDemasiadosDesafios = "syn.desafio.demasiados_intentos";
     public const string CodigoPeticionMalFormada = "syn.peticion_mal_formada";
@@ -94,6 +96,20 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla TipoNoValido() =>
         new(CodigoTipoNoValido, "El tipo de PC no existe (DEC-095).");
+
+    /// <summary>
+    /// IT-693: la misma clave de idempotencia ya dio de alta una PC. La respuesta no se guarda (llevaba el código), así que solo se devuelve el
+    /// <c>dispositivoId</c> para pedir «otro código»; nunca el código.
+    /// </summary>
+    public static ErrorRegla AltaRepetida(Guid dispositivoId) =>
+        new(CodigoAltaRepetida, "Esta alta ya se pidió con la misma clave; el código se mostró una sola vez. Genere otro código para esa PC (SPEC-SYN-003 §6).")
+        {
+            Datos = new Dictionary<string, object?> { ["dispositivoId"] = dispositivoId },
+        };
+
+    /// <summary>IT-693: el resumen del código que manda el central ya existe en la sucursal (muy improbable); el portal pide otro código.</summary>
+    public static ErrorRegla CodigoRepetido() =>
+        new(CodigoCodigoRepetido, "El código de activación ya existe en la sucursal; genere otro (SPEC-SYN-002 §10).");
 
     public static ErrorRegla TransicionInvalida(string accion, string estadoActual) =>
         new(CodigoTransicionInvalida, $"No se puede {accion} una PC en estado '{estadoActual}' (SPEC-SYN-001 §7).");

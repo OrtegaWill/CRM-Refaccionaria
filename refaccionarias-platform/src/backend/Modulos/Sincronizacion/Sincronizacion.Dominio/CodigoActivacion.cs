@@ -40,6 +40,23 @@ public sealed class CodigoActivacion : EntidadDeSincronizacion
         return entidad;
     }
 
+    /// <summary>
+    /// Código creado desde su resumen (IT-693; enmienda de PCs, Alta): lo generó el central, que muestra el código una sola vez; a la sucursal solo
+    /// llega el SHA-256 y la hora de vencimiento de la orden (hora del central), que se respeta tal cual y no se recalcula con la hora de llegada.
+    /// </summary>
+    public static CodigoActivacion CrearConResumen(Guid id, Guid pcId, byte[] resumen, DateTimeOffset venceEn, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        ArgumentNullException.ThrowIfNull(resumen);
+        if (resumen.Length != SHA256.HashSizeInBytes)
+        {
+            throw new ArgumentException("El resumen del código debe ser un SHA-256 (32 bytes).", nameof(resumen));
+        }
+
+        var entidad = new CodigoActivacion { PcId = pcId, Resumen = [.. resumen], VenceEn = venceEn };
+        entidad.MarcarCreada(id, ahora, origen);
+        return entidad;
+    }
+
     public bool Vigente(DateTimeOffset ahora) => UsadoEn is null && VenceEn > ahora;
 
     public void Usar(DateTimeOffset ahora, OrigenDelCambio origen)

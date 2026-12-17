@@ -1,23 +1,30 @@
 {
   "_nota": "IT-588 (AC-DEMO-03, regla RC-17): por módulo, las tablas de las listas que muestran sus pantallas. «historial»: solo se exige si la base trae historial. «sinDatos»: lo que todavía no se llena, con el motivo.",
   "exigidas": [
-    { "modulo": "CORE", "tablas": ["core_usuario", "core_rol", "core_motivo", "core_serie_folio"], "historial": ["core_autorizacion"] },
+    { "modulo": "CORE", "tablas": ["core_usuario", "core_rol", "core_motivo", "core_serie_folio", "core_modulo_habilitado"], "historial": ["core_autorizacion", "core_aviso", "core_aviso_lectura"] },
     { "modulo": "SYN", "tablas": ["syn_dispositivo"] },
     { "modulo": "TER", "tablas": ["ter_tercero", "ter_clasificacion", "ter_contacto", "ter_direccion", "ter_tipo_unidad", "ter_unidad"] },
-    { "modulo": "CAT", "tablas": ["cat_concepto", "cat_categoria", "cat_marca", "cat_unidad_medida", "cat_impuesto", "cat_lista_precio", "cat_precio"] },
+    { "modulo": "CAT", "tablas": ["cat_concepto", "cat_categoria", "cat_marca", "cat_unidad_medida", "cat_impuesto", "cat_lista_precio", "cat_precio", "cat_equivalencia", "cat_margen_minimo", "cat_conversion_unidad"] },
     { "modulo": "AUT", "tablas": ["aut_version_catalogo", "aut_marca_vehiculo", "aut_modelo_vehiculo", "aut_aplicacion", "aut_vinculo_concepto"] },
-    { "modulo": "INV", "tablas": ["inv_almacen", "inv_saldo", "inv_movimiento"], "historial": ["inv_ajuste", "inv_traspaso", "inv_conteo"] },
-    { "modulo": "COM", "historial": ["com_compra", "com_recepcion", "com_documento_proveedor", "com_requisicion", "com_cotizacion_proveedor", "com_orden"] },
+    { "modulo": "INV", "tablas": ["inv_almacen", "inv_saldo", "inv_movimiento", "inv_ubicacion"], "historial": ["inv_ajuste", "inv_traspaso", "inv_conteo", "inv_negativo_pendiente"] },
+    { "modulo": "COM", "tablas": ["com_producto_proveedor"], "historial": ["com_compra", "com_recepcion", "com_documento_proveedor", "com_requisicion", "com_cotizacion_proveedor", "com_orden", "com_devolucion", "com_devolucion_linea"] },
     { "modulo": "VEN", "historial": ["ven_documento", "ven_devolucion", "ven_cancelacion", "ven_cotizacion"] },
-    { "modulo": "POS", "tablas": ["pos_caja"], "historial": ["pos_turno", "pos_corte", "pos_pago", "pos_movimiento_caja"] },
-    { "modulo": "FIN", "tablas": ["fin_linea_credito"], "historial": ["fin_abono", "fin_pago_proveedor"] },
-    { "modulo": "CRM", "tablas": ["crm_etapa"], "historial": ["crm_oportunidad", "crm_tarea", "crm_interaccion"] },
-    { "modulo": "TAL", "tablas": ["tal_tecnico", "tal_bahia"], "historial": ["tal_orden"] },
+    { "modulo": "POS", "tablas": ["pos_caja"], "historial": ["pos_turno", "pos_corte", "pos_pago", "pos_movimiento_caja", "pos_venta_espera"] },
+    { "modulo": "FIN", "tablas": ["fin_linea_credito"], "historial": ["fin_abono", "fin_pago_proveedor", "fin_saldo_inicial_carga", "fin_saldo_inicial_partida", "fin_saldo_inicial_reversa_operacion", "fin_devolucion_de_abono", "fin_saldo_favor", "fin_saldo_favor_proveedor", "fin_saldo_favor_proveedor_aplicacion"] },
+    { "modulo": "CRM", "tablas": ["crm_etapa", "crm_segmento"], "historial": ["crm_oportunidad", "crm_tarea", "crm_interaccion"] },
+    { "modulo": "TAL", "tablas": ["tal_tecnico", "tal_bahia", "tal_lista_verificacion", "tal_lista_verificacion_punto"], "historial": ["tal_orden", "tal_verificacion_respuesta", "tal_sustitucion", "tal_linea_surtido"] },
     { "modulo": "FIS", "tablas": ["fis_catalogo_version", "fis_emisor", "fis_sucursal", "fis_unidad", "fis_impuesto", "fis_forma_pago", "fis_clave_concepto", "fis_receptor"] }
   ],
   "sinDatos": [
     { "modulo": "REP", "tabla": "rep_exportacion", "motivo": "Los reportes se calculan de VEN, INV, POS, COM y FIN (con datos); las exportaciones las pide el usuario desde la pantalla." },
     { "modulo": "FIS", "tabla": "fis_comprobante", "motivo": "Sin timbrado ni PAC en la demo (R9); el timbrado en sandbox es IT-591 (DEC-271)." },
+    { "modulo": "FIN", "tabla": "fin_saldo_favor_aplicacion", "motivo": "Se escribe al aplicar el saldo a favor a un documento de VEN con saldo por pagar, que en la demo solo existe en el cierre técnico del taller (≥ 8 días de historial); y RC-04 no reconoce un documento pagado en parte con saldo a favor. El flujo está programado y apagado (taller.saldoFavorActivo)." },
+    { "modulo": "TAL", "tabla": "tal_control_calidad_prueba", "motivo": "Solo nace en un control de calidad aprobado, y en un historial de menos de 8 días ninguna orden llega a calidad aprobada. Con 75 días se llena (≥ 1 fila por orden entregada)." },
+    { "modulo": "TAL", "tabla": "tal_cita", "motivo": "No hay escritor: ningún módulo inserta en la tabla (solo la crea la migración tal/0001); la agenda de citas no está construida." },
+    { "modulo": "CORE", "tabla": "core_licencia", "motivo": "Solo entra un archivo de licencia firmado con la llave del fabricante (SPEC-SYN-004 §9.1); inventarlo sería falsificarlo. Una instalación nueva opera sin licencia." },
+    { "modulo": "CORE", "tabla": "core_licencia_tiempo", "motivo": "Depende de la licencia instalada (SPEC-SYN-004): sin licencia firmada por el fabricante no hay registro de tiempo." },
+    { "modulo": "INV", "tabla": "inv_traspaso_entrante", "motivo": "Solo lo escribe AplicarTraspasoEntrante con el evento de otra sucursal por SYN; la demo es una sola sucursal y no simula SYN (R7)." },
+    { "modulo": "INV", "tabla": "inv_traspaso_entrante_linea", "motivo": "Depende del traspaso entrante de otra sucursal por SYN; la demo es una sola sucursal y no simula SYN (R7)." },
     { "modulo": "SYN", "tabla": "syn_enlace", "motivo": "Una sucursal sola: no hay enlace con servicios centrales ni otra sucursal." }
   ]
 }

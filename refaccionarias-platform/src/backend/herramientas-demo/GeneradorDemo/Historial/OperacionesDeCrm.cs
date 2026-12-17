@@ -6,11 +6,40 @@ namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 /// </summary>
 public static class OperacionesDeCrm
 {
-    /// <summary>El nombre inventado del prospecto del día (IT-588).</summary>
-    public static string Prospecto(int dia)
+    /// <summary>IT-718 (D5): los prospectos de día par son empresas de <c>Datos/terceros.json</c>; los de día impar, personas físicas.</summary>
+    public static bool EsEmpresa(int dia) => dia % 2 == 0;
+
+    /// <summary>El nombre inventado del prospecto del día (IT-588, IT-718): una empresa de la lista o una persona combinada con la semilla.</summary>
+    public static string Prospecto(int dia, int semilla)
     {
+        if (!EsEmpresa(dia))
+        {
+            return MaestrosDeTerceros.NombreDePersona(500 + dia, semilla);
+        }
+
         var nombres = DatosDeLaDemo.Actual.ListaDeTerceros("prospectos");
-        return nombres[dia % nombres.Length] + (dia >= nombres.Length ? " " + ((dia / nombres.Length) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
+        var n = dia / 2;
+        return nombres[n % nombres.Length] + (n >= nombres.Length ? " " + ((n / nombres.Length) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
+    }
+
+    /// <summary>
+    /// IT-718 (D5): el CRM crea el contacto del prospecto con su nombre; si es una empresa, ese contacto se vuelve el de una persona (con puesto) por la
+    /// ruta real <c>PUT /ter/terceros/{id}/contactos/{cid}</c>, con la sesión del administrador (TER).
+    /// </summary>
+    private static async Task PonerContactoDePersonaAsync(Jornada j, string paso, Respuesta prospecto)
+    {
+        var c = j.C;
+        var tercero = prospecto.Cuerpo!.Value.GetProperty("tercero").IdDe();
+        var admin = j.E.Personal[Generador.AdminNombreAcceso];
+        var sesion = await Personal.SesionAsync(c, admin, paso + ".contacto");
+        var lectura = await c.Api.GetAsync(paso + ".contacto.leer", $"/ter/terceros/{tercero}/contactos", sesion);
+        var cuerpo = lectura.Cuerpo!.Value;
+        var contactos = cuerpo.ValueKind == System.Text.Json.JsonValueKind.Array ? cuerpo : cuerpo.GetProperty("datos");
+        var principal = contactos.EnumerateArray().First(x => x.TryGetProperty("esPrincipal", out var e) && e.GetBoolean());
+        var puestos = DatosDeLaDemo.Actual.ListaDeTerceros("puestos");
+        await c.Api.PutAsync(paso + ".contacto", $"/ter/terceros/{tercero}/contactos/{principal.IdDe()}",
+            new { nombre = MaestrosDeTerceros.NombreDePersona(600 + j.Dia, c.Opciones.Semilla), puesto = puestos[j.Dia % puestos.Length], version = principal.Version() }, sesion);
+        c.Contar("historial.contactos_de_prospecto");
     }
 
     public static async Task DelDiaAsync(Jornada j)
@@ -23,12 +52,16 @@ public static class OperacionesDeCrm
             j.C.Contar("historial.prospectos");
             if (j.Actuar)
             {
-                await Personal.PostAsync(j.C, vendedor, p + ".prospecto", "/crm/prospectos", new
+                var creado = await Personal.PostAsync(j.C, vendedor, p + ".prospecto", "/crm/prospectos", new
                 {
-                    nombre = Prospecto(j.Dia),
-                    telefono = $"0000009{j.Dia + 1:D3}",
+                    nombre = Prospecto(j.Dia, j.C.Opciones.Semilla),
+                    telefono = DatosVerosimiles.Telefono(4000 + j.Dia, j.C.Opciones.Semilla),
                     interes = DatosDeLaDemo.Actual.Lista("crm.interes")[j.Dia % DatosDeLaDemo.Actual.Lista("crm.interes").Length],
                 });
+                if (EsEmpresa(j.Dia))
+                {
+                    await PonerContactoDePersonaAsync(j, p, creado);
+                }
             }
         }
 

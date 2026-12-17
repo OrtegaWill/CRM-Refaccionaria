@@ -41,11 +41,14 @@ internal static class CambiosYOrdenesParaElLatido
 
             var cuerpo = orden.TryGetProperty("cuerpo", out var c) && c.ValueKind == JsonValueKind.Object ? c.GetRawText() : "{}";
             Guid? solicitada = orden.TryGetProperty("solicitadaPor", out var s) && s.TryGetGuid(out var u) ? u : null;
+
+            // IT-691: la hora de emisión del central ordena la ejecución (SPEC-SYN-002 §10); un central anterior no la manda y queda nula.
+            DateTime? emitida = orden.TryGetProperty("emitidaEn", out var em) && em.TryGetDateTimeOffset(out var emitidaEn) ? emitidaEn.UtcDateTime : null;
             _ = await sql.EjecutarAsync(
-                "INSERT IGNORE INTO syn_orden_recibida (id, empresa_id, sucursal_id, tipo, cuerpo, solicitada_por, vence_en, estado, recibida_en) "
-                + "VALUES (@id, @e, @s, @t, @c, @u, @vence, 'pendiente', @ahora)",
+                "INSERT IGNORE INTO syn_orden_recibida (id, empresa_id, sucursal_id, tipo, cuerpo, solicitada_por, vence_en, emitida_en, estado, recibida_en) "
+                + "VALUES (@id, @e, @s, @t, @c, @u, @vence, @emitida, 'pendiente', @ahora)",
                 ct, ("@id", ordenId), ("@e", enlace.EmpresaId), ("@s", enlace.SucursalId), ("@t", texto), ("@c", cuerpo), ("@u", solicitada), ("@vence", venceEn.UtcDateTime),
-                ("@ahora", ahora));
+                ("@emitida", emitida), ("@ahora", ahora));
         }
     }
 }
@@ -247,9 +250,11 @@ public sealed class BajarCambios(
     }
 }
 
-/// <summary>La empresa y la sucursal del enlace, para las órdenes que se ejecutan en esta vuelta (el contrato <see cref="IOrdenDelCentral"/> no las lleva).</summary>
+/// <summary>La organización, la empresa y la sucursal del enlace, para las órdenes de SYN que se ejecutan en esta vuelta (también van en <see cref="OrdenDelCentral"/>).</summary>
 public sealed class ContextoDeOrdenDelCentral
 {
+    public Guid OrganizacionId { get; set; }
+
     public Guid EmpresaId { get; set; }
 
     public Guid SucursalId { get; set; }
@@ -284,12 +289,13 @@ public sealed class EjecutarOrdenesDelCentral(
 
     private async Task<VueltaDeCambios> VueltaAsync(EnlaceVigente enlace, CancellationToken cancelacion)
     {
+        contexto.OrganizacionId = enlace.OrganizacionId;
         contexto.EmpresaId = enlace.EmpresaId;
         contexto.SucursalId = enlace.SucursalId;
         var sql = new ComandosSql(llamadas.Operacion);
         var pendientes = (await llamadas.Operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await sql.ListarAsync(
-                "SELECT id FROM syn_orden_recibida WHERE sucursal_id = @s AND empresa_id = @e AND estado = 'pendiente' ORDER BY recibida_en, id",
+                "SELECT id FROM syn_orden_recibida WHERE sucursal_id = @s AND empresa_id = @e AND estado = 'pendiente' ORDER BY COALESCE(emitida_en, recibida_en), id",
                 l => l.GetGuid(0), ct, ("@s", enlace.SucursalId), ("@e", enlace.EmpresaId))),
             cancelacion)).Valor;
         foreach (var id in pendientes)
@@ -330,7 +336,14 @@ public sealed class EjecutarOrdenesDelCentral(
                 {
                     try
                     {
-                        resultado = await ejecutor.EjecutarAsync(new OrdenDelCentral(orden.Id, orden.Tipo, orden.Cuerpo, orden.SolicitadaPor), ct);
+                        resultado = await ejecutor.EjecutarAsync(
+                            new OrdenDelCentral(orden.Id, orden.Tipo, orden.Cuerpo, orden.SolicitadaPor)
+                            {
+                                OrganizacionId = enlace.OrganizacionId,
+                                EmpresaId = enlace.EmpresaId,
+                                SucursalId = enlace.SucursalId,
+                            },
+                            ct);
                     }
                     catch (InvalidOperationException ex)
                     {
@@ -341,14 +354,14 @@ public sealed class EjecutarOrdenesDelCentral(
                 var estado = EstadosDeOrden.EsFinal(resultado.Estado) ? resultado.Estado : EstadosDeOrden.Rechazada;
                 var detalle = resultado.Detalle is { Length: > 500 } largo ? largo[..500] : resultado.Detalle;
                 _ = await sql.EjecutarAsync(
-                    "UPDATE syn_orden_recibida SET estado = @estado, detalle = @detalle, resuelta_en = @ahora, version = version + 1 WHERE id = @id",
+                    "UPDATE syn_orden_recibida SET estado = @estado, detalle = @detalle, resuelta_en = @ahora, cuerpo = " + CuerpoDeOrden.SinResumen + ", version = version + 1 WHERE id = @id",
                     ct, ("@estado", estado), ("@detalle", detalle), ("@ahora", ahora), ("@id", orden.Id));
                 await EscritorDeBitacora.EscribirAsync(
                     llamadas.Operacion, EntidadDeBitacora, orden.Id, estado, null,
                     EscritorDeBitacora.Serializar(new Dictionary<string, object?>
                     {
                         ["tipo"] = orden.Tipo,
-                        ["cuerpo"] = orden.Cuerpo,
+                        ["cuerpo"] = SinResumen(orden.Cuerpo), // IT-691: nunca el SHA-256 del código (SPEC-SYN-003 §6).
                         ["solicitadaPor"] = orden.SolicitadaPor,
                         ["detalle"] = detalle,
                         ["enlaceId"] = enlace.Id,
@@ -357,6 +370,15 @@ public sealed class EjecutarOrdenesDelCentral(
                 return Resultado.Correcto();
             },
             cancelacion);
+
+    /// <summary>El cuerpo sin <c>resumen</c>, para la bitácora.</summary>
+    private static string SinResumen(string cuerpo)
+    {
+        var leido = JsonElement.Parse(cuerpo);
+        return leido.ValueKind != JsonValueKind.Object || !leido.TryGetProperty("resumen", out _)
+            ? cuerpo
+            : JsonSerializer.Serialize(leido.EnumerateObject().Where(c => c.Name != "resumen").ToDictionary(c => c.Name, c => c.Value, StringComparer.Ordinal));
+    }
 
     private async Task<VueltaDeCambios> InformarAsync(EnlaceVigente enlace, CancellationToken cancelacion)
     {
@@ -404,12 +426,17 @@ public sealed class EjecutarOrdenesDelCentral(
     }
 }
 
-/// <summary>Orden <c>suspenderPc</c> o <c>revocarPc</c> (SPEC-SYN-002 §10; CP-SYN-87): cambia el estado de una PC de la sucursal del enlace, sin usuario de la sucursal (la pidió el portal).</summary>
+/// <summary>Orden <c>suspenderPc</c>, <c>revocarPc</c> o <c>reactivarPc</c> (SPEC-SYN-002 §10; CP-SYN-87): cambia el estado de una PC de la sucursal del enlace, sin usuario de la sucursal (la pidió el portal).</summary>
 public abstract class OrdenSobrePc(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos) : IOrdenDelCentral
 {
     public abstract string Tipo { get; }
 
+    protected ContextoDeOrdenDelCentral Contexto => contexto;
+
     protected abstract Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora);
+
+    /// <summary>Comprobación antes de cambiar la PC (ya bloqueada), en la misma transacción; un fallo rechaza la orden con su código.</summary>
+    protected virtual Task<Resultado> AntesDeAplicarAsync(Dispositivo pc, CancellationToken cancelacion) => Task.FromResult(Resultado.Correcto());
 
     public async Task<ResultadoDeOrden> EjecutarAsync(OrdenDelCentral orden, CancellationToken cancelacion)
     {
@@ -424,6 +451,12 @@ public abstract class OrdenSobrePc(IRepositorioDispositivos dispositivos, Contex
         if (pc is null)
         {
             return new ResultadoDeOrden(EstadosDeOrden.Rechazada, ErroresSincronizacion.CodigoNoExiste);
+        }
+
+        var previo = await AntesDeAplicarAsync(pc, cancelacion);
+        if (!previo.EsCorrecto)
+        {
+            return new ResultadoDeOrden(EstadosDeOrden.Rechazada, previo.Error!.Codigo);
         }
 
         var cambiada = Aplicar(pc, reloj.Ahora);
@@ -454,4 +487,22 @@ public sealed class RevocarPcPorOrden(IRepositorioDispositivos dispositivos, Con
     public override string Tipo => TiposDeOrden.RevocarPc;
 
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Revocar(ahora, OrigenDelCambio.Servidor);
+}
+
+/// <summary>
+/// Orden <c>reactivarPc</c> (DEC-280; SPEC-SYN-002 §10; IT-691): solo desde <c>suspendida</c>. Vuelve a ocupar lugar, así que antes pide a la licencia
+/// (<see cref="ILicencias"/>, como <c>ReactivarDispositivo</c>, IT-685 D2); tope lleno: rechazada <c>core.licencia.tope_alcanzado</c>. En otro estado,
+/// el dominio la rechaza (<c>syn.dispositivo.transicion_invalida</c>) sin preguntar a la licencia.
+/// </summary>
+public sealed class ReactivarPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos, ILicencias licencias)
+    : OrdenSobrePc(dispositivos, contexto, reloj, eventos)
+{
+    public override string Tipo => TiposDeOrden.ReactivarPc;
+
+    protected override Task<Resultado> AntesDeAplicarAsync(Dispositivo pc, CancellationToken cancelacion) =>
+        pc.Estado == EstadoDePc.Suspendida
+            ? licencias.PuedeAgregarAsync(CodigosDeTope.Pcs, new LugarDelAlta(Contexto.OrganizacionId, Contexto.EmpresaId, pc.SucursalId), repone: false, cancelacion)
+            : Task.FromResult(Resultado.Correcto());
+
+    protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Reactivar(ahora, OrigenDelCambio.Servidor);
 }

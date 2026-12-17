@@ -200,7 +200,15 @@ public sealed class EmitirDesafio(
 
         if (pc.Estado != EstadoDePc.Activa)
         {
-            return Resultado.Correcto(new ResultadoDeDesafio(null, MotivoDe(pc.Estado)));
+            var motivo = MotivoDe(pc.Estado);
+
+            // IT-695: el rechazo de una PC suspendida o revocada se suma a su hora en la misma transacción; no cuenta como intento (SPEC-SYN-001 §7).
+            if (pc.Estado is EstadoDePc.Suspendida or EstadoDePc.Revocada)
+            {
+                await RechazosDePc.SumarAsync(operacion, identificadores.Nuevo(), pc.EmpresaId, pc.SucursalId, pc.Id, motivo, reloj.Ahora, ct);
+            }
+
+            return Resultado.Correcto(new ResultadoDeDesafio(null, motivo));
         }
 
         var ahora = reloj.Ahora;
@@ -241,7 +249,8 @@ public sealed class VerificadorDePosesion(IRepositorioDispositivos dispositivos,
 
         if (pc.Estado != EstadoDePc.Activa)
         {
-            return ResultadoDePosesion.Rechazado(EmitirDesafio.MotivoDe(pc.Estado), MotivosDeRechazoDePosesion.NoActivo);
+            // La PC existe y no está activa: el rechazo queda atribuido a ella y a su sucursal en el historial (IT-690, D1).
+            return ResultadoDePosesion.Rechazado(EmitirDesafio.MotivoDe(pc.Estado), MotivosDeRechazoDePosesion.NoActivo, new PcConocida(pc.Id, pc.SucursalId));
         }
 
         var clave = ClavePublica.Leer(pc.ClavePublica);

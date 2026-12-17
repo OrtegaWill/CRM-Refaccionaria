@@ -393,3 +393,44 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-701..709 (política de precios en el portal, F2–F6): fichas escritas. Servidor: 521 → IT-688 → IT-701; IT-702 e IT-703 sobre IT-687; IT-704 → IT-705. Pantallas IT-706/707/708/709 se programan ya contra el contrato y se fusionan tras su servidor. Pedidos a IT-688: proporción `internal static` en DiferenciasDeCatalogo y `concepto {codigo,nombre}` en `cat.precios`.
 
 - IT-690: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/Cuentas/CuentasDeCore.cs (línea de la migración core/0028) y Pruebas/Integracion/Datos/ModeloContraEsquemaPruebas.cs (TablasDeSqlDirecto).
+
+- IT-691: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (línea de la migración syn/0025). El enlace `porEnlazar` sigue emitiendo órdenes como antes (solo `suspendido` da 409).
+
+- IT-693: reserva ampliada por el coordinador (DEC-265): Modulos/Sincronizacion/Sincronizacion.Contratos/TablasDeSincronizacion.cs (declarar `syn_alta_de_pc_clave`) y Pruebas/Integracion/Sincronizacion/Central/ReactivarPcDesdeElPortalPruebas.cs (IT691_5: `altaPc` ya tiene ejecutor → «cuerpo_no_valido»).
+
+- IT-690: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Sincronizacion/BandejaAlFinalPruebas.cs y Pruebas/Integracion/Transversales/FoliosEventosEIdempotenciaPruebas.cs (y otras pruebas que cuenten eventos de la bandeja y fallen por core.sesion.registrada), para filtrar el evento nuevo de sesión en sus conteos.
+
+- IT-692: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Sincronizacion/Central/ReenvioDePcsPruebas.cs (IT647_1: registrar ahora publica `syn.pc.actualizada`) y otras pruebas que afirmen cero eventos de una PC recién registrada.
+
+- IT-693: reserva ampliada por el coordinador (DEC-265), registro formal: Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (línea de la migración syn/0026). Con esto la revisión de IT-693 queda en PASA.
+
+- IT-692: reserva ampliada (registro formal): también Pruebas/Integracion/Sincronizacion/Central/SesionDeEmergenciaPruebas.cs (IT609_1 e IT609_5 cuentan ahora los eventos `syn.pc.actualizada` de registrar).
+
+- IT-704: reserva ampliada por el coordinador (DEC-265): Pruebas/Arquitectura/RolesDeOrigenPruebas.cs y Pruebas/Integracion/Transversales/RolesDeOrigenPruebas.cs (excepción de `syn.version.confirmar`, AC_IT053_4) y EXP/02-requirements/permisos.md (fila `syn.version.confirmar`: Administrador de empresa y Gerente de sucursal, DEC-286; AC_IT053_5).
+
+- IT-695: reserva ampliada por el coordinador (DEC-265): Modulos/Sincronizacion/Sincronizacion.Contratos/TablasDeSincronizacion.cs (declarar `syn_pc_rechazo` y `syn_pc_rechazo_recibido`) y Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs (huella de syn/0027). Editarlos al final, tras `git fetch && git merge origin/main`.
+
+- IT-695: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Sincronizacion/EsquemaSincronizacionPruebas.cs (dos literales en orden alfabético: `syn_pc_rechazo`, `syn_pc_rechazo_recibido`; líneas 89 y 148). Editar al final tras `git merge origin/main` (IT-691/693/701/704 también agregan sus tablas).
+
+- IT-709: reserva ampliada por el coordinador (DEC-265): aplicacion/src/app/administracion/administracion.spec.ts (agregar `'versiones-en-espera'` después de `'licencia'` en la lista de rutas hijas).
+
+- **Compartidos de cierre, autorizados para toda la cadena de administración de PCs y política de precios (IT-686 a IT-709) por el coordinador (DEC-265), a editar solo AL FINAL tras `git fetch && git merge origin/main`, conservando ambos lados en cualquier conflicto:** `Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs` (línea de la migración propia), `Modulos/Sincronizacion/Sincronizacion.Contratos/TablasDeSincronizacion.cs` y `Pruebas/Integracion/Sincronizacion/EsquemaSincronizacionPruebas.cs` (tablas nuevas, en orden alfabético), `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (un caso por ruta), `04-architecture/catalogo-api.md` y `Modulos/Sincronizacion/LEEME.md` (filas y resumen). Con esto la revisión de IT-704 (y las que aleguen solo esta reserva) queda en PASA; el LEEME del portal sigue en serie (IT-696/697/698).
+
+- IT-710: reserva ampliada por el coordinador (DEC-265): Modulos/Core/Core.Aplicacion/CasosDeUsoDeSesion.cs y Modulos/Core/Core.Aplicacion/CasosDeUsoDeUsuario.cs (solo las llamadas a `RegistroDeBloqueos.AnotarAsync`, para mover `accesos` antes de `cancelacion` y cumplir CA1068 sin `SuppressMessage`).
+
+- IT-704: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Core/CanalDePeticionesPruebas.cs (AC_IT011_3: las rutas locales nuevas con `{numero:long}`) y cualquier otra prueba de cuentas/rutas/permisos que la CI del PR 540 marque en rojo por las rutas y el permiso de IT-704.
+
+- IT-704: reserva ampliada por el coordinador (DEC-265): Pruebas/Integracion/Transversales/EsquemaCore002Pruebas.cs (AC_IT021_2: la lista esperada de parámetros de core/syn debe incluir `syn.version.confirmar_si_cambian_pct`, sembrado por su migración).
+
+- **IT-713** (programador-1, rama iter/IT-713-comandos-central), reserva: `src/backend/Anfitrion.Central/{ComandosDelCentral.cs, LEEME.md}`, `Anfitrion.Central/AnfitrionCentral.cs` (solo la clase `MigracionesDelCentral`), nuevos `Modulos/Sincronizacion/Sincronizacion.Aplicacion/RespaldoDelCentral.cs`, `Pruebas/Integracion/Sincronizacion/Central/{RespaldoDelCentralPruebas.cs, ComandosDelCentralPruebas.cs}`. Sin migración ni compartidos de cierre.
+- **IT-714** (programador-2, rama iter/IT-714-empaquetar-central), reserva: nuevos `instalador/central/empaquetar-central.sh` y `instalador/pruebas/probar-empaquetar-central.sh`. El YAML `.github/workflows/instalador-central.yml` NO se sube (gh sin scope `workflow`): lo redacta en la ficha y lo sube Ortega.
+- IT-715 (instalar.sh del central) reservada en su ficha; espera a IT-713 e IT-714. Marca `core_instalacion_marca` del central (SPEC-INS-002 §4.1 punto 4): no entra en V1 de las fichas; se decide en IT-715/717 (DEC-265, coordinador).
+
+- **IT-718** (programador-2, rama iter/IT-718-textos-verosimiles), reserva: `src/backend/herramientas-demo/GeneradorDemo/{Validacion/Validador.cs (solo RC-16), Validacion/ReglasDeConsistencia.cs (solo RC-16), Datos/{textos,terceros,catalogo}.json, DatosDeLaDemo.cs, MaestrosDe{Core,Terceros,Catalogo,Taller}.cs, PreparacionDeSesion.cs, Historial/{Personal,Escenarios,OperacionesDeCrm,OperacionesDeTaller}.cs}`, nuevos `DatosVerosimiles.cs`, pruebas de `GeneradorDemo.Pruebas` listadas en la ficha, `PreparadorDemo.Pruebas/PreparadorPruebas.cs`, `herramientas-demo/LEEME.md` y los documentos `docs/Demo-BD/{usuarios-y-accesos,guion-prueba-10-pasos,escenarios}.md`, `docs/aceptacion/guion-demo-e2.md`, `docs/guia-de-prueba.md`, `refaccionarias-platform/docs/guia-prueba-facturacion.md`. Tarea 6 (RFC y teléfonos) bloqueada hasta que Ortega responda D-RFC y D-TEL.
+- **IT-719** (programador-1, rama iter/IT-719-pantallas-con-datos), reserva: ver su ficha (nuevos `MaestrosDePantallas.cs`, `DatosDePantallas.cs`, `Datos/complementos.json`, `Historial/OperacionesDeCredito.cs`, `Historial/OperacionesDePantallas.cs`; existentes `Datos/pantallas.json`, `Maestros.cs`, `Historial/{Historia,ConteosDelHistorial,OperacionesDeAlmacen,OperacionesDeCaja}.cs`, `docs/Demo-BD/{inventario-funcional,catalogo-de-la-base}.md`). EN SERIE tras fusionar IT-718: `Historial/OperacionesDeTaller.cs` y `herramientas-demo/LEEME.md`.
+
+- IT-718: reserva ampliada por el coordinador (DEC-265): `docs/Demo-BD/guia-instalacion-demo.md` (solo los accesos `demo.*` que cita). `instalador/demo/pruebas/*` NO se toca (simulados que no leen la base).
+
+- IT-721 (programador-2, abierta 2026-12-16): reserva `frontend/bibliotecas/ui/tabla/ajuste-filas.ts` (+ spec) y `administracion/bitacora/bitacora.ts` + `bitacora.spec.ts`. Rama `iter/IT-721-bitacora-parpadeo`.
+
+- IT-715 (programador-2, abierta 2026-12-16): reserva `instalador/central/{instalar.sh,lib/central.sh,plantillas/*,descargas-central.txt}`, `instalador/pruebas/probar-central-linux.sh` y una línea de `instalador/linux/instalar.sh`. Rama `iter/IT-715-instalar-central`. Cumple: IT-713 e IT-714 fusionadas.

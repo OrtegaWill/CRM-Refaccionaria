@@ -13,5 +13,6 @@ public static class Maestros
         await MaestrosDeOperacion.CargarAsync(c);
         await MaestrosDeTaller.CargarAsync(c);
         await MaestrosDeFiscal.CargarAsync(c);
+        await MaestrosDePantallas.CargarAsync(c);
     }
 }
