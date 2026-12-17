@@ -443,3 +443,4 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-711 (programador-2, abierta 2026-12-17): solo frontend, `cascaron/secciones.ts` y sus especificaciones (ver ficha). Rama `iter/IT-711-riel-confirmar-version`. Cumple: IT-709 fusionada (PR 539).
 - IT-711: reserva ampliada con `frontend/aplicacion/src/app/fiscal/rutas.spec.ts` (solo la aserción de prefijosDe, línea ~71; 2026-12-17).
 - IT-724 (programador-1, 2026-12-17): `refaccionarias-platform/src/backend/herramientas-demo/**` y `instalador/demo/LEEME.md`. Rama `iter/IT-724-demo-rc14`.
+- IT-725 (programador-1, 2026-12-17): `refaccionarias-platform/instalador/linux/instalar.sh`, `instalador/windows/instalar.ps1`, sus lib, `instalador/LEEME.md` y pruebas de `instalador/pruebas/` de esa parte. Rama `iter/IT-725-llave-del-enlace`.
