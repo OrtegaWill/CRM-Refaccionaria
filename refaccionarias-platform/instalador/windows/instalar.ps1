@@ -366,8 +366,8 @@ Proteger-Ruta $sec @() 'F'; Proteger-Ruta $resp @() 'F'
 # Los archivos adjuntos (core_archivo) viven fuera de "servidor", que cambia en cada actualización; el respaldo los incluye.
 # IT-726: SIN /T. LocalService ya escribe en "archivos" y podría plantar una unión o un enlace simbólico en cualquier nivel; icacls /T, que corre
 # como administrador, lo seguiría y daría Modify sobre el destino (secretos, pki, respaldos, sistema). Con la concesión solo en la raíz, Windows
-# propaga la entrada heredable (OI)(CI) a los hijos normales y no atraviesa puntos de reanálisis. Enlaces duros: crear uno exige escritura de atributos
-# sobre el archivo destino, que LocalService no tiene en las rutas protegidas, así que no puede apuntar a ellas.
+# propaga la entrada heredable (OI)(CI) a los hijos normales y no atraviesa puntos de reanálisis. Enlaces duros: SUPOSICIÓN PENDIENTE DE VERIFICAR (no es un hecho): se cree que crear uno exige
+# escritura de atributos sobre el archivo destino, que LocalService no tiene en las rutas protegidas; falta comprobarlo en Windows Server 2016.
 $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'archivos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/C', '/Q')
 # IT-725: la llave privada del enlace con el central vive en <carpeta>\enlace, fuera de "servidor" (que cada actualización mueve a "previa"). Misma
 # protección que los secretos (SYSTEM y Administradores; DEC-212, N-02) y solo lectura de la cuenta del servicio (la escribe comando.ps1, como administrador). Actualizar y volver atrás no la tocan;
