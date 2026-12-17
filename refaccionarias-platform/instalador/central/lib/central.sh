@@ -1,0 +1,377 @@
+#!/usr/bin/env bash
+# Funciones del instalador del central (SPEC-INS-002, IT-715). Se carga con "source" desde instalar.sh, después de lib/comun.sh y lib/cifrado.sh.
+# Regla (DEC-265): este archivo no escribe los textos de una llave privada ni de las variables fiscales del PAC; los arma por partes o llama a comun.sh.
+
+# DEC-276: el central nunca timbra. El prefijo de esas variables se arma por partes para que el texto completo no aparezca en el paquete.
+PREFIJO_FISCAL="Plataforma__Fiscal__""Cfdi""Express__"
+
+AVISOS=()
+aviso() { AVISOS+=("$*"); printf 'AVISO: %s\n' "$*" >&2; registrar "AVISO: $*"; }
+niega() { printf 'ERROR: %s No se cambió nada.\n' "$*" >&2; exit 3; }
+uso() { printf '%s (use --ayuda)\n' "$*" >&2; exit 2; }
+
+# Reemplaza @NOMBRE@ por su valor en una plantilla: llenar ARCHIVO NOMBRE=valor... Imprime el resultado. Sin sed: los valores no se interpretan.
+llenar() {
+  local texto marca par valor
+  shopt -u patsub_replacement 2> /dev/null || true
+  texto="$(cat "$1")"; shift
+  for par in "$@"; do marca="@${par%%=*}@"; valor="${par#*=}"; texto="${texto//"$marca"/$valor}"; done
+  printf '%s' "$texto"
+}
+
+# ---------------------------------------------------------------- validaciones (se niegan con 3 antes de cambiar nada)
+hay_fiscal_en_entorno() { [ -n "$(compgen -e | grep "^$PREFIJO_FISCAL" || true)" ]; }
+hay_fiscal_en_configuracion() {  # CARPETA: CSD (*.cer, *.key) o variables del PAC en <carpeta>/configuracion
+  local c="$1/configuracion"
+  [ -d "$c" ] || return 1
+  [ -z "$(find "$c" \( -iname '*.cer' -o -iname '*.key' \) -print -quit)" ] || return 0
+  grep -rIqs -e "$PREFIJO_FISCAL" "$c"
+}
+es_carpeta_de_sucursal() {  # CARPETA
+  [ -e "$1/servidor/Plataforma.Anfitrion.Sucursal" ] && return 0
+  grep -qs '^SUC_CODIGO=' "$1/configuracion/parametros-instalacion.env" && return 0
+  return 1
+}
+hay_unidad_de_sucursal() {
+  [ -e /etc/systemd/system/plataforma-sucursal.service ] || [ -e /lib/systemd/system/plataforma-sucursal.service ] \
+    || systemctl list-unit-files plataforma-sucursal.service 2> /dev/null | grep -q '^plataforma-sucursal.service'
+}
+# Nombres de los procesos que escuchan en un puerto (uno por línea); vacío si nadie escucha.
+procesos_en_puerto() { ss -ltnpH "sport = :$1" 2> /dev/null | grep -o 'users:(("[^"]*"' | sed 's/.*(("//; s/"$//' | sort -u || true; }
+puerto_escucha() { [ -n "$(ss -ltnH "sport = :$1" 2> /dev/null)" ]; }
+
+direcciones_locales() { if command -v ip > /dev/null; then ip -o addr show | awk '{print $4}' | cut -d/ -f1; else hostname -I | tr ' ' '\n'; fi; }
+dominio_resuelve_aqui() {  # DOMINIO: 0 si alguna de sus IP es del equipo
+  local ip locales; locales="$(direcciones_locales)"
+  for ip in $(getent ahosts "$1" | awk '{print $1}' | sort -u); do
+    grep -qxF "$ip" <<< "$locales" && return 0
+  done
+  return 1
+}
+
+# ---------------------------------------------------------------- clave de firma de versiones (§2.2)
+# clave_firma_valida ARCHIVO: 0 si es una llave PRIVADA ECDSA P-256. Una pública, una RSA o una P-384 no pasan; una cifrada tampoco (no se pide contraseña).
+clave_firma_valida() {
+  [ -f "$1" ] && [ "$(wc -c < "$1")" -le 8192 ] || return 1
+  openssl pkey -in "$1" -passin 'pass:' -noout > /dev/null 2>&1 || return 1
+  openssl pkey -in "$1" -passin 'pass:' -noout -text 2> /dev/null | grep -Eq 'ASN1 OID: prime256v1|NIST CURVE: P-256'
+}
+# huella_firma ARCHIVO_PRIVADO: SHA-256 del DER de la pública.
+huella_firma() { openssl pkey -in "$1" -pubout -outform DER 2> /dev/null | sha256sum | cut -d' ' -f1; }
+# Lee una línea de la entrada estándar; vacío si está cerrada.
+leer_linea() { local l=""; IFS= read -r l || true; printf '%s' "$l"; }
+
+# ---------------------------------------------------------------- cortafuegos (copia adaptada de abrir_puerto de la sucursal)
+anotar_puerto() {
+  grep -qxF "$1" "$CONF/cortafuegos.abierto" 2> /dev/null || ( umask 077; printf '%s\n' "$1" >> "$CONF/cortafuegos.abierto" )
+}
+abrir_puerto_publico() {  # PUERTO
+  local p="$1" reglas regla zona ajena
+  if command -v ufw > /dev/null && ufw status 2> /dev/null | grep -q '^Status: active'; then
+    reglas="$(ufw show added 2> /dev/null)" || { ufw allow "$p/tcp" comment "$SERVICIO" > /dev/null && info "ufw: puerto $p abierto."; return 0; }
+    regla="$(grep -E "^ufw allow $p/tcp( |\$)" <<< "$reglas" || true)"
+    ajena="$(grep -E "^ufw (limit|deny|reject)( log(-all)?)? $p(/tcp)?( |\$)" <<< "$reglas" || true)"
+    if [ -z "$regla" ] && [ -n "$ajena" ]; then
+      aviso "ufw ya tiene una regla limit, deny o reject para el puerto $p; no se cambió y el central no será alcanzable por ahí."
+    elif [ -z "$regla" ]; then
+      ufw allow "$p/tcp" comment "$SERVICIO" > /dev/null && anotar_puerto "ufw $p $SERVICIO" && info "ufw: puerto $p abierto."
+    elif [ "$regla" = "ufw allow $p/tcp comment '$SERVICIO'" ]; then
+      anotar_puerto "ufw $p $SERVICIO"; info "ufw: puerto $p abierto."
+    else
+      info "ufw: el puerto $p ya estaba abierto por otra regla; no se cambió."
+    fi
+  elif command -v firewall-cmd > /dev/null && firewall-cmd --state > /dev/null 2>&1; then
+    if firewall-cmd --permanent --query-port="$p/tcp" > /dev/null 2>&1; then
+      info "firewalld: el puerto $p ya estaba abierto."
+    else
+      zona="$(firewall-cmd --get-default-zone 2> /dev/null || true)"
+      firewall-cmd --permanent --add-port="$p/tcp" > /dev/null && { [ -z "$zona" ] || anotar_puerto "firewalld $p $SERVICIO $zona"; } \
+        && firewall-cmd --reload > /dev/null && info "firewalld: puerto $p abierto."
+    fi
+  else
+    info "No hay un cortafuegos activo (ufw o firewalld); no se cambió nada."
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------- SSH y actualizaciones: solo se leen y se avisa (DEC-287, 7). Nada de /etc/ssh se escribe.
+revisar_ssh_y_actualizaciones() {
+  local t
+  if command -v sshd > /dev/null && t="$(sshd -T 2> /dev/null)"; then
+    grep -qi '^permitrootlogin yes' <<< "$t" && aviso "SSH permite entrar como root con contraseña (PermitRootLogin yes). No se cambió: revíselo."
+    grep -qi '^passwordauthentication yes' <<< "$t" && aviso "SSH acepta contraseñas (PasswordAuthentication yes). No se cambió: considere solo llaves."
+  else
+    aviso "No se pudo revisar la configuración de SSH (sshd -T)."
+  fi
+  if ! dpkg -s unattended-upgrades > /dev/null 2>&1; then
+    aviso "No están instaladas las actualizaciones automáticas de seguridad (unattended-upgrades). No se cambió."
+  elif ! systemctl is-enabled --quiet apt-daily-upgrade.timer 2> /dev/null; then
+    aviso "Las actualizaciones automáticas de seguridad están instaladas pero apagadas. No se cambió."
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------- MySQL
+secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
+  if [ ! -s "$SEC/$1" ]; then ( umask 077; aleatorio "$2" > "$SEC/$1" ); fi
+  chmod 600 "$SEC/$1"
+  cat "$SEC/$1"
+}
+esperar_mysql() {  # comando de prueba, segundos
+  local i; for i in $(seq 1 "$2"); do "${@:1:1}" "${@:3}" > /dev/null 2>&1 && return 0; sleep 1; done; return 1
+}
+instalar_mysql_local() {
+  local mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root cnf unidad
+  sock="$ddir/mysql.sock"
+  clave_root="$(secreto mysql-administrador.clave 32)"
+  if [ ! -x "$mdir/bin/mysqld" ]; then
+    local linea archivo url suma origen
+    linea="$(descarga mysql-linux "$PAQUETE/descargas.txt")"; IFS='|' read -r archivo url suma <<< "$linea"
+    if [ -n "$PAQUETE_MYSQL" ]; then origen="$PAQUETE_MYSQL"; [ -f "$origen" ] || die "No existe $PAQUETE_MYSQL"
+    else
+      origen="$CARPETA/descargas/$archivo"; mkdir -p "$CARPETA/descargas"
+      [ -f "$origen" ] || { info "Descargando MySQL ($archivo)..."; curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors -o "$origen.parcial" "$url" || die "No se pudo descargar MySQL. Sin internet, use --paquete-mysql con el archivo $archivo."; mv "$origen.parcial" "$origen"; }
+    fi
+    verificar_suma "$origen" "$suma"
+    info "Instalando MySQL en $mdir"
+    rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
+  fi
+  if ldd "$mdir/bin/mysqld" 2> /dev/null | grep -q 'not found'; then
+    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes."
+  fi
+  getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"
+  cnf="[mysqld]
+basedir=$mdir
+datadir=$ddir
+socket=$sock
+pid-file=$ddir/mysql.pid
+log-error=$err
+port=$MYSQL_PUERTO
+bind-address=127.0.0.1
+mysqlx=OFF
+character-set-server=utf8mb4"
+  escribir_si_cambia "$mdir/my.cnf" 644 root:root "$cnf" || true
+  touch "$err"; chown "$DB_SISTEMA" "$err"; chmod 640 "$err"
+  chown root:"$DB_SISTEMA" "$CARPETA/datos"; chmod 750 "$CARPETA/datos"
+  # Como en la sucursal (IN-4): la marca existe mientras la cuenta administradora no esté protegida; con ella, la carpeta de datos se rehace.
+  local nuevo=0 pendiente="$CARPETA/datos/mysql-sin-proteger"
+  if [ -e "$pendiente" ]; then
+    [ ! -e "$ddir/$BASE" ] || die "Está la marca $pendiente pero MySQL ya tiene la base '$BASE'; no se rehace nada."
+    info "Una corrida anterior no terminó de inicializar MySQL; se rehace su carpeta de datos, que aún no tiene datos."
+    systemctl stop "$UNIDAD_MYSQL" > /dev/null 2>&1 || true
+    rm -rf "$ddir"
+  fi
+  if [ ! -d "$ddir/mysql" ]; then
+    info "Inicializando la base de datos de MySQL"
+    : > "$pendiente"; sync "$pendiente" "$CARPETA/datos" 2> /dev/null || true
+    rm -rf "$ddir"; mkdir -p "$ddir"; chown "$DB_SISTEMA" "$ddir"; chmod 750 "$ddir"
+    runuser -u "$DB_SISTEMA" -- "$mdir/bin/mysqld" --defaults-file="$mdir/my.cnf" --initialize-insecure --user="$DB_SISTEMA" \
+      || { tail -20 "$err" >&2; die "No se pudo inicializar MySQL."; }
+    nuevo=1
+  fi
+  unidad="[Unit]
+Description=MySQL del central ($SERVICIO)
+After=network.target
+
+[Service]
+User=$DB_SISTEMA
+ExecStart=$mdir/bin/mysqld --defaults-file=$mdir/my.cnf
+Restart=on-failure
+LimitNOFILE=65535
+TimeoutSec=600
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target"
+  escribir_si_cambia "/etc/systemd/system/$UNIDAD_MYSQL" 644 root:root "$unidad" && systemctl daemon-reload
+  systemctl enable "$UNIDAD_MYSQL" > /dev/null 2>&1
+  systemctl is-active --quiet "$UNIDAD_MYSQL" || systemctl start "$UNIDAD_MYSQL"
+  CLIENTE_MYSQL="$mdir/bin/mysql"; DUMP_MYSQL="$mdir/bin/mysqldump"
+  # La contraseña de root va en un archivo, nunca como argumento (se vería en la lista de procesos).
+  ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$TMP_MYSQL/root-socket.cnf" )
+  esperar_mysql "$mdir/bin/mysqladmin" 90 --socket="$sock" -uroot ping || esperar_mysql "$mdir/bin/mysqladmin" 5 --defaults-extra-file="$TMP_MYSQL/root-socket.cnf" ping \
+    || { tail -20 "$err" >&2; die "MySQL no arrancó."; }
+  if [ "$nuevo" = 1 ]; then
+    "$CLIENTE_MYSQL" --socket="$sock" -uroot <<< "ALTER USER 'root'@'localhost' IDENTIFIED BY '$clave_root';" || die "No se pudo proteger la cuenta administradora de MySQL."
+    rm -f "$pendiente" || die "No se pudo quitar la marca $pendiente."
+    sync "$CARPETA/datos" 2> /dev/null || true
+  fi
+  ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$MY_ADMIN" )
+}
+
+preparar_base() {
+  local anfitriones="localhost 127.0.0.1"
+  if mysql_mig -e "SELECT 1" "$BASE" > /dev/null 2>&1; then info "La base '$BASE' y sus dos cuentas ya existen."; return 0; fi
+  if [ "$MYSQL_MODO" = existente ]; then
+    ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MYSQL_ADMIN_USU" "${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}" > "$MY_ADMIN" )
+  fi
+  local intento
+  for intento in 1 2 3 4 5 6 7 8 9 10; do mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 && break; sleep 3; done
+  mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 || die "No se pudo conectar a MySQL como administrador: $(tail -2 "$TMP_MYSQL/admin.txt")"
+  local version; version="$(mysql_admin -N -e 'SELECT VERSION()')"
+  [[ "$version" == 8.4.* ]] || die "Se necesita MySQL 8.4; el servidor responde $version."
+  local par cuenta rc
+  for par in "$APP_USUARIO:$MY_APP" "$MIG_USUARIO:$MY_MIG"; do
+    cuenta="${par%%:*}"; rc=0
+    cuenta_utilizable "$MY_ADMIN" "$CLIENTE_MYSQL" "$cuenta" "${par#*:}" "$anfitriones" || rc=$?
+    case "$rc" in
+      0) ;;
+      1) die "La cuenta '$cuenta' ya existe en este MySQL y su contraseña no es la de esta instalación. No se cambió ni la cuenta ni la base." ;;
+      *) die "No se pudo comprobar si la cuenta '$cuenta' ya existe; no se cambió nada en MySQL." ;;
+    esac
+  done
+  local en_permisos sql
+  en_permisos="$(base_en_permisos "$MY_ADMIN" "$CLIENTE_MYSQL" "$BASE")" || die "No se pudo leer partial_revokes de este MySQL; no se cambió nada."
+  info "Creando la base '$BASE' y las cuentas '$APP_USUARIO' (operar) y '$MIG_USUARIO' (migrar)"
+  sql="$(sql_cuentas "$BASE" "$anfitriones" "$APP_USUARIO" "$APP_CLAVE" "$MIG_USUARIO" "$MIG_CLAVE" "$en_permisos")"
+  mysql_admin <<< "$sql" || die "No se pudo crear la base ni las cuentas de la aplicación."
+  mysql_mig -e "SELECT 1" "$BASE" > /dev/null 2>&1 || die "La cuenta de migrar no puede conectarse a '$BASE'."
+  # La cuenta de operar no recibe nada aquí: el comando "migrar" le concede sus privilegios tabla por tabla.
+}
+
+# Clasificación de una base que ya tiene datos (SPEC-INS-001 §5.1 adaptado): 0 vacía o propia con --confirmo-base-con-datos; se niega si es de otra aplicación.
+comprobar_base_elegida() {  # CNF_ADMIN MYSQL
+  local rc=0 n
+  base_vacia "$1" "$2" "$BASE" || rc=$?
+  case "$rc" in
+    0) return 0;;
+    1) ;;
+    *) niega "No se pudo comprobar si la base '$BASE' está vacía.";;
+  esac
+  n="$("$2" --defaults-extra-file="$1" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=$(sql_cadena "$BASE") AND table_name IN ('syn_estado_sucursal','core_migracion')" 2> /dev/null)" || niega "No se pudo clasificar la base '$BASE'."
+  [ "$n" = 2 ] || niega "La base '$BASE' tiene datos de otra aplicación."
+  [ "$CONFIRMO_BASE" = 1 ] || niega "La base '$BASE' ya tiene los datos de un central. Si es este, repita con --confirmo-base-con-datos."
+}
+
+# ---------------------------------------------------------------- servicio, archivos y comando.sh
+escribir_entorno() {  # imprime nada; deja CAMBIO_ENTORNO=1 si algo cambió
+  local contenido
+  contenido="ASPNETCORE_ENVIRONMENT=Production
+ASPNETCORE_URLS=http://127.0.0.1:$PUERTO_INTERNO
+DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+Plataforma__BaseDatos__CadenaConexion=\"Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$APP_USUARIO;Password=$APP_CLAVE;\"
+Plataforma__Migraciones__Ruta=$CARPETA/migraciones
+Plataforma__Migraciones__EjecutarAlArrancar=false
+Plataforma__Portal__LlaveDeSecretos=$LLAVE_PORTAL
+Plataforma__Portal__ClaveAdicional=$CLAVE_PORTAL
+Plataforma__Central__RutaDelPortal=$CARPETA/portal
+Plataforma__Central__ProxiesDeConfianza=127.0.0.1"
+  [ ! -s "$ARCHIVO_FIRMA" ] || contenido="$contenido
+Plataforma__Sincronizacion__Versiones__ArchivoDeClaveDeFirma=$ARCHIVO_FIRMA"
+  if escribir_si_cambia "$ARCHIVO_ENTORNO" 600 root:root "$contenido"; then CAMBIO_ENTORNO=1; fi
+  # La cadena de migrar NO va en el entorno del servicio: solo la carga el comando "migrar" (comando.sh).
+  if escribir_si_cambia "$SEC/migrar.env" 600 root:root "Plataforma__BaseDatos__CadenaConexionMigrar=\"Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$MIG_USUARIO;Password=$MIG_CLAVE;\""; then CAMBIO_ENTORNO=1; fi
+}
+escribir_comando() {
+  local contenido="#!/usr/bin/env bash
+# Corre un comando del servidor central con la configuración del servicio. Uso: sudo $CARPETA/comando.sh crear-operador --correo ... (ver LEEME)
+set -euo pipefail
+[ \"\$(id -u)\" -eq 0 ] || { echo 'Use sudo.' >&2; exit 1; }
+set -a; . \"$ARCHIVO_ENTORNO\"
+case \"\${1:-}\" in migrar) . \"$SEC/migrar.env\";; esac
+set +a
+cd \"$CARPETA/servidor\"
+exec runuser -u $SERVICIO -- \"$SERVIDOR_BIN\" \"\$@\""
+  escribir_si_cambia "$CARPETA/comando.sh" 700 root:root "$contenido" || true
+}
+escribir_unidad() {  # 0 si la unidad cambió
+  local despues="" requiere="" unidad
+  [ "$MYSQL_MODO" = instalar ] && { despues=" $UNIDAD_MYSQL"; requiere="Requires=$UNIDAD_MYSQL"; }
+  unidad="$(llenar "$PAQUETE/plantillas/plataforma-central.service" "SERVICIO=$SERVICIO" "CARPETA=$CARPETA" "DESPUES=$despues" "REQUIERE=$requiere")"
+  escribir_si_cambia "/etc/systemd/system/$UNIDAD" 644 root:root "$unidad" && { systemctl daemon-reload; return 0; }
+  return 1
+}
+
+# ---------------------------------------------------------------- Caddy
+localizar_caddy() {  # imprime la ruta del binario; instala el oficial si no hay ninguno
+  local c linea archivo url suma origen tmp
+  if c="$(command -v caddy)" && [ -n "$c" ]; then printf '%s' "$c"; return 0; fi
+  [ ! -x /usr/local/bin/caddy ] || { printf '/usr/local/bin/caddy'; return 0; }
+  linea="$(descarga caddy-linux "$PAQUETE/descargas-central.txt")"; IFS='|' read -r archivo url suma <<< "$linea"
+  [ -n "$archivo" ] || die "Falta caddy-linux en descargas-central.txt."
+  origen="$CARPETA/descargas/$archivo"; mkdir -p "$CARPETA/descargas"
+  [ -f "$origen" ] || { info "Descargando Caddy ($archivo)..." >&2; curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors -o "$origen.parcial" "$url" || die "No se pudo descargar Caddy."; mv "$origen.parcial" "$origen"; }
+  verificar_suma "$origen" "$suma"
+  tmp="$(mktemp -d)"; tar -xzf "$origen" -C "$tmp" caddy || die "El archivo de Caddy no trae el binario."
+  install -m 755 -o root -g root "$tmp/caddy" "$CARPETA/caddy"; rm -rf "$tmp"
+  printf '%s' "$CARPETA/caddy"
+}
+instalar_caddy() {
+  local bin tls unidad caddyfile cambio=0
+  bin="$(localizar_caddy)"
+  getent passwd "$USUARIO_CADDY" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$USUARIO_CADDY"
+  mkdir -p "$CARPETA/caddy-datos" "$CARPETA/proxy"; chown "$USUARIO_CADDY" "$CARPETA/caddy-datos"; chmod 700 "$CARPETA/caddy-datos"; chmod 755 "$CARPETA/proxy"
+  if [ "$CERT_MODO" = archivo ]; then
+    tls="$PKI/central.crt $SEC/certificado.llave"
+    if [ -n "$CERT_ARCHIVO" ]; then
+      install -m 644 -o root -g root "$CERT_ARCHIVO" "$PKI/central.crt"
+      install -m 640 -o root -g "$USUARIO_CADDY" "$LLAVE_CERT_ARCHIVO" "$SEC/certificado.llave"
+    fi
+  else
+    tls="$CORREO_CERT"
+  fi
+  caddyfile="$(llenar "$PAQUETE/plantillas/Caddyfile" "DOMINIO=$DOMINIO" "TLS=$tls" "PUERTO=$PUERTO_INTERNO")"
+  escribir_si_cambia "$CARPETA/proxy/Caddyfile" 644 root:root "$caddyfile" && cambio=1
+  "$bin" validate --config "$CARPETA/proxy/Caddyfile" --adapter caddyfile > /dev/null 2>&1 || die "Caddy no acepta el Caddyfile generado ($CARPETA/proxy/Caddyfile)."
+  unidad="[Unit]
+Description=Caddy, proxy HTTPS del central ($SERVICIO)
+After=network.target $UNIDAD
+Wants=$UNIDAD
+
+[Service]
+User=$USUARIO_CADDY
+Environment=XDG_DATA_HOME=$CARPETA/caddy-datos XDG_CONFIG_HOME=$CARPETA/caddy-datos
+ExecStart=$bin run --config $CARPETA/proxy/Caddyfile --adapter caddyfile
+ExecReload=$bin reload --config $CARPETA/proxy/Caddyfile --adapter caddyfile --force
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target"
+  if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=2; fi
+  systemctl enable "$UNIDAD_CADDY" > /dev/null 2>&1
+  if ! systemctl is-active --quiet "$UNIDAD_CADDY"; then systemctl start "$UNIDAD_CADDY"
+  elif [ "$cambio" = 2 ]; then systemctl restart "$UNIDAD_CADDY"
+  elif [ "$cambio" = 1 ]; then systemctl reload "$UNIDAD_CADDY"; fi
+}
+
+# ---------------------------------------------------------------- comprobación final (§5)
+codigo_http() {  # CODIGO_ARCHIVO_CUERPO URL [opciones de curl]: imprime el código; el cuerpo queda en el archivo
+  local cuerpo="$1" url="$2"; shift 2
+  curl -sS --max-time 15 -o "$cuerpo" -w '%{http_code}' "$@" "$url" 2> /dev/null || printf '000'
+}
+esperar_salud_interna() {  # segundos
+  local i
+  for i in $(seq 1 "$1"); do
+    [ "$(systemctl show -p NRestarts --value "$UNIDAD" 2> /dev/null || echo 0)" -ge 2 ] && return 1
+    systemctl is-active --quiet "$UNIDAD" && curl -fsS --max-time 5 "http://127.0.0.1:$PUERTO_INTERNO/api/v1/salud" 2> /dev/null | grep -q '"modo":"central"' && return 0
+    sleep 1
+  done
+  return 1
+}
+verificar_instalacion() {
+  local cuerpo="$TMP_MYSQL/cuerpo" i ok=0 opciones=(--resolve "$DOMINIO:443:127.0.0.1") url="https://$DOMINIO"
+  [ "$CERT_MODO" != archivo ] || opciones+=(-k)
+  esperar_salud_interna 90 || { journalctl -u "$UNIDAD" -n 30 --no-pager >&2 || true; echo "El servicio no responde la salud con modo=central." >&2; return 1; }
+  for i in $(seq 1 60); do   # Caddy puede tardar en conseguir el certificado
+    [ "$(codigo_http "$cuerpo" "$url/api/v1/salud" "${opciones[@]}")" = 200 ] && grep -q '"modo":"central"' "$cuerpo" && { ok=1; break; }
+    sleep 2
+  done
+  [ "$ok" = 1 ] || { echo "https://$DOMINIO/api/v1/salud no respondió 200 con modo=central." >&2; return 1; }
+  [ "$(codigo_http "$cuerpo" "$url/" "${opciones[@]}")" = 200 ] && grep -qi '<html' "$cuerpo" || { echo "El portal no responde en /." >&2; return 1; }
+  [ "$(codigo_http "$cuerpo" "$url/una/ruta/del/portal" "${opciones[@]}")" = 200 ] && grep -qi '<html' "$cuerpo" || { echo "El portal no cae a index.html en una ruta interna." >&2; return 1; }
+  systemctl is-enabled --quiet "$UNIDAD" && systemctl is-enabled --quiet "$UNIDAD_CADDY" || { echo "Los servicios no arrancan solos con el sistema." >&2; return 1; }
+  [ "$MYSQL_MODO" = existente ] || systemctl is-enabled --quiet "$UNIDAD_MYSQL" || { echo "MySQL no arranca solo con el sistema." >&2; return 1; }
+  return 0
+}
+vencimiento_certificado() {
+  local fin
+  fin="$(openssl s_client -connect 127.0.0.1:443 -servername "$DOMINIO" < /dev/null 2> /dev/null | openssl x509 -noout -enddate 2> /dev/null | cut -d= -f2 || true)"
+  [ -z "$fin" ] || date -u -d "$fin" +%F 2> /dev/null || printf '%s' "$fin"
+}

@@ -1,0 +1,240 @@
+#!/usr/bin/env bash
+# IT-715 (SPEC-INS-002 §7: CA-1 a CA-7, CA-10, CA-12 y las negativas): instala el central de verdad con el paquete que arma el empaquetador.
+# Cambia el sistema (usuarios, unidades de systemd, MySQL, Caddy, cortafuegos): corre SOLO en una máquina desechable, la VM del runner.
+# Uso (como administrador): probar-central-linux.sh --paquete <plataforma-central-*.tar.gz>     [--solo-sintaxis: nada de lo anterior]
+# Se niega a correr si encuentra ya una instalación con el nombre de prueba, o si la máquina no parece desechable
+# (GITHUB_ACTIONS=true, /home/runner o PLATAFORMA_VM_DESECHABLE=1). Entorno opcional: PLATAFORMA_PAQUETE_MYSQL (archivo de MySQL ya bajado).
+set -euo pipefail
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; INST="$(dirname "$AQUI")"
+PAQUETE_TAR=""; SOLO_SINTAXIS=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --paquete) PAQUETE_TAR="${2:?Falta el paquete}"; shift 2;;
+    --solo-sintaxis) SOLO_SINTAXIS=1; shift;;
+    *) echo "Opción desconocida: $1" >&2; exit 2;;
+  esac
+done
+pasa() { echo "PASA   $*"; }
+falla() { echo "FALLA  $*" >&2; exit 1; }
+
+# ---------------------------------------------------------------- CA-11 y pruebas de las funciones puras (corren en cualquier sistema)
+for f in "$INST/central/instalar.sh" "$INST/central/lib/central.sh" "$AQUI/probar-central-linux.sh"; do bash -n "$f" || falla "CA-11: bash -n $f"; done
+if command -v shellcheck > /dev/null; then
+  shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155 -x "$INST/central/instalar.sh" "$INST/central/lib/central.sh" "$AQUI/probar-central-linux.sh" \
+    || falla "CA-11: shellcheck"
+  pasa "CA-11 shellcheck limpio"
+else echo "OMITE  CA-11 shellcheck: no está instalado aquí (la CI lo corre)"; fi
+pasa "CA-11 bash -n limpio"
+# Los guiones del central no escriben las llaves ni las variables fiscales por su texto (DEC-265, DEC-276).
+P1="PRIVATE"; P2=" KEY"; F1="Plataforma__Fiscal__"; F2="CfdiExpress__"
+if find "$INST/central" -type f ! -name empaquetar-central.sh ! -name .DS_Store -print0 | xargs -0 grep -In -e "$P1$P2" -e "$F1$F2"; then
+  falla "DEC-265: un guion de central/ escribe un texto exento solo para comun.sh y cifrado.sh"
+fi
+pasa "DEC-265 sin textos de llaves ni de variables fiscales en central/"
+
+T="$(mktemp -d)"; chmod 700 "$T"
+PID_PY=""; SAMP=""
+limpieza_basica() { [ -z "$PID_PY" ] || kill "$PID_PY" 2> /dev/null || true; [ -z "$SAMP" ] || kill "$SAMP" 2> /dev/null || true; rm -rf "$T"; }
+trap limpieza_basica EXIT
+# shellcheck source=../linux/lib/comun.sh
+. "$INST/linux/lib/comun.sh"
+# shellcheck source=../central/lib/central.sh
+. "$INST/central/lib/central.sh"
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$T/p256.pem" 2> /dev/null
+openssl pkey -in "$T/p256.pem" -pubout -out "$T/publica.pem" 2> /dev/null
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$T/rsa.pem" 2> /dev/null
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out "$T/p384.pem" 2> /dev/null
+clave_firma_valida "$T/p256.pem" || falla "CA-5: una privada P-256 debe aceptarse"
+for malo in publica rsa p384; do ! clave_firma_valida "$T/$malo.pem" || falla "CA-5: '$malo' no debe aceptarse como clave de firma"; done
+printf 'x' > "$T/vacio.pem"; ! clave_firma_valida "$T/vacio.pem" || falla "CA-5: un archivo sin llave no debe aceptarse"
+[ "$(huella_firma "$T/p256.pem")" = "$(openssl pkey -in "$T/p256.pem" -pubout -outform DER | sha256sum | cut -d' ' -f1)" ] || falla "CA-4: huella_firma"
+pasa "CA-5 clave_firma_valida: P-256 sí; pública, RSA, P-384 y basura no"
+printf 'a @X@ b @Y@ @X@' > "$T/plantilla.txt"
+[ "$(llenar "$T/plantilla.txt" 'X=1&2' 'Y=\3')" = 'a 1&2 b \3 1&2' ] || falla "llenar: debe reemplazar sin interpretar los valores"
+pasa "llenar reemplaza marcas sin interpretar valores"
+[ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
+
+# ---------------------------------------------------------------- el entorno desechable
+[ -n "$PAQUETE_TAR" ] && [ -f "$PAQUETE_TAR" ] || { echo "Falta --paquete <tar.gz del central>" >&2; exit 2; }
+[ "$(uname -s)" = Linux ] && [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ] || { echo "Hace falta Linux con systemd y administrador (la VM del runner)." >&2; exit 2; }
+{ [ "${GITHUB_ACTIONS:-}" = true ] || [ -d /home/runner ] || [ "${PLATAFORMA_VM_DESECHABLE:-}" = 1 ]; } || { echo "Esta prueba instala servicios de verdad: use la VM del runner o PLATAFORMA_VM_DESECHABLE=1." >&2; exit 2; }
+SV="prueba-central"; C="/opt/prueba-central"; DOM="central.prueba.test"; BD="central"
+[ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
+for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
+mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
+[ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
+COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
+MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
+NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
+RC=0
+# inst ENTRADA ARGS...: corre el instalador con esa entrada estándar; la salida (la terminal) queda en $T/terminal.txt y el código en RC.
+inst() { local entrada="$1"; shift; RC=0; printf '%s' "$entrada" | "$PKG/instalar.sh" "${COMUN[@]}" "$@" > "$T/terminal.txt" 2>&1 || RC=$?; }
+suma() { ( cd "$1" && find . \( -path ./datos -o -path ./registro -o -path ./descargas -o -path ./mysql -o -path ./caddy-datos \) -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 ); }
+desmontar() {
+  set +e
+  systemctl disable --now "$SV-caddy.service" "$SV.service" "$SV-mysql.service" > /dev/null 2>&1
+  rm -f "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "/etc/systemd/system/$SV-mysql.service"; systemctl daemon-reload
+  if [ -f "$C/configuracion/cortafuegos.abierto" ]; then
+    while read -r gestor puerto _; do [ "$gestor" = ufw ] && ufw delete allow "$puerto/tcp" > /dev/null 2>&1; done < "$C/configuracion/cortafuegos.abierto"
+  fi
+  userdel "$SV" 2> /dev/null; userdel "$SV-db" 2> /dev/null; userdel "$SV-caddy" 2> /dev/null
+  rm -rf "$C"
+}
+trap 'set +e; desmontar; limpieza_basica' EXIT
+SSH_ANTES="$( { cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/* 2> /dev/null || true; } | sha256sum)"
+
+# ---------------------------------------------------------------- negativas (CA-12, segunda mitad, y §10): ninguna crea la carpeta
+inst "" "${NUEVA[@]}" --clave-firma generar --certificado-archivo "$T/no-existe.crt"; [ "$RC" -eq 2 ] || falla "uso: un certificado que no existe debe salir con 2 (salió $RC)"
+inst "COPIAS HECHAS" --operador-correo o@prueba.test --clave-firma generar; [ "$RC" -eq 2 ] || falla "CA-10 negativa: sin --operador-organizacion-nombre debe salir con 2 (salió $RC)"
+inst "COPIAS HECHAS" --operador-correo o@prueba.test --operador-organizacion-nombre X; [ "$RC" -eq 2 ] || falla "negativa: sin --clave-firma debe salir con 2 (salió $RC)"
+[ ! -e "$C" ] || falla "negativa: salir con 2 no debe crear la carpeta"
+RC=0; env "${F1}${F2}Usuario=x" bash -c 'printf "COPIAS HECHAS" | "$@"' _ "$PKG/instalar.sh" "${COMUN[@]}" "${NUEVA[@]}" --clave-firma generar > "$T/terminal.txt" 2>&1 || RC=$?
+[ "$RC" -eq 3 ] && [ ! -e "$C" ] || falla "negativa: con variables fiscales del PAC en el entorno debe salir con 3 sin crear la carpeta (salió $RC)"
+pasa "negativa: variables fiscales en el entorno, 3 sin carpeta"
+python3 -m http.server 80 --bind 127.0.0.1 > /dev/null 2>&1 & PID_PY=$!
+for _ in $(seq 1 20); do puerto_ocupado 80 && break; sleep 0.5; done
+inst "COPIAS HECHAS" "${NUEVA[@]}" --clave-firma generar
+kill "$PID_PY" 2> /dev/null || true; wait "$PID_PY" 2> /dev/null || true; PID_PY=""
+[ "$RC" -eq 3 ] && [ ! -e "$C" ] || falla "negativa: con el 80 ocupado por otro proceso debe salir con 3 sin carpeta (salió $RC)"
+pasa "negativa: el 80 ocupado, 3 sin carpeta"
+for malo in publica rsa p384; do
+  inst "" "${NUEVA[@]}" --clave-firma "archivo:$T/$malo.pem"
+  [ "$RC" -eq 3 ] && [ ! -e "$C" ] || falla "CA-5: archivo: con '$malo' debe salir con 3 sin carpeta (salió $RC)"
+done
+pasa "CA-5 archivo: con pública, RSA y P-384 sale con 3 sin carpeta"
+mkdir -p "$T/suc/configuracion"; printf 'SUC_CODIGO=X\n' > "$T/suc/configuracion/parametros-instalacion.env"
+RC=0; printf '' | "$PKG/instalar.sh" "${COMUN[@]}" --carpeta "$T/suc" "${NUEVA[@]}" --clave-firma generar > "$T/terminal.txt" 2>&1 || RC=$?
+[ "$RC" -eq 3 ] && [ ! -e "$T/suc/servidor" ] || falla "CA-12: el central sobre una carpeta con SUC_CODIGO= debe salir con 3 sin cambios (salió $RC)"
+pasa "CA-12 el central se niega sobre una carpeta de sucursal"
+
+# ---------------------------------------------------------------- CA-1 y CA-6: instalación nueva, con la lista de procesos muestreada
+( while :; do ps -eo args >> "$T/ps.txt"; sleep 0.2; done ) &
+SAMP=$!
+inst "COPIAS HECHAS
+" "${NUEVA[@]}" --clave-firma generar
+kill "$SAMP" 2> /dev/null || true; wait "$SAMP" 2> /dev/null || true; SAMP=""
+if [ "$RC" -ne 4 ]; then cat "$T/terminal.txt" >&2; falla "CA-1: la instalación nueva debía salir con 4 (certificado de prueba) y salió $RC"; fi
+grep -q 'Certificado de PRUEBA' "$T/terminal.txt" || falla "CA-1: falta el aviso del certificado de prueba"
+cp "$T/terminal.txt" "$T/terminal-nueva.txt"
+VER="curl -sk --max-time 15 --resolve $DOM:443:127.0.0.1"
+code() { $VER -o "$T/cuerpo.txt" -w '%{http_code}' "https://$DOM$1"; }
+[ "$(code /api/v1/salud)" = 200 ] && grep -q '"modo":"central"' "$T/cuerpo.txt" || falla "CA-1: /api/v1/salud debía dar 200 con modo=central"
+[ "$(code /)" = 200 ] && grep -qi '<html' "$T/cuerpo.txt" || falla "CA-1: / debía devolver index.html"
+[ "$(code /una/ruta)" = 200 ] && grep -qi '<html' "$T/cuerpo.txt" || falla "CA-1: /una/ruta debía devolver index.html"
+[ "$(code /api/x)" = 404 ] || falla "CA-1: /api/x debía dar 404 (dio $(code /api/x))"
+$VER -I "https://$DOM/" | grep -qi '^strict-transport-security:' || falla "CA-1: falta HSTS"
+[ "$(curl -s --max-time 15 --resolve "$DOM:80:127.0.0.1" -o /dev/null -w '%{http_code}' "http://$DOM/x")" = 308 ] || falla "CA-1: el 80 debía redirigir"
+pasa "CA-1 instalación nueva: 4, salud 200 modo=central, portal, 404 de /api/x, HSTS y redirección"
+
+SEC="$C/secretos"; ENT="$C/configuracion/servidor.env"
+secretos=("$(cat "$SEC/mysql-aplicacion.clave")" "$(cat "$SEC/mysql-migracion.clave")" "$(cat "$SEC/mysql-administrador.clave")"
+          "$(sed -n 's/^Plataforma__Portal__LlaveDeSecretos=//p' "$ENT")" "$(sed -n 's/^Plataforma__Portal__ClaveAdicional=//p' "$ENT")")
+for s in "${secretos[@]}"; do
+  [ ${#s} -ge 32 ] || falla "CA-6: un secreto esperado no se generó"
+  ! grep -qF -- "$s" "$T/ps.txt" || falla "CA-6: un secreto apareció en la lista de procesos"
+done
+[ "$(wc -l < "$T/ps.txt")" -gt 50 ] || falla "CA-6: el muestreo de procesos no tomó datos"
+pasa "CA-6 ps -eo args cada 0.2 s sin contraseñas ni llaves ($(wc -l < "$T/ps.txt") líneas)"
+if command -v gitleaks > /dev/null; then
+  mkdir "$T/gl"; for d in configuracion pki lib plantillas; do cp -a "$C/$d" "$T/gl/$d"; done; rm -f "$T/gl/configuracion/servidor.env"
+  gitleaks detect --no-git --source "$T/gl" --no-banner --redact > /dev/null 2>&1 || falla "CA-6: gitleaks encontró algo en la carpeta (sin secretos/ ni servidor.env)"
+  pasa "CA-6 gitleaks sin hallazgos"
+else echo "OMITE  CA-6 gitleaks: no está instalado aquí (la CI lo corre sobre el paquete)"; fi
+[ "$(stat -c '%a %U' "$ENT")" = "600 root" ] || falla "CA-7: servidor.env debe ser 600 de root (es $(stat -c '%a %U' "$ENT"))"
+
+# ---------------------------------------------------------------- CA-3
+solo_local() { local l; l="$(ss -ltnH | awk '{print $4}' | grep -E ":$1\$" || true)"; [ -n "$l" ] && ! grep -qv '^127\.0\.0\.1:' <<< "$l"; }
+solo_local 3306 || falla "CA-3: MySQL debe escuchar solo en 127.0.0.1"
+solo_local 5080 || falla "CA-3: Kestrel debe escuchar solo en 127.0.0.1"
+for p in 80 443; do escucha="$(ss -ltnpH "sport = :$p" || true)"; grep -q caddy <<< "$escucha" || falla "CA-3: Caddy debe escuchar en el $p"; done
+UFW="$(ufw status 2> /dev/null || true)"
+if grep -q '^Status: active' <<< "$UFW"; then
+  while read -r regla; do
+    case "$regla" in 22|22/tcp|80/tcp|443/tcp|OpenSSH|"OpenSSH (v6)"|"22/tcp (v6)"|"80/tcp (v6)"|"443/tcp (v6)") ;; *) falla "CA-3: ufw admite algo más que 80, 443 y SSH: $regla";; esac
+  done < <(awk '/ALLOW/{ sub(/[ \t]+ALLOW.*/, ""); print }' <<< "$UFW")
+fi
+[ "$( { cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/* 2> /dev/null || true; } | sha256sum)" = "$SSH_ANTES" ] || falla "CA-3: sshd_config cambió"
+pasa "CA-3 solo 127.0.0.1 para MySQL y Kestrel, Caddy en 80 y 443, ufw y SSH intactos"
+
+# ---------------------------------------------------------------- CA-4
+CLAVE="$SEC/firma/firma-versiones.pem"
+[ "$(stat -c '%a %U' "$CLAVE")" = "400 $SV" ] && [ "$(stat -c '%a %U' "$SEC/firma")" = "700 $SV" ] || falla "CA-4: la clave debe ser 400 y su carpeta 700, del servicio"
+! runuser -u nobody -- cat "$CLAVE" > /dev/null 2>&1 || falla "CA-4: otro usuario leyó la clave de firma"
+H="$(openssl pkey -in "$CLAVE" -pubout -outform DER | sha256sum | cut -d' ' -f1)"
+grep -q "$H" "$T/terminal-nueva.txt" || falla "CA-4: la huella mostrada no es la de openssl"
+printf 'datos de prueba' > "$T/datos.bin"
+openssl dgst -sha256 -sign "$CLAVE" -out "$T/firma.bin" "$T/datos.bin"
+openssl dgst -sha256 -verify "$C/pki/firma-versiones.pub" -signature "$T/firma.bin" "$T/datos.bin" | grep -q 'Verified OK' || falla "CA-4: la pública de pki/ no verifica la firma"
+grep -q 'ArchivoDeClaveDeFirma' "$ENT" || falla "CA-4: servidor.env no apunta a la clave de firma"
+pasa "CA-4 clave 400 y carpeta 700 del servicio, huella igual a la de openssl, firma verificada con la pública"
+
+# ---------------------------------------------------------------- CA-7
+grep -qx 'Plataforma__Migraciones__EjecutarAlArrancar=false' "$ENT" || falla "CA-7: EjecutarAlArrancar debe ser false"
+systemctl show -p EnvironmentFiles "$SV.service" | grep -q 'servidor.env' && ! systemctl show -p EnvironmentFiles "$SV.service" | grep -q 'migrar.env' || falla "CA-7: el servicio no debe cargar migrar.env"
+( umask 077; printf '[client]\nhost=127.0.0.1\nport=3306\nuser=central_app\npassword=%s\n' "$(cat "$SEC/mysql-aplicacion.clave")" > "$T/app.cnf" )
+MY="$C/mysql/bin/mysql"; [ -x "$MY" ] || MY="$(command -v mysql)"
+"$MY" --defaults-extra-file="$T/app.cnf" -e 'SELECT 1' "$BD" > /dev/null 2>&1 || falla "CA-7: central_app no puede conectarse"
+for sql in "CREATE TABLE ca7_x (a INT)" "ALTER TABLE core_bitacora ADD COLUMN ca7_x INT" "DROP TABLE core_bitacora" "UPDATE core_bitacora SET id = id" "DELETE FROM core_bitacora"; do
+  err="$("$MY" --defaults-extra-file="$T/app.cnf" -e "$sql" "$BD" 2>&1 || true)"
+  grep -qi 'denied' <<< "$err" || falla "CA-7: central_app no debía poder: $sql (respuesta: $err)"
+done
+pasa "CA-7 central_app sin CREATE, ALTER, DROP, UPDATE ni DELETE sobre core_bitacora; el servicio no carga migrar.env"
+
+# ---------------------------------------------------------------- CA-10
+journalctl -a --no-pager > "$T/journal.txt" 2>&1 || true
+for etiqueta in operador administrador; do
+  if [ "$etiqueta" = operador ]; then codigo="$(sed -n 's/.*se muestra una vez): //p' "$T/terminal-nueva.txt" | head -1)"; else codigo="$(sed -n 's/.*se muestra una vez): //p' "$T/terminal-nueva.txt" | sed -n 2p)"; fi
+  [ ${#codigo} -ge 8 ] || falla "CA-10: no aparece en la terminal el código de la invitación del $etiqueta"
+  ! grep -rqF -- "$codigo" "$C/registro" || falla "CA-10: el código del $etiqueta está en registro/"
+  ! grep -qF -- "$codigo" "$T/journal.txt" || falla "CA-10: el código del $etiqueta está en el journal"
+done
+pasa "CA-10 las dos invitaciones solo en la terminal (ni instalacion.log ni journal)"
+
+# ---------------------------------------------------------------- CA-2
+PID_ANTES="$(systemctl show -p MainPID --value "$SV.service")"
+ANTES="$(suma "$C")"; CLAVE_ANTES="$(sha256sum "$CLAVE")"; ENT_ANTES="$(sha256sum "$ENT" "$SEC/migrar.env")"; LLAVES_ANTES="$(sha256sum "$SEC"/mysql-*.clave)"
+inst "" "${NUEVA[@]}" --clave-firma generar
+[ "$RC" -eq 4 ] || { cat "$T/terminal.txt" >&2; falla "CA-2: repetir debía salir con 4 y salió $RC"; }
+[ "$(suma "$C")" = "$ANTES" ] || falla "CA-2: cambió la suma de los archivos de la carpeta"
+[ "$(sha256sum "$CLAVE")" = "$CLAVE_ANTES" ] && [ "$(sha256sum "$ENT" "$SEC/migrar.env")" = "$ENT_ANTES" ] && [ "$(sha256sum "$SEC"/mysql-*.clave)" = "$LLAVES_ANTES" ] \
+  || falla "CA-2: cambiaron la clave de firma, las llaves del portal o las contraseñas"
+[ "$(systemctl show -p MainPID --value "$SV.service")" = "$PID_ANTES" ] || falla "CA-2: cambió el MainPID del servicio"
+pasa "CA-2 repetir con la misma versión no cambia archivos, llaves, clave de firma ni MainPID"
+
+# ---------------------------------------------------------------- CA-5: reinstalar, sin copias, reemplazo
+for malo in publica rsa p384; do
+  inst "" --clave-firma "archivo:$T/$malo.pem"
+  [ "$RC" -eq 3 ] && [ "$(suma "$C")" = "$ANTES" ] || falla "CA-5: archivo: con '$malo' sobre lo instalado debe salir con 3 sin cambios (salió $RC)"
+done
+inst "" --clave-firma "archivo:$T/p256.pem"; [ "$(sha256sum "$CLAVE")" = "$CLAVE_ANTES" ] || falla "CA-5: sin --reemplazar-clave-firma la clave debe conservarse"
+rm -f "$C/configuracion/firma-copias-confirmadas"
+inst ""; [ "$RC" -eq 4 ] && grep -q 'No se confirmaron las copias' "$T/terminal.txt" || falla "CA-5: sin COPIAS HECHAS debe salir con 4 y avisar (salió $RC)"
+inst ""; grep -q 'COPIAS HECHAS' "$T/terminal.txt" && grep -q 'No se confirmaron las copias' "$T/terminal.txt" || falla "CA-5: el aviso debe repetirse en cada corrida"
+inst "COPIAS HECHAS
+"; [ -e "$C/configuracion/firma-copias-confirmadas" ] || falla "CA-5: con COPIAS HECHAS debe quedar confirmada"
+inst "no" --reemplazar-clave-firma --clave-firma "archivo:$T/p256.pem"; [ "$RC" -eq 3 ] && [ "$(sha256sum "$CLAVE")" = "$CLAVE_ANTES" ] || falla "CA-5: un reemplazo sin confirmación debe salir con 3 sin cambios"
+inst "REEMPLAZAR
+COPIAS HECHAS
+" --reemplazar-clave-firma --clave-firma "archivo:$T/p256.pem"
+[ "$(huella_firma "$CLAVE")" = "$(huella_firma "$T/p256.pem")" ] && ls "$SEC"/firma/anterior-*.pem > /dev/null 2>&1 || falla "CA-5: el reemplazo confirmado debe poner la clave nueva y guardar la anterior"
+[ "$(stat -c '%a' "$CLAVE")" = 400 ] || falla "CA-5: la clave reemplazada debe quedar en 400"
+pasa "CA-5 conserva la clave, repite el aviso sin COPIAS HECHAS y solo reemplaza con confirmación"
+
+# ---------------------------------------------------------------- CA-12, primera mitad: el instalador de sucursal sobre la carpeta del central
+mkdir "$T/suc-pkg"; cp -a "$INST/linux/." "$T/suc-pkg/"; mkdir "$T/suc-pkg/servidor" "$T/suc-pkg/wwwroot" "$T/suc-pkg/migraciones"; echo 0.0.0 > "$T/suc-pkg/VERSION"
+"$INST/comun/huella.sh" "$T/suc-pkg" --escribir > /dev/null
+ANTES_SUC="$(suma "$C")"
+RC=0; "$T/suc-pkg/instalar.sh" --sucursal-nombre S --sucursal-codigo S1 --direccion localhost --organizacion O --razon-social R --identificador-fiscal XAXX010101000 \
+  --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso a --admin-nombre A --primera-pc-nombre P --primera-pc-tipo caja --modo 1 --carpeta "$C" \
+  < /dev/null > "$T/terminal.txt" 2>&1 || RC=$?
+[ "$RC" -eq 3 ] && [ "$(suma "$C")" = "$ANTES_SUC" ] || { cat "$T/terminal.txt" >&2; falla "CA-12: el instalador de sucursal sobre el central debe salir con 3 sin cambios (salió $RC)"; }
+pasa "CA-12 el instalador de sucursal se niega sobre la carpeta del central"
+
+# ---------------------------------------------------------------- clave de firma «ninguna»: instalación nueva aparte
+if [ -z "$MYSQL_PKG" ]; then ls "$C"/descargas/mysql-*.tar.xz > /dev/null 2>&1 && { cp "$C"/descargas/mysql-*.tar.xz "$T/"; MYSQL_PKG="$(ls "$T"/mysql-*.tar.xz | head -1)"; COMUN+=(--paquete-mysql "$MYSQL_PKG"); }; fi
+desmontar
+inst "" "${NUEVA[@]}" --clave-firma ninguna
+[ "$RC" -eq 4 ] && ! [ -e "$C/secretos/firma/firma-versiones.pem" ] && grep -q 'Sin clave de firma' "$T/terminal.txt" || { cat "$T/terminal.txt" >&2; falla "CA-5: ninguna debe salir con 4 y no crear clave (salió $RC)"; }
+pasa "CA-5 --clave-firma ninguna sale con 4 y no deja clave"
+echo "Todas las pruebas de IT-715 pasaron."
