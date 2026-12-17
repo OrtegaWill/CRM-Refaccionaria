@@ -295,6 +295,24 @@ for h in localhost 127.0.0.1; do
 done
 pasa "R-6 el registro falla con el respaldo verificado: 1, archivo conservado, A sigue en 50, sin cadenas de conexión"
 
+# ---------------------------------------------------------------- R-6b: un enlace plantado en el destino no se sigue (revisión de seguridad)
+printf 'canario' > "$T/canario.txt"; chmod 644 "$T/canario.txt"; CANARIO_ANTES="$(sha256sum "$T/canario.txt" | cut -d' ' -f1) $(stat -c '%a %U' "$T/canario.txt")"
+for seg in 0 1 2 3 4 5 6 7 8; do
+  marca="$(date -u -d "+$seg seconds" +%Y%m%d-%H%M%S)"
+  ln -s "$T/canario.txt" "$REM/plataforma-$SV-central-$marca.respaldo.parcial"
+  ln -s "$T/canario.txt" "$REM/.plataforma-$SV-central-$marca.respaldo.parcial"
+done
+sleep 1.1; RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
+[ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; diagnostico "$SV-respaldo.service"; falla "R-6b: el respaldo con enlaces plantados debía salir con 0 (salió $RC)"; }
+[ "$(sha256sum "$T/canario.txt" | cut -d' ' -f1) $(stat -c '%a %U' "$T/canario.txt")" = "$CANARIO_ANTES" ] || falla "R-6b: el archivo canario cambió (contenido o permisos): root siguió un enlace del destino"
+[ -z "$(find "$REM" -maxdepth 1 -type l -print -quit)" ] || falla "R-6b: debían borrarse los enlaces plantados"
+# Un enlace en el camino del destino se rechaza en cada corrida, no solo al instalar.
+ln -s "$REM" "$T/enlace-destino"; sed -i "s|^DESTINO=.*|DESTINO=$T/enlace-destino|" "$C/configuracion/respaldo.conf"
+RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
+sed -i "s|^DESTINO=.*|DESTINO=$REM|" "$C/configuracion/respaldo.conf"
+[ "$RC" -eq 1 ] || falla "R-6b: un destino con un enlace en el camino debía salir con 1 (salió $RC)"
+pasa "R-6b enlaces plantados en el destino: el canario no cambia y se borran; un enlace en el camino del destino se rechaza"
+
 # ---------------------------------------------------------------- R-7: conservación
 for d in 100 90 80 70 60 50 40 30 20; do : > "$REM/plataforma-$SV-central-$(date -u -d "-$d days" +%Y%m%d)-120000.respaldo"; done
 OTRO="$REM/plataforma-otro-servicio-central-$(date -u -d '-100 days' +%Y%m%d)-120000.respaldo"; : > "$OTRO"

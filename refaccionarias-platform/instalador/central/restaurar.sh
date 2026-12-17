@@ -105,6 +105,10 @@ if ! errores="$(abrir_respaldo "$RESPALDO" "$CLAVE" "$TMP/c" 2>&1)"; then
   exit 1
 fi
 C="$TMP/c"
+# El contenido debe ser solo archivos regulares (y carpetas) del manifiesto: nada de enlaces, dispositivos ni archivos de más.
+[ -z "$(find "$C" -mindepth 1 ! -type f ! -type d -print -quit)" ] || { echo "ERROR: el respaldo trae entradas que no son archivos regulares." >&2; exit 1; }
+[ "$(cd "$C" && find . -type f ! -name MANIFIESTO.sha256 | LC_ALL=C sort)" = "$(sed 's/^[0-9a-f]*  //' "$C/MANIFIESTO.sha256" | LC_ALL=C sort)" ] \
+  || { echo "ERROR: el respaldo trae archivos que no están en su manifiesto." >&2; exit 1; }
 PARAMS_RESP="$C/configuracion/parametros-instalacion.env"
 [ "$(guardado "$PARAMS_RESP" ROL)" = central ] && [ -e "$C/configuracion/primer-operador.hecho" ] \
   || niega "El respaldo no es de un central instalado (le falta ROL=central o configuracion/primer-operador.hecho)."
@@ -139,11 +143,11 @@ done
 EMPEZO=1
 mkdir -p "$CARPETA/configuracion" "$CARPETA/secretos" "$CARPETA/pki"
 chown root:root "$CARPETA" "$CARPETA/configuracion" "$CARPETA/secretos" "$CARPETA/pki"; chmod 755 "$CARPETA"; chmod 700 "$CARPETA/configuracion"; chmod 711 "$CARPETA/secretos"
-cp -a "$C/configuracion/." "$CARPETA/configuracion/"
+( umask 077; cp -R --no-preserve=mode,ownership "$C/configuracion/." "$CARPETA/configuracion/" )
 for f in mysql-aplicacion.clave mysql-migracion.clave mysql-administrador.clave; do
   [ ! -s "$C/secretos/$f" ] || install -m 600 -o root -g root "$C/secretos/$f" "$CARPETA/secretos/$f"
 done
-cp -a "$C/pki/." "$CARPETA/pki/"
+cp -R --no-preserve=mode,ownership "$C/pki/." "$CARPETA/pki/"; find "$CARPETA/pki" -type f -exec chmod 644 {} +
 ( umask 077; printf '%s' "$CLAVE" > "$CARPETA/secretos/respaldo.clave" ); chown root:root "$CARPETA/secretos/respaldo.clave"; chmod 600 "$CARPETA/secretos/respaldo.clave"
 # instalar.sh exige un operador en una instalación nueva; estos valores no se usan nunca, porque primer-operador.hecho viene en el respaldo.
 RC=0

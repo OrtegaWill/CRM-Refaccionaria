@@ -12,6 +12,8 @@ CARPETA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$CARPETA/lib/comun.sh"
 # shellcheck source=../linux/lib/cifrado.sh
 . "$CARPETA/lib/cifrado.sh"
+# shellcheck source=lib/central.sh
+. "$CARPETA/lib/central.sh"
 # shellcheck source=lib/respaldo-remoto.sh
 . "$CARPETA/lib/respaldo-remoto.sh"
 atrapar_senales
@@ -64,6 +66,7 @@ find "$CARPETA" -maxdepth 1 -type d -name 'instantanea.??????' -exec rm -rf {} +
 # ---------------------------------------------------------------- destino y clave
 [ -d "$DESTINO" ] || fallar "El destino del respaldo no está disponible (¿se desconectó el disco o el recurso de red?)."
 [ -w "$DESTINO" ] || fallar "No se puede escribir en el destino del respaldo."
+! camino_con_enlaces "$DESTINO" || fallar "Un componente del destino del respaldo es un enlace simbólico."
 if mismo_volumen "$DESTINO" "$CARPETA"; then
   fallar "El destino del respaldo está en el mismo volumen que los datos (¿se desmontó la unidad?). No se respalda ahí."
 fi
@@ -103,17 +106,22 @@ rm -rf "$CONT"
 
 # ---------------------------------------------------------------- escribir en el destino, verificar DESDE el destino y solo entonces dar por bueno
 NOMBRE="plataforma-$SERVICIO-central-$(date -u +%Y%m%d-%H%M%S).respaldo"
-find "$DESTINO" -maxdepth 1 -type f -name "plataforma-$SERVICIO-central-*.respaldo.parcial" -delete 2> /dev/null || true   # restos de un corte anterior
-PARCIAL="$DESTINO/$NOMBRE.parcial"
-cifrar_archivo "$TMP/contenido.tgz" "$PARCIAL" "$CLAVE" || fallar "No se pudo escribir el respaldo cifrado en el destino (¿falta espacio?)."
+# Restos de un corte anterior (también un enlace plantado con un nombre de los de antes): se borra el nombre, nunca se sigue.
+find "$DESTINO" -maxdepth 1 \( -type f -o -type l \) \( -name "plataforma-$SERVICIO-central-*.respaldo.parcial" -o -name ".plataforma-$SERVICIO-central-*.parcial" \) -delete 2> /dev/null || true
+# Se cifra en local (carpeta 700) y al destino solo se copia con un nombre aleatorio y O_EXCL (noclobber): quien controla el volumen no puede
+# adivinar el nombre ni plantar un enlace que root siga.
+cifrar_archivo "$TMP/contenido.tgz" "$TMP/salida.respaldo" "$CLAVE" || fallar "No se pudo cifrar el respaldo."
 rm -f "$TMP/contenido.tgz"
-chmod 600 "$PARCIAL"
+! camino_con_enlaces "$DESTINO" || fallar "Un componente del destino del respaldo es un enlace simbólico."
+PARCIAL="$DESTINO/.$NOMBRE.$(openssl rand -hex 8).parcial"
+( set -C; cat "$TMP/salida.respaldo" > "$PARCIAL" ) || fallar "No se pudo escribir el respaldo cifrado en el destino (¿falta espacio?)."
+rm -f "$TMP/salida.respaldo"
 sync "$PARCIAL" 2> /dev/null || sync
 VER="$TMP/verificacion"; mkdir -p "$VER"; chmod 700 "$VER"
 if ! errores="$(abrir_respaldo "$PARCIAL" "$CLAVE" "$VER" 2>&1)"; then
   fallar "El respaldo escrito no pasó la verificación: $(printf '%s' "$errores" | head -1)"
 fi
-mv -f "$PARCIAL" "$DESTINO/$NOMBRE"; PARCIAL=""
+mv -fT "$PARCIAL" "$DESTINO/$NOMBRE"; PARCIAL=""
 TAMANO="$(stat -c %s "$DESTINO/$NOMBRE")"
 registrar "Respaldo correcto: $NOMBRE ($TAMANO bytes)"
 
