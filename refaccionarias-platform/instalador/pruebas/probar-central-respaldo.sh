@@ -217,17 +217,20 @@ exec "$(command -v openssl)" "\$@"
 FALSO
 mkdir "$T/shim"; install -m 755 "$T/openssl-falso" "$T/shim/openssl"
 diagnostico() {  # UNIDAD: journal, permisos de central_app y registrar-respaldo con la instantánea real (stderr a un archivo del test), sin líneas con claves
-  local f="$T/diag-err.txt" h
+  local f="$T/diag-err.txt" h RCD
   echo "--- diagnóstico: journal de $1" >&2
   journalctl -u "$1" -n 30 --no-pager 2>&1 | grep -viE 'password|contrase|clave|secret|llave' >&2 || true
   echo "--- diagnóstico: permisos de central_app" >&2
-  for h in localhost 127.0.0.1; do sql "SHOW GRANTS FOR 'central_app'@'$h'" 2>&1 | grep -viE 'password|identified' >&2 || true; done
+  for h in localhost 127.0.0.1; do sql "SHOW GRANTS FOR 'central_app'@'$h'" 2>&1 | grep -E 'syn_estado_sucursal|core_bitacora|USAGE' >&2 || true; done
   echo "--- diagnóstico: estado de las sucursales" >&2
   sql "SELECT HEX(sucursal_id), epoca, recibido_hasta, purgable_hasta FROM syn_estado_sucursal" >&2 2>&1 || true
   sql "SELECT sucursal_id FROM syn_estado_sucursal LIMIT 0" > /dev/null 2>&1 || true
-  printf '%s\t1\t70\n%s\t1\t30\n' "${A:-}" "${B:-}" > "$T/diag-inst.tsv"; chmod 644 "$T/diag-inst.tsv"
-  timeout 120 "$C/comando.sh" registrar-respaldo --resultado correcto --instantanea "$T/diag-inst.tsv" > /dev/null 2> "$f" || true
-  echo "--- diagnóstico: registrar-respaldo (stderr, últimas 20 líneas)" >&2
+  # La instantánea va donde la lee el usuario del servicio (como hace respaldo.sh): carpeta 750 root:servicio, archivo 640.
+  local d; d="$(mktemp -d "$C/instantanea.XXXXXX")"; chown root:"$SV" "$d"; chmod 750 "$d"
+  printf '%s\t1\t70\n%s\t1\t30\n' "${A:-}" "${B:-}" > "$d/instantanea.tsv"; chown root:"$SV" "$d/instantanea.tsv"; chmod 640 "$d/instantanea.tsv"
+  RCD=0; timeout 120 "$C/comando.sh" registrar-respaldo --resultado correcto --instantanea "$d/instantanea.tsv" > "$f" 2>&1 || RCD=$?
+  rm -rf "$d"
+  echo "--- diagnóstico: registrar-respaldo (código $RCD; salida y errores, últimas 20 líneas)" >&2
   tail -20 "$f" | grep -viE 'password|contrase|secret|llave' >&2 || true
 }
 caso_falla() {  # DESCRIPCIÓN CARPETA_DESTINO ORDEN...: la orden debe salir con 1 sin dejar respaldo ni .parcial y sin avanzar nada
