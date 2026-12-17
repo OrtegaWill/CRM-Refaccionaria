@@ -265,17 +265,33 @@ pasa "R-5 cinco fallas salen con 1 sin dejar nada ni avanzar; el respaldo correc
 # ---------------------------------------------------------------- R-6: el registro falla con el respaldo ya verificado (IT-713, 3)
 APP_PASS="$(cat "$SEC/mysql-aplicacion.clave")"
 sql "UPDATE syn_estado_sucursal SET recibido_hasta = 70 WHERE sucursal_id = UNHEX('$A')"
-sql "REVOKE IF EXISTS UPDATE ON $BD.syn_estado_sucursal FROM 'central_app'@'localhost'"; sql "REVOKE IF EXISTS UPDATE ON $BD.syn_estado_sucursal FROM 'central_app'@'127.0.0.1'"
+# Se guardan los privilegios EXACTOS de cada cuenta sobre la tabla (la cuenta @localhost puede no tener ninguno: MySQL resuelve 127.0.0.1 a localhost
+# y una concesión nueva ahí le quitaría a la conexión los demás privilegios) y se restauran exactamente esos, aunque R-6 falle.
+permisos_tabla() { sql "SHOW GRANTS FOR 'central_app'@'$1'" | grep -F "\`$BD\`.\`syn_estado_sucursal\`" || true; }
+PERM_LOCALHOST="$(permisos_tabla localhost)"; PERM_LOOPBACK="$(permisos_tabla 127.0.0.1)"
+[ -n "$PERM_LOOPBACK" ] || falla "R-6 (preparación): central_app@127.0.0.1 debía tener privilegios sobre syn_estado_sucursal"
+restaurar_permisos() {  # vuelve a dejar los privilegios de la tabla como estaban antes de R-6
+  local h previo privs
+  for h in localhost 127.0.0.1; do
+    if [ "$h" = localhost ]; then previo="$PERM_LOCALHOST"; else previo="$PERM_LOOPBACK"; fi
+    sql "REVOKE IF EXISTS ALL PRIVILEGES ON $BD.syn_estado_sucursal FROM 'central_app'@'$h'"
+    if [ -n "$previo" ]; then
+      privs="$(sed -E 's/^GRANT (.*) ON .*/\1/' <<< "$previo")"
+      sql "GRANT $privs ON $BD.syn_estado_sucursal TO 'central_app'@'$h'"
+    fi
+  done
+}
+falla6() { restaurar_permisos || true; falla "$@"; }
+sql "REVOKE IF EXISTS UPDATE ON $BD.syn_estado_sucursal FROM 'central_app'@'127.0.0.1'"
 sleep 1.1; antes="$(cuenta "$REM")"; RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
-[ "$RC" -eq 1 ] && grep -qi 'correcto pero no se registr' "$T/salida.txt" || { cat "$T/salida.txt" >&2; falla "R-6: debía salir con 1 diciendo que el respaldo es correcto pero no se registró (salió $RC)"; }
-[ "$(cuenta "$REM")" = $((antes + 1)) ] && [ "$(purgable "$A")" = 50 ] || falla "R-6: el archivo debía quedar en el destino y A seguir en 50"
+[ "$RC" -eq 1 ] && grep -qi 'correcto pero no se registr' "$T/salida.txt" || { cat "$T/salida.txt" >&2; falla6 "R-6: debía salir con 1 diciendo que el respaldo es correcto pero no se registró (salió $RC)"; }
+[ "$(cuenta "$REM")" = $((antes + 1)) ] && [ "$(purgable "$A")" = 50 ] || falla6 "R-6: el archivo debía quedar en el destino y A seguir en 50"
 journalctl -a --no-pager > "$T/journal.txt" 2>&1 || true
 ! grep -rqF 'Password=' "$C/registro" && ! grep -qF 'Password=' "$T/journal.txt" && ! grep -rqF -- "$APP_PASS" "$C/registro" && ! grep -qF -- "$APP_PASS" "$T/journal.txt" "$T/salida.txt" \
-  || falla "R-6: Password= o la contraseña de central_app aparecieron en registro/, en el journal o en la salida"
-sql "GRANT UPDATE ON $BD.syn_estado_sucursal TO 'central_app'@'localhost'"; sql "GRANT UPDATE ON $BD.syn_estado_sucursal TO 'central_app'@'127.0.0.1'"
+  || falla6 "R-6: Password= o la contraseña de central_app aparecieron en registro/, en el journal o en la salida"
+restaurar_permisos
 for h in localhost 127.0.0.1; do
-  PERMISOS="$(sql "SHOW GRANTS FOR 'central_app'@'$h'")"
-  grep -qE 'GRANT [A-Z, ]*UPDATE[A-Z, ]* ON `?central`?\.`?syn_estado_sucursal`?' <<< "$PERMISOS" || { diagnostico "$SV-respaldo.service"; falla "R-6: el permiso UPDATE de central_app@$h no se restauró"; }
+  [ "$(permisos_tabla "$h")" = "$([ "$h" = localhost ] && echo "$PERM_LOCALHOST" || echo "$PERM_LOOPBACK")" ] || { diagnostico "$SV-respaldo.service"; falla "R-6: los privilegios de central_app@$h sobre syn_estado_sucursal no quedaron como estaban"; }
 done
 pasa "R-6 el registro falla con el respaldo verificado: 1, archivo conservado, A sigue en 50, sin cadenas de conexión"
 
