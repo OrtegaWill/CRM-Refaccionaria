@@ -434,3 +434,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - IT-721 (programador-2, abierta 2026-12-16): reserva `frontend/bibliotecas/ui/tabla/ajuste-filas.ts` (+ spec) y `administracion/bitacora/bitacora.ts` + `bitacora.spec.ts`. Rama `iter/IT-721-bitacora-parpadeo`.
 
 - IT-715 (programador-2, abierta 2026-12-16): reserva `instalador/central/{instalar.sh,lib/central.sh,plantillas/*,descargas-central.txt}`, `instalador/pruebas/probar-central-linux.sh` y una línea de `instalador/linux/instalar.sh`. Rama `iter/IT-715-instalar-central`. Cumple: IT-713 e IT-714 fusionadas.
+
+- IT-712 (programador-1, abierta 2026-12-17): solo pruebas; reserva los cuatro archivos de prueba de IT-692, IT-693, IT-694 e IT-702 (ver su ficha). Rama `iter/IT-712-pruebas-de-borde`. Cumple: 531, 533, 534 y 536 fusionadas.

@@ -387,4 +387,20 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     m.ctl.expectNone((p) => p.url.startsWith(`${P}/pcs/`));
     expect(m.foco()).toBe(revocar);
   });
+  it('IT-698: «Historial» por fila abre el panel de esa PC, sin ruta hija, y al cerrar el foco vuelve a la fila', async () => {
+    const m = await conSucursal();
+    const boton = m.nombrado('Historial de la PC Caja dos');
+    expect(boton).not.toBeNull();
+    await m.pulsar(boton);
+    const p = m.ctl.expectOne((r) => r.url === `${P}/pcs/pc-2/historial`);
+    expect(p.request.params.get('tamano')).toBe('50');
+    p.flush({ elementos: [], siguiente: null });
+    await m.listo();
+    expect(m.raiz().querySelector('[data-historial]')!.textContent).toContain('Caja dos');
+    expect(TestBed.inject(Router).url).toBe('/portal/pcs-y-ordenes');
+    (m.raiz().querySelector('[data-cerrar-historial]') as HTMLElement).click();
+    await m.listo();
+    expect(m.raiz().querySelector('[data-historial]')).toBeNull();
+    expect(m.foco()).toBe(boton);
+  });
 });
