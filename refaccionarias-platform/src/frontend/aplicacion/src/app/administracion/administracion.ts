@@ -51,6 +51,8 @@ export const SUBSECCIONES: readonly Subseccion[] = [
   { ruta: 'modulos', titulo: 'Módulos', permiso: PERMISO_MODULOS, bandera: 'core002' },
   // IT-630 (SPEC-SYN-004): ver la licencia; cargar un archivo exige además `core.modulo.habilitar`.
   { ruta: 'licencia', titulo: 'Licencia', permiso: PERMISO_PARAMETROS, bandera: 'core002' },
+  // IT-709 (SPEC-SYN-002 §8.5): confirmar o rechazar una versión de precios en espera.
+  { ruta: 'versiones-en-espera', titulo: 'Versiones en espera', permiso: 'syn.version.confirmar' },
   {
     ruta: 'fiscal',
     titulo: 'Configuración fiscal',
