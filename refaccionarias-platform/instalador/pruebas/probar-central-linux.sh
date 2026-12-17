@@ -83,6 +83,15 @@ pasa "escribir_cnf_admin escapa usuario y contraseña"
 SV="prueba-central"; C="/opt/prueba-central"; DOM="central.prueba.test"; BD="central"
 [ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
+# Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
+if command -v apt-get > /dev/null; then
+  paquetes=(); BIBS="$(ldconfig -p)"
+  if ! grep -q 'libaio\.so\.1' <<< "$BIBS"; then
+    if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi
+  fi
+  grep -q 'libnuma\.so\.1' <<< "$BIBS" || paquetes+=(libnuma1)
+  [ ${#paquetes[@]} -eq 0 ] || { DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${paquetes[@]}"; } > /dev/null || falla "no se pudieron instalar ${paquetes[*]}"
+fi
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null

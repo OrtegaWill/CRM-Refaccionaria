@@ -129,7 +129,7 @@ CAMBIO_ENTORNO=0
 [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || niega "Sistema no soportado: el central es para Linux x86_64."
 [ -d /run/systemd/system ] || niega "Sistema no soportado: se necesita systemd."
 [ "$(id -u)" -eq 0 ] || niega "Se necesitan permisos de administrador (root): use sudo."
-for c in openssl curl tar sha256sum ss runuser gzip flock stat od sed getent awk grep; do
+for c in openssl curl tar xz sha256sum ss runuser gzip flock stat od sed getent awk grep ldd install mktemp useradd; do
   command -v "$c" > /dev/null || niega "Falta el programa '$c'."
 done
 if [ "$MYSQL_MODO" = existente ]; then
