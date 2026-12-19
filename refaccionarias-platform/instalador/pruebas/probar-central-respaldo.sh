@@ -62,6 +62,59 @@ printf 'A\t1\t60\nB\t2\t40\nC\t1\t9007199254740995\nE\t3\t7\n' > "$T/despues.tsv
   || falla "D-2: combinar_instantaneas debe dar el mínimo y omitir la sucursal cuya época cambió o que ya no está"
 : > "$T/vacio.tsv"; [ -z "$(combinar_instantaneas "$T/vacio.tsv" "$T/vacio.tsv")" ] || falla "R-3: dos instantáneas vacías dan una vacía"
 pasa "D-2 combinar_instantaneas: mínimo, misma época, números grandes y vacía"
+# ---------------------------------------------------------------- IT-731: cifrado.sh (C-1, C-2) y el parcial de respaldo.sh (C-3); solo Linux (stat -c, head -c negativo)
+# Estático (C-3, M-5): el nombre temporal se comprueba (ni existe ni es enlace) ANTES de crearse con noclobber, y no se vuelve a abrir por nombre.
+l_chk="$(grep -n '\[ ! -e "\$PARCIAL" \] && \[ ! -L "\$PARCIAL" \]' "$R" | head -1 | cut -d: -f1)"; l_set="$(grep -n 'set -C; cat "\$TMP/salida.respaldo" > "\$PARCIAL"' "$R" | head -1 | cut -d: -f1)"
+[ -n "$l_chk" ] && [ -n "$l_set" ] && [ "$l_chk" -lt "$l_set" ] || falla "C-3: el parcial debe comprobarse (ni existe ni es enlace) antes de crearse con noclobber"
+l_cmp="$(grep -n 'SUMA_LOCAL' "$R" | tail -1 | cut -d: -f1)"; l_mv="$(grep -n 'mv -fT "\$PARCIAL"' "$R" | head -1 | cut -d: -f1)"
+[ -n "$l_cmp" ] && [ "$l_cmp" -lt "$l_mv" ] || falla "C-3: la suma del parcial debe compararse con la copia local antes del mv"
+pasa "C-3 (estático) el parcial se comprueba antes de crearse y se compara con la copia local antes del mv"
+if [ "$(uname -s)" = Linux ] && command -v openssl > /dev/null; then
+  K="$(clave_nueva)"; M="$T/cif"; mkdir "$M"; chmod 700 "$M"
+  # armar_respaldo NOMBRE [antes_del_manifiesto] [después_del_manifiesto]: contenido mínimo válido; los ganchos son comandos que corren dentro de la carpeta.
+  armar_respaldo() {
+    local n="$1" c="$M/c-$1"; rm -rf "$c"; mkdir "$c"; chmod 700 "$c"
+    ( cd "$c" && printf 'hola\n' > a.txt && chmod 644 a.txt && printf -- '-- Dump completed on 2026-01-01\n' | gzip > base.sql.gz && chmod 644 base.sql.gz
+      [ -z "${2:-}" ] || eval "$2"
+      find . -type f ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFIESTO.sha256; chmod 644 MANIFIESTO.sha256
+      [ -z "${3:-}" ] || eval "$3" )
+    tar -C "$c" -czf "$M/$n.tgz" . && cifrar_archivo "$M/$n.tgz" "$M/$n.respaldo" "$K" && chmod 600 "$M/$n.respaldo"
+  }
+  abrir() {  # NOMBRE: abre en una carpeta nueva 700; deja el código en RC y el mensaje en $M/err.txt
+    rm -rf "$M/x"; mkdir "$M/x"; chmod 700 "$M/x"; RC=0; abrir_respaldo "$M/$1.respaldo" "$K" "$M/x" > /dev/null 2> "$M/err.txt" || RC=$?
+  }
+  armar_respaldo bueno
+  abrir bueno; [ "$RC" -eq 0 ] || { cat "$M/err.txt" >&2; falla "R-C2: un respaldo legítimo debía abrirse"; }
+  # R-C1: ENTRADA se lee una sola vez. Un FIFO entrega el contenido una sola vez: si descifrar_archivo lo abriera otra vez (tamaño, etiqueta, descifrado),
+  # la segunda apertura se quedaría esperando y el límite de tiempo lo hace fallar.
+  mkfifo -m 600 "$M/fifo"; ( cat "$M/bueno.respaldo" > "$M/fifo" ) & ESCRITOR=$!
+  RC=0; timeout 30 bash -c '. "$1"; descifrar_archivo "$2" "$3" "$4"' _ "$INST/linux/lib/cifrado.sh" "$M/fifo" "$M/desde-fifo.tgz" "$K" 2> "$M/err.txt" || RC=$?
+  pkill -P "$ESCRITOR" 2> /dev/null || true; kill "$ESCRITOR" 2> /dev/null || true; wait "$ESCRITOR" 2> /dev/null || true
+  [ "$RC" -ne 124 ] || falla "R-C1: descifrar_archivo se colgó: abrió ENTRADA más de una vez"
+  [ "$RC" -eq 0 ] && cmp -s "$M/desde-fifo.tgz" "$M/bueno.tgz" || { cat "$M/err.txt" >&2; falla "R-C1: descifrar_archivo debía leer ENTRADA una sola vez y devolver el contenido exacto (salió $RC)"; }
+  pasa "R-C1 descifrar_archivo lee ENTRADA una sola vez (un FIFO que entrega el archivo una vez se descifra completo)"
+  # R-C2a: un enlace simbólico dentro del tar se rechaza (y el mensaje es el de esta regla: el ataque llegó a verificar_contenido).
+  armar_respaldo enlace 'ln -s /etc/passwd enlace' ''; abrir enlace
+  { [ "$RC" -ne 0 ] && grep -q 'enlaces o archivos especiales' "$M/err.txt"; } || { cat "$M/err.txt" >&2; falla "R-C2a: un respaldo con un enlace debía rechazarse por no ser regular (salió $RC)"; }
+  armar_respaldo fifo 'mkfifo tuberia' ''; abrir fifo
+  { [ "$RC" -ne 0 ] && grep -q 'enlaces o archivos especiales' "$M/err.txt"; } || { cat "$M/err.txt" >&2; falla "R-C2a: un respaldo con un FIFO debía rechazarse (salió $RC)"; }
+  pasa "R-C2a un respaldo con un enlace simbólico o un FIFO se rechaza"
+  # R-C2b: un archivo que el manifiesto no declara se rechaza; también si falta uno declarado.
+  armar_respaldo sobrante '' 'printf x > sobrante.txt'; abrir sobrante
+  { [ "$RC" -ne 0 ] && grep -q 'no declara' "$M/err.txt"; } || { cat "$M/err.txt" >&2; falla "R-C2b: un archivo fuera del manifiesto debía rechazarse (salió $RC)"; }
+  armar_respaldo barra '' 'printf x > "a\\b.txt"'; abrir barra
+  { [ "$RC" -ne 0 ] && grep -q 'barra invertida' "$M/err.txt"; } || { cat "$M/err.txt" >&2; falla "R-C2d: un nombre con barra invertida debía rechazarse con su mensaje (salió $RC)"; }
+  pasa "R-C2b un archivo fuera del manifiesto se rechaza"
+  # R-C2c: un archivo con modo 4777 en el tar se extrae sin setuid ni escritura de otros (--no-same-permissions). Mismo manifiesto: el contenido es válido.
+  armar_respaldo modo 'chmod 4777 a.txt' ''
+  listado_modo="$(tar -tvzf "$M/modo.tgz")"; grep -q 'rwsrwxrwx.* ./a.txt' <<< "$listado_modo" || falla "R-C2c: la prueba no armó el tar con el modo 4777 (no ejerce el ataque)"
+  UMASK_ANTES="$(umask)"; umask 022; abrir modo; umask "$UMASK_ANTES"
+  [ "$RC" -eq 0 ] || { cat "$M/err.txt" >&2; falla "R-C2c: el respaldo con modo 4777 es válido y debía abrirse"; }
+  modo="$(stat -c %a "$M/x/a.txt")"
+  [ $((8#$modo & 8#7022)) -eq 0 ] || falla "R-C2c: a.txt se extrajo con modo $modo: conserva setuid o escritura de grupo/otros"
+  pasa "R-C2c un archivo con modo 4777 en el tar se extrae como $modo (sin setuid ni escritura de otros)"
+  rm -rf "$M"
+else echo "OMITE  R-C1, R-C2: hace falta Linux con openssl (la CI las corre)"; fi
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable
@@ -165,7 +218,7 @@ pasa "R-2 destinos malos (mismo volumen, espacios, inexistente, --bind): aviso, 
 ( while :; do ps -eo args >> "$T/ps.txt"; sleep 0.2; done ) &
 SAMP=$!
 # La carpeta de la instantánea es transitoria: se muestrea su dueño y permisos mientras el respaldo corre.
-( while :; do for d in "$C"/instantanea.??????; do [ -d "$d" ] && stat -c '%n %a %U:%G' "$d" "$d"/instantanea.tsv >> "$T/stat-inst.txt" 2> /dev/null; done; sleep 0.05; done ) &
+( while :; do for d in "$C"/instantanea.??????; do [ -d "$d" ] && stat -c '%n %a %U:%G' "$d" "$d"/instantanea.tsv >> "$T/stat-inst.txt" 2> /dev/null || true; done; sleep 0.002; done ) &
 SAMP2=$!
 RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
 kill "$SAMP2" 2> /dev/null || true; wait "$SAMP2" 2> /dev/null || true
@@ -302,8 +355,25 @@ for seg in 0 1 2 3 4 5 6 7 8; do
   ln -s "$T/canario.txt" "$REM/plataforma-$SV-central-$marca.respaldo.parcial"
   ln -s "$T/canario.txt" "$REM/.plataforma-$SV-central-$marca.respaldo.parcial"
 done
-sleep 1.1; RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
+# IT-731 (C-3, C-4): el nombre temporal es aleatorio (no se adivina), pero el FINAL sí es predecible (marca de hora): se plantan en los 40 segundos
+# siguientes un enlace al canario (pares) o un FIFO (impares) con ese nombre. mv -fT reemplaza el nombre, nunca sigue el enlace ni abre el FIFO.
+: > "$T/plantados.txt"
+for seg in $(seq 0 40); do
+  marca="$(date -u -d "+$seg seconds" +%Y%m%d-%H%M%S)"; f="$REM/plataforma-$SV-central-$marca.respaldo"
+  # Un nombre que ya existe (el respaldo de R-6, hecho segundos antes) no se pisa: se salta.
+  if [ -e "$f" ] || [ -L "$f" ]; then continue; fi
+  if [ $((seg % 2)) -eq 0 ]; then ln -s "$T/canario.txt" "$f"; else mkfifo -m 600 "$f"; fi
+  printf '%s\n' "$f" >> "$T/plantados.txt"
+done
+[ "$(wc -l < "$T/plantados.txt")" -ge 30 ] || falla "R-6b: se plantaron menos de 30 nombres ($(wc -l < "$T/plantados.txt")): la ventana no cubre el respaldo"
+sleep 1.1; RC=0; timeout 300 "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
+[ "$RC" -ne 124 ] || { diagnostico "$SV-respaldo.service"; falla "R-6b: el respaldo se colgó (¿abrió un FIFO plantado?)"; }
 [ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; diagnostico "$SV-respaldo.service"; falla "R-6b: el respaldo con enlaces plantados debía salir con 0 (salió $RC)"; }
+# Que el ataque se ejerció: el archivo que quedó lleva uno de los nombres plantados y es un archivo regular (no el enlace ni el FIFO).
+USADO="$(sed -n 's/^Respaldo correcto: \(.*\) (sucursales.*$/\1/p' "$T/salida.txt" | head -1)"
+{ [ -n "$USADO" ] && grep -qxF "$USADO" "$T/plantados.txt" && [ -f "$USADO" ] && [ ! -L "$USADO" ]; } \
+  || { cat "$T/salida.txt" >&2; falla "R-6b: el respaldo no quedó como archivo regular en un nombre plantado ('$USADO'): la prueba no ejerció el ataque"; }
+find "$REM" -maxdepth 1 \( -type l -o -type p \) -name "plataforma-$SV-central-*.respaldo" -delete
 [ "$(sha256sum "$T/canario.txt" | cut -d' ' -f1) $(stat -c '%a %U' "$T/canario.txt")" = "$CANARIO_ANTES" ] || falla "R-6b: el archivo canario cambió (contenido o permisos): root siguió un enlace del destino"
 [ -z "$(find "$REM" -maxdepth 1 -type l -print -quit)" ] || falla "R-6b: debían borrarse los enlaces plantados"
 # Un enlace en el camino del destino se rechaza en cada corrida, no solo al instalar.

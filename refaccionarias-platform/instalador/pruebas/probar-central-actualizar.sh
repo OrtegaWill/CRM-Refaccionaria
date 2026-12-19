@@ -59,6 +59,14 @@ pasa "1 los parámetros se escriben con el mismo texto que instalar.sh"
 grep -q '! systemctl is-active --quiet "\$UNIDAD" || die "No se pudo detener' "$INST/central/lib/actualizar.sh" || falla "actualizar.sh debe comprobar que el servicio se detuvo antes de volcar"
 [ "$(grep -n 'act_poner "\$CARPETA/HUELLA" "actualizacion-en-curso"' "$INST/central/lib/actualizar.sh" | head -1 | cut -d: -f1)" -lt "$(grep -n 'act_poner "\$MARCA"' "$INST/central/lib/actualizar.sh" | head -1 | cut -d: -f1)" ] || falla "actualizar.sh: el centinela debe escribirse antes que la marca"
 pasa "1 comprobaciones estáticas: parada verificada y centinela antes que la marca"
+# IT-731 (B3, A-B3): el respaldo previo de la marca solo puede ser <respaldos>/<fecha>-<hora>-v<versión>.sql.gz.
+RESP=/x/respaldos
+act_respaldo_valido "$RESP/20261218-101010-v1.2.3-b.sql.gz" || falla "A-B3: un respaldo previo legítimo debía aceptarse"
+for malo in /etc/passwd "$RESP/../../etc/passwd" "$RESP/20261218-101010-v1.sql.gz/../../x" "$RESP/a/20261218-101010-v1.sql.gz" "$RESP/20261218-101010-v1..2.sql.gz" \
+            "$RESP/passwd" "$RESP/-20261218-101010-v1.sql.gz" "/x/respaldos2/20261218-101010-v1.sql.gz" ""; do
+  ! act_respaldo_valido "$malo" || falla "A-B3: debía rechazarse el respaldo previo '$malo'"
+done
+pasa "A-B3 act_respaldo_valido acepta solo <respaldos>/<fecha>-<hora>-v<versión>.sql.gz"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable
@@ -301,6 +309,54 @@ if ! { systemctl is-active --quiet "$SV.service" && salud_ok; }; then
   falla "8: el servicio debía seguir activo con la salud en 200"
 fi
 pasa "8 negativas: reemplazar la clave 3, paquete viejo 3, respaldos inmutable 1; nada cambió"
+
+# ---------------------------------------------------------------- 11. IT-731: enlaces, paquete con especiales y respaldo previo de la marca (B1, B2, B3); la instalación sigue en v2
+VAC="$(vh)"; SUMA_B="$(suma "$C")"; N_B="$(find "$C/respaldos" -maxdepth 1 -type f | wc -l)"
+inalterada() { [ "$(vh)" = "$VAC" ] && [ "$(suma "$C")" = "$SUMA_B" ] && [ ! -e "$C/actualizacion-en-curso" ] && [ "$(find "$C/respaldos" -maxdepth 1 -type f | wc -l)" -eq "$N_B" ]; }
+# A-B1: el candado como enlace a un archivo de root: la actualización se niega, el archivo no se toca (ni su contenido ni su modo).
+printf 'canario' > "$T/canario-b1"; chmod 644 "$T/canario-b1"; chown root:root "$T/canario-b1"
+CAN_B1="$(sha256sum "$T/canario-b1" | cut -d' ' -f1) $(stat -c '%a %U' "$T/canario-b1")"
+mv "$C/datos/respaldo.lock" "$T/lock-original"; ln -s "$T/canario-b1" "$C/datos/respaldo.lock"
+inst "$PQ/v6" ""
+rm -f "$C/datos/respaldo.lock"; mv "$T/lock-original" "$C/datos/respaldo.lock"
+espera_rc 3 "A-B1: respaldo.lock como enlace"
+grep -q 'enlace simbólico' "$T/terminal.txt" || { tail -5 "$T/terminal.txt" >&2; falla "A-B1: no llegó a la comprobación de enlaces (el mensaje no la menciona)"; }
+[ "$(sha256sum "$T/canario-b1" | cut -d' ' -f1) $(stat -c '%a %U' "$T/canario-b1")" = "$CAN_B1" ] || falla "A-B1: el canario cambió: root siguió el enlace de respaldo.lock"
+inalterada || falla "A-B1: la actualización cambió algo antes de negarse"
+# A-B1: respaldos/ como enlace: se niega y no se cambia el modo ni el dueño del destino del enlace.
+mkdir "$T/destino-b1"; chmod 755 "$T/destino-b1"; chown root:root "$T/destino-b1"
+mv "$C/respaldos" "$T/respaldos-original"; ln -s "$T/destino-b1" "$C/respaldos"
+inst "$PQ/v6" ""
+rm -f "$C/respaldos"; mv "$T/respaldos-original" "$C/respaldos"
+espera_rc 3 "A-B1: respaldos como enlace"
+grep -q 'enlace simbólico' "$T/terminal.txt" || { tail -5 "$T/terminal.txt" >&2; falla "A-B1: respaldos/ no llegó a la comprobación de enlaces"; }
+[ "$(stat -c '%a' "$T/destino-b1")" = 755 ] && [ -z "$(find "$T/destino-b1" -mindepth 1 -print -quit)" ] || falla "A-B1: se cambió o escribió el destino del enlace de respaldos/"
+inalterada || falla "A-B1: la actualización cambió algo antes de negarse (respaldos como enlace)"
+pasa "A-B1 respaldo.lock y respaldos/ como enlace: sale con 3, el canario y el destino del enlace intactos, nada cambió"
+# A-B2: un enlace simbólico o un FIFO que la huella no cubre: se niega sin cambiar la instalación.
+variante "$PQ/v2" "$VER1-y" "$PQ/vy"; ln -s /etc/passwd "$PQ/vy/servidor/enlace-ajeno"
+inst "$PQ/vy" ""
+espera_rc 3 "A-B2: paquete con un enlace simbólico"
+grep -q 'enlaces o archivos especiales' "$T/terminal.txt" || { tail -5 "$T/terminal.txt" >&2; falla "A-B2: no llegó a la comprobación de especiales (enlace)"; }
+inalterada || falla "A-B2: el paquete con un enlace cambió la instalación"
+variante "$PQ/v2" "$VER1-z" "$PQ/vz"; mkfifo "$PQ/vz/portal/tuberia"
+inst "$PQ/vz" ""
+espera_rc 3 "A-B2: paquete con un FIFO"
+grep -q 'enlaces o archivos especiales' "$T/terminal.txt" || { tail -5 "$T/terminal.txt" >&2; falla "A-B2: no llegó a la comprobación de especiales (FIFO)"; }
+inalterada || falla "A-B2: el paquete con un FIFO cambió la instalación"
+rm -rf "$PQ/vy" "$PQ/vz"
+pasa "A-B2 paquete con un enlace o un FIFO fuera de la huella: sale con 3, nada cambió"
+# A-B3: la marca de una actualización cortada nombra un respaldo ajeno: se niega antes de cargar nada.
+for ajeno in /etc/passwd "$C/respaldos/../../../etc/passwd"; do
+  printf 'PREVIA=%s\nPREVIA_HUELLA=abc\nDESTINO=9.9.9-cortada\nRESPALDO=%s\n' "$(tr -d '[:space:]' < "$C/VERSION")" "$ajeno" > "$C/actualizacion-en-curso"
+  chmod 600 "$C/actualizacion-en-curso"
+  inst "$PQ/v6" ""
+  rm -f "$C/actualizacion-en-curso"
+  espera_rc 3 "A-B3: marca con RESPALDO=$ajeno"
+  grep -q 'no es de' "$T/terminal.txt" || { tail -5 "$T/terminal.txt" >&2; falla "A-B3: no llegó a la comprobación del respaldo previo ($ajeno)"; }
+  inalterada || falla "A-B3: la marca con RESPALDO=$ajeno cambió algo"
+done
+pasa "A-B3 marca con RESPALDO=/etc/passwd o con ..: sale con 3 antes de cargar nada"
 
 # ---------------------------------------------------------------- 6. Candado
 exec 7> "$C/datos/respaldo.lock"; flock 7

@@ -33,6 +33,11 @@ perm="$(ls -l "$R/servidor/Plataforma.Anfitrion.Central" | cut -c1-10)"; [ "$per
 cmp -s "$R/lib/comun.sh" "$INST/linux/lib/comun.sh" && cmp -s "$R/lib/cifrado.sh" "$INST/linux/lib/cifrado.sh" || falla "AC-1: las bibliotecas comunes deben ir sin editar"
 [ "$("$INST/comun/huella.sh" "$R")" = "$(cat "$R/HUELLA")" ] || falla "AC-1: HUELLA no corresponde al contenido"
 
+# A-B4b (IT-731): todas las entradas del tar llevan dueño 0/0 (nada de quien armó el paquete). Con GNU tar el listado trae "uid/gid".
+if grep -q 'GNU tar' <<< "$(tar --version 2> /dev/null || true)"; then
+  [ -n "$(tar -tvzf "$TAR")" ] && [ "$(tar -tvzf "$TAR" | awk '{print $2}' | sort -u)" = "0/0" ] || falla "A-B4b: todas las entradas del tar deben llevar dueño 0/0"
+  echo "PASA   A-B4b todas las entradas del tar llevan dueño 0/0"
+else echo "OMITE  A-B4b: se necesita GNU tar para listar uid/gid (la CI lo corre)"; fi
 # AC-2: nada de la sucursal, del demo, de catálogos, de PowerShell ni de la aplicación web.
 lista="$(tar -tzf "$TAR")"
 for malo in Plataforma.Anfitrion.Sucursal catalogos/ demo/ wwwroot/; do

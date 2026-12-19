@@ -113,9 +113,12 @@ find "$DESTINO" -maxdepth 1 \( -type f -o -type l \) \( -name "plataforma-$SERVI
 cifrar_archivo "$TMP/contenido.tgz" "$TMP/salida.respaldo" "$CLAVE" || fallar "No se pudo cifrar el respaldo."
 rm -f "$TMP/contenido.tgz"
 ! camino_con_enlaces "$DESTINO" || fallar "Un componente del destino del respaldo es un enlace simbólico."
+# IT-731 (C-3): noclobber solo protege si el nombre es un archivo regular; un enlace o un FIFO con ese nombre se seguiría. Por eso, justo antes de
+# crear, se exige que el nombre (aleatorio, de 64 bits) no exista ni como enlace, y se crea con O_EXCL en un solo paso (nunca se reabre por nombre).
+SUMA_LOCAL="$(sha256sum < "$TMP/salida.respaldo" | cut -d' ' -f1)"
 PARCIAL="$DESTINO/.$NOMBRE.$(openssl rand -hex 8).parcial"
+{ [ ! -e "$PARCIAL" ] && [ ! -L "$PARCIAL" ]; } || { PARCIAL=""; fallar "El nombre temporal del respaldo en el destino ya existe (¿lo plantó quien controla el volumen?)."; }
 ( set -C; cat "$TMP/salida.respaldo" > "$PARCIAL" ) || fallar "No se pudo escribir el respaldo cifrado en el destino (¿falta espacio?)."
-rm -f "$TMP/salida.respaldo"
 sync "$PARCIAL" 2> /dev/null || sync
 VER="$TMP/verificacion"; mkdir -p "$VER"; chmod 700 "$VER"
 if ! errores="$(abrir_respaldo "$PARCIAL" "$CLAVE" "$VER" 2>&1)"; then
@@ -127,6 +130,12 @@ if ! errores="$(abrir_respaldo "$PARCIAL" "$CLAVE" "$VER" 2>&1)"; then
   rm -rf "$DIAG"
   fallar "El respaldo escrito no pasó la verificación: $(printf '%s' "$errores" | head -1)${causa:+ (causa de tar: $causa)}"
 fi
+# IT-731 (C-3): lo verificado es lo que se publica. El parcial se compara con la copia local (que root controla) justo antes del renombrado; el
+# renombrado nunca sigue un enlace en el nombre final (mv -T reemplaza el nombre). Riesgo que queda: quien controla el volumen podría cambiar el
+# parcial en los milisegundos entre esta comparación y el renombrado; el respaldo solo se confía si luego descifra (HMAC) y --verificar lo repite.
+[ -f "$PARCIAL" ] && [ ! -L "$PARCIAL" ] && [ "$(sha256sum < "$PARCIAL" | cut -d' ' -f1)" = "$SUMA_LOCAL" ] \
+  || fallar "El respaldo escrito en el destino cambió después de verificarlo (¿otro proceso escribe en el volumen?). No se publica."
+rm -f "$TMP/salida.respaldo"
 mv -fT "$PARCIAL" "$DESTINO/$NOMBRE"; PARCIAL=""
 TAMANO="$(stat -c %s "$DESTINO/$NOMBRE")"
 registrar "Respaldo correcto: $NOMBRE ($TAMANO bytes)"

@@ -56,11 +56,26 @@ act_preparar_mysql() {
   niega "La cuenta de migrar no puede conectarse a la base '$BASE'."
 }
 
+# IT-731 (B2): la huella del paquete solo cubre archivos regulares; un enlace, un FIFO o un dispositivo se copiaría sin que la huella lo notara.
+# Se acepta solo lo que la huella cubre: archivos regulares y carpetas.
+act_rechazar_especiales() {  # carpeta
+  local r; r="$(find "$1" ! -type f ! -type d -print -quit)" || return 1   # si find falla, se rechaza (falla cerrada)
+  [ -z "$r" ]
+}
+# IT-731 (B3): el respaldo previo de la marca es SIEMPRE <respaldos>/<fecha>-<hora>-v<versión>.sql.gz: sin otra ruta, sin carpetas ni "..".
+act_respaldo_valido() {  # ruta
+  local r="$1" base
+  [[ "$r" == "$RESP"/* ]] || return 1
+  base="${r#"$RESP"/}"
+  [[ "$base" =~ ^[0-9]{8}-[0-9]{6}-v[0-9A-Za-z][0-9A-Za-z._+-]*\.sql\.gz$ ]] && [[ "$base" != *..* ]]
+}
+
 # ---------------------------------------------------------------- archivos: primero todo lo nuevo a .nuevo, luego lo anterior a previa/ y al final lo nuevo
 act_mover_archivos() {
   local nuevo="$CARPETA/.nuevo" x n par rel org
   local -a nombres=() nuevos=()
   rm -rf "$nuevo"; mkdir -p "$nuevo"
+  act_rechazar_especiales "$PAQUETE" || { echo "El paquete trae enlaces o archivos especiales que su huella no cubre." >&2; return 1; }
   ( umask 077; mkdir -p "$PREVIA_DIR/copias" ); chmod 700 "$PREVIA_DIR"; chown root:root "$PREVIA_DIR"
   for x in "$PAQUETE"/*; do
     n="${x##*/}"
@@ -71,6 +86,8 @@ act_mover_archivos() {
     nombres+=("$n"); if [ ! -e "$CARPETA/$n" ] && [ ! -L "$CARPETA/$n" ]; then nuevos+=("$n"); fi
     cp -a "$x" "$nuevo/$n" || return 1
   done
+  act_rechazar_especiales "$nuevo" || { echo "La copia del paquete trae enlaces o archivos especiales." >&2; return 1; }
+  chmod -R go-w "$nuevo" || return 1
   # Copia de lo que la actualización reescribe: con ella se devuelven tal cual.
   for par in "configuracion/servidor.env=$ARCHIVO_ENTORNO" "configuracion/parametros-instalacion.env=$PARAMETROS" "secretos/migrar.env=$SEC/migrar.env" \
              "comando.sh=$CARPETA/comando.sh" "proxy/Caddyfile=$CARPETA/proxy/Caddyfile" \
@@ -176,7 +193,7 @@ act_volver_atras() {
 
 # ---------------------------------------------------------------- la función que llama instalar.sh
 actualizar_central() {
-  local rc=0 recuperar=0
+  local rc=0 recuperar=0 d
   ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
   RESP="$CARPETA/respaldos"; MARCA="$CARPETA/actualizacion-en-curso"; PREVIA_DIR="$CARPETA/previa"
   ACT_HUELLA_PREVIA="$CARPETA/actualizacion-en-curso.huella"
@@ -189,9 +206,12 @@ actualizar_central() {
       ACT_PREVIA_HUELLA="$(act_marca PREVIA_HUELLA)"; RESPALDO="$(act_marca RESPALDO)"
       [ -n "$ACT_PREVIA_HUELLA" ] && [ -n "$RESPALDO" ] && [ "$VERSION_INSTALADA" = "$(act_marca PREVIA)" ] \
         || niega "La marca $MARCA está incompleta o no corresponde a la versión instalada ($VERSION_INSTALADA). Ver LEEME, sección Recuperación."
+      act_respaldo_valido "$RESPALDO" || niega "La marca $MARCA nombra un respaldo previo que no es de $RESP (<fecha>-v<versión>.sql.gz). Ver LEEME, sección Recuperación."
       recuperar=1
     fi
   fi
+  # IT-731 (B2): antes de cambiar nada, el paquete no puede traer más que archivos regulares y carpetas.
+  act_rechazar_especiales "$PAQUETE" || niega "El paquete trae enlaces o archivos especiales que su huella no cubre."
   # 2. Comprobaciones: salen con 3 sin cambiar nada.
   [ -f "$SERVIDOR_BIN" ] && [ -f "$ARCHIVO_ENTORNO" ] && [ -s "$CARPETA/HUELLA" ] && [ -s "$SEC/mysql-aplicacion.clave" ] && [ -s "$SEC/mysql-migracion.clave" ] \
     || niega "'$CARPETA' no tiene una instalación completa del central (faltan el servidor, servidor.env o las contraseñas de MySQL)."
@@ -202,10 +222,15 @@ actualizar_central() {
   act_cargar_secretos
   act_preparar_mysql
   # 3. Candado del respaldo: el respaldo programado y esta actualización no corren a la vez.
+  # IT-731 (B1): el mismo control de enlaces que instalar.sh; root no abre ni cambia nada a través de un enlace.
+  for d in "$CARPETA/datos" "$CARPETA/datos/respaldo.lock" "$RESP"; do
+    [ ! -L "$d" ] || niega "'$d' es un enlace simbólico, no una carpeta o un archivo normal. No se sigue."
+  done
   exec 8> "$CARPETA/datos/respaldo.lock"
   flock -w 1800 8 || niega "Hay un respaldo en curso y no terminó en 30 minutos."
   ( umask 077; mkdir -p "$RESP" )
-  [ "$(stat -c '%a %U' "$RESP")" = "700 root" ] || { chmod 700 "$RESP" && chown root:root "$RESP" || die "No se pudo asegurar la carpeta $RESP."; }
+  [ -d "$RESP" ] && [ ! -L "$RESP" ] || niega "'$RESP' no es una carpeta normal. No se sigue."
+  [ "$(stat -c '%a %U' "$RESP")" = "700 root" ] || { chmod 700 "$RESP" && chown -h root:root "$RESP" || die "No se pudo asegurar la carpeta $RESP."; }
   if [ "$recuperar" = 1 ]; then
     info "La actualización de $VERSION_INSTALADA a $(act_marca DESTINO) quedó cortada a medias (apagón, reinicio o error). Se devuelven la versión $VERSION_INSTALADA y su base del respaldo previo ($RESPALDO)."
     [ -f "$RESPALDO" ] || die "No está el respaldo previo $RESPALDO; no se tocó nada. Ver LEEME, sección Recuperación."

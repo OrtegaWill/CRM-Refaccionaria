@@ -40,6 +40,14 @@ trap limpieza_basica EXIT
 . "$INST/linux/lib/comun.sh"
 # shellcheck source=../central/lib/central.sh
 . "$INST/central/lib/central.sh"
+# IT-731 (B4, A-B4a): el paquete se copia una vez a una carpeta de root y la huella se calcula y se usa sobre esa copia, no sobre el original.
+INS="$INST/central/instalar.sh"
+l_cp="$(grep -n '^cp -a "\$PAQUETE_ORIGEN/\." "\$COPIA_PAQUETE/"' "$INS" | head -1 | cut -d: -f1)"; l_as="$(grep -n '^PAQUETE="\$COPIA_PAQUETE"' "$INS" | head -1 | cut -d: -f1)"
+l_hu="$(grep -n 'calcular_huella "\$PAQUETE")" = "\$HUELLA"' "$INS" | head -1 | cut -d: -f1)"
+{ [ -n "$l_cp" ] && [ -n "$l_as" ] && [ -n "$l_hu" ] && [ "$l_cp" -lt "$l_as" ] && [ "$l_as" -lt "$l_hu" ]; } || falla "A-B4a: la huella debe calcularse sobre la copia (cp, PAQUETE=copia, huella en ese orden)"
+[ "$(grep -c 'PAQUETE_ORIGEN' "$INS")" -eq 2 ] || falla "A-B4a: después de copiar, instalar.sh no debe volver a leer el paquete original (PAQUETE_ORIGEN solo en la asignación y la copia)"
+grep -q "chmod 700 \"\$COPIA_PAQUETE\"" "$INS" || falla "A-B4a: la copia del paquete debe ser 700"
+pasa "A-B4a (estático) la huella y todo lo demás se leen de la copia 700 del paquete"
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$T/p256.pem" 2> /dev/null
 openssl pkey -in "$T/p256.pem" -pubout -out "$T/publica.pem" 2> /dev/null
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$T/rsa.pem" 2> /dev/null
@@ -182,6 +190,8 @@ CAB="$($VER -I "https://$DOM/")"; grep -qi '^strict-transport-security:' <<< "$C
 REDIR="$(curl -s --max-time 15 --resolve "$DOM:80:127.0.0.1" -D - -o /dev/null "http://$DOM/x" || true)"
 # Caddy: "redir ... permanent" responde 301 (redirección permanente); se acepta también 308.
 { grep -qE '^HTTP/[0-9.]+ (301|308)' <<< "$REDIR" && grep -qi "^location: https://$DOM/x" <<< "$REDIR"; } || falla "CA-1: el 80 debía redirigir de forma permanente a https. Respuesta real: $REDIR"
+# A-B4a: el instalador no deja copias del paquete en /tmp (la copia es de /tmp/tmp.XXXX y lleva instalar.sh).
+[ -z "$(find /var/tmp -mindepth 2 -maxdepth 2 -name instalar.sh -path '/var/tmp/plataforma-paquete.*' -print -quit 2> /dev/null)" ] || falla "A-B4a: quedó una copia del paquete en /var/tmp tras instalar"
 pasa "CA-1 instalación nueva: 4, salud 200 modo=central, portal, 404 de /api/x, HSTS y redirección"
 
 SEC="$C/secretos"; ENT="$C/configuracion/servidor.env"
