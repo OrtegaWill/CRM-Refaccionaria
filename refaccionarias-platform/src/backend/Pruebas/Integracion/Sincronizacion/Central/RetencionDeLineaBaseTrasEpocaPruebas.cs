@@ -52,6 +52,11 @@ public sealed class RetencionDeLineaBaseTrasEpocaPruebas(MySqlDesechable mysql) 
 
         Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1 AND envio_detenido = 'linea_base_pendiente'"));
         Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'envio_detenido_epoca'"));
+
+        // Otro latido con el mismo 409 bajo la retención: ni toca la fila ni repite la bitácora.
+        Assert.Equal(VueltaDelEnlace.Detenida, await e.LatidoAsync());
+        Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'envio_detenido_epoca'"));
+        Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1 AND envio_detenido = 'linea_base_pendiente'"));
     }
 
     [Fact(Timeout = 180_000)]

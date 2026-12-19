@@ -216,9 +216,42 @@ public sealed class LlamadasDelEnlace(
     /// Detiene el envío hasta que una persona decida, con renglón de bitácora (alerta, SC-034 T-d). IT-733 (DEC-265): no pisa la retención
     /// <c>linea_base_pendiente</c>; el otro motivo queda solo en bitácora y el envío sigue retenido por la línea base.
     /// </summary>
-    internal Task DetenerAsync(EnlaceVigente enlace, string motivo, CancellationToken cancelacion) =>
-        ActualizarAsync(
-            enlace, "envio_detenido = CASE WHEN envio_detenido = '" + MotivosDeEnvioDetenido.LineaBasePendiente + "' THEN envio_detenido ELSE @valor END", ("@valor", motivo), cancelacion, bitacora: "envio_detenido_" + motivo, deLaEpoca: true);
+    internal async Task DetenerAsync(EnlaceVigente enlace, string motivo, CancellationToken cancelacion)
+    {
+        var accion = "envio_detenido_" + motivo;
+        var retenido = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                var retiene = await sql.ContarAsync(
+                    "SELECT COUNT(*) FROM syn_enlace WHERE id = @id AND epoca = @e AND envio_detenido = @r", ct,
+                    ("@id", enlace.Id), ("@e", enlace.Epoca), ("@r", MotivosDeEnvioDetenido.LineaBasePendiente)) > 0;
+                if (retiene)
+                {
+                    // La fila no se toca (sin cambio de actualizado_en) y el motivo ajeno se anota UNA vez por motivo, no en cada latido.
+                    var anotado = await sql.ContarAsync(
+                        "SELECT COUNT(*) FROM core_bitacora WHERE entidad = @ent AND entidad_id = @id AND accion = @a", ct,
+                        ("@ent", Bitacora), ("@id", enlace.Id), ("@a", accion)) > 0;
+                    if (!anotado)
+                    {
+                        await EscritorDeBitacora.EscribirAsync(
+                            operacion, Bitacora, enlace.Id, accion, null, EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["valor"] = motivo }),
+                            null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
+                    }
+                }
+
+                return Resultado.Correcto(retiene);
+            },
+            cancelacion);
+        if (retenido.Valor)
+        {
+            return;
+        }
+
+        await ActualizarAsync(
+            enlace, "envio_detenido = CASE WHEN envio_detenido = '" + MotivosDeEnvioDetenido.LineaBasePendiente + "' THEN envio_detenido ELSE @valor END",
+            ("@valor", motivo), cancelacion, bitacora: accion, deLaEpoca: true);
+    }
 
     /// <summary>Falla de red o del central: espera creciente con tope y azar (§8.1 punto 4), o la que pidió el central con <c>Retry-After</c>.</summary>
     internal Task FallaAsync(EnlaceVigente enlace, TimeSpan? reintentarTras, CancellationToken cancelacion)
