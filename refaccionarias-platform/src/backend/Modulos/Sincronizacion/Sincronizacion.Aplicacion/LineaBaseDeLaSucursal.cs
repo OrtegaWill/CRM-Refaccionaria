@@ -370,7 +370,7 @@ public sealed class AbandonarLineaBase(IConexionOperacion operacion, IReloj relo
 }
 
 /// <summary>Cómo terminó <c>subir-linea-base</c>: la falla de regla (sin tocar nada) o la vuelta de la subida, con el corte, las partes y las diferencias.</summary>
-public sealed record ResultadoDeLineaBaseAlAdoptar(ErrorRegla? Error, ResultadoDeSubida? Subida, long Corte, int Partes, bool Reanudada);
+public sealed record ResultadoDeLineaBaseAlAdoptar(ErrorRegla? Error, ResultadoDeSubida? Subida, long Corte, int Partes, bool Reanudada, bool YaAceptada = false);
 
 /// <summary>
 /// Camino del comando <c>subir-linea-base</c> (IT-727b; SPEC-SYN-002 §8.6 pasos 3 a 6; DEC-265): con un enlace vigente, enlazado y «adoptar», reanuda la línea base
@@ -406,7 +406,14 @@ public static class LineaBaseAlAdoptar
             var tomada = await tomar.EjecutarAsync(cancelacion);
             if (!tomada.EsCorrecto)
             {
-                return new ResultadoDeLineaBaseAlAdoptar(tomada.Error, null, 0, 0, false);
+                // Correrlo otra vez con la línea base ya aceptada y sin retención no es un error: el envío por eventos ya está activo.
+                var aceptada = tomada.Error!.Codigo == ErroresSincronizacion.CodigoLineaBaseYaHayEnvio && (await operacion.EjecutarAsync(
+                    async ct => Resultado.Correcto(await sql.ContarAsync(
+                        "SELECT COUNT(*) FROM syn_linea_base WHERE sucursal_id = @s AND estado = 'aceptada' "
+                        + "AND (SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1 AND envio_detenido = @r) = 0", ct,
+                        ("@s", e.Sucursal), ("@r", MotivosDeEnvioDetenido.LineaBasePendiente))),
+                    cancelacion)).Valor > 0;
+                return new ResultadoDeLineaBaseAlAdoptar(aceptada ? null : tomada.Error, null, 0, 0, false, aceptada);
             }
 
             preparada = new Preparada(tomada.Valor.Corte, tomada.Valor.Partes);

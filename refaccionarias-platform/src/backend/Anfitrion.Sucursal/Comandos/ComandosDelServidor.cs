@@ -478,6 +478,12 @@ public static class ComandosDelServidor
             return Rechazado;
         }
 
+        if (r.YaAceptada)
+        {
+            await salida.WriteLineAsync("La línea base ya estaba aceptada; el envío por eventos está activo. No se cambió nada.");
+            return Correcto;
+        }
+
         var subida = r.Subida!;
         await salida.WriteLineAsync($"Línea base {(r.Reanudada ? "preparada (se reanuda)" : "tomada")}: corte {r.Corte}, {r.Partes} partes.");
         registro.LogInformation("Comando {Comando}: corte {Corte}, {Partes} partes, resultado {Vuelta}", SubirLaLineaBase, r.Corte, r.Partes, subida.Vuelta);
@@ -491,7 +497,7 @@ public static class ComandosDelServidor
                     $"Línea base rechazada: los totales no cuadran. Diferencias por módulo: {subida.Diferencias}. El envío sigue retenido. Revise con el administrador y vuelva a correr subir-linea-base (toma una nueva) o corra abandonar-linea-base.");
                 return Rechazado;
             case VueltaDeLineaBase.Abandonada:
-                await errores.WriteLineAsync("El central ya tenía eventos de esta sucursal: la línea base no aplica y se abandonó. Avise al coordinador.");
+                await errores.WriteLineAsync("El central ya tenía eventos de esta sucursal: la línea base no aplica y se abandonó. Avise a soporte.");
                 return Rechazado;
             case VueltaDeLineaBase.Falla:
                 await errores.WriteLineAsync("La subida se cortó (red o central). Lo subido se conserva: vuelva a correr subir-linea-base para reanudar. El envío sigue retenido.");

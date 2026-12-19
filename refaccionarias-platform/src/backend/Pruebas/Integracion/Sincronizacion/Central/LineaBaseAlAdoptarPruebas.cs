@@ -196,6 +196,12 @@ public sealed class LineaBaseAlAdoptarPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(51, await a.EnCentralAsync("SELECT COUNT(DISTINCT id) FROM prueba_venta"));
         Assert.Equal(51, await a.EnCentralAsync("SELECT COUNT(*) FROM prueba_venta"));
         Assert.All(a.Red.Lotes, l => Assert.Equal(200, l.Estado));
+
+        // Repetir el comando con la línea base ya aceptada no es un error.
+        var otra = await a.ComandoAsync("subir-linea-base");
+        Assert.True(otra.Salida == 0, otra.Errores);
+        Assert.Contains("ya estaba aceptada", otra.Texto, StringComparison.Ordinal);
+        Assert.Equal(1, await a.EnSucursalAsync("SELECT COUNT(*) FROM syn_linea_base"));
     }
 
     [Fact(Timeout = 300_000)]
