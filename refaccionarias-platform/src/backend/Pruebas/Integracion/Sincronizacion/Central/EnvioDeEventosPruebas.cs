@@ -48,11 +48,11 @@ internal sealed class SucursalEnlazada : IAsyncDisposable
         }
 
         var delEnlace = c.ServiciosDeSucursal();
-        var s = await EscenarioDeSesion.CrearAsync(mysql, migraciones, ajustes, servicios: x =>
+        var s = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(mysql, migraciones, ajustes, servicios: x =>
         {
             delEnlace(x);
             serviciosSucursal?.Invoke(x);
-        });
+        }));
         var codigo = await c.CodigoAsync(EscenarioDeSesion.SucursalId);
         await using var alcance = s.Servicios.CreateAsyncScope();
         var enlace = await alcance.ServiceProvider.GetRequiredService<EnlazarSucursal>().EjecutarAsync(EscenarioCentral.Url, codigo.Codigo, CancellationToken.None);

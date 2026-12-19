@@ -128,6 +128,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IArchivosVinculados, ArchivosVinculados>();
         servicios.AddScoped<IAvisos, ServicioDeAvisos>();
         servicios.AddScoped<IMarcaDeInstalacion, ServicioDeMarcaDeInstalacion>();
+        servicios.AddScoped<IIdentidadDelServidor, LectorDeIdentidadDelServidor>();
         servicios.AddScoped<ConsultarAvisos>();
         servicios.AddScoped<MarcarAvisosLeidos>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();

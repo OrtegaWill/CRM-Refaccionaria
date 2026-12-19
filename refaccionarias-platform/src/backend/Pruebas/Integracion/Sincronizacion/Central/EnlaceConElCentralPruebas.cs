@@ -34,7 +34,8 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
     {
         var codigo = await c.CodigoAsync(sucursalId);
         var servidor = new ServidorDePrueba();
-        var alta = await c.AltaAsync(codigo.Codigo, servidor.ClavePublica);
+        var alta = await c.AltaConIdentidadAsync(
+            codigo.Codigo, servidor.ClavePublica, new { organizacionId = EscenarioDeSesion.OrganizacionId, empresaId = EscenarioDeSesion.EmpresaId, sucursalId }); // identidad de la sucursal del código (DEC-293)
         Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
         return (Guid.Parse(alta.Cuerpo.GetProperty("enlaceId").GetString()!), servidor);
     }
@@ -326,7 +327,7 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
     public async Task IT406_12_enlazar_central_deja_el_enlace_y_repetirlo_se_rechaza_sin_cambiar_nada()
     {
         await using var c = await CentralAsync();
-        using var sucursal = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var sucursal = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
         var carpeta = Directory.CreateTempSubdirectory("it406-clave-");
         try
         {
@@ -383,7 +384,7 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
     public async Task IT406_12_si_otro_enlace_gana_mientras_responde_el_central_la_clave_del_vigente_no_se_sustituye()
     {
         await using var c = await CentralAsync();
-        using var sucursal = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var sucursal = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
         var carpeta = Directory.CreateTempSubdirectory("it406-clave-");
         try
         {
@@ -438,7 +439,7 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
     public async Task IT406_red_cortada_al_enlazar_no_deja_nada_en_la_sucursal()
     {
         await using var c = await CentralAsync();
-        using var sucursal = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, servicios: c.ServiciosDeSucursal());
+        using var sucursal = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, servicios: c.ServiciosDeSucursal()));
         var codigo = await c.CodigoAsync(S1);
         c.Red.Cortada = true;
 

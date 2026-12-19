@@ -12,6 +12,9 @@ public static class ValoresDeMarca
 {
     public const string ClaveTipo = "tipo";
     public const string ClaveCatalogos = "catalogos";
+
+    /// <summary>La sucursal de esta base (IT-727a, DEC-293). La lee y la fija <see cref="IIdentidadDelServidor"/>; no se edita por <see cref="IMarcaDeInstalacion"/>.</summary>
+    public const string ClaveSucursalLocal = "sucursal_local";
     public const string Productiva = "productiva";
     public const string Demo = "demo";
     public const string NoSolicitados = "no_solicitados";

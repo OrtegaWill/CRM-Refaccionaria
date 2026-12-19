@@ -323,6 +323,11 @@ public static class ComandosDelServidor
         }
 
         var r = resultado.Valor;
+        if (r.Aviso is not null)
+        {
+            await salida.WriteLineAsync(r.Aviso);
+        }
+
         if (r.YaEstabaConfigurado)
         {
             await salida.WriteLineAsync($"Ya estaba configurado: organización, empresa, sucursal y administrador «{r.AdminNombreAcceso}» existen. No se cambió nada.");
@@ -424,6 +429,14 @@ public static class ComandosDelServidor
         IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
     {
         var resultado = await servicios.GetRequiredService<EnlazarSucursal>().EjecutarAsync(opciones["--url"], opciones["--codigo"], cancelacion);
+        if (!resultado.EsCorrecto && resultado.Error!.Codigo == Plataforma.Sincronizacion.Dominio.ErroresSincronizacion.CodigoIdentidadNoCoincide)
+        {
+            await errores.WriteLineAsync(
+                $"No se enlazó con el central ({resultado.Error.Codigo}): este servidor tiene otra organización, empresa o sucursal que la que el central tiene para ese código. "
+                + "No se enlazó nada ni se guardó ninguna llave. La adopción de identificadores todavía no está construida; vea docs/guias/prueba-central-sucursal.md.");
+            return Rechazado;
+        }
+
         if (!resultado.EsCorrecto)
         {
             await errores.WriteLineAsync($"No se enlazó con el central ({resultado.Error!.Codigo}): {resultado.Error.Mensaje}");

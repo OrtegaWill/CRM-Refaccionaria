@@ -257,7 +257,7 @@ public sealed class CambiarEstadoDelEnlace(IConexionOperacion operacion, IReloj 
 }
 
 /// <summary>Lo que el servidor de la sucursal envía al enlazarse (SPEC-SYN-002 §7.1): el código, su clave pública JWK y la versión de la aplicación.</summary>
-public sealed record ComandoDeAltaDeEnlace(string? Codigo, string? Kty, string? Crv, string? X, string? Y, string? Version, string Origen);
+public sealed record ComandoDeAltaDeEnlace(string? Codigo, string? Kty, string? Crv, string? X, string? Y, string? Version, string Origen, IdentidadDelAlta? Identidad = null);
 
 /// <summary>
 /// Alta del enlace en el central (<c>POST /alta</c>, SPEC-SYN-002 §7.1). Código usado, vencido, inexistente o mal formado, clave que no es
@@ -281,7 +281,7 @@ public sealed class DarDeAltaElEnlace(
         var resumen = CodigoActivacion.TieneForma(comando.Codigo) ? CodigoActivacion.Resumir(comando.Codigo!) : null;
         var rechazo = RespuestaDelEnlace.Sin<AltaDeEnlaceDto>(ErroresSincronizacion.AltaNoValida());
         async Task<RespuestaDelEnlace<AltaDeEnlaceDto>> OperarAsync(CancellationToken ct) =>
-            (await operacion.EjecutarAsync(async t => Resultado.Correcto(await AltaAsync(origen, clave, resumen, t)), ct)).Valor;
+            (await operacion.EjecutarAsync(async t => Resultado.Correcto(await AltaAsync(origen, clave, resumen, comando.Identidad, t)), ct)).Valor;
 
         return candado.EnExclusivaAsync(
             AmbitosDeCandado.AltaDeEnlacePorOrigen,
@@ -300,7 +300,7 @@ public sealed class DarDeAltaElEnlace(
             cancelacion);
     }
 
-    private async Task<RespuestaDelEnlace<AltaDeEnlaceDto>> AltaAsync(string origen, ClavePublica? clave, byte[]? resumen, CancellationToken ct)
+    private async Task<RespuestaDelEnlace<AltaDeEnlaceDto>> AltaAsync(string origen, ClavePublica? clave, byte[]? resumen, IdentidadDelAlta? identidad, CancellationToken ct)
     {
         var sql = new ComandosSql(operacion);
         var ahora = reloj.Ahora;
@@ -319,7 +319,8 @@ public sealed class DarDeAltaElEnlace(
             return RespuestaDelEnlace.Sin<AltaDeEnlaceDto>(ErroresSincronizacion.AltaNoValida());
         }
 
-        if (await IntentarAsync(sql, clave, resumen, ahora, ct) is { } alta)
+        var (alta, distinta) = await IntentarAsync(sql, clave, resumen, identidad, ahora, ct);
+        if (alta is not null)
         {
             return RespuestaDelEnlace.Con(alta);
         }
@@ -327,14 +328,36 @@ public sealed class DarDeAltaElEnlace(
         _ = await sql.EjecutarAsync(
             "INSERT INTO syn_intento_enlace (id, origen, resumen_codigo, ocurrido_en) VALUES (@id, @origen, @resumen, @ahora)",
             ct, ("@id", identificadores.Nuevo()), ("@origen", origen), ("@resumen", resumen), ("@ahora", ahora));
+        if (distinta is { } rechazada)
+        {
+            await EscritorDeBitacora.EscribirAsync(
+                operacion, ReglasDelEnlace.EntidadDeBitacora, rechazada.Enlace.Id, "alta_identidad_distinta",
+                EscritorDeBitacora.Serializar(new Dictionary<string, object?>
+                {
+                    ["organizacionId"] = rechazada.Enlace.OrganizacionId,
+                    ["empresaId"] = rechazada.Enlace.EmpresaId,
+                    ["sucursalId"] = rechazada.Enlace.SucursalId,
+                    ["modo"] = rechazada.Modo,
+                }),
+                EscritorDeBitacora.Serializar(new Dictionary<string, object?>
+                {
+                    ["organizacionId"] = identidad?.OrganizacionId,
+                    ["empresaId"] = identidad?.EmpresaId,
+                    ["sucursalId"] = identidad?.SucursalId,
+                }),
+                null, null, null, ct, rechazada.Enlace.EmpresaId, rechazada.Enlace.SucursalId, ahora);
+            return RespuestaDelEnlace.Sin<AltaDeEnlaceDto>(ErroresSincronizacion.IdentidadNoCoincide());
+        }
+
         return RespuestaDelEnlace.Sin<AltaDeEnlaceDto>(ErroresSincronizacion.AltaNoValida());
     }
 
-    private async Task<AltaDeEnlaceDto?> IntentarAsync(ComandosSql sql, ClavePublica? clave, byte[]? resumen, DateTimeOffset ahora, CancellationToken ct)
+    private async Task<(AltaDeEnlaceDto? Alta, IdentidadRechazada? Distinta)> IntentarAsync(
+        ComandosSql sql, ClavePublica? clave, byte[]? resumen, IdentidadDelAlta? identidad, DateTimeOffset ahora, CancellationToken ct)
     {
         if (clave is null || resumen is null)
         {
-            return null;
+            return (null, null);
         }
 
         var codigo = await sql.PrimeroAsync(
@@ -344,13 +367,19 @@ public sealed class DarDeAltaElEnlace(
             || await SqlDelEnlace.PorIdAsync(sql, codigo.EnlaceId, bloquear: true, ct) is not { Estado: ReglasDelEnlace.PorEnlazar or ReglasDelEnlace.Activo } fila
             || await sucursales.ConsultarAsync(fila.EmpresaId, fila.SucursalId, ct) is not { AceptaOperaciones: true })
         {
-            return null;
+            return (null, null);
+        }
+
+        // Enmienda E-1 (DEC-293): solo con el código ya validado, y antes de consumirlo.
+        if (!ReglaDeIdentidadDelAlta.Coincide(codigo.Modo, identidad, fila.OrganizacionId, fila.EmpresaId, fila.SucursalId))
+        {
+            return (null, new IdentidadRechazada(fila, codigo.Modo));
         }
 
         // El código se marca usado solo si nadie lo usó antes: un solo uso aunque el candado faltara.
         if (await sql.EjecutarAsync("UPDATE syn_codigo_enlace SET usado_en = @ahora WHERE id = @id AND usado_en IS NULL", ct, ("@ahora", ahora), ("@id", codigo.Id)) != 1)
         {
-            return null;
+            return (null, null);
         }
 
         var cambioDeEquipo = fila.Estado == ReglasDelEnlace.Activo;
@@ -367,8 +396,10 @@ public sealed class DarDeAltaElEnlace(
         await EscritorDeBitacora.EscribirAsync(
             operacion, ReglasDelEnlace.EntidadDeBitacora, fila.Id, cambioDeEquipo ? "cambiar-equipo" : "enlazar", fila.Bitacora(),
             (fila with { Estado = ReglasDelEnlace.Activo, Modo = codigo.Modo }).Bitacora(), null, null, null, ct, fila.EmpresaId, fila.SucursalId, ahora);
-        return new AltaDeEnlaceDto(fila.Id, fila.OrganizacionId, fila.EmpresaId, fila.SucursalId, codigo.Modo, fila.Epoca);
+        return (new AltaDeEnlaceDto(fila.Id, fila.OrganizacionId, fila.EmpresaId, fila.SucursalId, codigo.Modo, fila.Epoca), null);
     }
+
+    private sealed record IdentidadRechazada(FilaDeEnlace Enlace, string Modo);
 
     private sealed record CodigoLeido(Guid Id, Guid EnlaceId, string Modo);
 }

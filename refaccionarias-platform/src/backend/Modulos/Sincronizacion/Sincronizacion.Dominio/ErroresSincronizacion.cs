@@ -29,6 +29,7 @@ public static class ErroresSincronizacion
     public const string CodigoCentralNoDisponible = "syn.enlace.central_no_disponible";
     public const string CodigoAltaRechazada = "syn.enlace.alta_rechazada";
     public const string CodigoDemasiadosDesafiosDeEnlace = "syn.enlace.demasiados_desafios";
+    public const string CodigoIdentidadNoCoincide = "syn.enlace.identidad_no_coincide";
     public const string CodigoIdentidadDistinta = "syn.enlace.identidad_distinta";
     public const string CodigoLoteConHueco = "syn.lote.hueco";
     public const string CodigoLoteDeOtraEpoca = "syn.lote.epoca";
@@ -155,6 +156,9 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla AltaRechazada(string codigoDelCentral) =>
         new(CodigoAltaRechazada, $"El central rechazó el alta ({codigoDelCentral}); no se cambió nada (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla IdentidadNoCoincide() =>
+        new(CodigoIdentidadNoCoincide, "La organización, empresa o sucursal de este servidor no coincide con la que el central tiene para ese código; no se enlazó nada (SPEC-SYN-002 §7.1, DEC-293).");
 
     public static ErrorRegla DemasiadosDesafiosDeEnlace() =>
         new(CodigoDemasiadosDesafiosDeEnlace, "Se pidieron demasiados desafíos sin contestar desde este origen; espere 15 minutos (SPEC-SYN-002 §7.1, DEC-212).");
