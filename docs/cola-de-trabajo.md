@@ -163,3 +163,8 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 | 1 | IT-728 Windows: borrar y copiar sin seguir uniones (instalar IN-4, respaldo, restaurar, desinstalar, restablecer); enlaces duros solo investigación (compleja, seguridad; revisión Opus, DEC-170) | instalador Windows | — | **lanzable** |
 | 2 | IT-731 Linux: endurecimientos bajos de IT-716/717 (`cifrado.sh` y central; compleja; revisión Sonnet) | instalador central + `linux/lib/cifrado.sh` | — | **lanzable** (en paralelo con IT-728) |
 | 3 | IT-730 macOS: `wc -l`, `tar --wildcards` y `mysqldump` vía Docker en la demo (simple salvo la credencial) | `instalador/demo/**` | — | **lanzable** (ligera; su corrida completa en la Mac es trabajo pesado: una a la vez) |
+
+**Ficha escrita el 2026-12-18 (catálogo; pedida por el dueño):**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| — | IT-732 impuestos en la importación de productos y precios: columna `impuestos` con claves del catálogo, separadas por `\|` (compleja, dinero: revisión Sonnet + Opus, mutaciones M1–M11) | servidor CAT + plantilla 08 | aprobación del dueño de `docs/propuestas/enmienda-spec-cat-importacion-impuestos.md` (D-1 a D-9) | **BLOQUEADA** (cambio de especificación; reserva disjunta con todas las abiertas). Después: ficha de pantalla (programador-2) para `COLUMNAS_DE_LA_PLANTILLA` |
