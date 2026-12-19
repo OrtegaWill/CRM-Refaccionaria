@@ -40,6 +40,13 @@ $regla = Get-NetFirewallRule -DisplayName "$NombreServicio HTTPS *" -ErrorAction
 if ($regla) { $regla | Remove-NetFirewallRule }
 Start-Sleep -Seconds 2
 if ($BorrarTodo) {
+    # IT-728: ahora SÍ se borra la carpeta completa aunque la sesión (o el proceso) esté dentro de ella: se sale antes, para no dejar a quien llamó en una ruta que ya no existe.
+    $aqui = (Get-Location).Path; $procesoAqui = [Environment]::CurrentDirectory
+    foreach ($ubicacion in @($aqui, $procesoAqui)) {
+        if ($ubicacion -and ($ubicacion -ieq $Carpeta -or $ubicacion.StartsWith("$Carpeta", [StringComparison]::OrdinalIgnoreCase))) {
+            Set-Location -LiteralPath ([IO.Path]::GetTempPath()); [Environment]::CurrentDirectory = [IO.Path]::GetTempPath(); break
+        }
+    }
     # MySQL puede tardar en soltar sus archivos: se cierra lo que quede de la carpeta y se reintenta.
     for ($i = 0; $i -lt 15; $i++) {
         Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Carpeta\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
