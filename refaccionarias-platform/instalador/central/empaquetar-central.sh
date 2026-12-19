@@ -117,7 +117,9 @@ fi
 echo "== Huella y paquete"
 "$instalador/comun/huella.sh" "$raiz" --escribir > /dev/null
 paquete="$salida/$nombre.tar.gz"
-COPYFILE_DISABLE=1 tar -C "$trabajo" -czf "$trabajo/$nombre.tar.gz" "$nombre"
+# IT-731 (B4): dueño 0/0 numérico, sin nombres ni ids de quien arma el paquete. GNU tar (Linux) usa --owner/--group; bsdtar (macOS) usa --uid/--gid.
+if grep -q 'GNU tar' <<< "$(tar --version 2> /dev/null || true)"; then propiedad=(--owner=0 --group=0 --numeric-owner); else propiedad=(--uid 0 --gid 0 --numeric-owner); fi
+COPYFILE_DISABLE=1 tar "${propiedad[@]}" -C "$trabajo" -czf "$trabajo/$nombre.tar.gz" "$nombre"
 (cd "$trabajo" && sha256sum "$nombre.tar.gz" > "$nombre.tar.gz.sha256")
 mv "$trabajo/$nombre.tar.gz" "$paquete"; mv "$trabajo/$nombre.tar.gz.sha256" "$paquete.sha256"
 echo "Paquete: $paquete"

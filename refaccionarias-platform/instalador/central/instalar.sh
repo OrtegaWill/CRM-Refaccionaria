@@ -136,9 +136,16 @@ if [ "$MYSQL_MODO" = existente ]; then
   for c in mysql mysqldump; do command -v "$c" > /dev/null || niega "Falta el programa '$c' (cliente de MySQL 8.4)."; done
 fi
 [ -f "$PAQUETE/VERSION" ] && [ -f "$PAQUETE/HUELLA" ] && [ -d "$PAQUETE/servidor" ] && [ -d "$PAQUETE/portal" ] || niega "Esto no es la carpeta de un paquete del instalador del central."
+[ "$PAQUETE" != "$CARPETA" ] || niega "Corra el instalador desde la carpeta del paquete, no desde la carpeta de la instalación."
+# IT-731 (B4): el paquete se copia UNA vez a una carpeta 700 de root; la huella se calcula y todo lo demás se lee de esa copia, no del original
+# (que puede estar en un volumen ajeno o cambiar durante los más de 30 minutos que puede tardar una actualización con respaldo).
+PAQUETE_ORIGEN="$PAQUETE"
+COPIA_PAQUETE="$(mktemp -d)"; chmod 700 "$COPIA_PAQUETE"
+trap 'rm -rf "$COPIA_PAQUETE"' EXIT
+cp -a "$PAQUETE_ORIGEN/." "$COPIA_PAQUETE/" || niega "No se pudo copiar el paquete a una carpeta temporal."
+PAQUETE="$COPIA_PAQUETE"
 VERSION="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"; HUELLA="$(tr -d '[:space:]' < "$PAQUETE/HUELLA")"
 [ "$(calcular_huella "$PAQUETE")" = "$HUELLA" ] || niega "El paquete está alterado o incompleto (la huella no coincide)."
-[ "$PAQUETE" != "$CARPETA" ] || niega "Corra el instalador desde la carpeta del paquete, no desde la carpeta de la instalación."
 ! hay_fiscal_en_entorno || niega "Hay variables de datos fiscales del PAC en el entorno: el central nunca timbra (DEC-276). Quítelas."
 ! hay_fiscal_en_configuracion "$CARPETA" || niega "Hay certificados (CSD) o variables fiscales del PAC en $CONF: el central nunca timbra (DEC-276)."
 ! camino_con_enlaces "$CARPETA" || niega "Un componente de '$CARPETA' es un enlace simbólico."
@@ -172,7 +179,7 @@ CLIENTE_MYSQL="$(command -v mysql || true)"; DUMP_MYSQL="$(command -v mysqldump 
 mysql_app() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_APP" --default-character-set=utf8mb4 "$@"; }
 mysql_mig() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" --default-character-set=utf8mb4 "$@"; }
 mysql_admin() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_ADMIN" --default-character-set=utf8mb4 "$@"; }
-trap 'rm -rf "$TMP_MYSQL"' EXIT
+trap 'rm -rf "$TMP_MYSQL" "$COPIA_PAQUETE"' EXIT
 if [ "$MYSQL_MODO" = existente ] && [ ! -s "$SEC/mysql-migracion.clave" ]; then
   escribir_cnf_admin
   mysql_admin -e "SELECT 1" > /dev/null 2>&1 || niega "No se pudo conectar a MySQL como administrador."
@@ -231,6 +238,7 @@ RESPALDO_DIAS=$RESP_DIAS" || true
 # ---------------------------------------------------------------- archivos del paquete (solo en una instalación nueva)
 if [ "$MODO" = nueva ]; then
   info "Copiando el paquete a $CARPETA"
+  [ -z "$(find "$PAQUETE" ! -type f ! -type d -print -quit)" ] || die "El paquete trae enlaces o archivos especiales que su huella no cubre. No se instala."
   for x in "$PAQUETE"/*; do
     n="$(basename "$x")"
     case "$n" in VERSION|HUELLA) continue;; esac
