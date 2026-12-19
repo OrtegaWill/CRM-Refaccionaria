@@ -277,8 +277,31 @@ public sealed class EscenarioCentral : IAsyncDisposable
         return (respuesta.StatusCode, texto, json);
     }
 
-    public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaAsync(string? codigo, object clavePublica) =>
-        PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0", identidad = IdentidadDelEscenario });
+    public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaAsync(string? codigo, object clavePublica) =>
+        await PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0", identidad = await IdentidadDelCodigoAsync(codigo) });
+
+    /// <summary>
+    /// La identidad que mandaría la sucursal correcta de ese código (DEC-293): la del enlace al que el central lo ligó. Un código que no existe manda la estándar,
+    /// y el central lo rechaza por inválido.
+    /// </summary>
+    public async Task<object> IdentidadDelCodigoAsync(string? codigo)
+    {
+        if (codigo is null)
+        {
+            return IdentidadDelEscenario;
+        }
+
+        var resumen = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(codigo)));
+        await using var conexion = new MySqlConnection(Cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand(
+            $"SELECT BIN_TO_UUID(e.organizacion_id), BIN_TO_UUID(e.empresa_id), BIN_TO_UUID(e.sucursal_id) FROM syn_codigo_enlace c JOIN syn_sucursal_enlace e ON e.id = c.enlace_id WHERE c.resumen = UNHEX('{resumen}')",
+            conexion);
+        await using var lector = await comando.ExecuteReaderAsync();
+        return await lector.ReadAsync()
+            ? new { organizacionId = lector.GetString(0), empresaId = lector.GetString(1), sucursalId = lector.GetString(2) }
+            : IdentidadDelEscenario;
+    }
 
     /// <summary>La identidad de la sucursal de las pruebas del enlace (la misma que el central tiene para sus enlaces; DEC-293).</summary>
     public static object IdentidadDelEscenario { get; } = new { organizacionId = EscenarioDeSesion.OrganizacionId, empresaId = EscenarioDeSesion.EmpresaId, sucursalId = EscenarioDeSesion.SucursalId };
@@ -286,7 +309,7 @@ public sealed class EscenarioCentral : IAsyncDisposable
     /// <summary>Alta desde una dirección de origen dada (el servidor de prueba no tiene una propia): para los límites por origen y por código.</summary>
     public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaDesdeAsync(string origen, string? codigo, object clavePublica)
     {
-        var cuerpo = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { codigo, clavePublica, version = "1.0.0", identidad = IdentidadDelEscenario }, Json));
+        var cuerpo = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { codigo, clavePublica, version = "1.0.0", identidad = await IdentidadDelCodigoAsync(codigo) }, Json));
         var contexto = await _aplicacion.GetTestServer().SendAsync(c =>
         {
             c.Request.Method = "POST";
