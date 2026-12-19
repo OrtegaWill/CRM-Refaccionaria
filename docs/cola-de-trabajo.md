@@ -168,3 +168,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 | Orden | Ficha | Tipo | Depende de | Estado |
 |---|---|---|---|---|
 | — | IT-732 impuestos en la importación de productos y precios: columna `impuestos` con claves del catálogo, separadas por `\|` (compleja, dinero: revisión Sonnet + Opus, mutaciones M1–M11) | servidor CAT + plantilla 08 | aprobación del dueño de `docs/propuestas/enmienda-spec-cat-importacion-impuestos.md` (D-1 a D-9) | **BLOQUEADA** (cambio de especificación; reserva disjunta con todas las abiertas). Después: ficha de pantalla (programador-2) para `COLUMNAS_DE_LA_PLANTILLA` |
+- IT-733 (lista, sin lanzar; tras fusionar IT-727b): `nueva-epoca` y `DetenerAsync` no deben quitar la retención de línea base. Ficha `docs/iteraciones/IT-733.md`.
