@@ -218,7 +218,7 @@ pasa "R-2 destinos malos (mismo volumen, espacios, inexistente, --bind): aviso, 
 ( while :; do ps -eo args >> "$T/ps.txt"; sleep 0.2; done ) &
 SAMP=$!
 # La carpeta de la instantánea es transitoria: se muestrea su dueño y permisos mientras el respaldo corre.
-( while :; do for d in "$C"/instantanea.??????; do [ -d "$d" ] && stat -c '%n %a %U:%G' "$d" "$d"/instantanea.tsv >> "$T/stat-inst.txt" 2> /dev/null; done; sleep 0.002; done ) &
+( while :; do for d in "$C"/instantanea.??????; do [ -d "$d" ] && stat -c '%n %a %U:%G' "$d" "$d"/instantanea.tsv >> "$T/stat-inst.txt" 2> /dev/null || true; done; sleep 0.002; done ) &
 SAMP2=$!
 RC=0; "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
 kill "$SAMP2" 2> /dev/null || true; wait "$SAMP2" 2> /dev/null || true
