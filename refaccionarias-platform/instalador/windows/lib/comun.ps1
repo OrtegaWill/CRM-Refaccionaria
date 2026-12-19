@@ -116,7 +116,9 @@ public static class PlataformaEnlaces {
     // Abre una carpeta SIN seguir enlaces y SIN FILE_SHARE_DELETE: mientras el manejador siga abierto, nadie puede renombrar ni borrar esa carpeta ni las de arriba
     // (no se puede cambiar por una unión entre la comprobación y el uso). Devuelve null si la ruta es un punto de reanálisis (unión o enlace); lanza si no se puede abrir.
     public static SafeFileHandle AbrirCarpeta(string ruta) {
-        SafeFileHandle h = Abrir(ruta, 0x80, 3, 0x02200000);
+        // Acceso 0x81 (FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES), no solo 0x80: el modo compartido solo cuenta si la apertura pide datos, lista, escritura o DELETE;
+        // con solo FILE_READ_ATTRIBUTES Windows no lo registra y otro proceso podría abrir la carpeta con DELETE y cambiarla por una unión.
+        SafeFileHandle h = Abrir(ruta, 0x81, 3, 0x02200000);
         try {
             Info i = Leer(h);
             if ((i.Atributos & 0x400) != 0) { h.Dispose(); return null; }
