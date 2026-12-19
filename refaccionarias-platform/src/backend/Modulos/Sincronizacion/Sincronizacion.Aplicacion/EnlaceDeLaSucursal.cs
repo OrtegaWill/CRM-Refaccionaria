@@ -93,7 +93,8 @@ public sealed record EnlaceDeLaSucursalDto(Guid EnlaceId, Guid OrganizacionId, G
 /// Enlaza el servidor de la sucursal con el central (comando <c>enlazar-central --url --codigo</c>; SPEC-SYN-002 §7.1 y §10). La URL debe ser
 /// <c>https://</c> y se rechaza antes de llamar. Con un enlace vigente no hace nada. Genera el par ECDSA P-256, manda la pública con el
 /// código, guarda la privada en el almacén protegido y deja <c>syn_enlace</c> con la huella de la pública. Sin sesión: quien corre el
-/// comando ya tiene acceso al servidor (DEC-101).
+/// comando ya tiene acceso al servidor (DEC-101). Con <c>retenerEnvioSiAdopta</c> (solo el comando) y modo <c>adoptar</c>, el enlace nace con el envío
+/// retenido por línea base (<see cref="MotivosDeEnvioDetenido.LineaBasePendiente"/>, IT-727b), en la misma transacción que inserta el enlace.
 /// </summary>
 public sealed class EnlazarSucursal(
     IConexionOperacion operacion,
@@ -105,7 +106,7 @@ public sealed class EnlazarSucursal(
     /// <summary>Versión de la aplicación que se informa al central.</summary>
     public static string VersionDeLaAplicacion => typeof(EnlazarSucursal).Assembly.GetName().Version?.ToString() ?? "0.0.0";
 
-    public async Task<Resultado<EnlaceDeLaSucursalDto>> EjecutarAsync(string? url, string? codigo, CancellationToken cancelacion)
+    public async Task<Resultado<EnlaceDeLaSucursalDto>> EjecutarAsync(string? url, string? codigo, CancellationToken cancelacion, bool retenerEnvioSiAdopta = false)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var central) || central.Scheme != Uri.UriSchemeHttps)
         {
@@ -179,10 +180,11 @@ public sealed class EnlazarSucursal(
 
                 var ahora = reloj.Ahora;
                 _ = await sql.EjecutarAsync(
-                    "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, creado_en, actualizado_en) "
-                    + "VALUES (@id, @url, @organizacion, @empresa, @sucursal, @modo, @huella, @epoca, 'enlazado', @ahora, @ahora)",
+                    "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, envio_detenido, estado, creado_en, actualizado_en) "
+                    + "VALUES (@id, @url, @organizacion, @empresa, @sucursal, @modo, @huella, @epoca, @retencion, 'enlazado', @ahora, @ahora)",
                     ct, ("@id", alta.EnlaceId), ("@url", urlCentral), ("@organizacion", alta.OrganizacionId), ("@empresa", alta.EmpresaId),
-                    ("@sucursal", alta.SucursalId), ("@modo", alta.Modo), ("@huella", huella), ("@epoca", alta.Epoca), ("@ahora", ahora));
+                    ("@sucursal", alta.SucursalId), ("@modo", alta.Modo), ("@huella", huella), ("@epoca", alta.Epoca), ("@ahora", ahora),
+                    ("@retencion", retenerEnvioSiAdopta && alta.Modo == "adoptar" ? MotivosDeEnvioDetenido.LineaBasePendiente : null));
                 await EscritorDeBitacora.EscribirAsync(
                     operacion, ReglasDelEnlace.EntidadDeBitacora, alta.EnlaceId, "enlazar", null,
                     EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["urlCentral"] = urlCentral, ["modo"] = alta.Modo, ["epoca"] = alta.Epoca }),

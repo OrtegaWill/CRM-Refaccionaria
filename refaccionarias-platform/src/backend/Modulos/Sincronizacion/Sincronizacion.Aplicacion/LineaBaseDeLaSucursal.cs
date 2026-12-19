@@ -338,8 +338,8 @@ public sealed class SubirLineaBase(LlamadasDelEnlace llamadas, IOptions<Opciones
                 if (corte is { } c)
                 {
                     _ = await sql.EjecutarAsync(
-                        "UPDATE syn_enlace SET recibido_hasta = @c, ultima_llamada_en = @ahora, fallos_seguidos = 0, reintentar_en = NULL, actualizado_en = @ahora WHERE id = @id",
-                        ct, ("@c", c), ("@ahora", ahora), ("@id", enlace.Id));
+                        "UPDATE syn_enlace SET recibido_hasta = @c, envio_detenido = CASE WHEN envio_detenido = @retencion THEN NULL ELSE envio_detenido END, ultima_llamada_en = @ahora, fallos_seguidos = 0, reintentar_en = NULL, actualizado_en = @ahora WHERE id = @id",
+                        ct, ("@c", c), ("@retencion", MotivosDeEnvioDetenido.LineaBasePendiente), ("@ahora", ahora), ("@id", enlace.Id));
                     _ = await sql.EjecutarAsync(
                         "UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora WHERE sucursal_id = @s AND epoca = @ep AND secuencia <= @c AND estado = 'pendiente'",
                         ct, ("@ahora", ahora), ("@s", enlace.SucursalId), ("@ep", enlace.Epoca), ("@c", c));
@@ -367,4 +367,60 @@ public sealed class AbandonarLineaBase(IConexionOperacion operacion, IReloj relo
                 return Resultado.Correcto(n);
             },
             cancelacion)).Valor;
+}
+
+/// <summary>Cómo terminó <c>subir-linea-base</c>: la falla de regla (sin tocar nada) o la vuelta de la subida, con el corte, las partes y las diferencias.</summary>
+public sealed record ResultadoDeLineaBaseAlAdoptar(ErrorRegla? Error, ResultadoDeSubida? Subida, long Corte, int Partes, bool Reanudada);
+
+/// <summary>
+/// Camino del comando <c>subir-linea-base</c> (IT-727b; SPEC-SYN-002 §8.6 pasos 3 a 6; DEC-265): con un enlace vigente, enlazado y «adoptar», reanuda la línea base
+/// preparada o toma una nueva, y la sube. Al aceptarse, <see cref="SubirLineaBase"/> quita la retención y fija <c>recibido_hasta = corte</c> en la misma
+/// transacción; rechazada o abandonada, la retención sigue y no sale ningún evento desde la secuencia 1.
+/// </summary>
+public static class LineaBaseAlAdoptar
+{
+    private sealed record Estado(Guid Sucursal, string EstadoDelEnlace, string Modo);
+
+    private sealed record Preparada(long Corte, int Partes);
+
+    public static async Task<ResultadoDeLineaBaseAlAdoptar> EjecutarAsync(
+        IConexionOperacion operacion, TomarLineaBase tomar, SubirLineaBase subir, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(operacion);
+        ArgumentNullException.ThrowIfNull(tomar);
+        ArgumentNullException.ThrowIfNull(subir);
+        var sql = new ComandosSql(operacion);
+        var enlace = (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await sql.PrimeroAsync(
+                "SELECT sucursal_id, estado, modo FROM syn_enlace WHERE vigente = 1", l => new Estado(l.GetGuid(0), l.GetString(1), l.GetString(2)), ct)),
+            cancelacion)).Valor;
+        if (enlace is not { EstadoDelEnlace: "enlazado", Modo: "adoptar" } e)
+        {
+            return new ResultadoDeLineaBaseAlAdoptar(ErroresSincronizacion.LineaBaseNoAplica(), null, 0, 0, false);
+        }
+
+        var preparada = await PreparadaAsync(operacion, sql, e.Sucursal, cancelacion);
+        var reanudada = preparada is not null;
+        if (preparada is null)
+        {
+            var tomada = await tomar.EjecutarAsync(cancelacion);
+            if (!tomada.EsCorrecto)
+            {
+                return new ResultadoDeLineaBaseAlAdoptar(tomada.Error, null, 0, 0, false);
+            }
+
+            preparada = new Preparada(tomada.Valor.Corte, tomada.Valor.Partes);
+        }
+
+        var subida = await subir.EjecutarAsync(cancelacion);
+        return new ResultadoDeLineaBaseAlAdoptar(null, subida, preparada.Corte, preparada.Partes, reanudada);
+    }
+
+    private static async Task<Preparada?> PreparadaAsync(IConexionOperacion operacion, ComandosSql sql, Guid sucursal, CancellationToken cancelacion)
+    {
+        return (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await sql.PrimeroAsync(
+                "SELECT corte, partes FROM syn_linea_base WHERE sucursal_id = @s AND estado = 'preparada'", l => new Preparada(l.GetInt64(0), l.GetInt32(1)), ct, ("@s", sucursal))),
+            cancelacion)).Valor;
+    }
 }

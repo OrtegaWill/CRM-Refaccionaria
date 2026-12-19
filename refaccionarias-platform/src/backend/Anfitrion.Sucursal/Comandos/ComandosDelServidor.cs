@@ -1,6 +1,7 @@
 using System.Globalization;
 using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Compartido.Configuracion;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Transversales;
@@ -29,6 +30,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// anterior; no abre HTTP.</item>
 /// <item><c>marca-instalacion leer</c> | <c>marca-instalacion fijar [--tipo productiva|demo] [--catalogos no_solicitados|cargados|pendientes]</c> (IT-489, DEC-257 y DEC-258): lee o fija la marca
 /// de la instalación y escribe <c>tipo=…</c> y <c>catalogos=…</c>; un valor inválido sale con 2 sin escribir. Un <c>cargar-catalogos-fiscales</c> correcto pasa «pendientes» a «cargados».</item>
+/// <item><c>subir-linea-base</c> | <c>abandonar-linea-base</c> (IT-727b, DEC-265): con un enlace «adoptar», sube la historia previa como línea base (reanudable; sale con 0 solo si el central la aceptó,
+/// y entonces el envío empieza en corte + 1) o abandona la preparada. Mientras no se acepta, el envío sigue retenido.</item>
 /// </list>
 /// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
@@ -45,6 +48,8 @@ public static class ComandosDelServidor
     public const string MarcaInstalacion = "marca-instalacion";
     public const string NuevaEpoca = "nueva-epoca";
     public const string RecuperarDelCentral = "recuperar-del-central";
+    public const string SubirLaLineaBase = "subir-linea-base";
+    public const string AbandonarLaLineaBase = "abandonar-linea-base";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -58,7 +63,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral or SubirLaLineaBase or AbandonarLaLineaBase;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -74,7 +79,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ", " + SubirLaLineaBase + ", " + AbandonarLaLineaBase + ".");
             return UsoIncorrecto;
         }
 
@@ -101,7 +106,7 @@ public static class ComandosDelServidor
                 CargarCatalogosFiscales => null,
                 MarcaInstalacion => ValidarMarca(subcomando, opciones),
                 EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
-                RecuperarDelCentral => Desconocidas(opciones, []),
+                RecuperarDelCentral or SubirLaLineaBase or AbandonarLaLineaBase => Desconocidas(opciones, []),
                 NuevaEpoca => Desconocidas(opciones, ["--epoca"]) ?? (opciones.TryGetValue("--epoca", out var epoca) && !EpocaValida(epoca) ? "La época debe ser un número entero mayor que 1." : null),
                 _ => ValidarDesbloqueo(opciones),
             };
@@ -192,6 +197,10 @@ public static class ComandosDelServidor
                 return await EjecutarNuevaEpocaAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case RecuperarDelCentral:
                 return await EjecutarRecuperacionAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
+            case SubirLaLineaBase:
+                return await EjecutarSubidaDeLineaBaseAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
+            case AbandonarLaLineaBase:
+                return await EjecutarAbandonoDeLineaBaseAsync(alcance.ServiceProvider, salida, registro, cancelacion);
             case PrimeraPc:
                 return await EjecutarPrimeraPcAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             default:
@@ -428,7 +437,7 @@ public static class ComandosDelServidor
     private static async Task<int> EjecutarEnlaceAsync(
         IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
     {
-        var resultado = await servicios.GetRequiredService<EnlazarSucursal>().EjecutarAsync(opciones["--url"], opciones["--codigo"], cancelacion);
+        var resultado = await servicios.GetRequiredService<EnlazarSucursal>().EjecutarAsync(opciones["--url"], opciones["--codigo"], cancelacion, retenerEnvioSiAdopta: true);
         if (!resultado.EsCorrecto && resultado.Error!.Codigo == Plataforma.Sincronizacion.Dominio.ErroresSincronizacion.CodigoIdentidadNoCoincide)
         {
             await errores.WriteLineAsync(
@@ -446,6 +455,67 @@ public static class ComandosDelServidor
         var enlace = resultado.Valor;
         registro.LogInformation("Comando {Comando}: enlace {EnlaceId} con el central {Url}, modo {Modo}", EnlazarCentral, enlace.EnlaceId, enlace.UrlCentral, enlace.Modo);
         await salida.WriteLineAsync($"Sucursal enlazada con el central {enlace.UrlCentral} (enlace {enlace.EnlaceId}, modo {enlace.Modo}, época {enlace.Epoca}).");
+        if (enlace.Modo == "adoptar")
+        {
+            await salida.WriteLineAsync(
+                "Siguiente paso: corra subir-linea-base para subir la historia que ya tiene esta sucursal. Mientras tanto no se envían eventos al central (la venta sigue con normalidad); el latido sí sale.");
+        }
+
+        return Correcto;
+    }
+
+    /// <summary>
+    /// <c>subir-linea-base</c> (SPEC-SYN-002 §8.6 pasos 3 a 6; IT-727b, DEC-265): toma la línea base de la historia previa (o reanuda la preparada) y la sube. Sale con 0
+    /// solo si el central la aceptó; en cualquier otro caso sale con 1 y el envío sigue retenido. Repetirlo reanuda una subida cortada.
+    /// </summary>
+    private static async Task<int> EjecutarSubidaDeLineaBaseAsync(IServiceProvider servicios, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        var r = await LineaBaseAlAdoptar.EjecutarAsync(
+            servicios.GetRequiredService<IConexionOperacion>(), servicios.GetRequiredService<TomarLineaBase>(), servicios.GetRequiredService<SubirLineaBase>(), cancelacion);
+        if (r.Error is { } error)
+        {
+            await errores.WriteLineAsync($"No se subió la línea base ({error.Codigo}): {error.Mensaje}");
+            return Rechazado;
+        }
+
+        var subida = r.Subida!;
+        await salida.WriteLineAsync($"Línea base {(r.Reanudada ? "preparada (se reanuda)" : "tomada")}: corte {r.Corte}, {r.Partes} partes.");
+        registro.LogInformation("Comando {Comando}: corte {Corte}, {Partes} partes, resultado {Vuelta}", SubirLaLineaBase, r.Corte, r.Partes, subida.Vuelta);
+        switch (subida.Vuelta)
+        {
+            case VueltaDeLineaBase.Aceptada:
+                await salida.WriteLineAsync($"Línea base aceptada por el central. El envío de eventos empieza en la secuencia {r.Corte + 1}.");
+                return Correcto;
+            case VueltaDeLineaBase.Rechazada:
+                await errores.WriteLineAsync(
+                    $"Línea base rechazada: los totales no cuadran. Diferencias por módulo: {subida.Diferencias}. El envío sigue retenido. Revise con el administrador y vuelva a correr subir-linea-base (toma una nueva) o corra abandonar-linea-base.");
+                return Rechazado;
+            case VueltaDeLineaBase.Abandonada:
+                await errores.WriteLineAsync("El central ya tenía eventos de esta sucursal: la línea base no aplica y se abandonó. Avise al coordinador.");
+                return Rechazado;
+            case VueltaDeLineaBase.Falla:
+                await errores.WriteLineAsync("La subida se cortó (red o central). Lo subido se conserva: vuelva a correr subir-linea-base para reanudar. El envío sigue retenido.");
+                return Rechazado;
+            case VueltaDeLineaBase.Suspendida:
+                await errores.WriteLineAsync("El enlace está suspendido o revocado: no se pudo subir. El envío sigue retenido.");
+                return Rechazado;
+            default:
+                await errores.WriteLineAsync($"No se pudo subir la línea base ({subida.Vuelta}). El envío sigue retenido.");
+                return Rechazado;
+        }
+    }
+
+    /// <summary>
+    /// <c>abandonar-linea-base</c> (IT-727b): abandona la línea base preparada sin efectos en la sucursal. La retención del envío sigue puesta; volver a correr
+    /// <c>subir-linea-base</c> toma una nueva.
+    /// </summary>
+    private static async Task<int> EjecutarAbandonoDeLineaBaseAsync(IServiceProvider servicios, TextWriter salida, ILogger registro, CancellationToken cancelacion)
+    {
+        var n = await servicios.GetRequiredService<AbandonarLineaBase>().EjecutarAsync(cancelacion);
+        registro.LogInformation("Comando {Comando}: {Abandonadas} líneas base abandonadas", AbandonarLaLineaBase, n);
+        await salida.WriteLineAsync(n == 0
+            ? "No había línea base preparada. No se cambió nada."
+            : "Línea base abandonada. El envío sigue retenido: corra subir-linea-base para tomar una nueva.");
         return Correcto;
     }
 
@@ -527,6 +597,8 @@ public static class ComandosDelServidor
         EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
         NuevaEpoca => "Uso: nueva-epoca [--epoca <número>]",
         RecuperarDelCentral => "Uso: recuperar-del-central",
+        SubirLaLineaBase => "Uso: subir-linea-base",
+        AbandonarLaLineaBase => "Uso: abandonar-linea-base",
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         MarcaInstalacion => "Uso: marca-instalacion leer | marca-instalacion fijar [--tipo <productiva|demo>] [--catalogos <no_solicitados|cargados|pendientes>]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
