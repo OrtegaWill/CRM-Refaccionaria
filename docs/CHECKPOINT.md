@@ -1605,3 +1605,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Abiertos: PR 561 (IT-727a; Linux central reintentado por puerto 443 ocupado; Windows falló en «el respaldo manual quedó en el destino», sospecha de intermitencia, reintentar), PR 563 (IT-728, revisión Opus ciclo 2 aplicada con 0x81; falla la demo de Windows en `csc.exe` «directory name is invalid», en corrección), PR 564 (IT-731, revisión Sonnet ciclo 1 aplicada; falla R-5/mutación 8 de probar-central-respaldo.sh, en corrección).
 - Medición: carga 2.5, memoria libre 58 %, swap 7.7/9.2 GB. Flujo programado `backend` rojo del 12-18 15:01 por la lista permitida; corregido con IT-729, a confirmar en la próxima corrida.
 - Órdenes de Ortega: sin asignaciones nuevas desde las 2:59 y pausa a las 3:59 (crons de la sesión fc51152f y eeefe2f6).
+
+## 2026-12-18 23:30 · Control horario (refac3)
+- Fusionadas: IT-727a (PR 561, identidad en el alta y marca `sucursal_local`) e IT-728 (PR 563, Windows sin seguir uniones al borrar y copiar; Opus ciclo 2 aplicó el acceso 0x81 de la carpeta y CI Windows 5.1 y 7 verde con P-1…P-9). Pendientes anotados: SeImpersonatePrivilege de LocalService y límite del respaldo con árboles hondos; LEEME del instalador pendiente de los tres puntos de IT-728 (se escribe tras IT-727b, que toca el mismo archivo).
+- En curso: IT-727b (programador, rama iter/IT-727b-linea-base, ya con un commit); PR 564 (IT-731, ciclo 1 de revisión aplicado; CI en curso, ya listo).
+- Medición 23:27: carga 4.5, memoria libre 51 %, swap 6.9/8.2 GB.

@@ -100,7 +100,9 @@ try {
     }
     Copy-Item -Path (Join-Path $tmp 'pki\*') -Destination $pki -Recurse -Force
     foreach ($x in 'servidor.pfx', 'servidor.crt', 'servidor.san') { $f = Join-Path $pki $x; if (Test-Path $f) { Remove-Item $f -Force } }   # el certificado del servidor se emite de nuevo con los nombres de este equipo
-    if (Test-Path (Join-Path $tmp 'archivos')) { Copy-Item -LiteralPath (Join-Path $tmp 'archivos') -Destination (Join-Path $Carpeta 'archivos') -Recurse -Force }
+    # IT-728: si "archivos" ya existe en el destino puede traer enlaces plantados; Copiar-SinSeguirEnlaces quita (sin seguirlo) el enlace que haya donde iría
+    # algo y no copia enlaces del respaldo. Se elige quitar y no negar: la restauración es de recuperación y un enlace plantado no debe impedirla.
+    if (Test-Path (Join-Path $tmp 'archivos')) { [void](Copiar-SinSeguirEnlaces (Join-Path $tmp 'archivos') (Join-Path $Carpeta 'archivos')) }
     Guardar-Protegido (Join-Path $sec 'respaldo.clave.dpapi') $clave   # los respaldos de este equipo siguen con la misma clave
 
     # Argumentos del instalador: lo del respaldo, salvo lo que se dio aquí.
