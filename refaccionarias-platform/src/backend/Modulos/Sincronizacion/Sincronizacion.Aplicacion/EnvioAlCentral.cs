@@ -19,6 +19,12 @@ public static class MotivosDeEnvioDetenido
     public const string Epoca = "epoca";
     public const string IdentidadDistinta = "identidad_distinta";
     public const string VersionNoSoportada = "version_no_soportada";
+
+    /// <summary>
+    /// IT-727b: un enlace «adoptar» creado por el comando <c>enlazar-central</c> no envía nada hasta que la línea base de la historia previa la acepte el central
+    /// (SPEC-SYN-002 §8.6). Solo la quita <c>subir-linea-base</c> al aceptarse; rechazar o abandonar la dejan puesta. El latido sigue saliendo.
+    /// </summary>
+    public const string LineaBasePendiente = "linea_base_pendiente";
 }
 
 /// <summary>Resultado de una vuelta del envío o del latido, para el registro y las pruebas.</summary>
