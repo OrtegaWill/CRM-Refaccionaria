@@ -47,6 +47,11 @@ public sealed class EstadoDelEnvio
     private string? _token;
     private DateTimeOffset _venceEn;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid, string), bool> _anotados = new();
+
+    /// <summary>IT-733: verdadero solo la primera vez por (enlace, motivo) desde que arrancó el proceso: evita una fila de bitácora por latido bajo la retención.</summary>
+    public bool AnotarPrimeraVez(Guid enlaceId, string motivo) => _anotados.TryAdd((enlaceId, motivo), true);
+
     /// <summary>Tope de eventos reducido por un 413; nulo, el de las opciones.</summary>
     public int? TopeReducido { get; set; }
 
@@ -228,10 +233,8 @@ public sealed class LlamadasDelEnlace(
                     ("@id", enlace.Id), ("@e", enlace.Epoca), ("@r", MotivosDeEnvioDetenido.LineaBasePendiente)) > 0;
                 if (retiene)
                 {
-                    // La fila no se toca (sin cambio de actualizado_en) y el motivo ajeno se anota UNA vez por motivo, no en cada latido.
-                    var anotado = await sql.ContarAsync(
-                        "SELECT COUNT(*) FROM core_bitacora WHERE entidad = @ent AND entidad_id = @id AND accion = @a", ct,
-                        ("@ent", Bitacora), ("@id", enlace.Id), ("@a", accion)) > 0;
+                    // La fila no se toca (sin cambio de actualizado_en) y el motivo ajeno se anota UNA vez por motivo y por arranque del proceso (memoria de EstadoDelEnvio), no en cada latido.
+                    var anotado = !estado.AnotarPrimeraVez(enlace.Id, motivo);
                     if (!anotado)
                     {
                         await EscritorDeBitacora.EscribirAsync(
