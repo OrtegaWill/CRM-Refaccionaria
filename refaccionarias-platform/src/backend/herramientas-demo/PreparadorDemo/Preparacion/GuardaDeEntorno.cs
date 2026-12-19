@@ -26,6 +26,15 @@ public static class GuardaDeEntorno
         "Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma",
     };
 
+    /// <summary>
+    /// Variables que el instalador escribe y la guarda deja pasar, pero que el preparador NO lee: <see cref="Permitidas"/> (lo único que se copia a la
+    /// configuración) no las incluye, así que <c>Preparador.Fijas</c> las mantiene vacías y el demo nunca queda con una ruta de llave real.
+    /// </summary>
+    public static readonly IReadOnlySet<string> Neutralizadas = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace",
+    };
+
     /// <summary>El entorno real del proceso, por nombre.</summary>
     public static Dictionary<string, string?> EntornoDelProceso()
     {
@@ -45,7 +54,7 @@ public static class GuardaDeEntorno
     public static List<string> VariablesAjenas(IReadOnlyDictionary<string, string?> entorno)
     {
         ArgumentNullException.ThrowIfNull(entorno);
-        return [.. entorno.Keys.Where(k => EsDePlataforma(k) && !Permitidas.Contains(k)).Order(StringComparer.Ordinal)];
+        return [.. entorno.Keys.Where(k => EsDePlataforma(k) && !Permitidas.Contains(k) && !Neutralizadas.Contains(k)).Order(StringComparer.Ordinal)];
     }
 
     private static bool EsDePlataforma(string nombre)
