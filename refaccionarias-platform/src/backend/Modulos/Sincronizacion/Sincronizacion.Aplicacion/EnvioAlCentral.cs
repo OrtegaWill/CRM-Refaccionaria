@@ -212,9 +212,13 @@ public sealed class LlamadasDelEnlace(
         return true;
     }
 
-    /// <summary>Detiene el envío hasta que una persona decida, con renglón de bitácora (alerta, SC-034 T-d).</summary>
+    /// <summary>
+    /// Detiene el envío hasta que una persona decida, con renglón de bitácora (alerta, SC-034 T-d). IT-733 (DEC-265): no pisa la retención
+    /// <c>linea_base_pendiente</c>; el otro motivo queda solo en bitácora y el envío sigue retenido por la línea base.
+    /// </summary>
     internal Task DetenerAsync(EnlaceVigente enlace, string motivo, CancellationToken cancelacion) =>
-        ActualizarAsync(enlace, "envio_detenido = @valor", ("@valor", motivo), cancelacion, bitacora: "envio_detenido_" + motivo, deLaEpoca: true);
+        ActualizarAsync(
+            enlace, "envio_detenido = CASE WHEN envio_detenido = '" + MotivosDeEnvioDetenido.LineaBasePendiente + "' THEN envio_detenido ELSE @valor END", ("@valor", motivo), cancelacion, bitacora: "envio_detenido_" + motivo, deLaEpoca: true);
 
     /// <summary>Falla de red o del central: espera creciente con tope y azar (§8.1 punto 4), o la que pidió el central con <c>Retry-After</c>.</summary>
     internal Task FallaAsync(EnlaceVigente enlace, TimeSpan? reintentarTras, CancellationToken cancelacion)
