@@ -360,9 +360,12 @@ done
 : > "$T/plantados.txt"
 for seg in $(seq 0 40); do
   marca="$(date -u -d "+$seg seconds" +%Y%m%d-%H%M%S)"; f="$REM/plataforma-$SV-central-$marca.respaldo"
+  # Un nombre que ya existe (el respaldo de R-6, hecho segundos antes) no se pisa: se salta.
+  if [ -e "$f" ] || [ -L "$f" ]; then continue; fi
   if [ $((seg % 2)) -eq 0 ]; then ln -s "$T/canario.txt" "$f"; else mkfifo -m 600 "$f"; fi
   printf '%s\n' "$f" >> "$T/plantados.txt"
 done
+[ "$(wc -l < "$T/plantados.txt")" -ge 30 ] || falla "R-6b: se plantaron menos de 30 nombres ($(wc -l < "$T/plantados.txt")): la ventana no cubre el respaldo"
 sleep 1.1; RC=0; timeout 300 "$C/respaldo.sh" > "$T/salida.txt" 2>&1 || RC=$?
 [ "$RC" -ne 124 ] || { diagnostico "$SV-respaldo.service"; falla "R-6b: el respaldo se colgó (¿abrió un FIFO plantado?)"; }
 [ "$RC" -eq 0 ] || { cat "$T/salida.txt" >&2; diagnostico "$SV-respaldo.service"; falla "R-6b: el respaldo con enlaces plantados debía salir con 0 (salió $RC)"; }
