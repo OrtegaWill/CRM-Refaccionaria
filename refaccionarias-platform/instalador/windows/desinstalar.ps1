@@ -43,7 +43,8 @@ if ($BorrarTodo) {
     # MySQL puede tardar en soltar sus archivos: se cierra lo que quede de la carpeta y se reintenta.
     for ($i = 0; $i -lt 15; $i++) {
         Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Carpeta\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
-        try { Borrar-SinSeguirEnlaces $Carpeta; break }   # IT-728: sin entrar en uniones plantadas en datos o archivos catch { if ($i -eq 14) { throw }; Start-Sleep -Seconds 2 }
+        # IT-728: Borrar-SinSeguirEnlaces no entra en uniones plantadas en datos o archivos.
+        try { Borrar-SinSeguirEnlaces $Carpeta; break } catch { if ($i -eq 14) { throw }; Start-Sleep -Seconds 2 }
     }
     Write-Host "Se borró todo: $Carpeta."
 } else {
