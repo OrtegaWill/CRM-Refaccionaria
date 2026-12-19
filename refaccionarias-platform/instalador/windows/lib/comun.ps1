@@ -83,6 +83,124 @@ function Proteger-Ruta([string]$Ruta, [string[]]$ExtraSid, [string]$Permiso) {
     if ($r.Codigo -ne 0) { Fallar "No se pudieron fijar los permisos de $Ruta`: $($r.Salida)" }
 }
 
+# ---- IT-728: borrar y copiar sin seguir uniones ni enlaces simbólicos ----
+# LocalService (y MySQL, que corre como LocalService) puede plantar uniones y enlaces dentro de "datos" y "archivos"; quien borra o copia es
+# SYSTEM o un administrador. En Windows PowerShell 5.1 Remove-Item -Recurse y Copy-Item -Recurse ENTRAN en las uniones, así que aquí se
+# recorre con .NET: un punto de reanálisis (unión, enlace simbólico de carpeta o de archivo) se trata como un objeto más y nunca se abre.
+$script:EnlacesCs = @'
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+public static class PlataformaEnlaces {
+    [StructLayout(LayoutKind.Sequential)] public struct Ft { public uint Bajo; public uint Alto; }
+    [StructLayout(LayoutKind.Sequential)] public struct Info {
+        public uint Atributos; public Ft Creacion; public Ft Acceso; public Ft Escritura;
+        public uint Serie; public uint TamAlto; public uint TamBajo; public uint Enlaces; public uint IndiceAlto; public uint IndiceBajo;
+    }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetFileInformationByHandle(SafeFileHandle h, out Info i);
+    // Copia un archivo solo si tiene un único nombre; devuelve cuántos nombres tiene (1 = copiado; más de 1 = NO se copió).
+    public static int Copiar(string origen, string destino) {
+        using (FileStream o = new FileStream(origen, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
+            Info i;
+            if (!GetFileInformationByHandle(o.SafeFileHandle, out i)) { throw new IOException("No se pudo leer la información de un archivo al copiarlo."); }
+            if (i.Enlaces > 1) { return (int)i.Enlaces; }
+            using (FileStream d = new FileStream(destino, FileMode.Create, FileAccess.Write, FileShare.None)) { o.CopyTo(d); }
+        }
+        File.SetLastWriteTimeUtc(destino, File.GetLastWriteTimeUtc(origen));
+        return 1;
+    }
+}
+'@
+if (-not ('PlataformaEnlaces' -as [type])) { Add-Type -TypeDefinition $script:EnlacesCs }
+
+# Atributos de la ruta SIN seguir el enlace (GetAttributes mira el enlace mismo). Un enlace roto también cuenta como existente.
+function Existe-Ruta([string]$Ruta) {
+    try { [void][IO.File]::GetAttributes($Ruta); return $true } catch { return $false }
+}
+function Es-PuntoDeReanalisis([string]$Ruta) {
+    try { $a = [IO.File]::GetAttributes($Ruta) } catch { return $false }
+    return (([int]$a -band [int][IO.FileAttributes]::ReparsePoint) -ne 0)
+}
+# Quita el enlace mismo: RemoveDirectory sobre una unión o un enlace de carpeta la quita sin entrar (no es recursivo); File.Delete hace lo propio con el de archivo.
+function Quitar-Enlace([string]$Ruta) {
+    $a = [IO.File]::GetAttributes($Ruta)
+    if (([int]$a -band [int][IO.FileAttributes]::Directory) -ne 0) { [IO.Directory]::Delete($Ruta, $false) }
+    else { [IO.File]::Delete($Ruta) }
+}
+function Negar-SiEsEnlace([string]$Ruta) {
+    if (Es-PuntoDeReanalisis $Ruta) { Fallar "$Ruta es un enlace o unión, no una carpeta o archivo normal. No se tocó nada; revísela a mano." }
+}
+# Borra un archivo, una carpeta o un enlace. Pila propia (sin Remove-Item -Recurse ni cmd /c rmdir /s): cada carpeta se vuelve a mirar al sacarla de la
+# pila, de modo que una unión plantada después de listar tampoco se abre. Un enlace que encuentra solo se quita, sin tocar su destino.
+function Borrar-SinSeguirEnlaces([string]$Ruta) {
+    if (-not (Existe-Ruta $Ruta)) { return }
+    if (Es-PuntoDeReanalisis $Ruta) { Quitar-Enlace $Ruta; return }
+    if (([int][IO.File]::GetAttributes($Ruta) -band [int][IO.FileAttributes]::Directory) -eq 0) {
+        [IO.File]::SetAttributes($Ruta, [IO.FileAttributes]::Normal); [IO.File]::Delete($Ruta); return
+    }
+    $pila = New-Object System.Collections.Stack
+    $carpetas = New-Object System.Collections.ArrayList
+    $pila.Push($Ruta)
+    while ($pila.Count -gt 0) {
+        $d = [string]$pila.Pop()
+        if (Es-PuntoDeReanalisis $d) { Quitar-Enlace $d; continue }
+        [void]$carpetas.Add($d)
+        $di = New-Object System.IO.DirectoryInfo($d)
+        foreach ($e in $di.GetFileSystemInfos()) {
+            if (([int]$e.Attributes -band [int][IO.FileAttributes]::ReparsePoint) -ne 0) { Quitar-Enlace $e.FullName }
+            elseif ($e -is [System.IO.DirectoryInfo]) { $pila.Push($e.FullName) }
+            else { [IO.File]::SetAttributes($e.FullName, [IO.FileAttributes]::Normal); [IO.File]::Delete($e.FullName) }
+        }
+    }
+    for ($i = $carpetas.Count - 1; $i -ge 0; $i--) {
+        $c = [string]$carpetas[$i]
+        if (Es-PuntoDeReanalisis $c) { Quitar-Enlace $c } else { [IO.Directory]::Delete($c, $false) }
+    }
+}
+# Copia un árbol. Un enlace (unión, simbólico) o un archivo con más de un nombre NO se copia: se anota su ruta relativa en el registro, sin el contenido,
+# y la copia sigue (un enlace plantado no puede impedir el respaldo). Si en el destino ya hay un enlace donde iría algo, se quita sin seguirlo. Devuelve cuántos omitió.
+function Copiar-SinSeguirEnlaces([string]$Origen, [string]$Destino) {
+    $omitidos = 0
+    if (Es-PuntoDeReanalisis $Origen) { Escribir-Registro 'Copia: se omitió un enlace en la raíz del origen (no se copia su contenido).'; return 1 }
+    $pila = New-Object System.Collections.Stack
+    $pila.Push(@($Origen, $Destino, ''))
+    while ($pila.Count -gt 0) {
+        $par = $pila.Pop(); $o = [string]$par[0]; $d = [string]$par[1]; $rel = [string]$par[2]
+        if (Es-PuntoDeReanalisis $o) { Escribir-Registro "Copia: se omitió el enlace '$rel' (no se copia su contenido)."; $omitidos++; continue }
+        if ((Existe-Ruta $d) -and (Es-PuntoDeReanalisis $d)) { Quitar-Enlace $d }
+        [void][IO.Directory]::CreateDirectory($d)
+        $di = New-Object System.IO.DirectoryInfo($o)
+        foreach ($e in $di.GetFileSystemInfos()) {
+            $r = $e.Name; if ($rel) { $r = "$rel\$($e.Name)" }
+            $dd = Join-Path $d $e.Name
+            if (([int]$e.Attributes -band [int][IO.FileAttributes]::ReparsePoint) -ne 0) {
+                Escribir-Registro "Copia: se omitió el enlace '$r' (no se copia su contenido)."; $omitidos++
+            } elseif ($e -is [System.IO.DirectoryInfo]) {
+                $pila.Push(@($e.FullName, $dd, $r))
+            } else {
+                if ((Existe-Ruta $dd) -and (Es-PuntoDeReanalisis $dd)) { Quitar-Enlace $dd }
+                $n = [PlataformaEnlaces]::Copiar($e.FullName, $dd)
+                if ($n -gt 1) { Escribir-Registro "Copia: se omitió '$r' (el archivo tiene $n nombres)."; $omitidos++ }
+            }
+        }
+    }
+    return $omitidos
+}
+# Carpeta nueva que nace SOLO con SYSTEM y Administradores (sin herencia): la lista de acceso va en la propia creación, sin ventana en la que otra cuenta
+# pueda entrar. El padre no debe permitir escritura a LocalService (si no, podría borrarla y sustituirla antes de que se use).
+function Nueva-CarpetaProtegida([string]$Ruta) {
+    $seg = New-Object System.Security.AccessControl.DirectorySecurity
+    $seg.SetAccessRuleProtection($true, $false)
+    foreach ($sid in @('S-1-5-18', 'S-1-5-32-544')) {
+        $id = New-Object System.Security.Principal.SecurityIdentifier($sid)
+        $seg.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($id, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
+    }
+    if ($PSVersionTable.PSVersion.Major -ge 6) { [void][IO.FileSystemAclExtensions]::Create((New-Object System.IO.DirectoryInfo($Ruta)), $seg) }
+    else { [void][IO.Directory]::CreateDirectory($Ruta, $seg) }
+}
+
 # DPAPI en el ámbito de la máquina: el archivo solo se puede abrir en este servidor.
 function Guardar-Protegido([string]$Ruta, [string]$Texto) {
     Add-Type -AssemblyName System.Security

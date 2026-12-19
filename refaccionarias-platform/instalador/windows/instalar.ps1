@@ -376,11 +376,7 @@ $carpetaLlaveEnlace = Join-Path $Carpeta 'enlace'
 $archivoLlaveEnlace = Join-Path $carpetaLlaveEnlace 'enlace-central.key'
 # La llave la escribe comando.ps1 (corre como el administrador que lo llama): LocalService solo necesita LEERLA, así que no tiene escritura en la carpeta
 # (con Modify podría vaciarla y volverla una unión a otra ruta, que icacls seguiría al correr como SYSTEM). Se niega ante cualquier enlace.
-function Negar-SiEsEnlace([string]$Ruta) {
-    if ((Test-Path -LiteralPath $Ruta) -and ((Get-Item -LiteralPath $Ruta -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        Fallar "$Ruta es un enlace o unión, no una carpeta o archivo normal. No se tocó nada; revísela a mano."
-    }
-}
+# (Negar-SiEsEnlace vive en lib\comun.ps1 desde IT-728.)
 Negar-SiEsEnlace $carpetaLlaveEnlace
 Proteger-Ruta $carpetaLlaveEnlace @($SID_LOCALSERVICE) 'RX'
 # Instalación anterior a IT-725: si la llave quedó en la ruta vieja, pasa a la nueva ANTES de que la actualización mueva "servidor" a "previa".
@@ -479,15 +475,18 @@ function Instalar-MysqlLocal {
         $s = Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue
         if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $servicioMysql -Force }
         # El proceso puede tardar en soltar sus archivos después de que el servicio se da por detenido.
-        for ($i = 1; (Test-Path -LiteralPath $ddir); $i++) {
-            try { Remove-Item -Recurse -Force -LiteralPath $ddir }
+        # IT-728: "datos" es escribible por LocalService (MySQL): si $ddir es una unión o enlace, se niega sin borrar; el borrado no entra en uniones anidadas.
+        Negar-SiEsEnlace $ddir
+        for ($i = 1; (Existe-Ruta $ddir); $i++) {
+            try { Borrar-SinSeguirEnlaces $ddir }
             catch { if ($i -ge 30) { Fallar "IN-4: no se pudo rehacer la carpeta de datos de MySQL: $($_.Exception.Message)" }; Start-Sleep -Seconds 1 }
         }
     }
     if (-not (Test-Path (Join-Path $ddir 'mysql'))) {
         Info 'Inicializando la base de datos de MySQL'
+        Negar-SiEsEnlace $ddir   # IT-728: antes de escribir la marca o de borrar nada
         [IO.File]::WriteAllText($pendiente, "1`n")
-        if (Test-Path $ddir) { Remove-Item -Recurse -Force $ddir }
+        Borrar-SinSeguirEnlaces $ddir
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @("--defaults-file=$(Join-Path $mdir 'my.ini')", '--initialize-insecure', '--console')
         if ($r.Codigo -ne 0) { Fallar "No se pudo inicializar MySQL: $($r.Salida)" }
         $nuevo = $true
@@ -767,6 +766,7 @@ function Verificar-Instalacion {
 function Copiar-Version {
     Set-Location $Carpeta   # ningún proceso de esta sesión debe tener abierta la carpeta que se va a mover
     $nuevo = Join-Path $Carpeta '.nuevo'; $previa = Join-Path $Carpeta 'previa'
+    # IT-728: .nuevo y previa cuelgan de la raíz y de servidor/wwwroot/migraciones, donde LocalService solo tiene RX (no puede plantar enlaces): Remove-Item -Recurse es seguro.
     foreach ($d in @($nuevo, $previa)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     New-Item -ItemType Directory $nuevo | Out-Null; New-Item -ItemType Directory $previa | Out-Null
     foreach ($x in @('servidor', 'wwwroot', 'migraciones')) { Copy-Item -Recurse (Join-Path $Paquete $x) (Join-Path $nuevo $x) }

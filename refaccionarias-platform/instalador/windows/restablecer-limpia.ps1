@@ -118,7 +118,8 @@ try {
         }
         if (Test-Path (Join-Path $Carpeta 'pki')) { Copy-Item -LiteralPath (Join-Path $Carpeta 'pki') -Destination (Join-Path $cont 'pki') -Recurse }
         Copy-Item -LiteralPath (Join-Path $Carpeta 'configuracion') -Destination (Join-Path $cont 'configuracion') -Recurse
-        if (Test-Path (Join-Path $Carpeta 'archivos')) { Copy-Item -LiteralPath (Join-Path $Carpeta 'archivos') -Destination (Join-Path $cont 'archivos') -Recurse }
+        # IT-728: sin seguir enlaces plantados en "archivos" (LocalService lo puede escribir); los omitidos se anotan en el registro y no impiden el respaldo.
+        if (Test-Path (Join-Path $Carpeta 'archivos')) { [void](Copiar-SinSeguirEnlaces (Join-Path $Carpeta 'archivos') (Join-Path $cont 'archivos')) }
         if (Test-Path (Join-Path $Carpeta 'VERSION')) { Copy-Item -LiteralPath (Join-Path $Carpeta 'VERSION') -Destination $cont }
         Escribir-Manifiesto $cont
         Add-Type -AssemblyName System.IO.Compression.FileSystem
