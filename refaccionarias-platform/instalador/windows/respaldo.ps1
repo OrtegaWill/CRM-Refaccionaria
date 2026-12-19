@@ -53,7 +53,19 @@ $tomado = $false
 try { $tomado = $mutex.WaitOne([TimeSpan]::FromMinutes(30)) } catch [System.Threading.AbandonedMutexException] { $tomado = $true }   # quien lo tenía murió: ahora es nuestro
 if (-not $tomado) { Write-Host 'ERROR: otro respaldo o una actualización lleva más de 30 minutos en curso.'; exit 1 }
 # Con el candado tomado nadie más trabaja: lo que quede en claro de un corte de luz o de un fallo se borra (copias de los secretos y de la base).
-Get-ChildItem -LiteralPath (Join-Path $Carpeta 'datos') -Directory -Filter 'respaldo-*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+# IT-728: sin Remove-Item -Recurse (entra en las uniones que LocalService puede plantar en "datos"). Los de "datos" son de versiones anteriores; los actuales viven en la raíz (respaldo-tmp-*).
+foreach ($carpetaResto in @((Join-Path $Carpeta 'datos'), $Carpeta)) {
+    $patronResto = 'respaldo-*'; if ($carpetaResto -eq $Carpeta) { $patronResto = 'respaldo-tmp-*' }
+    foreach ($resto in @(Get-ChildItem -LiteralPath $carpetaResto -Directory -Force -Filter $patronResto -ErrorAction SilentlyContinue)) {
+        # En "datos" el servicio sí escribe: solo se borra lo que creó este guion (ACL protegida, sin LocalService). Una unión se quita sin entrar; lo demás no se toca.
+        $esDatos = ($carpetaResto -ne $Carpeta)
+        try {
+            if (Es-PuntoDeReanalisis $resto.FullName) { Quitar-Enlace $resto.FullName }
+            elseif ($esDatos -and -not (Resto-EsDeConfianza $resto.FullName)) { Escribir-Registro "Se dejó sin tocar $($resto.Name) en datos: no es de confianza (su lista de acceso no es la de un resto de este respaldo); revíselo a mano." }
+            else { Borrar-SinSeguirEnlaces $resto.FullName }
+        } catch { Escribir-Registro "No se pudo borrar un resto de respaldo anterior ($($resto.Name)): $($_.Exception.Message)" }
+    }
+}
 
 $pendiente = Join-Path $Carpeta 'registro\respaldo-pendiente.txt'
 # Informa al servidor. Si no se puede (servidor sin esa orden, base caída), queda pendiente y se reintenta en el siguiente respaldo.
@@ -75,7 +87,7 @@ if (Test-Path $pendiente) {
 $temporal = $null; $parcial = $null
 function Limpiar {
     if ($parcial -and (Test-Path -LiteralPath $parcial)) { Remove-Item -LiteralPath $parcial -Force -ErrorAction SilentlyContinue }
-    if ($temporal -and (Test-Path -LiteralPath $temporal)) { Remove-Item -LiteralPath $temporal -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($temporal -and (Existe-Ruta $temporal)) { try { Borrar-SinSeguirEnlaces $temporal } catch { } }
     $mutex.ReleaseMutex()
 }
 # Lo registra, lo informa al servidor, limpia y termina con error sin borrar nada.
@@ -103,8 +115,10 @@ try {
     if (Test-Path $archivoClave) { $clave = Leer-Protegido $archivoClave }
     if (-not (Clave-Valida $clave)) { Fallar-Respaldo 'Falta la clave de recuperación del servidor (secretos\respaldo.clave).' }
 
-    $temporal = Join-Path $Carpeta ('datos\respaldo-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory $temporal | Out-Null; Proteger-Ruta $temporal @() 'F'
+    # IT-728: la temporal (recibe los secretos en claro) cuelga de la raíz, donde LocalService solo tiene RX (no puede borrarla ni sustituirla), y nace ya con
+    # SYSTEM y Administradores únicamente: la lista de acceso va en la propia creación, así que no hay un instante con la herencia de "datos".
+    $temporal = Join-Path $Carpeta ('respaldo-tmp-' + [Guid]::NewGuid().ToString('N'))
+    Nueva-CarpetaProtegida $temporal
     Escribir-Registro 'Respaldo: inicio'
 
     # ------------------------------------------------------------ contenido
@@ -123,7 +137,11 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $Carpeta 'pki') -Destination (Join-Path $cont 'pki') -Recurse
     Copy-Item -LiteralPath (Join-Path $Carpeta 'configuracion') -Destination (Join-Path $cont 'configuracion') -Recurse
-    if (Test-Path (Join-Path $Carpeta 'archivos')) { Copy-Item -LiteralPath (Join-Path $Carpeta 'archivos') -Destination (Join-Path $cont 'archivos') -Recurse }
+    # IT-728: "archivos" es escribible por LocalService: los enlaces y archivos con varios nombres no se copian, se anotan en el registro y el respaldo sigue.
+    if (Test-Path (Join-Path $Carpeta 'archivos')) {
+        $omitidos = Copiar-SinSeguirEnlaces (Join-Path $Carpeta 'archivos') (Join-Path $cont 'archivos')
+        if ($omitidos -gt 0) { Escribir-Registro "Respaldo: $omitidos elemento(s) de archivos\ no se copiaron (enlaces o archivos con varios nombres); revíselos a mano." }
+    }
     Copy-Item -LiteralPath (Join-Path $Carpeta 'VERSION') -Destination $cont
     Escribir-Manifiesto $cont
     Add-Type -AssemblyName System.IO.Compression.FileSystem

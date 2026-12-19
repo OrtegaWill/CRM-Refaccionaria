@@ -92,6 +92,33 @@ function Esperar-Muestra([string]$Patron, [int]$Segundos) {
 }
 function Diskpart([string]$Guion) { $f = Join-Path $T 'dp.txt'; Set-Content -LiteralPath $f -Value $Guion -Encoding ASCII; $r = Invoke-Nativo 'diskpart.exe' @('/s', $f); return $r }
 
+
+# IT-728: ayudas para plantar uniones y comprobar que nada ajeno cambió. Todo lo que crea la prueba fija su ACL explícita (las carpetas del runner heredan otra por omisión).
+function Nuevo-Blanco([string]$Nombre, [string]$Texto) {
+    $b = Join-Path $T $Nombre; New-Item -ItemType Directory $b | Out-Null; Proteger-Ruta $b @() 'F'
+    [IO.File]::WriteAllText((Join-Path $b 'canario.txt'), $Texto)
+    return $b
+}
+function Foto-Blanco([string]$Dir) {
+    $f = Join-Path $Dir 'canario.txt'
+    $lista = (@(Get-ChildItem -LiteralPath $Dir -Force -Recurse | ForEach-Object { $_.FullName.Substring($Dir.Length) }) | Sort-Object) -join ','
+    return ('{0}|{1}|{2}|{3}' -f [IO.File]::ReadAllText($f), (Get-Acl -LiteralPath $f).Sddl, (Get-Acl -LiteralPath $Dir).Sddl, $lista)
+}
+function Es-Enlace([string]$Ruta) {
+    $i = Get-Item -LiteralPath $Ruta -Force -ErrorAction SilentlyContinue
+    return [bool]($i -and ($i.Attributes -band [IO.FileAttributes]::ReparsePoint))
+}
+function Plantar-Union([string]$Enlace, [string]$Destino) { New-Item -ItemType Junction -Path $Enlace -Target $Destino | Out-Null }
+function Quitar-Plantado([string]$Ruta) {   # quita la unión o el enlace sin seguirlo; nunca Remove-Item -Recurse sobre un enlace
+    if (-not (Es-Enlace $Ruta)) { return }
+    if ((Get-Item -LiteralPath $Ruta -Force).PSIsContainer) { cmd /c rmdir "$Ruta" | Out-Null } else { cmd /c del /f /q "$Ruta" | Out-Null }
+}
+function Plantar-Simbolico([string]$Enlace, [string]$Destino, [string]$Etiqueta) {
+    # Falla si no se puede crear (los runners son administradores); solo se omite con IT728_OMITIR_SIMBOLICO=1.
+    try { New-Item -ItemType SymbolicLink -Path $Enlace -Target $Destino -ErrorAction Stop | Out-Null; return $true }
+    catch { if ($env:IT728_OMITIR_SIMBOLICO -eq '1') { Write-Host "$Etiqueta omitida por IT728_OMITIR_SIMBOLICO ($_)"; return $false } else { Afirmar $false "$Etiqueta`: no se pudo crear el enlace simbólico ($_)" } }
+}
+
 $muestras = Join-Path $T 'procesos.txt'; $observador = $null
 try {
     Write-Host '== Nombres de respaldo por código de sucursal (IT-027)'
@@ -282,9 +309,133 @@ try {
 
     Write-Host '== Actualizar con el respaldo en curso, guiones nuevos y restos en claro'
     New-Item -ItemType Directory (Join-Path $Carpeta 'datos\respaldo-restos-de-un-corte') | Out-Null
+    Proteger-Ruta (Join-Path $Carpeta 'datos\respaldo-restos-de-un-corte') @() 'F'   # IT-728: así los crea el respaldo (los que no tienen esta ACL no se tocan)
     [IO.File]::WriteAllText((Join-Path $Carpeta 'datos\respaldo-restos-de-un-corte\clave.txt'), 'secreto-de-prueba')
     $r = Respaldar
     Afirmar ($r.Codigo -eq 0 -and -not (Test-Path (Join-Path $Carpeta 'datos\respaldo-restos-de-un-corte'))) 'al iniciar, el respaldo borra los temporales en claro que dejó un corte (con el candado tomado)'
+    Write-Host '== Respaldo sin seguir uniones ni enlaces (IT-728: P-1, P-2, P-3, P-7)'
+    Poner-Destino $DSalto
+    $b1 = Nuevo-Blanco 'blanco-728-1' 'canario-uno'; $b2 = Nuevo-Blanco 'blanco-728-2' 'canario-dos'
+    $textoUnico = 'CANARIO-728-' + [Guid]::NewGuid().ToString('N')
+    $b3 = Nuevo-Blanco 'blanco-728-3' $textoUnico
+    $foto1 = Foto-Blanco $b1; $foto2 = Foto-Blanco $b2; $foto3 = Foto-Blanco $b3
+    $datosC = Join-Path $Carpeta 'datos'; $archC = Join-Path $Carpeta 'archivos'
+    $p1 = Join-Path $datosC 'respaldo-trampa'
+    $p2dir = Join-Path $datosC 'respaldo-x'; $p2 = Join-Path $p2dir 'sub\trampa'
+    $p2ydir = Join-Path $datosC 'respaldo-y'; $p2y = Join-Path $p2ydir 'sub\trampa'
+    $b2y = Nuevo-Blanco 'blanco-728-2y' 'canario-dos-y'; $foto2y = Foto-Blanco $b2y
+    $p3dir = Join-Path $archC 'x'; $p3 = Join-Path $p3dir 'trampa'; $p3s = Join-Path $p3dir 'enlace.txt'
+    $simb = $false
+    try {
+        Plantar-Union $p1 $b1
+        New-Item -ItemType Directory -Force (Split-Path $p2) | Out-Null; Plantar-Union $p2 $b2
+        # P-2: un resto legítimo (ACL protegida, como los crea el respaldo) con una unión hondo: se borra sin entrar en la unión.
+        New-Item -ItemType Directory $p2ydir | Out-Null; Proteger-Ruta $p2ydir @() 'F'; New-Item -ItemType Directory (Split-Path $p2y) | Out-Null; Plantar-Union $p2y $b2y
+        New-Item -ItemType Directory -Force $p3dir | Out-Null; Plantar-Union $p3 $b3
+        $simb = Plantar-Simbolico $p3s (Join-Path $b3 'canario.txt') 'IT-728 P-3'
+        $r = Respaldar; Write-Host $r.Salida
+        Afirmar ($r.Codigo -eq 0) 'IT-728: con uniones plantadas en datos y archivos el respaldo termina bien (código 0)'
+        Afirmar ((Foto-Blanco $b1) -ceq $foto1) 'IT-728 P-1: la unión datos\respaldo-trampa no hizo que el respaldo tocara su destino (contenido, lista y ACL intactos)'
+        Afirmar ((-not (Test-Path -LiteralPath $p1)) -or (Es-Enlace $p1)) 'IT-728 P-1: datos\respaldo-trampa ya no está o sigue siendo unión'
+        Afirmar ((Foto-Blanco $b2) -ceq $foto2) 'IT-728 P-2: la unión anidada datos\respaldo-x\sub\trampa no hizo que el respaldo tocara su destino'
+        Afirmar (((Foto-Blanco $b2y) -ceq $foto2y) -and -not (Test-Path -LiteralPath $p2ydir)) 'IT-728 P-2: un resto de confianza (ACL protegida) con una unión hondo se borró sin tocar el destino de la unión'
+        # P-9 (B1): un resto que NO es de confianza (hereda LocalService) no se toca: el servicio podría estar cambiándolo por una unión justo ahora.
+        Afirmar ((Test-Path -LiteralPath $p2dir) -and (Es-Enlace $p2)) 'IT-728 P-9: un resto de datos sin la ACL del respaldo no se toca (la unión que contiene sigue ahí)'
+        Afirmar ((Get-Content -LiteralPath (Join-Path $Carpeta 'registro\respaldo.log') -Raw) -match 'Se dej.{1,2} sin tocar respaldo-x') 'IT-728 P-9: el registro anota el resto que no se tocó'
+        Afirmar ((Foto-Blanco $b3) -ceq $foto3) 'IT-728 P-3: el destino de la unión plantada en archivos no cambió'
+        Afirmar ((Es-Enlace $p3) -and (Test-Path -LiteralPath (Join-Path $b3 'canario.txt'))) 'IT-728 P-3: la unión plantada en archivos sigue existiendo (el respaldo no la quitó)'
+        if ($simb) { Afirmar (Es-Enlace $p3s) 'IT-728 P-3: el enlace simbólico de archivo plantado sigue existiendo' }
+        $ultimo = (Respaldos $DSalto)[-1].FullName
+        $abierto = Join-Path $T 'abierto-728'; New-Item -ItemType Directory $abierto | Out-Null; Proteger-Ruta $abierto @() 'F'
+        Abrir-Respaldo $ultimo $clave $abierto
+        $hallado = @(Get-ChildItem -LiteralPath $abierto -Recurse -File -Force | Select-String -SimpleMatch -Pattern $textoUnico, 'canario-uno', 'canario-dos' -List)
+        Afirmar ($hallado.Count -eq 0) 'IT-728 P-3: el respaldo abierto no contiene el contenido de ninguna unión ni enlace plantado'
+        # El registro lo escribe powershell.exe 5.1 (ANSI): en pwsh 7 un acento se lee distinto, por eso los patrones usan . en lugar de la vocal acentuada.
+        $logResp = Get-Content -LiteralPath (Join-Path $Carpeta 'registro\respaldo.log') -Raw
+        Afirmar ($logResp -match "omiti.{1,2} el enlace 'x\\trampa'") 'IT-728 P-3/A-3: el registro anota la omisión con la ruta relativa'
+        if ($simb) { Afirmar ($logResp -match "omiti.{1,2} el enlace 'x\\enlace\.txt'") 'IT-728 P-3: el registro anota el enlace simbólico de archivo omitido' }
+        Afirmar ($logResp -notmatch [regex]::Escape($textoUnico)) 'IT-728 P-3: el registro no trae el contenido omitido'
+        Afirmar ((Test-Path -LiteralPath (Join-Path $abierto 'contenido\archivos\adjuntos\factura.bin')) -or @(Get-ChildItem -LiteralPath $abierto -Recurse -File -Filter 'factura.bin').Count -eq 1) 'IT-728: los archivos normales de archivos\ sí van en el respaldo'
+        Afirmar (@(Get-ChildItem -LiteralPath $Carpeta -Directory -Force -Filter 'respaldo-tmp-*').Count -eq 0 -and @(Get-ChildItem -LiteralPath $datosC -Directory -Force -Filter 'respaldo-*' | Where-Object { $_.Name -ne 'respaldo-x' }).Count -eq 0) 'IT-728: no quedan carpetas temporales del respaldo ni en la raíz ni en datos (salvo respaldo-x, el resto sin ACL de confianza que plantó la prueba y que el respaldo no debe tocar)'
+        # P-7: la temporal vive fuera de datos y nace ya sin LocalService ni herencia.
+        $fuente = [IO.File]::ReadAllText((Join-Path $Carpeta 'respaldo.ps1'))
+        Afirmar (($fuente -match 'Nueva-CarpetaProtegida \$temporal') -and ($fuente -match 'respaldo-tmp-') -and ($fuente -notmatch 'datos\\respaldo-')) 'IT-728 P-7: respaldo.ps1 crea la temporal en la raíz de la instalación con la ACL en la creación, no en datos'
+        $t7 = Join-Path $T 'p7-nueva'; Nueva-CarpetaProtegida $t7
+        $acl7 = Get-Acl -LiteralPath $t7
+        $reglas7 = @($acl7.Access)
+        Afirmar ($acl7.AreAccessRulesProtected -and $reglas7.Count -ge 1 -and @($reglas7 | Where-Object { $_.IsInherited }).Count -eq 0) 'IT-728 P-7: la carpeta nueva nace sin herencia'
+        $sids7 = @($reglas7 | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value })
+        Afirmar (($acl7.Sddl -notmatch 'S-1-5-19') -and ($acl7.Sddl -notmatch ';;;LS\)') -and (@($sids7 | Where-Object { $_ -ne 'S-1-5-18' -and $_ -ne 'S-1-5-32-544' }).Count -eq 0)) 'IT-728 P-7: la carpeta nueva solo da acceso a SYSTEM y Administradores (ninguna entrada de LocalService)'
+        New-Item -ItemType Directory (Join-Path $t7 'hijo') | Out-Null
+        Afirmar (@((Get-Acl -LiteralPath (Join-Path $t7 'hijo')).Access | Where-Object { $_.IdentityReference.Value -match 'LOCAL SERVICE|S-1-5-19' }).Count -eq 0) 'IT-728 P-7: lo que se crea dentro tampoco da acceso a LocalService'
+    } finally {
+        foreach ($u in @($p1, $p2, $p2y, $p3, $p3s)) { Quitar-Plantado $u }
+        foreach ($u in @($p2dir, $p2ydir, $p3dir)) { if ((Test-Path -LiteralPath $u) -and -not (Es-Enlace $u)) { Remove-Item -LiteralPath $u -Recurse -Force -ErrorAction SilentlyContinue } }
+        Poner-Destino $D1
+    }
+
+    Write-Host '== Copiar y borrar sin seguir enlaces, sobre un destino con uniones (IT-728: P-4)'
+    $b4 = Nuevo-Blanco 'blanco-728-4' 'canario-cuatro'; $foto4 = Foto-Blanco $b4
+    $orig4 = Join-Path $T 'orig-728'; New-Item -ItemType Directory (Join-Path $orig4 'x') -Force | Out-Null; New-Item -ItemType Directory (Join-Path $orig4 'vacia') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $orig4 'x\nuevo.txt'), 'contenido-del-respaldo'); [IO.File]::WriteAllText((Join-Path $orig4 'raiz.txt'), 'raiz')
+    $dest4 = Join-Path $T 'archivos-728'; New-Item -ItemType Directory $dest4 | Out-Null
+    $q1 = Join-Path $dest4 'x'; $q2 = Join-Path $dest4 'raiz.txt'
+    $simb4 = $false
+    try {
+        Plantar-Union $q1 $b4
+        $simb4 = Plantar-Simbolico $q2 (Join-Path $b4 'canario.txt') 'IT-728 P-4'
+        $om4 = Copiar-SinSeguirEnlaces $orig4 $dest4
+        Afirmar ((Foto-Blanco $b4) -ceq $foto4) 'IT-728 P-4: copiar sobre un destino con una unión plantada no escribió en el destino de la unión'
+        Afirmar ((-not (Es-Enlace $q1)) -and ([IO.File]::ReadAllText((Join-Path $dest4 'x\nuevo.txt')) -ceq 'contenido-del-respaldo')) 'IT-728 P-4: la unión plantada se quitó (sin seguirla) y en su lugar quedó la carpeta del respaldo'
+        if ($simb4) { Afirmar ((-not (Es-Enlace $q2)) -and ([IO.File]::ReadAllText($q2) -ceq 'raiz') -and ([IO.File]::ReadAllText((Join-Path $b4 'canario.txt')) -ceq 'canario-cuatro')) 'IT-728 P-4: el enlace simbólico de archivo plantado en el destino se quitó y no se escribió a través de él' }
+        Afirmar ((Test-Path -LiteralPath (Join-Path $dest4 'vacia') -PathType Container) -and $om4 -eq 0) 'IT-728: una carpeta vacía se copia y un árbol normal no omite nada'
+        # Origen con enlaces: no se copian, se cuentan.
+        $b5 = Nuevo-Blanco 'blanco-728-5' ('CANARIO-5-' + [Guid]::NewGuid().ToString('N'))
+        Plantar-Union (Join-Path $orig4 'trampa') $b5
+        $dest5 = Join-Path $T 'copia-728-5'
+        $om5 = Copiar-SinSeguirEnlaces $orig4 $dest5
+        Afirmar (($om5 -eq 1) -and -not (Test-Path -LiteralPath (Join-Path $dest5 'trampa')) -and (Test-Path -LiteralPath (Join-Path $dest5 'x\nuevo.txt'))) 'IT-728: una unión en el origen no se copia, se cuenta como omitida y lo demás sí se copia'
+        # Archivo con dos nombres (enlace duro): no se copia.
+        $duro = Join-Path $orig4 'duro-a.txt'; [IO.File]::WriteAllText($duro, 'duro')
+        cmd /c mklink /h "$(Join-Path $orig4 'duro-b.txt')" "$duro" | Out-Null
+        $dest6 = Join-Path $T 'copia-728-6'
+        $om6 = Copiar-SinSeguirEnlaces $orig4 $dest6
+        Afirmar (($om6 -eq 3) -and -not (Test-Path -LiteralPath (Join-Path $dest6 'duro-a.txt')) -and -not (Test-Path -LiteralPath (Join-Path $dest6 'duro-b.txt'))) 'IT-728: un archivo con más de un nombre no se copia (ni uno ni otro) y se cuenta'
+        # P-9 (B1, determinista): una carpeta abierta por Borrar/Copiar no se puede renombrar mientras se procesa, y una unión no se abre (devuelve null).
+        $viva = Join-Path $T 'viva-728'; New-Item -ItemType Directory $viva | Out-Null
+        $unionViva = Join-Path $T 'union-viva-728'; Plantar-Union $unionViva $b4
+        $hv = [PlataformaEnlaces]::AbrirCarpeta($viva)
+        $renombrado = $true
+        try { Rename-Item -LiteralPath $viva -NewName 'viva-728-otra' -ErrorAction Stop } catch { $renombrado = $false }
+        $hv.Dispose()
+        Afirmar ((-not $renombrado) -and (Test-Path -LiteralPath $viva)) 'IT-728 P-9: mientras la carpeta está abierta sin FILE_SHARE_DELETE no se puede renombrar (no se cambia por una unión)'
+        Afirmar ($null -eq [PlataformaEnlaces]::AbrirCarpeta($unionViva)) 'IT-728 P-9: AbrirCarpeta no abre una unión (devuelve null, no sigue el destino)'
+        Quitar-Plantado $unionViva; Remove-Item -LiteralPath $viva -Force
+        # Archivo con dos nombres y solo lectura: borrar uno no cambia el atributo del otro.
+        $ha = Join-Path $T 'dura-a-728.txt'; $hb = Join-Path $T 'dura-b-728.txt'; [IO.File]::WriteAllText($ha, 'x'); cmd /c mklink /h "$hb" "$ha" | Out-Null
+        Set-ItemProperty -LiteralPath $ha -Name IsReadOnly -Value $true
+        try { Borrar-SinSeguirEnlaces $ha } catch { }
+        Afirmar ((Test-Path -LiteralPath $hb) -and (Get-Item -LiteralPath $hb).IsReadOnly) 'IT-728 M3: con dos nombres no se quita el atributo de solo lectura del archivo compartido'
+        Set-ItemProperty -LiteralPath $hb -Name IsReadOnly -Value $false; Remove-Item -LiteralPath $hb -Force; Remove-Item -LiteralPath $ha -Force -ErrorAction SilentlyContinue
+        # Borrar: la unión anidada se quita sin tocar su destino.
+        $arbol = Join-Path $T 'arbol-728'; New-Item -ItemType Directory (Join-Path $arbol 'a\b') -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $arbol 'a\b\f.txt'), 'f'); Plantar-Union (Join-Path $arbol 'a\b\trampa') $b4
+        Borrar-SinSeguirEnlaces $arbol
+        Afirmar ((-not (Test-Path -LiteralPath $arbol)) -and ((Foto-Blanco $b4) -ceq $foto4)) 'IT-728 (M-2): Borrar-SinSeguirEnlaces quita un árbol con una unión anidada hondo sin tocar su destino'
+        $solo = Join-Path $T 'solo-union-728'; Plantar-Union $solo $b4
+        Borrar-SinSeguirEnlaces $solo
+        Afirmar ((-not (Test-Path -LiteralPath $solo)) -and ((Foto-Blanco $b4) -ceq $foto4)) 'IT-728: borrar una ruta que es una unión la quita sin tocar su destino'
+        # P-8: restablecer-limpia.ps1 (que necesita una base demo real y no corre aquí) usa la misma función que ya se probó arriba; no quedan copias recursivas ni borrados recursivos de datos o archivos.
+        foreach ($g in @('respaldo.ps1', 'restablecer-limpia.ps1', 'restaurar.ps1')) {
+            $txtG = [IO.File]::ReadAllText((Join-Path $V1 $g))
+            Afirmar (($txtG -match 'Copiar-SinSeguirEnlaces') -and ($txtG -notmatch "Copy-Item[^\r\n]*'archivos'[^\r\n]*-Recurse")) "IT-728 P-8: $g copia archivos con Copiar-SinSeguirEnlaces y no con Copy-Item -Recurse"
+        }
+        Afirmar (([IO.File]::ReadAllText((Join-Path $V1 'desinstalar.ps1')) -match 'Borrar-SinSeguirEnlaces \$Carpeta') -and ([IO.File]::ReadAllText((Join-Path $V1 'respaldo.ps1')) -notmatch 'Remove-Item -Recurse -Force -ErrorAction SilentlyContinue')) 'IT-728: desinstalar.ps1 y la limpieza de respaldo.ps1 usan Borrar-SinSeguirEnlaces'
+        Afirmar ((Select-String -LiteralPath (Join-Path $V1 'restaurar.ps1') -SimpleMatch 'Copiar-SinSeguirEnlaces (Join-Path $tmp ''archivos'')' -Quiet) -and -not (Select-String -LiteralPath (Join-Path $V1 'restaurar.ps1') -Pattern 'Copy-Item.*archivos' -Quiet)) 'IT-728 P-4: restaurar.ps1 copia archivos con Copiar-SinSeguirEnlaces'
+    } finally {
+        foreach ($u in @($q1, $q2, (Join-Path $orig4 'trampa'), (Join-Path $arbol 'a\b\trampa'), $solo)) { if ($u) { Quitar-Plantado $u } }
+    }
+
     Add-Content -LiteralPath (Join-Path $Carpeta 'respaldo.ps1') -Value '# marca de prueba'
     $nombreCandado = "Global\plataforma-respaldo-$Servicio"
     $sujeta = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "`$m = New-Object System.Threading.Mutex(`$false, '$nombreCandado'); [void]`$m.WaitOne(); Start-Sleep -Seconds 12; `$m.ReleaseMutex()"
@@ -322,7 +473,20 @@ try {
     Copy-Item (Join-Path $T 'comando.real.ps1') $comando -Force
     [void](Diskpart "select vdisk file=`"$vhd`"`ndetach vdisk"); $letraPequena = $null
     Set-Location $T   # el instalador deja esta sesión dentro de la carpeta de instalación y Windows no borra una carpeta en uso
-    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo | Out-Null
+    # IT-728 P-6: uniones plantadas en datos y archivos no se siguen al desinstalar con -BorrarTodo.
+    $b6 = Nuevo-Blanco 'blanco-728-6' 'canario-seis'; $foto6 = Foto-Blanco $b6
+    $u1 = Join-Path $Carpeta 'datos\trampa'; $u2dir = Join-Path $Carpeta 'archivos\a'; $u2 = Join-Path $u2dir 'trampa'; $u3 = Join-Path $u2dir 'enlace.txt'
+    $simb6 = $false
+    try {
+        Plantar-Union $u1 $b6
+        New-Item -ItemType Directory -Force $u2dir | Out-Null; Plantar-Union $u2 $b6
+        $simb6 = Plantar-Simbolico $u3 (Join-Path $b6 'canario.txt') 'IT-728 P-6'
+        & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo | Out-Null
+        Afirmar (-not (Test-Path -LiteralPath $Carpeta)) 'IT-728 P-6: -BorrarTodo con uniones plantadas en datos y archivos borra la carpeta de instalación'
+        Afirmar ((Foto-Blanco $b6) -ceq $foto6) 'IT-728 P-6: el destino de las uniones y del enlace simbólico plantados quedó intacto (contenido, lista y ACL)'
+    } finally {
+        foreach ($u in @($u1, $u2, $u3)) { Quitar-Plantado $u }
+    }
     Afirmar (-not (Test-Path $Carpeta) -and -not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue) -and -not (Get-ScheduledTask -TaskName "$Servicio-respaldo" -ErrorAction SilentlyContinue)) 'equipo limpio: sin carpeta, sin servicios y sin tarea programada'
     $falloClave = $false; $env:PLATAFORMA_CLAVE_RECUPERACION = $otra
     try { & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta | Out-Null } catch { $falloClave = $true }

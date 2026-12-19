@@ -16,6 +16,7 @@ if (-not $esAdmin) { throw 'ERROR: se necesitan permisos de administrador.' }
 if ($BorrarTodo -and -not $ConfirmoBorrarTodo) { throw 'ERROR: -BorrarTodo borra la base y los respaldos; confírmelo con -ConfirmoBorrarTodo.' }
 if ($Carpeta -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$') { throw 'ERROR: -Carpeta debe ser una ruta absoluta sin espacios.' }
 $Carpeta = $Carpeta.TrimEnd('\')
+. (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'lib\comun.ps1')
 # IT-255 (IN-8): -BorrarTodo solo borra una carpeta que tenga las señales de una instalación (su configuración guardada o sus secretos); una
 # carpeta mal escrita (C:\Programas en vez de C:\Plataforma) se niega antes de tocar nada, también antes de cerrar procesos que corran desde ella.
 if ($BorrarTodo -and (Test-Path -LiteralPath $Carpeta) -and
@@ -39,10 +40,18 @@ $regla = Get-NetFirewallRule -DisplayName "$NombreServicio HTTPS *" -ErrorAction
 if ($regla) { $regla | Remove-NetFirewallRule }
 Start-Sleep -Seconds 2
 if ($BorrarTodo) {
+    # IT-728: ahora SÍ se borra la carpeta completa aunque la sesión (o el proceso) esté dentro de ella: se sale antes, para no dejar a quien llamó en una ruta que ya no existe.
+    $aqui = (Get-Location).Path; $procesoAqui = [Environment]::CurrentDirectory
+    foreach ($ubicacion in @($aqui, $procesoAqui)) {
+        if ($ubicacion -and ($ubicacion -ieq $Carpeta -or $ubicacion.StartsWith("$Carpeta", [StringComparison]::OrdinalIgnoreCase))) {
+            Set-Location -LiteralPath ([IO.Path]::GetTempPath()); [Environment]::CurrentDirectory = [IO.Path]::GetTempPath(); break
+        }
+    }
     # MySQL puede tardar en soltar sus archivos: se cierra lo que quede de la carpeta y se reintenta.
     for ($i = 0; $i -lt 15; $i++) {
         Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Carpeta\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
-        try { Remove-Item -Recurse -Force $Carpeta -ErrorAction Stop; break } catch { if ($i -eq 14) { throw }; Start-Sleep -Seconds 2 }
+        # IT-728: Borrar-SinSeguirEnlaces no entra en uniones plantadas en datos o archivos.
+        try { Borrar-SinSeguirEnlaces $Carpeta; break } catch { if ($i -eq 14) { throw }; Start-Sleep -Seconds 2 }
     }
     Write-Host "Se borró todo: $Carpeta."
 } else {
@@ -50,6 +59,7 @@ if ($BorrarTodo) {
     if (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso')) {
         Write-Host "AVISO: hay una actualización cortada ($Carpeta\actualizacion-en-curso). Se conservan también los archivos del servidor; al reinstalar se recupera la versión anterior."
     } else {
+        # IT-728: en estas carpetas LocalService solo tiene lectura y ejecución (no puede plantar enlaces): Remove-Item -Recurse es seguro.
         foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa', 'lib')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
         foreach ($x in @('comando.ps1', 'respaldo.ps1', 'VERSION', 'HUELLA')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Force $r } }
     }

@@ -564,6 +564,40 @@ try {
         if (Test-Path -LiteralPath $blanco2) { Remove-Item -LiteralPath $blanco2 -Recurse -Force }
     }
 
+    # IT-728 P-5: IN-4 no sigue una unión en datos\mysql, con y sin la marca datos\mysql-sin-proteger: se niega y el destino de la unión queda intacto.
+    Write-Host '== IN-4 sin seguir uniones (IT-728, P-5)'
+    $blanco5 = Join-Path $T 'blanco-728-5'; New-Item -ItemType Directory $blanco5 | Out-Null; Proteger-Ruta $blanco5 @() 'F'
+    [IO.File]::WriteAllText((Join-Path $blanco5 'canario.txt'), 'canario-in4')
+    function Foto5 {
+        $lista = (@(Get-ChildItem -LiteralPath $blanco5 -Force -Recurse | ForEach-Object { $_.FullName.Substring($blanco5.Length) }) | Sort-Object) -join ','
+        return ('{0}|{1}|{2}|{3}' -f $lista, [IO.File]::ReadAllText((Join-Path $blanco5 'canario.txt')), (Get-Acl -LiteralPath (Join-Path $blanco5 'canario.txt')).Sddl, (Get-Acl -LiteralPath $blanco5).Sddl)
+    }
+    $antes5 = Foto5
+    $mysqlDatos = Join-Path $Carpeta 'datos\mysql'; $apartado5 = Join-Path $Carpeta 'datos\mysql-apartado-728'
+    $marca5 = Join-Path $Carpeta 'datos\mysql-sin-proteger'
+    Stop-Service -Name $Servicio -Force; Stop-Service -Name "$Servicio-mysql" -Force
+    Move-Item -LiteralPath $mysqlDatos -Destination $apartado5
+    try {
+        New-Item -ItemType Junction -Path $mysqlDatos -Target $blanco5 | Out-Null
+        foreach ($conMarca in @($false, $true)) {
+            if ($conMarca) { [IO.File]::WriteAllText($marca5, "1`n") } elseif (Test-Path -LiteralPath $marca5) { Remove-Item -LiteralPath $marca5 -Force }
+            $script:UltimaSalida = ''
+            try { Instalar (Join-Path $T 'v5') } catch { $script:UltimaSalida = "$_" }
+            $txt = if ($conMarca) { 'con la marca' } else { 'sin la marca' }
+            Afirmar ($script:UltimaSalida -match 'es un enlace o unión') "IT-728 P-5: $txt, el instalador se niega ante una unión en datos\mysql"
+            Afirmar ((Foto5) -ceq $antes5) "IT-728 P-5: $txt, el destino de la unión quedó intacto (contenido, lista y ACL)"
+            Afirmar ((Test-Path -LiteralPath $mysqlDatos) -and ((Get-Item -LiteralPath $mysqlDatos -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) "IT-728 P-5: $txt, la unión plantada sigue existiendo"
+        }
+    } finally {
+        if (Test-Path -LiteralPath $mysqlDatos) { cmd /c rmdir "$mysqlDatos" | Out-Null }   # quita la unión sin seguirla
+        if (Test-Path -LiteralPath $marca5) { Remove-Item -LiteralPath $marca5 -Force }
+        if (Test-Path -LiteralPath $apartado5) { Move-Item -LiteralPath $apartado5 -Destination $mysqlDatos }
+        Start-Service -Name "$Servicio-mysql"; Start-Service -Name $Servicio
+        $fin5 = [DateTime]::UtcNow.AddSeconds(90); while (-not (Salud) -and [DateTime]::UtcNow -lt $fin5) { Start-Sleep -Seconds 2 }
+        Remove-Item -LiteralPath $blanco5 -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Afirmar (Salud) 'IT-728 P-5: devuelto datos\mysql, el servicio vuelve a responder'
+
     Write-Host '== Actualización cuyo servicio no arranca (IT-155, A3; IT-196)'
     # La migración es buena y "migrar" la termina; lo que falla es Start-Service, que lanza una excepción: debe restaurarse igual.
     Variante (Join-Path $T 'v5') "$ver1-g" (Join-Path $T 'v7') @{ '9008_prueba_no_arranca.sql' = 'CREATE TABLE core_prueba_no_arranca (id INT PRIMARY KEY) ENGINE=InnoDB;' }
