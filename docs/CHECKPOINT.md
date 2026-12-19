@@ -1610,3 +1610,10 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionadas: IT-727a (PR 561, identidad en el alta y marca `sucursal_local`) e IT-728 (PR 563, Windows sin seguir uniones al borrar y copiar; Opus ciclo 2 aplicó el acceso 0x81 de la carpeta y CI Windows 5.1 y 7 verde con P-1…P-9). Pendientes anotados: SeImpersonatePrivilege de LocalService y límite del respaldo con árboles hondos; LEEME del instalador pendiente de los tres puntos de IT-728 (se escribe tras IT-727b, que toca el mismo archivo).
 - En curso: IT-727b (programador, rama iter/IT-727b-linea-base, ya con un commit); PR 564 (IT-731, ciclo 1 de revisión aplicado; CI en curso, ya listo).
 - Medición 23:27: carga 4.5, memoria libre 51 %, swap 6.9/8.2 GB.
+
+## 2026-12-19 02:30 · Control horario (refac3)
+- Fusionadas: IT-731 (PR 564, endurecimientos del central y de cifrado.sh; la falla de R-5 era del muestreador de la prueba, no del código) e IT-727b (PR 565, línea base al adoptar: el envío queda retenido hasta aceptar la línea base; comandos `subir-linea-base` y `abandonar-linea-base`). Con IT-727a e IT-727b queda la mitad segura del hueco H-1; IT-727c sigue bloqueada por las decisiones D-1…D-5 de Ortega.
+- En curso: IT-733 (retención ante `nueva-epoca` y `DetenerAsync`), rama iter/IT-733-retencion-epoca, sin commits aún. Ningún PR abierto.
+- Medición 02:27: carga 3.4, memoria libre 60 %, swap 7.3/8.2 GB. `backend` programado sigue con el rojo de 12-18 15:01 (corregido por IT-729; confirmar en la próxima corrida).
+- Pendiente de documentar: LEEME del instalador con los tres puntos de IT-728 (carpeta temporal del respaldo, enlaces omitidos, IN-4).
+- Órdenes vigentes: sin asignaciones desde las 2:59; pausa a las 3:59 (crons de la sesión).
