@@ -100,16 +100,53 @@ public static class PlataformaEnlaces {
     }
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetFileInformationByHandle(SafeFileHandle h, out Info i);
-    // Copia un archivo solo si tiene un único nombre; devuelve cuántos nombres tiene (1 = copiado; más de 1 = NO se copió).
-    public static int Copiar(string origen, string destino) {
-        using (FileStream o = new FileStream(origen, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
-            Info i;
-            if (!GetFileInformationByHandle(o.SafeFileHandle, out i)) { throw new IOException("No se pudo leer la información de un archivo al copiarlo."); }
-            if (i.Enlaces > 1) { return (int)i.Enlaces; }
-            using (FileStream d = new FileStream(destino, FileMode.Create, FileAccess.Write, FileShare.None)) { o.CopyTo(d); }
+    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern SafeFileHandle CreateFile(string nombre, uint acceso, uint compartir, IntPtr seguridad, uint creacion, uint banderas, IntPtr plantilla);
+    // OPEN_EXISTING; FILE_FLAG_OPEN_REPARSE_POINT (0x200000) abre el enlace mismo y no su destino; FILE_FLAG_BACKUP_SEMANTICS (0x2000000) permite abrir carpetas.
+    static SafeFileHandle Abrir(string ruta, uint acceso, uint compartir, uint banderas) {
+        SafeFileHandle h = CreateFile(ruta, acceso, compartir, IntPtr.Zero, 3, banderas, IntPtr.Zero);
+        if (h.IsInvalid) { int e = Marshal.GetLastWin32Error(); h.Dispose(); throw new IOException("No se pudo abrir una ruta sin seguir enlaces (error de Windows " + e + ")."); }
+        return h;
+    }
+    static Info Leer(SafeFileHandle h) {
+        Info i;
+        if (!GetFileInformationByHandle(h, out i)) { throw new IOException("No se pudo leer la información de una ruta."); }
+        return i;
+    }
+    // Abre una carpeta SIN seguir enlaces y SIN FILE_SHARE_DELETE: mientras el manejador siga abierto, nadie puede renombrar ni borrar esa carpeta ni las de arriba
+    // (no se puede cambiar por una unión entre la comprobación y el uso). Devuelve null si la ruta es un punto de reanálisis (unión o enlace); lanza si no se puede abrir.
+    public static SafeFileHandle AbrirCarpeta(string ruta) {
+        SafeFileHandle h = Abrir(ruta, 0x80, 3, 0x02200000);
+        try {
+            Info i = Leer(h);
+            if ((i.Atributos & 0x400) != 0) { h.Dispose(); return null; }
+            if ((i.Atributos & 0x10) == 0) { throw new IOException("Se esperaba una carpeta."); }
+            return h;
+        } catch { h.Dispose(); throw; }
+    }
+    // Cuántos nombres tiene un archivo (sin seguir enlaces); -1 si la ruta es un enlace.
+    public static int NumeroDeEnlaces(string ruta) {
+        using (SafeFileHandle h = Abrir(ruta, 0x80, 7, 0x00200000)) {
+            Info i = Leer(h);
+            if ((i.Atributos & 0x400) != 0) { return -1; }
+            return (int)i.Enlaces;
         }
-        File.SetLastWriteTimeUtc(destino, File.GetLastWriteTimeUtc(origen));
-        return 1;
+    }
+    // Copia un archivo. Devuelve 1 si lo copió; -1 si el origen es un enlace (no se copia); más de 1 = cuántos nombres tiene (no se copia).
+    // El origen se abre sin seguir enlaces; en el destino se quita el nombre que hubiera (un enlace duro existente no se escribe) y se crea de nuevo.
+    public static int Copiar(string origen, string destino) {
+        using (SafeFileHandle h = Abrir(origen, 0x81, 7, 0x00200000)) {
+            Info i = Leer(h);
+            if ((i.Atributos & 0x400) != 0) { return -1; }
+            if (i.Enlaces > 1) { return (int)i.Enlaces; }
+            using (FileStream o = new FileStream(h, FileAccess.Read)) {
+                File.Delete(destino);
+                using (FileStream d = new FileStream(destino, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { o.CopyTo(d); }
+            }
+            long ft = ((long)i.Escritura.Alto << 32) | (long)i.Escritura.Bajo;
+            File.SetLastWriteTimeUtc(destino, DateTime.FromFileTimeUtc(ft));
+            return 1;
+        }
     }
 }
 '@
@@ -132,61 +169,84 @@ function Quitar-Enlace([string]$Ruta) {
 function Negar-SiEsEnlace([string]$Ruta) {
     if (Es-PuntoDeReanalisis $Ruta) { Fallar "$Ruta es un enlace o unión, no una carpeta o archivo normal. No se tocó nada; revísela a mano." }
 }
-# Borra un archivo, una carpeta o un enlace. Pila propia (sin Remove-Item -Recurse ni cmd /c rmdir /s): cada carpeta se vuelve a mirar al sacarla de la
-# pila, de modo que una unión plantada después de listar tampoco se abre. Un enlace que encuentra solo se quita, sin tocar su destino.
+# Borra un archivo normal. Quitar el atributo de solo lectura de un archivo con varios nombres cambiaría el archivo compartido: solo se hace con un único nombre.
+function Borrar-Archivo([string]$Ruta) {
+    if (Es-PuntoDeReanalisis $Ruta) { Quitar-Enlace $Ruta; return }
+    $a = [IO.File]::GetAttributes($Ruta)
+    if (([int]$a -band [int][IO.FileAttributes]::ReadOnly) -ne 0) {
+        if ([PlataformaEnlaces]::NumeroDeEnlaces($Ruta) -eq 1) { [IO.File]::SetAttributes($Ruta, [IO.FileAttributes]::Normal) }
+    }
+    [IO.File]::Delete($Ruta)
+}
+# Vacía y quita una carpeta. Se abre sin seguir enlaces y sin FILE_SHARE_DELETE y el manejador sigue abierto mientras se procesan sus entradas: nadie (el servicio
+# sí escribe en "datos") puede cambiarla por una unión entre la comprobación y el borrado de lo que contiene. Si la ruta resulta ser un enlace, solo se quita el enlace.
+function Borrar-Carpeta-Abierta([string]$Ruta) {
+    $h = [PlataformaEnlaces]::AbrirCarpeta($Ruta)
+    if ($null -eq $h) { Quitar-Enlace $Ruta; return }
+    try {
+        $di = New-Object System.IO.DirectoryInfo($Ruta)
+        foreach ($e in $di.GetFileSystemInfos()) {
+            if (([int]$e.Attributes -band [int][IO.FileAttributes]::ReparsePoint) -ne 0) { Quitar-Enlace $e.FullName }
+            elseif ($e -is [System.IO.DirectoryInfo]) { Borrar-Carpeta-Abierta $e.FullName }
+            else { Borrar-Archivo $e.FullName }
+        }
+    } finally { $h.Dispose() }
+    [IO.Directory]::Delete($Ruta, $false)
+}
+# Borra un archivo, una carpeta o un enlace sin entrar nunca en un destino de enlace. Si una carpeta no se puede abrir de esa forma, falla (no sigue).
 function Borrar-SinSeguirEnlaces([string]$Ruta) {
     if (-not (Existe-Ruta $Ruta)) { return }
     if (Es-PuntoDeReanalisis $Ruta) { Quitar-Enlace $Ruta; return }
-    if (([int][IO.File]::GetAttributes($Ruta) -band [int][IO.FileAttributes]::Directory) -eq 0) {
-        [IO.File]::SetAttributes($Ruta, [IO.FileAttributes]::Normal); [IO.File]::Delete($Ruta); return
-    }
-    $pila = New-Object System.Collections.Stack
-    $carpetas = New-Object System.Collections.ArrayList
-    $pila.Push($Ruta)
-    while ($pila.Count -gt 0) {
-        $d = [string]$pila.Pop()
-        if (Es-PuntoDeReanalisis $d) { Quitar-Enlace $d; continue }
-        [void]$carpetas.Add($d)
-        $di = New-Object System.IO.DirectoryInfo($d)
-        foreach ($e in $di.GetFileSystemInfos()) {
-            if (([int]$e.Attributes -band [int][IO.FileAttributes]::ReparsePoint) -ne 0) { Quitar-Enlace $e.FullName }
-            elseif ($e -is [System.IO.DirectoryInfo]) { $pila.Push($e.FullName) }
-            else { [IO.File]::SetAttributes($e.FullName, [IO.FileAttributes]::Normal); [IO.File]::Delete($e.FullName) }
-        }
-    }
-    for ($i = $carpetas.Count - 1; $i -ge 0; $i--) {
-        $c = [string]$carpetas[$i]
-        if (Es-PuntoDeReanalisis $c) { Quitar-Enlace $c } else { [IO.Directory]::Delete($c, $false) }
-    }
+    if (([int][IO.File]::GetAttributes($Ruta) -band [int][IO.FileAttributes]::Directory) -eq 0) { Borrar-Archivo $Ruta; return }
+    Borrar-Carpeta-Abierta $Ruta
 }
-# Copia un árbol. Un enlace (unión, simbólico) o un archivo con más de un nombre NO se copia: se anota su ruta relativa en el registro, sin el contenido,
-# y la copia sigue (un enlace plantado no puede impedir el respaldo). Si en el destino ya hay un enlace donde iría algo, se quita sin seguirlo. Devuelve cuántos omitió.
-function Copiar-SinSeguirEnlaces([string]$Origen, [string]$Destino) {
-    $omitidos = 0
-    if (Es-PuntoDeReanalisis $Origen) { Escribir-Registro 'Copia: se omitió un enlace en la raíz del origen (no se copia su contenido).'; return 1 }
-    $pila = New-Object System.Collections.Stack
-    $pila.Push(@($Origen, $Destino, ''))
-    while ($pila.Count -gt 0) {
-        $par = $pila.Pop(); $o = [string]$par[0]; $d = [string]$par[1]; $rel = [string]$par[2]
-        if (Es-PuntoDeReanalisis $o) { Escribir-Registro "Copia: se omitió el enlace '$rel' (no se copia su contenido)."; $omitidos++; continue }
-        if ((Existe-Ruta $d) -and (Es-PuntoDeReanalisis $d)) { Quitar-Enlace $d }
-        [void][IO.Directory]::CreateDirectory($d)
-        $di = New-Object System.IO.DirectoryInfo($o)
-        foreach ($e in $di.GetFileSystemInfos()) {
-            $r = $e.Name; if ($rel) { $r = "$rel\$($e.Name)" }
-            $dd = Join-Path $d $e.Name
-            if (([int]$e.Attributes -band [int][IO.FileAttributes]::ReparsePoint) -ne 0) {
-                Escribir-Registro "Copia: se omitió el enlace '$r' (no se copia su contenido)."; $omitidos++
-            } elseif ($e -is [System.IO.DirectoryInfo]) {
-                $pila.Push(@($e.FullName, $dd, $r))
-            } else {
-                if ((Existe-Ruta $dd) -and (Es-PuntoDeReanalisis $dd)) { Quitar-Enlace $dd }
-                $n = [PlataformaEnlaces]::Copiar($e.FullName, $dd)
-                if ($n -gt 1) { Escribir-Registro "Copia: se omitió '$r' (el archivo tiene $n nombres)."; $omitidos++ }
+function Copiar-Carpeta-Abierta([string]$Origen, [string]$Destino, [string]$Rel, $Cuenta) {
+    $ho = [PlataformaEnlaces]::AbrirCarpeta($Origen)
+    if ($null -eq $ho) { Escribir-Registro "Copia: se omitió el enlace '$Rel' (no se copia su contenido)."; $Cuenta.N = $Cuenta.N + 1; return }
+    try {
+        if ((Existe-Ruta $Destino) -and (Es-PuntoDeReanalisis $Destino)) { Quitar-Enlace $Destino }
+        [void][IO.Directory]::CreateDirectory($Destino)
+        $hd = [PlataformaEnlaces]::AbrirCarpeta($Destino)
+        if ($null -eq $hd) { Fallar "Copia: el destino '$Rel' cambió a un enlace mientras se copiaba; no se siguió." }
+        try {
+            $di = New-Object System.IO.DirectoryInfo($Origen)
+            foreach ($e in $di.GetFileSystemInfos()) {
+                $r = $e.Name; if ($Rel) { $r = "$Rel\$($e.Name)" }
+                $dd = Join-Path $Destino $e.Name
+                if (([int]$e.Attributes -band [int][IO.FileAttributes]::ReparsePoint) -ne 0) {
+                    Escribir-Registro "Copia: se omitió el enlace '$r' (no se copia su contenido)."; $Cuenta.N = $Cuenta.N + 1
+                } elseif ($e -is [System.IO.DirectoryInfo]) {
+                    Copiar-Carpeta-Abierta $e.FullName $dd $r $Cuenta
+                } else {
+                    if ((Existe-Ruta $dd) -and (Es-PuntoDeReanalisis $dd)) { Quitar-Enlace $dd }
+                    $n = [PlataformaEnlaces]::Copiar($e.FullName, $dd)
+                    if ($n -lt 0) { Escribir-Registro "Copia: se omitió el enlace '$r' (no se copia su contenido)."; $Cuenta.N = $Cuenta.N + 1 }
+                    elseif ($n -gt 1) { Escribir-Registro "Copia: se omitió '$r' (el archivo tiene $n nombres)."; $Cuenta.N = $Cuenta.N + 1 }
+                }
             }
+        } finally { $hd.Dispose() }
+    } finally { $ho.Dispose() }
+}
+# Copia un árbol con las carpetas de origen y destino abiertas (sin seguir enlaces y sin permitir que las cambien) mientras se copian sus entradas. Un enlace o un
+# archivo con más de un nombre NO se copia: se anota su ruta relativa en el registro, sin el contenido, y la copia sigue (un enlace plantado no puede impedir el
+# respaldo). Si en el destino hay un enlace donde iría algo, se quita sin seguirlo. Devuelve cuántos omitió.
+function Copiar-SinSeguirEnlaces([string]$Origen, [string]$Destino) {
+    $cuenta = @{ N = 0 }
+    Copiar-Carpeta-Abierta $Origen $Destino '' $cuenta
+    return $cuenta.N
+}
+# Un resto de respaldo en "datos" solo es de confianza si lo creó este guion (SYSTEM): lista de acceso protegida, sin entradas de LocalService y sin dueño LocalService.
+function Resto-EsDeConfianza([string]$Ruta) {
+    try {
+        if (Es-PuntoDeReanalisis $Ruta) { return $false }
+        $acl = Get-Acl -LiteralPath $Ruta
+        if (-not $acl.AreAccessRulesProtected) { return $false }
+        foreach ($r in $acl.Access) {
+            if ($r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -eq 'S-1-5-19') { return $false }
         }
-    }
-    return $omitidos
+        if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -eq 'S-1-5-19') { return $false }
+        return $true
+    } catch { return $false }
 }
 # Carpeta nueva que nace SOLO con SYSTEM y Administradores (sin herencia): la lista de acceso va en la propia creación, sin ventana en la que otra cuenta
 # pueda entrar. El padre no debe permitir escritura a LocalService (si no, podría borrarla y sustituirla antes de que se use).

@@ -485,6 +485,7 @@ function Instalar-MysqlLocal {
     if (-not (Test-Path (Join-Path $ddir 'mysql'))) {
         Info 'Inicializando la base de datos de MySQL'
         Negar-SiEsEnlace $ddir   # IT-728: antes de escribir la marca o de borrar nada
+        Borrar-SinSeguirEnlaces $pendiente   # IT-728: la marca puede ser un enlace (simbólico o duro) plantado por el servicio; se quita el nombre, no se escribe a través de él
         [IO.File]::WriteAllText($pendiente, "1`n")
         Borrar-SinSeguirEnlaces $ddir
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @("--defaults-file=$(Join-Path $mdir 'my.ini')", '--initialize-insecure', '--console')

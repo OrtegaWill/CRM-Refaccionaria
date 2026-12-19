@@ -57,7 +57,13 @@ if (-not $tomado) { Write-Host 'ERROR: otro respaldo o una actualización lleva 
 foreach ($carpetaResto in @((Join-Path $Carpeta 'datos'), $Carpeta)) {
     $patronResto = 'respaldo-*'; if ($carpetaResto -eq $Carpeta) { $patronResto = 'respaldo-tmp-*' }
     foreach ($resto in @(Get-ChildItem -LiteralPath $carpetaResto -Directory -Force -Filter $patronResto -ErrorAction SilentlyContinue)) {
-        try { Borrar-SinSeguirEnlaces $resto.FullName } catch { Escribir-Registro "No se pudo borrar un resto de respaldo anterior ($($resto.Name)): $($_.Exception.Message)" }
+        # En "datos" el servicio sí escribe: solo se borra lo que creó este guion (ACL protegida, sin LocalService). Una unión se quita sin entrar; lo demás no se toca.
+        $esDatos = ($carpetaResto -ne $Carpeta)
+        try {
+            if (Es-PuntoDeReanalisis $resto.FullName) { Quitar-Enlace $resto.FullName }
+            elseif ($esDatos -and -not (Resto-EsDeConfianza $resto.FullName)) { Escribir-Registro "Se dejó sin tocar $($resto.Name) en datos: no es de confianza (su lista de acceso no es la de un resto de este respaldo); revíselo a mano." }
+            else { Borrar-SinSeguirEnlaces $resto.FullName }
+        } catch { Escribir-Registro "No se pudo borrar un resto de respaldo anterior ($($resto.Name)): $($_.Exception.Message)" }
     }
 }
 
