@@ -390,8 +390,15 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
             .Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
         var windows = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(instalador, "windows", "instalar.ps1")), @"(?:^\s*|\$vars\[)'(Plataforma__[A-Za-z_]+)'\]? = ", System.Text.RegularExpressions.RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-        Assert.True(GuardaDeEntorno.Permitidas.SetEquals(linux), string.Join(", ", linux));
-        Assert.True(GuardaDeEntorno.Permitidas.SetEquals(windows), string.Join(", ", windows));
+        var delInstalador = GuardaDeEntorno.Permitidas.Union(GuardaDeEntorno.Neutralizadas).ToHashSet(StringComparer.Ordinal);
+        Assert.True(delInstalador.SetEquals(linux), string.Join(", ", linux));
+        Assert.True(delInstalador.SetEquals(windows), string.Join(", ", windows));
+        // La llave del enlace pasa la guarda pero no entra a la configuración: el preparador la fuerza a vacío.
+        Assert.DoesNotContain("Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace", GuardaDeEntorno.Permitidas);
+        var constructor = new Microsoft.Extensions.Configuration.ConfigurationBuilder();
+        Preparador.Configurar(constructor, new Dictionary<string, string?> { ["Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace"] = "/ruta/real.key" });
+        Assert.Equal(string.Empty, constructor.Build()["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"]);
+        Assert.Empty(GuardaDeEntorno.VariablesAjenas(new Dictionary<string, string?> { ["Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace"] = "x" }));
     }
 
     private async Task<SesionDePrueba> SesionDePruebaAsync()
