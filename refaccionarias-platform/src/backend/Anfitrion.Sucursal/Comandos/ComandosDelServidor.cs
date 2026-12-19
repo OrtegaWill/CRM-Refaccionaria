@@ -323,6 +323,11 @@ public static class ComandosDelServidor
         }
 
         var r = resultado.Valor;
+        if (r.Aviso is not null)
+        {
+            await salida.WriteLineAsync(r.Aviso);
+        }
+
         if (r.YaEstabaConfigurado)
         {
             await salida.WriteLineAsync($"Ya estaba configurado: organización, empresa, sucursal y administrador «{r.AdminNombreAcceso}» existen. No se cambió nada.");

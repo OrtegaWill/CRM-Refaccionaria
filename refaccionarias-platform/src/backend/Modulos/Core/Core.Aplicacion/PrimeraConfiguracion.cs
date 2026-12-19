@@ -27,7 +27,8 @@ public sealed record ResultadoDePrimeraConfiguracion(
     Guid SucursalId,
     string AdminNombreAcceso,
     string? ContrasenaTemporal,
-    DateTimeOffset? VenceEn);
+    DateTimeOffset? VenceEn,
+    string? Aviso = null);
 
 /// <summary>
 /// Comando del servidor <c>primera-configuracion</c> (IT-021 punto 12, SPEC-INS-001 §4; DEC-101): crea la organización, la empresa, la
@@ -107,7 +108,8 @@ public sealed class PrimeraConfiguracion(
         }
 
         // IT-727a (DEC-293): esta base identifica SU sucursal. Solo se fija si aún no hay clave: repetir con otra sucursal no la cambia.
-        _ = await identidadLocal.FijarSucursalLocalAsync(sucursal!.Id, ct);
+        var fijada = await identidadLocal.FijarSucursalLocalAsync(sucursal!.Id, ct);
+        var aviso = fijada.EsCorrecto ? null : "Aviso: esta base ya tiene fijada otra sucursal como la suya (" + fijada.Error!.Codigo + "); no se cambió.";
 
         // DEC-143: todas las series de folio desde la primera instalación. Al actualizar una instalación anterior se crean solo las que faltan: no se renumera ni se toca ninguna existente.
         if (await series.CompletarAsync(sucursal!.Id, null, ct) > 0)
@@ -173,6 +175,6 @@ public sealed class PrimeraConfiguracion(
             creado = true;
         }
 
-        return Resultado.Correcto(new ResultadoDePrimeraConfiguracion(!creado, organizacion.Id, empresa.Id, sucursal.Id, acceso, temporal, vence));
+        return Resultado.Correcto(new ResultadoDePrimeraConfiguracion(!creado, organizacion.Id, empresa.Id, sucursal.Id, acceso, temporal, vence, aviso));
     }
 }

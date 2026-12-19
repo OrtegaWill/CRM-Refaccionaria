@@ -18,11 +18,6 @@ public sealed class LectorDeIdentidadDelServidor(ComandosSql sql, IReloj reloj, 
     public async Task<Resultado<IdentidadDelServidor?>> LeerAsync(CancellationToken cancelacion)
     {
         var organizaciones = await sql.ListarAsync("SELECT id FROM core_organizacion", l => l.GetGuid(0), cancelacion);
-        if (organizaciones.Count == 0)
-        {
-            return Resultado.Correcto<IdentidadDelServidor?>(null);
-        }
-
         if (await sql.EscalarAsync("SELECT valor FROM core_instalacion_marca WHERE clave = @c", cancelacion, ("@c", ValoresDeMarca.ClaveSucursalLocal)) is string clave)
         {
             if (!Guid.TryParse(clave, out var sucursalLocal))
@@ -34,10 +29,16 @@ public sealed class LectorDeIdentidadDelServidor(ComandosSql sql, IReloj reloj, 
                 "SELECT e.organizacion_id, s.empresa_id FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s",
                 l => (Organizacion: l.GetGuid(0), Empresa: l.GetGuid(1)), cancelacion, ("@s", sucursalLocal));
 
-            // Una sucursal «nueva» fija la clave al enlazarse y recibe su fila con la línea base: mientras no llega, no hay identidad que comparar.
-            return filas.Count == 1 && filas[0] is var f
-                ? Resultado.Correcto<IdentidadDelServidor?>(new IdentidadDelServidor(f.Organizacion, f.Empresa, sucursalLocal))
-                : Resultado.Correcto<IdentidadDelServidor?>(null);
+            // Una sucursal «nueva» fija la clave al enlazarse y recibe su fila con la línea base: mientras no llega, solo se conoce su sucursal.
+            return Resultado.Correcto<IdentidadDelServidor?>(
+                filas.Count == 1
+                    ? new IdentidadDelServidor(filas[0].Organizacion, filas[0].Empresa, sucursalLocal)
+                    : new IdentidadDelServidor(null, null, sucursalLocal));
+        }
+
+        if (organizaciones.Count == 0)
+        {
+            return Resultado.Correcto<IdentidadDelServidor?>(null);
         }
 
         var empresas = await sql.ListarAsync("SELECT id FROM core_empresa", l => l.GetGuid(0), cancelacion);

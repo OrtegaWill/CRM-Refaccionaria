@@ -2,8 +2,8 @@ using Plataforma.Compartido;
 
 namespace Plataforma.Core.Contratos;
 
-/// <summary>La identidad de la base local: su organización, su empresa y su sucursal (SPEC-SYN-002 §7.1, enmienda E-1, DEC-293).</summary>
-public sealed record IdentidadDelServidor(Guid OrganizacionId, Guid EmpresaId, Guid SucursalId);
+/// <summary>La identidad de la base local: su organización, su empresa (ambas nulas mientras la fila de su sucursal no ha llegado del central) y su sucursal (SPEC-SYN-002 §7.1, enmienda E-1, DEC-293).</summary>
+public sealed record IdentidadDelServidor(Guid? OrganizacionId, Guid? EmpresaId, Guid SucursalId);
 
 /// <summary>
 /// Lee y fija la identidad de la base de este servidor sin que SYN lea tablas <c>core_*</c> (regla dura 3). La base identifica SU sucursal con la clave

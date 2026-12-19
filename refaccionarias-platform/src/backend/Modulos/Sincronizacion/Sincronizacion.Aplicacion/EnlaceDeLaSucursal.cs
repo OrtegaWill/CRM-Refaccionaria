@@ -14,7 +14,8 @@ public sealed record IdentidadDelAlta(Guid? OrganizacionId, Guid? EmpresaId, Gui
 
 /// <summary>
 /// Regla de la enmienda E-1 (DEC-293) que comparten el central y la sucursal: con <c>adoptar</c> la identidad de la sucursal debe existir e igualar la del
-/// enlace; con <c>nueva</c>, ser nula o igual. Cualquier otro modo se trata como <c>adoptar</c> (falla cerrada).
+/// enlace; con <c>nueva</c>, ser nula, igual, o parcial (organización y empresa nulas: la fila de su sucursal aún no llegó) con la misma sucursal.
+/// Cualquier otro modo se trata como <c>adoptar</c> (falla cerrada).
 /// </summary>
 public static class ReglaDeIdentidadDelAlta
 {
@@ -25,7 +26,14 @@ public static class ReglaDeIdentidadDelAlta
             return modo == "nueva";
         }
 
-        return local.OrganizacionId == organizacionId && local.EmpresaId == empresaId && local.SucursalId == sucursalId;
+        if (local.SucursalId != sucursalId)
+        {
+            return false;
+        }
+
+        return local is { OrganizacionId: null, EmpresaId: null }
+            ? modo == "nueva"
+            : local.OrganizacionId == organizacionId && local.EmpresaId == empresaId;
     }
 }
 

@@ -248,7 +248,7 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task IT727a_B1_con_otra_sucursal_ya_fijada_el_enlace_no_la_cambia_y_falla_cerrado()
+    public async Task IT727a_B2_con_otra_sucursal_ya_fijada_y_sin_su_fila_el_central_rechaza_sin_consumir_el_codigo()
     {
         await using var c = await CentralAsync();
         using var sucursal = await EscenarioCentral.SinOrganizacionAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
@@ -262,10 +262,42 @@ public sealed class IdentidadDelEnlacePruebas(MySqlDesechable mysql) : PruebaDeI
             var (salida, errores) = await EnlazarAsync(c, sucursal, archivo, codigo.Codigo);
 
             Assert.NotEqual(0, salida);
-            Assert.Contains("core.identidad.sucursal_local_distinta", errores, StringComparison.Ordinal);
+            Assert.Contains(NoCoincide, errores, StringComparison.Ordinal);
+            Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_codigo_enlace WHERE usado_en IS NOT NULL"));
+            Assert.Equal("porEnlazar", await c.EscalarAsync("SELECT estado FROM syn_sucursal_enlace"));
+            Assert.Null(await c.EscalarAsync("SELECT clave_publica FROM syn_sucursal_enlace"));
             Assert.Equal(OtraSucursal.ToString(), await sucursal.ConsultarEscalarAsync<string>("SELECT valor FROM core_instalacion_marca WHERE clave = 'sucursal_local'"));
             Assert.Equal(0L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM syn_enlace"));
             Assert.False(File.Exists(archivo));
+        }
+        finally
+        {
+            carpeta.Delete(recursive: true);
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT727a_B2_con_su_sucursal_fijada_y_sin_su_fila_un_codigo_nueva_de_la_misma_enlaza_y_adoptar_no()
+    {
+        await using var c = await CentralAsync();
+        using var sucursal = await EscenarioCentral.SinOrganizacionAsync(await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto));
+        _ = await EscenarioCentral.ConSucursalLocalAsync(sucursal, S1);
+        var carpeta = Directory.CreateTempSubdirectory("it727a-clave-");
+        try
+        {
+            var archivo = Path.Combine(carpeta.FullName, "enlace.key");
+            var adoptar = await c.CodigoAsync(S1, "adoptar");
+            var rechazado = await EnlazarAsync(c, sucursal, archivo, adoptar.Codigo); // la identidad parcial no basta para adoptar
+            Assert.NotEqual(0, rechazado.Salida);
+            Assert.Contains(NoCoincide, rechazado.Errores, StringComparison.Ordinal);
+            Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_codigo_enlace WHERE usado_en IS NOT NULL"));
+
+            var nueva = await c.CodigoAsync(S1, "nueva");
+            var (salida, errores) = await EnlazarAsync(c, sucursal, archivo, nueva.Codigo);
+
+            Assert.True(salida == 0, errores);
+            Assert.Equal(1L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM syn_enlace"));
+            Assert.True(File.Exists(archivo));
         }
         finally
         {
