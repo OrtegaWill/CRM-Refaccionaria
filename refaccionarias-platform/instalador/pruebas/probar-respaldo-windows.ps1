@@ -341,7 +341,7 @@ try {
         Afirmar (((Foto-Blanco $b2y) -ceq $foto2y) -and -not (Test-Path -LiteralPath $p2ydir)) 'IT-728 P-2: un resto de confianza (ACL protegida) con una unión hondo se borró sin tocar el destino de la unión'
         # P-9 (B1): un resto que NO es de confianza (hereda LocalService) no se toca: el servicio podría estar cambiándolo por una unión justo ahora.
         Afirmar ((Test-Path -LiteralPath $p2dir) -and (Es-Enlace $p2)) 'IT-728 P-9: un resto de datos sin la ACL del respaldo no se toca (la unión que contiene sigue ahí)'
-        Afirmar ((Get-Content -LiteralPath (Join-Path $Carpeta 'registro\respaldo.log') -Raw) -match 'Se dejó sin tocar respaldo-x') 'IT-728 P-9: el registro anota el resto que no se tocó'
+        Afirmar ((Get-Content -LiteralPath (Join-Path $Carpeta 'registro\respaldo.log') -Raw) -match 'Se dej.{1,2} sin tocar respaldo-x') 'IT-728 P-9: el registro anota el resto que no se tocó'
         Afirmar ((Foto-Blanco $b3) -ceq $foto3) 'IT-728 P-3: el destino de la unión plantada en archivos no cambió'
         Afirmar ((Es-Enlace $p3) -and (Test-Path -LiteralPath (Join-Path $b3 'canario.txt'))) 'IT-728 P-3: la unión plantada en archivos sigue existiendo (el respaldo no la quitó)'
         if ($simb) { Afirmar (Es-Enlace $p3s) 'IT-728 P-3: el enlace simbólico de archivo plantado sigue existiendo' }
@@ -350,12 +350,13 @@ try {
         Abrir-Respaldo $ultimo $clave $abierto
         $hallado = @(Get-ChildItem -LiteralPath $abierto -Recurse -File -Force | Select-String -SimpleMatch -Pattern $textoUnico, 'canario-uno', 'canario-dos' -List)
         Afirmar ($hallado.Count -eq 0) 'IT-728 P-3: el respaldo abierto no contiene el contenido de ninguna unión ni enlace plantado'
+        # El registro lo escribe powershell.exe 5.1 (ANSI): en pwsh 7 un acento se lee distinto, por eso los patrones usan . en lugar de la vocal acentuada.
         $logResp = Get-Content -LiteralPath (Join-Path $Carpeta 'registro\respaldo.log') -Raw
-        Afirmar ($logResp -match "omitió el enlace 'x\\trampa'") 'IT-728 P-3/A-3: el registro anota la omisión con la ruta relativa'
-        if ($simb) { Afirmar ($logResp -match "omitió el enlace 'x\\enlace\.txt'") 'IT-728 P-3: el registro anota el enlace simbólico de archivo omitido' }
+        Afirmar ($logResp -match "omiti.{1,2} el enlace 'x\\trampa'") 'IT-728 P-3/A-3: el registro anota la omisión con la ruta relativa'
+        if ($simb) { Afirmar ($logResp -match "omiti.{1,2} el enlace 'x\\enlace\.txt'") 'IT-728 P-3: el registro anota el enlace simbólico de archivo omitido' }
         Afirmar ($logResp -notmatch [regex]::Escape($textoUnico)) 'IT-728 P-3: el registro no trae el contenido omitido'
         Afirmar ((Test-Path -LiteralPath (Join-Path $abierto 'contenido\archivos\adjuntos\factura.bin')) -or @(Get-ChildItem -LiteralPath $abierto -Recurse -File -Filter 'factura.bin').Count -eq 1) 'IT-728: los archivos normales de archivos\ sí van en el respaldo'
-        Afirmar (@(Get-ChildItem -LiteralPath $Carpeta -Directory -Force -Filter 'respaldo-tmp-*').Count -eq 0 -and @(Get-ChildItem -LiteralPath $datosC -Directory -Force -Filter 'respaldo-*').Count -eq 0) 'IT-728: no quedan carpetas temporales del respaldo ni en la raíz ni en datos'
+        Afirmar (@(Get-ChildItem -LiteralPath $Carpeta -Directory -Force -Filter 'respaldo-tmp-*').Count -eq 0 -and @(Get-ChildItem -LiteralPath $datosC -Directory -Force -Filter 'respaldo-*' | Where-Object { $_.Name -ne 'respaldo-x' }).Count -eq 0) 'IT-728: no quedan carpetas temporales del respaldo ni en la raíz ni en datos (salvo respaldo-x, el resto sin ACL de confianza que plantó la prueba y que el respaldo no debe tocar)'
         # P-7: la temporal vive fuera de datos y nace ya sin LocalService ni herencia.
         $fuente = [IO.File]::ReadAllText((Join-Path $Carpeta 'respaldo.ps1'))
         Afirmar (($fuente -match 'Nueva-CarpetaProtegida \$temporal') -and ($fuente -match 'respaldo-tmp-') -and ($fuente -notmatch 'datos\\respaldo-')) 'IT-728 P-7: respaldo.ps1 crea la temporal en la raíz de la instalación con la ACL en la creación, no en datos'
