@@ -140,8 +140,8 @@ fi
 # IT-731 (B4): el paquete se copia UNA vez a una carpeta 700 de root; la huella se calcula y todo lo demás se lee de esa copia, no del original
 # (que puede estar en un volumen ajeno o cambiar durante los más de 30 minutos que puede tardar una actualización con respaldo).
 PAQUETE_ORIGEN="$PAQUETE"
-COPIA_PAQUETE="$(mktemp -d)"; chmod 700 "$COPIA_PAQUETE"
-trap 'rm -rf "$COPIA_PAQUETE"' EXIT
+COPIA_PAQUETE="$(mktemp -d /var/tmp/plataforma-paquete.XXXXXX)"; chmod 700 "$COPIA_PAQUETE"   # disco, no tmpfs; root, 700
+trap 'rm -rf "$COPIA_PAQUETE"' EXIT; trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
 cp -a "$PAQUETE_ORIGEN/." "$COPIA_PAQUETE/" || niega "No se pudo copiar el paquete a una carpeta temporal."
 PAQUETE="$COPIA_PAQUETE"
 VERSION="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"; HUELLA="$(tr -d '[:space:]' < "$PAQUETE/HUELLA")"

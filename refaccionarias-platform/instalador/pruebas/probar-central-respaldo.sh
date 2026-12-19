@@ -102,6 +102,8 @@ if [ "$(uname -s)" = Linux ] && command -v openssl > /dev/null; then
   # R-C2b: un archivo que el manifiesto no declara se rechaza; también si falta uno declarado.
   armar_respaldo sobrante '' 'printf x > sobrante.txt'; abrir sobrante
   { [ "$RC" -ne 0 ] && grep -q 'no declara' "$M/err.txt"; } || { cat "$M/err.txt" >&2; falla "R-C2b: un archivo fuera del manifiesto debía rechazarse (salió $RC)"; }
+  armar_respaldo barra '' 'printf x > "a\\b.txt"'; abrir barra
+  { [ "$RC" -ne 0 ] && grep -q 'barra invertida' "$M/err.txt"; } || { cat "$M/err.txt" >&2; falla "R-C2d: un nombre con barra invertida debía rechazarse con su mensaje (salió $RC)"; }
   pasa "R-C2b un archivo fuera del manifiesto se rechaza"
   # R-C2c: un archivo con modo 4777 en el tar se extrae sin setuid ni escritura de otros (--no-same-permissions). Mismo manifiesto: el contenido es válido.
   armar_respaldo modo 'chmod 4777 a.txt' ''

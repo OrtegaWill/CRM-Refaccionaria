@@ -191,7 +191,7 @@ REDIR="$(curl -s --max-time 15 --resolve "$DOM:80:127.0.0.1" -D - -o /dev/null "
 # Caddy: "redir ... permanent" responde 301 (redirección permanente); se acepta también 308.
 { grep -qE '^HTTP/[0-9.]+ (301|308)' <<< "$REDIR" && grep -qi "^location: https://$DOM/x" <<< "$REDIR"; } || falla "CA-1: el 80 debía redirigir de forma permanente a https. Respuesta real: $REDIR"
 # A-B4a: el instalador no deja copias del paquete en /tmp (la copia es de /tmp/tmp.XXXX y lleva instalar.sh).
-[ -z "$(find /tmp -mindepth 2 -maxdepth 2 -name instalar.sh -path '/tmp/tmp.*' -print -quit 2> /dev/null)" ] || falla "A-B4a: quedó una copia del paquete en /tmp tras instalar"
+[ -z "$(find /var/tmp -mindepth 2 -maxdepth 2 -name instalar.sh -path '/var/tmp/plataforma-paquete.*' -print -quit 2> /dev/null)" ] || falla "A-B4a: quedó una copia del paquete en /var/tmp tras instalar"
 pasa "CA-1 instalación nueva: 4, salud 200 modo=central, portal, 404 de /api/x, HSTS y redirección"
 
 SEC="$C/secretos"; ENT="$C/configuracion/servidor.env"

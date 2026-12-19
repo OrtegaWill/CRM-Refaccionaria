@@ -59,7 +59,8 @@ act_preparar_mysql() {
 # IT-731 (B2): la huella del paquete solo cubre archivos regulares; un enlace, un FIFO o un dispositivo se copiaría sin que la huella lo notara.
 # Se acepta solo lo que la huella cubre: archivos regulares y carpetas.
 act_rechazar_especiales() {  # carpeta
-  [ -z "$(find "$1" ! -type f ! -type d -print -quit 2> /dev/null)" ]
+  local r; r="$(find "$1" ! -type f ! -type d -print -quit)" || return 1   # si find falla, se rechaza (falla cerrada)
+  [ -z "$r" ]
 }
 # IT-731 (B3): el respaldo previo de la marca es SIEMPRE <respaldos>/<fecha>-<hora>-v<versión>.sql.gz: sin otra ruta, sin carpetas ni "..".
 act_respaldo_valido() {  # ruta
