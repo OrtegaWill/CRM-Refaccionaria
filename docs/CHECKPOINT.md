@@ -1617,3 +1617,12 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Medición 02:27: carga 3.4, memoria libre 60 %, swap 7.3/8.2 GB. `backend` programado sigue con el rojo de 12-18 15:01 (corregido por IT-729; confirmar en la próxima corrida).
 - Pendiente de documentar: LEEME del instalador con los tres puntos de IT-728 (carpeta temporal del respaldo, enlaces omitidos, IN-4).
 - Órdenes vigentes: sin asignaciones desde las 2:59; pausa a las 3:59 (crons de la sesión).
+
+## 2026-12-19 03:00 · Cierre nocturno (orden de Ortega: sin asignaciones nuevas)
+- **Agentes en curso:** ninguno ejecutándose; el programador de IT-733 terminó y entregó. No hay revisor ni planificador activos.
+- **PR abiertos:** 566 (IT-733, `nueva-epoca` y `DetenerAsync` conservan la retención de línea base; corrección de fronteras subida en 8dc093185; CI de backend, instalador y central en curso; Windows aún no corrió, el PR está listo). Para fusionar: Linux y Windows en verde, `ver-pr.sh 566` con línea `LISTO PR 566` y verificar MERGED; si cae el job `instalador-central` con «puerto 443 ocupado» o `digest-mismatch`, es infraestructura: reintentar con `gh run rerun <run> --failed`.
+- **Fusionadas esta noche:** IT-725, IT-726, IT-729, IT-727a, IT-728, IT-731, IT-727b. Worktrees viejos sin uso: IT-720, IT-721, IT-724 (retirar cuando se confirme que sus ramas están fusionadas o descartadas).
+- **Reserva de fichas (no lanzar hasta nueva orden):** IT-730 (demo en Mac; pesada, 10 min con Docker), IT-732 (impuestos en la importación; bloqueada hasta que Ortega apruebe `docs/propuestas/enmienda-spec-cat-importacion-impuestos.md`), documentar en `instalador/LEEME.md` los tres puntos de IT-728.
+- **Esperan decisión de Ortega:** enmienda de impuestos (IT-732), IT-727c (D-1…D-5), enmienda DEC-292 (IT-722/723), DEC-277 (Windows «por cuenta» y laboratorio de fase 0), instalación del central en producción (VPS, DNS, custodia de la clave de firma, destino remoto del respaldo), seed de «motivos», hora de reanudación automática tras la pausa.
+- **Medición 02:58:** carga 1.6, swap 7.6/8.2 GB (alto), memoria libre ≈58 %.
+- **Siguiente paso exacto al reanudar:** vigilar/fusionar PR 566 (+ `git worktree remove /Users/won/wt/IT-733`), confirmar la corrida programada `backend` (debía volver a verde con IT-729), registrar la fusión, y esperar la orden de Ortega antes de lanzar IT-730 o cualquier ficha nueva.
