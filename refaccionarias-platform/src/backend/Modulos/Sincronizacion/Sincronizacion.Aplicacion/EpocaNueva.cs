@@ -11,7 +11,7 @@ public sealed record ResultadoDeEpocaNueva(bool SinEnlace, bool EpocaNoMayor, in
 /// cargar la base, sin red. En UNA transacción: bloquea el enlace vigente y el contador de la bandeja, sube la época de los dos a la misma (por
 /// omisión la mayor de las dos más uno; con <c>--epoca</c>, esa, que debe ser mayor: restaurar dos veces el mismo respaldo repetiría la época, D3),
 /// pasa los eventos <c>pendiente</c> a la época nueva renumerados desde 1 en el mismo orden (D2), deja <c>recibido_hasta</c>, <c>aplicado_hasta</c> y
-/// <c>purgable_hasta</c> en cero, quita <c>envio_detenido</c> y la espera, y deja bitácora. Sin enlace no hace nada.
+/// <c>purgable_hasta</c> en cero, quita <c>envio_detenido</c> y la espera (salvo la retención <c>linea_base_pendiente</c> de IT-727b, que se conserva: IT-733), y deja bitácora. Sin enlace no hace nada.
 /// </summary>
 public sealed class AbrirEpocaNueva(IConexionOperacion operacion, IReloj reloj)
 {
@@ -54,9 +54,9 @@ public sealed class AbrirEpocaNueva(IConexionOperacion operacion, IReloj reloj)
                     "UPDATE syn_bandeja_contador SET epoca = @nueva, ultima_secuencia = @n WHERE sucursal_id = @s",
                     ct, ("@nueva", nueva), ("@n", renumerados), ("@s", enlace.Sucursal));
                 _ = await sql.EjecutarAsync(
-                    "UPDATE syn_enlace SET epoca = @nueva, recibido_hasta = 0, aplicado_hasta = 0, purgable_hasta = 0, envio_detenido = NULL, fallos_seguidos = 0, "
+                    "UPDATE syn_enlace SET epoca = @nueva, recibido_hasta = 0, aplicado_hasta = 0, purgable_hasta = 0, envio_detenido = CASE WHEN envio_detenido = @retencion THEN envio_detenido ELSE NULL END, fallos_seguidos = 0, "
                     + "reintentar_en = NULL, version = version + 1, actualizado_en = @ahora WHERE id = @id",
-                    ct, ("@nueva", nueva), ("@ahora", ahora), ("@id", enlace.Id));
+                    ct, ("@nueva", nueva), ("@ahora", ahora), ("@id", enlace.Id), ("@retencion", MotivosDeEnvioDetenido.LineaBasePendiente));
                 await EscritorDeBitacora.EscribirAsync(
                     operacion, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, AccionDeBitacora,
                     EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["epoca"] = anterior, ["ultimaSecuencia"] = contador.Ultima }),

@@ -47,6 +47,11 @@ public sealed class EstadoDelEnvio
     private string? _token;
     private DateTimeOffset _venceEn;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid, string), bool> _anotados = new();
+
+    /// <summary>IT-733: verdadero solo la primera vez por (enlace, motivo) desde que arrancó el proceso: evita una fila de bitácora por latido bajo la retención.</summary>
+    public bool AnotarPrimeraVez(Guid enlaceId, string motivo) => _anotados.TryAdd((enlaceId, motivo), true);
+
     /// <summary>Tope de eventos reducido por un 413; nulo, el de las opciones.</summary>
     public int? TopeReducido { get; set; }
 
@@ -212,9 +217,44 @@ public sealed class LlamadasDelEnlace(
         return true;
     }
 
-    /// <summary>Detiene el envío hasta que una persona decida, con renglón de bitácora (alerta, SC-034 T-d).</summary>
-    internal Task DetenerAsync(EnlaceVigente enlace, string motivo, CancellationToken cancelacion) =>
-        ActualizarAsync(enlace, "envio_detenido = @valor", ("@valor", motivo), cancelacion, bitacora: "envio_detenido_" + motivo, deLaEpoca: true);
+    /// <summary>
+    /// Detiene el envío hasta que una persona decida, con renglón de bitácora (alerta, SC-034 T-d). IT-733 (DEC-265): no pisa la retención
+    /// <c>linea_base_pendiente</c>; el otro motivo queda solo en bitácora y el envío sigue retenido por la línea base.
+    /// </summary>
+    internal async Task DetenerAsync(EnlaceVigente enlace, string motivo, CancellationToken cancelacion)
+    {
+        var accion = "envio_detenido_" + motivo;
+        var retenido = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                var retiene = await sql.ContarAsync(
+                    "SELECT COUNT(*) FROM syn_enlace WHERE id = @id AND epoca = @e AND envio_detenido = @r", ct,
+                    ("@id", enlace.Id), ("@e", enlace.Epoca), ("@r", MotivosDeEnvioDetenido.LineaBasePendiente)) > 0;
+                if (retiene)
+                {
+                    // La fila no se toca (sin cambio de actualizado_en) y el motivo ajeno se anota UNA vez por motivo y por arranque del proceso (memoria de EstadoDelEnvio), no en cada latido.
+                    var anotado = !estado.AnotarPrimeraVez(enlace.Id, motivo);
+                    if (!anotado)
+                    {
+                        await EscritorDeBitacora.EscribirAsync(
+                            operacion, Bitacora, enlace.Id, accion, null, EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["valor"] = motivo }),
+                            null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
+                    }
+                }
+
+                return Resultado.Correcto(retiene);
+            },
+            cancelacion);
+        if (retenido.Valor)
+        {
+            return;
+        }
+
+        await ActualizarAsync(
+            enlace, "envio_detenido = CASE WHEN envio_detenido = '" + MotivosDeEnvioDetenido.LineaBasePendiente + "' THEN envio_detenido ELSE @valor END",
+            ("@valor", motivo), cancelacion, bitacora: accion, deLaEpoca: true);
+    }
 
     /// <summary>Falla de red o del central: espera creciente con tope y azar (§8.1 punto 4), o la que pidió el central con <c>Retry-After</c>.</summary>
     internal Task FallaAsync(EnlaceVigente enlace, TimeSpan? reintentarTras, CancellationToken cancelacion)
