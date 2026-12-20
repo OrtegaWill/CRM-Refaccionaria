@@ -243,8 +243,8 @@ fi
 pasa "CA-3 solo 127.0.0.1 para MySQL y Kestrel, Caddy en 80 y 443, ufw y SSH intactos"
 
 # ---------------------------------------------------------------- IT-735: endurecimiento de las tres unidades
-# Puntaje máximo de «systemd-analyze security» (menor = más cerrado). VACÍO = modo informativo: solo imprime lo que mide la VM. Se fija tras la primera medición de la CI.
-EXPOSICION_MAX_CENTRAL=""
+# Puntaje máximo de «systemd-analyze security» (menor = más cerrado) para las tres unidades; EXPOSED empieza en 7.0. Medido en la CI (22.04 y 26.04): servicio 1.8, Caddy 4.9, MySQL 6.8.
+EXPOSICION_MAX_CENTRAL="7.0"
 dropin="/etc/systemd/system/$SV-caddy.service.d/endurecimiento.conf"; dropin_my="/etc/systemd/system/$SV-mysql.service.d/endurecimiento.conf"
 for d in "$dropin" "$dropin_my"; do
   [ -f "$d" ] && [ "$(stat -c '%a %U:%G' "$d")" = "644 root:root" ] || falla "IT-735: falta el drop-in $d o no es 644 de root"
@@ -301,12 +301,13 @@ for u in "$SV.service" "$SV-caddy.service" "$SV-mysql.service"; do
   systemd-analyze security --no-pager "$u" > "$T/seg-$u.txt" 2>&1 || true
   echo "MEDICION IT-735 $(grep -o 'Overall exposure level for .*' "$T/seg-$u.txt" | tail -1)"
 done
-PUNTAJE="$(sed -n 's/.*Overall exposure level for [^:]*: \([0-9][0-9.]*\).*/\1/p' "$T/seg-$SV.service.txt" | tail -1)"
-[ -n "$PUNTAJE" ] || { cat "$T/seg-$SV.service.txt" >&2; falla "A-2: systemd-analyze security no dio un puntaje para $SV.service"; }
-if [ -n "$EXPOSICION_MAX_CENTRAL" ]; then
-  awk -v p="$PUNTAJE" -v m="$EXPOSICION_MAX_CENTRAL" 'BEGIN{exit !(p+0 <= m+0)}' || falla "A-2: la exposición de $SV.service es $PUNTAJE y el máximo es $EXPOSICION_MAX_CENTRAL"
-fi
-pasa "IT-735 las tres unidades con ProtectSystem=strict, escrituras solo donde deben (nsenter), MySQL nuevo arrancó sin red y volvió a 127.0.0.1; exposición del servicio $PUNTAJE"
+for u in "$SV.service" "$SV-caddy.service" "$SV-mysql.service"; do
+  PUNTAJE="$(sed -n 's/.*Overall exposure level for [^:]*: \([0-9][0-9.]*\).*/\1/p' "$T/seg-$u.txt" | tail -1)"
+  [ -n "$PUNTAJE" ] || { cat "$T/seg-$u.txt" >&2; falla "A-2: systemd-analyze security no dio un puntaje para $u"; }
+  awk -v p="$PUNTAJE" -v m="$EXPOSICION_MAX_CENTRAL" 'BEGIN{exit !(p+0 <= m+0)}' || falla "A-2: la exposición de $u es $PUNTAJE y el máximo es $EXPOSICION_MAX_CENTRAL"
+  [ "$u" != "$SV.service" ] || PUNTAJE_SERVICIO="$PUNTAJE"
+done
+pasa "IT-735 las tres unidades con ProtectSystem=strict, escrituras solo donde deben (nsenter), MySQL nuevo arrancó sin red y volvió a 127.0.0.1; exposición del servicio $PUNTAJE_SERVICIO (máximo $EXPOSICION_MAX_CENTRAL en las tres)"
 
 # ---------------------------------------------------------------- CA-4
 CLAVE="$SEC/firma/firma-versiones.pem"
