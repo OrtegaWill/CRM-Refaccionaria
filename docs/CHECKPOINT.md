@@ -1639,3 +1639,10 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Flujo programado `backend` en verde desde 12-19 14:13 (corregido por IT-729).
 - Sin PR abiertos ni agentes en ejecución. Pausa de Ortega vigente: no se lanza IT-730, IT-732 ni nada nuevo hasta su orden. Pendiente de documentar en `instalador/LEEME.md` los tres puntos de IT-728.
 - Carga de la Mac alta (36) por procesos del sistema ajenos (contactsd, Phone), no del trabajo del proyecto.
+
+## 2026-12-20 16:00 — cierre de la tarde (orden de Ortega: no asignar ni lanzar; a las 16:30 se pausa todo)
+- Fusionados hoy: PR 561, 562, 563, 564, 565, 566, 567, 569, 568 (IT-730 parcial; sigue sin ejecutarse A-3/A-4, la regeneración completa de la demo en Mac con Docker).
+- Abierto: PR 570 (IT-735, endurecimiento systemd del central; rama `iter/IT-735-endurecimiento-systemd`, commit 08bb136a2). Linux verde completo (8 jobs del central incluido el caso 4 de actualizar, que fue intermitente y se arregló con `reset-failed` y la verificación del respaldo); Windows corriendo. EXPOSICION_MAX_CENTRAL=7.0 fijado (servicio 1.8, Caddy 4.9, MySQL 6.8).
+- Agentes en curso: ninguno activo aparte del programador-1 (a38dacc627ae7a6f7), que ya entregó. No se lanza relevo.
+- Siguiente paso exacto: fusionar el PR 570 solo con `LISTO PR 570` de `docs/herramientas/ver-pr.sh` y verificar MERGED; quitar su worktree; después, A-3/A-4 de IT-730 si la carga lo permite, y las decisiones de Ortega pendientes (IT-732, IT-727c D-1..D-5, DEC-277, DEC-292).
+- No repetir: no regenerar el instalador; no relajar el caso 4 de `probar-central-actualizar.sh`.
