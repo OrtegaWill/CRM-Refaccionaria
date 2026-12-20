@@ -1650,3 +1650,11 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 ## 2026-12-20 16:12 — PR 570 (IT-735) fusionado
 - PR 570 fusionado con Linux y Windows en verde, verificado MERGED; worktree retirado. Ya no hay PR abiertos ni agentes en curso.
 - Siguiente paso exacto: esperar la orden de Ortega para reanudar; al reanudar, A-3/A-4 de IT-730 (demo en Mac con Docker) si carga y swap lo permiten, y las decisiones pendientes de Ortega (IT-732, IT-727c, DEC-277, DEC-292).
+
+## 2026-12-20 16:30 — PAUSA TOTAL (orden de Ortega); nada se lanza hasta que Ortega indique cuándo reanudar
+- Agentes pausados: ninguno activo. Los que trabajaron hoy (programador-1 de IT-735, el de IT-734/IT-730/doc, revisores y planificadores) ya entregaron y cerraron; no hubo nada que pedir por SendMessage. Sin migraciones ni instalaciones en curso; sin procesos propios ni contenedores míos (solo `mysql-pruebas`, compartido, que no es mío).
+- PR abiertos: ninguno. `main` en 91458a5e1 con IT-735 (PR 570), IT-730 parcial (568) e IT-734 (569) fusionados; flujos programados `backend`, `recorridos` y `volumen` en verde (12-20).
+- Worktrees: sin trabajo a medias; sobran de rondas anteriores los de `/Users/won/wt/IT-6xx/7xx` y tres de `.claude/worktrees/agent-*` (IT-734, IT-730, doc); retirarlos al reanudar, tras confirmar que sus ramas están fusionadas.
+- Carga a las 16:27: load 2.4, swap 6.9/8.2 GB (1.3 GB libres).
+- Siguiente paso exacto al reanudar: (1) leer la cola y medir; (2) A-3/A-4 de IT-730 (regenerar la demo en Mac con Docker, ~10 min) solo con load ≤6 y swap holgado; (3) retirar worktrees viejos; (4) plantear a Ortega lo pendiente: enmienda IT-732 (impuestos en importación), IT-727c D-1..D-5, DEC-277, DEC-292 y el destino de la VPS del central después del 2026-12-28.
+- No repetir: no regenerar el instalador (paquetes 2026.12.17.2 son los que Ortega usará); no relajar pruebas del central; las dudas hasta el 2026-12-26 se resuelven con la recomendación (DEC-265), salvo lo excluido.
