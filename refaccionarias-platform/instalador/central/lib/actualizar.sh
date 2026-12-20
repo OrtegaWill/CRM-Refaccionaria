@@ -70,6 +70,9 @@ act_respaldo_valido() {  # ruta
   [[ "$base" =~ ^[0-9]{8}-[0-9]{6}-v[0-9A-Za-z][0-9A-Za-z._+-]*\.sql\.gz$ ]] && [[ "$base" != *..* ]]
 }
 
+# IT-735: los drop-ins de endurecimiento de Caddy y MySQL; la actualización los reaplica y, si falla, los devuelve (o los quita si no existían).
+act_ruta_dropin() { printf '/etc/systemd/system/%s.d/endurecimiento.conf' "$1"; }
+
 # ---------------------------------------------------------------- archivos: primero todo lo nuevo a .nuevo, luego lo anterior a previa/ y al final lo nuevo
 act_mover_archivos() {
   local nuevo="$CARPETA/.nuevo" x n par rel org
@@ -91,11 +94,15 @@ act_mover_archivos() {
   # Copia de lo que la actualización reescribe: con ella se devuelven tal cual.
   for par in "configuracion/servidor.env=$ARCHIVO_ENTORNO" "configuracion/parametros-instalacion.env=$PARAMETROS" "secretos/migrar.env=$SEC/migrar.env" \
              "comando.sh=$CARPETA/comando.sh" "proxy/Caddyfile=$CARPETA/proxy/Caddyfile" \
-             "unidades/$UNIDAD=/etc/systemd/system/$UNIDAD" "unidades/$UNIDAD_CADDY=/etc/systemd/system/$UNIDAD_CADDY"; do
+             "unidades/$UNIDAD=/etc/systemd/system/$UNIDAD" "unidades/$UNIDAD_CADDY=/etc/systemd/system/$UNIDAD_CADDY" \
+             "unidades/$UNIDAD_CADDY.d/endurecimiento.conf=$(act_ruta_dropin "$UNIDAD_CADDY")" "unidades/$UNIDAD_MYSQL.d/endurecimiento.conf=$(act_ruta_dropin "$UNIDAD_MYSQL")"; do
     rel="${par%%=*}"; org="${par#*=}"
     [ -f "$org" ] || continue
     mkdir -p "$PREVIA_DIR/copias/$(dirname "$rel")" && cp -p "$org" "$PREVIA_DIR/copias/$rel" || return 1
   done
+  # Drop-ins que todavía no existen (instalación anterior a IT-735): si la actualización falla, se quitan al volver atrás.
+  : > "$PREVIA_DIR/.dropins-nuevos"
+  for n in "$UNIDAD_CADDY" "$UNIDAD_MYSQL"; do [ -e "$(act_ruta_dropin "$n")" ] || printf '%s\n' "$n" >> "$PREVIA_DIR/.dropins-nuevos"; done
   : > "$PREVIA_DIR/.copias-listas"
   : > "$PREVIA_DIR/.nuevos"; for n in "${nuevos[@]}"; do printf '%s\n' "$n" >> "$PREVIA_DIR/.nuevos"; done
   : > "$PREVIA_DIR/.nombres.nueva"; for n in "${nombres[@]}"; do printf '%s\n' "$n" >> "$PREVIA_DIR/.nombres.nueva"; done
@@ -112,7 +119,7 @@ act_mover_archivos() {
 # Devuelve lo de previa/. Sirve también tras una copia cortada: lo que alcanzó a pasar a previa/ vuelve; lo que no, nunca se movió.
 act_restaurar_archivos() {
   local n f rel dest
-  ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0
+  ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0; ACT_MYSQL_CAMBIO=0
   rm -rf "${CARPETA:?}/.nuevo"
   if [ -f "$PREVIA_DIR/.nombres" ]; then
     while IFS= read -r n; do
@@ -130,15 +137,30 @@ act_restaurar_archivos() {
       case "$rel" in unidades/*) dest="/etc/systemd/system/${rel#unidades/}";; *) dest="$CARPETA/$rel";; esac
       if ! cmp -s "$f" "$dest"; then
         if [ "$rel" = proxy/Caddyfile ]; then ACT_CADDYFILE_CAMBIO=1; fi
-        if [ "$rel" = "unidades/$UNIDAD_CADDY" ]; then ACT_UNIDAD_CADDY_CAMBIO=1; fi
+        if [ "$rel" = "unidades/$UNIDAD_CADDY" ] || [ "$rel" = "unidades/$UNIDAD_CADDY.d/endurecimiento.conf" ]; then ACT_UNIDAD_CADDY_CAMBIO=1; fi
+        if [ "$rel" = "unidades/$UNIDAD_MYSQL.d/endurecimiento.conf" ]; then ACT_MYSQL_CAMBIO=1; fi
       fi
-      cp -p "$f" "$dest.restaurando" && mv -f "$dest.restaurando" "$dest" || return 1
+      mkdir -p "$(dirname "$dest")" && cp -p "$f" "$dest.restaurando" && mv -f "$dest.restaurando" "$dest" || return 1
     done < <(find "$PREVIA_DIR/copias" -type f -print0)
+  fi
+  if [ -f "$PREVIA_DIR/.dropins-nuevos" ]; then
+    while IFS= read -r n; do
+      [ -n "$n" ] || continue
+      if [ -e "$(act_ruta_dropin "$n")" ]; then
+        rm -f "$(act_ruta_dropin "$n")" || return 1
+        if [ "$n" = "$UNIDAD_CADDY" ]; then ACT_UNIDAD_CADDY_CAMBIO=1; else ACT_MYSQL_CAMBIO=1; fi
+      fi
+    done < "$PREVIA_DIR/.dropins-nuevos"
   fi
   for n in servidor portal migraciones; do [ -e "$CARPETA/$n" ] || { echo "Falta $CARPETA/$n y no está en $PREVIA_DIR." >&2; return 1; }; done
 }
 act_recargar_caddy() {
   systemctl daemon-reload
+  # Sin el drop-in nuevo, MySQL vuelve a su estado anterior: debe estar arriba antes de cargar el respaldo previo.
+  if [ "$ACT_MYSQL_CAMBIO" = 1 ] && [ "$MYSQL_MODO" = instalar ]; then
+    systemctl restart "$UNIDAD_MYSQL" || aviso "MySQL no reinició sin el endurecimiento nuevo."
+    esperar_mysql "$CARPETA/mysql/bin/mysqladmin" 90 --defaults-extra-file="$MY_MIG" ping || aviso "MySQL no respondió sin el endurecimiento nuevo."
+  fi
   systemctl is-active --quiet "$UNIDAD_CADDY" || return 0
   if [ "$ACT_UNIDAD_CADDY_CAMBIO" = 1 ]; then systemctl restart "$UNIDAD_CADDY" || aviso "Caddy no reinició con su unidad anterior."
   elif [ "$ACT_CADDYFILE_CAMBIO" = 1 ]; then systemctl reload "$UNIDAD_CADDY" || aviso "Caddy no recargó su Caddyfile anterior."; fi
@@ -197,7 +219,7 @@ actualizar_central() {
   ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
   RESP="$CARPETA/respaldos"; MARCA="$CARPETA/actualizacion-en-curso"; PREVIA_DIR="$CARPETA/previa"
   ACT_HUELLA_PREVIA="$CARPETA/actualizacion-en-curso.huella"
-  RESPALDO=""; ACT_PREVIA_HUELLA=""; ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0
+  RESPALDO=""; ACT_PREVIA_HUELLA=""; ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0; ACT_MYSQL_CAMBIO=0
   # 1. La marca de una actualización cortada se mira antes que todo.
   if [ -f "$MARCA" ]; then
     if [ "$VERSION_INSTALADA" = "$(act_marca DESTINO)" ]; then
@@ -315,6 +337,8 @@ act_aplicar() {
   escribir_entorno
   escribir_comando
   escribir_unidad || true
+  # IT-735: con el servicio detenido, el endurecimiento de MySQL se reaplica y MySQL solo reinicia si cambió. Caddy lo reaplica instalar_caddy.
+  if [ "$MYSQL_MODO" = instalar ]; then endurecer_mysql "$MY_MIG" || true; fi
   info "Aplicando las migraciones (comando migrar)"
   "$CARPETA/comando.sh" migrar < /dev/null > "$TMP_MYSQL/migrar.txt" 2>&1 || { tail -15 "$TMP_MYSQL/migrar.txt" >&2; registrar "migrar falló"; exit 1; }
   registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"

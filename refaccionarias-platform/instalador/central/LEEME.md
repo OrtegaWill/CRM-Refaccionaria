@@ -106,6 +106,21 @@ sudo PLATAFORMA_CLAVE_RECUPERACION=<clave> ./restaurar.sh --respaldo <archivo> -
   No hay correo ni aviso en el portal.
 - Con ACME, Caddy renueva solo. Con un certificado por archivo, **tras cambiarlo hay que reiniciar la unidad de Caddy** (`systemctl restart <servicio>-caddy`): repetir la instalación copia el archivo pero no recarga Caddy.
 
+## Endurecimiento de las unidades (IT-735)
+
+Las tres unidades de larga vida corren con refuerzos de systemd. Se comprueba con `systemd-analyze security <servicio>.service` (también `-caddy` y `-mysql`); menor puntaje, más cerrado.
+
+| Unidad | Dónde está el refuerzo | Qué lleva | Dónde puede escribir |
+|---|---|---|---|
+| `<servicio>.service` | la propia plantilla `plantillas/plataforma-central.service` | `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `ProtectKernel{Tunables,Modules,Logs}`, `ProtectControlGroups`, `ProtectClock`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`, `RestrictNamespaces`, `RestrictSUIDSGID`, `LockPersonality`, `CapabilityBoundingSet=` vacío, `SystemCallFilter=@system-service` | solo su `/tmp` privado. **No lleva `ReadWritePaths`**: el servicio no escribe en la carpeta de instalación (es de root; `secretos/firma` solo se lee). Escucha en un puerto alto, sin capacidades |
+| `<servicio>-caddy.service` | drop-in `/etc/systemd/system/<servicio>-caddy.service.d/endurecimiento.conf` (`plantillas/endurecimiento-caddy.conf`) | `ProtectSystem=strict`, `ProtectHome`, `PrivateDevices`, `ProtectKernel{Tunables,Modules}`, `ProtectControlGroups`, `LockPersonality`, `RestrictSUIDSGID`, `CapabilityBoundingSet=CAP_NET_BIND_SERVICE` | `caddy-datos/` |
+| `<servicio>-mysql.service` | drop-in `.../<servicio>-mysql.service.d/endurecimiento.conf` (`plantillas/endurecimiento-mysql.conf`) | las mismas protecciones, sin filtro de llamadas ni de capacidades | `datos/mysql/` y `datos/mysql-error.log` |
+
+- Los drop-ins los escribe `instalar.sh` en cada corrida y la actualización; si cambian, reinicia solo esa unidad. Nunca se edita una unidad del sistema. Si una actualización falla, al volver atrás se devuelven los drop-ins anteriores (o se quitan si no existían).
+- **MySQL y la red:** el servidor del central y las cuentas de la aplicación se conectan por TCP local (`Server=127.0.0.1;Port=...`), así que MySQL **queda con `bind-address=127.0.0.1`**, no con `--skip-networking`. Solo en una instalación nueva arranca sin red (drop-in transitorio `arranque-nuevo.conf`, que se quita) hasta que la cuenta `root` tiene contraseña; el instalador comprueba `@@skip_networking=1` y el puerto sin escuchar, y lo anota en `registro/instalacion.log`.
+- Lo que la prueba (`probar-central-linux.sh`) comprueba en la VM: cada unidad con `ProtectSystem=strict`, dónde puede y no puede escribir (con `nsenter` sobre el proceso real), el arranque sin red de MySQL nuevo y el puntaje de `systemd-analyze security`.
+- Los drop-ins no los quita la desinstalación todavía: ver «Pendiente» en el reporte de IT-735.
+
 ## Riesgos conocidos
 
 - **R-2, llaves del portal en el respaldo:** el respaldo contiene la llave de cifrado del portal. Quien tenga el archivo **y** la clave de recuperación puede leer lo que el portal cifra.

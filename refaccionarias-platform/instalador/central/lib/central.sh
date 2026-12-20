@@ -148,6 +148,29 @@ secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
   chmod 600 "$SEC/$1"
   cat "$SEC/$1"
 }
+# IT-735: drop-in de una unidad (nunca se edita la unidad misma): escribir_dropin UNIDAD ARCHIVO CONTENIDO. Devuelve 0 si cambió (hay que recargar systemd).
+escribir_dropin() {
+  local d="/etc/systemd/system/$1.d"
+  [ ! -L "$d" ] || die "$d es un enlace simbólico. No se sigue."
+  mkdir -p "$d"; chown root:root "$d"; chmod 755 "$d"
+  escribir_si_cambia "$d/$2" 644 root:root "$3"
+}
+# IT-735: refuerzo de la unidad de MySQL del central. Devuelve 0 si algo cambió; reinicia MySQL solo en ese caso y solo si ya corría
+# (con la unidad parada, el cambio se toma al arrancar). Espera con mysqladmin ping, que responde aunque la cuenta no tenga permiso.
+endurecer_mysql() {  # CNF_PARA_ESPERAR
+  local c cambio=1
+  c="$(llenar "$PAQUETE/plantillas/endurecimiento-mysql.conf" "DATOS=$CARPETA/datos/mysql" "REGISTRO=$CARPETA/datos/mysql-error.log")"
+  escribir_dropin "$UNIDAD_MYSQL" endurecimiento.conf "$c" && cambio=0
+  # Un arranque sin red que quedó de una instalación cortada no puede sobrevivir: la cuenta de operar necesita el puerto.
+  if [ -e "/etc/systemd/system/$UNIDAD_MYSQL.d/arranque-nuevo.conf" ]; then rm -f "/etc/systemd/system/$UNIDAD_MYSQL.d/arranque-nuevo.conf"; cambio=0; fi
+  [ "$cambio" = 1 ] || systemctl daemon-reload
+  if [ "$cambio" = 0 ] && systemctl is-active --quiet "$UNIDAD_MYSQL"; then
+    info "Se reinicia MySQL para aplicar su endurecimiento."
+    systemctl restart "$UNIDAD_MYSQL" || { tail -20 "$CARPETA/datos/mysql-error.log" >&2 || true; die "MySQL no arrancó con su endurecimiento."; }
+    esperar_mysql "$CARPETA/mysql/bin/mysqladmin" 90 --defaults-extra-file="$1" ping || { tail -20 "$CARPETA/datos/mysql-error.log" >&2 || true; die "MySQL no respondió tras aplicar su endurecimiento."; }
+  fi
+  return "$cambio"
+}
 esperar_mysql() {  # comando de prueba, segundos
   local i; for i in $(seq 1 "$2"); do "${@:1:1}" "${@:3}" > /dev/null 2>&1 && return 0; sleep 1; done; return 1
 }
@@ -216,17 +239,36 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target"
   escribir_si_cambia "/etc/systemd/system/$UNIDAD_MYSQL" 644 root:root "$unidad" && systemctl daemon-reload
-  systemctl enable "$UNIDAD_MYSQL" > /dev/null 2>&1
-  systemctl is-active --quiet "$UNIDAD_MYSQL" || systemctl start "$UNIDAD_MYSQL"
   CLIENTE_MYSQL="$mdir/bin/mysql"; DUMP_MYSQL="$mdir/bin/mysqldump"
+  # IT-735: en una base nueva, mysqld arranca SIN red (socket Unix) hasta que root tiene contraseña: con --initialize-insecure la cuenta root no la tiene
+  # y el puerto 3306 la dejaría a quien pueda conectarse a 127.0.0.1. Después se quita ese arranque y el servicio queda con bind-address=127.0.0.1,
+  # porque el servidor del central y las cuentas de la aplicación se conectan por TCP local (Server=127.0.0.1;Port=...): no puede quedar --skip-networking.
+  if [ "$nuevo" = 1 ]; then
+    escribir_dropin "$UNIDAD_MYSQL" arranque-nuevo.conf "[Service]
+ExecStart=
+ExecStart=$mdir/bin/mysqld --defaults-file=$mdir/my.cnf --skip-networking" || true
+    escribir_dropin "$UNIDAD_MYSQL" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-mysql.conf" "DATOS=$ddir" "REGISTRO=$err")" || true
+    systemctl daemon-reload
+  fi
+  systemctl enable "$UNIDAD_MYSQL" > /dev/null 2>&1
+  if [ "$nuevo" = 0 ]; then endurecer_mysql "$MY_MIG" || true; fi
+  systemctl is-active --quiet "$UNIDAD_MYSQL" || systemctl start "$UNIDAD_MYSQL"
   # La contraseña de root va en un archivo, nunca como argumento (se vería en la lista de procesos).
   ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$TMP_MYSQL/root-socket.cnf" )
   esperar_mysql "$mdir/bin/mysqladmin" 90 --socket="$sock" -uroot ping || esperar_mysql "$mdir/bin/mysqladmin" 5 --defaults-extra-file="$TMP_MYSQL/root-socket.cnf" ping \
     || { tail -20 "$err" >&2; die "MySQL no arrancó."; }
   if [ "$nuevo" = 1 ]; then
+    [ "$("$CLIENTE_MYSQL" --socket="$sock" -uroot -N -e 'SELECT @@skip_networking' 2> /dev/null)" = 1 ] && ! puerto_escucha "$MYSQL_PUERTO" \
+      || die "IT-735: MySQL nuevo debe arrancar sin red (--skip-networking) hasta proteger la cuenta root, y no lo hizo."
+    registrar "MySQL nuevo: arrancó con skip-networking (sin puerto $MYSQL_PUERTO) hasta proteger la cuenta root"
     "$CLIENTE_MYSQL" --socket="$sock" -uroot <<< "ALTER USER 'root'@'localhost' IDENTIFIED BY '$clave_root';" || die "No se pudo proteger la cuenta administradora de MySQL."
     rm -f "$pendiente" || die "No se pudo quitar la marca $pendiente."
     sync "$CARPETA/datos" 2> /dev/null || true
+    # Root ya tiene contraseña: se quita el arranque sin red y MySQL vuelve a escuchar solo en 127.0.0.1.
+    rm -f "/etc/systemd/system/$UNIDAD_MYSQL.d/arranque-nuevo.conf"; systemctl daemon-reload
+    systemctl restart "$UNIDAD_MYSQL" || { tail -20 "$err" >&2; die "MySQL no reinició con red local."; }
+    esperar_mysql "$mdir/bin/mysqladmin" 90 --defaults-extra-file="$TMP_MYSQL/root-socket.cnf" ping || { tail -20 "$err" >&2; die "MySQL no respondió con red local."; }
+    puerto_escucha "$MYSQL_PUERTO" || die "MySQL no escucha en el puerto $MYSQL_PUERTO tras quitar el arranque sin red."
   fi
   ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$MY_ADMIN" )
 }
@@ -371,6 +413,8 @@ LimitNOFILE=65535
 [Install]
 WantedBy=multi-user.target"
   if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=2; fi
+  # IT-735: refuerzo de Caddy como drop-in (la unidad se escribe arriba; el endurecimiento va aparte y se reaplica en cada corrida).
+  if escribir_dropin "$UNIDAD_CADDY" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-caddy.conf" "ESTADO=$CARPETA/caddy-datos")"; then systemctl daemon-reload; cambio=2; fi
   systemctl enable "$UNIDAD_CADDY" > /dev/null 2>&1
   if ! systemctl is-active --quiet "$UNIDAD_CADDY"; then systemctl start "$UNIDAD_CADDY"
   elif [ "$cambio" = 2 ]; then systemctl restart "$UNIDAD_CADDY"

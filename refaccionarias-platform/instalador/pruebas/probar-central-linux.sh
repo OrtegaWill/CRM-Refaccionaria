@@ -48,6 +48,17 @@ l_hu="$(grep -n 'calcular_huella "\$PAQUETE")" = "\$HUELLA"' "$INS" | head -1 | 
 [ "$(grep -c 'PAQUETE_ORIGEN' "$INS")" -eq 2 ] || falla "A-B4a: después de copiar, instalar.sh no debe volver a leer el paquete original (PAQUETE_ORIGEN solo en la asignación y la copia)"
 grep -q "chmod 700 \"\$COPIA_PAQUETE\"" "$INS" || falla "A-B4a: la copia del paquete debe ser 700"
 pasa "A-B4a (estático) la huella y todo lo demás se leen de la copia 700 del paquete"
+# IT-735 (estático, corre en cualquier sistema): lo que debe llevar cada refuerzo. Una mutación que quite una línea muere aquí y, en la VM, en las pruebas de IT-735 de abajo.
+PL="$INST/central/plantillas"
+for k in ProtectSystem=strict ProtectHome=true PrivateDevices=true ProtectKernelTunables=true ProtectKernelModules=true ProtectControlGroups=true RestrictSUIDSGID=true LockPersonality=true; do
+  for f in plataforma-central.service endurecimiento-caddy.conf endurecimiento-mysql.conf; do grep -qx "$k" "$PL/$f" || falla "IT-735: $f debe llevar $k"; done
+done
+for k in RestrictAddressFamilies='AF_UNIX AF_INET AF_INET6' CapabilityBoundingSet= SystemCallFilter=@system-service; do grep -qxF -- "$k" "$PL/plataforma-central.service" || falla "IT-735: plataforma-central.service debe llevar $k"; done
+grep -qx 'CapabilityBoundingSet=CAP_NET_BIND_SERVICE' "$PL/endurecimiento-caddy.conf" && grep -qx 'ReadWritePaths=@ESTADO@' "$PL/endurecimiento-caddy.conf" || falla "IT-735: Caddy debe conservar CAP_NET_BIND_SERVICE y escribir solo su estado"
+grep -qx 'ReadWritePaths=@DATOS@' "$PL/endurecimiento-mysql.conf" && grep -qx 'ReadWritePaths=@REGISTRO@' "$PL/endurecimiento-mysql.conf" || falla "IT-735: MySQL debe escribir solo su carpeta de datos y su registro"
+! grep -q '^ReadWritePaths=' "$PL/plataforma-central.service" || falla "IT-735: el servicio no escribe en la carpeta de instalación: no debe llevar ReadWritePaths (si algún día escribe, se pone la ruta exacta y se cambia esta prueba)"
+grep -q 'escribir_dropin "\$UNIDAD_CADDY" endurecimiento.conf' "$INST/central/lib/central.sh" && grep -q -- '--skip-networking' "$INST/central/lib/central.sh" || falla "IT-735: central.sh debe aplicar el drop-in de Caddy y arrancar MySQL nuevo con --skip-networking"
+pasa "IT-735 (estático) las tres plantillas llevan los refuerzos de la ficha y Caddy conserva CAP_NET_BIND_SERVICE"
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$T/p256.pem" 2> /dev/null
 openssl pkey -in "$T/p256.pem" -pubout -out "$T/publica.pem" 2> /dev/null
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$T/rsa.pem" 2> /dev/null
@@ -139,7 +150,8 @@ suma() { ( cd "$1" && find . \( -path ./datos -o -path ./registro -o -path ./des
 desmontar() {
   set +e
   systemctl disable --now "$SV-caddy.service" "$SV.service" "$SV-mysql.service" > /dev/null 2>&1
-  rm -f "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "/etc/systemd/system/$SV-mysql.service"; systemctl daemon-reload
+  rm -f "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "/etc/systemd/system/$SV-mysql.service"
+  rm -rf "/etc/systemd/system/$SV-caddy.service.d" "/etc/systemd/system/$SV-mysql.service.d"; systemctl daemon-reload
   if [ -f "$C/configuracion/cortafuegos.abierto" ]; then
     while read -r gestor puerto _; do [ "$gestor" = ufw ] && ufw delete allow "$puerto/tcp" > /dev/null 2>&1; done < "$C/configuracion/cortafuegos.abierto"
   fi
@@ -229,6 +241,62 @@ if grep -q '^Status: active' <<< "$UFW"; then
 fi
 [ "$( { cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/* 2> /dev/null || true; } | sha256sum)" = "$SSH_ANTES" ] || falla "CA-3: sshd_config cambió"
 pasa "CA-3 solo 127.0.0.1 para MySQL y Kestrel, Caddy en 80 y 443, ufw y SSH intactos"
+
+# ---------------------------------------------------------------- IT-735: endurecimiento de las tres unidades
+# Puntaje máximo de «systemd-analyze security» (menor = más cerrado). VACÍO = modo informativo: solo imprime lo que mide la VM. Se fija tras la primera medición de la CI.
+EXPOSICION_MAX_CENTRAL=""
+dropin="/etc/systemd/system/$SV-caddy.service.d/endurecimiento.conf"; dropin_my="/etc/systemd/system/$SV-mysql.service.d/endurecimiento.conf"
+for d in "$dropin" "$dropin_my"; do
+  [ -f "$d" ] && [ "$(stat -c '%a %U:%G' "$d")" = "644 root:root" ] || falla "IT-735: falta el drop-in $d o no es 644 de root"
+  [ "$(stat -c '%a %U:%G' "$(dirname "$d")")" = "755 root:root" ] || falla "IT-735: $(dirname "$d") debe ser 755 de root"
+done
+# Las unidades del paquete se escriben una sola vez: el endurecimiento de Caddy y MySQL no está dentro de ellas (nunca se edita la unidad, solo el drop-in).
+! grep -q 'ProtectSystem' "/etc/systemd/system/$SV-caddy.service" "/etc/systemd/system/$SV-mysql.service" || falla "IT-735: el endurecimiento debe estar en el drop-in, no en la unidad"
+for u in "$SV.service" "$SV-caddy.service" "$SV-mysql.service"; do
+  [ "$(systemctl show -p ProtectSystem --value "$u")" = strict ] || falla "IT-735: $u debe tener ProtectSystem=strict (M-2: sin el drop-in, Caddy y MySQL no lo tienen)"
+  [ "$(systemctl show -p PrivateDevices --value "$u")" = yes ] || falla "IT-735: $u debe tener PrivateDevices=yes"
+done
+DI_CADDY="$(systemctl show -p DropInPaths --value "$SV-caddy.service")"; DI_MYSQL="$(systemctl show -p DropInPaths --value "$SV-mysql.service")"
+[[ "$DI_CADDY" == *endurecimiento.conf* && "$DI_MYSQL" == *endurecimiento.conf* ]] || falla "IT-735: systemd no cargó los drop-ins"
+CAPS="$(systemctl show -p CapabilityBoundingSet --value "$SV-caddy.service")"; { [ "$CAPS" = cap_net_bind_service ] || [ "$CAPS" = 0000000000000400 ]; } || falla "IT-735: Caddy debe quedar solo con CAP_NET_BIND_SERVICE"
+# Comprobación sobre el espacio de montajes REAL de cada proceso (nsenter): si no se llega al proceso, la prueba falla, no pasa por vacía.
+ns_prueba() {  # unidad, prueba de test(1), ruta: devuelve 0 si la prueba se cumple dentro del servicio
+  local pid; pid="$(systemctl show -p MainPID --value "$1")"
+  [ -n "$pid" ] && [ "$pid" -gt 1 ] && [ -d "/proc/$pid" ] || falla "IT-735: $1 no tiene proceso principal para comprobar su espacio de montajes"
+  nsenter -t "$pid" -m -- test "$2" "$3"
+}
+ns_prueba "$SV.service" -w /tmp || falla "IT-735: el servicio debe poder escribir su /tmp privado (control: si esto falla, nsenter no entró al servicio)"
+ns_prueba "$SV.service" -r "$C/servidor" || falla "IT-735: el servicio debe leer su servidor"
+! ns_prueba "$SV.service" -w "$C/datos" || falla "IT-735: el servicio no debe poder escribir $C/datos"
+! ns_prueba "$SV.service" -w "$C/servidor" || falla "IT-735: el servicio no debe poder escribir $C/servidor"
+! ns_prueba "$SV.service" -w /etc || falla "IT-735: el servicio no debe poder escribir /etc (ProtectSystem=strict)"
+ns_prueba "$SV-mysql.service" -w "$C/datos/mysql" || falla "IT-735 M-1: MySQL debe poder escribir su carpeta de datos"
+ns_prueba "$SV-mysql.service" -w "$C/datos/mysql-error.log" || falla "IT-735 M-1: MySQL debe poder escribir su registro de errores"
+! ns_prueba "$SV-mysql.service" -w "$C/mysql" || falla "IT-735: MySQL no debe poder escribir sus programas ($C/mysql)"
+! ns_prueba "$SV-mysql.service" -w "$C/secretos" || falla "IT-735: MySQL no debe poder escribir secretos/"
+! ns_prueba "$SV-mysql.service" -w /etc || falla "IT-735: MySQL no debe poder escribir /etc"
+ns_prueba "$SV-caddy.service" -w "$C/caddy-datos" || falla "IT-735: Caddy debe poder escribir su estado"
+! ns_prueba "$SV-caddy.service" -w "$C/pki" || falla "IT-735: Caddy no debe poder escribir pki/"
+! ns_prueba "$SV-caddy.service" -w "$C/datos" || falla "IT-735: Caddy no debe poder escribir datos/"
+! ns_prueba "$SV-caddy.service" -w /etc || falla "IT-735: Caddy no debe poder escribir /etc"
+# M-3: MySQL nuevo arrancó sin red hasta proteger root (lo registra el instalador tras comprobar @@skip_networking=1 y el puerto sin escuchar) y luego volvió a la red local.
+grep -q 'MySQL nuevo: arrancó con skip-networking' "$C/registro/instalacion.log" || falla "IT-735 M-3: la instalación nueva no registró el arranque de MySQL sin red"
+[ "$(grep -n 'MySQL nuevo: arrancó con skip-networking' "$C/registro/instalacion.log" | wc -l)" -eq 1 ] || falla "IT-735 M-3: el arranque sin red debe registrarse una sola vez"
+EXEC_MYSQL="$(systemctl show -p ExecStart --value "$SV-mysql.service")"
+[ ! -e "/etc/systemd/system/$SV-mysql.service.d/arranque-nuevo.conf" ] && [[ "$EXEC_MYSQL" != *skip-networking* ]] || falla "IT-735 M-3: MySQL no debe quedarse con --skip-networking (el servidor del central se conecta por 127.0.0.1)"
+( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$C/datos/mysql/mysql.sock" "$(cat "$C/secretos/mysql-administrador.clave")" > "$T/root.cnf" )
+[ "$("$C/mysql/bin/mysql" --defaults-extra-file="$T/root.cnf" -N -e 'SELECT @@skip_networking' 2> /dev/null || echo ERR)" = 0 ] || falla "IT-735 M-3: MySQL quedó con skip_networking activo (o no se pudo leer por el socket)"
+# A-2: el puntaje. Informativo mientras EXPOSICION_MAX_CENTRAL esté vacío.
+for u in "$SV.service" "$SV-caddy.service" "$SV-mysql.service"; do
+  systemd-analyze security --no-pager "$u" > "$T/seg-$u.txt" 2>&1 || true
+  echo "MEDICION IT-735 $(grep -o 'Overall exposure level for .*' "$T/seg-$u.txt" | tail -1)"
+done
+PUNTAJE="$(sed -n 's/.*Overall exposure level for [^:]*: \([0-9][0-9.]*\).*/\1/p' "$T/seg-$SV.service.txt" | tail -1)"
+[ -n "$PUNTAJE" ] || { cat "$T/seg-$SV.service.txt" >&2; falla "A-2: systemd-analyze security no dio un puntaje para $SV.service"; }
+if [ -n "$EXPOSICION_MAX_CENTRAL" ]; then
+  awk -v p="$PUNTAJE" -v m="$EXPOSICION_MAX_CENTRAL" 'BEGIN{exit !(p+0 <= m+0)}' || falla "A-2: la exposición de $SV.service es $PUNTAJE y el máximo es $EXPOSICION_MAX_CENTRAL"
+fi
+pasa "IT-735 las tres unidades con ProtectSystem=strict, escrituras solo donde deben (nsenter), MySQL nuevo arrancó sin red y volvió a 127.0.0.1; exposición del servicio $PUNTAJE"
 
 # ---------------------------------------------------------------- CA-4
 CLAVE="$SEC/firma/firma-versiones.pem"
