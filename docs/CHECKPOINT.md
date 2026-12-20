@@ -1633,3 +1633,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - **Medición 03:58:** carga 2.0, swap 7.5/8.2 GB, sin trabajo local pesado.
 - **Siguiente paso exacto para reanudar (cuando Ortega lo indique):** (1) `bash docs/herramientas/ver-pr.sh 566`; si sale `LISTO PR 566` (Linux y Windows verdes), `gh pr merge 566 --merge`, verificar MERGED y `git worktree remove /Users/won/wt/IT-733`; si cae `instalador-central` por «puerto 443 ocupado» o `digest-mismatch`, es infraestructura: `gh run rerun <run> --failed`. (2) Confirmar la última corrida programada `backend` en verde. (3) Escribir en `instalador/LEEME.md` los tres puntos de IT-728 (carpeta temporal `respaldo-tmp-*`, enlaces omitidos en el registro, IN-4). (4) No lanzar IT-730 ni otra ficha sin orden de Ortega; reserva: IT-730 (demo en Mac, pesada), IT-732 (bloqueada por su aprobación de la enmienda de impuestos).
 - **No se reanuda solo:** los crons de la sesión eran de un solo disparo; falta que Ortega diga la hora o la orden de reanudar.
+
+## 2026-12-20 00:15 · IT-733 fusionada (PR 566) — la pausa sigue
+- IT-733 fusionada con Linux y Windows en verde (los dos jobs del central que cayeron fueron `digest-mismatch` de infraestructura y pasaron al reintentar). `nueva-epoca` y `DetenerAsync` ya no quitan la retención de línea base; el motivo ajeno se anota una vez por arranque. Worktree retirado.
+- Flujo programado `backend` en verde desde 12-19 14:13 (corregido por IT-729).
+- Sin PR abiertos ni agentes en ejecución. Pausa de Ortega vigente: no se lanza IT-730, IT-732 ni nada nuevo hasta su orden. Pendiente de documentar en `instalador/LEEME.md` los tres puntos de IT-728.
+- Carga de la Mac alta (36) por procesos del sistema ajenos (contactsd, Phone), no del trabajo del proyecto.
