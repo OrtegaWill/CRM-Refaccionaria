@@ -1646,3 +1646,7 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Agentes en curso: ninguno activo aparte del programador-1 (a38dacc627ae7a6f7), que ya entregó. No se lanza relevo.
 - Siguiente paso exacto: fusionar el PR 570 solo con `LISTO PR 570` de `docs/herramientas/ver-pr.sh` y verificar MERGED; quitar su worktree; después, A-3/A-4 de IT-730 si la carga lo permite, y las decisiones de Ortega pendientes (IT-732, IT-727c D-1..D-5, DEC-277, DEC-292).
 - No repetir: no regenerar el instalador; no relajar el caso 4 de `probar-central-actualizar.sh`.
+
+## 2026-12-20 16:12 — PR 570 (IT-735) fusionado
+- PR 570 fusionado con Linux y Windows en verde, verificado MERGED; worktree retirado. Ya no hay PR abiertos ni agentes en curso.
+- Siguiente paso exacto: esperar la orden de Ortega para reanudar; al reanudar, A-3/A-4 de IT-730 (demo en Mac con Docker) si carga y swap lo permiten, y las decisiones pendientes de Ortega (IT-732, IT-727c, DEC-277, DEC-292).
