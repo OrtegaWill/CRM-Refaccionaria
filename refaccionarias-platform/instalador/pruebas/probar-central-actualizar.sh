@@ -266,7 +266,9 @@ PID_CADDY_4B="$(systemctl show -p MainPID --value "$SV-caddy.service")"
 [ "$PID_CADDY_4B" -gt 1 ] && [ "$PID_CADDY_4B" != "$PID_CADDY_4" ] && nsenter -t "$PID_CADDY_4B" -m -- sh -c ': >> /etc/hostname' 2> /dev/null && systemctl is-active --quiet "$SV-caddy.service" && [ "$(systemctl show -p ProtectSystem --value "$SV-caddy.service")" = no ] || falla "IT-735 A-3: Caddy debe seguir activo y sin el endurecimiento nuevo tras volver atrás"
 if ! { [ "$(vh)" = "$(vh_de "$PQ/v2")" ] && [ "$(suma "$C")" = "$SUMA_V2" ]; }; then
   echo "Diagnóstico 4: VERSION+HUELLA ahora='$(vh)' esperado='$(vh_de "$PQ/v2")'; suma ahora=$(suma "$C") esperada=$SUMA_V2; marca=$([ -e "$C/actualizacion-en-curso" ] && echo si || echo no)" >&2
-  sed -E 's/(assword|Clave|Llave)[^ ;]*=[^ ;]*/\1=***/g' "$T/terminal.txt" | tail -25 >&2
+  sed -E 's/(assword|Clave|Llave)[^ ;]*=[^ ;]*/\1=***/g' "$T/terminal.txt" | grep -v '^Dec ' | tail -40 >&2
+  ls -l "$C/respaldos" >&2 || true
+  echo "Diagnóstico 4: tablas ahora=$(mig_sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()" 2>&1) filas core_migracion=$(mig_sql "SELECT COUNT(*) FROM core_migracion" 2>&1)" >&2
   falla "4: VERSION, HUELLA o suma cambiaron"
 fi
 ! tabla_existe core_prueba_migra || falla "4: core_prueba_migra existe: la base no volvió"

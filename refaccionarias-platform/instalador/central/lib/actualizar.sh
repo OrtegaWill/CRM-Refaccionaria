@@ -160,6 +160,7 @@ act_recargar_caddy() {
   if [ "$ACT_MYSQL_CAMBIO" = 1 ] && [ "$MYSQL_MODO" = instalar ]; then
     systemctl restart "$UNIDAD_MYSQL" || aviso "MySQL no reinició sin el endurecimiento nuevo."
     esperar_mysql "$CARPETA/mysql/bin/mysqladmin" 90 --defaults-extra-file="$MY_MIG" ping || aviso "MySQL no respondió sin el endurecimiento nuevo."
+    esperar_mysql "$CLIENTE_MYSQL" 90 --defaults-extra-file="$MY_MIG" -e "SELECT 1" "$BASE" || aviso "MySQL no aceptó consultas sin el endurecimiento nuevo."
   fi
   systemctl is-active --quiet "$UNIDAD_CADDY" || return 0
   if [ "$ACT_UNIDAD_CADDY_CAMBIO" = 1 ]; then systemctl restart "$UNIDAD_CADDY" || aviso "Caddy no reinició con su unidad anterior."
@@ -201,6 +202,8 @@ act_volver_atras() {
   act_recargar_caddy
   [ -f "$RESPALDO" ] || die "No está el respaldo previo $RESPALDO; no se tocó la base. Ver LEEME, sección Recuperación."
   cargar_base "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
+  # Diagnóstico (IT-735): qué quedó cargado; se ve en la terminal de la actualización.
+  info "Restaurada la base '$BASE' desde $RESPALDO ($(stat -c %s "$RESPALDO" 2> /dev/null || echo ?) bytes): $("$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()" "$BASE" 2> /dev/null || echo ?) tablas."
   # El migrar de la versión devuelta vuelve a conceder a la cuenta de operar lo de esa versión.
   "$CARPETA/comando.sh" migrar < /dev/null > "$TMP_MYSQL/migrar-atras.txt" 2>&1 \
     || { tail -10 "$TMP_MYSQL/migrar-atras.txt" >&2; act_detenido "se restauró la base pero no se pudieron reajustar los privilegios de la cuenta de operar"; }

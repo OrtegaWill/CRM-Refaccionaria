@@ -168,6 +168,8 @@ endurecer_mysql() {  # CNF_PARA_ESPERAR
     info "Se reinicia MySQL para aplicar su endurecimiento."
     systemctl restart "$UNIDAD_MYSQL" || { tail -20 "$CARPETA/datos/mysql-error.log" >&2 || true; die "MySQL no arrancó con su endurecimiento."; }
     esperar_mysql "$CARPETA/mysql/bin/mysqladmin" 90 --defaults-extra-file="$1" ping || { tail -20 "$CARPETA/datos/mysql-error.log" >&2 || true; die "MySQL no respondió tras aplicar su endurecimiento."; }
+    # ping responde antes de que MySQL acepte consultas de una cuenta: se espera una consulta real de la cuenta de migrar.
+    esperar_mysql "$CLIENTE_MYSQL" 90 --defaults-extra-file="$1" -e "SELECT 1" "$BASE" || die "MySQL no aceptó consultas tras aplicar su endurecimiento."
   fi
   return "$cambio"
 }
