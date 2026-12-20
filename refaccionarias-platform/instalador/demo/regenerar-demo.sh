@@ -60,6 +60,33 @@ docker compose -p "$proyecto" -f "$trabajo/compose.yml" exec -T -e MYSQL_PWD="$M
   -e "CREATE DATABASE \`$base\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
 PLATAFORMA_DEMO_MYSQL="Server=127.0.0.1;Port=$puerto;Database=$base;User ID=root;Password=$MYSQL_ROOT_PASSWORD;"; export PLATAFORMA_DEMO_MYSQL
 
+# IT-730: sin mysqldump en el anfitrión (p. ej. una Mac sin cliente de MySQL) y sin PLATAFORMA_DEMO_MYSQLDUMP, se usa el del MySQL de trabajo.
+# El envoltorio vive en $trabajo (lo borra limpiar). Recibe de Volcador.cs --defaults-extra-file=<cnf 0600> y lo pasa al contenedor por la entrada
+# estándar, con host/port apuntando al propio contenedor; la contraseña no va en la línea de órdenes ni en el registro.
+if [ -n "${PLATAFORMA_DEMO_MYSQLDUMP:-}" ]; then
+  echo "== mysqldump: se usa PLATAFORMA_DEMO_MYSQLDUMP ($PLATAFORMA_DEMO_MYSQLDUMP)"
+elif command -v mysqldump > /dev/null; then
+  echo "== mysqldump: el del anfitrión"
+else
+  echo "== mysqldump: no hay en el anfitrión; se usa el del contenedor MySQL de trabajo"
+  cat > "$trabajo/mysqldump-contenedor.sh" <<'ENVOLTORIO'
+#!/usr/bin/env bash
+set -euo pipefail
+cnf=""; resto=()
+for a in "$@"; do
+  case "$a" in --defaults-extra-file=*) cnf="${a#--defaults-extra-file=}";; *) resto+=("$a");; esac
+done
+[ -f "$cnf" ] || { echo "mysqldump-contenedor: falta --defaults-extra-file" >&2; exit 2; }
+# El archivo de opciones viaja por la entrada estándar; dentro del contenedor se escribe con umask 077 y se borra al salir.
+{ grep -Ev '^(host|port)=' "$cnf"; printf 'host="127.0.0.1"\nport=3306\n'; } |
+  docker compose -p "$DEMO_COMPOSE_PROYECTO" -f "$DEMO_COMPOSE_ARCHIVO" exec -T mysql sh -c \
+    'umask 077; c="$(mktemp)"; trap "rm -f \"$c\"" EXIT HUP INT TERM; cat > "$c"; mysqldump --defaults-extra-file="$c" "$@"' sh ${resto[@]+"${resto[@]}"}
+ENVOLTORIO
+  chmod 700 "$trabajo/mysqldump-contenedor.sh"
+  DEMO_COMPOSE_PROYECTO="$proyecto"; DEMO_COMPOSE_ARCHIVO="$trabajo/compose.yml"; export DEMO_COMPOSE_PROYECTO DEMO_COMPOSE_ARCHIVO
+  PLATAFORMA_DEMO_MYSQLDUMP="$trabajo/mysqldump-contenedor.sh"; export PLATAFORMA_DEMO_MYSQLDUMP
+fi
+
 gen=(dotnet run --no-build --configuration Release --project "$HD/GeneradorDemo/Plataforma.Herramientas.GeneradorDemo.csproj" --)
 obra="$salida/trabajo-$base"; rm -rf "$obra"; mkdir -p "$obra"
 echo "== generar"; "${gen[@]}" generar --base "$base" --semilla "$semilla" --dias "$dias" --fin "$fin" --volumen "$volumen" --salida "$obra"
@@ -89,7 +116,9 @@ for rid in $rids; do
   # por omisión; aquí se comprueba que el ZIP que viaja en la demo es idéntico al versionado.
   esperado="$(sha256sum "$aqui/../catalogos/catalogos-sat.zip" | cut -d' ' -f1)"
   verif="$(mktemp -d)"
-  if [ "$rid" = linux-x64 ]; then tar -xzf "$salida/instalacion-demo-$version-$rid.tar.gz" -C "$verif" --wildcards '*/catalogos/catalogos-sat.zip'
+  # GNU tar necesita --wildcards para el comodín; bsdtar (macOS) no lo conoce y ya lo interpreta (IT-730).
+  comodin=(); [[ "$(tar --version 2>&1)" == *'GNU tar'* ]] && comodin=(--wildcards)
+  if [ "$rid" = linux-x64 ]; then tar -xzf "$salida/instalacion-demo-$version-$rid.tar.gz" -C "$verif" ${comodin[@]+"${comodin[@]}"} '*/catalogos/catalogos-sat.zip'
   else unzip -q "$salida/instalacion-demo-$version-$rid.zip" '*/catalogos/catalogos-sat.zip' -d "$verif"; fi
   [ "$(sha256sum "$verif"/*/catalogos/catalogos-sat.zip | cut -d' ' -f1)" = "$esperado" ] || { echo "El paquete DEMO ($rid) no lleva el ZIP de catálogos del SAT versionado (IT-454)." >&2; rm -rf "$verif"; exit 1; }
   rm -rf "$verif"

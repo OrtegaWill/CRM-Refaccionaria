@@ -22,7 +22,7 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 - Escenarios de §5: `Historial/Escenarios.cs`, el último día. Se registran en `rechazos-esperados.json` y se describen en `docs/Demo-BD/escenarios.md`.
 - **Reanudación por día:** un día con sus dos turnos cortados se recorre sin escrituras; solo se aplica su plan al estado (existencias, compras, deudas). El primer día incompleto se repite con las mismas claves. Si un día quedó a medias después de una autorización, la clave guarda el cuerpo con `autorizacionIds`: hay que usar una base nueva.
 - `validar --base --salida`: reglas RC-01 a RC-20 (`Validacion/ReglasDeConsistencia.cs`, puras) + las `IVerificacionDeDatos` del servidor en proceso (= `verificar-datos`) → `validacion.json`/`.md`; código 5 con violaciones.
-- `volcar --base --salida`: valida, `mysqldump` (§6.3, contraseña en archivo de opciones 0600 temporal) a `demo.sql.gz` y `manifiesto-demo.json` (§6.2; `huellaMigraciones` = `huella.sh`).
+- `volcar --base --salida`: valida, `mysqldump` (§6.3, contraseña en archivo de opciones 0600 temporal) a `demo.sql.gz` y `manifiesto-demo.json` (§6.2; `huellaMigraciones` = `huella.sh`). El ejecutable se toma de `PLATAFORMA_DEMO_MYSQLDUMP` (por omisión `mysqldump` del PATH; `regenerar-demo.sh` pone un envoltorio por contenedor si no hay ninguno).
 - m9: `Plataforma:Fiscal:CfdiExpress:Activo=false` y tareas fiscales apagadas también con `UseSetting` (el servidor lee configuración antes de `Build()`). m10: MySQL local o el declarado en `PLATAFORMA_DEMO_MYSQL_SERVIDOR` (`servidor:puerto`).
 
 ## Taller (IT-583; SPEC-DEMO-001 §2 bis, DEC-269)
