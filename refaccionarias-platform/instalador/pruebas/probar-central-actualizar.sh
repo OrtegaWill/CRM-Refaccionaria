@@ -129,7 +129,8 @@ pid_servicio() { systemctl show -p MainPID --value "$SV.service"; }
 desmontar() {
   set +e
   systemctl disable --now "$SV-caddy.service" "$SV.service" "$SV-mysql.service" "$SV-respaldo.timer" > /dev/null 2>&1
-  rm -f "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "/etc/systemd/system/$SV-mysql.service" "/etc/systemd/system/$SV-respaldo".*; systemctl daemon-reload
+  rm -f "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "/etc/systemd/system/$SV-mysql.service" "/etc/systemd/system/$SV-respaldo".*
+  rm -rf "/etc/systemd/system/$SV-caddy.service.d" "/etc/systemd/system/$SV-mysql.service.d"; systemctl daemon-reload
   if [ -f "$C/configuracion/cortafuegos.abierto" ]; then
     while read -r gestor puerto _; do [ "$gestor" = ufw ] && ufw delete allow "$puerto/tcp" > /dev/null 2>&1; done < "$C/configuracion/cortafuegos.abierto"
   fi
@@ -226,14 +227,16 @@ pasa "2 CA-2 repetir v2 sale con 4 sin cambiar suma, secretos ni MainPID"
 
 # ---------------------------------------------------------------- 3. Migración rota (CA-8): v3
 mig_sql "INSERT INTO core_prueba_actualizar VALUES (7)"
-UNIDADES_V2="$(sha256sum "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "$C/proxy/Caddyfile")"
+DROPIN_CADDY="/etc/systemd/system/$SV-caddy.service.d/endurecimiento.conf"; DROPIN_MYSQL="/etc/systemd/system/$SV-mysql.service.d/endurecimiento.conf"
+[ -f "$DROPIN_CADDY" ] && [ -f "$DROPIN_MYSQL" ] || falla "IT-735: tras v2 deben existir los drop-ins de Caddy y MySQL"
+UNIDADES_V2="$(sha256sum "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "$C/proxy/Caddyfile" "$DROPIN_CADDY" "$DROPIN_MYSQL")"
 ANTES_VOLVER="$(find "$C/respaldos" -maxdepth 1 -name '*-antes-de-volver-atras.sql.gz' | wc -l)"
 inst "$PQ/v3" ""
 kill "$PID_SAMP" 2> /dev/null || true; wait "$PID_SAMP" 2> /dev/null || true; PID_SAMP=""
 espera_rc 1 "3: la migración rota"
 grep -qi 'restaur' "$T/terminal.txt" || falla "3: el mensaje no dice que restauró"
 [ "$(vh)" = "$(vh_de "$PQ/v2")" ] || falla "3: VERSION y HUELLA deben seguir siendo las de v2"
-[ "$(suma "$C")" = "$SUMA_V2" ] && [ "$(sha256sum "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "$C/proxy/Caddyfile")" = "$UNIDADES_V2" ] \
+[ "$(suma "$C")" = "$SUMA_V2" ] && [ "$(sha256sum "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "$C/proxy/Caddyfile" "$DROPIN_CADDY" "$DROPIN_MYSQL")" = "$UNIDADES_V2" ] \
   || falla "3: no volvieron la suma, las unidades o el Caddyfile"
 ! tabla_existe core_prueba_antes || falla "3: core_prueba_antes existe: no se cargó el respaldo previo"
 [ "$(mig_sql "SELECT id FROM core_prueba_actualizar")" = 7 ] || falla "3: la fila 7 no sigue"
@@ -248,9 +251,26 @@ rm -rf "$PQ/v3"
 pasa "3 v3 con migración rota: 1, restauró, VERSION y HUELLA de v2, suma y unidades iguales, fila 7, un antes-de-volver-atras con la fila 7, CA-7"
 
 # ---------------------------------------------------------------- 4. Verificación fallida: v4
+# IT-735 (A-3): una instalación anterior a IT-735 no tiene el drop-in de Caddy. La actualización lo pone y, como la verificación falla, al volver atrás lo QUITA.
+rm -f "$DROPIN_CADDY"
+# IT-735 (b): y el drop-in de MySQL previo es DISTINTO del que trae el paquete: al volver atrás debe quedar el contenido anterior, no el del paquete.
+printf '# previo-distinto-v4\n' >> "$DROPIN_MYSQL"; cp -p "$DROPIN_MYSQL" "$T/dropin-mysql.previo"; systemctl daemon-reload
+PID_CADDY_4="$(systemctl show -p MainPID --value "$SV-caddy.service")"; [ "$PID_CADDY_4" -gt 1 ] || falla "IT-735 A-3: Caddy debía estar en marcha antes de v4"
 inst "$PQ/v4" ""
 espera_rc 1 "4: la verificación fallida"
-[ "$(vh)" = "$(vh_de "$PQ/v2")" ] && [ "$(suma "$C")" = "$SUMA_V2" ] || falla "4: VERSION, HUELLA o suma cambiaron"
+cmp -s "$DROPIN_MYSQL" "$T/dropin-mysql.previo" && grep -qx '# previo-distinto-v4' "$DROPIN_MYSQL" || falla "IT-735 A-3: al volver atrás debía quedar el drop-in de MySQL anterior (con su línea distinta), no el del paquete"
+sed -i '/^# previo-distinto-v4$/d' "$DROPIN_MYSQL"; systemctl daemon-reload
+[ ! -e "$DROPIN_CADDY" ] || falla "IT-735 A-3: al volver atrás debía quitarse el drop-in de Caddy que no existía antes de actualizar"
+PID_CADDY_4B="$(systemctl show -p MainPID --value "$SV-caddy.service")"
+# El proceso de Caddy es nuevo y corre SIN el endurecimiento (la actualización lo reinició con él; solo el volver atrás lo reinició sin él): /etc es escribible dentro de su espacio de montajes.
+[ "$PID_CADDY_4B" -gt 1 ] && [ "$PID_CADDY_4B" != "$PID_CADDY_4" ] && nsenter -t "$PID_CADDY_4B" -m -- sh -c ': >> /etc/hostname' 2> /dev/null && systemctl is-active --quiet "$SV-caddy.service" && [ "$(systemctl show -p ProtectSystem --value "$SV-caddy.service")" = no ] || falla "IT-735 A-3: Caddy debe seguir activo y sin el endurecimiento nuevo tras volver atrás"
+if ! { [ "$(vh)" = "$(vh_de "$PQ/v2")" ] && [ "$(suma "$C")" = "$SUMA_V2" ]; }; then
+  echo "Diagnóstico 4: VERSION+HUELLA ahora='$(vh)' esperado='$(vh_de "$PQ/v2")'; suma ahora=$(suma "$C") esperada=$SUMA_V2; marca=$([ -e "$C/actualizacion-en-curso" ] && echo si || echo no)" >&2
+  sed -E 's/(assword|Clave|Llave)[^ ;]*=[^ ;]*/\1=***/g' "$T/terminal.txt" | grep -v '^Dec \|^ \{20,\}' | tail -90 >&2
+  ls -l "$C/respaldos" >&2 || true
+  echo "Diagnóstico 4: tablas ahora=$(mig_sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()" 2>&1) filas core_migracion=$(mig_sql "SELECT COUNT(*) FROM core_migracion" 2>&1)" >&2
+  falla "4: VERSION, HUELLA o suma cambiaron"
+fi
 ! tabla_existe core_prueba_migra || falla "4: core_prueba_migra existe: la base no volvió"
 salud_ok || falla "4: la salud debía dar 200"
 [ ! -e "$C/actualizacion-en-curso" ] || falla "4: quedó la marca"
@@ -380,7 +400,19 @@ pasa "6 candado: 15 s sin detener, volcar ni poner marca; soltado, termina con 4
 
 # ---------------------------------------------------------------- 7. Conservación (DEC-209 R6) tras v2, v6, v7 y v8
 ANTES_TODOS="$(find "$C/respaldos" -maxdepth 1 -name '*-antes-de-*.sql.gz' | LC_ALL=C sort | sha256sum)"
+# IT-735 (A-3): con los drop-ins alterados a mano, una actualización los vuelve a dejar como los trae el paquete y reinicia Caddy y MySQL.
+cp -p "$DROPIN_CADDY" "$T/dropin-caddy.ok"; cp -p "$DROPIN_MYSQL" "$T/dropin-mysql.ok"
+grep -qx 'LockPersonality=true' "$DROPIN_CADDY" && grep -qx 'LockPersonality=true' "$DROPIN_MYSQL" || falla "IT-735 A-3: los drop-ins deben traer LockPersonality=true antes de alterarlos"
+sed -i 's/^LockPersonality=true$/LockPersonality=false/' "$DROPIN_CADDY" "$DROPIN_MYSQL"; systemctl daemon-reload
+! cmp -s "$DROPIN_CADDY" "$T/dropin-caddy.ok" && ! cmp -s "$DROPIN_MYSQL" "$T/dropin-mysql.ok" || falla "IT-735 A-3: la alteración de los drop-ins no se hizo (la prueba sería vacía)"
+PID_CADDY_7="$(systemctl show -p MainPID --value "$SV-caddy.service")"; PID_MYSQL_7="$(systemctl show -p MainPID --value "$SV-mysql.service")"
+[ "$PID_CADDY_7" -gt 1 ] && [ "$PID_MYSQL_7" -gt 1 ] || falla "IT-735 A-3: Caddy y MySQL deben estar en marcha antes de la actualización"
 inst "$PQ/v7" ""; espera_rc 4 "7: v6 a v7"
+cmp -s "$DROPIN_CADDY" "$T/dropin-caddy.ok" && cmp -s "$DROPIN_MYSQL" "$T/dropin-mysql.ok" || falla "IT-735 A-3: la actualización no reaplicó los drop-ins alterados"
+[ "$(systemctl show -p MainPID --value "$SV-caddy.service")" != "$PID_CADDY_7" ] && [ "$(systemctl show -p MainPID --value "$SV-mysql.service")" != "$PID_MYSQL_7" ] || falla "IT-735 A-3: Caddy y MySQL debían reiniciarse al cambiar su drop-in"
+[ "$(systemctl show -p LockPersonality --value "$SV-caddy.service")" = yes ] && [ "$(systemctl show -p LockPersonality --value "$SV-mysql.service")" = yes ] || falla "IT-735 A-3: systemd no tomó los drop-ins reaplicados"
+salud_ok || falla "IT-735 A-3: la salud debía dar 200 tras reaplicar los drop-ins"
+pasa "IT-735 A-3 v4 sin drop-in de Caddy: lo quita al volver atrás; v7 con drop-ins alterados: los reaplica y reinicia Caddy y MySQL"
 inst "$PQ/v8" ""; espera_rc 4 "7: v7 a v8"
 [ "$(find "$C/respaldos" -maxdepth 1 -regextype posix-extended -regex '.*/[0-9]{8}-[0-9]{6}-v[^/]*\.sql\.gz' | wc -l)" -eq 3 ] || falla "7: debían quedar exactamente 3 respaldos *-v*.sql.gz"
 [ -n "$(find "$C/respaldos" -maxdepth 1 -name "*-v$VER1-g.sql.gz" -print -quit)" ] || falla "7: falta el respaldo de la última actualización (v7)"

@@ -70,6 +70,9 @@ act_respaldo_valido() {  # ruta
   [[ "$base" =~ ^[0-9]{8}-[0-9]{6}-v[0-9A-Za-z][0-9A-Za-z._+-]*\.sql\.gz$ ]] && [[ "$base" != *..* ]]
 }
 
+# IT-735: los drop-ins de endurecimiento de Caddy y MySQL; la actualización los reaplica y, si falla, los devuelve (o los quita si no existían).
+act_ruta_dropin() { printf '/etc/systemd/system/%s.d/endurecimiento.conf' "$1"; }
+
 # ---------------------------------------------------------------- archivos: primero todo lo nuevo a .nuevo, luego lo anterior a previa/ y al final lo nuevo
 act_mover_archivos() {
   local nuevo="$CARPETA/.nuevo" x n par rel org
@@ -91,11 +94,15 @@ act_mover_archivos() {
   # Copia de lo que la actualización reescribe: con ella se devuelven tal cual.
   for par in "configuracion/servidor.env=$ARCHIVO_ENTORNO" "configuracion/parametros-instalacion.env=$PARAMETROS" "secretos/migrar.env=$SEC/migrar.env" \
              "comando.sh=$CARPETA/comando.sh" "proxy/Caddyfile=$CARPETA/proxy/Caddyfile" \
-             "unidades/$UNIDAD=/etc/systemd/system/$UNIDAD" "unidades/$UNIDAD_CADDY=/etc/systemd/system/$UNIDAD_CADDY"; do
+             "unidades/$UNIDAD=/etc/systemd/system/$UNIDAD" "unidades/$UNIDAD_CADDY=/etc/systemd/system/$UNIDAD_CADDY" \
+             "unidades/$UNIDAD_CADDY.d/endurecimiento.conf=$(act_ruta_dropin "$UNIDAD_CADDY")" "unidades/$UNIDAD_MYSQL.d/endurecimiento.conf=$(act_ruta_dropin "$UNIDAD_MYSQL")"; do
     rel="${par%%=*}"; org="${par#*=}"
     [ -f "$org" ] || continue
     mkdir -p "$PREVIA_DIR/copias/$(dirname "$rel")" && cp -p "$org" "$PREVIA_DIR/copias/$rel" || return 1
   done
+  # Drop-ins que todavía no existen (instalación anterior a IT-735): si la actualización falla, se quitan al volver atrás.
+  : > "$PREVIA_DIR/.dropins-nuevos"
+  for n in "$UNIDAD_CADDY" "$UNIDAD_MYSQL"; do [ -e "$(act_ruta_dropin "$n")" ] || printf '%s\n' "$n" >> "$PREVIA_DIR/.dropins-nuevos"; done
   : > "$PREVIA_DIR/.copias-listas"
   : > "$PREVIA_DIR/.nuevos"; for n in "${nuevos[@]}"; do printf '%s\n' "$n" >> "$PREVIA_DIR/.nuevos"; done
   : > "$PREVIA_DIR/.nombres.nueva"; for n in "${nombres[@]}"; do printf '%s\n' "$n" >> "$PREVIA_DIR/.nombres.nueva"; done
@@ -112,7 +119,7 @@ act_mover_archivos() {
 # Devuelve lo de previa/. Sirve también tras una copia cortada: lo que alcanzó a pasar a previa/ vuelve; lo que no, nunca se movió.
 act_restaurar_archivos() {
   local n f rel dest
-  ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0
+  ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0; ACT_MYSQL_CAMBIO=0
   rm -rf "${CARPETA:?}/.nuevo"
   if [ -f "$PREVIA_DIR/.nombres" ]; then
     while IFS= read -r n; do
@@ -130,18 +137,68 @@ act_restaurar_archivos() {
       case "$rel" in unidades/*) dest="/etc/systemd/system/${rel#unidades/}";; *) dest="$CARPETA/$rel";; esac
       if ! cmp -s "$f" "$dest"; then
         if [ "$rel" = proxy/Caddyfile ]; then ACT_CADDYFILE_CAMBIO=1; fi
-        if [ "$rel" = "unidades/$UNIDAD_CADDY" ]; then ACT_UNIDAD_CADDY_CAMBIO=1; fi
+        if [ "$rel" = "unidades/$UNIDAD_CADDY" ] || [ "$rel" = "unidades/$UNIDAD_CADDY.d/endurecimiento.conf" ]; then ACT_UNIDAD_CADDY_CAMBIO=1; fi
+        if [ "$rel" = "unidades/$UNIDAD_MYSQL.d/endurecimiento.conf" ]; then ACT_MYSQL_CAMBIO=1; fi
       fi
-      cp -p "$f" "$dest.restaurando" && mv -f "$dest.restaurando" "$dest" || return 1
+      mkdir -p "$(dirname "$dest")" && cp -p "$f" "$dest.restaurando" && mv -f "$dest.restaurando" "$dest" || return 1
     done < <(find "$PREVIA_DIR/copias" -type f -print0)
+  fi
+  if [ -f "$PREVIA_DIR/.dropins-nuevos" ]; then
+    while IFS= read -r n; do
+      [ -n "$n" ] || continue
+      if [ -e "$(act_ruta_dropin "$n")" ]; then
+        rm -f "$(act_ruta_dropin "$n")" || return 1
+        if [ "$n" = "$UNIDAD_CADDY" ]; then ACT_UNIDAD_CADDY_CAMBIO=1; else ACT_MYSQL_CAMBIO=1; fi
+      fi
+    done < "$PREVIA_DIR/.dropins-nuevos"
   fi
   for n in servidor portal migraciones; do [ -e "$CARPETA/$n" ] || { echo "Falta $CARPETA/$n y no está en $PREVIA_DIR." >&2; return 1; }; done
 }
 act_recargar_caddy() {
   systemctl daemon-reload
+  # Sin el drop-in nuevo, MySQL vuelve a su estado anterior: debe estar arriba antes de cargar el respaldo previo.
+  if [ "$ACT_MYSQL_CAMBIO" = 1 ] && [ "$MYSQL_MODO" = instalar ]; then
+    systemctl restart "$UNIDAD_MYSQL" || aviso "MySQL no reinició sin el endurecimiento nuevo."
+    esperar_mysql "$CARPETA/mysql/bin/mysqladmin" 90 --defaults-extra-file="$MY_MIG" ping || aviso "MySQL no respondió sin el endurecimiento nuevo."
+    esperar_mysql "$CLIENTE_MYSQL" 90 --defaults-extra-file="$MY_MIG" -e "SELECT 1" "$BASE" || aviso "MySQL no aceptó consultas sin el endurecimiento nuevo."
+  fi
   systemctl is-active --quiet "$UNIDAD_CADDY" || return 0
   if [ "$ACT_UNIDAD_CADDY_CAMBIO" = 1 ]; then systemctl restart "$UNIDAD_CADDY" || aviso "Caddy no reinició con su unidad anterior."
   elif [ "$ACT_CADDYFILE_CAMBIO" = 1 ]; then systemctl reload "$UNIDAD_CADDY" || aviso "Caddy no recargó su Caddyfile anterior."; fi
+}
+
+# IT-735: un volcado solo sirve si se descomprime entero y termina con la línea que escribe mysqldump al acabar. Devuelve 0 si está íntegro.
+act_volcado_integro() {  # ARCHIVO
+  [ -s "$1" ] && gzip -t "$1" 2> /dev/null && [ "$(gunzip -c "$1" 2> /dev/null | tail -n 1 | cut -c1-17)" = "-- Dump completed" ]
+}
+# IT-735: carga el respaldo previo y comprueba que quedó entero (mismas tablas que el volcado y mismas filas de core_migracion que había al respaldar).
+# Si falla o queda incompleto se reintenta una vez, esperando antes a que MySQL acepte consultas. MySQL no se reinicia durante la carga.
+act_cargar_y_verificar() {  # RESPALDO
+  local intento tablas_esperadas tablas filas
+  tablas_esperadas="$(gunzip -c "$1" | grep -c '^CREATE TABLE' || true)"
+  for intento in 1 2; do
+    esperar_mysql "$CLIENTE_MYSQL" 90 --defaults-extra-file="$MY_MIG" -e "SELECT 1" || true
+    if cargar_base "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$1"; then
+      tablas="$("$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'" "$BASE" 2> /dev/null || echo ?)"
+      filas="$("$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM core_migracion" "$BASE" 2> /dev/null || echo ?)"
+      info "Restauración (intento $intento): $tablas tablas (el volcado trae $tablas_esperadas), core_migracion con $filas filas (había ${ACT_FILAS_ANTES:-?})."
+      if [ "$tablas" = "$tablas_esperadas" ] && { [ -z "${ACT_FILAS_ANTES:-}" ] || [ "$filas" = "$ACT_FILAS_ANTES" ]; }; then return 0; fi
+    else
+      info "La carga del respaldo previo falló (intento $intento)."
+    fi
+    sleep 3
+  done
+  return 1
+}
+
+# Diagnóstico sin filtrar lo importante (sin las trazas de pila de un volcado de memoria): estado, propiedades y últimas líneas del servicio y de MySQL.
+act_diagnostico_servicio() {
+  echo "---- diagnóstico del servicio tras volver atrás ----"
+  systemctl status "$UNIDAD" --no-pager -l 2>&1 | grep -v '^ *#[0-9]' | head -25 || true
+  systemctl show -p ActiveState,SubState,Result,NRestarts,ExecMainStatus "$UNIDAD" 2>&1 || true
+  journalctl -u "$UNIDAD" -u "$UNIDAD_MYSQL" -o cat --no-pager -n 400 2> /dev/null | grep -v '^ *#[0-9]\|Stack trace\|^ *$\|ELF object\|Module \|Metadata' | cut -c1-500 | tail -40 || true
+  tail -15 "$CARPETA/datos/mysql-error.log" 2> /dev/null || true
+  echo "---- fin del diagnóstico ----"
 }
 
 # ---------------------------------------------------------------- volver atrás
@@ -178,12 +235,15 @@ act_volver_atras() {
   act_restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $PREVIA_DIR). Ver LEEME, sección Recuperación."
   act_recargar_caddy
   [ -f "$RESPALDO" ] || die "No está el respaldo previo $RESPALDO; no se tocó la base. Ver LEEME, sección Recuperación."
-  cargar_base "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
+  act_volcado_integro "$RESPALDO" || die "El respaldo previo $RESPALDO no está íntegro; no se tocó la base. Ver LEEME, sección Recuperación."
+  act_cargar_y_verificar "$RESPALDO" || die "No se pudo restaurar la base (o quedó incompleta). El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
   # El migrar de la versión devuelta vuelve a conceder a la cuenta de operar lo de esa versión.
   "$CARPETA/comando.sh" migrar < /dev/null > "$TMP_MYSQL/migrar-atras.txt" 2>&1 \
     || { tail -10 "$TMP_MYSQL/migrar-atras.txt" >&2; act_detenido "se restauró la base pero no se pudieron reajustar los privilegios de la cuenta de operar"; }
+  # IT-735: tras los reinicios de MySQL y las paradas anteriores el servicio puede quedar «failed» o con el contador de arranques agotado.
+  systemctl reset-failed "$UNIDAD" > /dev/null 2>&1 || true
   if ! { systemctl enable "$UNIDAD" > /dev/null 2>&1 && { systemctl is-active --quiet "$UNIDAD" || systemctl start "$UNIDAD"; } && verificar_instalacion; }; then
-    journalctl -u "$UNIDAD" -n 30 --no-pager >&2 || true
+    act_diagnostico_servicio >&2
     act_detenido "se restauró, pero la versión anterior no responde"
   fi
   act_poner "$CARPETA/HUELLA" "$ACT_PREVIA_HUELLA" || die "No se pudo devolver la HUELLA anterior; la marca $MARCA sigue."
@@ -197,7 +257,7 @@ actualizar_central() {
   ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
   RESP="$CARPETA/respaldos"; MARCA="$CARPETA/actualizacion-en-curso"; PREVIA_DIR="$CARPETA/previa"
   ACT_HUELLA_PREVIA="$CARPETA/actualizacion-en-curso.huella"
-  RESPALDO=""; ACT_PREVIA_HUELLA=""; ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0
+  RESPALDO=""; ACT_PREVIA_HUELLA=""; ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0; ACT_MYSQL_CAMBIO=0; ACT_FILAS_ANTES=""
   # 1. La marca de una actualización cortada se mira antes que todo.
   if [ -f "$MARCA" ]; then
     if [ "$VERSION_INSTALADA" = "$(act_marca DESTINO)" ]; then
@@ -253,6 +313,8 @@ actualizar_central() {
     esperar_salud_interna 90 || aviso "El servicio no volvió a responder la salud tras el respaldo fallido; revise 'journalctl -u $UNIDAD'."
     die "No se pudo hacer el respaldo previo; no se cambió nada."
   fi
+  act_volcado_integro "$RESPALDO" || { rm -f "$RESPALDO"; systemctl start "$UNIDAD" 2> /dev/null || true; die "El respaldo previo no quedó íntegro (gzip -t o falta '-- Dump completed'); no se cambió nada."; }
+  ACT_FILAS_ANTES="$(mysql_mig -N -e "SELECT COUNT(*) FROM core_migracion" "$BASE" 2> /dev/null || true)"
   info "Respaldo previo: $RESPALDO"
   # 5. Centinela y marca, antes de mover nada. VERSION nunca se mueve: sin ella instalar.sh tomaría esto por una instalación nueva.
   # Orden (IT-716, revisión): primero la HUELLA anterior se guarda aparte, luego el centinela y al final la marca. Así no existe el estado «marca con
@@ -315,6 +377,8 @@ act_aplicar() {
   escribir_entorno
   escribir_comando
   escribir_unidad || true
+  # IT-735: con el servicio detenido, el endurecimiento de MySQL se reaplica y MySQL solo reinicia si cambió. Caddy lo reaplica instalar_caddy.
+  if [ "$MYSQL_MODO" = instalar ]; then endurecer_mysql "$MY_MIG" || true; fi
   info "Aplicando las migraciones (comando migrar)"
   "$CARPETA/comando.sh" migrar < /dev/null > "$TMP_MYSQL/migrar.txt" 2>&1 || { tail -15 "$TMP_MYSQL/migrar.txt" >&2; registrar "migrar falló"; exit 1; }
   registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"
