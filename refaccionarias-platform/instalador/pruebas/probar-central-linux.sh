@@ -102,7 +102,7 @@ pasa "hay_biblioteca ve el enlace libaio.so.1 aunque ldconfig no lo indexe"
 # ---------------------------------------------------------------- el entorno desechable
 [ -n "$PAQUETE_TAR" ] && [ -f "$PAQUETE_TAR" ] || { echo "Falta --paquete <tar.gz del central>" >&2; exit 2; }
 [ "$(uname -s)" = Linux ] && [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ] || { echo "Hace falta Linux con systemd y administrador (la VM del runner)." >&2; exit 2; }
-{ [ "${GITHUB_ACTIONS:-}" = true ] || [ -d /home/runner ] || [ "${PLATAFORMA_VM_DESECHABLE:-}" = 1 ]; } || { echo "Esta prueba instala servicios de verdad: use la VM del runner o PLATAFORMA_VM_DESECHABLE=1." >&2; exit 2; }
+{ [ "${GITHUB_ACTIONS:-}" = true ] || [ "${PLATAFORMA_VM_DESECHABLE:-}" = 1 ]; } || { echo "Esta prueba instala servicios de verdad: use la VM del runner o PLATAFORMA_VM_DESECHABLE=1." >&2; exit 2; }
 SV="prueba-central"; C="/opt/prueba-central"; DOM="central.prueba.test"; BD="central"
 [ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
@@ -114,7 +114,9 @@ if command -v apt-get > /dev/null; then
   hay_biblioteca libnuma.so.1 || paquetes+=(libnuma1)
   if [ ${#paquetes[@]} -gt 0 ]; then
     echo "apt-get: instalando ${paquetes[*]}"
-    DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" 2>&1 | tail -5 || true
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq || falla "apt-get update falló: no se pueden instalar las bibliotecas de MySQL de prueba"
+    if ! DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" > "$T/apt.txt" 2>&1; then tail -5 "$T/apt.txt" >&2; falla "apt-get install falló (${paquetes[*]})"; fi
+    tail -5 "$T/apt.txt"
     ldconfig
   fi
   if ! hay_biblioteca libaio.so.1; then
@@ -189,7 +191,7 @@ code() { $VER -o "$T/cuerpo.txt" -w '%{http_code}' "https://$DOM$1"; }
 CAB="$($VER -I "https://$DOM/")"; grep -qi '^strict-transport-security:' <<< "$CAB" || falla "CA-1: falta HSTS"
 REDIR="$(curl -s --max-time 15 --resolve "$DOM:80:127.0.0.1" -D - -o /dev/null "http://$DOM/x" || true)"
 # Caddy: "redir ... permanent" responde 301 (redirección permanente); se acepta también 308.
-{ grep -qE '^HTTP/[0-9.]+ (301|308)' <<< "$REDIR" && grep -qi "^location: https://$DOM/x" <<< "$REDIR"; } || falla "CA-1: el 80 debía redirigir de forma permanente a https. Respuesta real: $REDIR"
+{ grep -qE '^HTTP/[0-9.]+ (301|308)' <<< "$REDIR" && grep -qiF -- "location: https://$DOM/x" <<< "$REDIR"; } || falla "CA-1: el 80 debía redirigir de forma permanente a https. Respuesta real: $REDIR"
 # A-B4a: el instalador no deja copias del paquete en /tmp (la copia es de /tmp/tmp.XXXX y lleva instalar.sh).
 [ -z "$(find /var/tmp -mindepth 2 -maxdepth 2 -name instalar.sh -path '/var/tmp/plataforma-paquete.*' -print -quit 2> /dev/null)" ] || falla "A-B4a: quedó una copia del paquete en /var/tmp tras instalar"
 pasa "CA-1 instalación nueva: 4, salud 200 modo=central, portal, 404 de /api/x, HSTS y redirección"
