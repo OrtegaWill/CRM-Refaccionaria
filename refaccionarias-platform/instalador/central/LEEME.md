@@ -118,6 +118,7 @@ Las tres unidades de larga vida corren con refuerzos de systemd. Se comprueba co
 
 - Los drop-ins los escribe `instalar.sh` en cada corrida y la actualización; si cambian, reinicia solo esa unidad. Nunca se edita una unidad del sistema. Si una actualización falla, al volver atrás se devuelven los drop-ins anteriores (o se quitan si no existían).
 - **MySQL y la red:** el servidor del central y las cuentas de la aplicación se conectan por TCP local (`Server=127.0.0.1;Port=...`), así que MySQL **queda con `bind-address=127.0.0.1`**, no con `--skip-networking`. Solo en una instalación nueva arranca sin red (drop-in transitorio `arranque-nuevo.conf`, que se quita) hasta que la cuenta `root` tiene contraseña; el instalador comprueba `@@skip_networking=1` y el puerto sin escuchar, y lo anota en `registro/instalacion.log`.
+- `RestrictAddressFamilies` del servicio no incluye `AF_NETLINK`: la CI de IT-735 aún no ha mostrado que algo falle sin él (se agregará solo si falla).
 - Lo que la prueba (`probar-central-linux.sh`) comprueba en la VM: cada unidad con `ProtectSystem=strict`, dónde puede y no puede escribir (con `nsenter` sobre el proceso real), el arranque sin red de MySQL nuevo y el puntaje de `systemd-analyze security`.
 - La desinstalación (y el deshacer de restaurar) quitan los dos drop-ins junto con sus unidades.
 

@@ -252,11 +252,18 @@ pasa "3 v3 con migración rota: 1, restauró, VERSION y HUELLA de v2, suma y uni
 
 # ---------------------------------------------------------------- 4. Verificación fallida: v4
 # IT-735 (A-3): una instalación anterior a IT-735 no tiene el drop-in de Caddy. La actualización lo pone y, como la verificación falla, al volver atrás lo QUITA.
-rm -f "$DROPIN_CADDY"; systemctl daemon-reload
+rm -f "$DROPIN_CADDY"
+# IT-735 (b): y el drop-in de MySQL previo es DISTINTO del que trae el paquete: al volver atrás debe quedar el contenido anterior, no el del paquete.
+printf '# previo-distinto-v4\n' >> "$DROPIN_MYSQL"; cp -p "$DROPIN_MYSQL" "$T/dropin-mysql.previo"; systemctl daemon-reload
+PID_CADDY_4="$(systemctl show -p MainPID --value "$SV-caddy.service")"; [ "$PID_CADDY_4" -gt 1 ] || falla "IT-735 A-3: Caddy debía estar en marcha antes de v4"
 inst "$PQ/v4" ""
 espera_rc 1 "4: la verificación fallida"
+cmp -s "$DROPIN_MYSQL" "$T/dropin-mysql.previo" && grep -qx '# previo-distinto-v4' "$DROPIN_MYSQL" || falla "IT-735 A-3: al volver atrás debía quedar el drop-in de MySQL anterior (con su línea distinta), no el del paquete"
+sed -i '/^# previo-distinto-v4$/d' "$DROPIN_MYSQL"; systemctl daemon-reload
 [ ! -e "$DROPIN_CADDY" ] || falla "IT-735 A-3: al volver atrás debía quitarse el drop-in de Caddy que no existía antes de actualizar"
-systemctl is-active --quiet "$SV-caddy.service" && [ "$(systemctl show -p ProtectSystem --value "$SV-caddy.service")" = no ] || falla "IT-735 A-3: Caddy debe seguir activo y sin el endurecimiento nuevo tras volver atrás"
+PID_CADDY_4B="$(systemctl show -p MainPID --value "$SV-caddy.service")"
+# El proceso de Caddy es nuevo y corre SIN el endurecimiento (la actualización lo reinició con él; solo el volver atrás lo reinició sin él): /etc es escribible dentro de su espacio de montajes.
+[ "$PID_CADDY_4B" -gt 1 ] && [ "$PID_CADDY_4B" != "$PID_CADDY_4" ] && nsenter -t "$PID_CADDY_4B" -m -- test -w /etc && systemctl is-active --quiet "$SV-caddy.service" && [ "$(systemctl show -p ProtectSystem --value "$SV-caddy.service")" = no ] || falla "IT-735 A-3: Caddy debe seguir activo y sin el endurecimiento nuevo tras volver atrás"
 [ "$(vh)" = "$(vh_de "$PQ/v2")" ] && [ "$(suma "$C")" = "$SUMA_V2" ] || falla "4: VERSION, HUELLA o suma cambiaron"
 ! tabla_existe core_prueba_migra || falla "4: core_prueba_migra existe: la base no volvió"
 salud_ok || falla "4: la salud debía dar 200"
