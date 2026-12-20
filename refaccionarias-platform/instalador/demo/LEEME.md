@@ -51,3 +51,6 @@ La aplicación web usada (4,3 MB) es la compilación existente del árbol princi
 
 ## Validación de los modos (IT-488)
 `pruebas/probar-modos-paquete-demo-linux.sh` y `probar-modos-paquete-demo-windows.ps1` (en `instalador/pruebas/`) instalan con el paquete regenerado los modos 1, 2 y 3, el SAT roto (salida 4 y reintento) y restablecer a limpia. Corren en los trabajos manuales `demo-regenerada` y `demo-regenerada-windows` de `instalador.yml` (workflow_dispatch; no en cada pull request).
+
+## Generar en macOS (IT-730)
+Requisitos: Docker, dotnet, python3 y gzip (`sha256sum` viene con macOS reciente). `mysqldump` es opcional: si no está en el PATH y `PLATAFORMA_DEMO_MYSQLDUMP` no está fijada, `regenerar-demo.sh` crea en su carpeta temporal un envoltorio que ejecuta el `mysqldump` del MySQL de trabajo con `docker compose exec`; el archivo de opciones (con la contraseña) viaja por la entrada estándar y no aparece en la línea de órdenes ni en el registro. Para usar otro cliente, fije `PLATAFORMA_DEMO_MYSQLDUMP=<ruta>`: se respeta tal cual. Los guiones son compatibles con bsdtar y con `wc -l` de macOS.
