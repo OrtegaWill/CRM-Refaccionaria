@@ -165,7 +165,7 @@ inst() { local entrada="$1"; shift; RC=0; printf '%s' "$entrada" | "$PKG/instala
 desmontar() {
   set +e
   systemctl disable --now "$SV-respaldo.timer" "$SV-alerta-certificado.timer" "$SV-respaldo.service" "$SV-alerta-certificado.service" "$SV-caddy.service" "$SV.service" "$SV-mysql.service" > /dev/null 2>&1
-  for u in "$SV-respaldo.timer" "$SV-alerta-certificado.timer" "$SV-respaldo.service" "$SV-alerta-certificado.service" "$SV-caddy.service" "$SV.service" "$SV-mysql.service"; do rm -f "/etc/systemd/system/$u"; done
+  for u in "$SV-respaldo.timer" "$SV-alerta-certificado.timer" "$SV-respaldo.service" "$SV-alerta-certificado.service" "$SV-caddy.service" "$SV.service" "$SV-mysql.service"; do rm -f "/etc/systemd/system/$u"; done; rm -rf "/etc/systemd/system/$SV-caddy.service.d" "/etc/systemd/system/$SV-mysql.service.d"
   systemctl daemon-reload
   userdel "$SV" 2> /dev/null; userdel "$SV-db" 2> /dev/null; userdel "$SV-caddy" 2> /dev/null
   rm -rf "$C"

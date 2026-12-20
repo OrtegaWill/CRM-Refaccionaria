@@ -75,6 +75,7 @@ deshacer() {  # solo lo que esta corrida creó: la carpeta estaba vacía o no ex
            "$SERVICIO-caddy.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
     systemctl disable --now "$u" > /dev/null 2>&1 || true
     rm -f "/etc/systemd/system/$u"
+    case "$u" in "$SERVICIO-caddy.service"|"$SERVICIO-mysql.service") rm -rf "/etc/systemd/system/$u.d";; esac   # IT-735: drop-ins de endurecimiento
   done
   systemctl daemon-reload > /dev/null 2>&1 || true
   # La carpeta estaba vacía o no existía (se comprobó antes de empezar): se vacía o se quita.

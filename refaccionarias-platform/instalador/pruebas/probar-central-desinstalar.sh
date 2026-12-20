@@ -94,7 +94,7 @@ desinst() { RC=0; "$PKG/desinstalar.sh" "$@" > "$T/terminal.txt" 2>&1 || RC=$?; 
 desmontar() {
   set +e
   systemctl disable --now "${UNIDADES[@]}" > /dev/null 2>&1
-  for u in "${UNIDADES[@]}"; do rm -f "/etc/systemd/system/$u"; done
+  for u in "${UNIDADES[@]}"; do rm -f "/etc/systemd/system/$u"; done; rm -rf "/etc/systemd/system/$SV-caddy.service.d" "/etc/systemd/system/$SV-mysql.service.d"
   systemctl daemon-reload
   userdel "$SV" 2> /dev/null; userdel "$SV-db" 2> /dev/null; userdel "$SV-caddy" 2> /dev/null
   rm -rf "$C"
@@ -147,7 +147,7 @@ llaves_antes="$(sed -n 's/^Plataforma__Portal__.*=//p' "$ENT" | sha256sum)"
 desinst --carpeta "$C"
 [ "$RC" -eq 0 ] || { cat "$T/terminal.txt" >&2; falla "D-1: desinstalar debía salir con 0 (salió $RC)"; }
 for u in "${UNIDADES[@]}"; do
-  [ ! -e "/etc/systemd/system/$u" ] && ! systemctl is-enabled --quiet "$u" 2> /dev/null && ! systemctl is-active --quiet "$u" 2> /dev/null || falla "D-1: la unidad $u debía quitarse"
+  [ ! -e "/etc/systemd/system/$u" ] && [ ! -e "/etc/systemd/system/$u.d" ] && ! systemctl is-enabled --quiet "$u" 2> /dev/null && ! systemctl is-active --quiet "$u" 2> /dev/null || falla "D-1: la unidad $u debía quitarse"
 done
 for p in 80 443 5080 3306; do ! puerto_ocupado "$p" || falla "D-1: después de desinstalar, el puerto $p sigue escuchando"; done
 [ "$(sha256sum "$SEC/firma/firma-versiones.pem")" = "$firma_antes" ] && [ "$(sha256sum "$ENT")" = "$ent_antes" ] && [ "$(sha256sum "$SEC"/mysql-*.clave)" = "$pass_antes" ] \

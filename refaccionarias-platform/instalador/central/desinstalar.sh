@@ -57,6 +57,7 @@ for u in "$SERVICIO-respaldo.timer" "$SERVICIO-alerta-certificado.timer" "$SERVI
          "$SERVICIO-caddy.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
   systemctl disable --now "$u" > /dev/null 2>&1 || true   # una unidad que no existe o ya está parada no es un error al desinstalar
   rm -f "/etc/systemd/system/$u"
+  case "$u" in "$SERVICIO-caddy.service"|"$SERVICIO-mysql.service") rm -rf "/etc/systemd/system/$u.d";; esac   # IT-735: drop-ins de endurecimiento
 done
 systemctl daemon-reload
 for u in "$SERVICIO-respaldo.service" "$SERVICIO-alerta-certificado.service"; do systemctl reset-failed "$u" > /dev/null 2>&1 || true; done
