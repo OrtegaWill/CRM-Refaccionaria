@@ -167,6 +167,30 @@ act_recargar_caddy() {
   elif [ "$ACT_CADDYFILE_CAMBIO" = 1 ]; then systemctl reload "$UNIDAD_CADDY" || aviso "Caddy no recargó su Caddyfile anterior."; fi
 }
 
+# IT-735: un volcado solo sirve si se descomprime entero y termina con la línea que escribe mysqldump al acabar. Devuelve 0 si está íntegro.
+act_volcado_integro() {  # ARCHIVO
+  [ -s "$1" ] && gzip -t "$1" 2> /dev/null && [ "$(gunzip -c "$1" 2> /dev/null | tail -n 1 | cut -c1-17)" = "-- Dump completed" ]
+}
+# IT-735: carga el respaldo previo y comprueba que quedó entero (mismas tablas que el volcado y mismas filas de core_migracion que había al respaldar).
+# Si falla o queda incompleto se reintenta una vez, esperando antes a que MySQL acepte consultas. MySQL no se reinicia durante la carga.
+act_cargar_y_verificar() {  # RESPALDO
+  local intento tablas_esperadas tablas filas
+  tablas_esperadas="$(gunzip -c "$1" | grep -c '^CREATE TABLE' || true)"
+  for intento in 1 2; do
+    esperar_mysql "$CLIENTE_MYSQL" 90 --defaults-extra-file="$MY_MIG" -e "SELECT 1" || true
+    if cargar_base "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$1"; then
+      tablas="$("$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'" "$BASE" 2> /dev/null || echo ?)"
+      filas="$("$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM core_migracion" "$BASE" 2> /dev/null || echo ?)"
+      info "Restauración (intento $intento): $tablas tablas (el volcado trae $tablas_esperadas), core_migracion con $filas filas (había ${ACT_FILAS_ANTES:-?})."
+      if [ "$tablas" = "$tablas_esperadas" ] && { [ -z "${ACT_FILAS_ANTES:-}" ] || [ "$filas" = "$ACT_FILAS_ANTES" ]; }; then return 0; fi
+    else
+      info "La carga del respaldo previo falló (intento $intento)."
+    fi
+    sleep 3
+  done
+  return 1
+}
+
 # ---------------------------------------------------------------- volver atrás
 # act_conservar_base volver-atras|recuperar: quita el arranque automático, detiene el servicio y vuelca la base tal como está (lo que las PC
 # capturaron con la versión nueva). Si no puede volcar: servicio detenido y sin arranque automático, marca conservada, sale con 1 (DEC-214).
@@ -201,14 +225,13 @@ act_volver_atras() {
   act_restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $PREVIA_DIR). Ver LEEME, sección Recuperación."
   act_recargar_caddy
   [ -f "$RESPALDO" ] || die "No está el respaldo previo $RESPALDO; no se tocó la base. Ver LEEME, sección Recuperación."
-  cargar_base "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
-  # Diagnóstico (IT-735): qué quedó cargado; se ve en la terminal de la actualización.
-  info "Restaurada la base '$BASE' desde $RESPALDO ($(stat -c %s "$RESPALDO" 2> /dev/null || echo ?) bytes): $("$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()" "$BASE" 2> /dev/null || echo ?) tablas."
+  act_volcado_integro "$RESPALDO" || die "El respaldo previo $RESPALDO no está íntegro; no se tocó la base. Ver LEEME, sección Recuperación."
+  act_cargar_y_verificar "$RESPALDO" || die "No se pudo restaurar la base (o quedó incompleta). El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
   # El migrar de la versión devuelta vuelve a conceder a la cuenta de operar lo de esa versión.
   "$CARPETA/comando.sh" migrar < /dev/null > "$TMP_MYSQL/migrar-atras.txt" 2>&1 \
     || { tail -10 "$TMP_MYSQL/migrar-atras.txt" >&2; act_detenido "se restauró la base pero no se pudieron reajustar los privilegios de la cuenta de operar"; }
   if ! { systemctl enable "$UNIDAD" > /dev/null 2>&1 && { systemctl is-active --quiet "$UNIDAD" || systemctl start "$UNIDAD"; } && verificar_instalacion; }; then
-    journalctl -u "$UNIDAD" -n 30 --no-pager >&2 || true
+    journalctl -u "$UNIDAD" -n 300 --no-pager 2> /dev/null | grep -E 'Faltan|Exception|Hosting failed|rror' | cut -c1-400 | head -8 >&2 || true
     act_detenido "se restauró, pero la versión anterior no responde"
   fi
   act_poner "$CARPETA/HUELLA" "$ACT_PREVIA_HUELLA" || die "No se pudo devolver la HUELLA anterior; la marca $MARCA sigue."
@@ -222,7 +245,7 @@ actualizar_central() {
   ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
   RESP="$CARPETA/respaldos"; MARCA="$CARPETA/actualizacion-en-curso"; PREVIA_DIR="$CARPETA/previa"
   ACT_HUELLA_PREVIA="$CARPETA/actualizacion-en-curso.huella"
-  RESPALDO=""; ACT_PREVIA_HUELLA=""; ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0; ACT_MYSQL_CAMBIO=0
+  RESPALDO=""; ACT_PREVIA_HUELLA=""; ACT_CADDYFILE_CAMBIO=0; ACT_UNIDAD_CADDY_CAMBIO=0; ACT_MYSQL_CAMBIO=0; ACT_FILAS_ANTES=""
   # 1. La marca de una actualización cortada se mira antes que todo.
   if [ -f "$MARCA" ]; then
     if [ "$VERSION_INSTALADA" = "$(act_marca DESTINO)" ]; then
@@ -278,6 +301,8 @@ actualizar_central() {
     esperar_salud_interna 90 || aviso "El servicio no volvió a responder la salud tras el respaldo fallido; revise 'journalctl -u $UNIDAD'."
     die "No se pudo hacer el respaldo previo; no se cambió nada."
   fi
+  act_volcado_integro "$RESPALDO" || { rm -f "$RESPALDO"; systemctl start "$UNIDAD" 2> /dev/null || true; die "El respaldo previo no quedó íntegro (gzip -t o falta '-- Dump completed'); no se cambió nada."; }
+  ACT_FILAS_ANTES="$(mysql_mig -N -e "SELECT COUNT(*) FROM core_migracion" "$BASE" 2> /dev/null || true)"
   info "Respaldo previo: $RESPALDO"
   # 5. Centinela y marca, antes de mover nada. VERSION nunca se mueve: sin ella instalar.sh tomaría esto por una instalación nueva.
   # Orden (IT-716, revisión): primero la HUELLA anterior se guarda aparte, luego el centinela y al final la marca. Así no existe el estado «marca con
