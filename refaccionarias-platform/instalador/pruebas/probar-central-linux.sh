@@ -263,8 +263,18 @@ CAPS="$(systemctl show -p CapabilityBoundingSet --value "$SV-caddy.service")"; {
 ns_prueba() {  # unidad, prueba de test(1), ruta: devuelve 0 si la prueba se cumple dentro del servicio
   local pid; pid="$(systemctl show -p MainPID --value "$1")"
   [ -n "$pid" ] && [ "$pid" -gt 1 ] && [ -d "/proc/$pid" ] || falla "IT-735: $1 no tiene proceso principal para comprobar su espacio de montajes"
-  nsenter -t "$pid" -m -- test "$2" "$3"
+  if [ "$2" = -w ]; then
+    # Escritura REAL, no test -w: en Ubuntu 26.04 test es el de uutils y para root dice «sí» sin mirar el montaje de solo lectura (EROFS).
+    nsenter -t "$pid" -m -- sh -c 'if [ -d "$1" ]; then f="$1/.it735-prueba.$$"; : > "$f" && rm -f "$f"; else : >> "$1"; fi' _ "$3" 2> /dev/null
+  else
+    nsenter -t "$pid" -m -- test "$2" "$3"
+  fi
 }
+# Diagnóstico para el log: lo que systemd dice y lo que ve el proceso (si algo falla abajo, esto explica por qué).
+for u in "$SV.service" "$SV-mysql.service" "$SV-caddy.service"; do
+  echo "DIAG IT-735 $u: $(systemctl show -p ProtectSystem -p ReadWritePaths -p MainPID "$u" | tr '\n' ' ')"
+  echo "DIAG IT-735 $u: $(grep -c . "/proc/$(systemctl show -p MainPID --value "$u")/mountinfo" 2> /dev/null || echo sin-mountinfo) montajes; $(grep -E ' (/|/opt|/opt/prueba-central[^ ]*) ' "/proc/$(systemctl show -p MainPID --value "$u")/mountinfo" 2> /dev/null | awk '{print $5" "$6}' | head -6 | tr '\n' ';')"
+done
 ns_prueba "$SV.service" -w /tmp || falla "IT-735: el servicio debe poder escribir su /tmp privado (control: si esto falla, nsenter no entró al servicio)"
 ns_prueba "$SV.service" -r "$C/servidor" || falla "IT-735: el servicio debe leer su servidor"
 ! ns_prueba "$SV.service" -w "$C/datos" || falla "IT-735: el servicio no debe poder escribir $C/datos"

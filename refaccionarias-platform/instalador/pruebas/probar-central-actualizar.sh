@@ -263,8 +263,12 @@ sed -i '/^# previo-distinto-v4$/d' "$DROPIN_MYSQL"; systemctl daemon-reload
 [ ! -e "$DROPIN_CADDY" ] || falla "IT-735 A-3: al volver atrás debía quitarse el drop-in de Caddy que no existía antes de actualizar"
 PID_CADDY_4B="$(systemctl show -p MainPID --value "$SV-caddy.service")"
 # El proceso de Caddy es nuevo y corre SIN el endurecimiento (la actualización lo reinició con él; solo el volver atrás lo reinició sin él): /etc es escribible dentro de su espacio de montajes.
-[ "$PID_CADDY_4B" -gt 1 ] && [ "$PID_CADDY_4B" != "$PID_CADDY_4" ] && nsenter -t "$PID_CADDY_4B" -m -- test -w /etc && systemctl is-active --quiet "$SV-caddy.service" && [ "$(systemctl show -p ProtectSystem --value "$SV-caddy.service")" = no ] || falla "IT-735 A-3: Caddy debe seguir activo y sin el endurecimiento nuevo tras volver atrás"
-[ "$(vh)" = "$(vh_de "$PQ/v2")" ] && [ "$(suma "$C")" = "$SUMA_V2" ] || falla "4: VERSION, HUELLA o suma cambiaron"
+[ "$PID_CADDY_4B" -gt 1 ] && [ "$PID_CADDY_4B" != "$PID_CADDY_4" ] && nsenter -t "$PID_CADDY_4B" -m -- sh -c ': >> /etc/hostname' 2> /dev/null && systemctl is-active --quiet "$SV-caddy.service" && [ "$(systemctl show -p ProtectSystem --value "$SV-caddy.service")" = no ] || falla "IT-735 A-3: Caddy debe seguir activo y sin el endurecimiento nuevo tras volver atrás"
+if ! { [ "$(vh)" = "$(vh_de "$PQ/v2")" ] && [ "$(suma "$C")" = "$SUMA_V2" ]; }; then
+  echo "Diagnóstico 4: VERSION+HUELLA ahora='$(vh)' esperado='$(vh_de "$PQ/v2")'; suma ahora=$(suma "$C") esperada=$SUMA_V2; marca=$([ -e "$C/actualizacion-en-curso" ] && echo si || echo no)" >&2
+  sed -E 's/(assword|Clave|Llave)[^ ;]*=[^ ;]*/\1=***/g' "$T/terminal.txt" | tail -25 >&2
+  falla "4: VERSION, HUELLA o suma cambiaron"
+fi
 ! tabla_existe core_prueba_migra || falla "4: core_prueba_migra existe: la base no volvió"
 salud_ok || falla "4: la salud debía dar 200"
 [ ! -e "$C/actualizacion-en-curso" ] || falla "4: quedó la marca"
