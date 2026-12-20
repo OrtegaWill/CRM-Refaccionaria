@@ -191,6 +191,16 @@ act_cargar_y_verificar() {  # RESPALDO
   return 1
 }
 
+# Diagnóstico sin filtrar lo importante (sin las trazas de pila de un volcado de memoria): estado, propiedades y últimas líneas del servicio y de MySQL.
+act_diagnostico_servicio() {
+  echo "---- diagnóstico del servicio tras volver atrás ----"
+  systemctl status "$UNIDAD" --no-pager -l 2>&1 | grep -v '^ *#[0-9]' | head -25 || true
+  systemctl show -p ActiveState,SubState,Result,NRestarts,ExecMainStatus "$UNIDAD" 2>&1 || true
+  journalctl -u "$UNIDAD" -u "$UNIDAD_MYSQL" -o cat --no-pager -n 400 2> /dev/null | grep -v '^ *#[0-9]\|Stack trace\|^ *$\|ELF object\|Module \|Metadata' | cut -c1-500 | tail -40 || true
+  tail -15 "$CARPETA/datos/mysql-error.log" 2> /dev/null || true
+  echo "---- fin del diagnóstico ----"
+}
+
 # ---------------------------------------------------------------- volver atrás
 # act_conservar_base volver-atras|recuperar: quita el arranque automático, detiene el servicio y vuelca la base tal como está (lo que las PC
 # capturaron con la versión nueva). Si no puede volcar: servicio detenido y sin arranque automático, marca conservada, sale con 1 (DEC-214).
@@ -230,8 +240,10 @@ act_volver_atras() {
   # El migrar de la versión devuelta vuelve a conceder a la cuenta de operar lo de esa versión.
   "$CARPETA/comando.sh" migrar < /dev/null > "$TMP_MYSQL/migrar-atras.txt" 2>&1 \
     || { tail -10 "$TMP_MYSQL/migrar-atras.txt" >&2; act_detenido "se restauró la base pero no se pudieron reajustar los privilegios de la cuenta de operar"; }
+  # IT-735: tras los reinicios de MySQL y las paradas anteriores el servicio puede quedar «failed» o con el contador de arranques agotado.
+  systemctl reset-failed "$UNIDAD" > /dev/null 2>&1 || true
   if ! { systemctl enable "$UNIDAD" > /dev/null 2>&1 && { systemctl is-active --quiet "$UNIDAD" || systemctl start "$UNIDAD"; } && verificar_instalacion; }; then
-    journalctl -u "$UNIDAD" -n 300 --no-pager 2> /dev/null | grep -E 'Faltan|Exception|Hosting failed|rror' | cut -c1-400 | head -8 >&2 || true
+    act_diagnostico_servicio >&2
     act_detenido "se restauró, pero la versión anterior no responde"
   fi
   act_poner "$CARPETA/HUELLA" "$ACT_PREVIA_HUELLA" || die "No se pudo devolver la HUELLA anterior; la marca $MARCA sigue."
