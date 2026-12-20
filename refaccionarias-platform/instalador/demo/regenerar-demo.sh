@@ -80,7 +80,7 @@ done
 # El archivo de opciones viaja por la entrada estándar; dentro del contenedor se escribe con umask 077 y se borra al salir.
 { grep -Ev '^(host|port)=' "$cnf"; printf 'host="127.0.0.1"\nport=3306\n'; } |
   docker compose -p "$DEMO_COMPOSE_PROYECTO" -f "$DEMO_COMPOSE_ARCHIVO" exec -T mysql sh -c \
-    'umask 077; c="$(mktemp)"; trap "rm -f \"$c\"" EXIT; cat > "$c"; mysqldump --defaults-extra-file="$c" "$@"' sh "${resto[@]}"
+    'umask 077; c="$(mktemp)"; trap "rm -f \"$c\"" EXIT HUP INT TERM; cat > "$c"; mysqldump --defaults-extra-file="$c" "$@"' sh ${resto[@]+"${resto[@]}"}
 ENVOLTORIO
   chmod 700 "$trabajo/mysqldump-contenedor.sh"
   DEMO_COMPOSE_PROYECTO="$proyecto"; DEMO_COMPOSE_ARCHIVO="$trabajo/compose.yml"; export DEMO_COMPOSE_PROYECTO DEMO_COMPOSE_ARCHIVO
