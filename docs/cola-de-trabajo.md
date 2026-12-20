@@ -169,3 +169,6 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 |---|---|---|---|---|
 | — | IT-732 impuestos en la importación de productos y precios: columna `impuestos` con claves del catálogo, separadas por `\|` (compleja, dinero: revisión Sonnet + Opus, mutaciones M1–M11) | servidor CAT + plantilla 08 | aprobación del dueño de `docs/propuestas/enmienda-spec-cat-importacion-impuestos.md` (D-1 a D-9) | **BLOQUEADA** (cambio de especificación; reserva disjunta con todas las abiertas). Después: ficha de pantalla (programador-2) para `COLUMNAS_DE_LA_PLANTILLA` |
 - IT-733 (lista, sin lanzar; tras fusionar IT-727b): `nueva-epoca` y `DetenerAsync` no deben quitar la retención de línea base. Ficha `docs/iteraciones/IT-733.md`.
+- IT-734 (lista, sin lanzar, simple): menores de `probar-central-linux.sh` de IT-715. Ficha `docs/iteraciones/IT-734.md`.
+- IT-735 (lista, sin lanzar, compleja, revisión Opus; tras IT-734): endurecimiento de unidades systemd del central, MySQL y Caddy. Ficha `docs/iteraciones/IT-735.md`.
+- IT-730 (parcial en curso 2026-12-20: guiones y LEEME de la demo en macOS; la corrida completa A-3 queda para cuando baje la carga).
