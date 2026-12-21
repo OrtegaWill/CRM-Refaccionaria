@@ -208,3 +208,11 @@ Siguen BLOQUEADAS (no lanzar): IT-727c (D-1…D-5), DEC-292, autorización de te
 | 2 | IT-750 FIS/VEN/TAL: unidad en la descripción de cada concepto (individual y consolidada) y documento del taller con su unidad (compleja, fiscal y dinero; Sonnet; revisor Sonnet + Opus; M1–M8) | servidor FIS, VEN, TAL | pesado | — ; **fusión sujeta a P1 y P2 de Ortega** (lo ve el cliente) | **lanzable** |
 | 3 | IT-751 FIS: `has_more` en la consulta por UUID y prueba del sobre completo, sin credenciales (compleja pequeña; Sonnet; revisor Sonnet; M1–M3) | servidor FIS (adaptador) | pesado ligero | — | **lanzable** |
 Pendiente de ficha: ticket o comprobante comercial con la unidad (programador-2) **después de fusionar IT-749**; pantalla de importación con la columna `impuesto` y los tres contadores (programador-2) después de IT-752.
+
+**Fichas escritas el 2026-12-21 (planificador, cuarta tanda; disjuntas entre sí, con PR 588/IT-752 e IT-753; pruebas pesadas en GitHub, DEC-298).** Cubre los dos «pendiente de ficha» de la tanda anterior. Categoría E de la auditoría de IT-747: tarjetas con botones, no grids maestros; sin ficha.
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-754 ticket 80/58 mm y Carta con la unidad del documento («— Unidad: id, descripción», DEC-297); `documento.unidad?` en `GET /pos/comprobantes` (compleja; Sonnet; revisor Sonnet; M1–M6) | POS + pantallas de ventas | ligero (+ integración en GitHub) | IT-749 e IT-750 (fusionadas) | **lanzable** |
+| 2 | IT-756 fase B de IT-747: `tabla-reporte` y resultados de `venta-mostrador` por clave, fila `ui-tabla` del LEEME (compleja; Sonnet; revisor Sonnet; M1–M5) | pantallas | ligero | IT-747 A e IT-748 (fusionadas) | **lanzable** (en paralelo con IT-754) |
+| 3 | IT-757 portal: 403 propios de cajas, reasignar e historial de PCs (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M3) | pruebas servidor | GitHub | — | **lanzable** |
+| 4 | IT-755 pantalla de importación: columna `impuesto`, aviso del impuesto por omisión y tres contadores (simple; Haiku; sin revisor) | pantallas CAT | ligero | contrato de IT-752 (fijo); **se fusiona después de PR 588** | **lanzable** |
