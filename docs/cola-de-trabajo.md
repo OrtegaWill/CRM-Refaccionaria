@@ -185,3 +185,11 @@ corridas pesadas por la fila única (`probar.sh`). CI al empujar (Linux en borra
 | 5 | D-1 documentación sin código: `catalogo-api.md` (evento `core.sesion.registrada` de IT-690; `sucursalEmisoraId` de IT-686; rutas de lectura de IT-703), `Modulos/Catalogo/LEEME.md` (rutas del portal de IT-702/703), `Modulos/Core/LEEME.md` (firma de `PuedeAgregarAsync` con `repone`, IT-685). Cotejar cada línea con el código | documentos | ligero | — | lanzable cuando haya hueco ligero |
 | 6 | IT-730 A-3/A-4 (regenerar la demo en la Mac con Docker, ~10 min) | demo | pesado exclusivo | `antes-de-lanzar.sh` en PASA y fila libre; mejor 02:00–05:00 | en cola |
 Siguen BLOQUEADAS (no lanzar): IT-732 (enmienda de impuestos), IT-727c (D-1…D-5), DEC-292, autorización de terminales (DEC-277).
+
+**Fichas escritas el 2026-12-21 (planificador; portal por DEC-277 y documentación del operador).** Revisado contra `pendientes-por-construir.md`: los menores de seguridad que quedaban (IT-690 `accesos`, IT-674 permisos en ruta, CI de Windows con guiones hijo) ya están resueltos en `main` (IT-710, IT-675/676/677, IT-739); el resto espera a Ortega o es de bajo valor (`RespuestasApi` ya resuelto a mano en la ruta).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-740 portal: auditoría `GET /portal/auditoria` (CORE; compleja, seguridad; revisor Sonnet; mutaciones M1–M6) | servidor CORE | pesado | D-1 (PR 574) fusionada | lanzable al fusionar 574 |
+| 2 | IT-742 portal: pantalla «Auditoría» contra el contrato de IT-740 (simple) | pantallas portal | ligero | contrato de IT-740 (fijo en su ficha); se fusiona después de IT-740 | **lanzable** |
+| 3 | IT-743 guía del operador del portal `docs/guias/guia-del-portal.md` (simple, solo documentación) | documentos | ligero | — | **lanzable** |
+| 4 | IT-741 portal: existencia en red `GET /portal/existencias` (INV; compleja, inventario; revisor Sonnet; mutaciones M1–M6) | servidor INV + `AnfitrionCentral.cs` | pesado | IT-740 fusionada (comparte `PortalAlcancePruebas.cs` y `catalogo-api.md`) | en cola |
