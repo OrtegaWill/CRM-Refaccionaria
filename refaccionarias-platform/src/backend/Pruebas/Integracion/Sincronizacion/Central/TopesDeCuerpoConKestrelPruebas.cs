@@ -115,6 +115,8 @@ public sealed class TopesDeCuerpoConKestrelPruebas(MySqlDesechable mysql) : Prue
             + $"({Bin(C1)}, {Bin(EscenarioDeSesion.EmpresaId)}, 'producto', 'FIC-745-1', 'Pieza ficticia', {Bin(Unidad)}, 1, 'activo', {Ahora})",
             "INSERT INTO cat_precio (id, empresa_id, concepto_id, lista_precio_id, importe, vigente_desde, estado, creado_en) VALUES "
             + $"({Bin(P1)}, {Bin(EscenarioDeSesion.EmpresaId)}, {Bin(C1)}, {Bin(Lista)}, 120.40, '2026-11-01 06:00:00.000', 'activo', {Ahora})",
+            "INSERT INTO syn_sucursal_enlace (id, organizacion_id, empresa_id, sucursal_id, estado, modo, clave_publica, huella_clave, enlazado_en, creado_en, actualizado_en) VALUES "
+            + $"(UUID_TO_BIN(UUID()), {Bin(EscenarioDeSesion.OrganizacionId)}, {Bin(EscenarioDeSesion.EmpresaId)}, {Bin(EscenarioDeSesion.SucursalId)}, 'activo', 'adoptar', 'clave-ficticia', UNHEX(SHA2(UUID(), 256)), {Ahora}, {Ahora}, {Ahora})",
             "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en) "
             + $"VALUES ({Bin(Pc)}, {Bin(EscenarioDeSesion.EmpresaId)}, {Bin(EscenarioDeSesion.SucursalId)}, 'caja-745', 'caja', 'activa', 'clave-ficticia', {Ahora}, {Ahora})",
         ];
@@ -144,6 +146,9 @@ public sealed class TopesDeCuerpoConKestrelPruebas(MySqlDesechable mysql) : Prue
         Assert.Equal(200, r.Estado);
         return JsonElement.Parse(r.Texto).GetProperty("huellaDelBorrador").GetString()!;
     }
+
+    /// <summary>JSON válido, con espacios al final hasta medir exactamente <paramref name="total"/> bytes: la nota y el nombre tienen su propio máximo de reglas.</summary>
+    private static string Valido(string json, int total) => json + new string(' ', total - Encoding.UTF8.GetByteCount(json));
 
     private static string CuerpoDePublicar(string huella, int total)
     {
@@ -224,19 +229,19 @@ public sealed class TopesDeCuerpoConKestrelPruebas(MySqlDesechable mysql) : Prue
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task IT745_4_con_el_cuerpo_justo_en_el_tope_ninguna_ruta_rechaza_por_tamano()
+    public async Task IT745_4_con_el_cuerpo_justo_en_el_tope_las_rutas_responden_desde_el_manejador_y_no_con_el_rechazo_por_tamano()
     {
         await using var m = await MontarAsync();
         var huella = await HuellaAsync(m);
-        Assert.Equal(201, (await m.EnviarAsync(HttpMethod.Post, Publicar(), CuerpoDePublicar(huella, 300))).Estado);
 
-        var publicar = await m.EnviarAsync(HttpMethod.Post, Publicar(), CuerpoDePublicar(huella, TopeDeVersiones));
-        var restaurar = await m.EnviarAsync(HttpMethod.Post, $"/versiones/1/restaurar?ambito=empresa&empresaId={EscenarioDeSesion.EmpresaId}", CuerpoDeNota(TopeDeVersiones));
-        var renombrar = await m.EnviarAsync(HttpMethod.Post, $"/pcs/{Pc}/renombrar", CuerpoDeNombre(TopeDeRenombrar));
-
-        foreach (var r in new[] { publicar, restaurar, renombrar })
-        {
-            Assert.True(r.Estado is not 413 and < 500, $"{r.Estado}: {r.Texto}");
-        }
+        // 201: solo el manejador publica; el rechazo por tamaño daría 400 (IT745_1). Restaurar la 1 cuando ya es la vigente responde 200 sin versión nueva: también solo sale del manejador.
+        var publicar = await m.EnviarAsync(HttpMethod.Post, Publicar(), Valido(Json(new { ambito = "empresa", huellaDelBorrador = huella, nota = "Justo en el tope" }), TopeDeVersiones));
+        Assert.True(publicar.Estado == 201, $"{publicar.Estado}: {publicar.Texto}");
+        var restaurar = await m.EnviarAsync(HttpMethod.Post, $"/versiones/1/restaurar?ambito=empresa&empresaId={EscenarioDeSesion.EmpresaId}", Valido(Json(new { nota = "Justo en el tope" }), TopeDeVersiones));
+        Assert.True(restaurar.Estado == 200, $"{restaurar.Estado}: {restaurar.Texto}");
+        Assert.Equal(1L, await ContarAsync(m, "SELECT COUNT(*) FROM syn_version_publicada"));
+        var renombrar = await m.EnviarAsync(HttpMethod.Post, $"/pcs/{Pc}/renombrar", Valido(Json(new { nombre = "caja-745-nueva" }), TopeDeRenombrar));
+        Assert.True(renombrar.Estado == 202, $"{renombrar.Estado}: {renombrar.Texto}");
+        Assert.Equal(1L, await ContarAsync(m, "SELECT COUNT(*) FROM syn_orden"));
     }
 }
