@@ -313,6 +313,12 @@ export interface Importacion {
   readonly conceptosCreados: number;
   readonly conceptosActualizados: number;
   readonly preciosCreados: number;
+  /** DEC-296 pto 4 (IT-752): filas cuyo conjunto de impuestos se escribe. Opcional: servidor anterior. */
+  readonly impuestosAsignados?: number;
+  /** DEC-296 pto 4: conceptos nuevos que reciben el impuesto por omisión. Opcional. */
+  readonly impuestosPorOmision?: number;
+  /** DEC-296 pto 4: conceptos nuevos que quedan sin impuestos. Opcional. */
+  readonly conceptosNuevosSinImpuesto?: number;
   readonly errores: readonly ErrorDeFila[];
   readonly creadoPor: { readonly id: string; readonly nombre: string };
   readonly creadoEn: string;

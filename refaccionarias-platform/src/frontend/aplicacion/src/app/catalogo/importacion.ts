@@ -59,6 +59,11 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
     nombre: 'precio',
     descripcion: 'Precio en esa lista. Solo si tienes el permiso de administrar precios.',
   },
+  {
+    nombre: 'impuesto',
+    descripcion:
+      'Claves de impuestos de la empresa separadas por «|» (sin tasas). Con claves, reemplazan los impuestos del concepto; «-» lo deja sin impuestos; vacía: un concepto nuevo recibe el impuesto por omisión de la empresa y uno existente no cambia.',
+  },
 ];
 
 /**
@@ -128,6 +133,13 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
               }
             </tbody>
           </table>
+          <ui-aviso tono="informacion" data-aviso-impuesto>
+            Si un concepto nuevo trae la celda impuesto vacía o el archivo no trae esa columna,
+            recibe el impuesto por omisión de la empresa (parámetro
+            cat.importacion.impuestos_por_omision, en Administración › Parámetros). Sin impuesto por
+            omisión y con la columna presente, la fila del concepto nuevo marca error: escriba las
+            claves o «-».
+          </ui-aviso>
         </section>
         <div class="formulario">
           <label for="archivo-importacion">Archivo de la plantilla (.csv)</label>
@@ -211,6 +223,18 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
               actualizados: {{ r.conceptosActualizados }}; precios creados: {{ r.preciosCreados }}.
             </p>
           </ui-aviso>
+          @if (contadoresDeImpuesto(r); as c) {
+            <p class="texto" data-impuestos>
+              Impuestos asignados: {{ c.asignados }}; nuevos con el impuesto por omisión:
+              {{ c.porOmision }}; nuevos sin impuestos: {{ c.sinImpuesto }}.
+            </p>
+            @if (c.sinImpuesto > 0) {
+              <ui-aviso tono="advertencia" data-sin-impuestos>
+                {{ c.sinImpuesto }} conceptos nuevos
+                {{ r.estado === 'aplicada' ? 'quedaron' : 'quedarán' }} sin impuestos.
+              </ui-aviso>
+            }
+          }
           @if (r.errores.length) {
             <table class="tabla-simple" aria-label="Errores por fila">
               <thead>
@@ -274,6 +298,23 @@ export class Importacion {
   protected readonly archivo = signal<File | null>(null);
   protected readonly rechazo = signal<string | null>(null);
   protected readonly columnas = COLUMNAS_DE_LA_PLANTILLA;
+
+  /** Los contadores de impuestos solo se muestran si el servidor los trae (servidor anterior: no aparecen). */
+  protected contadoresDeImpuesto(
+    r: DatosDeImportacion,
+  ): { asignados: number; porOmision: number; sinImpuesto: number } | null {
+    if (
+      r.impuestosAsignados === undefined ||
+      r.impuestosPorOmision === undefined ||
+      r.conceptosNuevosSinImpuesto === undefined
+    )
+      return null;
+    return {
+      asignados: r.impuestosAsignados,
+      porOmision: r.impuestosPorOmision,
+      sinImpuesto: r.conceptosNuevosSinImpuesto,
+    };
+  }
   private readonly documento = inject(DOCUMENT);
   protected readonly ocupado = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);

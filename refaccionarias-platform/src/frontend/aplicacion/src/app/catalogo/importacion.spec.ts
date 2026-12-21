@@ -100,8 +100,126 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
       'codigo_barras',
       'lista',
       'precio',
+      'impuesto',
     ]);
+    expect(filas).toHaveLength(12);
     expect(m.el.querySelector('[data-como-guardar]')?.textContent).toContain('CSV UTF-8');
+  });
+
+  it('DEC-296 pto 4: el aviso del impuesto por omisión se muestra junto a la plantilla', async () => {
+    const m = await montar();
+    const aviso = m.el.querySelector('[data-aviso-impuesto]')?.textContent ?? '';
+    expect(aviso).toContain(
+      'Si un concepto nuevo trae la celda impuesto vacía o el archivo no trae esa columna, recibe el impuesto por omisión de la empresa (parámetro cat.importacion.impuestos_por_omision, en Administración › Parámetros).',
+    );
+    expect(aviso).toContain('escriba las claves o «-»');
+  });
+
+  it('DEC-296 pto 4: la simulación muestra los tres contadores y el aviso de conceptos sin impuestos', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(I)
+      .flush(
+        { ...BASE, impuestosAsignados: 3, impuestosPorOmision: 2, conceptosNuevosSinImpuesto: 1 },
+        { status: 201, statusText: 'Created' },
+      );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-impuestos]')?.textContent).toContain(
+      'Impuestos asignados: 3; nuevos con el impuesto por omisión: 2; nuevos sin impuestos: 1',
+    );
+    const aviso = m.el.querySelector('[data-sin-impuestos]');
+    expect(aviso?.textContent).toContain('1 conceptos nuevos quedarán sin impuestos');
+    expect(aviso?.textContent).not.toContain('quedaron sin impuestos');
+  });
+
+  it('DEC-296 pto 4: aplicada, el aviso de conceptos sin impuestos usa el pasado', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    (m.el.querySelector('[data-aplicar]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(
+      {
+        ...BASE,
+        estado: 'aplicada',
+        simular: false,
+        impuestosAsignados: 0,
+        impuestosPorOmision: 0,
+        conceptosNuevosSinImpuesto: 2,
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    m.ctl.expectOne(`${I}?pagina=1&tamano=20`).flush(pagina([]));
+    expect(m.el.querySelector('[data-sin-impuestos]')?.textContent).toContain(
+      '2 conceptos nuevos quedaron sin impuestos',
+    );
+  });
+
+  it('DEC-296 pto 4: con cero conceptos nuevos sin impuestos no hay aviso de advertencia', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(I)
+      .flush(
+        { ...BASE, impuestosAsignados: 3, impuestosPorOmision: 2, conceptosNuevosSinImpuesto: 0 },
+        { status: 201, statusText: 'Created' },
+      );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-impuestos]')).not.toBeNull();
+    expect(m.el.querySelector('[data-sin-impuestos]')).toBeNull();
+  });
+
+  it('DEC-296 pto 4: sin los contadores (servidor anterior) no aparece la línea ni undefined', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-impuestos]')).toBeNull();
+    expect(m.el.querySelector('[data-sin-impuestos]')).toBeNull();
+    expect(m.el.textContent).not.toContain('undefined');
+  });
+
+  it('DEC-296 pto 4: un error de fila en la columna impuesto se lista con el mensaje del servidor', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(
+      {
+        ...BASE,
+        filasCorrectas: 2,
+        filasConError: 1,
+        errores: [
+          {
+            fila: 2,
+            columna: 'impuesto',
+            codigo: 'cat.concepto.referencia_no_valida',
+            mensaje: 'La clave IVA-X no existe en la empresa',
+          },
+        ],
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    const fila = m.el.querySelector('[data-fila-error]');
+    expect(fila?.textContent).toContain('impuesto');
+    expect(fila?.textContent).toContain('La clave IVA-X no existe en la empresa');
   });
 
   it('IT-029 C5: solo acepta .csv; un libro de Excel se rechaza con la explicación', async () => {
