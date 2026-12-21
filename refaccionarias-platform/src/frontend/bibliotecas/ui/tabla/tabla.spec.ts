@@ -557,7 +557,9 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       const regla = css.match(/\.fila\.activa(?::hover)?\s*\{[^}]*\}/);
       expect(regla?.[0]).toMatch(/background:\s*var\(--primary-soft\)/);
       // No depende solo del color: marco y franja interiores.
-      expect(regla?.[0]).toMatch(/box-shadow:[^;]*inset 3px 0 0[^;]*inset 0 0 0 1px/);
+      expect(regla?.[0]).toMatch(
+        /background-size:\s*var\(--space-1\) 100%[^}]*outline:\s*1px solid var\(--primary\)/,
+      );
       expect(regla?.[0]).not.toMatch(/focus/);
       expect(css).toMatch(/\.fila\.activa:hover/);
       const donde = (re: RegExp) => css.search(re);
