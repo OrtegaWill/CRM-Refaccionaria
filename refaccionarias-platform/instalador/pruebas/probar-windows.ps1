@@ -427,6 +427,22 @@ try {
     Afirmar ((Get-Acl -Path $claveSvc).AreAccessRulesProtected) 'H4: repetir vuelve a proteger la clave del servicio'
     Afirmar (Salud) 'H4: el servicio responde tras la reparación'
 
+    Write-Host '== Privilegios de los servicios sin SeImpersonatePrivilege (IT-739)'
+    function Privilegios-De([string]$Svc) { return ((((Invoke-Nativo 'sc.exe' @('qprivs', $Svc)).Salida -split "`r?`n") | ForEach-Object { if ($_ -match '(Se\w+Privilege)') { $Matches[1] } }) | Sort-Object) -join ',' }
+    $esperadoPriv = 'SeChangeNotifyPrivilege,SeCreateGlobalPrivilege'
+    foreach ($svc739 in @($servicio, "$servicio-mysql")) {
+        Afirmar ((Privilegios-De $svc739) -ceq $esperadoPriv) "IT-739: $svc739 tiene exactamente la lista fijada"
+        Afirmar ((Privilegios-De $svc739) -notmatch 'SeImpersonatePrivilege') "IT-739: $svc739 no tiene SeImpersonatePrivilege"
+    }
+    [void](Invoke-Nativo 'sc.exe' @('privs', $servicio, ''))
+    [void](Invoke-Nativo 'sc.exe' @('privs', "$servicio-mysql", ''))
+    Instalar $V1
+    foreach ($svc739 in @($servicio, "$servicio-mysql")) {
+        Afirmar ((Privilegios-De $svc739) -ceq $esperadoPriv) "IT-739: repetir la instalación repone la lista de $svc739"
+        Afirmar ((Get-Service -Name $svc739).Status -eq 'Running') "IT-739: $svc739 en ejecución"
+    }
+    Afirmar (Salud) 'IT-739: la salud sigue en verde con la lista mínima de privilegios'
+
     Write-Host '== Reinicio del proceso'
     Get-Process -Name 'Plataforma.Anfitrion.Sucursal' | Stop-Process -Force
     $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { Start-Sleep -Seconds 1; $volvio = Salud }

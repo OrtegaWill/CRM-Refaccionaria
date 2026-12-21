@@ -499,6 +499,7 @@ function Instalar-MysqlLocal {
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @('--install', $servicioMysql, "--defaults-file=$(Join-Path $mdir 'my.ini')", '--local-service')
         if ($r.Codigo -ne 0) { Fallar "No se pudo registrar el servicio de MySQL: $($r.Salida)" }
     }
+    Fijar-Privilegios $servicioMysql   # IT-739: en cada corrida; solo el MySQL que instala esta herramienta (con -Mysql existente no se llega aquí)
     # IT-726: SIN /T en "datos" (MySQL corre como LocalService y puede plantar uniones ahí; ver el comentario de "archivos"). La entrada heredable se propaga sola.
     $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'datos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/C', '/Q')
     # IT-726: "mysql" (programas) solo da lectura y ejecución a LocalService (hereda RX de la carpeta raíz): no puede plantar enlaces ahí, así que /T es seguro.
@@ -704,6 +705,13 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
     Set-Acl -Path $claveServicio -AclObject $acl
     return $cambio
 }
+# IT-739: lista de privilegios requeridos del servicio, sin SeImpersonatePrivilege (LocalService la trae y con ella un servicio comprometido suele llegar a SYSTEM).
+# Se fija en cada corrida (repetible). Si falla, la instalación falla: no se sigue con privilegios de más. Surte efecto en el siguiente arranque del servicio.
+$PRIVILEGIOS_SERVICIO = 'SeChangeNotifyPrivilege/SeCreateGlobalPrivilege'
+function Fijar-Privilegios([string]$Servicio) {
+    $r = Invoke-Nativo 'sc.exe' @('privs', $Servicio, $PRIVILEGIOS_SERVICIO)
+    if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
+}
 function Servicio-Ejecutando { $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue; return ($s -and $s.Status -eq 'Running') }
 function Detener-Servicio {
     $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
@@ -721,6 +729,7 @@ function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta
     # Cuenta de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora). Se repone sola si el proceso cae.
     $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService')
     if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la cuenta del servicio: $($r.Salida)" }
+    Fijar-Privilegios $NombreServicio
     $r = Invoke-Nativo 'sc.exe' @('failure', $NombreServicio, 'reset=', '3600', 'actions=', 'restart/5000/restart/10000/restart/30000')
     if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la recuperación del servicio: $($r.Salida)" }
     return ($anterior -ne 'NT AUTHORITY\LocalService')
