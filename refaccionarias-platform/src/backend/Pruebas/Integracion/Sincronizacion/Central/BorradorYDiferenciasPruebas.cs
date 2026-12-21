@@ -368,4 +368,69 @@ public sealed class BorradorYDiferenciasPruebas(MySqlDesechable mysql) : PruebaD
             File.Delete(archivo);
         }
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT737_4a_sin_version_publicada_la_base_es_nula_y_todo_el_borrador_son_altas_con_proporcion_uno()
+    {
+        var (c, archivo) = await MontarAsync();
+        await using var central = c;
+        try
+        {
+            var dueno = await CuentaAsync(c, OrganizacionA, "dueno.737a@ficticia.invalid", administra: true);
+            Assert.Equal(0L, await ContarAsync(c, "SELECT COUNT(*) FROM syn_version_publicada"));
+
+            var r = await dueno.Navegador.EnviarAsync("GET", Diferencias(EmpresaA));
+            Assert.Equal(HttpStatusCode.OK, r.Estado);
+            Assert.Equal(JsonValueKind.Null, r.Cuerpo.GetProperty("base").ValueKind);
+            var cat = r.Cuerpo.GetProperty("cat");
+            // Punto alcanzado: hay precios en el borrador (2 de la ficha más los de volumen) y todos son pares sin precio anterior.
+            Assert.Equal(Volumen + 2, cat.GetProperty("pagina").GetProperty("totalPrecios").GetInt32());
+            Assert.All(cat.GetProperty("precios").EnumerateArray(), p => Assert.Equal(JsonValueKind.Null, p.GetProperty("anterior").ValueKind));
+            // Sin base nada «sin cambio» del lado de la base: la fracción es 1.0000 (cada par aparece), nunca un 0 que diga «no cambió».
+            Assert.Equal(1.0000m, cat.GetProperty("proporcionDePreciosQueCambian").GetDecimal());
+        }
+        finally
+        {
+            File.Delete(archivo);
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT737_4b_sin_cat_costo_consultar_no_salen_costos_ni_margenes_en_la_respuesta_ni_en_los_conteos()
+    {
+        var (c, archivo) = await MontarAsync();
+        await using var central = c;
+        try
+        {
+            var dueno = await CuentaAsync(c, OrganizacionA, "dueno.737b@ficticia.invalid", administra: true);
+            var publicador = await CuentaAsync(c, OrganizacionA, "publicador.737b@ficticia.invalid", administra: false);
+            await AsignarAsync(c, publicador.UsuarioId, "empresa", EmpresaA, "syn.version.publicar");
+            Assert.Equal(1, await PublicarAsync(c, "Base 737"));
+
+            // Después de la base: solo cambian un costo (C1) y aparece un margen mínimo con un porcentaje distintivo.
+            _ = await c.EjecutarSqlAsync($"UPDATE cat_concepto SET costo_referencia = 61.7342 WHERE id = {Bin(C1)}");
+            _ = await c.EjecutarSqlAsync(
+                "INSERT INTO cat_margen_minimo (id, empresa_id, concepto_id, categoria_id, porcentaje, creado_en) VALUES "
+                + $"(UUID_TO_BIN('00000000-0000-7000-8000-000000737001'), {Bin(EmpresaA)}, {Bin(C1)}, NULL, 37.4219, {Ahora})");
+
+            var conCosto = await dueno.Navegador.EnviarAsync("GET", Diferencias(EmpresaA));
+            Assert.Equal(HttpStatusCode.OK, conCosto.Estado);
+            Assert.Equal((1, 1, 0), Resumen(Seccion(conCosto.Cuerpo, "cat"))); // el margen es una alta y el costo de C1 un cambio
+
+            var sinCosto = await publicador.Navegador.EnviarAsync("GET", Diferencias(EmpresaA));
+            Assert.Equal(HttpStatusCode.OK, sinCosto.Estado);
+            Assert.Equal((0, 0, 0), Resumen(Seccion(sinCosto.Cuerpo, "cat")));
+            var texto = sinCosto.Cuerpo.GetRawText();
+            foreach (var prohibido in new[] { "61.7342", "37.4219", "costoReferencia", "margen" })
+            {
+                Assert.DoesNotContain(prohibido, texto, StringComparison.OrdinalIgnoreCase);
+            }
+
+            Assert.Equal(conCosto.Cuerpo.GetProperty("huellaDelBorrador").GetString(), sinCosto.Cuerpo.GetProperty("huellaDelBorrador").GetString());
+        }
+        finally
+        {
+            File.Delete(archivo);
+        }
+    }
 }

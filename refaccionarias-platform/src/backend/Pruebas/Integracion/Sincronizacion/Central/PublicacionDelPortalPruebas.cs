@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Aplicacion.Portal;
@@ -394,6 +396,34 @@ public sealed class PublicacionDelPortalPruebas(MySqlDesechable mysql) : PruebaD
             Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (noExiste.Estado, Codigo(noExiste)));
             Assert.Equal((HttpStatusCode)422, (await dueno.Navegador.EnviarAsync("POST", Restaurar(2, EmpresaA), new { nota = "" })).Estado);
             Assert.Equal((4L, 4L), (await ContadorAsync(c), await PublicadasAsync(c)));
+        }
+        finally
+        {
+            File.Delete(archivo);
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT737_2_publicar_y_restaurar_topan_el_cuerpo_en_8192_bytes_en_el_metadato_de_la_ruta()
+    {
+        var (c, archivo, _) = await MontarAsync();
+        await using var central = c;
+        try
+        {
+            // El servidor de pruebas no aplica el tope (D1 de la ficha; como IT-712): el 413 real lo da Kestrel y aquí un cuerpo de 8,300 espacios
+            // respondería 2xx. Se lee, entonces, el metadato de las dos rutas, con literales propios (L4), una sola vez cada una.
+            var endpoints = c.Servicios.GetServices<EndpointDataSource>().SelectMany(f => f.Endpoints).OfType<RouteEndpoint>().ToList();
+            foreach (var patron in new[] { "/api/v1/portal/versiones", "/api/v1/portal/versiones/{numero:long}/restaurar" })
+            {
+                var ruta = Assert.Single(endpoints, e => e.RoutePattern.RawText == patron && e.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Contains("POST"));
+                Assert.Equal(8192L, Assert.Single(ruta.Metadata.GetOrderedMetadata<IRequestSizeLimitMetadata>()).MaxRequestBodySize);
+            }
+
+            // Punto alcanzado: las rutas están montadas y atienden (un cuerpo dentro del tope crea la versión).
+            var dueno = await CuentaAsync(c, OrganizacionA, "dueno.737@ficticia.invalid");
+            var huella = await HuellaAsync(dueno.Navegador, EmpresaA);
+            Assert.Equal(HttpStatusCode.Created, (await dueno.Navegador.EnviarAsync("POST", Publicar(EmpresaA), new { ambito = "empresa", nota = "Base 737", huellaDelBorrador = huella })).Estado);
+            Assert.Equal(1L, await PublicadasAsync(c));
         }
         finally
         {
