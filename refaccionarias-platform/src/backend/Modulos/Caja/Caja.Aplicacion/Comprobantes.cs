@@ -16,8 +16,13 @@ public sealed record LineaDeComprobanteDto(string Codigo, string Descripcion, de
 
 public sealed record ClienteDeComprobanteDto(string Nombre);
 
+/// <summary>La unidad del cliente tal como quedó guardada en el documento (BR-VEN-007; IT-754): una copia, nunca la unidad viva de TER.</summary>
+public sealed record UnidadDeComprobanteDto(string Identificador, string Descripcion);
+
+/// <summary><c>unidad</c> se omite (no va <c>null</c>) si el documento no tiene unidad.</summary>
 public sealed record DocumentoDeComprobanteDto(
-    string Folio, DateTimeOffset CreadoEn, ClienteDeComprobanteDto Cliente, string Moneda, bool PreciosConImpuesto, IReadOnlyList<LineaDeComprobanteDto> Lineas, decimal Subtotal, decimal Impuestos, decimal Total);
+    string Folio, DateTimeOffset CreadoEn, ClienteDeComprobanteDto Cliente, string Moneda, bool PreciosConImpuesto, IReadOnlyList<LineaDeComprobanteDto> Lineas, decimal Subtotal, decimal Impuestos, decimal Total,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] UnidadDeComprobanteDto? Unidad = null);
 
 public sealed record CajaDeComprobanteDto(string Clave, string Nombre);
 
@@ -152,7 +157,8 @@ public sealed class ConsultarComprobantes(
                         negocio?.Sucursal is { } su ? new SucursalDeComprobanteDto(su.Codigo, su.Nombre, su.Direccion) : null,
                         documento is null ? null : new DocumentoDeComprobanteDto(
                             documento.Folio, documento.CreadoEn, new ClienteDeComprobanteDto(documento.Cliente.Nombre), documento.Moneda, documento.PreciosConImpuesto,
-                            [.. documento.Lineas.Select(l => new LineaDeComprobanteDto(l.Codigo, l.Descripcion, l.Cantidad, l.PrecioAplicado, l.Importe))], documento.Subtotal, documento.Impuestos, documento.Total),
+                            [.. documento.Lineas.Select(l => new LineaDeComprobanteDto(l.Codigo, l.Descripcion, l.Cantidad, l.PrecioAplicado, l.Importe))], documento.Subtotal, documento.Impuestos, documento.Total,
+                            documento.Unidad is { } un ? new UnidadDeComprobanteDto(un.Identificador, un.Descripcion) : null),
                         renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [MarcaDeDocumentoDePrueba], abono, reembolsos.Count > 0 ? reembolsos : null, anticipo));
             },
             cancelacion);

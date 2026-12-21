@@ -377,6 +377,8 @@ export interface Comprobante {
     readonly subtotal: number;
     readonly impuestos: number;
     readonly total: number;
+    /** Copia de la unidad guardada en el documento (BR-VEN-007); se omite si no tiene. */
+    readonly unidad?: { readonly identificador: string; readonly descripcion: string };
   };
   readonly pagos: readonly {
     readonly formaPagoId: string;

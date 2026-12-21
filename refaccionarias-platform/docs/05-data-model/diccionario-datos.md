@@ -1176,8 +1176,17 @@ Restricciones: única (concepto_id, equivalente_id); valores: `direccion IN ('bi
 | `intentos` | int | No | por omisión 0; agregada en `cat/0002` |
 | `detalle` | varchar(500) | No | agregada en `cat/0002` |
 | `avance` | int | No | por omisión 0; agregada en `cat/0002` |
+| `impuestos_asignados` | int | Sí | por omisión 0; `cat/0007` (IT-752, DEC-296): filas cuyo conjunto de impuestos se escribe, por celda o por omisión |
+| `impuestos_por_omision` | int | Sí | por omisión 0; `cat/0007`: conceptos nuevos que reciben los impuestos por omisión |
+| `conceptos_nuevos_sin_impuesto` | int | Sí | por omisión 0; `cat/0007`: conceptos nuevos que quedan sin impuestos |
 
-Restricciones: valores: `estado IN ('simulada', 'aplicada', 'con_errores')`; valores: `simular IN (0, 1)`.
+Restricciones: valores: `estado IN ('simulada', 'aplicada', 'con_errores')`; valores: `simular IN (0, 1)`; `ck_cat_importacion_impuestos`: los tres contadores `>= 0`.
+
+Parámetro de CAT en `core_parametro_definicion` (`cat/0007`, sin tabla nueva):
+
+| Código | Tipo, nivel, valor por omisión | Regla |
+|---|---|---|
+| `cat.importacion.impuestos_por_omision` | texto, empresa, vacío (ninguno) | DEC-296 punto 4: claves de impuestos activos separadas por `\|` que reciben los conceptos nuevos de una importación con la celda `impuesto` vacía o sin esa columna. Nunca a un concepto existente; solo la importación lo usa (no el alta manual ni la urgente). Entra en la huella de la simulación |
 
 ### AUT
 
