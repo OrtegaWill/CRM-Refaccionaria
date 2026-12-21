@@ -174,6 +174,27 @@ describe('Versiones en espera (IT-709; SPEC-SYN-002 §8.5, DEC-284 y DEC-286)', 
     ctl.expectNone(CONFIRMAR);
   });
 
+  it('IT-738 AC4: 409 al rechazar no es éxito; avisa «Ya no está en espera» y vuelve a pedir la lista', async () => {
+    const { f, ctl, el, notificar } = await montar();
+    boton(el, 'Rechazar Versión 7 de Empresa')?.click();
+    await asentar(f);
+    escribir(el.querySelector('[data-motivo]') as HTMLTextAreaElement, 'Precios de prueba');
+    (el.querySelector('[data-enviar-rechazo]') as HTMLButtonElement).click();
+    await asentar(f);
+    ctl
+      .expectOne(RECHAZAR)
+      .flush({ codigo: 'syn.version.transicion_invalida' }, { status: 409, statusText: 'x' });
+    await asentar(f);
+    ctl.expectOne(LISTA).flush({ umbralPct: 10, elementos: [OTRA] });
+    await asentar(f);
+    expect(notificar).not.toHaveBeenCalledWith(expect.stringContaining('rechazada'));
+    expect(el.querySelector('[data-conflicto]')?.textContent).toContain(
+      'Ya no está en espera: llegó una más nueva o alguien la resolvió',
+    );
+    expect(fila(el)).toBeNull();
+    ctl.expectNone(RECHAZAR);
+  });
+
   it('403 del servidor se muestra en su lugar y no recarga', async () => {
     const { f, ctl, el, notificar } = await montar();
     boton(el, 'Rechazar Versión 7 de Empresa')?.click();

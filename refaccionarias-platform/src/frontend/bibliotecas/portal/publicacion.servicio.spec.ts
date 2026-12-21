@@ -146,6 +146,20 @@ describe('Portal: servicio de publicar y restaurar versiones (IT-707; SPEC-SYN-0
     expect(v.ok ? null : v.error.detalle).toEqual([{ campo: 'nota', mensaje: 'Obligatoria.' }]);
   });
 
+  it('IT-738 AC1: el 422 de restaurar propaga campos.nota tal cual; no inventa campos', async () => {
+    const { s, ctl } = await montar();
+    const d = s.restaurar(6, 'e-7', 'empresa', CONTRATO_RESTAURAR);
+    ctl
+      .expectOne((x) => x.url === `${P}/versiones/6/restaurar`)
+      .flush(
+        { codigo: 'syn.datos_invalidos', mensaje: 'x', campos: { nota: 'Demasiado corta.' } },
+        { status: 422, statusText: 'x' },
+      );
+    const v = await d;
+    expect(v.ok ? null : v.error.campos).toEqual({ nota: 'Demasiado corta.' });
+    expect(v.ok ? null : v.error.detalle).toBeUndefined();
+  });
+
   it('sin red: estado 0, sin reintento propio', async () => {
     const { s, ctl } = montar();
     const r = s.publicar('e-7', CONTRATO_PUBLICAR);

@@ -334,6 +334,48 @@ describe('Portal: restaurar una versión (IT-707; SPEC-SYN-003 §6)', () => {
     expect(m.h.restauradas).toEqual([]);
   });
 
+  it('422 sin campo de nota: el panel sigue abierto con la nota y el aviso va dentro del panel', async () => {
+    const m = await montar();
+    await m.pulsar('[data-restaurar]');
+    await m.escribir('[data-nota-restaurar]', 'Volver a la 6');
+    await m.pulsar('[data-confirmar-restaurar]');
+    m.ctl
+      .expectOne((r) => r.url === RESTAURAR)
+      .flush(
+        { codigo: 'syn.version.no_restaurable', mensaje: 'La versión 6 ya no se puede restaurar.' },
+        { status: 422, statusText: 'x' },
+      );
+    await m.listo();
+    expect(m.q('[data-confirmacion-restaurar]')).not.toBeNull();
+    expect(m.q<HTMLTextAreaElement>('[data-nota-restaurar]')!.value).toBe('Volver a la 6');
+    expect(m.q('[data-aviso-panel-restaurar]')!.textContent).toContain(
+      'La versión 6 ya no se puede restaurar.',
+    );
+    expect(m.foco()).toBe(m.q('[data-aviso-panel-restaurar]'));
+    expect(m.h.restauradas).toEqual([]);
+    expect(await violacionesAxe(m.raiz())).toEqual([]);
+  });
+
+  it('IT-738 AC1: 422 con campos.nota marca el campo, enfoca la nota y no muestra aviso aparte', async () => {
+    const m = await montar();
+    await m.pulsar('[data-restaurar]');
+    await m.escribir('[data-nota-restaurar]', 'Nota');
+    await m.pulsar('[data-confirmar-restaurar]');
+    m.ctl
+      .expectOne((r) => r.url === RESTAURAR)
+      .flush(
+        { codigo: 'syn.datos_invalidos', mensaje: 'x', campos: { nota: 'La nota es muy corta.' } },
+        { status: 422, statusText: 'x' },
+      );
+    await m.listo();
+    expect(m.q('[data-confirmacion-restaurar]')).not.toBeNull();
+    expect(m.q('[data-error-nota]')!.textContent).toContain('La nota es muy corta.');
+    expect(m.q<HTMLTextAreaElement>('[data-nota-restaurar]')!.value).toBe('Nota');
+    expect(m.q('[data-aviso-panel-restaurar]')).toBeNull();
+    expect(m.foco()).toBe(m.q('[data-nota-restaurar]'));
+    expect(m.h.restauradas).toEqual([]);
+  });
+
   it('sin empresa resuelta no se ofrece restaurar', async () => {
     const m = await montar();
     m.h.empresaId.set('');

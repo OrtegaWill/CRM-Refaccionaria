@@ -924,9 +924,19 @@ export class EmergenciaDelPortal {
       return;
     }
     this.terminarDialogo();
-    const quien = d.credencial?.nombreAcceso ?? 'el usuario';
-    if (r.ok) this.avisar('correcto', `Se guardó la credencial de emergencia de ${quien}.`);
-    else if (r.error.codigo === CODIGO_SESION_CONFIRMAR)
+    if (r.ok) {
+      // El nombre sale de la lista releída (una credencial nueva aún no estaba en la lista de antes).
+      await this.cargarCredenciales(true);
+      const nombre = this.credenciales().find((c) => c.usuarioId === usuarioId)?.nombreAcceso;
+      this.avisar(
+        'correcto',
+        nombre
+          ? `Se guardó la credencial de emergencia de ${nombre}.`
+          : 'Se guardó la credencial de emergencia.',
+      );
+      return;
+    }
+    if (r.error.codigo === CODIGO_SESION_CONFIRMAR)
       this.avisar('peligro', MENSAJE_CREDENCIAL_CANCELADA);
     else this.avisar('peligro', textoDeAccion(r.error));
     await this.cargarCredenciales(true);
