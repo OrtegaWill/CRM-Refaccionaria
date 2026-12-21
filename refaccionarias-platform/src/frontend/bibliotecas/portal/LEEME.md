@@ -23,6 +23,7 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `invitar`        | Invitar administrador; el código se muestra una vez                                                       | completa        |
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                                       | completa        |
 | `altas-urgentes` | Altas urgentes: lista paginada y detalle, solo lectura (IT-689)                                           | completa        |
+| `auditoria`      | Bitácora paginada (50) con filtros de empresa, sucursal, rango, usuario, acción y entidad (IT-742)        | completa        |
 | `pcs-y-ordenes`  | PCs de una sucursal (alta, otro código, suspender, revocar, renombrar, reactivar, asignar caja) y órdenes | completa        |
 | `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales                            | completa        |
 
@@ -111,6 +112,12 @@ estado=pendiente`, tipo `altaPc`, `cuerpo.nombre` y `cuerpo.tipo`). Los rechazos
   mientras `siguiente` no sea nulo. El cursor es opaco (se devuelve tal cual; la primera página no manda `antesDe`);
   `tamano` ≤ 200. Cambiar de PC descarta lo cargado y solo vale la última lectura. 403/404 se dicen, nunca lista vacía.
   Usuario como `usuarioId` corto (O4). Foco al panel al abrir y a la fila al cerrar.
+- Auditoría (IT-742; `AuditoriaServicio`, `auditoria.tipos.ts`, `pantallas/auditoria.ts`; contrato de IT-740): `GET /auditoria?empresaId&desde&hasta&sucursalId&usuarioId&entidad&entidadId&accion&pagina&tamano` →
+  `{ datos, pagina, tamano, total }`, solo lectura. La consulta se arma a mano con `encodeURIComponent` y un filtro vacío no se
+  envía. Fechas `AAAA-MM-DD` del equipo: `desde` a las 00:00 y `hasta` a las 23:59:59.999; más de 31 días (inclusivos),
+  `hasta` < `desde` o un usuario que no es GUID se marcan en el campo sin llamar al servidor. Con varias empresas no se
+  consulta hasta elegir una (el servidor tomaría una sola, DEC-265). 403 y 404 se dicen en la sección; el 422 va a cada campo
+  (`detalle[].campo`). `"[oculto]"` se pinta «Oculto (sin permiso)»; los valores se pintan como texto, sin `innerHTML`.
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.
 
 ## Administración de PCs, F1 (IT-696)

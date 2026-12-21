@@ -96,6 +96,12 @@ export const rutasDelPortal: Routes = [
         title: 'Altas urgentes',
       },
       {
+        path: 'auditoria',
+        loadComponent: () => import('./pantallas/auditoria').then((m) => m.AuditoriaDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Auditoría',
+      },
+      {
         path: 'pcs-y-ordenes',
         loadComponent: () =>
           import('./pantallas/pcs-y-ordenes').then((m) => m.PcsYOrdenesDelPortal),

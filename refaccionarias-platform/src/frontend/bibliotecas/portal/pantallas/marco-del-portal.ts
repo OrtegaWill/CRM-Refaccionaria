@@ -93,6 +93,11 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a routerLink="auditoria" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Auditoría</a
+              >
+            </li>
+            <li>
               <a routerLink="pcs-y-ordenes" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >PCs y órdenes</a
               >
