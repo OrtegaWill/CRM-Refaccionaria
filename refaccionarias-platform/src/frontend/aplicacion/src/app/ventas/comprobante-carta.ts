@@ -17,17 +17,17 @@ export const PAGINA_CARTA = '@page{size:letter;margin:12mm}';
 
 /** Estilo propio de la hoja carta; el mismo texto va en la página impresa y en la vista previa. */
 export const ESTILO_CARTA =
-  'html,body{margin:0}body{font:11pt/1.4 Arial,Helvetica,sans-serif;color:#000}' +
+  'html,body{margin:0}body{font:11pt/1.4 Arial,Helvetica,sans-serif;color:black}' +
   '.carta h1{font-size:16pt;margin:0}.carta h2{font-size:13pt;margin:0 0 4mm}' +
   '.carta .centro{text-align:center}.carta .copia{font-weight:bold;letter-spacing:.1em}' +
-  '.carta header{border-bottom:1px solid #000;padding-bottom:3mm;margin-bottom:4mm}' +
+  '.carta header{border-bottom:1px solid black;padding-bottom:3mm;margin-bottom:4mm}' +
   '.carta dl{display:grid;grid-template-columns:max-content 1fr;gap:1mm 4mm;margin:0 0 4mm}' +
   '.carta dt{font-weight:bold}.carta dd{margin:0}' +
   '.carta table{width:100%;border-collapse:collapse;margin-bottom:4mm}' +
-  '.carta th,.carta td{padding:1.5mm 2mm;border-bottom:1px solid #999;text-align:left;vertical-align:top}' +
+  '.carta th,.carta td{padding:1.5mm 2mm;border-bottom:1px solid gray;text-align:left;vertical-align:top}' +
   '.carta .num{text-align:right;white-space:nowrap}' +
   '.carta .totales{margin-left:auto;width:70mm}.carta .totales td{border:0}' +
-  '.carta .total td{font-weight:bold;border-top:2px solid #000}' +
+  '.carta .total td{font-weight:bold;border-top:2px solid black}' +
   '.carta footer{margin-top:8mm;text-align:center;font-size:10pt}';
 
 const e = escaparHtml;
@@ -80,8 +80,8 @@ export function cuerpoDeCarta(
       )
       .join('');
     o.push(
-      `<table><thead><tr><th class="num">Cantidad</th><th>Descripción</th><th class="num">Precio</th><th class="num">Importe</th></tr></thead><tbody>${filas}</tbody></table>`,
-      `<table class="totales"><tbody>${renglones([
+      `<table aria-label="Partidas"><thead><tr><th scope="col" class="num">Cantidad</th><th scope="col">Descripción</th><th scope="col" class="num">Precio</th><th scope="col" class="num">Importe</th></tr></thead><tbody>${filas}</tbody></table>`,
+      `<table class="totales" aria-label="Totales"><tbody>${renglones([
         ['Subtotal', importe(d.subtotal)],
         ['Impuestos', importe(d.impuestos)],
       ])}<tr class="total"><td>TOTAL</td><td class="num">${e(importe(d.total))}</td></tr></tbody></table>`,
@@ -90,7 +90,7 @@ export function cuerpoDeCarta(
     const a = c.anticipo;
     o.push(
       `<dl>${dato('Folio', a.folio)}${dato('Recibido', mostrarFecha(a.creadoEn))}${dato('Cliente', a.clienteNombre)}${dato('Cobró', c.cajero?.nombre)}${dato('Caja del cobro', caja)}</dl>`,
-      `<table class="totales"><tbody><tr class="total"><td>ANTICIPO</td><td class="num">${e(importe(a.importe))}</td></tr></tbody></table>`,
+      `<table class="totales" aria-label="Anticipo"><tbody><tr class="total"><td>ANTICIPO</td><td class="num">${e(importe(a.importe))}</td></tr></tbody></table>`,
     );
   } else if (c.abono) {
     const a = c.abono;
@@ -104,8 +104,8 @@ export function cuerpoDeCarta(
       )
       .join('');
     o.push(
-      `<table><thead><tr><th>Aplicado a</th><th class="num">Importe</th><th class="num">Saldo del documento</th></tr></thead><tbody>${filas}</tbody></table>`,
-      `<table class="totales"><tbody><tr class="total"><td>ABONO</td><td class="num">${e(importe(a.importe))}</td></tr>${renglones([['Saldo del cliente', importe(a.saldoRestanteDelCliente)]])}</tbody></table>`,
+      `<table aria-label="Aplicaciones del abono"><thead><tr><th scope="col">Aplicado a</th><th scope="col" class="num">Importe</th><th scope="col" class="num">Saldo del documento</th></tr></thead><tbody>${filas}</tbody></table>`,
+      `<table class="totales" aria-label="Total del abono"><tbody><tr class="total"><td>ABONO</td><td class="num">${e(importe(a.importe))}</td></tr>${renglones([['Saldo del cliente', importe(a.saldoRestanteDelCliente)]])}</tbody></table>`,
     );
   }
 
@@ -117,7 +117,7 @@ export function cuerpoDeCarta(
       )
       .join('');
     o.push(
-      `<table class="totales"><thead><tr><th colspan="2">Pagos</th></tr></thead><tbody>${f}</tbody></table>`,
+      `<table class="totales" aria-label="Pagos"><thead><tr><th scope="col" colspan="2">Pagos</th></tr></thead><tbody>${f}</tbody></table>`,
     );
   }
   const reem = c.reembolsos;
@@ -129,12 +129,12 @@ export function cuerpoDeCarta(
       )
       .join('');
     o.push(
-      `<table class="totales"><thead><tr><th colspan="2">Reembolsos en caja</th></tr></thead><tbody>${f}</tbody></table>`,
+      `<table class="totales" aria-label="Reembolsos en caja"><thead><tr><th scope="col" colspan="2">Reembolsos en caja</th></tr></thead><tbody>${f}</tbody></table>`,
     );
   }
   if (c.documento && c.saldoPorPagar)
     o.push(
-      `<table class="totales"><tbody>${renglones([['Saldo por pagar', importe(c.saldoPorPagar)]])}</tbody></table>`,
+      `<table class="totales" aria-label="Saldo por pagar"><tbody>${renglones([['Saldo por pagar', importe(c.saldoPorPagar)]])}</tbody></table>`,
     );
   if (leyendas.abajo.length)
     o.push(`<footer>${leyendas.abajo.map((t) => `<p>${e(t)}</p>`).join('')}</footer>`);

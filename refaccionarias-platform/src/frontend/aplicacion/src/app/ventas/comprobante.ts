@@ -11,6 +11,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { Segmentado } from '@ui/pesados';
+import { guardarFormato, leerFormatoGuardado } from './comprobante-carta.preferencia';
 import {
   ImpresionServicio,
   paginaDeComprobante,
@@ -44,18 +45,6 @@ const FORMATOS = [
   { valor: 'carta' as FormatoDeImpresion, etiqueta: 'Tamaño Carta' },
   { valor: '58' as FormatoDeImpresion, etiqueta: '58 mm' },
 ];
-
-/** Clave de la preferencia de formato, por equipo (DEC-294). */
-export const CLAVE_FORMATO_COMPROBANTE = 'plataforma.comprobante.formato';
-
-function formatoGuardado(): FormatoDeImpresion {
-  try {
-    const v = globalThis.localStorage?.getItem(CLAVE_FORMATO_COMPROBANTE);
-    return v === 'carta' || v === '58' || v === '80' ? v : '80';
-  } catch {
-    return '80';
-  }
-}
 
 /**
  * Comprobante (IT-033; SPEC-POS-001 §5.1): vista e impresión desde el navegador en ticket de 80 mm, carta y 58 mm (DEC-294). Pide los datos una sola vez
@@ -157,7 +146,7 @@ export class ComprobanteDialogo {
 
   protected readonly formatos = FORMATOS;
   protected readonly sinComprobante = SIN_COMPROBANTE_DE_ANTICIPO;
-  protected readonly formato = signal<FormatoDeImpresion>(formatoGuardado());
+  protected readonly formato = signal<FormatoDeImpresion>(leerFormatoGuardado());
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly fallaImpresion = signal(false);
@@ -203,11 +192,7 @@ export class ComprobanteDialogo {
   protected cambiarFormato(f: FormatoDeImpresion | null): void {
     if (!f) return;
     this.formato.set(f);
-    try {
-      globalThis.localStorage?.setItem(CLAVE_FORMATO_COMPROBANTE, f);
-    } catch {
-      // Sin almacenamiento la preferencia no se guarda; el formato elegido sigue valiendo en esta vista.
-    }
+    guardarFormato(f);
   }
 
   protected imprimir(): void {

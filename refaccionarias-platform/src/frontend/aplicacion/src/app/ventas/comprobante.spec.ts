@@ -3,7 +3,8 @@ import { SuperposicionServicio } from '@ui';
 import { asentar, boton, capa, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { POS } from '../../pruebas/ven';
-import { CLAVE_FORMATO_COMPROBANTE, abrirComprobante } from './comprobante';
+import { abrirComprobante } from './comprobante';
+import { CLAVE_FORMATO_COMPROBANTE } from './comprobante-carta.preferencia';
 import {
   ImpresionServicio,
   htmlDeImpresion,

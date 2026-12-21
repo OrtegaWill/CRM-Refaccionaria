@@ -260,9 +260,9 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  max-width: 816px;
+  max-width: 216mm;
   height: 60vh;
   margin: 0 auto;
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface);
 }
