@@ -128,6 +128,38 @@ describe('El vehículo de la búsqueda llega a la cotización (IT-208; SPEC-AUT-
     m.ctl.expectNone((r) => r.url.includes('/ficha'));
   });
 
+  const dobleClic = (el: Element) =>
+    el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+
+  it('IT-748: el doble clic en la fila agrega la parte como el botón, una sola vez, con su vehículo', async () => {
+    const m = await conVehiculo([RES_APLICA]);
+    dobleClic(m.el.querySelector('[data-indice]')!);
+    await asentar(m.f);
+    expect(m.entrada.lineas()).toEqual([
+      { conceptoId: 'k-1', codigo: 'COD-A1', nombre: 'Pieza de prueba aplica' },
+    ]);
+    expect(m.entrada.contexto()).toEqual(CONTEXTO);
+    m.ctl.expectNone((r) => r.url.includes('/ficha'));
+  });
+
+  it('IT-748: doble clic sobre el botón interno no agrega por la fila; sin aplicación, dos dobles clics piden una sola confirmación', async () => {
+    const m = await conVehiculo([RES_APLICA, RES_SIN_APLICACION]);
+    dobleClic(boton(m.el, AGREGAR)!);
+    await asentar(m.f);
+    expect(m.entrada.hay()).toBe(false);
+    const celda = m.el.querySelectorAll('[data-indice]');
+    const fila2 = [...celda].find((c) => c.textContent?.includes('sin aplicación'))!;
+    dobleClic(fila2);
+    dobleClic(fila2);
+    await asentar(m.f);
+    expect(
+      capa().querySelectorAll('ui-dialogo, [role="dialog"], [role="alertdialog"]'),
+    ).toHaveLength(1);
+    expect(m.entrada.hay()).toBe(false);
+    await pulsar(m, capa(), 'Agregar sin aplicación');
+    expect(m.entrada.lineas()).toHaveLength(1);
+  });
+
   it('BR-AUT-007: una parte sin aplicación entra solo con confirmación', async () => {
     const m = await conVehiculo();
     const nombre = 'Agregar Pieza de prueba sin aplicación a la cotización';
@@ -339,6 +371,28 @@ describe('El vehículo de la búsqueda llega a la cotización (IT-208; SPEC-AUT-
     await asentar(m.f);
     expect(m.entrada.hay()).toBe(false);
     expect(capa().querySelector('[data-error-al-agregar]')).not.toBeNull();
+  });
+
+  it('IT-748: doble clic en la fila de la alternativa = su botón; dos seguidos piden la ficha una sola vez', async () => {
+    const m = await ficha({ configuracionId: 'cf-1', vehiculo: VEHICULO });
+    const fila = capa().querySelector('[data-alternativa] td')!;
+    const doble = () => fila.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    doble();
+    doble();
+    const q = peticion(m.ctl, 'partes/k-2/ficha', { configuracionId: 'cf-1' });
+    q.flush({ ...FICHA_A, compatibilidad: { estado: 'aplica' } });
+    await asentar(m.f);
+    expect(m.entrada.lineas()).toHaveLength(1);
+    expect(m.entrada.lineas()[0]?.conceptoId).toBe('k-2');
+  });
+
+  it('IT-748: doble clic sobre el botón de la alternativa no agrega por la fila', async () => {
+    const m = await ficha({ configuracionId: 'cf-1', vehiculo: VEHICULO });
+    const b = boton(capa(), 'Agregar COD-V2 a la cotización')!;
+    b.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url.includes('partes/k-2/ficha'));
+    expect(m.entrada.hay()).toBe(false);
   });
 
   it('desde la ficha sin vehículo pasa sin contexto, sin pedir nada más', async () => {

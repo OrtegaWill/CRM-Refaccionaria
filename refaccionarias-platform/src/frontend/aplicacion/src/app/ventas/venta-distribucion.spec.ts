@@ -12,6 +12,7 @@ import {
   pulsar,
   responderCalculos,
 } from '../../pruebas/ven';
+import { CarritoDeVenta } from './carrito';
 import { VentaMostrador } from './venta-mostrador';
 
 /**
@@ -233,6 +234,47 @@ describe('IT-515 · venta de mostrador: nueva distribución (DEC-262)', () => {
       'Cantidad de COD-001',
     );
     expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+});
+
+describe('IT-748 · doble clic en la fila de resultados agrega el producto', () => {
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  const doble = (el: Element) =>
+    el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+
+  it('IT-748: el doble clic en la fila agrega una sola vez, igual que el botón «Agregar»', async () => {
+    const m = await buscar$(await montar(), 'ficticia');
+    doble(filas(m)[1].querySelector('td code')!);
+    await asentar(m.f);
+    responderCalculos(m.ctl);
+    await asentar(m.f);
+    expect(codigosDelTicket(m)).toEqual(['COD-002']);
+    // Igual que el botón: los resultados y el campo quedan limpios.
+    expect(filas(m)).toHaveLength(0);
+    expect(campo(m).value).toBe('');
+  });
+
+  it('IT-748: un doble clic sobre el botón interno no agrega por la fila (el botón se atiende solo)', async () => {
+    const m = await buscar$(await montar(), 'ficticia');
+    doble(filas(m)[0].querySelector('button')!);
+    await asentar(m.f);
+    expect(codigosDelTicket(m)).toEqual([]);
+    expect(filas(m)).toHaveLength(3);
+  });
+
+  it('IT-748: con el cobro sin confirmar (carrito congelado) el doble clic no agrega, como el botón deshabilitado', async () => {
+    const m = await buscar$(await montar(), 'ficticia');
+    (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito.congelado.set(true);
+    await asentar(m.f);
+    expect(filas(m)[0].querySelector('button')!.disabled).toBe(true);
+    doble(filas(m)[0].querySelector('td code')!);
+    await asentar(m.f);
+    expect(codigosDelTicket(m)).toEqual([]);
   });
 });
 
