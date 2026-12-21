@@ -161,7 +161,10 @@ public sealed class RolesDeOrigenPruebas
     {
         // IT-609: los dos permisos de emergencia los traen el Gerente de sucursal y el Cajero, como manda permisos.md (SC-036).
         // IT-704: syn.version.confirmar lo trae también el Gerente de sucursal (DEC-286).
-        string[] deEmergencia = ["syn.emergencia.activar", "syn.emergencia.operar", "syn.version.confirmar"];
+        string[] deEmergencia = ["syn.emergencia.activar", "syn.emergencia.operar"];
+        // IT-736: syn.version.confirmar queda acotado a los roles exactos de permisos.md (DEC-286); no entra en la lista libre.
+        Assert.Equal(["Administrador de empresa", "Gerente de sucursal"], Declarados()["syn.version.confirmar"].Roles.Select(r => r.Rol).Order(StringComparer.Ordinal));
+        deEmergencia = [.. deEmergencia, "syn.version.confirmar"];
         foreach (var (codigo, (_, roles)) in Declarados().Where(d => (d.Key.StartsWith("core.", StringComparison.Ordinal) || d.Key.StartsWith("syn.", StringComparison.Ordinal))
             && !deEmergencia.Contains(d.Key)))
         {

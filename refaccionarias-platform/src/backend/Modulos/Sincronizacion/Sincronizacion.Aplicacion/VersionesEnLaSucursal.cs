@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -488,7 +489,7 @@ public sealed record VersionResueltaDto(string Ambito, long Numero, string Estad
 /// local <c>syn.version.confirmar</c>. La empresa y la sucursal salen de la sesión. Confirmar activa la versión en UNA transacción (todas las secciones,
 /// el estado y la bitácora con el usuario) o nada; rechazar la deja rechazada con su motivo (el latido lo informa). Ya no en espera: 409.
 /// </summary>
-public sealed class VersionesEnEspera(IConexionOperacion operacion, IParametros parametros, IEnumerable<ISeccionDeVersion> secciones, IReloj reloj)
+public sealed class VersionesEnEspera(IConexionOperacion operacion, IParametros parametros, IEnumerable<ISeccionDeVersion> secciones, IReloj reloj, ILogger<VersionesEnEspera> registro)
 {
     /// <summary>La versión ya no está en espera (otra persona la resolvió o la reemplazó una más nueva). Se responde 409.</summary>
     public const string CodigoTransicionInvalida = "syn.version.transicion_invalida";
@@ -560,8 +561,10 @@ public sealed class VersionesEnEspera(IConexionOperacion operacion, IParametros 
         catch (Exception ex) when (ex is not OperationCanceledException and not MySqlConnector.MySqlException)
         {
             // Una sección no pudo activar: la transacción ya se revirtió, la versión sigue en espera y se sigue vendiendo con la anterior.
+            // El detalle va solo al registro del servidor; la respuesta no repite el mensaje de la excepción (IT-736).
+            registro.LogWarning("No se pudo activar la versión {Ambito} {Numero}: {Tipo}: {Mensaje}", ambito, numero, ex.GetType().Name, ex.Message);
             return Resultado.Fallo<VersionResueltaDto>(new ErrorRegla(
-                ErroresSincronizacion.CodigoVersionActivacionFallida, "La versión no se pudo activar; sigue en espera y rige la anterior (SPEC-SYN-002 §8.5): " + ex.Message));
+                ErroresSincronizacion.CodigoVersionActivacionFallida, "La versión no se pudo activar; sigue en espera y rige la anterior (SPEC-SYN-002 §8.5)."));
         }
     }
 
