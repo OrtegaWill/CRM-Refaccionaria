@@ -1658,3 +1658,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Carga a las 16:27: load 2.4, swap 6.9/8.2 GB (1.3 GB libres).
 - Siguiente paso exacto al reanudar: (1) leer la cola y medir; (2) A-3/A-4 de IT-730 (regenerar la demo en Mac con Docker, ~10 min) solo con load ≤6 y swap holgado; (3) retirar worktrees viejos; (4) plantear a Ortega lo pendiente: enmienda IT-732 (impuestos en importación), IT-727c D-1..D-5, DEC-277, DEC-292 y el destino de la VPS del central después del 2026-12-28.
 - No repetir: no regenerar el instalador (paquetes 2026.12.17.2 son los que Ortega usará); no relajar pruebas del central; las dudas hasta el 2026-12-26 se resuelven con la recomendación (DEC-265), salvo lo excluido.
+
+## 2026-12-20 23:15 — turno nocturno (sin informes a Ortega de 21:00 a 09:00)
+- Fusionados: PR 572 (IT-738, portal), PR 571 (IT-739, Windows sin SeImpersonatePrivilege; Windows powershell y pwsh con las 20 líneas `IT-739:` en PASA y el cierre «el guion llegó al final»).
+- Hallazgo de CI (ya corregido en IT-739): un guion hijo de Windows que fallaba no ponía el job en rojo y cortaba el resto; ahora `Correr-Hijo` falla el paso y exige el cierre. Las pruebas que extraen funciones de `instalar.ps1` por AST deben incluir lo que ese cuerpo usa.
+- Abierto: PR 573 (IT-736, borrador; revisor PASA CONDICIONADO a CI verde; backend en curso).
+- Siguiente: marcar 573 listo con Linux verde, fusionar con Windows; luego IT-737 (SYN pruebas), D-1 (docs), y A-3/A-4 de IT-730 si carga y swap lo permiten.
