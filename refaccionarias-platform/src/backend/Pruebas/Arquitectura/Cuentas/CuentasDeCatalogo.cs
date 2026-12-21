@@ -14,4 +14,5 @@ public sealed record CuentasDeCatalogo() : CuentasDelModulo(
         "0004_concepto_por_revisar:3c41ac3d993c",
         "0005_codigo_repetido_del_alta_urgente:075a4e807ef8",
         "0006_precios_de_sucursal:254d33a48561",
+        "0007_impuestos_en_la_importacion:047ea6b201e5",
     ]);

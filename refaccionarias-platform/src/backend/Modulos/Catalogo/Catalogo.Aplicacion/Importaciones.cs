@@ -29,6 +29,9 @@ public sealed record ImportacionDto(
     DateTimeOffset CreadoEn,
     DateTimeOffset? AplicadaEn,
     int Avance,
+    int ImpuestosAsignados,
+    int ImpuestosPorOmision,
+    int ConceptosNuevosSinImpuesto,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? TotalErrores = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Huella = null);
 
@@ -36,7 +39,7 @@ public sealed record ImportacionDto(
 public static class LectorDePlantilla
 {
     public static IReadOnlyList<string> Columnas { get; } =
-        ["codigo", "nombre", "tipo", "unidad", "categoria", "marca", "descripcion", "costo_referencia", "codigo_barras", "lista", "precio"];
+        ["codigo", "nombre", "tipo", "unidad", "categoria", "marca", "descripcion", "costo_referencia", "codigo_barras", "lista", "precio", "impuesto"];
 
     /// <summary>La plantilla vacía: solo los encabezados, en UTF-8 con marca BOM para que Excel respete los acentos (DEC-125 punto 5).</summary>
     public static byte[] Plantilla() => [.. new UTF8Encoding(true).GetPreamble(), .. new UTF8Encoding(false).GetBytes(string.Join(',', Columnas) + "\r\n")];
@@ -152,7 +155,8 @@ public sealed class ImportarConceptos(
     IReloj reloj,
     IGeneradorIdentificador identificadores,
     ActorDeProceso actor,
-    Microsoft.Extensions.Configuration.IConfiguration configuracion)
+    Microsoft.Extensions.Configuration.IConfiguration configuracion,
+    IParametros parametros)
 {
     public const int FilasMaximas = 5000;
     public const int FilasMaximasEnSegundoPlano = 50_000;
@@ -163,6 +167,11 @@ public sealed class ImportarConceptos(
     private const decimal CostoMaximo = 9_999_999_999.9999m;
     private const decimal PrecioMaximo = 999_999_999_999.99m;
 
+    /// <summary>Parámetro de empresa con las claves que reciben los conceptos nuevos sin impuesto en el archivo (DEC-296 punto 4, BR-CORE-013). Solo lo usa la importación.</summary>
+    public const string ParametroDeImpuestosPorOmision = "cat.importacion.impuestos_por_omision";
+
+    private const int ImpuestoMaximoDeCaracteres = 500;
+
     /// <summary>Punto decimal y sin separador de miles: «12,50» es un error de la fila, nunca 1250 (BR-CAT-006).</summary>
     private const NumberStyles EstiloDeImporte = NumberStyles.Number & ~NumberStyles.AllowThousands;
 
@@ -170,12 +179,72 @@ public sealed class ImportarConceptos(
     private static int CifrasTrasElPunto(string texto) => texto.IndexOf('.') is var punto and >= 0 ? texto.Skip(punto + 1).Count(char.IsAsciiDigit) : 0;
 
     private sealed record Fila(
-        int Numero, string Codigo, string? Nombre, string? Tipo, string? Unidad, string? Categoria, string? Marca, string? Descripcion, string? Costo, string? CodigoBarras, string? Lista, string? Precio);
+        int Numero, string Codigo, string? Nombre, string? Tipo, string? Unidad, string? Categoria, string? Marca, string? Descripcion, string? Costo, string? CodigoBarras, string? Lista, string? Precio, string? Impuesto);
 
+    /// <summary>Lo que el concepto existente tiene hoy: sirve para no escribir nada cuando la fila no cambia nada (reimportar es inocuo).</summary>
+    private sealed record Existente(Guid Id, int Version, string Tipo, decimal? Costo, string Estado, decimal Tasas, string Nombre, string? Descripcion, Guid? CategoriaId, Guid? MarcaId, Guid UnidadId);
+
+    /// <summary>
+    /// <c>Impuestos</c>: el conjunto que se escribe (nulo: no se toca; vacío: se quitan). <c>PorOmision</c>: un concepto nuevo que recibe los del parámetro.
+    /// <c>NuevoSinImpuesto</c>: un concepto nuevo que queda sin impuestos.
+    /// </summary>
     private sealed record Resolucion(
-        Guid? ConceptoId, int? Version, Guid? UnidadId, Guid? CategoriaId, Guid? MarcaId, Guid? ListaId, decimal? Costo, decimal? Precio);
+        Guid? ConceptoId, int? Version, Guid? UnidadId, Guid? CategoriaId, Guid? MarcaId, Guid? ListaId, decimal? Costo, decimal? Precio,
+        IReadOnlyList<Guid>? Impuestos, bool PorOmision, bool NuevoSinImpuesto, Existente? Actual);
 
-    private sealed record Preparado(string Nombre, List<Fila> Filas);
+    private sealed record Preparado(string Nombre, List<Fila> Filas, bool ConColumnaDeImpuesto);
+
+    private sealed record ImpuestoCitado(Guid Id, bool Activo, decimal Tasa);
+
+    /// <summary>Los tres contadores de impuestos del resumen (DEC-296 punto 4): conjuntos que se escriben, nuevos con los de omisión y nuevos sin impuestos.</summary>
+    private sealed record Contadores(int Asignados, int PorOmision, int NuevosSinImpuesto)
+    {
+        public static Contadores Ninguno { get; } = new(0, 0, 0);
+
+        public static Contadores De(Dictionary<int, Resolucion> resoluciones) => new(
+            resoluciones.Count(r => r.Value.Impuestos is not null), resoluciones.Count(r => r.Value.PorOmision), resoluciones.Count(r => r.Value.NuevoSinImpuesto));
+    }
+
+    private abstract record ClavesDeImpuesto
+    {
+        public sealed record Ninguna : ClavesDeImpuesto;
+
+        public sealed record Claves(IReadOnlyList<string> Valores) : ClavesDeImpuesto;
+
+        public sealed record Invalida(string Motivo) : ClavesDeImpuesto;
+    }
+
+    /// <summary>
+    /// La forma de la celda <c>impuesto</c> y del parámetro: claves separadas por «|», comparación exacta, sin segmentos vacíos ni repetidos, 500 caracteres como máximo.
+    /// Un «-» solo en la celda es «sin impuestos»; mezclado con claves es inválido. En el parámetro, «-» no tiene sentido (ya lo vacío es «ninguno»).
+    /// </summary>
+    private static ClavesDeImpuesto LeerClaves(string texto, bool admiteGuion)
+    {
+        if (texto.Length > ImpuestoMaximoDeCaracteres)
+        {
+            return new ClavesDeImpuesto.Invalida($"No puede pasar de {ImpuestoMaximoDeCaracteres} caracteres.");
+        }
+
+        if (texto == "-" && admiteGuion)
+        {
+            return new ClavesDeImpuesto.Ninguna();
+        }
+
+        var claves = texto.Split('|').Select(c => c.Trim()).ToList();
+        if (claves.Any(c => c.Length == 0))
+        {
+            return new ClavesDeImpuesto.Invalida("Hay una clave vacía: separe las claves con una sola «|» y sin dejar extremos vacíos.");
+        }
+
+        if (claves.Contains("-"))
+        {
+            return new ClavesDeImpuesto.Invalida("«-» va solo: significa que el concepto no lleva impuestos.");
+        }
+
+        return claves.Distinct(StringComparer.Ordinal).Count() != claves.Count
+            ? new ClavesDeImpuesto.Invalida("Hay una clave repetida.")
+            : new ClavesDeImpuesto.Claves(claves);
+    }
 
     public const string MensajeDeExcel = "Excel directo no se lee: abra el archivo en Excel y guárdelo como «CSV (delimitado por comas)», luego súbalo.";
 
@@ -213,6 +282,7 @@ public sealed class ImportarConceptos(
         }
 
         var encabezado = celdas[0].Select(c => c.Trim().ToLowerInvariant()).ToList();
+        var conColumnaDeImpuesto = encabezado.Contains("impuesto");
         var faltantes = encabezado.Contains("codigo") ? [] : new List<string> { "codigo" };
         var desconocidas = encabezado.Where(c => !LectorDePlantilla.Columnas.Contains(c)).ToList();
         if (faltantes.Count > 0 || desconocidas.Count > 0)
@@ -234,11 +304,23 @@ public sealed class ImportarConceptos(
 
         return Resultado.Correcto(new Preparado(nombre, [.. celdas.Skip(1).Select((f, i) => new Fila(
             i + 2, Valor(f, "codigo") ?? string.Empty, Valor(f, "nombre"), Valor(f, "tipo"), Valor(f, "unidad"), Valor(f, "categoria"), Valor(f, "marca"),
-            Valor(f, "descripcion"), Valor(f, "costo_referencia"), Valor(f, "codigo_barras"), Valor(f, "lista"), Valor(f, "precio")))]));
+            Valor(f, "descripcion"), Valor(f, "costo_referencia"), Valor(f, "codigo_barras"), Valor(f, "lista"), Valor(f, "precio"), Valor(f, "impuesto")))], conColumnaDeImpuesto));
     }
 
     /// <summary>La huella de la simulación de un archivo: lo que se simuló es exactamente el archivo que se aplica.</summary>
-    private static string HuellaDe(byte[] contenido) => Convert.ToHexStringLower(SHA256.HashData(contenido));
+    /// <summary>
+    /// La huella de la simulación de un archivo: lo que se simuló es exactamente el archivo que se aplica y el valor del parámetro de impuestos por omisión que
+    /// se leyó al simular (DEC-296 punto 4). Con el parámetro vacío es la huella del archivo, como siempre.
+    /// </summary>
+    private static string HuellaDe(byte[] contenido, string porOmision) =>
+        Convert.ToHexStringLower(SHA256.HashData(porOmision.Length == 0 ? contenido : [.. contenido, 0, .. Encoding.UTF8.GetBytes("impuestos_por_omision=" + porOmision)]));
+
+    /// <summary>El parámetro de impuestos por omisión de la empresa de la sucursal (recortado); vacío si no hay valor o no se puede leer.</summary>
+    private async Task<string> ImpuestosPorOmisionAsync(Guid sucursalId, CancellationToken ct)
+    {
+        var parametro = await parametros.ObtenerAsync(ParametroDeImpuestosPorOmision, sucursalId, ct);
+        return parametro.EsCorrecto ? parametro.Valor.Valor.Trim() : string.Empty;
+    }
 
     public Task<Resultado<ImportacionDto>> EjecutarAsync(
         SesionActual sesion, string? nombreArchivo, byte[]? contenido, bool simular, string? huella, CancellationToken cancelacion, Guid? idSolicitado = null)
@@ -255,7 +337,8 @@ public sealed class ImportarConceptos(
 
                 var nombre = preparado.Valor.Nombre;
                 var filas = preparado.Valor.Filas;
-                var huellaDelArchivo = HuellaDe(contenido!);
+                var porOmision = await ImpuestosPorOmisionAsync(sesion.SucursalId, ct);
+                var huellaDelArchivo = HuellaDe(contenido!, porOmision);
 
                 var tienePrecios = filas.Any(f => f.Precio is not null || f.Lista is not null);
                 var tieneCosto = filas.Any(f => f.Costo is not null);
@@ -265,26 +348,30 @@ public sealed class ImportarConceptos(
                     return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.PermisoDenegado());
                 }
 
-                if (!simular && (tienePrecios || filas.Count > FilasInmediatas))
-                {
-                    // La simulación previa es obligatoria y la exige el servidor (DEC-116 punto 6).
-                    if (string.IsNullOrWhiteSpace(huella))
-                    {
-                        return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionSimulacionRequerida());
-                    }
+                // La simulación previa es obligatoria y la exige el servidor (DEC-116 punto 6; con impuestos, DEC-296 punto 4).
+                ErrorRegla? ExigirHuella() =>
+                    string.IsNullOrWhiteSpace(huella) ? ErroresCatalogo.ImportacionSimulacionRequerida()
+                    : string.Equals(huella, huellaDelArchivo, StringComparison.Ordinal) ? null : ErroresCatalogo.ImportacionSimulacionObsoleta();
 
-                    if (!string.Equals(huella, huellaDelArchivo, StringComparison.Ordinal))
-                    {
-                        return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionSimulacionObsoleta());
-                    }
+                var huellaExigida = !simular && (tienePrecios || filas.Count > FilasInmediatas || filas.Any(f => f.Impuesto is not null));
+                if (huellaExigida && ExigirHuella() is { } sinHuella)
+                {
+                    return Resultado.Fallo<ImportacionDto>(sinHuella);
                 }
 
                 var errores = new List<ErrorDeFila>();
-                var resoluciones = await ValidarAsync(sesion.EmpresaId, filas, errores, ct);
+                var resoluciones = await ValidarAsync(sesion.EmpresaId, filas, preparado.Valor.ConColumnaDeImpuesto, porOmision, errores, ct);
+                if (!simular && !huellaExigida && errores.Count == 0 && resoluciones.Values.Any(r => r.PorOmision) && ExigirHuella() is { } sinHuellaPorOmision)
+                {
+                    // Los impuestos por omisión llegan a conceptos nuevos sin que el archivo lo diga: se simulan antes (DEC-296 punto 4).
+                    return Resultado.Fallo<ImportacionDto>(sinHuellaPorOmision);
+                }
+
                 var correctas = filas.Count - errores.Select(e => e.Fila).Distinct().Count();
                 var creados = resoluciones.Count(r => r.Value.ConceptoId is null);
                 var actualizados = resoluciones.Count - creados;
                 var conPrecio = resoluciones.Count(r => r.Value.Precio is not null);
+                var contadores = Contadores.De(resoluciones);
                 // DEC-137, H7: quien aplica puede elegir el identificador para consultar el avance mientras la petición sigue abierta.
                 var id = !simular && idSolicitado is { } elegido && elegido != Guid.Empty ? elegido : identificadores.Nuevo();
                 var ahora = reloj.Ahora;
@@ -293,7 +380,7 @@ public sealed class ImportarConceptos(
                 {
                     if (simular)
                     {
-                        return Resultado.Correcto((await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, 0, 0, 0, null, sql, ct)) with { Huella = huellaDelArchivo });
+                        return Resultado.Correcto((await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, 0, 0, 0, Contadores.Ninguno, null, sql, ct)) with { Huella = huellaDelArchivo });
                     }
 
                     // La carga real con errores no aplica nada y se revierte; su registro se guarda aparte para que se pueda consultar.
@@ -308,7 +395,7 @@ public sealed class ImportarConceptos(
                         {
                             try
                             {
-                                _ = await GuardarAsync(sesion, id, nombre, "fallida", false, filas.Count, correctas, errores, 0, 0, 0, null, propiaSql, c2);
+                                _ = await GuardarAsync(sesion, id, nombre, "fallida", false, filas.Count, correctas, errores, 0, 0, 0, Contadores.Ninguno, null, propiaSql, c2);
                             }
                             catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                             {
@@ -329,7 +416,7 @@ public sealed class ImportarConceptos(
 
                 if (simular)
                 {
-                    return Resultado.Correcto((await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, creados, actualizados, conPrecio, null, sql, ct)) with { Huella = huellaDelArchivo });
+                    return Resultado.Correcto((await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, creados, actualizados, conPrecio, contadores, null, sql, ct)) with { Huella = huellaDelArchivo });
                 }
 
                 if (filas.Count > FilasInmediatas)
@@ -362,7 +449,7 @@ public sealed class ImportarConceptos(
                         return Resultado.Fallo<ImportacionDto>(aplicado);
                     }
 
-                    var dto = await ConcluirInmediataAsync(sesion, id, nombre, filas.Count, correctas, creados, actualizados, conPrecio, ahora, ct);
+                    var dto = await ConcluirInmediataAsync(sesion, id, nombre, filas.Count, correctas, creados, actualizados, conPrecio, contadores, ahora, ct);
                     if (dto is null)
                     {
                         // Otro proceso ya la cerró (la dio por interrumpida): lo aplicado se revierte para que nunca diga «no se aplicó nada» con datos aplicados.
@@ -385,22 +472,35 @@ public sealed class ImportarConceptos(
             cancelacion);
     }
 
-    private async Task<Dictionary<int, Resolucion>> ValidarAsync(Guid empresaId, List<Fila> filas, List<ErrorDeFila> errores, CancellationToken ct)
+    private async Task<Dictionary<int, Resolucion>> ValidarAsync(Guid empresaId, List<Fila> filas, bool conColumnaDeImpuesto, string porOmision, List<ErrorDeFila> errores, CancellationToken ct)
     {
         var unidades = await Claves("cat_unidad_medida", empresaId, ct);
         var categorias = await Claves("cat_categoria", empresaId, ct);
         var marcas = await Claves("cat_marca", empresaId, ct);
         var listas = await ListasCitadasAsync(empresaId, filas, ct);
-        var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo, decimal? Costo, string Estado, decimal Tasas)>(StringComparer.OrdinalIgnoreCase);
+        var existentes = new Dictionary<string, Existente>(StringComparer.OrdinalIgnoreCase);
         foreach (var lote in filas.Select(f => f.Codigo).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Chunk(500))
         {
             foreach (var x in await sql.ListarAsync(
-                $"SELECT c.codigo, c.id, c.version, c.tipo, c.costo_referencia, c.estado, {PrecioNeto.SumaDeTasas} FROM cat_concepto c WHERE c.empresa_id = @e AND c.codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
-                l => (Codigo: l.GetString(0), Id: l.GetGuid(1), Version: l.GetInt32(2), Tipo: l.GetString(3), Costo: Lectura.DecimalONulo(l, 4), Estado: l.GetString(5), Tasas: l.GetDecimal(6)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
+                $"SELECT c.codigo, c.id, c.version, c.tipo, c.costo_referencia, c.estado, {PrecioNeto.SumaDeTasas}, c.nombre, c.descripcion, c.categoria_id, c.marca_id, c.unidad_medida_id FROM cat_concepto c WHERE c.empresa_id = @e AND c.codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
+                l => (Codigo: l.GetString(0), Actual: new Existente(
+                    l.GetGuid(1), l.GetInt32(2), l.GetString(3), Lectura.DecimalONulo(l, 4), l.GetString(5), l.GetDecimal(6), l.GetString(7), ComandosSql.TextoONulo(l, 8),
+                    ComandosSql.GuidONulo(l, 9), ComandosSql.GuidONulo(l, 10), l.GetGuid(11))), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
             {
-                existentes[x.Codigo] = (x.Id, x.Version, x.Tipo, x.Costo, x.Estado, x.Tasas);
+                existentes[x.Codigo] = x.Actual;
             }
         }
+
+        // Impuestos: los citados por el archivo y por el parámetro, tomados compartidos hasta confirmar (como las listas, IT-343), y los conjuntos vigentes de los existentes.
+        var delParametro = porOmision.Length == 0 ? new ClavesDeImpuesto.Ninguna() : LeerClaves(porOmision, false);
+        var impuestos = await ImpuestosCitadosAsync(empresaId, filas, delParametro, ct);
+        var vigentes = await ImpuestosVigentesAsync(empresaId, existentes.Values, ct);
+        (IReadOnlyList<Guid>? Ids, decimal Tasas, string? Error, string? Codigo) porOmisionResuelto = delParametro switch
+        {
+            ClavesDeImpuesto.Claves c => ResolverClaves(c.Valores, impuestos, "del impuesto por omisión (parámetro " + ParametroDeImpuestosPorOmision + ")"),
+            ClavesDeImpuesto.Invalida i => (null, 0m, $"El impuesto por omisión (parámetro {ParametroDeImpuestosPorOmision}) no es válido. {i.Motivo}", ErroresCatalogo.CodigoDatosInvalidos),
+            _ => ([], 0m, null, null),
+        };
 
         // Precios abiertos que ya empiezan ahora o después: uno nuevo desde ahora se traslaparía (la misma regla con la que se define un precio).
         var programados = (await sql.ListarAsync(
@@ -448,7 +548,8 @@ public sealed class ImportarConceptos(
                 continue;
             }
 
-            var existe = existentes.TryGetValue(f.Codigo, out var actual);
+            var existe = existentes.TryGetValue(f.Codigo, out var actualONulo);
+            var actual = actualONulo!; // solo se lee cuando «existe»
             if (!existe)
             {
                 if (f.Nombre is null)
@@ -539,6 +640,64 @@ public sealed class ImportarConceptos(
                 }
             }
 
+            // Impuestos de la fila (DEC-296 punto 4): la celda reemplaza el conjunto; vacía, un concepto nuevo recibe los de omisión y uno existente no cambia.
+            IReadOnlyList<Guid>? impuestosAEscribir = null;
+            var recibeLosDeOmision = false;
+            var nuevoSinImpuesto = false;
+            var tasasDeLaFila = existe ? actual.Tasas : 0m;
+            var vigente = existe && vigentes.TryGetValue(actual.Id, out var conjunto) ? conjunto : [];
+            var celda = f.Impuesto is null ? null : LeerClaves(f.Impuesto, true);
+            if (celda is ClavesDeImpuesto.Invalida invalida)
+            {
+                Error("impuesto", ErroresCatalogo.CodigoDatosInvalidos, $"La columna «impuesto» no es válida. {invalida.Motivo}");
+            }
+            else if (celda is ClavesDeImpuesto.Claves citadas)
+            {
+                var resuelto = ResolverClaves(citadas.Valores, impuestos, "del impuesto");
+                if (resuelto.Error is not null)
+                {
+                    Error("impuesto", resuelto.Codigo!, resuelto.Error);
+                }
+                else
+                {
+                    tasasDeLaFila = resuelto.Tasas;
+                    impuestosAEscribir = !existe || !vigente.SetEquals(resuelto.Ids!) ? resuelto.Ids : null;
+                }
+            }
+            else if (celda is ClavesDeImpuesto.Ninguna)
+            {
+                tasasDeLaFila = 0m;
+                if (existe)
+                {
+                    impuestosAEscribir = vigente.Count > 0 ? [] : null;
+                }
+                else
+                {
+                    nuevoSinImpuesto = true;
+                }
+            }
+            else if (!existe)
+            {
+                if (porOmisionResuelto.Error is not null)
+                {
+                    Error("impuesto", porOmisionResuelto.Codigo!, porOmisionResuelto.Error);
+                }
+                else if (porOmisionResuelto.Ids is { Count: > 0 } deOmision)
+                {
+                    impuestosAEscribir = deOmision;
+                    tasasDeLaFila = porOmisionResuelto.Tasas;
+                    recibeLosDeOmision = true;
+                }
+                else if (conColumnaDeImpuesto)
+                {
+                    Error("impuesto", ErroresCatalogo.CodigoDatosInvalidos, "Indique los impuestos del concepto nuevo o escriba «-» si no lleva.");
+                }
+                else
+                {
+                    nuevoSinImpuesto = true;
+                }
+            }
+
             Guid? listaId = null;
             var conImpuesto = false;
             decimal? precio = null;
@@ -576,7 +735,7 @@ public sealed class ImportarConceptos(
                     {
                         Error("precio", ErroresCatalogo.CodigoPrecioNegativo, "Un precio no puede ser negativo.");
                     }
-                    else if ((costo ?? (existe ? actual.Costo : null)) is { } costoVigente && PrecioNeto.De(p, conImpuesto, existe ? actual.Tasas : 0m) < costoVigente)
+                    else if ((costo ?? (existe ? actual.Costo : null)) is { } costoVigente && PrecioNeto.De(p, conImpuesto, tasasDeLaFila) < costoVigente)
                     {
                         // Un precio bajo el costo exige autorización (DEC-116 punto 3) y una importación no la puede llevar.
                         Error("precio", CodigoPrecioBajoCosto, "El precio queda por debajo del costo: se captura aparte, con autorización.");
@@ -590,7 +749,8 @@ public sealed class ImportarConceptos(
 
             if (errores.Count == antes)
             {
-                resultado[f.Numero] = new Resolucion(existe ? actual.Id : null, existe ? actual.Version : null, unidadId, categoriaId, marcaId, listaId, costo, precio);
+                resultado[f.Numero] = new Resolucion(
+                    existe ? actual.Id : null, existe ? actual.Version : null, unidadId, categoriaId, marcaId, listaId, costo, precio, impuestosAEscribir, recibeLosDeOmision, nuevoSinImpuesto, actual);
             }
         }
 
@@ -623,6 +783,86 @@ public sealed class ImportarConceptos(
         return resultado;
     }
 
+    /// <summary>
+    /// Los impuestos que citan el archivo y el parámetro, tomados compartidos hasta confirmar: uno que esté cambiando de tasa o de estado se espera y la fila se juzga con
+    /// lo que quede. Cada uno por su llave primaria; las claves se comparan exactas y solo dentro de la empresa.
+    /// </summary>
+    private async Task<Dictionary<string, ImpuestoCitado>> ImpuestosCitadosAsync(Guid empresaId, List<Fila> filas, ClavesDeImpuesto delParametro, CancellationToken ct)
+    {
+        var citadas = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var f in filas.Where(f => f.Impuesto is not null))
+        {
+            if (LeerClaves(f.Impuesto!, true) is ClavesDeImpuesto.Claves c)
+            {
+                citadas.UnionWith(c.Valores);
+            }
+        }
+
+        if (delParametro is ClavesDeImpuesto.Claves p)
+        {
+            citadas.UnionWith(p.Valores);
+        }
+
+        var resultado = new Dictionary<string, ImpuestoCitado>(StringComparer.Ordinal);
+        if (citadas.Count == 0)
+        {
+            return resultado;
+        }
+
+        var todos = await sql.ListarAsync(
+            "SELECT clave, id FROM cat_impuesto WHERE empresa_id = @e ORDER BY id", l => (Clave: l.GetString(0), Id: l.GetGuid(1)), ct, ("@e", empresaId));
+        foreach (var (clave, id) in todos.Where(x => citadas.Contains(x.Clave)))
+        {
+            var forma = await sql.ListarAsync(
+                "SELECT activo, tasa FROM cat_impuesto WHERE id = @i AND empresa_id = @e FOR SHARE", l => (Activo: l.GetBoolean(0), Tasa: l.GetDecimal(1)), ct, ("@i", id), ("@e", empresaId));
+            resultado[clave] = new ImpuestoCitado(id, forma[0].Activo, forma[0].Tasa);
+        }
+
+        return resultado;
+    }
+
+    /// <summary>El conjunto de impuestos que cada concepto existente tiene hoy, por lotes (nunca por fila).</summary>
+    private async Task<Dictionary<Guid, HashSet<Guid>>> ImpuestosVigentesAsync(Guid empresaId, IEnumerable<Existente> existentes, CancellationToken ct)
+    {
+        var resultado = new Dictionary<Guid, HashSet<Guid>>();
+        foreach (var lote in existentes.Select(x => x.Id).Chunk(500))
+        {
+            foreach (var (concepto, impuesto) in await sql.ListarAsync(
+                $"SELECT concepto_id, impuesto_id FROM cat_concepto_impuesto WHERE empresa_id = @e AND concepto_id IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
+                l => (Concepto: l.GetGuid(0), Impuesto: l.GetGuid(1)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
+            {
+                if (!resultado.TryGetValue(concepto, out var conjunto))
+                {
+                    resultado[concepto] = conjunto = [];
+                }
+
+                _ = conjunto.Add(impuesto);
+            }
+        }
+
+        return resultado;
+    }
+
+    /// <summary>Las claves citadas contra los impuestos activos de la empresa: sus identificadores y la suma de sus tasas, o el primer error (siempre <c>referencia_no_valida</c>).</summary>
+    private static (IReadOnlyList<Guid>? Ids, decimal Tasas, string? Error, string? Codigo) ResolverClaves(
+        IReadOnlyList<string> claves, Dictionary<string, ImpuestoCitado> impuestos, string origen)
+    {
+        var ids = new List<Guid>(claves.Count);
+        var tasas = 0m;
+        foreach (var clave in claves)
+        {
+            if (!impuestos.TryGetValue(clave, out var impuesto) || !impuesto.Activo)
+            {
+                return (null, 0m, $"La clave «{clave}» {origen} no existe o está inactiva.", ErroresCatalogo.CodigoReferenciaNoValida);
+            }
+
+            ids.Add(impuesto.Id);
+            tasas += impuesto.Tasa;
+        }
+
+        return (ids, tasas, null, null);
+    }
+
     private async Task<Dictionary<string, Guid>> Claves(string tabla, Guid empresaId, CancellationToken ct) =>
         (await sql.ListarAsync($"SELECT clave, id FROM {tabla} WHERE empresa_id = @e AND activo = 1", l => (Clave: l.GetString(0), Id: l.GetGuid(1)), ct, ("@e", empresaId)))
             .ToDictionary(x => x.Clave, x => x.Id, StringComparer.Ordinal);
@@ -647,7 +887,7 @@ public sealed class ImportarConceptos(
                     sesion,
                     new PeticionDeConcepto(
                         f.Tipo, f.Codigo, f.Nombre, f.Descripcion, r.CategoriaId, r.MarcaId, r.UnidadId, null, r.Costo,
-                        f.CodigoBarras is null ? null : [new CodigoNuevo(f.CodigoBarras, "barras")], null, null, null, null, null),
+                        f.CodigoBarras is null ? null : [new CodigoNuevo(f.CodigoBarras, "barras")], null, r.Impuestos, null, null, null),
                     ct);
                 if (!creado.EsCorrecto)
                 {
@@ -660,15 +900,20 @@ public sealed class ImportarConceptos(
             {
                 conceptoId = r.ConceptoId.Value;
                 var codigos = f.CodigoBarras is null ? null : await CodigosConElDeBarrasAsync(sesion.EmpresaId, conceptoId, f.CodigoBarras, ct);
-                var cambio = await conceptos.EditarAsync(
-                    sesion, conceptoId,
-                    new PeticionDeConcepto(
-                        null, null, f.Nombre, f.Descripcion, r.CategoriaId, r.MarcaId, r.UnidadId, null, r.Costo,
-                        codigos, null, null, null, null, r.Version),
-                    ct);
-                if (!cambio.EsCorrecto)
+
+                // Una fila que no cambia nada no escribe nada: ni versión, ni bitácora, ni evento (reimportar es inocuo; DEC-296 punto 4, regla 10).
+                if (codigos is not null || r.Impuestos is not null || CambiaElConcepto(f, r))
                 {
-                    return cambio.Error;
+                    var cambio = await conceptos.EditarAsync(
+                        sesion, conceptoId,
+                        new PeticionDeConcepto(
+                            null, null, f.Nombre, f.Descripcion, r.CategoriaId, r.MarcaId, r.UnidadId, null, r.Costo,
+                            codigos, null, r.Impuestos, null, null, r.Version),
+                        ct);
+                    if (!cambio.EsCorrecto)
+                    {
+                        return cambio.Error;
+                    }
                 }
             }
 
@@ -684,6 +929,16 @@ public sealed class ImportarConceptos(
 
         return null;
     }
+
+    /// <summary>Si alguno de los datos de la fila es distinto de lo que el concepto existente tiene hoy (los vacíos no cambian nada).</summary>
+    private static bool CambiaElConcepto(Fila f, Resolucion r) =>
+        r.Actual is not { } a
+        || (f.Nombre is not null && f.Nombre != a.Nombre)
+        || (f.Descripcion is not null && f.Descripcion != a.Descripcion)
+        || (r.CategoriaId is not null && r.CategoriaId != a.CategoriaId)
+        || (r.MarcaId is not null && r.MarcaId != a.MarcaId)
+        || (r.UnidadId is not null && r.UnidadId != a.UnidadId)
+        || (r.Costo is not null && r.Costo != a.Costo);
 
     /// <summary>
     /// La edición reemplaza el conjunto de códigos: la fila importada agrega el suyo a los que el concepto ya tiene (FR-CAT-003). Nulo si ya lo tiene,
@@ -707,7 +962,7 @@ public sealed class ImportarConceptos(
         var nombres = await usuarios.ObtenerAsync([sesion.UsuarioId], ct);
         return new ImportacionDto(
             id, "procesando", nombre, false, filas, filas, 0, 0, 0, 0, [], nombres.TryGetValue(sesion.UsuarioId, out var u) ? new PersonaDto(u.Id, u.Nombre) : new PersonaDto(sesion.UsuarioId, string.Empty),
-            Utiles.Truncar(ahora), null, 0);
+            Utiles.Truncar(ahora), null, 0, 0, 0, 0);
     }
 
     public const int IntentosMaximos = 3;
@@ -746,7 +1001,7 @@ public sealed class ImportarConceptos(
     /// <summary>Filas hasta las que se aplica de inmediato (5 000, DEC-116 punto 10); <c>Plataforma:Catalogo:FilasInmediatas</c> la cambia (las pruebas la bajan).</summary>
     private int FilasInmediatas => int.TryParse(configuracion["Plataforma:Catalogo:FilasInmediatas"], out var filas) ? filas : FilasMaximas;
 
-    private sealed record Pendiente(Guid Id, Guid EmpresaId, Guid? SucursalId, Guid? UsuarioId, Guid? DispositivoId, int Intentos, string Nombre);
+    private sealed record Pendiente(Guid Id, Guid EmpresaId, Guid? SucursalId, Guid? UsuarioId, Guid? DispositivoId, int Intentos, string Nombre, string? Huella);
 
     /// <summary>
     /// Toma la importación más antigua en cola (o que quedó «procesando» porque el servidor se detuvo) y la aplica en una sola transacción: todo o nada.
@@ -756,8 +1011,8 @@ public sealed class ImportarConceptos(
     public async Task<bool> ProcesarSiguienteAsync(CancellationToken cancelacion)
     {
         var pendiente = await sql.PrimeroAsync(
-            "SELECT id, empresa_id, sucursal_id, creado_por, dispositivo_id, intentos, nombre_archivo FROM cat_importacion WHERE estado IN ('procesando') AND contenido IS NOT NULL ORDER BY creado_en, id LIMIT 1",
-            l => new Pendiente(l.GetGuid(0), l.GetGuid(1), Lectura.GuidONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), l.GetInt32(5), l.GetString(6)), cancelacion);
+            "SELECT id, empresa_id, sucursal_id, creado_por, dispositivo_id, intentos, nombre_archivo, huella FROM cat_importacion WHERE estado IN ('procesando') AND contenido IS NOT NULL ORDER BY creado_en, id LIMIT 1",
+            l => new Pendiente(l.GetGuid(0), l.GetGuid(1), Lectura.GuidONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), l.GetInt32(5), l.GetString(6), ComandosSql.TextoONulo(l, 7)), cancelacion);
         if (pendiente is null)
         {
             return false;
@@ -789,7 +1044,14 @@ public sealed class ImportarConceptos(
 
                     var filas = preparado.Valor.Filas;
                     var errores = new List<ErrorDeFila>();
-                    var resoluciones = await ValidarAsync(pendiente.EmpresaId, filas, errores, ct);
+                    // El parámetro de impuestos por omisión debe ser el que se simuló: la huella lo cubre (DEC-296 punto 4, regla 7).
+                    var porOmision = await ImpuestosPorOmisionAsync(pendiente.SucursalId ?? Guid.Empty, ct);
+                    if (pendiente.Huella is not null && !string.Equals(pendiente.Huella, HuellaDe(contenido!, porOmision), StringComparison.Ordinal))
+                    {
+                        return Resultado.Fallo(ErroresCatalogo.ImportacionSimulacionObsoleta());
+                    }
+
+                    var resoluciones = await ValidarAsync(pendiente.EmpresaId, filas, preparado.Valor.ConColumnaDeImpuesto, porOmision, errores, ct);
                     if (errores.Count > 0)
                     {
                         conErrores = errores;
@@ -803,9 +1065,12 @@ public sealed class ImportarConceptos(
                     }
 
                     var creados = resoluciones.Count(r => r.Value.ConceptoId is null);
+                    var contadores = Contadores.De(resoluciones);
                     _ = await sql.EjecutarAsync(
-                        "UPDATE cat_importacion SET estado = 'aplicada', avance = 100, conceptos_creados = @c, conceptos_actualizados = @a, precios_creados = @p, aplicada_en = @ahora, contenido = NULL, detalle = NULL WHERE id = @i",
-                        ct, ("@c", creados), ("@a", resoluciones.Count - creados), ("@p", resoluciones.Count(r => r.Value.Precio is not null)), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@i", pendiente.Id));
+                        "UPDATE cat_importacion SET estado = 'aplicada', avance = 100, conceptos_creados = @c, conceptos_actualizados = @a, precios_creados = @p, aplicada_en = @ahora, contenido = NULL, detalle = NULL, "
+                        + "impuestos_asignados = @ia, impuestos_por_omision = @io, conceptos_nuevos_sin_impuesto = @ns WHERE id = @i",
+                        ct, ("@c", creados), ("@a", resoluciones.Count - creados), ("@p", resoluciones.Count(r => r.Value.Precio is not null)), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@i", pendiente.Id),
+                        ("@ia", contadores.Asignados), ("@io", contadores.PorOmision), ("@ns", contadores.NuevosSinImpuesto));
                     return Resultado.Correcto();
                 },
                 cancelacion);
@@ -880,13 +1145,14 @@ public sealed class ImportarConceptos(
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, byte> EnCurso = new();
 
     private async Task<ImportacionDto?> ConcluirInmediataAsync(
-        SesionActual sesion, Guid id, string nombre, int total, int correctas, int creados, int actualizados, int conPrecio, DateTimeOffset ahora, CancellationToken ct)
+        SesionActual sesion, Guid id, string nombre, int total, int correctas, int creados, int actualizados, int conPrecio, Contadores contadores, DateTimeOffset ahora, CancellationToken ct)
     {
         // Solo desde «procesando»: si otro la cerró como fallida, no se pisa.
         var cambiadas = await sql.EjecutarAsync(
-            "UPDATE cat_importacion SET estado = 'aplicada', avance = 100, filas_correctas = @c, filas_con_error = @fe, conceptos_creados = @cr, conceptos_actualizados = @ac, precios_creados = @pc, aplicada_en = @ap "
-            + "WHERE id = @id AND empresa_id = @e AND estado = 'procesando'",
-            ct, ("@c", correctas), ("@fe", total - correctas), ("@cr", creados), ("@ac", actualizados), ("@pc", conPrecio), ("@ap", Utiles.Truncar(ahora)), ("@id", id), ("@e", sesion.EmpresaId));
+            "UPDATE cat_importacion SET estado = 'aplicada', avance = 100, filas_correctas = @c, filas_con_error = @fe, conceptos_creados = @cr, conceptos_actualizados = @ac, precios_creados = @pc, aplicada_en = @ap, "
+            + "impuestos_asignados = @ia, impuestos_por_omision = @io, conceptos_nuevos_sin_impuesto = @ns WHERE id = @id AND empresa_id = @e AND estado = 'procesando'",
+            ct, ("@c", correctas), ("@fe", total - correctas), ("@cr", creados), ("@ac", actualizados), ("@pc", conPrecio), ("@ap", Utiles.Truncar(ahora)), ("@id", id), ("@e", sesion.EmpresaId),
+            ("@ia", contadores.Asignados), ("@io", contadores.PorOmision), ("@ns", contadores.NuevosSinImpuesto));
         if (cambiadas == 0)
         {
             return null;
@@ -895,7 +1161,8 @@ public sealed class ImportarConceptos(
         var nombres = await usuarios.ObtenerAsync([sesion.UsuarioId], ct);
         return new ImportacionDto(
             id, "aplicada", nombre, false, total, correctas, total - correctas, creados, actualizados, conPrecio, [],
-            nombres.TryGetValue(sesion.UsuarioId, out var u) ? new PersonaDto(u.Id, u.Nombre) : new PersonaDto(sesion.UsuarioId, string.Empty), Utiles.Truncar(ahora), Utiles.Truncar(ahora), 100);
+            nombres.TryGetValue(sesion.UsuarioId, out var u) ? new PersonaDto(u.Id, u.Nombre) : new PersonaDto(sesion.UsuarioId, string.Empty), Utiles.Truncar(ahora), Utiles.Truncar(ahora), 100,
+            contadores.Asignados, contadores.PorOmision, contadores.NuevosSinImpuesto);
     }
 
     /// <summary>El avance se escribe en una operación aparte para que se vea mientras la importación corre (la suya sigue sin confirmar).</summary>
@@ -926,21 +1193,22 @@ public sealed class ImportarConceptos(
 
     private async Task<ImportacionDto> GuardarAsync(
         SesionActual sesion, Guid id, string nombre, string estado, bool simular, int total, int correctas, List<ErrorDeFila> errores, int creados, int actualizados, int conPrecio,
-        DateTimeOffset? aplicadaEn, ComandosSql destino, CancellationToken ct)
+        Contadores contadores, DateTimeOffset? aplicadaEn, ComandosSql destino, CancellationToken ct)
     {
         var ahora = reloj.Ahora;
         _ = await destino.EjecutarAsync(
-            $"INSERT INTO cat_importacion (id, empresa_id, nombre_archivo, estado, simular, total_filas, filas_correctas, filas_con_error, conceptos_creados, conceptos_actualizados, precios_creados, errores, aplicada_en, {Utiles.ColumnasDeCreacion}) "
-            + $"VALUES (@id, @e, @n, @est, @sim, @t, @c, @fe, @cr, @ac, @pc, @err, @ap, {Utiles.ValoresDeCreacion})",
+            $"INSERT INTO cat_importacion (id, empresa_id, nombre_archivo, estado, simular, total_filas, filas_correctas, filas_con_error, conceptos_creados, conceptos_actualizados, precios_creados, errores, aplicada_en, impuestos_asignados, impuestos_por_omision, conceptos_nuevos_sin_impuesto, {Utiles.ColumnasDeCreacion}) "
+            + $"VALUES (@id, @e, @n, @est, @sim, @t, @c, @fe, @cr, @ac, @pc, @err, @ap, @ia, @io, @ns, {Utiles.ValoresDeCreacion})",
             ct,
             Utiles.Origen(sesion, ahora).Con(
                 ("@id", id), ("@e", sesion.EmpresaId), ("@n", nombre), ("@est", estado), ("@sim", simular), ("@t", total), ("@c", correctas), ("@fe", total - correctas), ("@cr", creados),
-                ("@ac", actualizados), ("@pc", conPrecio), ("@err", JsonSerializer.Serialize(errores.Take(ErroresGuardados), RespuestasApi.OpcionesJson)), ("@ap", aplicadaEn)));
+                ("@ac", actualizados), ("@pc", conPrecio), ("@err", JsonSerializer.Serialize(errores.Take(ErroresGuardados), RespuestasApi.OpcionesJson)), ("@ap", aplicadaEn),
+                ("@ia", contadores.Asignados), ("@io", contadores.PorOmision), ("@ns", contadores.NuevosSinImpuesto)));
         var nombres = await usuarios.ObtenerAsync([sesion.UsuarioId], ct);
         return new ImportacionDto(
             id, estado, nombre, simular, total, correctas, total - correctas, creados, actualizados, conPrecio, [.. errores.Take(ErroresEnLaRespuesta)],
             nombres.TryGetValue(sesion.UsuarioId, out var u) ? new PersonaDto(u.Id, u.Nombre) : new PersonaDto(sesion.UsuarioId, string.Empty), Utiles.Truncar(ahora),
-            aplicadaEn is { } a ? Utiles.Truncar(a) : null, 100);
+            aplicadaEn is { } a ? Utiles.Truncar(a) : null, 100, contadores.Asignados, contadores.PorOmision, contadores.NuevosSinImpuesto);
     }
 }
 
@@ -948,14 +1216,14 @@ public sealed class ImportarConceptos(
 public sealed class ConsultarImportaciones(ComandosSql sql, IUsuarios usuarios)
 {
     private const string Seleccion =
-        "SELECT id, estado, nombre_archivo, simular, total_filas, filas_correctas, filas_con_error, conceptos_creados, conceptos_actualizados, precios_creados, errores, creado_por, creado_en, aplicada_en, avance FROM cat_importacion WHERE empresa_id = @e";
+        "SELECT id, estado, nombre_archivo, simular, total_filas, filas_correctas, filas_con_error, conceptos_creados, conceptos_actualizados, precios_creados, errores, creado_por, creado_en, aplicada_en, avance, impuestos_asignados, impuestos_por_omision, conceptos_nuevos_sin_impuesto FROM cat_importacion WHERE empresa_id = @e";
 
     private sealed record Cruda(ImportacionDto Dto, string Errores, Guid? CreadoPor);
 
     private static Cruda Mapa(System.Data.Common.DbDataReader l) => new(
         new ImportacionDto(
             l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3), l.GetInt32(4), l.GetInt32(5), l.GetInt32(6), l.GetInt32(7), l.GetInt32(8), l.GetInt32(9), null,
-            new PersonaDto(Guid.Empty, string.Empty), ComandosSql.Fecha(l, 12), ComandosSql.FechaONula(l, 13), l.GetString(1) == "procesando" ? l.GetInt32(14) : 100),
+            new PersonaDto(Guid.Empty, string.Empty), ComandosSql.Fecha(l, 12), ComandosSql.FechaONula(l, 13), l.GetString(1) == "procesando" ? l.GetInt32(14) : 100, l.GetInt32(15), l.GetInt32(16), l.GetInt32(17)),
         l.GetString(10), Lectura.GuidONulo(l, 11));
 
     private async Task<IReadOnlyList<ImportacionDto>> ConAutorAsync(IReadOnlyList<Cruda> crudas, CancellationToken ct)
