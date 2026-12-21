@@ -1676,3 +1676,12 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Lanzado IT-741 (existencias del portal), programador-1, rama iter/IT-741-existencia-portal. Revisor Sonnet al entregar.
 - Menores de IT-740 sin cambiar: consultas de permiso por sucursal, `TryFecha` duplicado, sucursales creadas tras iniciar sesión.
 - Carga 2.4, swap 7.2/8.2 GB. Flujos programados al último control: verdes (12-20).
+
+## 2026-12-21 09:00 — cierre del turno nocturno
+- Fusionados en la madrugada y mañana (Linux y Windows verdes): 578 IT-740, 577 IT-742, 579 IT-741, 580 IT-746, 581 IT-744, 585 IT-749 (comprobante Ticket 80 mm / Tamaño Carta / 58 mm, DEC-294).
+- Abiertos: 582 IT-747 fase A (selección persistente de fila en ui-tabla, rev. PASA; falta CI central, rerun hecho, y actualizar con main), 584 IT-748 (doble clic agrega producto, rev. PASA; actualizado con main, CI en curso), 583 IT-745 (topes de cuerpo con Kestrel real, ciclo 2 aceptado con M4 muerta; en borrador, CI backend en curso; marcar listo con Linux verde).
+- Agentes: ninguno activo. Fichas nuevas: IT-747 (fase B pendiente: tabla-reporte y venta-mostrador por índice, 22+ tablas propias), IT-748, IT-749.
+- Fallos de CI vistos: «Central en Linux» cambia de prueba en cada PR de frontend (respaldo, actualizar, linux): flake de infraestructura, rerun --failed y verificar `in_progress`.
+- Siguiente paso exacto: actualizar 582 con main tras fusionar 584; vigilar y fusionar 584, 582, 583 con Linux y Windows verdes; luego fase B de IT-747 y marcar fichas IT-744/746 cerradas. No lanzar nada nuevo hasta que Ortega lo indique.
+- Pendientes de Ortega (sin cambio): enmienda IT-732, decisiones IT-727c, DEC-277, producción del central, umbral de primera publicación, separación de permisos de PC; probar impresión en papel real (N13).
+- Carga 1.6, swap 8.0/9.2 GB.
