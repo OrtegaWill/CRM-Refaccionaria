@@ -111,10 +111,44 @@ jobs:
         so: [ubuntu-latest, ubuntu-22.04]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # IT-759: hasta 3 intentos con espera; el digest se sigue verificando (digest-mismatch: error por defecto) en cada uno.
+      - id: descarga1
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: paquete-central
           path: ${{ runner.temp }}/paquetes
+      - name: Espera antes del intento 2
+        if: ${{ steps.descarga1.outcome == 'failure' }}
+        run: sleep 15
+      - id: descarga2
+        if: ${{ steps.descarga1.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes
+      - name: Espera antes del intento 3
+        if: ${{ steps.descarga2.outcome == 'failure' }}
+        run: sleep 45
+      - id: descarga3
+        if: ${{ steps.descarga2.outcome == 'failure' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes
+      # IT-759: en algunos runners el 443 (o el 80) ya está escuchando antes de empezar. Se registra quién lo ocupa, se detienen los
+      # servicios web conocidos de la imagen y se espera hasta 60 s; la prueba conserva su comprobación de máquina libre.
+      - name: Liberar 80 y 443 del runner (IT-759)
+        run: |
+          ocupados() { ss -ltnH 2>/dev/null | awk '{print $4}' | grep -E ':(80|443|3306|5080)$' || true; }
+          for i in 1 2 3 4 5 6; do
+            [ -z "$(ocupados)" ] && break
+            echo "::warning::Puertos ocupados al inicio (intento $i):"; sudo ss -ltnp | grep -E ':(80|443|3306|5080)\b' || true
+            for sv in apache2 nginx caddy haproxy mysql mysqld; do sudo systemctl stop "$sv" 2>/dev/null || true; done
+            sleep 10
+          done
+          [ -z "$(ocupados)" ] || { echo "::error::Siguen ocupados:"; sudo ss -ltnp; ps -eo pid,user,args | grep -v grep | head -60; exit 1; }
       - name: ${{ matrix.guion }}
         env:
           GUION: ${{ matrix.guion }}
