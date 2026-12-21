@@ -446,13 +446,132 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(a.seleccion).toEqual([]);
     });
 
-    it('si la lista se acorta, la fila activa no queda fuera', async () => {
+    it('IT-747: si la lista se acorta y el registro activo sigue, la activa es ese registro, no la posición', async () => {
       rejilla().focus();
       await estable();
       await tecla('End');
       a.filas.set(filasDe(3));
       await estable();
+      // El registro 25 ya no está: no se queda activa otra fila por posición.
+      expect(el().querySelector('.fila.activa')).toBeNull();
+    });
+  });
+
+  describe('fila activa persistente (IT-747)', () => {
+    const celda = (i: number) =>
+      filasPintadas()[i].querySelector('[role="gridcell"]') as HTMLElement;
+    const clic = async (i: number) => {
+      celda(i).click();
+      await estable();
+    };
+    const activas = () => filasPintadas().filter((r) => r.classList.contains('activa'));
+    const idsActivos = () => activas().map((r) => r.querySelector('.celda')?.textContent?.trim());
+
+    it('AC-747-1: un clic deja activa la fila aunque la tabla no sea seleccionable, sin foco y sin marcar selección', async () => {
+      expect(a.modo()).toBe('ninguna');
+      await clic(2);
+      (document.activeElement as HTMLElement | null)?.blur();
+      await estable();
+      expect(activas().length).toBe(1);
       expect(filasPintadas()[2].classList).toContain('activa');
+      expect(filasPintadas()[2].getAttribute('aria-current')).toBe('true');
+      expect(filasPintadas()[2].classList).not.toContain('seleccionada');
+      expect(filasPintadas()[2].hasAttribute('aria-selected')).toBe(false);
+      expect(a.seleccion).toEqual([]);
+      expect(el().querySelectorAll('[aria-current]').length).toBe(1);
+    });
+
+    it('AC-747-2: el clic en otra fila mueve la activa; en simple la activa y la seleccionada coinciden', async () => {
+      a.modo.set('simple');
+      await estable();
+      await clic(1);
+      await clic(4);
+      expect(idsActivos()).toEqual(['A-00005']);
+      expect(a.seleccion).toEqual([5]);
+      expect(filasPintadas()[4].getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('AC-747-3: al reordenar la lista la activa es el mismo registro, no la misma posición', async () => {
+      await clic(0); // registro 1
+      a.filas.set([...filasDe(25)].reverse());
+      await estable();
+      expect(idsActivos()).toEqual(['A-00001']);
+      expect(filasPintadas()[24].classList).toContain('activa');
+      expect(filasPintadas()[0].classList).not.toContain('activa');
+    });
+
+    it('AC-747-4: el teclado continúa desde el registro activo tras reordenar', async () => {
+      await clic(0);
+      a.filas.set([...filasDe(25)].reverse());
+      await estable();
+      rejilla().focus();
+      await tecla('ArrowUp');
+      expect(idsActivos()).toEqual(['A-00002']);
+    });
+
+    it('AC-747-5: un filtro que quita el registro limpia la activa y al volver no reaparece sola', async () => {
+      await clic(3); // registro 4
+      a.filas.set(filasDe(25).filter((x) => x.id > 10));
+      await estable();
+      expect(activas().length).toBe(0);
+      expect(el().querySelector('[aria-current]')).toBeNull();
+      a.filas.set(filasDe(25));
+      await estable();
+      expect(activas().length).toBe(0);
+    });
+
+    it('AC-747-6: un filtro que deja el registro lo conserva en su nueva posición', async () => {
+      await clic(12); // registro 13
+      a.filas.set(filasDe(25).filter((x) => x.id > 10));
+      await estable();
+      expect(idsActivos()).toEqual(['A-00013']);
+      expect(filasPintadas()[2].classList).toContain('activa');
+    });
+
+    it('AC-747-7: paginar fuera y volver: fuera no hay activa; el registro de una página que sigue visible se conserva', async () => {
+      const todas = filasDe(25);
+      a.filas.set(todas.slice(0, 10));
+      await estable();
+      await clic(6); // registro 7
+      a.filas.set(todas.slice(5, 15)); // la «página» siguiente aún lo trae
+      await estable();
+      expect(idsActivos()).toEqual(['A-00007']);
+      a.filas.set(todas.slice(10, 20));
+      await estable();
+      expect(activas().length).toBe(0);
+    });
+
+    it('AC-747-8: releer con cargando y filas vacías no pierde la activa; al volver el registro sigue activo', async () => {
+      await clic(2);
+      a.cargando.set(true);
+      a.filas.set([]);
+      await estable();
+      a.filas.set(filasDe(25));
+      a.cargando.set(false);
+      await estable();
+      expect(idsActivos()).toEqual(['A-00003']);
+    });
+
+    it('AC-747-9: la fila activa la dibuja el estilo sin necesitar foco y va después del hover', () => {
+      const css = textoDeEstilos().replace(/\[_ngcontent-[^\]]*\]/g, '');
+      const regla = css.match(/\.fila\.activa(?::hover)?\s*\{[^}]*\}/);
+      expect(regla?.[0]).toMatch(/background:\s*var\(--primary-soft\)/);
+      // No depende solo del color: marco y franja interiores.
+      expect(regla?.[0]).toMatch(/box-shadow:[^;]*inset 3px 0 0[^;]*inset 0 0 0 1px/);
+      expect(regla?.[0]).not.toMatch(/focus/);
+      expect(css).toMatch(/\.fila\.activa:hover/);
+      const donde = (re: RegExp) => css.search(re);
+      expect(donde(/\.fila\.activa(?::hover)?\s*[,{]/)).toBeGreaterThan(donde(/\.fila:hover\s*\{/));
+      expect(donde(/\.fila\.activa(?::hover)?\s*[,{]/)).toBeGreaterThan(
+        donde(/\.fila\.seleccionada\s*\{/),
+      );
+    });
+
+    it('AC-747-10: la tabla con una activa pasa axe', async () => {
+      a.modo.set('simple');
+      await estable();
+      await clic(1);
+      expect(await violacionesAxe(el())).toEqual([]);
     });
   });
 

@@ -85,6 +85,8 @@ function caracteresDeFecha<T>(columna: ColumnaTabla<T>, filas: readonly T[]): nu
  * - Lista virtual del CDK: solo se dibujan las filas visibles, de `altoFila` px (50 a 62).
  * - Selección `simple` o `multiple` (con casilla nativa por fila y para todas).
  * - Estados: cargando (esqueleto) y vacío (siempre con su siguiente acción).
+ * - Fila activa por clave (IT-747): un clic o las flechas la dejan marcada, con o sin selección y con o sin foco,
+ *   y se queda al reordenar, filtrar o paginar mientras el registro siga en `filas`.
  * - Teclado: la tabla es una sola parada con Tab; flechas, Inicio, Fin y RePág/AvPág mueven la fila
  *   activa; Enter emite `activar`; Espacio selecciona.
  * - En pantallas angostas se desplaza en horizontal.
@@ -160,8 +162,18 @@ export class Tabla<T> {
   protected readonly claves = computed(() => new Set(this.seleccion()));
   protected readonly total = computed(() => this.filas().length);
 
-  /** Índice de la fila activa (la que mueven las flechas); -1 si nadie la ha tocado. */
-  protected readonly activa = signal(-1);
+  /**
+   * Clave de la fila activa (IT-747): el registro, no su posición. Sobrevive a un re-render, un orden o una página
+   * mientras siga en `filas`; si deja de estar (y no se está releyendo), se limpia.
+   */
+  protected readonly claveActiva = signal<ClaveFila | null>(null);
+  /** Posición actual de la fila activa (la que mueven las flechas); -1 si nadie la ha tocado o ya no está. */
+  protected readonly activa = computed(() => {
+    const clave = this.claveActiva();
+    if (clave === null) return -1;
+    const de = this.claveFila();
+    return this.filas().findIndex((f) => de(f) === clave);
+  });
 
   protected readonly plantilla = computed(() => {
     const filas = this.filas().slice(0, FILAS_QUE_SE_MIDEN);
@@ -192,10 +204,12 @@ export class Tabla<T> {
   });
 
   constructor() {
-    // La fila activa no puede quedar fuera si cambia la lista.
+    // Un registro que ya no está en la lista deja de ser el activo. Mientras se relee sin conservar filas la lista
+    // llega vacía un instante: la clave se guarda para cuando vuelvan.
     effect(() => {
-      const n = this.total();
-      if (this.activa() >= n) this.activa.set(n - 1);
+      if (this.claveActiva() !== null && this.activa() < 0 && !this.cargando()) {
+        this.claveActiva.set(null);
+      }
     });
   }
 
@@ -256,14 +270,14 @@ export class Tabla<T> {
   }
 
   protected alEnfocar(): void {
-    if (this.activa() < 0 && this.hayFilas()) this.activa.set(0);
+    if (this.activa() < 0 && this.hayFilas()) this.activarEn(0);
   }
 
   /** Clic en una fila (delegado desde la tabla). Las casillas y botones se atienden solos. */
   protected alHacerClic(evento: Event): void {
     const fila = this.filaDe(evento.target);
     if (fila === null) return;
-    this.activa.set(fila.indice);
+    this.activarEn(fila.indice);
     if (this.seleccionable() === 'simple') this.seleccionarSimple(fila.dato);
   }
 
@@ -315,8 +329,13 @@ export class Tabla<T> {
         return;
     }
     evento.preventDefault();
-    this.activa.set(destino);
+    this.activarEn(destino);
     this.asegurarVisible(destino);
+  }
+
+  private activarEn(indice: number): void {
+    const fila = this.filas()[indice];
+    if (fila !== undefined) this.claveActiva.set(this.claveFila()(fila));
   }
 
   private seleccionarSimple(fila: T): void {
