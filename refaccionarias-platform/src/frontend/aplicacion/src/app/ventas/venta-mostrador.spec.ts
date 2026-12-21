@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
+import { BUSCADOR_DE_MOSTRADOR } from '@nucleo/ventas';
+import type { BuscadorDeMostrador } from '@nucleo/ventas';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -1616,5 +1618,81 @@ describe('Venta de mostrador sin marca de pestaña (IT-109)', () => {
     } finally {
       usarPestana(anterior);
     }
+  });
+});
+
+describe('IT-756 · la fila marcada de los resultados sigue al concepto, no a la posición', () => {
+  const P = (id: string, n: number) => ({
+    conceptoId: id,
+    codigo: `COD-00${n}`,
+    nombre: `Pieza ficticia ${n}`,
+    precio: 10 * n,
+    existencia: 5,
+  });
+  const [C1, C2, C3] = [P('c-1', 1), P('c-2', 2), P('c-3', 3)];
+
+  async function conRespuestas(respuestas: (typeof C1)[][]) {
+    let n = 0;
+    const buscador: BuscadorDeMostrador = {
+      async buscar() {
+        const datos = respuestas[Math.min(n++, respuestas.length - 1)];
+        return { ok: true as const, valor: { datos, total: datos.length } };
+      },
+    };
+    const m = await montar(PERMISOS_DE_VENTA, [{ provide: BUSCADOR_DE_MOSTRADOR, useValue: buscador }]);
+    const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const buscarTexto = async (t: string) => {
+      escribir(campoDeBusqueda(m), t);
+      await espera(300);
+      await asentar(m.f);
+    };
+    const filas = () => [...m.el.querySelectorAll('[data-resultados] tbody tr')];
+    const ticket = () =>
+      [...m.el.querySelectorAll('[data-linea] .codigo')].map((c) => c.textContent?.trim());
+    return { m, buscarTexto, filas, ticket };
+  }
+
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('prueba 6: marcado C2 y con resultados nuevos que lo traen en otra posición, sigue marcado C2 y Enter agrega C2', async () => {
+    const { m, buscarTexto, filas, ticket } = await conRespuestas([
+      [C1, C2, C3],
+      [C2, C1, C3],
+    ]);
+    await buscarTexto('ficticia');
+    pulsar('ArrowDown', campoDeBusqueda(m));
+    pulsar('ArrowDown', campoDeBusqueda(m));
+    await asentar(m.f);
+    expect(filas()[1].classList).toContain('marcada');
+    await buscarTexto('ficticia '); // mismo texto recortado: Enter sigue usando la marcada
+    expect(filas()[0].textContent).toContain('COD-002');
+    expect(filas()[0].classList).toContain('marcada');
+    expect(filas()[1].classList).not.toContain('marcada');
+    pulsar('Enter', campoDeBusqueda(m));
+    await asentar(m.f);
+    responderCalculos(m.ctl);
+    await asentar(m.f);
+    expect(ticket()).toEqual(['COD-002']);
+  });
+
+  it('prueba 7: con resultados sin C2 no queda nada marcado y Enter no agrega por posición', async () => {
+    const { m, buscarTexto, filas, ticket } = await conRespuestas([
+      [C1, C2, C3],
+      [C1, C3],
+    ]);
+    await buscarTexto('ficticia');
+    pulsar('ArrowDown', campoDeBusqueda(m));
+    pulsar('ArrowDown', campoDeBusqueda(m));
+    await asentar(m.f);
+    await buscarTexto('ficticia ');
+    expect(filas()).toHaveLength(2);
+    expect(m.el.querySelector('tr.marcada')).toBeNull();
+    pulsar('Enter', campoDeBusqueda(m));
+    await asentar(m.f);
+    expect(ticket()).toEqual([]);
   });
 });
