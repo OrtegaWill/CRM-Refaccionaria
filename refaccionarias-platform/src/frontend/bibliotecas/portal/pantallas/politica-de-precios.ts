@@ -752,6 +752,8 @@ export class PoliticaDePreciosDelPortal {
     this.pagina.set(1);
     this.sucursal.set('');
     this.vista.set(null);
+    // El «solo lectura» es de la empresa que lo dio: la nueva se prueba con su propio permiso.
+    this.soloLectura.set(false);
     this.cerrarFormulario(false);
     void this.cargarNombres();
     void this.cargar();
