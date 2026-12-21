@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   TemplateRef,
   computed,
   effect,
@@ -88,7 +89,7 @@ export function tamanoDePartes(recargar: () => void) {
         varianteVacio="sin-resultados"
         accionVacio="Actualizar"
         (accionVacioElegida)="actualizar.emit()"
-        (activar)="abrir.emit($event)"
+        (activar)="alActivar($event)"
       />
     </div>
     <ng-template #celdaNombre let-r>
@@ -247,6 +248,27 @@ export class ResultadosDePartes {
   };
   protected readonly razon = razonDeBusqueda;
   protected readonly dinero = (n: number | null) => (n === null ? '' : importe(n));
+
+  /** IT-748: el doble clic en la fila agrega (mismo camino que el botón); Enter sigue abriendo la ficha. */
+  private dobleClic = false;
+
+  constructor() {
+    const el = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
+    // En captura, antes de que la tabla emita `activar`; se apaga al terminar el evento para que un Enter posterior no cuente.
+    el.addEventListener(
+      'dblclick',
+      () => {
+        this.dobleClic = true;
+        setTimeout(() => (this.dobleClic = false));
+      },
+      true,
+    );
+  }
+
+  protected alActivar(r: Resultado): void {
+    if (this.dobleClic && this.conPase()) this.agregar.emit(r);
+    else this.abrir.emit(r);
+  }
 
   protected etiquetaVia(relacion: string): string {
     return relacion === 'equivalente'

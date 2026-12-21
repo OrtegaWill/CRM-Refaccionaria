@@ -400,6 +400,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     @for (r of resultados(); track r.conceptoId; let i = $index) {
                       <tr
                         [attr.data-resultado]="r.conceptoId"
+                        (dblclick)="alDobleClicResultado($event, r)"
                         [class.marcada]="marcada() === i"
                         [attr.aria-current]="marcada() === i ? 'true' : null"
                       >
@@ -1618,6 +1619,13 @@ export class VentaMostrador {
       this.sinResultados.set(null);
       this.errorDeBusqueda.set(r.error);
     }
+  }
+
+  /** IT-748: doble clic en la fila = el botón «Agregar» (mismo método; la fila desaparece al agregar, no hay segundo disparo). */
+  protected alDobleClicResultado(evento: Event, r: ResultadoDeMostrador): void {
+    const el = evento.target as HTMLElement | null;
+    if (el?.closest('button, a, input, select, textarea')) return;
+    this.agregar(r);
   }
 
   protected agregar(r: ResultadoDeMostrador): void {

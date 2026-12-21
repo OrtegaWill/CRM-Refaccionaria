@@ -206,7 +206,7 @@ const TAMANO_APLICACIONES = 20;
               </thead>
               <tbody>
                 @for (a of f.alternativas; track a.conceptoId) {
-                  <tr data-alternativa>
+                  <tr data-alternativa (dblclick)="alDobleClicAlternativa($event, a)">
                     <td>{{ a.codigo }} · {{ a.nombre }}</td>
                     <td>{{ relacion(a.relacion) }}</td>
                     <td>{{ opcion(a.tipoOpcion) }}</td>
@@ -405,6 +405,14 @@ export class FichaDeParte {
     } finally {
       this.agregando.set(false);
     }
+  }
+
+  /** IT-748: doble clic en la fila = el botón «Agregar a la cotización» (mismo método, mismo cerrojo). */
+  protected alDobleClicAlternativa(evento: Event, a: AlternativaDeFicha): void {
+    const el = evento.target as HTMLElement | null;
+    if (el?.closest('button, a, input, select, textarea')) return;
+    if (!this.pase.activo() || this.agregando()) return;
+    void this.agregarAlternativa(a);
   }
 
   private vehiculoDeLaFicha(): VehiculoDeConsulta | null {
