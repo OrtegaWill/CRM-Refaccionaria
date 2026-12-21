@@ -109,6 +109,22 @@
   background: var(--primary-soft);
 }
 
+/*
+ * Fila activa (IT-747): se ve siempre, con o sin foco, y no depende solo del color: lleva un marco de 1 px y
+ * una franja de 4 px a la izquierda (el borde de la seleccionada es de 2 px). Va después de :hover para que ni el
+ * hover ni la selección la tapen.
+ */
+.cuerpo .fila.activa,
+.cuerpo .fila.activa:hover {
+  background: var(--primary-soft);
+  border-left-color: var(--primary);
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-size: var(--space-1) 100%;
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
+}
+
 .interior:focus-visible .fila.activa {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
