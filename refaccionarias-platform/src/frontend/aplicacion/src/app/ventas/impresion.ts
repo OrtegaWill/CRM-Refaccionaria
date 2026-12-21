@@ -98,7 +98,8 @@ export function textoDeComprobante(
     filas.push(cortar(`Caja: ${c.caja?.nombre ?? c.caja?.clave}`, n));
   filas.push('-'.repeat(n));
   for (const l of c.documento.lineas) {
-    if (c.documento.unidad) filas.push(...ajustar(descripcionConUnidad(l.descripcion, c.documento.unidad), n));
+    if (c.documento.unidad)
+      filas.push(...ajustar(descripcionConUnidad(l.descripcion, c.documento.unidad), n));
     else filas.push(cortar(l.descripcion, n));
     const detalle = `${formatearCantidad(l.cantidad)}${l.precioAplicado !== undefined ? ' x ' + importe(l.precioAplicado) : ''}`;
     filas.push(derecha(detalle, importe(l.importe), n));

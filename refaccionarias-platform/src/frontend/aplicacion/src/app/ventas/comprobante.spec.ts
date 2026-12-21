@@ -555,7 +555,10 @@ describe('IT-754 / DEC-296 punto 1, DEC-297: la unidad del documento en el compr
   const U = { identificador: 'U-01', descripcion: 'Tractocamión azul' };
 
   it('BR-VEN-007: 80 y 58 mm llevan en cada línea el texto de la unidad y ningún renglón pasa del ancho', () => {
-    for (const [formato, ancho] of [['80', 48], ['58', 32]] as const) {
+    for (const [formato, ancho] of [
+      ['80', 48],
+      ['58', 32],
+    ] as const) {
       const t = textoDeComprobante(conUnidad(U), formato);
       expect(t.split('\n').join(' '), formato).toContain('— Unidad: U-01, Tractocamión azul');
       for (const f of t.split('\n')) expect(f.length, f).toBeLessThanOrEqual(ancho);

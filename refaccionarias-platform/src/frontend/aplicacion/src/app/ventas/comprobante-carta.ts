@@ -39,7 +39,9 @@ export function descripcionConUnidad(
   unidad?: { readonly identificador: string; readonly descripcion: string },
 ): string {
   if (!unidad) return descripcion;
-  const detalle = unidad.descripcion ? `${unidad.identificador}, ${unidad.descripcion}` : unidad.identificador;
+  const detalle = unidad.descripcion
+    ? `${unidad.identificador}, ${unidad.descripcion}`
+    : unidad.identificador;
   return `${descripcion} \u2014 Unidad: ${detalle}`;
 }
 
