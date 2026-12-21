@@ -4,7 +4,7 @@ Reglas operativas comunes a todo encargo de programador. El encargo de cada iter
 
 ## Reglas (cada una con su motivo)
 
-1. **Entorno.** Desde el 2026-12-12 se trabaja en una Mac (8 núcleos, 16 GB): `dotnet` del PATH (10.0.x), sin `flock`, `/proc` ni `/opt/dotnet`; `bash` es 3.2 y `grep` no tiene `-P`. Los guiones de `docs/herramientas/` sirven en Mac y en Linux (`entorno.sh`). Exporta `MSBUILDDISABLENODEREUSE=1` (L61).
+1. **Entorno.** Desde el 2026-12-12 se trabaja en una Mac (8 núcleos, 16 GB): `dotnet` del PATH (10.0.x), sin `flock`, `/proc` ni `/opt/dotnet`; `bash` es 3.2 y `grep` no tiene `-P`. Los guiones de `docs/herramientas/` sirven en Mac y en Linux (`entorno.sh`). Exporta `MSBUILDDISABLENODEREUSE=1` (L61), `DOTNET_gcServer=0`, `UseSharedCompilation=false` y `VITEST_MAX_WORKERS=2` (IT-758). **Lo pesado local pasa por `pesado.sh`** (máximo 2 a la vez en la Mac): `bash docs/herramientas/pesado.sh dotnet build …`, `… ng test …`, `… eslint …`.
 2. **Compilar con turno.** `python3 -I docs/herramientas/candado.py -w 900 /tmp/claude-$(id -u)/compilar.lock dotnet build <sln> --configuration Release -warnaserror -m:2 -p:UseSharedCompilation=false` (L32, L61, L66).
 3. **Las integraciones .NET se piden a GitHub (DEC-298):** `docs/herramientas/probar-en-github.sh '<filtro>'` desde el worktree, con todo subido y en segundo plano. En local solo compilar, `dotnet format`, unitarias y filtrado de pantallas; `probar.sh '<filtro>'` (una a la vez, 600 s) queda solo para depurar una falla cuando la carga lo permite. Varias integraciones locales a la vez matan el MySQL de pruebas (L64, L65).
 4. **Nunca `pkill -f` con un patrón que aparezca en tu propio comando** (mata tu terminal). Termina por PID (`pgrep` aparte, luego `kill <pid>`). Nunca detengas procesos ajenos (L55 y DEC-103).
@@ -22,7 +22,7 @@ Reglas operativas comunes a todo encargo de programador. El encargo de cada iter
 16. **Reporte final de 25 líneas como máximo:** qué cambió, archivos tocados (= reserva), cómo se comprueba, pendientes, archivos fuera de reserva que hicieron falta, limpieza.
 
 ## Resumen de una línea
-Mac: dotnet del PATH · compilar con candado y `-m:2` · una integración a la vez · sin `pkill -f` · carpeta propia · tandas < 285 s · grupo completo + consumidores · format sin cambios · Release `-warnaserror` · diff dentro de la reserva · sin push · ≤ 6 mutaciones · sin secretos · relevo a las 70 llamadas · limpieza · reporte ≤ 25 líneas.
+Mac: dotnet del PATH · lo pesado local pasa por pesado.sh (máx. 2) · compilar con candado y `-m:2` · una integración a la vez · sin `pkill -f` · carpeta propia · tandas < 285 s · grupo completo + consumidores · format sin cambios · Release `-warnaserror` · diff dentro de la reserva · sin push · ≤ 6 mutaciones · sin secretos · relevo a las 70 llamadas · limpieza · reporte ≤ 25 líneas.
 
 ## Encargo tipo (propuesta, ~150 palabras; el coordinador decide si lo adopta)
 
