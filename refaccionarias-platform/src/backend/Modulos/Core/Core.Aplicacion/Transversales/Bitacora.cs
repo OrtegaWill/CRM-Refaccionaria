@@ -72,29 +72,7 @@ public sealed class ConsultarBitacora(
     public async Task<Resultado<PaginaDeDatos<RegistroDeBitacoraDto>>> EjecutarAsync(ConsultaDeBitacora consulta, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        var errores = new List<DetalleError>();
-        if (consulta.Desde is null)
-        {
-            errores.Add(new DetalleError("desde", "Es obligatorio."));
-        }
-
-        if (consulta.Hasta is null)
-        {
-            errores.Add(new DetalleError("hasta", "Es obligatorio."));
-        }
-
-        if (consulta.Desde is { } d && consulta.Hasta is { } h)
-        {
-            if (h < d)
-            {
-                errores.Add(new DetalleError("hasta", "No puede ser anterior a «desde»."));
-            }
-            else if (h - d > TimeSpan.FromDays(DiasMaximos))
-            {
-                errores.Add(new DetalleError("hasta", $"El rango no puede pasar de {DiasMaximos} días."));
-            }
-        }
-
+        var errores = FiltroDeBitacora.ErroresDeRango(consulta.Desde, consulta.Hasta);
         if (errores.Count > 0)
         {
             return Resultado.Fallo<PaginaDeDatos<RegistroDeBitacoraDto>>(ErroresCore.DatosInvalidos(errores));
@@ -146,8 +124,8 @@ public sealed class ConsultarBitacora(
                     l.GetString(5),
                     l.GetGuid(6),
                     l.GetString(7),
-                    Json(l, 8, Ocultos(cerrados, l.GetString(5))),
-                    Json(l, 9, Ocultos(cerrados, l.GetString(5))),
+                    FiltroDeBitacora.Json(l, 8, FiltroDeBitacora.Ocultos(cerrados, l.GetString(5))),
+                    FiltroDeBitacora.Json(l, 9, FiltroDeBitacora.Ocultos(cerrados, l.GetString(5))),
                     ComandosSql.GuidONulo(l, 10),
                     l.GetString(11));
             },
@@ -171,15 +149,55 @@ public sealed class ConsultarBitacora(
     }
 
     /// <summary>Las declaraciones de campos reservados que estos permisos no abren.</summary>
-    private List<CamposReservadosDeBitacora> Cerrados(ConjuntoDePermisos concedidos) => [.. reservados.Where(r => !concedidos.Tiene(r.Permiso))];
+    private List<CamposReservadosDeBitacora> Cerrados(ConjuntoDePermisos concedidos) => FiltroDeBitacora.Cerrados(reservados, concedidos.Tiene);
+}
+
+/// <summary>
+/// Piezas de la consulta de bitácora que comparten la sucursal y el portal (DEC-220): validación del rango y ocultado de campos reservados.
+/// Una sola copia: la regla de qué se oculta no se duplica.
+/// </summary>
+internal static class FiltroDeBitacora
+{
+    /// <summary>Errores del rango de fechas (obligatorio, ordenado y de 31 días como máximo; SPEC-CORE-002 §5.1).</summary>
+    public static List<DetalleError> ErroresDeRango(DateTimeOffset? desde, DateTimeOffset? hasta)
+    {
+        var errores = new List<DetalleError>();
+        if (desde is null)
+        {
+            errores.Add(new DetalleError("desde", "Es obligatorio."));
+        }
+
+        if (hasta is null)
+        {
+            errores.Add(new DetalleError("hasta", "Es obligatorio."));
+        }
+
+        if (desde is { } d && hasta is { } h)
+        {
+            if (h < d)
+            {
+                errores.Add(new DetalleError("hasta", "No puede ser anterior a «desde»."));
+            }
+            else if (h - d > TimeSpan.FromDays(ConsultarBitacora.DiasMaximos))
+            {
+                errores.Add(new DetalleError("hasta", $"El rango no puede pasar de {ConsultarBitacora.DiasMaximos} días."));
+            }
+        }
+
+        return errores;
+    }
+
+    /// <summary>Las declaraciones de campos reservados cuyo permiso no se tiene.</summary>
+    public static List<CamposReservadosDeBitacora> Cerrados(IEnumerable<CamposReservadosDeBitacora> reservados, Func<string, bool> tiene) =>
+        [.. reservados.Where(r => !tiene(r.Permiso))];
 
     /// <summary>Los campos que no se entregan en un registro de <paramref name="entidad"/>.</summary>
-    private static HashSet<string> Ocultos(IEnumerable<CamposReservadosDeBitacora> sinPermiso, string entidad) => sinPermiso
+    public static HashSet<string> Ocultos(IEnumerable<CamposReservadosDeBitacora> sinPermiso, string entidad) => sinPermiso
         .Where(r => r.Entidad is null || string.Equals(r.Entidad, entidad, StringComparison.OrdinalIgnoreCase))
         .SelectMany(r => r.Campos)
         .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    private static System.Text.Json.JsonElement? Json(System.Data.Common.DbDataReader l, int i, HashSet<string> ocultos)
+    public static System.Text.Json.JsonElement? Json(System.Data.Common.DbDataReader l, int i, HashSet<string> ocultos)
     {
         if (l.IsDBNull(i))
         {
@@ -206,7 +224,7 @@ public sealed class ConsultarBitacora(
             {
                 if (ocultos.Contains(nombre))
                 {
-                    objeto[nombre] = Oculto;
+                    objeto[nombre] = ConsultarBitacora.Oculto;
                 }
                 else
                 {
