@@ -35,7 +35,7 @@ y se avisa al coordinador.
 
 | Vigentes (se consultan) | Históricos (solo para rastrear una decisión) |
 |---|---|
-| `CHECKPOINT.md`, `estado.md`, `iteraciones/`, `lecciones.md`, `plan-19-dic/`, `cierre-e1/`, `propuestas/` (borradores para Ortega), `borradores/`, `herramientas/`, `hallazgos/`, `enmiendas/`, `aceptacion/`, `guia-*.md`, `procedimiento-caida-del-servidor.md`, `cuestionario-*.md`, `notas-de-version-E1.md`, `estado-por-modulo.md` | `hoja-de-decisiones-2026-12-04.md`, `hoja-decisiones-2026-12-05*.md`, `plan-pos-2026-12-0{3,4}.md`, `huecos-pos-2026-12-03.md`, `precisiones-pendientes-2026-12-03.md`, `pendientes-e1-2026-12-05.md`, `plan-terminacion.md` (fechas sustituidas por `plan-19-dic/`), `analisis-sesion-2026-12-04.md`, `aprobaciones-dec-215.md`, `relevo-refac.md`, `plan-aceleracion.md` |
+| `CHECKPOINT.md`, `estado.md`, `iteraciones/`, `lecciones.md`, `plan-19-dic/`, `cierre-e1/`, `propuestas/` (borradores para Ortega), `borradores/`, `herramientas/`, `guias/` (guías del operador: configuración inicial, lista de verificación, prueba del central, portal), `hallazgos/`, `enmiendas/`, `aceptacion/`, `guia-*.md`, `procedimiento-caida-del-servidor.md`, `cuestionario-*.md`, `notas-de-version-E1.md`, `estado-por-modulo.md` | `hoja-de-decisiones-2026-12-04.md`, `hoja-decisiones-2026-12-05*.md`, `plan-pos-2026-12-0{3,4}.md`, `huecos-pos-2026-12-03.md`, `precisiones-pendientes-2026-12-03.md`, `pendientes-e1-2026-12-05.md`, `plan-terminacion.md` (fechas sustituidas por `plan-19-dic/`), `analisis-sesion-2026-12-04.md`, `aprobaciones-dec-215.md`, `relevo-refac.md`, `plan-aceleracion.md` |
 
 Con reservas: `estrategia-agentes.md` (diseño de dos programadores; hoy el
 número lo fija el coordinador, DEC-141 y DEC-181), `control-uso-sesion.md`
