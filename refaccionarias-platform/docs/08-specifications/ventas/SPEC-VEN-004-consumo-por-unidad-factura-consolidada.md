@@ -45,7 +45,7 @@ Unidad por documento, no por línea (DV2-17). La referencia a TER es por contrat
 - `POST /ven/documentos` y cotizaciones aceptan `unidadId?`. VEN pregunta a TER por contrato: unidad activa y propietario actual = cliente del documento.
 - Errores: 422 `ven.unidad.requerida` (cliente con `exige_unidad` y sin unidad); 422 `ven.unidad.no_es_del_cliente`; 422 `ven.unidad.inactiva`.
 - `GET /ven/consumos-por-unidad?clienteId&unidadId?&desde&hasta` (`ven.documento.consultar`): documentos confirmados, importe, saldo por pagar (de FIN si está), sin costo.
-- FIS: `POST /fis/comprobantes/consolidado` `{ clienteId, documentoIds[] }` (`fis.factura.emitir`). Errores: `fis.documento.ya_facturado`, `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `fis.receptor.sin_datos` (no se bloquea la venta, solo esta factura). Detalle por unidad en el comprobante: según DV2-18 y lo que permita el proveedor; **no se inventan claves ni campos del SAT**.
+- FIS: `POST /fis/comprobantes/consolidado` `{ clienteId, documentoIds[] }` (`fis.factura.emitir`). Errores: `fis.documento.ya_facturado`, `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `fis.receptor.sin_datos` (no se bloquea la venta, solo esta factura). Detalle por unidad en el comprobante: según DV2-18 y lo que permita el proveedor; **no se inventan claves ni campos del SAT**. **Enmienda DEC-296 (2026-12-21):** los datos de la unidad que existan van en la descripción de cada concepto (en el consolidado, la unidad de cada documento), también en los documentos que nacen del taller, que guardan la unidad de su orden; sin claves ni campos SAT nuevos. Construcción: IT-750.
 - Eventos: `ven.documento.confirmado` lleva `unidadId` (campo opcional nuevo).
 
 ## 6. Flujos
@@ -82,7 +82,7 @@ Integración: venta con y sin unidad según la marca; unidad de otro cliente; co
 
 Negocio (DEC-243): DV2-14 = A (BR-VEN-014 pasa a regla general: unidad del cliente genérica de TER, ADR-008); DV2-15 = A (límite de crédito por cliente, no por unidad); DV2-16 = A (sin lista de personas autorizadas en V2; se guarda el nombre de quien recoge); DV2-17 = A (unidad por documento, no por línea); DV2-18 = C (el detalle por unidad en el comprobante lo dice el contador).
 
-**Pendiente de dato (sin valor inventado):** DV2-18, si la factura consolidada detalla la unidad de cada consumo y cómo (contador y proveedor de timbrado, sin elegir); mientras, el consolidado no agrega campos fiscales por unidad.
+**Resuelto por DEC-296 (2026-12-21):** DV2-18 (ver §5). Texto anterior: **Pendiente de dato (sin valor inventado):** DV2-18, si la factura consolidada detalla la unidad de cada consumo y cómo (contador y proveedor de timbrado, sin elegir); mientras, el consolidado no agrega campos fiscales por unidad.
 
 Técnica T-01 (decide el coordinador): dónde viven hoy las condiciones comerciales en TER (verificar tabla real antes de la migración).
 

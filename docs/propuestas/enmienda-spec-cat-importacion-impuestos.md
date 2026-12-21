@@ -1,6 +1,6 @@
 # Enmienda propuesta a SPEC-CAT-001: impuestos en la importación de productos y precios
 
-> **SIN APROBAR: requiere decisión del dueño (cambio de especificación).**
+> **APROBADA CON CAMBIO por DEC-296 (2026-12-21):** columna `impuesto` (singular) **más** impuesto por omisión configurable (opción C). Construcción: IT-752, que sustituye a IT-732. Texto anterior: SIN APROBAR.
 > Cambia el formato de archivo y la respuesta de `POST /cat/importaciones` (SPEC-CAT-001 §5.1), aprobados el 2026-12-01 (DEC-111, DEC-116 punto 10). Queda fuera de la delegación de DEC-265. La construcción es IT-732 (`docs/iteraciones/IT-732.md`), bloqueada hasta que esto se apruebe.
 > Redactada el 2026-12-18 a pedido del dueño («preparar la ficha de impuestos en la importación de productos»).
 

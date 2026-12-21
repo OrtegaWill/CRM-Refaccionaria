@@ -59,7 +59,7 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 
 - IT-529 (PR 370): pendientes: el documento por origen (taller) y la linea con precio convenido sin precio de lista publican categoria y marca nulas (CalcularPrecios.cs; decidir de donde sale el nombre de la categoria); corregir SPEC-VEN-001 «Datos que el modelo no guarda» (DEC-143) y el cuerpo de LineaDeEvento; falta aplicar ven.documento.* en el central (otra ficha).
 
-- PAC (observado el 2026-12-12 en sandbox): el listado responde `{object, data, has_more}`; el adaptador busca `hasMore` (AdaptadorDeCfdiExpress.cs:445) y cae a la regla de página llena. Ficha corta de FIS, con prueba del sobre real.
+- PAC: `has_more` ya lo lee la búsqueda tras clave vencida (IT-533, fusionada); falta la consulta por UUID y la prueba del sobre completo: IT-751 (2026-12-21).
 
 - Guiones (2026-12-12, fallas que ya estaban): `probar-grupos-ci.sh` espera grupos sin «reportes» (4 casos) y `antes-de-revisar.sh` no expande llaves `{a,b}` en la reserva (da falsos FUERA; `antes-de-entregar.sh` sí).
 
@@ -184,7 +184,7 @@ corridas pesadas por la fila única (`probar.sh`). CI al empujar (Linux en borra
 | 4 | IT-737 pruebas de borde del portal (403 historial, 8 KB, tope 20, diferencias) (compleja, solo pruebas; revisor Sonnet) | servidor SYN | pesado | IT-736 fusionada (mismo módulo) | en cola |
 | 5 | D-1 documentación sin código: `catalogo-api.md` (evento `core.sesion.registrada` de IT-690; `sucursalEmisoraId` de IT-686; rutas de lectura de IT-703), `Modulos/Catalogo/LEEME.md` (rutas del portal de IT-702/703), `Modulos/Core/LEEME.md` (firma de `PuedeAgregarAsync` con `repone`, IT-685). Cotejar cada línea con el código | documentos | ligero | — | lanzable cuando haya hueco ligero |
 | 6 | IT-730 A-3/A-4 (regenerar la demo en la Mac con Docker, ~10 min) | demo | pesado exclusivo | `antes-de-lanzar.sh` en PASA y fila libre; mejor 02:00–05:00 | en cola |
-Siguen BLOQUEADAS (no lanzar): IT-732 (enmienda de impuestos), IT-727c (D-1…D-5), DEC-292, autorización de terminales (DEC-277).
+Siguen BLOQUEADAS (no lanzar): IT-727c (D-1…D-5), DEC-292, autorización de terminales (DEC-277).
 
 **Fichas escritas el 2026-12-21 (planificador; portal por DEC-277 y documentación del operador).** Revisado contra `pendientes-por-construir.md`: los menores de seguridad que quedaban (IT-690 `accesos`, IT-674 permisos en ruta, CI de Windows con guiones hijo) ya están resueltos en `main` (IT-710, IT-675/676/677, IT-739); el resto espera a Ortega o es de bajo valor (`RespuestasApi` ya resuelto a mano en la ruta).
 | Orden | Ficha | Tipo | Carril | Depende de | Estado |
@@ -200,3 +200,11 @@ Siguen BLOQUEADAS (no lanzar): IT-732 (enmienda de impuestos), IT-727c (D-1…D-
 | 1 | IT-744 portal: pantalla «Existencia en red» contra el contrato de IT-741 (simple; Haiku; sin revisor) | pantallas portal | ligero | contrato de IT-741 (fijo en su ficha); se fusiona después de IT-741 | **lanzable** |
 | 2 | IT-746 portal: GUID en el alta de credencial de emergencia, prueba de lectura vieja y `soloLectura` por empresa en política de precios (simple; Haiku; sin revisor) | pantallas portal | ligero | — | **lanzable** (en paralelo con IT-744: otro agente) |
 | 3 | IT-745 central: topes de cuerpo del portal (8 KB y 1 KB) probados contra Kestrel real (compleja, seguridad, solo pruebas; Sonnet; revisor Sonnet; mutaciones M1–M3) | pruebas servidor | pesado | carril pesado libre (tras IT-741 en la Mac) | en cola |
+
+**Fichas escritas el 2026-12-21 (planificador, tercera tanda; DEC-296; disjuntas entre sí y con IT-740 a IT-746, IT-749 y el PR 583).**
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-752 CAT: importación asigna impuestos (columna `impuesto` + impuesto por omisión); sustituye a IT-732 (compleja, dinero; Sonnet; revisor Sonnet + Opus; M1–M14; migración `cat/0007`) | servidor CAT | pesado | — | **lanzable** |
+| 2 | IT-750 FIS/VEN/TAL: unidad en la descripción de cada concepto (individual y consolidada) y documento del taller con su unidad (compleja, fiscal y dinero; Sonnet; revisor Sonnet + Opus; M1–M8) | servidor FIS, VEN, TAL | pesado | — ; **fusión sujeta a P1 y P2 de Ortega** (lo ve el cliente) | **lanzable** |
+| 3 | IT-751 FIS: `has_more` en la consulta por UUID y prueba del sobre completo, sin credenciales (compleja pequeña; Sonnet; revisor Sonnet; M1–M3) | servidor FIS (adaptador) | pesado ligero | — | **lanzable** |
+Pendiente de ficha: ticket o comprobante comercial con la unidad (programador-2) **después de fusionar IT-749**; pantalla de importación con la columna `impuesto` y los tres contadores (programador-2) después de IT-752.
