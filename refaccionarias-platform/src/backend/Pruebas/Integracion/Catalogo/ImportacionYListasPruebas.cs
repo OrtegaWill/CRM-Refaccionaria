@@ -81,7 +81,7 @@ public sealed class ImportacionYListasPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("text/csv", respuesta.Content.Headers.ContentType?.MediaType);
         Assert.Equal("utf-8", respuesta.Content.Headers.ContentType?.CharSet);
         Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]);
-        Assert.Equal("codigo,nombre,tipo,unidad,categoria,marca,descripcion,costo_referencia,codigo_barras,lista,precio\r\n", Encoding.UTF8.GetString(bytes[3..]));
+        Assert.Equal("codigo,nombre,tipo,unidad,categoria,marca,descripcion,costo_referencia,codigo_barras,lista,precio,impuesto\r\n", Encoding.UTF8.GetString(bytes[3..]));
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync("/api/v1/cat/importaciones/plantilla", lector)).Estado);
     }
 

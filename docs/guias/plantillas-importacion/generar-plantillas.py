@@ -65,7 +65,7 @@ def secciones_de_aut() -> dict[str, tuple[list[str], list[str]]]:
 
 
 ESPERADO = {
-    "cat": ["codigo", "nombre", "tipo", "unidad", "categoria", "marca", "descripcion", "costo_referencia", "codigo_barras", "lista", "precio"],
+    "cat": ["codigo", "nombre", "tipo", "unidad", "categoria", "marca", "descripcion", "costo_referencia", "codigo_barras", "lista", "precio", "impuesto"],
     "ter": ["clave_externa", "nombre", "tipo_persona", "nombre_comercial", "identificador_fiscal", "roles", "clasificacion",
             "contacto_nombre", "contacto_puesto", "telefono", "telefono_alterno", "correo",
             "direccion_tipo", "calle", "numero_exterior", "numero_interior", "colonia", "municipio", "estado", "codigo_postal", "pais", "referencias",
@@ -176,7 +176,7 @@ PLANTILLAS = [
             "Reglas impuesto: clave, nombre y tasa (decimal). La tasa la da el contador del cliente: NO la invente.",
             "Reglas lista: clave (hasta 50), nombre, moneda, si el precio INCLUYE impuesto, activa.",
             "Después: en Administración > Parámetros fijar «ven.lista_precio_por_omision» con la lista de mostrador.",
-            "AVISO: la importación del catálogo NO asigna impuestos al concepto; se asignan en la ficha del concepto.",
+            "El impuesto se asigna a cada concepto con la columna «impuesto» de la plantilla 08 (claves de esta hoja separadas por «|») o con el impuesto por omisión de la empresa (parámetro «cat.importacion.impuestos_por_omision»).",
         ] + PIE_CAPTURA,
         "hojas": [
             {"nombre": "Impuestos", "columnas": [
@@ -353,8 +353,10 @@ PLANTILLAS = [
             "costo_referencia: >= 0, hasta 4 decimales. precio: hasta 2 decimales; «lista» y «precio» van juntos.",
             "Un precio por debajo del costo NO se importa (exige autorización): se captura aparte.",
             "codigo_barras: distinto del código y no repetido en otro concepto.",
-            "La importación no asigna impuestos ni «maneja existencias» (los productos sí manejan existencias por omisión).",
-            "Límite: 5 MB y 50 000 filas; más de 5 000 en segundo plano. Con precios o más de 5 000 filas, aplicar exige simular antes.",
+            "impuesto: claves de impuestos activos (plantilla 02) separadas por «|», escritas exactas y sin tasas; reemplaza los del concepto. «-» deja el concepto SIN impuestos (no es exento). Una clave que contenga «|» no se puede citar.",
+            "Celda impuesto vacía: un concepto existente no cambia; uno nuevo recibe los impuestos por omisión de la empresa (parámetro «cat.importacion.impuestos_por_omision», vacío por omisión) y, si no hay, es error si la columna está presente (escriba «-» si no lleva). Sin la columna, el nuevo nace sin impuestos.",
+            "La importación no cambia «maneja existencias» (los productos sí manejan existencias por omisión).",
+            "Límite: 5 MB y 50 000 filas; más de 5 000 en segundo plano. Con precios, impuestos o más de 5 000 filas, aplicar exige simular antes.",
             "Una fila por concepto: para varias listas de precio, suba otro archivo con la misma clave y la otra lista.",
         ] + PIE_CSV,
         "hojas": [{"nombre": "Datos", "columnas": [
@@ -365,7 +367,8 @@ PLANTILLAS = [
             col("descripcion", False, "Hasta 5 000"), col("costo_referencia", False, "Punto decimal, hasta 4 decimales"),
             col("codigo_barras", False, "Hasta 50", texto=True), col("lista", False, "Clave de lista activa (con precio)", texto=True),
             col("precio", False, "Punto decimal, hasta 2 decimales (con lista)"),
-        ], "ejemplos": [["EJEMPLO-0001", "EJEMPLO Balata inventada", "producto", "EJEMPLO-PZA", "EJEMPLO-FRENOS", "EJEMPLO-MARCA", "", "", "", "", ""]]}],
+            col("impuesto", False, "Claves de impuestos activos separadas por | ; «-» = sin impuestos (hasta 500)", texto=True),
+        ], "ejemplos": [["EJEMPLO-0001", "EJEMPLO Balata inventada", "producto", "EJEMPLO-PZA", "EJEMPLO-FRENOS", "EJEMPLO-MARCA", "", "", "", "", "", "EJEMPLO-IMP"]]}],
         "listas": {"tipos_concepto": ["producto", "servicio"]},
     },
     # 09 ---------------------------------------------------------------------------------
