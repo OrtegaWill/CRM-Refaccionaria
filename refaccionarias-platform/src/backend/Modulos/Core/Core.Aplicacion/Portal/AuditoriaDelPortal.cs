@@ -138,11 +138,11 @@ public sealed class AuditoriaDelPortal(ComandosSql sql, IPermisosDelPortal permi
             alternativas.Add("b.sucursal_id IN (" + string.Join(", ", nombres) + ")");
         }
 
-        var filtro =
-            " FROM core_bitacora b LEFT JOIN core_usuario u ON u.id = b.usuario_id WHERE b.empresa_id = @empresa AND b.creado_en >= @desde AND b.creado_en <= @hasta"
+        string Sentencia(string columnas, string cola) =>
+            $"SELECT {columnas} FROM core_bitacora b LEFT JOIN core_usuario u ON u.id = b.usuario_id WHERE b.empresa_id = @empresa AND b.creado_en >= @desde AND b.creado_en <= @hasta"
             + " AND (" + string.Join(" OR ", alternativas) + ")"
             + " AND (@usuario IS NULL OR b.usuario_id = @usuario) AND (@entidad IS NULL OR b.entidad = @entidad)"
-            + " AND (@entidadId IS NULL OR b.entidad_id = @entidadId) AND (@accion IS NULL OR b.accion = @accion)";
+            + " AND (@entidadId IS NULL OR b.entidad_id = @entidadId) AND (@accion IS NULL OR b.accion = @accion)" + cola;
         (string, object?)[] parametros =
         [
             ("@empresa", empresa),
@@ -155,10 +155,11 @@ public sealed class AuditoriaDelPortal(ComandosSql sql, IPermisosDelPortal permi
             .. visibles.Select((id, i) => (nombres[i], (object?)id)),
         ];
 
-        var total = (int)await sql.ContarAsync("SELECT COUNT(*)" + filtro, cancelacion, parametros);
+        var total = (int)await sql.ContarAsync(Sentencia("COUNT(*)", string.Empty), cancelacion, parametros);
         var filas = await sql.ListarAsync(
-            "SELECT b.id, b.creado_en, b.usuario_id, u.nombre, b.dispositivo_id, b.entidad, b.entidad_id, b.accion, b.valores_anteriores, b.valores_nuevos, b.autorizacion_id, b.correlacion, b.sucursal_id"
-            + filtro + " ORDER BY b.creado_en DESC, b.id DESC LIMIT @tamano OFFSET @saltar",
+            Sentencia(
+                "b.id, b.creado_en, b.usuario_id, u.nombre, b.dispositivo_id, b.entidad, b.entidad_id, b.accion, b.valores_anteriores, b.valores_nuevos, b.autorizacion_id, b.correlacion, b.sucursal_id",
+                " ORDER BY b.creado_en DESC, b.id DESC LIMIT @tamano OFFSET @saltar"),
             l =>
             {
                 var sucursal = ComandosSql.GuidONulo(l, 12);
