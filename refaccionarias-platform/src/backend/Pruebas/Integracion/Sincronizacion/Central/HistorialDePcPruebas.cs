@@ -355,4 +355,56 @@ public sealed class HistorialDePcPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Null(CursorDeHistorialDePc.Leer("no es base64!"));
         Assert.True(CursorDeHistorialDePc.CompararIds(Guid.Parse("01000000-0000-0000-0000-000000000000"), Guid.Parse("00ffffff-ffff-ffff-ffff-ffffffffffff")) > 0);
     }
+
+    // ---- IT-737 ----
+
+    private static async Task<(NavegadorDePortal Navegador, Guid UsuarioId, byte[] Secreto)> PersonaSinAdministrarAsync(EscenarioCentral c, string correo)
+    {
+        await using var alcance = c.Servicios.CreateAsyncScope();
+        var emitida = await alcance.ServiceProvider.GetRequiredService<InvitarAdministrador>().EjecutarAsync(correo, EscenarioDeSesion.OrganizacionId, null, CancellationToken.None);
+        var servidor = (TestServer)c.Servicios.GetRequiredService<IServer>();
+        var aceptada = await new NavegadorDePortal(servidor).EnviarAsync("POST", "/invitaciones/aceptar", new { codigo = emitida.Valor.Codigo, nombre = "Persona Ficticia", contrasena = Contrasena });
+        Assert.Equal(HttpStatusCode.Created, aceptada.Estado);
+        var usuario = Guid.Parse(aceptada.Cuerpo.GetProperty("usuarioId").GetString()!);
+        _ = await c.EjecutarSqlAsync($"UPDATE core_acceso_portal SET administra_organizacion = 0 WHERE correo = '{correo}'");
+        var secreto = Base32.Decodificar(aceptada.Cuerpo.GetProperty("secreto").GetString()!);
+        return (new NavegadorDePortal(servidor), usuario, secreto);
+    }
+
+    private static async Task AsignarPermisoAsync(EscenarioCentral c, Guid usuario, string permiso)
+    {
+        var rol = Guid.CreateVersion7();
+        _ = await c.EjecutarSqlAsync($"INSERT INTO core_rol (id, empresa_id, nombre, creado_en) VALUES ({Bin(rol)}, {Bin(E1)}, 'Rol {rol:N}', UTC_TIMESTAMP(3))");
+        var filas = await c.EjecutarSqlAsync(
+            $"INSERT INTO core_rol_permiso (id, rol_id, permiso_id, creado_en) SELECT UUID_TO_BIN(UUID()), {Bin(rol)}, id, UTC_TIMESTAMP(3) FROM core_permiso WHERE codigo = '{permiso}'");
+        Assert.Equal(1, filas);
+        _ = await c.EjecutarSqlAsync(
+            $"INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES (UUID_TO_BIN(UUID()), {Bin(usuario)}, {Bin(rol)}, 'empresa', {Bin(E1)}, UTC_TIMESTAMP(3))");
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT737_1_la_persona_de_la_misma_empresa_sin_syn_dispositivo_administrar_recibe_403_y_ninguna_fila_del_historial()
+    {
+        await using var c = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes: new Dictionary<string, string?> { ["Plataforma:Portal:IteracionesContrasena"] = "1000" });
+        var esperados = await SembrarAsync(c);
+        Assert.NotEmpty(esperados);
+        const string correo = "sin.permiso.737@ficticia.invalid";
+        var persona = await PersonaSinAdministrarAsync(c, correo);
+        await AsignarPermisoAsync(c, persona.UsuarioId, "syn.estado.consultar");
+        c.Reloj.Avanzar(TimeSpan.FromSeconds(30));
+        var n = persona.Navegador;
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones", new { correo, contrasena = Contrasena })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo = Totp.Calcular(persona.Secreto, Totp.PasoDe(c.Reloj.Ahora)) })).Estado);
+
+        // Punto alcanzado: la sesión es válida (un permiso que sí tiene responde 200) y la PC existe para quien administra.
+        Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("GET", "/sucursales/estado")).Estado);
+        var dueno = await DuenoAsync(c);
+        Assert.Equal(HttpStatusCode.OK, (await dueno.EnviarAsync("GET", $"/pcs/{Pc}/historial")).Estado);
+
+        var r = await n.EnviarAsync("GET", $"/pcs/{Pc}/historial");
+        Assert.True(r.Estado == HttpStatusCode.Forbidden, $"{(int)r.Estado} {r.Cuerpo}");
+        Assert.Equal("core.permiso.denegado", r.Cuerpo.GetProperty("codigo").GetString());
+        Assert.False(r.Cuerpo.TryGetProperty("elementos", out _));
+        Assert.DoesNotContain("ya_suspendida", r.Cuerpo.GetRawText(), StringComparison.Ordinal);
+    }
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -259,5 +260,81 @@ public sealed class LatidoConVersionEnEsperaPruebas(MySqlDesechable mysql) : Pru
         // Mutación 4: con el tope, las primeras 20; la 21 no entra.
         Assert.Equal(20, Convert.ToInt32(await c.C.EscalarAsync("SELECT COUNT(*) FROM syn_version_sucursal WHERE estado = 'en_espera'"), CultureInfo.InvariantCulture));
         Assert.Null(await EstadoEnElCentralAsync(c, 21));
+    }
+
+    // ---- IT-737: topes de 20 del lado de la sucursal (VersionesParaElLatido), leídos del cuerpo real del latido ----
+
+    private static Task SembrarVersionesAsync(Pareja p, string estado, int cuantas) => p.E.Sucursal.EjecutarAsync(
+        "INSERT INTO syn_version_recibida (id, empresa_id, sucursal_id, ambito, numero, estado, motivo, partes, informada, creado_en, actualizado_en) "
+        + $"WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {cuantas}) "
+        + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), '{Ambito}', i, '{estado}', "
+        + $"IF('{estado}' = 'rechazada', CONCAT('motivo 737 ', i), NULL), 0, 0, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3) FROM n");
+
+    /// <summary>Manda un latido y devuelve los números de «rechazadas» y de «enEspera» del cuerpo que salió hacia el central.</summary>
+    private static async Task<(long[] Rechazadas, long[] EnEspera)> LatidoConCuerpoAsync(Pareja p)
+    {
+        string? cuerpo = null;
+        p.E.Red.CortarSi = r =>
+        {
+            if (r.RequestUri!.AbsolutePath.EndsWith("/latido", StringComparison.Ordinal))
+            {
+                var bytes = r.Content!.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+                Stream flujo = new MemoryStream(bytes);
+                if (r.Content.Headers.ContentEncoding.Contains("gzip"))
+                {
+                    flujo = new System.IO.Compression.GZipStream(flujo, System.IO.Compression.CompressionMode.Decompress);
+                }
+
+                using var lector = new StreamReader(flujo);
+                cuerpo = lector.ReadToEnd();
+            }
+
+            return false;
+        };
+        try
+        {
+            Assert.Equal(VueltaDelEnlace.Enviada, await p.E.LatidoAsync());
+        }
+        finally
+        {
+            p.E.Red.CortarSi = null;
+        }
+
+        Assert.NotNull(cuerpo); // punto alcanzado: el latido salió y se leyó su cuerpo
+        var json = JsonElement.Parse(cuerpo);
+        long[] Numeros(string campo) => [.. json.GetProperty(campo).EnumerateArray().Select(v => v.GetProperty("numero").GetInt64())];
+        return (Numeros("rechazadas"), Numeros("enEspera"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT737_3a_veinticinco_rechazadas_sin_informar_salen_20_en_el_primer_latido_y_las_5_restantes_en_el_segundo()
+    {
+        await using var p = await CrearParejaAsync();
+        await SembrarVersionesAsync(p, "rechazada", 25);
+        Assert.Equal(25, await p.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_version_recibida WHERE estado = 'rechazada' AND informada = 0"));
+
+        var primero = await LatidoConCuerpoAsync(p);
+        Assert.Equal(Enumerable.Range(1, 20).Select(n => (long)n), primero.Rechazadas);
+        Assert.Equal(20, await p.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_version_recibida WHERE informada = 1"));
+        Assert.Equal(5, await p.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_version_recibida WHERE informada = 0"));
+
+        var segundo = await LatidoConCuerpoAsync(p);
+        Assert.Equal(Enumerable.Range(21, 5).Select(n => (long)n), segundo.Rechazadas);
+        Assert.Equal(0, await p.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_version_recibida WHERE informada = 0"));
+
+        Assert.Empty((await LatidoConCuerpoAsync(p)).Rechazadas);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT737_3b_veinticinco_en_espera_el_latido_lista_exactamente_20_en_cada_latido()
+    {
+        await using var p = await CrearParejaAsync();
+        await SembrarVersionesAsync(p, "en_espera", 25);
+        Assert.Equal(25, await p.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_version_recibida WHERE estado = 'en_espera'"));
+
+        var esperado = Enumerable.Range(1, 20).Select(n => (long)n).ToArray();
+        Assert.Equal(esperado, (await LatidoConCuerpoAsync(p)).EnEspera);
+        // Es un estado: el siguiente latido vuelve a listar las mismas 20 (no se marcan como informadas).
+        Assert.Equal(esperado, (await LatidoConCuerpoAsync(p)).EnEspera);
     }
 }
