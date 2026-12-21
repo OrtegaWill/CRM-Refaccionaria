@@ -24,7 +24,7 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                                       | completa        |
 | `altas-urgentes` | Altas urgentes: lista paginada y detalle, solo lectura (IT-689)                                           | completa        |
 | `auditoria`      | Bitácora paginada (50) con filtros de empresa, sucursal, rango, usuario, acción y entidad (IT-742)        | completa        |
-| `existencias`   | Existencia en red por concepto y sucursal, solo lectura (IT-744)                                          | completa        |
+| `existencias`    | Existencia en red por concepto y sucursal, solo lectura (IT-744)                                          | completa        |
 | `pcs-y-ordenes`  | PCs de una sucursal (alta, otro código, suspender, revocar, renombrar, reactivar, asignar caja) y órdenes | completa        |
 | `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales                            | completa        |
 
