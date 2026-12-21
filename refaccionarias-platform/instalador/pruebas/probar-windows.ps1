@@ -428,19 +428,54 @@ try {
     Afirmar (Salud) 'H4: el servicio responde tras la reparación'
 
     Write-Host '== Privilegios de los servicios sin SeImpersonatePrivilege (IT-739)'
-    function Privilegios-De([string]$Svc) { return ((((Invoke-Nativo 'sc.exe' @('qprivs', $Svc)).Salida -split "`r?`n") | ForEach-Object { if ($_ -match '(Se\w+Privilege)') { $Matches[1] } }) | Sort-Object) -join ',' }
+    function Privilegios-De([string]$Svc) { return (@([regex]::Matches((Invoke-Nativo 'sc.exe' @('qprivs', $Svc)).Salida, 'Se\w+Privilege') | ForEach-Object { $_.Value } | Sort-Object) -join ',') }
+    function Inicio-De([string]$Proceso) { $p = Get-Process -Name $Proceso -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1; if ($p) { return $p.StartTime } else { return $null } }
     $esperadoPriv = 'SeChangeNotifyPrivilege,SeCreateGlobalPrivilege'
-    foreach ($svc739 in @($servicio, "$servicio-mysql")) {
+    $servicios739 = @($servicio, "$servicio-mysql")
+    foreach ($svc739 in $servicios739) {
         Afirmar ((Privilegios-De $svc739) -ceq $esperadoPriv) "IT-739: $svc739 tiene exactamente la lista fijada"
         Afirmar ((Privilegios-De $svc739) -notmatch 'SeImpersonatePrivilege') "IT-739: $svc739 no tiene SeImpersonatePrivilege"
     }
-    [void](Invoke-Nativo 'sc.exe' @('privs', $servicio, ''))
-    [void](Invoke-Nativo 'sc.exe' @('privs', "$servicio-mysql", ''))
+    # Se vuelve a poner SeImpersonatePrivilege (en lugar de vaciar la lista: un argumento vacío se pierde en Windows PowerShell 5.1) y se afirma que quedó.
+    foreach ($svc739 in $servicios739) {
+        $r739 = Invoke-Nativo 'sc.exe' @('privs', $svc739, "$($esperadoPriv.Replace(',', '/'))/SeImpersonatePrivilege")
+        Afirmar ($r739.Codigo -eq 0) "IT-739: se alteró la lista de $svc739 para la prueba"
+        Afirmar ((Privilegios-De $svc739) -match 'SeImpersonatePrivilege') "IT-739: la lista alterada de $svc739 trae SeImpersonatePrivilege antes de reinstalar"
+    }
+    # Mutación 3: un sc.exe que falla ante "privs" (sale con 5) y delega lo demás al verdadero, al frente del PATH: la instalación debe fallar.
+    $dirFalso = Join-Path $T 'sc-falso'; New-Item -ItemType Directory -Path $dirFalso -Force | Out-Null
+    $fuenteSc = Join-Path $T 'sc-falso.cs'
+    [IO.File]::WriteAllText($fuenteSc, @'
+using System;
+using System.Diagnostics;
+using System.IO;
+static class Programa {
+    static int Main(string[] args) {
+        if (args.Length > 0 && args[0].ToLowerInvariant() == "privs") { Console.Error.WriteLine("ACCESO DENEGADO simulado"); return 5; }
+        var real = Path.Combine(Environment.GetEnvironmentVariable("SystemRoot"), "System32", "sc.exe");
+        var inicio = new ProcessStartInfo(real, "\"" + string.Join("\" \"", args) + "\"");
+        inicio.UseShellExecute = false;
+        using (var p = Process.Start(inicio)) { p.WaitForExit(); return p.ExitCode; }
+    }
+}
+'@)
+    $cscSc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    $rc739 = Invoke-Nativo $cscSc @('/nologo', '/target:exe', "/out:$(Join-Path $dirFalso 'sc.exe')", $fuenteSc)
+    Afirmar ($rc739.Codigo -eq 0 -and (Test-Path -LiteralPath (Join-Path $dirFalso 'sc.exe'))) 'IT-739: se compiló el sc.exe falso'
+    $pathOriginal = $env:PATH; $msg739 = ''
+    try { $env:PATH = "$dirFalso;$pathOriginal"; try { Instalar $V1 } catch { $msg739 = "$_" } } finally { $env:PATH = $pathOriginal }
+    Afirmar ($msg739 -match 'No se pudo fijar la lista de privilegios') 'IT-739: si sc.exe privs falla, la instalación falla con mensaje claro'
+    $inicioApp = Inicio-De 'Plataforma.Anfitrion.Sucursal'; $inicioMysql = Inicio-De 'mysqld'
+    Start-Sleep -Seconds 2
     Instalar $V1
-    foreach ($svc739 in @($servicio, "$servicio-mysql")) {
+    foreach ($svc739 in $servicios739) {
         Afirmar ((Privilegios-De $svc739) -ceq $esperadoPriv) "IT-739: repetir la instalación repone la lista de $svc739"
         Afirmar ((Get-Service -Name $svc739).Status -eq 'Running') "IT-739: $svc739 en ejecución"
     }
+    # El token de un proceso en marcha no cambia: la lista corregida solo vale si el servicio se reinició. No hay forma fiable en la CI de leer el token de un
+    # proceso de LocalService, así que se comprueba el reinicio (el proceso es nuevo) y la lista; el token queda como pendiente anotado en la ficha.
+    Afirmar ($inicioApp -and (Inicio-De 'Plataforma.Anfitrion.Sucursal') -gt $inicioApp) 'IT-739: el servicio de la plataforma se reinició al corregir la lista'
+    Afirmar ($inicioMysql -and (Inicio-De 'mysqld') -gt $inicioMysql) 'IT-739: MySQL se reinició al corregir la lista'
     Afirmar (Salud) 'IT-739: la salud sigue en verde con la lista mínima de privilegios'
 
     Write-Host '== Reinicio del proceso'

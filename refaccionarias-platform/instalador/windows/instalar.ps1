@@ -499,13 +499,18 @@ function Instalar-MysqlLocal {
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @('--install', $servicioMysql, "--defaults-file=$(Join-Path $mdir 'my.ini')", '--local-service')
         if ($r.Codigo -ne 0) { Fallar "No se pudo registrar el servicio de MySQL: $($r.Salida)" }
     }
-    Fijar-Privilegios $servicioMysql   # IT-739: en cada corrida; solo el MySQL que instala esta herramienta (con -Mysql existente no se llega aquí)
+    $privMysqlCambio = Fijar-Privilegios $servicioMysql   # IT-739: en cada corrida; solo el MySQL que instala esta herramienta (con -Mysql existente no se llega aquí)
+    if ($privMysqlCambio) { $script:privMysqlCambio = $true }
     # IT-726: SIN /T en "datos" (MySQL corre como LocalService y puede plantar uniones ahí; ver el comentario de "archivos"). La entrada heredable se propaga sola.
     $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'datos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/C', '/Q')
     # IT-726: "mysql" (programas) solo da lectura y ejecución a LocalService (hereda RX de la carpeta raíz): no puede plantar enlaces ahí, así que /T es seguro.
     $r = Invoke-Nativo 'icacls.exe' @($mdir, '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)RX", '/T', '/C', '/Q')
     Set-Service -Name $servicioMysql -StartupType Automatic
     if ((Get-Service -Name $servicioMysql).Status -ne 'Running') { Start-Service -Name $servicioMysql }
+    elseif ($privMysqlCambio) {   # IT-739: el proceso en marcha conserva su token; se reinicia para que pierda SeImpersonatePrivilege (reinicio breve de MySQL y, por dependencia, del servicio)
+        Stop-Service -Name $servicioMysql -Force; (Get-Service -Name $servicioMysql).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(120))
+        Start-Service -Name $servicioMysql
+    }
     $script:clienteMysql = Join-Path $mdir 'bin\mysql.exe'; $script:dumpMysql = Join-Path $mdir 'bin\mysqldump.exe'
     $script:cnfAdminLocal = $claveRoot
     $listo = $false
@@ -706,18 +711,29 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
     return $cambio
 }
 # IT-739: lista de privilegios requeridos del servicio, sin SeImpersonatePrivilege (LocalService la trae y con ella un servicio comprometido suele llegar a SYSTEM).
-# Se fija en cada corrida (repetible). Si falla, la instalación falla: no se sigue con privilegios de más. Surte efecto en el siguiente arranque del servicio.
+# Se fija en cada corrida (repetible). Si falla, la instalación falla: no se sigue con privilegios de más. Devuelve $true si la lista cambió: el proceso en
+# marcha conserva su token anterior, así que quien llama debe reiniciar el servicio para que el token pierda SeImpersonatePrivilege de verdad.
+$script:privMysqlCambio = $false
 $PRIVILEGIOS_SERVICIO = 'SeChangeNotifyPrivilege/SeCreateGlobalPrivilege'
+function Privilegios-Del-Servicio([string]$Servicio) {
+    $r = Invoke-Nativo 'sc.exe' @('qprivs', $Servicio)
+    if ($r.Codigo -ne 0) { Fallar "No se pudo leer la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
+    return (@([regex]::Matches($r.Salida, 'Se\w+Privilege') | ForEach-Object { $_.Value } | Sort-Object) -join ',')
+}
 function Fijar-Privilegios([string]$Servicio) {
+    $esperada = (@($PRIVILEGIOS_SERVICIO -split '/') | Sort-Object) -join ','
+    if ((Privilegios-Del-Servicio $Servicio) -ceq $esperada) { return $false }
     $r = Invoke-Nativo 'sc.exe' @('privs', $Servicio, $PRIVILEGIOS_SERVICIO)
     if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
+    if ((Privilegios-Del-Servicio $Servicio) -cne $esperada) { Fallar "La lista de privilegios del servicio $Servicio no quedó como se fijó." }
+    return $true
 }
 function Servicio-Ejecutando { $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue; return ($s -and $s.Status -eq 'Running') }
 function Detener-Servicio {
     $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
     if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $NombreServicio -Force; $s.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60)) }
 }
-function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta
+function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta o la lista de privilegios (pide reiniciar)
     if (-not (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue)) {
         $a = @{ Name = $NombreServicio; BinaryPathName = "`"$servidorExe`""; DisplayName = "Plataforma - servidor de sucursal ($NombreServicio)"; StartupType = 'Automatic'
                 Description = 'Servidor de sucursal de la plataforma ERP + CRM' }
@@ -729,10 +745,10 @@ function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta
     # Cuenta de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora). Se repone sola si el proceso cae.
     $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService')
     if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la cuenta del servicio: $($r.Salida)" }
-    Fijar-Privilegios $NombreServicio
+    $privCambio = Fijar-Privilegios $NombreServicio
     $r = Invoke-Nativo 'sc.exe' @('failure', $NombreServicio, 'reset=', '3600', 'actions=', 'restart/5000/restart/10000/restart/30000')
     if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la recuperación del servicio: $($r.Salida)" }
-    return ($anterior -ne 'NT AUTHORITY\LocalService')
+    return (($anterior -ne 'NT AUTHORITY\LocalService') -or $privCambio)
 }
 function Iniciar-Servicio { Start-Service -Name $NombreServicio }
 function Reiniciar-Servicio { Detener-Servicio; Iniciar-Servicio }
@@ -1071,7 +1087,7 @@ $candadoTomado = $false
 try { $candadoTomado = $candadoRespaldo.WaitOne([TimeSpan]::FromMinutes(30)) } catch [System.Threading.AbandonedMutexException] { $candadoTomado = $true }
 if (-not $candadoTomado) { Fallar 'Hay un respaldo en curso desde hace más de 30 minutos. Espere a que termine y repita.' }
 $cuentaFijada = Asegurar-Servicio
-$cfgCambio = (Escribir-Servicio) -or $cuentaFijada   # una cuenta repuesta pide reiniciar el servicio
+$cfgCambio = (Escribir-Servicio) -or $cuentaFijada -or [bool]$script:privMysqlCambio   # una cuenta o lista de privilegios repuesta (o MySQL reiniciado) pide reiniciar el servicio
 Escribir-Comando
 # IT-155 (A3): un arranque que falla es «falso» y lleva a la restauración, no una excepción que la salte.
 function Arrancar-Y-Verificar {
