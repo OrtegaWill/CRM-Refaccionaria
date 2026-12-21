@@ -18,10 +18,10 @@ Quién entra (SPEC-SYN-003 §4):
 | Persona | Qué ve | Qué hace |
 |---|---|---|
 | Dueño o administrador de la organización | Todas sus empresas | Todo lo de su organización |
-| Administrador de empresa | Su empresa | Catálogo, precios, configuración y usuarios de su empresa |
-| Dirección (consulta) | Lo de su alcance | Solo consulta |
-| Gerente de sucursal | Su sucursal | Consulta y suspende PCs de su sucursal. Dar de alta, reactivar o reasignar PCs es del administrador de empresa |
-| Contador externo | Lo fiscal y las ventas de una empresa | Solo consulta |
+| Administrador de empresa | Su empresa | Es el único rol que hoy trae los permisos de sincronización del portal: administrar PCs, administrar el enlace y las órdenes, resolver la cola de revisión, publicar versiones y consultar el estado de las sucursales |
+| Dirección (consulta) | Lo de su alcance | Hoy no trae ningún permiso de sincronización del portal |
+| Gerente de sucursal | Su sucursal | Hoy no administra PCs desde el portal. Trae el permiso de abrir y cerrar la emergencia de su sucursal |
+| Contador externo | Lo fiscal y las ventas de una empresa | Es un rol de la especificación; hoy no existe como rol semilla ni trae permisos del portal |
 
 Un cajero o un vendedor no tiene acceso al portal si nadie se lo da de forma expresa.
 
@@ -274,8 +274,10 @@ registradas.»
 
 ### 7.1 Permisos
 
-El gerente de sucursal puede suspender PCs de su sucursal. Dar de alta, reactivar y reasignar caja es del administrador
-de empresa. Cada sección del portal responde por separado: si una sección no te deja, ves el aviso de falta de permiso
+Todas las acciones sobre PCs (suspender, revocar, reactivar, dar de alta, generar otro código, renombrar, asignar caja y
+ver el historial) piden el mismo permiso, «administrar PCs», que hoy trae el administrador de empresa. El portal no
+distingue «solo suspender» para el gerente de sucursal: esa diferencia está decidida, pero el servidor aún no la aplica.
+Cada sección del portal responde por separado: si una sección no te deja, ves el aviso de falta de permiso
 solo en esa sección.
 
 ### 7.2 Dar de alta una PC
@@ -363,6 +365,9 @@ Botón «Historial» en la fila. Abre un panel en la misma pantalla con los acce
 
 La sección «Órdenes» lista lo que el central pidió a la sucursal. Columnas: Tipo, Sucursal, Estado, Creada, Vence,
 Entregada, Detalle y Acciones. Se puede filtrar por estado. Si no hay: «No hay órdenes con ese filtro.»
+
+Ver y cancelar órdenes pide otro permiso, «administrar el enlace de las sucursales» (el mismo de la sección 5). Hoy solo
+lo trae el administrador de empresa, de modo que quien tenga el permiso de PCs pero no este no verá las órdenes.
 
 Tipos: Suspender PC, Revocar PC, Suspender la venta, Reanudar la venta, Dar de alta una PC, Renombrar PC, Reactivar PC,
 Asignar caja a una PC.
@@ -614,6 +619,8 @@ Para evitar sorpresas, esto no existe hoy en el portal:
 
 - **Auditoría.** No hay una pantalla para consultar quién hizo qué. Lo único parecido es el historial de accesos de una
   PC (sección 7.9). La auditoría del portal se está construyendo aparte.
+- **Suspender PCs solo para el gerente de sucursal.** Está decidido (DEC-283), pero el servidor aún no lo aplica: todas
+  las acciones sobre PCs piden el mismo permiso.
 - **Existencia en red.** No hay consulta de existencias entre sucursales. Se está construyendo aparte.
 - **Tableros y reportes.** No hay tableros ni exportaciones.
 - **Acceso de soporte.** El portal no tiene un flujo para autorizar a soporte a entrar a los datos de una organización.
