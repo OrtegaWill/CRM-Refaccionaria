@@ -572,15 +572,22 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await m.enviar();
     m.ctl.expectNone((x) => x.url.startsWith(`${CRED}/`));
     expect(m.dialogo()?.textContent).toContain('Escribe el identificador del usuario.');
-    usuario!.value = 'usr-77';
+    usuario!.value = 'a1b2c3d4-0000-4000-8000-000000000077';
     usuario!.dispatchEvent(new Event('input'));
     await m.enviar();
-    await segundoFactor(m, `${CRED}/usr-77`, true);
-    const r = m.ctl.expectOne(`${CRED}/usr-77`);
+    await segundoFactor(m, `${CRED}/a1b2c3d4-0000-4000-8000-000000000077`, true);
+    const r = m.ctl.expectOne(`${CRED}/a1b2c3d4-0000-4000-8000-000000000077`);
     expect(r.request.body).toEqual({ contrasena: 'Larga-y-ficticia-2026' });
-    r.flush({ usuarioId: 'usr-77', sucursalId: 'suc-1', estado: 'activa', version: 1 });
+    r.flush({
+      usuarioId: 'a1b2c3d4-0000-4000-8000-000000000077',
+      sucursalId: 'suc-1',
+      estado: 'activa',
+      version: 1,
+    });
     await m.listo();
-    m.ctl.expectOne(CRED).flush({ elementos: [credencial('usr-77', 'cajero.dos')] });
+    m.ctl
+      .expectOne(CRED)
+      .flush({ elementos: [credencial('a1b2c3d4-0000-4000-8000-000000000077', 'cajero.dos')] });
     await m.listo();
     expect(m.aviso()?.textContent).toContain(
       'Se guardó la credencial de emergencia de cajero.dos.',
@@ -594,19 +601,91 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     const [usuario, clave] = Array.from(
       m.raiz().querySelectorAll<HTMLInputElement>('[data-dialogo] input'),
     );
-    usuario!.value = 'usr-78';
+    usuario!.value = 'a1b2c3d4-0000-4000-8000-000000000078';
     usuario!.dispatchEvent(new Event('input'));
     clave!.value = 'Larga-y-ficticia-2026';
     clave!.dispatchEvent(new Event('input'));
     await m.enviar();
-    await segundoFactor(m, `${CRED}/usr-78`, true);
-    m.ctl
-      .expectOne(`${CRED}/usr-78`)
-      .flush({ usuarioId: 'usr-78', sucursalId: 'suc-1', estado: 'activa', version: 1 });
+    await segundoFactor(m, `${CRED}/a1b2c3d4-0000-4000-8000-000000000078`, true);
+    m.ctl.expectOne(`${CRED}/a1b2c3d4-0000-4000-8000-000000000078`).flush({
+      usuarioId: 'a1b2c3d4-0000-4000-8000-000000000078',
+      sucursalId: 'suc-1',
+      estado: 'activa',
+      version: 1,
+    });
     await m.listo();
     m.ctl.expectOne(CRED).flush({ elementos: [] });
     await m.listo();
     expect(m.aviso()?.textContent).toContain('Se guardó la credencial de emergencia.');
     expect(m.aviso()?.textContent).not.toContain('de el ');
+  });
+
+  it('IT746_1: un identificador que no es GUID no pide nada y lo dice en su campo', async () => {
+    const m = await conLista();
+    await aCredenciales(m, []);
+    await m.pulsar(m.boton('Dar de alta a otro usuario'));
+    const [usuario, clave] = Array.from(
+      m.raiz().querySelectorAll<HTMLInputElement>('[data-dialogo] input'),
+    );
+    usuario!.value = 'juan';
+    usuario!.dispatchEvent(new Event('input'));
+    clave!.value = 'Larga-y-ficticia-2026';
+    clave!.dispatchEvent(new Event('input'));
+    await m.enviar();
+    m.ctl.expectNone((x) => x.url.startsWith(`${CRED}/`));
+    expect(m.dialogo()?.textContent).toContain(
+      'El identificador del usuario no tiene el formato correcto.',
+    );
+  });
+
+  it('IT746_2: un GUID válido en mayúsculas sale en la petición', async () => {
+    const m = await conLista();
+    await aCredenciales(m, []);
+    await m.pulsar(m.boton('Dar de alta a otro usuario'));
+    const [usuario, clave] = Array.from(
+      m.raiz().querySelectorAll<HTMLInputElement>('[data-dialogo] input'),
+    );
+    const id = 'A1B2C3D4-0000-4000-8000-0000000000AB';
+    usuario!.value = id;
+    usuario!.dispatchEvent(new Event('input'));
+    clave!.value = 'Larga-y-ficticia-2026';
+    clave!.dispatchEvent(new Event('input'));
+    await m.enviar();
+    const r = m.ctl.expectOne(`${CRED}/${id}`);
+    expect(r.request.method).toBe('PUT');
+    r.flush({ usuarioId: id, sucursalId: 'suc-1', estado: 'activa', version: 1 });
+    await m.listo();
+    m.ctl.expectOne(CRED).flush({ elementos: [] });
+    await m.listo();
+    expect(m.aviso()?.textContent).toContain('Se guardó la credencial de emergencia.');
+  });
+
+  it('IT746_3: una respuesta tardía de la sucursal A no pisa las credenciales de la B', async () => {
+    const m = await conLista();
+    await m.pulsar(
+      Array.from(m.raiz().querySelectorAll<HTMLElement>('[role="tab"]')).find((t) =>
+        t.textContent?.includes('Credenciales'),
+      )!,
+    );
+    m.ctl
+      .expectOne(`${P}/sucursales`)
+      .flush({ elementos: [sucursal('suc-1', 'Centro'), sucursal('suc-2', 'Norte')] });
+    await m.listo();
+    const elegir = async (id: string) => {
+      const s = m.raiz().querySelector<HTMLSelectElement>('#portal-emergencia-sucursal')!;
+      s.value = id;
+      s.dispatchEvent(new Event('change'));
+      await m.listo();
+    };
+    await elegir('suc-1');
+    await elegir('suc-2');
+    m.ctl
+      .expectOne(`${P}/sucursales/suc-2/credenciales-emergencia`)
+      .flush({ elementos: [credencial('usr-b', 'cajero.de.norte')] });
+    await m.listo();
+    m.ctl.expectOne(CRED).flush({ elementos: [credencial('usr-a', 'cajero.de.centro')] });
+    await m.listo();
+    expect(m.raiz().querySelector('[data-credencial]')?.textContent).toContain('cajero.de.norte');
+    expect(m.raiz().textContent).not.toContain('cajero.de.centro');
   });
 });

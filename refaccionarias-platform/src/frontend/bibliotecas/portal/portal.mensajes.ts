@@ -195,6 +195,7 @@ export const MENSAJE_MOTIVO_OBLIGATORIO = 'Escribe el motivo de la emergencia.';
 export const MENSAJE_MOTIVO_LARGO = 'El motivo admite 500 caracteres como máximo.';
 export const MENSAJE_CONTRASENA_OBLIGATORIA = 'Escribe la contraseña de emergencia.';
 export const MENSAJE_USUARIO_OBLIGATORIO = 'Escribe el identificador del usuario.';
+export const MENSAJE_USUARIO_FORMATO = 'El identificador del usuario no tiene el formato correcto.';
 export const MENSAJE_PASOS_NO_DISPONIBLES =
   'Los pasos de la conciliación aún no están disponibles.';
 

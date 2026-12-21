@@ -73,7 +73,10 @@ const error = (estado: number, codigo: string | null, mas: object = {}) => ({
   cuerpo: { codigo, mensaje: 'Texto ficticio del servidor.', ...mas },
 });
 
-async function montar(politicas: PoliticaDePrecioSucursal[] = [politica()]) {
+async function montar(
+  politicas: PoliticaDePrecioSucursal[] = [politica()],
+  segundaEmpresa = false,
+) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });
@@ -126,6 +129,21 @@ async function montar(politicas: PoliticaDePrecioSucursal[] = [politica()]) {
         activo: true,
         version: 1,
       },
+      ...(segundaEmpresa
+        ? [
+            {
+              id: 'emp-2',
+              organizacionId: 'o',
+              razonSocial: 'Empresa Ficticia Dos',
+              identificadorFiscal: 'Y',
+              moneda: 'MXN',
+              zonaHoraria: 'z',
+              preciosConImpuesto: false,
+              activo: true,
+              version: 1,
+            },
+          ]
+        : []),
     ],
   });
   await listo();
@@ -505,5 +523,30 @@ describe('Portal: política de precios (IT-708; SPEC-CAT-002 §5 y §6; SPEC-SYN
     await m.listo();
     expect(m.raiz().textContent).toContain('No tienes permiso para ver esta lista');
     expect(m.raiz().textContent).not.toContain('no tiene precios propios');
+  });
+
+  it('IT746_4: 403 en la empresa 1 deja solo lectura; la empresa 2 vuelve a escribir; su 403 vuelve a dejarla', async () => {
+    const m = await montar([politica()], true);
+    await m.pulsar('[data-cambiar]');
+    await m.escribir('[data-campo-minimo]', '-1');
+    await m.pulsar('[data-guardar]');
+    m.responder(m.unaPut(), error(403, 'core.permiso.denegado'));
+    await m.listo();
+    expect(m.q('[data-solo-lectura]')).not.toBeNull();
+    expect(m.q('[data-cambiar]')).toBeNull();
+
+    await m.elegir('portal-politica-empresa', 'emp-2');
+    expect(m.q('[data-solo-lectura]')).toBeNull();
+    m.unaLista().flush(pagina([politica()]));
+    await m.listo();
+    expect(m.q('[data-cambiar]')).not.toBeNull();
+
+    await m.pulsar('[data-cambiar]');
+    await m.escribir('[data-campo-minimo]', '-1');
+    await m.pulsar('[data-guardar]');
+    m.responder(m.unaPut(), error(403, 'core.permiso.denegado'));
+    await m.listo();
+    expect(m.q('[data-solo-lectura]')).not.toBeNull();
+    expect(m.q('[data-cambiar]')).toBeNull();
   });
 });
