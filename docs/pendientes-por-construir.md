@@ -151,3 +151,4 @@
 - IT-741 (existencias del portal): falta la frescura común (D1) de la existencia en red; hoy solo se entrega `actualizadoEn` por sucursal. Decidir con Ortega si se agrega un indicador de antigüedad.
 
 - Timbrado productivo: capturar datos fiscales reales, CSD y credenciales lo hace Ortega al pasar a producción (DEC-296); no es pendiente de programación.
+- IT-750 (revisión Opus, menores): ninguna prueba usa `&`, `<` o comillas en la descripción de la unidad (el escape solo está comprobado leyendo `ConstructorDeXml.cs:172`); un cierre de taller hecho antes de desplegar IT-750 y repetido después cambia la huella y VEN respondería 422 en vez de «ya existía» (transición, caso raro).
