@@ -172,3 +172,16 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-734 (lista, sin lanzar, simple): menores de `probar-central-linux.sh` de IT-715. Ficha `docs/iteraciones/IT-734.md`.
 - IT-735 (lista, sin lanzar, compleja, revisión Opus; tras IT-734): endurecimiento de unidades systemd del central, MySQL y Caddy. Ficha `docs/iteraciones/IT-735.md`.
 - IT-730 (parcial en curso 2026-12-20: guiones y LEEME de la demo en macOS; la corrida completa A-3 queda para cuando baje la carga).
+
+**Noche del 2026-12-20 al 21 (21:00–09:00, orden de Ortega; estrategia en `docs/estrategia-trabajo-nocturno.md`).**
+Tope: 1 programador pesado (servidor .NET) + 1 ligero (pantallas, Windows que solo prueba en GitHub, documentación) + 1 revisor;
+corridas pesadas por la fila única (`probar.sh`). CI al empujar (Linux en borrador; Windows al dar PASA el revisor).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-736 confirmar versión sin `ex.Message` y `syn.version.confirmar` acotado (compleja, seguridad; revisor Sonnet) | servidor SYN | pesado | — | **lanzable** |
+| 2 | IT-739 Windows: servicios sin `SeImpersonatePrivilege` (`sc.exe privs`) (compleja, seguridad; revisor Opus) | instalador Windows | ligero (solo CI) | — | **lanzable** (en paralelo con IT-736) |
+| 3 | IT-738 portal: restaurar conserva la nota ante 422, aviso de emergencia con nombre, 409 al rechazar (simple) | pantallas | ligero | — | lanzable al liberarse el carril ligero (o en paralelo si la medición lo permite: su `ng test` filtrado usa la fila única) |
+| 4 | IT-737 pruebas de borde del portal (403 historial, 8 KB, tope 20, diferencias) (compleja, solo pruebas; revisor Sonnet) | servidor SYN | pesado | IT-736 fusionada (mismo módulo) | en cola |
+| 5 | D-1 documentación sin código: `catalogo-api.md` (evento `core.sesion.registrada` de IT-690; `sucursalEmisoraId` de IT-686; rutas de lectura de IT-703), `Modulos/Catalogo/LEEME.md` (rutas del portal de IT-702/703), `Modulos/Core/LEEME.md` (firma de `PuedeAgregarAsync` con `repone`, IT-685). Cotejar cada línea con el código | documentos | ligero | — | lanzable cuando haya hueco ligero |
+| 6 | IT-730 A-3/A-4 (regenerar la demo en la Mac con Docker, ~10 min) | demo | pesado exclusivo | `antes-de-lanzar.sh` en PASA y fila libre; mejor 02:00–05:00 | en cola |
+Siguen BLOQUEADAS (no lanzar): IT-732 (enmienda de impuestos), IT-727c (D-1…D-5), DEC-292, autorización de terminales (DEC-277).
