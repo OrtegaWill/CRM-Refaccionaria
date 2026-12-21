@@ -207,7 +207,7 @@ Enlazar una sucursal con el central (acciones por fila):
 |---|---|
 | «Código: adoptar» | Genera un código de enlace para una sucursal que **ya opera** y se adopta en el central |
 | «Código: nueva» | Genera un código de enlace para una sucursal **nueva** |
-| «Suspender enlace» | La sucursal deja de sincronizar hasta que se reactive el enlace |
+| «Suspender enlace» | Suspende el enlace de la sucursal con el central |
 | «Revocar enlace» | Corta el enlace; para volver a enlazar hará falta un código nuevo |
 
 Reglas del código de enlace:
@@ -501,7 +501,7 @@ segundo factor.» y «La emergencia no está en un estado que permita esa acció
 «Credenciales de emergencia» de una sucursal («Sucursal»): se dan de alta, cambian o dan de baja las credenciales con las
 que se podrá vender en emergencia. Estados: «Activa» y «De baja».
 
-- «Dar de alta o cambiar» y «Dar de alta dar de alta a otro usuario» (para otro usuario se escribe su identificador: el
+- «Dar de alta o cambiar» (en una credencial existente) y «Dar de alta a otro usuario» (se escribe su identificador: el
   portal aún no tiene lista de usuarios): «Guardar credencial» pide repetir el segundo factor. La contraseña solo
   existe en el diálogo y nunca se muestra después.
 - «Dar de baja»: **no** pide segundo factor.
