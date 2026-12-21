@@ -5,6 +5,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
@@ -157,14 +159,20 @@ public sealed class EscenarioCentral : IAsyncDisposable
 
     private readonly WebApplication _aplicacion;
 
-    private EscenarioCentral(WebApplication aplicacion, string cadena, RelojAjustable reloj)
+    private EscenarioCentral(WebApplication aplicacion, string cadena, RelojAjustable reloj, Uri? direccionKestrel)
     {
         _aplicacion = aplicacion;
         Cadena = cadena;
         Reloj = reloj;
-        Red = new RedSimulada(aplicacion.GetTestServer().CreateHandler());
-        Cliente = new HttpClient(Red, disposeHandler: false) { BaseAddress = new Uri(Url) };
+        DireccionKestrel = direccionKestrel;
+
+        // Con Kestrel real (IT-745) la red simulada envuelve un manejador de red de verdad: no se usa en esas pruebas, solo cumple la forma del arnés.
+        Red = new RedSimulada(direccionKestrel is null ? aplicacion.GetTestServer().CreateHandler() : new SocketsHttpHandler());
+        Cliente = new HttpClient(Red, disposeHandler: false) { BaseAddress = direccionKestrel ?? new Uri(Url) };
     }
+
+    /// <summary>Dirección <c>http://127.0.0.1:puerto</c> del central cuando se creó con Kestrel real (IT-745); nula con el servidor de pruebas.</summary>
+    public Uri? DireccionKestrel { get; }
 
     public string Cadena { get; }
 
@@ -178,13 +186,23 @@ public sealed class EscenarioCentral : IAsyncDisposable
 
     public static async Task<EscenarioCentral> CrearAsync(
         MySqlDesechable mysql, string rutaMigraciones, RelojAjustable? reloj = null, IReadOnlyDictionary<string, string?>? ajustes = null,
-        Action<IServiceCollection>? servicios = null)
+        Action<IServiceCollection>? servicios = null, bool conKestrel = false)
     {
         // El central migra con la cuenta de administrador de su base desechable: el instalador del central (dos cuentas) no existe aún.
         var cadena = await mysql.CrearBaseVaciaAsync();
         var relojDelCentral = reloj ?? new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
         var constructor = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Pruebas" });
-        constructor.WebHost.UseTestServer();
+        if (conKestrel)
+        {
+            // Kestrel real en el bucle local, puerto libre (IT-745): aplica los topes de cuerpo que TestServer no aplica.
+            constructor.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            constructor.Configuration["Plataforma:Central:ProxiesDeConfianza:0"] = "127.0.0.1";
+        }
+        else
+        {
+            constructor.WebHost.UseTestServer();
+        }
+
         constructor.Configuration["Plataforma:BaseDatos:CadenaConexion"] = cadena;
         constructor.Configuration["Plataforma:Migraciones:Ruta"] = rutaMigraciones;
         constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
@@ -213,7 +231,10 @@ public sealed class EscenarioCentral : IAsyncDisposable
             throw;
         }
 
-        var escenario = new EscenarioCentral(aplicacion, cadena, relojDelCentral);
+        var direccion = conKestrel
+            ? new Uri(aplicacion.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().Replace("[::]", "127.0.0.1", StringComparison.Ordinal))
+            : null;
+        var escenario = new EscenarioCentral(aplicacion, cadena, relojDelCentral, direccion);
         foreach (var sql in new[]
         {
             $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), 'Organización Ficticia', UTC_TIMESTAMP(3))",
