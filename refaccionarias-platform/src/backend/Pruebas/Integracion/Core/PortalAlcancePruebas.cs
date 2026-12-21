@@ -231,6 +231,12 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 await NoExisteAsync("GET", $"/auditoria?{rango}&empresaId={EmpresaB}");
                 await NoExisteAsync("GET", $"/auditoria?{rango}&empresaId={EmpresaA}&sucursalId={SucursalB}");
             },
+            ["GET /existencias"] = async () =>
+            {
+                Assert.Equal(HttpStatusCode.OK, (await a.EnviarAsync("GET", $"/existencias?q=pieza&empresaId={EmpresaA}")).Estado);
+                await NoExisteAsync("GET", $"/existencias?q=pieza&empresaId={EmpresaB}");
+                await NoExisteAsync("GET", $"/existencias?q=pieza&empresaId={EmpresaA}&sucursalId={SucursalB}");
+            },
             ["GET /revisiones"] = async () =>
             {
                 Assert.DoesNotContain(RevisionB.ToString(), (await a.EnviarAsync("GET", "/revisiones")).Cuerpo.ToString(), StringComparison.Ordinal);

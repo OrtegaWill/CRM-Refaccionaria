@@ -39,6 +39,7 @@ import {
   MENSAJE_SIN_CONFIRMAR,
   MENSAJE_SIN_PERMISO_LISTA,
   MENSAJE_SUSPENSION_PENDIENTE,
+  MENSAJE_USUARIO_FORMATO,
   MENSAJE_USUARIO_OBLIGATORIO,
   TEXTO_ABRIR_EMERGENCIA,
 } from '../portal.mensajes';
@@ -53,6 +54,8 @@ type Dialogo =
   | { readonly tipo: 'alta'; readonly credencial: CredencialDeEmergencia | null };
 
 const LARGO_MOTIVO = 500;
+/** Mismo patrón que el identificador de la auditoría (copia a propósito; no se importa de `auditoria.ts`). */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ENFOCABLES =
   'button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
 
@@ -910,9 +913,13 @@ export class EmergenciaDelPortal {
     if (d?.tipo !== 'alta' || this.enviando() || !sucursalId) return;
     const usuarioId = d.credencial?.usuarioId ?? this.usuarioNuevo().trim();
     const contrasena = this.contrasena();
-    this.errorUsuario.set(usuarioId ? null : MENSAJE_USUARIO_OBLIGATORIO);
+    // Solo el alta de otro usuario se escribe a mano; la credencial existente trae un GUID del servidor.
+    const sinFormato = !d.credencial && usuarioId !== '' && !GUID.test(usuarioId);
+    this.errorUsuario.set(
+      usuarioId ? (sinFormato ? MENSAJE_USUARIO_FORMATO : null) : MENSAJE_USUARIO_OBLIGATORIO,
+    );
     this.errorContrasena.set(contrasena ? null : MENSAJE_CONTRASENA_OBLIGATORIA);
-    if (!usuarioId || !contrasena) return;
+    if (!usuarioId || sinFormato || !contrasena) return;
     this.enviando.set(true);
     const r = await this.servicio.darDeAlta(sucursalId, usuarioId, contrasena);
     this.enviando.set(false);
