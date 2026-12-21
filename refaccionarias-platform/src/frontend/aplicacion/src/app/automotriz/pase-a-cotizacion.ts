@@ -39,8 +39,26 @@ export class PaseACotizacion {
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
 
+  /** IT-748: cerrojo de la acción «Agregar» (botón o doble clic): mientras una corre, otra no entra. */
+  private enCurso = false;
+
   /** `pidio`: quién pulsó «Agregar», leído antes de cualquier espera de quien llama. */
   async agregar(
+    parte: LineaDeEntrada,
+    vehiculo: VehiculoDeConsulta | null,
+    compatibilidad?: Compatibilidad,
+    pidio = this.sesion.usuario(),
+  ): Promise<boolean> {
+    if (this.enCurso) return false;
+    this.enCurso = true;
+    try {
+      return await this.agregarSinCerrojo(parte, vehiculo, compatibilidad, pidio);
+    } finally {
+      this.enCurso = false;
+    }
+  }
+
+  private async agregarSinCerrojo(
     parte: LineaDeEntrada,
     vehiculo: VehiculoDeConsulta | null,
     compatibilidad?: Compatibilidad,
