@@ -61,7 +61,7 @@ internal sealed class SeccionDeDiezPrecios(DiezPreciosDePrueba estado, IConexion
 
         if (estado.FallarAlActivar)
         {
-            throw new InvalidOperationException("prueba.activacion: la sección de diez precios no pudo activar.");
+            throw new InvalidOperationException("prueba.activacion: detalle-interno-736");
         }
     }
 }
@@ -346,6 +346,23 @@ public sealed class VersionEnEsperaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal("en_espera", await EstadoAsync(p, 2));
         Assert.Equal("10.13", await PrecioAsync(p, "A"));
         Assert.Equal(0, await p.E.EnSucursalAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'version_confirmada'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT736_1_el_422_de_confirmar_no_filtra_el_mensaje_de_la_excepcion_y_la_version_sigue_en_espera()
+    {
+        await using var p = await CrearAsync();
+        await UmbralAsync(p, UmbralDePrueba);
+        Assert.Equal(VueltaDeVersiones.Activada, await LatidoYBajarAsync(await PublicadaAsync(p)));
+        Assert.Equal(VueltaDeVersiones.EnEspera, await PublicarYBajarAsync(p, ("A", 11.13m), ("B", 21.27m), ("C", 31.41m)));
+        var (_, token) = await ConRolSemillaAsync(p, "gerente-736", RolGerente);
+        p.Sucursal.FallarAlActivar = true; // lanza InvalidOperationException("prueba.activacion: detalle-interno-736")
+        var fallida = await PostAsync(p, token, $"{Ambito}/2/confirmar", new { });
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "syn.version.activacion_fallida"), (fallida.Estado, fallida.Codigo));
+        Assert.DoesNotContain("detalle-interno-736", fallida.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("InvalidOperationException", fallida.Texto, StringComparison.Ordinal);
+        Assert.Equal("en_espera", await EstadoAsync(p, 2));
+        Assert.Equal("10.13", await PrecioAsync(p, "A"));
     }
 
     [Fact(Timeout = 300_000)]
