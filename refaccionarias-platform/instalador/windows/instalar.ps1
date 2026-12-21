@@ -517,18 +517,12 @@ function Instalar-MysqlLocal {
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @('--install', $servicioMysql, "--defaults-file=$(Join-Path $mdir 'my.ini')", '--local-service')
         if ($r.Codigo -ne 0) { Fallar "No se pudo registrar el servicio de MySQL: $($r.Salida)" }
     }
-    $privMysqlCambio = Fijar-Privilegios $servicioMysql   # IT-739: en cada corrida; solo el MySQL que instala esta herramienta (con -Mysql existente no se llega aquí)
-    if ($privMysqlCambio) { $script:privMysqlCambio = $true }
     # IT-726: SIN /T en "datos" (MySQL corre como LocalService y puede plantar uniones ahí; ver el comentario de "archivos"). La entrada heredable se propaga sola.
     $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'datos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/C', '/Q')
     # IT-726: "mysql" (programas) solo da lectura y ejecución a LocalService (hereda RX de la carpeta raíz): no puede plantar enlaces ahí, así que /T es seguro.
     $r = Invoke-Nativo 'icacls.exe' @($mdir, '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)RX", '/T', '/C', '/Q')
     Set-Service -Name $servicioMysql -StartupType Automatic
     if ((Get-Service -Name $servicioMysql).Status -ne 'Running') { Start-Service -Name $servicioMysql }
-    elseif ($privMysqlCambio) {   # IT-739: el proceso en marcha conserva su token; se reinicia para que pierda SeImpersonatePrivilege (reinicio breve de MySQL y, por dependencia, del servicio)
-        Stop-Service -Name $servicioMysql -Force; (Get-Service -Name $servicioMysql).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(120))
-        Start-Service -Name $servicioMysql
-    }
     $script:clienteMysql = Join-Path $mdir 'bin\mysql.exe'; $script:dumpMysql = Join-Path $mdir 'bin\mysqldump.exe'
     $script:cnfAdminLocal = $claveRoot
     $listo = $false
@@ -604,6 +598,19 @@ try {
 if ($Mysql -eq 'instalar') {
     if ((Puerto-Ocupado $MysqlPuerto) -and -not (Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue)) { Fallar "El puerto $MysqlPuerto (MySQL) está ocupado. Use -MysqlPuerto." }
     Instalar-MysqlLocal
+    # IT-739: fuera de Instalar-MysqlLocal (la prueba IN-4 solo extrae esa función). En cada corrida; solo el MySQL que instala esta herramienta (con -Mysql existente no se llega aquí).
+    # El proceso en marcha conserva su token: si la lista cambió se reinicia MySQL (y, por dependencia, el servicio) para que pierda SeImpersonatePrivilege.
+    if (Fijar-Privilegios $servicioMysql) {
+        $script:privMysqlCambio = $true
+        Stop-Service -Name $servicioMysql -Force; (Get-Service -Name $servicioMysql).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(120))
+        Start-Service -Name $servicioMysql
+        $listoPriv = $false
+        for ($intentoPriv = 0; $intentoPriv -lt 90 -and -not $listoPriv; $intentoPriv++) {
+            $r = Invoke-Nativo (Join-Path (Split-Path -Parent $clienteMysql) 'mysqladmin.exe') @('-h', '127.0.0.1', '-P', "$MysqlPuerto", '-uroot', 'ping')
+            if ($r.Salida -match 'alive|Access denied') { $listoPriv = $true } else { Start-Sleep -Seconds 1 }
+        }
+        if (-not $listoPriv) { Fallar 'MySQL no arrancó tras fijar sus privilegios (ver datos\mysql-error.log).' }
+    }
     if ($comprobarBase) { Comprobar-BaseElegida $cnfAdmin $clienteMysql $tmpMysql }
 } else {
     $clienteMysql = Buscar-Mysql 'mysql.exe'; $dumpMysql = Buscar-Mysql 'mysqldump.exe'
