@@ -221,7 +221,7 @@ public sealed record LineaPorOrigen(
 /// <summary>Un anticipo a aplicar en la misma transacción de la creación del documento.</summary>
 public sealed record AnticipoAAplicar(Guid AnticipoId, decimal Importe);
 
-/// <summary>Crear el documento de otro módulo. La llave única es <c>(Origen.Tipo, Origen.Id, Clase)</c>; <see cref="ClaveIdempotencia"/> viaja con la creación.</summary>
+/// <summary>Crear el documento de otro módulo. La llave única es <c>(Origen.Tipo, Origen.Id, Clase)</c>; <see cref="ClaveIdempotencia"/> viaja con la creación. <see cref="Unidad"/> (DEC-296, SPEC-VEN-004 §5) es la copia que guarda el módulo de origen: VEN la copia al documento (BR-VEN-007) sin revalidar propietario; identificador hasta 50 y descripción hasta 200 caracteres.</summary>
 public sealed record CrearDocumentoPorOrigenComando(
     Guid DocumentoId,
     Guid ClienteId,
@@ -230,7 +230,8 @@ public sealed record CrearDocumentoPorOrigenComando(
     IReadOnlyList<LineaPorOrigen> Lineas,
     IReadOnlyList<AnticipoAAplicar>? AnticiposAAplicar,
     decimal TotalEsperado,
-    string ClaveIdempotencia);
+    string ClaveIdempotencia,
+    UnidadDelDocumento? Unidad = null);
 
 /// <summary>El documento creado, o el existente si <see cref="YaExistia"/> (200 sin duplicar folio ni salidas).</summary>
 public sealed record DocumentoPorOrigenCreado(

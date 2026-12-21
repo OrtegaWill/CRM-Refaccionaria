@@ -48,6 +48,6 @@ public sealed class DescripcionConUnidadPruebas
         var r = DescripcionConUnidad.Componer(producto, "ECO-12", "uno dos tres cuatro");
         Assert.True(r.Length <= 1000);
         Assert.StartsWith(producto, r, StringComparison.Ordinal);
-        Assert.EndsWith("ECO-12", r, StringComparison.Ordinal);
+        Assert.EndsWith("ECO-12, uno dos", r, StringComparison.Ordinal);
     }
 }

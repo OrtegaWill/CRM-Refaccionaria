@@ -176,7 +176,7 @@ public sealed partial class CierreTecnico
             new CrearDocumentoPorOrigenComando(
                 identificadores.Nuevo(), orden.ClienteId, new OrigenDeDocumento(Cierre.OrigenDeDocumento, ordenId), ClaseDeDocumento.Complementario,
                 LineasDelDocumento(cobrar, porId, firmes, await CostosAsync(actor, ordenId, ct), lineasDeDocumento), [], total,
-                $"{Cierre.OrigenDeDocumento}:{ordenId}:{Cierre.Complementario}:{numero}"), ct);
+                $"{Cierre.OrigenDeDocumento}:{ordenId}:{Cierre.Complementario}:{numero}", CierreTecnico.UnidadParaElDocumento(orden)), ct);
         if (!creado.EsCorrecto)
         {
             return Resultado.Fallo<CobroComplementarioRespuesta>(creado.Error!);

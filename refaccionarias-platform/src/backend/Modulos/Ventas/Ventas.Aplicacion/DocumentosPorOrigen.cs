@@ -28,6 +28,7 @@ public sealed class CrearDocumentoPorOrigen(
 {
     public const int OrigenTipoMaximo = 50;
     public const int DescripcionMaximo = 200;
+    public const int UnidadIdentificadorMaximo = 50;
 
     public async Task<Resultado<DocumentoPorOrigenCreado>> CrearAsync(CrearDocumentoPorOrigenComando comando, CancellationToken cancelacion)
     {
@@ -108,20 +109,22 @@ public sealed class CrearDocumentoPorOrigen(
         }
 
         var origen = Utiles.Origen(actor, venta.Fecha);
+        var unidadCopiada = comando.Unidad is { } u ? new ConfirmarVenta.UnidadDeLaVenta(u.Id, u.Identificador.Trim(), u.Descripcion.Trim()) : null;
         var fechaLocal = await zona.FechaLocalAsync(venta.Fecha, cancelacion);
         try
         {
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, origen_tipo, origen_id, vendedor_id, turno_id, moneda, precios_con_impuesto, "
                 + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, saldo_por_pagar, fecha_local, autorizacion_credito_id, observaciones, huella, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, 'confirmado', @clase, @otipo, @oid, @u, NULL, @moneda, @con, @sub, @desc, @imp, @total, 0, 0, "
-                + $"@total, @local, NULL, NULL, @huella, {Utiles.ValoresDeCreacion})",
+                + $"unidad_id, unidad_identificador, unidad_descripcion, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, 'confirmado', @clase, @otipo, @oid, @u, NULL, @moneda, @con, @sub, @desc, @imp, @total, 0, 0, "
+                + $"@total, @local, NULL, NULL, @huella, @unidad, @uident, @udesc, {Utiles.ValoresDeCreacion})",
                 cancelacion,
                 origen.Con(
                     ("@id", comando.DocumentoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
                     ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@clase", clase), ("@otipo", comando.Origen.Tipo), ("@oid", comando.Origen.Id), ("@moneda", venta.Moneda),
                     ("@con", venta.PreciosConImpuesto), ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", total),
-                    ("@local", fechaLocal.ToDateTime(TimeOnly.MinValue)), ("@huella", huella)));
+                    ("@local", fechaLocal.ToDateTime(TimeOnly.MinValue)), ("@huella", huella),
+                    ("@unidad", unidadCopiada?.Id), ("@uident", unidadCopiada?.Identificador), ("@udesc", unidadCopiada?.Descripcion)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -159,7 +162,7 @@ public sealed class CrearDocumentoPorOrigen(
         var saldos = new ConfirmarVenta.SaldosDelEvento(0m, 0m, 0m, 0m, 0m, total);
         await registro.EventoAsync(
             actor, EventosDeVentas.DocumentoConfirmado,
-            ConfirmarVenta.CuerpoDeConfirmado(actor, comando.DocumentoId, null, new { tipo = comando.Origen.Tipo, id = comando.Origen.Id }, clase, venta, folio.Valor, fechaLocal, saldos, costos, [], new Dictionary<Guid, ResolucionDeAutorizacion>(), null),
+            ConfirmarVenta.CuerpoDeConfirmado(actor, comando.DocumentoId, null, new { tipo = comando.Origen.Tipo, id = comando.Origen.Id }, clase, venta, folio.Valor, fechaLocal, saldos, costos, [], new Dictionary<Guid, ResolucionDeAutorizacion>(), null, unidadCopiada),
             cancelacion);
 
         // 7) Anticipos en la misma transacción: sus eventos van después de «confirmado» y, si cubren el total, publican «pagado».
@@ -222,6 +225,13 @@ public sealed class CrearDocumentoPorOrigen(
         if (c.Origen is null || string.IsNullOrWhiteSpace(c.Origen.Tipo) || c.Origen.Tipo.Length > OrigenTipoMaximo || c.Origen.Tipo == CotizacionDeOrigen.TipoDeOrigen || c.Origen.Id == Guid.Empty)
         {
             errores.Add(new DetalleError("origen", $"Tipo (hasta {OrigenTipoMaximo} caracteres, no «{CotizacionDeOrigen.TipoDeOrigen}») e identificador son obligatorios."));
+        }
+
+        if (c.Unidad is { } unidad
+            && (unidad.Id == Guid.Empty || string.IsNullOrWhiteSpace(unidad.Identificador) || unidad.Identificador.Trim().Length > UnidadIdentificadorMaximo
+                || unidad.Descripcion is null || unidad.Descripcion.Trim().Length > DescripcionMaximo))
+        {
+            errores.Add(new DetalleError("unidad", $"Identificador (hasta {UnidadIdentificadorMaximo}) y descripción (hasta {DescripcionMaximo} caracteres) son obligatorios."));
         }
 
         if (!Enum.IsDefined(c.Clase))
@@ -322,6 +332,12 @@ public sealed class CrearDocumentoPorOrigen(
                     _ = texto.Append(CultureInfo.InvariantCulture, $"|{i.Clave}:{Utiles.Texto(i.Tasa)}");
                 }
             }
+        }
+
+        // La unidad entra solo cuando viene: así no cambian las huellas de los documentos ya guardados.
+        if (c.Unidad is { } unidad)
+        {
+            _ = texto.Append(CultureInfo.InvariantCulture, $"\nunidad|{unidad.Id}|{unidad.Identificador.Trim()}|{unidad.Descripcion.Trim()}");
         }
 
         foreach (var a in c.AnticiposAAplicar ?? [])
