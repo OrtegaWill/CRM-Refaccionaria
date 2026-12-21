@@ -1664,3 +1664,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Hallazgo de CI (ya corregido en IT-739): un guion hijo de Windows que fallaba no ponía el job en rojo y cortaba el resto; ahora `Correr-Hijo` falla el paso y exige el cierre. Las pruebas que extraen funciones de `instalar.ps1` por AST deben incluir lo que ese cuerpo usa.
 - Abierto: PR 573 (IT-736, borrador; revisor PASA CONDICIONADO a CI verde; backend en curso).
 - Siguiente: marcar 573 listo con Linux verde, fusionar con Windows; luego IT-737 (SYN pruebas), D-1 (docs), y A-3/A-4 de IT-730 si carga y swap lo permiten.
+
+## 2026-12-21 02:20 — turno nocturno (sin informes a Ortega de 21:00 a 09:00)
+- Fusionados desde las 23:15: PR 573 (IT-736), 574 (D-1, docs de catalogo-api y LEEME de Catálogo y Core), 576 (IT-743, guía del portal), 575 (IT-737, pruebas de borde de SYN).
+- Abiertos: PR 578 (IT-740, auditoría del portal; Opus: código PASA, se añadió la prueba que mata la variante de la mutación 4; CI en curso) y PR 577 (IT-742, pantalla Auditoría; borrador, no se fusiona hasta IT-740). Siguiente: IT-741 (existencias del portal) tras IT-740.
+- IT-730 A-3/A-4 verificados en la Mac solo en parte (copia de las líneas 1-94 de `regenerar-demo.sh`, ~8 min, exit 0): `mysqldump` de mysql:8.4 acepta `--set-gtid-purged=OFF` y `--no-tablespaces`; `ps` solo muestra `--defaults-extra-file=<ruta>`; sin contenedores `demo-gen-*` al terminar; validación 0 violaciones en 129 reglas. NO verificado: la corrida completa con empaquetado (`empaquetar-demo.sh`, bsdtar) ni `PLATAFORMA_DEMO_MYSQLDUMP` fijada; requiere generar paquetes de la demo: queda para cuando Ortega lo autorice.
+- Pendientes nuevos anotados: separación de permisos de PCs (DEC-283) sin aplicar en el servidor; D1 de IT-740; primera publicación de SYN con proporción 1.0000 (pregunta para Ortega).
