@@ -123,7 +123,7 @@ Los nombres M-01 a M-26 son obsoletos. Equivalencias:
 9. **Fiscal:** sin datos fiscales válidos la venta va a la factura
    global y no se bloquea (BR-FIS-001); un documento se factura una
    sola vez (BR-FIS-002); la devolución facturada genera nota de
-   crédito (BR-FIS-003). El PAC no está elegido: no inventarlo.
+   crédito (BR-FIS-003). El PAC es CFDI express, solo en modo demo (DEC-295): no inventar otro ni activar el timbrado productivo.
 10. **Taller:** orden de servicio (TAL), consumo de inventario (INV) y
     documento comercial (VEN) son tres objetos distintos. Se reserva
     al autorizar, la salida ocurre al entregar la pieza al técnico, el
