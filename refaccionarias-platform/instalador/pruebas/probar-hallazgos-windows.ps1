@@ -14,11 +14,15 @@ function Tomar([string]$Archivo, [string]$Nombre) {
     return $f.Extent.Text
 }
 foreach ($n in 'Volcar-Base', 'Conservar-Previos') { Invoke-Expression (Tomar (Join-Path 'lib' 'comun.ps1') $n) }
-foreach ($n in 'Respaldar-Base', 'Volver-ALaPrevia', 'Asegurar-Servicio', 'Escribir-Servicio') { Invoke-Expression (Tomar 'instalar.ps1' $n) }
+foreach ($n in 'Respaldar-Base', 'Volver-ALaPrevia', 'Asegurar-Servicio', 'Escribir-Servicio', 'Privilegios-Del-Servicio', 'Fijar-Privilegios') { Invoke-Expression (Tomar 'instalar.ps1' $n) }
 function Afirmar($Condicion, [string]$Texto) { if (-not $Condicion) { throw "FALLA  $Texto" } else { Write-Host "PASA   $Texto" } }
 function Fallar([string]$Texto) { throw "ERROR: $Texto" }
+$PRIVILEGIOS_SERVICIO = 'SeChangeNotifyPrivilege/SeCreateGlobalPrivilege'   # IT-739: el valor de instalar.ps1, que no es una función y no se toma por AST
+$script:privs = 'SeImpersonatePrivilege/SeChangeNotifyPrivilege'                # lista «de fábrica» simulada del servicio
 function Invoke-Nativo([string]$Exe, [string[]]$Argumentos) {
     $script:llamadas += , ($Argumentos -join ' ')
+    if ($Exe -eq 'sc.exe' -and $Argumentos[0] -eq 'qprivs') { return @{ Codigo = 0; Salida = (($script:privs -split '/') -join "`n") } }   # IT-739: sc.exe privs / qprivs simulados con estado
+    if ($Exe -eq 'sc.exe' -and $Argumentos[0] -eq 'privs') { $script:privs = $Argumentos[2]; return @{ Codigo = 0; Salida = '' } }
     foreach ($a in $Argumentos) { if ($a -like '--result-file=*') { [IO.File]::WriteAllText($a.Substring(14), '-- Dump completed') } }
     return @{ Codigo = 0; Salida = '' }
 }
@@ -64,6 +68,9 @@ try {
     Afirmar (@($script:llamadas -like 'config PruebaIT300 obj= NT AUTHORITY\LocalService').Count -eq 1) 'H4: repetir fija la cuenta de un servicio que ya existe'
     Afirmar (@($script:llamadas -like 'failure PruebaIT300 *restart/5000*').Count -eq 1) 'H4: repetir fija la recuperación de un servicio que ya existe'
     Afirmar ($cambio -eq $true) 'H4: una cuenta repuesta pide reiniciar'
+    Afirmar (@($script:llamadas -like 'privs PruebaIT300 SeChangeNotifyPrivilege/SeCreateGlobalPrivilege').Count -eq 1 -and $script:privs -notmatch 'SeImpersonatePrivilege') 'IT-739: Asegurar-Servicio fija la lista de privilegios sin SeImpersonatePrivilege'
+    $script:llamadas = @(); [void](Asegurar-Servicio)
+    Afirmar (@($script:llamadas -like 'privs *').Count -eq 0) 'IT-739: con la lista ya fijada no se vuelve a llamar sc.exe privs'
     $Puerto = 8443; $cadena = 'cadena'; $pfxServidor = 'pfx'; $pfxClave = 'ClaveDePrueba'; $llaveMaestra = 'llave'; $claveServicio = 'HKLM:\Prueba'
     $script:valor = $null; $script:listas = 0; $script:protegida = $false
     function Get-ItemProperty { param($Path, $Name, $ErrorAction) if ($script:valor) { return [pscustomobject]@{ Environment = $script:valor } } }

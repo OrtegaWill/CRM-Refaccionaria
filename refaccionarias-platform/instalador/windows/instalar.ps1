@@ -429,6 +429,24 @@ function Invoke-Sql([string]$Cnf, [string]$Sql, [string]$Base) {
     return $r
 }
 
+# IT-739: lista de privilegios requeridos del servicio, sin SeImpersonatePrivilege (LocalService la trae y con ella un servicio comprometido suele llegar a SYSTEM).
+# Se fija en cada corrida (repetible). Si falla, la instalación falla: no se sigue con privilegios de más. Devuelve $true si la lista cambió: el proceso en
+# marcha conserva su token anterior, así que quien llama debe reiniciar el servicio para que el token pierda SeImpersonatePrivilege de verdad.
+$script:privMysqlCambio = $false
+$PRIVILEGIOS_SERVICIO = 'SeChangeNotifyPrivilege/SeCreateGlobalPrivilege'
+function Privilegios-Del-Servicio([string]$Servicio) {
+    $r = Invoke-Nativo 'sc.exe' @('qprivs', $Servicio)
+    if ($r.Codigo -ne 0) { Fallar "No se pudo leer la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
+    return (@([regex]::Matches($r.Salida, 'Se\w+Privilege') | ForEach-Object { $_.Value } | Sort-Object) -join ',')
+}
+function Fijar-Privilegios([string]$Servicio) {
+    $esperada = (@($PRIVILEGIOS_SERVICIO -split '/') | Sort-Object) -join ','
+    if ((Privilegios-Del-Servicio $Servicio) -ceq $esperada) { return $false }
+    $r = Invoke-Nativo 'sc.exe' @('privs', $Servicio, $PRIVILEGIOS_SERVICIO)
+    if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
+    if ((Privilegios-Del-Servicio $Servicio) -cne $esperada) { Fallar "La lista de privilegios del servicio $Servicio no quedó como se fijó." }
+    return $true
+}
 function Instalar-MysqlLocal {
     $mdir = Join-Path $Carpeta 'mysql'; $ddir = Join-Path $Carpeta 'datos\mysql'
     $claveRoot = Obtener-Secreto $sec 'mysql-administrador.clave' 32
@@ -580,6 +598,19 @@ try {
 if ($Mysql -eq 'instalar') {
     if ((Puerto-Ocupado $MysqlPuerto) -and -not (Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue)) { Fallar "El puerto $MysqlPuerto (MySQL) está ocupado. Use -MysqlPuerto." }
     Instalar-MysqlLocal
+    # IT-739: fuera de Instalar-MysqlLocal (la prueba IN-4 solo extrae esa función). En cada corrida; solo el MySQL que instala esta herramienta (con -Mysql existente no se llega aquí).
+    # El proceso en marcha conserva su token: si la lista cambió se reinicia MySQL (y, por dependencia, el servicio) para que pierda SeImpersonatePrivilege.
+    if (Fijar-Privilegios $servicioMysql) {
+        $script:privMysqlCambio = $true
+        Stop-Service -Name $servicioMysql -Force; (Get-Service -Name $servicioMysql).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(120))
+        Start-Service -Name $servicioMysql
+        $listoPriv = $false
+        for ($intentoPriv = 0; $intentoPriv -lt 90 -and -not $listoPriv; $intentoPriv++) {
+            $r = Invoke-Nativo (Join-Path (Split-Path -Parent $clienteMysql) 'mysqladmin.exe') @('-h', '127.0.0.1', '-P', "$MysqlPuerto", '-uroot', 'ping')
+            if ($r.Salida -match 'alive|Access denied') { $listoPriv = $true } else { Start-Sleep -Seconds 1 }
+        }
+        if (-not $listoPriv) { Fallar 'MySQL no arrancó tras fijar sus privilegios (ver datos\mysql-error.log).' }
+    }
     if ($comprobarBase) { Comprobar-BaseElegida $cnfAdmin $clienteMysql $tmpMysql }
 } else {
     $clienteMysql = Buscar-Mysql 'mysql.exe'; $dumpMysql = Buscar-Mysql 'mysqldump.exe'
@@ -709,7 +740,7 @@ function Detener-Servicio {
     $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
     if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $NombreServicio -Force; $s.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60)) }
 }
-function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta
+function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta o la lista de privilegios (pide reiniciar)
     if (-not (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue)) {
         $a = @{ Name = $NombreServicio; BinaryPathName = "`"$servidorExe`""; DisplayName = "Plataforma - servidor de sucursal ($NombreServicio)"; StartupType = 'Automatic'
                 Description = 'Servidor de sucursal de la plataforma ERP + CRM' }
@@ -721,9 +752,10 @@ function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta
     # Cuenta de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora). Se repone sola si el proceso cae.
     $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService')
     if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la cuenta del servicio: $($r.Salida)" }
+    $privCambio = Fijar-Privilegios $NombreServicio
     $r = Invoke-Nativo 'sc.exe' @('failure', $NombreServicio, 'reset=', '3600', 'actions=', 'restart/5000/restart/10000/restart/30000')
     if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la recuperación del servicio: $($r.Salida)" }
-    return ($anterior -ne 'NT AUTHORITY\LocalService')
+    return (($anterior -ne 'NT AUTHORITY\LocalService') -or $privCambio)
 }
 function Iniciar-Servicio { Start-Service -Name $NombreServicio }
 function Reiniciar-Servicio { Detener-Servicio; Iniciar-Servicio }
@@ -1062,7 +1094,7 @@ $candadoTomado = $false
 try { $candadoTomado = $candadoRespaldo.WaitOne([TimeSpan]::FromMinutes(30)) } catch [System.Threading.AbandonedMutexException] { $candadoTomado = $true }
 if (-not $candadoTomado) { Fallar 'Hay un respaldo en curso desde hace más de 30 minutos. Espere a que termine y repita.' }
 $cuentaFijada = Asegurar-Servicio
-$cfgCambio = (Escribir-Servicio) -or $cuentaFijada   # una cuenta repuesta pide reiniciar el servicio
+$cfgCambio = (Escribir-Servicio) -or $cuentaFijada -or [bool]$script:privMysqlCambio   # una cuenta o lista de privilegios repuesta (o MySQL reiniciado) pide reiniciar el servicio
 Escribir-Comando
 # IT-155 (A3): un arranque que falla es «falso» y lleva a la restauración, no una excepción que la salte.
 function Arrancar-Y-Verificar {

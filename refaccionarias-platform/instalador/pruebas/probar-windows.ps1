@@ -19,6 +19,12 @@ New-Item -ItemType Directory $T | Out-Null
 function Pasa([string]$t) { Write-Host "PASA   $t" }
 function Falla([string]$t) { throw "FALLA  $t" }
 function Afirmar([bool]$condicion, [string]$t) { if (-not $condicion) { Falla $t } else { Pasa $t } }
+# IT-739: un guion hijo que falla (excepción o salida distinta de 0) falla este guion y el paso de CI: antes un error de un hijo cortaba el resto sin dar rojo.
+function Correr-Hijo([string]$Guion, [hashtable]$Parametros) {
+    $global:LASTEXITCODE = 0
+    try { & (Join-Path $PSScriptRoot $Guion) @Parametros } catch { Write-Host "$_"; Falla "$Guion falló: $_" }
+    if ($global:LASTEXITCODE -ne 0) { Falla "$Guion terminó con código $global:LASTEXITCODE" }
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $Paquete).Path, (Join-Path $T 'v1'))
@@ -222,10 +228,10 @@ try {
     Afirmar ($fallo -and @(Get-ChildItem -LiteralPath $r6).Count -eq 4) 'R6: si el recién hecho no está, no borra nada'
 
     Write-Host '== Inicialización de MySQL cortada (IN-4)'
-    & (Join-Path $PSScriptRoot 'probar-inicializacion-windows.ps1') -Instalador (Join-Path $V1 'instalar.ps1')
+    Correr-Hijo 'probar-inicializacion-windows.ps1' @{ Instalador = (Join-Path $V1 'instalar.ps1') }
 
     Write-Host '== Hallazgos H1, H2 y H4 (IT-300)'
-    & (Join-Path $PSScriptRoot 'probar-hallazgos-windows.ps1') -Guiones $V1
+    Correr-Hijo 'probar-hallazgos-windows.ps1' @{ Guiones = $V1 }
 
     Write-Host "== Instalación limpia"
     Instalar $V1
@@ -426,6 +432,57 @@ try {
     Afirmar ((Invoke-Nativo 'sc.exe' @('qfailure', $servicio)).Salida -match 'RESTART') 'H4: repetir repone la recuperación del servicio'
     Afirmar ((Get-Acl -Path $claveSvc).AreAccessRulesProtected) 'H4: repetir vuelve a proteger la clave del servicio'
     Afirmar (Salud) 'H4: el servicio responde tras la reparación'
+
+    Write-Host '== Privilegios de los servicios sin SeImpersonatePrivilege (IT-739)'
+    function Privilegios-De([string]$Svc) { return (@([regex]::Matches((Invoke-Nativo 'sc.exe' @('qprivs', $Svc)).Salida, 'Se\w+Privilege') | ForEach-Object { $_.Value } | Sort-Object) -join ',') }
+    function Inicio-De([string]$Proceso) { $p = Get-Process -Name $Proceso -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1; if ($p) { return $p.StartTime } else { return $null } }
+    $esperadoPriv = 'SeChangeNotifyPrivilege,SeCreateGlobalPrivilege'
+    $servicios739 = @($servicio, "$servicio-mysql")
+    foreach ($svc739 in $servicios739) {
+        Afirmar ((Privilegios-De $svc739) -ceq $esperadoPriv) "IT-739: $svc739 tiene exactamente la lista fijada"
+        Afirmar ((Privilegios-De $svc739) -notmatch 'SeImpersonatePrivilege') "IT-739: $svc739 no tiene SeImpersonatePrivilege"
+    }
+    # Se vuelve a poner SeImpersonatePrivilege (en lugar de vaciar la lista: un argumento vacío se pierde en Windows PowerShell 5.1) y se afirma que quedó.
+    foreach ($svc739 in $servicios739) {
+        $r739 = Invoke-Nativo 'sc.exe' @('privs', $svc739, "$($esperadoPriv.Replace(',', '/'))/SeImpersonatePrivilege")
+        Afirmar ($r739.Codigo -eq 0) "IT-739: se alteró la lista de $svc739 para la prueba"
+        Afirmar ((Privilegios-De $svc739) -match 'SeImpersonatePrivilege') "IT-739: la lista alterada de $svc739 trae SeImpersonatePrivilege antes de reinstalar"
+    }
+    # Mutación 3: un sc.exe que falla ante "privs" (sale con 5) y delega lo demás al verdadero, al frente del PATH: la instalación debe fallar.
+    $dirFalso = Join-Path $T 'sc-falso'; New-Item -ItemType Directory -Path $dirFalso -Force | Out-Null
+    $fuenteSc = Join-Path $T 'sc-falso.cs'
+    [IO.File]::WriteAllText($fuenteSc, @'
+using System;
+using System.Diagnostics;
+using System.IO;
+static class Programa {
+    static int Main(string[] args) {
+        if (args.Length > 0 && args[0].ToLowerInvariant() == "privs") { Console.Error.WriteLine("ACCESO DENEGADO simulado"); return 5; }
+        var real = Path.Combine(Environment.GetEnvironmentVariable("SystemRoot"), "System32", "sc.exe");
+        var inicio = new ProcessStartInfo(real, "\"" + string.Join("\" \"", args) + "\"");
+        inicio.UseShellExecute = false;
+        using (var p = Process.Start(inicio)) { p.WaitForExit(); return p.ExitCode; }
+    }
+}
+'@)
+    $cscSc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    $rc739 = Invoke-Nativo $cscSc @('/nologo', '/target:exe', "/out:$(Join-Path $dirFalso 'sc.exe')", $fuenteSc)
+    Afirmar ($rc739.Codigo -eq 0 -and (Test-Path -LiteralPath (Join-Path $dirFalso 'sc.exe'))) 'IT-739: se compiló el sc.exe falso'
+    $pathOriginal = $env:PATH; $msg739 = ''
+    try { $env:PATH = "$dirFalso;$pathOriginal"; try { Instalar $V1 } catch { $msg739 = "$_" } } finally { $env:PATH = $pathOriginal }
+    Afirmar ($msg739 -match 'No se pudo fijar la lista de privilegios') 'IT-739: si sc.exe privs falla, la instalación falla con mensaje claro'
+    $inicioApp = Inicio-De 'Plataforma.Anfitrion.Sucursal'; $inicioMysql = Inicio-De 'mysqld'
+    Start-Sleep -Seconds 2
+    Instalar $V1
+    foreach ($svc739 in $servicios739) {
+        Afirmar ((Privilegios-De $svc739) -ceq $esperadoPriv) "IT-739: repetir la instalación repone la lista de $svc739"
+        Afirmar ((Get-Service -Name $svc739).Status -eq 'Running') "IT-739: $svc739 en ejecución"
+    }
+    # El token de un proceso en marcha no cambia: la lista corregida solo vale si el servicio se reinició. No hay forma fiable en la CI de leer el token de un
+    # proceso de LocalService, así que se comprueba el reinicio (el proceso es nuevo) y la lista; el token queda como pendiente anotado en la ficha.
+    Afirmar ($inicioApp -and (Inicio-De 'Plataforma.Anfitrion.Sucursal') -gt $inicioApp) 'IT-739: el servicio de la plataforma se reinició al corregir la lista'
+    Afirmar ($inicioMysql -and (Inicio-De 'mysqld') -gt $inicioMysql) 'IT-739: MySQL se reinició al corregir la lista'
+    Afirmar (Salud) 'IT-739: la salud sigue en verde con la lista mínima de privilegios'
 
     Write-Host '== Reinicio del proceso'
     Get-Process -Name 'Plataforma.Anfitrion.Sucursal' | Stop-Process -Force
@@ -801,7 +858,10 @@ try {
     Set-Location $T
     Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    Pasa 'IT-739: el guion llegó al final (cierre de la prueba de punta a punta)'
     Write-Host 'RESULTADO: todo pasa'
+} catch {
+    Write-Host "$_"; Write-Host "FALLA  $($_.InvocationInfo.PositionMessage)"; $script:fallo739 = $true
 } finally {
     $ErrorActionPreference = 'Continue'
     try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
@@ -809,3 +869,4 @@ try {
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force "$Carpeta-in8" -ErrorAction SilentlyContinue
 }
+if ($script:fallo739) { exit 1 }
