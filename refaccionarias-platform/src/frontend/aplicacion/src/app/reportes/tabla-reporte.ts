@@ -1,9 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
 import type { ColumnaDeReporte, FilaDeReporte } from '@nucleo/reportes';
 import { formatearValor } from './formato';
 
 /** Las columnas que abren el documento que origina la fila, si el usuario puede verlo (SPEC-REP-001 §6.1 punto 6). */
 export const COLUMNAS_CON_ENLACE: ReadonlySet<string> = new Set(['folio', 'folioVenta']);
+
+/**
+ * IT-756: la clave estable de una fila para recordar cuál es la activa. Función pura: el `documentoId` si la fila lo trae; si no,
+ * los valores de sus columnas, en el orden de las columnas, unidos por un separador que no sale en los datos. Nunca la posición.
+ */
+export function claveDeFila(f: FilaDeReporte, columnas: readonly ColumnaDeReporte[]): string {
+  if (f.documentoId) return `doc:${f.documentoId}`;
+  return 'val:' + columnas.map((c) => JSON.stringify(f[c.clave] ?? null)).join('\u001f');
+}
 
 const ES_NEGATIVO = (tipo: string, v: unknown) =>
   ['importe', 'costo', 'cantidad', 'porcentaje', 'entero'].includes(tipo) && Number(v) < 0;
@@ -44,11 +60,16 @@ const ES_NEGATIVO = (tipo: string, v: unknown) =>
         <tbody>
           @for (f of filas(); track $index) {
             <tr
-              [tabindex]="$index === activa() ? 0 : -1"
+              [tabindex]="$index === indiceActivo() ? 0 : -1"
+              [class.activa]="$index === indiceActivo() && claveActiva() !== null"
+              [attr.aria-current]="
+                $index === indiceActivo() && claveActiva() !== null ? 'true' : null
+              "
               [attr.data-fila]="$index"
               [attr.aria-rowindex]="indice($index)"
               (keydown)="alPulsar($event)"
-              (focus)="activa.set($index)"
+              (focus)="activar(f)"
+              (click)="activar(f)"
               (dblclick)="abrirFila(f)"
             >
               @for (c of columnas(); track c.clave) {
@@ -130,7 +151,34 @@ export class TablaReporte {
   /** -1 o 1: RePág y AvPág. */
   readonly pagina = output<-1 | 1>();
 
-  protected readonly activa = signal(0);
+  /**
+   * IT-756: la fila activa se guarda por clave del registro (`claveDeFila`), nunca por índice. Sobrevive a reordenar, cambiar de
+   * página y recargar mientras el registro siga en `filas`; si desaparece se limpia y no reaparece sola.
+   */
+  protected readonly claveActiva = linkedSignal<
+    { filas: readonly FilaDeReporte[]; columnas: readonly ColumnaDeReporte[] },
+    string | null
+  >({
+    source: () => ({ filas: this.filas(), columnas: this.columnas() }),
+    computation: (fuente, anterior) => {
+      const k = anterior?.value ?? null;
+      return k !== null && fuente.filas.some((f) => claveDeFila(f, fuente.columnas) === k)
+        ? k
+        : null;
+    },
+  });
+  /** Posición de la fila activa (derivada); sin activa, la primera es la parada de Tab. */
+  protected readonly indiceActivo = computed(() => {
+    const k = this.claveActiva();
+    if (k === null) return 0;
+    const cs = this.columnas();
+    const i = this.filas().findIndex((f) => claveDeFila(f, cs) === k);
+    return i < 0 ? 0 : i;
+  });
+
+  protected activar(f: FilaDeReporte): void {
+    this.claveActiva.set(claveDeFila(f, this.columnas()));
+  }
 
   /** `aria-rowindex` cuenta el encabezado como fila 1; la primera de datos de la página 1 es la 2. */
   protected indice(i: number): number {
@@ -181,22 +229,23 @@ export class TablaReporte {
   protected alPulsar(e: KeyboardEvent): void {
     const n = this.filas().length;
     if (n === 0) return;
+    const actual = this.indiceActivo();
     const destino = {
-      ArrowDown: Math.min(n - 1, this.activa() + 1),
-      ArrowUp: Math.max(0, this.activa() - 1),
+      ArrowDown: Math.min(n - 1, actual + 1),
+      ArrowUp: Math.max(0, actual - 1),
       Home: 0,
       End: n - 1,
     }[e.key];
     if (destino !== undefined) {
       e.preventDefault();
-      this.activa.set(destino);
+      this.activar(this.filas()[destino]);
       (e.currentTarget as HTMLElement)
         .closest('tbody')
         ?.querySelector<HTMLElement>(`tr[data-fila="${destino}"]`)
         ?.focus();
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      this.abrirFila(this.filas()[this.activa()]);
+      this.abrirFila(this.filas()[this.indiceActivo()]);
     } else if (e.key === 'PageDown' || e.key === 'PageUp') {
       e.preventDefault();
       this.pagina.emit(e.key === 'PageDown' ? 1 : -1);
