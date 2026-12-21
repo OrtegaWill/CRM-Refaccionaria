@@ -71,6 +71,7 @@ public static class RutasDelPortal
         servicios.AddScoped<IPermisosDelPortal>(s => s.GetRequiredService<AlcanceDelPortal>());
         servicios.AddScoped<ISesionDePortalActual>(s => s.GetRequiredService<AlcanceDelPortal>());
         servicios.AddScoped<InvitarAdministrador>();
+        servicios.AddScoped<AuditoriaDelPortal>();
     }
 
     public static void Mapear(RouteGroupBuilder grupo)
@@ -91,7 +92,9 @@ public static class RutasDelPortal
         grupo.MapPost("/yo/codigos-recuperacion", CodigosAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/invitaciones/aceptar", AceptarAsync).WithMetadata(limite);
         grupo.MapPost("/invitaciones", InvitarAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
-        RutasDeEmpresasDelPortal.Mapear(grupo.MapGroup(string.Empty).ConSesionDePortal());
+        var conSesion = grupo.MapGroup(string.Empty).ConSesionDePortal();
+        RutasDeEmpresasDelPortal.Mapear(conSesion);
+        RutasDeAuditoriaDelPortal.Mapear(conSesion);
     }
 
     /// <summary>
