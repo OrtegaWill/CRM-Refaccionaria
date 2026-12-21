@@ -204,9 +204,14 @@ Resumen obligatorio. El detalle y los comandos están en las skills
    juntas (2 listas o 12 horas), con un veredicto por cada una; las
    encadenadas, solas y de inmediato. Como máximo una sin revisar
    debajo de la que se programa.
-6. **La batería completa la corre la CI.** En local, solo lo filtrado y
-   una integración a la vez. El programador entrega sin esperarla; la
-   vigila el coordinador y nada se fusiona sin verde (DEC-151).
+6. **Las pruebas pesadas corren solo en la CI (DEC-298, sobre DEC-151).**
+   Las de integración .NET se piden a GitHub con
+   `docs/herramientas/probar-en-github.sh '<filtro>'` (en segundo plano);
+   en local solo compilar, formato, unitarias y lo filtrado de pantallas
+   (`ng test` con filtro). Excepción: una integración filtrada local con
+   `probar.sh` si hay que depurar y la carga lo permite. El programador
+   entrega sin esperar la batería completa; la vigila el coordinador y
+   nada se fusiona sin verde.
 7. **Windows (DEC-109):** los pull requests van en borrador; Windows
    corre al marcarlos listos. Nada se fusiona sin Windows y Linux.
 8. **Mutaciones (DEC-110):** solo en seguridad, dinero, inventario,

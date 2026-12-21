@@ -6,7 +6,7 @@ Reglas operativas comunes a todo encargo de programador. El encargo de cada iter
 
 1. **Entorno.** Desde el 2026-12-12 se trabaja en una Mac (8 núcleos, 16 GB): `dotnet` del PATH (10.0.x), sin `flock`, `/proc` ni `/opt/dotnet`; `bash` es 3.2 y `grep` no tiene `-P`. Los guiones de `docs/herramientas/` sirven en Mac y en Linux (`entorno.sh`). Exporta `MSBUILDDISABLENODEREUSE=1` (L61).
 2. **Compilar con turno.** `python3 -I docs/herramientas/candado.py -w 900 /tmp/claude-$(id -u)/compilar.lock dotnet build <sln> --configuration Release -warnaserror -m:2 -p:UseSharedCompilation=false` (L32, L61, L66).
-3. **Una sola integración .NET local a la vez,** con `docs/herramientas/probar.sh '<filtro>'`, que toma el turno y corta a los 600 s. Varias a la vez matan el MySQL de pruebas (L64, L65).
+3. **Las integraciones .NET se piden a GitHub (DEC-298):** `docs/herramientas/probar-en-github.sh '<filtro>'` desde el worktree, con todo subido y en segundo plano. En local solo compilar, `dotnet format`, unitarias y filtrado de pantallas; `probar.sh '<filtro>'` (una a la vez, 600 s) queda solo para depurar una falla cuando la carga lo permite. Varias integraciones locales a la vez matan el MySQL de pruebas (L64, L65).
 4. **Nunca `pkill -f` con un patrón que aparezca en tu propio comando** (mata tu terminal). Termina por PID (`pgrep` aparte, luego `kill <pid>`). Nunca detengas procesos ajenos (L55 y DEC-103).
 5. **Carpeta propia `/tmp/claude-$(id -u)/<it>`** para guiones y salidas; nunca el scratchpad compartido (L55). Bórrala al terminar.
 6. **Tandas de menos de 285 s.** Si una se agota: no la repitas igual; usa Testcontainers (sin la variable `PLATAFORMA_MYSQL_PRUEBAS`) o parte el filtro. No borres bases `pl_*` ajenas; solo las tuyas (L58, L64).
