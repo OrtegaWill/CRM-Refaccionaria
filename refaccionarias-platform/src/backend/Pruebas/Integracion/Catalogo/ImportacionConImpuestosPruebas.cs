@@ -311,7 +311,9 @@ public sealed class ImportacionConImpuestosPruebas(MySqlDesechable mysql) : Prue
     {
         using var s = await EscenaConImpuestosAsync(new Dictionary<string, string?>
         {
-            ["Plataforma:Sesion:VidaAccesoMinutos"] = "600", ["Plataforma:Catalogo:FilasInmediatas"] = "2", ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1",
+            ["Plataforma:Sesion:VidaAccesoMinutos"] = "600",
+            ["Plataforma:Catalogo:FilasInmediatas"] = "2",
+            ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1",
         });
         await s.FijarAsync("PRB-B");
         var csv = "codigo,nombre,tipo,unidad,impuesto\nB-1,Uno,producto,PZA,PRB-A\nB-2,Dos,producto,PZA,PRB-A|PRB-B\nB-3,Tres,producto,PZA,\nB-4,Cuatro,producto,PZA,-\n";
