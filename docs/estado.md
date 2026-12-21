@@ -472,3 +472,4 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
   - IT-742 (programador-2, `iter/IT-742-pantalla-auditoria`): `src/frontend/bibliotecas/portal/{auditoria.tipos.ts, auditoria.servicio.ts, auditoria.servicio.spec.ts, pantallas/auditoria.ts, pantallas/auditoria.spec.ts}` (nuevos), `portal.rutas.ts`, `pantallas/marco-del-portal.ts`, `index.ts`, `LEEME.md` del portal.
   - IT-743 (agente de documentos, `iter/IT-743-guia-del-portal`): `docs/guias/guia-del-portal.md` (nuevo, en la raíz del repositorio).
   - IT-742 e IT-743 son disjuntas entre sí, con IT-737 (4 pruebas de `Sincronizacion/Central/`), con D-1 y con IT-740/741. IT-740 choca con D-1 (`catalogo-api.md`, `Core/LEEME.md`) y con IT-741 (`PortalAlcancePruebas.cs`, `catalogo-api.md`): van en serie D-1 → IT-740 → IT-741.
+- IT-742 (2026-12-21): reserva ampliada a `portal/src/portal.config.spec.ts` (lista exacta de rutas hijas del portal).
