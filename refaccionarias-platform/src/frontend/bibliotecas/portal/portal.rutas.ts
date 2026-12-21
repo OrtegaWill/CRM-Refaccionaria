@@ -101,6 +101,13 @@ export const rutasDelPortal: Routes = [
         canActivate: [guardiaDelPortal('completa')],
         title: 'Auditoría',
       },
+      // Existencia en red (IT-744): solo lectura, carga diferida y sesión completa (§8.3).
+      {
+        path: 'existencias',
+        loadComponent: () => import('./pantallas/existencias').then((m) => m.ExistenciasDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Existencia en red',
+      },
       {
         path: 'pcs-y-ordenes',
         loadComponent: () =>
