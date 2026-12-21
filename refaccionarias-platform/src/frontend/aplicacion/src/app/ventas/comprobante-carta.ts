@@ -30,6 +30,19 @@ export const ESTILO_CARTA =
   '.carta .total td{font-weight:bold;border-top:2px solid black}' +
   '.carta footer{margin-top:8mm;text-align:center;font-size:10pt}';
 
+/**
+ * DEC-297 / DEC-296 punto 1: la descripción de una línea con la unidad del documento (copia guardada, BR-VEN-007), igual que en la factura.
+ * Único punto del formato: 80 mm, 58 mm y Carta lo usan. Sin unidad, la descripción queda idéntica; sin descripción de la unidad, no hay coma.
+ */
+export function descripcionConUnidad(
+  descripcion: string,
+  unidad?: { readonly identificador: string; readonly descripcion: string },
+): string {
+  if (!unidad) return descripcion;
+  const detalle = unidad.descripcion ? `${unidad.identificador}, ${unidad.descripcion}` : unidad.identificador;
+  return `${descripcion} \u2014 Unidad: ${detalle}`;
+}
+
 const e = escaparHtml;
 
 function dato(rotulo: string, valor: string | undefined | null): string {
@@ -76,7 +89,7 @@ export function cuerpoDeCarta(
     const filas = d.lineas
       .map(
         (l) =>
-          `<tr><td class="num">${e(formatearCantidad(l.cantidad))}</td><td>${e(l.descripcion)}</td><td class="num">${l.precioAplicado !== undefined ? e(importe(l.precioAplicado)) : ''}</td><td class="num">${e(importe(l.importe))}</td></tr>`,
+          `<tr><td class="num">${e(formatearCantidad(l.cantidad))}</td><td>${e(descripcionConUnidad(l.descripcion, d.unidad))}</td><td class="num">${l.precioAplicado !== undefined ? e(importe(l.precioAplicado)) : ''}</td><td class="num">${e(importe(l.importe))}</td></tr>`,
       )
       .join('');
     o.push(

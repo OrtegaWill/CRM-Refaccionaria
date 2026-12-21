@@ -548,3 +548,48 @@ describe('IT-749 / DEC-294: Ticket 80 mm, Tamaño Carta y 58 mm', () => {
     espia.mockRestore();
   });
 });
+
+describe('IT-754 / DEC-296 punto 1, DEC-297: la unidad del documento en el comprobante', () => {
+  const conUnidad = (unidad?: { identificador: string; descripcion: string }) =>
+    ({ ...COMPROBANTE, documento: { ...COMPROBANTE.documento, unidad } }) as never;
+  const U = { identificador: 'U-01', descripcion: 'Tractocamión azul' };
+
+  it('BR-VEN-007: 80 y 58 mm llevan en cada línea el texto de la unidad y ningún renglón pasa del ancho', () => {
+    for (const [formato, ancho] of [['80', 48], ['58', 32]] as const) {
+      const t = textoDeComprobante(conUnidad(U), formato);
+      expect(t.split('\n').join(' '), formato).toContain('— Unidad: U-01, Tractocamión azul');
+      for (const f of t.split('\n')) expect(f.length, f).toBeLessThanOrEqual(ancho);
+    }
+  });
+
+  it('BR-VEN-007: Carta lleva la unidad en cada partida (vista previa e impresión usan la misma página)', () => {
+    const h = paginaDeComprobante(conUnidad(U), 'carta');
+    expect(h).toContain('— Unidad: U-01, Tractocamión azul</td>');
+  });
+
+  it('BR-VEN-007: sin unidad el texto de cada formato es idéntico al de hoy', () => {
+    for (const f of ['58', '80'] as const) {
+      const t = textoDeComprobante(conUnidad(undefined), f);
+      expect(t).not.toContain('Unidad:');
+      expect(t).toBe(textoDeComprobante(COMPROBANTE as never, f));
+    }
+    expect(paginaDeComprobante(conUnidad(undefined), 'carta')).not.toContain('Unidad:');
+  });
+
+  it('BR-VEN-007: la unidad con script y & va escapada en Carta y en el pre', () => {
+    const mal = conUnidad({ identificador: 'U-01', descripcion: '<script>x</script> & Cía' });
+    const carta = paginaDeComprobante(mal, 'carta');
+    expect(carta).not.toContain('<script>');
+    expect(carta).toContain('&lt;script&gt;x&lt;/script&gt; &amp; Cía');
+    const pre = paginaDeComprobante(mal, '80');
+    expect(pre).not.toContain('<script>');
+    expect(pre).toContain('&lt;script&gt;');
+  });
+
+  it('BR-VEN-007: unidad sin descripción no deja coma colgante', () => {
+    const sin = conUnidad({ identificador: 'U-01', descripcion: '' });
+    expect(textoDeComprobante(sin, '80').split('\n').join(' ')).toContain('— Unidad: U-01');
+    expect(textoDeComprobante(sin, '80')).not.toContain('U-01,');
+    expect(paginaDeComprobante(sin, 'carta')).not.toContain('U-01,');
+  });
+});

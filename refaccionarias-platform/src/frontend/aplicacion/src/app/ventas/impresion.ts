@@ -4,9 +4,15 @@ import { formatearCantidad } from '@nucleo/comun/decimal';
 import { formatearImporte } from '@nucleo/comun/importe';
 import type { Comprobante, FormatoDeComprobante } from '@nucleo/pos';
 import { mostrarFecha } from '../ter-cat/comun';
-import { ESTILO_CARTA, PAGINA_CARTA, cuerpoDeCarta, escaparHtml } from './comprobante-carta';
+import {
+  ESTILO_CARTA,
+  PAGINA_CARTA,
+  cuerpoDeCarta,
+  descripcionConUnidad,
+  escaparHtml,
+} from './comprobante-carta';
 
-export { escaparHtml };
+export { descripcionConUnidad, escaparHtml };
 
 /** Formatos que el diálogo ofrece: los dos tickets y la hoja carta (DEC-294). Carta no viaja al servidor. */
 export type FormatoDeImpresion = FormatoDeComprobante | 'carta';
@@ -22,6 +28,31 @@ const centrar = (t: string, n: number) =>
   ' '.repeat(Math.max(0, Math.floor((n - t.length) / 2))) + t;
 const derecha = (izq: string, der: string, n: number) =>
   cortar(izq, Math.max(0, n - der.length - 1)).padEnd(Math.max(0, n - der.length)) + der;
+
+/** Parte un texto largo en renglones de a lo más `n` caracteres: por palabras y, si una palabra no cabe, a la fuerza. */
+const ajustar = (t: string, n: number): string[] => {
+  const filas: string[] = [];
+  let actual = '';
+  for (const palabra of t.split(' ')) {
+    let w = palabra;
+    while (w.length > n) {
+      if (actual) {
+        filas.push(actual);
+        actual = '';
+      }
+      filas.push(w.slice(0, n));
+      w = w.slice(n);
+    }
+    if (!actual) actual = w;
+    else if (actual.length + 1 + w.length <= n) actual += ' ' + w;
+    else {
+      filas.push(actual);
+      actual = w;
+    }
+  }
+  if (actual) filas.push(actual);
+  return filas;
+};
 
 /** Las leyendas del negocio (nombre comercial, aviso, pie) que el servidor mande: si no mandó nada, no hay ninguna. */
 export function leyendasDe(c: Comprobante): { arriba: string[]; abajo: string[] } {
@@ -67,7 +98,8 @@ export function textoDeComprobante(
     filas.push(cortar(`Caja: ${c.caja?.nombre ?? c.caja?.clave}`, n));
   filas.push('-'.repeat(n));
   for (const l of c.documento.lineas) {
-    filas.push(cortar(l.descripcion, n));
+    if (c.documento.unidad) filas.push(...ajustar(descripcionConUnidad(l.descripcion, c.documento.unidad), n));
+    else filas.push(cortar(l.descripcion, n));
     const detalle = `${formatearCantidad(l.cantidad)}${l.precioAplicado !== undefined ? ' x ' + importe(l.precioAplicado) : ''}`;
     filas.push(derecha(detalle, importe(l.importe), n));
   }
