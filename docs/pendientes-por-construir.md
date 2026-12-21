@@ -6,7 +6,7 @@
 **Ventas y precios**
 - Pantalla de consumos por unidad: PR 438.
 - Pantalla de factura consolidada: IT-613.
-- Detalle por unidad en el comprobante (DV2-18): contador y proveedor de timbrado.
+- Detalle por unidad en el comprobante (DV2-18): resuelto por DEC-296 (datos de la unidad en la descripción de cada concepto, incluido el taller); ficha IT-750.
 - Unidad en el documento por origen (taller): sin bloqueo técnico; VEN-004 deja el taller fuera, conviene confirmar el alcance.
 - Pantalla «fuera de política»: PR 437.
 - `origenPrecio` en `tal_orden_linea` y `CopiaFirme`: sin bloqueo (servidor, TAL y VEN).
@@ -149,3 +149,5 @@
 - IT-740 (2026-12-21): la auditoría del portal deja fuera las entradas de nivel organización, porque la bitácora no guarda la organización (decisión D1 del planificador por delegación, DEC-265). Si se necesitan, hace falta guardar la organización en `core_bitacora` (migración de CORE).
 
 - IT-741 (existencias del portal): falta la frescura común (D1) de la existencia en red; hoy solo se entrega `actualizadoEn` por sucursal. Decidir con Ortega si se agrega un indicador de antigüedad.
+
+- Timbrado productivo: capturar datos fiscales reales, CSD y credenciales lo hace Ortega al pasar a producción (DEC-296); no es pendiente de programación.
