@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
 import type { ColumnaDeReporte, FilaDeReporte } from '@nucleo/reportes';
 import { formatearValor } from './formato';
 
@@ -55,7 +62,9 @@ const ES_NEGATIVO = (tipo: string, v: unknown) =>
             <tr
               [tabindex]="$index === indiceActivo() ? 0 : -1"
               [class.activa]="$index === indiceActivo() && claveActiva() !== null"
-              [attr.aria-current]="$index === indiceActivo() && claveActiva() !== null ? 'true' : null"
+              [attr.aria-current]="
+                $index === indiceActivo() && claveActiva() !== null ? 'true' : null
+              "
               [attr.data-fila]="$index"
               [attr.aria-rowindex]="indice($index)"
               (keydown)="alPulsar($event)"
@@ -153,7 +162,9 @@ export class TablaReporte {
     source: () => ({ filas: this.filas(), columnas: this.columnas() }),
     computation: (fuente, anterior) => {
       const k = anterior?.value ?? null;
-      return k !== null && fuente.filas.some((f) => claveDeFila(f, fuente.columnas) === k) ? k : null;
+      return k !== null && fuente.filas.some((f) => claveDeFila(f, fuente.columnas) === k)
+        ? k
+        : null;
     },
   });
   /** Posición de la fila activa (derivada); sin activa, la primera es la parada de Tab. */

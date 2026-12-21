@@ -1639,7 +1639,9 @@ describe('IT-756 · la fila marcada de los resultados sigue al concepto, no a la
         return { ok: true as const, valor: { datos, total: datos.length } };
       },
     };
-    const m = await montar(PERMISOS_DE_VENTA, [{ provide: BUSCADOR_DE_MOSTRADOR, useValue: buscador }]);
+    const m = await montar(PERMISOS_DE_VENTA, [
+      { provide: BUSCADOR_DE_MOSTRADOR, useValue: buscador },
+    ]);
     const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const buscarTexto = async (t: string) => {
       escribir(campoDeBusqueda(m), t);
