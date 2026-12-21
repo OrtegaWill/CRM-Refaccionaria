@@ -10,8 +10,13 @@ dir=$tmp/pruebas-$(basename "$(git rev-parse --show-toplevel)"); mkdir -p "$dir"
 for e in "${PLATAFORMA_MYSQL_ENV:-}" "$tmp/mysql-pruebas.env" "$HOME/.config/plataforma/mysql-pruebas.env"; do
   if [ -n "$e" ] && [ -f "$e" ]; then . "$e"; break; fi
 done
-# En la Mac, si está arriba el MySQL de pruebas en memoria (mysql-pruebas.sh), se usa ese.
-if [ "$(uname)" = Darwin ] && [ -n "${PLATAFORMA_MYSQL_PRUEBAS:-}" ] && [ -n "$(docker ps -q -f name='^mysql-pruebas$' 2>/dev/null)" ]; then
+# En la Mac todos comparten el MySQL en memoria mysql-pruebas (puerto 3307): se arranca si falta y nunca se cae a otra instancia.
+if [ "$(uname)" = Darwin ]; then
+  [ -n "${PLATAFORMA_MYSQL_PRUEBAS:-}" ] || { echo "Falta PLATAFORMA_MYSQL_PRUEBAS (~/.config/plataforma/mysql-pruebas.env). En la Mac no se usa Testcontainers ni otro MySQL." >&2; exit 2; }
+  if [ -z "$(docker ps -q -f name='^mysql-pruebas$' 2>/dev/null)" ]; then
+    echo "mysql-pruebas no está arriba; arrancándolo…" >&2
+    bash "$herramientas/mysql-pruebas.sh" >&2 || { echo "No se pudo arrancar mysql-pruebas." >&2; exit 2; }
+  fi
   export PLATAFORMA_MYSQL_PRUEBAS="${PLATAFORMA_MYSQL_PRUEBAS/Port=3306/Port=3307}"
 fi
 cd "$raiz" || exit 2; ini=$(date +%s)
