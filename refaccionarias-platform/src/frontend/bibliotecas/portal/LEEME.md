@@ -24,6 +24,7 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                                       | completa        |
 | `altas-urgentes` | Altas urgentes: lista paginada y detalle, solo lectura (IT-689)                                           | completa        |
 | `auditoria`      | Bitácora paginada (50) con filtros de empresa, sucursal, rango, usuario, acción y entidad (IT-742)        | completa        |
+| `existencias`    | Existencia en red por concepto y sucursal, solo lectura (IT-744)                                          | completa        |
 | `pcs-y-ordenes`  | PCs de una sucursal (alta, otro código, suspender, revocar, renombrar, reactivar, asignar caja) y órdenes | completa        |
 | `emergencia`     | Estado de emergencia por sucursal: abrir, pedir cierre, detalle y credenciales                            | completa        |
 
@@ -71,6 +72,11 @@ factor). Estas rutas no leen `Idempotency-Key`: no se manda.
   `{ resolucion: 'descartar', nota }`. Un 200 de reintentar con la revisión aún abierta **no** es éxito. «Descartar» se
   ofrece siempre: decide el servidor. Los nombres salen de `GET /sucursales/estado`; sin permiso, el identificador.
   El servidor corta la lista en 500.
+- Existencia en red (IT-744; `ExistenciasServicio`; contrato fijado en IT-741): `GET /portal/existencias?q&empresaId&sucursalId&pagina&tamano`,
+  solo lectura, `q` de 2 caracteres o más (si no, no hay petición y el campo se marca). Columnas = sucursales que trae la
+  respuesta; ausente = «Sin dato»; `disponible` nulo = «Hay» o «No hay» según `hayExistencia`; cada celda con su `actualizadoEn`.
+  Errores por `codigo` del cuerpo (403, 404, 422 con campo `q`); red = aviso con «Reintentar». Una respuesta tardía de una
+  búsqueda anterior no se aplica. Sin tiempo de entrega, costos ni apartado.
 - Altas urgentes (IT-689; `AltasUrgentesServicio`, `Catalogo.Api/RutasDeAltasUrgentesDelPortal.cs`, solo lectura):
   `GET /cat/altas-urgentes?empresaId&sucursalId&motivo&pagina&tamano` → `{ datos, pagina, tamano, total }` y
   `GET /cat/altas-urgentes/{id}`. Filtro vacío no se envía; filtrar vuelve a la página 1. Paginación propia (el portal no
