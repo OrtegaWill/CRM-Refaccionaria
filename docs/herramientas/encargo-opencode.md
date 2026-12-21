@@ -15,7 +15,7 @@ Reglas del repositorio para un programador que no es un agente de Claude Code y 
 
 ## Compilar y probar
 6. Compila en Release con `-warnaserror` y el candado de `encargo-base.md` (regla 2); formato con `dotnet format … --verify-no-changes`.
-7. **Una sola prueba de integración a la vez,** siempre con `bash docs/herramientas/probar.sh '<filtro>'` (toma turno, corta a los 600 s). Nunca `dotnet test` de Integración sin filtro ni dos corridas en paralelo: matan el MySQL compartido. La batería completa la corre la CI.
+7. **Las pruebas de integración se piden a GitHub (DEC-298):** con todo subido, `bash docs/herramientas/probar-en-github.sh '<filtro>'` en segundo plano. En local solo compilar, `dotnet format` y unitarias; `bash docs/herramientas/probar.sh '<filtro>'` (una a la vez, 600 s) solo para depurar una falla. Nunca `dotnet test` de Integración sin filtro.
 8. No mates procesos por patrón (`pkill -f`): termina solo los tuyos, por PID. Al terminar, `ps` y `docker ps` sin nada tuyo.
 
 ## Secretos y datos
