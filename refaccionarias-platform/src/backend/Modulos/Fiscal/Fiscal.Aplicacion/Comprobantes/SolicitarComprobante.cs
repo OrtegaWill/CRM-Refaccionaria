@@ -541,7 +541,7 @@ public sealed partial class SolicitarComprobante(
                 continue;
             }
 
-            lineas.Add(new LineaParaFactura(rige!.ClaveProducto, l.Codigo, claveUnidad!, l.Unidad.Nombre, l.Descripcion, l.Cantidad, l.Base, l.Descuento.Monto, objeto!, traslados));
+            lineas.Add(new LineaParaFactura(rige!.ClaveProducto, l.Codigo, claveUnidad!, l.Unidad.Nombre, DescripcionConUnidad.Componer(l.Descripcion, doc.Unidad?.Identificador, doc.Unidad?.Descripcion), l.Cantidad, l.Base, l.Descuento.Monto, objeto!, traslados));
         }
 
         return faltan.Count > 0

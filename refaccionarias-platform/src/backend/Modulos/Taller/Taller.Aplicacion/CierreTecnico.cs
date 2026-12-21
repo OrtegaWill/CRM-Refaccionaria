@@ -249,7 +249,7 @@ public sealed partial class CierreTecnico(
                 new CrearDocumentoPorOrigenComando(
                     identificadores.Nuevo(), orden.ClienteId, new OrigenDeDocumento(Cierre.OrigenDeDocumento, ordenId), ClaseDeDocumento.Principal, lineas,
                     [.. reparto.Where(a => a.AAplicar > 0m).Select(a => new AnticipoAAplicar(a.Anticipo.Id, a.AAplicar))], p.TotalEsperado!.Value,
-                    $"{Cierre.OrigenDeDocumento}:{ordenId}:{Cierre.Principal}:{numero}"), ct);
+                    $"{Cierre.OrigenDeDocumento}:{ordenId}:{Cierre.Principal}:{numero}", UnidadParaElDocumento(orden)), ct);
             if (!creado.EsCorrecto)
             {
                 return Resultado.Fallo<CierreRespuesta>(creado.Error!);
@@ -565,6 +565,36 @@ public sealed partial class CierreTecnico(
     }
 
     private static string Recortar(string texto, int maximo) => texto.Length <= maximo ? texto : texto[..maximo];
+
+    /// <summary>
+    /// La unidad de la orden para el documento comercial (DEC-296 punto 2; BR-VEN-007): la copia de la orden y, solo aquí (el giro vive en TAL, regla dura 2), la placa y el número de serie
+    /// cuando existen y no son ya el identificador. Se recorta a los 200 caracteres de VEN sin partir una palabra.
+    /// </summary>
+    internal static UnidadDelDocumento UnidadParaElDocumento(FilaDeOrden orden)
+    {
+        var identificador = Recortar(orden.UnidadIdentificador.Trim(), 50);
+        var texto = orden.UnidadDescripcion.Trim();
+        foreach (var (rotulo, valor) in new[] { ("Placa", orden.UnidadPlaca), ("VIN", orden.UnidadNumeroSerie) })
+        {
+            if (valor?.Trim() is { Length: > 0 } dato && !string.Equals(dato, orden.UnidadIdentificador.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                texto += (texto.Length > 0 ? ", " : string.Empty) + rotulo + " " + dato;
+            }
+        }
+
+        if (texto.Length > 200)
+        {
+            var corte = texto[..200];
+            if (!char.IsWhiteSpace(texto[200]) && corte.LastIndexOf(' ') is > 0 and var espacio)
+            {
+                corte = corte[..espacio];
+            }
+
+            texto = corte.TrimEnd(' ', ',');
+        }
+
+        return new UnidadDelDocumento(orden.UnidadId, identificador, texto);
+    }
 
     private static string Cantidad(decimal c) => decimal.Round(c, 4).ToString("0.####", CultureInfo.InvariantCulture);
 }

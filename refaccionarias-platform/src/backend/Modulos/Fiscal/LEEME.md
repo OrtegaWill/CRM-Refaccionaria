@@ -244,3 +244,8 @@ Con `fis` deshabilitado responden solo 6 `GET` marcados `.LecturaHistorica()`: `
 - Carga: solo inserta lo que falta (por id); fila o padre de otra empresa o sucursal, padre no cargado o llave rota (documento o devolución de VEN ausente, por llave foránea): `fis.linea_base.rechazada` y el bloque completo se revierte. La pertenencia del documento de VEN a la sucursal no se comprueba (FIS no lee Ventas).
 - Totales: por día local (creación) `comprobantes`, `importeComprobantes` y por estado (`comprobantes.<estado>`, `importeComprobantes.<estado>`); del historial, además `filas.<tabla>` e `importeConceptos`.
 - Pruebas: `Pruebas/Integracion/Sincronizacion/Central/LineaBaseDeFiscalPruebas.cs` (dos sucursales de la empresa con el mismo sha256; punta a punta: el comprobante anterior al enlace no queda en `Falta`).
+
+## Detalle de la unidad en los conceptos (IT-750, DEC-296 punto 1)
+- `Fiscal.Dominio/Armado/DescripcionConUnidad.Componer(descripcion, identificador, descripcionUnidad)`: `<descripción> — Unidad: <identificador>, <descripción de la unidad>` (formato P2, constantes `Separador` y `EntreDatos`). Sin unidad, el texto no cambia; tope de 1000 caracteres recortando solo la parte de la unidad, sin partir palabra.
+- `SolicitarComprobante.PrepararLineasAsync` la usa con `doc.Unidad` (la copia del documento, BR-VEN-007) para la individual, la vista previa y el consolidado (que prepara documento por documento: cada concepto lleva la unidad del suyo). La global no pasa por ahí. Sin campos, nodos ni atributos nuevos del SAT.
+- Trampa: `doc.Unidad` solo llega si `IDocumentosParaIntegracion` (VEN, `ConsultarParaIntegracion`) la lee de `ven_documento`.

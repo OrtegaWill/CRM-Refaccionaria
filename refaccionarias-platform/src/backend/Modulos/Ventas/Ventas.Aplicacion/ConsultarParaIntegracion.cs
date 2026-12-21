@@ -56,7 +56,7 @@ public sealed class ConsultarParaIntegracion(ComandosSql sql, IUsuarios usuarios
         var (lista, p) = EnLista(empresaId, sucursalId, ids);
         var encabezados = await sql.ListarAsync(
             "SELECT id, folio, estado, clase, origen_tipo, origen_id, cliente_id, cliente_nombre, vendedor_id, turno_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, a_credito, "
-            + "importe_a_credito, saldo_por_pagar, importe_devuelto, version, creado_en, fecha_local, importe_saldo_favor, importe_anticipos "
+            + "importe_a_credito, saldo_por_pagar, importe_devuelto, version, creado_en, fecha_local, importe_saldo_favor, importe_anticipos, unidad_id, unidad_identificador, unidad_descripcion "
             + $"FROM ven_documento WHERE id IN ({lista}) AND empresa_id = @e AND sucursal_id = @s ORDER BY fecha_local, id",
             l => new Encabezado(
                 new DocumentoVentaDetalle(
@@ -64,7 +64,8 @@ public sealed class ConsultarParaIntegracion(ComandosSql sql, IUsuarios usuarios
                     Utiles.TextoONulo(l, 4) is { } tipo && Utiles.GuidONulo(l, 5) is { } origen ? new OrigenDeDocumento(tipo, origen) : null,
                     new PersonaNombrada(l.GetGuid(6), l.GetString(7)), new PersonaNombrada(l.GetGuid(8), string.Empty), Utiles.GuidONulo(l, 9), l.GetString(10), l.GetBoolean(11),
                     l.GetDecimal(12), l.GetDecimal(13), l.GetDecimal(14), l.GetDecimal(15), l.GetBoolean(16), l.GetDecimal(17), l.GetDecimal(18), [], null,
-                    new DevueltoDeDocumento(l.GetDecimal(19), false), l.GetInt32(20), ComandosSql.Fecha(l, 21)),
+                    new DevueltoDeDocumento(l.GetDecimal(19), false), l.GetInt32(20), ComandosSql.Fecha(l, 21),
+                    Utiles.GuidONulo(l, 25) is { } unidad ? new UnidadDelDocumento(unidad, l.GetString(26), l.GetString(27)) : null),
                 l.GetGuid(8), l.GetDecimal(19), DateOnly.FromDateTime(l.GetDateTime(22)), l.GetDecimal(23), l.GetDecimal(24)),
             cancelacion, p);
         if (encabezados.Count == 0)
