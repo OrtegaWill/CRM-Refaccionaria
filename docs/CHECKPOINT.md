@@ -1685,3 +1685,10 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Siguiente paso exacto: actualizar 582 con main tras fusionar 584; vigilar y fusionar 584, 582, 583 con Linux y Windows verdes; luego fase B de IT-747 y marcar fichas IT-744/746 cerradas. No lanzar nada nuevo hasta que Ortega lo indique.
 - Pendientes de Ortega (sin cambio): enmienda IT-732, decisiones IT-727c, DEC-277, producción del central, umbral de primera publicación, separación de permisos de PC; probar impresión en papel real (N13).
 - Carga 1.6, swap 8.0/9.2 GB.
+
+## 2026-12-21 15:05 — tarde
+- Fusionados desde el cierre de las 09:00 (Linux y Windows verdes): 582 IT-747 fase A, 584 IT-748 (doble clic agrega), 585 IT-749 (comprobante Ticket 80 mm / Carta / 58 mm), 583 IT-745, 586 IT-751 (has_more CFDI express), 587 IT-750 (unidad en la descripción de cada concepto). Decisiones: DEC-294 a DEC-297.
+- Abierto: 588 IT-752 (impuestos en la importación; revisión Opus PASA; CI en curso tras actualizar con main). Listo para OpenCode: IT-753 (aplicador de CRM en el central) con docs/herramientas/encargo-opencode.md.
+- `recorridos` programada falló el 12-21 19:28 UTC (recorrido CRM, «Por seguir»); la corrida manual sobre la misma `main` salió verde: intermitente, no regresión; vigilar la siguiente programada.
+- Pendientes de Ortega: respuesta sobre pasar las pruebas pesadas solo a la CI; observaciones de la demo; fase B de IT-747 sin lanzar.
+- Carga 2.7, swap 7.0/8.2 GB. Sin agentes activos de Claude.
