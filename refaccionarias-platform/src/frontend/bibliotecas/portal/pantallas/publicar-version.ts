@@ -362,6 +362,11 @@ export class PublicarVersion {
             <p class="error" [id]="id + '-nota-error'" role="alert" data-error-nota>{{ t }}</p>
           }
         </div>
+        @if (avisoEnPanel(); as t) {
+          <div tabindex="-1" data-aviso-panel-restaurar>
+            <ui-aviso tono="peligro">{{ t }}</ui-aviso>
+          </div>
+        }
         <div class="acciones">
           <button
             uiBoton
@@ -429,6 +434,8 @@ export class RestaurarVersion {
   protected readonly enVuelo = signal(false);
   protected readonly sinRespuesta = signal(false);
   protected readonly aviso = signal<Aviso_ | null>(null);
+  /** Aviso del 422 sin campo de nota: se muestra dentro del panel, que sigue abierto con la nota escrita. */
+  protected readonly avisoEnPanel = signal<string | null>(null);
   private envio: {
     readonly numero: number;
     readonly empresaId: string;
@@ -475,6 +482,7 @@ export class RestaurarVersion {
     if (envio === null) return;
     this.vuelo = true;
     this.enVuelo.set(true);
+    this.avisoEnPanel.set(null);
     const r = await this.servicio.restaurar(envio.numero, envio.empresaId, envio.ambito, {
       nota: envio.nota,
     });
@@ -491,6 +499,18 @@ export class RestaurarVersion {
       this.enfocar('[data-confirmar-restaurar]');
       return;
     }
+    if (r.error.estado === 422) {
+      // El panel sigue abierto con la nota escrita: el servidor rechazó algo, no la operación.
+      const porNota = r.error.campos?.['nota'];
+      if (porNota) {
+        this.errorNota.set(porNota);
+        this.enfocar(`#${this.id}-nota`);
+      } else {
+        this.avisoEnPanel.set(avisoDeError(r.error, MENSAJE_RESTAURAR_CANCELADO).texto);
+        this.enfocar('[data-aviso-panel-restaurar]');
+      }
+      return;
+    }
     this.terminar(avisoDeError(r.error, MENSAJE_RESTAURAR_CANCELADO));
   }
 
@@ -499,6 +519,7 @@ export class RestaurarVersion {
     this.sinRespuesta.set(false);
     this.nota.set('');
     this.errorNota.set(null);
+    this.avisoEnPanel.set(null);
     this.abierto.set(false);
   }
 
