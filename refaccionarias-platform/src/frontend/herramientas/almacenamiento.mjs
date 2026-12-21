@@ -33,11 +33,6 @@ export const EXCEPCIONES_POR_API = [
     ruta: /^bibliotecas\/nucleo\/comun\/diario-de-envios\.ts$/,
     apis: ['localStorage', 'sessionStorage'],
   },
-  // DEC-294: preferencia visual del formato del comprobante (80 mm, Carta o 58 mm), por equipo; sin tokens ni datos del negocio.
-  {
-    ruta: /^aplicacion\/src\/app\/ventas\/comprobante-carta\.preferencia\.ts$/,
-    apis: ['localStorage'],
-  },
   // El arranque común de las pruebas solo vacía el almacenamiento entre una prueba y otra; no guarda nada (no entra en la compilación).
   {
     ruta: /^aplicacion\/src\/pruebas\/arranque\.ts$/,
