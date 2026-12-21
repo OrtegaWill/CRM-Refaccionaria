@@ -582,6 +582,31 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     await m.listo();
     m.ctl.expectOne(CRED).flush({ elementos: [credencial('usr-77', 'cajero.dos')] });
     await m.listo();
-    expect(m.aviso()?.textContent).toContain('Se guardó la credencial de emergencia');
+    expect(m.aviso()?.textContent).toContain(
+      'Se guardó la credencial de emergencia de cajero.dos.',
+    );
+  });
+
+  it('alta cuyo usuario no aparece en la lista releída: «Se guardó la credencial de emergencia.», sin «de el»', async () => {
+    const m = await conLista();
+    await aCredenciales(m, []);
+    await m.pulsar(m.boton('Dar de alta a otro usuario'));
+    const [usuario, clave] = Array.from(
+      m.raiz().querySelectorAll<HTMLInputElement>('[data-dialogo] input'),
+    );
+    usuario!.value = 'usr-78';
+    usuario!.dispatchEvent(new Event('input'));
+    clave!.value = 'Larga-y-ficticia-2026';
+    clave!.dispatchEvent(new Event('input'));
+    await m.enviar();
+    await segundoFactor(m, `${CRED}/usr-78`, true);
+    m.ctl
+      .expectOne(`${CRED}/usr-78`)
+      .flush({ usuarioId: 'usr-78', sucursalId: 'suc-1', estado: 'activa', version: 1 });
+    await m.listo();
+    m.ctl.expectOne(CRED).flush({ elementos: [] });
+    await m.listo();
+    expect(m.aviso()?.textContent).toContain('Se guardó la credencial de emergencia.');
+    expect(m.aviso()?.textContent).not.toContain('de el ');
   });
 });
