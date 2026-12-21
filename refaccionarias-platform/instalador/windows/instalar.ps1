@@ -429,6 +429,24 @@ function Invoke-Sql([string]$Cnf, [string]$Sql, [string]$Base) {
     return $r
 }
 
+# IT-739: lista de privilegios requeridos del servicio, sin SeImpersonatePrivilege (LocalService la trae y con ella un servicio comprometido suele llegar a SYSTEM).
+# Se fija en cada corrida (repetible). Si falla, la instalación falla: no se sigue con privilegios de más. Devuelve $true si la lista cambió: el proceso en
+# marcha conserva su token anterior, así que quien llama debe reiniciar el servicio para que el token pierda SeImpersonatePrivilege de verdad.
+$script:privMysqlCambio = $false
+$PRIVILEGIOS_SERVICIO = 'SeChangeNotifyPrivilege/SeCreateGlobalPrivilege'
+function Privilegios-Del-Servicio([string]$Servicio) {
+    $r = Invoke-Nativo 'sc.exe' @('qprivs', $Servicio)
+    if ($r.Codigo -ne 0) { Fallar "No se pudo leer la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
+    return (@([regex]::Matches($r.Salida, 'Se\w+Privilege') | ForEach-Object { $_.Value } | Sort-Object) -join ',')
+}
+function Fijar-Privilegios([string]$Servicio) {
+    $esperada = (@($PRIVILEGIOS_SERVICIO -split '/') | Sort-Object) -join ','
+    if ((Privilegios-Del-Servicio $Servicio) -ceq $esperada) { return $false }
+    $r = Invoke-Nativo 'sc.exe' @('privs', $Servicio, $PRIVILEGIOS_SERVICIO)
+    if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
+    if ((Privilegios-Del-Servicio $Servicio) -cne $esperada) { Fallar "La lista de privilegios del servicio $Servicio no quedó como se fijó." }
+    return $true
+}
 function Instalar-MysqlLocal {
     $mdir = Join-Path $Carpeta 'mysql'; $ddir = Join-Path $Carpeta 'datos\mysql'
     $claveRoot = Obtener-Secreto $sec 'mysql-administrador.clave' 32
@@ -709,24 +727,6 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
     }
     Set-Acl -Path $claveServicio -AclObject $acl
     return $cambio
-}
-# IT-739: lista de privilegios requeridos del servicio, sin SeImpersonatePrivilege (LocalService la trae y con ella un servicio comprometido suele llegar a SYSTEM).
-# Se fija en cada corrida (repetible). Si falla, la instalación falla: no se sigue con privilegios de más. Devuelve $true si la lista cambió: el proceso en
-# marcha conserva su token anterior, así que quien llama debe reiniciar el servicio para que el token pierda SeImpersonatePrivilege de verdad.
-$script:privMysqlCambio = $false
-$PRIVILEGIOS_SERVICIO = 'SeChangeNotifyPrivilege/SeCreateGlobalPrivilege'
-function Privilegios-Del-Servicio([string]$Servicio) {
-    $r = Invoke-Nativo 'sc.exe' @('qprivs', $Servicio)
-    if ($r.Codigo -ne 0) { Fallar "No se pudo leer la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
-    return (@([regex]::Matches($r.Salida, 'Se\w+Privilege') | ForEach-Object { $_.Value } | Sort-Object) -join ',')
-}
-function Fijar-Privilegios([string]$Servicio) {
-    $esperada = (@($PRIVILEGIOS_SERVICIO -split '/') | Sort-Object) -join ','
-    if ((Privilegios-Del-Servicio $Servicio) -ceq $esperada) { return $false }
-    $r = Invoke-Nativo 'sc.exe' @('privs', $Servicio, $PRIVILEGIOS_SERVICIO)
-    if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la lista de privilegios del servicio ${Servicio}: $($r.Salida)" }
-    if ((Privilegios-Del-Servicio $Servicio) -cne $esperada) { Fallar "La lista de privilegios del servicio $Servicio no quedó como se fijó." }
-    return $true
 }
 function Servicio-Ejecutando { $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue; return ($s -and $s.Status -eq 'Running') }
 function Detener-Servicio {
