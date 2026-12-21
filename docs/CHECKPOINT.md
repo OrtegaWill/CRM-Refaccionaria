@@ -1670,3 +1670,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Abiertos: PR 578 (IT-740, auditoría del portal; Opus: código PASA, se añadió la prueba que mata la variante de la mutación 4; CI en curso) y PR 577 (IT-742, pantalla Auditoría; borrador, no se fusiona hasta IT-740). Siguiente: IT-741 (existencias del portal) tras IT-740.
 - IT-730 A-3/A-4 verificados en la Mac solo en parte (copia de las líneas 1-94 de `regenerar-demo.sh`, ~8 min, exit 0): `mysqldump` de mysql:8.4 acepta `--set-gtid-purged=OFF` y `--no-tablespaces`; `ps` solo muestra `--defaults-extra-file=<ruta>`; sin contenedores `demo-gen-*` al terminar; validación 0 violaciones en 129 reglas. NO verificado: la corrida completa con empaquetado (`empaquetar-demo.sh`, bsdtar) ni `PLATAFORMA_DEMO_MYSQLDUMP` fijada; requiere generar paquetes de la demo: queda para cuando Ortega lo autorice.
 - Pendientes nuevos anotados: separación de permisos de PCs (DEC-283) sin aplicar en el servidor; D1 de IT-740; primera publicación de SYN con proporción 1.0000 (pregunta para Ortega).
+
+## 2026-12-21 04:15 — turno nocturno
+- Fusionados: PR 578 (IT-740 auditoría del portal, servidor) y PR 577 (IT-742 pantalla Auditoría), Linux y Windows en verde. Contratos del front revisados contra el DTO fusionado: coinciden.
+- Lanzado IT-741 (existencias del portal), programador-1, rama iter/IT-741-existencia-portal. Revisor Sonnet al entregar.
+- Menores de IT-740 sin cambiar: consultas de permiso por sucursal, `TryFecha` duplicado, sucursales creadas tras iniciar sesión.
+- Carga 2.4, swap 7.2/8.2 GB. Flujos programados al último control: verdes (12-20).
