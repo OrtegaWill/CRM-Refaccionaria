@@ -100,19 +100,20 @@ tbody tr:hover td {
   background: var(--surface-2);
 }
 
-/* IT-756: fila activa visible sin foco (como `ui-tabla`): fondo suave, franja izquierda de 3 px y marco; distinta de :hover. */
+/* IT-756: fila activa visible sin foco (como `ui-tabla`): fondo suave, franja izquierda y marco; distinta de :hover. */
 tbody tr.activa td {
   background: var(--primary-soft);
-  border-top: 1px solid var(--primary);
-  border-bottom: 1px solid var(--primary);
 }
 
 tbody tr.activa td:first-child {
-  box-shadow: inset 3px 0 0 var(--primary);
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-size: var(--space-1) 100%;
 }
 
-tbody tr.activa td:last-child {
-  border-right: 1px solid var(--primary);
+tbody tr.activa {
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
 }
 
 tbody tr:focus-visible td {
