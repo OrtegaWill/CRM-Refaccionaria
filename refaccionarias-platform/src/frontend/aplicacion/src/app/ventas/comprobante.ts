@@ -11,7 +11,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { Segmentado } from '@ui/pesados';
-import { guardarFormato, leerFormatoGuardado } from './comprobante-carta.preferencia';
+import { guardarFormato, leerFormatoGuardado } from '@nucleo/tema/preferencia-comprobante';
 import {
   ImpresionServicio,
   paginaDeComprobante,

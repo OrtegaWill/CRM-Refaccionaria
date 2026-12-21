@@ -4,7 +4,7 @@ import { asentar, boton, capa, conSesion, configurar, limpiar } from '../../prue
 import { permisos } from '../../pruebas/ter-cat';
 import { POS } from '../../pruebas/ven';
 import { abrirComprobante } from './comprobante';
-import { CLAVE_FORMATO_COMPROBANTE } from './comprobante-carta.preferencia';
+import { CLAVE_FORMATO_COMPROBANTE } from '@nucleo/tema/preferencia-comprobante';
 import {
   ImpresionServicio,
   htmlDeImpresion,
