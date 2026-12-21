@@ -19,6 +19,12 @@ New-Item -ItemType Directory $T | Out-Null
 function Pasa([string]$t) { Write-Host "PASA   $t" }
 function Falla([string]$t) { throw "FALLA  $t" }
 function Afirmar([bool]$condicion, [string]$t) { if (-not $condicion) { Falla $t } else { Pasa $t } }
+# IT-739: un guion hijo que falla (excepción o salida distinta de 0) falla este guion y el paso de CI: antes un error de un hijo cortaba el resto sin dar rojo.
+function Correr-Hijo([string]$Guion, [hashtable]$Parametros) {
+    $global:LASTEXITCODE = 0
+    try { & (Join-Path $PSScriptRoot $Guion) @Parametros } catch { Write-Host "$_"; Falla "$Guion falló: $_" }
+    if ($global:LASTEXITCODE -ne 0) { Falla "$Guion terminó con código $global:LASTEXITCODE" }
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $Paquete).Path, (Join-Path $T 'v1'))
@@ -222,10 +228,10 @@ try {
     Afirmar ($fallo -and @(Get-ChildItem -LiteralPath $r6).Count -eq 4) 'R6: si el recién hecho no está, no borra nada'
 
     Write-Host '== Inicialización de MySQL cortada (IN-4)'
-    & (Join-Path $PSScriptRoot 'probar-inicializacion-windows.ps1') -Instalador (Join-Path $V1 'instalar.ps1')
+    Correr-Hijo 'probar-inicializacion-windows.ps1' @{ Instalador = (Join-Path $V1 'instalar.ps1') }
 
     Write-Host '== Hallazgos H1, H2 y H4 (IT-300)'
-    & (Join-Path $PSScriptRoot 'probar-hallazgos-windows.ps1') -Guiones $V1
+    Correr-Hijo 'probar-hallazgos-windows.ps1' @{ Guiones = $V1 }
 
     Write-Host "== Instalación limpia"
     Instalar $V1
@@ -852,7 +858,10 @@ static class Programa {
     Set-Location $T
     Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    Pasa 'IT-739: el guion llegó al final (cierre de la prueba de punta a punta)'
     Write-Host 'RESULTADO: todo pasa'
+} catch {
+    Write-Host "$_"; Write-Host "FALLA  $($_.InvocationInfo.PositionMessage)"; $script:fallo739 = $true
 } finally {
     $ErrorActionPreference = 'Continue'
     try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
@@ -860,3 +869,4 @@ static class Programa {
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force "$Carpeta-in8" -ErrorAction SilentlyContinue
 }
+if ($script:fallo739) { exit 1 }
