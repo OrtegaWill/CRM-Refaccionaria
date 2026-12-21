@@ -103,6 +103,7 @@ public static class AnfitrionCentral
         // CAT e INV (SPEC-SYN-002 §8.5 y §8.6; IT-524): versión de catálogo, línea base y aplicador de INV, después de CORE. Sin sus tareas en segundo plano.
         CatalogoModulo.RegistrarParaElCentral(constructor.Services);
         InventariosModulo.RegistrarParaElCentral(constructor.Services);
+        constructor.Services.AddScoped<Plataforma.Inventarios.Aplicacion.ExistenciaDelPortal>(); // Solo el central (IT-741).
         VentasModulo.RegistrarParaElCentral(constructor.Services); // Sección de versión de las reglas de descuento (SPEC-SYN-002 §7.2; IT-527), después de CAT.
         CajaModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de pos.* (SPEC-SYN-002 §8.3; IT-653).
         TercerosModulo.RegistrarParaElCentral(constructor.Services); // Aplicador de ter.* y línea base de TER (SPEC-SYN-002 §8.3 y §8.6; IT-657).
@@ -146,6 +147,7 @@ public static class AnfitrionCentral
         RutasDeCredencialDeEmergenciaDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         RutasDeAltasUrgentesDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
         RutasDeLecturasDePreciosDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
+        RutasDeExistenciaDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal()); // Existencia en red (SPEC-SYN-003 §6 y §7.4; IT-741).
         RutasDePoliticasDelPortal.Mapear(portal.MapGroup(string.Empty).ConSesionDePortal());
 
         // Sesión de emergencia de las PCs (SPEC-SYN-005 §5; IT-650): sin sesión, solo aquí. SYN emite el desafío y CORE abre la sesión con la credencial central.
