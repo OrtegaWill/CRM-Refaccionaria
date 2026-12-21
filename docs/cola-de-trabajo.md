@@ -193,3 +193,10 @@ Siguen BLOQUEADAS (no lanzar): IT-732 (enmienda de impuestos), IT-727c (D-1…D-
 | 2 | IT-742 portal: pantalla «Auditoría» contra el contrato de IT-740 (simple) | pantallas portal | ligero | contrato de IT-740 (fijo en su ficha); se fusiona después de IT-740 | **lanzable** |
 | 3 | IT-743 guía del operador del portal `docs/guias/guia-del-portal.md` (simple, solo documentación) | documentos | ligero | — | **lanzable** |
 | 4 | IT-741 portal: existencia en red `GET /portal/existencias` (INV; compleja, inventario; revisor Sonnet; mutaciones M1–M6) | servidor INV + `AnfitrionCentral.cs` | pesado | IT-740 fusionada (comparte `PortalAlcancePruebas.cs` y `catalogo-api.md`) | en cola |
+
+**Fichas escritas el 2026-12-21 (planificador, segunda tanda; disjuntas entre sí y con IT-741).**
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-744 portal: pantalla «Existencia en red» contra el contrato de IT-741 (simple; Haiku; sin revisor) | pantallas portal | ligero | contrato de IT-741 (fijo en su ficha); se fusiona después de IT-741 | **lanzable** |
+| 2 | IT-746 portal: GUID en el alta de credencial de emergencia, prueba de lectura vieja y `soloLectura` por empresa en política de precios (simple; Haiku; sin revisor) | pantallas portal | ligero | — | **lanzable** (en paralelo con IT-744: otro agente) |
+| 3 | IT-745 central: topes de cuerpo del portal (8 KB y 1 KB) probados contra Kestrel real (compleja, seguridad, solo pruebas; Sonnet; revisor Sonnet; mutaciones M1–M3) | pruebas servidor | pesado | carril pesado libre (tras IT-741 en la Mac) | en cola |
