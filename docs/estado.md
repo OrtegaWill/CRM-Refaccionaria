@@ -465,3 +465,4 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
   - D-1 documentación (sin ficha, agente de documentos): `docs/04-architecture/catalogo-api.md`, `src/backend/Modulos/Catalogo/LEEME.md`, `src/backend/Modulos/Core/LEEME.md`.
   - Las cinco son disjuntas entre sí y con IT-730 (`instalador/demo/**`). IT-736 e IT-737 van en serie (mismo módulo, dos de servidor).
 - IT-738 (2026-12-20): reserva ampliada a `publicacion.servicio.ts` (portal) para pasar `campos` del error; sin otra iteración abierta sobre él.
+- IT-739 (2026-12-21): reserva ampliada a `pruebas/probar-hallazgos-windows.ps1` y `pruebas/probar-inicializacion-windows.ps1` (extractores por AST) y `probar-windows.ps1` (errores de guiones hijo).
