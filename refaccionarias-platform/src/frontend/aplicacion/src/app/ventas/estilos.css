@@ -254,3 +254,15 @@
 .papel[data-formato='80'] {
   width: calc(48ch + 1px);
 }
+
+/* Comprobante en tamaño carta (DEC-294): marco con la misma página que se imprime. */
+.hoja-carta {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 216mm;
+  height: 60vh;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}

@@ -20,6 +20,7 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     const permitidos = archivos.filter((x) => esExcepcion(x.ruta)).map((x) => x.ruta);
     expect(permitidos.sort()).toEqual([
       'aplicacion/src/index.html',
+      'bibliotecas/nucleo/tema/preferencia-comprobante.ts',
       'bibliotecas/nucleo/tema/tema.servicio.ts',
     ]);
   });
