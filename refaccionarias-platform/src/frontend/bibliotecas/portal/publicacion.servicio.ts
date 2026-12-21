@@ -94,10 +94,20 @@ function traducir(e: unknown): ErrorDePublicacion {
   const servidor = typeof cuerpo?.mensaje === 'string' && cuerpo.mensaje ? cuerpo.mensaje : null;
   const conocido = codigo ? (MENSAJES_PUBLICACION[codigo] ?? MENSAJES_PORTAL[codigo]) : undefined;
   const detalle = detalleDe(e.error);
+  const campos = camposDe(e.error);
   return {
     estado: e.status,
     codigo,
     mensaje: conocido ?? servidor ?? MENSAJE_SERVIDOR,
     ...(detalle ? { detalle } : {}),
+    ...(campos ? { campos } : {}),
   };
+}
+
+/** Mensajes por campo (`campos: { nota: '…' }`) del cuerpo del error; solo cadenas. */
+function camposDe(cuerpo: unknown): Readonly<Record<string, string>> | undefined {
+  const c = (cuerpo as { campos?: unknown } | null)?.campos;
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return undefined;
+  const lista = Object.entries(c).filter(([, v]) => typeof v === 'string');
+  return lista.length > 0 ? Object.fromEntries(lista) : undefined;
 }
