@@ -4,6 +4,12 @@ import { formatearCantidad } from '@nucleo/comun/decimal';
 import { formatearImporte } from '@nucleo/comun/importe';
 import type { Comprobante, FormatoDeComprobante } from '@nucleo/pos';
 import { mostrarFecha } from '../ter-cat/comun';
+import { ESTILO_CARTA, PAGINA_CARTA, cuerpoDeCarta, escaparHtml } from './comprobante-carta';
+
+export { escaparHtml };
+
+/** Formatos que el diálogo ofrece: los dos tickets y la hoja carta (DEC-294). Carta no viaja al servidor. */
+export type FormatoDeImpresion = FormatoDeComprobante | 'carta';
 
 /** Caracteres por renglón de una impresora térmica de 58 y de 80 mm con la letra común. */
 export const ANCHO_EN_CARACTERES: Readonly<Record<FormatoDeComprobante, number>> = {
@@ -18,7 +24,7 @@ const derecha = (izq: string, der: string, n: number) =>
   cortar(izq, Math.max(0, n - der.length - 1)).padEnd(Math.max(0, n - der.length)) + der;
 
 /** Las leyendas del negocio (nombre comercial, aviso, pie) que el servidor mande: si no mandó nada, no hay ninguna. */
-function leyendasDe(c: Comprobante): { arriba: string[]; abajo: string[] } {
+export function leyendasDe(c: Comprobante): { arriba: string[]; abajo: string[] } {
   const l = c.leyendas;
   if (!l) return { arriba: [], abajo: [] };
   if (Array.isArray(l))
@@ -177,15 +183,6 @@ function textoDeAnticipo(
   return filas.join('\n');
 }
 
-const ESCAPES: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-export const escaparHtml = (t: string): string => t.replace(/[&<>"']/g, (c) => ESCAPES[c]);
-
 /**
  * Tamaño de la letra impresa. La térmica imprime 72 mm en papel de 80 y 48 mm en el de 58: 1.5 mm por columna en ambos.
  * Con un avance de 0.6 del tamaño, 2.4 mm dan 1.45 mm por columna.
@@ -198,6 +195,20 @@ const LETRA_IMPRESA_MM = 2.4;
  */
 export function htmlDeImpresion(texto: string, formato: FormatoDeComprobante): string {
   return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Comprobante</title><style>@page{size:${formato}mm auto;margin:0}html,body{margin:0}body{width:${formato}mm}pre{width:${ANCHO_EN_CARACTERES[formato]}ch;margin:0 auto;padding:2mm 0;font:${LETRA_IMPRESA_MM}mm/1.3 monospace;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><pre>${escaparHtml(texto)}</pre></body></html>`;
+}
+
+/**
+ * Único punto que decide plantilla y `@page` según el formato (DEC-294): 80 y 58 mm usan el texto de ancho fijo; carta, su hoja
+ * propia. La vista previa de carta muestra exactamente esta página.
+ */
+export function paginaDeComprobante(
+  c: Comprobante,
+  formato: FormatoDeImpresion,
+  deReembolso = false,
+): string {
+  if (formato === 'carta')
+    return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Comprobante</title><style>${PAGINA_CARTA}${ESTILO_CARTA}</style></head><body>${cuerpoDeCarta(c, deReembolso, leyendasDe(c))}</body></html>`;
+  return htmlDeImpresion(textoDeComprobante(c, formato, deReembolso), formato);
 }
 
 /**

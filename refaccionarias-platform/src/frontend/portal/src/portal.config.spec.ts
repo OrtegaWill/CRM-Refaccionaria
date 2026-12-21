@@ -56,6 +56,7 @@ describe('configuración del portal (IT-635)', () => {
       'revisiones',
       'altas-urgentes',
       'auditoria',
+      'existencias',
       'pcs-y-ordenes',
       'emergencia',
       'versiones',

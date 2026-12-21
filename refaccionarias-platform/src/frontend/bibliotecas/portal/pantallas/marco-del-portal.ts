@@ -98,6 +98,11 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a routerLink="existencias" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Existencia en red</a
+              >
+            </li>
+            <li>
               <a routerLink="pcs-y-ordenes" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >PCs y órdenes</a
               >
