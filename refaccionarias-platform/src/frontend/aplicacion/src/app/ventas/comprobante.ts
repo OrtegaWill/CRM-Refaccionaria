@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { PosServicio } from '@nucleo/pos';
-import type { Comprobante, ErrorDeApi, FormatoDeComprobante } from '@nucleo/pos';
+import type { Comprobante, ErrorDeApi } from '@nucleo/pos';
 import {
   Aviso,
   Boton,
@@ -10,7 +11,12 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { Segmentado } from '@ui/pesados';
-import { ImpresionServicio, htmlDeImpresion, textoDeComprobante } from './impresion';
+import {
+  ImpresionServicio,
+  paginaDeComprobante,
+  textoDeComprobante,
+  type FormatoDeImpresion,
+} from './impresion';
 
 export interface DatosDeComprobante {
   readonly documentoId: string;
@@ -34,12 +40,25 @@ const SIN_COMPROBANTE_DE_ANTICIPO =
 // La impresora del negocio es térmica de 80 mm (DEC-136): es el ancho por omisión y 58 queda como opción. Se imprime por el
 // controlador de Windows desde el navegador; no hay comandos directos a la impresora ni al cajón.
 const FORMATOS = [
-  { valor: '80' as FormatoDeComprobante, etiqueta: '80 mm' },
-  { valor: '58' as FormatoDeComprobante, etiqueta: '58 mm' },
+  { valor: '80' as FormatoDeImpresion, etiqueta: 'Ticket 80 mm' },
+  { valor: 'carta' as FormatoDeImpresion, etiqueta: 'Tamaño Carta' },
+  { valor: '58' as FormatoDeImpresion, etiqueta: '58 mm' },
 ];
 
+/** Clave de la preferencia de formato, por equipo (DEC-294). */
+export const CLAVE_FORMATO_COMPROBANTE = 'plataforma.comprobante.formato';
+
+function formatoGuardado(): FormatoDeImpresion {
+  try {
+    const v = globalThis.localStorage?.getItem(CLAVE_FORMATO_COMPROBANTE);
+    return v === 'carta' || v === '58' || v === '80' ? v : '80';
+  } catch {
+    return '80';
+  }
+}
+
 /**
- * Comprobante (IT-033; SPEC-POS-001 §5.1): vista e impresión desde el navegador en 58 y 80 mm. Pide los datos una sola vez
+ * Comprobante (IT-033; SPEC-POS-001 §5.1): vista e impresión desde el navegador en ticket de 80 mm, carta y 58 mm (DEC-294). Pide los datos una sola vez
  * (cambiar el ancho no vuelve a pedirlos, porque cada pedido con `copia=true` queda en bitácora). La venta ya está
  * registrada: si la impresión falla se dice y se puede reimprimir.
  */
@@ -81,7 +100,18 @@ const FORMATOS = [
           [valor]="formato()"
           (valorChange)="cambiarFormato($event)"
         />
-        <pre class="papel" data-papel [attr.data-formato]="formato()">{{ t }}</pre>
+        @if (formato() === 'carta') {
+          <iframe
+            class="hoja-carta"
+            data-papel
+            data-formato="carta"
+            title="Vista previa del comprobante en tamaño carta"
+            sandbox=""
+            [srcdoc]="paginaCarta()"
+          ></iframe>
+        } @else {
+          <pre class="papel" data-papel [attr.data-formato]="formato()">{{ t }}</pre>
+        }
       }
       @if (fallaImpresion()) {
         <ui-aviso tono="advertencia" data-falla-impresion>
@@ -123,10 +153,11 @@ export class ComprobanteDialogo {
   protected readonly ref = inject<RefSuperposicion<void>>(RefSuperposicion);
   private readonly api = inject(PosServicio);
   private readonly impresion = inject(ImpresionServicio);
+  private readonly saneador = inject(DomSanitizer);
 
   protected readonly formatos = FORMATOS;
   protected readonly sinComprobante = SIN_COMPROBANTE_DE_ANTICIPO;
-  protected readonly formato = signal<FormatoDeComprobante>('80');
+  protected readonly formato = signal<FormatoDeImpresion>(formatoGuardado());
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly fallaImpresion = signal(false);
@@ -137,9 +168,18 @@ export class ComprobanteDialogo {
   });
   protected readonly texto = computed(() => {
     const c = this.comprobante();
-    return c && !this.sinReembolso()
-      ? textoDeComprobante(c, this.formato(), esReembolso(this.datos.clase))
-      : null;
+    if (!c || this.sinReembolso()) return null;
+    const f = this.formato();
+    return f === 'carta' ? 'carta' : textoDeComprobante(c, f, esReembolso(this.datos.clase));
+  });
+  /** La misma página que se imprime en carta (DEC-294), en un marco aislado. Todo texto ya va escapado. */
+  protected readonly paginaCarta = computed(() => {
+    const c = this.comprobante();
+    return c && this.formato() === 'carta'
+      ? this.saneador.bypassSecurityTrustHtml(
+          paginaDeComprobante(c, 'carta', esReembolso(this.datos.clase)),
+        )
+      : '';
   });
 
   constructor() {
@@ -152,7 +192,7 @@ export class ComprobanteDialogo {
     const r = await this.api.comprobante(
       this.datos.documentoId,
       this.datos.copia,
-      this.formato(),
+      this.formato() === 'carta' ? '80' : (this.formato() as '58' | '80'),
       this.datos.reembolsoPagoIds,
     );
     this.cargando.set(false);
@@ -160,14 +200,24 @@ export class ComprobanteDialogo {
     else this.error.set(r.error);
   }
 
-  protected cambiarFormato(f: FormatoDeComprobante | null): void {
-    if (f) this.formato.set(f);
+  protected cambiarFormato(f: FormatoDeImpresion | null): void {
+    if (!f) return;
+    this.formato.set(f);
+    try {
+      globalThis.localStorage?.setItem(CLAVE_FORMATO_COMPROBANTE, f);
+    } catch {
+      // Sin almacenamiento la preferencia no se guarda; el formato elegido sigue valiendo en esta vista.
+    }
   }
 
   protected imprimir(): void {
-    const t = this.texto();
-    if (!t) return;
-    this.fallaImpresion.set(!this.impresion.imprimir(htmlDeImpresion(t, this.formato())));
+    const c = this.comprobante();
+    if (!c || !this.texto()) return;
+    this.fallaImpresion.set(
+      !this.impresion.imprimir(
+        paginaDeComprobante(c, this.formato(), esReembolso(this.datos.clase)),
+      ),
+    );
   }
 }
 

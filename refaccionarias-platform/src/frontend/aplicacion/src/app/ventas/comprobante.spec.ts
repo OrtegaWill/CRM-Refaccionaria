@@ -3,8 +3,13 @@ import { SuperposicionServicio } from '@ui';
 import { asentar, boton, capa, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { POS } from '../../pruebas/ven';
-import { abrirComprobante } from './comprobante';
-import { ImpresionServicio, htmlDeImpresion, textoDeComprobante } from './impresion';
+import { CLAVE_FORMATO_COMPROBANTE, abrirComprobante } from './comprobante';
+import {
+  ImpresionServicio,
+  htmlDeImpresion,
+  paginaDeComprobante,
+  textoDeComprobante,
+} from './impresion';
 import { violacionesAxe } from '@ui/pruebas/axe';
 
 const COMPROBANTE = {
@@ -157,6 +162,7 @@ describe('CP_POS_57: reembolsos de la operación y de las anteriores en el ticke
 });
 
 describe('Diálogo del comprobante (IT-033; SPEC-POS-001 §5.1)', () => {
+  beforeEach(() => localStorage.removeItem('plataforma.comprobante.formato'));
   afterEach(limpiar);
 
   it('el diálogo pide el comprobante una sola vez (copia=false la primera vez), imprime por el navegador y 80 mm es el ancho inicial', async () => {
@@ -387,4 +393,157 @@ describe('Hora del comprobante impreso en la zona del equipo (IT-278, BR-VEN-007
       }
     });
   }
+});
+
+const MALICIOSO = {
+  ...COMPROBANTE,
+  leyendas: ['Gracias <b>x</b>'],
+  documento: {
+    ...COMPROBANTE.documento,
+    cliente: { nombre: '<script>alert(1)</script>' },
+    lineas: [{ ...COMPROBANTE.documento.lineas[0], descripcion: '<img src=x onerror=1>' }],
+  },
+};
+
+describe('IT-749 / DEC-294: plantillas por formato', () => {
+  it('DEC-294: cada formato imprime su propio @page y su plantilla', () => {
+    const c = COMPROBANTE as never;
+    const carta = paginaDeComprobante(c, 'carta');
+    expect(carta).toContain('@page{size:letter;margin:12mm}');
+    expect(carta).toContain('<table');
+    expect(carta).toContain('Descripción');
+    expect(carta).toContain('$306.24');
+    expect(carta).not.toContain('<pre>');
+    const t80 = paginaDeComprobante(c, '80');
+    expect(t80).toContain('@page{size:80mm auto;margin:0}');
+    expect(t80).toContain('<pre>');
+    expect(t80).not.toContain('letter');
+    const t58 = paginaDeComprobante(c, '58');
+    expect(t58).toContain('@page{size:58mm auto;margin:0}');
+    expect(t58).not.toContain('letter');
+  });
+
+  it('DEC-294: la hoja carta escapa el texto y no trae costo ni margen', () => {
+    const h = paginaDeComprobante(MALICIOSO as never, 'carta');
+    expect(h).not.toContain('<script>');
+    expect(h).not.toContain('<img');
+    expect(h).not.toContain('<b>x');
+    expect(h).toContain('&lt;script&gt;');
+    expect(h).not.toMatch(/costo|margen/i);
+  });
+
+  it('DEC-294: carta cubre abono, anticipo y reembolso con sus propios datos', () => {
+    const base = { ...COMPROBANTE, documento: undefined };
+    const anticipo = {
+      ...base,
+      anticipo: {
+        folio: 'AN-9',
+        creadoEn: '2026-12-02T10:15:00-06:00',
+        clienteNombre: 'Cliente A',
+        importe: 500,
+        moneda: 'MXN',
+      },
+    };
+    expect(paginaDeComprobante(anticipo as never, 'carta')).toContain('Comprobante de anticipo');
+    expect(paginaDeComprobante(anticipo as never, 'carta', true)).toContain(
+      'Comprobante de reembolso',
+    );
+    const abono = {
+      ...base,
+      abono: {
+        folio: 'AB-1',
+        creadoEn: '2026-12-02T10:15:00-06:00',
+        terceroNombre: 'Cliente B',
+        importe: 100,
+        saldoRestanteDelCliente: 50,
+        aplicaciones: [{ folio: 'A-1', importe: 100, saldoDespues: 20 }],
+      },
+    };
+    const h = paginaDeComprobante(abono as never, 'carta');
+    expect(h).toContain('Comprobante de abono');
+    expect(h).toContain('A-1');
+    expect(h).toContain('$50.00');
+  });
+});
+
+describe('IT-749 / DEC-294: Ticket 80 mm, Tamaño Carta y 58 mm', () => {
+  beforeEach(() => localStorage.removeItem('plataforma.comprobante.formato'));
+  afterEach(() => {
+    localStorage.removeItem('plataforma.comprobante.formato');
+    limpiar();
+  });
+
+  async function abrir(ctl: ReturnType<typeof configurar>, impresas: string[]) {
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    abrirComprobante(TestBed.inject(SuperposicionServicio), 'doc-1', false);
+    await new Promise((r) => setTimeout(r, 20));
+    ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`).flush(MALICIOSO);
+    await new Promise((r) => setTimeout(r, 20));
+    return impresas;
+  }
+  const proveedor = (impresas: string[]) => [
+    { provide: ImpresionServicio, useValue: { imprimir: (h: string) => (impresas.push(h), true) } },
+  ];
+
+  it('DEC-294: el selector ofrece las tres etiquetas; carta se ve en un marco con la misma página que se imprime', async () => {
+    const impresas: string[] = [];
+    const ctl = configurar([], { banderas: { venPos: true } }, proveedor(impresas));
+    await abrir(ctl, impresas);
+    for (const t of ['Ticket 80 mm', 'Tamaño Carta', '58 mm'])
+      expect(boton(capa(), t)).toBeTruthy();
+    expect(await violacionesAxe(capa())).toEqual([]); // axe no entra a marcos en jsdom: carta se revisa después, con título propio
+    boton(capa(), 'Tamaño Carta')?.click();
+    await new Promise((r) => setTimeout(r, 20));
+    const marco = capa().querySelector('iframe[data-papel]') as HTMLIFrameElement;
+    expect(marco.getAttribute('data-formato')).toBe('carta');
+    expect(capa().querySelector('pre.papel')).toBeNull();
+    expect(marco.srcdoc).toContain('@page{size:letter;margin:12mm}');
+    (capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).click();
+    expect(impresas).toHaveLength(1);
+    expect(impresas[0]).toBe(marco.srcdoc);
+  });
+
+  it('DEC-294: 58 y 80 imprimen su @page y la elección no repite la petición al servidor', async () => {
+    const impresas: string[] = [];
+    const ctl = configurar([], { banderas: { venPos: true } }, proveedor(impresas));
+    await abrir(ctl, impresas);
+    boton(capa(), '58 mm')?.click();
+    await new Promise((r) => setTimeout(r, 20));
+    (capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).click();
+    boton(capa(), 'Ticket 80 mm')?.click();
+    await new Promise((r) => setTimeout(r, 20));
+    (capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).click();
+    expect(impresas[0]).toContain('size:58mm auto');
+    expect(impresas[1]).toContain('size:80mm auto');
+    ctl.expectNone((r) => r.url === `${POS}/comprobantes/doc-1`);
+  });
+
+  it('DEC-294: la preferencia se guarda por equipo y se aplica al reabrir; el servidor sigue recibiendo 58 u 80', async () => {
+    const impresas: string[] = [];
+    const ctl = configurar([], { banderas: { venPos: true } }, proveedor(impresas));
+    await abrir(ctl, impresas);
+    boton(capa(), 'Tamaño Carta')?.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(localStorage.getItem(CLAVE_FORMATO_COMPROBANTE)).toBe('carta');
+    abrirComprobante(TestBed.inject(SuperposicionServicio), 'doc-2', true);
+    await new Promise((r) => setTimeout(r, 20));
+    const q = ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-2`);
+    expect(q.request.params.get('formato')).toBe('80');
+    q.flush(MALICIOSO);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(capa().querySelector('[data-papel]')?.getAttribute('data-formato')).toBe('carta');
+  });
+
+  it('DEC-294: si el almacenamiento falla no se rompe', async () => {
+    const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('lleno');
+    });
+    const impresas: string[] = [];
+    const ctl = configurar([], { banderas: { venPos: true } }, proveedor(impresas));
+    await abrir(ctl, impresas);
+    boton(capa(), 'Tamaño Carta')?.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(capa().querySelector('[data-papel]')?.getAttribute('data-formato')).toBe('carta');
+    espia.mockRestore();
+  });
 });
