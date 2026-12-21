@@ -204,6 +204,32 @@ public sealed class PortalAuditoriaPruebas(MySqlDesechable mysql) : PruebaDeInte
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task IT740_5_DEC_220_el_costo_concedido_en_una_sola_sucursal_abre_solo_los_registros_de_esa_sucursal_en_la_misma_respuesta()
+    {
+        await using var c = await CentralAsync();
+        var enA1 = await SembrarAsync(c, EmpresaA, SucursalA1, valoresNuevos: "JSON_OBJECT('costoReferencia', '2417.63')");
+        var enA2 = await SembrarAsync(c, EmpresaA, SucursalA2, valoresNuevos: "JSON_OBJECT('costoReferencia', '3862.19')");
+        var sesion = new SesionDePortal(Guid.CreateVersion7(), Guid.CreateVersion7(), OrganizacionA, EmpresaA, [SucursalA1, SucursalA2], false);
+        var reservados = new[] { new CamposReservadosDeBitacora(PermisosDeCatalogo.CostoConsultar, ["costoReferencia"]) };
+        // Bitácora en las dos sucursales; costo solo en A2.
+        var permisos = new PermisosPorSucursal(
+            (SucursalA1, PermisosDeCore.BitacoraConsultar), (SucursalA2, PermisosDeCore.BitacoraConsultar), (SucursalA2, PermisosDeCatalogo.CostoConsultar));
+        await using var alcance = c.Servicios.CreateAsyncScope();
+        var caso = new AuditoriaDelPortal(alcance.ServiceProvider.GetRequiredService<ComandosSql>(), permisos, reservados);
+        var momento = DateTimeOffset.Parse("2026-11-30T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+
+        var r = await caso.EjecutarAsync(
+            sesion, new ConsultaDeAuditoriaDelPortal(EmpresaA, null, momento.AddDays(-1), momento.AddDays(1), null, null, null, null, new ParametrosDePagina(1, 50)),
+            CancellationToken.None);
+
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+        Assert.Equal(2, r.Valor.Total);
+        string Costo(Guid id) => r.Valor.Datos.Single(d => d.Id == id).ValoresNuevos!.Value.GetProperty("costoReferencia").GetString()!;
+        Assert.Equal("[oculto]", Costo(enA1));
+        Assert.Equal("3862.19", Costo(enA2));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task IT740_3_con_la_empresa_visible_pero_sin_el_permiso_es_403_sin_filas()
     {
         await using var c = await CentralAsync();
