@@ -327,6 +327,64 @@ public sealed class AdaptadorDeCfdiExpressPruebas
         Assert.Equal(0, e.Posts);
     }
 
+    // Sobre completo del sandbox (2026-12-12), solo con los campos que lee RecursoDelProveedor.Leer; datos ficticios. Pendiente de dato del proveedor: paginación por page o cursor y orden.
+    private static string Sobre(string uuid, string hayMas) =>
+        "{\"object\":\"list\",\"data\":[{\"id\":\"inv_000001\",\"status\":\"stamped\",\"livemode\":false,\"serie\":\"FX\",\"folioText\":\"1001\","
+        + "\"receiver\":{\"rfc\":\"XAXX010101000\"},\"total\":2417.63,\"uuid\":\"" + uuid + "\",\"needsReconciliation\":false}]" + hayMas + "}";
+
+    [Fact(Timeout = Tope)]
+    public async Task CP_FIS_123b_sobre_completo_con_has_more_false_resuelve_la_busqueda_por_id_y_la_prueba_de_conexion_es_correcta()
+    {
+        using var e = await ConClaveVencidaAsync(0);
+        var posts = e.Posts;
+        var pedidas = 0;
+        e.Espia.Reescribir = t => ++pedidas == 1 ? Sobre("11111111-2222-3333-4444-555555555555", ",\"has_more\":false") : t;
+
+        var r = await e.TimbrarAsync(primerEnvio: Inicio);
+
+        Assert.IsType<ResultadoDeTimbrado.Timbrado>(r);
+        Assert.Equal("inv_000001", r.ProveedorDocumentoId);
+        Assert.Equal(posts, e.Posts);
+
+        using var otro = new Escenario();
+        otro.Espia.Reescribir = _ => Sobre("11111111-2222-3333-4444-555555555555", ",\"has_more\":false");
+        Assert.IsType<ResultadoDePrueba.Correcta>(await otro.Protegido.ProbarAsync(CancellationToken.None));
+    }
+
+    [Fact(Timeout = Tope)]
+    public async Task CP_FIS_123c_consulta_por_uuid_sin_coincidencia_con_has_more_true_es_incierta_y_con_false_no_existe()
+    {
+        const string Otro = "99999999-8888-7777-6666-555555555555";
+        using var e = new Escenario();
+        Assert.IsType<ResultadoDeTimbrado.Timbrado>(await e.TimbrarAsync());
+        var uuid = e.Falso.Facturas.Single().Uuid!;
+        var datos = new DatosDeConsulta(uuid, "EKU9003173C9", Rfc, 2417.63m, AmbientesFiscales.Pruebas);
+        var solicitud = new SolicitudDeCancelacion(uuid, "EKU9003173C9", Rfc, 2417.63m, "02", null, AmbientesFiscales.Pruebas, Referencia, 1);
+
+        e.Espia.Reescribir = _ => Sobre(Otro, ",\"has_more\":true");
+        Assert.IsType<ResultadoDeEstado.NoSeSabe>(await e.Protegido.ConsultarEstadoAsync(datos, CancellationToken.None));
+        Assert.IsType<ResultadoDeDescarga.NoSeSabe>(await e.Protegido.DescargarAsync(uuid, TipoDeArchivo.Xml, CancellationToken.None));
+        Assert.IsType<ResultadoDeCancelacion.NoSeSabe>(await e.Protegido.CancelarAsync(solicitud, CancellationToken.None));
+
+        e.Espia.Reescribir = _ => Sobre(Otro, ",\"has_more\":false");
+        Assert.IsType<ResultadoDeEstado.NoEncontrado>(await e.Protegido.ConsultarEstadoAsync(datos, CancellationToken.None));
+    }
+
+    [Fact(Timeout = Tope)]
+    public async Task CP_FIS_123d_consulta_por_uuid_sin_has_more_se_comporta_como_antes()
+    {
+        const string Otro = "99999999-8888-7777-6666-555555555555";
+        using var e = new Escenario();
+        Assert.IsType<ResultadoDeTimbrado.Timbrado>(await e.TimbrarAsync());
+        var uuid = e.Falso.Facturas.Single().Uuid!;
+        var datos = new DatosDeConsulta(uuid, "EKU9003173C9", Rfc, 2417.63m, AmbientesFiscales.Pruebas);
+
+        e.Espia.Reescribir = _ => Sobre(Otro, string.Empty);
+        Assert.IsType<ResultadoDeEstado.NoEncontrado>(await e.Protegido.ConsultarEstadoAsync(datos, CancellationToken.None));
+        e.Espia.Reescribir = _ => Sobre(uuid, string.Empty);
+        Assert.IsType<ResultadoDeEstado.Vigente>(await e.Protegido.ConsultarEstadoAsync(datos, CancellationToken.None));
+    }
+
     [Fact(Timeout = Tope)]
     public async Task CP_FIS_124_sin_coincidencia_o_con_dos_pide_atencion_y_cortada_no_se_sabe_sin_atencion()
     {

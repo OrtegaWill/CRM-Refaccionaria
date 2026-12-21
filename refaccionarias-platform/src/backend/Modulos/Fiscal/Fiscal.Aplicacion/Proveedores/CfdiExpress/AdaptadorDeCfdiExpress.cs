@@ -395,6 +395,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
         Limite,
     }
 
+    // Sobre del listado observado en el sandbox (2026-12-12): {object, data, has_more}. Pendiente de dato del proveedor: paginación por page o cursor y orden.
     private async Task<(Lectura Lectura, RecursoDelProveedor? Recurso, TimeSpan? Plazo)> PorFolioFiscalAsync(string llave, string uuid, CancellationToken c)
     {
         var (transporte, r) = await EnviarAsync(llave, HttpMethod.Get, "v1/invoices?uuid=" + Uri.EscapeDataString(uuid) + "&limit=" + PorPagina.ToString(CultureInfo.InvariantCulture), null, null, c);
@@ -410,7 +411,9 @@ public sealed partial class AdaptadorDeCfdiExpress(
                 var propios = l.Recursos.Where(x => x.Livemode is false && string.Equals(x.Uuid, uuid, StringComparison.OrdinalIgnoreCase)).ToList();
                 return propios.Count switch
                 {
-                    0 => (Lectura.Respuesta, null, null),
+
+                    // Con has_more: true, la ausencia en esta página no prueba que no exista (DEC-296 punto 4): no se afirma.
+                    0 => l.HayMas is true ? (Lectura.Incierta, null, null) : (Lectura.Respuesta, null, null),
                     1 => (Lectura.Respuesta, propios[0], null),
                     _ => (Lectura.Incierta, null, null),
                 };
