@@ -369,17 +369,22 @@ export class Pendientes {
    * el foco no se pierde en `body`: vuelve a ese control, o al «Cobrar» del mismo documento, o al primer botón útil.
    */
   private devolverFoco(abridor: HTMLElement | null, folio: string): void {
-    setTimeout(() => {
+    const poner = () => {
       const raiz = this.anfitrion.nativeElement;
       if (document.activeElement && document.activeElement !== document.body) return;
+      // Cobrado el documento, su fila ya no existe y la lista puede quedar vacía: el filtro siempre está.
       const destino =
-        (abridor?.isConnected ? abridor : null) ??
+        (abridor?.isConnected && !(abridor as HTMLButtonElement).disabled ? abridor : null) ??
         raiz.querySelector<HTMLElement>(
           `button[aria-label="Cobrar ${CSS.escape(folio)}"]:not([disabled])`,
         ) ??
+        raiz.querySelector<HTMLElement>('input:not([disabled])') ??
         raiz.querySelector<HTMLElement>('button:not([disabled])');
       destino?.focus();
-    });
+    };
+    // Dos pasadas: al cerrar, y de nuevo cuando la recarga de la lista quitó la fila que tenía el foco.
+    setTimeout(poner);
+    setTimeout(poner, 400);
   }
 
   private readonly impresos = new Set<string>();

@@ -109,6 +109,20 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     expect(m.el.contains(document.activeElement)).toBe(true);
   });
 
+  it('CP-POS-55: cobrado el documento y con la lista vacía, el foco queda en el filtro, no en body', async () => {
+    const m = await montar();
+    document.body.appendChild(m.el);
+    boton(m.el, 'Cobrar A-000777')?.focus();
+    await abrirCobro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    (document.activeElement as HTMLElement | null)?.blur();
+    m.ctl.expectOne(URL).flush(pagina([]));
+    await asentar(m.f);
+    await new Promise((r) => setTimeout(r, 450));
+    expect(m.el.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.tagName).toBe('INPUT');
+  });
+
   it('cobra en partes: POST /pos/cobros con el documento y los pagos; un cobro menor al saldo es válido', async () => {
     const m = await montar();
     await abrirCobro(m);
