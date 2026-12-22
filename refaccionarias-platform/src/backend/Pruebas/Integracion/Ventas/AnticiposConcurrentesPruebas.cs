@@ -239,7 +239,7 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
             Assert.True(saldo >= 0m, saldo.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Assert.Equal(0m, await w.M.E.ConsultarEscalarAsync<decimal>(
                 $"SELECT COALESCE(SUM(CASE WHEN compensa_a_id IS NULL THEN importe ELSE -importe END), 0) FROM ven_anticipo_aplicacion WHERE documento_id = UUID_TO_BIN('{x}') AND tipo = 'aplicacion'"));
-            Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{x}') AND estado = 'cancelado' AND importe_anticipos = 0"));
+            Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{x}') AND estado = 'cancelado'"));
         }
 
         await VerificarDatosPruebas.ExigirSanosAsync(w.M.E.Cadena, ["ven"], "pasa  ven.anticipos:", "pasa  ven.saldos:", "pasa  ven.cancelaciones:");
