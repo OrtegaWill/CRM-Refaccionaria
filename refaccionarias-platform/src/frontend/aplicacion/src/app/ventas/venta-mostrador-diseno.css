@@ -36,7 +36,7 @@
   scroll-margin-top: var(--control-md);
 }
 
-.tabla-resultados tr.marcada {
+.marco-resultados .tabla-resultados tr.marcada {
   background: var(--seleccion);
   box-shadow: var(--sombra-marca);
 }
@@ -47,8 +47,15 @@
   user-select: none;
 }
 
-.tabla-resultados tbody tr:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .tabla-resultados tbody tr:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* La marca pinta la fila entera (también como tarjeta en el celular), no cada celda por separado. */
+.marco-resultados .tabla-resultados tr.marcada td {
+  background: transparent;
 }
 
 .descripcion-resultado .nombre-resultado {

@@ -392,7 +392,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     Los más vendidos de los últimos {{ diasDeMasVendidos }} días
                   </p>
                 }
-                <div class="desplaza-resultados">
+                <div class="desplaza-resultados" (pointerdown)="alApuntar($event)">
                   <table
                     class="tabla-resultados"
                     data-resultados
@@ -1666,6 +1666,7 @@ export class VentaMostrador {
    * instante. Cada código agrega su propio resultado, en orden (ver `ColaDeLectura`).
    */
   protected alPulsarEnter(q: string): void {
+    this.conElDedo = false;
     if (!q.trim()) {
       this.agregarMasVendidoMarcado();
       return;
@@ -1722,6 +1723,7 @@ export class VentaMostrador {
 
   /** ↑↓ en la búsqueda marcan una fila de los resultados; el texto del campo no cambia. */
   protected alMoverMarca(evento: KeyboardEvent): void {
+    this.conElDedo = false;
     if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') return;
     if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
     const n = this.resultados().length;
@@ -1779,12 +1781,22 @@ export class VentaMostrador {
     this.agregar(r);
   }
 
-  /** Un clic en la fila la marca (como las flechas) y devuelve el foco a la búsqueda, para seguir con ↑↓ y Enter. */
+  /**
+   * Un clic en la fila la marca (como las flechas) y devuelve el foco a la búsqueda, para seguir con ↑↓ y Enter. Con el
+   * dedo no: el foco abriría el teclado del celular encima de la lista.
+   */
   protected alTocarResultado(evento: Event, r: ResultadoDeMostrador): void {
     const el = evento.target as HTMLElement | null;
     if (el?.closest('button, a, input, select, textarea')) return;
     this.marcada.set(r.conceptoId);
-    this.busqueda()?.enfocar();
+    if (!this.conElDedo) this.busqueda()?.enfocar();
+  }
+
+  /** Si lo último en la lista de resultados se tocó con el dedo: entonces no se manda el foco a la búsqueda. */
+  private conElDedo = false;
+
+  protected alApuntar(evento: PointerEvent): void {
+    this.conElDedo = evento.pointerType === 'touch' || evento.pointerType === 'pen';
   }
 
   /**
@@ -1878,7 +1890,11 @@ export class VentaMostrador {
     this.errorDeAccion.set(null);
     this.diferenciaDeTotal.set(null);
     this.ultima.set(null);
-    this.limpiarYEnfocar();
+    // Agregado con el dedo desde la lista: se vacía el campo sin abrir el teclado del celular.
+    if (this.conElDedo) {
+      this.conElDedo = false;
+      this.vaciarCampo();
+    } else this.limpiarYEnfocar();
   }
 
   protected buscarOtro(): void {

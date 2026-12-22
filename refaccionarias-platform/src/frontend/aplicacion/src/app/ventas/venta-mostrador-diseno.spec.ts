@@ -282,6 +282,44 @@ describe('Venta de mostrador, más vendidos al abrir', () => {
     b.forEach((x) => expect(getComputedStyle(x).opacity).not.toBe('0'));
   });
 
+  it('con el dedo, tocar o agregar una fila no manda el foco a la búsqueda (no abre el teclado del celular)', async () => {
+    const m = await montarConMasVendidos();
+    await responderMasVendidos(m);
+    const campo = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+    campo.blur();
+    const marco = m.el.querySelector('.desplaza-resultados') as HTMLElement;
+    const celda = m.el.querySelector(
+      '[data-resultado="c-1"] td.descripcion-resultado',
+    ) as HTMLElement;
+    const toque = () =>
+      marco.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    toque();
+    celda.click();
+    await asentar(m.f);
+    expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-1');
+    expect(document.activeElement).not.toBe(campo);
+    toque();
+    (m.el.querySelector('[data-resultado="c-1"] .accion button') as HTMLButtonElement).click();
+    await asentar(m.f);
+    responderCalculos(m.ctl);
+    await asentar(m.f);
+    const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+    expect(carrito.lineas().map((l) => l.conceptoId)).toEqual(['c-1']);
+    expect(document.activeElement).not.toBe(campo);
+  });
+
+  it('con el ratón, tocar una fila la marca y deja el foco en la búsqueda para seguir con el teclado', async () => {
+    const m = await montarConMasVendidos();
+    await responderMasVendidos(m);
+    const campo = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+    const marco = m.el.querySelector('.desplaza-resultados') as HTMLElement;
+    marco.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+    (m.el.querySelector('[data-resultado="c-2"] td.descripcion-resultado') as HTMLElement).click();
+    await asentar(m.f);
+    expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-2');
+    expect(document.activeElement).toBe(campo);
+  });
+
   it('sin permiso de reportes de ventas no pide nada y la tabla queda vacía', async () => {
     const m = await montarConMasVendidos([]);
     await asentar(m.f);
