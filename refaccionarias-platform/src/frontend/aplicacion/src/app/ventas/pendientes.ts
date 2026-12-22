@@ -49,6 +49,16 @@ const DESCARTADA = {
  * la segunda ve que ya no tiene saldo y quién lo cobró (criterio 4). Con la respuesta perdida se repite el mismo envío o se
  * consulta si el pago quedó registrado; jamás se cobra otra vez.
  */
+/** Visible, sin `inert` ni `aria-hidden` en sus ancestros, habilitado y alcanzable con Tab. */
+function esEnfocable(e: HTMLElement): boolean {
+  if (!e.isConnected || e.tabIndex < 0 || (e as HTMLInputElement).disabled) return false;
+  if (getComputedStyle(e).visibility === 'hidden') return false;
+  // `display: none` en cualquier ancestro (jsdom no mide cajas, por eso no se usa `getClientRects`).
+  for (let n: HTMLElement | null = e; n; n = n.parentElement)
+    if (getComputedStyle(n).display === 'none') return false;
+  return e.closest('[inert], [aria-hidden="true"]') === null;
+}
+
 @Component({
   selector: 'app-pendientes',
   imports: [Aviso, Boton, Campo, EnvioSinRespuesta, Insignia, ListaInv],
@@ -370,18 +380,28 @@ export class Pendientes {
    */
   private devolverFoco(abridor: HTMLElement | null, folio: string): void {
     const poner = (): boolean => {
-      const raiz = this.anfitrion.nativeElement;
+      // Si la pantalla se recreó o se destruyó mientras tanto (CP-POS-55), el foco se busca en el área de trabajo viva.
+      const propia = this.anfitrion.nativeElement;
+      const raiz = propia.isConnected
+        ? propia
+        : (document.getElementById('area-trabajo') ?? propia);
       // El foco ya está en la pantalla: nada que hacer. Si sigue en el diálogo que se cierra, tampoco cuenta.
       if (raiz.contains(document.activeElement)) return true;
-      // Cobrado el documento, su fila ya no existe y la lista puede quedar vacía: el filtro siempre está.
-      const destino =
-        (abridor?.isConnected && !(abridor as HTMLButtonElement).disabled ? abridor : null) ??
-        raiz.querySelector<HTMLElement>(
-          `button[aria-label="Cobrar ${CSS.escape(folio)}"]:not([disabled])`,
-        ) ??
-        raiz.querySelector<HTMLElement>('input:not([disabled])') ??
-        raiz.querySelector<HTMLElement>('button:not([disabled])');
-      destino?.focus();
+      // Candidatos en orden de preferencia; el primero que realmente reciba el foco gana (CP-POS-55, IT-776e).
+      const candidatos: (HTMLElement | null | undefined)[] = [
+        abridor,
+        raiz.querySelector<HTMLElement>(`button[aria-label="Cobrar ${CSS.escape(folio)}"]`),
+        // Cobrado el documento, su fila ya no existe y la lista puede quedar vacía: el filtro siempre está.
+        ...Array.from(raiz.querySelectorAll<HTMLInputElement>('input')).filter(
+          (i) => i.labels?.[0]?.textContent?.includes('Folio o cliente') === true,
+        ),
+        ...Array.from(raiz.querySelectorAll<HTMLElement>('input, button')),
+      ];
+      for (const c of candidatos) {
+        if (!c || !esEnfocable(c)) continue;
+        c.focus();
+        if (raiz.contains(document.activeElement)) break;
+      }
       return raiz.contains(document.activeElement);
     };
     // El diálogo sale con una animación y la lista se recarga después: se reintenta cada 100 ms, hasta 2 s, hasta que el

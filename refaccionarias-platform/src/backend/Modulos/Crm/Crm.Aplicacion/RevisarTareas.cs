@@ -15,7 +15,7 @@ namespace Plataforma.Crm.Aplicacion;
 /// ya esté apagado. Paso 4: los avisos en la bandeja de lo que está por vencer y de las oportunidades vencidas (SPEC-CRM-002 §6 punto 7); el de la tarea vencida va en la transacción del paso 1. No sube la versión: no debe causar un 409 a quien la está editando. Un fallo en una sucursal o una tarea no detiene a las demás; repetir la vuelta no cambia nada.
 /// </summary>
 public sealed partial class RevisarTareasDeCrm(
-    ISucursales sucursales, IModulosDeEmpresa modulos, IZonaDeLaSucursal zona, IConexionOperacion operacion, ComandosSql sql, IEventos eventos, IReloj reloj, IEnumerable<IDocumentosPorSeguir> fuentes,
+    ISucursales sucursales, IModulosDeEmpresa modulos, IZonaDeLaSucursal zona, IConexionOperacion operacion, ComandosSql sql, RegistroDeCrm registro, IReloj reloj, IEnumerable<IDocumentosPorSeguir> fuentes,
     IParametros parametros, ITerceros terceros, IUsuariosConPermiso responsables, IGeneradorIdentificador identificadores, IAvisos avisos)
 {
     public const string Tarea = "crm.tareas.revisar";
@@ -125,8 +125,7 @@ public sealed partial class RevisarTareasDeCrm(
         _ = await sql.EjecutarAsync(
             "UPDATE crm_tarea SET vencida_avisada_para = fecha_compromiso WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", cancelacion, ("@i", id), ("@e", empresaId), ("@s", sucursalId));
         var avisada = fila with { VencidaAvisadaPara = fila.FechaCompromiso };
-        _ = await eventos.PublicarAsync(
-            new EventoNuevo(empresaId, sucursalId, EventosDeCrm.TareaVencida, RegistroDeCrm.VersionDeEvento, RegistroDeCrm.Cuerpo(avisada, null), reloj.Ahora), cancelacion);
+        await registro.EventoAsync(empresaId, sucursalId, EventosDeCrm.TareaVencida, avisada, null, cancelacion);
         await PublicarAvisoAsync(Recordatorio.TareaVencida, id, fila.ResponsableId, fila.FechaCompromiso, empresaId, sucursalId, cancelacion);
         return true;
     }
@@ -266,7 +265,7 @@ public sealed partial class RevisarTareasDeCrm(
             operacion, "crm_tarea", id, "alta", null,
             EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["terceroId"] = terceroId, ["responsableId"] = responsable, ["fechaCompromiso"] = vigente.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), ["estado"] = "abierta", ["origen"] = "automatica" }),
             null, null, null, cancelacion, empresaId, sucursalId, ahora);
-        _ = await eventos.PublicarAsync(new EventoNuevo(empresaId, sucursalId, EventosDeCrm.TareaCreada, RegistroDeCrm.VersionDeEvento, RegistroDeCrm.Cuerpo(fila, null), reloj.Ahora), cancelacion);
+        await registro.EventoAsync(empresaId, sucursalId, EventosDeCrm.TareaCreada, fila, null, cancelacion);
         return true;
     }
 
@@ -334,8 +333,7 @@ public sealed partial class RevisarTareasDeCrm(
         await EscritorDeBitacora.EscribirAsync(
             operacion, "crm_tarea", id, "cierre", EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = "abierta", ["version"] = fila.Version }),
             EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = "cerrada", ["version"] = cerrada.Version }), null, null, null, cancelacion, empresaId, sucursalId, ahora);
-        _ = await eventos.PublicarAsync(
-            new EventoNuevo(empresaId, sucursalId, EventosDeCrm.TareaCerrada, RegistroDeCrm.VersionDeEvento, RegistroDeCrm.Cuerpo(cerrada, fila.Version), reloj.Ahora), cancelacion);
+        await registro.EventoAsync(empresaId, sucursalId, EventosDeCrm.TareaCerrada, cerrada, fila.Version, cancelacion);
         return true;
     }
 }
