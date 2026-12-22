@@ -35,6 +35,45 @@ async function guardarEvidenciaDelFoco(p, F) {
     dialogo: !!document.querySelector('app-cobro-dialogo'),
     pendientes: !!document.querySelector('app-pendientes'),
   }));
+  // Diagnóstico ampliado: el filtro y los primeros 5 botones, y si el filtro acepta el foco.
+  e.controles = await p.evaluate(() => {
+    const ficha = (el) => {
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      let oculto = null;
+      for (let a = el; a; a = a.parentElement)
+        if (a.hasAttribute('inert') || a.getAttribute('aria-hidden') === 'true') {
+          oculto =
+            a.tagName.toLowerCase() + (a.hasAttribute('inert') ? '[inert]' : '[aria-hidden]');
+          break;
+        }
+      return {
+        html: el.outerHTML.slice(0, 200),
+        disabled: el.disabled ?? null,
+        tabIndex: el.tabIndex,
+        display: cs.display,
+        visibility: cs.visibility,
+        ancestroInertOOculto: oculto,
+      };
+    };
+    const filtro =
+      document.querySelector('input[aria-label="Folio o cliente"]') ??
+      [...document.querySelectorAll('label')].find((l) => l.textContent.includes('Folio o cliente'))
+        ?.control ??
+      null;
+    const antes = document.activeElement?.tagName;
+    filtro?.focus();
+    return {
+      filtro: ficha(filtro),
+      focoAlFiltro: {
+        existe: !!filtro,
+        antes,
+        despues: document.activeElement?.tagName,
+        esElFiltro: document.activeElement === filtro,
+      },
+      botones: [...document.querySelectorAll('button')].slice(0, 5).map(ficha),
+    };
+  });
   try {
     mkdirSync('/fotos', { recursive: true });
     await p.screenshot({ path: '/fotos/fallo-foco.png' });
@@ -48,6 +87,7 @@ async function guardarEvidenciaDelFoco(p, F) {
       'fallo-foco: ' + F.foco + ' en ' + e.href,
       'activo: ' + e.activo.slice(0, 160),
       `DOM al final: dialogo=${e.dialogo} pendientes=${e.pendientes} (t=${e.ahora})`,
+      'filtro.focus(): ' + l(e.controles.focoAlFiltro),
       ...e.dom.slice(-3).map((d) => 'dom ' + l(d)),
       ...e.focos.slice(-4).map((d) => 'foco ' + l(d)),
     ]
