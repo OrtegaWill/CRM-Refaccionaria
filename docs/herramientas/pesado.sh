@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Límite global de trabajo pesado local (IT-758): como máximo PLATAFORMA_PESADO (2) ejecuciones a la vez en esta máquina.
 # Uso: pesado.sh <comando…>   p. ej. pesado.sh dotnet build X.sln -c Release -warnaserror
-# Espera turno con mensaje. En comandos de Angular (ng test/build/lint, vitest, eslint) agrega --max-workers=2 si no lo traen.
+# Espera turno con mensaje. Solo vitest recibe --max-workers=2 (ng test, ng build y eslint lo rechazan: ahí vale VITEST_MAX_WORKERS de entorno.sh).
 # No sustituye a probar.sh (que ya tiene sus filas) ni a compilar.lock; es el techo común. Compatible con bash 3.2.
 set -u; . "$(dirname "$0")/entorno.sh"
 [ $# -gt 0 ] || { echo "Uso: pesado.sh <comando…>" >&2; exit 2; }
@@ -9,7 +9,7 @@ cupos=${PLATAFORMA_PESADO:-2}; espera=${PLATAFORMA_PESADO_ESPERA:-1800}
 cmd=("$@"); texto="$*"
 case "$texto" in
   *--max-workers*) ;;
-  ng\ test*|ng\ build*|ng\ lint*|npx\ ng\ *|npx\ vitest*|vitest*|npx\ eslint*|eslint*) cmd+=("--max-workers=${VITEST_MAX_WORKERS:-2}") ;;
+  npx\ vitest*|vitest*) cmd+=("--max-workers=${VITEST_MAX_WORKERS:-2}") ;;
 esac
 ini=$(date +%s); avisado=0
 while :; do
