@@ -185,6 +185,27 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     area.remove();
   });
 
+  it('CP-POS-55 (IT-776e): omite candidatos ocultos, inert o aria-hidden y enfoca el filtro «Folio o cliente»', async () => {
+    const m = await montar();
+    document.body.appendChild(m.el);
+    boton(m.el, 'Cobrar A-000777')?.focus();
+    await abrirCobro(m);
+    const antes = document.createElement('div');
+    antes.innerHTML =
+      '<input aria-label="oculto" style="display:none"><div inert><button>inerte</button></div>' +
+      '<div aria-hidden="true"><button>velado</button></div><button tabindex="-1">sin tab</button>' +
+      '<button style="visibility:hidden">invisible</button>';
+    m.el.insertBefore(antes, m.el.firstChild);
+    // El botón que abrió el cobro sigue en la fila, pero inerte mientras sale el diálogo.
+    boton(m.el, 'Cobrar A-000777')?.parentElement?.setAttribute('inert', '');
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await new Promise((r) => setTimeout(r, 450));
+    const a = document.activeElement as HTMLInputElement;
+    expect(a.closest('[inert], [aria-hidden="true"]')).toBeNull();
+    expect(a.labels?.[0]?.textContent).toContain('Folio o cliente');
+  });
+
   it('cobra en partes: POST /pos/cobros con el documento y los pagos; un cobro menor al saldo es válido', async () => {
     const m = await montar();
     await abrirCobro(m);
