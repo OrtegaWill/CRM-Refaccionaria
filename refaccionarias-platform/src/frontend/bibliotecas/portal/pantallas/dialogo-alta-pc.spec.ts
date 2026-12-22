@@ -327,4 +327,25 @@ describe('Portal: alta de PC y diálogo del código (IT-697; SPEC-SYN-003 §6 y 
     await m.enviar();
     expect(m.ctl.expectOne(ALTA).request.headers.get('Idempotency-Key')).toBe(clave);
   });
+
+  it('M8 (IT-697): Escape deja la señal del código en null y el código no vuelve al reabrir (mutación 8)', async () => {
+    const m = await montar();
+    await m.abrir('alDia');
+    m.llenar('Caja tres', 'caja');
+    await m.enviar();
+    m.ctl
+      .expectOne({ method: 'POST', url: ALTA })
+      .flush(emitido(), { status: 202, statusText: 'Accepted' });
+    await m.listo();
+    m.ctl.expectOne(ESTADO).flush({ elementos: [{ sucursalId: 'suc-1', estado: 'alDia' }] });
+    await m.listo();
+    const codigo = m.alta()['dialogoCodigo']();
+    expect(codigo['vista']()).not.toBeNull();
+    await m.tecla('[data-dialogo-codigo]', 'Escape');
+    expect(codigo['vista']()).toBeNull();
+    expect(m.q('[data-codigo]')).toBeNull();
+    await m.abrir('alDia');
+    expect(codigo['vista']()).toBeNull();
+    expect(m.raiz().textContent).not.toContain(CODIGO);
+  });
 });

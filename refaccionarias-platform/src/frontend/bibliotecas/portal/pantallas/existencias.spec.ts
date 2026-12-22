@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { formatearFechaHora } from '@nucleo/formato/formato';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { interceptorDelPortal } from '../portal.interceptor';
 import { rutasDelPortal } from '../portal.rutas';
@@ -229,5 +230,246 @@ describe('Portal: pantalla de existencia en red (IT-744; SPEC-SYN-003 §6 y §7.
     await m.listo();
     expect(m.q<HTMLInputElement>('#ex-q')!.value).toBe('');
     expect(m.raiz().querySelector('[data-concepto]')).toBeNull();
+  });
+});
+
+/** IT-767: frescura de cada sucursal (SPEC-SYN-003 §6 y §7.5; contrato de IT-761). Literales propios (L4). */
+describe('Portal: frescura de las sucursales en existencia en red (IT-767; SPEC-SYN-003 §6 y §7.5)', () => {
+  const textosDeFrescura = (m: Awaited<ReturnType<typeof abrir>>) =>
+    Array.from(m.raiz().querySelectorAll<HTMLElement>('[data-frescura] li')).map((li) =>
+      li.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+
+  it('IT767_1: una lista por sucursal; «Al día» y «Atrasada» con su fecha; solo el encabezado atrasado lleva su línea', async () => {
+    const m = await abrir();
+    await m.escribir('ba');
+    await m.buscar();
+    m.ctl
+      .expectOne((p) => p.url.startsWith(EXI) && p.url.includes('q=ba'))
+      .flush({
+        ...pagina([
+          concepto('c-1', [
+            {
+              sucursalId: 's-1',
+              nombre: 'Norte',
+              disponible: 5,
+              hayExistencia: true,
+              actualizadoEn: '2026-12-21T10:00:00Z',
+            },
+            {
+              sucursalId: 's-2',
+              nombre: 'Sur',
+              disponible: 3,
+              hayExistencia: true,
+              actualizadoEn: '2026-12-20T08:30:00Z',
+            },
+          ]),
+        ]),
+        frescura: [
+          {
+            sucursalId: 's-1',
+            aplicadoHasta: 120,
+            ultimaConexion: '2026-12-21T10:00:00Z',
+            estado: 'alDia',
+          },
+          {
+            sucursalId: 's-2',
+            aplicadoHasta: 100,
+            ultimaConexion: '2026-12-20T08:30:00Z',
+            estado: 'atrasada',
+          },
+        ],
+      });
+    await m.listo();
+    const textos = textosDeFrescura(m);
+    expect(textos.length).toBe(2);
+    expect(textos[0]).toContain('Al día');
+    expect(textos[1]).toContain('Atrasada');
+    expect(textos[1]).toContain(formatearFechaHora('2026-12-20T08:30:00Z'));
+    const marcas = Array.from(m.raiz().querySelectorAll<HTMLElement>('thead th small'));
+    expect(marcas.map((s) => s.textContent!.trim())).toEqual(['Atrasada']);
+    expect(marcas[0].closest('th')!.textContent).toContain('Sur');
+  });
+
+  it('IT767_2: una sucursal sinEnlace con fechas nulas dice «Sin enlazar» y «Sin conexión registrada»; su celda dice «Sin dato», nunca cero', async () => {
+    const m = await abrir();
+    await m.escribir('ba');
+    await m.buscar();
+    m.ctl
+      .expectOne((p) => p.url.startsWith(EXI) && p.url.includes('q=ba'))
+      .flush({
+        ...pagina([
+          concepto('c-1', [
+            {
+              sucursalId: 's-3',
+              nombre: 'Oriente',
+              disponible: null,
+              hayExistencia: null,
+              actualizadoEn: '2026-12-21T09:00:00Z',
+            },
+          ]),
+        ]),
+        frescura: [
+          {
+            sucursalId: 's-3',
+            aplicadoHasta: null,
+            ultimaConexion: null,
+            estado: 'sinEnlace',
+          },
+        ],
+      });
+    await m.listo();
+    const textos = textosDeFrescura(m);
+    expect(textos.length).toBe(1);
+    expect(textos[0]).toContain('Sin enlazar');
+    expect(textos[0]).toContain('Sin conexión registrada');
+    const celda = m.raiz().querySelector<HTMLElement>('[data-celda][data-sucursal="s-3"]');
+    expect(celda!.textContent).toContain('Sin dato');
+    expect(celda!.textContent!.trim().startsWith('0')).toBe(false);
+  });
+
+  it('IT767_3: un estado desconocido se muestra tal cual', async () => {
+    const m = await abrir();
+    await m.escribir('ba');
+    await m.buscar();
+    m.ctl
+      .expectOne((p) => p.url.startsWith(EXI) && p.url.includes('q=ba'))
+      .flush({
+        ...pagina([]),
+        frescura: [
+          { sucursalId: 's-4', aplicadoHasta: 5, ultimaConexion: null, estado: 'estadoNuevo' },
+        ],
+      });
+    await m.listo();
+    expect(textosDeFrescura(m)[0]).toContain('estadoNuevo');
+  });
+
+  it('IT767_4: sin frescura, o con lista vacía, no hay lista ni la palabra «undefined»', async () => {
+    const m = await abrir();
+    await m.escribir('ba');
+    await m.buscar();
+    m.ctl
+      .expectOne((p) => p.url.startsWith(EXI) && p.url.includes('q=ba'))
+      .flush(
+        pagina([
+          concepto('c-1', [
+            {
+              sucursalId: 's-1',
+              nombre: 'Norte',
+              disponible: 1,
+              hayExistencia: true,
+              actualizadoEn: '2026-12-21T10:00:00Z',
+            },
+          ]),
+        ]),
+      );
+    await m.listo();
+    expect(m.raiz().querySelector('[data-frescura]')).toBeNull();
+    expect(m.raiz().textContent).not.toContain('undefined');
+    expect(m.raiz().querySelector('thead th small')).toBeNull();
+  });
+
+  it('IT767_5: en la página siguiente la lista muestra solo la frescura nueva, no la acumulada', async () => {
+    const m = await abrir();
+    await m.escribir('ba');
+    await m.buscar();
+    m.ctl
+      .expectOne((p) => p.url.startsWith(EXI) && p.url.includes('q=ba'))
+      .flush({
+        ...pagina(
+          [
+            concepto('c-1', [
+              {
+                sucursalId: 's-1',
+                nombre: 'Norte',
+                disponible: 1,
+                hayExistencia: true,
+                actualizadoEn: '2026-12-21T10:00:00Z',
+              },
+            ]),
+          ],
+          120,
+        ),
+        frescura: [
+          {
+            sucursalId: 's-1',
+            aplicadoHasta: 120,
+            ultimaConexion: '2026-12-21T10:00:00Z',
+            estado: 'alDia',
+          },
+        ],
+      });
+    await m.listo();
+    expect(textosDeFrescura(m).length).toBe(1);
+    m.q<HTMLElement>('[data-siguiente]')!.click();
+    await m.listo();
+    m.ctl
+      .expectOne(
+        (p) => p.url.startsWith(EXI) && p.url.includes('q=ba') && p.url.includes('pagina=2'),
+      )
+      .flush({
+        ...pagina(
+          [
+            concepto('c-2', [
+              {
+                sucursalId: 's-2',
+                nombre: 'Sur',
+                disponible: 2,
+                hayExistencia: true,
+                actualizadoEn: '2026-12-20T08:30:00Z',
+              },
+            ]),
+          ],
+          120,
+        ),
+        pagina: 2,
+        frescura: [
+          {
+            sucursalId: 's-2',
+            aplicadoHasta: 100,
+            ultimaConexion: '2026-12-20T08:30:00Z',
+            estado: 'atrasada',
+          },
+        ],
+      });
+    await m.listo();
+    const textos = textosDeFrescura(m);
+    expect(textos.length).toBe(1);
+    expect(textos[0]).toContain('Atrasada');
+    expect(textos[0]).not.toContain('Al día');
+  });
+
+  it('IT767_6: axe sin violaciones con la lista visible, y la lista tiene nombre accesible', async () => {
+    const m = await abrir();
+    await m.escribir('ba');
+    await m.buscar();
+    m.ctl
+      .expectOne((p) => p.url.startsWith(EXI) && p.url.includes('q=ba'))
+      .flush({
+        ...pagina([
+          concepto('c-1', [
+            {
+              sucursalId: 's-1',
+              nombre: 'Norte',
+              disponible: 1,
+              hayExistencia: true,
+              actualizadoEn: '2026-12-21T10:00:00Z',
+            },
+          ]),
+        ]),
+        frescura: [
+          {
+            sucursalId: 's-1',
+            aplicadoHasta: 120,
+            ultimaConexion: '2026-12-21T10:00:00Z',
+            estado: 'alDia',
+          },
+        ],
+      });
+    await m.listo();
+    expect(m.q('ul[data-frescura]')!.getAttribute('aria-label')).toBe(
+      'Qué tan al día están los datos',
+    );
+    expect(await violacionesAxe(m.raiz())).toEqual([]);
   });
 });

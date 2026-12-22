@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { HistorialPc } from './historial-pc';
+import { EventoDeHistorial, textoDeEvento } from '../historial-pc.tipos';
 
 const URL = '/api/v1/portal/pcs/';
 const ev = (id: string, mas: object = {}) => ({
@@ -149,5 +150,58 @@ describe('Portal: historial de PC (IT-698; SPEC-SYN-003 §6 F3)', () => {
     await m.listo();
     expect(m.raiz().querySelector('[data-historial]')).toBeNull();
     expect(document.activeElement?.id).toBe('fila');
+  });
+});
+
+// IT-769 (SPEC-SYN-003 §6; lista cerrada de órdenes SPEC-SYN-002 §10): textos de tipos y estados del servidor.
+// Bloque aparte: son funciones puras, sin TestBed ni el verify() del bloque de pantalla.
+describe('Portal: textos de orden del historial de PC (IT-769)', () => {
+  it('IT-769 prueba 1: orden renombrarPc rechazada dice «Renombrar PC» y «rechazada»', () => {
+    const texto = textoDeEvento({
+      ...ev('o1'),
+      clase: 'orden',
+      resultado: 'rechazada',
+      tipoDeOrden: 'renombrarPc',
+      usuarioId: null,
+    } as EventoDeHistorial);
+    expect(texto).toBe('Orden Renombrar PC: rechazada');
+  });
+
+  it('IT-769 prueba 2: altaPc ejecutada y reasignarPc cancelada muestran sus textos', () => {
+    const alta = textoDeEvento({
+      ...ev('o2'),
+      clase: 'orden',
+      resultado: 'ejecutada',
+      tipoDeOrden: 'altaPc',
+      usuarioId: null,
+    } as EventoDeHistorial);
+    const reasignar = textoDeEvento({
+      ...ev('o3'),
+      clase: 'orden',
+      resultado: 'cancelada',
+      tipoDeOrden: 'reasignarPc',
+      usuarioId: null,
+    } as EventoDeHistorial);
+    expect(alta).toBe('Orden Alta de PC: ejecutada');
+    expect(reasignar).toBe('Orden Reasignar PC: cancelada');
+  });
+
+  it('IT-769 prueba 3: estado fallida (ya no existe) y tipo desconocido se muestran tal cual', () => {
+    const fallida = textoDeEvento({
+      ...ev('o4'),
+      clase: 'orden',
+      resultado: 'fallida',
+      tipoDeOrden: 'suspenderPc',
+      usuarioId: null,
+    } as EventoDeHistorial);
+    const desconocido = textoDeEvento({
+      ...ev('o5'),
+      clase: 'orden',
+      resultado: 'pendiente',
+      tipoDeOrden: 'tipoNuevo',
+      usuarioId: null,
+    } as EventoDeHistorial);
+    expect(fallida).toBe('Orden Suspender PC: fallida');
+    expect(desconocido).toBe('Orden tipoNuevo: pendiente');
   });
 });

@@ -396,4 +396,22 @@ describe('Portal: versiones (IT-706; IT-688)', () => {
     expect(m.q('[data-version]')!.textContent).toContain('Versión 1');
     expect(m.q('[data-solo-resumen]')).not.toBeNull();
   });
+
+  it('sin conexión (estado 0, IT-707): la alerta dice el mensaje de red, no «Todavía no hay versiones»; «Actualizar» vuelve a pedir (mutación 9)', async () => {
+    const SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
+    const m = await montar();
+    m.ctl.expectOne(`${P}/empresas`).flush({ elementos: [] });
+    m.lista().error(new ProgressEvent('error'), { status: 0, statusText: '' });
+    m.dif().error(new ProgressEvent('error'), { status: 0, statusText: '' });
+    await m.listo();
+    expect(m.q('ui-estado-vacio[role="alert"]')?.textContent).toContain(SIN_RED);
+    expect(m.raiz().textContent).not.toContain('Todavía no hay versiones publicadas');
+    expect(m.q('[data-aviso-diferencias]')!.textContent).toContain(SIN_RED);
+    await m.pulsar('[data-actualizar]');
+    m.lista().flush(pagina([version(7)]));
+    m.dif().flush(diferencias());
+    await m.listo();
+    expect(m.q('[data-version]')).not.toBeNull();
+    expect(m.raiz().textContent).not.toContain(SIN_RED);
+  });
 });

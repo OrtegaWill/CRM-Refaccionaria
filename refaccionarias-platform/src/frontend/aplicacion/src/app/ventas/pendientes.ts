@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   TemplateRef,
   computed,
   effect,
@@ -129,6 +130,7 @@ const DESCARTADA = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Pendientes {
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(PosServicio);
   private readonly ventas = inject(VentasServicio);
   private readonly sesion = inject(SesionServicio);
@@ -318,6 +320,7 @@ export class Pendientes {
     this.cobrado.set(null);
     this.controlador.nuevaVenta();
     const vigencia = this.vigencia;
+    const abridor = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: d.saldoPorPagar,
@@ -357,7 +360,31 @@ export class Pendientes {
       if (fase === 'registrado' || fase === 'captura') this.enviado.set(null);
       this.dialogoAbierto.set(false);
       this.lista()?.recargar();
+      this.devolverFoco(abridor, d.folio);
     });
+  }
+
+  /**
+   * CP-POS-55: al recargar la lista las filas se vuelven a pintar y el control que abrió el cobro puede ya no existir;
+   * el foco no se pierde en `body`: vuelve a ese control, o al «Cobrar» del mismo documento, o al primer botón útil.
+   */
+  private devolverFoco(abridor: HTMLElement | null, folio: string): void {
+    const poner = () => {
+      const raiz = this.anfitrion.nativeElement;
+      if (document.activeElement && document.activeElement !== document.body) return;
+      // Cobrado el documento, su fila ya no existe y la lista puede quedar vacía: el filtro siempre está.
+      const destino =
+        (abridor?.isConnected && !(abridor as HTMLButtonElement).disabled ? abridor : null) ??
+        raiz.querySelector<HTMLElement>(
+          `button[aria-label="Cobrar ${CSS.escape(folio)}"]:not([disabled])`,
+        ) ??
+        raiz.querySelector<HTMLElement>('input:not([disabled])') ??
+        raiz.querySelector<HTMLElement>('button:not([disabled])');
+      destino?.focus();
+    };
+    // Dos pasadas: al cerrar, y de nuevo cuando la recarga de la lista quitó la fila que tenía el foco.
+    setTimeout(poner);
+    setTimeout(poner, 400);
   }
 
   private readonly impresos = new Set<string>();

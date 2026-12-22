@@ -2,6 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
+import { SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -93,6 +94,33 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
   it('sin permiso de cobrar lo dice y no pide nada', async () => {
     const m = await montar(['ven.venta.crear']);
     expect(m.el.textContent).toContain('No tienes permiso para cobrar');
+  });
+
+  it('CP-POS-55: al cerrar el cobro el foco no queda en body: vuelve a un control útil de la pantalla', async () => {
+    const m = await montar();
+    document.body.appendChild(m.el);
+    boton(m.el, 'Cobrar A-000777')?.focus();
+    await abrirCobro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await asentar(m.f);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(document.activeElement).not.toBe(document.body);
+    expect(m.el.contains(document.activeElement)).toBe(true);
+  });
+
+  it('CP-POS-55: cobrado el documento y con la lista vacía, el foco queda en el filtro, no en body', async () => {
+    const m = await montar();
+    document.body.appendChild(m.el);
+    boton(m.el, 'Cobrar A-000777')?.focus();
+    await abrirCobro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    (document.activeElement as HTMLElement | null)?.blur();
+    m.ctl.expectOne(URL).flush(pagina([]));
+    await asentar(m.f);
+    await new Promise((r) => setTimeout(r, 450));
+    expect(m.el.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.tagName).toBe('INPUT');
   });
 
   it('cobra en partes: POST /pos/cobros con el documento y los pagos; un cobro menor al saldo es válido', async () => {
