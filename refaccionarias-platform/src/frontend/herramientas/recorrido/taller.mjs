@@ -244,14 +244,11 @@ export async function comprobar({ c, s, v, extra }) {
   );
 
   // 5. Asignar y solicitar y entregar 2 × R al técnico (salida por consumo contra la reserva).
+  // Al entregar la unidad las asignaciones se cierran: se comprueba que hubo dos (diagnóstico y responsable).
   igual(
-    'Asignación: responsable y bahía vigentes',
-    Number(
-      sql(
-        `SELECT COUNT(*) FROM tal_asignacion WHERE orden_id = ${idSql} AND hasta IS NULL`,
-      )[0]?.[0],
-    ) >= 1,
-    true,
+    'Base: asignaciones registradas (diagnóstico y responsable)',
+    Number(sql(`SELECT COUNT(*) FROM tal_asignacion WHERE orden_id = ${idSql}`)[0]?.[0]),
+    2,
   );
   const ent = paso('5 entrega de la pieza');
   igual('Entrega de la pieza: existencia de R (5 − 2)', ent.existencia, R.existencia - R.pide);
@@ -281,10 +278,16 @@ export async function comprobar({ c, s, v, extra }) {
     term.estado !== dev.estado,
     `${dev.estado} -> ${term.estado}`,
   );
-  comprueba(
-    'Calidad «Pasa» cambió el estado',
-    cal.estado !== term.estado,
-    `${term.estado} -> ${cal.estado}`,
+  // «Pasa» no cambia el estado (sigue en control de calidad hasta el cierre): lo que lo prueba es el control guardado.
+  igual('Calidad: el estado no cambia al pasar', cal.estado, term.estado);
+  igual(
+    'Base: un control de calidad con resultado «pasa»',
+    Number(
+      sql(
+        `SELECT COUNT(*) FROM tal_control_calidad WHERE orden_id = ${idSql} AND resultado = 'pasa'`,
+      )[0]?.[0],
+    ),
+    1,
   );
 
   // 8. Cierre técnico: un solo documento comercial con origen en la orden; el inventario sigue igual.
