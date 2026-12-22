@@ -25,6 +25,10 @@
   background: var(--surface-2);
 }
 
+.tabla-resultados tbody tr {
+  scroll-margin-top: var(--control-md);
+}
+
 .tabla-resultados tr.marcada {
   background: var(--seleccion);
   box-shadow: var(--sombra-marca);

@@ -1730,6 +1730,20 @@ export class VentaMostrador {
     const destino =
       i === null ? (abajo ? 0 : n - 1) : abajo ? Math.min(i + 1, n - 1) : Math.max(i - 1, 0);
     this.marcada.set(this.resultados()[destino].conceptoId);
+    // La tabla tiene su propio desplazamiento: la fila marcada se mantiene a la vista.
+    this.verFilaMarcada();
+  }
+
+  private verFilaMarcada(): void {
+    const id = this.marcada();
+    if (id === null) return;
+    afterNextRender(
+      () => {
+        const fila = this.documento.querySelector(`[data-resultado="${CSS.escape(id)}"]`);
+        fila?.scrollIntoView?.({ block: 'nearest' });
+      },
+      { injector: this.inyector },
+    );
   }
 
   private mostrarResultados(r: Awaited<ReturnType<typeof this.buscador.buscar>>, q: string): void {
