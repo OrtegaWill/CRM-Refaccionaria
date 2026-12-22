@@ -132,7 +132,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     CampanaDeAvisos,
   ],
   templateUrl: './cascaron.html',
-  styleUrl: './cascaron.css',
+  styleUrls: ['./cascaron.css', './cascaron-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Cascaron {
