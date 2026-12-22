@@ -170,7 +170,7 @@ type Envio = EnvioCongelado<null, ResultadoApi<ResultadoDeFacturar>>;
                           }
                         }
                         @if (marcas()[d.id]; as m) {
-                          <span class="error" data-marca>{{ m.texto }}</span>
+                          <span class="error" role="status" data-marca>{{ m.texto }}</span>
                         }
                       </td>
                     </tr>
