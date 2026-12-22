@@ -223,3 +223,11 @@ Pendiente de ficha: ticket o comprobante comercial con la unidad (programador-2)
 | 1 | IT-761 portal: `frescura` en `GET /portal/existencias` (contrato nuevo de CORE implementado por SYN; compleja; Sonnet; revisor Sonnet; M1–M4) | servidor INV/SYN/CORE | pesado (integración en GitHub) | IT-741 (fusionada) | **lanzable** |
 | 2 | IT-760 FIS: pruebas de escape XML (`& < " '`) y de transición de la descripción con unidad (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M3) | pruebas servidor | GitHub | IT-750 (fusionada) | **lanzable** |
 | 3 | IT-762 SYN: pruebas de borde del alta de PC por orden (`codigo_repetido`, `transicion_invalida`, sucursal inexistente) (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M3) | pruebas servidor | GitHub | — | **lanzable** |
+
+**Fichas escritas el 2026-12-21 (planificador de pantallas; disjuntas entre sí y con PR 591/595/596/597/598, IT-753 e IT-763 a IT-766).** Cotejo: los menores de pantalla de taller y ventas de esta cola (calidad, PDF de entrega, garantías >100, 409 de rechazar, sin conexión en taller) ya están en `main`; la selección persistente está completa (A, B; E decidido sin ficha) y el doble clic de IT-748 cubre los grids con «Agregar»; kárdex e historial de costos siguen el día del equipo por DEC-218 (sin ficha).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-768 guarda de accesibilidad en toda la aplicación y el portal; corrige estados de cuenta (impresión), factura consolidada y segmento (simple; Haiku; M1–M4) | pantallas + `herramientas/` | ligero | — | **lanzable** |
+| 2 | IT-769 historial de PC: tipos (`altaPc`, `renombrarPc`, `reasignarPc`) y estados (`rechazada`; fuera `entregada`/`fallida`) como el servidor (simple; Haiku; M1–M2) | pantallas portal | ligero | — | **lanzable** |
+| 3 | IT-770 portal: pruebas del código de alta (M1 y M8 de IT-697) y sin conexión en Versiones (simple, solo pruebas; Haiku) | pruebas portal | ligero | — | **lanzable** |
+| 4 | IT-767 existencia en red muestra `frescura` por sucursal (simple; Haiku; M1–M4) | pantallas portal | ligero | contrato de IT-761 (fijo); **se fusiona después de PR 598** | **lanzable** |
