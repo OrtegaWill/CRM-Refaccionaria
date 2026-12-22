@@ -1713,3 +1713,11 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - IT-772 (PR 609): el recorrido solo falla en CP-POS-55 por el foco en `body` al cerrar el cobro (defecto de producto). Ficha IT-776 lanzada (programador-2). Tras fusionarla, actualizar la rama de 609 y relanzar `recorridos.yml`.
 - PR 604 y 608: `instalador-central` falló por el flake del puerto 443 (sus ramas no traían el arreglo); repetidas.
 - Carga 3.9, swap 6.3/7.2 GB, cola de GitHub 0. Abiertos: 606, 607, 608, 609.
+
+## 2026-12-22 11:30 — control horario
+- Fusionados desde las 03:30 (verificado MERGED): PR 608 (IT-775), 607 (IT-774), 610/611/617 (IT-776/b/c), 613 (IT-778), 614 (IT-779), 615 (IT-764b, M1–M5 muertas), 606 (IT-773), 618 (IT-782), 620 (IT-776d).
+- Con revisor PASA y CI en curso: PR 612 (IT-771, recorrido de taller verde en GitHub; tapados de tableta relajados también por DEC-255), 624 (IT-789), 625 (IT-790), 626 (IT-776e, reservas menores: cancelar timers al destruir y diagnóstico al agotar 2 s).
+- PR 609 (IT-772) sigue rojo en CP-POS-55: la evidencia real muestra foco en body sin focusin tras quitar el diálogo; el PR 626 es el nuevo intento y el guion ya guarda el diagnóstico ampliado (fallo-foco.txt).
+- IT-777 (PR 616): corrida de 30 min cancelada en Inventarios y Sync.Central; relanzada por clase (51118431567). M1–M4 pendientes. IT-763 (PR 621): fallan pruebas de conteos del GeneradorDemo por el cambio; el agente las ajusta.
+- Nuevo: docs/herramientas/encargo-vps-desarrollo.md (Claude Code en el VPS, IT-780) y con-mysql-pruebas.sh. Carga: pico de 38 por seis agentes con worktrees fríos; lección: escalonar lanzamientos de dos en dos. Hoy 4–12.
+- Pendientes de Ortega (sin cambio): DEC-255 vs taller en tableta, PI-INV-04 T7, enmienda de §8 para 4 FK.
