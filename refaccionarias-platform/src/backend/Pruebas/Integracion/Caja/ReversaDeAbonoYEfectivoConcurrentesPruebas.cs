@@ -1,4 +1,5 @@
 using System.Net;
+using MySqlConnector;
 using Plataforma.Caja.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
@@ -23,7 +24,7 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
 
     private static readonly string[] PermisosDeAbonador = [.. EscenarioCaja.PermisosDeSupervisor, PermisosDeCaja.CobroRegistrar, PermisosDeFinanzas.AbonoRegistrar];
 
-    private sealed record Contexto(MarcoDeCobro M, string Fin, string Supervisor, string Abonador, string Cliente, string Motivo, string Turno);
+    private sealed record Contexto(MarcoDeCobro M, string Fin, string Supervisor, string Abonador, string Cliente, string Motivo, string Turno, string Abonador2, string Turno2);
 
     /// <summary>Cliente con línea de 1,000 y una venta a crédito de 500; un abonador con turno (fondo 100) y un supervisor que autoriza la reversa.</summary>
     private static async Task<Contexto> PrepararAsync(MySqlDesechable mysql, string migraciones)
@@ -37,13 +38,15 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
         var cliente = await e.ClienteAsync(fin, "Transportes Ficticios del Valle");
         await e.LineaOkAsync(fin, cliente, 1000m, 30);
         var turno = await m.TurnoAbiertoAsync(abonador, m.Caja1, 100m);
+        var abonador2 = await e.ConPermisosAsync("abonador2", PermisosDeAbonador);
+        var turno2 = await m.TurnoAbiertoAsync(abonador2, m.Caja2, 1000m);
         var motivo = await e.MotivoDeReversaAsync(fin);
         var venta = await e.ConClaveAsync(
             HttpMethod.Post, "/api/v1/pos/ventas", abonador,
             new { documentoId = EscenarioVentas.NuevoId(), clienteId = cliente, lineas = new[] { new { lineaId = Guid.CreateVersion7(), conceptoId = m.Producto, cantidad = 5m } }, totalEsperado = 500m, aCredito = true },
             "cred-" + Guid.NewGuid());
         Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
-        return new Contexto(m, fin, supervisor, abonador, cliente, motivo, turno);
+        return new Contexto(m, fin, supervisor, abonador, cliente, motivo, turno, abonador2, turno2);
     }
 
     /// <summary>Un abono por caja: efectivo y, si se pide, tarjeta.</summary>
@@ -95,13 +98,13 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             version = a.Version,
         };
 
-    private static Task<RespuestaHttp> RevertirAsync(Contexto c, object cuerpo, string? clave = null) =>
-        c.M.E.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", c.Abonador, cuerpo, clave ?? "rev-" + Guid.NewGuid());
+    private static Task<RespuestaHttp> RevertirAsync(Contexto c, object cuerpo, string? clave = null, string? token = null) =>
+        c.M.E.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", token ?? c.Abonador, cuerpo, clave ?? "rev-" + Guid.NewGuid());
 
     /// <summary>Pide la autorización de la reversa (428) sin aprobarla. Una aprobada se aplica sola a la siguiente petición igual, así que se piden todas antes de aprobar ninguna.</summary>
-    private static async Task<string> PedirAsync(Contexto c, Abono a, Guid operacion)
+    private static async Task<string> PedirAsync(Contexto c, Abono a, Guid operacion, string? token = null)
     {
-        var pide = await RevertirAsync(c, Reversa(c, a, operacion));
+        var pide = await RevertirAsync(c, Reversa(c, a, operacion), token: token);
         Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
         return pide.Propiedad("solicitudId")!;
     }
@@ -149,12 +152,24 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             var abono = await AbonoGrandeAsync(c);
             var op1 = Guid.CreateVersion7();
             var op2 = Guid.CreateVersion7();
+            // En las vueltas pares reversan dos peticiones del mismo cajero (las serializa su turno); en las impares, dos cajeros con turnos distintos llegan a FIN a la vez:
+            // se sostiene el candado del cliente hasta que las dos esperan, así las dos leyeron el abono vigente y la segunda debe releerlo bajo bloqueo.
+            var dosTurnos = i % 2 == 1;
+            var quien2 = dosTurnos ? c.Abonador2 : c.Abonador;
             var a1 = await PedirAsync(c, abono, op1);
-            var a2 = await PedirAsync(c, abono, op2);
+            var a2 = await PedirAsync(c, abono, op2, quien2);
             await AprobarAsync(c, a1, a2);
             Assert.Equal(250m, await EsperadoEnEfectivoAsync(c));
 
-            var resultados = await Task.WhenAll(RevertirAsync(c, Reversa(c, abono, op1, a1)), RevertirAsync(c, Reversa(c, abono, op2, a2)));
+            RespuestaHttp[] resultados;
+            if (dosTurnos)
+            {
+                resultados = await ConElCandadoDelClienteAsync(c, () => [RevertirAsync(c, Reversa(c, abono, op1, a1)), RevertirAsync(c, Reversa(c, abono, op2, a2), token: quien2)]);
+            }
+            else
+            {
+                resultados = await Task.WhenAll(RevertirAsync(c, Reversa(c, abono, op1, a1)), RevertirAsync(c, Reversa(c, abono, op2, a2), token: quien2));
+            }
 
             SinErroresDelServidor(resultados);
             Assert.True(resultados.Count(r => r.Estado == HttpStatusCode.Created) == 1, string.Join(" | ", resultados.Select(r => r.Texto)));
@@ -166,9 +181,53 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             Assert.Equal(2L * (i + 1), await e.ContarAsync("pos_pago", "importe < 0"));
             Assert.Equal(i + 1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
             Assert.Equal(500m, await SaldoDelClienteAsync(c));
-            Assert.Equal(100m, await EsperadoEnEfectivoAsync(c));
+            var esperado1 = await EsperadoEnEfectivoAsync(c);
+            var esperado2 = (await e.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno2}", c.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
+            Assert.True(esperado1 >= 0m && esperado2 >= 0m, $"{esperado1} {esperado2}");
+            Assert.Equal(1100m, esperado1 + esperado2);
+            if (!dosTurnos)
+            {
+                Assert.Equal(100m, esperado1);
+            }
+
             await EscenarioFinanzas.AssertSaldosIgualesALosMovimientosAsync(e);
         }
+    }
+
+    /// <summary>Sostiene el candado del cliente en FIN, lanza las peticiones, espera a que todas estén bloqueadas en él y lo suelta.</summary>
+    private static async Task<RespuestaHttp[]> ConElCandadoDelClienteAsync(Contexto c, Func<Task<RespuestaHttp>[]> peticiones)
+    {
+        var e = c.M.E;
+        Task<RespuestaHttp[]> todas;
+        await using (var conexion = new MySqlConnection(e.Cadena))
+        {
+            await conexion.OpenAsync();
+            await using var transaccion = await conexion.BeginTransactionAsync();
+            await using (var orden = new MySqlCommand("SELECT 1 FROM fin_cliente_candado FOR UPDATE", conexion, transaccion))
+            {
+                _ = await orden.ExecuteScalarAsync();
+            }
+
+            var lanzadas = peticiones();
+            todas = Task.WhenAll(lanzadas);
+            var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
+            var esperando = 0L;
+            for (var vuelta = 0; vuelta < 300 && esperando < lanzadas.Length; vuelta++)
+            {
+                esperando = await e.ConsultarEscalarAsync<long>(
+                    "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
+                    + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'");
+                if (esperando < lanzadas.Length)
+                {
+                    await Task.Delay(100);
+                }
+            }
+
+            Assert.True(esperando >= lanzadas.Length, $"Solo {esperando} peticiones esperaban el candado del cliente.");
+            await transaccion.CommitAsync();
+        }
+
+        return await todas.WaitAsync(TimeSpan.FromSeconds(90));
     }
 
     [Fact(Timeout = Limite)]
