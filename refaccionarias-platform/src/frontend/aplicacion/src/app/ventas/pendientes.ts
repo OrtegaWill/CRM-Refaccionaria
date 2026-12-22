@@ -370,7 +370,11 @@ export class Pendientes {
    */
   private devolverFoco(abridor: HTMLElement | null, folio: string): void {
     const poner = (): boolean => {
-      const raiz = this.anfitrion.nativeElement;
+      // Si la pantalla se recreó o se destruyó mientras tanto (CP-POS-55), el foco se busca en el área de trabajo viva.
+      const propia = this.anfitrion.nativeElement;
+      const raiz = propia.isConnected
+        ? propia
+        : (document.getElementById('area-trabajo') ?? propia);
       // El foco ya está en la pantalla: nada que hacer. Si sigue en el diálogo que se cierra, tampoco cuenta.
       if (raiz.contains(document.activeElement)) return true;
       // Cobrado el documento, su fila ya no existe y la lista puede quedar vacía: el filtro siempre está.
