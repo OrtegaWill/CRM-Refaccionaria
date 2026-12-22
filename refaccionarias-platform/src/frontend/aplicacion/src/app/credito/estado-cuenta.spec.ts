@@ -78,6 +78,20 @@ describe('IT-280: fechas del estado de cuenta (SPEC-FIN-001 §5.1, FR-FIN-005)',
     expect(html).toContain('<td>2026-11-25</td>');
   });
 
+  it('IT-768 impreso: cada encabezado declara scope y cada tabla tiene nombre; el texto no cambia', () => {
+    const html = htmlDeEstadoDeCuenta(ESTADO as never);
+    expect(html.match(/<th\b/g)).toHaveLength(10);
+    expect(html.match(/<th scope="col"[ >]/g)).toHaveLength(10);
+    expect(html).toContain('<table aria-label="Movimientos">');
+    expect(html).toContain('<table aria-label="Documentos abiertos">');
+    for (const t of ['Fecha', 'Movimiento', 'Documento', 'Cargo', 'Abono', 'Saldo']) {
+      expect(html).toContain(`>${t}</th>`);
+    }
+    for (const t of ['Folio', 'Vence', 'Vencido']) {
+      expect(html).toContain(`>${t}</th>`);
+    }
+  });
+
   it('pantalla: el movimiento sale con el día del equipo; las fechas sin hora no se recorren', async () => {
     const ctl = configurar();
     await conSesion(ctl, permisos('fin.abono.registrar'));
