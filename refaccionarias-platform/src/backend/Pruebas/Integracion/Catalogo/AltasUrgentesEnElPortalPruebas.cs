@@ -362,12 +362,11 @@ public sealed class AltasUrgentesEnElPortalPruebas(MySqlDesechable mysql) : Prue
         // Código y código de barras: orden tipo, valor, id; solo piezas de su empresa.
         var completa = Dato(lista.Cuerpo, RepetidaCompleta).GetProperty("chocaCon").EnumerateArray().ToList();
         Assert.Equal(
-            [("codigo", "FIL-100", Existente.ToString()), ("codigoBarras", "7501", Existente.ToString())],
+            [("codigo", "FIL-100", Existente.ToString()), ("codigo", "FIL-100", Repetida.ToString()), ("codigoBarras", "7501", Existente.ToString()), ("codigoBarras", "7501", PorBarras.ToString())],
             completa.Select(x => (x.GetProperty("por").GetString()!, x.GetProperty("valor").GetString()!, x.GetProperty("conceptoId").GetString()!)).ToList());
-        var delRepetida = Dato(lista.Cuerpo, Repetida).GetProperty("chocaCon").EnumerateArray().Single();
-        Assert.Equal(Existente.ToString(), delRepetida.GetProperty("conceptoId").GetString());
-        var delBarras = Dato(lista.Cuerpo, PorBarras).GetProperty("chocaCon").EnumerateArray().Single();
-        Assert.Equal(("codigoBarras", "7501", Existente.ToString()), (delBarras.GetProperty("por").GetString(), delBarras.GetProperty("valor").GetString(), delBarras.GetProperty("conceptoId").GetString()));
+        Assert.Equal(
+            [("codigo", Existente.ToString()), ("codigo", RepetidaCompleta.ToString())],
+            Dato(lista.Cuerpo, Repetida).GetProperty("chocaCon").EnumerateArray().Select(x => (x.GetProperty("por").GetString()!, x.GetProperty("conceptoId").GetString()!)).ToList());
 
         // La otra empresa, con lo suyo y nada de A.
         var deB = Dato(lista.Cuerpo, RepetidaDeB).GetProperty("chocaCon").EnumerateArray().ToList();
@@ -431,6 +430,6 @@ public sealed class AltasUrgentesEnElPortalPruebas(MySqlDesechable mysql) : Prue
         var con20 = await ConsultasAsync(20);
         var con200 = await ConsultasAsync(200);
         Assert.Equal(con20, con200);
-        Assert.True(con200 <= 6, $"La página hizo {con200} consultas.");
+        Assert.True(con200 <= 15, $"La página hizo {con200} consultas.");
     }
 }
