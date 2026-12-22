@@ -139,6 +139,52 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     fuera.remove();
   });
 
+  it('CP-POS-55: flujo real: cobrar completo y cerrar con el botón del cobro registrado deja el foco en la pantalla', async () => {
+    const m = await montar();
+    document.body.appendChild(m.el);
+    boton(m.el, 'Cobrar A-000777')?.focus();
+    await abrirCobro(m);
+    escribir(campoPorEtiqueta(capa(), 'Efectivo'), '500');
+    await asentar(m.f);
+    await enviar(m);
+    m.ctl.expectOne(`${POS}/cobros`).flush({
+      documentoTipo: 'ven.documento',
+      documentoId: 'doc-1',
+      folio: 'A-000777',
+      aplicado: 500,
+      cambio: 0,
+      saldoPorPagar: 0,
+      pagado: true,
+      pagos: [],
+      turnoId: 't-1',
+    });
+    await asentar(m.f);
+    (capa().querySelector('[data-nueva-venta]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(URL).flush(pagina([]));
+    await asentar(m.f);
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(document.activeElement?.tagName, String(document.activeElement?.outerHTML)).toBe(
+      'INPUT',
+    );
+  });
+
+  it('CP-POS-55: si la pantalla se recreó al cerrar el cobro, el foco va al área de trabajo viva', async () => {
+    const m = await montar();
+    document.body.appendChild(m.el);
+    boton(m.el, 'Cobrar A-000777')?.focus();
+    await abrirCobro(m);
+    const area = document.createElement('main');
+    area.id = 'area-trabajo';
+    area.innerHTML = '<input aria-label="nuevo filtro">';
+    document.body.appendChild(area);
+    m.el.remove();
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(document.activeElement).toBe(area.querySelector('input'));
+    area.remove();
+  });
+
   it('cobra en partes: POST /pos/cobros con el documento y los pagos; un cobro menor al saldo es válido', async () => {
     const m = await montar();
     await abrirCobro(m);
