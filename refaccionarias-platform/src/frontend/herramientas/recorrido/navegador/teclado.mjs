@@ -158,11 +158,16 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.waitForFunction(() => document.activeElement?.hasAttribute('data-nueva-venta'));
     await p.keyboard.press('Enter');
     await p.locator('app-cobro-dialogo').waitFor({ state: 'detached' });
+    // El foco vuelve en dos pasadas (0 y 400 ms): se sondea hasta 1500 ms antes de afirmar.
+    F.focoUtil = false;
+    for (let t = 0; t < 1500 && !F.focoUtil; t += 100) {
+      F.focoUtil = await p.evaluate(() => {
+        const e = document.activeElement;
+        return !!e && e !== document.body && e.tagName !== 'HTML';
+      });
+      if (!F.focoUtil) await p.waitForTimeout(100);
+    }
     F.foco = await foco(p);
-    F.focoUtil = await p.evaluate(() => {
-      const e = document.activeElement;
-      return !!e && e !== document.body && e.tagName !== 'HTML';
-    });
     R.eventosDeRaton = await p.evaluate(() => window.__raton);
   });
 }
