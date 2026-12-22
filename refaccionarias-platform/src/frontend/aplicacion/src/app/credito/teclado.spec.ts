@@ -441,6 +441,13 @@ describe('Teclado completo en los formularios de dinero de Crédito (IT-789; dis
       expect(controles.length).toBeGreaterThan(2);
       expect(controles.every((x) => Number(x.getAttribute('tabindex') ?? 0) <= 0)).toBe(true);
       expect(p.querySelector('[onclick]')).toBeNull();
+      // Ningún control operable se saca del orden de Tab (tabindex="-1" lo haría solo de ratón).
+      const operables = Array.from(
+        p.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [role="combobox"]',
+        ),
+      );
+      expect(operables.filter((x) => x.getAttribute('tabindex') === '-1')).toEqual([]);
       // Orden visual: cada etiqueta esperada aparece después de la anterior en el árbol.
       let previo = -1;
       for (const e of c.orden) {
