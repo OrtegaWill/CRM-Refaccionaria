@@ -291,3 +291,10 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 2 | IT-794 CRM: prospectos y etapas bajo concurrencia (convertir, corregir, idempotencia, duplicado, nombre de etapa; compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M5) | pruebas servidor CRM | GitHub | — | **lanzable** |
 | 3 | IT-795 teclado completo en Terceros: tercero, contacto, dirección, unidad, clasificación y propietario (compleja, solo prueba de pantalla; Sonnet; revisor Haiku; M1–M4) | pantallas | ligero | — | **lanzable** |
 | 4 | IT-796 el central ordena los eventos sin agotar la memoria de ordenación: consulta angosta de claves y lectura del cuerpo por id; incorpora IT780_2/3 del PR 629 (compleja, sincronización y dinero; Sonnet; revisor Sonnet, segunda revisión Opus; M1–M4) | servidor | GitHub | — (cierra PR 629 al fusionar) | **lanzable** |
+
+**Fichas escritas el 2026-12-22 para el VPS (planificador; disjuntas entre sí y con IT-783, 792, 795, 796 y PR 609, 612, 616, 622, 623, 629, 631, 635 a 637; pruebas pesadas en GitHub, DEC-298).**
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-797 TAL: surtido de refacciones bajo concurrencia (entregas, devoluciones, cancelar vs entregar; solo pruebas; compleja; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor TAL | VPS (integración en GitHub) | — | **lanzable** |
+| 2 | IT-798 INV: ajustes, autorizar y rechazar bajo concurrencia (solo pruebas; compleja; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor INV | VPS (integración en GitHub) | — | **lanzable** |
+
