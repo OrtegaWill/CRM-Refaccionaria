@@ -318,7 +318,7 @@ public sealed class LineaBaseDeCrmPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(1m, delDia.Totales["oportunidades.ganada"]);
         Assert.Equal(1m, delDia.Totales["oportunidades.perdida"]);
         Assert.DoesNotContain(delDia.Totales.Keys, k => k.StartsWith("filas.", StringComparison.Ordinal));
-        Assert.Equal((1m, 1m), (enLaSucursal.Totales["tareas.cerrada"], enLaSucursal.Totales["interacciones"]));
+        Assert.Equal((1m, 1m), (enLaSucursal.Totales.GetValueOrDefault("tareas.cerrada"), enLaSucursal.Totales.GetValueOrDefault("interacciones")));
         Assert.Equal(7, enLaSucursal.Totales.Keys.Count(k => k.StartsWith("filas.", StringComparison.Ordinal)));
         await VaciarAsync(e);
         Assert.Empty(Diferencias(enLaSucursal, await CargarAsync(e, bloques, Contexto(S1))));
