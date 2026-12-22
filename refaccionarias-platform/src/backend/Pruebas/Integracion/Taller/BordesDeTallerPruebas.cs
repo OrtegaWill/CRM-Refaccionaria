@@ -40,6 +40,9 @@ public sealed class BordesDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInteg
             "INSERT INTO ter_unidad (id, empresa_id, tipo_unidad_id, identificador, descripcion, medida_uso, lectura_uso, creado_en, version) VALUES "
             + $"({B(unidadB)}, {B(EscenarioDeSesion.OtraEmpresaId)}, {B(tipoB)}, 'UNIDAD-AJENA-764', 'Descripción ajena 764', 'kilometros', 10.5000, UTC_TIMESTAMP(3), 1)");
         await e.EjecutarAsync(
+            "SET FOREIGN_KEY_CHECKS = 0; INSERT INTO ter_unidad_propietario (id, empresa_id, unidad_id, tercero_id, desde, motivo, creado_en, version) "
+            + $"VALUES (UUID_TO_BIN(UUID()), {B(EscenarioDeSesion.OtraEmpresaId)}, {B(unidadB)}, {B(clienteB)}, UTC_DATE() - INTERVAL 1 DAY, 'Alta ficticia', UTC_TIMESTAMP(3), 1); SET FOREIGN_KEY_CHECKS = 1");
+        await e.EjecutarAsync(
             "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, "
             + "unidad_descripcion, motivo_ingreso, asesor_id, creado_en) VALUES "
             + $"({B(Guid.NewGuid())}, {B(EscenarioDeSesion.OtraEmpresaId)}, {B(EscenarioDeSesion.SucursalDeOtraEmpresaId)}, 'T', 764, 'T764', 'recibida', UTC_TIMESTAMP(3), {B(clienteB)}, 'Cliente ajeno 764', "
