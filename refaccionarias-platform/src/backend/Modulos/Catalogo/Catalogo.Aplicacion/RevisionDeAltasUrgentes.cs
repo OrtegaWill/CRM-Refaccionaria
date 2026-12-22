@@ -341,34 +341,82 @@ public sealed class RevisarAltasUrgentes(IConexionOperacion operacion, ComandosS
         return ("(" + string.Join(" OR ", condiciones) + ")", parametros);
     }
 
-    /// <summary>Precio abierto, nota y choques de cada alta; el costo, solo donde la sucursal lo deja ver.</summary>
+    /// <summary>
+    /// Precio abierto, nota y choques de cada alta; el costo, solo donde la sucursal lo deja ver. Un número fijo de consultas por empresa de la página
+    /// (IT-766): precios abiertos y choques por lote, con <c>empresa_id</c> siempre en el filtro (BR-CORE-001).
+    /// </summary>
     private async Task<IReadOnlyList<AltaUrgenteDto>> CompletarAsync(IReadOnlyList<FilaDeAlta> filas, IReadOnlyCollection<SucursalDeRevision> sucursales, CancellationToken ct)
     {
+        var precios = new Dictionary<(Guid Empresa, Guid Concepto), (PrecioDeAltaUrgenteDto Precio, string? Nota)>();
+        var choques = new Dictionary<(Guid Empresa, Guid Concepto), List<ChoqueDeAltaUrgenteDto>>();
+        foreach (var grupo in filas.GroupBy(f => f.EmpresaId))
+        {
+            var empresa = grupo.Key;
+            var (ids, parametros) = ListaDeIds(grupo.Select(f => f.Id).ToList(), "c");
+            var abiertos = await sql.ListarAsync(
+                "SELECT concepto_id, id, lista_precio_id, importe, vigente_desde, motivo FROM cat_precio WHERE empresa_id = @e AND concepto_id IN (" + ids + ") AND abierto = 1 "
+                + "ORDER BY concepto_id, vigente_desde, id",
+                l => (Concepto: l.GetGuid(0), Precio: new PrecioDeAltaUrgenteDto(l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), ComandosSql.Fecha(l, 4)), Nota: Lectura.TextoONulo(l, 5)),
+                ct, [("@e", empresa), .. parametros]);
+            foreach (var a in abiertos)
+            {
+                _ = precios.TryAdd((empresa, a.Concepto), (a.Precio, a.Nota));
+            }
+
+            var conMotivo = grupo.Where(f => f.Motivo is not null).Select(f => f.Id).ToList();
+            if (conMotivo.Count == 0)
+            {
+                continue;
+            }
+
+            var (idsMotivo, parametrosMotivo) = ListaDeIds(conMotivo, "m");
+            var encontrados = await sql.ListarAsync(
+                "SELECT a.id, o.id, o.codigo, o.nombre, 'codigo', o.codigo FROM cat_concepto a JOIN cat_concepto o ON o.empresa_id = a.empresa_id AND o.codigo = a.codigo AND o.id <> a.id "
+                + "WHERE a.empresa_id = @e AND a.id IN (" + idsMotivo + ") "
+                + "UNION ALL SELECT k.concepto_id, o.id, o.codigo, o.nombre, 'codigoBarras', k.valor FROM cat_codigo k "
+                + "JOIN cat_codigo x ON x.empresa_id = k.empresa_id AND x.valor = k.valor AND x.concepto_id <> k.concepto_id "
+                + "JOIN cat_concepto o ON o.id = x.concepto_id AND o.empresa_id = x.empresa_id WHERE k.empresa_id = @e AND k.concepto_id IN (" + idsMotivo + ") ORDER BY 1, 5, 6, 2",
+                l => (Alta: l.GetGuid(0), Choque: new ChoqueDeAltaUrgenteDto(l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetString(4), l.GetString(5))),
+                ct, [("@e", empresa), .. parametrosMotivo]);
+            foreach (var e in encontrados)
+            {
+                if (!choques.TryGetValue((empresa, e.Alta), out var lista))
+                {
+                    choques[(empresa, e.Alta)] = lista = [];
+                }
+
+                lista.Add(e.Choque);
+            }
+        }
+
         var resultado = new List<AltaUrgenteDto>(filas.Count);
         foreach (var f in filas)
         {
-            var precios = await sql.ListarAsync(
-                "SELECT id, lista_precio_id, importe, vigente_desde, motivo FROM cat_precio WHERE empresa_id = @e AND concepto_id = @c AND abierto = 1 ORDER BY vigente_desde, id LIMIT 1",
-                l => (Precio: new PrecioDeAltaUrgenteDto(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2), ComandosSql.Fecha(l, 3)), Nota: Lectura.TextoONulo(l, 4)),
-                ct, ("@e", f.EmpresaId), ("@c", f.Id));
-            IReadOnlyList<ChoqueDeAltaUrgenteDto> choques = f.Motivo is null
-                ? []
-                : await sql.ListarAsync(
-                    "SELECT o.id, o.codigo, o.nombre, 'codigo', o.codigo FROM cat_concepto o WHERE o.empresa_id = @e AND o.codigo = @cod AND o.id <> @c "
-                    + "UNION ALL SELECT o.id, o.codigo, o.nombre, 'codigoBarras', k.valor FROM cat_codigo k "
-                    + "JOIN cat_codigo x ON x.empresa_id = k.empresa_id AND x.valor = k.valor AND x.concepto_id <> k.concepto_id "
-                    + "JOIN cat_concepto o ON o.id = x.concepto_id AND o.empresa_id = x.empresa_id WHERE k.empresa_id = @e AND k.concepto_id = @c ORDER BY 4, 5, 1",
-                    l => new ChoqueDeAltaUrgenteDto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetString(4)), ct, ("@e", f.EmpresaId), ("@cod", f.Codigo), ("@c", f.Id));
+            var clave = (f.EmpresaId, f.Id);
+            var hayPrecio = precios.TryGetValue(clave, out var abierto);
+            IReadOnlyList<ChoqueDeAltaUrgenteDto> propios = choques.TryGetValue(clave, out var c) ? c : [];
             var veCosto = sucursales.Any(s => s.EmpresaId == f.EmpresaId && s.SucursalId == f.SucursalId && s.VeCosto);
             resultado.Add(new AltaUrgenteDto(
-                f.Id, f.EmpresaId, f.SucursalId, f.Codigo, f.Nombre, f.CategoriaId, f.Categoria, f.Estado, f.Revision, f.Motivo, precios.Count > 0 ? precios[0].Precio : null,
-                precios.Count > 0 ? precios[0].Nota : null, choques, f.CreadoEn, f.Version)
+                f.Id, f.EmpresaId, f.SucursalId, f.Codigo, f.Nombre, f.CategoriaId, f.Categoria, f.Estado, f.Revision, f.Motivo, hayPrecio ? abierto.Precio : null,
+                hayPrecio ? abierto.Nota : null, propios, f.CreadoEn, f.Version)
             {
                 CostoReferencia = veCosto ? f.Costo : null,
             });
         }
 
         return resultado;
+    }
+
+    /// <summary>Los marcadores con nombre (<c>@c0…@cN</c>) de una lista <c>IN</c>; nunca valores concatenados.</summary>
+    private static (string Marcadores, List<(string, object?)> Parametros) ListaDeIds(List<Guid> ids, string prefijo)
+    {
+        var parametros = new List<(string, object?)>(ids.Count);
+        for (var i = 0; i < ids.Count; i++)
+        {
+            parametros.Add(("@" + prefijo + i.ToString(CultureInfo.InvariantCulture), ids[i]));
+        }
+
+        return (string.Join(", ", parametros.Select(p => p.Item1)), parametros);
     }
 
     private async Task<Fila?> BloquearAsync(Guid empresaId, Guid id, CancellationToken ct) =>
