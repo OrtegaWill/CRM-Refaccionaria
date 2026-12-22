@@ -262,6 +262,33 @@ describe('Factura consolidada (IT-621; SPEC-VEN-004 §5 a §8, US-VEN-030b)', ()
     m.ctl.match(() => true);
   });
 
+  it('IT-768: la marca de fila se anuncia con role status (aviso cortés, no alert)', async () => {
+    const m = await montar();
+    await elegirCliente(m);
+    await consultar(m, [doc(1), doc(2)]);
+    await marcar(m, 'V-001');
+    await marcar(m, 'V-002');
+    const p = await emitir(m);
+    p.flush(
+      {
+        codigo: 'BR-FIS-002',
+        comprobante: {
+          ...COMPROBANTE,
+          id: 'c-otro',
+          folio: '000009',
+          documentos: [
+            { documentoId: 'd-2', folio: 'V-002', papel: 'ampara', total: 10, activo: true },
+          ],
+        },
+      },
+      { status: 409, statusText: 'x' },
+    );
+    await m.ver();
+    const marca = m.el.querySelector('[data-fila="d-2"] [data-marca]');
+    expect(marca?.textContent).toContain('F000009');
+    expect(marca?.getAttribute('role')).toBe('status');
+  });
+
   it('AC-V2-12 BR-FIS-002 (otra persona facturó uno a la vez): marca el documento y conserva la selección', async () => {
     const m = await montar();
     await elegirCliente(m);

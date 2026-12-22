@@ -68,7 +68,8 @@ hay_unidad_de_sucursal() {
     || systemctl list-unit-files plataforma-sucursal.service 2> /dev/null | grep -q '^plataforma-sucursal.service'
 }
 # Nombres de los procesos que escuchan en un puerto (uno por línea); vacío si nadie escucha.
-procesos_en_puerto() { ss -ltnpH "sport = :$1" 2> /dev/null | grep -o 'users:(("[^"]*"' | sed 's/.*(("//; s/"$//' | sort -u || true; }
+# IT-759b: no cuenta el outbound-proxy del runner en 127.0.0.2:PUERTO (solo ese caso; ver puerto_ocupado en comun.sh); todo otro proceso sí.
+procesos_en_puerto() { ss -ltnpH "sport = :$1" 2> /dev/null | awk '$4 == "127.0.0.2:'"$1"'" && /outbound-proxy/ {next} {print}' | grep -o 'users:(("[^"]*"' | sed 's/.*(("//; s/"$//' | sort -u || true; }
 puerto_escucha() { puerto_ocupado "$1"; }  # IT-759: descuenta solo el outbound-proxy del runner en 127.0.0.2 (ver comun.sh)
 
 direcciones_locales() { if command -v ip > /dev/null; then ip -o addr show | awk '{print $4}' | cut -d/ -f1; else hostname -I | tr ' ' '\n'; fi; }
