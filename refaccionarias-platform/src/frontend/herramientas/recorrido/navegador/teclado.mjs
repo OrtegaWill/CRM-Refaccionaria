@@ -1,6 +1,7 @@
 // Guion «solo con teclado» (IT-305; CP-POS-55). Una venta de contado de tres líneas, desde el inicio de sesión hasta el comprobante
 // registrado y la venta nueva, SIN un solo clic: todo es `keyboard.press`/`keyboard.type`. La página cuenta los eventos de ratón
 // (`mousedown`, `pointerdown`) y deben ser cero. Si una tecla falta, el paso falla y se dice dónde quedó el foco.
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { base, foto, limpio, observado, paso, registrar } from './lib.mjs';
 
 const foco = (p) =>
@@ -21,6 +22,38 @@ async function tabHastaEnlace(p, nombre, maximo = 80) {
     if (es) return true;
   }
   return false;
+}
+
+/** Foco en body tras el cierre del cobro: deja captura, texto y un resumen corto en el log (IT-772). */
+async function guardarEvidenciaDelFoco(p, F) {
+  const e = await p.evaluate(() => ({
+    activo: (document.activeElement?.outerHTML ?? '').slice(0, 500),
+    href: location.href,
+    focos: window.__focoLog ?? [],
+    dom: window.__domLog ?? [],
+    ahora: Math.round(performance.now()),
+    dialogo: !!document.querySelector('app-cobro-dialogo'),
+    pendientes: !!document.querySelector('app-pendientes'),
+  }));
+  try {
+    mkdirSync('/fotos', { recursive: true });
+    await p.screenshot({ path: '/fotos/fallo-foco.png' });
+    writeFileSync('/fotos/fallo-foco.txt', JSON.stringify({ ...F, ...e }, null, 1));
+  } catch (err) {
+    console.log('fallo-foco: no se pudo guardar', String(err).slice(0, 120));
+  }
+  const l = (x) => JSON.stringify(x).slice(0, 220);
+  console.log(
+    [
+      'fallo-foco: ' + F.foco + ' en ' + e.href,
+      'activo: ' + e.activo.slice(0, 160),
+      `DOM al final: dialogo=${e.dialogo} pendientes=${e.pendientes} (t=${e.ahora})`,
+      ...e.dom.slice(-3).map((d) => 'dom ' + l(d)),
+      ...e.focos.slice(-4).map((d) => 'foco ' + l(d)),
+    ]
+      .slice(0, 10)
+      .join('\n'),
+  );
 }
 
 export async function recorrer({ navegador, siembra: s }) {
@@ -156,6 +189,46 @@ export async function recorrer({ navegador, siembra: s }) {
     F.cambio = limpio(await p.locator('app-cobro-dialogo [data-cambio-registrado]').innerText());
     await foto(p, 'T6-pendiente-registrado');
     await p.waitForFunction(() => document.activeElement?.hasAttribute('data-nueva-venta'));
+    // Evidencia del foco tras el cierre (IT-772): foco y DOM con su hora, para explicar un «body».
+    await p.evaluate(() => {
+      const w = window;
+      w.__focoLog = [];
+      w.__domLog = [];
+      const corto = (e) =>
+        e
+          ? `${e.tagName?.toLowerCase()}${e.id ? '#' + e.id : ''}[${(e.getAttribute?.('aria-label') || e.textContent || '').trim().slice(0, 30)}]`
+          : null;
+      for (const t of ['focusin', 'focusout'])
+        document.addEventListener(
+          t,
+          (ev) => {
+            if (w.__focoLog.length < 50)
+              w.__focoLog.push({
+                t: Math.round(performance.now()),
+                tipo: t,
+                destino: corto(ev.target),
+                relacionado: corto(ev.relatedTarget),
+              });
+          },
+          true,
+        );
+      const marcas = ['app-cobro-dialogo', 'app-pendientes'];
+      new MutationObserver((ms) => {
+        for (const m of ms)
+          for (const [lista, accion] of [
+            [m.addedNodes, 'puesto'],
+            [m.removedNodes, 'quitado'],
+          ])
+            for (const n of lista)
+              for (const q of marcas)
+                if (
+                  n.nodeType === 1 &&
+                  (n.matches?.(q) || n.querySelector?.(q)) &&
+                  w.__domLog.length < 50
+                )
+                  w.__domLog.push({ t: Math.round(performance.now()), marca: q, accion });
+      }).observe(document.body, { childList: true, subtree: true });
+    });
     await p.keyboard.press('Enter');
     await p.locator('app-cobro-dialogo').waitFor({ state: 'detached' });
     // El foco vuelve en dos pasadas (0 y 400 ms): se sondea hasta 1500 ms antes de afirmar.
@@ -168,6 +241,7 @@ export async function recorrer({ navegador, siembra: s }) {
       if (!F.focoUtil) await p.waitForTimeout(100);
     }
     F.foco = await foco(p);
+    if (!F.focoUtil) await guardarEvidenciaDelFoco(p, F);
     R.eventosDeRaton = await p.evaluate(() => window.__raton);
   });
 }
