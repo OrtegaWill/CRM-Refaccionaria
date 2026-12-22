@@ -257,3 +257,37 @@ Pendiente de ficha: ticket o comprobante comercial con la unidad (programador-2)
 | 3 | IT-779 PI-INV-04 a 06 literales: traspaso con recepción parcial, 1 000 operaciones concurrentes, devolución a proveedor (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor INV/COM | GitHub | — | **lanzable** |
 | 4 | IT-780 abono real con muchas aplicaciones contra el tope de `filas` del central: medido, por debajo aplicado, por encima en revisión (compleja, solo pruebas, dinero; Sonnet; revisor Sonnet; M1–M3) | pruebas servidor FIN/SYN | GitHub | — | **lanzable** |
 Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-777**.
+
+**Fichas escritas el 2026-12-22 para OpenCode (planificador; tras IT-753/PR 619; disjuntas entre sí y con PR 609, 612, 616, 618, 619 e IT-780; pruebas pesadas en GitHub, DEC-298).** Cotejo contra `main`: (a) aplicadores AUT y REP **descartados**: AUT publica eventos informativos de campos sueltos sin `filas` (vínculos, números alternos, aplicaciones, referencias, versión; su catálogo de referencia lo administra el central por versión, §5) y REP solo publica `rep.exportacion.solicitada/terminada` (bitácora de exportaciones; su `filas` es un conteo, no una copia): no replican datos que el central deba aplicar; aplicar AUT exigiría primero una enmienda de §7.3/§13 que defina sus filas. (b) Sección de versión de CAT (§8.5) **ya hecha** (`SeccionDeVersionDeCatalogo.cs`, IT-518; descuentos en `SeccionDeVersionDeDescuentos.cs`). (c) Líneas base de FIN, COM y TAL **ya hechas** (IT-662, IT-663 y FIN; `pendientes-por-construir.md` línea ~72 está atrasado). Hueco real: la línea base de CRM, que IT-753 D6 dejó para la siguiente.
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-783 SYN §8.6 y §8.10: línea base y conciliación de CRM (compleja; OpenCode; revisor Sonnet; M1–M5) | servidor CRM | OpenCode (integración en GitHub) | PR 619 fusionado | en cola |
+| 2 | IT-784 comandos del central: toda falla sale con 1 y sin cadena de conexión ni pila; prueba de la instantánea vacía (hallazgos 2 y 3 de IT-713) (compleja, seguridad; OpenCode; revisor Sonnet; M1–M6) | servidor central | OpenCode (integración en GitHub) | — | **lanzable** (puede ir antes que IT-783 si 619 tarda) |
+
+**Fichas escritas el 2026-12-22 (planificador; pruebas de servidor de dinero; disjuntas entre sí y con IT-777/PR 616, IT-780, IT-783, IT-784, IT-763 y PR 609, 612, 619, 620; pruebas pesadas en GitHub, DEC-298; revisor Sonnet y Opus en segunda revisión, DEC-170).** Cotejo en `main`: idempotencia de cobro, descuentos no acumulables (unitarias y HTTP), topes de crédito concurrentes, retiros dobles, devoluciones y reembolsos concurrentes, folios y carreras internas de FIN ya están probados; los huecos reales son los de abajo (0 casos concurrentes en sus archivos).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-785 VEN-003: anticipos a la vez (dos aplicaciones, aplicar contra devolver, `aplicacionId` repetido, cancelar y reaplicar, orden de bloqueo) (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor VEN | GitHub | — | **lanzable** |
+| 2 | IT-786 POS: reversa de abono por caja, retiro y reembolso en efectivo a la vez; corte y clave repetida (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor POS/FIN | GitHub | — | **lanzable** |
+| 3 | IT-787 COM↔FIN-002 §8: cancelar factura o nota de crédito mientras se paga o se aplica; sin interbloqueo (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor COM/FIN | GitHub | — | **lanzable** |
+
+**Fichas escritas el 2026-12-22 (planificador; disjuntas entre sí y con IT-777, 780, 783, 784, 763, 785–787 y PR 609, 612, 616, 619; pruebas pesadas en GitHub, DEC-298).** Cotejo contra `main` `bccebbad3`: NFR-REN-05 ya traza (`TableroYExpedientePruebas`); el patrón de teclado de formularios solo existe en `inventarios/teclado.spec.ts` (conteos incluidos); CP-REP-51/52/53/59/60 sin traza literal (CP-REP-58 fuera: consolidado del central).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-788 documentación atrasada: aplicadores y líneas base del central, `tal_hallazgo` en el LEEME de Taller, corte de `estado-por-modulo.md` (simple; Haiku; sin revisor) | documentos | ligero | — | **lanzable** |
+| 2 | IT-789 teclado completo en Crédito y por pagar: ocho formularios de dinero (compleja, solo prueba de pantalla; Sonnet; revisor Sonnet; M1–M4) | pantallas | ligero (`ng test` filtrado; CI) | — | **lanzable** |
+| 3 | IT-790 teclado completo en Compras: requisición, orden, cotización, documento, recepción, corrección, devolución y producto del proveedor (compleja; Sonnet; revisor Sonnet; M1–M4) | pantallas | ligero | — | **lanzable** (en paralelo con IT-789) |
+| 4 | IT-791 CP-REP-51, 52, 53, 59 y 60 literales (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M5) | pruebas servidor REP | GitHub | — | **lanzable** |
+
+**Ficha escrita el 2026-12-22 para OpenCode (planificador; sin dependencia; disjunta con PR 609, 612, 616, 619, 621 a 627 e IT-780, 783 a 791; pruebas pesadas en GitHub, DEC-298).** Cotejo contra `main` `47d0a576d`: `PUT /ter/clasificaciones/{id}` y `PUT /ter/tipos-unidad/{id}` son las únicas rutas de escritura de TER sin prueba de integración (los CP-… ya trazan casi todos; los candidatos de pendientes eran viejos o ya resueltos).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-792 TER: edición de clasificaciones y de tipos de unidad (versión, 404, 409, permisos, bitácora, idempotencia; solo pruebas; compleja; OpenCode; revisor Sonnet; M1–M5) | pruebas servidor TER | OpenCode (integración en GitHub) | — | **lanzable** |
+
+**Fichas escritas el 2026-12-22 (planificador; disjuntas entre sí y con IT-777, 780, 783 a 792, IT-763 y PR 609, 612, 616, 619, 621 a 631; pruebas pesadas en GitHub, DEC-298).** Cotejo contra `main` `47d0a576d`: `fiscal/` y `terceros/` no tienen `teclado.spec.ts` (sí `compras/`, `credito/`, `inventarios/`); `ProspectosPruebas` y `EtapasPruebas` de CRM no lanzan peticiones simultáneas.
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-793 teclado completo en Fiscal: certificado, clave, correspondencia, receptor y facturar (compleja, solo prueba de pantalla; Sonnet; revisor Sonnet; M1–M4) | pantallas | ligero (`ng test` filtrado; CI) | — | **lanzable** |
+| 2 | IT-794 CRM: prospectos y etapas bajo concurrencia (convertir, corregir, idempotencia, duplicado, nombre de etapa; compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M5) | pruebas servidor CRM | GitHub | — | **lanzable** |
+| 3 | IT-795 teclado completo en Terceros: tercero, contacto, dirección, unidad, clasificación y propietario (compleja, solo prueba de pantalla; Sonnet; revisor Haiku; M1–M4) | pantallas | ligero | — | **lanzable** |
+| 4 | IT-796 el central ordena los eventos sin agotar la memoria de ordenación: consulta angosta de claves y lectura del cuerpo por id; incorpora IT780_2/3 del PR 629 (compleja, sincronización y dinero; Sonnet; revisor Sonnet, segunda revisión Opus; M1–M4) | servidor | GitHub | — (cierra PR 629 al fusionar) | **lanzable** |
