@@ -297,4 +297,7 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 |---|---|---|---|---|---|
 | 1 | IT-797 TAL: surtido de refacciones bajo concurrencia (entregas, devoluciones, cancelar vs entregar; solo pruebas; compleja; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor TAL | VPS (integración en GitHub) | — | **lanzable** |
 | 2 | IT-798 INV: ajustes, autorizar y rechazar bajo concurrencia (solo pruebas; compleja; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor INV | VPS (integración en GitHub) | — | **lanzable** |
+| 3 | IT-799 CENTRAL: `MensajeSeguro` reconoce espacios alrededor del `=` y `UserID`/`Initial Catalog` (seguridad; compleja; OpenCode; revisor Sonnet; M1–M4) | servidor OpenCode | — | — | **lanzable** |
+| 4 | IT-800 AUT: activar y descartar la misma versión a la vez (solo pruebas; compleja; OpenCode; revisor Sonnet; M1–M4) | pruebas servidor AUT | — | — | **lanzable** |
+| 5 | IT-801 COM: cancelar/cerrar y recibir la compra a la vez (solo pruebas; compleja; VPS; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor COM | VPS (integración en GitHub) | — | **lanzable** |
 

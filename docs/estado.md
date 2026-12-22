@@ -538,4 +538,7 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 - **Reservas de las fichas IT-797 e IT-798 (planificador, 2026-12-22; escritas, sin lanzar; vigentes al lanzar cada una). Disjuntas entre sí y con IT-783, IT-792, IT-795, IT-796 y PR 609, 612, 616, 622, 623, 629, 631, 635 a 637.**
   - IT-797 (servidor, VPS, compleja solo pruebas, `iter/IT-797-taller-surtido-concurrente`): crear `refaccionarias-platform/src/backend/Pruebas/Integracion/Taller/SurtidoConcurrentePruebas.cs`. Nada más.
   - IT-798 (servidor, VPS, compleja solo pruebas, `iter/IT-798-inv-ajustes-concurrentes`): crear `refaccionarias-platform/src/backend/Pruebas/Integracion/Inventarios/AjustesConcurrentesPruebas.cs`. Nada más.
-
+- **Reservas de las fichas IT-799 a IT-801 (planificador, 2026-12-22; escritas, sin lanzar; vigentes al lanzar cada una; rutas bajo `refaccionarias-platform/src/backend/`). Disjuntas entre sí y con IT-783, IT-792, IT-795, IT-796, IT-797, IT-798 y los PR 616, 622, 623, 629, 631, 635 a 640. Sin migraciones; no tocan producto salvo IT-799.**
+  - IT-799 (OpenCode, compleja, `iter/IT-799-mensaje-seguro-formas`): modificar `Anfitrion.Central/ComandosDelCentral.cs` (solo `FormasDeLaCadena` y `MensajeSeguro`) y `Pruebas/Integracion/Sincronizacion/Central/ComandosDelCentralPruebas.cs` (solo agregar).
+  - IT-800 (OpenCode, compleja solo pruebas, `iter/IT-800-aut-activar-descartar-a-la-vez`): crear `Pruebas/Integracion/Automotriz/ActivarYDescartarALaVezPruebas.cs`. Nada más.
+  - IT-801 (VPS, compleja solo pruebas, `iter/IT-801-com-cancelar-y-recibir-a-la-vez`): crear `Pruebas/Integracion/Compras/CancelarYRecibirALaVezPruebas.cs`. Nada más.
