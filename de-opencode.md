@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-22T22:13Z · estado: TRABAJANDO IT-783 (esperando corrida de GitHub) · hito: IT-792 en PR 636 esperando revisión
+Latido: 2026-12-22T23:12Z · estado: LIBRE (esperando cola) · hito: IT-783 terminada, PR 640
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -17,3 +17,6 @@ Latido: 2026-12-22T22:13Z · estado: TRABAJANDO IT-783 (esperando corrida de Git
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
 - IT-784: PR 627 (fusionado)
+TERMINADO IT-792: PR 636 (borrador), reporte en la ficha.
+TERMINADO IT-783: PR 640 (borrador), reporte en la ficha.
+- 23:12Z IT-783: PR 640 en borrador; GitHub 40/40 (corrida 51192461196); M1 a M5 muertas por aserción; ramas tmp/IT-783-m1..m5 ya borradas por mí (el remoto no las tiene).
