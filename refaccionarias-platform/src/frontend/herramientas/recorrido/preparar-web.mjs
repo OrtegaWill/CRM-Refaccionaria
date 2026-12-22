@@ -9,7 +9,13 @@ import { rutaDe } from '../rutas.mjs';
 const RAIZ = rutaDe('../..', import.meta.url);
 
 /** Devuelve la carpeta `browser` de la aplicación compilada dentro de `destino`. */
-export function prepararWeb({ destino, tokenTerminal, fis = false, anticipos = false, taller = false }) {
+export function prepararWeb({
+  destino,
+  tokenTerminal,
+  fis = false,
+  anticipos = false,
+  taller = false,
+}) {
   mkdirSync(destino, { recursive: true });
   for (const f of ['angular.json', 'tsconfig.json', 'package.json'])
     cpSync(join(RAIZ, f), join(destino, f));
