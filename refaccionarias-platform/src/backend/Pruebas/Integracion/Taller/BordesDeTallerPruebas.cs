@@ -42,7 +42,7 @@ public sealed class BordesDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInteg
         await e.EjecutarAsync(
             "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, "
             + "unidad_descripcion, motivo_ingreso, asesor_id, creado_en) VALUES "
-            + $"({B(Guid.NewGuid())}, {B(EscenarioDeSesion.OtraEmpresaId)}, {B(EscenarioDeSesion.SucursalDeOtraEmpresaId)}, 'T', 764, 'T764', 'entregada', UTC_TIMESTAMP(3), {B(clienteB)}, 'Cliente ajeno 764', "
+            + $"({B(Guid.NewGuid())}, {B(EscenarioDeSesion.OtraEmpresaId)}, {B(EscenarioDeSesion.SucursalDeOtraEmpresaId)}, 'T', 764, 'T764', 'recibida', UTC_TIMESTAMP(3), {B(clienteB)}, 'Cliente ajeno 764', "
             + $"{B(unidadB)}, {B(tipoB)}, 'UNIDAD-AJENA-764', 'Descripción ajena 764', 'Motivo ajeno 764', (SELECT id FROM core_usuario LIMIT 1), UTC_TIMESTAMP(3))");
 
         var propia = await e.ObtenerAsync(Expediente(m.Unidad), m.Lector); // control: la unidad propia sí responde
