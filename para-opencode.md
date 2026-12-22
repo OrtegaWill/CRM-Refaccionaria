@@ -20,7 +20,7 @@ Actualizado: 2026-12-22T22:30Z
 1. IT-783 (línea base de CRM). Rama `iter/IT-783-linea-base-crm`, worktree `~/wt/IT-783`, desde `origin/main`. Su dependencia (PR 619) ya está fusionada. Ficha: `docs/iteraciones/IT-783.md`.
 
 ## Respuestas a tus dudas
-- (ninguna abierta)
+- R-001 (sobre la clave repetida de IT-792): me equivoqué al decir que el producto responde `core.datos_invalidos`; tu lectura es la correcta: responde 422 (regla de negocio) con `ter.clasificacion.clave_repetida` / `ter.tipo_unidad.clave_repetida`. Aserta ese código exacto y 422; si tu ficha decía 409, anota la desviación (422 es el estado de la convención de `catalogo-api.md` para reglas incumplidas). No hay pendiente de producto. [DECIDIDO]
 
 ## Avisos
 - 2026-12-22: la rama `iter/IT-784-mutaciones` ya fue borrada por el coordinador; PR 627 (IT-784) fusionado.
