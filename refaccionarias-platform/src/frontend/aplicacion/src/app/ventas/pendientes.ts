@@ -369,17 +369,30 @@ export class Pendientes {
    * el foco no se pierde en `body`: vuelve a ese control, o al «Cobrar» del mismo documento, o al primer botón útil.
    */
   private devolverFoco(abridor: HTMLElement | null, folio: string): void {
-    setTimeout(() => {
+    const poner = (): boolean => {
       const raiz = this.anfitrion.nativeElement;
-      if (document.activeElement && document.activeElement !== document.body) return;
+      // El foco ya está en la pantalla: nada que hacer. Si sigue en el diálogo que se cierra, tampoco cuenta.
+      if (raiz.contains(document.activeElement)) return true;
+      // Cobrado el documento, su fila ya no existe y la lista puede quedar vacía: el filtro siempre está.
       const destino =
-        (abridor?.isConnected ? abridor : null) ??
+        (abridor?.isConnected && !(abridor as HTMLButtonElement).disabled ? abridor : null) ??
         raiz.querySelector<HTMLElement>(
           `button[aria-label="Cobrar ${CSS.escape(folio)}"]:not([disabled])`,
         ) ??
+        raiz.querySelector<HTMLElement>('input:not([disabled])') ??
         raiz.querySelector<HTMLElement>('button:not([disabled])');
       destino?.focus();
-    });
+      return raiz.contains(document.activeElement);
+    };
+    // El diálogo sale con una animación y la lista se recarga después: se reintenta cada 100 ms, hasta 2 s, hasta que el
+    // foco esté dentro de la pantalla (CP-POS-55: en la CI el foco quedaba en el diálogo hasta salir y luego en body).
+    let intentos = 0;
+    const reintentar = () => {
+      // Tras enfocar se sigue vigilando 0,8 s: la recarga puede quitar la fila que tenía el foco.
+      if ((poner() && intentos >= 8) || ++intentos > 20) return;
+      setTimeout(reintentar, 100);
+    };
+    setTimeout(reintentar);
   }
 
   private readonly impresos = new Set<string>();

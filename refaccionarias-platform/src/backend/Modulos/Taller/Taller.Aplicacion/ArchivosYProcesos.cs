@@ -141,3 +141,33 @@ public sealed class ArchivosDeEntrega(ComandosSql sql, IContextoOperacion contex
 
     public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
 }
+
+/// <summary>
+/// Fotografías de un hallazgo del diagnóstico (SPEC-TAL-002 §6; SPEC-TAL-001:434; IT-782): entidad <c>tal_hallazgo</c> con el hallazgo como entidad. El hallazgo debe ser de la empresa y de la sucursal de la sesión
+/// (BR-CORE-001, BR-CORE-002) y su orden debe estar al alcance del usuario (<see cref="AlcanceDelTecnico"/>). Carga quien registra el diagnóstico; lee quien consulta la orden.
+/// </summary>
+public sealed class ArchivosDeHallazgo(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : IEntidadConArchivos
+{
+    public const string NombreDeEntidad = "tal_hallazgo";
+
+    public string Entidad => NombreDeEntidad;
+
+    public AlcanceDeArchivos Alcance => AlcanceDeArchivos.Sucursal;
+
+    public string PermisoDeCarga => PermisosDeTaller.DiagnosticoRegistrar;
+
+    public string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
+
+    public async Task<bool> ExisteAsync(Guid empresaId, Guid entidadId, CancellationToken cancelacion)
+    {
+        var sesion = contexto.Sesion;
+        if (sesion is null || empresaId != sesion.EmpresaId)
+        {
+            return false;
+        }
+
+        var ordenes = await sql.ListarAsync(
+            "SELECT orden_id FROM tal_hallazgo WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", l => l.GetGuid(0), cancelacion, ("@i", entidadId), ("@e", empresaId), ("@s", sesion.SucursalId));
+        return ordenes.Count == 1 && await alcance.PuedeAsync(ordenes[0], cancelacion);
+    }
+}
