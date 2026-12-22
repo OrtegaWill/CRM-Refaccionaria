@@ -83,6 +83,7 @@ public sealed class IntegracionLiteralInventarioDosPruebas(MySqlDesechable mysql
         await e.SerieAsync(admin, "inv.traspaso");
         await e.SerieAsync(admin, "inv.ajuste");
         var motivo = await e.MotivoAsync(admin);
+        var jefe = await e.UsuarioConLimiteAsync("jefe", [PermisosDeInventarios.AjusteAutorizar], null);
         var unidad = await e.UnidadAsync(admin);
         var almacenes = new[] { await e.AlmacenAsync(admin, "A1"), await e.AlmacenAsync(admin, "A2") };
         var productos = new List<string>();
@@ -139,7 +140,7 @@ public sealed class IntegracionLiteralInventarioDosPruebas(MySqlDesechable mysql
                 Http("ajuste.solicitar", alta);
                 if (alta.Estado == HttpStatusCode.Created)
                 {
-                    Http("ajuste.autorizar", await e.PublicarAsync($"/api/v1/inv/ajustes/{alta.Propiedad("id")}/autorizar", admin, new { motivo = "PI-INV-05", version = 1 }));
+                    Http("ajuste.autorizar", await e.PublicarAsync($"/api/v1/inv/ajustes/{alta.Propiedad("id")}/autorizar", jefe, new { motivo = "PI-INV-05", version = 1 }));
                 }
             }
             else if (tirada < 75)
@@ -213,7 +214,7 @@ public sealed class IntegracionLiteralInventarioDosPruebas(MySqlDesechable mysql
 
         // Ningún 500 ni excepción (un rechazo de regla o un 409 reintentable es legítimo).
         Assert.True(fallas.IsEmpty, $"{resumen}{Environment.NewLine}{string.Join(Environment.NewLine, fallas.Take(10))}");
-        Assert.True(aceptadas.GetValueOrDefault("venta") > 0 && aceptadas.GetValueOrDefault("recepcion") > 0 && aceptadas.GetValueOrDefault("reserva") > 0 && aceptadas.GetValueOrDefault("traspaso.recibir") > 0, resumen);
+        Assert.True(aceptadas.GetValueOrDefault("venta") > 0 && aceptadas.GetValueOrDefault("recepcion") > 0 && aceptadas.GetValueOrDefault("reserva") > 0 && aceptadas.GetValueOrDefault("traspaso.recibir") > 0 && aceptadas.GetValueOrDefault("ajuste.autorizar") > 0, resumen);
 
         // Saldo = suma de movimientos y reservado = suma de reservas vigentes, por concepto y almacén (BR-INV-002, BR-INV-004).
         await e.AssertSaldosIgualesALosMovimientosAsync();
