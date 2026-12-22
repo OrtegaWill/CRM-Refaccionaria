@@ -76,7 +76,7 @@ public sealed class OrdenDeEventosDeLaOperacionPruebas(MySqlDesechable mysql) : 
         return leidos!;
     }
 
-    [Fact]
+    [Fact(Timeout = 900_000)]
     public async Task SPEC_SYN_002_los_eventos_de_una_operacion_se_leen_por_epoca_y_secuencia_aunque_se_insertaron_al_reves()
     {
         var (c, _, _, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
@@ -97,7 +97,7 @@ public sealed class OrdenDeEventosDeLaOperacionPruebas(MySqlDesechable mysql) : 
         }
     }
 
-    [Fact]
+    [Fact(Timeout = 900_000)]
     public async Task IT_796_un_evento_de_800_KB_se_lee_con_el_buffer_de_ordenacion_por_omision()
     {
         var (c, _, _, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
@@ -115,7 +115,7 @@ public sealed class OrdenDeEventosDeLaOperacionPruebas(MySqlDesechable mysql) : 
         Assert.Equal(Bytes + "{\"relleno\": \"\"}".Length, eventos[1].Datos.Length);
     }
 
-    [Fact]
+    [Fact(Timeout = 900_000)]
     public async Task IT_796_filtra_por_sucursal_y_estado()
     {
         var (c, _, _, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
