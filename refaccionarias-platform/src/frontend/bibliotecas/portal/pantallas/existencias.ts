@@ -10,6 +10,7 @@ import { formatearFechaHora } from '@nucleo/formato/formato';
 import { Boton } from '@ui/boton/boton';
 import { EstadoVacio } from '@ui/estado-vacio/estado-vacio';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
+import { ESTADOS_DE_CONEXION } from '../alta-de-pc.tipos';
 import { ExistenciasServicio } from '../existencias.servicio';
 import {
   CODIGO_EXISTENCIAS_NO_EXISTE,
@@ -24,9 +25,12 @@ import {
   TAMANO_DE_EXISTENCIAS,
   TEXTO_HAY,
   TEXTO_NO_HAY,
+  TEXTO_SIN_CONEXION_REGISTRADA,
   TEXTO_SIN_DATO,
+  TEXTO_ULTIMA_CONEXION,
+  TITULO_FRESCURA,
 } from '../existencias.tipos';
-import type { ConceptoEnRed, SucursalDeExistencia } from '../existencias.tipos';
+import type { ConceptoEnRed, FrescuraDeSucursal, SucursalDeExistencia } from '../existencias.tipos';
 import { OrganizacionServicio } from '../organizacion.servicio';
 import type { Empresa, Sucursal } from '../organizacion.tipos';
 import { ESTILOS_PORTAL } from './estilos';
@@ -45,6 +49,27 @@ interface Celda {
   readonly sucursalId: string;
   readonly texto: string;
   readonly fecha: string;
+}
+
+/** Encabezado de una sucursal: `marca` solo si su estado no es «Al día». */
+interface Columna {
+  readonly id: string;
+  readonly nombre: string;
+  readonly marca: string;
+}
+
+/** Una línea de la lista de frescura, ya con sus textos. */
+interface LineaDeFrescura {
+  readonly sucursalId: string;
+  readonly nombre: string;
+  readonly estado: string;
+  readonly ultima: string;
+}
+
+/** El estado en texto; uno desconocido se muestra tal cual. */
+function textoDeEstado(estado: string): string {
+  const conocido: string | undefined = ESTADOS_DE_CONEXION[estado];
+  return conocido ?? estado;
 }
 
 interface Fila {
@@ -130,6 +155,23 @@ function textoDeCelda(s: SucursalDeExistencia | undefined): string {
         display: block;
         opacity: 0.75;
       }
+      .frescura {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+      .frescura h2 {
+        margin: 0;
+        font-size: inherit;
+      }
+      .lista-frescura {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
       .pie {
         display: flex;
         flex-wrap: wrap;
@@ -193,6 +235,22 @@ function textoDeCelda(s: SucursalDeExistencia | undefined): string {
         </div>
       </form>
 
+      <!-- La frescura llega también con la página vacía (contrato IT-761): no depende de que haya filas. -->
+      @if (!cargando() && lineasDeFrescura().length) {
+        <section class="frescura">
+          <h2>{{ tituloFrescura }}</h2>
+          <ul class="lista-frescura" aria-label="Qué tan al día están los datos" data-frescura>
+            @for (l of lineasDeFrescura(); track l.sucursalId) {
+              <li>
+                <strong>{{ l.nombre }}</strong>
+                <span data-estado>{{ l.estado }}</span>
+                <span>{{ l.ultima }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       @if (cargando()) {
         <ui-esqueleto texto="Cargando las existencias" />
       } @else if (error(); as e) {
@@ -234,7 +292,12 @@ function textoDeCelda(s: SucursalDeExistencia | undefined): string {
               <tr>
                 <th scope="col" class="fija">Concepto</th>
                 @for (c of columnas(); track c.id) {
-                  <th scope="col">{{ c.nombre }}</th>
+                  <th scope="col">
+                    {{ c.nombre }}
+                    @if (c.marca) {
+                      <small>{{ c.marca }}</small>
+                    }
+                  </th>
                 }
               </tr>
             </thead>
@@ -305,13 +368,34 @@ export class ExistenciasDelPortal {
     Math.max(1, Math.ceil(this.total() / TAMANO_DE_EXISTENCIAS)),
   );
 
+  protected readonly tituloFrescura = TITULO_FRESCURA;
+  /** Frescura de la última respuesta aplicada; cada búsqueda y cada página la reemplazan. */
+  protected readonly frescura = signal<readonly FrescuraDeSucursal[]>([]);
+
   /** Columnas: las sucursales que trae la respuesta, en orden de aparición. */
-  protected readonly columnas = computed(() => {
+  protected readonly columnas = computed<readonly Columna[]>(() => {
     const mapa = new Map<string, string>();
     for (const c of this.conceptos())
       for (const s of c.sucursales) if (!mapa.has(s.sucursalId)) mapa.set(s.sucursalId, s.nombre);
-    return [...mapa].map(([id, nombre]) => ({ id, nombre }));
+    return [...mapa].map(([id, nombre]) => {
+      const f = this.frescura().find((x) => x.sucursalId === id);
+      const marca = f && f.estado !== 'alDia' ? textoDeEstado(f.estado) : '';
+      return { id, nombre, marca };
+    });
   });
+
+  /** Una línea por sucursal de la frescura. Sin nombre conocido: «Sucursal» y los 8 primeros caracteres del id. */
+  protected readonly lineasDeFrescura = computed<readonly LineaDeFrescura[]>(() =>
+    this.frescura().map((f) => {
+      const enColumna = this.columnas().find((c) => c.id === f.sucursalId)?.nombre;
+      const enCatalogo = this.sucursales().find((s) => s.id === f.sucursalId)?.nombre;
+      const nombre = enColumna ?? enCatalogo ?? `Sucursal ${f.sucursalId.slice(0, 8)}`;
+      const ultima = f.ultimaConexion
+        ? `${TEXTO_ULTIMA_CONEXION}: ${formatearFechaHora(f.ultimaConexion)}`
+        : TEXTO_SIN_CONEXION_REGISTRADA;
+      return { sucursalId: f.sucursalId, nombre, estado: textoDeEstado(f.estado), ultima };
+    }),
+  );
 
   /** Una celda sin dato de la sucursal dice «Sin dato»: nunca se pinta como cero. */
   protected readonly filas = computed<readonly Fila[]>(() => {
@@ -383,6 +467,7 @@ export class ExistenciasDelPortal {
     this.errores.set({});
     this.conceptos.set([]);
     this.total.set(0);
+    this.frescura.set([]);
     this.pagina.set(1);
     this.consultada.set(false);
     this.error.set(null);
@@ -431,10 +516,12 @@ export class ExistenciasDelPortal {
       this.errores.set({});
       this.conceptos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.frescura.set(r.valor.frescura ?? []);
       return;
     }
     this.conceptos.set([]);
     this.total.set(0);
+    this.frescura.set([]);
     const { estado, codigo, campos, mensaje } = r.error;
     if (campos && Object.keys(campos).length) {
       // Un 422 con campos (por ejemplo `q`) se dice en su campo; no es un resultado vacío.

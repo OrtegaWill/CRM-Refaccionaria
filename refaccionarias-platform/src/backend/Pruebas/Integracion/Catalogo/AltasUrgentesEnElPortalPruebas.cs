@@ -282,4 +282,154 @@ public sealed class AltasUrgentesEnElPortalPruebas(MySqlDesechable mysql) : Prue
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await new NavegadorDePortal(Servidor(c)).EnviarAsync("GET", "/cat/altas-urgentes")).Estado);
     }
+
+    private static readonly Guid Lista2 = Guid.Parse("00000000-0000-7000-8000-000000766202");
+    private static readonly Guid DosPrecios = Guid.Parse("00000000-0000-7000-8000-000000766101");
+    private static readonly Guid RepetidaCompleta = Guid.Parse("00000000-0000-7000-8000-000000766102");
+    private static readonly Guid NormalDeB = Guid.Parse("00000000-0000-7000-8000-000000766103");
+    private static readonly Guid RepetidaDeB = Guid.Parse("00000000-0000-7000-8000-000000766104");
+    private static readonly Guid AltaDeBConSucursalDeA = Guid.Parse("00000000-0000-7000-8000-000000766105");
+
+    private static string Bin(Guid? g) => g is null ? "NULL" : $"UUID_TO_BIN('{g}')";
+
+    private static string AltaSql(Guid id, Guid empresa, Guid sucursal, string codigo, string? motivo, string creado) =>
+        "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, costo_referencia, estado, revision_estado, revision_motivo, alta_sucursal_id, creado_en) "
+        + $"VALUES ({Bin(id)}, {Bin(empresa)}, 'producto', '{codigo}', 'Pieza {codigo}', {Bin(empresa == EmpresaA ? UnidadA : UnidadOtra)}, 1, {Costo}, 'activo', 'por_revisar', "
+        + $"{(motivo is null ? "NULL" : $"'{motivo}'")}, {Bin(sucursal)}, '{creado}')";
+
+    private static string PrecioSql(Guid empresa, Guid concepto, Guid lista, string importe, string desde, string? nota) =>
+        "INSERT INTO cat_precio (id, empresa_id, concepto_id, lista_precio_id, importe, vigente_desde, motivo, creado_en) "
+        + $"VALUES (UUID_TO_BIN(UUID()), {Bin(empresa)}, {Bin(concepto)}, {Bin(lista)}, {importe}, '{desde}', {(nota is null ? "NULL" : $"'{nota}'")}, UTC_TIMESTAMP(3))";
+
+    private static string BarrasSql(Guid empresa, Guid concepto, string valor, bool marca) =>
+        "INSERT INTO cat_codigo (id, empresa_id, concepto_id, valor, tipo, creado_en, revision_motivo) "
+        + $"VALUES (UUID_TO_BIN(UUID()), {Bin(empresa)}, {Bin(concepto)}, '{valor}', 'barras', UTC_TIMESTAMP(3), {(marca ? "'codigo_repetido'" : "NULL")})";
+
+    /// <summary>
+    /// El mundo de IT-687 más lo de IT-766: una segunda lista; un alta con dos precios abiertos en listas distintas; un alta con choque por código y por código de
+    /// barras; en la otra empresa, una pieza normal con el mismo código y el mismo código de barras y un alta repetida suya; un alta de la otra empresa con la
+    /// sucursal S1 de A como <c>alta_sucursal_id</c> (identificador repetido a propósito); y un precio de B sobre una pieza de A (dato torcido que un filtro sin empresa deja pasar).
+    /// </summary>
+    private async Task<EscenarioCentral> MundoDeLoteAsync()
+    {
+        var c = await MundoAsync();
+        var sentencias = new List<string>
+        {
+            "INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, moneda_id, creado_en) "
+            + $"VALUES ({Bin(Lista2)}, {Bin(EmpresaA)}, 'MAYOREO', 'Mayoreo', UUID_TO_BIN('00000000-0000-7000-8000-000000d10001'), UTC_TIMESTAMP(3))",
+            AltaSql(DosPrecios, EmpresaA, S1, "DOS-700", null, "2026-12-01 10:10:00.000"),
+            PrecioSql(EmpresaA, DosPrecios, Lista, "54.13", "2026-12-01 10:12:00.000", "Posterior ficticio"),
+            PrecioSql(EmpresaA, DosPrecios, Lista2, "88.77", "2026-12-01 10:11:00.000", "Primero ficticio"),
+            AltaSql(RepetidaCompleta, EmpresaA, S1, "FIL-100", "codigo_repetido", "2026-12-01 10:13:00.000"),
+            BarrasSql(EmpresaA, RepetidaCompleta, "7501", true),
+            "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) "
+            + $"VALUES ({Bin(NormalDeB)}, {Bin(OtraEmpresaA)}, 'producto', 'FIL-100', 'Pieza de la otra empresa', {Bin(UnidadOtra)}, 1, 'activo', UTC_TIMESTAMP(3))",
+            BarrasSql(OtraEmpresaA, NormalDeB, "7501", false),
+            AltaSql(RepetidaDeB, OtraEmpresaA, S3, "FIL-100", "codigo_repetido", "2026-12-01 10:14:00.000"),
+            BarrasSql(OtraEmpresaA, RepetidaDeB, "7501", true),
+            AltaSql(AltaDeBConSucursalDeA, OtraEmpresaA, S1, "BRA-900", null, "2026-12-01 10:15:00.000"),
+            PrecioSql(OtraEmpresaA, Limpia, Lista2, "999.99", "2026-12-01 09:00:00.000", "Dato torcido"),
+        };
+        foreach (var sql in sentencias)
+        {
+            _ = await c.EjecutarSqlAsync(sql);
+        }
+
+        return c;
+    }
+
+    // IT-766 caso 2 y 3 (M3, M1, M2): la misma respuesta de antes con literales propios, y cada alta solo con lo de su empresa.
+    [Fact(Timeout = 300_000)]
+    public async Task IT766_la_bandeja_por_lote_responde_lo_mismo_y_cada_alta_solo_con_lo_de_su_empresa()
+    {
+        await using var c = await MundoDeLoteAsync();
+        var cuenta = await CuentaAsync(c, "duena.766@ficticia.invalid", administra: true);
+        var n = await EntrarAsync(c, "duena.766@ficticia.invalid", cuenta.Secreto);
+        var lista = await n.EnviarAsync("GET", "/cat/altas-urgentes");
+        Assert.Equal(HttpStatusCode.OK, lista.Estado);
+
+        // El más antiguo por vigente_desde (88.77 en la otra lista), con su nota; no el último.
+        var dos = Dato(lista.Cuerpo, DosPrecios);
+        Assert.Equal(88.77m, dos.GetProperty("precio").GetProperty("importe").GetDecimal());
+        Assert.Equal(Lista2.ToString(), dos.GetProperty("precio").GetProperty("listaPrecioId").GetString());
+        Assert.Equal("Primero ficticio", dos.GetProperty("nota").GetString());
+        Assert.Empty(dos.GetProperty("chocaCon").EnumerateArray());
+
+        // Sin precio propio: el precio torcido de la otra empresa no cuenta.
+        Assert.Equal(JsonValueKind.Null, Dato(lista.Cuerpo, Limpia).GetProperty("precio").ValueKind);
+        Assert.Equal(231.47m, Dato(lista.Cuerpo, Repetida).GetProperty("precio").GetProperty("importe").GetDecimal());
+
+        // Código y código de barras: orden tipo, valor, id; solo piezas de su empresa.
+        var completa = Dato(lista.Cuerpo, RepetidaCompleta).GetProperty("chocaCon").EnumerateArray().ToList();
+        Assert.Equal(
+            [("codigo", "FIL-100", Existente.ToString()), ("codigo", "FIL-100", Repetida.ToString()), ("codigoBarras", "7501", Existente.ToString()), ("codigoBarras", "7501", PorBarras.ToString())],
+            completa.Select(x => (x.GetProperty("por").GetString()!, x.GetProperty("valor").GetString()!, x.GetProperty("conceptoId").GetString()!)).ToList());
+        Assert.Equal(
+            [("codigo", Existente.ToString()), ("codigo", RepetidaCompleta.ToString())],
+            Dato(lista.Cuerpo, Repetida).GetProperty("chocaCon").EnumerateArray().Select(x => (x.GetProperty("por").GetString()!, x.GetProperty("conceptoId").GetString()!)).ToList());
+
+        // La otra empresa, con lo suyo y nada de A.
+        var deB = Dato(lista.Cuerpo, RepetidaDeB).GetProperty("chocaCon").EnumerateArray().ToList();
+        Assert.Equal(
+            [("codigo", "FIL-100", NormalDeB.ToString()), ("codigoBarras", "7501", NormalDeB.ToString())],
+            deB.Select(x => (x.GetProperty("por").GetString()!, x.GetProperty("valor").GetString()!, x.GetProperty("conceptoId").GetString()!)).ToList());
+        Assert.Equal(JsonValueKind.Null, Dato(lista.Cuerpo, RepetidaDeB).GetProperty("precio").ValueKind);
+    }
+
+    // IT-766 caso 4 (M4): dos empresas con el mismo alta_sucursal_id; la sesión de A no ve el alta de B. Y caso 5: sin permiso de costo, nulo.
+    [Fact(Timeout = 300_000)]
+    public async Task IT766_el_alcance_lleva_la_empresa_aunque_el_identificador_de_sucursal_se_repita_y_el_costo_sigue_oculto()
+    {
+        await using var c = await MundoDeLoteAsync();
+        var n = await DeEmpresaAsync(c, "revisor.766@ficticia.invalid", "syn.revision.resolver");
+        var lista = await n.EnviarAsync("GET", "/cat/altas-urgentes");
+        Assert.Equal(HttpStatusCode.OK, lista.Estado);
+        var ids = Ids(lista.Cuerpo);
+        Assert.DoesNotContain(AltaDeBConSucursalDeA.ToString(), ids);
+        Assert.DoesNotContain(RepetidaDeB.ToString(), ids);
+        Assert.Equal(5, lista.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(5, ids.Count);
+        Assert.Equal("core.no_existe", Codigo(await n.EnviarAsync("GET", $"/cat/altas-urgentes/{AltaDeBConSucursalDeA}")));
+        Assert.DoesNotContain(Costo, lista.Cuerpo.ToString(), StringComparison.Ordinal);
+        Assert.All(lista.Cuerpo.GetProperty("datos").EnumerateArray(), e => Assert.False(e.TryGetProperty("costoReferencia", out _)));
+    }
+
+    // IT-766 caso 1 (M5): las consultas no dependen de cuántas altas trae la página.
+    [Fact(Timeout = 300_000)]
+    public async Task IT766_la_pagina_hace_las_mismas_consultas_con_20_y_con_200_altas()
+    {
+        await using var c = await MundoAsync();
+        var cuenta = await CuentaAsync(c, "duena.766@ficticia.invalid", administra: true);
+        var n = await EntrarAsync(c, "duena.766@ficticia.invalid", cuenta.Secreto);
+        var filas = new List<string>();
+        var precios = new List<string>();
+        var codigos = new List<string>();
+        for (var i = 0; i < 200; i++)
+        {
+            var id = Guid.CreateVersion7();
+            var repetida = i % 2 == 0;
+            filas.Add(AltaSql(id, EmpresaA, S1, repetida ? "FIL-100" : $"VOL-{i:000}", repetida ? "codigo_repetido" : null, $"2026-12-02 10:{i / 60:00}:{i % 60:00}.000"));
+            precios.Add(PrecioSql(EmpresaA, id, Lista, $"{10 + i}.37", "2026-12-02 09:00:00.000", null));
+            if (repetida)
+            {
+                codigos.Add(BarrasSql(EmpresaA, id, "7501", true));
+            }
+        }
+
+        foreach (var sql in filas.Concat(precios).Concat(codigos))
+        {
+            _ = await c.EjecutarSqlAsync(sql);
+        }
+
+        Task<int> ConsultasAsync(int tamano) => OrdenesDeLaPeticion.ContarAsync(c.Cadena, async () =>
+        {
+            var r = await n.EnviarAsync("GET", $"/cat/altas-urgentes?tamano={tamano}");
+            Assert.Equal(HttpStatusCode.OK, r.Estado);
+            Assert.Equal(tamano, r.Cuerpo.GetProperty("datos").GetArrayLength());
+        });
+        var con20 = await ConsultasAsync(20);
+        var con200 = await ConsultasAsync(200);
+        Assert.Equal(con20, con200);
+        Assert.True(con200 <= 15, $"La página hizo {con200} consultas.");
+    }
 }
