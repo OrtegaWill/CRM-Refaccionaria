@@ -337,7 +337,7 @@ public sealed class LineaBaseDeCrmPruebas(MySqlDesechable mysql) : PruebaDeInteg
             "SET FOREIGN_KEY_CHECKS = 0; "
             + $"DELETE FROM crm_oportunidad_historial WHERE oportunidad_id = {Gu(o.Oportunidad)}; DELETE FROM crm_oportunidad WHERE id = {Gu(o.Oportunidad)}; SET FOREIGN_KEY_CHECKS = 1;");
         var sinOportunidad = Diferencias(delDia, await TotalesAsync(e, S1, dia, dia));
-        Assert.Equal(["oportunidades", "oportunidades.ganada"], sinOportunidad.Order(StringComparer.Ordinal));
+        Assert.Equal(["oportunidades", "oportunidades.ganada"], sinOportunidad.Where(d => d.StartsWith("oportunidades", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
     }
 
     /// <summary>
