@@ -124,6 +124,14 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
             Assert.Equal(400.11m, await AplicadoVigenteAsync(w, anticipo));
             Assert.Equal(eventosAntes + 1, await EventosAsync(w, "ven.anticipo.aplicado"));
             Assert.Equal(1, await w.M.E.ContarAsync("ven_anticipo_aplicacion", $"anticipo_id = UUID_TO_BIN('{anticipo}')"));
+
+            // Límite exacto: lo que queda (100.26) sí se aplica y deja el saldo en cero; un centavo más ya no.
+            var documentoPerdedor = r[0].EsCorrecto ? y : x;
+            var exacta = await AplicarEnProcesoAsync(w, anticipo, documentoPerdedor, 100.26m);
+            Assert.True(exacta.EsCorrecto, exacta.Error?.Codigo);
+            Assert.Equal(0.00m, await SaldoAsync(w, anticipo));
+            var uncentavo = await AplicarEnProcesoAsync(w, anticipo, documentoPerdedor, 0.01m);
+            Assert.Equal("ven.anticipo.saldo_insuficiente", uncentavo.Error?.Codigo);
         }
 
         // Por la ruta: la misma versión llega a las dos; la que entra segunda recibe 409 de versión o 422 de saldo, nunca 2xx ni 5xx.
