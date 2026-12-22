@@ -194,29 +194,33 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             SinErroresDelServidor(resultados);
             var negativos = await e.ContarAsync("pos_pago", "importe < 0");
             var cerrados = await e.ContarAsync("pos_corte", "tipo = 'corte'");
-            if (resultados[1].Estado == HttpStatusCode.Created)
+            // El abonador es supervisor y puede cerrar con diferencia: el corte siempre cierra y su esperado dice quién ganó.
+            var detalle = $"reversa: {(int)resultados[0].Estado} {resultados[0].Texto} | corte: {(int)resultados[1].Estado} {resultados[1].Texto} | iteracion={i}";
+            Assert.True(resultados[1].Estado == HttpStatusCode.Created, detalle);
+            Assert.Equal(1L, cerrados);
+            var esperadoDelCorte = resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado").Importe("efectivo");
+            if (esperadoDelCorte == 250m)
             {
                 // Ganó el corte: cerró con lo que había y la reversa no entró (turno cerrado, BR-POS-001); no dejó pagos negativos ni tocó al cliente.
                 ganoElCorte++;
-                Assert.True((1L, 0L) == (cerrados, negativos), $"reversa: {(int)resultados[0].Estado} {resultados[0].Texto} | corte: {(int)resultados[1].Estado} {resultados[1].Texto} | cerrados={cerrados} negativos={negativos} iteracion={i}");
+                Assert.True(negativos == 0L, detalle);
                 Assert.NotEqual(HttpStatusCode.Created, resultados[0].Estado);
                 Assert.Equal("BR-POS-001", resultados[0].Codigo);
                 Assert.Equal(289.63m, await SaldoDelClienteAsync(c));
                 Assert.Equal("vigente", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
-                Assert.Equal(250m, resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado").Importe("efectivo"));
+                Assert.Equal(0m, resultados[1].Cuerpo.GetProperty("corte").GetProperty("diferencia").Importe("efectivo"));
             }
             else
             {
-                // Ganó la reversa: el esperado ya la descuenta (150 menos), el corte con lo anterior no cuadra y no cierra.
+                // Ganó la reversa: el esperado del corte ya la descuenta (150 menos, 60.37 de tarjeta menos), al centavo, y la reversa quedó completa.
                 ganoLaReversa++;
-                Assert.Equal(HttpStatusCode.Created, resultados[0].Estado);
-                Assert.Equal(HttpStatusCode.PreconditionRequired, resultados[1].Estado);
-                Assert.Equal((0L, 2L), (cerrados, negativos));
-                Assert.Equal(100m, await EsperadoEnEfectivoAsync(c));
+                Assert.True(esperadoDelCorte == 100m, detalle);
+                Assert.True(resultados[0].Estado == HttpStatusCode.Created, detalle);
+                Assert.Equal(0m, resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado").Importe("tarjeta"));
+                Assert.True(negativos == 2L, detalle);
                 Assert.Equal(500m, await SaldoDelClienteAsync(c));
                 Assert.Equal("revertido", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
             }
-
         }
 
         Assert.Equal(Repeticiones, ganoLaReversa + ganoElCorte);
