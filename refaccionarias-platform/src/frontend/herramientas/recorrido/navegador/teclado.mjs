@@ -120,7 +120,49 @@ export async function recorrer({ navegador, siembra: s }) {
         () => false,
       );
     R.foco = await foco(p);
-    R.eventosDeRaton = await p.evaluate(() => window.__raton);
     await foto(p, 'T4-venta-nueva');
+  });
+
+  await paso('F. Cobrar en caja un documento pendiente, solo con el teclado', async () => {
+    const D = s.pendienteTeclado;
+    const F = (R.pendiente = {});
+    F.llego = await tabHastaEnlace(p, 'Caja');
+    if (!F.llego) throw new Error('Con Tab no se llega al enlace «Caja»: ' + (await foco(p)));
+    await p.keyboard.press('Enter');
+    if (!(await tabHastaEnlace(p, 'Pendientes de cobro')))
+      throw new Error('Con Tab no se llega a «Pendientes de cobro»: ' + (await foco(p)));
+    await p.keyboard.press('Enter');
+    await p.getByRole('heading', { name: 'Pendientes de cobro' }).waitFor();
+    await p.getByText(D.folio).first().waitFor();
+    // «Marcar» el documento: el botón «Cobrar» de su fila, alcanzado con Tab.
+    F.llegoACobrar = false;
+    for (let i = 0; i < 80 && !F.llegoACobrar; i++) {
+      await p.keyboard.press('Tab');
+      F.llegoACobrar = await p.evaluate(
+        (n) => document.activeElement?.getAttribute('aria-label') === n,
+        `Cobrar ${D.folio}`,
+      );
+    }
+    if (!F.llegoACobrar)
+      throw new Error(`Con Tab no se llega a «Cobrar ${D.folio}»: ` + (await foco(p)));
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(() => document.activeElement?.closest('[data-forma="efectivo"]'));
+    F.total = limpio(await p.locator('app-cobro-dialogo [data-total]').innerText());
+    await p.keyboard.type(D.recibido);
+    await p.locator('app-cobro-dialogo [data-cambio]').waitFor();
+    await foto(p, 'T5-cobro-pendiente');
+    await p.keyboard.press('Enter');
+    await p.locator('app-cobro-dialogo [data-registrado]').waitFor();
+    F.cambio = limpio(await p.locator('app-cobro-dialogo [data-cambio-registrado]').innerText());
+    await foto(p, 'T6-pendiente-registrado');
+    await p.waitForFunction(() => document.activeElement?.hasAttribute('data-nueva-venta'));
+    await p.keyboard.press('Enter');
+    await p.locator('app-cobro-dialogo').waitFor({ state: 'detached' });
+    F.foco = await foco(p);
+    F.focoUtil = await p.evaluate(() => {
+      const e = document.activeElement;
+      return !!e && e !== document.body && e.tagName !== 'HTML';
+    });
+    R.eventosDeRaton = await p.evaluate(() => window.__raton);
   });
 }
