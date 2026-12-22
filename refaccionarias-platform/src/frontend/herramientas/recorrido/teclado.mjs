@@ -147,7 +147,7 @@ export async function comprobar({ c, s, v, extra }) {
     F.foco,
   );
   const pagos = sql(
-    `SELECT COUNT(*), COALESCE(SUM(importe), 0) FROM pos_pago WHERE pagado_id = UUID_TO_BIN('${P.documentoId}')`,
+    `SELECT COUNT(*), COALESCE(SUM(importe - cambio), 0) FROM pos_pago WHERE pagado_id = UUID_TO_BIN('${P.documentoId}')`,
   )[0];
   igual('CP-POS-55: el documento pendiente quedó pagado una sola vez', Number(pagos?.[0]), 1);
   igual('CP-POS-55: y por el total exacto', cts(pagos?.[1]), TOTAL_PENDIENTE);

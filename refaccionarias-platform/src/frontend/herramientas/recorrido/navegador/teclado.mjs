@@ -147,7 +147,7 @@ export async function recorrer({ navegador, siembra: s }) {
       throw new Error(`Con Tab no se llega a «Cobrar ${D.folio}»: ` + (await foco(p)));
     await p.keyboard.press('Enter');
     await p.waitForFunction(() => document.activeElement?.closest('[data-forma="efectivo"]'));
-    F.total = limpio(await p.locator('app-cobro-dialogo [data-total]').innerText());
+    F.total = limpio(await p.locator('app-cobro-dialogo [data-total] strong').innerText());
     await p.keyboard.type(D.recibido);
     await p.locator('app-cobro-dialogo [data-cambio]').waitFor();
     await foto(p, 'T5-cobro-pendiente');
