@@ -263,3 +263,10 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 |---|---|---|---|---|---|
 | 1 | IT-783 SYN §8.6 y §8.10: línea base y conciliación de CRM (compleja; OpenCode; revisor Sonnet; M1–M5) | servidor CRM | OpenCode (integración en GitHub) | PR 619 fusionado | en cola |
 | 2 | IT-784 comandos del central: toda falla sale con 1 y sin cadena de conexión ni pila; prueba de la instantánea vacía (hallazgos 2 y 3 de IT-713) (compleja, seguridad; OpenCode; revisor Sonnet; M1–M6) | servidor central | OpenCode (integración en GitHub) | — | **lanzable** (puede ir antes que IT-783 si 619 tarda) |
+
+**Fichas escritas el 2026-12-22 (planificador; pruebas de servidor de dinero; disjuntas entre sí y con IT-777/PR 616, IT-780, IT-783, IT-784, IT-763 y PR 609, 612, 619, 620; pruebas pesadas en GitHub, DEC-298; revisor Sonnet y Opus en segunda revisión, DEC-170).** Cotejo en `main`: idempotencia de cobro, descuentos no acumulables (unitarias y HTTP), topes de crédito concurrentes, retiros dobles, devoluciones y reembolsos concurrentes, folios y carreras internas de FIN ya están probados; los huecos reales son los de abajo (0 casos concurrentes en sus archivos).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-785 VEN-003: anticipos a la vez (dos aplicaciones, aplicar contra devolver, `aplicacionId` repetido, cancelar y reaplicar, orden de bloqueo) (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor VEN | GitHub | — | **lanzable** |
+| 2 | IT-786 POS: reversa de abono por caja, retiro y reembolso en efectivo a la vez; corte y clave repetida (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor POS/FIN | GitHub | — | **lanzable** |
+| 3 | IT-787 COM↔FIN-002 §8: cancelar factura o nota de crédito mientras se paga o se aplica; sin interbloqueo (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor COM/FIN | GitHub | — | **lanzable** |
