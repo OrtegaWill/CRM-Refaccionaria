@@ -14,9 +14,16 @@ import {
 } from '../../pruebas/aplicacion';
 import { elegirOpcion } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { CLIENTE, FIN, LINEA } from './datos-de-prueba';
+import {
+  CLIENTE,
+  FIN,
+  SALDO_FAVOR_PROVEEDOR,
+  SALDO_FAVOR_PROVEEDOR_DETALLE,
+  documentoPorPagarSfp,
+} from './datos-de-prueba';
 import { LineaCredito } from './linea-credito';
 import { PagosProveedor } from './pago-proveedor';
+import { SaldosFavorProveedor } from './saldos-favor-proveedor';
 
 /**
  * Teclado completo en los formularios de dinero de Crédito y cuentas por pagar (IT-789; diseno-interfaz.md §7 y §9,
@@ -31,8 +38,9 @@ const comboDe = (raiz: ParentNode, etiqueta: string) =>
   Array.from(raiz.querySelectorAll('ui-selector'))
     .find((x) => (x.querySelector('.etiqueta')?.textContent ?? '').trim().startsWith(etiqueta))
     ?.querySelector<HTMLElement>('[role="combobox"]') ?? null;
-const esc = () =>
-  panel().dispatchEvent(
+const dialogo = () => document.querySelector('.ui-dialogo') as HTMLElement;
+const esc = (raiz: HTMLElement) =>
+  raiz.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
   );
 
@@ -54,6 +62,8 @@ interface Caso {
   peticion: { metodo: string; url: string; cuerpo: Record<string, unknown> };
   /** Texto del botón de envío. */
   envio: string;
+  /** Dónde vive el formulario: el panel lateral (por omisión) o un diálogo. */
+  contenedor?: () => HTMLElement;
 }
 
 const montarPantalla = async (
@@ -101,6 +111,59 @@ const DOC_PP = {
   sucursalId: 's-1',
   version: 1,
 };
+
+const PAGO = {
+  id: 'pg-1',
+  folio: 'PP-0001',
+  proveedorId: 'pv-1',
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  fechaPago: '2026-12-02',
+  formaPago: { id: 'fm-1', descripcion: 'Forma de prueba' },
+  referencia: 'REF-9',
+  importe: 1203.41,
+  estado: 'vigente',
+  observaciones: null,
+  sucursalId: 's-1',
+  version: 2,
+  creadoEn: '2026-12-02T10:00:00-06:00',
+  aplicaciones: [],
+  saldoProveedor: 0,
+};
+const MOTIVO = {
+  id: 'mo-1',
+  clave: 'M1',
+  descripcion: 'Motivo de prueba',
+  activo: true,
+  version: 1,
+  tipo: 'reversaPagoProveedor',
+};
+
+/** La pantalla pide el catálogo de motivos del tipo dado al abrir el formulario. */
+const motivosAlAbrir = (tipo: string) => async (m: Montada) => {
+  await m.esperar();
+  await esperarMs(30);
+  m.ctl
+    .expectOne(
+      (r) => r.url === `${API}/core/catalogos/motivos` && r.params.get('tipo') === tipo,
+    )
+    .flush(pagina([MOTIVO], 200));
+  await m.esperar();
+};
+
+/** El saldo a favor abierto en su panel de detalle (de ahí salen «Aplicar» y «Revertir»). */
+async function conDetalle() {
+  const m = await montarPantalla(SaldosFavorProveedor, ['fin.cxp.administrar']);
+  m.ctl
+    .expectOne(`${FIN}/saldos-favor-proveedor?pagina=1&tamano=50&conSaldo=true`)
+    .flush(pagina([SALDO_FAVOR_PROVEEDOR]));
+  await m.esperar();
+  (m.el.querySelector('[data-ver]') as HTMLButtonElement).click();
+  await m.esperar();
+  await esperarMs(30);
+  m.ctl.expectOne(`${FIN}/saldos-favor-proveedor/sf-1`).flush(SALDO_FAVOR_PROVEEDOR_DETALLE);
+  await m.esperar();
+  return { m, detalle: panel() };
+}
 
 const CASOS: Caso[] = [
   {
@@ -179,6 +242,74 @@ const CASOS: Caso[] = [
     },
     envio: 'Registrar pago',
   },
+  {
+    nombre: 'reversa de pago a proveedor',
+    async montar() {
+      const m = await montarPantalla(PagosProveedor, ['fin.cxp.administrar']);
+      m.ctl.expectOne(`${FIN}/pagos-proveedor?pagina=1&tamano=50`).flush(pagina([PAGO]));
+      await m.esperar();
+      return { m, abre: m.el.querySelector('[data-revertir]') as HTMLButtonElement };
+    },
+    alAbrir: motivosAlAbrir('reversaPagoProveedor'),
+    orden: ['sel:Motivo de la reversa'],
+    async llenar(m) {
+      await elegirOpcion(m.esperar, panel(), 'Motivo de la reversa', 'Motivo de prueba');
+    },
+    peticion: {
+      metodo: 'POST',
+      url: `${FIN}/pagos-proveedor/pg-1/revertir`,
+      cuerpo: { motivoId: 'mo-1', version: 2 },
+    },
+    envio: 'Revertir pago',
+  },
+  {
+    nombre: 'aplicar saldo a favor de proveedor',
+    async montar() {
+      const { m, detalle } = await conDetalle();
+      void detalle;
+      return { m, abre: panel().querySelector('[data-aplicar]') as HTMLButtonElement };
+    },
+    async alAbrir(m) {
+      await m.esperar();
+      await esperarMs(30);
+      m.ctl
+        .expectOne(`${FIN}/por-pagar?pagina=1&tamano=200&proveedorId=pv-1&estado=abierto`)
+        .flush(pagina([documentoPorPagarSfp('d-20', 'FP-20', 800)], 200));
+      await m.esperar();
+    },
+    orden: ['sel:Documento por pagar', 'Importe a aplicar'],
+    async llenar(m) {
+      await elegirOpcion(m.esperar, dialogo(), 'Documento por pagar', 'FP-20');
+      escribir(campoPorEtiqueta(dialogo(), 'Importe a aplicar'), '0.30');
+      await m.esperar();
+    },
+    peticion: {
+      metodo: 'POST',
+      url: `${FIN}/saldos-favor-proveedor/aplicar`,
+      cuerpo: { saldoFavorId: 'sf-1', documentoPorPagarId: 'd-20', importe: 0.3 },
+    },
+    envio: 'Aplicar',
+    contenedor: dialogo,
+  },
+  {
+    nombre: 'reversa de aplicación de saldo a favor',
+    async montar() {
+      const { m } = await conDetalle();
+      return { m, abre: panel().querySelector('[data-revertir]') as HTMLButtonElement };
+    },
+    alAbrir: motivosAlAbrir('reversaPagoProveedor'),
+    orden: ['sel:Motivo de la reversa'],
+    async llenar(m) {
+      await elegirOpcion(m.esperar, dialogo(), 'Motivo de la reversa', 'Motivo de prueba');
+    },
+    peticion: {
+      metodo: 'POST',
+      url: `${FIN}/saldos-favor-proveedor/aplicaciones/ap-1/revertir`,
+      cuerpo: { motivoId: 'mo-1' },
+    },
+    envio: 'Revertir aplicación',
+    contenedor: dialogo,
+  },
 ];
 
 describe('Teclado completo en los formularios de dinero de Crédito (IT-789; diseno-interfaz.md §9, NFR-USA-01)', () => {
@@ -198,7 +329,7 @@ describe('Teclado completo en los formularios de dinero de Crédito (IT-789; dis
       abre.click();
       await c.alAbrir(m);
       await m.esperar();
-      const p = panel();
+      const p = (c.contenedor ?? panel)();
       const controles = Array.from(p.querySelectorAll<HTMLElement>(FOCALIZABLES));
       expect(controles.length).toBeGreaterThan(2);
       expect(controles.every((x) => Number(x.getAttribute('tabindex') ?? 0) <= 0)).toBe(true);
@@ -240,9 +371,9 @@ describe('Teclado completo en los formularios de dinero de Crédito (IT-789; dis
       abre.click();
       await c.alAbrir(m);
       await m.esperar();
-      esc();
+      esc((c.contenedor ?? panel)());
       await m.esperar();
-      expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+      expect(document.querySelector(c.contenedor ? '.ui-dialogo' : '.ui-panel-lateral')).toBeNull();
       expect(document.activeElement).toBe(abre);
       m.ctl.expectNone((r) => r.method !== 'GET');
     });
