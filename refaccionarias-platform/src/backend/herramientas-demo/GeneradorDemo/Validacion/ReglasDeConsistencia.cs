@@ -208,6 +208,14 @@ public static class ReglasDeConsistencia
         ];
     }
 
+    private static readonly Dictionary<string, int> DiasMinimosDeTablas = new(StringComparer.Ordinal) { ["fin_saldo_favor_aplicacion"] = 8 };
+
+    /// <summary>
+    /// IT-763 (RC-17): una tabla de historial que solo se llena con cierto número de días no se exige con menos. El saldo a favor se aplica al documento del cierre técnico
+    /// del taller, y con menos de 8 días ninguna orden llega a ese cierre (mismo límite que <c>tal_control_calidad_prueba</c>); desde 8 días la tabla se exige y vacía viola.
+    /// </summary>
+    public static bool TablaExigidaConDias(string tabla, int diasDelHistorial) => !DiasMinimosDeTablas.TryGetValue(tabla, out var minimo) || diasDelHistorial >= minimo;
+
     /// <summary>
     /// Los escenarios del taller que exige RC-14, en el orden del reporte: (nombre, días de historial desde los que el generador lo produce, consulta de conteo).
     /// Las diez últimas órdenes quedan una por etapa (la del día <c>fin − k</c> necesita k + 1 días); las variantes por <c>dia % 10</c> y el historial por

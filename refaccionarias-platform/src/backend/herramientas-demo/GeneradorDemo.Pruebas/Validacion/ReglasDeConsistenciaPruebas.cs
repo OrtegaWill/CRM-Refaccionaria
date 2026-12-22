@@ -238,6 +238,16 @@ public sealed class ReglasDeConsistenciaPruebas
     }
 
     [Fact]
+    public void IT_763_RC17_La_tabla_de_saldo_a_favor_aplicado_se_exige_desde_8_dias_y_vacia_viola()
+    {
+        Assert.False(ReglasDeConsistencia.TablaExigidaConDias("fin_saldo_favor_aplicacion", 7));
+        Assert.True(ReglasDeConsistencia.TablaExigidaConDias("fin_saldo_favor_aplicacion", 8));
+        Assert.True(ReglasDeConsistencia.TablaExigidaConDias("fin_saldo_favor", 7));
+        var vacia = Consistentes() with { TablasDeModulos = [new TablaDeModuloV("FIN", "fin_saldo_favor_aplicacion", 0)] };
+        Assert.Equal(["FIN.fin_saldo_favor_aplicacion"], De(vacia, "RC-17").Muestras);
+    }
+
+    [Fact]
     public void IT_583_RC14_Con_7_dias_se_exigen_las_etapas_posibles_y_con_20_todas()
     {
         string[] siete = [.. ReglasDeConsistencia.EscenariosDelTaller.Where(x => x.DiasMinimos <= 7).Select(x => x.Escenario)];

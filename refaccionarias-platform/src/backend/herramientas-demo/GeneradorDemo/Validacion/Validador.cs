@@ -212,8 +212,15 @@ public static class Validador
 
         // IT-588 (RC-17): las tablas de pantallas de Datos/pantallas.json; las de historial, solo con historial declarado.
         var tablasDeModulos = new List<TablaDeModuloV>();
+        // IT-763: el saldo a favor se aplica al documento del cierre técnico del taller, que con menos de 8 días de historial no llega (ReglasDeConsistencia.TablaExigidaConDias).
+        var diasDelHistorial = desde is { } t0 && hasta is { } t1 ? t1.DayNumber - t0.DayNumber + 1 : 0;
         foreach (var (modulo, tabla) in TablasDePantallas(desde is not null && hasta is not null))
         {
+            if (!ReglasDeConsistencia.TablaExigidaConDias(tabla, diasDelHistorial))
+            {
+                continue;
+            }
+
             tablasDeModulos.Add(new TablaDeModuloV(modulo, tabla, (await Filas($"SELECT COUNT(*) FROM `{tabla}`", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
         }
 
