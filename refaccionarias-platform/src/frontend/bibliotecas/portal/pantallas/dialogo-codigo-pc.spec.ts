@@ -132,4 +132,36 @@ describe('Portal: diálogo del código de PC y «Generar otro código» (IT-697)
     await m.listo();
     expect(m.q('[data-codigo]')).toBeNull();
   });
+
+  it('M8 (IT-697): Escape deja la señal de la vista en null, no solo el DOM; al reabrir no vuelve el código (mutación 8)', async () => {
+    const m = await montar();
+    m.origen.focus();
+    const p = m.host.dialogo().generarOtro(PC, m.origen);
+    m.ctl.expectOne(OTRO).flush(emitido, { status: 202, statusText: 'Accepted' });
+    await p;
+    await m.listo();
+    m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
+    await m.listo();
+    expect(m.host.dialogo()['vista']()).not.toBeNull();
+    m.q('[data-dialogo-codigo]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await m.listo();
+    expect(m.host.dialogo()['vista']()).toBeNull();
+    expect(m.host.dialogo().abierto()).toBe(false);
+    expect(m.raiz().textContent).not.toContain('OTRO-FICTICIO-3141');
+    expect(m.host.avisos.length).toBe(1);
+    await m.listo();
+    m.ctl.expectNone(OTRO);
+    // Al volver a abrir, un código solo llega por una petición nueva.
+    const otra = m.host.dialogo().generarOtro(PC, m.origen);
+    m.ctl
+      .expectOne(OTRO)
+      .flush({ ...emitido, codigo: 'OTRO-FICTICIO-4271' }, { status: 202, statusText: 'Accepted' });
+    await otra;
+    await m.listo();
+    m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
+    await m.listo();
+    expect(m.q('[data-codigo]')?.textContent?.trim()).toBe('OTRO-FICTICIO-4271');
+  });
 });
