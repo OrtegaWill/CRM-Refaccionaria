@@ -254,4 +254,93 @@ public sealed class ComandosDelCentralPruebas(MySqlDesechable mysql) : PruebaDeI
 
         Assert.Equal(0L, await TablasAsync(admin));
     }
+
+    private const string CadenaMalEscrita = "Server=127.0.0.1;Uid=u784;Pwd=clave-ficticia-784;OpcionInexistente=1";
+
+    /// <summary>
+    /// IT-784 (SPEC-INS-002 §3, H-1 a H-3): ninguna excepción sale de un comando sin pasar por el filtro. Una cadena mal escrita hace que MySqlConnector lance <c>ArgumentException</c>
+    /// antes de conectar: sale con 1, sin lanzar, y sin usuario, contraseña, servidor ni pila.
+    /// </summary>
+    [Theory(Timeout = 300_000)]
+    [InlineData("migrar")]
+    [InlineData("crear-operador")]
+    [InlineData("registrar-respaldo")]
+    public async Task IT784_1_una_cadena_mal_escrita_sale_con_1_sin_la_contrasena_ni_la_pila(string comando)
+    {
+        var instantanea = Path.Combine(Path.GetTempPath(), "it784-" + Guid.NewGuid().ToString("N") + ".tsv");
+        await File.WriteAllTextAsync(instantanea, string.Empty);
+        try
+        {
+            string[] argumentos = comando switch
+            {
+                "migrar" => ["migrar"],
+                "crear-operador" => ["crear-operador", "--correo", "a@ejemplo.test", "--organizacion-nombre", "Prueba784"],
+                _ => ["registrar-respaldo", "--resultado", "correcto", "--instantanea", instantanea],
+            };
+            using var salida = new StringWriter();
+            using var errores = new StringWriter();
+
+            var codigo = await ComandosDelCentral.EjecutarAsync(argumentos, salida, errores, Configurar(CadenaMalEscrita));
+
+            Assert.Equal(ComandosDelCentral.Fallido, codigo);
+            var texto = errores.ToString() + salida;
+            Assert.NotEqual(string.Empty, errores.ToString());
+            foreach (var prohibido in new[] { "clave-ficticia-784", "u784", "127.0.0.1", "   at ", "Exception:" })
+            {
+                Assert.DoesNotContain(prohibido, texto, StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            File.Delete(instantanea);
+        }
+    }
+
+    [Theory]
+    [InlineData("Server=h")]
+    [InlineData("server=h")]
+    [InlineData("Host=h")]
+    [InlineData("Data Source=h")]
+    [InlineData("Uid=u")]
+    [InlineData("User Id=u")]
+    [InlineData("User=u")]
+    [InlineData("Username=u")]
+    [InlineData("Database=d")]
+    [InlineData("Port=3306")]
+    [InlineData("Pwd=x")]
+    [InlineData("Password=x")]
+    public void IT784_2_el_filtro_reconoce_cada_forma_de_escribir_la_cadena(string forma)
+    {
+        Assert.Equal(
+            "revise la configuración de la base.",
+            ComandosDelCentral.MensajeSeguro(new InvalidOperationException("No se pudo abrir con " + forma + " en la cadena.")));
+    }
+
+    [Fact]
+    public void IT784_2_un_mensaje_sin_la_cadena_pasa_y_una_excepcion_de_otro_tipo_solo_da_su_nombre()
+    {
+        Assert.Equal("La migración 0003 cambió.", ComandosDelCentral.MensajeSeguro(new InvalidOperationException("La migración 0003 cambió.")));
+        var otra = ComandosDelCentral.MensajeSeguro(new ArgumentException("clave-ficticia-784"));
+        Assert.Equal("ArgumentException (detalle omitido).", otra);
+        Assert.DoesNotContain("clave-ficticia-784", otra, StringComparison.Ordinal);
+    }
+
+    /// <summary>D2: la cancelación no es una falla del comando. Con el token ya cancelado, la lectura de la instantánea lanza antes de construir nada.</summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT784_4_la_cancelacion_se_propaga_y_no_se_vuelve_un_codigo_de_salida()
+    {
+        var instantanea = Path.Combine(Path.GetTempPath(), "it784-" + Guid.NewGuid().ToString("N") + ".tsv");
+        await File.WriteAllTextAsync(instantanea, string.Empty);
+        try
+        {
+            using var cancelacion = new CancellationTokenSource();
+            await cancelacion.CancelAsync();
+            _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ComandosDelCentral.EjecutarAsync(
+                ["registrar-respaldo", "--resultado", "correcto", "--instantanea", instantanea], new StringWriter(), new StringWriter(), Configurar(CadenaMalEscrita), cancelacion.Token));
+        }
+        finally
+        {
+            File.Delete(instantanea);
+        }
+    }
 }
