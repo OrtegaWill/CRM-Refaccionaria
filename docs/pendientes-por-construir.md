@@ -161,10 +161,6 @@ La fila PI-INV-04 de `pruebas-integracion.md` pide «movimiento compensatorio» 
 ## Decisión de Ortega: ancho mínimo 960 (DEC-255) contra taller en tableta de 768 (FR-TAL-048 / CP-TAL-54)
 El cascarón fija `min-width: var(--ancho-minimo)` (960 px, `bibliotecas/ui/tokens/tokens.css`, `cascaron.css:12`) por DEC-255; a 768 px aparece la barra horizontal y los botones de la cabecera y del riel («Bloquear pantalla», «Cerrar sesión», «Venta») quedan fuera de la ventana. FR-TAL-048 / CP-TAL-54 piden recepción, diagnóstico y actividades utilizables a 768. El recorrido de taller (IT-771) lo mide y falla. Es un cambio de diseño global (toda la aplicación), no del taller. Recomendación del coordinador: bajar el mínimo a 768 solo cuando la ruta sea del taller en tableta (token de tableta + rejilla que cabe con el riel de 76 px), y revisar los recorridos de las demás áreas; requiere que Ortega apruebe la enmienda a DEC-255. Mientras tanto IT-771 registra la medición de tableta como hallazgo informativo, sin fallar.
 
-## Pendiente de producto: clave repetida en PUT de clasificaciones y tipos de unidad (IT-792, 2026-12-22)
-- `PUT /ter/clasificaciones/{id}` y `PUT /ter/tipos-unidad/{id}` con una clave ya usada responden 422 `core.datos_invalidos`. Los códigos `ter.clasificacion.clave_repetida` y `ter.tipo_unidad.clave_repetida` están definidos en `ErroresTerceros.cs` pero no se usan. La prueba de IT-792 fija el comportamiento actual (DEC-265).
-- Decidir si el producto adopta el código específico (conservando 422 por la convención de `catalogo-api.md`: 409 solo versión/estado). Ficha futura de TER; no urgente.
-
 ## Pendientes de revisión de IT-784 (menor de seguridad)
 - `MensajeSeguro` no admite espacios alrededor del `=` ni sinónimos (`UserID`, `Initial Catalog`). Riesgo bajo: solo una `InvalidOperationException` con ese texto exacto lo pasaría. Normalizar espacios antes de comparar en una ficha pequeña.
 
