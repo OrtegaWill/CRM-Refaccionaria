@@ -239,4 +239,22 @@ describe('IT-636: funciones puras del estado de cuenta del proveedor', () => {
     });
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
+
+  it('IT-768 impreso: cada encabezado declara scope y cada tabla tiene nombre; el texto no cambia', () => {
+    const html = htmlDeEstadoDeCuentaProveedor({
+      datos: ESTADO_PROVEEDOR,
+      desde: '',
+      hasta: '',
+    });
+    expect(html.match(/<th\b/g)).toHaveLength(14);
+    expect(html.match(/<th scope="col"[ >]/g)).toHaveLength(14);
+    expect(html).toContain('<table aria-label="Movimientos">');
+    expect(html).toContain('<table aria-label="Documentos abiertos">');
+    for (const t of ['Fecha', 'Movimiento', 'Folio', 'Referencia', 'Cargo', 'Abono', 'Saldo']) {
+      expect(html).toContain(`>${t}</th>`);
+    }
+    for (const t of ['Folio del proveedor', 'Vence', 'Importe', 'Vencido', 'Programado']) {
+      expect(html).toContain(`>${t}</th>`);
+    }
+  });
 });
