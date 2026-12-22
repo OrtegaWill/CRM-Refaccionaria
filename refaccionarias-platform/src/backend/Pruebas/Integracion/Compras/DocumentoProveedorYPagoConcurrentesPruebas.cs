@@ -172,7 +172,9 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
             {
                 Assert.Equal("cancelado", estado);
                 Assert.Equal(0m, aplicado);
-                Assert.True((int)resp[1].Estado is >= 400 and < 500, resp[1].Texto);
+                Assert.Equal(HttpStatusCode.OK, resp[0].Estado);
+                Assert.Equal(HttpStatusCode.UnprocessableEntity, resp[1].Estado);
+                Assert.Equal("fin.saldo_favor_proveedor.insuficiente", resp[1].Codigo);
             }
             else
             {
@@ -263,7 +265,7 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
             var resp = await ALaVezAsync(() => CancelarAsync(m, id.ToString(), 1), () => CancelarAsync(m, id.ToString(), 1));
             Assert.Equal(1, resp.Count(EsExito));
             var otra = resp.Single(x => !EsExito(x));
-            Assert.True(otra.Estado == HttpStatusCode.Conflict || otra.Codigo == "com.documento_proveedor.estado_no_valido", $"{(int)otra.Estado} {otra.Texto}");
+            Assert.True(otra.Estado == HttpStatusCode.Conflict || (otra.Estado == HttpStatusCode.UnprocessableEntity && otra.Codigo == "com.documento_proveedor.estado_no_valido"), $"{(int)otra.Estado} {otra.Texto}");
             Assert.Equal(1, await e.ContarAsync("fin_pago_proveedor_aplicacion", $"documento_pagar_id = {Gu(porPagar)} AND tipo = 'cancelacion'"));
             Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", $"tipo = 'com.documento_proveedor.cancelado' AND CAST(cuerpo AS CHAR) LIKE '%{id}%'"));
             Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'com_documento_proveedor' AND accion = 'cancelar' AND entidad_id = {Gu(id.ToString())}"));
