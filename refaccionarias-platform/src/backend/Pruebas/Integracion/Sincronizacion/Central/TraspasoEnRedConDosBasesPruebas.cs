@@ -55,7 +55,7 @@ public sealed class TraspasoEnRedConDosBasesPruebas(MySqlDesechable mysql) : Pru
             _secuenciaA++;
             await ArnesDeAplicacion.EnviarAsync(P.Central, tokenA, A, _secuenciaA, [new(tipo, datos, ArnesDeAplicacion.G(_secuenciaA, 0xa73))]);
             var vuelta = await P.Central.AplicarAsync(A);
-            Assert.Equal((1, 0), (vuelta.Aplicadas, vuelta.Detenidas));
+            Assert.True((vuelta.Aplicadas, vuelta.Detenidas) == (1, 0), "DIAG " + tipo + " " + await P.Central.EscalarAsync("SELECT GROUP_CONCAT(CONCAT_WS(':', estado, motivo, referencia_tipo, detalle) SEPARATOR ' | ') FROM syn_revision"));
         }
 
         /// <summary>Latido y bajada de cambios de B, en ese orden: lo que haría la tarea de la sucursal.</summary>
@@ -90,10 +90,25 @@ public sealed class TraspasoEnRedConDosBasesPruebas(MySqlDesechable mysql) : Pru
         await p.Sucursal.SerieAsync(admin, "inv.ajuste");
         await p.Sucursal.EjecutarAsync($"UPDATE syn_enlace SET estado = 'enlazado' WHERE id = {Bin(p.EnlaceId)}");
 
-        // Lo de B llega al central por el envío real de B: así el central conoce el producto y el almacén de B.
+        // Los usuarios también los lleva el central: el de B existe allí (sin contraseña real) para que las filas de B que lo citan se puedan guardar.
+        var usuarioDeB = await p.Sucursal.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario WHERE nombre_acceso = 'admin'");
+        _ = await p.Central.EjecutarSqlAsync(
+            "INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, estado, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{usuarioDeB}'), {Bin(EscenarioDeSesion.OrganizacionId)}, 'admin', 'Persona admin', 'sin-contrasena', 'activo', UTC_TIMESTAMP(3))");
+
+        // El usuario de A que pide la solicitud: el central también lo conoce.
+        _ = await p.Central.EjecutarSqlAsync(
+            "INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, estado, creado_en) VALUES "
+            + $"({Bin(Usuario)}, {Bin(EscenarioDeSesion.OrganizacionId)}, 'usuario-a', 'Persona de A', 'sin-contrasena', 'activo', UTC_TIMESTAMP(3))");
+
+        // El catálogo es del central: la unidad de B ya existe allí (no viaja por eventos de B). Lo demás de B llega por su envío real.
+        var unidad = await p.Sucursal.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM cat_unidad_medida LIMIT 1");
+        _ = await p.Central.EjecutarSqlAsync(
+            "INSERT INTO cat_unidad_medida (id, empresa_id, clave, nombre, activo, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{unidad}'), {Bin(EscenarioDeSesion.EmpresaId)}, 'PZA', 'Pieza ficticia', 1, UTC_TIMESTAMP(3))");
         Assert.Equal(VueltaDelEnlace.Enviada, await p.VueltaAsync());
         var deB = await p.Central.AplicarAsync(B);
-        Assert.Equal(0, deB.Detenidas);
+        Assert.True(deB.Detenidas == 0, "DIAG " + await p.Central.EscalarAsync("SELECT GROUP_CONCAT(CONCAT(secuencia, ':', tipo, ':', estado) SEPARATOR ' | ') FROM syn_bandeja_entrada") + " // " + await p.Central.EscalarAsync("SELECT GROUP_CONCAT(CONCAT_WS(':', estado, motivo, referencia_tipo, detalle) SEPARATOR ' | ') FROM syn_revision"));
         Assert.True(deB.Aplicadas > 0);
 
         // A: su enlace con token, su almacén y su traspaso autorizado hacia B (lo que A ya habría publicado antes de enviarlo).
@@ -121,7 +136,7 @@ public sealed class TraspasoEnRedConDosBasesPruebas(MySqlDesechable mysql) : Pru
     /// <summary>La solicitud de A a B (A es el destino de la mercancía: publica y B la recibe).</summary>
     private static string CuerpoSolicitud(Red r, string estado) =>
         "{\"solicitudId\":\"" + Solicitud + "\",\"folio\":\"SR-773\",\"sucursalOrigenId\":\"" + B + "\",\"sucursalDestinoId\":\"" + A + "\",\"almacenDestinoId\":\"" + AlmacenA
-        + "\",\"estado\":\"" + estado + "\",\"motivo\":\"Cliente espera\",\"lineas\":[{\"conceptoId\":\"" + r.Producto + "\",\"cantidad\":2.3125}],\"actorId\":null,\"ocurrio\":\"" + Fecha(Ocurrio) + "\"}";
+        + "\",\"estado\":\"" + estado + "\",\"motivo\":\"Cliente espera\",\"lineas\":[{\"conceptoId\":\"" + r.Producto + "\",\"cantidad\":2.3125}],\"actorId\":\"" + Usuario + "\",\"ocurrio\":\"" + Fecha(Ocurrio) + "\"}";
 
     private static Task<string> LecturaDeBAsync(Red r) =>
         r.P.Sucursal.ConsultarEscalarAsync<string>(
@@ -230,7 +245,8 @@ public sealed class TraspasoEnRedConDosBasesPruebas(MySqlDesechable mysql) : Pru
 
         // La sucursal ajena tiene enlace en el central (no revocado): sin el filtro por empresa recibiría el cambio.
         _ = await r.P.Central.EjecutarSqlAsync(
-            "INSERT INTO syn_sucursal_enlace (id, organizacion_id, empresa_id, sucursal_id, estado, modo, creado_en, actualizado_en) VALUES "
+            $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Bin(ajena)}, {Bin(EscenarioDeSesion.OtraEmpresaId)}, 'X1', 'Sucursal Ajena', UTC_TIMESTAMP(3)); "
+            + "INSERT INTO syn_sucursal_enlace (id, organizacion_id, empresa_id, sucursal_id, estado, modo, creado_en, actualizado_en) VALUES "
             + $"(UUID_TO_BIN(UUID()), {Bin(EscenarioDeSesion.OrganizacionId)}, {Bin(EscenarioDeSesion.OtraEmpresaId)}, {Bin(ajena)}, 'porEnlazar', 'adoptar', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
         await r.PublicarAAsync(Enviado, CuerpoEnviado(r, ajena));
 
