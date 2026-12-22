@@ -207,7 +207,7 @@
 }
 
 /*
- * Diseño 2026-12 (prototipo aprobado por el dueño del producto). La cabecera conserva todo lo que tenía: logo y empresa,
+ * Diseño 2026-12 (prototipo aprobado). La cabecera conserva todo lo que tenía: logo y empresa,
  * los cuatro estados, Comandos, avisos, usuario, tema, bloquear y cerrar sesión; solo cambia su aspecto.
  */
 .empresa {

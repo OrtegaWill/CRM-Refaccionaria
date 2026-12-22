@@ -204,8 +204,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             {{
               o.modo === 'conversion' ? 'Venta desde la cotización' : 'Corrigiendo la cotización'
             }}
-            <code>{{ o.folio }}</code
-            >.
+            <code>{{ o.folio }}</code>.
             @if (o.modo === 'conversion') {
               Los precios y descuentos de sus líneas son los de la cotización, calculados por el
               servidor.
@@ -221,8 +220,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         }
         @if (cotizacionGuardada(); as c) {
           <ui-aviso tono="correcto" data-cotizacion-guardada>
-            Cotización guardada: folio <code>{{ c.folio }}</code
-            >.
+            Cotización guardada: folio <code>{{ c.folio }}</code>.
             <button uiBoton type="button" data-pdf-cotizacion (click)="descargarPdf(c)">
               Descargar PDF
             </button>
@@ -896,7 +894,12 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
       }
     </section>
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', './estilos.css', './venta-mostrador.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    './estilos.css',
+    './venta-mostrador.css',
+    './venta-mostrador-celular.css',
+  ],
   styles: `
     .solo-lector {
       position: absolute;

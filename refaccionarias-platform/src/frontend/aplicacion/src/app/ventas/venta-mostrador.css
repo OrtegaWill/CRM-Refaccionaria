@@ -277,7 +277,7 @@
 }
 
 /* ===================================================================================================================
- * Diseño 2026-12 (prototipo aprobado por el dueño del producto). Solo aspecto: los botones, avisos y datos son los mismos.
+ * Diseño 2026-12 (prototipo aprobado). Solo aspecto: los botones, avisos y datos son los mismos.
  * =================================================================================================================== */
 
 /* Resultados: tarjeta con su propio desplazamiento y el encabezado de columnas fijo. */
@@ -298,7 +298,7 @@
 .tabla-resultados thead th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: var(--z-barras);
   background: var(--surface-2);
 }
 
@@ -475,97 +475,4 @@
   padding: var(--space-1);
   white-space: normal;
   gap: 2px;
-}
-
-/*
- * Celular (< 768px): la búsqueda ocupa la pantalla; el ticket es una hoja que sube desde abajo y una barra oscura sobre la
- * navegación dice cuántos productos y el total.
- */
-@media (max-width: 767px) {
-  .pagina.venta {
-    height: auto;
-    min-height: 0;
-    padding-bottom: calc(var(--barra-inferior) + var(--space-4));
-  }
-
-  .tabla-resultados thead {
-    display: none;
-  }
-
-  .tabla-resultados,
-  .tabla-resultados tbody,
-  .tabla-resultados td {
-    display: block;
-  }
-
-  .tabla-resultados tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px var(--space-3);
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .tabla-resultados td {
-    padding: 0;
-    border: 0;
-  }
-
-  .barra-ticket {
-    position: fixed;
-    right: var(--space-3);
-    bottom: calc(var(--barra-inferior) + var(--space-2));
-    left: var(--space-3);
-    z-index: var(--z-barras);
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-lg);
-    background: var(--text);
-    color: var(--surface);
-    font: var(--text-body);
-    font-weight: 600;
-    text-align: left;
-  }
-
-  .barra-ticket .resumen {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .total-barra {
-    font: var(--text-title);
-  }
-
-  .ticket {
-    position: fixed;
-    top: 15%;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: calc(var(--z-barras) + 1);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    transform: translateY(110%);
-    transition: transform var(--motion-base);
-  }
-
-  .ticket:not(.abierto) {
-    visibility: hidden;
-  }
-
-  .ticket.abierto {
-    transform: none;
-  }
-
-  .cerrar-ticket {
-    display: inline-flex;
-  }
-
-  .ticket kbd,
-  .pista {
-    display: none;
-  }
 }
