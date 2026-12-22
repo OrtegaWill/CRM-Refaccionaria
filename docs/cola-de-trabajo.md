@@ -216,3 +216,10 @@ Pendiente de ficha: ticket o comprobante comercial con la unidad (programador-2)
 | 2 | IT-756 fase B de IT-747: `tabla-reporte` y resultados de `venta-mostrador` por clave, fila `ui-tabla` del LEEME (compleja; Sonnet; revisor Sonnet; M1–M5) | pantallas | ligero | IT-747 A e IT-748 (fusionadas) | **lanzable** (en paralelo con IT-754) |
 | 3 | IT-757 portal: 403 propios de cajas, reasignar e historial de PCs (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M3) | pruebas servidor | GitHub | — | **lanzable** |
 | 4 | IT-755 pantalla de importación: columna `impuesto`, aviso del impuesto por omisión y tres contadores (simple; Haiku; sin revisor) | pantallas CAT | ligero | contrato de IT-752 (fijo); **se fusiona después de PR 588** | **lanzable** |
+
+**Fichas escritas el 2026-12-21 (planificador, quinta tanda; disjuntas entre sí, con IT-753 y con el PR 591; pruebas pesadas en GitHub, DEC-298).**
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-761 portal: `frescura` en `GET /portal/existencias` (contrato nuevo de CORE implementado por SYN; compleja; Sonnet; revisor Sonnet; M1–M4) | servidor INV/SYN/CORE | pesado (integración en GitHub) | IT-741 (fusionada) | **lanzable** |
+| 2 | IT-760 FIS: pruebas de escape XML (`& < " '`) y de transición de la descripción con unidad (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M3) | pruebas servidor | GitHub | IT-750 (fusionada) | **lanzable** |
+| 3 | IT-762 SYN: pruebas de borde del alta de PC por orden (`codigo_repetido`, `transicion_invalida`, sucursal inexistente) (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M3) | pruebas servidor | GitHub | — | **lanzable** |
