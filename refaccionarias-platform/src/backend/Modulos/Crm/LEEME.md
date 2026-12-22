@@ -69,3 +69,16 @@ Corregir, reasignar y cerrar: `SELECT … FOR UPDATE` de la tarea (id, empresa, 
 ## Lectura con el módulo apagado (IT-260, DEC-212)
 
 Con CRM apagado solo responden `GET /interacciones`, `/interacciones/{id}`, `/tareas`, `/tareas/{id}`, `/seguimiento`, `/oportunidades` y `/oportunidades/{id}`; `GET /etapas` y todas las escrituras quedan negadas. `/responsables`, `/pendientes` e `/indicadores` quedan negadas. Esas rutas llevan `.LecturaHistorica()`; permiso, tipo de PC y aislamiento siguen igual. Una ruta nueva nace negada; la lista está en `docs/borradores/rutas-lectura-modulo-apagado.md`.
+
+## En el central (IT-753)
+
+`AplicadorDeCrm` (`Crm.Aplicacion/Sincronizacion`) copia en el central lo que la sucursal publica en `crm.*` (SPEC-SYN-002 7.3 y 8.3). Cada evento lleva el campo opcional `filas` (misma version 1 del evento): las filas que cambiaron, leidas en la misma transaccion (`TablasDeCrmReplicadas`, `RegistroDeCrm.EventoAsync`). El central las copia sin recalcular; corre en la transaccion de SYN, no publica ni escribe bitacora, y no toca tablas de otros modulos. Se registra tambien en la sucursal (`CrmModulo.RegistrarParaElCentral`), como TAL.
+
+- **D1.** `crm_etapa` no tiene evento propio: viaja en `filas` de cada evento de oportunidad (la que cita; en avanzada, ganada y perdida, todas las del historial). Gana la version mayor.
+- **D2.** Nombre repetido de la empresa con otro id (etapa 80, segmento 120): el central guarda la fila con su id y `nombre~<ultimos 12 digitos del id>`, recortando el nombre; se recalcula igual en cada evento.
+- **D3.** Una fila se reescribe si su `version` es mayor **o igual** que la guardada; menor, no toca. `crm.tarea.vencida` no sube la version, por eso el igual.
+- **D4.** Claves: la raiz (`crm.interaccion`, `crm.tarea`, `crm.oportunidad`, `crm.prospecto` con el id del tercero, `crm.segmento`) y `crm.etapa` de cada etapa citada. Nunca `ter.tercero`. Cuerpo ilegible: lista vacia.
+- **D5.** Fila de sucursal con `sucursal_id` distinto al del sobre, o fila guardada de otra empresa o sucursal: `OtraEmpresa`. Llave foranea que falla (tercero o usuario que aun no llega): `Falta`. Llave unica repetida fuera de D2: `Error`. Interaccion e historial de etapas: solo insercion.
+- **D6.** Evento sin `filas` (anterior a IT-753): `Aplicado` si su raiz ya esta en el central con la misma empresa y sucursal; si no, `Falta`. Lo anterior lo traera la linea base de CRM (iteracion siguiente).
+- **D7.** `resumen`, `asunto`, `resultado`, `interes` y `criterios` viajan en `filas`, pero nunca en un resultado de error, un registro tecnico ni una excepcion.
+- `crm.tarea.por_vencer`, `crm.oportunidad.por_vencer`, `crm.oportunidad.vencida` y los avisos son de la bandeja de CORE y no se aplican. Los roles del tercero que cambia `prospecto.convertido` los publica TER.

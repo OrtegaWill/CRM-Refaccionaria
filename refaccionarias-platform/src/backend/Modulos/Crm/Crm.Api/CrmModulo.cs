@@ -40,6 +40,16 @@ public sealed class CrmModulo : IModulo
         servicios.AddScoped<RevisarTareasDeCrm>();
         servicios.AddScoped<ISeccionHistorialTercero, HistorialDeSeguimiento>();
         servicios.AddHostedService<TareaDeRecordatoriosDeCrm>();
+
+        // El aplicador de crm.* también en la sucursal (como TAL): la misma base puede hacer de central en las pruebas.
+        RegistrarParaElCentral(servicios);
+    }
+
+    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-753): el aplicador de los eventos <c>crm.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IAplicadorDeEvento, Plataforma.Crm.Aplicacion.Sincronizacion.AplicadorDeCrm>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
