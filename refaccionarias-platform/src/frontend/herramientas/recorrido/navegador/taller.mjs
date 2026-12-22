@@ -170,7 +170,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await p.locator('[data-paso="cliente"]').waitFor();
       await medir(p, 'recepción', 'cliente');
       await p.getByLabel('Buscar cliente').fill('Transportes');
-      await p.getByLabel('Buscar cliente').press('Enter');
+      await p.waitForTimeout(900); // la búsqueda espera a que se deje de escribir (como en anticipos)
       await p.locator('[data-elegir-cliente]').first().click();
       await elegirEnSelector(p, 'Unidad', new RegExp(s.unidad));
       await foto(p, 'T1-cliente-y-unidad');
