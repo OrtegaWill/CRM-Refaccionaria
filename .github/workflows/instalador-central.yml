@@ -137,21 +137,15 @@ jobs:
         with:
           name: paquete-central
           path: ${{ runner.temp }}/paquetes
-      # IT-759: algunos runners traen el outbound-proxy del propio runner en 127.0.0.2:443. Solo se registra; no se detiene.
-      - name: Diagnóstico de puertos 80/443/3306/5080 (IT-759)
+      # IT-759: algunos runners traen el outbound-proxy del propio runner en 127.0.0.2:443 (no se detiene). Medido en la CI: choca con un bind
+      # a 0.0.0.0:443 y a [::]:443 pero no con 127.0.0.1:443. Solo en ese caso Caddy escucha en 127.0.0.1 (PLATAFORMA_CENTRAL_BIND, solo pruebas).
+      - name: Puertos del runner (IT-759)
         run: |
           sudo ss -ltnp | grep -E ':(80|443|3306|5080)\b' | sed 's/^/::warning::/' || true
-      - name: TEMPORAL IT-759 bind de prueba
-        run: |
-          sudo python3 -c "import socket,time;s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('127.0.0.2',443));s.listen();time.sleep(25)" &
-          sleep 2
-          for a in 0.0.0.0 127.0.0.1 ::; do
-            sudo python3 -c "import socket,sys;f=socket.AF_INET6 if ':' in sys.argv[1] else socket.AF_INET;s=socket.socket(f);s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind((sys.argv[1],443));s.listen();print('BIND OK',sys.argv[1])" $a 2>&1 | tail -1 | sed "s/^/::warning::SIMULADO-127.0.0.2 $a /"
-          done
-          wait
+          if sudo ss -ltnpH 'sport = :443' | grep -q '^LISTEN.* 127\.0\.0\.2:443 .*outbound-proxy'; then echo "PLATAFORMA_CENTRAL_BIND=127.0.0.1" >> "$GITHUB_ENV"; fi
       - name: ${{ matrix.guion }}
         env:
           GUION: ${{ matrix.guion }}
         run: |
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
-          sudo env PLATAFORMA_VM_DESECHABLE=1 timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"
+          sudo env PLATAFORMA_VM_DESECHABLE=1 ${PLATAFORMA_CENTRAL_BIND:+PLATAFORMA_CENTRAL_BIND=$PLATAFORMA_CENTRAL_BIND} timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"

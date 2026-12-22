@@ -377,6 +377,14 @@ localizar_caddy() {  # imprime la ruta del binario; instala el oficial si no hay
   install -m 755 -o root -g root "$tmp/caddy" "$CARPETA/caddy"; rm -rf "$tmp"
   printf '%s' "$CARPETA/caddy"
 }
+# IT-759: solo para pruebas en la CI. Sin PLATAFORMA_CENTRAL_BIND devuelve el Caddyfile tal cual (escucha en todas las direcciones). El runner trae
+# un proxy propio en 127.0.0.2:443 que choca con 0.0.0.0:443; allí la CI pide escuchar solo en una IPv4 (default_bind).
+ligar_caddyfile() {
+  local c="$1" ip="${PLATAFORMA_CENTRAL_BIND:-}"
+  if [ -z "$ip" ]; then printf '%s' "$c"; return 0; fi
+  [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "PLATAFORMA_CENTRAL_BIND debe ser una IPv4."
+  printf '%s' "${c/$'\tadmin off'/$'\tadmin off\n\tdefault_bind '$ip}"
+}
 instalar_caddy() {
   local bin tls unidad caddyfile cambio=0
   bin="$(localizar_caddy)"
@@ -392,6 +400,7 @@ instalar_caddy() {
     tls="$CORREO_CERT"
   fi
   caddyfile="$(llenar "$PAQUETE/plantillas/Caddyfile" "DOMINIO=$DOMINIO" "TLS=$tls" "PUERTO=$PUERTO_INTERNO")"
+  caddyfile="$(ligar_caddyfile "$caddyfile")"
   escribir_si_cambia "$CARPETA/proxy/Caddyfile" 644 root:root "$caddyfile" && cambio=1
   "$bin" validate --config "$CARPETA/proxy/Caddyfile" --adapter caddyfile > /dev/null 2>&1 || die "Caddy no acepta el Caddyfile generado ($CARPETA/proxy/Caddyfile)."
   unidad="[Unit]

@@ -123,6 +123,16 @@ pasa "hay_biblioteca ve el enlace libaio.so.1 aunque ldconfig no lo indexe"
   ocupado "$PROXY"$'\n''LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=9,fd=6))' || falla "IT-759: el proxy no debe esconder a un listener real"
 )
 pasa "IT-759 puerto_ocupado/puerto_escucha: solo se descuenta el outbound-proxy en 127.0.0.2; todo listener real sigue negando"
+# IT-759: sin PLATAFORMA_CENTRAL_BIND el Caddyfile renderizado es idéntico al de siempre; con ella solo se añade default_bind.
+( die() { falla "$*"; }; unset PLATAFORMA_CENTRAL_BIND
+  base="$(llenar "$INST/central/plantillas/Caddyfile" DOMINIO=d.test TLS=internal PUERTO=5080)"
+  [ "$(ligar_caddyfile "$base")" = "$base" ] || falla "IT-759: sin la variable el Caddyfile debe quedar idéntico"
+  con="$(PLATAFORMA_CENTRAL_BIND=127.0.0.1 ligar_caddyfile "$base")"
+  [ "$(diff <(printf '%s\n' "$base") <(printf '%s\n' "$con") | grep -c '^[<>]')" = 1 ] && grep -qx $'\tdefault_bind 127.0.0.1' <<< "$con" || falla "IT-759: con la variable solo debe añadirse default_bind"
+  ( PLATAFORMA_CENTRAL_BIND='1.2.3.4;x' ligar_caddyfile "$base" ) > /dev/null 2>&1 && falla "IT-759: una IP inválida debe negarse"
+  true
+)
+pasa "IT-759 Caddyfile: idéntico sin PLATAFORMA_CENTRAL_BIND; con ella solo agrega default_bind"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable
