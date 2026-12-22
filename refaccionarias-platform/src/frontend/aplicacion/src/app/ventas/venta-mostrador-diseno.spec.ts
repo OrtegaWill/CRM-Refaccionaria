@@ -119,6 +119,26 @@ describe('Venta de mostrador, diseño 2026-12', () => {
     expect(m.el.querySelector('aside.ticket')?.classList).not.toContain('abierto');
   });
 
+  it('varios doble clic seguidos sobre un resultado lo agregan una sola vez', async () => {
+    const m = await montar();
+    const campo = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+    escribir(campo, 'Concepto de prueba dos');
+    await new Promise((r) => setTimeout(r, 300)); // la búsqueda espera 250 ms
+    await asentar(m.f);
+    const fila = m.el.querySelector('[data-resultado] td code') as HTMLElement;
+    expect(fila).not.toBeNull();
+    // Dos doble clic antes de que la pantalla se vuelva a pintar, y el cuarto clic (detail 4).
+    fila.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+    fila.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+    fila.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 4 }));
+    await asentar(m.f);
+    responderCalculos(m.ctl);
+    await asentar(m.f);
+    const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+    expect(carrito.lineas()).toHaveLength(1);
+    expect(carrito.lineas()[0].cantidad).toBe(1);
+  });
+
   it('pasa axe con líneas en el ticket', async () => {
     const m = await montar();
     await escanear(m, 'COD-001');

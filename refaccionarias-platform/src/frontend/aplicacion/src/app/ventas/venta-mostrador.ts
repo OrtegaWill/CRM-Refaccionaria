@@ -108,6 +108,9 @@ import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
+/** Doble clic repetido sobre el mismo resultado dentro de este tiempo: se agrega una sola vez (diseño 2026-12). */
+const ESPERA_ENTRE_DOBLE_CLIC_MS = 800;
+
 /** Los 422 de la unidad en la venta (SPEC-VEN-004 §5): se corrigen en el selector. */
 const CODIGOS_DE_UNIDAD: ReadonlySet<string> = new Set([
   'ven.unidad.requerida',
@@ -407,10 +410,10 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                         <td>
                           <code>{{ r.codigo }}</code>
                         </td>
-                        <td>
-                          {{ r.nombre }}
+                        <td class="descripcion-resultado">
+                          <span class="nombre-resultado">{{ r.nombre }}</span>
                           @if (r.nota) {
-                            <span class="nota">· {{ r.nota }}</span>
+                            <span class="nota">{{ r.nota }}</span>
                           }
                         </td>
                         @if (conExistencia()) {
@@ -445,7 +448,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   </tbody>
                 </table>
                 <p class="pista" data-pista-resultados>
-                  ↑↓ marca una fila · Enter agrega la marcada · F4 consulta el precio
+                  ↑↓ marca una fila · Enter o doble clic agrega · F4 consulta el precio
                 </p>
                 <p class="solo-lector" aria-live="polite" data-marcada-anunciada>
                   {{ marcadaAnunciada() }}
@@ -1713,8 +1716,23 @@ export class VentaMostrador {
   protected alDobleClicResultado(evento: Event, r: ResultadoDeMostrador): void {
     const el = evento.target as HTMLElement | null;
     if (el?.closest('button, a, input, select, textarea')) return;
+    // Varios doble clic seguidos agregan una sola vez: el tercer y cuarto clic llegan como otro `dblclick` (detail 4), y
+    // la fila sigue en pantalla hasta el siguiente pintado. Se ignora lo que llega antes de que la fila desaparezca.
+    if (evento instanceof MouseEvent && evento.detail > 2) return;
+    const ahora = Date.now();
+    const previo = this.ultimoDobleClic;
+    if (
+      previo &&
+      previo.conceptoId === r.conceptoId &&
+      ahora - previo.en < ESPERA_ENTRE_DOBLE_CLIC_MS
+    )
+      return;
+    this.ultimoDobleClic = { conceptoId: r.conceptoId, en: ahora };
     this.agregar(r);
   }
+
+  /** El último producto agregado con doble clic y cuándo, para no agregarlo dos veces por clics repetidos. */
+  private ultimoDobleClic: { readonly conceptoId: string; readonly en: number } | null = null;
 
   protected agregar(r: ResultadoDeMostrador): void {
     if (this.carrito.congelado()) return;
