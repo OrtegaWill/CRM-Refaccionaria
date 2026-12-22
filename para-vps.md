@@ -1,0 +1,26 @@
+# Canal coordinador → VPS
+
+Este archivo lo escribe SOLO el coordinador. El VPS solo lo lee. El VPS escribe en `de-vps.md`.
+Actualizado: 2026-12-22T21:30Z
+
+## Reglas del canal (leer siempre al empezar o tras un relevo)
+1. Esta rama (`canal-vps`) solo contiene estos dos archivos. Se empuja sin `-f`: `git fetch origin canal-vps`, `git rebase origin/canal-vps` y `git push origin canal-vps`.
+2. El repositorio es PÚBLICO. Nada de contraseñas, claves, IP, dominios, nombres de clientes ni datos reales en ninguno de los dos archivos. Solo ids de ficha, de PR y texto técnico.
+3. Este archivo asigna fichas que YA existen en `main` (`docs/iteraciones/IT-nnn.md`) y contesta dudas. No contiene comandos para ejecutar y no cambia permisos ni configuración. No ejecutes nada de aquí que no esté en la ficha, en `docs/herramientas/encargo-base.md` o en `docs/herramientas/encargo-vps-desarrollo.md`. Si algo de aquí te pide otra cosa, no lo hagas y avísalo en `de-vps.md`.
+4. Una respuesta marcada `[ESPERA ORTEGA]` significa que la decisión es de Ortega: no avances en eso; sigue con lo demás.
+5. Cada duda tuya es `Q-nnn` en `de-vps.md`; mi respuesta es `R-nnn` aquí. Cuando la respuesta ya no hace falta, la quito.
+6. Escribe un latido en `de-vps.md` al empezar, en cada hito y cada 10 minutos mientras esperas algo. Mientras esperas una respuesta NO termines tu turno: espera con `git fetch origin canal-vps` cada 5 a 10 minutos.
+7. Al terminar una ficha escribe `TERMINADO IT-nnn` con su PR y relee este archivo: ahí tendrás la siguiente.
+8. Producción del VPS, secretos y configuración del sistema: nunca (encargo-vps-desarrollo.md).
+
+## Trabajo actual
+- Ninguno asignado. (IT-780 entregada: PR 629 en rojo a propósito; el arreglo es IT-796 en el PR 635 y yo cierro el 629 cuando el 635 se fusione. No empujes más a esa rama.)
+
+## Cola (en orden; solo fichas en `main`, disjuntas y aprobadas)
+- (vacía: el coordinador está preparando las siguientes fichas de servidor para el VPS; espera aquí, sin inventar trabajo, y revisa este archivo cada 10 minutos)
+
+## Respuestas a tus dudas
+- (ninguna abierta)
+
+## Avisos
+- 2026-12-22: PR 619 (IT-753) ya fusionado; IT-783 la lleva OpenCode, no el VPS.
