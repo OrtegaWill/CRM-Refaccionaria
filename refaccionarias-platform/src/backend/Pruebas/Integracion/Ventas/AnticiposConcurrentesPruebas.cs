@@ -4,6 +4,7 @@ using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Verificacion;
 using Plataforma.Ventas.Contratos;
 using Xunit;
@@ -156,9 +157,9 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
             var autorizacion = await AutorizarDevolucionAsync(w, anticipo, 500.37m, version, devolucionId);
 
             // Aplicar 300 por contrato (sin versión) y devolver todo (500.37) por la ruta: no caben las dos.
-            var r = await JuntasAsync(
+            var r = await JuntasAsync<object>(
                 async () => (object)await AplicarEnProcesoAsync(w, anticipo, doc, 300m),
-                async () => await DevolverAsync(w, anticipo, 500.37m, version, devolucionId, autorizacion));
+                async () => (object)await DevolverAsync(w, anticipo, 500.37m, version, devolucionId, autorizacion));
             var aplicacion = (Resultado<AplicacionDeAnticipo>)r[0];
             var devolucion = (RespuestaHttp)r[1];
             Assert.DoesNotContain((int)devolucion.Estado, new[] { 500, 502, 503 });
@@ -222,9 +223,9 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
             var cancelacionId = EscenarioVentas.NuevoId();
             var autorizacion = await w.M.AprobarSolicitudAsync(await w.M.CancelarAsync(x, versionDeX, cancelacionId));
 
-            var r = await JuntasAsync(
+            var r = await JuntasAsync<object>(
                 async () => (object)await w.M.CancelarAsync(x, versionDeX, cancelacionId, autorizacion),
-                async () => await AplicarEnProcesoAsync(w, anticipo, y, 400.11m));
+                async () => (object)await AplicarEnProcesoAsync(w, anticipo, y, 400.11m));
             var cancelada = (RespuestaHttp)r[0];
             var aplicadaAY = (Resultado<AplicacionDeAnticipo>)r[1];
             Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
@@ -262,10 +263,10 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
             var autorizacion = await w.M.AprobarSolicitudAsync(await w.M.DevolverAsync(x, versionDeX, unaPieza, "saldoFavor", devolucionId));
 
             // Las dos terminan (sin interbloqueo ni espera sin fin) y los saldos cuadran, gane quien gane.
-            var r = await JuntasAsync(
+            var r = await JuntasAsync<object>(
                 TimeSpan.FromSeconds(30),
                 async () => (object)await AplicarEnProcesoAsync(w, anticipo, x, 200.17m),
-                async () => await w.M.DevolverAsync(x, versionDeX, unaPieza, "saldoFavor", devolucionId, [autorizacion]));
+                async () => (object)await w.M.DevolverAsync(x, versionDeX, unaPieza, "saldoFavor", devolucionId, [autorizacion]));
             var aplicacion = (Resultado<AplicacionDeAnticipo>)r[0];
             var devolucion = (RespuestaHttp)r[1];
             Assert.DoesNotContain((int)devolucion.Estado, new[] { 500, 502, 503 });
