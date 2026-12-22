@@ -499,6 +499,39 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
       expect(a).not.toMatch(/PC creada/i);
     });
 
+    it('M1 pantalla (IT-697): el código de «Generar otro» no queda en almacenamiento, historial ni consola, ni vuelve tras cerrar (mutación 2)', async () => {
+      const L = 'M1-FICTICIO-7Q2';
+      const espias = [
+        vi.spyOn(Storage.prototype, 'setItem'),
+        vi.spyOn(history, 'pushState'),
+        vi.spyOn(history, 'replaceState'),
+        vi.spyOn(console, 'log'),
+        vi.spyOn(console, 'info'),
+        vi.spyOn(console, 'debug'),
+      ];
+      const m = await conSucursal([pc('pc-2', 'Caja dos', { estado: 'pendiente' })]);
+      await m.pulsar(m.nombrado('Generar otro código para la PC Caja dos'));
+      m.ctl
+        .expectOne({ method: 'POST', url: `${P}/pcs/pc-2/codigo` })
+        .flush(codigo(L), { status: 202, statusText: 'Accepted' });
+      await m.listo();
+      m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
+      await m.listo();
+      expect(texto(m, '[data-codigo]')).toBe(L);
+      m.raiz().querySelector<HTMLElement>('[data-cerrar]')!.click();
+      await m.listo();
+      releer(m, [pc('pc-2', 'Caja dos', { estado: 'pendiente' })]);
+      await m.listo();
+      expect(m.raiz().textContent).not.toContain(L);
+      expect(m.raiz().innerHTML).not.toContain(L);
+      expect(JSON.stringify({ ...localStorage })).not.toContain(L);
+      expect(JSON.stringify({ ...sessionStorage })).not.toContain(L);
+      expect(location.href).not.toContain(L);
+      for (const espia of espias)
+        for (const llamada of espia.mock.calls) expect(JSON.stringify(llamada)).not.toContain(L);
+      espias.forEach((e) => e.mockRestore());
+    });
+
     it('PC pendiente: «Generar otro código» abre el código; cancelado el segundo factor, su aviso', async () => {
       const m = await conSucursal([pc('pc-2', 'Caja dos', { estado: 'pendiente' })]);
       const boton = m.nombrado('Generar otro código para la PC Caja dos');
