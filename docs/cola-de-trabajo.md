@@ -270,3 +270,11 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 1 | IT-785 VEN-003: anticipos a la vez (dos aplicaciones, aplicar contra devolver, `aplicacionId` repetido, cancelar y reaplicar, orden de bloqueo) (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor VEN | GitHub | — | **lanzable** |
 | 2 | IT-786 POS: reversa de abono por caja, retiro y reembolso en efectivo a la vez; corte y clave repetida (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor POS/FIN | GitHub | — | **lanzable** |
 | 3 | IT-787 COM↔FIN-002 §8: cancelar factura o nota de crédito mientras se paga o se aplica; sin interbloqueo (compleja, solo pruebas, dinero; Sonnet; M1–M4) | pruebas servidor COM/FIN | GitHub | — | **lanzable** |
+
+**Fichas escritas el 2026-12-22 (planificador; disjuntas entre sí y con IT-777, 780, 783, 784, 763, 785–787 y PR 609, 612, 616, 619; pruebas pesadas en GitHub, DEC-298).** Cotejo contra `main` `bccebbad3`: NFR-REN-05 ya traza (`TableroYExpedientePruebas`); el patrón de teclado de formularios solo existe en `inventarios/teclado.spec.ts` (conteos incluidos); CP-REP-51/52/53/59/60 sin traza literal (CP-REP-58 fuera: consolidado del central).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-788 documentación atrasada: aplicadores y líneas base del central, `tal_hallazgo` en el LEEME de Taller, corte de `estado-por-modulo.md` (simple; Haiku; sin revisor) | documentos | ligero | — | **lanzable** |
+| 2 | IT-789 teclado completo en Crédito y por pagar: ocho formularios de dinero (compleja, solo prueba de pantalla; Sonnet; revisor Sonnet; M1–M4) | pantallas | ligero (`ng test` filtrado; CI) | — | **lanzable** |
+| 3 | IT-790 teclado completo en Compras: requisición, orden, cotización, documento, recepción, corrección, devolución y producto del proveedor (compleja; Sonnet; revisor Sonnet; M1–M4) | pantallas | ligero | — | **lanzable** (en paralelo con IT-789) |
+| 4 | IT-791 CP-REP-51, 52, 53, 59 y 60 literales (compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M5) | pruebas servidor REP | GitHub | — | **lanzable** |
