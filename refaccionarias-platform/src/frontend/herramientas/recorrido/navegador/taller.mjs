@@ -94,7 +94,7 @@ async function medir(p, fase, donde) {
 async function abrirOrden(p, folio) {
   await irA(p, 'Taller', 'Órdenes');
   await p.getByLabel('Buscar orden').fill(folio);
-  await p.getByLabel('Buscar orden').press('Enter');
+  await p.waitForTimeout(900);
   const fila = p.getByRole('row').filter({ hasText: folio }).first();
   await fila.waitFor();
   await fila.dblclick();
