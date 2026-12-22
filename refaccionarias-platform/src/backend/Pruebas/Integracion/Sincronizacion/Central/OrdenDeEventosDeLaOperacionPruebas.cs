@@ -30,6 +30,28 @@ public sealed class OrdenDeEventosDeLaOperacionPruebas(MySqlDesechable mysql) : 
             + $"{epoca.ToString(CultureInfo.InvariantCulture)}, {secuencia.ToString(CultureInfo.InvariantCulture)}, UUID_TO_BIN('{Operacion}'), 'pruebar.evento.ficticio', 1, "
             + $"'{cuerpo}', UNHEX(SHA2('{G(id, 0xe96)}', 256)), '2026-11-30 11:00:00.000', NULL, NULL, '2026-11-30 11:00:01.000', '{estado}')");
 
+    /// <summary>
+    /// Relleno: 3,000 eventos recibidos de otras operaciones de la misma sucursal. Con la tabla casi vacía MySQL recorre el índice único y devuelve en orden sin ordenar,
+    /// y la prueba no distinguiría una consulta sin <c>ORDER BY</c> ni una que ordena el cuerpo; con volumen elige el índice de la operación y sí ordena (IT-796, mutaciones M1 y M2).
+    /// </summary>
+    private static async Task RellenarAsync(EscenarioCentral c)
+    {
+        for (var lote = 0; lote < 6; lote++)
+        {
+            var filas = Enumerable.Range(0, 500).Select(i =>
+            {
+                var n = 10_000L + (lote * 500) + i;
+                return $"(UUID_TO_BIN('{G(n, 0xe96)}'), UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{S1}'), 1, {n.ToString(CultureInfo.InvariantCulture)}, "
+                    + $"UUID_TO_BIN('{G(n, 0xa02)}'), 'pruebar.evento.ficticio', 1, '{{\"n\":0}}', UNHEX(SHA2('{G(n, 0xe96)}', 256)), '2026-11-30 11:00:00.000', NULL, NULL, '2026-11-30 11:00:01.000', 'recibido')";
+            });
+            _ = await c.EjecutarSqlAsync(
+                "INSERT INTO syn_bandeja_entrada (id, organizacion_id, empresa_id, sucursal_id, epoca, secuencia, operacion_id, tipo, version_tipo, cuerpo, resumen, "
+                + "ocurrio_en, usuario_id, dispositivo_id, recibido_en, estado) VALUES " + string.Join(",", filas));
+        }
+
+        _ = await c.EjecutarSqlAsync("ANALYZE TABLE syn_bandeja_entrada");
+    }
+
     /// <summary>Invoca <c>AplicarPendientes.LeerEventosAsync</c> dentro de una operación (transacción), con el ajuste previo de la conexión que pida la prueba.</summary>
     private static async Task<IReadOnlyList<SobreDeEvento>> LeerAsync(EscenarioCentral c, Guid sucursal, bool bloquear, string? antes = null)
     {
@@ -64,6 +86,7 @@ public sealed class OrdenDeEventosDeLaOperacionPruebas(MySqlDesechable mysql) : 
         _ = await InsertarAsync(c, 1, S1, 2, 1, "recibido", "{\"n\":1}");
         _ = await InsertarAsync(c, 2, S1, 1, 5, "recibido", "{\"n\":2}");
         _ = await InsertarAsync(c, 3, S1, 1, 3, "recibido", "{\"n\":3}");
+        await RellenarAsync(c);
 
         foreach (var bloquear in new[] { false, true })
         {
@@ -83,6 +106,7 @@ public sealed class OrdenDeEventosDeLaOperacionPruebas(MySqlDesechable mysql) : 
         const int Bytes = 800_000;
         _ = await InsertarAsync(c, 1, S1, 1, 2, "recibido", "{\"relleno\":\"" + new string('a', Bytes) + "\"}");
         _ = await InsertarAsync(c, 2, S1, 1, 1, "recibido", "{\"n\":2}");
+        await RellenarAsync(c);
 
         // Memoria de ordenación mínima (32 KB) solo en la conexión de la prueba: la consulta vieja, que ordenaba el cuerpo, fallaba con este valor.
         var eventos = await LeerAsync(c, S1, true, "SET SESSION sort_buffer_size = 32768");
