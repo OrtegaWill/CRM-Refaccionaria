@@ -63,6 +63,8 @@ export const PARES_TEXTO = [
   ['warn', 'surface'],
   ['danger', 'surface'],
   ['primary-text', 'surface'],
+  ['info', 'info-soft'],
+  ['info', 'surface'],
 ];
 
 /** Texto sobre el color de acción (botón primario, en reposo y en hover). */

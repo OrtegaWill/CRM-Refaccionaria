@@ -53,7 +53,7 @@ describe('Contraste de tokens.css (IT-002, criterio 4; NFR-USA-05)', () => {
     const { readFileSync } = await import('node:fs');
     const { RUTA_TOKENS } = await import('./tokens.mjs');
     const css = readFileSync(RUTA_TOKENS, 'utf8').replace(
-      '--text-3: #5F6672;',
+      '--text-3: #5B6470;',
       '--text-3: #B0B5BD;',
     );
     const alterado = leerTokens(css);
@@ -62,23 +62,24 @@ describe('Contraste de tokens.css (IT-002, criterio 4; NFR-USA-05)', () => {
 });
 
 describe('Valores de contraste de SC-005', () => {
-  it('on-primary/primary-hover: 8.41 claro y 5.77 oscuro; primary-hover oscuro/surface 3.08', () => {
+  // Diseño 2026-12 (paleta naranja del prototipo): antes 8.41, 5.77 y 3.08.
+  it('on-primary/primary-hover: 6.64 claro y 5.29 oscuro; primary-hover oscuro/surface 3.09', () => {
     const r = (m, a, b) => contraste(temas[m][a], temas[m][b]).toFixed(2);
     console.log('claro on-primary/primary-hover', r('claro', 'on-primary', 'primary-hover'));
     console.log('oscuro on-primary/primary-hover', r('oscuro', 'on-primary', 'primary-hover'));
     console.log('oscuro primary-hover/surface', r('oscuro', 'primary-hover', 'surface'));
-    expect(r('claro', 'on-primary', 'primary-hover')).toBe('8.41');
-    expect(r('oscuro', 'on-primary', 'primary-hover')).toBe('5.77');
-    expect(r('oscuro', 'primary-hover', 'surface')).toBe('3.08');
+    expect(r('claro', 'on-primary', 'primary-hover')).toBe('6.64');
+    expect(r('oscuro', 'on-primary', 'primary-hover')).toBe('5.29');
+    expect(r('oscuro', 'primary-hover', 'surface')).toBe('3.09');
   });
 });
 
 describe('Medidas de estructura de tokens.css (IT-002, criterio 9)', () => {
-  it('barra superior 52 px, riel 76 px y barra de estado 30 px (diseno-interfaz.md §3.3)', async () => {
+  it('barra superior 56 px (diseño 2026-12), riel 76 px y barra de estado 30 px (diseno-interfaz.md §3.3)', async () => {
     const { readFileSync } = await import('node:fs');
     const { RUTA_TOKENS } = await import('./tokens.mjs');
     const css = readFileSync(RUTA_TOKENS, 'utf8');
-    expect(css).toMatch(/--topbar-height:\s*52px;/);
+    expect(css).toMatch(/--topbar-height:\s*56px;/);
     expect(css).toMatch(/--rail-width:\s*76px;/);
     expect(css).toMatch(/--statusbar-height:\s*30px;/);
   });

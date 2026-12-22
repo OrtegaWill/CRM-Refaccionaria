@@ -204,7 +204,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             {{
               o.modo === 'conversion' ? 'Venta desde la cotización' : 'Corrigiendo la cotización'
             }}
-            <code>{{ o.folio }}</code>.
+            <code>{{ o.folio }}</code
+            >.
             @if (o.modo === 'conversion') {
               Los precios y descuentos de sus líneas son los de la cotización, calculados por el
               servidor.
@@ -220,7 +221,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         }
         @if (cotizacionGuardada(); as c) {
           <ui-aviso tono="correcto" data-cotizacion-guardada>
-            Cotización guardada: folio <code>{{ c.folio }}</code>.
+            Cotización guardada: folio <code>{{ c.folio }}</code
+            >.
             <button uiBoton type="button" data-pdf-cotizacion (click)="descargarPdf(c)">
               Descargar PDF
             </button>
@@ -414,12 +416,17 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                           }
                         </td>
                         @if (conExistencia()) {
-                          <td class="cifra">
+                          <td
+                            class="cifra existencia"
+                            [class.sin-existencia]="
+                              r.existencia !== undefined && !esMayor(r.existencia, 0)
+                            "
+                          >
                             {{ r.existencia !== undefined ? cantidad(r.existencia) : '' }}
                           </td>
                         }
                         @if (conPrecio()) {
-                          <td class="cifra" data-precio-resultado>
+                          <td class="cifra precio" data-precio-resultado>
                             {{ r.precio !== undefined ? importe(r.precio) : '' }}
                           </td>
                         }
@@ -449,7 +456,23 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             }
           </div>
 
-          <aside class="ticket" aria-labelledby="titulo-ticket">
+          <!-- Celular: el ticket es una hoja que sube desde abajo; esta barra dice cuánto lleva y la abre. -->
+          <button
+            type="button"
+            class="barra-ticket"
+            data-barra-ticket
+            [attr.aria-expanded]="ticketAbierto()"
+            (click)="ticketAbierto.set(true)"
+          >
+            <span class="resumen">
+              <span>{{ resumenDelTicket() }}</span>
+              <span class="total-barra">{{
+                totales() ? importe(totales()!.total) : importe(0)
+              }}</span>
+            </span>
+            <span>Ver ticket ▴</span>
+          </button>
+          <aside class="ticket" [class.abierto]="ticketAbierto()" aria-labelledby="titulo-ticket">
             <div class="ticket-cabecera">
               <h3 id="titulo-ticket">Ticket</h3>
               <span class="fila-acciones">
@@ -483,11 +506,12 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   type="button"
                   tamano="compacto"
                   variante="fantasma"
-                  data-cancelar-venta
-                  [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
-                  (click)="cancelarVenta()"
+                  class="cerrar-ticket"
+                  data-cerrar-ticket
+                  aria-label="Cerrar ticket"
+                  (click)="ticketAbierto.set(false)"
                 >
-                  Cancelar<span class="solo-lector"> venta</span>
+                  ✕
                 </button>
               </span>
             </div>
@@ -500,6 +524,10 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 [disabled]="carrito.congelado()"
                 (click)="elegirCliente()"
               >
+                <svg class="icono-cliente" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
                 <span class="nombre-cliente">{{
                   carrito.cliente()?.nombre ?? 'Público en general'
                 }}</span>
@@ -532,16 +560,42 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                       </span>
                       <span class="importe" data-importe-linea>{{ importeDeLinea(l) }}</span>
                       <div class="controles">
-                        <ui-campo
-                          class="cantidad"
-                          [etiqueta]="'Cantidad de ' + l.codigo"
-                          [valor]="textoDeCantidad(l)"
-                          [error]="cantidadesInvalidas()[l.lineaId] ?? null"
-                          [deshabilitado]="carrito.congelado()"
-                          (valorChange)="cambiarCantidad(l, $event)"
-                          (focusout)="cerrarCaptura(l.lineaId)"
-                          (keydown.enter)="alTerminarCantidad(l, $event)"
-                        />
+                        <span
+                          class="paso-cantidad"
+                          role="group"
+                          [attr.aria-label]="'Cantidad de ' + l.nombre"
+                        >
+                          <button
+                            type="button"
+                            class="paso"
+                            data-menos
+                            [disabled]="carrito.congelado() || !puedeRestarUno(l)"
+                            [attr.aria-label]="'Uno menos de ' + l.nombre"
+                            (click)="pasoDeCantidad(l, -1)"
+                          >
+                            −
+                          </button>
+                          <ui-campo
+                            class="cantidad"
+                            [etiqueta]="'Cantidad de ' + l.codigo"
+                            [valor]="textoDeCantidad(l)"
+                            [error]="cantidadesInvalidas()[l.lineaId] ?? null"
+                            [deshabilitado]="carrito.congelado()"
+                            (valorChange)="cambiarCantidad(l, $event)"
+                            (focusout)="cerrarCaptura(l.lineaId)"
+                            (keydown.enter)="alTerminarCantidad(l, $event)"
+                          />
+                          <button
+                            type="button"
+                            class="paso"
+                            data-mas
+                            [disabled]="carrito.congelado()"
+                            [attr.aria-label]="'Uno más de ' + l.nombre"
+                            (click)="pasoDeCantidad(l, 1)"
+                          >
+                            +
+                          </button>
+                        </span>
                         <span class="insignias">
                           @if (etiquetaDeDescuento(l); as d) {
                             <ui-insignia tono="informacion" [texto]="d" />
@@ -810,6 +864,26 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     <kbd uiTecla>Alt+G</kbd>
                   </button>
                 }
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  data-consultar-precio
+                  (click)="consultarPrecio()"
+                >
+                  <span class="inicial">Consultar precio</span> <kbd uiTecla>F4</kbd>
+                </button>
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  variante="destructivo"
+                  data-cancelar-venta
+                  [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
+                  (click)="cancelarVenta()"
+                >
+                  Cancelar<span class="solo-lector"> venta</span>
+                </button>
               </div>
               @if (hayCantidadInvalida()) {
                 <p class="texto" id="motivo-en-espera" data-motivo-en-espera>
@@ -1670,6 +1744,33 @@ export class VentaMostrador {
   }
 
   // ---- ticket ----
+
+  /** Celular (diseño 2026-12): el ticket es una hoja que se abre desde la barra inferior. En escritorio no cambia nada. */
+  protected readonly ticketAbierto = signal(false);
+
+  /** Lo que dice la barra del ticket en el celular. */
+  protected readonly resumenDelTicket = computed(() => {
+    const n = this.carrito.lineas().length;
+    return n === 0 ? 'Ticket vacío' : n === 1 ? '1 producto' : `${n} productos`;
+  });
+
+  /** «−» solo si queda más de una unidad: para quitar el renglón está «Quitar». */
+  protected puedeRestarUno(l: LineaCapturada): boolean {
+    return esMayor(l.cantidad, 1);
+  }
+
+  /**
+   * Botones «−» y «+» del prototipo: pasan por la misma captura que escribir la cantidad, así que valen las mismas reglas
+   * (decimales con punto, mayor que cero) y la misma cola de cálculo. Se suma con la utilidad decimal, nunca con `+`.
+   */
+  protected pasoDeCantidad(l: LineaCapturada, paso: 1 | -1): void {
+    const actual = this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.cantidad;
+    if (actual === undefined) return;
+    const nueva = paso === 1 ? sumar(actual, 1) : restar(actual, 1);
+    if (!esMayor(nueva, 0)) return;
+    this.cambiarCantidad(l, String(nueva));
+    this.cerrarCaptura(l.lineaId);
+  }
 
   /** Mientras se teclea o hay un error vigente, el campo conserva lo escrito. */
   protected textoDeCantidad(l: LineaCapturada): string {

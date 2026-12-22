@@ -16,7 +16,7 @@
   @if (centralNoConfigurado()) {
     <ui-insignia data-central tono="neutra" texto="Central no configurado" />
   }
-  <button uiBoton variante="fantasma" type="button" (click)="paleta.abrir()">
+  <button uiBoton variante="fantasma" type="button" class="comandos" (click)="paleta.abrir()">
     Comandos <kbd uiTecla>Ctrl K</kbd>
   </button>
   @if (core002) {
@@ -28,6 +28,7 @@
   <button
     uiBoton
     variante="fantasma"
+    class="icono-cabecera"
     [soloIcono]="true"
     [icono]="iconoTema()"
     [attr.aria-label]="etiquetaTema()"
@@ -36,6 +37,7 @@
   <button
     uiBoton
     variante="fantasma"
+    class="icono-cabecera"
     [soloIcono]="true"
     [icono]="iconoBloqueo"
     aria-label="Bloquear pantalla"
@@ -44,6 +46,7 @@
   <button
     uiBoton
     variante="fantasma"
+    class="icono-cabecera"
     [soloIcono]="true"
     [icono]="iconoSalir"
     aria-label="Cerrar sesión"
@@ -67,8 +70,8 @@
     </p>
   }
   <ul class="secciones">
-    @for (s of secciones(); track s.id) {
-      <li>
+    @for (s of secciones(); track s.id; let i = $index) {
+      <li [class.inicio-grupo]="i > 0 && secciones()[i - 1].grupo !== s.grupo">
         <a
           class="seccion"
           [routerLink]="s.ruta"
