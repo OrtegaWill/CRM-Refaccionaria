@@ -11,5 +11,5 @@ public sealed record CuentasDeReportes() : CuentasDelModulo(
         "0001_parametros_de_reportes:9b4da0e3bbd2",
         "0002_exportaciones:1ad96b03bba9",
         "0003_parametro_rangos_de_antiguedad:ac637b23a935",
-        "0004_llaves_foraneas:1c8b5b71cd61",
+        "0004_llaves_foraneas:9024c1060cfa",
     ]);
