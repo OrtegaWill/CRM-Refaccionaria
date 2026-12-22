@@ -171,3 +171,7 @@ El cascarón fija `min-width: var(--ancho-minimo)` (960 px, `bibliotecas/ui/toke
 ## Pendientes operativos de IT-777 y IT-787
 - cat/0008 (índice y llave sobre `cat_concepto`) reconstruye la tabla y bloquea escrituras mientras dura: aplicarla en ventana de mantenimiento.
 - IT-787, M2 (orden de bloqueo proveedor→documentos en FIN) sin verificar por integración: cerrarla exige un gancho de prueba en FIN (ficha aparte, sin urgencia).
+
+## Hallazgo de producto: foco perdido al cerrar con Esc el cambio de propietario (IT-795, 2026-12-22)
+- En Terceros, al cerrar con Esc el formulario de cambio de propietario, `releer` recarga la lista y desmonta la fila que lo abrió: el foco cae al `body` (incumple el Design System, devolver el foco al disparador). La prueba de IT-795 queda en `it.skip` con su motivo.
+- Revisar el mismo patrón (releer tras cerrar) en otras listas; arreglo de pantallas en ficha aparte (devolver el foco a un ancla estable de la lista). `app/terceros/LEEME.md` no entró en la reserva de IT-795.
