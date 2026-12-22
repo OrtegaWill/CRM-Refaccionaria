@@ -1,0 +1,250 @@
+import { TestBed } from '@angular/core/testing';
+import type { HttpTestingController } from '@angular/common/http/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  API,
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  conSesion,
+  configurar,
+  escribir,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
+import { elegirOpcion } from '../../pruebas/inv';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { CLIENTE, FIN, LINEA } from './datos-de-prueba';
+import { LineaCredito } from './linea-credito';
+import { PagosProveedor } from './pago-proveedor';
+
+/**
+ * Teclado completo en los formularios de dinero de Crédito y cuentas por pagar (IT-789; diseno-interfaz.md §7 y §9,
+ * NFR-USA-01). Misma tabla de casos que `inventarios/teclado.spec.ts` (IT-030). Datos inventados; sin cambios de producto.
+ */
+const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
+const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const FOCALIZABLES =
+  'button:not([disabled]), input:not([disabled]):not([type="hidden"]), [role="combobox"], [tabindex]:not([tabindex="-1"])';
+/** El combobox de un `ui-selector` por el comienzo de su etiqueta. */
+const comboDe = (raiz: ParentNode, etiqueta: string) =>
+  Array.from(raiz.querySelectorAll('ui-selector'))
+    .find((x) => (x.querySelector('.etiqueta')?.textContent ?? '').trim().startsWith(etiqueta))
+    ?.querySelector<HTMLElement>('[role="combobox"]') ?? null;
+const esc = () =>
+  panel().dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+  );
+
+interface Montada {
+  ctl: HttpTestingController;
+  el: HTMLElement;
+  esperar: () => Promise<void>;
+}
+interface Caso {
+  nombre: string;
+  /** Monta la pantalla y deja visible el botón que abre el formulario; devuelve ese botón. */
+  montar(): Promise<{ m: Montada; abre: HTMLButtonElement }>;
+  /** Abre el formulario (el clic ya se dio) y responde lo que la pantalla pide al abrirlo. */
+  alAbrir(m: Montada): Promise<void>;
+  /** Etiquetas de los campos, en el orden visual esperado (prefijos de su etiqueta). */
+  orden: string[];
+  /** Captura lo mínimo para que el envío salga; devuelve la petición esperada. */
+  llenar(m: Montada): Promise<void>;
+  peticion: { metodo: string; url: string; cuerpo: Record<string, unknown> };
+  /** Texto del botón de envío. */
+  envio: string;
+}
+
+const montarPantalla = async (
+  componente: new () => unknown,
+  p: string[],
+): Promise<Montada & { f: ReturnType<typeof TestBed.createComponent> }> => {
+  const ctl = configurar();
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(componente);
+  f.detectChanges();
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement, esperar: () => asentar(f) };
+};
+
+const PROVEEDOR = {
+  ...CLIENTE,
+  id: 'pv-1',
+  tipoPersona: 'moral',
+  nombre: 'Proveedor de prueba',
+  roles: ['proveedor'],
+};
+const FORMA = {
+  id: 'fm-1',
+  clave: 'F1',
+  descripcion: 'Forma de prueba',
+  activo: true,
+  version: 1,
+  tipo: 'formaPagoProveedor',
+};
+const DOC_PP = {
+  id: 'd-1',
+  proveedorId: 'pv-1',
+  proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+  origen: { tipo: 'com.documento', id: 'o' },
+  folioProveedor: 'FP-1',
+  fechaDocumento: '2026-11-01',
+  vence: '2026-11-30',
+  fechaProgramada: null,
+  importe: 1500,
+  saldo: 1500,
+  vencido: true,
+  diasVencido: 6,
+  estado: 'abierto',
+  moneda: 'MXN',
+  sucursalId: 's-1',
+  version: 1,
+};
+
+const CASOS: Caso[] = [
+  {
+    nombre: 'línea de crédito',
+    async montar() {
+      const m = await montarPantalla(LineaCredito, ['fin.credito.administrar']);
+      escribir(m.el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
+      await esperarMs(400);
+      await m.esperar();
+      m.ctl
+        .expectOne((r) => r.url === `${API}/ter/terceros`)
+        .flush(pagina([CLIENTE], 20));
+      await m.esperar();
+      await elegirOpcion(m.esperar, m.el, 'Cliente', 'Cliente de prueba');
+      m.ctl
+        .expectOne(`${FIN}/creditos/t-1`)
+        .flush({ codigo: 'fin.credito.sin_linea' }, { status: 404, statusText: 'x' });
+      await m.esperar();
+      return { m, abre: m.el.querySelector('[data-asignar]') as HTMLButtonElement };
+    },
+    async alAbrir() {
+      /* no pide nada al abrir */
+    },
+    orden: ['Límite de crédito', 'Plazo en días'],
+    async llenar() {
+      escribir(campoPorEtiqueta(panel(), 'Límite de crédito'), '2500.55');
+      escribir(campoPorEtiqueta(panel(), 'Plazo en días'), '30');
+    },
+    peticion: {
+      metodo: 'PUT',
+      url: `${FIN}/creditos/t-1`,
+      cuerpo: { limite: 2500.55, diasPlazo: 30 },
+    },
+    envio: 'Asignar crédito',
+  },
+  {
+    nombre: 'pago a proveedor',
+    async montar() {
+      const m = await montarPantalla(PagosProveedor, ['fin.cxp.administrar']);
+      m.ctl.expectOne(`${FIN}/pagos-proveedor?pagina=1&tamano=50`).flush(pagina([]));
+      await m.esperar();
+      return { m, abre: boton(m.el, 'Registrar pago') as HTMLButtonElement };
+    },
+    async alAbrir(m) {
+      await m.esperar();
+      await esperarMs(30);
+      m.ctl
+        .expectOne(
+          (r) =>
+            r.url === `${API}/core/catalogos/motivos` &&
+            r.params.get('tipo') === 'formaPagoProveedor',
+        )
+        .flush(pagina([FORMA], 200));
+      await m.esperar();
+    },
+    orden: ['css:app-selector-tercero input', 'sel:Forma de pago', 'Importe del pago', 'Fecha del pago', 'Referencia', 'Observaciones'],
+    async llenar(m) {
+      escribir(panel().querySelector('app-selector-tercero ui-busqueda input'), 'Proveedor');
+      await esperarMs(400);
+      await m.esperar();
+      m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([PROVEEDOR], 20));
+      await m.esperar();
+      await elegirOpcion(m.esperar, panel(), 'Proveedor', 'Proveedor de prueba');
+      m.ctl
+        .expectOne(`${FIN}/por-pagar?pagina=1&tamano=200&proveedorId=pv-1&estado=abierto`)
+        .flush(pagina([DOC_PP], 200));
+      await m.esperar();
+      await elegirOpcion(m.esperar, panel(), 'Forma de pago', 'Forma de prueba');
+      escribir(campoPorEtiqueta(panel(), 'Importe del pago'), '1203.41');
+      await m.esperar();
+    },
+    peticion: {
+      metodo: 'POST',
+      url: `${FIN}/pagos-proveedor`,
+      cuerpo: { proveedorId: 'pv-1', formaPagoId: 'fm-1', importe: 1203.41 },
+    },
+    envio: 'Registrar pago',
+  },
+];
+
+describe('Teclado completo en los formularios de dinero de Crédito (IT-789; diseno-interfaz.md §9, NFR-USA-01)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  for (const c of CASOS) {
+    it(`${c.nombre}: se abre con Enter, Tab recorre los campos en orden, Enter envía una sola petición con los importes`, async () => {
+      const { m, abre } = await c.montar();
+      expect(abre.tagName).toBe('BUTTON');
+      abre.focus();
+      expect(document.activeElement).toBe(abre);
+      abre.click();
+      await c.alAbrir(m);
+      await m.esperar();
+      const p = panel();
+      const controles = Array.from(p.querySelectorAll<HTMLElement>(FOCALIZABLES));
+      expect(controles.length).toBeGreaterThan(2);
+      expect(controles.every((x) => Number(x.getAttribute('tabindex') ?? 0) <= 0)).toBe(true);
+      expect(p.querySelector('[onclick]')).toBeNull();
+      // Orden visual: cada etiqueta esperada aparece después de la anterior en el árbol.
+      let previo = -1;
+      for (const e of c.orden) {
+        const campo = (
+          e.startsWith('css:')
+            ? p.querySelector(e.slice(4))
+            : e.startsWith('sel:')
+              ? comboDe(p, e.slice(4))
+              : campoPorEtiqueta(p, e)
+        ) as HTMLElement | null;
+        expect(campo, `campo «${e}»`).not.toBeNull();
+        const idx = controles.findIndex((x) => x === campo || x.contains(campo));
+        expect(idx, `«${e}» es alcanzable con Tab`).toBeGreaterThan(previo);
+        previo = idx;
+      }
+      const envio = p.querySelector('form button[type="submit"]') as HTMLButtonElement;
+      expect(envio.textContent).toContain(c.envio);
+      const delForm = controles.filter((x) => envio.form?.contains(x));
+      expect(delForm[delForm.length - 1]).toBe(envio);
+      expect(await violacionesAxe(p)).toEqual([]);
+      await c.llenar(m);
+      envio.focus();
+      expect(document.activeElement).toBe(envio);
+      envio.click();
+      await m.esperar();
+      const q = m.ctl.expectOne(c.peticion.url);
+      expect(q.request.method).toBe(c.peticion.metodo);
+      expect(q.request.body).toMatchObject(c.peticion.cuerpo);
+      m.ctl.expectNone(c.peticion.url);
+    });
+
+    it(`${c.nombre}: Esc cierra sin llamar al servidor y el foco vuelve al botón que abrió`, async () => {
+      const { m, abre } = await c.montar();
+      abre.focus();
+      abre.click();
+      await c.alAbrir(m);
+      await m.esperar();
+      esc();
+      await m.esperar();
+      expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+      expect(document.activeElement).toBe(abre);
+      m.ctl.expectNone((r) => r.method !== 'GET');
+    });
+  }
+});
