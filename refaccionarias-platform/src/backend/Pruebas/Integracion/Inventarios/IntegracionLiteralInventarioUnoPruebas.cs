@@ -20,7 +20,7 @@ namespace Plataforma.Pruebas.Integracion.Inventarios;
 /// </summary>
 public sealed class IntegracionLiteralInventarioUnoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private static string[] PermisosDeComprador => [.. EscenarioVentas.Todos, .. EscenarioTerceros.Todos, .. MarcoDeCompras.PermisosDeCom];
+    private static string[] PermisosDeComprador => [.. EscenarioVentas.Todos.Concat(EscenarioTerceros.Todos).Concat(MarcoDeCompras.PermisosDeCom).Distinct()];
 
     private static async Task<decimal> DisponibleAsync(EscenarioDeSesion e, string token, Guid concepto) =>
         await e.EnOperacionAsync(async s =>
@@ -50,7 +50,7 @@ public sealed class IntegracionLiteralInventarioUnoPruebas(MySqlDesechable mysql
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task PI_INV_01_compra_de_10_recibida_en_4_y_6_a_otro_costo_vende_3_al_promedio_vigente_y_no_queda_nada_pendiente()
+    public async Task PI_INV_01_dos_recepciones_de_4_y_6_a_distinto_costo_venden_3_al_promedio_vigente_y_no_queda_nada_pendiente()
     {
         using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var t = await e.TiendaAsync();
