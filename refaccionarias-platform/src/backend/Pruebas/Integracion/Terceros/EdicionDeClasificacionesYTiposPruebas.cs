@@ -125,7 +125,7 @@ public sealed class EdicionDeClasificacionesYTiposPruebas(MySqlDesechable mysql)
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task IT792_4_una_clasificacion_con_clave_repetida_es_409_ter_clasificacion_clave_repetida_y_no_cambia_nada()
+    public async Task IT792_4_una_clasificacion_con_clave_repetida_es_422_ter_clasificacion_clave_repetida_y_no_cambia_nada()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioAsync("admin");
@@ -135,13 +135,13 @@ public sealed class EdicionDeClasificacionesYTiposPruebas(MySqlDesechable mysql)
 
         var r = await e.ReemplazarAsync($"{Ruta(Clasificaciones)}/{b}", admin, new { clave = "IT792-A", version = 1 });
 
-        Assert.Equal((HttpStatusCode.Conflict, "ter.clasificacion.clave_repetida"), (r.Estado, r.Codigo));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ter.clasificacion.clave_repetida"), (r.Estado, r.Codigo));
         Assert.Equal(antes, await FilaAsync(e, Clasificaciones, b));
         Assert.Equal(0, await CambiosAsync(e, Clasificaciones));
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task IT792_4_un_tipo_de_unidad_con_clave_repetida_es_409_ter_tipo_unidad_clave_repetida_y_no_cambia_nada()
+    public async Task IT792_4_un_tipo_de_unidad_con_clave_repetida_es_422_ter_tipo_unidad_clave_repetida_y_no_cambia_nada()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioAsync("admin");
@@ -151,7 +151,7 @@ public sealed class EdicionDeClasificacionesYTiposPruebas(MySqlDesechable mysql)
 
         var r = await e.ReemplazarAsync($"{Ruta(Tipos)}/{b}", admin, new { clave = "IT792-A", version = 1 });
 
-        Assert.Equal((HttpStatusCode.Conflict, "ter.tipo_unidad.clave_repetida"), (r.Estado, r.Codigo));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ter.tipo_unidad.clave_repetida"), (r.Estado, r.Codigo));
         Assert.Equal(antes, await FilaAsync(e, Tipos, b));
         Assert.Equal(0, await CambiosAsync(e, Tipos));
     }
