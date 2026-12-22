@@ -16,7 +16,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
 {
     private const int Vueltas = 3;
 
-    private sealed record Marco(EscenarioDeSesion E, string Admin, string Solicita, string C, string D, string Almacen, string P, string Motivo);
+    private sealed record Marco(EscenarioDeSesion E, string Admin, string Solicita, string C, string D, string Almacen, string Unidad, string P, string Motivo);
 
     private async Task<Marco> PrepararAsync(decimal existencia = 40m)
     {
@@ -33,7 +33,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
         var unidad = await e.UnidadAsync(admin);
         var p = await e.ProductoAsync(admin, unidad, "AJC-P");
         Assert.True((await e.EntradaAsync(admin, p, almacen, existencia, 6m)).EsCorrecto);
-        return new Marco(e, admin, solicita, c, d, almacen, p, await e.MotivoAsync(admin));
+        return new Marco(e, admin, solicita, c, d, almacen, unidad, p, await e.MotivoAsync(admin));
     }
 
     private static async Task<string> AjusteAsync(Marco m, string? concepto = null, decimal cantidad = 5m)
@@ -174,10 +174,9 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
     {
         var m = await PrepararAsync();
         using var e = m.E;
-        var unidad = await e.UnidadAsync(m.Admin);
         for (var v = 0; v < Vueltas; v++)
         {
-            var pieza = await e.ProductoAsync(m.Admin, unidad, $"AJC-N{v}");
+            var pieza = await e.ProductoAsync(m.Admin, m.Unidad, $"AJC-N{v}");
             Assert.True((await e.EntradaAsync(m.Admin, pieza, m.Almacen, 5m, 6m)).EsCorrecto);
             var (uno, otro) = (await AjusteAsync(m, pieza), await AjusteAsync(m, pieza));
             var movimientos = await e.ContarAsync("inv_movimiento");
