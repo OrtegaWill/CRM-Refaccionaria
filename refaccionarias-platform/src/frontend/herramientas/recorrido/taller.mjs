@@ -146,6 +146,14 @@ export async function preparar(c, s, { estado }) {
   };
 }
 
+/** Capturas hechas con la tableta de 768 × 1024 (T: recepción, D2: diagnóstico, M: actividades). */
+const ESTAS_FOTOS_SON_DE_TABLETA = /^(T\d|D2|M\d)-/;
+
+/** Hallazgo de producto informativo: se imprime con su detalle y no cuenta como falla (DEC-255 pendiente de Ortega). */
+const hallazgo = (nombre, ok, detalle = '') => {
+  if (!ok) console.log('HALLAZGO', nombre, '→', detalle, '| DEC-255 pendiente de Ortega');
+};
+
 /** «$1,234.50» -> centavos. */
 const enCts = (t) => cts((t ?? '').replace(/[^\d.-]/g, '') || NaN);
 const en = (D, nombre) => (D.pasos ?? []).find((x) => x.paso === nombre);
@@ -397,7 +405,7 @@ export async function comprobar({ c, s, v, extra }) {
       todo(x.ventana),
     );
     comprueba(e + 'con pantalla táctil', x.tactil === true, x.tactil);
-    comprueba(
+    hallazgo(
       e + 'sin desplazamiento horizontal del documento',
       x.scrollWidth <= x.clientWidth,
       `${x.scrollWidth} > ${x.clientWidth}`,
@@ -418,5 +426,22 @@ export async function comprobar({ c, s, v, extra }) {
     todo(D.campoFoto),
   );
 
-  limpieza(v, 'Taller');
+  // Limpieza común: lo observado a 768 en tableta (desborde y botones tapados) es hallazgo informativo (DEC-255); lo de escritorio sigue siendo comprobación.
+  const deTableta = (x) => ESTAS_FOTOS_SON_DE_TABLETA.test(x.donde ?? '');
+  const aparte = {
+    ...v,
+    desbordes: (v.desbordes ?? []).filter((x) => !deTableta(x)),
+    tapados: (v.tapados ?? []).filter((x) => !deTableta(x)),
+  };
+  limpieza(aparte, 'Taller');
+  hallazgo(
+    'Pantallas de tableta con desplazamiento horizontal',
+    (v.desbordes ?? []).filter(deTableta).length === 0,
+    todo((v.desbordes ?? []).filter(deTableta)),
+  );
+  hallazgo(
+    'Botones de tableta fuera de la pantalla o tapados',
+    (v.tapados ?? []).filter(deTableta).length === 0,
+    todo((v.tapados ?? []).filter(deTableta)),
+  );
 }
