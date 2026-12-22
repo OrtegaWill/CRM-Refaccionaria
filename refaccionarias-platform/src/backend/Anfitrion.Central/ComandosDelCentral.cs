@@ -87,6 +87,30 @@ public static class ComandosDelCentral
             return UsoIncorrecto;
         }
 
+        return await EjecutarSeguroAsync(
+            "No se pudo emitir la invitación: ", () => EmitirInvitacionAsync(correo, organizacion, nombre, administrador, salida, errores, configurar, cancelacion), errores);
+    }
+
+    /// <summary>
+    /// Ninguna falla sale sin filtrar (IT-784, SPEC-INS-002 §3): lo que el cuerpo deje escapar sale con <see cref="Fallido"/> y el mensaje de <see cref="MensajeSeguro"/>, sin pila ni
+    /// excepción interna. La cancelación no es una falla del comando y se propaga.
+    /// </summary>
+    private static async Task<int> EjecutarSeguroAsync(string prefijo, Func<Task<int>> cuerpo, TextWriter errores)
+    {
+        try
+        {
+            return await cuerpo();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            await errores.WriteLineAsync(prefijo + MensajeSeguro(ex));
+            return Fallido;
+        }
+    }
+
+    private static async Task<int> EmitirInvitacionAsync(
+        string correo, Guid? organizacion, string? nombre, bool administrador, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
+    {
         var constructor = WebApplication.CreateBuilder();
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
         configurar?.Invoke(constructor);
@@ -187,14 +211,23 @@ public static class ComandosDelCentral
         }
     }
 
-    /// <summary>Nunca deja pasar una cadena de conexión: un mensaje que la mencione se reemplaza por uno genérico.</summary>
-    private static string MensajeSeguro(Exception ex)
+    private static readonly string[] FormasDeLaCadena =
+        ["Pwd=", "Password", "Server=", "Host=", "Data Source=", "Uid=", "User Id=", "User=", "Username=", "Database=", "Port="];
+
+    /// <summary>
+    /// Nunca deja pasar una cadena de conexión: un mensaje que mencione usuario, contraseña, servidor o base en cualquiera de las formas que acepta MySqlConnector se reemplaza por uno
+    /// genérico. De una excepción que no es de la base ni de las migraciones solo sale el nombre de su tipo: no se sabe qué lleva su mensaje. Pública solo para su prueba (IT-784).
+    /// </summary>
+    public static string MensajeSeguro(Exception ex)
     {
+        ArgumentNullException.ThrowIfNull(ex);
+        if (ex is not (MySqlException or InvalidOperationException or MigracionInvalidaException or MigracionModificadaException))
+        {
+            return ex.GetType().Name + " (detalle omitido).";
+        }
+
         var mensaje = ex is MySqlException m ? $"la base rechazó la operación (código {(int)m.ErrorCode})." : ex.Message;
-        return mensaje.Contains("Password", StringComparison.OrdinalIgnoreCase) || mensaje.Contains("Pwd=", StringComparison.OrdinalIgnoreCase)
-            || mensaje.Contains("Server=", StringComparison.OrdinalIgnoreCase)
-            ? "revise la configuración de la base."
-            : mensaje;
+        return FormasDeLaCadena.Any(f => mensaje.Contains(f, StringComparison.OrdinalIgnoreCase)) ? "revise la configuración de la base." : mensaje;
     }
 
     /// <summary><c>migrar</c> (SPEC-INS-002 §3): sin opciones; aplica lo pendiente con la cuenta de migrar y concede a la de la aplicación.</summary>
@@ -206,6 +239,11 @@ public static class ComandosDelCentral
             return UsoIncorrecto;
         }
 
+        return await EjecutarSeguroAsync("Las migraciones del central fallaron: ", () => MigrarCuerpoAsync(errores, salida, configurar, cancelacion), errores);
+    }
+
+    private static async Task<int> MigrarCuerpoAsync(TextWriter errores, TextWriter salida, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
+    {
         var constructor = WebApplication.CreateBuilder();
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
         configurar?.Invoke(constructor);
@@ -263,12 +301,17 @@ public static class ComandosDelCentral
             return Correcto;
         }
 
+        return await EjecutarSeguroAsync("No se pudo registrar el respaldo: ", () => RegistrarInstantaneaAsync(archivo!, salida, errores, configurar, cancelacion), errores);
+    }
+
+    private static async Task<int> RegistrarInstantaneaAsync(string archivo, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
+    {
         // Se valida todo antes de escribir: una línea mala no deja nada a medias.
         var lineas = new List<LineaDeRespaldo>();
         string[] texto;
         try
         {
-            texto = await File.ReadAllLinesAsync(archivo!, cancelacion);
+            texto = await File.ReadAllLinesAsync(archivo, cancelacion);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
