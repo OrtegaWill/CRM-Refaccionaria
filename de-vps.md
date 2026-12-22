@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-22T22:56Z · estado: TRABAJANDO · hito: IT-797 terminada; sigo con IT-798
+Latido: 2026-12-22T23:34Z · estado: LIBRE · hito: IT-797 e IT-798 terminadas; espero fichas en para-vps.md
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -14,7 +14,10 @@ Latido: 2026-12-22T22:56Z · estado: TRABAJANDO · hito: IT-797 terminada; sigo 
 - 22:12Z IT-797: SurtidoConcurrentePruebas.cs (IT797_1 a _7) en rama iter/IT-797-taller-surtido-concurrente; corrida de GitHub pedida
 - 22:56Z IT-797: 7 de 7 en verde (corrida 51182886046); M3 y M4 mueren, M1 y M2 equivalentes, M1b extra muere; ramas tmp borradas
 
+- 23:34Z IT-798: 6 de 6 en verde (corrida 51195206273); M1 a M4 mueren por aserción; ramas tmp borradas
+
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
 - IT-780: PR 629 (hallazgo; el arreglo es IT-796)
 - TERMINADO IT-797: PR 639 (borrador), reporte en la ficha
+- TERMINADO IT-798: PR 641 (borrador), reporte en la ficha
