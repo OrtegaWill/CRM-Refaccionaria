@@ -123,6 +123,22 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     expect(document.activeElement?.tagName).toBe('INPUT');
   });
 
+  it('CP-POS-55: si el foco sigue fuera de la pantalla (diálogo que sale) al cerrar, se reintenta hasta devolverlo', async () => {
+    const m = await montar();
+    document.body.appendChild(m.el);
+    const fuera = document.createElement('button');
+    document.body.appendChild(fuera);
+    boton(m.el, 'Cobrar A-000777')?.focus();
+    await abrirCobro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    fuera.focus();
+    await new Promise((r) => setTimeout(r, 450));
+    fuera.focus();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(m.el.contains(document.activeElement)).toBe(true);
+    fuera.remove();
+  });
+
   it('cobra en partes: POST /pos/cobros con el documento y los pagos; un cobro menor al saldo es válido', async () => {
     const m = await montar();
     await abrirCobro(m);
