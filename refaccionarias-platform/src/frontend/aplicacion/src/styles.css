@@ -152,6 +152,9 @@ body .paso-cantidad ui-campo .etiqueta {
 
 /* El campo de la cantidad va pegado a «−» y «+»: sin marco propio y centrado. */
 body .paso-cantidad ui-campo input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   height: var(--control-md);
   border: 0;
   border-radius: 0;

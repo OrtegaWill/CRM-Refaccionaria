@@ -392,73 +392,75 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     Los más vendidos de los últimos {{ diasDeMasVendidos }} días
                   </p>
                 }
-                <table
-                  class="tabla-resultados"
-                  data-resultados
-                  aria-label="Resultados de la búsqueda"
-                >
-                  <thead>
-                    <tr>
-                      <th scope="col">Código</th>
-                      <th scope="col">Descripción</th>
-                      @if (conExistencia()) {
-                        <th scope="col" class="cifra">Existencia</th>
-                      }
-                      @if (conPrecio()) {
-                        <th scope="col" class="cifra">Precio</th>
-                      }
-                      <th scope="col"><span class="solo-lector">Acción</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (r of resultados(); track r.conceptoId) {
-                      <tr
-                        [attr.data-resultado]="r.conceptoId"
-                        (dblclick)="alDobleClicResultado($event, r)"
-                        (click)="alTocarResultado($event, r)"
-                        [class.marcada]="marcada() === r.conceptoId"
-                        [attr.aria-current]="marcada() === r.conceptoId ? 'true' : null"
-                      >
-                        <td>
-                          <code>{{ r.codigo }}</code>
-                        </td>
-                        <td class="descripcion-resultado">
-                          <span class="nombre-resultado">{{ r.nombre }}</span>
-                          @if (r.nota) {
-                            <span class="nota">{{ r.nota }}</span>
-                          }
-                        </td>
+                <div class="desplaza-resultados">
+                  <table
+                    class="tabla-resultados"
+                    data-resultados
+                    aria-label="Resultados de la búsqueda"
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Descripción</th>
                         @if (conExistencia()) {
-                          <td
-                            class="cifra existencia"
-                            [class.sin-existencia]="
-                              r.existencia !== undefined && !esMayor(r.existencia, 0)
-                            "
-                          >
-                            {{ r.existencia !== undefined ? cantidad(r.existencia) : '' }}
-                          </td>
+                          <th scope="col" class="cifra">Existencia</th>
                         }
                         @if (conPrecio()) {
-                          <td class="cifra precio" data-precio-resultado>
-                            {{ r.precio !== undefined ? importe(r.precio) : '' }}
-                          </td>
+                          <th scope="col" class="cifra">Precio</th>
                         }
-                        <td class="accion">
-                          <button
-                            uiBoton
-                            type="button"
-                            tamano="compacto"
-                            [disabled]="carrito.congelado()"
-                            [attr.aria-label]="'Agregar ' + r.nombre"
-                            (click)="agregar(r)"
-                          >
-                            Agregar
-                          </button>
-                        </td>
+                        <th scope="col"><span class="solo-lector">Acción</span></th>
                       </tr>
-                    }
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      @for (r of resultados(); track r.conceptoId) {
+                        <tr
+                          [attr.data-resultado]="r.conceptoId"
+                          (dblclick)="alDobleClicResultado($event, r)"
+                          (click)="alTocarResultado($event, r)"
+                          [class.marcada]="marcada() === r.conceptoId"
+                          [attr.aria-current]="marcada() === r.conceptoId ? 'true' : null"
+                        >
+                          <td>
+                            <code>{{ r.codigo }}</code>
+                          </td>
+                          <td class="descripcion-resultado">
+                            <span class="nombre-resultado">{{ r.nombre }}</span>
+                            @if (r.nota) {
+                              <span class="nota">{{ r.nota }}</span>
+                            }
+                          </td>
+                          @if (conExistencia()) {
+                            <td
+                              class="cifra existencia"
+                              [class.sin-existencia]="
+                                r.existencia !== undefined && !esMayor(r.existencia, 0)
+                              "
+                            >
+                              {{ r.existencia !== undefined ? cantidad(r.existencia) : '' }}
+                            </td>
+                          }
+                          @if (conPrecio()) {
+                            <td class="cifra precio" data-precio-resultado>
+                              {{ r.precio !== undefined ? importe(r.precio) : '' }}
+                            </td>
+                          }
+                          <td class="accion">
+                            <button
+                              uiBoton
+                              type="button"
+                              tamano="compacto"
+                              [disabled]="carrito.congelado()"
+                              [attr.aria-label]="'Agregar ' + r.nombre"
+                              (click)="agregar(r)"
+                            >
+                              Agregar
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
                 <p class="pista" data-pista-resultados>
                   ↑↓ marca una fila · Enter o doble clic agrega · F4 consulta el precio
                 </p>
