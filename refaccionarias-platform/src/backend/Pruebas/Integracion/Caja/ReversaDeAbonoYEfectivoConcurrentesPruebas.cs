@@ -1,0 +1,355 @@
+using System.Net;
+using Plataforma.Caja.Contratos;
+using Plataforma.Finanzas.Contratos;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Finanzas;
+using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Transversales;
+using Plataforma.Pruebas.Integracion.Ventas;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Caja;
+
+/// <summary>
+/// IT-786: dos salidas de efectivo por caminos distintos (reversa de abono por caja, retiro, reembolso) que compiten por el mismo efectivo del turno nunca lo dejan negativo,
+/// una reversa por caja no devuelve el dinero dos veces y el esperado del corte cuadra al centavo (SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003; SPEC-FIN-001 §5.1 «Reversa de un abono», BR-FIN-003).
+/// Cada caso repite la carrera cinco veces. Datos ficticios; literales propios (L4).
+/// </summary>
+public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private const int Repeticiones = 5;
+    private const int Limite = 180_000;
+
+    private static readonly string[] PermisosDeAbonador = [.. EscenarioCaja.PermisosDeSupervisor, PermisosDeCaja.CobroRegistrar, PermisosDeFinanzas.AbonoRegistrar];
+
+    private sealed record Contexto(MarcoDeCobro M, string Fin, string Supervisor, string Abonador, string Cliente, string Motivo, string Turno);
+
+    /// <summary>Cliente con línea de 1,000 y una venta a crédito de 500; un abonador con turno (fondo 100) y un supervisor que autoriza la reversa.</summary>
+    private static async Task<Contexto> PrepararAsync(MySqlDesechable mysql, string migraciones)
+    {
+        var m = await MarcoDeCobro.CrearAsync(mysql, migraciones);
+        var e = m.E;
+        var fin = await e.UsuarioFinAsync("finanzas");
+        var supervisor = await e.UsuarioFinAsync("autoriza", PermisosDeFinanzas.AbonoAutorizarReversa);
+        await e.SerieDeAbonosAsync(fin);
+        var abonador = await e.ConPermisosAsync("abonador", PermisosDeAbonador);
+        var cliente = await e.ClienteAsync(fin, "Transportes Ficticios del Valle");
+        await e.LineaOkAsync(fin, cliente, 1000m, 30);
+        var turno = await m.TurnoAbiertoAsync(abonador, m.Caja1, 100m);
+        var motivo = await e.MotivoDeReversaAsync(fin);
+        var venta = await e.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/pos/ventas", abonador,
+            new { documentoId = EscenarioVentas.NuevoId(), clienteId = cliente, lineas = new[] { new { lineaId = Guid.CreateVersion7(), conceptoId = m.Producto, cantidad = 5m } }, totalEsperado = 500m, aCredito = true },
+            "cred-" + Guid.NewGuid());
+        Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
+        return new Contexto(m, fin, supervisor, abonador, cliente, motivo, turno);
+    }
+
+    /// <summary>Un abono por caja: efectivo y, si se pide, tarjeta.</summary>
+    private static async Task<Guid> AbonarAsync(Contexto c, decimal efectivo, decimal? tarjeta = null)
+    {
+        var abonoId = Guid.CreateVersion7();
+        var pagos = new List<object> { MarcoDeCobro.Pago("efectivo", efectivo) };
+        if (tarjeta is not null)
+        {
+            pagos.Add(MarcoDeCobro.Pago("tarjeta", tarjeta.Value, "APR-786"));
+        }
+
+        var r = await c.M.E.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/pos/cobros", c.Abonador,
+            new { documentoTipo = "fin.abono", documentoId = abonoId, pagos, abono = new { terceroId = c.Cliente } },
+            "ab-" + Guid.NewGuid());
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return abonoId;
+    }
+
+    /// <summary>El abono de 210.37 (150 en efectivo y 60.37 con tarjeta) y sus pagos y versión tal como los ve la pantalla.</summary>
+    private sealed record Abono(Guid Id, string PagoEfectivo, string PagoTarjeta, int Version);
+
+    private static async Task<Abono> AbonoGrandeAsync(Contexto c)
+    {
+        var id = await AbonarAsync(c, 150m, 60.37m);
+        var pagos = await c.M.E.ObtenerAsync($"/api/v1/pos/reembolsos/pagos-reembolsables?documentoTipo=fin.abono&documentoId={id}", c.Abonador);
+        Assert.True(pagos.Estado == HttpStatusCode.OK, pagos.Texto);
+        var lista = pagos.Cuerpo.GetProperty("pagos").EnumerateArray().ToList();
+        var ef = lista.Single(p => p.GetProperty("formaPagoId").GetString() == "efectivo").GetProperty("pagoId").GetString()!;
+        var tar = lista.Single(p => p.GetProperty("formaPagoId").GetString() == "tarjeta").GetProperty("pagoId").GetString()!;
+        var version = (await c.M.E.ObtenerAsync($"/api/v1/fin/abonos/{id}", c.Abonador)).Cuerpo.GetProperty("version").GetInt32();
+        return new Abono(id, ef, tar, version);
+    }
+
+    private static object R(string pagoId, string forma, decimal importe, string? referencia = null) =>
+        new { pagoId = Guid.CreateVersion7(), compensaAPagoId = pagoId, formaPagoId = forma, importe, referencia };
+
+    private static object Reversa(Contexto c, Abono a, Guid operacion, string? autorizacion = null) =>
+        new
+        {
+            tipo = "abono",
+            abonoId = a.Id,
+            operacionId = operacion,
+            motivoId = c.Motivo,
+            observaciones = "Capturado por error",
+            reembolsos = new[] { R(a.PagoEfectivo, "efectivo", 150m), R(a.PagoTarjeta, "tarjeta", 60.37m, "D-786") },
+            autorizacionIds = autorizacion is null ? null : new[] { autorizacion },
+            version = a.Version,
+        };
+
+    private static Task<RespuestaHttp> RevertirAsync(Contexto c, object cuerpo, string? clave = null) =>
+        c.M.E.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", c.Abonador, cuerpo, clave ?? "rev-" + Guid.NewGuid());
+
+    /// <summary>Pide la autorización de la reversa (428), la aprueba el supervisor de FIN y devuelve su identificador.</summary>
+    private static async Task<string> AutorizarAsync(Contexto c, Abono a, Guid operacion)
+    {
+        var pide = await RevertirAsync(c, Reversa(c, a, operacion));
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        var solicitud = pide.Propiedad("solicitudId")!;
+        await c.M.E.AprobarAsync(c.Supervisor, Guid.Parse(solicitud));
+        return solicitud;
+    }
+
+    private static async Task<decimal> SaldoDelClienteAsync(Contexto c) =>
+        (await c.M.E.ObtenerAsync($"/api/v1/fin/creditos/{c.Cliente}", c.Fin)).Cuerpo.GetProperty("saldo").GetDecimal();
+
+    private static async Task<decimal> EsperadoEnEfectivoAsync(Contexto c) =>
+        (await c.M.E.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno}", c.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
+
+    private static void SinErroresDelServidor(IEnumerable<RespuestaHttp> respuestas) =>
+        Assert.DoesNotContain(respuestas, r => (int)r.Estado >= 500);
+
+    /// <summary>La que no ganó: 409 o 422 por el abono ya revertido (o por la autorización o la versión que la ganadora dejó vencidas), nunca un 5xx ni un segundo 201.</summary>
+    private static void AssertPerdedoraDeLaReversa(RespuestaHttp r)
+    {
+        Assert.True(r.Estado is HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity, r.Texto);
+        Assert.Contains(r.Codigo, new[] { "fin.abono.ya_revertido", "core.version_obsoleta", "core.autorizacion.no_valida" });
+    }
+
+    [Fact(Timeout = Limite)]
+    public async Task BR_FIN_003_dos_reversas_por_caja_a_la_vez_del_mismo_abono_devuelven_el_efectivo_una_sola_vez()
+    {
+        var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
+        using var m = c.M;
+        var e = m.E;
+        for (var i = 0; i < Repeticiones; i++)
+        {
+            var abono = await AbonoGrandeAsync(c);
+            var op1 = Guid.CreateVersion7();
+            var op2 = Guid.CreateVersion7();
+            var a1 = await AutorizarAsync(c, abono, op1);
+            var a2 = await AutorizarAsync(c, abono, op2);
+            Assert.Equal(250m, await EsperadoEnEfectivoAsync(c));
+
+            var resultados = await Task.WhenAll(RevertirAsync(c, Reversa(c, abono, op1, a1)), RevertirAsync(c, Reversa(c, abono, op2, a2)));
+
+            SinErroresDelServidor(resultados);
+            Assert.True(resultados.Count(r => r.Estado == HttpStatusCode.Created) == 1, string.Join(" | ", resultados.Select(r => r.Texto)));
+            AssertPerdedoraDeLaReversa(resultados.Single(r => r.Estado != HttpStatusCode.Created));
+
+            // Un solo par de pagos negativos por abono, el saldo del cliente vuelve una vez y el efectivo del turno baja exactamente 150.
+            Assert.Equal(2, await e.ContarAsync("pos_pago", $"pagado_tipo = 'fin.abono' AND pagado_id = UUID_TO_BIN('{abono.Id}') AND importe < 0 AND compensa_a_id IS NOT NULL"));
+            Assert.Equal(-210.37m, await e.ConsultarEscalarAsync<decimal>($"SELECT SUM(importe) FROM pos_pago WHERE pagado_tipo = 'fin.abono' AND pagado_id = UUID_TO_BIN('{abono.Id}') AND importe < 0"));
+            Assert.Equal(2L * (i + 1), await e.ContarAsync("pos_pago", "importe < 0"));
+            Assert.Equal(i + 1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+            Assert.Equal(500m, await SaldoDelClienteAsync(c));
+            Assert.Equal(100m, await EsperadoEnEfectivoAsync(c));
+            await EscenarioFinanzas.AssertSaldosIgualesALosMovimientosAsync(e);
+        }
+    }
+
+    [Fact(Timeout = Limite)]
+    public async Task BR_POS_003_la_reversa_por_caja_y_el_corte_del_mismo_turno_a_la_vez_cuadran_el_esperado()
+    {
+        var ganoLaReversa = 0;
+        var ganoElCorte = 0;
+        for (var i = 0; i < Repeticiones; i++)
+        {
+            var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
+            using var m = c.M;
+            var e = m.E;
+            var abono = await AbonoGrandeAsync(c);
+            var operacion = Guid.CreateVersion7();
+            var versionDelTurno = (await e.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno}", c.Abonador)).Cuerpo.GetProperty("version").GetInt32();
+
+            // El corte declara lo que hay antes de la reversa (100 de fondo + 150 de efectivo y 60.37 de tarjeta): cuadra solo si el corte gana.
+            var autorizada = await AutorizarAsync(c, abono, operacion);
+            var reversa = RevertirAsync(c, Reversa(c, abono, operacion, autorizada));
+            var corte = e.CorteAsync(c.Abonador, c.Turno, versionDelTurno, 250m, 60.37m);
+            var resultados = await Task.WhenAll(reversa, corte);
+
+            SinErroresDelServidor(resultados);
+            var negativos = await e.ContarAsync("pos_pago", "importe < 0");
+            var cerrados = await e.ContarAsync("pos_corte", "tipo = 'corte'");
+            if (resultados[1].Estado == HttpStatusCode.Created)
+            {
+                // Ganó el corte: cerró con lo que había y la reversa no entró (turno cerrado, BR-POS-001); no dejó pagos negativos ni tocó al cliente.
+                ganoElCorte++;
+                Assert.Equal((1L, 0L), (cerrados, negativos));
+                Assert.NotEqual(HttpStatusCode.Created, resultados[0].Estado);
+                Assert.Equal("BR-POS-001", resultados[0].Codigo);
+                Assert.Equal(289.63m, await SaldoDelClienteAsync(c));
+                Assert.Equal("vigente", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
+                Assert.Equal(250m, resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado").Importe("efectivo"));
+            }
+            else
+            {
+                // Ganó la reversa: el esperado ya la descuenta (150 menos), el corte con lo anterior no cuadra y no cierra.
+                ganoLaReversa++;
+                Assert.Equal(HttpStatusCode.Created, resultados[0].Estado);
+                Assert.Equal(HttpStatusCode.PreconditionRequired, resultados[1].Estado);
+                Assert.Equal((0L, 2L), (cerrados, negativos));
+                Assert.Equal(100m, await EsperadoEnEfectivoAsync(c));
+                Assert.Equal(500m, await SaldoDelClienteAsync(c));
+                Assert.Equal("revertido", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
+            }
+
+        }
+
+        Assert.Equal(Repeticiones, ganoLaReversa + ganoElCorte);
+    }
+
+    private sealed record MundoDeEfectivo(MarcoDeCobro M, string Atiende, string Gerente, string MotivoMovimiento, string MotivoCancelar, string Turno);
+
+    /// <summary>Quien atiende abre turno con 300.45 de fondo; otro cajero cobra en efectivo 200 de una venta que luego se cancela con reembolso en el turno de quien atiende.</summary>
+    private async Task<MundoDeEfectivo> PrepararEfectivoAsync()
+    {
+        var m = await MarcoDeCobro.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var atiende = await m.E.ConPermisosAsync("atiende", [.. EscenarioVentas.Todos.Concat(MarcoDeCobro.PermisosDeCobrador).Concat(["ven.venta.cancelar", "ven.devolucion.registrar"]).Distinct()]);
+        var gerente = await m.E.ConPermisosAsync("gerente", "ven.cancelacion.autorizar", "ven.devolucion.autorizar", "ven.devolucion.autorizar_fuera_de_plazo");
+        await m.E.SerieAsync(m.T.Admin, "ven.devolucion");
+        await m.E.EjecutarAsync(
+            "INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{EscenarioVentas.NuevoId()}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'R2', 'Motivo R2', 'cancelacionVenta', 1, UTC_TIMESTAMP(3))");
+        var cancelar = await m.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_motivo WHERE clave = 'R2'");
+        var movimiento = await m.E.MotivoAsync(m.Admin);
+        _ = await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
+        var turno = await m.TurnoAbiertoAsync(atiende, m.Caja2, 300.45m);
+        return new MundoDeEfectivo(m, atiende, gerente, movimiento, cancelar, turno);
+    }
+
+    [Fact(Timeout = Limite)]
+    public async Task BR_POS_001_un_retiro_y_un_reembolso_en_efectivo_a_la_vez_no_dejan_el_efectivo_negativo()
+    {
+        for (var i = 0; i < Repeticiones; i++)
+        {
+            var w = await PrepararEfectivoAsync();
+            using var m = w.M;
+            var e = m.E;
+            var doc = EscenarioVentas.NuevoId();
+            var venta = await m.VenderAsync(m.Cajero, doc, 200m, [MarcoDeCobro.Pago("efectivo", 200m)], cantidad: 2m);
+            Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
+            var pEf = venta.Cuerpo.GetProperty("pagos").EnumerateArray().Single(p => p.GetProperty("formaPagoId").GetString() == "efectivo").GetProperty("pagoId").GetString()!;
+            var version = venta.Cuerpo.GetProperty("version").GetInt32();
+            var operacion = EscenarioVentas.NuevoId();
+            object Cancelacion(string[]? autorizaciones) => new
+            {
+                tipo = "cancelacion",
+                operacionId = operacion,
+                documentoId = doc,
+                motivoId = w.MotivoCancelar,
+                observaciones = "Prueba",
+                version,
+                reembolsos = new[] { new { pagoId = Guid.CreateVersion7(), compensaAPagoId = pEf, formaPagoId = "efectivo", importe = 200m, referencia = (string?)null } },
+                autorizacionIds = autorizaciones,
+            };
+
+            var pide = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", w.Atiende, Cancelacion(null), "pide-" + Guid.NewGuid());
+            Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+            var solicitud = pide.Propiedad("solicitudId")!;
+            var aprobada = await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", w.Gerente, new { motivo = "Autorizado en la prueba" });
+            Assert.True(aprobada.Estado == HttpStatusCode.OK, aprobada.Texto);
+
+            var retiro = e.MovimientoAsync(w.Atiende, w.Turno, "retiro", 200m, w.MotivoMovimiento);
+            var reembolso = e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", w.Atiende, Cancelacion([solicitud]), "reem-" + Guid.NewGuid());
+            await Task.WhenAll(retiro, reembolso);
+            var rRetiro = await retiro;
+            var rReembolso = await reembolso;
+
+            SinErroresDelServidor([rRetiro, rReembolso]);
+            Assert.True((rRetiro.Estado == HttpStatusCode.Created) ^ (rReembolso.Estado == HttpStatusCode.Created), rRetiro.Texto + " | " + rReembolso.Texto);
+            var perdedora = rRetiro.Estado == HttpStatusCode.Created ? rReembolso : rRetiro;
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, perdedora.Estado);
+            Assert.Equal(rRetiro.Estado == HttpStatusCode.Created ? "pos.reembolso.excede_efectivo" : "pos.movimiento.excede_efectivo", perdedora.Codigo);
+            Assert.DoesNotContain("300.45", perdedora.Texto, StringComparison.Ordinal);
+            Assert.DoesNotContain("100.45", perdedora.Texto, StringComparison.Ordinal);
+
+            // Salió una sola vez: el efectivo quedó en 100.45 (no negativo) y es lo que dice §5.1: fondo + entradas − salidas − reembolsos.
+            var esperado = (await e.ObtenerAsync($"/api/v1/pos/turnos/{w.Turno}", m.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
+            Assert.Equal(100.45m, esperado);
+            Assert.True(esperado >= 0m);
+            Assert.Equal(rRetiro.Estado == HttpStatusCode.Created ? 1L : 0L, await e.ContarAsync("pos_movimiento_caja", "tipo = 'retiro'"));
+            Assert.Equal(rReembolso.Estado == HttpStatusCode.Created ? 1L : 0L, await e.ContarAsync("pos_pago", $"importe = -200 AND turno_id = UUID_TO_BIN('{w.Turno}') AND forma_pago_id = 'efectivo'"));
+        }
+    }
+
+    [Fact(Timeout = Limite)]
+    public async Task NFR_INT_02_la_reversa_repetida_con_la_misma_clave_a_la_vez_es_una_sola_y_con_otro_cuerpo_es_422()
+    {
+        var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
+        using var m = c.M;
+        var e = m.E;
+        for (var i = 0; i < Repeticiones; i++)
+        {
+            var abono = await AbonoGrandeAsync(c);
+            var operacion = Guid.CreateVersion7();
+            var autorizacion = await AutorizarAsync(c, abono, operacion);
+            var clave = "idem-" + Guid.NewGuid().ToString("N");
+            var cuerpo = Reversa(c, abono, operacion, autorizacion);
+
+            var iguales = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => RevertirAsync(c, cuerpo, clave)));
+
+            SinErroresDelServidor(iguales);
+            Assert.All(iguales, r => Assert.True(r.Estado == HttpStatusCode.Created, r.Texto));
+            Assert.Single(iguales.Select(r => r.Texto).Distinct());
+            Assert.Equal(2L * (i + 1), await e.ContarAsync("pos_pago", "importe < 0"));
+            Assert.Equal(i + 1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+            Assert.Equal(2L * (i + 1), await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
+
+            // La misma clave con otro cuerpo (otra operación): 422 y nada cambia; con el mismo cuerpo otra vez, la misma respuesta.
+            var otro = await RevertirAsync(c, Reversa(c, abono, Guid.CreateVersion7(), autorizacion), clave);
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.idempotencia.cuerpo_distinto"), (otro.Estado, otro.Codigo));
+            var repetida = await RevertirAsync(c, cuerpo, clave);
+            Assert.Equal((HttpStatusCode.Created, iguales[0].Texto), (repetida.Estado, repetida.Texto));
+            Assert.Equal(2L * (i + 1), await e.ContarAsync("pos_pago", "importe < 0"));
+            Assert.Equal(i + 1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+            Assert.Equal(500m, await SaldoDelClienteAsync(c));
+        }
+    }
+
+    [Fact(Timeout = Limite)]
+    public async Task BR_FIN_003_revertir_un_abono_y_registrar_otro_abono_del_mismo_cliente_a_la_vez_cuadran_el_saldo()
+    {
+        var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
+        using var m = c.M;
+        var e = m.E;
+        for (var i = 0; i < Repeticiones; i++)
+        {
+            var abono = await AbonoGrandeAsync(c);
+            var operacion = Guid.CreateVersion7();
+            var autorizacion = await AutorizarAsync(c, abono, operacion);
+
+            var reversa = RevertirAsync(c, Reversa(c, abono, operacion, autorizacion));
+            var otroAbono = AbonarAsync(c, 50.11m);
+            await Task.WhenAll(reversa, otroAbono);
+            var rReversa = await reversa;
+
+            Assert.True(rReversa.Estado == HttpStatusCode.Created, rReversa.Texto);
+            var abonosVigentes = i + 1;
+            var saldo = await SaldoDelClienteAsync(c);
+            Assert.Equal(500m - (50.11m * abonosVigentes), saldo);
+
+            // Saldo del cliente = Σ documentos − Σ aplicaciones vigentes (una reversa resta la aplicación que deshace); consulta de solo lectura.
+            var segunLosMovimientos = await e.ConsultarEscalarAsync<decimal>(
+                "SELECT COALESCE(SUM(d.importe), 0) - COALESCE((SELECT SUM(CASE WHEN a.tipo = 'reversa' THEN -a.importe ELSE a.importe END) FROM fin_abono_aplicacion a), 0) FROM fin_documento_cobrar d");
+            Assert.Equal(segunLosMovimientos, saldo);
+            await EscenarioFinanzas.AssertSaldosIgualesALosMovimientosAsync(e);
+
+            // El esperado del turno = fondo + efectivo neto (cobros menos devoluciones en efectivo).
+            var neto = await e.ConsultarEscalarAsync<decimal>($"SELECT COALESCE(SUM(importe - cambio), 0) FROM pos_pago WHERE turno_id = UUID_TO_BIN('{c.Turno}') AND forma_pago_id = 'efectivo'");
+            var esperado = await EsperadoEnEfectivoAsync(c);
+            Assert.Equal(100m + neto, esperado);
+            Assert.Equal(100m + (50.11m * abonosVigentes), esperado);
+        }
+
+        Assert.Equal((long)Repeticiones, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+    }
+}
