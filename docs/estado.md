@@ -527,3 +527,5 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
   - IT-789 (pantallas, Sonnet, compleja, `iter/IT-789-teclado-credito`): crear `refaccionarias-platform/src/frontend/aplicacion/src/app/credito/teclado.spec.ts`. Nada más.
   - IT-790 (pantallas, Sonnet, compleja, `iter/IT-790-teclado-compras`): crear `refaccionarias-platform/src/frontend/aplicacion/src/app/compras/teclado.spec.ts`. Nada más.
   - IT-791 (servidor, Sonnet, compleja solo pruebas, `iter/IT-791-cp-rep-literales`): crear `refaccionarias-platform/src/backend/Pruebas/Integracion/Reportes/CasosLiteralesDeReportesPruebas.cs`. Nada más.
+- **Reserva de la ficha IT-792 (planificador, 2026-12-22; escrita, sin lanzar; vigente al lanzarla; rutas bajo `refaccionarias-platform/src/backend/`). Disjunta con IT-777/PR 616, IT-780, IT-783 a IT-791 y los PR 609, 612, 619, 621 a 627. Sin migraciones; no toca producto ni `catalogo-api.md`.**
+  - IT-792 (OpenCode, compleja solo pruebas, `iter/IT-792-ter-edicion-clasificaciones-tipos`; sin dependencia): crear `Pruebas/Integracion/Terceros/EdicionDeClasificacionesYTiposPruebas.cs`. Nada más.
