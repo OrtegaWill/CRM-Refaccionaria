@@ -302,6 +302,10 @@ export async function recorrer({ navegador, siembra: s }) {
       for (let i = 0; i < (await todas.count()); i++) await todas.nth(i).check();
       await p.getByLabel('Nombre de quien autoriza').fill('Persona Ficticia Cliente');
       await p.getByRole('radio', { name: 'Teléfono' }).click();
+      // Por teléfono la evidencia es la nota de lo conversado (obligatoria).
+      await p
+        .locator('[data-autorizacion] [data-observaciones]')
+        .fill('El cliente autorizó todo por teléfono');
       await p.locator('[data-total]:not(:has-text("Calculando"))').first().waitFor();
       await foto(p, 'A1-autorizacion');
       await p.locator('[data-registrar]').click();
