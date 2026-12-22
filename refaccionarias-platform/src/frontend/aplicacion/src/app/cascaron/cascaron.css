@@ -215,9 +215,10 @@
 }
 
 /* «Comandos» como caja de búsqueda al centro de la cabecera, igual que el prototipo. */
-.comandos {
+.barra-superior .comandos {
   flex: 0 1 calc(var(--space-12) * 7);
-  justify-content: space-between;
+  justify-content: flex-start;
+  margin-inline: auto;
   height: var(--control-md);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -225,7 +226,11 @@
   color: var(--text-3);
 }
 
-.icono-cabecera {
+.barra-superior .comandos kbd {
+  margin-left: auto;
+}
+
+.barra-superior .icono-cabecera {
   border: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -289,14 +294,25 @@
     display: none;
   }
 
-  .comandos {
+  /* Todo lo de la cabecera se conserva: si no cabe, la cabecera se desliza de lado en lugar de ensanchar la página. */
+  .barra-superior {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .barra-superior > * {
     flex: none;
+  }
+
+  .barra-superior .comandos {
+    flex: none;
+    margin-inline: 0;
     font-size: 0;
     width: var(--control-touch);
     padding: 0;
   }
 
-  .comandos::before {
+  .barra-superior .comandos::before {
     content: '⌕';
     font: var(--text-title);
   }
