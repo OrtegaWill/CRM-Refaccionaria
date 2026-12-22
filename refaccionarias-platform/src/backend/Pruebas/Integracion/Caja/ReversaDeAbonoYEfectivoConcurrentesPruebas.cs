@@ -98,13 +98,27 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
     private static Task<RespuestaHttp> RevertirAsync(Contexto c, object cuerpo, string? clave = null) =>
         c.M.E.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", c.Abonador, cuerpo, clave ?? "rev-" + Guid.NewGuid());
 
-    /// <summary>Pide la autorización de la reversa (428), la aprueba el supervisor de FIN y devuelve su identificador.</summary>
-    private static async Task<string> AutorizarAsync(Contexto c, Abono a, Guid operacion)
+    /// <summary>Pide la autorización de la reversa (428) sin aprobarla. Una aprobada se aplica sola a la siguiente petición igual, así que se piden todas antes de aprobar ninguna.</summary>
+    private static async Task<string> PedirAsync(Contexto c, Abono a, Guid operacion)
     {
         var pide = await RevertirAsync(c, Reversa(c, a, operacion));
         Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
-        var solicitud = pide.Propiedad("solicitudId")!;
-        await c.M.E.AprobarAsync(c.Supervisor, Guid.Parse(solicitud));
+        return pide.Propiedad("solicitudId")!;
+    }
+
+    private static async Task AprobarAsync(Contexto c, params string[] solicitudes)
+    {
+        foreach (var solicitud in solicitudes.Distinct())
+        {
+            await c.M.E.AprobarAsync(c.Supervisor, Guid.Parse(solicitud));
+        }
+    }
+
+    /// <summary>Pide la autorización de la reversa (428), la aprueba el supervisor de FIN y devuelve su identificador.</summary>
+    private static async Task<string> AutorizarAsync(Contexto c, Abono a, Guid operacion)
+    {
+        var solicitud = await PedirAsync(c, a, operacion);
+        await AprobarAsync(c, solicitud);
         return solicitud;
     }
 
@@ -135,8 +149,9 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             var abono = await AbonoGrandeAsync(c);
             var op1 = Guid.CreateVersion7();
             var op2 = Guid.CreateVersion7();
-            var a1 = await AutorizarAsync(c, abono, op1);
-            var a2 = await AutorizarAsync(c, abono, op2);
+            var a1 = await PedirAsync(c, abono, op1);
+            var a2 = await PedirAsync(c, abono, op2);
+            await AprobarAsync(c, a1, a2);
             Assert.Equal(250m, await EsperadoEnEfectivoAsync(c));
 
             var resultados = await Task.WhenAll(RevertirAsync(c, Reversa(c, abono, op1, a1)), RevertirAsync(c, Reversa(c, abono, op2, a2)));
@@ -183,7 +198,7 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             {
                 // Ganó el corte: cerró con lo que había y la reversa no entró (turno cerrado, BR-POS-001); no dejó pagos negativos ni tocó al cliente.
                 ganoElCorte++;
-                Assert.Equal((1L, 0L), (cerrados, negativos));
+                Assert.True((1L, 0L) == (cerrados, negativos), $"reversa: {(int)resultados[0].Estado} {resultados[0].Texto} | corte: {(int)resultados[1].Estado} {resultados[1].Texto} | cerrados={cerrados} negativos={negativos} iteracion={i}");
                 Assert.NotEqual(HttpStatusCode.Created, resultados[0].Estado);
                 Assert.Equal("BR-POS-001", resultados[0].Codigo);
                 Assert.Equal(289.63m, await SaldoDelClienteAsync(c));
