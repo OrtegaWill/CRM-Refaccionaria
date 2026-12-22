@@ -1,8 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, conSesion, escribir, limpiar } from '../../pruebas/aplicacion';
-import { permisos } from '../../pruebas/ter-cat';
 import {
+  API,
+  asentar,
+  conSesion,
+  escribir,
+  esperarPeticion,
+  limpiar,
+} from '../../pruebas/aplicacion';
+import { permisos } from '../../pruebas/ter-cat';
+import { HttpTestingController } from '@angular/common/http/testing';
+import {
+  CON_VEN_POS,
   PERMISOS_DE_VENTA,
   TURNO_ABIERTO,
   POS,
@@ -143,5 +152,140 @@ describe('Venta de mostrador, diseño 2026-12', () => {
     const m = await montar();
     await escanear(m, 'COD-001');
     expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+});
+
+/** Diseño 2026-12: al abrir, la tabla trae los 20 más vendidos; se recorre con ↑↓ y Enter agrega la fila marcada. */
+describe('Venta de mostrador, más vendidos al abrir', () => {
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  async function responderContexto(ctl: HttpTestingController): Promise<void> {
+    (await esperarPeticion(ctl, `${API}/core/sesiones/contexto`)).flush({
+      empresa: { id: 'e-1', nombre: 'Empresa de prueba' },
+      sucursal: {
+        id: 's-1',
+        codigo: 'S1',
+        nombre: 'Sucursal de prueba',
+        zonaHoraria: 'America/Mexico_City',
+      },
+    });
+  }
+
+  async function montarConMasVendidos(extra: string[] = ['rep.ventas.consultar']) {
+    const ctl = configurarVen([], { banderas: { ...CON_VEN_POS.banderas, rep: true } });
+    await conSesion(ctl, permisos(...PERMISOS_DE_VENTA, ...extra));
+    const f = TestBed.createComponent(VentaMostrador);
+    f.detectChanges();
+    ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+    await asentar(f);
+    return { f, ctl, el: f.nativeElement as HTMLElement };
+  }
+
+  const filasDeReporte = [
+    {
+      conceptoId: 'c-3',
+      codigo: 'COD-003',
+      descripcion: 'Concepto de prueba tres',
+      cantidadNeta: 40,
+    },
+    {
+      conceptoId: 'c-1',
+      codigo: 'COD-001',
+      descripcion: 'Concepto de prueba uno',
+      cantidadNeta: 25,
+    },
+    {
+      conceptoId: 'c-2',
+      codigo: 'COD-002',
+      descripcion: 'Concepto de prueba dos',
+      cantidadNeta: 9,
+    },
+  ];
+
+  async function responderMasVendidos(m: { f: M['f']; ctl: HttpTestingController }) {
+    await responderContexto(m.ctl);
+    let r = m.ctl.match((x) => x.url === `${API}/rep/mas-vendidos`)[0];
+    for (let i = 0; !r && i < 400; i++) {
+      await new Promise<void>((ok) => setTimeout(ok, 5));
+      r = m.ctl.match((x) => x.url === `${API}/rep/mas-vendidos`)[0];
+    }
+    expect(r).toBeDefined();
+    r.flush({
+      reporte: 'mas-vendidos',
+      datos: filasDeReporte,
+      columnas: [],
+      totales: {},
+      avisos: [],
+      pagina: 1,
+      tamano: 20,
+      total: 3,
+    });
+    await asentar(m.f);
+    return r;
+  }
+
+  const filas = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-resultado]')].map((x) => x.getAttribute('data-resultado'));
+
+  it('pide los 20 más vendidos por cantidad de los últimos 90 días y los muestra con la primera fila marcada', async () => {
+    const m = await montarConMasVendidos();
+    const r = await responderMasVendidos(m);
+    expect(r.request.params.get('por')).toBe('cantidad');
+    expect(r.request.params.get('tamano')).toBe('20');
+    const desde = r.request.params.get('desde')!;
+    const hasta = r.request.params.get('hasta')!;
+    expect((Date.parse(hasta) - Date.parse(desde)) / 86_400_000).toBe(89);
+    expect(filas(m.el)).toEqual(['c-3', 'c-1', 'c-2']);
+    expect(m.el.querySelector('[data-mas-vendidos]')?.textContent).toContain('90 días');
+    expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-3');
+  });
+
+  it('↓ mueve la marca y Enter con la búsqueda vacía agrega esa fila; la tabla vuelve a los más vendidos', async () => {
+    const m = await montarConMasVendidos();
+    await responderMasVendidos(m);
+    const campo = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+    pulsar('ArrowDown', campo);
+    await asentar(m.f);
+    expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-1');
+    pulsar('Enter', campo);
+    await asentar(m.f);
+    responderCalculos(m.ctl);
+    await asentar(m.f);
+    const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+    expect(carrito.lineas().map((l) => l.conceptoId)).toEqual(['c-1']);
+    expect(filas(m.el)).toEqual(['c-3', 'c-1', 'c-2']);
+  });
+
+  it('al escribir se buscan otros productos y al borrar vuelven los más vendidos', async () => {
+    const m = await montarConMasVendidos();
+    await responderMasVendidos(m);
+    const campo = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+    escribir(campo, 'cinco');
+    await new Promise((r) => setTimeout(r, 300));
+    await asentar(m.f);
+    expect(filas(m.el)).toEqual(['c-5']);
+    expect(m.el.querySelector('[data-mas-vendidos]')).toBeNull();
+    escribir(campo, '');
+    await new Promise((r) => setTimeout(r, 300));
+    await asentar(m.f);
+    expect(filas(m.el)).toEqual(['c-3', 'c-1', 'c-2']);
+  });
+
+  it('el botón Agregar se ve en cada fila, sin pasar el ratón', async () => {
+    const m = await montarConMasVendidos();
+    await responderMasVendidos(m);
+    const b = m.el.querySelectorAll<HTMLButtonElement>('.tabla-resultados .accion button');
+    expect(b).toHaveLength(3);
+    b.forEach((x) => expect(getComputedStyle(x).opacity).not.toBe('0'));
+  });
+
+  it('sin permiso de reportes de ventas no pide nada y la tabla queda vacía', async () => {
+    const m = await montarConMasVendidos([]);
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url.includes('/rep/'));
+    expect(filas(m.el)).toEqual([]);
   });
 });

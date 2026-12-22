@@ -104,12 +104,18 @@ import {
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
 import { PERMISOS_VEN } from './permisos';
 import { PERMISOS_TER } from '../ter-cat/permisos';
+import { PERMISOS_REP } from '../reportes/permisos';
+import { ReportesServicio } from '@nucleo/reportes';
 import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
 /** Doble clic repetido sobre el mismo resultado dentro de este tiempo: se agrega una sola vez (diseño 2026-12). */
 const ESPERA_ENTRE_DOBLE_CLIC_MS = 800;
+
+/** Cuántos de los más vendidos se ven al abrir la pantalla, y de cuántos días hacia atrás (el reporte admite hasta 93). */
+const CUANTOS_MAS_VENDIDOS = 20;
+const DIAS_DE_MAS_VENDIDOS = 90;
 
 /** Los 422 de la unidad en la venta (SPEC-VEN-004 §5): se corrigen en el selector. */
 const CODIGOS_DE_UNIDAD: ReadonlySet<string> = new Set([
@@ -381,6 +387,11 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             }
             @if (resultados().length > 0) {
               <div class="marco-resultados">
+                @if (enMasVendidos()) {
+                  <p class="titulo-resultados" data-mas-vendidos>
+                    Los más vendidos de los últimos {{ diasDeMasVendidos }} días
+                  </p>
+                }
                 <table
                   class="tabla-resultados"
                   data-resultados
@@ -404,6 +415,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                       <tr
                         [attr.data-resultado]="r.conceptoId"
                         (dblclick)="alDobleClicResultado($event, r)"
+                        (click)="alTocarResultado($event, r)"
                         [class.marcada]="marcada() === r.conceptoId"
                         [attr.aria-current]="marcada() === r.conceptoId ? 'true' : null"
                       >
@@ -1083,6 +1095,18 @@ export class VentaMostrador {
 
   protected readonly texto = signal('');
   protected readonly resultados = signal<readonly ResultadoDeMostrador[]>([]);
+  /**
+   * Diseño 2026-12: con la búsqueda vacía la tabla muestra los más vendidos de la sucursal (reporte de REP), para agregar
+   * con flechas y Enter sin escribir. Sin permiso de reportes de ventas o sin la sección encendida, la tabla queda vacía.
+   */
+  private readonly reportes = inject(ReportesServicio);
+  private readonly reportesEncendidos = inject(ENTORNO).banderas?.rep === true;
+  protected readonly diasDeMasVendidos = DIAS_DE_MAS_VENDIDOS;
+  private readonly masVendidos = signal<readonly ResultadoDeMostrador[]>([]);
+  private masVendidosPedidos = false;
+  protected readonly enMasVendidos = computed(
+    () => this.resultados().length > 0 && this.resultados() === this.masVendidos(),
+  );
   /** El texto con el que se buscaron los resultados que se ven: Enter solo usa la fila marcada si el campo dice lo mismo. */
   private textoDeResultados = '';
   /**
@@ -1384,6 +1408,11 @@ export class VentaMostrador {
       baja.forEach((b) => b());
     });
 
+    // Los más vendidos se piden una vez, cuando ya se saben los permisos.
+    effect(() => {
+      if (this.sesion.permisosListos()) untracked(() => void this.cargarMasVendidos());
+    });
+
     // Al entrar, lo que lea el escáner ya tiene a dónde llegar.
     this.volverABusqueda();
     void this.iniciar();
@@ -1621,7 +1650,7 @@ export class VentaMostrador {
   protected async alEscribir(q: string): Promise<void> {
     const mio = ++this.numeroDeBusqueda;
     if (!q.trim()) {
-      this.fijarResultados([]);
+      this.mostrarMasVendidos();
       this.sinResultados.set(null);
       return;
     }
@@ -1635,7 +1664,10 @@ export class VentaMostrador {
    * instante. Cada código agrega su propio resultado, en orden (ver `ColaDeLectura`).
    */
   protected alPulsarEnter(q: string): void {
-    if (!q.trim()) return;
+    if (!q.trim()) {
+      this.agregarMasVendidoMarcado();
+      return;
+    }
     if (this.guardandoCotizacion()) {
       this.numeroDeBusqueda++;
       this.noAgregados.update((n) => [...n, q.trim()]);
@@ -1660,7 +1692,7 @@ export class VentaMostrador {
     }
     // Las sugerencias que venían en camino ya no corresponden a lo que hay en el campo.
     this.numeroDeBusqueda++;
-    this.fijarResultados([]);
+    this.mostrarMasVendidos();
     this.sinResultados.set(null);
     this.errorDeBusqueda.set(null);
     this.texto.set('');
@@ -1731,6 +1763,92 @@ export class VentaMostrador {
     this.agregar(r);
   }
 
+  /** Un clic en la fila la marca (como las flechas) y devuelve el foco a la búsqueda, para seguir con ↑↓ y Enter. */
+  protected alTocarResultado(evento: Event, r: ResultadoDeMostrador): void {
+    const el = evento.target as HTMLElement | null;
+    if (el?.closest('button, a, input, select, textarea')) return;
+    this.marcada.set(r.conceptoId);
+    this.busqueda()?.enfocar();
+  }
+
+  /**
+   * Enter con la búsqueda vacía agrega la fila marcada de los más vendidos, con las mismas reglas que Enter con texto:
+   * nada mientras se guarda una cotización ni con un cobro sin confirmar.
+   */
+  private agregarMasVendidoMarcado(): void {
+    if (!this.enMasVendidos()) return;
+    const i = this.indiceMarcado();
+    const fila = i === null ? undefined : this.resultados()[i];
+    if (!fila) return;
+    if (this.guardandoCotizacion()) return;
+    if (this.carrito.congelado()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje: 'Hay un cobro sin confirmar: no se puede agregar nada hasta resolverlo.',
+        recargar: false,
+      });
+      return;
+    }
+    this.numeroDeBusqueda++;
+    this.agregar(fila);
+  }
+
+  /** Con la búsqueda vacía, la tabla vuelve a los más vendidos; la marca queda en la primera fila. */
+  private mostrarMasVendidos(): void {
+    const m = this.masVendidos();
+    this.fijarResultados(m);
+    if (m.length > 0 && this.marcada() === null) this.marcada.set(m[0].conceptoId);
+  }
+
+  private puedeVerMasVendidos(): boolean {
+    const p = this.sesion.permisos();
+    return (
+      this.reportesEncendidos &&
+      (tienePermiso(p, PERMISOS_REP.ventas) || tienePermiso(p, PERMISOS_REP.ventasPropias))
+    );
+  }
+
+  /**
+   * Los más vendidos por cantidad de los últimos días de la sucursal. El reporte no trae precio ni existencia: se completan
+   * con la búsqueda de mostrador por código, que es la misma que usa la pantalla. Un fallo deja la tabla vacía, sin aviso.
+   */
+  private async cargarMasVendidos(): Promise<void> {
+    if (this.masVendidosPedidos || !this.puedeVerMasVendidos()) return;
+    this.masVendidosPedidos = true;
+    const c = await this.sesion.contextoDeSesion();
+    const hoy = hoyEnZona(c?.sucursal.zonaHoraria);
+    if (hoy === null || this.destruida) return;
+    const [a, m, d] = hoy.split('-').map(Number);
+    const inicio = new Date(Date.UTC(a, m - 1, d - (DIAS_DE_MAS_VENDIDOS - 1)));
+    const desde = inicio.toISOString().slice(0, 10);
+    const r = await this.reportes.consultar({
+      reporte: 'mas-vendidos',
+      filtros: { desde, hasta: hoy, por: 'cantidad' },
+      pagina: 1,
+      tamano: CUANTOS_MAS_VENDIDOS,
+    });
+    if (!r.ok || this.destruida) return;
+    const filas = r.valor.datos
+      .filter((f) => typeof f.conceptoId === 'string' && typeof f['codigo'] === 'string')
+      .slice(0, CUANTOS_MAS_VENDIDOS)
+      .map((f): ResultadoDeMostrador => ({
+        conceptoId: f.conceptoId as string,
+        codigo: f['codigo'] as string,
+        nombre: typeof f['descripcion'] === 'string' ? f['descripcion'] : (f['codigo'] as string),
+      }));
+    const completas = await Promise.all(
+      filas.map(async (f) => {
+        const b = await this.buscador.buscar(f.codigo);
+        const igual = b.ok ? b.valor.datos.find((x) => x.conceptoId === f.conceptoId) : undefined;
+        return igual ?? f;
+      }),
+    );
+    if (this.destruida) return;
+    this.masVendidos.set(completas);
+    // Solo si la persona no escribió ni tiene otra cosa en la tabla mientras llegaban.
+    if (!this.texto().trim() && this.resultados().length === 0) this.mostrarMasVendidos();
+  }
+
   /** El último producto agregado con doble clic y cuándo, para no agregarlo dos veces por clics repetidos. */
   private ultimoDobleClic: { readonly conceptoId: string; readonly en: number } | null = null;
 
@@ -1738,6 +1856,7 @@ export class VentaMostrador {
     if (this.carrito.congelado()) return;
     this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
     this.fijarResultados([]);
+    this.mostrarMasVendidos();
     this.sinResultados.set(null);
     this.texto.set('');
     this.errorDeAccion.set(null);

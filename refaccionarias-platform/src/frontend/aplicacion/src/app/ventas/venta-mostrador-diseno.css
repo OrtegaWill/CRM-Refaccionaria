@@ -52,16 +52,12 @@
 }
 
 /* «Agregar» aparece al pasar el ratón, en la fila marcada o con el foco: la fila limpia como en el prototipo. */
-@media (hover: hover) {
-  .tabla-resultados .accion button {
-    opacity: 0;
-  }
-
-  .tabla-resultados tr:hover .accion button,
-  .tabla-resultados tr.marcada .accion button,
-  .tabla-resultados .accion button:focus-visible {
-    opacity: 1;
-  }
+.titulo-resultados {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: var(--text-small);
+  font-weight: 600;
+  color: var(--text-3);
 }
 
 .tabla-resultados .precio {
