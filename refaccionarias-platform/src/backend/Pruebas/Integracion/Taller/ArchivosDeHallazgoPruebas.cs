@@ -19,13 +19,13 @@ public sealed class ArchivosDeHallazgoPruebas(MySqlDesechable mysql) : PruebaDeI
 
     public void Dispose() => Directory.Delete(_carpeta, recursive: true);
 
-    private static async Task<Guid> HallazgoAsync(EscenarioDeSesion e, string orden, Guid sucursal)
+    private static async Task<Guid> HallazgoAsync(EscenarioDeSesion e, string orden, Guid sucursal, Guid registro)
     {
         var id = Guid.NewGuid();
         await e.EjecutarAsync(
             "INSERT INTO tal_hallazgo (id, empresa_id, sucursal_id, orden_id, numero, descripcion, gravedad, clase, origen, estado, registro_id, creado_en) VALUES ("
             + $"UUID_TO_BIN('{id}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{sucursal}'), UUID_TO_BIN('{orden}'), 1, 'Trabajo ficticio', 'baja', 'recomendacion', 'diagnostico', 'abierto', "
-            + $"UUID_TO_BIN('{Guid.NewGuid()}'), UTC_TIMESTAMP(3))");
+            + $"UUID_TO_BIN('{registro}'), UTC_TIMESTAMP(3))");
         return id;
     }
 
@@ -51,8 +51,8 @@ public sealed class ArchivosDeHallazgoPruebas(MySqlDesechable mysql) : PruebaDeI
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, carpetaDeArchivos: _carpeta);
         var m = await EscenarioTaller.MundoAsync(e);
         var orden = (await m.AbiertaAsync()).Propiedad("id")!;
-        var hallazgo = await HallazgoAsync(e, orden, EscenarioDeSesion.SucursalId);
-        _ = await e.CrearUsuarioConRolAsync("diagnosticador", ["tal.diagnostico.registrar", "tal.orden.consultar", "tal.orden.consultar_todas"]);
+        var (usuario, _) = await e.CrearUsuarioConRolAsync("diagnosticador", ["tal.diagnostico.registrar", "tal.orden.consultar", "tal.orden.consultar_todas"]);
+        var hallazgo = await HallazgoAsync(e, orden, EscenarioDeSesion.SucursalId, usuario.Id);
         var token = await e.TokenDeAsync("diagnosticador");
 
         var sube = await SubirAsync(e, token, hallazgo);
@@ -71,8 +71,8 @@ public sealed class ArchivosDeHallazgoPruebas(MySqlDesechable mysql) : PruebaDeI
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, carpetaDeArchivos: _carpeta);
         var m = await EscenarioTaller.MundoAsync(e);
         var orden = (await m.AbiertaAsync()).Propiedad("id")!;
-        var ajeno = await HallazgoAsync(e, orden, EscenarioDeSesion.OtraSucursalId);
-        _ = await e.CrearUsuarioConRolAsync("diagnosticador", ["tal.diagnostico.registrar", "tal.orden.consultar", "tal.orden.consultar_todas"]);
+        var (usuario, _) = await e.CrearUsuarioConRolAsync("diagnosticador", ["tal.diagnostico.registrar", "tal.orden.consultar", "tal.orden.consultar_todas"]);
+        var ajeno = await HallazgoAsync(e, orden, EscenarioDeSesion.OtraSucursalId, usuario.Id);
         var token = await e.TokenDeAsync("diagnosticador");
 
         var lista = await e.ObtenerAsync($"/api/v1/core/archivos?entidad={Entidad}&entidadId={ajeno}", m.Lector);
