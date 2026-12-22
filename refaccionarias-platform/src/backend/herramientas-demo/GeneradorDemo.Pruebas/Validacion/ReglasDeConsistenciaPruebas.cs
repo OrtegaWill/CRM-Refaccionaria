@@ -201,6 +201,42 @@ public sealed class ReglasDeConsistenciaPruebas
         Assert.Equal(0, De(Con(entregado with { ImportePagado = 950m }, 950m), "RC-04").Violaciones);
     }
 
+    private static DatosDeValidacion ConDocumentoDeTaller(DocumentoV x, decimal cobrado) => Consistentes() with
+    {
+        Documentos = [.. Consistentes().Documentos, x],
+        Pagos = cobrado == 0m ? Consistentes().Pagos : [.. Consistentes().Pagos, new PagoV(Guid.NewGuid(), Turno, cobrado, 0m, "ven.documento", x.Id, null, Cobro, Empresa, Sucursal)],
+    };
+
+    private static DocumentoV Taller(string folio, decimal pagado, decimal anticipos, decimal saldoFavor, decimal total = 950m, bool entregado = true) =>
+        new(Guid.NewGuid(), folio, "confirmado", total, 131.03m, pagado, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", anticipos, entregado ? "entregada" : "lista_entrega", saldoFavor);
+
+    [Fact]
+    public void IT_763_RC04_Documento_del_taller_pagado_en_parte_y_el_resto_con_saldo_a_favor_no_viola()
+    {
+        // BR-FIN (FR-FIN-012): pagado 612.37 en caja + 337.63 de saldo a favor = 950.00; el saldo a favor no entra en importe_pagado.
+        var d = Taller("V-000910", 612.37m, 0m, 337.63m);
+        Assert.Equal(0, De(ConDocumentoDeTaller(d, 612.37m), "RC-04").Violaciones);
+    }
+
+    [Fact]
+    public void IT_763_RC04_Saldo_a_favor_que_hace_exceder_el_total_viola_y_muestra_el_folio()
+    {
+        var d = Taller("V-000911", 612.37m, 0m, 337.64m);
+        Assert.Equal(["V-000911"], De(ConDocumentoDeTaller(d, 612.37m), "RC-04").Muestras);
+        Assert.Equal(["V-000911"], De(ConDocumentoDeTaller(Taller("V-000911", 612.37m, 10.01m, 337.63m), 612.37m), "RC-04").Muestras);
+        // Por cobrar (la igualdad no aplica): solo la cota "no excede el total" lo detecta.
+        Assert.Equal(["V-000915"], De(ConDocumentoDeTaller(Taller("V-000915", 0m, 0m, 950.01m, entregado: false), 0m), "RC-04").Muestras);
+    }
+
+    [Fact]
+    public void IT_763_RC04_Saldo_a_favor_anticipo_y_pago_cuadran_al_centavo_y_un_centavo_sin_cubrir_viola()
+    {
+        Assert.Equal(0, De(ConDocumentoDeTaller(Taller("V-000912", 412.37m, 300.01m, 237.62m), 412.37m), "RC-04").Violaciones);
+        Assert.Equal(["V-000913"], De(ConDocumentoDeTaller(Taller("V-000913", 412.37m, 300.01m, 237.61m), 412.37m), "RC-04").Muestras);
+        // Por cobrar (sin entregar): admitido con saldo a favor parcial y sin cobro.
+        Assert.Equal(0, De(ConDocumentoDeTaller(Taller("V-000914", 0m, 0m, 200.17m, entregado: false), 0m), "RC-04").Violaciones);
+    }
+
     [Fact]
     public void IT_583_RC14_Con_7_dias_se_exigen_las_etapas_posibles_y_con_20_todas()
     {
