@@ -179,7 +179,10 @@ class Anfitrion {
 /** La venta con su botón «Facturar» a la vista; el diálogo aún no se abre. */
 async function montarVenta(): Promise<Montada> {
   const ctl = configurar([], { banderas: { fis: true } });
-  await conSesion(ctl, permisos('fis.factura.emitir', 'fis.comprobante.consultar', 'ven.venta.crear'));
+  await conSesion(
+    ctl,
+    permisos('fis.factura.emitir', 'fis.comprobante.consultar', 'ven.venta.crear'),
+  );
   const f = TestBed.createComponent(Anfitrion);
   await asentar(f);
   ctl.expectOne(`${F}/documentos/d-1`).flush({ documentoId: 'd-1', amparado: false });
@@ -478,7 +481,7 @@ describe('Teclado completo en los formularios de Fiscal (IT-793; diseno-interfaz
           (x) => x.getAttribute('tabindex') === '-1',
         ),
       ).toEqual([]);
-      esc(c.contenedor ? panel() ?? p : p);
+      esc(c.contenedor ? (panel() ?? p) : p);
       await m.esperar();
       const [paneles, dialogos] = c.quedan ?? [0, 0];
       expect(document.querySelectorAll('.ui-panel-lateral')).toHaveLength(paneles);
@@ -539,7 +542,12 @@ describe('Teclado completo en los formularios de Fiscal (IT-793; diseno-interfaz
       .expectOne((r) => r.url.endsWith('/core/sesiones/contexto'))
       .flush({
         empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
-        sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria: 'America/Mexico_City' },
+        sucursal: {
+          id: 's-1',
+          codigo: 'CEN',
+          nombre: 'Centro',
+          zonaHoraria: 'America/Mexico_City',
+        },
       });
     await m.esperar();
     const texto = campoPorEtiqueta(panel(), 'Texto a buscar (Impuesto del SAT)');
