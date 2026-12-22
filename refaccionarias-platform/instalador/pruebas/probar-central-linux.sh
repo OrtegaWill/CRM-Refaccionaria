@@ -133,6 +133,18 @@ pasa "IT-759 puerto_ocupado/puerto_escucha: solo se descuenta el outbound-proxy 
   true
 )
 pasa "IT-759 Caddyfile: idéntico sin PLATAFORMA_CENTRAL_BIND; con ella solo agrega default_bind"
+# IT-759b: Caddy propio en 127.0.0.1:443 + outbound-proxy en 127.0.0.2:443 no es «otro proceso» (instalar.sh: grep -vx caddy sobre procesos_en_puerto).
+( ss() { printf '%s\n' "$SS_FALSO"; }
+  C1='LISTEN 0 4096 127.0.0.1:443 0.0.0.0:* users:(("caddy",pid=5,fd=3))'
+  P2='LISTEN 0 4096 127.0.0.2:443 0.0.0.0:* users:(("outbound-proxy",pid=1834,fd=7))'
+  SS_FALSO="$C1"$'\n'"$P2"; otros="$(procesos_en_puerto 443 | grep -vx caddy || true)"
+  [ -z "$otros" ] || falla "IT-759b: Caddy propio más el outbound-proxy no es otro proceso (salió: $otros)"
+  SS_FALSO="$C1"$'\n''LISTEN 0 4096 127.0.0.2:443 0.0.0.0:* users:(("nginx",pid=9,fd=6))'; otros="$(procesos_en_puerto 443 | grep -vx caddy || true)"
+  [ "$otros" = nginx ] || falla "IT-759b: otro proceso en 127.0.0.2 sí cuenta"
+  SS_FALSO="$C1"$'\n''LISTEN 0 4096 0.0.0.0:443 0.0.0.0:* users:(("outbound-proxy",pid=9,fd=6))'; otros="$(procesos_en_puerto 443 | grep -vx caddy || true)"
+  [ "$otros" = outbound-proxy ] || falla "IT-759b: el nombre outbound-proxy en otra IP sí cuenta"
+)
+pasa "IT-759b procesos_en_puerto: Caddy propio + proxy del runner no es otro proceso; cualquier otro sí"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable
