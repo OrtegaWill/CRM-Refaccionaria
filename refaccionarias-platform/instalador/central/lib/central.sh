@@ -69,7 +69,7 @@ hay_unidad_de_sucursal() {
 }
 # Nombres de los procesos que escuchan en un puerto (uno por línea); vacío si nadie escucha.
 procesos_en_puerto() { ss -ltnpH "sport = :$1" 2> /dev/null | grep -o 'users:(("[^"]*"' | sed 's/.*(("//; s/"$//' | sort -u || true; }
-puerto_escucha() { [ -n "$(ss -ltnH "sport = :$1" 2> /dev/null)" ]; }
+puerto_escucha() { puerto_ocupado "$1"; }  # IT-759: descuenta solo el outbound-proxy del runner en 127.0.0.2 (ver comun.sh)
 
 direcciones_locales() { if command -v ip > /dev/null; then ip -o addr show | awk '{print $4}' | cut -d/ -f1; else hostname -I | tr ' ' '\n'; fi; }
 dominio_resuelve_aqui() {  # DOMINIO: 0 si alguna de sus IP es del equipo
