@@ -100,6 +100,8 @@
   --info: #1B44B8;        /* avisos e insignias informativas: siguen en azul para no confundirse con la acción */
   --info-soft: #EAF0FF;   /* 7.2:1 con --info */
   --acento: #FF4F00;      /* marca de selección y foco: no lleva texto encima */
+  --cobrar: #FF4F00;      /* botón Cobrar (diseño 2026-12): texto blanco grande encima, 3.30:1 */
+  --cobrar-hover: #E64700; /* 3.99:1 con texto blanco grande */
   --seleccion: #FFF0E8;   /* fila o renglón marcado */
   --ok: #13703A;          /* 5.4:1 sobre ok-soft */
   --ok-soft: #E6F4EC;
@@ -141,6 +143,8 @@
   --info: #9DB9FF;
   --info-soft: #1A2648;   /* 7.7:1 con --info */
   --acento: #FF7A3D;
+  --cobrar: #FF4F00;      /* el mismo naranja del prototipo en oscuro; texto blanco grande */
+  --cobrar-hover: #E64700;
   --seleccion: #3A2416;
   --ok: #63D493;
   --ok-soft: #11291B;

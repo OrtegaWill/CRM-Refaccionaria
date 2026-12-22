@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PARES_HOVER,
   PARES_SOBRE_PRIMARIO,
+  PARES_TEXTO_GRANDE,
   PARES_TEXTO,
   contraste,
   leerTokens,
@@ -30,6 +31,11 @@ describe('Contraste de tokens.css (IT-002, criterio 4; NFR-USA-05)', () => {
       for (const [texto, fondo] of PARES_HOVER) {
         it(`${texto} sobre ${fondo} supera ${MINIMO}:1 (SC-005)`, () => {
           expect(contraste(temas[modo][texto], temas[modo][fondo])).toBeGreaterThanOrEqual(MINIMO);
+        });
+      }
+      for (const [texto, fondo] of PARES_TEXTO_GRANDE) {
+        it(`${texto} sobre ${fondo} supera 3:1 (texto grande, WCAG 1.4.3)`, () => {
+          expect(contraste(temas[modo][texto], temas[modo][fondo])).toBeGreaterThanOrEqual(3);
         });
       }
       it('el fondo del hover primario se distingue de la superficie (3:1, WCAG 1.4.11)', () => {

@@ -55,6 +55,7 @@ El tema se aplica con la clase `theme-light` o `theme-dark` en el elemento raíz
 | `--on-primary` | `#FFFFFF` | `#FFFFFF` | Texto e iconos sobre `--primary` y `--primary-hover`: 5.06:1 y 6.64:1 en claro, 4.76:1 y 5.29:1 en oscuro |
 | `--primary-text` / `--primary-soft` | `#A93300` / `#FFF0E8` | `#FFB08A` / `#3A2416` | Sección activa del riel, pestaña y fila seleccionadas |
 | `--acento` / `--seleccion` | `#FF4F00` / `#FFF0E8` | `#FF7A3D` / `#3A2416` | Marca de la fila o el renglón seleccionado (sin texto encima) |
+| `--cobrar` / `--cobrar-hover` | `#FF4F00` / `#E64700` | `#FF4F00` / `#E64700` | Botón Cobrar de Venta, con letra de `--text-title` (texto grande: 3.30:1 y 3.99:1 con blanco; WCAG pide 3:1) |
 | `--info` / `--info-soft` | `#1B44B8` / `#EAF0FF` | `#9DB9FF` / `#1A2648` | Avisos e insignias informativas (descuento aplicado): siguen en azul para no confundirse con la acción |
 | `--ok` / `--ok-soft` | `#13703A` / `#E6F4EC` | `#63D493` / `#11291B` | Disponible, enviado, confirmado |
 | `--warn` / `--warn-soft` | `#8F4C00` / `#FFF1DE` | `#F5B451` / `#2E2210` | Poca existencia, pendiente, decisión requerida |

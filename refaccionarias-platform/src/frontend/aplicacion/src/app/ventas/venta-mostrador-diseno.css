@@ -225,6 +225,18 @@
   min-height: calc(var(--control-primary) + 2px);
 }
 
+/* Naranja del prototipo (elegido el 22 dic) con letra grande: el texto blanco grande pide 3:1 y aquí da 3.30:1. */
+.ticket-pie .boton-cobrar {
+  border-color: var(--cobrar);
+  background: var(--cobrar);
+  font: var(--text-title);
+}
+
+.ticket-pie .boton-cobrar:hover:not(:disabled) {
+  border-color: var(--cobrar-hover);
+  background: var(--cobrar-hover);
+}
+
 /* Acciones del ticket en cuadrícula de tres, como el prototipo; «Cancelar venta» en rojo al final. */
 .secundarias {
   display: grid;
