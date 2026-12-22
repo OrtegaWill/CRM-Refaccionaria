@@ -67,7 +67,7 @@ public sealed class EscapeYTransicionDeUnidadPruebas(MySqlDesechable mysql) : Pr
         w.M.E.ConsultarEscalarAsync<string>($"SELECT descripcion FROM fis_comprobante_concepto WHERE documento_id = UUID_TO_BIN('{documento}')");
 
     private static Task<Guid> ComprobanteDeAsync(Mundo w, string documento) =>
-        w.M.E.ConsultarEscalarAsync<Guid>($"SELECT comprobante_id FROM fis_comprobante_documento WHERE documento_id = UUID_TO_BIN('{documento}') LIMIT 1");
+        w.M.E.ConsultarEscalarAsync<Guid>($"SELECT comprobante_id FROM fis_comprobante_documento WHERE documento_venta_id = UUID_TO_BIN('{documento}') LIMIT 1");
 
     private static async Task<string> XmlSelladoAsync(Mundo w, Guid comprobante)
     {
