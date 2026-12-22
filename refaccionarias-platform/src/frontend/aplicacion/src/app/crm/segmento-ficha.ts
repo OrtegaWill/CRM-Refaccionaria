@@ -140,7 +140,7 @@ const unidadesDe = (u: boolean | undefined): Unidades =>
           <input type="date" name="hasta" [value]="hasta()" (input)="hasta.set(valorDe($event))" />
         </label>
         @if (errorCompras(); as m) {
-          <p class="error" data-error-compras>{{ m }}</p>
+          <p class="error" role="alert" data-error-compras>{{ m }}</p>
         }
       </fieldset>
 
