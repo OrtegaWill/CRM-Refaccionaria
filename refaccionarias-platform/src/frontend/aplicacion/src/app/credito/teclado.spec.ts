@@ -478,6 +478,10 @@ describe('Teclado completo en los formularios de dinero de Crédito (IT-789; dis
       expect(q.request.method).toBe(c.peticion.metodo);
       expect(q.request.body).toMatchObject(c.peticion.cuerpo);
       m.ctl.expectNone(c.peticion.url);
+      // Un envío del cobro o de la reversa que no termina queda «en el aire» en un registro del módulo, compartido entre
+      // archivos si corren en el mismo proceso, y hace que otras pruebas no sondeen su clave: se termina aquí.
+      q.error(new ProgressEvent('error'));
+      await m.esperar();
     });
 
     it(`${c.nombre}: Esc cierra sin llamar al servidor y el foco vuelve al botón que abrió`, async () => {
