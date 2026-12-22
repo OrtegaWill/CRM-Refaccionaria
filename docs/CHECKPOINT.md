@@ -1713,3 +1713,18 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - IT-772 (PR 609): el recorrido solo falla en CP-POS-55 por el foco en `body` al cerrar el cobro (defecto de producto). Ficha IT-776 lanzada (programador-2). Tras fusionarla, actualizar la rama de 609 y relanzar `recorridos.yml`.
 - PR 604 y 608: `instalador-central` falló por el flake del puerto 443 (sus ramas no traían el arreglo); repetidas.
 - Carga 3.9, swap 6.3/7.2 GB, cola de GitHub 0. Abiertos: 606, 607, 608, 609.
+
+## 2026-12-22 11:30 — control horario
+- Fusionados desde las 03:30 (verificado MERGED): PR 608 (IT-775), 607 (IT-774), 610/611/617 (IT-776/b/c), 613 (IT-778), 614 (IT-779), 615 (IT-764b, M1–M5 muertas), 606 (IT-773), 618 (IT-782), 620 (IT-776d).
+- Con revisor PASA y CI en curso: PR 612 (IT-771, recorrido de taller verde en GitHub; tapados de tableta relajados también por DEC-255), 624 (IT-789), 625 (IT-790), 626 (IT-776e, reservas menores: cancelar timers al destruir y diagnóstico al agotar 2 s).
+- PR 609 (IT-772) sigue rojo en CP-POS-55: la evidencia real muestra foco en body sin focusin tras quitar el diálogo; el PR 626 es el nuevo intento y el guion ya guarda el diagnóstico ampliado (fallo-foco.txt).
+- IT-777 (PR 616): corrida de 30 min cancelada en Inventarios y Sync.Central; relanzada por clase (51118431567). M1–M4 pendientes. IT-763 (PR 621): fallan pruebas de conteos del GeneradorDemo por el cambio; el agente las ajusta.
+- Nuevo: docs/herramientas/encargo-vps-desarrollo.md (Claude Code en el VPS, IT-780) y con-mysql-pruebas.sh. Carga: pico de 38 por seis agentes con worktrees fríos; lección: escalonar lanzamientos de dos en dos. Hoy 4–12.
+- Pendientes de Ortega (sin cambio): DEC-255 vs taller en tableta, PI-INV-04 T7, enmienda de §8 para 4 FK.
+
+## 2026-12-22 13:30 — control horario
+- Fusionados desde las 11:30: PR 624 (IT-789, teclado crédito), 625 (IT-790, teclado compras), 626 (IT-776e, foco al cerrar cobro).
+- **main en rojo en Frontend** desde el merge de 624 (runs 18:01 y 18:38): fallan 3 pruebas de `credito/reversa-abono.spec.ts` (sonda /pos/reembolsos). Hipótesis: `credito/teclado.spec.ts` deja estado compartido. Fix en curso con el agente de IT-789 (rama `iter/IT-789b-aislar-teclado-credito`). Hasta entonces los PR de pantallas pueden fallar Frontend por este motivo, no por su cambio.
+- Con revisor PASA y CI en curso: PR 616 (IT-777), 627 (IT-784, OpenCode), 628 (IT-785), 630 (IT-791), 631 (IT-787, ciclo 2; M2 aceptada como pendiente documentado: cerrarla exige gancho de prueba en FIN), 632 (IT-793). PR 621 (IT-763): último fallo del generador corregido, espera CI. PR 609 (IT-772) corre recorrido tras 626.
+- Fichas nuevas: IT-792 (OpenCode, TER), IT-793/794/795 (reserva). Pendiente registrado: marcadores de cadena de conexión sin espacios alrededor de `=` (IT-784 menor); aplicar cat/0008 en ventana de mantenimiento (reconstruye cat_concepto).
+- Lección: el `pkill -f` por patrón de IT-777 mató sondeos ajenos; solo por PID propio.
