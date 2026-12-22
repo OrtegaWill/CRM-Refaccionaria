@@ -21,7 +21,7 @@ public sealed partial class PantallasJsonPruebas
     ];
 
     private static readonly string[] SinDatos =
-        ["tal_cita", "fin_saldo_favor_aplicacion", "tal_control_calidad_prueba", "core_licencia", "core_licencia_tiempo", "inv_traspaso_entrante", "inv_traspaso_entrante_linea"];
+        ["tal_cita", "tal_control_calidad_prueba", "core_licencia", "core_licencia_tiempo", "inv_traspaso_entrante", "inv_traspaso_entrante_linea"];
 
     private static JsonElement Pantallas() =>
         JsonElement.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Datos", "pantallas.json")));
