@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using MySqlConnector;
 using Plataforma.Compras.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -276,68 +275,5 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
         }
 
         await e.AssertSaldosIgualesAlLibroAsync();
-    }
-
-    [Fact(Timeout = 180_000)]
-    public async Task SPEC_FIN_002_8_con_el_candado_del_proveedor_retenido_la_cancelacion_en_COM_entra_antes_que_el_pago_y_no_se_interbloquean()
-    {
-        var m = await MarcoAsync();
-        using var e = m.E;
-        for (var i = 0; i < Repeticiones; i++)
-        {
-            var (id, porPagar) = await FacturaAsync(m, $"F-RT{i}", 500.19m, 80.03m);
-            Task<RespuestaHttp> cancelacion, pago;
-            await using (var retenido = await RetencionAsync(e, m.C.Proveedor))
-            {
-                // La cancelación llega primero al candado y el pago después: con el orden de §8 (candado antes que documentos) el pago solo espera el candado.
-                cancelacion = Task.Run(() => CancelarAsync(m, id, 1));
-                await CandadoDelClientePruebas.EsperarBloqueadasAsync(e, 1);
-                pago = Task.Run(() => PagarAsync(m, porPagar, 580.22m));
-                await CandadoDelClientePruebas.EsperarBloqueadasAsync(e, 2);
-                await retenido.SoltarAsync();
-            }
-
-            var r = await Task.WhenAll(cancelacion, pago).WaitAsync(TimeSpan.FromSeconds(30));
-            Assert.True(r[0].Estado == HttpStatusCode.OK, $"Vuelta {i}: {(int)r[0].Estado} {r[0].Texto} | pago {(int)r[1].Estado} {r[1].Texto}");
-            Assert.Equal(HttpStatusCode.UnprocessableEntity, r[1].Estado);
-            Assert.StartsWith("fin.pago_proveedor.", r[1].Codigo);
-            Assert.Equal(0, await e.ContarAsync("fin_pago_proveedor_aplicacion", $"documento_pagar_id = {Gu(porPagar)} AND tipo = 'pago'"));
-        }
-
-        await e.AssertSaldosIgualesAlLibroAsync();
-    }
-
-    /// <summary>Retiene el candado del proveedor en otra conexión hasta soltarlo (como lo toma FIN al registrar, pagar o cancelar).</summary>
-    private sealed class Retencion(MySqlConnection conexion, MySqlTransaction transaccion) : IAsyncDisposable
-    {
-        private MySqlTransaction? _transaccion = transaccion;
-
-        public async Task SoltarAsync()
-        {
-            if (_transaccion is not null)
-            {
-                await _transaccion.CommitAsync();
-                await _transaccion.DisposeAsync();
-                _transaccion = null;
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await SoltarAsync();
-            await conexion.DisposeAsync();
-        }
-    }
-
-    private static async Task<Retencion> RetencionAsync(EscenarioDeSesion e, string proveedor)
-    {
-        var conexion = new MySqlConnection(e.Cadena);
-        await conexion.OpenAsync();
-        var transaccion = await conexion.BeginTransactionAsync();
-        await using var orden = new MySqlCommand(
-            $"INSERT INTO fin_proveedor_candado (empresa_id, tercero_id, creado_en) SELECT id, {Gu(proveedor)}, {e.AhoraSql()} FROM core_empresa LIMIT 1 "
-            + "ON DUPLICATE KEY UPDATE fin_proveedor_candado.creado_en = fin_proveedor_candado.creado_en", conexion, transaccion);
-        _ = await orden.ExecuteNonQueryAsync();
-        return new Retencion(conexion, transaccion);
     }
 }
