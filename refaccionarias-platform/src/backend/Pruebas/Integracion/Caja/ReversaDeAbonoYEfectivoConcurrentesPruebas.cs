@@ -185,7 +185,10 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             var a1 = await PedirAsync(c, abono, op1);
             var a2 = await PedirAsync(c, abono, op2, quien2);
             await AprobarAsync(c, a1, a2);
-            Assert.Equal(250m, await EsperadoEnEfectivoAsync(c));
+            // Antes de la carrera: el efectivo de los dos turnos suma 100 + 1000 de fondos y el cobro del abono (150). Cuál turno devuelve lo decide quién gana, así que se suma.
+            var antes1 = await EsperadoEnEfectivoAsync(c);
+            var antes2 = (await e.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno2}", c.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
+            Assert.Equal(1250m, antes1 + antes2);
 
             RespuestaHttp[] resultados;
             if (dosTurnos)
