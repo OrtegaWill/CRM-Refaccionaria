@@ -111,13 +111,41 @@ jobs:
         so: [ubuntu-latest, ubuntu-22.04]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # IT-759: hasta 3 intentos con espera; el digest se sigue verificando (digest-mismatch: error por defecto) en cada uno.
+      - id: descarga1
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: paquete-central
           path: ${{ runner.temp }}/paquetes
+      - name: Espera antes del intento 2
+        if: ${{ steps.descarga1.outcome == 'failure' }}
+        run: sleep 15
+      - id: descarga2
+        if: ${{ steps.descarga1.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes
+      - name: Espera antes del intento 3
+        if: ${{ steps.descarga2.outcome == 'failure' }}
+        run: sleep 45
+      - id: descarga3
+        if: ${{ steps.descarga2.outcome == 'failure' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes
+      # IT-759: algunos runners traen el outbound-proxy del propio runner en 127.0.0.2:443 (no se detiene). Medido en la CI: choca con un bind
+      # a 0.0.0.0:443 y a [::]:443 pero no con 127.0.0.1:443. Solo en ese caso Caddy escucha en 127.0.0.1 (PLATAFORMA_CENTRAL_BIND, solo pruebas).
+      - name: Puertos del runner (IT-759)
+        run: |
+          sudo ss -ltnp | grep -E ':(80|443|3306|5080)\b' | sed 's/^/::warning::/' || true
+          if sudo ss -ltnpH 'sport = :443' | grep -q '^LISTEN.* 127\.0\.0\.2:443 .*outbound-proxy'; then echo "PLATAFORMA_CENTRAL_BIND=127.0.0.1" >> "$GITHUB_ENV"; fi
       - name: ${{ matrix.guion }}
         env:
           GUION: ${{ matrix.guion }}
         run: |
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
-          sudo env PLATAFORMA_VM_DESECHABLE=1 timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"
+          sudo env PLATAFORMA_VM_DESECHABLE=1 ${PLATAFORMA_CENTRAL_BIND:+PLATAFORMA_CENTRAL_BIND=$PLATAFORMA_CENTRAL_BIND} timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"

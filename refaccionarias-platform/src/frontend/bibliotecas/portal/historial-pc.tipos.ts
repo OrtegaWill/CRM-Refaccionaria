@@ -39,14 +39,16 @@ const ORDEN_TIPO: Readonly<Record<string, string>> = {
   suspenderPc: 'Suspender PC',
   revocarPc: 'Revocar PC',
   reactivarPc: 'Reactivar PC',
+  altaPc: 'Alta de PC',
+  renombrarPc: 'Renombrar PC',
+  reasignarPc: 'Reasignar PC',
 };
 const ORDEN_ESTADO: Readonly<Record<string, string>> = {
   pendiente: 'pendiente',
-  entregada: 'entregada',
   ejecutada: 'ejecutada',
-  cancelada: 'cancelada',
+  rechazada: 'rechazada',
   vencida: 'vencida',
-  fallida: 'fallida',
+  cancelada: 'cancelada',
 };
 
 export function usuarioCorto(id: string | null): string {

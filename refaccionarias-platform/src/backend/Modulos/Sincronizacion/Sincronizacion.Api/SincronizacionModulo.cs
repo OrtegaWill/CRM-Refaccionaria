@@ -58,6 +58,8 @@ public sealed class SincronizacionModulo : IModulo
         // Escritura cerrada (IT-511, SPEC-SYN-002 §5): CORE y CAT preguntan si el central administra los datos de empresa.
         servicios.AddScoped<IPropiedadDeLosDatos, PropiedadDeLosDatos>();
         servicios.AddScoped<IConteoDePcs, ConteoDePcs>();
+        servicios.TryAddScoped<ConsultarEstadoDeSucursales>(); // El central lo registra también; aquí solo para que el contrato de frescura se resuelva.
+        servicios.AddScoped<IFrescuraDeSucursales, FrescuraDeSucursales>(); // IT-761: frescura para el portal (INV y REP no leen tablas de SYN).
         servicios.AddHostedService<TareaDeEnvio>();
 
         // Línea base «adoptar» y conciliación diaria (SYN-04, IT-430): el central usa LineaBaseEnElCentral y RecibirConciliacion; la sucursal, el resto.

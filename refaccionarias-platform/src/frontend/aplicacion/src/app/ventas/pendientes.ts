@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   TemplateRef,
   computed,
   effect,
@@ -129,6 +130,7 @@ const DESCARTADA = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Pendientes {
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(PosServicio);
   private readonly ventas = inject(VentasServicio);
   private readonly sesion = inject(SesionServicio);
@@ -318,6 +320,7 @@ export class Pendientes {
     this.cobrado.set(null);
     this.controlador.nuevaVenta();
     const vigencia = this.vigencia;
+    const abridor = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: d.saldoPorPagar,
@@ -357,7 +360,43 @@ export class Pendientes {
       if (fase === 'registrado' || fase === 'captura') this.enviado.set(null);
       this.dialogoAbierto.set(false);
       this.lista()?.recargar();
+      this.devolverFoco(abridor, d.folio);
     });
+  }
+
+  /**
+   * CP-POS-55: al recargar la lista las filas se vuelven a pintar y el control que abrió el cobro puede ya no existir;
+   * el foco no se pierde en `body`: vuelve a ese control, o al «Cobrar» del mismo documento, o al primer botón útil.
+   */
+  private devolverFoco(abridor: HTMLElement | null, folio: string): void {
+    const poner = (): boolean => {
+      // Si la pantalla se recreó o se destruyó mientras tanto (CP-POS-55), el foco se busca en el área de trabajo viva.
+      const propia = this.anfitrion.nativeElement;
+      const raiz = propia.isConnected
+        ? propia
+        : (document.getElementById('area-trabajo') ?? propia);
+      // El foco ya está en la pantalla: nada que hacer. Si sigue en el diálogo que se cierra, tampoco cuenta.
+      if (raiz.contains(document.activeElement)) return true;
+      // Cobrado el documento, su fila ya no existe y la lista puede quedar vacía: el filtro siempre está.
+      const destino =
+        (abridor?.isConnected && !(abridor as HTMLButtonElement).disabled ? abridor : null) ??
+        raiz.querySelector<HTMLElement>(
+          `button[aria-label="Cobrar ${CSS.escape(folio)}"]:not([disabled])`,
+        ) ??
+        raiz.querySelector<HTMLElement>('input:not([disabled])') ??
+        raiz.querySelector<HTMLElement>('button:not([disabled])');
+      destino?.focus();
+      return raiz.contains(document.activeElement);
+    };
+    // El diálogo sale con una animación y la lista se recarga después: se reintenta cada 100 ms, hasta 2 s, hasta que el
+    // foco esté dentro de la pantalla (CP-POS-55: en la CI el foco quedaba en el diálogo hasta salir y luego en body).
+    let intentos = 0;
+    const reintentar = () => {
+      // Tras enfocar se sigue vigilando 0,8 s: la recarga puede quitar la fila que tenía el foco.
+      if ((poner() && intentos >= 8) || ++intentos > 20) return;
+      setTimeout(reintentar, 100);
+    };
+    setTimeout(reintentar);
   }
 
   private readonly impresos = new Set<string>();

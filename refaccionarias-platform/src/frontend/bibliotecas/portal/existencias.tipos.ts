@@ -21,11 +21,21 @@ export interface ConceptoEnRed {
   readonly sucursales: readonly SucursalDeExistencia[];
 }
 
+/** Frescura de una sucursal en la respuesta (IT-761, SPEC-SYN-003 §6). `estado` se muestra con `ESTADOS_DE_CONEXION`. */
+export interface FrescuraDeSucursal {
+  readonly sucursalId: string;
+  readonly aplicadoHasta: number | null;
+  readonly ultimaConexion: string | null;
+  readonly estado: string;
+}
+
 export interface PaginaDeExistencias {
   readonly datos: readonly ConceptoEnRed[];
   readonly pagina: number;
   readonly tamano: number;
   readonly total: number;
+  /** Opcional: un central anterior no la manda. Una entrada por sucursal visible, también con la página vacía. */
+  readonly frescura?: readonly FrescuraDeSucursal[];
 }
 
 /** Un filtro vacío no se envía. `q` (2 caracteres o más) o `conceptoId` son obligatorios en el servidor. */
@@ -49,5 +59,9 @@ export const MENSAJE_EXISTENCIAS_EMPRESA = 'Elija una empresa.';
 export const TEXTO_HAY = 'Hay';
 export const TEXTO_NO_HAY = 'No hay';
 export const TEXTO_SIN_DATO = 'Sin dato';
+/** Textos de la frescura (IT-767), copiados a propósito (L4). */
+export const TITULO_FRESCURA = 'Qué tan al día están los datos';
+export const TEXTO_ULTIMA_CONEXION = 'Última conexión';
+export const TEXTO_SIN_CONEXION_REGISTRADA = 'Sin conexión registrada';
 export const LARGO_MINIMO_DE_BUSQUEDA = 2;
 export const TAMANO_DE_EXISTENCIAS = 50;

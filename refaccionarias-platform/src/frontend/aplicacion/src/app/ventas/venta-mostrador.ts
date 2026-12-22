@@ -397,12 +397,12 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     </tr>
                   </thead>
                   <tbody>
-                    @for (r of resultados(); track r.conceptoId; let i = $index) {
+                    @for (r of resultados(); track r.conceptoId) {
                       <tr
                         [attr.data-resultado]="r.conceptoId"
                         (dblclick)="alDobleClicResultado($event, r)"
-                        [class.marcada]="marcada() === i"
-                        [attr.aria-current]="marcada() === i ? 'true' : null"
+                        [class.marcada]="marcada() === r.conceptoId"
+                        [attr.aria-current]="marcada() === r.conceptoId ? 'true' : null"
                       >
                         <td>
                           <code>{{ r.codigo }}</code>
@@ -1008,7 +1008,15 @@ export class VentaMostrador {
    * IT-515 (DEC-262, cambio 3): la fila que se marcó con ↑↓. Sin marcar, Enter manda el código a la cola de lectura como
    * siempre (el lector no pulsa flechas); con una fila marcada, Enter agrega esa fila.
    */
-  protected readonly marcada = signal<number | null>(null);
+  /** IT-756: guarda el `conceptoId` de la fila marcada, nunca su posición: sobrevive a que lleguen resultados en otro orden. */
+  protected readonly marcada = signal<string | null>(null);
+  /** La posición de la fila marcada: derivada de `marcada` y de los resultados que se ven. */
+  protected readonly indiceMarcado = computed(() => {
+    const id = this.marcada();
+    if (id === null) return null;
+    const i = this.resultados().findIndex((r) => r.conceptoId === id);
+    return i < 0 ? null : i;
+  });
   protected readonly conExistencia = computed(() =>
     this.resultados().some((r) => r.existencia !== undefined),
   );
@@ -1016,7 +1024,7 @@ export class VentaMostrador {
     this.resultados().some((r) => r.precio !== undefined),
   );
   protected readonly marcadaAnunciada = computed(() => {
-    const i = this.marcada();
+    const i = this.indiceMarcado();
     const r = i === null ? undefined : this.resultados()[i];
     if (!r) return '';
     const precio = r.precio !== undefined ? `, ${this.importe(r.precio)}` : '';
@@ -1562,7 +1570,7 @@ export class VentaMostrador {
       });
       return;
     }
-    const i = this.marcada();
+    const i = this.indiceMarcado();
     const fila = i === null ? undefined : this.resultados()[i];
     if (fila && q.trim() === this.textoDeResultados.trim()) {
       this.numeroDeBusqueda++;
@@ -1592,7 +1600,9 @@ export class VentaMostrador {
   private fijarResultados(r: readonly ResultadoDeMostrador[], q = ''): void {
     this.resultados.set(r);
     this.textoDeResultados = q;
-    this.marcada.set(null);
+    // IT-756: la marca sigue al concepto; si la búsqueda nueva ya no lo trae, se limpia.
+    const id = this.marcada();
+    if (id !== null && !r.some((x) => x.conceptoId === id)) this.marcada.set(null);
   }
 
   /** ↑↓ en la búsqueda marcan una fila de los resultados; el texto del campo no cambia. */
@@ -1602,11 +1612,11 @@ export class VentaMostrador {
     const n = this.resultados().length;
     if (n === 0) return;
     evento.preventDefault();
-    const i = this.marcada();
+    const i = this.indiceMarcado();
     const abajo = evento.key === 'ArrowDown';
-    this.marcada.set(
-      i === null ? (abajo ? 0 : n - 1) : abajo ? Math.min(i + 1, n - 1) : Math.max(i - 1, 0),
-    );
+    const destino =
+      i === null ? (abajo ? 0 : n - 1) : abajo ? Math.min(i + 1, n - 1) : Math.max(i - 1, 0);
+    this.marcada.set(this.resultados()[destino].conceptoId);
   }
 
   private mostrarResultados(r: Awaited<ReturnType<typeof this.buscador.buscar>>, q: string): void {

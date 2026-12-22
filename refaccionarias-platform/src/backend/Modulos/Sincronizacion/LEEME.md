@@ -168,3 +168,6 @@ Existencias y costo (INV), crédito, folio y, por último, el contador de la ban
 - Central: `POST /pcs/{id}/renombrar {nombre}` (`RutasDeRenombrarPcDelPortal`, sin segundo factor, 1 KB) → `OrdenarSobrePc` con `Reemplazar` y `PreviaDeRenombrarPc` (revocada 409; `NombresDePc.EnUsoAsync` 422 `nombre_repetido`; `Validar` 422 `datos_invalidos` con `detalle[campo=nombre]`). Cuerpo de la orden `{dispositivoId, nombre}` (camelCase: lo lee la sucursal).
 - Sucursal: `RenombrarPcPorOrden` (no deriva de `OrdenSobrePc`: necesita el nombre del cuerpo): nombre único entre las no revocadas (`BuscarNoRevocadaPorNombreParaModificarAsync`; la intercalación de la columna decide mayúsculas, igual que `RegistrarDispositivo`), guarda y publica `syn.pc.actualizada`; mismo nombre: ejecutada sin evento.
 - `RegistrarDispositivo` publica `syn.pc.actualizada` (PC pendiente en el portal). `GenerarCodigoDeLaPrimeraPc` sigue sin publicar (sucursal sin enlace; publica al activar).
+
+## Frescura para el portal (IT-761)
+`FrescuraDeSucursales` implementa `IFrescuraDeSucursales` (CORE) sobre `ConsultarEstadoDeSucursales`, sin consultas ni umbrales nuevos; sucursal sin enlace: `sinEnlace` con valores nulos. Registrado en `SincronizacionModulo` (el `ConsultarEstadoDeSucursales` con `TryAddScoped`). `aplicadoHasta` es la secuencia aplicada, no una fecha.

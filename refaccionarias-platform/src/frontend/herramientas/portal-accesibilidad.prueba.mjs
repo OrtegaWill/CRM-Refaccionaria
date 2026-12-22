@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { archivosDe } from './archivos.mjs';
+import {
+  camposUiSinEtiqueta,
+  encabezadosSinScope,
+  erroresSinAnuncio as erroresDeClaseSinAnuncio,
+  tablasSinNombre,
+} from './accesibilidad.mjs';
 
 /**
  * IT-669: guarda estática de accesibilidad de las pantallas del portal. Revisa la fuente, porque
@@ -56,12 +62,38 @@ describe('Accesibilidad de las pantallas del portal (IT-669)', () => {
     expect(pantallas.length).toBeGreaterThan(8);
   });
 
+  /**
+   * IT-768: todo lo que la guarda exige a una pantalla del portal. Los detectores compartidos
+   * (ui-campo, tablas, clases error) viven aquí junto a los propios: la prueba de cada pantalla los
+   * aplica a través de esta función, y una prueba de borde comprueba que cada uno sigue dentro.
+   */
+  function revisionDePantalla(texto) {
+    return {
+      camposSinEtiqueta: camposSinEtiqueta(texto),
+      botonesDeIconoSinNombre: botonesDeIconoSinNombre(texto),
+      erroresSinAnuncio: erroresSinAnuncio(texto),
+      avisosDePeligroSinRolPropio: avisosDePeligroSinRolPropio(texto),
+      camposUiSinEtiqueta: camposUiSinEtiqueta(texto),
+      encabezadosSinScope: encabezadosSinScope(texto),
+      tablasSinNombre: tablasSinNombre(texto),
+      erroresDeClaseSinAnuncio: erroresDeClaseSinAnuncio(texto),
+    };
+  }
+
+  const SIN_HALLAZGOS = {
+    camposSinEtiqueta: [],
+    botonesDeIconoSinNombre: [],
+    erroresSinAnuncio: [],
+    avisosDePeligroSinRolPropio: [],
+    camposUiSinEtiqueta: [],
+    encabezadosSinScope: [],
+    tablasSinNombre: [],
+    erroresDeClaseSinAnuncio: [],
+  };
+
   for (const p of pantallas) {
     it(`${p.ruta}: campos con etiqueta, botones con nombre y errores anunciados`, () => {
-      expect(camposSinEtiqueta(p.texto)).toEqual([]);
-      expect(botonesDeIconoSinNombre(p.texto)).toEqual([]);
-      expect(erroresSinAnuncio(p.texto)).toEqual([]);
-      expect(avisosDePeligroSinRolPropio(p.texto)).toEqual([]);
+      expect(revisionDePantalla(p.texto)).toEqual(SIN_HALLAZGOS);
     });
   }
 
@@ -86,6 +118,20 @@ describe('Accesibilidad de las pantallas del portal (IT-669)', () => {
       botonesDeIconoSinNombre('<button aria-label="Cerrar"><svg></svg></button>'),
     ).toHaveLength(0);
     expect(botonesDeIconoSinNombre('<button>Guardar</button>')).toHaveLength(0);
+  });
+
+  it('el detector marca un ui-campo sin etiqueta (IT-768)', () => {
+    expect(camposUiSinEtiqueta('<ui-campo [valor]="v" />')).toHaveLength(1);
+    expect(camposUiSinEtiqueta('<ui-campo etiqueta="Monto" [valor]="v" />')).toHaveLength(0);
+    // La revisión de pantalla aplica el detector: si se quita de ahí, esto falla.
+    expect(revisionDePantalla('<ui-campo [valor]="v" />').camposUiSinEtiqueta).toHaveLength(1);
+    expect(revisionDePantalla('<table><tr><th>A</th></tr></table>').tablasSinNombre).toHaveLength(
+      1,
+    );
+    expect(revisionDePantalla('<th>A</th>').encabezadosSinScope).toHaveLength(1);
+    expect(
+      revisionDePantalla('<p class="error-campo">t</p>').erroresDeClaseSinAnuncio,
+    ).toHaveLength(1);
   });
 
   it('el detector marca un error sin role alert', () => {

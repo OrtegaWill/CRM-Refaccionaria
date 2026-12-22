@@ -46,7 +46,7 @@ export const MENSAJES_CAT: Readonly<Record<string, string>> = {
   'cat.importacion.simulacion_requerida':
     'Falta la simulación previa. Simula de nuevo antes de aplicar.',
   'cat.importacion.simulacion_obsoleta':
-    'El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.',
+    'El archivo o los datos cambiaron desde la simulación, o cambió el impuesto por omisión. Simula de nuevo antes de aplicar.',
   'cat.impuesto.clave_repetida': 'Ya existe un impuesto con esa clave.',
   'cat.equivalencia.repetida': 'Esa equivalencia ya existe.',
   'cat.margen.alcance_no_valido':

@@ -132,4 +132,33 @@ describe('AltaDePcServicio (IT-697; contrato SPEC-SYN-003 §6)', () => {
     const altas = await a;
     expect(altas.ok && altas.valor.map((x) => x.id)).toEqual(['o-1']);
   });
+
+  it('M1 (IT-697): el código del 202 no llega a almacenamiento, historial ni consola (mutación 1a)', async () => {
+    const CODIGO = 'K7Q2-9XPL';
+    const espias = [
+      vi.spyOn(Storage.prototype, 'setItem'),
+      vi.spyOn(history, 'pushState'),
+      vi.spyOn(history, 'replaceState'),
+      vi.spyOn(console, 'log'),
+      vi.spyOn(console, 'info'),
+      vi.spyOn(console, 'debug'),
+    ];
+    const { servicio, ctl } = preparar();
+    const p = servicio.alta('suc-1', { nombre: 'Caja tres', tipo: 'caja' }, 'clave-ficticia-5');
+    ctl
+      .expectOne({ method: 'POST', url: `${P}/sucursales/suc-1/pcs` })
+      .flush({ ...emitido, codigo: CODIGO }, { status: 202, statusText: 'Accepted' });
+    expect((await p).ok).toBe(true);
+    const o = servicio.otroCodigo('pc-ficticia-9');
+    ctl
+      .expectOne({ method: 'POST', url: `${P}/pcs/pc-ficticia-9/codigo` })
+      .flush({ ...emitido, codigo: CODIGO }, { status: 202, statusText: 'Accepted' });
+    expect((await o).ok).toBe(true);
+    expect(JSON.stringify({ ...localStorage })).not.toContain(CODIGO);
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain(CODIGO);
+    expect(location.href).not.toContain(CODIGO);
+    for (const espia of espias)
+      for (const llamada of espia.mock.calls) expect(JSON.stringify(llamada)).not.toContain(CODIGO);
+    espias.forEach((e) => e.mockRestore());
+  });
 });

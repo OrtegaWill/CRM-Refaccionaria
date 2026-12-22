@@ -31,7 +31,9 @@ calcular_huella() {
   ( cd "$1" && find . -type f ! -name HUELLA ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 )
 }
 
-puerto_ocupado() { ss -ltn "sport = :$1" 2>/dev/null | tail -n +2 | grep -q .; }
+# IT-759: el outbound-proxy de algunos runners de GitHub escucha en 127.0.0.2:443; no es de nadie de aquí. Solo ese caso (127.0.0.2 y,
+# si ss muestra el proceso, que sea outbound-proxy) se descuenta; cualquier otro listener, en cualquier otra IP, sigue ocupando el puerto.
+puerto_ocupado() { ss -ltnpH "sport = :$1" 2>/dev/null | awk '$4 == "127.0.0.2:'"$1"'" && ($0 ~ /outbound-proxy/ || $0 !~ /users:/) {next} {print}' | grep -q .; }
 
 # Descarga de la lista descargas.txt: imprime "archivo|url|suma" de la clave.
 descarga() { grep "^$1|" "$2" | head -1 | cut -d'|' -f2-; }
