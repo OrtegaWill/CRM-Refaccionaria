@@ -369,4 +369,86 @@ public sealed class ExistenciaEnElPortalPruebas(MySqlDesechable mysql) : PruebaD
         Assert.True(Math.Abs(consultasDeMuchos - consultasDeUno) <= 8, $"uno={consultasDeUno} muchos={consultasDeMuchos}");
         Assert.True(consultasDeMuchos <= 30, $"muchos={consultasDeMuchos}");
     }
+
+    private static string LatidoDe(EscenarioCentral c, long pendientes) => string.Create(
+        System.Globalization.CultureInfo.InvariantCulture,
+        $"{{\"epoca\":1,\"version\":\"1.2.0\",\"secuenciaActual\":10,\"pendientes\":{pendientes},\"versiones\":[],\"reloj\":\"{c.Reloj.Ahora.UtcDateTime:yyyy-MM-dd'T'HH:mm:ss.fff'Z'}\",\"disco\":null,\"respaldo\":null}}");
+
+    private static JsonElement DeFrescura(JsonElement cuerpo, Guid sucursal) =>
+        cuerpo.GetProperty("frescura").EnumerateArray().Single(f => f.GetProperty("sucursalId").GetString() == sucursal.ToString());
+
+    private static List<string> IdsDeFrescura(JsonElement cuerpo) =>
+        [.. cuerpo.GetProperty("frescura").EnumerateArray().Select(f => f.GetProperty("sucursalId").GetString()!).Order(StringComparer.Ordinal)];
+
+    /// <summary>IT-761 (SPEC-SYN-003 §6, NFR-SIN-03; BR-REP-001): S1 al día, S2 atrasada (más de un lote sin aplicar) y S3 sin enlace; las tres aparecen, ninguna omitida.</summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT761_1_frescura_trae_cada_sucursal_visible_con_su_estado_y_la_sin_enlace_con_fechas_nulas()
+    {
+        var m = await MundoAsync();
+        await using var c = m.C;
+        var (n, _) = await ConRolAsync(c, "gerente.761@ficticia.invalid", "empresa", EmpresaA, Ambos);
+        var (_, token1, servidor1) = await c.EnlaceConTokenAsync(S1);
+        var (_, token2, servidor2) = await c.EnlaceConTokenAsync(S2);
+        using (servidor1)
+        using (servidor2)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("latido", token1, LatidoDe(c, 3))).Estado);
+            Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("latido", token2, LatidoDe(c, 500))).Estado);
+            _ = await c.EjecutarSqlAsync($"UPDATE syn_estado_sucursal SET recibido_hasta = 1 WHERE sucursal_id = {Bin(S2)}");
+            var llamada = c.Reloj.Ahora;
+
+            var r = await n.EnviarAsync("GET", $"/existencias?conceptoId={K1}");
+            Assert.Equal(HttpStatusCode.OK, r.Estado);
+            Assert.Equal(3, r.Cuerpo.GetProperty("frescura").GetArrayLength());
+            Assert.Equal(
+                new[] { "sucursalId", "aplicadoHasta", "ultimaConexion", "estado" }.Order(StringComparer.Ordinal),
+                DeFrescura(r.Cuerpo, S1).EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+            Assert.Equal("alDia", DeFrescura(r.Cuerpo, S1).GetProperty("estado").GetString());
+            Assert.Equal(llamada.ToUnixTimeMilliseconds(), DeFrescura(r.Cuerpo, S1).GetProperty("ultimaConexion").GetDateTimeOffset().ToUnixTimeMilliseconds());
+            Assert.Equal("atrasada", DeFrescura(r.Cuerpo, S2).GetProperty("estado").GetString());
+            Assert.Equal(llamada.ToUnixTimeMilliseconds(), DeFrescura(r.Cuerpo, S2).GetProperty("ultimaConexion").GetDateTimeOffset().ToUnixTimeMilliseconds());
+            var sin = DeFrescura(r.Cuerpo, S3);
+            Assert.Equal("sinEnlace", sin.GetProperty("estado").GetString());
+            Assert.Equal(JsonValueKind.Null, sin.GetProperty("ultimaConexion").ValueKind);
+            Assert.Equal(JsonValueKind.Null, sin.GetProperty("aplicadoHasta").ValueKind);
+
+            // Sin concepto encontrado la frescura sigue viniendo: una página vacía no esconde que una sucursal está atrasada.
+            var vacia = await n.EnviarAsync("GET", "/existencias?q=inexistentexyz");
+            Assert.Equal(0, vacia.Cuerpo.GetProperty("total").GetInt32());
+            Assert.Equal(3, vacia.Cuerpo.GetProperty("frescura").GetArrayLength());
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT761_2_la_sucursal_ajena_o_sin_alcance_nunca_aparece_en_frescura()
+    {
+        var m = await MundoAsync();
+        await using var c = m.C;
+        var (n, _) = await ConRolAsync(c, "gerente.761@ficticia.invalid", "sucursal", S1, "inv.existencia.consultar");
+
+        var r = await n.EnviarAsync("GET", $"/existencias?conceptoId={K1}");
+        Assert.Equal(HttpStatusCode.OK, r.Estado);
+        Assert.Equal([S1.ToString()], IdsDeFrescura(r.Cuerpo));
+        var texto = r.Cuerpo.ToString();
+        foreach (var ajena in new[] { S2, S3, SucursalB })
+        {
+            Assert.DoesNotContain(ajena.ToString(), texto, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await n.EnviarAsync("GET", $"/existencias?conceptoId={K1}&sucursalId={SucursalB}")).Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT761_3_con_el_filtro_sucursalId_frescura_trae_solo_esa_sucursal()
+    {
+        var m = await MundoAsync();
+        await using var c = m.C;
+        var (n, _) = await ConRolAsync(c, "gerente.761@ficticia.invalid", "empresa", EmpresaA, Ambos);
+
+        var todas = await n.EnviarAsync("GET", $"/existencias?conceptoId={K1}");
+        Assert.Equal([S1.ToString(), S2.ToString(), S3.ToString()], IdsDeFrescura(todas.Cuerpo));
+        var una = await n.EnviarAsync("GET", $"/existencias?conceptoId={K1}&sucursalId={S2}");
+        Assert.Equal(HttpStatusCode.OK, una.Estado);
+        Assert.Equal([S2.ToString()], IdsDeFrescura(una.Cuerpo));
+    }
 }

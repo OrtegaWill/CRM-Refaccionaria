@@ -14,19 +14,23 @@ public sealed record SucursalConExistenciaDelPortal(Guid SucursalId, string Nomb
 /// <summary>Un concepto con su existencia por sucursal.</summary>
 public sealed record ConceptoConExistenciaDelPortal(Guid ConceptoId, string Codigo, string Nombre, IReadOnlyList<SucursalConExistenciaDelPortal> Sucursales);
 
+/// <summary>La respuesta: la página de conceptos y, aparte, la frescura de cada sucursal visible (SPEC-SYN-003 §6, NFR-SIN-03; IT-761). Misma forma que <see cref="PaginaDeDatos{T}"/> más <c>frescura</c>.</summary>
+public sealed record ExistenciaEnRedDelPortal(
+    IReadOnlyList<ConceptoConExistenciaDelPortal> Datos, int Pagina, int Tamano, int Total, IReadOnlyList<FrescuraDeSucursalDto> Frescura);
+
 /// <summary>
 /// Existencia en red vista desde el portal central (SPEC-SYN-003 §6 y §7.4; SPEC-INV-003 §5.3, FR-INV-016; IT-741). Solo lectura sobre las copias de <c>inv_saldo</c> que el central
 /// recibe. <c>disponible</c> = existencia menos reservado de los almacenes vendibles y activos, sin lo que está en tránsito y nunca negativo (la fórmula de <see cref="PublicarExistenciaRed"/>,
 /// BR-INV-007). La empresa y la sucursal se cruzan con el alcance de la sesión (<see cref="IPermisosDelPortal"/>): lo ajeno es 404, lo visible sin el permiso es 403. Una sola consulta de
-/// saldos para todos los conceptos. Nunca costos. La sucursal sin saldo para el concepto no aparece: sin dato no es cero.
+/// saldos para todos los conceptos. Nunca costos. Trae <c>frescura</c> de las sucursales visibles (contrato <see cref="IFrescuraDeSucursales"/>; IT-761). La sucursal sin saldo para el concepto no aparece: sin dato no es cero.
 /// </summary>
-public sealed class ExistenciaDelPortal(ComandosSql sql, IConceptos conceptos, IPermisosDelPortal permisos)
+public sealed class ExistenciaDelPortal(ComandosSql sql, IConceptos conceptos, IPermisosDelPortal permisos, IFrescuraDeSucursales frescuras)
 {
     public const int TopeDeBusqueda = 50;
 
     private static ErrorRegla SinPermiso { get; } = new(RespuestasApi.CodigoPermisoDenegado, "No tiene permiso para esta acción en el portal.");
 
-    public async Task<Resultado<PaginaDeDatos<ConceptoConExistenciaDelPortal>>> ConsultarAsync(
+    public async Task<Resultado<ExistenciaEnRedDelPortal>> ConsultarAsync(
         SesionDePortal sesion, Guid? empresaId, Guid? sucursalId, Guid? conceptoId, string? q, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
@@ -82,11 +86,12 @@ public sealed class ExistenciaDelPortal(ComandosSql sql, IConceptos conceptos, I
         }
 
         var veCantidad = (await permisos.EnEmpresaAsync(sesion, empresa, PermisosDeInventarios.ExistenciaConsultarRedCantidad, cancelacion)).Acceso == AccesoDelPortal.Permitido;
+        var frescura = await frescuras.ConsultarAsync(empresa, [.. visibles.Select(v => v.Id)], cancelacion);
         IReadOnlyCollection<Guid> ids = conceptoId is { } uno ? [uno] : await conceptos.BuscarIdsPorTextoAsync(empresa, texto!, TopeDeBusqueda, cancelacion);
         var resumenes = ids.Count == 0 ? new Dictionary<Guid, ConceptoResumen>() : (await conceptos.ObtenerVariosAsync(empresa, ids, cancelacion)).ToDictionary(p => p.Key, p => p.Value);
         if (resumenes.Count == 0)
         {
-            return Resultado.Correcto(new PaginaDeDatos<ConceptoConExistenciaDelPortal>([], pagina.Pagina, pagina.Tamano, 0));
+            return Resultado.Correcto(new ExistenciaEnRedDelPortal([], pagina.Pagina, pagina.Tamano, 0, frescura));
         }
 
         List<(string, object?)> pars = [("@e", empresa)];
@@ -110,8 +115,8 @@ public sealed class ExistenciaDelPortal(ComandosSql sql, IConceptos conceptos, I
                     .Select(f => new SucursalConExistenciaDelPortal(f.Sucursal, nombres[f.Sucursal], veCantidad ? f.Disponible : null, f.Disponible > 0, f.Fecha))]))
             .OrderBy(c => c.Codigo, StringComparer.Ordinal).ThenBy(c => c.ConceptoId)
             .ToList();
-        return Resultado.Correcto(new PaginaDeDatos<ConceptoConExistenciaDelPortal>([.. completos.Skip(pagina.Saltar).Take(pagina.Tamano)], pagina.Pagina, pagina.Tamano, completos.Count));
+        return Resultado.Correcto(new ExistenciaEnRedDelPortal([.. completos.Skip(pagina.Saltar).Take(pagina.Tamano)], pagina.Pagina, pagina.Tamano, completos.Count, frescura));
     }
 
-    private static Resultado<PaginaDeDatos<ConceptoConExistenciaDelPortal>> Fallo(ErrorRegla error) => Resultado.Fallo<PaginaDeDatos<ConceptoConExistenciaDelPortal>>(error);
+    private static Resultado<ExistenciaEnRedDelPortal> Fallo(ErrorRegla error) => Resultado.Fallo<ExistenciaEnRedDelPortal>(error);
 }
