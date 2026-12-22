@@ -195,8 +195,11 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
         const int Pares = 10;
         var porRegistrar = new List<(Guid Id, string Recepcion, string Folio)>();
         var porPagar = new List<(string PorPagar, decimal Importe)>();
+        var porCancelar = new List<string>();
         for (var i = 0; i < Pares; i++)
         {
+            // Un tercer camino del mismo proveedor: cancelar en COM una factura ya registrada (compras, luego candado, luego documento).
+            porCancelar.Add((await FacturaAsync(m, $"F-CX{i}", 150.07m + i, 0m)).Id);
             var r = await m.C.RecibidaAsync(1m, 200.13m + i, $"REM-DL{i}");
             porRegistrar.Add((Guid.CreateVersion7(), r.Recepcion, $"F-DL{i}"));
             var importe = 300.17m + i;
@@ -220,12 +223,19 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
                 await compuerta.Task;
                 return await PagarAsync(m, pp, importe);
             }));
+            var porCancelarId = porCancelar[i];
+            tareas.Add(Task.Run(async () =>
+            {
+                await compuerta.Task;
+                return await CancelarAsync(m, porCancelarId, 1);
+            }));
         }
 
         compuerta.SetResult();
         var respuestas = await Task.WhenAll(tareas).WaitAsync(TimeSpan.FromSeconds(60));
-        Assert.All(respuestas, r => Assert.True(r.Estado == HttpStatusCode.Created, $"Interbloqueo o fallo: {(int)r.Estado} {r.Texto}"));
-        Assert.Equal(Pares, await e.ContarAsync("com_documento_proveedor", "estado = 'vigente'"));
+        Assert.All(respuestas, r => Assert.True(EsExito(r), $"Interbloqueo o fallo: {(int)r.Estado} {r.Texto}"));
+        Assert.Equal(Pares, await e.ContarAsync("com_documento_proveedor", "estado = 'cancelado'"));
+        Assert.Equal(Pares, await e.ContarAsync("com_documento_proveedor", "estado = 'vigente' AND folio_proveedor LIKE 'F-DL%'"));
         Assert.Equal(Pares, await e.ContarAsync("fin_pago_proveedor", "estado = 'vigente'"));
 
         // El saldo del proveedor = Σ documentos − Σ aplicaciones vigentes (SQL de solo lectura).
