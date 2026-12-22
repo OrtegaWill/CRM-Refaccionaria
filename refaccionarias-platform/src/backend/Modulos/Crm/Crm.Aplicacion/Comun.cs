@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Dominio;
@@ -85,7 +86,7 @@ internal static class Utiles
 /// Escribe lo que toda operación de CRM deja: la bitácora con el valor anterior y el nuevo (BR-CORE-003) y el evento en la bandeja de salida, ambos en la transacción de la
 /// operación (regla dura 11). <b>Nunca lleva el texto</b> de <c>resumen</c>, <c>asunto</c> ni <c>resultado</c> (SPEC-CRM-001 §6.1 punto 7, NFR-PRO-01): la bitácora la lee otra gente y no se borra.
 /// </summary>
-public sealed class RegistroDeCrm(IBitacora bitacora, IEventos eventos, IReloj reloj)
+public sealed class RegistroDeCrm(ComandosSql sql, IBitacora bitacora, IEventos eventos, IReloj reloj)
 {
     public const int VersionDeEvento = 1;
 
@@ -93,7 +94,9 @@ public sealed class RegistroDeCrm(IBitacora bitacora, IEventos eventos, IReloj r
         bitacora.RegistrarAsync(new EntradaDeBitacora(entidad, id, accion, anteriores, nuevos), cancelacion);
 
     /// <summary>El cuerpo de un evento: la foto completa de la fila en camelCase y, si cambió, la <c>versionAnterior</c> (DEC-139).</summary>
-    public static string Cuerpo(object foto, int? versionAnterior)
+    public static string Cuerpo(object foto, int? versionAnterior) => CuerpoComoObjeto(foto, versionAnterior).ToJsonString(RespuestasApi.OpcionesJson);
+
+    private static JsonObject CuerpoComoObjeto(object foto, int? versionAnterior)
     {
         var cuerpo = JsonSerializer.SerializeToNode(foto, RespuestasApi.OpcionesJson)!.AsObject();
         if (versionAnterior is not null)
@@ -101,11 +104,23 @@ public sealed class RegistroDeCrm(IBitacora bitacora, IEventos eventos, IReloj r
             cuerpo["versionAnterior"] = JsonValue.Create(versionAnterior.Value);
         }
 
-        return cuerpo.ToJsonString(RespuestasApi.OpcionesJson);
+        return cuerpo;
     }
 
-    public Task EventoAsync(Guid empresaId, Guid sucursalId, string tipo, object foto, int? versionAnterior, CancellationToken cancelacion) =>
-        eventos.PublicarAsync(new EventoNuevo(empresaId, sucursalId, tipo, VersionDeEvento, Cuerpo(foto, versionAnterior), reloj.Ahora), cancelacion);
+    /// <summary>
+    /// Publica el evento con el campo opcional <c>filas</c> (SPEC-SYN-002 §7.3; IT-753): la fila que cambió, tal como quedó en la transacción, para que el central la copie sin
+    /// recalcular (<see cref="Sincronizacion.TablasDeCrmReplicadas"/>). Sin subir la versión del evento ni cambiar los campos de siempre.
+    /// </summary>
+    public async Task EventoAsync(Guid empresaId, Guid sucursalId, string tipo, object foto, int? versionAnterior, CancellationToken cancelacion)
+    {
+        var cuerpo = CuerpoComoObjeto(foto, versionAnterior);
+        if (Sincronizacion.TablasDeCrmReplicadas.TiposConFilas.Contains(tipo, StringComparer.Ordinal))
+        {
+            cuerpo["filas"] = await Sincronizacion.TablasDeCrmReplicadas.LeerAsync(sql, empresaId, tipo, JsonElement.Parse(cuerpo.ToJsonString()), cancelacion);
+        }
+
+        _ = await eventos.PublicarAsync(new EventoNuevo(empresaId, sucursalId, tipo, VersionDeEvento, cuerpo.ToJsonString(RespuestasApi.OpcionesJson), reloj.Ahora), cancelacion);
+    }
 }
 
 /// <summary>Nombres de usuarios y de terceros para las respuestas, siempre por contrato de su módulo (nunca por sus tablas).</summary>
