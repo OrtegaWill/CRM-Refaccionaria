@@ -131,9 +131,7 @@ async function agregarLinea(
   escribir(raiz.querySelector('app-selector-concepto ui-busqueda input'), q);
   await esperarMs(400);
   await m.esperar();
-  m.ctl
-    .expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=${q}`)
-    .flush(pagina([concepto], 20));
+  m.ctl.expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=${q}`).flush(pagina([concepto], 20));
   await m.esperar();
   await elegirOpcion(
     m.esperar,
@@ -344,7 +342,12 @@ const CASOS: Caso[] = [
         .flush(pagina([]));
       m.ctl.expectOne(`${API}/core/sesiones/contexto`).flush({
         empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
-        sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria: 'America/Mexico_City' },
+        sucursal: {
+          id: 's-1',
+          codigo: 'CEN',
+          nombre: 'Centro',
+          zonaHoraria: 'America/Mexico_City',
+        },
       });
       await m.esperar();
     },
@@ -519,8 +522,8 @@ const CASOS: Caso[] = [
     orden: ['css:app-selector-tercero input', 'Documento del proveedor', 'Fecha del documento'],
     async llenar(m) {
       await llenarCompra(m);
-      const opcion = Array.from(panel().querySelectorAll<HTMLElement>('[role="radio"]')).find(
-        (r) => r.textContent?.includes('Registrar y recibir'),
+      const opcion = Array.from(panel().querySelectorAll<HTMLElement>('[role="radio"]')).find((r) =>
+        r.textContent?.includes('Registrar y recibir'),
       ) as HTMLElement;
       activar(opcion);
       await m.esperar();
