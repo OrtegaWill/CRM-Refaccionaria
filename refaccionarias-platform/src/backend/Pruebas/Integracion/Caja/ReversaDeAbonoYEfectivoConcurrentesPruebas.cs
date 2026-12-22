@@ -20,6 +20,8 @@ namespace Plataforma.Pruebas.Integracion.Caja;
 public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const int Repeticiones = 5;
+    private const int RepeticionesDelCorte = 10;
+    private static readonly TimeSpan Tope = TimeSpan.FromSeconds(60);
     private const int Limite = 180_000;
 
     private static readonly string[] PermisosDeAbonador = [.. EscenarioCaja.PermisosDeSupervisor, PermisosDeCaja.CobroRegistrar, PermisosDeFinanzas.AbonoRegistrar];
@@ -131,6 +133,30 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
     private static async Task<decimal> EsperadoEnEfectivoAsync(Contexto c) =>
         (await c.M.E.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno}", c.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
 
+    /// <summary>
+    /// Barrera real: las N operaciones se inician, cada una avisa que está lista y espera la compuerta; cuando todas están listas se liberan juntas.
+    /// Con tope de tiempo: un interbloqueo falla en vez de colgar. (Modelo: AnticiposConcurrentesPruebas, IT-785.)
+    /// </summary>
+    private static async Task<T[]> JuntasAsync<T>(params Func<Task<T>>[] operaciones)
+    {
+        var compuerta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var todasListas = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var listas = 0;
+        var tareas = operaciones.Select(o => Task.Run(async () =>
+        {
+            if (Interlocked.Increment(ref listas) == operaciones.Length)
+            {
+                todasListas.TrySetResult();
+            }
+
+            await compuerta.Task;
+            return await o();
+        })).ToArray();
+        await todasListas.Task.WaitAsync(Tope);
+        compuerta.SetResult();
+        return await Task.WhenAll(tareas).WaitAsync(Tope);
+    }
+
     private static void SinErroresDelServidor(IEnumerable<RespuestaHttp> respuestas) =>
         Assert.DoesNotContain(respuestas, r => (int)r.Estado >= 500);
 
@@ -164,11 +190,11 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             RespuestaHttp[] resultados;
             if (dosTurnos)
             {
-                resultados = await ConElCandadoDelClienteAsync(c, () => [RevertirAsync(c, Reversa(c, abono, op1, a1)), RevertirAsync(c, Reversa(c, abono, op2, a2), token: quien2)]);
+                resultados = await ConElCandadoDelClienteAsync(c, () => RevertirAsync(c, Reversa(c, abono, op1, a1)), () => RevertirAsync(c, Reversa(c, abono, op2, a2), token: quien2));
             }
             else
             {
-                resultados = await Task.WhenAll(RevertirAsync(c, Reversa(c, abono, op1, a1)), RevertirAsync(c, Reversa(c, abono, op2, a2), token: quien2));
+                resultados = await JuntasAsync(() => RevertirAsync(c, Reversa(c, abono, op1, a1)), () => RevertirAsync(c, Reversa(c, abono, op2, a2), token: quien2));
             }
 
             SinErroresDelServidor(resultados);
@@ -195,7 +221,7 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
     }
 
     /// <summary>Sostiene el candado del cliente en FIN, lanza las peticiones, espera a que todas estén bloqueadas en él y lo suelta.</summary>
-    private static async Task<RespuestaHttp[]> ConElCandadoDelClienteAsync(Contexto c, Func<Task<RespuestaHttp>[]> peticiones)
+    private static async Task<RespuestaHttp[]> ConElCandadoDelClienteAsync(Contexto c, params Func<Task<RespuestaHttp>>[] peticiones)
     {
         var e = c.M.E;
         Task<RespuestaHttp[]> todas;
@@ -208,22 +234,21 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
                 _ = await orden.ExecuteScalarAsync();
             }
 
-            var lanzadas = peticiones();
-            todas = Task.WhenAll(lanzadas);
+            todas = JuntasAsync(peticiones);
             var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
             var esperando = 0L;
-            for (var vuelta = 0; vuelta < 300 && esperando < lanzadas.Length; vuelta++)
+            for (var vuelta = 0; vuelta < 300 && esperando < peticiones.Length; vuelta++)
             {
                 esperando = await e.ConsultarEscalarAsync<long>(
                     "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
                     + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'");
-                if (esperando < lanzadas.Length)
+                if (esperando < peticiones.Length)
                 {
                     await Task.Delay(100);
                 }
             }
 
-            Assert.True(esperando >= lanzadas.Length, $"Solo {esperando} peticiones esperaban el candado del cliente.");
+            Assert.True(esperando >= peticiones.Length, $"Solo {esperando} peticiones esperaban el candado del cliente.");
             await transaccion.CommitAsync();
         }
 
@@ -235,7 +260,7 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
     {
         var ganoLaReversa = 0;
         var ganoElCorte = 0;
-        for (var i = 0; i < Repeticiones; i++)
+        for (var i = 0; i < RepeticionesDelCorte; i++)
         {
             var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
             using var m = c.M;
@@ -246,9 +271,9 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
 
             // El corte declara lo que hay antes de la reversa (100 de fondo + 150 de efectivo y 60.37 de tarjeta): cuadra solo si el corte gana.
             var autorizada = await AutorizarAsync(c, abono, operacion);
-            var reversa = RevertirAsync(c, Reversa(c, abono, operacion, autorizada));
-            var corte = e.CorteAsync(c.Abonador, c.Turno, versionDelTurno, 250m, 60.37m);
-            var resultados = await Task.WhenAll(reversa, corte);
+            var resultados = await JuntasAsync(
+                () => RevertirAsync(c, Reversa(c, abono, operacion, autorizada)),
+                () => e.CorteAsync(c.Abonador, c.Turno, versionDelTurno, 250m, 60.37m));
 
             SinErroresDelServidor(resultados);
             var negativos = await e.ContarAsync("pos_pago", "importe < 0");
@@ -282,7 +307,8 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             }
         }
 
-        Assert.Equal(Repeticiones, ganoLaReversa + ganoElCorte);
+        // Cuál de los dos gana no es determinista: el invariante se verifica en cada vuelta, sin exigir que aparezcan ambos resultados.
+        Assert.Equal(RepeticionesDelCorte, ganoLaReversa + ganoElCorte);
     }
 
     private sealed record MundoDeEfectivo(MarcoDeCobro M, string Atiende, string Gerente, string MotivoMovimiento, string MotivoCancelar, string Turno);
@@ -336,11 +362,11 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             var aprobada = await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", w.Gerente, new { motivo = "Autorizado en la prueba" });
             Assert.True(aprobada.Estado == HttpStatusCode.OK, aprobada.Texto);
 
-            var retiro = e.MovimientoAsync(w.Atiende, w.Turno, "retiro", 200m, w.MotivoMovimiento);
-            var reembolso = e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", w.Atiende, Cancelacion([solicitud]), "reem-" + Guid.NewGuid());
-            await Task.WhenAll(retiro, reembolso);
-            var rRetiro = await retiro;
-            var rReembolso = await reembolso;
+            var salidas = await JuntasAsync(
+                () => e.MovimientoAsync(w.Atiende, w.Turno, "retiro", 200m, w.MotivoMovimiento),
+                () => e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", w.Atiende, Cancelacion([solicitud]), "reem-" + Guid.NewGuid()));
+            var rRetiro = salidas[0];
+            var rReembolso = salidas[1];
 
             SinErroresDelServidor([rRetiro, rReembolso]);
             Assert.True((rRetiro.Estado == HttpStatusCode.Created) ^ (rReembolso.Estado == HttpStatusCode.Created), rRetiro.Texto + " | " + rReembolso.Texto);
@@ -373,9 +399,23 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             var clave = "idem-" + Guid.NewGuid().ToString("N");
             var cuerpo = Reversa(c, abono, operacion, autorizacion);
 
-            var iguales = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => RevertirAsync(c, cuerpo, clave)));
+            var primeras = await JuntasAsync(Enumerable.Range(0, 3).Select(_ => (Func<Task<RespuestaHttp>>)(() => RevertirAsync(c, cuerpo, clave))).ToArray());
 
-            SinErroresDelServidor(iguales);
+            // Contrato (IdempotenciaMiddleware): la petición que pierde la clave espera a la ganadora y recibe su misma respuesta guardada (201 con el mismo cuerpo); si agota sus tres
+            // intentos sin verla, 409 core.idempotencia.en_proceso, y si la base la revirtió por un bloqueo, 409 core.operacion.reintentable. Ninguna de las dos 409 se guarda:
+            // la perdedora reintenta con la misma clave y debe recibir el mismo resultado final.
+            SinErroresDelServidor(primeras);
+            Assert.All(primeras, r => Assert.True(
+                r.Estado == HttpStatusCode.Created || (r.Estado == HttpStatusCode.Conflict && r.Codigo is "core.idempotencia.en_proceso" or "core.operacion.reintentable"), r.Texto));
+            var iguales = primeras.ToList();
+            for (var k = 0; k < iguales.Count; k++)
+            {
+                for (var intento = 0; intento < 5 && iguales[k].Estado != HttpStatusCode.Created; intento++)
+                {
+                    iguales[k] = await RevertirAsync(c, cuerpo, clave);
+                }
+            }
+
             Assert.All(iguales, r => Assert.True(r.Estado == HttpStatusCode.Created, r.Texto));
             Assert.Single(iguales.Select(r => r.Texto).Distinct());
             Assert.Equal(2L * (i + 1), await e.ContarAsync("pos_pago", "importe < 0"));
@@ -405,10 +445,10 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             var operacion = Guid.CreateVersion7();
             var autorizacion = await AutorizarAsync(c, abono, operacion);
 
-            var reversa = RevertirAsync(c, Reversa(c, abono, operacion, autorizacion));
-            var otroAbono = AbonarAsync(c, 50.11m);
-            await Task.WhenAll(reversa, otroAbono);
-            var rReversa = await reversa;
+            var juntas = await JuntasAsync<object>(
+                async () => await RevertirAsync(c, Reversa(c, abono, operacion, autorizacion)),
+                async () => await AbonarAsync(c, 50.11m));
+            var rReversa = (RespuestaHttp)juntas[0];
 
             Assert.True(rReversa.Estado == HttpStatusCode.Created, rReversa.Texto);
             var abonosVigentes = i + 1;
