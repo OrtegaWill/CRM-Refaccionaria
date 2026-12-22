@@ -204,8 +204,7 @@ public sealed class AplicadorDeCrm(ComandosSql sql) : IAplicadorDeEvento
             var nombre = (string)valores[i].Item2!;
             if (await sql.ContarAsync($"SELECT COUNT(*) FROM {tabla.Nombre} WHERE empresa_id = @e AND nombre = @n AND {tabla.Llave} <> @id FOR UPDATE", ct, ("@e", e), ("@n", nombre), ("@id", id)) > 0)
             {
-                var sufijo = "~" + id.ToString("N")[^12..];
-                valores[i] = ("@nombre", nombre[..Math.Min(nombre.Length, tabla.AnchoDelNombre - sufijo.Length)] + sufijo);
+                valores[i] = ("@nombre", NombreConSufijo(nombre, id, tabla.AnchoDelNombre));
             }
         }
 
