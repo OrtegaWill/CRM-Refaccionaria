@@ -283,3 +283,10 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | Orden | Ficha | Tipo | Carril | Depende de | Estado |
 |---|---|---|---|---|---|
 | 1 | IT-792 TER: edición de clasificaciones y de tipos de unidad (versión, 404, 409, permisos, bitácora, idempotencia; solo pruebas; compleja; OpenCode; revisor Sonnet; M1–M5) | pruebas servidor TER | OpenCode (integración en GitHub) | — | **lanzable** |
+
+**Fichas escritas el 2026-12-22 (planificador; disjuntas entre sí y con IT-777, 780, 783 a 792, IT-763 y PR 609, 612, 616, 619, 621 a 631; pruebas pesadas en GitHub, DEC-298).** Cotejo contra `main` `47d0a576d`: `fiscal/` y `terceros/` no tienen `teclado.spec.ts` (sí `compras/`, `credito/`, `inventarios/`); `ProspectosPruebas` y `EtapasPruebas` de CRM no lanzan peticiones simultáneas.
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-793 teclado completo en Fiscal: certificado, clave, correspondencia, receptor y facturar (compleja, solo prueba de pantalla; Sonnet; revisor Sonnet; M1–M4) | pantallas | ligero (`ng test` filtrado; CI) | — | **lanzable** |
+| 2 | IT-794 CRM: prospectos y etapas bajo concurrencia (convertir, corregir, idempotencia, duplicado, nombre de etapa; compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M5) | pruebas servidor CRM | GitHub | — | **lanzable** |
+| 3 | IT-795 teclado completo en Terceros: tercero, contacto, dirección, unidad, clasificación y propietario (compleja, solo prueba de pantalla; Sonnet; revisor Haiku; M1–M4) | pantallas | ligero | — | **lanzable** |

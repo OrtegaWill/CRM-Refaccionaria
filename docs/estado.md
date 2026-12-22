@@ -529,3 +529,7 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
   - IT-791 (servidor, Sonnet, compleja solo pruebas, `iter/IT-791-cp-rep-literales`): crear `refaccionarias-platform/src/backend/Pruebas/Integracion/Reportes/CasosLiteralesDeReportesPruebas.cs`. Nada más.
 - **Reserva de la ficha IT-792 (planificador, 2026-12-22; escrita, sin lanzar; vigente al lanzarla; rutas bajo `refaccionarias-platform/src/backend/`). Disjunta con IT-777/PR 616, IT-780, IT-783 a IT-791 y los PR 609, 612, 619, 621 a 627. Sin migraciones; no toca producto ni `catalogo-api.md`.**
   - IT-792 (OpenCode, compleja solo pruebas, `iter/IT-792-ter-edicion-clasificaciones-tipos`; sin dependencia): crear `Pruebas/Integracion/Terceros/EdicionDeClasificacionesYTiposPruebas.cs`. Nada más.
+- **Reservas de las fichas IT-793 a IT-795 (planificador, 2026-12-22; escritas, sin lanzar; vigentes al lanzar cada una). Disjuntas entre sí y con IT-777, IT-780, IT-783 a IT-792, IT-763 y PR 609, 612, 616, 619, 621 a 631.**
+  - IT-793 (pantallas, Sonnet, compleja, `iter/IT-793-teclado-fiscal`): crear `refaccionarias-platform/src/frontend/aplicacion/src/app/fiscal/teclado.spec.ts`. Nada más.
+  - IT-794 (servidor, Sonnet, compleja solo pruebas, `iter/IT-794-crm-concurrencia`): crear `refaccionarias-platform/src/backend/Pruebas/Integracion/Crm/ProspectosYEtapasConcurrentesPruebas.cs`. Nada más.
+  - IT-795 (pantallas, Sonnet, compleja, `iter/IT-795-teclado-terceros`): crear `refaccionarias-platform/src/frontend/aplicacion/src/app/terceros/teclado.spec.ts`. Nada más.
