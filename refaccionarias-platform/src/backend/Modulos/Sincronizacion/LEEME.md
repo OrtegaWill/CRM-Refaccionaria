@@ -171,3 +171,6 @@ Existencias y costo (INV), crédito, folio y, por último, el contador de la ban
 
 ## Frescura para el portal (IT-761)
 `FrescuraDeSucursales` implementa `IFrescuraDeSucursales` (CORE) sobre `ConsultarEstadoDeSucursales`, sin consultas ni umbrales nuevos; sucursal sin enlace: `sinEnlace` con valores nulos. Registrado en `SincronizacionModulo` (el `ConsultarEstadoDeSucursales` con `TryAddScoped`). `aplicadoHasta` es la secuencia aplicada, no una fecha.
+
+## Lectura de eventos de una operación en el central (IT-796)
+`AplicarPendientes.LeerEventosAsync` ordena con una consulta angosta (`id, epoca, secuencia`, con `FOR UPDATE` si aplica) y lee los cuerpos por `id` en lotes de 100, devolviéndolos en el orden de las claves. Motivo: ordenar filas con el cuerpo JSON (hasta 1 MiB) agotaba el `sort_buffer_size` por omisión (`Out of sort memory`, hallazgo de IT-780). Trampa: no volver a poner `CAST(cuerpo …)` en una consulta con `ORDER BY`. Defensa opcional, no activada en código: al instalar un central conviene `sort_buffer_size` ≥ 1 MiB.
