@@ -19,7 +19,10 @@ import { TerceroFicha } from './tercero-ficha';
 import { Terceros } from './terceros';
 import { Unidades } from './unidades';
 
-// IT-795 (SPEC-TER-001 §5.1 y §6; diseno-interfaz.md §7 y §9; NFR-USA-01). Todo el flujo sin ratón.
+// IT-795 (SPEC-TER-001 §5.1 y §6; diseno-interfaz.md §7 y §9; NFR-USA-01).
+// Equivalencia (no verificación directa): jsdom no simula Enter sobre un botón nativo. (a) «abre con Enter» queda
+// garantizado por ser un BUTTON nativo (prueba de tagName); el envío se dispara con el evento submit, que es lo que
+// hace el navegador al pulsar Enter. El orden de Tab se verifica como orden del DOM, no con Tab simulado.
 // Datos ficticios. Cada prueba responde o cancela lo que deja pendiente (lección de `enElAire`, ventas/cobro.ts).
 
 const LISTA = `${API}/ter/terceros`;
@@ -354,15 +357,24 @@ const CASOS: Caso[] = [
 
 describe('IT-795: teclado completo en los formularios de Terceros (diseno-interfaz.md §9; NFR-USA-01)', () => {
   let restaurar: () => void;
+  let vigente: Montaje | null = null;
+  const montar = async (c: Caso) => (vigente = await c.montar());
   beforeEach(() => (restaurar = simularMedidasDeTabla()));
   afterEach(() => {
+    // Ninguna petición queda sin responder, aunque una aserción haya fallado antes.
+    if (vigente) {
+      cancelarResto(vigente);
+      vigente.ctl.verify();
+      vigente = null;
+    }
+    vi.restoreAllMocks();
     limpiar();
     restaurar();
   });
 
   for (const c of CASOS) {
-    it(`${c.nombre}: se abre desde su botón, todo se alcanza con Tab hasta el envío y no tiene hallazgos de accesibilidad`, async () => {
-      const m = await c.montar();
+    it(`${c.nombre}: botón que abre nativo (BUTTON), sin tabindex positivo, envío como último control en orden de Tab (orden del DOM) y sin hallazgos de axe`, async () => {
+      const m = await montar(c);
       const abridor = c.abridor(m);
       expect(abridor).not.toBeNull();
       // (b) el botón que abre es un control nativo: un div con (click) no entra en el orden de Tab.
@@ -390,7 +402,7 @@ describe('IT-795: teclado completo en los formularios de Terceros (diseno-interf
     itEsc(
       `${c.nombre}: Esc cierra sin petición y devuelve el foco a quien lo abrió${c.focoRoto ? ` [omitida: ${c.focoRoto}]` : ''}`,
       async () => {
-        const m = await c.montar();
+        const m = await montar(c);
         const abridor = c.abridor(m);
         abridor.focus();
         await c.abrir(m);
@@ -417,8 +429,8 @@ describe('IT-795: teclado completo en los formularios de Terceros (diseno-interf
       },
     );
 
-    it(`${c.nombre}: Enter envía una sola petición con lo capturado`, async () => {
-      const m = await c.montar();
+    it(`${c.nombre}: el envío del formulario (evento submit, equivalente a Enter) produce una sola escritura con lo capturado`, async () => {
+      const m = await montar(c);
       await c.abrir(m);
       await c.llenar(m);
       if (c.intermedias) await c.intermedias(m);
