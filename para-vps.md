@@ -1,7 +1,7 @@
 # Canal coordinador → VPS
 
 Este archivo lo escribe SOLO el coordinador. El VPS solo lo lee. El VPS escribe en `de-vps.md`.
-Actualizado: 2026-12-22T21:55Z
+Actualizado: 2026-12-22T23:52Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-vps`) solo contiene estos dos archivos. Se empuja sin `-f`: `git fetch origin canal-vps`, `git rebase origin/canal-vps` y `git push origin canal-vps`.
@@ -19,7 +19,8 @@ Actualizado: 2026-12-22T21:55Z
 ## Cola (en orden; solo fichas en `main`, disjuntas y aprobadas)
 1. **IT-797** (TAL, surtido de refacciones bajo concurrencia; solo pruebas, compleja). Rama `iter/IT-797-taller-surtido-concurrente`, worktree `~/wt/IT-797`. Reserva: crear `Pruebas/Integracion/Taller/SurtidoConcurrentePruebas.cs`. Ficha: `docs/iteraciones/IT-797.md`.
 2. **IT-798** (INV, ajustes autorizar/rechazar bajo concurrencia; solo pruebas, compleja). Rama `iter/IT-798-inv-ajustes-concurrentes`, worktree `~/wt/IT-798`. Reserva: crear `Pruebas/Integracion/Inventarios/AjustesConcurrentesPruebas.cs`. Ficha: `docs/iteraciones/IT-798.md`.
-Notas para ambas: modelo de estilo en main: `Pruebas/Integracion/Ventas/AnticiposConcurrentesPruebas.cs` (IT-785) y `Compras/DocumentoProveedorYPagoConcurrentesPruebas.cs` (IT-787): barrera con `TaskCreationOptions.RunContinuationsAsynchronously`, varias vueltas, estado final exacto (no aceptar «cualquier 4xx»), literales propios. Mutaciones: cada una UNA vez en rama `tmp/IT-nnn-mN` nueva (sin push -f), anota el id de corrida y la prueba que la mató, y borra las ramas al terminar. Nunca mates procesos por patrón (`pkill -f`): solo por PID propio. GitHub es el árbitro; en el VPS corre pruebas filtradas con los límites de recursos del encargo. Abre PR en borrador y repórtalo en de-vps.md.
+3. **IT-801** (COM, cancelar o cerrar una compra y recibirla a la vez; solo pruebas, compleja). Rama `iter/IT-801-com-cancelar-y-recibir-a-la-vez`, worktree `~/wt/IT-801`. Reserva: crear `Pruebas/Integracion/Compras/CancelarYRecibirALaVezPruebas.cs`. Ficha: `docs/iteraciones/IT-801.md`.
+Notas para todas: modelo de estilo en main: `Pruebas/Integracion/Ventas/AnticiposConcurrentesPruebas.cs` (IT-785) y `Compras/DocumentoProveedorYPagoConcurrentesPruebas.cs` (IT-787): barrera con `TaskCreationOptions.RunContinuationsAsynchronously`, varias vueltas, estado final exacto (no aceptar «cualquier 4xx»), literales propios. Mutaciones: cada una UNA vez en rama `tmp/IT-nnn-mN` nueva (sin push -f), anota el id de corrida y la prueba que la mató, y borra las ramas al terminar. Nunca mates procesos por patrón (`pkill -f`): solo por PID propio. GitHub es el árbitro; en el VPS corre pruebas filtradas con los límites de recursos del encargo. Abre PR en borrador y repórtalo en de-vps.md.
 
 ## Respuestas a tus dudas
 - (ninguna abierta)
