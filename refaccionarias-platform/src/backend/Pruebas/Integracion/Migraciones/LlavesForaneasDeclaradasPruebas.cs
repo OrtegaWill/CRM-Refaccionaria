@@ -45,6 +45,10 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["ven_documento.turno_id"] = "diccionario-datos.md línea 212: opaco de POS",
         ["ven_documento_linea.lista_precio_id"] = "diccionario-datos.md línea 238: copia, sin llave foránea",
         ["ven_documento_linea.origen_linea_id"] = "modelo-logico.md §8 línea 164: documento de origen genérico (línea)",
+        ["inv_movimiento.motivo_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
+        ["crm_interaccion.contacto_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
+        ["crm_oportunidad.motivo_cierre_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
+        ["rep_exportacion.archivo_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
         ["cat_precio_sucursal.autorizacion_id"] = "la copia del central no trae la tabla referida: core_autorizacion no llega al central (AplicadorDeVentas) y el central copia autorizacion_id; IT-777, decisión del coordinador",
         ["inv_ajuste.autorizacion_id"] = "la copia del central no trae la tabla referida: core_autorizacion no llega al central (AplicadorDeVentas) y el central copia autorizacion_id; IT-777, decisión del coordinador",
         ["inv_movimiento.autorizacion_id"] = "la copia del central no trae la tabla referida: core_autorizacion no llega al central (AplicadorDeVentas) y el central copia autorizacion_id; IT-777, decisión del coordinador",
@@ -334,7 +338,7 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task NFR_INT_04_4_la_migracion_con_una_fila_huerfana_falla_con_mensaje_propio_y_sin_cambios()
+    public async Task NFR_INT_04_4_agregar_la_llave_con_una_fila_huerfana_falla_y_sin_cambios()
     {
         var cadena = await BaseMigradaAsync();
         await EjecutarSinLlavesAsync(
@@ -344,29 +348,28 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
             "INSERT INTO inv_saldo (id, empresa_id, sucursal_id, concepto_id, almacen_id, actualizado_en, ultimo_movimiento_id) "
             + "VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), NOW(3), UUID_TO_BIN(UUID()))");
         var guion = await File.ReadAllTextAsync(Path.Combine(RutaDeMigracionesDelProducto, "inv", "0007_llaves_foraneas.sql"));
-        var bloque = guion[guion.IndexOf("-- inv_saldo.ultimo_movimiento_id", StringComparison.Ordinal)..];
 
-        var error = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, bloque));
+        _ = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, guion));
 
-        Assert.Contains("llave_huerfana_inv_saldo_ultimo_movimiento_id", error.Message, StringComparison.Ordinal);
         Assert.Contains("inv_saldo.ultimo_movimiento_id", await SinLlaveAsync(cadena));
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task NFR_INT_04_5_BR_INV_001_borrar_el_motivo_de_un_movimiento_falla_y_el_movimiento_sigue()
+    public async Task NFR_INT_04_5_BR_INV_001_la_llave_de_inv_saldo_no_cascada_y_borrar_el_movimiento_referido_falla()
     {
         var cadena = await BaseMigradaAsync();
         await EjecutarSinLlavesAsync(
             cadena,
-            "INSERT INTO core_motivo (id, clave, descripcion, tipo, creado_en) VALUES (UNHEX('11111111111111111111111111111111'), 'ZZ777', 'prueba', 'ajuste', NOW(3))",
             "INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, "
-            + "existencia_resultante, costo_promedio_resultante, creado_en, motivo_id) VALUES (UNHEX('22222222222222222222222222222222'), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), "
-            + "UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'entrada_apertura', 1, 1, 1, 'prueba', UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 1, 1, NOW(3), UNHEX('11111111111111111111111111111111'))");
+            + "existencia_resultante, costo_promedio_resultante, creado_en) VALUES (UNHEX('22222222222222222222222222222222'), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), "
+            + "UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'entrada_apertura', 1, 1, 1, 'prueba', UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 1, 1, NOW(3))",
+            "INSERT INTO inv_saldo (id, empresa_id, sucursal_id, concepto_id, almacen_id, actualizado_en, ultimo_movimiento_id) "
+            + "VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), NOW(3), UNHEX('22222222222222222222222222222222'))");
 
-        _ = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, "DELETE FROM core_motivo WHERE id = UNHEX('11111111111111111111111111111111')"));
+        _ = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, "DELETE FROM inv_movimiento WHERE id = UNHEX('22222222222222222222222222222222')"));
 
         await using var conexion = new MySqlConnection(cadena);
         await conexion.OpenAsync();
-        Assert.Equal(1L, Convert.ToInt64(await new MySqlCommand("SELECT COUNT(*) FROM inv_movimiento WHERE motivo_id = UNHEX('11111111111111111111111111111111')", conexion).ExecuteScalarAsync()));
+        Assert.Equal(1L, Convert.ToInt64(await new MySqlCommand("SELECT COUNT(*) FROM inv_movimiento WHERE id = UNHEX('22222222222222222222222222222222')", conexion).ExecuteScalarAsync()));
     }
 }

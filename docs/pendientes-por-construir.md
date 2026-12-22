@@ -157,3 +157,6 @@
 
 ## PI-INV-04: movimiento del ajuste de cierre de traspaso (T7, abierta)
 La fila PI-INV-04 de `pruebas-integracion.md` pide «movimiento compensatorio» al cerrar un traspaso con diferencia. SPEC-INV-002 §10 solo exige motivo y crea un ajuste `merma` en estado `solicitado` ligado al traspaso; «qué movimiento genera ese ajuste» es la duda T7, abierta. IT-779 (`IntegracionLiteralInventarioDosPruebas.cs`) documenta el comportamiento real. Decisión pendiente de Ortega: si autorizar el ajuste debe mover inventario y cómo, o ajustar la fila.
+
+## PI-IT777: cuatro llaves que modelo-logico §8 no admite (IT-777, abierta)
+`inv_movimiento.motivo_id` y `crm_oportunidad.motivo_cierre_id` (a `core_motivo`), `crm_interaccion.contacto_id` (a `ter_contacto`) y `rep_exportacion.archivo_id` (a `core_archivo`) quedan sin llave: la prueba de fronteras (AC_IT037_j) sigue a modelo-logico §8, que no las lista. Las cuatro de `core_autorizacion` también quedan sin llave: core_autorizacion no llega al central. Decisión de Ortega: enmendar §8 (y declarar las llaves en una migración nueva) o dejarlas sin llave.

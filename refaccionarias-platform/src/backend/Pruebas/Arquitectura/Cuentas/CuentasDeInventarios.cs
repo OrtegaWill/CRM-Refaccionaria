@@ -14,5 +14,5 @@ public sealed record CuentasDeInventarios() : CuentasDelModulo(
         "0004_indice_de_entrada_para_reportes:ac958d74f76a",
         "0005_reserva_en_el_movimiento:66f8dcb9849e",
         "0006_traspasos_entre_sucursales:8da23c67336f",
-        "0007_llaves_foraneas:78b952cd7e43",
+        "0007_llaves_foraneas:62d7ae5b6122",
     ]);

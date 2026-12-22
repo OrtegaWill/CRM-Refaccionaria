@@ -17,5 +17,4 @@ public sealed record CuentasDeCrm() : CuentasDelModulo(
         "0004_prospecto_dato:1dea14ed4ffe",
         "0005_segmento:b589ac071d09",
         "0006_marcas_de_recordatorio:72d2a6aed38a",
-        "0007_llaves_foraneas:c947d8aa16ae",
     ]);
