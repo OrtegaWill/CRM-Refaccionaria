@@ -1707,3 +1707,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionados esta noche: 600 (IT-768), 597 (IT-759b, flake del 443 resuelto), 596 (IT-762), 595 (IT-760), 599 (IT-769), 602 (IT-770), 601 (IT-765), 603 (IT-764; se fusionó antes del veredicto del revisor: revisión posterior PASA con reservas y mutaciones M1–M5 pendientes en la rama IT-764b). Regla: ninguna ficha compleja se fusiona sin veredicto y mutaciones confirmadas.
 - Abiertos: 591 (IT-757), 598 (IT-761), 604 (IT-766), 605 (IT-767), 606 (IT-773, sin verificar), 607 (IT-774), 608 (IT-775). Lanzado IT-772 (recorrido de teclado en caja). En reserva: IT-763 (demo exclusiva), IT-771 (recorrido de taller).
 - CI de GitHub saturada (31 corridas en cola a las 00:27, 12 a la 01:27) por actualizar 9 ramas a la vez: no actualizar ramas en masa. Carga del Mac 3, swap 6.3/7.2 GB.
+
+## 2026-12-22 03:30 — control horario
+- Fusionados con Linux y Windows en verde (MERGED): PR 598 (IT-761), 604 (IT-766), 591 (IT-757), 605 (IT-767).
+- IT-772 (PR 609): el recorrido solo falla en CP-POS-55 por el foco en `body` al cerrar el cobro (defecto de producto). Ficha IT-776 lanzada (programador-2). Tras fusionarla, actualizar la rama de 609 y relanzar `recorridos.yml`.
+- PR 604 y 608: `instalador-central` falló por el flake del puerto 443 (sus ramas no traían el arreglo); repetidas.
+- Carga 3.9, swap 6.3/7.2 GB, cola de GitHub 0. Abiertos: 606, 607, 608, 609.
