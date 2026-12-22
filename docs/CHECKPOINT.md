@@ -1697,3 +1697,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionados: 588 (IT-752 impuestos en importación), 590 (IT-754 ticket/Carta con unidad), 593 (IT-758: `pesado.sh` con tope de 2 trabajos pesados y un solo MySQL de pruebas compartido).
 - `mysql-pruebas` reiniciado con autorización de Ortega (25 bases huérfanas fuera; 5 GB a 0.6 GB). Carga 1.8, swap 7.8/9.2 GB.
 - En CI: 589 (IT-755), 591 (IT-757, revisión PASA), 592 (IT-756, revisión PASA). IT-753 (OpenCode) aún sin rama. Lanzado IT-759 (flake del puerto 443 en la CI del central).
+
+### 2026-12-21 22:30 — control horario y turno nocturno (coordinador refac3)
+- Fusionados desde el último registro: 592 (IT-756), 589 (IT-755), 594 (IT-759, flake del 443: `outbound-proxy` del runner en 127.0.0.2). Falta 597 (IT-759b, `procesos_en_puerto`) para que 591/595/596 pasen el job del central.
+- Orden de Ortega (22:10): trabajo intenso toda la noche. Fichas escritas por planificadores Opus: IT-760–IT-766 (servidor) e IT-767–IT-770 (pantallas). Lanzados: IT-764, IT-765 (Sonnet), IT-768, IT-769, IT-770 (Haiku); IT-761 en mutaciones (PR 598). En reserva: IT-763 (demo, exclusiva), IT-766, IT-767 (tras fusionar 598).
+- Medida: carga pico 24 con 2 trabajos pesados (`pesado.sh`), swap 7.1/8.2 GB; no se lanza más hasta que baje. Pendiente de Ortega: nada nuevo.
