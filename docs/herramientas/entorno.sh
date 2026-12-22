@@ -8,6 +8,8 @@ tmp=${PLATAFORMA_TMP:-/tmp/claude-$(id -u)}
 mkdir -p "$tmp"
 if [ -x /opt/dotnet/dotnet ]; then export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet; fi
 export MSBUILDDISABLENODEREUSE=1
+# Valores seguros por omisión contra la ráfaga de carga (IT-758): sin GC de servidor, sin VBCSCompiler residente, 2 workers.
+export DOTNET_gcServer=${DOTNET_gcServer:-0} UseSharedCompilation=${UseSharedCompilation:-false} VITEST_MAX_WORKERS=${VITEST_MAX_WORKERS:-2}
 # En la Mac, un solo trabajo pesado a la vez (docs/cola-de-trabajo.md); en Linux, dos filas de pruebas (DEC-105).
 if [ "$(uname)" = Darwin ]; then filas=${PLATAFORMA_FILAS:-1}; else filas=${PLATAFORMA_FILAS:-2}; fi
 # candado [-n | -w segundos] archivo [orden...]  (como flock -o; 75 = ocupado)

@@ -108,6 +108,31 @@ hay_biblioteca() {  # NOMBRE (libaio.so.1)
   ln -s "$BIBDIRS/libaio.so.1t64" "$BIBDIRS/libaio.so.1"; hay_biblioteca libaio.so.1 || falla "hay_biblioteca: debía ver el enlace"
 )
 pasa "hay_biblioteca ve el enlace libaio.so.1 aunque ldconfig no lo indexe"
+# IT-759 (CI del central): el outbound-proxy del runner en 127.0.0.2:443 no ocupa el puerto; cualquier otro listener sí (ss simulado).
+( ss() { printf '%s\n' "$SS_FALSO"; }
+  libre() { SS_FALSO="$1"; ! puerto_ocupado 443 && ! puerto_escucha 443; }
+  ocupado() { SS_FALSO="$1"; puerto_ocupado 443 && puerto_escucha 443; }
+  PROXY='LISTEN 0 4096 127.0.0.2:443 0.0.0.0:* users:(("outbound-proxy",pid=1834,fd=7))'
+  libre "$PROXY" || falla "IT-759: el outbound-proxy en 127.0.0.2 no debía ocupar el 443"
+  libre "" || falla "IT-759: sin listeners el 443 está libre"
+  libre 'LISTEN 0 4096 127.0.0.2:443 0.0.0.0:*' || falla "IT-759: 127.0.0.2 sin proceso visible no debía ocupar el 443"
+  ocupado 'LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=9,fd=6))' || falla "IT-759: un listener real en 0.0.0.0:443 debe ocupar el puerto"
+  ocupado 'LISTEN 0 511 *:443 *:* users:(("caddy",pid=9,fd=6))' || falla "IT-759: un listener real en *:443 debe ocupar el puerto"
+  ocupado 'LISTEN 0 511 127.0.0.1:443 0.0.0.0:*' || falla "IT-759: 127.0.0.1:443 debe ocupar el puerto"
+  ocupado 'LISTEN 0 511 127.0.0.2:443 0.0.0.0:* users:(("apache2",pid=9,fd=6))' || falla "IT-759: otro proceso en 127.0.0.2 debe ocupar el puerto"
+  ocupado "$PROXY"$'\n''LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=9,fd=6))' || falla "IT-759: el proxy no debe esconder a un listener real"
+)
+pasa "IT-759 puerto_ocupado/puerto_escucha: solo se descuenta el outbound-proxy en 127.0.0.2; todo listener real sigue negando"
+# IT-759: sin PLATAFORMA_CENTRAL_BIND el Caddyfile renderizado es idéntico al de siempre; con ella solo se añade default_bind.
+( die() { falla "$*"; }; unset PLATAFORMA_CENTRAL_BIND
+  base="$(llenar "$INST/central/plantillas/Caddyfile" DOMINIO=d.test TLS=internal PUERTO=5080)"
+  [ "$(ligar_caddyfile "$base")" = "$base" ] || falla "IT-759: sin la variable el Caddyfile debe quedar idéntico"
+  con="$(PLATAFORMA_CENTRAL_BIND=127.0.0.1 ligar_caddyfile "$base")"
+  [ "$(diff <(printf '%s\n' "$base") <(printf '%s\n' "$con") | grep -c '^[<>]')" = 1 ] && grep -qx $'\tdefault_bind 127.0.0.1' <<< "$con" || falla "IT-759: con la variable solo debe añadirse default_bind"
+  ( PLATAFORMA_CENTRAL_BIND='1.2.3.4;x' ligar_caddyfile "$base" ) > /dev/null 2>&1 && falla "IT-759: una IP inválida debe negarse"
+  true
+)
+pasa "IT-759 Caddyfile: idéntico sin PLATAFORMA_CENTRAL_BIND; con ella solo agrega default_bind"
 [ "$SOLO_SINTAXIS" = 0 ] || { echo "Solo sintaxis y funciones puras: listo."; exit 0; }
 
 # ---------------------------------------------------------------- el entorno desechable

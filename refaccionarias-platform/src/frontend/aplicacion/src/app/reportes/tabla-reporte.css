@@ -100,6 +100,22 @@ tbody tr:hover td {
   background: var(--surface-2);
 }
 
+/* IT-756: fila activa visible sin foco (como `ui-tabla`): fondo suave, franja izquierda y marco; distinta de :hover. */
+tbody tr.activa td {
+  background: var(--primary-soft);
+}
+
+tbody tr.activa td:first-child {
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-size: var(--space-1) 100%;
+}
+
+tbody tr.activa {
+  outline: 1px solid var(--primary);
+  outline-offset: -1px;
+}
+
 tbody tr:focus-visible td {
   background: var(--primary-soft);
 }

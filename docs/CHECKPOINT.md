@@ -1692,3 +1692,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - `recorridos` programada falló el 12-21 19:28 UTC (recorrido CRM, «Por seguir»); la corrida manual sobre la misma `main` salió verde: intermitente, no regresión; vigilar la siguiente programada.
 - Pendientes de Ortega: respuesta sobre pasar las pruebas pesadas solo a la CI; observaciones de la demo; fase B de IT-747 sin lanzar.
 - Carga 2.7, swap 7.0/8.2 GB. Sin agentes activos de Claude.
+
+### 2026-12-21 17:30 — control horario (coordinador refac3)
+- Fusionados: 588 (IT-752 impuestos en importación), 590 (IT-754 ticket/Carta con unidad), 593 (IT-758: `pesado.sh` con tope de 2 trabajos pesados y un solo MySQL de pruebas compartido).
+- `mysql-pruebas` reiniciado con autorización de Ortega (25 bases huérfanas fuera; 5 GB a 0.6 GB). Carga 1.8, swap 7.8/9.2 GB.
+- En CI: 589 (IT-755), 591 (IT-757, revisión PASA), 592 (IT-756, revisión PASA). IT-753 (OpenCode) aún sin rama. Lanzado IT-759 (flake del puerto 443 en la CI del central).
