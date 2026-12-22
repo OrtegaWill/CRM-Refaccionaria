@@ -127,12 +127,12 @@ public sealed class VolumenDeHistorialDePcPruebas(MySqlDesechable mysql, ITestOu
         _ = await c.EjecutarSqlAsync(Orden(BaseOrdenes, Bin(S1), "1 + x.n % 99") + $"FROM {Numeros(19_900)}");
         _ = await c.EjecutarSqlAsync(Orden(BaseOrdenesAjenas, Bin(EscenarioDeSesion.OtraSucursalId), "x.n % 100") + $"FROM {Numeros(20_000)}");
         _ = await c.EjecutarSqlAsync(
-            $"INSERT INTO core_acceso_de_sucursal {columnasDeAcceso} SELECT {IdSql($"{BaseAccesos} + x.n")}, {Bin(E1)}, {Bin(S1)}, {IdSql($"{BasePc} + x.n % 100")}, "
+            $"INSERT INTO core_acceso_de_sucursal {columnasDeAcceso} SELECT {IdSql($"{BaseAccesos} + x.n")}, {Bin(E1)}, {Bin(S1)}, {IdSql($"{BasePc} + 1 + x.n % 99")}, "
             + $"{IdSql($"{BaseSesiones} + x.n")}, NULL, ELT(1 + x.n % 3, 'iniciada', 'cerrada', 'rechazada'), IF(x.n % 3 = 0, NULL, 'credenciales'), "
             + $"{HaceSegundos("(x.n * 6151) % 31536000")}, {HaceSegundos("(x.n * 6151) % 31536000")} FROM {Numeros(50_000)}");
         _ = await c.EjecutarSqlAsync(
             $"INSERT INTO syn_pc_rechazo_recibido (id, empresa_id, sucursal_id, dispositivo_id, motivo, primera, ultima, cuantas, recibido_en) "
-            + $"SELECT {IdSql($"{BaseRechazos} + x.n")}, {Bin(E1)}, {Bin(S1)}, {IdSql($"{BasePc} + x.n % 100")}, ELT(1 + x.n % 2, 'suspendida', 'revocada'), "
+            + $"SELECT {IdSql($"{BaseRechazos} + x.n")}, {Bin(E1)}, {Bin(S1)}, {IdSql($"{BasePc} + 1 + x.n % 99")}, ELT(1 + x.n % 2, 'suspendida', 'revocada'), "
             + $"{HaceSegundos("(x.n * 4673) % 31536000")}, {HaceSegundos("(x.n * 4673) % 31536000 - 2400")}, 3, {HaceSegundos("(x.n * 4673) % 31536000")} FROM {Numeros(2_000)}");
 
         // Orden total propio (L4): fecha descendente y, con la misma fecha, el texto del id descendente (en este formato es el orden de BINARY(16)).
