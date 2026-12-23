@@ -24,7 +24,7 @@ de Ortega, del cliente o de un tercero. **C** depende de otra pieza. Estados: `P
 | P-10 | SYN | Abonos de más de 886 documentos: partir el evento por tramos | B | decisión de arquitectura |
 | P-11 | SYN | Serie de emergencia, venta y cobro en modo central, conciliación (pasos 4 a 7 de SYN-005) | B/C | falta el prefijo de la serie |
 | P-12 | SYN | Restauración IT-667 (aplicar lo que bajó); sucursal nueva `--unirse`; prueba de 72 h | B/C | IT-667 detenida por decisión de diseño |
-| P-13 | SYN | Aplicador del central para AUT y REP (CRM ya está: IT-753, IT-783 en PR 640) | B | descartado el 2026-12-22; hallazgo: sus eventos caen en revisión `sinAplicador` (verificado 2026-12-23) |
+| P-13 | SYN | Aplicador del central para AUT y REP (CRM ya está: IT-753, IT-783 en PR 640) | B | descartado el 2026-12-22; hallazgo: sus eventos caen en revisión `sinAplicador` (verificado 2026-12-23). **Decidido por Ortega (DEC-299): informativos, se pueden descartar; ficha IT-811** |
 | P-14 | SYN | Instalador del central y despliegue | B | dominio y VPS (DEC-287) |
 | P-15 | CAT | Rutas del portal de la política de precios (borrador y publicación) | hecho | IT-688, IT-701 a IT-703 e IT-712 en `main`, con pantallas (verificado 2026-12-23) |
 | P-16 | CAT | Adoptar y unir altas urgentes en el portal (IT-802) | A | cola VPS |

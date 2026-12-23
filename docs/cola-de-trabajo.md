@@ -317,5 +317,6 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 2 | IT-808 FIN-002: orden de bloqueo candado del proveedor → documentos en pagar, revertir, aplicar saldo y cancelar; cierra M2 de IT-787 sin gancho (compleja, solo pruebas, dinero; revisor Sonnet; M1–M5) | pruebas servidor FIN | OpenCode | — | **lanzable** |
 | 3 | IT-809 Terceros: Esc tras el cambio de propietario devuelve el foco (`conservarFilas`; quita el `it.skip` de IT-795) (simple; Haiku; sin revisor; M1–M2) | pantallas | programador-2 | — | **lanzable** |
 | 4 | IT-810 Catálogo y CRM: foco tras `releer` en cinco listas, primero se prueba (simple; Haiku; sin revisor; M1–M2) | pantallas | programador-2 | — (tras IT-809 si es el mismo agente) | **lanzable** |
+| 5 | IT-811 SYN: los eventos `aut.*` (11) y `rep.exportacion.*` (2) son informativos en el central y se pueden descartar (DEC-299, P-13; compleja; Sonnet; revisor Sonnet; M1–M3) | servidor SYN | programador-1 | — | **lanzable** |
 
 **Hallazgo para decidir (coordinador, P-13):** los eventos `aut.*` y `rep.exportacion.*` de una sucursal enlazada llegan al central sin aplicador y quedan en revisión `sinAplicador` sin poder descartarse (`TiposInformativos` vacía). Opciones: aplicador de acuse sin escritura, declararlos informativos o no enviarlos. Sin ficha hasta decidir.
