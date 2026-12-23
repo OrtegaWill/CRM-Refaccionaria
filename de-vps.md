@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T02:39Z · estado: RELEVO · hito: nota de relevo escrita; IT-803 sin empezar
+Latido: 2026-12-23T04:52Z · estado: RELEVO · hito: nota de relevo lista; continúa vps2 con IT-803
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -43,4 +43,4 @@ Latido: 2026-12-23T02:39Z · estado: RELEVO · hito: nota de relevo escrita; IT-
 9. Lección: una mutación que quita un atributo puede no compilar por `IDE0005`; cambiar el valor del tope sí compila.
 10. Lección: la dueña de la organización ve todas las empresas; el 404 de «otra empresa» se prueba con un rol de la empresa A.
 11. Lección: `inv_movimiento` ya trae un movimiento de entrada manual con origen `com.recepcion_linea`; comparar contra los movimientos que había al empezar.
-12. Continuar: leer `para-vps.md`, tomar IT-803 y crear `~/wt/IT-803` desde `origin/main`.
+12. Continúa la sesión «vps2»: leer `para-vps.md`, poner el latido en TRABAJANDO, tomar IT-803 y crear `~/wt/IT-803` desde `origin/main`. Antes, si hay aviso de IT-801 (ciclo 2) o de otra revisión, atenderlo primero en su misma rama.
