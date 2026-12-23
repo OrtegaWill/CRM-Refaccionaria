@@ -378,6 +378,69 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
         Assert.Equal(esperado.Importe("tarjeta"), await EsperadoGuardadoAsync(e, "tarjeta"));
     }
 
+    /// <summary>Espera, sin Task.Delay, a que haya al menos <paramref name="cuantas"/> transacciones esperando un candado en la base de la prueba.</summary>
+    private static async Task EsperarCandadosAsync(EscenarioDeSesion e, int cuantas)
+    {
+        var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
+        using var reloj = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        using var tope = new CancellationTokenSource(Tope);
+        var esperando = 0L;
+        while (esperando < cuantas)
+        {
+            esperando = await e.ConsultarEscalarAsync<long>(
+                "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
+                + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'");
+            if (esperando < cuantas)
+            {
+                _ = await reloj.WaitForNextTickAsync(tope.Token);
+            }
+        }
+    }
+
+    [Fact(Timeout = Limite)]
+    public async Task BR_POS_003_el_corte_que_llega_detras_de_la_reversa_en_el_turno_bloqueado_guarda_el_esperado_ya_descontado()
+    {
+        // Determinista: con el turno bloqueado, la reversa espera primero y el corte llega después (leyó el esperado antes de que la reversa confirme); al soltar, la reversa
+        // entra y el corte debe calcular y guardar el esperado bajo su propio bloqueo, no el que vio al llegar.
+        var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
+        using var m = c.M;
+        var e = m.E;
+        var abono = await AbonoGrandeAsync(c);
+        var operacion = Guid.CreateVersion7();
+        var autorizada = await AutorizarAsync(c, abono, operacion);
+        var version = (await e.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno}", c.Abonador)).Cuerpo.GetProperty("version").GetInt32();
+        Assert.Equal(250m, await EsperadoEnEfectivoAsync(c));
+
+        Task<RespuestaHttp> reversa;
+        Task<RespuestaHttp> corte;
+        await using (var conexion = new MySqlConnection(e.Cadena))
+        {
+            await conexion.OpenAsync();
+            await using var transaccion = await conexion.BeginTransactionAsync();
+            await using (var orden = new MySqlCommand($"SELECT 1 FROM pos_turno WHERE id = UUID_TO_BIN('{c.Turno}') FOR UPDATE", conexion, transaccion))
+            {
+                _ = await orden.ExecuteScalarAsync();
+            }
+
+            reversa = Task.Run(() => RevertirAsync(c, Reversa(c, abono, operacion, autorizada)));
+            await EsperarCandadosAsync(e, 1);
+            corte = Task.Run(() => e.CorteAsync(c.Abonador, c.Turno, version, 100m, 0m));
+            await EsperarCandadosAsync(e, 2);
+            await transaccion.CommitAsync();
+        }
+
+        var resultados = await Task.WhenAll(reversa, corte).WaitAsync(Tope);
+        SinErroresDelServidor(resultados);
+        Assert.True(resultados[0].Estado == HttpStatusCode.Created, resultados[0].Texto);
+        Assert.True(resultados[1].Estado == HttpStatusCode.Created, resultados[1].Texto);
+        var esperado = resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado");
+        Assert.Equal(100m, esperado.Importe("efectivo"));
+        Assert.Equal(0m, esperado.Importe("tarjeta"));
+        Assert.Equal(100m, await EsperadoGuardadoAsync(e, "efectivo"));
+        Assert.Equal(0m, await EsperadoGuardadoAsync(e, "tarjeta"));
+        Assert.Equal(0m, resultados[1].Cuerpo.GetProperty("corte").GetProperty("diferencia").Importe("efectivo"));
+    }
+
     private sealed record MundoDeEfectivo(MarcoDeCobro M, string Atiende, string Gerente, string MotivoMovimiento, string MotivoCancelar, string Turno);
 
     /// <summary>Quien atiende abre turno con 300.45 de fondo; otro cajero cobra en efectivo 200 de una venta que luego se cancela con reembolso en el turno de quien atiende.</summary>
