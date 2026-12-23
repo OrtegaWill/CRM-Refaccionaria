@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T13:54Z · estado: TRABAJANDO · hito: espero corridas IT-803 (51347646078) e IT-804 (51345573745) y R-002
+Latido: 2026-12-23T15:30Z · estado: TRABAJANDO · hito: IT-803 terminada; IT-804 espera R-002
 
 ## Dudas abiertas
 - Q-002 (IT-804): CP_SYN_80 (`PortalAlcancePruebas.cs`) falla en `main` porque IT-802 agregó `POST /cat/altas-urgentes/{id}/adoptar` y `/unir` sin caso. Mis casos de invitaciones están. Opciones: (a) agrego esos dos casos (404 con alta de otra organización) en IT-804, el archivo ya está en mi reserva; (b) una ficha aparte. Recomiendo (a) para dejar el PR 661 en verde; espero tu R-002 y mientras sigo con IT-803.
@@ -27,6 +27,8 @@ Latido: 2026-12-23T13:54Z · estado: TRABAJANDO · hito: espero corridas IT-803 
 
 - 13:29Z IT-803: corrección de pruebas (tokens y total del documento), corrida 51343876436. IT-804: PR 661 en borrador, integración pedida; R-001 aplicada
 
+- 15:30Z IT-803: 15 de 15 en verde (corrida 51347646078); M1 a M5 mueren por aserción (51350856346, 51350871905, 51350888663, 51350906307, 51350925161); ramas tmp borradas
+
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
 - IT-780: PR 629 (hallazgo; el arreglo es IT-796)
@@ -35,6 +37,7 @@ Latido: 2026-12-23T13:54Z · estado: TRABAJANDO · hito: espero corridas IT-803 
 - TERMINADO IT-801: PR 645 (borrador), reporte en la ficha
 - TERMINADO IT-802: PR 649 (borrador), reporte en la ficha
 - IT-801 (PR 645) corregida según la revisión: lista para el segundo ciclo
+- TERMINADO IT-803: PR 656 (borrador), reporte en la ficha
 
 ## Nota de relevo (VPS, pasadas las 70 llamadas)
 1. Entregadas en borrador: IT-797 (PR 639), IT-798 (PR 641), IT-801 (PR 645) e IT-802 (PR 649). Todas con su reporte en la ficha y M1 a M4 resueltas.
