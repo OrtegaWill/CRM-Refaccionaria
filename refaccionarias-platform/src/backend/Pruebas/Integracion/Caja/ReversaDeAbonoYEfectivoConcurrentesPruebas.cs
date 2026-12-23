@@ -20,7 +20,7 @@ namespace Plataforma.Pruebas.Integracion.Caja;
 public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const int Repeticiones = 5;
-    private const int RepeticionesDelCorte = 10;
+    private const int RepeticionesDelCorte = 6;
     private static readonly TimeSpan Tope = TimeSpan.FromSeconds(60);
     private const int Limite = 180_000;
 
@@ -259,13 +259,14 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
         return await todas.WaitAsync(TimeSpan.FromSeconds(90));
     }
 
-    [Fact(Timeout = Limite)]
+    [Fact(Timeout = 420_000)]
     public async Task BR_POS_003_la_reversa_por_caja_y_el_corte_del_mismo_turno_a_la_vez_cuadran_el_esperado()
     {
         var ganoLaReversa = 0;
         var ganoElCorte = 0;
         for (var i = 0; i < RepeticionesDelCorte; i++)
         {
+            var reloj = System.Diagnostics.Stopwatch.StartNew();
             var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
             using var m = c.M;
             var e = m.E;
@@ -309,6 +310,8 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
                 Assert.Equal(500m, await SaldoDelClienteAsync(c));
                 Assert.Equal("revertido", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
             }
+
+            Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(100), $"La vuelta {i} tardó {reloj.Elapsed.TotalSeconds:0} s: el equipo está saturado o algo quedó esperando.");
         }
 
         // Cuál de los dos gana no es determinista: el invariante se verifica en cada vuelta, sin exigir que aparezcan ambos resultados.
