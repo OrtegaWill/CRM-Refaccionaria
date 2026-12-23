@@ -6,6 +6,7 @@
 -- Aditiva y compatible con codigo anterior: la columna nueva tiene DEFAULT 0 y la llave unica sigue rechazando el mismo RFC entre no marcados.
 -- Orden de despliegue: se migra primero el central (acepta duplicados con marca); las sucursales despues, sin cambiar lo que ya capturan.
 -- Datos existentes: ningun tercero queda marcado y clave_fiscal_unica = identificador_fiscal_clave, que ya era unica por empresa: la llave nueva no puede fallar.
+-- El nombre de la llave conserva «identificador_fiscal»: la importacion de TER (AplicadorDeImportacion) distingue el RFC repetido por ese texto del error.
 -- Se conserva un indice no unico sobre el RFC crudo para las busquedas de duplicados.
 ALTER TABLE ter_tercero
   ADD COLUMN posible_duplicado TINYINT(1) NOT NULL DEFAULT 0 AFTER incompleto,
@@ -13,4 +14,4 @@ ALTER TABLE ter_tercero
   ADD CONSTRAINT ck_ter_tercero_posible_duplicado CHECK (posible_duplicado IN (0, 1)),
   ADD INDEX ix_ter_tercero_empresa_id_identificador_fiscal_clave (empresa_id, identificador_fiscal_clave),
   DROP INDEX uq_ter_tercero_empresa_id_identificador_fiscal_clave,
-  ADD CONSTRAINT uq_ter_tercero_empresa_id_clave_fiscal_unica UNIQUE (empresa_id, clave_fiscal_unica);
+  ADD CONSTRAINT uq_ter_tercero_empresa_id_identificador_fiscal_unica UNIQUE (empresa_id, clave_fiscal_unica);
