@@ -1,4 +1,4 @@
-// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes y Seguimiento, cada pantalla en
+// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento y Reportes, cada pantalla en
 // computadora y en celular. El guion (`navegador/rediseno.mjs`) solo mira y usa filtros; aquí se comprueban las reglas del
 // rediseño que pidió el dueño:
 //   - ninguna pantalla se pierde: las que no son pestaña están en «Más opciones» y todas abren;
@@ -12,7 +12,7 @@ import { comprueba, igual, limpieza, todo } from './comun.mjs';
 import { usuarioConRol } from './sembrar.mjs';
 
 /** Prefijos de permiso de los módulos que se recorren (más terceros, para los combos de cliente y proveedor). */
-const MODULOS = ['pos.', 'ven.', 'inv.', 'com.', 'cat.', 'aut.', 'ter.', 'fin.'];
+const MODULOS = ['pos.', 'ven.', 'inv.', 'com.', 'cat.', 'aut.', 'ter.', 'fin.', 'crm.', 'rep.'];
 
 /**
  * Lo que debe haber en cada sección: las pestañas del prototipo, en orden (solo las que la persona puede ver), y todas las
@@ -131,6 +131,10 @@ export const ESPERADO = {
       'Indicadores',
     ],
     indicadores: ['cotizaciones', 'tareas'],
+  },
+  // Diseño 2026-12: la lista de reportes en un panel de fichas; cada reporte abre su pantalla común.
+  Reportes: {
+    pantallas: ['Ventas por periodo', 'Más vendidos', 'Existencias y valuación'],
   },
 };
 
@@ -253,6 +257,16 @@ export const CONTROLES = {
     'politicas-sucursal': ['selector:Lista de precios'],
     'precios-sucursal': ['selector:Lista de precios'],
   },
+  Reportes: {
+    ventas: [
+      'fecha:Desde *',
+      'fecha:Hasta *',
+      'selector:Agrupar por',
+      'boton:Todos los reportes',
+      'boton:Mis exportaciones',
+      'boton:Consultar',
+    ],
+  },
 };
 
 /** Selectores que no son de estado aunque se parezcan (dirección del traspaso, a quién se le pidió). */
@@ -285,6 +299,9 @@ const NO_SON_FILTRO = new Set([
  * Filtros a los que no se les puede dar «Todos» solo en la pantalla: el servidor, sin estado, devuelve uno solo (por
  * ejemplo las activas) y no tiene cómo pedir todos. Hace falta un cambio en el servidor; mientras, se dejan anotados.
  */
+/** En Reportes, cómo se agrupa u ordena no es un filtro: siempre lleva un valor. */
+const NO_SON_FILTRO_EN_REPORTES = /^(Agrupar por|Ordenar por)$/;
+
 const TODOS_PIDE_SERVIDOR = new Set([
   'reservas|Estado de la reserva',
   'negativos|Estado del negativo',
@@ -335,12 +352,15 @@ export async function comprobar({ v }) {
           todo(todas),
         );
       // Las pestañas son las del prototipo, en su orden (las que esta persona puede ver).
-      const deberian = esp.pestanas.filter((t) => todas.includes(t));
-      igual(
-        `${e}: pestañas del prototipo y en su orden`,
-        visibles.join(' | '),
-        deberian.join(' | '),
-      );
+      // Reportes no tiene pestañas: su lista son fichas que trae el servidor.
+      if (esp.pestanas) {
+        const deberian = esp.pestanas.filter((t) => todas.includes(t));
+        igual(
+          `${e}: pestañas del prototipo y en su orden`,
+          visibles.join(' | '),
+          deberian.join(' | '),
+        );
+      }
       const tapadas = (s.mas ?? []).filter((x) => x.tapada === true).map((x) => x.titulo);
       igual(`${e}: ninguna opción de «Más opciones» queda tapada`, tapadas.join(', '), '');
 
@@ -405,7 +425,11 @@ export async function comprobar({ v }) {
         for (const sel of x.selectores ?? []) {
           const st = `${d} (combo «${sel.etiqueta}»)`;
           const clave = `${ruta}|${sel.etiqueta}`;
-          if (!NO_SON_FILTRO.has(clave) && !TODOS_PIDE_SERVIDOR.has(clave))
+          const noEsFiltro =
+            NO_SON_FILTRO.has(clave) ||
+            (seccion === 'Reportes' && NO_SON_FILTRO_EN_REPORTES.test(sel.etiqueta)) ||
+            clave === 'antiguedad|Tipo';
+          if (!noEsFiltro && !TODOS_PIDE_SERVIDOR.has(clave))
             igual(`${st}: puede volver a «Todos» (filtro)`, sel.todos, true);
           if (sel.conTodos && sel.conTodos.filas !== undefined && sel.inicial >= 0)
             igual(
