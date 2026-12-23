@@ -192,6 +192,13 @@ public static class TablasDeCrmReplicadas
         return fila;
     }
 
+    /// <summary>El nombre con el sufijo de D2 de IT-753: <c>~</c> y los últimos 12 dígitos del identificador, recortando el nombre para que quepa en <paramref name="ancho"/>. Lo usan el aplicador y la línea base.</summary>
+    internal static string NombreConSufijo(string nombre, Guid id, int ancho)
+    {
+        var sufijo = "~" + id.ToString("N")[^12..];
+        return nombre[..Math.Min(nombre.Length, ancho - sufijo.Length)] + sufijo;
+    }
+
     /// <summary>El valor de una columna de la fila del evento, con el tipo que espera la base.</summary>
     public static object? Valor(Columna columna, JsonElement fila)
     {

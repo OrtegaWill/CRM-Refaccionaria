@@ -257,7 +257,7 @@
     "sustitucion": "El proveedor de la pieza autorizada no la surte esta semana; se propone otra equivalente",
     "solicitudSurtido": "Pieza autorizada, surtir al tecnico responsable",
     "abonoACuenta": "Abono a cuenta del cliente para el servicio",
-    "saldoFavorActivo": 0,
+    "saldoFavorActivo": 1,
     "importeMaximoDeSaldoFavor": 200
   }
 }

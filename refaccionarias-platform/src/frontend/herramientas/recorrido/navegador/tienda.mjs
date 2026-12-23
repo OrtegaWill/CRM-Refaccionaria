@@ -71,7 +71,7 @@ async function primerAcceso(navegador, nombre, acceso, temporal) {
   await p.getByLabel('Contraseña nueva', { exact: true }).fill(nueva);
   await p.getByLabel('Repite la contraseña nueva').fill(nueva);
   await boton(p, 'Cambiar contraseña').click();
-  await p.getByText('Elige una sección del menú').waitFor();
+  await p.locator('app-tablero-de-inicio h1').waitFor(); // Inicio del diseño 2026-12
   return { p, ctx, acceso, contrasena: nueva };
 }
 
