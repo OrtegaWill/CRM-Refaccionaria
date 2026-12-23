@@ -63,6 +63,7 @@ import { PERMISOS_CRM } from './permisos';
             [filas]="datos()"
             [claveFila]="claveFila"
             [cargando]="cargando()"
+            [conservarFilas]="conservarFilas()"
             tituloVacio="Aún no hay etapas."
             accionVacio=""
             (activar)="abrir($event)"
@@ -98,6 +99,14 @@ export class Etapas {
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
   protected readonly datos = signal<readonly Etapa[]>([]);
+  /** Consulta (página y tamaño) de las filas que hay en `datos` (IT-810). */
+  private readonly consultaMostrada = signal<string | null>(null);
+  /** Releer la misma página conserva las filas y el foco (IT-810); cambiar página o tamaño las quita. */
+  protected readonly conservarFilas = computed(
+    () =>
+      this.consultaMostrada() !== null &&
+      this.consultaMostrada() === `${this.pagina()}|${this.filas.tamano()}`,
+  );
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
 
@@ -134,6 +143,7 @@ export class Etapas {
   }
 
   protected async cargar(): Promise<void> {
+    const clave = `${this.pagina()}|${this.filas.tamano()}`;
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
@@ -146,8 +156,10 @@ export class Etapas {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.consultaMostrada.set(clave);
     } else {
       this.datos.set([]);
+      this.consultaMostrada.set(null);
       this.error.set(r.error);
     }
   }

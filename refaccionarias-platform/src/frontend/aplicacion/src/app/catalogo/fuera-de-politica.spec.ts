@@ -14,7 +14,8 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { TestBed } from '@angular/core/testing';
-import { TEXTO_MOTIVO, importeONada, textoDeMotivo } from './fuera-de-politica';
+import { By } from '@angular/platform-browser';
+import { FueraDePolitica, TEXTO_MOTIVO, importeONada, textoDeMotivo } from './fuera-de-politica';
 import { PreciosDeSucursal } from './precios-sucursal';
 
 const PS = `${API}/cat/precios-sucursal`;
@@ -323,7 +324,10 @@ describe('IT-810 (b): al cambiar de página, la tabla queda sin las filas anteri
   it('IT-810 (b) fuera de política: otra página pide la lista y las filas anteriores no se quedan', async () => {
     const m = await montar();
     await conFuera(m, [RANGO]);
-    (m.f.componentInstance as unknown as { irA(n: number): void }).irA(2);
+    // El `irA` de la pantalla padre pagina su propia tabla; el de la lista fuera de política es el del hijo.
+    const hijo = m.f.debugElement.query(By.directive(FueraDePolitica))
+      .componentInstance as unknown as { irA(n: number): void };
+    hijo.irA(2);
     await asentar(m.f);
     const pedida = m.ctl.expectOne(`${PS}/fuera-de-politica?pagina=2&tamano=50`);
     expect(
