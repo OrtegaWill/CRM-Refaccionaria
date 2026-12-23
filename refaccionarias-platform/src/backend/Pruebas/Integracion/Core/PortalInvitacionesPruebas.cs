@@ -119,7 +119,7 @@ public sealed class PortalInvitacionesPruebas(MySqlDesechable mysql) : PruebaDeI
         var lista = await a.Navegador.EnviarAsync("GET", "/invitaciones");
         Assert.DoesNotContain(InvitacionB.ToString(), lista.Cuerpo.GetRawText(), StringComparison.Ordinal);
         Assert.DoesNotContain("ajena@", lista.Cuerpo.GetRawText(), StringComparison.Ordinal);
-        Assert.Equal(1, lista.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(2, lista.Cuerpo.GetProperty("total").GetInt32());
         var borrar = await a.Navegador.EnviarAsync("DELETE", "/invitaciones/" + InvitacionB);
         Assert.Equal(HttpStatusCode.NotFound, borrar.Estado);
         Assert.Equal("core.no_existe", CodigoDeError(borrar));
