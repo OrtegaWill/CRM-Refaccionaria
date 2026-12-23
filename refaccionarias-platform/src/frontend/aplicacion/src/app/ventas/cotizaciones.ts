@@ -9,6 +9,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -38,7 +39,6 @@ import { TercerosServicio } from '@nucleo/terceros';
 import { PERMISOS_CRM } from '../crm/permisos';
 import type { DatosDelPanelDeRegistro } from '../crm/panel-registro';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
-import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { SelectorTercero } from '../compras/selector-tercero';
@@ -51,7 +51,9 @@ import { PERMISOS_TER } from '../ter-cat/permisos';
 export const TIPO_DE_MOTIVO_PERDIDA = 'perdidaCotizacion';
 
 type FiltroDeEstado = '' | EstadoDeCotizacion;
-const ESTADOS: readonly { valor: EstadoDeCotizacion; etiqueta: string }[] = [
+/** Con «Todas» al principio para poder quitar el filtro después de elegir un estado (pedido de Will, 2026-12). */
+const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
+  { valor: '', etiqueta: 'Todas' },
   { valor: 'abierta', etiqueta: 'Abiertas' },
   { valor: 'vencida', etiqueta: 'Vencidas' },
   { valor: 'convertida', etiqueta: 'Convertidas' },
@@ -360,7 +362,7 @@ export class CotizacionDetalle {
  */
 @Component({
   selector: 'app-cotizaciones',
-  imports: [Boton, Campo, Insignia, ListaInv, Selector, SelectorTercero],
+  imports: [Boton, Campo, Insignia, ListaInv, Selector, SelectorTercero, CampoFecha],
   template: `
     <app-lista-inv
       titulo="Cotizaciones"
@@ -373,7 +375,7 @@ export class CotizacionDetalle {
       tituloSinPermiso="No tienes permiso para consultar cotizaciones"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Escribe las fechas como AAAA-MM-DD."
+      [mensajeSinFiltro]="periodo().aviso"
       tituloVacio="No hay cotizaciones con esos filtros"
       descripcionVacio="Cambia los filtros o guarda una cotización desde el mostrador."
       elementos="cotizaciones"
@@ -381,16 +383,30 @@ export class CotizacionDetalle {
     >
       <div filtros class="herramientas">
         <ui-campo etiqueta="Folio" [(valor)]="folio" />
-        <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
+        <app-selector-tercero
+          etiqueta="Cliente"
+          rol="cliente"
+          combo
+          todos="Todos los clientes"
+          [(valor)]="clienteId"
+        />
         <ui-selector
           etiqueta="Estado"
           marcador="Todas"
           [opciones]="estados"
-          [valor]="estado() || null"
+          [valor]="estado()"
           (valorChange)="cambiarEstado($event)"
         />
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+        <app-campo-fecha
+          etiqueta="Desde (AAAA-MM-DD)"
+          [(valor)]="desde"
+          [error]="periodo().desde"
+        />
+        <app-campo-fecha
+          etiqueta="Hasta (AAAA-MM-DD)"
+          [(valor)]="hasta"
+          [error]="periodo().hasta"
+        />
         <label class="casilla-fila">
           <input
             class="casilla"
@@ -475,11 +491,9 @@ export class Cotizaciones {
   protected readonly hasta = signal('');
   protected readonly porVencer = signal(false);
   protected readonly soloMias = signal(false);
-  protected readonly fechasValidas = computed(
-    () =>
-      (!this.desde().trim() || esFecha(this.desde())) &&
-      (!this.hasta().trim() || esFecha(this.hasta())),
-  );
+  /** Fechas (pedido de Will, 2026-12): reales y en orden; el error va junto al campo y con error no se consulta. */
+  protected readonly periodo = computed(() => validarPeriodo(this.desde(), this.hasta()));
+  protected readonly fechasValidas = computed(() => this.periodo().valido);
   protected readonly revision = computed(
     () =>
       `${this.estado()}|${this.folio()}|${this.clienteId() ?? ''}|${this.desde()}|${this.hasta()}|${this.porVencer()}|${this.soloMias()}`,
@@ -534,7 +548,7 @@ export class Cotizaciones {
         : {}),
     });
 
-  protected cambiarEstado(v: EstadoDeCotizacion | null): void {
+  protected cambiarEstado(v: FiltroDeEstado | null): void {
     this.estado.set(v ?? '');
   }
 

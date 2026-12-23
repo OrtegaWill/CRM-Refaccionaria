@@ -33,7 +33,6 @@ import {
 import { Segmentado } from '@ui/pesados';
 import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import { ListaInv } from '../inventarios/lista-inv';
-import { esFecha } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { CancelacionPanel } from './cancelacion-panel';
 import { abrirComprobante } from './comprobante';
@@ -43,7 +42,7 @@ import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
 import { IndicadoresVentas } from './indicadores-ventas';
-import { CampoFecha } from '../administracion/compartido/campo-fecha';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
 import { ATAJOS, periodoDe } from '@nucleo/reportes';
 import type { AtajoDePeriodo } from '@nucleo/reportes';
 import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
@@ -513,35 +512,12 @@ export class Documentos {
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
   protected readonly pendientes = signal(false);
-  /**
-   * Fechas (pedido de Will, 2026-12): cada una vacía o una fecha real `AAAA-MM-DD`, y «Desde» no después de «Hasta».
-   * Con un error no se consulta y el aviso dice cómo corregirlo, junto al campo.
-   */
-  protected readonly errorDesde = computed(() =>
-    malEscrita(this.desde())
-      ? 'Escribe una fecha real como AAAA-MM-DD, por ejemplo 2026-12-18, o elígela en el calendario.'
-      : null,
-  );
-  protected readonly errorHasta = computed(() => {
-    const d = this.desde().trim();
-    const h = this.hasta().trim();
-    if (malEscrita(h))
-      return 'Escribe una fecha real como AAAA-MM-DD, por ejemplo 2026-12-19, o elígela en el calendario.';
-    if (h && d && esFecha(d) && h < d)
-      return '«Hasta» no puede ser antes de «Desde». Corrige una de las dos.';
-    return null;
-  });
-  protected readonly fechasValidas = computed(
-    () =>
-      (!this.desde().trim() || esFecha(this.desde())) &&
-      (!this.hasta().trim() || esFecha(this.hasta())) &&
-      !this.errorHasta(),
-  );
-  protected readonly mensajeFechas = computed(() =>
-    this.errorHasta()?.startsWith('«Hasta»')
-      ? '«Hasta» no puede ser antes de «Desde».'
-      : 'Escribe las fechas como AAAA-MM-DD.',
-  );
+  /** Fechas (pedido de Will, 2026-12): reales, en orden; el error va junto al campo y con error no se consulta. */
+  private readonly fechas = computed(() => validarPeriodo(this.desde(), this.hasta()));
+  protected readonly errorDesde = computed(() => this.fechas().desde);
+  protected readonly errorHasta = computed(() => this.fechas().hasta);
+  protected readonly fechasValidas = computed(() => this.fechas().valido);
+  protected readonly mensajeFechas = computed(() => this.fechas().aviso);
   protected readonly revision = computed(
     () => `${this.estado()}|${this.folio()}|${this.desde()}|${this.hasta()}|${this.pendientes()}`,
   );
@@ -639,10 +615,4 @@ export class Documentos {
       ancho: 'amplio',
     });
   }
-}
-
-/** Mientras se escribe no se marca error: solo con 10 caracteres o más, o con algo que no sea número o guion. */
-function malEscrita(texto: string): boolean {
-  const t = texto.trim();
-  return !!t && (t.length >= 10 || /[^\d-]/.test(t)) && !esFecha(t);
 }
