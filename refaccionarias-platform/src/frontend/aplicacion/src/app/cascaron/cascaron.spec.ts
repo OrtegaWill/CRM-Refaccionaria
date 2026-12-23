@@ -150,8 +150,9 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
 
   describe('riel: el menú sale de GET /core/sesiones/permisos (IT-014, criterio 5)', () => {
     const permiso = (nombre: string) => ({ permiso: nombre, limite: null });
+    // «Inicio» encabeza el riel siempre que hay secciones (diseño 2026-12); aquí se comparan las secciones por permiso.
     const enlaces = (el: HTMLElement) =>
-      Array.from(el.querySelectorAll('nav a')).map((a) =>
+      Array.from(el.querySelectorAll('nav .secciones li:not([data-inicio-riel]) a')).map((a) =>
         a.textContent?.replace(/\u00AD/g, '').trim(),
       );
     const vacio = (el: HTMLElement) => el.querySelector('nav [data-sin-secciones]');
@@ -162,9 +163,15 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       // en el riel: ver `seguimiento.spec.ts`.
       const visibles = SECCIONES.filter((s) => !s.bandera);
       expect(enlaces(el)).toEqual(visibles.map((s) => s.titulo));
-      expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).toEqual(
-        visibles.map((s) => s.ruta),
-      );
+      expect(
+        Array.from(el.querySelectorAll('nav .secciones li:not([data-inicio-riel]) a')).map((a) =>
+          a.getAttribute('href'),
+        ),
+      ).toEqual(visibles.map((s) => s.ruta));
+      // Diseño 2026-12: «Inicio» va primero, hacia la ruta raíz.
+      const inicio = el.querySelector('nav [data-inicio-riel] a');
+      expect(inicio?.getAttribute('href')).toBe('/');
+      expect(inicio?.textContent?.trim()).toBe('Inicio');
       expect(vacio(el)).toBeNull();
       expect(el.querySelector('nav')?.getAttribute('data-menu')).toBe('por-permisos');
     });

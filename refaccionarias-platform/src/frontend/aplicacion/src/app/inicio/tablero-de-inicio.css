@@ -1,0 +1,154 @@
+/* Inicio (diseño 2026-12, prototipo aprobado): indicadores, lo que pide atención y accesos rápidos. Solo tokens. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.titulo {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.lugar {
+  color: var(--text-3);
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 4), 1fr));
+  gap: var(--space-3);
+}
+
+.indicador,
+.tarjeta,
+.acceso {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  text-decoration: none;
+}
+
+.indicador:hover,
+.acceso:hover {
+  border-color: var(--acento);
+}
+
+.indicador-titulo,
+.indicador-nota {
+  color: var(--text-3);
+}
+
+.indicador-cifra {
+  min-width: 0;
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.indicador.acento .indicador-cifra {
+  color: var(--primary-text);
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.subtitulo {
+  margin: 0;
+  font: var(--text-heading);
+  font-weight: 700;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-12) * 5), 1fr));
+  gap: var(--space-3);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.tarjeta-texto,
+.nada {
+  color: var(--text-3);
+}
+
+.nada {
+  margin: 0;
+}
+
+.tarjeta-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tarjeta-boton:hover {
+  background: var(--surface-2);
+}
+
+.acceso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: calc(var(--control-md) + var(--space-4));
+  padding: 0 var(--space-4);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.indicador:focus-visible,
+.acceso:focus-visible,
+.tarjeta-boton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  /* La barra de navegación de abajo no tapa los últimos accesos. */
+  :host {
+    padding-bottom: var(--barra-inferior);
+  }
+
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tarjetas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
