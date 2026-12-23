@@ -1,5 +1,6 @@
 import { FilasServicio } from '@ui/pesados';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
@@ -260,8 +261,14 @@ describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se rele
     await asentar(m.f);
     const relectura = m.ctl.expectOne(LISTA);
     expect(tabla.isConnected).toBe(true);
-    expect(document.activeElement, 'con la relectura en vuelo, el foco no está en la tabla').toBe(
-      tabla,
+    // El CDK devuelve el foco al cerrar el panel; en Windows tarda más: se espera por el estado.
+    await vi.waitFor(
+      () =>
+        expect(
+          document.activeElement,
+          'con la relectura en vuelo, el foco no está en la tabla',
+        ).toBe(tabla),
+      { timeout: 5000 },
     );
     relectura.flush(pag([ETAPA, GANADA]));
     await asentar(m.f);
