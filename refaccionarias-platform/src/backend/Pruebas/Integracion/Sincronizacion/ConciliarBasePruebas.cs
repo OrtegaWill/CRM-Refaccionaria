@@ -111,7 +111,7 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         using var esperado = JsonDocument.Parse(guardadoCore);
         Assert.Equal(esperado.RootElement.EnumerateObject().Select(p => (p.Name, p.Value.GetDecimal())).OrderBy(p => p.Name, StringComparer.Ordinal),
             core.EnumerateObject().Select(p => (p.Name, p.Value.GetDecimal())).OrderBy(p => p.Name, StringComparer.Ordinal));
-        Assert.True(core.EnumerateObject().Any(p => p.Value.GetDecimal() != 0m));
+        Assert.Contains(core.EnumerateObject(), p => p.Value.GetDecimal() != 0m);
         var ventas = Modulo(json, Dia, "ventas");
         Assert.Equal(1m, ventas.GetProperty("devoluciones").GetDecimal());
         Assert.Equal(10.5m, ventas.GetProperty("importeDevoluciones").GetDecimal());
