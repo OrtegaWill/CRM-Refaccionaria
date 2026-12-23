@@ -598,7 +598,11 @@ async function probarVer50(p, consultas) {
   await casilla.check();
   await asentar(p);
   const nuevas = consultas.slice(antes);
-  return { pide50: nuevas.some((u) => /[?&]tamano=50\b/.test(u)), consultas: nuevas.length };
+  return {
+    pide50: nuevas.some((u) => /[?&]tamano=50\b/.test(u)),
+    consultas: nuevas.length,
+    filas: await filasVisibles(p),
+  };
 }
 
 export async function recorrer({ navegador, siembra }) {
