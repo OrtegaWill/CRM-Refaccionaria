@@ -259,11 +259,20 @@ export async function irA(p, seccion, subseccion) {
   // Con el mismo nombre en el riel y en las pestañas (Compras > Compras), se espera a que existan las pestañas: si no, el clic cae en el riel.
   const enlaces = p.getByRole('link', { name: subseccion, exact: true });
   const esperados = seccion === subseccion ? 2 : 1;
+  const cuantos = ([n, q]) =>
+    [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q;
+  // Diseño 2026-12: las subsecciones que no son pestaña están en «Más opciones»; se abre si el enlace no está a la vista.
   await p.waitForFunction(
     ([n, q]) =>
-      [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q,
+      [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q ||
+      !!document.querySelector('[data-mas-opciones]'),
     [subseccion, esperados],
   );
+  if (!(await p.evaluate(cuantos, [subseccion, esperados]))) {
+    const mas = p.locator('[data-mas-opciones]');
+    if (await mas.count()) await mas.first().click();
+  }
+  await p.waitForFunction(cuantos, [subseccion, esperados]);
   await enlaces.last().click();
 }
 
