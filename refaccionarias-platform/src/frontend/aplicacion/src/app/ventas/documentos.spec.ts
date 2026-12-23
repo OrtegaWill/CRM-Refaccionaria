@@ -107,6 +107,47 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     expect(m.el.textContent).toContain('AAAA-MM-DD');
   });
 
+  it('pedido de Will: fecha a medias no marca error; fecha imposible y «Hasta» antes de «Desde» avisan y no consultan', async () => {
+    const m = await montar();
+    const desde = campoPorEtiqueta(m.el, 'Desde (AAAA-MM-DD)');
+    const hasta = campoPorEtiqueta(m.el, 'Hasta (AAAA-MM-DD)');
+    escribir(desde, '2026-1');
+    await asentar(m.f);
+    expect(m.el.querySelector('ui-campo .error')).toBeNull();
+    escribir(desde, '2026-02-31');
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('Escribe una fecha real como AAAA-MM-DD');
+    escribir(desde, '2026-12-20');
+    escribir(hasta, '2026-12-19');
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('«Hasta» no puede ser antes de «Desde»');
+    m.ctl.expectNone((r) => r.url === `${VEN}/documentos` && r.params.get('tamano') !== '1');
+    escribir(hasta, '2026-12-21');
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === `${VEN}/documentos` && r.params.has('hasta'));
+    expect(q.request.params.get('desde')).toBe('2026-12-20');
+    expect(q.request.params.get('hasta')).toBe('2026-12-21');
+    q.flush(pagina([]));
+  });
+
+  it('pedido de Will: cada fecha trae un calendario que llena el campo', async () => {
+    const m = await montar();
+    const calendarios = m.el.querySelectorAll<HTMLInputElement>('[data-calendario]');
+    expect(calendarios.length).toBe(2);
+    expect(calendarios[0].type).toBe('date');
+    expect(calendarios[0].getAttribute('aria-label')).toBe('Elegir desde en el calendario');
+    calendarios[0].value = '2026-12-18';
+    calendarios[0].dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    expect((campoPorEtiqueta(m.el, 'Desde (AAAA-MM-DD)') as HTMLInputElement).value).toBe(
+      '2026-12-18',
+    );
+    m.ctl
+      .expectOne((r) => r.url === `${VEN}/documentos` && r.params.get('desde') === '2026-12-18')
+      .flush(pagina([]));
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
   it('diseño 2026-12: «Hoy» llena Desde y Hasta con la fecha de la sucursal; otro toque los limpia', async () => {
     const m = await montar();
     for (const r of m.ctl.match(`${API}/core/sesiones/contexto`))

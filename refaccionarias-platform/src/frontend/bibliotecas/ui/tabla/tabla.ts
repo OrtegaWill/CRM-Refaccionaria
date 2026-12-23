@@ -39,6 +39,11 @@ export interface ColumnaTabla<T> {
   tipo?: TipoColumna;
   /** Peso del ancho de la columna entre las demás (fracciones). Por omisión 1. */
   peso?: number;
+  /**
+   * Ancho mínimo en múltiplos de `--space-12` (por omisión 2). Para celdas de plantilla que no deben cortarse, como
+   * dos insignias juntas (diseño 2026-12).
+   */
+  minimo?: number;
   /** Muestra un botón en el encabezado que pide ordenar por esta columna. */
   ordenable?: boolean;
   /** Valor ya formateado a mostrar. Sin él se usa `fila[clave]`. */
@@ -188,7 +193,7 @@ export class Tabla<T> {
         // Una fecha con hora nunca se corta (IT-035, H2): su ancho mínimo es el de su valor más largo.
         const minimo = caracteres
           ? `max(calc(var(--space-12) * 2), calc(${caracteres}ch + var(--space-6) + 2px))`
-          : 'calc(var(--space-12) * 2)';
+          : `calc(var(--space-12) * ${c.minimo ?? 2})`;
         return `minmax(${minimo}, ${c.peso ?? 1}fr)`;
       })
       .join(' ');

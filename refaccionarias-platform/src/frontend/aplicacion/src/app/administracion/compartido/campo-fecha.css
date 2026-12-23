@@ -1,0 +1,39 @@
+/* Botón de calendario dentro del campo (diseño 2026-12). El selector nativo cubre el botón, invisible, para que en el
+   celular un toque abra el calendario del sistema. */
+:host {
+  display: block;
+}
+
+.calendario {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  display: grid;
+  width: var(--control-md);
+  place-items: center;
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.calendario:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.calendario:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.calendario input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}

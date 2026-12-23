@@ -43,6 +43,7 @@ import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
 import { IndicadoresVentas } from './indicadores-ventas';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { ATAJOS, periodoDe } from '@nucleo/reportes';
 import type { AtajoDePeriodo } from '@nucleo/reportes';
 import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
@@ -413,7 +414,7 @@ export class DocumentoDetalle {
 /** Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»): solo se consultan; un documento confirmado no se edita ni se borra. */
 @Component({
   selector: 'app-documentos',
-  imports: [Boton, Campo, IndicadoresVentas, Insignia, ListaInv, Segmentado],
+  imports: [Boton, Campo, CampoFecha, IndicadoresVentas, Insignia, ListaInv, Segmentado],
   template: `
     <app-lista-inv
       titulo="Documentos de venta"
@@ -426,7 +427,7 @@ export class DocumentoDetalle {
       tituloSinPermiso="No tienes permiso para consultar las ventas"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Escribe las fechas como AAAA-MM-DD."
+      [mensajeSinFiltro]="mensajeFechas()"
       tituloVacio="No hay documentos con esos filtros"
       descripcionVacio="Cambia los filtros o espera a que se confirme una venta."
       elementos="documentos"
@@ -441,8 +442,8 @@ export class DocumentoDetalle {
           [valor]="estado()"
           (valorChange)="cambiarEstado($event)"
         />
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+        <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+        <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
         <div class="periodos" role="group" aria-label="Periodo" data-periodos>
           @for (a of atajos; track a.valor) {
             <button
@@ -512,10 +513,34 @@ export class Documentos {
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
   protected readonly pendientes = signal(false);
+  /**
+   * Fechas (pedido de Will, 2026-12): cada una vacía o una fecha real `AAAA-MM-DD`, y «Desde» no después de «Hasta».
+   * Con un error no se consulta y el aviso dice cómo corregirlo, junto al campo.
+   */
+  protected readonly errorDesde = computed(() =>
+    malEscrita(this.desde())
+      ? 'Escribe una fecha real como AAAA-MM-DD, por ejemplo 2026-12-18, o elígela en el calendario.'
+      : null,
+  );
+  protected readonly errorHasta = computed(() => {
+    const d = this.desde().trim();
+    const h = this.hasta().trim();
+    if (malEscrita(h))
+      return 'Escribe una fecha real como AAAA-MM-DD, por ejemplo 2026-12-19, o elígela en el calendario.';
+    if (h && d && esFecha(d) && h < d)
+      return '«Hasta» no puede ser antes de «Desde». Corrige una de las dos.';
+    return null;
+  });
   protected readonly fechasValidas = computed(
     () =>
       (!this.desde().trim() || esFecha(this.desde())) &&
-      (!this.hasta().trim() || esFecha(this.hasta())),
+      (!this.hasta().trim() || esFecha(this.hasta())) &&
+      !this.errorHasta(),
+  );
+  protected readonly mensajeFechas = computed(() =>
+    this.errorHasta()?.startsWith('«Hasta»')
+      ? '«Hasta» no puede ser antes de «Desde».'
+      : 'Escribe las fechas como AAAA-MM-DD.',
   );
   protected readonly revision = computed(
     () => `${this.estado()}|${this.folio()}|${this.desde()}|${this.hasta()}|${this.pendientes()}`,
@@ -550,7 +575,8 @@ export class Documentos {
       tipo: 'cifra' as const,
       valor: (d: ElementoDeDocumento) => formatearImporte(d.saldoPorPagar),
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    // Diseño 2026-12: «Confirmado» y «Pendiente de cobro» caben completos, también en celular.
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 5, plantilla: this.celdaEstado() },
     {
       clave: 'fecha',
       encabezado: 'Fecha',
@@ -613,4 +639,10 @@ export class Documentos {
       ancho: 'amplio',
     });
   }
+}
+
+/** Mientras se escribe no se marca error: solo con 10 caracteres o más, o con algo que no sea número o guion. */
+function malEscrita(texto: string): boolean {
+  const t = texto.trim();
+  return !!t && (t.length >= 10 || /[^\d-]/.test(t)) && !esFecha(t);
 }
