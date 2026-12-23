@@ -565,3 +565,4 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
   - IT-816 (programador-2, compleja solo pruebas, `iter/IT-816-teclado-catalogo`): crear `aplicacion/src/app/catalogo/teclado.spec.ts`. Políticas y precios de sucursal en `it.skip` hasta fusionar el PR 646.
   - IT-817 (CRM, tras fusionar el PR 646): crear `aplicacion/src/app/crm/teclado.spec.ts`.
   - IT-818 (Automotriz): crear `aplicacion/src/app/automotriz/teclado.spec.ts`. IT-816 a IT-818 parten de `main` actualizado si se fusiona antes el PR 648.
+- **Ampliación de reserva de IT-804 (coordinador refac4, 2026-12-23, R-001 al VPS, DEC-265):** `backend/Pruebas/Integracion/Core/PortalAlcancePruebas.cs` y `backend/Pruebas/Integracion/Anfitrion/CoberturaDeSeguridadDeRutasPruebas.cs`, solo agregar casos de `GET /invitaciones` y `DELETE /invitaciones/{id}`. Verificado: ningún PR abierto los toca.
