@@ -83,7 +83,7 @@ factor). Estas rutas no leen `Idempotency-Key`: no se manda.
   importa `aplicacion/`). `costoReferencia` solo si viene: si falta, no se pinta nada. 403 = sin permiso, nunca lista
   vacía; 404 del detalle «Ya no existe…». Detalle en panel de la misma pantalla.
   IT-815 (`pantallas/resolver-alta-urgente.ts`): `POST /cat/altas-urgentes/{id}/adoptar` `{codigo?, nombre?, categoriaId?,
-  precio?{listaPrecioId?, importe}, nota?}` (solo lo que cambió) y `/unir` `{sustitutoId, nota, codigo?}`; 200 con el concepto,
+precio?{listaPrecioId?, importe}, nota?}` (solo lo que cambió) y `/unir` `{sustitutoId, nota, codigo?}`; 200 con el concepto,
   sin `Idempotency-Key`. Solo con `revisionEstado = por_revisar`. El sustituto sale solo de `chocaCon`; sin él, «Unir» queda
   desactivado con su motivo (DEC-265). Unir pide confirmación y nota. 200, 409 y 422 releen el detalle sin vaciarlo: el
   formulario conserva lo capturado (409 y 422 lo dejan abierto con el aviso). Precio con punto decimal. Esc cierra el
