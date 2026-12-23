@@ -328,6 +328,29 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
         Assert.Equal(RepeticionesDelCorte, ganoLaReversa + ganoElCorte);
     }
 
+    [Fact(Timeout = Limite)]
+    public async Task BR_POS_003_el_corte_posterior_a_la_reversa_la_descuenta_del_esperado()
+    {
+        // Determinista: la reversa va primero y el esperado del corte baja exactamente lo devuelto (150 de efectivo y 60.37 de tarjeta).
+        var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
+        using var m = c.M;
+        var e = m.E;
+        var abono = await AbonoGrandeAsync(c);
+        var operacion = Guid.CreateVersion7();
+        var autorizada = await AutorizarAsync(c, abono, operacion);
+        Assert.Equal(250m, await EsperadoEnEfectivoAsync(c));
+        var reversa = await RevertirAsync(c, Reversa(c, abono, operacion, autorizada));
+        Assert.True(reversa.Estado == HttpStatusCode.Created, reversa.Texto);
+        Assert.Equal(100m, await EsperadoEnEfectivoAsync(c));
+        var version = (await e.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno}", c.Abonador)).Cuerpo.GetProperty("version").GetInt32();
+        var corte = await e.CorteAsync(c.Abonador, c.Turno, version, 100m, 0m);
+        Assert.True(corte.Estado == HttpStatusCode.Created, corte.Texto);
+        var esperado = corte.Cuerpo.GetProperty("corte").GetProperty("esperado");
+        Assert.Equal(100m, esperado.Importe("efectivo"));
+        Assert.Equal(0m, esperado.Importe("tarjeta"));
+        Assert.Equal(0m, corte.Cuerpo.GetProperty("corte").GetProperty("diferencia").Importe("efectivo"));
+    }
+
     private sealed record MundoDeEfectivo(MarcoDeCobro M, string Atiende, string Gerente, string MotivoMovimiento, string MotivoCancelar, string Turno);
 
     /// <summary>Quien atiende abre turno con 300.45 de fondo; otro cajero cobra en efectivo 200 de una venta que luego se cancela con reembolso en el turno de quien atiende.</summary>
