@@ -216,7 +216,8 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             Assert.Equal(1100m, esperado1 + esperado2);
             if (!dosTurnos)
             {
-                Assert.Equal(100m, esperado1);
+                // Las dos peticiones son del mismo cajero: el turno 1 pagó los 150 y el 2 no se movió (la vuelta impar anterior pudo dejar el efectivo repartido).
+                Assert.Equal((antes1 - 150m, antes2), (esperado1, esperado2));
             }
 
             await EscenarioFinanzas.AssertSaldosIgualesALosMovimientosAsync(e);
