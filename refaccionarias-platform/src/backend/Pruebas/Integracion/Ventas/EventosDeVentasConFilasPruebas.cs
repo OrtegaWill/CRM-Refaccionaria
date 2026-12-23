@@ -209,6 +209,29 @@ public sealed class EventosDeVentasConFilasPruebas(MySqlDesechable mysql) : Prue
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task IT_835_BR_VEN_007_el_evento_confirmado_solo_restaura_la_huella_original_y_los_ids_de_los_hijos()
+    {
+        var (m, _, _) = await OperarAsync();
+        using var e = m.E;
+        var sobres = await BandejaAsync(e);
+        const string huellas = "SELECT id, huella FROM ven_documento ORDER BY id";
+        const string hijos = "SELECT id, linea_id FROM ven_documento_linea_impuesto ORDER BY id";
+        var huellasDeLaSucursal = await LeerAsync(e, huellas);
+        var hijosDeLaSucursal = await LeerAsync(e, hijos);
+        Assert.DoesNotContain(huellasDeLaSucursal, f => f.EndsWith(new string('0', 64), StringComparison.Ordinal));
+
+        // Solo los confirmados: los eventos de saldo y de pago posteriores reescriben la huella, y ocultarían una restauración equivocada.
+        await VaciarAsync(e);
+        foreach (var sobre in sobres.Where(s => s.Tipo == "ven.documento.confirmado"))
+        {
+            await AplicadoAsync(e, sobre);
+        }
+
+        Assert.Equal(huellasDeLaSucursal, await LeerAsync(e, huellas));
+        Assert.Equal(hijosDeLaSucursal, await LeerAsync(e, hijos));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task IT_835_SYN_002_7_3_un_evento_anterior_sin_filas_se_sigue_aplicando_por_la_ruta_de_siempre()
     {
         var (m, _, _) = await OperarAsync();
