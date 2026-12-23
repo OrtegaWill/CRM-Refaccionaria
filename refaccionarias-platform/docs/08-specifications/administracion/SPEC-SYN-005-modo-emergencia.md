@@ -179,3 +179,5 @@ Y la verificación de totales no tiene diferencias y S1 reabre la venta
 Cuando la conciliación se repite completa
 Entonces no hay ventas, pagos ni movimientos duplicados
 ```
+
+**Resuelto por DEC-307 (DV2-08):** el plazo para pedir factura de una venta de emergencia es el mismo que el de una venta normal.
