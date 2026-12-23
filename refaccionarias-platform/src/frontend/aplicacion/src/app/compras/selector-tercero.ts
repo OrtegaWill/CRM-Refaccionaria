@@ -74,6 +74,10 @@ export class SelectorTercero {
   readonly combo = input(false, { transform: booleanAttribute });
   /** En el combo, primera opción que deja el filtro sin tercero (p. ej. «Todos los clientes»). */
   readonly todos = input<string | null>(null);
+  /** Para consultar (no para operar): ofrece también los inactivos, como la búsqueda de siempre de esa pantalla. */
+  readonly todosLosEstados = input(false, { transform: booleanAttribute });
+  /** Para consultar (no para operar): un tercero bloqueado se puede elegir; sigue marcado como bloqueado. */
+  readonly bloqueadosElegibles = input(false, { transform: booleanAttribute });
 
   private readonly api = inject(TercerosServicio);
   private readonly encontrados = signal<readonly Tercero[]>([]);
@@ -86,7 +90,7 @@ export class SelectorTercero {
       return {
         valor: t.id,
         etiqueta: bloqueado ? `${t.nombre} · bloqueado` : t.nombre,
-        deshabilitada: bloqueado,
+        deshabilitada: bloqueado && !this.bloqueadosElegibles(),
       };
     }),
   );
@@ -158,7 +162,7 @@ export class SelectorTercero {
       tamano: 20,
       ...(q.trim() ? { q: q.trim() } : {}),
       rol: this.rol(),
-      estado: 'activo',
+      ...(this.todosLosEstados() ? {} : { estado: 'activo' as const }),
     });
     if (mio !== this.numero) return;
     this.buscando.set(false);

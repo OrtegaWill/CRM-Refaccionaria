@@ -37,7 +37,7 @@ describe('Pestañas principales del rediseño 2026-12', () => {
 
   it('cada sección rediseñada tiene sus pestañas del prototipo (Caja muestra todas)', () => {
     expect(Object.keys(PRINCIPALES).sort()).toEqual(
-      ['/catalogo', '/compras', '/credito', '/existencias', '/ventas'].sort(),
+      ['/catalogo', '/clientes', '/compras', '/credito', '/existencias', '/ventas'].sort(),
     );
   });
 });

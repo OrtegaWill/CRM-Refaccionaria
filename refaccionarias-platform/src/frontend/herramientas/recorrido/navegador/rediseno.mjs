@@ -1,4 +1,4 @@
-// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo y Crédito, pantalla por pantalla, en
+// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito y Clientes, pantalla por pantalla, en
 // computadora (1280×720) y en celular (390×844). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Solo mira y usa
 // filtros (nunca guarda, cobra ni borra nada) y anota lo que ve; las comprobaciones las hace `rediseno.mjs` del orquestador.
 // Nunca `page.goto`.
@@ -8,7 +8,15 @@ import { entrar, limpio, observado, paso, sinDesbordeHorizontal } from './lib.mj
 const PENDIENTE = /llega en una entrega|pantalla pendiente|pr[oó]ximamente|en construcci[oó]n/i;
 const TODOS = /^Tod[oa]s\b/;
 
-export const SECCIONES = ['Caja', 'Ventas', 'Existencias', 'Compras', 'Catálogo', 'Crédito'];
+export const SECCIONES = [
+  'Caja',
+  'Ventas',
+  'Existencias',
+  'Compras',
+  'Catálogo',
+  'Crédito',
+  'Clientes',
+];
 
 const VISTAS = [
   ['escritorio', { width: 1280, height: 720 }],

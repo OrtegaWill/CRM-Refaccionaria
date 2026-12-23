@@ -106,9 +106,11 @@ type Filtro = 'activa' | 'baja';
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Unidades"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -139,6 +141,7 @@ type Filtro = 'activa' | 'baja';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             [attr.aria-label]="'Editar la unidad ' + u.identificador"
             (click)="abrir(u)"
           >
@@ -148,6 +151,7 @@ type Filtro = 'activa' | 'baja';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             [attr.aria-label]="'Propietarios de la unidad ' + u.identificador"
             (click)="propietarios(u)"
           >
@@ -158,6 +162,7 @@ type Filtro = 'activa' | 'baja';
               uiBoton
               type="button"
               variante="fantasma"
+              tamano="compacto"
               [attr.data-seccion]="s.id"
               [attr.aria-label]="s.etiqueta + ' de la unidad ' + u.identificador"
               (click)="s.abrir(u, superposicion)"
@@ -170,6 +175,7 @@ type Filtro = 'activa' | 'baja';
               uiBoton
               type="button"
               variante="fantasma"
+              tamano="compacto"
               data-cambiar-propietario
               [attr.aria-label]="'Cambiar propietario de la unidad ' + u.identificador"
               (click)="cambiarPropietario(u)"
@@ -182,6 +188,7 @@ type Filtro = 'activa' | 'baja';
               uiBoton
               type="button"
               variante="fantasma"
+              tamano="compacto"
               data-baja
               [attr.aria-label]="'Dar de baja la unidad ' + u.identificador"
               (click)="cambiarEstadoDe(u, 'baja')"
@@ -193,6 +200,7 @@ type Filtro = 'activa' | 'baja';
               uiBoton
               type="button"
               variante="fantasma"
+              tamano="compacto"
               data-reactivar
               [attr.aria-label]="'Reactivar la unidad ' + u.identificador"
               (click)="cambiarEstadoDe(u, 'activa')"

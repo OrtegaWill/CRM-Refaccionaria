@@ -1,4 +1,4 @@
-// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo y Crédito, cada pantalla en
+// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito y Clientes, cada pantalla en
 // computadora y en celular. El guion (`navegador/rediseno.mjs`) solo mira y usa filtros; aquí se comprueban las reglas del
 // rediseño que pidió el dueño:
 //   - ninguna pantalla se pierde: las que no son pestaña están en «Más opciones» y todas abren;
@@ -112,6 +112,11 @@ export const ESPERADO = {
     ],
     indicadores: ['por-cobrar'],
   },
+  Clientes: {
+    pestanas: ['Terceros', 'Unidades', 'Consumos por unidad'],
+    pantallas: ['Terceros', 'Unidades', 'Clasificaciones', 'Importación', 'Consumos por unidad'],
+    indicadores: ['terceros'],
+  },
 };
 
 /**
@@ -188,6 +193,28 @@ export const CONTROLES = {
     ],
     abonos: ['selector:Cliente'],
     'saldos-favor': ['selector:Cliente'],
+  },
+  Clientes: {
+    terceros: [
+      'segmentado:Filtrar por rol [Todos|Clientes|Proveedores|Prospectos]',
+      'busqueda:Nombre, identificador fiscal o teléfono',
+      'casilla:Solo incompletos',
+      'boton:Importar clientes y proveedores',
+      'boton:Nuevo tercero',
+    ],
+    unidades: [
+      'segmentado:Estado de la unidad [Activas|De baja]',
+      'busqueda:Identificador o descripción',
+      'boton:Nueva unidad',
+    ],
+    consumos: [
+      'selector:Cliente',
+      'selector:Unidad (opcional)',
+      'fecha:Desde (AAAA-MM-DD)',
+      'fecha:Hasta (AAAA-MM-DD)',
+    ],
+    clasificaciones: ['segmentado:Qué administrar [Clasificaciones de clientes|Tipos de unidad]'],
+    importacion: ['boton:Descargar plantilla', 'boton:Simular', 'boton:Aplicar'],
   },
   Catálogo: {
     conceptos: ['casilla:Ver solo inactivos'],
