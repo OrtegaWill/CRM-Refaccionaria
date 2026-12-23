@@ -71,6 +71,8 @@ public static class RutasDelPortal
         servicios.AddScoped<IPermisosDelPortal>(s => s.GetRequiredService<AlcanceDelPortal>());
         servicios.AddScoped<ISesionDePortalActual>(s => s.GetRequiredService<AlcanceDelPortal>());
         servicios.AddScoped<InvitarAdministrador>();
+        servicios.AddScoped<ListarInvitaciones>();
+        servicios.AddScoped<CancelarInvitacion>();
         servicios.AddScoped<AuditoriaDelPortal>();
     }
 
@@ -92,6 +94,8 @@ public static class RutasDelPortal
         grupo.MapPost("/yo/codigos-recuperacion", CodigosAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/invitaciones/aceptar", AceptarAsync).WithMetadata(limite);
         grupo.MapPost("/invitaciones", InvitarAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapGet("/invitaciones", ListarInvitacionesAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Completa));
+        grupo.MapDelete("/invitaciones/{id:guid}", CancelarInvitacionAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         var conSesion = grupo.MapGroup(string.Empty).ConSesionDePortal();
         RutasDeEmpresasDelPortal.Mapear(conSesion);
         RutasDeAuditoriaDelPortal.Mapear(conSesion);
@@ -259,6 +263,30 @@ public static class RutasDelPortal
         return resultado.EsCorrecto
             ? RutasComunes.Json(new { id = resultado.Valor.Id, codigo = resultado.Valor.Codigo, venceEn = resultado.Valor.VenceEn }, StatusCodes.Status201Created)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> ListarInvitacionesAsync(HttpContext http, ListarInvitaciones caso, CancellationToken cancelacion)
+    {
+        if (!RutasComunes.TryLeerPagina(http, out var pagina))
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var estado = http.Request.Query.TryGetValue("estado", out var e) ? e.ToString() : null;
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(http.SesionDePortal()!, estado, pagina, cancelacion));
+    }
+
+    private static async Task<IResult> CancelarInvitacionAsync(HttpContext http, Guid id, CancelarInvitacion caso, CancellationToken cancelacion)
+    {
+        var resultado = await caso.EjecutarAsync(http.SesionDePortal()!, id, cancelacion);
+        if (resultado.EsCorrecto)
+        {
+            return Results.NoContent();
+        }
+
+        return resultado.Error!.Codigo == ErroresDelPortal.InvitacionUsada
+            ? RutasComunes.Error(http, StatusCodes.Status409Conflict, RutasComunes.TipoConflicto, resultado.Error)
+            : RutasComunes.ErrorDeRegla(http, resultado.Error);
     }
 
     private static IResult Entrada(HttpContext http, Resultado<EntradaAlPortal> resultado, ErrorRegla rechazo)
