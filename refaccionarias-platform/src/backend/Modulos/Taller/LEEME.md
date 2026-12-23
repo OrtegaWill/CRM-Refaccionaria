@@ -57,7 +57,7 @@ Tablas `tal/0002`: `tal_tecnico` (único por sucursal y usuario), `tal_bahia` (c
 | `POST /ordenes/{id}/asignaciones`, `POST …/{asignacionId}/retirar` | `tal.asignacion.administrar` |
 También `GET /ordenes?tecnicoId=` (órdenes con asignación vigente de ese técnico). Eventos: `tal.tecnico.*`, `tal.bahia.*`, `tal.asignacion.registrada|cerrada` y `tal.orden.actualizada` en cada asignar y retirar.
 
-**Alcance del mecánico** (`AlcanceDelTecnico`, un solo lugar): sin `tal.orden.consultar_todas` la orden existe solo si su técnico (por `usuario_id`) tiene asignación con `hasta` nulo; si no, 404. Lo aplican `ConsultarOrdenes.CargarAsync` (detalle, bitácora, recepción, comprobante y todas las escrituras), `ListarAsync` y las entidades de archivo (`ArchivosDeOrden.ExisteAsync`). Lo que una operación acaba de escribir se relee con `conAlcance: false`.
+**Alcance del mecánico** (`AlcanceDelTecnico`, un solo lugar): sin `tal.orden.consultar_todas` la orden existe solo si su técnico (por `usuario_id`) tiene asignación con `hasta` nulo; si no, 404. Lo aplican `ConsultarOrdenes.CargarAsync` (detalle, bitácora, recepción, comprobante y todas las escrituras), `ListarAsync` y las entidades de archivo (`ArchivosDeOrden.ExisteAsync` y `ArchivosDeHallazgo.ExisteAsync`). Lo que una operación acaba de escribir se relee con `conAlcance: false`.
 
 ## Trampas de OC-08
 - Orden de bloqueo al asignar: orden `FOR UPDATE`, luego técnico y bahía `FOR SHARE` (quien los desactiva espera), luego la vigente del papel `FOR UPDATE OF a` (no bloquear la fila del técnico en el `JOIN`). Desactivar toma técnico/bahía `FOR UPDATE` y no toca la orden.
@@ -76,6 +76,8 @@ Tablas `tal/0003`: `tal_hallazgo`, `tal_presupuesto` (`abierto_clave` generada: 
 | `POST /hallazgos/{hallazgoId}/atender` `{ ordenId }` | `tal.presupuesto.elaborar` |
 | `POST /ordenes/{id}/presupuestos`; `POST /ordenes/{id}/lineas`; `PUT`/`DELETE /ordenes/{id}/lineas/{lineaId}` (`DELETE` con `?version=`) | `tal.presupuesto.elaborar` |
 Usa: `ICalculoPorOrigen` (VEN, con el cliente de la orden: el propietario, 001 N6), `IConceptos` (tipo del concepto), `IParametros`, `IAlmacenes` e `ICompatibilidad` opcionales.
+
+Archivos de un hallazgo (IT-782, PR 618; `ArchivosDeHallazgo` en `ArchivosYProcesos.cs`): entidad `tal_hallazgo` con `entidadId` = id del hallazgo; carga `tal.diagnostico.registrar`, lectura `tal.orden.consultar`; el hallazgo debe ser de la empresa y sucursal de la sesión y su orden estar al alcance del técnico.
 
 ## Trampas de OC-09
 - TAL no calcula: cada alta, cambio o retiro de línea recalcula **todo** el borrador con VEN y guarda la copia de precio en `tal_orden_linea` y los totales en `tal_presupuesto`. Un error de VEN sube tal cual y revierte la línea.

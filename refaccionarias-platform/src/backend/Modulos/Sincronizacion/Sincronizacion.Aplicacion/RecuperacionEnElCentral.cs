@@ -73,13 +73,29 @@ public sealed class ServirRecuperacion(IConexionOperacion operacion, IOptions<Op
                 }
 
                 var ultimo = tamanos[cuantos - 1];
-                var eventos = await sql.ListarAsync(
-                    $"SELECT {Columnas} FROM syn_bandeja_entrada WHERE {Filtro} AND (epoca < @hastaEp OR (epoca = @hastaEp AND secuencia <= @hastaSec)) ORDER BY epoca, secuencia",
-                    l => new SobreDeEnlace(
-                        l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.IsDBNull(6) ? null : l.GetGuid(6),
-                        l.IsDBNull(7) ? null : l.GetGuid(7), l.IsDBNull(8) ? null : l.GetGuid(8), l.GetInt32(9), l.GetInt64(10), ComandosSql.Fecha(l, 11),
-                        JsonElement.Parse(l.GetString(12))),
-                    ct, [.. parametros, ("@hastaEp", ultimo.Epoca), ("@hastaSec", ultimo.Secuencia)]);
+                // IT-796: con el índice de empresa MySQL puede ordenar (filesort) las filas con el cuerpo y agotar su memoria de ordenación: el orden se
+                // resuelve con una consulta angosta de claves y los cuerpos se leen por id, en el orden de las claves.
+                var claves = await sql.ListarAsync(
+                    $"SELECT id FROM syn_bandeja_entrada WHERE {Filtro} AND (epoca < @hastaEp OR (epoca = @hastaEp AND secuencia <= @hastaSec)) ORDER BY epoca, secuencia",
+                    l => l.GetGuid(0), ct, [.. parametros, ("@hastaEp", ultimo.Epoca), ("@hastaSec", ultimo.Secuencia)]);
+                var porId = new Dictionary<Guid, SobreDeEnlace>(claves.Count);
+                for (var desde = 0; desde < claves.Count; desde += 100)
+                {
+                    var ids = claves.Skip(desde).Take(100).ToList();
+                    var marcas = ids.Select((_, i) => "@i" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+                    foreach (var evento in await sql.ListarAsync(
+                        $"SELECT {Columnas} FROM syn_bandeja_entrada WHERE {Filtro} AND id IN ({string.Join(", ", marcas)})",
+                        l => new SobreDeEnlace(
+                            l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.IsDBNull(6) ? null : l.GetGuid(6),
+                            l.IsDBNull(7) ? null : l.GetGuid(7), l.IsDBNull(8) ? null : l.GetGuid(8), l.GetInt32(9), l.GetInt64(10), ComandosSql.Fecha(l, 11),
+                            JsonElement.Parse(l.GetString(12))),
+                        ct, [.. parametros, .. ids.Select((id, i) => (marcas[i], (object?)id))]))
+                    {
+                        porId[evento.Id] = evento;
+                    }
+                }
+
+                var eventos = claves.Where(porId.ContainsKey).Select(id => porId[id]).ToList();
 
                 // Cortada por bytes o página llena: la sucursal pide la siguiente desde el último entregado (una página llena puede ser la última; la
                 // siguiente llega vacía y con siguiente nulo, nunca se pierde un evento).

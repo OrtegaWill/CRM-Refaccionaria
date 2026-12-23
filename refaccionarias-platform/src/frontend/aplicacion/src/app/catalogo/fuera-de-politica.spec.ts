@@ -14,7 +14,8 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { TestBed } from '@angular/core/testing';
-import { TEXTO_MOTIVO, importeONada, textoDeMotivo } from './fuera-de-politica';
+import { By } from '@angular/platform-browser';
+import { FueraDePolitica, TEXTO_MOTIVO, importeONada, textoDeMotivo } from './fuera-de-politica';
 import { PreciosDeSucursal } from './precios-sucursal';
 
 const PS = `${API}/cat/precios-sucursal`;
@@ -285,5 +286,56 @@ describe('Fuera de política en precios de sucursal (IT-622; SPEC-CAT-002 §5, �
     (m.el.querySelector('[data-precio-nuevo]') as HTMLElement).click();
     await asentar(m.f);
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});
+
+describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se relea', () => {
+  afterEach(() => limpiar());
+  const pulsarEsc = () =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+
+  it('IT-810 Nuevo precio desde la fila: con la relectura en vuelo el botón sigue y tiene el foco', async () => {
+    const m = await montar();
+    await conFuera(m, [RANGO]);
+    const abridor = m.el.querySelector('[data-precio-nuevo]') as HTMLElement;
+    abridor.focus();
+    abridor.click();
+    await asentar(m.f);
+    pulsarEsc();
+    await asentar(m.f);
+    const relectura = m.ctl.expectOne(FUERA);
+    expect(abridor.isConnected, 'con la relectura en vuelo, el botón de la fila ya no está').toBe(
+      true,
+    );
+    expect(document.activeElement, 'con la relectura en vuelo, el foco no está en el botón').toBe(
+      abridor,
+    );
+    relectura.flush(pagina([RANGO]));
+    await asentar(m.f);
+    expect(document.activeElement, 'tras la relectura, el foco no está en el botón').toBe(abridor);
+    m.ctl.verify();
+  });
+});
+
+describe('IT-810 (b): al cambiar de página, la tabla queda sin las filas anteriores mientras carga', () => {
+  afterEach(() => limpiar());
+  it('IT-810 (b) fuera de política: otra página pide la lista y las filas anteriores no se quedan', async () => {
+    const m = await montar();
+    await conFuera(m, [RANGO]);
+    // El `irA` de la pantalla padre pagina su propia tabla; el de la lista fuera de política es el del hijo.
+    const hijo = m.f.debugElement.query(By.directive(FueraDePolitica))
+      .componentInstance as unknown as { irA(n: number): void };
+    hijo.irA(2);
+    await asentar(m.f);
+    const pedida = m.ctl.expectOne(`${PS}/fuera-de-politica?pagina=2&tamano=50`);
+    expect(
+      m.el.querySelector('[data-precio-nuevo]'),
+      'con otra página en vuelo, la fila anterior sigue',
+    ).toBeNull();
+    pedida.flush(pagina([]));
+    await asentar(m.f);
+    m.ctl.verify();
   });
 });
