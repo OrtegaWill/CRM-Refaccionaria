@@ -92,7 +92,7 @@ public sealed class ActivarYDescartarALaVezPruebas(MySqlDesechable mysql) : Prue
         var puerta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var tareas = acciones.Select(async accion =>
         {
-            await puerta.Task;
+            await puerta.Task.WaitAsync(TimeSpan.FromSeconds(60));
             return await accion();
         }).ToArray();
         puerta.SetResult();
