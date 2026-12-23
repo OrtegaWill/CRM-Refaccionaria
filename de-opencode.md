@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T16:55Z · estado: TRABAJANDO (IT-808 e IT-826 con agentes) · hito: IT-800 corregida
+Latido: 2026-12-23T17:59Z · estado: TRABAJANDO (IT-826 con agente) · hito: IT-808 terminada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -29,3 +29,5 @@ TERMINADO IT-800: PR en borrador, reporte en la ficha.
 - 16:33Z IT-807: PR 673 en borrador; GitHub 6/6 verde (corrida 51377004708); M1 a M3 muertas por aserción en ConflictosDeRespuestaPruebas, corridas en LOCAL (pruebas.yml solo corre Pruebas/Integracion, el filtro unitario de la ficha no corre en GitHub; hallazgo para el coordinador). M4 no corrida (la ficha pide M1 a M3).
 TERMINADO IT-807: PR 673 en borrador, reporte en la ficha.
 - 16:55Z IT-800 ciclo 1 corregido en la misma rama: WaitAsync de 60 s en la barrera, reporte completo con corrida 51386274209 (3/3 verde) y cita de Versiones.cs l.336 para M3. Listo para segunda revisión.
+- 17:59Z IT-808: PR 682 en borrador; GitHub 5/5 verde (corrida 51385078975); M1 a M5 muertas por aserción (corridas 51388355662, 51388396437, 51388442606, 51388484458, 51388532808); ramas tmp borradas. Incidente: un script del agente modificó una línea de PagosProveedor.cs en el worktree de arranque (rama de IT-753) y se revirtió con git checkout; una corrida sin mutación real (51387722771) es descartable.
+TERMINADO IT-808: PR 682 en borrador, reporte en la ficha.
