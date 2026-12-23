@@ -130,8 +130,9 @@ export class TableroDeInicio {
   private pedido = false;
 
   constructor() {
+    // Con la contraseña temporal sin cambiar el servidor rechaza todo con 403 (primer acceso): se pide hasta cambiarla.
     effect(() => {
-      if (this.sesion.permisosListos() && !this.pedido)
+      if (this.sesion.permisosListos() && !this.sesion.debeCambiarContrasena() && !this.pedido)
         untracked(() => {
           this.pedido = true;
           void this.cargar();

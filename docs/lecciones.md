@@ -159,3 +159,5 @@ Al actualizar IT-475 con `main` resolví dos archivos y añadí todo con `git ad
 
 - 2026-12-13 (IT-598): una mutación restaurada con `git checkout --` borró un cambio sin commit y se reportó como probado. Regla: commit antes de mutar; restaurar desde el commit y volver a correr la prueba.
 - 2026-12-14 (PR 435): PreparadorPruebas.CP_DEMO_305_M9 lee todos los archivos de /tmp y falla con temporales de runc sin permiso. Intermitente: reintentar; corregir la prueba en una ficha que toque herramientas-demo.
+
+- 2026-12-22 (IT-787): una mutación de orden de bloqueo (tomar documentos antes del candado) no es alcanzable por integración sin un gancho de prueba en el código: la ventana es de milisegundos y InnoDB no concede el candado en orden determinista; queda como revisión de código.

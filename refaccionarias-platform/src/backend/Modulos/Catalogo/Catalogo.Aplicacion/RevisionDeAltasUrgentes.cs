@@ -196,8 +196,8 @@ public sealed class RevisarAltasUrgentes(IConexionOperacion operacion, ComandosS
                     return Resultado.Fallo<ConceptoDto>(ErroresCatalogo.ConceptoTransicion("unir", actual.Revision ?? actual.Estado));
                 }
 
-                // Solo a uno activo: no tiene sustituto propio, así que no puede formar un ciclo.
-                if (filas[sustitutoId] is not { Estado: "activo" })
+                // Solo a uno activo y ya revisado: no tiene sustituto propio, así que no puede formar un ciclo, ni una cadena con otra alta sin revisar (IT-802).
+                if (filas[sustitutoId] is not { Estado: "activo", Revision: not PorRevisar })
                 {
                     return Resultado.Fallo<ConceptoDto>(ErroresCatalogo.SustitutoNoValido());
                 }
