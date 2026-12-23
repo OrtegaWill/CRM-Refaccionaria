@@ -40,6 +40,37 @@ public sealed class ServicioDeFolios(IConexionOperacion operacion, ComandosSql s
         return Resultado.Correcto(new FolioAsignado(s.Prefijo, s.Siguiente, texto));
     }
 
+    public async Task<Resultado<long>> AvanzarHastaAsync(Guid sucursalId, string tipoDocumento, long numeroUsado, CancellationToken cancelacion)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tipoDocumento);
+        ArgumentOutOfRangeException.ThrowIfNegative(numeroUsado);
+        if (operacion.Transaccion is null)
+        {
+            throw new InvalidOperationException("La serie de folios se avanza dentro de la transacción de la operación (SPEC-CORE-002 §6.2).");
+        }
+
+        // Mismo orden de bloqueos que SiguienteAsync: la serie que falta se crea antes de bloquear nada y después se bloquea la serie.
+        if (SeriesDeFolio.SeCreaSola(tipoDocumento) && (await LeerAsync(sucursalId, tipoDocumento, false, cancelacion)).Count == 0)
+        {
+            _ = await seriesDeSucursal.CompletarAsync(sucursalId, t => t == tipoDocumento, cancelacion);
+        }
+
+        var series = await LeerAsync(sucursalId, tipoDocumento, true, cancelacion);
+        if (series is not [{ Activa: true } s])
+        {
+            return Resultado.Fallo<long>(ErroresTransversales.SerieNoDisponible(tipoDocumento));
+        }
+
+        var destino = numeroUsado + 1;
+        if (destino <= s.Siguiente)
+        {
+            return Resultado.Correcto(s.Siguiente);
+        }
+
+        _ = await sql.EjecutarAsync("UPDATE core_serie_folio SET siguiente = @n WHERE id = @id AND siguiente < @n", cancelacion, ("@n", destino), ("@id", s.Id));
+        return Resultado.Correcto(destino);
+    }
+
     private Task<IReadOnlyList<(Guid Id, string Prefijo, long Siguiente, int Longitud, bool Activa)>> LeerAsync(Guid sucursalId, string tipoDocumento, bool bloquear, CancellationToken cancelacion) =>
         sql.ListarAsync(
             "SELECT id, prefijo, siguiente, longitud, activa FROM core_serie_folio WHERE sucursal_id = @s AND tipo_documento = @t" + (bloquear ? " FOR UPDATE" : string.Empty),
