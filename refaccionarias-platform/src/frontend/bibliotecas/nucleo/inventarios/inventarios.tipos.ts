@@ -451,6 +451,8 @@ export interface ConsultaDeTraspasos {
   readonly almacenDestinoId?: string | null;
   readonly desde?: string;
   readonly hasta?: string;
+  /** «almacen»: solo entre almacenes de la sucursal; «sucursal»: solo a otra sucursal (IT-456). Sin él, todos. */
+  readonly destino?: 'almacen' | 'sucursal';
 }
 
 export interface DatosDeTraspasoNuevo {

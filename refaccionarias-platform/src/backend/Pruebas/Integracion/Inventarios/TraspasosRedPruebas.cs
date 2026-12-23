@@ -496,4 +496,32 @@ public sealed class TraspasosRedPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal("inv.traspaso.motivo_requerido", cierra.Codigo);
         Assert.Equal(0, await e.ContarAsync("inv_movimiento", "tipo = 'entrada_traspaso'"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task La_lista_separa_los_traspasos_entre_almacenes_de_los_que_van_a_otra_sucursal_y_el_total_cuenta_lo_mismo()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var otro = await e.AlmacenAsync(m.Admin1, "MOSTRADOR");
+        var local = await e.PublicarAsync(Ruta, m.Admin1, new { almacenOrigenId = m.Almacen1, almacenDestinoId = otro, lineas = new[] { new { conceptoId = m.Producto, cantidad = 1m } } });
+        Assert.Equal(HttpStatusCode.Created, local.Estado);
+        var (aOtra, _) = await AutorizadoAsync(m);
+
+        var todos = (await e.ObtenerAsync(Ruta, m.Admin1)).Cuerpo;
+        Assert.Equal(2, todos.GetProperty("total").GetInt32());
+
+        var deRed = (await e.ObtenerAsync($"{Ruta}?destino=sucursal", m.Admin1)).Cuerpo;
+        Assert.Equal(1, deRed.GetProperty("total").GetInt32());
+        Assert.Equal(aOtra, deRed.GetProperty("datos")[0].GetProperty("id").GetString());
+        Assert.Equal(S2.ToString(), deRed.GetProperty("datos")[0].GetProperty("sucursalDestinoId").GetString());
+
+        var internos = (await e.ObtenerAsync($"{Ruta}?destino=almacen", m.Admin1)).Cuerpo;
+        Assert.Equal(1, internos.GetProperty("total").GetInt32());
+        Assert.Equal(local.Propiedad("id"), internos.GetProperty("datos")[0].GetProperty("id").GetString());
+
+        // Con el estado también: el autorizado a otra sucursal no aparece entre los internos.
+        Assert.Equal(0, (await e.ObtenerAsync($"{Ruta}?destino=almacen&estado=autorizado", m.Admin1)).Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(1, (await e.ObtenerAsync($"{Ruta}?destino=sucursal&estado=autorizado", m.Admin1)).Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal("core.datos_invalidos", (await e.ObtenerAsync($"{Ruta}?destino=otra", m.Admin1)).Codigo);
+    }
 }
