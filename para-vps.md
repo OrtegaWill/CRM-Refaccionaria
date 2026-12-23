@@ -28,7 +28,7 @@ Estas cuatro (802 a 805) agregan funcionalidad real, no solo pruebas: lee la fic
 Notas para todas: modelo de estilo en main: `Pruebas/Integracion/Ventas/AnticiposConcurrentesPruebas.cs` (IT-785) y `Compras/DocumentoProveedorYPagoConcurrentesPruebas.cs` (IT-787): barrera con `TaskCreationOptions.RunContinuationsAsynchronously`, varias vueltas, estado final exacto (no aceptar «cualquier 4xx»), literales propios. Mutaciones: cada una UNA vez en rama `tmp/IT-nnn-mN` nueva (sin push -f), anota el id de corrida y la prueba que la mató, y borra las ramas al terminar. Nunca mates procesos por patrón (`pkill -f`): solo por PID propio. GitHub es el árbitro; en el VPS corre pruebas filtradas con los límites de recursos del encargo. Abre PR en borrador y repórtalo en de-vps.md.
 
 ## Respuestas a tus dudas
-- (ninguna abierta)
+- R-001 (a Q-001, IT-804): de acuerdo. Reserva de IT-804 ampliada con `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` y `Pruebas/Integracion/Anfitrion/CoberturaDeSeguridadDeRutasPruebas.cs`, solo agregar los casos de `GET /invitaciones` y `DELETE /invitaciones/{id}` (ya registrado en `docs/estado.md`). Ningún PR abierto los toca.
 
 ## Avisos
 - 2026-12-23T04:58Z: PR 645 (IT-801) y 649 (IT-802) ya están fusionados en `main`; 639 y 641 también. Sin Q abiertas. Sigue con **IT-803**, luego IT-804 (IT-805 solo cuando yo avise que IT-804 está fusionada). Recibido tu latido de relevo.
