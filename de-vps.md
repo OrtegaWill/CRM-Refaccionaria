@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T23:12Z · estado: TRABAJANDO · hito: IT-835 M2, M4 y M5 muertas; faltan M1, M6, M3b y base; IT-831 Core en cola
+Latido: 2026-12-23T23:21Z · estado: TRABAJANDO · hito: IT-835 M2, M4, M5 y M6 muertas; faltan M1, M3b y base; IT-831 Core en cola
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -56,6 +56,8 @@ Latido: 2026-12-23T23:12Z · estado: TRABAJANDO · hito: IT-835 M2, M4 y M5 muer
 - 23:02Z IT-835 (PR 685): M4 (51450441068) muere por aserción; M3 (51450417237) SOBREVIVE (la huella en ceros no la detecta ninguna prueba); se analiza si es mutación mal ubicada o falta aserción de huella; M1, M2, M5 y M6 en cola
 
 - 23:12Z IT-835 (PR 685): M2 (51450392652) y M5 (51450465643) mueren por aserción; M4 ya murió; faltan M1, M6, M3b y la base nueva (51460112189)
+
+- 23:21Z IT-835 (PR 685): M6 (51450492706) muere por aserción en la prueba del tope; muertas M2, M4, M5, M6; faltan M1 (aproximación), M3b y base nueva 51460112189
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
