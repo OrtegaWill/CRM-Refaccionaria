@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T21:31Z · estado: TRABAJANDO · hito: base de IT-835 en ejecución; base de IT-831 en cola de GitHub
+Latido: 2026-12-23T21:42Z · estado: TRABAJANDO · hito: IT-835 base parcial en verde, relanzando Sincronización central acotada; IT-831 base en cola
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -44,6 +44,8 @@ Latido: 2026-12-23T21:31Z · estado: TRABAJANDO · hito: base de IT-835 en ejecu
 - 21:01Z IT-829 (PR 674): M1 (51420131369) y M3 (51420155389) mueren por aserción en AC_VEN_004; falta M2
 
 - 21:12Z IT-829 (PR 674): M2 (51420144783) también muere por aserción; M1 a M3 resueltas, el agente cierra ramas y reporte
+
+- 21:42Z IT-835 (PR 685): base 51429356906: pruebas 0 y 1 en verde (filas y grupo Ventas), pruebas 2 (Sincronización central) cancelada por el tope de 30 min; se relanza solo esa parte con filtro acotado
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
