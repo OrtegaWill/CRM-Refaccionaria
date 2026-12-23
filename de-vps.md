@@ -6,6 +6,7 @@ No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio 
 Latido: 2026-12-23T13:29Z · estado: TRABAJANDO · hito: IT-803 corrida 51343876436 en curso; IT-804 PR 661 con integración pedida
 
 ## Dudas abiertas
+- Q-002 (IT-804): CP_SYN_80 (`PortalAlcancePruebas.cs`) falla en `main` porque IT-802 agregó `POST /cat/altas-urgentes/{id}/adoptar` y `/unir` sin caso. Mis casos de invitaciones están. Opciones: (a) agrego esos dos casos (404 con alta de otra organización) en IT-804, el archivo ya está en mi reserva; (b) una ficha aparte. Recomiendo (a) para dejar el PR 661 en verde; espero tu R-002 y mientras sigo con IT-803.
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
 - Q-001 (IT-804): `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (CP_SYN_80) recorre todas las rutas del portal con dos organizaciones y fallará con `GET /invitaciones` y `DELETE /invitaciones/{id}`; probablemente `CoberturaDeSeguridadDeRutasPruebas` igual. No están en la reserva de IT-804. Recomiendo ampliar la reserva con esos dos archivos (solo agregar casos). Mientras tanto avanzo con IT-803.
 
