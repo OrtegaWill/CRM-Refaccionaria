@@ -69,7 +69,7 @@ public sealed class ListaDeDocumentosConUnidadPruebas(MySqlDesechable mysql) : P
             "SELECT CAST(GROUP_CONCAT(CONCAT('`', COLUMN_NAME, '`') ORDER BY ORDINAL_POSITION) AS CHAR) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ven_documento' AND EXTRA NOT LIKE '%GENERATED%'");
         await e.EjecutarAsync(
             "SET FOREIGN_KEY_CHECKS = 0; CREATE TEMPORARY TABLE prueba_829 AS SELECT * FROM ven_documento WHERE id = UUID_TO_BIN('" + conUnidad + "'); "
-            + $"UPDATE prueba_829 SET id = UUID_TO_BIN('{ajeno}'), empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'); "
+            + $"UPDATE prueba_829 SET id = UUID_TO_BIN('{ajeno}'), empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), folio = 'CLON-829', folio_numero = 900829; "
             + $"INSERT INTO ven_documento ({columnas}) SELECT {columnas} FROM prueba_829; SET FOREIGN_KEY_CHECKS = 1;");
         Assert.Equal(2, await e.ContarAsync("ven_documento", $"unidad_id = UUID_TO_BIN('{unidad}')"));
         var otra = await e.ObtenerAsync($"{Ruta}?pagina=1&tamano=50&unidadId={unidad}", t.Admin);
