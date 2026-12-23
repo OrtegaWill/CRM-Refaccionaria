@@ -47,7 +47,10 @@ async function montar(claves = ['ter.unidad.administrar', 'ter.tercero.consultar
 type Montaje = Awaited<ReturnType<typeof montar>>;
 
 async function abrir(m: Montaje) {
-  (m.el.querySelector('[data-cambiar-propietario]') as HTMLElement).click();
+  // Diseño 2026-12: «Cambiar propietario» está en «Más acciones» de la fila.
+  (m.el.querySelector('[data-mas-acciones]') as HTMLElement).click();
+  await asentar(m.f);
+  (document.querySelector('.ui-dialogo [data-cambiar-propietario]') as HTMLElement).click();
   await asentar(m.f);
 }
 
@@ -211,7 +214,10 @@ describe('Cambio de propietario (IT-633; SPEC-TER-001 §6.4, BR-TER-004, US-TER-
       .flush(pagina([{ ...U, estado: 'baja' }]));
     await asentar(m.f);
     expect(m.el.textContent).toContain('AB-123');
-    expect(m.el.querySelector('[data-cambiar-propietario]')).toBeNull();
+    (m.el.querySelector('[data-mas-acciones]') as HTMLElement).click();
+    await asentar(m.f);
+    expect(document.querySelector('.ui-dialogo [data-reactivar]')).not.toBeNull();
+    expect(document.querySelector('.ui-dialogo [data-cambiar-propietario]')).toBeNull();
   });
 
   it('sin ter.unidad.administrar no se ofrece', async () => {
