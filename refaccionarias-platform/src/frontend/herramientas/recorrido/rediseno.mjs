@@ -12,7 +12,8 @@ import { comprueba, igual, limpieza, todo } from './comun.mjs';
 import { usuarioConRol } from './sembrar.mjs';
 
 /** Prefijos de permiso de los módulos que se recorren (más terceros, para los combos de cliente y proveedor). */
-const MODULOS = ['pos.', 'ven.', 'inv.', 'com.', 'cat.', 'aut.', 'ter.', 'fin.'];
+// `core.` y `syn.`: Cajas pide `core.sucursal.administrar`; sin ellos el recorrido real no la ve.
+const MODULOS = ['pos.', 'ven.', 'inv.', 'com.', 'cat.', 'aut.', 'ter.', 'fin.', 'core.', 'syn.'];
 
 /**
  * Lo que debe haber en cada sección: las pestañas del prototipo, en orden (solo las que la persona puede ver), y todas las
@@ -406,7 +407,10 @@ export async function comprobar({ v }) {
             x.busqueda.inicial,
           );
         }
-        if (x.ver50) igual(`${d}: «Ver 50 filas» pide 50 por página`, x.ver50.pide50, true);
+        // Una pantalla que espera un criterio (almacén, cliente, parte) no consulta al cambiar el interruptor: sin filas y
+        // sin consulta no hay nada que medir. Si ya mostraba filas, tiene que volver a pedir 50.
+        if (x.ver50 && (x.ver50.consultas > 0 || x.ver50.filas > 0))
+          igual(`${d}: «Ver 50 filas» pide 50 por página`, x.ver50.pide50, true);
       }
     }
   }
