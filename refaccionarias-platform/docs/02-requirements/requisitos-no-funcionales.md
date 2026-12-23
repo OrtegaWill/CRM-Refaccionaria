@@ -41,10 +41,10 @@ Fuente común: D-01 §11.1 ("respuesta rápida en mostrador"), sin cifras.
 | NFR-DIS-02 | Disponibilidad del servidor de sucursal en horario de operación | 99,5 % mensual, sin contar cortes de energía sin respaldo | E1 | D-01 §11.2 | PROPUESTO (cifra) |
 | NFR-RES-01 | Respaldo automático | Respaldo completo **diario**, fuera del horario de operación (SC-012) | E1 | CAP-147 | CONFIRMADO (DEC-121) |
 | NFR-RES-02 | Copia fuera del servidor | Copia cifrada en otro equipo o en la nube al menos una vez al día | E1 | CAP-147 | CONFIRMADO |
-| NFR-RES-03 | Pérdida máxima de datos ante falla del servidor (RPO) | **1 día** | E1 | DP-23 | CONFIRMADO (DEC-121) |
+| NFR-RES-03 | Pérdida máxima de datos ante falla del servidor (RPO) | **1 día** hoy; **15 minutos** (configurable de 5 a 60) al entrar el respaldo incremental (DEC-306) | E1 | DP-23 | CONFIRMADO (DEC-121) |
 | NFR-RES-04 | Tiempo máximo de recuperación (RTO) | 4 horas con equipo de reemplazo disponible | E1 | DP-23 | PENDIENTE; meta provisional |
 | NFR-RES-05 | Restauración probada | Una restauración completa exitosa antes de cada liberación y al menos cada trimestre en producción | E1 | CAP-147 | CONFIRMADO |
-| NFR-RES-06 | Retención de respaldos | **2 semanas** (14 diarios) | E1 | DP-23 | CONFIRMADO (DEC-120, DEC-121) |
+| NFR-RES-06 | Retención de respaldos | **2 semanas** (14 diarios) en el segundo disco, con el binlog de 14 días; copia externa (USB rotado): 30 diarios y mensuales hasta **2 años** (DEC-306) | E1 | DP-23 | CONFIRMADO (DEC-120, DEC-121) |
 
 ## 4. Integridad y auditabilidad
 
