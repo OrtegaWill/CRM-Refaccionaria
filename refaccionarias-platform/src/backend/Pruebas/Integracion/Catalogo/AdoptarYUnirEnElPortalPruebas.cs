@@ -78,7 +78,7 @@ public sealed class AdoptarYUnirEnElPortalPruebas(MySqlDesechable mysql) : Prueb
             "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) "
             + $"VALUES ({Bin(PiezaDeOtraEmpresa)}, {Bin(OtraEmpresa)}, 'producto', 'FIL-800', 'Pieza de la otra empresa', {Bin(UnidadOtra)}, 1, 'activo', UTC_TIMESTAMP(3))",
             "INSERT INTO cat_precio (id, empresa_id, concepto_id, lista_precio_id, importe, vigente_desde, motivo, creado_en) "
-            + $"VALUES (UUID_TO_BIN(UUID()), {Bin(EmpresaA)}, {Bin(AltaParaAdoptar)}, {Bin(Lista)}, 231.47, '2026-12-01 10:01:00.000', 'Llegó de proveedor ficticio', UTC_TIMESTAMP(3))",
+            + $"VALUES (UUID_TO_BIN(UUID()), {Bin(EmpresaA)}, {Bin(AltaParaAdoptar)}, {Bin(Lista)}, 231.47, '2020-01-01 00:00:00.000', 'Llegó de proveedor ficticio', UTC_TIMESTAMP(3))",
         };
         foreach (var sql in sentencias)
         {
@@ -186,25 +186,31 @@ public sealed class AdoptarYUnirEnElPortalPruebas(MySqlDesechable mysql) : Prueb
     public async Task IT802_3_alta_de_otra_organizacion_responde_404_en_adoptar_y_en_unir()
     {
         await using var c = await MundoAsync();
-        var cuenta = await CuentaAsync(c, "duena.802@ficticia.invalid", administra: true);
-        var n = await EntrarAsync(c, "duena.802@ficticia.invalid", cuenta.Secreto);
 
-        // PS-54: lo de la otra empresa de la organización, o inexistente, no existe para la sesión, y la empresa del cuerpo no cuenta.
+        // PS-54: con un rol de la empresa A, lo de la otra empresa o lo inexistente no existe para la sesión, y la empresa del cuerpo no cuenta.
+        var deA = await DeEmpresaAsync(c, "revisor.802@ficticia.invalid", "syn.revision.resolver");
         foreach (var ajena in new[] { AltaDeOtraEmpresa, Guid.CreateVersion7() })
         {
-            var adoptar = await n.EnviarAsync("POST", Adoptar(ajena), new { nombre = "No debe quedar", empresaId = OtraEmpresa });
+            var adoptar = await deA.EnviarAsync("POST", Adoptar(ajena), new { nombre = "No debe quedar", empresaId = OtraEmpresa });
             Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (adoptar.Estado, Codigo(adoptar)));
-            var unir = await n.EnviarAsync("POST", Unir(ajena), new { sustitutoId = PiezaDeOtraEmpresa, nota = "No debe quedar", empresaId = OtraEmpresa });
+            var unir = await deA.EnviarAsync("POST", Unir(ajena), new { sustitutoId = PiezaDeOtraEmpresa, nota = "No debe quedar", empresaId = OtraEmpresa });
             Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (unir.Estado, Codigo(unir)));
         }
 
         // Un sustituto de otra empresa no se encuentra: 422 con el código de la regla; el alta propia no cambia.
-        var sustitutoAjeno = await n.EnviarAsync("POST", Unir(AltaParaUnir), new { sustitutoId = PiezaDeOtraEmpresa, nota = "Es la misma pieza" });
+        var sustitutoAjeno = await deA.EnviarAsync("POST", Unir(AltaParaUnir), new { sustitutoId = PiezaDeOtraEmpresa, nota = "Es la misma pieza" });
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "cat.concepto.sustituto_no_valido"), (sustitutoAjeno.Estado, Codigo(sustitutoAjeno)));
-
         Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'cat_concepto'"));
         Assert.Equal(4L, await c.EscalarAsync("SELECT COUNT(*) FROM cat_concepto WHERE revision_estado = 'por_revisar'"));
         Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM cat_concepto WHERE nombre = 'No debe quedar'"));
+
+        // Quien administra toda la organización sí ve la otra empresa: la resuelve en la empresa del alta, no en otra (la empresa sale del alta, nunca del cuerpo).
+        var cuenta = await CuentaAsync(c, "duena.802@ficticia.invalid", administra: true);
+        var duena = await EntrarAsync(c, "duena.802@ficticia.invalid", cuenta.Secreto);
+        var propia = await duena.EnviarAsync("POST", Adoptar(AltaDeOtraEmpresa), new { nombre = "Corregida de la otra empresa", empresaId = EmpresaA });
+        Assert.True(propia.Estado == HttpStatusCode.OK, propia.Cuerpo.ToString());
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM cat_concepto WHERE id = {Bin(AltaDeOtraEmpresa)} AND empresa_id = {Bin(OtraEmpresa)} AND revision_estado = 'adoptado' AND nombre = 'Corregida de la otra empresa'"));
+        Assert.Equal(3L, await c.EscalarAsync("SELECT COUNT(*) FROM cat_concepto WHERE revision_estado = 'por_revisar'"));
     }
 
     [Fact(Timeout = 300_000)]
