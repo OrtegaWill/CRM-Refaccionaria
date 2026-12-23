@@ -1,4 +1,4 @@
-// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito y Clientes, pantalla por pantalla, en
+// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes y Seguimiento, pantalla por pantalla, en
 // computadora (1280×720) y en celular (390×844). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Solo mira y usa
 // filtros (nunca guarda, cobra ni borra nada) y anota lo que ve; las comprobaciones las hace `rediseno.mjs` del orquestador.
 // Nunca `page.goto`.
@@ -16,6 +16,7 @@ export const SECCIONES = [
   'Catálogo',
   'Crédito',
   'Clientes',
+  'Seguimiento',
 ];
 
 const VISTAS = [
@@ -614,7 +615,11 @@ export async function recorrer({ navegador, siembra }) {
     // `secciones` en la siembra recorre solo esas (para iterar rápido); sin ella, todas.
     for (const seccion of siembra.secciones ?? SECCIONES) {
       await paso(`rediseño ${vista}: ${seccion}`, async () => {
-        await p.getByRole('link', { name: seccion, exact: true }).first().click();
+        // «Seguimiento» lleva el número de pendientes junto al nombre: se busca por el inicio del nombre.
+        await p
+          .getByRole('link', { name: new RegExp(`^${seccion}(,|\\s|$)`) })
+          .first()
+          .click();
         await cargada(p);
         const raiz = new URL(p.url()).pathname.split('/').slice(0, 2).join('/');
         const tabs = await pestanas(p, raiz);

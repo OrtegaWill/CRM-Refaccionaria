@@ -1,4 +1,4 @@
-// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito y Clientes, cada pantalla en
+// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes y Seguimiento, cada pantalla en
 // computadora y en celular. El guion (`navegador/rediseno.mjs`) solo mira y usa filtros; aquí se comprueban las reglas del
 // rediseño que pidió el dueño:
 //   - ninguna pantalla se pierde: las que no son pestaña están en «Más opciones» y todas abren;
@@ -117,6 +117,21 @@ export const ESPERADO = {
     pantallas: ['Terceros', 'Unidades', 'Clasificaciones', 'Importación', 'Consumos por unidad'],
     indicadores: ['terceros'],
   },
+  Seguimiento: {
+    pestanas: ['Por seguir', 'Mis tareas', 'Oportunidades', 'Embudo'],
+    pantallas: [
+      'Mis tareas',
+      'Por seguir',
+      'Prospectos',
+      'Oportunidades',
+      'Embudo',
+      'Segmentos',
+      'Etapas',
+      'Equipo',
+      'Indicadores',
+    ],
+    indicadores: ['cotizaciones', 'tareas'],
+  },
 };
 
 /**
@@ -215,6 +230,22 @@ export const CONTROLES = {
     ],
     clasificaciones: ['segmentado:Qué administrar [Clasificaciones de clientes|Tipos de unidad]'],
     importacion: ['boton:Descargar plantilla', 'boton:Simular', 'boton:Aplicar'],
+  },
+  Seguimiento: {
+    cotizaciones: ['segmentado:Vista de documentos [Abiertos|Por vencer|Vencidos]'],
+    tareas: ['segmentado:Estado de las tareas [Abiertas|Cerradas]', 'boton:Nueva tarea'],
+    oportunidades: [
+      'segmentado:Estado de las oportunidades [Abiertas|Ganadas|Perdidas|Todas]',
+      'boton:Nueva oportunidad',
+    ],
+    prospectos: [
+      'segmentado:Estado de los prospectos [Todos|Sin convertir|Convertidos]',
+      'boton:Nuevo prospecto',
+    ],
+    segmentos: ['boton:Nuevo segmento'],
+    etapas: ['boton:Nueva etapa'],
+    equipo: ['selector:Responsable', 'casilla:Sin responsable activo', 'boton:Nueva tarea'],
+    indicadores: ['fecha:Desde (AAAA-MM-DD)', 'fecha:Hasta (AAAA-MM-DD)', 'boton:Consultar'],
   },
   Catálogo: {
     conceptos: ['casilla:Ver solo inactivos'],

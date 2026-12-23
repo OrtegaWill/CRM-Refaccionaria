@@ -53,6 +53,18 @@ async function abrir(
   return { h, pedidas, el: h.fixture.nativeElement as HTMLElement, ctl };
 }
 
+/** Pestañas a la vista (diseño 2026-12: las del prototipo, en su orden). */
+const pestanas = (el: HTMLElement) =>
+  Array.from(el.querySelectorAll('nav.subsecciones a')).map((a) => a.textContent?.trim());
+/** Todas las subsecciones ofrecidas: las pestañas más las de «Más opciones» (se abre para verlas). */
+async function ofrecidas(m: { el: HTMLElement; h: RouterTestingHarness }) {
+  m.el.querySelector<HTMLButtonElement>('[data-mas-opciones]')?.click();
+  await asentar(m.h.fixture);
+  return Array.from(m.el.querySelectorAll('nav.subsecciones a'))
+    .map((a) => a.textContent?.trim())
+    .sort();
+}
+
 describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
   let restaurar: () => void;
   beforeEach(() => (restaurar = simularMedidasDeTabla()));
@@ -92,18 +104,16 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
   it('/seguimiento entra a la primera subsección permitida: «Mis tareas»', async () => {
     const m = await abrir(true, permisos(REGISTRAR), '/seguimiento');
     expect(TestBed.inject(Router).url).toBe('/seguimiento/tareas');
-    const nombres = Array.from(m.el.querySelectorAll('nav.subsecciones a')).map((a) =>
-      a.textContent?.trim(),
-    );
-    expect(nombres).toEqual(['Mis tareas', 'Por seguir']);
+    // Diseño 2026-12: «Por seguir» va primero, como en el prototipo; se sigue entrando a «Mis tareas».
+    expect(pestanas(m.el)).toEqual(['Por seguir', 'Mis tareas']);
   });
 
   it('con consultar_todas aparecen «Equipo» e «Indicadores»; sin ella, su dirección vuelve a /seguimiento', async () => {
     const con = await abrir(true, permisos(REGISTRAR, TODAS), '/seguimiento');
-    const nombres = Array.from(con.el.querySelectorAll('nav.subsecciones a')).map((a) =>
-      a.textContent?.trim(),
+    expect(pestanas(con.el)).toEqual(['Por seguir', 'Mis tareas', 'Embudo']);
+    expect(await ofrecidas(con)).toEqual(
+      ['Mis tareas', 'Por seguir', 'Embudo', 'Equipo', 'Indicadores'].sort(),
     );
-    expect(nombres).toEqual(['Mis tareas', 'Por seguir', 'Embudo', 'Equipo', 'Indicadores']);
   });
 
   const subsecciones = (el: HTMLElement) =>
@@ -111,19 +121,16 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
 
   it('IT-439: «Embudo» con administrar oportunidades', async () => {
     const o = await abrir(true, permisos(REGISTRAR, 'crm.oportunidad.administrar'), '/seguimiento');
-    expect(subsecciones(o.el)).toEqual([
-      'Mis tareas',
-      'Por seguir',
-      'Prospectos',
-      'Oportunidades',
-      'Embudo',
-      'Segmentos',
-    ]);
+    expect(subsecciones(o.el)).toEqual(['Por seguir', 'Mis tareas', 'Oportunidades', 'Embudo']);
+    expect(await ofrecidas(o)).toEqual(
+      ['Mis tareas', 'Por seguir', 'Prospectos', 'Oportunidades', 'Embudo', 'Segmentos'].sort(),
+    );
   });
 
   it('IT-439: «Etapas» solo con crm.etapa.administrar', async () => {
     const e = await abrir(true, permisos(REGISTRAR, 'crm.etapa.administrar'), '/seguimiento');
-    expect(subsecciones(e.el)).toEqual(['Mis tareas', 'Por seguir', 'Etapas']);
+    expect(subsecciones(e.el)).toEqual(['Por seguir', 'Mis tareas']);
+    expect(await ofrecidas(e)).toEqual(['Etapas', 'Mis tareas', 'Por seguir']);
   });
 
   it('IT-439: sin crm.etapa.administrar, la dirección de «Etapas» vuelve a /seguimiento', async () => {
@@ -138,7 +145,7 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
 
   it('si la consulta de fuentes falla no se da por «no hay cotizaciones»', async () => {
     const m = await abrir(true, permisos(REGISTRAR), '/seguimiento', 'falla');
-    expect(subsecciones(m.el)).toEqual(['Mis tareas', 'Por seguir']);
+    expect(subsecciones(m.el)).toEqual(['Por seguir', 'Mis tareas']);
   });
 
   it('con la bandera apagada, quien no puede ver otra sección no es enviado a /seguimiento', () => {

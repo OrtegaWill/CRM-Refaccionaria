@@ -32,6 +32,7 @@ export const PRINCIPALES: Readonly<Record<string, readonly string[]>> = {
   '/catalogo': ['conceptos', 'vehiculos', 'listas', 'importacion'],
   '/credito': ['por-cobrar', 'clientes', 'por-pagar', 'abonos'],
   '/clientes': ['terceros', 'unidades', 'consumos'],
+  '/seguimiento': ['cotizaciones', 'tareas', 'oportunidades', 'embudo'],
 };
 
 /**
