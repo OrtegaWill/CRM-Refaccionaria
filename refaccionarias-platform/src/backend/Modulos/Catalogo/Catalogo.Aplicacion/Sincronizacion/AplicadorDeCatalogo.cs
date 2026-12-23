@@ -91,6 +91,11 @@ public sealed class AplicadorDeEventosDeCatalogo(ComandosSql sql, IReloj reloj) 
             return dueno == sobre.EmpresaId ? ResultadoDeAplicacion.Aplicado : Ajena("cat.concepto", id);
         }
 
+        if (CopiaDeFilasDeCatalogo.Trae(c, TablasDeCatalogoReplicadas.Concepto, id, out var filas))
+        {
+            return await ConceptoConFilasAsync(sobre, filas, id, revision == PorRevisar, ct);
+        }
+
         var unidad = Id(c, "unidadMedidaId");
         var categoria = Opcional(c, "categoriaId");
         var marca = Opcional(c, "marcaId");
@@ -143,6 +148,84 @@ public sealed class AplicadorDeEventosDeCatalogo(ComandosSql sql, IReloj reloj) 
         return ResultadoDeAplicacion.Aplicado;
     }
 
+    /// <summary>
+    /// El alta con <c>filas</c> (IT-832): el concepto, sus códigos y sus impuestos tal como los dejó el origen, con <c>creado_por</c> y la auditoría. Las marcas de revisión se
+    /// revisan en la fila, no solo en el cuerpo; <c>revision_motivo</c> sigue siendo solo del central.
+    /// </summary>
+    private async Task<ResultadoDeAplicacion> ConceptoConFilasAsync(SobreDeEvento sobre, JsonElement filas, Guid id, bool urgente, CancellationToken ct)
+    {
+        var tabla = TablasDeCatalogoReplicadas.Concepto;
+        var concepto = filas.GetProperty(tabla.Nombre).EnumerateArray().Single(f => f.GetProperty("id").GetGuid() == id);
+        var revision = Texto(concepto, "revision_estado");
+        var altaSucursal = Opcional(concepto, "alta_sucursal_id");
+        if (revision is not (null or PorRevisar) || (altaSucursal is { } a && a != sobre.SucursalId))
+        {
+            return ResultadoDeAplicacion.Error($"La marca de revisión de {sobre.Tipo} no la puede poner la sucursal.");
+        }
+
+        foreach (var propiedad in filas.EnumerateObject())
+        {
+            if (propiedad.Name is not ("cat_concepto" or "cat_codigo" or "cat_concepto_impuesto"))
+            {
+                return ResultadoDeAplicacion.Error($"{sobre.Tipo} trae filas de una tabla que CAT no aplica: {propiedad.Name}.");
+            }
+        }
+
+        var codigos = Hijas(filas, TablasDeCatalogoReplicadas.Codigo);
+        var impuestos = Hijas(filas, TablasDeCatalogoReplicadas.ConceptoImpuesto);
+        if (codigos.Concat(impuestos).Any(f => Id(f, "concepto_id") != id))
+        {
+            return ResultadoDeAplicacion.Error($"Una fila de {sobre.Tipo} no es del concepto del evento.");
+        }
+
+        var referencias = new List<(string Tabla, string Tipo, Guid? Id, bool DebeExistir)>
+        {
+            ("cat_unidad_medida", "cat.unidad", Id(concepto, "unidad_medida_id"), true),
+            ("cat_categoria", "cat.categoria", Opcional(concepto, "categoria_id"), true),
+            ("cat_marca", "cat.marca", Opcional(concepto, "marca_id"), true),
+            ("cat_concepto", "cat.concepto", Opcional(concepto, "sustituto_id"), true),
+        };
+        referencias.AddRange(impuestos.Select(i => ("cat_impuesto", "cat.impuesto", (Guid?)Id(i, "impuesto_id"), true)));
+        referencias.AddRange(codigos.Select(x => ("cat_codigo", "cat.codigo", (Guid?)Id(x, "id"), false)));
+        referencias.AddRange(impuestos.Select(i => ("cat_concepto_impuesto", "cat.concepto_impuesto", (Guid?)Id(i, "id"), false)));
+        if (await RequiereAsync(sobre, referencias, ct) is { } sinReferencia)
+        {
+            return sinReferencia;
+        }
+
+        try
+        {
+            await InsertarMarcandoRepetidoAsync(Insertar(tabla, true), urgente, ct, Parametros(tabla, concepto, sobre.EmpresaId));
+            foreach (var codigo in codigos)
+            {
+                await InsertarMarcandoRepetidoAsync(
+                    Insertar(TablasDeCatalogoReplicadas.Codigo, true), urgente, ct, Parametros(TablasDeCatalogoReplicadas.Codigo, codigo, sobre.EmpresaId));
+            }
+
+            foreach (var impuesto in impuestos)
+            {
+                _ = await sql.EjecutarAsync(Insertar(TablasDeCatalogoReplicadas.ConceptoImpuesto, false), ct, Parametros(TablasDeCatalogoReplicadas.ConceptoImpuesto, impuesto, sobre.EmpresaId));
+            }
+        }
+        catch (DbException ex) when (ex.SqlState == "23000" && ex.Message.Contains("foreign key constraint fails", StringComparison.Ordinal))
+        {
+            // Quien creó el alta todavía no está en el central: el evento espera. SYN revierte lo escrito.
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("core.usuario", Opcional(concepto, "creado_por") ?? id));
+        }
+
+        return ResultadoDeAplicacion.Aplicado;
+    }
+
+    private static List<JsonElement> Hijas(JsonElement filas, TablasDeCatalogoReplicadas.Tabla tabla) =>
+        filas.TryGetProperty(tabla.Nombre, out var lista) ? [.. lista.EnumerateArray()] : [];
+
+    private static string Insertar(TablasDeCatalogoReplicadas.Tabla tabla, bool conMotivo) =>
+        $"INSERT INTO {tabla.Nombre} (empresa_id, {string.Join(", ", tabla.Columnas.Select(c => c.Nombre))}{(conMotivo ? ", revision_motivo" : string.Empty)}) "
+        + $"VALUES (@e, {string.Join(", ", tabla.Columnas.Select((_, i) => $"@c{i}"))}{(conMotivo ? ", @motivo" : string.Empty)})";
+
+    private static (string, object?)[] Parametros(TablasDeCatalogoReplicadas.Tabla tabla, JsonElement fila, Guid empresa) =>
+        [("@e", empresa), .. tabla.Columnas.Select((c, i) => ($"@c{i}", TablasDeCatalogoReplicadas.Valor(c, fila)))];
+
     /// <summary>Inserta sin marca; si choca una llave y es un alta «por revisar», inserta la misma fila marcada. Cualquier otro choque sube como error.</summary>
     private async Task InsertarMarcandoRepetidoAsync(string sentencia, bool urgente, CancellationToken ct, params (string, object?)[] parametros)
     {
@@ -158,6 +241,11 @@ public sealed class AplicadorDeEventosDeCatalogo(ComandosSql sql, IReloj reloj) 
 
     private async Task<ResultadoDeAplicacion> PrecioAsync(SobreDeEvento sobre, JsonElement p, Guid id, CancellationToken ct)
     {
+        if (CopiaDeFilasDeCatalogo.Trae(p, TablasDeCatalogoReplicadas.Precio, id, out var filas))
+        {
+            return await CopiaDeFilasDeCatalogo.AplicarAsync(sql, sobre, TablasDeCatalogoReplicadas.Precio, "cat.precio", filas, ct);
+        }
+
         var concepto = Id(p, "conceptoId");
         var lista = Id(p, "listaPrecioId");
         var importe = p.GetProperty("importe").GetDecimal();
