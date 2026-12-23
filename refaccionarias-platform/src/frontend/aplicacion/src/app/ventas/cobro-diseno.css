@@ -11,8 +11,45 @@
   background: var(--seleccion);
 }
 
+/*
+ * Ninguna cantidad se sale de su recuadro: las columnas pueden encogerse (Safari no lo hace con «1fr» solo) y una cifra
+ * muy larga parte la línea antes que desbordar.
+ */
+.cobro .estado-cobro {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.cobro .resumen {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.cobro .estado-cobro > *,
+.cobro .total-grande strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 767px) {
   .renglon {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* En el celular la cifra grande va en su propio renglón, debajo de su etiqueta y a lo ancho del recuadro. */
+  .cobro {
+    min-width: 0;
+  }
+
+  .cobro .estado-cobro {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3);
+  }
+
+  .cobro .estado-cifra {
+    text-align: left;
+  }
+
+  /* El cambio usa letra grande: en el celular va debajo de su etiqueta para no partir la cifra. */
+  .cobro .resumen dd.cambio {
+    grid-column: 1 / -1;
   }
 }
