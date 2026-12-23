@@ -1885,6 +1885,11 @@ export class VentaMostrador {
     this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
     this.fijarResultados([]);
     this.mostrarMasVendidos();
+    // La marca se queda en lo que se acaba de agregar si está en los más vendidos, para seguir desde ahí.
+    if (this.resultados().some((x) => x.conceptoId === r.conceptoId)) {
+      this.marcada.set(r.conceptoId);
+      this.verFilaMarcada();
+    }
     this.sinResultados.set(null);
     this.texto.set('');
     this.errorDeAccion.set(null);

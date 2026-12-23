@@ -257,6 +257,8 @@ describe('Venta de mostrador, más vendidos al abrir', () => {
     const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
     expect(carrito.lineas().map((l) => l.conceptoId)).toEqual(['c-1']);
     expect(filas(m.el)).toEqual(['c-3', 'c-1', 'c-2']);
+    // La marca se queda en lo que se agregó, no regresa a la primera fila.
+    expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-1');
   });
 
   it('al escribir se buscan otros productos y al borrar vuelven los más vendidos', async () => {
@@ -306,6 +308,7 @@ describe('Venta de mostrador, más vendidos al abrir', () => {
     const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
     expect(carrito.lineas().map((l) => l.conceptoId)).toEqual(['c-1']);
     expect(document.activeElement).not.toBe(campo);
+    expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-1');
   });
 
   it('con el ratón, tocar una fila la marca y deja el foco en la búsqueda para seguir con el teclado', async () => {
