@@ -174,3 +174,8 @@ Existencias y costo (INV), crédito, folio y, por último, el contador de la ban
 
 ## Lectura de eventos de una operación en el central (IT-796)
 `AplicarPendientes.LeerEventosAsync` ordena con una consulta angosta (`id, epoca, secuencia`, con `FOR UPDATE` si aplica) y lee los cuerpos por `id` en lotes de 100, devolviéndolos en el orden de las claves. Motivo: ordenar filas con el cuerpo JSON (hasta 1 MiB) agotaba el `sort_buffer_size` por omisión (`Out of sort memory`, hallazgo de IT-780). Trampa: no volver a poner `CAST(cuerpo …)` en una consulta con `ORDER BY`. Defensa opcional, no activada en código: al instalar un central conviene `sort_buffer_size` ≥ 1 MiB.
+
+## Eventos informativos en el central (IT-811, DEC-299)
+`OpcionesDeAplicacion.TiposInformativos` trae por omisión trece tipos que el central no aplica: `aut.aplicacion.{registrada,actualizada,revisada}`, `aut.referencia_cruzada.{registrada,actualizada}`, `aut.vinculo.{registrado,actualizado}`, `aut.numero_alterno.{registrado,actualizado}`, `aut.version.activada`, `aut.unidad_vehiculo.actualizado`, `rep.exportacion.solicitada` y `rep.exportacion.terminada`.
+Llegan como revisión `sinAplicador` y se descartan con nota desde la cola de revisión; cualquier otro tipo sin aplicador sigue `no_descartable`. Son literales (SYN no importa AUT ni REP).
+`Plataforma:Sincronizacion:Aplicacion:TiposInformativos` agrega tipos a la lista; la petición HTTP no puede.
