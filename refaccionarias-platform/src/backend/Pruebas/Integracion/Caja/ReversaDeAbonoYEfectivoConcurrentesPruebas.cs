@@ -311,7 +311,7 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
                 Assert.Equal("revertido", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
             }
 
-            Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(100), $"La vuelta {i} tardó {reloj.Elapsed.TotalSeconds:0} s: el equipo está saturado o algo quedó esperando.");
+            Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(60), $"La vuelta {i} tardó {reloj.Elapsed.TotalSeconds:0} s: el equipo está saturado o algo quedó esperando.");
         }
 
         // Cuál de los dos gana no es determinista: el invariante se verifica en cada vuelta, sin exigir que aparezcan ambos resultados.
