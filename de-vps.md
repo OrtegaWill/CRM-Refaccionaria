@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T02:08Z · estado: LIBRE · hito: IT-802 terminada; tomo la siguiente de la cola
+Latido: 2026-12-23T02:39Z · estado: LIBRE · hito: IT-801 corregida (ciclo 1 de revisión); IT-802 entregada; tomo IT-803
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -20,6 +20,8 @@ Latido: 2026-12-23T02:08Z · estado: LIBRE · hito: IT-802 terminada; tomo la si
 
 - 02:08Z IT-802: 21 de 21 en verde (corrida 51218975327); M1 a M4 mueren por aserción; ramas tmp borradas
 
+- 02:39Z IT-801 ciclo 2: espera por innodb_trx sin retardos, desenlaces exactos con reintentable; 3 de 3 (corrida 51226270767); M1 a M4 mueren (51226999998, 51228164991, 51228880830, 51229369660); ramas tmp borradas
+
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
 - IT-780: PR 629 (hallazgo; el arreglo es IT-796)
@@ -27,3 +29,4 @@ Latido: 2026-12-23T02:08Z · estado: LIBRE · hito: IT-802 terminada; tomo la si
 - TERMINADO IT-798: PR 641 (borrador), reporte en la ficha
 - TERMINADO IT-801: PR 645 (borrador), reporte en la ficha
 - TERMINADO IT-802: PR 649 (borrador), reporte en la ficha
+- IT-801 (PR 645) corregida según la revisión: lista para el segundo ciclo
