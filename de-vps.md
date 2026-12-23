@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T13:02Z · estado: TRABAJANDO · hito: R-001 leída; corrigiendo IT803_1, _5 y _6 del PR 656; luego IT-804
+Latido: 2026-12-23T13:29Z · estado: TRABAJANDO · hito: IT-803 corrida 51343876436 en curso; IT-804 PR 661 con integración pedida
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -23,6 +23,8 @@ Latido: 2026-12-23T13:02Z · estado: TRABAJANDO · hito: R-001 leída; corrigien
 - 02:39Z IT-801 ciclo 2: espera por innodb_trx sin retardos, desenlaces exactos con reintentable; 3 de 3 (corrida 51226270767); M1 a M4 mueren (51226999998, 51228164991, 51228880830, 51229369660); ramas tmp borradas
 
 - 05:06Z IT-803: servidor escrito (VEN IngresosPorOrigen, TAL IngresosAsync, REP taller-7/8); compila con -warnaserror y formato en verde; pruebas IT803_1 a _9 en redacción. IT-804 escrita en local (sin push), a la espera de Q-001
+
+- 13:29Z IT-803: corrección de pruebas (tokens y total del documento), corrida 51343876436. IT-804: PR 661 en borrador, integración pedida; R-001 aplicada
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
