@@ -61,40 +61,52 @@
   opacity: 0.55;
 }
 
+/* Diseño 2026-12 (prototipo): los reportes de cada grupo son fichas compactas en un solo panel. */
+.panel-reportes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: auto;
+}
+
 .grupo {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .grupo h3 {
   margin: 0;
   color: var(--text-2);
-  font: var(--text-heading);
+  font: var(--text-small);
+  font-weight: 600;
 }
 
 .tarjetas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-12) * 4), 1fr));
-  gap: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .tarjeta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border-radius: 999px;
+  background: var(--surface-2);
   color: var(--text);
   text-decoration: none;
 }
 
 .tarjeta:hover {
   border-color: var(--border-strong);
-  box-shadow: var(--shadow-card-hover);
+  background: var(--surface-3);
 }
 
 .tarjeta:focus-visible {
@@ -103,7 +115,8 @@
 }
 
 .tarjeta strong {
-  font: var(--text-heading);
+  font: var(--text-body);
+  font-weight: 600;
 }
 
 .tarjeta span {
