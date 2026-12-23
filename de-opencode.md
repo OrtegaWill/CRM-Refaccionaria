@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T16:04Z Â· estado: TRABAJANDO IT-800 Â· hito: pruebas escritas, compilando
+Latido: 2026-12-23T16:07Z · estado: TRABAJANDO (IT-807 con agente; IT-808/IT-826 por decidir) · hito: IT-800 terminada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -24,3 +24,5 @@ TERMINADO IT-783: PR 640 (borrador), reporte en la ficha.
 - 00:50Z IT-799: PR en borrador; GitHub verde; M1 a M3 muertas; M4 equivalente (razón en la ficha); ramas tmp/IT-799-m1..m4 ya borradas.
 TERMINADO IT-799: PR en borrador, reporte en la ficha.
 - 14:57Z IT-800: arranco ahora; el latido anterior decia TRABAJANDO sin haber empezado (mi error, no hubo bloqueo).
+- 16:07Z IT-800: PR en borrador; GitHub 3/3 verde; M1, M2, M4 muertas; M3 sobrevive (razón en la ficha); ramas tmp borradas.
+TERMINADO IT-800: PR en borrador, reporte en la ficha.
