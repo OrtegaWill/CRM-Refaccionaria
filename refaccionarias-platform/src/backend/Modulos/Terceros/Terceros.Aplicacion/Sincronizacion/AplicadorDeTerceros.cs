@@ -258,9 +258,13 @@ public sealed class AplicadorDeTerceros(ComandosSql sql, IGeneradorIdentificador
         var clave = identificador is not null && !genericos.Any(g => g.EsGenerico(identificador)) ? identificador : null;
         // DEC-265: si la empresa ya tiene otro «público en general» (el de otra sucursal), este se guarda como tercero común, también en sus eventos posteriores.
         var publico = Valor(new Columna("es_publico_general", 'b'), c) is true && !await ClavesDelCentral.HayOtroPublicoAsync(sql, sobre.EmpresaId, id, ct);
+        // DEC-305 P8: el mismo identificador fiscal que ya tiene otro tercero de la empresa se acepta con la marca de revisión; no se une ni se rechaza (BR-TER: sin fusión automática).
+        var duplicado = clave is not null && (await sql.ListarAsync(
+            "SELECT 1 FROM ter_tercero WHERE empresa_id = @e AND identificador_fiscal_clave = @c AND id <> @id LIMIT 1", l => l.GetInt32(0), ct,
+            ("@e", sobre.EmpresaId), ("@c", clave), ("@id", id))).Count > 0;
         await EscribirAsync(
             "ter_tercero", DelTercero, c, id, escrito is not null, sobre.EmpresaId, ct,
-            ("nombre_busqueda", TextoDeBusqueda.Normalizar(nombre)), ("identificador_fiscal_clave", clave), ("es_publico_general", publico));
+            ("nombre_busqueda", TextoDeBusqueda.Normalizar(nombre)), ("identificador_fiscal_clave", clave), ("es_publico_general", publico), ("posible_duplicado", duplicado));
 
         foreach (var (tabla, columnas, fila, hijo, existe) in hijos)
         {
