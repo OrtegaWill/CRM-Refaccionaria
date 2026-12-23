@@ -17,6 +17,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { crearPresentador } from '../autorizacion/presentador';
+import { elegirOpcion } from '../../pruebas/inv';
 import { Precios, estadoDePrecio } from './precios';
 
 const P = `${API}/cat/precios`;
@@ -126,6 +127,18 @@ describe('Precios (IT-024; SPEC-CAT-001 §5.1 y §6.1)', () => {
     const m = await montar();
     expect(m.el.textContent).toContain('Elige una lista o un concepto');
     m.ctl.expectNone((r) => r.url === P);
+  });
+
+  it('diseño 2026-12: «Todas las listas» y «Todos los conceptos» quitan el filtro, como al entrar', async () => {
+    const m = await montar();
+    expect(m.el.textContent).not.toContain('Todas las listas');
+    await elegirOpcion(() => asentar(m.f), m.el, 'Lista de precios', LISTA.nombre);
+    m.ctl.expectOne(`${P}?pagina=1&tamano=50&listaPrecioId=l-1`).flush(pagina([]));
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Lista de precios', 'Todas las listas');
+    // Sin lista ni concepto, como al entrar: no consulta y pide un criterio.
+    m.ctl.expectNone((r) => r.url === P);
+    expect(m.el.querySelectorAll('ui-selector')[1]?.textContent).toContain('Todos los conceptos');
   });
 
   it('IT-029 C3: cada precio dice de qué producto es: código y nombre, y la fecha con hora', async () => {

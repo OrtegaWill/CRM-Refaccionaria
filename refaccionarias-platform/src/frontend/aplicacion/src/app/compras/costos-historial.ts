@@ -51,7 +51,11 @@ function finDelDia(dia: string): string | null {
           todos="Todos los proveedores"
           [(valor)]="proveedorId"
         />
-        <app-selector-concepto etiqueta="Producto" [(valor)]="conceptoId" />
+        <app-selector-concepto
+          etiqueta="Producto"
+          todos="Todos los productos"
+          [(valor)]="conceptoId"
+        />
         <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
         <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
       </div>

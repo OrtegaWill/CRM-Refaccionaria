@@ -67,8 +67,12 @@ type FiltroEstado = 'vigente' | 'retirada';
         Nueva aplicación
       </button>
       <div filtros class="herramientas">
-        <app-selector-concepto etiqueta="Producto" [(valor)]="conceptoId" />
-        <app-selector-de-parte [(valor)]="parteId" />
+        <app-selector-concepto
+          etiqueta="Producto"
+          todos="Todos los productos"
+          [(valor)]="conceptoId"
+        />
+        <app-selector-de-parte todos="Todas las partes" [(valor)]="parteId" />
         <div class="conversion">
           @if (vehiculo(); as v) {
             <ui-insignia tono="informacion" [texto]="'Vehículo: ' + describir(v)" />

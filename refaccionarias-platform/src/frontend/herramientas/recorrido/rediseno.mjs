@@ -258,6 +258,45 @@ export const CONTROLES = {
 /** Selectores que no son de estado aunque se parezcan (dirección del traspaso, a quién se le pidió). */
 const NO_ES_ESTADO = /^Tipo$/;
 
+/**
+ * Pedido de Will (2026-12-23): todo filtro debe poder volver a «Todos». Estos combos y opciones no son filtros sino lo
+ * que la pantalla consulta (un cliente, un producto, una lista que ver), así que no llevan «Todos». La clave es
+ * `ruta|etiqueta`.
+ */
+const NO_SON_FILTRO = new Set([
+  'apertura|Almacén de la existencia inicial',
+  'solicitudes-red|Tipo',
+  'existencia-red|Producto',
+  'comparacion|Requisición',
+  'comparacion|Comparar',
+  'vehiculos|Marca',
+  'buscar|Lista de precios',
+  'vinculos|Producto',
+  'clasificaciones|Clasificación',
+  'clasificaciones|Qué administrar',
+  'precios-sucursal|Vista',
+  'clientes|Cliente',
+  'estado-cuenta|Cliente',
+  'estado-cuenta-proveedor|Proveedor',
+  'consumos|Cliente',
+]);
+
+/**
+ * Filtros a los que no se les puede dar «Todos» solo en la pantalla: el servidor, sin estado, devuelve uno solo (por
+ * ejemplo las activas) y no tiene cómo pedir todos. Hace falta un cambio en el servidor; mientras, se dejan anotados.
+ */
+const TODOS_PIDE_SERVIDOR = new Set([
+  'reservas|Estado de la reserva',
+  'negativos|Estado del negativo',
+  'aplicaciones|Estado de la aplicación',
+  'referencias-cruzadas|Estado de la referencia',
+  'unidades|Estado de la unidad',
+  'tareas|Estado de las tareas',
+  'equipo|Estado de las tareas',
+  'cotizaciones|Vista de documentos',
+]);
+const TODOS_SEG = /^(Tod[oa]s\b|Cualquier)/;
+
 export async function preparar(c, s) {
   // Una persona con todos los permisos de los módulos recorridos: ve cada pantalla y cada filtro.
   const catalogo = await c.exigir([200], 'GET', '/core/permisos', { token: s.admin });
@@ -365,6 +404,15 @@ export async function comprobar({ v }) {
         if (vista !== 'escritorio') continue;
         for (const sel of x.selectores ?? []) {
           const st = `${d} (combo «${sel.etiqueta}»)`;
+          const clave = `${ruta}|${sel.etiqueta}`;
+          if (!NO_SON_FILTRO.has(clave) && !TODOS_PIDE_SERVIDOR.has(clave))
+            igual(`${st}: puede volver a «Todos» (filtro)`, sel.todos, true);
+          if (sel.conTodos && sel.conTodos.filas !== undefined && sel.inicial >= 0)
+            igual(
+              `${st}: «Todos» quita el filtro y vuelve la lista completa`,
+              sel.conTodos.filas,
+              sel.inicial,
+            );
           if (/^Estado/.test(sel.etiqueta) && !NO_ES_ESTADO.test(sel.etiqueta))
             igual(`${st}: puede volver a «Todos»`, sel.todos, true);
           if (sel.total >= 2 && sel.conOtra !== undefined) {
@@ -380,6 +428,17 @@ export async function comprobar({ v }) {
         }
         for (const g of x.segmentados ?? []) {
           const st = `${d} (opciones «${g.etiqueta}»)`;
+          const clave = `${ruta}|${g.etiqueta}`;
+          const todas = (x.controles ?? [])
+            .find((c) => c.startsWith(`segmentado:${g.etiqueta} [`))
+            ?.replace(/^.*\[|\]$/g, '')
+            .split('|');
+          if (todas && !NO_SON_FILTRO.has(clave) && !TODOS_PIDE_SERVIDOR.has(clave))
+            comprueba(
+              `${st}: tiene una opción para ver todo (filtro)`,
+              todas.some((t) => TODOS_SEG.test(t)),
+              todas.join(' | '),
+            );
           for (const o of g.opciones)
             igual(`${st}: «${o.opcion}» se puede elegir`, o.marcada, true);
           igual(`${st}: al volver a la primera la lista queda como estaba`, g.final, g.inicial);

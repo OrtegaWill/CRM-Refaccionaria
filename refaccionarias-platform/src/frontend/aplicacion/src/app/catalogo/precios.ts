@@ -110,7 +110,11 @@ const TONO = {
             [valor]="listaPrecioId()"
             (valorChange)="cambiarLista($event)"
           />
-          <app-selector-concepto [valor]="conceptoId()" (valorChange)="cambiarConcepto($event)" />
+          <app-selector-concepto
+            todos="Todos los conceptos"
+            [valor]="conceptoId()"
+            (valorChange)="cambiarConcepto($event)"
+          />
         </div>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
@@ -202,8 +206,12 @@ export class Precios {
   );
 
   private readonly listas = signal<readonly ListaDePrecios[]>([]);
-  protected readonly opcionesListas = computed<OpcionSelector[]>(() =>
-    this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+  protected readonly opcionesListas = computed<OpcionSelector<string | null>[]>(() =>
+    // Diseño 2026-12 (pedido de Will): «Todas las listas» quita el filtro, como al entrar.
+    [
+      { valor: null, etiqueta: 'Todas las listas' },
+      ...this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+    ],
   );
   protected readonly listaPrecioId = signal<string | null>(null);
   protected readonly conceptoId = signal<string | null>(null);

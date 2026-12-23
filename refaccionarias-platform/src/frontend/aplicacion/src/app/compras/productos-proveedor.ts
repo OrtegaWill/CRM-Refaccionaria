@@ -74,7 +74,11 @@ const ESTADOS: OpcionSelector[] = [
           />
         }
         @if (puedeElegirConcepto()) {
-          <app-selector-concepto etiqueta="Producto" [(valor)]="conceptoId" />
+          <app-selector-concepto
+            etiqueta="Producto"
+            todos="Todos los productos"
+            [(valor)]="conceptoId"
+          />
         }
         <ui-campo etiqueta="Buscar por código o nombre" [(valor)]="texto" />
         <ui-selector etiqueta="Estado" [opciones]="estados" [(valor)]="estado" />
