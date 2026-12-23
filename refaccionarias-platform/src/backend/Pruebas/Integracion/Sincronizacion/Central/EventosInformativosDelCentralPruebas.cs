@@ -124,4 +124,19 @@ public sealed class EventosInformativosDelCentralPruebas(MySqlDesechable mysql) 
         _ = await c.AplicarAsync(S1);
         Assert.Equal("syn.revision.no_descartable", (await c.ResolverAsync(await IdDeRevisionAsync(c, 1), "descartar", Nota)).Error!.Codigo);
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT811_6_un_tipo_en_mayusculas_no_se_trata_como_informativo()
+    {
+        var (c, _, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var _c = c;
+        using var _s = servidor;
+        await EnviarAsync(c, token, S1, 1, [Ev("AUT.APLICACION.REGISTRADA", 1)]);
+        _ = await c.AplicarAsync(S1);
+
+        var r = await c.ResolverAsync(await IdDeRevisionAsync(c, 1), "descartar", Nota);
+
+        Assert.Equal("syn.revision.no_descartable", r.Error!.Codigo);
+        Assert.Equal("enRevision", await EstadoDeEventoAsync(c, S1, 1));
+    }
 }
