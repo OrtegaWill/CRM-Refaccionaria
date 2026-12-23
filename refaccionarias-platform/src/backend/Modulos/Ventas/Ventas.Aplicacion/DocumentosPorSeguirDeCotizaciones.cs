@@ -79,6 +79,12 @@ public sealed class DocumentosPorSeguirDeCotizaciones(ComandosSql sql) : IDocume
                 p.Add(("@limite", Dia(filtro.Hoy.AddDays(filtro.DiasPorVencer))));
                 orden = "vigente_hasta, id";
                 break;
+            case VistaDeSeguimiento.Todos:
+                // Abiertos y vencidos juntos: las vigentes y las que vencieron en los últimos días (como «vencidos»).
+                donde += " AND ((estado = 'abierta' AND vigente_hasta >= @desdeV) OR (estado = 'vencida' AND vigente_hasta >= @desdeV AND vigente_hasta < @hoy))";
+                p.Add(("@desdeV", Dia(filtro.Hoy.AddDays(-filtro.DiasVencidos))));
+                orden = "vigente_hasta, id";
+                break;
             default:
                 donde += " AND estado = 'abierta' AND vigente_hasta >= @hoy";
                 orden = "vigente_hasta, id";

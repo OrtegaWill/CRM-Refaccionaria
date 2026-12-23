@@ -85,6 +85,7 @@ public sealed class UnidadesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         var baja = await e.ReemplazarAsync($"/api/v1/ter/unidades/{unidad}", admin, new { estado = "baja", lecturaUso = 1500m, version = 1 });
         var activas = await e.ObtenerAsync("/api/v1/ter/unidades", admin);
         var enBaja = await e.ObtenerAsync("/api/v1/ter/unidades?estado=baja", admin);
+        var todas = await e.ObtenerAsync("/api/v1/ter/unidades?estado=todos", admin);
         var cambiaEnBaja = await e.PublicarAsync($"/api/v1/ter/unidades/{unidad}/cambiar-propietario", admin, new { nuevoPropietarioId = await e.TerceroOkAsync(admin, "Carla"), version = 2 });
         var reactiva = await e.ReemplazarAsync($"/api/v1/ter/unidades/{unidad}", admin, new { estado = "activa", version = 2 });
         var vieja = await e.ReemplazarAsync($"/api/v1/ter/unidades/{unidad}", admin, new { descripcion = "x", version = 1 });
@@ -96,6 +97,8 @@ public sealed class UnidadesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal(HttpStatusCode.OK, baja.Estado);
         Assert.Equal(0, activas.Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(1, enBaja.Cuerpo.GetProperty("total").GetInt32());
+        // Diseño 2026-12: «todos» quita el filtro de estado.
+        Assert.Equal(1, todas.Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal("ter.unidad.en_baja", cambiaEnBaja.Codigo);
         Assert.Equal("activa", reactiva.Propiedad("estado"));
         Assert.Equal("core.version_obsoleta", vieja.Codigo);
