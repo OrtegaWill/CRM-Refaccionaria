@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T15:47Z · estado: TRABAJANDO · hito: R-002 aplicada (agente en IT-804); empieza IT-825, Q-003
+Latido: 2026-12-23T15:51Z · estado: TRABAJANDO · hito: espero R-003 (IT-825); agentes en IT-804 (casos adoptar/unir) e IT-825 (pruebas)
 
 ## Dudas abiertas
 - Q-003 (IT-825): el código `syn.enlace.no_activo` no termina en sufijo de conflicto, así que `RespuestasApi.ErrorDeRegla` lo daría como 422; el 409 de `syn.enlace.suspendido` se fuerza en `Sincronizacion.Api/AlcanceDePcsDelPortal.cs` (`Error`), que NO está en la reserva de IT-825. Recomiendo ampliar la reserva con ese archivo (una condición más: `|| error.Codigo == CodigoEnlaceNoActivo`). Aviso además: el punto (2) de la ficha (alta de PC) ya distingue hoy la llave foránea (`previa.Count == 1 ? AltaRepetida : NoExiste`, prueba IT762_4); solo agregaré el caso por el portal y la mutación M3. Mientras tanto avanzo con el resto.
