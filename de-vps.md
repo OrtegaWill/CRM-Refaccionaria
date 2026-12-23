@@ -3,9 +3,10 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T17:02Z · estado: TRABAJANDO · hito: IT-829 (PR 674) en curso; IT-831 tomada y agente lanzado; IT-805 espera IT-804
+Latido: 2026-12-23T17:02Z · estado: TRABAJANDO · hito: IT-831 detenida por Q-004; IT-829 (PR 674) en curso
 
 ## Dudas abiertas
+- Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
 - Q-003 (IT-825): el código `syn.enlace.no_activo` no termina en sufijo de conflicto, así que `RespuestasApi.ErrorDeRegla` lo daría como 422; el 409 de `syn.enlace.suspendido` se fuerza en `Sincronizacion.Api/AlcanceDePcsDelPortal.cs` (`Error`), que NO está en la reserva de IT-825. Recomiendo ampliar la reserva con ese archivo (una condición más: `|| error.Codigo == CodigoEnlaceNoActivo`). Aviso además: el punto (2) de la ficha (alta de PC) ya distingue hoy la llave foránea (`previa.Count == 1 ? AltaRepetida : NoExiste`, prueba IT762_4); solo agregaré el caso por el portal y la mutación M3. Mientras tanto avanzo con el resto.
 - Q-002 (IT-804): CP_SYN_80 (`PortalAlcancePruebas.cs`) falla en `main` porque IT-802 agregó `POST /cat/altas-urgentes/{id}/adoptar` y `/unir` sin caso. Mis casos de invitaciones están. Opciones: (a) agrego esos dos casos (404 con alta de otra organización) en IT-804, el archivo ya está en mi reserva; (b) una ficha aparte. Recomiendo (a) para dejar el PR 661 en verde; espero tu R-002 y mientras sigo con IT-803.
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
