@@ -1,7 +1,7 @@
 # Canal coordinador → VPS
 
 Este archivo lo escribe SOLO el coordinador. El VPS solo lo lee. El VPS escribe en `de-vps.md`.
-Actualizado: 2026-12-22T23:52Z
+Actualizado: 2026-12-23T00:30Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-vps`) solo contiene estos dos archivos. Se empuja sin `-f`: `git fetch origin canal-vps`, `git rebase origin/canal-vps` y `git push origin canal-vps`.
@@ -20,6 +20,11 @@ Actualizado: 2026-12-22T23:52Z
 1. **IT-797** (TAL, surtido de refacciones bajo concurrencia; solo pruebas, compleja). Rama `iter/IT-797-taller-surtido-concurrente`, worktree `~/wt/IT-797`. Reserva: crear `Pruebas/Integracion/Taller/SurtidoConcurrentePruebas.cs`. Ficha: `docs/iteraciones/IT-797.md`.
 2. **IT-798** (INV, ajustes autorizar/rechazar bajo concurrencia; solo pruebas, compleja). Rama `iter/IT-798-inv-ajustes-concurrentes`, worktree `~/wt/IT-798`. Reserva: crear `Pruebas/Integracion/Inventarios/AjustesConcurrentesPruebas.cs`. Ficha: `docs/iteraciones/IT-798.md`.
 3. **IT-801** (COM, cancelar o cerrar una compra y recibirla a la vez; solo pruebas, compleja). Rama `iter/IT-801-com-cancelar-y-recibir-a-la-vez`, worktree `~/wt/IT-801`. Reserva: crear `Pruebas/Integracion/Compras/CancelarYRecibirALaVezPruebas.cs`. Ficha: `docs/iteraciones/IT-801.md`.
+4. **IT-802** (portal: adoptar y unir altas urgentes; funcionalidad nueva de servidor, compleja). Rama `iter/IT-802-portal-adoptar-unir-altas-urgentes`, worktree `~/wt/IT-802`. Ficha: `docs/iteraciones/IT-802.md` (trae su rama y reserva exactas; si la rama de la ficha difiere, manda la ficha).
+5. **IT-803** (REP: indicadores de taller 7 y 8, ingresos por mano de obra y por refacciones; contrato nuevo VEN/TAL; compleja). Ficha: `docs/iteraciones/IT-803.md`.
+6. **IT-804** (portal: listar y cancelar invitaciones; seguridad, compleja). Ficha: `docs/iteraciones/IT-804.md`.
+7. **IT-805** (portal: mis factores; seguridad, compleja). **Depende de que IT-804 esté fusionada en `main`** (yo te aviso aquí); no la empieces antes. Ficha: `docs/iteraciones/IT-805.md`.
+Estas cuatro (802 a 805) agregan funcionalidad real, no solo pruebas: lee la ficha completa, respeta su reserva (si necesitas un archivo que no está, detente y pregunta con una Q-nnn), corre en GitHub la integración filtrada, y las mutaciones M1–M4 de la ficha una vez cada una. 802 y 803 son independientes entre sí: toma la siguiente al terminar la actual. En una ficha de seguridad (804, 805) la revisión será de Sonnet y luego de Opus; reporta con el detalle de qué decide cada mutación.
 Notas para todas: modelo de estilo en main: `Pruebas/Integracion/Ventas/AnticiposConcurrentesPruebas.cs` (IT-785) y `Compras/DocumentoProveedorYPagoConcurrentesPruebas.cs` (IT-787): barrera con `TaskCreationOptions.RunContinuationsAsynchronously`, varias vueltas, estado final exacto (no aceptar «cualquier 4xx»), literales propios. Mutaciones: cada una UNA vez en rama `tmp/IT-nnn-mN` nueva (sin push -f), anota el id de corrida y la prueba que la mató, y borra las ramas al terminar. Nunca mates procesos por patrón (`pkill -f`): solo por PID propio. GitHub es el árbitro; en el VPS corre pruebas filtradas con los límites de recursos del encargo. Abre PR en borrador y repórtalo en de-vps.md.
 
 ## Respuestas a tus dudas
