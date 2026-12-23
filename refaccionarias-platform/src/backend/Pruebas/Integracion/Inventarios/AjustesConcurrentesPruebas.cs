@@ -16,10 +16,13 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
 {
     private const int Vueltas = 3;
 
-    /// <summary>IT-813: víctima de un bloqueo mutuo de MySQL tras agotar los reintentos; no deja efecto alguno y el estado final es el mismo que si la otra hubiera ganado sola.</summary>
-    private const string Reintentable = "core.operacion.reintentable";
+    /// <summary>
+    /// IT-813: víctima de un bloqueo mutuo de MySQL tras agotar los reintentos; no deja efecto alguno y el estado final es el mismo que si la otra hubiera ganado sola. Sin clave de
+    /// idempotencia, INV es dueño de la transacción y traduce el agotamiento a <c>inv.operacion.reintentable</c>; dentro del filtro de idempotencia responde el del anfitrión.
+    /// </summary>
+    private static bool EsReintentable(RespuestaHttp q) => q.Estado == HttpStatusCode.Conflict && q.Codigo is "inv.operacion.reintentable" or "core.operacion.reintentable";
 
-    private static bool Pierde(RespuestaHttp q, HttpStatusCode estado, string codigo) => (q.Estado, q.Codigo) == (estado, codigo) || (q.Estado, q.Codigo) == (HttpStatusCode.Conflict, Reintentable);
+    private static bool Pierde(RespuestaHttp q, HttpStatusCode estado, string codigo) => (q.Estado, q.Codigo) == (estado, codigo) || EsReintentable(q);
 
     private sealed record Marco(EscenarioDeSesion E, string Admin, string Solicita, string C, string D, string Almacen, string Unidad, string P, string Motivo);
 
@@ -136,7 +139,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
             // Con la versión vigente, el ajuste ya resuelto no admite la otra acción: no se autoriza lo rechazado ni se rechaza lo autorizado.
             var vigente = await VersionAsync(m, ajuste);
             var otraVez = await JuntasAsync(() => AutorizarAsync(m, ajuste, m.C, vigente), () => RechazarAsync(m, ajuste, m.D, vigente));
-            Assert.All(otraVez, q => Assert.True(q.Codigo is "inv.ajuste.transicion_invalida" or Reintentable, q.Texto));
+            Assert.All(otraVez, q => Assert.True(q.Codigo == "inv.ajuste.transicion_invalida" || EsReintentable(q), q.Texto));
             Assert.Equal(saldo, await e.ExistenciaAsync(m.P, m.Almacen));
             Assert.Equal(movimientos, await e.ContarAsync("inv_movimiento"));
         }
@@ -214,7 +217,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
 
             // Cada petición recibe el ajuste (201) o, si la otra va en curso, un 409 de «ya registrado»; nunca un segundo ajuste ni un error de servidor.
             Assert.All(r, q => Assert.True(q.Estado is HttpStatusCode.Created or HttpStatusCode.Conflict, q.Texto));
-            Assert.All(r.Where(q => q.Estado == HttpStatusCode.Conflict), q => Assert.Contains(q.Codigo, new[] { "inv.ajuste.ya_registrado", Reintentable }));
+            Assert.All(r.Where(q => q.Estado == HttpStatusCode.Conflict), q => Assert.True(q.Codigo == "inv.ajuste.ya_registrado" || EsReintentable(q), q.Texto));
             var creadas = r.Where(q => q.Estado == HttpStatusCode.Created).ToArray();
             Assert.NotEmpty(creadas);
             Assert.All(creadas, q => Assert.Equal(ajusteId, q.Propiedad("id")));
@@ -248,9 +251,9 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
             // El tercero autoriza (la autoautorización fallida del solicitante se revierte entera) salvo que sea la víctima de un bloqueo mutuo (IT-813, 409 reintentable): entonces
             // no se aplica nada y el ajuste sigue solicitado. El solicitante nunca autoriza.
             var autorizo = ajena.Estado == HttpStatusCode.OK;
-            Assert.True(autorizo || (ajena.Estado, ajena.Codigo) == (HttpStatusCode.Conflict, Reintentable), ajena.Texto);
+            Assert.True(autorizo || EsReintentable(ajena), ajena.Texto);
             Assert.NotEqual(HttpStatusCode.OK, propia.Estado);
-            Assert.Contains(propia.Codigo, new[] { "inv.ajuste.autoautorizacion_no_permitida", "core.version_obsoleta", Reintentable });
+            Assert.True(propia.Codigo is "inv.ajuste.autoautorizacion_no_permitida" or "core.version_obsoleta" || EsReintentable(propia), propia.Texto);
             if (autorizo)
             {
                 autorizados++;
