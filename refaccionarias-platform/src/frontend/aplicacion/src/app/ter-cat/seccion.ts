@@ -57,10 +57,15 @@ import type { DatosDeSubseccion } from './rutas';
                   Más opciones
                 </button>
                 @if (masAbierto()) {
-                  <ul class="menu-mas" data-menu-mas (keydown.escape)="masAbierto.set(false)">
+                  <ul class="menu-mas" data-menu-mas>
                     @for (s of otras(); track s.ruta) {
                       <li>
-                        <a [routerLink]="s.ruta" (click)="masAbierto.set(false)">{{ s.titulo }}</a>
+                        <a
+                          [routerLink]="s.ruta"
+                          (click)="masAbierto.set(false)"
+                          (keydown.escape)="masAbierto.set(false)"
+                          >{{ s.titulo }}</a
+                        >
                       </li>
                     }
                   </ul>
