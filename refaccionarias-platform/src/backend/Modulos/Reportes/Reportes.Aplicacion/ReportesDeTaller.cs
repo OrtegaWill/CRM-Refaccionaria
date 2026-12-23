@@ -32,3 +32,35 @@ public sealed class ReporteDeReingresosPorGarantia(IConsultasTaller? taller) : I
         return Resultado.Correcto(new ResultadoDeEjecucion(Definicion.ColumnasDe(null), contexto.Pagina.Saltar == 0 ? [fila] : [], new Dictionary<string, object?>(fila), 1, []));
     }
 }
+
+/// <summary>
+/// <c>taller-7</c> y <c>taller-8</c> (IT-803): ingresos por mano de obra y por refacciones de los documentos nacidos de órdenes, con la venta neta del reporte de ventas. TAL calcula por
+/// <see cref="IConsultasTaller"/>; sin <c>tal.importe.consultar</c> solo viajan los documentos. Sin TAL (contrato nulo), 403.
+/// </summary>
+public sealed class ReporteDeIngresosDelTaller(IConsultasTaller? taller, bool manoDeObra) : IEjecutorDeReporte
+{
+    public DefinicionDeReporte Definicion => manoDeObra ? ReportesDeTallerDefinidos.IngresosManoDeObra : ReportesDeTallerDefinidos.IngresosRefacciones;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
+    public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        if (taller is null)
+        {
+            return Resultado.Fallo<ResultadoDeEjecucion>(ErroresReportes.ModuloDeshabilitado());
+        }
+
+        var r = await taller.IngresosAsync(contexto.Alcance, contexto.Periodo!, cancelacion);
+        var conImporte = contexto.TienePermiso(PermisosDeTaller.ImporteConsultar);
+        var fila = new Dictionary<string, object?>();
+        if (conImporte)
+        {
+            fila["importe"] = manoDeObra ? r.ManoDeObra : r.Refacciones;
+        }
+
+        fila["documentos"] = manoDeObra ? r.DocumentosManoDeObra : r.DocumentosRefacciones;
+        var columnas = Definicion.ColumnasDe(null).Where(c => conImporte || c.Clave != "importe").ToList();
+        return Resultado.Correcto(new ResultadoDeEjecucion(columnas, contexto.Pagina.Saltar == 0 ? [fila] : [], new Dictionary<string, object?>(fila), 1, []));
+    }
+}
