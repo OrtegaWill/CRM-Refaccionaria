@@ -4,18 +4,18 @@ import type { Tarea } from '@nucleo/crm';
 import { SuperposicionServicio } from '@ui';
 import { MisPendientes } from '../crm/mis-pendientes';
 import { PanelDeTarea } from '../crm/panel-tarea';
-import { PantallaPendiente } from '../pantalla-pendiente/pantalla-pendiente';
+import { TableroDeInicio } from './tablero-de-inicio';
 import { PendientesCrmServicio } from '@nucleo/crm';
 
 /**
- * Inicio con la bandera `crm` (IT-061): lo de siempre y, debajo, «Mis pendientes». Sin permiso de CRM el panel no se
+ * Inicio con la bandera `crm` (IT-061): el tablero de inicio (diseño 2026-12) y, debajo, «Mis pendientes». Sin permiso de CRM el panel no se
  * pinta. Abrir una tarea abre su panel; al cerrarlo se vuelve a pedir lo que el servidor dice.
  */
 @Component({
   selector: 'app-inicio',
-  imports: [PantallaPendiente, MisPendientes],
+  imports: [TableroDeInicio, MisPendientes],
   template: `
-    <app-pantalla-pendiente />
+    <app-tablero-de-inicio />
     <app-mis-pendientes (abrirTarea)="abrir($event)" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

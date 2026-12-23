@@ -131,7 +131,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.keyboard.press('Tab');
     await p.keyboard.type(s.cajeroTeclado.contrasena);
     await p.keyboard.press('Enter');
-    await p.getByText('Elige una sección del menú').waitFor();
+    await p.locator('app-tablero-de-inicio h1').waitFor(); // Inicio del diseño 2026-12
   });
 
   await paso('B. Ir a «Venta» con Tab y Enter', async () => {
