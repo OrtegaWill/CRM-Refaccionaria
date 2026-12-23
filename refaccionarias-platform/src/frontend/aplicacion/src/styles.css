@@ -129,3 +129,34 @@ app-venta-mostrador .linea ui-campo.cantidad input {
   height: var(--control-sm);
   text-align: right;
 }
+
+/* Diseño 2026-12: la tecla dentro del botón primario se lee sobre el naranja (el prototipo la pinta translúcida). */
+body button[data-variante='primario'] kbd {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+/*
+ * Venta (diseño 2026-12): en el control de cantidad con «−» y «+» la etiqueta de la cantidad no se ve, pero el lector la sigue
+ * diciendo. Va aquí porque la etiqueta vive dentro de ui-campo.
+ */
+body .paso-cantidad ui-campo .etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* El campo de la cantidad va pegado a «−» y «+»: sin marco propio y centrado. */
+body .paso-cantidad ui-campo input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--control-md);
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+}

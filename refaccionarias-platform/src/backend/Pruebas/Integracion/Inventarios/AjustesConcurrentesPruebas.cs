@@ -16,6 +16,14 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
 {
     private const int Vueltas = 3;
 
+    /// <summary>
+    /// IT-813: víctima de un bloqueo mutuo de MySQL tras agotar los reintentos; no deja efecto alguno y el estado final es el mismo que si la otra hubiera ganado sola. Sin clave de
+    /// idempotencia, INV es dueño de la transacción y traduce el agotamiento a <c>inv.operacion.reintentable</c>; dentro del filtro de idempotencia responde el del anfitrión.
+    /// </summary>
+    private static bool EsReintentable(RespuestaHttp q) => q.Estado == HttpStatusCode.Conflict && q.Codigo is "inv.operacion.reintentable" or "core.operacion.reintentable";
+
+    private static bool Pierde(RespuestaHttp q, HttpStatusCode estado, string codigo) => (q.Estado, q.Codigo) == (estado, codigo) || EsReintentable(q);
+
     private sealed record Marco(EscenarioDeSesion E, string Admin, string Solicita, string C, string D, string Almacen, string Unidad, string P, string Motivo);
 
     private async Task<Marco> PrepararAsync(decimal existencia = 40m)
@@ -86,7 +94,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
             var r = await JuntasAsync(() => AutorizarAsync(m, ajuste, m.C, 1), () => AutorizarAsync(m, ajuste, m.D, 1));
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.OK));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.OK);
-            Assert.Equal((HttpStatusCode.Conflict, "core.version_obsoleta"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.Conflict, "core.version_obsoleta"), perdedora.Texto);
 
             movimientos++;
             Assert.Equal("autorizado", await EstadoAsync(m, ajuste));
@@ -111,7 +119,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
             var (autorizar, rechazar) = (r[0], r[1]);
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.OK));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.OK);
-            Assert.Equal((HttpStatusCode.Conflict, "core.version_obsoleta"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.Conflict, "core.version_obsoleta"), perdedora.Texto);
 
             if (autorizar.Estado == HttpStatusCode.OK)
             {
@@ -131,7 +139,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
             // Con la versión vigente, el ajuste ya resuelto no admite la otra acción: no se autoriza lo rechazado ni se rechaza lo autorizado.
             var vigente = await VersionAsync(m, ajuste);
             var otraVez = await JuntasAsync(() => AutorizarAsync(m, ajuste, m.C, vigente), () => RechazarAsync(m, ajuste, m.D, vigente));
-            Assert.All(otraVez, q => Assert.Equal("inv.ajuste.transicion_invalida", q.Codigo));
+            Assert.All(otraVez, q => Assert.True(q.Codigo == "inv.ajuste.transicion_invalida" || EsReintentable(q), q.Texto));
             Assert.Equal(saldo, await e.ExistenciaAsync(m.P, m.Almacen));
             Assert.Equal(movimientos, await e.ContarAsync("inv_movimiento"));
         }
@@ -153,7 +161,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
             var r = await JuntasAsync(() => RechazarAsync(m, ajuste, m.C, 1), () => RechazarAsync(m, ajuste, m.D, 1));
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.OK));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.OK);
-            Assert.Equal((HttpStatusCode.Conflict, "core.version_obsoleta"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.Conflict, "core.version_obsoleta"), perdedora.Texto);
             Assert.Equal("rechazado", await EstadoAsync(m, ajuste));
             Assert.Equal(v + 1, await e.ContarAsync("core_bitacora", "entidad = 'inv_ajuste' AND accion = 'rechazar'"));
             Assert.Equal(v + 1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'inv.ajuste.rechazado'"));
@@ -185,7 +193,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
             var r = await JuntasAsync(() => AutorizarAsync(m, uno, m.C, 1), () => AutorizarAsync(m, otro, m.D, 1));
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.OK));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.OK);
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-INV-006"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.UnprocessableEntity, "BR-INV-006"), perdedora.Texto);
             Assert.Equal(0m, await e.ExistenciaAsync(pieza, m.Almacen));
             Assert.Equal(movimientos + 1, await e.ContarAsync("inv_movimiento"));
             Assert.Equal(1, await e.ContarAsync("inv_ajuste", $"estado = 'autorizado' AND id IN (UUID_TO_BIN('{uno}'), UUID_TO_BIN('{otro}'))"));
@@ -209,7 +217,7 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
 
             // Cada petición recibe el ajuste (201) o, si la otra va en curso, un 409 de «ya registrado»; nunca un segundo ajuste ni un error de servidor.
             Assert.All(r, q => Assert.True(q.Estado is HttpStatusCode.Created or HttpStatusCode.Conflict, q.Texto));
-            Assert.All(r.Where(q => q.Estado == HttpStatusCode.Conflict), q => Assert.Equal("inv.ajuste.ya_registrado", q.Codigo));
+            Assert.All(r.Where(q => q.Estado == HttpStatusCode.Conflict), q => Assert.True(q.Codigo == "inv.ajuste.ya_registrado" || EsReintentable(q), q.Texto));
             var creadas = r.Where(q => q.Estado == HttpStatusCode.Created).ToArray();
             Assert.NotEmpty(creadas);
             Assert.All(creadas, q => Assert.Equal(ajusteId, q.Propiedad("id")));
@@ -233,20 +241,28 @@ public sealed class AjustesConcurrentesPruebas(MySqlDesechable mysql) : PruebaDe
         var m = await PrepararAsync();
         using var e = m.E;
         var movimientos = await e.ContarAsync("inv_movimiento");
+        var autorizados = 0;
         for (var v = 0; v < Vueltas; v++)
         {
             var ajuste = await AjusteAsync(m);
             var r = await JuntasAsync(() => AutorizarAsync(m, ajuste, m.Solicita, 1), () => AutorizarAsync(m, ajuste, m.C, 1));
             var (propia, ajena) = (r[0], r[1]);
 
-            // El tercero siempre autoriza (la autoautorización fallida del solicitante se revierte entera); el solicitante nunca.
-            Assert.True(ajena.Estado == HttpStatusCode.OK, ajena.Texto);
+            // El tercero autoriza (la autoautorización fallida del solicitante se revierte entera) salvo que sea la víctima de un bloqueo mutuo (IT-813, 409 reintentable): entonces
+            // no se aplica nada y el ajuste sigue solicitado. El solicitante nunca autoriza.
+            var autorizo = ajena.Estado == HttpStatusCode.OK;
+            Assert.True(autorizo || EsReintentable(ajena), ajena.Texto);
             Assert.NotEqual(HttpStatusCode.OK, propia.Estado);
-            Assert.Contains(propia.Codigo, new[] { "inv.ajuste.autoautorizacion_no_permitida", "core.version_obsoleta" });
-            movimientos++;
-            Assert.Equal("autorizado", await EstadoAsync(m, ajuste));
+            Assert.True(propia.Codigo is "inv.ajuste.autoautorizacion_no_permitida" or "core.version_obsoleta" || EsReintentable(propia), propia.Texto);
+            if (autorizo)
+            {
+                autorizados++;
+                movimientos++;
+            }
+
+            Assert.Equal(autorizo ? "autorizado" : "solicitado", await EstadoAsync(m, ajuste));
             Assert.Equal(0, await e.ContarAsync("inv_ajuste", $"id = UUID_TO_BIN('{ajuste}') AND autoautorizada = 1"));
-            Assert.Equal(40m - 5m * (v + 1), await e.ExistenciaAsync(m.P, m.Almacen));
+            Assert.Equal(40m - 5m * autorizados, await e.ExistenciaAsync(m.P, m.Almacen));
             Assert.Equal(movimientos, await e.ContarAsync("inv_movimiento"));
         }
     }

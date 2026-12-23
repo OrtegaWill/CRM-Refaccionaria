@@ -234,9 +234,21 @@ export class PoliticaSucursalFormulario {
     };
   }
 
+  /** Guardia de envío en curso: cubre también la consulta previa, antes de que `operacion` esté en vuelo. */
+  private enCurso = false;
+
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.operacion.enVuelo()) return;
+    if (this.enCurso || this.operacion.enVuelo()) return;
+    this.enCurso = true;
+    try {
+      await this.ejecutar();
+    } finally {
+      this.enCurso = false;
+    }
+  }
+
+  private async ejecutar(): Promise<void> {
     let escritura;
     if (this.envio.porConfirmar()) {
       escritura = () => this.envio.reintentar();

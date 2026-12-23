@@ -61,9 +61,10 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
     restaurar();
   });
 
-  it('bandera apagada: el inicio es la pantalla de siempre, sin «Mis pendientes» y sin peticiones a /crm', async () => {
+  it('bandera apagada: el inicio es el tablero, sin «Mis pendientes» y sin peticiones a /crm', async () => {
     const m = await abrir(false, permisos(REGISTRAR), '/');
-    expect(m.el.textContent).toContain('Elige una sección del menú');
+    // Diseño 2026-12: el inicio es el tablero del prototipo, no la pantalla de «elige una sección».
+    expect(m.el.querySelector('app-tablero-de-inicio')).not.toBeNull();
     expect(m.el.querySelector('app-mis-pendientes')).toBeNull();
     expect(m.pedidas.filter((u) => u.includes('/crm'))).toEqual([]);
   });
@@ -76,7 +77,8 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
 
   it('bandera encendida y con permiso: el inicio trae «Mis pendientes»', async () => {
     const m = await abrir(true, permisos(REGISTRAR), '/');
-    expect(m.el.textContent).toContain('Elige una sección del menú');
+    // Diseño 2026-12: el inicio es el tablero del prototipo, no la pantalla de «elige una sección».
+    expect(m.el.querySelector('app-tablero-de-inicio')).not.toBeNull();
     expect(m.el.querySelector('app-mis-pendientes')).not.toBeNull();
     expect(m.pedidas.some((u) => u.endsWith('/crm/pendientes'))).toBe(true);
   });

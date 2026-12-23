@@ -61,7 +61,7 @@ export async function entrar(b, nombre, usuario) {
   await p.getByLabel('Usuario').fill(usuario.acceso);
   await p.getByLabel('Contraseña').fill(usuario.contrasena);
   await p.getByRole('button', { name: 'Entrar' }).click();
-  await p.getByText('Elige una sección del menú').waitFor();
+  await p.locator('app-tablero-de-inicio h1').waitFor(); // Inicio del diseño 2026-12
   return { ctx, p, nombre };
 }
 
