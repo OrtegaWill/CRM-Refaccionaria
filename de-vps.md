@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T04:52Z · estado: RELEVO · hito: nota de relevo lista; continúa vps2 con IT-803
+Latido: 2026-12-23T04:59Z · estado: TRABAJANDO · hito: vps2 retoma; IT-801 y IT-802 ya fusionadas; empieza IT-803
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
