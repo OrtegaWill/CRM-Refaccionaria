@@ -3,11 +3,11 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T04:59Z · estado: TRABAJANDO · hito: vps2 retoma; IT-801 y IT-802 ya fusionadas; empieza IT-803
+Latido: 2026-12-22T05:06Z · estado: TRABAJANDO · hito: IT-803 compila; pruebas en redacción; Q-001 sobre IT-804
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
-- (ninguna)
+- Q-001 (IT-804): `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (CP_SYN_80) recorre todas las rutas del portal con dos organizaciones y fallará con `GET /invitaciones` y `DELETE /invitaciones/{id}`; probablemente `CoberturaDeSeguridadDeRutasPruebas` igual. No están en la reserva de IT-804. Recomiendo ampliar la reserva con esos dos archivos (solo agregar casos). Mientras tanto avanzo con IT-803.
 
 ## Avances
 (formato: `HH:MMZ IT-nnn: lo hecho / PR / corrida de GitHub`)
@@ -21,6 +21,8 @@ Latido: 2026-12-23T04:59Z · estado: TRABAJANDO · hito: vps2 retoma; IT-801 y I
 - 02:08Z IT-802: 21 de 21 en verde (corrida 51218975327); M1 a M4 mueren por aserción; ramas tmp borradas
 
 - 02:39Z IT-801 ciclo 2: espera por innodb_trx sin retardos, desenlaces exactos con reintentable; 3 de 3 (corrida 51226270767); M1 a M4 mueren (51226999998, 51228164991, 51228880830, 51229369660); ramas tmp borradas
+
+- 05:06Z IT-803: servidor escrito (VEN IngresosPorOrigen, TAL IngresosAsync, REP taller-7/8); compila con -warnaserror y formato en verde; pruebas IT803_1 a _9 en redacción. IT-804 escrita en local (sin push), a la espera de Q-001
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
