@@ -21,6 +21,9 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
 {
     private const int Vueltas = 5;
 
+    /// <summary>IT-813: víctima de un bloqueo mutuo de MySQL tras agotar los reintentos; no deja efecto alguno y el estado final es el mismo que si la otra hubiera ganado sola.</summary>
+    private const string Reintentable = "core.operacion.reintentable";
+
     private sealed record Mundo(MundoDeCorrecciones M, string Usuario, string Autorizador, string MotivoAnticipo, string Producto, string Cliente);
 
     private static async Task<Mundo> CrearAsync(MySqlDesechable mysql, string migraciones, string clave)
@@ -143,7 +146,8 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
             var r = await JuntasAsync(() => AplicarAsync(w, anticipo, x, 400.11m, version, EscenarioVentas.NuevoId()), () => AplicarAsync(w, anticipo, y, 400.11m, version, EscenarioVentas.NuevoId()));
             Assert.Equal(1, r.Count(e => e.Estado == HttpStatusCode.OK));
             var perdedora = r.Single(e => e.Estado != HttpStatusCode.OK);
-            Assert.Contains(((int)perdedora.Estado, perdedora.Codigo), new (int, string?)[] { (409, "core.version_obsoleta"), (422, "ven.anticipo.saldo_insuficiente") });
+            // IT-813: o víctima de un bloqueo mutuo (409 reintentable); el saldo y el conteo de abajo valen igual para los dos desenlaces.
+            Assert.Contains(((int)perdedora.Estado, perdedora.Codigo), new (int, string?)[] { (409, "core.version_obsoleta"), (422, "ven.anticipo.saldo_insuficiente"), (409, Reintentable) });
             Assert.Equal(100.26m, await SaldoAsync(w, anticipo));
             Assert.Equal(1, await w.M.E.ContarAsync("ven_anticipo_aplicacion", $"anticipo_id = UUID_TO_BIN('{anticipo}')"));
         }
@@ -202,7 +206,7 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
                 () => AplicarAsync(w, anticipo, doc, 100.25m, version, aplicacion, Guid.NewGuid().ToString()));
             Assert.Equal(1, r.Count(e => e.Estado == HttpStatusCode.OK));
             var otra = r.Single(e => e.Estado != HttpStatusCode.OK);
-            Assert.Equal((HttpStatusCode.Conflict, "ven.aplicacion.ya_registrada"), (otra.Estado, otra.Codigo));
+            Assert.Contains((otra.Estado, otra.Codigo), new (HttpStatusCode, string?)[] { (HttpStatusCode.Conflict, "ven.aplicacion.ya_registrada"), (HttpStatusCode.Conflict, Reintentable) });
             Assert.Equal(1, await w.M.E.ContarAsync("ven_anticipo_aplicacion", $"id = UUID_TO_BIN('{aplicacion}')"));
             Assert.Equal(1, await w.M.E.ContarAsync("ven_anticipo_aplicacion", $"anticipo_id = UUID_TO_BIN('{anticipo}')"));
             Assert.Equal(400.12m, await SaldoAsync(w, anticipo));
@@ -236,18 +240,21 @@ public sealed class AnticiposConcurrentesPruebas(MySqlDesechable mysql) : Prueba
                 async () => (object)await AplicarEnProcesoAsync(w, anticipo, y, 400.11m));
             var cancelada = (RespuestaHttp)r[0];
             var aplicadaAY = (Resultado<AplicacionDeAnticipo>)r[1];
-            Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
+            // IT-813: la cancelación puede ser la víctima de un bloqueo mutuo (409 reintentable): entonces X sigue aplicado, no queda cancelado y Y no cabe.
+            var canceloX = cancelada.Estado == HttpStatusCode.OK;
+            Assert.True(canceloX || (cancelada.Estado, cancelada.Codigo) == (HttpStatusCode.Conflict, Reintentable), cancelada.Texto);
 
             // Si la aplicación a Y entró antes de que se regresara lo de X, el saldo no alcanzaba: se rechaza con el error de saldo, nunca queda a medias.
             Assert.True(aplicadaAY.EsCorrecto || aplicadaAY.Error?.Codigo == "ven.anticipo.saldo_insuficiente", aplicadaAY.Error?.Codigo);
+            Assert.True(canceloX || !aplicadaAY.EsCorrecto, "Sin cancelar X solo quedan 100.26: Y no puede aplicarse");
             var vigente = await AplicadoVigenteAsync(w, anticipo);
             var saldo = await SaldoAsync(w, anticipo);
-            Assert.Equal(aplicadaAY.EsCorrecto ? 400.11m : 0m, vigente);
+            Assert.Equal(canceloX ? (aplicadaAY.EsCorrecto ? 400.11m : 0m) : 400.11m, vigente);
             Assert.Equal(500.37m - vigente, saldo);
             Assert.True(saldo >= 0m, saldo.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            Assert.Equal(0m, await w.M.E.ConsultarEscalarAsync<decimal>(
+            Assert.Equal(canceloX ? 0m : 400.11m, await w.M.E.ConsultarEscalarAsync<decimal>(
                 $"SELECT COALESCE(SUM(CASE WHEN compensa_a_id IS NULL THEN importe ELSE -importe END), 0) FROM ven_anticipo_aplicacion WHERE documento_id = UUID_TO_BIN('{x}') AND tipo = 'aplicacion'"));
-            Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{x}') AND estado = 'cancelado'"));
+            Assert.Equal(canceloX ? 1 : 0, await w.M.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{x}') AND estado = 'cancelado'"));
         }
 
         await VerificarDatosPruebas.ExigirSanosAsync(w.M.E.Cadena, ["ven"], "pasa  ven.anticipos:", "pasa  ven.saldos:", "pasa  ven.cancelaciones:");

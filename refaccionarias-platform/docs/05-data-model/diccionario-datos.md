@@ -966,7 +966,7 @@ Restricciones: valores: `tipo IN ('fiscal', 'entrega', 'cobranza')`; valores: `a
 | Columna | Tipo | Ob. | Nota |
 |---|---|---|---|
 | `tercero_id` | id | Sí |  |
-| `lista_precio_id` | id | No |  |
+| `lista_precio_id` | id | No | Lista de CAT, sin llave foránea (TER no depende de CAT) |
 | `descuento_porcentaje` | decimal(7,4) | No |  |
 | `descuento_desde` | datetime(3) | No |  |
 | `descuento_hasta` | datetime(3) | No |  |

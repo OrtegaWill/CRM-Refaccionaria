@@ -45,11 +45,12 @@ public sealed class CrmModulo : IModulo
         RegistrarParaElCentral(servicios);
     }
 
-    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-753): el aplicador de los eventos <c>crm.*</c>. En el central lo llama <c>AnfitrionCentral</c>.</summary>
+    /// <summary>Lo que también carga el central (SPEC-SYN-002 §8.3; IT-753): el aplicador de los eventos <c>crm.*</c> y la línea base. En el central lo llama <c>AnfitrionCentral</c>.</summary>
     public static void RegistrarParaElCentral(IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<IAplicadorDeEvento, Plataforma.Crm.Aplicacion.Sincronizacion.AplicadorDeCrm>();
+        servicios.AddScoped<IExportadorDeLineaBase, Plataforma.Crm.Aplicacion.Sincronizacion.ExportadorDeLineaBaseDeCrm>(); // Línea base y conciliación (§8.6 y §8.10; IT-783).
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

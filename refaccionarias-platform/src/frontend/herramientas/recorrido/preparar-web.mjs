@@ -9,7 +9,13 @@ import { rutaDe } from '../rutas.mjs';
 const RAIZ = rutaDe('../..', import.meta.url);
 
 /** Devuelve la carpeta `browser` de la aplicación compilada dentro de `destino`. */
-export function prepararWeb({ destino, tokenTerminal, fis = false, anticipos = false }) {
+export function prepararWeb({
+  destino,
+  tokenTerminal,
+  fis = false,
+  anticipos = false,
+  taller = false,
+}) {
   mkdirSync(destino, { recursive: true });
   for (const f of ['angular.json', 'tsconfig.json', 'package.json'])
     cpSync(join(RAIZ, f), join(destino, f));
@@ -32,6 +38,8 @@ export function prepararWeb({ destino, tokenTerminal, fis = false, anticipos = f
     ...(fis ? [[/\bfis:\s*(false|true)\b/, 'fis: true']] : []),
     // IT-104: `anticipos` se enciende en la copia de su recorrido, como en desarrollo.
     ...(anticipos ? [[/\banticipos:\s*(false|true)\b/, 'anticipos: true']] : []),
+    // IT-771: `taller` se enciende solo en la copia del recorrido de taller.
+    ...(taller ? [[/\btaller:\s*(false|true)\b/, 'taller: true']] : []),
   ];
   for (const [de, a] of cambios) {
     if (!de.test(t)) throw new Error('El entorno cambió y el recorrido no encuentra: ' + de);

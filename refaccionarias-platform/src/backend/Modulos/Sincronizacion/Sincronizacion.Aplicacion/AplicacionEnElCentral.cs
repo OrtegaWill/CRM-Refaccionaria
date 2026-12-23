@@ -32,10 +32,26 @@ public sealed class OpcionesDeAplicacion
     public int OperacionesPorVuelta { get; set; } = 200;
 
     /// <summary>
-    /// Tipos de evento informativos, los únicos que la cola de revisión deja descartar (§8.4; D-419-1). Vacía por omisión: mientras el negocio no dé
-    /// la lista («pendiente de dato»), descartar siempre se rechaza.
+    /// Tipos de evento informativos, los únicos que la cola de revisión deja descartar (§8.4; D-419-1). DEC-299: los trece de <c>aut.*</c> y
+    /// <c>rep.exportacion.*</c> que la sucursal publica y el central no aplica. Son literales a propósito: SYN no importa las constantes de AUT ni REP.
+    /// La configuración <c>TiposInformativos</c> agrega a esta lista.
     /// </summary>
-    public IList<string> TiposInformativos { get; } = [];
+    public IList<string> TiposInformativos { get; } =
+    [
+        "aut.aplicacion.registrada",
+        "aut.aplicacion.actualizada",
+        "aut.aplicacion.revisada",
+        "aut.referencia_cruzada.registrada",
+        "aut.referencia_cruzada.actualizada",
+        "aut.vinculo.registrado",
+        "aut.vinculo.actualizado",
+        "aut.numero_alterno.registrado",
+        "aut.numero_alterno.actualizado",
+        "aut.version.activada",
+        "aut.unidad_vehiculo.actualizado",
+        "rep.exportacion.solicitada",
+        "rep.exportacion.terminada",
+    ];
 
     /// <summary>Si la tarea del central aplica sola. Las pruebas la apagan y llaman las vueltas a mano.</summary>
     public bool AplicacionAutomatica { get; set; } = true;
@@ -372,14 +388,33 @@ public sealed class AplicarPendientes(
     {
         var parametros = new List<(string, object?)> { ("@s", sucursalId), ("@k", clave) };
         parametros.AddRange(estados.Select((e, i) => ("@e" + i.ToString(CultureInfo.InvariantCulture), (object?)e)));
-        return await sql.ListarAsync(
-            $"SELECT {ColumnasDeEvento} FROM syn_bandeja_entrada WHERE sucursal_id = @s AND (operacion_id = @k OR (operacion_id IS NULL AND id = @k)) "
+        // IT-796: el orden se resuelve con una consulta ANGOSTA (id, época, secuencia: ~30 B por fila); ordenar filas con el cuerpo JSON (hasta 1 MiB)
+        // agotaba la memoria de ordenación de MySQL (Out of sort memory) con el valor por omisión. El bloqueo FOR UPDATE queda en esta consulta.
+        var claves = await sql.ListarAsync(
+            "SELECT id, epoca, secuencia FROM syn_bandeja_entrada WHERE sucursal_id = @s AND (operacion_id = @k OR (operacion_id IS NULL AND id = @k)) "
             + "AND estado IN (" + string.Join(", ", estados.Select((_, i) => "@e" + i.ToString(CultureInfo.InvariantCulture))) + ") ORDER BY epoca, secuencia"
             + (bloquear ? " FOR UPDATE" : string.Empty),
-            l => new SobreDeEvento(
-                l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.IsDBNull(6) ? null : l.GetGuid(6),
-                l.IsDBNull(7) ? null : l.GetGuid(7), clave, l.GetInt32(9), l.GetInt64(10), Utc(l.GetDateTime(11)), l.GetString(12)),
-            ct, [.. parametros]);
+            l => l.GetGuid(0), ct, [.. parametros]);
+        var porId = new Dictionary<Guid, SobreDeEvento>(claves.Count);
+        const int Lote = 100;
+        for (var desde = 0; desde < claves.Count; desde += Lote)
+        {
+            var ids = claves.Skip(desde).Take(Lote).ToList();
+            var marcas = ids.Select((_, i) => "@i" + i.ToString(CultureInfo.InvariantCulture)).ToList();
+            var leidos = await sql.ListarAsync(
+                $"SELECT {ColumnasDeEvento} FROM syn_bandeja_entrada WHERE sucursal_id = @s AND id IN ({string.Join(", ", marcas)})",
+                l => new SobreDeEvento(
+                    l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.IsDBNull(6) ? null : l.GetGuid(6),
+                    l.IsDBNull(7) ? null : l.GetGuid(7), clave, l.GetInt32(9), l.GetInt64(10), Utc(l.GetDateTime(11)), l.GetString(12)),
+                ct, [("@s", sucursalId), .. ids.Select((id, i) => (marcas[i], (object?)id))]);
+            foreach (var evento in leidos)
+            {
+                porId[evento.Id] = evento;
+            }
+        }
+
+        // El orden lo da la lista de claves, no el SQL; una fila que desapareció entre las dos lecturas se omite.
+        return [.. claves.Where(porId.ContainsKey).Select(id => porId[id])];
     }
 
     /// <summary>

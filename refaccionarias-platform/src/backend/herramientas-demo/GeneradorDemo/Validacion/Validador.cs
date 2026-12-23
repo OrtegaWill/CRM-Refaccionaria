@@ -118,9 +118,13 @@ public static class Validador
         var documentos = await Filas(
             "SELECT BIN_TO_UUID(d.id), d.folio, d.estado, d.total, d.impuestos, d.importe_pagado, d.a_credito, d.fecha_local, d.creado_en, BIN_TO_UUID(d.empresa_id), BIN_TO_UUID(d.sucursal_id), d.origen_tipo, " +
             "COALESCE((SELECT SUM(a.importe - a.importe_reembolsado) FROM ven_anticipo_aplicacion a WHERE a.documento_id = d.id AND a.tipo = 'aplicacion'), 0), " +
-            "(SELECT o.estado FROM tal_orden o WHERE d.origen_tipo = 'tal.orden' AND o.id = d.origen_id) FROM ven_documento d",
+            "(SELECT o.estado FROM tal_orden o WHERE d.origen_tipo = 'tal.orden' AND o.id = d.origen_id), " +
+            // Saldo a favor vigente: usos de FIN (destino = la aplicación registrada en el documento) que no son reversa y no tienen reversa (IT-763).
+            "COALESCE((SELECT SUM(u.importe) FROM ven_documento_pago_aplicado pa JOIN fin_saldo_favor_aplicacion u ON u.destino_tipo = 'ven.aplicacion_saldo_favor' AND u.destino_id = pa.id " +
+            "WHERE pa.documento_id = d.id AND pa.tipo = 'saldoFavor' AND u.compensa_a_id IS NULL " +
+            "AND NOT EXISTS (SELECT 1 FROM fin_saldo_favor_aplicacion c WHERE c.compensa_a_id = u.id)), 0) FROM ven_documento d",
             l => new DocumentoV(G(l, 0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetBoolean(6), DateOnly.FromDateTime(l.GetDateTime(7)), l.GetDateTime(8), G(l, 9), G(l, 10),
-                l.IsDBNull(11) ? null : l.GetString(11), l.GetDecimal(12), l.IsDBNull(13) ? null : l.GetString(13)));
+                l.IsDBNull(11) ? null : l.GetString(11), l.GetDecimal(12), l.IsDBNull(13) ? null : l.GetString(13), l.GetDecimal(14)));
         var lineas = await Filas(
             "SELECT BIN_TO_UUID(l.id), BIN_TO_UUID(l.documento_id), l.base, COALESCE(i.monto, 0) FROM ven_documento_linea l " +
             "LEFT JOIN (SELECT linea_id, SUM(monto) AS monto FROM ven_documento_linea_impuesto GROUP BY linea_id) i ON i.linea_id = l.id",
@@ -208,8 +212,15 @@ public static class Validador
 
         // IT-588 (RC-17): las tablas de pantallas de Datos/pantallas.json; las de historial, solo con historial declarado.
         var tablasDeModulos = new List<TablaDeModuloV>();
+        // IT-763: el saldo a favor se aplica al documento del cierre técnico del taller, que con menos de 8 días de historial no llega (ReglasDeConsistencia.TablaExigidaConDias).
+        var diasDelHistorial = desde is { } t0 && hasta is { } t1 ? t1.DayNumber - t0.DayNumber + 1 : 0;
         foreach (var (modulo, tabla) in TablasDePantallas(desde is not null && hasta is not null))
         {
+            if (!ReglasDeConsistencia.TablaExigidaConDias(tabla, diasDelHistorial))
+            {
+                continue;
+            }
+
             tablasDeModulos.Add(new TablaDeModuloV(modulo, tabla, (await Filas($"SELECT COUNT(*) FROM `{tabla}`", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
         }
 

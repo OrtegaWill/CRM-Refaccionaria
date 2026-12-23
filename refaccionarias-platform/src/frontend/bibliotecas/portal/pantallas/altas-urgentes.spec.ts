@@ -129,15 +129,20 @@ describe('Portal: altas urgentes (IT-689; SPEC-SYN-003 §6)', () => {
     m.ctl.verify();
   });
 
-  it('mutación 6: no hay botón de adoptar ni unir, ni en la lista ni en el detalle', async () => {
+  it('IT-815: Adoptar y Unir aparecen en el detalle solo con la alta por revisar (M3)', async () => {
     const m = await abrir();
     await m.pulsar('[data-detalle]');
     m.ctl.expectOne(`${LISTA}/a-1`).flush(alta('a-1'));
     await m.listo();
-    const textos = Array.from(m.raiz().querySelectorAll('button')).map((b) =>
-      (b.textContent ?? '').toLowerCase(),
-    );
-    expect(textos.some((t) => /adopt|unir|une/.test(t))).toBe(false);
+    expect(m.q('[data-adoptar]')).not.toBeNull();
+    expect(m.q('[data-unir]')).not.toBeNull();
+    expect(m.q('[data-resolver-lista]')).toBeNull();
+    await m.pulsar('[data-cerrar]');
+    await m.pulsar('[data-detalle]');
+    m.ctl.expectOne(`${LISTA}/a-1`).flush(alta('a-1', { revisionEstado: 'adoptado' }));
+    await m.listo();
+    expect(m.q('[data-adoptar]')).toBeNull();
+    expect(m.q('[data-unir]')).toBeNull();
   });
 
   it('vacío, y consultar de nuevo manda el foco a Actualizar', async () => {
