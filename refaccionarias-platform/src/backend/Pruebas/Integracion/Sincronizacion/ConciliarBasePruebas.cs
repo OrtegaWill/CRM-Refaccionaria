@@ -52,8 +52,13 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             "SET foreign_key_checks = 0; "
             + $"INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_caja, creado_en) VALUES (UUID_TO_BIN('{Id()}'), UUID_TO_BIN('{f}'), UUID_TO_BIN('{s}'), UUID_TO_BIN('{Id()}'), 'PDV-', 1, 'PDV-0001', 'saldoFavor', UUID_TO_BIN('{Id()}'), {devolucion.ToString(CultureInfo.InvariantCulture)}, {devolucion.ToString(CultureInfo.InvariantCulture)}, '{Dia} 12:00:00'); "
             + $"INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, importe, creado_en) VALUES (UUID_TO_BIN('{Id()}'), UUID_TO_BIN('{f}'), UUID_TO_BIN('{s}'), UUID_TO_BIN('{Id()}'), UUID_TO_BIN('{Id()}'), {cancelacion.ToString(CultureInfo.InvariantCulture)}, '{Dia} 13:00:00'); "
+            + MovimientoDeInventario(3m) + MovimientoDeInventario(5m)
             + "SET foreign_key_checks = 1");
     }
+
+    private static string MovimientoDeInventario(decimal cantidad) =>
+        "INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, existencia_resultante, costo_promedio_resultante, creado_en) VALUES "
+        + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'entrada', 1, {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, 'prueba', UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, '{Dia} 14:00:00'); ";
 
     private static async Task<Dictionary<string, long>> ConteosAsync(string cadena)
     {
@@ -116,6 +121,9 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(1m, ventas.GetProperty("devoluciones").GetDecimal());
         Assert.Equal(10.5m, ventas.GetProperty("importeDevoluciones").GetDecimal());
         Assert.Equal(1m, ventas.GetProperty("cancelaciones").GetDecimal());
+        var inventario = Modulo(json, Dia, "inv");
+        Assert.Equal(2m, inventario.GetProperty("movimientos").GetDecimal());
+        Assert.Equal(8m, inventario.GetProperty("existenciaAlCierre").GetDecimal());
         Assert.Equal("sin_comparacion", json.RootElement.GetProperty("resultado").GetString());
         Assert.Equal(antes, await ConteosAsync(e.Sucursal.Cadena));
     }
