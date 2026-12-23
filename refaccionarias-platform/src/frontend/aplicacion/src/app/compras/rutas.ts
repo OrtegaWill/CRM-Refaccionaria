@@ -105,7 +105,13 @@ export const rutasCom: Routes = [
     canMatch: [coincideConBandera('com')],
     canActivate: [guardiaDeSeccion(seccion)],
     loadComponent: cargarSeccion,
-    data: { titulo: 'Compras', subsecciones: SUBSECCIONES, raiz: '/compras' },
+    data: {
+      titulo: 'Compras',
+      subsecciones: SUBSECCIONES,
+      raiz: '/compras',
+      // Diseño 2026-12 (prototipo): estas como pestañas; las demás, en «Más opciones».
+      principales: ['directas', 'sugerencia', 'ordenes', 'comparacion'],
+    },
     children: PANTALLAS_COM.map((p) => ({
       path: p.ruta,
       title: p.titulo,

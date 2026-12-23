@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { ComprasServicio } from '@nucleo/compras';
 import type { CostoHistorial } from '@nucleo/compras';
-import { Campo } from '@ui';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
 import { ColumnaTabla } from '@ui/pesados';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
-import { costoUnitario, esFecha } from '../inventarios/comun-inv';
+import { costoUnitario, hoy } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
 import { aFechaIso, mostrarFecha } from '../ter-cat/comun';
 import { PERMISOS_COM } from './permisos';
@@ -24,7 +24,7 @@ function finDelDia(dia: string): string | null {
  */
 @Component({
   selector: 'app-costos-historial',
-  imports: [Campo, ListaInv, SelectorConcepto, SelectorTercero],
+  imports: [CampoFecha, ListaInv, SelectorConcepto, SelectorTercero],
   template: `
     <app-lista-inv
       titulo="Historial de costos"
@@ -37,17 +37,23 @@ function finDelDia(dia: string): string | null {
       tituloSinPermiso="No tienes permiso para consultar costos"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Escribe las fechas como AAAA-MM-DD."
+      [mensajeSinFiltro]="mensajeFechas()"
       tituloVacio="No hay costos con ese filtro"
       descripcionVacio="Cada recepción registra el costo al que entró cada producto, por proveedor."
       varianteVacio="sin-resultados"
       elementos="costos"
     >
       <div filtros class="herramientas">
-        <app-selector-tercero etiqueta="Proveedor" rol="proveedor" [(valor)]="proveedorId" />
+        <app-selector-tercero
+          etiqueta="Proveedor"
+          rol="proveedor"
+          combo
+          todos="Todos los proveedores"
+          [(valor)]="proveedorId"
+        />
         <app-selector-concepto etiqueta="Producto" [(valor)]="conceptoId" />
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+        <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+        <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
       </div>
     </app-lista-inv>
   `,
@@ -66,11 +72,12 @@ export class CostosHistorial {
   protected readonly conceptoId = signal<string | null>(null);
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
-  protected readonly fechasValidas = computed(
-    () =>
-      (!this.desde().trim() || esFecha(this.desde())) &&
-      (!this.hasta().trim() || esFecha(this.hasta())),
-  );
+  /** Diseño 2026-12: cada fecha real, «Hasta» no antes de «Desde» y ninguna después de hoy; se marca junto al campo. */
+  private readonly fechas = computed(() => validarPeriodo(this.desde(), this.hasta(), hoy()));
+  protected readonly errorDesde = computed(() => this.fechas().desde);
+  protected readonly errorHasta = computed(() => this.fechas().hasta);
+  protected readonly fechasValidas = computed(() => this.fechas().valido);
+  protected readonly mensajeFechas = computed(() => this.fechas().aviso);
   protected readonly revision = computed(
     () =>
       `${this.proveedorId() ?? ''}|${this.conceptoId() ?? ''}|${this.desde().trim()}|${this.hasta().trim()}`,
