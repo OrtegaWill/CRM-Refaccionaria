@@ -1,4 +1,4 @@
-// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras y Catálogo, cada pantalla en
+// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo y Crédito, cada pantalla en
 // computadora y en celular. El guion (`navegador/rediseno.mjs`) solo mira y usa filtros; aquí se comprueban las reglas del
 // rediseño que pidió el dueño:
 //   - ninguna pantalla se pierde: las que no son pestaña están en «Más opciones» y todas abren;
@@ -96,6 +96,22 @@ export const ESPERADO = {
     ],
     indicadores: ['conceptos'],
   },
+  Crédito: {
+    pestanas: ['Por cobrar', 'Crédito de clientes', 'Por pagar', 'Abonos'],
+    pantallas: [
+      'Crédito de clientes',
+      'Por cobrar',
+      'Por pagar',
+      'Pagos a proveedores',
+      'Saldos a favor de proveedores',
+      'Estado de cuenta de proveedores',
+      'Estado de cuenta',
+      'Abonos',
+      'Saldos a favor',
+      'Saldos iniciales',
+    ],
+    indicadores: ['por-cobrar'],
+  },
 };
 
 /**
@@ -145,6 +161,33 @@ export const CONTROLES = {
     'documentos-proveedor': ['selector:Tipo', 'selector:Estado'],
     'productos-proveedor': ['selector:Proveedor', 'selector:Estado'],
     costos: ['selector:Proveedor', 'fecha:Desde (AAAA-MM-DD)', 'fecha:Hasta (AAAA-MM-DD)'],
+  },
+  Crédito: {
+    'por-cobrar': ['selector:Cliente', 'selector:Estado'],
+    'por-pagar': [
+      'selector:Proveedor',
+      'selector:Estado',
+      'fecha:Vence hasta (AAAA-MM-DD)',
+      'fecha:Programado hasta (AAAA-MM-DD)',
+    ],
+    'pagos-proveedor': [
+      'selector:Proveedor',
+      'fecha:Desde (AAAA-MM-DD)',
+      'fecha:Hasta (AAAA-MM-DD)',
+    ],
+    'saldos-favor-proveedor': ['selector:Proveedor'],
+    'estado-cuenta-proveedor': [
+      'selector:Proveedor',
+      'fecha:Desde (AAAA-MM-DD, opcional)',
+      'fecha:Hasta (AAAA-MM-DD, opcional)',
+    ],
+    'estado-cuenta': [
+      'selector:Cliente',
+      'fecha:Desde (AAAA-MM-DD, opcional)',
+      'fecha:Hasta (AAAA-MM-DD, opcional)',
+    ],
+    abonos: ['selector:Cliente'],
+    'saldos-favor': ['selector:Cliente'],
   },
   Catálogo: {
     conceptos: ['casilla:Ver solo inactivos'],

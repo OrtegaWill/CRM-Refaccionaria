@@ -84,7 +84,9 @@ export async function elegirOpcion(
     (x.querySelector('.etiqueta')?.textContent ?? '').trim().startsWith(etiqueta),
   );
   if (!s) throw new Error(`No hay un selector «${etiqueta}»`);
-  (s.querySelector('[role="combobox"]') as HTMLElement).click();
+  const combo = s.querySelector('[role="combobox"]') as HTMLElement;
+  // Un combo que se escribe (diseño 2026-12) ya se abrió al escribir: otro clic lo cerraría.
+  if (combo.getAttribute('aria-expanded') !== 'true') combo.click();
   await asentar();
   const o = Array.from(document.querySelectorAll('.cdk-overlay-container [role="option"]')).find(
     (x) => (x.textContent ?? '').trim().startsWith(opcion),
@@ -168,4 +170,30 @@ export async function atender428(
 /** `configurar()` con el interceptor real del 428 y su diálogo cuando se pide. */
 export function configurarInv(con428 = false) {
   return con428 ? configurar([], CON_AUTORIZACION, [PRESENTADOR_REAL]) : configurar();
+}
+
+/**
+ * Busca un cliente o proveedor en el `app-selector-tercero` de `raiz` y devuelve la petición de esa búsqueda (para
+ * responderla). Sirve con el combo del diseño 2026-12 (se escribe en el mismo combo y ya pide la lista al abrir) y con el
+ * cuadro de búsqueda aparte de antes. Solo toma la petición con lo escrito, no la lista inicial de otro combo.
+ */
+export async function terceroBuscado(
+  raiz: ParentNode,
+  texto: string,
+  asentar: () => Promise<void>,
+  ctl: HttpTestingController,
+) {
+  const anfitrion = raiz.querySelector('app-selector-tercero');
+  const campo =
+    anfitrion?.querySelector('ui-busqueda input') ??
+    anfitrion?.querySelector('ui-selector input[role="combobox"]') ??
+    null;
+  if (!campo) throw new Error('No hay un selector de tercero con dónde escribir');
+  (campo as HTMLElement).focus();
+  escribir(campo, texto);
+  await new Promise((r) => setTimeout(r, 400));
+  await asentar();
+  const q = ctl.match((r) => r.url === `${API}/ter/terceros` && r.params.get('q') === texto);
+  if (q.length !== 1) throw new Error(`Se esperaba una búsqueda de «${texto}» y hubo ${q.length}`);
+  return q[0];
 }

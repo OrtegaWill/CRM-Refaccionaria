@@ -14,7 +14,13 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { MOTIVO_A, PRESENTADOR_REAL, elegirOpcion, solicitud428 } from '../../pruebas/inv';
+import {
+  MOTIVO_A,
+  PRESENTADOR_REAL,
+  elegirOpcion,
+  solicitud428,
+  terceroBuscado,
+} from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
 import { ImpresionServicio } from '../ventas/impresion';
@@ -85,10 +91,7 @@ type M = Awaited<ReturnType<typeof montar>>;
 async function abrirAbono(m: M, docs: object[] = [DOC_1, DOC_2]) {
   (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
   await m.esperar();
-  escribir(panel().querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-  await esperarMs(400);
-  await m.esperar();
-  m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+  (await terceroBuscado(panel(), 'Cliente', m.esperar, m.ctl)).flush(pagina([CLIENTE], 20));
   await m.esperar();
   await elegirOpcion(m.esperar, panel(), 'Cliente', 'Cliente de prueba');
   m.ctl.expectOne(DOCS).flush(pagina(docs, 200));

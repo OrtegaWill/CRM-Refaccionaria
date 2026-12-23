@@ -1,4 +1,4 @@
-// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras y Catálogo, pantalla por pantalla, en
+// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo y Crédito, pantalla por pantalla, en
 // computadora (1280×720) y en celular (390×844). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Solo mira y usa
 // filtros (nunca guarda, cobra ni borra nada) y anota lo que ve; las comprobaciones las hace `rediseno.mjs` del orquestador.
 // Nunca `page.goto`.
@@ -8,7 +8,7 @@ import { entrar, limpio, observado, paso, sinDesbordeHorizontal } from './lib.mj
 const PENDIENTE = /llega en una entrega|pantalla pendiente|pr[oó]ximamente|en construcci[oó]n/i;
 const TODOS = /^Tod[oa]s\b/;
 
-export const SECCIONES = ['Caja', 'Ventas', 'Existencias', 'Compras', 'Catálogo'];
+export const SECCIONES = ['Caja', 'Ventas', 'Existencias', 'Compras', 'Catálogo', 'Crédito'];
 
 const VISTAS = [
   ['escritorio', { width: 1280, height: 720 }],
@@ -497,7 +497,8 @@ async function probarFechas(p) {
   for (let i = 0; i < n; i++) {
     const c = campos.nth(i);
     if (!(await c.isVisible())) continue;
-    if (await c.evaluate((e) => !!e.closest('[role=dialog]'))) continue;
+    // Solo filtros: un campo de fecha dentro de un formulario no se prueba con Enter (podría enviarlo).
+    if (await c.evaluate((e) => !!e.closest('[role=dialog], form'))) continue;
     const texto = c.locator('input:not([data-calendario])').first();
     const etiqueta = limpio(
       await c
@@ -602,7 +603,8 @@ export async function recorrer({ navegador, siembra }) {
       if (q.method() === 'GET' && /\/api\/v1\//.test(q.url())) consultas.push(q.url());
     });
     res[vista] = {};
-    for (const seccion of SECCIONES) {
+    // `secciones` en la siembra recorre solo esas (para iterar rápido); sin ella, todas.
+    for (const seccion of siembra.secciones ?? SECCIONES) {
       await paso(`rediseño ${vista}: ${seccion}`, async () => {
         await p.getByRole('link', { name: seccion, exact: true }).first().click();
         await cargada(p);

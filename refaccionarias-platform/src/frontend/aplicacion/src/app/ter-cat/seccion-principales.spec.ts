@@ -1,5 +1,6 @@
 import type { Route, Routes } from '@angular/router';
 import { rutasCom } from '../compras/rutas';
+import { rutasFin } from '../credito/rutas';
 import { rutasInv } from '../inventarios/rutas';
 import { rutasVenPos } from '../ventas/rutas';
 import type { DatosDeSubseccion } from './rutas';
@@ -12,7 +13,7 @@ import { PRINCIPALES } from './seccion';
  * subsección que ya no existe (y se quedaría fuera sin aviso).
  */
 const todas = (rs: Routes): Route[] => rs.flatMap((r) => [r, ...todas(r.children ?? [])]);
-const RUTAS = todas([...rutasVenPos, ...rutasInv, ...rutasCom, ...rutasTerCat]);
+const RUTAS = todas([...rutasVenPos, ...rutasInv, ...rutasCom, ...rutasTerCat, ...rutasFin]);
 
 function subseccionesDe(raiz: string): readonly DatosDeSubseccion[] {
   const r = RUTAS.find(
@@ -34,9 +35,9 @@ describe('Pestañas principales del rediseño 2026-12', () => {
     },
   );
 
-  it('Ventas, Existencias, Compras y Catálogo tienen sus pestañas del prototipo (Caja muestra todas)', () => {
+  it('cada sección rediseñada tiene sus pestañas del prototipo (Caja muestra todas)', () => {
     expect(Object.keys(PRINCIPALES).sort()).toEqual(
-      ['/catalogo', '/compras', '/existencias', '/ventas'].sort(),
+      ['/catalogo', '/compras', '/credito', '/existencias', '/ventas'].sort(),
     );
   });
 });
