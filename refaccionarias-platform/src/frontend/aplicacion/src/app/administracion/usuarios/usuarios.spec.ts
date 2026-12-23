@@ -68,6 +68,10 @@ async function montar(banderas: Partial<Banderas> = {}, permisos = PERMISOS_DE_A
 async function conLista(banderas: Partial<Banderas> = {}, datos: Usuario[] = [ANA, BETO, CARLA]) {
   const m = await montar(banderas);
   m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(datos));
+  // Diseño 2026-12: los indicadores de arriba cuentan los usuarios activos con su propia consulta (tamano=1).
+  m.ctl
+    .match((r) => r.url.startsWith(LISTA) && r.params.get('tamano') === '1')
+    .forEach((r) => r.flush(pagina([], datos.length)));
   await asentar(m.f);
   return m;
 }

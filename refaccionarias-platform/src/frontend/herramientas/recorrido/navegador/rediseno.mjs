@@ -1,4 +1,4 @@
-// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento y Reportes, pantalla por pantalla, en
+// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento, Reportes y Administración, pantalla por pantalla, en
 // computadora (1280×720) y en celular (390×844). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Solo mira y usa
 // filtros (nunca guarda, cobra ni borra nada) y anota lo que ve; las comprobaciones las hace `rediseno.mjs` del orquestador.
 // Nunca `page.goto`.
@@ -18,6 +18,7 @@ export const SECCIONES = [
   'Clientes',
   'Seguimiento',
   'Reportes',
+  'Administración',
 ];
 
 const VISTAS = [

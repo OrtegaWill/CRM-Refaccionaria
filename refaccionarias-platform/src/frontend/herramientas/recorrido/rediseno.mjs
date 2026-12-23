@@ -1,4 +1,4 @@
-// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento y Reportes, cada pantalla en
+// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento, Reportes y Administración, cada pantalla en
 // computadora y en celular. El guion (`navegador/rediseno.mjs`) solo mira y usa filtros; aquí se comprueban las reglas del
 // rediseño que pidió el dueño:
 //   - ninguna pantalla se pierde: las que no son pestaña están en «Más opciones» y todas abren;
@@ -12,7 +12,20 @@ import { comprueba, igual, limpieza, todo } from './comun.mjs';
 import { usuarioConRol } from './sembrar.mjs';
 
 /** Prefijos de permiso de los módulos que se recorren (más terceros, para los combos de cliente y proveedor). */
-const MODULOS = ['pos.', 'ven.', 'inv.', 'com.', 'cat.', 'aut.', 'ter.', 'fin.', 'crm.', 'rep.'];
+const MODULOS = [
+  'pos.',
+  'ven.',
+  'inv.',
+  'com.',
+  'cat.',
+  'aut.',
+  'ter.',
+  'fin.',
+  'crm.',
+  'rep.',
+  'core.',
+  'syn.',
+];
 
 /**
  * Lo que debe haber en cada sección: las pestañas del prototipo, en orden (solo las que la persona puede ver), y todas las
@@ -135,6 +148,23 @@ export const ESPERADO = {
   // Diseño 2026-12: la lista de reportes en un panel de fichas; cada reporte abre su pantalla común.
   Reportes: {
     pantallas: ['Ventas por periodo', 'Más vendidos', 'Existencias y valuación'],
+  },
+  Administración: {
+    pestanas: ['Usuarios', 'PCs', 'Autorizaciones', 'Bitácora'],
+    pantallas: [
+      'Usuarios',
+      'Roles',
+      'Sucursales y empresa',
+      'Autorizaciones',
+      'Bitácora',
+      'Parámetros',
+      'Catálogos',
+      'Series de folios',
+      'Módulos',
+      'Licencia',
+      'Versiones en espera',
+    ],
+    indicadores: ['usuarios'],
   },
 };
 
@@ -267,6 +297,17 @@ export const CONTROLES = {
       'boton:Consultar',
     ],
   },
+  Administración: {
+    usuarios: [
+      'busqueda:Buscar por nombre o acceso',
+      'segmentado:Filtrar por estado [Todos|Activos|Bloqueados|Desactivados]',
+      'boton:Nuevo usuario',
+    ],
+    autorizaciones: ['selector:Estado'],
+    bitacora: ['campo:Entidad', 'campo:Acción', 'boton:Consultar'],
+    parametros: ['selector:Módulo'],
+    catalogos: ['segmentado:Mostrar [Todos|Activos|Inactivos]'],
+  },
 };
 
 /** Selectores que no son de estado aunque se parezcan (dirección del traspaso, a quién se le pidió). */
@@ -278,6 +319,8 @@ const NO_ES_ESTADO = /^Tipo$/;
  * `ruta|etiqueta`.
  */
 const NO_SON_FILTRO = new Set([
+  // Administración > Catálogos: elige qué catálogo se administra, no filtra.
+  'catalogos|Catálogo',
   'apertura|Almacén de la existencia inicial',
   'solicitudes-red|Tipo',
   'existencia-red|Producto',
@@ -431,12 +474,21 @@ export async function comprobar({ v }) {
             clave === 'antiguedad|Tipo';
           if (!noEsFiltro && !TODOS_PIDE_SERVIDOR.has(clave))
             igual(`${st}: puede volver a «Todos» (filtro)`, sel.todos, true);
-          if (sel.conTodos && sel.conTodos.filas !== undefined && sel.inicial >= 0)
-            igual(
-              `${st}: «Todos» quita el filtro y vuelve la lista completa`,
-              sel.conTodos.filas,
-              sel.inicial,
-            );
+          // Si la pantalla abre ya filtrada (p. ej. la bandeja de autorizaciones en «Pendiente»), «Todos» trae al menos eso.
+          if (sel.conTodos && sel.conTodos.filas !== undefined && sel.inicial >= 0) {
+            if (!sel.elegidoAntes || TODOS_SEG.test(sel.elegidoAntes))
+              igual(
+                `${st}: «Todos» quita el filtro y vuelve la lista completa`,
+                sel.conTodos.filas,
+                sel.inicial,
+              );
+            else
+              comprueba(
+                `${st}: «Todos» quita el filtro y trae también lo filtrado`,
+                sel.conTodos.filas >= sel.inicial,
+                `con Todos=${sel.conTodos.filas} al abrir=${sel.inicial}`,
+              );
+          }
           if (/^Estado/.test(sel.etiqueta) && !NO_ES_ESTADO.test(sel.etiqueta))
             igual(`${st}: puede volver a «Todos»`, sel.todos, true);
           if (sel.total >= 2 && sel.conOtra !== undefined) {
