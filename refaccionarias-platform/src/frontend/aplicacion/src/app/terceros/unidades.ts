@@ -21,7 +21,15 @@ import type {
   Unidad,
 } from '@nucleo/terceros';
 import { TercerosServicio } from '@nucleo/terceros';
-import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
+import {
+  Aviso,
+  Boton,
+  ContextoSuperposicion,
+  EstadoVacio,
+  NotificacionServicio,
+  SuperposicionServicio,
+  Tecla,
+} from '@ui';
 import {
   AjusteFilas,
   Busqueda,
@@ -157,6 +165,22 @@ type Filtro = 'activa' | 'baja';
           >
             Propietarios
           </button>
+          <!-- Diseño 2026-12: las demás acciones van en «Más acciones» para que la fila no se corte. -->
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            tamano="compacto"
+            data-mas-acciones
+            [attr.aria-label]="'Más acciones de la unidad ' + u.identificador"
+            (click)="masAcciones(u)"
+          >
+            Más acciones
+          </button>
+        </span>
+      </ng-template>
+      <ng-template #menuAcciones let-u let-ref="ref">
+        <div class="menu-acciones-unidad">
           @for (s of visibles(); track s.id) {
             <button
               uiBoton
@@ -165,7 +189,7 @@ type Filtro = 'activa' | 'baja';
               tamano="compacto"
               [attr.data-seccion]="s.id"
               [attr.aria-label]="s.etiqueta + ' de la unidad ' + u.identificador"
-              (click)="s.abrir(u, superposicion)"
+              (click)="ref.cerrar('seccion:' + s.id)"
             >
               {{ s.etiqueta }}
             </button>
@@ -178,7 +202,7 @@ type Filtro = 'activa' | 'baja';
               tamano="compacto"
               data-cambiar-propietario
               [attr.aria-label]="'Cambiar propietario de la unidad ' + u.identificador"
-              (click)="cambiarPropietario(u)"
+              (click)="ref.cerrar('cambiar')"
             >
               Cambiar propietario
             </button>
@@ -191,7 +215,7 @@ type Filtro = 'activa' | 'baja';
               tamano="compacto"
               data-baja
               [attr.aria-label]="'Dar de baja la unidad ' + u.identificador"
-              (click)="cambiarEstadoDe(u, 'baja')"
+              (click)="ref.cerrar('baja')"
             >
               Dar de baja
             </button>
@@ -203,20 +227,25 @@ type Filtro = 'activa' | 'baja';
               tamano="compacto"
               data-reactivar
               [attr.aria-label]="'Reactivar la unidad ' + u.identificador"
-              (click)="cambiarEstadoDe(u, 'activa')"
+              (click)="ref.cerrar('activa')"
             >
               Reactivar
             </button>
           }
-        </span>
+        </div>
       </ng-template>
     </section>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
   styles: `
     .acciones-unidad {
-      flex-wrap: wrap;
       min-width: 0;
+    }
+    .menu-acciones-unidad {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-2);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -260,6 +289,8 @@ export class Unidades {
     { valor: 'baja' as Filtro, etiqueta: 'De baja' },
   ];
   private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Unidad }>>('celdaAcciones');
+  private readonly menuAcciones =
+    viewChild.required<TemplateRef<ContextoSuperposicion<Unidad, string>>>('menuAcciones');
   protected readonly columnas = computed<ColumnaTabla<Unidad>[]>(() => [
     { clave: 'identificador', encabezado: 'Identificador', tipo: 'codigo', peso: 2 },
     { clave: 'tipo', encabezado: 'Tipo', valor: (u) => u.tipoUnidad.nombre },
@@ -369,6 +400,23 @@ export class Unidades {
       },
     );
     if ((await firstValueFrom(ref.cerrado)) === true) void this.cargar();
+  }
+
+  /** Diseño 2026-12: las acciones que no caben en la fila (secciones, cambio de propietario, baja o reactivar). */
+  protected async masAcciones(u: Unidad): Promise<void> {
+    const ref = this.superposicion.abrirDialogo<string, Unidad>(this.menuAcciones(), {
+      titulo: `Unidad ${u.identificador}`,
+      datos: u,
+    });
+    // La acción corre ya cerrado el menú: así el foco vuelve a «Más acciones» y de ahí al panel que se abra.
+    const accion = await firstValueFrom(ref.cerrado);
+    if (!accion) return;
+    if (accion === 'cambiar') this.cambiarPropietario(u);
+    else if (accion === 'baja' || accion === 'activa') await this.cambiarEstadoDe(u, accion);
+    else if (accion.startsWith('seccion:'))
+      this.visibles()
+        .find((x) => 'seccion:' + x.id === accion)
+        ?.abrir(u, this.superposicion);
   }
 
   protected async propietarios(u: Unidad): Promise<void> {
