@@ -409,12 +409,14 @@ describe('IT-817: teclado completo en los paneles de CRM (diseno-interfaz.md §9
       expect(superposicion()).toBeNull();
       expect(abridor.isConnected, 'el control que abrió ya no está en la página').toBe(true);
       sinEscritura(m.ctl);
-      // Se responde la relectura de la lista antes de esperar el foco: verify() no debe hallar nada abierto.
-      responderRelecturas(m);
-      // El CDK devuelve el foco al cerrar; en Windows tarda más: se espera por el estado, con tope menor al de la prueba.
+      // Como en IT-810: con la relectura de la lista todavía en vuelo se espera el foco; responderla antes re-dibuja la
+      // tabla y, en Windows (donde el CDK devuelve el foco más tarde), el foco se pierde en body.
       await vi.waitFor(() => expect(document.activeElement, 'el foco no volvió').toBe(abridor), {
         timeout: 10000,
       });
+      responderRelecturas(m);
+      await asentar(m.f);
+      expect(document.activeElement, 'tras la relectura, el foco se perdió').toBe(abridor);
     });
 
     it(`${c.nombre}: Enter dos veces (evento submit) produce una sola escritura con Idempotency-Key y lo capturado`, async () => {
