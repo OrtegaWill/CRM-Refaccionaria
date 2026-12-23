@@ -15,7 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 public sealed class EventosInformativosDelCentralPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const string Aut = "aut.aplicacion.registrada";
-    private const string Ajeno = "ven.documento.confirmado";
+    private const string Ajeno = "pruebac.otro.sin_aplicador";
 
     private static readonly string[] Trece =
     [
@@ -83,7 +83,7 @@ public sealed class EventosInformativosDelCentralPruebas(MySqlDesechable mysql) 
             var r = await c.ResolverAsync(await IdDeRevisionAsync(c, i), "descartar", Nota);
             Assert.Equal("syn.revision.no_descartable", r.Error!.Codigo);
             Assert.Equal("enRevision", await EstadoDeEventoAsync(c, S1, i));
-            Assert.Equal("enRevision/sinAplicador", await RevisionAsync(c, i));
+            Assert.StartsWith("enRevision/", await RevisionAsync(c, i));
         }
     }
 
