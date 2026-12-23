@@ -309,3 +309,13 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 2 | IT-803 REP: indicadores de taller 7 y 8, ingresos por mano de obra y refacciones (contrato nuevo `IIngresosPorOrigen` de VEN; compleja; Sonnet; revisor Sonnet; M1–M5) | servidor VEN/TAL/REP | VPS (integración en GitHub) | — | **lanzable** |
 | 3 | IT-804 portal: listar y cancelar invitaciones (`GET`, `DELETE /invitaciones`; seguridad; compleja; Sonnet; revisor Sonnet + Opus; M1–M6) | servidor CORE/portal | VPS (integración en GitHub) | — | **lanzable** |
 | 4 | IT-805 portal: mis factores (`GET`, `POST`, `POST /{id}/confirmar`, `DELETE /yo/factores`; solo factores confirmados al entrar; seguridad; compleja; Sonnet; revisor Sonnet + Opus; M1–M7) | servidor CORE/portal | VPS (integración en GitHub) | **IT-804 fusionada** | en cola |
+
+**Fichas escritas el 2026-12-23 (planificador; verificación de P-07, P-08, P-09, P-13, P-15, P-18, P-26 y P-37 contra `main` `db27156d5`, en `docs/pendientes-por-modulo-y-plan-de-reparto-2026-12-22.md` §«Verificación»; disjuntas entre sí y con los PR 623, 636, 637, 639 a 642 e IT-799 a IT-806; sin migraciones; pruebas pesadas en GitHub, DEC-298).** P-07, P-15 y la mitad de P-09 y P-18 ya están hechos; P-13 y el resto de P-08, P-09 y P-18 son B. Para el VPS no queda pieza A de servidor en estos ocho.
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-807 `RespuestasApi` responde 409 a `syn.emergencia.activa` y `sucursal_en_linea`; se quita el arreglo a mano de la ruta (compleja, acotada; revisor Haiku; M1–M4) | servidor Compartido/SYN | OpenCode | — | **lanzable** |
+| 2 | IT-808 FIN-002: orden de bloqueo candado del proveedor → documentos en pagar, revertir, aplicar saldo y cancelar; cierra M2 de IT-787 sin gancho (compleja, solo pruebas, dinero; revisor Sonnet; M1–M5) | pruebas servidor FIN | OpenCode | — | **lanzable** |
+| 3 | IT-809 Terceros: Esc tras el cambio de propietario devuelve el foco (`conservarFilas`; quita el `it.skip` de IT-795) (simple; Haiku; sin revisor; M1–M2) | pantallas | programador-2 | — | **lanzable** |
+| 4 | IT-810 Catálogo y CRM: foco tras `releer` en cinco listas, primero se prueba (simple; Haiku; sin revisor; M1–M2) | pantallas | programador-2 | — (tras IT-809 si es el mismo agente) | **lanzable** |
+
+**Hallazgo para decidir (coordinador, P-13):** los eventos `aut.*` y `rep.exportacion.*` de una sucursal enlazada llegan al central sin aplicador y quedan en revisión `sinAplicador` sin poder descartarse (`TiposInformativos` vacía). Opciones: aplicador de acuse sin escritura, declararlos informativos o no enviarlos. Sin ficha hasta decidir.

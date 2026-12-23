@@ -18,18 +18,18 @@ de Ortega, del cliente o de un tercero. **C** depende de otra pieza. Estados: `P
 | P-04 | CORE/portal | Llave WebAuthn (biblioteca), recuperación y avisos por correo (proveedor), llaves raíz de licencias (N7) | B | espera decisión |
 | P-05 | CORE | Autorización persistente del equipo (DEC-277) | B | propuesta `docs/propuestas/propuesta-autorizacion-persistente-del-equipo-2026-12-22.md` |
 | P-06 | CORE/portal | Revisión de seguridad externa | B | tercero |
-| P-07 | SYN | Rutas del portal de PCs: alta, renombre, reenvío, reactivar, historial (DEC-280/281) | A | sin ficha; verificar qué existe |
-| P-08 | SYN | Cierres menores de emergencia: 409 en vez de 422 en `RespuestasApi`, selector de usuario de la credencial, 200 contra 403 en lista vacía | A | sin ficha; verificar |
-| P-09 | SYN | Filtro de `GET /sucursales` por permiso; página siguiente de `BajarCambios` (IT-617) | A | sin ficha |
+| P-07 | SYN | Rutas del portal de PCs: alta, renombre, reenvío, reactivar, historial (DEC-280/281) | hecho | IT-691 a IT-695 en `main` (verificado 2026-12-23) |
+| P-08 | SYN | Cierres menores de emergencia: 409 en vez de 422 en `RespuestasApi`, selector de usuario de la credencial, 200 contra 403 en lista vacía | A (S) / B | 409: resuelto en la ruta, arreglo de fondo en IT-807; selector y lista vacía: B (verificado 2026-12-23) |
+| P-09 | SYN | Filtro de `GET /sucursales` por permiso; página siguiente de `BajarCambios` (IT-617) | B / hecho | `BajarCambios` hecho (IT-625); el filtro sigue §6: decisión (verificado 2026-12-23) |
 | P-10 | SYN | Abonos de más de 886 documentos: partir el evento por tramos | B | decisión de arquitectura |
 | P-11 | SYN | Serie de emergencia, venta y cobro en modo central, conciliación (pasos 4 a 7 de SYN-005) | B/C | falta el prefijo de la serie |
 | P-12 | SYN | Restauración IT-667 (aplicar lo que bajó); sucursal nueva `--unirse`; prueba de 72 h | B/C | IT-667 detenida por decisión de diseño |
-| P-13 | SYN | Aplicador del central para AUT y REP (CRM ya está: IT-753, IT-783 en PR 640) | A/C | sin ficha |
+| P-13 | SYN | Aplicador del central para AUT y REP (CRM ya está: IT-753, IT-783 en PR 640) | B | descartado el 2026-12-22; hallazgo: sus eventos caen en revisión `sinAplicador` (verificado 2026-12-23) |
 | P-14 | SYN | Instalador del central y despliegue | B | dominio y VPS (DEC-287) |
-| P-15 | CAT | Rutas del portal de la política de precios (borrador y publicación) | A (L) | sin ficha; la mayor brecha de administración central |
+| P-15 | CAT | Rutas del portal de la política de precios (borrador y publicación) | hecho | IT-688, IT-701 a IT-703 e IT-712 en `main`, con pantallas (verificado 2026-12-23) |
 | P-16 | CAT | Adoptar y unir altas urgentes en el portal (IT-802) | A | cola VPS |
 | P-17 | CAT | Porcentajes de la política (DP-26) | B | dato del negocio |
-| P-18 | CAT/TER | Unificar clientes con el mismo RFC (IT-657); tope de filas por parte en la línea base (IT-684) | A (S) | sin ficha |
+| P-18 | CAT/TER | Unificar clientes con el mismo RFC (IT-657); tope de filas por parte en la línea base (IT-684) | hecho / B | tope hecho (IT-684); unificar por RFC: decisión (verificado 2026-12-23) |
 | P-19 | TER | Fusión de terceros (IT-668) | B | diseño V1 |
 | P-20 | TER | Edición de clasificaciones y tipos de unidad (IT-792) | A | PR 636 |
 | P-21 | INV | Ajustes bajo concurrencia (IT-798) | A | PR 641 |
@@ -37,7 +37,7 @@ de Ortega, del cliente o de un tercero. **C** depende de otra pieza. Estados: `P
 | P-23 | INV/CORE | Agregar `core` a las dependencias de INV (DEC-155); 4 llaves foráneas fuera de §8 | B | decisión de arquitectura |
 | P-24 | COM | Cancelar o cerrar una compra y recibirla a la vez (IT-801) | A | VPS en curso |
 | P-25 | VEN/POS/FIN | Caja y efectivo concurrentes (IT-786) | A | PR 623 con una prueba en rojo |
-| P-26 | FIN | Gancho de prueba para cerrar M2 de IT-787 (orden de bloqueo proveedor→documentos) | A | sin ficha |
+| P-26 | FIN | Gancho de prueba para cerrar M2 de IT-787 (orden de bloqueo proveedor→documentos) | A (S) | ficha IT-808 (sin gancho: fila retenida, como `OrdenDeBloqueosPruebas`) |
 | P-27 | VEN | Unidad en el documento por origen del taller (alcance) | B | VEN-004 lo deja fuera |
 | P-28 | FIS | Timbrado productivo y datos fiscales reales; bandera `fis` | B | solo Ortega |
 | P-29 | TAL | Surtido bajo concurrencia (IT-797) | A | PR 639 |
@@ -48,7 +48,7 @@ de Ortega, del cliente o de un tercero. **C** depende de otra pieza. Estados: `P
 | P-34 | CRM | Línea base y conciliación en el central (IT-783) | A | PR 640 |
 | P-35 | REP | Indicadores de taller 7 y 8 (IT-803) | A | cola VPS |
 | P-36 | REP | Indicadores de taller 3 a 6 (calendario) y 9; tablero ejecutivo, consolidado, comparativo | B/C | datos y definición; consolidado depende de P-13 |
-| P-37 | Pantallas | Foco perdido al cerrar con Esc tras `releer` (cambio de propietario y listas con el mismo patrón) | A | sin ficha; hallazgo de IT-795 |
+| P-37 | Pantallas | Foco perdido al cerrar con Esc tras `releer` (cambio de propietario y listas con el mismo patrón) | A (S+S) | fichas IT-809 y IT-810 |
 | P-38 | Pantallas | Pantallas de los módulos nuevos del portal (P-01, P-02, P-07, P-15, P-16) | C | tras sus rutas |
 | P-39 | Pruebas | Las otras cinco aserciones de dos desenlaces en `ProspectosYEtapasConcurrentesPruebas.cs`; revisar la misma debilidad en las demás pruebas de concurrencia (IT-806 lo corrige solo en IT794_8) | A | sin ficha; tras PR 642 |
 | P-40 | Servidor | Menores: `MensajeSeguro` con espacios y sinónimos (IT-799); ventana de mantenimiento de `cat/0008` | A | IT-799 en curso en OpenCode; lo otro es operativo |
@@ -114,3 +114,19 @@ programa: queda en la tabla de decisiones. Lo que Ortega apruebe del §2 pasa a 
 2. Marco listos y fusiono los PR de la ola 1 conforme pase la CI; reviso a los revisores por paquetes.
 3. Mantengo los canales: ≥2 fichas en la cola del VPS y de OpenCode en todo momento.
 4. Si OpenCode no da señal en más de una hora, aviso a Ortega y dejo de consultarlo.
+
+## Verificación (2026-12-23)
+
+Lectura del código de `origin/main` `db27156d5` (grep y lectura; no de la documentación). Reservas cotejadas con los PR abiertos
+623, 636, 637, 639, 640, 641 y 642 (`gh pr diff --name-only`), con `docs/estado.md` y con IT-799 a IT-806.
+
+- **P-07 hecho.** Rutas del portal en `Sincronizacion.Api`: alta y otro código (`RutasDeAltaDePcDelPortal.cs`), renombrar, reasignar y cajas, historial, suspender, revocar y reactivar (`RutasDePcsYOrdenesDelPortal.cs`), todas mapeadas en `RutasDelPortalDeSincronizacion.cs:41-45`; órdenes `altaPc`, `renombrarPc`, `reasignarPc` y `reactivarPc` en `CambiosYOrdenesEnElCentral.cs:54-57`; reenvío de PCs (`ReenvioDePcs.cs`); pruebas `Central/{AltaDePc*,RenombrarPc*,ReactivarPc*,HistorialDePc*,CajasDePcs*,ReenvioDePcs}Pruebas.cs`; pantallas `bibliotecas/portal/pantallas/{pcs-y-ordenes,historial-pc,dialogo-alta-pc,acciones-de-pc}.ts`. Sin ficha.
+- **P-08 en parte.** (a) El 409 de `syn.emergencia.activa` y `sucursal_en_linea` ya sale bien: la única ruta que los produce (`RutasDeEmergenciaDelPortal.cs:151`) lo arregla a mano y el filtro de la sucursal tiene su propio 409 (`EmergenciaDeLaSucursal.cs:29`). Queda el arreglo de fondo en `RespuestasApi.EsConflicto` (S, A): **IT-807**. (b) El mensaje ya lleva el nombre releído (`emergencia.ts:935-942`); elegir al usuario de una lista necesita una ruta que ninguna especificación aprobada define (US-SYN-021 es propuesta): **B**. (c) 200 vacía contra 403: sigue atada a la duda N6 de SPEC-SYN-005 (`RutasDeEmergenciaDelPortal.cs:17`): **B**.
+- **P-09 hecho en parte, el resto B.** La página siguiente de `BajarCambios` ya se sigue por `siguiente` (IT-625, `CambiosYOrdenesEnLaSucursal.cs:118-141`). `GET /portal/sucursales` filtra por `core.sucursal.administrar`, que es lo que fija SPEC-SYN-003 §6; los nombres para quien solo tiene `syn.estado.consultar` ya salen de `GET /sucursales/estado`. Cambiar qué permiso deja ver el nombre es una decisión de §6, no un arreglo (recomendación: que las pantallas tomen el nombre de `/sucursales/estado`). Sin ficha.
+- **P-13 no construible (B).** Ya descartado el 2026-12-22 (`cola-de-trabajo.md`): aplicar AUT pide primero una enmienda de §7.3/§13 que defina sus filas. **Hallazgo nuevo:** la sucursal enlazada sigue publicando `aut.*` (`Automotriz.Aplicacion/Comun.cs:83`; rutas de escritura sin `.EscrituraDelCentral()`) y `rep.exportacion.*` (`Exportaciones.cs:94`), todo entra a `syn_bandeja_salida` y en el central no hay aplicador para ellos (`CatalogoDeAplicadores.Preparar` → revisión `sinAplicador`), y `TiposInformativos` está vacía, así que tampoco se pueden descartar. Decisión para el coordinador: un aplicador de acuse sin escritura, declararlos informativos, o no enviarlos.
+- **P-15 hecho.** `GET|PUT /portal/cat/politicas-precio-sucursal` (`RutasDePoliticasDelPortal.cs`, IT-702), `GET /portal/cat/precios-sucursal` (`RutasDeLecturasDePreciosDelPortal.cs`, IT-703), borrador, diferencias con `politicas` (`DiferenciasDeCatalogo.cs:111`), publicar y restaurar (`RutasDeVersionesDelPortal.cs:46-51`); alta concurrente de políticas (IT-712); pantallas `politica-de-precios.ts`, `publicar-version.ts` y `versiones.ts`. Abierto, de Ortega: DP-26 e IT-737 (¿la primera publicación pasa por el umbral?). Sin ficha.
+- **P-18 hecho en parte, el resto B.** El tope por parte de la línea base ya está (IT-684: `TopeDeParteDeLineaBase`, `LineaBaseEnElCentral.cs:59`), y el sufijo de `ter_tipo_unidad` tiene prueba (`LineaBaseDeTipoDeUnidadPruebas.cs`). El mismo RFC con otro id choca con `uq_ter_tercero_empresa_id_identificador_fiscal_clave` (`ter/0001`, línea 61) y rechaza todo el bloque; SPEC-SYN-002 §9.1 dice «se aceptan los dos y se marcan como posible duplicado», y eso exige cambiar esa llave única o mandar la fila a revisión: es decisión de diseño, junto con la fusión (P-19). Sin ficha.
+- **P-26 A (S), solo pruebas, sin gancho en producción.** El orden proveedor→documentos está en `PagosProveedor.cs:169/185` (registrar) y `:335/353` (revertir), `SaldosFavorProveedor.cs:187-203` (aplicar) y `PorPagar.cs:172-173` (cancelar). `Pruebas/Integracion/Finanzas/OrdenDeBloqueosPruebas.cs` ya enseña la técnica determinista (fila retenida en otra conexión, espera `LOCK WAIT` y sonda `FOR UPDATE NOWAIT`, error 3572), con la que M2 sí muere: **IT-808**.
+- **P-37 A (S+S).** `terceros/unidades.ts:362-366` abre el cambio de propietario con `releer: () => void this.cargar()` y `<ui-tabla [cargando]>` sin `[conservarFilas]`: al releer se quitan las filas y el botón que abrió el formulario desaparece (`teclado.spec.ts:353`, `focoRoto`). El remedio ya existe en `ui-tabla` (`conservarFilas`, `tabla.ts:120`) y lo usa `inventarios/lista-inv.ts:83`. El mismo patrón (`releer` + `<ui-tabla>` sin `conservarFilas`) aparece en `catalogo/{fuera-de-politica,politicas-sucursal,precios-sucursal}.ts` y `crm/{etapas,segmentos}.ts`: **IT-809** (terceros, el fallo comprobado) e **IT-810** (las otras cinco, primero se comprueba).
+
+Reparto: IT-807 e IT-808 a OpenCode; IT-809 e IT-810 a `programador-2`. **Para el VPS no queda ninguna pieza A de servidor** entre estos ocho pendientes: su cola sigue con IT-802 a IT-805; lo siguiente para el VPS depende de las decisiones de P-13, P-18 y P-09.
