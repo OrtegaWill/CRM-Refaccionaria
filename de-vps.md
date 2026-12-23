@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T02:39Z · estado: LIBRE · hito: IT-801 corregida (ciclo 1 de revisión); IT-802 entregada; tomo IT-803
+Latido: 2026-12-23T02:39Z · estado: RELEVO · hito: nota de relevo escrita; IT-803 sin empezar
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -30,3 +30,17 @@ Latido: 2026-12-23T02:39Z · estado: LIBRE · hito: IT-801 corregida (ciclo 1 de
 - TERMINADO IT-801: PR 645 (borrador), reporte en la ficha
 - TERMINADO IT-802: PR 649 (borrador), reporte en la ficha
 - IT-801 (PR 645) corregida según la revisión: lista para el segundo ciclo
+
+## Nota de relevo (VPS, pasadas las 70 llamadas)
+1. Entregadas en borrador: IT-797 (PR 639), IT-798 (PR 641), IT-801 (PR 645) e IT-802 (PR 649). Todas con su reporte en la ficha y M1 a M4 resueltas.
+2. IT-801 ya aplicó el ciclo 1 de la revisión (espera por `innodb_trx` sin retardos, desenlaces exactos con `core.operacion.reintentable`); falta el ciclo 2 del revisor.
+3. IT-797: M1 y M2 sobreviven como mutantes equivalentes (el bloqueo de las líneas ya serializa y la validación previa ya rechaza el exceso); M1b, extra, muere.
+4. IT-780 (PR 629): sin tocar; lo cierra el coordinador cuando el 635 se fusione.
+5. Siguiente de la cola: IT-803 (REP, indicadores de taller 7 y 8; contrato nuevo VEN/TAL). Sin empezar: sin worktree ni rama.
+6. Después: IT-804 y, solo con IT-804 fusionada, IT-805.
+7. Mis worktrees siguen en `~/wt/IT-797`, `IT-798`, `IT-801`, `IT-802` y `canal-vps`; ningún proceso ni contenedor propio.
+8. Los scripts de mutación y las salidas están en el scratchpad de la sesión, fuera del repositorio.
+9. Lección: una mutación que quita un atributo puede no compilar por `IDE0005`; cambiar el valor del tope sí compila.
+10. Lección: la dueña de la organización ve todas las empresas; el 404 de «otra empresa» se prueba con un rol de la empresa A.
+11. Lección: `inv_movimiento` ya trae un movimiento de entrada manual con origen `com.recepcion_linea`; comparar contra los movimientos que había al empezar.
+12. Continuar: leer `para-vps.md`, tomar IT-803 y crear `~/wt/IT-803` desde `origin/main`.
