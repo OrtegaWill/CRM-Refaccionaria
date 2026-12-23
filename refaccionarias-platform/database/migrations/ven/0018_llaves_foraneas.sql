@@ -1,4 +1,5 @@
 -- NFR-INT-04 (IT-826): llaves foraneas de ventas. ON DELETE y ON UPDATE RESTRICT. Sin comprobacion previa: MySQL valida las filas existentes al hacer ADD FOREIGN KEY y falla si hay huerfanas, sin cambiar nada.
+-- Las columnas documento_id, concepto_id y descuento_regla_id de las lineas ya tienen indice con ellas al frente (ven/0001, ven/0003).
 -- No llevan llave: core_autorizacion (no llega al central), unidad_id, turno_id, saldo_favor_id, almacen_id, movimiento_id y categoria_id (modelo-logico §8 no las admite; decision abierta D3, IT-826).
 
 ALTER TABLE ven_anticipo
@@ -38,7 +39,6 @@ ALTER TABLE ven_devolucion
 ALTER TABLE ven_devolucion_linea
   ADD INDEX ix_ven_devolucion_linea_concepto_id (concepto_id),
   ADD CONSTRAINT fk_ven_devolucion_linea_concepto_id FOREIGN KEY (concepto_id) REFERENCES cat_concepto (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD INDEX ix_ven_devolucion_linea_documento_id (documento_id),
   ADD CONSTRAINT fk_ven_devolucion_linea_documento_id FOREIGN KEY (documento_id) REFERENCES ven_documento (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_documento
@@ -46,9 +46,7 @@ ALTER TABLE ven_documento
   ADD CONSTRAINT fk_ven_documento_cliente_id FOREIGN KEY (cliente_id) REFERENCES ter_tercero (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_documento_linea
-  ADD INDEX ix_ven_documento_linea_concepto_id (concepto_id),
   ADD CONSTRAINT fk_ven_documento_linea_concepto_id FOREIGN KEY (concepto_id) REFERENCES cat_concepto (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD INDEX ix_ven_documento_linea_descuento_regla_id (descuento_regla_id),
   ADD CONSTRAINT fk_ven_documento_linea_descuento_regla_id FOREIGN KEY (descuento_regla_id) REFERENCES ven_regla_descuento (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_documento_linea_autorizacion
