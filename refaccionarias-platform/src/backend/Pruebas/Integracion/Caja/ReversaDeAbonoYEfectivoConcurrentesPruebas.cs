@@ -130,6 +130,10 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
     private static async Task<decimal> SaldoDelClienteAsync(Contexto c) =>
         (await c.M.E.ObtenerAsync($"/api/v1/fin/creditos/{c.Cliente}", c.Fin)).Cuerpo.GetProperty("saldo").GetDecimal();
 
+    /// <summary>Lo que el corte de tipo «corte» dejó guardado como esperado de la forma de pago (pos_corte_forma).</summary>
+    private static Task<decimal> EsperadoGuardadoAsync(EscenarioDeSesion e, string forma) =>
+        e.ConsultarEscalarAsync<decimal>($"SELECT f.esperado FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.tipo = 'corte' AND f.forma_pago_id = '{forma}'");
+
     private static async Task<decimal> EsperadoEnEfectivoAsync(Contexto c) =>
         (await c.M.E.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno}", c.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
 
@@ -172,7 +176,7 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
     private static void AssertPerdedoraDeLaReversa(RespuestaHttp r)
     {
         Assert.True(r.Estado is HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity, r.Texto);
-        Assert.Contains(r.Codigo, new[] { "fin.abono.ya_revertido", "core.version_obsoleta", "core.autorizacion.no_valida" });
+        Assert.Contains(r.Codigo, new[] { "fin.abono.ya_revertido", "core.version_obsoleta", "core.autorizacion.no_valida", "core.operacion.reintentable" });
     }
 
     [Fact(Timeout = Limite)]
@@ -217,6 +221,10 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             Assert.Equal(-210.37m, await e.ConsultarEscalarAsync<decimal>($"SELECT SUM(importe) FROM pos_pago WHERE pagado_tipo = 'fin.abono' AND pagado_id = UUID_TO_BIN('{abono.Id}') AND importe < 0"));
             Assert.Equal(2L * (i + 1), await e.ContarAsync("pos_pago", "importe < 0"));
             Assert.Equal(i + 1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+            // Bitácora (BR-CORE-003): dos pagos negativos devueltos por vuelta y una sola reversa del abono, sin huella de la perdedora.
+            Assert.Equal(2L * (i + 1), await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
+            Assert.Equal(1L, await e.ContarAsync("core_bitacora", $"entidad = 'fin_abono' AND accion = 'revertir' AND entidad_id = UUID_TO_BIN('{abono.Id}')"));
+            Assert.Equal(i + 1, await e.ContarAsync("core_bitacora", "entidad = 'fin_abono' AND accion = 'revertir'"));
             Assert.Equal(500m, await SaldoDelClienteAsync(c));
             var esperado1 = await EsperadoEnEfectivoAsync(c);
             var esperado2 = (await e.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno2}", c.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
@@ -304,7 +312,11 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
                 ganoElCorte++;
                 Assert.True(negativos == 0L, detalle);
                 Assert.NotEqual(HttpStatusCode.Created, resultados[0].Estado);
-                Assert.Equal("BR-POS-001", resultados[0].Codigo);
+                // Perdió por el turno cerrado, o la base la revirtió por un bloqueo (409 reintentable): en ambos casos no dejó rastro.
+                Assert.Contains(resultados[0].Codigo, new[] { "BR-POS-001", "core.operacion.reintentable" });
+                Assert.Equal(0L, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+                Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'fin_abono' AND accion = 'revertir'"));
+                Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
                 Assert.Equal(289.63m, await SaldoDelClienteAsync(c));
                 Assert.Equal("vigente", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
                 Assert.Equal(0m, resultados[1].Cuerpo.GetProperty("corte").GetProperty("diferencia").Importe("efectivo"));
@@ -319,6 +331,19 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
                 Assert.True(negativos == 2L, detalle);
                 Assert.Equal(500m, await SaldoDelClienteAsync(c));
                 Assert.Equal("revertido", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_abono"));
+                Assert.Equal(1L, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+                Assert.Equal(1L, await e.ContarAsync("core_bitacora", $"entidad = 'fin_abono' AND accion = 'revertir' AND entidad_id = UUID_TO_BIN('{abono.Id}')"));
+                Assert.Equal(2L, await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
+            }
+
+            // El esperado guardado por forma de pago es el que devolvió el corte (y, si ganó el corte, el que mostraba el turno antes de cerrar): no se recalcula al responder.
+            var corteResp = resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado");
+            Assert.Equal(corteResp.Importe("efectivo"), await EsperadoGuardadoAsync(e, "efectivo"));
+            Assert.Equal(corteResp.Importe("tarjeta"), await EsperadoGuardadoAsync(e, "tarjeta"));
+            Assert.Equal(1L, await e.ContarAsync("pos_corte_forma", "forma_pago_id = 'efectivo'"));
+            if (resultados[0].Estado != HttpStatusCode.Created)
+            {
+                Assert.Equal(60.37m, await EsperadoGuardadoAsync(e, "tarjeta"));
             }
 
             Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(60), $"La vuelta {i} tardó {reloj.Elapsed.TotalSeconds:0} s: el equipo está saturado o algo quedó esperando.");
@@ -349,6 +374,8 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
         Assert.Equal(100m, esperado.Importe("efectivo"));
         Assert.Equal(0m, esperado.Importe("tarjeta"));
         Assert.Equal(0m, corte.Cuerpo.GetProperty("corte").GetProperty("diferencia").Importe("efectivo"));
+        Assert.Equal(esperado.Importe("efectivo"), await EsperadoGuardadoAsync(e, "efectivo"));
+        Assert.Equal(esperado.Importe("tarjeta"), await EsperadoGuardadoAsync(e, "tarjeta"));
     }
 
     private sealed record MundoDeEfectivo(MarcoDeCobro M, string Atiende, string Gerente, string MotivoMovimiento, string MotivoCancelar, string Turno);
