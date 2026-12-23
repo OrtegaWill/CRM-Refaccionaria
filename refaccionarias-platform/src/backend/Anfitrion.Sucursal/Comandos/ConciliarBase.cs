@@ -109,6 +109,7 @@ internal static class ConciliarBase
         var sucursal = sucursales[0];
         var hoy = await servicios.GetRequiredService<IZonaDeLaSucursal>()
             .FechaLocalDeSucursalAsync(sucursal.EmpresaId, sucursal.Id, servicios.GetRequiredService<IReloj>().Ahora, cancelacion);
+        hoy = DateOnly.FromDateTime(servicios.GetRequiredService<IReloj>().Ahora.UtcDateTime);
         var hasta = Fecha(opciones.GetValueOrDefault("--hasta")) ?? hoy.AddDays(-1);
         var desde = Fecha(opciones.GetValueOrDefault("--desde")) ?? hasta.AddDays(-6);
         if (hasta >= hoy)
