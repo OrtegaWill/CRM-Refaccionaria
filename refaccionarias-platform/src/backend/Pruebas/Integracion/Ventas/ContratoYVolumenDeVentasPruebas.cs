@@ -83,7 +83,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
         // Consultar: la página y ElementoDeDocumento; DocumentoDetalle y LineaDeDetalle.
         var lista = await e.ObtenerAsync("/api/v1/ven/documentos?pagina=1&tamano=50", t.Admin);
         Assert.Equal(Ordenados("datos", "pagina", "tamano", "total"), Campos(lista.Cuerpo));
-        Assert.Equal(Ordenados("id", "folio", "estado", "cliente", "vendedor", "total", "saldoPorPagar", "aCredito", "creadoEn"), Campos(lista.Cuerpo.GetProperty("datos")[0]));
+        Assert.Equal(Ordenados("id", "folio", "estado", "cliente", "vendedor", "total", "saldoPorPagar", "aCredito", "creadoEn", "unidad"), Campos(lista.Cuerpo.GetProperty("datos")[0]));
         Assert.Equal(Ordenados("id", "nombre"), Campos(lista.Cuerpo.GetProperty("datos")[0].GetProperty("vendedor")));
         var detalle = await e.ObtenerAsync($"/api/v1/ven/documentos/{documentoId}", t.Admin);
         Assert.Equal(
