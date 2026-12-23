@@ -241,4 +241,42 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     await asentar(m.f);
     expect(await violacionesAxe(capa())).toEqual([]);
   });
+
+  it('IT-809 (a): al cerrar el cambio de propietario con Esc, mientras relee, la fila y su botón siguen y el foco queda en el botón (conservarFilas en la misma consulta)', async () => {
+    const m = await montar();
+    const abridor = m.el.querySelector('[data-cambiar-propietario]') as HTMLElement;
+    abridor.focus();
+    abridor.click();
+    await asentar(m.f);
+    panel().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+    await asentar(m.f);
+    const relectura = m.ctl.expectOne(`${L}?pagina=1&tamano=50&estado=activa`);
+    expect(abridor.isConnected, 'con la relectura en vuelo, el botón de la fila ya no está').toBe(
+      true,
+    );
+    expect(m.el.textContent, 'con la relectura en vuelo, la fila ya no se ve').toContain('AB-123');
+    expect(document.activeElement).toBe(abridor);
+    relectura.flush(pagina([U]));
+    await asentar(m.f);
+    expect(abridor.isConnected, 'tras la relectura, el botón de la fila ya no está').toBe(true);
+    expect(document.activeElement).toBe(abridor);
+  });
+
+  it('IT-809 (b): al cambiar el texto de búsqueda, la tabla queda sin las filas anteriores mientras carga', async () => {
+    const m = await montar();
+    const busqueda = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+    escribir(busqueda, 'AB');
+    busqueda.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await asentar(m.f);
+    const pedida = m.ctl.expectOne(`${L}?pagina=1&tamano=50&q=AB&estado=activa`);
+    expect(
+      m.el.querySelector('[data-cambiar-propietario]'),
+      'con otra consulta en vuelo, las filas anteriores siguen en la tabla',
+    ).toBeNull();
+    expect(m.el.textContent).not.toContain('AB-123');
+    pedida.flush(pagina([]));
+    await asentar(m.f);
+  });
 });
