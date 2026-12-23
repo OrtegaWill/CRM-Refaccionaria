@@ -154,6 +154,8 @@ interface Caso {
   verificar(cuerpo: Record<string, unknown>): void;
   respuesta: object;
   estado?: number;
+  /** Sin aserción de foco: otra prueba ya lo cubre (el motivo va en el caso). */
+  sinFoco?: boolean;
 }
 
 const superposicion = () => document.querySelector(PANEL) as HTMLElement;
@@ -255,6 +257,8 @@ const CASOS: Caso[] = [
   },
   {
     nombre: 'etapa editada',
+    // El foco tras la relectura de la tabla de etapas lo cubre IT-810 en etapas.spec.ts; aquí solo Esc sin escritura.
+    sinFoco: true,
     montar: montarEtapas,
     abridor: tabla,
     abrir: abrirConEnter,
@@ -409,6 +413,10 @@ describe('IT-817: teclado completo en los paneles de CRM (diseno-interfaz.md §9
       expect(superposicion()).toBeNull();
       expect(abridor.isConnected, 'el control que abrió ya no está en la página').toBe(true);
       sinEscritura(m.ctl);
+      if (c.sinFoco) {
+        responderRelecturas(m);
+        return;
+      }
       // Como en IT-810: con la relectura de la lista todavía en vuelo se espera el foco; responderla antes re-dibuja la
       // tabla y, en Windows (donde el CDK devuelve el foco más tarde), el foco se pierde en body.
       await vi.waitFor(() => expect(document.activeElement, 'el foco no volvió').toBe(abridor), {
