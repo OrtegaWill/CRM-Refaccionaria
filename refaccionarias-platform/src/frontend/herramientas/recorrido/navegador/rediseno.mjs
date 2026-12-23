@@ -1,4 +1,4 @@
-// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento, Reportes y Administración, pantalla por pantalla, en
+// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento, Reportes, Administración y Taller, pantalla por pantalla, en
 // computadora (1280×720) y en celular (390×844). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Solo mira y usa
 // filtros (nunca guarda, cobra ni borra nada) y anota lo que ve; las comprobaciones las hace `rediseno.mjs` del orquestador.
 // Nunca `page.goto`.
@@ -19,6 +19,7 @@ export const SECCIONES = [
   'Seguimiento',
   'Reportes',
   'Administración',
+  'Taller',
 ];
 
 const VISTAS = [
@@ -43,7 +44,16 @@ async function pestanas(p, raiz) {
     `${TRABAJO} a[href^="${raiz}/"]`,
     (as, r) =>
       as
-        .filter((a) => !a.closest('[data-menu-mas]') && a.getBoundingClientRect().width > 0)
+        // Solo las pestañas: un enlace a una ficha (p. ej. una tarjeta del tablero del taller, «/taller/ordenes/…») no lo es.
+        .filter(
+          (a) =>
+            !a.closest('[data-menu-mas]') &&
+            a.getBoundingClientRect().width > 0 &&
+            !a
+              .getAttribute('href')
+              .slice(r.length + 1)
+              .includes('/'),
+        )
         .map((a) => ({
           // Una ficha de reporte lleva su nombre en negritas y debajo «Por periodo» o «Al momento».
           titulo: (a.querySelector('strong') ?? a).textContent.trim(),
@@ -650,6 +660,17 @@ export async function recorrer({ navegador, siembra }) {
         await cargada(p);
         const raiz = new URL(p.url()).pathname.split('/').slice(0, 2).join('/');
         const tabs = await pestanas(p, raiz);
+        // Una sección detrás de una bandera apagada (Taller) es la pantalla pendiente, sin pestañas: se anota y se sigue.
+        if (tabs.visibles.length === 0 && tabs.mas.length === 0) {
+          const texto = await p
+            .locator(TRABAJO)
+            .innerText()
+            .catch(() => '');
+          if (PENDIENTE.test(texto)) {
+            res[vista][seccion] = { raiz, ausente: true };
+            return;
+          }
+        }
         const s = (res[vista][seccion] = { raiz, ...tabs, pantallas: {} });
         for (const sub of [...tabs.visibles, ...tabs.mas]) {
           const donde = `${vista} ${seccion} > ${sub.titulo}`;

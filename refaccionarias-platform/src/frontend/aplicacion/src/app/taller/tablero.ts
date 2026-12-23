@@ -13,6 +13,7 @@ import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import type { ErrorDeApi } from '@nucleo/taller';
 import { Aviso, Boton, Insignia } from '@ui';
+import { OpcionSelector, Selector } from '@ui/pesados';
 import { alertaLegible, estadoLegible, fechaHora } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
 import { TableroServicio } from './tablero.servicio';
@@ -26,7 +27,7 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
  */
 @Component({
   selector: 'app-taller-tablero',
-  imports: [Aviso, Boton, Insignia, RouterLink],
+  imports: [Aviso, Boton, Insignia, RouterLink, Selector],
   template: `
     <section class="pagina" aria-labelledby="titulo-tablero">
       <header class="encabezado">
@@ -36,27 +37,34 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
         <ui-aviso tono="peligro" data-sin-permiso>No tienes permiso para ver el tablero.</ui-aviso>
       } @else {
         <p class="solo-lector" role="status" data-anuncio>{{ anuncio() }}</p>
+        @if (indicadores().length > 0) {
+          <!-- Diseño 2026-12 (prototipo): cifras del tablero, contadas de lo que ya trajo el servidor. -->
+          <section class="indicadores" aria-label="Indicadores del taller" data-indicadores-taller>
+            @for (k of indicadores(); track k.id) {
+              <div class="indicador" [class.acento]="k.acento" [attr.data-indicador]="k.id">
+                <span class="titulo">{{ k.titulo }}</span>
+                <strong class="cifra">{{ k.cifra }}</strong>
+                <small class="nota">{{ k.nota }}</small>
+              </div>
+            }
+          </section>
+        }
         <div class="rejilla" role="group" aria-label="Filtros del tablero">
-          <label class="campo-nativo">
-            Técnico
-            <select data-filtro-tecnico (change)="elegirTecnico($event)">
-              <option value="" [selected]="!tecnicoId()">Todos</option>
-              @for (t of tecnicos(); track t.id) {
-                <option [value]="t.id" [selected]="t.id === tecnicoId()">{{ t.nombre }}</option>
-              }
-            </select>
-          </label>
-          <label class="campo-nativo">
-            Bahía
-            <select data-filtro-bahia (change)="elegirBahia($event)">
-              <option value="" [selected]="!bahiaId()">Todas</option>
-              @for (b of bahias(); track b.id) {
-                <option [value]="b.id" [selected]="b.id === bahiaId()">
-                  {{ b.codigo }} · {{ b.nombre }}
-                </option>
-              }
-            </select>
-          </label>
+          <!-- Diseño 2026-12: combos del sistema, con «Todos» primero para quitar el filtro. -->
+          <ui-selector
+            etiqueta="Técnico"
+            data-filtro-tecnico
+            [opciones]="opcionesTecnico()"
+            [valor]="tecnicoId()"
+            (valorChange)="elegirTecnico($event)"
+          />
+          <ui-selector
+            etiqueta="Bahía"
+            data-filtro-bahia
+            [opciones]="opcionesBahia()"
+            [valor]="bahiaId()"
+            (valorChange)="elegirBahia($event)"
+          />
           <label class="opcion">
             <input
               type="checkbox"
@@ -165,7 +173,7 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
       }
     </section>
   `,
-  styleUrls: ['./estilos.css', './tablero.css'],
+  styleUrls: ['./estilos.css', './tablero.css', '../ventas/indicadores-ventas.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tablero {
@@ -199,6 +207,56 @@ export class Tablero {
   protected readonly total = computed(() =>
     (this.datos()?.columnas ?? []).reduce((suma, c) => suma + c.total, 0),
   );
+  protected readonly opcionesTecnico = computed<OpcionSelector[]>(() => [
+    { valor: '', etiqueta: 'Todos' },
+    ...this.tecnicos().map((t) => ({ valor: t.id, etiqueta: t.nombre })),
+  ]);
+  protected readonly opcionesBahia = computed<OpcionSelector[]>(() => [
+    { valor: '', etiqueta: 'Todas' },
+    ...this.bahias().map((b) => ({ valor: b.id, etiqueta: `${b.codigo} · ${b.nombre}` })),
+  ]);
+
+  /**
+   * Diseño 2026-12 (prototipo): órdenes abiertas, retrasadas, esperando al cliente (presupuestadas) y listas para entregar,
+   * contadas de lo que ya trajo el tablero (con los filtros puestos, de lo filtrado). Sin datos, no se pintan.
+   */
+  protected readonly indicadores = computed(() => {
+    const d = this.datos();
+    if (!d) return [];
+    const de = (estado: string) => d.columnas.find((c) => c.estado === estado)?.total ?? 0;
+    const retrasadas = d.columnas
+      .flatMap((c) => c.tarjetas)
+      .filter((t) => t.alertas.includes('retraso')).length;
+    const n = this.total();
+    return [
+      {
+        id: 'abiertas',
+        titulo: 'Órdenes abiertas',
+        cifra: String(n),
+        nota: 'en el taller',
+        acento: true,
+      },
+      {
+        id: 'retrasadas',
+        titulo: 'Retrasadas',
+        cifra: String(retrasadas),
+        nota: 'fecha prometida vencida',
+      },
+      {
+        id: 'cliente',
+        titulo: 'Esperando al cliente',
+        cifra: String(de('presupuestada')),
+        nota: 'presupuesto por autorizar',
+      },
+      {
+        id: 'entrega',
+        titulo: 'Listas para entregar',
+        cifra: String(de('listaEntrega')),
+        nota: 'avisar al cliente',
+      },
+    ];
+  });
+
   protected readonly filtrado = computed(
     () => !!this.tecnicoId() || !!this.bahiaId() || this.soloRetrasadas(),
   );
@@ -275,13 +333,15 @@ export class Tablero {
     void this.cargar();
   }
 
-  protected elegirTecnico(e: Event): void {
-    this.tecnicoId.set((e.target as HTMLSelectElement).value);
+  protected elegirTecnico(v: string | null): void {
+    if ((v ?? '') === this.tecnicoId()) return;
+    this.tecnicoId.set(v ?? '');
     this.filtrar();
   }
 
-  protected elegirBahia(e: Event): void {
-    this.bahiaId.set((e.target as HTMLSelectElement).value);
+  protected elegirBahia(v: string | null): void {
+    if ((v ?? '') === this.bahiaId()) return;
+    this.bahiaId.set(v ?? '');
     this.filtrar();
   }
 

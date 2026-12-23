@@ -3,6 +3,7 @@ import { rutasCom } from '../compras/rutas';
 import { SUBSECCIONES_CRM, rutasCrm } from '../crm/rutas';
 import { rutasFin } from '../credito/rutas';
 import { rutasInv } from '../inventarios/rutas';
+import { SUBSECCIONES_TAL } from '../taller/rutas';
 import { rutasVenPos } from '../ventas/rutas';
 import type { DatosDeSubseccion } from './rutas';
 import { rutasTerCat } from './rutas';
@@ -26,6 +27,8 @@ const RUTAS = todas([
 function subseccionesDe(raiz: string): readonly DatosDeSubseccion[] {
   // «Seguimiento» resuelve su lista al navegar (aparece «Por seguir» si hay fuentes): la completa es SUBSECCIONES_CRM.
   if (raiz === '/seguimiento') return SUBSECCIONES_CRM;
+  // «Taller» está detrás de su bandera: su lista es SUBSECCIONES_TAL.
+  if (raiz === '/taller') return SUBSECCIONES_TAL;
   const r = RUTAS.find(
     (x) =>
       x.data?.['raiz'] === raiz ||
@@ -54,6 +57,7 @@ describe('Pestañas principales del rediseño 2026-12', () => {
         '/credito',
         '/existencias',
         '/seguimiento',
+        '/taller',
         '/ventas',
       ].sort(),
     );

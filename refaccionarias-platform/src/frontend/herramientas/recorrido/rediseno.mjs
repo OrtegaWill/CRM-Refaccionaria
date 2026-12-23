@@ -1,4 +1,4 @@
-// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento, Reportes y Administración, cada pantalla en
+// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento, Reportes, Administración y Taller, cada pantalla en
 // computadora y en celular. El guion (`navegador/rediseno.mjs`) solo mira y usa filtros; aquí se comprueban las reglas del
 // rediseño que pidió el dueño:
 //   - ninguna pantalla se pierde: las que no son pestaña están en «Más opciones» y todas abren;
@@ -26,6 +26,7 @@ const MODULOS = [
   'rep.',
   'core.',
   'syn.',
+  'tal.',
 ];
 
 /**
@@ -166,6 +167,21 @@ export const ESPERADO = {
       'Versiones en espera',
     ],
     indicadores: ['usuarios'],
+  },
+  // Diseño 2026-12 (pedido de Will): Taller también, aunque su bandera siga apagada en producción.
+  Taller: {
+    soloConBandera: true,
+    pestanas: ['Tablero', 'Órdenes', 'Técnicos y bahías', 'Surtido'],
+    pantallas: [
+      'Tablero',
+      'Órdenes',
+      'Mis trabajos',
+      'Recibir unidad',
+      'Surtido',
+      'Técnicos y bahías',
+      'Configuración',
+    ],
+    indicadores: ['tablero'],
   },
 };
 
@@ -309,6 +325,10 @@ export const CONTROLES = {
     parametros: ['selector:Módulo'],
     catalogos: ['segmentado:Mostrar [Todos|Activos|Inactivos]'],
   },
+  Taller: {
+    tablero: ['selector:Técnico', 'selector:Bahía', 'casilla:Solo retrasadas'],
+    ordenes: ['busqueda:Folio, cliente, placa o número de serie', 'boton:Recibir unidad'],
+  },
 };
 
 /** Selectores que no son de estado aunque se parezcan (dirección del traspaso, a quién se le pidió). */
@@ -386,6 +406,11 @@ export async function comprobar({ v }) {
       const e = `${vista} ${seccion}`;
       comprueba(`${e}: el guion la recorrió`, Boolean(s));
       if (!s) continue;
+      // Taller está detrás de su bandera: apagada, la sección es la pantalla pendiente y no hay nada más que revisar.
+      if (s.ausente) {
+        comprueba(`${e}: apagada por su bandera (pantalla pendiente)`, esp.soloConBandera === true);
+        continue;
+      }
       const visibles = nombres(s.visibles);
       const todas = [...visibles, ...nombres(s.mas)];
       // Ninguna pantalla se pierde: las que no son pestaña están en «Más opciones».
