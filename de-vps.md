@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T23:31Z · estado: TRABAJANDO · hito: IT-835 muertas M1, M2, M4, M5, M6; faltan M3b y base; IT-831 Core en cola
+Latido: 2026-12-23T23:41Z · estado: TRABAJANDO · hito: IT-835 base en verde, solo falta M3b; IT-831 Core en cola
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -60,6 +60,8 @@ Latido: 2026-12-23T23:31Z · estado: TRABAJANDO · hito: IT-835 muertas M1, M2, 
 - 23:21Z IT-835 (PR 685): M6 (51450492706) muere por aserción en la prueba del tope; muertas M2, M4, M5, M6; faltan M1 (aproximación), M3b y base nueva 51460112189
 
 - 23:31Z IT-835 (PR 685): M1 (51450028228) muere por aserción en las_filas_se_leen_en_la_misma_transaccion; muertas M1, M2, M4, M5, M6; faltan M3b (51460118645) y la base nueva (51460112189)
+
+- 23:41Z IT-835 (PR 685): base nueva 51460112189 (3b2d98f) en verde; solo falta M3b (51460118645)
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
