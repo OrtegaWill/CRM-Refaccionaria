@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T22:52Z · estado: TRABAJANDO · hito: IT-838 (documentación) tomada y agente lanzado; IT-831 Core e IT-835 mutaciones en cola de GitHub
+Latido: 2026-12-23T22:54Z · estado: TRABAJANDO · hito: IT-838 terminada (PR 694); IT-831 Core e IT-835 mutaciones en cola de GitHub
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -51,6 +51,8 @@ Latido: 2026-12-23T22:52Z · estado: TRABAJANDO · hito: IT-838 (documentación)
 
 - 22:22Z IT-831 (PR 679): base 51431609644: pruebas 0 (6 de 6) y 2 (136 de 136) en verde; pruebas 1 cancelada por el tope de 30 min; se relanza solo ese grupo en cortes
 
+- 22:54Z Hallazgos de IT-838 para el coordinador: (1) DEC-300 dice que las 4 llaves foráneas de INV «ya existen y están probadas», pero ninguna migración las declara y las 4 son excepción en `LlavesForaneasDeclaradasPruebas`; falta una ficha de migración y solo una de las cuatro es de INV (las otras son `crm_oportunidad.motivo_cierre_id`, `crm_interaccion.contacto_id` y `rep_exportacion.archivo_id`). (2) El «§8» que las excluye es el de `modelo-logico.md`, no el de SPEC-SYN-002: esa ficha debe actualizar la tabla de `modelo-logico.md`. (3) Pendientes de Ortega anotados en las enmiendas: validación del contador de D2; medida exacta del mínimo de tableta (recomendación 768 px; no pude leer el prototipo); mecanismo de siembra del 15 % de `confirmar_si_cambian_pct`; si el mostrador avisa al pasar de 886 documentos. (4) SPEC-FIN-001 está en `administracion`, no en `finanzas`. (5) No se revisó si las enmiendas contradicen el resto de cada especificación: solo se leyeron las secciones citadas.
+
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
 - IT-780: PR 629 (hallazgo; el arreglo es IT-796)
@@ -62,6 +64,7 @@ Latido: 2026-12-23T22:52Z · estado: TRABAJANDO · hito: IT-838 (documentación)
 - TERMINADO IT-803: PR 656 (borrador), reporte en la ficha
 - TERMINADO IT-804: PR 661 (borrador), reporte en la ficha
 - TERMINADO IT-825: PR 669 (borrador), reporte en la ficha
+- TERMINADO IT-838: PR 694 (borrador), solo documentación, reporte en la ficha
 - TERMINADO IT-829: PR 674 (borrador), reporte en la ficha; base 51406851164 verde, M1 a M3 mueren por aserción (51420131369, 51420144783, 51420155389)
 
 ## Nota de relevo (VPS, pasadas las 70 llamadas)
