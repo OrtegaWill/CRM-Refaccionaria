@@ -113,6 +113,8 @@ Eventos (sucursal ← central): `ven.documento.confirmado`, `pos.pago.registrado
 
 Negocio (DEC-243): DV2-01 = A (solo servidor caído con internet; nivel 2 fuera); DV2-02 = A (V2, tras V1-a operando); DV2-03 = A (solo contado, cobro, turno y consultas); DV2-05 = A (serie propia con prefijo distinto); DV2-06 = B (credencial de emergencia propia más la PC); DV2-07 = B (vender sin existencia conocida con parámetro, apagado por omisión); DV2-09 = A (abre y cierra el gerente, con segundo factor y bitácora).
 
+**Resuelto por DEC-302 (2026-12-23, Ortega):** DV2-04 = 3 minutos sin latido antes de permitir abrir (`syn.emergencia.minutos_sin_latido`; es el mínimo de silencio que el central comprueba antes de permitir que el gerente abra la emergencia, DV2-09 = A; no abre sola); DV2-05 = prefijo `EMG-{CODIGO_SUCURSAL}-` y consecutivo independiente de seis dígitos por sucursal, persistente y sin reinicio. Sigue pendiente DV2-08 (plazo para pedir factura de una venta de emergencia).
+
 **Pendiente de dato (sin valor inventado):** DV2-04 minutos sin latido antes de permitir abrir (sin valor, no se habilita); prefijo de la serie de emergencia (DV2-05); DV2-08 plazo para pedir factura de una venta de emergencia (recomendación: el mismo de una venta normal; lo confirman el negocio y el contador).
 
 Técnicas (decide el coordinador en el plan técnico de cada iteración; no bloquean la especificación):
