@@ -166,6 +166,8 @@ export const ESPERADO = {
       'Licencia',
       'Versiones en espera',
     ],
+    // Diseño 2026-12 (pedido de Will): Fiscal también, aunque su bandera siga apagada en producción.
+    pantallasConBandera: ['Configuración fiscal', 'Factura global', 'Cola y pendientes'],
     indicadores: ['usuarios'],
   },
   // Diseño 2026-12 (pedido de Will): Taller también, aunque su bandera siga apagada en producción.
@@ -342,6 +344,8 @@ const NO_ES_ESTADO = /^Tipo$/;
 const NO_SON_FILTRO = new Set([
   // Administración > Catálogos: elige qué catálogo se administra, no filtra.
   'catalogos|Catálogo',
+  // Configuración fiscal > Proveedor de timbrado: el ambiente cuya llave se guarda, no un filtro.
+  'fiscal|Ambiente',
   'apertura|Almacén de la existencia inicial',
   'solicitudes-red|Tipo',
   'existencia-red|Producto',
@@ -420,6 +424,15 @@ export async function comprobar({ v }) {
           todas.includes(t),
           todo(todas),
         );
+      // Con su bandera encendida (Fiscal en Administración), sus pantallas también están, todas.
+      const conBandera = esp.pantallasConBandera ?? [];
+      if (conBandera.some((t) => todas.includes(t)))
+        for (const t of conBandera)
+          comprueba(
+            `${e}: «${t}» (con su bandera) está como pestaña o en «Más opciones»`,
+            todas.includes(t),
+            todo(todas),
+          );
       // Las pestañas son las del prototipo, en su orden (las que esta persona puede ver).
       // Reportes no tiene pestañas: su lista son fichas que trae el servidor.
       if (esp.pestanas) {
