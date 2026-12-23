@@ -16,7 +16,7 @@
   @if (centralNoConfigurado()) {
     <ui-insignia data-central tono="neutra" texto="Central no configurado" />
   }
-  <button uiBoton variante="fantasma" type="button" (click)="paleta.abrir()">
+  <button uiBoton variante="fantasma" type="button" class="comandos" (click)="paleta.abrir()">
     Comandos <kbd uiTecla>Ctrl K</kbd>
   </button>
   @if (core002) {
@@ -28,6 +28,7 @@
   <button
     uiBoton
     variante="fantasma"
+    class="icono-cabecera"
     [soloIcono]="true"
     [icono]="iconoTema()"
     [attr.aria-label]="etiquetaTema()"
@@ -36,6 +37,7 @@
   <button
     uiBoton
     variante="fantasma"
+    class="icono-cabecera"
     [soloIcono]="true"
     [icono]="iconoBloqueo"
     aria-label="Bloquear pantalla"
@@ -44,6 +46,7 @@
   <button
     uiBoton
     variante="fantasma"
+    class="icono-cabecera"
     [soloIcono]="true"
     [icono]="iconoSalir"
     aria-label="Cerrar sesión"
@@ -67,8 +70,38 @@
     </p>
   }
   <ul class="secciones">
-    @for (s of secciones(); track s.id) {
-      <li>
+    @if (secciones().length > 0) {
+      <li data-inicio-riel>
+        <a
+          class="seccion"
+          routerLink="/"
+          routerLinkActive="activa"
+          [routerLinkActiveOptions]="soloInicio"
+          ariaCurrentWhenActive="page"
+        >
+          <!-- Casa de Lucide en línea: importar el icono pasaba el presupuesto del paquete inicial. -->
+          <svg
+            width="1.4em"
+            height="1.4em"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+            <path
+              d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+            />
+          </svg>
+          <span class="rotulo">Inicio</span>
+        </a>
+      </li>
+    }
+    @for (s of secciones(); track s.id; let i = $index) {
+      <li [class.inicio-grupo]="i === 0 || secciones()[i - 1].grupo !== s.grupo">
         <a
           class="seccion"
           [routerLink]="s.ruta"

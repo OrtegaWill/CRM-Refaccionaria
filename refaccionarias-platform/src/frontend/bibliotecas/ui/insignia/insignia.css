@@ -35,6 +35,6 @@
 }
 
 :host([data-tono='informacion']) {
-  background: var(--primary-soft);
-  color: var(--primary-text);
+  background: var(--info-soft);
+  color: var(--info);
 }

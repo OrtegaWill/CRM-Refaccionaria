@@ -243,7 +243,7 @@ export type ResultadoDeCobro = 'nueva';
   styles: [
     '.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
   ],
-  styleUrl: './estilos.css',
+  styleUrls: ['./estilos.css', './cobro-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CobroDialogo {
