@@ -365,3 +365,31 @@ function ng(e: Element): Record<string, { set(v: unknown): void }> {
   const g = (globalThis as unknown as { ng: { getComponent(e: Element): unknown } }).ng;
   return g.getComponent(e) as Record<string, { set(v: unknown): void }>;
 }
+
+describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se relea', () => {
+  afterEach(() => limpiar());
+  const pulsarEsc = () =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+
+  it('IT-810 Nuevo precio desde el botón de la cabecera: con la relectura en vuelo el botón tiene el foco', async () => {
+    const m = await montar();
+    await conLista(m, [VIGENTE]);
+    const abridor = m.el.querySelector('[data-nuevo]') as HTMLElement;
+    abridor.focus();
+    abridor.click();
+    await asentar(m.f);
+    pulsarEsc();
+    await asentar(m.f);
+    const relectura = m.ctl.expectOne(`${PS}?pagina=1&tamano=50&listaPrecioId=lista-a`);
+    expect(abridor.isConnected).toBe(true);
+    expect(document.activeElement, 'con la relectura en vuelo, el foco no está en el botón').toBe(
+      abridor,
+    );
+    relectura.flush(pagina([VIGENTE]));
+    await asentar(m.f);
+    expect(document.activeElement, 'tras la relectura, el foco no está en el botón').toBe(abridor);
+    m.ctl.verify();
+  });
+});

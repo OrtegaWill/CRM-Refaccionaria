@@ -4,7 +4,7 @@ R=repos/OrtegaWill/CRM-Refaccionaria; git fetch -q origin
 for p in "$@"; do
   grupos=""
   read -r H E D B < <(gh api "$R/pulls/$p" --jq '"\(.head.sha) \(.mergeable_state) \(.draft) \(.base.ref)"')
-  runs=$(gh api "$R/actions/runs?head_sha=$H" --jq '.workflow_runs[]|select(.conclusion!="cancelled")|"\(.id) \(.name) \(.status) \(.conclusion)"')
+  runs=$(gh api "$R/actions/runs?head_sha=$H" --jq '.workflow_runs[]|select(.conclusion!="cancelled")|"\(.id) \(.name|gsub(" ";"_")) \(.status) \(.conclusion)"')
   # Una corrida cancelada se ignora solo si hay otra del mismo flujo; si era la única (por ejemplo, por pasar de su tope), cuenta como pendiente.
   solas=$(gh api "$R/actions/runs?head_sha=$H" --jq '[.workflow_runs[]|{n:.name,c:.conclusion}]|group_by(.n)[]|select(all(.c=="cancelled"))|.[0].n' | tr '\n' ' ')
   malos=$(awk '$3!="completed"||$4!="success"{print $2"="$3"/"$4}' <<<"$runs" | tr '\n' ' ')

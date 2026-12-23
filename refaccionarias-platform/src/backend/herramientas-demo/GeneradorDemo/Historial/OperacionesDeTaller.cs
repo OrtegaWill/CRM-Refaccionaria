@@ -456,7 +456,7 @@ public static class OperacionesDeTaller
         c.Contar("historial.taller.entregadas");
     }
 
-    /// <summary>IT-719 (apagado por <c>taller.saldoFavorActivo</c>: RC-04 no reconoce un documento pagado en parte con saldo a favor): al cierre de las órdenes completas y parciales el cliente deja un abono a cuenta y se aplica como saldo a favor al documento (VEN → FIN).</summary>
+    /// <summary>IT-719 (encendido por <c>taller.saldoFavorActivo</c> desde IT-763; RC-04 suma el saldo a favor aplicado): al cierre de las órdenes completas y parciales el cliente deja un abono a cuenta y se aplica como saldo a favor al documento (VEN → FIN).</summary>
     private static bool AplicaSaldoFavor(OrdenDelDia o) => DatosDePantallas.Actual.Numero("taller.saldoFavorActivo") == 1 && o.Perfil is PerfilDeOrden.Completa or PerfilDeOrden.Parcial;
 
     /// <summary>

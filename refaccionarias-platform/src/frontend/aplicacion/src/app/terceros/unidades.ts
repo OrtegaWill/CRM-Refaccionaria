@@ -114,6 +114,7 @@ type Filtro = 'activa' | 'baja';
               [filas]="datos()"
               [claveFila]="claveFila"
               [cargando]="cargando()"
+              [conservarFilas]="conservarFilas()"
               tituloVacio="No hay unidades"
               descripcionVacio="Registra la primera o cambia el filtro."
               varianteVacio="sin-datos"
@@ -238,6 +239,12 @@ export class Unidades {
   protected readonly total = signal(0);
   protected readonly texto = signal('');
   protected readonly estado = signal<Filtro>('activa');
+  /** Consulta (página, tamaño, texto y estado) de las filas que hay en `datos`; `null` si no hay filas de una consulta válida. */
+  private readonly consultaMostrada = signal<string | null>(null);
+  /** Releer la misma consulta conserva las filas y el foco (IT-809); cambiar filtro, página o tamaño las quita. */
+  protected readonly conservarFilas = computed(
+    () => this.consultaMostrada() !== null && this.consultaMostrada() === this.claveDeConsulta(),
+  );
   private tipos: readonly TipoDeUnidad[] = [];
 
   protected readonly opcionesEstado = [
@@ -296,7 +303,12 @@ export class Unidades {
     });
   }
 
+  private claveDeConsulta(): string {
+    return `${this.pagina()}|${this.filas.tamano()}|${this.texto().trim()}|${this.estado()}`;
+  }
+
   protected async cargar(): Promise<void> {
+    const clave = this.claveDeConsulta();
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
@@ -311,8 +323,10 @@ export class Unidades {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.consultaMostrada.set(clave);
     } else {
       this.datos.set([]);
+      this.consultaMostrada.set(null);
       this.error.set(r.error);
     }
   }

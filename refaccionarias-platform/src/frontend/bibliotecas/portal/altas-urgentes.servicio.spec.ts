@@ -77,4 +77,60 @@ describe('Portal: servicio de altas urgentes (IT-689; SPEC-SYN-003 §6)', () => 
     expect(v.ok).toBe(false);
     if (!v.ok) expect(v.error.estado).toBe(0);
   });
+
+  it('IT-815: adoptar hace POST a su ruta con el cuerpo tal cual y sin Idempotency-Key', async () => {
+    const { s, ctl } = montar();
+    const r = s.adoptar('a/1', { nombre: 'Nuevo ficticio', nota: 'n' });
+    const c = ctl.expectOne(`${P}/a%2F1/adoptar`);
+    expect(c.request.method).toBe('POST');
+    expect(c.request.body).toEqual({ nombre: 'Nuevo ficticio', nota: 'n' });
+    expect(c.request.headers.has('Idempotency-Key')).toBe(false);
+    c.flush({ id: 'a/1' });
+    expect(await r).toEqual({ ok: true, valor: { id: 'a/1' } });
+  });
+
+  it('IT-815: unir hace POST con sustitutoId y nota', () => {
+    const { s, ctl } = montar();
+    void s.unir('a-1', { sustitutoId: 'k-1', nota: 'misma pieza' });
+    const c = ctl.expectOne(`${P}/a-1/unir`);
+    expect(c.request.method).toBe('POST');
+    expect(c.request.body).toEqual({ sustitutoId: 'k-1', nota: 'misma pieza' });
+  });
+
+  it('IT-815: los códigos 409 y 422 del catálogo traen su texto propio y conservan el estado', async () => {
+    for (const [estado, codigo, texto] of [
+      [409, 'cat.concepto.transicion_invalida', 'ya se resolvió'],
+      [422, 'cat.concepto.sustituto_no_valido', 'no sirve de sustituto'],
+      [422, 'cat.concepto.codigo_repetido', 'Ya hay un concepto con ese código'],
+    ] as const) {
+      const { s, ctl } = montar();
+      const r = s.unir('a-1', { sustitutoId: 'k-1', nota: 'n' });
+      ctl
+        .expectOne(`${P}/a-1/unir`)
+        .flush({ codigo, mensaje: 'x' }, { status: estado, statusText: 'x' });
+      const res = await r;
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error.estado).toBe(estado);
+        expect(res.error.codigo).toBe(codigo);
+        expect(res.error.mensaje).toContain(texto);
+      }
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('IT-815: un 422 de datos inválidos muestra el texto del servidor', async () => {
+    const { s, ctl } = montar();
+    const r = s.adoptar('a-1', {});
+    ctl
+      .expectOne(`${P}/a-1/adoptar`)
+      .flush(
+        { codigo: 'core.datos_invalidos', mensaje: 'El nombre es muy largo.' },
+        { status: 422, statusText: 'x' },
+      );
+    expect(await r).toEqual({
+      ok: false,
+      error: { estado: 422, codigo: 'core.datos_invalidos', mensaje: 'El nombre es muy largo.' },
+    });
+  });
 });
