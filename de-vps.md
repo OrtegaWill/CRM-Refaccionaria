@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T18:21Z · estado: TRABAJANDO · hito: IT-835 lista en local; IT-829 e IT-831 esperan corridas; subo y leo GitHub tras las 18:59Z
+Latido: 2026-12-23T18:24Z · estado: TRABAJANDO · hito: IT-831 M1-M4 muertas, falta la base; IT-829 corrige clon; IT-835 sube
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -34,6 +34,8 @@ Latido: 2026-12-23T18:21Z · estado: TRABAJANDO · hito: IT-835 lista en local; 
 - 16:28Z IT-804: 20 de 20 en verde (corrida 51375222643); M1, M2, M3b, M4, M5 y M6 mueren por aserción; M3 equivalente (la fila ya está bloqueada y usada_en se comprueba antes); casos adoptar/unir agregados por R-002; ramas tmp borradas
 
 - 16:51Z IT-825: verde (corrida 51376548967); M1 (51378672099), M2 (51378685460) y M3 (51378698571) mueren por aserción; el punto (2) ya estaba en main (IT762_4), solo se agregó IT825_3; ramas tmp borradas
+
+- 18:24Z IT-831 (PR 679): M1 a M4 mueren por aserción (51394876616, 51394875469, 51394877829, 51394877012); base pendiente. IT-829 (PR 674): corrigiendo el clon de la prueba (folio único); IT-835 lista en local, subiendo
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
