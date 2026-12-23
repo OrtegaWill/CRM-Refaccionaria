@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Injector } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { HttpTestingController } from '@angular/common/http/testing';
@@ -196,8 +197,8 @@ interface Caso {
   respuesta?: unknown;
   /** Fallo de producto conocido: el foco no vuelve a quien abrió. Se omite con motivo y se reporta. */
   focoRoto?: string;
-  /** Fallo de producto conocido: Enter dos veces envía dos peticiones. Se omite con motivo y se reporta. */
-  dobleEnvioRoto?: string;
+  /** Prefijo de URL de las peticiones previas: con él se comprueba que Enter dos veces produce una sola. */
+  urlDobleEnvio?: string;
 }
 
 const DOS_ENVIOS = async (m: Montaje) => {
@@ -205,8 +206,6 @@ const DOS_ENVIOS = async (m: Montaje) => {
   enviarComoEnter(formulario());
   await asentar(m.f);
 };
-
-const MOTIVO_646 = 'foco tras releer: se corrige en PR 646 (IT-810); quitar el skip al fusionarse';
 
 async function abrirConcepto(m: Montaje) {
   await asentar(m.f);
@@ -424,17 +423,15 @@ const CASOS: Caso[] = [
       await asentar(m.f);
     },
     async intermedias(m) {
-      // Un solo envío: el doble envío está omitido más abajo (defecto de producto, ver dobleEnvioRoto).
+      // Un solo envío; el doble Enter se comprueba más abajo (urlDobleEnvio).
       enviarComoEnter(formulario());
       await asentar(m.f);
       m.ctl.expectOne(`${POL}?pagina=1&tamano=200&listaPrecioId=l-1`).flush(pagina([]));
       await asentar(m.f);
     },
-    dobleEnvioRoto:
-      'defecto de producto: Enter dos veces en la política lanza dos consultas previas (sin guardia de envío en curso); se reporta al coordinador',
+    urlDobleEnvio: POL,
     escritura: { metodo: 'PUT', url: POL },
     respuesta: POLITICA,
-    focoRoto: MOTIVO_646,
   },
   {
     nombre: 'precio de sucursal',
@@ -477,7 +474,6 @@ const CASOS: Caso[] = [
       precioEmpresa: 100.5,
       rango: { minimo: 90.45, maximo: 105.53 },
     },
-    focoRoto: MOTIVO_646,
   },
 ];
 
@@ -549,7 +545,7 @@ describe('IT-816: teclado completo en los formularios de Catálogo (diseno-inter
           abridor.isConnected,
           'el botón que abrió el formulario ya no está en la página',
         ).toBe(true);
-        expect(document.activeElement).toBe(abridor);
+        await vi.waitFor(() => expect(document.activeElement).toBe(abridor));
         sinEscritura(m.ctl);
         cancelarResto(m);
       },
@@ -570,14 +566,16 @@ describe('IT-816: teclado completo en los formularios de Catálogo (diseno-inter
       cancelarResto(m);
     });
 
-    if (c.dobleEnvioRoto)
-      it.skip(`${c.nombre}: Enter dos veces produce una sola petición [omitida: ${c.dobleEnvioRoto}]`, async () => {
+    if (c.urlDobleEnvio) {
+      const prefijo = c.urlDobleEnvio;
+      it(`${c.nombre}: Enter dos veces produce una sola petición`, async () => {
         const m = await montar(c);
         await c.abrir(m);
         await c.llenar(m);
         await DOS_ENVIOS(m);
-        expect(m.ctl.match((r) => r.url.startsWith(POL)).length).toBe(1);
+        expect(m.ctl.match((r) => r.url.startsWith(prefijo)).length).toBe(1);
         cancelarResto(m);
       });
+    }
   }
 });
