@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T16:33Z · estado: TRABAJANDO (IT-808 e IT-826 con agentes) · hito: IT-807 terminada
+Latido: 2026-12-23T16:35Z Â· estado: TRABAJANDO IT-800 (mutaciones) e IT-807 (agente) Â· hito: IT-800 integracion verde; mutaciones M1-M4 en GitHub
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
