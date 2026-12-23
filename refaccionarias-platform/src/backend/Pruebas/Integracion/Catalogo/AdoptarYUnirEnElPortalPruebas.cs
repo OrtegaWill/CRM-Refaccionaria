@@ -51,7 +51,7 @@ public sealed class AdoptarYUnirEnElPortalPruebas(MySqlDesechable mysql) : Prueb
 
     private static string AltaSql(Guid id, Guid empresa, Guid sucursal, string codigo, string creado) =>
         "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, categoria_id, unidad_medida_id, maneja_existencias, costo_referencia, estado, revision_estado, alta_sucursal_id, creado_en) "
-        + $"VALUES ({Bin(id)}, {Bin(empresa)}, 'producto', '{codigo}', 'Pieza {codigo}', {(empresa == EmpresaA ? Bin(Categoria) : "NULL")}, {Bin(empresa == EmpresaA ? UnidadA : UnidadOtra)}, 1, 2417.63, "
+        + $"VALUES ({Bin(id)}, {Bin(empresa)}, 'producto', '{codigo}', 'Pieza {codigo}', {(empresa == EmpresaA ? Bin(Categoria) : "NULL")}, {Bin(empresa == EmpresaA ? UnidadA : UnidadOtra)}, 1, 117.39, "
         + $"'activo', 'por_revisar', {Bin(sucursal)}, '{creado}')";
 
     /// <summary>
