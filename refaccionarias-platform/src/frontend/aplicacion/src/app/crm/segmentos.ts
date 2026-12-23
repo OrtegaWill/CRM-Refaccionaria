@@ -67,6 +67,7 @@ import { SegmentoTerceros, type DatosDeSegmentoTerceros } from './segmento-terce
             [filas]="datos()"
             [claveFila]="claveFila"
             [cargando]="cargando()"
+            [conservarFilas]="conservarFilas()"
             tituloVacio="Aún no hay segmentos."
             varianteVacio="sin-datos"
             accionVacio=""
@@ -117,6 +118,14 @@ export class Segmentos {
   protected readonly total = signal(0);
   protected readonly filas = inject(FilasServicio);
   protected readonly datos = signal<readonly Segmento[]>([]);
+  /** Consulta (página y tamaño) de las filas que hay en `datos` (IT-810). */
+  private readonly consultaMostrada = signal<string | null>(null);
+  /** Releer la misma página conserva las filas y el foco (IT-810); cambiar página o tamaño las quita. */
+  protected readonly conservarFilas = computed(
+    () =>
+      this.consultaMostrada() !== null &&
+      this.consultaMostrada() === `${this.pagina()}|${this.filas.tamano()}`,
+  );
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   private consulta = 0;
@@ -152,6 +161,7 @@ export class Segmentos {
   }
 
   protected async cargar(): Promise<void> {
+    const clave = `${this.pagina()}|${this.filas.tamano()}`;
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
@@ -165,8 +175,10 @@ export class Segmentos {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.consultaMostrada.set(clave);
     } else {
       this.datos.set([]);
+      this.consultaMostrada.set(null);
       this.error.set(r.error);
     }
   }

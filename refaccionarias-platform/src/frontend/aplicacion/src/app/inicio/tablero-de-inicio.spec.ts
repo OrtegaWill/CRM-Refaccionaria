@@ -1,5 +1,7 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
+import type { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
@@ -108,6 +110,29 @@ describe('Inicio, diseño 2026-12', () => {
     cot.flush({ datos: [], pagina: 1, tamano: 1, total: 2 });
     await asentar(m.f);
   }
+
+  it('primer acceso: con la contraseña temporal sin cambiar no pide nada; al cambiarla, sí', async () => {
+    const ctl = configurar([], { banderas: BANDERAS });
+    await conSesion(ctl, permisos(...TODOS));
+    const cambio = (
+      TestBed.inject(SesionServicio) as unknown as {
+        _debeCambiarContrasena: WritableSignal<boolean>;
+      }
+    )._debeCambiarContrasena;
+    cambio.set(true);
+    const f = TestBed.createComponent(TableroDeInicio);
+    document.body.appendChild(f.nativeElement);
+    f.detectChanges();
+    await asentar(f);
+    await new Promise<void>((ok) => setTimeout(ok, 30));
+    expect(ctl.match(`${API}/core/sesiones/contexto`).length).toBe(0);
+    expect(ctl.match((r) => r.url.startsWith(`${API}/rep/`)).length).toBe(0);
+    cambio.set(false);
+    f.detectChanges();
+    (await esperar(ctl, `${API}/core/sesiones/contexto`)).flush(CONTEXTO);
+    await asentar(f);
+    expect(ctl.match((r) => r.url.startsWith(`${API}/rep/`)).length).toBeGreaterThan(0);
+  });
 
   it('muestra los indicadores del día con cifras del servidor', async () => {
     const m = await montar(TODOS);

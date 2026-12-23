@@ -2,11 +2,11 @@ namespace Plataforma.Herramientas.GeneradorDemo.Validacion;
 
 /// <summary>
 /// Un documento de VEN. <paramref name="OrigenTipo"/>: el del documento comercial que nace de otro módulo (taller); <paramref name="AnticiposAplicados"/>: lo aplicado de
-/// anticipos; <paramref name="EstadoDeOrigen"/>: el estado de la orden de taller que lo originó.
+/// anticipos; <paramref name="SaldoFavorAplicado"/>: lo aplicado de saldo a favor vigente (sin las reversas); <paramref name="EstadoDeOrigen"/>: el estado de la orden de taller que lo originó.
 /// </summary>
 public sealed record DocumentoV(
     Guid Id, string Folio, string Estado, decimal Total, decimal Impuestos, decimal ImportePagado, bool ACredito, DateOnly FechaLocal, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId,
-    string? OrigenTipo = null, decimal AnticiposAplicados = 0m, string? EstadoDeOrigen = null);
+    string? OrigenTipo = null, decimal AnticiposAplicados = 0m, string? EstadoDeOrigen = null, decimal SaldoFavorAplicado = 0m);
 
 public sealed record LineaV(Guid Id, Guid DocumentoId, decimal Base, decimal Impuestos);
 
@@ -165,12 +165,13 @@ public static class ReglasDeConsistencia
             Regla("RC-04", "Pagos recibidos (importe − cambio) = importe pagado de la venta; de contado, pagado = total", d.Documentos, x =>
             {
                 // El documento del taller (con origen) se cobra después del cierre: puede quedar por pagar mientras la unidad no se entrega y sin
-                // cobros parciales (la demo no genera entregas con saldo). Lo aplicado de anticipos no entra en importe_pagado (VEN lo resta del saldo).
+                // cobros parciales (la demo no genera entregas con saldo). Lo aplicado de anticipos y de saldo a favor no entra en importe_pagado (VEN lo lleva en importe_anticipos e importe_saldo_favor y lo resta del saldo).
                 var recibido = d.Pagos.Where(p => p.PagadoTipo == PagoDeVenta && p.PagadoId == x.Id && p.CompensaA is null).Sum(p => p.Importe - p.Cambio);
                 var pendienteAdmitido = x.OrigenTipo is not null && x.EstadoDeOrigen != "entregada" && recibido == 0m;
+                var cubierto = x.ImportePagado + x.AnticiposAplicados + x.SaldoFavorAplicado;
                 return recibido != x.ImportePagado
-                    || (!x.ACredito && !pendienteAdmitido && x.Estado == "confirmado" && x.ImportePagado + x.AnticiposAplicados != x.Total)
-                    || x.ImportePagado + x.AnticiposAplicados > x.Total;
+                    || (!x.ACredito && !pendienteAdmitido && x.Estado == "confirmado" && cubierto != x.Total)
+                    || cubierto > x.Total;
             }, x => x.Folio),
             Regla("RC-05", "Existencia de cada producto y almacén = suma de sus movimientos (BR-INV-002)", d.Saldos, s =>
                 s.Existencia != d.Movimientos.Where(m => m.ConceptoId == s.ConceptoId && m.AlmacenId == s.AlmacenId).Sum(m => m.Sentido * m.Cantidad),
@@ -206,6 +207,14 @@ public static class ReglasDeConsistencia
                 RecepcionesDeOrdenes(d), x => x.Roto, x => x.Clave),
         ];
     }
+
+    private static readonly Dictionary<string, int> DiasMinimosDeTablas = new(StringComparer.Ordinal) { ["fin_saldo_favor_aplicacion"] = 8 };
+
+    /// <summary>
+    /// IT-763 (RC-17): una tabla de historial que solo se llena con cierto número de días no se exige con menos. El saldo a favor se aplica al documento del cierre técnico
+    /// del taller, y con menos de 8 días ninguna orden llega a ese cierre (mismo límite que <c>tal_control_calidad_prueba</c>); desde 8 días la tabla se exige y vacía viola.
+    /// </summary>
+    public static bool TablaExigidaConDias(string tabla, int diasDelHistorial) => !DiasMinimosDeTablas.TryGetValue(tabla, out var minimo) || diasDelHistorial >= minimo;
 
     /// <summary>
     /// Los escenarios del taller que exige RC-14, en el orden del reporte: (nombre, días de historial desde los que el generador lo produce, consulta de conteo).

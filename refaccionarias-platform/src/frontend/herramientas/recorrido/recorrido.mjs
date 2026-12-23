@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] | tienda (sola) | facturacion (sola) | anticipos (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -19,6 +19,8 @@
 // Debug del servidor, y enciende `fis` en su copia de la aplicación. Necesita además `openssl` para el certificado inventado.
 //
 // `anticipos` (IT-104) se pide solo: parte de la siembra sin turnos y enciende `anticipos` en su copia de la aplicación.
+//
+// `taller` (IT-771) se pide solo: PI-TAL-01 de punta a punta y CP-TAL-54 en tableta; enciende `taller` en su copia de la aplicación.
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -71,7 +73,8 @@ const pedidos = args.filter(
 const SOLO = 'tienda';
 const FIS = 'facturacion';
 const ANT = 'anticipos';
-const APARTE = [SOLO, FIS, ANT];
+const TAL = 'taller';
+const APARTE = [SOLO, FIS, ANT, TAL];
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
@@ -83,7 +86,7 @@ if (desconocidos.length) {
   process.exit(2);
 }
 if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
-  console.error('Los recorridos «tienda», «facturacion» y «anticipos» se piden solos.');
+  console.error('Los recorridos «tienda», «facturacion», «anticipos» y «taller» se piden solos.');
   process.exit(2);
 }
 const RECORRER = pedidos.some((n) => APARTE.includes(n))
@@ -230,6 +233,8 @@ async function main() {
           tokenTerminal,
           fis: RECORRER[0] === FIS,
           anticipos: RECORRER[0] === ANT,
+          // IT-771: `taller` se enciende solo en la copia del recorrido (el producto lo enciende el coordinador, IT-582 D4).
+          taller: RECORRER[0] === TAL,
         });
         if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
       }
@@ -317,7 +322,7 @@ async function main() {
         await correrNavegador({
           carpetaPw: pw,
           capturas: CAPTURAS,
-          minutos: nombre === 'reportes' ? 25 : 8,
+          minutos: nombre === 'reportes' ? 25 : nombre === TAL ? 40 : 8,
         });
       } catch (e) {
         falloDelNavegador = e;
