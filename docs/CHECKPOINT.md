@@ -1747,3 +1747,11 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - En curso: IT-812 (PR 651, mutaciones M1–M4), IT-813 (PR 652), IT-819 (PR 657), IT-814 (PR 650, flake de instalador-central repetido), IT-810 (PR 646, rojo en Windows en `crm/etapas.spec.ts`; agente sin entregar a las 2 h) y IT-803 (PR 656, VPS).
 - Pendientes: quitar `focoRoto` de dos casos de `catalogo/teclado.spec.ts` tras fusionar 646; ficha para la falta de guardia de envío en `politica-sucursal-formulario.ts`; menores de 643, 654 y 655 (orden de `cancelarResto`/`verify` en el `afterEach` de IT-818). Canal VPS: R-001 (reserva de IT-804 ampliada); el latido del VPS trae la fecha equivocada (22 en vez de 23).
 - Lección: dejar un solo vigía por PR; `ng test` simultáneos disparan la carga a 38–58.
+
+## 2026-12-23 10:30 — control horario (coordinador refac4)
+- **Fusionados desde la entrada anterior:** 650 (IT-814), 646 (IT-810), 651 (IT-812, con segunda revisión Opus de dinero), 652 (IT-813), 657 (IT-819), 658 (IT-820) y, por el agente de diseño, 637 (base común y menús Venta e Inicio).
+- **Abiertos:** 659 (IT-817, en rojo en Windows por la prueba de Esc de «etapa editada»; `crm/etapas.spec.ts` de IT-810 es inestable en Windows y Linux por empatar `vi.waitFor` 5 s con el timeout de 5 s: se arregla en IT-817 con reserva ampliada), 668 (IT-824, PASA; espera esa corrección), 666 (IT-821) y 667 (IT-822) con sus mutaciones, 656 (IT-803, VPS), 661 (IT-804, VPS), 669 (IT-825, VPS), 670 (IT-800, OpenCode, en revisión), 648 y 660–665 (diseño).
+- **Fichas nuevas:** IT-821 a IT-824 (local), IT-825 (VPS; reserva ampliada con `AlcanceDePcsDelPortal.cs`, R-003) e IT-826 (OpenCode, llaves de VEN). Huecos de la segunda revisión de IT-812 recogidos en IT-821.
+- **Órdenes de Ortega:** los tres frentes nunca sin trabajo; todo el front nuevo con el diseño del prototipo por tokens y componentes comunes (en `main` no hay hex ni rgb fuera de `tokens.css`).
+- **Lección:** una prueba de foco con `vi.waitFor` del mismo tope que el timeout de la prueba falla por empate en Windows; usar testTimeout 20 s y waitFor 10 s, y esperar el foco antes de responder la relectura.
+- **Pendiente:** reporte del agente de integración del rediseño (648); actualizar `docs/pendientes-por-construir.md` y `docs/estado-por-modulo.md` al cerrar la ola (lista del planificador).
