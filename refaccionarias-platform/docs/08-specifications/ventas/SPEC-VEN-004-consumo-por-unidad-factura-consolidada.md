@@ -16,7 +16,7 @@ Que un cliente con varias unidades compre a crédito registrando en cada venta a
 
 Incluye: marca en el cliente «exige unidad en cada consumo»; unidad en el documento de venta (y en la cotización); validación de que la unidad es del cliente; consulta de consumos por unidad y periodo; factura consolidada de varios documentos del mismo cliente.
 
-No incluye: mantenimiento programado por unidad (CAP-132, TAL y CRM); lista de personas autorizadas a comprar (DV2-16); límites de crédito por unidad (DV2-15); taller (la orden ya lleva unidad, SPEC-TAL-001).
+No incluye: mantenimiento programado por unidad (CAP-132, TAL y CRM); lista de personas autorizadas a comprar (DV2-16); límites de crédito por unidad (DV2-15). El taller sí entra desde DEC-303 (2026-12-23, D7/P-27): el documento por origen del taller lleva la unidad con el mismo formato (DEC-296; construido en IT-750, `CierreTecnico.UnidadParaElDocumento`).
 
 **Núcleo sin giro (regla dura 2):** en VEN, TER y FIN el dato es «unidad del cliente» genérica (ADR-008); la palabra «flotilla» solo aparece en textos de pantalla configurables. Por eso BR-VEN-014 se reclasifica de clase A a G (DV2-14 = A); el cambio en `reglas-negocio.md` va por SC del coordinador.
 
@@ -134,3 +134,5 @@ Entonces responde 409 fis.documento.ya_facturado
 Cuando se pide un consolidado con documentos de C y de D
 Entonces responde 422 fis.documento.otro_cliente
 ```
+
+**Enmienda DEC-303 (2026-12-23, Ortega, D7/P-27):** se aprueba que el documento por origen del taller lleve el alcance de unidad con el mismo formato que los demás orígenes (DEC-296, DEC-297). Pendiente de prueba que junte las dos puntas (documento `tal.orden` en consumos por unidad y en el consolidado) y de que `GET /ven/documentos` devuelva la unidad.
