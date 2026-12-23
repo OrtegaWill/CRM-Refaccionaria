@@ -85,7 +85,7 @@ public sealed class IngresosDelTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
     {
         var linea = await w.M.E.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM ven_documento_linea WHERE documento_id = UUID_TO_BIN('{documento}') AND tipo_concepto = 'servicio'");
         await w.M.CobrarAsync(documento.ToString(), await w.M.E.ConsultarEscalarAsync<decimal>($"SELECT total FROM ven_documento WHERE id = UUID_TO_BIN('{documento}')"));
-        var r = await w.M.DevolverAutorizadaAsync(documento.ToString(), [EscenarioCorrecciones.Linea(linea, 1m, destino: null)]);
+        var r = await w.M.DevolverAutorizadaAsync(documento.ToString(), [EscenarioCorrecciones.Linea(linea, 1m, destino: "noReingresa")]);
         Assert.True(r.Estado == HttpStatusCode.Created || r.Estado == HttpStatusCode.OK, r.Texto);
         await w.M.E.EjecutarAsync($"UPDATE ven_devolucion SET creado_en = '{dia}' WHERE documento_id = UUID_TO_BIN('{documento}')");
     }
