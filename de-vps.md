@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T23:02Z · estado: TRABAJANDO · hito: IT-835 M3 sobrevivió, analizando; IT-831 Core en cola; IT-838 terminada
+Latido: 2026-12-23T23:12Z · estado: TRABAJANDO · hito: IT-835 M2, M4 y M5 muertas; faltan M1, M6, M3b y base; IT-831 Core en cola
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -54,6 +54,8 @@ Latido: 2026-12-23T23:02Z · estado: TRABAJANDO · hito: IT-835 M3 sobrevivió, 
 - 22:54Z Hallazgos de IT-838 para el coordinador: (1) DEC-300 dice que las 4 llaves foráneas de INV «ya existen y están probadas», pero ninguna migración las declara y las 4 son excepción en `LlavesForaneasDeclaradasPruebas`; falta una ficha de migración y solo una de las cuatro es de INV (las otras son `crm_oportunidad.motivo_cierre_id`, `crm_interaccion.contacto_id` y `rep_exportacion.archivo_id`). (2) El «§8» que las excluye es el de `modelo-logico.md`, no el de SPEC-SYN-002: esa ficha debe actualizar la tabla de `modelo-logico.md`. (3) Pendientes de Ortega anotados en las enmiendas: validación del contador de D2; medida exacta del mínimo de tableta (recomendación 768 px; no pude leer el prototipo); mecanismo de siembra del 15 % de `confirmar_si_cambian_pct`; si el mostrador avisa al pasar de 886 documentos. (4) SPEC-FIN-001 está en `administracion`, no en `finanzas`. (5) No se revisó si las enmiendas contradicen el resto de cada especificación: solo se leyeron las secciones citadas.
 
 - 23:02Z IT-835 (PR 685): M4 (51450441068) muere por aserción; M3 (51450417237) SOBREVIVE (la huella en ceros no la detecta ninguna prueba); se analiza si es mutación mal ubicada o falta aserción de huella; M1, M2, M5 y M6 en cola
+
+- 23:12Z IT-835 (PR 685): M2 (51450392652) y M5 (51450465643) mueren por aserción; M4 ya murió; faltan M1, M6, M3b y la base nueva (51460112189)
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
