@@ -13,7 +13,20 @@ import { usuarioConRol } from './sembrar.mjs';
 
 /** Prefijos de permiso de los módulos que se recorren (más terceros, para los combos de cliente y proveedor). */
 // `core.` y `syn.`: Cajas pide `core.sucursal.administrar`; sin ellos el recorrido real no la ve.
-const MODULOS = ['pos.', 'ven.', 'inv.', 'com.', 'cat.', 'aut.', 'ter.', 'fin.', 'crm.', 'rep.', 'core.', 'syn.'];
+const MODULOS = [
+  'pos.',
+  'ven.',
+  'inv.',
+  'com.',
+  'cat.',
+  'aut.',
+  'ter.',
+  'fin.',
+  'crm.',
+  'rep.',
+  'core.',
+  'syn.',
+];
 
 /**
  * Lo que debe haber en cada sección: las pestañas del prototipo, en orden (solo las que la persona puede ver), y todas las
