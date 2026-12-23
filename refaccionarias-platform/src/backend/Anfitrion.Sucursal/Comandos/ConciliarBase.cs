@@ -107,6 +107,7 @@ internal static class ConciliarBase
         }
 
         var sucursal = sucursales[0];
+        await errores.WriteLineAsync("Base: " + CadenaAlterna(opciones));
         var hoy = await servicios.GetRequiredService<IZonaDeLaSucursal>()
             .FechaLocalDeSucursalAsync(sucursal.EmpresaId, sucursal.Id, servicios.GetRequiredService<IReloj>().Ahora, cancelacion);
         var hasta = Fecha(opciones.GetValueOrDefault("--hasta")) ?? hoy.AddDays(-1);
