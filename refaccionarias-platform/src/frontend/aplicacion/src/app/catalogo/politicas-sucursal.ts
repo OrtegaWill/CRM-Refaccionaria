@@ -101,6 +101,7 @@ import {
               [filas]="datos()"
               [claveFila]="claveFila"
               [cargando]="cargando()"
+              [conservarFilas]="conservarFilas()"
               tituloVacio="No hay políticas"
               descripcionVacio="Sin política, ninguna sucursal puede poner su propio precio en esa lista."
               varianteVacio="sin-datos"
@@ -162,6 +163,14 @@ export class PoliticasDeSucursal {
   );
   protected readonly listaPrecioId = signal<string | null>(null);
   protected readonly datos = signal<readonly PoliticaDePrecioSucursal[]>([]);
+  /** Consulta (página, tamaño y lista) de las filas que hay en `datos` (IT-810). */
+  private readonly consultaMostrada = signal<string | null>(null);
+  /** Releer la misma consulta conserva las filas y el foco (IT-810); cambiar lista, página o tamaño las quita. */
+  protected readonly conservarFilas = computed(
+    () =>
+      this.consultaMostrada() !== null &&
+      this.consultaMostrada() === `${this.pagina()}|${this.filas.tamano()}|${this.listaPrecioId()}`,
+  );
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly pagina = signal(1);
@@ -244,6 +253,7 @@ export class PoliticasDeSucursal {
   }
 
   protected async cargar(): Promise<void> {
+    const clave = `${this.pagina()}|${this.filas.tamano()}|${this.listaPrecioId()}`;
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
@@ -257,8 +267,10 @@ export class PoliticasDeSucursal {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.consultaMostrada.set(clave);
     } else {
       this.datos.set([]);
+      this.consultaMostrada.set(null);
       this.error.set(conMensajeDeAlcance(r.error));
     }
   }

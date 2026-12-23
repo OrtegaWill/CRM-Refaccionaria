@@ -145,4 +145,38 @@ public sealed class RespaldoDelCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(50, await PurgableAsync(c, A));
         Assert.Equal(1L, await BitacorasAsync(c));
     }
+
+    /// <summary>IT-784 (D5): una instantánea vacía, o solo con líneas en blanco, sale con 0 y no toca ninguna fila ni escribe bitácora.</summary>
+    [Theory(Timeout = 300_000)]
+    [InlineData("")]
+    [InlineData("\n\n")]
+    public async Task IT784_3_CA11_una_instantanea_vacia_sale_con_0_y_no_toca_nada(string contenido)
+    {
+        await using var c = await ConEstadoAsync(await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto));
+        var estado = "SELECT GROUP_CONCAT(CONCAT_WS('|', HEX(sucursal_id), epoca, recibido_hasta, aplicado_hasta, purgable_hasta, actualizado_en) ORDER BY sucursal_id SEPARATOR ';') FROM syn_estado_sucursal";
+        var antes = (string)(await c.EscalarAsync(estado))!;
+        var bitacoraAntes = Convert.ToInt64(await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora"), CultureInfo.InvariantCulture);
+        var archivo = Path.Combine(Path.GetTempPath(), "respaldo-vacio-" + Guid.NewGuid().ToString("N") + ".tsv");
+        try
+        {
+            await File.WriteAllTextAsync(archivo, contenido);
+            using var salida = new StringWriter();
+            using var errores = new StringWriter();
+
+            var codigo = await ComandosDelCentral.EjecutarAsync(
+                ["registrar-respaldo", "--resultado", "correcto", "--instantanea", archivo], salida, errores, b => b.Configuration["Plataforma:BaseDatos:CadenaConexion"] = c.Cadena);
+
+            Assert.Equal(ComandosDelCentral.Correcto, codigo);
+            Assert.Equal("Respaldo registrado: 0 sucursales avanzaron, 0 sin cambio." + Environment.NewLine, salida.ToString());
+            Assert.Equal(string.Empty, errores.ToString());
+        }
+        finally
+        {
+            File.Delete(archivo);
+        }
+
+        Assert.Equal(antes, (string)(await c.EscalarAsync(estado))!);
+        Assert.Equal(bitacoraAntes, Convert.ToInt64(await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora"), CultureInfo.InvariantCulture));
+        Assert.Equal((0, 0), (await PurgableAsync(c, A), await PurgableAsync(c, B)));
+    }
 }

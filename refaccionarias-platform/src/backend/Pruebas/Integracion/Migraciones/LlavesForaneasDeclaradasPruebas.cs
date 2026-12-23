@@ -45,6 +45,18 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["ven_documento.turno_id"] = "diccionario-datos.md línea 212: opaco de POS",
         ["ven_documento_linea.lista_precio_id"] = "diccionario-datos.md línea 238: copia, sin llave foránea",
         ["ven_documento_linea.origen_linea_id"] = "modelo-logico.md §8 línea 164: documento de origen genérico (línea)",
+        ["inv_saldo.ultimo_movimiento_id"] = "referencia circular saldo↔movimiento: el saldo se escribe antes que su movimiento",
+        ["inv_movimiento.motivo_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
+        ["crm_interaccion.contacto_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
+        ["crm_oportunidad.motivo_cierre_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
+        ["rep_exportacion.archivo_id"] = "modelo-logico §8 no la admite; pendiente de enmienda",
+        ["cat_precio_sucursal.autorizacion_id"] = "la copia del central no trae la tabla referida: core_autorizacion no llega al central (AplicadorDeVentas) y el central copia autorizacion_id; IT-777, decisión del coordinador",
+        ["inv_ajuste.autorizacion_id"] = "la copia del central no trae la tabla referida: core_autorizacion no llega al central (AplicadorDeVentas) y el central copia autorizacion_id; IT-777, decisión del coordinador",
+        ["inv_movimiento.autorizacion_id"] = "la copia del central no trae la tabla referida: core_autorizacion no llega al central (AplicadorDeVentas) y el central copia autorizacion_id; IT-777, decisión del coordinador",
+        ["inv_negativo_pendiente.autorizacion_id"] = "la copia del central no trae la tabla referida: core_autorizacion no llega al central (AplicadorDeVentas) y el central copia autorizacion_id; IT-777, decisión del coordinador",
+        ["inv_solicitud_red_recibida.traspaso_id"] = "diccionario-datos.md línea 1630: opaco de otra sucursal (el traspaso vive en el origen, inv/0006)",
+        ["inv_traspaso_entrante.ajuste_origen_id"] = "diccionario-datos.md línea 1630: opaco de otra sucursal (el ajuste vive en el origen, inv/0006)",
+        ["ter_condicion_cliente.lista_precio_id"] = "frontera de módulos: TER no depende de CAT (CLAUDE.md regla dura 3, ter/0001) y diccionario-datos.md anota «sin llave foránea»",
     };
 
     /// <summary>
@@ -64,9 +76,6 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["aut_version_pendiente.padre_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["aut_version_pendiente.parte_referencia_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["aut_version_pendiente.tipo_parte_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["cat_concepto.alta_sucursal_id"] = "referencia a CORE; modelo-logico.md §8 línea 157 y modelo-fisico.md línea 222: con llave a CORE",
-        ["cat_importacion.sucursal_id"] = "referencia a CORE; modelo-logico.md §8 línea 157 y modelo-fisico.md línea 222: con llave a CORE",
-        ["cat_precio_sucursal.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
         ["com_compra.almacen_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["com_compra.orden_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["com_cotizacion_proveedor_linea.requisicion_linea_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
@@ -107,8 +116,6 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["core_parametro_valor.nivel_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["core_sesion_emergencia.emergencia_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["core_sesion_emergencia.organizacion_id"] = "referencia a CORE; modelo-logico.md §8 línea 157 y modelo-fisico.md línea 222: con llave a CORE",
-        ["crm_interaccion.contacto_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
-        ["crm_oportunidad.motivo_cierre_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
         ["fin_abono.reversa_autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
         ["fin_abono.reversa_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["fin_abono.reversa_motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
@@ -135,13 +142,6 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["fis_comprobante.receptor_tercero_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
         ["fis_comprobante_concepto.documento_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["fis_comprobante_concepto.documento_linea_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["inv_ajuste.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["inv_movimiento.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["inv_movimiento.motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
-        ["inv_negativo_pendiente.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["inv_saldo.ultimo_movimiento_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["inv_solicitud_red_recibida.traspaso_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["inv_traspaso_entrante.ajuste_origen_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["pos_abono_cobrado.tercero_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
         ["pos_anticipo_cobrado.cliente_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
         ["pos_anticipo_cobrado.origen_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
@@ -155,8 +155,6 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["pos_turno.usuario_abierto_id"] = "referencia a core_usuario; modelo-logico.md §8 línea 157: toda tabla con llave",
         ["pos_venta_espera.cliente_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
         ["pos_venta_espera.cotizacion_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["rep_exportacion.archivo_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["rep_exportacion.solo_usuario_id"] = "referencia a core_usuario; modelo-logico.md §8 línea 157: toda tabla con llave",
         ["syn_alta_de_pc_clave.organizacion_id"] = "referencia a CORE; modelo-logico.md §8 línea 157 y modelo-fisico.md línea 222: con llave a CORE",
         ["syn_alta_de_pc_clave.usuario_id"] = "referencia a core_usuario; modelo-logico.md §8 línea 157: toda tabla con llave",
         ["syn_bandeja_entrada.operacion_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
@@ -205,7 +203,6 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["tal_presupuesto_linea_autorizacion.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
         ["tal_recepcion.aceptacion_archivo_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["tal_recepcion_campo.tipo_unidad_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave pero modelo-fisico.md línea 222 la deja sin ella en tal_ (conflicto entre documentos)",
-        ["ter_condicion_cliente.lista_precio_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["ven_anticipo.cliente_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
         ["ven_anticipo.motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
         ["ven_anticipo.turno_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
@@ -328,5 +325,49 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         Assert.Contains("zz_prueba.otra_id", sinLlave);
         Assert.DoesNotContain("zz_prueba.con_llave_id", sinLlave);
         Assert.DoesNotContain("zz_prueba.id", sinLlave);
+    }
+
+    private static async Task EjecutarSinLlavesAsync(string cadena, params string[] sentencias)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        _ = await new MySqlCommand("SET FOREIGN_KEY_CHECKS = 0", conexion).ExecuteNonQueryAsync();
+        foreach (var sql in sentencias)
+        {
+            _ = await new MySqlCommand(sql, conexion).ExecuteNonQueryAsync();
+        }
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task NFR_INT_04_4_agregar_la_llave_con_una_fila_huerfana_falla_y_sin_cambios()
+    {
+        var cadena = await BaseMigradaAsync();
+        await EjecutarSinLlavesAsync(
+            cadena,
+            "ALTER TABLE cat_importacion DROP FOREIGN KEY fk_cat_importacion_sucursal_id",
+            "ALTER TABLE cat_importacion DROP INDEX ix_cat_importacion_sucursal_id",
+            "INSERT INTO cat_importacion (id, empresa_id, sucursal_id, nombre_archivo, estado, simular, total_filas, filas_correctas, filas_con_error, errores, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'p.csv', 'simulada', 1, 0, 0, 0, '[]', NOW(3))");
+        var guion = await File.ReadAllTextAsync(Path.Combine(RutaDeMigracionesDelProducto, "cat", "0008_llaves_foraneas.sql"));
+        var bloque = guion[guion.IndexOf("ALTER TABLE cat_importacion", StringComparison.Ordinal)..];
+
+        _ = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, bloque));
+
+        Assert.Contains("cat_importacion.sucursal_id", await SinLlaveAsync(cadena));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task NFR_INT_04_5_la_llave_de_cat_concepto_restringe_y_borrar_la_sucursal_referida_falla()
+    {
+        var cadena = await BaseMigradaAsync();
+        await EjecutarSinLlavesAsync(
+            cadena,
+            "INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, zona_horaria, creado_en) VALUES (UNHEX('33333333333333333333333333333333'), UUID_TO_BIN(UUID()), 'ZZ777', 'prueba', 'UTC', NOW(3))",
+            "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, creado_en, alta_sucursal_id) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'producto', 'ZZ777', 'prueba', UUID_TO_BIN(UUID()), 1, NOW(3), UNHEX('33333333333333333333333333333333'))");
+
+        _ = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, "DELETE FROM core_sucursal WHERE id = UNHEX('33333333333333333333333333333333')"));
+
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        Assert.Equal(1L, Convert.ToInt64(await new MySqlCommand("SELECT COUNT(*) FROM core_sucursal WHERE id = UNHEX('33333333333333333333333333333333')", conexion).ExecuteScalarAsync()));
     }
 }

@@ -222,3 +222,28 @@ export const ESTADOS_DE_ALTA_URGENTE: Readonly<Record<string, string>> = {
 };
 
 export const MENSAJE_ALTA_NO_EXISTE = 'Ya no existe o no está a su alcance.';
+
+/**
+ * Adoptar y unir altas urgentes (IT-815; `ErroresCatalogo` de IT-802), copiados a propósito (L4). `core.datos_invalidos`
+ * muestra el texto del servidor, que dice el campo.
+ */
+export const CODIGO_ALTA_TRANSICION = 'cat.concepto.transicion_invalida';
+export const CODIGO_ALTA_SUSTITUTO = 'cat.concepto.sustituto_no_valido';
+export const CODIGO_ALTA_CODIGO_REPETIDO = 'cat.concepto.codigo_repetido';
+
+export const MENSAJES_DE_ALTAS: Readonly<Record<string, string>> = {
+  [CODIGO_ALTA_TRANSICION]:
+    'Esta alta ya se resolvió (adoptada o unida). Se cargó su estado actual; lo que escribiste sigue aquí.',
+  [CODIGO_ALTA_SUSTITUTO]:
+    'Ese concepto no sirve de sustituto: debe estar activo y no estar por revisar. Se cargó el detalle actual.',
+  [CODIGO_ALTA_CODIGO_REPETIDO]: 'Ya hay un concepto con ese código. Escribe otro.',
+};
+
+export const MENSAJE_UNIR_SIN_CHOQUES =
+  'No se puede unir: el sistema no encontró ningún concepto con el que choque esta alta.';
+export const MENSAJE_ADOPTADA = 'La alta se adoptó.';
+export const MENSAJE_UNIDA = 'La alta se unió al concepto elegido.';
+export const MENSAJE_IMPORTE_NO_VALIDO =
+  'Escribe el precio con punto decimal y sin comas, por ejemplo 1250.50.';
+export const MENSAJE_CAMPO_VACIO = 'Este dato no puede quedar vacío.';
+export const MENSAJE_ELIGE_SUSTITUTO = 'Elige el concepto al que se une.';

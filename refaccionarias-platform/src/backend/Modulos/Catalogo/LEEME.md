@@ -67,7 +67,7 @@ Código repetido (`cat/0005`): solo un alta «por revisar» que choca se guarda 
 - Alcance: cada sucursal de `SucursalesPermitidas` por `IPermisosDelPortal.EnSucursalAsync`; un alta se ve por su `alta_sucursal_id` (D2). `empresaId`/`sucursalId` solo filtran: fuera del alcance, 404 `core.no_existe`; visible sin el permiso, 403. El permiso exige alcance de empresa: un rol de sucursal recibe 403.
 - `RevisarAltasUrgentes.ListarAsync` (solo `por_revisar`, orden `creado_en, id`, paginada) y `UnaAsync` (cualquier estado de revisión, para ver lo adoptado o unido; un concepto normal no existe aquí). Toda consulta filtra por el par empresa y sucursal de alta.
 - Cada alta: categoría, precio abierto (el primero por inicio), `nota` (motivo de ese precio), `revisionMotivo` (`codigo_repetido` del concepto o de alguno de sus códigos), `chocaCon` (`por`: `codigo` o `codigoBarras`). `motivo` solo admite `codigo_repetido` (otro: 422). `costoReferencia` se omite sin `cat.costo.consultar` en la sucursal del alta.
-- Adoptar y unir por el portal: siguiente ficha. Pruebas: `AltasUrgentesEnElPortalPruebas` y los casos de `PortalAlcancePruebas`.
+- Adoptar y unir por el portal (IT-802): `POST …/{id}/adoptar` y `POST …/{id}/unir`, con el mismo alcance (ajena 404, visible sin el permiso 403), cuerpo de hasta 8 KB, sin `Idempotency-Key` (repetir es 409) y sin unir a un sustituto `por_revisar` (422 `cat.concepto.sustituto_no_valido`). Pruebas: `AltasUrgentesEnElPortalPruebas`, `AdoptarYUnirEnElPortalPruebas` y los casos de `PortalAlcancePruebas`.
 
 ## Sección de versión «empresa» (IT-518, SPEC-SYN-002 §8.5)
 `Catalogo.Aplicacion/Sincronizacion`: `SeccionDeVersionDeCatalogo` (`ISeccionDeVersion`, registrada en `CatalogoModulo`, después de CORE) y `CapturaDeCatalogo` (formato).

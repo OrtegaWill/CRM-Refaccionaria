@@ -25,6 +25,11 @@ public sealed class PantallasDelHistorialPruebas(HistorialReducido h) : IClassFi
             .EnumerateArray().SelectMany(m => Listas.Where(k => m.TryGetProperty(k, out _)).SelectMany(k => m.GetProperty(k).EnumerateArray().Select(t => t.GetString()!))).ToList();
         foreach (var tabla in exigidas)
         {
+            if (!Plataforma.Herramientas.GeneradorDemo.Validacion.ReglasDeConsistencia.TablaExigidaConDias(tabla, HistorialReducido.Dias))
+            {
+                continue; // IT-763: con 7 días no hay cierre técnico con saldo por pagar; desde 8 días la tabla se exige.
+            }
+
             Assert.True(await N($"SELECT COUNT(*) FROM `{tabla}`") > 0, $"RC-17: la tabla {tabla} está vacía");
         }
     }

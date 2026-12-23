@@ -291,3 +291,32 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 2 | IT-794 CRM: prospectos y etapas bajo concurrencia (convertir, corregir, idempotencia, duplicado, nombre de etapa; compleja, solo pruebas; Sonnet; revisor Sonnet; M1–M5) | pruebas servidor CRM | GitHub | — | **lanzable** |
 | 3 | IT-795 teclado completo en Terceros: tercero, contacto, dirección, unidad, clasificación y propietario (compleja, solo prueba de pantalla; Sonnet; revisor Haiku; M1–M4) | pantallas | ligero | — | **lanzable** |
 | 4 | IT-796 el central ordena los eventos sin agotar la memoria de ordenación: consulta angosta de claves y lectura del cuerpo por id; incorpora IT780_2/3 del PR 629 (compleja, sincronización y dinero; Sonnet; revisor Sonnet, segunda revisión Opus; M1–M4) | servidor | GitHub | — (cierra PR 629 al fusionar) | **lanzable** |
+
+**Fichas escritas el 2026-12-22 para el VPS (planificador; disjuntas entre sí y con IT-783, 792, 795, 796 y PR 609, 612, 616, 622, 623, 629, 631, 635 a 637; pruebas pesadas en GitHub, DEC-298).**
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-797 TAL: surtido de refacciones bajo concurrencia (entregas, devoluciones, cancelar vs entregar; solo pruebas; compleja; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor TAL | VPS (integración en GitHub) | — | **lanzable** |
+| 2 | IT-798 INV: ajustes, autorizar y rechazar bajo concurrencia (solo pruebas; compleja; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor INV | VPS (integración en GitHub) | — | **lanzable** |
+| 3 | IT-799 CENTRAL: `MensajeSeguro` reconoce espacios alrededor del `=` y `UserID`/`Initial Catalog` (seguridad; compleja; OpenCode; revisor Sonnet; M1–M4) | servidor OpenCode | — | — | **lanzable** |
+| 4 | IT-800 AUT: activar y descartar la misma versión a la vez (solo pruebas; compleja; OpenCode; revisor Sonnet; M1–M4) | pruebas servidor AUT | — | — | **lanzable** |
+| 5 | IT-801 COM: cancelar/cerrar y recibir la compra a la vez (solo pruebas; compleja; VPS; Sonnet; revisor Sonnet; M1–M4) | pruebas servidor COM | VPS (integración en GitHub) | — | **lanzable** |
+
+
+**Fichas escritas el 2026-12-22 para el VPS (planificador; funcionalidad de servidor pendiente, no solo pruebas; disjuntas entre sí salvo IT-805 tras IT-804, y con los PR 616, 622, 623, 629, 631, 635 a 641 e IT-799 a IT-801; sin migraciones; pruebas pesadas en GitHub, DEC-298).** Cotejo contra `main` `841afccff`: las rutas de E1 y V1-b/c/d de las especificaciones (CORE-003, COM-002, FIN-002, INV-003, CRM-001/002, AUT-001, POS-001, VEN-002/003) y los eventos de SPEC-SYN-002 §13.2 y §13.3 ya existen. Huecos reales: `adoptar`/`unir` del portal sin ruta (los casos de uso existen), indicadores de taller 7 y 8 de SPEC-REP-002 §5.3, y del portal `GET`/`DELETE /invitaciones` y `/yo/factores` (SPEC-SYN-003 §6). Saltados: indicadores 3 a 6 (calendario, DN-R-04), indicador 9 (precisar «importe cobrado» y servicios de terceros, que no tienen entidad), tablero ejecutivo (DN-R-08), consolidado y comparativo (DN-R-10), acceso de soporte y organizaciones del operador (diseño por precisar), llave WebAuthn y recuperación por correo (decisiones pendientes).
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-802 portal: adoptar y unir altas urgentes (`POST /cat/altas-urgentes/{id}/adoptar` y `/unir`; sustituto no `por_revisar`) (compleja; Sonnet; revisor Sonnet; M1–M4) | servidor CAT/portal | VPS (integración en GitHub) | — | **lanzable** |
+| 2 | IT-803 REP: indicadores de taller 7 y 8, ingresos por mano de obra y refacciones (contrato nuevo `IIngresosPorOrigen` de VEN; compleja; Sonnet; revisor Sonnet; M1–M5) | servidor VEN/TAL/REP | VPS (integración en GitHub) | — | **lanzable** |
+| 3 | IT-804 portal: listar y cancelar invitaciones (`GET`, `DELETE /invitaciones`; seguridad; compleja; Sonnet; revisor Sonnet + Opus; M1–M6) | servidor CORE/portal | VPS (integración en GitHub) | — | **lanzable** |
+| 4 | IT-805 portal: mis factores (`GET`, `POST`, `POST /{id}/confirmar`, `DELETE /yo/factores`; solo factores confirmados al entrar; seguridad; compleja; Sonnet; revisor Sonnet + Opus; M1–M7) | servidor CORE/portal | VPS (integración en GitHub) | **IT-804 fusionada** | en cola |
+
+**Fichas escritas el 2026-12-23 (planificador; verificación de P-07, P-08, P-09, P-13, P-15, P-18, P-26 y P-37 contra `main` `db27156d5`, en `docs/pendientes-por-modulo-y-plan-de-reparto-2026-12-22.md` §«Verificación»; disjuntas entre sí y con los PR 623, 636, 637, 639 a 642 e IT-799 a IT-806; sin migraciones; pruebas pesadas en GitHub, DEC-298).** P-07, P-15 y la mitad de P-09 y P-18 ya están hechos; P-13 y el resto de P-08, P-09 y P-18 son B. Para el VPS no queda pieza A de servidor en estos ocho.
+| Orden | Ficha | Tipo | Carril | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-807 `RespuestasApi` responde 409 a `syn.emergencia.activa` y `sucursal_en_linea`; se quita el arreglo a mano de la ruta (compleja, acotada; revisor Haiku; M1–M4) | servidor Compartido/SYN | OpenCode | — | **lanzable** |
+| 2 | IT-808 FIN-002: orden de bloqueo candado del proveedor → documentos en pagar, revertir, aplicar saldo y cancelar; cierra M2 de IT-787 sin gancho (compleja, solo pruebas, dinero; revisor Sonnet; M1–M5) | pruebas servidor FIN | OpenCode | — | **lanzable** |
+| 3 | IT-809 Terceros: Esc tras el cambio de propietario devuelve el foco (`conservarFilas`; quita el `it.skip` de IT-795) (simple; Haiku; sin revisor; M1–M2) | pantallas | programador-2 | — | **lanzable** |
+| 4 | IT-810 Catálogo y CRM: foco tras `releer` en cinco listas, primero se prueba (simple; Haiku; sin revisor; M1–M2) | pantallas | programador-2 | — (tras IT-809 si es el mismo agente) | **lanzable** |
+| 5 | IT-811 SYN: los eventos `aut.*` (11) y `rep.exportacion.*` (2) son informativos en el central y se pueden descartar (DEC-299, P-13; compleja; Sonnet; revisor Sonnet; M1–M3) | servidor SYN | programador-1 | — | **lanzable** |
+
+**Hallazgo para decidir (coordinador, P-13):** los eventos `aut.*` y `rep.exportacion.*` de una sucursal enlazada llegan al central sin aplicador y quedan en revisión `sinAplicador` sin poder descartarse (`TiposInformativos` vacía). Opciones: aplicador de acuse sin escritura, declararlos informativos o no enviarlos. Sin ficha hasta decidir.
