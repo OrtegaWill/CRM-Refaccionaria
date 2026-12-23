@@ -8,9 +8,11 @@ namespace Plataforma.Pruebas.Integracion.Compras;
 
 /// <summary>
 /// IT-801 (SPEC-COM-001 §5.1; BR-COM-002, BR-INV-001): cancelar o cerrar una compra a la vez que se recibe, y dos cancelaciones a la vez. Las dos peticiones esperan el mismo bloqueo de la
-/// compra (<c>RetenerLaCompraAsync</c>) y se sueltan juntas; en cada vuelta cambia cuál se lanzó primero, aunque quién gana no se afirma. Se afirma el conjunto de resultados y los invariantes por
-/// SQL: una compra cancelada nunca tiene recepciones ni entradas de inventario, y nunca hay una recepción sin su movimiento ni un movimiento sin su recepción. Tras cada carrera, una acción en
-/// serie con la versión vigente comprueba la guarda que corresponde al estado final. Códigos con literales propios (L4); datos ficticios.
+/// compra, retenido con una conexión aparte, y se sueltan juntas; en cada vuelta cambia cuál se lanzó primero, aunque quién gana no se afirma. La espera es determinista, sin retardos fijos:
+/// se consulta <c>innodb_trx</c> hasta ver las peticiones en espera de bloqueo (técnica de <c>OrdenDeBloqueosPruebas</c>) y cada espera lleva tope. Se afirma el estado final exacto de cada
+/// desenlace (gana la cancelación o el cierre, gana la recepción, o la víctima de un bloqueo mutuo de MySQL, 409 <c>core.operacion.reintentable</c>) y los invariantes por SQL: una compra
+/// cancelada nunca tiene recepciones ni entradas, y nunca hay una recepción sin su movimiento ni un movimiento sin su recepción. Tras cada carrera, una acción en serie con la versión vigente
+/// comprueba la guarda que corresponde al estado final. Códigos con literales propios (L4); datos ficticios.
 /// </summary>
 public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
@@ -38,9 +40,31 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
     private static async Task AssertRecepcionesYMovimientosCuadranAsync(MarcoDeCompras m, long movimientosAlEmpezar) =>
         Assert.Equal(await m.E.ContarAsync("com_recepcion_linea"), await MovimientosDeRecepcionAsync(m) - movimientosAlEmpezar);
 
+    private const string Reintentable = "core.operacion.reintentable";
+
+    /// <summary>Espera, con tope, a que haya al menos <paramref name="esperas"/> transacciones de esta base esperando un bloqueo.</summary>
+    private static async Task EsperarBloqueadasAsync(MarcoDeCompras m, int esperas)
+    {
+        var baseDeDatos = await m.E.ConsultarEscalarAsync<string>("SELECT DATABASE()");
+        for (var i = 0; i < 300; i++)
+        {
+            var n = await m.E.ConsultarEscalarAsync<long>(
+                "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
+                + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'");
+            if (n >= esperas)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        Assert.Fail($"No llegaron a esperar {esperas} transacciones.");
+    }
+
     /// <summary>
-    /// Retiene el bloqueo de la compra, lanza las dos operaciones (la segunda un poco después de la primera) y comprueba que las dos esperan; al soltar el bloqueo compiten.
-    /// Devuelve las respuestas en el orden de los argumentos, no en el de llegada.
+    /// Retiene el bloqueo de la compra, lanza las dos operaciones (la segunda cuando la primera ya espera el bloqueo) y comprueba que las dos siguen esperando; al soltarlo compiten.
+    /// Devuelve las respuestas en el orden de los argumentos, no en el de llegada. Todas las esperas llevan tope.
     /// </summary>
     private static async Task<(RespuestaHttp A, RespuestaHttp B)> EsperandoElBloqueoAsync(MarcoDeCompras m, string compra, Func<Task<RespuestaHttp>> a, Func<Task<RespuestaHttp>> b, bool aPrimero)
     {
@@ -51,21 +75,21 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
             if (aPrimero)
             {
                 ta = a();
-                await Task.Delay(400);
+                await EsperarBloqueadasAsync(m, 1);
                 tb = b();
             }
             else
             {
                 tb = b();
-                await Task.Delay(400);
+                await EsperarBloqueadasAsync(m, 1);
                 ta = a();
             }
 
-            await Task.Delay(800);
+            await EsperarBloqueadasAsync(m, 2);
             pendientes = [ta, tb];
             Assert.All(pendientes, t => Assert.False(t.IsCompleted, "Las dos operaciones deben esperar el bloqueo de la compra."));
         });
-        var r = await Task.WhenAll(pendientes);
+        var r = await Task.WhenAll(pendientes).WaitAsync(TimeSpan.FromSeconds(60));
         return (r[0], r[1]);
     }
 
@@ -83,33 +107,30 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
             var version = await m.VersionDeCompraAsync(compra);
             var (cancelar, recibir) = await EsperandoElBloqueoAsync(m, compra, () => CancelarAsync(m, compra, version), () => RecibirAsync(m, compra, linea, 4m), aPrimero: v % 2 == 0);
 
-            Assert.Equal(1, new[] { cancelar, recibir }.Count(r => r.Estado is HttpStatusCode.OK or HttpStatusCode.Created));
-            if (cancelar.Estado == HttpStatusCode.OK)
+            var estado = await EstadoAsync(m, compra);
+            if (estado == "cancelada")
             {
-                // Ganó la cancelación: la recepción se rechaza y no queda entrada alguna.
-                Assert.Equal("com.compra.cancelada", recibir.Codigo);
-                Assert.Equal("cancelada", await EstadoAsync(m, compra));
+                // Ganó la cancelación: la recepción se rechaza (o fue la víctima de un bloqueo mutuo) y no queda entrada alguna.
+                Assert.Equal(HttpStatusCode.OK, cancelar.Estado);
+                Assert.Contains(recibir.Codigo, new[] { "com.compra.cancelada", Reintentable });
+                Assert.Equal(0, await RecepcionesAsync(m, compra));
+
+                // Cancelada, la compra no recibe ni siquiera en serie.
+                Assert.Equal("com.compra.cancelada", (await RecibirAsync(m, compra, linea, 1m)).Codigo);
                 Assert.Equal(0, await RecepcionesAsync(m, compra));
             }
             else
             {
-                // Ganó la recepción: la compra no se cancela (versión vieja o recepciones previas) y la entrada quedó registrada una sola vez.
-                Assert.Equal(HttpStatusCode.Created, recibir.Estado);
-                Assert.Contains(cancelar.Codigo, new[] { "com.compra.con_recepciones", "core.version_obsoleta" });
-                Assert.NotEqual("cancelada", await EstadoAsync(m, compra));
+                // Ganó la recepción (4 de 10: la compra queda parcial) y la cancelación se rechaza: versión vieja, recepciones previas o víctima de un bloqueo mutuo.
+                Assert.Equal(("parcial", HttpStatusCode.Created), (estado, recibir.Estado));
+                Assert.Contains(cancelar.Codigo, new[] { "com.compra.con_recepciones", "core.version_obsoleta", Reintentable });
                 Assert.Equal(1, await RecepcionesAsync(m, compra));
                 existencia += 4m;
 
                 // Con la versión vigente, la guarda que habla es la de las recepciones previas.
                 var otra = await CancelarAsync(m, compra, await m.VersionDeCompraAsync(compra));
                 Assert.Equal("com.compra.con_recepciones", otra.Codigo);
-            }
-
-            if (cancelar.Estado == HttpStatusCode.OK)
-            {
-                // Cancelada, la compra no recibe ni siquiera en serie.
-                Assert.Equal("com.compra.cancelada", (await RecibirAsync(m, compra, linea, 1m)).Codigo);
-                Assert.Equal(0, await RecepcionesAsync(m, compra));
+                Assert.Equal("parcial", await EstadoAsync(m, compra));
             }
 
             Assert.Equal(existencia, await e.ExistenciaAsync(m.Producto, m.Almacen));
@@ -139,15 +160,25 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
 
             if (recibir.Estado == HttpStatusCode.Created)
             {
+                // Ganó la recepción (7 de 10: sigue parcial): el cierre salió antes y la dejó cerrada, o se rechazó (versión vieja o víctima de un bloqueo mutuo) y sigue parcial.
                 existencia += 3m;
                 Assert.Equal(2, await RecepcionesAsync(m, compra));
-                Assert.True(cerrar.Estado == HttpStatusCode.OK || cerrar.Codigo == "core.version_obsoleta", cerrar.Texto);
+                if (cerrar.Estado == HttpStatusCode.OK)
+                {
+                    Assert.Equal("cerrada", await EstadoAsync(m, compra));
+                }
+                else
+                {
+                    Assert.Contains(cerrar.Codigo, new[] { "core.version_obsoleta", Reintentable });
+                    Assert.Equal("parcial", await EstadoAsync(m, compra));
+                }
             }
             else
             {
-                // Ganó el cierre: la recepción se rechaza y la compra queda con su única recepción.
+                // Ganó el cierre: la recepción se rechaza (o fue la víctima de un bloqueo mutuo) y la compra queda cerrada con su única recepción.
                 Assert.Equal(HttpStatusCode.OK, cerrar.Estado);
-                Assert.Equal("com.compra.cerrada", recibir.Codigo);
+                Assert.Contains(recibir.Codigo, new[] { "com.compra.cerrada", Reintentable });
+                Assert.Equal("cerrada", await EstadoAsync(m, compra));
                 Assert.Equal(1, await RecepcionesAsync(m, compra));
             }
 
@@ -158,6 +189,7 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
                 Assert.True(cierre.Estado == HttpStatusCode.OK, cierre.Texto);
             }
 
+            Assert.Equal("cerrada", await EstadoAsync(m, compra));
             Assert.Equal("com.compra.cerrada", (await RecibirAsync(m, compra, linea, 1m)).Codigo);
             Assert.Equal(existencia, await e.ExistenciaAsync(m.Producto, m.Almacen));
             await AssertRecepcionesYMovimientosCuadranAsync(m, previos);
