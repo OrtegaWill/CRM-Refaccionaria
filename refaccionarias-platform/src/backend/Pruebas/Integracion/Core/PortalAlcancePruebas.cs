@@ -295,6 +295,17 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 await NoExisteAsync("GET", $"/cat/altas-urgentes?empresaId={EmpresaB}");
             },
             ["GET /cat/altas-urgentes/{id:guid}"] = () => NoExisteAsync("GET", $"/cat/altas-urgentes/{AltaUrgenteB}"),
+            ["POST /cat/altas-urgentes/{id:guid}/adoptar"] = async () =>
+            {
+                await NoExisteAsync("POST", $"/cat/altas-urgentes/{AltaUrgenteB}/adoptar", new { nombre = "No debe quedar" });
+                Assert.Equal("por_revisar", await c.EscalarAsync($"SELECT revision_estado FROM cat_concepto WHERE id = UUID_TO_BIN('{AltaUrgenteB}')"));
+                Assert.Equal("Pieza urgente ajena", await c.EscalarAsync($"SELECT nombre FROM cat_concepto WHERE id = UUID_TO_BIN('{AltaUrgenteB}')"));
+            },
+            ["POST /cat/altas-urgentes/{id:guid}/unir"] = async () =>
+            {
+                await NoExisteAsync("POST", $"/cat/altas-urgentes/{AltaUrgenteB}/unir", new { sustitutoId = Guid.CreateVersion7(), nota = "No debe quedar" });
+                Assert.Equal("por_revisar", await c.EscalarAsync($"SELECT revision_estado FROM cat_concepto WHERE id = UUID_TO_BIN('{AltaUrgenteB}')"));
+            },
 
             // Versiones (IT-688, política de precios E9): el empresaId de otra organización no amplía el alcance.
             ["GET /versiones"] = () => NoExisteAsync("GET", $"/versiones?ambito=empresa&empresaId={EmpresaB}"),
