@@ -50,7 +50,7 @@ async function abrir(
     await new Promise((r) => setTimeout(r));
     atender();
   }
-  return { h, pedidas, el: h.fixture.nativeElement as HTMLElement, ctl };
+  return { h, pedidas, el: h.fixture.nativeElement as HTMLElement, ctl, atender };
 }
 
 /** Pestañas a la vista (diseño 2026-12: las del prototipo, en su orden). */
@@ -104,6 +104,12 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
   it('/seguimiento entra a la primera subsección permitida: «Mis tareas»', async () => {
     const m = await abrir(true, permisos(REGISTRAR), '/seguimiento');
     expect(TestBed.inject(Router).url).toBe('/seguimiento/tareas');
+    // «Por seguir» aparece cuando llegan sus fuentes; con la máquina cargada puede tardar unas vueltas más.
+    for (let i = 0; i < 20 && pestanas(m.el).length < 2; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      m.atender();
+      await asentar(m.h.fixture);
+    }
     // Diseño 2026-12: «Por seguir» va primero, como en el prototipo; se sigue entrando a «Mis tareas».
     expect(pestanas(m.el)).toEqual(['Por seguir', 'Mis tareas']);
   });
