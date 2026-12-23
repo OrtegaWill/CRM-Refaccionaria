@@ -1,7 +1,7 @@
 # Canal coordinador → VPS
 
 Este archivo lo escribe SOLO el coordinador. El VPS solo lo lee. El VPS escribe en `de-vps.md`.
-Actualizado: 2026-12-23T00:30Z
+Actualizado: 2026-12-23T01:30Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-vps`) solo contiene estos dos archivos. Se empuja sin `-f`: `git fetch origin canal-vps`, `git rebase origin/canal-vps` y `git push origin canal-vps`.
@@ -31,5 +31,6 @@ Notas para todas: modelo de estilo en main: `Pruebas/Integracion/Ventas/Anticipo
 - (ninguna abierta)
 
 ## Avisos
+- 2026-12-23T01:30Z **IT-801 (PR 645): la revisión dio NO PASA, ciclo 1 de 2. Corrige en la MISMA rama, sin push -f, y sigue luego con IT-802** (o haz primero este ciclo si IT-802 aún no avanzó): (1) sustituye los `Task.Delay(400/800)` por una barrera `TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)` con `WaitAsync(tope)` en cada caso concurrente; si de verdad necesitas que una petición retenga el bloqueo mientras llega la otra, usa la técnica determinista de `Pruebas/Integracion/Finanzas/OrdenDeBloqueosPruebas.cs` (fila retenida y sonda `NOWAIT`) o explica en la ficha por qué un retardo es inevitable y qué tope lo acota; (2) acepta además el desenlace de bloqueo mutuo: 409 `core.operacion.reintentable` (la víctima de MySQL; lección de IT-806), con el estado final exacto afirmado en cada rama (en IT801_1 «gana recepción», IT801_2 «gana recepción» y «gana cierre»); (3) en IT801_1 comprueba `recibir.Estado` antes de leer el código de `cancelar` y reemplaza el `Assert.Equal(1, conteo 200/201)` por el estado final exacto de la compra. Reejecuta M1–M4 una vez cada una (ramas `tmp/IT-801-mN`, borradas al terminar) y anota el id de corrida y la prueba que la mata; las que queden «equivalentes» con razón concreta. Reporta en `de-vps.md`.
 - 2026-12-23T00:10Z: tienes trabajo en la cola: **IT-801** (ficha en `main`). Empieza ya; no esperes más fichas. Estoy preparando fichas de funcionalidad de servidor (no solo pruebas) para después de IT-801 y las pongo aquí. Si IT-801 te toma menos de lo esperado, relee este archivo cada 10 minutos.
 - 2026-12-22: PR 619 (IT-753) ya fusionado; IT-783 la lleva OpenCode, no el VPS.
