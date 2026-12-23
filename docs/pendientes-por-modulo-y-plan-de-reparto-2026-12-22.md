@@ -24,7 +24,7 @@ de Ortega, del cliente o de un tercero. **C** depende de otra pieza. Estados: `P
 | P-10 | SYN | Abonos de más de 886 documentos: partir el evento por tramos | B | decisión de arquitectura |
 | P-11 | SYN | Serie de emergencia, venta y cobro en modo central, conciliación (pasos 4 a 7 de SYN-005) | B/C | falta el prefijo de la serie |
 | P-12 | SYN | Restauración IT-667 (aplicar lo que bajó); sucursal nueva `--unirse`; prueba de 72 h | B/C | IT-667 detenida por decisión de diseño |
-| P-13 | SYN | Aplicador del central para AUT y REP (CRM ya está: IT-753, IT-783 en PR 640) | B | descartado el 2026-12-22; hallazgo: sus eventos caen en revisión `sinAplicador` (verificado 2026-12-23) |
+| P-13 | SYN | Aplicador del central para AUT y REP (CRM ya está: IT-753, IT-783 en PR 640) | B | descartado el 2026-12-22; hallazgo: sus eventos caen en revisión `sinAplicador` (verificado 2026-12-23). **Decidido por Ortega (DEC-299): informativos, se pueden descartar; ficha IT-811** |
 | P-14 | SYN | Instalador del central y despliegue | B | dominio y VPS (DEC-287) |
 | P-15 | CAT | Rutas del portal de la política de precios (borrador y publicación) | hecho | IT-688, IT-701 a IT-703 e IT-712 en `main`, con pantallas (verificado 2026-12-23) |
 | P-16 | CAT | Adoptar y unir altas urgentes en el portal (IT-802) | A | cola VPS |
@@ -50,7 +50,7 @@ de Ortega, del cliente o de un tercero. **C** depende de otra pieza. Estados: `P
 | P-36 | REP | Indicadores de taller 3 a 6 (calendario) y 9; tablero ejecutivo, consolidado, comparativo | B/C | datos y definición; consolidado depende de P-13 |
 | P-37 | Pantallas | Foco perdido al cerrar con Esc tras `releer` (cambio de propietario y listas con el mismo patrón) | A (S+S) | fichas IT-809 y IT-810 |
 | P-38 | Pantallas | Pantallas de los módulos nuevos del portal (P-01, P-02, P-07, P-15, P-16) | C | tras sus rutas |
-| P-39 | Pruebas | Las otras cinco aserciones de dos desenlaces en `ProspectosYEtapasConcurrentesPruebas.cs`; revisar la misma debilidad en las demás pruebas de concurrencia (IT-806 lo corrige solo en IT794_8) | A | sin ficha; tras PR 642 |
+| P-39 | Pruebas | Las otras cinco aserciones de dos desenlaces en `ProspectosYEtapasConcurrentesPruebas.cs`; revisar la misma debilidad en las demás pruebas de concurrencia (IT-806 lo corrige solo en IT794_8) | A | sin ficha; tras PR 642; además IT801_3 (PR 645) exige `version_obsoleta` en la perdedora y no admite `reintentable` (bloqueo mutuo improbable pero posible); menores de IT-786 (PR 623): el caso 2 no comprueba la diferencia de 150 del corte si gana la reversa; si se agota la espera de `JuntasAsync` la compuerta no se libera; el caso 1 no comprueba qué turno devolvió el efectivo |
 | P-40 | Servidor | Menores: `MensajeSeguro` con espacios y sinónimos (IT-799); ventana de mantenimiento de `cat/0008` | A | IT-799 en curso en OpenCode; lo otro es operativo |
 | P-41 | Transversal | Demo de aceptación (G2), instalador nuevo, observaciones de la demo, purga IT-723 (DEC-292) | B | solo Ortega; no se regenera el instalador |
 

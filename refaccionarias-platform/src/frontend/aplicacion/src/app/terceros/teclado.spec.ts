@@ -350,8 +350,6 @@ const CASOS: Caso[] = [
       await asentar(m.f);
     },
     escritura: { metodo: 'POST', url: `${L}/u-1/cambiar-propietario` },
-    focoRoto:
-      'al cerrar, la pantalla vuelve a leer la lista (releer) y la fila que abrió el formulario se desmonta; el foco cae al cuerpo de la página (IT-795, reporte al coordinador)',
   },
 ];
 
