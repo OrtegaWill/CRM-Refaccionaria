@@ -1,6 +1,5 @@
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
-using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Plataforma.Core.Dominio.Portal;

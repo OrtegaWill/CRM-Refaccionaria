@@ -33,6 +33,7 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
     private static readonly Guid PcB = Guid.Parse("00000000-0000-7000-8000-0000006560b4");
     private static readonly Guid OrdenB = Guid.Parse("00000000-0000-7000-8000-0000006560b5");
     private static readonly Guid EmergenciaB = Guid.Parse("00000000-0000-7000-8000-0000006790b6");
+    private static readonly Guid InvitacionAjenaB = Guid.Parse("00000000-0000-7000-8000-0000008040c1");
     private static readonly Guid AltaUrgenteB = Guid.Parse("00000000-0000-7000-8000-0000006870b7");
 
     private sealed record Cuenta(NavegadorDePortal Navegador, Guid UsuarioId, byte[] Secreto);
@@ -178,6 +179,16 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.Equal(HttpStatusCode.Created, r.Estado);
                 Assert.Equal(OrganizacionA.ToString(), await c.EscalarAsync($"SELECT BIN_TO_UUID(organizacion_id) FROM core_invitacion WHERE id = UUID_TO_BIN('{r.Cuerpo.GetProperty("id").GetString()}')"));
             },
+            ["GET /invitaciones"] = async () =>
+            {
+                _ = await c.EjecutarSqlAsync(
+                    "INSERT INTO core_invitacion (id, correo, organizacion_id, tipo, resumen_codigo, vence_en, creado_en) "
+                    + $"VALUES (UUID_TO_BIN('{InvitacionAjenaB}'), 'ajena.b@ficticia.invalid', UUID_TO_BIN('{OrganizacionB}'), 'organizacion', UNHEX(SHA2('ajena-804-alcance', 256)), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 DAY), UTC_TIMESTAMP(3))");
+                var r = await a.EnviarAsync("GET", "/invitaciones");
+                Assert.Equal(HttpStatusCode.OK, r.Estado);
+                Assert.DoesNotContain(InvitacionAjenaB.ToString(), r.Cuerpo.ToString(), StringComparison.Ordinal);
+            },
+            ["DELETE /invitaciones/{id:guid}"] = () => NoExisteAsync("DELETE", $"/invitaciones/{InvitacionAjenaB}"),
             ["GET /empresas"] = async () => Assert.DoesNotContain(EmpresaB.ToString(), Ids((await a.EnviarAsync("GET", "/empresas")).Cuerpo)),
             ["POST /empresas"] = async () =>
             {

@@ -4,8 +4,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Anfitrion.Central;
 using Plataforma.Core.Aplicacion.Portal;
+using Plataforma.Core.Dominio.Portal;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 using Xunit;
@@ -55,7 +55,7 @@ public sealed class PortalInvitacionesPruebas(MySqlDesechable mysql) : PruebaDeI
         c.Reloj.Avanzar(TimeSpan.FromSeconds(30));
         var n = new NavegadorDePortal(Servidor(c));
         Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones", new { correo, contrasena = Contrasena })).Estado);
-        var codigo = Plataforma.Core.Dominio.Portal.Totp.Calcular(secreto, Plataforma.Core.Dominio.Portal.Totp.PasoDe(c.Reloj.Ahora));
+        var codigo = Totp.Calcular(secreto, Totp.PasoDe(c.Reloj.Ahora));
         Assert.Equal(HttpStatusCode.OK, (await n.EnviarAsync("POST", "/sesiones/segundo-factor", new { codigo })).Estado);
         return new Cuenta(n, usuario, secreto);
     }
