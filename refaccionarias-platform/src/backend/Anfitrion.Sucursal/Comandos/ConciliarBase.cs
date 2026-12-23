@@ -121,7 +121,7 @@ internal static class ConciliarBase
         var dias = new List<DiaConciliado>();
         for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
         {
-            var totales = await CalculoDeConciliacion.TotalesDelDiaAsync(exportadores, sucursal.Id, dia, cancelacion);
+            var totales = (await CalculoDeConciliacion.TotalesDelDiaAsync(exportadores, sucursal.Id, dia, cancelacion)).Where(t => t.Modulo != "core").ToList();
             dias.Add(new DiaConciliado(dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), totales.Select(t => new ModuloConciliado(t.Modulo, t.Totales)).ToList()));
         }
 
