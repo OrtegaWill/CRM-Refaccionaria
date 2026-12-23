@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T17:59Z · estado: TRABAJANDO (IT-826 con agente) · hito: IT-808 terminada
+Latido: 2026-12-23T19:34Z · estado: TRABAJANDO (IT-808 ciclo 2, IT-832 e IT-833 con agentes; IT-826 bloqueada, espera Q-001) · hito: IT-826 PR 690 en rojo
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -31,3 +31,6 @@ TERMINADO IT-807: PR 673 en borrador, reporte en la ficha.
 - 16:55Z IT-800 ciclo 1 corregido en la misma rama: WaitAsync de 60 s en la barrera, reporte completo con corrida 51386274209 (3/3 verde) y cita de Versiones.cs l.336 para M3. Listo para segunda revisión.
 - 17:59Z IT-808: PR 682 en borrador; GitHub 5/5 verde (corrida 51385078975); M1 a M5 muertas por aserción (corridas 51388355662, 51388396437, 51388442606, 51388484458, 51388532808); ramas tmp borradas. Incidente: un script del agente modificó una línea de PagosProveedor.cs en el worktree de arranque (rama de IT-753) y se revirtió con git checkout; una corrida sin mutación real (51387722771) es descartable.
 TERMINADO IT-808: PR 682 en borrador, reporte en la ficha.
+- 19:34Z IT-808 ciclo 1: pongo Timeout = 60_000 en los cinco casos (commit normal, sin -f) y no borro ramas tmp. Lanzados agentes para IT-832 e IT-833.
+- 19:34Z IT-826: PR 690 en borrador (rama iter/IT-826-llaves-ven). Migración ven/0018 con 17 llaves (se quitaron 3 ADD INDEX repetidos de ven/0001 y ven/0003); LlavesForaneasDeclaradas 7/7 verde (corrida 51394056111). Ventas y Central en rojo: las pruebas siembran ids al azar y chocan con fk_ven_documento_cliente_id, fk_ven_cotizacion_cliente_id y fk_ven_regla_descuento_concepto_id (fallan ConfirmacionDeVenta, Correcciones, Cotizaciones, CotizacionContexto, SincronizacionDeDescuentos, AplicacionDeCotizacionesYAnticiposEnElCentral, LineaBaseDeFiscal, LineaBaseDeVentas; los trabajos se cancelaron por tiempo, puede haber más). M1 a M4 sin hacer.
+Q-001 (IT-826): hace falta ampliar la reserva a la siembra de las pruebas de integración de Ventas y de Sincronizacion/Central (sembrar ter_tercero, cat_concepto y ven_regla_descuento, o la forma que prefieras). No toco nada fuera de la reserva hasta tu respuesta. Aparte, 10 columnas siguen sin llave porque §8 no las admite y no lo decido yo: unidad_id (2; ven/0015 dice sin llave), turno_id (2), saldo_favor_id (2, FIN), almacen_id (2), movimiento_id (1), categoria_id (1).
