@@ -1,4 +1,4 @@
-// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes y Seguimiento, pantalla por pantalla, en
+// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento y Reportes, pantalla por pantalla, en
 // computadora (1280×720) y en celular (390×844). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Solo mira y usa
 // filtros (nunca guarda, cobra ni borra nada) y anota lo que ve; las comprobaciones las hace `rediseno.mjs` del orquestador.
 // Nunca `page.goto`.
@@ -17,6 +17,7 @@ export const SECCIONES = [
   'Crédito',
   'Clientes',
   'Seguimiento',
+  'Reportes',
 ];
 
 const VISTAS = [
@@ -43,7 +44,8 @@ async function pestanas(p, raiz) {
       as
         .filter((a) => !a.closest('[data-menu-mas]') && a.getBoundingClientRect().width > 0)
         .map((a) => ({
-          titulo: a.textContent.trim(),
+          // Una ficha de reporte lleva su nombre en negritas y debajo «Por periodo» o «Al momento».
+          titulo: (a.querySelector('strong') ?? a).textContent.trim(),
           ruta: a.getAttribute('href').slice(r.length + 1),
         })),
     raiz,
@@ -83,6 +85,12 @@ const dedup = (l) => l.filter((x, i) => l.findIndex((y) => y.ruta === x.ruta) ==
 /** Abre una subsección con clics: por su pestaña o, si no está a la vista, desde «Más opciones». */
 async function abrir(p, raiz, ruta) {
   const enlace = p.locator(`${TRABAJO} a[href="${raiz}/${ruta}"]:not([data-menu-mas] a)`);
+  // Reportes no tiene pestañas: cada reporte se abre desde la lista, a la que se vuelve con «Todos los reportes».
+  const aLaLista = p.locator(`${TRABAJO} [data-todos]`);
+  if (!(await enlace.count()) && (await aLaLista.count())) {
+    await aLaLista.first().click();
+    await cargada(p);
+  }
   const visible = (await enlace.count()) && (await enlace.first().isVisible());
   if (visible) await enlace.first().click();
   else {
@@ -239,11 +247,14 @@ async function mirar(p) {
       }
 
       // Tablas: encabezado fijo, desplazamiento propio, filas y paginación compacta.
-      const tablas = [...main.querySelectorAll('ui-tabla')]
+      const tablas = [...main.querySelectorAll('ui-tabla, app-tabla-reporte')]
         .filter((t) => visible(t) && !enDialogo(t))
         .map((t) => {
-          const enc = t.querySelector('.envoltura-encabezado, [role=row].encabezado, thead');
-          const cont = t.querySelector('.contenedor');
+          // En la tabla de reportes lo fijo son las celdas del encabezado (la fila no se mueve sola).
+          const enc = t.matches('app-tabla-reporte')
+            ? t.querySelector('thead th')
+            : t.querySelector('.envoltura-encabezado, [role=row].encabezado, thead');
+          const cont = t.querySelector('.contenedor, .visor');
           // El pie de paginación de esta tabla: el primero que sigue a la tabla dentro de la pantalla.
           const pie = [...main.querySelectorAll('app-pie-paginacion')].find(
             (x) => t.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -364,7 +375,7 @@ async function mirar(p) {
 
 const filasVisibles = (p) =>
   p.evaluate(() => {
-    const t = [...document.querySelectorAll('main ui-tabla')].find(
+    const t = [...document.querySelectorAll('main ui-tabla, main app-tabla-reporte')].find(
       (x) => x.getBoundingClientRect().height > 1,
     );
     return t ? t.querySelectorAll('[role=row]:not(.encabezado), tbody tr').length : -1;
@@ -375,6 +386,15 @@ async function asentar(p) {
   await p.waitForTimeout(250);
   await p.waitForLoadState('networkidle').catch(() => {});
   await p.waitForTimeout(250);
+}
+
+/** Pantallas que piden los datos con «Consultar» (Reportes): después de elegir se consulta, como lo haría la persona. */
+async function consultarSiHayBoton(p) {
+  const b = p.locator(`${TRABAJO} [data-consultar]`);
+  if ((await b.count()) && (await b.first().isEnabled())) {
+    await b.first().click();
+    await asentar(p);
+  }
 }
 
 /** Cada combo de filtro: sus opciones; los de estado deben poder volver a «Todos»; elegir otra y volver deja la lista igual. */
@@ -421,6 +441,7 @@ async function probarSelectores(p, consultas) {
     const antes = consultas.length;
     await opciones.nth(otra < 0 ? 1 : otra).click();
     await asentar(p);
+    await consultarSiHayBoton(p);
     r.consultoAlElegir = consultas.length > antes;
     r.conOtra = await filasVisibles(p);
     const elegir = async (texto) => {
@@ -438,6 +459,7 @@ async function probarSelectores(p, consultas) {
       const antes2 = consultas.length;
       await o.nth(exacta).click();
       await asentar(p);
+      await consultarSiHayBoton(p);
       return {
         consulto: consultas.length > antes2,
         filas: await filasVisibles(p),
