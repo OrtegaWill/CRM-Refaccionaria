@@ -87,3 +87,6 @@ Dependencias: B0 primero; B1 antes de B2 y B3; B5a en paralelo con B1; B5b neces
 
 ## 10. No verificado
 Binlog encendido y su caducidad en equipos reales; que el zip de MySQL traiga `mysqlbinlog.exe`; que `clone` funcione en Windows con esta instalación; tamaños de las bases y del binlog; equipo y disco de las sucursales, si alguna usará Linux y si los equipos se apagan de noche; qué pasa con la época y el reenvío de eventos ya enviados tras restaurar hasta una hora (se espera idempotencia por id, ADR-011; falta prueba); precios de discos y de la nube. No se corrió ninguna prueba ni la CI.
+
+## Aprobación (DEC-306, 2026-12-23)
+Ortega aprobó las recomendaciones de esta propuesta (USB rotado, 15 minutos, segundo disco obligatorio, custodia por dos responsables, prueba semanal) y fijó la retención en **2 años** en lugar de 5. La nube (4c, B4n) no se aprobó. Pendiente de Ortega: presupuesto de equipo y horas (§4) y los responsables concretos de la custodia de la clave.
