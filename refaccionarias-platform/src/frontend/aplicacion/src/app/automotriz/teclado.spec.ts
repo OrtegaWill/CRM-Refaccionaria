@@ -112,12 +112,10 @@ interface Caso {
 const superposicion = (c: Caso) => document.querySelector(c.capa) as HTMLElement;
 const formulario = (c: Caso) => superposicion(c).querySelector('form') as HTMLFormElement;
 
-const abrirSimple = (nombre: string) =>
-  async function (this: Caso, m: Montaje) {
-    this.abridor(m).click();
-    await asentar(m.f);
-    void nombre;
-  };
+async function abrirSimple(this: Caso, m: Montaje) {
+  this.abridor(m).click();
+  await asentar(m.f);
+}
 
 const CASOS: Caso[] = [
   {
@@ -125,7 +123,7 @@ const CASOS: Caso[] = [
     capa: PANEL,
     montar: montarAplicaciones,
     abridor: (m) => boton(m.el, 'Nueva aplicación') as HTMLElement,
-    abrir: abrirSimple('aplicación nueva'),
+    abrir: abrirSimple,
     async llenar(m) {
       const form = componenteDe<Record<string, { set(v: unknown): void }>>(
         document.querySelector(`${PANEL} app-aplicacion-formulario`) as Element,
@@ -140,7 +138,10 @@ const CASOS: Caso[] = [
       });
       form['posicion'].set('delantera');
       form['lado'].set('ambos');
-      escribir(campoPorEtiqueta(document.querySelector(PANEL) as HTMLElement, 'Fuente'), 'Fuente X');
+      escribir(
+        campoPorEtiqueta(document.querySelector(PANEL) as HTMLElement, 'Fuente'),
+        'Fuente X',
+      );
       await asentar(m.f);
     },
     escritura: { metodo: 'POST', url: `${AUT}/aplicaciones` },
@@ -159,9 +160,12 @@ const CASOS: Caso[] = [
     capa: PANEL,
     montar: montarAplicaciones,
     abridor: (m) => boton(m.el, 'Editar la aplicación de PRUEBA-0001') as HTMLElement,
-    abrir: abrirSimple('aplicación editada'),
+    abrir: abrirSimple,
     async llenar(m) {
-      escribir(campoPorEtiqueta(document.querySelector(PANEL) as HTMLElement, 'Nota'), 'Nota nueva');
+      escribir(
+        campoPorEtiqueta(document.querySelector(PANEL) as HTMLElement, 'Nota'),
+        'Nota nueva',
+      );
       await asentar(m.f);
     },
     escritura: { metodo: 'PUT', url: `${AUT}/aplicaciones/ap-1` },
@@ -174,7 +178,7 @@ const CASOS: Caso[] = [
     capa: PANEL,
     montar: montarReferencias,
     abridor: (m) => boton(m.el, 'Nueva referencia') as HTMLElement,
-    abrir: abrirSimple('referencia nueva'),
+    abrir: abrirSimple,
     async llenar(m) {
       const p = document.querySelector(PANEL) as HTMLElement;
       escribir(campoPorEtiqueta(p, 'Número de origen'), 'AB-1');
@@ -197,9 +201,12 @@ const CASOS: Caso[] = [
     capa: PANEL,
     montar: montarReferencias,
     abridor: (m) => boton(m.el, 'Editar la referencia ORIG-001 y DEST-002') as HTMLElement,
-    abrir: abrirSimple('referencia editada'),
+    abrir: abrirSimple,
     async llenar(m) {
-      escribir(campoPorEtiqueta(document.querySelector(PANEL) as HTMLElement, 'Nota'), 'Nota nueva');
+      escribir(
+        campoPorEtiqueta(document.querySelector(PANEL) as HTMLElement, 'Nota'),
+        'Nota nueva',
+      );
       await asentar(m.f);
     },
     escritura: { metodo: 'PUT', url: `${AUT}/referencias-cruzadas/rc-1` },
@@ -211,7 +218,7 @@ const CASOS: Caso[] = [
     capa: DIALOGO,
     montar: montarVersiones,
     abridor: (m) => boton(m.el, 'Descartar la versión 3') as HTMLElement,
-    abrir: abrirSimple('descarte de versión'),
+    abrir: abrirSimple,
     async llenar(m) {
       escribir(
         campoPorEtiqueta(document.querySelector(DIALOGO) as HTMLElement, 'Motivo'),
@@ -287,7 +294,12 @@ describe('IT-818: teclado completo en formularios y diálogos de Automotriz (dis
       abridor.focus();
       await c.abrir(m);
       superposicion(c).dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          keyCode: 27,
+          bubbles: true,
+          cancelable: true,
+        }),
       );
       await asentar(m.f);
       expect(superposicion(c)).toBeNull();
