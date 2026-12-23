@@ -157,7 +157,7 @@ public sealed class ResolverRevision(
 
     private async Task<Resultado<RevisionDto>> DescartarAsync(SesionDelPortal sesion, RevisionDto fila, string nota, CancellationToken cancelacion)
     {
-        var informativos = opciones.Value.TiposInformativos.ToHashSet(StringComparer.Ordinal);
+        var informativos = opciones.Value.TiposInformativos.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var resultado = await operacion.EjecutarAsync(
             async ct =>
             {
