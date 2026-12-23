@@ -16,7 +16,10 @@ namespace Plataforma.Ventas.Aplicacion.Sincronizacion;
 /// <para><b>Campos opcionales</b> (IT-551, DEC-265; sin subir la versión): <c>autorizacionCreditoId</c> en <c>confirmado</c> y <c>pagado</c> y <c>observaciones</c> en <c>cancelado</c> y en la
 /// devolución; IT-598 (SPEC-VEN-004 §5): <c>unidadId</c>, <c>unidadIdentificador</c> y <c>unidadDescripcion</c> en <c>confirmado</c>, la copia de la sucursal. Si no vienen, la columna queda nula (o conserva lo que tenía). El desglose de la devolución (<c>aSaldoPendiente</c>, <c>aSaldoFavorAplicado</c>, <c>aAnticipos</c>) sí es
 /// obligatorio: sin él la fila no cuadra y el evento va a revisión.</para>
-/// <para><b>Lo que no viaja</b> queda nulo: <c>observaciones</c> del documento, <c>precio_manual</c> y <c>descuento_regla_id</c> (no son columnas de copia del diccionario §9). <c>huella</c> solo
+/// <para><b>Filas completas</b> (IT-835, DEC-304): si el evento trae <c>filas</c> (campo opcional, sin subir la versión), el central copia esas filas tal cual, sin recalcular, y conserva lo que
+/// el cuerpo no lleva (<c>observaciones</c>, <c>precio_manual</c>, <c>descuento_regla_id</c>, la <c>huella</c> original y los ids de impuestos y autorizaciones). Un evento publicado antes
+/// del despliegue, sin <c>filas</c>, sigue por la ruta de abajo.</para>
+/// <para><b>Sin <c>filas</c>, lo que no viaja</b> queda nulo: <c>observaciones</c> del documento, <c>precio_manual</c> y <c>descuento_regla_id</c> (no son columnas de copia del diccionario §9). <c>huella</c> solo
 /// sirve para el reintento de la terminal en la sucursal: va en ceros. <c>excepcion</c> de una autorización es la de su acción (una acción por excepción, DEC-148).</para>
 /// <para><b>Referencias</b> (§8.3 punto 6): el motivo de la cancelación y de la devolución debe ser de la empresa (<c>IMotivos</c> de CORE); si no, <c>OtraEmpresa core.motivo</c>. Las
 /// autorizaciones no se comprueban: <c>core_autorizacion</c> no llega al central todavía.</para>
@@ -60,6 +63,11 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMo
         try
         {
             var raiz = JsonElement.Parse(sobre.Datos);
+            if (TablasDeVentasReplicadas.TiposConFilas.Contains(sobre.Tipo) && raiz.TryGetProperty("filas", out var filas) && filas.ValueKind == JsonValueKind.Object)
+            {
+                return await DesdeFilasAsync(sobre, raiz, filas, cancelacion);
+            }
+
             return sobre.Tipo switch
             {
                 EventosDeVentas.DocumentoConfirmado => await ConfirmadoAsync(sobre, raiz, cancelacion),
@@ -205,6 +213,109 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMo
                 ("@id", identificadores.Nuevo()), ("@e", sobre.EmpresaId), ("@l", id), ("@accion", accion), ("@x", ExcepcionDe(accion)), ("@aut", Id(a, "autorizacionId")),
                 ("@quien", Id(a, "autorizadorId")), ("@h", a.GetProperty("heredada").GetBoolean()));
         }
+    }
+
+    // ---- desde las filas del evento (IT-835) ----
+
+    private static JsonElement[] De(JsonElement filas, string tabla) =>
+        filas.TryGetProperty(tabla, out var lista) && lista.ValueKind == JsonValueKind.Array ? [.. lista.EnumerateArray()] : [];
+
+    /// <summary>Inserta la fila tal como vino: la empresa y la sucursal son las del sobre (BR-CORE-001), el resto, copia.</summary>
+    private async Task InsertarAsync(SobreDeEvento sobre, string tabla, JsonElement fila, CancellationToken ct)
+    {
+        var t = TablasDeVentasReplicadas.PorNombre[tabla];
+        var columnas = t.Columnas.Select(c => c.Nombre).ToList();
+        var parametros = t.Columnas.Select((c, i) => ($"@p{i}", c.Nombre == "sucursal_id" ? sobre.SucursalId : TablasDeVentasReplicadas.Valor(c, fila))).ToList();
+        _ = await sql.EjecutarAsync(
+            $"INSERT INTO {tabla} (empresa_id, {string.Join(", ", columnas)}) VALUES (@e, {string.Join(", ", parametros.Select(p => p.Item1))})",
+            ct, [("@e", sobre.EmpresaId), .. parametros.Select(p => (p.Item1, (object?)p.Item2))]);
+    }
+
+    private async Task<ResultadoDeAplicacion> DesdeFilasAsync(SobreDeEvento sobre, JsonElement c, JsonElement filas, CancellationToken ct)
+    {
+        var id = Id(c, "documentoId");
+        var documentos = De(filas, TablasDeVentasReplicadas.Documento);
+        if (documentos.Length != 1 || Id(documentos[0], "id") != id)
+        {
+            return ResultadoDeAplicacion.Error($"{sobre.Tipo} no trae la fila de su documento.");
+        }
+
+        var fila = documentos[0];
+        var escrito = await DocumentoAsync(id, bloquear: sobre.Tipo != EventosDeVentas.DocumentoConfirmado, ct);
+        if (sobre.Tipo == EventosDeVentas.DocumentoConfirmado)
+        {
+            if (escrito is { } ya)
+            {
+                return Propia((ya.Empresa, ya.Sucursal), sobre) ? ResultadoDeAplicacion.Aplicado : Ajena(Documento, id);
+            }
+
+            var lineas = De(filas, TablasDeVentasReplicadas.Linea);
+            var ids = lineas.Select(l => Id(l, "concepto_id")).Distinct().ToList();
+            var conocidos = await conceptos.ObtenerVariosAsync(sobre.EmpresaId, ids, ct);
+            if (ids.FirstOrDefault(i => !conocidos.ContainsKey(i)) is var falta && falta != Guid.Empty)
+            {
+                return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("cat.concepto", falta));
+            }
+
+            await InsertarAsync(sobre, TablasDeVentasReplicadas.Documento, fila, ct);
+            foreach (var tabla in new[] { TablasDeVentasReplicadas.Linea, TablasDeVentasReplicadas.Impuesto, TablasDeVentasReplicadas.Autorizacion })
+            {
+                foreach (var f in De(filas, tabla))
+                {
+                    await InsertarAsync(sobre, tabla, f, ct);
+                }
+            }
+
+            return ResultadoDeAplicacion.Aplicado;
+        }
+
+        if (escrito is not { } documento)
+        {
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Documento, id));
+        }
+
+        if (!Propia((documento.Empresa, documento.Sucursal), sobre))
+        {
+            return Ajena(Documento, id);
+        }
+
+        foreach (var (tabla, tipo, quien) in new[] { (TablasDeVentasReplicadas.PagoAplicado, "ven.pago_aplicado", "id"), (TablasDeVentasReplicadas.Cancelacion, "ven.cancelacion", "id") })
+        {
+            foreach (var f in De(filas, tabla))
+            {
+                var propio = Id(f, quien);
+                var previa = await sql.ListarAsync($"SELECT empresa_id, sucursal_id FROM {tabla} WHERE id = @p", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@p", propio));
+                if (previa.Count > 0)
+                {
+                    if (!Propia(previa[0], sobre))
+                    {
+                        return Ajena(tipo, propio);
+                    }
+
+                    continue;
+                }
+
+                if (tabla == TablasDeVentasReplicadas.Cancelacion && await MotivoAjenoAsync(sobre, Id(f, "motivo_id"), ct) is { } ajeno)
+                {
+                    return ajeno;
+                }
+
+                await InsertarAsync(sobre, tabla, f, ct);
+            }
+        }
+
+        if (fila.GetProperty("version").GetInt32() > documento.Version)
+        {
+            var d = TablasDeVentasReplicadas.PorNombre[TablasDeVentasReplicadas.Documento];
+            string[] copiadas =
+                ["estado", "a_credito", "importe_a_credito", "importe_pagado", "importe_anticipos", "importe_saldo_favor", "importe_devuelto", "saldo_por_pagar", "autorizacion_credito_id", "observaciones",
+                    "huella", "actualizado_en", "actualizado_por", "version"];
+            _ = await sql.EjecutarAsync(
+                $"UPDATE ven_documento SET {string.Join(", ", copiadas.Select((n, i) => $"{n} = @c{i}"))} WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                ct, [("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), .. copiadas.Select((n, i) => ($"@c{i}", TablasDeVentasReplicadas.Valor(d.Col(n), fila)))]);
+        }
+
+        return ResultadoDeAplicacion.Aplicado;
     }
 
     // ---- saldos y cancelación ----
