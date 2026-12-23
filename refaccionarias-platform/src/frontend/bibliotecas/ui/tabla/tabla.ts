@@ -100,7 +100,7 @@ function caracteresDeFecha<T>(columna: ColumnaTabla<T>, filas: readonly T[]): nu
   imports: [Boton, EstadoVacio, Esqueleto, LucideDynamicIcon, NgTemplateOutlet],
   templateUrl: './tabla.html',
   styleUrl: './tabla.css',
-  host: { '[class.ajustar]': 'ajustar()' },
+  host: { '[class.ajustar]': 'ajustar()', '[class.desplazar]': 'desplazar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tabla<T> {
@@ -123,6 +123,11 @@ export class Tabla<T> {
    * Apagado por omisión: la tarjeta mide lo que miden sus filas.
    */
   readonly ajustar = input(false);
+  /**
+   * Diseño 2026-12: la tarjeta llena el alto que le da su contenedor y las filas se desplazan dentro, con el encabezado de
+   * columnas fijo y desplazamiento horizontal propio. Las filas conservan su alto (no se reparten el sobrante).
+   */
+  readonly desplazar = input(false);
   /** Alto de fila en px (32 a 62; 36 por omisión). */
   readonly altoFila = input(ALTO_FILA_BASE);
   readonly tituloVacio = input('No hay nada que mostrar');

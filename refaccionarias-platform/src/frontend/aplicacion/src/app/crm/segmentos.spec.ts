@@ -98,6 +98,7 @@ describe('Segmentos (US-CRM-012; SPEC-CRM-002 §6 punto 6)', () => {
 
   it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
     const m = await montar();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     m.ctl.expectOne(LISTA).flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
     await asentar(m.f);
     const el = m.f.nativeElement as HTMLElement;

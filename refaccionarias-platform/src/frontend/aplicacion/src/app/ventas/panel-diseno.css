@@ -1,0 +1,85 @@
+/*
+ * Detalle en el panel lateral (diseño 2026-12, prototipo aprobado): solo aspecto. Los datos, las tablas y los botones son
+ * los mismos de siempre; aquí solo cambia cómo se ven.
+ */
+
+/* Datos del documento: etiqueta tenue a la izquierda y el valor junto a ella, como en el prototipo. */
+.resumen {
+  gap: var(--space-1) var(--space-4);
+}
+
+.resumen dt {
+  color: var(--text-3);
+}
+
+.resumen dd {
+  font-weight: 500;
+  text-align: left;
+}
+
+/* Desglose de importes (Subtotal, Impuestos, Total): cifras a la derecha y el total grande al final. */
+.resumen:has([data-total-documento]) {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.resumen:has([data-total-documento]) dd {
+  text-align: right;
+}
+
+.resumen dt:has(+ [data-total-documento]),
+.resumen [data-total-documento] {
+  margin-top: var(--space-1);
+  color: var(--text);
+  font: var(--text-title);
+}
+
+/* Líneas: tabla compacta, como la del prototipo. */
+.tabla-simple {
+  font: var(--text-body);
+}
+
+.tabla-simple caption {
+  padding-bottom: var(--space-1);
+  color: var(--text-3);
+  font: var(--text-label);
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tabla-simple th {
+  color: var(--text-3);
+  font: var(--text-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tabla-simple th,
+.tabla-simple td {
+  padding: var(--space-1) var(--space-2);
+}
+
+.tabla-simple td code {
+  color: var(--text-3);
+  font: var(--text-code);
+}
+
+/* Acciones al pie, en cuadrícula de dos, separadas del contenido. */
+.acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.acciones > button {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .acciones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

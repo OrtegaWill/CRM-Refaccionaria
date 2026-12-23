@@ -146,13 +146,19 @@ const hija =
     loadComponent: p.cargar as Route['loadComponent'],
   });
 
-const unaSeccion = (id: string, raiz: string, titulo: string, ps: readonly Pantalla[]): Route => ({
+const unaSeccion = (
+  id: string,
+  raiz: string,
+  titulo: string,
+  ps: readonly Pantalla[],
+  principales?: readonly string[],
+): Route => ({
   path: raiz.slice(1),
   title: titulo,
   canMatch: [coincideConBandera('venPos')],
   canActivate: [guardiaDeSeccion(seccion(id))],
   loadComponent: cargarSeccion,
-  data: { titulo, subsecciones: subsecciones(ps), raiz },
+  data: { titulo, subsecciones: subsecciones(ps), raiz, ...(principales ? { principales } : {}) },
   children: ps.map(hija(raiz)),
 });
 
@@ -180,6 +186,12 @@ export const rutasVenPos: Routes = [
     loadComponent: () => import('./venta-mostrador').then((m) => m.VentaMostrador),
     data: { titulo: 'Venta' },
   },
-  unaSeccion('ventas', '/ventas', 'Ventas', PANTALLAS_VENTAS),
+  // Diseño 2026-12: como en el prototipo, cuatro pestañas y lo demás en «Más opciones».
+  unaSeccion('ventas', '/ventas', 'Ventas', PANTALLAS_VENTAS, [
+    'documentos',
+    'cotizaciones',
+    'devoluciones',
+    'facturas',
+  ]),
   unaSeccion('caja', '/caja', 'Caja', PANTALLAS_CAJA),
 ];

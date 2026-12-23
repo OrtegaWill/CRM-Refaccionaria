@@ -42,6 +42,10 @@ import { OperacionDeDinero, consultaDeOperacion, sondaDeOperacion } from './oper
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
+import { IndicadoresVentas } from './indicadores-ventas';
+import { ATAJOS, periodoDe } from '@nucleo/reportes';
+import type { AtajoDePeriodo } from '@nucleo/reportes';
+import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 
 type FiltroDeEstado = '' | 'confirmado' | 'cancelado';
 const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
@@ -242,7 +246,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
       }
     </div>
   `,
-  styleUrls: ['../ter-cat/estilos.css', './estilos.css'],
+  styleUrls: ['../ter-cat/estilos.css', './estilos.css', './panel-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentoDetalle {
@@ -409,7 +413,7 @@ export class DocumentoDetalle {
 /** Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»): solo se consultan; un documento confirmado no se edita ni se borra. */
 @Component({
   selector: 'app-documentos',
-  imports: [Boton, Campo, Insignia, ListaInv, Segmentado],
+  imports: [Boton, Campo, IndicadoresVentas, Insignia, ListaInv, Segmentado],
   template: `
     <app-lista-inv
       titulo="Documentos de venta"
@@ -428,6 +432,7 @@ export class DocumentoDetalle {
       elementos="documentos"
       (activar)="ver($event)"
     >
+      <app-indicadores-ventas indicadores />
       <div filtros class="herramientas">
         <ui-campo etiqueta="Folio" [(valor)]="folio" />
         <ui-segmentado
@@ -438,6 +443,20 @@ export class DocumentoDetalle {
         />
         <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
         <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+        <div class="periodos" role="group" aria-label="Periodo" data-periodos>
+          @for (a of atajos; track a.valor) {
+            <button
+              uiBoton
+              type="button"
+              tamano="compacto"
+              [attr.data-periodo]="a.valor"
+              [attr.aria-pressed]="periodo() === a.valor"
+              (click)="elegirPeriodo(a.valor)"
+            >
+              {{ a.etiqueta }}
+            </button>
+          }
+        </div>
         <label class="casilla-fila">
           <input
             class="casilla"
@@ -471,7 +490,11 @@ export class DocumentoDetalle {
       </button>
     </ng-template>
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    '../ter-cat/estilos.css',
+    './lista-diseno.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Documentos {
@@ -545,6 +568,39 @@ export class Documentos {
       ...(this.hasta().trim() ? { hasta: this.hasta().trim() } : {}),
       ...(this.pendientes() ? { pendienteDeCobro: true } : {}),
     });
+
+  /** Diseño 2026-12: atajos de periodo como en el prototipo; llenan «Desde» y «Hasta», que se siguen pudiendo escribir. */
+  protected readonly atajos = ATAJOS.filter((a) => a.valor !== 'mesAnterior');
+  protected readonly periodo = computed<AtajoDePeriodo | null>(() => {
+    const hoy = this.hoy();
+    if (!hoy) return null;
+    return (
+      this.atajos.find((a) => {
+        const p = periodoDe(a.valor, hoy);
+        return p.desde === this.desde().trim() && p.hasta === this.hasta().trim();
+      })?.valor ?? null
+    );
+  });
+  private readonly hoy = signal<string | null>(null);
+
+  constructor() {
+    void this.sesion
+      .contextoDeSesion()
+      .then((c) => this.hoy.set(hoyEnZona(c?.sucursal.zonaHoraria)));
+  }
+
+  protected elegirPeriodo(a: AtajoDePeriodo): void {
+    const hoy = this.hoy();
+    if (!hoy) return;
+    if (this.periodo() === a) {
+      this.desde.set('');
+      this.hasta.set('');
+      return;
+    }
+    const p = periodoDe(a, hoy);
+    this.desde.set(p.desde);
+    this.hasta.set(p.hasta);
+  }
 
   protected cambiarEstado(v: FiltroDeEstado | null): void {
     if (v !== null) this.estado.set(v);

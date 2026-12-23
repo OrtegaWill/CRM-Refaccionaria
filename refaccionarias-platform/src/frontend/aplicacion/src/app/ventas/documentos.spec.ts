@@ -79,6 +79,11 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     const f = TestBed.createComponent(Documentos);
     f.detectChanges();
     ctl.expectOne(URL).flush(pagina([DOC]));
+    // Diseño 2026-12: los indicadores de arriba piden «pendientes de cobro» con tamaño 1.
+    for (const r of ctl.match(
+      (r) => r.url === `${VEN}/documentos` && r.params.get('tamano') === '1',
+    ))
+      r.flush({ ...pagina([]), tamano: 1 });
     await asentar(f);
     return { f, ctl, el: f.nativeElement as HTMLElement };
   }
@@ -100,6 +105,35 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     await asentar(m.f);
     m.ctl.expectNone((r) => r.url === `${VEN}/documentos`);
     expect(m.el.textContent).toContain('AAAA-MM-DD');
+  });
+
+  it('diseño 2026-12: «Hoy» llena Desde y Hasta con la fecha de la sucursal; otro toque los limpia', async () => {
+    const m = await montar();
+    for (const r of m.ctl.match(`${API}/core/sesiones/contexto`))
+      r.flush({
+        empresa: { id: 'e-1', nombre: 'Empresa de prueba' },
+        sucursal: {
+          id: 's-1',
+          codigo: 'S1',
+          nombre: 'Sucursal',
+          zonaHoraria: 'America/Mexico_City',
+        },
+      });
+    await asentar(m.f);
+    const hoy = m.el.querySelector('[data-periodo="hoy"]') as HTMLButtonElement;
+    expect(hoy).not.toBeNull();
+    hoy.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === `${VEN}/documentos` && r.params.has('desde'));
+    expect(q.request.params.get('desde')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(q.request.params.get('hasta')).toBe(q.request.params.get('desde'));
+    q.flush(pagina([]));
+    await asentar(m.f);
+    expect(hoy.getAttribute('aria-pressed')).toBe('true');
+    hoy.click();
+    await asentar(m.f);
+    m.ctl.expectOne(URL).flush(pagina([]));
+    expect((campoPorEtiqueta(m.el, 'Desde (AAAA-MM-DD)') as HTMLInputElement).value).toBe('');
   });
 
   it('el detalle es la copia de lo vendido, sin costo si el servidor no lo manda; reimprimir es una copia', async () => {

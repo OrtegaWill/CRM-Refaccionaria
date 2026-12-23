@@ -218,7 +218,7 @@ const TONO_DE_ESTADO = {
       }
     </div>
   `,
-  styleUrls: ['../ter-cat/estilos.css', './estilos.css'],
+  styleUrls: ['../ter-cat/estilos.css', './estilos.css', './panel-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CotizacionDetalle {

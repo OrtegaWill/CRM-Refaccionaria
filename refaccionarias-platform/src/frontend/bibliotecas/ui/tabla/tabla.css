@@ -17,6 +17,27 @@
   min-height: calc(var(--space-12) * 4);
 }
 
+/* Desplazamiento propio (diseño 2026-12): la tarjeta llena el alto del contenedor y las filas se desplazan dentro. */
+:host(.desplazar) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: calc(var(--space-12) * 4);
+}
+
+:host(.desplazar) .contenedor {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* El encabezado de columnas queda fijo arriba mientras se desplazan las filas. */
+:host(.desplazar) .envoltura-encabezado {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-barras);
+}
+
 /* Desplazamiento horizontal solo si las columnas no caben */
 .contenedor {
   overflow-x: auto;

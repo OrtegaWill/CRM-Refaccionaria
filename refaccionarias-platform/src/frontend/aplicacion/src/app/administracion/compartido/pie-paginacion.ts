@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Boton } from '@ui';
 
-/** Pie de las listas paginadas de CORE (IT-020): «Página 1 de 3 · 120 elementos» y Anterior/Siguiente. */
+/**
+ * Pie de las listas paginadas de CORE (IT-020): «Página 1 de 3 · 120 elementos» y Primero/Anterior/Siguiente/Último
+ * (diseño 2026-12: botones compactos, regla de Will).
+ */
 @Component({
   selector: 'app-pie-paginacion',
   imports: [Boton],
@@ -11,6 +14,16 @@ import { Boton } from '@ui';
         >Página {{ pagina() }} de {{ paginas() }} · {{ total() }} {{ elementos() }}</span
       >
       <span class="botones">
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          data-primero
+          [disabled]="pagina() <= 1 || cargando()"
+          (click)="ir.emit(1)"
+        >
+          Primero
+        </button>
         <button
           uiBoton
           tamano="compacto"
@@ -30,6 +43,16 @@ import { Boton } from '@ui';
           (click)="ir.emit(pagina() + 1)"
         >
           Siguiente
+        </button>
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          data-ultimo
+          [disabled]="pagina() >= paginas() || cargando()"
+          (click)="ir.emit(paginas())"
+        >
+          Último
         </button>
       </span>
     </footer>
