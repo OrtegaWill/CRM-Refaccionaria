@@ -117,8 +117,8 @@ public sealed class TanteoYCarrerasDelCortePruebas(MySqlDesechable mysql) : Prue
         var cerro = desdeCero.Count(r => r.Estado == HttpStatusCode.Created);
         Assert.True(cerro <= 1);
 
-        // Si cerró la que cuadra, las demás ya encuentran otra versión del turno; si no, todas piden autorización.
-        Assert.All(desdeCero.Where(r => r.Estado != HttpStatusCode.Created), r => Assert.True(cerro == 1 ? r.Codigo == "core.version_obsoleta" : r.Estado == HttpStatusCode.PreconditionRequired, r.Texto));
+        // Si cerró la que cuadra, las demás ya encuentran otra versión del turno (o son víctimas de un interbloqueo: 409 reintentable); si no, todas piden autorización.
+        Assert.All(desdeCero.Where(r => r.Estado != HttpStatusCode.Created), r => Assert.True(cerro == 1 ? (r.Codigo == "core.version_obsoleta" || (r.Estado == HttpStatusCode.Conflict && r.Codigo == "core.operacion.reintentable")) : r.Estado == HttpStatusCode.PreconditionRequired, r.Texto));
     }
 
     private static async Task EsperarBloqueosAsync(EscenarioDeSesion e, int cuantos, params Task<RespuestaHttp>?[] vigiladas)

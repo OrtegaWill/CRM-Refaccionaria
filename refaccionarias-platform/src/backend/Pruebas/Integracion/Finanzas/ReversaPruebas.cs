@@ -74,6 +74,7 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var resultados = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => e.RevertirAsync(admin, abono.Id, motivo, autorizacion)));
 
         Assert.Equal(1, resultados.Count(r => r.EsCorrecto));
+        // En proceso no hay 409 reintentable: FIN no traduce interbloqueos (una víctima lanzaría excepción y la prueba fallaría), y la reversa se serializa bajo el bloqueo del abono.
         Assert.All(resultados.Where(r => !r.EsCorrecto), r => Assert.Equal("fin.abono.ya_revertido", r.Error!.Codigo));
         Assert.Equal(500m, await e.SaldoAsync(doc.DocumentoPorCobrarId));
         Assert.Equal(1, await e.ContarAsync("fin_abono_aplicacion", "tipo = 'reversa'"));
