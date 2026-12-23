@@ -315,6 +315,8 @@ Con internet caído, la sucursal muestra lo último que recibió **con su fecha*
 
 **En el central.** Al restaurar, `recibidoHasta` regresa a un número menor. Las sucursales reenvían desde ahí, porque la purga respetó `purgable_hasta`.
 
+**Enmienda DEC-304 (2026-12-23, Ortega):** la restauración recupera la información completa de los registros originales (observaciones, precio manual, regla de descuento, huella original y todos los campos de cada módulo), no solo importes y folios. Mecanismo (opción A): los eventos de VEN, POS, INV y CAT llevan `filas` completas (como COM, FIN, CRM, TAL y FIS, §7.3), cada módulo implementa un restaurador del dueño del dato (`IRestauradorDeEvento`: copia sus filas por id, no publica, no registra cambios hacia otras sucursales, no escribe la copia de otra sucursal) y SYN ordena y aplica con transacción por operación y sin eco; `IFolios` avanza la serie hasta el máximo recuperado. Criterio de aceptación: una prueba de ida y vuelta por módulo (operar, respaldar, operar más, restaurar, recuperar, aplicar) deja la base idéntica fila por fila y la conciliación de §8.10 cuadra. El respaldo local por sucursal (incrementales, copia diaria, almacenamiento externo, retención, pruebas de restauración) es complementario y queda sujeto a una propuesta técnica y económica.
+
 ### 8.10 Conciliación diaria
 
 Cada noche la sucursal envía los totales del día local cerrado: número e importe de ventas, cancelaciones y devoluciones; pagos por forma; movimientos por tipo; y existencia total por almacén. El central los compara con lo aplicado. Una diferencia sin eventos pendientes es una alerta. Es la prueba continua de «cero perdidas, cero duplicadas» (NFR-SIN-02).
@@ -521,3 +523,6 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |
+
+
+**Enmienda DEC-308 (2026-12-23, Ortega):** tras restaurar, cada serie de folios avanza al máximo recuperado más 100 (configurable); los saltados se registran como «no usados por restauración»; el salto corre solo y el gerente lo autoriza con registro (el central si no hay gerente).
