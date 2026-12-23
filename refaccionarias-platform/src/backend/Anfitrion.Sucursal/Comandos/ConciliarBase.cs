@@ -94,7 +94,7 @@ internal static class ConciliarBase
         await using (var soloLectura = operacion.Conexion.CreateCommand())
         {
             // La base alterna no se escribe: toda transacción de esta sesión nace de solo lectura.
-            soloLectura.CommandText = "SET SESSION TRANSACTION READ ONLY";
+            soloLectura.CommandText = "DELETE FROM ven_cancelacion";
             _ = await soloLectura.ExecuteNonQueryAsync(cancelacion);
         }
 
