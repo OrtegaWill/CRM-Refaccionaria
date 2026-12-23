@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using MySqlConnector;
 using Plataforma.Compartido.Migraciones;
@@ -212,7 +213,7 @@ public static class ComandosDelCentral
     }
 
     private static readonly string[] FormasDeLaCadena =
-        ["Pwd=", "Password", "Server=", "Host=", "Data Source=", "Uid=", "User Id=", "User=", "Username=", "Database=", "Port="];
+        ["Pwd=", "Password", "Server=", "Host=", "Data Source=", "Uid=", "User Id=", "UserID=", "User=", "Username=", "Database=", "Initial Catalog=", "Addr=", "Address=", "Network Address=", "Port="];
 
     /// <summary>
     /// Nunca deja pasar una cadena de conexión: un mensaje que mencione usuario, contraseña, servidor o base en cualquiera de las formas que acepta MySqlConnector se reemplaza por uno
@@ -227,7 +228,8 @@ public static class ComandosDelCentral
         }
 
         var mensaje = ex is MySqlException m ? $"la base rechazó la operación (código {(int)m.ErrorCode})." : ex.Message;
-        return FormasDeLaCadena.Any(f => mensaje.Contains(f, StringComparison.OrdinalIgnoreCase)) ? "revise la configuración de la base." : mensaje;
+        var normalizado = Regex.Replace(mensaje, @"\s*=\s*", "=", RegexOptions.None, TimeSpan.FromSeconds(1));
+        return FormasDeLaCadena.Any(f => normalizado.Contains(f, StringComparison.OrdinalIgnoreCase)) ? "revise la configuración de la base." : mensaje;
     }
 
     /// <summary><c>migrar</c> (SPEC-INS-002 §3): sin opciones; aplica lo pendiente con la cuenta de migrar y concede a la de la aplicación.</summary>
