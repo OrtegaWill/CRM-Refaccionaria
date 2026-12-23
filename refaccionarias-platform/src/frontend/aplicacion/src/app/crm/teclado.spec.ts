@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { HttpTestingController } from '@angular/common/http/testing';
+import type { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { vi } from 'vitest';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -35,7 +35,6 @@ const ADMINISTRAR = 'crm.oportunidad.administrar';
 const ETAPAS_ADMIN = 'crm.etapa.administrar';
 const REGISTRAR_ACT = 'crm.actividad.registrar';
 const CLASIFICACIONES = '/api/v1/ter/clasificaciones';
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const ETAPA = {
   id: 'e-1',
@@ -182,10 +181,17 @@ async function responderClasificaciones(m: Montaje) {
 
 async function elegirCliente(m: Montaje) {
   escribir(capa().querySelector('app-selector-tercero ui-busqueda input'), 'Ana');
-  await esperarMs(400);
-  await asentar(m.f);
-  const q = m.ctl.expectOne((r) => r.url.endsWith('/ter/terceros') && r.params.get('q') === 'Ana');
-  q.flush({ datos: [ANA], pagina: 1, tamano: 20, total: 1 });
+  // El buscador espera un instante antes de pedir: se espera a la petición, sin tiempo fijo.
+  let q: TestRequest | undefined;
+  await vi.waitFor(
+    async () => {
+      await asentar(m.f);
+      q ??= m.ctl.match((r) => r.url.endsWith('/ter/terceros') && r.params.get('q') === 'Ana')[0];
+      expect(q, 'el buscador no pidió terceros').toBeDefined();
+    },
+    { timeout: 5000 },
+  );
+  q!.flush({ datos: [ANA], pagina: 1, tamano: 20, total: 1 });
   await asentar(m.f);
   await elegirOpcion(() => asentar(m.f), capa(), 'Cliente', 'Ana Pérez');
 }
