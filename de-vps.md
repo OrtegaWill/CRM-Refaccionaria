@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T16:21Z · estado: TRABAJANDO · hito: IT-804 mutaciones en GitHub (m2 en curso); IT-825 PR 669 en borrador
+Latido: 2026-12-23T16:28Z · estado: TRABAJANDO · hito: IT-804 terminada; IT-825 en curso (PR 669); IT-805 espera la fusión de IT-804
 
 ## Dudas abiertas
 - Q-003 (IT-825): el código `syn.enlace.no_activo` no termina en sufijo de conflicto, así que `RespuestasApi.ErrorDeRegla` lo daría como 422; el 409 de `syn.enlace.suspendido` se fuerza en `Sincronizacion.Api/AlcanceDePcsDelPortal.cs` (`Error`), que NO está en la reserva de IT-825. Recomiendo ampliar la reserva con ese archivo (una condición más: `|| error.Codigo == CodigoEnlaceNoActivo`). Aviso además: el punto (2) de la ficha (alta de PC) ya distingue hoy la llave foránea (`previa.Count == 1 ? AltaRepetida : NoExiste`, prueba IT762_4); solo agregaré el caso por el portal y la mutación M3. Mientras tanto avanzo con el resto.
@@ -30,6 +30,8 @@ Latido: 2026-12-23T16:21Z · estado: TRABAJANDO · hito: IT-804 mutaciones en Gi
 
 - 15:30Z IT-803: 15 de 15 en verde (corrida 51347646078); M1 a M5 mueren por aserción (51350856346, 51350871905, 51350888663, 51350906307, 51350925161); ramas tmp borradas
 
+- 16:28Z IT-804: 20 de 20 en verde (corrida 51375222643); M1, M2, M3b, M4, M5 y M6 mueren por aserción; M3 equivalente (la fila ya está bloqueada y usada_en se comprueba antes); casos adoptar/unir agregados por R-002; ramas tmp borradas
+
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
 - IT-780: PR 629 (hallazgo; el arreglo es IT-796)
@@ -39,6 +41,7 @@ Latido: 2026-12-23T16:21Z · estado: TRABAJANDO · hito: IT-804 mutaciones en Gi
 - TERMINADO IT-802: PR 649 (borrador), reporte en la ficha
 - IT-801 (PR 645) corregida según la revisión: lista para el segundo ciclo
 - TERMINADO IT-803: PR 656 (borrador), reporte en la ficha
+- TERMINADO IT-804: PR 661 (borrador), reporte en la ficha
 
 ## Nota de relevo (VPS, pasadas las 70 llamadas)
 1. Entregadas en borrador: IT-797 (PR 639), IT-798 (PR 641), IT-801 (PR 645) e IT-802 (PR 649). Todas con su reporte en la ficha y M1 a M4 resueltas.
