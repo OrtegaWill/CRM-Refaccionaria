@@ -374,5 +374,5 @@ public sealed class ComandosDelCentralPruebas(MySqlDesechable mysql) : PruebaDeI
     public void IT799_3_las_demas_excepciones_siguen_dando_solo_el_tipo()
     {
         Assert.Equal("ArgumentException (detalle omitido).", ComandosDelCentral.MensajeSeguro(new ArgumentException("UserID=u799")));
-    
+    }
 }
