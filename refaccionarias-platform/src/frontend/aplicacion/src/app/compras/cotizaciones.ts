@@ -63,10 +63,12 @@ const VISTAS = [
         type="button"
         variante="fantasma"
         tamano="compacto"
+        class="nombre-en-celda"
         [attr.aria-label]="'Ver cotización de ' + c.proveedor.nombre"
+        [attr.title]="c.proveedor.nombre"
         (click)="ver(c)"
       >
-        {{ c.proveedor.nombre }}
+        <span>{{ c.proveedor.nombre }}</span>
       </button>
     </ng-template>
     <ng-template #celdaEstado let-c>

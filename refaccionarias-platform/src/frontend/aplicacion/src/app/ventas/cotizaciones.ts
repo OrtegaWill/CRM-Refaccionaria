@@ -438,6 +438,7 @@ export class CotizacionDetalle {
     </ng-template>
     <ng-template #celdaAcciones let-c>
       <button
+        tamano="compacto"
         uiBoton
         type="button"
         variante="fantasma"

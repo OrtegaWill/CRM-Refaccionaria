@@ -1,0 +1,313 @@
+// RECORRIDO DEL REDISEÑO 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras y Catálogo, cada pantalla en
+// computadora y en celular. El guion (`navegador/rediseno.mjs`) solo mira y usa filtros; aquí se comprueban las reglas del
+// rediseño que pidió el dueño:
+//   - ninguna pantalla se pierde: las que no son pestaña están en «Más opciones» y todas abren;
+//   - las pestañas son las del prototipo y en su orden;
+//   - los filtros responden y los combos de estado pueden volver a «Todos»; al volver, la lista queda como estaba;
+//   - toda fecha se escribe o se elige en el calendario, y una fecha imposible se rechaza junto al campo;
+//   - tablas con encabezado fijo, paginación compacta (Primero, Anterior, Siguiente, Último) y «Ver 50 filas»;
+//   - botones con su contenido centrado, ninguno tapado ni fuera de la pantalla, sin desplazamiento lateral;
+//   - los controles que había antes del rediseño siguen ahí (inventario mínimo por pantalla).
+import { comprueba, igual, limpieza, todo } from './comun.mjs';
+import { usuarioConRol } from './sembrar.mjs';
+
+/** Prefijos de permiso de los módulos que se recorren (más terceros, para los combos de cliente y proveedor). */
+const MODULOS = ['pos.', 'ven.', 'inv.', 'com.', 'cat.', 'aut.', 'ter.', 'fin.'];
+
+/**
+ * Lo que debe haber en cada sección: las pestañas del prototipo, en orden (solo las que la persona puede ver), y todas las
+ * pantallas que deben seguir abriendo, sean pestaña o estén en «Más opciones». Las que dependen de una bandera apagada en
+ * el recorrido (facturación) no se exigen.
+ */
+export const ESPERADO = {
+  Caja: {
+    pestanas: ['Mi turno', 'Pendientes de cobro', 'Turnos', 'Cajas'],
+    pantallas: ['Mi turno', 'Pendientes de cobro', 'Turnos', 'Cajas'],
+  },
+  Ventas: {
+    pestanas: ['Documentos', 'Cotizaciones', 'Devoluciones', 'Facturas'],
+    pantallas: [
+      'Documentos',
+      'Cotizaciones',
+      'Anticipos',
+      'Devoluciones',
+      'En espera',
+      'Reglas de descuento',
+    ],
+    indicadores: ['documentos'],
+  },
+  Existencias: {
+    pestanas: ['Existencias', 'Ajustes y mermas', 'Traspasos', 'Conteos', 'Resurtido'],
+    pantallas: [
+      'Existencias',
+      'Verificación de saldos',
+      'Reservas',
+      'Negativos pendientes',
+      'Valuación',
+      'Almacenes',
+      'Existencia inicial',
+      'Conteos',
+      'Ajustes y mermas',
+      'Traspasos',
+      'Solicitudes a sucursales',
+      'Traspasos a sucursal',
+      'Traspasos por recibir',
+      'Seguimiento de traspasos a sucursal',
+      'Existencia en otras sucursales',
+      'Mínimos y máximos',
+      'Resurtido',
+      'Sin movimiento',
+    ],
+    indicadores: ['saldos'],
+  },
+  Compras: {
+    pestanas: ['Compras', 'Sugerencia de compra', 'Órdenes de compra', 'Comparar cotizaciones'],
+    pantallas: [
+      'Compras',
+      'Sugerencia de compra',
+      'Requisiciones',
+      'Órdenes de compra',
+      'Cotizaciones de proveedor',
+      'Comparar cotizaciones',
+      'Documentos del proveedor',
+      'Productos por proveedor',
+      'Historial de costos',
+    ],
+    indicadores: ['directas'],
+  },
+  Catálogo: {
+    pestanas: ['Conceptos', 'Partes por vehículo', 'Listas de precios', 'Importación'],
+    pantallas: [
+      'Conceptos',
+      'Clasificaciones',
+      'Impuestos',
+      'Margen mínimo',
+      'Listas de precios',
+      'Precios',
+      'Política por sucursal',
+      'Precios de sucursal',
+      'Importación',
+      'Buscar partes',
+      'Partes por vehículo',
+      'Aplicaciones',
+      'Referencias cruzadas',
+      'Vínculos y números alternos',
+      'Versiones del catálogo',
+    ],
+    indicadores: ['conceptos'],
+  },
+};
+
+/**
+ * Inventario mínimo: controles que ya había antes del rediseño (guion corrido sobre `main` antes del PR 637 y sobre el
+ * rediseño con los mismos datos) y que no dependen de los datos ni del estado del turno. Renombrados a propósito: «Incluir
+ * inactivos» es «Ver solo inactivos» (es lo que hace); las fechas sueltas son campos de fecha con calendario; el cuadro
+ * de texto aparte para buscar cliente o proveedor es ahora el combo que se escribe (pedido del dueño).
+ */
+export const CONTROLES = {
+  Ventas: {
+    documentos: [
+      'fecha:Desde (AAAA-MM-DD)',
+      'fecha:Hasta (AAAA-MM-DD)',
+      'boton:Hoy',
+      'boton:Ayer',
+      'boton:Esta semana',
+      'boton:Este mes',
+    ],
+    cotizaciones: [
+      'selector:Cliente',
+      'selector:Estado',
+      'fecha:Desde (AAAA-MM-DD)',
+      'fecha:Hasta (AAAA-MM-DD)',
+    ],
+    devoluciones: ['fecha:Desde (AAAA-MM-DD)', 'fecha:Hasta (AAAA-MM-DD)'],
+    reglas: ['selector:Tipo de regla'],
+  },
+  Existencias: {
+    saldos: ['selector:Almacén'],
+    ajustes: ['selector:Estado', 'selector:Clase', 'selector:Almacén'],
+    traspasos: ['selector:Estado', 'selector:Origen', 'selector:Destino'],
+    conteos: ['selector:Almacén', 'selector:Estado'],
+    resurtido: ['selector:Almacén'],
+    reservas: ['selector:Almacén'],
+    negativos: ['selector:Almacén'],
+    valuacion: ['selector:Almacén', 'fecha:Fecha (AAAA-MM-DD)'],
+    'traspasos-red': ['selector:Estado'],
+    'recepcion-red': ['selector:Estado'],
+    'cierre-red': ['selector:Estado'],
+    minimos: ['selector:Almacén'],
+  },
+  Compras: {
+    directas: ['selector:Estado'],
+    sugerencia: ['selector:Almacén'],
+    ordenes: ['selector:Estado'],
+    requisiciones: ['selector:Estado'],
+    'documentos-proveedor': ['selector:Tipo', 'selector:Estado'],
+    'productos-proveedor': ['selector:Proveedor', 'selector:Estado'],
+    costos: ['selector:Proveedor', 'fecha:Desde (AAAA-MM-DD)', 'fecha:Hasta (AAAA-MM-DD)'],
+  },
+  Catálogo: {
+    conceptos: ['casilla:Ver solo inactivos'],
+    precios: ['selector:Lista de precios'],
+    'politicas-sucursal': ['selector:Lista de precios'],
+    'precios-sucursal': ['selector:Lista de precios'],
+  },
+};
+
+/** Selectores que no son de estado aunque se parezcan (dirección del traspaso, a quién se le pidió). */
+const NO_ES_ESTADO = /^Tipo$/;
+
+export async function preparar(c, s) {
+  // Una persona con todos los permisos de los módulos recorridos: ve cada pantalla y cada filtro.
+  const catalogo = await c.exigir([200], 'GET', '/core/permisos', { token: s.admin });
+  const permisos = (catalogo.datos ?? catalogo)
+    .map((x) => x.codigo)
+    .filter((k) => MODULOS.some((m) => k.startsWith(m)));
+  const persona = await usuarioConRol(
+    c,
+    s.admin,
+    s.empresaId,
+    'rediseno',
+    'Prueba del rediseño',
+    permisos,
+  );
+  return { persona: { acceso: persona.acceso, contrasena: persona.contrasena } };
+}
+
+const nombres = (l) => l.map((x) => x.titulo);
+
+export async function comprobar({ v }) {
+  const r = v.datos.rediseno ?? {};
+  for (const vista of ['escritorio', 'celular']) {
+    const pv = r[vista] ?? {};
+    for (const [seccion, esp] of Object.entries(ESPERADO)) {
+      const s = pv[seccion];
+      const e = `${vista} ${seccion}`;
+      comprueba(`${e}: el guion la recorrió`, Boolean(s));
+      if (!s) continue;
+      const visibles = nombres(s.visibles);
+      const todas = [...visibles, ...nombres(s.mas)];
+      // Ninguna pantalla se pierde: las que no son pestaña están en «Más opciones».
+      for (const t of esp.pantallas)
+        comprueba(
+          `${e}: «${t}» está como pestaña o en «Más opciones»`,
+          todas.includes(t),
+          todo(todas),
+        );
+      // Las pestañas son las del prototipo, en su orden (las que esta persona puede ver).
+      const deberian = esp.pestanas.filter((t) => todas.includes(t));
+      igual(
+        `${e}: pestañas del prototipo y en su orden`,
+        visibles.join(' | '),
+        deberian.join(' | '),
+      );
+      const tapadas = (s.mas ?? []).filter((x) => x.tapada === true).map((x) => x.titulo);
+      igual(`${e}: ninguna opción de «Más opciones» queda tapada`, tapadas.join(', '), '');
+
+      for (const [ruta, x] of Object.entries(s.pantallas)) {
+        const d = `${e} > ${x.titulo}`;
+        comprueba(`${d}: abre`, !x.error, x.error ?? '');
+        if (x.error) continue;
+        igual(`${d}: sin texto de pendiente`, x.pendiente, false);
+        comprueba(`${d}: tiene contenido`, x.caracteres >= 40, `caracteres=${x.caracteres}`);
+        igual(`${d}: botones con el contenido centrado`, todo(x.descentrados), todo([]));
+        igual(
+          `${d}: toda fecha lleva calendario`,
+          x.fechas.filter((f) => !f.calendario).length + x.fechasSinCalendario.length,
+          0,
+        );
+        if (x.fechasSinCalendario.length)
+          comprueba(`${d}: fechas sin calendario`, false, todo(x.fechasSinCalendario));
+        for (const t of x.tablas) {
+          const tt = `${d} (tabla «${t.etiqueta}»)`;
+          // Fijo cuando hay filas que desplazar; si todas caben, no hace falta.
+          comprueba(
+            `${tt}: encabezado de columnas fijo`,
+            t.encabezadoFijo === true || t.encabezadoFijo === 'sin-desplazamiento',
+            `encabezado=${t.encabezadoFijo} posición=${t.posicionEncabezado}`,
+          );
+          if (t.pie.length)
+            igual(
+              `${tt}: paginación con Primero, Anterior, Siguiente y Último`,
+              t.pie.join(','),
+              'primero,anterior,siguiente,ultimo',
+            );
+          if (t.altoBotonesPie)
+            comprueba(
+              `${tt}: botones de paginación compactos`,
+              t.altoBotonesPie <= 32,
+              `alto=${t.altoBotonesPie}`,
+            );
+          if (t.altoBotonesFila)
+            comprueba(
+              `${tt}: botones de fila compactos`,
+              t.altoBotonesFila <= 32,
+              `alto=${t.altoBotonesFila}`,
+            );
+        }
+        if ((esp.indicadores ?? []).includes(ruta)) {
+          comprueba(`${d}: muestra indicadores`, x.indicadores.length > 0, todo(x.indicadores));
+          igual(
+            `${d}: ningún indicador se corta`,
+            x.indicadores
+              .filter((k) => k.cortado)
+              .map((k) => k.id)
+              .join(','),
+            '',
+          );
+        }
+        // Inventario mínimo: lo que había antes sigue ahí.
+        for (const k of CONTROLES[seccion]?.[ruta] ?? [])
+          if (vista === 'escritorio')
+            comprueba(`${d}: conserva «${k}»`, x.controles.includes(k), todo(x.controles));
+
+        if (vista !== 'escritorio') continue;
+        for (const sel of x.selectores ?? []) {
+          const st = `${d} (combo «${sel.etiqueta}»)`;
+          if (/^Estado/.test(sel.etiqueta) && !NO_ES_ESTADO.test(sel.etiqueta))
+            igual(`${st}: puede volver a «Todos»`, sel.todos, true);
+          if (sel.total >= 2 && sel.conOtra !== undefined) {
+            if (/^Estado/.test(sel.etiqueta))
+              igual(`${st}: elegir otra opción vuelve a consultar`, sel.consultoAlElegir, true);
+            if (sel.final !== null && sel.final !== undefined)
+              igual(
+                `${st}: al volver a «${sel.regresoA}» la lista queda como estaba`,
+                sel.final,
+                sel.inicial,
+              );
+          }
+        }
+        for (const g of x.segmentados ?? []) {
+          const st = `${d} (opciones «${g.etiqueta}»)`;
+          for (const o of g.opciones)
+            igual(`${st}: «${o.opcion}» se puede elegir`, o.marcada, true);
+          igual(`${st}: al volver a la primera la lista queda como estaba`, g.final, g.inicial);
+        }
+        for (const f of x.fechasProbadas ?? []) {
+          const st = `${d} (fecha «${f.etiqueta}»)`;
+          comprueba(
+            `${st}: rechaza una fecha imposible junto al campo`,
+            Boolean(f.errorConImposible),
+            todo(f),
+          );
+          igual(`${st}: el calendario escribe la fecha en el campo`, f.calendarioEscribe, true);
+        }
+        if (x.busqueda && x.busqueda.inicial > 0) {
+          igual(
+            `${d} (búsqueda): algo que no existe deja la lista vacía`,
+            x.busqueda.sinResultado,
+            0,
+          );
+          comprueba(`${d} (búsqueda): y lo dice`, Boolean(x.busqueda.aviso), todo(x.busqueda));
+          igual(
+            `${d} (búsqueda): al borrarla vuelve la lista`,
+            x.busqueda.final,
+            x.busqueda.inicial,
+          );
+        }
+        if (x.ver50) igual(`${d}: «Ver 50 filas» pide 50 por página`, x.ver50.pide50, true);
+      }
+    }
+  }
+  limpieza(v, 'rediseño');
+}

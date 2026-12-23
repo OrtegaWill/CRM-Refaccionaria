@@ -161,6 +161,7 @@ export class CajaFormulario {
     </app-lista-inv>
     <ng-template #celdaAcciones let-c>
       <button
+        tamano="compacto"
         uiBoton
         type="button"
         variante="fantasma"

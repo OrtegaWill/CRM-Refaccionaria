@@ -63,7 +63,13 @@ import { PERMISOS_VEN, cualquiera } from './permisos';
       </div>
     </app-lista-inv>
     <ng-template #celdaAcciones let-d>
-      <button uiBoton type="button" [attr.aria-label]="'Ver ' + d.folio" (click)="ver(d)">
+      <button
+        tamano="compacto"
+        uiBoton
+        type="button"
+        [attr.aria-label]="'Ver ' + d.folio"
+        (click)="ver(d)"
+      >
         Ver
       </button>
     </ng-template>

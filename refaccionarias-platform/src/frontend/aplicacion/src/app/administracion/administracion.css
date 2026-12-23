@@ -100,7 +100,8 @@
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
-  z-index: var(--z-barras);
+  /* Por encima del encabezado fijo de las tablas (que usa --z-barras): si no, la tabla tapa las opciones del menú. */
+  z-index: var(--z-superposicion);
   display: flex;
   flex-direction: column;
   min-width: calc(var(--space-12) * 4);

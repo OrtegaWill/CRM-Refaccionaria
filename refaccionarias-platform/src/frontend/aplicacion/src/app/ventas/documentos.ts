@@ -480,6 +480,7 @@ export class DocumentoDetalle {
     </ng-template>
     <ng-template #celdaAcciones let-d>
       <button
+        tamano="compacto"
         uiBoton
         type="button"
         variante="fantasma"
