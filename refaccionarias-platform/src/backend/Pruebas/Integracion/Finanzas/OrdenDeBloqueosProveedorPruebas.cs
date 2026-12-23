@@ -156,7 +156,7 @@ public sealed class OrdenDeBloqueosProveedorPruebas(MySqlDesechable mysql) : Pru
         return await tarea.WaitAsync(TimeSpan.FromSeconds(60));
     }
 
-    [Fact(Timeout = 120_000)]
+    [Fact(Timeout = 60_000)]
     public async Task SPEC_FIN_002_8_registrar_un_pago_espera_el_candado_del_proveedor_sin_tomar_el_documento()
     {
         var m = await PrepararAsync();
@@ -171,7 +171,7 @@ public sealed class OrdenDeBloqueosProveedorPruebas(MySqlDesechable mysql) : Pru
         await e.AssertSaldosIgualesAlLibroAsync();
     }
 
-    [Fact(Timeout = 120_000)]
+    [Fact(Timeout = 60_000)]
     public async Task SPEC_FIN_002_8_registrar_un_pago_automatico_espera_el_candado_sin_tomar_los_documentos()
     {
         var m = await PrepararAsync();
@@ -188,7 +188,7 @@ public sealed class OrdenDeBloqueosProveedorPruebas(MySqlDesechable mysql) : Pru
         await e.AssertSaldosIgualesAlLibroAsync();
     }
 
-    [Fact(Timeout = 120_000)]
+    [Fact(Timeout = 60_000)]
     public async Task SPEC_FIN_002_8_revertir_un_pago_espera_el_candado_sin_tomar_el_pago_ni_el_documento()
     {
         var m = await PrepararAsync();
@@ -210,7 +210,7 @@ public sealed class OrdenDeBloqueosProveedorPruebas(MySqlDesechable mysql) : Pru
         await e.AssertSaldosIgualesAlLibroAsync();
     }
 
-    [Fact(Timeout = 120_000)]
+    [Fact(Timeout = 60_000)]
     public async Task SPEC_FIN_002_8_aplicar_un_saldo_a_favor_espera_el_candado_sin_tomar_el_documento_ni_el_saldo()
     {
         var m = await PrepararAsync();
@@ -235,7 +235,7 @@ public sealed class OrdenDeBloqueosProveedorPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(0m, await e.ConsultarEscalarAsync<decimal>($"SELECT saldo FROM fin_saldo_favor_proveedor WHERE id = {Gu(favor)}"));
     }
 
-    [Fact(Timeout = 120_000)]
+    [Fact(Timeout = 60_000)]
     public async Task SPEC_FIN_002_8_cancelar_un_documento_por_pagar_espera_el_candado_sin_tomar_el_documento()
     {
         var m = await PrepararAsync();
