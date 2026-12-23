@@ -97,6 +97,7 @@ type FiltroEstado = 'vigente' | 'retirada';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Editar la referencia ' + c.numeroOrigen + ' y ' + c.numeroDestino"
           (click)="editar(c)"
         >
@@ -106,6 +107,7 @@ type FiltroEstado = 'vigente' | 'retirada';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-cambiar-estado
           [attr.aria-label]="
             (c.estado === 'vigente' ? 'Retirar' : 'Reactivar') +

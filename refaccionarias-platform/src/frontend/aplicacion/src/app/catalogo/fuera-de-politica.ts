@@ -110,6 +110,7 @@ export function importeONada(n: number | null | undefined): string {
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-precio-nuevo
           [attr.aria-label]="'Precio nuevo de ' + p.concepto.codigo + ' en ' + nombreLista(p)"
           [disabled]="ocupado()"
@@ -122,6 +123,7 @@ export function importeONada(n: number | null | undefined): string {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-cancelar
             [attr.aria-label]="'Cancelar el precio programado de ' + p.concepto.codigo"
             [disabled]="ocupado()"

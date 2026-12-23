@@ -161,9 +161,6 @@ const PANTALLAS: readonly Pantalla[] = [
   },
 ];
 
-/** Las pestañas del prototipo: existencias, ajustes, traspasos, conteos y resurtido. */
-const PRINCIPALES: readonly string[] = ['saldos', 'ajustes', 'traspasos', 'conteos', 'resurtido'];
-
 const SUBSECCIONES: readonly DatosDeSubseccion[] = PANTALLAS.map((p) => ({
   ruta: p.ruta,
   titulo: p.titulo,
@@ -195,8 +192,6 @@ export const rutasInv: Routes = [
       titulo: 'Existencias',
       subsecciones: SUBSECCIONES,
       raiz: '/existencias',
-      // Diseño 2026-12 (prototipo): estas como pestañas; las demás, en «Más opciones».
-      principales: PRINCIPALES,
     },
     children: [
       ...PANTALLAS.map(hija),

@@ -105,6 +105,7 @@ import { DatosDeFormularioDeMargen, MargenFormulario } from './margen-formulario
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Cambiar el margen de ' + nombreDe(m)"
           (click)="abrir(m)"
         >

@@ -55,6 +55,7 @@ import { ConceptoEquivalencias, DatosDeEquivalenciasDeConcepto } from './concept
 import { ConceptoFormulario, DatosDeFormularioDeConcepto } from './concepto-formulario';
 import { ConceptoImagenes, DatosDeImagenesDeConcepto } from './concepto-imagenes';
 import { ConceptoHistorial } from './concepto-historial';
+import { IndicadoresCatalogo } from './indicadores-catalogo';
 
 type FiltroTipo = 'todos' | TipoDeConcepto;
 
@@ -92,6 +93,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
     Boton,
     Busqueda,
     EstadoVacio,
+    IndicadoresCatalogo,
     Insignia,
     PiePaginacion,
     Segmentado,
@@ -108,6 +110,8 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
           </button>
         }
       </header>
+      <!-- Diseño 2026-12: indicadores del catálogo entre el título y los filtros. -->
+      <app-indicadores-catalogo />
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar el catálogo">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
@@ -137,7 +141,8 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
               [checked]="verInactivos()"
               (change)="cambiarInactivos($any($event.target).checked)"
             />
-            Incluir inactivos
+            <!-- Filtro revisado 2026-12: el servidor con estado=inactivo devuelve solo los inactivos. -->
+            Ver solo inactivos
           </label>
           <ui-interruptor-filas />
         </div>
@@ -192,6 +197,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             [attr.aria-label]="'Historial de ' + c.codigo"
             (click)="historial(c)"
           >
@@ -201,6 +207,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-imagenes
             [attr.aria-label]="'Imágenes de ' + c.codigo"
             (click)="imagenes(c)"
@@ -211,6 +218,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-equivalencias
             [attr.aria-label]="'Equivalencias de ' + c.codigo"
             (click)="equivalencias(c)"
@@ -222,6 +230,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
               uiBoton
               type="button"
               variante="fantasma"
+              tamano="compacto"
               [attr.aria-label]="'Editar ' + c.codigo"
               (click)="abrir(c)"
             >
@@ -232,6 +241,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
                 uiBoton
                 type="button"
                 variante="fantasma"
+                tamano="compacto"
                 data-reactivar
                 [attr.aria-label]="'Reactivar ' + c.codigo"
                 (click)="reactivar(c)"
@@ -243,6 +253,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
                 uiBoton
                 type="button"
                 variante="fantasma"
+                tamano="compacto"
                 data-desactivar
                 [attr.aria-label]="'Desactivar ' + c.codigo"
                 (click)="desactivar(c)"
@@ -311,7 +322,7 @@ export class Conceptos {
     );
     return [
       { clave: 'codigo', encabezado: 'Código', tipo: 'codigo', peso: 2 },
-      { clave: 'nombre', encabezado: 'Nombre', peso: 3 },
+      { clave: 'nombre', encabezado: 'Nombre', peso: 6, minimo: 4 },
       { clave: 'tipo', encabezado: 'Tipo', valor: (c) => ETIQUETA_TIPO[c.tipo] },
       ...(hayCosto
         ? [
@@ -329,8 +340,14 @@ export class Conceptos {
         encabezado: 'Coincidencia',
         valor: (c) => (c.coincidencia ? (COINCIDENCIA[c.coincidencia] ?? c.coincidencia) : ''),
       },
-      { clave: 'estado', encabezado: 'Estado', peso: 2, plantilla: this.celdaEstado() },
-      { clave: 'acciones', encabezado: 'Acciones', peso: 9, plantilla: this.celdaAcciones() },
+      { clave: 'estado', encabezado: 'Estado', peso: 1, minimo: 3, plantilla: this.celdaEstado() },
+      {
+        clave: 'acciones',
+        encabezado: 'Acciones',
+        peso: 7,
+        minimo: 10,
+        plantilla: this.celdaAcciones(),
+      },
     ];
   });
   protected readonly claveFila = (c: Concepto) => c.id;

@@ -11,7 +11,13 @@ import { esFecha } from '../../inventarios/comun-inv';
   selector: 'app-campo-fecha',
   imports: [Campo],
   template: `
-    <ui-campo [etiqueta]="etiqueta()" [(valor)]="valor" marcador="AAAA-MM-DD" [error]="error()">
+    <ui-campo
+      [etiqueta]="etiqueta()"
+      [(valor)]="valor"
+      marcador="AAAA-MM-DD"
+      [error]="error()"
+      [deshabilitado]="deshabilitado()"
+    >
       <label sufijo class="calendario" [attr.title]="'Elegir ' + nombre() + ' en el calendario'">
         <!-- Icono de calendario en línea: no carga la librería de iconos en el paquete inicial. -->
         <svg
@@ -33,6 +39,7 @@ import { esFecha } from '../../inventarios/comun-inv';
         <input
           type="date"
           data-calendario
+          [disabled]="deshabilitado()"
           [attr.aria-label]="'Elegir ' + nombre() + ' en el calendario'"
           [value]="paraCalendario()"
           (click)="abrir($event)"
@@ -48,6 +55,8 @@ export class CampoFecha {
   readonly etiqueta = input.required<string>();
   readonly valor = model('');
   readonly error = input<string | null>(null);
+  /** Mientras se guarda (o el formulario está congelado), ni se escribe ni se abre el calendario. */
+  readonly deshabilitado = input(false);
 
   /** «Desde (AAAA-MM-DD)» → «desde»: para el nombre del botón. */
   protected readonly nombre = computed(() =>

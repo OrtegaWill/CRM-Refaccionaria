@@ -109,6 +109,7 @@ import { DatosDeFormularioDeLista, ListaFormulario } from './lista-formulario';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             [attr.aria-label]="'Editar la lista ' + l.nombre"
             (click)="abrir(l)"
           >
@@ -155,7 +156,7 @@ export class Listas {
       encabezado: 'Impuesto',
       valor: (l) => (l.impuestoIncluido ? 'Incluido' : 'Aparte'),
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaEditar() },
   ]);
   protected readonly claveFila = (l: ListaDePrecios) => l.id;

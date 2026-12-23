@@ -22,6 +22,17 @@ import { Boton, EstadoVacio } from '@ui';
 import type { DatosDeSubseccion } from './rutas';
 
 /**
+ * Diseño 2026-12 (prototipo aprobado): las pestañas principales de cada sección, por su raíz; las demás van en «Más
+ * opciones». Viven aquí, en la carga diferida, y no en las rutas, para no crecer el paquete inicial.
+ */
+export const PRINCIPALES: Readonly<Record<string, readonly string[]>> = {
+  '/ventas': ['documentos', 'cotizaciones', 'devoluciones', 'facturas'],
+  '/existencias': ['saldos', 'ajustes', 'traspasos', 'conteos', 'resurtido'],
+  '/compras': ['directas', 'sugerencia', 'ordenes', 'comparacion'],
+  '/catalogo': ['conceptos', 'vehiculos', 'listas', 'importacion'],
+};
+
+/**
  * Marco de `/clientes` y `/catalogo` (IT-024): el menú de subsecciones según los permisos de la sesión
  * (una sin permiso no se muestra) y el lugar de la elegida. Al entrar a la raíz de la sección va a la
  * primera disponible. Los datos (título y subsecciones) vienen de la ruta.
@@ -114,12 +125,13 @@ export class SeccionConSubsecciones {
   );
 
   /**
-   * Diseño 2026-12: con `principales` en la ruta, esas van como pestañas y las demás en «Más opciones», como en el
-   * prototipo. La subsección abierta siempre se ve como pestaña, aunque esté en «Más opciones». Sin `principales`, todas
-   * son pestañas, como siempre.
+   * Diseño 2026-12: con pestañas principales (las de `PRINCIPALES` para su raíz, o `principales` en la ruta), esas van como
+   * pestañas y las demás en «Más opciones», como en el prototipo. La subsección abierta siempre se ve como pestaña, aunque
+   * esté en «Más opciones». Sin ellas, todas son pestañas, como siempre.
    */
   protected readonly masAbierto = signal(false);
-  private readonly principales = this.datos.principales;
+  private readonly principales =
+    this.datos.principales ?? PRINCIPALES[this.datos.raiz ?? this.raizPorDireccion()];
   private readonly abierta = computed(() => {
     const url = (this.direccion() ?? '').split(/[?#]/)[0];
     return this.subsecciones().find(
@@ -130,7 +142,11 @@ export class SeccionConSubsecciones {
     if (!this.principales) return this.subsecciones();
     const p = this.principales;
     const abierta = this.abierta();
-    return this.subsecciones().filter((s) => p.includes(s.ruta) || s === abierta);
+    // En el orden del prototipo (Catálogo: Por vehículo va segunda); la abierta de «Más opciones», al final.
+    const lugar = (r: string) => (p.includes(r) ? p.indexOf(r) : p.length);
+    return this.subsecciones()
+      .filter((s) => p.includes(s.ruta) || s === abierta)
+      .sort((a, b) => lugar(a.ruta) - lugar(b.ruta));
   });
   protected readonly otras = computed(() => {
     const visibles = this.visibles();
@@ -146,6 +162,11 @@ export class SeccionConSubsecciones {
     { initialValue: this.router.url },
   );
 
+  /** `/clientes` y `/catalogo` no traen su raíz en la ruta: sale de la dirección. */
+  private raizPorDireccion(): string {
+    return this.router.url.startsWith('/clientes') ? '/clientes' : '/catalogo';
+  }
+
   constructor() {
     effect(() => {
       const primera = this.subsecciones()[0];
@@ -153,8 +174,7 @@ export class SeccionConSubsecciones {
       if (!primera) return;
       untracked(() => {
         const ruta = this.router.url.split(/[?#]/)[0].replace(/\/+$/, '');
-        const raiz =
-          this.datos.raiz ?? (this.router.url.startsWith('/clientes') ? '/clientes' : '/catalogo');
+        const raiz = this.datos.raiz ?? this.raizPorDireccion();
         if (ruta === raiz) void this.router.navigate([raiz, primera.ruta], { replaceUrl: true });
       });
     });

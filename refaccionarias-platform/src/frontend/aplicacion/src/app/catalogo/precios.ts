@@ -166,6 +166,7 @@ const TONO = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-cancelar
             [attr.aria-label]="'Cancelar el precio programado de ' + dinero(p.importe)"
             [disabled]="ocupado()"
@@ -243,7 +244,7 @@ export class Precios {
       },
       { clave: 'desde', encabezado: 'Desde', peso: 2, valor: (p) => mostrarFecha(p.vigenteDesde) },
       { clave: 'hasta', encabezado: 'Hasta', peso: 2, valor: (p) => mostrarFecha(p.vigenteHasta) },
-      { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+      { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
       { clave: 'motivo', encabezado: 'Motivo', peso: 2, valor: (p) => p.motivo ?? '' },
       { clave: 'por', encabezado: 'Capturó', valor: (p) => p.creadoPor.nombre },
       { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },

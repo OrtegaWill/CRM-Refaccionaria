@@ -305,6 +305,20 @@ describe('Precios (IT-024; SPEC-CAT-001 §5.1 y §6.1)', () => {
     expect(panel().querySelector('[data-error]')?.textContent).toContain('traslapa');
   });
 
+  it('diseño 2026-12: «Vigente desde» se escribe o se elige en el calendario', async () => {
+    const m = await montar();
+    await conLista(m, [PRECIO]);
+    await abrirNuevo(m);
+    const cal = panel().querySelector<HTMLInputElement>('app-campo-fecha input[data-calendario]');
+    expect(cal?.type).toBe('date');
+    cal!.value = '2030-02-03';
+    cal!.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    expect(campoPorEtiqueta(panel(), 'Vigente desde (AAAA-MM-DD, vacío: desde ahora)')?.value).toBe(
+      '2030-02-03',
+    );
+  });
+
   it('axe: la lista de precios y el panel de precio nuevo', async () => {
     const m = await montar();
     await conLista(m, [PROGRAMADO, PRECIO]);
