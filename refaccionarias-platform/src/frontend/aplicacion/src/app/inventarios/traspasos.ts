@@ -87,6 +87,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver traspaso ' + t.folio"
         (click)="ver(t)"
       >

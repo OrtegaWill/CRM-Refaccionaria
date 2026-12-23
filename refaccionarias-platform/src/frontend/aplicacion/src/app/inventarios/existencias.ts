@@ -18,6 +18,7 @@ import { AlmacenesDeInv } from './almacenes.servicio';
 import { cantidad, costoUnitario } from './comun-inv';
 import { Kardex } from './kardex';
 import { ListaInv } from './lista-inv';
+import { IndicadoresExistencias } from './indicadores-existencias';
 import { MovimientoFormulario } from './movimiento-formulario';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
@@ -30,7 +31,7 @@ import { SelectorAlmacen } from './selector-almacen';
  */
 @Component({
   selector: 'app-existencias',
-  imports: [Boton, Busqueda, Insignia, ListaInv, SelectorAlmacen],
+  imports: [Boton, Busqueda, IndicadoresExistencias, Insignia, ListaInv, SelectorAlmacen],
   template: `
     <app-lista-inv
       titulo="Existencias"
@@ -52,6 +53,7 @@ import { SelectorAlmacen } from './selector-almacen';
       elementos="saldos"
       (activar)="kardex($event)"
     >
+      <app-indicadores-existencias indicadores />
       <div filtros class="herramientas">
         <ui-busqueda
           etiqueta="Buscar producto"
@@ -91,6 +93,7 @@ import { SelectorAlmacen } from './selector-almacen';
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Kardex de ' + s.nombre"
         (click)="kardex(s)"
       >
@@ -101,6 +104,7 @@ import { SelectorAlmacen } from './selector-almacen';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Registrar movimiento de ' + s.nombre"
           (click)="movimiento(s)"
         >
@@ -151,8 +155,14 @@ export class Existencias {
 
   protected readonly columnas = computed<ColumnaTabla<Saldo>[]>(() => [
     { clave: 'codigo', encabezado: 'Código', tipo: 'codigo' },
-    { clave: 'nombre', encabezado: 'Producto', peso: 3 },
-    { clave: 'almacen', encabezado: 'Almacén', peso: 2, plantilla: this.celdaAlmacen() },
+    { clave: 'nombre', encabezado: 'Producto', peso: 4, minimo: 3 },
+    {
+      clave: 'almacen',
+      encabezado: 'Almacén',
+      peso: 2,
+      minimo: 3,
+      plantilla: this.celdaAlmacen(),
+    },
     {
       clave: 'existencia',
       encabezado: 'Existencia',
@@ -189,7 +199,13 @@ export class Existencias {
           },
         ]
       : []),
-    { clave: 'acciones', encabezado: 'Acciones', peso: 4, plantilla: this.celdaAcciones() },
+    {
+      clave: 'acciones',
+      encabezado: 'Acciones',
+      peso: 3,
+      minimo: 6,
+      plantilla: this.celdaAcciones(),
+    },
   ]);
   protected readonly claveFila = (s: Saldo) => `${s.conceptoId}|${s.almacenId}`;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>

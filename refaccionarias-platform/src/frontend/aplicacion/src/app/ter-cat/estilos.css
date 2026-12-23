@@ -100,3 +100,15 @@
 .datos dd {
   margin: 0;
 }
+
+/* Diseño 2026-12: una tabla simple ancha se desplaza de lado dentro de su marco; sus celdas no se parten. */
+.tabla-desplazable {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.tabla-desplazable th,
+.tabla-desplazable td {
+  white-space: nowrap;
+}

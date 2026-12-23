@@ -67,6 +67,7 @@ const ESTADOS: OpcionSelector[] = ESTADOS_DE_SEGUIMIENTO.map((e) => ({
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Dar seguimiento al traspaso ' + t.folio"
         (click)="ver(t)"
       >

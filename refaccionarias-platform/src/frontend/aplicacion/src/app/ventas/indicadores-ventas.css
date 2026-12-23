@@ -24,7 +24,7 @@
   min-width: 0;
   font: var(--text-title);
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .acento .cifra {
@@ -34,5 +34,10 @@
 @media (max-width: 767px) {
   .indicadores {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* En celular un importe grande no se parte a la mitad de la cifra. */
+  .cifra {
+    font: var(--text-heading);
   }
 }
