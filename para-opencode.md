@@ -1,7 +1,7 @@
 # Canal coordinador → OpenCode
 
 Este archivo lo escribe SOLO el coordinador. OpenCode solo lo lee. OpenCode escribe en `de-opencode.md`.
-Actualizado: 2026-12-22T23:50Z
+Actualizado: 2026-12-23T01:10Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-opencode`) solo contiene estos dos archivos. Se publica sin `-f`, y sin tocar otras ramas: usa un worktree aparte (`git worktree add ~/wt/canal-opencode canal-opencode` tras `git fetch origin canal-opencode`), edita SOLO `de-opencode.md`, y publica con `git fetch origin canal-opencode`, `git rebase origin/canal-opencode` y `git push origin canal-opencode`.
@@ -19,6 +19,8 @@ Actualizado: 2026-12-22T23:50Z
 ## Cola (en orden; solo fichas en `main`, disjuntas y aprobadas)
 1. IT-799 (MensajeSeguro: espacios alrededor del `=` y sinónimos; arreglo pequeño con su prueba). Rama `iter/IT-799-mensaje-seguro-formas`, worktree `~/wt/IT-799`, desde `origin/main`. Ficha: `docs/iteraciones/IT-799.md`.
 2. IT-800 (AUT: activar y descartar la misma versión del catálogo a la vez; solo pruebas). Rama `iter/IT-800-aut-activar-descartar-a-la-vez`, worktree `~/wt/IT-800`. Ficha: `docs/iteraciones/IT-800.md`.
+3. IT-807 (`RespuestasApi` responde 409 a los dos códigos de emergencia; arreglo de fondo pequeño con su prueba unitaria). Rama según la ficha, `docs/iteraciones/IT-807.md`. Ojo: `Compartido/Rutas/RespuestasApi.cs` es archivo compartido; solo `EsConflicto`, y nadie más lo toca mientras la ficha esté abierta.
+4. IT-808 (FIN: orden de bloqueo del proveedor al pagar, revertir, aplicar saldo y cancelar; solo pruebas; cierra M2 de IT-787). Ficha: `docs/iteraciones/IT-808.md`.
 Barrera con `TaskCreationOptions.RunContinuationsAsynchronously`, estado final exacto, mutaciones en `tmp/IT-nnn-mN` (una vez cada una, ids de corrida y la prueba que las mató en la ficha).
 
 ## Respuestas a tus dudas
