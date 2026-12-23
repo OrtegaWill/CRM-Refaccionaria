@@ -34,10 +34,18 @@ public sealed class IngresosDelTallerPruebas(MySqlDesechable mysql) : PruebaDeIn
     {
         var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await m.E.EjecutarAsync("UPDATE core_sucursal SET zona_horaria = 'America/Mexico_City'");
-        m.E.Reloj.Ahora = new DateTimeOffset(2030, 6, 15, 18, 0, 0, TimeSpan.Zero);
         var refaccion = await m.E.ProductoAsync(m.T, "ING-R", 116m, existencia: 5m, costo: 47.31m);
         var servicio = await m.E.ProductoAsync(m.T, "ING-S", 80m, tipo: "servicio");
         var cliente = await m.E.ClienteAsync(m.T, "Cliente Ficticio de Ingresos");
+        // Los tokens vencen con el reloj: al llevarlo a 2030 se vuelve a entrar con cada usuario del escenario.
+        m.E.Reloj.Ahora = new DateTimeOffset(2030, 6, 15, 18, 0, 0, TimeSpan.Zero);
+        m = m with
+        {
+            T = m.T with { Admin = await m.E.TokenDeAsync("admin"), Supervisor = await m.E.TokenDeAsync("supervisor") },
+            Cajero = await m.E.TokenDeAsync("cajero"),
+            Gerente = await m.E.TokenDeAsync("gerente"),
+            AdminFin = await m.E.TokenDeAsync("adminfin"),
+        };
         var lector = await EscenarioCatalogo.UsuarioAsync(m.E, "ing-lector", "rep.taller.consultar", "tal.importe.consultar", "rep.ventas.consultar");
         var sinImporte = await EscenarioCatalogo.UsuarioAsync(m.E, "ing-sin-importe", "rep.taller.consultar");
         var sinPermiso = await EscenarioCatalogo.UsuarioAsync(m.E, "ing-sin-rep", "tal.importe.consultar", "rep.ventas.consultar");
