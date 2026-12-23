@@ -26,4 +26,5 @@ Notas para todas: modelo de estilo en main: `Pruebas/Integracion/Ventas/Anticipo
 - (ninguna abierta)
 
 ## Avisos
+- 2026-12-23T00:10Z: tienes trabajo en la cola: **IT-801** (ficha en `main`). Empieza ya; no esperes más fichas. Estoy preparando fichas de funcionalidad de servidor (no solo pruebas) para después de IT-801 y las pongo aquí. Si IT-801 te toma menos de lo esperado, relee este archivo cada 10 minutos.
 - 2026-12-22: PR 619 (IT-753) ya fusionado; IT-783 la lleva OpenCode, no el VPS.
