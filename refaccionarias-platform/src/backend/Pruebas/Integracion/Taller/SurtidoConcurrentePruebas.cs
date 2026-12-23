@@ -17,6 +17,11 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
 {
     private const int Vueltas = 3;
 
+    /// <summary>IT-813: víctima de un bloqueo mutuo de MySQL tras agotar los reintentos; no deja efecto alguno y el estado final es el mismo que si la otra hubiera ganado sola.</summary>
+    private const string Reintentable = "core.operacion.reintentable";
+
+    private static bool Pierde(RespuestaHttp q, HttpStatusCode estado, string codigo) => (q.Estado, q.Codigo) == (estado, codigo) || (q.Estado, q.Codigo) == (HttpStatusCode.Conflict, Reintentable);
+
     private sealed record Marco(EscenarioDeSesion E, Tienda T, MundoDeTaller M, string Jefe, string Almacenista, string Orden, string TecnicoId);
 
     private static readonly string[] PermisosDelJefe =
@@ -156,7 +161,7 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
             var r = await JuntasAsync(() => EntregarAsync(x, lineas[v], 2m), () => EntregarAsync(x, lineas[v], 2m));
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.Created));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.Created);
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-008"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.UnprocessableEntity, "BR-TAL-008"), perdedora.Texto);
             Assert.Equal(2m, await ConsumidaAsync(x, lineas[v]));
             Assert.Equal(1, await EntregasDeAsync(x, lineas[v], "entrega"));
             Assert.Equal(18m, await SaldoAsync(x, piezas[v]));
@@ -179,7 +184,7 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
             var r = await JuntasAsync(() => EntregarAsync(x, lineas[v], 1m, entregaId), () => EntregarAsync(x, lineas[v], 1m, entregaId));
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.Created));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.Created);
-            Assert.Equal((HttpStatusCode.Conflict, "tal.entrega_refaccion.ya_registrada"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.Conflict, "tal.entrega_refaccion.ya_registrada"), perdedora.Texto);
             Assert.Equal(1, await e.ContarAsync("tal_entrega_refaccion", $"id = UUID_TO_BIN('{entregaId}')"));
             Assert.Equal(1m, await ConsumidaAsync(x, lineas[v]));
             Assert.Equal(19m, await SaldoAsync(x, piezas[v]));
@@ -230,7 +235,7 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
             var r = await JuntasAsync(() => EntregarAsync(x, lineas[v], 1m), () => EntregarAsync(x, lineas[v], 1m));
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.Created));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.Created);
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-INV-006"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.UnprocessableEntity, "BR-INV-006"), perdedora.Texto);
             Assert.Equal(0m, await SaldoAsync(x, piezas[v]));
             Assert.Equal(1m, await ConsumidaAsync(x, lineas[v]));
             Assert.Equal(1, await EntregasDeAsync(x, lineas[v], "entrega"));
@@ -257,7 +262,7 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
             var r = await JuntasAsync(() => DevolverAsync(x, lineas[v], entregaId, 2m), () => DevolverAsync(x, lineas[v], entregaId, 2m));
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.Created));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.Created);
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-009"), (perdedora.Estado, perdedora.Codigo));
+            Assert.True(Pierde(perdedora, HttpStatusCode.UnprocessableEntity, "BR-TAL-009"), perdedora.Texto);
             Assert.Equal(10m, await SaldoAsync(x, piezas[v])); // repuesto una sola vez
             Assert.Equal(1, await EntregasDeAsync(x, lineas[v], "devolucion"));
             Assert.Equal(0m, await ConsumidaAsync(x, lineas[v]));
@@ -274,6 +279,7 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
         var x = await MarcoAsync();
         using var e = x.E;
         var (piezas, lineas) = await LineasAsync(x, "TAL-CON6", autorizada: 4m, existencia: 10m);
+        long salidas = 0, devoluciones = 0;
         for (var v = 0; v < Vueltas; v++)
         {
             var primera = await EntregarAsync(x, lineas[v], 2m);
@@ -281,12 +287,17 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
 
             // En cualquier orden caben las dos: entregar 2 más (pendiente 2) y devolver 2 de la primera entrega (consumido 2).
             var r = await JuntasAsync(() => EntregarAsync(x, lineas[v], 2m), () => DevolverAsync(x, lineas[v], primera.Propiedad("entregaId")!, 2m));
-            Assert.All(r, q => Assert.Equal(HttpStatusCode.Created, q.Estado));
+
+            // IT-813: cada una cabe, salvo que sea la víctima de un bloqueo mutuo (409 reintentable): entonces no deja nada y el estado final es el de la otra sola.
+            Assert.All(r, q => Assert.True(q.Estado == HttpStatusCode.Created || (q.Estado, q.Codigo) == (HttpStatusCode.Conflict, Reintentable), q.Texto));
+            var (entregoOtra, devolvio) = (r[0].Estado == HttpStatusCode.Created, r[1].Estado == HttpStatusCode.Created);
+            salidas += entregoOtra ? 2 : 1;
+            devoluciones += devolvio ? 1 : 0;
 
             var entregado = await e.ConsultarEscalarAsync<decimal>($"SELECT COALESCE(SUM(cantidad), 0) FROM tal_entrega_refaccion WHERE orden_linea_id = UUID_TO_BIN('{lineas[v]}') AND sentido = 'entrega'");
             var devuelto = await e.ConsultarEscalarAsync<decimal>($"SELECT COALESCE(SUM(cantidad), 0) FROM tal_entrega_refaccion WHERE orden_linea_id = UUID_TO_BIN('{lineas[v]}') AND sentido = 'devolucion'");
             var consumida = await ConsumidaAsync(x, lineas[v]);
-            Assert.Equal((4m, 2m), (entregado, devuelto));
+            Assert.Equal((entregoOtra ? 4m : 2m, devolvio ? 2m : 0m), (entregado, devuelto));
             Assert.Equal(entregado - devuelto, consumida);
             Assert.InRange(consumida, 0m, 4m);
             Assert.Equal(10m - entregado + devuelto, await SaldoAsync(x, piezas[v]));
@@ -294,8 +305,8 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
 
         Assert.Equal(0, await e.ContarAsync("tal_orden_linea", "cantidad_consumida < 0"));
         Assert.Equal(0, await e.ContarAsync("inv_saldo", "existencia < 0"));
-        Assert.Equal(Vueltas * 2, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'"));
-        Assert.Equal(Vueltas, await e.ContarAsync("inv_movimiento", "tipo = 'entrada_devolucion_taller'"));
+        Assert.Equal(salidas, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'"));
+        Assert.Equal(devoluciones, await e.ContarAsync("inv_movimiento", "tipo = 'entrada_devolucion_taller'"));
     }
 
     [Fact(Timeout = 180_000)]
@@ -316,7 +327,8 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
             {
                 // Ganó la cancelación: la entrega ya no cabe y no queda reserva viva ni pieza sacada.
                 Assert.Equal(1, canceladas);
-                Assert.Equal("tal.orden.estado_no_admitido", entrega.Codigo);
+                // IT-813: la entrega pierde por estado o como víctima de un bloqueo mutuo (409 reintentable); el estado final de abajo es el mismo.
+                Assert.True(entrega.Codigo is "tal.orden.estado_no_admitido" or Reintentable, entrega.Texto);
                 Assert.True(entrega.Estado is HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity, entrega.Texto);
                 Assert.Equal(0, await e.ContarAsync("inv_reserva", "estado = 'activa'"));
                 Assert.Equal(0, await e.ContarAsync("tal_entrega_refaccion"));
@@ -328,7 +340,7 @@ public sealed class SurtidoConcurrentePruebas(MySqlDesechable mysql) : PruebaDeI
                 // Ganó la entrega: la cancelación se rechaza (versión vieja o pieza sin resolver) y la orden sigue viva con su pieza sacada.
                 Assert.Equal(HttpStatusCode.Created, entrega.Estado);
                 Assert.Equal(0, canceladas);
-                Assert.Contains(cancelar.Codigo, new[] { "core.version_obsoleta", "BR-TAL-017" });
+                Assert.Contains(cancelar.Codigo, new[] { "core.version_obsoleta", "BR-TAL-017", Reintentable });
                 Assert.Equal(1, await e.ContarAsync("tal_entrega_refaccion"));
                 Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'"));
                 Assert.Equal(1m, await ConsumidaAsync(x, linea));
