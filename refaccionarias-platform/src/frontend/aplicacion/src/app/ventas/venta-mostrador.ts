@@ -104,10 +104,19 @@ import {
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
 import { PERMISOS_VEN } from './permisos';
 import { PERMISOS_TER } from '../ter-cat/permisos';
+import { PERMISOS_REP } from '../reportes/permisos';
+import { ReportesServicio } from '@nucleo/reportes';
 import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
+/** Doble clic repetido sobre el mismo resultado dentro de este tiempo: se agrega una sola vez (diseño 2026-12). */
+const ESPERA_ENTRE_DOBLE_CLIC_MS = 800;
+
+/** Cuántos de los más vendidos se ven al abrir la pantalla, y de cuántos días hacia atrás (el reporte admite hasta 93). */
+const CUANTOS_MAS_VENDIDOS = 20;
+const DIAS_DE_MAS_VENDIDOS = 90;
+
 /** Los 422 de la unidad en la venta (SPEC-VEN-004 §5): se corrigen en el selector. */
 const CODIGOS_DE_UNIDAD: ReadonlySet<string> = new Set([
   'ven.unidad.requerida',
@@ -378,69 +387,82 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             }
             @if (resultados().length > 0) {
               <div class="marco-resultados">
-                <table
-                  class="tabla-resultados"
-                  data-resultados
-                  aria-label="Resultados de la búsqueda"
-                >
-                  <thead>
-                    <tr>
-                      <th scope="col">Código</th>
-                      <th scope="col">Descripción</th>
-                      @if (conExistencia()) {
-                        <th scope="col" class="cifra">Existencia</th>
-                      }
-                      @if (conPrecio()) {
-                        <th scope="col" class="cifra">Precio</th>
-                      }
-                      <th scope="col"><span class="solo-lector">Acción</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (r of resultados(); track r.conceptoId) {
-                      <tr
-                        [attr.data-resultado]="r.conceptoId"
-                        (dblclick)="alDobleClicResultado($event, r)"
-                        [class.marcada]="marcada() === r.conceptoId"
-                        [attr.aria-current]="marcada() === r.conceptoId ? 'true' : null"
-                      >
-                        <td>
-                          <code>{{ r.codigo }}</code>
-                        </td>
-                        <td>
-                          {{ r.nombre }}
-                          @if (r.nota) {
-                            <span class="nota">· {{ r.nota }}</span>
-                          }
-                        </td>
+                @if (enMasVendidos()) {
+                  <p class="titulo-resultados" data-mas-vendidos>
+                    Los más vendidos de los últimos {{ diasDeMasVendidos }} días
+                  </p>
+                }
+                <div class="desplaza-resultados" (pointerdown)="alApuntar($event)">
+                  <table
+                    class="tabla-resultados"
+                    data-resultados
+                    aria-label="Resultados de la búsqueda"
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Descripción</th>
                         @if (conExistencia()) {
-                          <td class="cifra">
-                            {{ r.existencia !== undefined ? cantidad(r.existencia) : '' }}
-                          </td>
+                          <th scope="col" class="cifra">Existencia</th>
                         }
                         @if (conPrecio()) {
-                          <td class="cifra" data-precio-resultado>
-                            {{ r.precio !== undefined ? importe(r.precio) : '' }}
-                          </td>
+                          <th scope="col" class="cifra">Precio</th>
                         }
-                        <td class="accion">
-                          <button
-                            uiBoton
-                            type="button"
-                            tamano="compacto"
-                            [disabled]="carrito.congelado()"
-                            [attr.aria-label]="'Agregar ' + r.nombre"
-                            (click)="agregar(r)"
-                          >
-                            Agregar
-                          </button>
-                        </td>
+                        <th scope="col"><span class="solo-lector">Acción</span></th>
                       </tr>
-                    }
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      @for (r of resultados(); track r.conceptoId) {
+                        <tr
+                          [attr.data-resultado]="r.conceptoId"
+                          (dblclick)="alDobleClicResultado($event, r)"
+                          (click)="alTocarResultado($event, r)"
+                          [class.marcada]="marcada() === r.conceptoId"
+                          [attr.aria-current]="marcada() === r.conceptoId ? 'true' : null"
+                        >
+                          <td>
+                            <code>{{ r.codigo }}</code>
+                          </td>
+                          <td class="descripcion-resultado">
+                            <span class="nombre-resultado">{{ r.nombre }}</span>
+                            @if (r.nota) {
+                              <span class="nota">{{ r.nota }}</span>
+                            }
+                          </td>
+                          @if (conExistencia()) {
+                            <td
+                              class="cifra existencia"
+                              [class.sin-existencia]="
+                                r.existencia !== undefined && !esMayor(r.existencia, 0)
+                              "
+                            >
+                              {{ r.existencia !== undefined ? cantidad(r.existencia) : '' }}
+                            </td>
+                          }
+                          @if (conPrecio()) {
+                            <td class="cifra precio" data-precio-resultado>
+                              {{ r.precio !== undefined ? importe(r.precio) : '' }}
+                            </td>
+                          }
+                          <td class="accion">
+                            <button
+                              uiBoton
+                              type="button"
+                              tamano="compacto"
+                              [disabled]="carrito.congelado()"
+                              [attr.aria-label]="'Agregar ' + r.nombre"
+                              (click)="agregar(r)"
+                            >
+                              Agregar
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
                 <p class="pista" data-pista-resultados>
-                  ↑↓ marca una fila · Enter agrega la marcada · F4 consulta el precio
+                  ↑↓ marca una fila · Enter o doble clic agrega · F4 consulta el precio
                 </p>
                 <p class="solo-lector" aria-live="polite" data-marcada-anunciada>
                   {{ marcadaAnunciada() }}
@@ -449,7 +471,23 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             }
           </div>
 
-          <aside class="ticket" aria-labelledby="titulo-ticket">
+          <!-- Celular: el ticket es una hoja que sube desde abajo; esta barra dice cuánto lleva y la abre. -->
+          <button
+            type="button"
+            class="barra-ticket"
+            data-barra-ticket
+            [attr.aria-expanded]="ticketAbierto()"
+            (click)="ticketAbierto.set(true)"
+          >
+            <span class="resumen">
+              <span>{{ resumenDelTicket() }}</span>
+              <span class="total-barra">{{
+                totales() ? importe(totales()!.total) : importe(0)
+              }}</span>
+            </span>
+            <span>Ver ticket ▴</span>
+          </button>
+          <aside class="ticket" [class.abierto]="ticketAbierto()" aria-labelledby="titulo-ticket">
             <div class="ticket-cabecera">
               <h3 id="titulo-ticket">Ticket</h3>
               <span class="fila-acciones">
@@ -483,11 +521,12 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   type="button"
                   tamano="compacto"
                   variante="fantasma"
-                  data-cancelar-venta
-                  [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
-                  (click)="cancelarVenta()"
+                  class="cerrar-ticket"
+                  data-cerrar-ticket
+                  aria-label="Cerrar ticket"
+                  (click)="ticketAbierto.set(false)"
                 >
-                  Cancelar<span class="solo-lector"> venta</span>
+                  ✕
                 </button>
               </span>
             </div>
@@ -500,6 +539,10 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 [disabled]="carrito.congelado()"
                 (click)="elegirCliente()"
               >
+                <svg class="icono-cliente" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
                 <span class="nombre-cliente">{{
                   carrito.cliente()?.nombre ?? 'Público en general'
                 }}</span>
@@ -532,16 +575,42 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                       </span>
                       <span class="importe" data-importe-linea>{{ importeDeLinea(l) }}</span>
                       <div class="controles">
-                        <ui-campo
-                          class="cantidad"
-                          [etiqueta]="'Cantidad de ' + l.codigo"
-                          [valor]="textoDeCantidad(l)"
-                          [error]="cantidadesInvalidas()[l.lineaId] ?? null"
-                          [deshabilitado]="carrito.congelado()"
-                          (valorChange)="cambiarCantidad(l, $event)"
-                          (focusout)="cerrarCaptura(l.lineaId)"
-                          (keydown.enter)="alTerminarCantidad(l, $event)"
-                        />
+                        <span
+                          class="paso-cantidad"
+                          role="group"
+                          [attr.aria-label]="'Cantidad de ' + l.nombre"
+                        >
+                          <button
+                            type="button"
+                            class="paso"
+                            data-menos
+                            [disabled]="carrito.congelado() || !puedeRestarUno(l)"
+                            [attr.aria-label]="'Uno menos de ' + l.nombre"
+                            (click)="pasoDeCantidad(l, -1)"
+                          >
+                            −
+                          </button>
+                          <ui-campo
+                            class="cantidad"
+                            [etiqueta]="'Cantidad de ' + l.codigo"
+                            [valor]="textoDeCantidad(l)"
+                            [error]="cantidadesInvalidas()[l.lineaId] ?? null"
+                            [deshabilitado]="carrito.congelado()"
+                            (valorChange)="cambiarCantidad(l, $event)"
+                            (focusout)="cerrarCaptura(l.lineaId)"
+                            (keydown.enter)="alTerminarCantidad(l, $event)"
+                          />
+                          <button
+                            type="button"
+                            class="paso"
+                            data-mas
+                            [disabled]="carrito.congelado()"
+                            [attr.aria-label]="'Uno más de ' + l.nombre"
+                            (click)="pasoDeCantidad(l, 1)"
+                          >
+                            +
+                          </button>
+                        </span>
                         <span class="insignias">
                           @if (etiquetaDeDescuento(l); as d) {
                             <ui-insignia tono="informacion" [texto]="d" />
@@ -810,6 +879,26 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     <kbd uiTecla>Alt+G</kbd>
                   </button>
                 }
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  data-consultar-precio
+                  (click)="consultarPrecio()"
+                >
+                  <span class="inicial">Consultar precio</span> <kbd uiTecla>F4</kbd>
+                </button>
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  variante="destructivo"
+                  data-cancelar-venta
+                  [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
+                  (click)="cancelarVenta()"
+                >
+                  Cancelar<span class="solo-lector"> venta</span>
+                </button>
               </div>
               @if (hayCantidadInvalida()) {
                 <p class="texto" id="motivo-en-espera" data-motivo-en-espera>
@@ -822,7 +911,13 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
       }
     </section>
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', './estilos.css', './venta-mostrador.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    './estilos.css',
+    './venta-mostrador.css',
+    './venta-mostrador-diseno.css',
+    './venta-mostrador-celular.css',
+  ],
   styles: `
     .solo-lector {
       position: absolute;
@@ -1002,6 +1097,18 @@ export class VentaMostrador {
 
   protected readonly texto = signal('');
   protected readonly resultados = signal<readonly ResultadoDeMostrador[]>([]);
+  /**
+   * Diseño 2026-12: con la búsqueda vacía la tabla muestra los más vendidos de la sucursal (reporte de REP), para agregar
+   * con flechas y Enter sin escribir. Sin permiso de reportes de ventas o sin la sección encendida, la tabla queda vacía.
+   */
+  private readonly reportes = inject(ReportesServicio);
+  private readonly reportesEncendidos = inject(ENTORNO).banderas?.rep === true;
+  protected readonly diasDeMasVendidos = DIAS_DE_MAS_VENDIDOS;
+  private readonly masVendidos = signal<readonly ResultadoDeMostrador[]>([]);
+  private masVendidosPedidos = false;
+  protected readonly enMasVendidos = computed(
+    () => this.resultados().length > 0 && this.resultados() === this.masVendidos(),
+  );
   /** El texto con el que se buscaron los resultados que se ven: Enter solo usa la fila marcada si el campo dice lo mismo. */
   private textoDeResultados = '';
   /**
@@ -1303,6 +1410,11 @@ export class VentaMostrador {
       baja.forEach((b) => b());
     });
 
+    // Los más vendidos se piden una vez, cuando ya se saben los permisos.
+    effect(() => {
+      if (this.sesion.permisosListos()) untracked(() => void this.cargarMasVendidos());
+    });
+
     // Al entrar, lo que lea el escáner ya tiene a dónde llegar.
     this.volverABusqueda();
     void this.iniciar();
@@ -1540,7 +1652,7 @@ export class VentaMostrador {
   protected async alEscribir(q: string): Promise<void> {
     const mio = ++this.numeroDeBusqueda;
     if (!q.trim()) {
-      this.fijarResultados([]);
+      this.mostrarMasVendidos();
       this.sinResultados.set(null);
       return;
     }
@@ -1554,7 +1666,11 @@ export class VentaMostrador {
    * instante. Cada código agrega su propio resultado, en orden (ver `ColaDeLectura`).
    */
   protected alPulsarEnter(q: string): void {
-    if (!q.trim()) return;
+    this.conElDedo = false;
+    if (!q.trim()) {
+      this.agregarMasVendidoMarcado();
+      return;
+    }
     if (this.guardandoCotizacion()) {
       this.numeroDeBusqueda++;
       this.noAgregados.update((n) => [...n, q.trim()]);
@@ -1579,7 +1695,7 @@ export class VentaMostrador {
     }
     // Las sugerencias que venían en camino ya no corresponden a lo que hay en el campo.
     this.numeroDeBusqueda++;
-    this.fijarResultados([]);
+    this.mostrarMasVendidos();
     this.sinResultados.set(null);
     this.errorDeBusqueda.set(null);
     this.texto.set('');
@@ -1607,6 +1723,7 @@ export class VentaMostrador {
 
   /** ↑↓ en la búsqueda marcan una fila de los resultados; el texto del campo no cambia. */
   protected alMoverMarca(evento: KeyboardEvent): void {
+    this.conElDedo = false;
     if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') return;
     if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
     const n = this.resultados().length;
@@ -1617,6 +1734,20 @@ export class VentaMostrador {
     const destino =
       i === null ? (abajo ? 0 : n - 1) : abajo ? Math.min(i + 1, n - 1) : Math.max(i - 1, 0);
     this.marcada.set(this.resultados()[destino].conceptoId);
+    // La tabla tiene su propio desplazamiento: la fila marcada se mantiene a la vista.
+    this.verFilaMarcada();
+  }
+
+  private verFilaMarcada(): void {
+    const id = this.marcada();
+    if (id === null) return;
+    afterNextRender(
+      () => {
+        const fila = this.documento.querySelector(`[data-resultado="${CSS.escape(id)}"]`);
+        fila?.scrollIntoView?.({ block: 'nearest' });
+      },
+      { injector: this.inyector },
+    );
   }
 
   private mostrarResultados(r: Awaited<ReturnType<typeof this.buscador.buscar>>, q: string): void {
@@ -1635,19 +1766,140 @@ export class VentaMostrador {
   protected alDobleClicResultado(evento: Event, r: ResultadoDeMostrador): void {
     const el = evento.target as HTMLElement | null;
     if (el?.closest('button, a, input, select, textarea')) return;
+    // Varios doble clic seguidos agregan una sola vez: el tercer y cuarto clic llegan como otro `dblclick` (detail 4), y
+    // la fila sigue en pantalla hasta el siguiente pintado. Se ignora lo que llega antes de que la fila desaparezca.
+    if (evento instanceof MouseEvent && evento.detail > 2) return;
+    const ahora = Date.now();
+    const previo = this.ultimoDobleClic;
+    if (
+      previo &&
+      previo.conceptoId === r.conceptoId &&
+      ahora - previo.en < ESPERA_ENTRE_DOBLE_CLIC_MS
+    )
+      return;
+    this.ultimoDobleClic = { conceptoId: r.conceptoId, en: ahora };
     this.agregar(r);
   }
+
+  /**
+   * Un clic en la fila la marca (como las flechas) y devuelve el foco a la búsqueda, para seguir con ↑↓ y Enter. Con el
+   * dedo no: el foco abriría el teclado del celular encima de la lista.
+   */
+  protected alTocarResultado(evento: Event, r: ResultadoDeMostrador): void {
+    const el = evento.target as HTMLElement | null;
+    if (el?.closest('button, a, input, select, textarea')) return;
+    this.marcada.set(r.conceptoId);
+    if (!this.conElDedo) this.busqueda()?.enfocar();
+  }
+
+  /** Si lo último en la lista de resultados se tocó con el dedo: entonces no se manda el foco a la búsqueda. */
+  private conElDedo = false;
+
+  protected alApuntar(evento: PointerEvent): void {
+    this.conElDedo = evento.pointerType === 'touch' || evento.pointerType === 'pen';
+  }
+
+  /**
+   * Enter con la búsqueda vacía agrega la fila marcada de los más vendidos, con las mismas reglas que Enter con texto:
+   * nada mientras se guarda una cotización ni con un cobro sin confirmar.
+   */
+  private agregarMasVendidoMarcado(): void {
+    if (!this.enMasVendidos()) return;
+    const i = this.indiceMarcado();
+    const fila = i === null ? undefined : this.resultados()[i];
+    if (!fila) return;
+    if (this.guardandoCotizacion()) return;
+    if (this.carrito.congelado()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje: 'Hay un cobro sin confirmar: no se puede agregar nada hasta resolverlo.',
+        recargar: false,
+      });
+      return;
+    }
+    this.numeroDeBusqueda++;
+    this.agregar(fila);
+  }
+
+  /** Con la búsqueda vacía, la tabla vuelve a los más vendidos; la marca queda en la primera fila. */
+  private mostrarMasVendidos(): void {
+    const m = this.masVendidos();
+    this.fijarResultados(m);
+    if (m.length > 0 && this.marcada() === null) this.marcada.set(m[0].conceptoId);
+  }
+
+  private puedeVerMasVendidos(): boolean {
+    const p = this.sesion.permisos();
+    return (
+      this.reportesEncendidos &&
+      (tienePermiso(p, PERMISOS_REP.ventas) || tienePermiso(p, PERMISOS_REP.ventasPropias))
+    );
+  }
+
+  /**
+   * Los más vendidos por cantidad de los últimos días de la sucursal. El reporte no trae precio ni existencia: se completan
+   * con la búsqueda de mostrador por código, que es la misma que usa la pantalla. Un fallo deja la tabla vacía, sin aviso.
+   */
+  private async cargarMasVendidos(): Promise<void> {
+    if (this.masVendidosPedidos || !this.puedeVerMasVendidos()) return;
+    this.masVendidosPedidos = true;
+    const c = await this.sesion.contextoDeSesion();
+    const hoy = hoyEnZona(c?.sucursal.zonaHoraria);
+    if (hoy === null || this.destruida) return;
+    const [a, m, d] = hoy.split('-').map(Number);
+    const inicio = new Date(Date.UTC(a, m - 1, d - (DIAS_DE_MAS_VENDIDOS - 1)));
+    const desde = inicio.toISOString().slice(0, 10);
+    const r = await this.reportes.consultar({
+      reporte: 'mas-vendidos',
+      filtros: { desde, hasta: hoy, por: 'cantidad' },
+      pagina: 1,
+      tamano: CUANTOS_MAS_VENDIDOS,
+    });
+    if (!r.ok || this.destruida) return;
+    const filas = r.valor.datos
+      .filter((f) => typeof f.conceptoId === 'string' && typeof f['codigo'] === 'string')
+      .slice(0, CUANTOS_MAS_VENDIDOS)
+      .map((f): ResultadoDeMostrador => ({
+        conceptoId: f.conceptoId as string,
+        codigo: f['codigo'] as string,
+        nombre: typeof f['descripcion'] === 'string' ? f['descripcion'] : (f['codigo'] as string),
+      }));
+    const completas = await Promise.all(
+      filas.map(async (f) => {
+        const b = await this.buscador.buscar(f.codigo);
+        const igual = b.ok ? b.valor.datos.find((x) => x.conceptoId === f.conceptoId) : undefined;
+        return igual ?? f;
+      }),
+    );
+    if (this.destruida) return;
+    this.masVendidos.set(completas);
+    // Solo si la persona no escribió ni tiene otra cosa en la tabla mientras llegaban.
+    if (!this.texto().trim() && this.resultados().length === 0) this.mostrarMasVendidos();
+  }
+
+  /** El último producto agregado con doble clic y cuándo, para no agregarlo dos veces por clics repetidos. */
+  private ultimoDobleClic: { readonly conceptoId: string; readonly en: number } | null = null;
 
   protected agregar(r: ResultadoDeMostrador): void {
     if (this.carrito.congelado()) return;
     this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
     this.fijarResultados([]);
+    this.mostrarMasVendidos();
+    // La marca se queda en lo que se acaba de agregar si está en los más vendidos, para seguir desde ahí.
+    if (this.resultados().some((x) => x.conceptoId === r.conceptoId)) {
+      this.marcada.set(r.conceptoId);
+      this.verFilaMarcada();
+    }
     this.sinResultados.set(null);
     this.texto.set('');
     this.errorDeAccion.set(null);
     this.diferenciaDeTotal.set(null);
     this.ultima.set(null);
-    this.limpiarYEnfocar();
+    // Agregado con el dedo desde la lista: se vacía el campo sin abrir el teclado del celular.
+    if (this.conElDedo) {
+      this.conElDedo = false;
+      this.vaciarCampo();
+    } else this.limpiarYEnfocar();
   }
 
   protected buscarOtro(): void {
@@ -1670,6 +1922,33 @@ export class VentaMostrador {
   }
 
   // ---- ticket ----
+
+  /** Celular (diseño 2026-12): el ticket es una hoja que se abre desde la barra inferior. En escritorio no cambia nada. */
+  protected readonly ticketAbierto = signal(false);
+
+  /** Lo que dice la barra del ticket en el celular. */
+  protected readonly resumenDelTicket = computed(() => {
+    const n = this.carrito.lineas().length;
+    return n === 0 ? 'Ticket vacío' : n === 1 ? '1 producto' : `${n} productos`;
+  });
+
+  /** «−» solo si queda más de una unidad: para quitar el renglón está «Quitar». */
+  protected puedeRestarUno(l: LineaCapturada): boolean {
+    return esMayor(l.cantidad, 1);
+  }
+
+  /**
+   * Botones «−» y «+» del prototipo: pasan por la misma captura que escribir la cantidad, así que valen las mismas reglas
+   * (decimales con punto, mayor que cero) y la misma cola de cálculo. Se suma con la utilidad decimal, nunca con `+`.
+   */
+  protected pasoDeCantidad(l: LineaCapturada, paso: 1 | -1): void {
+    const actual = this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.cantidad;
+    if (actual === undefined) return;
+    const nueva = paso === 1 ? sumar(actual, 1) : restar(actual, 1);
+    if (!esMayor(nueva, 0)) return;
+    this.cambiarCantidad(l, String(nueva));
+    this.cerrarCaptura(l.lineaId);
+  }
 
   /** Mientras se teclea o hay un error vigente, el campo conserva lo escrito. */
   protected textoDeCantidad(l: LineaCapturada): string {

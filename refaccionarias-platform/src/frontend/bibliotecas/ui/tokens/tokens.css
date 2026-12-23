@@ -13,8 +13,9 @@
   /* Tipografía */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
-  --text-display: 700 30px/1.15 var(--font-sans);   /* totales */
-  --text-title: 700 20px/1.25 var(--font-sans);     /* título de pantalla */
+  --text-display: 700 30px/1.1 var(--font-sans);    /* totales */
+  --text-title: 700 24px/1.2 var(--font-sans);      /* título de pantalla */
+  --text-marca: 700 17px/1.2 var(--font-sans);      /* nombre del negocio en la cabecera (diseño 2026-12) */
   --text-heading: 600 15px/1.35 var(--font-sans);   /* paneles, diálogos */
   --text-body: 400 13px/1.45 var(--font-sans);      /* texto y tablas */
   --text-small: 400 11.5px/1.4 var(--font-sans);    /* metadatos */
@@ -32,9 +33,10 @@
   --space-12: 48px;
 
   /* Radios */
-  --radius-sm: 7px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* Diseño 2026-12 (prototipo aprobado): esquinas más redondas. */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-xl: 16px;
   --radius-pill: 999px;
 
@@ -49,12 +51,16 @@
   /* Estructura */
   --rail-width: 76px;      /* navegación del POS */
   --sidebar-width: 232px;  /* navegación de módulos administrativos */
-  --topbar-height: 52px;
+  --topbar-height: 56px;
   --statusbar-height: 30px;
   --ticket-width: 400px;
   --panel-width: 400px;    /* panel lateral y diálogo (SC-006) */
   --row-height: 36px;      /* fila de tabla por omisión: 32 a 62 px, igual al encabezado (SC-006, DEC-255) */
-  --ancho-minimo: 960px;   /* ancho mínimo del cascarón: riel 76 px + área de trabajo; por debajo aparece la barra horizontal de la página (DEC-255) */
+  --ancho-minimo: 960px;
+  --barra-inferior: 64px;  /* navegación inferior en el celular (< 768px), en lugar del riel */   /* ancho mínimo del cascarón: riel 76 px + área de trabajo; por debajo aparece la barra horizontal de la página (DEC-255) */
+
+  /* Marca de la fila o el renglón seleccionado: barra naranja a la izquierda (diseño 2026-12). */
+  --sombra-marca: inset 3px 0 0 var(--acento);
 
   /* Movimiento: corto y solo para dar continuidad */
   --motion-fast: 120ms;
@@ -76,75 +82,88 @@
  */
 
 .theme-light {
-  --bg: #F4F5F7;
+  /* Paleta del prototipo (2026-12): gris claro de fondo, superficies blancas y acción naranja. */
+  --bg: #E9EBEE;
   --surface: #FFFFFF;
-  --surface-2: #F7F8FA;
+  --surface-2: #F4F5F7;
   --surface-3: #EEF0F3;
-  --border: #E2E5EA;
-  --border-strong: #CDD2D9;
+  --border: #D9DDE2;
+  --border-strong: #C6CBD2;
   --text: #111418;        /* 18.5:1 sobre surface */
   --text-2: #4B5563;      /* 7.6:1 */
-  --text-3: #5F6672;      /* 5.8:1 */
-  --primary: #1F4FD1;     /* texto blanco encima: 6.8:1 */
-  --primary-hover: #1A43B3;
-  --on-primary: #FFFFFF;  /* texto sobre --primary: 6.8:1 (token agregado en IT-002) */
-  --primary-soft: #EAF0FF;
-  --primary-text: #1B44B8; /* 7.2:1 sobre primary-soft */
+  --text-3: #5B6470;      /* 6.0:1 sobre surface, 5.0:1 sobre bg */
+  --primary: #C93D00;     /* texto blanco encima: 5.06:1 */
+  --primary-hover: #A93300; /* 6.64:1 con --on-primary y sobre --surface */
+  --on-primary: #FFFFFF;
+  --primary-soft: #FFF0E8;
+  --primary-text: #A93300; /* 5.97:1 sobre primary-soft */
+  --info: #1B44B8;        /* avisos e insignias informativas: siguen en azul para no confundirse con la acción */
+  --info-soft: #EAF0FF;   /* 7.2:1 con --info */
+  --acento: #FF4F00;      /* marca de selección y foco: no lleva texto encima */
+  --cobrar: #FF4F00;      /* botón Cobrar (diseño 2026-12): texto blanco grande encima, 3.30:1 */
+  --cobrar-hover: #E64700; /* 3.99:1 con texto blanco grande */
+  --seleccion: #FFF0E8;   /* fila o renglón marcado */
   --ok: #13703A;          /* 5.4:1 sobre ok-soft */
   --ok-soft: #E6F4EC;
   --warn: #8F4C00;        /* 5.9:1 sobre warn-soft */
   --warn-soft: #FFF1DE;
   --danger: #B42318;      /* 5.8:1 sobre danger-soft */
   --danger-soft: #FDECEA;
-  --focus: #3B82F6;
-  --focus-soft: rgba(59, 130, 246, .22);
-  --scrim: rgba(15, 18, 24, .38);
+  --focus: #FF4F00;       /* 3.30:1 sobre surface (componente de interfaz, WCAG 1.4.11) */
+  --focus-soft: rgba(255, 79, 0, .22);
+  --scrim: rgba(10, 12, 15, .5);
   --shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .07);
-  --shadow-pop: 0 16px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08);
-  /* Elevación de tarjetas y paneles: dos capas (contacto + difusa) */
-  --shadow-card: 0 1px 3px rgba(16, 24, 40, .08), 0 8px 20px -4px rgba(16, 24, 40, .10);
-  --shadow-card-hover: 0 2px 6px rgba(16, 24, 40, .10), 0 16px 32px -6px rgba(16, 24, 40, .16);
+  --shadow-pop: 0 20px 60px rgba(16, 24, 40, .22), 0 2px 8px rgba(16, 24, 40, .08);
+  /* Elevación de tarjetas y paneles: el prototipo usa borde y casi sin sombra. */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .05);
+  --shadow-card-hover: 0 2px 6px rgba(16, 24, 40, .10), 0 12px 24px -6px rgba(16, 24, 40, .14);
   --shadow-panel: -1px 0 3px rgba(16, 24, 40, .06), -10px 0 28px -8px rgba(16, 24, 40, .12);   /* panel fijo a la derecha */
   --shadow-panel-r: 1px 0 3px rgba(16, 24, 40, .06), 10px 0 28px -8px rgba(16, 24, 40, .12);   /* panel fijo a la izquierda */
-  /* Cascarón (IT-481): riel, panel de trabajo y hover/activo del riel */
-  --riel-fondo: #EBEBEB;
-  --panel-fondo: #F8F8F8;
-  --riel-hover: #DEDEDE;
+  /* Cascarón: riel blanco, área de trabajo gris y activo del riel en naranja suave */
+  --riel-fondo: var(--surface);
+  --panel-fondo: var(--bg);
+  --riel-hover: var(--surface-2);
 }
 
 .theme-dark {
-  --bg: #0D0F12;
-  --surface: #15181D;
-  --surface-2: #1A1E24;
-  --surface-3: #222730;
-  --border: #2A3038;
-  --border-strong: #3B424C;
-  --text: #ECEEF1;        /* 15.3:1 sobre surface */
-  --text-2: #B9BFC8;      /* 9.6:1 */
-  --text-3: #9AA1AB;      /* 6.8:1 */
-  --primary: #3D6BF0;     /* texto blanco encima: 4.6:1 */
-  --primary-hover: #2F5BDB;  /* SC-005 opción B: 5.8:1 con --on-primary; 3.1:1 sobre --surface */
-  --on-primary: #FFFFFF;  /* 4.6:1 sobre --primary */
-  --primary-soft: #1A2648;
-  --primary-text: #9DB9FF; /* 7.7:1 sobre primary-soft */
-  --ok: #63D493;          /* 8.4:1 sobre ok-soft */
+  --bg: #141619;
+  --surface: #1D2024;
+  --surface-2: #24282D;
+  --surface-3: #2C3137;
+  --border: #33383F;
+  --border-strong: #444A52;
+  --text: #ECEEF1;
+  --text-2: #B9BFC8;
+  --text-3: #9AA3AE;      /* 5.81:1 sobre surface-2 */
+  --primary: #D04000;     /* texto blanco encima: 4.76:1; 3.44:1 sobre surface */
+  --primary-hover: #C43B00;  /* 5.29:1 con --on-primary; 3.09:1 sobre --surface */
+  --on-primary: #FFFFFF;
+  --primary-soft: #3A2416;
+  --primary-text: #FFB08A; /* 8.19:1 sobre primary-soft */
+  --info: #9DB9FF;
+  --info-soft: #1A2648;   /* 7.7:1 con --info */
+  --acento: #FF7A3D;
+  --cobrar: #FF4F00;      /* el mismo naranja del prototipo en oscuro; texto blanco grande */
+  --cobrar-hover: #E64700;
+  --seleccion: #3A2416;
+  --ok: #63D493;
   --ok-soft: #11291B;
-  --warn: #F5B451;        /* 8.5:1 sobre warn-soft */
+  --warn: #F5B451;
   --warn-soft: #2E2210;
-  --danger: #FF8F85;      /* 7.4:1 sobre danger-soft */
+  --danger: #FF8F85;
   --danger-soft: #351715;
-  --focus: #6E9BFF;
-  --focus-soft: rgba(110, 155, 255, .28);
+  --focus: #FF7A3D;       /* 6.31:1 sobre surface */
+  --focus-soft: rgba(255, 122, 61, .28);
   --scrim: rgba(0, 0, 0, .58);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
   --shadow-pop: 0 18px 48px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, .45), 0 8px 22px -4px rgba(0, 0, 0, .50);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .35);
   --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, .50), 0 16px 34px -6px rgba(0, 0, 0, .60);
   --shadow-panel: -1px 0 3px rgba(0, 0, 0, .40), -10px 0 30px -8px rgba(0, 0, 0, .55);
   --shadow-panel-r: 1px 0 3px rgba(0, 0, 0, .40), 10px 0 30px -8px rgba(0, 0, 0, .55);
   --riel-fondo: var(--surface);
   --panel-fondo: var(--bg);
-  --riel-hover: var(--surface-3);
+  --riel-hover: var(--surface-2);
 }
 
 /* Cifras tabulares en todo importe */

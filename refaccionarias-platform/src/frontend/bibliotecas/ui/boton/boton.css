@@ -10,7 +10,7 @@
   background: var(--surface);
   color: var(--text);
   font: var(--text-body);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:

@@ -1,0 +1,266 @@
+/* Venta de mostrador, diseño 2026-12. Aparte de venta-mostrador.css por el presupuesto de estilos por archivo. */
+/* ===================================================================================================================
+ * Diseño 2026-12 (prototipo aprobado). Solo aspecto: los botones, avisos y datos son los mismos.
+ * =================================================================================================================== */
+
+/* Resultados: tarjeta con su propio desplazamiento y el encabezado de columnas fijo. */
+.marco-resultados {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--space-2);
+}
+
+.desplaza-resultados {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--radius-lg);
+}
+
+.tabla-resultados {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.tabla-resultados thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-barras);
+  background: var(--surface-2);
+}
+
+.tabla-resultados tbody tr {
+  scroll-margin-top: var(--control-md);
+}
+
+.marco-resultados .tabla-resultados tr.marcada {
+  background: var(--seleccion);
+  box-shadow: var(--sombra-marca);
+}
+
+/* Como en el prototipo: la fila se agrega con doble clic (o Enter); el nombre arriba y la nota debajo. */
+.tabla-resultados tbody tr {
+  cursor: pointer;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .tabla-resultados tbody tr:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* La marca pinta la fila entera (también como tarjeta en el celular), no cada celda por separado. */
+.marco-resultados .tabla-resultados tr.marcada td {
+  background: transparent;
+}
+
+.descripcion-resultado .nombre-resultado {
+  display: block;
+  font-weight: 600;
+}
+
+.descripcion-resultado .nota {
+  display: block;
+  color: var(--text-3);
+  font: var(--text-small);
+}
+
+/* «Agregar» aparece al pasar el ratón, en la fila marcada o con el foco: la fila limpia como en el prototipo. */
+.titulo-resultados {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: var(--text-small);
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.tabla-resultados .precio {
+  font: var(--text-heading);
+  font-weight: 700;
+}
+
+.tabla-resultados .existencia {
+  font-weight: 600;
+}
+
+.tabla-resultados .sin-existencia {
+  color: var(--danger);
+}
+
+.pista {
+  color: var(--text-3);
+  font: var(--text-small);
+}
+
+/* Ticket como tarjeta del prototipo. */
+.ticket {
+  border-radius: var(--radius-xl);
+}
+
+.ticket-cabecera {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.ticket h3 {
+  font: var(--text-title);
+}
+
+.cerrar-ticket,
+.barra-ticket {
+  display: none;
+}
+
+/* Tarjeta del cliente: recuadro punteado con el icono, el nombre y, debajo, el resumen de su crédito. */
+.tarjeta-cliente {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.tarjeta-cliente [data-cliente] {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: var(--control-md);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: var(--text-heading);
+  font-weight: 700;
+}
+
+.tarjeta-cliente [data-cliente] .nombre-cliente {
+  flex: 1;
+  text-align: left;
+}
+
+.icono-cliente {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.ticket-cuerpo {
+  padding: var(--space-2) var(--space-4);
+}
+
+/* Renglón del ticket: nombre e importe arriba; cantidad con «−» y «+», descuento, quitar y avisos abajo. */
+.linea {
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.linea .importe {
+  font: var(--text-heading);
+  font-weight: 700;
+}
+
+.paso-cantidad {
+  display: inline-flex;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.paso-cantidad .paso {
+  flex: none;
+  width: var(--control-md);
+  height: var(--control-md);
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font: var(--text-heading);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.paso-cantidad .paso:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paso-cantidad .paso:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.paso-cantidad .cantidad {
+  width: calc(var(--space-12) + var(--space-4));
+}
+
+/* Totales: Subtotal, Descuento e Impuestos en renglones y el total grande al final. */
+.ticket-pie {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.totales .desglose {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  justify-content: stretch;
+  font: var(--text-body);
+}
+
+.totales .desglose dd + dt::before {
+  content: none;
+}
+
+.totales .gran-total {
+  margin-top: var(--space-1);
+  color: var(--text);
+}
+
+.totales .gran-total dt {
+  font: var(--text-display);
+}
+
+.boton-cobrar {
+  min-height: calc(var(--control-primary) + 2px);
+}
+
+/* Naranja del prototipo (elegido el 22 dic) con letra grande: el texto blanco grande pide 3:1 y aquí da 3.30:1. */
+.ticket-pie .boton-cobrar {
+  border-color: var(--cobrar);
+  background: var(--cobrar);
+  font: var(--text-title);
+}
+
+.ticket-pie .boton-cobrar:hover:not(:disabled) {
+  border-color: var(--cobrar-hover);
+  background: var(--cobrar-hover);
+}
+
+/* Acciones del ticket en cuadrícula de tres, como el prototipo; «Cancelar venta» en rojo al final. */
+.secundarias {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+/* Botones bajos, en una sola línea con su tecla, para que el ticket tome el alto de la pantalla (pedido del 22 dic). */
+.secundarias button {
+  height: var(--control-sm);
+  padding: 0 var(--space-1);
+  gap: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.secundarias kbd {
+  padding: 0 var(--space-1);
+  font: var(--text-small);
+}

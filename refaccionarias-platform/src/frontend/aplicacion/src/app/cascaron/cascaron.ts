@@ -132,7 +132,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     CampanaDeAvisos,
   ],
   templateUrl: './cascaron.html',
-  styleUrl: './cascaron.css',
+  styleUrls: ['./cascaron.css', './cascaron-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Cascaron {
@@ -211,6 +211,8 @@ export class Cascaron {
   }
   /** Bandera de la interfaz de SPEC-CORE-002 (IT-020): apagada, la barra superior no cambia. */
   protected readonly core002 = this.entorno.banderas?.core002 === true;
+  /** Diseño 2026-12: «Inicio» encabeza el riel, como en el prototipo; solo se marca en la ruta exacta. */
+  protected readonly soloInicio = { exact: true };
   protected readonly iconoBloqueo = LucideLock;
   protected readonly iconoSalir = LucideLogOut;
 

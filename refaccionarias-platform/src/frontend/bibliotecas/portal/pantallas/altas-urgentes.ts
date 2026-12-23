@@ -23,17 +23,18 @@ import {
   MOTIVOS_DE_ALTA_URGENTE,
 } from '../portal.mensajes';
 import { ESTILOS_PORTAL } from './estilos';
+import { ResolverAltaUrgente } from './resolver-alta-urgente';
 
 const TAMANO = 25;
 
 /**
- * Altas urgentes (SPEC-SYN-003 §6 fila «Altas urgentes»; IT-687), solo lectura: lista paginada con filtros de empresa,
- * sucursal y motivo, y detalle en un panel de la misma pantalla. Sin adoptar ni unir. El servidor aplica alcance, permiso
+ * Altas urgentes (SPEC-SYN-003 §6 fila «Altas urgentes»; IT-687, IT-815): lista paginada con filtros de empresa,
+ * sucursal y motivo, y detalle en un panel de la misma pantalla con «Adoptar» y «Unir» (`resolver-alta-urgente.ts`). El servidor aplica alcance, permiso
  * y costo: `costoReferencia` solo se muestra si viene. Nombres de sucursal y empresa: como en la cola de revisión (D1).
  */
 @Component({
   selector: 'app-portal-altas-urgentes',
-  imports: [Aviso, Boton, EstadoVacio, Esqueleto, Insignia],
+  imports: [Aviso, Boton, EstadoVacio, Esqueleto, Insignia, ResolverAltaUrgente],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -269,6 +270,11 @@ const TAMANO = 25;
                 }
               </ul>
             }
+            <app-portal-resolver-alta
+              [alta]="d"
+              (releer)="releerDetalle()"
+              (resuelta)="cargar(true)"
+            />
           }
           <div class="acciones">
             <button uiBoton type="button" variante="fantasma" data-cerrar (click)="cerrar()">
@@ -377,9 +383,10 @@ export class AltasUrgentesDelPortal {
     void this.cargar();
   }
 
-  protected async cargar(): Promise<void> {
+  /** `silencioso`: tras resolver una alta la lista se relee sin quitarla ni mover el foco. */
+  protected async cargar(silencioso = false): Promise<void> {
     const lectura = ++this.lectura;
-    this.cargando.set(true);
+    if (!silencioso) this.cargando.set(true);
     const r = await this.servicio.listar({
       empresaId: this.empresa(),
       sucursalId: this.sucursal(),
@@ -426,6 +433,17 @@ export class AltasUrgentesDelPortal {
             : r.error.mensaje,
       );
     }
+  }
+
+  /** Relee el detalle abierto sin vaciarlo: el formulario de resolver conserva lo capturado. */
+  protected async releerDetalle(): Promise<void> {
+    const alta = this.seleccion();
+    if (!alta) return;
+    const lectura = ++this.lecturaDetalle;
+    const r = await this.servicio.una(alta.id);
+    if (lectura !== this.lecturaDetalle) return;
+    if (r.ok) this.detalle.set(r.valor);
+    else if (r.error.estado === 404) this.errorDetalle.set(MENSAJE_ALTA_NO_EXISTE);
   }
 
   protected cerrar(): void {
