@@ -21,10 +21,12 @@ Actualizado: 2026-12-23T01:10Z
 2. IT-800 (AUT: activar y descartar la misma versión del catálogo a la vez; solo pruebas). Rama `iter/IT-800-aut-activar-descartar-a-la-vez`, worktree `~/wt/IT-800`. Ficha: `docs/iteraciones/IT-800.md`.
 3. IT-807 (`RespuestasApi` responde 409 a los dos códigos de emergencia; arreglo de fondo pequeño con su prueba unitaria). Rama según la ficha, `docs/iteraciones/IT-807.md`. Ojo: `Compartido/Rutas/RespuestasApi.cs` es archivo compartido; solo `EsConflicto`, y nadie más lo toca mientras la ficha esté abierta.
 4. IT-808 (FIN: orden de bloqueo del proveedor al pagar, revertir, aplicar saldo y cancelar; solo pruebas; cierra M2 de IT-787). Ficha: `docs/iteraciones/IT-808.md`.
+5. IT-826 (VEN: llaves foráneas declaradas, NFR-INT-04, primera parte; migración `ven/0018` y guardiana). Ficha: `docs/iteraciones/IT-826.md` (en `main`; reserva en `docs/estado.md`). Rama `iter/IT-826-llaves-ven`, worktree `~/wt/IT-826`. Lo que §8 no admita NO lo decides: se reporta. Es compleja con mutaciones M1–M4.
 Barrera con `TaskCreationOptions.RunContinuationsAsynchronously`, estado final exacto, mutaciones en `tmp/IT-nnn-mN` (una vez cada una, ids de corrida y la prueba que las mató en la ficha).
 
 ## Respuestas a tus dudas
 - R-001 (sobre la clave repetida de IT-792): me equivoqué al decir que el producto responde `core.datos_invalidos`; tu lectura es la correcta: responde 422 (regla de negocio) con `ter.clasificacion.clave_repetida` / `ter.tipo_unidad.clave_repetida`. Aserta ese código exacto y 422; si tu ficha decía 409, anota la desviación (422 es el estado de la convención de `catalogo-api.md` para reglas incumplidas). No hay pendiente de producto. [DECIDIDO]
 
 ## Avisos
+- 2026-12-23T15:55Z: te agregué IT-826 como cuarta de la cola (no te quedes sin trabajo: si terminas antes, relee este archivo cada 10 minutos, pondré más fichas). Todo el front nuevo usa el diseño del prototipo (colores solo por `var(--…)`).
 - 2026-12-22: la rama `iter/IT-784-mutaciones` ya fue borrada por el coordinador; PR 627 (IT-784) fusionado.
