@@ -269,3 +269,21 @@ describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se rele
     m.ctl.verify();
   });
 });
+
+describe('IT-810 (b): al cambiar de página, la tabla queda sin las filas anteriores mientras carga', () => {
+  afterEach(() => limpiar());
+  it('IT-810 (b) etapas: otra página pide su consulta y las filas anteriores no se quedan', async () => {
+    const m = await montar();
+    expect(m.el.querySelectorAll('[role="row"]')).toHaveLength(3);
+    (m.f.componentInstance as unknown as { irA(n: number): void }).irA(2);
+    await asentar(m.f);
+    const pedida = m.ctl.expectOne(`${CRM}/etapas?pagina=2&tamano=50`);
+    expect(
+      m.el.querySelectorAll('[role="row"]'),
+      'con otra página en vuelo, las filas anteriores siguen',
+    ).toHaveLength(1);
+    pedida.flush(pag([]));
+    await asentar(m.f);
+    m.ctl.verify();
+  });
+});
