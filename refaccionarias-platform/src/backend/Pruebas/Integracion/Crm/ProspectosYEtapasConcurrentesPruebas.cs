@@ -266,6 +266,14 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
                 Assert.Equal(primera, etapaDeLaOportunidad);
                 Assert.Equal(1, await e.ContarAsync("crm_etapa", $"id = UUID_TO_BIN('{primera}') AND activa = 1 AND version = 1"));
             }
+            else if (desactivar.Estado == HttpStatusCode.Conflict)
+            {
+                // IT-806: MySQL eligió a la desactivación como víctima del bloqueo mutuo (1213/1205) y se agotaron los reintentos: 409 reintentable (IT-338), no versión obsoleta.
+                // La oportunidad se confirmó, la etapa no cambió.
+                Assert.Equal("core.operacion.reintentable", desactivar.Codigo);
+                Assert.Equal(primera, etapaDeLaOportunidad);
+                Assert.Equal(1, await e.ContarAsync("crm_etapa", $"id = UUID_TO_BIN('{primera}') AND activa = 1 AND version = 1"));
+            }
             else
             {
                 // La desactivación se confirmó primero: la oportunidad nació en la otra etapa abierta.

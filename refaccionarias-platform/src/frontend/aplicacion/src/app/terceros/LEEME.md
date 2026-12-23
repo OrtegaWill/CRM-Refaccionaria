@@ -22,3 +22,5 @@
 ## Cambio de propietario (IT-633, SPEC-TER-001 §6.4)
 
 `cambio-propietario.ts`, desde Unidades en unidades activas con `ter.unidad.administrar`; buscar al cliente pide además `ter.tercero.consultar`. `POST /ter/unidades/{id}/cambiar-propietario` con `{ nuevoPropietarioId, motivo?, version }` e `Idempotency-Key`. Confirma con ambos nombres; sin respuesta se reintenta el mismo envío congelado; en 409 `core.version_obsoleta` relee la unidad y no reenvía. No toca órdenes ni documentos anteriores.
+
+Lista de unidades (`unidades.ts`, IT-809): `conservarFilas` deja las filas en pantalla solo al releer la misma consulta (página, tamaño, texto y estado); cualquier cambio en ellos las quita, y el foco vuelve al botón de la fila.

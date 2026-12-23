@@ -343,4 +343,36 @@ public sealed class ComandosDelCentralPruebas(MySqlDesechable mysql) : PruebaDeI
             File.Delete(instantanea);
         }
     }
+
+    [Theory]
+    [InlineData("UserID=u799")]
+    [InlineData("User ID = u799")]
+    [InlineData("Initial Catalog=b799")]
+    [InlineData("Address=10.0.0.1")]
+    [InlineData("Network Address = 10.0.0.1")]
+    [InlineData("Addr=x")]
+    [InlineData("Server = 10.0.0.1")]
+    [InlineData("Pwd =clave-ficticia-799")]
+    [InlineData("PASSWORD = clave-ficticia-799")]
+    [InlineData("uid  =  u799")]
+    public void IT799_1_el_filtro_reconoce_los_sinonimos_y_los_espacios_alrededor_del_igual(string forma)
+    {
+        Assert.Equal(
+            "revise la configuración de la base.",
+            ComandosDelCentral.MensajeSeguro(new InvalidOperationException("No se pudo abrir con " + forma + " en la cadena.")));
+    }
+
+    [Theory]
+    [InlineData("La migración 0003 cambió.")]
+    [InlineData("a = b")]
+    public void IT799_2_un_mensaje_sin_formas_de_la_cadena_pasa_intacto(string mensaje)
+    {
+        Assert.Equal(mensaje, ComandosDelCentral.MensajeSeguro(new InvalidOperationException(mensaje)));
+    }
+
+    [Fact]
+    public void IT799_3_las_demas_excepciones_siguen_dando_solo_el_tipo()
+    {
+        Assert.Equal("ArgumentException (detalle omitido).", ComandosDelCentral.MensajeSeguro(new ArgumentException("UserID=u799")));
+    }
 }
