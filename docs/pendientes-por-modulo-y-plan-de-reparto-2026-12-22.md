@@ -50,7 +50,7 @@ de Ortega, del cliente o de un tercero. **C** depende de otra pieza. Estados: `P
 | P-36 | REP | Indicadores de taller 3 a 6 (calendario) y 9; tablero ejecutivo, consolidado, comparativo | B/C | datos y definición; consolidado depende de P-13 |
 | P-37 | Pantallas | Foco perdido al cerrar con Esc tras `releer` (cambio de propietario y listas con el mismo patrón) | A (S+S) | fichas IT-809 y IT-810 |
 | P-38 | Pantallas | Pantallas de los módulos nuevos del portal (P-01, P-02, P-07, P-15, P-16) | C | tras sus rutas |
-| P-39 | Pruebas | Las otras cinco aserciones de dos desenlaces en `ProspectosYEtapasConcurrentesPruebas.cs`; revisar la misma debilidad en las demás pruebas de concurrencia (IT-806 lo corrige solo en IT794_8) | A | sin ficha; tras PR 642 |
+| P-39 | Pruebas | Las otras cinco aserciones de dos desenlaces en `ProspectosYEtapasConcurrentesPruebas.cs`; revisar la misma debilidad en las demás pruebas de concurrencia (IT-806 lo corrige solo en IT794_8) | A | sin ficha; tras PR 642; además IT801_3 (PR 645) exige `version_obsoleta` en la perdedora y no admite `reintentable` (bloqueo mutuo improbable pero posible) |
 | P-40 | Servidor | Menores: `MensajeSeguro` con espacios y sinónimos (IT-799); ventana de mantenimiento de `cat/0008` | A | IT-799 en curso en OpenCode; lo otro es operativo |
 | P-41 | Transversal | Demo de aceptación (G2), instalador nuevo, observaciones de la demo, purga IT-723 (DEC-292) | B | solo Ortega; no se regenera el instalador |
 
