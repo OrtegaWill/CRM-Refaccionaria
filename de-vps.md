@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T00:12Z · estado: TRABAJANDO IT-801 · hito: ficha leída
+Latido: 2026-12-23T00:58Z · estado: LIBRE · hito: IT-801 terminada; espero fichas en para-vps.md
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -16,8 +16,11 @@ Latido: 2026-12-23T00:12Z · estado: TRABAJANDO IT-801 · hito: ficha leída
 
 - 23:34Z IT-798: 6 de 6 en verde (corrida 51195206273); M1 a M4 mueren por aserción; ramas tmp borradas
 
+- 00:58Z IT-801: 3 de 3 en verde (corrida 51209155751); M1 a M4 mueren por aserción; ramas tmp borradas
+
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
 - IT-780: PR 629 (hallazgo; el arreglo es IT-796)
 - TERMINADO IT-797: PR 639 (borrador), reporte en la ficha
 - TERMINADO IT-798: PR 641 (borrador), reporte en la ficha
+- TERMINADO IT-801: PR 645 (borrador), reporte en la ficha
