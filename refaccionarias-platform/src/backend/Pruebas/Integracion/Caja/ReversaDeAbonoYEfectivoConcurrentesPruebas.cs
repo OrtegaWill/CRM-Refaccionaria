@@ -152,8 +152,16 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             await compuerta.Task;
             return await o();
         })).ToArray();
-        await todasListas.Task.WaitAsync(Tope);
-        compuerta.SetResult();
+        try
+        {
+            await todasListas.Task.WaitAsync(Tope);
+        }
+        finally
+        {
+            // Aunque se agote la espera, la compuerta se libera: ninguna tarea queda colgada y la prueba falla por tiempo.
+            compuerta.TrySetResult();
+        }
+
         return await Task.WhenAll(tareas).WaitAsync(Tope);
     }
 
@@ -214,11 +222,10 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             var esperado2 = (await e.ObtenerAsync($"/api/v1/pos/turnos/{c.Turno2}", c.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
             Assert.True(esperado1 >= 0m && esperado2 >= 0m, $"{esperado1} {esperado2}");
             Assert.Equal(1100m, esperado1 + esperado2);
-            if (!dosTurnos)
-            {
-                // Las dos peticiones son del mismo cajero: el turno 1 pagó los 150 y el 2 no se movió (la vuelta impar anterior pudo dejar el efectivo repartido).
-                Assert.Equal((antes1 - 150m, antes2), (esperado1, esperado2));
-            }
+            // Devuelve los 150 el turno de quien ganó (BR-FIN-003); el otro no se mueve. En vueltas pares los dos son del mismo cajero (turno 1).
+            var indiceGanador = Array.FindIndex(resultados, r => r.Estado == HttpStatusCode.Created);
+            var turnoGanadorEsElUno = !dosTurnos || indiceGanador == 0;
+            Assert.Equal(turnoGanadorEsElUno ? (antes1 - 150m, antes2) : (antes1, antes2 - 150m), (esperado1, esperado2));
 
             await EscenarioFinanzas.AssertSaldosIgualesALosMovimientosAsync(e);
         }
@@ -276,6 +283,8 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
 
             // El corte declara lo que hay antes de la reversa (100 de fondo + 150 de efectivo y 60.37 de tarjeta): cuadra solo si el corte gana.
             var autorizada = await AutorizarAsync(c, abono, operacion);
+            var esperadoAntes = await EsperadoEnEfectivoAsync(c);
+            Assert.Equal(250m, esperadoAntes);
             var resultados = await JuntasAsync(
                 () => RevertirAsync(c, Reversa(c, abono, operacion, autorizada)),
                 () => e.CorteAsync(c.Abonador, c.Turno, versionDelTurno, 250m, 60.37m));
@@ -288,8 +297,9 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             Assert.True(resultados[1].Estado == HttpStatusCode.Created, detalle);
             Assert.Equal(1L, cerrados);
             var esperadoDelCorte = resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado").Importe("efectivo");
-            if (esperadoDelCorte == 250m)
+            if (resultados[0].Estado != HttpStatusCode.Created)
             {
+                Assert.Equal(esperadoAntes, esperadoDelCorte);
                 // Ganó el corte: cerró con lo que había y la reversa no entró (turno cerrado, BR-POS-001); no dejó pagos negativos ni tocó al cliente.
                 ganoElCorte++;
                 Assert.True(negativos == 0L, detalle);
@@ -303,7 +313,7 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
             {
                 // Ganó la reversa: el esperado del corte ya la descuenta (150 menos, 60.37 de tarjeta menos), al centavo, y la reversa quedó completa.
                 ganoLaReversa++;
-                Assert.True(esperadoDelCorte == 100m, detalle);
+                Assert.Equal(150m, esperadoAntes - esperadoDelCorte);
                 Assert.True(resultados[0].Estado == HttpStatusCode.Created, detalle);
                 Assert.Equal(0m, resultados[1].Cuerpo.GetProperty("corte").GetProperty("esperado").Importe("tarjeta"));
                 Assert.True(negativos == 2L, detalle);
