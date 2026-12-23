@@ -3,9 +3,10 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-23T15:30Z · estado: TRABAJANDO · hito: IT-803 terminada; IT-804 espera R-002
+Latido: 2026-12-23T15:47Z · estado: TRABAJANDO · hito: R-002 aplicada (agente en IT-804); empieza IT-825, Q-003
 
 ## Dudas abiertas
+- Q-003 (IT-825): el código `syn.enlace.no_activo` no termina en sufijo de conflicto, así que `RespuestasApi.ErrorDeRegla` lo daría como 422; el 409 de `syn.enlace.suspendido` se fuerza en `Sincronizacion.Api/AlcanceDePcsDelPortal.cs` (`Error`), que NO está en la reserva de IT-825. Recomiendo ampliar la reserva con ese archivo (una condición más: `|| error.Codigo == CodigoEnlaceNoActivo`). Aviso además: el punto (2) de la ficha (alta de PC) ya distingue hoy la llave foránea (`previa.Count == 1 ? AltaRepetida : NoExiste`, prueba IT762_4); solo agregaré el caso por el portal y la mutación M3. Mientras tanto avanzo con el resto.
 - Q-002 (IT-804): CP_SYN_80 (`PortalAlcancePruebas.cs`) falla en `main` porque IT-802 agregó `POST /cat/altas-urgentes/{id}/adoptar` y `/unir` sin caso. Mis casos de invitaciones están. Opciones: (a) agrego esos dos casos (404 con alta de otra organización) en IT-804, el archivo ya está en mi reserva; (b) una ficha aparte. Recomiendo (a) para dejar el PR 661 en verde; espero tu R-002 y mientras sigo con IT-803.
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
 - Q-001 (IT-804): `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (CP_SYN_80) recorre todas las rutas del portal con dos organizaciones y fallará con `GET /invitaciones` y `DELETE /invitaciones/{id}`; probablemente `CoberturaDeSeguridadDeRutasPruebas` igual. No están en la reserva de IT-804. Recomiendo ampliar la reserva con esos dos archivos (solo agregar casos). Mientras tanto avanzo con IT-803.
