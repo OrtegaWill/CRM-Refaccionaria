@@ -102,8 +102,10 @@ public sealed class AvanzarFoliosPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     public async Task BR_CORE_006_si_la_operacion_se_revierte_la_serie_no_avanza()
     {
         using var e = await EscenarioAsync();
-        var r = await AvanzarAsync(e, 40, revertir: true);
-        Assert.Equal("prueba.revertir", r.Error?.Codigo);
+        Resultado<long>? r = null;
+        var excepcion = await Record.ExceptionAsync(async () => r = await AvanzarAsync(e, 40, revertir: true));
+        Assert.Null(excepcion);
+        Assert.Equal("prueba.revertir", r?.Error?.Codigo);
         Assert.Equal(1L, await SiguienteAsync(e));
     }
 
