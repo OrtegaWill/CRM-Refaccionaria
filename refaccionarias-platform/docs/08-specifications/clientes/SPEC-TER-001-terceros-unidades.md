@@ -483,3 +483,7 @@ Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. De
 **Pendiente o no verificado**
 - §14.13: el diccionario de datos y los demás documentos de datos de `05-data-model/` no mencionan `ter_importacion` (búsqueda de texto).
 - Importación con archivos reales del cliente de validación: no verificada.
+
+**Enmienda DEC-305 (2026-12-23, Ortega):** (1) Un RFC duplicado se acepta con marca de revisión; no bloquea las operaciones comerciales normales ni fusiona solo; el administrador central recibe una notificación y decide. (2) Al fusionar dos clientes se conserva el límite de crédito del tercero vigente (no se suman ni se toma el mayor); un incremento exige autorización explícita de un usuario facultado y queda en la auditoría; los adeudos, abonos y movimientos históricos de ambos terceros se conservan. Criterios de aceptación antes de implementar IT-668 (alcance de fusión).
+
+**Enmienda DEC-307 (2026-12-23, Ortega):** la fusión de terceros la hace solo una persona con permiso en el central, no se deshace (se corrige con otra fusión registrada) y la sucursal no fusiona en V1. Las unidades pasan al vigente solo si se confirma en la fusión; los proveedores quedan fuera de V1. Misma versión con distinto contenido va a `syn_revision`. Diseño: `docs/propuestas/diseno-restauracion-y-fusion-de-terceros-2026-12-23.md`.
