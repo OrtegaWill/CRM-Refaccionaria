@@ -189,7 +189,7 @@ async function elegirCliente(m: Montaje) {
       q ??= m.ctl.match((r) => r.url.endsWith('/ter/terceros') && r.params.get('q') === 'Ana')[0];
       expect(q, 'el buscador no pidió terceros').toBeDefined();
     },
-    { timeout: 5000 },
+    { timeout: 10000 },
   );
   q!.flush({ datos: [ANA], pagina: 1, tamano: 20, total: 1 });
   await asentar(m.f);
@@ -345,6 +345,8 @@ const CASOS: Caso[] = [
 ];
 
 describe('IT-817: teclado completo en los paneles de CRM (diseno-interfaz.md §9; NFR-USA-01)', () => {
+  // En Windows el CDK devuelve el foco más tarde: la prueba tiene más margen que la espera por el foco.
+  vi.setConfig({ testTimeout: 20000 });
   let restaurar: () => void;
   let vigente: Montaje | null = null;
   const montar = async (c: Caso) => (vigente = await c.montar());
@@ -406,12 +408,13 @@ describe('IT-817: teclado completo en los paneles de CRM (diseno-interfaz.md §9
       await asentar(m.f);
       expect(superposicion()).toBeNull();
       expect(abridor.isConnected, 'el control que abrió ya no está en la página').toBe(true);
-      // El CDK devuelve el foco al cerrar; en Windows tarda más: se espera por el estado.
-      await vi.waitFor(() => expect(document.activeElement, 'el foco no volvió').toBe(abridor), {
-        timeout: 5000,
-      });
       sinEscritura(m.ctl);
+      // Se responde la relectura de la lista antes de esperar el foco: verify() no debe hallar nada abierto.
       responderRelecturas(m);
+      // El CDK devuelve el foco al cerrar; en Windows tarda más: se espera por el estado, con tope menor al de la prueba.
+      await vi.waitFor(() => expect(document.activeElement, 'el foco no volvió').toBe(abridor), {
+        timeout: 10000,
+      });
     });
 
     it(`${c.nombre}: Enter dos veces (evento submit) produce una sola escritura con Idempotency-Key y lo capturado`, async () => {
