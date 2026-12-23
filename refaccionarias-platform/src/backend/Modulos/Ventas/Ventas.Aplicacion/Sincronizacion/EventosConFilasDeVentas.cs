@@ -201,3 +201,206 @@ public sealed class EventosConFilasDeVentas(
         return await eventos.PublicarAsync(evento with { Cuerpo = cuerpo.ToJsonString(RespuestasApi.OpcionesJson) }, cancelacion);
     }
 }
+
+/// <summary>
+/// Comprueba que las <c>filas</c> de un evento <c>ven.documento.*</c> dicen lo mismo que su cuerpo (IT-835). El cuerpo sigue siendo el contrato versionado: un evento publicado por la
+/// sucursal siempre coincide; si no coincide, o al cuerpo le falta un campo obligatorio, el aplicador ignora las filas y sigue por su ruta de siempre (que valida forma, referencias y empresa).
+/// </summary>
+public static class CoherenciaConFilas
+{
+    // (propiedad del cuerpo, columna de la fila, tipo: s texto, d decimal, n entero, b sí o no)
+    private static readonly (string Cuerpo, string Columna, char Tipo)[] DocumentoCompleto =
+    [
+        ("documentoId", "id", 's'), ("folioSerie", "folio_serie", 's'), ("folioNumero", "folio_numero", 'n'), ("folio", "folio", 's'), ("clienteId", "cliente_id", 's'),
+        ("clienteNombre", "cliente_nombre", 's'), ("estado", "estado", 's'), ("clase", "clase", 's'), ("vendedorId", "vendedor_id", 's'), ("moneda", "moneda", 's'),
+        ("preciosConImpuesto", "precios_con_impuesto", 'b'), ("subtotal", "subtotal", 'd'), ("descuentoTotal", "descuento_total", 'd'), ("impuestos", "impuestos", 'd'), ("total", "total", 'd'),
+        ("aCredito", "a_credito", 'b'), ("importeACredito", "importe_a_credito", 'd'), ("importePagado", "importe_pagado", 'd'), ("importeAnticipos", "importe_anticipos", 'd'),
+        ("importeSaldoFavor", "importe_saldo_favor", 'd'), ("importeDevuelto", "importe_devuelto", 'd'), ("saldoPorPagar", "saldo_por_pagar", 'd'), ("version", "version", 'n'),
+        ("fechaLocal", "fecha_local", 's'),
+    ];
+
+    private static readonly (string Cuerpo, string Columna, char Tipo)[] DocumentoOpcional =
+    [
+        ("turnoId", "turno_id", 's'), ("autorizacionCreditoId", "autorizacion_credito_id", 's'), ("unidadId", "unidad_id", 's'), ("unidadIdentificador", "unidad_identificador", 's'),
+        ("unidadDescripcion", "unidad_descripcion", 's'),
+    ];
+
+    private static readonly (string Cuerpo, string Columna, char Tipo)[] DocumentoDeSaldo =
+    [
+        ("documentoId", "id", 's'), ("estado", "estado", 's'), ("importeACredito", "importe_a_credito", 'd'), ("importePagado", "importe_pagado", 'd'), ("importeAnticipos", "importe_anticipos", 'd'),
+        ("importeSaldoFavor", "importe_saldo_favor", 'd'), ("importeDevuelto", "importe_devuelto", 'd'), ("saldoPorPagar", "saldo_por_pagar", 'd'), ("version", "version", 'n'),
+    ];
+
+    private static readonly (string Cuerpo, string Columna, char Tipo)[] LineaCompleta =
+    [
+        ("lineaId", "id", 's'), ("conceptoId", "concepto_id", 's'), ("tipo", "tipo_concepto", 's'), ("codigo", "codigo", 's'), ("descripcion", "descripcion", 's'), ("cantidad", "cantidad", 'd'),
+        ("listaPrecioId", "lista_precio_id", 's'), ("precioLista", "precio_lista", 'd'), ("precioAplicado", "precio_aplicado", 'd'), ("base", "base", 'd'), ("importe", "importe", 'd'),
+        ("surtidaPorOrigen", "surtida_por_origen", 'b'),
+    ];
+
+    private static readonly (string Cuerpo, string Columna, char Tipo)[] LineaOpcional =
+    [
+        ("categoriaNombre", "categoria_nombre", 's'), ("marcaNombre", "marca_nombre", 's'), ("origenPrecio", "precio_origen", 's'), ("costoUnitario", "costo_unitario", 'd'),
+        ("almacenId", "almacen_id", 's'), ("origenLineaId", "origen_linea_id", 's'),
+    ];
+
+    public static bool Coincide(string tipo, JsonElement c, JsonElement filas)
+    {
+        try
+        {
+            var documentos = Lista(filas, TablasDeVentasReplicadas.Documento);
+            if (documentos.Count != 1)
+            {
+                return false;
+            }
+
+            var documento = documentos[0];
+            var confirmado = tipo == EventosDeVentas.DocumentoConfirmado;
+            if (!Todos(confirmado ? DocumentoCompleto : DocumentoDeSaldo, c, documento, obligatorio: true)
+                || (confirmado && !Todos(DocumentoOpcional, c, documento, obligatorio: false)))
+            {
+                return false;
+            }
+
+            return tipo switch
+            {
+                EventosDeVentas.DocumentoConfirmado => Confirmado(c, documento, filas),
+                EventosDeVentas.DocumentoCancelado => Cancelado(c, filas),
+                _ => Pago(c, filas),
+            };
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static bool Confirmado(JsonElement c, JsonElement documento, JsonElement filas)
+    {
+        var origen = c.GetProperty("origen");
+        var tipoOrigen = origen.ValueKind == JsonValueKind.Null ? null : origen.GetProperty("tipo").GetString();
+        var idOrigen = origen.ValueKind == JsonValueKind.Null ? null : origen.GetProperty("id").GetString();
+        if (tipoOrigen != Texto(documento, "origen_tipo") || !string.Equals(idOrigen, Texto(documento, "origen_id"), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var lineas = c.GetProperty("lineas").EnumerateArray().ToList();
+        var deFilas = Lista(filas, TablasDeVentasReplicadas.Linea);
+        if (lineas.Count != deFilas.Count)
+        {
+            return false;
+        }
+
+        var impuestos = Lista(filas, TablasDeVentasReplicadas.Impuesto).ToLookup(f => Texto(f, "linea_id")!, StringComparer.OrdinalIgnoreCase);
+        var autorizaciones = Lista(filas, TablasDeVentasReplicadas.Autorizacion).ToLookup(f => Texto(f, "linea_id")!, StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < lineas.Count; i++)
+        {
+            var cuerpo = lineas[i];
+            var fila = deFilas.Single(f => f.GetProperty("numero").GetInt32() == i + 1);
+            var descuento = cuerpo.GetProperty("descuento");
+            var unidad = cuerpo.GetProperty("unidad");
+            if (!Todos(LineaCompleta, cuerpo, fila, true) || !Todos(LineaOpcional, cuerpo, fila, false)
+                || Texto(unidad, "clave") != Texto(fila, "unidad_clave") || Texto(unidad, "nombre") != Texto(fila, "unidad_nombre")
+                || Texto(descuento, "tipo") != Texto(fila, "descuento_tipo") || !Igual(descuento, "porcentaje", fila, "descuento_porcentaje", 'd', true) || !Igual(descuento, "monto", fila, "descuento_monto", 'd', true))
+            {
+                return false;
+            }
+
+            var id = Texto(fila, "id")!;
+            var misImpuestos = impuestos[id].OrderBy(f => f.GetProperty("numero").GetInt32()).ToList();
+            var delCuerpo = cuerpo.GetProperty("impuestos").EnumerateArray().ToList();
+            if (delCuerpo.Count != misImpuestos.Count)
+            {
+                return false;
+            }
+
+            for (var j = 0; j < delCuerpo.Count; j++)
+            {
+                if (!Igual(delCuerpo[j], "clave", misImpuestos[j], "clave", 's', true) || !Igual(delCuerpo[j], "nombre", misImpuestos[j], "nombre", 's', true)
+                    || !Igual(delCuerpo[j], "tasa", misImpuestos[j], "tasa", 'd', true) || !Igual(delCuerpo[j], "monto", misImpuestos[j], "monto", 'd', true))
+                {
+                    return false;
+                }
+            }
+
+            var susAutorizaciones = autorizaciones[id].ToList();
+            var autorizacionesDelCuerpo = cuerpo.GetProperty("autorizaciones").EnumerateArray().ToList();
+            if (autorizacionesDelCuerpo.Count != susAutorizaciones.Count)
+            {
+                return false;
+            }
+
+            foreach (var a in autorizacionesDelCuerpo)
+            {
+                if (!susAutorizaciones.Any(f => Igual(a, "accion", f, "accion", 's', true) && Igual(a, "autorizacionId", f, "autorizacion_id", 's', true)
+                    && Igual(a, "autorizadorId", f, "autorizador_id", 's', true) && Igual(a, "heredada", f, "heredada", 'b', true)))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool Cancelado(JsonElement c, JsonElement filas)
+    {
+        var cancelaciones = Lista(filas, TablasDeVentasReplicadas.Cancelacion);
+        if (cancelaciones.Count != 1)
+        {
+            return false;
+        }
+
+        var f = cancelaciones[0];
+        return Igual(c, "cancelacionId", f, "id", 's', true) && Igual(c, "motivoId", f, "motivo_id", 's', true) && Igual(c, "autorizacionId", f, "autorizacion_id", 's', false)
+            && Igual(c, "total", f, "importe", 'd', true) && Igual(c, "importeReembolsado", f, "importe_reembolsado", 'd', true)
+            && Igual(c, "saldoFavorGenerado", f, "saldo_favor_generado", 'd', true) && Igual(c, "observaciones", f, "observaciones", 's', false);
+    }
+
+    /// <summary><c>saldo_actualizado</c> y <c>pagado</c>: con causa de pago, reembolso o saldo a favor, la fila del pago anotado; sin ella, ninguna.</summary>
+    private static bool Pago(JsonElement c, JsonElement filas)
+    {
+        var pagos = Lista(filas, TablasDeVentasReplicadas.PagoAplicado);
+        var causa = c.GetProperty("causa");
+        if (causa.ValueKind == JsonValueKind.Null || causa.GetProperty("tipo").GetString() is not ("pago" or "reembolso" or "saldoFavor"))
+        {
+            return pagos.Count == 0;
+        }
+
+        return pagos.Count == 1 && Igual(causa, "id", pagos[0], "id", 's', true) && Igual(causa, "tipo", pagos[0], "tipo", 's', true) && Igual(causa, "importe", pagos[0], "importe", 'd', true);
+    }
+
+    private static List<JsonElement> Lista(JsonElement filas, string tabla) =>
+        filas.TryGetProperty(tabla, out var l) && l.ValueKind == JsonValueKind.Array ? [.. l.EnumerateArray()] : [];
+
+    private static string? Texto(JsonElement e, string propiedad) =>
+        e.TryGetProperty(propiedad, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetString() : null;
+
+    private static bool Todos((string Cuerpo, string Columna, char Tipo)[] campos, JsonElement cuerpo, JsonElement fila, bool obligatorio) =>
+        campos.All(k => Igual(cuerpo, k.Cuerpo, fila, k.Columna, k.Tipo, obligatorio));
+
+    /// <summary>Obligatorio: debe estar en el cuerpo. Opcional: ausente es lo mismo que nulo. Los identificadores se comparan sin mayúsculas ni minúsculas.</summary>
+    private static bool Igual(JsonElement cuerpo, string propiedad, JsonElement fila, string columna, char tipo, bool obligatorio)
+    {
+        var enCuerpo = cuerpo.TryGetProperty(propiedad, out var a) && a.ValueKind != JsonValueKind.Null;
+        var enFila = fila.TryGetProperty(columna, out var b) && b.ValueKind != JsonValueKind.Null;
+        if (obligatorio && !cuerpo.TryGetProperty(propiedad, out _))
+        {
+            return false;
+        }
+
+        if (!enCuerpo || !enFila)
+        {
+            return enCuerpo == enFila;
+        }
+
+        return tipo switch
+        {
+            'd' => a.GetDecimal() == b.GetDecimal(),
+            'n' => a.GetInt64() == b.GetInt64(),
+            'b' => (a.ValueKind == JsonValueKind.True) == (b.ValueKind == JsonValueKind.True),
+            _ => string.Equals(a.GetString(), b.GetString(), StringComparison.OrdinalIgnoreCase),
+        };
+    }
+}

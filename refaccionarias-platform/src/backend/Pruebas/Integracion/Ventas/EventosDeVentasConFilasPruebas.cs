@@ -183,7 +183,7 @@ public sealed class EventosDeVentasConFilasPruebas(MySqlDesechable mysql) : Prue
 
         // Lo que antes se perdía existe en la sucursal y viaja: si no, la igualdad de abajo no probaría nada.
         Assert.Contains(foto["documentos"], f => f.Contains("|Observación ficticia de la venta|", StringComparison.Ordinal) && !f.Contains(new string('0', 64), StringComparison.Ordinal));
-        Assert.Contains(foto["lineas"], f => f.Contains("|299.99|", StringComparison.Ordinal));
+        Assert.Contains(foto["lineas"], f => f.Contains("|299.9900|", StringComparison.Ordinal));
         Assert.True(await e.ContarAsync("ven_documento_linea", "descuento_regla_id IS NOT NULL") > 0);
         Assert.True(await e.ContarAsync("ven_documento_linea", "precio_manual IS NOT NULL") > 0);
         Assert.NotEmpty(foto["impuestos"]);
@@ -240,11 +240,25 @@ public sealed class EventosDeVentasConFilasPruebas(MySqlDesechable mysql) : Prue
         await AplicadoAsync(e, Con(confirmado, c =>
         {
             var filas = c["filas"]!;
-            filas["ven_documento"]![0]!["total"] = 2417.63m;
+            var documento = filas["ven_documento"]![0]!;
+            documento["subtotal"] = 2000.11m;
+            documento["impuestos"] = 417.52m;
+            documento["total"] = 2417.63m;
+            documento["saldo_por_pagar"] = 2417.63m;
+            c["subtotal"] = 2000.11m;
+            c["impuestos"] = 417.52m;
+            c["total"] = 2417.63m;
+            c["saldoPorPagar"] = 2417.63m;
             var linea = filas["ven_documento_linea"]![0]!;
             linea["importe"] = 9999.123456m;
             linea["base"] = 1234.560001m;
-            filas["ven_documento_linea_impuesto"]![0]!["monto"] = 0.000007m;
+            var impuesto = filas["ven_documento_linea_impuesto"]!.AsArray().First(i => (string)i!["linea_id"]! == (string)linea["id"]! && (int)i["numero"]! == 1)!;
+            impuesto["monto"] = 0.000007m;
+
+            // El cuerpo dice lo mismo: las filas solo se usan si coinciden con él.
+            c["lineas"]![0]!["importe"] = 9999.123456m;
+            c["lineas"]![0]!["base"] = 1234.560001m;
+            c["lineas"]![0]!["impuestos"]![0]!["monto"] = 0.000007m;
         }));
 
         Assert.Equal(1, await e.ContarAsync("ven_documento", "total = 2417.63"));

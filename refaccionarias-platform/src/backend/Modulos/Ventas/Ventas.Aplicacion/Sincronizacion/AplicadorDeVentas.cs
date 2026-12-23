@@ -19,6 +19,8 @@ namespace Plataforma.Ventas.Aplicacion.Sincronizacion;
 /// <para><b>Filas completas</b> (IT-835, DEC-304): si el evento trae <c>filas</c> (campo opcional, sin subir la versión), el central copia esas filas tal cual, sin recalcular, y conserva lo que
 /// el cuerpo no lleva (<c>observaciones</c>, <c>precio_manual</c>, <c>descuento_regla_id</c>, la <c>huella</c> original y los ids de impuestos y autorizaciones). Un evento publicado antes
 /// del despliegue, sin <c>filas</c>, sigue por la ruta de abajo.</para>
+/// <para>Las <c>filas</c> deben coincidir con el cuerpo en lo que el cuerpo dice (<see cref="CoherenciaConFilas"/>): si no coinciden o al cuerpo le falta algo obligatorio, se ignoran y el evento va por la ruta
+/// de abajo, que valida referencias, empresa y forma como siempre.</para>
 /// <para><b>Sin <c>filas</c>, lo que no viaja</b> queda nulo: <c>observaciones</c> del documento, <c>precio_manual</c> y <c>descuento_regla_id</c> (no son columnas de copia del diccionario §9). <c>huella</c> solo
 /// sirve para el reintento de la terminal en la sucursal: va en ceros. <c>excepcion</c> de una autorización es la de su acción (una acción por excepción, DEC-148).</para>
 /// <para><b>Referencias</b> (§8.3 punto 6): el motivo de la cancelación y de la devolución debe ser de la empresa (<c>IMotivos</c> de CORE); si no, <c>OtraEmpresa core.motivo</c>. Las
@@ -63,7 +65,8 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMo
         try
         {
             var raiz = JsonElement.Parse(sobre.Datos);
-            if (TablasDeVentasReplicadas.TiposConFilas.Contains(sobre.Tipo) && raiz.TryGetProperty("filas", out var filas) && filas.ValueKind == JsonValueKind.Object)
+            if (TablasDeVentasReplicadas.TiposConFilas.Contains(sobre.Tipo) && raiz.TryGetProperty("filas", out var filas) && filas.ValueKind == JsonValueKind.Object
+                && CoherenciaConFilas.Coincide(sobre.Tipo, raiz, filas))
             {
                 return await DesdeFilasAsync(sobre, raiz, filas, cancelacion);
             }
