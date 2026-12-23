@@ -20,9 +20,10 @@
 
     <div class="fila-controles"><ui-interruptor-filas /></div>
 
-    <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+    <div class="contenedor-tabla ajustada" uiAjusteFilas>
       <ui-tabla
         [ajustar]="filas.ajustar()"
+        [desplazar]="!filas.ajustar()"
         etiqueta="Roles"
         [columnas]="columnas()"
         [filas]="datos()"
@@ -61,6 +62,7 @@
   <ng-template #celdaAbrir let-rol>
     <button
       uiBoton
+      tamano="compacto"
       type="button"
       variante="fantasma"
       [attr.aria-label]="(rol.esSemilla ? 'Ver el rol ' : 'Abrir el rol ') + rol.nombre"

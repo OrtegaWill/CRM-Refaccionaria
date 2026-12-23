@@ -29,9 +29,10 @@
           </ui-aviso>
         }
         <div class="fila-controles"><ui-interruptor-filas /></div>
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Sucursales"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -75,6 +76,7 @@
   <ng-template #celdaAbrir let-sucursal>
     <button
       uiBoton
+      tamano="compacto"
       type="button"
       variante="fantasma"
       [attr.aria-label]="'Abrir la sucursal ' + sucursal.codigo"
