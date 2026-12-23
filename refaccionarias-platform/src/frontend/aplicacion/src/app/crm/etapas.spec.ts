@@ -241,3 +241,31 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
     await asentar(m.f);
   });
 });
+
+describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se relea', () => {
+  afterEach(() => limpiar());
+  const pulsarEsc = () =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+
+  it('IT-810 abrir una etapa desde la tabla (Enter): con la relectura en vuelo la tabla tiene el foco', async () => {
+    const m = await montar();
+    const tabla = m.el.querySelector('[role="grid"]') as HTMLElement;
+    tabla.focus();
+    tabla.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await asentar(m.f);
+    expect(document.querySelector('.ui-panel-lateral'), 'Enter no abrió la etapa').not.toBeNull();
+    pulsarEsc();
+    await asentar(m.f);
+    const relectura = m.ctl.expectOne(LISTA);
+    expect(tabla.isConnected).toBe(true);
+    expect(document.activeElement, 'con la relectura en vuelo, el foco no está en la tabla').toBe(
+      tabla,
+    );
+    relectura.flush(pag([ETAPA, GANADA]));
+    await asentar(m.f);
+    expect(document.activeElement, 'tras la relectura, el foco no está en la tabla').toBe(tabla);
+    m.ctl.verify();
+  });
+});
