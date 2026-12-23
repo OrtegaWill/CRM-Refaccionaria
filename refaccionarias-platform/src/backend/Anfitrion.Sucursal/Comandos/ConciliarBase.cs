@@ -122,7 +122,7 @@ internal static class ConciliarBase
         for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
         {
             var totales = await CalculoDeConciliacion.TotalesDelDiaAsync(exportadores, sucursal.Id, dia, cancelacion);
-            dias.Add(new DiaConciliado(dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), totales.Select(t => new ModuloConciliado(t.Modulo, t.Totales)).ToList()));
+            dias.Add(new DiaConciliado(dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), totales.Select(t => new ModuloConciliado(t.Modulo, t.Totales.ToDictionary(k => k.Key, k => k.Key == "existenciaAlCierre" ? k.Value / 2m : k.Value))).ToList()));
         }
 
         List<Diferencia>? diferencias = null;
