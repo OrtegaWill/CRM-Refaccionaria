@@ -82,3 +82,15 @@ Con CRM apagado solo responden `GET /interacciones`, `/interacciones/{id}`, `/ta
 - **D6.** Evento sin `filas` (anterior a IT-753): `Aplicado` si su raiz ya esta en el central con la misma empresa y sucursal; si no, `Falta`. Lo anterior lo traera la linea base de CRM (iteracion siguiente).
 - **D7.** `resumen`, `asunto`, `resultado`, `interes` y `criterios` viajan en `filas`, pero nunca en un resultado de error, un registro tecnico ni una excepcion.
 - `crm.tarea.por_vencer`, `crm.oportunidad.por_vencer`, `crm.oportunidad.vencida` y los avisos son de la bandeja de CORE y no se aplican. Los roles del tercero que cambia `prospecto.convertido` los publica TER.
+
+## Linea base y conciliacion (IT-783)
+
+`ExportadorDeLineaBaseDeCrm` (`Crm.Aplicacion/Sincronizacion/LineaBaseDeCrm.cs`, `IExportadorDeLineaBase`, modulo `crm`) sube el CRM completo de una sucursal cuando adopta el central (SPEC-SYN-002 7.2, 8.6 y 8.10). Imita la linea base de Taller; se registra en `CrmModulo.RegistrarParaElCentral`, asi que queda en la sucursal y en el central.
+
+- **D1.** Toda la historia: oportunidades con su historial, interacciones y tareas, de solo insercion, se cargan todas.
+- **D2.** Las mismas 7 tablas y columnas que los eventos (`TablasDeCrmReplicadas.Todas`, en ese orden) mas `empresa_id`; bloques de 500 filas, formato 1.
+- **D3.** Etapas y segmentos son de la empresa y viajan con la sucursal que adopta. Un nombre que la empresa ya tiene con otro id entra con el sufijo `nombre~<ultimos 12 digitos del id>` (`TablasDeCrmReplicadas.NombreConSufijo`, el mismo de los eventos). La misma fila (mismo id) no se toca y cuenta como de esta linea base; en los totales solo se cuentan las de esta linea base.
+- **D4.** `crm_prospecto_dato` se identifica por `tercero_id`; si ya existe de otra empresa o sucursal, el bloque se rechaza.
+- **D5.** Rechazo completo (SYN revierte): fila de otra empresa o sucursal, identificador ya de otra empresa o sucursal, referencia a una etapa u oportunidad que no esta cargada, modulo distinto de `crm` o formato desconocido. El texto del rechazo nunca lleva resumen, asunto, resultado, interes ni criterios.
+- **D6.** Totales: `filas.<tabla>` (7), `oportunidades` y `oportunidades.<estado>`, `tareas` y `tareas.<estado>`, `interacciones`. El rango usa `creado_en` por el dia local de la sucursal; sin monto.
+- **D7.** Modulo `crm`. **D8.** Solo sube: no se baja CRM a otras sucursales ni se reenvia la de las ya enlazadas.
