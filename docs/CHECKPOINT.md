@@ -1740,3 +1740,10 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionados desde las 18:35: 636 (IT-792), 639 (IT-797), 641 (IT-798), 640 (IT-783), 644 (IT-809), 649 (IT-802). Listos con vigía: 623 (IT-786, PASA Sonnet y Opus), 645 (IT-801, PASA ciclo 2), 646 (IT-810), 647 (IT-811, PASA Sonnet y Opus). Sin revisor aún: 642 (IT-806) y 643 (IT-799).
 - DEC-299 (eventos informativos) aplicada en IT-811. Canales `canal-vps` y `canal-opencode` con vigías copiados a `docs/herramientas/vigias/`. OpenCode sin respuesta desde 00:50Z (Ortega avisado; no insistir).
 - Orden de Ortega: no ejecutar más tareas en la Mac hasta que él lo levante. Relevo completo en `docs/relevo-refac4.md`.
+
+## 2026-12-23 02:30 — control horario (coordinador refac4)
+- Orden de Ortega levantada (22:47): tareas pesadas y agentes a máxima capacidad. Flujo continuo reanudado.
+- Fusionados (verificado MERGED): 623, 645 (antes del relevo), 642 (IT-806), 643 (IT-799), 647 (IT-811, DEC-299; `IT811_6` incluido), 653 (IT-816 teclado de Catálogo), 654 (IT-815 portal: adoptar y unir altas urgentes), 655 (IT-818 teclado de Automotriz).
+- En curso: IT-812 (PR 651, mutaciones M1–M4), IT-813 (PR 652), IT-819 (PR 657), IT-814 (PR 650, flake de instalador-central repetido), IT-810 (PR 646, rojo en Windows en `crm/etapas.spec.ts`; agente sin entregar a las 2 h) y IT-803 (PR 656, VPS).
+- Pendientes: quitar `focoRoto` de dos casos de `catalogo/teclado.spec.ts` tras fusionar 646; ficha para la falta de guardia de envío en `politica-sucursal-formulario.ts`; menores de 643, 654 y 655 (orden de `cancelarResto`/`verify` en el `afterEach` de IT-818). Canal VPS: R-001 (reserva de IT-804 ampliada); el latido del VPS trae la fecha equivocada (22 en vez de 23).
+- Lección: dejar un solo vigía por PR; `ng test` simultáneos disparan la carga a 38–58.
