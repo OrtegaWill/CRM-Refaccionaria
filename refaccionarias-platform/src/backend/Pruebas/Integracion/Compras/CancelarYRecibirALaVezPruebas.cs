@@ -32,9 +32,11 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
 
     private static Task<long> RecepcionesAsync(MarcoDeCompras m, string compra) => m.E.ContarAsync("com_recepcion", $"compra_id = UUID_TO_BIN('{compra}')");
 
-    /// <summary>Nunca una recepción sin su movimiento de entrada ni un movimiento sin su recepción.</summary>
-    private static async Task AssertRecepcionesYMovimientosCuadranAsync(MarcoDeCompras m) =>
-        Assert.Equal(await m.E.ContarAsync("com_recepcion_linea"), await m.E.ContarAsync("inv_movimiento", "origen_tipo = 'com.recepcion_linea'"));
+    private static Task<long> MovimientosDeRecepcionAsync(MarcoDeCompras m) => m.E.ContarAsync("inv_movimiento", "origen_tipo = 'com.recepcion_linea'");
+
+    /// <summary>Nunca una recepción sin su movimiento de entrada ni un movimiento sin su recepción (a partir de los movimientos que ya había al empezar).</summary>
+    private static async Task AssertRecepcionesYMovimientosCuadranAsync(MarcoDeCompras m, long movimientosAlEmpezar) =>
+        Assert.Equal(await m.E.ContarAsync("com_recepcion_linea"), await MovimientosDeRecepcionAsync(m) - movimientosAlEmpezar);
 
     /// <summary>
     /// Retiene el bloqueo de la compra, lanza las dos operaciones (la segunda un poco después de la primera) y comprueba que las dos esperan; al soltar el bloqueo compiten.
@@ -74,6 +76,7 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
         using var e = m.E;
         Assert.True((await e.EntradaAsync(m.Admin, m.Producto, m.Almacen, 10m, 100m)).EsCorrecto);
         var existencia = 10m;
+        var previos = await MovimientosDeRecepcionAsync(m);
         for (var v = 0; v < Vueltas; v++)
         {
             var (compra, linea) = await m.CompraAsync(10m, 7.31m + v, $"FAC-IT801-1-{v}");
@@ -110,7 +113,7 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
             }
 
             Assert.Equal(existencia, await e.ExistenciaAsync(m.Producto, m.Almacen));
-            await AssertRecepcionesYMovimientosCuadranAsync(m);
+            await AssertRecepcionesYMovimientosCuadranAsync(m, previos);
         }
 
         Assert.Equal(0, await e.ContarAsync("com_compra", "estado = 'cancelada' AND id IN (SELECT compra_id FROM com_recepcion)"));
@@ -124,6 +127,7 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
         using var e = m.E;
         Assert.True((await e.EntradaAsync(m.Admin, m.Producto, m.Almacen, 10m, 100m)).EsCorrecto);
         var existencia = 10m;
+        var previos = await MovimientosDeRecepcionAsync(m);
         for (var v = 0; v < Vueltas; v++)
         {
             // Cerrar solo cabe en una compra parcial: se recibe una parte antes y se compite por el resto.
@@ -156,7 +160,7 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
 
             Assert.Equal("com.compra.cerrada", (await RecibirAsync(m, compra, linea, 1m)).Codigo);
             Assert.Equal(existencia, await e.ExistenciaAsync(m.Producto, m.Almacen));
-            await AssertRecepcionesYMovimientosCuadranAsync(m);
+            await AssertRecepcionesYMovimientosCuadranAsync(m, previos);
         }
 
         await e.AssertSaldosIgualesALosMovimientosAsync();
