@@ -12,8 +12,10 @@ import type { SuperposicionServicio } from '@ui/superposicion/superposicion.serv
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
+import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
 import { ActivarPc } from './activar-pc/activar-pc';
 import { Cascaron } from './cascaron/cascaron';
+import { EquipoNoAutorizado } from './equipo-no-autorizado/equipo-no-autorizado';
 import { InicioSesion } from './inicio-sesion/inicio-sesion';
 
 /**
@@ -24,10 +26,15 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
  * bundle). Con la bandera `pcConParDeClaves`, una PC sin identidad ve «Activar esta computadora» en
  * lugar del inicio (IT-017). Al cerrar la sesión la dirección vuelve al inicio: la siguiente persona no entra a la
  * pantalla en la que estaba la anterior (IT-029).
+ *
+ * IT-850 (misma bandera): al abrir se pregunta al servidor por el equipo. Autorizado: el inicio de sesión aunque no
+ * haya identidad en el navegador, y la llave del método anterior, si la hay, se borra. Suspendido, revocado o no
+ * reconocido: su explicación, sin inicio ni activación. Sin certificado o con un fallo: el flujo de siempre, con la
+ * activación en el navegador (ADR-018 decisión 11).
  */
 @Component({
   selector: 'app-root',
-  imports: [ActivarPc, Cascaron, InicioSesion],
+  imports: [ActivarPc, Cascaron, EquipoNoAutorizado, InicioSesion],
   template: `
     @if (sesion.conAcceso()) {
       @defer (on immediate) {
@@ -37,9 +44,21 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
       } @loading {
         <p class="cargando" role="status">Cargando…</p>
       }
-    } @else if (dispositivo.requiereActivacion()) {
-      <app-activar-pc />
-    } @else if (!dispositivo.cargando()) {
+    } @else if (equipo.consultando()) {
+      <p class="cargando" role="status">Cargando…</p>
+    } @else if (!equipo.autorizado() && (equipo.bloqueado() || dispositivo.requiereActivacion())) {
+      @if (equipo.bloqueado() || equipo.sinCertificadoConfirmado()) {
+        @defer (on immediate) {
+          <app-equipo-no-autorizado
+            [motivo]="equipo.bloqueado()"
+            [compacto]="!equipo.bloqueado()"
+          />
+        }
+      }
+      @if (!equipo.bloqueado()) {
+        <app-activar-pc />
+      }
+    } @else if (equipo.autorizado() || !dispositivo.cargando()) {
       <app-inicio-sesion />
     }
   `,
@@ -59,6 +78,9 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
 export class App {
   protected readonly sesion = inject(SesionServicio);
   protected readonly dispositivo = inject(DispositivoServicio);
+  protected readonly equipo = inject(EquipoServicio);
+  /** La llave del método anterior se retira una sola vez por arranque (si falla, en el siguiente). */
+  private retirada = false;
 
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
@@ -74,6 +96,13 @@ export class App {
 
   constructor() {
     inject(ConexionServicio).iniciar();
+    // Equipo del método anterior autorizado de nuevo por su certificado: su llave de IndexedDB ya no hace falta.
+    effect(() => {
+      if (this.equipo.autorizado() && this.dispositivo.estado() === 'activada' && !this.retirada) {
+        this.retirada = true;
+        untracked(() => void this.dispositivo.retirarIdentidadAnterior());
+      }
+    });
     let hubo = false;
     let fuera = false;
     let usuarioPrevio: string | null = null;

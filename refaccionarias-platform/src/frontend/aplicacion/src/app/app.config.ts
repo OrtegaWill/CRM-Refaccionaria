@@ -17,6 +17,7 @@ import {
   ManejadorDeErrores,
 } from '@nucleo/actualizacion/actualizacion.servicio';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
+import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { provideFormatoMexico } from '@nucleo/formato/formato';
 import { interceptorSesion } from '@nucleo/sesion/sesion.interceptor';
@@ -57,5 +58,6 @@ export const appConfig: ApplicationConfig = {
     }),
     // Con la bandera `pcConParDeClaves`, lee la identidad de la PC de IndexedDB antes del primer dibujo (IT-017).
     provideAppInitializer(() => inject(DispositivoServicio).cargar()),
+    provideAppInitializer(() => inject(EquipoServicio).consultar()),
   ],
 };

@@ -10,6 +10,7 @@ import {
   MotivoDePcNoAutorizada,
   motivoDeError,
 } from '../dispositivo/dispositivo.servicio';
+import { EquipoServicio } from '../dispositivo/equipo.servicio';
 import {
   MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
@@ -132,6 +133,7 @@ export class SesionServicio {
   private readonly entorno = inject(ENTORNO);
   private readonly captura = inject(CapturaServicio);
   private readonly dispositivo = inject(DispositivoServicio);
+  private readonly equipo = inject(EquipoServicio);
 
   private readonly _estado = signal<EstadoSesion>('sin-sesion');
   private readonly _usuario = signal<string | null>(null);
@@ -195,11 +197,17 @@ export class SesionServicio {
     return this.epoca;
   }
 
+  /** Prueba de posesión del método anterior: con la bandera, y solo si el equipo no está autorizado (IT-850). */
+  private conPruebaDePosesion(): boolean {
+    return this.dispositivo.habilitado && this.equipo.estado() !== 'autorizado';
+  }
+
   async iniciar(nombreAcceso: string, contrasena: string): Promise<ResultadoInicio> {
     const epoca = this.epoca;
     try {
-      // Con la bandera `pcConParDeClaves` el inicio lleva la prueba de posesión (un desafío por intento).
-      const prueba = this.dispositivo.habilitado ? await this.dispositivo.probarPosesion() : null;
+      // Con la bandera `pcConParDeClaves` el inicio lleva la prueba de posesión (un desafío por intento), salvo que el
+      // servidor ya reconozca el equipo por su certificado (IT-850): entonces ni desafío ni `dispositivo`.
+      const prueba = this.conPruebaDePosesion() ? await this.dispositivo.probarPosesion() : null;
       if (prueba && !prueba.ok) {
         if (epoca !== this.epoca) return CANCELADO;
         if (prueba.fallo === 'terminal' && this._estado() !== 'sin-sesion') {
@@ -509,7 +517,7 @@ export class SesionServicio {
     const actual = this.tokens;
     if (!actual) return 'rechazada';
     try {
-      const prueba = this.dispositivo.habilitado ? await this.dispositivo.probarPosesion() : null;
+      const prueba = this.conPruebaDePosesion() ? await this.dispositivo.probarPosesion() : null;
       if (prueba && !prueba.ok) {
         if (this.tokens !== actual) return 'rechazada'; // se cerró mientras tanto
         if (prueba.fallo === 'terminal') {

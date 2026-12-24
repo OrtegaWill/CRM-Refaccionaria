@@ -40,7 +40,9 @@
     <div class="tarjeta">
       <h2 id="titulo-terminal" class="titulo">Esta PC no está autorizada</h2>
       <p id="texto-terminal" class="texto">{{ mensaje }}</p>
-      @if (suspendida()) {
+      @if (avisoDeEquipo(); as a) {
+        <ui-aviso [tono]="a.tono" data-aviso-equipo>{{ a.texto }}</ui-aviso>
+      } @else if (suspendida()) {
         <p class="texto" data-ayuda-suspendida>
           Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla
           otra vez.
