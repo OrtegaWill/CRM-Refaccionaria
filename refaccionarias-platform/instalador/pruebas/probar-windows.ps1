@@ -436,17 +436,19 @@ try {
     }
     function Dias-Restantes { return [int][Math]::Floor(((Certificado-DePem (Join-Path $pkiRenovar 'servidor.crt')).NotAfter.ToUniversalTime() - [DateTime]::UtcNow).TotalDays) }
     function Estado-Cert { return ((@('servidor.crt', 'servidor.pfx', 'servidor.san') | ForEach-Object { (Get-FileHash (Join-Path $pkiRenovar $_) -Algorithm SHA256).Hash }) -join ',') }
-    function Correr-Tarea([string]$Nombre) {  # devuelve el código de salida de la tarea (0 = bien)
+    function Correr-Tarea([string]$Nombre) {  # devuelve el código de salida de la tarea (0 = bien); si no es 0, muestra el final de su registro
         $antes = (Get-ScheduledTaskInfo -TaskName $Nombre).LastRunTime
         Start-ScheduledTask -TaskName $Nombre
         $limite = (Get-Date).AddSeconds(240)
         do {
             Start-Sleep -Milliseconds 500
+            $estado = (Get-ScheduledTask -TaskName $Nombre).State   # primero el estado y después los datos: con la tarea terminada, el resultado ya es el final
             $info = Get-ScheduledTaskInfo -TaskName $Nombre
-            $enCurso = ((Get-ScheduledTask -TaskName $Nombre).State -eq 'Running') -or ($info.LastRunTime -eq $antes)
+            $enCurso = ($estado -eq 'Running') -or ($info.LastRunTime -eq $antes) -or (@(267009, 267011) -contains [int]$info.LastTaskResult)
         } while ($enCurso -and (Get-Date) -lt $limite)
         if ($enCurso) { Falla "CA-314-12: la tarea $Nombre no terminó en 4 minutos" }
-        return $info.LastTaskResult
+        if ($info.LastTaskResult -ne 0 -and (Test-Path -LiteralPath $logRenovar)) { Write-Host "   código de la tarea: $($info.LastTaskResult); registro:"; Get-Content -LiteralPath $logRenovar -Tail 5 | ForEach-Object { Write-Host "   $_" } }
+        return [int]$info.LastTaskResult
     }
     function Pid-Servicio { return [int](Get-CimInstance Win32_Service -Filter "Name='$Servicio'").ProcessId }
     # Criterio 4: la tarea es diaria y corre como SYSTEM; la cuenta del servicio no abre la carpeta de la llave de la autoridad.
@@ -465,7 +467,8 @@ try {
     $pidAntes = Pid-Servicio
     Afirmar ($pidAntes -gt 0) 'CA-314-12: el servicio está activo antes de renovar'
     $estado59 = Estado-Cert
-    Afirmar ((Correr-Tarea $tareaRenovar) -eq 0) 'CA-314-12: la tarea de renovación terminó con código 0 con 59 días'
+    $codigo59 = Correr-Tarea $tareaRenovar
+    Afirmar ($codigo59 -eq 0) "CA-314-12: la tarea de renovación terminó con código 0 con 59 días (código $codigo59)"
     $dr = Dias-Restantes
     Afirmar ($dr -ge 729 -and $dr -le 730) "CA-314-12: con 59 días queda un certificado de 730 días (±1): $dr"
     Afirmar ((Estado-Cert) -ne $estado59) 'CA-314-12: con 59 días cambió el certificado'

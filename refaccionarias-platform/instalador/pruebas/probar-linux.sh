@@ -307,6 +307,7 @@ SAN_ANTES="$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -ext subjectAlt
 PID_ANTES="$(systemctl show -p MainPID --value "$SERVICIO.service")"; [ "$PID_ANTES" -gt 0 ] || falla "CA-314-12: el servicio no está activo antes de renovar"
 CERT_59="$(estado_cert)"
 correr_tarea || { journalctl -u "$RENOVAR_UNIDAD.service" -n 20 --no-pager 2> /dev/null; falla "CA-314-12: la tarea de renovación falló con 59 días"; }
+[ "$(systemctl show -p MainPID --value "$SERVICIO.service")" = "$PID_ANTES" ] || falla "CA-314-12: la renovación reinició el servicio (cambió el id del proceso)"
 D="$(dias_restantes)"; [ "$D" -ge 729 ] && [ "$D" -le 730 ] || falla "CA-314-12: con 59 días debía quedar un certificado de 730 días (±1) y quedaron $D"
 [ "$(estado_cert)" != "$CERT_59" ] || falla "CA-314-12: con 59 días no cambió el certificado"
 openssl verify -CAfile "$CA" "$CARPETA/pki/servidor.crt" > /dev/null || falla "CA-314-12: el certificado renovado no valida contra la misma autoridad"
@@ -322,7 +323,6 @@ curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q
 grep -q 'renovado; vigente hasta el' "$LOG_RENOVAR" || falla "CA-314-12: la corrida no quedó en el registro"
 pasa "CA-314-12 (59 días): renovó a 730 días con la misma autoridad y los mismos nombres; el HTTPS con esa autoridad responde"
 # Criterio 3: sin reinicio.
-[ "$(systemctl show -p MainPID --value "$SERVICIO.service")" = "$PID_ANTES" ] || falla "CA-314-12: la renovación reinició el servicio (cambió el id del proceso)"
 pasa "CA-314-12 (sin reinicio): el id del proceso del servicio es el mismo antes y después de renovar"
 # Criterio 2: a 61 días no cambia nada.
 cert_de_dias 61 || falla "CA-314-12: no se pudo preparar el certificado de 61 días"
