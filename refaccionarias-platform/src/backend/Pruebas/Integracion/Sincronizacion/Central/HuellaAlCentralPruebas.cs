@@ -269,4 +269,54 @@ public sealed class HuellaAlCentralPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(Base64(HuellaA), documento.RootElement.GetProperty("huella").GetString());
         Assert.Equal(JsonValueKind.Null, documento.RootElement.GetProperty("clavePublica").ValueKind);
     }
+
+    [Theory(Timeout = 300_000)]
+    [InlineData(31)]
+    [InlineData(33)]
+    public async Task IT857_9_la_linea_base_con_una_huella_de_31_o_33_bytes_rechaza_todo_el_bloque(int longitud)
+    {
+        await using var e = await EnlazadaAsync(MySql, RutaDeMigracionesDelProducto);
+        string Fila(Guid id, byte[] huella) => PcsEnElCentral.Serializar(new PcReplicada(
+            id, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, "caja-bloque-" + id.ToString()[^3..], "caja", "activa", null, DateTimeOffset.UtcNow, 2, huella));
+        var mala = Convert.FromHexString(HuellaA + "00").AsSpan(0, longitud).ToArray();
+
+        // Primero una PC válida y después la de huella mal formada: ninguna debe quedar escrita.
+        var bloque = new BloqueDeLineaBase("syn", 1, "{\"formato\":1,\"pcs\":[" + Fila(Pc(90), Convert.FromHexString(HuellaB)) + "," + Fila(Pc(91), mala) + "]}");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarBloqueAsync(e, bloque));
+
+        Assert.StartsWith("syn.linea_base.pc_rechazada", error.Message, StringComparison.Ordinal);
+        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_dispositivo"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT857_10_la_violacion_1062_por_una_carrera_se_convierte_en_huella_repetida_sin_la_busqueda_previa()
+    {
+        await using var e = await EnlazadaAsync(MySql, RutaDeMigracionesDelProducto);
+        var ganadora = Pc(100);
+        var perdedora = Pc(101);
+
+        // Otra conexión inserta la huella A y no confirma: la búsqueda previa de la aplicación (lectura consistente) no la ve y su INSERT espera el candado.
+        await using var otra = new MySqlConnector.MySqlConnection(e.Central.Cadena);
+        await otra.OpenAsync();
+        await using var transaccion = await otra.BeginTransactionAsync();
+        await using (var insertar = new MySqlConnector.MySqlCommand(
+            "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, huella, activada_en, creado_en, version) "
+            + $"VALUES ({Bin(ganadora)}, {Bin(EscenarioDeSesion.EmpresaId)}, {Bin(EscenarioDeSesion.SucursalId)}, 'caja-ganadora-857', 'caja', 'activa', NULL, UNHEX('{HuellaA}'), UTC_TIMESTAMP(3), UTC_TIMESTAMP(3), 1)",
+            otra, transaccion))
+        {
+            _ = await insertar.ExecuteNonQueryAsync();
+        }
+
+        var aplicacion = AplicarAsync(e, perdedora, "activa", HuellaA, 2, "caja-perdedora-857");
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        Assert.False(aplicacion.IsCompleted, "El INSERT debía esperar el candado de la otra conexión.");
+        await transaccion.CommitAsync();
+        var resultado = await aplicacion;
+
+        Assert.Equal(TipoDeAplicacion.Error, resultado.Tipo);
+        Assert.Equal("syn.pc.huella_repetida", resultado.Detalle);
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_dispositivo"));
+        Assert.Equal(0, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(perdedora)}"));
+        Assert.Equal(HuellaA, await HuellaEnCentralAsync(e, ganadora));
+    }
 }
