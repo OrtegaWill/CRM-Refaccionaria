@@ -1,0 +1,16 @@
+/* Franja de indicadores (diseño 2026-12, prototipo aprobado; IT-837). Solo tokens. */
+:host {
+  display: block;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 4), 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 767px) {
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

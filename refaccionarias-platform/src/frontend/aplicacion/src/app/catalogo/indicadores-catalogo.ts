@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FranjaIndicadores, TarjetaIndicador } from '@ui';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
@@ -23,18 +24,20 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : vari
   selector: 'app-indicadores-catalogo',
   template: `
     @if (indicadores().length > 0) {
-      <section class="indicadores" aria-label="Indicadores del catálogo" data-indicadores-cat>
+      <ui-indicadores etiqueta="Indicadores del catálogo" data-indicadores-cat>
         @for (k of indicadores(); track k.id) {
-          <div class="indicador" [class.acento]="k.acento" [attr.data-indicador]="k.id">
-            <span class="titulo">{{ k.titulo }}</span>
-            <strong class="cifra">{{ k.cifra }}</strong>
-            <small class="nota">{{ k.nota }}</small>
-          </div>
+          <ui-indicador
+            [titulo]="k.titulo"
+            [cifra]="k.cifra"
+            [nota]="k.nota"
+            [acento]="!!k.acento"
+            [attr.data-indicador]="k.id"
+          />
         }
-      </section>
+      </ui-indicadores>
     }
   `,
-  styleUrl: '../ventas/indicadores-ventas.css',
+  imports: [FranjaIndicadores, TarjetaIndicador],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IndicadoresCatalogo {
