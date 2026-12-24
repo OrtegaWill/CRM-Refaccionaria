@@ -101,7 +101,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
           >No tienes permiso para recibir unidades.</ui-aviso
         >
       } @else {
-        @if (borradorOfrecido(); as b) {
+        @if (!orden() && borradorOfrecido(); as b) {
           <ui-aviso tono="informacion" data-borrador>
             Hay una recepción sin terminar: {{ b.titulo }}.
             <button uiBoton type="button" data-retomar (click)="retomar(b)">Retomar</button>
@@ -702,6 +702,8 @@ export class Recepcion {
   }
 
   protected async retomar(b: BorradorDeRecepcion): Promise<void> {
+    // Con la orden ya abierta no se retoma: volvería al paso «revisar» y permitiría abrir otra (IT-872).
+    if (this.orden()) return;
     this.borradorOfrecido.set(null);
     this.borradorId = b.id;
     const c = { ...capturaVacia(), ...(b.contenido as Partial<Captura>) };
@@ -970,6 +972,8 @@ export class Recepcion {
 
   private abierta(o: OrdenAbierta): void {
     this.orden.set(o);
+    // El aviso «Retomar / Descartar» ya no aplica: la orden está abierta (IT-872).
+    this.borradorOfrecido.set(null);
     this.conAbierta.set(null);
     this.pideNota.set(false);
     // Abrir descarta el borrador (lo borra el servidor en la misma transacción): ya no se guarda más.
