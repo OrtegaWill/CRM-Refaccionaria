@@ -173,6 +173,7 @@ function Abrir-Direccion([string]$Direccion) { Start-Process (Normalizar-Direcci
 # Modo -Preparar (con administrador): instala la confianza si se dio la autoridad y escribe la política. No crea certificados ni llaves.
 function Invoke-Preparar([string]$Carpeta, [string]$Direccion, [string]$Autoridad, [string]$Huella, [string]$RaizPolitica) {
     if ($Autoridad) { Instalar-Confianza $Carpeta $Autoridad $Huella }
+    [void](Crear-IdentidadEquipo 'PC-PREP' $Direccion)
     $n = Escribir-Politica $RaizPolitica $Direccion
     Write-Host "Política de selección de certificado: $n entrada(s) agregada(s)."
     return $script:SalidaOk
