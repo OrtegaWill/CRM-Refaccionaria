@@ -120,17 +120,13 @@ export class CierreRed {
     },
   ]);
   protected readonly claveFila = (t: Traspaso) => t.id;
-  protected readonly consulta = async (p: { pagina: number; tamano: number }) => {
-    const r = await this.api.listarTraspasos({
+  /** Solo los traspasos a otra sucursal: el servidor los separa y el total cuenta lo mismo que se lista. */
+  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
+    this.api.listarTraspasos({
       ...p,
       estado: (this.estado() as EstadoDeTraspaso) || null,
+      destino: 'sucursal',
     });
-    if (!r.ok) return r;
-    return {
-      ...r,
-      valor: { ...r.valor, datos: r.valor.datos.filter((t) => !!t.sucursalDestinoId) },
-    };
-  };
 
   constructor() {
     void this.almacenes.asegurar();
