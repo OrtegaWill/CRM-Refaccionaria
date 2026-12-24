@@ -258,30 +258,30 @@ public sealed class AplicadorDeEventosDeInventarios(
 
         var creadoEn = Utiles.Truncar(c.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime());
         var valores = new Dictionary<string, object?>
-            {
-                ["id"] = id,
-                ["empresa_id"] = sobre.EmpresaId,
-                ["sucursal_id"] = sobre.SucursalId,
-                ["concepto_id"] = concepto,
-                ["almacen_id"] = almacen,
-                ["tipo"] = tipo,
-                ["sentido"] = sentido,
-                ["cantidad"] = cantidad,
-                ["costo_unitario"] = c.GetProperty("costoUnitario").GetDecimal(),
-                ["origen_tipo"] = origen.GetProperty("tipo").GetString(),
-                ["origen_id"] = Id(origen, "documentoId"),
-                ["origen_linea_id"] = Id(origen, "lineaId"),
-                ["compensa_a_id"] = compensa,
-                ["reserva_id"] = reserva,
-                ["existencia_resultante"] = c.GetProperty("existenciaResultante").GetDecimal(),
-                ["costo_promedio_resultante"] = promedio,
-                ["autorizacion_id"] = Opcional(c, "autorizacionId"),
-                ["motivo_id"] = Opcional(c, "motivoId"),
-                ["observaciones"] = Texto(c, "observaciones"),
-                ["creado_en"] = creadoEn,
-                ["creado_por"] = sobre.UsuarioId,
-                ["dispositivo_id"] = sobre.DispositivoId,
-            };
+        {
+            ["id"] = id,
+            ["empresa_id"] = sobre.EmpresaId,
+            ["sucursal_id"] = sobre.SucursalId,
+            ["concepto_id"] = concepto,
+            ["almacen_id"] = almacen,
+            ["tipo"] = tipo,
+            ["sentido"] = sentido,
+            ["cantidad"] = cantidad,
+            ["costo_unitario"] = c.GetProperty("costoUnitario").GetDecimal(),
+            ["origen_tipo"] = origen.GetProperty("tipo").GetString(),
+            ["origen_id"] = Id(origen, "documentoId"),
+            ["origen_linea_id"] = Id(origen, "lineaId"),
+            ["compensa_a_id"] = compensa,
+            ["reserva_id"] = reserva,
+            ["existencia_resultante"] = c.GetProperty("existenciaResultante").GetDecimal(),
+            ["costo_promedio_resultante"] = promedio,
+            ["autorizacion_id"] = Opcional(c, "autorizacionId"),
+            ["motivo_id"] = Opcional(c, "motivoId"),
+            ["observaciones"] = Texto(c, "observaciones"),
+            ["creado_en"] = creadoEn,
+            ["creado_por"] = sobre.UsuarioId,
+            ["dispositivo_id"] = sobre.DispositivoId,
+        };
 
         // IT-840: la fila de la sucursal, tal cual (quién y desde qué terminal, y la hora), sin recalcular nada. La existencia sigue sumándose una sola vez, solo si el movimiento se insertó.
         if (filas is { } deLaSucursal && CoherenciaDeInventariosConFilas.Lista(deLaSucursal, TablasReplicadas.Libro) is [var filaDelMovimiento])
@@ -338,22 +338,22 @@ public sealed class AplicadorDeEventosDeInventarios(
         if (c.TryGetProperty("negativoPendiente", out var n) && n.ValueKind == JsonValueKind.Object)
         {
             var valoresDelNegativo = new Dictionary<string, object?>
-                {
-                    ["id"] = Id(n, "negativoId"),
-                    ["empresa_id"] = sobre.EmpresaId,
-                    ["sucursal_id"] = sobre.SucursalId,
-                    ["concepto_id"] = concepto,
-                    ["almacen_id"] = almacen,
-                    ["cantidad"] = n.GetProperty("cantidad").GetDecimal(),
-                    ["cantidad_regularizada"] = 0m,
-                    ["movimiento_id"] = movimiento,
-                    ["autorizacion_id"] = Opcional(n, "autorizacionId"),
-                    ["estado"] = n.GetProperty("estado").GetString(),
-                    ["creado_en"] = Utiles.Truncar(n.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime()),
-                    ["creado_por"] = sobre.UsuarioId,
-                    ["regularizado_en"] = null,
-                    ["version"] = n.GetProperty("version").GetInt32(),
-                };
+            {
+                ["id"] = Id(n, "negativoId"),
+                ["empresa_id"] = sobre.EmpresaId,
+                ["sucursal_id"] = sobre.SucursalId,
+                ["concepto_id"] = concepto,
+                ["almacen_id"] = almacen,
+                ["cantidad"] = n.GetProperty("cantidad").GetDecimal(),
+                ["cantidad_regularizada"] = 0m,
+                ["movimiento_id"] = movimiento,
+                ["autorizacion_id"] = Opcional(n, "autorizacionId"),
+                ["estado"] = n.GetProperty("estado").GetString(),
+                ["creado_en"] = Utiles.Truncar(n.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime()),
+                ["creado_por"] = sobre.UsuarioId,
+                ["regularizado_en"] = null,
+                ["version"] = n.GetProperty("version").GetInt32(),
+            };
             if (filas is { } deLaSucursal && CoherenciaDeInventariosConFilas.Lista(deLaSucursal, TablasReplicadas.Negativo.Nombre)
                     .SingleOrDefault(f => f.GetProperty("id").GetGuid() == Id(n, "negativoId")) is { ValueKind: JsonValueKind.Object } filaDelNegativo
                 && TablasDeInventariosConFilas.Valores(TablasReplicadas.Negativo, filaDelNegativo, sobre) is var copia
