@@ -43,7 +43,7 @@ ALTER TABLE ven_devolucion_linea
 
 ALTER TABLE ven_documento
   ADD INDEX ix_ven_documento_cliente_id (cliente_id),
-  ADD CONSTRAINT fk_ven_documento_cliente_id FOREIGN KEY (cliente_id) REFERENCES ter_tercero (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+  ADD CONSTRAINT fk_ven_documento_cliente_id FOREIGN KEY (cliente_id) REFERENCES core_usuario (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_documento_linea
   ADD CONSTRAINT fk_ven_documento_linea_concepto_id FOREIGN KEY (concepto_id) REFERENCES cat_concepto (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
