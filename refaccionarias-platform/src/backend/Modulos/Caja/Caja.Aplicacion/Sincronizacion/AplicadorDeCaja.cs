@@ -14,8 +14,9 @@ namespace Plataforma.Caja.Aplicacion.Sincronizacion;
 /// <para><b>Referencias</b> (§8.3 punto 6): la caja del turno, el turno de lo que cuelga de él, el pago que compensa un reembolso y el corte que anula una reapertura deben estar; si no,
 /// <c>Falta</c> (D1: una caja anterior al enlace la resuelve la línea base; no hay filas de relleno). Si son de otra empresa o sucursal, <c>OtraEmpresa</c>. Mira todas las empresas a propósito:
 /// un identificador ajeno no se toca.</para>
-/// <para><b>Lo que no viaja</b>: el rastro de declaraciones (<c>pos_corte_intento</c>), las copias de abonos y anticipos cobrados y las ventas en espera. Los renglones del corte llevan un
-/// identificador propio del central.</para>
+/// <para><b>Con <c>filas</c></b> (IT-833): las filas del hecho se copian tal como las dejó la sucursal, con sus ids (los renglones del corte, incluidos) y el rastro de declaraciones
+/// (<c>pos_corte_intento</c>); el cuerpo solo se compara con ellas. Sin <c>filas</c> (eventos anteriores), los renglones del corte llevan un identificador propio del central. Las copias de
+/// abonos y anticipos cobrados y las ventas en espera no tienen evento propio todavía.</para>
 /// </summary>
 public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador identificadores) : IAplicadorDeEvento
 {
@@ -78,6 +79,11 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
         try
         {
             var c = JsonElement.Parse(sobre.Datos);
+            if (c.TryGetProperty("filas", out var delEvento) && delEvento.ValueKind == JsonValueKind.Object && CopiaDeFilasDeCaja.Revisar(sobre, delEvento) is { } motivo)
+            {
+                return ResultadoDeAplicacion.Error(motivo);
+            }
+
             return sobre.Tipo switch
             {
                 EventosDeCaja.CajaRegistrada or EventosDeCaja.CajaActualizada => await CajaAsync(sobre, c, cancelacion),
@@ -169,6 +175,18 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
                 return Falta(Caja, id);
             }
 
+            if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Caja, id, out var filas))
+            {
+                var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Caja, id)!.Value;
+                if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("version", "version"), ("clave", "clave"), ("nombre", "nombre"), ("dispositivoId", "pc_id"), ("activa", "activa")))
+                {
+                    return NoCoincide(sobre);
+                }
+
+                await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.Caja, fila, ct);
+                return ResultadoDeAplicacion.Aplicado;
+            }
+
             _ = await sql.EjecutarAsync(
                 "INSERT INTO pos_caja (id, empresa_id, sucursal_id, clave, nombre, pc_id, activa, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @clave, @nombre, @pc, @activa, @en, @u, @dsp, @v)",
                 ct,
@@ -177,7 +195,23 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
             return ResultadoDeAplicacion.Aplicado;
         }
 
-        if (version > escrita.Version)
+        if (version > escrita.Version && CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Caja, id, out var delCambio))
+        {
+            var fila = CopiaDeFilasDeCaja.Buscar(delCambio, TablasDeCajaReplicadas.Caja, id)!.Value;
+            if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("version", "version"), ("clave", "clave"), ("nombre", "nombre"), ("dispositivoId", "pc_id"), ("activa", "activa")))
+            {
+                return NoCoincide(sobre);
+            }
+
+            var t = TablasDeCajaReplicadas.Caja;
+            _ = await sql.EjecutarAsync(
+                "UPDATE pos_caja SET clave = @clave, nombre = @nombre, pc_id = @pc, activa = @activa, actualizado_en = @aen, actualizado_por = @apor, version = @v WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                ct,
+                ("@clave", TablasDeCajaReplicadas.Valor(t.Col("clave"), fila)), ("@nombre", TablasDeCajaReplicadas.Valor(t.Col("nombre"), fila)), ("@pc", TablasDeCajaReplicadas.Valor(t.Col("pc_id"), fila)),
+                ("@activa", TablasDeCajaReplicadas.Valor(t.Col("activa"), fila)), ("@aen", TablasDeCajaReplicadas.Valor(t.Col("actualizado_en"), fila)),
+                ("@apor", TablasDeCajaReplicadas.Valor(t.Col("actualizado_por"), fila)), ("@v", version), ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        }
+        else if (version > escrita.Version)
         {
             _ = await sql.EjecutarAsync(
                 "UPDATE pos_caja SET clave = @clave, nombre = @nombre, pc_id = @pc, activa = @activa, actualizado_en = @en, actualizado_por = @u, version = @v WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
@@ -207,6 +241,18 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
                 return Falta(Caja, cajaId);
             case var caja when !caja.De(sobre):
                 return Ajena(Caja, cajaId);
+        }
+
+        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Turno, id, out var filas))
+        {
+            var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Turno, id)!.Value;
+            if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("cajaId", "caja_id"), ("cajeroId", "usuario_id"), ("fondoInicial", "fondo_inicial"), ("reaperturas", "reaperturas"), ("version", "version")))
+            {
+                return NoCoincide(sobre);
+            }
+
+            await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.Turno, fila, ct);
+            return ResultadoDeAplicacion.Aplicado;
         }
 
         var abiertoEn = Momento(c, "abiertoEn");
@@ -240,9 +286,20 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
         // El corte es un hecho que solo se agrega; si ya está (este evento repetido), no se toca: una reapertura posterior pudo anularlo.
         var corteId = Id(c, "corteId");
         var corte = c.GetProperty("corte");
+        var conFilas = CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Turno, id, out var filas);
         switch (await DuenoAsync("pos_corte", corteId, false, false, ct))
         {
             case null:
+                if (conFilas)
+                {
+                    if (await CorteConFilasAsync(sobre, c, corte, corteId, filas, ct) is { } rechazo)
+                    {
+                        return rechazo;
+                    }
+
+                    break;
+                }
+
                 var creadoEn = Momento(corte, "creadoEn");
                 _ = await sql.EjecutarAsync(
                     "INSERT INTO pos_corte (id, empresa_id, sucursal_id, turno_id, tipo, estado, diferencia_total, tolerancia, autorizacion_id, declaraciones, observaciones, motivo, creado_en, creado_por, "
@@ -257,15 +314,100 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
                 return Ajena(Corte, corteId);
         }
 
-        if (Entero(c, "version") > turno!.Version)
+        if (conFilas && await IntentosAsync(sobre, id, filas, ct) is { } detiene2)
         {
-            _ = await sql.EjecutarAsync(
-                "UPDATE pos_turno SET estado = @estado, cerrado_en = @cerrado, reaperturas = @reap, actualizado_en = @en, actualizado_por = @u, version = @v WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-                ct,
-                ("@estado", Texto(c, "estado")), ("@cerrado", MomentoOpcional(c, "cerradoEn")), ("@reap", Entero(c, "reaperturas")), ("@en", Utiles.Truncar(sobre.Ocurrio)),
-                ("@u", sobre.UsuarioId), ("@v", Entero(c, "version")), ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            return detiene2;
         }
 
+        return await AvanzarTurnoAsync(sobre, c, id, turno!, conFilas ? filas : null, ct);
+    }
+
+    /// <summary>El corte con las filas del evento: el corte, sus renglones con los ids del origen (esperado y diferencia tal cual) y nada se recalcula. <c>null</c> si quedó escrito.</summary>
+    private async Task<ResultadoDeAplicacion?> CorteConFilasAsync(SobreDeEvento sobre, JsonElement c, JsonElement corte, Guid corteId, JsonElement filas, CancellationToken ct)
+    {
+        if (CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Corte, corteId) is not { } fila || Texto(fila, "tipo") != "corte"
+            || !CopiaDeFilasDeCaja.Coinciden(c, fila, ("diferenciaTotal", "diferencia_total"), ("turnoId", "turno_id"))
+            || !CopiaDeFilasDeCaja.Coinciden(corte, fila, ("tolerancia", "tolerancia"), ("estado", "estado"), ("declaraciones", "declaraciones")))
+        {
+            return NoCoincide(sobre);
+        }
+
+        var renglones = CopiaDeFilasDeCaja.Lista(filas, TablasDeCajaReplicadas.CorteForma);
+        var formas = corte.GetProperty("formas").EnumerateArray().ToList();
+        if (renglones.Count != formas.Count || renglones.Any(r => Id(r, "corte_id") != corteId)
+            || !formas.All(f => renglones.SingleOrDefault(r => Texto(r, "forma_pago_id") == Texto(f, "formaPagoId")) is { } r
+                && CopiaDeFilasDeCaja.Coinciden(f, r, ("declarado", "declarado"), ("esperado", "esperado"), ("diferencia", "diferencia"))))
+        {
+            return NoCoincide(sobre);
+        }
+
+        await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.Corte, fila, ct);
+        foreach (var renglon in renglones)
+        {
+            await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.CorteForma, renglon, ct);
+        }
+
+        return null;
+    }
+
+    /// <summary>Los intentos de declaración del turno que viajan con el cierre: los que ya están no se repiten; uno de otra empresa no se toca.</summary>
+    private async Task<ResultadoDeAplicacion?> IntentosAsync(SobreDeEvento sobre, Guid turnoId, JsonElement filas, CancellationToken ct)
+    {
+        foreach (var intento in CopiaDeFilasDeCaja.Lista(filas, TablasDeCajaReplicadas.CorteIntento))
+        {
+            var id = Id(intento, "id");
+            if (Id(intento, "turno_id") != turnoId)
+            {
+                return NoCoincide(sobre);
+            }
+
+            switch (await DuenoAsync("pos_corte_intento", id, false, false, ct))
+            {
+                case null:
+                    await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.CorteIntento, intento, ct);
+                    break;
+                case var otro when !otro.De(sobre):
+                    return Ajena("pos.corte_intento", id);
+            }
+        }
+
+        return null;
+    }
+
+    private static ResultadoDeAplicacion NoCoincide(SobreDeEvento sobre) => ResultadoDeAplicacion.Error($"Las filas de {sobre.Tipo} no coinciden con su cuerpo.");
+
+    /// <summary>El turno avanza solo si el evento trae una versión mayor (D2); con <c>filas</c> se copia la fila y su auditoría tal cual.</summary>
+    private async Task<ResultadoDeAplicacion> AvanzarTurnoAsync(SobreDeEvento sobre, JsonElement c, Guid id, Dueno turno, JsonElement? filas, CancellationToken ct)
+    {
+        if (Entero(c, "version") <= turno.Version)
+        {
+            return ResultadoDeAplicacion.Aplicado;
+        }
+
+        if (filas is { } f)
+        {
+            var fila = CopiaDeFilasDeCaja.Buscar(f, TablasDeCajaReplicadas.Turno, id)!.Value;
+            if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("version", "version"), ("estado", "estado"), ("reaperturas", "reaperturas"), ("turnoId", "id")))
+            {
+                return NoCoincide(sobre);
+            }
+
+            var t = TablasDeCajaReplicadas.Turno;
+            _ = await sql.EjecutarAsync(
+                "UPDATE pos_turno SET estado = @estado, cerrado_en = @cerrado, reaperturas = @reap, actualizado_en = @aen, actualizado_por = @apor, version = @v WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                ct,
+                ("@estado", TablasDeCajaReplicadas.Valor(t.Col("estado"), fila)), ("@cerrado", TablasDeCajaReplicadas.Valor(t.Col("cerrado_en"), fila)),
+                ("@reap", TablasDeCajaReplicadas.Valor(t.Col("reaperturas"), fila)), ("@aen", TablasDeCajaReplicadas.Valor(t.Col("actualizado_en"), fila)),
+                ("@apor", TablasDeCajaReplicadas.Valor(t.Col("actualizado_por"), fila)), ("@v", TablasDeCajaReplicadas.Valor(t.Col("version"), fila)), ("@id", id), ("@e", sobre.EmpresaId),
+                ("@s", sobre.SucursalId));
+            return ResultadoDeAplicacion.Aplicado;
+        }
+
+        _ = await sql.EjecutarAsync(
+            "UPDATE pos_turno SET estado = @estado, cerrado_en = @cerrado, reaperturas = @reap, actualizado_en = @en, actualizado_por = @u, version = @v WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            ct,
+            ("@estado", Texto(c, "estado")), ("@cerrado", MomentoOpcional(c, "cerradoEn")), ("@reap", Entero(c, "reaperturas")), ("@en", Utiles.Truncar(sobre.Ocurrio)),
+            ("@u", sobre.UsuarioId), ("@v", Entero(c, "version")), ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         return ResultadoDeAplicacion.Aplicado;
     }
 
@@ -280,6 +422,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
 
         // El corte anulado: debe estar (lo trajo el cierre); se anula una sola vez, con quién, cuándo y por qué.
         var anulado = c.GetProperty("corteAnulado");
+        var conFilas = CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Turno, id, out var filas);
         if (IdOpcional(anulado, "corteId") is { } corteId)
         {
             switch (await DuenoAsync("pos_corte", corteId, true, true, ct))
@@ -290,24 +433,36 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
                     return Ajena(Corte, corteId);
             }
 
-            _ = await sql.EjecutarAsync(
-                "UPDATE pos_corte SET estado = 'anulado', anulado_por = @por, anulado_en = @en, anulado_motivo = @m, actualizado_en = @en, actualizado_por = @por, version = version + 1 "
-                + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'vigente'",
-                ct,
-                ("@por", IdOpcional(anulado, "anuladoPor") ?? sobre.UsuarioId), ("@en", Momento(anulado, "anuladoEn")), ("@m", TextoOpcional(anulado, "anuladoMotivo")), ("@id", corteId),
-                ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            if (conFilas && CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Corte, corteId) is { } filaDelCorte)
+            {
+                // Con filas: el corte anulado tal como quedó en el origen (quién, cuándo, por qué y su versión); solo si trae una versión mayor.
+                var t = TablasDeCajaReplicadas.Corte;
+                if (Texto(filaDelCorte, "estado") != "anulado" || !CopiaDeFilasDeCaja.Coinciden(anulado, filaDelCorte, ("anuladoPor", "anulado_por"), ("anuladoMotivo", "anulado_motivo")))
+                {
+                    return NoCoincide(sobre);
+                }
+
+                _ = await sql.EjecutarAsync(
+                    "UPDATE pos_corte SET estado = @estado, anulado_por = @por, anulado_en = @aen, anulado_motivo = @m, actualizado_en = @uen, actualizado_por = @upor, version = @v "
+                    + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND version < @v",
+                    ct,
+                    ("@estado", TablasDeCajaReplicadas.Valor(t.Col("estado"), filaDelCorte)), ("@por", TablasDeCajaReplicadas.Valor(t.Col("anulado_por"), filaDelCorte)),
+                    ("@aen", TablasDeCajaReplicadas.Valor(t.Col("anulado_en"), filaDelCorte)), ("@m", TablasDeCajaReplicadas.Valor(t.Col("anulado_motivo"), filaDelCorte)),
+                    ("@uen", TablasDeCajaReplicadas.Valor(t.Col("actualizado_en"), filaDelCorte)), ("@upor", TablasDeCajaReplicadas.Valor(t.Col("actualizado_por"), filaDelCorte)),
+                    ("@v", TablasDeCajaReplicadas.Valor(t.Col("version"), filaDelCorte)), ("@id", corteId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            }
+            else
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE pos_corte SET estado = 'anulado', anulado_por = @por, anulado_en = @en, anulado_motivo = @m, actualizado_en = @en, actualizado_por = @por, version = version + 1 "
+                    + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'vigente'",
+                    ct,
+                    ("@por", IdOpcional(anulado, "anuladoPor") ?? sobre.UsuarioId), ("@en", Momento(anulado, "anuladoEn")), ("@m", TextoOpcional(anulado, "anuladoMotivo")), ("@id", corteId),
+                    ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            }
         }
 
-        if (Entero(c, "version") > turno!.Version)
-        {
-            _ = await sql.EjecutarAsync(
-                "UPDATE pos_turno SET estado = @estado, cerrado_en = @cerrado, reaperturas = @reap, actualizado_en = @en, actualizado_por = @u, version = @v WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-                ct,
-                ("@estado", Texto(c, "estado")), ("@cerrado", MomentoOpcional(c, "cerradoEn")), ("@reap", Entero(c, "reaperturas")), ("@en", Utiles.Truncar(sobre.Ocurrio)),
-                ("@u", sobre.UsuarioId), ("@v", Entero(c, "version")), ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
-        }
-
-        return ResultadoDeAplicacion.Aplicado;
+        return await AvanzarTurnoAsync(sobre, c, id, turno!, conFilas ? filas : null, ct);
     }
 
     private async Task RenglonesAsync(SobreDeEvento sobre, Guid corteId, JsonElement formas, bool conEsperado, CancellationToken ct)
@@ -338,6 +493,18 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
             return detiene;
         }
 
+        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Movimiento, id, out var filas))
+        {
+            var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Movimiento, id)!.Value;
+            if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("turnoId", "turno_id"), ("tipo", "tipo"), ("importe", "importe"), ("motivoId", "motivo_id")))
+            {
+                return NoCoincide(sobre);
+            }
+
+            await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.Movimiento, fila, ct);
+            return ResultadoDeAplicacion.Aplicado;
+        }
+
         _ = await sql.EjecutarAsync(
             "INSERT INTO pos_movimiento_caja (id, empresa_id, sucursal_id, turno_id, tipo, importe, motivo_id, observaciones, creado_en, creado_por, dispositivo_id) "
             + "VALUES (@id, @e, @s, @t, @tipo, @imp, @m, @obs, @en, @u, @dsp)",
@@ -359,6 +526,27 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
         if (await TurnoPropioAsync(sobre, turnoId, ct) is { } detiene)
         {
             return detiene;
+        }
+
+        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Corte, id, out var filas))
+        {
+            var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Corte, id)!.Value;
+            var renglones = CopiaDeFilasDeCaja.Lista(filas, TablasDeCajaReplicadas.CorteForma);
+            var formas = c.GetProperty("formas").EnumerateArray().ToList();
+            if (Texto(fila, "tipo") != "arqueo" || !CopiaDeFilasDeCaja.Coinciden(c, fila, ("turnoId", "turno_id"), ("declaraciones", "declaraciones"), ("estado", "estado"))
+                || renglones.Count != formas.Count || renglones.Any(r => Id(r, "corte_id") != id || r.TryGetProperty("esperado", out var e) && e.ValueKind != JsonValueKind.Null)
+                || !formas.All(f => renglones.SingleOrDefault(r => Texto(r, "forma_pago_id") == Texto(f, "formaPagoId")) is { } r && CopiaDeFilasDeCaja.Coinciden(f, r, ("declarado", "declarado"))))
+            {
+                return NoCoincide(sobre);
+            }
+
+            await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.Corte, fila, ct);
+            foreach (var renglon in renglones)
+            {
+                await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.CorteForma, renglon, ct);
+            }
+
+            return ResultadoDeAplicacion.Aplicado;
         }
 
         // Corte a ciegas: el arqueo no lleva esperado ni diferencia, tampoco en el central.
@@ -404,6 +592,21 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
                 case var otro when !otro.De(sobre):
                     return Ajena(Pago, original);
             }
+        }
+
+        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Pago, id, out var filas))
+        {
+            // El importe y el cambio son los de la fila del origen: aquí solo se comparan con el cuerpo, nunca se recalculan.
+            var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Pago, id)!.Value;
+            if (!CopiaDeFilasDeCaja.Coinciden(
+                c, fila, ("turnoId", "turno_id"), ("formaPagoId", "forma_pago_id"), ("importe", "importe"), ("cambio", "cambio"), ("documentoTipo", "pagado_tipo"), ("documentoId", "pagado_id"),
+                ("compensaAId", "compensa_a_id"), ("estado", "estado")))
+            {
+                return NoCoincide(sobre);
+            }
+
+            await CopiaDeFilasDeCaja.InsertarAsync(sql, sobre.EmpresaId, TablasDeCajaReplicadas.Pago, fila, ct);
+            return ResultadoDeAplicacion.Aplicado;
         }
 
         _ = await sql.EjecutarAsync(
