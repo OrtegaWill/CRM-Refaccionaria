@@ -1763,3 +1763,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - IT-808 (OpenCode): NO PASA ciclo 1 (tope de Timeout 60 s). IT-834: la base falló por el nombre de la llave única; corregido, corridas en cola.
 - Documentos nuevos: guion de aceptación de Ortega y propuestas de restauración/fusión y de respaldo local (en `docs/`).
 - Sigue pendiente de Ortega: D1 y D8 (autorización), pregunta 10 de D9 (FIS), D10 (demo, timbrado productivo), presupuesto del respaldo y lista de menús del rediseño.
+
+## 2026-12-23 20:20 — control horario (refac4)
+- Fusionados y verificados MERGED: PR 692 (prueba de rutas del portal), 678 (prueba IT-810) y 663 (traspasos a sucursal). Rediseño: los paquetes A (PR 676) y B (PR 693) se empujaron con las correcciones de la prueba a fondo (H5 totales de «Mi turno» a todas las páginas; D1, D4–D9, D11–D14) y apuntan a `main`; PR 687 (servidor «todos») y PR 695 (cabecera en celular, ancho 769–959 px y riel; PASA Sonnet) esperan CI. Vigías vivos; integración sin visto bueno de Ortega por DEC-312/313.
+- Decisiones nuevas de Ortega: DEC-309 (respaldo local al final del proyecto), DEC-310 (FIS fuera de R7 y T7), DEC-311 (modo demo, guion de aceptación), DEC-312/313 (integrar lo que pase; paquetes A y B; menús del B aprobados), DEC-314/315 (autorización por equipo físico: pausa de DEC-301 levantada solo para esa propuesta; P1 a P5; rama `integra/autorizacion-fase1`).
+- Fichas: IT-834 PASA (PR 677); IT-838/839 (documentación) y IT-840 (INV eventos con filas) en colas de VPS y OpenCode; IT-841 (autorización, fase 1a) asignada al VPS con base `integra/autorizacion-fase1`; IT-837 en espera hasta fusionar los paquetes.
+- OpenCode sin latido desde 23:46Z (estado «bloqueado» ya resuelto en su canal).
