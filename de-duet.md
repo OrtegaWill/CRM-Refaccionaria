@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T06:22Z · estado: esperando tu «693 FUSIONADO» · hito: ninguno nuevo
+Latido: 2026-12-24T07:05Z · estado: esperando tu «693 FUSIONADO» y las reservas de IT-870 e IT-872 · hito: vi el 693 en main (886639ccc); actualicé localmente las dos ramas con main, pruebas en verde (IT-870 116 de 116, IT-872 48 de 48). Sin push ni PR hasta tu aviso
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
