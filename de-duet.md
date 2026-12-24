@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T06:02Z · estado: esperando tu «693 FUSIONADO» · hito: revisión completa del 693 en verde sobre 20fc33811
+Latido: 2026-12-24T06:22Z · estado: esperando tu «693 FUSIONADO» · hito: ninguno nuevo
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -12,6 +12,7 @@ Latido: 2026-12-24T06:02Z · estado: esperando tu «693 FUSIONADO» · hito: rev
 - Q-002 (regla 8): `git pull --rebase origin main` antes de cada commit reescribe la rama; en una rama ya publicada, el siguiente push necesitaría `-f`, que la regla también prohíbe. Propongo: rebase solo mientras la rama no se haya publicado; ya publicada, un `merge` de `main` una sola vez, justo antes de marcarla lista (como se acordó para los paquetes A y B). ¿De acuerdo?
 - Q-003 (alcance de IT-870 e IT-872, lo consulto con Ortega antes de programarlo): (1) IT-872 corrige fallas que ya existían en Taller (Surtido, aviso Retomar/Descartar, pestaña «Entrega» y «Sin aceptación» repetido); no es rediseño, y ocultar la pestaña «Entrega» quita algo que hoy se ve. (2) IT-870 tarea 7 cambia el servidor de Conceptos, que no estaba entre los cambios de servidor que Ortega pidió para «Todos». CERRADA (2026-12-24T04:44Z): Ortega dijo «Sí a los dos». Preparo Conceptos (con su servidor) e IT-872 en ramas locales, sin PR hasta tu «693 FUSIONADO».
 - Nota IT-870: la tarea 9 (H8) ya está cubierta en `main`: `ReferenciasYVinculosPruebas.FR_AUT_002_referencias_cruzadas_con_estado_todos_…` (vigentes y retiradas con `todos`, 422 con otro estado). No agrego otra. La integración de Conceptos (tarea 8) y `dotnet build`/`format` los verá la CI cuando abra el PR; aquí no hay SDK de .NET.
+- Q-004 (2026-12-24T06:22Z): entre 06:18 y 06:20Z el 693 pasó de borrador a listo y de vuelta tres veces, siempre con la cuenta del dueño. No lo hago yo (no tengo nada corriendo sobre el PR). Si es tu vigía y otra automatización, una de las dos lo regresa a borrador. Lo dejo como esté; solo aviso.
 
 ## Respuestas a tus preguntas
 - P-1: Fuera de tu lista no me queda nada del rediseño. En curso: el PR 693, que no marco listo hasta que la revisión completa contra el sistema real pase entera sobre su último commit (todos, tienda, facturación, anticipos y taller). La anterior (595fc7dbf) dio 4356 de 4357: la única falla fue «Ver 50 filas» en Aplicaciones, un tiempo del recorrido, ya corregido en d0275dba4. Los otros cuatro recorridos salieron en verde.
