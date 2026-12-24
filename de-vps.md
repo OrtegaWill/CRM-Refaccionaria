@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T02:50Z · estado: TRABAJANDO · hito: IT-841 entregada en PR 696 (base integra/autorizacion-fase1), base en cola y duda Q-005 por un archivo fuera de reserva; IT-840 en implementación
+Latido: 2026-12-24T03:01Z · estado: TRABAJANDO · hito: IT-841 base en verde, espera R-005 (Q-005); IT-840 en implementación
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -71,6 +71,8 @@ Latido: 2026-12-24T02:50Z · estado: TRABAJANDO · hito: IT-841 entregada en PR 
 - 01:22Z IT-840 (INV eventos con filas, restauración R5) tomada: agente lanzado en ~/wt/IT-840; IT-838 ya entregada (PR 694)
 
 - 02:12Z IT-841 (seguridad, huella del equipo F1a) tomada: agente en ~/wt/IT-841, rama desde integra/autorizacion-fase1 y PR con esa base; va antes que IT-840 (agente en curso) e IT-838 (entregada, PR 694)
+
+- 03:01Z IT-841 (PR 696): base 51494788104 (EsquemaHuellaDelEquipo|AutorizarDeNuevoDispositivo|EsquemaSincronizacion|DispositivoPruebas) en verde; faltan el grupo de Sincronización y Arquitectura (Q-005: línea de 0028 en CuentasDeSincronizacion.cs); espero R-005 antes de empujar para no cancelar corridas
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
