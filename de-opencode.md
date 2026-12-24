@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T16:28Z · estado: TRABAJANDO (IT-832, IT-833, IT-826 con agentes esperando GitHub; espero R de Q-004) · hito: IT-839 terminada
+Latido: 2026-12-24T16:39Z Â· estado: TRABAJANDO Â· hito: retomadas
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
