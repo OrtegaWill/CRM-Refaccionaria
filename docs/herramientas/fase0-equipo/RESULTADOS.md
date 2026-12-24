@@ -108,12 +108,12 @@ Cómo llenar:
 
 ## PRUEBAS REALIZADAS
 ### Prueba 1 — 2026-12-24 — PASA (con hallazgo TPM)
-- Equipo: HP ZBook Fury 16 G10, Windows 11 Enterprise compilación 26300, en dominio metro.imss.gob.mx (la prueba 3 sin dominio queda pendiente en otra PC).
-- Cuenta: METRO\wilver.ortega, sin administrador. preparar.ps1 aprobado con otra cuenta administradora, código 0; huella de confianza 7ED3452B coincidente.
-- Políticas AutoSelectCertificateForUrls: Edge estado Aceptar y Chrome estado Válido, nivel obligatorio, patrones mto02427wswo05, mto02427wswo05.local, 172.30.208.1 y localhost, puerto 8443, filtro O=Plataforma-Equipos.
+- Equipo: PC1 (portátil física), Windows 11 Enterprise compilación 26300, en un dominio corporativo (dato omitido) (la prueba 3 sin dominio queda pendiente en otra PC).
+- Cuenta de dominio sin administrador. preparar.ps1 aprobado con otra cuenta administradora, código 0; huella de confianza coincidente.
+- Políticas AutoSelectCertificateForUrls: Edge estado Aceptar y Chrome estado Válido, nivel obligatorio, patrones con el nombre corto del equipo, su nombre local, la IP del adaptador y localhost, puerto 8443, filtro O=Plataforma-Equipos.
 - Certificado creado sin administrador: CN=Equipo-B24367, O=Plataforma-Equipos, primeros 8 EDECCD5C, vence 9999-12-30, protección software (Microsoft Software Key Storage Provider).
 - HALLAZGO: el intento por defecto en TPM falló: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (NTE_PROV_TYPE_NOT_DEF). El guion cayó a software.
-- Certificado preexistente en la cuenta: CN=localhost autofirmado, primeros 8 FD2251A4; no interfirió.
+- Certificado preexistente en la cuenta: CN=localhost autofirmado, huella omitida; no interfirió.
 - Edge 159.0.4402.70: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
 - Chrome 158.0.8127.109: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
 
@@ -130,11 +130,11 @@ Cómo llenar:
 - Tras borrar historial, cookies y caché desde siempre en Edge y Chrome:
   Edge nombre normal, IP normal, nombre InPrivate e IP InPrivate: CERTIFICADO RECIBIDO EDECCD5C en las 4.
   Chrome nombre normal, IP normal, nombre incógnito e IP incógnito: CERTIFICADO RECIBIDO EDECCD5C en las 4.
-- Dirección IP usada: 172.30.208.1 (adaptador virtual WSL, misma PC servidor y cliente); nombre: mto02427wswo05. Sin avisos de seguridad ni ventana de selección reportados.
+- Dirección IP usada: la del adaptador virtual WSL (omitida), misma PC servidor y cliente; nombre del equipo omitido. Sin avisos de seguridad ni ventana de selección reportados.
 - Pendiente: reiniciar la PC, rearrancar el servidor y repetir; la IP virtual puede cambiar tras el reinicio.
 
 ### Prueba extra IT-842 — 2026-12-24 — Edge interrumpe con certificado ajeno, Chrome no
-- PC en dominio, cuenta sin administrador. Certificado preexistente CN=localhost (FD2251A4) presente en todos los pasos; nunca se ofreció.
+- PC en dominio, cuenta sin administrador. Certificado preexistente CN=localhost (huella omitida) presente en todos los pasos; nunca se ofreció.
 - Paso 2, solo confianza, sin certificado de equipo y sin política: Edge SIN CERTIFICADO sin ventana; Chrome SIN CERTIFICADO sin ventana. Nota: Chrome conservó en memoria el certificado borrado hasta cerrarlo por completo; al reabrir salió SIN CERTIFICADO. Verificar procesos del navegador, no solo cerrar ventanas.
 - Certificado ajeno creado: CN=Otro-5A62EF, O=Prueba-Ajena, primeros 8 E7C72E05, software.
 - Paso 4, ajeno instalado, sin política: Edge mostró ventana "Selecciona un certificado para la autenticación" ofreciendo Otro-5A62EF (emisor fase0-equipo); al Cancelar cargó SIN CERTIFICADO. Chrome no mostró ventana y entró directo a SIN CERTIFICADO.
