@@ -212,6 +212,15 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA], 120));
     });
 
+    it('D9: la paginación ofrece Primero, Anterior, Siguiente y Último, como el resto de las listas', async () => {
+      const m = await montar();
+      m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA], 120));
+      await asentar(m.f);
+      const el = m.el;
+      for (const b of ['data-primero', 'data-anterior', 'data-siguiente', 'data-ultimo'])
+        expect(el.querySelector(`[${b}]`), b).not.toBeNull();
+    });
+
     it('la búsqueda filtra la página mostrada por nombre o acceso, sin acentos, y no pide nada', async () => {
       const { f, ctl, el } = await conLista();
       escribir(el.querySelector('ui-busqueda input'), 'PEREZ');
