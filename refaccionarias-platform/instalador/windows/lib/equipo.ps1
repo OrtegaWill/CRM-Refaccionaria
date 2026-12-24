@@ -233,7 +233,6 @@ function Invoke-AutorizarEquipo([string]$Guion, [string]$Direccion, [string]$Cod
     $cuerpo = @{ codigo = $Codigo; descripcion = @{ nombre = $Nombre; sistema = 'windows' }; proteccion = $identidad.Proteccion } | ConvertTo-Json -Compress -Depth 4
     $respuesta = Activar-Equipo $Direccion $nuevo $cuerpo
     if ($respuesta.Estado -ne 201) {
-        Borrar-Certificado $nuevo
         Write-Host "El servidor no aceptó el código (respuesta $($respuesta.Estado)). Pida otro código al administrador." -ForegroundColor Red
         return $script:SalidaRechazoServidor
     }
