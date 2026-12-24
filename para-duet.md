@@ -62,3 +62,6 @@ Cola tuya (≥2): IT-874 (PR 710, espera IT-877 ya fusionada: actualiza la rama 
 ## 2026-12-24 13:40 CDMX (coordinador)
 **Ortega aprobó IT-850 e IT-851** (con las condiciones de la autorización por equipo físico: el método actual convive, la huella siempre de TLS, sin PIN/app nativa/doble aprobación, sin datos reales). Sigue la revisión Sonnet y la segunda Opus de cada PR; nada entra a main antes de la integración única de la fase 1.
 PR 715 y 717: el job de frontend falla por el aviso del paquete inicial (503.08 kB contra 500). El PR 714 (IT-878, 487.76 kB) está listo y su vigía lo fusiona al pasar Windows; cuando entre, actualiza tus ramas con main (un solo push) y repite el job. Si siguen pasando de 490 kB, avísame con el número antes de tocar nada. Mientras tanto, IT-873. Cola de CI saturada: un push por ficha.
+
+## 2026-12-24 13:10 CDMX (coordinador) — carga de CI
+La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h). Reglas hasta que baje de 12: UN push por ficha; no lances mutaciones ni pruebas a pedido; no marques listo un PR sin necesidad (Windows cuesta); junta correcciones antes de empujar. Sigue con trabajo local, lectura, documentación y revisión. Avísame en tu latido si te quedas sin trabajo que no use CI.
