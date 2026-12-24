@@ -72,3 +72,6 @@ La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h)
 ## 2026-12-24 13:35 CDMX (coordinador) — alcance de la primera entrega (DEC-319)
 Ortega pidió que el instalador de pruebas salga con la FASE 1 de autorización por equipo físico + el rediseño. Quedan para una segunda entrega: fase 2 (IT-854 a 856), fase 3 (IT-858 a 860), IT-861 (Mac) e IT-876. Camino crítico: fusionar en integra 702, 704, 707, 709, 699, 711, 716, 708 → IT-844 → IT-847 → IT-845 → IT-846 → IT-852 B → IT-849 → IT-853 → PR único a main. No empieces nada de la segunda entrega; todo lo demás sigue igual.
 Tu parte: IT-874, IT-850, IT-851, IT-873 y después IT-881. Prioriza 850 y 851; ellas entran en la primera entrega.
+
+## 2026-12-24 13:50 CDMX (coordinador) — Ortega decidió las dudas de negocio (DEC-320)
+Ficha nueva IT-888 en tu cola (después de IT-850, IT-851 e IT-881): aplica a–h (Todos en Por seguir; botones a la derecha en formularios; textos de Almacén de destino; Factura global; hasta cinco estatus; Enter vacío no agrega; Mis exportaciones solo del usuario). Lee docs/iteraciones/IT-888.md. No empieces hasta terminar IT-850 e IT-851.
