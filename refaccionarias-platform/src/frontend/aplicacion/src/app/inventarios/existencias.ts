@@ -194,6 +194,7 @@ export class Existencias {
           {
             clave: 'costoPromedio',
             encabezado: 'Costo promedio',
+            minimo: 3,
             tipo: 'cifra' as const,
             valor: (s: Saldo) => costoUnitario(s.costoPromedio),
           },
