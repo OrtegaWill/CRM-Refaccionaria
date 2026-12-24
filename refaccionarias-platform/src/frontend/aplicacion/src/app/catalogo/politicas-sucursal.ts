@@ -161,8 +161,12 @@ export class PoliticasDeSucursal {
 
   private readonly listas = signal<readonly ListaDePrecios[]>([]);
   private readonly categorias = signal<readonly Clasificacion[]>([]);
-  protected readonly opcionesListas = computed<OpcionSelector[]>(() =>
-    this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+  protected readonly opcionesListas = computed<OpcionSelector<string | null>[]>(() =>
+    // Diseño 2026-12 (pedido de Will): «Todas las listas» quita el filtro, como al entrar.
+    [
+      { valor: null, etiqueta: 'Todas las listas' },
+      ...this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+    ],
   );
   protected readonly listaPrecioId = signal<string | null>(null);
   protected readonly datos = signal<readonly PoliticaDePrecioSucursal[]>([]);

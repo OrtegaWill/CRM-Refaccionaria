@@ -61,11 +61,18 @@ body .pagina .contenedor-tabla:not(.ajustada, :has(~ .contenedor-tabla)) > ui-ta
 }
 
 /* IT-513: tarjeta de una tabla de resultados (`<table>`): llega al borde inferior; las filas conservan su alto. */
-body .pagina .marco-tabla:not(:has(~ .marco-tabla)),
-body .pagina > app-tabla-reporte {
+body .pagina .marco-tabla:not(:has(~ .marco-tabla)) {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
+}
+
+/* Diseño 2026-12 (regla de Will): la tabla de un reporte llena el alto libre y se desplaza sola, con el encabezado fijo. */
+body .pagina > app-tabla-reporte {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: calc(var(--space-12) * 4);
 }
 
 body .marco-tabla {
@@ -77,7 +84,9 @@ body .marco-tabla {
 }
 
 body .pagina > app-tabla-reporte > .visor {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 /* IT-500: al desplazar hasta una fila o un campo con foco, no queda bajo la cabecera ni la barra de estado pegajosas. */
@@ -162,6 +171,7 @@ body .paso-cantidad ui-campo input {
 }
 
 /* Un enlace sin clase (sin estilo propio) toma el color de enlace del tema: en oscuro el azul del navegador no se lee. */
-a:not([class]) {
+a:not([class]),
+a.enlace-accion {
   color: var(--primary-text);
 }

@@ -68,6 +68,10 @@ async function montar(banderas: Partial<Banderas> = {}, permisos = PERMISOS_DE_A
 async function conLista(banderas: Partial<Banderas> = {}, datos: Usuario[] = [ANA, BETO, CARLA]) {
   const m = await montar(banderas);
   m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(datos));
+  // Diseño 2026-12: los indicadores de arriba cuentan los usuarios activos con su propia consulta (tamano=1).
+  m.ctl
+    .match((r) => r.url.startsWith(LISTA) && r.params.get('tamano') === '1')
+    .forEach((r) => r.flush(pagina([], datos.length)));
   await asentar(m.f);
   return m;
 }
@@ -206,6 +210,15 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       boton(m.el, 'Anterior')?.click();
       await asentar(m.f);
       m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA], 120));
+    });
+
+    it('D9: la paginación ofrece Primero, Anterior, Siguiente y Último, como el resto de las listas', async () => {
+      const m = await montar();
+      m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA], 120));
+      await asentar(m.f);
+      const el = m.el;
+      for (const b of ['data-primero', 'data-anterior', 'data-siguiente', 'data-ultimo'])
+        expect(el.querySelector(`[${b}]`), b).not.toBeNull();
     });
 
     it('la búsqueda filtra la página mostrada por nombre o acceso, sin acentos, y no pide nada', async () => {

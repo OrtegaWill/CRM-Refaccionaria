@@ -48,10 +48,13 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
  * - Un error nunca se pinta como lista vacía ni como cero.
  * - Las respuestas que llegan fuera de orden no pisan a la última consulta.
  */
+import { IndicadoresSeguimiento } from './indicadores-seguimiento';
+
 @Component({
   selector: 'app-crm-tareas',
   imports: [
     AjusteFilas,
+    IndicadoresSeguimiento,
     InterruptorFilas,
     Aviso,
     Boton,
@@ -82,6 +85,9 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
+        @if (!equipo) {
+          <app-indicadores-seguimiento />
+        }
         <div class="herramientas">
           <ui-segmentado
             etiqueta="Estado de las tareas"
@@ -102,6 +108,8 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
             @if (puedeEscribir()) {
               <app-selector-responsable
                 etiqueta="Responsable"
+                combo
+                todos="Todas las personas"
                 marcador="Todas las personas"
                 [valor]="responsableId()"
                 [deshabilitado]="sinResponsable()"
@@ -131,9 +139,11 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Tareas"
               [columnas]="columnas()"
               [filas]="datos()"

@@ -1,7 +1,9 @@
 import type { Route, Routes } from '@angular/router';
 import { rutasCom } from '../compras/rutas';
+import { SUBSECCIONES_CRM, rutasCrm } from '../crm/rutas';
 import { rutasFin } from '../credito/rutas';
 import { rutasInv } from '../inventarios/rutas';
+import { SUBSECCIONES_TAL } from '../taller/rutas';
 import { rutasVenPos } from '../ventas/rutas';
 import type { DatosDeSubseccion } from './rutas';
 import { rutasTerCat } from './rutas';
@@ -13,9 +15,20 @@ import { PRINCIPALES } from './seccion';
  * subsección que ya no existe (y se quedaría fuera sin aviso).
  */
 const todas = (rs: Routes): Route[] => rs.flatMap((r) => [r, ...todas(r.children ?? [])]);
-const RUTAS = todas([...rutasVenPos, ...rutasInv, ...rutasCom, ...rutasTerCat, ...rutasFin]);
+const RUTAS = todas([
+  ...rutasVenPos,
+  ...rutasInv,
+  ...rutasCom,
+  ...rutasTerCat,
+  ...rutasFin,
+  ...rutasCrm,
+]);
 
 function subseccionesDe(raiz: string): readonly DatosDeSubseccion[] {
+  // «Seguimiento» resuelve su lista al navegar (aparece «Por seguir» si hay fuentes): la completa es SUBSECCIONES_CRM.
+  if (raiz === '/seguimiento') return SUBSECCIONES_CRM;
+  // «Taller» está detrás de su bandera: su lista es SUBSECCIONES_TAL.
+  if (raiz === '/taller') return SUBSECCIONES_TAL;
   const r = RUTAS.find(
     (x) =>
       x.data?.['raiz'] === raiz ||
@@ -37,7 +50,16 @@ describe('Pestañas principales del rediseño 2026-12', () => {
 
   it('cada sección rediseñada tiene sus pestañas del prototipo (Caja muestra todas)', () => {
     expect(Object.keys(PRINCIPALES).sort()).toEqual(
-      ['/catalogo', '/compras', '/credito', '/existencias', '/ventas'].sort(),
+      [
+        '/catalogo',
+        '/clientes',
+        '/compras',
+        '/credito',
+        '/existencias',
+        '/seguimiento',
+        '/taller',
+        '/ventas',
+      ].sort(),
     );
   });
 });

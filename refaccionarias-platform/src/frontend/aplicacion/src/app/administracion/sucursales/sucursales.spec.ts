@@ -93,6 +93,12 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
     expect(el.querySelector('[data-resumen]')?.textContent).toContain('3 sucursales');
   });
 
+  it('D9: la paginación ofrece Primero, Anterior, Siguiente y Último, como el resto de las listas', async () => {
+    const { el } = await conLista();
+    for (const b of ['data-primero', 'data-anterior', 'data-siguiente', 'data-ultimo'])
+      expect(el.querySelector(`[${b}]`), b).not.toBeNull();
+  });
+
   it('sin core.sucursal.administrar no pide nada', async () => {
     const { f, ctl, el } = await montar([{ permiso: 'core.rol.administrar', limite: null }]);
     await asentar(f);

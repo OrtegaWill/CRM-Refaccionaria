@@ -34,3 +34,40 @@
 .desplazable {
   overflow-x: auto;
 }
+
+/* Diseño 2026-12 (pedido de Will): las tablas de la configuración fiscal tienen scroll propio y el encabezado fijo. */
+.desplazable:has(> .tabla-simple) {
+  max-block-size: calc(var(--space-12) * 7);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.desplazable > .tabla-simple thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--capa-1);
+  background: var(--surface-2);
+}
+
+/* Diseño 2026-12: los enlaces entre Configuración fiscal, Factura global y Cola y pendientes, como botones compactos. */
+.enlace-accion {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-1);
+  font: var(--text-label);
+  text-decoration: none;
+}
+
+.enlace-accion:hover {
+  background: var(--surface-2);
+}
+
+.enlace-accion:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

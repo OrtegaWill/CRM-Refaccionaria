@@ -46,6 +46,7 @@ import {
   pasosDe,
 } from './recepcion-datos';
 import { sinServidor, SinConexion } from './sin-conexion';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 
 /** El servidor admite hasta 200 caracteres en el título del borrador. */
 const TITULO_DE_BORRADOR_MAX = 200;
@@ -87,6 +88,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
     FotosDeIngreso,
     GarantiasActivas,
     Selector,
+    CampoFecha,
   ],
   template: `
     <section class="pagina" aria-labelledby="titulo-recepcion">
@@ -314,10 +316,9 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                     <p class="error-campo" role="alert">{{ m }}</p>
                   }
                 </div>
-                <ui-campo
+                <!-- Diseño 2026-12 (pedido de Will): calendario y escritura; la validación es la de siempre. -->
+                <app-campo-fecha
                   etiqueta="Fecha prometida"
-                  tipo="text"
-                  marcador="AAAA-MM-DD"
                   [valor]="captura().fechaPrometida"
                   (valorChange)="poner('fechaPrometida', $event)"
                   [error]="errorDe('fechaPrometida')"
@@ -512,7 +513,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
           }
         }
 
-        <div class="acciones" role="group" aria-label="Navegación del asistente">
+        <div class="acciones acciones-asistente" role="group" aria-label="Navegación del asistente">
           @if (puedeRetroceder()) {
             <button uiBoton type="button" class="grande" data-anterior (click)="anterior()">
               Anterior

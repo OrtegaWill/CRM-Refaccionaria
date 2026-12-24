@@ -53,10 +53,13 @@ const TIPO_COTIZACION = 'ven.cotizacion';
  * pierde o rehace en «Abrir cotización»; los demás documentos solo admiten seguimiento y tareas. `porVencer` y
  * `estado` los da el servidor. Sin fuentes (`fuentes: []`) no es un error: la lista queda vacía.
  */
+import { IndicadoresSeguimiento } from './indicadores-seguimiento';
+
 @Component({
   selector: 'app-crm-cotizaciones',
   imports: [
     AjusteFilas,
+    IndicadoresSeguimiento,
     InterruptorFilas,
     Aviso,
     Boton,
@@ -79,6 +82,7 @@ const TIPO_COTIZACION = 'ven.cotizacion';
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
+        <app-indicadores-seguimiento />
         <div class="herramientas">
           <ui-segmentado
             etiqueta="Vista de documentos"
@@ -97,6 +101,8 @@ const TIPO_COTIZACION = 'ven.cotizacion';
           @if (veATodos()) {
             <app-selector-responsable
               etiqueta="Responsable"
+              combo
+              todos="Todos"
               marcador="Todos"
               [valor]="responsableId()"
               (valorChange)="cambiarResponsable($event)"
@@ -111,9 +117,11 @@ const TIPO_COTIZACION = 'ven.cotizacion';
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               [etiqueta]="titulo()"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -169,6 +177,7 @@ const TIPO_COTIZACION = 'ven.cotizacion';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-registrar
             [attr.aria-label]="'Registrar seguimiento de ' + f.folio"
             (click)="registrar(f)"
@@ -181,6 +190,7 @@ const TIPO_COTIZACION = 'ven.cotizacion';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-tarea
             [attr.aria-label]="'Crear tarea de ' + f.folio"
             (click)="crearTarea(f)"
@@ -193,6 +203,7 @@ const TIPO_COTIZACION = 'ven.cotizacion';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-abrir
             [attr.aria-label]="'Abrir cotización ' + f.folio"
             (click)="abrirCotizacion(f)"

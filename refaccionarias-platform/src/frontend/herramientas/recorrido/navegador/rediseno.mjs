@@ -1,4 +1,4 @@
-// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo y Crédito, pantalla por pantalla, en
+// Guion del rediseño 2026-12 (prototipo aprobado): Caja, Ventas, Existencias, Compras, Catálogo, Crédito, Clientes, Seguimiento, Reportes, Administración y Taller, pantalla por pantalla, en
 // computadora (1280×720) y en celular (390×844). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Solo mira y usa
 // filtros (nunca guarda, cobra ni borra nada) y anota lo que ve; las comprobaciones las hace `rediseno.mjs` del orquestador.
 // Nunca `page.goto`.
@@ -8,7 +8,19 @@ import { entrar, limpio, observado, paso, sinDesbordeHorizontal } from './lib.mj
 const PENDIENTE = /llega en una entrega|pantalla pendiente|pr[oó]ximamente|en construcci[oó]n/i;
 const TODOS = /^Tod[oa]s\b/;
 
-export const SECCIONES = ['Caja', 'Ventas', 'Existencias', 'Compras', 'Catálogo', 'Crédito'];
+export const SECCIONES = [
+  'Caja',
+  'Ventas',
+  'Existencias',
+  'Compras',
+  'Catálogo',
+  'Crédito',
+  'Clientes',
+  'Seguimiento',
+  'Reportes',
+  'Administración',
+  'Taller',
+];
 
 const VISTAS = [
   ['escritorio', { width: 1280, height: 720 }],
@@ -32,9 +44,19 @@ async function pestanas(p, raiz) {
     `${TRABAJO} a[href^="${raiz}/"]`,
     (as, r) =>
       as
-        .filter((a) => !a.closest('[data-menu-mas]') && a.getBoundingClientRect().width > 0)
+        // Solo las pestañas: un enlace a una ficha (p. ej. una tarjeta del tablero del taller, «/taller/ordenes/…») no lo es.
+        .filter(
+          (a) =>
+            !a.closest('[data-menu-mas]') &&
+            a.getBoundingClientRect().width > 0 &&
+            !a
+              .getAttribute('href')
+              .slice(r.length + 1)
+              .includes('/'),
+        )
         .map((a) => ({
-          titulo: a.textContent.trim(),
+          // Una ficha de reporte lleva su nombre en negritas y debajo «Por periodo» o «Al momento».
+          titulo: (a.querySelector('strong') ?? a).textContent.trim(),
           ruta: a.getAttribute('href').slice(r.length + 1),
         })),
     raiz,
@@ -74,6 +96,12 @@ const dedup = (l) => l.filter((x, i) => l.findIndex((y) => y.ruta === x.ruta) ==
 /** Abre una subsección con clics: por su pestaña o, si no está a la vista, desde «Más opciones». */
 async function abrir(p, raiz, ruta) {
   const enlace = p.locator(`${TRABAJO} a[href="${raiz}/${ruta}"]:not([data-menu-mas] a)`);
+  // Reportes no tiene pestañas: cada reporte se abre desde la lista, a la que se vuelve con «Todos los reportes».
+  const aLaLista = p.locator(`${TRABAJO} [data-todos]`);
+  if (!(await enlace.count()) && (await aLaLista.count())) {
+    await aLaLista.first().click();
+    await cargada(p);
+  }
   const visible = (await enlace.count()) && (await enlace.first().isVisible());
   if (visible) await enlace.first().click();
   else {
@@ -230,11 +258,14 @@ async function mirar(p) {
       }
 
       // Tablas: encabezado fijo, desplazamiento propio, filas y paginación compacta.
-      const tablas = [...main.querySelectorAll('ui-tabla')]
+      const tablas = [...main.querySelectorAll('ui-tabla, app-tabla-reporte')]
         .filter((t) => visible(t) && !enDialogo(t))
         .map((t) => {
-          const enc = t.querySelector('.envoltura-encabezado, [role=row].encabezado, thead');
-          const cont = t.querySelector('.contenedor');
+          // En la tabla de reportes lo fijo son las celdas del encabezado (la fila no se mueve sola).
+          const enc = t.matches('app-tabla-reporte')
+            ? t.querySelector('thead th')
+            : t.querySelector('.envoltura-encabezado, [role=row].encabezado, thead');
+          const cont = t.querySelector('.contenedor, .visor');
           // El pie de paginación de esta tabla: el primero que sigue a la tabla dentro de la pantalla.
           const pie = [...main.querySelectorAll('app-pie-paginacion')].find(
             (x) => t.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -355,7 +386,7 @@ async function mirar(p) {
 
 const filasVisibles = (p) =>
   p.evaluate(() => {
-    const t = [...document.querySelectorAll('main ui-tabla')].find(
+    const t = [...document.querySelectorAll('main ui-tabla, main app-tabla-reporte')].find(
       (x) => x.getBoundingClientRect().height > 1,
     );
     return t ? t.querySelectorAll('[role=row]:not(.encabezado), tbody tr').length : -1;
@@ -366,6 +397,15 @@ async function asentar(p) {
   await p.waitForTimeout(250);
   await p.waitForLoadState('networkidle').catch(() => {});
   await p.waitForTimeout(250);
+}
+
+/** Pantallas que piden los datos con «Consultar» (Reportes): después de elegir se consulta, como lo haría la persona. */
+async function consultarSiHayBoton(p) {
+  const b = p.locator(`${TRABAJO} [data-consultar]`);
+  if ((await b.count()) && (await b.first().isEnabled())) {
+    await b.first().click();
+    await asentar(p);
+  }
 }
 
 /** Cada combo de filtro: sus opciones; los de estado deben poder volver a «Todos»; elegir otra y volver deja la lista igual. */
@@ -412,6 +452,7 @@ async function probarSelectores(p, consultas) {
     const antes = consultas.length;
     await opciones.nth(otra < 0 ? 1 : otra).click();
     await asentar(p);
+    await consultarSiHayBoton(p);
     r.consultoAlElegir = consultas.length > antes;
     r.conOtra = await filasVisibles(p);
     const elegir = async (texto) => {
@@ -429,6 +470,7 @@ async function probarSelectores(p, consultas) {
       const antes2 = consultas.length;
       await o.nth(exacta).click();
       await asentar(p);
+      await consultarSiHayBoton(p);
       return {
         consulto: consultas.length > antes2,
         filas: await filasVisibles(p),
@@ -581,6 +623,16 @@ async function probarBusqueda(p) {
 async function probarVer50(p, consultas) {
   const casilla = p.locator(`${TRABAJO} [data-ver-50]`).first();
   if (!(await casilla.count()) || !(await casilla.isVisible())) return null;
+  // Una lista que espera un criterio (cliente, producto) no consulta al cambiar el interruptor: no hay nada que medir, y
+  // una consulta ajena que caiga en la ventana (un aviso, un combo) no debe leerse como «no pidió 50».
+  if (
+    await p
+      .locator(`${TRABAJO} [data-falta-filtro]`)
+      .first()
+      .isVisible()
+      .catch(() => false)
+  )
+    return null;
   const antes = consultas.length;
   const estaba = await casilla.isChecked();
   if (estaba) {
@@ -589,10 +641,14 @@ async function probarVer50(p, consultas) {
   }
   await casilla.check();
   await asentar(p);
+  // La consulta de 50 puede salir un poco después de asentar (la lista aún releía tras el filtro anterior): hasta 3 s.
+  for (let i = 0; i < 12 && !consultas.slice(antes).some((u) => /[?&]tamano=50\b/.test(u)); i++)
+    await p.waitForTimeout(250);
   const nuevas = consultas.slice(antes);
   return {
     pide50: nuevas.some((u) => /[?&]tamano=50\b/.test(u)),
     consultas: nuevas.length,
+    urls: nuevas.slice(0, 4).map((u) => u.replace(/^.*\/api\/v1/, '')),
     filas: await filasVisibles(p),
   };
 }
@@ -610,10 +666,25 @@ export async function recorrer({ navegador, siembra }) {
     // `secciones` en la siembra recorre solo esas (para iterar rápido); sin ella, todas.
     for (const seccion of siembra.secciones ?? SECCIONES) {
       await paso(`rediseño ${vista}: ${seccion}`, async () => {
-        await p.getByRole('link', { name: seccion, exact: true }).first().click();
+        // «Seguimiento» lleva el número de pendientes junto al nombre: se busca por el inicio del nombre.
+        await p
+          .getByRole('link', { name: new RegExp(`^${seccion}(,|\\s|$)`) })
+          .first()
+          .click();
         await cargada(p);
         const raiz = new URL(p.url()).pathname.split('/').slice(0, 2).join('/');
         const tabs = await pestanas(p, raiz);
+        // Una sección detrás de una bandera apagada (Taller) es la pantalla pendiente, sin pestañas: se anota y se sigue.
+        if (tabs.visibles.length === 0 && tabs.mas.length === 0) {
+          const texto = await p
+            .locator(TRABAJO)
+            .innerText()
+            .catch(() => '');
+          if (PENDIENTE.test(texto)) {
+            res[vista][seccion] = { raiz, ausente: true };
+            return;
+          }
+        }
         const s = (res[vista][seccion] = { raiz, ...tabs, pantallas: {} });
         for (const sub of [...tabs.visibles, ...tabs.mas]) {
           const donde = `${vista} ${seccion} > ${sub.titulo}`;
