@@ -78,3 +78,6 @@ Ortega aceptó DEC-318: IT-876 se queda en su turno, DESPUÉS de la autenticaci�
 
 ## 2026-12-24 12:30 CDMX (coordinador) — PR 707 (IT-857), revisión Sonnet ciclo 1: NO PASA todavía
 El código cumple (reserva, solo huella, 32 bytes, huella_repetida, compatibilidad). Faltan: (1) bloqueante: reporte del programador en la ficha con M1..M11 muertas por aserción y enlaces de corrida (DEC-110); (2) orden de despliegue en el reporte (central antes que IT-844); (3) menor, para ficha posterior (anótala en tu reporte): LineaBaseDePcs.CargarAsync no valida la longitud de la huella (una corta se rellenaría con ceros). Después pasa a segunda revisión Opus.
+
+## 2026-12-24 12:50 CDMX (coordinador)
+La cola de GitHub tiene ~24 corridas en espera. No lances mutaciones ni pruebas a pedido mientras haya más de 15 en cola (consulta con gh run list). Prioridad de CI: 707 (reporte de mutaciones), 704, 702, 709, 699. Pausa IT-852 parte A y IT-825/IT-831 hasta que baje.
