@@ -29,6 +29,8 @@ import {
 } from './turno-dialogos';
 import { PERMISOS_VEN } from './permisos';
 
+/** Tope de páginas (200 movimientos cada una) que se leen de un turno. */
+const MAXIMO_DE_PAGINAS = 50;
 const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: 'Retiro' } as const;
 
 /**
@@ -345,6 +347,23 @@ export class TurnoActual {
     void this.router.navigateByUrl('/');
   }
 
+  /**
+   * Todas las páginas de movimientos del turno: los totales de Entradas y Salidas (dinero) no pueden ser parciales cuando el
+   * turno pasa de una página. Un fallo en cualquier página es un error de lectura, no una lista corta.
+   */
+  private async leerMovimientos(
+    turnoId: string,
+  ): Promise<{ ok: true; valor: MovimientoDeCaja[] } | { ok: false; error: ErrorDeApi }> {
+    const todos: MovimientoDeCaja[] = [];
+    for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS; pagina++) {
+      const r = await this.api.listarMovimientos(turnoId, pagina);
+      if (!r.ok) return r;
+      todos.push(...r.valor.datos);
+      if (r.valor.datos.length === 0 || todos.length >= r.valor.total) break;
+    }
+    return { ok: true, valor: todos };
+  }
+
   protected async cargar(): Promise<void> {
     this.cargando.set(true);
     this.errorDeLectura.set(null);
@@ -356,8 +375,8 @@ export class TurnoActual {
     }
     this.turno.set(r.valor);
     if (r.valor) {
-      const m = await this.api.listarMovimientos(r.valor.id);
-      this.movimientos.set(m.ok ? m.valor.datos : []);
+      const m = await this.leerMovimientos(r.valor.id);
+      this.movimientos.set(m.ok ? m.valor : []);
       this.errorDeMovimientos.set(m.ok ? null : m.error);
     } else {
       this.movimientos.set([]);
