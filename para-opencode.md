@@ -54,3 +54,7 @@ Cola tuya (≥2): IT-832 → IT-833 → IT-826 (PR 690, espera tu Q-001: te ampl
 
 ## 2026-12-24 13:10 CDMX (coordinador) — carga de CI
 La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h). Reglas hasta que baje de 12: UN push por ficha; no lances mutaciones ni pruebas a pedido; no marques listo un PR sin necesidad (Windows cuesta); junta correcciones antes de empujar. Sigue con trabajo local, lectura, documentación y revisión. Avísame en tu latido si te quedas sin trabajo que no use CI.
+
+## 2026-12-24 13:35 CDMX (coordinador) — alcance de la primera entrega (DEC-319)
+Ortega pidió que el instalador de pruebas salga con la FASE 1 de autorización por equipo físico + el rediseño. Quedan para una segunda entrega: fase 2 (IT-854 a 856), fase 3 (IT-858 a 860), IT-861 (Mac) e IT-876. Camino crítico: fusionar en integra 702, 704, 707, 709, 699, 711, 716, 708 → IT-844 → IT-847 → IT-845 → IT-846 → IT-852 B → IT-849 → IT-853 → PR único a main. No empieces nada de la segunda entrega; todo lo demás sigue igual.
+Tu parte: IT-849 (PR 711) terminar y entregar; IT-832, IT-833, IT-826 siguen pero con prioridad menor; IT-880 al fusionar 711, 699 y 704.
