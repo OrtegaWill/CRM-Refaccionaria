@@ -31,6 +31,8 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<ReactivarDispositivo>();
         servicios.AddScoped<RevocarDispositivo>();
         servicios.AddScoped<ActivarDispositivo>();
+        servicios.AddScoped<ActivarEquipo>();
+        servicios.AddScoped<ConsultarEquipo>();
         servicios.AddScoped<EmitirDesafio>();
         servicios.AddScoped<GenerarCodigoDeLaPrimeraPc>();
 
