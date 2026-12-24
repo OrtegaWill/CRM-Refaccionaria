@@ -631,6 +631,9 @@ async function probarVer50(p, consultas) {
   }
   await casilla.check();
   await asentar(p);
+  // La consulta de 50 puede salir un poco después de asentar (la lista aún releía tras el filtro anterior): hasta 3 s.
+  for (let i = 0; i < 12 && !consultas.slice(antes).some((u) => /[?&]tamano=50\b/.test(u)); i++)
+    await p.waitForTimeout(250);
   const nuevas = consultas.slice(antes);
   return {
     pide50: nuevas.some((u) => /[?&]tamano=50\b/.test(u)),
