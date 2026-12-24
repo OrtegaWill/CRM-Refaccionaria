@@ -113,7 +113,7 @@ param([string]$Sujeto, [string]$Amistoso)
 $ErrorActionPreference = 'Stop'
 function Nuevo([string]$Proveedor) {
     New-SelfSignedCertificate -Type Custom -Subject $Sujeto -FriendlyName $Amistoso -CertStoreLocation 'Cert:\CurrentUser\My' `
-        -Provider $Proveedor -KeyAlgorithm ECDSA_nistP256 -CurveExport CurveName -KeyUsage DigitalSignature -KeyExportPolicy NonExportable `
+        -Provider $Proveedor -KeyAlgorithm ECDSA_nistP256 -CurveExport CurveName -KeyUsage DigitalSignature -KeyExportPolicy ExportableEncrypted `
         -NotAfter ([datetime]'9999-12-30') -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.2')
 }
 $cert = $null; $uso = ''
