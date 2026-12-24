@@ -145,7 +145,7 @@ public sealed class AutorizarDeNuevoDesdeElPortalPruebas(MySqlDesechable mysql) 
     public async Task IT852A_1_BR_CORE_003_una_alta_sobre_una_pc_activa_guarda_otro_codigo_sin_cambiar_estado_ni_id_ni_nombre_y_anula_el_anterior()
     {
         await using var m = await MontarAsync();
-        var (pc, original, codigo) = await ActivaAsync(m, "caja-852");
+        var (pc, original, _) = await ActivaAsync(m, "caja-852");
         var nuevo = Hex("resumen-852-activa");
         var orden = await OrdenAsync(m, 852001, original, pc, "nombre-del-cuerpo-852", nuevo);
 
@@ -154,9 +154,12 @@ public sealed class AutorizarDeNuevoDesdeElPortalPruebas(MySqlDesechable mysql) 
         Assert.Equal(1, await m.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_dispositivo"));
         Assert.Equal("caja-852", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT nombre FROM syn_dispositivo WHERE id = {Bin(pc)}"));
         Assert.Equal(1, await CodigosAsync(m, nuevo));
-        // El anterior (el de la orden original, ya usado o no) deja de ser vigente: su vencimiento quedó antes que el de la orden nueva.
+        // Un segundo código sin usar anula el primero (el ya usado no cuenta): su vencimiento queda antes que el del segundo.
+        var segundo = Hex("resumen-852-activa-segundo");
+        var otra = await OrdenAsync(m, 852006, original, pc, "caja-852", segundo);
+        Assert.Equal("ejecutada", (await RecibidaAsync(m, otra)).Estado);
         Assert.Equal(1, await m.E.EnSucursalAsync(
-            $"SELECT COUNT(*) FROM syn_codigo_activacion a JOIN syn_codigo_activacion b ON b.resumen = UNHEX('{nuevo}') WHERE a.resumen = UNHEX('{Hex(codigo)}') AND a.vence_en < b.vence_en"));
+            $"SELECT COUNT(*) FROM syn_codigo_activacion a JOIN syn_codigo_activacion b ON b.resumen = UNHEX('{segundo}') WHERE a.resumen = UNHEX('{nuevo}') AND a.vence_en < b.vence_en"));
     }
 
     [Fact(Timeout = 300_000)]
@@ -200,8 +203,9 @@ public sealed class AutorizarDeNuevoDesdeElPortalPruebas(MySqlDesechable mysql) 
         await using var m = await MontarAsync();
         var (pc, original, _) = await ActivaAsync(m, "caja-852");
         await m.E.Sucursal.EjecutarAsync($"UPDATE syn_dispositivo SET estado = 'revocada' WHERE id = {Bin(pc)}");
-        var otra = await AltaAsync(m, "caja-852", Guid.NewGuid().ToString());
-        Assert.Equal(HttpStatusCode.Accepted, otra.Estado);
+        // Otra PC toma el nombre (la sucursal lo permite porque la revocada no cuenta): llega por orden, como en IT-762.
+        var ocupa = Guid.Parse("00000000-0000-7000-8000-000000852101");
+        _ = await InsertarAltaAsync(m, Guid.Parse("00000000-0000-7000-8000-000000852007"), original, ocupa, "caja-852", Hex("resumen-852-ocupa"));
         await SincronizarAsync(m);
         Assert.Equal(2, await m.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_dispositivo"));
 
