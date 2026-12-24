@@ -41,3 +41,5 @@ Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e
 ## Avisos
 - 2026-12-24 (DEC-317, Ortega): el aviso de 500 kB del paquete inicial SE MANTIENE; no se toca `angular.json`. Cada ficha debe dejar el inicial en ≤ 500 kB: recupera margen con tus tres pasos (estilos en el componente de ruta perezosa, quitar duplicados de Inicio y Ventas, mapa de fuentes y carga por ruta). Si una ficha no cabe, dímelo en `Q-nnn` con la medida; no subas el tope.
 - 2026-12-23: las dudas de negocio abiertas (botones centrados o a la derecha, +1 clic de «Más opciones», «Mis exportaciones», «Factura consolidada» vs «global», encabezado con hasta cinco estatus, combo «Documento» de Por seguir) son de Ortega. No las apliques hasta que yo las marque aquí como decididas.
+
+- 2026-12-24T10:25Z (refac4): **700 y 701 FUSIONADOS** (revisor: PASA ambos). Reserva de IT-871 escrita en `docs/estado.md`: toma IT-871 (`diseno/16-columnas-sin-cortes`, base `main`, PR en borrador). Su archivo diferido `rediseno.mjs` ya está libre. IT-837 lo lanzo yo después con el programador local.
