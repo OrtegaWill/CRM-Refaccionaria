@@ -289,15 +289,15 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
         var s = await OperarAsync();
         using var e = s.E;
         var sobres = await BandejaAsync(e);
-        var otro = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario WHERE nombre_acceso = 'autoriza'");
         var primero = sobres.First(x => x.Tipo == "inv.movimiento.registrado");
         var idDelMovimiento = (string)JsonNode.Parse(primero.Datos)!["movimientoId"]!;
-        var hasta = sobres.TakeWhile(x => x.Id != primero.Id).Append(Con(primero, c => c["filas"]!["libro"]![0]!["creado_por"] = otro)).ToList();
+        var hasta = sobres.TakeWhile(x => x.Id != primero.Id).Append(primero).ToList();
+        var delUsuario = (string)JsonNode.Parse(primero.Datos)!["filas"]!["libro"]![0]!["creado_por"]!;
         await VaciarAsync(e);
 
         // Se mira el estado justo tras el evento principal: los siguientes no lo reescriben, pero un cambio posterior podría ocultar un error.
         await AplicarTodoAsync(e, hasta);
-        Assert.Equal(otro, await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(creado_por) FROM inv_movimiento WHERE id = UUID_TO_BIN('{idDelMovimiento}')"));
+        Assert.Equal(delUsuario, await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(creado_por) FROM inv_movimiento WHERE id = UUID_TO_BIN('{idDelMovimiento}')"));
         Assert.NotEqual(0L, await e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM inv_movimiento WHERE id = UUID_TO_BIN('{idDelMovimiento}') AND dispositivo_id IS NOT NULL"));
         var existencia = await e.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(existencia), 0) FROM inv_saldo");
         Assert.Equal(await e.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(sentido * cantidad), 0) FROM inv_movimiento"), existencia);
@@ -383,51 +383,77 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
         Assert.Equal("Cambio dentro de la transacción", (string)JsonNode.Parse(Assert.Single(publicado))!["filas"]!["inv_ajuste"]![0]!["observaciones"]!);
     }
 
-    [Fact(Timeout = 270_000)]
-    public async Task IT_840_SYN_002_12_el_evento_que_excede_el_tope_da_error_claro_y_no_se_trunca()
+    private static async Task<List<string>> PublicarConTopesAsync(EscenarioDeSesion e, SobreDeEvento ajuste, int? bytes, int? filas)
     {
-        var s = await OperarAsync();
-        using var e = s.E;
-        var ajuste = (await BandejaAsync(e)).First(x => x.Tipo == "inv.ajuste.solicitado");
         var cuerpo = JsonNode.Parse(ajuste.Datos)!;
         cuerpo.AsObject().Remove("filas");
         var evento = new EventoNuevo(ajuste.EmpresaId, ajuste.SucursalId, ajuste.Tipo, 1, cuerpo.ToJsonString(), DateTimeOffset.UtcNow);
         var publicado = new List<string>();
-        Exception? porBytes = null;
-        Exception? porFilas = null;
         _ = await e.EnOperacionAsync(servicios => servicios.GetRequiredService<IConexionOperacion>().EjecutarAsync(
             async ct =>
             {
                 var sql = servicios.GetRequiredService<ComandosSql>();
-                try
-                {
-                    _ = await new EventosConFilasDeInventarios(new Captura(publicado), sql, maximoDeBytes: 300).PublicarAsync(evento, ct);
-                }
-                catch (InvalidOperationException ex)
-                {
-                    porBytes = ex;
-                }
-
-                try
-                {
-                    _ = await new EventosConFilasDeInventarios(new Captura(publicado), sql, maximoDeFilas: 1).PublicarAsync(evento, ct);
-                }
-                catch (InvalidOperationException ex)
-                {
-                    porFilas = ex;
-                }
-
-                _ = await new EventosConFilasDeInventarios(new Captura(publicado), sql).PublicarAsync(evento, ct);
+                _ = await new EventosConFilasDeInventarios(
+                    new Captura(publicado), sql, bytes ?? TablasDeInventariosConFilas.MaximoDeBytes, filas ?? TablasDeInventariosConFilas.MaximoDeFilas, servicios.GetRequiredService<IBitacora>())
+                    .PublicarAsync(evento, ct);
                 return Resultado.Correcto();
             },
             CancellationToken.None));
+        return publicado;
+    }
 
-        Assert.NotNull(porBytes);
-        Assert.NotNull(porFilas);
-        Assert.Contains("inv.evento.filas_excede_el_tope", porBytes.Message, StringComparison.Ordinal);
-        Assert.Contains("inv.evento.filas_excede_el_tope", porFilas.Message, StringComparison.Ordinal);
-        var unico = Assert.Single(publicado);
-        Assert.True(System.Text.Encoding.UTF8.GetByteCount(JsonNode.Parse(unico)!["filas"]!.ToJsonString()) <= 1024 * 1024);
+    [Fact(Timeout = 270_000)]
+    public async Task IT_840_DEC_318_el_evento_que_excede_el_tope_de_filas_viaja_sin_filas_con_marca_y_sin_error()
+    {
+        var s = await OperarAsync();
+        using var e = s.E;
+        var ajuste = (await BandejaAsync(e)).First(x => x.Tipo == "inv.ajuste.solicitado");
+
+        var normal = Assert.Single(await PublicarConTopesAsync(e, ajuste, null, null));
+        var cuantas = JsonNode.Parse(normal)!["filas"]!.AsObject().Sum(p => p.Value!.AsArray().Count);
+        Assert.True(cuantas >= 2);
+        Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'inv_evento' AND accion = 'filas_omitidas'"));
+
+        // Justo en el tope de filas sigue llevando filas; una más y viaja sin ellas.
+        Assert.NotNull(JsonNode.Parse(Assert.Single(await PublicarConTopesAsync(e, ajuste, null, cuantas)))!["filas"]);
+        Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'inv_evento' AND accion = 'filas_omitidas'"));
+        var sin = JsonNode.Parse(Assert.Single(await PublicarConTopesAsync(e, ajuste, null, cuantas - 1)))!;
+        Assert.Null(sin["filas"]);
+        Assert.Equal(JsonNode.Parse(normal)!["ajusteId"]!.ToString(), sin["ajusteId"]!.ToString());
+        Assert.Equal(1L, await e.ContarAsync("core_bitacora", "entidad = 'inv_evento' AND accion = 'filas_omitidas'"));
+    }
+
+    [Fact(Timeout = 270_000)]
+    public async Task IT_840_DEC_318_el_tope_de_bytes_mide_el_evento_entero_y_no_solo_las_filas()
+    {
+        var s = await OperarAsync();
+        using var e = s.E;
+        var ajuste = (await BandejaAsync(e)).First(x => x.Tipo == "inv.ajuste.solicitado");
+        var normal = Assert.Single(await PublicarConTopesAsync(e, ajuste, null, null));
+        var entero = System.Text.Encoding.UTF8.GetByteCount(normal);
+        var soloFilas = System.Text.Encoding.UTF8.GetByteCount(JsonNode.Parse(normal)!["filas"]!.ToJsonString());
+        Assert.True(entero > soloFilas + 50);
+
+        // Con el tope igual al evento entero lleva filas; un byte menos, y aunque las filas solas caben, viaja sin ellas.
+        Assert.NotNull(JsonNode.Parse(Assert.Single(await PublicarConTopesAsync(e, ajuste, entero, null)))!["filas"]);
+        Assert.Null(JsonNode.Parse(Assert.Single(await PublicarConTopesAsync(e, ajuste, entero - 1, null)))!["filas"]);
+        Assert.Null(JsonNode.Parse(Assert.Single(await PublicarConTopesAsync(e, ajuste, soloFilas + 1, null)))!["filas"]);
+        Assert.Equal(2L, await e.ContarAsync("core_bitacora", "entidad = 'inv_evento' AND accion = 'filas_omitidas'"));
+    }
+
+    [Fact(Timeout = 270_000)]
+    public async Task IT_840_BR_INV_002_la_fila_con_otro_usuario_o_terminal_que_el_sobre_no_se_usa()
+    {
+        var s = await OperarAsync();
+        using var e = s.E;
+        var sobres = await BandejaAsync(e);
+        var primero = sobres.First(x => x.Tipo == "inv.movimiento.registrado");
+        var otro = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario WHERE nombre_acceso = 'autoriza'");
+        var idDelMovimiento = (string)JsonNode.Parse(primero.Datos)!["movimientoId"]!;
+        var hasta = sobres.TakeWhile(x => x.Id != primero.Id).Append(Con(primero, c => c["filas"]!["libro"]![0]!["creado_por"] = otro)).ToList();
+        await VaciarAsync(e);
+        await AplicarTodoAsync(e, hasta);
+        Assert.NotEqual(otro, await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(creado_por) FROM inv_movimiento WHERE id = UUID_TO_BIN('{idDelMovimiento}')"));
     }
 
     // ---- las dos sucursales: cada lado de un traspaso en la suya (arnés de IT-461) ----

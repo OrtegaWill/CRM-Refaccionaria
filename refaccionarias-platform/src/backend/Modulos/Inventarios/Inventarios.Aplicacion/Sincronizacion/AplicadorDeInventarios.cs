@@ -284,7 +284,8 @@ public sealed class AplicadorDeEventosDeInventarios(
         };
 
         // IT-840: la fila de la sucursal, tal cual (quién y desde qué terminal, y la hora), sin recalcular nada. La existencia sigue sumándose una sola vez, solo si el movimiento se insertó.
-        if (filas is { } deLaSucursal && CoherenciaDeInventariosConFilas.Lista(deLaSucursal, TablasReplicadas.Libro) is [var filaDelMovimiento])
+        if (filas is { } deLaSucursal && CoherenciaDeInventariosConFilas.Lista(deLaSucursal, TablasReplicadas.Libro) is [var filaDelMovimiento]
+            && CoherenciaDeInventariosConFilas.DelSobre(filaDelMovimiento, sobre))
         {
             valores = TablasDeInventariosConFilas.Valores(TablasReplicadas.Movimiento, filaDelMovimiento, sobre);
             creadoEn = (DateTimeOffset)valores["creado_en"]!;

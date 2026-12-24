@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
@@ -17,7 +18,7 @@ namespace Plataforma.Inventarios.Aplicacion.Sincronizacion;
 /// </summary>
 public static class TablasDeInventariosConFilas
 {
-    /// <summary>Tope de bytes UTF-8 de <c>filas</c> de un evento: el de un lote completo (IT-680; SPEC-SYN-002 §12). Por encima, error: nunca se trunca.</summary>
+    /// <summary>Tope de bytes UTF-8 de <c>filas</c> de un evento: el de un lote completo (IT-680; SPEC-SYN-002 §12). Por encima, el evento viaja sin filas (DEC-318, provisional hasta IT-876).</summary>
     public const int MaximoDeBytes = 1024 * 1024;
 
     /// <summary>Tope de filas de <c>filas</c> de un evento (IT-680).</summary>
@@ -90,10 +91,10 @@ public static class TablasDeInventariosConFilas
 
     /// <summary>
     /// Lee las filas que tocó el hecho, ya escritas en la transacción, SOLO de la empresa y de la sucursal que publica: por tabla y en orden de identificador. No sube la versión del
-    /// evento. Si pasa del tope, lanza.
+    /// evento. Devuelve también cuántas filas leyó; el tope lo aplica quien publica, sobre el evento entero (DEC-318).
     /// </summary>
-    public static async Task<JsonObject> LeerAsync(
-        ComandosSql sql, Guid empresaId, Guid sucursalId, string tipo, JsonElement c, CancellationToken ct, int maximoDeBytes = MaximoDeBytes, int maximoDeFilas = MaximoDeFilas)
+    public static async Task<(JsonObject Filas, int Cuantas)> LeerAsync(
+        ComandosSql sql, Guid empresaId, Guid sucursalId, string tipo, JsonElement c, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sql);
         var resultado = new JsonObject();
@@ -204,13 +205,14 @@ public static class TablasDeInventariosConFilas
                 break;
         }
 
-        if (cuantas > maximoDeFilas || Encoding.UTF8.GetByteCount(resultado.ToJsonString(RespuestasApi.OpcionesJson)) > maximoDeBytes)
-        {
-            throw new InvalidOperationException($"{CodigoDelTope}: {tipo} lleva más de {maximoDeFilas} filas o {maximoDeBytes} bytes; no se trunca.");
-        }
-
-        return resultado;
+        return (resultado, cuantas);
     }
+
+    private static readonly string[] PropiedadesDeDocumento = ["conteoId", "ajusteId", "traspasoId", "recepcionId", "solicitudId", "movimientoId", "reservaId"];
+
+    /// <summary>El documento al que se refiere el evento, para la marca de bitácora (vacío si el evento no trae ninguno).</summary>
+    internal static Guid DocumentoDe(JsonElement c) =>
+        PropiedadesDeDocumento.Select(n => Uno(c, n)).FirstOrDefault(g => g is not null) ?? Guid.Empty;
 
     /// <summary>Las columnas que viajan: todas menos la empresa y la sucursal, que son las del sobre.</summary>
     internal static IEnumerable<Columna> Propias(Tabla tabla) => tabla.Columnas.Where(c => c.Nombre is not ("empresa_id" or "sucursal_id"));
@@ -276,8 +278,9 @@ public static class TablasDeInventariosConFilas
 /// (tabla → filas completas de la sucursal que publica, tal como quedaron en la transacción del hecho), sin subir la versión. Lo registra <c>InventariosModulo</c> solo para el
 /// <c>RegistroDeCambios</c>. Si <c>filas</c> pasa del tope, lanza: el hecho no se confirma con un evento truncado.
 /// </summary>
-public sealed class EventosConFilasDeInventarios(
-    IEventos eventos, ComandosSql sql, int maximoDeBytes = TablasDeInventariosConFilas.MaximoDeBytes, int maximoDeFilas = TablasDeInventariosConFilas.MaximoDeFilas) : IEventos
+public sealed partial class EventosConFilasDeInventarios(
+    IEventos eventos, ComandosSql sql, int maximoDeBytes = TablasDeInventariosConFilas.MaximoDeBytes, int maximoDeFilas = TablasDeInventariosConFilas.MaximoDeFilas,
+    IBitacora? bitacora = null, ILogger? registro = null) : IEventos
 {
     public async Task<long> PublicarAsync(EventoNuevo evento, CancellationToken cancelacion)
     {
@@ -288,10 +291,39 @@ public sealed class EventosConFilasDeInventarios(
         }
 
         var cuerpo = JsonNode.Parse(evento.Cuerpo)!.AsObject();
-        cuerpo["filas"] = await TablasDeInventariosConFilas.LeerAsync(
-            sql, evento.EmpresaId, evento.SucursalId, evento.Tipo, JsonElement.Parse(evento.Cuerpo), cancelacion, maximoDeBytes, maximoDeFilas);
-        return await eventos.PublicarAsync(evento with { Cuerpo = cuerpo.ToJsonString(RespuestasApi.OpcionesJson) }, cancelacion);
+        var documento = TablasDeInventariosConFilas.DocumentoDe(JsonElement.Parse(evento.Cuerpo));
+        var (filas, cuantas) = await TablasDeInventariosConFilas.LeerAsync(sql, evento.EmpresaId, evento.SucursalId, evento.Tipo, JsonElement.Parse(evento.Cuerpo), cancelacion);
+        cuerpo["filas"] = filas;
+        var texto = cuerpo.ToJsonString(RespuestasApi.OpcionesJson);
+
+        // DEC-318 (provisional, Q-006): el tope mide el evento ENTERO (cuerpo más filas). Si lo pasa, el evento viaja sin filas, por la ruta anterior del aplicador, con marca en bitácora y log;
+        // el hecho no se rompe. La restauración completa de conteos y ajustes grandes es la división en lotes de IT-876 (docs/iteraciones/IT-876.md, opción (a)).
+        var bytes = Encoding.UTF8.GetByteCount(texto);
+        if (cuantas > maximoDeFilas || bytes > maximoDeBytes)
+        {
+            if (bitacora is not null)
+            {
+                await bitacora.RegistrarAsync(
+                    new EntradaDeBitacora(
+                        "inv_evento", documento, "filas_omitidas", null,
+                        new Dictionary<string, object?> { ["tipo"] = evento.Tipo, ["codigo"] = TablasDeInventariosConFilas.CodigoDelTope, ["filas"] = cuantas, ["bytes"] = bytes, ["topeDeFilas"] = maximoDeFilas, ["topeDeBytes"] = maximoDeBytes }),
+                    cancelacion);
+            }
+
+            if (registro is not null)
+            {
+                LogFilasOmitidas(registro, evento.Tipo, cuantas, bytes);
+            }
+
+            _ = cuerpo.Remove("filas");
+            return await eventos.PublicarAsync(evento with { Cuerpo = cuerpo.ToJsonString(RespuestasApi.OpcionesJson) }, cancelacion);
+        }
+
+        return await eventos.PublicarAsync(evento with { Cuerpo = texto }, cancelacion);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "inv.evento.filas_excede_el_tope: el evento {Tipo} ({Filas} filas, {Bytes} bytes) viaja sin filas, por la ruta anterior; ver IT-876.")]
+    private static partial void LogFilasOmitidas(ILogger registro, string tipo, int filas, int bytes);
 }
 
 /// <summary>
@@ -300,6 +332,14 @@ public sealed class EventosConFilasDeInventarios(
 /// </summary>
 internal static class CoherenciaDeInventariosConFilas
 {
+    /// <summary>Quién y desde qué terminal: si el sobre los trae, la fila del movimiento debe decir lo mismo; si no coincide, no se usa (cuerpo y sobre mandan). Si el sobre no los trae, los pone la fila.</summary>
+    public static bool DelSobre(JsonElement fila, SobreDeEvento sobre)
+    {
+        static string? Texto(JsonElement f, string n) => f.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        static bool Igual(string? enLaFila, Guid? enElSobre) => enElSobre is null || string.Equals(enLaFila, enElSobre.ToString(), StringComparison.OrdinalIgnoreCase);
+        return Igual(Texto(fila, "creado_por"), sobre.UsuarioId) && Igual(Texto(fila, "dispositivo_id"), sobre.DispositivoId);
+    }
+
     /// <summary>Las filas del evento si coinciden con el cuerpo y solo traen tablas permitidas; si no, nulo.</summary>
     public static JsonElement? Coherentes(string tipo, JsonElement c)
     {
