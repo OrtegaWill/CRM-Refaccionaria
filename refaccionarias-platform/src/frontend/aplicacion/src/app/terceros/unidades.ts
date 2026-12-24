@@ -308,7 +308,13 @@ export class Unidades {
       valor: (u) =>
         u.lecturaUso === null ? '' : `${u.lecturaUso} ${u.medidaUso === 'horas' ? 'h' : 'km'}`,
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 5, plantilla: this.celdaAcciones() },
+    {
+      clave: 'acciones',
+      encabezado: 'Acciones',
+      peso: 5,
+      minimo: 7,
+      plantilla: this.celdaAcciones(),
+    },
   ]);
   protected readonly claveFila = (u: Unidad) => u.id;
   private consulta = 0;

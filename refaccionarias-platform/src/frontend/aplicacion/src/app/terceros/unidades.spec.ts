@@ -59,6 +59,14 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     expect(el.textContent).toContain('1500 km');
   });
 
+  it('D1: la columna «Acciones» (Editar, Propietarios, Más acciones) reserva 7 × --space-12 y no se corta en celular', async () => {
+    const { el } = await montar();
+    const estilo =
+      (el.querySelector('ui-tabla [style*="--plantilla"]') as HTMLElement).getAttribute('style') ??
+      '';
+    expect(estilo).toContain('minmax(calc(var(--space-12) * 7), 5fr)');
+  });
+
   it('sin ter.unidad.administrar no se consulta nada', async () => {
     const ctl = configurar();
     await conSesion(ctl, permisos('ter.tercero.consultar'));
