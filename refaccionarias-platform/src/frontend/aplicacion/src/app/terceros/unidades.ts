@@ -50,7 +50,7 @@ import { PropietariosDeUnidad } from './propietarios';
 import { SECCIONES_DE_UNIDAD } from './secciones-de-unidad';
 import type { SeccionDeUnidad } from './secciones-de-unidad';
 
-type Filtro = 'activa' | 'baja';
+type Filtro = 'activa' | 'baja' | 'todos';
 
 /**
  * Unidades de los clientes (IT-024; SPEC-TER-001 §5.1): lista con búsqueda y filtro por estado, alta, edición,
@@ -287,6 +287,7 @@ export class Unidades {
   protected readonly opcionesEstado = [
     { valor: 'activa' as Filtro, etiqueta: 'Activas' },
     { valor: 'baja' as Filtro, etiqueta: 'De baja' },
+    { valor: 'todos' as Filtro, etiqueta: 'Todas' },
   ];
   private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Unidad }>>('celdaAcciones');
   private readonly menuAcciones =
@@ -361,7 +362,7 @@ export class Unidades {
       pagina: this.pagina(),
       tamano: this.filas.tamano(),
       q: this.texto().trim() || undefined,
-      estado: this.estado() as EstadoDeUnidad,
+      estado: this.estado(),
     });
     if (mia !== this.consulta) return;
     this.cargando.set(false);

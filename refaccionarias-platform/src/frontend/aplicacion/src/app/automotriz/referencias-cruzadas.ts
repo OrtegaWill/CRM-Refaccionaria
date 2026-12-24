@@ -19,7 +19,7 @@ import { PERMISOS_AUT } from './permisos';
 import { ReferenciaFormulario } from './referencia-formulario';
 
 type FiltroTipo = 'todas' | 'equivalente' | 'sustitucion';
-type FiltroEstado = 'vigente' | 'retirada';
+type FiltroEstado = 'vigente' | 'retirada' | 'todos';
 
 /**
  * Referencias cruzadas (SPEC-AUT-001 §5.1, FR-AUT-005; BR-AUT-004), con `aut.compatibilidad.revisar`. El número que se
@@ -151,6 +151,7 @@ export class ReferenciasCruzadas {
   protected readonly opcionesEstado = [
     { valor: 'vigente' as FiltroEstado, etiqueta: 'Vigentes' },
     { valor: 'retirada' as FiltroEstado, etiqueta: 'Retiradas' },
+    { valor: 'todos' as FiltroEstado, etiqueta: 'Todas' },
   ];
   protected readonly hayFiltro = computed(() => !!this.numero() || this.tipo() !== 'todas');
   protected readonly revision = computed(() => `${this.numero()}|${this.tipo()}|${this.estado()}`);

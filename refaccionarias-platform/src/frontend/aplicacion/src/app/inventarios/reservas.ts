@@ -20,10 +20,13 @@ import { ListaInv } from './lista-inv';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
-const ESTADOS: readonly { valor: EstadoDeReserva; etiqueta: string }[] = [
+/** Filtro «Estado de la reserva»: los estados de la fila más «Todas» (`estado=todos`, PR 687). */
+type FiltroDeEstado = EstadoDeReserva | 'todos';
+const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
   { valor: 'activa', etiqueta: 'Activas' },
   { valor: 'consumida', etiqueta: 'Consumidas' },
   { valor: 'liberada', etiqueta: 'Liberadas' },
+  { valor: 'todos', etiqueta: 'Todas' },
 ];
 const TONO: Record<EstadoDeReserva, 'correcto' | 'neutra' | 'advertencia'> = {
   activa: 'correcto',
@@ -51,7 +54,7 @@ const TONO: Record<EstadoDeReserva, 'correcto' | 'neutra' | 'advertencia'> = {
       [sinPermiso]="sinPermiso()"
       tituloSinPermiso="No tienes permiso para consultar las reservas"
       [revision]="revision()"
-      [tituloVacio]="'No hay reservas ' + textoEstado()"
+      [tituloVacio]="('No hay reservas ' + textoEstado()).trim()"
       descripcionVacio="Una reserva nace con un documento que aparta existencia; aquí solo se consultan y se liberan."
       elementos="reservas"
     >
@@ -127,14 +130,16 @@ export class Reservas {
   );
 
   protected readonly estados = ESTADOS;
-  protected readonly estado = signal<EstadoDeReserva>('activa');
+  protected readonly estado = signal<FiltroDeEstado>('activa');
   protected readonly almacen = signal<string | null>('');
   protected readonly vencidas = signal(false);
   protected readonly revision = computed(
     () => `${this.estado()}|${this.almacen() ?? ''}|${this.vencidas()}`,
   );
-  protected readonly textoEstado = computed(
-    () => ESTADOS.find((e) => e.valor === this.estado())?.etiqueta.toLowerCase() ?? '',
+  protected readonly textoEstado = computed(() =>
+    this.estado() === 'todos'
+      ? ''
+      : (ESTADOS.find((e) => e.valor === this.estado())?.etiqueta.toLowerCase() ?? ''),
   );
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
@@ -189,7 +194,7 @@ export class Reservas {
       vencidas: this.vencidas(),
     });
 
-  protected cambiarEstado(v: EstadoDeReserva | null): void {
+  protected cambiarEstado(v: FiltroDeEstado | null): void {
     if (v) this.estado.set(v);
   }
 

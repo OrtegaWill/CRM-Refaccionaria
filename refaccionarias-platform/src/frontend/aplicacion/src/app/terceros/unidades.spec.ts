@@ -109,6 +109,20 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     expect(m.ctl.expectOne(`${L}/u-1`).request.body).toEqual({ estado: 'activa', version: 8 });
   });
 
+  it('IT-870: «Todas» pide estado=todos y una unidad de baja ofrece Reactivar', async () => {
+    const m = await montar();
+    boton(m.el, 'Todas')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${L}?pagina=1&tamano=50&estado=todos`)
+      .flush(pagina([U, { ...U, id: 'u-2', estado: 'baja', version: 4 }]));
+    await asentar(m.f);
+    const mas = m.el.querySelectorAll<HTMLElement>('[data-mas-acciones]');
+    mas[mas.length - 1].click();
+    await asentar(m.f);
+    expect(document.querySelector('.ui-dialogo [data-reactivar]')).not.toBeNull();
+  });
+
   it('el historial de propietarios se pide al abrirlo y no se cambia desde él', async () => {
     const m = await montar();
     boton(m.el, 'Propietarios')?.click();

@@ -84,6 +84,8 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
  * solo aparece si el servidor lo entrega (`cat.costo.consultar`). Nada automotriz: CAT solo ofrece su punto de
  * extensión, la compatibilidad es de AUT (regla dura 2).
  */
+
+type FiltroDeEstado = 'activos' | 'inactivo' | 'todos';
 @Component({
   selector: 'app-conceptos',
   imports: [
@@ -133,17 +135,12 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             [valor]="tipo()"
             (valorChange)="cambiarTipo($event)"
           />
-          <label class="casilla-fila">
-            <input
-              class="casilla"
-              type="checkbox"
-              data-inactivos
-              [checked]="verInactivos()"
-              (change)="cambiarInactivos($any($event.target).checked)"
-            />
-            <!-- Filtro revisado 2026-12: el servidor con estado=inactivo devuelve solo los inactivos. -->
-            Ver solo inactivos
-          </label>
+          <ui-segmentado
+            etiqueta="Estado"
+            [opciones]="opcionesEstado"
+            [valor]="estado()"
+            (valorChange)="cambiarEstado($event)"
+          />
           <ui-interruptor-filas />
         </div>
         @if (error(); as e) {
@@ -299,9 +296,15 @@ export class Conceptos {
   /** `?q=` trae el código de un producto desde otra pantalla (la equivalencia inversa lo usa). */
   protected readonly texto = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
   protected readonly tipo = signal<FiltroTipo>('todos');
-  protected readonly verInactivos = signal(false);
+  /** «Activos» no envía estado (el servidor da los no inactivos); «Inactivos» envía `inactivo`; «Todos», `todos`. */
+  protected readonly estado = signal<FiltroDeEstado>('activos');
+  protected readonly opcionesEstado = [
+    { valor: 'activos' as FiltroDeEstado, etiqueta: 'Activos' },
+    { valor: 'inactivo' as FiltroDeEstado, etiqueta: 'Inactivos' },
+    { valor: 'todos' as FiltroDeEstado, etiqueta: 'Todos' },
+  ];
   protected readonly hayFiltro = computed(
-    () => this.tipo() !== 'todos' || this.texto().trim() !== '' || this.verInactivos(),
+    () => this.tipo() !== 'todos' || this.texto().trim() !== '' || this.estado() !== 'activos',
   );
   private clasificaciones: {
     categorias: readonly Clasificacion[];
@@ -388,12 +391,13 @@ export class Conceptos {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
+    const estado = this.estado();
     const r = await this.api.listarConceptos({
       pagina: this.pagina(),
       tamano: this.filas.tamano(),
       q: this.texto().trim() || undefined,
       tipo: this.tipo() === 'todos' ? null : (this.tipo() as TipoDeConcepto),
-      estado: this.verInactivos() ? 'inactivo' : null,
+      estado: estado === 'activos' ? null : estado,
     });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
@@ -415,8 +419,9 @@ export class Conceptos {
     this.tipo.set(v);
     this.buscar();
   }
-  protected cambiarInactivos(v: boolean): void {
-    this.verInactivos.set(v);
+  protected cambiarEstado(v: FiltroDeEstado | null): void {
+    if (!v || v === this.estado()) return;
+    this.estado.set(v);
     this.buscar();
   }
   protected irA(p: number): void {
@@ -431,7 +436,7 @@ export class Conceptos {
     }
     this.texto.set('');
     this.tipo.set('todos');
-    this.verInactivos.set(false);
+    this.estado.set('activos');
     this.buscar();
   }
 
