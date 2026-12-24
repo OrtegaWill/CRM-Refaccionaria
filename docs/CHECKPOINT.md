@@ -1780,3 +1780,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - **Rediseño integrado:** el paquete B (PR 693) quedó MERGED tras la revisión completa de duet (recorridos 4364 de 4364). Cerrados los 6 PR intermedios restantes (680, 683, 686, 688, 689, 691), todos con sus commits contenidos en `main`. Reservas de IT-870 e IT-872 escritas; IT-871 espera a IT-870; IT-837 (local) espera a IT-871.
 - **Autorización:** IT-841 (PR 696) PASA Sonnet ciclo 2 y Opus; su job de integración de Sincronización falló a los 90 min y se relanzó. Hallazgos de Opus: IT-857 (huella al central) pasa a la fase 1 antes de IT-844; IT-842 rechaza por huella en posesión y desafío; ficha IT-841b (endurecer reversa). IT-840 (PR 697): NO PASA ciclo 1 por formato; ciclo 2 empujado por el VPS, backend en verde. IT-848 (PR 699) en CI.
 - OpenCode sin latido desde 23:46Z.
+
+## 2026-12-24 04:30 — control horario (refac4)
+- Fusionados: PR 700 (IT-870) y 701 (IT-872) de duet, con revisor Sonnet PASA (vigías); PR 696 (IT-841) en `integra/autorizacion-fase1` (a mano, Windows y Linux verdes).
+- Asignado: IT-841b al VPS; IT-871 a duet (reserva en `docs/estado.md`). Siguiente: IT-837 con el programador local; ficha de IT-857 (huella al central) antes de IT-844.
+- Pendiente: IT-840 ciclo 2 (revisión), IT-848 (PR 699), OpenCode sin latido desde 23:46Z.
