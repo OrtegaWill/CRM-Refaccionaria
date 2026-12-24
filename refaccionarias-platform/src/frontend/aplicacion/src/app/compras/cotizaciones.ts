@@ -62,10 +62,13 @@ const VISTAS = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
+        class="nombre-en-celda"
         [attr.aria-label]="'Ver cotización de ' + c.proveedor.nombre"
+        [attr.title]="c.proveedor.nombre"
         (click)="ver(c)"
       >
-        {{ c.proveedor.nombre }}
+        <span>{{ c.proveedor.nombre }}</span>
       </button>
     </ng-template>
     <ng-template #celdaEstado let-c>
@@ -110,7 +113,7 @@ export class Cotizaciones {
       valor: (c) => c.vigenteHasta ?? 'Sin vigencia',
     },
     { clave: 'plazo', encabezado: 'Plazo', valor: (c) => plazo(c.plazoEntregaDias) },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
   ]);
   protected readonly claveFila = (c: Cotizacion) => c.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>

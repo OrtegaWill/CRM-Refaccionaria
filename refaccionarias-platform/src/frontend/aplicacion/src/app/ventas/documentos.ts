@@ -33,7 +33,6 @@ import {
 import { Segmentado } from '@ui/pesados';
 import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import { ListaInv } from '../inventarios/lista-inv';
-import { esFecha } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { CancelacionPanel } from './cancelacion-panel';
 import { abrirComprobante } from './comprobante';
@@ -42,6 +41,11 @@ import { OperacionDeDinero, consultaDeOperacion, sondaDeOperacion } from './oper
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
+import { IndicadoresVentas } from './indicadores-ventas';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
+import { ATAJOS, periodoDe } from '@nucleo/reportes';
+import type { AtajoDePeriodo } from '@nucleo/reportes';
+import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 
 type FiltroDeEstado = '' | 'confirmado' | 'cancelado';
 const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
@@ -242,7 +246,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
       }
     </div>
   `,
-  styleUrls: ['../ter-cat/estilos.css', './estilos.css'],
+  styleUrls: ['../ter-cat/estilos.css', './estilos.css', './panel-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentoDetalle {
@@ -409,7 +413,7 @@ export class DocumentoDetalle {
 /** Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»): solo se consultan; un documento confirmado no se edita ni se borra. */
 @Component({
   selector: 'app-documentos',
-  imports: [Boton, Campo, Insignia, ListaInv, Segmentado],
+  imports: [Boton, Campo, CampoFecha, IndicadoresVentas, Insignia, ListaInv, Segmentado],
   template: `
     <app-lista-inv
       titulo="Documentos de venta"
@@ -422,12 +426,13 @@ export class DocumentoDetalle {
       tituloSinPermiso="No tienes permiso para consultar las ventas"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Escribe las fechas como AAAA-MM-DD."
+      [mensajeSinFiltro]="mensajeFechas()"
       tituloVacio="No hay documentos con esos filtros"
       descripcionVacio="Cambia los filtros o espera a que se confirme una venta."
       elementos="documentos"
       (activar)="ver($event)"
     >
+      <app-indicadores-ventas indicadores />
       <div filtros class="herramientas">
         <ui-campo etiqueta="Folio" [(valor)]="folio" />
         <ui-segmentado
@@ -436,8 +441,22 @@ export class DocumentoDetalle {
           [valor]="estado()"
           (valorChange)="cambiarEstado($event)"
         />
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+        <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+        <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
+        <div class="periodos" role="group" aria-label="Periodo" data-periodos>
+          @for (a of atajos; track a.valor) {
+            <button
+              uiBoton
+              type="button"
+              tamano="compacto"
+              [attr.data-periodo]="a.valor"
+              [attr.aria-pressed]="periodo() === a.valor"
+              (click)="elegirPeriodo(a.valor)"
+            >
+              {{ a.etiqueta }}
+            </button>
+          }
+        </div>
         <label class="casilla-fila">
           <input
             class="casilla"
@@ -461,6 +480,7 @@ export class DocumentoDetalle {
     </ng-template>
     <ng-template #celdaAcciones let-d>
       <button
+        tamano="compacto"
         uiBoton
         type="button"
         variante="fantasma"
@@ -471,7 +491,11 @@ export class DocumentoDetalle {
       </button>
     </ng-template>
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    '../ter-cat/estilos.css',
+    './lista-diseno.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Documentos {
@@ -489,11 +513,12 @@ export class Documentos {
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
   protected readonly pendientes = signal(false);
-  protected readonly fechasValidas = computed(
-    () =>
-      (!this.desde().trim() || esFecha(this.desde())) &&
-      (!this.hasta().trim() || esFecha(this.hasta())),
-  );
+  /** Fechas (pedido de Will, 2026-12): reales, en orden; el error va junto al campo y con error no se consulta. */
+  private readonly fechas = computed(() => validarPeriodo(this.desde(), this.hasta()));
+  protected readonly errorDesde = computed(() => this.fechas().desde);
+  protected readonly errorHasta = computed(() => this.fechas().hasta);
+  protected readonly fechasValidas = computed(() => this.fechas().valido);
+  protected readonly mensajeFechas = computed(() => this.fechas().aviso);
   protected readonly revision = computed(
     () => `${this.estado()}|${this.folio()}|${this.desde()}|${this.hasta()}|${this.pendientes()}`,
   );
@@ -527,7 +552,8 @@ export class Documentos {
       tipo: 'cifra' as const,
       valor: (d: ElementoDeDocumento) => formatearImporte(d.saldoPorPagar),
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    // Diseño 2026-12: «Confirmado» y «Pendiente de cobro» caben completos, también en celular.
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 5, plantilla: this.celdaEstado() },
     {
       clave: 'fecha',
       encabezado: 'Fecha',
@@ -545,6 +571,39 @@ export class Documentos {
       ...(this.hasta().trim() ? { hasta: this.hasta().trim() } : {}),
       ...(this.pendientes() ? { pendienteDeCobro: true } : {}),
     });
+
+  /** Diseño 2026-12: atajos de periodo como en el prototipo; llenan «Desde» y «Hasta», que se siguen pudiendo escribir. */
+  protected readonly atajos = ATAJOS.filter((a) => a.valor !== 'mesAnterior');
+  protected readonly periodo = computed<AtajoDePeriodo | null>(() => {
+    const hoy = this.hoy();
+    if (!hoy) return null;
+    return (
+      this.atajos.find((a) => {
+        const p = periodoDe(a.valor, hoy);
+        return p.desde === this.desde().trim() && p.hasta === this.hasta().trim();
+      })?.valor ?? null
+    );
+  });
+  private readonly hoy = signal<string | null>(null);
+
+  constructor() {
+    void this.sesion
+      .contextoDeSesion()
+      .then((c) => this.hoy.set(hoyEnZona(c?.sucursal.zonaHoraria)));
+  }
+
+  protected elegirPeriodo(a: AtajoDePeriodo): void {
+    const hoy = this.hoy();
+    if (!hoy) return;
+    if (this.periodo() === a) {
+      this.desde.set('');
+      this.hasta.set('');
+      return;
+    }
+    const p = periodoDe(a, hoy);
+    this.desde.set(p.desde);
+    this.hasta.set(p.hasta);
+  }
 
   protected cambiarEstado(v: FiltroDeEstado | null): void {
     if (v !== null) this.estado.set(v);

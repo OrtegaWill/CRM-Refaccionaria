@@ -7,13 +7,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
 import { SesionServicio } from '@nucleo';
 import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { DevolucionesServicio } from '@nucleo/ventas';
 import type { ElementoDeDevolucion } from '@nucleo/ventas';
 import { Boton, Campo, SuperposicionServicio } from '@ui';
-import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import {
@@ -29,7 +29,7 @@ import { PERMISOS_VEN, cualquiera } from './permisos';
  */
 @Component({
   selector: 'app-devoluciones',
-  imports: [Boton, Campo, ListaInv],
+  imports: [Boton, Campo, ListaInv, CampoFecha],
   template: `
     <app-lista-inv
       titulo="Devoluciones"
@@ -42,7 +42,7 @@ import { PERMISOS_VEN, cualquiera } from './permisos';
       tituloSinPermiso="No tienes permiso para consultar las devoluciones"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Escribe las fechas como AAAA-MM-DD, sin fechas futuras."
+      [mensajeSinFiltro]="periodo().aviso"
       tituloVacio="No hay devoluciones con esos filtros"
       descripcionVacio="Las devoluciones que se registren desde un documento aparecen aquí."
       elementos="devoluciones"
@@ -50,12 +50,26 @@ import { PERMISOS_VEN, cualquiera } from './permisos';
     >
       <div filtros class="herramientas">
         <ui-campo etiqueta="Folio" [(valor)]="folio" />
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+        <app-campo-fecha
+          etiqueta="Desde (AAAA-MM-DD)"
+          [(valor)]="desde"
+          [error]="periodo().desde"
+        />
+        <app-campo-fecha
+          etiqueta="Hasta (AAAA-MM-DD)"
+          [(valor)]="hasta"
+          [error]="periodo().hasta"
+        />
       </div>
     </app-lista-inv>
     <ng-template #celdaAcciones let-d>
-      <button uiBoton type="button" [attr.aria-label]="'Ver ' + d.folio" (click)="ver(d)">
+      <button
+        tamano="compacto"
+        uiBoton
+        type="button"
+        [attr.aria-label]="'Ver ' + d.folio"
+        (click)="ver(d)"
+      >
         Ver
       </button>
     </ng-template>
@@ -78,16 +92,14 @@ export class Devoluciones {
   );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
   private readonly zona = signal<string | undefined>(undefined);
-  /** Posterior al hoy de la sucursal no se consulta; sin zona no se limita y filtra el servidor (IT-565). */
-  private valida(f: string): boolean {
-    const t = f.trim();
-    if (t === '') return true;
-    const hoy = hoyEnZona(this.zona());
-    return esFecha(t) && (hoy === null || t <= hoy);
-  }
-  protected readonly fechasValidas = computed(
-    () => this.valida(this.desde()) && this.valida(this.hasta()),
+  /**
+   * Fechas reales, en orden y sin pasar del hoy de la sucursal (IT-565; pedido de Will, 2026-12); sin zona no se limita y
+   * filtra el servidor. El error va junto al campo y con error no se consulta.
+   */
+  protected readonly periodo = computed(() =>
+    validarPeriodo(this.desde(), this.hasta(), hoyEnZona(this.zona())),
   );
+  protected readonly fechasValidas = computed(() => this.periodo().valido);
   protected readonly revision = computed(() => `${this.folio()}|${this.desde()}|${this.hasta()}`);
 
   constructor() {

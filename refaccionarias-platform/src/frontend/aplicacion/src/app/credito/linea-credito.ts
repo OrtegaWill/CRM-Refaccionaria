@@ -31,6 +31,7 @@ import { PERMISOS_FIN } from './permisos';
         </ui-estado-vacio>
       } @else {
         <app-selector-tercero
+          combo
           etiqueta="Cliente"
           rol="cliente"
           marcador="Busca y elige un cliente"

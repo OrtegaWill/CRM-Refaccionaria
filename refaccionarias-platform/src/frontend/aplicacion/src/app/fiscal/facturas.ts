@@ -10,13 +10,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { FiscalServicio } from '@nucleo/fiscal';
 import type { Comprobante, EstadoDeComprobante, TipoDeComprobante } from '@nucleo/fiscal';
 import { Aviso, Boton, Campo, Insignia, SuperposicionServicio } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
-import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import {
@@ -51,7 +51,7 @@ const OPCIONES_DE_TIPO: readonly OpcionSelector<TipoDeComprobante | ''>[] = [
  */
 @Component({
   selector: 'app-facturas',
-  imports: [Aviso, Boton, Campo, Insignia, ListaInv, Selector],
+  imports: [Aviso, Boton, Campo, Insignia, ListaInv, Selector, CampoFecha],
   template: `
     <app-lista-inv
       titulo="Facturas"
@@ -64,7 +64,7 @@ const OPCIONES_DE_TIPO: readonly OpcionSelector<TipoDeComprobante | ''>[] = [
       tituloSinPermiso="No tienes permiso para consultar las facturas"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Escribe las fechas como AAAA-MM-DD."
+      [mensajeSinFiltro]="periodo().aviso"
       [tituloVacio]="conFiltros() ? 'Sin resultados con esos filtros' : 'Todavía no hay facturas'"
       [descripcionVacio]="
         conFiltros() ? 'Cambia los filtros.' : 'Se factura desde el cobro o desde la venta.'
@@ -87,8 +87,16 @@ const OPCIONES_DE_TIPO: readonly OpcionSelector<TipoDeComprobante | ''>[] = [
           [valor]="estado()"
           (valorChange)="estado.set($any($event) ?? '')"
         />
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+        <app-campo-fecha
+          etiqueta="Desde (AAAA-MM-DD)"
+          [(valor)]="desde"
+          [error]="periodo().desde"
+        />
+        <app-campo-fecha
+          etiqueta="Hasta (AAAA-MM-DD)"
+          [(valor)]="hasta"
+          [error]="periodo().hasta"
+        />
         <label class="casilla-fila">
           <input
             class="casilla"
@@ -168,9 +176,9 @@ export class Facturas {
     tienePermiso(this.sesion.permisos(), PERMISOS_FIS.consultar),
   );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
-  protected readonly fechasValidas = computed(() =>
-    [this.desde(), this.hasta()].every((f) => !f.trim() || esFecha(f.trim())),
-  );
+  /** Fechas (pedido de Will, 2026-12): reales y en orden; el error va junto al campo y con error no se consulta. */
+  protected readonly periodo = computed(() => validarPeriodo(this.desde(), this.hasta()));
+  protected readonly fechasValidas = computed(() => this.periodo().valido);
   protected readonly conFiltros = computed(
     () =>
       !!(this.q().trim() || this.tipo() || this.estado() || this.desde() || this.hasta()) ||

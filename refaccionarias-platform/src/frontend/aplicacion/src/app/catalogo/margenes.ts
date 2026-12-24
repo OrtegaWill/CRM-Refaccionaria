@@ -70,9 +70,11 @@ import { DatosDeFormularioDeMargen, MargenFormulario } from './margen-formulario
           </ui-aviso>
         } @else {
           <div class="fila-controles"><ui-interruptor-filas /></div>
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Márgenes mínimos"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -105,6 +107,7 @@ import { DatosDeFormularioDeMargen, MargenFormulario } from './margen-formulario
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Cambiar el margen de ' + nombreDe(m)"
           (click)="abrir(m)"
         >

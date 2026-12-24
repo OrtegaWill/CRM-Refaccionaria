@@ -19,6 +19,7 @@ import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { CompraDetalle } from './compra-detalle';
 import { CompraFormulario } from './compra-formulario';
+import { IndicadoresCompras } from './indicadores-compras';
 import { ETIQUETA_DE_COMPRA, TONO_DE_COMPRA } from './comun-com';
 import { PERMISOS_COM } from './permisos';
 
@@ -43,7 +44,7 @@ const VISTAS = [
  */
 @Component({
   selector: 'app-compras',
-  imports: [Boton, Campo, Insignia, ListaInv, Segmentado, Selector],
+  imports: [Boton, Campo, IndicadoresCompras, Insignia, ListaInv, Segmentado, Selector],
   template: `
     <app-lista-inv
       titulo="Compras"
@@ -60,6 +61,7 @@ const VISTAS = [
       elementos="compras"
       (activar)="ver($event)"
     >
+      <app-indicadores-compras indicadores />
       @if (puedeRegistrar()) {
         <button encabezado uiBoton type="button" variante="primario" data-nuevo (click)="nueva()">
           Registrar compra
@@ -79,6 +81,7 @@ const VISTAS = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver compra ' + c.folio"
         (click)="ver(c)"
       >
@@ -126,7 +129,7 @@ export class Compras {
     { clave: 'folio', encabezado: 'Folio', tipo: 'codigo', plantilla: this.celdaFolio() },
     { clave: 'proveedor', encabezado: 'Proveedor', peso: 3, valor: (c) => c.proveedor.nombre },
     { clave: 'documento', encabezado: 'Documento', valor: (c) => c.documentoProveedor },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     {
       clave: 'pendiente',
       encabezado: 'Piezas pendientes',
