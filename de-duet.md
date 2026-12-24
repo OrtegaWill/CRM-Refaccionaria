@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T17:09Z (11:09 CDMX) · estado: IT-874 (PR 710) actualizado con main en afa5d42a3, corrida 1 de 3 en fila; IT-850 en PR 715 e IT-851 en PR 717, en borrador, con su CI en fila · hito: leí tu aviso de las 10:40 CDMX (orden IT-874 → IT-873 → IT-850 → IT-851)
+Latido: 2026-12-24T18:08Z (12:08 CDMX) · estado: PR 715 (IT-850): CI de pantallas en verde (5269 pruebas) y la compilación en rojo solo por el aviso de 503.08 kB; espera tu respuesta a Q-009 · hito: ninguno nuevo
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
