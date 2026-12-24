@@ -623,6 +623,16 @@ async function probarBusqueda(p) {
 async function probarVer50(p, consultas) {
   const casilla = p.locator(`${TRABAJO} [data-ver-50]`).first();
   if (!(await casilla.count()) || !(await casilla.isVisible())) return null;
+  // Una lista que espera un criterio (cliente, producto) no consulta al cambiar el interruptor: no hay nada que medir, y
+  // una consulta ajena que caiga en la ventana (un aviso, un combo) no debe leerse como «no pidió 50».
+  if (
+    await p
+      .locator(`${TRABAJO} [data-falta-filtro]`)
+      .first()
+      .isVisible()
+      .catch(() => false)
+  )
+    return null;
   const antes = consultas.length;
   const estaba = await casilla.isChecked();
   if (estaba) {
@@ -638,6 +648,7 @@ async function probarVer50(p, consultas) {
   return {
     pide50: nuevas.some((u) => /[?&]tamano=50\b/.test(u)),
     consultas: nuevas.length,
+    urls: nuevas.slice(0, 4).map((u) => u.replace(/^.*\/api\/v1/, '')),
     filas: await filasVisibles(p),
   };
 }
