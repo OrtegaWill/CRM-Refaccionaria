@@ -37,6 +37,9 @@ public sealed class SesionConHuellaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(motivo, r.Propiedad("motivo"));
     }
 
+    /// <summary>Las sesiones activas de una PC con huella: la del administrador, abierta con la terminal de desarrollo, no cuenta.</summary>
+    private static readonly string ActivasDePcs = $"estado = 'activa' AND dispositivo_id <> UUID_TO_BIN('{EscenarioDeSesion.DispositivoId}')";
+
     private static string DePc(PcDePrueba pc) => $"dispositivo_id = UUID_TO_BIN('{pc.Id}')";
 
     /// <summary>Una PC activa del método anterior, con el certificado registrado como su huella y la cajera lista.</summary>
@@ -106,10 +109,10 @@ public sealed class SesionConHuellaPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         // Sin certificado, la misma prueba abre sesión: lo único que falla abajo es el certificado.
         AssertExito(await IniciarAsync(m, null, await e.PruebaAsync(pcB), pcB.Id.ToString()));
-        var antes = await e.ContarAsync("core_sesion", "estado = 'activa'");
+        var antes = await e.ContarAsync("core_sesion", ActivasDePcs);
 
         AssertTerminalRechazada(await IniciarAsync(m, ajeno, await e.PruebaAsync(pcB), pcB.Id.ToString()), "no-reconocida");
-        Assert.Equal(antes, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.Equal(antes, await e.ContarAsync("core_sesion", ActivasDePcs));
         Assert.Equal(1L, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_desconocido'"));
     }
 
@@ -129,7 +132,7 @@ public sealed class SesionConHuellaPruebas(MySqlDesechable mysql) : PruebaDeInte
             AssertTerminalRechazada(await IniciarAsync(m, null, null, null, ("X-Huella", hex)), null);
             AssertTerminalRechazada(await IniciarAsync(m, null, null, hex), null);
             AssertTerminalRechazada(await IniciarAsync(m, null, dePropio, null, ("X-Client-Cert", Convert.ToBase64String(certificado.RawData))), null);
-            Assert.Equal(0L, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+            Assert.Equal(0L, await e.ContarAsync("core_sesion", ActivasDePcs));
 
             // Con la conexión, el mismo equipo sí entra.
             AssertExito(await IniciarAsync(m, certificado));
@@ -160,7 +163,7 @@ public sealed class SesionConHuellaPruebas(MySqlDesechable mysql) : PruebaDeInte
 
             // El token ya no sirve ni para el dueño.
             Assert.Equal(HttpStatusCode.Unauthorized, (await RenovarAsync(m, certificadoA, renovacion)).Estado);
-            Assert.Equal(0L, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+            Assert.Equal(0L, await e.ContarAsync("core_sesion", ActivasDePcs));
         }
     }
 
