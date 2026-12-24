@@ -231,7 +231,9 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(origen, await FotoAsync(e));
         Assert.Equal(1, await e.ContarAsync("pos_pago", "forma_pago_id = 'efectivo' AND importe = 170 AND cambio = 20"));
         Assert.Equal(1, await e.ContarAsync("pos_corte_intento", "valor_solicitado = 5"));
-        Assert.Equal(1, await e.ContarAsync("pos_corte", "tipo = 'corte' AND estado = 'anulado' AND anulado_motivo = 'Faltó un retiro' AND anulado_por IS NOT NULL AND version = 2"));
+        Assert.Equal(1, await e.ContarAsync("pos_corte", "tipo = 'corte' AND estado = 'anulado' AND anulado_motivo = 'Faltó un retiro' AND anulado_por IS NOT NULL"));
+        var delReabierto = Filas(sobres.Single(s => s.Tipo == "pos.turno.reabierto")).GetProperty("pos_corte")[0];
+        Assert.Equal(1, await e.ContarAsync("pos_corte", $"id = UUID_TO_BIN('{delReabierto.GetProperty("id").GetString()}') AND version = {delReabierto.GetProperty("version").GetInt64()}"));
 
         foreach (var sobre in sobres)
         {
