@@ -75,3 +75,6 @@ Notas para todas: modelo de estilo en main: `Pruebas/Integracion/Ventas/Anticipo
 
 ## 2026-12-24 10:55 CDMX (coordinador)
 Ortega aceptó DEC-318: IT-876 se queda en su turno, DESPUÉS de la autenticación. Prioridad: 702 y 697 (ciclo 2), conflictos de 704/709/699 con integra, 707, luego IT-843, IT-844, IT-845, IT-847, IT-852. Resuelve primero los conflictos (merge de integra en cada rama, orden 704, 709, 699, 707).
+
+## 2026-12-24 12:30 CDMX (coordinador) — PR 707 (IT-857), revisión Sonnet ciclo 1: NO PASA todavía
+El código cumple (reserva, solo huella, 32 bytes, huella_repetida, compatibilidad). Faltan: (1) bloqueante: reporte del programador en la ficha con M1..M11 muertas por aserción y enlaces de corrida (DEC-110); (2) orden de despliegue en el reporte (central antes que IT-844); (3) menor, para ficha posterior (anótala en tu reporte): LineaBaseDePcs.CargarAsync no valida la longitud de la huella (una corta se rellenaría con ceros). Después pasa a segunda revisión Opus.
