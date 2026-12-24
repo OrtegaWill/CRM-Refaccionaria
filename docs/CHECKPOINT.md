@@ -1755,3 +1755,11 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - **Órdenes de Ortega:** los tres frentes nunca sin trabajo; todo el front nuevo con el diseño del prototipo por tokens y componentes comunes (en `main` no hay hex ni rgb fuera de `tokens.css`).
 - **Lección:** una prueba de foco con `vi.waitFor` del mismo tope que el timeout de la prueba falla por empate en Windows; usar testTimeout 20 s y waitFor 10 s, y esperar el foco antes de responder la relectura.
 - **Pendiente:** reporte del agente de integración del rediseño (648); actualizar `docs/pendientes-por-construir.md` y `docs/estado-por-modulo.md` al cerrar la ola (lista del planificador).
+
+## 2026-12-23 15:20 — control horario (refac4)
+- Fusionado y verificado MERGED: PR 670 (IT-800, OpenCode, PASA ciclo 2). Los PR 671, 672, 673 y 681 se actualizaron con `main` (quedaban LISTO/clean pero atrasados); vigías relanzados.
+- Decisiones de Ortega registradas hoy: DEC-300 a DEC-308 (D2–D7, D9, respaldo local con retención de 2 años, fusión de terceros, VEN-004 por unidad, DV2-08, salto de folios de 100 al restaurar).
+- Fichas nuevas: IT-821 a IT-836 (IT-837 en espera). Entregadas con PR: IT-821 (666), 822 (667), 823 (671), 824 (668), 825 (669), 827 (672), 828 (681), 829 (674), 831 (679), 834 (677), 836 (684), 807 (673), 808 (682).
+- IT-808 (OpenCode): NO PASA ciclo 1 (tope de Timeout 60 s). IT-834: la base falló por el nombre de la llave única; corregido, corridas en cola.
+- Documentos nuevos: guion de aceptación de Ortega y propuestas de restauración/fusión y de respaldo local (en `docs/`).
+- Sigue pendiente de Ortega: D1 y D8 (autorización), pregunta 10 de D9 (FIS), D10 (demo, timbrado productivo), presupuesto del respaldo y lista de menús del rediseño.
