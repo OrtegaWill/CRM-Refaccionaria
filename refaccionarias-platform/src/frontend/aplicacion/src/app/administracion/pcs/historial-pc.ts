@@ -63,7 +63,7 @@ export function detalleDeRegistro(r: RegistroDeBitacora): string {
       } @else {
         <ul
           class="lista"
-          aria-label="Historial de {{ datos.nombre }}"
+          [attr.aria-label]="'Historial de ' + datos.nombre"
           [attr.aria-busy]="cargando()"
         >
           @for (r of registros(); track r.id) {

@@ -23,6 +23,7 @@ import {
 import {
   AccionDeDispositivo,
   Dispositivo,
+  DispositivosEdicionServicio,
   DispositivosServicio,
   ETIQUETA_ESTADO_DISPOSITIVO,
   ETIQUETA_METODO,
@@ -143,6 +144,7 @@ const ACCIONES: Readonly<Record<AccionDeDispositivo, Textos>> = {
 })
 export class Pcs {
   private readonly api = inject(DispositivosServicio);
+  private readonly edicion = inject(DispositivosEdicionServicio);
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
@@ -365,7 +367,7 @@ export class Pcs {
     if (!acepta) return;
     this.ocupada.set(true);
     this.errorAccion.set(null);
-    const r = await this.api.anularCodigo(pc.id);
+    const r = await this.edicion.anularCodigo(pc.id);
     this.ocupada.set(false);
     if (r.ok) this.notificaciones.mostrar(`Código de ${pc.nombre} anulado`);
     else this.errorAccion.set(r.error.mensaje);

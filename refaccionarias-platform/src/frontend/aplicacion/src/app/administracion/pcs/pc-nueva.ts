@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { TipoDispositivo } from '@nucleo';
 import {
   Dispositivo,
+  DispositivosEdicionServicio,
   DispositivosServicio,
   ETIQUETA_TIPO_DISPOSITIVO,
   TIPOS_DE_DISPOSITIVO,
@@ -76,6 +77,7 @@ export const MENSAJE_PC_CAMBIADA = 'Otra persona cambió la PC. Se volvió a lee
 })
 export class PcNueva {
   private readonly api = inject(DispositivosServicio);
+  private readonly edicionApi = inject(DispositivosEdicionServicio);
   protected readonly ref = inject<RefSuperposicion<ResultadoDePcNueva>>(RefSuperposicion);
   protected readonly edicion =
     (inject(DATOS_SUPERPOSICION, { optional: true }) as DatosDeEdicionDePc | null)?.pc ?? null;
@@ -131,7 +133,7 @@ export class PcNueva {
     nombre: string,
     tipo: TipoDispositivo,
   ): Promise<void> {
-    const r = await this.api.editar(pc.id, { nombre, tipo, version: pc.version });
+    const r = await this.edicionApi.editar(pc.id, { nombre, tipo, version: pc.version });
     this.enviando.set(false);
     if (r.ok) {
       this.ref.cerrar(r.valor);

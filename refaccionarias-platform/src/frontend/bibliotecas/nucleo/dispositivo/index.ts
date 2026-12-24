@@ -12,6 +12,7 @@ export {
   errorDeDispositivos,
 } from './dispositivos.servicio';
 export type { ConsultaDeDispositivos } from './dispositivos.servicio';
+export { DispositivosEdicionServicio } from './dispositivos-edicion.servicio';
 export {
   ETIQUETA_ESTADO_DISPOSITIVO,
   ETIQUETA_METODO,
