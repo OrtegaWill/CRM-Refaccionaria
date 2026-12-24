@@ -310,10 +310,10 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
         _ = await EnOperacionAsync(e, async r =>
         {
             var pc = (await r.BuscarPorIdParaModificarAsync(id, CancellationToken.None))!;
-            Assert.True(pc.AutorizarConHuella(Huella(3), ProteccionDeLlave.Archivo, Descripcion, DateTimeOffset.UtcNow, Origen).EsCorrecto);
+            Assert.True(pc.AutorizarConHuella(Huella(3), ProteccionDeLlave.Tpm, Descripcion, DateTimeOffset.UtcNow, Origen).EsCorrecto);
             await r.GuardarAsync(CancellationToken.None);
         });
-        Assert.Equal($"autorizar_de_nuevo|{Base64(2)}|{Base64(3)}|software|archivo", await UltimaBitacoraAsync(e, id));
+        Assert.Equal($"autorizar_de_nuevo|{Base64(2)}|{Base64(3)}|software|tpm", await UltimaBitacoraAsync(e, id));
         Assert.Equal(["activa"], await Leer(e.Cadena, $"SELECT estado FROM syn_dispositivo WHERE id = UUID_TO_BIN('{id}')"));
 
         // La clave pública sigue fuera de la bitácora (DEC-315, P3): ningún registro de la PC la menciona.
@@ -369,8 +369,8 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
         Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'syn_dispositivo_huella_respaldo'"));
         Assert.Equal(["2"], await Leer(cadena, "SELECT COUNT(*) FROM syn_dispositivo WHERE huella IS NOT NULL"));
 
-        // Revocada esa PC (revocar no borra datos), la reversa corre y deja el esquema de syn/0027.
-        await EjecutarAsync(cadena, "UPDATE syn_dispositivo SET estado = 'revocada' WHERE nombre = 'Solo huella'");
+        // Revocadas esas PCs (revocar no borra datos), la reversa corre y deja el esquema de syn/0027.
+        await EjecutarAsync(cadena, "UPDATE syn_dispositivo SET estado = 'revocada' WHERE nombre IN ('Solo huella', 'Con las dos')");
         var filasDeLaPrueba = await FilasAnterioresAsync(cadena);
         await ReversaAsync(cadena);
 
@@ -412,5 +412,74 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
         await EjecutarAsync(cadena, "UPDATE syn_dispositivo SET estado = 'revocada'");
         await ReversaAsync(cadena);
         Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE() AND routine_name = 'syn_reversa_0028_temporal'"));
+    }
+
+    // ---- IT-841b: la reversa endurecida ----
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT841b_1_la_reversa_se_niega_con_una_PC_activa_o_suspendida_con_huella_y_con_clave()
+    {
+        foreach (var estado in new[] { "activa", "suspendida" })
+        {
+            var cadena = await BaseMigradaAsync();
+            await SembrarCoreAsync(cadena);
+            await EjecutarAsync(cadena, PcConHuella("Con las dos", estado, 6, "tpm", clave: true));
+            var esquema = await EsquemaAsync(cadena);
+
+            var negada = await Assert.ThrowsAsync<MySqlException>(() => ReversaAsync(cadena));
+
+            Assert.Contains("Reversa de syn/0028 negada", negada.Message, StringComparison.Ordinal);
+            AfirmarIgual(esquema, await EsquemaAsync(cadena));
+            Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion WHERE orden = 28"));
+
+            await EjecutarAsync(cadena, "UPDATE syn_dispositivo SET estado = 'revocada'");
+            await ReversaAsync(cadena);
+            Assert.Equal(["27"], await Leer(cadena, "SELECT MAX(orden) FROM syn_migracion"));
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT841b_2_la_reversa_se_repite_tras_un_corte_a_la_mitad()
+    {
+        var referencia = await BaseHastaSyn0027Async();
+        var esquemaDe0027 = await EsquemaAsync(referencia);
+        var cadena = await BaseMigradaAsync();
+        await SembrarCoreAsync(cadena);
+        await EjecutarAsync(cadena, PcConHuella("Revocada", "revocada", 6, "tpm", clave: true));
+        await EjecutarAsync(cadena, PcAnterior("Caja activa", "activa"));
+
+        // El corte: el respaldo, los CHECK nuevos, el indice y la columna generada ya se quitaron; el resto no.
+        await EjecutarAsync(cadena, "CREATE TABLE syn_dispositivo_huella_respaldo (id BINARY(16) NOT NULL, huella BINARY(32) NOT NULL, proteccion VARCHAR(10) NULL, copiado_en DATETIME(3) NOT NULL, PRIMARY KEY (id))");
+        await EjecutarAsync(cadena, "INSERT INTO syn_dispositivo_huella_respaldo SELECT id, huella, proteccion, UTC_TIMESTAMP(3) FROM syn_dispositivo WHERE huella IS NOT NULL");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP CHECK ck_syn_dispositivo_proteccion_con_huella");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP CHECK ck_syn_dispositivo_proteccion");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP INDEX uq_syn_dispositivo_huella_vigente");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP COLUMN huella_vigente");
+
+        await ReversaAsync(cadena);
+
+        AfirmarIgual(esquemaDe0027, await EsquemaAsync(cadena));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_dispositivo_huella_respaldo"));
+        Assert.Equal(["27"], await Leer(cadena, "SELECT MAX(orden) FROM syn_migracion"));
+
+        // Y una vez terminada, repetirla no falla ni cambia nada.
+        await ReversaAsync(cadena);
+        AfirmarIgual(esquemaDe0027, await EsquemaAsync(cadena));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_dispositivo_huella_respaldo"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT841b_3_la_reversa_no_duplica_filas_en_el_respaldo_al_repetirse_con_syn_0028_de_por_medio()
+    {
+        var cadena = await BaseMigradaAsync();
+        await SembrarCoreAsync(cadena);
+        await EjecutarAsync(cadena, PcConHuella("Revocada", "revocada", 6, "tpm"));
+
+        await ReversaAsync(cadena);
+        Assert.Equal(["syn:0028"], await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
+        await EjecutarAsync(cadena, "UPDATE syn_dispositivo SET huella = UNHEX(REPEAT('07', 32)), proteccion = 'software'");
+        await ReversaAsync(cadena);
+
+        Assert.Equal(["1|07|software"], await Leer(cadena, "SELECT COUNT(*), LEFT(HEX(MAX(huella)), 2), MAX(proteccion) FROM syn_dispositivo_huella_respaldo"));
     }
 }
