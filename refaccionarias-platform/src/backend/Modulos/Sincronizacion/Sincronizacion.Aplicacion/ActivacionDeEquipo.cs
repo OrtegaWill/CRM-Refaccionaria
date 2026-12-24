@@ -46,10 +46,9 @@ public sealed class ActivarEquipo(
             }
             catch (ConflictoDeUnicidadException)
             {
-                // La base rechazó la huella o el nombre por el índice único (dos autorizaciones a la vez): la transacción se revirtió
-                // completa. Se deja el contexto limpio y se guarda solo el intento fallido (SPEC-SYN-001 §7).
-                operacion.PrepararReintento();
-                return await operacion.EjecutarAsync(t => RegistrarFalloAsync(comando, resumen, t), ct);
+                // La base rechazó la huella por el índice único (dos autorizaciones a la vez que el candado de la huella no serializó): la
+                // transacción se revirtió completa y el código sigue sin usar. El mismo 422; este caso residual no suma un intento.
+                return rechazada;
             }
         }
 
@@ -89,12 +88,6 @@ public sealed class ActivarEquipo(
         }
 
         await intentos.AgregarAsync(IntentoDeActivacion.Crear(identificadores.Nuevo(), comando.Origen, resumen, ahora), ct);
-        return Resultado.Correcto(ResultadoDeActivacion.Rechazada);
-    }
-
-    private async Task<Resultado<ResultadoDeActivacion>> RegistrarFalloAsync(ComandoDeActivacionDeEquipo comando, byte[]? resumen, CancellationToken ct)
-    {
-        await intentos.AgregarAsync(IntentoDeActivacion.Crear(identificadores.Nuevo(), comando.Origen, resumen, reloj.Ahora), ct);
         return Resultado.Correcto(ResultadoDeActivacion.Rechazada);
     }
 

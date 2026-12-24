@@ -194,6 +194,26 @@ public sealed class ActivacionDeEquipoPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, (await ActivarAsync(m, cert, Cuerpo(codigoB))).Estado);
     }
 
+    [Fact(Timeout = 240_000)]
+    public async Task Huella_repetida_que_solo_atrapa_el_indice_unico_da_el_mismo_422_y_no_deja_nada_a_medias()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var (id, codigo) = await PendienteAsync(e, await e.AdministradorAsync(), "Caja 1");
+        using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
+        // La base de la prueba responde como si el índice uq_syn_dispositivo_huella_vigente rechazara la huella (llave repetida, 1062).
+        await e.EjecutarAsync("CREATE TRIGGER tg_it844_llave_repetida BEFORE UPDATE ON syn_dispositivo FOR EACH ROW SIGNAL SQLSTATE '23000' SET MYSQL_ERRNO = 1062, MESSAGE_TEXT = 'prueba'");
+
+        var r = await ActivarAsync(m, cert, Cuerpo(codigo));
+
+        AssertRechazoUniforme(r);
+        await e.EjecutarAsync("DROP TRIGGER tg_it844_llave_repetida");
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND estado = 'pendiente' AND huella IS NULL"));
+        Assert.Equal(1L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{id}') AND usado_en IS NULL"));
+        Assert.True(0L == await e.ContarAsync("core_bitacora", "entidad = 'pc' AND accion = 'activar'"), "la activación fallida no deja bitácora");
+        Assert.Equal(HttpStatusCode.Created, (await ActivarAsync(m, cert, Cuerpo(codigo))).Estado);
+    }
+
     [Theory(Timeout = 240_000)]
     [InlineData("archivo")]
     [InlineData("TPM")]
