@@ -50,6 +50,15 @@ async function abrir(
     await new Promise((r) => setTimeout(r));
     atender();
   }
+  // Con la máquina cargada (suite completa), la respuesta de las fuentes de «Por seguir» se pinta unas vueltas después:
+  // se sigue atendiendo y asentando hasta que dos vueltas seguidas no traigan peticiones nuevas (como mucho 20).
+  for (let i = 0, quietas = 0; i < 20 && quietas < 2; i++) {
+    const antes = pedidas.length;
+    await new Promise((r) => setTimeout(r, 10));
+    atender();
+    await asentar(h.fixture);
+    quietas = pedidas.length === antes ? quietas + 1 : 0;
+  }
   return { h, pedidas, el: h.fixture.nativeElement as HTMLElement, ctl, atender };
 }
 
