@@ -21,7 +21,7 @@ if [ "$BORRAR" = 1 ] && [ -e "$CARPETA" ] && [ ! -f "$CARPETA/configuracion/para
   exit 2
 fi
 
-for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
+for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO-renovar-certificado.timer" "$SERVICIO-renovar-certificado.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
   systemctl disable --now "$u" 2> /dev/null || true
   rm -f "/etc/systemd/system/$u"
 done

@@ -276,6 +276,78 @@ verificar_limitada() {  # mensaje
   return 0
 }
 
+echo "== Renovación diaria del certificado del servidor (DEC-314, ADR-018 decisión 9)"
+RENOVAR_UNIDAD="$SERVICIO-renovar-certificado"
+cert_de_dias() {  # dias: reemplaza pki/servidor.{crt,pfx} por uno de la autoridad instalada que vence en N días, con los mismos nombres (literales propios, no la emisión del instalador)
+  local n="$1" alt="" i=1 e
+  for e in $(tr ',' ' ' < "$CARPETA/pki/servidor.san"); do alt="${alt}${e%%:*}.$i = ${e#*:}"$'\n'; i=$((i+1)); done
+  printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=@alt\n[alt]\n%s' "$NOMBRE_PRUEBA" "$alt" > "$T/dias.cnf"
+  openssl genrsa -out "$T/dias.key" 2048 2> /dev/null && openssl req -new -key "$T/dias.key" -out "$T/dias.csr" -config "$T/dias.cnf" || return 1
+  openssl x509 -req -in "$T/dias.csr" -CA "$CA" -CAkey "$CARPETA/secretos/autoridad-local.key" -CAserial "$T/dias.srl" -CAcreateserial -out "$T/dias.crt" -days "$n" -sha256 -extfile "$T/dias.cnf" -extensions ext 2> /dev/null || return 1
+  openssl pkcs12 -export -inkey "$T/dias.key" -in "$T/dias.crt" -certfile "$CA" -out "$T/dias.pfx" -passout "pass:$(cat "$CARPETA/secretos/certificado.clave")" || return 1
+  install -m 644 "$T/dias.crt" "$CARPETA/pki/servidor.crt"; install -m 640 -o root -g "$SERVICIO" "$T/dias.pfx" "$CARPETA/pki/servidor.pfx"
+}
+dias_restantes() { echo $(( ( $(date -u -d "$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -enddate | cut -d= -f2)" +%s) - $(date -u +%s) ) / 86400 )); }
+estado_cert() { sha256sum "$CARPETA/pki/servidor.crt" "$CARPETA/pki/servidor.pfx" "$CARPETA/pki/servidor.san" | cut -d' ' -f1 | tr '\n' ' '; }
+correr_tarea() { systemctl start "$RENOVAR_UNIDAD.service"; }   # Type=oneshot: vuelve cuando termina; sale con error si la tarea falló
+LOG_RENOVAR="$CARPETA/registro/renovar-certificado.log"
+# Criterio 4: la tarea es diaria, corre como root, y el servicio no puede leer la llave de la autoridad.
+systemctl is-enabled --quiet "$RENOVAR_UNIDAD.timer" && systemctl is-active --quiet "$RENOVAR_UNIDAD.timer" || falla "CA-314-12: el temporizador de renovación no quedó habilitado y activo"
+grep -q 'OnCalendar=\*-\*-\* ' "/etc/systemd/system/$RENOVAR_UNIDAD.timer" && grep -q 'Persistent=true' "/etc/systemd/system/$RENOVAR_UNIDAD.timer" || falla "CA-314-12: el temporizador no es diario con Persistent=true"
+grep -qx 'Type=oneshot' "/etc/systemd/system/$RENOVAR_UNIDAD.service" && grep -qx 'User=root' "/etc/systemd/system/$RENOVAR_UNIDAD.service" || falla "CA-314-12: la unidad de renovación no es oneshot como root"
+runuser -u "$SERVICIO" -- cat "$CARPETA/secretos/autoridad-local.key" > /dev/null 2>&1 && falla "CA-314-12: la cuenta del servicio puede leer la llave de la autoridad"
+runuser -u "$SERVICIO" -- cat "$CARPETA/secretos/autoridad-local.key" 2>&1 | grep -qi 'denied\|denegado' || falla "CA-314-12: la lectura de la llave por el servicio no falló por permisos"
+[ "$(stat -c '%a %U' "$CARPETA/secretos/autoridad-local.key")" = "600 root" ] || falla "CA-314-12: la llave de la autoridad no es 600 de root"
+pasa "CA-314-12 (cuentas): la tarea es diaria, Persistent y corre como root; la cuenta del servicio no puede leer la llave de la autoridad"
+# Criterio 1: a 59 días renueva, con la misma autoridad y los mismos nombres.
+cert_de_dias 59 || falla "CA-314-12: no se pudo preparar el certificado de 59 días"
+[ "$(dias_restantes)" -le 59 ] || falla "CA-314-12 (preparación): el certificado de prueba no vence en 59 días ($(dias_restantes))"
+SAN_ANTES="$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -ext subjectAltName)"; CA_ANTES="$(sha256sum "$CA" | cut -d' ' -f1)"
+PID_ANTES="$(systemctl show -p MainPID --value "$SERVICIO.service")"; [ "$PID_ANTES" -gt 0 ] || falla "CA-314-12: el servicio no está activo antes de renovar"
+CERT_59="$(estado_cert)"
+correr_tarea || { journalctl -u "$RENOVAR_UNIDAD.service" -n 20 --no-pager 2> /dev/null; falla "CA-314-12: la tarea de renovación falló con 59 días"; }
+D="$(dias_restantes)"; [ "$D" -ge 729 ] && [ "$D" -le 730 ] || falla "CA-314-12: con 59 días debía quedar un certificado de 730 días (±1) y quedaron $D"
+[ "$(estado_cert)" != "$CERT_59" ] || falla "CA-314-12: con 59 días no cambió el certificado"
+openssl verify -CAfile "$CA" "$CARPETA/pki/servidor.crt" > /dev/null || falla "CA-314-12: el certificado renovado no valida contra la misma autoridad"
+[ "$(sha256sum "$CA" | cut -d' ' -f1)" = "$CA_ANTES" ] || falla "CA-314-12: la renovación cambió la autoridad"
+[ "$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -issuer)" = "$(openssl x509 -in "$CA" -noout -subject | sed 's/^subject=/issuer=/')" ] || falla "CA-314-12: el emisor del certificado renovado no es la autoridad de la instalación"
+[ "$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -ext subjectAltName)" = "$SAN_ANTES" ] || falla "CA-314-12: la renovación cambió los nombres del certificado"
+openssl pkcs12 -in "$CARPETA/pki/servidor.pfx" -passin "file:$CARPETA/secretos/certificado.clave" -nokeys 2> /dev/null | openssl x509 -noout -fingerprint -sha256 | grep -q "$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -fingerprint -sha256 | cut -d= -f2)" || falla "CA-314-12: el .pfx renovado no lleva el mismo certificado que el .crt"
+[ "$(stat -c '%a %G' "$CARPETA/pki/servidor.pfx")" = "640 $SERVICIO" ] || falla "CA-314-12: el .pfx renovado no quedó 640 del grupo del servicio"
+runuser -u "$SERVICIO" -- head -c 1 "$CARPETA/pki/servidor.pfx" > /dev/null 2>&1 || falla "CA-314-12: el servicio no puede leer el .pfx renovado"
+[ -z "$(find "$CARPETA/pki" -name '.*' -type f)" ] || falla "CA-314-12: la renovación dejó temporales en pki"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "CA-314-12: tras renovar, el HTTPS con la misma autoridad no responde sin advertencia"
+grep -q 'renovado; vigente hasta el' "$LOG_RENOVAR" || falla "CA-314-12: la corrida no quedó en el registro"
+pasa "CA-314-12 (59 días): renovó a 730 días con la misma autoridad y los mismos nombres; el HTTPS con esa autoridad responde"
+# Criterio 3: sin reinicio.
+[ "$(systemctl show -p MainPID --value "$SERVICIO.service")" = "$PID_ANTES" ] || falla "CA-314-12: la renovación reinició el servicio (cambió el id del proceso)"
+pasa "CA-314-12 (sin reinicio): el id del proceso del servicio es el mismo antes y después de renovar"
+# Criterio 2: a 61 días no cambia nada.
+cert_de_dias 61 || falla "CA-314-12: no se pudo preparar el certificado de 61 días"
+CERT_61="$(estado_cert)"; LINEAS="$(wc -l < "$LOG_RENOVAR")"
+correr_tarea || falla "CA-314-12: la tarea falló con 61 días"
+[ "$(estado_cert)" = "$CERT_61" ] || falla "CA-314-12: con 61 días la tarea cambió el certificado"
+[ "$(wc -l < "$LOG_RENOVAR")" -gt "$LINEAS" ] && tail -1 "$LOG_RENOVAR" | grep -q 'no se cambió nada' || falla "CA-314-12: con 61 días la tarea no dejó en el registro que no cambió nada"
+[ "$(systemctl show -p MainPID --value "$SERVICIO.service")" = "$PID_ANTES" ] || falla "CA-314-12: la tarea reinició el servicio con 61 días"
+pasa "CA-314-12 (61 días): la tarea no cambia nada (mismo SHA-256) y lo deja en el registro"
+# Criterio 6: sin la llave de la autoridad, falla con código distinto de 0 y el certificado vigente queda intacto.
+cert_de_dias 59 || falla "CA-314-12: no se pudo preparar el certificado de 59 días (fallo)"
+CERT_FALLO="$(estado_cert)"
+mv "$CARPETA/secretos/autoridad-local.key" "$CARPETA/secretos/autoridad-local.key.oculta"
+RC_FALLO=0; "$CARPETA/renovar-certificado.sh" > "$T/renovar-fallo.txt" 2>&1 || RC_FALLO=$?
+mv "$CARPETA/secretos/autoridad-local.key.oculta" "$CARPETA/secretos/autoridad-local.key"
+[ "$RC_FALLO" -ne 0 ] || falla "CA-314-12: sin la llave de la autoridad la tarea terminó con código 0"
+[ "$(estado_cert)" = "$CERT_FALLO" ] || falla "CA-314-12: la tarea fallida cambió el certificado vigente"
+[ -z "$(find "$CARPETA/pki" -name '.*' -type f)" ] || falla "CA-314-12: la tarea fallida dejó temporales en pki"
+tail -1 "$LOG_RENOVAR" | grep -q 'ERROR' || falla "CA-314-12: la tarea fallida no dejó el error en el registro"
+openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -checkend 0 > /dev/null || falla "CA-314-12: el certificado vigente dejó de ser válido"
+systemctl is-active --quiet "$SERVICIO.service" || falla "CA-314-12: la tarea fallida afectó al servicio"
+pasa "CA-314-12 (fallo): con la llave de la autoridad ilegible la tarea sale con código $RC_FALLO, lo registra y el certificado vigente queda intacto"
+correr_tarea || falla "CA-314-12: devuelta la llave, la tarea no pudo renovar"
+D="$(dias_restantes)"; [ "$D" -ge 729 ] && [ "$D" -le 730 ] || falla "CA-314-12: devuelta la llave, el certificado no quedó de 730 días ($D)"
+# [espera IT-847] CA-314-12 criterio 7: con IT-847 en la rama de integración, aquí se agrega que GET /core/respaldos/estado publica la fecha nueva y el apretón de manos entrega el certificado nuevo, sin reiniciar.
+RENOVAR_TIMER_INICIO="$(systemctl show -p ActiveEnterTimestampMonotonic "$RENOVAR_UNIDAD.timer")"
+
 echo "== Reinstalación idempotente (AC1)"
 instantanea > "$T/antes.txt"
 instalar "$V1" > "$T/salida2.txt" 2>&1 || { cat "$T/salida2.txt"; falla "la reinstalación falló"; }
@@ -286,6 +358,9 @@ instalar "$V1" --modo 3 < /dev/null > "$T/salida-modo.txt" 2>&1 || { cat "$T/sal
 grep -q -- "--modo se ignora" "$T/salida-modo.txt" && [ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-04: reinstalar debía ignorar --modo 3 y conservar la marca"
 pasa "AC-INS-257-04: reinstalar no pregunta el modo, ignora --modo 3 (no carga la demo) y conserva la marca"
 pasa "reinstalar la misma versión no cambia archivos, proceso, certificado ni datos"
+[ "$(systemctl show -p ActiveEnterTimestampMonotonic "$RENOVAR_UNIDAD.timer")" = "$RENOVAR_TIMER_INICIO" ] || falla "CA-314-12: reinstalar reinició el temporizador de renovación"
+[ "$(ls "/etc/systemd/system/$RENOVAR_UNIDAD".* | wc -l)" = 2 ] && [ "$(systemctl list-unit-files "$RENOVAR_UNIDAD.timer" --no-legend | wc -l)" = 1 ] && systemctl is-enabled --quiet "$RENOVAR_UNIDAD.timer" || falla "CA-314-12: reinstalar duplicó o dejó sin habilitar la tarea de renovación"
+pasa "CA-314-12: reinstalar no duplica la tarea de renovación ni la reinicia"
 [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 1 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'")" = 1 ] || falla "AC-454-4: reinstalar con el mismo ZIP creó otra versión de catálogos"
 pasa "AC-454-4: reinstalar con el mismo ZIP no crea otra versión de catálogos"
 PKI_ANTES="$(sha256sum "$CARPETA"/pki/* "$CARPETA"/secretos/autoridad-local.* | sha256sum)"
@@ -549,6 +624,8 @@ systemctl is-active --quiet "$SERVICIO.service" && falla "el servicio sigue acti
 [ -d "$CARPETA/respaldos" ] && [ -s "$CARPETA/secretos/mysql-aplicacion.clave" ] && [ -f "$CA" ] || falla "se perdieron respaldos o secretos"
 [ ! -d "$CARPETA/servidor" ] || falla "quedó el servidor"
 pasa "desinstalar quita el servicio y conserva respaldos, secretos y autoridad"
+! ls "/etc/systemd/system/$RENOVAR_UNIDAD".* > /dev/null 2>&1 && ! systemctl is-active --quiet "$RENOVAR_UNIDAD.timer" && ! systemctl is-enabled --quiet "$RENOVAR_UNIDAD.timer" 2> /dev/null || falla "CA-314-12: desinstalar no quitó la tarea de renovación"
+pasa "CA-314-12: desinstalar quita la tarea de renovación"
 echo "== Base con datos (SPEC-INS-001 §5.1, D-23)"
 AJENA=prueba_ajena; MEDIA=prueba_media
 cnf_admin() {  # archivo: cuenta administradora del MySQL de la prueba
