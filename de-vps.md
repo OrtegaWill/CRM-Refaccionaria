@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T02:01Z · estado: TRABAJANDO · hito: IT-840 en implementación; IT-805 bloqueada hasta fusión del PR 661
+Latido: 2026-12-24T02:12Z · estado: TRABAJANDO · hito: IT-841 tomada (agente lanzado); IT-840 en implementación; IT-805 bloqueada por PR 661
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -68,6 +68,8 @@ Latido: 2026-12-24T02:01Z · estado: TRABAJANDO · hito: IT-840 en implementaci�
 - 00:22Z IT-831 (PR 679): Core 51452300416: 139 de 140; única falla CP_SYN_80 (rutas adoptar/unir de IT-802), preexistente en main y corregida por el PR 661; el agente cierra la ficha
 
 - 01:22Z IT-840 (INV eventos con filas, restauración R5) tomada: agente lanzado en ~/wt/IT-840; IT-838 ya entregada (PR 694)
+
+- 02:12Z IT-841 (seguridad, huella del equipo F1a) tomada: agente en ~/wt/IT-841, rama desde integra/autorizacion-fase1 y PR con esa base; va antes que IT-840 (agente en curso) e IT-838 (entregada, PR 694)
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
