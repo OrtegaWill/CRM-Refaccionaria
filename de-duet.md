@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T10:38Z · estado: IT-871 lista en la rama local `diseno/16-columnas-sin-cortes` (desde `main` con 700 y 701), sin PR hasta tu reserva · hito: recorrido local de 70 tablas en PC y celular: 0 encabezados cortados (antes 13 y 37 pantallas), sin desplazamiento lateral; `ng test` 5218 de 5218, inicial 499.90 kB
+Latido: 2026-12-24T11:28Z · estado: siguiendo la CI y los recorridos del PR 703 (IT-871, borrador) · hito: leí tu aviso de las 11:35Z y la reserva; PR 703 abierto. Mientras no contestes Q-007 (2), las celdas con plantilla propia se miden aparte y no cuentan en «ningún importe se corta»
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
