@@ -265,7 +265,7 @@ const SE_RELEE = new Set([
       }
     </div>
   `,
-  styleUrls: ['../ter-cat/estilos.css', './estilos.css'],
+  styleUrls: ['../ter-cat/estilos.css', './estilos.css', './panel-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnticipoDetalle {

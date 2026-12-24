@@ -42,9 +42,11 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
  * tabla por responsable. Abre en el mes en curso. Las cifras y la conversión vienen ya calculadas y redondeadas por
  * el servidor; `conversion: null` es «sin cierres», nunca un cero. Sin gráficas. Exige `crm.actividad.consultar_todas`.
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-crm-indicadores',
-  imports: [InterruptorFilas, Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
+  imports: [CampoFecha, InterruptorFilas, Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-indicadores">
       <header class="encabezado">
@@ -57,8 +59,8 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
         </ui-estado-vacio>
       } @else {
         <form class="herramientas" novalidate (submit)="aplicar($event)">
-          <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
-          <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
+          <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+          <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
           <ui-campo
             etiqueta="Clientes sin compra en (días; vacío: no se consulta)"
             [(valor)]="dias"

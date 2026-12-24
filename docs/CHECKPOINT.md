@@ -1763,3 +1763,30 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - IT-808 (OpenCode): NO PASA ciclo 1 (tope de Timeout 60 s). IT-834: la base falló por el nombre de la llave única; corregido, corridas en cola.
 - Documentos nuevos: guion de aceptación de Ortega y propuestas de restauración/fusión y de respaldo local (en `docs/`).
 - Sigue pendiente de Ortega: D1 y D8 (autorización), pregunta 10 de D9 (FIS), D10 (demo, timbrado productivo), presupuesto del respaldo y lista de menús del rediseño.
+
+## 2026-12-23 20:20 — control horario (refac4)
+- Fusionados y verificados MERGED: PR 692 (prueba de rutas del portal), 678 (prueba IT-810) y 663 (traspasos a sucursal). Rediseño: los paquetes A (PR 676) y B (PR 693) se empujaron con las correcciones de la prueba a fondo (H5 totales de «Mi turno» a todas las páginas; D1, D4–D9, D11–D14) y apuntan a `main`; PR 687 (servidor «todos») y PR 695 (cabecera en celular, ancho 769–959 px y riel; PASA Sonnet) esperan CI. Vigías vivos; integración sin visto bueno de Ortega por DEC-312/313.
+- Decisiones nuevas de Ortega: DEC-309 (respaldo local al final del proyecto), DEC-310 (FIS fuera de R7 y T7), DEC-311 (modo demo, guion de aceptación), DEC-312/313 (integrar lo que pase; paquetes A y B; menús del B aprobados), DEC-314/315 (autorización por equipo físico: pausa de DEC-301 levantada solo para esa propuesta; P1 a P5; rama `integra/autorizacion-fase1`).
+- Fichas: IT-834 PASA (PR 677); IT-838/839 (documentación) y IT-840 (INV eventos con filas) en colas de VPS y OpenCode; IT-841 (autorización, fase 1a) asignada al VPS con base `integra/autorizacion-fase1`; IT-837 en espera hasta fusionar los paquetes.
+- OpenCode sin latido desde 23:46Z (estado «bloqueado» ya resuelto en su canal).
+
+## 2026-12-23 23:20 — control horario (refac4)
+- Fusionados: paquete A (PR 676), 687 y 695. Paquete B (PR 693) en manos de «claude duet» (revisión completa contra el sistema real); mi vigía del 693 detenido a propósito, se fusiona con LISTO cuando duet avise.
+- Canal nuevo `canal-duet` (ramas `para-duet.md` y `de-duet.md`, vigía `vigia-duet.sh`). Fichas IT-870, IT-871, IT-872 (diseño, de duet; dependen del 693) e IT-837 (local, después de IT-871). DEC-317: aviso de 500 kB se mantiene.
+- Autorización por equipo físico: DEC-314 a DEC-316 (Mac incluida como puesto cliente, ficha IT-861 provisional), ADR-018 y enmienda de SPEC-SYN-001, plan de 20 fichas, fichas IT-841 a IT-849. IT-841 (PR 696, base `integra/autorizacion-fase1`): revisión Sonnet ciclo 1 NO PASA (formato y mutación M3); VPS empujó el ciclo 2. IT-848 con el VPS, IT-849 con OpenCode (sin respuesta). Herramienta de la fase 0 en PR 698 (borrador); la fase 0 la hace Ortega.
+- OpenCode sin latido desde 23:46Z y sin responder el inventario de su Windows.
+
+## 2026-12-24 01:30 — control horario (refac4)
+- **Rediseño integrado:** el paquete B (PR 693) quedó MERGED tras la revisión completa de duet (recorridos 4364 de 4364). Cerrados los 6 PR intermedios restantes (680, 683, 686, 688, 689, 691), todos con sus commits contenidos en `main`. Reservas de IT-870 e IT-872 escritas; IT-871 espera a IT-870; IT-837 (local) espera a IT-871.
+- **Autorización:** IT-841 (PR 696) PASA Sonnet ciclo 2 y Opus; su job de integración de Sincronización falló a los 90 min y se relanzó. Hallazgos de Opus: IT-857 (huella al central) pasa a la fase 1 antes de IT-844; IT-842 rechaza por huella en posesión y desafío; ficha IT-841b (endurecer reversa). IT-840 (PR 697): NO PASA ciclo 1 por formato; ciclo 2 empujado por el VPS, backend en verde. IT-848 (PR 699) en CI.
+- OpenCode sin latido desde 23:46Z.
+
+## 2026-12-24 04:30 — control horario (refac4)
+- Fusionados: PR 700 (IT-870) y 701 (IT-872) de duet, con revisor Sonnet PASA (vigías); PR 696 (IT-841) en `integra/autorizacion-fase1` (a mano, Windows y Linux verdes).
+- Asignado: IT-841b al VPS; IT-871 a duet (reserva en `docs/estado.md`). Siguiente: IT-837 con el programador local; ficha de IT-857 (huella al central) antes de IT-844.
+- Pendiente: IT-840 ciclo 2 (revisión), IT-848 (PR 699), OpenCode sin latido desde 23:46Z.
+
+## 2026-12-24 06:30 — control horario (refac4)
+- Autorización: IT-842 en curso (PR 704, programador local); ficha IT-857 escrita y asignada al VPS; IT-844 depende de ella. PR 702 (IT-841b) NO PASA ciclo 1 Opus (reversa no repetible entre `DROP proteccion` y `DROP huella`). PR 697 (IT-840) PASA Sonnet y Opus en fondo; ciclo 2 pedido por el tope de 5,000 filas (VPS mide y me avisa).
+- Rediseño: PR 703 (IT-871) en verde, falta una línea en `existencias.ts` (Q-007 aprobada); luego revisor, listo y fusión; después IT-837.
+- OpenCode sin latido desde 2026-12-23 23:46Z.

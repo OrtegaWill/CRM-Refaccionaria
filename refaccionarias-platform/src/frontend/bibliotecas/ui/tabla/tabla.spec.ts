@@ -52,7 +52,7 @@ function filasDe(n: number): Fila[] {
         [ajustar]="ajustar()"
         [varianteVacio]="variante()"
         tituloVacio="Sin artículos"
-        accionVacio="Agregar el primero"
+        [accionVacio]="accion()"
         (activar)="activados.push($event.id)"
         (accionVacioElegida)="accionesVacio = accionesVacio + 1"
       />
@@ -71,6 +71,7 @@ class Anfitrion {
   readonly altoFila = signal(36);
   readonly ajustar = signal(false);
   readonly variante = signal<VarianteVacioTabla>('sin-datos');
+  readonly accion = signal('Agregar el primero');
   readonly columnas = signal<ColumnaTabla<Fila>[]>([
     { clave: 'codigo', encabezado: 'Código', tipo: 'codigo', ordenable: true },
     { clave: 'descripcion', encabezado: 'Descripción', peso: 3 },
@@ -672,6 +673,15 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       boton.click();
       expect(a.accionesVacio).toBe(1);
       expect(rejilla().hasAttribute('tabindex')).toBe(false);
+      expect(await violacionesAxe(el())).toEqual([]);
+    });
+
+    it('D13: sin texto de acción no queda un botón vacío en el árbol de accesibilidad', async () => {
+      a.filas.set([]);
+      a.accion.set('');
+      await estable();
+      const boton = el().querySelector('ui-estado-vacio button') as HTMLButtonElement;
+      expect(boton.style.display).toBe('none');
       expect(await violacionesAxe(el())).toEqual([]);
     });
 

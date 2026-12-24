@@ -36,10 +36,13 @@ export const PERMISO_SUCURSALES = 'core.sucursal.administrar';
  * Sucursales y empresa (IT-016, alcance 4): la lista de sucursales con alta y edición en un panel
  * lateral, y la empresa propia con la organización (solo consulta) en una segunda pestaña.
  */
+import { PiePaginacion } from '../compartido/pie-paginacion';
+
 @Component({
   selector: 'app-sucursales',
   imports: [
     AjusteFilas,
+    PiePaginacion,
     Aviso,
     Boton,
     Empresa,

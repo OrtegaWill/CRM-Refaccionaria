@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
+import { elegirOpcion } from '../../pruebas/inv';
 import { TAL, configurarTaller, permisosTal } from './ayudas-de-prueba';
 import { Tablero } from './tablero';
 
@@ -144,10 +145,11 @@ describe('Tablero del taller (IT-576; SPEC-TAL-001 §6.1, puntos 4 y 8)', () => 
 
   it('los filtros mandan técnico, bahía y solo retrasadas, y las opciones no se vacían', async () => {
     const m = await conDatos();
-    cambiar(m.el, '[data-filtro-tecnico]', 'tec-1');
+    // Diseño 2026-12: técnico y bahía son combos del sistema, con «Todos»/«Todas» primero.
+    await elegirOpcion(() => asentar(m.f), m.el, 'Técnico', 'Técnico Ficticio');
     m.ctl.expectOne(`${URL}?tecnicoId=tec-1`).flush(TABLERO);
     await asentar(m.f);
-    cambiar(m.el, '[data-filtro-bahia]', 'b-1');
+    await elegirOpcion(() => asentar(m.f), m.el, 'Bahía', 'B1 · Bahía uno');
     m.ctl.expectOne(`${URL}?tecnicoId=tec-1&bahiaId=b-1`).flush(TABLERO);
     await asentar(m.f);
     cambiar(m.el, '[data-filtro-retrasadas]', true);
@@ -156,7 +158,10 @@ describe('Tablero del taller (IT-576; SPEC-TAL-001 §6.1, puntos 4 y 8)', () => 
       .flush({ ...TABLERO, columnas: [{ estado: 'recibida', total: 0, tarjetas: [] }] });
     await asentar(m.f);
     expect(m.el.textContent).toContain('Nada coincide con los filtros.');
-    expect(m.el.querySelectorAll('[data-filtro-tecnico] option').length).toBe(2);
+    // Las opciones no se vacían aunque el filtro deje la lista sin tarjetas.
+    expect(
+      (m.f.componentInstance as unknown as { opcionesTecnico(): unknown[] }).opcionesTecnico(),
+    ).toHaveLength(2);
     boton(m.el, 'Quitar filtros')!.click();
     m.ctl.expectOne(URL).flush(TABLERO);
   });
@@ -214,5 +219,40 @@ describe('Tablero del taller (IT-576; SPEC-TAL-001 §6.1, puntos 4 y 8)', () => 
     await asentar(m.f);
     expect(m.el.textContent).toContain('Se muestra la última lectura.');
     expect(m.el.textContent).toContain('S-000009');
+  });
+
+  it('diseño 2026-12: el técnico vuelve a «Todos» y la bahía a «Todas»', async () => {
+    const m = await conDatos();
+    await elegirOpcion(() => asentar(m.f), m.el, 'Técnico', 'Técnico Ficticio');
+    m.ctl.expectOne(`${URL}?tecnicoId=tec-1`).flush(TABLERO);
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Técnico', 'Todos');
+    m.ctl.expectOne(URL).flush(TABLERO);
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Bahía', 'B1 · Bahía uno');
+    m.ctl.expectOne(`${URL}?bahiaId=b-1`).flush(TABLERO);
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Bahía', 'Todas');
+    m.ctl.expectOne(URL).flush(TABLERO);
+  });
+
+  it('diseño 2026-12: indicadores de abiertas, retrasadas, esperando al cliente y listas para entregar', async () => {
+    const m = await conDatos({
+      ...TABLERO,
+      columnas: [
+        {
+          estado: 'presupuestada',
+          total: 2,
+          tarjetas: [tarjeta('S-000010', { alertas: ['retraso'] })],
+        },
+        { estado: 'listaEntrega', total: 1, tarjetas: [tarjeta('S-000011')] },
+      ],
+    });
+    const cifra = (id: string) =>
+      m.el.querySelector(`[data-indicador="${id}"] .cifra`)?.textContent?.trim();
+    expect(cifra('abiertas')).toBe('3');
+    expect(cifra('retrasadas')).toBe('1');
+    expect(cifra('cliente')).toBe('2');
+    expect(cifra('entrega')).toBe('1');
   });
 });
