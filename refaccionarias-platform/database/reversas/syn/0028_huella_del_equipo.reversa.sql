@@ -16,15 +16,21 @@ DELIMITER //
 CREATE PROCEDURE syn_reversa_0028_temporal()
 BEGIN
   DECLARE v_huella INT DEFAULT 0;
+  DECLARE v_ambas INT DEFAULT 0;
 
   SELECT COUNT(*) INTO v_huella FROM information_schema.columns
     WHERE table_schema = DATABASE() AND table_name = 'syn_dispositivo' AND column_name = 'huella';
+  SELECT COUNT(*) INTO v_ambas FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'syn_dispositivo' AND column_name IN ('huella', 'proteccion');
 
   IF v_huella > 0 THEN
     IF EXISTS (SELECT 1 FROM syn_dispositivo WHERE estado IN ('activa', 'suspendida') AND huella IS NOT NULL) THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Reversa de syn/0028 negada: hay PCs activas o suspendidas con huella. Revoquelas antes y repita.';
     END IF;
+  END IF;
 
+  -- El respaldo lee las dos columnas: solo corre mientras existen las dos (si el corte cayo entre DROP proteccion y DROP huella, ya se hizo antes).
+  IF v_ambas = 2 THEN
     CREATE TABLE IF NOT EXISTS syn_dispositivo_huella_respaldo (
       id BINARY(16) NOT NULL,
       huella BINARY(32) NOT NULL,

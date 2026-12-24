@@ -482,4 +482,32 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
 
         Assert.Equal(["1|07|software"], await Leer(cadena, "SELECT COUNT(*), LEFT(HEX(MAX(huella)), 2), MAX(proteccion) FROM syn_dispositivo_huella_respaldo"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT841b_4_la_reversa_se_repite_si_el_corte_cae_justo_despues_de_quitar_proteccion()
+    {
+        var referencia = await BaseHastaSyn0027Async();
+        var esquemaDe0027 = await EsquemaAsync(referencia);
+        var cadena = await BaseMigradaAsync();
+        await SembrarCoreAsync(cadena);
+        await EjecutarAsync(cadena, PcConHuella("Revocada", "revocada", 6, "tpm", clave: true));
+        await EjecutarAsync(cadena, PcAnterior("Caja activa", "activa"));
+        var filas = await FilasAnterioresAsync(cadena);
+
+        // El corte: ya se copio el respaldo y se quitaron los CHECK, el indice, huella_vigente y proteccion; falta quitar huella.
+        await EjecutarAsync(cadena, "CREATE TABLE syn_dispositivo_huella_respaldo (id BINARY(16) NOT NULL, huella BINARY(32) NOT NULL, proteccion VARCHAR(10) NULL, copiado_en DATETIME(3) NOT NULL, PRIMARY KEY (id))");
+        await EjecutarAsync(cadena, "INSERT INTO syn_dispositivo_huella_respaldo SELECT id, huella, proteccion, UTC_TIMESTAMP(3) FROM syn_dispositivo WHERE huella IS NOT NULL");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP CHECK ck_syn_dispositivo_proteccion_con_huella");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP CHECK ck_syn_dispositivo_proteccion");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP INDEX uq_syn_dispositivo_huella_vigente");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP COLUMN huella_vigente");
+        await EjecutarAsync(cadena, "ALTER TABLE syn_dispositivo DROP COLUMN proteccion");
+
+        await ReversaAsync(cadena);
+
+        AfirmarIgual(esquemaDe0027, await EsquemaAsync(cadena));
+        Assert.Equal(filas, await FilasAnterioresAsync(cadena));
+        Assert.Equal(["1|06|tpm"], await Leer(cadena, "SELECT COUNT(*), LEFT(HEX(MAX(huella)), 2), MAX(proteccion) FROM syn_dispositivo_huella_respaldo"));
+        Assert.Equal(["27"], await Leer(cadena, "SELECT MAX(orden) FROM syn_migracion"));
+    }
 }
