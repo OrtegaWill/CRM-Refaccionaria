@@ -59,6 +59,14 @@ function Limpiar {
 
 try {
     Limpiar
+    # 4. Preparar no crea certificados ni llaves (ni en la cuenta ni en el equipo).
+    $usuarioAntes = Huellas-Almacen 'CurrentUser'; $equipoAntes = Huellas-Almacen 'LocalMachine'
+    Reiniciar-Dobles
+    Afirmar ((Ultimo (Invoke-Preparar $carpetaWindows $otraDireccion '' '' $raiz)) -eq 0) '4: preparar debía terminar bien'
+    Afirmar (Mismos (Huellas-Almacen 'CurrentUser') $usuarioAntes) '4: preparar creó un certificado en CurrentUser\My'
+    Afirmar (Mismos (Huellas-Almacen 'LocalMachine') $equipoAntes) '4: preparar creó un certificado en LocalMachine\My'
+    Write-Host 'PASA   4. preparar no crea certificados'
+
     # 1. CA-314-07: otra cuenta, o proceso elevado: se detiene antes de usar el código. 0 llamadas y ningún certificado.
     $antes = Huellas-Almacen 'CurrentUser'
     Reiniciar-Dobles; $script:Dueno = 'S-1-5-21-9-9-9-2002'
@@ -95,14 +103,6 @@ try {
         Afirmar ($clave.GetValue('3') -like '*"ISSUER"*Plataforma-Equipos*') '3: el filtro debía ser ISSUER con O=Plataforma-Equipos'
     }
     Write-Host 'PASA   3. la política conserva las entradas existentes, agrega la 3 y no se repite'
-
-    # 4. Preparar no crea certificados ni llaves (ni en la cuenta ni en el equipo).
-    $usuarioAntes = Huellas-Almacen 'CurrentUser'; $equipoAntes = Huellas-Almacen 'LocalMachine'
-    Reiniciar-Dobles
-    Afirmar ((Ultimo (Invoke-Preparar $carpetaWindows $otraDireccion '' '' $raiz)) -eq 0) '4: preparar debía terminar bien'
-    Afirmar (Mismos (Huellas-Almacen 'CurrentUser') $usuarioAntes) '4: preparar creó un certificado en CurrentUser\My'
-    Afirmar (Mismos (Huellas-Almacen 'LocalMachine') $equipoAntes) '4: preparar creó un certificado en LocalMachine\My'
-    Write-Host 'PASA   4. preparar no crea certificados'
 
     # 5. Certificado creado.
     Reiniciar-Dobles
