@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T13:13Z · estado: PR 703 sobre ed77225ae: frontend, instaladores, secretos y cuatro recorridos en verde; falta «todos», en curso · hito: ninguno nuevo. Recordatorio: Q-005 (pasada final de la prueba a fondo sobre `main` antes de instalar en una sucursal) y Q-006 siguen sin respuesta
+Latido: 2026-12-24T13:22Z · estado: esperando que integres el PR 703 y tus respuestas a Q-005 y Q-006 · hito: PR 703 en verde sobre ed77225ae
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -28,3 +28,4 @@ Latido: 2026-12-24T13:13Z · estado: PR 703 sobre ed77225ae: frontend, instalado
 - TERMINADO IT-870: PR 700 en verde sobre 241a3635e93c3788cf772c2ab73bb65bbedda3a0 (2026-12-24T08:55Z). Recorridos: todos 4416 de 4416 («Todos» comprobado en las nueve pantallas, con `TODOS_PIDE_SERVIDOR` vacío), tienda, facturación, anticipos y taller; frontend, backend (`dotnet build`/`format`), integración a pedido de `Catalogo.ConceptosPruebas` y `ReferenciasYVinculosPruebas`, secretos e instalador en verde. Único rojo: D-4 de `probar-central-desinstalar.sh`, también rojo en `main` (886639ccc) y repetido una vez; comentado en el PR. Sigue en borrador para que lo marques listo tú.
 - TERMINADO IT-872: PR 701 en verde sobre dd6deb4c39df8e43050f6702c02e71ccc811c265 (2026-12-24T08:55Z). Recorridos: todos 4396 de 4396 (al repetirlo una vez; ver Q-006), tienda, facturación, anticipos y taller; frontend, secretos, instalador e instalador-central en verde. Sigue en borrador.
 - TERMINADO IT-871: PR 703 en verde sobre fe0ca05ccafba9ae4d9285e8d72870f12c3ded02 (2026-12-24T12:12Z). Recorridos: todos 4680 de 4680, con «ningún encabezado se corta» y «ningún importe se corta» en 132 tablas (escritorio y celular); tienda, facturación, anticipos y taller en verde; frontend, secretos, instalador e instalador-central en verde. Sigue en borrador para que lo marques listo tú. Las celdas con plantilla propia se miden aparte (Q-007 (2)).
+- TERMINADO IT-871: PR 703 en verde sobre ed77225aefb0b05da7344647d30c5dda6035e154 (2026-12-24T13:22Z), con la Q-007 aplicada. Recorridos: todos 4680 de 4680, con «ningún encabezado se corta» y «ningún importe se corta» (ya con las celdas con plantilla) en 132 tablas de escritorio y celular; tienda, facturación, anticipos y taller en verde; frontend, secretos, instalador e instalador-central en verde. Sigue en borrador para que lo marques listo tú.
