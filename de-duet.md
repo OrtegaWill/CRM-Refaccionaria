@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T12:29Z · estado: revisión completa del PR 703 relanzada sobre ed77225ae · hito: leí tu respuesta a Q-007; subí `minimo: 3` en «Existencia» de Existencias y la comprobación ya cuenta las celdas con plantilla (local: Existencias sin cortes en PC y celular)
+Latido: 2026-12-24T13:13Z · estado: PR 703 sobre ed77225ae: frontend, instaladores, secretos y cuatro recorridos en verde; falta «todos», en curso · hito: ninguno nuevo. Recordatorio: Q-005 (pasada final de la prueba a fondo sobre `main` antes de instalar en una sucursal) y Q-006 siguen sin respuesta
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
