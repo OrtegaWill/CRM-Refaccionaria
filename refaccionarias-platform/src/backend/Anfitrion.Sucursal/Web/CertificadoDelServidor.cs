@@ -81,7 +81,7 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
                     return Rechazar("el archivo no trae llave privada");
                 }
 
-                if (false)
+                if (nuevo.NotAfter <= vigente.NotAfter)
                 {
                     nuevo.Dispose();
                     return Rechazar("el certificado nuevo no vence después del vigente");
