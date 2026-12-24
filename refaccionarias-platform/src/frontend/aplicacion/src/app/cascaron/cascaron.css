@@ -68,7 +68,15 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border-right: 1px solid var(--border);
-  background: var(--riel-fondo);
+  /* D10: sombras de desplazamiento (solo asoman si hay más secciones arriba o abajo): sin ellas «Administración» queda fuera de vista sin indicio. */
+  background:
+    linear-gradient(var(--riel-fondo) 30%, transparent) top / 100% var(--space-8) local no-repeat,
+    linear-gradient(transparent, var(--riel-fondo) 70%) bottom / 100% var(--space-8) local no-repeat,
+    radial-gradient(farthest-side at 50% 0, var(--border), transparent) top / 100% var(--space-2)
+      scroll no-repeat,
+    radial-gradient(farthest-side at 50% 100%, var(--border), transparent) bottom / 100%
+      var(--space-2) scroll no-repeat,
+    var(--riel-fondo);
 }
 
 .secciones {
@@ -203,5 +211,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+/* D3: entre 769 y 959 px el ancho mínimo del cascarón hacía desplazar la página de lado; las tablas ya se desplazan solas. */
+@media (max-width: 959px) {
+  :host {
+    min-width: 0;
   }
 }
