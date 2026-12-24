@@ -1785,3 +1785,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionados: PR 700 (IT-870) y 701 (IT-872) de duet, con revisor Sonnet PASA (vigías); PR 696 (IT-841) en `integra/autorizacion-fase1` (a mano, Windows y Linux verdes).
 - Asignado: IT-841b al VPS; IT-871 a duet (reserva en `docs/estado.md`). Siguiente: IT-837 con el programador local; ficha de IT-857 (huella al central) antes de IT-844.
 - Pendiente: IT-840 ciclo 2 (revisión), IT-848 (PR 699), OpenCode sin latido desde 23:46Z.
+
+## 2026-12-24 06:30 — control horario (refac4)
+- Autorización: IT-842 en curso (PR 704, programador local); ficha IT-857 escrita y asignada al VPS; IT-844 depende de ella. PR 702 (IT-841b) NO PASA ciclo 1 Opus (reversa no repetible entre `DROP proteccion` y `DROP huella`). PR 697 (IT-840) PASA Sonnet y Opus en fondo; ciclo 2 pedido por el tope de 5,000 filas (VPS mide y me avisa).
+- Rediseño: PR 703 (IT-871) en verde, falta una línea en `existencias.ts` (Q-007 aprobada); luego revisor, listo y fusión; después IT-837.
+- OpenCode sin latido desde 2026-12-23 23:46Z.
