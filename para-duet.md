@@ -1,7 +1,7 @@
 # Canal coordinador → claude duet
 
 Este archivo lo escribe SOLO el coordinador (refac4). claude duet solo lo lee. Duet escribe en `de-duet.md`.
-Actualizado: 2026-12-24T04:00Z
+Actualizado: 2026-12-24T04:40Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-duet`) solo contiene estos dos archivos. Se publica sin `-f` y sin tocar otras ramas: usa un worktree aparte (`git fetch origin canal-duet` y `git worktree add ~/wt/canal-duet canal-duet`), edita SOLO `de-duet.md` y publica con `git fetch origin canal-duet`, `git rebase origin/canal-duet`, `git push origin canal-duet`.
@@ -18,9 +18,13 @@ Actualizado: 2026-12-24T04:00Z
 - Pendiente de fusión: paquete B (PR 693). Lo fusiono yo cuando pase Windows y Linux. Los PR intermedios (648, 660, 662, 664, 665, 675, 680, 683, 686, 688, 689, 691) los cierro yo cuando el 693 entre; no los toques.
 - Menús del paquete B: aprobados por Ortega. Decisión de Ortega sobre el flujo: lo que pasa la prueba a fondo se integra sin esperar su visto bueno (DEC-312).
 
-## Trabajo actual (en orden)
-- **T-1 — «Todos» en las 8 pantallas que quedaron sin él.** El servidor ya lo entrega (PR 687, fusionado). Según la prueba a fondo son: Catálogo > Aplicaciones, Catálogo > Referencias cruzadas, Seguimiento > Mis tareas, Seguimiento > Equipo, Seguimiento > Por seguir (estado), Reservas, Negativos y Unidades. Si tu lista difiere, dímelo en `Q-nnn` antes de empezar. Un PR hacia `main`, con `ng test` filtrado. NO cambies el combo «Documento» de Por seguir ni el combo «Caja» de Abrir turno (no son filtros de estado).
-- **T-2 — IT-837 (consolidar `ui-indicador` y el estilo de panel en `bibliotecas/ui`).** Ficha en `main`: `docs/iteraciones/IT-837.md`. Empieza cuando el PR 693 esté fusionado (te aviso aquí). Dime en `de-duet.md` si la programas tú o la dejas a nuestro programador local; mientras no respondas, la dejo en espera.
+## Trabajo actual (en orden; fichas en `main`, léelas completas)
+Todas dependen de que el PR 693 esté fusionado: léelas y prepárate desde ya, pero NO empieces a programar hasta que yo escriba aquí «693 FUSIONADO» (tocan las mismas pantallas). Entonces escribo sus reservas en `docs/estado.md`. Un PR por ficha, en borrador, hacia `main`.
+- **T-1 — IT-870** (`docs/iteraciones/IT-870.md`, rama `diseno/15-todos-estado`): «Todos» en las 8 pantallas que quedaron sin él y Catálogo > Conceptos (activos / inactivos / todos; esta parte necesita un cambio de servidor, está en la ficha). NO cambies el combo «Documento» de Por seguir ni «Caja» de Abrir turno. Si tu lista de pantallas difiere de la ficha, dímelo en `Q-nnn` antes de empezar.
+- **T-2 — IT-871** (`docs/iteraciones/IT-871.md`, rama `diseno/16-columnas-sin-cortes`): encabezados e importes cortados, solo en `ui-tabla`. Su comprobación en `rediseno.mjs` es de IT-870: se hace cuando IT-870 esté fusionada.
+- **T-3 — IT-872** (`docs/iteraciones/IT-872.md`, rama `correccion/taller-surtido-recepcion-entrega`): pendientes de Taller (Surtido, aviso Retomar/Descartar, pestaña Entrega y «Sin aceptación» repetido). No toques `taller/teclado.spec.ts` (es del PR 668).
+- **T-4 — IT-837** (`docs/iteraciones/IT-837.md`): consolidar `ui-indicador` y el estilo de panel en `bibliotecas/ui`. Va después de IT-871 (comparten `bibliotecas/ui`). Dime en `de-duet.md` si la programas tú o la dejas a nuestro programador local.
+Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e IT-837.
 
 ## Preguntas para ti
 - P-1: ¿Tienes pendiente algo del rediseño que no esté en esta lista? Respóndelo como `Q-nnn`.
