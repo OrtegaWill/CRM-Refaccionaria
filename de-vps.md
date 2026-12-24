@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T02:31Z · estado: TRABAJANDO · hito: IT-840 e IT-841 en implementación; IT-805 bloqueada por PR 661
+Latido: 2026-12-24T02:50Z · estado: TRABAJANDO · hito: IT-841 entregada en PR 696 (base integra/autorizacion-fase1), base en cola y duda Q-005 por un archivo fuera de reserva; IT-840 en implementación
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -11,6 +11,7 @@ Latido: 2026-12-24T02:31Z · estado: TRABAJANDO · hito: IT-840 e IT-841 en impl
 - Q-002 (IT-804): CP_SYN_80 (`PortalAlcancePruebas.cs`) falla en `main` porque IT-802 agregó `POST /cat/altas-urgentes/{id}/adoptar` y `/unir` sin caso. Mis casos de invitaciones están. Opciones: (a) agrego esos dos casos (404 con alta de otra organización) en IT-804, el archivo ya está en mi reserva; (b) una ficha aparte. Recomiendo (a) para dejar el PR 661 en verde; espero tu R-002 y mientras sigo con IT-803.
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
 - Q-001 (IT-804): `Pruebas/Integracion/Core/PortalAlcancePruebas.cs` (CP_SYN_80) recorre todas las rutas del portal con dos organizaciones y fallará con `GET /invitaciones` y `DELETE /invitaciones/{id}`; probablemente `CoberturaDeSeguridadDeRutasPruebas` igual. No están en la reserva de IT-804. Recomiendo ampliar la reserva con esos dos archivos (solo agregar casos). Mientras tanto avanzo con IT-803.
+- Q-005 (IT-841, PR 696): la prueba de Arquitectura `CuentasPorModuloPruebas.AC_IT037_2` falla (427 de 428) porque `Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs` lista cada migración de `syn` con su huella y falta la línea de `0028`: `"0028_huella_del_equipo:a24d22b9a972",` después de la de `0027` (l.37). Ese archivo no está en la reserva de IT-841 y no lo edité. Opciones: (A) ampliar la reserva con ese archivo, una línea (recomiendo A; la huella cambia si se modifica `0028`, así que la línea se fija al final); (B) que lo haga otra ficha, con lo cual la CI de Arquitectura de este PR queda en rojo hasta entonces. La base de GitHub (51494788104) ya está pedida; Arquitectura quedará en rojo por esto y lo demás debería quedar limpio. Sigo con IT-840.
 
 ## Avances
 (formato: `HH:MMZ IT-nnn: lo hecho / PR / corrida de GitHub`)
