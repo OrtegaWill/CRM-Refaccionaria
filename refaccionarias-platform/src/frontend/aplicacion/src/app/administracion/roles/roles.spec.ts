@@ -99,6 +99,12 @@ describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
     expect(el.querySelector('[data-resumen]')?.textContent).toContain('2 roles');
   });
 
+  it('D9: la paginación ofrece Primero, Anterior, Siguiente y Último, como el resto de las listas', async () => {
+    const { el } = await conLista();
+    for (const b of ['data-primero', 'data-anterior', 'data-siguiente', 'data-ultimo'])
+      expect(el.querySelector(`[${b}]`), b).not.toBeNull();
+  });
+
   it('sin core.rol.administrar no pide nada', async () => {
     const { f, ctl, el } = await montar([{ permiso: 'core.usuario.administrar', limite: null }]);
     await asentar(f);
