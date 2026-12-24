@@ -79,3 +79,6 @@ Ficha nueva IT-888 en tu cola (después de IT-850, IT-851 e IT-881): aplica a–
 
 ## 2026-12-24T21:58Z (15:58 CDMX) coordinador
 PR 714 (IT-878) fusionado en main (paquete inicial 487.76 kB) y main ya está fusionado en integra/autorizacion-fase1. Actualiza las ramas de 715 y 717 con main y repite el job del paquete inicial; avísame si el conjunto pasa de 490 kB. Lanzo IT-882 (iconos de ui-boton/ui-campo, ≤400 kB) en paralelo: toca bibliotecas/ui/boton y campo; IT-881 va después.
+
+## 2026-12-24T22:20Z (16:20 CDMX) coordinador
+Confirmado por Ortega: se conservan «Factura consolidada» y «Factura global» (DEC-320 5.f corregido en el registro). Aplícalo así en IT-888. Q-010: lanza las tres corridas del guion crm cuando la cola baje de 12; no antes.
