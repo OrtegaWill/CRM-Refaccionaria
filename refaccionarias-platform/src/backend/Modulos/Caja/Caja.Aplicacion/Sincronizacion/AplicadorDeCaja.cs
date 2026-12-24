@@ -99,6 +99,10 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
         {
             return ResultadoDeAplicacion.Error($"El cuerpo de {sobre.Tipo} no es válido.");
         }
+        catch (FilasDeOtraSucursalException)
+        {
+            return ResultadoDeAplicacion.Error($"Una fila de {sobre.Tipo} no es de la sucursal que envía el evento.");
+        }
         catch (DbException ex) when (ex.SqlState == "23000")
         {
             // Una referencia que el central aún no tiene (un usuario): el evento espera. Una llave de negocio repetida (clave de caja, turno abierto) va a revisión (§9.1).
@@ -175,7 +179,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
                 return Falta(Caja, id);
             }
 
-            if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Caja, id, out var filas))
+            if (CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Caja, id, out var filas))
             {
                 var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Caja, id)!.Value;
                 if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("version", "version"), ("clave", "clave"), ("nombre", "nombre"), ("dispositivoId", "pc_id"), ("activa", "activa")))
@@ -195,7 +199,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
             return ResultadoDeAplicacion.Aplicado;
         }
 
-        if (version > escrita.Version && CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Caja, id, out var delCambio))
+        if (version > escrita.Version && CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Caja, id, out var delCambio))
         {
             var fila = CopiaDeFilasDeCaja.Buscar(delCambio, TablasDeCajaReplicadas.Caja, id)!.Value;
             if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("version", "version"), ("clave", "clave"), ("nombre", "nombre"), ("dispositivoId", "pc_id"), ("activa", "activa")))
@@ -243,7 +247,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
                 return Ajena(Caja, cajaId);
         }
 
-        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Turno, id, out var filas))
+        if (CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Turno, id, out var filas))
         {
             var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Turno, id)!.Value;
             if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("cajaId", "caja_id"), ("cajeroId", "usuario_id"), ("fondoInicial", "fondo_inicial"), ("reaperturas", "reaperturas"), ("version", "version")))
@@ -286,7 +290,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
         // El corte es un hecho que solo se agrega; si ya está (este evento repetido), no se toca: una reapertura posterior pudo anularlo.
         var corteId = Id(c, "corteId");
         var corte = c.GetProperty("corte");
-        var conFilas = CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Turno, id, out var filas);
+        var conFilas = CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Turno, id, out var filas);
         switch (await DuenoAsync("pos_corte", corteId, false, false, ct))
         {
             case null:
@@ -422,7 +426,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
 
         // El corte anulado: debe estar (lo trajo el cierre); se anula una sola vez, con quién, cuándo y por qué.
         var anulado = c.GetProperty("corteAnulado");
-        var conFilas = CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Turno, id, out var filas);
+        var conFilas = CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Turno, id, out var filas);
         if (IdOpcional(anulado, "corteId") is { } corteId)
         {
             switch (await DuenoAsync("pos_corte", corteId, true, true, ct))
@@ -493,7 +497,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
             return detiene;
         }
 
-        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Movimiento, id, out var filas))
+        if (CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Movimiento, id, out var filas))
         {
             var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Movimiento, id)!.Value;
             if (!CopiaDeFilasDeCaja.Coinciden(c, fila, ("turnoId", "turno_id"), ("tipo", "tipo"), ("importe", "importe"), ("motivoId", "motivo_id")))
@@ -528,7 +532,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
             return detiene;
         }
 
-        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Corte, id, out var filas))
+        if (CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Corte, id, out var filas))
         {
             var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Corte, id)!.Value;
             var renglones = CopiaDeFilasDeCaja.Lista(filas, TablasDeCajaReplicadas.CorteForma);
@@ -594,7 +598,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
             }
         }
 
-        if (CopiaDeFilasDeCaja.Trae(c, TablasDeCajaReplicadas.Pago, id, out var filas))
+        if (CopiaDeFilasDeCaja.Trae(sobre, c, TablasDeCajaReplicadas.Pago, id, out var filas))
         {
             // El importe y el cambio son los de la fila del origen: aquí solo se comparan con el cuerpo, nunca se recalculan.
             var fila = CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Pago, id)!.Value;

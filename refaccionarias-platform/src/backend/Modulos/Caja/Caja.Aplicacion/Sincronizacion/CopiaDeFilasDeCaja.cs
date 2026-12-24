@@ -12,13 +12,23 @@ namespace Plataforma.Caja.Aplicacion.Sincronizacion;
 internal static class CopiaDeFilasDeCaja
 {
     /// <summary>Si <c>filas</c> trae la tabla raíz del tipo con la fila del hecho: solo entonces el aplicador las usa.</summary>
-    public static bool Trae(JsonElement cuerpo, Tabla raiz, Guid id, out JsonElement filas)
+    public static bool Trae(SobreDeEvento sobre, JsonElement cuerpo, Tabla raiz, Guid id, out JsonElement filas)
     {
+        ArgumentNullException.ThrowIfNull(sobre);
         ArgumentNullException.ThrowIfNull(raiz);
         filas = default;
         if (!cuerpo.TryGetProperty("filas", out var f) || f.ValueKind != JsonValueKind.Object || Buscar(f, raiz, id) is null)
         {
             return false;
+        }
+
+        // Después de las revisiones de dueño del aplicador: una fila de otra sucursal se escribiría con la sucursal equivocada.
+        foreach (var propiedad in f.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Array))
+        {
+            if (propiedad.Value.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.Object || !x.TryGetProperty("sucursal_id", out var s) || s.ValueKind != JsonValueKind.String || s.GetGuid() != sobre.SucursalId))
+            {
+                throw new FilasDeOtraSucursalException();
+            }
         }
 
         filas = f;
@@ -32,7 +42,7 @@ internal static class CopiaDeFilasDeCaja
     public static List<JsonElement> Lista(JsonElement filas, Tabla tabla) =>
         filas.TryGetProperty(tabla.Nombre, out var lista) && lista.ValueKind == JsonValueKind.Array ? [.. lista.EnumerateArray()] : [];
 
-    /// <summary>Solo las tablas del tipo, y todas las filas de la sucursal del sobre (BR-CORE-002); si no, el motivo del error.</summary>
+    /// <summary>Solo las tablas del tipo; si no, el motivo del error. La sucursal de las filas (BR-CORE-002) se revisa en <see cref="Trae"/>, después de los dueños.</summary>
     public static string? Revisar(SobreDeEvento sobre, JsonElement filas)
     {
         ArgumentNullException.ThrowIfNull(sobre);
@@ -47,14 +57,6 @@ internal static class CopiaDeFilasDeCaja
             if (tabla is null || propiedad.Value.ValueKind != JsonValueKind.Array)
             {
                 return $"{sobre.Tipo} trae filas de una tabla que POS no aplica en este evento: {propiedad.Name}.";
-            }
-
-            foreach (var fila in propiedad.Value.EnumerateArray())
-            {
-                if (fila.ValueKind != JsonValueKind.Object || !fila.TryGetProperty("sucursal_id", out var s) || s.ValueKind != JsonValueKind.String || s.GetGuid() != sobre.SucursalId)
-                {
-                    return $"Una fila de {propiedad.Name} no es de la sucursal que envía el evento.";
-                }
             }
         }
 
@@ -100,4 +102,9 @@ internal static class CopiaDeFilasDeCaja
 
     public static async Task InsertarAsync(ComandosSql sql, Guid empresa, Tabla tabla, JsonElement fila, CancellationToken ct) =>
         _ = await sql.EjecutarAsync(Insertar(tabla), ct, Parametros(tabla, fila, empresa));
+}
+
+/// <summary>Una fila de <c>filas</c> es de otra sucursal que la del sobre: el evento va a error, sin escribir.</summary>
+internal sealed class FilasDeOtraSucursalException : Exception
+{
 }

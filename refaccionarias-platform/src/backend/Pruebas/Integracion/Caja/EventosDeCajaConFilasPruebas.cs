@@ -230,7 +230,9 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
 
         Assert.Equal(origen, await FotoAsync(e));
         Assert.Equal(1, await e.ContarAsync("pos_pago", "forma_pago_id = 'efectivo' AND importe = 170 AND cambio = 20"));
-        Assert.Equal(1, await e.ContarAsync("pos_corte_intento", "valor_solicitado = 5"));
+        var delIntento = cerrados.SelectMany(s => Filas(s).TryGetProperty("pos_corte_intento", out var l) ? l.EnumerateArray() : []).Single();
+        Assert.Equal(1, await e.ContarAsync("pos_corte_intento", $"id = UUID_TO_BIN('{delIntento.GetProperty("id").GetString()}') AND valor_solicitado = {delIntento.GetProperty("valor_solicitado").GetDecimal().ToString(CultureInfo.InvariantCulture)}"));
+        Assert.True(delIntento.GetProperty("valor_solicitado").GetDecimal() > 0m);
         Assert.Equal(1, await e.ContarAsync("pos_corte", "tipo = 'corte' AND estado = 'anulado' AND anulado_motivo = 'Faltó un retiro' AND anulado_por IS NOT NULL"));
         var delReabierto = Filas(sobres.Single(s => s.Tipo == "pos.turno.reabierto")).GetProperty("pos_corte")[0];
         Assert.Equal(1, await e.ContarAsync("pos_corte", $"id = UUID_TO_BIN('{delReabierto.GetProperty("id").GetString()}') AND version = {delReabierto.GetProperty("version").GetInt64()}"));
