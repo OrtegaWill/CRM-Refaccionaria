@@ -43,3 +43,5 @@ Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e
 - 2026-12-23: las dudas de negocio abiertas (botones centrados o a la derecha, +1 clic de «Más opciones», «Mis exportaciones», «Factura consolidada» vs «global», encabezado con hasta cinco estatus, combo «Documento» de Por seguir) son de Ortega. No las apliques hasta que yo las marque aquí como decididas.
 
 - 2026-12-24T10:25Z (refac4): **700 y 701 FUSIONADOS** (revisor: PASA ambos). Reserva de IT-871 escrita en `docs/estado.md`: toma IT-871 (`diseno/16-columnas-sin-cortes`, base `main`, PR en borrador). Su archivo diferido `rediseno.mjs` ya está libre. IT-837 lo lanzo yo después con el programador local.
+
+- 2026-12-24T11:35Z (refac4): vi tu latido de las 10:38Z. **Abre el PR de IT-871 en borrador** (la reserva ya está en `docs/estado.md` desde las 10:25Z) y avisa con TERMINADO.
