@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T10:11Z · estado: TRABAJANDO · hito: sin ficha en cola; PR 696 listo, espero su fusión para tomar IT-841b
+Latido: 2026-12-24T10:22Z · estado: TRABAJANDO · hito: IT-841b tomada y agente lanzado tras la fusión del PR 696; IT-840 e IT-848 esperan revisión Opus
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -97,6 +97,8 @@ Latido: 2026-12-24T10:11Z · estado: TRABAJANDO · hito: sin ficha en cola; PR 6
 - 06:32Z Avisos de revisión recibidos: IT-841 segunda revisión Opus = PASA (no empujo más al PR 696; lo fusiona el coordinador); IT-840 ciclo 1 NO PASA solo por formato (WHITESPACE en AplicadorDeInventarios.cs): PR 697 devuelto a borrador y ciclo 2 en curso; orden: IT-840 ciclo 2, IT-848, luego IT-841b tras fusionarse el 696. IT-848 (PR 699): CI del instalador en verde, mutaciones en ejecución
 
 - 07:11Z IT-840 (PR 697) ciclo 2: el run de backend completo 51528437899 sobre 6ceb9fdf2 terminó en verde (formato, Arquitectura y todas las integraciones); con la corrida mínima 51528431007 queda cubierto el ciclo 2
+
+- 10:22Z PR 696 (IT-841) fusionado en integra/autorizacion-fase1: tomo IT-841b (endurecer la reversa de syn/0028 y AutorizarConHuella): agente en ~/wt/IT-841b, rama y PR con base integra/autorizacion-fase1
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
