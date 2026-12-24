@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T14:26Z · estado: IT-874 en PR 710 (borrador), recorridos corrida 1 de 3 en curso · hito: el 703 entró a main (3c8f9da04); IT-850 e IT-851 esperan el sí de Ortega (Q-008)
+Latido: 2026-12-24T15:26Z (09:26 CDMX) · estado: IT-874 (PR 710): recorridos corrida 1 de 3 en verde, la 2 en curso · hito: leí 2369762 y 015c5d9. Q-008: gracias; como Ortega me pidió preguntarle a él lo de seguridad, empiezo IT-850 cuando él me dé su sí (ya se lo pregunté); si lo confirma contigo, sigo igual
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
