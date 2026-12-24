@@ -8,9 +8,11 @@ namespace Plataforma.Core.Aplicacion;
 
 /// <summary>
 /// Lo que el cliente envía para abrir sesión (catalogo-api: POST /core/sesiones). <paramref name="Prueba"/> es la prueba de posesión
-/// de la terminal (ADR-016); sin ella solo vale un token de terminal de desarrollo en <c>X-Dispositivo</c>.
+/// de la terminal (ADR-016); sin ella solo vale un token de terminal de desarrollo en <c>X-Dispositivo</c>. <paramref name="Huella"/> es la del
+/// certificado de la conexión TLS (ADR-018, decisión 3): si viene, es lo único que identifica al equipo y la prueba y el token se ignoran.
 /// </summary>
-public sealed record ComandoDeInicio(string? NombreAcceso, string? Contrasena, string? TokenDispositivo, PruebaDePosesion? Prueba = null);
+public sealed record ComandoDeInicio(
+    string? NombreAcceso, string? Contrasena, string? TokenDispositivo, PruebaDePosesion? Prueba = null, HuellaDeConexion? Huella = null);
 
 /// <summary>
 /// Cómo salió la verificación de la terminal: la terminal activa, o el motivo real (para el historial) y el que se le dice al cliente. <c>Conocido</c> es la PC registrada
@@ -26,12 +28,33 @@ internal static class VerificacionDeDispositivo
     /// identificador de una PC real no es secreto y no basta.
     /// </summary>
     public static async Task<VerificacionDeTerminal> VerificarAsync(
+        HuellaDeConexion? huella,
+        IEnumerable<IVerificadorDeEquipoPorCertificado> equipos,
         IEnumerable<IVerificadorDispositivo> verificadores,
         IEnumerable<IVerificadorDePosesion> posesion,
         string? token,
         PruebaDePosesion? prueba,
         CancellationToken cancelacion)
     {
+        if (huella is not null)
+        {
+            // Con certificado solo cuenta la huella (ADR-018, decisión 3; DEC-315 P2): ni la prueba de posesión ni el token se miran,
+            // y sin verificador la terminal no se reconoce (falla cerrado).
+            var equipo = equipos.FirstOrDefault() is { } porCertificado
+                ? await porCertificado.VerificarAsync(huella, cancelacion)
+                : ResultadoDeEquipo.Rechazado(MotivosDeDispositivo.NoReconocida);
+            if (equipo.Dispositivo is { Estado: EstadoDeDispositivo.Activo } activo)
+            {
+                return new VerificacionDeTerminal(activo, null, null);
+            }
+
+            var motivo = equipo.Motivo ?? MotivosDeDispositivo.NoReconocida;
+            return new VerificacionDeTerminal(
+                null,
+                motivo == MotivosDeDispositivo.NoReconocida ? MotivosDeSesion.DispositivoDesconocido : MotivosDeSesion.DispositivoNoActivo,
+                motivo);
+        }
+
         if (prueba is not null)
         {
             var verificador = posesion.FirstOrDefault();
@@ -74,6 +97,7 @@ internal static class VerificacionDeDispositivo
 /// </summary>
 public sealed class IniciarSesion(
     IConexionOperacion operacion,
+    IEnumerable<IVerificadorDeEquipoPorCertificado> equipos,
     IEnumerable<IVerificadorDispositivo> verificadores,
     IEnumerable<IVerificadorDePosesion> posesion,
     IRepositorioSucursales sucursales,
@@ -99,7 +123,7 @@ public sealed class IniciarSesion(
         var configuracion = opciones.Value;
         var ahora = reloj.Ahora;
 
-        var terminal = await VerificacionDeDispositivo.VerificarAsync(verificadores, posesion, comando.TokenDispositivo, comando.Prueba, ct);
+        var terminal = await VerificacionDeDispositivo.VerificarAsync(comando.Huella, equipos, verificadores, posesion, comando.TokenDispositivo, comando.Prueba, ct);
         if (terminal.Dispositivo is not { } dispositivo)
         {
             // Una PC registrada que no está activa conserva su id y su sucursal en el rechazo (IT-690); la sucursal, solo si existe en esta base.
@@ -271,6 +295,7 @@ public sealed class ValidarSesion(
 /// </summary>
 public sealed class RenovarSesion(
     IConexionOperacion operacion,
+    IEnumerable<IVerificadorDeEquipoPorCertificado> equipos,
     IEnumerable<IVerificadorDispositivo> verificadores,
     IEnumerable<IVerificadorDePosesion> posesion,
     IRepositorioSesiones sesiones,
@@ -288,7 +313,11 @@ public sealed class RenovarSesion(
 
     public Task<Resultado<ResultadoDeRenovacion>> EjecutarAsync(
         string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, CancellationToken cancelacion) =>
-        operacion.EjecutarAsync(ct => RenovarSinConflictosAsync(tokenRenovacion, tokenDispositivo, prueba, ct), cancelacion);
+        EjecutarAsync(tokenRenovacion, tokenDispositivo, prueba, null, cancelacion);
+
+    public Task<Resultado<ResultadoDeRenovacion>> EjecutarAsync(
+        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, HuellaDeConexion? huella, CancellationToken cancelacion) =>
+        operacion.EjecutarAsync(ct => RenovarSinConflictosAsync(tokenRenovacion, tokenDispositivo, prueba, huella, ct), cancelacion);
 
     /// <summary>
     /// Dos peticiones simultáneas sobre la misma sesión (renovar con el mismo token, o renovar y cerrar) chocan en la versión
@@ -296,11 +325,11 @@ public sealed class RenovarSesion(
     /// Se captura en toda rama que guarda, no solo en la rotación.
     /// </summary>
     private async Task<Resultado<ResultadoDeRenovacion>> RenovarSinConflictosAsync(
-        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, CancellationToken ct)
+        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, HuellaDeConexion? huella, CancellationToken ct)
     {
         try
         {
-            return await RenovarAsync(tokenRenovacion, tokenDispositivo, prueba, ct);
+            return await RenovarAsync(tokenRenovacion, tokenDispositivo, prueba, huella, ct);
         }
         catch (ConflictoDeVersionException)
         {
@@ -309,12 +338,12 @@ public sealed class RenovarSesion(
     }
 
     private async Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(
-        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, CancellationToken ct)
+        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, HuellaDeConexion? huella, CancellationToken ct)
     {
         var configuracion = opciones.Value;
         var ahora = reloj.Ahora;
 
-        var terminal = await VerificacionDeDispositivo.VerificarAsync(verificadores, posesion, tokenDispositivo, prueba, ct);
+        var terminal = await VerificacionDeDispositivo.VerificarAsync(huella, equipos, verificadores, posesion, tokenDispositivo, prueba, ct);
         if (terminal.Dispositivo is not { } dispositivo)
         {
             return Resultado.Correcto(ResultadoDeRenovacion.Rechazado(RechazoDeRenovacion.Dispositivo, terminal.MotivoPublico));
