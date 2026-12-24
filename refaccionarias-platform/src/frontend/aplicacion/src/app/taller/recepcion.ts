@@ -513,7 +513,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
           }
         }
 
-        <div class="acciones" role="group" aria-label="Navegación del asistente">
+        <div class="acciones acciones-asistente" role="group" aria-label="Navegación del asistente">
           @if (puedeRetroceder()) {
             <button uiBoton type="button" class="grande" data-anterior (click)="anterior()">
               Anterior

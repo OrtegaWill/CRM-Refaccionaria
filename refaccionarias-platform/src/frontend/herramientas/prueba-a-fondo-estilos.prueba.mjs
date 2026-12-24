@@ -8,7 +8,7 @@ const leer = (r) => readFileSync(`${RAIZ}${r}`, 'utf8');
 describe('D4: los enlaces sin estilo no quedan azul del navegador en tema oscuro', () => {
   it('un enlace sin clase toma el color de enlace del tema (token, sin hex)', () => {
     const css = leer('aplicacion/src/styles.css');
-    const regla = css.match(/a:not\(\[class\]\)\s*\{([^}]*)\}/)?.[1] ?? '';
+    const regla = css.match(/a:not\(\[class\]\)[^{}]*\{([^}]*)\}/)?.[1] ?? '';
     expect(regla).toMatch(/color:\s*var\(--primary-text\)/);
     expect(regla).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });

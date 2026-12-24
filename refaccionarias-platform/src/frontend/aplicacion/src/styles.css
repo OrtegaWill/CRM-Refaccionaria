@@ -171,6 +171,7 @@ body .paso-cantidad ui-campo input {
 }
 
 /* Un enlace sin clase (sin estilo propio) toma el color de enlace del tema: en oscuro el azul del navegador no se lee. */
-a:not([class]) {
+a:not([class]),
+a.enlace-accion {
   color: var(--primary-text);
 }
