@@ -45,5 +45,6 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "POST /api/v1/syn/dispositivos/{id:guid}/reactivar",
         "POST /api/v1/syn/dispositivos/{id:guid}/revocar",
         "POST /api/v1/syn/activacion",
+        "POST /api/v1/syn/activacion/equipo",
         "POST /api/v1/syn/desafios",
     ]);
