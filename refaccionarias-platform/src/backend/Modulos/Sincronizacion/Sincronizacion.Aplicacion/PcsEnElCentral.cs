@@ -33,6 +33,9 @@ public enum GuardadoDePc
     /// <summary>El id ya es de una PC de otra empresa o sucursal: va a revisión.</summary>
     OtraEmpresa,
 
+    /// <summary>La huella no mide exactamente 32 bytes: no se escribe (MySQL rellena con ceros un <c>BINARY(32)</c> corto). Cubre aplicador, línea base y reenvío.</summary>
+    HuellaInvalida,
+
     /// <summary>Otra PC no revocada del central ya tiene esa huella: va a revisión (IT-857).</summary>
     HuellaRepetida,
 }
@@ -69,6 +72,11 @@ public static class PcsEnElCentral
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(sucursales);
         ArgumentNullException.ThrowIfNull(pc);
+        if (pc.Huella is { Length: not LongitudDeHuella })
+        {
+            return GuardadoDePc.HuellaInvalida;
+        }
+
         var actual = await sql.PrimeroAsync(
             "SELECT empresa_id, sucursal_id, version FROM syn_dispositivo WHERE id = @id FOR UPDATE",
             l => new { Empresa = l.GetGuid(0), Sucursal = l.GetGuid(1), Version = l.GetInt32(2) }, ct, ("@id", pc.Id));
@@ -172,12 +180,6 @@ public sealed class AplicadorDePcs(IConexionOperacion operacion, ISucursales suc
             return ResultadoDeAplicacion.Error("syn.pc.cuerpo_no_valido");
         }
 
-        // MySQL rellena con ceros un BINARY(32) corto: la longitud se valida aquí, antes de escribir.
-        if (pc.Huella is { Length: not PcsEnElCentral.LongitudDeHuella })
-        {
-            return ResultadoDeAplicacion.Error("syn.pc.cuerpo_no_valido");
-        }
-
         // La PC es de la sucursal que la envía (BR-CORE-001): el sobre ya se comparó con el enlace.
         if (pc.EmpresaId != sobre.EmpresaId || pc.SucursalId != sobre.SucursalId)
         {
@@ -188,6 +190,7 @@ public sealed class AplicadorDePcs(IConexionOperacion operacion, ISucursales suc
         {
             GuardadoDePc.FaltaSucursal => ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("core.sucursal", pc.SucursalId)),
             GuardadoDePc.OtraEmpresa => ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(PcsEnElCentral.Referencia, pc.Id)),
+            GuardadoDePc.HuellaInvalida => ResultadoDeAplicacion.Error("syn.pc.cuerpo_no_valido"),
             GuardadoDePc.HuellaRepetida => ResultadoDeAplicacion.Error("syn.pc.huella_repetida"),
             _ => ResultadoDeAplicacion.Aplicado,
         };
