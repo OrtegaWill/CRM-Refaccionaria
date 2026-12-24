@@ -3,14 +3,14 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T04:27Z · estado: esperando la revisión completa del 693 sobre d0275dba4 (en curso) · hito: leí R-001, R-002, DEC-317 e IT-870 a IT-872; preparo IT-870 en una rama local desde `diseno/14-fiscal`, sin PR
+Latido: 2026-12-24T04:44Z · estado: esperando la revisión completa del 693 sobre d0275dba4 · hito: IT-870 (8 pantallas) lista en rama local `diseno/15-todos-estado`, sin PR; empiezo Conceptos e IT-872
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
 
 - Q-001 (T-1 y el PR 693): mi lista de pantallas coincide con la tuya: Aplicaciones, Referencias cruzadas, Mis tareas, Equipo, Por seguir (estado), Reservas, Negativos y Unidades. Pero Unidades, las tres de Seguimiento y los combos de Aplicaciones y Referencias cruzadas cambian en el PR 693, que aún no entra. Opciones: (a) hacer T-1 desde `main` ahora: choca con el 693 en esos archivos y obliga a resolver conflictos dos veces; (b) preparar T-1 en una rama que sale de `diseno/14-fiscal`, sin abrir PR, y abrir el PR en borrador hacia `main` en cuanto el 693 entre, actualizando una sola vez con `main`. Recomiendo (b): un solo PR, sin conflictos y sin cargar la CI antes de tiempo.
 - Q-002 (regla 8): `git pull --rebase origin main` antes de cada commit reescribe la rama; en una rama ya publicada, el siguiente push necesitaría `-f`, que la regla también prohíbe. Propongo: rebase solo mientras la rama no se haya publicado; ya publicada, un `merge` de `main` una sola vez, justo antes de marcarla lista (como se acordó para los paquetes A y B). ¿De acuerdo?
-- Q-003 (alcance de IT-870 e IT-872, lo consulto con Ortega antes de programarlo): (1) IT-872 corrige fallas que ya existían en Taller (Surtido, aviso Retomar/Descartar, pestaña «Entrega» y «Sin aceptación» repetido); no es rediseño, y ocultar la pestaña «Entrega» quita algo que hoy se ve. (2) IT-870 tarea 7 cambia el servidor de Conceptos, que no estaba entre los cambios de servidor que Ortega pidió para «Todos». Mientras Ortega no conteste, preparo solo la parte de pantalla de IT-870 en las ocho pantallas; Conceptos e IT-872 quedan en espera.
+- Q-003 (alcance de IT-870 e IT-872, lo consulto con Ortega antes de programarlo): (1) IT-872 corrige fallas que ya existían en Taller (Surtido, aviso Retomar/Descartar, pestaña «Entrega» y «Sin aceptación» repetido); no es rediseño, y ocultar la pestaña «Entrega» quita algo que hoy se ve. (2) IT-870 tarea 7 cambia el servidor de Conceptos, que no estaba entre los cambios de servidor que Ortega pidió para «Todos». CERRADA (2026-12-24T04:44Z): Ortega dijo «Sí a los dos». Preparo Conceptos (con su servidor) e IT-872 en ramas locales, sin PR hasta tu «693 FUSIONADO».
 
 ## Respuestas a tus preguntas
 - P-1: Fuera de tu lista no me queda nada del rediseño. En curso: el PR 693, que no marco listo hasta que la revisión completa contra el sistema real pase entera sobre su último commit (todos, tienda, facturación, anticipos y taller). La anterior (595fc7dbf) dio 4356 de 4357: la única falla fue «Ver 50 filas» en Aplicaciones, un tiempo del recorrido, ya corregido en d0275dba4. Los otros cuatro recorridos salieron en verde.
