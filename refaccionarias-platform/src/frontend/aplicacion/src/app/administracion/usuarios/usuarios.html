@@ -11,6 +11,7 @@
       <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
     </ui-estado-vacio>
   } @else {
+    <app-indicadores-administracion />
     <div class="herramientas">
       <ui-busqueda
         etiqueta="Buscar por nombre o acceso en esta página"
@@ -35,9 +36,10 @@
       </ui-aviso>
     }
 
-    <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+    <div class="contenedor-tabla ajustada" uiAjusteFilas>
       <ui-tabla
         [ajustar]="filas.ajustar()"
+        [desplazar]="!filas.ajustar()"
         etiqueta="Usuarios"
         [columnas]="columnas()"
         [filas]="visibles()"
@@ -54,31 +56,19 @@
       />
     </div>
 
-    <footer class="pie">
-      <span data-resumen>Página {{ pagina() }} de {{ paginas() }} · {{ total() }} usuarios</span>
-      <span class="botones">
-        <button
-          uiBoton
-          type="button"
-          [disabled]="pagina() <= 1 || cargando()"
-          (click)="irA(pagina() - 1)"
-        >
-          Anterior
-        </button>
-        <button
-          uiBoton
-          type="button"
-          [disabled]="pagina() >= paginas() || cargando()"
-          (click)="irA(pagina() + 1)"
-        >
-          Siguiente
-        </button>
-      </span>
-    </footer>
+    <app-pie-paginacion
+      [pagina]="pagina()"
+      [total]="total()"
+      [tamano]="filas.tamano()"
+      [cargando]="cargando()"
+      elementos="usuarios"
+      (ir)="irA($event)"
+    />
   }
   <ng-template #celdaAbrir let-usuario>
     <button
       uiBoton
+      tamano="compacto"
       type="button"
       variante="fantasma"
       [attr.aria-label]="'Abrir a ' + usuario.nombre"

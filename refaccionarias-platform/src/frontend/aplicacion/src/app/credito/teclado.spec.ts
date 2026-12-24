@@ -13,7 +13,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { elegirOpcion } from '../../pruebas/inv';
+import { elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
 import {
@@ -179,10 +179,7 @@ const CASOS: Caso[] = [
     nombre: 'línea de crédito',
     async montar() {
       const m = await montarPantalla(LineaCredito, ['fin.credito.administrar']);
-      escribir(m.el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-      await esperarMs(400);
-      await m.esperar();
-      m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+      (await terceroBuscado(m.el, 'Cliente', m.esperar, m.ctl)).flush(pagina([CLIENTE], 20));
       await m.esperar();
       await elegirOpcion(m.esperar, m.el, 'Cliente', 'Cliente de prueba');
       m.ctl
@@ -235,10 +232,7 @@ const CASOS: Caso[] = [
       'Observaciones',
     ],
     async llenar(m) {
-      escribir(panel().querySelector('app-selector-tercero ui-busqueda input'), 'Proveedor');
-      await esperarMs(400);
-      await m.esperar();
-      m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([PROVEEDOR], 20));
+      (await terceroBuscado(panel(), 'Proveedor', m.esperar, m.ctl)).flush(pagina([PROVEEDOR], 20));
       await m.esperar();
       await elegirOpcion(m.esperar, panel(), 'Proveedor', 'Proveedor de prueba');
       m.ctl
@@ -337,10 +331,7 @@ const CASOS: Caso[] = [
     },
     orden: ['css:app-selector-tercero input', 'Importe del abono', 'Observaciones'],
     async llenar(m) {
-      escribir(panel().querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-      await esperarMs(400);
-      await m.esperar();
-      m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+      (await terceroBuscado(panel(), 'Cliente', m.esperar, m.ctl)).flush(pagina([CLIENTE], 20));
       await m.esperar();
       await elegirOpcion(m.esperar, panel(), 'Cliente', 'Cliente de prueba');
       m.ctl

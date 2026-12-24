@@ -63,9 +63,10 @@ import { DatosDeSerie, SerieFormulario } from './serie-formulario';
           </ui-aviso>
         }
         <div class="fila-controles"><ui-interruptor-filas /></div>
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Series de folios"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -91,6 +92,7 @@ import { DatosDeSerie, SerieFormulario } from './serie-formulario';
       <ng-template #celdaEditar let-s>
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Editar la serie de ' + s.tipoDocumento"

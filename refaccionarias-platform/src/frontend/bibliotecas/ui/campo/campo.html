@@ -13,6 +13,7 @@
     [attr.aria-describedby]="hayError() ? idError : null"
     (input)="alEscribir($event)"
   />
+  <ng-content select="[sufijo]" />
 </div>
 @if (error(); as e) {
   <p class="error" [id]="idError" role="alert">{{ e }}</p>

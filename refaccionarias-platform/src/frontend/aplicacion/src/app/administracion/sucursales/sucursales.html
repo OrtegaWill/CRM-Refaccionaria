@@ -29,9 +29,10 @@
           </ui-aviso>
         }
         <div class="fila-controles"><ui-interruptor-filas /></div>
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Sucursales"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -44,29 +45,14 @@
             (activar)="abrir($event)"
           />
         </div>
-        <footer class="pie">
-          <span data-resumen
-            >Página {{ pagina() }} de {{ paginas() }} · {{ total() }} sucursales</span
-          >
-          <span class="botones">
-            <button
-              uiBoton
-              type="button"
-              [disabled]="pagina() <= 1 || cargando()"
-              (click)="irA(pagina() - 1)"
-            >
-              Anterior
-            </button>
-            <button
-              uiBoton
-              type="button"
-              [disabled]="pagina() >= paginas() || cargando()"
-              (click)="irA(pagina() + 1)"
-            >
-              Siguiente
-            </button>
-          </span>
-        </footer>
+        <app-pie-paginacion
+          [pagina]="pagina()"
+          [total]="total()"
+          [tamano]="filas.tamano()"
+          [cargando]="cargando()"
+          elementos="sucursales"
+          (ir)="irA($event)"
+        />
       } @else {
         <app-empresa />
       }
@@ -75,6 +61,7 @@
   <ng-template #celdaAbrir let-sucursal>
     <button
       uiBoton
+      tamano="compacto"
       type="button"
       variante="fantasma"
       [attr.aria-label]="'Abrir la sucursal ' + sucursal.codigo"

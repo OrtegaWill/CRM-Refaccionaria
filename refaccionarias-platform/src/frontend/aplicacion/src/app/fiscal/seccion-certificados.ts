@@ -146,6 +146,7 @@ export class RetirarCertificado {
                     @if (c.estado === 'activo') {
                       <button
                         uiBoton
+                        tamano="compacto"
                         type="button"
                         variante="fantasma"
                         [attr.aria-label]="'Retirar ' + c.numero"

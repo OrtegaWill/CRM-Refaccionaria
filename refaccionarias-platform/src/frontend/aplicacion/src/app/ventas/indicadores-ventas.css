@@ -1,0 +1,43 @@
+/* Indicadores de la lista de ventas (diseño 2026-12, prototipo aprobado). Solo tokens. */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 4), 1fr));
+  gap: var(--space-3);
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.titulo,
+.nota {
+  color: var(--text-3);
+}
+
+.cifra {
+  min-width: 0;
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+.acento .cifra {
+  color: var(--primary-text);
+}
+
+@media (max-width: 767px) {
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* En celular un importe grande no se parte a la mitad de la cifra. */
+  .cifra {
+    font: var(--text-heading);
+  }
+}

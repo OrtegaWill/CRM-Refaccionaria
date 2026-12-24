@@ -54,12 +54,25 @@ const VISTAS = [
       (activar)="abrir($event)"
     >
       <div filtros class="herramientas">
-        <app-selector-tercero etiqueta="Proveedor" rol="proveedor" [(valor)]="proveedorId" />
+        <app-selector-tercero
+          combo
+          todos="Todos los proveedores"
+          etiqueta="Proveedor"
+          rol="proveedor"
+          [(valor)]="proveedorId"
+        />
         <ui-segmentado etiqueta="Qué ver" [opciones]="vistas" [(valor)]="vistaElegida" />
       </div>
     </app-lista-inv>
     <ng-template #celdaAcciones let-s>
-      <button uiBoton type="button" variante="fantasma" data-ver (click)="abrir(s)">
+      <button
+        tamano="compacto"
+        uiBoton
+        type="button"
+        variante="fantasma"
+        data-ver
+        (click)="abrir(s)"
+      >
         Ver detalle
       </button>
     </ng-template>

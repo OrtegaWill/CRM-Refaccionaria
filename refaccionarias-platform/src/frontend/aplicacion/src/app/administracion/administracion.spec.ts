@@ -39,6 +39,22 @@ const enlaces = (el: HTMLElement) =>
     a.textContent?.trim(),
   );
 
+/** Diseño 2026-12: las pestañas y, abriendo «Más opciones», lo que está ahí; en ese orden. */
+async function todas(m: {
+  harness: RouterTestingHarness;
+  el: HTMLElement;
+}): Promise<(string | undefined)[]> {
+  const vistas = enlaces(m.el).filter(
+    (t) => !m.el.querySelector('[data-menu-mas]')?.textContent?.includes(t ?? '¬'),
+  );
+  m.el.querySelector<HTMLButtonElement>('[data-mas-opciones]')?.click();
+  m.harness.detectChanges();
+  const mas = Array.from(m.el.querySelectorAll('[data-menu-mas] a')).map((a) =>
+    a.textContent?.trim(),
+  );
+  return [...vistas.filter((t) => !mas.includes(t)), ...mas];
+}
+
 async function montar(...codigos: string[]) {
   return montarCon({}, ...codigos);
 }
@@ -74,12 +90,15 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
   }
 
   it('muestra una subsección por cada permiso y va a la primera disponible', async () => {
-    const { el, router } = await montar(
+    const m = await montar(
       'core.usuario.administrar',
       'core.rol.administrar',
       'core.sucursal.administrar',
     );
-    expect(enlaces(el)).toEqual(['Usuarios', 'Roles', 'Sucursales y empresa']);
+    const { el, router } = m;
+    // Diseño 2026-12: Usuarios es pestaña; Roles y Sucursales, en «Más opciones».
+    expect(enlaces(el)).toEqual(['Usuarios']);
+    expect(await todas(m)).toEqual(['Usuarios', 'Roles', 'Sucursales y empresa']);
     expect(router.url).toBe('/administracion/usuarios');
   });
 
@@ -182,8 +201,10 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
     });
 
     it('con la bandera encendida, cada una sale por su permiso', async () => {
-      const { el } = await montarCon({ core002: true }, ...TODOS);
-      expect(enlaces(el)).toEqual([
+      const m = await montarCon({ core002: true }, ...TODOS);
+      // Diseño 2026-12: Autorizaciones y Bitácora son pestañas; las demás, en «Más opciones».
+      expect(enlaces(m.el)).toEqual(['Autorizaciones', 'Bitácora']);
+      expect(await todas(m)).toEqual([
         'Autorizaciones',
         'Bitácora',
         'Parámetros',

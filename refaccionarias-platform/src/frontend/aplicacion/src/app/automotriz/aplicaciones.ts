@@ -26,7 +26,7 @@ import { RevisionDeAplicacion } from './revision-de-aplicacion';
 import { SelectorDeParte } from './selector-de-parte';
 
 type FiltroRevision = 'todas' | 'sinRevisar' | 'revisadas';
-type FiltroEstado = 'vigente' | 'retirada';
+type FiltroEstado = 'vigente' | 'retirada' | 'todos';
 
 /**
  * Aplicaciones y su revisión (SPEC-AUT-001 §5.1, FR-AUT-006; BR-AUT-007, §9), con `aut.compatibilidad.revisar`. La
@@ -67,8 +67,12 @@ type FiltroEstado = 'vigente' | 'retirada';
         Nueva aplicación
       </button>
       <div filtros class="herramientas">
-        <app-selector-concepto etiqueta="Producto" [(valor)]="conceptoId" />
-        <app-selector-de-parte [(valor)]="parteId" />
+        <app-selector-concepto
+          etiqueta="Producto"
+          todos="Todos los productos"
+          [(valor)]="conceptoId"
+        />
+        <app-selector-de-parte todos="Todas las partes" [(valor)]="parteId" />
         <div class="conversion">
           @if (vehiculo(); as v) {
             <ui-insignia tono="informacion" [texto]="'Vehículo: ' + describir(v)" />
@@ -122,6 +126,7 @@ type FiltroEstado = 'vigente' | 'retirada';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-revisar
             [attr.aria-label]="'Revisar la aplicación de ' + a.parte.numero"
             (click)="revisar(a)"
@@ -133,6 +138,7 @@ type FiltroEstado = 'vigente' | 'retirada';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Editar la aplicación de ' + a.parte.numero"
           (click)="editar(a)"
         >
@@ -142,6 +148,7 @@ type FiltroEstado = 'vigente' | 'retirada';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-cambiar-estado
           [attr.aria-label]="
             (a.estado === 'vigente' ? 'Retirar' : 'Reactivar') +
@@ -186,6 +193,7 @@ export class Aplicaciones {
   protected readonly opcionesEstado = [
     { valor: 'vigente' as FiltroEstado, etiqueta: 'Vigentes' },
     { valor: 'retirada' as FiltroEstado, etiqueta: 'Retiradas' },
+    { valor: 'todos' as FiltroEstado, etiqueta: 'Todas' },
   ];
 
   protected readonly hayFiltro = computed(
