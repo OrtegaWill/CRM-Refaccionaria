@@ -265,6 +265,10 @@ const NO_ES_ESTADO = /^Tipo$/;
  * `ruta|etiqueta`.
  */
 const NO_SON_FILTRO = new Set([
+  // Caja > Mi turno: el combo «Caja» es del formulario «Abrir turno» (obligatorio), no un filtro.
+  'turno|Caja',
+  // Seguimiento > Por seguir: «Documento» elige la fuente (presupuestos, recomendaciones…), no un estado.
+  'cotizaciones|Documento',
   'apertura|Almacén de la existencia inicial',
   'solicitudes-red|Tipo',
   'existencia-red|Producto',
@@ -297,6 +301,9 @@ const TODOS_PIDE_SERVIDOR = new Set([
   'cotizaciones|Vista de documentos',
 ]);
 const TODOS_SEG = /^(Tod[oa]s\b|Cualquier)/;
+
+/** ¿Este combo (`ruta|etiqueta`) es un filtro que debe poder volver a «Todos»? */
+export const pideTodos = (clave) => !NO_SON_FILTRO.has(clave) && !TODOS_PIDE_SERVIDOR.has(clave);
 
 export async function preparar(c, s) {
   // Una persona con todos los permisos de los módulos recorridos: ve cada pantalla y cada filtro.
@@ -406,8 +413,7 @@ export async function comprobar({ v }) {
         for (const sel of x.selectores ?? []) {
           const st = `${d} (combo «${sel.etiqueta}»)`;
           const clave = `${ruta}|${sel.etiqueta}`;
-          if (!NO_SON_FILTRO.has(clave) && !TODOS_PIDE_SERVIDOR.has(clave))
-            igual(`${st}: puede volver a «Todos» (filtro)`, sel.todos, true);
+          if (pideTodos(clave)) igual(`${st}: puede volver a «Todos» (filtro)`, sel.todos, true);
           if (sel.conTodos && sel.conTodos.filas !== undefined && sel.inicial >= 0)
             igual(
               `${st}: «Todos» quita el filtro y vuelve la lista completa`,
