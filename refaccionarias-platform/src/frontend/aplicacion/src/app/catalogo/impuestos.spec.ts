@@ -124,6 +124,7 @@ describe('Impuestos (IT-029 C6; SPEC-CAT-001 §5.1, FR-CAT-008)', () => {
 
   it('IT-485: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
     const { f, ctl, el } = await montar();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
     TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
     f.detectChanges();
@@ -137,6 +138,7 @@ describe('Impuestos (IT-029 C6; SPEC-CAT-001 §5.1, FR-CAT-008)', () => {
 
   it('IT-485: al cambiar el tamaño de página se vuelve a la página 1', async () => {
     const { f, ctl, el } = await montar();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
     f.detectChanges();
     ctl.expectOne(`${I}?pagina=1&tamano=13`).flush({ ...pagina([IVA], 13), total: 100 });

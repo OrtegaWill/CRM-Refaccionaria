@@ -93,9 +93,11 @@ import {
           </ui-aviso>
         } @else {
           <div class="fila-controles"><ui-interruptor-filas /></div>
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Políticas de precio de sucursal"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -130,6 +132,7 @@ import {
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-editar
           [attr.aria-label]="'Editar la política de ' + destino(p)"
           (click)="editar(p)"
@@ -158,8 +161,12 @@ export class PoliticasDeSucursal {
 
   private readonly listas = signal<readonly ListaDePrecios[]>([]);
   private readonly categorias = signal<readonly Clasificacion[]>([]);
-  protected readonly opcionesListas = computed<OpcionSelector[]>(() =>
-    this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+  protected readonly opcionesListas = computed<OpcionSelector<string | null>[]>(() =>
+    // Diseño 2026-12 (pedido de Will): «Todas las listas» quita el filtro, como al entrar.
+    [
+      { valor: null, etiqueta: 'Todas las listas' },
+      ...this.listas().map((l) => ({ valor: l.id, etiqueta: l.nombre })),
+    ],
   );
   protected readonly listaPrecioId = signal<string | null>(null);
   protected readonly datos = signal<readonly PoliticaDePrecioSucursal[]>([]);
@@ -201,7 +208,7 @@ export class PoliticasDeSucursal {
       valor: (p) => `${p.variacionMaxPct} %`,
     },
     { clave: 'desde', encabezado: 'Desde', peso: 2, valor: (p) => mostrarFecha(p.vigenteDesde) },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (p: PoliticaDePrecioSucursal) => p.id;

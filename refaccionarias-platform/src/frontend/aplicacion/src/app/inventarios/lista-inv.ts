@@ -49,6 +49,8 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
         <h2 [id]="idTitulo">{{ titulo() }}</h2>
         <ng-content select="[encabezado]" />
       </header>
+      <!-- Diseño 2026-12: indicadores de la pantalla entre el título y los filtros, si los trae. -->
+      <ng-content select="[indicadores]" />
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" [titulo]="tituloSinPermiso()">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
@@ -72,9 +74,11 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
               <button uiBoton type="button" #reintentar (click)="recargar()">Reintentar</button>
             </ui-aviso>
           }
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: con 50 filas la tabla también llena el alto libre y se desplaza sola. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               [etiqueta]="etiquetaTabla()"
               [columnas]="columnas()"
               [filas]="datos()"

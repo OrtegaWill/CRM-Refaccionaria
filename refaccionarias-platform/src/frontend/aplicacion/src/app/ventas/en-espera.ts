@@ -40,6 +40,7 @@ import { PERMISOS_VEN } from './permisos';
     <ng-template #celdaAcciones let-v>
       @if (puedeVer()) {
         <button
+          tamano="compacto"
           uiBoton
           type="button"
           variante="fantasma"

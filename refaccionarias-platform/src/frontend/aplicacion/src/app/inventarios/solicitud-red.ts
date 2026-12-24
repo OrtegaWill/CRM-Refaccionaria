@@ -83,6 +83,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver solicitud ' + s.folio"
         (click)="ver(s)"
       >

@@ -29,3 +29,5 @@ export type {
   OpcionesNotificacion,
 } from './notificacion/notificacion.servicio';
 export { Notificaciones } from './notificacion/notificaciones';
+export { TarjetaIndicador } from './indicador/indicador';
+export { FranjaIndicadores } from './indicador/indicadores';

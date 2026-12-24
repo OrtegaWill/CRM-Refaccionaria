@@ -35,6 +35,8 @@ import { AutorizacionDetalle } from './autorizacion-detalle';
  * resolver porque tiene el permiso de la acción con un límite suficiente (el servidor filtra), con el
  * detalle y los botones de aprobar y rechazar (con motivo).
  */
+type FiltroDeEstado = EstadoAutorizacion | 'todos';
+
 @Component({
   selector: 'app-autorizaciones',
   imports: [
@@ -76,9 +78,10 @@ import { AutorizacionDetalle } from './autorizacion-detalle';
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Autorizaciones"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -104,6 +107,7 @@ import { AutorizacionDetalle } from './autorizacion-detalle';
       <ng-template #celdaAbrir let-a>
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Abrir la solicitud de ' + a.solicitante.nombre"
@@ -132,11 +136,16 @@ export class Autorizaciones {
   protected readonly error = signal<ErrorUi | null>(null);
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
-  protected readonly estado = signal<EstadoAutorizacion>('pendiente');
+  protected readonly estado = signal<FiltroDeEstado>('pendiente');
 
-  protected readonly opcionesEstado = (
-    Object.keys(ETIQUETA_ESTADO_AUTORIZACION) as EstadoAutorizacion[]
-  ).map((valor) => ({ valor, etiqueta: ETIQUETA_ESTADO_AUTORIZACION[valor] }));
+  /** Diseño 2026-12: «Todos» quita el filtro de estado (el servidor trae todas sin `estado`). */
+  protected readonly opcionesEstado: { valor: FiltroDeEstado; etiqueta: string }[] = [
+    { valor: 'todos', etiqueta: 'Todos' },
+    ...(Object.keys(ETIQUETA_ESTADO_AUTORIZACION) as EstadoAutorizacion[]).map((valor) => ({
+      valor,
+      etiqueta: ETIQUETA_ESTADO_AUTORIZACION[valor],
+    })),
+  ];
 
   private readonly celdaAbrir = viewChild<TemplateRef<{ $implicit: Autorizacion }>>('celdaAbrir');
   protected readonly columnas = computed<ColumnaTabla<Autorizacion>[]>(() => [
@@ -189,7 +198,7 @@ export class Autorizaciones {
     this.cargando.set(true);
     this.error.set(null);
     const r = await this.api.listar({
-      estado: this.estado(),
+      estado: this.estado() === 'todos' ? null : (this.estado() as EstadoAutorizacion),
       pagina: this.pagina(),
       tamano: this.filas.tamano(),
     });
@@ -204,7 +213,7 @@ export class Autorizaciones {
     }
   }
 
-  protected cambiarEstado(valor: EstadoAutorizacion | null): void {
+  protected cambiarEstado(valor: FiltroDeEstado | null): void {
     if (!valor || valor === this.estado()) return;
     this.estado.set(valor);
     this.pagina.set(1);

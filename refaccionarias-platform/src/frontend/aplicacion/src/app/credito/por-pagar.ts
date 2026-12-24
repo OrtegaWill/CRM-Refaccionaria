@@ -8,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
-import { Campo, Insignia, SuperposicionServicio } from '@ui';
+import { Insignia, SuperposicionServicio } from '@ui';
 import { ColumnaTabla, OpcionSelector, Segmentado, Selector } from '@ui/pesados';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -50,9 +50,11 @@ function fechaDe(texto: string): { valida: boolean; valor: string | null } {
  * los calcula el servidor: aquí no se recalculan. Se consulta con `fin.cxp.administrar` o `fin.cxp.consultar`; programar y,
  * después, pagar piden administrar. Abrir una fila muestra el documento con sus aplicaciones y su programación.
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-por-pagar',
-  imports: [Campo, Insignia, ListaInv, Segmentado, Selector, SelectorTercero],
+  imports: [CampoFecha, Insignia, ListaInv, Segmentado, Selector, SelectorTercero],
   template: `
     <app-lista-inv
       titulo="Por pagar"
@@ -73,15 +75,21 @@ function fechaDe(texto: string): { valida: boolean; valor: string | null } {
       (activar)="abrir($event)"
     >
       <div filtros class="herramientas">
-        <app-selector-tercero etiqueta="Proveedor" rol="proveedor" [(valor)]="proveedorId" />
+        <app-selector-tercero
+          combo
+          todos="Todos los proveedores"
+          etiqueta="Proveedor"
+          rol="proveedor"
+          [(valor)]="proveedorId"
+        />
         <ui-selector etiqueta="Estado" [opciones]="estados" [(valor)]="estado" />
         <ui-segmentado etiqueta="Vencimiento" [opciones]="vistas" [(valor)]="vistaElegida" />
-        <ui-campo
+        <app-campo-fecha
           etiqueta="Vence hasta (AAAA-MM-DD)"
           [(valor)]="venceHasta"
           [error]="errorVence()"
         />
-        <ui-campo
+        <app-campo-fecha
           etiqueta="Programado hasta (AAAA-MM-DD)"
           [(valor)]="programadoHasta"
           [error]="errorProgramado()"
@@ -168,7 +176,7 @@ export class PorPagar {
       tipo: 'cifra',
       valor: (d) => (d.estado === 'abierto' ? diasVencidos(d.diasVencido) : ''),
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
   ]);
   protected readonly claveFila = (d: DocumentoPorPagar) => d.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
