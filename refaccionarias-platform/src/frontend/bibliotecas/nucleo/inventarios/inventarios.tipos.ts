@@ -194,7 +194,7 @@ export interface ConsultaDeReservas {
   readonly tamano: number;
   readonly conceptoId?: string | null;
   readonly almacenId?: string | null;
-  readonly estado?: EstadoDeReserva | null;
+  readonly estado?: EstadoDeReserva | 'todos' | null;
   readonly origenTipo?: string;
   readonly origenId?: string;
   readonly vencidas?: boolean;
@@ -220,7 +220,7 @@ export interface Negativo {
 export interface ConsultaDeNegativos {
   readonly pagina: number;
   readonly tamano: number;
-  readonly estado?: EstadoDeNegativo | null;
+  readonly estado?: EstadoDeNegativo | 'todos' | null;
   readonly conceptoId?: string | null;
   readonly almacenId?: string | null;
 }

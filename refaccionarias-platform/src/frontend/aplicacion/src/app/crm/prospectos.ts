@@ -81,9 +81,11 @@ type Filtro = 'todos' | 'sin-convertir' | 'convertidos';
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Prospectos"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -162,7 +164,7 @@ export class Prospectos {
       tipo: 'codigo',
       valor: (p) => fechaCorta(p.registradoEn),
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
   ]);
   protected readonly claveFila = (p: Prospecto) => p.tercero.id;
   private consulta = 0;

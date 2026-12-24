@@ -23,14 +23,15 @@ import type {
   VentaSinComprobante,
 } from '@nucleo/fiscal';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
-import { Aviso, Boton, Campo, Insignia, SuperposicionServicio } from '@ui';
+import { Aviso, Boton, Insignia, SuperposicionServicio } from '@ui';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { ESTADOS_DE_COMPROBANTE, INTERVALOS_FISCALES, repetir } from './comprobante-comun';
 import { abrirComprobanteFiscal } from './comprobante-panel';
 import { DatosDeFacturar, FacturarDialogo } from './facturar-dialogo';
-import { motivoEnPalabras, tonoDeAviso } from './global-comun';
+import { errorDeFecha, motivoEnPalabras, tonoDeAviso } from './global-comun';
 import { PERMISOS_FIS } from './permisos';
 
 /**
@@ -39,7 +40,7 @@ import { PERMISOS_FIS } from './permisos';
  */
 @Component({
   selector: 'app-cola-fiscal',
-  imports: [Aviso, Boton, Campo, Insignia, ListaInv, RouterLink],
+  imports: [Aviso, Boton, CampoFecha, Insignia, ListaInv, RouterLink],
   template: `
     @for (a of avisos(); track $index) {
       <ui-aviso [tono]="tono(a)" data-aviso>{{ a.mensaje }}</ui-aviso>
@@ -63,7 +64,7 @@ import { PERMISOS_FIS } from './permisos';
     >
       <div encabezado>
         @if (puedeGlobal()) {
-          <a routerLink="/administracion/factura-global">Factura global</a>
+          <a class="enlace-accion" routerLink="/administracion/factura-global">Factura global</a>
         }
         <button uiBoton type="button" data-actualizar (click)="actualizar()">Actualizar</button>
       </div>
@@ -93,8 +94,9 @@ import { PERMISOS_FIS } from './permisos';
       <section class="pagina" aria-labelledby="titulo-sin-comprobante">
         <h3 id="titulo-sin-comprobante">Ventas sin comprobante</h3>
         <form class="herramientas" (submit)="buscar($event)">
-          <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-          <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+          <!-- Diseño 2026-12 (pedido de Will): fechas con calendario, escritas a mano o elegidas. -->
+          <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+          <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
           <button uiBoton type="submit" data-buscar [disabled]="buscando()">Buscar ventas</button>
         </form>
         @if (errorDeVentas(); as e) {
@@ -110,6 +112,7 @@ import { PERMISOS_FIS } from './permisos';
                   @if (puedeFacturar()) {
                     <button
                       uiBoton
+                      tamano="compacto"
                       type="button"
                       variante="fantasma"
                       data-facturar-venta
@@ -137,6 +140,7 @@ import { PERMISOS_FIS } from './permisos';
     <ng-template #celdaAcciones let-c>
       <button
         uiBoton
+        tamano="compacto"
         type="button"
         variante="fantasma"
         [attr.aria-label]="'Ver comprobante ' + c.serie + c.folio"
@@ -146,7 +150,11 @@ import { PERMISOS_FIS } from './permisos';
       </button>
     </ng-template>
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    '../ter-cat/estilos.css',
+    './estilos.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ColaFiscal {
@@ -175,6 +183,9 @@ export class ColaFiscal {
   protected readonly errorAlReanudar = signal<ErrorDeApi | null>(null);
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
+  /** Diseño 2026-12: el campo avisa en cuanto la fecha escrita no es AAAA-MM-DD. */
+  protected readonly errorDesde = computed(() => errorDeFecha(this.desde()));
+  protected readonly errorHasta = computed(() => errorDeFecha(this.hasta()));
   protected readonly buscando = signal(false);
   protected readonly ventas = signal<readonly VentaSinComprobante[] | null>(null);
   protected readonly errorDeVentas = signal<ErrorDeApi | null>(null);

@@ -8,6 +8,9 @@ public enum VistaDeSeguimiento
     Abiertos,
     PorVencer,
     Vencidos,
+
+    /// <summary>Diseño 2026-12: los abiertos y los vencidos juntos (lo que se ve con «Todos»).</summary>
+    Todos,
 }
 
 public sealed record FiltroDeSeguimiento(VistaDeSeguimiento Vista, DateOnly Hoy, int DiasPorVencer, int DiasVencidos, Guid? ResponsableId, Guid? TerceroId);

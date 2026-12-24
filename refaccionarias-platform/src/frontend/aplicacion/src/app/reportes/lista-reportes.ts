@@ -53,31 +53,33 @@ export const SIN_REPORTES = 'No tiene reportes asignados. Pídalos a quien admin
         @if (disponibles().length > 0) {
           <ui-campo etiqueta="Buscar un reporte" tipo="search" [(valor)]="busqueda" />
         }
-        @for (g of grupos(); track g.grupo) {
-          <section class="grupo" [attr.aria-label]="g.grupo">
-            <h3>{{ g.grupo }}</h3>
-            <div class="tarjetas">
-              @for (r of g.reportes; track r.reporte) {
-                <a class="tarjeta" [routerLink]="['/reportes', r.reporte]" data-reporte>
-                  <strong>{{ r.titulo }}</strong>
-                  <span>{{ r.tiempo === 'periodo' ? 'Por periodo' : 'Al momento' }}</span>
-                </a>
-              }
-            </div>
-          </section>
-        } @empty {
-          @if (disponibles().length > 0) {
-            <ui-estado-vacio
-              variante="sin-resultados"
-              titulo="Ningún reporte coincide"
-              descripcion="Cambie lo que escribió en el buscador."
-            >
-              <button uiBoton accion type="button" (click)="busqueda.set('')">
-                Quitar la búsqueda
-              </button>
-            </ui-estado-vacio>
+        <div class="panel-reportes">
+          @for (g of grupos(); track g.grupo) {
+            <section class="grupo" [attr.aria-label]="g.grupo">
+              <h3>{{ g.grupo }}</h3>
+              <div class="tarjetas">
+                @for (r of g.reportes; track r.reporte) {
+                  <a class="tarjeta" [routerLink]="['/reportes', r.reporte]" data-reporte>
+                    <strong>{{ r.titulo }}</strong>
+                    <span>{{ r.tiempo === 'periodo' ? 'Por periodo' : 'Al momento' }}</span>
+                  </a>
+                }
+              </div>
+            </section>
+          } @empty {
+            @if (disponibles().length > 0) {
+              <ui-estado-vacio
+                variante="sin-resultados"
+                titulo="Ningún reporte coincide"
+                descripcion="Cambie lo que escribió en el buscador."
+              >
+                <button uiBoton accion type="button" (click)="busqueda.set('')">
+                  Quitar la búsqueda
+                </button>
+              </ui-estado-vacio>
+            }
           }
-        }
+        </div>
       }
     </section>
   `,

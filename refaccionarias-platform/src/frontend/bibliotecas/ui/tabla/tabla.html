@@ -103,7 +103,14 @@
       [titulo]="tituloVacio()"
       [descripcion]="descripcionVacio()"
     >
-      <button uiBoton accion type="button" (click)="accionVacioElegida.emit()">
+      <!-- Sin texto no hay acción que ofrecer: el botón se oculta (un botón vacío no tiene nombre accesible). -->
+      <button
+        uiBoton
+        accion
+        type="button"
+        [style.display]="accionVacio() ? null : 'none'"
+        (click)="accionVacioElegida.emit()"
+      >
         {{ accionVacio() }}
       </button>
     </ui-estado-vacio>

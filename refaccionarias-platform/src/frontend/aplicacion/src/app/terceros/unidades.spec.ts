@@ -59,6 +59,14 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     expect(el.textContent).toContain('1500 km');
   });
 
+  it('D1: la columna «Acciones» (Editar, Propietarios, Más acciones) reserva 7 × --space-12 y no se corta en celular', async () => {
+    const { el } = await montar();
+    const estilo =
+      (el.querySelector('ui-tabla [style*="--plantilla"]') as HTMLElement).getAttribute('style') ??
+      '';
+    expect(estilo).toContain('minmax(calc(var(--space-12) * 7), 5fr)');
+  });
+
   it('sin ter.unidad.administrar no se consulta nada', async () => {
     const ctl = configurar();
     await conSesion(ctl, permisos('ter.tercero.consultar'));
@@ -71,7 +79,10 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
 
   it('dar de baja: confirma y manda PUT con estado baja y version; reactivar manda estado activa (DEC-116)', async () => {
     const m = await montar();
-    (m.el.querySelector('[data-baja]') as HTMLElement).click();
+    // Diseño 2026-12: «Dar de baja» y «Reactivar» están en «Más acciones» de la fila.
+    (m.el.querySelector('[data-mas-acciones]') as HTMLElement).click();
+    await asentar(m.f);
+    (document.querySelector('.ui-dialogo [data-baja]') as HTMLElement).click();
     await asentar(m.f);
     boton(document.querySelector('.ui-dialogo') as HTMLElement, 'Dar de baja')?.click();
     await asentar(m.f);
@@ -89,11 +100,27 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
       .expectOne(`${L}?pagina=1&tamano=50&estado=baja`)
       .flush(pagina([{ ...U, estado: 'baja', version: 8 }]));
     await asentar(m.f);
-    (m.el.querySelector('[data-reactivar]') as HTMLElement).click();
+    (m.el.querySelector('[data-mas-acciones]') as HTMLElement).click();
+    await asentar(m.f);
+    (document.querySelector('.ui-dialogo [data-reactivar]') as HTMLElement).click();
     await asentar(m.f);
     boton(document.querySelector('.ui-dialogo') as HTMLElement, 'Reactivar')?.click();
     await asentar(m.f);
     expect(m.ctl.expectOne(`${L}/u-1`).request.body).toEqual({ estado: 'activa', version: 8 });
+  });
+
+  it('IT-870: «Todas» pide estado=todos y una unidad de baja ofrece Reactivar', async () => {
+    const m = await montar();
+    boton(m.el, 'Todas')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${L}?pagina=1&tamano=50&estado=todos`)
+      .flush(pagina([U, { ...U, id: 'u-2', estado: 'baja', version: 4 }]));
+    await asentar(m.f);
+    const mas = m.el.querySelectorAll<HTMLElement>('[data-mas-acciones]');
+    mas[mas.length - 1].click();
+    await asentar(m.f);
+    expect(document.querySelector('.ui-dialogo [data-reactivar]')).not.toBeNull();
   });
 
   it('el historial de propietarios se pide al abrirlo y no se cambia desde él', async () => {
@@ -244,9 +271,12 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
 
   it('IT-809 (a): al cerrar el cambio de propietario con Esc, mientras relee, la fila y su botón siguen y el foco queda en el botón (conservarFilas en la misma consulta)', async () => {
     const m = await montar();
-    const abridor = m.el.querySelector('[data-cambiar-propietario]') as HTMLElement;
+    // Diseño 2026-12: «Cambiar propietario» está en «Más acciones»; el foco vuelve a ese botón de la fila.
+    const abridor = m.el.querySelector('[data-mas-acciones]') as HTMLElement;
     abridor.focus();
     abridor.click();
+    await asentar(m.f);
+    (document.querySelector('.ui-dialogo [data-cambiar-propietario]') as HTMLElement).click();
     await asentar(m.f);
     panel().dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
@@ -272,7 +302,7 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     await asentar(m.f);
     const pedida = m.ctl.expectOne(`${L}?pagina=1&tamano=50&q=AB&estado=activa`);
     expect(
-      m.el.querySelector('[data-cambiar-propietario]'),
+      m.el.querySelector('[data-mas-acciones]'),
       'con otra consulta en vuelo, las filas anteriores siguen en la tabla',
     ).toBeNull();
     expect(m.el.textContent).not.toContain('AB-123');

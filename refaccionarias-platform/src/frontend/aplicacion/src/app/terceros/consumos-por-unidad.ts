@@ -13,15 +13,15 @@ import { TercerosServicio } from '@nucleo/terceros';
 import type { Tercero, Unidad } from '@nucleo/terceros';
 import { VentasServicio } from '@nucleo/ventas';
 import type { ConsumoPorUnidad, TotalesDeConsumos } from '@nucleo/ventas';
-import { Aviso, Campo } from '@ui';
-import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
+import { Aviso } from '@ui';
+import { OpcionSelector, Selector } from '@ui/pesados';
+import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
 import { esFecha } from '../inventarios/comun-inv';
 import { PERMISO_CONSUMOS, PERMISOS_TER } from '../ter-cat/permisos';
 
 /** Cuántas unidades del cliente se ofrecen en el selector; si tiene más, se dice. */
 export const TAMANO_DE_UNIDADES = 50;
-const TAMANO_DE_CLIENTES = 20;
 
 const FORMATO_DE_FECHA = 'Escribe la fecha como AAAA-MM-DD.';
 const HASTA_ANTES_DE_DESDE = 'No puede ser anterior a «Desde».';
@@ -35,9 +35,11 @@ const etiquetaDeUnidad = (u: { identificador: string; descripcion?: string | nul
  * ofrece las unidades actuales del cliente, también las dadas de baja (D2). Una unidad que cambió de dueño no sale en el
  * selector, pero sus documentos sí salen sin filtro de unidad (D3). Los totales son los del servidor, de todo el filtro.
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-consumos-por-unidad',
-  imports: [Aviso, Busqueda, Campo, ListaInv, Selector],
+  imports: [CampoFecha, Aviso, ListaInv, Selector, SelectorTercero],
   template: `
     <app-lista-inv
       titulo="Consumos por unidad"
@@ -57,22 +59,15 @@ const etiquetaDeUnidad = (u: { identificador: string; descripcion?: string | nul
     >
       <div filtros class="herramientas" data-filtros-consumos>
         @if (puedeElegirCliente()) {
-          <ui-busqueda
-            etiqueta="Buscar cliente"
-            marcador="Nombre, teléfono o identificador"
-            (buscar)="buscarClientes($event)"
-            (accion)="buscarClientes($event)"
-          />
-          <ui-selector
+          <app-selector-tercero
             etiqueta="Cliente"
-            marcador="Busca y elige"
-            [opciones]="opcionesDeCliente()"
+            rol="cliente"
+            combo
+            todosLosEstados
+            bloqueadosElegibles
             [valor]="clienteId()"
-            (valorChange)="elegirCliente($event)"
+            (elegido)="elegirCliente($event)"
           />
-          @if (fallaDeClientes(); as f) {
-            <p class="ayuda" role="alert" data-error-clientes>{{ f }}</p>
-          }
         } @else {
           <ui-aviso tono="advertencia" data-sin-permiso-clientes>
             Para elegir un cliente necesitas además el permiso {{ permisoDeClientes }}.
@@ -94,13 +89,13 @@ const etiquetaDeUnidad = (u: { identificador: string; descripcion?: string | nul
             No se ofrecen todas las unidades del cliente; para las demás consulta todas.
           </p>
         }
-        <ui-campo
+        <app-campo-fecha
           etiqueta="Desde (AAAA-MM-DD)"
           [valor]="desde()"
           [error]="errorDesde()"
           (valorChange)="desde.set($event)"
         />
-        <ui-campo
+        <app-campo-fecha
           etiqueta="Hasta (AAAA-MM-DD)"
           [valor]="hasta()"
           [error]="errorHasta()"
@@ -136,10 +131,6 @@ export class ConsumosPorUnidad {
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar),
   );
 
-  private readonly clientes = signal<readonly Tercero[]>([]);
-  /** El cliente elegido se conserva aunque una búsqueda nueva ya no lo traiga. */
-  private readonly clienteElegido = signal<Tercero | null>(null);
-  protected readonly fallaDeClientes = signal<string | null>(null);
   protected readonly clienteId = signal<string | null>(null);
 
   private readonly unidades = signal<readonly Unidad[]>([]);
@@ -151,16 +142,8 @@ export class ConsumosPorUnidad {
   readonly hasta = signal('');
   protected readonly totales = signal<TotalesDeConsumos | null>(null);
 
-  private numeroDeClientes = 0;
   private numeroDeUnidades = 0;
   private numeroDeConsulta = 0;
-
-  protected readonly opcionesDeCliente = computed<OpcionSelector[]>(() => {
-    const elegido = this.clienteElegido();
-    const lista = this.clientes();
-    const extra = elegido && !lista.some((t) => t.id === elegido.id) ? [elegido] : [];
-    return [...extra, ...lista].map((t) => ({ valor: t.id, etiqueta: t.nombre }));
-  });
 
   protected readonly opcionesDeUnidad = computed<OpcionSelector[]>(() => [
     { valor: '', etiqueta: 'Todas las unidades' },
@@ -244,29 +227,10 @@ export class ConsumosPorUnidad {
     });
   }
 
-  protected async buscarClientes(q: string): Promise<void> {
-    const texto = q.trim();
-    if (!texto) return;
-    const mio = ++this.numeroDeClientes;
-    const r = await this.terceros.listarTerceros({
-      pagina: 1,
-      tamano: TAMANO_DE_CLIENTES,
-      q: texto,
-      rol: 'cliente',
-    });
-    if (mio !== this.numeroDeClientes) return;
-    if (r.ok) {
-      this.fallaDeClientes.set(null);
-      this.clientes.set(r.valor.datos);
-    } else {
-      this.fallaDeClientes.set(r.error.mensaje);
-    }
-  }
-
   /** Cambiar de cliente vacía la unidad, los resultados y los totales, y trae sus unidades. */
-  protected elegirCliente(id: string | null): void {
+  protected elegirCliente(t: Tercero | null): void {
+    const id = t?.id ?? null;
     if (id === this.clienteId()) return;
-    this.clienteElegido.set(this.clientes().find((t) => t.id === id) ?? null);
     this.clienteId.set(id);
     this.unidadId.set(null);
     this.unidades.set([]);

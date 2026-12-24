@@ -226,6 +226,7 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
 
   it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
     const m = await montar();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     const el = m.f.nativeElement as HTMLElement;
     expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
     TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);

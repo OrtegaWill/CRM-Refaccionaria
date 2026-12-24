@@ -62,7 +62,7 @@ El documento de DEC-314 propone que cada equipo tenga su propio certificado, gua
 - **Revocar desde el portal central** espera a que la sucursal esté en línea; desde la sucursal es inmediato.
 - **Datos:** `syn/0028` solo agrega columnas e índices y relaja el CHECK `ck_syn_dispositivo_clave`. No borra nada y tiene guion de reversa (enmienda de SPEC-SYN-001, apartado «Datos y reversa» en §7).
 - **Pruebas:** usan Kestrel real con certificados efímeros generados en memoria. Ningún certificado, llave ni dato real entra al repositorio.
-- **Firefox, Linux y Mac** quedan fuera de la primera versión.
+- **Firefox y Linux** quedan fuera de la primera versión. **Mac como puesto de trabajo cliente: incluida por DEC-316** (ficha IT-861 después de que la PC con Windows pase la fase 0; no como servidor).
 - **Cambios en el código:** el canal y el inicio de sesión aceptan la huella; el dominio admite «autorizar de nuevo»; revocar cierra sesiones; el instalador agrega la tarea de renovación y `autorizar-equipo.ps1`; la aplicación consulta `GET /syn/equipo` al abrir.
 
 ## Enmiendas que este ADR registra

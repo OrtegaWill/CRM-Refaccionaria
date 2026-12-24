@@ -323,9 +323,12 @@ const CASOS: Caso[] = [
       await asentar(f);
       return { f, ctl, el: f.nativeElement as HTMLElement };
     },
-    abridor: (m) => m.el.querySelector('[data-cambiar-propietario]') as HTMLElement,
+    // Diseño 2026-12: «Cambiar propietario» está en «Más acciones»; el foco vuelve a ese botón de la fila.
+    abridor: (m) => m.el.querySelector('[data-mas-acciones]') as HTMLElement,
     async abrir(m) {
       this.abridor(m).click();
+      await asentar(m.f);
+      (document.querySelector('.ui-dialogo [data-cambiar-propietario]') as HTMLElement).click();
       await asentar(m.f);
     },
     async llenar(m) {

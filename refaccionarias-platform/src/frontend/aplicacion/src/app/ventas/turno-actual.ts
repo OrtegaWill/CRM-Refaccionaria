@@ -29,6 +29,8 @@ import {
 } from './turno-dialogos';
 import { PERMISOS_VEN } from './permisos';
 
+/** Tope de páginas (200 movimientos cada una) que se leen de un turno. */
+const MAXIMO_DE_PAGINAS = 50;
 const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: 'Retiro' } as const;
 
 /**
@@ -60,26 +62,74 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
           {{ e.mensaje }} <button uiBoton type="button" (click)="cargar()">Reintentar</button>
         </ui-aviso>
       } @else if (turno(); as t) {
-        <div class="formulario" data-turno-abierto>
-          <p class="fila-acciones">
-            <ui-insignia tono="correcto" texto="Turno abierto" />
-            <span>{{ t.caja.clave }} · {{ t.caja.nombre }}</span>
-          </p>
-          @if (t.deDiaAnterior) {
-            <ui-aviso tono="advertencia" titulo="Tu turno es de un día anterior" data-dia-anterior>
-              No puedes cobrar con él. Haz el corte y abre uno nuevo.
-            </ui-aviso>
-          }
-          <dl class="resumen">
-            <dt>Abierto</dt>
-            <dd>{{ fecha(t.abiertoEn) }}</dd>
-            <dt>Fondo inicial</dt>
-            <dd data-fondo>{{ importe(t.fondoInicial) }}</dd>
-            <dt>Cobros</dt>
-            <dd data-cobros>{{ t.resumen.cobros }}</dd>
-            <dt>Pendientes de cobro que dejaste</dt>
-            <dd>{{ t.resumen.pendientesCapturados }}</dd>
-          </dl>
+        <!-- Diseño 2026-12 (prototipo): tarjeta del turno, indicadores y movimientos en tabla. Mismos datos y acciones. -->
+        <div class="formulario turno-diseno" data-turno-abierto>
+          <div class="cabecera-turno">
+            <div class="tarjeta-turno" [class.vencido]="t.deDiaAnterior">
+              <p class="estado-turno">
+                <span class="punto" aria-hidden="true"></span>
+                <strong class="titulo-turno">{{
+                  t.deDiaAnterior ? 'Turno de un día anterior' : 'Turno abierto'
+                }}</strong>
+                <span class="caja-turno">{{ t.caja.clave }} · {{ t.caja.nombre }}</span>
+              </p>
+              @if (t.deDiaAnterior) {
+                <ui-aviso
+                  tono="advertencia"
+                  titulo="Tu turno es de un día anterior"
+                  data-dia-anterior
+                >
+                  No puedes cobrar con él. Haz el corte y abre uno nuevo.
+                </ui-aviso>
+              }
+              <dl class="resumen">
+                <dt>Abierto</dt>
+                <dd>{{ fecha(t.abiertoEn) }}</dd>
+                <dt>Fondo inicial</dt>
+                <dd data-fondo>{{ importe(t.fondoInicial) }}</dd>
+              </dl>
+              <div class="fila-acciones">
+                @if (puedeMovimiento()) {
+                  <button uiBoton type="button" data-movimiento (click)="movimiento(t)">
+                    Registrar movimiento
+                  </button>
+                }
+                @if (puedeCorte()) {
+                  <button uiBoton type="button" data-arqueo (click)="arqueo(t)">Arqueo</button>
+                  <button
+                    uiBoton
+                    type="button"
+                    variante="destructivo"
+                    data-corte
+                    (click)="corte(t)"
+                  >
+                    Cerrar turno (corte)
+                  </button>
+                }
+                <a routerLink="../pendientes">Pendientes de cobro</a>
+              </div>
+            </div>
+            <div class="indicadores-turno" aria-label="Resumen del turno">
+              <div class="indicador">
+                <span>Cobros del turno</span>
+                <strong data-cobros>{{ t.resumen.cobros }}</strong>
+              </div>
+              <div class="indicador">
+                <span>Pendientes de cobro que dejaste</span>
+                <strong>{{ t.resumen.pendientesCapturados }}</strong>
+              </div>
+              <div class="indicador">
+                <span>Entradas</span>
+                <strong data-total-entradas>{{ importe(totales().entradas) }}</strong>
+                <small>{{ totales().nEntradas }} movimientos</small>
+              </div>
+              <div class="indicador">
+                <span>Salidas y retiros</span>
+                <strong data-total-salidas>{{ importe(totales().salidas) }}</strong>
+                <small>{{ totales().nSalidas }} movimientos</small>
+              </div>
+            </div>
+          </div>
           @if (corteBloqueado(); as b) {
             <ui-aviso
               tono="advertencia"
@@ -122,20 +172,6 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
           @if (aviso(); as a) {
             <ui-aviso tono="correcto" data-aviso-turno>{{ a }}</ui-aviso>
           }
-          <div class="fila-acciones">
-            @if (puedeMovimiento()) {
-              <button uiBoton type="button" data-movimiento (click)="movimiento(t)">
-                Registrar movimiento
-              </button>
-            }
-            @if (puedeCorte()) {
-              <button uiBoton type="button" data-arqueo (click)="arqueo(t)">Arqueo</button>
-              <button uiBoton type="button" variante="destructivo" data-corte (click)="corte(t)">
-                Cerrar turno (corte)
-              </button>
-            }
-            <a routerLink="../pendientes">Pendientes de cobro</a>
-          </div>
           <h3 class="titulo-seccion">Movimientos de caja</h3>
           @if (errorDeMovimientos(); as e) {
             <ui-aviso tono="peligro" data-error-movimientos>
@@ -147,17 +183,39 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
           } @else if (movimientos().length === 0) {
             <p class="texto" data-sin-movimientos>No hay movimientos en este turno.</p>
           } @else {
-            <ul class="lista" data-movimientos>
-              @for (m of movimientos(); track m.id) {
-                <li>
-                  <span
-                    >{{ etiqueta(m.tipo) }} · {{ m.motivo.descripcion }} ·
-                    {{ fecha(m.creadoEn) }}</span
-                  >
-                  <strong>{{ importe(m.importe) }}</strong>
-                </li>
-              }
-            </ul>
+            <div class="envoltura-movimientos">
+              <table
+                class="tabla-simple tabla-movimientos"
+                aria-label="Movimientos de caja del turno"
+                data-movimientos
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Motivo</th>
+                    <th scope="col" class="cifra">Monto</th>
+                    <th scope="col">Hora</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of movimientos(); track m.id) {
+                    <tr>
+                      <td>
+                        <ui-insignia
+                          [tono]="m.tipo === 'entrada' ? 'correcto' : 'neutra'"
+                          [texto]="etiqueta(m.tipo)"
+                        />
+                      </td>
+                      <td>{{ m.motivo.descripcion }}</td>
+                      <td class="cifra">
+                        {{ m.tipo === 'entrada' ? '' : '−' }}{{ importe(m.importe) }}
+                      </td>
+                      <td>{{ fecha(m.creadoEn) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         </div>
       } @else {
@@ -218,6 +276,7 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
     '../administracion/compartido/estilos.css',
     '../ter-cat/estilos.css',
     './estilos.css',
+    './caja-diseno.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -267,6 +326,15 @@ export class TurnoActual {
   } | null>(null);
   protected readonly importe = (n: number) => formatearImporte(n);
   protected readonly fecha = mostrarFecha;
+  /** Totales del turno para los indicadores (diseño 2026-12): solo suma lo que ya se lista abajo. */
+  protected readonly totales = computed(() => {
+    const ms = this.movimientos();
+    const ent = ms.filter((m) => m.tipo === 'entrada');
+    const sal = ms.filter((m) => m.tipo !== 'entrada');
+    const suma = (l: typeof ms) =>
+      Math.round(l.reduce((a, m) => a + Number(m.importe), 0) * 100) / 100;
+    return { entradas: suma(ent), salidas: suma(sal), nEntradas: ent.length, nSalidas: sal.length };
+  });
   protected readonly etiqueta = (t: keyof typeof ETIQUETA_DE_MOVIMIENTO) =>
     ETIQUETA_DE_MOVIMIENTO[t];
   private readonly intento = new IntentoLogico();
@@ -277,6 +345,23 @@ export class TurnoActual {
 
   protected irAlInicio(): void {
     void this.router.navigateByUrl('/');
+  }
+
+  /**
+   * Todas las páginas de movimientos del turno: los totales de Entradas y Salidas (dinero) no pueden ser parciales cuando el
+   * turno pasa de una página. Un fallo en cualquier página es un error de lectura, no una lista corta.
+   */
+  private async leerMovimientos(
+    turnoId: string,
+  ): Promise<{ ok: true; valor: MovimientoDeCaja[] } | { ok: false; error: ErrorDeApi }> {
+    const todos: MovimientoDeCaja[] = [];
+    for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS; pagina++) {
+      const r = await this.api.listarMovimientos(turnoId, pagina);
+      if (!r.ok) return r;
+      todos.push(...r.valor.datos);
+      if (r.valor.datos.length === 0 || todos.length >= r.valor.total) break;
+    }
+    return { ok: true, valor: todos };
   }
 
   protected async cargar(): Promise<void> {
@@ -290,8 +375,8 @@ export class TurnoActual {
     }
     this.turno.set(r.valor);
     if (r.valor) {
-      const m = await this.api.listarMovimientos(r.valor.id);
-      this.movimientos.set(m.ok ? m.valor.datos : []);
+      const m = await this.leerMovimientos(r.valor.id);
+      this.movimientos.set(m.ok ? m.valor : []);
       this.errorDeMovimientos.set(m.ok ? null : m.error);
     } else {
       this.movimientos.set([]);

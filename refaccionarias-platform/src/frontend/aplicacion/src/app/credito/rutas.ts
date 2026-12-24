@@ -21,19 +21,20 @@ interface Pantalla {
 
 /** Las pantallas de FIN con el permiso que las habilita (IT-038). Abonar y devolver dinero piden además cobrar en caja. */
 const PANTALLAS_FIN: readonly Pantalla[] = [
-  {
-    ruta: 'clientes',
-    titulo: 'Crédito de clientes',
-    permiso: P.credito,
-    condicion: con(P.credito),
-    cargar: () => import('./linea-credito').then((m) => m.LineaCredito),
-  },
+  // D7: «Por cobrar» va primero: es la pestaña inicial del menú y a la que abre «Crédito» (antes abría «Crédito de clientes»).
   {
     ruta: 'por-cobrar',
     titulo: 'Por cobrar',
     permiso: P.abono,
     condicion: cualquiera(P.credito, P.abono),
     cargar: () => import('./por-cobrar').then((m) => m.PorCobrar),
+  },
+  {
+    ruta: 'clientes',
+    titulo: 'Crédito de clientes',
+    permiso: P.credito,
+    condicion: con(P.credito),
+    cargar: () => import('./linea-credito').then((m) => m.LineaCredito),
   },
   {
     ruta: 'por-pagar',
