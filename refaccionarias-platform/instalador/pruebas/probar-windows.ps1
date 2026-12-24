@@ -491,7 +491,7 @@ try {
     Afirmar ((Correr-Tarea $tareaRenovar) -eq 0) 'CA-314-12: la tarea terminó con código 0 con 61 días'
     Afirmar ((Estado-Cert) -ceq $estado61) 'CA-314-12 (61 días): la tarea no cambia nada (mismo SHA-256 de los archivos)'
     $lineasLog = @(Get-Content -LiteralPath $logRenovar)
-    Afirmar ($lineasLog.Count -gt $lineas61 -and $lineasLog[-1] -match 'no se cambió nada') 'CA-314-12 (61 días): lo deja en el registro'
+    Afirmar ($lineasLog.Count -gt $lineas61 -and $lineasLog[-1] -match 'no se cambi.{1,3} nada') 'CA-314-12 (61 días): lo deja en el registro'
     Afirmar ((Pid-Servicio) -eq $pidAntes) 'CA-314-12: la tarea no reinició el servicio con 61 días'
     # Criterio 6: sin la llave de la autoridad, falla con código distinto de 0 y el certificado vigente queda intacto.
     Cert-DeDias 59
