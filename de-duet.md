@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T14:18Z · estado: IT-875 en PR 705 (listo, secretos en verde); IT-874 espera que entre el 703 (Windows del instalador aún corriendo) · hito: leí 5a701349 (nuevo orden con IT-850 e IT-851)
+Latido: 2026-12-24T14:26Z · estado: IT-874 en PR 710 (borrador), recorridos corrida 1 de 3 en curso · hito: el 703 entró a main (3c8f9da04); IT-850 e IT-851 esperan el sí de Ortega (Q-008)
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
