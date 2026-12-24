@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T03:52Z · estado: TRABAJANDO · hito: IT-841 mutaciones muriendo; IT-840 analizando una falla de RecepcionRed
+Latido: 2026-12-24T04:02Z · estado: TRABAJANDO · hito: IT-841 base completa en verde, cerrando mutaciones M2 y M3; IT-840 base relanzada en ejecución
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -83,6 +83,8 @@ Latido: 2026-12-24T03:52Z · estado: TRABAJANDO · hito: IT-841 mutaciones murie
 - 03:36Z IT-841 (PR 696): línea de 0028 empujada (60844a7); Arquitectura 51500178074 en verde; Sincronización (51500290372, 51500401003, 51500510452) en cola; lanzando M1 a M6 en GitHub desde ramas tmp
 
 - 03:52Z IT-841: M1 (51501909345) y M5 (51502329100) mueren por aserción; M2, M3, M4, M6 y los 3 cortes de Sincronización pendientes. IT-840: base 51498847004 con 1 falla de 199 en RecepcionRedPruebas.AC_INV_12_29/12_30 (se analiza si es del cambio)
+
+- 04:02Z IT-841 (PR 696): Arquitectura y los 3 cortes de Sincronización en verde (51500178074, 51500290372, 51500401003, 51500510452); mutaciones M1, M4, M5 y M6 mueren por aserción; M3 (51502122875) pasó en verde en GitHub porque es de dominio y la mata una unitaria que el filtro de integración no ejecuta: se confirma en local con la unitaria; M2 en ejecución. IT-840: base relanzada 51504378809
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
