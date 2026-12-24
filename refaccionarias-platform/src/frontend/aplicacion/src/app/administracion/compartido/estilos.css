@@ -128,7 +128,7 @@
 
 .seccion h3 {
   margin: 0;
-  font: var(--text-title);
+  font: var(--text-heading);
 }
 
 .texto {
