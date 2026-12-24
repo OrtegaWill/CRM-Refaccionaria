@@ -9,7 +9,8 @@ import { CREDENCIALES_DE_TERCERO } from '../sesion/credenciales-de-tercero';
 import type { Autorizacion, CuerpoDeResolucion, EstadoAutorizacion } from './autorizacion.tipos';
 
 export interface ConsultaDeAutorizaciones {
-  readonly estado: EstadoAutorizacion;
+  /** Sin estado (`null`), todas las que la persona puede ver (diseño 2026-12: «Todos»). */
+  readonly estado: EstadoAutorizacion | null;
   readonly pagina: number;
   readonly tamano: number;
 }
@@ -30,8 +31,9 @@ export class AutorizacionesServicio {
   }
 
   listar(consulta: ConsultaDeAutorizaciones): Promise<Resultado<Pagina<Autorizacion>>> {
-    const params = new HttpParams()
-      .set('estado', consulta.estado)
+    const params = (
+      consulta.estado ? new HttpParams().set('estado', consulta.estado) : new HttpParams()
+    )
       .set('pagina', consulta.pagina)
       .set('tamano', consulta.tamano);
     return llamar(this.http.get<Pagina<Autorizacion>>(this.base, { params }));

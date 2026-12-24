@@ -46,7 +46,7 @@ internal static class RutasDeTraspasosYReposicion
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeTraspasos(ParametrosDeConsulta.Texto(http, "estado"), origen, destino, desde, hasta), pagina, ct));
+        return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeTraspasos(ParametrosDeConsulta.Texto(http, "estado"), origen, destino, desde, hasta, ParametrosDeConsulta.Texto(http, "destino")), pagina, ct));
     }
 
     private static async Task<IResult> SolicitarAsync(HttpContext http, IContextoOperacion c, AdministrarTraspasos caso, CancellationToken ct)

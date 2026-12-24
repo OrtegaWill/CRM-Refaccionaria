@@ -34,7 +34,11 @@ async function ir(url: string, concedidos: string[], inv: boolean, modulos?: str
     await new Promise((r) => setTimeout(r));
   }
   ctl.match(() => true);
-  return { url: () => TestBed.inject(Router).url, el: h.fixture.nativeElement as HTMLElement };
+  return {
+    url: () => TestBed.inject(Router).url,
+    el: h.fixture.nativeElement as HTMLElement,
+    f: h.fixture,
+  };
 }
 
 const SOLO_CONSULTA = ['inv.existencia.consultar'];
@@ -55,14 +59,23 @@ describe('Rutas de INV detrás de la bandera inv (IT-030)', () => {
     );
   });
 
+  /** Diseño 2026-12: las pestañas que no son principales van en «Más opciones»; se abre para ver todas. */
+  const abrirMas = async (r: Awaited<ReturnType<typeof ir>>) => {
+    r.el.querySelector<HTMLButtonElement>('[data-mas-opciones]')?.click();
+    await asentar(r.f);
+  };
+
   it('encendida, /existencias va a la primera subsección con permiso', async () => {
     const r = await ir('/existencias', SOLO_CONSULTA, true);
     expect(r.url()).toBe('/existencias/saldos');
+    // Diseño 2026-12: Reservas no es pestaña principal; está en «Más opciones».
+    await abrirMas(r);
     expect(r.el.textContent).toContain('Reservas');
   });
 
   it('cada subsección solo se ofrece con su permiso', async () => {
     const sin = await ir('/existencias', SOLO_CONSULTA, true);
+    await abrirMas(sin);
     for (const t of [
       'Valuación',
       'Existencia inicial',
@@ -85,6 +98,7 @@ describe('Rutas de INV detrás de la bandera inv (IT-030)', () => {
       ],
       true,
     );
+    await abrirMas(con);
     for (const t of [
       'Valuación',
       'Existencia inicial',

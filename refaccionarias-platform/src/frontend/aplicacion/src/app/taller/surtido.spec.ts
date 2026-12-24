@@ -94,6 +94,26 @@ describe('Surtido del taller (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)', () =
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 
+  it('IT-872: al pulsar «Entregar» el panel se lleva a la vista con el foco dentro; al cancelar vuelve al botón', async () => {
+    const vista = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = vista;
+    try {
+      const m = await montar();
+      const boton = m.el.querySelector<HTMLButtonElement>('[data-pendiente="l-2"] [data-elegir]')!;
+      await elegir(m, 'l-2');
+      const panel = m.el.querySelector<HTMLElement>('[data-panel-entrega]')!;
+      expect(vista).toHaveBeenCalled();
+      expect(vista.mock.contexts.at(-1)).toBe(panel);
+      expect(panel.contains(document.activeElement)).toBe(true);
+      await pulsar(m, '[data-cerrar-entrega]');
+      expect(m.el.querySelector('[data-panel-entrega]')).toBeNull();
+      expect(document.activeElement).toBe(boton);
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   it('entrega: cuerpo exacto, rechaza «1,5» y relee la lista', async () => {
     const m = await montar();
     await elegir(m);

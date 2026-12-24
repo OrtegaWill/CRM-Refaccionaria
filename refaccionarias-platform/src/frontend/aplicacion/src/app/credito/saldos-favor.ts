@@ -42,7 +42,13 @@ const VISTAS = [
       elementos="saldos"
     >
       <div filtros class="herramientas">
-        <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
+        <app-selector-tercero
+          combo
+          todos="Todos los clientes"
+          etiqueta="Cliente"
+          rol="cliente"
+          [(valor)]="clienteId"
+        />
         <ui-segmentado etiqueta="Qué ver" [opciones]="vistas" [(valor)]="vistaElegida" />
       </div>
       @if (total.dato() !== null) {

@@ -188,7 +188,11 @@ export const rutasInv: Routes = [
     canMatch: [coincideConBandera('inv')],
     canActivate: [guardiaDeSeccion(seccion)],
     loadComponent: cargarSeccion,
-    data: { titulo: 'Existencias', subsecciones: SUBSECCIONES, raiz: '/existencias' },
+    data: {
+      titulo: 'Existencias',
+      subsecciones: SUBSECCIONES,
+      raiz: '/existencias',
+    },
     children: [
       ...PANTALLAS.map(hija),
       {

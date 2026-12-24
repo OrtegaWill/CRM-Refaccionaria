@@ -49,7 +49,8 @@ export interface ConsultaDeConceptos {
   readonly tamano: number;
   readonly q?: string;
   readonly tipo?: TipoDeConcepto | null;
-  readonly estado?: EstadoDeConcepto | null;
+  /** Filtro: un estado de concepto o `todos` (IT-870); sin estado, los no inactivos. */
+  readonly estado?: EstadoDeConcepto | 'todos' | null;
   readonly categoriaId?: string | null;
   readonly marcaId?: string | null;
   readonly codigo?: string;

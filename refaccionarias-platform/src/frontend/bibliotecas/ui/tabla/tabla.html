@@ -81,7 +81,12 @@
               </div>
             }
             @for (c of columnas(); track c.clave) {
-              <div class="celda" role="gridcell" [attr.data-tipo]="c.tipo ?? 'texto'">
+              <div
+                class="celda"
+                role="gridcell"
+                [attr.data-tipo]="c.tipo ?? 'texto'"
+                [attr.data-plantilla]="c.plantilla ? '' : null"
+              >
                 @if (c.plantilla; as p) {
                   <ng-container *ngTemplateOutlet="p; context: contexto(fila)" />
                 } @else {
@@ -103,7 +108,14 @@
       [titulo]="tituloVacio()"
       [descripcion]="descripcionVacio()"
     >
-      <button uiBoton accion type="button" (click)="accionVacioElegida.emit()">
+      <!-- Sin texto no hay acción que ofrecer: el botón se oculta (un botón vacío no tiene nombre accesible). -->
+      <button
+        uiBoton
+        accion
+        type="button"
+        [style.display]="accionVacio() ? null : 'none'"
+        (click)="accionVacioElegida.emit()"
+      >
         {{ accionVacio() }}
       </button>
     </ui-estado-vacio>

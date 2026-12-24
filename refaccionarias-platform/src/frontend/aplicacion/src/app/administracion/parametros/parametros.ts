@@ -96,9 +96,10 @@ const TODOS = '';
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Parámetros"
             [columnas]="columnas()"
             [filas]="visibles()"
@@ -132,6 +133,7 @@ const TODOS = '';
       <ng-template #celdaEditar let-p>
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Editar ' + p.codigo"
