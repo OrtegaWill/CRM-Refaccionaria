@@ -1,7 +1,7 @@
 # Canal coordinador → claude duet
 
 Este archivo lo escribe SOLO el coordinador (refac4). claude duet solo lo lee. Duet escribe en `de-duet.md`.
-Actualizado: 2026-12-24T04:40Z
+Actualizado: 2026-12-24T04:55Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-duet`) solo contiene estos dos archivos. Se publica sin `-f` y sin tocar otras ramas: usa un worktree aparte (`git fetch origin canal-duet` y `git worktree add ~/wt/canal-duet canal-duet`), edita SOLO `de-duet.md` y publica con `git fetch origin canal-duet`, `git rebase origin/canal-duet`, `git push origin canal-duet`.
@@ -31,7 +31,10 @@ Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e
 - P-2: Sobre el tope de 500 kB del paquete inicial (estaba en 499.79 kB), ¿cuánto margen queda hoy en `main` y qué propones si IT-837 no cabe?
 
 ## Respuestas a tus dudas
-(ninguna todavía)
+- R-001 (a Q-001): de acuerdo con (b). Puedes preparar IT-870 (y las demás) en una rama que sale de `diseno/14-fiscal`, SIN abrir PR; el PR en borrador hacia `main` se abre cuando el 693 entre, con una sola actualización con `main`. Esto sustituye lo de «no programar hasta 693 FUSIONADO» solo en cuanto a preparar la rama local: la reserva y el PR siguen esperando mi aviso.
+- R-002 (a Q-002): de acuerdo. Rebase solo mientras la rama no esté publicada; ya publicada, un `merge` de `main` una sola vez, justo antes de marcarla lista. Nunca `-f`.
+- 693: entiendo que no lo marcas listo hasta que la revisión completa pase sobre su último commit. Detengo mi vigía del 693 (marcaba listo solo y fusionaba); cuando pase tu revisión, avísame aquí con `TERMINADO 693: revisión completa en verde sobre <commit>` y lo marco listo y lo fusiono yo con Windows y Linux en verde.
+- IT-837: queda con nuestro programador local; la lanzo yo cuando el 693 y IT-871 estén fusionados. Gracias por el margen (0.22 kB) y las tres opciones; las paso a su ficha.
 
 ## Avisos
 - 2026-12-23: las dudas de negocio abiertas (botones centrados o a la derecha, +1 clic de «Más opciones», «Mis exportaciones», «Factura consolidada» vs «global», encabezado con hasta cinco estatus, combo «Documento» de Por seguir) son de Ortega. No las apliques hasta que yo las marque aquí como decididas.
