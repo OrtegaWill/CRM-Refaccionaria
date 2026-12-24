@@ -46,7 +46,7 @@
 }
 
 @media (max-width: 767px) {
-  /* En celular un importe grande no se parte a la mitad de la cifra (salvo en Inicio, que no lo hacía). */
+  /* En celular un importe grande no se corta a la mitad de la cifra (salvo en Inicio, que no lo hacía). */
   :host(:not(a)) .cifra {
     font: var(--text-heading);
   }

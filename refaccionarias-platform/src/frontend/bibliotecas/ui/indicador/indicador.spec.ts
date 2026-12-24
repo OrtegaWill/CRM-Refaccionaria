@@ -10,9 +10,9 @@ import { FranjaIndicadores } from './indicadores';
   imports: [FranjaIndicadores, RouterLink, TarjetaIndicador],
   template: `
     <ui-indicadores etiqueta="Indicadores de prueba" data-franja>
-      <ui-indicador titulo="Vendido hoy" cifra="$1,200.00" nota="3 ventas" [acento]="true" data-a />
+      <ui-indicador titulo="Cobrado hoy" cifra="$1,200.00" nota="3 cobros" [acento]="true" data-a />
       <ui-indicador titulo="Total"><span data-proyectada>42</span></ui-indicador>
-      <a ui-indicador titulo="Pendientes" nota="" routerLink="/ventas" data-enlace>2</a>
+      <a ui-indicador titulo="Pendientes" nota="" routerLink="/destino" data-enlace>2</a>
     </ui-indicadores>
   `,
 })
@@ -34,7 +34,7 @@ describe('ui-indicador y ui-indicadores (IT-837, DEC-317; diseno-interfaz.md §4
     expect(region.querySelectorAll('.indicador')).toHaveLength(3);
     expect(q('[data-a] .titulo').textContent).toBe('Vendido hoy');
     expect(q('[data-a] .cifra').textContent).toBe('$1,200.00');
-    expect(q('[data-a] .nota').textContent).toBe('3 ventas');
+    expect(q('[data-a] .nota').textContent).toBe('3 cobros');
     expect(q('[data-a]').classList).toContain('acento');
     expect(await violacionesAxe(el)).toEqual([]);
   });
@@ -52,7 +52,7 @@ describe('ui-indicador y ui-indicadores (IT-837, DEC-317; diseno-interfaz.md §4
     const { q } = montar();
     const a = q('[data-enlace]');
     expect(a.tagName).toBe('A');
-    expect(a.getAttribute('href')).toBe('/ventas');
+    expect(a.getAttribute('href')).toBe('/destino');
     expect(a.classList).toContain('indicador');
   });
 
