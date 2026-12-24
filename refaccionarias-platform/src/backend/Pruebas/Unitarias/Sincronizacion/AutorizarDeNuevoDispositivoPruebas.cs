@@ -85,10 +85,10 @@ public sealed class AutorizarDeNuevoDispositivoPruebas
         var id = pc.Id;
         var version = pc.Version;
 
-        var resultado = pc.AutorizarConHuella(Huella(3), ProteccionDeLlave.Archivo, Descripcion, Ahora.AddHours(1), Origen);
+        var resultado = pc.AutorizarConHuella(Huella(3), ProteccionDeLlave.Tpm, Descripcion, Ahora.AddHours(1), Origen);
 
         Assert.True(resultado.EsCorrecto);
-        AfirmarAutorizada(pc, id, 3, ProteccionDeLlave.Archivo, version);
+        AfirmarAutorizada(pc, id, 3, ProteccionDeLlave.Tpm, version);
     }
 
     [Fact]
@@ -106,6 +106,80 @@ public sealed class AutorizarDeNuevoDispositivoPruebas
         Assert.Equal(Huella(1).Bytes, pc.Huella);
         Assert.Equal(ProteccionDeLlave.Software, pc.Proteccion);
         Assert.Equal(version, pc.Version);
+    }
+
+    [Fact]
+    public void ADR_018_1_una_PC_no_admite_proteccion_archivo_y_no_cambia_nada()
+    {
+        var pc = ActivaConHuella(1);
+        var version = pc.Version;
+
+        var resultado = pc.AutorizarConHuella(Huella(2), ProteccionDeLlave.Archivo, Descripcion, Ahora.AddHours(1), Origen);
+
+        Assert.False(resultado.EsCorrecto);
+        Assert.Equal("syn.datos_invalidos", resultado.Error!.Codigo);
+        Assert.Equal(Huella(1).Bytes, pc.Huella);
+        Assert.Equal(ProteccionDeLlave.Software, pc.Proteccion);
+        Assert.Equal(version, pc.Version);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(3)]
+    [InlineData(99)]
+    public void ADR_018_1_una_proteccion_fuera_de_rango_es_error_de_dominio_y_no_una_excepcion(int valor)
+    {
+        var pc = Pendiente();
+
+        var resultado = pc.AutorizarConHuella(Huella(2), (ProteccionDeLlave)valor, Descripcion, Ahora, Origen);
+
+        Assert.False(resultado.EsCorrecto);
+        Assert.Equal("syn.datos_invalidos", resultado.Error!.Codigo);
+        Assert.Equal(EstadoDePc.Pendiente, pc.Estado);
+        Assert.Null(pc.Huella);
+        Assert.Null(pc.Proteccion);
+    }
+
+    [Fact]
+    public void ADR_018_2_autorizar_de_nuevo_una_activa_con_la_misma_huella_y_proteccion_no_cambia_ActivadaEn_ni_la_version()
+    {
+        var pc = ActivaConHuella(1);
+        var activadaEn = pc.ActivadaEn;
+        var version = pc.Version;
+
+        var resultado = pc.AutorizarConHuella(Huella(1), ProteccionDeLlave.Software, new DescripcionDePc("otro", "Chrome", "Linux"), Ahora.AddHours(5), Origen);
+
+        Assert.True(resultado.EsCorrecto);
+        Assert.Equal(activadaEn, pc.ActivadaEn);
+        Assert.Equal(version, pc.Version);
+        Assert.Equal(Huella(1).Bytes, pc.Huella);
+    }
+
+    [Fact]
+    public void ADR_018_2_la_misma_huella_con_otra_proteccion_si_es_un_cambio()
+    {
+        var pc = ActivaConHuella(1);
+        var version = pc.Version;
+
+        Assert.True(pc.AutorizarConHuella(Huella(1), ProteccionDeLlave.Tpm, Descripcion, Ahora.AddHours(1), Origen).EsCorrecto);
+
+        Assert.Equal(ProteccionDeLlave.Tpm, pc.Proteccion);
+        Assert.Equal(Ahora.AddHours(1), pc.ActivadaEn);
+        Assert.Equal(version + 1, pc.Version);
+    }
+
+    [Fact]
+    public void ADR_018_2_la_misma_huella_en_una_revocada_si_la_activa_de_nuevo()
+    {
+        var pc = Revocada();
+        var huellaAnterior = pc.Huella;
+        var version = pc.Version;
+
+        Assert.True(pc.AutorizarConHuella(Huella(1), ProteccionDeLlave.Software, Descripcion, Ahora.AddHours(1), Origen).EsCorrecto);
+
+        Assert.Equal(EstadoDePc.Activa, pc.Estado);
+        Assert.Equal(version + 1, pc.Version);
+        Assert.NotNull(huellaAnterior);
     }
 
     [Theory]
