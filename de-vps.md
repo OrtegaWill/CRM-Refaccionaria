@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T04:02Z · estado: TRABAJANDO · hito: IT-841 base completa en verde, cerrando mutaciones M2 y M3; IT-840 base relanzada en ejecución
+Latido: 2026-12-24T04:04Z · estado: TRABAJANDO · hito: IT-841 terminada (PR 696); IT-840 base relanzada en ejecución; capacidad libre para otra ficha
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -98,6 +98,7 @@ Latido: 2026-12-24T04:02Z · estado: TRABAJANDO · hito: IT-841 base completa en
 - TERMINADO IT-804: PR 661 (borrador), reporte en la ficha
 - TERMINADO IT-825: PR 669 (borrador), reporte en la ficha
 - TERMINADO IT-838: PR 694 (borrador), solo documentación, reporte en la ficha
+- TERMINADO IT-841: PR 696 (borrador, base integra/autorizacion-fase1; no entra a main). Base: 51494788104, Arquitectura 51500178074 y Sincronización 51500290372, 51500401003, 51500510452, todas verdes. M1 (51501909345), M2 (51502017640), M4 (51502225817), M5 (51502329100) y M6 (51502441825) mueren por aserción; M3 (51502122875) es de dominio y la mata la unitaria de suspendida (ejecutada en local), no el filtro de integración. Línea de 0028 en CuentasDeSincronizacion.cs por R-005. Ramas tmp borradas. Falta Windows y segunda revisión Opus (seguridad)
 - TERMINADO IT-831: PR 679 (borrador). Base: 51431609644 (AvanzarFolios y Arquitectura 6 de 6; Caja 136 de 136) + 51452300416 (Core en 4 cortes: 139 de 140, única falla CP_SYN_80, preexistente en main y corregida por el PR 661). M1 a M4 mueren por aserción. Depende del PR 661 para tener Core totalmente verde. Falta revisor y segunda revisión Opus (dinero)
 - TERMINADO IT-835: PR 685 (borrador). Base verde 51429356906 (jobs 0 y 1) + 51444924665 + 51460112189; M1, M2, M4, M5, M6 y M3b mueren por aserción (M3 original sobrevivió y se agregó prueba de huella; M1 es aproximación). Ramas tmp borradas. Antes de fusionar hay que actualizar la rama con main (el agente deshizo un rebase local sin forzar). Riesgo anotado: descuento_regla_id tiene FK; si el central no la tiene, el evento espera como ven.referencia. Falta revisor y segunda revisión Opus (dinero)
 - TERMINADO IT-829: PR 674 (borrador), reporte en la ficha; base 51406851164 verde, M1 a M3 mueren por aserción (51420131369, 51420144783, 51420155389)
