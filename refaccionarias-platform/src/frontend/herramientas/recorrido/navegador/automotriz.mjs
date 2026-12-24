@@ -320,7 +320,13 @@ export async function recorrer({ navegador, siembra: s }) {
   // ---------------------------------------------------------------- E. Vehículo de la unidad de un cliente
   await paso('E. Asignar el vehículo a la unidad de un cliente', async () => {
     await irA(c, 'Clientes', 'Unidades');
-    const abrir = c.getByRole('button', { name: 'Vehículo de la unidad UNIDAD-FIC-01' });
+    // Diseño 2026-12: las acciones de la unidad, salvo Propietarios, van en «Más acciones».
+    const mas = c.getByRole('button', { name: 'Más acciones de la unidad UNIDAD-FIC-01' });
+    await mas.waitFor();
+    await mas.click();
+    const abrir = c
+      .locator('.ui-dialogo')
+      .getByRole('button', { name: 'Vehículo de la unidad UNIDAD-FIC-01' });
     await abrir.waitFor();
     await abrir.click();
     await c.locator('[data-actual]').waitFor();

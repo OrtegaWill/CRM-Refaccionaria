@@ -183,6 +183,10 @@ export class UsuarioAccesos implements OnInit {
           !activo || activo === document.body || (activo as HTMLButtonElement).disabled === true;
         if (!perdido) return;
         const destino =
+          // Primero el botón vecino (Anterior o Siguiente), luego cualquier otro de página.
+          raiz.querySelector<HTMLElement>(
+            'app-pie-paginacion :is([data-anterior], [data-siguiente]):not([disabled])',
+          ) ??
           raiz.querySelector<HTMLElement>('app-pie-paginacion button:not([disabled])') ??
           raiz.querySelector<HTMLElement>('h3');
         destino?.focus();

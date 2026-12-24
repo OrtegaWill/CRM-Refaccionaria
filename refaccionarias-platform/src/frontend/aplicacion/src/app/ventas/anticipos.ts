@@ -83,7 +83,13 @@ const SIN_CONFIRMAR =
       </div>
     </app-lista-inv>
     <ng-template #celdaAcciones let-a>
-      <button uiBoton type="button" [attr.aria-label]="'Ver ' + a.folio" (click)="ver(a)">
+      <button
+        tamano="compacto"
+        uiBoton
+        type="button"
+        [attr.aria-label]="'Ver ' + a.folio"
+        (click)="ver(a)"
+      >
         Ver
       </button>
     </ng-template>

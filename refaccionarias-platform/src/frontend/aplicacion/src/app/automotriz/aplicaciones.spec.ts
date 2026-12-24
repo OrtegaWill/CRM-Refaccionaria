@@ -62,6 +62,22 @@ describe('Aplicaciones y su revisión (IT-032; SPEC-AUT-001 §5.1, BR-AUT-007)',
     expect(t).toContain('Marca de prueba Modelo de prueba 2020');
   });
 
+  it('IT-870: «Todas» en «Estado de la aplicación» pide estado=todos y una retirada ofrece Reactivar', async () => {
+    const m = await montar();
+    const opcion = (grupo: string, t: string) =>
+      Array.from(m.el.querySelectorAll<HTMLElement>(`[aria-label="${grupo}"] [role="radio"]`)).find(
+        (r) => (r.textContent ?? '').trim().startsWith(t),
+      );
+    expect(opcion('Estado de la aplicación', 'Todas')).toBeTruthy();
+    opcion('Estado de la aplicación', 'Todas')?.click();
+    await asentar(m.f);
+    peticion(m.ctl, 'aplicaciones', { conceptoId: 'k-1', estado: 'todos' }).flush(
+      pagina([{ ...APLICACION_A, id: 'ap-9', estado: 'retirada', version: 3 }]),
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-cambiar-estado]')?.textContent).toContain('Reactivar');
+  });
+
   it('revisar: POST /revisar con version y nota; queda quién y cuándo en la respuesta', async () => {
     const m = await montar();
     boton(m.el, 'Revisar la aplicación de PRUEBA-0001')?.click();

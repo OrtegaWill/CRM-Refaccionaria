@@ -75,9 +75,9 @@ public sealed class AdministrarAplicaciones(
         }
 
         var errores = new List<DetalleError>();
-        if (filtro.Estado is not null && filtro.Estado is not (CatalogosDeAutomotriz.Vigente or CatalogosDeAutomotriz.Retirada))
+        if (filtro.Estado is not null && filtro.Estado is not (CatalogosDeAutomotriz.Vigente or CatalogosDeAutomotriz.Retirada or FiltroDeEstado.Todos))
         {
-            errores.Add(new DetalleError("estado", "Valores: vigente, retirada."));
+            errores.Add(new DetalleError("estado", "Valores: vigente, retirada, todos."));
         }
 
         if (filtro.Origen is not null && filtro.Origen is not (CatalogosDeAutomotriz.OrigenPlataforma or CatalogosDeAutomotriz.OrigenEmpresa))
@@ -106,15 +106,18 @@ public sealed class AdministrarAplicaciones(
         }
 
         // Por omisión, las efectivas; pedir una versión o las retiradas muestra lo que esa petición nombra.
-        var soloEfectivas = filtro.VersionId is null && filtro.Estado != CatalogosDeAutomotriz.Retirada;
+        // Diseño 2026-12: «todos» son las efectivas más las retiradas.
+        var todos = filtro.VersionId is null && filtro.Estado == FiltroDeEstado.Todos;
+        var soloEfectivas = filtro.VersionId is null && filtro.Estado is not (CatalogosDeAutomotriz.Retirada or FiltroDeEstado.Todos);
         var donde = $"WHERE {SqlDeAutomotriz.Visible("a")}"
             + " AND (@pr IS NULL OR a.parte_referencia_id = @pr) AND (@cf IS NULL OR a.configuracion_id = @cf)"
             + " AND (@cp IS NULL OR a.parte_referencia_id IN (SELECT v.parte_referencia_id FROM aut_vinculo_concepto v WHERE v.concepto_id = @cp AND v.empresa_id = @e AND v.activo = 1))"
             + " AND (@rv IS NULL OR a.revisada = @rv) AND (@ver IS NULL OR a.version_catalogo_id = @ver)"
             + " AND (@org IS NULL OR (@org = 'plataforma' AND a.empresa_id IS NULL) OR (@org = 'empresa' AND a.empresa_id IS NOT NULL))"
             + (filtro.Estado == CatalogosDeAutomotriz.Retirada ? " AND a.estado = 'retirada'" : string.Empty)
-            + (soloEfectivas ? $" AND {SqlDeAutomotriz.Efectiva("a", "va")}" : string.Empty);
-        var unir = Union + (soloEfectivas ? SqlDeAutomotriz.UnirVersionActiva("a", "va") + " " : string.Empty);
+            + (soloEfectivas ? $" AND {SqlDeAutomotriz.Efectiva("a", "va")}" : string.Empty)
+            + (todos ? $" AND ({SqlDeAutomotriz.Efectiva("a", "va")} OR a.estado = 'retirada')" : string.Empty);
+        var unir = Union + (soloEfectivas || todos ? SqlDeAutomotriz.UnirVersionActiva("a", "va") + " " : string.Empty);
         var p = new (string, object?)[]
         {
             ("@e", sesion.EmpresaId), ("@pr", filtro.ParteReferenciaId), ("@cf", filtro.ConfiguracionId), ("@cp", filtro.ConceptoId),

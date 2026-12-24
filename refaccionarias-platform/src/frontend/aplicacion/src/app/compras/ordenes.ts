@@ -66,6 +66,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver orden ' + o.folio"
         (click)="ver(o)"
       >
@@ -103,7 +104,7 @@ export class Ordenes {
   protected readonly columnas = computed<ColumnaTabla<Orden>[]>(() => [
     { clave: 'folio', encabezado: 'Folio', tipo: 'codigo', plantilla: this.celdaFolio() },
     { clave: 'proveedor', encabezado: 'Proveedor', peso: 2, valor: (o) => o.proveedor.nombre },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     {
       clave: 'recepcion',
       encabezado: 'Recepción',

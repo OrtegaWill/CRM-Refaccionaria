@@ -90,3 +90,6 @@ Binlog encendido y su caducidad en equipos reales; que el zip de MySQL traiga `m
 
 ## Aprobación (DEC-306, 2026-12-23)
 Ortega aprobó las recomendaciones de esta propuesta (USB rotado, 15 minutos, segundo disco obligatorio, custodia por dos responsables, prueba semanal) y fijó la retención en **2 años** en lugar de 5. La nube (4c, B4n) no se aprobó. Pendiente de Ortega: presupuesto de equipo y horas (§4) y los responsables concretos de la custodia de la clave.
+
+## Aplazado (DEC-309, 2026-12-23)
+Ortega dejó el presupuesto, los responsables de la clave y todo lo del respaldo local para el **final del proyecto**, cuando no quede otro trabajo. Solo se concluye IT-836 (B5a), ya entregada. No lanzar B0 a B4 ni B5b a B7 antes.

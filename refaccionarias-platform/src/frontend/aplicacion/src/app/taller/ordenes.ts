@@ -10,11 +10,13 @@ import {
   ColumnaTabla,
   FilasServicio,
   InterruptorFilas,
+  OpcionSelector,
+  Selector,
   Tabla,
   recargarAlCambiarTamano,
 } from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
-import { estadoLegible, fechaHora } from './etiquetas';
+import { ESTADOS_DE_ORDEN, estadoLegible, fechaHora } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
 
 /**
@@ -23,7 +25,7 @@ import { PERMISOS_TAL } from './permisos';
  */
 @Component({
   selector: 'app-taller-ordenes',
-  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, Busqueda, PiePaginacion, Tabla],
+  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, Busqueda, PiePaginacion, Selector, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-ordenes">
       <header class="encabezado">
@@ -37,12 +39,22 @@ import { PERMISOS_TAL } from './permisos';
       @if (sinPermiso()) {
         <ui-aviso tono="peligro" data-sin-permiso>No tienes permiso para ver las órdenes.</ui-aviso>
       } @else {
-        <ui-busqueda
-          etiqueta="Buscar orden"
-          marcador="Folio, cliente, placa o número de serie"
-          [(valor)]="q"
-          (buscar)="buscar()"
-        />
+        <div class="herramientas">
+          <ui-busqueda
+            etiqueta="Buscar orden"
+            marcador="Folio, cliente, placa o número de serie"
+            [(valor)]="q"
+            (buscar)="buscar($event)"
+            (accion)="buscar($event)"
+          />
+          <!-- Diseño 2026-12: filtro por estado, con «Todos» primero (sin filtro, como siempre). -->
+          <ui-selector
+            etiqueta="Estado de la orden"
+            [opciones]="opcionesEstado"
+            [valor]="estado()"
+            (valorChange)="elegirEstado($event)"
+          />
+        </div>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
             {{ e.mensaje }}
@@ -50,9 +62,10 @@ import { PERMISOS_TAL } from './permisos';
           </ui-aviso>
         } @else {
           <div class="fila-controles"><ui-interruptor-filas /></div>
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Órdenes de servicio"
               [columnas]="columnas"
               [filas]="datos()"
@@ -87,6 +100,13 @@ export class Ordenes {
 
   protected readonly filas = inject(FilasServicio);
   protected readonly q = signal('');
+  /** Diseño 2026-12: «todos» (sin filtro), «abiertas» o un estado de la orden. */
+  protected readonly estado = signal('todos');
+  protected readonly opcionesEstado: OpcionSelector[] = [
+    { valor: 'todos', etiqueta: 'Todos' },
+    { valor: 'abiertas', etiqueta: 'Abiertas' },
+    ...ESTADOS_DE_ORDEN.map((e) => ({ valor: e, etiqueta: estadoLegible(e) })),
+  ];
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
   protected readonly datos = signal<readonly OrdenResumen[]>([]);
@@ -139,6 +159,11 @@ export class Ordenes {
       pagina: this.pagina(),
       tamano: this.filas.tamano(),
       ...(q ? { q } : {}),
+      ...(this.estado() === 'abiertas'
+        ? { abiertas: true }
+        : this.estado() !== 'todos'
+          ? { estado: this.estado() }
+          : {}),
     });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
@@ -151,7 +176,17 @@ export class Ordenes {
     }
   }
 
-  protected buscar(): void {
+  protected elegirEstado(v: string | null): void {
+    const nuevo = v ?? 'todos';
+    if (nuevo === this.estado()) return;
+    this.estado.set(nuevo);
+    this.pagina.set(1);
+    void this.cargar();
+  }
+
+  /** Al dejar de escribir y también con Enter (que cancela la espera del campo): se busca lo escrito en ese momento. */
+  protected buscar(texto?: string): void {
+    if (texto !== undefined) this.q.set(texto);
     this.pagina.set(1);
     void this.cargar();
   }
