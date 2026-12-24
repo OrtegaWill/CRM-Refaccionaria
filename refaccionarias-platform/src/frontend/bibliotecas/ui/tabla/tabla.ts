@@ -91,6 +91,8 @@ const PX_POR_CH = 8;
 const PX_SPACE_12 = 48;
 /** Relleno de la celda (2 × `--space-2`) más un margen: lo que se suma a los caracteres. */
 const PX_RELLENO = 18;
+/** Una mayúscula del encabezado, con su espaciado, mide más que un `ch` del cuerpo (medido en Chrome: hasta ~1.1). */
+const ANCHO_DE_MAYUSCULA = 1.15;
 /** Ancho del icono de orden y su separación, en `ch`. */
 const CH_ICONO_DE_ORDEN = 3;
 /** Un encabezado más largo que esto, con varias palabras, va en dos líneas en lugar de reservar todo su ancho. */
@@ -233,9 +235,12 @@ export class Tabla<T> {
           : base * PX_SPACE_12;
         // D11: ni el encabezado ni el importe más largo se cortan; solo se agregan si piden más que el mínimo.
         const extra: string[] = [];
-        const enc = caracteresDeEncabezado(c.encabezado) + (c.ordenable ? CH_ICONO_DE_ORDEN : 0);
-        if (enc * PX_POR_CH + PX_RELLENO > pxBase)
-          extra.push(`calc(${enc}ch + var(--space-4) + 2px)`);
+        const letras = caracteresDeEncabezado(c.encabezado);
+        const icono = c.ordenable ? CH_ICONO_DE_ORDEN : 0;
+        if ((letras + icono) * PX_POR_CH + PX_RELLENO > pxBase)
+          extra.push(
+            `calc(${Math.ceil(letras * ANCHO_DE_MAYUSCULA) + icono}ch + var(--space-4) + 2px)`,
+          );
         const cifra = caracteresDeCifra(c, filas);
         if (cifra * PX_POR_CH + PX_RELLENO > pxBase)
           extra.push(`calc(${cifra}ch + var(--space-4) + 2px)`);
