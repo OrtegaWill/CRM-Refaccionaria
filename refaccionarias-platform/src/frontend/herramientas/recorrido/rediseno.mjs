@@ -493,12 +493,14 @@ export async function comprobar({ v }) {
               t.encabezadosCortados.length === 0,
               t.encabezadosCortados.join(' | '),
             );
-          if (t.celdasCortadas)
+          if (t.celdasCortadas) {
+            const cortadas = [...t.celdasCortadas, ...(t.celdasConPlantillaCortadas ?? [])];
             comprueba(
               `${tt}: ningún importe se corta`,
-              t.celdasCortadas.length === 0,
-              t.celdasCortadas.join(' | '),
+              cortadas.length === 0,
+              cortadas.join(' | '),
             );
+          }
         }
         if ((esp.indicadores ?? []).includes(ruta)) {
           comprueba(`${d}: muestra indicadores`, x.indicadores.length > 0, todo(x.indicadores));
