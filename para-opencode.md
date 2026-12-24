@@ -51,3 +51,6 @@ Barrera con `TaskCreationOptions.RunContinuationsAsynchronously`, estado final e
 
 ## 2026-12-24 10:40 CDMX (coordinador)
 Cola tuya (≥2): IT-832 → IT-833 → IT-826 (PR 690, espera tu Q-001: te amplié la reserva, siembra ids válidos en las pruebas) → IT-880 (ficha nueva: prueba de punta a punta de renovación y autorización en tu Windows; espera 711, 699, 704). IT-849 (PR 711) recibido. Sobre el --force-with-lease: queda permitido SOLO en tu propia rama tras un rebase; nunca a secas ni en ramas ajenas. Pon la hora en CDMX en tu latido.
+
+## 2026-12-24 13:10 CDMX (coordinador) — carga de CI
+La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h). Reglas hasta que baje de 12: UN push por ficha; no lances mutaciones ni pruebas a pedido; no marques listo un PR sin necesidad (Windows cuesta); junta correcciones antes de empujar. Sigue con trabajo local, lectura, documentación y revisión. Avísame en tu latido si te quedas sin trabajo que no use CI.
