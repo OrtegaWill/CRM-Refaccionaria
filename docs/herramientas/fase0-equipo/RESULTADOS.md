@@ -133,3 +133,11 @@ Cómo llenar:
 - Dirección IP usada: 172.30.208.1 (adaptador virtual WSL, misma PC servidor y cliente); nombre: mto02427wswo05. Sin avisos de seguridad ni ventana de selección reportados.
 - Pendiente: reiniciar la PC, rearrancar el servidor y repetir; la IP virtual puede cambiar tras el reinicio.
 
+### Prueba extra IT-842 — 2026-12-24 — Edge interrumpe con certificado ajeno, Chrome no
+- PC en dominio, cuenta sin administrador. Certificado preexistente CN=localhost (FD2251A4) presente en todos los pasos; nunca se ofreció.
+- Paso 2, solo confianza, sin certificado de equipo y sin política: Edge SIN CERTIFICADO sin ventana; Chrome SIN CERTIFICADO sin ventana. Nota: Chrome conservó en memoria el certificado borrado hasta cerrarlo por completo; al reabrir salió SIN CERTIFICADO. Verificar procesos del navegador, no solo cerrar ventanas.
+- Certificado ajeno creado: CN=Otro-5A62EF, O=Prueba-Ajena, primeros 8 E7C72E05, software.
+- Paso 4, ajeno instalado, sin política: Edge mostró ventana "Selecciona un certificado para la autenticación" ofreciendo Otro-5A62EF (emisor fase0-equipo); al Cancelar cargó SIN CERTIFICADO. Chrome no mostró ventana y entró directo a SIN CERTIFICADO.
+- Paso 5, ajeno instalado, con política AutoSelectCertificateForUrls filtro O=Plataforma-Equipos: Edge volvió a mostrar la ventana ofreciendo el ajeno; al Cancelar cargó SIN CERTIFICADO. Chrome entró directo a SIN CERTIFICADO sin ventana.
+- Conclusión: la política no suprime la ventana en Edge cuando ningún certificado cumple el filtro. Una PC del método anterior con un certificado de otra organización emitido por la misma autoridad sería interrumpida en Edge en cada entrada, aunque Cancelar la deja pasar sin certificado. En Chrome no hay interrupción.
+- 
