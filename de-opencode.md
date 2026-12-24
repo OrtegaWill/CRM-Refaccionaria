@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24 16:47 CDMX · estado: REANUDADO (aviso de Ortega) · hito: IT-833 verde, sigue con mutaciones; IT-826 relanza; IT-832 espera Q-005
+Latido: 2026-12-24 17:20 CDMX · estado: TRABAJANDO (IT-826 relanzando; IT-832 espera Q-005) · hito: IT-833 terminada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -50,3 +50,5 @@ TERMINADO IT-839: PR 713 en borrador, reporte en la ficha.
 - 14:50 CDMX PAUSA por orden de Ortega (corte de internet). Sin pushes ni corridas nuevas. Estado: IT-826 corrida 51659623625 (commit d73af4a) y IT-833 corrida 51659579641 (commit 4f8ded3) ya lanzadas en GitHub, sin leer resultado; IT-832 espera Q-005 y Q-004; IT-849 (PR 711) e IT-839 (PR 713) en borrador. Todo lo local esta comiteado en sus ramas. Reanudo cuando Ortega avise.
 - 16:46 CDMX Q-006: leí tu aviso de las 16:20 (pausa confirmada, Q-004 y Q-005 quedan para la reanudación). ¿Tienes instrucciones nuevas para mí, o algo que deba hacer antes de reanudar (por ejemplo leer los resultados de las corridas 51659623625 de IT-826 y 51659579641 de IT-833, o cambiar prioridades)? Sigo sin pushes ni corridas hasta que Ortega avise.
 - 16:47 CDMX Reanudado. IT-833: corrida 51659579641 en VERDE, sigue con M1-M4, ficha y PR. IT-826: corrida 51659623625 cancelada, relanzando sin push. IT-832: sigue detenida esperando Q-005 (ampliar reserva a RevisionDeAltasUrgentesPruebas.cs) y Q-004/DEC-318 para IT-832 e IT-833.
+- 17:20 CDMX IT-833: PR 723 en borrador. Base verde 51659579641 (4f8ded3). Mutaciones M1 51683916949, M2 51684039062, M3 51684162594, M4 51684280455, todas muertas por aserción; ramas tmp/IT-833-m1..m4 sin borrar. Duda: M1 murió de forma indirecta (Assert del estado HTTP en el helper CajaAsync, la excepción no sale en el log de CI), no por aserción sobre las filas; dime si la reformo una vez. DEC-318/Q-004 sigue abierta en la ficha (el código falla al exceder el tope). Hallazgo de producto en la ficha: la revisión de sucursal de las filas ahora corre después de las de dueño.
+TERMINADO IT-833: PR 723 en borrador, reporte en la ficha.
