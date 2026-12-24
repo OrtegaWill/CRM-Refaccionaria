@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T05:01Z · estado: TRABAJANDO · hito: IT-841 ciclo 2 (M3 con unitarias en ejecución); IT-848 CI del instalador en ejecución
+Latido: 2026-12-24T05:04Z · estado: TRABAJANDO · hito: IT-841 ciclo 2 empujado, esperando 2 corridas; IT-848 CI del instalador
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -91,6 +91,8 @@ Latido: 2026-12-24T05:01Z · estado: TRABAJANDO · hito: IT-841 ciclo 2 (M3 con 
 - 04:24Z IT-840 (PR 697): base verde en GitHub (51504378809 sobre d937714: EventosDeInventariosConFilas 9 de 9, Inventarios.R 50 de 50, Inventarios.S,T,L,I,M,N,P,V, TraspasosPorCambios|TraspasoEnRedConDosBases|BandejaAlFinal 17 de 17); M1 a M6 mueren por aserción (51506774276, 51506792758, 51506813152, 51506832404, 51506850313, 51506870101). DECISION DEL PROGRAMADOR PARA EL COORDINADOR: la primera base falló en RecepcionRedPruebas.AC_INV_12_29 porque las filas de traspaso.recibido en red llevaban costo_envio de la copia entrante; se quitó la copia entrante de esas filas (solo viaja la recepción: inv_recepcion_red y su línea). La copia entrante no se restaura desde ese evento y queda para R8; dime si prefieres otra salida. Repito dos cortes verdes (Inventarios.A,C,D,E y Central) sobre la cabeza final porque corrieron antes del arreglo
 
 - 04:42Z IT-841 (PR 696): ciclo 1 NO PASA recibido (formato de using en EsquemaHuellaDelEquipoPruebas.cs y M3 en CI); ciclo 2 en curso: reordenar using, M3 con unitarias en CI, revisar v!.Value de Mapeos; un solo push
+
+- 05:04Z IT-841 (PR 696) ciclo 2 empujado (86071a844): using reordenados (dotnet format limpio sobre la solución); M3 muere por aserción en CI, corrida 51512389438 (backend por workflow_dispatch, unitaria ADR_018_7 desde suspendida, Linux y Windows); Mapeos v!.Value es seguro (EF no invoca el convertidor con nulo en propiedad anulable; lo cubre la prueba con PCs sin protección). Esperando verde de 51514178968 (esquema, dominio, dispositivo) y 51514298053 (Arquitectura) sobre la cabeza nueva; después escribo TERMINADO IT-841 ciclo 2
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
