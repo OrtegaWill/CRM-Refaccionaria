@@ -153,6 +153,7 @@ export class Traspasos {
       estado: (this.estado() as EstadoDeTraspaso) || null,
       almacenOrigenId: this.origen() || null,
       almacenDestinoId: this.destino() || null,
+      destino: 'almacen',
     });
 
   protected async solicitar(): Promise<void> {

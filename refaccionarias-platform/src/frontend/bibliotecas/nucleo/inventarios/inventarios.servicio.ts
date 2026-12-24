@@ -362,6 +362,7 @@ export class InventariosServicio {
       almacenDestinoId: c.almacenDestinoId,
       desde: c.desde,
       hasta: c.hasta,
+      destino: c.destino,
     });
   }
 
