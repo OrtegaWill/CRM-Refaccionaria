@@ -29,10 +29,14 @@ const ESTADOS_DE_SEGUIMIENTO: readonly EstadoDeTraspaso[] = [
   'recibido',
   'cerrado',
 ];
-const ESTADOS: OpcionSelector[] = ESTADOS_DE_SEGUIMIENTO.map((e) => ({
-  valor: e,
-  etiqueta: ETIQUETA_DE_TRASPASO[e],
-}));
+// Diseño 2026-12 (regla del dueño): todo combo de estado puede volver a «Todos».
+const ESTADOS: OpcionSelector[] = [
+  { valor: '', etiqueta: 'Todos' },
+  ...ESTADOS_DE_SEGUIMIENTO.map((e) => ({
+    valor: e,
+    etiqueta: ETIQUETA_DE_TRASPASO[e],
+  })),
+];
 
 /**
  * Seguimiento de traspasos a otra sucursal desde el origen (SPEC-INV-003 §5.1, §6.6-6.7; IT-465): enviar parcial lo
@@ -67,6 +71,7 @@ const ESTADOS: OpcionSelector[] = ESTADOS_DE_SEGUIMIENTO.map((e) => ({
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Dar seguimiento al traspaso ' + t.folio"
         (click)="ver(t)"
       >

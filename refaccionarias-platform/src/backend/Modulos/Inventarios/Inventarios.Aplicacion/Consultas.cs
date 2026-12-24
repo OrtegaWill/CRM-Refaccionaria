@@ -230,13 +230,15 @@ public sealed class ConsultarExistencias(ComandosSql sql, IConceptos conceptos, 
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(filtro);
         var estado = filtro.Vencidas ? EstadosDeReserva.Activa : filtro.Estado ?? EstadosDeReserva.Activa;
-        if (estado is not (EstadosDeReserva.Activa or EstadosDeReserva.Consumida or EstadosDeReserva.Liberada))
+        // Diseño 2026-12: «todos» quita el filtro de estado; sin estado sigue siendo «activa», como siempre.
+        var todos = estado == FiltroDeEstado.Todos;
+        if (!todos && estado is not (EstadosDeReserva.Activa or EstadosDeReserva.Consumida or EstadosDeReserva.Liberada))
         {
-            return Resultado.Fallo<PaginaDeDatos<ReservaDto>>(ErroresInventarios.DatoInvalido("estado", "Debe ser activa, consumida o liberada."));
+            return Resultado.Fallo<PaginaDeDatos<ReservaDto>>(ErroresInventarios.DatoInvalido("estado", "Debe ser activa, consumida, liberada o todos."));
         }
 
-        var condicion = "r.estado = @est AND (@c IS NULL OR r.concepto_id = @c) AND (@a IS NULL OR r.almacen_id = @a) AND (@ot IS NULL OR r.origen_tipo = @ot) AND (@oi IS NULL OR r.origen_id = @oi)";
-        (string, object?)[] p = [("@est", estado), ("@c", filtro.ConceptoId), ("@a", filtro.AlmacenId), ("@ot", filtro.OrigenTipo), ("@oi", filtro.OrigenId)];
+        var condicion = "(@est IS NULL OR r.estado = @est) AND (@c IS NULL OR r.concepto_id = @c) AND (@a IS NULL OR r.almacen_id = @a) AND (@ot IS NULL OR r.origen_tipo = @ot) AND (@oi IS NULL OR r.origen_id = @oi)";
+        (string, object?)[] p = [("@est", todos ? null : estado), ("@c", filtro.ConceptoId), ("@a", filtro.AlmacenId), ("@ot", filtro.OrigenTipo), ("@oi", filtro.OrigenId)];
         if (filtro.Vencidas)
         {
             condicion += " AND r.vigente_hasta IS NOT NULL AND r.vigente_hasta <= @ahora";
@@ -254,13 +256,15 @@ public sealed class ConsultarExistencias(ComandosSql sql, IConceptos conceptos, 
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(filtro);
         var estado = filtro.Estado ?? "pendiente";
-        if (estado is not ("pendiente" or "regularizado"))
+        // Diseño 2026-12: «todos» quita el filtro de estado; sin estado sigue siendo «pendiente», como siempre.
+        var todos = estado == FiltroDeEstado.Todos;
+        if (!todos && estado is not ("pendiente" or "regularizado"))
         {
-            return Resultado.Fallo<PaginaDeDatos<NegativoDto>>(ErroresInventarios.DatoInvalido("estado", "Debe ser pendiente o regularizado."));
+            return Resultado.Fallo<PaginaDeDatos<NegativoDto>>(ErroresInventarios.DatoInvalido("estado", "Debe ser pendiente, regularizado o todos."));
         }
 
-        const string Condicion = "empresa_id = @e AND sucursal_id = @s AND estado = @est AND (@c IS NULL OR concepto_id = @c) AND (@a IS NULL OR almacen_id = @a)";
-        (string, object?)[] p = [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@est", estado), ("@c", filtro.ConceptoId), ("@a", filtro.AlmacenId)];
+        const string Condicion = "empresa_id = @e AND sucursal_id = @s AND (@est IS NULL OR estado = @est) AND (@c IS NULL OR concepto_id = @c) AND (@a IS NULL OR almacen_id = @a)";
+        (string, object?)[] p = [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@est", todos ? null : estado), ("@c", filtro.ConceptoId), ("@a", filtro.AlmacenId)];
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM inv_negativo_pendiente WHERE " + Condicion, ct, p);
         var filas = await sql.ListarAsync(
             "SELECT id, concepto_id, almacen_id, cantidad, cantidad_regularizada, movimiento_id, autorizacion_id, estado, creado_en, regularizado_en FROM inv_negativo_pendiente WHERE "

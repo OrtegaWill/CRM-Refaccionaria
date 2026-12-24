@@ -23,13 +23,14 @@ import type {
   PropuestaDeGlobal,
 } from '@nucleo/fiscal';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
-import { Aviso, Boton, Campo, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
+import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { ESTADOS_DE_COMPROBANTE } from './comprobante-comun';
 import { abrirComprobanteFiscal } from './comprobante-panel';
-import { esAvisoDeGlobal, motivoEnPalabras, tonoDeAviso } from './global-comun';
+import { errorDeFecha, esAvisoDeGlobal, motivoEnPalabras, tonoDeAviso } from './global-comun';
 import { PERMISOS_FIS } from './permisos';
 
 /**
@@ -39,13 +40,13 @@ import { PERMISOS_FIS } from './permisos';
  */
 @Component({
   selector: 'app-factura-global',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Insignia, ListaInv, RouterLink],
+  imports: [Aviso, Boton, CampoFecha, EstadoVacio, Insignia, ListaInv, RouterLink],
   template: `
     <section class="pagina" aria-labelledby="titulo-global">
       <header class="encabezado">
         <h2 id="titulo-global">Factura global</h2>
         @if (puedeConsultar()) {
-          <a routerLink="/administracion/cola-fiscal">Cola y pendientes</a>
+          <a class="enlace-accion" routerLink="/administracion/cola-fiscal">Cola y pendientes</a>
         }
       </header>
       @if (sinPermiso()) {
@@ -87,8 +88,19 @@ import { PERMISOS_FIS } from './permisos';
           }
         }
         <form class="herramientas" (submit)="proponer($event)">
-          <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [deshabilitado]="congelado()" />
-          <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [deshabilitado]="congelado()" />
+          <!-- Diseño 2026-12 (pedido de Will): fechas con calendario, escritas a mano o elegidas. -->
+          <app-campo-fecha
+            etiqueta="Desde (AAAA-MM-DD)"
+            [(valor)]="desde"
+            [error]="errorDesde()"
+            [deshabilitado]="congelado()"
+          />
+          <app-campo-fecha
+            etiqueta="Hasta (AAAA-MM-DD)"
+            [(valor)]="hasta"
+            [error]="errorHasta()"
+            [deshabilitado]="congelado()"
+          />
           <button uiBoton type="submit" data-proponer [disabled]="ocupado() || congelado()">
             Ver propuesta
           </button>
@@ -115,7 +127,13 @@ import { PERMISOS_FIS } from './permisos';
                 {{ c.serie }}{{ c.folio }} · {{ importe(c.total) }}
                 <ui-insignia [tono]="estados[c.estado].tono" [texto]="estados[c.estado].texto" />
                 @if (puedeConsultar()) {
-                  <button uiBoton type="button" variante="fantasma" (click)="ver(c.id)">
+                  <button
+                    uiBoton
+                    tamano="compacto"
+                    type="button"
+                    variante="fantasma"
+                    (click)="ver(c.id)"
+                  >
                     Ver {{ c.serie }}{{ c.folio }}
                   </button>
                 }
@@ -125,20 +143,26 @@ import { PERMISOS_FIS } from './permisos';
         } @else if (propuesta(); as p) {
           <section aria-labelledby="titulo-propuesta" data-propuesta>
             <h3 id="titulo-propuesta">Propuesta del {{ p.desde }} al {{ p.hasta }}</h3>
-            <dl>
-              <dt>Periodicidad</dt>
-              <dd>{{ p.periodicidad }}</dd>
-              <dt>Ventas que entran</dt>
-              <dd data-documentos>{{ p.documentos }}</dd>
-              <dt>Total</dt>
-              <dd data-total>{{ importe(p.total) }}</dd>
-              <dt>Comprobantes</dt>
-              <dd data-partes>{{ p.partes }}</dd>
-              @if (p.formaPago) {
-                <dt>Forma de pago</dt>
-                <dd>{{ p.formaPago }}</dd>
-              }
-            </dl>
+            <!-- Diseño 2026-12: las cifras de la propuesta como indicadores del prototipo. -->
+            <div class="indicadores" data-indicadores-global>
+              <div class="indicador">
+                <span class="titulo">Ventas que entran</span>
+                <span class="cifra" data-documentos>{{ p.documentos }}</span>
+                <span class="nota">Periodicidad: {{ p.periodicidad }}</span>
+              </div>
+              <div class="indicador">
+                <span class="titulo">Total</span>
+                <span class="cifra" data-total>{{ importe(p.total) }}</span>
+                @if (p.formaPago) {
+                  <span class="nota">Forma de pago: {{ p.formaPago }}</span>
+                }
+              </div>
+              <div class="indicador">
+                <span class="titulo">Comprobantes</span>
+                <span class="cifra" data-partes>{{ p.partes }}</span>
+                <span class="nota">Excluidas: {{ p.excluidos.length }}</span>
+              </div>
+            </div>
             @if (p.excluidos.length) {
               <h4>Ventas excluidas: {{ p.excluidos.length }}</h4>
               <ul>
@@ -188,6 +212,7 @@ import { PERMISOS_FIS } from './permisos';
     <ng-template #celdaAcciones let-c>
       <button
         uiBoton
+        tamano="compacto"
         type="button"
         variante="fantasma"
         [attr.aria-label]="'Ver global ' + comp(c).serie + comp(c).folio"
@@ -197,7 +222,12 @@ import { PERMISOS_FIS } from './permisos';
       </button>
     </ng-template>
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    '../ter-cat/estilos.css',
+    './estilos.css',
+    '../ventas/indicadores-ventas.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FacturaGlobal {
@@ -215,6 +245,9 @@ export class FacturaGlobal {
   protected readonly estados = ESTADOS_DE_COMPROBANTE;
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
+  /** Diseño 2026-12: el campo avisa en cuanto la fecha escrita no es AAAA-MM-DD. */
+  protected readonly errorDesde = computed(() => errorDeFecha(this.desde()));
+  protected readonly errorHasta = computed(() => errorDeFecha(this.hasta()));
   protected readonly preparacion = signal<Preparacion | null>(null);
   protected readonly errorDePreparacion = signal<ErrorDeApi | null>(null);
   protected readonly propuesta = signal<PropuestaDeGlobal | null>(null);

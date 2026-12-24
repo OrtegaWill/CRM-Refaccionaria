@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -177,7 +180,7 @@ export function disponibilidadDe(f: PendienteDeSurtir): {
           [estadoOrden]="d.estadoOrden"
           (hecha)="alDevolver()"
           (conflicto)="cargar()"
-          (cerrar)="devolviendo.set(null)"
+          (cerrar)="cerrarDevolucion()"
         />
       }
 
@@ -220,7 +223,7 @@ export function disponibilidadDe(f: PendienteDeSurtir): {
                     type="button"
                     data-elegir
                     [disabled]="envio.ocupado()"
-                    (click)="elegir(f)"
+                    (click)="elegir(f, $any($event.currentTarget))"
                   >
                     Entregar
                   </button>
@@ -230,7 +233,7 @@ export function disponibilidadDe(f: PendienteDeSurtir): {
                       type="button"
                       data-devolver
                       [disabled]="envio.ocupado()"
-                      (click)="abrirDevolucion(f)"
+                      (click)="abrirDevolucion(f, $any($event.currentTarget))"
                     >
                       Devolver
                     </button>
@@ -284,6 +287,9 @@ export class Surtido {
   protected readonly avisoLector = signal<string | null>(null);
   protected readonly hecho = signal<string | null>(null);
   protected readonly seleccionada = signal<PendienteDeSurtir | null>(null);
+  private readonly host = inject(ElementRef);
+  private readonly injector = inject(Injector);
+  private botonDeOrigen: HTMLElement | null = null;
   protected readonly devolviendo = signal<PendienteDeSurtir | null>(null);
   private readonly asignaciones = signal<readonly AsignacionDeOrden[]>([]);
   protected readonly cantidad = signal('');
@@ -367,11 +373,12 @@ export class Surtido {
     void this.cargar();
   }
 
-  protected async elegir(f: PendienteDeSurtir): Promise<void> {
+  protected async elegir(f: PendienteDeSurtir, desde?: HTMLElement): Promise<void> {
     if (this.envio.ocupado()) return;
     const mia = ++this.consultaPanel;
     this.devolviendo.set(null);
     this.seleccionada.set(f);
+    this.mostrarPanel('[data-panel-entrega]', desde);
     this.cantidad.set(f.reservada > 0 ? String(f.reservada) : '');
     this.tecnicoId.set('');
     this.nota.set('');
@@ -395,11 +402,42 @@ export class Surtido {
   protected cerrarPanel(): void {
     this.consultaPanel++;
     this.seleccionada.set(null);
+    this.devolverFoco();
   }
 
-  protected abrirDevolucion(f: PendienteDeSurtir): void {
-    this.cerrarPanel();
+  protected abrirDevolucion(f: PendienteDeSurtir, desde?: HTMLElement): void {
+    this.consultaPanel++;
+    this.seleccionada.set(null);
     this.devolviendo.set(f);
+    this.mostrarPanel('app-taller-devolucion', desde);
+  }
+
+  protected cerrarDevolucion(): void {
+    this.devolviendo.set(null);
+    this.devolverFoco();
+  }
+
+  /**
+   * IT-872: el panel se dibuja arriba de la lista; si el renglón está abajo, quedaba fuera de la vista. Tras dibujarse se
+   * lleva a la vista y el foco entra a su primer campo; al cerrarlo, el foco vuelve al botón del renglón.
+   */
+  private mostrarPanel(selector: string, desde?: HTMLElement): void {
+    this.botonDeOrigen = desde ?? null;
+    afterNextRender(
+      () => {
+        const panel = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
+        if (!panel) return;
+        panel.scrollIntoView?.({ block: 'nearest' });
+        panel.querySelector<HTMLElement>('input, select, textarea')?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private devolverFoco(): void {
+    const b = this.botonDeOrigen;
+    this.botonDeOrigen = null;
+    if (b?.isConnected) b.focus();
   }
 
   protected alDevolver(): void {

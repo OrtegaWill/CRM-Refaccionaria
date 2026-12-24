@@ -164,9 +164,11 @@ public sealed class AdministrarTareas(
             errores.Add(new DetalleError("alcance", "Es mias o equipo."));
         }
 
-        if (estado is not (ReglasDeSeguimiento.Abierta or ReglasDeSeguimiento.Cerrada))
+        // Diseño 2026-12: «todos» quita el filtro de estado; sin estado siguen siendo las abiertas, como siempre.
+        var todos = estado == FiltroDeEstado.Todos;
+        if (!todos && estado is not (ReglasDeSeguimiento.Abierta or ReglasDeSeguimiento.Cerrada))
         {
-            errores.Add(new DetalleError("estado", "Es abierta o cerrada."));
+            errores.Add(new DetalleError("estado", "Es abierta, cerrada o todos."));
         }
 
         if (filtro.Vencimiento is not null && filtro.Vencimiento is not (ReglasDeSeguimiento.Vencida or ReglasDeSeguimiento.Hoy or ReglasDeSeguimiento.PorVencer))
@@ -201,8 +203,8 @@ public sealed class AdministrarTareas(
 
         var hoy = await Apoyo.HoyAsync(cancelacion);
         var dias = await Apoyo.DiasPorVencerAsync(cancelacion);
-        var donde = "empresa_id = @e AND sucursal_id = @s AND estado = @estado";
-        var p = new List<(string, object?)> { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@estado", estado) };
+        var donde = "empresa_id = @e AND sucursal_id = @s AND (@estado IS NULL OR estado = @estado)";
+        var p = new List<(string, object?)> { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@estado", todos ? null : estado) };
         if (alcance == "mias")
         {
             donde += " AND responsable_id = @u";
@@ -256,7 +258,10 @@ public sealed class AdministrarTareas(
         }
 
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM crm_tarea WHERE " + donde, cancelacion, [.. p]);
-        var orden = estado == ReglasDeSeguimiento.Abierta ? "fecha_compromiso, id" : "cerrada_en DESC, id DESC";
+        // Con «todos», primero las abiertas por compromiso y luego las cerradas de la más reciente a la más vieja.
+        var orden = estado == ReglasDeSeguimiento.Abierta ? "fecha_compromiso, id"
+            : todos ? "(estado <> 'abierta'), CASE WHEN estado = 'abierta' THEN fecha_compromiso END, cerrada_en DESC, id DESC"
+            : "cerrada_en DESC, id DESC";
         var filas = await sql.ListarAsync(
             $"SELECT {Columnas} FROM crm_tarea WHERE {donde} ORDER BY {orden} LIMIT @n OFFSET @sal", Utiles.LeerTarea, cancelacion, [.. p, ("@n", pagina.Tamano), ("@sal", pagina.Saltar)]);
         var nombres = new Nombres(usuarios, terceros);

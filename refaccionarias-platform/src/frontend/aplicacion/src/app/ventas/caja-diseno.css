@@ -1,0 +1,134 @@
+/* Menú Caja (diseño 2026-12, prototipo aprobado): tarjeta del turno, indicadores y tabla de movimientos. Solo aspecto. */
+.turno-diseno {
+  max-width: none;
+}
+
+.tarjeta-turno {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-left: var(--space-1) solid var(--ok);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.tarjeta-turno.vencido {
+  border-left-color: var(--warn);
+}
+
+.estado-turno {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font: var(--text-heading);
+}
+
+.punto {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--ok);
+}
+
+.vencido .punto {
+  background: var(--warn);
+}
+
+.tarjeta-turno .resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--text-2);
+}
+
+.tarjeta-turno .resumen dt::after {
+  content: ':';
+}
+
+.tarjeta-turno .resumen dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.indicadores-turno {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 4), 1fr));
+  gap: var(--space-3);
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.indicador span,
+.indicador small {
+  color: var(--text-3);
+}
+
+.indicador strong {
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.envoltura-movimientos {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.tabla-movimientos td,
+.tabla-movimientos th {
+  white-space: nowrap;
+}
+
+.tabla-movimientos {
+  background: var(--surface);
+}
+
+@media (max-width: 767px) {
+  .indicadores-turno {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cabecera-turno {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.cabecera-turno .indicadores-turno {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1023px) {
+  .cabecera-turno {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.titulo-turno {
+  font: var(--text-title);
+}
+
+.caja-turno {
+  color: var(--text-2);
+}
+
+.tarjeta-turno .fila-acciones {
+  align-items: center;
+  margin-top: auto;
+}
