@@ -69,14 +69,20 @@
   overscroll-behavior: contain;
   border-right: 1px solid var(--border);
   /* D10: sombras de desplazamiento (solo asoman si hay más secciones arriba o abajo): sin ellas «Administración» queda fuera de vista sin indicio. */
-  background:
-    linear-gradient(var(--riel-fondo) 30%, transparent) top / 100% var(--space-8) local no-repeat,
-    linear-gradient(transparent, var(--riel-fondo) 70%) bottom / 100% var(--space-8) local no-repeat,
-    radial-gradient(farthest-side at 50% 0, var(--border), transparent) top / 100% var(--space-2)
-      scroll no-repeat,
-    radial-gradient(farthest-side at 50% 100%, var(--border), transparent) bottom / 100%
-      var(--space-2) scroll no-repeat,
-    var(--riel-fondo);
+  background: var(--riel-fondo);
+  background-image:
+    linear-gradient(var(--riel-fondo) 30%, transparent),
+    linear-gradient(transparent, var(--riel-fondo) 70%),
+    radial-gradient(farthest-side at 50% 0, var(--border), transparent),
+    radial-gradient(farthest-side at 50% 100%, var(--border), transparent);
+  background-position: top, bottom, top, bottom;
+  background-size:
+    100% var(--space-8),
+    100% var(--space-8),
+    100% var(--space-2),
+    100% var(--space-2);
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
 }
 
 .secciones {

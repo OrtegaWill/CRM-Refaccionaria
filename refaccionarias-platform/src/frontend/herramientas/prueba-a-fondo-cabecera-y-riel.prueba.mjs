@@ -29,8 +29,7 @@ describe('D3: de 769 a 959 px la página no se desplaza de lado', () => {
 describe('D10: el riel avisa que hay más secciones abajo', () => {
   it('lleva sombras de desplazamiento (gradientes local y scroll) con tokens', () => {
     const regla = base.match(/\n\.riel\s*\{([^}]*)\}/)?.[1] ?? '';
-    expect(regla).toMatch(/background:[^;]*local/);
-    expect(regla).toMatch(/background:[^;]*scroll/);
+    expect(regla).toMatch(/background-attachment:\s*local, local, scroll, scroll/);
     expect(regla).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
