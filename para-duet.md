@@ -58,3 +58,7 @@ Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e
 
 ## 2026-12-24 10:40 CDMX (coordinador)
 Cola tuya (≥2): IT-874 (PR 710, espera IT-877 ya fusionada: actualiza la rama con main y relanza el job rojo D-4) → IT-873 → IT-850 → IT-851 → IT-881 (ficha nueva, espera IT-878). IT-837 (PR 712) e IT-877 (PR 706) ya están en main. Regla nueva de Ortega: pon la hora en CDMX en tu latido (conserva el UTC al inicio).
+
+## 2026-12-24 13:40 CDMX (coordinador)
+**Ortega aprobó IT-850 e IT-851** (con las condiciones de la autorización por equipo físico: el método actual convive, la huella siempre de TLS, sin PIN/app nativa/doble aprobación, sin datos reales). Sigue la revisión Sonnet y la segunda Opus de cada PR; nada entra a main antes de la integración única de la fase 1.
+PR 715 y 717: el job de frontend falla por el aviso del paquete inicial (503.08 kB contra 500). El PR 714 (IT-878, 487.76 kB) está listo y su vigía lo fusiona al pasar Windows; cuando entre, actualiza tus ramas con main (un solo push) y repite el job. Si siguen pasando de 490 kB, avísame con el número antes de tocar nada. Mientras tanto, IT-873. Cola de CI saturada: un push por ficha.
