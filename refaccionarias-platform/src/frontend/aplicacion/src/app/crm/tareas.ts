@@ -38,7 +38,7 @@ import { PanelDeTarea } from './panel-tarea';
 import { SelectorResponsable } from './selector-responsable';
 import { PERMISOS_CRM, puedeLeerCrm } from './permisos';
 
-type Estado = 'abierta' | 'cerrada';
+type Estado = 'abierta' | 'cerrada' | 'todos';
 type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
 
 /**
@@ -229,6 +229,7 @@ export class Tareas {
   protected readonly opcionesDeEstado = [
     { valor: 'abierta' as Estado, etiqueta: 'Abiertas' },
     { valor: 'cerrada' as Estado, etiqueta: 'Cerradas' },
+    { valor: 'todos' as Estado, etiqueta: 'Todas' },
   ];
   /** Los números salen del servidor (`/pendientes`); si no llegaron, no se pone ninguno: nunca un cero por un error. */
   protected readonly opcionesDeSituacion = computed(() => {
@@ -249,7 +250,11 @@ export class Tareas {
       this.sinResponsable(),
   );
   protected readonly textoVacio = computed(() =>
-    this.estado() === 'cerrada' ? 'No hay tareas cerradas.' : 'No tiene tareas pendientes.',
+    this.estado() === 'cerrada'
+      ? 'No hay tareas cerradas.'
+      : this.estado() === 'todos'
+        ? 'No hay tareas.'
+        : 'No tiene tareas pendientes.',
   );
 
   private readonly celdaSituacion = viewChild<TemplateRef<{ $implicit: Tarea }>>('celdaSituacion');
@@ -347,7 +352,7 @@ export class Tareas {
   protected cambiarEstado(v: Estado | null): void {
     if (!v || v === this.estado()) return;
     this.estado.set(v);
-    if (v === 'cerrada') this.sinResponsable.set(false);
+    if (v !== 'abierta') this.sinResponsable.set(false);
     this.recargar();
   }
 

@@ -18,7 +18,6 @@ import {
   type ErrorDeApi,
   type FilaDeSeguimiento,
   type FuenteDeSeguimiento,
-  type VistaDeSeguimiento,
 } from '@nucleo/crm';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { formatearMoneda } from '@nucleo/formato/formato';
@@ -55,6 +54,8 @@ const TIPO_COTIZACION = 'ven.cotizacion';
  */
 import { IndicadoresSeguimiento } from './indicadores-seguimiento';
 
+/** Filtro «Vista de documentos»: las vistas del servidor más «Todos» (PR 687). */
+type FiltroDeVista = 'abiertos' | 'porVencer' | 'vencidos' | 'todos';
 @Component({
   selector: 'app-crm-cotizaciones',
   imports: [
@@ -248,11 +249,12 @@ export class Cotizaciones {
   );
 
   protected readonly opcionesDeVista = [
-    { valor: 'abiertos' as VistaDeSeguimiento, etiqueta: 'Abiertos' },
-    { valor: 'porVencer' as VistaDeSeguimiento, etiqueta: 'Por vencer' },
-    { valor: 'vencidos' as VistaDeSeguimiento, etiqueta: 'Vencidos' },
+    { valor: 'abiertos' as FiltroDeVista, etiqueta: 'Abiertos' },
+    { valor: 'porVencer' as FiltroDeVista, etiqueta: 'Por vencer' },
+    { valor: 'vencidos' as FiltroDeVista, etiqueta: 'Vencidos' },
+    { valor: 'todos' as FiltroDeVista, etiqueta: 'Todos' },
   ];
-  protected readonly vista = signal<VistaDeSeguimiento>('abiertos');
+  protected readonly vista = signal<FiltroDeVista>('abiertos');
   /** `?tipo=` elige la fuente con que se abre; sin él, la primera que dé el servidor. */
   protected readonly tipo = signal<string | null>(
     inject(ActivatedRoute).snapshot.queryParamMap.get('tipo'),
@@ -363,7 +365,7 @@ export class Cotizaciones {
     void this.cargar();
   }
 
-  protected cambiarVista(v: VistaDeSeguimiento | null): void {
+  protected cambiarVista(v: FiltroDeVista | null): void {
     if (!v || v === this.vista()) return;
     this.vista.set(v);
     this.recargar();

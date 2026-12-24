@@ -54,6 +54,23 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     expect(m.el.textContent).toContain('04/12/2026');
   });
 
+  it('IT-870: «Todos» en «Vista de documentos» pide vista=todos; abre como siempre en Abiertos', async () => {
+    const m = await montar();
+    m.ctl.expectOne(URL1).flush(respuesta([FILA]));
+    await asentar(m.f);
+    const opcion = (grupo: string, t: string) =>
+      Array.from(m.el.querySelectorAll<HTMLElement>(`[aria-label="${grupo}"] [role="radio"]`)).find(
+        (r) => (r.textContent ?? '').trim().startsWith(t),
+      );
+    expect(opcion('Vista de documentos', 'Abiertos')?.getAttribute('aria-checked')).toBe('true');
+    opcion('Vista de documentos', 'Todos')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${CRM}/seguimiento?pagina=1&tamano=50&tipo=ven.cotizacion&vista=todos`)
+      .flush(respuesta([]));
+    await asentar(m.f);
+  });
+
   it('muestra el último seguimiento y la tarea abierta de otra persona', async () => {
     const m = await montar();
     m.ctl.expectOne(URL1).flush(

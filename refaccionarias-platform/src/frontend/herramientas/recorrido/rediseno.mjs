@@ -271,7 +271,7 @@ export const CONTROLES = {
       'boton:Nuevo tercero',
     ],
     unidades: [
-      'segmentado:Estado de la unidad [Activas|De baja]',
+      'segmentado:Estado de la unidad [Activas|De baja|Todas]',
       'busqueda:Identificador o descripción',
       'boton:Nueva unidad',
     ],
@@ -285,8 +285,8 @@ export const CONTROLES = {
     importacion: ['boton:Descargar plantilla', 'boton:Simular', 'boton:Aplicar'],
   },
   Seguimiento: {
-    cotizaciones: ['segmentado:Vista de documentos [Abiertos|Por vencer|Vencidos]'],
-    tareas: ['segmentado:Estado de las tareas [Abiertas|Cerradas]', 'boton:Nueva tarea'],
+    cotizaciones: ['segmentado:Vista de documentos [Abiertos|Por vencer|Vencidos|Todos]'],
+    tareas: ['segmentado:Estado de las tareas [Abiertas|Cerradas|Todas]', 'boton:Nueva tarea'],
     oportunidades: [
       'segmentado:Estado de las oportunidades [Abiertas|Ganadas|Perdidas|Todas]',
       'boton:Nueva oportunidad',
@@ -367,23 +367,15 @@ const NO_SON_FILTRO = new Set([
   'consumos|Cliente',
 ]);
 
-/**
- * Filtros a los que no se les puede dar «Todos» solo en la pantalla: el servidor, sin estado, devuelve uno solo (por
- * ejemplo las activas) y no tiene cómo pedir todos. Hace falta un cambio en el servidor; mientras, se dejan anotados.
- */
 /** En Reportes, cómo se agrupa u ordena no es un filtro: siempre lleva un valor. */
 const NO_SON_FILTRO_EN_REPORTES = /^(Agrupar por|Ordenar por)$/;
 
-const TODOS_PIDE_SERVIDOR = new Set([
-  'reservas|Estado de la reserva',
-  'negativos|Estado del negativo',
-  'aplicaciones|Estado de la aplicación',
-  'referencias-cruzadas|Estado de la referencia',
-  'unidades|Estado de la unidad',
-  'tareas|Estado de las tareas',
-  'equipo|Estado de las tareas',
-  'cotizaciones|Vista de documentos',
-]);
+/**
+ * Filtros a los que no se les puede dar «Todos» solo en la pantalla: el servidor, sin estado, devuelve uno solo (por
+ * ejemplo las activas) y no tiene cómo pedir todos. Vacío desde IT-870: el servidor ya acepta `todos` (PR 687) y las
+ * ocho pantallas que estaban aquí ya tienen su opción.
+ */
+const TODOS_PIDE_SERVIDOR = new Set();
 const TODOS_SEG = /^(Tod[oa]s\b|Cualquier)/;
 
 /** ¿Este combo (`ruta|etiqueta`) es un filtro que debe poder volver a «Todos»? */

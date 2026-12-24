@@ -26,7 +26,7 @@ import { RevisionDeAplicacion } from './revision-de-aplicacion';
 import { SelectorDeParte } from './selector-de-parte';
 
 type FiltroRevision = 'todas' | 'sinRevisar' | 'revisadas';
-type FiltroEstado = 'vigente' | 'retirada';
+type FiltroEstado = 'vigente' | 'retirada' | 'todos';
 
 /**
  * Aplicaciones y su revisión (SPEC-AUT-001 §5.1, FR-AUT-006; BR-AUT-007, §9), con `aut.compatibilidad.revisar`. La
@@ -193,6 +193,7 @@ export class Aplicaciones {
   protected readonly opcionesEstado = [
     { valor: 'vigente' as FiltroEstado, etiqueta: 'Vigentes' },
     { valor: 'retirada' as FiltroEstado, etiqueta: 'Retiradas' },
+    { valor: 'todos' as FiltroEstado, etiqueta: 'Todas' },
   ];
 
   protected readonly hayFiltro = computed(
