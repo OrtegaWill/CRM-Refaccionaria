@@ -19,7 +19,7 @@ import {
 } from '@nucleo/taller';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
-import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
+import { Aviso, Boton, Insignia, SuperposicionServicio } from '@ui';
 import { Pestanas, type Pestana } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
@@ -37,6 +37,7 @@ import { GarantiasActivas } from './garantias-activas';
 import {
   COMBUSTIBLE_TEXTO,
   accionLegible,
+  alertaLegible,
   estadoLegible,
   fechaHora,
   tonoDeEstado,
@@ -107,7 +108,6 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
     Diagnostico,
     EjecucionDeLaOrden,
     EntregaDeLaOrden,
-    EstadoVacio,
     GarantiasActivas,
     Insignia,
     PiePaginacion,
@@ -143,8 +143,9 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
             @if (o.sinAceptacion) {
               <ui-insignia tono="advertencia" texto="Sin aceptación" data-sin-aceptacion />
             }
-            @for (a of o.alertas; track a) {
-              <ui-insignia tono="advertencia" [texto]="legible(a)" />
+            <!-- «Sin aceptación» ya va en su insignia: la alerta del mismo nombre no se repite (IT-872). -->
+            @for (a of alertasDe(o); track a) {
+              <ui-insignia tono="advertencia" [texto]="alerta(a)" />
             }
           </span>
         </header>
@@ -409,25 +410,7 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
             @case ('diagnostico') {}
             @case ('presupuesto') {}
             @case ('trabajo') {}
-            @default {
-              @if (!muestraCierre(o) && !muestraComplementario(o) && !muestraEntrega(o)) {
-                <ui-estado-vacio
-                  variante="sin-datos"
-                  titulo="Esta sección llega en una próxima entrega"
-                  descripcion="Aquí aparecerá su contenido cuando esté disponible."
-                >
-                  <button
-                    uiBoton
-                    accion
-                    type="button"
-                    data-volver-recepcion
-                    (click)="pestana.set('recepcion')"
-                  >
-                    Ver la recepción
-                  </button>
-                </ui-estado-vacio>
-              }
-            }
+            @default {}
           }
         </ui-pestanas>
       } @else {
@@ -464,13 +447,21 @@ export class OrdenFicha {
   protected readonly veExpediente = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultarTodas),
   );
-  /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
-  protected readonly pestanas = computed(() =>
-    PESTANAS.filter(
+  /**
+   * El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. «Entrega» tampoco mientras no aplique
+   * el cierre, el cobro complementario ni la entrega (IT-872): no se promete una sección vacía.
+   */
+  protected readonly pestanas = computed(() => {
+    const o = this.orden();
+    const conEntrega =
+      !!o && (this.muestraCierre(o) || this.muestraComplementario(o) || this.muestraEntrega(o));
+    return PESTANAS.filter(
       (p) =>
-        p.clave !== 'presupuesto' || tienePermiso(this.sesion.permisos(), PERMISOS_TAL.importes),
-    ),
-  );
+        (p.clave !== 'presupuesto' ||
+          tienePermiso(this.sesion.permisos(), PERMISOS_TAL.importes)) &&
+        (p.clave !== 'entrega' || conEntrega),
+    );
+  });
   protected readonly vistas = signal({
     diagnostico: false,
     presupuesto: false,
@@ -488,6 +479,9 @@ export class OrdenFicha {
   protected readonly tono = tonoDeEstado;
   protected readonly fecha = fechaHora;
   protected readonly legible = estadoLegible;
+  protected readonly alerta = alertaLegible;
+  protected readonly alertasDe = (o: OrdenDetalle) =>
+    o.sinAceptacion ? o.alertas.filter((a) => a !== 'sinAceptacion') : o.alertas;
   protected readonly atendida = (a: string) => ATENDIDAS.has(a);
   protected readonly etiquetaDe = accionLegible;
   protected readonly enTelefono = (a: string) => EN_TELEFONO.has(a);
@@ -525,6 +519,11 @@ export class OrdenFicha {
         if (p === 'recepcion' && !this.recepcion()) void this.cargarRecepcion();
         if (p === 'bitacora') void this.cargarBitacora();
       });
+    });
+    // Si «Entrega» deja de mostrarse estando activa, se vuelve a «Recepción» (IT-872).
+    effect(() => {
+      if (!this.orden() || this.pestana() !== 'entrega') return;
+      if (!this.pestanas().some((p) => p.clave === 'entrega')) this.pestana.set('recepcion');
     });
   }
 

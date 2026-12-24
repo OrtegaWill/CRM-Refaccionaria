@@ -14,6 +14,14 @@ async function ir(url: string, concedidos: string[], aut: boolean) {
     await asentar(h.fixture);
     await new Promise((r) => setTimeout(r, 5));
   }
+  // Diseño 2026-12: en Catálogo las pestañas que no son principales van en «Más opciones»; se abre para verlas todas.
+  const mas = (h.fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+    '[data-mas-opciones]',
+  );
+  if (mas) {
+    mas.click();
+    await asentar(h.fixture);
+  }
   ctl.match(() => true);
   return { url: () => TestBed.inject(Router).url, el: h.fixture.nativeElement as HTMLElement };
 }

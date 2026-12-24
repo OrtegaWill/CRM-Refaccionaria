@@ -63,10 +63,21 @@ export const PARES_TEXTO = [
   ['warn', 'surface'],
   ['danger', 'surface'],
   ['primary-text', 'surface'],
+  ['info', 'info-soft'],
+  ['info', 'surface'],
 ];
 
 /** Texto sobre el color de acción (botón primario, en reposo y en hover). */
 export const PARES_SOBRE_PRIMARIO = [['on-primary', 'primary']];
+
+/**
+ * Texto grande (24 px en negrita) sobre el botón Cobrar, con el naranja del prototipo (diseño 2026-12, elegido el 22 dic).
+ * El texto grande pide 3:1 (WCAG 1.4.3); por eso la pantalla le da la letra de --text-title.
+ */
+export const PARES_TEXTO_GRANDE = [
+  ['on-primary', 'cobrar'],
+  ['on-primary', 'cobrar-hover'],
+];
 
 /** Texto sobre el fondo del hover del botón primario (SC-005, opción B). */
 export const PARES_HOVER = [['on-primary', 'primary-hover']];

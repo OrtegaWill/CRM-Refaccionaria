@@ -61,7 +61,8 @@ const anotada = (tipo: string, latido: number, usuarioId: string) =>
 for (const c of CASOS) {
   describe(`Solicitud de ${c.tipo} que no se duplica (IT-174, H2; SPEC-INV-002 §5.1; L27)`, () => {
     const URL = `${INV}/${c.ruta}`;
-    const LISTA = `${URL}?pagina=1&tamano=50`;
+    // Los traspasos de esta pantalla son entre almacenes de la sucursal (destino=almacen).
+    const LISTA = `${URL}?pagina=1&tamano=50${c.ruta === 'traspasos' ? '&destino=almacen' : ''}`;
     let restaurar: () => void;
     beforeEach(() => (restaurar = simularMedidasDeTabla()));
     afterEach(() => {

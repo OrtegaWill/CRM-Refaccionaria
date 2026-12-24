@@ -69,6 +69,7 @@ import { Ubicaciones } from './ubicaciones';
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ubicaciones de ' + a.nombre"
         (click)="ubicaciones(a)"
       >
@@ -79,6 +80,7 @@ import { Ubicaciones } from './ubicaciones';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Editar ' + a.nombre"
           (click)="abrir(a)"
         >

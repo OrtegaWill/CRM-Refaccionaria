@@ -120,7 +120,7 @@ export interface ConsultaDeTareas extends Paginacion {
   readonly alcance?: 'mias' | 'equipo';
   readonly responsableId?: string;
   readonly sinResponsable?: boolean;
-  readonly estado?: EstadoDeTarea;
+  readonly estado?: EstadoDeTarea | 'todos';
   readonly vencimiento?: 'vencida' | 'hoy' | 'porVencer';
   readonly terceroId?: string;
 }
@@ -194,7 +194,8 @@ export interface Seguimiento {
 
 export interface ConsultaDeSeguimiento extends Paginacion {
   readonly tipo?: string;
-  readonly vista?: VistaDeSeguimiento;
+  /** Filtro: además de las vistas de la fila, `todos` (PR 687). */
+  readonly vista?: VistaDeSeguimiento | 'todos';
   readonly responsableId?: string;
   readonly terceroId?: string;
 }

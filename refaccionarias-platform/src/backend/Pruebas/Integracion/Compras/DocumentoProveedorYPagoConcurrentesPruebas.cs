@@ -18,6 +18,9 @@ namespace Plataforma.Pruebas.Integracion.Compras;
 public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const int Repeticiones = 5;
+
+    /// <summary>IT-813: víctima de un bloqueo mutuo de MySQL tras agotar los reintentos; no deja efecto alguno y el estado final es el mismo que si la otra hubiera ganado sola.</summary>
+    private const string Reintentable = "core.operacion.reintentable";
     private const string RutaPagos = "/api/v1/fin/pagos-proveedor";
     private const string RutaSaldos = "/api/v1/fin/saldos-favor-proveedor";
 
@@ -93,6 +96,8 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
 
     private static bool EsExito(RespuestaHttp r) => (int)r.Estado is >= 200 and < 300;
 
+    private static bool EsReintentable(RespuestaHttp r) => r.Estado == HttpStatusCode.Conflict && r.Codigo == Reintentable;
+
     private static async Task<(string Id, string PorPagar)> FacturaAsync(Marco m, string folio, decimal subtotal, decimal impuestos, decimal cantidad = 1m)
     {
         var r = await m.C.RecibidaAsync(cantidad, subtotal / cantidad, "REM-" + folio);
@@ -122,9 +127,10 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
             if (EsExito(cancelacion))
             {
                 Assert.Equal(HttpStatusCode.OK, cancelacion.Estado);
-                Assert.Equal(HttpStatusCode.UnprocessableEntity, pago.Estado);
-                Assert.StartsWith("fin.pago_proveedor.", pago.Codigo);
-                Assert.Contains(pago.Codigo, new[] { "fin.pago_proveedor.sin_adeudo", "fin.pago_proveedor.excede_saldo" });
+                // IT-813: el pago pierde por regla (422) o como víctima de un bloqueo mutuo (409 reintentable); el estado final de abajo es el mismo.
+                Assert.True(
+                    EsReintentable(pago) || (pago.Estado == HttpStatusCode.UnprocessableEntity && pago.Codigo is "fin.pago_proveedor.sin_adeudo" or "fin.pago_proveedor.excede_saldo"),
+                    $"{(int)pago.Estado} {pago.Texto}");
                 Assert.Equal("cancelado", estadoFin);
                 Assert.Equal(0, aplicacionesDePago);
                 Assert.Equal("cancelado", (await e.ObtenerAsync($"/api/v1/com/documentos-proveedor/{id}", m.Administrativo)).Propiedad("estado"));
@@ -132,8 +138,9 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
             else
             {
                 Assert.Equal(HttpStatusCode.Created, pago.Estado);
-                Assert.Equal(HttpStatusCode.UnprocessableEntity, cancelacion.Estado);
-                Assert.Equal("com.documento_proveedor.con_pagos", cancelacion.Codigo);
+                Assert.True(
+                    EsReintentable(cancelacion) || (cancelacion.Estado == HttpStatusCode.UnprocessableEntity && cancelacion.Codigo == "com.documento_proveedor.con_pagos"),
+                    $"{(int)cancelacion.Estado} {cancelacion.Texto}");
                 Assert.NotEqual("cancelado", estadoFin);
                 Assert.Equal(1, aplicacionesDePago);
                 Assert.Equal("vigente", (await e.ObtenerAsync($"/api/v1/com/documentos-proveedor/{id}", m.Administrativo)).Propiedad("estado"));
@@ -173,12 +180,13 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
                 Assert.Equal("cancelado", estado);
                 Assert.Equal(0m, aplicado);
                 Assert.Equal(HttpStatusCode.OK, resp[0].Estado);
-                Assert.Equal(HttpStatusCode.UnprocessableEntity, resp[1].Estado);
-                Assert.Equal("fin.saldo_favor_proveedor.insuficiente", resp[1].Codigo);
+                Assert.True(
+                    EsReintentable(resp[1]) || (resp[1].Estado == HttpStatusCode.UnprocessableEntity && resp[1].Codigo == "fin.saldo_favor_proveedor.insuficiente"),
+                    $"{(int)resp[1].Estado} {resp[1].Texto}");
             }
             else
             {
-                Assert.Equal("com.documento_proveedor.con_pagos", resp[0].Codigo);
+                Assert.True(EsReintentable(resp[0]) || (resp[0].Estado == HttpStatusCode.UnprocessableEntity && resp[0].Codigo == "com.documento_proveedor.con_pagos"), $"{(int)resp[0].Estado} {resp[0].Texto}");
                 Assert.NotEqual("cancelado", estado);
                 Assert.Equal(116.27m, aplicado);
             }
@@ -265,6 +273,7 @@ public sealed class DocumentoProveedorYPagoConcurrentesPruebas(MySqlDesechable m
             var resp = await ALaVezAsync(() => CancelarAsync(m, id.ToString(), 1), () => CancelarAsync(m, id.ToString(), 1));
             Assert.Equal(1, resp.Count(EsExito));
             var otra = resp.Single(x => !EsExito(x));
+            // IT-813: el 409 ya admitía el reintentable (cualquier 409); se deja explícito y se exige el mismo estado final de abajo (una cancelación, un evento, una bitácora).
             Assert.True(otra.Estado == HttpStatusCode.Conflict || (otra.Estado == HttpStatusCode.UnprocessableEntity && otra.Codigo == "com.documento_proveedor.estado_no_valido"), $"{(int)otra.Estado} {otra.Texto}");
             Assert.Equal(1, await e.ContarAsync("fin_pago_proveedor_aplicacion", $"documento_pagar_id = {Gu(porPagar)} AND tipo = 'cancelacion'"));
             Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", $"tipo = 'com.documento_proveedor.cancelado' AND CAST(cuerpo AS CHAR) LIKE '%{id}%'"));

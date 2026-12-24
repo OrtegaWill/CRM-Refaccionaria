@@ -49,6 +49,33 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task Diseno_2026_12_la_vista_todos_junta_las_abiertas_y_las_vencidas_y_deja_fuera_las_cerradas()
+    {
+        using var e = await EscenarioAsync();
+        var m = await e.ConVentasAsync();
+        var ana = await VendedorConCotizacionesAsync(e, "ana");
+        var (abierta, _) = await e.CotizarAsync(m, ana.Token);
+        var (vencida, _) = await e.CotizarAsync(m, ana.Token);
+        var (convertida, _) = await e.CotizarAsync(m, ana.Token);
+        await e.FijarCotizacionAsync(abierta, 5);
+        await e.FijarCotizacionAsync(vencida, -2, "vencida");
+        await e.FijarCotizacionAsync(convertida, 5, "convertida");
+
+        var abiertos = await e.ObtenerAsync(Seguimiento, ana.Token);
+        var vencidos = await e.ObtenerAsync($"{Seguimiento}?vista=vencidos", ana.Token);
+        var todos = await e.ObtenerAsync($"{Seguimiento}?vista=todos", ana.Token);
+
+        Assert.Equal([abierta], abiertos.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("id").GetString()));
+        Assert.Equal([vencida], vencidos.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("id").GetString()));
+        Assert.Equal(HttpStatusCode.OK, todos.Estado);
+        Assert.Equal("todos", todos.Cuerpo.GetProperty("vista").GetString());
+        Assert.Equal(2, todos.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(
+            new[] { abierta, vencida }.Order(),
+            todos.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("id").GetString()!).Order());
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task P3_AC_CRM_03_sin_modulos_de_documentos_el_seguimiento_responde_200_sin_fuentes()
     {
         using var e = await EscenarioAsync();

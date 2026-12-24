@@ -182,6 +182,10 @@ public sealed class TareasPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysql)
         Assert.Equal("crm.tarea.transicion_invalida", (await e.PublicarAsync(ruta + "/reasignar", beto.Token, new { responsableId = ana.Id, version = 3 })).Codigo);
         var cerradas = await e.ObtenerAsync("/api/v1/crm/tareas?estado=cerrada", beto.Token);
         Assert.Equal(1, cerradas.Cuerpo.GetProperty("total").GetInt32());
+        // Diseño 2026-12: «todos» trae abiertas y cerradas juntas.
+        var todas = await e.ObtenerAsync("/api/v1/crm/tareas?estado=todos", beto.Token);
+        var abiertas = await e.ObtenerAsync("/api/v1/crm/tareas", beto.Token);
+        Assert.Equal(abiertas.Cuerpo.GetProperty("total").GetInt32() + 1, todas.Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(JsonValueKindNull, cerradas.Cuerpo.GetProperty("datos")[0].GetProperty("vencimiento").ValueKind);
     }
 

@@ -131,7 +131,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.keyboard.press('Tab');
     await p.keyboard.type(s.cajeroTeclado.contrasena);
     await p.keyboard.press('Enter');
-    await p.getByText('Elige una sección del menú').waitFor();
+    await p.locator('app-tablero-de-inicio h1').waitFor(); // Inicio del diseño 2026-12
   });
 
   await paso('B. Ir a «Venta» con Tab y Enter', async () => {
@@ -202,6 +202,8 @@ export async function recorrer({ navegador, siembra: s }) {
     F.llego = await tabHastaEnlace(p, 'Caja');
     if (!F.llego) throw new Error('Con Tab no se llega al enlace «Caja»: ' + (await foco(p)));
     await p.keyboard.press('Enter');
+    // La sección se carga al entrar: se espera a que sus pestañas existan antes de recorrerlas con Tab.
+    await p.getByRole('link', { name: 'Pendientes de cobro', exact: true }).first().waitFor();
     if (!(await tabHastaEnlace(p, 'Pendientes de cobro')))
       throw new Error('Con Tab no se llega a «Pendientes de cobro»: ' + (await foco(p)));
     await p.keyboard.press('Enter');

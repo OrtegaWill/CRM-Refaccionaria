@@ -59,14 +59,17 @@ import { SegmentoTerceros, type DatosDeSegmentoTerceros } from './segmento-terce
         </ui-aviso>
       } @else {
         <div class="fila-controles"><ui-interruptor-filas /></div>
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Segmentos"
             [columnas]="columnas()"
             [filas]="datos()"
             [claveFila]="claveFila"
             [cargando]="cargando()"
+            [conservarFilas]="conservarFilas()"
             tituloVacio="Aún no hay segmentos."
             varianteVacio="sin-datos"
             accionVacio=""
@@ -88,6 +91,7 @@ import { SegmentoTerceros, type DatosDeSegmentoTerceros } from './segmento-terce
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-terceros
           [attr.aria-label]="'Ver terceros de ' + s.nombre"
           (click)="$event.stopPropagation(); verTerceros(s)"
@@ -117,6 +121,14 @@ export class Segmentos {
   protected readonly total = signal(0);
   protected readonly filas = inject(FilasServicio);
   protected readonly datos = signal<readonly Segmento[]>([]);
+  /** Consulta (página y tamaño) de las filas que hay en `datos` (IT-810). */
+  private readonly consultaMostrada = signal<string | null>(null);
+  /** Releer la misma página conserva las filas y el foco (IT-810); cambiar página o tamaño las quita. */
+  protected readonly conservarFilas = computed(
+    () =>
+      this.consultaMostrada() !== null &&
+      this.consultaMostrada() === `${this.pagina()}|${this.filas.tamano()}`,
+  );
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   private consulta = 0;
@@ -152,6 +164,7 @@ export class Segmentos {
   }
 
   protected async cargar(): Promise<void> {
+    const clave = `${this.pagina()}|${this.filas.tamano()}`;
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
@@ -165,8 +178,10 @@ export class Segmentos {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.consultaMostrada.set(clave);
     } else {
       this.datos.set([]);
+      this.consultaMostrada.set(null);
       this.error.set(r.error);
     }
   }

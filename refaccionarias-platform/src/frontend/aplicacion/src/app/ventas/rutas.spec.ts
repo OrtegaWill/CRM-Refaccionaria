@@ -21,7 +21,11 @@ async function ir(url: string, concedidos: string[], venPos: boolean, fis = fals
     await new Promise((r) => setTimeout(r));
   }
   ctl.match(() => true);
-  return { url: () => TestBed.inject(Router).url, el: h.fixture.nativeElement as HTMLElement };
+  return {
+    url: () => TestBed.inject(Router).url,
+    el: h.fixture.nativeElement as HTMLElement,
+    f: h.fixture,
+  };
 }
 
 describe('Rutas de VEN y POS detrás de la bandera venPos (IT-033)', () => {
@@ -59,11 +63,18 @@ describe('Rutas de VEN y POS detrás de la bandera venPos (IT-033)', () => {
   });
 
   it('las reglas de descuento solo con cat.precio.administrar', async () => {
+    // Diseño 2026-12: las pestañas que no son principales van en «Más opciones»; se abre para ver todas.
+    const abrirMas = async (r: Awaited<ReturnType<typeof ir>>) => {
+      r.el.querySelector<HTMLButtonElement>('[data-mas-opciones]')?.click();
+      await asentar(r.f);
+    };
     const sin = await ir('/ventas', ['ven.venta.crear'], true);
+    await abrirMas(sin);
     expect(sin.el.textContent).not.toContain('Reglas de descuento');
     TestBed.resetTestingModule();
     const con = await ir('/ventas', ['ven.venta.crear', 'cat.precio.administrar'], true);
-    expect(con.el.textContent).toContain('Reglas de descuento');
+    await abrirMas(con);
+    expect(con.el.querySelector('[data-menu-mas]')?.textContent).toContain('Reglas de descuento');
   });
 
   it('por la dirección, /ventas/reglas sin permiso no se abre', async () => {

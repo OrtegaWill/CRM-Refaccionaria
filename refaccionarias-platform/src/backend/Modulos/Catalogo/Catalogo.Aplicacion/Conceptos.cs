@@ -759,9 +759,9 @@ public sealed partial class ConsultarConceptos(
             errores.Add(new DetalleError("tipo", "No es un tipo de concepto."));
         }
 
-        if (filtro.Estado is not null && filtro.Estado is not ("activo" or "descontinuado" or "sustituido" or "inactivo"))
+        if (filtro.Estado is not null && filtro.Estado is not ("activo" or "descontinuado" or "sustituido" or "inactivo" or FiltroDeEstado.Todos))
         {
-            errores.Add(new DetalleError("estado", "No es un estado de concepto."));
+            errores.Add(new DetalleError("estado", "No es un estado de concepto: «activo», «descontinuado», «sustituido», «inactivo» o «todos»."));
         }
 
         if (filtro.Revision is not null && filtro.Revision is not ("por_revisar" or "adoptado" or "unido"))
@@ -935,9 +935,14 @@ public sealed partial class ConsultarConceptos(
             parametros.Add(("@tipo", f.Tipo));
         }
 
-        condiciones += f.Estado is null ? " AND c.estado <> 'inactivo'" : " AND c.estado = @estado";
-        if (f.Estado is not null)
+        // Sin estado, los no inactivos (lo de siempre); con «todos» (IT-870), sin condición de estado.
+        if (f.Estado is null)
         {
+            condiciones += " AND c.estado <> 'inactivo'";
+        }
+        else if (f.Estado != FiltroDeEstado.Todos)
+        {
+            condiciones += " AND c.estado = @estado";
             parametros.Add(("@estado", f.Estado));
         }
 

@@ -198,6 +198,47 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
     await asentar(m.f);
   });
 
+  it('IT-870: «Todas» en Mis tareas y en Equipo pide estado=todos, sin vencimiento ni «Situación»', async () => {
+    let m = await montar();
+    await cargar(m);
+    const opcion = (grupo: string, t: string) =>
+      Array.from(m.el.querySelectorAll<HTMLElement>(`[aria-label="${grupo}"] [role="radio"]`)).find(
+        (r) => (r.textContent ?? '').trim().startsWith(t),
+      );
+    opcion('Situación', 'Vencidas')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=mias&estado=abierta&vencimiento=vencida`)
+      .flush(pag([]));
+    await asentar(m.f);
+    opcion('Estado de las tareas', 'Todas')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50&alcance=mias&estado=todos`).flush(pag([]));
+    await asentar(m.f);
+    expect(m.el.querySelector('[aria-label="Situación"]')).toBeNull();
+    expect(m.el.textContent).not.toContain('No tiene tareas pendientes.');
+    TestBed.resetTestingModule();
+    m = await montar(permisosCrm(REGISTRAR, TODAS), { alcance: 'equipo' });
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&estado=abierta`)
+      .flush(pag([TAREA]));
+    m.ctl
+      .expectOne((r) => r.url === `${CRM}/responsables`)
+      .flush(pag([{ id: 'u-2', nombre: 'Marta Prueba' }]));
+    await asentar(m.f);
+    (m.el.querySelector('[data-sin-responsable]') as HTMLInputElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&sinResponsable=true&estado=abierta`)
+      .flush(pag([]));
+    await asentar(m.f);
+    opcion('Estado de las tareas', 'Todas')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&estado=todos`).flush(pag([]));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-sin-responsable]')).toBeNull();
+  });
+
   it('el panel de la tarea abre, y no hay axe violaciones con el panel abierto', async () => {
     const m = await montar();
     await cargar(m);

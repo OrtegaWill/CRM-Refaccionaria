@@ -1,5 +1,6 @@
 import { FilasServicio } from '@ui/pesados';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
@@ -225,6 +226,7 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
 
   it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
     const m = await montar();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     const el = m.f.nativeElement as HTMLElement;
     expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
     TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
@@ -239,5 +241,59 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
       .expectOne(`${CRM}/etapas?pagina=1&tamano=50`)
       .flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
     await asentar(m.f);
+  });
+});
+
+describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se relea', () => {
+  // Solo tiempos: el vi.waitFor del foco (10 s) debe caber en el tope de la prueba.
+  vi.setConfig({ testTimeout: 20000 });
+  afterEach(() => limpiar());
+  const pulsarEsc = () =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+
+  it('IT-810 abrir una etapa desde la tabla (Enter): con la relectura en vuelo la tabla tiene el foco', async () => {
+    const m = await montar();
+    const tabla = m.el.querySelector('[role="grid"]') as HTMLElement;
+    tabla.focus();
+    tabla.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await asentar(m.f);
+    expect(document.querySelector('.ui-panel-lateral'), 'Enter no abrió la etapa').not.toBeNull();
+    pulsarEsc();
+    await asentar(m.f);
+    const relectura = m.ctl.expectOne(LISTA);
+    expect(tabla.isConnected).toBe(true);
+    // El CDK devuelve el foco al cerrar el panel; en Windows tarda más: se espera por el estado.
+    await vi.waitFor(
+      () =>
+        expect(
+          document.activeElement,
+          'con la relectura en vuelo, el foco no está en la tabla',
+        ).toBe(tabla),
+      { timeout: 10000 },
+    );
+    relectura.flush(pag([ETAPA, GANADA]));
+    await asentar(m.f);
+    expect(document.activeElement, 'tras la relectura, el foco no está en la tabla').toBe(tabla);
+    m.ctl.verify();
+  });
+});
+
+describe('IT-810 (b): al cambiar de página, la tabla queda sin las filas anteriores mientras carga', () => {
+  afterEach(() => limpiar());
+  it('IT-810 (b) etapas: otra página pide su consulta y las filas anteriores no se quedan', async () => {
+    const m = await montar();
+    expect(m.el.querySelectorAll('[role="row"]')).toHaveLength(3);
+    (m.f.componentInstance as unknown as { irA(n: number): void }).irA(2);
+    await asentar(m.f);
+    const pedida = m.ctl.expectOne(`${CRM}/etapas?pagina=2&tamano=50`);
+    expect(
+      m.el.querySelectorAll('[role="row"]'),
+      'con otra página en vuelo, las filas anteriores siguen',
+    ).toHaveLength(1);
+    pedida.flush(pag([]));
+    await asentar(m.f);
+    m.ctl.verify();
   });
 });

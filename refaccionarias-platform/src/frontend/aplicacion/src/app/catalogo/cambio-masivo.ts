@@ -62,9 +62,11 @@ const PREGUNTA_SIN_RESPUESTA = {
  * misma clave: simular sobre los precios nuevos y aplicar sumaría el ajuste dos veces (IT-331, L27).
  * Mientras tanto cuenta como captura: cerrar la sesión o recargar pregunta antes (IT-346, DEC-088 a).
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-cambio-masivo',
-  imports: [Aviso, Boton, Campo, Segmentado, Selector],
+  imports: [CampoFecha, Aviso, Boton, Campo, Segmentado, Selector],
   template: `
     <form class="formulario" novalidate (submit)="simular($event)">
       @if (error(); as e) {
@@ -137,7 +139,7 @@ const PREGUNTA_SIN_RESPUESTA = {
             (valorChange)="editar(redondeo, $event ?? 'ninguno')"
           />
         </fieldset>
-        <ui-campo
+        <app-campo-fecha
           etiqueta="Vigente desde (AAAA-MM-DD, vacío: desde ahora)"
           [valor]="vigenteDesde()"
           (valorChange)="editar(vigenteDesde, $event)"

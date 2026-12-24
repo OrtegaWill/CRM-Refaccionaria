@@ -38,7 +38,7 @@ import { PanelDeTarea } from './panel-tarea';
 import { SelectorResponsable } from './selector-responsable';
 import { PERMISOS_CRM, puedeLeerCrm } from './permisos';
 
-type Estado = 'abierta' | 'cerrada';
+type Estado = 'abierta' | 'cerrada' | 'todos';
 type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
 
 /**
@@ -48,10 +48,13 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
  * - Un error nunca se pinta como lista vacía ni como cero.
  * - Las respuestas que llegan fuera de orden no pisan a la última consulta.
  */
+import { IndicadoresSeguimiento } from './indicadores-seguimiento';
+
 @Component({
   selector: 'app-crm-tareas',
   imports: [
     AjusteFilas,
+    IndicadoresSeguimiento,
     InterruptorFilas,
     Aviso,
     Boton,
@@ -82,6 +85,9 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
+        @if (!equipo) {
+          <app-indicadores-seguimiento />
+        }
         <div class="herramientas">
           <ui-segmentado
             etiqueta="Estado de las tareas"
@@ -102,6 +108,8 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
             @if (puedeEscribir()) {
               <app-selector-responsable
                 etiqueta="Responsable"
+                combo
+                todos="Todas las personas"
                 marcador="Todas las personas"
                 [valor]="responsableId()"
                 [deshabilitado]="sinResponsable()"
@@ -131,9 +139,11 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Tareas"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -219,6 +229,7 @@ export class Tareas {
   protected readonly opcionesDeEstado = [
     { valor: 'abierta' as Estado, etiqueta: 'Abiertas' },
     { valor: 'cerrada' as Estado, etiqueta: 'Cerradas' },
+    { valor: 'todos' as Estado, etiqueta: 'Todas' },
   ];
   /** Los números salen del servidor (`/pendientes`); si no llegaron, no se pone ninguno: nunca un cero por un error. */
   protected readonly opcionesDeSituacion = computed(() => {
@@ -239,7 +250,11 @@ export class Tareas {
       this.sinResponsable(),
   );
   protected readonly textoVacio = computed(() =>
-    this.estado() === 'cerrada' ? 'No hay tareas cerradas.' : 'No tiene tareas pendientes.',
+    this.estado() === 'cerrada'
+      ? 'No hay tareas cerradas.'
+      : this.estado() === 'todos'
+        ? 'No hay tareas.'
+        : 'No tiene tareas pendientes.',
   );
 
   private readonly celdaSituacion = viewChild<TemplateRef<{ $implicit: Tarea }>>('celdaSituacion');
@@ -337,7 +352,7 @@ export class Tareas {
   protected cambiarEstado(v: Estado | null): void {
     if (!v || v === this.estado()) return;
     this.estado.set(v);
-    if (v === 'cerrada') this.sinResponsable.set(false);
+    if (v !== 'abierta') this.sinResponsable.set(false);
     this.recargar();
   }
 

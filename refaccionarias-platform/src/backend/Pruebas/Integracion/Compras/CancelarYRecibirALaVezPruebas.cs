@@ -212,7 +212,9 @@ public sealed class CancelarYRecibirALaVezPruebas(MySqlDesechable mysql) : Prueb
             var r = new[] { uno, otro };
             Assert.Equal(1, r.Count(q => q.Estado == HttpStatusCode.OK));
             var perdedora = r.Single(q => q.Estado != HttpStatusCode.OK);
-            Assert.Equal((HttpStatusCode.Conflict, "core.version_obsoleta"), (perdedora.Estado, perdedora.Codigo));
+            // La perdedora es 409 por versión vieja o víctima reintentable de un bloqueo mutuo; en ambas ramas el estado final es el mismo (una cancelación, una bitácora).
+            Assert.Equal(HttpStatusCode.Conflict, perdedora.Estado);
+            Assert.Contains(perdedora.Codigo, new[] { "core.version_obsoleta", Reintentable });
             Assert.Equal("cancelada", await EstadoAsync(m, compra));
             Assert.Equal(v + 1, await e.ContarAsync("core_bitacora", "entidad = 'com_compra' AND accion = 'cancelar'"));
             Assert.Equal(v + 1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'com.compra.cancelada'"));

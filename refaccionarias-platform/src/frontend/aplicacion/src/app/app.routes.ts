@@ -38,8 +38,8 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Inicio',
-    loadComponent: () =>
-      import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
+    // Diseño 2026-12: el inicio del prototipo (indicadores, lo que pide atención y accesos rápidos).
+    loadComponent: () => import('./inicio/tablero-de-inicio').then((m) => m.TableroDeInicio),
     data: { titulo: 'Inicio' },
   },
   {

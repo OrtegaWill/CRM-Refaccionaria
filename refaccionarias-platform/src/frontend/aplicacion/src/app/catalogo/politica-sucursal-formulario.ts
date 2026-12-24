@@ -54,9 +54,11 @@ export function conMensajeDeAlcance(e: ErrorDeApi): ErrorDeApi {
  * más `version`. Un 409 de versión relee la política y la muestra; no reenvía. En una sucursal con enlace el servidor
  * responde 409 `syn.dato.lo_administra_el_central` (D4) y solo se muestra el mensaje.
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-politica-sucursal-formulario',
-  imports: [Aviso, Boton, Campo, Selector],
+  imports: [CampoFecha, Aviso, Boton, Campo, Selector],
   template: `
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (sinConfirmar()) {
@@ -100,7 +102,7 @@ export function conMensajeDeAlcance(e: ErrorDeApi): ErrorDeApi {
         [error]="errorMaximo()"
         [deshabilitado]="congelado()"
       />
-      <ui-campo
+      <app-campo-fecha
         etiqueta="Vigente desde (AAAA-MM-DD, vacío: desde ahora)"
         [(valor)]="vigenteDesde"
         [error]="errorFecha()"
@@ -234,9 +236,21 @@ export class PoliticaSucursalFormulario {
     };
   }
 
+  /** Guardia de envío en curso: cubre también la consulta previa, antes de que `operacion` esté en vuelo. */
+  private enCurso = false;
+
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.operacion.enVuelo()) return;
+    if (this.enCurso || this.operacion.enVuelo()) return;
+    this.enCurso = true;
+    try {
+      await this.ejecutar();
+    } finally {
+      this.enCurso = false;
+    }
+  }
+
+  private async ejecutar(): Promise<void> {
     let escritura;
     if (this.envio.porConfirmar()) {
       escritura = () => this.envio.reintentar();
