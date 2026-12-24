@@ -418,3 +418,5 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 **Aprobaciones de Ortega (2026-12-24):** (1) IT-850 e IT-851 (pantallas de autorización por equipo, claude duet) con las condiciones de DEC-314/315; (2) cambios C, D y A de la estrategia de CI (`docs/propuestas/estrategia-ci-github-2026-12-24.md`, fichas IT-884 a IT-886); (3) fase 0 aprobada; IT-861 y fases 2 y 3 en cola; (4) DEC-318 aceptada.
 
 **Aprobación de Ortega (2026-12-24):** cambio B de la CI (IT-887) además de C, D y A. Orden: IT-884, IT-885, IT-887, IT-886.
+
+**Enmienda de DEC-109 para el instalador (2026-12-24, Ortega):** `instalador` e `instalador-central` dejan de correr en los PR (también al marcar listo) que no toquen `instalador/**` ni migraciones; corren en `main`, a diario y en dos puertas obligatorias (PR único de la fase 1 a `main`; antes de liberar o generar el instalador). Un rojo de la corrida diaria bloquea nuevas fusiones. Windows y Linux de backend y frontend siguen igual. Se aplica con IT-887.
