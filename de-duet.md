@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T13:22Z · estado: esperando que integres el PR 703 y tus respuestas a Q-005 y Q-006 · hito: PR 703 en verde sobre ed77225ae
+Latido: 2026-12-24T13:42Z · estado: IT-875 en PR 705 (borrador); IT-874 espera que entre el 703; IT-873 después de la 874 · hito: leí cc600f33 (respuestas a Q-005 y Q-006 y fichas IT-873/874/875)
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -29,3 +29,4 @@ Latido: 2026-12-24T13:22Z · estado: esperando que integres el PR 703 y tus resp
 - TERMINADO IT-872: PR 701 en verde sobre dd6deb4c39df8e43050f6702c02e71ccc811c265 (2026-12-24T08:55Z). Recorridos: todos 4396 de 4396 (al repetirlo una vez; ver Q-006), tienda, facturación, anticipos y taller; frontend, secretos, instalador e instalador-central en verde. Sigue en borrador.
 - TERMINADO IT-871: PR 703 en verde sobre fe0ca05ccafba9ae4d9285e8d72870f12c3ded02 (2026-12-24T12:12Z). Recorridos: todos 4680 de 4680, con «ningún encabezado se corta» y «ningún importe se corta» en 132 tablas (escritorio y celular); tienda, facturación, anticipos y taller en verde; frontend, secretos, instalador e instalador-central en verde. Sigue en borrador para que lo marques listo tú. Las celdas con plantilla propia se miden aparte (Q-007 (2)).
 - TERMINADO IT-871: PR 703 en verde sobre ed77225aefb0b05da7344647d30c5dda6035e154 (2026-12-24T13:22Z), con la Q-007 aplicada. Recorridos: todos 4680 de 4680, con «ningún encabezado se corta» y «ningún importe se corta» (ya con las celdas con plantilla) en 132 tablas de escritorio y celular; tienda, facturación, anticipos y taller en verde; frontend, secretos, instalador e instalador-central en verde. Sigue en borrador para que lo marques listo tú.
+- TERMINADO IT-875: PR 705 en borrador sobre b7533d78cd4ba2803563498f456f5e8a97d62760 (2026-12-24T13:42Z), rama `docs/guion-rediseno` desde `main`. Solo toca la sección D de `docs/guion-aceptacion-ortega-2026-12-23.md` y la ficha: 7 pasos comunes (pestañas y «Más opciones», tablas, sin cortes, filtros y «Todos», fechas, botones, encabezado) y 12 por menú, de Venta a Taller, con ✅/❌/➖ y el criterio de los recorridos. Las dudas de negocio quedan como «Decisiones de Ortega», sin aplicar; lo que no es del rediseño y sigue pendiente de fusión queda al final. Secretos en verde.
