@@ -79,7 +79,7 @@ public static class TablasDeInventariosConFilas
         Clase.Traspaso or Clase.EnvioEnRed or Clase.CierreEnRed => [TablasReplicadas.Traspaso.Nombre, TablasReplicadas.TraspasoLinea.Nombre],
         Clase.Ajuste => [TablasReplicadas.Ajuste.Nombre, TablasReplicadas.AjusteLinea.Nombre],
         Clase.Conteo => [TablasReplicadas.Conteo.Nombre, TablasReplicadas.ConteoLinea.Nombre],
-        Clase.RecepcionEnRed => [TablasReplicadas.Entrante.Nombre, TablasReplicadas.EntranteLinea.Nombre, TablasReplicadas.Recepcion.Nombre, TablasReplicadas.RecepcionLinea.Nombre],
+        Clase.RecepcionEnRed => [TablasReplicadas.Recepcion.Nombre, TablasReplicadas.RecepcionLinea.Nombre],
         Clase.SolicitudEnviada => [TablasReplicadas.SolicitudRed.Nombre, TablasReplicadas.SolicitudRedLinea.Nombre],
         Clase.SolicitudRecibida => [TablasReplicadas.SolicitudRecibida.Nombre, TablasReplicadas.SolicitudRecibidaLinea.Nombre],
         _ => [],
@@ -176,13 +176,7 @@ public static class TablasDeInventariosConFilas
 
                 break;
             case Clase.RecepcionEnRed:
-                // Lo que publica el destino son SUS filas (la copia entrante y su recepción), nunca el traspaso del origen.
-                if (Uno(c, "traspasoId") is { } entrante)
-                {
-                    await UnaAsync(TablasReplicadas.Entrante, "id", [entrante]);
-                    await UnaAsync(TablasReplicadas.EntranteLinea, "traspaso_entrante_id", [entrante]);
-                }
-
+                // Lo que publica el destino es su recepción, nunca el traspaso del origen. La copia entrante (con el costo de envío) no viaja aquí: el evento de recepción no lleva costos (AC-INV-12-29).
                 if (Uno(c, "recepcionId") is { } recepcion)
                 {
                     await UnaAsync(TablasReplicadas.Recepcion, "id", [recepcion]);
