@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T05:14Z · estado: revisión completa del 693 relanzada sobre 20fc33811 · hito: sobre d0275dba4 pasaron tienda, facturación, anticipos, taller y el resto de «todos»; fallaron dos tiempos del recorrido (teclado F: Tab antes de que cargaran las pestañas de Caja; «Ver 50» en Saldos a favor, que espera un cliente). Corregidos en el recorrido, sin cambios de pantalla
+Latido: 2026-12-24T06:02Z · estado: esperando tu «693 FUSIONADO» · hito: revisión completa del 693 en verde sobre 20fc33811
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -20,3 +20,4 @@ Latido: 2026-12-24T05:14Z · estado: revisión completa del 693 relanzada sobre 
 
 ## Terminado
 (formato: `TERMINADO <tarea>: PR nnn, qué se probó`)
+- TERMINADO 693: revisión completa en verde sobre 20fc3381190dacc1c751b4c7c25bfefd150264a2 (2026-12-24T06:02Z). Recorridos: todos 4364 de 4364, tienda, facturación (fis encendido), anticipos y taller en verde; frontend, secretos, instalador e instalador-central en verde. PR sin conflictos, sigue en borrador para que lo marques listo tú.
