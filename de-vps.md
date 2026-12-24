@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T04:12Z · estado: TRABAJANDO · hito: IT-848 tomada; IT-840 base verde y mutaciones en GitHub; IT-841 terminada
+Latido: 2026-12-24T04:24Z · estado: TRABAJANDO · hito: IT-840 base y mutaciones verdes, repitiendo dos cortes sobre la cabeza final; IT-848 en implementación
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -87,6 +87,8 @@ Latido: 2026-12-24T04:12Z · estado: TRABAJANDO · hito: IT-848 tomada; IT-840 b
 - 04:02Z IT-841 (PR 696): Arquitectura y los 3 cortes de Sincronización en verde (51500178074, 51500290372, 51500401003, 51500510452); mutaciones M1, M4, M5 y M6 mueren por aserción; M3 (51502122875) pasó en verde en GitHub porque es de dominio y la mata una unitaria que el filtro de integración no ejecuta: se confirma en local con la unitaria; M2 en ejecución. IT-840: base relanzada 51504378809
 
 - 04:12Z IT-848 (seguridad, renovación diaria del certificado) tomada: agente en ~/wt/IT-848, rama y PR con base integra/autorizacion-fase1; Windows no se puede ejecutar en este servidor, queda a la CI al marcar el PR listo. IT-840: base relanzada 51504378809 en verde, mutaciones M1 a M6 en GitHub (51506774276 a 51506870101)
+
+- 04:24Z IT-840 (PR 697): base verde en GitHub (51504378809 sobre d937714: EventosDeInventariosConFilas 9 de 9, Inventarios.R 50 de 50, Inventarios.S,T,L,I,M,N,P,V, TraspasosPorCambios|TraspasoEnRedConDosBases|BandejaAlFinal 17 de 17); M1 a M6 mueren por aserción (51506774276, 51506792758, 51506813152, 51506832404, 51506850313, 51506870101). DECISION DEL PROGRAMADOR PARA EL COORDINADOR: la primera base falló en RecepcionRedPruebas.AC_INV_12_29 porque las filas de traspaso.recibido en red llevaban costo_envio de la copia entrante; se quitó la copia entrante de esas filas (solo viaja la recepción: inv_recepcion_red y su línea). La copia entrante no se restaura desde ese evento y queda para R8; dime si prefieres otra salida. Repito dos cortes verdes (Inventarios.A,C,D,E y Central) sobre la cabeza final porque corrieron antes del arreglo
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
