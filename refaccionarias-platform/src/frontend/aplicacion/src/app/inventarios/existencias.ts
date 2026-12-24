@@ -168,6 +168,8 @@ export class Existencias {
       encabezado: 'Existencia',
       tipo: 'cifra',
       peso: 2,
+      // D11 (IT-871): con una existencia negativa la celda lleva la cifra y la insignia «Negativa»; no se corta.
+      minimo: 3,
       plantilla: this.celdaExistencia(),
     },
     {
