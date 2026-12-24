@@ -536,7 +536,8 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
         Assert.Equal(["inv_solicitud_red", "inv_solicitud_red_linea"], Tablas(sobres.Single(s => s.Tipo == "inv.solicitud_red.registrada")));
         var recibido = sobres.Single(s => s.Tipo == "inv.traspaso.recibido");
         Assert.Equal(S2, recibido.SucursalId);
-        Assert.Equal(["inv_recepcion_red", "inv_recepcion_red_linea", "inv_traspaso_entrante", "inv_traspaso_entrante_linea"], Tablas(recibido));
+        Assert.Equal(["inv_recepcion_red", "inv_recepcion_red_linea"], Tablas(recibido));
+        Assert.DoesNotContain("costo", recibido.Datos, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact(Timeout = 270_000)]
