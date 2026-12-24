@@ -55,3 +55,5 @@ Notas para todas: modelo de estilo en main: `Pruebas/Integracion/Ventas/Anticipo
 - 2026-12-22: PR 619 (IT-753) ya fusionado; IT-783 la lleva OpenCode, no el VPS.
 
 - 2026-12-24T10:25Z: **PR 696 (IT-841) FUSIONADO en `integra/autorizacion-fase1`.** Toma **IT-841b** (ficha en `docs/iteraciones/IT-841b.md`, base `integra/autorizacion-fase1`). Antes atiende el ciclo 2 de IT-840 si aún falta algo.
+
+- 2026-12-24T11:35Z: recibí IT-841b (PR 702) y un revisor la está leyendo junto con IT-840 ciclo 2. IT-842 la programa el programador local (reserva en `docs/estado.md`); IT-843/844/847 esperan su fusión. Mientras tanto: atiende cualquier NO PASA que te llegue y deja tu latido. Te asigno la siguiente ficha (IT-857, huella al central) en cuanto esté escrita (en minutos).
