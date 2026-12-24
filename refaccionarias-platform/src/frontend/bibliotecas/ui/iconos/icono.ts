@@ -31,7 +31,6 @@ function datosDe(icono: IconoUi): LucideIconData {
  */
 @Component({
   // Mejora un `<svg>` nativo, como `button[uiBoton]`: un elemento envolvente cambiaría el acomodo del icono.
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'svg[uiIcono]',
   template: '',
   changeDetection: ChangeDetectionStrategy.OnPush,
