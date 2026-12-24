@@ -1,0 +1,53 @@
+/* Indicador (diseño 2026-12, prototipo aprobado; IT-837). Solo tokens. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.titulo,
+.nota {
+  color: var(--text-3);
+}
+
+.cifra {
+  min-width: 0;
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+:host(.acento) .cifra {
+  color: var(--primary-text);
+}
+
+/* Como enlace (Inicio): un poco más alto, lleva a su pantalla y se marca al pasar y con el foco. */
+:host(a) {
+  padding: var(--space-3) var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+}
+
+:host(a) .cifra {
+  overflow-wrap: anywhere;
+}
+
+:host(a:hover) {
+  border-color: var(--acento);
+}
+
+:host(a:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  /* En celular un importe grande no se parte a la mitad de la cifra (salvo en Inicio, que no lo hacía). */
+  :host(:not(a)) .cifra {
+    font: var(--text-heading);
+  }
+}
