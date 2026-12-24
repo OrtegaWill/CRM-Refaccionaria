@@ -324,9 +324,18 @@ async function main() {
         await correrNavegador({
           carpetaPw: pw,
           capturas: CAPTURAS,
-          // El del rediseño recorre once secciones en escritorio y celular: no cabe en 8 minutos.
+          // El del rediseño recorre once secciones en escritorio y celular, y el de menús abre «Más opciones» en cada sección
+          // de los nueve roles: ninguno cabe ya en 8 minutos.
           minutos:
-            nombre === 'reportes' ? 25 : nombre === TAL ? 40 : nombre === 'rediseno' ? 45 : 8,
+            nombre === 'reportes'
+              ? 25
+              : nombre === TAL
+                ? 40
+                : nombre === 'rediseno'
+                  ? 45
+                  : nombre === 'menus'
+                    ? 20
+                    : 8,
         });
       } catch (e) {
         falloDelNavegador = e;
