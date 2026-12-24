@@ -198,6 +198,12 @@ public sealed class EmitirDesafio(
             return Resultado.Correcto(new ResultadoDeDesafio(null, null));
         }
 
+        // Una PC con huella no prueba posesión con la clave del navegador (segunda revisión Opus de IT-841): no se le emite desafío.
+        if (pc.UsaHuella)
+        {
+            return Resultado.Correcto(new ResultadoDeDesafio(null, MotivosDeDispositivo.NoReconocida));
+        }
+
         if (pc.Estado != EstadoDePc.Activa)
         {
             var motivo = MotivoDe(pc.Estado);
@@ -247,6 +253,13 @@ public sealed class VerificadorDePosesion(IRepositorioDispositivos dispositivos,
             return ResultadoDePosesion.Rechazado(null, MotivosDeRechazoDePosesion.Desconocido);
         }
 
+        // Una PC con huella solo entra por su certificado (ADR-018, decisión 5; CA-314-05): la clave pública que conserva (P3) se ignora,
+        // aunque la firma sea válida. Así una PC revocada que se autoriza de nuevo no revive la llave del navegador.
+        if (pc.UsaHuella)
+        {
+            return ResultadoDePosesion.Rechazado(MotivosDeDispositivo.NoReconocida, MotivosDeRechazoDePosesion.PosesionNoValida);
+        }
+
         if (pc.Estado != EstadoDePc.Activa)
         {
             // La PC existe y no está activa: el rechazo queda atribuido a ella y a su sucursal en el historial (IT-690, D1).
@@ -276,6 +289,12 @@ public sealed class IdentificarDispositivo(IRepositorioDispositivos dispositivos
         if (!Guid.TryParse(valor, out var id) || await dispositivos.BuscarPorIdAsync(id, cancelacion) is not { } pc)
         {
             return null;
+        }
+
+        // Una PC con huella no se identifica por su id (ADR-018, decisión 5; CA-314-05): no autorizada, y el canal responde no-reconocida.
+        if (pc.UsaHuella)
+        {
+            return new DispositivoVerificado(pc.Id, pc.SucursalId, EstadoDeDispositivo.Pendiente);
         }
 
         var estado = pc.Estado switch

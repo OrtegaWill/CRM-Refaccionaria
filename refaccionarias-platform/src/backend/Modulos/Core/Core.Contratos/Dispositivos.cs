@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+
 namespace Plataforma.Core.Contratos;
 
 /// <summary>Estado de una terminal ante el servidor de la sucursal (PS-03, DEC-094).</summary>
@@ -134,4 +137,73 @@ public interface IDispositivoDeLaSucursal
 {
     /// <returns>Verdadero solo si la PC existe, está activa y pertenece a la empresa y a la sucursal dadas.</returns>
     Task<bool> EsActivoDeLaSucursalAsync(Guid empresaId, Guid sucursalId, Guid dispositivoId, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// La huella del certificado que la PC presentó en la conexión TLS: el SHA-256 de su <c>RawData</c>, 32 bytes (ADR-018, decisión 4). Su única
+/// fábrica es <see cref="DeCertificado"/>: no hay constructor público ni manera de crearla desde un texto o un arreglo de bytes, así que la
+/// huella solo puede salir de la conexión y nunca de un encabezado o del cuerpo. No es un secreto.
+/// </summary>
+public sealed class HuellaDeConexion : IEquatable<HuellaDeConexion>
+{
+    public const int Longitud = 32;
+
+    private readonly byte[] _bytes;
+
+    private HuellaDeConexion(byte[] bytes)
+    {
+        _bytes = bytes;
+    }
+
+    /// <summary>Una copia de los 32 bytes.</summary>
+    public byte[] Bytes => [.. _bytes];
+
+    /// <returns>Nulo si la conexión no trajo certificado; si lo trajo, el SHA-256 de su <c>RawData</c>.</returns>
+    public static HuellaDeConexion? DeCertificado(X509Certificate2? certificado) =>
+        certificado is null ? null : new HuellaDeConexion(SHA256.HashData(certificado.RawData));
+
+    public bool Equals(HuellaDeConexion? otra) => otra is not null && _bytes.AsSpan().SequenceEqual(otra._bytes);
+
+    public override bool Equals(object? obj) => Equals(obj as HuellaDeConexion);
+
+    public override int GetHashCode()
+    {
+        var codigo = new HashCode();
+        codigo.AddBytes(_bytes);
+        return codigo.ToHashCode();
+    }
+
+    /// <summary>Solo los primeros 8 caracteres hexadecimales: basta para reconocerla en un registro.</summary>
+    public override string ToString() => Convert.ToHexStringLower(_bytes.AsSpan(0, 4));
+}
+
+/// <summary>
+/// Lo que se sabe del equipo de una conexión con certificado: <see cref="Dispositivo"/> si está activo; si no, <see cref="Motivo"/>
+/// (<c>no-reconocida</c>, <c>suspendida</c> o <c>revocada</c>, SPEC-SYN-001 §5).
+/// </summary>
+public sealed record ResultadoDeEquipo(DispositivoVerificado? Dispositivo, string? Motivo)
+{
+    public static ResultadoDeEquipo Activo(DispositivoVerificado dispositivo) => new(dispositivo, null);
+
+    public static ResultadoDeEquipo Rechazado(string motivo) => new(null, motivo);
+}
+
+/// <summary>
+/// Puerto que identifica el equipo de una petición por la huella del certificado de su conexión TLS (ADR-018, decisiones 3 a 5). CORE lo
+/// define y SYN lo implementa. No recibe ningún texto del cliente: solo la huella que calculó el anfitrión. El estado se consulta en cada
+/// llamada, sin caché.
+/// </summary>
+public interface IVerificadorDeEquipoPorCertificado
+{
+    Task<ResultadoDeEquipo> VerificarAsync(HuellaDeConexion huella, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// Puerto que cierra las sesiones abiertas de una PC (ADR-018; plan de iteraciones §1.5). Corre dentro de la transacción de quien llama.
+/// Lo implementa IT-846.
+/// </summary>
+public interface ICierreDeSesionesDePc
+{
+    /// <returns>Cuántas sesiones se cerraron.</returns>
+    Task<int> CerrarAsync(Guid dispositivoId, DateTimeOffset ahora, CancellationToken cancelacion);
 }
