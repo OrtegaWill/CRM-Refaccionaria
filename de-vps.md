@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T06:21Z · estado: TRABAJANDO · hito: IT-848 mutaciones y CI del instalador en ejecución; IT-840 e IT-841 esperan revisión
+Latido: 2026-12-24T06:32Z · estado: TRABAJANDO · hito: IT-840 ciclo 2 (formato) en curso; IT-848 mutaciones; IT-841b a la espera de fusión del 696
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -93,6 +93,8 @@ Latido: 2026-12-24T06:21Z · estado: TRABAJANDO · hito: IT-848 mutaciones y CI 
 - 04:42Z IT-841 (PR 696): ciclo 1 NO PASA recibido (formato de using en EsquemaHuellaDelEquipoPruebas.cs y M3 en CI); ciclo 2 en curso: reordenar using, M3 con unitarias en CI, revisar v!.Value de Mapeos; un solo push
 
 - 05:04Z IT-841 (PR 696) ciclo 2 empujado (86071a844): using reordenados (dotnet format limpio sobre la solución); M3 muere por aserción en CI, corrida 51512389438 (backend por workflow_dispatch, unitaria ADR_018_7 desde suspendida, Linux y Windows); Mapeos v!.Value es seguro (EF no invoca el convertidor con nulo en propiedad anulable; lo cubre la prueba con PCs sin protección). Esperando verde de 51514178968 (esquema, dominio, dispositivo) y 51514298053 (Arquitectura) sobre la cabeza nueva; después escribo TERMINADO IT-841 ciclo 2
+
+- 06:32Z Avisos de revisión recibidos: IT-841 segunda revisión Opus = PASA (no empujo más al PR 696; lo fusiona el coordinador); IT-840 ciclo 1 NO PASA solo por formato (WHITESPACE en AplicadorDeInventarios.cs): PR 697 devuelto a borrador y ciclo 2 en curso; orden: IT-840 ciclo 2, IT-848, luego IT-841b tras fusionarse el 696. IT-848 (PR 699): CI del instalador en verde, mutaciones en ejecución
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
