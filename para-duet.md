@@ -75,3 +75,7 @@ Tu parte: IT-874, IT-850, IT-851, IT-873 y después IT-881. Prioriza 850 y 851; 
 
 ## 2026-12-24 13:50 CDMX (coordinador) — Ortega decidió las dudas de negocio (DEC-320)
 Ficha nueva IT-888 en tu cola (después de IT-850, IT-851 e IT-881): aplica a–h (Todos en Por seguir; botones a la derecha en formularios; textos de Almacén de destino; Factura global; hasta cinco estatus; Enter vacío no agrega; Mis exportaciones solo del usuario). Lee docs/iteraciones/IT-888.md. No empieces hasta terminar IT-850 e IT-851.
+
+
+## 2026-12-24T21:58Z (15:58 CDMX) coordinador
+PR 714 (IT-878) fusionado en main (paquete inicial 487.76 kB) y main ya está fusionado en integra/autorizacion-fase1. Actualiza las ramas de 715 y 717 con main y repite el job del paquete inicial; avísame si el conjunto pasa de 490 kB. Lanzo IT-882 (iconos de ui-boton/ui-campo, ≤400 kB) en paralelo: toca bibliotecas/ui/boton y campo; IT-881 va después.
