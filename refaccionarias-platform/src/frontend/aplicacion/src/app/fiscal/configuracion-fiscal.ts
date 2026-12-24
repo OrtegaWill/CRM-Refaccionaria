@@ -69,10 +69,10 @@ const DE_CLAVES: Pestana[] = [
       @if (enlaces().global || enlaces().cola) {
         <nav class="herramientas" aria-label="Operación fiscal">
           @if (enlaces().global) {
-            <a routerLink="/administracion/factura-global">Factura global</a>
+            <a class="enlace-accion" routerLink="/administracion/factura-global">Factura global</a>
           }
           @if (enlaces().cola) {
-            <a routerLink="/administracion/cola-fiscal">Cola y pendientes</a>
+            <a class="enlace-accion" routerLink="/administracion/cola-fiscal">Cola y pendientes</a>
           }
         </nav>
       }

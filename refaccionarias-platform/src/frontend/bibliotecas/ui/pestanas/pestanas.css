@@ -1,15 +1,20 @@
 :host {
   display: block;
+  /* En celular no ensancha la página: la lista de pestañas se desplaza sola (D14 de la prueba a fondo). */
+  min-width: 0;
 }
 
 .lista {
   display: flex;
   gap: var(--space-4);
+  overflow-x: auto;
   border-bottom: 1px solid var(--border);
 }
 
 .pestana {
   position: relative;
+  flex: none;
+  white-space: nowrap;
   height: var(--control-md);
   margin-bottom: -1px;
   padding: 0 var(--space-1);

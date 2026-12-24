@@ -87,6 +87,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver traspaso ' + t.folio"
         (click)="ver(t)"
       >
@@ -152,6 +153,7 @@ export class Traspasos {
       estado: (this.estado() as EstadoDeTraspaso) || null,
       almacenOrigenId: this.origen() || null,
       almacenDestinoId: this.destino() || null,
+      destino: 'almacen',
     });
 
   protected async solicitar(): Promise<void> {

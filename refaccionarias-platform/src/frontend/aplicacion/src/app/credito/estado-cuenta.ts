@@ -7,7 +7,7 @@ import type {
   EstadoDeCuenta as DatosDeEstadoDeCuenta,
   MovimientoDeCuenta,
 } from '@nucleo/finanzas';
-import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
+import { Aviso, Boton, EstadoVacio } from '@ui';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { esFecha } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
@@ -78,9 +78,11 @@ export function htmlDeEstadoDeCuenta(
  * dijo el servidor, documentos abiertos, saldo a favor y crédito disponible. **La pantalla no suma ni resta nada**: todo lo
  * trae derivado el servidor. Es imprimible. Sin antigüedad de saldos en E1.
  */
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-estado-cuenta',
-  imports: [Aviso, Boton, Campo, EstadoVacio, SelectorTercero],
+  imports: [CampoFecha, Aviso, Boton, EstadoVacio, SelectorTercero],
   template: `
     <section class="pagina" aria-labelledby="titulo-estado-cuenta">
       <header class="encabezado">
@@ -96,19 +98,22 @@ export function htmlDeEstadoDeCuenta(
       } @else {
         <div class="herramientas">
           <app-selector-tercero
+            combo
             etiqueta="Cliente"
             rol="cliente"
             [valor]="clienteId()"
             (valorChange)="cambiarCliente($event)"
           />
-          <ui-campo
+          <app-campo-fecha
             etiqueta="Desde (AAAA-MM-DD, opcional)"
             [valor]="desde()"
+            [error]="periodo().desde"
             (valorChange)="cambiarDesde($event)"
           />
-          <ui-campo
+          <app-campo-fecha
             etiqueta="Hasta (AAAA-MM-DD, opcional)"
             [valor]="hasta()"
+            [error]="periodo().hasta"
             (valorChange)="cambiarHasta($event)"
           />
           <button
@@ -255,6 +260,8 @@ export class EstadoDeCuenta {
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly errorFechas = signal<string | null>(null);
+  /** Diseño 2026-12: cada fecha dice junto a ella si está mal escrita o fuera de orden, mientras se escribe. */
+  protected readonly periodo = computed(() => validarPeriodo(this.desde(), this.hasta()));
   protected readonly falloImpresion = signal(false);
   protected readonly sinCredito = MENSAJE_SIN_CREDITO;
   protected importe = importeFin;

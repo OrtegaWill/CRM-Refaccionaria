@@ -174,6 +174,7 @@ public sealed class AplicacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var lista = await e.ObtenerAsync($"/api/v1/aut/aplicaciones?configuracionId={b.ConMotor}", admin);
         var deLaVersion = await e.ObtenerAsync($"/api/v1/aut/aplicaciones?configuracionId={b.ConMotor}&versionId={pendiente}", admin);
         var soloRetiradas = await e.ObtenerAsync($"/api/v1/aut/aplicaciones?configuracionId={b.ConMotor}&estado=retirada", admin);
+        var todas = await e.ObtenerAsync($"/api/v1/aut/aplicaciones?configuracionId={b.ConMotor}&estado=todos", admin);
         var sinCriterio = await e.ObtenerAsync("/api/v1/aut/aplicaciones", admin);
 
         lista.Es(HttpStatusCode.OK);
@@ -181,6 +182,10 @@ public sealed class AplicacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal([manual.ToString(), deLaActiva.ToString()], lista.Cuerpo.GetProperty("datos").EnumerateArray().Select(a => a.GetProperty("id").GetString()).OrderBy(x => x == manual.ToString() ? 0 : 1));
         Assert.Equal([deLaPendiente.ToString()], deLaVersion.Cuerpo.GetProperty("datos").EnumerateArray().Select(a => a.GetProperty("id").GetString()));
         Assert.Equal([retirada.ToString()], soloRetiradas.Cuerpo.GetProperty("datos").EnumerateArray().Select(a => a.GetProperty("id").GetString()));
+        // Diseño 2026-12: «todos» son las efectivas más las retiradas; lo de otra versión sigue fuera.
+        Assert.Equal(
+            new[] { manual.ToString(), deLaActiva.ToString(), retirada.ToString() }.Order(),
+            todas.Cuerpo.GetProperty("datos").EnumerateArray().Select(a => a.GetProperty("id").GetString()!).Order());
         sinCriterio.Es(HttpStatusCode.UnprocessableEntity, "core.datos_invalidos");
         Assert.DoesNotContain(superada.ToString(), lista.Texto, StringComparison.Ordinal);
     }

@@ -31,7 +31,8 @@ public sealed record PeticionDeRecepcion(IReadOnlyList<LineaARecibir>? Lineas, i
 
 public sealed record PeticionDeAccionDeTraspaso(string? Motivo, int? Version);
 
-public sealed record FiltroDeTraspasos(string? Estado, Guid? AlmacenOrigenId, Guid? AlmacenDestinoId, DateTimeOffset? Desde, DateTimeOffset? Hasta);
+/// <summary>`Destino`: «almacen» solo los traspasos entre almacenes de la sucursal; «sucursal» solo los que van a otra sucursal (IT-456); nulo, todos.</summary>
+public sealed record FiltroDeTraspasos(string? Estado, Guid? AlmacenOrigenId, Guid? AlmacenDestinoId, DateTimeOffset? Desde, DateTimeOffset? Hasta, string? Destino = null);
 
 /// <summary>
 /// Traspasos entre almacenes de la sucursal (SPEC-INV-002 §5.1, BR-INV-007). Autorizar no reserva (DEC-122 punto 7): la disponibilidad se valida al enviar, que genera la salida del origen y
@@ -107,12 +108,19 @@ public sealed class AdministrarTraspasos(
             return Resultado.Fallo<PaginaDeDatos<TraspasoDto>>(ErroresInventarios.DatoInvalido("estado", "Estado no válido."));
         }
 
+        if (filtro.Destino is not (null or "almacen" or "sucursal"))
+        {
+            return Resultado.Fallo<PaginaDeDatos<TraspasoDto>>(ErroresInventarios.DatoInvalido("destino", "Destino no válido: almacen o sucursal."));
+        }
+
+        // El destino se distingue en la consulta para que el total cuente lo mismo que se lista.
         const string Filtro =
             " WHERE t.empresa_id = @e AND t.sucursal_id = @s AND (@est IS NULL OR t.estado = @est) AND (@o IS NULL OR t.almacen_origen_id = @o) AND (@d IS NULL OR t.almacen_destino_id = @d) "
-            + "AND (@desde IS NULL OR t.solicitado_en >= @desde) AND (@hasta IS NULL OR t.solicitado_en <= @hasta)";
+            + "AND (@desde IS NULL OR t.solicitado_en >= @desde) AND (@hasta IS NULL OR t.solicitado_en <= @hasta) "
+            + "AND (@tipo IS NULL OR (@tipo = 'sucursal' AND t.sucursal_destino_id IS NOT NULL) OR (@tipo = 'almacen' AND t.sucursal_destino_id IS NULL))";
         (string, object?)[] p =
         [
-            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@est", estado), ("@o", filtro.AlmacenOrigenId), ("@d", filtro.AlmacenDestinoId),
+            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@est", estado), ("@o", filtro.AlmacenOrigenId), ("@d", filtro.AlmacenDestinoId), ("@tipo", filtro.Destino),
             ("@desde", filtro.Desde is { } a ? Utiles.Truncar(a) : null), ("@hasta", filtro.Hasta is { } b ? Utiles.Truncar(b) : null),
         ];
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM inv_traspaso t" + Filtro, ct, p);

@@ -87,6 +87,7 @@ const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
         t.id !== miTurnoId()
       ) {
         <button
+          tamano="compacto"
           uiBoton
           type="button"
           variante="fantasma"
@@ -100,6 +101,7 @@ const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
       }
       @if (puedeReabrir() && t.estado === 'cerrado') {
         <button
+          tamano="compacto"
           uiBoton
           type="button"
           variante="fantasma"

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
-  API,
   asentar,
   boton,
   campoPorEtiqueta,
@@ -10,7 +9,7 @@ import {
   escribir,
   limpiar,
 } from '../../pruebas/aplicacion';
-import { elegirOpcion } from '../../pruebas/inv';
+import { elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { ImpresionServicio } from '../ventas/impresion';
 import { ESTADO_PROVEEDOR, FIN, PROVEEDOR_SFP } from './datos-de-prueba';
@@ -37,10 +36,9 @@ async function montar(concedidos: string[] = ['fin.cxp.consultar']) {
 
 async function conProveedor(concedidos?: string[]) {
   const m = await montar(concedidos);
-  escribir(m.el.querySelector('app-selector-tercero ui-busqueda input'), 'Proveedor');
-  await new Promise((r) => setTimeout(r, 400));
-  await m.esperar();
-  m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([PROVEEDOR_SFP, OTRO], 20));
+  (await terceroBuscado(m.el, 'Proveedor', m.esperar, m.ctl)).flush(
+    pagina([PROVEEDOR_SFP, OTRO], 20),
+  );
   await m.esperar();
   await elegirOpcion(m.esperar, m.el, 'Proveedor', 'Proveedor de prueba');
   return m;

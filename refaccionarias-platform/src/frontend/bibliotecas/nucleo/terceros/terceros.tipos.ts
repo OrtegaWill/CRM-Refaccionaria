@@ -264,7 +264,7 @@ export interface ConsultaDeUnidades {
   readonly identificador?: string;
   readonly clienteId?: string | null;
   readonly tipoUnidadId?: string | null;
-  readonly estado?: EstadoDeUnidad | null;
+  readonly estado?: EstadoDeUnidad | 'todos' | null;
 }
 
 export interface DatosDeUnidadNueva {
