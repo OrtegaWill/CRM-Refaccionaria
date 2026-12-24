@@ -55,6 +55,7 @@ import { ConceptoEquivalencias, DatosDeEquivalenciasDeConcepto } from './concept
 import { ConceptoFormulario, DatosDeFormularioDeConcepto } from './concepto-formulario';
 import { ConceptoImagenes, DatosDeImagenesDeConcepto } from './concepto-imagenes';
 import { ConceptoHistorial } from './concepto-historial';
+import { IndicadoresCatalogo } from './indicadores-catalogo';
 
 type FiltroTipo = 'todos' | TipoDeConcepto;
 
@@ -83,6 +84,8 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
  * solo aparece si el servidor lo entrega (`cat.costo.consultar`). Nada automotriz: CAT solo ofrece su punto de
  * extensión, la compatibilidad es de AUT (regla dura 2).
  */
+
+type FiltroDeEstado = 'activos' | 'inactivo' | 'todos';
 @Component({
   selector: 'app-conceptos',
   imports: [
@@ -92,6 +95,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
     Boton,
     Busqueda,
     EstadoVacio,
+    IndicadoresCatalogo,
     Insignia,
     PiePaginacion,
     Segmentado,
@@ -108,6 +112,8 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
           </button>
         }
       </header>
+      <!-- Diseño 2026-12: indicadores del catálogo entre el título y los filtros. -->
+      <app-indicadores-catalogo />
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar el catálogo">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
@@ -129,16 +135,12 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             [valor]="tipo()"
             (valorChange)="cambiarTipo($event)"
           />
-          <label class="casilla-fila">
-            <input
-              class="casilla"
-              type="checkbox"
-              data-inactivos
-              [checked]="verInactivos()"
-              (change)="cambiarInactivos($any($event.target).checked)"
-            />
-            Incluir inactivos
-          </label>
+          <ui-segmentado
+            etiqueta="Estado"
+            [opciones]="opcionesEstado"
+            [valor]="estado()"
+            (valorChange)="cambiarEstado($event)"
+          />
           <ui-interruptor-filas />
         </div>
         @if (error(); as e) {
@@ -147,9 +149,11 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Conceptos"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -192,6 +196,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             [attr.aria-label]="'Historial de ' + c.codigo"
             (click)="historial(c)"
           >
@@ -201,6 +206,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-imagenes
             [attr.aria-label]="'Imágenes de ' + c.codigo"
             (click)="imagenes(c)"
@@ -211,6 +217,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-equivalencias
             [attr.aria-label]="'Equivalencias de ' + c.codigo"
             (click)="equivalencias(c)"
@@ -222,6 +229,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
               uiBoton
               type="button"
               variante="fantasma"
+              tamano="compacto"
               [attr.aria-label]="'Editar ' + c.codigo"
               (click)="abrir(c)"
             >
@@ -232,6 +240,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
                 uiBoton
                 type="button"
                 variante="fantasma"
+                tamano="compacto"
                 data-reactivar
                 [attr.aria-label]="'Reactivar ' + c.codigo"
                 (click)="reactivar(c)"
@@ -243,6 +252,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
                 uiBoton
                 type="button"
                 variante="fantasma"
+                tamano="compacto"
                 data-desactivar
                 [attr.aria-label]="'Desactivar ' + c.codigo"
                 (click)="desactivar(c)"
@@ -286,9 +296,15 @@ export class Conceptos {
   /** `?q=` trae el código de un producto desde otra pantalla (la equivalencia inversa lo usa). */
   protected readonly texto = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
   protected readonly tipo = signal<FiltroTipo>('todos');
-  protected readonly verInactivos = signal(false);
+  /** «Activos» no envía estado (el servidor da los no inactivos); «Inactivos» envía `inactivo`; «Todos», `todos`. */
+  protected readonly estado = signal<FiltroDeEstado>('activos');
+  protected readonly opcionesEstado = [
+    { valor: 'activos' as FiltroDeEstado, etiqueta: 'Activos' },
+    { valor: 'inactivo' as FiltroDeEstado, etiqueta: 'Inactivos' },
+    { valor: 'todos' as FiltroDeEstado, etiqueta: 'Todos' },
+  ];
   protected readonly hayFiltro = computed(
-    () => this.tipo() !== 'todos' || this.texto().trim() !== '' || this.verInactivos(),
+    () => this.tipo() !== 'todos' || this.texto().trim() !== '' || this.estado() !== 'activos',
   );
   private clasificaciones: {
     categorias: readonly Clasificacion[];
@@ -311,7 +327,7 @@ export class Conceptos {
     );
     return [
       { clave: 'codigo', encabezado: 'Código', tipo: 'codigo', peso: 2 },
-      { clave: 'nombre', encabezado: 'Nombre', peso: 3 },
+      { clave: 'nombre', encabezado: 'Nombre', peso: 6, minimo: 4 },
       { clave: 'tipo', encabezado: 'Tipo', valor: (c) => ETIQUETA_TIPO[c.tipo] },
       ...(hayCosto
         ? [
@@ -329,8 +345,14 @@ export class Conceptos {
         encabezado: 'Coincidencia',
         valor: (c) => (c.coincidencia ? (COINCIDENCIA[c.coincidencia] ?? c.coincidencia) : ''),
       },
-      { clave: 'estado', encabezado: 'Estado', peso: 2, plantilla: this.celdaEstado() },
-      { clave: 'acciones', encabezado: 'Acciones', peso: 9, plantilla: this.celdaAcciones() },
+      { clave: 'estado', encabezado: 'Estado', peso: 1, minimo: 3, plantilla: this.celdaEstado() },
+      {
+        clave: 'acciones',
+        encabezado: 'Acciones',
+        peso: 7,
+        minimo: 10,
+        plantilla: this.celdaAcciones(),
+      },
     ];
   });
   protected readonly claveFila = (c: Concepto) => c.id;
@@ -369,12 +391,13 @@ export class Conceptos {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
+    const estado = this.estado();
     const r = await this.api.listarConceptos({
       pagina: this.pagina(),
       tamano: this.filas.tamano(),
       q: this.texto().trim() || undefined,
       tipo: this.tipo() === 'todos' ? null : (this.tipo() as TipoDeConcepto),
-      estado: this.verInactivos() ? 'inactivo' : null,
+      estado: estado === 'activos' ? null : estado,
     });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
@@ -396,8 +419,9 @@ export class Conceptos {
     this.tipo.set(v);
     this.buscar();
   }
-  protected cambiarInactivos(v: boolean): void {
-    this.verInactivos.set(v);
+  protected cambiarEstado(v: FiltroDeEstado | null): void {
+    if (!v || v === this.estado()) return;
+    this.estado.set(v);
     this.buscar();
   }
   protected irA(p: number): void {
@@ -412,7 +436,7 @@ export class Conceptos {
     }
     this.texto.set('');
     this.tipo.set('todos');
-    this.verInactivos.set(false);
+    this.estado.set('activos');
     this.buscar();
   }
 

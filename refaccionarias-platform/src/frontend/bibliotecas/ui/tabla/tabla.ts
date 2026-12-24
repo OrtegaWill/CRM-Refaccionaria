@@ -39,6 +39,11 @@ export interface ColumnaTabla<T> {
   tipo?: TipoColumna;
   /** Peso del ancho de la columna entre las demás (fracciones). Por omisión 1. */
   peso?: number;
+  /**
+   * Ancho mínimo en múltiplos de `--space-12` (por omisión 2; 4 para la columna `acciones`, que si no corta sus botones en celular). Para celdas de plantilla que no deben cortarse, como
+   * dos insignias juntas (diseño 2026-12).
+   */
+  minimo?: number;
   /** Muestra un botón en el encabezado que pide ordenar por esta columna. */
   ordenable?: boolean;
   /** Valor ya formateado a mostrar. Sin él se usa `fila[clave]`. */
@@ -100,7 +105,7 @@ function caracteresDeFecha<T>(columna: ColumnaTabla<T>, filas: readonly T[]): nu
   imports: [Boton, EstadoVacio, Esqueleto, LucideDynamicIcon, NgTemplateOutlet],
   templateUrl: './tabla.html',
   styleUrl: './tabla.css',
-  host: { '[class.ajustar]': 'ajustar()' },
+  host: { '[class.ajustar]': 'ajustar()', '[class.desplazar]': 'desplazar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tabla<T> {
@@ -123,6 +128,11 @@ export class Tabla<T> {
    * Apagado por omisión: la tarjeta mide lo que miden sus filas.
    */
   readonly ajustar = input(false);
+  /**
+   * Diseño 2026-12: la tarjeta llena el alto que le da su contenedor y las filas se desplazan dentro, con el encabezado de
+   * columnas fijo y desplazamiento horizontal propio. Las filas conservan su alto (no se reparten el sobrante).
+   */
+  readonly desplazar = input(false);
   /** Alto de fila en px (32 a 62; 36 por omisión). */
   readonly altoFila = input(ALTO_FILA_BASE);
   readonly tituloVacio = input('No hay nada que mostrar');
@@ -183,7 +193,7 @@ export class Tabla<T> {
         // Una fecha con hora nunca se corta (IT-035, H2): su ancho mínimo es el de su valor más largo.
         const minimo = caracteres
           ? `max(calc(var(--space-12) * 2), calc(${caracteres}ch + var(--space-6) + 2px))`
-          : 'calc(var(--space-12) * 2)';
+          : `calc(var(--space-12) * ${c.minimo ?? (c.clave === 'acciones' ? 4 : 2)})`;
         return `minmax(${minimo}, ${c.peso ?? 1}fr)`;
       })
       .join(' ');

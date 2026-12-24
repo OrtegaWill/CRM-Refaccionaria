@@ -1,0 +1,33 @@
+/* Listas del menú Ventas (diseño 2026-12, prototipo aprobado): atajos de periodo como chips. Solo aspecto. */
+.periodos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-self: end;
+}
+
+.periodos button {
+  height: var(--control-md);
+  border-radius: var(--radius-pill);
+}
+
+.periodos button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+/* Campos de filtro angostos: los filtros caben en una fila y la tabla toma el alto de la pantalla. */
+.herramientas ui-campo {
+  flex: 0 1 calc(var(--space-12) * 3);
+}
+
+.herramientas {
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Los filtros toman el ancho libre y «Ver 50 filas» se queda a su derecha. */
+.herramientas {
+  flex: 1 1 0;
+  min-width: 0;
+}

@@ -116,6 +116,7 @@ function esEnfocable(e: HTMLElement): boolean {
         uiBoton
         type="button"
         variante="primario"
+        tamano="compacto"
         [attr.aria-label]="'Cobrar ' + d.folio"
         [disabled]="ocupado() || porResolver() !== null || !conexion.puedeCobrar()"
         (click)="cobrar(d)"
@@ -126,6 +127,7 @@ function esEnfocable(e: HTMLElement): boolean {
         <button
           uiBoton
           type="button"
+          tamano="compacto"
           [attr.aria-label]="'Aplicar saldo a favor a ' + d.folio"
           [disabled]="ocupado() || porResolver()?.documentoId === d.documentoId"
           data-saldo-favor
@@ -213,7 +215,14 @@ export class Pendientes {
       encabezado: 'Desde',
       valor: (d: PendienteDeCobro) => mostrarFecha(d.creadoEn),
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },
+    // Diseño 2026-12: Cobrar y Saldo a favor caben completos en la fila compacta.
+    {
+      clave: 'acciones',
+      encabezado: 'Acciones',
+      peso: 3,
+      minimo: 5,
+      plantilla: this.celdaAcciones(),
+    },
   ]);
   protected readonly claveFila = (d: PendienteDeCobro) => d.documentoId;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>

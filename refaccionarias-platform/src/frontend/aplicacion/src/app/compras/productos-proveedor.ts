@@ -65,10 +65,20 @@ const ESTADOS: OpcionSelector[] = [
       }
       <div filtros class="herramientas">
         @if (puedeElegirProveedor()) {
-          <app-selector-tercero etiqueta="Proveedor" rol="proveedor" [(valor)]="proveedorId" />
+          <app-selector-tercero
+            etiqueta="Proveedor"
+            rol="proveedor"
+            combo
+            todos="Todos los proveedores"
+            [(valor)]="proveedorId"
+          />
         }
         @if (puedeElegirConcepto()) {
-          <app-selector-concepto etiqueta="Producto" [(valor)]="conceptoId" />
+          <app-selector-concepto
+            etiqueta="Producto"
+            todos="Todos los productos"
+            [(valor)]="conceptoId"
+          />
         }
         <ui-campo etiqueta="Buscar por código o nombre" [(valor)]="texto" />
         <ui-selector etiqueta="Estado" [opciones]="estados" [(valor)]="estado" />
@@ -85,6 +95,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Editar ' + p.nombre + ' de ' + p.proveedor.nombre"
         (click)="abrir(p)"
       >
@@ -154,7 +165,7 @@ export class ProductosProveedor {
           },
         ]
       : []),
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (p: ProductoProveedor) => p.id;
