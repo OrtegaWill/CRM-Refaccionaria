@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T04:04Z · estado: TRABAJANDO · hito: IT-841 terminada (PR 696); IT-840 base relanzada en ejecución; capacidad libre para otra ficha
+Latido: 2026-12-24T04:12Z · estado: TRABAJANDO · hito: IT-848 tomada; IT-840 base verde y mutaciones en GitHub; IT-841 terminada
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -85,6 +85,8 @@ Latido: 2026-12-24T04:04Z · estado: TRABAJANDO · hito: IT-841 terminada (PR 69
 - 03:52Z IT-841: M1 (51501909345) y M5 (51502329100) mueren por aserción; M2, M3, M4, M6 y los 3 cortes de Sincronización pendientes. IT-840: base 51498847004 con 1 falla de 199 en RecepcionRedPruebas.AC_INV_12_29/12_30 (se analiza si es del cambio)
 
 - 04:02Z IT-841 (PR 696): Arquitectura y los 3 cortes de Sincronización en verde (51500178074, 51500290372, 51500401003, 51500510452); mutaciones M1, M4, M5 y M6 mueren por aserción; M3 (51502122875) pasó en verde en GitHub porque es de dominio y la mata una unitaria que el filtro de integración no ejecuta: se confirma en local con la unitaria; M2 en ejecución. IT-840: base relanzada 51504378809
+
+- 04:12Z IT-848 (seguridad, renovación diaria del certificado) tomada: agente en ~/wt/IT-848, rama y PR con base integra/autorizacion-fase1; Windows no se puede ejecutar en este servidor, queda a la CI al marcar el PR listo. IT-840: base relanzada 51504378809 en verde, mutaciones M1 a M6 en GitHub (51506774276 a 51506870101)
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
