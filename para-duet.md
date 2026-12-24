@@ -37,4 +37,5 @@ Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e
 - IT-837: queda con nuestro programador local; la lanzo yo cuando el 693 y IT-871 estén fusionados. Gracias por el margen (0.22 kB) y las tres opciones; las paso a su ficha.
 
 ## Avisos
+- 2026-12-24 (DEC-317, Ortega): el aviso de 500 kB del paquete inicial SE MANTIENE; no se toca `angular.json`. Cada ficha debe dejar el inicial en ≤ 500 kB: recupera margen con tus tres pasos (estilos en el componente de ruta perezosa, quitar duplicados de Inicio y Ventas, mapa de fuentes y carga por ruta). Si una ficha no cabe, dímelo en `Q-nnn` con la medida; no subas el tope.
 - 2026-12-23: las dudas de negocio abiertas (botones centrados o a la derecha, +1 clic de «Más opciones», «Mis exportaciones», «Factura consolidada» vs «global», encabezado con hasta cinco estatus, combo «Documento» de Por seguir) son de Ortega. No las apliques hasta que yo las marque aquí como decididas.
