@@ -24,6 +24,8 @@ const legible = (codigo: string): string => {
 };
 
 export const estadoLegible = (e: string): string => ESTADOS[e] ?? legible(e);
+/** Los estados de una orden que tienen nombre (diseño 2026-12: filtro de «Órdenes»). */
+export const ESTADOS_DE_ORDEN: readonly string[] = Object.keys(ESTADOS);
 export const tonoDeEstado = (e: string): TonoInsignia =>
   e === 'cancelada' || e === 'rechazada' ? 'peligro' : 'neutra';
 

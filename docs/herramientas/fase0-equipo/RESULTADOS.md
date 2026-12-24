@@ -1,0 +1,106 @@
+# Resultados de la fase 0
+
+Cómo llenar:
+- **Equipo**: un nombre corto inventado (PC1, PC2, iPhone1, Android1, Mac1, Servidor-W, Servidor-L).
+  No escribir nombres de la empresa, direcciones IP reales ni nombres de personas: el repositorio es público.
+- **Real o virtual**: `Real` o `Virtual`. Si es `Virtual`, el resultado se escribe **Orientativa**.
+- **Resultado**: `Pasa`, `Falla` u `Orientativa`.
+- **Huella**: solo los primeros 8 caracteres.
+- Agrega las filas que hagan falta (una por equipo y navegador).
+
+## Equipos usados
+
+| Equipo | Real o virtual | Sistema y versión | Navegadores y versión | TPM / Secure Enclave | En dominio / MDM | Fecha |
+|---|---|---|---|---|---|---|
+| PC1 | | | | | | |
+| PC2 | | | | | | |
+| iPhone1 | | | Safari | No aplica | No aplica | |
+| Android1 | | | Chrome | No aplica | No aplica | |
+| Mac1 | | | | | | |
+| Servidor-W | | | No aplica | No aplica | | |
+| Servidor-L | | | No aplica | No aplica | | |
+
+## Pruebas
+
+| Prueba | Equipo | Real o virtual | Navegador | Resultado | Huella | Notas |
+|---|---|---|---|---|---|---|
+| 1. Cuenta sin administrador, Edge | | | Edge | | | |
+| 1. Cuenta sin administrador, Chrome | | | Chrome | | | |
+| 1. Revocar corta la petición siguiente | | | | | | |
+| 2. Llave en TPM | | | | | | |
+| 2. Llave sin TPM (software) | | | | | | |
+| 3. Sin dominio, Edge elige solo | | | Edge | | | Cada cuánto pregunta: |
+| 3. Sin dominio, Chrome elige solo | | | Chrome | | | Cada cuánto pregunta: |
+| 4. Permiso aprobado con otra cuenta | | | | | | |
+| 4. En la otra cuenta: sin certificado | | | | | | |
+| 5. Cambio de contraseña, TPM | | | | | | |
+| 5. Cambio de contraseña, software | | | | | | |
+| 5. Restablecer contraseña, TPM | | | | | | |
+| 5. Restablecer contraseña, software | | | | | | |
+| 6. Borrar datos y reiniciar | | | | | | |
+| 6. Ventana privada | | | | | | |
+| 6. Por IP | | | | | | |
+| 6. Por nombre | | | | | | |
+| 7. iPhone: confianza y perfil | | | Safari | | | Versión de iOS: |
+| 7. iPhone: borrar datos | | | Safari | | | |
+| 7. iPhone: reiniciar | | | Safari | | | |
+| 7. iPhone: a los 8 días | | | Safari | | | Fecha: |
+| 8. Android: confianza y .p12 | | | Chrome | | | Avisos al entrar: |
+| 8. Android: borrar datos | | | Chrome | | | |
+| 8. Android: reiniciar | | | Chrome | | | Avisos tras reiniciar: |
+| 8. Android: a los 8 días | | | Chrome | | | Fecha: |
+| 9. iPhone: quitar bloqueo de pantalla | | | Safari | | | Aviso exacto: |
+| 9. Android: quitar bloqueo de pantalla | | | Chrome | | | Aviso exacto: |
+| 10. Servidor en Windows, cliente autofirmado 9999 | | | | | | TLS: |
+| 10. Servidor en Linux, cliente autofirmado 9999 | | | | | | TLS: |
+| 10. Modo autofirmado (opcional) | | | | | | Quién lo aceptó: |
+| 11. Autoridad 9999 aceptada, Windows | | | | | | |
+| 11. Autoridad 9999 aceptada, iPhone | | | Safari | | | |
+| 11. Autoridad 9999 aceptada, Android | | | Chrome | | | |
+| 11. Sigue tras renovar, Windows | | | | | | Serie antes/después: |
+| 11. Sigue tras renovar, iPhone | | | Safari | | | |
+| 11. Sigue tras renovar, Android | | | Chrome | | | |
+| Extra. Sin certificado ni política, Edge | | | Edge | | | ¿Ventana? |
+| Extra. Sin certificado ni política, Chrome | | | Chrome | | | ¿Ventana? |
+| Extra. Con certificado ajeno, Edge | | | Edge | | | ¿Ventana? ¿Cancelar? |
+| Extra. Con certificado ajeno, Chrome | | | Chrome | | | ¿Ventana? ¿Cancelar? |
+| Extra. Con certificado ajeno y política, Edge | | | Edge | | | |
+| Extra. Con certificado ajeno y política, Chrome | | | Chrome | | | |
+
+## Mac (DEC-316)
+
+| Prueba | Equipo | Real o virtual | Navegador | Resultado | Huella | Notas |
+|---|---|---|---|---|---|---|
+| M1. Secure Enclave, Safari | | | Safari | | | Protección: |
+| M1. Secure Enclave, Chrome | | | Chrome | | | |
+| M1. Software (si se usó), Safari | | | Safari | | | |
+| M1. Software (si se usó), Chrome | | | Chrome | | | |
+| M2. Cuenta estándar | | | | | | |
+| M2. Cuenta administradora | | | | | | |
+| M3. Política de Chrome sin perfil | | | Chrome | | | Estado en chrome://policy: |
+| M4. Preferencia de identidad, Safari | | | Safari | | | ¿Orden o a mano? |
+| M4. Preferencia de identidad, Chrome | | | Chrome | | | |
+| M5. Avisos del llavero, Safari | | | Safari | | | Cuántas veces: |
+| M5. Avisos del llavero, Chrome | | | Chrome | | | Cuántas veces: |
+| M6. Cambio de contraseña | | | | | | |
+| M6. Restablecer contraseña | | | | | | |
+| M7. Borrar datos y reiniciar | | | | | | |
+| M8. Otra cuenta: sin certificado | | | | | | |
+| M9. Método anterior, Safari | | | Safari | | | ¿Ventana? |
+| M9. Método anterior, Chrome | | | Chrome | | | ¿Ventana? |
+| M9. Con certificado ajeno | | | | | | ¿Ventana? ¿Cancelar? |
+
+## Lo que comprobó el agente (no sustituye las pruebas de arriba)
+
+| Qué | Dónde | Resultado |
+|---|---|---|
+| Huella recibida igual a la calculada con openssl | Mac, curl, servidor en loopback | Pasa |
+| Sin certificado responde "sin certificado"; un encabezado falso se ignora | Mac, curl | Pasa |
+| Huella revocada: 403 en la petición siguiente, misma conexión | Mac, curl (conexión reutilizada) | Pasa |
+| Certificado del servidor cambiado sin reiniciar (renovar) | Mac, openssl s_client | Pasa |
+| Archivo de certificado dañado: sigue el anterior y avisa | Mac | Pasa |
+| Autoridad 9999 con límite de nombres validada por openssl | Mac, openssl | Pasa |
+| .p12 del teléfono: 3DES, una sola descarga, contraseña de 16 | Mac, openssl | Pasa |
+| Mac: llave en Secure Enclave no exportable | Mac (macOS 27, M2), sc_auth | Pasa |
+| Mac: llave software con `security import -x` | Mac (macOS 27) | Falla: se pudo exportar |
+| Mac: preferencia de identidad por orden | Mac, llavero temporal | No verificada (error 36) |

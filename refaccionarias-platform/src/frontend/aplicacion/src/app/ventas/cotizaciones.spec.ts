@@ -400,6 +400,56 @@ describe('Lista y detalle de cotizaciones (IT-042; SPEC-VEN-002 §5.1)', () => {
     q.flush(pagina([]));
   });
 
+  it('pedido de Will: después de elegir un estado se puede volver a «Todas»', async () => {
+    const m = await montar(COTIZAR);
+    const combo = () =>
+      [...m.el.querySelectorAll('ui-selector')]
+        .find((x) => x.textContent?.includes('Estado'))!
+        .querySelector('[role=combobox]') as HTMLElement;
+    const elegir = async (texto: string) => {
+      combo().click();
+      await asentar(m.f);
+      [...document.querySelectorAll<HTMLElement>('.ui-selector-opcion')]
+        .find((o) => o.textContent?.trim() === texto)!
+        .click();
+      await asentar(m.f);
+    };
+    await elegir('Vencidas');
+    m.ctl
+      .expectOne((r) => r.url === COT_URL && r.params.get('estado') === 'vencida')
+      .flush(pagina([]));
+    await elegir('Todas');
+    const q = m.ctl.expectOne((r) => r.url === COT_URL && r.params.get('tamano') === '50');
+    expect(q.request.params.has('estado')).toBe(false);
+    q.flush(pagina([]));
+    expect(combo().textContent?.trim()).toBe('Todas');
+  });
+
+  it('pedido de Will: el cliente es un solo combo; al escribir busca en el servidor y filtra por el elegido', async () => {
+    const m = await montar(COTIZAR);
+    expect(m.el.querySelectorAll('app-selector-tercero input').length).toBe(1);
+    for (const r of m.ctl.match((r) => r.url.endsWith('/ter/terceros'))) r.flush(pagina([]));
+    const entrada = m.el.querySelector('app-selector-tercero input') as HTMLInputElement;
+    entrada.focus();
+    entrada.value = 'sabi';
+    entrada.dispatchEvent(new Event('input'));
+    await new Promise((ok) => setTimeout(ok, 300));
+    await asentar(m.f);
+    const busqueda = m.ctl.expectOne((r) => r.url.endsWith('/ter/terceros'));
+    expect(busqueda.request.params.get('q')).toBe('sabi');
+    expect(busqueda.request.params.get('rol')).toBe('cliente');
+    busqueda.flush(pagina([{ id: 'ter-9', nombre: 'Taller de prueba Sabino', activo: true }]));
+    await asentar(m.f);
+    const opciones = [...document.querySelectorAll<HTMLElement>('.ui-selector-opcion')];
+    expect(opciones.map((o) => o.textContent?.trim())).toEqual(['Taller de prueba Sabino']);
+    opciones[0].click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === COT_URL && r.params.has('clienteId'));
+    expect(q.request.params.get('clienteId')).toBe('ter-9');
+    q.flush(pagina([]));
+    m.ctl.match(() => true);
+  });
+
   it('sin permiso lo dice y no pide nada', async () => {
     const m = await montar([]);
     expect(m.el.textContent).toContain('No tienes permiso para consultar cotizaciones');

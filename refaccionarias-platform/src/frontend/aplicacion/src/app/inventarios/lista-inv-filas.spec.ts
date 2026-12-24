@@ -54,6 +54,8 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
 
   async function montar() {
     configurar();
+    // Diseño 2026-12: el interruptor viene encendido; estas pruebas parten de apagado para probar el ajuste (DEC-255).
+    TestBed.inject(FilasServicio).ver50.set(false);
     const f = TestBed.createComponent(Anfitrion);
     const el = f.nativeElement as HTMLElement;
     document.body.appendChild(el);
@@ -125,8 +127,11 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
     await asentar(f);
     expect(a.pedidas).toEqual([{ pagina: 1, tamano: 50 }]);
     expect(interruptor(el).checked).toBe(true);
-    expect(el.querySelector('.contenedor-tabla')!.classList).not.toContain('ajustada');
+    // Diseño 2026-12: encendido, la tarjeta sigue llenando el alto libre y la tabla se desplaza sola con el encabezado
+    // fijo (regla de Will: scroll propio y encabezado de columnas fijo).
+    expect(el.querySelector('.contenedor-tabla')!.classList).toContain('ajustada');
     expect(el.querySelector('ui-tabla')!.classList).not.toContain('ajustar');
+    expect(el.querySelector('ui-tabla')!.classList).toContain('desplazar');
     expect(el.querySelector('[data-resumen]')?.textContent).toContain(
       'Página 1 de 17 · 848 documentos',
     );

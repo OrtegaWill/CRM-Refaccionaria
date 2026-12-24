@@ -257,6 +257,11 @@ public sealed class ReservasYNegativosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(0m, await e.ReservadoAsync(producto, almacen));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'inv.reserva.liberada'"));
 
+        // Diseño 2026-12: sin estado solo salen las activas; con «todos», también la liberada.
+        Assert.Equal(0, (await e.ObtenerAsync("/api/v1/inv/reservas", admin)).Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(1, (await e.ObtenerAsync("/api/v1/inv/reservas?estado=todos", admin)).Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(1, (await e.ObtenerAsync("/api/v1/inv/reservas?estado=liberada", admin)).Cuerpo.GetProperty("total").GetInt32());
+
         var reactivada = await ReservarAsync(e, admin, origen, producto, almacen, 6m);
         Assert.Equal("activa", reactivada.Valor.Estado);
         Assert.Equal(6m, await e.ReservadoAsync(producto, almacen));
@@ -362,6 +367,8 @@ public sealed class ReservasYNegativosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync("inv_negativo_pendiente", "estado = 'regularizado' AND cantidad_regularizada = 3 AND regularizado_en IS NOT NULL"));
         Assert.Equal(0, (await e.ObtenerAsync("/api/v1/inv/negativos", admin)).Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(1, (await e.ObtenerAsync("/api/v1/inv/negativos?estado=regularizado", admin)).Cuerpo.GetProperty("total").GetInt32());
+        // Diseño 2026-12: «todos» quita el filtro de estado.
+        Assert.Equal(1, (await e.ObtenerAsync("/api/v1/inv/negativos?estado=todos", admin)).Cuerpo.GetProperty("total").GetInt32());
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 }

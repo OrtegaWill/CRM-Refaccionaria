@@ -78,6 +78,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver documento ' + d.folioProveedor"
         (click)="ver(d)"
       >
@@ -130,7 +131,7 @@ export class DocumentosProveedor {
     { clave: 'proveedor', encabezado: 'Proveedor', peso: 2, valor: (d) => d.proveedor.nombre },
     { clave: 'fecha', encabezado: 'Fecha', valor: (d) => d.fechaDocumento },
     { clave: 'total', encabezado: 'Total', tipo: 'cifra', valor: (d) => importe(d.total) },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     { clave: 'creadoEn', encabezado: 'Registrado', valor: (d) => mostrarFecha(d.creadoEn) },
   ]);
   protected readonly claveFila = (d: DocumentoProveedor) => d.id;
