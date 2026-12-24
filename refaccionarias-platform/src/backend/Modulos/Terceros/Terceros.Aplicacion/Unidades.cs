@@ -282,16 +282,17 @@ public sealed class AdministrarUnidades(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(f);
-        if (f.Estado is not null and not ("activa" or "baja"))
+        if (f.Estado is not null and not ("activa" or "baja" or FiltroDeEstado.Todos))
         {
-            return Resultado.Fallo<PaginaDeDatos<UnidadDto>>(ErroresTerceros.DatoInvalido("estado", "Debe ser «activa» o «baja»."));
+            return Resultado.Fallo<PaginaDeDatos<UnidadDto>>(ErroresTerceros.DatoInvalido("estado", "Debe ser «activa», «baja» o «todos»."));
         }
 
-        var filtro = " AND u.estado = @estado AND (@ident IS NULL OR u.identificador = @ident) AND (@cliente IS NULL OR p.tercero_id = @cliente) AND (@tipo IS NULL OR u.tipo_unidad_id = @tipo)"
+        // Diseño 2026-12: «todos» quita el filtro de estado; sin estado sigue siendo «activa», como siempre.
+        var filtro = " AND (@estado IS NULL OR u.estado = @estado) AND (@ident IS NULL OR u.identificador = @ident) AND (@cliente IS NULL OR p.tercero_id = @cliente) AND (@tipo IS NULL OR u.tipo_unidad_id = @tipo)"
             + " AND (@q IS NULL OR u.identificador LIKE @q OR u.descripcion LIKE @q)";
         var p = new (string, object?)[]
         {
-            ("@e", sesion.EmpresaId), ("@estado", f.Estado ?? "activa"), ("@ident", f.Identificador), ("@cliente", f.ClienteId), ("@tipo", f.TipoUnidadId),
+            ("@e", sesion.EmpresaId), ("@estado", f.Estado == FiltroDeEstado.Todos ? null : f.Estado ?? "activa"), ("@ident", f.Identificador), ("@cliente", f.ClienteId), ("@tipo", f.TipoUnidadId),
             ("@q", f.Texto is null ? null : "%" + Utiles.EscaparLike(f.Texto) + "%"),
         };
         var total = (int)await sql.ContarAsync(

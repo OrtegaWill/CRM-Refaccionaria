@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
-  API,
   asentar,
   boton,
   campoPorEtiqueta,
@@ -11,13 +10,12 @@ import {
   escribir,
   limpiar,
 } from '../../pruebas/aplicacion';
-import { elegirOpcion } from '../../pruebas/inv';
+import { elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { CLIENTE, FIN, LINEA } from './datos-de-prueba';
 import { LineaCredito } from './linea-credito';
 
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const SIN_LINEA = { codigo: 'fin.credito.sin_linea' };
 
 async function montar(p = ['fin.credito.administrar']) {
@@ -35,10 +33,7 @@ async function elegirCliente(
   m: Awaited<ReturnType<typeof montar>>,
   respuesta: object | 'sin-linea',
 ) {
-  escribir(m.el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-  await esperarMs(400);
-  await m.esperar();
-  const q = m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`);
+  const q = await terceroBuscado(m.el, 'Cliente', m.esperar, m.ctl);
   expect(q.request.params.get('rol')).toBe('cliente');
   q.flush(pagina([CLIENTE], 20));
   await m.esperar();
@@ -212,10 +207,7 @@ describe('Crédito de clientes (IT-038; SPEC-FIN-001 §5.1, BR-FIN-001, FR-FIN-0
 
   it('un error al leer el crédito se dice como error y se puede reintentar', async () => {
     const m = await montar();
-    escribir(m.el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-    await esperarMs(400);
-    await m.esperar();
-    m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+    (await terceroBuscado(m.el, 'Cliente', m.esperar, m.ctl)).flush(pagina([CLIENTE], 20));
     await m.esperar();
     await elegirOpcion(m.esperar, m.el, 'Cliente', 'Cliente de prueba');
     m.ctl.expectOne(`${FIN}/creditos/t-1`).flush({}, { status: 500, statusText: 'x' });

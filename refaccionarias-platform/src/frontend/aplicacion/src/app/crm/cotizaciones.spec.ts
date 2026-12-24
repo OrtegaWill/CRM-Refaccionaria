@@ -11,6 +11,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
+import { elegirOpcion } from '../../pruebas/inv';
 import { Cotizaciones } from './cotizaciones';
 import { CRM, FILA, REGISTRAR, TODAS, configurarCrm, pag, permisosCrm } from './ayudas-de-prueba';
 
@@ -51,6 +52,23 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     expect(m.el.textContent).toContain('Sin seguimiento');
     expect(m.el.textContent).toContain('Por vencer');
     expect(m.el.textContent).toContain('04/12/2026');
+  });
+
+  it('IT-870: «Todos» en «Vista de documentos» pide vista=todos; abre como siempre en Abiertos', async () => {
+    const m = await montar();
+    m.ctl.expectOne(URL1).flush(respuesta([FILA]));
+    await asentar(m.f);
+    const opcion = (grupo: string, t: string) =>
+      Array.from(m.el.querySelectorAll<HTMLElement>(`[aria-label="${grupo}"] [role="radio"]`)).find(
+        (r) => (r.textContent ?? '').trim().startsWith(t),
+      );
+    expect(opcion('Vista de documentos', 'Abiertos')?.getAttribute('aria-checked')).toBe('true');
+    opcion('Vista de documentos', 'Todos')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${CRM}/seguimiento?pagina=1&tamano=50&tipo=ven.cotizacion&vista=todos`)
+      .flush(respuesta([]));
+    await asentar(m.f);
   });
 
   it('muestra el último seguimiento y la tarea abierta de otra persona', async () => {
@@ -148,14 +166,35 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
       .flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }], 150));
     await asentar(todo.f);
     expect(todo.el.textContent).toContain('Responsable');
-    // El responsable que no está en la primera página se busca en el servidor.
-    const caja = campoPorEtiqueta(todo.el, 'Buscar responsable') as HTMLInputElement;
+    // El responsable que no está en la primera página se busca en el servidor; diseño 2026-12: escribiendo en el combo.
+    const caja = todo.el.querySelector(
+      'app-selector-responsable input[role="combobox"]',
+    ) as HTMLInputElement;
+    caja.focus();
     escribir(caja, 'Zoe');
-    caja.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await new Promise((r) => setTimeout(r, 400));
     await asentar(todo.f);
     const busquedas = todo.ctl.match((r) => r.url === `${CRM}/responsables`);
     expect(busquedas.at(-1)?.request.params.get('q')).toBe('Zoe');
+  });
+
+  it('diseño 2026-12: el responsable es un solo combo y puede volver a «Todos»', async () => {
+    const m = await montar(permisosCrm(REGISTRAR, TODAS));
+    m.ctl.expectOne(URL1).flush(respuesta([FILA]));
+    m.ctl
+      .expectOne(`${CRM}/responsables?pagina=1&tamano=20`)
+      .flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }]));
+    await asentar(m.f);
+    expect(m.el.querySelector('app-selector-responsable ui-busqueda')).toBeNull();
+    await elegirOpcion(() => asentar(m.f), m.el, 'Responsable', 'Luis Prueba');
+    const con = m.ctl.expectOne((r) => r.url === `${CRM}/seguimiento`);
+    expect(con.request.params.get('responsableId')).toBe('u-1');
+    con.flush(respuesta([FILA]));
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Responsable', 'Todos');
+    const sin = m.ctl.expectOne((r) => r.url === `${CRM}/seguimiento`);
+    expect(sin.request.params.has('responsableId')).toBe(false);
+    sin.flush(respuesta([FILA]));
   });
 
   it('solo con consultar_todas (sin registrar) no hay selector de responsable ni se piden responsables (IT-078; BR-CORE-003)', async () => {

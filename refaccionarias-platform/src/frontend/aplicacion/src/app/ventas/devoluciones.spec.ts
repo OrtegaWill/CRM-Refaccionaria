@@ -103,7 +103,7 @@ describe('Devoluciones de venta: lista (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08, C
     escribir(campoPorEtiqueta(el, 'Hasta (AAAA-MM-DD)') as HTMLInputElement, '2999-01-01');
     await vueltas(f);
     ctl.expectNone((r) => r.url === URL);
-    expect(el.textContent).toContain('sin fechas futuras');
+    expect(el.textContent).toContain('no puede ser después de hoy');
     ctl.match(() => true);
   });
 
@@ -135,7 +135,7 @@ describe('Devoluciones de venta: lista (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08, C
     it('con el aparato adelantado, el mañana de la sucursal no se consulta', async () => {
       const { ctl, el } = await hasta('Pacific/Pago_Pago', '2026-03-10');
       ctl.expectNone((r) => r.url === URL);
-      expect(el.textContent).toContain('sin fechas futuras');
+      expect(el.textContent).toContain('no puede ser después de hoy');
       ctl.match(() => true);
     });
 

@@ -51,4 +51,34 @@ describe('Filtro de fechas del kardex (IT-282; SPEC-INV-001 §5.1, DEC-218)', ()
     );
     q.flush(pagina([]));
   });
+
+  it('diseño 2026-12: Desde y Hasta con calendario; «Hasta» antes de «Desde» o una fecha futura no consultan', async () => {
+    const m = await abrirKardex();
+    expect(panel().querySelectorAll('input[type="date"][data-calendario]').length).toBe(2);
+    escribir(campoPorEtiqueta(panel(), 'Desde'), '2026-12-10');
+    escribir(campoPorEtiqueta(panel(), 'Hasta'), '2026-12-01');
+    await asentar(m.f);
+    expect(panel().textContent).toContain('«Hasta» no puede ser antes de «Desde»');
+    boton(panel(), 'Aplicar')?.click();
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url === `${INV}/movimientos`);
+    escribir(campoPorEtiqueta(panel(), 'Desde'), '');
+    escribir(campoPorEtiqueta(panel(), 'Hasta'), '2999-01-01');
+    await asentar(m.f);
+    expect(panel().textContent).toContain('no puede ser después de hoy');
+    boton(panel(), 'Aplicar')?.click();
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url === `${INV}/movimientos`);
+  });
+
+  it('diseño 2026-12: una fecha a medias no se marca al escribir, pero sí al pulsar «Aplicar»', async () => {
+    const m = await abrirKardex();
+    escribir(campoPorEtiqueta(panel(), 'Desde'), '2026-1');
+    await asentar(m.f);
+    expect(panel().textContent).not.toContain('Escribe una fecha real');
+    boton(panel(), 'Aplicar')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Escribe una fecha real');
+    m.ctl.expectNone((r) => r.url === `${INV}/movimientos`);
+  });
 });

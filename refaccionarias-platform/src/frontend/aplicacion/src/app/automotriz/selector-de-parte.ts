@@ -27,7 +27,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
     />
     <ui-selector
       [etiqueta]="etiqueta()"
-      marcador="Elige una parte"
+      [marcador]="todos() ?? 'Elige una parte'"
       [opciones]="opciones()"
       [error]="error()"
       [(valor)]="valor"
@@ -41,14 +41,18 @@ export class SelectorDeParte {
   readonly valor = model<string | null>(null);
   readonly error = input<string | null>(null);
   readonly semilla = input<OpcionSelector | null>(null);
+  /** Diseño 2026-12 (pedido de Will): en un filtro, primera opción que lo quita (p. ej. «Todas las partes»). */
+  readonly todos = input<string | null>(null);
 
   private readonly api = inject(AutomotrizServicio);
   private readonly encontradas = signal<OpcionSelector[]>([]);
   private numero = 0;
-  protected readonly opciones = computed(() => {
+  protected readonly opciones = computed<OpcionSelector<string | null>[]>(() => {
     const s = this.semilla();
     const lista = this.encontradas();
-    return s && !lista.some((o) => o.valor === s.valor) ? [s, ...lista] : lista;
+    const con = s && !lista.some((o) => o.valor === s.valor) ? [s, ...lista] : lista;
+    const t = this.todos();
+    return t ? [{ valor: null, etiqueta: t }, ...con] : con;
   });
 
   protected async buscar(q: string): Promise<void> {

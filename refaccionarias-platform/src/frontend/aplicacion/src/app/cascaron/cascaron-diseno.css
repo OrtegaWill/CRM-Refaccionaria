@@ -73,7 +73,7 @@
 @media (max-width: 767px) {
   :host {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
       'superior'
       'trabajo';
@@ -87,10 +87,12 @@
     display: none;
   }
 
-  /* Todo lo de la cabecera se conserva: si no cabe, la cabecera se desliza de lado en lugar de ensanchar la página. */
+  /* Todo lo de la cabecera se conserva y se ve: si no cabe en una fila pasa a dos, sin deslizarse de lado (D2). */
   .barra-superior {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--topbar-height);
+    padding-block: var(--space-1);
   }
 
   .barra-superior > * {

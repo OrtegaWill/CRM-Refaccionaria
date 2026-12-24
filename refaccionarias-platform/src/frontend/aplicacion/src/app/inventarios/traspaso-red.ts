@@ -69,6 +69,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver traspaso ' + t.folio"
         (click)="ver(t)"
       >
@@ -132,7 +133,11 @@ export class TraspasosRed {
   ]);
   protected readonly claveFila = (t: Traspaso) => t.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
-    this.api.listarTraspasos({ ...p, estado: (this.estado() as EstadoDeTraspaso) || null });
+    this.api.listarTraspasos({
+      ...p,
+      estado: (this.estado() as EstadoDeTraspaso) || null,
+      destino: 'sucursal',
+    });
 
   constructor() {
     void this.almacenes.asegurar();

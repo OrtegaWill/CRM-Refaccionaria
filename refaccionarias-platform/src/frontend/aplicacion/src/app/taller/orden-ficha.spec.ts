@@ -74,11 +74,25 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 
-  it('las pestañas de otras iteraciones salen vacías, con su texto', async () => {
+  it('IT-872: sin cierre, cobro complementario ni entrega no hay pestaña «Entrega» ni sección vacía', async () => {
     const m = await montar();
-    pestana(m.el, 'Entrega').click();
-    await asentar(m.f);
-    expect(m.el.textContent).toContain('llega en una próxima entrega');
+    expect(pestana(m.el, 'Entrega')).toBeUndefined();
+    expect(m.el.textContent).not.toContain('llega en una próxima entrega');
+    TestBed.resetTestingModule();
+    const lista = await montar({ ...ORDEN, estado: 'listaEntrega', acciones: [] });
+    expect(pestana(lista.el, 'Entrega')).toBeTruthy();
+  });
+
+  it('IT-872: «Sin aceptación» sale una sola vez en el encabezado y las alertas van con su texto', async () => {
+    const m = await montar({
+      ...ORDEN,
+      sinAceptacion: true,
+      alertas: ['sinAceptacion', 'complementarioPendiente'],
+    });
+    const encabezado = m.el.querySelector('header.encabezado')?.textContent ?? '';
+    expect(encabezado.split('Sin aceptación').length - 1).toBe(1);
+    expect(encabezado).not.toContain('Sin aceptacion');
+    expect(encabezado).toContain('Trabajo adicional por autorizar');
   });
 
   it('la acción «cerrar» lleva a la pestaña «Entrega» con las condiciones (IT-568 B)', async () => {
