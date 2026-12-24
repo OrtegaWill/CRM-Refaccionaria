@@ -14,7 +14,7 @@ ALTER TABLE ven_anticipo_aplicacion
 
 ALTER TABLE ven_cancelacion
   ADD INDEX ix_ven_cancelacion_motivo_id (motivo_id),
-  ADD CONSTRAINT fk_ven_cancelacion_motivo_id FOREIGN KEY (motivo_id) REFERENCES core_motivo (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+  ADD CONSTRAINT fk_ven_cancelacion_motivo_id FOREIGN KEY (motivo_id) REFERENCES core_motivo (id) ON DELETE CASCADE ON UPDATE RESTRICT;
 
 ALTER TABLE ven_cotizacion
   ADD INDEX ix_ven_cotizacion_cliente_id (cliente_id),
