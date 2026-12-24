@@ -230,7 +230,7 @@ function Invoke-AutorizarEquipo([string]$Guion, [string]$Direccion, [string]$Cod
     $nuevo = $identidad.Certificado
 
     # 6. Activar. La huella no viaja: el servidor la toma del certificado de la conexión.
-    $cuerpo = @{ codigo = $Codigo; descripcion = @{ nombre = $Nombre; sistema = 'windows' }; proteccion = $identidad.Proteccion } | ConvertTo-Json -Compress -Depth 4
+    $cuerpo = @{ codigo = $Codigo; descripcion = @{ nombre = $Nombre; sistema = 'windows' }; proteccion = $identidad.Proteccion; huella = $nuevo.Thumbprint } | ConvertTo-Json -Compress -Depth 4
     $respuesta = Activar-Equipo $Direccion $nuevo $cuerpo
     if ($respuesta.Estado -ne 201) {
         Borrar-Certificado $nuevo
