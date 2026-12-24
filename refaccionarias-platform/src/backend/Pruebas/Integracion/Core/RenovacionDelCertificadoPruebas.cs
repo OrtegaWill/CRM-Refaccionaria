@@ -185,7 +185,15 @@ public sealed class RenovacionDelCertificadoPruebas(MySqlDesechable mysql) : Pru
             var (cliente, entregado) = Cliente(clienteCert);
             using (cliente)
             {
-                return await EnviarAsync(cliente, entregado, ruta, token, terminalDeDesarrollo);
+                try
+                {
+                    return await EnviarAsync(cliente, entregado, ruta, token, terminalDeDesarrollo);
+                }
+                catch (HttpRequestException)
+                {
+                    // Sin certificado de servidor no hay apretón de manos: se devuelve como estado 0, para que falle la aserción y no el transporte.
+                    return (0, null, entregado());
+                }
             }
         }
 
