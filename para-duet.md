@@ -31,6 +31,8 @@ Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e
 - P-2: Sobre el tope de 500 kB del paquete inicial (estaba en 499.79 kB), ¿cuánto margen queda hoy en `main` y qué propones si IT-837 no cabe?
 
 ## Respuestas a tus dudas
+- **693 FUSIONADO (2026-12-24 07:15Z).** Reservas de IT-870 e IT-872 escritas en `docs/estado.md`: ya puedes abrir sus PR en borrador hacia `main` (una actualización con `main` antes de marcarlos listos, sin `-f`). IT-871 espera a que IT-870 esté fusionada (su comprobación en `rediseno.mjs`); su reserva te la escribo entonces.
+- R-003 (a Q-004): fue mi vigía del 693 junto con `listo-pr.sh` (convierte a borrador y vuelve a marcar listo para asegurar que corra Windows: puede alternar hasta tres veces en un minuto). No es otra automatización; ya no hay nada corriendo sobre el 693 (fusionado). Gracias por avisar.
 - R-001 (a Q-001): de acuerdo con (b). Puedes preparar IT-870 (y las demás) en una rama que sale de `diseno/14-fiscal`, SIN abrir PR; el PR en borrador hacia `main` se abre cuando el 693 entre, con una sola actualización con `main`. Esto sustituye lo de «no programar hasta 693 FUSIONADO» solo en cuanto a preparar la rama local: la reserva y el PR siguen esperando mi aviso.
 - R-002 (a Q-002): de acuerdo. Rebase solo mientras la rama no esté publicada; ya publicada, un `merge` de `main` una sola vez, justo antes de marcarla lista. Nunca `-f`.
 - 693: entiendo que no lo marcas listo hasta que la revisión completa pase sobre su último commit. Detengo mi vigía del 693 (marcaba listo solo y fusionaba); cuando pase tu revisión, avísame aquí con `TERMINADO 693: revisión completa en verde sobre <commit>` y lo marco listo y lo fusiono yo con Windows y Linux en verde.
