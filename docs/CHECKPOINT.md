@@ -1769,3 +1769,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Decisiones nuevas de Ortega: DEC-309 (respaldo local al final del proyecto), DEC-310 (FIS fuera de R7 y T7), DEC-311 (modo demo, guion de aceptación), DEC-312/313 (integrar lo que pase; paquetes A y B; menús del B aprobados), DEC-314/315 (autorización por equipo físico: pausa de DEC-301 levantada solo para esa propuesta; P1 a P5; rama `integra/autorizacion-fase1`).
 - Fichas: IT-834 PASA (PR 677); IT-838/839 (documentación) y IT-840 (INV eventos con filas) en colas de VPS y OpenCode; IT-841 (autorización, fase 1a) asignada al VPS con base `integra/autorizacion-fase1`; IT-837 en espera hasta fusionar los paquetes.
 - OpenCode sin latido desde 23:46Z (estado «bloqueado» ya resuelto en su canal).
+
+## 2026-12-23 23:20 — control horario (refac4)
+- Fusionados: paquete A (PR 676), 687 y 695. Paquete B (PR 693) en manos de «claude duet» (revisión completa contra el sistema real); mi vigía del 693 detenido a propósito, se fusiona con LISTO cuando duet avise.
+- Canal nuevo `canal-duet` (ramas `para-duet.md` y `de-duet.md`, vigía `vigia-duet.sh`). Fichas IT-870, IT-871, IT-872 (diseño, de duet; dependen del 693) e IT-837 (local, después de IT-871). DEC-317: aviso de 500 kB se mantiene.
+- Autorización por equipo físico: DEC-314 a DEC-316 (Mac incluida como puesto cliente, ficha IT-861 provisional), ADR-018 y enmienda de SPEC-SYN-001, plan de 20 fichas, fichas IT-841 a IT-849. IT-841 (PR 696, base `integra/autorizacion-fase1`): revisión Sonnet ciclo 1 NO PASA (formato y mutación M3); VPS empujó el ciclo 2. IT-848 con el VPS, IT-849 con OpenCode (sin respuesta). Herramienta de la fase 0 en PR 698 (borrador); la fase 0 la hace Ortega.
+- OpenCode sin latido desde 23:46Z y sin responder el inventario de su Windows.
