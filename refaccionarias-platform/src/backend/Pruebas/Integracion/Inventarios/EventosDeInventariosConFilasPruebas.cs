@@ -255,6 +255,17 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
         Assert.Equal(["inv_movimiento", "inv_negativo_pendiente"], JsonNode.Parse(sobres.First(x => x.Tipo == "inv.movimiento.registrado"
             && JsonNode.Parse(x.Datos)!["negativoPendiente"] is not null).Datos)!["filas"]!.AsObject().Select(p => p.Key).Select(k => k == "libro" ? "inv_movimiento" : k).Order(StringComparer.Ordinal));
 
+        // El evento lleva lo que antes se perdía: observaciones y autorización del movimiento, y las observaciones del ajuste (no basta con que el cuerpo las traiga).
+        var delLibro = sobres.Where(x => x.Tipo == "inv.movimiento.registrado").Select(x => (Cuerpo: JsonNode.Parse(x.Datos)!, Fila: JsonNode.Parse(x.Datos)!["filas"]!["libro"]![0]!)).ToList();
+        Assert.All(delLibro, x =>
+        {
+            Assert.Equal((string?)x.Cuerpo["observaciones"], (string?)x.Fila["observaciones"]);
+            Assert.Equal((string?)x.Cuerpo["autorizacionId"], (string?)x.Fila["autorizacion_id"]);
+        });
+        Assert.Contains(delLibro, x => (string?)x.Fila["observaciones"] == "Observación ficticia del movimiento");
+        Assert.Contains(delLibro, x => x.Fila["autorizacion_id"] is not null);
+        Assert.Contains(sobres, x => x.Tipo == "inv.ajuste.solicitado" && (string?)JsonNode.Parse(x.Datos)!["filas"]!["inv_ajuste"]![0]!["observaciones"] == "Ajuste ficticio");
+
         await VaciarAsync(e);
         await AplicarTodoAsync(e, sobres);
         AssertIguales(foto, await FotoDeLasFilasAsync(e, TablasConFilas));
