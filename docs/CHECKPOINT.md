@@ -1790,3 +1790,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Autorización: IT-842 en curso (PR 704, programador local); ficha IT-857 escrita y asignada al VPS; IT-844 depende de ella. PR 702 (IT-841b) NO PASA ciclo 1 Opus (reversa no repetible entre `DROP proteccion` y `DROP huella`). PR 697 (IT-840) PASA Sonnet y Opus en fondo; ciclo 2 pedido por el tope de 5,000 filas (VPS mide y me avisa).
 - Rediseño: PR 703 (IT-871) en verde, falta una línea en `existencias.ts` (Q-007 aprobada); luego revisor, listo y fusión; después IT-837.
 - OpenCode sin latido desde 2026-12-23 23:46Z.
+
+## 2026-12-24 09:30 CDMX — control horario (refac4)
+- Fusionados en `main`: PR 698 (herramienta de la fase 0, lista para Ortega), 700, 701, 703 y 705. PR 696 fusionado en `integra/autorizacion-fase1`, que se actualizó con `main` (fusión en el servidor); como efecto, 704, 702 y 709 quedan en conflicto y el VPS debe fusionar la integra en cada rama.
+- DEC-318 (tope provisional de filas de IT-840, ficha IT-876), fichas nuevas IT-850..IT-853, IT-873..IT-878; IT-877 (PR 706, causa de D-4: proxy del runner en `desinstalar.sh`) en CI.
+- PR 712 (IT-837) con rojo de frontend por las palabras del giro en `bibliotecas/ui`; corrige el programador. IT-878 espera al 712.
+- OpenCode volvió (latido 08:36 CDMX); duet con Q-008 respondida. Orden: horario CDMX en todos los canales.
