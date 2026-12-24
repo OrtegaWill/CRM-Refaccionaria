@@ -35,7 +35,8 @@
 :host(.desplazar) .envoltura-encabezado {
   position: sticky;
   top: 0;
-  z-index: var(--z-barras);
+  /* Bajo la barra inferior del cascarón (celular), que usa --z-barras: el encabezado no se pinta encima de ella. */
+  z-index: calc(var(--z-barras) - 1);
 }
 
 /* Desplazamiento horizontal solo si las columnas no caben */
