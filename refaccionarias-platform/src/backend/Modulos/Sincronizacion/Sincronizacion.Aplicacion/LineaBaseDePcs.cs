@@ -23,10 +23,10 @@ public sealed class ExportadorDeLineaBaseDePcs(IConexionOperacion operacion, ISu
         Guid empresaId, Guid sucursalId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancelacion)
     {
         var pcs = await new ComandosSql(operacion).ListarAsync(
-            "SELECT id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, version FROM syn_dispositivo "
+            "SELECT id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, version, huella FROM syn_dispositivo "
             + "WHERE empresa_id = @e AND sucursal_id = @s AND estado <> 'pendiente' ORDER BY id",
             l => new PcReplicada(
-                l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), ComandosSql.TextoONulo(l, 6), ComandosSql.FechaONula(l, 7), l.GetInt32(8)),
+                l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), ComandosSql.TextoONulo(l, 6), ComandosSql.FechaONula(l, 7), l.GetInt32(8), HuellaONula(l, 9)),
             cancelacion, ("@e", empresaId), ("@s", sucursalId));
         yield return new BloqueDeLineaBase(Modulo, 1, JsonSerializer.Serialize(new { formato = Formato, pcs }, Json));
     }
@@ -68,4 +68,6 @@ public sealed class ExportadorDeLineaBaseDePcs(IConexionOperacion operacion, ISu
 
     public Task<TotalesDeModulo> TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion) =>
         Task.FromResult(new TotalesDeModulo(Modulo, new Dictionary<string, decimal>()));
+
+    private static byte[]? HuellaONula(System.Data.Common.DbDataReader lector, int indice) => lector.IsDBNull(indice) ? null : (byte[])lector.GetValue(indice);
 }
