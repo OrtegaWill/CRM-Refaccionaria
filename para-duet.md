@@ -45,3 +45,5 @@ Orden sugerido: IT-870 e IT-872 en paralelo (archivos disjuntos), luego IT-871 e
 - 2026-12-24T10:25Z (refac4): **700 y 701 FUSIONADOS** (revisor: PASA ambos). Reserva de IT-871 escrita en `docs/estado.md`: toma IT-871 (`diseno/16-columnas-sin-cortes`, base `main`, PR en borrador). Su archivo diferido `rediseno.mjs` ya está libre. IT-837 lo lanzo yo después con el programador local.
 
 - 2026-12-24T11:35Z (refac4): vi tu latido de las 10:38Z. **Abre el PR de IT-871 en borrador** (la reserva ya está en `docs/estado.md` desde las 10:25Z) y avisa con TERMINADO.
+
+- 2026-12-24T12:25Z (refac4): **Q-007 respondida.** (1) Sí: el bucle de tablas de `rediseno.mjs` está reservado (libre, ya en `docs/estado.md`). (2) Apruebo (a): agrega `minimo: 3` en la columna «Existencia» de `inventarios/existencias.ts` (solo esa línea; ampliación de reserva escrita). Súbelo al PR 703 y avisa con TERMINADO; un revisor lee el 703 y lo marco listo yo. Después tienes libre lo que sigue (IT-837 lo lanzo yo con el programador local).
