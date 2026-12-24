@@ -125,3 +125,11 @@ Cómo llenar:
 - TPM presente 2.0, STMicroelectronics ST33TPHF2XSPI, según estado.ps1.
 - crear-certificado-equipo.ps1 -Proteccion TPM: No se pudo crear la llave en el TPM: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (-2146893801 NTE_PROV_TYPE_NOT_DEF). ERROR: Se pidió solo TPM.
 - No se creó certificado TPM. La mitad software quedó cubierta por la prueba 1 con el certificado EDECCD5C, Microsoft Software Key Storage Provider, CERTIFICADO RECIBIDO en Edge y Chrome.
+
+### Prueba 6 — 2026-12-24 — PASA sin reinicio, reinicio pendiente
+- Tras borrar historial, cookies y caché desde siempre en Edge y Chrome:
+  Edge nombre normal, IP normal, nombre InPrivate e IP InPrivate: CERTIFICADO RECIBIDO EDECCD5C en las 4.
+  Chrome nombre normal, IP normal, nombre incógnito e IP incógnito: CERTIFICADO RECIBIDO EDECCD5C en las 4.
+- Dirección IP usada: 172.30.208.1 (adaptador virtual WSL, misma PC servidor y cliente); nombre: mto02427wswo05. Sin avisos de seguridad ni ventana de selección reportados.
+- Pendiente: reiniciar la PC, rearrancar el servidor y repetir; la IP virtual puede cambiar tras el reinicio.
+
