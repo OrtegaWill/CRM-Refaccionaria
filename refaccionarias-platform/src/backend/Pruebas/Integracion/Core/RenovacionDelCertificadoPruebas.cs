@@ -115,7 +115,6 @@ public sealed class RenovacionDelCertificadoPruebas(MySqlDesechable mysql) : Pru
                 var registro = new ProveedorRegistroCapturado();
                 var constructor = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Pruebas" });
                 constructor.WebHost.UseSetting("urls", "https://127.0.0.1:0");
-                constructor.Logging.AddProvider(registro);
                 constructor.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["Plataforma:BaseDatos:CadenaConexion"] = escenario.Cadena,
@@ -131,7 +130,7 @@ public sealed class RenovacionDelCertificadoPruebas(MySqlDesechable mysql) : Pru
                     ["Plataforma:Dispositivo:Desarrollo:DispositivoId"] = EscenarioDeSesion.DispositivoId.ToString(),
                 });
                 var modulos = ModulosDeSucursal.Todos.ToList();
-                modulos[^1] = new ConRelojDelEscenario(modulos[^1], escenario.Reloj);
+                modulos[^1] = new ConRelojDelEscenario(modulos[^1], escenario.Reloj, registro);
                 aplicacion = AnfitrionSucursal.Construir(constructor, modulos);
                 await aplicacion.StartAsync();
                 var direccion = aplicacion.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
@@ -252,7 +251,7 @@ public sealed class RenovacionDelCertificadoPruebas(MySqlDesechable mysql) : Pru
             }
         }
 
-        private sealed class ConRelojDelEscenario(IModulo interno, IReloj reloj) : IModulo
+        private sealed class ConRelojDelEscenario(IModulo interno, IReloj reloj, ILoggerProvider registro) : IModulo
         {
             public ModuloDeclaracion Declaracion => interno.Declaracion;
 
@@ -260,6 +259,8 @@ public sealed class RenovacionDelCertificadoPruebas(MySqlDesechable mysql) : Pru
             {
                 interno.RegistrarServicios(servicios, configuracion);
                 servicios.AddSingleton(reloj);
+                // Después de que el anfitrión vacía los proveedores de registro: así la prueba lee lo que el servidor registra.
+                servicios.AddSingleton(registro);
             }
 
             public void MapearRutas(IEndpointRouteBuilder grupo) => interno.MapearRutas(grupo);

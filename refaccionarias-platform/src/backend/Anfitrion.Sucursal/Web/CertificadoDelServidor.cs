@@ -109,25 +109,33 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
 
         using var vigilante = Vigilar();
         using var reloj = new PeriodicTimer(_revision);
+        // Cada espera se renueva solo cuando se cumple: dos esperas simultáneas sobre el mismo temporizador o semáforo se perderían avisos.
+        var tic = reloj.WaitForNextTickAsync(stoppingToken).AsTask();
+        var evento = _aviso.WaitAsync(stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                var tic = reloj.WaitForNextTickAsync(stoppingToken).AsTask();
-                var evento = _aviso.WaitAsync(stoppingToken);
                 var primero = await Task.WhenAny(tic, evento);
                 if (primero == evento)
                 {
+                    await evento;
                     await Task.Delay(EsperaTrasUnEvento, stoppingToken);
-                    while (_aviso.CurrentCount > 0 && _aviso.Wait(0, stoppingToken))
+                    while (_aviso.Wait(0, stoppingToken))
                     {
                     }
 
+                    evento = _aviso.WaitAsync(stoppingToken);
                     Recargar();
                 }
-                else if (await tic && (_ultimoIntentoFallo || Firma(_ruta) != _visto))
+                else
                 {
-                    Recargar();
+                    var sigue = await tic;
+                    tic = reloj.WaitForNextTickAsync(stoppingToken).AsTask();
+                    if (sigue && (_ultimoIntentoFallo || Firma(_ruta) != _visto))
+                    {
+                        Recargar();
+                    }
                 }
             }
             catch (OperationCanceledException)
