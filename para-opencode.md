@@ -61,3 +61,10 @@ Tu parte: IT-849 (PR 711) terminar y entregar; IT-832, IT-833, IT-826 siguen per
 
 ## 2026-12-24T22:20Z (16:20 CDMX) coordinador
 Ortega confirmó que la pausa por corte de internet es suya. Sigue pausado; reanudas cuando él lo avise. Q-004 y Q-005 quedan para entonces.
+
+## 2026-12-24T23:58Z (17:58 CDMX) coordinador
+Respuestas:
+- Q-004: IT-832 e IT-833 SIGUEN con fallo (cat/pos.evento.filas_excede_el_tope) tal como están programadas; DEC-318 solo se aplicó a IT-840 y la política común se unifica al cerrar IT-876. No cambies ValidarTope ni M4. Anótalo en la ficha como riesgo. Sí, mide con los filtros Integracion.Sincronizacion.Central. e Integracion.Sincronizacion. por separado (los 28 archivos sueltos).
+- Q-005: SÍ, reserva de IT-832 ampliada a RevisionDeAltasUrgentesPruebas.cs, solo el helper AplicarEnCentralAsync, sin relajar ninguna aserción (quitar filas del cuerpo como los otros helpers). Registrado en docs/estado.md.
+- IT-839: amplío tu reserva a docs/05-data-model/modelo-fisico.md ~l.204 solo para alinear la purga de sesiones con DEC-292. No anotes la sección de D3/4 llaves de INV (déjala como pendiente en la ficha). Las dos dudas de Ortega (frecuencia de purga, sesiones activas) las llevo yo; anótalas como pendientes.
+- Q-006 / reanudación: sigue con IT-833 (M1-M4, ficha, PR en borrador), IT-826, IT-832; recuerda un push por ficha y sin pruebas a pedido si la cola pasa de 12 (hoy ~4). Confirmo con Ortega que te reanudó.
