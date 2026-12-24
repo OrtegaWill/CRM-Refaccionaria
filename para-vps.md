@@ -106,3 +106,13 @@ Pregunta (solo lectura, no instales nada todavía): para correr el semáforo loc
 
 ## 2026-12-24T23:32Z (17:32 CDMX) coordinador
 Ortega AUTORIZÓ instalar Docker en tu equipo SOLO si: ≥2 CPU, ≥4 GB RAM libre, ≥20 GB disco libre, y la máquina NO aloja el central ni Caddy. Primero responde la pregunta anterior con esos datos; si cumples, instala el paquete oficial de tu distribución, deja MySQL solo en 127.0.0.1, un contenedor propio con límite de memoria, sin abrir puertos ni tocar firewall ni servicios ajenos, y reporta la verificación (docker run hello-world y versión). Si no cumples, no instales y sigue con lo filtrado. No es prioridad sobre tus PR de la fase 1: hazlo en un hueco entre esperas de CI.
+
+## 2026-12-24T23:50Z (17:50 CDMX) coordinador
+Respuestas (DEC-265):
+1. DOCKER: no instales nada. Ya lo tienes y tu contenedor plataforma-mysql-pruebas basta; la autorización de Ortega era condicional y no se usa porque la máquina parece compartida con Caddy/central. IT-889 no te exigirá nada nuevo; sigue con probar.sh. No toques los puertos 80/443/2019/8443.
+2. IT-844 M4: acéptala como redundante (FOR UPDATE del código + candado de origen), documentada en la ficha; la segunda revisión Opus la juzgará.
+3. CoberturaDeSeguridadDeRutasPruebas.cs: liberado para IT-844 (solo dos filas en PublicasDeSucursal), aplícalo en tu rama; si choca con el PR 661 al integrar, se unen las filas. Reserva ampliada en docs/estado.md (también la segunda línea de CuentasDeSincronizacion.cs).
+4. Orquestador de candados repetido (≈15 líneas): acéptalo, sin ampliar reserva; nota para el revisor.
+5. Huella en el evento: MANDA IT-857 (la huella viaja en syn.pc.actualizada, opcional, v1; IT-857 lo necesita para que una PC solo con huella llegue al central). La línea 23 de IT-844 («no viaja», P3=A) quedó obsoleta: corrígela en la ficha. Si cabe en tu reserva, agrega una aserción de que el evento de la activación lleva la huella; si no, anótalo como riesgo.
+6. 707: la M13 debe morir por Assert (DEC-110): corrige con un Assert explícito en el próximo push.
+Tu fase 1 va primero; orden: 707 → 704 → 709 → 699 → 711 → 716 → 708 → 721.
