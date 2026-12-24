@@ -158,6 +158,7 @@ public sealed class AutorizarDeNuevoDesdeElPortalPruebas(MySqlDesechable mysql) 
         var segundo = Hex("resumen-852-activa-segundo");
         var otra = await OrdenAsync(m, 852006, original, pc, "caja-852", segundo);
         Assert.Equal("ejecutada", (await RecibidaAsync(m, otra)).Estado);
+        Assert.Equal("activa", await EstadoAsync(m, pc));
         Assert.Equal(1, await m.E.EnSucursalAsync(
             $"SELECT COUNT(*) FROM syn_codigo_activacion a JOIN syn_codigo_activacion b ON b.resumen = UNHEX('{segundo}') WHERE a.resumen = UNHEX('{nuevo}') AND a.vence_en < b.vence_en"));
     }
