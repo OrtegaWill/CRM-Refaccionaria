@@ -141,3 +141,10 @@ Cómo llenar:
 - Paso 5, ajeno instalado, con política AutoSelectCertificateForUrls filtro O=Plataforma-Equipos: Edge volvió a mostrar la ventana ofreciendo el ajeno; al Cancelar cargó SIN CERTIFICADO. Chrome entró directo a SIN CERTIFICADO sin ventana.
 - Conclusión: la política no suprime la ventana en Edge cuando ningún certificado cumple el filtro. Una PC del método anterior con un certificado de otra organización emitido por la misma autoridad sería interrumpida en Edge en cada entrada, aunque Cancelar la deja pasar sin certificado. En Chrome no hay interrupción.
 - 
+### Prueba 11 — parte Windows, 2026-12-24 — PASA en Windows, teléfonos pendientes
+- Autoridad local sin vencimiento (vence 9999-12-31) aceptada en Windows al instalar la confianza; huella 7ED3452B.
+- Certificado de equipo nuevo CN=Equipo-4A706B, primeros 8 F271F467, software, conviviendo con el ajeno E7C72E05: Edge y Chrome CERTIFICADO RECIBIDO sin ventana. Nota: Chrome no vio el certificado nuevo hasta terminar sus procesos en segundo plano y reabrir.
+- Serie del certificado del servidor antes: 75FEEEB3200381667A22EF769D6A5411, vence 2028-12-23.
+- servidor-admin.ps1 renovar sin cerrar el servidor: resultado renovado, serie nueva 5E07A765850269B78B6E57321ADF885B, mismo vencimiento.
+- Tras cerrar y abrir Edge y Chrome por completo: CERTIFICADO RECIBIDO F271F467 en los dos, serie nueva visible, sin avisos de seguridad ni ventana de selección.
+- Pendiente: repetir en iPhone y Android con la confianza ya instalada en esos equipos.
