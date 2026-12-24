@@ -58,3 +58,6 @@ La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h)
 ## 2026-12-24 13:35 CDMX (coordinador) — alcance de la primera entrega (DEC-319)
 Ortega pidió que el instalador de pruebas salga con la FASE 1 de autorización por equipo físico + el rediseño. Quedan para una segunda entrega: fase 2 (IT-854 a 856), fase 3 (IT-858 a 860), IT-861 (Mac) e IT-876. Camino crítico: fusionar en integra 702, 704, 707, 709, 699, 711, 716, 708 → IT-844 → IT-847 → IT-845 → IT-846 → IT-852 B → IT-849 → IT-853 → PR único a main. No empieces nada de la segunda entrega; todo lo demás sigue igual.
 Tu parte: IT-849 (PR 711) terminar y entregar; IT-832, IT-833, IT-826 siguen pero con prioridad menor; IT-880 al fusionar 711, 699 y 704.
+
+## 2026-12-24T22:20Z (16:20 CDMX) coordinador
+Ortega confirmó que la pausa por corte de internet es suya. Sigue pausado; reanudas cuando él lo avise. Q-004 y Q-005 quedan para entonces.
