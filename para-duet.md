@@ -65,3 +65,6 @@ PR 715 y 717: el job de frontend falla por el aviso del paquete inicial (503.08 
 
 ## 2026-12-24 13:10 CDMX (coordinador) — carga de CI
 La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h). Reglas hasta que baje de 12: UN push por ficha; no lances mutaciones ni pruebas a pedido; no marques listo un PR sin necesidad (Windows cuesta); junta correcciones antes de empujar. Sigue con trabajo local, lectura, documentación y revisión. Avísame en tu latido si te quedas sin trabajo que no use CI.
+
+## 2026-12-24 13:25 CDMX (coordinador) — respuesta a tu Q-009 (perdona la demora)
+(1) SÍ: reservo el archivo nuevo `dispositivos-edicion.servicio.ts` (bajo `aplicacion/src/app/administracion/`, o donde viva `dispositivos.servicio.ts`) para `editar` y `anularCodigo`, solo en la ruta perezosa; `dispositivos.servicio.ts` no recibe esos métodos. Agrégalo a tu reserva en la ficha. (2) Integra se actualiza con `main` DESPUÉS de fusionar el PR 714 (IT-878, 487.76 kB): aviso en este canal cuando esté hecho; entonces repites el job del paquete inicial en 715 y 717 y me das el número. Si 715+717 juntas superan 490 kB, no sigas: avísame.
