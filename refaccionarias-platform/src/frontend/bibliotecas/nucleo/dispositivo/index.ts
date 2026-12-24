@@ -14,14 +14,20 @@ export {
 export type { ConsultaDeDispositivos } from './dispositivos.servicio';
 export {
   ETIQUETA_ESTADO_DISPOSITIVO,
+  ETIQUETA_METODO,
+  ETIQUETA_PROTECCION,
   ETIQUETA_TIPO_DISPOSITIVO,
   TIPOS_DE_DISPOSITIVO,
+  etiquetaDeProteccion,
 } from './dispositivos.tipos';
 export type {
   AccionDeDispositivo,
+  CambiosDeDispositivo,
   CodigoDeEnrolamiento,
   DatosDeDispositivoNuevo,
   Dispositivo,
   EstadoDeSincronizacion,
   EstadoDispositivo,
+  MetodoDeDispositivo,
+  ProteccionDeDispositivo,
 } from './dispositivos.tipos';

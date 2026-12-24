@@ -8,6 +8,7 @@ import { ENTORNO } from '../configuracion/entorno';
 import type { TipoDispositivo } from './almacen-identidad';
 import type {
   AccionDeDispositivo,
+  CambiosDeDispositivo,
   CodigoDeEnrolamiento,
   DatosDeDispositivoNuevo,
   Dispositivo,
@@ -83,6 +84,20 @@ export class DispositivosServicio {
       firstValueFrom(
         this.http.post<CodigoDeEnrolamiento>(`${this.base}/dispositivos/${id}/codigo`, null),
       ),
+    );
+  }
+
+  /** `PATCH /syn/dispositivos/{id}` con `version` (IT-851): 409 si otra persona la cambió, 422 `nombre_repetido`. */
+  editar(id: string, cambios: CambiosDeDispositivo): Promise<Resultado<Dispositivo>> {
+    return this.llamar(
+      firstValueFrom(this.http.patch<Dispositivo>(`${this.base}/dispositivos/${id}`, cambios)),
+    );
+  }
+
+  /** `DELETE /syn/dispositivos/{id}/codigo` → 204 (IT-851). Sin código vigente también responde 204. */
+  anularCodigo(id: string): Promise<Resultado<null>> {
+    return this.llamar(
+      firstValueFrom(this.http.delete<null>(`${this.base}/dispositivos/${id}/codigo`)),
     );
   }
 

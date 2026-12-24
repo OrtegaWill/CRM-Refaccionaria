@@ -15,9 +15,13 @@ import {
   escribir,
   identidadDePrueba,
   limpiar,
+  respuestaDeInicio,
+  responderPermisos,
   simularMedidasDeTabla,
 } from '../../../pruebas/aplicacion';
-import { Pcs } from './pcs';
+import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
+import { SesionServicio } from '@nucleo';
+import { AYUDA_SUSPENDIDA, MENSAJE_AUTORIZAR_NOMBRE_REPETIDO, Pcs, horaDe } from './pcs';
 
 const LISTA = `${API}/syn/dispositivos`;
 const PERMISOS = [{ permiso: 'syn.dispositivo.administrar', limite: null }];
@@ -25,6 +29,9 @@ const base = {
   sucursalId: 'suc-1',
   descripcion: { navegador: 'Chrome 130', sistema: 'Windows' },
   version: 1,
+  metodo: 'navegador' as const,
+  proteccion: null,
+  codigoVenceEn: null,
 };
 const PROPIA: Dispositivo = {
   ...base,
@@ -290,7 +297,10 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       const m = await conLista();
       boton(m.el, 'Revocar Mostrador 2')?.click();
       await asentar(m.f);
-      expect(dialogo()?.textContent).toContain('definitivo');
+      // IT-851 (enmienda de SPEC-SYN-001 §7): revocar ya no es definitivo.
+      expect(dialogo()?.textContent).toContain(
+        'Revocar cierra las sesiones abiertas de Mostrador 2',
+      );
       const aceptar = () =>
         Array.from((dialogo() as HTMLElement).querySelectorAll('button')).find(
           (b) => b.textContent?.trim() === 'Revocar',
@@ -332,7 +342,7 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       );
     });
 
-    it('una PC revocada no ofrece ninguna acción; una suspendida ofrece reactivar y revocar, no suspender', async () => {
+    it('una PC revocada no ofrece reactivar ni revocar; una suspendida ofrece reactivar y revocar, no suspender', async () => {
       const { el } = await conLista();
       expect(boton(el, 'Reactivar Vieja')).toBeNull();
       expect(boton(el, 'Revocar Vieja')).toBeNull();
@@ -490,5 +500,333 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
     m.f.detectChanges();
     m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([]));
     await asentar(m.f);
+  });
+});
+
+describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    vi.unstubAllGlobals();
+  });
+
+  const HUELLA = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9';
+  const futuro = new Date(Date.now() + 10 * 60_000).toISOString();
+  const pasado = new Date(Date.now() - 10 * 60_000).toISOString();
+  const ACTIVA: Dispositivo = {
+    ...OTRA,
+    metodo: 'equipo',
+    proteccion: 'tpm',
+    codigoVenceEn: futuro,
+    // Un doble que trajera la huella: la pantalla no debe pintarla nunca (criterio 1).
+    ...({ huella: HUELLA } as object),
+  };
+  const PEND_CON_CODIGO: Dispositivo = { ...PEND, codigoVenceEn: futuro };
+  const REVO_VIEJA: Dispositivo = { ...REVO, codigoVenceEn: pasado };
+  const NUEVAS = [PROPIA, ACTIVA, SUSP, PEND_CON_CODIGO, REVO_VIEJA];
+  const CON_BITACORA = [...PERMISOS, { permiso: 'core.bitacora.consultar', limite: null }];
+
+  async function lista(datos: Dispositivo[] = NUEVAS, permisos = CON_BITACORA) {
+    const m = await montar(permisos);
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(datos));
+    await asentar(m.f);
+    return m;
+  }
+  const releer = async (m: Awaited<ReturnType<typeof lista>>, datos = NUEVAS) => {
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(datos));
+    await asentar(m.f);
+  };
+  const acciones = (el: HTMLElement, nombre: string) =>
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.acciones-fila button'))
+      .map((b) => b.getAttribute('aria-label') ?? '')
+      .filter((a) => a.endsWith(` ${nombre}`))
+      .map((a) => a.slice(0, -nombre.length - 1));
+
+  it('criterio 1 y M3: «Método», «Protección» y la hora del código vigente, sin huella ni código', async () => {
+    const { el } = await lista();
+    const t = el.textContent ?? '';
+    expect(t).toContain('Método');
+    expect(t).toContain('Protección');
+    expect(t).toContain('Código vigente');
+    expect(t).toContain('Equipo');
+    expect(t).toContain('TPM');
+    expect(t).toContain('Navegador');
+    expect(t).toContain(`Hasta las ${horaDe(futuro)}`);
+    expect(horaDe(futuro)).toMatch(/^\d{2}:\d{2}$/);
+    expect(el.innerHTML).not.toContain(HUELLA);
+    expect(el.innerHTML).not.toContain(HUELLA.slice(0, 16));
+    expect(el.innerHTML).not.toMatch(/\b\d{8}\b/);
+  });
+
+  it('criterio 2: acciones de una PC pendiente con código vigente', async () => {
+    const { el } = await lista();
+    expect(acciones(el, 'Taller 1')).toEqual([
+      'Generar código de',
+      'Editar',
+      'Anular código de',
+      'Historial de',
+    ]);
+  });
+
+  it('criterio 2: acciones de una PC activa (no propia) con código vigente', async () => {
+    const { el } = await lista();
+    expect(acciones(el, 'Mostrador 2')).toEqual([
+      'Suspender',
+      'Revocar',
+      'Editar',
+      'Autorizar de nuevo',
+      'Anular código de',
+      'Historial de',
+    ]);
+  });
+
+  it('criterio 2 y M1: una suspendida no se autoriza de nuevo y lo explica', async () => {
+    const { el } = await lista();
+    expect(acciones(el, 'Almacén 1')).toEqual(['Reactivar', 'Revocar', 'Editar', 'Historial de']);
+    expect(el.querySelector('[data-ayuda-suspendida]')?.textContent?.trim()).toBe(AYUDA_SUSPENDIDA);
+  });
+
+  it('criterio 2: una revocada se autoriza de nuevo y no se edita; sin código vigente no hay «Anular código»', async () => {
+    const { el } = await lista();
+    expect(acciones(el, 'Vieja')).toEqual(['Autorizar de nuevo', 'Historial de']);
+  });
+
+  it('criterio 8 y M5: la PC propia, reconocida por su certificado, no se suspende ni se revoca y sí se autoriza de nuevo', async () => {
+    vi.stubGlobal('isSecureContext', true);
+    const { ctl } = await configurarConPc(null);
+    const c = TestBed.inject(EquipoServicio).consultar();
+    ctl.expectOne(`${API}/syn/equipo`).flush({
+      autorizado: true,
+      dispositivoId: 'pc-2',
+      nombre: 'Mostrador 2',
+      tipo: 'mostrador',
+      sucursal: { id: 'suc-1', codigo: 'MAT', nombre: 'Matriz' },
+    });
+    await c;
+    const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    responderPermisos(ctl, PERMISOS);
+    await Promise.resolve();
+    const f = TestBed.createComponent(Pcs);
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(NUEVAS));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Mostrador 2 (esta PC)');
+    expect(acciones(el, 'Mostrador 2')).toEqual([
+      'Editar',
+      'Autorizar de nuevo',
+      'Anular código de',
+    ]);
+  });
+
+  it('criterio 8: la PC propia del método anterior tampoco se suspende ni se revoca', async () => {
+    const { el } = await lista();
+    expect(acciones(el, 'Caja 1')).toEqual(['Editar', 'Autorizar de nuevo', 'Historial de']);
+  });
+
+  for (const pc of ['Mostrador 2', 'Vieja']) {
+    it(`criterio 3 y M2: «Autorizar de nuevo» ${pc}: confirma, pide el código, lo muestra una vez y no queda al cerrar`, async () => {
+      const m = await lista();
+      boton(m.el, `Autorizar de nuevo ${pc}`)?.click();
+      await asentar(m.f);
+      expect(dialogo()?.textContent).toContain('la identidad anterior deja de servir');
+      expect(dialogo()?.textContent).toContain('conserva nombre, caja e historial');
+      confirmarCon('Generar código');
+      await asentar(m.f);
+      const id = NUEVAS.find((d) => d.nombre === pc)!.id;
+      const q = m.ctl.expectOne(`${LISTA}/${id}/codigo`);
+      expect(q.request.method).toBe('POST');
+      q.flush({ codigo: '73925184', venceEn: futuro }, { status: 201, statusText: 'Created' });
+      await asentar(m.f);
+      expect(dialogo()?.querySelector('[data-codigo]')?.textContent).toBe('73925184');
+      boton(dialogo() as HTMLElement, 'Listo')?.click();
+      await asentar(m.f);
+      expect(dialogo()).toBeNull();
+      expect(document.body.textContent).not.toContain('73925184');
+      expect(contieneTexto(m.f.componentInstance as object, '73925184')).toBe(false);
+      await releer(m);
+    });
+  }
+
+  const errores: [string, number, string, string][] = [
+    [
+      '409 transicion_invalida',
+      409,
+      'syn.dispositivo.transicion_invalida',
+      'no es válida en el estado actual',
+    ],
+    [
+      '422 nombre_repetido',
+      422,
+      'syn.dispositivo.nombre_repetido',
+      MENSAJE_AUTORIZAR_NOMBRE_REPETIDO,
+    ],
+    ['el error de licencia', 422, 'core.licencia.sin_cupo', 'No se pudo completar'],
+  ];
+  for (const [nombre, status, codigo, texto] of errores) {
+    it(`criterio 4: ${nombre} al autorizar de nuevo muestra su texto y no abre el código`, async () => {
+      const m = await lista();
+      boton(m.el, 'Autorizar de nuevo Vieja')?.click();
+      await asentar(m.f);
+      confirmarCon('Generar código');
+      await asentar(m.f);
+      m.ctl.expectOne(`${LISTA}/pc-5/codigo`).flush({ codigo }, { status, statusText: 'x' });
+      await asentar(m.f);
+      expect(dialogo()).toBeNull();
+      expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(texto);
+    });
+  }
+
+  it('criterio 5: «Anular código» manda DELETE …/codigo; con 204 relee y la columna queda en «—»', async () => {
+    const m = await lista();
+    boton(m.el, 'Anular código de Mostrador 2')?.click();
+    await asentar(m.f);
+    confirmarCon('Anular código');
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${LISTA}/pc-2/codigo`);
+    expect(q.request.method).toBe('DELETE');
+    q.flush(null, { status: 204, statusText: 'No Content' });
+    await asentar(m.f);
+    await releer(m, [PROPIA, { ...ACTIVA, codigoVenceEn: null }]);
+    expect(m.el.textContent).not.toContain('Hasta las');
+    expect(boton(m.el, 'Anular código de Mostrador 2')).toBeNull();
+    expect(m.el.querySelector('[data-error-accion]')).toBeNull();
+  });
+
+  async function abrirEdicion(nombre = 'Mostrador 2') {
+    const m = await lista();
+    boton(m.el, `Editar ${nombre}`)?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre de la PC'), 'Mostrador 3');
+    boton(dialogo() as HTMLElement, 'Guardar')?.click();
+    await asentar(m.f);
+    return m;
+  }
+
+  it('criterio 6 y M4: «Editar» manda PATCH con nombre, tipo y `version`, y relee', async () => {
+    const m = await abrirEdicion();
+    const q = m.ctl.expectOne(`${LISTA}/pc-2`);
+    expect(q.request.method).toBe('PATCH');
+    expect(q.request.body).toEqual({ nombre: 'Mostrador 3', tipo: 'mostrador', version: 1 });
+    q.flush({ ...ACTIVA, nombre: 'Mostrador 3', version: 2 });
+    await asentar(m.f);
+    await releer(m);
+    expect(dialogo()).toBeNull();
+  });
+
+  it('criterio 6: 409 de concurrencia cierra, relee la lista y lo dice', async () => {
+    const m = await abrirEdicion();
+    m.ctl
+      .expectOne(`${LISTA}/pc-2`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'Conflict' });
+    await asentar(m.f);
+    await releer(m);
+    expect(dialogo()).toBeNull();
+    expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(
+      'Otra persona cambió la PC',
+    );
+  });
+
+  it('criterio 6: 422 nombre_repetido se dice dentro del diálogo', async () => {
+    const m = await abrirEdicion();
+    m.ctl
+      .expectOne(`${LISTA}/pc-2`)
+      .flush({ codigo: 'syn.dispositivo.nombre_repetido' }, { status: 422, statusText: 'x' });
+    await asentar(m.f);
+    expect(dialogo()?.textContent).toContain('Ya existe una PC con ese nombre');
+  });
+
+  it('criterio 7: «Historial» pide GET /core/bitacora con entidad pc y el id de la PC; la huella va recortada', async () => {
+    const m = await lista();
+    boton(m.el, 'Historial de Mostrador 2')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === `${API}/core/bitacora`);
+    expect(q.request.params.get('entidad')).toBe('pc');
+    expect(q.request.params.get('entidadId')).toBe('pc-2');
+    const desde = new Date(q.request.params.get('desde')!).getTime();
+    const hasta = new Date(q.request.params.get('hasta')!).getTime();
+    expect(Math.round((hasta - desde) / 86_400_000)).toBe(31);
+    q.flush({
+      datos: [
+        {
+          id: 'b1',
+          creadoEn: '2026-12-20T15:00:00Z',
+          usuario: { id: 'u1', nombre: 'Ana' },
+          entidad: 'pc',
+          entidadId: 'pc-2',
+          accion: 'autorizar_de_nuevo',
+          valoresAnteriores: { huella: HUELLA },
+        },
+      ],
+      pagina: 1,
+      tamano: 20,
+      total: 1,
+    });
+    await asentar(m.f);
+    const t = dialogo()?.textContent ?? '';
+    expect(t).toContain('Autorizar de nuevo');
+    expect(t).toContain('Ana');
+    expect(t).toContain(`huella anterior ${HUELLA.slice(0, 8)}`);
+    expect(dialogo()?.innerHTML).not.toContain(HUELLA.slice(0, 9));
+  });
+
+  it('criterio 7 y M6: sin core.bitacora.consultar no hay «Historial»', async () => {
+    const { el } = await lista(NUEVAS, PERMISOS);
+    expect(el.querySelectorAll('[aria-label^="Historial de"]').length).toBe(0);
+  });
+
+  it('criterio 9: el texto de «Revocar» es el nuevo, literal, y ya no dice «definitivo»', async () => {
+    const m = await lista();
+    boton(m.el, 'Revocar Mostrador 2')?.click();
+    await asentar(m.f);
+    const t = dialogo()?.textContent ?? '';
+    expect(t).toContain(
+      'Revocar cierra las sesiones abiertas de Mostrador 2 y deja de poder operar. Para usarla otra vez, autorízala de nuevo con un código: conserva su nombre, su caja y su historial.',
+    );
+    expect(t).not.toContain('definitivo');
+    expect(t).not.toContain('como otra PC');
+  });
+
+  it('criterio 10: cada acción nueva es un botón alcanzable con Tab y nombra la PC', async () => {
+    const { el } = await lista();
+    for (const a of [
+      'Editar Mostrador 2',
+      'Autorizar de nuevo Mostrador 2',
+      'Anular código de Mostrador 2',
+      'Historial de Mostrador 2',
+    ]) {
+      const b = boton(el, a);
+      expect(b, a).not.toBeNull();
+      expect(b?.tagName).toBe('BUTTON');
+      expect(b?.type).toBe('button');
+      expect(b?.tabIndex).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('criterio 10: axe sin hallazgos en la lista y en los diálogos de autorizar de nuevo, editar e historial', async () => {
+    const m = await lista();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    boton(m.el, 'Autorizar de nuevo Vieja')?.click();
+    await asentar(m.f);
+    expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
+    esc();
+    await asentar(m.f);
+    boton(m.el, 'Editar Mostrador 2')?.click();
+    await asentar(m.f);
+    expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
+    esc();
+    await asentar(m.f);
+    await releer(m);
+    boton(m.el, 'Historial de Mostrador 2')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === `${API}/core/bitacora`)
+      .flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
+    await asentar(m.f);
+    expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
   });
 });
