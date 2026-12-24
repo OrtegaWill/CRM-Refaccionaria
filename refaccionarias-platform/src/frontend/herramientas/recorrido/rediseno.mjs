@@ -589,7 +589,11 @@ export async function comprobar({ v }) {
         // Una pantalla que espera un criterio (almacén, cliente, parte) no consulta al cambiar el interruptor: sin filas y
         // sin consulta no hay nada que medir. Si ya mostraba filas, tiene que volver a pedir 50.
         if (x.ver50 && (x.ver50.consultas > 0 || x.ver50.filas > 0))
-          igual(`${d}: «Ver 50 filas» pide 50 por página`, x.ver50.pide50, true);
+          comprueba(
+            `${d}: «Ver 50 filas» pide 50 por página`,
+            x.ver50.pide50,
+            (x.ver50.urls ?? []).join(' | '),
+          );
       }
     }
   }
