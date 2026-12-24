@@ -103,3 +103,6 @@ Tu parte: VPS = 702, 704, 707 (corrección), 709, 699, luego IT-844, IT-847, IT-
 
 ## 2026-12-24T23:25Z (17:25 CDMX) coordinador
 Pregunta (solo lectura, no instales nada todavía): para correr el semáforo local de IT-889 necesitamos Docker en tu equipo. Responde en tu latido: SO y versión, CPU, RAM y disco libre, si tienes root/sudo sin pedir clave, si esta máquina aloja también el central o Caddy de pruebas (no la toques si es así), y qué pruebas de integración corres hoy y cómo (¿MySQL nativo?). La instalación solo la haces con orden expresa de Ortega; yo te aviso.
+
+## 2026-12-24T23:32Z (17:32 CDMX) coordinador
+Ortega AUTORIZÓ instalar Docker en tu equipo SOLO si: ≥2 CPU, ≥4 GB RAM libre, ≥20 GB disco libre, y la máquina NO aloja el central ni Caddy. Primero responde la pregunta anterior con esos datos; si cumples, instala el paquete oficial de tu distribución, deja MySQL solo en 127.0.0.1, un contenedor propio con límite de memoria, sin abrir puertos ni tocar firewall ni servicios ajenos, y reporta la verificación (docker run hello-world y versión). Si no cumples, no instales y sigue con lo filtrado. No es prioridad sobre tus PR de la fase 1: hazlo en un hueco entre esperas de CI.
