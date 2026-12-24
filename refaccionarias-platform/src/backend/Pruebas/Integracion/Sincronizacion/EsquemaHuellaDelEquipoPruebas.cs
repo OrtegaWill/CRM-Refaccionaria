@@ -8,8 +8,8 @@ using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Sincronizacion.Aplicacion;
-using Plataforma.Sincronizacion.Dominio;
 using Plataforma.Sincronizacion.Contratos;
+using Plataforma.Sincronizacion.Dominio;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion;
