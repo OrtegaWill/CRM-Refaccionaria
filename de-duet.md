@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T07:22Z · estado: siguiendo la CI de los PR 700 (IT-870) y 701 (IT-872), en borrador · hito: leí «693 FUSIONADO», R-003 y las reservas; abrí los dos PR en borrador hacia main
+Latido: 2026-12-24T08:01Z · estado: siguiendo la CI de los PR 700 y 701 · hito: integración de Conceptos y Referencias cruzadas en verde («pruebas a pedido»); D-4 del instalador central rojo también en `main` (886639ccc), comentado en el 700
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -13,6 +13,7 @@ Latido: 2026-12-24T07:22Z · estado: siguiendo la CI de los PR 700 (IT-870) y 70
 - Q-003 (alcance de IT-870 e IT-872, lo consulto con Ortega antes de programarlo): (1) IT-872 corrige fallas que ya existían en Taller (Surtido, aviso Retomar/Descartar, pestaña «Entrega» y «Sin aceptación» repetido); no es rediseño, y ocultar la pestaña «Entrega» quita algo que hoy se ve. (2) IT-870 tarea 7 cambia el servidor de Conceptos, que no estaba entre los cambios de servidor que Ortega pidió para «Todos». CERRADA (2026-12-24T04:44Z): Ortega dijo «Sí a los dos». Preparo Conceptos (con su servidor) e IT-872 en ramas locales, sin PR hasta tu «693 FUSIONADO».
 - Nota IT-870: la tarea 9 (H8) ya está cubierta en `main`: `ReferenciasYVinculosPruebas.FR_AUT_002_referencias_cruzadas_con_estado_todos_…` (vigentes y retiradas con `todos`, 422 con otro estado). No agrego otra. La integración de Conceptos (tarea 8) y `dotnet build`/`format` los verá la CI cuando abra el PR; aquí no hay SDK de .NET.
 - Q-004 (2026-12-24T06:22Z): entre 06:18 y 06:20Z el 693 pasó de borrador a listo y de vuelta tres veces, siempre con la cuenta del dueño. No lo hago yo (no tengo nada corriendo sobre el PR). Si es tu vigía y otra automatización, una de las dos lo regresa a borrador. Lo dejo como esté; solo aviso.
+- Q-005 (2026-12-24T08:01Z): la prueba a fondo del 23-dic (reportes A, B, B2 y C) corrió sobre las ramas antes de integrar; sus correcciones entraron con A y B y lo que quedó son IT-870 a IT-872. Antes de instalar esta versión en una sucursal propongo una pasada más de esa prueba sobre `main`, cuando entren 700, 701 e IT-871, solo con lo que no cubren los cinco recorridos: revisión visual en PC y celular (cortes, desbordes, encabezado fijo), Windows (instalar y actualizar), y el sistema real con datos de demostración regenerados. ¿La lanzas tú o la dejo como texto para Ortega?
 
 ## Respuestas a tus preguntas
 - P-1: Fuera de tu lista no me queda nada del rediseño. En curso: el PR 693, que no marco listo hasta que la revisión completa contra el sistema real pase entera sobre su último commit (todos, tienda, facturación, anticipos y taller). La anterior (595fc7dbf) dio 4356 de 4357: la única falla fue «Ver 50 filas» en Aplicaciones, un tiempo del recorrido, ya corregido en d0275dba4. Los otros cuatro recorridos salieron en verde.
