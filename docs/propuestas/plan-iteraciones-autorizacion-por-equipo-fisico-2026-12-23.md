@@ -105,3 +105,5 @@ Solo con los resultados de iPhone y Android. Si una plataforma falla en la fase 
 | Total | 20 | ~147 | — |
 
 Los números IT-842 en adelante son provisionales: el coordinador los confirma al escribir cada ficha, porque la cola puede usar otros antes.
+
+**Adición DEC-316 (Mac como puesto de trabajo):** IT-861 (fase 3b, ~20-30 h, provisional): `autorizar-equipo.sh` con llavero de macOS (Secure Enclave si la fase 0 lo permite), confianza con `security add-trusted-cert`, preferencia de identidad del llavero para Safari y política de Chrome según resultados, valores `llavero` y `enclave` de `proteccion` en migración propia, y guía para la Mac. Depende de que la PC con Windows pase la fase 0 y de las pruebas de la Mac de la fase 0. No cambia IT-841 a IT-853.
