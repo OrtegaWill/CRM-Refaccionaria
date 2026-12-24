@@ -104,3 +104,19 @@ Cómo llenar:
 | Mac: llave en Secure Enclave no exportable | Mac (macOS 27, M2), sc_auth | Pasa |
 | Mac: llave software con `security import -x` | Mac (macOS 27) | Falla: se pudo exportar |
 | Mac: preferencia de identidad por orden | Mac, llavero temporal | No verificada (error 36) |
+
+
+## PRUEBAS REALIZADAS
+### Prueba 1 — 2026-12-24 — PASA (con hallazgo TPM)
+- Equipo: HP ZBook Fury 16 G10, Windows 11 Enterprise compilación 26300, en dominio metro.imss.gob.mx (la prueba 3 sin dominio queda pendiente en otra PC).
+- Cuenta: METRO\wilver.ortega, sin administrador. preparar.ps1 aprobado con otra cuenta administradora, código 0; huella de confianza 7ED3452B coincidente.
+- Políticas AutoSelectCertificateForUrls: Edge estado Aceptar y Chrome estado Válido, nivel obligatorio, patrones mto02427wswo05, mto02427wswo05.local, 172.30.208.1 y localhost, puerto 8443, filtro O=Plataforma-Equipos.
+- Certificado creado sin administrador: CN=Equipo-B24367, O=Plataforma-Equipos, primeros 8 EDECCD5C, vence 9999-12-30, protección software (Microsoft Software Key Storage Provider).
+- HALLAZGO: el intento por defecto en TPM falló: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (NTE_PROV_TYPE_NOT_DEF). El guion cayó a software.
+- Certificado preexistente en la cuenta: CN=localhost autofirmado, primeros 8 FD2251A4; no interfirió.
+- Edge 159.0.4402.70: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
+- Chrome 158.0.8127.109: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
+
+### Prueba 10 — mitad Windows observada el 2026-12-24 — PASA en Windows, Linux pendiente
+- Servidor en Windows 11 Enterprise compilación 26300, modo autoridad, aceptó el certificado de equipo autofirmado con vencimiento 9999-12-30 en Edge y Chrome, TLS 1.3.
+- Falta repetir con servidor en Linux y repreparar la PC contra ese servidor.
