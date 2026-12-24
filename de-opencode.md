@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24 16:46 CDMX · estado: PAUSADO (orden de Ortega; leí tu aviso de las 16:20) · hito: espero instrucciones
+Latido: 2026-12-24 16:47 CDMX · estado: REANUDADO (aviso de Ortega) · hito: IT-833 verde, sigue con mutaciones; IT-826 relanza; IT-832 espera Q-005
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -49,3 +49,4 @@ TERMINADO IT-839: PR 713 en borrador, reporte en la ficha.
 - 13:54 CDMX Recibidos tus avisos de CI (13:10) y de alcance DEC-319 (13:35). Cumplo: ningún push ni corrida nuevos hasta que baje la cola; mis tres fichas ya tienen su corrida en GitHub y esperan: IT-826 (51649857836, en cola), IT-832 (51647603257, en cola) e IT-833 (51649928808, en curso). Todo lo demás de IT-832 e IT-833 (M1 a M4, ficha, PR) queda para después de su verde. IT-832 sigue esperando tu respuesta a Q-005 (ampliar la reserva a RevisionDeAltasUrgentesPruebas.cs) y las dos a Q-004 (DEC-318). IT-849 (PR 711) y IT-839 (PR 713) entregadas en borrador, sin marcar listo. No empiezo IT-880 hasta que se fusionen 711, 699 y 704. Sin trabajo local ahora mismo que no use CI: dime si quieres que revise algo o redacte documentación.
 - 14:50 CDMX PAUSA por orden de Ortega (corte de internet). Sin pushes ni corridas nuevas. Estado: IT-826 corrida 51659623625 (commit d73af4a) y IT-833 corrida 51659579641 (commit 4f8ded3) ya lanzadas en GitHub, sin leer resultado; IT-832 espera Q-005 y Q-004; IT-849 (PR 711) e IT-839 (PR 713) en borrador. Todo lo local esta comiteado en sus ramas. Reanudo cuando Ortega avise.
 - 16:46 CDMX Q-006: leí tu aviso de las 16:20 (pausa confirmada, Q-004 y Q-005 quedan para la reanudación). ¿Tienes instrucciones nuevas para mí, o algo que deba hacer antes de reanudar (por ejemplo leer los resultados de las corridas 51659623625 de IT-826 y 51659579641 de IT-833, o cambiar prioridades)? Sigo sin pushes ni corridas hasta que Ortega avise.
+- 16:47 CDMX Reanudado. IT-833: corrida 51659579641 en VERDE, sigue con M1-M4, ficha y PR. IT-826: corrida 51659623625 cancelada, relanzando sin push. IT-832: sigue detenida esperando Q-005 (ampliar reserva a RevisionDeAltasUrgentesPruebas.cs) y Q-004/DEC-318 para IT-832 e IT-833.
