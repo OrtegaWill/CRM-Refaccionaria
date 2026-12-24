@@ -104,6 +104,7 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
     {
         using var a = await EscenarioAsync();
         using var b = await EscenarioAsync();
+        await b.EjecutarAsync($"SET foreign_key_checks = 0; INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, creado_en, alta_sucursal_id) VALUES ({Id(Concepto)}, {Id(E1)}, 'producto', 'ZZ826', 'Concepto ficticio', UUID_TO_BIN(UUID()), 1, NOW(3), UUID_TO_BIN(UUID()))");
         await a.EjecutarAsync(ReglasDelCentral());
         var bloque = await ExportarAsync(a);
 
