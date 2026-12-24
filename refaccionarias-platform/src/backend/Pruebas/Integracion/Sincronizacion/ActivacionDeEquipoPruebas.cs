@@ -286,6 +286,13 @@ public sealed class ActivacionDeEquipoPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(antesBitacora + 1, await e.ContarAsync("core_bitacora", "entidad = 'pc' AND accion = 'activar'"));
         Assert.Equal(antesEventos + 1, await e.ContarAsync("syn_bandeja_salida", $"tipo = 'syn.pc.actualizada' AND cuerpo ->> '$.id' = '{id}'"));
         Assert.Equal(1L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{id}') AND usado_en IS NOT NULL"));
+
+        // IT-857 manda: la huella viaja en el evento (opcional, v1), en base64 y calculada aquí por su cuenta desde el certificado usado.
+        var cuerpo = await e.ConsultarEscalarAsync<string>(
+            $"SELECT cuerpo FROM syn_bandeja_salida WHERE tipo = 'syn.pc.actualizada' AND cuerpo ->> '$.id' = '{id}' ORDER BY secuencia DESC LIMIT 1");
+        using var documento = System.Text.Json.JsonDocument.Parse(cuerpo);
+        Assert.Equal(Convert.ToBase64String(Convert.FromHexString(Hex(cert))), documento.RootElement.GetProperty("huella").GetString());
+        Assert.Equal("activa", documento.RootElement.GetProperty("estado").GetString());
     }
 
     [Fact(Timeout = 240_000)]
