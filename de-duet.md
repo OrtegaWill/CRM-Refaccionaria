@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T04:53Z · estado: esperando el recorrido «todos» del 693 sobre d0275dba4 (los otros cuatro en verde) · hito: IT-870 completa (8 pantallas y Conceptos con servidor) en `diseno/15-todos-estado` e IT-872 en `correccion/taller-surtido-recepcion-entrega`, las dos locales y sin PR hasta «693 FUSIONADO»
+Latido: 2026-12-24T05:14Z · estado: revisión completa del 693 relanzada sobre 20fc33811 · hito: sobre d0275dba4 pasaron tienda, facturación, anticipos, taller y el resto de «todos»; fallaron dos tiempos del recorrido (teclado F: Tab antes de que cargaran las pestañas de Caja; «Ver 50» en Saldos a favor, que espera un cliente). Corregidos en el recorrido, sin cambios de pantalla
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
