@@ -342,6 +342,10 @@ const NO_ES_ESTADO = /^Tipo$/;
 const NO_SON_FILTRO = new Set([
   // Administración > Catálogos: elige qué catálogo se administra, no filtra.
   'catalogos|Catálogo',
+  // Caja > Mi turno: el combo «Caja» es del formulario «Abrir turno» (obligatorio), no un filtro.
+  'turno|Caja',
+  // Seguimiento > Por seguir: «Documento» elige la fuente (presupuestos, recomendaciones…), no un estado.
+  'cotizaciones|Documento',
   'apertura|Almacén de la existencia inicial',
   'solicitudes-red|Tipo',
   'existencia-red|Producto',
@@ -377,6 +381,9 @@ const TODOS_PIDE_SERVIDOR = new Set([
   'cotizaciones|Vista de documentos',
 ]);
 const TODOS_SEG = /^(Tod[oa]s\b|Cualquier)/;
+
+/** ¿Este combo (`ruta|etiqueta`) es un filtro que debe poder volver a «Todos»? */
+export const pideTodos = (clave) => !NO_SON_FILTRO.has(clave) && !TODOS_PIDE_SERVIDOR.has(clave);
 
 export async function preparar(c, s) {
   // Una persona con todos los permisos de los módulos recorridos: ve cada pantalla y cada filtro.
@@ -495,10 +502,9 @@ export async function comprobar({ v }) {
           const st = `${d} (combo «${sel.etiqueta}»)`;
           const clave = `${ruta}|${sel.etiqueta}`;
           const noEsFiltro =
-            NO_SON_FILTRO.has(clave) ||
             (seccion === 'Reportes' && NO_SON_FILTRO_EN_REPORTES.test(sel.etiqueta)) ||
             clave === 'antiguedad|Tipo';
-          if (!noEsFiltro && !TODOS_PIDE_SERVIDOR.has(clave))
+          if (!noEsFiltro && pideTodos(clave))
             igual(`${st}: puede volver a «Todos» (filtro)`, sel.todos, true);
           // Si la pantalla abre ya filtrada (p. ej. la bandeja de autorizaciones en «Pendiente»), «Todos» trae al menos eso.
           if (sel.conTodos && sel.conTodos.filas !== undefined && sel.inicial >= 0) {
