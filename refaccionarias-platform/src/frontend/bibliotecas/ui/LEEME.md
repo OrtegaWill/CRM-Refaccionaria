@@ -4,12 +4,14 @@ Componentes de pantalla comunes. Reglas visuales: `EXP/04-architecture/diseno-in
 `tokens/tokens.css` (ni hex ni rgb fuera de ese archivo).
 
 ## Dos barriles
+
 - `@ui` (`index.ts`): ligeros; los puede importar cualquier pantalla. Exportar aquí no infla el paquete inicial mientras
   el código de arranque no use el componente (se elimina lo que no se usa).
 - `@ui/pesados` (`pesados.ts`): tabla, selector, búsqueda, segmentado, pestañas y contador. Solo desde carga diferida:
   arrastran el CDK.
 
 ## Piezas del diseño 2026-12 (IT-837)
+
 - `<ui-indicadores [etiqueta]>`: franja de indicadores (rejilla, dos por renglón en celular). Con `etiqueta` es una
   región con nombre; sin ella, solo la rejilla.
 - `<ui-indicador titulo cifra nota acento>` (`TarjetaIndicador`): título, cifra y nota. La cifra puede proyectarse
@@ -20,6 +22,7 @@ Componentes de pantalla comunes. Reglas visuales: `EXP/04-architecture/diseno-in
   componente: la pantalla la agrega a sus `styleUrls` con ruta relativa (cotizaciones, documentos, devolución y anticipo).
 
 ## Trampas
+
 - El paquete inicial está a 499.90 kB de 500 kB (DEC-317): los estilos van en el componente, nunca en `styles.css`.
 - Los nombres de clase `TarjetaIndicador` y `FranjaIndicadores` evitan chocar con la interfaz local `Indicador` de las
   pantallas.
