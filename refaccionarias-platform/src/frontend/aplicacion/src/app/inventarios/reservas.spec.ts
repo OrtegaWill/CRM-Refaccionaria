@@ -80,6 +80,30 @@ describe('Reservas (IT-030; SPEC-INV-001 §5.1, FR-INV-006, BR-INV-004 y 012)', 
     m.ctl.expectOne(`${URL}&vencidas=true`).flush(pagina([]));
   });
 
+  it('IT-870: «Todas» pide estado=todos, con un vacío legible; Liberar solo en las activas', async () => {
+    const m = await montar();
+    boton(m.el, 'Todas')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/reservas?pagina=1&tamano=50&estado=todos`).flush(pagina([]));
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('No hay reservas');
+    expect(m.el.textContent).not.toContain('No hay reservas todas');
+    boton(m.el, 'Activas')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(URL).flush(pagina([]));
+    await asentar(m.f);
+    boton(m.el, 'Todas')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/reservas?pagina=1&tamano=50&estado=todos`)
+      .flush(pagina([RESERVA, { ...RESERVA, id: 'r-2', estado: 'liberada' }]));
+    await asentar(m.f);
+    const liberar = Array.from(m.el.querySelectorAll('button')).filter(
+      (b) => (b.textContent ?? '').trim() === 'Liberar',
+    );
+    expect(liberar).toHaveLength(1);
+  });
+
   it('liberar: pide el motivo, manda motivo y version con Idempotency-Key, y recarga', async () => {
     const m = await montar();
     boton(m.el, 'Liberar reserva de COD-001')?.click();

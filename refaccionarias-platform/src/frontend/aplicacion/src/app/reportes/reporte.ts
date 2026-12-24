@@ -45,6 +45,7 @@ import { descargarArchivo } from './descargar';
 import { ExportacionesPanel } from './exportaciones-panel';
 import { formatearValor, legible } from './formato';
 import { filtrosDePersonaVedados, puedeAbrirDocumento, puedeVerCobrar } from './permisos';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { SelectorDeFiltro } from './selector-de-filtro';
 import { TablaReporte } from './tabla-reporte';
 
@@ -95,6 +96,7 @@ const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
     Campo,
     EstadoVacio,
     Esqueleto,
+    CampoFecha,
     PiePaginacion,
     Selector,
     SelectorDeFiltro,
@@ -180,6 +182,14 @@ const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
                     (valorChange)="poner(f.clave, $event ?? '')"
                   />
                 }
+                @case ('fecha') {
+                  <!-- Diseño 2026-12 (pedido de Will): calendario y escritura; validar() revisa la fecha. -->
+                  <app-campo-fecha
+                    [etiqueta]="f.titulo + (f.obligatorio ? ' *' : '')"
+                    [valor]="valorDe(f.clave)"
+                    (valorChange)="poner(f.clave, $event)"
+                  />
+                }
                 @default {
                   <ui-campo
                     [etiqueta]="f.titulo + (f.obligatorio ? ' *' : '')"
@@ -203,6 +213,12 @@ const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
                   </button>
                 }
               </span>
+            }
+            @if (conFiltros()) {
+              <!-- Diseño 2026-12 (pedido de Will): volver a «Todos» de un golpe; el periodo se queda. -->
+              <button uiBoton type="button" data-quitar-filtros (click)="quitarFiltros()">
+                Quitar filtros
+              </button>
             }
             <button
               uiBoton
@@ -527,6 +543,29 @@ export class Reporte {
     this.numero++;
     this.cargando.set(false);
     if (this.respuesta()) this.desactualizado.set(true);
+  }
+
+  /** Lo que no es filtro: el periodo, la fecha de corte y cómo se agrupa o de qué tipo es (siempre llevan valor). */
+  private esFijo(clave: string): boolean {
+    return (
+      clave === 'desde' ||
+      clave === 'hasta' ||
+      clave === 'corte' ||
+      clave === 'agrupar' ||
+      this.esTipoDeAntiguedad(clave)
+    );
+  }
+
+  /** Hay algún filtro con valor (sin contar periodo, corte, agrupación ni tipo). */
+  protected readonly conFiltros = computed(() => {
+    const b = this.borrador();
+    return this.filtros().some((f) => !this.esFijo(f.clave) && (b[f.clave] ?? '').trim() !== '');
+  });
+
+  /** Diseño 2026-12: todos los filtros a «Todos» y consulta de nuevo con el mismo periodo. */
+  protected quitarFiltros(): void {
+    for (const f of this.filtros()) if (!this.esFijo(f.clave)) this.poner(f.clave, '');
+    void this.consultar();
   }
 
   protected atajo(a: AtajoDePeriodo): void {

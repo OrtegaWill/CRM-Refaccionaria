@@ -20,6 +20,11 @@ async function ir(url: string, concedidos: string[], com = true) {
     await new Promise((r) => setTimeout(r));
   }
   ctl.match(() => true);
+  // Diseño 2026-12: las subsecciones que no son pestaña están en «Más opciones»; se abre para ver todas las ofrecidas.
+  (h.fixture.nativeElement as HTMLElement)
+    .querySelector<HTMLButtonElement>('[data-mas-opciones]')
+    ?.click();
+  await asentar(h.fixture);
   return { url: () => TestBed.inject(Router).url, el: h.fixture.nativeElement as HTMLElement };
 }
 

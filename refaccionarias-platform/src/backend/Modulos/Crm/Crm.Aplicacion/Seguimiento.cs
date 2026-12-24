@@ -42,11 +42,12 @@ public sealed class ConsultarSeguimiento(ComandosSql sql, IUsuarios usuarios, IT
             "abiertos" => VistaDeSeguimiento.Abiertos,
             "porVencer" => VistaDeSeguimiento.PorVencer,
             "vencidos" => VistaDeSeguimiento.Vencidos,
+            FiltroDeEstado.Todos => VistaDeSeguimiento.Todos,
             _ => null,
         };
         if (vistaDeFuente is null)
         {
-            return Resultado.Fallo<SeguimientoDto>(ErroresCrm.DatoInvalido("vista", "Es abiertos, porVencer o vencidos."));
+            return Resultado.Fallo<SeguimientoDto>(ErroresCrm.DatoInvalido("vista", "Es abiertos, porVencer, vencidos o todos."));
         }
 
         var fuentes = await apoyo.FuentesAsync(sesion, cancelacion);

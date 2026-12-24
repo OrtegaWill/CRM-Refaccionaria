@@ -68,8 +68,15 @@ async function montar(aut: boolean, p = ['ter.unidad.administrar']) {
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 
+/** Diseño 2026-12: las secciones de la unidad están en «Más acciones» de su fila. */
+async function desdeMas(m: Awaited<ReturnType<typeof montar>>, nombre: string) {
+  (m.el.querySelector('[data-mas-acciones]') as HTMLElement).click();
+  await asentar(m.f);
+  return boton(document.querySelector('.ui-dialogo') as HTMLElement, nombre);
+}
+
 async function abrirPanel(m: Awaited<ReturnType<typeof montar>>, datos: object) {
-  boton(m.el, 'Vehículo de la unidad AB-123')?.click();
+  (await desdeMas(m, 'Vehículo de la unidad AB-123'))?.click();
   (await esperarPeticion(m.ctl, VEH)).flush(datos);
   await asentar(m.f);
 }
@@ -89,7 +96,7 @@ describe('Vehículo de la unidad (IT-032; SPEC-AUT-001 §5.1, FR-AUT-011 y 012)'
 
   it('con la bandera aut apagada, la unidad no cambia en nada: no hay sección de vehículo', async () => {
     const m = await montar(false);
-    expect(boton(m.el, 'Vehículo de la unidad')).toBeNull();
+    expect(await desdeMas(m, 'Vehículo de la unidad AB-123')).toBeNull();
   });
 
   it('con la bandera encendida y sin ter.unidad.administrar la sección tampoco aparece', async () => {
@@ -181,7 +188,7 @@ describe('Vehículo de la unidad (IT-032; SPEC-AUT-001 §5.1, FR-AUT-011 y 012)'
 
   it('una unidad de baja o inexistente se dice con su error', async () => {
     const m = await montar(true);
-    boton(m.el, 'Vehículo de la unidad AB-123')?.click();
+    (await desdeMas(m, 'Vehículo de la unidad AB-123'))?.click();
     (await esperarPeticion(m.ctl, VEH)).flush({}, { status: 404, statusText: 'x' });
     await asentar(m.f);
     expect(capa().querySelector('[data-error]')).not.toBeNull();

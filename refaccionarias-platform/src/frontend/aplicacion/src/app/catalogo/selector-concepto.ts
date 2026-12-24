@@ -28,7 +28,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
     />
     <ui-selector
       [etiqueta]="etiqueta()"
-      marcador="Elige un concepto"
+      [marcador]="todos() ?? 'Elige un concepto'"
       [opciones]="opciones()"
       [error]="error()"
       [(valor)]="valor"
@@ -56,6 +56,8 @@ export class SelectorConcepto {
   readonly valor = model<string | null>(null);
   readonly error = input<string | null>(null);
   readonly semilla = input<OpcionSelector | null>(null);
+  /** Diseño 2026-12 (pedido de Will): en un filtro, primera opción que lo quita (p. ej. «Todos los productos»). */
+  readonly todos = input<string | null>(null);
 
   protected readonly fallo = signal<{ q: string; mensaje: string } | null>(null);
   protected readonly sinResultados = signal<string | null>(null);
@@ -67,13 +69,14 @@ export class SelectorConcepto {
   /** Número de la última búsqueda: la respuesta de una anterior no se aplica. */
   private ultima = 0;
 
-  protected readonly opciones = computed(() => {
+  protected readonly opciones = computed<OpcionSelector<string | null>[]>(() => {
     let lista = this.encontrados();
     const c = this.conservada();
     for (const extra of [c && c.valor === this.valor() ? c : null, this.semilla()]) {
       if (extra && !lista.some((o) => o.valor === extra.valor)) lista = [extra, ...lista];
     }
-    return lista;
+    const t = this.todos();
+    return t ? [{ valor: null, etiqueta: t }, ...lista] : lista;
   });
 
   protected async buscar(q: string): Promise<void> {
@@ -85,7 +88,8 @@ export class SelectorConcepto {
     const r = await this.api.listarConceptos({ pagina: 1, tamano: 20, q: texto });
     if (mia !== this.ultima) return;
     // Se toma al llegar la respuesta: pudo elegirse algo mientras se buscaba.
-    this.conservada.set(this.opciones().find((o) => o.valor === this.valor()) ?? null);
+    const elegida = this.opciones().find((o) => o.valor !== null && o.valor === this.valor());
+    this.conservada.set(elegida ? (elegida as OpcionSelector) : null);
     if (!r.ok) {
       this.encontrados.set([]);
       this.fallo.set({ q: texto, mensaje: r.error.mensaje });

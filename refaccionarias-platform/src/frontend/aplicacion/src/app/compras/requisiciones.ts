@@ -65,6 +65,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver requisición ' + r.folio"
         (click)="ver(r)"
       >
@@ -101,7 +102,7 @@ export class Requisiciones {
   protected readonly columnas = computed<ColumnaTabla<Requisicion>[]>(() => [
     { clave: 'folio', encabezado: 'Folio', tipo: 'codigo', plantilla: this.celdaFolio() },
     { clave: 'area', encabezado: 'Área', peso: 2, valor: (r) => r.area ?? '' },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     {
       clave: 'solicitante',
       encabezado: 'Solicitante',
