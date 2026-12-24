@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T03:36Z · estado: TRABAJANDO · hito: IT-841 Arquitectura en verde, mutaciones lanzándose; IT-840 base en ejecución
+Latido: 2026-12-24T03:52Z · estado: TRABAJANDO · hito: IT-841 mutaciones muriendo; IT-840 analizando una falla de RecepcionRed
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -81,6 +81,8 @@ Latido: 2026-12-24T03:36Z · estado: TRABAJANDO · hito: IT-841 Arquitectura en 
 - 03:28Z Capacidad libre (carga 0.1, 4.4 GB libres; solo corren IT-840 e IT-841 esperando la CI): no tengo ficha en cola. IT-842 a IT-846 dependen de IT-841 y aún no hay ficha en main; si el coordinador las escribe, puedo encadenar IT-842 sobre la rama iter/IT-841 (misma base integra/autorizacion-fase1) sin esperar su fusión, o tomar cualquier otra ficha de servidor con reserva disjunta. IT-805 sigue bloqueada por el PR 661
 
 - 03:36Z IT-841 (PR 696): línea de 0028 empujada (60844a7); Arquitectura 51500178074 en verde; Sincronización (51500290372, 51500401003, 51500510452) en cola; lanzando M1 a M6 en GitHub desde ramas tmp
+
+- 03:52Z IT-841: M1 (51501909345) y M5 (51502329100) mueren por aserción; M2, M3, M4, M6 y los 3 cortes de Sincronización pendientes. IT-840: base 51498847004 con 1 falla de 199 en RecepcionRedPruebas.AC_INV_12_29/12_30 (se analiza si es del cambio)
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
