@@ -11,7 +11,8 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { RenglonDeValuacion } from '@nucleo/inventarios';
-import { Boton, Campo, Insignia } from '@ui';
+import { Boton, Insignia } from '@ui';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { ColumnaTabla } from '@ui/pesados';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { cantidad, concepto, costoUnitario, esFecha, importe } from './comun-inv';
@@ -29,7 +30,7 @@ import { SelectorAlmacen } from './selector-almacen';
  */
 @Component({
   selector: 'app-valuacion',
-  imports: [Boton, Campo, Insignia, ListaInv, SelectorAlmacen],
+  imports: [Boton, CampoFecha, Insignia, ListaInv, SelectorAlmacen],
   template: `
     <app-lista-inv
       titulo="Valuación"
@@ -53,7 +54,7 @@ import { SelectorAlmacen } from './selector-almacen';
         (submit)="consultar($event)"
         aria-label="Filtros de la valuación"
       >
-        <ui-campo etiqueta="Fecha (AAAA-MM-DD)" [(valor)]="fecha" [error]="errorFecha()" />
+        <app-campo-fecha etiqueta="Fecha (AAAA-MM-DD)" [(valor)]="fecha" [error]="errorFecha()" />
         <app-selector-almacen
           etiqueta="Almacén"
           marcador="Todos los almacenes"
@@ -121,6 +122,7 @@ export class Valuacion {
     {
       clave: 'costoPromedio',
       encabezado: 'Costo promedio',
+      minimo: 3,
       tipo: 'cifra',
       valor: (r) => costoUnitario(r.costoPromedio),
     },
@@ -158,7 +160,7 @@ export class Valuacion {
     evento.preventDefault();
     const f = this.fecha().trim();
     if (!esFecha(f)) {
-      this.errorFecha.set('Escribe una fecha real como 2026-12-01.');
+      this.errorFecha.set('Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.');
       this.fechaAplicada.set(null);
       return;
     }

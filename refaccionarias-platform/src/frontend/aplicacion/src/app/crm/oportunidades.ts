@@ -96,9 +96,11 @@ type Filtro = EstadoDeOportunidad | 'todas';
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Oportunidades"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -187,7 +189,7 @@ export class Oportunidades {
       tipo: 'codigo',
       valor: (o) => fechaCorta(o.fechaEsperada),
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
   ]);
   protected readonly claveFila = (o: Oportunidad) => o.id;
   private consulta = 0;

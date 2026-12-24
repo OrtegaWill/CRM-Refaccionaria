@@ -29,10 +29,14 @@ const ESTADOS_DE_SEGUIMIENTO: readonly EstadoDeTraspaso[] = [
   'recibido',
   'cerrado',
 ];
-const ESTADOS: OpcionSelector[] = ESTADOS_DE_SEGUIMIENTO.map((e) => ({
-  valor: e,
-  etiqueta: ETIQUETA_DE_TRASPASO[e],
-}));
+// Diseño 2026-12 (regla del dueño): todo combo de estado puede volver a «Todos».
+const ESTADOS: OpcionSelector[] = [
+  { valor: '', etiqueta: 'Todos' },
+  ...ESTADOS_DE_SEGUIMIENTO.map((e) => ({
+    valor: e,
+    etiqueta: ETIQUETA_DE_TRASPASO[e],
+  })),
+];
 
 /**
  * Seguimiento de traspasos a otra sucursal desde el origen (SPEC-INV-003 §5.1, §6.6-6.7; IT-465): enviar parcial lo
@@ -67,6 +71,7 @@ const ESTADOS: OpcionSelector[] = ESTADOS_DE_SEGUIMIENTO.map((e) => ({
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Dar seguimiento al traspaso ' + t.folio"
         (click)="ver(t)"
       >
@@ -120,17 +125,13 @@ export class CierreRed {
     },
   ]);
   protected readonly claveFila = (t: Traspaso) => t.id;
-  protected readonly consulta = async (p: { pagina: number; tamano: number }) => {
-    const r = await this.api.listarTraspasos({
+  /** Solo los traspasos a otra sucursal: el servidor los separa y el total cuenta lo mismo que se lista. */
+  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
+    this.api.listarTraspasos({
       ...p,
       estado: (this.estado() as EstadoDeTraspaso) || null,
+      destino: 'sucursal',
     });
-    if (!r.ok) return r;
-    return {
-      ...r,
-      valor: { ...r.valor, datos: r.valor.datos.filter((t) => !!t.sucursalDestinoId) },
-    };
-  };
 
   constructor() {
     void this.almacenes.asegurar();

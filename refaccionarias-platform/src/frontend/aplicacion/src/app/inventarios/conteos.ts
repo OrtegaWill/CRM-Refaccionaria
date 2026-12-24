@@ -84,6 +84,7 @@ const ESTADOS: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Abrir conteo ' + c.folio"
         (click)="abrirFicha(c)"
       >

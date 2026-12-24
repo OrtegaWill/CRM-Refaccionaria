@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
 import { RouterLink } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { sumar } from '@nucleo/comun/decimal';
@@ -17,7 +18,7 @@ import type {
 } from '@nucleo/fiscal';
 import { VentasServicio } from '@nucleo/ventas';
 import type { ElementoDeDocumento } from '@nucleo/ventas';
-import { Aviso, Boton, Campo, EstadoVacio, SuperposicionServicio } from '@ui';
+import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { esFecha } from '../inventarios/comun-inv';
 import { PERMISOS_VEN } from '../ventas/permisos';
@@ -61,7 +62,7 @@ type Envio = EnvioCongelado<null, ResultadoApi<ResultadoDeFacturar>>;
  */
 @Component({
   selector: 'app-factura-consolidada',
-  imports: [Aviso, Boton, Campo, CampoDeClave, ElegirReceptor, EstadoVacio, RouterLink],
+  imports: [Aviso, Boton, CampoDeClave, CampoFecha, ElegirReceptor, EstadoVacio, RouterLink],
   template: `
     <section class="pagina" aria-labelledby="titulo-consolidada">
       <header class="encabezado">
@@ -99,8 +100,16 @@ type Envio = EnvioCongelado<null, ResultadoApi<ResultadoDeFacturar>>;
 
         @if (cliente()) {
           <form class="herramientas" novalidate (submit)="consultar($event)">
-            <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
-            <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" />
+            <app-campo-fecha
+              etiqueta="Desde (AAAA-MM-DD)"
+              [(valor)]="desde"
+              [error]="periodo().desde"
+            />
+            <app-campo-fecha
+              etiqueta="Hasta (AAAA-MM-DD)"
+              [(valor)]="hasta"
+              [error]="periodo().hasta"
+            />
             <button uiBoton type="submit" data-consultar [disabled]="cargando()">Consultar</button>
           </form>
           @if (errorDeLista(); as e) {
@@ -325,6 +334,8 @@ export class FacturaConsolidada {
   protected readonly cliente = signal<ReceptorElegido | null>(null);
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
+  /** Fechas (pedido de Will, 2026-12): reales y en orden; el error va junto al campo. */
+  protected readonly periodo = computed(() => validarPeriodo(this.desde(), this.hasta()));
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
   protected readonly documentos = signal<readonly ElementoDeDocumento[] | null>(null);
@@ -450,6 +461,14 @@ export class FacturaConsolidada {
     const desde = this.desde().trim();
     const hasta = this.hasta().trim();
     if (!desde && !hasta) return;
+    if (esFecha(desde) && esFecha(hasta) && hasta < desde) {
+      this.errorDeLista.set({
+        clase: 'regla',
+        mensaje: '«Hasta» no puede ser antes de «Desde».',
+        recargar: false,
+      });
+      return;
+    }
     if (!esFecha(desde) || !esFecha(hasta)) {
       this.errorDeLista.set({
         clase: 'regla',

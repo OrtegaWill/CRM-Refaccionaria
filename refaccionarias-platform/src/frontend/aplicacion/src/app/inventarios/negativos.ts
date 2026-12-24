@@ -19,9 +19,12 @@ import { ListaInv } from './lista-inv';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
-const ESTADOS: readonly { valor: EstadoDeNegativo; etiqueta: string }[] = [
+/** Filtro «Estado del negativo»: los estados de la fila más «Todos» (`estado=todos`, PR 687). */
+type FiltroDeEstado = EstadoDeNegativo | 'todos';
+const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
   { valor: 'pendiente', etiqueta: 'Pendientes' },
   { valor: 'regularizado', etiqueta: 'Regularizados' },
+  { valor: 'todos', etiqueta: 'Todos' },
 ];
 
 /**
@@ -43,7 +46,7 @@ const ESTADOS: readonly { valor: EstadoDeNegativo; etiqueta: string }[] = [
       [sinPermiso]="sinPermiso()"
       tituloSinPermiso="No tienes permiso para consultar los negativos"
       [revision]="revision()"
-      [tituloVacio]="'No hay negativos ' + textoEstado()"
+      [tituloVacio]="('No hay negativos ' + textoEstado()).trim()"
       descripcionVacio="Un negativo se regulariza solo con la siguiente entrada del producto en ese almacén."
       elementos="negativos"
     >
@@ -83,11 +86,13 @@ export class Negativos {
   );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
   protected readonly estados = ESTADOS;
-  protected readonly estado = signal<EstadoDeNegativo>('pendiente');
+  protected readonly estado = signal<FiltroDeEstado>('pendiente');
   protected readonly almacen = signal<string | null>('');
   protected readonly revision = computed(() => `${this.estado()}|${this.almacen() ?? ''}`);
-  protected readonly textoEstado = computed(
-    () => ESTADOS.find((e) => e.valor === this.estado())?.etiqueta.toLowerCase() ?? '',
+  protected readonly textoEstado = computed(() =>
+    this.estado() === 'todos'
+      ? ''
+      : (ESTADOS.find((e) => e.valor === this.estado())?.etiqueta.toLowerCase() ?? ''),
   );
   protected nombre = concepto;
 
@@ -126,7 +131,7 @@ export class Negativos {
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
     this.api.listarNegativos({ ...p, estado: this.estado(), almacenId: this.almacen() || null });
 
-  protected cambiarEstado(v: EstadoDeNegativo | null): void {
+  protected cambiarEstado(v: FiltroDeEstado | null): void {
     if (v) this.estado.set(v);
   }
 }

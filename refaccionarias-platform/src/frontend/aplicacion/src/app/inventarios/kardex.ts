@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { ErrorDeApi, Movimiento, Saldo } from '@nucleo/inventarios';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import { Aviso, Boton, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { aFechaIso, mostrarFecha } from '../ter-cat/comun';
 import {
@@ -12,12 +13,14 @@ import {
   costoUnitario,
   esFecha,
   etiquetaDeMovimiento,
+  hoy,
   persona,
 } from './comun-inv';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { PERMISOS_INV } from './permisos';
 
 const TAMANO = 50;
+const A_MEDIAS = 'Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.';
 
 /** «Hasta D» incluye todo el día D del equipo, al milisegundo que filtra el servidor (como DEC-218). */
 function finDelDia(dia: string): string | undefined {
@@ -33,7 +36,7 @@ function finDelDia(dia: string): string | undefined {
  */
 @Component({
   selector: 'app-kardex',
-  imports: [Aviso, Boton, Campo, PiePaginacion, Selector],
+  imports: [Aviso, Boton, CampoFecha, PiePaginacion, Selector],
   template: `
     <div class="formulario">
       <p class="texto" data-concepto>
@@ -46,8 +49,8 @@ function finDelDia(dia: string): string | undefined {
         (submit)="aplicar($event)"
         aria-label="Filtros del kardex"
       >
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
+        <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+        <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
         <ui-selector etiqueta="Tipo" marcador="Todos" [opciones]="tipos" [(valor)]="tipo" />
         <label class="casilla-fila">
           <input
@@ -71,48 +74,50 @@ function finDelDia(dia: string): string | undefined {
       } @else if (movimientos().length === 0) {
         <p class="texto" data-vacio>Este producto todavía no tiene movimientos en el almacén.</p>
       } @else {
-        <table class="tabla-simple" aria-label="Movimientos" data-kardex>
-          <thead>
-            <tr>
-              <th scope="col">Fecha</th>
-              <th scope="col">Tipo</th>
-              <th scope="col" class="cifra">Entrada</th>
-              <th scope="col" class="cifra">Salida</th>
-              @if (puedeCosto()) {
-                <th scope="col" class="cifra">Costo unitario</th>
-              }
-              <th scope="col" class="cifra">Existencia</th>
-              <th scope="col">Origen</th>
-              <th scope="col">Usuario</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (m of movimientos(); track m.id) {
-              <tr data-movimiento>
-                <td>{{ fecha(m.creadoEn) }}</td>
-                <td>
-                  {{ etiqueta(m.tipo) }}
-                  @if (m.compensaAId) {
-                    <span class="ayuda" data-compensa>Compensa otro movimiento</span>
-                  }
-                  @if (m.compensadoPorId) {
-                    <span class="ayuda" data-compensado>Compensado</span>
-                  }
-                </td>
-                <td class="cifra">{{ m.sentido === 1 ? cant(m.cantidad) : '' }}</td>
-                <td class="cifra">{{ m.sentido === -1 ? cant(m.cantidad) : '' }}</td>
+        <div class="tabla-desplazable">
+          <table class="tabla-simple" aria-label="Movimientos" data-kardex>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="cifra">Entrada</th>
+                <th scope="col" class="cifra">Salida</th>
                 @if (puedeCosto()) {
-                  <td class="cifra">{{ costo(m.costoUnitario) }}</td>
+                  <th scope="col" class="cifra">Costo unitario</th>
                 }
-                <td class="cifra">{{ cant(m.existenciaResultante) }}</td>
-                <td>
-                  <code>{{ m.origen.tipo }}</code>
-                </td>
-                <td>{{ nombre(m.usuario) }}</td>
+                <th scope="col" class="cifra">Existencia</th>
+                <th scope="col">Origen</th>
+                <th scope="col">Usuario</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (m of movimientos(); track m.id) {
+                <tr data-movimiento>
+                  <td>{{ fecha(m.creadoEn) }}</td>
+                  <td>
+                    {{ etiqueta(m.tipo) }}
+                    @if (m.compensaAId) {
+                      <span class="ayuda" data-compensa>Compensa otro movimiento</span>
+                    }
+                    @if (m.compensadoPorId) {
+                      <span class="ayuda" data-compensado>Compensado</span>
+                    }
+                  </td>
+                  <td class="cifra">{{ m.sentido === 1 ? cant(m.cantidad) : '' }}</td>
+                  <td class="cifra">{{ m.sentido === -1 ? cant(m.cantidad) : '' }}</td>
+                  @if (puedeCosto()) {
+                    <td class="cifra">{{ costo(m.costoUnitario) }}</td>
+                  }
+                  <td class="cifra">{{ cant(m.existenciaResultante) }}</td>
+                  <td>
+                    <code>{{ m.origen.tipo }}</code>
+                  </td>
+                  <td>{{ nombre(m.usuario) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
         <app-pie-paginacion
           [pagina]="pagina()"
           [total]="total()"
@@ -152,8 +157,14 @@ export class Kardex {
   protected readonly hasta = signal('');
   protected readonly tipo = signal<string | null>('');
   protected readonly recientePrimero = signal(false);
-  protected readonly errorDesde = signal<string | null>(null);
-  protected readonly errorHasta = signal<string | null>(null);
+  /** Diseño 2026-12: cada fecha real, «Hasta» no antes de «Desde» y ninguna después de hoy; se marca al escribir. */
+  private readonly fechas = computed(() => validarPeriodo(this.desde(), this.hasta(), hoy()));
+  /** Al pulsar «Aplicar» también se marca una fecha a medias, que mientras se escribe no se marca. */
+  private readonly aplicado = signal(false);
+  private readonly aMedias = (t: string) =>
+    this.aplicado() && !!t.trim() && !esFecha(t) ? A_MEDIAS : null;
+  protected readonly errorDesde = computed(() => this.fechas().desde ?? this.aMedias(this.desde()));
+  protected readonly errorHasta = computed(() => this.fechas().hasta ?? this.aMedias(this.hasta()));
 
   protected readonly movimientos = signal<readonly Movimiento[]>([]);
   protected readonly cargando = signal(false);
@@ -175,13 +186,8 @@ export class Kardex {
 
   protected aplicar(evento: Event): void {
     evento.preventDefault();
-    this.errorDesde.set(
-      !this.desde().trim() || esFecha(this.desde()) ? null : 'Escribe una fecha como 2026-12-01.',
-    );
-    this.errorHasta.set(
-      !this.hasta().trim() || esFecha(this.hasta()) ? null : 'Escribe una fecha como 2026-12-01.',
-    );
-    if (this.errorDesde() || this.errorHasta()) return;
+    this.aplicado.set(true);
+    if (!this.fechas().valido) return;
     this.pagina.set(1);
     void this.cargar();
   }

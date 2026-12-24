@@ -47,3 +47,81 @@
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
+
+/* Diseño 2026-12 (prototipo aprobado): las pestañas van juntas en una barra y la abierta en oscuro. */
+.subsecciones > ul {
+  align-self: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.subsecciones {
+  display: flex;
+}
+
+.subsecciones a,
+.mas-opciones {
+  min-height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  font: var(--text-heading);
+  font-weight: 600;
+}
+
+.subsecciones a.activa {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.mas {
+  position: relative;
+}
+
+.mas-opciones {
+  cursor: pointer;
+}
+
+.mas-opciones:hover {
+  background: var(--surface-2);
+}
+
+.mas-opciones:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.menu-mas {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  /* Por encima del encabezado fijo de las tablas (que usa --z-barras): si no, la tabla tapa las opciones del menú. */
+  z-index: var(--z-superposicion);
+  display: flex;
+  flex-direction: column;
+  min-width: calc(var(--space-12) * 4);
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+
+.menu-mas a {
+  display: flex;
+  width: 100%;
+}
+
+.cabecera-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+}

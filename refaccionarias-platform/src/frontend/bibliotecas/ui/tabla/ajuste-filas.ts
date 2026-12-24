@@ -26,8 +26,11 @@ const ALTO_ALREDEDOR = 300;
  */
 @Injectable({ providedIn: 'root' })
 export class FilasServicio {
-  /** Interruptor «Ver 50 filas». */
-  readonly ver50 = signal(false);
+  /**
+   * Interruptor «Ver 50 filas». Encendido por omisión (diseño 2026-12, regla de Will): se cargan 50 filas y la tabla se
+   * desplaza sola con el encabezado fijo. Apagado, la tarjeta llena el alto libre con las filas que caben (DEC-255).
+   */
+  readonly ver50 = signal(true);
   /** Tarjeta que llena el alto libre (interruptor apagado). */
   readonly ajustar = computed(() => !this.ver50());
   /**

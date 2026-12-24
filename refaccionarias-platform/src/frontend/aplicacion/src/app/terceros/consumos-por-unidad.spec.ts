@@ -12,14 +12,12 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { elegirOpcion } from '../../pruebas/inv';
+import { elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { ANA, pagina, permisos } from '../../pruebas/ter-cat';
 import { ConsumosPorUnidad } from './consumos-por-unidad';
 
 const CONSUMOS = `${API}/ven/consumos-por-unidad`;
 const UNIDADES = `${API}/ter/unidades`;
-const TERCEROS = `${API}/ter/terceros`;
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const BETO = { ...ANA, id: 't-2', nombre: 'Beto Ruiz' };
 const U1 = {
@@ -71,10 +69,7 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
   type Montaje = Awaited<ReturnType<typeof montar>>;
 
   async function elegirCliente(m: Montaje, quien = ANA, unidades: object[] = [U1, U2]) {
-    escribir(m.el.querySelector('ui-busqueda input'), quien.nombre.slice(0, 3));
-    await esperarMs(400);
-    await m.esperar();
-    const q = m.ctl.expectOne((r) => r.url === TERCEROS);
+    const q = await terceroBuscado(m.el, quien.nombre.slice(0, 3), m.esperar, m.ctl);
     expect(q.request.params.get('rol')).toBe('cliente');
     q.flush(pagina([quien], 20));
     await m.esperar();
@@ -194,10 +189,7 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
     await m.esperar();
     expect(m.el.querySelector('[data-totales]')).not.toBeNull();
 
-    escribir(m.el.querySelector('ui-busqueda input'), 'Bet');
-    await esperarMs(400);
-    await m.esperar();
-    m.ctl.expectOne((r) => r.url === TERCEROS).flush(pagina([BETO], 20));
+    (await terceroBuscado(m.el, 'Bet', m.esperar, m.ctl)).flush(pagina([BETO], 20));
     await m.esperar();
     await elegirOpcion(m.esperar, m.el, 'Cliente', 'Beto Ruiz');
     const nueva = consulta(m.ctl);
@@ -279,12 +271,25 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 
+  it('diseño 2026-12: el cliente es un solo combo; para consultar se puede elegir uno bloqueado o inactivo', async () => {
+    const m = await montar();
+    expect(m.el.querySelector('ui-busqueda')).toBeNull();
+    const BLOQUEADA = { ...ANA, id: 't-9', nombre: 'Carla Bloqueada', bloqueadoVentas: true };
+    const q = await terceroBuscado(m.el, 'Car', m.esperar, m.ctl);
+    expect(q.request.params.get('rol')).toBe('cliente');
+    expect(q.request.params.has('estado')).toBe(false);
+    q.flush(pagina([BLOQUEADA], 20));
+    await m.esperar();
+    await elegirOpcion(m.esperar, m.el, 'Cliente', 'Carla Bloqueada · bloqueado');
+    responderUnidades(m.ctl, 't-9', []);
+    await m.esperar();
+    await fechas(m, '2026-11-01', '2026-11-30');
+    expect(consulta(m.ctl).request.params.get('clienteId')).toBe('t-9');
+  });
+
   it('D2: une activas y dadas de baja; si el total de las dos pasa de lo traído lo dice', async () => {
     const m = await montar();
-    escribir(m.el.querySelector('ui-busqueda input'), 'Ana');
-    await esperarMs(400);
-    await m.esperar();
-    m.ctl.expectOne((r) => r.url === TERCEROS).flush(pagina([ANA], 20));
+    (await terceroBuscado(m.el, 'Ana', m.esperar, m.ctl)).flush(pagina([ANA], 20));
     await m.esperar();
     await elegirOpcion(m.esperar, m.el, 'Cliente', ANA.nombre);
     responderUnidades(m.ctl, 't-1', [U1, U2], { activa: 1, baja: 60 });
@@ -295,10 +300,7 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
 
   it('D2: si falla una de las dos lecturas de unidades se dice', async () => {
     const m = await montar();
-    escribir(m.el.querySelector('ui-busqueda input'), 'Ana');
-    await esperarMs(400);
-    await m.esperar();
-    m.ctl.expectOne((r) => r.url === TERCEROS).flush(pagina([ANA], 20));
+    (await terceroBuscado(m.el, 'Ana', m.esperar, m.ctl)).flush(pagina([ANA], 20));
     await m.esperar();
     await elegirOpcion(m.esperar, m.el, 'Cliente', ANA.nombre);
     for (const q of m.ctl.match((r) => r.url === UNIDADES)) {

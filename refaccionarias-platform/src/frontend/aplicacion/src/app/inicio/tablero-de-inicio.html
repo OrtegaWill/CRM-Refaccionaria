@@ -6,20 +6,19 @@
 </header>
 
 @if (indicadores().length > 0) {
-  <section class="indicadores" aria-label="Indicadores de hoy" data-indicadores>
+  <ui-indicadores etiqueta="Indicadores de hoy" data-indicadores>
     @for (k of indicadores(); track k.id) {
       <a
-        class="indicador"
-        [class.acento]="k.acento"
+        ui-indicador
+        [titulo]="k.titulo"
+        [nota]="k.nota"
+        [acento]="!!k.acento"
         [routerLink]="k.ruta"
         [attr.data-indicador]="k.id"
+        >{{ k.cifra }}</a
       >
-        <span class="indicador-titulo">{{ k.titulo }}</span>
-        <strong class="indicador-cifra">{{ k.cifra }}</strong>
-        <small class="indicador-nota">{{ k.nota }}</small>
-      </a>
     }
-  </section>
+  </ui-indicadores>
 }
 
 <section class="bloque" aria-labelledby="titulo-atencion">
