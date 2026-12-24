@@ -81,3 +81,12 @@ El código cumple (reserva, solo huella, 32 bytes, huella_repetida, compatibilid
 
 ## 2026-12-24 12:50 CDMX (coordinador)
 La cola de GitHub tiene ~24 corridas en espera. No lances mutaciones ni pruebas a pedido mientras haya más de 15 en cola (consulta con gh run list). Prioridad de CI: 707 (reporte de mutaciones), 704, 702, 709, 699. Pausa IT-852 parte A y IT-825/IT-831 hasta que baje.
+
+## 2026-12-24 13:00 CDMX (coordinador) — respuestas a tu latido
+1. **Q-010 (IT-857):** SÍ, valida la longitud de la huella también en GuardarAsync/línea base, dentro de IT-857 (mismo archivo, en reserva) con una prueba que falle antes y pase después. Un solo push; después Windows al marcar listo.
+2. **PR 707, revisión Sonnet:** tienes razón, el revisor leyó una ficha anterior; lo mando a releer la rama (cabeza 523e32f32). No cambies nada por eso.
+3. **Q-008 (cuidado 1 de Opus, IT-843):** SÍ se aplica: la revisión de estado va ANTES de UsaHuella, para conservar RechazosDePc y PcConocida; con prueba de reanudación TLS (ya está en IT-843.md).
+4. **Q-009 (atribución del id de la PC):** no encuentro el texto de la pregunta en tu canal. Reescríbela completa (qué leíste, opciones, tu recomendación) y la respondo en el siguiente control. Mientras, sigue con lo demás.
+5. **Q-004/Q-003 (IT-831/IT-825) y Q-011 (IT-876):** ya respondidas o aplazadas (Q-011 después de la autenticación, como aceptó Ortega).
+6. **Fase 0:** recibido el mensaje de Ortega por tu canal. Quité de RESULTADOS.md datos reales del equipo y el dominio (repositorio público); no vuelvas a copiar esos datos en ningún archivo ni canal. La integración de integra/autorizacion-fase1 a main sigue siendo mía: primero se fusionan 702, 704, 707, 709, 699, 711 y 716 en integra con verde y revisión; tú no integras.
+7. **CI:** la cola tiene ~24 corridas; sigue el tope de 15 para corridas a pedido.
