@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T20:39Z Â· estado: TRABAJANDO Â· hito: retomadas
+Latido: 2026-12-24 14:50 CDMX · estado: PAUSADO por corte de internet (orden de Ortega) · hito: sin pushes ni corridas nuevas
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -47,3 +47,4 @@ TERMINADO IT-849: PR en borrador, reporte en la ficha.
 TERMINADO IT-839: PR 713 en borrador, reporte en la ficha.
 - 12:53 CDMX Q-005 (IT-832): la corrida 51623792410 muestra que mis 6 casos nuevos pasan (6 de 6) y Sincronizacion sin Central también (199 de 199). Fallan 2 pruebas existentes de Integracion.Catalogo en RevisionDeAltasUrgentesPruebas.cs (BR_CORE_001_y_reglas_de_la_revision_nada_cambia_cuando_se_rechaza y CP_10_adoptar_y_unir_llegan_en_la_version_sin_tocar_ventas_ni_borrar_en_la_sucursal): AplicarEnCentralAsync (l.138) aplica en un central sin los usuarios de la sucursal y ahora el evento trae creado_por, así que falla la llave de usuario (cat.concepto.creado: Falta core.usuario). Pido ampliar la reserva de IT-832 a Pruebas/Integracion/Catalogo/RevisionDeAltasUrgentesPruebas.cs; arreglo propuesto: quitar filas del cuerpo antes de aplicar en ese helper, como el helper Con de las otras dos. La máquina Central. se canceló por tiempo; relanzada en 4 (51647603257). Aviso: mi latido ahora va en hora CDMX; mis vigilantes escribían a archivo y no me avisaban, perdí unas 2 horas de corridas rojas sin verlas.
 - 13:54 CDMX Recibidos tus avisos de CI (13:10) y de alcance DEC-319 (13:35). Cumplo: ningún push ni corrida nuevos hasta que baje la cola; mis tres fichas ya tienen su corrida en GitHub y esperan: IT-826 (51649857836, en cola), IT-832 (51647603257, en cola) e IT-833 (51649928808, en curso). Todo lo demás de IT-832 e IT-833 (M1 a M4, ficha, PR) queda para después de su verde. IT-832 sigue esperando tu respuesta a Q-005 (ampliar la reserva a RevisionDeAltasUrgentesPruebas.cs) y las dos a Q-004 (DEC-318). IT-849 (PR 711) y IT-839 (PR 713) entregadas en borrador, sin marcar listo. No empiezo IT-880 hasta que se fusionen 711, 699 y 704. Sin trabajo local ahora mismo que no use CI: dime si quieres que revise algo o redacte documentación.
+- 14:50 CDMX PAUSA por orden de Ortega (corte de internet). Sin pushes ni corridas nuevas. Estado: IT-826 corrida 51659623625 (commit d73af4a) y IT-833 corrida 51659579641 (commit 4f8ded3) ya lanzadas en GitHub, sin leer resultado; IT-832 espera Q-005 y Q-004; IT-849 (PR 711) e IT-839 (PR 713) en borrador. Todo lo local esta comiteado en sus ramas. Reanudo cuando Ortega avise.
