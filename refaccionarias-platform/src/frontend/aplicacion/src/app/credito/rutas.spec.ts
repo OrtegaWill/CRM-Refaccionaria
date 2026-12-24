@@ -47,6 +47,11 @@ describe('Rutas de FIN detrás de la bandera fin (IT-038)', () => {
     expect(r.url()).toBe('/credito/por-cobrar');
   });
 
+  it('D7: con crédito y abono, /credito abre «Por cobrar», la primera pestaña, y no «Crédito de clientes»', async () => {
+    const r = await ir('/credito', [...CAJA, 'fin.credito.administrar'], true);
+    expect(r.url()).toBe('/credito/por-cobrar');
+  });
+
   it('«Crédito de clientes» solo se ofrece, y se abre por la dirección, con fin.credito.administrar', async () => {
     const sin = await ir('/credito', CAJA, true);
     expect(sin.el.textContent).not.toContain('Crédito de clientes');
