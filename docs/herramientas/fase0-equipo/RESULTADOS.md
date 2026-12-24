@@ -120,3 +120,8 @@ Cómo llenar:
 ### Prueba 10 — mitad Windows observada el 2026-12-24 — PASA en Windows, Linux pendiente
 - Servidor en Windows 11 Enterprise compilación 26300, modo autoridad, aceptó el certificado de equipo autofirmado con vencimiento 9999-12-30 en Edge y Chrome, TLS 1.3.
 - Falta repetir con servidor en Linux y repreparar la PC contra ese servidor.
+
+### Prueba 2 — 2026-12-24 — TPM FALLA en esta PC, software PASA
+- TPM presente 2.0, STMicroelectronics ST33TPHF2XSPI, según estado.ps1.
+- crear-certificado-equipo.ps1 -Proteccion TPM: No se pudo crear la llave en el TPM: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (-2146893801 NTE_PROV_TYPE_NOT_DEF). ERROR: Se pidió solo TPM.
+- No se creó certificado TPM. La mitad software quedó cubierta por la prueba 1 con el certificado EDECCD5C, Microsoft Software Key Storage Provider, CERTIFICADO RECIBIDO en Edge y Chrome.
