@@ -108,10 +108,13 @@ public sealed class AplicadorDeEventosDeInventarios(
         try
         {
             var raiz = JsonElement.Parse(sobre.Datos);
+
+            // SPEC-SYN-002 §7.3 (IT-840): las filas del evento, solo si coinciden con su cuerpo y no traen tablas ajenas; si no, la ruta de siempre.
+            var filas = CoherenciaDeInventariosConFilas.Coherentes(sobre.Tipo, raiz);
             return sobre.Tipo switch
             {
-                EventosDeInventarios.MovimientoRegistrado => await MovimientoAsync(sobre, raiz, cancelacion),
-                EventosDeInventarios.ReservaCreada or EventosDeInventarios.ReservaConsumida or EventosDeInventarios.ReservaLiberada => await ReservaAsync(sobre, raiz, cancelacion),
+                EventosDeInventarios.MovimientoRegistrado => await MovimientoAsync(sobre, raiz, filas, cancelacion),
+                EventosDeInventarios.ReservaCreada or EventosDeInventarios.ReservaConsumida or EventosDeInventarios.ReservaLiberada => await ReservaAsync(sobre, raiz, filas, cancelacion),
                 EventosDeInventarios.SaldoRecalculado => await SaldoRecalculadoAsync(sobre, raiz, cancelacion),
                 EventosDeInventarios.AlmacenRegistrado or EventosDeInventarios.AlmacenActualizado => await MaestroAsync(sobre, raiz, TablasReplicadas.Almacen, "almacenId", cancelacion),
                 EventosDeInventarios.UbicacionRegistrada or EventosDeInventarios.UbicacionActualizada => await MaestroAsync(sobre, raiz, TablasReplicadas.Ubicacion, "ubicacionId", cancelacion),
@@ -125,18 +128,18 @@ public sealed class AplicadorDeEventosDeInventarios(
                         raiz,
                         sobre.Tipo switch
                         {
-                            EventosDeInventarios.TraspasoEnviado => await EnvioEnRedAsync(sobre, raiz, cancelacion),
+                            EventosDeInventarios.TraspasoEnviado => await EnvioEnRedAsync(sobre, raiz, filas, cancelacion),
                             EventosDeInventarios.TraspasoRecibido => await RecepcionEnRedAsync(sobre, raiz, cancelacion),
-                            _ => await CierreEnRedAsync(sobre, raiz, cancelacion),
+                            _ => await CierreEnRedAsync(sobre, raiz, filas, cancelacion),
                         },
                         cancelacion),
                 EventosDeInventarios.TraspasoSolicitado or EventosDeInventarios.TraspasoAutorizado or EventosDeInventarios.TraspasoRechazado or EventosDeInventarios.TraspasoEnviado
-                    or EventosDeInventarios.TraspasoRecibido or EventosDeInventarios.TraspasoCerrado => await TraspasoAsync(sobre, raiz, cancelacion),
+                    or EventosDeInventarios.TraspasoRecibido or EventosDeInventarios.TraspasoCerrado => await TraspasoAsync(sobre, raiz, filas, cancelacion),
                 EventosDeInventarios.AjusteSolicitado or EventosDeInventarios.AjusteAutorizado or EventosDeInventarios.AjusteRechazado =>
-                    await DocumentoAsync(sobre, raiz, TablasReplicadas.Ajuste, TablasReplicadas.AjusteLinea, "ajusteId", "ajuste_id", cancelacion),
+                    await DocumentoAsync(sobre, raiz, TablasReplicadas.Ajuste, TablasReplicadas.AjusteLinea, "ajusteId", "ajuste_id", filas, cancelacion),
                 EventosDeInventarios.ConteoCerrado or EventosDeInventarios.ConteoAutorizado or EventosDeInventarios.ConteoCancelado =>
-                    await DocumentoAsync(sobre, raiz, TablasReplicadas.Conteo, TablasReplicadas.ConteoLinea, "conteoId", "conteo_id", cancelacion),
-                _ => await CambiosDeTraspasosEnRed.RegistrarAsync(cambios, sobre, raiz, await SolicitudAsync(sobre, raiz, cancelacion), cancelacion),
+                    await DocumentoAsync(sobre, raiz, TablasReplicadas.Conteo, TablasReplicadas.ConteoLinea, "conteoId", "conteo_id", filas, cancelacion),
+                _ => await CambiosDeTraspasosEnRed.RegistrarAsync(cambios, sobre, raiz, await SolicitudAsync(sobre, raiz, filas, cancelacion), cancelacion),
             };
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentNullException)
@@ -177,7 +180,7 @@ public sealed class AplicadorDeEventosDeInventarios(
 
     // ---- el libro ----
 
-    private async Task<ResultadoDeAplicacion> MovimientoAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion> MovimientoAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
     {
         var id = Id(c, "movimientoId");
         var concepto = Id(c, "conceptoId");
@@ -254,9 +257,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         }
 
         var creadoEn = Utiles.Truncar(c.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime());
-        _ = await Filas.InsertarAsync(
-            sql, TablasReplicadas.Movimiento,
-            new Dictionary<string, object?>
+        var valores = new Dictionary<string, object?>
             {
                 ["id"] = id,
                 ["empresa_id"] = sobre.EmpresaId,
@@ -280,8 +281,16 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ["creado_en"] = creadoEn,
                 ["creado_por"] = sobre.UsuarioId,
                 ["dispositivo_id"] = sobre.DispositivoId,
-            },
-            ct);
+            };
+
+        // IT-840: la fila de la sucursal, tal cual (quién y desde qué terminal, y la hora), sin recalcular nada. La existencia sigue sumándose una sola vez, solo si el movimiento se insertó.
+        if (filas is { } deLaSucursal && CoherenciaDeInventariosConFilas.Lista(deLaSucursal, TablasReplicadas.Libro) is [var filaDelMovimiento])
+        {
+            valores = TablasDeInventariosConFilas.Valores(TablasReplicadas.Movimiento, filaDelMovimiento, sobre);
+            creadoEn = (DateTimeOffset)valores["creado_en"]!;
+        }
+
+        _ = await Filas.InsertarAsync(sql, TablasReplicadas.Movimiento, valores, ct);
         _ = await sql.EjecutarAsync(
             "UPDATE inv_saldo SET existencia = existencia + @q, ultimo_movimiento_id = @m, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
             ct, ("@q", sentido * cantidad), ("@m", id), ("@en", creadoEn), ("@id", saldoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
@@ -294,7 +303,7 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ct, ("@c", promedio), ("@en", creadoEn), ("@id", costoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         }
 
-        await NegativosAsync(sobre, c, id, concepto, almacen, regularizados, ct);
+        await NegativosAsync(sobre, c, id, concepto, almacen, regularizados, filas, ct);
         if (reserva is { } deLaReserva && c.TryGetProperty("reservaTrasConsumo", out var tras) && tras.ValueKind == JsonValueKind.Object)
         {
             await ConsumoDeReservaAsync(sobre, deLaReserva, concepto, almacen, tras, creadoEn, ct);
@@ -324,13 +333,11 @@ public sealed class AplicadorDeEventosDeInventarios(
     /// IT-522 (§7.3): la fila de <c>inv_negativo_pendiente</c> que creó una salida sin disponible y las que regularizó una entrada. Corre solo cuando el movimiento se insertó,
     /// así que no se repite; la regularización además solo avanza de versión.
     /// </summary>
-    private async Task NegativosAsync(SobreDeEvento sobre, JsonElement c, Guid movimiento, Guid concepto, Guid almacen, IReadOnlyList<JsonElement> regularizados, CancellationToken ct)
+    private async Task NegativosAsync(SobreDeEvento sobre, JsonElement c, Guid movimiento, Guid concepto, Guid almacen, IReadOnlyList<JsonElement> regularizados, JsonElement? filas, CancellationToken ct)
     {
         if (c.TryGetProperty("negativoPendiente", out var n) && n.ValueKind == JsonValueKind.Object)
         {
-            _ = await Filas.InsertarAsync(
-                sql, TablasReplicadas.Negativo,
-                new Dictionary<string, object?>
+            var valoresDelNegativo = new Dictionary<string, object?>
                 {
                     ["id"] = Id(n, "negativoId"),
                     ["empresa_id"] = sobre.EmpresaId,
@@ -346,8 +353,17 @@ public sealed class AplicadorDeEventosDeInventarios(
                     ["creado_por"] = sobre.UsuarioId,
                     ["regularizado_en"] = null,
                     ["version"] = n.GetProperty("version").GetInt32(),
-                },
-                ct);
+                };
+            if (filas is { } deLaSucursal && CoherenciaDeInventariosConFilas.Lista(deLaSucursal, TablasReplicadas.Negativo.Nombre)
+                    .SingleOrDefault(f => f.GetProperty("id").GetGuid() == Id(n, "negativoId")) is { ValueKind: JsonValueKind.Object } filaDelNegativo
+                && TablasDeInventariosConFilas.Valores(TablasReplicadas.Negativo, filaDelNegativo, sobre) is var copia
+                && Equals(copia["cantidad"], valoresDelNegativo["cantidad"]) && Equals(copia["movimiento_id"], movimiento))
+            {
+                // La fila de la sucursal, con sus campos que el cuerpo no trae (quién la creó). Una fila que no dice lo mismo que el cuerpo no se usa.
+                valoresDelNegativo = copia;
+            }
+
+            _ = await Filas.InsertarAsync(sql, TablasReplicadas.Negativo, valoresDelNegativo, ct);
         }
 
         foreach (var r in regularizados)
@@ -383,7 +399,7 @@ public sealed class AplicadorDeEventosDeInventarios(
 
     // ---- reservas y saldos ----
 
-    private async Task<ResultadoDeAplicacion> ReservaAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion> ReservaAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
     {
         var id = Id(c, "reservaId");
         var concepto = Id(c, "conceptoId");
@@ -441,6 +457,12 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ["actualizado_por"] = sobre.UsuarioId,
                 ["version"] = version ?? (actual.Count == 0 ? 1 : actual[0].Version + 1),
             };
+            // IT-840: la fila de la sucursal, tal cual; la guardada solo se reemplaza si la versión es más nueva (la guarda de arriba).
+            if (filas is { } deLaSucursal && CoherenciaDeInventariosConFilas.Lista(deLaSucursal, TablasReplicadas.Reserva.Nombre) is [var filaDeLaReserva])
+            {
+                valores = TablasDeInventariosConFilas.Valores(TablasReplicadas.Reserva, filaDeLaReserva, sobre);
+            }
+
             _ = actual.Count == 0
                 ? await Filas.InsertarAsync(sql, TablasReplicadas.Reserva, valores, ct)
                 : await Filas.ActualizarAsync(sql, TablasReplicadas.Reserva, valores, ct);
@@ -553,17 +575,23 @@ public sealed class AplicadorDeEventosDeInventarios(
     }
 
     private async Task<ResultadoDeAplicacion> DocumentoAsync(
-        SobreDeEvento sobre, JsonElement c, Tabla cabecera, Tabla detalle, string propiedadId, string columnaPadre, CancellationToken ct)
+        SobreDeEvento sobre, JsonElement c, Tabla cabecera, Tabla detalle, string propiedadId, string columnaPadre, JsonElement? filas, CancellationToken ct)
     {
         var id = Id(c, propiedadId);
         var referencia = cabecera.Nombre.Replace("inv_", "inv.", StringComparison.Ordinal);
-        var lineas = c.GetProperty("lineas").EnumerateArray().Select(l => Fila(sobre, detalle, l, "lineaId")).ToList();
+
+        // IT-840: con filas, el documento y sus líneas se copian tal cual (quién, cuándo, desde qué terminal); sin ellas, se arman del cuerpo como siempre.
+        var deLaSucursal = filas is { } f && CoherenciaDeInventariosConFilas.Lista(f, cabecera.Nombre) is [var filaDeCabecera]
+            ? (Cabecera: TablasDeInventariosConFilas.Valores(cabecera, filaDeCabecera, sobre),
+                Lineas: CoherenciaDeInventariosConFilas.Lista(f, detalle.Nombre).Select(l => TablasDeInventariosConFilas.Valores(detalle, l, sobre)).ToList())
+            : ((Dictionary<string, object?> Cabecera, List<Dictionary<string, object?>> Lineas)?)null;
+        var lineas = deLaSucursal?.Lineas.Select(l => new Dictionary<string, object?>(l)).ToList() ?? c.GetProperty("lineas").EnumerateArray().Select(l => Fila(sobre, detalle, l, "lineaId")).ToList();
         if (await RequiereConceptosAsync(sobre, [.. lineas.Select(l => (Guid)l["concepto_id"]!)], ct) is { } sinConcepto)
         {
             return sinConcepto;
         }
 
-        var fila = Fila(sobre, cabecera, c, propiedadId);
+        var fila = deLaSucursal?.Cabecera ?? Fila(sobre, cabecera, c, propiedadId);
         var actual = await sql.ListarAsync(
             $"SELECT empresa_id, sucursal_id, version FROM {cabecera.Nombre} WHERE id = @id FOR UPDATE",
             l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Version: l.GetInt32(2)), ct, ("@id", id));
@@ -609,7 +637,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             : ResultadoDeAplicacion.Aplicado;
     }
 
-    private async Task<ResultadoDeAplicacion> TraspasoAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion> TraspasoAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
     {
         // La solicitud que atiende llega con los eventos de la otra sucursal: sin su copia, el traspaso espera.
         if (Opcional(c, "solicitudId") is { } pedida && await sql.ContarAsync(
@@ -618,7 +646,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.solicitud_red", pedida));
         }
 
-        var resultado = await DocumentoAsync(sobre, c, TablasReplicadas.Traspaso, TablasReplicadas.TraspasoLinea, "traspasoId", "traspaso_id", ct);
+        var resultado = await DocumentoAsync(sobre, c, TablasReplicadas.Traspaso, TablasReplicadas.TraspasoLinea, "traspasoId", "traspaso_id", filas, ct);
         if (resultado.Tipo != TipoDeAplicacion.Aplicado)
         {
             return resultado;
@@ -661,7 +689,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             : (Ajena("inv.traspaso", id), string.Empty);
     }
 
-    private async Task<ResultadoDeAplicacion> EnvioEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion> EnvioEnRedAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
     {
         var carga = c.Deserialize<CargaTraspasoEnviadoRed>(RespuestasApi.OpcionesJson)!;
         var (falla, estado) = await TraspasoPropioAsync(sobre, carga.TraspasoId, ct);
@@ -670,7 +698,11 @@ public sealed class AplicadorDeEventosDeInventarios(
             return falla;
         }
 
-        if (estado is "solicitado" or "autorizado")
+        if (estado is "solicitado" or "autorizado" && filas is { } delEmisor)
+        {
+            await CopiarTraspasoAsync(sobre, delEmisor, ct);
+        }
+        else if (estado is "solicitado" or "autorizado")
         {
             var enviadoEn = Utiles.Truncar(carga.EnviadoEn);
             _ = await sql.EjecutarAsync(
@@ -685,6 +717,20 @@ public sealed class AplicadorDeEventosDeInventarios(
         }
 
         return await entrantes.AplicarAsync(sobre.EmpresaId, carga.SucursalDestinoId, sobre, ct);
+    }
+
+    /// <summary>
+    /// IT-840: el traspaso del emisor y sus líneas, tal como los publicó su sucursal (envío y cierre entre sucursales). Escribe solo en la sucursal del sobre: la copia de la otra sucursal
+    /// la escribe, como siempre, su propio caso de uso.
+    /// </summary>
+    private async Task CopiarTraspasoAsync(SobreDeEvento sobre, JsonElement filas, CancellationToken ct)
+    {
+        _ = await Filas.ActualizarAsync(
+            sql, TablasReplicadas.Traspaso, TablasDeInventariosConFilas.Valores(TablasReplicadas.Traspaso, CoherenciaDeInventariosConFilas.Lista(filas, TablasReplicadas.Traspaso.Nombre).Single(), sobre), ct);
+        foreach (var linea in CoherenciaDeInventariosConFilas.Lista(filas, TablasReplicadas.TraspasoLinea.Nombre))
+        {
+            _ = await Filas.ActualizarAsync(sql, TablasReplicadas.TraspasoLinea, TablasDeInventariosConFilas.Valores(TablasReplicadas.TraspasoLinea, linea, sobre), ct);
+        }
     }
 
     /// <summary>La publica el destino: se refleja en el traspaso del origen y en las líneas de la copia del destino, con las cantidades acumuladas (repetirla no suma).</summary>
@@ -821,7 +867,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         return null;
     }
 
-    private async Task<ResultadoDeAplicacion> CierreEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion> CierreEnRedAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
     {
         var carga = c.Deserialize<CargaTraspasoCerradoRed>(RespuestasApi.OpcionesJson)!;
         var (falla, estado) = await TraspasoPropioAsync(sobre, carga.TraspasoId, ct);
@@ -830,7 +876,11 @@ public sealed class AplicadorDeEventosDeInventarios(
             return falla;
         }
 
-        if (estado != "cerrado")
+        if (estado != "cerrado" && filas is { } delOrigen)
+        {
+            await CopiarTraspasoAsync(sobre, delOrigen, ct);
+        }
+        else if (estado != "cerrado")
         {
             var cerradoEn = Utiles.Truncar(carga.CerradoEn);
             _ = await sql.EjecutarAsync(
@@ -850,7 +900,7 @@ public sealed class AplicadorDeEventosDeInventarios(
     /// <summary>
     /// Registrar y cancelar las publica el destino (se escribe su original y la copia del origen); rechazar, el origen (su copia y el original del destino).
     /// </summary>
-    private async Task<ResultadoDeAplicacion> SolicitudAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion> SolicitudAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
     {
         var carga = c.Deserialize<CargaSolicitudRed>(RespuestasApi.OpcionesJson)!;
         var rechazo = sobre.Tipo == EventosDeInventarios.SolicitudRedRechazada;
@@ -871,7 +921,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         var motivo = carga.Motivo is { Length: > 0 } m ? m[..Math.Min(m.Length, sobre.Tipo == EventosDeInventarios.SolicitudRedRegistrada ? 500 : 200)] : null;
         if (sobre.Tipo == EventosDeInventarios.SolicitudRedRegistrada)
         {
-            if (dueno is null && await RegistrarSolicitudAsync(sobre, carga, motivo, ocurrio, ct) is { } falla)
+            if (dueno is null && await RegistrarSolicitudAsync(sobre, carga, motivo, ocurrio, filas, ct) is { } falla)
             {
                 return falla;
             }
@@ -883,6 +933,22 @@ public sealed class AplicadorDeEventosDeInventarios(
                 return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.solicitud_red", carga.SolicitudId));
             }
 
+            if (!rechazo && filas is { } delDestino)
+            {
+                // IT-840: la solicitud cancelada tal como la publicó su sucursal; solo avanza si sigue solicitada.
+                var estadoGuardado = await sql.ListarAsync(
+                    "SELECT estado FROM inv_solicitud_red WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", l => l.GetString(0), ct,
+                    ("@id", carga.SolicitudId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+                if (estadoGuardado.Count == 1 && estadoGuardado[0] == "solicitada")
+                {
+                    _ = await Filas.ActualizarAsync(
+                        sql, TablasReplicadas.SolicitudRed,
+                        TablasDeInventariosConFilas.Valores(TablasReplicadas.SolicitudRed, CoherenciaDeInventariosConFilas.Lista(delDestino, TablasReplicadas.SolicitudRed.Nombre).Single(), sobre), ct);
+                }
+
+                return await solicitudes.AplicarAsync(sobre.EmpresaId, receptor, sobre, ct);
+            }
+
             var asignacion = rechazo ? "estado = 'rechazada', rechazo_motivo = @m" : "estado = 'cancelada', cancelacion_motivo = @m, resuelto_en = @en";
             _ = await sql.EjecutarAsync(
                 $"UPDATE {destino.Nombre} SET {asignacion}, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'solicitada'",
@@ -892,7 +958,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         return await solicitudes.AplicarAsync(sobre.EmpresaId, receptor, sobre, ct);
     }
 
-    private async Task<ResultadoDeAplicacion?> RegistrarSolicitudAsync(SobreDeEvento sobre, CargaSolicitudRed carga, string? motivo, DateTimeOffset ocurrio, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion?> RegistrarSolicitudAsync(SobreDeEvento sobre, CargaSolicitudRed carga, string? motivo, DateTimeOffset ocurrio, JsonElement? filas, CancellationToken ct)
     {
         if (await RequiereAsync(sobre, TablasReplicadas.Almacen, "inv.almacen", carga.AlmacenDestinoId, ct) is { } sinAlmacen)
         {
@@ -902,6 +968,20 @@ public sealed class AplicadorDeEventosDeInventarios(
         if (await RequiereConceptosAsync(sobre, [.. carga.Lineas.Select(l => l.ConceptoId)], ct) is { } sinConcepto)
         {
             return sinConcepto;
+        }
+
+        if (filas is { } delDestino)
+        {
+            // IT-840: la solicitud y sus líneas con los identificadores y los campos de la sucursal que la hizo.
+            _ = await Filas.InsertarAsync(
+                sql, TablasReplicadas.SolicitudRed,
+                TablasDeInventariosConFilas.Valores(TablasReplicadas.SolicitudRed, CoherenciaDeInventariosConFilas.Lista(delDestino, TablasReplicadas.SolicitudRed.Nombre).Single(), sobre), ct);
+            foreach (var linea in CoherenciaDeInventariosConFilas.Lista(delDestino, TablasReplicadas.SolicitudRedLinea.Nombre))
+            {
+                _ = await Filas.InsertarAsync(sql, TablasReplicadas.SolicitudRedLinea, TablasDeInventariosConFilas.Valores(TablasReplicadas.SolicitudRedLinea, linea, sobre), ct);
+            }
+
+            return null;
         }
 
         var actor = carga.ActorId ?? sobre.UsuarioId;
