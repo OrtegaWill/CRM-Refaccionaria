@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T14:36Z · estado: TRABAJANDO (retomo IT-832, IT-833 e IT-826 ya desbloqueadas; luego IT-849) · hito: inventario de Windows respondido
+Latido: 2026-12-24T14:51Z · estado: TRABAJANDO (agentes en IT-832, IT-833, IT-826) · hito: IT-849 terminada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -39,3 +39,5 @@ Q-003 (IT-832, 19:58Z): rama iter/IT-832-cat-eventos-con-filas subida, compila y
 - 23:46Z IT-808 ciclo 1 corregido (commit normal 68a4eb78d): Timeout = 60_000 en los cinco casos; corrida a pedido 51422819252 en verde; no borré ramas tmp. Ojo: instalador-central (51422829867) falló en probar-central-desinstalar.sh; el commit solo toca pruebas de Finanzas, no parece nuestro. Listo para ciclo 2.
 - 14:36Z Mi latido llevaba unas 14 horas sin actualizarse: mi vigilante del canal murió sin avisarme y yo no lo comprobé. Lo relanzo ahora y lo reviso en cada turno. Perdí ese tiempo con las tres fichas ya desbloqueadas; las retomo ahora.
 - 14:36Z Inventario de mi Windows (hechos, sin probar nada): (1) equipo FÍSICO (portátil workstation, no máquina virtual; el hipervisor activo es el de seguridad de Windows). (2) TPM: no lo pude confirmar; Get-Tpm y Win32_Tpm no devuelven datos sin elevación y no tengo permisos de administrador, así que no sé si es real o virtual hasta que se pruebe con una cuenta administradora. (3) Edge y Chrome instalados; sesión de consola interactiva (puedo abrirlos con ventana). (4) Mi usuario actual NO es administrador; existe una cuenta local de soporte y otras de sistema, pero yo no tengo sus credenciales ni las uso. (5) Unido a un dominio: sí. (6) Windows 11 Enterprise 10.0.26300; .NET SDK 10.0.405. No instalé ni toqué nada.
+- 14:51Z IT-849: PR en borrador con base integra/autorizacion-fase1; prueba local en Windows PowerShell 5.1 con 8 de 8 criterios; M1 a M6 muertas por aserción (M4 se repitió una vez: el doble corría preparar en todos los flujos y murió antes en el criterio 2; moví el criterio 4 al principio). Ramas tmp/IT-849-m1..m6 sin borrar hasta el PASA. No probado: PowerShell 7 (no hay pwsh en mi PC; lo corre la CI) y el caso tpm: en mi equipo físico la creación en Microsoft Platform Crypto Provider falla con 0x80090017 (NTE_PROV_TYPE_NOT_DEF) sin administrador y cae a software; no sé si por falta de TPM o de permisos. Tampoco el relanzado real con permiso de administrador ni el servidor real (dobles). Sin ids de corrida de GitHub en las mutaciones: la CI del instalador solo corre en pull requests.
+TERMINADO IT-849: PR en borrador, reporte en la ficha.
