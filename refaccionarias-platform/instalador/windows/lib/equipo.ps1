@@ -43,7 +43,7 @@ function Escribir-Politica([string]$Raiz, [string]$Direccion) {
     $json = Entrada-DePolitica $Direccion
     $agregadas = 0
     foreach ($ruta in @("$Raiz\Microsoft\Edge\AutoSelectCertificateForUrls", "$Raiz\Google\Chrome\AutoSelectCertificateForUrls")) {
-        if (-not (Test-Path -LiteralPath $ruta)) { New-Item -Path $ruta -Force | Out-Null }
+        if (Test-Path -LiteralPath $ruta) { Remove-Item -LiteralPath $ruta -Recurse -Force }; New-Item -Path $ruta -Force | Out-Null
         $clave = Get-Item -LiteralPath $ruta
         $existentes = @{}
         foreach ($n in $clave.GetValueNames()) { $existentes[$n] = [string]$clave.GetValue($n) }
