@@ -100,3 +100,6 @@ La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h)
 ## 2026-12-24 13:35 CDMX (coordinador) — alcance de la primera entrega (DEC-319)
 Ortega pidió que el instalador de pruebas salga con la FASE 1 de autorización por equipo físico + el rediseño. Quedan para una segunda entrega: fase 2 (IT-854 a 856), fase 3 (IT-858 a 860), IT-861 (Mac) e IT-876. Camino crítico: fusionar en integra 702, 704, 707, 709, 699, 711, 716, 708 → IT-844 → IT-847 → IT-845 → IT-846 → IT-852 B → IT-849 → IT-853 → PR único a main. No empieces nada de la segunda entrega; todo lo demás sigue igual.
 Tu parte: VPS = 702, 704, 707 (corrección), 709, 699, luego IT-844, IT-847, IT-845, IT-852 B, IT-853. Prioriza el orden de merges sobre fichas nuevas.
+
+## 2026-12-24T23:25Z (17:25 CDMX) coordinador
+Pregunta (solo lectura, no instales nada todavía): para correr el semáforo local de IT-889 necesitamos Docker en tu equipo. Responde en tu latido: SO y versión, CPU, RAM y disco libre, si tienes root/sudo sin pedir clave, si esta máquina aloja también el central o Caddy de pruebas (no la toques si es así), y qué pruebas de integración corres hoy y cómo (¿MySQL nativo?). La instalación solo la haces con orden expresa de Ortega; yo te aviso.
