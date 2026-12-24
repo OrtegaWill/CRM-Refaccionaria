@@ -184,7 +184,9 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
         var turnoDelCajero = await e.TurnoAsync(m.Cajero, m.Caja2, 30m);
         var mal = await e.CorteAsync(m.Cajero, turnoDelCajero, 1, 5m);
         Assert.Equal(HttpStatusCode.PreconditionRequired, mal.Estado);
-        var bien = await e.CorteAsync(m.Cajero, turnoDelCajero, 1, 30m);
+        var aprobada2 = await e.PublicarAsync($"/api/v1/core/autorizaciones/{mal.Propiedad("solicitudId")}/aprobar", m.Supervisor, new { motivo = "Se recontó" });
+        Assert.True(aprobada2.Estado == HttpStatusCode.OK, aprobada2.Texto);
+        var bien = await e.CorteAsync(m.Cajero, turnoDelCajero, 1, 5m, autorizacion: Guid.Parse(mal.Propiedad("solicitudId")!));
         Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
         return m;
     }
@@ -198,6 +200,10 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
 
         Assert.All(sobres, s => Assert.True(JsonElement.Parse(s.Datos).TryGetProperty("filas", out _), s.Tipo));
         Assert.All(sobres.Where(s => s.Tipo is "pos.caja.registrada" or "pos.caja.actualizada"), s => Assert.Equal(1, Cuantas(s, "pos_caja")));
+        var arqueos = sobres.Where(s => s.Tipo == "pos.arqueo.registrado").ToList();
+        Assert.Single(arqueos);
+        Assert.All(arqueos, s => Assert.Equal((1, 1), (Cuantas(s, "pos_corte"), Cuantas(s, "pos_corte_forma"))));
+        Assert.All(arqueos, s => Assert.DoesNotMatch("esperado|diferencia", s.Datos));
         var cerrados = sobres.Where(s => s.Tipo == "pos.turno.cerrado").ToList();
         Assert.Equal(3, cerrados.Count);
         Assert.All(cerrados, s => Assert.Equal((1, 1), (Cuantas(s, "pos_turno"), Cuantas(s, "pos_corte"))));

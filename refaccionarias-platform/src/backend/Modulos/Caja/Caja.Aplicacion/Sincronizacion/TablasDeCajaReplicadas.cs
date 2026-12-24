@@ -59,6 +59,12 @@ public static class TablasDeCajaReplicadas
     public static readonly Tabla CorteForma = new(
         "pos_corte_forma", Columnas("id:g sucursal_id:g corte_id:g forma_pago_id:t declarado:d esperado:d diferencia:d"));
 
+    /// <summary>Corte a ciegas: el arqueo no publica el esperado ni la diferencia, ni siquiera como nulos (SPEC-POS-001 §5.1; BR-POS-003). El central los deja nulos, como en el origen.</summary>
+    public static readonly Tabla CorteDeArqueo = new(
+        "pos_corte", Columnas("id:g sucursal_id:g turno_id:g tipo:t estado:t autorizacion_id:g declaraciones:n observaciones:t motivo:t anulado_por:g anulado_en:f anulado_motivo:t" + Auditoria));
+
+    public static readonly Tabla FormaDeArqueo = new("pos_corte_forma", Columnas("id:g sucursal_id:g corte_id:g forma_pago_id:t declarado:d"));
+
     public static readonly Tabla CorteIntento = new(
         "pos_corte_intento", Columnas("id:g sucursal_id:g turno_id:g valor_solicitado:d huella_declaracion:g creado_en:f creado_por:g"));
 
@@ -144,8 +150,8 @@ public static class TablasDeCajaReplicadas
 
                 break;
             case EventosDeCaja.ArqueoRegistrado:
-                _ = await AgregarAsync(Corte, "id = @i", ("@i", id));
-                _ = await AgregarAsync(CorteForma, "corte_id = @i", ("@i", id));
+                _ = await AgregarAsync(CorteDeArqueo, "id = @i", ("@i", id));
+                _ = await AgregarAsync(FormaDeArqueo, "corte_id = @i", ("@i", id));
                 break;
             default:
                 _ = await AgregarAsync(definicion.Raiz, "id = @i", ("@i", id));
