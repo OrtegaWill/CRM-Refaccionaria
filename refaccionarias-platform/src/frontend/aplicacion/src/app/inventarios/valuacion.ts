@@ -122,6 +122,7 @@ export class Valuacion {
     {
       clave: 'costoPromedio',
       encabezado: 'Costo promedio',
+      minimo: 3,
       tipo: 'cifra',
       valor: (r) => costoUnitario(r.costoPromedio),
     },
