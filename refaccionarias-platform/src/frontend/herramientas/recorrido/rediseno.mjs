@@ -189,8 +189,9 @@ export const ESPERADO = {
 
 /**
  * Inventario mínimo: controles que ya había antes del rediseño (guion corrido sobre `main` antes del PR 637 y sobre el
- * rediseño con los mismos datos) y que no dependen de los datos ni del estado del turno. Renombrados a propósito: «Incluir
- * inactivos» es «Ver solo inactivos» (es lo que hace); las fechas sueltas son campos de fecha con calendario; el cuadro
+ * rediseño con los mismos datos) y que no dependen de los datos ni del estado del turno. Renombrados a propósito: la casilla
+ * «Incluir inactivos» de Conceptos es el filtro «Estado» [Activos|Inactivos|Todos] (IT-870); las fechas sueltas son
+ * campos de fecha con calendario; el cuadro
  * de texto aparte para buscar cliente o proveedor es ahora el combo que se escribe (pedido del dueño).
  */
 export const CONTROLES = {
@@ -301,7 +302,7 @@ export const CONTROLES = {
     indicadores: ['fecha:Desde (AAAA-MM-DD)', 'fecha:Hasta (AAAA-MM-DD)', 'boton:Consultar'],
   },
   Catálogo: {
-    conceptos: ['casilla:Ver solo inactivos'],
+    conceptos: ['segmentado:Estado [Activos|Inactivos|Todos]'],
     precios: ['selector:Lista de precios'],
     'politicas-sucursal': ['selector:Lista de precios'],
     'precios-sucursal': ['selector:Lista de precios'],
