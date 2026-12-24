@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T08:55Z · estado: esperando que integres los PR 700 y 701 · hito: los dos en verde
+Latido: 2026-12-24T10:09Z · estado: preparando IT-871 en una rama local desde `main` (con el 700 y el 701), sin PR hasta tu reserva · hito: vi fusionados el 700 y el 701
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
