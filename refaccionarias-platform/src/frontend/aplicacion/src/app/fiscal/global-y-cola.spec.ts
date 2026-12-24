@@ -112,6 +112,19 @@ describe('Factura global (IT-118; US-FIS-004, SPEC-FIS-001 §6.1 puntos 6 y 12)'
     m.ctl.verify();
   });
 
+  it('diseño 2026-12: las cifras de la propuesta van como indicadores y las fechas llevan calendario', async () => {
+    const m = await conPropuesta();
+    const cifras = [...m.el.querySelectorAll('[data-indicadores-global] .indicador .titulo')].map(
+      (e) => e.textContent?.trim(),
+    );
+    expect(cifras).toEqual(['Ventas que entran', 'Total', 'Comprobantes']);
+    expect(texto(m.el, '[data-documentos]')).toBe('3');
+    expect(m.el.querySelectorAll('app-campo-fecha').length).toBe(2);
+    escribir(campoPorEtiqueta(m.el, 'Desde (AAAA-MM-DD)'), '2026-11');
+    await m.ver();
+    expect(m.el.textContent).toContain('Escribe la fecha como AAAA-MM-DD.');
+  });
+
   it('BR-FIS-002: con la respuesta perdida solo se repite el mismo cuerpo con la misma clave', async () => {
     const m = await conPropuesta();
     const primero = await emitir(m);
@@ -326,6 +339,17 @@ describe('Cola y pendientes (IT-118; SPEC-FIS-001 §6.1 puntos 6, 8 y 17)', () =
     });
     await m.ver();
     expect(texto(m.el, '[data-venta]')).toContain('Venta a crédito.');
+  });
+
+  it('diseño 2026-12: las fechas de ventas sin comprobante llevan calendario y avisan si están mal escritas', async () => {
+    const m = await cola(['fis.comprobante.consultar', 'fis.global.emitir']);
+    expect(m.el.querySelectorAll('app-campo-fecha').length).toBe(2);
+    escribir(campoPorEtiqueta(m.el, 'Hasta (AAAA-MM-DD)'), '30/11/2026');
+    await m.ver();
+    expect(m.el.textContent).toContain('Escribe la fecha como AAAA-MM-DD.');
+    escribir(campoPorEtiqueta(m.el, 'Hasta (AAAA-MM-DD)'), '2026-11-30');
+    await m.ver();
+    expect(m.el.textContent).not.toContain('Escribe la fecha como AAAA-MM-DD.');
   });
 
   it('«Facturar» desde las ventas sin comprobante abre el diálogo de esa venta', async () => {

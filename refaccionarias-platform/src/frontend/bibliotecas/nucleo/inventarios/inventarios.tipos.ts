@@ -194,7 +194,7 @@ export interface ConsultaDeReservas {
   readonly tamano: number;
   readonly conceptoId?: string | null;
   readonly almacenId?: string | null;
-  readonly estado?: EstadoDeReserva | null;
+  readonly estado?: EstadoDeReserva | 'todos' | null;
   readonly origenTipo?: string;
   readonly origenId?: string;
   readonly vencidas?: boolean;
@@ -220,7 +220,7 @@ export interface Negativo {
 export interface ConsultaDeNegativos {
   readonly pagina: number;
   readonly tamano: number;
-  readonly estado?: EstadoDeNegativo | null;
+  readonly estado?: EstadoDeNegativo | 'todos' | null;
   readonly conceptoId?: string | null;
   readonly almacenId?: string | null;
 }
@@ -451,6 +451,8 @@ export interface ConsultaDeTraspasos {
   readonly almacenDestinoId?: string | null;
   readonly desde?: string;
   readonly hasta?: string;
+  /** «almacen»: solo entre almacenes de la sucursal; «sucursal»: solo a otra sucursal (IT-456). Sin él, todos. */
+  readonly destino?: 'almacen' | 'sucursal';
 }
 
 export interface DatosDeTraspasoNuevo {

@@ -118,6 +118,28 @@ public sealed class ReferenciasYVinculosPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task FR_AUT_002_referencias_cruzadas_con_estado_todos_trae_las_vigentes_y_las_retiradas_y_el_estado_se_valida()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var vigente = await e.PublicarAsync("/api/v1/aut/referencias-cruzadas", admin, Cruce("PRB-0040", "PRB-0041", "equivalente"));
+        var retirada = await e.PublicarAsync("/api/v1/aut/referencias-cruzadas", admin, Cruce("PRB-0042", "PRB-0043", "equivalente"));
+        (await e.ReemplazarAsync($"/api/v1/aut/referencias-cruzadas/{retirada.Propiedad("id")}", admin, new { estado = "retirada", version = 1 })).Es(HttpStatusCode.OK);
+
+        var porOmision = await e.ObtenerAsync("/api/v1/aut/referencias-cruzadas?numero=PRB0042", admin);
+        var soloRetiradas = await e.ObtenerAsync("/api/v1/aut/referencias-cruzadas?numero=PRB0042&estado=retirada", admin);
+        var todosLaRetirada = await e.ObtenerAsync("/api/v1/aut/referencias-cruzadas?numero=PRB0042&estado=todos", admin);
+        var todosLaVigente = await e.ObtenerAsync("/api/v1/aut/referencias-cruzadas?numero=PRB0040&estado=todos", admin);
+        var invalido = await e.ObtenerAsync("/api/v1/aut/referencias-cruzadas?estado=cualquiera", admin);
+
+        Assert.Equal(0, porOmision.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(1, soloRetiradas.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal([retirada.Propiedad("id")], todosLaRetirada.Cuerpo.GetProperty("datos").EnumerateArray().Select(a => a.GetProperty("id").GetString()));
+        Assert.Equal([vigente.Propiedad("id")], todosLaVigente.Cuerpo.GetProperty("datos").EnumerateArray().Select(a => a.GetProperty("id").GetString()));
+        invalido.Es(HttpStatusCode.UnprocessableEntity, "core.datos_invalidos");
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task FR_AUT_004_vinculos_y_numeros_alternos_validan_el_concepto_la_parte_y_el_normalizado_lo_calcula_el_servidor()
     {
         using var e = await EscenarioAsync();

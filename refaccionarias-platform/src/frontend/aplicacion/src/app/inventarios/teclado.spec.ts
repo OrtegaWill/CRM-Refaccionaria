@@ -65,7 +65,7 @@ const CASOS: Caso[] = [
     nombre: 'solicitud de traspaso',
     componente: Traspasos,
     permisos: ['inv.traspaso.solicitar', 'inv.existencia.consultar'],
-    lista: `${INV}/traspasos?pagina=1&tamano=50`,
+    lista: `${INV}/traspasos?pagina=1&tamano=50&destino=almacen`,
     abre: 'Solicitar traspaso',
     boton: 'Solicitar traspaso',
   },

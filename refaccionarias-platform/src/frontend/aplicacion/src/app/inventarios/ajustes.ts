@@ -87,6 +87,7 @@ const CLASES: OpcionSelector[] = [
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver ajuste ' + a.folio"
         (click)="ver(a)"
       >

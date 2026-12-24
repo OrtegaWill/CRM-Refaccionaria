@@ -8,6 +8,7 @@ let siguiente = 0;
  * (`<label>` nativo). El error va debajo y debe decir cómo corregirlo; marca `aria-invalid` y
  * se enlaza con `aria-describedby`. Ejemplo:
  * `<ui-campo etiqueta="Nombre" [(valor)]="nombre" error="Escribe el nombre para registrar al cliente." />`
+ * Un elemento con el atributo `sufijo` se proyecta dentro del control (posición relativa), p. ej. un calendario.
  */
 @Component({
   selector: 'ui-campo',

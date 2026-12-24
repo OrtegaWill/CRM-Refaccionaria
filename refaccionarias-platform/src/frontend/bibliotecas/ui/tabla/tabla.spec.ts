@@ -16,6 +16,7 @@ import {
   OrdenTabla,
   Tabla,
   VarianteVacioTabla,
+  caracteresDeEncabezado,
 } from './tabla';
 
 interface Fila {
@@ -52,7 +53,7 @@ function filasDe(n: number): Fila[] {
         [ajustar]="ajustar()"
         [varianteVacio]="variante()"
         tituloVacio="Sin artículos"
-        accionVacio="Agregar el primero"
+        [accionVacio]="accion()"
         (activar)="activados.push($event.id)"
         (accionVacioElegida)="accionesVacio = accionesVacio + 1"
       />
@@ -71,6 +72,7 @@ class Anfitrion {
   readonly altoFila = signal(36);
   readonly ajustar = signal(false);
   readonly variante = signal<VarianteVacioTabla>('sin-datos');
+  readonly accion = signal('Agregar el primero');
   readonly columnas = signal<ColumnaTabla<Fila>[]>([
     { clave: 'codigo', encabezado: 'Código', tipo: 'codigo', ordenable: true },
     { clave: 'descripcion', encabezado: 'Descripción', peso: 3 },
@@ -231,6 +233,90 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
         'max(calc(var(--space-12) * 2), calc(15ch + var(--space-6) + 2px)), 2fr)',
       );
       expect(columnas[3]).not.toContain('ch');
+    });
+
+    const minimos = () =>
+      (rejilla().getAttribute('style') ?? '')
+        .split('minmax(')
+        .slice(1)
+        .map((c) => c.trim().replace(/;$/, ''));
+    const chDe = (columna: string) =>
+      Math.max(0, ...[...columna.matchAll(/calc\((\d+)ch/g)].map((m) => Number(m[1])));
+
+    it('D11 (a): un encabezado largo reserva sus caracteres en ch; uno de más de 18 va en dos líneas', async () => {
+      a.columnas.set([
+        { clave: 'imp', encabezado: 'Importe sin impuestos', tipo: 'cifra', valor: () => '1.00' },
+        { clave: 'reg', encabezado: 'Regularizado el', valor: () => 'x' },
+        { clave: 'pr', encabezado: 'Punto de reorden', ordenable: true, valor: () => '1' },
+      ]);
+      await estable();
+      const [imp, reg, pr] = minimos();
+      // «Importe sin impuestos» (21) se divide en «Importe sin» / «impuestos»: 11 caracteres.
+      expect(chDe(imp)).toBeGreaterThanOrEqual(caracteresDeEncabezado('Importe sin impuestos'));
+      expect(caracteresDeEncabezado('Importe sin impuestos')).toBe(11);
+      expect(chDe(reg)).toBeGreaterThanOrEqual('Regularizado el'.length);
+      // Ordenable: además, el icono de orden.
+      expect(chDe(pr)).toBeGreaterThanOrEqual('Punto de reorden'.length + 3);
+      expect(imp.startsWith('max(')).toBe(true);
+    });
+
+    it('D11 (b): una cifra con $23,354.0000 reserva al menos 12 caracteres', async () => {
+      a.columnas.set([
+        { clave: 'c', encabezado: 'Costo', tipo: 'cifra', valor: () => '$23,354.0000' },
+      ]);
+      await estable();
+      expect(chDe(minimos()[0])).toBeGreaterThanOrEqual(12);
+    });
+
+    it('D11 (c): una columna corta conserva su mínimo de hoy', async () => {
+      a.columnas.set([
+        { clave: 'c', encabezado: 'Código', tipo: 'codigo' },
+        { clave: 'n', encabezado: 'Cant.', tipo: 'cifra', valor: () => '12' },
+        { clave: 'acciones', encabezado: 'Acciones' },
+      ]);
+      await estable();
+      expect(minimos()).toEqual([
+        'calc(var(--space-12) * 2), 1fr)',
+        'calc(var(--space-12) * 2), 1fr)',
+        'calc(var(--space-12) * 4), 1fr)',
+      ]);
+    });
+
+    it('D11 (d): una fecha con un encabezado largo suma el encabezado a su regla', async () => {
+      a.columnas.set([
+        {
+          clave: 'v',
+          encabezado: 'Vigente hasta la fecha de corte',
+          valor: () => '2026-12-03 10:33',
+        },
+      ]);
+      await estable();
+      const [v] = minimos();
+      expect(v).toContain('calc(var(--space-12) * 2), calc(16ch + var(--space-6) + 2px)');
+      expect(chDe(v)).toBeGreaterThanOrEqual(16);
+    });
+
+    it('D11 (e): con 200 filas o más solo se miden las primeras 200', async () => {
+      const filas = filasDe(250);
+      const larga = '$999,999,999,999.0000';
+      a.columnas.set([
+        {
+          clave: 'c',
+          encabezado: 'Costo',
+          tipo: 'cifra',
+          valor: (f: Fila) => (f.id > 200 ? larga : '1.00'),
+        },
+      ]);
+      a.filas.set(filas);
+      await estable();
+      expect(minimos()[0]).toBe('calc(var(--space-12) * 2), 1fr)');
+    });
+
+    it('D11: el encabezado se divide en líneas y nunca usa «…»', () => {
+      const css = textoDeEstilos();
+      expect(css).toMatch(
+        /\.encabezado[^{},]*\s\.celda[^{}]*\{[^}]*white-space:\s*normal[^}]*text-overflow:\s*clip/,
+      );
     });
 
     it('DEC-255: la tarjeta recorta a sus esquinas y el color del encabezado llega a las dos superiores', () => {
@@ -672,6 +758,15 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       boton.click();
       expect(a.accionesVacio).toBe(1);
       expect(rejilla().hasAttribute('tabindex')).toBe(false);
+      expect(await violacionesAxe(el())).toEqual([]);
+    });
+
+    it('D13: sin texto de acción no queda un botón vacío en el árbol de accesibilidad', async () => {
+      a.filas.set([]);
+      a.accion.set('');
+      await estable();
+      const boton = el().querySelector('ui-estado-vacio button') as HTMLButtonElement;
+      expect(boton.style.display).toBe('none');
       expect(await violacionesAxe(el())).toEqual([]);
     });
 

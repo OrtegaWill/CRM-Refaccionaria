@@ -35,9 +35,11 @@ function fechaDe(texto: string): { valida: boolean; valor: string | null } {
  * Pagos a proveedores (SPEC-FIN-002 §5.2, US-FIN-011). Un pago no se edita ni se borra: se revierte, completo y con la
  * autorización de otra persona. Exige `fin.cxp.administrar`. No mueve caja ni banco.
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-pagos-proveedor',
-  imports: [Boton, Campo, Insignia, ListaInv, SelectorTercero],
+  imports: [CampoFecha, Boton, Campo, Insignia, ListaInv, SelectorTercero],
   template: `
     <app-lista-inv
       titulo="Pagos a proveedores"
@@ -64,10 +66,16 @@ function fechaDe(texto: string): { valida: boolean; valor: string | null } {
         }
       </div>
       <div filtros class="herramientas">
-        <app-selector-tercero etiqueta="Proveedor" rol="proveedor" [(valor)]="proveedorId" />
+        <app-selector-tercero
+          combo
+          todos="Todos los proveedores"
+          etiqueta="Proveedor"
+          rol="proveedor"
+          [(valor)]="proveedorId"
+        />
         <ui-campo etiqueta="Folio" [(valor)]="folio" />
-        <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
-        <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
+        <app-campo-fecha etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+        <app-campo-fecha etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
       </div>
     </app-lista-inv>
     <ng-template #celdaEstado let-p>
@@ -78,7 +86,14 @@ function fechaDe(texto: string): { valida: boolean; valor: string | null } {
     </ng-template>
     <ng-template #celdaAcciones let-p>
       @if (p.estado === 'vigente') {
-        <button uiBoton type="button" variante="fantasma" data-revertir (click)="revertir(p)">
+        <button
+          tamano="compacto"
+          uiBoton
+          type="button"
+          variante="fantasma"
+          data-revertir
+          (click)="revertir(p)"
+        >
           Revertir
         </button>
       }
@@ -125,7 +140,7 @@ export class PagosProveedor {
     { clave: 'forma', encabezado: 'Forma de pago', valor: (p) => p.formaPago.descripcion },
     { clave: 'referencia', encabezado: 'Referencia', valor: (p) => p.referencia ?? '' },
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (p) => importeFin(p.importe) },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (p: PagoProveedor) => p.id;

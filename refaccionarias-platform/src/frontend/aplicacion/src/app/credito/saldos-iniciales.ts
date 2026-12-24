@@ -97,9 +97,21 @@ const MENSAJE_CUENTA = 'Escribe un número entero.';
  * suma del archivo. Los compara el servidor. Aplicar es todo o nada; con la respuesta perdida el envío queda congelado
  * (L27). Debajo, las cargas y su detalle con las reversas.
  */
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-saldos-iniciales',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Insignia, ListaInv, Selector, VistaDeCarga],
+  imports: [
+    CampoFecha,
+    Aviso,
+    Boton,
+    Campo,
+    EstadoVacio,
+    Insignia,
+    ListaInv,
+    Selector,
+    VistaDeCarga,
+  ],
   template: `
     @if (sinPermiso()) {
       <ui-estado-vacio variante="error" titulo="No tienes permiso para cargar saldos iniciales">
@@ -172,7 +184,7 @@ const MENSAJE_CUENTA = 'Escribe un número entero.';
           </table>
         </section>
         <form class="formulario" novalidate (submit)="simular($event)">
-          <ui-campo
+          <app-campo-fecha
             etiqueta="Fecha de corte (AAAA-MM-DD)"
             [valor]="fechaCorte()"
             [error]="errorFecha()"
@@ -293,8 +305,16 @@ const MENSAJE_CUENTA = 'Escribe un número entero.';
             [opciones]="estados"
             [(valor)]="filtroEstado"
           />
-          <ui-campo etiqueta="Desde (AAAA-MM-DD, opcional)" [(valor)]="filtroDesde" />
-          <ui-campo etiqueta="Hasta (AAAA-MM-DD, opcional)" [(valor)]="filtroHasta" />
+          <app-campo-fecha
+            etiqueta="Desde (AAAA-MM-DD, opcional)"
+            [(valor)]="filtroDesde"
+            [error]="periodo().desde"
+          />
+          <app-campo-fecha
+            etiqueta="Hasta (AAAA-MM-DD, opcional)"
+            [(valor)]="filtroHasta"
+            [error]="periodo().hasta"
+          />
         </div>
       </app-lista-inv>
       <ng-template #celdaEstado let-c>
@@ -368,9 +388,16 @@ export class SaldosIniciales {
   protected readonly filtroEstado = signal<string | null>('');
   protected readonly filtroDesde = signal('');
   protected readonly filtroHasta = signal('');
-  /** Una fecha a medio escribir no filtra. */
-  private readonly desde = computed(() => fechaOVacio(this.filtroDesde()));
-  private readonly hasta = computed(() => fechaOVacio(this.filtroHasta()));
+  /** Diseño 2026-12: una fecha imposible o fuera de orden se dice junto al campo; a medio escribir no filtra. */
+  protected readonly periodo = computed(() =>
+    validarPeriodo(this.filtroDesde(), this.filtroHasta()),
+  );
+  private readonly desde = computed(() =>
+    this.periodo().valido ? fechaOVacio(this.filtroDesde()) : '',
+  );
+  private readonly hasta = computed(() =>
+    this.periodo().valido ? fechaOVacio(this.filtroHasta()) : '',
+  );
   protected readonly revisionDeLista = computed(
     () => `${this.filtroEstado() ?? ''}|${this.desde()}|${this.hasta()}`,
   );
@@ -380,7 +407,7 @@ export class SaldosIniciales {
     { clave: 'creada', encabezado: 'Cargada', valor: (c) => mostrarFecha(c.creadoEn) },
     { clave: 'archivo', encabezado: 'Archivo', valor: (c) => c.nombreArchivo },
     { clave: 'corte', encabezado: 'Corte', valor: (c) => c.fechaCorte },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     {
       clave: 'cobrar',
       encabezado: 'Por cobrar',

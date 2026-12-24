@@ -48,9 +48,11 @@ export function rangoDelError(e: ErrorDeApi | null): RangoDePrecio | null {
  * interceptor autoriza y reenvía con la misma clave. Sin respuesta, el envío queda congelado y se repite igual, con la
  * misma clave, antes de editar nada.
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-precio-sucursal-formulario',
-  imports: [Aviso, Boton, Campo, SelectorConcepto, Selector],
+  imports: [CampoFecha, Aviso, Boton, Campo, SelectorConcepto, Selector],
   template: `
     @if (resultado(); as r) {
       <div class="formulario" data-resultado>
@@ -107,7 +109,7 @@ export function rangoDelError(e: ErrorDeApi | null): RangoDePrecio | null {
           [error]="errorImporte()"
           [deshabilitado]="congelado()"
         />
-        <ui-campo
+        <app-campo-fecha
           etiqueta="Vigente desde (AAAA-MM-DD, vacío: desde ahora)"
           [(valor)]="vigenteDesde"
           [error]="errorFecha()"

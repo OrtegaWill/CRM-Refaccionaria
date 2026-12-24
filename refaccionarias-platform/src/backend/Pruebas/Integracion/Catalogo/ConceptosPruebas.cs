@@ -167,6 +167,32 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task IT_870_H3_sin_estado_salen_los_no_inactivos_con_inactivo_solo_el_inactivo_y_con_todos_los_tres()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        _ = await e.ConceptoOkAsync(admin, unidad, "EST-ACT");
+        var descontinuado = await e.ConceptoOkAsync(admin, unidad, "EST-DES");
+        var inactivo = await e.ConceptoOkAsync(admin, unidad, "EST-INA");
+        await e.EjecutarAsync($"UPDATE cat_concepto SET estado = 'descontinuado' WHERE id = UUID_TO_BIN('{descontinuado}')");
+        await e.EjecutarAsync($"UPDATE cat_concepto SET estado = 'inactivo' WHERE id = UUID_TO_BIN('{inactivo}')");
+
+        async Task<string[]> Codigos(string consulta)
+        {
+            var r = await e.ObtenerAsync("/api/v1/cat/conceptos" + consulta, admin);
+            Assert.Equal(HttpStatusCode.OK, r.Estado);
+            return r.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("codigo").GetString()!).Order(StringComparer.Ordinal).ToArray();
+        }
+
+        Assert.Equal(new[] { "EST-ACT", "EST-DES" }, await Codigos(""));
+        Assert.Equal(new[] { "EST-INA" }, await Codigos("?estado=inactivo"));
+        Assert.Equal(new[] { "EST-ACT", "EST-DES", "EST-INA" }, await Codigos("?estado=todos"));
+        var otro = await e.ObtenerAsync("/api/v1/cat/conceptos?estado=otro", admin);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, otro.Estado);
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_CAT_001_8_un_concepto_sustituido_trae_su_sustituto_y_no_forma_ciclos()
     {
         using var e = await EscenarioAsync();

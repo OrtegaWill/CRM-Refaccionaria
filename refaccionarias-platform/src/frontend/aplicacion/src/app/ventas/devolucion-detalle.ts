@@ -128,7 +128,11 @@ export type DevolucionConsultada = Omit<ElementoDeDevolucion, 'lineas'> & {
       }
     </div>
   `,
-  styleUrls: ['../ter-cat/estilos.css', './estilos.css'],
+  styleUrls: [
+    '../ter-cat/estilos.css',
+    './estilos.css',
+    '../../../../bibliotecas/ui/panel/panel-detalle.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DevolucionDetalle {
