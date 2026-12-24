@@ -168,3 +168,5 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-12-01 | Aprobada (DEC-111) |
+
+**Enmienda DEC-306 (2026-12-23, Ortega):** el respaldo incremental deja de estar fuera de alcance. Se incorporan: binlog copiado y cifrado cada 15 minutos (parámetro `-RespaldoIncrementalMinutos`), volcado diario con posición del binlog, copia externa en USB rotado (`-RespaldoExternoDestino`), segundo disco obligatorio, prueba de restauración semanal automática con conciliación §8.10, y retención de 2 años en la copia externa. Detalle y fichas B0 a B7 en `docs/propuestas/propuesta-respaldo-local-por-sucursal-2026-12-23.md`. El instalador no se regenera hasta que lo indique Ortega.
