@@ -150,6 +150,7 @@ export function tamanoDePartes(recargar: () => void) {
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Ver la ficha de ' + r.nombre"
           (click)="abrir.emit(r)"
         >

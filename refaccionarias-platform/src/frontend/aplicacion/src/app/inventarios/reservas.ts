@@ -97,6 +97,7 @@ const TONO: Record<EstadoDeReserva, 'correcto' | 'neutra' | 'advertencia'> = {
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Liberar reserva de ' + nombre(r)"
           [disabled]="ocupado()"
           (click)="liberar(r)"

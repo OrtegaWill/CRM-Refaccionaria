@@ -122,6 +122,7 @@ type FiltroEstado = 'vigente' | 'retirada';
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-revisar
             [attr.aria-label]="'Revisar la aplicación de ' + a.parte.numero"
             (click)="revisar(a)"
@@ -133,6 +134,7 @@ type FiltroEstado = 'vigente' | 'retirada';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Editar la aplicación de ' + a.parte.numero"
           (click)="editar(a)"
         >
@@ -142,6 +144,7 @@ type FiltroEstado = 'vigente' | 'retirada';
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-cambiar-estado
           [attr.aria-label]="
             (a.estado === 'vigente' ? 'Retirar' : 'Reactivar') +
