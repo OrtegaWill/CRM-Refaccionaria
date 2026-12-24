@@ -134,6 +134,7 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
     {
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
+        _ = await new MySqlCommand("SET FOREIGN_KEY_CHECKS = 0", conexion).ExecuteNonQueryAsync();
         foreach (var sql in sentencias)
         {
             _ = await new MySqlCommand(sql, conexion).ExecuteNonQueryAsync();

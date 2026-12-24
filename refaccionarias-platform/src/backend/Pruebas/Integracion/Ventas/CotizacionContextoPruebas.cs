@@ -386,7 +386,7 @@ public sealed class CotizacionContextoPruebas(MySqlDesechable mysql) : PruebaDeI
         var otraSucursal = Guid.CreateVersion7();
         var otraEmpresa = Guid.CreateVersion7();
         string Fila(Guid cotizacion, Guid empresa, Guid sucursal) =>
-            "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, creado_en, version, contexto_tipo, contexto_id, contexto_texto) "
+            "SET foreign_key_checks = 0; INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, creado_en, version, contexto_tipo, contexto_id, contexto_texto) "
             + $"VALUES (UUID_TO_BIN('{cotizacion}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'X-', 1, 'X-1', UUID_TO_BIN('{Guid.CreateVersion7()}'), 'Ajeno', 'abierta', '2099-01-01', 'MXN', 1, 1, 0, 0, 1, REPEAT('a', 64), UTC_TIMESTAMP(3), 1, '{Tipo}', UUID_TO_BIN('{Id}'), '{Texto}')";
         await e.EjecutarAsync(Fila(otraSucursal, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId));
         await e.EjecutarAsync(Fila(otraEmpresa, EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId));
