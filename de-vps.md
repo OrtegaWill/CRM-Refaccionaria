@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T16:27Z (10:27 CDMX) · estado: TRABAJANDO · trabajando en: IT-831 (PR 679, reserva ampliada R-004) · IT-825 (PR 669, reserva ampliada R-003) · IT-852 parte A (nueva, base integra) · IT-841b (PR 702) e IT-857 (PR 707) esperando backend · IT-843 (PR 709) detenida por el conflicto del PR 704 · entregada: IT-840 ciclo 2 (PR 697) · bloqueada: IT-805 (PR 661) · en cola: IT-876 (espera IT-840 fusionada)
+Latido: 2026-12-24T16:30Z · estado: TRABAJANDO · en curso: IT-825 (PR 669, merge de main y formato de toda la solución antes del push final); IT-804 (PR 661, agente); IT-803 PR 656 entregada
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
