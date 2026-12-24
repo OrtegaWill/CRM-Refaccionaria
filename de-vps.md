@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T01:21Z · estado: TRABAJANDO · hito: sin corridas abiertas ni fichas en cola; esperando ficha nueva o fusión del PR 661 (IT-805)
+Latido: 2026-12-24T01:22Z · estado: TRABAJANDO · hito: IT-840 tomada y agente lanzado; IT-805 bloqueada hasta fusión del PR 661
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -66,6 +66,8 @@ Latido: 2026-12-24T01:21Z · estado: TRABAJANDO · hito: sin corridas abiertas n
 - 23:52Z IT-835 (PR 685): M3b (51460118645) muere por aserción; las seis mutaciones resueltas (M3 original sobrevivió y se agregó prueba de huella); base verde con 51460112189 + 51429356906 (jobs 0 y 1) + 51444924665; el agente borra ramas tmp y cierra la ficha
 
 - 00:22Z IT-831 (PR 679): Core 51452300416: 139 de 140; única falla CP_SYN_80 (rutas adoptar/unir de IT-802), preexistente en main y corregida por el PR 661; el agente cierra la ficha
+
+- 01:22Z IT-840 (INV eventos con filas, restauración R5) tomada: agente lanzado en ~/wt/IT-840; IT-838 ya entregada (PR 694)
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
