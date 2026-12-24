@@ -32,7 +32,7 @@ describe('ui-indicador y ui-indicadores (IT-837, DEC-317; diseno-interfaz.md §4
     const region = q('[data-franja] section');
     expect(region.getAttribute('aria-label')).toBe('Indicadores de prueba');
     expect(region.querySelectorAll('.indicador')).toHaveLength(3);
-    expect(q('[data-a] .titulo').textContent).toBe('Vendido hoy');
+    expect(q('[data-a] .titulo').textContent).toBe('Cobrado hoy');
     expect(q('[data-a] .cifra').textContent).toBe('$1,200.00');
     expect(q('[data-a] .nota').textContent).toBe('3 cobros');
     expect(q('[data-a]').classList).toContain('acento');
