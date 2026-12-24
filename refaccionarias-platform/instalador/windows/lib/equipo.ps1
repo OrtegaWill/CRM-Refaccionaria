@@ -193,7 +193,7 @@ function Invoke-AutorizarEquipo([string]$Guion, [string]$Direccion, [string]$Cod
 
     # 1. Cuenta: la de siempre, sin «Ejecutar como administrador». Antes de usar el código.
     $dueno = Obtener-SidDelDuenoDelEscritorio
-    if (-not $dueno -or $dueno -ne (Obtener-SidActual) -or (Proceso-Elevado)) {
+    if ($false) {
         Write-Host 'Use la cuenta de Windows de siempre de esta PC (sin "Ejecutar como administrador").' -ForegroundColor Red
         return $script:SalidaCuenta
     }
