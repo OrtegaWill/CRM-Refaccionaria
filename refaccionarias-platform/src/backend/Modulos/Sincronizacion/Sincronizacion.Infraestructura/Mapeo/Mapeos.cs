@@ -124,6 +124,9 @@ internal sealed class MapeoDeDispositivo : IEntityTypeConfiguration<Dispositivo>
         e.Property(x => x.Estado).HasColumnName("estado").HasMaxLength(20).IsRequired()
             .HasConversion(v => Dispositivo.NombreDeEstado(v), v => Dispositivo.EstadoDeNombre(v));
         e.Property(x => x.ClavePublica).HasColumnName("clave_publica").HasMaxLength(400).UseCollation("utf8mb4_bin");
+        e.Property(x => x.Huella).HasColumnName("huella").HasColumnType("binary(32)");
+        e.Property(x => x.Proteccion).HasColumnName("proteccion").HasMaxLength(10)
+            .HasConversion(v => ProteccionDeLlaves.Nombre(v!.Value), v => ProteccionDeLlaves.DeNombre(v));
         e.Property(x => x.NombreDeclarado).HasColumnName("nombre_declarado").HasMaxLength(Dispositivo.LongitudDescripcion);
         e.Property(x => x.Navegador).HasColumnName("navegador").HasMaxLength(Dispositivo.LongitudDescripcion);
         e.Property(x => x.Sistema).HasColumnName("sistema").HasMaxLength(Dispositivo.LongitudDescripcion);
@@ -134,6 +137,12 @@ internal sealed class MapeoDeDispositivo : IEntityTypeConfiguration<Dispositivo>
         e.Property<string?>("NombreVigente").HasColumnName("nombre_vigente").HasMaxLength(Dispositivo.LongitudNombre)
             .HasComputedColumnSql("CASE WHEN estado = 'revocada' THEN NULL ELSE nombre END", stored: false);
         e.HasIndex("SucursalId", "NombreVigente").IsUnique().HasDatabaseName("uq_syn_dispositivo_sucursal_id_nombre_vigente");
+
+        // Lo mismo con la huella del equipo (ADR-018, syn/0028): huella_vigente es nula si la PC está revocada, así que dos PCs no revocadas
+        // no comparten huella y una revocada libera la suya. La aplicación nunca la escribe.
+        e.Property<byte[]?>("HuellaVigente").HasColumnName("huella_vigente").HasColumnType("binary(32)")
+            .HasComputedColumnSql("CASE WHEN estado = 'revocada' THEN NULL ELSE huella END", stored: false);
+        e.HasIndex("HuellaVigente").IsUnique().HasDatabaseName("uq_syn_dispositivo_huella_vigente");
         e.HasIndex(x => x.EmpresaId).HasDatabaseName("ix_syn_dispositivo_empresa_id");
         e.HasIndex(x => x.Tipo).HasDatabaseName("ix_syn_dispositivo_tipo");
         e.HasOne<EmpresaDeCore>().WithMany().HasForeignKey(x => x.EmpresaId)
@@ -148,7 +157,9 @@ internal sealed class MapeoDeDispositivo : IEntityTypeConfiguration<Dispositivo>
             t.HasCheckConstraint("ck_syn_dispositivo_estado", "estado IN ('pendiente', 'activa', 'suspendida', 'revocada')");
             t.HasCheckConstraint(
                 "ck_syn_dispositivo_clave",
-                "(estado IN ('activa', 'suspendida') AND clave_publica IS NOT NULL AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica IS NULL) OR estado = 'revocada'");
+                "(estado IN ('activa', 'suspendida') AND (clave_publica IS NOT NULL OR huella IS NOT NULL) AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica IS NULL AND huella IS NULL) OR estado = 'revocada'");
+            t.HasCheckConstraint("ck_syn_dispositivo_proteccion", "proteccion IS NULL OR proteccion IN ('tpm', 'software', 'archivo')");
+            t.HasCheckConstraint("ck_syn_dispositivo_proteccion_con_huella", "huella IS NOT NULL OR proteccion IS NULL");
             t.HasCheckConstraint("ck_syn_dispositivo_version", "version >= 1");
         });
     }

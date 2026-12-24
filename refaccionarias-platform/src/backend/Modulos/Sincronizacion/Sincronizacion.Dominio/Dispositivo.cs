@@ -42,6 +42,15 @@ public sealed class Dispositivo : EntidadDeSincronizacion
     /// <summary>JWK canónico de la clave pública; nulo mientras la PC no se activa.</summary>
     public string? ClavePublica { get; private set; }
 
+    /// <summary>SHA-256 del certificado del equipo (ADR-018), 32 bytes; nulo para una PC del método anterior (clave en el navegador).</summary>
+    public byte[]? Huella { get; private set; }
+
+    /// <summary>Dónde vive la llave privada del equipo; nulo si no hay huella.</summary>
+    public ProteccionDeLlave? Proteccion { get; private set; }
+
+    /// <summary>La PC se identifica por la huella de su certificado y no por la clave del navegador.</summary>
+    public bool UsaHuella => Huella is not null;
+
     public string? NombreDeclarado { get; private set; }
 
     public string? Navegador { get; private set; }
@@ -86,6 +95,32 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         }
 
         ClavePublica = clave.Jwk;
+        NombreDeclarado = Recortar(descripcion.Nombre);
+        Navegador = Recortar(descripcion.Navegador);
+        Sistema = Recortar(descripcion.Sistema);
+        Estado = EstadoDePc.Activa;
+        ActivadaEn = ahora;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>
+    /// «Autorizar de nuevo» (ADR-018, decisiones 2 y 7): desde <c>pendiente</c>, <c>activa</c> o <c>revocada</c> deja la PC <c>activa</c> con la
+    /// huella nueva (la anterior queda en la bitácora). Conserva id, nombre, tipo, empresa y sucursal, y también la clave pública del método
+    /// anterior (DEC-315, P3 opción A). Una <c>suspendida</c> primero se reactiva o se revoca.
+    /// </summary>
+    public Resultado AutorizarConHuella(
+        HuellaDeEquipo huella, ProteccionDeLlave proteccion, DescripcionDePc descripcion, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        ArgumentNullException.ThrowIfNull(huella);
+        ArgumentNullException.ThrowIfNull(descripcion);
+        if (Estado == EstadoDePc.Suspendida)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("autorizar de nuevo", NombreDeEstado(Estado)));
+        }
+
+        Huella = huella.Bytes;
+        Proteccion = proteccion;
         NombreDeclarado = Recortar(descripcion.Nombre);
         Navegador = Recortar(descripcion.Navegador);
         Sistema = Recortar(descripcion.Sistema);
