@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -39,7 +40,7 @@ public sealed class InventariosModulo : IModulo
         servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeInventarios>();
         servicios.AddScoped<IConsultasInventario, ConsultasInventarioParaReportes>();
         // IT-840 (SPEC-SYN-002 §7.3): los eventos de INV llevan sus filas, leídas en la transacción del hecho.
-        servicios.AddScoped(p => new RegistroDeCambios(p.GetRequiredService<IBitacora>(), new EventosConFilasDeInventarios(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
+        servicios.AddScoped(p => new RegistroDeCambios(p.GetRequiredService<IBitacora>(), new EventosConFilasDeInventarios(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>(), bitacora: p.GetRequiredService<IBitacora>(), registro: p.GetRequiredService<ILoggerFactory>().CreateLogger<EventosConFilasDeInventarios>()), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<LibroDeMovimientos>();
         servicios.AddScoped<FoliosDeInventarios>();
         servicios.AddScoped<AdministrarAlmacenes>();
