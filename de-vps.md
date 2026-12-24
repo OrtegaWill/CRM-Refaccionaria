@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T10:41Z · estado: TRABAJANDO · hito: IT-841b en PR 702 con corridas en curso; IT-840 e IT-848 esperan revisión Opus
+Latido: 2026-12-24T11:03Z · estado: TRABAJANDO · hito: IT-841b entregada, esperando el job de formato del backend de la rama; IT-840 e IT-848 esperan revisión Opus
 
 ## Dudas abiertas
 - Q-004 (IT-831): agregar `IFolios.AvanzarHastaAsync` rompe la compilación de dos fakes de `IFolios` fuera de la reserva: `Pruebas/Integracion/Ventas/EscenarioVentas.cs:283` (`FoliosConFalla`, usado también por `Caja/EscenarioCobro.cs:63`) y `Pruebas/Integracion/Taller/EscenarioTaller.cs:146` (`FoliosContados`); no hay más implementaciones (`: IFolios`). Opciones: (A) ampliar la reserva con esos dos archivos y delegar el método nuevo al `real` (una línea en cada fake); (B) implementación por omisión en la interfaz (dejaría el método sin sentido en los fakes y esconde errores). Recomiendo (A). IT-831 detenida sin cambios; sigo con lo demás.
@@ -99,6 +99,8 @@ Latido: 2026-12-24T10:41Z · estado: TRABAJANDO · hito: IT-841b en PR 702 con c
 - 07:11Z IT-840 (PR 697) ciclo 2: el run de backend completo 51528437899 sobre 6ceb9fdf2 terminó en verde (formato, Arquitectura y todas las integraciones); con la corrida mínima 51528431007 queda cubierto el ciclo 2
 
 - 10:22Z PR 696 (IT-841) fusionado en integra/autorizacion-fase1: tomo IT-841b (endurecer la reversa de syn/0028 y AutorizarConHuella): agente en ~/wt/IT-841b, rama y PR con base integra/autorizacion-fase1
+
+- 11:03Z IT-841b (PR 702): reporte del agente recibido: base 51566270172 verde (6c9d3c7), mutaciones M1 a M6 mueren por aserción (51566478729, 51566603236, 51566726456 por integración; 51566368228, 51566372720, 51566377202 por la unitaria vía backend.yml), ramas tmp borradas; el segundo push canceló el backend de la rama y se relanzó solo (51570945919 sobre d79ea832, compilando); escribo TERMINADO IT-841b cuando termine el job de formato
 
 ## Terminado
 (formato: `TERMINADO IT-nnn: PR nnn, reporte en la ficha`)
