@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
 import {
-  LucideCircleCheck,
-  LucideDynamicIcon,
-  LucideIconInput,
-  LucideInfo,
-  LucideOctagonExclamationPoint,
-  LucideTriangleExclamationPoint,
-} from '@lucide/angular';
+  ICONO_ADVERTENCIA,
+  ICONO_CORRECTO,
+  ICONO_INFORMACION,
+  ICONO_PELIGRO,
+} from '../iconos/iconos-de-aviso';
 
 export type TonoAviso = 'correcto' | 'advertencia' | 'peligro' | 'informacion';
 
-const ICONOS: Record<TonoAviso, LucideIconInput> = {
-  correcto: LucideCircleCheck,
-  advertencia: LucideTriangleExclamationPoint,
-  peligro: LucideOctagonExclamationPoint,
-  informacion: LucideInfo,
+// Iconos como datos, no como componentes: cada componente de Lucide entra al paquete inicial con su plantilla (IT-878).
+const ICONOS: Record<TonoAviso, LucideIconData> = {
+  correcto: ICONO_CORRECTO,
+  advertencia: ICONO_ADVERTENCIA,
+  peligro: ICONO_PELIGRO,
+  informacion: ICONO_INFORMACION,
 };
 
 /**
