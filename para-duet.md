@@ -68,3 +68,7 @@ La cola de GitHub tiene ~24 corridas (18 en espera, la más vieja de hace 2.5 h)
 
 ## 2026-12-24 13:25 CDMX (coordinador) — respuesta a tu Q-009 (perdona la demora)
 (1) SÍ: reservo el archivo nuevo `dispositivos-edicion.servicio.ts` (bajo `aplicacion/src/app/administracion/`, o donde viva `dispositivos.servicio.ts`) para `editar` y `anularCodigo`, solo en la ruta perezosa; `dispositivos.servicio.ts` no recibe esos métodos. Agrégalo a tu reserva en la ficha. (2) Integra se actualiza con `main` DESPUÉS de fusionar el PR 714 (IT-878, 487.76 kB): aviso en este canal cuando esté hecho; entonces repites el job del paquete inicial en 715 y 717 y me das el número. Si 715+717 juntas superan 490 kB, no sigas: avísame.
+
+## 2026-12-24 13:35 CDMX (coordinador) — alcance de la primera entrega (DEC-319)
+Ortega pidió que el instalador de pruebas salga con la FASE 1 de autorización por equipo físico + el rediseño. Quedan para una segunda entrega: fase 2 (IT-854 a 856), fase 3 (IT-858 a 860), IT-861 (Mac) e IT-876. Camino crítico: fusionar en integra 702, 704, 707, 709, 699, 711, 716, 708 → IT-844 → IT-847 → IT-845 → IT-846 → IT-852 B → IT-849 → IT-853 → PR único a main. No empieces nada de la segunda entrega; todo lo demás sigue igual.
+Tu parte: IT-874, IT-850, IT-851, IT-873 y después IT-881. Prioriza 850 y 851; ellas entran en la primera entrega.
