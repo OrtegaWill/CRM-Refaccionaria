@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FranjaIndicadores, TarjetaIndicador } from '@ui';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { TercerosServicio } from '@nucleo/terceros';
 import type { RolDeTercero } from '@nucleo/terceros';
@@ -24,18 +25,20 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : vari
   selector: 'app-indicadores-terceros',
   template: `
     @if (indicadores().length > 0) {
-      <section class="indicadores" aria-label="Indicadores de clientes" data-indicadores-ter>
+      <ui-indicadores etiqueta="Indicadores de clientes" data-indicadores-ter>
         @for (k of indicadores(); track k.id) {
-          <div class="indicador" [class.acento]="k.acento" [attr.data-indicador]="k.id">
-            <span class="titulo">{{ k.titulo }}</span>
-            <strong class="cifra">{{ k.cifra }}</strong>
-            <small class="nota">{{ k.nota }}</small>
-          </div>
+          <ui-indicador
+            [titulo]="k.titulo"
+            [cifra]="k.cifra"
+            [nota]="k.nota"
+            [acento]="!!k.acento"
+            [attr.data-indicador]="k.id"
+          />
         }
-      </section>
+      </ui-indicadores>
     }
   `,
-  styleUrl: '../ventas/indicadores-ventas.css',
+  imports: [FranjaIndicadores, TarjetaIndicador],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IndicadoresTerceros {
