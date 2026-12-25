@@ -236,20 +236,31 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
     private static Task VaciarAsync(EscenarioDeSesion e) =>
         e.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; " + string.Concat(TablasDeInv.Select(t => $"DELETE FROM {t}; ")) + "SET FOREIGN_KEY_CHECKS = 1;");
 
+    /// <summary>Los eventos de INV de la bandeja. Ordena filas angostas y lee cada cuerpo aparte: ordenar cuerpos de cientos de KiB agota la memoria de ordenación de MySQL.</summary>
     private static async Task<List<SobreDeEvento>> BandejaAsync(EscenarioDeSesion e, string filtro = "tipo LIKE 'inv.%'")
     {
-        var sobres = new List<SobreDeEvento>();
+        var cabeceras = new List<(Guid Id, string Tipo, int Version, Guid Empresa, Guid Sucursal, Guid? Usuario, long Secuencia, DateTimeOffset Ocurrio)>();
         await using var conexion = new MySqlConnection(e.Cadena + ";GuidFormat=Binary16");
         await conexion.OpenAsync();
-        await using var lector = await new MySqlCommand(
-            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, creado_por, secuencia, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE " + filtro + " ORDER BY sucursal_id, secuencia",
-            conexion).ExecuteReaderAsync();
-        while (await lector.ReadAsync())
+        await using (var lector = await new MySqlCommand(
+            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, creado_por, secuencia, ocurrio_en FROM syn_bandeja_salida WHERE " + filtro + " ORDER BY sucursal_id, secuencia",
+            conexion).ExecuteReaderAsync())
         {
-            sobres.Add(new SobreDeEvento(
-                lector.GetGuid(0), lector.GetString(1), lector.GetInt32(2), Guid.Empty, lector.GetGuid(3), lector.GetGuid(4), null,
-                await lector.IsDBNullAsync(5) ? null : lector.GetGuid(5), Guid.NewGuid(), 1, lector.GetInt64(6),
-                new DateTimeOffset(DateTime.SpecifyKind(lector.GetDateTime(7), DateTimeKind.Utc)), lector.GetString(8)));
+            while (await lector.ReadAsync())
+            {
+                cabeceras.Add((
+                    lector.GetGuid(0), lector.GetString(1), lector.GetInt32(2), lector.GetGuid(3), lector.GetGuid(4), await lector.IsDBNullAsync(5) ? null : lector.GetGuid(5), lector.GetInt64(6),
+                    new DateTimeOffset(DateTime.SpecifyKind(lector.GetDateTime(7), DateTimeKind.Utc))));
+            }
+        }
+
+        var sobres = new List<SobreDeEvento>(cabeceras.Count);
+        foreach (var c in cabeceras)
+        {
+            var comando = new MySqlCommand("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE id = @id", conexion);
+            _ = comando.Parameters.AddWithValue("@id", c.Id);
+            var cuerpo = (string)(await comando.ExecuteScalarAsync())!;
+            sobres.Add(new SobreDeEvento(c.Id, c.Tipo, c.Version, Guid.Empty, c.Empresa, c.Sucursal, null, c.Usuario, Guid.NewGuid(), 1, c.Secuencia, c.Ocurrio, cuerpo));
         }
 
         return sobres;
