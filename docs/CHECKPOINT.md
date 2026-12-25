@@ -1802,3 +1802,7 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - PR 722 (IT-882, iconos por datos, 393.91 kB local) revisado PASA y marcado listo; vigía v722; CI en cola.
 - Decisiones: enmienda de DEC-298 aprobada (semáforo local, IT-889, tras IT-885); DEC-320 5.f corregido (dos nombres de factura); pausa de OpenCode es orden de Ortega.
 - Cola de GitHub: 14 corridas (umbral 12 para lanzar IT-885/887/886/889). Sin otros cambios.
+
+- 18:22 CDMX: PR 722 (IT-882) fusionado en main (paquete inicial 393.91 kB); main fusionado en integra; revisor de PR 718 (IT-884) lanzado; cola de GitHub en 8.
+
+- 20:17 CDMX (control): PR 725 (IT-889, semáforo local con Docker) fusionado en main por el vigía v725 tras revisión Sonnet y Opus; lanzada IT-890 (endurecimiento). Segunda revisión Opus: 707 PASA, 721 PASA, 697 NO PASA (2 medios, corrige VPS), 704 FALLA (emergencia/Edge, corrige VPS). Cola de GitHub 20.
