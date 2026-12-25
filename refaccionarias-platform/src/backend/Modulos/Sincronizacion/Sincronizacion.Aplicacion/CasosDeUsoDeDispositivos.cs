@@ -429,9 +429,16 @@ public sealed class ReactivarDispositivo(IConexionOperacion operacion, IReposito
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora, OrigenDelCambio origen) => pc.Reactivar(ahora, origen);
 }
 
-public sealed class RevocarDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IEventos eventos)
+public sealed class RevocarDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IReloj reloj, IEventos eventos, ICierreDeSesionesDePc cierre, IReloj relojDelCierre)
     : CambiarEstadoDePc(operacion, dispositivos, reloj, eventos)
 {
+    // IT-846 (ADR-018 d.7): revocar cierra las sesiones de la PC en la misma transacción; si el cierre falla, no se revoca.
+    protected override async Task<Resultado> AntesDeAplicarAsync(SesionActual sesion, Dispositivo pc, CancellationToken ct)
+    {
+        _ = await cierre.CerrarAsync(pc.Id, relojDelCierre.Ahora, ct);
+        return Resultado.Correcto();
+    }
+
     protected override string Accion => "revocar";
 
     protected override bool ProhibidaSobreLaPropia => true;
