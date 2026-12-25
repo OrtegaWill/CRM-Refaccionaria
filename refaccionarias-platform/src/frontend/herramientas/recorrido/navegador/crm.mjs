@@ -3,6 +3,7 @@
 // una tarea; el supervisor reasigna la vencida (con una corrección ajena en medio); dirección solo consulta. Nunca `page.goto`.
 import { randomUUID } from 'node:crypto';
 import { entrar, foto, limpio, observado, paso, siembra } from './lib.mjs';
+import { abrirMas, buscarSubseccion } from './subseccion.mjs';
 
 const api = siembra.api;
 const T = siembra.textos;
@@ -18,20 +19,9 @@ const esperarMenu = (p, texto) => p.locator(`nav.riel a.seccion[aria-label="${te
 async function ir(p, subseccion) {
   await riel(p).click();
   await p.locator('nav.subsecciones').waitFor();
-  const pestana = p.locator('nav.subsecciones a:not([data-menu-mas] a)', { hasText: subseccion });
-  if (!(await pestana.count())) {
-    await abrirMas(p);
-    await p.locator('[data-menu-mas] a', { hasText: subseccion }).first().click();
-  } else await pestana.first().click();
+  // IT-898: la subsección puede llegar después de la barra; se busca con sondeo y tope, no con una sola lectura.
+  await (await buscarSubseccion(p, subseccion)).click();
   await p.getByRole('heading', { name: subseccion, level: 2 }).waitFor();
-}
-/** Abre «Más opciones» (si la sección lo tiene) y espera a que se vea su lista. */
-async function abrirMas(p) {
-  const mas = p.locator('[data-mas-opciones]').first();
-  if (!(await mas.count())) return false;
-  if ((await mas.getAttribute('aria-expanded')) !== 'true') await mas.click();
-  await p.locator('[data-menu-mas]').waitFor();
-  return true;
 }
 /** Orden de referencia de las subsecciones de Seguimiento (el del prototipo lo revisa el recorrido del rediseño). */
 const ORDEN = [

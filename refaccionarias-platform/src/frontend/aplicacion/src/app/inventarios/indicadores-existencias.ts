@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FranjaIndicadores, TarjetaIndicador } from '@ui';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import { InventariosServicio } from '@nucleo/inventarios';
@@ -24,18 +25,20 @@ const ORDEN = ['productos', 'resurtir', 'negativos', 'valor'];
   selector: 'app-indicadores-existencias',
   template: `
     @if (indicadores().length > 0) {
-      <section class="indicadores" aria-label="Indicadores de existencias" data-indicadores-inv>
+      <ui-indicadores etiqueta="Indicadores de existencias" data-indicadores-inv>
         @for (k of indicadores(); track k.id) {
-          <div class="indicador" [class.acento]="k.acento" [attr.data-indicador]="k.id">
-            <span class="titulo">{{ k.titulo }}</span>
-            <strong class="cifra">{{ k.cifra }}</strong>
-            <small class="nota">{{ k.nota }}</small>
-          </div>
+          <ui-indicador
+            [titulo]="k.titulo"
+            [cifra]="k.cifra"
+            [nota]="k.nota"
+            [acento]="!!k.acento"
+            [attr.data-indicador]="k.id"
+          />
         }
-      </section>
+      </ui-indicadores>
     }
   `,
-  styleUrl: '../ventas/indicadores-ventas.css',
+  imports: [FranjaIndicadores, TarjetaIndicador],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IndicadoresExistencias {

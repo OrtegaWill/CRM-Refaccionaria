@@ -462,7 +462,11 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   </table>
                 </div>
                 <p class="pista" data-pista-resultados>
-                  ↑↓ marca una fila · Enter o doble clic agrega · F4 consulta el precio
+                  @if (enMasVendidos()) {
+                    ↑↓ marca una fila · doble clic o «Agregar» la agrega · F4 consulta el precio
+                  } @else {
+                    ↑↓ marca una fila · Enter o doble clic agrega · F4 consulta el precio
+                  }
                 </p>
                 <p class="solo-lector" aria-live="polite" data-marcada-anunciada>
                   {{ marcadaAnunciada() }}
@@ -1099,7 +1103,7 @@ export class VentaMostrador {
   protected readonly resultados = signal<readonly ResultadoDeMostrador[]>([]);
   /**
    * Diseño 2026-12: con la búsqueda vacía la tabla muestra los más vendidos de la sucursal (reporte de REP), para agregar
-   * con flechas y Enter sin escribir. Sin permiso de reportes de ventas o sin la sección encendida, la tabla queda vacía.
+   * con doble clic o «Agregar» sin escribir; Enter con la búsqueda vacía no agrega nada (DEC-320 h, Ortega 2026-12-24). Sin permiso de reportes de ventas o sin la sección encendida, la tabla queda vacía.
    */
   private readonly reportes = inject(ReportesServicio);
   private readonly reportesEncendidos = inject(ENTORNO).banderas?.rep === true;
@@ -1135,7 +1139,9 @@ export class VentaMostrador {
     const r = i === null ? undefined : this.resultados()[i];
     if (!r) return '';
     const precio = r.precio !== undefined ? `, ${this.importe(r.precio)}` : '';
-    return `Marcado ${r.codigo}, ${r.nombre}${precio}. Enter lo agrega.`;
+    // DEC-320 h: con la búsqueda vacía (más vendidos) Enter no agrega nada.
+    const como = this.enMasVendidos() ? 'Doble clic o Agregar lo agrega' : 'Enter lo agrega';
+    return `Marcado ${r.codigo}, ${r.nombre}${precio}. ${como}.`;
   });
   protected readonly sinResultados = signal<string | null>(null);
   protected readonly errorDeBusqueda = signal<ErrorDeApi | null>(null);
@@ -1667,10 +1673,8 @@ export class VentaMostrador {
    */
   protected alPulsarEnter(q: string): void {
     this.conElDedo = false;
-    if (!q.trim()) {
-      this.agregarMasVendidoMarcado();
-      return;
-    }
+    // DEC-320 h (Ortega, 2026-12-24): Enter con la búsqueda vacía no agrega nada, ni la fila marcada.
+    if (!q.trim()) return;
     if (this.guardandoCotizacion()) {
       this.numeroDeBusqueda++;
       this.noAgregados.update((n) => [...n, q.trim()]);
@@ -1797,28 +1801,6 @@ export class VentaMostrador {
 
   protected alApuntar(evento: PointerEvent): void {
     this.conElDedo = evento.pointerType === 'touch' || evento.pointerType === 'pen';
-  }
-
-  /**
-   * Enter con la búsqueda vacía agrega la fila marcada de los más vendidos, con las mismas reglas que Enter con texto:
-   * nada mientras se guarda una cotización ni con un cobro sin confirmar.
-   */
-  private agregarMasVendidoMarcado(): void {
-    if (!this.enMasVendidos()) return;
-    const i = this.indiceMarcado();
-    const fila = i === null ? undefined : this.resultados()[i];
-    if (!fila) return;
-    if (this.guardandoCotizacion()) return;
-    if (this.carrito.congelado()) {
-      this.errorDeAccion.set({
-        clase: 'regla',
-        mensaje: 'Hay un cobro sin confirmar: no se puede agregar nada hasta resolverlo.',
-        recargar: false,
-      });
-      return;
-    }
-    this.numeroDeBusqueda++;
-    this.agregar(fila);
   }
 
   /** Con la búsqueda vacía, la tabla vuelve a los más vendidos; la marca queda en la primera fila. */
