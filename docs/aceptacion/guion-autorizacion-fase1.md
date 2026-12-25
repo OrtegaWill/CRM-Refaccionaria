@@ -10,8 +10,8 @@
 ## 0. Preparación
 | # | Acción | Esperado | Remite a |
 |---|---|---|---|
-| 0.1 | [ADMIN] `W\confiar-pc.ps1 -Archivo <ruta absoluta>\autoridad-local.crt -Huella "<huella>"` | «Listo: esta PC confía…»; la autoridad aparece en `Cert:\LocalMachine\Root`. Con huella equivocada: error y nada instalado. | PR 711 (IT-849) |
-| 0.2 | [ADMIN] `W\autorizar-equipo.ps1 -Preparar -Direccion https://<servidor>:<puerto>`; repetir | «2 entrada(s) agregada(s)»; repetir da «0 entrada(s)». Claves `AutoSelectCertificateForUrls` de Edge y Chrome en `HKLM\SOFTWARE\Policies`. | PR 711 |
+| 0.1 | [ADMIN] `W\confiar-pc.ps1 -Archivo <ruta absoluta>\autoridad-local.crt -Huella "<huella>"` | «Listo: esta PC confía…»; la autoridad aparece en `Cert:\LocalMachine\Root`. Con huella equivocada: error y nada instalado. | PR 711 (IT-849) [PENDIENTE DE FUSIÓN] |
+| 0.2 | [ADMIN] `W\autorizar-equipo.ps1 -Preparar -Direccion https://<servidor>:<puerto>`; repetir | «2 entrada(s) agregada(s)»; repetir da «0 entrada(s)». Claves `AutoSelectCertificateForUrls` de Edge y Chrome en `HKLM\SOFTWARE\Policies`. | PR 711 [PENDIENTE DE FUSIÓN] |
 | 0.3 | [DOMINIO] `gpupdate /force`, cerrar sesión y volver; revisar si las claves siguen | Siguen. Si la política de dominio las pisa, anotar la política (no hay arreglo en esta fase). PASA si las claves siguen tras `gpupdate`; FALLA si la política de dominio las quita (anotar la política). | IT-880 B6 |
 | 0.4 | [DOMINIO] `Get-ExecutionPolicy -List`; correr los guiones con `-ExecutionPolicy Bypass` | Corren. Si la política de dominio lo impide, anotar cuál. PASA si los guiones corren con `-ExecutionPolicy Bypass`; FALLA si la política de dominio lo impide (anotar cuál). | IT-880 B6 |
 
@@ -19,7 +19,7 @@
 | # | Acción | Esperado | Remite a |
 |---|---|---|---|
 | 1.1 | En la administración de PCs de otra PC ya autorizada, dar de alta la PC nueva y generar el código | La PC nueva aparece `pendiente`; el código vigente muestra su vencimiento (15 minutos). Pantalla: ver 7. | IT-845 (PR 730), IT-851 (PR 717) [PENDIENTE DE FUSIÓN] |
-| 1.2 | [USUARIO, no admin] `W\autorizar-equipo.ps1 -Direccion https://<servidor>:<puerto> -Codigo <código> -Autoridad <ruta absoluta>\autoridad-local.crt -Huella "<huella>"` | Aparece UAC; al aprobarlo, «Equipo autorizado (protección: tpm\|software)», código de salida 0. Anotar la protección. | PR 711 (IT-849), IT-880 B3 |
+| 1.2 | [USUARIO, no admin] `W\autorizar-equipo.ps1 -Direccion https://<servidor>:<puerto> -Codigo <código> -Autoridad <ruta absoluta>\autoridad-local.crt -Huella "<huella>"` | Aparece UAC; al aprobarlo, «Equipo autorizado (protección: tpm\|software)», código de salida 0. Anotar la protección. | PR 711 (IT-849), IT-880 B3 [PENDIENTE DE FUSIÓN] |
 | 1.3 | Repetir cancelando el UAC | Salida 3; sin cambios; el código sigue vigente. | IT-880 B3.2 |
 | 1.4 | Repetir con credencial de otra cuenta de soporte en el UAC | El guion lo rechaza o lo detecta; el certificado debe quedar en la cuenta de siempre. Anotar qué pasa. PASA si el guion rechaza o detecta la cuenta ajena y el certificado queda en la cuenta de siempre; FALLA si queda en otra cuenta (anotar qué pasa). | IT-880 B3.3 |
 | 1.5 | `Get-ChildItem Cert:\CurrentUser\My \| ? FriendlyName -like 'plataforma-equipo*' \| fl Subject,Thumbprint,FriendlyName` | Uno solo, `O=Plataforma-Equipos`. | IT-880 B3.4 |
@@ -31,7 +31,7 @@
 | 2.1 | [EDGE/CHROME] Cerrar todas las ventanas y abrir `https://<servidor>:<puerto>` | Entra sin diálogo de selección de certificado y sin advertencia de TLS. | IT-843 (PR 709), IT-880 B5.1 [PENDIENTE DE FUSIÓN] |
 | 2.2 | `edge://policy` y `chrome://policy` | `AutoSelectCertificateForUrls` con estado «OK»; anotar el valor. | IT-880 B5.2 |
 | 2.3 | Otra identidad en `Cert:\CurrentUser\My` de otra dirección | No se presenta en la primera dirección. | IT-880 B5.3 |
-| 2.4 | Abrir sesión con un usuario | Sesión abierta; la PC propia se reconoce (no se puede revocar a sí misma, DEC-091). | IT-843, IT-850 (PR 715) [PENDIENTE DE FUSIÓN] |
+| 2.4 | Abrir sesión con un usuario | Sesión abierta; la PC propia se reconoce (no se puede revocar a sí misma, DEC-091). | IT-843 [PENDIENTE DE FUSIÓN], IT-850 (PR 715, ya fusionado) |
 | 2.5 | Con el mismo código, intentar activar otra PC | 422 uniforme `syn.activacion.no_valida` (un solo uso). | IT-844 [PENDIENTE DE FUSIÓN] |
 
 ## 3. Rechazo de una PC sin autorización o revocada
@@ -44,9 +44,9 @@
 ## 4. Renovación del certificado del servidor
 | # | Acción | Esperado | Remite a |
 |---|---|---|---|
-| 4.1 | [ADMIN] `schtasks /Query /TN <tarea de renovación> /V /FO LIST` | Cuenta SYSTEM, diaria. | PR 699 (IT-848), IT-880 B1.1 |
-| 4.2 | [ADMIN] `powershell -File W\renovar-certificado.ps1` | «quedan N días (umbral 60); no se cambió nada», código 0. Anotar `registro\renovar-certificado.log`. | PR 699 |
-| 4.3 | [ADMIN] Cambiar `pki\servidor.crt` por uno de menos de 60 días; repetir 4.2 | «renovado; vigente hasta…»; archivos `servidor.pfx/.crt/.san` nuevos; sin temporales `.*.nuevo`. | PR 699 |
+| 4.1 | [ADMIN] `schtasks /Query /TN <tarea de renovación> /V /FO LIST` | Cuenta SYSTEM, diaria. | PR 699 (IT-848) [PENDIENTE DE FUSIÓN], IT-880 B1.1 |
+| 4.2 | [ADMIN] `powershell -File W\renovar-certificado.ps1` | «quedan N días (umbral 60); no se cambió nada», código 0. Anotar `registro\renovar-certificado.log`. | PR 699 [PENDIENTE DE FUSIÓN] |
+| 4.3 | [ADMIN] Cambiar `pki\servidor.crt` por uno de menos de 60 días; repetir 4.2 | «renovado; vigente hasta…»; archivos `servidor.pfx/.crt/.san` nuevos; sin temporales `.*.nuevo`. | PR 699 [PENDIENTE DE FUSIÓN] |
 | 4.4 | Con el servicio web en marcha, comparar la huella del certificado antes y después de 4.3 (candado del navegador u `openssl s_client`) | Se sirve el nuevo sin reiniciar el servicio. | IT-847 (PR 720), IT-880 B1.5 [PENDIENTE DE FUSIÓN] |
 | 4.5 | `schtasks /Run /TN <tarea>`; revisar el `.log` | Línea de la tarea, cuenta SYSTEM. El archivo DPAPI copiado a otro equipo no abre. | IT-880 B1.6 |
 | 4.6 | `icacls W\..\pki` y `icacls W\..\secretos` | `pki`: LocalService solo (RX); `secretos`: solo SYSTEM y Administradores. | IT-880 B1.4 |
