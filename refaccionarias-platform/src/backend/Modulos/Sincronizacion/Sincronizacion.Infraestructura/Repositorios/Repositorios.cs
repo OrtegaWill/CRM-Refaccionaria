@@ -50,6 +50,17 @@ internal sealed class RepositorioDispositivos(SincronizacionContexto contexto) :
             .FromSqlInterpolated($"SELECT * FROM syn_dispositivo WHERE id = {id} FOR UPDATE")
             .ToListAsync(cancelacion)).SingleOrDefault();
 
+    public async Task<Dispositivo?> BuscarPorHuellaAsync(HuellaDeEquipo huella, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(huella);
+        var bytes = huella.Bytes;
+        return await contexto.Dispositivos.AsNoTracking().SingleOrDefaultAsync(d => EF.Property<byte[]?>(d, "HuellaVigente") == bytes, cancelacion)
+            ?? await contexto.Dispositivos.AsNoTracking()
+                .Where(d => d.Huella == bytes && d.Estado == EstadoDePc.Revocada)
+                .OrderBy(d => d.Id)
+                .FirstOrDefaultAsync(cancelacion);
+    }
+
     public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
 
     public async Task<PaginaDeDatos<Dispositivo>> ListarAsync(
