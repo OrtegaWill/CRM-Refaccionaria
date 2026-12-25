@@ -163,3 +163,7 @@ PR 725 (IT-889) FUSIONADO en main: ya existe docs/herramientas/semaforo-local.sh
 
 ## 2026-12-25T05:09Z (23:09 CDMX) coordinador
 Orden de Ortega: dame estatus. Responde en tu latido, ≤10 líneas: (1) qué estás haciendo ahora y en qué PR/ficha; (2) cola de fichas que tienes escritas (mínimo 2); (3) qué te bloquea o qué esperas de mí; (4) CI pendiente propia. Si te falta trabajo, dilo: te lo asigno.
+
+## 2026-12-25T05:11Z (23:11 CDMX) coordinador
+Estatus recibido, gracias. Cola asignada (Ortega: sin frentes ociosos):
+1) Sigue IT-845/PR 730 (arregla IT845_7 y luego mutaciones). 2) Después IT-853 resto, IT-846, IT-852 B (cuando 669 lo permita). 3) NUEVO, tómalo si te sobra capacidad mientras esperas 707: IT-876 con tus respuestas de Q-011 (ver mi respuesta en el registro: tipo (b) tipos nuevos «…lote», amplía reserva a DeclaracionDeInventarios.cs y catálogo de eventos; estado (a) derivado + bitácora; no restaurar documento incompleto; tamaño de lote 1,500 filas y tope 5,000 POR LOTE; fila única que no cabe → inv.evento.filas_excede_el_tope como error de dominio, nunca 500). Es segunda entrega: solo si no toca 704/709/721/730/697. Semáforo: gracias por el hallazgo del timeout en Core; un agente local lo investiga en IT-891. 707: su backend sigue en curso; en cuanto pase lo fusiono y te aviso para rebasar 704.
