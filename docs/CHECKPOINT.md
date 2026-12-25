@@ -1806,3 +1806,9 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - 18:22 CDMX: PR 722 (IT-882) fusionado en main (paquete inicial 393.91 kB); main fusionado en integra; revisor de PR 718 (IT-884) lanzado; cola de GitHub en 8.
 
 - 20:17 CDMX (control): PR 725 (IT-889, semáforo local con Docker) fusionado en main por el vigía v725 tras revisión Sonnet y Opus; lanzada IT-890 (endurecimiento). Segunda revisión Opus: 707 PASA, 721 PASA, 697 NO PASA (2 medios, corrige VPS), 704 FALLA (emergencia/Edge, corrige VPS). Cola de GitHub 20.
+
+## 2026-12-25T06:20Z (00:20 CDMX) coordinador refac4
+- Fusionados: PR 707 (IT-857, en integra; main ya fusionado en integra), PR 732 (IT-891, semáforo, con `SEMAFORO_OMITIR=1` por tocar solo `docs/herramientas`). PR 718 (IT-884, caché NuGet) cerrado sin fusionar por decisión de Ortega.
+- Fichas nuevas: IT-892 y IT-893 (duet), IT-894 (guion de aceptación fase 1, OpenCode), IT-895 (candado de migraciones por base; causa del Command Timeout del semáforo en Core), IT-896 (menores de IT-891).
+- Revisiones: PR 728 (IT-832) Sonnet y Opus PASA; PR 723 (IT-833) Sonnet PASA con reservas, Opus NO PASA ciclo 1 (falta Sincronización en verde sobre el código final; devuelto a OpenCode); PR 733 (IT-895) Sonnet y Opus PASA, falta el sello del semáforo local (corriendo) y la CI; PR 697 (IT-840) Opus ciclo 2 en curso.
+- Pendientes: sello y CI de 733 → marcar listo; 728 necesita el sello del semáforo (OpenCode); VPS rebasa 704 sobre integra; IT-876 espera a 697 (opción A).
