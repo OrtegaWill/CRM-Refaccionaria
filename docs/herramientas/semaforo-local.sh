@@ -32,14 +32,14 @@ if [ "${1:-}" = --interno ]; then
       cadena=$(printf '%s' "$cadena" | sed -E 's/(Server|Host|Data Source) *= *(127\.0\.0\.1|localhost)/\1=host.docker.internal/Ig'); red=()
     else red=(--network host); fi
     export PLATAFORMA_MYSQL_PRUEBAS="$cadena" PLATAFORMA_DEMO_MYSQL="$cadena"
-    dentro='set -u; mkdir -p /work && cd /fuente && tar --exclude=bin --exclude=obj --exclude=node_modules -cf - global.json refaccionarias-platform/src/backend refaccionarias-platform/database | tar -C /work -xf - && cd /work/'$S'
+    dentro='set -u; mkdir -p /work && cd /fuente && tar --exclude=bin --exclude=obj --exclude=node_modules -cf - global.json refaccionarias-platform/src/backend refaccionarias-platform/database refaccionarias-platform/docs refaccionarias-platform/instalador | tar -C /work -xf - && cd /work/'$S'
 paso() { n=$1; shift; if "$@"; then echo "OK $n"; else echo "FALLA $n"; exit 1; fi; }
 paso "build -warnaserror" dotnet build Plataforma.sln --configuration Release -warnaserror -v q
 paso "format" dotnet format Plataforma.sln --verify-no-changes
 paso "unitarias" dotnet test Pruebas/Unitarias -c Release --no-build
 paso "arquitectura" dotnet test Pruebas/Arquitectura -c Release --no-build
 printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" || exit 1; done'
-    cid=$("$docker" run -d ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e PLATAFORMA_MYSQL_PRUEBAS -e PLATAFORMA_DEMO_MYSQL -e SEMAFORO_GRUPOS \
+    cid=$("$docker" run -q -d ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e PLATAFORMA_MYSQL_PRUEBAS -e PLATAFORMA_DEMO_MYSQL -e SEMAFORO_GRUPOS \
       -v "$raiz:/fuente:ro" "$imagen" bash -c "$dentro") || { echo "NO PASA: no arrancó el contenedor"; exit 5; }
     trap '"$docker" rm -f "$cid" >/dev/null 2>&1' EXIT INT TERM   # solo el propio, por id
     : >"$sal"; ( "$docker" logs -f "$cid" >>"$sal" 2>&1 ) & lg=$!
