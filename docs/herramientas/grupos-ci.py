@@ -184,7 +184,16 @@ def grupos_de_modulo(modulo, deps):
 
 _TIPO = re.compile(r"^(?:(?:public|internal|sealed|abstract|static|partial|file|readonly|ref)\s+)*"
                    r"(?:class|record(?:\s+struct|\s+class)?|struct|interface|enum)\s+(\w+)", re.M)
+# Método de extensión: el escenario se usa como «e.GerenteOpAsync(...)» sin escribir el nombre de su clase (IT-885).
+_EXTENSION = re.compile(r"\b(\w+)\s*(?:<[^>()]*>)?\s*\(\s*this\s")
+_HAY_THIS = re.compile(r"\(\s*this\s")
+USAR_EXTENSIONES = True
 _USOS = {}
+
+
+def _declarados(texto):
+    """Tipos de primer nivel y nombres de métodos de extensión que declara un texto."""
+    return set(_TIPO.findall(texto)), set(_EXTENSION.findall(texto)) if USAR_EXTENSIONES else set()
 
 
 def _sin_comentarios(texto):
@@ -205,25 +214,36 @@ def _textos_de_pruebas():
                         with open(os.path.join(d, a), encoding="utf-8-sig") as f:
                             partes.append(_sin_comentarios(f.read()))
             texto = "\n".join(partes)
-            _USOS[carpeta] = (texto, set(_TIPO.findall(texto)))
+            _USOS[carpeta] = (texto, _declarados(texto))
     return _USOS
 
 
 def carpetas_que_usan(ruta):
-    """Otras carpetas de Pruebas/Integracion que usan un tipo de primer nivel declarado en el archivo (IT-885)."""
+    """Otras carpetas de Pruebas/Integracion que usan un tipo de primer nivel o un método de extensión del archivo (IT-885).
+
+    None si no se puede decidir (declara un parámetro «this» cuyo método no se reconoce): quien llama corre todo."""
     propia = ruta[len(INTEGRACION):].split("/")[0]
     archivo = os.path.join(RAIZ, ruta)
     if not os.path.isfile(archivo):
         return set()
     with open(archivo, encoding="utf-8-sig") as f:
-        tipos = set(_TIPO.findall(_sin_comentarios(f.read())))
-    if not tipos:
+        texto_propio = _sin_comentarios(f.read())
+    tipos, metodos = _declarados(texto_propio)
+    if USAR_EXTENSIONES and _HAY_THIS.search(texto_propio) and len(_HAY_THIS.findall(texto_propio)) != len(_EXTENSION.findall(texto_propio)):
+        return None
+    if not tipos and not metodos:
         return set()
     usan = set()
-    for c, (texto, propios) in _textos_de_pruebas().items():
+    for c, (texto, (tipos_c, metodos_c)) in _textos_de_pruebas().items():
+        if c == propia:
+            continue
         # Un nombre que la otra carpeta también declara (AislamientoPruebas en Core y en Fiscal) es el suyo, no un uso.
-        ajenos = sorted(tipos - propios)
-        if c != propia and ajenos and re.search(r"\b(?:" + "|".join(ajenos) + r")\b", texto):
+        ajenos = sorted(tipos - tipos_c)
+        if ajenos and re.search(r"\b(?:" + "|".join(ajenos) + r")\b", texto):
+            usan.add(c)
+            continue
+        llamadas = sorted(metodos - metodos_c)
+        if llamadas and re.search(r"\b(?:" + "|".join(llamadas) + r")\s*(?:<[^>()]*>)?\s*\(", texto):
             usan.add(c)
     return usan
 
@@ -245,7 +265,10 @@ def clasificar(ruta, deps):
         if resto[0] == "Pruebas" and len(resto) > 3 and resto[1] == "Integracion" and resto[2] in GRUPO_DE_CARPETA_DE_PRUEBAS:
             if not ruta.endswith(".cs"):
                 return {TODOS}, "recurso de pruebas"  # un guion o un .json puede leerlo cualquier carpeta
-            carpetas = {resto[2]} | carpetas_que_usan(ruta)
+            usan = carpetas_que_usan(ruta)
+            if usan is None:
+                return {TODOS}, f"pruebas {resto[2]} con métodos de extensión que no se pueden leer"
+            carpetas = {resto[2]} | usan
             if any(c not in GRUPO_DE_CARPETA_DE_PRUEBAS for c in carpetas):
                 return {TODOS}, f"pruebas {resto[2]} usadas en Base u otra carpeta sin grupo"
             g = set()
