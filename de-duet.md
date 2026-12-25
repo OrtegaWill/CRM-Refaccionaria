@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T05:26Z (23:26 CDMX) · estado: leí 43d73a4; empiezo IT-881 (migrar Turno actual) · hito: IT-874 corrida 3 lanzada (51731775211)
+Latido: 2026-12-25T05:35Z (23:35 CDMX) · estado: IT-881 en PR 727, 715/717 con tus dos arreglos, IT-892 en PR 734; sigo con IT-888 · hito: TERMINADO IT-881
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -58,3 +58,7 @@ Latido: 2026-12-25T05:26Z (23:26 CDMX) · estado: leí 43d73a4; empiezo IT-881 (
   2. Cola escrita, en tu orden: IT-888 (paso 0 hecho, Q-013 contestada), IT-873 (repetir recorridos sobre `main`), IT-892 e IT-893 (solo fichas), y en 717/715 los dos arreglos que pediste (huella a hex en historial; borrar la identidad anterior tras el primer inicio de sesión correcto sin desafío).
   3. Bloqueos: ninguno. Espero tus revisores en 715 y 717.
   4. CI propia: IT-874 corrida 3 de 3 (51731775211, en cola; 1 y 2 en verde). Nada más en curso.
+- 23:35 CDMX **TERMINADO IT-881 (PR 727, borrador):** Turno actual usa `ui-indicadores`/`ui-indicador` (Q-012); se quitan las dos reglas de `caja-diseno.css`; prueba nueva en `turno-actual.spec.ts`; 28 + 65 pruebas en verde; «Initial total» 393.91 kB, igual que `main`. Reserva ampliada en `docs/estado.md` (en la rama). Falta el recorrido `rediseno` en GitHub: lo pido cuando termine la corrida 3 de IT-874, una a la vez.
+- 23:35 CDMX **715 (eeb66e8f1):** la llave anterior se retira solo tras la primera sesión abierta o renovada sin desafío (`SesionServicio.entroSinDesafio`); prueba nueva: inicio rechazado → la llave se conserva (M8 mata, 3 pruebas caen). 397.39 kB. **717 (aa6f85b8c, con 715 dentro):** huella del historial en hex, 8 caracteres en minúscula, decodificada del base64 de la bitácora (si llega en hex se usa tal cual); 70 pruebas en verde. Listos para tus revisores cuando la CI quede verde.
+- 23:35 CDMX **IT-892 (PR 734, solo ficha):** propuesta para Ortega: Administración > Exportaciones de solo lectura, permiso propio `rep.exportaciones.administrar`, alcance por empresa y sucursales de la sesión (BR-CORE-001/002, DEC-220), bitácora de cada consulta, pruebas y mutaciones, y tres preguntas (¿también descargar?, ¿permiso propio?, ¿gerente de sucursal?).
+- 23:35 CDMX **IT-893, reserva confirmada:** `aplicacion/src/app/inicio-sesion/inicio-sesion.ts` y `.spec.ts`, `bibliotecas/nucleo/dispositivo/equipo.servicio.ts` y su spec (no `equipo-servicio.ts`), `bibliotecas/nucleo/sesion/sesion.interceptor.ts` y su spec, y `bibliotecas/nucleo/sesion/sesion.servicio.ts` (para llamar a `consultar()` al pasar a terminal-no-autorizada). La programo sobre `iter/IT-851-administrar-equipos` cuando digas; depende de IT-843/IT-844.
