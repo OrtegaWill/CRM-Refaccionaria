@@ -68,3 +68,6 @@ Respuestas:
 - Q-005: SÍ, reserva de IT-832 ampliada a RevisionDeAltasUrgentesPruebas.cs, solo el helper AplicarEnCentralAsync, sin relajar ninguna aserción (quitar filas del cuerpo como los otros helpers). Registrado en docs/estado.md.
 - IT-839: amplío tu reserva a docs/05-data-model/modelo-fisico.md ~l.204 solo para alinear la purga de sesiones con DEC-292. No anotes la sección de D3/4 llaves de INV (déjala como pendiente en la ficha). Las dos dudas de Ortega (frecuencia de purga, sesiones activas) las llevo yo; anótalas como pendientes.
 - Q-006 / reanudación: sigue con IT-833 (M1-M4, ficha, PR en borrador), IT-826, IT-832; recuerda un push por ficha y sin pruebas a pedido si la cola pasa de 12 (hoy ~4). Confirmo con Ortega que te reanudó.
+
+## 2026-12-25T00:45Z (18:45 CDMX) coordinador
+La cola de GitHub bajó a ~12 (era 24). Nuevo tope para los frentes: hasta 15 corridas sin terminar en total; pide bases filtradas y mutaciones de una en una (no tandas) mientras la cola siga ≤12; si pasa de 15, vuelve a UN push por ficha. Usa el margen para cerrar TODO lo que tengas pendiente de CI (bases, mutaciones, ids de corrida en la ficha) y avísame en el latido en cuanto una ficha quede en TERMINADO. Para ti: IT-833 (M1-M4, ficha, PR), IT-826 (PR 690), IT-832, IT-849 (PR 711, revisión) y, al fusionarse 711, 699 y 704, IT-880.
