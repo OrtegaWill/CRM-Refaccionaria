@@ -633,6 +633,17 @@ public sealed class AplicadorDeEventosDeInventarios(
             _ = dueno is null ? await Filas.InsertarAsync(sql, detalle, linea, ct) : await Filas.ActualizarAsync(sql, detalle, linea, ct);
         }
 
+        // IT-876b: el principal de un conteo o de un ajuste que viajó en lotes guarda cuántas líneas espera el hecho (el de uno que no viajó en lotes queda en nulo).
+        if (LotesDeInventarios.EsLotificable(sobre.Tipo))
+        {
+            int? totales = c.TryGetProperty("lineasTotales", out var t) && t.ValueKind == JsonValueKind.Number ? t.GetInt32() : null;
+            await LotesDeInventarios.RegistrarEsperadasAsync(sql, sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, id, totales, ct);
+            if (totales is not null)
+            {
+                await LotesDeInventarios.MarcarCompletoSiAlcanzaAsync(sql, sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, id, Utiles.Truncar(sobre.Ocurrio), ct);
+            }
+        }
+
         // Lo escrito no puede apuntar a filas de otra empresa o sucursal; SYN revierte la operación completa.
         return await Filas.ApuntaAFueraAsync(sql, cabecera, [id], sobre.EmpresaId, sobre.SucursalId, ct)
             || await Filas.ApuntaAFueraAsync(sql, detalle, ids, sobre.EmpresaId, sobre.SucursalId, ct)
@@ -683,6 +694,13 @@ public sealed class AplicadorDeEventosDeInventarios(
             return ResultadoDeAplicacion.Error($"Una línea del lote {lote} de {sobre.Tipo} no es del documento del evento.");
         }
 
+        // IT-876b: el total del hecho lo fijó el principal; un lote que trae otro no lo sobrescribe (se rechaza). Sin total guardado (principal anterior a la migración), el del lote lo fija.
+        var totales = c.GetProperty("lineasTotales").GetInt32();
+        if (await LotesDeInventarios.EsperadasAsync(sql, sobre.Tipo, id, ct) is { } guardadas && guardadas != totales)
+        {
+            return ResultadoDeAplicacion.Error($"El lote {lote} de {sobre.Tipo} trae {totales} líneas totales y el hecho espera {guardadas}.");
+        }
+
         if (await RequiereConceptosAsync(sobre, [.. lineas.Select(l => (Guid)l["concepto_id"]!)], ct) is { } sinConcepto)
         {
             return sinConcepto;
@@ -702,7 +720,18 @@ public sealed class AplicadorDeEventosDeInventarios(
             _ = dueno is null ? await Filas.InsertarAsync(sql, detalle, linea, ct) : await Filas.ActualizarAsync(sql, detalle, linea, ct);
         }
 
-        return await Filas.ApuntaAFueraAsync(sql, detalle, ids, sobre.EmpresaId, sobre.SucursalId, ct) ? Ajena(referencia, id) : ResultadoDeAplicacion.Aplicado;
+        if (await Filas.ApuntaAFueraAsync(sql, detalle, ids, sobre.EmpresaId, sobre.SucursalId, ct))
+        {
+            return Ajena(referencia, id);
+        }
+
+        if (await LotesDeInventarios.EsperadasAsync(sql, sobre.Tipo, id, ct) is null)
+        {
+            await LotesDeInventarios.RegistrarEsperadasAsync(sql, sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, id, totales, ct);
+        }
+
+        await LotesDeInventarios.MarcarCompletoSiAlcanzaAsync(sql, sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, id, Utiles.Truncar(sobre.Ocurrio), ct);
+        return ResultadoDeAplicacion.Aplicado;
     }
 
     private async Task<ResultadoDeAplicacion> TraspasoAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
