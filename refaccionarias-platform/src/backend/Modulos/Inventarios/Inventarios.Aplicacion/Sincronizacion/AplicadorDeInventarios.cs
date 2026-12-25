@@ -38,6 +38,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         EventosDeInventarios.AjusteSolicitado, EventosDeInventarios.AjusteAutorizado, EventosDeInventarios.AjusteRechazado,
         EventosDeInventarios.ConteoCerrado, EventosDeInventarios.ConteoAutorizado, EventosDeInventarios.ConteoCancelado,
         EventosDeInventarios.SolicitudRedRegistrada, EventosDeInventarios.SolicitudRedCancelada, EventosDeInventarios.SolicitudRedRechazada,
+        .. LotesDeInventarios.TiposDeLote,
     ];
 
     public IReadOnlyList<int> Versiones { get; } = [RegistroDeCambios.VersionDeEvento];
@@ -113,6 +114,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             var filas = CoherenciaDeInventariosConFilas.Coherentes(sobre.Tipo, raiz);
             return sobre.Tipo switch
             {
+                _ when LotesDeInventarios.EsLote(sobre.Tipo) => await LoteAsync(sobre, raiz, cancelacion),
                 EventosDeInventarios.MovimientoRegistrado => await MovimientoAsync(sobre, raiz, filas, cancelacion),
                 EventosDeInventarios.ReservaCreada or EventosDeInventarios.ReservaConsumida or EventosDeInventarios.ReservaLiberada => await ReservaAsync(sobre, raiz, filas, cancelacion),
                 EventosDeInventarios.SaldoRecalculado => await SaldoRecalculadoAsync(sobre, raiz, cancelacion),
@@ -636,6 +638,71 @@ public sealed class AplicadorDeEventosDeInventarios(
             || await Filas.ApuntaAFueraAsync(sql, detalle, ids, sobre.EmpresaId, sobre.SucursalId, ct)
             ? Ajena(referencia, id)
             : ResultadoDeAplicacion.Aplicado;
+    }
+
+    /// <summary>
+    /// Un lote complementario de un conteo o de un ajuste (IT-876): copia las líneas del lote por identificador (insertar o actualizar, nunca duplicar). Si la cabecera aún no está (el evento
+    /// principal no ha llegado) espera; si el central ya tiene una versión posterior del documento, el lote es viejo y no cambia nada. El hecho se da por completo cuando las líneas del
+    /// central alcanzan <c>lineasTotales</c> (<see cref="LotesDeInventarios.EstadoAsync"/>).
+    /// </summary>
+    private async Task<ResultadoDeAplicacion> LoteAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var (cabecera, detalle, propiedadId, columnaPadre) = LotesDeInventarios.TablasDe(sobre.Tipo);
+        var id = Id(c, propiedadId);
+        var referencia = cabecera.Nombre.Replace("inv_", "inv.", StringComparison.Ordinal);
+        var version = c.GetProperty("version").GetInt32();
+        var (lote, lotes) = (c.GetProperty("lote").GetInt32(), c.GetProperty("lotes").GetInt32());
+        if (lote < 2 || lote > lotes)
+        {
+            return ResultadoDeAplicacion.Error($"El lote {lote} de {lotes} de {sobre.Tipo} no es válido.");
+        }
+
+        var filas = c.GetProperty("filas").GetProperty(detalle.Nombre).EnumerateArray().ToList();
+        var actual = await sql.ListarAsync(
+            $"SELECT empresa_id, sucursal_id, version FROM {cabecera.Nombre} WHERE id = @id FOR UPDATE",
+            l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Version: l.GetInt32(2)), ct, ("@id", id));
+        if (actual.Count == 0 || actual[0].Version < version)
+        {
+            // El evento principal de este hecho aún no se aplica: el lote espera (puede llegar antes, SYN lo reintenta).
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(referencia, id));
+        }
+
+        if (!Propia((actual[0].Empresa, actual[0].Sucursal), sobre))
+        {
+            return Ajena(referencia, id);
+        }
+
+        if (actual[0].Version > version)
+        {
+            return ResultadoDeAplicacion.Aplicado;
+        }
+
+        var lineas = filas.Select(f => TablasDeInventariosConFilas.Valores(detalle, f, sobre)).ToList();
+        if (lineas.Any(l => l[columnaPadre] is not Guid padre || padre != id))
+        {
+            return ResultadoDeAplicacion.Error($"Una línea del lote {lote} de {sobre.Tipo} no es del documento del evento.");
+        }
+
+        if (await RequiereConceptosAsync(sobre, [.. lineas.Select(l => (Guid)l["concepto_id"]!)], ct) is { } sinConcepto)
+        {
+            return sinConcepto;
+        }
+
+        var ids = new List<Guid>(lineas.Count);
+        foreach (var linea in lineas)
+        {
+            var lineaId = (Guid)linea["id"]!;
+            ids.Add(lineaId);
+            var dueno = await Filas.DuenoAsync(sql, detalle, lineaId, ct);
+            if (dueno is { } d && !Propia(d, sobre))
+            {
+                return Ajena(referencia, lineaId);
+            }
+
+            _ = dueno is null ? await Filas.InsertarAsync(sql, detalle, linea, ct) : await Filas.ActualizarAsync(sql, detalle, linea, ct);
+        }
+
+        return await Filas.ApuntaAFueraAsync(sql, detalle, ids, sobre.EmpresaId, sobre.SucursalId, ct) ? Ajena(referencia, id) : ResultadoDeAplicacion.Aplicado;
     }
 
     private async Task<ResultadoDeAplicacion> TraspasoAsync(SobreDeEvento sobre, JsonElement c, JsonElement? filas, CancellationToken ct)
