@@ -71,21 +71,11 @@
   background: var(--surface);
 }
 
-@media (max-width: 767px) {
-  .indicadores-turno {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .cabecera-turno {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--space-3);
   align-items: stretch;
-}
-
-.cabecera-turno .indicadores-turno {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (max-width: 1023px) {
