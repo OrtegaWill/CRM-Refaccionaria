@@ -175,12 +175,12 @@
 .detalle-estatus {
   position: absolute;
   right: 0;
-  z-index: 10;
+  z-index: var(--z-barras);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   width: max-content;
-  max-width: min(32rem, 90vw);
+  max-width: calc(var(--space-12) * 10);
   margin: 0;
   padding: var(--space-3);
   list-style: none;
