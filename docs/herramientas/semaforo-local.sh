@@ -4,7 +4,7 @@
 #   módulo/grupo: como --modulo de grupos-ci.py (Ventas, ven, «caja», todos). Filtro: algo con «~» (dotnet test --filter). frontend: solo pantallas.
 # Servidor: dentro de mcr.microsoft.com/dotnet/sdk:10.0 (Linux) corre dotnet build -warnaserror, dotnet format, unitarias, Arquitectura y las
 #   integraciones de los grupos que dicta grupos-ci.py, contra el MySQL compartido (base pruebas_<IT>; la cadena solo viaja por con-mysql-pruebas.sh y
-#   se pasa al contenedor por NOMBRE de variable: nunca se imprime ni se escribe). Pantallas: ng test con filtro y la prueba de palabras del giro.
+#   se pasa al contenedor por un archivo temporal 600 montado de solo lectura, borrado en el trap: nunca se imprime ni queda en «docker inspect»). Pantallas: ng test con filtro y la prueba de palabras del giro.
 # Turnos: pasa por pesado.sh (máximo dos a la vez); se niega con carga > SEMAFORO_CARGA_MAX (6) o < SEMAFORO_MEM_MIN_MB (2048) MB libres.
 # Salida: una línea final «PASA: …» o «NO PASA: motivo». Códigos: 0 PASA · 1 NO PASA · 2 uso · 3 sin Docker · 4 no es momento (carga, memoria o turno) · 5 faltan requisitos (cadena MySQL, node_modules).
 # Sello (IT-889): guarda alcance (servidor, pantallas, grupos) y solo con el árbol limpio; un filtro libre no sella. Es una barrera blanda, no una garantía.
@@ -53,7 +53,6 @@ if [ "${1:-}" = --interno ]; then
     if [ "$(uname)" = Darwin ]; then  # el contenedor ve el MySQL del anfitrión por este nombre; en Linux comparte la red
       cadena=$(printf '%s' "$cadena" | sed -E 's/(Server|Host|Data Source) *= *(127\.0\.0\.1|localhost)/\1=host.docker.internal/Ig'); red=()
     else red=(--network host); fi
-    export PLATAFORMA_MYSQL_PRUEBAS="$cadena" PLATAFORMA_DEMO_MYSQL="$cadena"
     dentro='set -u; mkdir -p /work && cd /fuente && tar --exclude=bin --exclude=obj --exclude=node_modules -cf - global.json refaccionarias-platform/src/backend refaccionarias-platform/database refaccionarias-platform/docs refaccionarias-platform/instalador | tar -C /work -xf - && cd /work/'$S'
 paso() { n=$1; shift; if "$@"; then echo "OK $n"; else echo "FALLA $n"; exit 1; fi; }
 paso "build -warnaserror" dotnet build Plataforma.sln --configuration Release -warnaserror -v q
@@ -61,11 +60,17 @@ paso "format" dotnet format Plataforma.sln --verify-no-changes
 paso "unitarias" dotnet test Pruebas/Unitarias -c Release --no-build
 paso "arquitectura" dotnet test Pruebas/Arquitectura -c Release --no-build
 printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" || exit 1; done'
-    cid=$("$docker" run -q -d ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e PLATAFORMA_MYSQL_PRUEBAS -e PLATAFORMA_DEMO_MYSQL -e SEMAFORO_GRUPOS \
-      -v "$raiz:/fuente:ro" "$imagen" bash -c "$dentro") || { echo "NO VERIFICADO: no arrancó el contenedor"; exit 5; }
-    trap '"$docker" rm -f "$cid" >/dev/null 2>&1' EXIT INT TERM   # solo el propio, por id
+    # IT-890: la cadena viaja en un archivo temporal 600 montado de solo lectura (no en -e: «docker inspect» la mostraría); se borra en el trap.
+    cid=''; lg=''; cfile=$(umask 077; mktemp "$tmp/cadena.XXXXXX") || { echo "NO VERIFICADO: no pude crear el archivo temporal"; exit 5; }
+    wp=''; limpiar() { [ -z "$wp" ] || kill "$wp" 2>/dev/null; [ -z "$lg" ] || kill "$lg" 2>/dev/null; [ -z "$cid" ] || "$docker" rm -f "$cid" >/dev/null 2>&1; rm -f "$cfile" "$cfile.rc"; }  # solo lo propio, por id
+    trap limpiar EXIT; trap 'exit 130' INT TERM
+    chmod 600 "$cfile"; printf '%s' "$cadena" >"$cfile"; unset cadena PLATAFORMA_MYSQL_PRUEBAS PLATAFORMA_DEMO_MYSQL
+    dentro='export PLATAFORMA_MYSQL_PRUEBAS=$(cat /run/cadena) PLATAFORMA_DEMO_MYSQL=$(cat /run/cadena); '$dentro
+    cid=$("$docker" run -q -d ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e SEMAFORO_GRUPOS \
+      -v "$cfile:/run/cadena:ro" -v "$raiz:/fuente:ro" "$imagen" bash -c "$dentro") || { cid=''; echo "NO VERIFICADO: no arrancó el contenedor"; exit 5; }
     : >"$sal"; ( "$docker" logs -f "$cid" >>"$sal" 2>&1 ) & lg=$!
-    r=$("$docker" wait "$cid"); wait "$lg" 2>/dev/null
+    "$docker" wait "$cid" >"$cfile.rc" & wp=$!; wait "$wp"; wp=''; r=$(cat "$cfile.rc")  # en segundo plano: así TERM/INT interrumpen la espera y corre el trap
+    wait "$lg" 2>/dev/null; lg=''; rm -f "$cfile" "$cfile.rc"
     grep -aE '^(OK|FALLA) ' "$sal" | sed 's/^OK /  ok    /; s/^FALLA /  FALLA /'
     [ "$r" = 0 ] || { echo "  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; exit 1; }
   fi
@@ -105,7 +110,10 @@ if [ -z "$arg" ]; then
   for a in aplicacion portal; do
     d=$(printf '%s\n' "$lista" | grep -E "^$F/$a/.*\.(ts|html|scss|css|json|mjs)$" | sed -E "s|^$F/$a/||; s|/[^/]*$||" | sort -u | head -8)
     [ -n "$d" ] || continue; hacer_pantallas=1
-    inc=""; for x in $d; do inc="$inc --include=$x/**/*.spec.ts"; done; apps="$apps"$'\n'"$a:$inc"
+    # IT-890: sin globos ni división por espacios; una carpeta con espacios o comodines hace que corra la app completa (más lento, nunca menos).
+    inc=""; set -f; IFS=$'\n'
+    for x in $d; do case $x in *[[:space:]*?[]*|*\\*) inc=""; break ;; esac; inc="$inc --include=$x/**/*.spec.ts"; done
+    unset IFS; set +f; apps="$apps"$'\n'"$a:$inc"
   done
   printf '%s\n' "$lista" | grep -qE "^$F/herramientas/.*\.(mjs|json)$" && hacer_pantallas=1
 elif [ "$hacer_servidor" = 1 ] && [[ "$arg" != *"~"* ]]; then

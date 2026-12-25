@@ -14,9 +14,14 @@ cat >"$T/docker" <<'D'
 #!/usr/bin/env bash
 case "$1" in
   info) exit 0 ;;
-  run) echo "run $*" >>"$STUB_LOG"; printenv SEMAFORO_GRUPOS >>"$STUB_LOG"; printenv PLATAFORMA_MYSQL_PRUEBAS | sed -E 's/(Password|Pwd) *=[^;]*/\1=***/Ig' >>"$STUB_LOG"; echo stubcid ;;
-  logs) if [ "$STUB_RC" = 0 ]; then echo "OK build -warnaserror"; else echo "FALLA build -warnaserror"; fi ;;
-  wait) echo "${STUB_RC:-0}" ;;
+  run) [ "${STUB_RUN_FALLA:-}" = 1 ] && exit 1
+       echo "run $*" >>"$STUB_LOG"; printenv SEMAFORO_GRUPOS >>"$STUB_LOG"; echo "env-cadena=$(printenv PLATAFORMA_MYSQL_PRUEBAS | sed -E 's/(Password|Pwd) *=[^;]*/\1=***/Ig')" >>"$STUB_LOG"
+       # IT-890: la cadena debe llegar por un archivo montado de solo lectura; el stub anota su modo y su contenido enmascarado.
+       for a in "$@"; do case $a in *:/run/cadena:ro) f=${a%%:/run/cadena:ro}; echo "cadena-modo $(ls -l "$f" | cut -c1-10)" >>"$STUB_LOG"; echo "cadena-archivo $f" >>"$STUB_LOG"
+         sed -E 's/(Password|Pwd) *=[^;]*/\1=***/Ig' "$f" >>"$STUB_LOG"; echo >>"$STUB_LOG" ;; esac; done
+       echo stubcid ;;
+  logs) if [ "$STUB_RC" = 0 ]; then echo "OK build -warnaserror"; else echo "FALLA build -warnaserror"; fi; [ -z "${STUB_ESPERA:-}" ] || sleep 30 ;;
+  wait) [ -z "${STUB_ESPERA:-}" ] || sleep 30; echo "${STUB_RC:-0}" ;;
   rm) echo "$*" >>"$STUB_LOG" ;;
 esac
 D
@@ -42,9 +47,15 @@ export GIT_DIR_IGNORED=1
 caso P1-pasa 0 "PASA:" Caja
 afirma P1-sin-clave-en-pantalla bash -c '! printf "%s" "$1" | grep -qF "$2"' _ "$SAL" "$CLAVE"
 afirma S1-clave-no-en-ordenes-ni-archivos bash -c '! grep -rqF "$1" "$2" "$3"' _ "$CLAVE" "$T/tmp" "$T/log"
-afirma P1-cadena-por-nombre grep -qE -- 'run .* -e PLATAFORMA_MYSQL_PRUEBAS( |$)' "$T/log"
+afirma P1-cadena-no-va-en-las-ordenes bash -c '! grep -qE -- "run .*(-e PLATAFORMA_MYSQL_PRUEBAS|-e PLATAFORMA_DEMO_MYSQL|Password)" "$1"' _ "$T/log"
+# IT-890 punto 3: la cadena va por archivo 600 de solo lectura, y se borra al terminar (también si falla).
+afirma I3-cadena-por-archivo-montado-ro grep -qE -- 'run .* -v [^ ]*/cadena\.[^ ]*:/run/cadena:ro' "$T/log"
+afirma I3-archivo-de-cadena-modo-600 grep -qx 'cadena-modo -rw-------' "$T/log"
+afirma I3-el-archivo-trae-la-base-de-la-iteracion grep -q 'Database=pruebas_IT_890' "$T/log"
+afirma I3-el-entorno-del-docker-no-trae-la-cadena grep -qx 'env-cadena=' "$T/log"
+afirma I3-archivo-borrado-al-terminar bash -c '! ls "$1"/cadena.* >/dev/null 2>&1' _ "$T/tmp"
 afirma L1-limpieza-por-id grep -qx 'rm -f stubcid' "$T/log"
-afirma P1-base-por-iteracion grep -q 'Database=pruebas_IT_889' "$T/log"
+afirma P1-base-por-iteracion grep -q 'Database=pruebas_IT_890' "$T/log"
 if [ "$(uname)" = Darwin ]; then afirma P1-anfitrion-en-mac grep -q 'Server=host.docker.internal' "$T/log"; else afirma P1-red-anfitrion-en-linux grep -q -- '--network host' "$T/log"; fi
 STUB_RC=1 caso N1-no-pasa 1 "NO PASA:" Caja
 afirma L1-limpieza-tambien-si-falla grep -qx 'rm -f stubcid' "$T/log"
@@ -98,4 +109,41 @@ for c in "0|0|PASA" "1|1|NO PASA: el semáforo" "3|0|AVISO"; do
   o=$(PATH="$T:$PATH" SEMAFORO_SCRIPT="$T/sem$s" bash "$AS" ramaX </dev/null 2>&1); rc=$?
   [ "$rc" = "$r" ] && printf '%s' "$o" | grep -qF -- "$txt" && echo "pasa  F1-antes-de-subir con semáforo $s: código $rc" || { echo "FALLA F1-antes-de-subir con semáforo $s: código $rc"; fallas=$((fallas+1)); }
 done
+STUB_RUN_FALLA=1 caso I3-run-falla 5 "no arrancó el contenedor" Caja
+afirma I3-archivo-borrado-si-run-falla bash -c '! ls "$1"/cadena.* >/dev/null 2>&1' _ "$T/tmp"
+# ---- IT-890 punto 4: el trap está antes del docker run y detiene lo propio (contenedor por id, archivo, logs) con TERM ----
+rm -rf "$T/tmp"/cadena.*; : >"$T/log"
+( STUB_ESPERA=1 STUB_LOG="$T/log" STUB_RC=0 PLATAFORMA_TMP="$T/tmp" LOADAVG_FILE="$T/carga-baja" MEMINFO_FILE="$T/mem-ok" SEMAFORO_DOCKER="$T/docker" SEMAFORO_CON_MYSQL="$T/con-mysql" bash "$G" Caja >"$T/sal-term" 2>&1 </dev/null ) & bg=$!
+for i in 1 2 3 4 5 6 7 8 9 10; do grep -q '^run ' "$T/log" 2>/dev/null && break; sleep 1; done
+# el hijo «--interno» de ESTA corrida (su línea de órdenes lleva la ruta de nuestro temporal), no el de nadie más
+pid=$(ps -axo pid=,command= | grep -E -- "^ *[0-9]+ bash [^ ]*semaforo-local.sh --interno" | grep -F -- "$T/tmp" | awk 'NR==1{print $1}')
+afirma T4-hay-hijo-interno test -n "$pid"
+[ -z "$pid" ] || kill -TERM "$pid"; sleep 3
+afirma T4-term-detiene-el-contenedor-propio-por-id grep -qx 'rm -f stubcid' "$T/log"
+afirma T4-term-borra-el-archivo-de-cadena bash -c '! ls "$1"/cadena.* >/dev/null 2>&1' _ "$T/tmp"
+kill "$bg" 2>/dev/null; wait "$bg" 2>/dev/null; pkill -f -- "$T/docker logs" 2>/dev/null
+# ---- IT-890 punto 4: carpetas con espacios o comodines no se parten ni se expanden (corre la app completa) ----
+F=refaccionarias-platform/src/frontend/aplicacion
+printf '%s/src/app/normal/x.ts\n' "$F" >"$T/f-normal"; printf '%s/src/app/mi carpeta/x.ts\n' "$F" >"$T/f-espacio"; printf '%s/src/app/*/x.ts\n' "$F" >"$T/f-glob"
+SEMAFORO_SECO=1 SEMAFORO_ARCHIVOS=$T/f-normal caso G0-carpeta-normal-acota 0 "--include=src/app/normal/**/*.spec.ts" ""
+SEMAFORO_SECO=1 SEMAFORO_ARCHIVOS=$T/f-espacio caso G1-carpeta-con-espacio 0 "aplicacion: + palabras del giro" ""
+afirma G1-sin-include-partido bash -c '! printf "%s" "$1" | grep -q -- "--include"' _ "$SAL"
+SEMAFORO_SECO=1 SEMAFORO_ARCHIVOS=$T/f-glob caso G2-carpeta-con-comodin 0 "aplicacion: + palabras del giro" ""
+afirma G2-sin-include-expandido bash -c '! printf "%s" "$1" | grep -q -- "--include"' _ "$SAL"
+# ---- IT-890 punto 1: entorno.sh con la carpeta temporal ----
+EN=$(dirname "$G")/entorno.sh
+mkdir -p "$T/abierta"; chmod 777 "$T/abierta"
+afirma E-tmp-propia-queda-en-700 bash -c 'PLATAFORMA_TMP="$1" bash -c ". \"$2\"" && [ "$(ls -ld "$1" | cut -c1-10)" = drwx------ ]' _ "$T/abierta" "$EN"
+afirma E-tmp-ajena-se-rechaza bash -c '! PLATAFORMA_TMP=/ bash -c ". \"$1\"" 2>"$2" ; grep -q "no es una carpeta tuya" "$2"' _ "$EN" "$T/err-ajena"
+mkdir -p "$T/real"; ln -s "$T/real" "$T/enlace"
+afirma E-tmp-enlace-se-rechaza bash -c '! PLATAFORMA_TMP="$1" bash -c ". \"$2\"" 2>"$3"; grep -q "no es una carpeta tuya" "$3"' _ "$T/enlace" "$EN" "$T/err-enlace"
+# ---- IT-890 punto 2: listo-pr.sh falla cerrado si gh no da la lista de archivos del PR (gh y sleep de mentira) ----
+mkdir -p "$T/lp"; LP=$(dirname "$G")/listo-pr.sh
+printf '#!/bin/sh\ncase "$*" in *files*) exit 1 ;; *node_id*) echo ID ;; *head.sha*) echo abc1234 ;; *.draft*) echo true ;; *) echo ;; esac\n' >"$T/lp/gh"
+printf '#!/bin/sh\nexit 0\n' >"$T/lp/sleep"; chmod +x "$T/lp/gh" "$T/lp/sleep"
+lp() { PATH="$T/lp:$PATH" PLATAFORMA_TMP="$T/tmp" bash "$LP" 1 >"$T/lp/sal" 2>&1 </dev/null; }
+export -f lp; export LP
+afirma L2-sin-lista-de-archivos-es-no-listo bash -c 'lp; r=$?; [ $r = 1 ] && grep -q "NO LISTO: no pude leer la lista" "$1"' _ "$T/lp/sal"
+printf '#!/bin/sh\ncase "$*" in *files*) exit 0 ;; *node_id*) echo ID ;; *head.sha*) echo abc1234 ;; *.draft*) echo true ;; *) echo ;; esac\n' >"$T/lp/gh"
+afirma L2-lista-vacia-es-no-listo bash -c 'lp; r=$?; [ $r = 1 ] && grep -q "NO LISTO: no pude leer la lista" "$1"' _ "$T/lp/sal"
 echo; [ "$fallas" -eq 0 ] && echo "TODO PASA" || { echo "$fallas FALLAS"; exit 1; }
