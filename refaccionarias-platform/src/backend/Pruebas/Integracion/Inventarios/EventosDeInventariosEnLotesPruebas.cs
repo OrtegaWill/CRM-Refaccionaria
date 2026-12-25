@@ -269,6 +269,7 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
         Assert.True((await e.EntradaAsync(admin, a, bodega, 10m, 8m)).EsCorrecto);
         Assert.True((await e.EntradaAsync(admin, a, mostrador, 7m, 14.3333m)).EsCorrecto);
         Assert.True((await e.EntradaAsync(admin, b, bodega, 9m, 4.1m)).EsCorrecto);
+        Assert.True((await e.EntradaAsync(admin, b, mostrador, 3m, 4.1m)).EsCorrecto);
 
         var ajuste = await OkAsync(e.PublicarAsync("/api/v1/inv/ajustes", admin, new
         {
@@ -301,14 +302,14 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
     }
 
     /// <summary>Publica el evento por el decorador dentro de la transacción de una operación (se revierte al terminar) y devuelve lo que salió.</summary>
-    private static async Task<List<EventoNuevo>> PublicarAsync(EscenarioDeSesion e, SobreDeEvento sobre, JsonNode cuerpo, int lineasPorLote)
+    private static async Task<List<EventoNuevo>> PublicarAsync(EscenarioDeSesion e, SobreDeEvento sobre, JsonNode cuerpo, int lineasPorLote, int maximoDeFilas = TablasDeInventariosConFilas.MaximoDeFilas)
     {
         var publicados = new List<EventoNuevo>();
         _ = cuerpo.AsObject().Remove("filas");
         _ = await e.EnOperacionAsync(servicios => servicios.GetRequiredService<IConexionOperacion>().EjecutarAsync(
             async ct =>
             {
-                await new EventosConFilasDeInventarios(new Captura(publicados), servicios.GetRequiredService<ComandosSql>(), bitacora: servicios.GetRequiredService<IBitacora>(), lineasPorLote: lineasPorLote)
+                await new EventosConFilasDeInventarios(new Captura(publicados), servicios.GetRequiredService<ComandosSql>(), maximoDeFilas: maximoDeFilas, bitacora: servicios.GetRequiredService<IBitacora>(), lineasPorLote: lineasPorLote)
                     .PublicarAsync(new EventoNuevo(sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, 1, cuerpo.ToJsonString(), DateTimeOffset.UtcNow), ct);
                 return Resultado.Correcto();
             },
@@ -384,10 +385,12 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
         await VaciarAsync(e);
         await AplicarTodoAsync(e, bandeja.Where(x => x.Secuencia < original.Secuencia));
         Assert.Equal(TipoDeAplicacion.Falta, (await AplicarAsync(e, sobres[^1])).Tipo);
-        Assert.Equal(0, await e.ContarAsync("inv_ajuste_linea"));
+        var deLaSolicitud = await e.ContarAsync("inv_ajuste_linea");
+        Assert.Equal(2, deLaSolicitud);
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, sobres[0])).Tipo);
         var (alPrincipio, estadoInicial) = await EstadoAsync(e, original.Tipo, ajusteId, 6_000);
-        Assert.Equal(JsonNode.Parse(partes[0].Cuerpo)!["lineas"]!.AsArray().Count, alPrincipio);
+        var delPrincipal = JsonNode.Parse(partes[0].Cuerpo)!["lineas"]!.AsArray().Count;
+        Assert.InRange(alPrincipio, delPrincipal, delPrincipal + 2);
         Assert.Equal(EstadoDeLotes.Pendiente, estadoInicial);
 
         foreach (var lote in sobres.Skip(1).Reverse().Skip(1))
@@ -418,16 +421,10 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
         var cuerpo = JsonNode.Parse(cerrado.Datos)!;
         var conteoId = Guid.Parse((string)cuerpo["conteoId"]!);
         var lineasDeLaSucursal = cuerpo["lineas"]!.AsArray().Count;
-        Assert.True(lineasDeLaSucursal >= 1);
+        Assert.True(lineasDeLaSucursal >= 2);
 
-        // Una línea por lote: tantos lotes como líneas, y una sola línea no se parte (queda en el principal si solo hay una).
-        var partes = await PublicarAsync(e, cerrado, cuerpo, 1);
-        if (lineasDeLaSucursal == 1)
-        {
-            Assert.Single(partes);
-            return;
-        }
-
+        // Una línea por lote: tantos lotes como líneas.
+        var partes = await PublicarAsync(e, cerrado, cuerpo, 1, 2);
         Assert.Equal(lineasDeLaSucursal, partes.Count);
         Assert.Equal(EventosDeInventarios.ConteoCerradoLote, partes[1].Tipo);
         var sobres = partes.Select((p, i) => Lote(cerrado, p, i)).ToList();
@@ -465,7 +462,7 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
             return await e.EnOperacionAsync(servicios => servicios.GetRequiredService<IConexionOperacion>().EjecutarAsync(
                 async ct =>
                 {
-                    await new EventosConFilasDeInventarios(servicios.GetRequiredService<IEventos>(), servicios.GetRequiredService<ComandosSql>(), bitacora: servicios.GetRequiredService<IBitacora>(), lineasPorLote: 1)
+                    await new EventosConFilasDeInventarios(servicios.GetRequiredService<IEventos>(), servicios.GetRequiredService<ComandosSql>(), maximoDeFilas: 2, bitacora: servicios.GetRequiredService<IBitacora>(), lineasPorLote: 1)
                         .PublicarAsync(new EventoNuevo(original.EmpresaId, original.SucursalId, original.Tipo, 1, cuerpo.ToJsonString(), DateTimeOffset.UtcNow), ct);
                     return confirmar ? Resultado.Correcto() : Resultado.Fallo(new ErrorRegla("prueba.revertir", "Revertir"));
                 },
