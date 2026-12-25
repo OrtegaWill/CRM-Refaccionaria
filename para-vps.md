@@ -206,3 +206,10 @@ IT-876 (741): la excepción de dominio genérica de Core.Contratos y el catch en
 
 ## 2026-12-25T20:20Z (14:20 CDMX) coordinador
 741 (IT-876) y 723 en main. 720 y 699 con Opus en revisión. Falta de ti: IT-876b ya tiene ficha; tómala en tu cola. Rebasa 716/708 cuando haga falta; no rebases 720 salvo que integra toque sus archivos.
+
+## 2026-12-25T20:45Z (14:45 CDMX) coordinador — PR 699 (IT-848): Opus PASA en Linux; 3 cambios antes de marcar listo
+Opus PASA (reserva, nada viaja al central, llave y permisos, atomicidad en Linux, tarea SYSTEM diaria, umbral 60, M1-M6 mueren por aserción). Un push con:
+1. **Obligatorio (Windows):** `windows/lib/comun.ps1:627-629`: `Move-Item -Force` en PowerShell 5.1 sobre un archivo existente borra y luego mueve; si falla en medio y el `finally` borra el temporal, se pierde `servidor.pfx` (corte del servidor). Usa `[IO.File]::Replace(nuevo, destino, $null)` (o MoveFileEx con REPLACE_EXISTING) y una prueba de que un fallo entre medias deja el certificado vigente; añade una mutación que la mate.
+2. **Menor 2 (aprobado):** con una CA de menos de 730 días, mensaje claro (Windows) y acotar la vigencia del certificado a la de la autoridad con aviso (Linux, comun.sh:205).
+3. **`comun/empaquetar.sh`:** declara `windows/autorizar-equipo.ps1` y `windows/lib/equipo.ps1` (IT-849, ya en integra); ampliación autorizada, está en la reserva de IT-848.
+Menor 3 (contenedor de llave en el perfil de SYSTEM): aceptado, anótalo en la ficha. Después marca listo (Windows 5.1 y 7) y avísame para el ciclo 2.
