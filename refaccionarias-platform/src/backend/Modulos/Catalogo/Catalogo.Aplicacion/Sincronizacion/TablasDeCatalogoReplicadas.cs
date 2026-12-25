@@ -169,7 +169,7 @@ public static class TablasDeCatalogoReplicadas
         ArgumentNullException.ThrowIfNull(filas);
         var cuantas = filas.Sum(t => t.Value is JsonArray a ? (long)a.Count : 0);
         var bytes = Encoding.UTF8.GetByteCount(filas.ToJsonString(RespuestasApi.OpcionesJson));
-        if (cuantas > MaximoDeFilas || bytes > MaximoDeBytes)
+        if (cuantas > MaximoDeFilas)
         {
             throw new InvalidOperationException(string.Create(
                 CultureInfo.InvariantCulture, $"{CodigoDeTope}: {tipo} lleva {cuantas} filas y {bytes} bytes; el tope es {MaximoDeFilas} filas y {MaximoDeBytes} bytes."));
