@@ -217,7 +217,7 @@ public sealed class RestauracionDeLotesDeInventariosPruebas(MySqlDesechable mysq
 
     /// <summary>
     /// Lleva el conteo de la sucursal (y el cuerpo) a <paramref name="total"/> lineas. Cada linea necesita su propio concepto (unico por conteo): se clonan conceptos copiando todas las columnas
-    /// del primero menos el identificador y el codigo.
+    /// del primero menos el identificador, el codigo y el nombre. FRAGIL: depende del esquema de cat_concepto (columnas leidas de information_schema, sin ayudante del escenario); si CAT agrega una restriccion unica nueva, hay que variarla aqui.
     /// </summary>
     private static async Task ConteoAGrandeAsync(EscenarioDeSesion e, JsonNode cuerpo, int total)
     {
