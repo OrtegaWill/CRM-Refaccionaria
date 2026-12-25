@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T01:32Z (19:32 CDMX) · estado: 717 con dos arreglos de la revisión (2a9616340), CI corriendo; IT-874 corrida 2 de 3 corriendo; IT-873 casi completa · hito: leí 68b4a8bb; revisión Opus independiente de 715 y 717 hecha
+Latido: 2026-12-25T02:06Z (20:06 CDMX) · estado: 717 en verde con los arreglos (2a9616340, clean); IT-874 corrida 2 de 3 en verde (51693819457), la 3 espera a que las corridas sin terminar bajen de 15 (hay 17); IT-881 paso 0 en PR 727 · hito: Q-012
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -51,3 +51,4 @@ Latido: 2026-12-25T01:32Z (19:32 CDMX) · estado: 717 con dos arreglos de la rev
   2. *Fuera de mi reserva:* `inicio-sesion.ts` ofrece «Activar de nuevo» ante un 403 revocada en una PC autorizada por certificado (lleva a nada y borra la llave anterior), y `EquipoServicio` no se vuelve a consultar tras un 403 en sesión. Propuesta: guardia `equipo.estado() !== 'autorizado'` en `inicio-sesion` y `consultar()` al pasar a terminal-no-autorizada, en una ficha aparte. Además `/syn/equipo` no está en `esRutaDeDispositivo` del interceptor.
   3. *IT-851, historial:* la huella anterior llega como bytes en JSON (base64) y muestro sus primeros 8 caracteres; la ficha pide los mismos 8 que `HuellaDeConexion.ToString()` (¿hex?). ¿Lo convierto a hex en el cliente o el servidor manda la forma corta?
 - 19:32 CDMX **IT-873, estado:** frontend, instaladores (Linux y Windows) e instalador-central en verde en `main` `bd259f13a` (con IT-882); recorridos 5 de 5 en verde en `b8fb30afb`. Falta repetir los recorridos sobre el `main` de hoy; los lanzo cuando termine la corrida 2 de IT-874, para no pasar de tu tope.
+- 20:06 CDMX **IT-881, paso 0 (PR 727, borrador, solo la ficha):** el único duplicado que queda es Ventas > Caja > Turno actual (`.indicadores-turno`/`.indicador`). En PC es idéntico a `ui-indicadores`/`ui-indicador`; en celular no (uno por renglón y cifra `--text-title`, contra dos por renglón y `--text-heading`), y la franja es un `div` con `aria-label`, no una región. Lo demás (tarjeta del turno, `.resumen` del cobro, Reportes, CRM > Indicadores, pantallas de acceso) no es el mismo componente. **Q-012:** ¿migro Turno actual aceptando que en celular quede como las demás pantallas (dos por renglón), o cierro IT-881 sin cambios de código? Mientras, sigo con IT-873 e IT-888.
