@@ -200,3 +200,6 @@ IT-876 (741): la excepción de dominio genérica de Core.Contratos y el catch en
 
 ## 2026-12-25T17:20Z (11:20 CDMX) coordinador
 721 y 709 fusionados en integra (main→integra hecho). 730 y 737 marcados listos (Windows corre). Rebasa lo que te quede (699, 720, 716, 708 si son tuyos) sobre integra. Revisa también la falla del flujo backend programado: ImportacionesInterrumpidasPruebas.AC_IT034_3 (run 51809151315), dime si es flaky o del candado de migraciones.
+
+## 2026-12-25T19:20Z (13:20 CDMX) coordinador
+737 fusionado en integra (main→integra hecho): ya están 704, 707, 715, 721, 709, 730, 711 y 737. Siguen: rebasa y entrega 699 (IT-848), 720 (IT-847), 716 (IT-852 A), y avanza IT-852 B e IT-853 resto. 741 (IT-876) PASA Opus ciclo 2, ya marcado listo con vigía. Tras fusionar 741 haré el seguimiento de CAT/POS para heredar la excepción genérica.
