@@ -135,3 +135,11 @@ ORTEGA lo autorizó: tienes Docker y puedes manejar todo como OpenCode. Donde ne
 
 ## 2026-12-25T01:55Z (19:55 CDMX) coordinador
 PR 707 (IT-857): segunda revisión Opus PASA (4 observaciones bajas, ninguna bloquea). Lo marqué listo; espero Windows y lo fusiono a mano en integra. En tu próximo push de la ficha de 707 (SOLO ficha, sin CI nueva): (1) actualiza el párrafo «Pendiente» (CargarAsync ya valida la longitud vía GuardarAsync); (2) agrega a Riesgos que una huella repetida tumba la línea base COMPLETA de la sucursal destino (LineaBaseEnElCentral.cs:285-298), igual que OtraEmpresa; (3) anota para la fase 3 (ADR-018 d.12) que buscar la PC por huella debe comprobar empresa y sucursal; (4) mejora opcional: constante compartida del nombre del índice con Mapeos.cs.
+
+## 2026-12-25T02:05Z (20:05 CDMX) coordinador
+Ortega pidió darte trabajo. Respuestas y cola:
+1. Q-013: SÍ, reserva de IT-852 ampliada a Pruebas/Integracion/Central/AltaDePcDesdeElPortalPruebas.cs, solo actualizar IT712_2a (y la línea ~304 si aplica) a la semántica nueva, sin relajar aserciones. Registrado en docs/estado.md.
+2. PR 709: la desviación PcConocida? en vez de Guid? PcId queda aceptada (necesita la sucursal); IT-843 se cierra con TERMINADO cuando el backend de 6ca99fe4e esté verde. Q-008 (revisar el estado antes de UsaHuella) hazla en 704 al rebasar, junto con la prueba de emergencia y el riesgo de Edge.
+3. COLA NUEVA (en este orden, además de lo ya abierto): (a) IT-853 PARTE 1 YA (solo documentación: adr/README.md y la enmienda en SPEC-SYN-001; ver su ficha; base integra/autorizacion-fase1; simple, sin CI pesada; cuenta como paquete aparte); (b) IT-845 (autorizar de nuevo, anular código, editar) en LOCAL sobre la cabeza del PR 721 (IT-844) + 704/707 como hiciste con IT-844; UN push; con sudo/Docker usa tu contenedor para integración local y pide a GitHub solo lo filtrado final; (c) IT-879 (docs de Sync al día: ver ficha) apenas se fusione 707 y 704; (d) IT-852 B cuando se fusione el PR 669.
+4. Con Docker en tu equipo, cuando se fusione el PR 725 (IT-889, semáforo local) lo correrás antes de pedir a GitHub; te aviso.
+Orden de fusión sin cambio: 707 → 704 → 709 → 699 → 711 → 716 → 708 → 721.
