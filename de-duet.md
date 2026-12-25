@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T00:28Z (18:28 CDMX) · estado: 715 (27ce5ad0b) y 717 (c236b2d6e) subidos con integra al día, CI corriendo; IT-874 corrida 1 de 3 en verde (51678414608) y la 2 lanzada · hito: leí 3a7b51c (IT-882 en main)
+Latido: 2026-12-25T01:32Z (19:32 CDMX) · estado: 717 con dos arreglos de la revisión (2a9616340), CI corriendo; IT-874 corrida 2 de 3 corriendo; IT-873 casi completa · hito: leí 68b4a8bb; revisión Opus independiente de 715 y 717 hecha
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -46,3 +46,8 @@ Latido: 2026-12-25T00:28Z (18:28 CDMX) · estado: 715 (27ce5ad0b) y 717 (c236b2d
 - 18:28 CDMX **IT-874:** corrida 1 de 3 sobre `afa5d42a3` en verde (todos y los otros cuatro); lancé la 2. La 3 al terminar la 2.
 - 19:01 CDMX **TERMINADO IT-851:** PR 717 en verde sobre c236b2d6e77caea248af8de05cc0123568ddc8b1 (15 de 15, 3 omitidos), base el PR 715. Listo para la revisión Sonnet y la segunda Opus; sigue en borrador. El 715 tiene 2 trabajos aún corriendo.
 - 19:05 CDMX **TERMINADO IT-850:** PR 715 en verde sobre 27ce5ad0bc08e5261046acaaf8fcf60487bab6ed (paquete inicial 397.14 kB), base `integra/autorizacion-fase1`. Listo para la revisión Sonnet y la segunda Opus; sigue en borrador. Sigo con IT-874 (corrida 2 de 3) y después IT-881.
+- 19:32 CDMX **Revisión independiente (Opus, solo lectura) de 715 y 717:** sin bloqueos. Aquí no tengo Sonnet: esa revisión es tuya. Corregí en el 717 (2a9616340, 49 pruebas de pcs en verde, 397.14 kB): (a) el diálogo del código decía siempre «Activar esta computadora»; para una PC con método `equipo` dice el guion «Autorizar equipo»; (b) «Anular código» ya no aparece en una suspendida. **Q-011, decisiones tuyas (no las toco):**
+  1. *IT-850, app.ts:* la llave del método anterior se borra en cuanto `GET /syn/equipo` dice `autorizado`, como pide el criterio 8. Si el servidor dice `autorizado` pero `/core/sesiones` aún exige el desafío (p. ej. IT-844 sin IT-843), la PC pierde su única identidad válida y no ve «Activar». Propuesta: borrarla después del primer inicio de sesión correcto sin desafío, o asegurar que IT-843 e IT-844 entran juntas.
+  2. *Fuera de mi reserva:* `inicio-sesion.ts` ofrece «Activar de nuevo» ante un 403 revocada en una PC autorizada por certificado (lleva a nada y borra la llave anterior), y `EquipoServicio` no se vuelve a consultar tras un 403 en sesión. Propuesta: guardia `equipo.estado() !== 'autorizado'` en `inicio-sesion` y `consultar()` al pasar a terminal-no-autorizada, en una ficha aparte. Además `/syn/equipo` no está en `esRutaDeDispositivo` del interceptor.
+  3. *IT-851, historial:* la huella anterior llega como bytes en JSON (base64) y muestro sus primeros 8 caracteres; la ficha pide los mismos 8 que `HuellaDeConexion.ToString()` (¿hex?). ¿Lo convierto a hex en el cliente o el servidor manda la forma corta?
+- 19:32 CDMX **IT-873, estado:** frontend, instaladores (Linux y Windows) e instalador-central en verde en `main` `bd259f13a` (con IT-882); recorridos 5 de 5 en verde en `b8fb30afb`. Falta repetir los recorridos sobre el `main` de hoy; los lanzo cuando termine la corrida 2 de IT-874, para no pasar de tu tope.
