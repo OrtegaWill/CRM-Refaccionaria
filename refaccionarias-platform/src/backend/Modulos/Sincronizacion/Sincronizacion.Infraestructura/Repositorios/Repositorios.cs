@@ -133,6 +133,38 @@ internal sealed class RepositorioCodigos(SincronizacionContexto contexto) : IRep
     public async Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion) =>
         await contexto.Codigos.Where(c => c.PcId == pcId && c.UsadoEn == null && c.VenceEn > ahora).ToListAsync(cancelacion);
 
+    public async Task<int> AnularVigentesAsync(Guid pcId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion)
+    {
+        var vigentes = await ListarVigentesDeParaModificarAsync(pcId, ahora, cancelacion);
+        if (vigentes.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (var codigo in vigentes)
+        {
+            codigo.Anular(ahora, origen);
+        }
+
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+        return vigentes.Count;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> VencimientosVigentesAsync(
+        IReadOnlyCollection<Guid> pcIds, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        if (pcIds.Count == 0)
+        {
+            return new Dictionary<Guid, DateTimeOffset>();
+        }
+
+        var filas = await contexto.Codigos.AsNoTracking()
+            .Where(c => pcIds.Contains(c.PcId) && c.UsadoEn == null && c.VenceEn > ahora)
+            .Select(c => new { c.PcId, c.VenceEn })
+            .ToListAsync(cancelacion);
+        return filas.GroupBy(f => f.PcId).ToDictionary(g => g.Key, g => g.Max(f => f.VenceEn));
+    }
+
     public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
 }
 

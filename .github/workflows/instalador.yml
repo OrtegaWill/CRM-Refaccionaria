@@ -216,6 +216,9 @@ jobs:
         if: matrix.shell == 'powershell'
         shell: powershell
         run: '& "$env:INSTALADOR\pruebas\probar-clave-versiones-windows.ps1"'
+      - name: Autorizar equipo (IT-849, Windows PowerShell 5.1 y PowerShell 7)
+        shell: ${{ matrix.shell }}
+        run: '& "$env:INSTALADOR\pruebas\probar-autorizar-equipo-windows.ps1"'
       - name: Restablecer a limpia, negativas (IT-487, Windows PowerShell 5.1)
         if: matrix.shell == 'powershell'
         shell: powershell
