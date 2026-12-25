@@ -363,7 +363,7 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task IT712_2a_BR_SYN_transicion_invalida_otro_codigo_sobre_una_pc_ya_activa_en_la_sucursal_se_rechaza_y_no_cambia_nada()
+    public async Task IT712_2a_BR_SYN_otro_codigo_sobre_una_pc_ya_activa_en_la_sucursal_se_ejecuta_guarda_el_codigo_nuevo_sin_usar_y_deja_la_pc_activa()
     {
         await using var m = await MontarAsync();
         var r = await AltaAsync(m, "caja-712");
@@ -382,11 +382,14 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
 
         await SincronizarAsync(m);
 
-        Assert.Equal(("rechazada", "syn.dispositivo.transicion_invalida"), (
-            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(ordenId)}"),
-            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(ordenId)}")));
+        // IT-852 (DEC-314 decisión 2): «otro código» sobre una PC activa ya no se rechaza; se ejecuta y la PC sigue activa con su id y su nombre.
+        Assert.Equal("ejecutada", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(ordenId)}"));
+        Assert.True(string.IsNullOrEmpty(await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(ordenId)}")));
         Assert.Equal("activa", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
-        Assert.Equal(0, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{Hex(otro.Prop("codigo"))}')"));
+        Assert.Equal("caja-712", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT nombre FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        Assert.Equal(1, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        Assert.Equal(1, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{Hex(otro.Prop("codigo"))}')"));
+        Assert.Equal(1, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{Hex(otro.Prop("codigo"))}') AND usado_en IS NULL"));
     }
 
     [Fact(Timeout = 300_000)]
