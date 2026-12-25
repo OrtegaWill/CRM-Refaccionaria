@@ -7,16 +7,17 @@ using Plataforma.Sincronizacion.Dominio;
 namespace Plataforma.Sincronizacion.Aplicacion;
 
 /// <summary>
-/// Lo que el central sabe de una PC de la sucursal (SPEC-SYN-005 §7 fila 2; ADR-016; IT-609 punto 1): identidad, sucursal, estado y SOLO la clave pública.
-/// Nunca viajan la descripción del equipo, la última actividad ni códigos o desafíos.
+/// Lo que el central sabe de una PC de la sucursal (SPEC-SYN-005 §7 fila 2; ADR-016; IT-609 punto 1): identidad, sucursal, estado, la clave pública y la huella del equipo (IT-857; ADR-018),
+/// que no son secretas. Nunca viajan <c>proteccion</c>, certificado, llave, PFX ni nada derivado (DEC-276), ni la descripción del equipo, la última actividad ni códigos o desafíos.
+/// <c>Huella</c> es opcional y va al final: ausente o nula = sin huella (compatible hacia atrás y hacia delante, mismo tipo y versión del evento).
 /// </summary>
 public sealed record PcReplicada(
-    Guid Id, Guid EmpresaId, Guid SucursalId, string Nombre, string Tipo, string Estado, string? ClavePublica, DateTimeOffset? ActivadaEn, int Version)
+    Guid Id, Guid EmpresaId, Guid SucursalId, string Nombre, string Tipo, string Estado, string? ClavePublica, DateTimeOffset? ActivadaEn, int Version, byte[]? Huella = null)
 {
     public static PcReplicada De(Dispositivo pc)
     {
         ArgumentNullException.ThrowIfNull(pc);
-        return new(pc.Id, pc.EmpresaId, pc.SucursalId, pc.Nombre, pc.Tipo, Dispositivo.NombreDeEstado(pc.Estado), pc.ClavePublica, pc.ActivadaEn, pc.Version);
+        return new(pc.Id, pc.EmpresaId, pc.SucursalId, pc.Nombre, pc.Tipo, Dispositivo.NombreDeEstado(pc.Estado), pc.ClavePublica, pc.ActivadaEn, pc.Version, pc.Huella);
     }
 }
 
@@ -31,6 +32,12 @@ public enum GuardadoDePc
 
     /// <summary>El id ya es de una PC de otra empresa o sucursal: va a revisión.</summary>
     OtraEmpresa,
+
+    /// <summary>La huella no mide exactamente 32 bytes: no se escribe (MySQL rellena con ceros un <c>BINARY(32)</c> corto). Cubre aplicador, línea base y reenvío.</summary>
+    HuellaInvalida,
+
+    /// <summary>Otra PC no revocada del central ya tiene esa huella: va a revisión (IT-857).</summary>
+    HuellaRepetida,
 }
 
 /// <summary>
@@ -43,6 +50,7 @@ public static class PcsEnElCentral
     public const string TipoDeEvento = "syn.pc.actualizada";
     public const int VersionDelEvento = 1;
     public const string Referencia = "syn.pc";
+    public const int LongitudDeHuella = 32;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -64,6 +72,11 @@ public static class PcsEnElCentral
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(sucursales);
         ArgumentNullException.ThrowIfNull(pc);
+        if (pc.Huella is { Length: not LongitudDeHuella })
+        {
+            return GuardadoDePc.HuellaInvalida;
+        }
+
         var actual = await sql.PrimeroAsync(
             "SELECT empresa_id, sucursal_id, version FROM syn_dispositivo WHERE id = @id FOR UPDATE",
             l => new { Empresa = l.GetGuid(0), Sucursal = l.GetGuid(1), Version = l.GetInt32(2) }, ct, ("@id", pc.Id));
@@ -79,11 +92,24 @@ public static class PcsEnElCentral
                 return GuardadoDePc.Aplicado;
             }
 
-            _ = await sql.EjecutarAsync(
-                "UPDATE syn_dispositivo SET nombre = @n, tipo = @t, estado = @st, clave_publica = @k, activada_en = @a, actualizado_en = @ahora, version = @v "
-                + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-                ct, ("@n", pc.Nombre), ("@t", pc.Tipo), ("@st", pc.Estado), ("@k", pc.ClavePublica), ("@a", pc.ActivadaEn), ("@ahora", ahora), ("@v", pc.Version),
-                ("@id", pc.Id), ("@e", pc.EmpresaId), ("@s", pc.SucursalId));
+            if (await HuellaDeOtraAsync(sql, pc, ct))
+            {
+                return GuardadoDePc.HuellaRepetida;
+            }
+
+            try
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE syn_dispositivo SET nombre = @n, tipo = @t, estado = @st, clave_publica = @k, huella = @h, activada_en = @a, actualizado_en = @ahora, version = @v "
+                    + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                    ct, ("@n", pc.Nombre), ("@t", pc.Tipo), ("@st", pc.Estado), ("@k", pc.ClavePublica), ("@h", pc.Huella), ("@a", pc.ActivadaEn), ("@ahora", ahora), ("@v", pc.Version),
+                    ("@id", pc.Id), ("@e", pc.EmpresaId), ("@s", pc.SucursalId));
+            }
+            catch (MySqlConnector.MySqlException ex) when (EsHuellaRepetida(ex))
+            {
+                return GuardadoDePc.HuellaRepetida;
+            }
+
             return GuardadoDePc.Aplicado;
         }
 
@@ -92,13 +118,35 @@ public static class PcsEnElCentral
             return GuardadoDePc.FaltaSucursal;
         }
 
-        _ = await sql.EjecutarAsync(
-            "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en, version) "
-            + "VALUES (@id, @e, @s, @n, @t, @st, @k, @a, @ahora, @v)",
-            ct, ("@id", pc.Id), ("@e", pc.EmpresaId), ("@s", pc.SucursalId), ("@n", pc.Nombre), ("@t", pc.Tipo), ("@st", pc.Estado), ("@k", pc.ClavePublica),
-            ("@a", pc.ActivadaEn), ("@ahora", ahora), ("@v", pc.Version));
+        if (await HuellaDeOtraAsync(sql, pc, ct))
+        {
+            return GuardadoDePc.HuellaRepetida;
+        }
+
+        try
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, huella, activada_en, creado_en, version) "
+                + "VALUES (@id, @e, @s, @n, @t, @st, @k, @h, @a, @ahora, @v)",
+                ct, ("@id", pc.Id), ("@e", pc.EmpresaId), ("@s", pc.SucursalId), ("@n", pc.Nombre), ("@t", pc.Tipo), ("@st", pc.Estado), ("@k", pc.ClavePublica),
+                ("@h", pc.Huella), ("@a", pc.ActivadaEn), ("@ahora", ahora), ("@v", pc.Version));
+        }
+        catch (MySqlConnector.MySqlException ex) when (EsHuellaRepetida(ex))
+        {
+            return GuardadoDePc.HuellaRepetida;
+        }
+
         return GuardadoDePc.Aplicado;
     }
+
+    /// <summary>Una huella no revocada no se comparte entre PCs (ADR-018): la búsqueda previa evita el choque; la violación del índice único cubre la carrera.</summary>
+    private static async Task<bool> HuellaDeOtraAsync(ComandosSql sql, PcReplicada pc, CancellationToken ct) =>
+        pc.Huella is not null && pc.Estado != "revocada"
+        && await sql.PrimeroAsync(
+            "SELECT id FROM syn_dispositivo WHERE huella_vigente = @h AND id <> @id LIMIT 1", l => (object)l.GetGuid(0), ct, ("@h", pc.Huella), ("@id", pc.Id)) is not null;
+
+    private static bool EsHuellaRepetida(MySqlConnector.MySqlException ex) =>
+        ex.ErrorCode == MySqlConnector.MySqlErrorCode.DuplicateKeyEntry && ex.Message.Contains("uq_syn_dispositivo_huella_vigente", StringComparison.Ordinal);
 }
 
 /// <summary>Aplicador de <c>syn.pc.actualizada</c> en el central (SPEC-SYN-002 §8.3). Corre en la transacción que abre la aplicación, sin eco.</summary>
@@ -142,6 +190,8 @@ public sealed class AplicadorDePcs(IConexionOperacion operacion, ISucursales suc
         {
             GuardadoDePc.FaltaSucursal => ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("core.sucursal", pc.SucursalId)),
             GuardadoDePc.OtraEmpresa => ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(PcsEnElCentral.Referencia, pc.Id)),
+            GuardadoDePc.HuellaInvalida => ResultadoDeAplicacion.Error("syn.pc.cuerpo_no_valido"),
+            GuardadoDePc.HuellaRepetida => ResultadoDeAplicacion.Error("syn.pc.huella_repetida"),
             _ => ResultadoDeAplicacion.Aplicado,
         };
     }
