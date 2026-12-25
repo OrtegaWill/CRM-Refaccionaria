@@ -72,7 +72,8 @@ public sealed class EsquemaRedPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
 
             var despues = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(MigracionesDelProducto.DeclaracionesDelProducto);
 
-            Assert.Equal(["inv:0006"], despues);
+            // La 0006 es la que no debe cambiar los traspasos; la 0007 (IT-876b, lineas_esperadas de conteos y ajustes) tambien se aplica al migrar a lo ultimo y no toca inv_traspaso.
+            Assert.Equal(["inv:0006", "inv:0007"], despues);
             Assert.Equal(antes, await LeerAsync(cadena, "SELECT id, folio, almacen_origen_id, almacen_destino_id, estado, solicitado_en FROM inv_traspaso"));
             Assert.Equal(["NULL|NULL"], await LeerAsync(cadena, "SELECT sucursal_destino_id, solicitud_id FROM inv_traspaso"));
         }
