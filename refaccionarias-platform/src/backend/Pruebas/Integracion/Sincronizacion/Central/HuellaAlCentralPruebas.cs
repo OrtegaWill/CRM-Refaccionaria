@@ -311,10 +311,22 @@ public sealed class HuellaAlCentralPruebas(MySqlDesechable mysql) : PruebaDeInte
         await Task.Delay(TimeSpan.FromSeconds(3));
         Assert.False(aplicacion.IsCompleted, "El INSERT debía esperar el candado de la otra conexión.");
         await transaccion.CommitAsync();
-        var resultado = await aplicacion;
 
-        Assert.Equal(TipoDeAplicacion.Error, resultado.Tipo);
-        Assert.Equal("syn.pc.huella_repetida", resultado.Detalle);
+        // Se captura lo que sube: sin la conversión de la 1062 la violación llega como excepción, y eso debe fallar por aserción.
+        ResultadoDeAplicacion? resultado = null;
+        string? excepcion = null;
+        try
+        {
+            resultado = await aplicacion;
+        }
+        catch (MySqlConnector.MySqlException ex)
+        {
+            excepcion = $"MySqlException {ex.ErrorCode}";
+        }
+
+        Assert.Null(excepcion);
+        Assert.Equal(TipoDeAplicacion.Error, resultado?.Tipo);
+        Assert.Equal("syn.pc.huella_repetida", resultado?.Detalle);
         Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_dispositivo"));
         Assert.Equal(0, await e.EnCentralAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(perdedora)}"));
         Assert.Equal(HuellaA, await HuellaEnCentralAsync(e, ganadora));
