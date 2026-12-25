@@ -299,7 +299,8 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
         Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
         await SincronizarAsync(m);
 
-        // Activa: ya no hay otro código (409); una PC que no existe ni está por crear, 404.
+        // Suspendida (IT-852: una activa o revocada sí se autoriza de nuevo): no hay otro código (409); una PC que no existe ni está por crear, 404.
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_dispositivo SET estado = 'suspendida' WHERE id = {Bin(pcId)}");
         var activa = await OtroCodigoAsync(m, pcId);
         Assert.Equal((HttpStatusCode.Conflict, "syn.dispositivo.transicion_invalida"), (activa.Estado, activa.Prop("codigo")));
         var ajena = await OtroCodigoAsync(m, Guid.NewGuid());

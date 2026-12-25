@@ -68,21 +68,30 @@ public sealed class AutorizarDeNuevoDesdeElPortalPruebas(MySqlDesechable mysql) 
         return new Montaje(e, n, licencia);
     }
 
-    private static async Task<Respuesta> AltaAsync(Montaje m, string nombre, string clave)
+    private static Task<Respuesta> AltaAsync(Montaje m, string nombre, string clave) =>
+        PostAsync(m, $"/sucursales/{S1}/pcs", new { nombre, tipo = "caja" }, clave);
+
+    private static Task<Respuesta> OtroCodigoAsync(Montaje m, Guid pcId) => PostAsync(m, $"/pcs/{pcId}/codigo", new { }, null);
+
+    private static async Task<Respuesta> PostAsync(Montaje m, string ruta, object cuerpo, string? clave)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { nombre, tipo = "caja" }, Json);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(cuerpo, Json);
         var servidor = (TestServer)m.C.Servicios.GetRequiredService<IServer>();
         var contexto = await servidor.SendAsync(c =>
         {
             c.Request.Method = "POST";
             c.Request.Scheme = "https";
             c.Request.Host = new Microsoft.AspNetCore.Http.HostString("central.prueba.invalid");
-            c.Request.Path = $"/api/v1/portal/sucursales/{S1}/pcs";
+            c.Request.Path = "/api/v1/portal" + ruta;
             c.Connection.RemoteIpAddress = IPAddress.Parse(m.A.Origen);
             c.Request.Headers.UserAgent = "NavegadorFicticio/1.0";
             c.Request.Headers.Cookie = "__Host-portal=" + m.A.Cookie;
             c.Request.Headers["X-Marca-Portal"] = m.A.Marca;
-            c.Request.Headers["Idempotency-Key"] = clave;
+            if (clave is not null)
+            {
+                c.Request.Headers["Idempotency-Key"] = clave;
+            }
+
             c.Request.ContentType = "application/json";
             c.Request.ContentLength = bytes.Length;
             c.Request.Body = new MemoryStream(bytes);
@@ -216,5 +225,78 @@ public sealed class AutorizarDeNuevoDesdeElPortalPruebas(MySqlDesechable mysql) 
         Assert.Equal(("rechazada", "syn.dispositivo.nombre_repetido"), await RecibidaAsync(m, orden));
         Assert.Equal("revocada", await EstadoAsync(m, pc));
         Assert.Equal(0, await CodigosAsync(m, nuevo));
+    }
+
+    private static async Task<long> OrdenesAltaAsync(Montaje m) => Convert.ToInt64(await m.C.EscalarAsync("SELECT COUNT(*) FROM syn_orden WHERE tipo = 'altaPc'"));
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT852B_1_BR_CORE_003_otro_codigo_desde_el_portal_sobre_una_pc_activa_emite_la_orden_y_la_sucursal_la_ejecuta_sin_cambiar_estado_ni_id()
+    {
+        await using var m = await MontarAsync();
+        var (pc, _, _) = await ActivaAsync(m, "caja-852");
+        await SincronizarAsync(m);
+        Assert.Equal("activa", Convert.ToString(await m.C.EscalarAsync($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pc)}")));
+
+        var otro = await OtroCodigoAsync(m, pc);
+        Assert.True(otro.Estado == HttpStatusCode.Accepted, otro.Texto);
+        var orden = Guid.Parse(otro.Cuerpo.GetProperty("orden").GetProperty("id").GetString()!);
+        await SincronizarAsync(m);
+
+        Assert.Equal("ejecutada", (await RecibidaAsync(m, orden)).Estado);
+        Assert.Equal("activa", await EstadoAsync(m, pc));
+        Assert.Equal(1, await m.E.EnSucursalAsync("SELECT COUNT(*) FROM syn_dispositivo"));
+        Assert.Equal(1, await CodigosAsync(m, Hex(otro.Prop("codigo"))));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT852B_2_BR_CORE_003_otro_codigo_desde_el_portal_sobre_una_pc_revocada_se_ejecuta_y_la_deja_revocada_con_su_id_y_su_nombre()
+    {
+        await using var m = await MontarAsync();
+        var (pc, _, _) = await ActivaAsync(m, "caja-852");
+        await SincronizarAsync(m);
+        await m.E.Sucursal.EjecutarAsync($"UPDATE syn_dispositivo SET estado = 'revocada' WHERE id = {Bin(pc)}");
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_dispositivo SET estado = 'revocada' WHERE id = {Bin(pc)}");
+
+        var otro = await OtroCodigoAsync(m, pc);
+        Assert.True(otro.Estado == HttpStatusCode.Accepted, otro.Texto);
+        var orden = Guid.Parse(otro.Cuerpo.GetProperty("orden").GetProperty("id").GetString()!);
+        await SincronizarAsync(m);
+
+        Assert.Equal("ejecutada", (await RecibidaAsync(m, orden)).Estado);
+        Assert.Equal("revocada", await EstadoAsync(m, pc));
+        Assert.Equal("caja-852", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT nombre FROM syn_dispositivo WHERE id = {Bin(pc)}"));
+        Assert.Equal(1, await CodigosAsync(m, Hex(otro.Prop("codigo"))));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT852B_3_BR_CORE_003_otro_codigo_desde_el_portal_sobre_una_pc_suspendida_da_409_y_no_emite_ninguna_orden()
+    {
+        await using var m = await MontarAsync();
+        var (pc, _, _) = await ActivaAsync(m, "caja-852");
+        await SincronizarAsync(m);
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_dispositivo SET estado = 'suspendida' WHERE id = {Bin(pc)}");
+        var antes = await OrdenesAltaAsync(m);
+
+        var otro = await OtroCodigoAsync(m, pc);
+
+        Assert.Equal((HttpStatusCode.Conflict, "syn.dispositivo.transicion_invalida"), (otro.Estado, otro.Prop("codigo")));
+        Assert.Equal(antes, await OrdenesAltaAsync(m));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT852B_4_BR_CORE_003_otro_codigo_desde_el_portal_sobre_una_revocada_cuyo_nombre_tomo_otra_pc_da_422_nombre_repetido()
+    {
+        await using var m = await MontarAsync();
+        var (pc, _, _) = await ActivaAsync(m, "caja-852");
+        await SincronizarAsync(m);
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_dispositivo SET estado = 'revocada' WHERE id = {Bin(pc)}");
+        var otra = await AltaAsync(m, "caja-852", Guid.NewGuid().ToString());
+        Assert.True(otra.Estado == HttpStatusCode.Accepted, otra.Texto);
+        var antes = await OrdenesAltaAsync(m);
+
+        var otro = await OtroCodigoAsync(m, pc);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "syn.dispositivo.nombre_repetido"), (otro.Estado, otro.Prop("codigo")));
+        Assert.Equal(antes, await OrdenesAltaAsync(m));
     }
 }
