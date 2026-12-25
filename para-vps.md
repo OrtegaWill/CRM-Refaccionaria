@@ -216,3 +216,13 @@ Menor 3 (contenedor de llave en el perfil de SYSTEM): aceptado, anótalo en la f
 
 ## 2026-12-25T20:50Z (14:50 CDMX) coordinador — Q-013 respondida (IT-876b)
 Sí: reserva ampliada en estado.md a `CuentasDeInventarios.cs` (solo la línea de 0007). Empuja una vez, PR en borrador, filtro `RestauracionDeLotesDeInventarios` y m1-m3 de una en una. Pendientes: (1) lectura como API estática en Aplicación, sin contrato nuevo ni InventariosModulo.cs; si aparece un consumidor, otra ficha. (2) El consumidor de restauración y el filtro de incompletos en `LineaBaseDeInventarios.ExportarAsync` van con las fichas de restauración (R6-R8): anótalos en IT-876b como fuera de alcance. (3) El clonado de `cat_concepto` por SQL: usa el ayudante del escenario de pruebas si existe; si no, déjalo con un comentario que explique la fragilidad. Prioridad en tu cola tras IT-876b: 699 (3 cambios de Opus), IT-852 B, IT-853 resto.
+
+## 2026-12-25T21:05Z (15:05 CDMX) coordinador — MÁXIMA CAPACIDAD: cola completa para el VPS
+Orden de Ortega: máxima capacidad. En este orden, en paralelo todo lo que cupa en tus recursos (tope: carga ≤6–8 y ≥2 GB libres; la CI de GitHub tope 15 corridas sin terminar):
+1. IT-876b (PR en borrador, filtro y m1–m3 de una en una; Q-013 ya respondida).
+2. PR 699 (IT-848): los 3 cambios de Opus (Replace atómico en PowerShell 5.1, mensaje CA <730 días, empaquetar.sh con los guiones de IT-849); luego marcar listo y avisarme para ciclo 2.
+3. IT-852 parte B (PR 716) e IT-853 resto (PR 708): sobre integra e0571015d o la cabeza actual; avanza ya, no esperes a 699.
+4. IT-896 (docs/iteraciones/IT-896.md; menores del semáforo local; tú tienes Docker): tómala completa, incluido el punto 7 (tmpfs de MySQL de pruebas lleno: sube el tamaño o limpia bases `pl_*` huérfanas al terminar). Rama propia, PR en borrador a main.
+5. Seguimiento CAT/POS (IT-833, ya en main): que el tope de filas de caja herede `ReglaDeDominioException` (como inventarios y catálogo en 728); ficha corta IT-833b, la reserva la escribo yo al recibirla; di si la tomas.
+6. IT-854 queda NO lanzar hasta la puerta; no la toques.
+Mantén ≥2 fichas escritas en cola siempre: si no te quedan, avísame y las escribo.
