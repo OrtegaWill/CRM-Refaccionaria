@@ -312,34 +312,40 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
     }
 
     [Fact(Timeout = 60_000)]
-    public async Task Las_filas_del_evento_son_las_que_el_hecho_acaba_de_escribir_en_la_misma_transaccion_aun_sin_confirmar()
+    public async Task Las_filas_del_evento_son_las_que_el_hecho_escribio_en_la_misma_transaccion_antes_de_confirmar()
     {
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioCaja.Ajustes);
         using var escena = e;
-        var admin = await e.ConPermisosAsync("admin", EscenarioCaja.PermisosDeAdministrador);
-        var turno = Guid.Parse(await e.TurnoAsync(admin, await e.CajaAsync(admin), 10m));
-        var motivo = Guid.Parse(await e.MotivoAsync(admin, "M833B"));
+        _ = await e.ConPermisosAsync("admin", EscenarioCaja.PermisosDeAdministrador);
+        var usuario = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario ORDER BY id LIMIT 1");
+        var caja = Guid.CreateVersion7();
+        var turno = Guid.CreateVersion7();
         var movimiento = Guid.CreateVersion7();
 
+        // La caja y el turno se escriben directo: la preparación no publica eventos, para que solo la publicación del caso pase por lo que se prueba.
+        await e.EjecutarAsync(
+            $"INSERT INTO pos_caja (id, empresa_id, sucursal_id, clave, nombre, creado_en) VALUES (UUID_TO_BIN('{caja}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'C833B', 'Caja 833', UTC_TIMESTAMP(3)); "
+            + $"INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, creado_en) VALUES (UUID_TO_BIN('{turno}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), "
+            + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UUID_TO_BIN('{caja}'), UUID_TO_BIN('{usuario}'), 'abierto', UTC_TIMESTAMP(3), 10, UTC_TIMESTAMP(3))");
+
         Exception? error = null;
-        string? cuerpo = null;
         _ = await e.EnOperacionAsync(s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
             async ct =>
             {
                 var sql = s.GetRequiredService<ComandosSql>();
                 _ = await sql.EjecutarAsync(
                     "INSERT INTO pos_movimiento_caja (id, empresa_id, sucursal_id, turno_id, tipo, importe, motivo_id, creado_en) VALUES (@id, @e, @s, @t, 'entrada', 12.34, @m, UTC_TIMESTAMP(3))",
-                    ct, ("@id", movimiento), ("@e", EscenarioDeSesion.EmpresaId), ("@s", EscenarioDeSesion.SucursalId), ("@t", turno), ("@m", motivo));
+                    ct, ("@id", movimiento), ("@e", EscenarioDeSesion.EmpresaId), ("@s", EscenarioDeSesion.SucursalId), ("@t", turno), ("@m", Guid.CreateVersion7()));
                 error = await Record.ExceptionAsync(() => s.GetRequiredService<RegistroDeCambios>().EventoAsync(
                     new Actor(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.CreateVersion7(), null), "pos.movimiento.registrado",
                     new { movimientoId = movimiento, turnoId = turno, importe = 12.34m }, ct));
-                cuerpo = (string?)await sql.EscalarAsync("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'pos.movimiento.registrado' ORDER BY secuencia DESC LIMIT 1", ct);
                 return Resultado.Correcto();
             },
             CancellationToken.None));
 
+        // Publicar dentro de la transacción no falla y el evento trae la fila que esa misma transacción escribió (aún sin confirmar cuando se leyó).
         Assert.Null(error);
-        Assert.NotNull(cuerpo);
+        var cuerpo = await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'pos.movimiento.registrado'");
         var fila = JsonElement.Parse(cuerpo).GetProperty("filas").GetProperty("pos_movimiento_caja")[0];
         Assert.Equal(movimiento.ToString(), fila.GetProperty("id").GetString());
         Assert.Equal(12.34m, fila.GetProperty("importe").GetDecimal());
