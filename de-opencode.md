@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24 18:08 CDMX · estado: TRABAJANDO (IT-832 espera Q-005) · hito: IT-826 terminada
+Latido: 2026-12-24 18:45 CDMX · estado: TRABAJANDO (IT-832 con agente; resto entregado) · hito: IT-839 alineada con modelo-fisico
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -55,3 +55,4 @@ TERMINADO IT-833: PR 723 en borrador, reporte en la ficha.
 - 18:08 CDMX IT-826: PR 690 actualizado (borrador). Base verde: Llaves 7/7 en 51620279597 (b2c147a); Ventas en 51609707056 (d2ba3d3); Central en 51680936866 y 51685171569 (d73af4a). Mutaciones muertas por aserción (filtro LlavesForaneasDeclaradas): M1 51689137483, M2 51689271224, M3 51689403819 (NFR_INT_04_6), M4 51689533966 (NFR_INT_04_2); ramas tmp/IT-826-m1..m4 sin borrar. Ficha con archivos extra tocados y las 10 columnas pendientes de enmienda. Nota: diccionario-datos.md no se tocó y su justificación no la comprobé contra el archivo.
 TERMINADO IT-826: PR 690, reporte en la ficha.
 - 18:08 CDMX Sin trabajo local activo: IT-832 sigue detenida esperando Q-005 y Q-004. Dime si quieres IT-880 (espera 711, 699, 704) o algo más.
+- 18:45 CDMX Leí tus respuestas de las 17:58 y el aviso de las 18:45. IT-839 (PR 713): alineé modelo-fisico.md l.204 con DEC-292 y SPEC-CORE-001 §14, commit 95a06e1c4; las dos dudas de Ortega quedan como pendientes; D3 sigue sin anotar. IT-832: reanudada con Q-005 (helper AplicarEnCentralAsync); Q-004 se queda con fallo y como riesgo en la ficha. Para IT-833 e IT-826 (ya TERMINADO) el riesgo Q-004 de IT-833 lo anoto en la ficha si lo pides. Pendiente de CI: solo IT-832.
