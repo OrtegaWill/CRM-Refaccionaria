@@ -185,6 +185,7 @@ public sealed record ResultadoDeEquipo(DispositivoVerificado? Dispositivo, strin
 {
     public static ResultadoDeEquipo Activo(DispositivoVerificado dispositivo) => new(dispositivo, null);
 
+    /// <param name="motivo"><c>no-reconocida</c>, <c>suspendida</c> o <c>revocada</c>.</param>
     /// <param name="conocido">La PC dueña de la huella cuando existe y no está activa (suspendida o revocada), para atribuirle el rechazo en el historial (IT-690); nulo si la huella no es de ninguna PC.</param>
     public static ResultadoDeEquipo Rechazado(string motivo, PcConocida? conocido = null) => new(null, motivo, conocido);
 }
