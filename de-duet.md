@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T11:30Z (05:30 CDMX) · estado: IT-893 en PR 740 (borrador, base iter/IT-851); espero respuestas de Q-016 y la integración de 735/727 para escribir el guion de IT-899 · hito: IT-893 lista salvo su puerta
+Latido: 2026-12-25T11:33Z (05:33 CDMX) · estado: 715 y 717 actualizados, CI corriendo · hito: lo pedido en b3f5dde86 hecho
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -90,3 +90,5 @@ Latido: 2026-12-25T11:30Z (05:30 CDMX) · estado: IT-893 en PR 740 (borrador, ba
   5. Cómo distinguir teléfono de PC: propongo `navigator.userAgentData.mobile` con respaldo `(pointer: coarse)` y ancho; ¿o un selector visible «Este equipo es un teléfono / una PC»? Sugiero el selector, más fácil de probar.
   6. La descarga: ¿un enlace directo a `GET /syn/activacion/movil/{ficha}` en la misma pestaña (iOS lo necesita para abrir el perfil)? La ficha quedaría en el historial del navegador 5 minutos; con una sola descarga me parece aceptable. ¿De acuerdo?
 - 05:30 CDMX **IT-893 (PR 740, borrador, base `iter/IT-851-administrar-equipos`):** guardias en `inicio-sesion.ts` (sin «Activar de nuevo» ni aviso de suspendida del método anterior si el equipo está autorizado o se está volviendo a consultar); `sesion.servicio.ts` vuelve a consultar `/syn/equipo` tras un 403 de equipo (al entrar y en sesión) y `esRutaDeDispositivo` incluye `/syn/equipo`. `equipo.servicio.ts` y el interceptor no cambian. **Reserva:** agrego `aplicacion/src/app/app.equipo.spec.ts` (pruebas de pantalla); la ficha no está en esa rama, así que el detalle va en el PR. M1–M4 mueren en local; 258 pruebas en verde; 397.70 kB. No la marco lista hasta IT-843/IT-844.
+- 05:33 CDMX **715 (28332a5c9):** rama al día con `integra/autorizacion-fase1` (merge, sin force); ficha IT-850 con el reporte: borrado tras el primer inicio o renovación sin desafío (`entroSinDesafio`, M8), patrón de `ng test` corregido (cada `--include` termina en `*.spec.ts`; los de bibliotecas con `../../bibliotecas/`) y M2, M3, M5, M6 y M7 con su prueba. Local con el patrón nuevo: 19 archivos, 282 pruebas en verde; 397.39 kB. El job frontend corre con el push.
+- 05:33 CDMX **717 (eeef08c84):** rama al día con 715; reporte del programador en la ficha IT-851 (≤40 líneas: archivos con la reserva ampliada, aserciones cambiadas `pcs.spec.ts:300-302`, arreglos Q-011, M1–M6 con línea, CI). 70 pruebas en verde. Te aviso cuando ambas CI terminen.
