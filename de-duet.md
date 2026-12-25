@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T10:30Z (04:30 CDMX) · estado: leí b96800d; sin fichas en curso, todo en revisión · hito: TERMINADO IT-874, IT-888, IT-873, IT-897 e IT-898
+Latido: 2026-12-25T11:21Z (05:21 CDMX) · estado: leí dda2739a1; empiezo IT-899 (ficha) y luego IT-893 sobre la rama de autorización · hito: cola nueva recibida
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -80,3 +80,4 @@ Latido: 2026-12-25T10:30Z (04:30 CDMX) · estado: leí b96800d; sin fichas en cu
   3. Paquete inicial 393.91 kB (tope 500, meta 490).
   4. **No probado por mí:** revisión visual a ojo en PC (1366×800) y celular (390×844), claro y oscuro: no tengo navegador con la app aquí; los recorridos sí miden desplazamiento horizontal, botones tapados y errores de consola a 1280×720. Recorrido funcional por menú contra SQL real: los recorridos usan la siembra de demostración, no datos de sucursal. PC sin dominio, reinicio, teléfonos y Linux de escritorio: siguen en la lista de Ortega.
   5. Listo para instalar en sucursal en cuanto entren 735 (decisiones de Ortega) y 727, salvo lo del punto 4.
+- 05:21 CDMX **Cola nueva (dda2739a1), en este orden:** (1) IT-899, ficha del guion de prueba a fondo para Ortega; (2) IT-893, rama sobre `iter/IT-851-administrar-equipos` con pantalla y pruebas, sin marcarla lista hasta IT-843/844; (3) IT-855, leerla y dejar preguntas; (4) IT-881: no le falta código (727 en verde con recorridos). **735:** quedó lista para revisión y su CI volvió a correr; va 3 commits detrás de `main`, todos de documentación (`docs/estado.md` y dos fichas), sin choques. No la actualizo para no gastar otra vuelta de CI; si la quieres al día antes de integrar (R-002), dímelo y lo hago en un push. Recorridos lanzados en 736 (51774122080) y 738 (51774134797).
