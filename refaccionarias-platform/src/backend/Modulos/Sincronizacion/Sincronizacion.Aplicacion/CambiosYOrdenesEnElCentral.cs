@@ -267,6 +267,11 @@ public sealed class EmitirOrden(IConexionOperacion operacion, IReloj reloj, IGen
                     return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.EnlaceSuspendido());
                 }
 
+                if (enlaces[0].Estado == "porEnlazar")
+                {
+                    return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.EnlaceNoActivo());
+                }
+
                 var ahora = reloj.Ahora;
                 var id = identificadores.Nuevo();
                 var vence = ahora.Add(vigencia ?? TimeSpan.FromHours(opciones.Value.VigenciaDeOrdenHoras));
