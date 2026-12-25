@@ -20,7 +20,7 @@ public static class ServidorWeb
     /// <summary>
     /// Configura el certificado de los puntos HTTPS de Kestrel. Con <c>Plataforma:Https:Certificado</c> (ruta PFX) y
     /// <c>Plataforma:Https:Contrasena</c>, o con <c>Plataforma:Https:Huella</c> (almacén de certificados de la máquina), todo punto
-    /// HTTPS lo usa. Sin ninguno, no cambia nada. Un certificado que no existe o no se puede abrir detiene el arranque.
+    /// HTTPS lo usa y pide, sin exigirlo, el certificado de cliente (<see cref="HuellaDeLaConexion"/>). Sin ninguno, no cambia nada. Un certificado que no existe o no se puede abrir detiene el arranque.
     /// Registra además <see cref="IVigenciaDelCertificado"/> con el vencimiento del certificado que Kestrel sirve, o nulo sin él (DEC-212, N-04).
     /// </summary>
     public static void ConfigurarHttps(WebApplicationBuilder constructor)
@@ -41,7 +41,12 @@ public static class ServidorWeb
         }
 
         var certificado = porArchivo ? CargarArchivo(https) : CargarDelAlmacen(https.Huella!);
-        constructor.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureHttpsDefaults(o => o.ServerCertificate = certificado));
+        // El certificado de cliente se pide sin exigirlo: con él, la PC se identifica por su huella (ADR-018, IT-842); sin él, por el método anterior.
+        constructor.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureHttpsDefaults(o =>
+        {
+            o.ServerCertificate = certificado;
+            HuellaDeLaConexion.Configurar(o);
+        }));
         // NotAfter llega en la hora local del equipo; se publica en hora universal.
         constructor.Services.AddSingleton<IVigenciaDelCertificado>(new VigenciaDelCertificado(new DateTimeOffset(certificado.NotAfter).ToUniversalTime()));
     }

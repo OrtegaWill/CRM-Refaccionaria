@@ -1790,3 +1790,35 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Autorización: IT-842 en curso (PR 704, programador local); ficha IT-857 escrita y asignada al VPS; IT-844 depende de ella. PR 702 (IT-841b) NO PASA ciclo 1 Opus (reversa no repetible entre `DROP proteccion` y `DROP huella`). PR 697 (IT-840) PASA Sonnet y Opus en fondo; ciclo 2 pedido por el tope de 5,000 filas (VPS mide y me avisa).
 - Rediseño: PR 703 (IT-871) en verde, falta una línea en `existencias.ts` (Q-007 aprobada); luego revisor, listo y fusión; después IT-837.
 - OpenCode sin latido desde 2026-12-23 23:46Z.
+
+## 2026-12-24 09:30 CDMX — control horario (refac4)
+- Fusionados en `main`: PR 698 (herramienta de la fase 0, lista para Ortega), 700, 701, 703 y 705. PR 696 fusionado en `integra/autorizacion-fase1`, que se actualizó con `main` (fusión en el servidor); como efecto, 704, 702 y 709 quedan en conflicto y el VPS debe fusionar la integra en cada rama.
+- DEC-318 (tope provisional de filas de IT-840, ficha IT-876), fichas nuevas IT-850..IT-853, IT-873..IT-878; IT-877 (PR 706, causa de D-4: proxy del runner en `desinstalar.sh`) en CI.
+- PR 712 (IT-837) con rojo de frontend por las palabras del giro en `bibliotecas/ui`; corrige el programador. IT-878 espera al 712.
+- OpenCode volvió (latido 08:36 CDMX); duet con Q-008 respondida. Orden: horario CDMX en todos los canales.
+
+## 2026-12-24 17:17 CDMX (control horario, coordinador refac4)
+- Fusionados: PR 714 (IT-878, paquete inicial 487.76 kB) en main; PR 702 (IT-841b) en integra/autorizacion-fase1; main fusionado en integra.
+- PR 722 (IT-882, iconos por datos, 393.91 kB local) revisado PASA y marcado listo; vigía v722; CI en cola.
+- Decisiones: enmienda de DEC-298 aprobada (semáforo local, IT-889, tras IT-885); DEC-320 5.f corregido (dos nombres de factura); pausa de OpenCode es orden de Ortega.
+- Cola de GitHub: 14 corridas (umbral 12 para lanzar IT-885/887/886/889). Sin otros cambios.
+
+- 18:22 CDMX: PR 722 (IT-882) fusionado en main (paquete inicial 393.91 kB); main fusionado en integra; revisor de PR 718 (IT-884) lanzado; cola de GitHub en 8.
+
+- 20:17 CDMX (control): PR 725 (IT-889, semáforo local con Docker) fusionado en main por el vigía v725 tras revisión Sonnet y Opus; lanzada IT-890 (endurecimiento). Segunda revisión Opus: 707 PASA, 721 PASA, 697 NO PASA (2 medios, corrige VPS), 704 FALLA (emergencia/Edge, corrige VPS). Cola de GitHub 20.
+
+## 2026-12-25T06:20Z (00:20 CDMX) coordinador refac4
+- Fusionados: PR 707 (IT-857, en integra; main ya fusionado en integra), PR 732 (IT-891, semáforo, con `SEMAFORO_OMITIR=1` por tocar solo `docs/herramientas`). PR 718 (IT-884, caché NuGet) cerrado sin fusionar por decisión de Ortega.
+- Fichas nuevas: IT-892 y IT-893 (duet), IT-894 (guion de aceptación fase 1, OpenCode), IT-895 (candado de migraciones por base; causa del Command Timeout del semáforo en Core), IT-896 (menores de IT-891).
+- Revisiones: PR 728 (IT-832) Sonnet y Opus PASA; PR 723 (IT-833) Sonnet PASA con reservas, Opus NO PASA ciclo 1 (falta Sincronización en verde sobre el código final; devuelto a OpenCode); PR 733 (IT-895) Sonnet y Opus PASA, falta el sello del semáforo local (corriendo) y la CI; PR 697 (IT-840) Opus ciclo 2 en curso.
+- Pendientes: sello y CI de 733 → marcar listo; 728 necesita el sello del semáforo (OpenCode); VPS rebasa 704 sobre integra; IT-876 espera a 697 (opción A).
+
+## 2026-12-25T12:20Z (06:20 CDMX) coordinador refac4
+- Fusionados: PR 704 (IT-842, en integra; main fusionado en integra), PR 735 (IT-888, main, por vigía). Marcados listos con `SEMAFORO_OMITIR=1` (el sello del semáforo vive en la máquina donde corre y no viaja; la CI completa de GitHub es la puerta): 704, 735, 715. A informar a Ortega.
+- Revisiones PASA (Sonnet+Opus): 704 (tras ficha), 715 (IT-850), 717 (IT-851, reserva ampliada a `dispositivos-edicion.servicio.ts`); 735 Sonnet; 697 (IT-840) Sonnet y Opus; 733 (IT-895) Sonnet y Opus; 728 (IT-832) Sonnet y Opus. 723 (IT-833): Opus NO PASA ciclo 1 (falta Sincronización sobre el código final).
+- Hallazgo: el MySQL de pruebas (tmpfs 3 GB) se llenó con 89 bases `pl_*` huérfanas; limpiadas. Anotado en IT-896. IT-895 resuelve el Command Timeout del candado.
+- Pendiente: 721 y 709 (rebasar sobre integra), 697/733/728 sin sello (CI limpia), 715 listo (Windows corre), 717 tras 715; OpenCode sin latido desde 01:40 CDMX.
+
+## 2026-12-25T13:20Z (07:20 CDMX) coordinador
+- Fusionados: PR 697 (IT-840) y 733 (IT-895) en main por vigía; PR 715 (IT-850) en integra a mano (CI limpia, revisiones PASA), main→integra `42c00eb`.
+- Pendiente: 717 (base pasa a integra), avisar al VPS que 697 ya está en main (IT-876), lanzar IT-896.

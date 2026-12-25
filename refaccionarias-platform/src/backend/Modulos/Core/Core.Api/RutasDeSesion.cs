@@ -85,7 +85,7 @@ internal static class RutasDeSesion
         }
 
         var resultado = await caso.EjecutarAsync(
-            new ComandoDeInicio(peticion.NombreAcceso, peticion.Contrasena, Dispositivo(http), peticion.Dispositivo), cancelacion);
+            new ComandoDeInicio(peticion.NombreAcceso, peticion.Contrasena, Dispositivo(http), peticion.Dispositivo, Huella(http)), cancelacion);
         var inicio = resultado.Valor;
         return inicio.Rechazo switch
         {
@@ -110,7 +110,7 @@ internal static class RutasDeSesion
             return RutasComunes.PeticionMalFormada(http);
         }
 
-        var renovacion = (await caso.EjecutarAsync(peticion.TokenRenovacion, Dispositivo(http), peticion.Dispositivo, cancelacion)).Valor;
+        var renovacion = (await caso.EjecutarAsync(peticion.TokenRenovacion, Dispositivo(http), peticion.Dispositivo, Huella(http), cancelacion)).Valor;
         return renovacion.Rechazo switch
         {
             RechazoDeRenovacion.Ninguno => SinAlmacenar(http, RutasComunes.Json(RespuestaDeTokens.De(renovacion.Tokens!))),
@@ -222,6 +222,9 @@ internal static class RutasDeSesion
 
     private static string? Dispositivo(HttpContext http) =>
         http.Request.Headers.TryGetValue(EncabezadoDispositivo, out var valores) ? valores.ToString() : null;
+
+    /// <summary>La huella sale solo del certificado de la conexión TLS (ADR-018, decisión 3): nunca de un encabezado ni del cuerpo.</summary>
+    private static HuellaDeConexion? Huella(HttpContext http) => HuellaDeConexion.DeCertificado(http.Connection.ClientCertificate);
 
     private static IResult SinAlmacenar(HttpContext http, IResult resultado)
     {
