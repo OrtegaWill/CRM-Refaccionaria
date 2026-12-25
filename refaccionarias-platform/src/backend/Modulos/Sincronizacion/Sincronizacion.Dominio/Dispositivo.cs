@@ -189,6 +189,40 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         return Resultado.Correcto();
     }
 
+    /// <summary>
+    /// Edita nombre y tipo de una PC pendiente, activa o suspendida (IT-845; SPEC-SYN-001 §5, «Editar»): mismas reglas de texto que <see cref="Registrar"/>.
+    /// Un dato nulo no se toca. Una revocada no se edita. Sin cambios reales no cambia nada (ni la versión); con cambios, la versión sube una vez.
+    /// No toca la autorización (huella, protección, estado).
+    /// </summary>
+    public Resultado Editar(string? nombre, string? tipo, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (Estado == EstadoDePc.Revocada)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("editar", NombreDeEstado(Estado)));
+        }
+
+        var errores = new List<DetalleError>();
+        var limpioNombre = nombre is null ? Nombre : Texto("nombre", nombre, LongitudNombre, errores);
+        var limpioTipo = tipo is null ? Tipo : Texto("tipo", tipo, 20, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos(errores));
+        }
+
+        if (string.Equals(limpioNombre, Nombre, StringComparison.Ordinal) && string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
+        {
+            return Resultado.Correcto();
+        }
+
+        Nombre = limpioNombre;
+        Tipo = limpioTipo;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>Cambia solo el tipo (IT-845); ver <see cref="Editar"/>.</summary>
+    public Resultado CambiarTipo(string? tipo, DateTimeOffset ahora, OrigenDelCambio origen) => Editar(null, tipo ?? string.Empty, ahora, origen);
+
     /// <summary>La versión que el cliente leyó debe ser la actual.</summary>
     public bool EsVersion(int version) => Version == version;
 

@@ -67,10 +67,44 @@ public sealed class RegistrarDispositivo(
     }
 }
 
-/// <summary>Consultas de PCs de la sucursal de la sesión. Una PC de otra sucursal o empresa se trata como inexistente (404).</summary>
-public sealed class ConsultasDeDispositivos(IRepositorioDispositivos dispositivos)
+/// <summary>
+/// Una PC en listas, consulta y edición (SPEC-SYN-001 §5, enmienda de DEC-314): los campos de <see cref="DispositivoDto"/> más <c>proteccion</c>
+/// (<c>tpm</c>, <c>software</c>, <c>archivo</c> o nulo), <c>metodo</c> (<c>equipo</c> si tiene huella, <c>navegador</c> si no) y <c>codigoVenceEn</c> (el del código
+/// vigente o nulo). Nunca viajan la huella, el código ni su resumen.
+/// </summary>
+public sealed record DispositivoConAutorizacionDto(
+    Guid Id,
+    string Nombre,
+    string Tipo,
+    string Estado,
+    Guid SucursalId,
+    DescripcionDto Descripcion,
+    DateTimeOffset? ActivadaEn,
+    DateTimeOffset? UltimaActividadEn,
+    int Version,
+    string? Proteccion,
+    string Metodo,
+    DateTimeOffset? CodigoVenceEn)
 {
-    public async Task<Resultado<PaginaDeDatos<DispositivoDto>>> ListarAsync(
+    public const string MetodoEquipo = "equipo";
+    public const string MetodoNavegador = "navegador";
+
+    public static DispositivoConAutorizacionDto De(Dispositivo d, DateTimeOffset? codigoVenceEn)
+    {
+        ArgumentNullException.ThrowIfNull(d);
+        var basico = DispositivoDto.De(d);
+        return new DispositivoConAutorizacionDto(
+            basico.Id, basico.Nombre, basico.Tipo, basico.Estado, basico.SucursalId, basico.Descripcion, basico.ActivadaEn, basico.UltimaActividadEn, basico.Version,
+            d.Proteccion is { } proteccion ? ProteccionDeLlaves.Nombre(proteccion) : null,
+            d.UsaHuella ? MetodoEquipo : MetodoNavegador,
+            codigoVenceEn);
+    }
+}
+
+/// <summary>Consultas de PCs de la sucursal de la sesión. Una PC de otra sucursal o empresa se trata como inexistente (404).</summary>
+public sealed class ConsultasDeDispositivos(IRepositorioDispositivos dispositivos, IRepositorioCodigos codigos, IReloj reloj)
+{
+    public async Task<Resultado<PaginaDeDatos<DispositivoConAutorizacionDto>>> ListarAsync(
         SesionActual sesion, string? estado, string? tipo, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
@@ -83,33 +117,43 @@ public sealed class ConsultasDeDispositivos(IRepositorioDispositivos dispositivo
             }
             catch (ArgumentOutOfRangeException)
             {
-                return Resultado.Fallo<PaginaDeDatos<DispositivoDto>>(ErroresSincronizacion.DatosInvalidos([new DetalleError("estado", "No es un estado de PC.")]));
+                return Resultado.Fallo<PaginaDeDatos<DispositivoConAutorizacionDto>>(
+                    ErroresSincronizacion.DatosInvalidos([new DetalleError("estado", "No es un estado de PC.")]));
             }
         }
 
         var lista = await dispositivos.ListarAsync(sesion.EmpresaId, sesion.SucursalId, filtro, string.IsNullOrEmpty(tipo) ? null : tipo, pagina, cancelacion);
-        return Resultado.Correcto(lista.Convertir(DispositivoDto.De));
+        var vencimientos = await codigos.VencimientosVigentesAsync([.. lista.Datos.Select(d => d.Id)], reloj.Ahora, cancelacion);
+        return Resultado.Correcto(lista.Convertir(d => DispositivoConAutorizacionDto.De(d, vencimientos.TryGetValue(d.Id, out var vence) ? vence : null)));
     }
 
-    public async Task<Resultado<DispositivoDto>> ObtenerAsync(SesionActual sesion, Guid id, CancellationToken cancelacion)
+    public async Task<Resultado<DispositivoConAutorizacionDto>> ObtenerAsync(SesionActual sesion, Guid id, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        return await dispositivos.BuscarAsync(sesion.EmpresaId, sesion.SucursalId, id, cancelacion) is { } pc
-            ? Resultado.Correcto(DispositivoDto.De(pc))
-            : Resultado.Fallo<DispositivoDto>(ErroresSincronizacion.NoExiste("PC"));
+        if (await dispositivos.BuscarAsync(sesion.EmpresaId, sesion.SucursalId, id, cancelacion) is not { } pc)
+        {
+            return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.NoExiste("PC"));
+        }
+
+        var vencimientos = await codigos.VencimientosVigentesAsync([pc.Id], reloj.Ahora, cancelacion);
+        return Resultado.Correcto(DispositivoConAutorizacionDto.De(pc, vencimientos.TryGetValue(pc.Id, out var vence) ? vence : null));
     }
 }
 
 /// <summary>
-/// Genera el código de activación de una PC pendiente: 8 dígitos, un solo uso, 15 minutos. Los códigos anteriores sin usar de la misma
-/// PC se anulan. El código en claro se devuelve una vez; en la base queda su resumen.
+/// Genera el código de activación de una PC <c>pendiente</c>, <c>activa</c> o <c>revocada</c> (ADR-018, decisión 2; DEC-314, decisión 2): 8 dígitos, un solo uso,
+/// 15 minutos. Los códigos anteriores sin usar de la misma PC se anulan. El código en claro se devuelve una vez; en la base queda su resumen. Una
+/// <c>suspendida</c> da 409 <c>transicion_invalida</c>. Una <c>revocada</c> comprueba que su nombre no lo haya tomado otra PC no revocada (422
+/// <c>nombre_repetido</c>) y pide lugar en la licencia como <see cref="ReactivarDispositivo"/> (DEC-315, P4); una activa ya cuenta y no la pide.
+/// Sobre la PC propia sí se permite: el código se usa en ella misma.
 /// </summary>
 public sealed class GenerarCodigo(
     IConexionOperacion operacion,
     IRepositorioDispositivos dispositivos,
     IRepositorioCodigos codigos,
     IReloj reloj,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores,
+    ILicencias licencias)
 {
     public Task<Resultado<CodigoGeneradoDto>> EjecutarAsync(SesionActual sesion, Guid id, CancellationToken cancelacion)
     {
@@ -123,8 +167,134 @@ public sealed class GenerarCodigo(
                     return Resultado.Fallo<CodigoGeneradoDto>(ErroresSincronizacion.NoExiste("PC"));
                 }
 
+                if (pc.Estado == EstadoDePc.Revocada)
+                {
+                    if (await dispositivos.ExisteNombreAsync(pc.SucursalId, pc.Nombre, ct))
+                    {
+                        return Resultado.Fallo<CodigoGeneradoDto>(ErroresSincronizacion.NombreRepetido());
+                    }
+
+                    var cabe = await licencias.PuedeAgregarAsync(
+                        CodigosDeTope.Pcs, new LugarDelAlta(sesion.OrganizacionId, sesion.EmpresaId, pc.SucursalId), repone: false, ct);
+                    if (!cabe.EsCorrecto)
+                    {
+                        return Resultado.Fallo<CodigoGeneradoDto>(cabe.Error!);
+                    }
+                }
+
                 return await GeneradorDeCodigos.GenerarAsync(
                     pc, codigos, reloj.Ahora, identificadores, new OrigenDelCambio(sesion.UsuarioId, sesion.DispositivoId), ct);
+            },
+            cancelacion);
+    }
+}
+
+/// <summary>
+/// <c>DELETE /syn/dispositivos/{id}/codigo</c> (IT-845): anula el código vigente de la PC; sin código vigente no hace nada y responde igual. Deja bitácora
+/// (<c>pc</c>/<c>anular_codigo</c>, sin el código ni su resumen) solo si anuló alguno. Una PC de otra sucursal o empresa responde 404.
+/// </summary>
+public sealed class AnularCodigoDeDispositivo(IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IRepositorioCodigos codigos, IReloj reloj)
+{
+    public Task<Resultado> EjecutarAsync(SesionActual sesion, Guid id, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var pc = await dispositivos.BuscarAsync(sesion.EmpresaId, sesion.SucursalId, id, ct);
+                if (pc is null)
+                {
+                    return Resultado.Fallo(ErroresSincronizacion.NoExiste("PC"));
+                }
+
+                var ahora = reloj.Ahora;
+                var anuladas = await codigos.AnularVigentesAsync(pc.Id, ahora, new OrigenDelCambio(sesion.UsuarioId, sesion.DispositivoId), ct);
+                if (anuladas > 0)
+                {
+                    await EscritorDeBitacora.EscribirAsync(
+                        operacion, "pc", pc.Id, "anular_codigo", null,
+                        EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["codigosAnulados"] = anuladas }),
+                        sesion.UsuarioId, sesion.DispositivoId, null, ct, sesion.EmpresaId, sesion.SucursalId, ahora);
+                }
+
+                return Resultado.Correcto();
+            },
+            cancelacion);
+    }
+}
+
+/// <summary>
+/// <c>PATCH /syn/dispositivos/{id}</c> (IT-845; SPEC-SYN-001 §5, «Editar»): cambia nombre y tipo de una PC pendiente, activa o suspendida. La <c>version</c>
+/// que el cliente leyó es obligatoria y debe ser la actual (409 de concurrencia). Nombre repetido entre las no revocadas: 422 <c>nombre_repetido</c>; tipo
+/// que no existe: 422 <c>tipo_no_valido</c>; revocada: 409 <c>transicion_invalida</c>. No toca la autorización. Publica <c>syn.pc.actualizada</c> en la misma
+/// transacción si algo cambió.
+/// </summary>
+public sealed class EditarDispositivo(
+    IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IRepositorioCodigos codigos, IReloj reloj, IEventos eventos)
+{
+    public Task<Resultado<DispositivoConAutorizacionDto>> EjecutarAsync(
+        SesionActual sesion, Guid id, string? nombre, string? tipo, int? versionEsperada, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                if (versionEsperada is null)
+                {
+                    return Resultado.Fallo<DispositivoConAutorizacionDto>(
+                        ErroresSincronizacion.DatosInvalidos([new DetalleError("version", "Es obligatoria.")]));
+                }
+
+                // Primero la fila de la PC con FOR UPDATE y después la comparación de versión y la búsqueda del nombre: dos ediciones a la vez se turnan en
+                // esa fila, así que la perdedora lee la versión nueva y recibe la versión obsoleta, sin interbloqueo con el bloqueo del nombre.
+                var pc = await dispositivos.BuscarPorIdParaModificarAsync(id, ct);
+                if (pc is null || pc.EmpresaId != sesion.EmpresaId || pc.SucursalId != sesion.SucursalId)
+                {
+                    return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.NoExiste("PC"));
+                }
+
+                if (!pc.EsVersion(versionEsperada.Value))
+                {
+                    return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.VersionObsoleta());
+                }
+
+                var antes = pc.Version;
+                var editada = pc.Editar(nombre, tipo, reloj.Ahora, new OrigenDelCambio(sesion.UsuarioId, sesion.DispositivoId));
+                if (!editada.EsCorrecto)
+                {
+                    return Resultado.Fallo<DispositivoConAutorizacionDto>(editada.Error!);
+                }
+
+                if (pc.Version != antes)
+                {
+                    if (!await dispositivos.ExisteTipoAsync(pc.Tipo, ct))
+                    {
+                        return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.TipoNoValido());
+                    }
+
+                    if (await dispositivos.BuscarNoRevocadaPorNombreParaModificarAsync(pc.SucursalId, pc.Nombre, ct) is { } otra && otra.Id != pc.Id)
+                    {
+                        return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.NombreRepetido());
+                    }
+
+                    try
+                    {
+                        await dispositivos.GuardarAsync(ct);
+                    }
+                    catch (ConflictoDeVersionException)
+                    {
+                        return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.VersionObsoleta());
+                    }
+                    catch (ConflictoDeUnicidadException)
+                    {
+                        return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.NombreRepetido());
+                    }
+
+                    await PcsEnElCentral.PublicarAsync(eventos, pc, reloj.Ahora, ct);
+                }
+
+                var vencimientos = await codigos.VencimientosVigentesAsync([pc.Id], reloj.Ahora, ct);
+                return Resultado.Correcto(DispositivoConAutorizacionDto.De(pc, vencimientos.TryGetValue(pc.Id, out var vence) ? vence : null));
             },
             cancelacion);
     }
@@ -134,11 +304,11 @@ internal static class GeneradorDeCodigos
 {
     private const int IntentosParaUnCodigoLibre = 10;
 
-    /// <summary>Genera el código de una PC pendiente, anula los anteriores sin usar y guarda el resumen del nuevo.</summary>
+    /// <summary>Genera el código de una PC pendiente, activa o revocada, anula los anteriores sin usar y guarda el resumen del nuevo.</summary>
     public static async Task<Resultado<CodigoGeneradoDto>> GenerarAsync(
         Dispositivo pc, IRepositorioCodigos codigos, DateTimeOffset ahora, IGeneradorIdentificador identificadores, OrigenDelCambio origen, CancellationToken ct)
     {
-        if (pc.Estado != EstadoDePc.Pendiente)
+        if (pc.Estado == EstadoDePc.Suspendida)
         {
             return Resultado.Fallo<CodigoGeneradoDto>(
                 ErroresSincronizacion.TransicionInvalida("generar un código de activación para", Dispositivo.NombreDeEstado(pc.Estado)));
