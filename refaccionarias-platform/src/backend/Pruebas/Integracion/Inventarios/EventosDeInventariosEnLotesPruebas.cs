@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using MySqlConnector;
+using Plataforma.Anfitrion.Sucursal.Errores;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -160,6 +163,34 @@ public sealed class PartirEventosDeInventariosEnLotesPruebas
 
         // El tope de filas es por lote: dos filas por lote no caben si el tope es una.
         _ = Assert.Throws<EventoExcedeElTopeException>(() => LotesDeInventarios.Partir(EventosDeInventarios.AjusteAutorizado, cuerpo, filas, 2, 700 * 1024, 1024 * 1024, 2));
+    }
+
+    private static async Task<(int Estado, JsonNode Cuerpo)> ResponderAsync(Exception excepcion)
+    {
+        var contexto = new DefaultHttpContext();
+        contexto.Response.Body = new MemoryStream();
+        await new ManejoErroresMiddleware(_ => throw excepcion, NullLogger<ManejoErroresMiddleware>.Instance).InvokeAsync(contexto);
+        contexto.Response.Body.Position = 0;
+        return (contexto.Response.StatusCode, JsonNode.Parse(await new StreamReader(contexto.Response.Body).ReadToEndAsync())!);
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task IT_876_BR_INV_001_el_evento_que_no_cabe_responde_422_de_regla_con_su_codigo_y_no_500()
+    {
+        var (estado, cuerpo) = await ResponderAsync(new EventoExcedeElTopeException("inv.evento.filas_excede_el_tope: el lote 2 no cabe."));
+        Assert.Equal(422, estado);
+        Assert.Equal("regla-negocio", (string)cuerpo["tipo"]!);
+        Assert.Equal("inv.evento.filas_excede_el_tope", (string)cuerpo["codigo"]!);
+        Assert.Contains("no cabe", (string)cuerpo["mensaje"]!, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task IT_876_BR_INV_001_cualquier_excepcion_de_dominio_responde_su_error_de_regla_y_una_comun_sigue_siendo_500()
+    {
+        var (estado, cuerpo) = await ResponderAsync(new ReglaDeDominioException(new ErrorRegla("prueba.regla_rota", "Regla rota de prueba.")));
+        Assert.Equal(422, estado);
+        Assert.Equal("prueba.regla_rota", (string)cuerpo["codigo"]!);
+        Assert.Equal(500, (await ResponderAsync(new InvalidOperationException("falla"))).Estado);
     }
 
     [Fact(Timeout = 60_000)]
@@ -320,13 +351,13 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
     private static SobreDeEvento Lote(SobreDeEvento original, EventoNuevo parte, int orden) =>
         original with { Id = orden == 0 ? original.Id : Guid.NewGuid(), Tipo = parte.Tipo, Datos = parte.Cuerpo };
 
-    private static async Task<(int Recibidas, EstadoDeLotes Estado)> EstadoAsync(EscenarioDeSesion e, string tipo, Guid id, int totales)
+    private static async Task<(int Recibidas, EstadoDeLotes Estado)> EstadoAsync(EscenarioDeSesion e, SobreDeEvento duena, Guid id, int totales)
     {
         (int, EstadoDeLotes) estado = default;
         _ = await e.EnOperacionAsync(s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
             async ct =>
             {
-                estado = await LotesDeInventarios.EstadoAsync(s.GetRequiredService<ComandosSql>(), tipo, id, totales, ct);
+                estado = await LotesDeInventarios.EstadoAsync(s.GetRequiredService<ComandosSql>(), duena.EmpresaId, duena.SucursalId, duena.Tipo, id, totales, ct);
                 return Resultado.Correcto();
             },
             CancellationToken.None));
@@ -388,7 +419,7 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
         var deLaSolicitud = await e.ContarAsync("inv_ajuste_linea");
         Assert.Equal(2, deLaSolicitud);
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, sobres[0])).Tipo);
-        var (alPrincipio, estadoInicial) = await EstadoAsync(e, original.Tipo, ajusteId, 6_000);
+        var (alPrincipio, estadoInicial) = await EstadoAsync(e, original, ajusteId, 6_000);
         var delPrincipal = JsonNode.Parse(partes[0].Cuerpo)!["lineas"]!.AsArray().Count;
         Assert.InRange(alPrincipio, delPrincipal, delPrincipal + 2);
         Assert.Equal(EstadoDeLotes.Pendiente, estadoInicial);
@@ -399,13 +430,13 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
         }
 
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, sobres[1])).Tipo);
-        var (casi, estadoCasi) = await EstadoAsync(e, original.Tipo, ajusteId, 6_000);
+        var (casi, estadoCasi) = await EstadoAsync(e, original, ajusteId, 6_000);
         Assert.True(casi < 6_000);
         Assert.Equal(EstadoDeLotes.Pendiente, estadoCasi);
 
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, sobres[^1])).Tipo);
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, sobres[^1])).Tipo);
-        var (todas, completo) = await EstadoAsync(e, original.Tipo, ajusteId, 6_000);
+        var (todas, completo) = await EstadoAsync(e, original, ajusteId, 6_000);
         Assert.Equal(6_000, todas);
         Assert.Equal(EstadoDeLotes.Completo, completo);
         Assert.Equal(idsDeLaSucursal, await LeerAsync(e, $"SELECT HEX(id) FROM inv_ajuste_linea WHERE ajuste_id = UNHEX('{Hex(ajusteId)}') ORDER BY id"));
@@ -443,6 +474,53 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
         await e.EjecutarAsync($"UPDATE inv_conteo_linea SET diferencia = 99 WHERE conteo_id = UNHEX('{Hex(conteoId)}');");
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, sobres[1])).Tipo);
         Assert.Equal(lineasDeLaSucursal, await e.ContarAsync("inv_conteo_linea", $"conteo_id = UNHEX('{Hex(conteoId)}') AND diferencia = 99"));
+    }
+
+    [Fact(Timeout = 900_000)]
+    public async Task IT_876_SYN_002_7_3_el_cierre_y_la_autorizacion_de_un_conteo_de_2400_lineas_por_la_API_terminan_en_lotes_y_llegan_completos_al_central()
+    {
+        const int Lineas = 2_400;
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
+        var admin = await e.AdminAsync();
+        var autoriza = await e.UsuarioConLimiteAsync("autoriza", [PermisosDeInventarios.AjusteAutorizar], null);
+        var almacen = await e.AlmacenAsync(admin, "GRANDE");
+        var unidad = await e.UnidadAsync(admin);
+        var conceptos = new List<string>(Lineas);
+        for (var i = 1; i <= Lineas; i++)
+        {
+            conceptos.Add(await e.ProductoAsync(admin, unidad, $"CNT-{i:D5}"));
+        }
+
+        var entradas = conceptos.Select(c => new EntradaDeInventario(EscenarioInventarios.Linea(), "entrada_compra", Guid.Parse(c), Guid.Parse(almacen), 1m, 10m)).ToList();
+        Assert.True((await e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().RegistrarEntradasAsync(entradas, CancellationToken.None))).EsCorrecto);
+
+        // Todo por la API: se abre, se captura lo mismo que dice el sistema (sin diferencias), se cierra y se autoriza con quien tiene el permiso.
+        var conteo = await OkAsync(e.PublicarAsync("/api/v1/inv/conteos", admin, new { almacenId = almacen, tipo = "completo" }));
+        var conteoId = conteo.Propiedad("id")!;
+        var capturado = await OkAsync(e.PublicarAsync($"/api/v1/inv/conteos/{conteoId}/capturar", admin, new { lineas = conceptos.Select(c => new { conceptoId = c, cantidad = 1 }).ToArray(), version = 1 }));
+        var cerrado = await OkAsync(e.PublicarAsync($"/api/v1/inv/conteos/{conteoId}/cerrar", admin, new { version = capturado.Cuerpo.GetProperty("version").GetInt32() }));
+        _ = await OkAsync(e.PublicarAsync($"/api/v1/inv/conteos/{conteoId}/autorizar", autoriza, new { version = cerrado.Cuerpo.GetProperty("version").GetInt32() }));
+
+        var bandeja = await BandejaAsync(e);
+        foreach (var (principal, lote) in new[] { (EventosDeInventarios.ConteoCerrado, EventosDeInventarios.ConteoCerradoLote), (EventosDeInventarios.ConteoAutorizado, EventosDeInventarios.ConteoAutorizadoLote) })
+        {
+            var partes = bandeja.Where(x => x.Tipo == principal || x.Tipo == lote).ToList();
+            Assert.Equal(principal, partes[0].Tipo);
+            Assert.True(partes.Count >= 2, $"{principal} salió en un solo evento");
+            Assert.All(partes, p => Assert.True(Encoding.UTF8.GetByteCount(p.Datos) <= TablasDeInventariosConFilas.MaximoDeBytes));
+            Assert.Equal(Lineas, partes.Sum(p => JsonNode.Parse(p.Datos)!["filas"]!["inv_conteo_linea"]!.AsArray().Count));
+            Assert.All(partes, p => Assert.Equal(Lineas, (int)JsonNode.Parse(p.Datos)!["lineasTotales"]!));
+        }
+
+        // El central recibe todos los eventos del conteo y de sus almacenes: las 2,400 líneas llegan y el estado derivado dice completo.
+        var delConteo = bandeja.Where(x => x.Tipo.StartsWith("inv.almacen.", StringComparison.Ordinal) || x.Tipo.StartsWith("inv.conteo.", StringComparison.Ordinal)).ToList();
+        await VaciarAsync(e);
+        await AplicarTodoAsync(e, delConteo);
+        var id = Guid.Parse(conteoId);
+        Assert.Equal(Lineas, await e.ContarAsync("inv_conteo_linea", $"conteo_id = UNHEX('{Hex(id)}')"));
+        var (recibidas, estado) = await EstadoAsync(e, delConteo.First(x => x.Tipo == EventosDeInventarios.ConteoCerrado), id, Lineas);
+        Assert.Equal(Lineas, recibidas);
+        Assert.Equal(EstadoDeLotes.Completo, estado);
     }
 
     private static async Task<long> ContarBandejaAsync(EscenarioDeSesion e, string tipo) => await e.ContarAsync("syn_bandeja_salida", $"tipo = '{tipo}'");

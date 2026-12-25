@@ -1,16 +1,18 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Contratos;
 
 namespace Plataforma.Inventarios.Aplicacion.Sincronizacion;
 
 /// <summary>El evento (o un lote suyo) no cabe en el tope aunque se parta en lotes: una sola línea con su fila pasa del máximo. Nunca se trunca (IT-876, DEC-318).</summary>
-public sealed class EventoExcedeElTopeException(string mensaje) : InvalidOperationException(mensaje)
+public sealed class EventoExcedeElTopeException(string mensaje) : ReglaDeDominioException(new ErrorRegla(TablasDeInventariosConFilas.CodigoDelTope, mensaje))
 {
-    public string Codigo { get; } = TablasDeInventariosConFilas.CodigoDelTope;
+    public string Codigo => Error.Codigo;
 }
 
 /// <summary>Qué tan completo está un documento que viajó en lotes en el central (IT-876, estado derivado).</summary>
@@ -158,11 +160,13 @@ public static class LotesDeInventarios
     /// El estado derivado de un documento que viajó en lotes: cuántas de sus <paramref name="lineasTotales"/> líneas (el <c>lineasTotales</c> del evento) ya están en el central. Un documento
     /// <see cref="EstadoDeLotes.Pendiente"/> no se restaura (IT-876).
     /// </summary>
-    public static async Task<(int Recibidas, EstadoDeLotes Estado)> EstadoAsync(ComandosSql sql, string tipoDeDocumento, Guid id, int lineasTotales, CancellationToken ct)
+    public static async Task<(int Recibidas, EstadoDeLotes Estado)> EstadoAsync(
+        ComandosSql sql, Guid empresaId, Guid sucursalId, string tipoDeDocumento, Guid id, int lineasTotales, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sql);
         var (_, detalle, _, columnaPadre) = TablasDe(tipoDeDocumento);
-        var recibidas = (await sql.ListarAsync($"SELECT COUNT(*) FROM {detalle.Nombre} WHERE {columnaPadre} = @id", l => Convert.ToInt32(l.GetValue(0), CultureInfo.InvariantCulture), ct, ("@id", id)))[0];
+        var recibidas = (await sql.ListarAsync($"SELECT COUNT(*) FROM {detalle.Nombre} WHERE {columnaPadre} = @id AND empresa_id = @e AND sucursal_id = @s", l => Convert.ToInt32(l.GetValue(0), CultureInfo.InvariantCulture), ct,
+            ("@id", id), ("@e", empresaId), ("@s", sucursalId)))[0];
         return (recibidas, recibidas >= lineasTotales ? EstadoDeLotes.Completo : EstadoDeLotes.Pendiente);
     }
 }
