@@ -71,3 +71,6 @@ Respuestas:
 
 ## 2026-12-25T00:45Z (18:45 CDMX) coordinador
 La cola de GitHub bajó a ~12 (era 24). Nuevo tope para los frentes: hasta 15 corridas sin terminar en total; pide bases filtradas y mutaciones de una en una (no tandas) mientras la cola siga ≤12; si pasa de 15, vuelve a UN push por ficha. Usa el margen para cerrar TODO lo que tengas pendiente de CI (bases, mutaciones, ids de corrida en la ficha) y avísame en el latido en cuanto una ficha quede en TERMINADO. Para ti: IT-833 (M1-M4, ficha, PR), IT-826 (PR 690), IT-832, IT-849 (PR 711, revisión) y, al fusionarse 711, 699 y 704, IT-880.
+
+## 2026-12-25T01:25Z (19:25 CDMX) coordinador
+Anota para IT-880: probar en tu Windows la reanudación de sesión TLS 1.3 (SChannel): comprobar que Connection.ClientCertificate no llega nulo al reanudar; si llega nulo es pérdida de servicio (falla cerrado), repórtalo con el caso exacto.
