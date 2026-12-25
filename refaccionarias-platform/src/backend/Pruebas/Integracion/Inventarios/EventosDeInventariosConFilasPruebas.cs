@@ -407,7 +407,8 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
     {
         var s = await OperarAsync();
         using var e = s.E;
-        var ajuste = (await BandejaAsync(e)).First(x => x.Tipo == "inv.ajuste.solicitado");
+        // IT-876: el ajuste y el conteo grandes ya salen en lotes; la omisión de DEC-318 sigue para los demás eventos con líneas (traspasos).
+        var ajuste = (await BandejaAsync(e)).First(x => x.Tipo == "inv.traspaso.solicitado");
 
         var normal = Assert.Single(await PublicarConTopesAsync(e, ajuste, null, null));
         var cuantas = JsonNode.Parse(normal)!["filas"]!.AsObject().Sum(p => p.Value!.AsArray().Count);
@@ -419,7 +420,7 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
         Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'inv_evento' AND accion = 'filas_omitidas'"));
         var sin = JsonNode.Parse(Assert.Single(await PublicarConTopesAsync(e, ajuste, null, cuantas - 1)))!;
         Assert.Null(sin["filas"]);
-        Assert.Equal(JsonNode.Parse(normal)!["ajusteId"]!.ToString(), sin["ajusteId"]!.ToString());
+        Assert.Equal(JsonNode.Parse(normal)!["traspasoId"]!.ToString(), sin["traspasoId"]!.ToString());
         Assert.Equal(1L, await e.ContarAsync("core_bitacora", "entidad = 'inv_evento' AND accion = 'filas_omitidas'"));
     }
 
@@ -428,7 +429,8 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
     {
         var s = await OperarAsync();
         using var e = s.E;
-        var ajuste = (await BandejaAsync(e)).First(x => x.Tipo == "inv.ajuste.solicitado");
+        // IT-876: el ajuste y el conteo grandes ya salen en lotes; la omisión de DEC-318 sigue para los demás eventos con líneas (traspasos).
+        var ajuste = (await BandejaAsync(e)).First(x => x.Tipo == "inv.traspaso.solicitado");
         var normal = Assert.Single(await PublicarConTopesAsync(e, ajuste, null, null));
         var entero = System.Text.Encoding.UTF8.GetByteCount(normal);
         var soloFilas = System.Text.Encoding.UTF8.GetByteCount(JsonNode.Parse(normal)!["filas"]!.ToJsonString());
