@@ -11,7 +11,10 @@ Selección por archivos cambiados (pull request):
     de integración, .github, el instalador, migraciones de core y este guion corren TODOS los grupos.
   - Modulos/<X>/** corre el grupo de X y el de cada módulo que depende de X (ProjectReference, transitivo).
   - database/migrations/<x>/** corre el grupo del módulo de x y «migraciones y datos».
-  - Pruebas/Integracion/<Carpeta>/** corre el grupo de esa carpeta.
+  - Pruebas/Integracion/<Carpeta>/** corre el grupo de esa carpeta y (IT-885) el de cada carpeta de pruebas que usa
+    un tipo de primer nivel declarado en el archivo (escenarios, marcos y clases base compartidas: EscenarioVentas lo
+    usan Caja, Fiscal, Reportes...). Se lee el archivo del repositorio; si no existe (borrado o renombrado), solo su
+    carpeta: un uso que quedara en otra carpeta no compila. Un archivo que no es .cs corre TODOS.
   - Consumidores (IT-422, P2): además de los dependientes por ProjectReference, un módulo que comparte tabla o contrato
     con otro corre también el grupo del consumidor documentado (CONSUMIDORES_POR_TABLA). Hoy: Sincronizacion (bandeja
     común «syn_bandeja_salida», arquitectura-modular.md §4, fila SYN → Todos; lección del PR 259: la purga de IT-411
@@ -122,6 +125,8 @@ CONSUMIDORES_POR_TABLA = {"Sincronizacion": {"transversales"}, "Inventarios": {"
 USAR_CONSUMIDORES = True
 
 HERRAMIENTAS_DEMO = S + "herramientas-demo/"
+INTEGRACION = S + "Pruebas/Integracion/"
+RAIZ = "."
 
 # Rutas que corren todo aunque estén fuera del servidor.
 SALVAGUARDA = (".github/", "refaccionarias-platform/instalador/", "docs/herramientas/grupos-ci.py")
@@ -177,6 +182,52 @@ def grupos_de_modulo(modulo, deps):
     return g
 
 
+_TIPO = re.compile(r"^(?:(?:public|internal|sealed|abstract|static|partial|file|readonly|ref)\s+)*"
+                   r"(?:class|record(?:\s+struct|\s+class)?|struct|interface|enum)\s+(\w+)", re.M)
+_USOS = {}
+
+
+def _sin_comentarios(texto):
+    texto = re.sub(r"/\*.*?\*/", "", texto, flags=re.S)
+    return "\n".join(x for x in texto.splitlines() if not x.lstrip().startswith("//"))
+
+
+def _textos_de_pruebas():
+    """Carpeta de Pruebas/Integracion -> (texto sin comentarios de sus .cs, tipos de primer nivel que declara)."""
+    if not _USOS:
+        base = os.path.join(RAIZ, INTEGRACION)
+        for carpeta in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+            partes = []
+            for d, subdirs, archivos in os.walk(os.path.join(base, carpeta)):
+                subdirs[:] = [x for x in subdirs if x not in ("bin", "obj")]
+                for a in sorted(archivos):
+                    if a.endswith(".cs"):
+                        with open(os.path.join(d, a), encoding="utf-8-sig") as f:
+                            partes.append(_sin_comentarios(f.read()))
+            texto = "\n".join(partes)
+            _USOS[carpeta] = (texto, set(_TIPO.findall(texto)))
+    return _USOS
+
+
+def carpetas_que_usan(ruta):
+    """Otras carpetas de Pruebas/Integracion que usan un tipo de primer nivel declarado en el archivo (IT-885)."""
+    propia = ruta[len(INTEGRACION):].split("/")[0]
+    archivo = os.path.join(RAIZ, ruta)
+    if not os.path.isfile(archivo):
+        return set()
+    with open(archivo, encoding="utf-8-sig") as f:
+        tipos = set(_TIPO.findall(_sin_comentarios(f.read())))
+    if not tipos:
+        return set()
+    usan = set()
+    for c, (texto, propios) in _textos_de_pruebas().items():
+        # Un nombre que la otra carpeta también declara (AislamientoPruebas en Core y en Fiscal) es el suyo, no un uso.
+        ajenos = sorted(tipos - propios)
+        if c != propia and ajenos and re.search(r"\b(?:" + "|".join(ajenos) + r")\b", texto):
+            usan.add(c)
+    return usan
+
+
 def clasificar(ruta, deps):
     """Conjunto de grupos (o {TODOS}) que pide un archivo cambiado, y el motivo."""
     if ruta.startswith(SALVAGUARDA):
@@ -192,10 +243,17 @@ def clasificar(ruta, deps):
         if resto[0] == "Pruebas" and len(resto) > 2 and resto[1] in ("Unitarias", "Arquitectura"):
             return set(), "corren siempre"
         if resto[0] == "Pruebas" and len(resto) > 3 and resto[1] == "Integracion" and resto[2] in GRUPO_DE_CARPETA_DE_PRUEBAS:
-            g = set(GRUPO_DE_CARPETA_DE_PRUEBAS[resto[2]])
-            if USAR_CONSUMIDORES:
-                g |= CONSUMIDORES_POR_TABLA.get(resto[2], set())
-            return g, f"pruebas {resto[2]}"
+            if not ruta.endswith(".cs"):
+                return {TODOS}, "recurso de pruebas"  # un guion o un .json puede leerlo cualquier carpeta
+            carpetas = {resto[2]} | carpetas_que_usan(ruta)
+            if any(c not in GRUPO_DE_CARPETA_DE_PRUEBAS for c in carpetas):
+                return {TODOS}, f"pruebas {resto[2]} usadas en Base u otra carpeta sin grupo"
+            g = set()
+            for c in carpetas:
+                g |= set(GRUPO_DE_CARPETA_DE_PRUEBAS[c])
+                if USAR_CONSUMIDORES:
+                    g |= CONSUMIDORES_POR_TABLA.get(c, set())
+            return g, f"pruebas {resto[2]}" + (" y quien las usa" if len(carpetas) > 1 else "")
         return {TODOS}, "común del servidor"
     if ruta.startswith(MIG):
         codigo = ruta[len(MIG):].split("/")[0]
@@ -258,8 +316,9 @@ def main():
     p.add_argument("--imprimir-demo", action="store_true", help="imprime true/false (¿corre el trabajo de herramientas de demostración?) en vez de la matriz")
     p.add_argument("--salida-github", action="store_true")
     a = p.parse_args()
-    global USAR_CONSUMIDORES
+    global USAR_CONSUMIDORES, RAIZ
     USAR_CONSUMIDORES = not a.sin_consumidores
+    RAIZ = a.raiz
     if a.contadores:
         print(CONTADORES)
         return
