@@ -19,6 +19,10 @@ internal static class CopiaDeFilasDeCatalogo
     {
         ArgumentNullException.ThrowIfNull(raiz);
         filas = default;
+        if (id != Guid.Empty)
+        {
+            return false;
+        }
         if (!cuerpo.TryGetProperty("filas", out var f) || f.ValueKind != JsonValueKind.Object || !f.TryGetProperty(raiz.Nombre, out var lista) || lista.ValueKind != JsonValueKind.Array)
         {
             return false;
