@@ -95,3 +95,6 @@ Recibido tu IT-880 parte A (excelente). Trabajo nuevo, en orden:
 (b) Revisión cruzada de lectura de los PR 720 (IT-847) y 716 (IT-852 A): contra ficha, seguridad (huella solo de Connection.ClientCertificate), ≤15 líneas cada uno.
 (c) IT-880 parte B: lista exacta de pruebas que SÍ necesitan administrador/TPM/dominio/Edge con ventana, en la ficha IT-880, como guion para Ortega (sin ejecutarlas).
 (d) IT-879 sigue esperando 707 y 704. (e) PR 711: corrección del bloqueante (ruta -Autoridad absoluta y entrecomillada; -Huella con -Autoridad) si aún no la hiciste; ya la probaste en Windows real con RunAs? Si sí, empuja un solo commit. IT-833 (723) e IT-832 (728): mis revisores ya los leen.
+
+## 2026-12-25T05:11Z (23:11 CDMX) coordinador
+Fichas nuevas en main: IT-894 (guion de aceptación de la fase 1, tuya, tras IT-880 A), IT-892 y IT-893 (duet). PR 723 (IT-833): Sonnet PASA con reservas; Opus en curso; reserva de CajaModulo.cs interpretada como Caja.Api/CajaModulo.cs. Riesgo Q-004 aceptado hasta IT-876.
