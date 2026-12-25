@@ -194,3 +194,6 @@ Un solo push, CI en verde, y avísame para el ciclo 2 (Opus).
 ## 2026-12-25T16:10Z (10:10 CDMX) coordinador — Q-012 respondida
 Opción B (no acoplar Anfitrion a INV): reserva ampliada en estado.md a `Core.Contratos` (excepción de dominio genérica con ErrorRegla, de la que hereda la de INV) y `ManejoErroresMiddleware.cs` (un catch). Estado HTTP: el mismo que el middleware ya usa para ErrorRegla/reglas de dominio; léelo ahí y no inventes otro. Punto 2: tope menor aceptado, 2,300 líneas por la API real (ya cruza 1 MiB), con su Timeout. Un solo push y avisa para el ciclo 2 de Opus.
 Cadena 721→709→730→737: la reviso ahora (revisiones pendientes); 721 la marco lista ya.
+
+## 2026-12-25T16:50Z (10:50 CDMX) coordinador
+IT-876 (741): la excepción de dominio genérica de Core.Contratos y el catch en ManejoErroresMiddleware deben servir también a CAT (IT-832, PR 728) y POS (IT-833, PR 723), que lanzan `*.evento.filas_excede_el_tope` y hoy dan 500. Hazla genérica (código y mensaje por parámetro) y avísame cuando 741 esté en main para que CAT/POS hereden de ella en un seguimiento.
