@@ -227,7 +227,7 @@ public sealed class RestauracionDeLotesDeInventariosPruebas(MySqlDesechable mysq
         var concepto = Guid.Parse((string)modelo["conceptoId"]!);
         var linea = Guid.Parse((string)modelo["lineaId"]!);
         var pares = Enumerable.Range(0, total - lineas.Count).Select(_ => (Linea: Guid.NewGuid(), Concepto: Guid.NewGuid())).ToList();
-        var columnas = await LeerAsync(e, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cat_concepto' ORDER BY ORDINAL_POSITION");
+        var columnas = await LeerAsync(e, "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cat_concepto' AND EXTRA NOT LIKE '%GENERATED%' ORDER BY ORDINAL_POSITION");
         var lista = string.Join(", ", columnas);
         var valores = string.Join(", ", columnas.Select(c => c switch
         {
