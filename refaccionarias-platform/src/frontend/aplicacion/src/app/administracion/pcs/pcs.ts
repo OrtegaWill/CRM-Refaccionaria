@@ -201,7 +201,9 @@ export class Pcs {
     viewChild<TemplateRef<{ $implicit: Dispositivo }>>('celdaProteccion');
   protected readonly metodoDe = (p: Dispositivo) => ETIQUETA_METODO[p.metodo] ?? '—';
   protected readonly proteccionDe = (p: Dispositivo) => etiquetaDeProteccion(p.proteccion);
-  protected readonly codigoVigente = (p: Dispositivo) => tieneCodigoVigente(p);
+  /** «Anular código» con código vigente, salvo en una suspendida (enmienda §7: solo reactivar, revocar o editar). */
+  protected readonly codigoVigente = (p: Dispositivo) =>
+    p.estado !== 'suspendida' && tieneCodigoVigente(p);
   protected readonly columnas = computed<ColumnaTabla<Dispositivo>[]>(() => [
     {
       clave: 'nombre',
@@ -401,7 +403,12 @@ export class Pcs {
     const secreto = { valor: r.valor.codigo as string | null };
     const ref = this.superposicion.abrirDialogo<void, DatosDeCodigo>(CodigoPc, {
       titulo: `Código de ${pc.nombre}`,
-      datos: { nombre: pc.nombre, venceEn: r.valor.venceEn, secreto },
+      datos: {
+        nombre: pc.nombre,
+        venceEn: r.valor.venceEn,
+        secreto,
+        enGuion: pc.metodo === 'equipo',
+      },
     });
     // Al autorizar de nuevo, la lista se vuelve a leer al cerrar: muestra la hora del código vigente.
     if (deNuevo) {

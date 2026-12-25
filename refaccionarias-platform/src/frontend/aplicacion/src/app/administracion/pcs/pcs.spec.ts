@@ -582,8 +582,8 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
     ]);
   });
 
-  it('criterio 2 y M1: una suspendida no se autoriza de nuevo y lo explica', async () => {
-    const { el } = await lista();
+  it('criterio 2 y M1: una suspendida no se autoriza de nuevo, no anula código y lo explica', async () => {
+    const { el } = await lista([PROPIA, { ...SUSP, codigoVenceEn: futuro }]);
     expect(acciones(el, 'Almacén 1')).toEqual(['Reactivar', 'Revocar', 'Editar', 'Historial de']);
     expect(el.querySelector('[data-ayuda-suspendida]')?.textContent?.trim()).toBe(AYUDA_SUSPENDIDA);
   });
@@ -643,6 +643,10 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
       q.flush({ codigo: '73925184', venceEn: futuro }, { status: 201, statusText: 'Created' });
       await asentar(m.f);
       expect(dialogo()?.querySelector('[data-codigo]')?.textContent).toBe('73925184');
+      // Una PC del método nuevo usa el código en el guion; la del método anterior, en la página.
+      expect(dialogo()?.textContent).toContain(
+        pc === 'Mostrador 2' ? 'en el guion «Autorizar equipo»' : '«Activar esta computadora»',
+      );
       boton(dialogo() as HTMLElement, 'Listo')?.click();
       await asentar(m.f);
       expect(dialogo()).toBeNull();
