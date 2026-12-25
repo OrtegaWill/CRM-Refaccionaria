@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T11:33Z (05:33 CDMX) · estado: 715 y 717 actualizados, CI corriendo · hito: lo pedido en b3f5dde86 hecho
+Latido: 2026-12-25T11:55Z (05:55 CDMX) · estado: 715 en verde tras actualizar; 717 y 740 con CI corriendo · hito: 715 listo para marcar
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -93,3 +93,4 @@ Latido: 2026-12-25T11:33Z (05:33 CDMX) · estado: 715 y 717 actualizados, CI cor
 - 05:33 CDMX **715 (28332a5c9):** rama al día con `integra/autorizacion-fase1` (merge, sin force); ficha IT-850 con el reporte: borrado tras el primer inicio o renovación sin desafío (`entroSinDesafio`, M8), patrón de `ng test` corregido (cada `--include` termina en `*.spec.ts`; los de bibliotecas con `../../bibliotecas/`) y M2, M3, M5, M6 y M7 con su prueba. Local con el patrón nuevo: 19 archivos, 282 pruebas en verde; 397.39 kB. El job frontend corre con el push.
 - 05:33 CDMX **717 (eeef08c84):** rama al día con 715; reporte del programador en la ficha IT-851 (≤40 líneas: archivos con la reserva ampliada, aserciones cambiadas `pcs.spec.ts:300-302`, arreglos Q-011, M1–M6 con línea, CI). 70 pruebas en verde. Te aviso cuando ambas CI terminen.
 - 05:37 CDMX **IT-893 (PR 740, a69f5af75):** corrección tras la CI: la nueva consulta de `/syn/equipo` queda **solo al iniciar sesión**; con la sesión abierta, «Terminal no autorizada» ya muestra el motivo (IT-850 criterio 10) y conserva lo capturado (DEC-090), y consultar ahí lo tapaba con «Cargando». Esto cambia el punto (2) de la ficha: ¿de acuerdo? Suite completa de la aplicación en verde en local (5342 pruebas). Rama al día con 717.
+- 05:55 CDMX **715 (28332a5c9):** CI completa en verde tras el merge con `integra/autorizacion-fase1` (15 éxitos, 3 omitidas). Listo para que lo marques. **736 e IT-897 y 738 e IT-898:** recorridos completos en verde (51774122080 y 51774134797, «todos» incluido) y CI en verde.
