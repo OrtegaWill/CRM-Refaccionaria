@@ -5,7 +5,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Sincronizacion (syn): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas de dispositivos y activación de SYN: ninguna crea un documento de negocio. Las del enlace (IT-406), también las de versiones (IT-503), solo las mapea el central y no cuentan aquí.</summary>
 public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
     "syn",
-    Rutas: 13,
+    Rutas: 15,
     Permisos: 8,
     Migraciones: [
         "0001_dispositivos_activacion_y_desafios:d0b1a5ce9e60",
@@ -45,5 +45,6 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "POST /api/v1/syn/dispositivos/{id:guid}/reactivar",
         "POST /api/v1/syn/dispositivos/{id:guid}/revocar",
         "POST /api/v1/syn/activacion",
+        "POST /api/v1/syn/activacion/equipo",
         "POST /api/v1/syn/desafios",
     ]);

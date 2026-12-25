@@ -22,8 +22,8 @@ internal sealed class VerificadorDeEquipoPorCertificado(IRepositorioDispositivos
         return pc.Estado switch
         {
             EstadoDePc.Activa => ResultadoDeEquipo.Activo(new DispositivoVerificado(pc.Id, pc.SucursalId, EstadoDeDispositivo.Activo)),
-            EstadoDePc.Suspendida => ResultadoDeEquipo.Rechazado(MotivosDeDispositivo.Suspendida),
-            EstadoDePc.Revocada => ResultadoDeEquipo.Rechazado(MotivosDeDispositivo.Revocada),
+            EstadoDePc.Suspendida => ResultadoDeEquipo.Rechazado(MotivosDeDispositivo.Suspendida, new PcConocida(pc.Id, pc.SucursalId)),
+            EstadoDePc.Revocada => ResultadoDeEquipo.Rechazado(MotivosDeDispositivo.Revocada, new PcConocida(pc.Id, pc.SucursalId)),
             _ => ResultadoDeEquipo.Rechazado(MotivosDeDispositivo.NoReconocida),
         };
     }
