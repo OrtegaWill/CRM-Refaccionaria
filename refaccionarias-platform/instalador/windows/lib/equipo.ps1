@@ -84,9 +84,8 @@ function Elevar-Preparar([string]$Guion, [string[]]$Argumentos) {
 
 # Instala la confianza llamando a confiar-pc.ps1 del mismo paquete, sin copiarlo.
 function Instalar-Confianza([string]$Carpeta, [string]$Autoridad, [string]$Huella) {
-    $args2 = @('-Archivo', $Autoridad)
-    if ($Huella) { $args2 += @('-Huella', $Huella) } else { $args2 += '-Si' }
-    & (Join-Path $Carpeta 'confiar-pc.ps1') @args2
+    if (-not $Huella) { throw 'Con -Autoridad hay que dar también -Huella: sin ella no se puede verificar la autoridad.' }
+    & (Join-Path $Carpeta 'confiar-pc.ps1') -Archivo $Autoridad -Huella $Huella
 }
 
 # ¿Esta PC confía ya en el servidor? Un GET sin errores de TLS.
@@ -198,10 +197,20 @@ function Invoke-AutorizarEquipo([string]$Guion, [string]$Direccion, [string]$Cod
         return $script:SalidaCuenta
     }
 
-    # 2. Preparar, con un solo permiso de administrador.
+    # 2. Preparar, con un solo permiso de administrador. El guion elevado arranca en System32: la autoridad viaja con ruta absoluta y entre comillas.
+    if ($Autoridad) {
+        if (-not $Huella) {
+            Write-Host 'Con -Autoridad hay que dar también -Huella (la muestra el instalador del servidor).' -ForegroundColor Red
+            return $script:SalidaParametros
+        }
+        if (-not (Test-Path -LiteralPath $Autoridad -PathType Leaf)) {
+            Write-Host "No existe el archivo de la autoridad: $Autoridad" -ForegroundColor Red
+            return $script:SalidaParametros
+        }
+    }
     $argumentos = @('-Direccion', $Direccion)
     if ($RaizPolitica -ne $script:RaizPoliticaPorOmision) { $argumentos += @('-RaizPolitica', $RaizPolitica) }
-    if ($Autoridad) { $argumentos += @('-Autoridad', $Autoridad) }
+    if ($Autoridad) { $argumentos += @('-Autoridad', "`"$Autoridad`"") }
     if ($Huella) { $argumentos += @('-Huella', $Huella) }
     $codigoPreparar = Elevar-Preparar $Guion $argumentos
     if ($null -eq $codigoPreparar) {
