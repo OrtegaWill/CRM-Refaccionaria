@@ -161,6 +161,17 @@
   white-space: nowrap;
 }
 
+/*
+ * D11 (IT-871): un encabezado nunca se corta con «…». El mínimo de su columna ya cabe su texto; uno largo de varias
+ * palabras va en dos líneas dentro del alto de la fila del encabezado, que no cambia (el encabezado fijo sigue igual).
+ */
+.encabezado .celda {
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.15;
+  overflow-wrap: normal;
+}
+
 .celda[data-tipo='codigo'] {
   font: var(--text-code);
 }
