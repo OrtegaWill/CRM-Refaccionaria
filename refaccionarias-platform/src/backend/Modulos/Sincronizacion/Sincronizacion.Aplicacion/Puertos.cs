@@ -46,6 +46,12 @@ public interface IRepositorioDispositivos
     /// <summary>Como <see cref="BuscarPorIdAsync"/>, pero la entidad queda seguida y su fila bloqueada hasta el final de la operación.</summary>
     Task<Dispositivo?> BuscarPorIdParaModificarAsync(Guid id, CancellationToken cancelacion);
 
+    /// <summary>
+    /// Sin seguimiento, la PC con esa huella (ADR-018): primero la no revocada (<c>huella_vigente</c>, a lo más una); si no hay, una revocada
+    /// con esa huella; nula si ninguna. Sin acotar por sucursal: la base es de una sola, y una PC de otra sucursal no está en ella (CA-314-10).
+    /// </summary>
+    Task<Dispositivo?> BuscarPorHuellaAsync(HuellaDeEquipo huella, CancellationToken cancelacion);
+
     Task GuardarAsync(CancellationToken cancelacion);
 
     Task<PaginaDeDatos<Dispositivo>> ListarAsync(
