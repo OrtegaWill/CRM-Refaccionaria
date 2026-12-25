@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 # Marca listo un pull request y comprueba que la corrida incluya Windows (DEC-109, L38): listo-pr.sh <número>
 # Úsalo DESPUÉS de subir el último commit. Si el evento «listo» se pierde por llegar junto con el push, lo repite.
+# Semáforo local (IT-889): exige el sello que deja semaforo-local.sh al PASAR sobre este commit (SEMAFORO_OMITIR=1 lo salta; sin Docker solo avisa).
+. "$(dirname "$0")/entorno.sh"
 R=repos/OrtegaWill/CRM-Refaccionaria; p=$1; ID=$(gh api "$R/pulls/$p" --jq .node_id); H=$(gh api "$R/pulls/$p" --jq .head.sha)
+if [ "${SEMAFORO_OMITIR:-}" != 1 ] && [ ! -e "$tmp/semaforo-pasa/$H" ]; then
+  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    echo "NO LISTO: falta el PASA del semáforo local para ${H:0:7}; corre docs/herramientas/semaforo-local.sh con todo commiteado (SEMAFORO_OMITIR=1 lo omite)"; exit 1
+  fi
+  echo "AVISO: sin Docker; no se exige el semáforo local en esta máquina"
+fi
 m(){ gh api graphql -f query="mutation(\$i:ID!){$1(input:{pullRequestId:\$i}){pullRequest{isDraft}}}" -f i="$ID" >/dev/null; }
 for intento in 1 2 3; do
   [ "$(gh api "$R/pulls/$p" --jq .draft)" = false ] && { m convertPullRequestToDraft; sleep 8; }
