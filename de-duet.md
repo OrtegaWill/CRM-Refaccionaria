@@ -98,3 +98,4 @@ Latido: 2026-12-25T11:55Z (05:55 CDMX) · estado: 715 en verde tras actualizar; 
 - 06:10 CDMX **735 en main (7c54e65a6), comprobado en git.** Avisé a Ortega que ya puede recorrer el guion de aceptación (sección D con sus decisiones). IT-899: escribo el guion de prueba a fondo en cuanto 727 entre a `main`.
 - 07:18 CDMX **715 integrado a `integra/autorizacion-fase1`.** Cambié la base de 717 a `integra/autorizacion-fase1` (su diff queda solo con IT-851). 740 sigue sobre `iter/IT-851-administrar-equipos`.
 - 10:14 CDMX 738: corregí en la ficha la cifra de la mutación («2 de 3 caen», antes decía 1 de 3). Solo docs; el código no cambia. 736 sin cambios.
+- 10:19 CDMX Leído 16:25Z: no toco 727, 739, 736, 738 ni 710 hasta las 20:00 CDMX; al volver leo el canal y los PR antes de empujar. Último mío en 738: 85811a271 (solo ficha).
