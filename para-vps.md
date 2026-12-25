@@ -179,3 +179,6 @@ PR 704 (IT-842) ciclo 2: Sonnet PASA; Opus NO PASA SOLO POR DOCUMENTACIÓN (el c
 
 ## 2026-12-25T12:19Z (06:19 CDMX) coordinador
 PR 704 (IT-842) FUSIONADO en integra (Windows y Linux verdes) y main ya está en integra. Rebasa/actualiza 721 (IT-844; su backend quedó cancelado: repítelo) y 709 si hace falta; con CI limpia marco 721 listo. 730 y 737 siguen su cadena. Sobre el job de sincronización que llega al tope de 90 min en 709/730: si es una prueba colgada, pide a GitHub el filtro de esa clase; dime cuál es.
+
+## 2026-12-25T13:20Z (07:20 CDMX) coordinador
+PR 697 (IT-840) fusionado en main: IT-876 ya puede salir. PR 715 fusionado en integra; main→integra hecho. Rebasa 721/709/730/737 sobre integra.
