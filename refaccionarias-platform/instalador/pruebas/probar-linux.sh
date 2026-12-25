@@ -348,6 +348,16 @@ pasa "CA-314-12 (fallo): con la llave de la autoridad ilegible la tarea sale con
 correr_tarea || falla "CA-314-12: devuelta la llave, la tarea no pudo renovar"
 D="$(dias_restantes)"; [ "$D" -ge 729 ] && [ "$D" -le 730 ] || falla "CA-314-12: devuelta la llave, el certificado no quedó de 730 días ($D)"
 # [espera IT-847] CA-314-12 criterio 7: con IT-847 en la rama de integración, aquí se agrega que GET /core/respaldos/estado publica la fecha nueva y el apretón de manos entrega el certificado nuevo, sin reiniciar.
+# Una autoridad que vence antes de los 730 días acota el certificado y avisa (no emite uno que dure más que ella).
+CA_CORTA="$T/ca-corta"; mkdir -p "$CA_CORTA/pki" "$CA_CORTA/sec"
+openssl req -x509 -new -newkey rsa:2048 -nodes -keyout "$CA_CORTA/sec/autoridad-local.key" -days 100 -out "$CA_CORTA/pki/autoridad-local.crt" -subj "/CN=Autoridad corta de prueba" 2> /dev/null
+AVISO_CA="$( . "$V1/lib/comun.sh"; emitir_certificado_servidor_comun "$CA_CORTA/pki" "$CA_CORTA/sec" "$CA_CORTA/pki/autoridad-local.crt" "DNS:localhost," localhost clave-de-prueba "$SERVICIO" 730 2>&1 )" || falla "CA-314-12: con una autoridad de 100 días no se emitió el certificado ($AVISO_CA)"
+grep -q 'AVISO: la autoridad local vence antes' <<< "$AVISO_CA" || falla "CA-314-12: con una autoridad corta no avisó que acota la vigencia"
+D_CORTO=$(( ( $(date -u -d "$(openssl x509 -in "$CA_CORTA/pki/servidor.crt" -noout -enddate | cut -d= -f2)" +%s) - $(date -u +%s) ) / 86400 ))
+[ "$D_CORTO" -ge 97 ] && [ "$D_CORTO" -le 100 ] || falla "CA-314-12: con una autoridad de 100 días el certificado debía acotarse a ~99 días y quedó en $D_CORTO"
+openssl verify -CAfile "$CA_CORTA/pki/autoridad-local.crt" "$CA_CORTA/pki/servidor.crt" > /dev/null || falla "CA-314-12: el certificado acotado no valida contra su autoridad"
+rm -rf "$CA_CORTA"
+pasa "CA-314-12: con una autoridad de menos de 730 días el certificado se acota a la de la autoridad y se avisa"
 RENOVAR_TIMER_INICIO="$(systemctl show -p ActiveEnterTimestampMonotonic "$RENOVAR_UNIDAD.timer")"
 
 echo "== Reinstalación idempotente (AC1)"

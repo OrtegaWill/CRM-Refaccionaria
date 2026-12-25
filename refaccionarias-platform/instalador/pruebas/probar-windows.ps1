@@ -510,6 +510,17 @@ try {
     Afirmar ((Correr-Tarea $tareaRenovar) -eq 0) 'CA-314-12: devuelta la llave, la tarea renueva'
     $dr = Dias-Restantes
     Afirmar ($dr -ge 729 -and $dr -le 730) "CA-314-12: devuelta la llave, el certificado queda de 730 días: $dr"
+    # Reemplazo atómico: un fallo a medias deja el archivo vigente (Move-Item -Force en 5.1 borra el destino y luego mueve).
+    $dirReemplazo = Join-Path $T 'reemplazo'; New-Item -ItemType Directory $dirReemplazo | Out-Null
+    $vigenteR = Join-Path $dirReemplazo 'servidor.pfx'; $nuevoR = Join-Path $dirReemplazo '.servidor.pfx.nuevo'
+    [IO.File]::WriteAllText($vigenteR, 'vigente'); [IO.File]::WriteAllText($nuevoR, 'nuevo')
+    $bloqueoR = [IO.File]::Open($nuevoR, 'Open', 'Read', 'None')   # el origen no se puede abrir: el reemplazo falla
+    $falloR = $false
+    try { Reemplazar-Archivo $nuevoR $vigenteR } catch { $falloR = $true } finally { $bloqueoR.Dispose() }
+    Afirmar ($falloR) 'CA-314-12: un reemplazo que falla lanza el error'
+    Afirmar ((Test-Path -LiteralPath $vigenteR) -and ([IO.File]::ReadAllText($vigenteR) -ceq 'vigente')) 'CA-314-12 (fallo entre medias): el archivo vigente sigue ahí, intacto'
+    Reemplazar-Archivo $nuevoR $vigenteR
+    Afirmar (([IO.File]::ReadAllText($vigenteR) -ceq 'nuevo') -and -not (Test-Path -LiteralPath $nuevoR)) 'CA-314-12: sin fallo, el reemplazo deja el archivo nuevo'
     # [espera IT-847] CA-314-12 criterio 7: con IT-847 en la rama de integración, aquí se agrega que GET /core/respaldos/estado publica la fecha nueva y el apretón de manos entrega el certificado nuevo, sin reiniciar.
 
     Write-Host '== Reinstalación idempotente (AC1)'

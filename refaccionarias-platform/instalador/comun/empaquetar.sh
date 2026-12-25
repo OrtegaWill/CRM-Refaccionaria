@@ -88,8 +88,8 @@ if [ "$rid" = linux-x64 ]; then
   chmod 755 "$raiz"/*.sh "$raiz/servidor/Plataforma.Anfitrion.Sucursal"
 else
   mkdir -p "$raiz/lib"
-  cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$instalador/windows/respaldo.ps1" "$instalador/windows/restaurar.ps1" "$instalador/windows/restablecer-limpia.ps1" "$instalador/windows/renovar-certificado.ps1" "$raiz/"
-  cp "$instalador/windows/lib/comun.ps1" "$instalador/windows/lib/cifrado.ps1" "$raiz/lib/"
+  cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$instalador/windows/respaldo.ps1" "$instalador/windows/restaurar.ps1" "$instalador/windows/restablecer-limpia.ps1" "$instalador/windows/renovar-certificado.ps1" "$instalador/windows/autorizar-equipo.ps1" "$raiz/"
+  cp "$instalador/windows/lib/comun.ps1" "$instalador/windows/lib/cifrado.ps1" "$instalador/windows/lib/equipo.ps1" "$raiz/lib/"
 fi
 
 # Ninguna llave, certificado, contraseña ni archivo de entorno puede viajar en el paquete.

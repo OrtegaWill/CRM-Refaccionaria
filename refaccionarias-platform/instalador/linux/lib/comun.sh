@@ -418,8 +418,17 @@ fiscal_demo() {  # archivo-del-complemento tipo-de-la-marca. Devuelve 0 si cambi
 # Uso: emitir_certificado_servidor_comun PKI SEC CA_CRT SAN_TEXTO CN CLAVE_PFX GRUPO_DEL_SERVICIO [DIAS]
 emitir_certificado_servidor_comun() {
   local pki="$1" sec="$2" ca_crt="$3" san_texto="$4" cn="$5" pfx_clave="$6" grupo="$7" dias="${8:-730}"
-  local cfg="$pki/.servidor.cnf" alt="" nd=1 ni=1 e
+  local cfg="$pki/.servidor.cnf" alt="" nd=1 ni=1 e fin_ca resta
   local -a elementos
+  # Un certificado no puede durar más que su autoridad: con una autoridad que vence antes de los $dias días, se acota y se avisa.
+  fin_ca="$(date -u -d "$(openssl x509 -in "$ca_crt" -noout -enddate | cut -d= -f2)" +%s)" || return 1
+  resta=$(( (fin_ca - $(date -u +%s)) / 86400 - 1 ))
+  if [ "$resta" -lt 1 ]; then printf 'ERROR: la autoridad local ya venció o vence en menos de un día; no se puede emitir el certificado del servidor.\n' >&2; return 1; fi
+  if [ "$resta" -lt "$dias" ]; then
+    printf 'AVISO: la autoridad local vence antes de %s días; el certificado del servidor se emite por %s días (hasta la vigencia de la autoridad). Renueve la autoridad con --renovar-autoridad cuando pueda repetir confiar-pc en cada PC.\n' "$dias" "$resta" >&2
+    registrar "AVISO: certificado del servidor acotado a $resta días por la vigencia de la autoridad"
+    dias="$resta"
+  fi
   IFS=',' read -ra elementos <<< "$san_texto"
   for e in "${elementos[@]}"; do
     case "$e" in

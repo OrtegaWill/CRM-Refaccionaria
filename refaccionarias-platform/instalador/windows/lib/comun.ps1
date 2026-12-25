@@ -767,6 +767,13 @@ function Fiscal-Demo([string]$ClaveServicio, [string]$Tipo) {  # $true si cambi�
     return $true
 }
 
+# Reemplazo atómico de un archivo (DEC-314): [IO.File]::Replace sustituye el destino de una sola operación del sistema; si falla, el destino queda como estaba.
+# Move-Item -Force en Windows PowerShell 5.1 borra el destino y luego mueve: un fallo entre las dos dejaría sin el archivo vigente.
+function Reemplazar-Archivo([string]$Nuevo, [string]$Destino) {
+    if (Test-Path -LiteralPath $Destino) { [IO.File]::Replace($Nuevo, $Destino, $null) }
+    else { [IO.File]::Move($Nuevo, $Destino) }
+}
+
 # DEC-314, ADR-018 decisión 9: emisión del certificado del servidor. La usan el instalador y la tarea diaria de renovación, para que no haya
 # dos copias que diverjan. Emite con la autoridad local ya cargada ($Autoridad, con su llave) un certificado de $Dias días (730 de omisión)
 # para los nombres de $SanTexto ("DNS:a,DNS:b,IP:x", el formato de pki\servidor.san). Escribe servidor.pfx, servidor.crt y servidor.san con un
@@ -795,15 +802,18 @@ function Emitir-CertificadoServidor($Autoridad, [string]$Pki, [string]$SanTexto,
         foreach ($n in ($dns | Sort-Object -Unique)) { $sab.AddDnsName($n) }
         foreach ($i in ($ipsSan | Sort-Object -Unique)) { $sab.AddIpAddress([Net.IPAddress]::Parse($i)) }
         [void]$req.CertificateExtensions.Add($sab.Build())
+        if ($Autoridad.NotAfter.ToUniversalTime() -lt [DateTime]::UtcNow.AddDays($Dias)) {
+            Fallar "La autoridad local vence el $($Autoridad.NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')), antes de los $Dias días del certificado del servidor: no se puede emitir. Renueve la autoridad con -RenovarAutoridad (y repita confiar-pc.ps1 en cada PC)."
+        }
         $serie = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serie); $serie[0] = $serie[0] -band 0x7F
         $hoja = $req.Create($Autoridad, [DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays($Dias), $serie)
         $conLlave = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($hoja, $rsa)
         [IO.File]::WriteAllBytes($pfxNuevo, $conLlave.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $PfxClave))
         [IO.File]::WriteAllText($crtNuevo, (Certificado-APem $hoja))
         [IO.File]::WriteAllText($sanNuevo, $SanTexto + "`n")
-        Move-Item -LiteralPath $pfxNuevo -Destination (Join-Path $Pki 'servidor.pfx') -Force
-        Move-Item -LiteralPath $crtNuevo -Destination (Join-Path $Pki 'servidor.crt') -Force
-        Move-Item -LiteralPath $sanNuevo -Destination (Join-Path $Pki 'servidor.san') -Force
+        Reemplazar-Archivo $pfxNuevo (Join-Path $Pki 'servidor.pfx')
+        Reemplazar-Archivo $crtNuevo (Join-Path $Pki 'servidor.crt')
+        Reemplazar-Archivo $sanNuevo (Join-Path $Pki 'servidor.san')
     } finally {
         foreach ($t in @($pfxNuevo, $crtNuevo, $sanNuevo)) { if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue } }
     }
