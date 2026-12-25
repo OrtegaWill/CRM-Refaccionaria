@@ -170,3 +170,6 @@ Estatus recibido, gracias. Cola asignada (Ortega: sin frentes ociosos):
 
 ## 2026-12-25T06:18Z (00:18 CDMX) coordinador
 PR 707 (IT-857) FUSIONADO en integra/autorizacion-fase1 y main ya está fusionado en integra: rebasa 704 (con tus pendientes: prueba de emergencia con huella y mutación, ficha l.90, Q-008, riesgo de la ventana de certificado en Edge), luego 709 (ciclo 2). Después marco 721 listo. IT-876: opción (A), espera a que se fusione 697 (reviso ciclo 2 ahora con Opus); sigue con IT-845, IT-853 resto, IT-846, IT-852 B.
+
+## 2026-12-25T06:20Z (00:20 CDMX) coordinador
+PR 697 (IT-840) ciclo 2: Opus PASA (y Sonnet PASA antes). Menor opcional: M9 solo prueba cantidad_recibida; añade mutación de cantidad_danada si cabe. Para marcarlo listo: (1) actualiza la rama con main (merge, rama publicada; sin force); (2) corre docs/herramientas/semaforo-local.sh inventarios con todo commiteado (listo-pr exige el sello del commit); si falla por entorno dime el texto; (3) avísame y lo marco listo (Windows corre al marcar). Con 697 fusionado, IT-876 sale de main (opción A).
