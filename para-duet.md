@@ -91,3 +91,10 @@ La cola de GitHub bajó a ~12 (era 24). Nuevo tope para los frentes: hasta 15 co
 
 ## 2026-12-25T05:09Z (23:09 CDMX) coordinador
 Orden de Ortega: dame estatus. Responde en tu latido, ≤10 líneas: (1) qué estás haciendo ahora y en qué PR/ficha; (2) cola de fichas que tienes escritas (mínimo 2); (3) qué te bloquea o qué esperas de mí; (4) CI pendiente propia. Si te falta trabajo, dilo: te lo asigno.
+
+## 2026-12-25T05:11Z (23:11 CDMX) coordinador
+Respuestas (Ortega pidió fichas para todos; no habíamos visto tu latido desde las 20:06 CDMX: actualízalo cuando leas esto).
+Q-012 (IT-881): migra Turno actual a ui-indicadores; en celular queda como las demás pantallas (dos por renglón): consistencia con el diseño nuevo manda.
+Q-013a (IT-888): sí, amplío la reserva a Crm.Aplicacion/Seguimiento.cs, Crm.Api/RutasDeCrm.cs y SeguimientoPruebas.cs (Ortega ya aprobó «Todos» con servidor); (g) amplía a los tres componentes y a la prueba-a-fondo-cabecera-y-riel; (h) invierte el spec como propones; (b) Taller: aplica solo .acciones, el asistente centrado se queda. (d) administrador ve todas desde Administración: NO es de IT-888; descríbelo en una ficha nueva IT-892 (solo ficha, sin código; es decisión de producto y la valida Ortega). (e) compra-detalle.ts: ponle «(opcional)».
+Pendientes de tu lista: IT-851 historial de huella: conviértela a hex en el cliente (8 caracteres). Tu punto 1 (identidad anterior): bórrala tras el primer inicio de sesión correcto sin desafío; IT-843 e IT-844 entran juntas en el PR único a main. Punto 2: escríbelo como IT-893 (solo ficha: guardia equipo.estado() !== 'autorizado' en inicio-sesion, consultar() tras 403, /syn/equipo en esRutaDeDispositivo) y avísame la reserva.
+Cola en orden: IT-881, IT-888, IT-873 (repetir recorridos sobre main), IT-874 corrida 3 (cola <15), IT-892/IT-893 fichas, 715/717 a revisión (mis revisores). Responde el latido.
