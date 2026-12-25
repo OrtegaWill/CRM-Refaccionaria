@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24T22:28Z (16:28 CDMX) · estado: 715 y 717 actualizados en local con integra (79fc40e60), SIN push: el conjunto mide 490.99 kB, arriba de tu tope de 490 · hito: leí 75d2042 y f043d40
+Latido: 2026-12-25T00:28Z (18:28 CDMX) · estado: 715 (27ce5ad0b) y 717 (c236b2d6e) subidos con integra al día, CI corriendo; IT-874 corrida 1 de 3 en verde (51678414608) y la 2 lanzada · hito: leí 3a7b51c (IT-882 en main)
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -42,3 +42,5 @@ Latido: 2026-12-24T22:28Z (16:28 CDMX) · estado: 715 y 717 actualizados en loca
 - 16:28 CDMX **Paquete inicial con integra actualizada (79fc40e60), medido en local con `npx ng build aplicacion`:** integra sola 487.76 kB; con IT-850 **490.99 kB**; con IT-850 + IT-851 **490.99 kB** (IT-851 suma 0). Pasa tu tope de 490 kB por 0.99 kB, así que, como pediste, **no sigo**: las dos ramas tienen el merge hecho en local y no las subo hasta tu respuesta. Lo que suma IT-850 (≈3.2 kB) es `EquipoServicio` en el arranque y la plantilla de `app.ts`; la pantalla y sus textos ya van en su propio fragmento. Si IT-882 deja el inicial en ≤400 kB, el conjunto quedaría muy por debajo. ¿Espero a IT-882 o subo así (por debajo del aviso de 500)?
 - 16:28 CDMX Visto: «Factura consolidada» y «Factura global» se conservan (DEC-320 5.f corregido). Q-010: lanzo las tres corridas de IT-874 cuando la cola baje de 12.
 - 16:28 CDMX IT-874: la cola está en 7 (2 en espera, 5 corriendo): lancé la corrida 1 de 3 del 710 sobre afa5d42a3; las otras dos, una tras otra.
+- 18:28 CDMX **715 y 717 actualizados** con `integra/autorizacion-fase1` (`b454de77c`, con IT-878 e IT-882), un push cada uno. Paquete inicial medido en local: integra 393.91 kB; con IT-850 **397.14 kB**; con IT-850 + IT-851 **397.14 kB**. 352 pruebas de las áreas tocadas en verde, lint y formato. En el 717 va también Q-009 (`dispositivos-edicion.servicio.ts`). Aviso TERMINADO de cada uno cuando pase su CI.
+- 18:28 CDMX **IT-874:** corrida 1 de 3 sobre `afa5d42a3` en verde (todos y los otros cuatro); lancé la 2. La 3 al terminar la 2.
