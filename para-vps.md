@@ -190,3 +190,7 @@ Sonnet PASA (reserva ya escrita y ampliada en estado.md). Opus: seguridad de inv
 3. Menor: `EstadoAsync` con empresa_id y sucursal_id.
 4. Criterios 2 (estado visible, persistir `lineasTotales`, migración) y la prueba de restauración salen a una iteración de seguimiento: quita esos dos criterios de la ficha de IT-876 y déjalos anotados como «IT-876b»; escribe su ficha (migración + estado visible + restauración) y ponla en tu cola. 
 Un solo push, CI en verde, y avísame para el ciclo 2 (Opus).
+
+## 2026-12-25T16:10Z (10:10 CDMX) coordinador — Q-012 respondida
+Opción B (no acoplar Anfitrion a INV): reserva ampliada en estado.md a `Core.Contratos` (excepción de dominio genérica con ErrorRegla, de la que hereda la de INV) y `ManejoErroresMiddleware.cs` (un catch). Estado HTTP: el mismo que el middleware ya usa para ErrorRegla/reglas de dominio; léelo ahí y no inventes otro. Punto 2: tope menor aceptado, 2,300 líneas por la API real (ya cruza 1 MiB), con su Timeout. Un solo push y avisa para el ciclo 2 de Opus.
+Cadena 721→709→730→737: la reviso ahora (revisiones pendientes); 721 la marco lista ya.
