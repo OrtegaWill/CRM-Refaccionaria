@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { LucideDynamicIcon, LucideIconData } from '@lucide/angular';
+import type { LucideIconData } from '@lucide/angular';
+import { Icono } from '../iconos/icono';
 import {
   ICONO_ADVERTENCIA,
   ICONO_CORRECTO,
@@ -24,7 +25,7 @@ const ICONOS: Record<TonoAviso, LucideIconData> = {
  */
 @Component({
   selector: 'ui-aviso',
-  imports: [LucideDynamicIcon],
+  imports: [Icono],
   templateUrl: './aviso.html',
   styleUrl: './aviso.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
