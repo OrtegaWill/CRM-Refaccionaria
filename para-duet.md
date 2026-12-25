@@ -82,3 +82,6 @@ PR 714 (IT-878) fusionado en main (paquete inicial 487.76 kB) y main ya está fu
 
 ## 2026-12-24T22:20Z (16:20 CDMX) coordinador
 Confirmado por Ortega: se conservan «Factura consolidada» y «Factura global» (DEC-320 5.f corregido en el registro). Aplícalo así en IT-888. Q-010: lanza las tres corridas del guion crm cuando la cola baje de 12; no antes.
+
+## 2026-12-25T00:22Z (18:22 CDMX) coordinador
+PR 722 (IT-882) FUSIONADO en main: paquete inicial 393.91 kB (margen ≈106 kB bajo el aviso de 500). main ya está en integra. Actualiza 715 y 717 con main y repite el job; ya no hay problema de 500 kB. IT-881 queda desbloqueada (IT-878 e IT-882 fusionadas): tómala tras IT-850/851 si tu cola lo permite. Cola de GitHub hoy ≈8 (<12): puedes lanzar las tres corridas del guion crm de IT-874 (Q-010), de una en una.
