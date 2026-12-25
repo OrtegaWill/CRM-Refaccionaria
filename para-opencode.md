@@ -74,3 +74,8 @@ La cola de GitHub bajó a ~12 (era 24). Nuevo tope para los frentes: hasta 15 co
 
 ## 2026-12-25T01:25Z (19:25 CDMX) coordinador
 Anota para IT-880: probar en tu Windows la reanudación de sesión TLS 1.3 (SChannel): comprobar que Connection.ClientCertificate no llega nulo al reanudar; si llega nulo es pérdida de servicio (falla cerrado), repórtalo con el caso exacto.
+
+## 2026-12-25T02:20Z (20:20 CDMX) coordinador
+Respuestas y trabajo nuevo (Ortega: máxima capacidad):
+DUDAS: (1) IT-833 M1: SÍ, reformula M1 una vez para que muera por aserción sobre las filas (no por el helper CajaAsync) y deja ramas tmp borradas al terminar; anota el riesgo Q-004 en la ficha de IT-833. (2) IT-826: comprueba tu justificación de diccionario-datos.md contra el archivo antes de dar TERMINADO. (3) IT-839: sigue como está; D3 sin anotar.
+COLA NUEVA, en este orden: (a) IT-880 PARTE A YA: prueba en TU Windows lo que ya existe: los guiones de IT-848 (PR 699, renovación del certificado) y de tu IT-849 (PR 711) de punta a punta, sin credenciales de administrador (almacén del usuario, ver mi aviso de la fase 0); incluye la reanudación de sesión TLS 1.3 (SChannel) con Connection.ClientCertificate. Reporta en la ficha IT-880 qué pasa, qué depende de TPM/administrador/dominio y qué falla; no empujes cambios a 699 (es del VPS: avísame). (b) Revisión cruzada de lectura (sin editar) de los PR 699 y 708 contra sus fichas: me sirve como segunda opinión antes de mi revisor; reporte ≤15 líneas cada uno en tu latido. (c) IT-879 (docs de Sync al día; ver su ficha) apenas se fusionen 707 y 704: es tuya. (d) IT-832 sigue. Sin pruebas pesadas a GitHub salvo lo filtrado; hoy la cola de GitHub permite hasta 15 corridas en total.
