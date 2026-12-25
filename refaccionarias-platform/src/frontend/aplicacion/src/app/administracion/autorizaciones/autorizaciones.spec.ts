@@ -165,6 +165,21 @@ describe('Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1)', (
     ctl.expectOne(`${LISTA}?estado=aprobada&pagina=1&tamano=50`).flush(pagina([]));
   });
 
+  it('diseño 2026-12: el combo de estado tiene «Todos», que pide sin ?estado= (el servidor trae todas)', async () => {
+    const { f, ctl, el } = await conLista();
+    const c = componenteDe<{
+      cambiarEstado(e: string): void;
+      opcionesEstado: { valor: string; etiqueta: string }[];
+    }>(el);
+    expect(c.opcionesEstado[0]).toEqual({ valor: 'todos', etiqueta: 'Todos' });
+    c.cambiarEstado('todos');
+    await asentar(f);
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([]));
+    c.cambiarEstado('pendiente');
+    await asentar(f);
+    ctl.expectOne(`${LISTA}?estado=pendiente&pagina=1&tamano=50`).flush(pagina([]));
+  });
+
   it('sin permiso de autorizar de ningún módulo no pide nada y lo dice', async () => {
     const { f, ctl, el } = await montar([{ permiso: 'core.rol.administrar', limite: null }]);
     await asentar(f);

@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import {
-  API,
   asentar,
   boton,
   campoPorEtiqueta,
@@ -9,7 +8,7 @@ import {
   escribir,
   limpiar,
 } from '../../pruebas/aplicacion';
-import { elegirOpcion } from '../../pruebas/inv';
+import { elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { ImpresionServicio } from '../ventas/impresion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { CLIENTE, FIN } from './datos-de-prueba';
@@ -100,10 +99,7 @@ describe('IT-280: fechas del estado de cuenta (SPEC-FIN-001 §5.1, FR-FIN-005)',
     f.detectChanges();
     await esperar();
     const el = f.nativeElement as HTMLElement;
-    escribir(el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-    await new Promise((r) => setTimeout(r, 400));
-    await esperar();
-    ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+    (await terceroBuscado(el, 'Cliente', esperar, ctl)).flush(pagina([CLIENTE], 20));
     await esperar();
     await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba');
     boton(el, 'Consultar')?.click();
@@ -129,10 +125,7 @@ describe('IT-313 (E1): el estado de cuenta es de lo que dicen los filtros (SPEC-
     f.detectChanges();
     await esperar();
     const el = f.nativeElement as HTMLElement;
-    escribir(el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-    await new Promise((r) => setTimeout(r, 400));
-    await esperar();
-    ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE, OTRO], 20));
+    (await terceroBuscado(el, 'Cliente', esperar, ctl)).flush(pagina([CLIENTE, OTRO], 20));
     await esperar();
     await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba');
     boton(el, 'Consultar')?.click();
@@ -198,10 +191,7 @@ describe('IT-639: el día «hasta» entra en el estado de cuenta (SPEC-FIN-001 �
     f.detectChanges();
     await esperar();
     const el = f.nativeElement as HTMLElement;
-    escribir(el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-    await new Promise((r) => setTimeout(r, 400));
-    await esperar();
-    ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+    (await terceroBuscado(el, 'Cliente', esperar, ctl)).flush(pagina([CLIENTE], 20));
     await esperar();
     await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba');
     escribir(campoPorEtiqueta(el, DESDE), desde);

@@ -9,12 +9,11 @@
   min-width: 0;
 }
 
-/* DEC-255: el desplazamiento vertical es el de la página. Solo hay desplazamiento horizontal propio si las columnas (incluidos los rangos dinámicos) no caben; la primera columna queda fija a la izquierda. */
+/* Diseño 2026-12 (regla de Will): desplazamiento propio horizontal y vertical (styles.css le da el alto libre); el encabezado y la primera columna quedan fijos. */
 .visor {
   flex: 0 0 auto;
   min-height: calc(var(--space-12) * 3);
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);

@@ -46,6 +46,7 @@ import {
   pasosDe,
 } from './recepcion-datos';
 import { sinServidor, SinConexion } from './sin-conexion';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 
 /** El servidor admite hasta 200 caracteres en el título del borrador. */
 const TITULO_DE_BORRADOR_MAX = 200;
@@ -87,6 +88,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
     FotosDeIngreso,
     GarantiasActivas,
     Selector,
+    CampoFecha,
   ],
   template: `
     <section class="pagina" aria-labelledby="titulo-recepcion">
@@ -99,7 +101,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
           >No tienes permiso para recibir unidades.</ui-aviso
         >
       } @else {
-        @if (borradorOfrecido(); as b) {
+        @if (!orden() && borradorOfrecido(); as b) {
           <ui-aviso tono="informacion" data-borrador>
             Hay una recepción sin terminar: {{ b.titulo }}.
             <button uiBoton type="button" data-retomar (click)="retomar(b)">Retomar</button>
@@ -314,10 +316,9 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                     <p class="error-campo" role="alert">{{ m }}</p>
                   }
                 </div>
-                <ui-campo
+                <!-- Diseño 2026-12 (pedido de Will): calendario y escritura; la validación es la de siempre. -->
+                <app-campo-fecha
                   etiqueta="Fecha prometida"
-                  tipo="text"
-                  marcador="AAAA-MM-DD"
                   [valor]="captura().fechaPrometida"
                   (valorChange)="poner('fechaPrometida', $event)"
                   [error]="errorDe('fechaPrometida')"
@@ -512,7 +513,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
           }
         }
 
-        <div class="acciones" role="group" aria-label="Navegación del asistente">
+        <div class="acciones acciones-asistente" role="group" aria-label="Navegación del asistente">
           @if (puedeRetroceder()) {
             <button uiBoton type="button" class="grande" data-anterior (click)="anterior()">
               Anterior
@@ -701,6 +702,8 @@ export class Recepcion {
   }
 
   protected async retomar(b: BorradorDeRecepcion): Promise<void> {
+    // Con la orden ya abierta no se retoma: volvería al paso «revisar» y permitiría abrir otra (IT-872).
+    if (this.orden()) return;
     this.borradorOfrecido.set(null);
     this.borradorId = b.id;
     const c = { ...capturaVacia(), ...(b.contenido as Partial<Captura>) };
@@ -969,6 +972,8 @@ export class Recepcion {
 
   private abierta(o: OrdenAbierta): void {
     this.orden.set(o);
+    // El aviso «Retomar / Descartar» ya no aplica: la orden está abierta (IT-872).
+    this.borradorOfrecido.set(null);
     this.conAbierta.set(null);
     this.pideNota.set(false);
     // Abrir descarta el borrador (lo borra el servidor en la misma transacción): ya no se guarda más.

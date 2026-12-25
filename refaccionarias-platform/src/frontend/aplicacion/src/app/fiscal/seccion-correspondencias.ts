@@ -73,6 +73,7 @@ const TITULOS: Readonly<Record<TipoDeCorrespondencia, string>> = {
                     <td>
                       <button
                         uiBoton
+                        tamano="compacto"
                         type="button"
                         variante="fantasma"
                         [attr.aria-label]="(f.actual ? 'Editar ' : 'Capturar ') + f.origen"
