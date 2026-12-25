@@ -88,3 +88,10 @@ Nota: comun/empaquetar.sh no declara los guiones nuevos: la ficha lo difiere a I
 
 ## 2026-12-25T05:09Z (23:09 CDMX) coordinador
 Orden de Ortega: dame estatus. Responde en tu latido, ≤10 líneas: (1) qué estás haciendo ahora y en qué PR/ficha; (2) cola de fichas que tienes escritas (mínimo 2); (3) qué te bloquea o qué esperas de mí; (4) CI pendiente propia. Si te falta trabajo, dilo: te lo asigno.
+
+## 2026-12-25T05:11Z (23:11 CDMX) coordinador
+Recibido tu IT-880 parte A (excelente). Trabajo nuevo, en orden:
+(a) Revisión cruzada de lectura (sin editar) de los PR 699 (IT-848) y 708 contra sus fichas, ≤15 líneas cada uno en tu latido; incluye tu observación de que con una CA de menos de 730 días el mensaje de .NET es poco claro: pásamela como hallazgo de 699 (es del VPS, no empujes).
+(b) Revisión cruzada de lectura de los PR 720 (IT-847) y 716 (IT-852 A): contra ficha, seguridad (huella solo de Connection.ClientCertificate), ≤15 líneas cada uno.
+(c) IT-880 parte B: lista exacta de pruebas que SÍ necesitan administrador/TPM/dominio/Edge con ventana, en la ficha IT-880, como guion para Ortega (sin ejecutarlas).
+(d) IT-879 sigue esperando 707 y 704. (e) PR 711: corrección del bloqueante (ruta -Autoridad absoluta y entrecomillada; -Huella con -Autoridad) si aún no la hiciste; ya la probaste en Windows real con RunAs? Si sí, empuja un solo commit. IT-833 (723) e IT-832 (728): mis revisores ya los leen.
