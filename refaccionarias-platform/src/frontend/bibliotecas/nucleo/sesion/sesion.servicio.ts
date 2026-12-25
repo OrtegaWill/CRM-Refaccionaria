@@ -142,6 +142,12 @@ export class SesionServicio {
   private readonly _cierrePendiente = signal(false);
   private readonly _permisos = signal<readonly PermisoConcedido[]>([]);
   private readonly _permisosListos = signal(false);
+  /**
+   * IT-850 (Q-011, coordinador 2026-12-25): el servidor ya abrió o renovó una sesión de este equipo sin el desafío del
+   * método anterior. Solo entonces se puede retirar la llave anterior del navegador sin dejar la PC sin entrada.
+   */
+  private readonly _entroSinDesafio = signal(false);
+  readonly entroSinDesafio = this._entroSinDesafio.asReadonly();
   private readonly _modulosDeLaPc = signal<readonly string[]>(TODOS_LOS_MODULOS);
   private readonly _motivoTerminal = signal<MotivoDePcNoAutorizada | null>(null);
 
@@ -236,6 +242,7 @@ export class SesionServicio {
         return CANCELADO;
       }
       this.guardar(r.tokens, respuesta);
+      if (!prueba && this.equipo.estado() === 'autorizado') this._entroSinDesafio.set(true);
       this._usuario.set(nombreAcceso);
       persona = r.usuarioId ? { nombreAcceso, usuarioId: r.usuarioId } : null;
       this._debeCambiarContrasena.set(r.debeCambiarContrasena || this.cambioPendiente);
@@ -539,6 +546,7 @@ export class SesionServicio {
       );
       if (this.tokens !== actual) return 'rechazada'; // se cerró mientras tanto
       this.guardar(respuesta.body as RespuestaTokens, respuesta);
+      if (!prueba && this.equipo.estado() === 'autorizado') this._entroSinDesafio.set(true);
       return 'renovada';
     } catch (e) {
       if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) {
