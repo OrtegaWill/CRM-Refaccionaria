@@ -11,6 +11,9 @@ namespace Plataforma.Sincronizacion.Api;
 
 internal sealed record PeticionDeDispositivo(string? Nombre, string? Tipo);
 
+/// <summary>Cuerpo de <c>PATCH /dispositivos/{id}</c> (IT-845): lo que se cambia y la versión que el cliente leyó.</summary>
+internal sealed record PeticionDeEdicionDeDispositivo(string? Nombre, string? Tipo, int? Version);
+
 /// <summary>Cuerpo opcional de suspender, reactivar y revocar: la versión que el cliente leyó.</summary>
 internal sealed record PeticionDeCambioDeEstado(int? Version);
 
@@ -29,7 +32,9 @@ internal static class RutasDeDispositivos
         grupo.MapGet("/dispositivos", ListarAsync).ConPermiso(Permiso);
         grupo.MapPost("/dispositivos", RegistrarAsync).ConPermiso(Permiso).WithMetadata(limite);
         grupo.MapGet("/dispositivos/{id:guid}", ObtenerAsync).ConPermiso(Permiso);
+        grupo.MapPatch("/dispositivos/{id:guid}", EditarAsync).ConPermiso(Permiso).WithMetadata(limite);
         grupo.MapPost("/dispositivos/{id:guid}/codigo", GenerarCodigoAsync).ConPermiso(Permiso).WithMetadata(limite);
+        grupo.MapDelete("/dispositivos/{id:guid}/codigo", AnularCodigoAsync).ConPermiso(Permiso);
         grupo.MapPost("/dispositivos/{id:guid}/suspender", (Guid id, HttpContext http, IContextoOperacion contexto, SuspenderDispositivo caso, CancellationToken ct) =>
             CambiarAsync(id, http, contexto, caso, ct)).ConPermiso(Permiso).WithMetadata(limite);
         grupo.MapPost("/dispositivos/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion contexto, ReactivarDispositivo caso, CancellationToken ct) =>
@@ -78,6 +83,26 @@ internal static class RutasDeDispositivos
         return resultado.EsCorrecto
             ? RutasComunes.Json(resultado.Valor, StatusCodes.Status201Created)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> AnularCodigoAsync(
+        Guid id, HttpContext http, IContextoOperacion contexto, AnularCodigoDeDispositivo caso, CancellationToken cancelacion)
+    {
+        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, id, cancelacion);
+        http.Response.Headers.CacheControl = "no-store";
+        return resultado.EsCorrecto ? Results.NoContent() : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> EditarAsync(
+        Guid id, HttpContext http, IContextoOperacion contexto, EditarDispositivo caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeEdicionDeDispositivo>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(contexto.SesionRequerida, id, peticion.Nombre, peticion.Tipo, peticion.Version, cancelacion));
     }
 
     private static async Task<IResult> CambiarAsync(
