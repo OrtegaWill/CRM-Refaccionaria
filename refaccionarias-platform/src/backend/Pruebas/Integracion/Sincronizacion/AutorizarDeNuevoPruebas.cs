@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Contratos;
@@ -57,6 +59,35 @@ public sealed class AutorizarDeNuevoPruebas(MySqlDesechable mysql) : PruebaDeInt
         "SELECT CONCAT_WS('|', accion, IFNULL(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(valores_anteriores, '$.huella')), 'null'), '-'), "
         + "IFNULL(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.huella')), 'null'), '-')) "
         + $"FROM core_bitacora WHERE entidad = 'pc' AND entidad_id = UUID_TO_BIN('{pcId}') ORDER BY creado_en DESC, id DESC LIMIT 1");
+
+    /// <summary>Activa con un cliente propio cuya conexión sale de la dirección de loopback dada: el servidor ve ese origen (<c>RemoteIpAddress</c>).</summary>
+    private static async Task<(HttpStatusCode Estado, string Texto)> ActivarDesdeAsync(MontajeConCertificadoDeCliente m, string origen, X509Certificate2 certificado, object cuerpo)
+    {
+        using var manejador = new SocketsHttpHandler { UseCookies = false };
+
+        // El certificado del servidor es el efímero del montaje (autofirmado, CN=127.0.0.1); la conexión no sale del equipo.
+        manejador.SslOptions.RemoteCertificateValidationCallback = (_, recibido, _, _) => recibido is not null && recibido.Subject == "CN=127.0.0.1";
+        manejador.SslOptions.ClientCertificates = [certificado];
+        manejador.SslOptions.LocalCertificateSelectionCallback = (_, _, _, _, _) => certificado;
+        manejador.ConnectCallback = async (contexto, cancelacion) =>
+        {
+            var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
+            try
+            {
+                socket.Bind(new IPEndPoint(IPAddress.Parse(origen), 0));
+                await socket.ConnectAsync(contexto.DnsEndPoint, cancelacion);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        };
+        using var cliente = new HttpClient(manejador) { BaseAddress = m.Direccion, Timeout = TimeSpan.FromSeconds(60) };
+        using var respuesta = await cliente.PostAsJsonAsync(ActivacionDeEquipoPruebas.RutaActivar, cuerpo);
+        return (respuesta.StatusCode, await respuesta.Content.ReadAsStringAsync());
+    }
 
     [Fact(Timeout = 240_000)]
     public async Task CA_314_08_una_revocada_con_huella_A_se_autoriza_de_nuevo_con_B_conserva_id_nombre_tipo_e_historial_y_A_deja_de_entrar()
@@ -179,9 +210,13 @@ public sealed class AutorizarDeNuevoPruebas(MySqlDesechable mysql) : PruebaDeInt
         // El código que se generó antes de que otra PC tomara el nombre ya no autoriza: 422 uniforme y la PC sigue revocada, sin huella ni código gastado.
         using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
         var codigo = libre.Propiedad("codigo")!;
+        var intentos = await e.ContarAsync("syn_intento_activacion");
         var r = await ActivacionDeEquipoPruebas.ActivarAsync(m, cert, ActivacionDeEquipoPruebas.Cuerpo(codigo, "software", "Caja 1"));
         Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, $"{r.Numero}: {r.Texto}");
         Assert.Equal("syn.activacion.no_valida", r.Codigo);
+
+        // La comprobación explícita del nombre cuenta el intento; el índice único (última defensa) no lo cuenta.
+        Assert.Equal(intentos + 1, await e.ContarAsync("syn_intento_activacion"));
         Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"id = UUID_TO_BIN('{idRevocada}') AND estado = 'revocada'"));
         Assert.Equal(0L, await e.ContarAsync("syn_dispositivo", $"HEX(huella) = '{Hex(cert)}'"));
         Assert.Equal(1L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{idRevocada}') AND usado_en IS NULL AND vence_en > '{e.Reloj.Ahora.UtcDateTime:yyyy-MM-dd HH:mm:ss}'"));
@@ -234,14 +269,16 @@ public sealed class AutorizarDeNuevoPruebas(MySqlDesechable mysql) : PruebaDeInt
             using var n = MontajeConCertificadoDeCliente.NuevoCertificado();
             var intentos = await e.ContarAsync("syn_intento_activacion");
 
+            // Cada petición sale de otro origen (127.0.0.2 y 127.0.0.3): el candado por origen y el del código no las turnan, así que solo el de la huella
+            // evita que las dos lleguen al índice único.
             var respuestas = await Task.WhenAll(
-                Task.Run(() => ActivacionDeEquipoPruebas.ActivarAsync(m, n, ActivacionDeEquipoPruebas.Cuerpo(codigoPendiente))),
-                Task.Run(() => ActivacionDeEquipoPruebas.ActivarAsync(m, n, ActivacionDeEquipoPruebas.Cuerpo(codigoNuevo))));
+                Task.Run(() => ActivarDesdeAsync(m, "127.0.0.2", n, ActivacionDeEquipoPruebas.Cuerpo(codigoPendiente))),
+                Task.Run(() => ActivarDesdeAsync(m, "127.0.0.3", n, ActivacionDeEquipoPruebas.Cuerpo(codigoNuevo))));
 
             Assert.Equal(1, respuestas.Count(r => r.Estado == HttpStatusCode.Created));
             var perdedora = respuestas.Single(r => r.Estado != HttpStatusCode.Created);
-            Assert.True(perdedora.Estado == HttpStatusCode.UnprocessableEntity, $"{perdedora.Numero}: {perdedora.Texto}");
-            Assert.Equal("syn.activacion.no_valida", perdedora.Codigo);
+            Assert.True(perdedora.Estado == HttpStatusCode.UnprocessableEntity, $"{(int)perdedora.Estado}: {perdedora.Texto}");
+            Assert.Contains("syn.activacion.no_valida", perdedora.Texto, StringComparison.Ordinal);
             Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"HEX(huella) = '{Hex(n)}' AND estado = 'activa'"));
             Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"id IN (UUID_TO_BIN('{idPendiente}'), UUID_TO_BIN('{idActiva}')) AND HEX(huella) = '{Hex(n)}'"));
 
