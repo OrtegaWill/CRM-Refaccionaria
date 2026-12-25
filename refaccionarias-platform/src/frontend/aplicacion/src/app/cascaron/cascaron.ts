@@ -8,6 +8,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
@@ -54,6 +55,7 @@ import { CampanaDeAvisos } from '../avisos/campana-de-avisos';
 import { FranjaDeLicencia } from './franja-de-licencia';
 import { IndicadorRespaldo } from './indicador-respaldo';
 import { AvisoInstalacion } from '../instalacion/aviso-instalacion';
+import { ESTATUS_EN_BARRA, type EstatusDeBarra } from './estatus-de-barra';
 import { SECCIONES } from './menu';
 import { puedeLeerCrm } from '../crm/permisos';
 import { moduloDeSeccion, prefijosDe, seccionHabilitada } from './secciones';
@@ -240,6 +242,29 @@ export class Cascaron {
     () => this.dispositivo.habilitado && this.central.central() === 'no-configurado',
   );
   protected readonly presentacionConexion = computed(() => CONEXION[this.conexion.estado()]);
+  private readonly avisoInstalacion = viewChild(AvisoInstalacion);
+  private readonly indicadorRespaldo = viewChild(IndicadorRespaldo);
+  /**
+   * DEC-320 g (Ortega, 2026-12-24): la barra muestra a lo más cinco estatus, en este orden: conexión, base de
+   * demostración, catálogos SAT, respaldo, tareas, certificado y central. Del sexto en adelante van en «Más».
+   */
+  private readonly estatusDeLaBarra = computed<readonly EstatusDeBarra[]>(() => [
+    { clave: 'conexion', ...this.presentacionConexion() },
+    ...(this.avisoInstalacion()?.estatus() ?? []),
+    ...(this.indicadorRespaldo()?.estatus() ?? []),
+    ...(this.centralNoConfigurado()
+      ? [{ clave: 'central', texto: 'Central no configurado', tono: 'neutra' as const }]
+      : []),
+  ]);
+  protected readonly estatusEnMas = computed(() => this.estatusDeLaBarra().slice(ESTATUS_EN_BARRA));
+  protected readonly estatusOcultos = computed(() => this.estatusEnMas().map((e) => e.clave));
+
+  protected cerrarMasEstatus(e: Event, d: HTMLDetailsElement, s: HTMLElement): void {
+    if (!d.open) return;
+    e.preventDefault();
+    d.open = false;
+    s.focus();
+  }
   protected readonly avisoConexion = computed(() => {
     const estado = this.conexion.estado();
     const base = AVISOS[estado];
