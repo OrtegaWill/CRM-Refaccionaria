@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
@@ -171,7 +172,7 @@ public static class TablasDeCatalogoReplicadas
         var bytes = Encoding.UTF8.GetByteCount(filas.ToJsonString(RespuestasApi.OpcionesJson));
         if (cuantas > MaximoDeFilas || bytes > MaximoDeBytes)
         {
-            throw new InvalidOperationException(string.Create(
+            throw new EventoDeCatalogoExcedeElTopeException(string.Create(
                 CultureInfo.InvariantCulture, $"{CodigoDeTope}: {tipo} lleva {cuantas} filas y {bytes} bytes; el tope es {MaximoDeFilas} filas y {MaximoDeBytes} bytes."));
         }
     }
@@ -203,4 +204,10 @@ public sealed class EventosConFilasDeCatalogo(IEventos eventos, ComandosSql sql)
         cuerpo["filas"] = filas;
         return await eventos.PublicarAsync(evento with { Cuerpo = cuerpo.ToJsonString(RespuestasApi.OpcionesJson) }, cancelacion);
     }
+}
+
+/// <summary>El evento de CAT con sus filas pasa del tope: error de dominio (422 con su código), no un 500 (SPEC-SYN-002 §7.3; IT-832).</summary>
+public sealed class EventoDeCatalogoExcedeElTopeException(string mensaje) : ReglaDeDominioException(new ErrorRegla(TablasDeCatalogoReplicadas.CodigoDeTope, mensaje))
+{
+    public string Codigo => Error.Codigo;
 }
