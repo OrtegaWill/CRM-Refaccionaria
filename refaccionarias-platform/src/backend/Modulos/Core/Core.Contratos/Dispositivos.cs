@@ -181,11 +181,13 @@ public sealed class HuellaDeConexion : IEquatable<HuellaDeConexion>
 /// Lo que se sabe del equipo de una conexión con certificado: <see cref="Dispositivo"/> si está activo; si no, <see cref="Motivo"/>
 /// (<c>no-reconocida</c>, <c>suspendida</c> o <c>revocada</c>, SPEC-SYN-001 §5).
 /// </summary>
-public sealed record ResultadoDeEquipo(DispositivoVerificado? Dispositivo, string? Motivo)
+public sealed record ResultadoDeEquipo(DispositivoVerificado? Dispositivo, string? Motivo, PcConocida? Conocido = null)
 {
     public static ResultadoDeEquipo Activo(DispositivoVerificado dispositivo) => new(dispositivo, null);
 
-    public static ResultadoDeEquipo Rechazado(string motivo) => new(null, motivo);
+    /// <param name="motivo"><c>no-reconocida</c>, <c>suspendida</c> o <c>revocada</c>.</param>
+    /// <param name="conocido">La PC dueña de la huella cuando existe y no está activa (suspendida o revocada), para atribuirle el rechazo en el historial (IT-690); nulo si la huella no es de ninguna PC.</param>
+    public static ResultadoDeEquipo Rechazado(string motivo, PcConocida? conocido = null) => new(null, motivo, conocido);
 }
 
 /// <summary>
