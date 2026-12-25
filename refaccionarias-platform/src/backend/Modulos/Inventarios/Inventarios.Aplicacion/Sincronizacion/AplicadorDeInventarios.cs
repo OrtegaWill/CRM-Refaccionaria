@@ -701,7 +701,10 @@ public sealed class AplicadorDeEventosDeInventarios(
 
         if (estado is "solicitado" or "autorizado" && filas is { } delEmisor)
         {
-            await CopiarTraspasoAsync(sobre, delEmisor, ct);
+            if (await CopiarTraspasoAsync(sobre, delEmisor, ct) is { } ajeno)
+            {
+                return ajeno;
+            }
         }
         else if (estado is "solicitado" or "autorizado")
         {
@@ -724,14 +727,44 @@ public sealed class AplicadorDeEventosDeInventarios(
     /// IT-840: el traspaso del emisor y sus líneas, tal como los publicó su sucursal (envío y cierre entre sucursales). Escribe solo en la sucursal del sobre: la copia de la otra sucursal
     /// la escribe, como siempre, su propio caso de uso.
     /// </summary>
-    private async Task CopiarTraspasoAsync(SobreDeEvento sobre, JsonElement filas, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion?> CopiarTraspasoAsync(SobreDeEvento sobre, JsonElement filas, CancellationToken ct)
     {
-        _ = await Filas.ActualizarAsync(
-            sql, TablasReplicadas.Traspaso, TablasDeInventariosConFilas.Valores(TablasReplicadas.Traspaso, CoherenciaDeInventariosConFilas.Lista(filas, TablasReplicadas.Traspaso.Nombre).Single(), sobre), ct);
+        var cabecera = TablasDeInventariosConFilas.Valores(TablasReplicadas.Traspaso, CoherenciaDeInventariosConFilas.Lista(filas, TablasReplicadas.Traspaso.Nombre).Single(), sobre);
+        var id = (Guid)cabecera["id"]!;
+
+        // Lo que el central ya reflejó de una recepción posterior no se pierde: la versión no baja y las cantidades recibidas y dañadas solo suben (como el GREATEST de la ruta anterior).
+        var actuales = await sql.ListarAsync(
+            "SELECT version FROM inv_traspaso WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", l => Convert.ToInt64(l.GetValue(0), CultureInfo.InvariantCulture), ct,
+            ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        if (actuales.Count > 0)
+        {
+            cabecera["version"] = Math.Max(actuales[0], Convert.ToInt64(cabecera["version"], CultureInfo.InvariantCulture));
+        }
+
+        var recibidas = (await sql.ListarAsync(
+            "SELECT id, cantidad_recibida, cantidad_danada FROM inv_traspaso_linea WHERE traspaso_id = @id AND empresa_id = @e AND sucursal_id = @s", l => (Id: l.GetGuid(0), Recibida: l.GetDecimal(1), Danada: l.GetDecimal(2)), ct,
+            ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId))).ToDictionary(x => x.Id);
+        _ = await Filas.ActualizarAsync(sql, TablasReplicadas.Traspaso, cabecera, ct);
+        var ids = new List<Guid>();
         foreach (var linea in CoherenciaDeInventariosConFilas.Lista(filas, TablasReplicadas.TraspasoLinea.Nombre))
         {
-            _ = await Filas.ActualizarAsync(sql, TablasReplicadas.TraspasoLinea, TablasDeInventariosConFilas.Valores(TablasReplicadas.TraspasoLinea, linea, sobre), ct);
+            var valores = TablasDeInventariosConFilas.Valores(TablasReplicadas.TraspasoLinea, linea, sobre);
+            var lineaId = (Guid)valores["id"]!;
+            ids.Add(lineaId);
+            if (recibidas.TryGetValue(lineaId, out var antes))
+            {
+                valores["cantidad_recibida"] = Math.Max(antes.Recibida, valores["cantidad_recibida"] as decimal? ?? 0m);
+                valores["cantidad_danada"] = Math.Max(antes.Danada, valores["cantidad_danada"] as decimal? ?? 0m);
+            }
+
+            _ = await Filas.ActualizarAsync(sql, TablasReplicadas.TraspasoLinea, valores, ct);
         }
+
+        // Lo copiado no puede apuntar a filas de otra empresa o sucursal; SYN revierte la operación completa.
+        return await Filas.ApuntaAFueraAsync(sql, TablasReplicadas.Traspaso, [id], sobre.EmpresaId, sobre.SucursalId, ct)
+            || await Filas.ApuntaAFueraAsync(sql, TablasReplicadas.TraspasoLinea, ids, sobre.EmpresaId, sobre.SucursalId, ct)
+            ? Ajena("inv.traspaso", id)
+            : null;
     }
 
     /// <summary>La publica el destino: se refleja en el traspaso del origen y en las líneas de la copia del destino, con las cantidades acumuladas (repetirla no suma).</summary>
@@ -879,7 +912,10 @@ public sealed class AplicadorDeEventosDeInventarios(
 
         if (estado != "cerrado" && filas is { } delOrigen)
         {
-            await CopiarTraspasoAsync(sobre, delOrigen, ct);
+            if (await CopiarTraspasoAsync(sobre, delOrigen, ct) is { } ajeno)
+            {
+                return ajeno;
+            }
         }
         else if (estado != "cerrado")
         {
@@ -977,12 +1013,18 @@ public sealed class AplicadorDeEventosDeInventarios(
             _ = await Filas.InsertarAsync(
                 sql, TablasReplicadas.SolicitudRed,
                 TablasDeInventariosConFilas.Valores(TablasReplicadas.SolicitudRed, CoherenciaDeInventariosConFilas.Lista(delDestino, TablasReplicadas.SolicitudRed.Nombre).Single(), sobre), ct);
+            var lineasIds = new List<Guid>();
             foreach (var linea in CoherenciaDeInventariosConFilas.Lista(delDestino, TablasReplicadas.SolicitudRedLinea.Nombre))
             {
-                _ = await Filas.InsertarAsync(sql, TablasReplicadas.SolicitudRedLinea, TablasDeInventariosConFilas.Valores(TablasReplicadas.SolicitudRedLinea, linea, sobre), ct);
+                var valores = TablasDeInventariosConFilas.Valores(TablasReplicadas.SolicitudRedLinea, linea, sobre);
+                lineasIds.Add((Guid)valores["id"]!);
+                _ = await Filas.InsertarAsync(sql, TablasReplicadas.SolicitudRedLinea, valores, ct);
             }
 
-            return null;
+            return await Filas.ApuntaAFueraAsync(sql, TablasReplicadas.SolicitudRed, [carga.SolicitudId], sobre.EmpresaId, sobre.SucursalId, ct)
+                || await Filas.ApuntaAFueraAsync(sql, TablasReplicadas.SolicitudRedLinea, lineasIds, sobre.EmpresaId, sobre.SucursalId, ct)
+                ? Ajena("inv.solicitud_red", carga.SolicitudId)
+                : null;
         }
 
         var actor = carga.ActorId ?? sobre.UsuarioId;
