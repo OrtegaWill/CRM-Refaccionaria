@@ -39,7 +39,7 @@ Recorre Inicio, Venta, Ventas, Caja, Existencias, Compras, Crédito, Catálogo, 
 
 ## 6. Caja > Turno actual (pendiente de fusión: PR 727, IT-881)
 1. Cuatro indicadores: cobros, pendientes, entradas y salidas, con sus notas.
-2. En PC se ven en una fila; en celular, dos por renglón, igual que las demás pantallas.
+2. Se ven con el mismo aspecto que las demás pantallas con indicadores; en celular, dos por renglón.
 
 ## 7. Compras > recepción
 1. El campo se llama «Almacén de destino (opcional)»; la recepción se puede guardar sin llenarlo. IT-888 e.
