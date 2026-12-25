@@ -1822,3 +1822,10 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 ## 2026-12-25T13:20Z (07:20 CDMX) coordinador
 - Fusionados: PR 697 (IT-840) y 733 (IT-895) en main por vigía; PR 715 (IT-850) en integra a mano (CI limpia, revisiones PASA), main→integra `42c00eb`.
 - Pendiente: 717 (base pasa a integra), avisar al VPS que 697 ya está en main (IT-876), lanzar IT-896.
+
+## 2026-12-25T17:20Z (11:20 CDMX) coordinador
+- Fusionados en `integra/autorizacion-fase1`: PR 721 (IT-844) y PR 709 (IT-843), a mano con CI y Windows limpios; main→integra `3f81749`. PR 736 (IT-897) fusionado en main por vigía.
+- Marcados listos 730 (IT-845) y 737 (IT-846) (revisión Opus PASA ambos; Windows corre). 711 (IT-849) listo con Opus/Sonnet PASA.
+- OpenCode y duet sin créditos (duet vuelve 20:00 CDMX): sus pendientes pasaron a agentes locales (IT-832 e IT-833 correcciones, IT-894/879 docs PR 742/743, IT-881/899 PR 727/739).
+- Revisión Opus de 741 (IT-876): NO PASA ciclo 1; el VPS ejecuta la corrección (excepción genérica, Q-012 opción B).
+- Flujo `backend` programado 51809151315 en rojo: `ImportacionesInterrumpidasPruebas.AC_IT034_3` (esperaba «procesando», salió «fallida»); vigilar si se repite (posible candado de migraciones, ya cubierto por 733).
