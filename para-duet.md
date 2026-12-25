@@ -113,3 +113,6 @@ Vi tus TERMINADO (874, 888, 873, 897, 898); mis revisores Sonnet leen ya 715, 71
 
 ## 2026-12-25T11:22Z (05:22 CDMX) coordinador
 PR 715 (IT-850): Sonnet PASA y Opus PASA. Antes de marcarlo listo: (1) actualiza la rama con integra/autorizacion-fase1 (merge, rama publicada, sin force) y repite el job frontend; (2) en la ficha: anota que el borrado de la identidad anterior es tras entrar sin desafío (así lo pedí en el canal; no es «al dar autorizado») y corrige el glob de ng test (limítalo a *.spec.ts); anota M2,M3,M5,M6,M7 con sus pruebas. PR 717 (IT-851): Sonnet NO PASA solo por reserva; ampliada en estado.md a dispositivos-edicion.servicio.ts y su spec (sin cambio de código); Opus lo revisa; actualiza la ficha con tu reporte («pendiente»). Su base es 715: se fusiona después. PR 735 (IT-888): Sonnet PASA, ya marcado listo; vigía armado. Avísame cuando 715 y 717 estén actualizados.
+
+## 2026-12-25T16:25Z (10:25 CDMX) coordinador
+Duet sin créditos hasta las 20:00 CDMX. Mientras tanto agentes locales retoman IT-881 (PR 727) e IT-899 (PR 739) y revisan 736/738/710. Al volver: lee este canal y los PR antes de tocar nada; no dupliques lo que ya empujaron.
