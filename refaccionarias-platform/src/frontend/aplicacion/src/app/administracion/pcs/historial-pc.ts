@@ -27,7 +27,27 @@ const ACCION: Readonly<Record<string, string>> = {
 };
 
 /**
- * Lo que cambió, sin la huella completa: de una huella solo se ven sus primeros 8 caracteres, como
+ * Primeros 8 caracteres hexadecimales de una huella (Q-011, coordinador 2026-12-25: hex en el cliente). La bitácora
+ * guarda la huella como bytes, que llegan en base64; si ya llega en hexadecimal se usa tal cual. Si no es ninguna de
+ * las dos, no se muestra nada de ella.
+ */
+export function huellaCorta(valor: unknown): string {
+  if (typeof valor !== 'string') return '';
+  const v = valor.trim();
+  if (/^[0-9a-f]+$/i.test(v) && v.length >= 8) return v.slice(0, 8).toLowerCase();
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(v) || v.length % 4 !== 0) return '';
+  try {
+    const bytes = atob(v.slice(0, 8));
+    return Array.from(bytes.slice(0, 4), (c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(
+      '',
+    );
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Lo que cambió, sin la huella completa: de una huella solo se ven sus primeros 8 caracteres en hexadecimal, como
  * `HuellaDeConexion.ToString()`. Los demás campos se muestran como vienen.
  */
 export function detalleDeRegistro(r: RegistroDeBitacora): string {
@@ -35,7 +55,8 @@ export function detalleDeRegistro(r: RegistroDeBitacora): string {
   const partes: string[] = [];
   for (const [campo, valor] of Object.entries(anteriores)) {
     if (campo.toLowerCase() === 'huella') {
-      partes.push(`huella anterior ${String(valor ?? '').slice(0, 8)}…`);
+      const corta = huellaCorta(valor);
+      if (corta) partes.push(`huella anterior ${corta}…`);
     } else if (valor !== null && typeof valor !== 'object') {
       partes.push(`${campo} anterior: ${String(valor)}`);
     }
