@@ -127,7 +127,7 @@ public static class TablasDeCatalogoReplicadas
         for (var i = 0; i < tabla.Columnas.Length; i++)
         {
             var c = tabla.Columnas[i];
-            fila[c.Nombre] = l.IsDBNull(i)
+            fila[c.Nombre] = l.IsDBNull(i) || c.Nombre == "creado_por"
                 ? null
                 : c.Tipo switch
                 {
