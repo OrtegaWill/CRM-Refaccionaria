@@ -310,4 +310,39 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
         Assert.Contains("pos.evento.filas_excede_el_tope", error.Message, StringComparison.Ordinal);
         Assert.Equal(antes, await e.ContarAsync("syn_bandeja_salida"));
     }
+
+    [Fact(Timeout = 60_000)]
+    public async Task Las_filas_del_evento_son_las_que_el_hecho_acaba_de_escribir_en_la_misma_transaccion_aun_sin_confirmar()
+    {
+        var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioCaja.Ajustes);
+        using var escena = e;
+        var admin = await e.ConPermisosAsync("admin", EscenarioCaja.PermisosDeAdministrador);
+        var turno = Guid.Parse(await e.TurnoAsync(admin, await e.CajaAsync(admin), 10m));
+        var motivo = Guid.Parse(await e.MotivoAsync(admin, "M833B"));
+        var movimiento = Guid.CreateVersion7();
+
+        Exception? error = null;
+        string? cuerpo = null;
+        _ = await e.EnOperacionAsync(s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
+            async ct =>
+            {
+                var sql = s.GetRequiredService<ComandosSql>();
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO pos_movimiento_caja (id, empresa_id, sucursal_id, turno_id, tipo, importe, motivo_id, creado_en) VALUES (@id, @e, @s, @t, 'entrada', 12.34, @m, UTC_TIMESTAMP(3))",
+                    ct, ("@id", movimiento), ("@e", EscenarioDeSesion.EmpresaId), ("@s", EscenarioDeSesion.SucursalId), ("@t", turno), ("@m", motivo));
+                error = await Record.ExceptionAsync(() => s.GetRequiredService<RegistroDeCambios>().EventoAsync(
+                    new Actor(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.CreateVersion7(), null), "pos.movimiento.registrado",
+                    new { movimientoId = movimiento, turnoId = turno, importe = 12.34m }, ct));
+                cuerpo = (string?)await sql.EscalarAsync("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'pos.movimiento.registrado' ORDER BY secuencia DESC LIMIT 1", ct);
+                return Resultado.Correcto();
+            },
+            CancellationToken.None));
+
+        Assert.Null(error);
+        Assert.NotNull(cuerpo);
+        var fila = JsonElement.Parse(cuerpo).GetProperty("filas").GetProperty("pos_movimiento_caja")[0];
+        Assert.Equal(movimiento.ToString(), fila.GetProperty("id").GetString());
+        Assert.Equal(12.34m, fila.GetProperty("importe").GetDecimal());
+        Assert.Equal(turno.ToString(), fila.GetProperty("turno_id").GetString());
+    }
 }
