@@ -159,7 +159,7 @@ public sealed class ActivarEquipo(
             return null;
         }
 
-        // El evento es el mismo que publica la activación del método anterior; la huella no viaja en él (DEC-315, P3 = A).
+        // El evento es el mismo que publica la activación del método anterior; la huella viaja en él, opcional y en la versión 1 (IT-857).
         await PcsEnElCentral.PublicarAsync(eventos, pc, ahora, ct);
         return new ActivacionDto(pc.Id, new SucursalActivadaDto(sucursal.Id, sucursal.Codigo, sucursal.Nombre), pc.Tipo);
     }
