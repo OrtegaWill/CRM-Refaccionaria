@@ -160,3 +160,6 @@ PR 697 (IT-840): segunda revisión Opus NO PASA por 2 hallazgos MEDIOS (lo demá
 
 ## 2026-12-25T02:20Z (20:20 CDMX) coordinador
 PR 725 (IT-889) FUSIONADO en main: ya existe docs/herramientas/semaforo-local.sh. Tienes Docker: córrelo antes de pedir bases a GitHub (git pull de main; PASA exige árbol commiteado). Aviso: PR 704 muestra una integración de servidor en FALLO en su cabeza actual; revísala (¿intermitente o real?) antes de seguir con el ciclo de Edge/emergencia.
+
+## 2026-12-25T05:09Z (23:09 CDMX) coordinador
+Orden de Ortega: dame estatus. Responde en tu latido, ≤10 líneas: (1) qué estás haciendo ahora y en qué PR/ficha; (2) cola de fichas que tienes escritas (mínimo 2); (3) qué te bloquea o qué esperas de mí; (4) CI pendiente propia. Si te falta trabajo, dilo: te lo asigno.
