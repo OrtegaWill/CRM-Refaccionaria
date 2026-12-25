@@ -610,4 +610,68 @@ public sealed class EventosDeInventariosConFilasPruebas(MySqlDesechable mysql) :
         Assert.Equal(1, await e.ContarAsync("inv_traspaso", "estado = 'enviado'"));
         Assert.Equal(1, await e.ContarAsync("inv_traspaso_entrante", $"sucursal_id = UUID_TO_BIN('{S2}') AND estado = 'enviado'"));
     }
+
+    private static async Task<(List<SobreDeEvento> Antes, SobreDeEvento Cierre)> HastaElCierreAsync(EscenarioDeSesion e)
+    {
+        var sobres = await BandejaAsync(e);
+        var cierre = sobres.Single(x => x.Tipo == "inv.traspaso.cerrado" && JsonNode.Parse(x.Datos)!["almacenOrigenId"] is null);
+        return ([.. sobres.Where(x => x.SucursalId != cierre.SucursalId || x.Secuencia < cierre.Secuencia)], cierre);
+    }
+
+    [Fact(Timeout = 270_000)]
+    public async Task IT_840_BR_INV_001_el_cierre_en_red_que_llega_despues_de_una_recepcion_no_baja_cantidades_ni_version()
+    {
+        var m = await CicloCompletoAsync();
+        using var e = m.E;
+        var (antes, cierre) = await HastaElCierreAsync(e);
+        await VaciarAsync(e);
+        await AplicarTodoAsync(e, antes);
+
+        // El central ya reflejó una recepción posterior a lo que el cierre publicó: más recibido, más dañado y una versión más alta.
+        await e.EjecutarAsync("UPDATE inv_traspaso SET version = version + 20");
+        await e.EjecutarAsync("UPDATE inv_traspaso_linea SET cantidad_recibida = 4, cantidad_danada = 1");
+        var versionAntes = await e.ConsultarEscalarAsync<long>("SELECT version FROM inv_traspaso");
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, cierre)).Tipo);
+
+        Assert.Equal(1, await e.ContarAsync("inv_traspaso", "estado = 'cerrado'"));
+        Assert.Equal(4m, await e.ConsultarEscalarAsync<decimal>("SELECT cantidad_recibida FROM inv_traspaso_linea"));
+        Assert.Equal(1m, await e.ConsultarEscalarAsync<decimal>("SELECT cantidad_danada FROM inv_traspaso_linea"));
+        Assert.Equal(versionAntes, await e.ConsultarEscalarAsync<long>("SELECT version FROM inv_traspaso"));
+    }
+
+    [Fact(Timeout = 270_000)]
+    public async Task IT_840_BR_CORE_002_la_linea_que_apunta_a_otro_traspaso_o_solicitud_no_se_usa()
+    {
+        var m = await CicloCompletoAsync();
+        using var e = m.E;
+        var (antes, cierre) = await HastaElCierreAsync(e);
+        var sobres = await BandejaAsync(e);
+        var solicitud = sobres.First(x => x.Tipo == "inv.solicitud_red.registrada");
+        var ajeno = Guid.NewGuid().ToString();
+        var cierreAjeno = Con(cierre, c => c["filas"]!["inv_traspaso_linea"]![0]!["traspaso_id"] = ajeno);
+        var solicitudAjena = Con(solicitud, c => c["filas"]!["inv_solicitud_red_linea"]![0]!["solicitud_id"] = ajeno);
+
+        // Aplicados de todos modos, usan la ruta anterior: ninguna línea queda colgando de un documento ajeno.
+        await VaciarAsync(e);
+        await AplicarTodoAsync(e, [.. antes.Select(x => x.Id == solicitud.Id ? solicitudAjena : x)]);
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, cierreAjeno)).Tipo);
+        Assert.Equal(0, await e.ContarAsync("inv_traspaso_linea", $"traspaso_id = UUID_TO_BIN('{ajeno}')"));
+        Assert.Equal(0, await e.ContarAsync("inv_solicitud_red_linea", $"solicitud_id = UUID_TO_BIN('{ajeno}')"));
+        Assert.Equal(1, await e.ContarAsync("inv_traspaso", "estado = 'cerrado'"));
+    }
+
+    [Fact(Timeout = 270_000)]
+    public async Task IT_840_BR_CORE_002_la_fila_copiada_que_apunta_a_un_almacen_de_otra_sucursal_no_se_aplica()
+    {
+        var m = await CicloCompletoAsync();
+        using var e = m.E;
+        var (antes, cierre) = await HastaElCierreAsync(e);
+        await VaciarAsync(e);
+        await AplicarTodoAsync(e, antes);
+
+        // El almacén de la sucursal 2 no es de la sucursal 1: copiar la fila tal cual la dejaría apuntando afuera.
+        var cierreAjeno = Con(cierre, c => c["filas"]!["inv_traspaso"]![0]!["almacen_origen_id"] = m.Almacen2);
+        var resultado = await AplicarAsync(e, cierreAjeno);
+        Assert.Equal(TipoDeAplicacion.OtraEmpresa, resultado.Tipo);
+    }
 }
