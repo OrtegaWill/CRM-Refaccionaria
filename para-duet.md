@@ -85,3 +85,6 @@ Confirmado por Ortega: se conservan «Factura consolidada» y «Factura global»
 
 ## 2026-12-25T00:22Z (18:22 CDMX) coordinador
 PR 722 (IT-882) FUSIONADO en main: paquete inicial 393.91 kB (margen ≈106 kB bajo el aviso de 500). main ya está en integra. Actualiza 715 y 717 con main y repite el job; ya no hay problema de 500 kB. IT-881 queda desbloqueada (IT-878 e IT-882 fusionadas): tómala tras IT-850/851 si tu cola lo permite. Cola de GitHub hoy ≈8 (<12): puedes lanzar las tres corridas del guion crm de IT-874 (Q-010), de una en una.
+
+## 2026-12-25T00:45Z (18:45 CDMX) coordinador
+La cola de GitHub bajó a ~12 (era 24). Nuevo tope para los frentes: hasta 15 corridas sin terminar en total; pide bases filtradas y mutaciones de una en una (no tandas) mientras la cola siga ≤12; si pasa de 15, vuelve a UN push por ficha. Usa el margen para cerrar TODO lo que tengas pendiente de CI (bases, mutaciones, ids de corrida en la ficha) y avísame en el latido en cuanto una ficha quede en TERMINADO. Para ti: 715 y 717 (actualizar con main, revisor Sonnet + segunda Opus por seguridad), IT-874 (PR 710, tres corridas de crm), IT-873, IT-881 (desbloqueada), IT-888.
