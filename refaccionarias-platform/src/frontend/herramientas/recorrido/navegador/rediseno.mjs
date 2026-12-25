@@ -328,6 +328,40 @@ async function mirar(p) {
                 .filter(visible)
                 .map((b) => Math.round(b.getBoundingClientRect().height)),
             ),
+            // D11 (IT-871): encabezados e importes que se cortan (más contenido que el ancho o el alto de su celda).
+            ...(t.matches('ui-tabla')
+              ? {
+                  encabezadosCortados: [...t.querySelectorAll('[role=columnheader]')]
+                    .filter(
+                      (c) =>
+                        visible(c) &&
+                        (c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1),
+                    )
+                    .map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim())
+                    .filter(Boolean),
+                  // Las celdas con plantilla propia (una cifra con su insignia) las dimensiona su pantalla: van aparte.
+                  celdasConPlantillaCortadas: [
+                    ...new Set(
+                      [...t.querySelectorAll('[role=gridcell][data-tipo=cifra][data-plantilla]')]
+                        .filter((c) => visible(c) && c.scrollWidth > c.clientWidth + 1)
+                        .map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim())
+                        .filter(Boolean),
+                    ),
+                  ].slice(0, 5),
+                  celdasCortadas: [
+                    ...new Set(
+                      [
+                        ...t.querySelectorAll(
+                          '[role=gridcell][data-tipo=cifra]:not([data-plantilla])',
+                        ),
+                      ]
+                        .filter((c) => visible(c) && c.scrollWidth > c.clientWidth + 1)
+                        .map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim())
+                        .filter(Boolean),
+                    ),
+                  ].slice(0, 5),
+                }
+              : {}),
           };
         });
 

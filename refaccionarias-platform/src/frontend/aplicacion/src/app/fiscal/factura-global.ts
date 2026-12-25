@@ -23,7 +23,15 @@ import type {
   PropuestaDeGlobal,
 } from '@nucleo/fiscal';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
-import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
+import {
+  Aviso,
+  Boton,
+  EstadoVacio,
+  FranjaIndicadores,
+  Insignia,
+  SuperposicionServicio,
+  TarjetaIndicador,
+} from '@ui';
 import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -40,7 +48,17 @@ import { PERMISOS_FIS } from './permisos';
  */
 @Component({
   selector: 'app-factura-global',
-  imports: [Aviso, Boton, CampoFecha, EstadoVacio, Insignia, ListaInv, RouterLink],
+  imports: [
+    Aviso,
+    Boton,
+    CampoFecha,
+    EstadoVacio,
+    FranjaIndicadores,
+    Insignia,
+    ListaInv,
+    RouterLink,
+    TarjetaIndicador,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-global">
       <header class="encabezado">
@@ -144,25 +162,19 @@ import { PERMISOS_FIS } from './permisos';
           <section aria-labelledby="titulo-propuesta" data-propuesta>
             <h3 id="titulo-propuesta">Propuesta del {{ p.desde }} al {{ p.hasta }}</h3>
             <!-- Diseño 2026-12: las cifras de la propuesta como indicadores del prototipo. -->
-            <div class="indicadores" data-indicadores-global>
-              <div class="indicador">
-                <span class="titulo">Ventas que entran</span>
-                <span class="cifra" data-documentos>{{ p.documentos }}</span>
-                <span class="nota">Periodicidad: {{ p.periodicidad }}</span>
-              </div>
-              <div class="indicador">
-                <span class="titulo">Total</span>
-                <span class="cifra" data-total>{{ importe(p.total) }}</span>
-                @if (p.formaPago) {
-                  <span class="nota">Forma de pago: {{ p.formaPago }}</span>
-                }
-              </div>
-              <div class="indicador">
-                <span class="titulo">Comprobantes</span>
-                <span class="cifra" data-partes>{{ p.partes }}</span>
-                <span class="nota">Excluidas: {{ p.excluidos.length }}</span>
-              </div>
-            </div>
+            <ui-indicadores data-indicadores-global>
+              <ui-indicador titulo="Ventas que entran" [nota]="'Periodicidad: ' + p.periodicidad"
+                ><span data-documentos>{{ p.documentos }}</span></ui-indicador
+              >
+              <ui-indicador
+                titulo="Total"
+                [nota]="p.formaPago ? 'Forma de pago: ' + p.formaPago : undefined"
+                ><span data-total>{{ importe(p.total) }}</span></ui-indicador
+              >
+              <ui-indicador titulo="Comprobantes" [nota]="'Excluidas: ' + p.excluidos.length"
+                ><span data-partes>{{ p.partes }}</span></ui-indicador
+              >
+            </ui-indicadores>
             @if (p.excluidos.length) {
               <h4>Ventas excluidas: {{ p.excluidos.length }}</h4>
               <ul>
@@ -226,7 +238,6 @@ import { PERMISOS_FIS } from './permisos';
     '../administracion/compartido/estilos.css',
     '../ter-cat/estilos.css',
     './estilos.css',
-    '../ventas/indicadores-ventas.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
