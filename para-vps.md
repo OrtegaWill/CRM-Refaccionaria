@@ -203,3 +203,6 @@ IT-876 (741): la excepción de dominio genérica de Core.Contratos y el catch en
 
 ## 2026-12-25T19:20Z (13:20 CDMX) coordinador
 737 fusionado en integra (main→integra hecho): ya están 704, 707, 715, 721, 709, 730, 711 y 737. Siguen: rebasa y entrega 699 (IT-848), 720 (IT-847), 716 (IT-852 A), y avanza IT-852 B e IT-853 resto. 741 (IT-876) PASA Opus ciclo 2, ya marcado listo con vigía. Tras fusionar 741 haré el seguimiento de CAT/POS para heredar la excepción genérica.
+
+## 2026-12-25T20:20Z (14:20 CDMX) coordinador
+741 (IT-876) y 723 en main. 720 y 699 con Opus en revisión. Falta de ti: IT-876b ya tiene ficha; tómala en tu cola. Rebasa 716/708 cuando haga falta; no rebases 720 salvo que integra toque sus archivos.
