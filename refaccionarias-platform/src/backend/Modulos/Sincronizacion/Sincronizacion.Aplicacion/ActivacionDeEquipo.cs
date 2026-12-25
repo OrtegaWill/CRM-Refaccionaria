@@ -15,8 +15,9 @@ public sealed record ComandoDeActivacionDeEquipo(HuellaDeConexion? Huella, strin
 /// Autoriza un equipo por la huella de su certificado (ADR-018, decisión 2; DEC-314). Las mismas reglas de código que
 /// <see cref="ActivarDispositivo"/>: 8 dígitos, un uso, 15 minutos, cinco fallos por origen y por código en 15 minutos (DEC-094, DEC-212).
 /// Cuenta como intento fallido, con el mismo 422 <c>syn.activacion.no_valida</c>: sin certificado, código vencido, usado o equivocado,
-/// demasiados intentos, protección distinta de <c>tpm</c> o <c>software</c>, y una huella ya vigente en otro equipo. Aquí solo se admiten PCs
-/// pendientes (las activas y revocadas, «autorizar de nuevo», son de IT-845). La PC, el código usado, la bitácora y el evento se guardan en la
+/// demasiados intentos, protección distinta de <c>tpm</c> o <c>software</c>, y una huella ya vigente en otro equipo. Admite PCs
+/// pendientes, activas y revocadas («autorizar de nuevo», IT-845: conserva id, nombre, tipo, caja y la clave pública del método anterior; la huella anterior
+/// queda en la bitácora). La PC, el código usado, la bitácora y el evento se guardan en la
 /// misma transacción.
 /// </summary>
 public sealed class ActivarEquipo(
@@ -113,13 +114,23 @@ public sealed class ActivarEquipo(
         }
 
         var pc = await dispositivos.BuscarPorIdParaModificarAsync(codigo.PcId, ct);
-        if (pc is not { Estado: EstadoDePc.Pendiente })
+        // IT-845 («autorizar de nuevo», ADR-018 decisión 2): una PC pendiente, activa o revocada. La suspendida no (primero se reactiva o se revoca);
+        // la que cambió de estado después de generar el código también cae aquí, con el mismo rechazo.
+        if (pc is not { Estado: EstadoDePc.Pendiente or EstadoDePc.Activa or EstadoDePc.Revocada })
         {
             return null;
         }
 
         // Huella ya vigente en otro equipo no revocado (la revocada no estorba: el índice solo mira las vigentes).
         if (await dispositivos.BuscarPorHuellaAsync(huella, ct) is { Estado: not EstadoDePc.Revocada } vigente && vigente.Id != pc.Id)
+        {
+            return null;
+        }
+
+        // Una revocada vuelve a ocupar su nombre: si otra PC no revocada lo tomó mientras tanto, la PC no cambia y el código sigue sin usar. El índice
+        // único de nombre vigente es la última defensa (ConflictoDeUnicidadException, arriba).
+        if (pc.Estado == EstadoDePc.Revocada
+            && await dispositivos.BuscarNoRevocadaPorNombreParaModificarAsync(pc.SucursalId, pc.Nombre, ct) is { } conElNombre && conElNombre.Id != pc.Id)
         {
             return null;
         }
