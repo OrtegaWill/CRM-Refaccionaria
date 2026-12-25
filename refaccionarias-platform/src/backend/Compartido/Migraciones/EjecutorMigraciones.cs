@@ -66,8 +66,27 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
     /// <summary>Formato de identificador con el que el ejecutor se conecta; siempre <c>Binary16</c> (ADR-014 D3).</summary>
     public MySqlGuidFormat FormatoDeIdentificador => new MySqlConnectionStringBuilder(_cadena).GuidFormat;
 
-    private const string NombreCandado = "plataforma_migraciones";
+    private const string PrefijoCandado = "plataforma_migraciones";
     private const int EsperaCandadoSegundos = 60;
+    private const int TopeNombreCandado = 64; // GET_LOCK admite 64 caracteres como máximo.
+
+    /// <summary>
+    /// Nombre del candado de esta base (IT-895): <c>plataforma_migraciones:&lt;base&gt;</c>. GET_LOCK es del servidor MySQL, no de la
+    /// base; con el nombre fijo, todas las bases de un mismo servidor hacían cola entre sí. Si excede 64 caracteres se acorta con un hash.
+    /// </summary>
+    public static string NombreDelCandado(string baseDeDatos)
+    {
+        var nombre = $"{PrefijoCandado}:{baseDeDatos}";
+        if (nombre.Length <= TopeNombreCandado)
+        {
+            return nombre;
+        }
+
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(baseDeDatos)))[..16];
+        return $"{PrefijoCandado}:{baseDeDatos[..(TopeNombreCandado - PrefijoCandado.Length - 1 - 1 - hash.Length)]}~{hash}";
+    }
+
+    private string Candado => NombreDelCandado(new MySqlConnectionStringBuilder(_cadena).Database);
 
     /// <summary>Devuelve los guiones aplicados en esta ejecución, con la forma <c>modulo:NNNN</c>.</summary>
     public async Task<IReadOnlyList<string>> EjecutarAsync(IEnumerable<ModuloDeclaracion> modulos, CancellationToken cancelacion = default)
@@ -76,7 +95,7 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         var aplicadas = new List<string>();
 
         await using var conexion = await _reintentos.AbrirAsync(_cadena, cancelacion);
-        await TomarCandadoAsync(conexion, cancelacion);
+        await TomarCandadoAsync(conexion, Candado, cancelacion);
         try
         {
             foreach (var modulo in orden)
@@ -95,7 +114,7 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         }
         finally
         {
-            await LiberarCandadoAsync(conexion);
+            await LiberarCandadoAsync(conexion, Candado);
         }
 
         return aplicadas;
@@ -140,10 +159,11 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         }
     }
 
-    private static async Task TomarCandadoAsync(MySqlConnection conexion, CancellationToken cancelacion)
+    private static async Task TomarCandadoAsync(MySqlConnection conexion, string nombre, CancellationToken cancelacion)
     {
-        await using var comando = new MySqlCommand("SELECT GET_LOCK(@nombre, @espera)", conexion);
-        comando.Parameters.AddWithValue("@nombre", NombreCandado);
+        // El tiempo del comando debe superar la espera del candado; si no, sale «Command Timeout» en vez del mensaje de abajo.
+        await using var comando = new MySqlCommand("SELECT GET_LOCK(@nombre, @espera)", conexion) { CommandTimeout = EsperaCandadoSegundos + 10 };
+        comando.Parameters.AddWithValue("@nombre", nombre);
         comando.Parameters.AddWithValue("@espera", EsperaCandadoSegundos);
         if (Convert.ToInt32(await comando.ExecuteScalarAsync(cancelacion), CultureInfo.InvariantCulture) != 1)
         {
@@ -155,12 +175,12 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
     /// Libera el candado sin lanzar nunca: si la conexión murió, el candado ya se perdió con ella, y una excepción
     /// aquí taparía la que realmente detuvo las migraciones.
     /// </summary>
-    private static async Task LiberarCandadoAsync(MySqlConnection conexion)
+    private static async Task LiberarCandadoAsync(MySqlConnection conexion, string nombre)
     {
         try
         {
             await using var liberar = new MySqlCommand("SELECT RELEASE_LOCK(@nombre)", conexion);
-            liberar.Parameters.AddWithValue("@nombre", NombreCandado);
+            liberar.Parameters.AddWithValue("@nombre", nombre);
             await liberar.ExecuteScalarAsync(CancellationToken.None);
         }
         catch (Exception ex) when (ex is MySqlException or InvalidOperationException or IOException or ObjectDisposedException)
