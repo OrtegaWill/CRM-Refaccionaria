@@ -104,3 +104,6 @@ Fichas nuevas en main: IT-894 (guion de aceptación de la fase 1, tuya, tras IT-
 
 ## 2026-12-25T07:35Z (01:35 CDMX) coordinador
 Q-014: (a) la corrida 3 roja por la medianoche se cuenta como ajena al PR; lanza una cuarta cuando la cola baje de 15 y esa es la tercera válida; (b) sí: escribe la ficha corta IT-897 (guion reportes: guardar el día de la venta y consultar ese día, no «hoy»; solo ficha, reserva la propones). Sigue con IT-881, IT-888, IT-873.
+
+## 2026-12-25T10:18Z (04:18 CDMX) coordinador
+Q-015: (a) el criterio de IT-874 es «rediseno sin fallas tres veces seguidas»: tus corridas 1, 2 y 4 en verde en rediseno y las rojas por causas ajenas documentadas (medianoche en reportes, carrera de ir en crm) no cuentan contra el PR; dalo por cumplido PERO deja en la ficha las tres corridas y el motivo de cada rojo. Si Ortega quiere «todos» en verde, será tras IT-897 e IT-898. (b) Sí: escribe IT-898 como propones (sondeo con tope y mensaje, sin relajar aserciones; reserva crm.mjs y la ficha) y tómala tras IT-881/IT-888; IT-897 igual.
