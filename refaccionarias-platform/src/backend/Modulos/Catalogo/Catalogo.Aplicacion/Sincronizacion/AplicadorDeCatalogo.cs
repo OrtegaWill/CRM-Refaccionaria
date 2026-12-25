@@ -243,7 +243,7 @@ public sealed class AplicadorDeEventosDeCatalogo(ComandosSql sql, IReloj reloj) 
     {
         if (CopiaDeFilasDeCatalogo.Trae(p, TablasDeCatalogoReplicadas.Precio, id, out var filas))
         {
-            return await CopiaDeFilasDeCatalogo.AplicarAsync(sql, sobre, TablasDeCatalogoReplicadas.Precio, "cat.precio", filas, ct);
+            return await CopiaDeFilasDeCatalogo.AplicarAsync(sql, sobre, TablasDeCatalogoReplicadas.Precio, "cat.precio", p, filas, ct);
         }
 
         var concepto = Id(p, "conceptoId");

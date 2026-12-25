@@ -66,7 +66,7 @@ public sealed class AplicadorDePrecioDeSucursal(ComandosSql sql, IReloj reloj) :
             }
 
             return CopiaDeFilasDeCatalogo.Trae(p, TablasDeCatalogoReplicadas.PrecioSucursal, id, out var filas)
-                ? await CopiaDeFilasDeCatalogo.AplicarAsync(sql, sobre, TablasDeCatalogoReplicadas.PrecioSucursal, Tipo, filas, cancelacion)
+                ? await CopiaDeFilasDeCatalogo.AplicarAsync(sql, sobre, TablasDeCatalogoReplicadas.PrecioSucursal, Tipo, p, filas, cancelacion)
                 : await AplicarAsync(sobre, p, id, cancelacion);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentNullException or OverflowException)

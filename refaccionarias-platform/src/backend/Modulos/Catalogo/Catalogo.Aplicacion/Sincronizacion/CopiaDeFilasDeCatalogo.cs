@@ -33,7 +33,7 @@ internal static class CopiaDeFilasDeCatalogo
         return true;
     }
 
-    public static async Task<ResultadoDeAplicacion> AplicarAsync(ComandosSql sql, SobreDeEvento sobre, Tabla tabla, string tipoDePrecio, JsonElement filas, CancellationToken ct)
+    public static async Task<ResultadoDeAplicacion> AplicarAsync(ComandosSql sql, SobreDeEvento sobre, Tabla tabla, string tipoDePrecio, JsonElement cuerpo, JsonElement filas, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sql);
         ArgumentNullException.ThrowIfNull(sobre);
@@ -48,6 +48,24 @@ internal static class CopiaDeFilasDeCatalogo
 
         var porSucursal = tabla.Nombre == PrecioSucursal.Nombre;
         var todas = filas.GetProperty(tabla.Nombre).EnumerateArray().ToList();
+        var idDelEvento = cuerpo.GetProperty("id").GetGuid();
+        var raiz = todas.First(f => (Guid)Valor(tabla.Col("id"), f)! == idDelEvento);
+        if (cuerpo.TryGetProperty("importe", out var importeDelCuerpo) && importeDelCuerpo.ValueKind == JsonValueKind.Number
+            && importeDelCuerpo.GetDecimal() != Convert.ToDecimal(Valor(tabla.Col("importe"), raiz), System.Globalization.CultureInfo.InvariantCulture))
+        {
+            return ResultadoDeAplicacion.Error($"{sobre.Tipo} trae un importe en el cuerpo que no es el de la fila raíz de filas.");
+        }
+
+        // Las filas vecinas (otras vigencias) son de la misma llave del evento: mismo concepto y misma lista (y la sucursal, ya comprobada abajo).
+        foreach (var vecina in todas)
+        {
+            if ((Guid)Valor(tabla.Col("concepto_id"), vecina)! != (Guid)Valor(tabla.Col("concepto_id"), raiz)!
+                || (Guid)Valor(tabla.Col("lista_precio_id"), vecina)! != (Guid)Valor(tabla.Col("lista_precio_id"), raiz)!)
+            {
+                return ResultadoDeAplicacion.Error($"{sobre.Tipo} trae filas vecinas de otro concepto o de otra lista que el del evento.");
+            }
+        }
+
         foreach (var fila in todas)
         {
             var id = Guid.Parse(fila.GetProperty("id").GetString()!);

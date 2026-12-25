@@ -270,6 +270,44 @@ public sealed class EventosDeCatalogoConFilasPruebas(MySqlDesechable mysql) : Pr
     }
 
     [Fact(Timeout = 60_000)]
+    public async Task SYN_002_7_3_un_precio_con_importe_del_cuerpo_distinto_al_de_la_fila_raiz_va_a_error_y_no_se_escribe()
+    {
+        using var s = await EscenaAsync();
+        var e = s.E;
+        Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(s.Admin, s.Concepto, s.Lista, 231.47m)).Estado);
+        var sobre = (await BandejaAsync(e)).Single(x => x.Tipo == Cambiado);
+        await VaciarAsync(e);
+
+        var alterado = JsonNode.Parse(sobre.Datos)!;
+        alterado["importe"] = 999.99m;
+        var r = await AplicarAsync(e, sobre with { Datos = alterado.ToJsonString() });
+
+        Assert.Equal(TipoDeAplicacion.Error, r.Tipo);
+        Assert.Equal(0, await e.ContarAsync("cat_precio"));
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task SYN_002_7_3_una_fila_vecina_de_otra_lista_que_la_del_evento_va_a_error_y_no_se_escribe()
+    {
+        using var s = await EscenaAsync();
+        var e = s.E;
+        Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(s.Admin, s.Concepto, s.Lista, 231.47m)).Estado);
+        e.Reloj.Avanzar(TimeSpan.FromMinutes(1));
+        Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(s.Admin, s.Concepto, s.Lista, 250.19m, e.Reloj.Ahora.AddDays(2))).Estado);
+        var sobre = (await BandejaAsync(e)).Where(x => x.Tipo == Cambiado).Last();
+        await VaciarAsync(e);
+
+        var alterado = JsonNode.Parse(sobre.Datos)!;
+        var raiz = alterado["id"]!.GetValue<string>();
+        var vecina = alterado["filas"]!["cat_precio"]!.AsArray().Select(f => f!.AsObject()).Single(f => f["id"]!.GetValue<string>() != raiz);
+        vecina["lista_precio_id"] = Guid.CreateVersion7().ToString();
+        var r = await AplicarAsync(e, sobre with { Datos = alterado.ToJsonString() });
+
+        Assert.Equal(TipoDeAplicacion.Error, r.Tipo);
+        Assert.Equal(0, await e.ContarAsync("cat_precio"));
+    }
+
+    [Fact(Timeout = 60_000)]
     public async Task Un_evento_que_pasa_de_1_MiB_falla_con_un_error_claro_y_no_se_trunca()
     {
         using var s = await EscenaAsync();
