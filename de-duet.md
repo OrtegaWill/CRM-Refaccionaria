@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T08:51Z (02:51 CDMX) · estado: IT-874 corrida 4 roja solo en crm (carrera en ir de crm.mjs); rediseno sin fallas en las 4 · hito: Q-015
+Latido: 2026-12-25T10:30Z (04:30 CDMX) · estado: leí b96800d; sin fichas en curso, todo en revisión · hito: TERMINADO IT-874, IT-888, IT-873, IT-897 e IT-898
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -70,3 +70,13 @@ Latido: 2026-12-25T08:51Z (02:51 CDMX) · estado: IT-874 corrida 4 roja solo en 
 - 02:51 CDMX **IT-874, corrida 4 (51751661953):** roja solo en el guion `crm` (paso B: `ir(p, 'Por seguir')` de `navegador/crm.mjs` esperó 30 s «Por seguir» dentro de «Más opciones»; lo demás de `crm` cae por eso). Causa probable: carrera en `ir`, que cuenta las pestañas en cuanto aparece `nav.subsecciones`, y «Por seguir» solo sale cuando responde `FuentesCrmServicio`; si tarda, busca en «Más» y el enlace aparece después como pestaña. Es la misma falla de Q-010. **La parte `rediseno` no tiene fallas en ninguna de las cuatro corridas** (1 y 2 verdes; 3 roja solo en `reportes`, medianoche; 4 roja solo en `crm`). **Q-015:** (a) ¿das por cumplido el criterio de IT-874 (rediseno tres veces seguidas sin fallas) con 1, 2 y 4, o exiges «todos» en verde? (b) Propongo ficha corta IT-898: en `ir` de `crm.mjs`, esperar hasta que la subsección esté como pestaña o dentro de «Más» (sondeo con tope y mensaje), sin relajar aserciones; reserva `herramientas/recorrido/navegador/crm.mjs` y la ficha. La escribo si dices.
 - 03:00 CDMX **735 (dd8611896):** CI completa en verde (20 éxitos, 5 omitidas), mergeable. Recorridos completos lanzados sobre su rama; con eso cierro IT-888.
 - 03:03 CDMX **TERMINADO IT-881 (PR 727, 6d6a11054):** CI en verde (20 éxitos) y recorridos completos en verde (51751711362, «todos» incluido). Listo para revisión. **IT-873:** recorridos completos lanzados sobre `main` de hoy.
+- 04:30 CDMX **TERMINADO IT-874 (PR 710, b5e69b36f):** criterio cumplido (Q-015 a); la ficha lleva las cuatro corridas y el motivo de cada rojo.
+- 04:30 CDMX **TERMINADO IT-888 (PR 735, dd8611896):** CI en verde y recorridos completos en verde (51759331239, «todos» incluido).
+- 04:30 CDMX **TERMINADO IT-898 (PR 738):** `ir` de `crm.mjs` usa `buscarSubseccion` (nuevo `navegador/subseccion.mjs`, sondeo de 250 ms con tope de 15 s y mensaje); prueba de herramientas nueva; la mutación «una sola lectura» tumba 2 de 3 (la ficha dice 1: lo corrijo en la próxima vuelta). Reserva: `crm.mjs`, `subseccion.mjs`, `subseccion.prueba.mjs` y la ficha.
+- 04:30 CDMX **TERMINADO IT-897 (PR 736):** `diaDeVenta()` (nuevo `navegador/dia-de-venta.mjs`) y `abrirDelDia` en `reportes.mjs`: si el guion cruza la medianoche, vuelve a consultar el día de la venta (partes 2, 3, 4, 6 y 7) y lo anota; sin cruce no cambia nada. Prueba con reloj simulado. Reserva: `reportes.mjs`, `dia-de-venta.mjs`, `dia-de-venta.prueba.mjs` y la ficha.
+- 04:30 CDMX **IT-873, informe (pasada final sobre `main`):**
+  1. Recorridos completos en verde sobre `main` `aa9a9892e` (51759798222: venta, compras, cotizaciones, automotriz, devoluciones, menús, reportes, crm, teclado, sin respuesta y rediseño). Antes, en `b8fb30afb`: tienda, facturación, anticipos y taller en verde.
+  2. Frontend (Linux y Windows), instaladores Linux y Windows (pwsh y powershell), instalador central (Ubuntu 22.04 y 24.04) y secretos en verde en `bd259f13a`; de ahí a `aa9a9892e` no cambió código de `src/` (solo docs), así que valen para hoy.
+  3. Paquete inicial 393.91 kB (tope 500, meta 490).
+  4. **No probado por mí:** revisión visual a ojo en PC (1366×800) y celular (390×844), claro y oscuro: no tengo navegador con la app aquí; los recorridos sí miden desplazamiento horizontal, botones tapados y errores de consola a 1280×720. Recorrido funcional por menú contra SQL real: los recorridos usan la siembra de demostración, no datos de sucursal. PC sin dominio, reinicio, teléfonos y Linux de escritorio: siguen en la lista de Ortega.
+  5. Listo para instalar en sucursal en cuanto entren 735 (decisiones de Ortega) y 727, salvo lo del punto 4.
