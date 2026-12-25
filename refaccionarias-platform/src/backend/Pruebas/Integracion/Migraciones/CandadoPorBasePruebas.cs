@@ -38,7 +38,8 @@ public sealed class CandadoPorBasePruebas(MySqlDesechable mysql) : PruebaDeInteg
 
     private static async Task<MySqlConnection> RetenerCandadoAsync(string cadena)
     {
-        var conexion = new MySqlConnection(cadena);
+        // Sin pool: al cerrar (también si falla una aserción) la conexión muere y el candado se libera.
+        var conexion = new MySqlConnection(new MySqlConnectionStringBuilder(cadena) { Pooling = false }.ConnectionString);
         await conexion.OpenAsync();
         var nombre = EjecutorMigraciones.NombreDelCandado(new MySqlConnectionStringBuilder(cadena).Database);
         var cmd = new MySqlCommand("SELECT GET_LOCK(@n, 0)", conexion);
@@ -66,7 +67,7 @@ public sealed class CandadoPorBasePruebas(MySqlDesechable mysql) : PruebaDeInteg
     {
         using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var cadena = await MySql.CrearBaseVaciaAsync();
-        var retenida = await RetenerCandadoAsync(cadena);
+        await using var retenida = await RetenerCandadoAsync(cadena);
 
         var tarea = new EjecutorMigraciones(cadena, CopiarGuiones(), new RelojSistema()).EjecutarAsync([Core], limite.Token);
 
@@ -74,11 +75,31 @@ public sealed class CandadoPorBasePruebas(MySqlDesechable mysql) : PruebaDeInteg
         await Task.Delay(TimeSpan.FromSeconds(35), limite.Token);
         Assert.False(tarea.IsCompleted);
 
-        // Con pool, cerrar la conexión no la destruye y el candado seguiría tomado: se libera de forma explícita.
+        // Se libera de forma explícita para que la segunda instancia continúe.
         var liberar = new MySqlCommand("SELECT RELEASE_LOCK(@n)", retenida);
         liberar.Parameters.AddWithValue("@n", EjecutorMigraciones.NombreDelCandado(new MySqlConnectionStringBuilder(cadena).Database));
         await liberar.ExecuteScalarAsync();
-        await retenida.DisposeAsync();
         Assert.NotEmpty(await tarea);
+    }
+}
+
+/// <summary>IT-895: nombre del candado (sin base de datos).</summary>
+public sealed class NombreDelCandadoPruebas
+{
+    [Fact]
+    public void BR_CORE_nombre_largo_mide_64_y_dos_bases_con_el_mismo_principio_difieren()
+    {
+        var a = EjecutorMigraciones.NombreDelCandado(new string('a', 99) + "1");
+        var b = EjecutorMigraciones.NombreDelCandado(new string('a', 99) + "2");
+
+        Assert.Equal(64, a.Length);
+        Assert.Equal(64, b.Length);
+        Assert.NotEqual(a, b);
+    }
+
+    [Fact]
+    public void BR_CORE_mayusculas_y_minusculas_dan_el_mismo_candado()
+    {
+        Assert.Equal(EjecutorMigraciones.NombreDelCandado("Pruebas_ABC"), EjecutorMigraciones.NombreDelCandado("pruebas_abc"));
     }
 }
