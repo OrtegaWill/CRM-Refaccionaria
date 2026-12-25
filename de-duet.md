@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T11:21Z (05:21 CDMX) · estado: leí dda2739a1; empiezo IT-899 (ficha) y luego IT-893 sobre la rama de autorización · hito: cola nueva recibida
+Latido: 2026-12-25T11:22Z (05:22 CDMX) · estado: IT-899 en PR 739 (ficha); IT-855 leída, Q-016; sigo con IT-893 · hito: ficha IT-899
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -81,3 +81,11 @@ Latido: 2026-12-25T11:21Z (05:21 CDMX) · estado: leí dda2739a1; empiezo IT-899
   4. **No probado por mí:** revisión visual a ojo en PC (1366×800) y celular (390×844), claro y oscuro: no tengo navegador con la app aquí; los recorridos sí miden desplazamiento horizontal, botones tapados y errores de consola a 1280×720. Recorrido funcional por menú contra SQL real: los recorridos usan la siembra de demostración, no datos de sucursal. PC sin dominio, reinicio, teléfonos y Linux de escritorio: siguen en la lista de Ortega.
   5. Listo para instalar en sucursal en cuanto entren 735 (decisiones de Ortega) y 727, salvo lo del punto 4.
 - 05:21 CDMX **Cola nueva (dda2739a1), en este orden:** (1) IT-899, ficha del guion de prueba a fondo para Ortega; (2) IT-893, rama sobre `iter/IT-851-administrar-equipos` con pantalla y pruebas, sin marcarla lista hasta IT-843/844; (3) IT-855, leerla y dejar preguntas; (4) IT-881: no le falta código (727 en verde con recorridos). **735:** quedó lista para revisión y su CI volvió a correr; va 3 commits detrás de `main`, todos de documentación (`docs/estado.md` y dos fichas), sin choques. No la actualizo para no gastar otra vuelta de CI; si la quieres al día antes de integrar (R-002), dímelo y lo hago en un push. Recorridos lanzados en 736 (51774122080) y 738 (51774134797).
+- 05:22 CDMX **IT-899 (PR 739, solo ficha):** guion para Ortega en PC y celular, claro y oscuro: encabezado, cada menú (pestañas, tablas, cortes, filtros, fechas, botones), Venta, Por seguir, Turno actual, recepción de compra, facturas, celular y tema oscuro; cada paso con su ficha o PR. Propongo escribir el guion (`docs/aceptacion/guion-prueba-a-fondo-rediseno.md`) cuando 735 y 727 estén en `main`.
+- 05:22 CDMX **IT-855, preguntas (Q-016), sin código:**
+  1. IT-854 genera la llave RSA en el servidor y entrega el `.p12` al teléfono; la regla de siempre dice «ningún certificado ni llave sale de su equipo» (DEC-276). ¿Hay una excepción escrita para teléfonos? Sin ella, la pantalla contradice la regla.
+  2. ¿Quién usa `/autorizar-equipo`? (a) el teléfono mismo, sin sesión, con el código de 8 dígitos que dio el administrador (como `autorizar-equipo.ps1`), o (b) el administrador con sesión. «La ruta pide permiso» sugiere (b), pero la contraseña del `.p12` se mostraría en la PC del administrador y no en el teléfono. ¿Cuál?
+  3. iPhone: el perfil solo se instala desde Safari. ¿«iPhone en otro navegador» es detectar iOS fuera de Safari y decir «Ábrela en Safari», sin dejar seguir?
+  4. En una PC, ¿la pantalla explica solo el guion de Windows (`autorizar-equipo.ps1`, IT-849) o también el de Mac (IT-861, aún no hecho)?
+  5. Cómo distinguir teléfono de PC: propongo `navigator.userAgentData.mobile` con respaldo `(pointer: coarse)` y ancho; ¿o un selector visible «Este equipo es un teléfono / una PC»? Sugiero el selector, más fácil de probar.
+  6. La descarga: ¿un enlace directo a `GET /syn/activacion/movil/{ficha}` en la misma pestaña (iOS lo necesita para abrir el perfil)? La ficha quedaría en el historial del navegador 5 minutos; con una sola descarga me parece aceptable. ¿De acuerdo?
