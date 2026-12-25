@@ -4,7 +4,7 @@
 - **Datos:** todos ficticios. `<servidor>:<puerto>`, `<código>` (8 dígitos) y `<huella>` son los que muestra el instalador o la pantalla; no se escriben en el repositorio.
 - **Marcas:** [ADMIN] PowerShell como administrador; [USUARIO] la cuenta de siempre, sin elevar; [TPM]; [DOMINIO]; [EDGE/CHROME] navegador con ventana; [PENDIENTE DE FUSIÓN] el PR de la pantalla o guion aún no está fusionado, el paso no se puede hacer hasta entonces.
 - **Anotar en cada paso:** fecha, versión de Windows, salida completa y PASA o FALLA. Un paso solo pasa si coincide con el resultado esperado.
-- Carpeta `W` = `refaccionarias-platform\instalador\windows` del paquete. Las PRs/fichas se cita para que un fallo se remita a quien lo implementó.
+- Carpeta `W` = `refaccionarias-platform\instalador\windows` del paquete. Cada paso cita el PR o la ficha para que un fallo se remita a quien lo implementó.
 - Antes de empezar, corregir lo que dejó abierto IT-880 parte A: H1 y H2 del PR 711 (arreglo por posición y ruta relativa en `-Autoridad`). Sin eso, los pasos 3 y 4 salen con código 7.
 
 ## 0. Preparación
