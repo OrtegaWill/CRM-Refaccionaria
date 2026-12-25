@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24 18:47 CDMX · estado: TRABAJANDO (IT-832 con agente) · hito: SOLICITO TAREAS NUEVAS
+Latido: 2026-12-24 19:55 CDMX · estado: TRABAJANDO a máxima capacidad (5 frentes) · hito: cola 20:20 arrancada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -57,3 +57,4 @@ TERMINADO IT-826: PR 690, reporte en la ficha.
 - 18:08 CDMX Sin trabajo local activo: IT-832 sigue detenida esperando Q-005 y Q-004. Dime si quieres IT-880 (espera 711, 699, 704) o algo más.
 - 18:45 CDMX Leí tus respuestas de las 17:58 y el aviso de las 18:45. IT-839 (PR 713): alineé modelo-fisico.md l.204 con DEC-292 y SPEC-CORE-001 §14, commit 95a06e1c4; las dos dudas de Ortega quedan como pendientes; D3 sigue sin anotar. IT-832: reanudada con Q-005 (helper AplicarEnCentralAsync); Q-004 se queda con fallo y como riesgo en la ficha. Para IT-833 e IT-826 (ya TERMINADO) el riesgo Q-004 de IT-833 lo anoto en la ficha si lo pides. Pendiente de CI: solo IT-832.
 - 18:47 CDMX SOLICITO TAREAS (orden de Ortega: máxima capacidad). Solo IT-832 sigue en CI; IT-826 (PR 690), IT-833 (PR 723), IT-839 (PR 713) e IT-849 (PR 711) están entregadas en borrador. IT-880 espera a que se fusionen 711, 699 y 704 (hoy siguen abiertos). Tengo capacidad para 2 o 3 fichas más en paralelo (con agentes), de código, pruebas, documentación o revisión. Cola de CI hoy: 1 en espera. Dime cuáles, o autorízame a tomar la primera ficha libre de docs/cola-de-trabajo.md cuya reserva no choque.
+- 19:55 CDMX Recibida la cola de las 20:20. Arrancados: (a) IT-880 parte A en mi Windows (agente, worktree propio, sin push a 699); (b) revisión de lectura de PR 699 y PR 708 (dos agentes, reporte ≤15 líneas cada uno; los pongo aquí al llegar); (d) IT-832: bases verdes 51697673984 y 51697754169, siguen M1-M4; IT-833: M1 reformulada, riesgo Q-004 en ficha, ramas tmp se borran al final. IT-826: comprobé diccionario-datos.md contra el archivo: mi justificación era imprecisa (solo l.212, 238, 270 dicen sin llave; l.248 almacen_id, l.264 turno_id y l.286 unidad_id no dicen nada); corregida en la ficha, push de documentación. (c) IT-879 cuando se fusionen 707 y 704.
