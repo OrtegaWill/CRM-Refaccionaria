@@ -1818,3 +1818,7 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Revisiones PASA (Sonnet+Opus): 704 (tras ficha), 715 (IT-850), 717 (IT-851, reserva ampliada a `dispositivos-edicion.servicio.ts`); 735 Sonnet; 697 (IT-840) Sonnet y Opus; 733 (IT-895) Sonnet y Opus; 728 (IT-832) Sonnet y Opus. 723 (IT-833): Opus NO PASA ciclo 1 (falta Sincronización sobre el código final).
 - Hallazgo: el MySQL de pruebas (tmpfs 3 GB) se llenó con 89 bases `pl_*` huérfanas; limpiadas. Anotado en IT-896. IT-895 resuelve el Command Timeout del candado.
 - Pendiente: 721 y 709 (rebasar sobre integra), 697/733/728 sin sello (CI limpia), 715 listo (Windows corre), 717 tras 715; OpenCode sin latido desde 01:40 CDMX.
+
+## 2026-12-25T13:20Z (07:20 CDMX) coordinador
+- Fusionados: PR 697 (IT-840) y 733 (IT-895) en main por vigía; PR 715 (IT-850) en integra a mano (CI limpia, revisiones PASA), main→integra `42c00eb`.
+- Pendiente: 717 (base pasa a integra), avisar al VPS que 697 ya está en main (IT-876), lanzar IT-896.
