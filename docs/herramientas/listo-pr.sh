@@ -3,6 +3,8 @@
 # Úsalo DESPUÉS de subir el último commit. Si el evento «listo» se pierde por llegar junto con el push, lo repite.
 # Semáforo local (IT-889): exige el sello que deja semaforo-local.sh al PASAR sobre este commit (SEMAFORO_OMITIR=1 lo salta; sin Docker solo avisa).
 . "$(dirname "$0")/entorno.sh"
+# IT-891 punto 5: sin gh se dice que falta gh, no que no se pudo leer la lista.
+command -v gh >/dev/null 2>&1 || { echo "NO LISTO: no encuentro «gh» (GitHub CLI) en el PATH; instálalo o inicia sesión con gh auth login"; exit 1; }
 R=repos/OrtegaWill/CRM-Refaccionaria; p=$1; ID=$(gh api "$R/pulls/$p" --jq .node_id); H=$(gh api "$R/pulls/$p" --jq .head.sha)
 # IT-890: falla cerrado. Sin la lista de archivos del PR no se sabe qué debe cubrir el sello: NO LISTO (SEMAFORO_OMITIR=1 sí la salta).
 if [ "${SEMAFORO_OMITIR:-}" != 1 ] && { ! gh api --paginate "$R/pulls/$p/files" --jq '.[].filename' >"$tmp/semaforo-pr-$p.txt" 2>/dev/null || [ ! -s "$tmp/semaforo-pr-$p.txt" ]; }; then
