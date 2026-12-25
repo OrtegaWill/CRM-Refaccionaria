@@ -4,7 +4,7 @@
 # La cadena vive fuera del repositorio (~/.config/plataforma/mysql-pruebas.env). Nunca la muestres ni la copies.
 set -u; . "$(dirname "$0")/entorno.sh"
 for e in "${PLATAFORMA_MYSQL_ENV:-}" "$tmp/mysql-pruebas.env" "$HOME/.config/plataforma/mysql-pruebas.env"; do
-  if [ -n "$e" ] && [ -f "$e" ]; then . "$e"; break; fi
+  if [ -n "$e" ] && [ -f "$e" ] && [ -O "$e" ]; then . "$e"; break; fi
 done
 [ -n "${PLATAFORMA_MYSQL_PRUEBAS:-}" ] || { echo "Falta PLATAFORMA_MYSQL_PRUEBAS (mysql-pruebas.env)." >&2; exit 2; }
 if [ "$(uname)" = Darwin ]; then
