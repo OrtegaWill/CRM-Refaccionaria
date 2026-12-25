@@ -20,6 +20,7 @@ function Huellas-Almacen([string]$Ubicacion) { return @(Get-ChildItem "Cert:\$Ub
 function Mismos([string[]]$A, [string[]]$B) { return (@($A) -join ',') -eq (@($B) -join ',') }
 function Ultimo($Salida) { return [int]@($Salida)[-1] }
 
+$confianzaReal = ${function:Instalar-Confianza}
 # Dobles: lo que no es la prueba misma. Cada uno anota sus llamadas.
 $script:Dueno = 'S-1-5-21-1-1-1-1001'
 $script:Actual = 'S-1-5-21-1-1-1-1001'
@@ -34,6 +35,7 @@ function Obtener-SidActual { return $script:Actual }
 function Proceso-Elevado { return $script:Elevado }
 function Instalar-Confianza([string]$Carpeta, [string]$Autoridad, [string]$Huella) { }
 function Elevar-Preparar([string]$Guion, [string[]]$Argumentos) {
+    $script:ArgsElevar = @($Argumentos)
     if ($script:Permiso -eq 'cancelado') { return $null }
     return (Ultimo (Invoke-Preparar $carpetaWindows $direccion '' '' $raiz))
 }
@@ -156,6 +158,51 @@ try {
     Afirmar ($obj.proteccion -in @('tpm', 'software')) '8: la protección debía ser tpm o software'
     Afirmar ($obj.descripcion.sistema -eq 'windows' -and $obj.descripcion.nombre -eq 'PC-PRUEBA') '8: la descripción no es la esperada'
     Write-Host 'PASA   8. el cuerpo no lleva huella y trae la protección obtenida'
+
+    # 9. La autoridad viaja al guion elevado (que arranca en System32) con ruta absoluta y entre comillas, aunque se dé relativa y con espacios.
+    $carpetaAut = Join-Path ([IO.Path]::GetTempPath()) "autoridad prueba $sufijo"
+    New-Item -ItemType Directory -Path $carpetaAut -Force | Out-Null
+    $archivoAut = Join-Path $carpetaAut 'autoridad local.crt'
+    Set-Content -LiteralPath $archivoAut -Value 'no es una autoridad real'
+    Push-Location (Split-Path -Parent $carpetaAut)
+    try {
+        Reiniciar-Dobles; $script:ArgsElevar = @()
+        $s9 = Ultimo (Invoke-AutorizarEquipo $guion $direccion '12345678' ".\autoridad prueba $sufijo\autoridad local.crt" 'AA:BB' 'PC-PRUEBA' $raiz)
+        $i9 = [array]::IndexOf($script:ArgsElevar, '-Autoridad')
+        Afirmar ($i9 -ge 0) '9: la autoridad debía viajar al guion elevado'
+        Afirmar ($script:ArgsElevar[$i9 + 1] -eq "`"$archivoAut`"") "9: la autoridad debía viajar absoluta y entre comillas (viajó: $($script:ArgsElevar[$i9 + 1]))"
+        Afirmar ($script:ArgsElevar -contains '-Huella') '9: la huella debía viajar con la autoridad'
+        Reiniciar-Dobles; $script:ArgsElevar = @()
+        $s9b = Ultimo (Invoke-AutorizarEquipo $guion $direccion '12345678' '.\no-existe.crt' 'AA:BB' 'PC-PRUEBA' $raiz)
+        Afirmar ($s9b -eq $script:SalidaParametros -and $script:ArgsElevar.Count -eq 0 -and $script:Llamadas.Count -eq 0) '9: una autoridad inexistente debía salir con el código de datos y sin elevar'
+    } finally { Pop-Location; Remove-Item -LiteralPath $carpetaAut -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Host 'PASA   9. la autoridad viaja absoluta y entre comillas; si no existe, se detiene sin elevar'
+
+    # 10. Autoridad sin huella: se detiene antes de elevar y de usar el código (no se instala confianza sin verificar).
+    Reiniciar-Dobles; $script:ArgsElevar = @()
+    $s10 = Ultimo (Invoke-AutorizarEquipo $guion $direccion '12345678' $guion '' 'PC-PRUEBA' $raiz)
+    Afirmar ($s10 -eq $script:SalidaParametros -and $script:ArgsElevar.Count -eq 0 -and $script:Llamadas.Count -eq 0) '10: con -Autoridad sin -Huella debía salir con el código de datos, sin elevar y sin usar el código'
+    $sinHuella = $false
+    try { & $confianzaReal $carpetaWindows $guion '' } catch { $sinHuella = $true }
+    Afirmar $sinHuella '10: Instalar-Confianza debía negarse sin huella'
+    Write-Host 'PASA   10. autoridad sin huella: se detiene antes de elevar'
+
+    # 11. H1 (IT-880): Instalar-Confianza real llama a confiar-pc.ps1 con parámetros POR NOMBRE (un arreglo se repartiría por posición).
+    $carpetaFalsa = Join-Path ([IO.Path]::GetTempPath()) "confiar falso $sufijo"
+    New-Item -ItemType Directory -Path $carpetaFalsa -Force | Out-Null
+    try {
+        $registro = Join-Path $carpetaFalsa 'registro.txt'
+        Set-Content -LiteralPath (Join-Path $carpetaFalsa 'confiar-pc.ps1') -Value @'
+[CmdletBinding()]
+param([string]$Archivo = '', [string]$Huella = '', [switch]$Si)
+Set-Content -LiteralPath (Join-Path $PSScriptRoot 'registro.txt') -Value "Archivo=$Archivo|Huella=$Huella|Si=$($Si.IsPresent)"
+'@
+        & $confianzaReal $carpetaFalsa 'C:\ruta con espacios\autoridad.crt' 'AA:BB:CC'
+        Afirmar (Test-Path -LiteralPath $registro) '11: confiar-pc.ps1 no llegó a ejecutarse con los parámetros dados'
+        $visto = (Get-Content -LiteralPath $registro -Raw).Trim()
+        Afirmar ($visto -eq 'Archivo=C:\ruta con espacios\autoridad.crt|Huella=AA:BB:CC|Si=False') "11: confiar-pc.ps1 debía recibir Archivo y Huella por nombre y sin -Si (recibió: $visto)"
+    } finally { Remove-Item -LiteralPath $carpetaFalsa -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Host 'PASA   11. Instalar-Confianza real pasa -Archivo y -Huella por nombre a confiar-pc.ps1'
 
     Afirmar ((Enmascarar-Codigo '12345678') -eq '******78') 'el código debía enmascararse'
     Write-Host 'PASA   el código se enmascara en pantalla'

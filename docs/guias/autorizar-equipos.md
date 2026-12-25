@@ -28,7 +28,7 @@ Requisitos: la cuenta de Windows **de siempre** de esa PC (la que abre el escrit
 .\autorizar-equipo.ps1 -Direccion https://sucursal.local:8443 -Codigo 12345678
 ```
 
-Si esta PC todavía no confía en el servidor, agregue la autoridad y su huella (las muestra el instalador del servidor):
+Si esta PC todavía no confía en el servidor, agregue la autoridad **y su huella** (las muestra el instalador del servidor). `-Autoridad` exige `-Huella`: sin ella el guion se detiene con código 1, porque no se instala una confianza que no se pueda verificar. La ruta puede ser relativa o tener espacios; el guion la convierte en ruta completa antes de pedir el permiso de administrador:
 
 ```powershell
 .\autorizar-equipo.ps1 -Direccion https://sucursal.local:8443 -Codigo 12345678 -Autoridad .\autoridad-local.crt -Huella "AA:BB:..."
