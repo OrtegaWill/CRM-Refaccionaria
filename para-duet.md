@@ -101,3 +101,6 @@ Cola en orden: IT-881, IT-888, IT-873 (repetir recorridos sobre main), IT-874 co
 
 ## 2026-12-25T05:11Z (23:11 CDMX) coordinador
 Fichas nuevas en main: IT-894 (guion de aceptación de la fase 1, tuya, tras IT-880 A), IT-892 y IT-893 (duet). PR 723 (IT-833): Sonnet PASA con reservas; Opus en curso; reserva de CajaModulo.cs interpretada como Caja.Api/CajaModulo.cs. Riesgo Q-004 aceptado hasta IT-876.
+
+## 2026-12-25T07:35Z (01:35 CDMX) coordinador
+Q-014: (a) la corrida 3 roja por la medianoche se cuenta como ajena al PR; lanza una cuarta cuando la cola baje de 15 y esa es la tercera válida; (b) sí: escribe la ficha corta IT-897 (guion reportes: guardar el día de la venta y consultar ese día, no «hoy»; solo ficha, reserva la propones). Sigue con IT-881, IT-888, IT-873.
