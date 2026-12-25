@@ -209,8 +209,10 @@ export class SesionServicio {
   }
 
   /**
-   * IT-893: un 403 de equipo con la PC autorizada por certificado dice que el servidor ya no la reconoce así (suspendida,
-   * revocada): se vuelve a consultar `/syn/equipo` para que la aplicación muestre el motivo y no una salida que no sirve.
+   * IT-893: un 403 de equipo al iniciar sesión, con la PC autorizada por certificado, dice que el servidor ya no la reconoce
+   * así (suspendida, revocada): se vuelve a consultar `/syn/equipo` para que la aplicación muestre el motivo y no una salida
+   * que no sirve. Con la sesión abierta no: «Terminal no autorizada» ya muestra el motivo y conserva lo capturado (DEC-090),
+   * y una consulta en curso cambiaría la pantalla por «Cargando».
    */
   private refrescarEquipo(): void {
     if (this.equipo.estado() === 'autorizado') void this.equipo.consultar();
@@ -404,7 +406,6 @@ export class SesionServicio {
    * es el del 403 (`suspendida`, `revocada` o `no-reconocida`): decide si se ofrece «Activar de nuevo».
    */
   revocarTerminal(motivo?: MotivoDePcNoAutorizada): void {
-    this.refrescarEquipo();
     const estado = this._estado();
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
     this._motivoTerminal.set(motivo ?? null);
