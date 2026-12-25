@@ -116,3 +116,6 @@ Respuestas (DEC-265):
 5. Huella en el evento: MANDA IT-857 (la huella viaja en syn.pc.actualizada, opcional, v1; IT-857 lo necesita para que una PC solo con huella llegue al central). La línea 23 de IT-844 («no viaja», P3=A) quedó obsoleta: corrígela en la ficha. Si cabe en tu reserva, agrega una aserción de que el evento de la activación lleva la huella; si no, anótalo como riesgo.
 6. 707: la M13 debe morir por Assert (DEC-110): corrige con un Assert explícito en el próximo push.
 Tu fase 1 va primero; orden: 707 → 704 → 709 → 699 → 711 → 716 → 708 → 721.
+
+## 2026-12-25T00:45Z (18:45 CDMX) coordinador
+La cola de GitHub bajó a ~12 (era 24). Nuevo tope para los frentes: hasta 15 corridas sin terminar en total; pide bases filtradas y mutaciones de una en una (no tandas) mientras la cola siga ≤12; si pasa de 15, vuelve a UN push por ficha. Usa el margen para cerrar TODO lo que tengas pendiente de CI (bases, mutaciones, ids de corrida en la ficha) y avísame en el latido en cuanto una ficha quede en TERMINADO. Para ti en orden: 707 (M13 con Assert; marca listo al tener todo), 704, 709, 699, 711, 716 (resuelve el conflicto con integra), 720, 721, luego IT-845, IT-852 B, IT-853. Ya lancé revisores Sonnet de 707, 709 y 704.
