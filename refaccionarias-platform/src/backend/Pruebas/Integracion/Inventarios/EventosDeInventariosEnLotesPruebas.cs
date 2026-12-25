@@ -236,13 +236,13 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
     private static Task VaciarAsync(EscenarioDeSesion e) =>
         e.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; " + string.Concat(TablasDeInv.Select(t => $"DELETE FROM {t}; ")) + "SET FOREIGN_KEY_CHECKS = 1;");
 
-    private static async Task<List<SobreDeEvento>> BandejaAsync(EscenarioDeSesion e)
+    private static async Task<List<SobreDeEvento>> BandejaAsync(EscenarioDeSesion e, string filtro = "tipo LIKE 'inv.%'")
     {
         var sobres = new List<SobreDeEvento>();
         await using var conexion = new MySqlConnection(e.Cadena + ";GuidFormat=Binary16");
         await conexion.OpenAsync();
         await using var lector = await new MySqlCommand(
-            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, creado_por, secuencia, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo LIKE 'inv.%' ORDER BY sucursal_id, secuencia",
+            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, creado_por, secuencia, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE " + filtro + " ORDER BY sucursal_id, secuencia",
             conexion).ExecuteReaderAsync();
         while (await lector.ReadAsync())
         {
@@ -501,7 +501,8 @@ public sealed class EventosDeInventariosEnLotesPruebas(MySqlDesechable mysql) : 
         var cerrado = await OkAsync(e.PublicarAsync($"/api/v1/inv/conteos/{conteoId}/cerrar", admin, new { version = capturado.Cuerpo.GetProperty("version").GetInt32() }));
         _ = await OkAsync(e.PublicarAsync($"/api/v1/inv/conteos/{conteoId}/autorizar", autoriza, new { version = cerrado.Cuerpo.GetProperty("version").GetInt32() }));
 
-        var bandeja = await BandejaAsync(e);
+        // Solo los eventos de almacenes y conteos: ordenar miles de cuerpos de movimientos agota la memoria de ordenación de MySQL.
+        var bandeja = await BandejaAsync(e, "(tipo LIKE 'inv.almacen.%' OR tipo LIKE 'inv.conteo.%')");
         foreach (var (principal, lote) in new[] { (EventosDeInventarios.ConteoCerrado, EventosDeInventarios.ConteoCerradoLote), (EventosDeInventarios.ConteoAutorizado, EventosDeInventarios.ConteoAutorizadoLote) })
         {
             var partes = bandeja.Where(x => x.Tipo == principal || x.Tipo == lote).ToList();
