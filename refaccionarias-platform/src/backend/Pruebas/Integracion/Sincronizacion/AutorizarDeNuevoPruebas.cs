@@ -103,7 +103,9 @@ public sealed class AutorizarDeNuevoPruebas(MySqlDesechable mysql) : PruebaDeInt
             await RegistrarHuellaAsync(e, pc.Id, a);
             AssertPasa(await m.EnviarAsync(HttpMethod.Get, Permisos, a, acceso));
             Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync(EscenarioSincronizacion.RutaDe(pc.Id.ToString()) + "/revocar", admin)).Estado);
-            AssertNoAutorizado(await m.EnviarAsync(HttpMethod.Get, Permisos, a, acceso), "revocada");
+            // Revocar puede cerrar o no las sesiones de la PC (IT-846): desde aquí se comprueba por GET /syn/equipo, que no usa sesión.
+            var revocadaA = await ActivacionDeEquipoPruebas.EquipoAsync(m, a);
+            Assert.Equal(("false", "revocada"), (revocadaA.Cuerpo.GetProperty("autorizado").ToString().ToLowerInvariant(), revocadaA.Propiedad("motivo")));
             var pcsAntes = await e.ContarAsync("syn_dispositivo");
             var antesDeBitacora = await e.ContarAsync("core_bitacora", $"entidad = 'pc' AND entidad_id = UUID_TO_BIN('{pc.Id}')");
             var codigo = await CodigoAsync(e, admin, pc.Id);
@@ -119,11 +121,13 @@ public sealed class AutorizarDeNuevoPruebas(MySqlDesechable mysql) : PruebaDeInt
             // Dos códigos usados en la vida de la PC: el del alta y el de autorizar de nuevo; ninguno sin usar.
             Assert.Equal(2L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{pc.Id}') AND usado_en IS NOT NULL"));
             Assert.Equal(0L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{pc.Id}') AND usado_en IS NULL"));
-            AssertNoAutorizado(await m.EnviarAsync(HttpMethod.Get, Permisos, a, acceso), "no-reconocida");
-            AssertPasa(await m.EnviarAsync(HttpMethod.Get, Permisos, b, acceso));
+            var deA = await ActivacionDeEquipoPruebas.EquipoAsync(m, a);
+            Assert.Equal(("false", "no-reconocida"), (deA.Cuerpo.GetProperty("autorizado").ToString().ToLowerInvariant(), deA.Propiedad("motivo")));
+            var deB = await ActivacionDeEquipoPruebas.EquipoAsync(m, b);
+            Assert.Equal("true", deB.Cuerpo.GetProperty("autorizado").ToString().ToLowerInvariant());
+            Assert.Equal((pc.Id.ToString(), "Caja 1", "caja"), (deB.Propiedad("dispositivoId"), deB.Propiedad("nombre"), deB.Propiedad("tipo")));
             Assert.Equal($"autorizar_de_nuevo|{Base64(a)}|{Base64(b)}", await UltimaBitacoraAsync(e, pc.Id));
             Assert.Equal(antesDeBitacora + 1, await e.ContarAsync("core_bitacora", $"entidad = 'pc' AND entidad_id = UUID_TO_BIN('{pc.Id}')"));
-            Assert.Equal(1L, await e.ContarAsync("core_sesion", $"estado = 'activa' AND dispositivo_id = UUID_TO_BIN('{pc.Id}')"));
         }
     }
 
