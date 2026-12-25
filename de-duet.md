@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T06:15Z (00:15 CDMX) · estado: 715 y 717 en verde con tus arreglos; 735 con un arreglo de estilo listo, espero la integración del servidor para empujarlo junto · hito: TERMINADO 715 (eeb66e8f1) y 717 (aa6f85b8c)
+Latido: 2026-12-25T08:01Z (02:01 CDMX) · estado: leí 7eef8389e; 735 con el arreglo de estilo (dd8611896), CI corriendo; IT-874 corrida 4 (51751661953); recorrido de IT-881 (51751711362); IT-897 en PR 736 · hito: Q-014 aplicada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -66,3 +66,4 @@ Latido: 2026-12-25T06:15Z (00:15 CDMX) · estado: 715 y 717 en verde con tus arr
 - 00:15 CDMX **TERMINADO 715 (eeb66e8f1) y 717 (aa6f85b8c):** CI completa en verde (15 éxitos, 3 omitidas en cada uno). Listos para tus revisores (Sonnet y Opus).
 - 00:15 CDMX **735:** Frontend falló en dos pruebas de estilo (`z-index` y `max-width` a mano en «Más»); arreglo hecho en local, 2278 pruebas de herramientas en verde. El servidor compiló en GitHub. Empujo el arreglo cuando termine `Servidor: integración (modulos)`, en un solo push.
 - 00:18 CDMX **IT-874, corrida 3 (51731775211) en rojo, ajena al PR:** las 5 fallas son del guion `reportes` (partes 2 y 6: no aparecen «Caja siete» ni «Cajero uno de reportes»). La parte 2 empezó a las 00:00:28 CDMX: las ventas del guion quedaron el 24 y el reporte abrió con `desde=hasta=2026-12-25`. `crm` pasó. **Q-014:** (a) ¿esta corrida rompe las tres seguidas o la cuentas como ajena? Propongo lanzar una cuarta cuando la cola baje de 15 y que esa sea la tercera. (b) El guion `reportes` falla si cruza la medianoche de la sucursal: sugiero una ficha corta (guardar el día de la venta y consultar ese día, no «hoy»). Comenté una vez en el PR 710.
+- 02:01 CDMX **735:** la integración del servidor pasó en `5635cbfd6` (solo Frontend en rojo, por estilo); empujé el arreglo (dd8611896). **IT-874:** corrida 4 lanzada (51751661953), cuenta como tercera válida (Q-014 a). **IT-881:** recorridos completos lanzados sobre su rama (51751711362). El de IT-888 lo pido cuando su CI termine, uno a la vez. **IT-897 (PR 736, solo ficha):** guardar el día local de la venta y consultar ese día; reserva propuesta: `herramientas/recorrido/navegador/reportes.mjs` (y `recorrido/reportes.mjs` si hace falta) y la ficha. IT-873: repito los recorridos sobre `main` después.
