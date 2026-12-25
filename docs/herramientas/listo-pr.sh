@@ -4,9 +4,10 @@
 # Semáforo local (IT-889): exige el sello que deja semaforo-local.sh al PASAR sobre este commit (SEMAFORO_OMITIR=1 lo salta; sin Docker solo avisa).
 . "$(dirname "$0")/entorno.sh"
 R=repos/OrtegaWill/CRM-Refaccionaria; p=$1; ID=$(gh api "$R/pulls/$p" --jq .node_id); H=$(gh api "$R/pulls/$p" --jq .head.sha)
-if [ "${SEMAFORO_OMITIR:-}" != 1 ] && [ ! -e "$tmp/semaforo-pasa/$H" ]; then
+gh api --paginate "$R/pulls/$p/files" --jq '.[].filename' >"$tmp/semaforo-pr-$p.txt" 2>/dev/null
+if [ "${SEMAFORO_OMITIR:-}" != 1 ] && ! motivo=$("$(dirname "$0")/semaforo-local.sh" --verificar-sello "$H" "$tmp/semaforo-pr-$p.txt"); then
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-    echo "NO LISTO: falta el PASA del semáforo local para ${H:0:7}; corre docs/herramientas/semaforo-local.sh con todo commiteado (SEMAFORO_OMITIR=1 lo omite)"; exit 1
+    echo "NO LISTO: falta un PASA del semáforo local que cubra este PR (${H:0:7}: $motivo); corre docs/herramientas/semaforo-local.sh con todo commiteado (SEMAFORO_OMITIR=1 lo omite; barrera blanda, no garantía)"; exit 1
   fi
   echo "AVISO: sin Docker; no se exige el semáforo local en esta máquina"
 fi

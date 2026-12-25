@@ -7,6 +7,7 @@
 #   se pasa al contenedor por NOMBRE de variable: nunca se imprime ni se escribe). Pantallas: ng test con filtro y la prueba de palabras del giro.
 # Turnos: pasa por pesado.sh (máximo dos a la vez); se niega con carga > SEMAFORO_CARGA_MAX (6) o < SEMAFORO_MEM_MIN_MB (2048) MB libres.
 # Salida: una línea final «PASA: …» o «NO PASA: motivo». Códigos: 0 PASA · 1 NO PASA · 2 uso · 3 sin Docker · 4 no es momento (carga, memoria o turno) · 5 faltan requisitos (cadena MySQL, node_modules).
+# Sello (IT-889): guarda alcance (servidor, pantallas, grupos) y solo con el árbol limpio; un filtro libre no sella. Es una barrera blanda, no una garantía.
 # NO cubre: Windows, instalador ni instalador-central (siguen solo en GitHub), y no sustituye a GitHub para fusionar.
 # Limpieza: solo detiene su contenedor, por id. Variables de prueba: SEMAFORO_SECO=1 (plan sin ejecutar), SEMAFORO_DOCKER, SEMAFORO_CON_MYSQL, SEMAFORO_ARCHIVOS.
 set -u; . "$(dirname "$0")/entorno.sh"
@@ -18,6 +19,27 @@ it=$(git -C "$raiz" branch --show-current | grep -oE 'IT-[0-9]+' | head -1); [ -
 base=pruebas_$(printf '%s' "$it" | tr -c 'A-Za-z0-9\n' _)
 dir=$tmp/semaforo-$it; mkdir -p "$dir"
 
+# ---- --verificar-sello <sha> <archivo con la lista de archivos del PR>: lo usa listo-pr.sh. 0 si el sello cubre el alcance que piden esos archivos ----
+if [ "${1:-}" = --verificar-sello ]; then
+  python3 - "$tmp/semaforo-pasa/$2" "$3" "$herramientas/grupos-ci.py" "$S" "$F" <<'PY'
+import json, re, subprocess, sys
+sello, lista, grupos, S, F = sys.argv[1:6]
+try: kv = [l.rstrip("\n").split("=", 1) for l in open(sello) if "=" in l]
+except OSError: print("sin sello para este commit"); sys.exit(1)
+hecho = {"grupos": {v for k, v in kv if k == "grupo"}, "servidor": ("servidor", "1") in [tuple(x) for x in kv], "pantallas": ("pantallas", "1") in [tuple(x) for x in kv]}
+archivos = open(lista).read()
+req = {x["grupo"] for x in json.loads(subprocess.run(["python3", grupos, "--archivos", "-"], input=archivos, capture_output=True, text=True).stdout or "[]")}
+fs = archivos.split()
+serv = bool(req) or any(f.startswith(S + "/") for f in fs)
+pant = any(re.match(re.escape(F) + r"/(aplicacion|portal)/.*\.(ts|html|scss|css|json|mjs)$|" + re.escape(F) + r"/herramientas/.*\.(mjs|json)$", f) for f in fs)
+if serv and not hecho["servidor"]: print("el sello no cubre el servidor"); sys.exit(1)
+if pant and not hecho["pantallas"]: print("el sello no cubre las pantallas"); sys.exit(1)
+falta = req - hecho["grupos"]
+if falta: print("el sello no cubre los grupos: " + ", ".join(sorted(falta))); sys.exit(1)
+sys.exit(0)
+PY
+  exit $?
+fi
 # ---- modo interno: ya con turno y con la cadena en el entorno (lo lanza este mismo guion más abajo) ----
 if [ "${1:-}" = --interno ]; then
   shift; hacer_servidor=$1; hacer_pantallas=$2; apps=$3; sal=$4
@@ -26,7 +48,7 @@ if [ "${1:-}" = --interno ]; then
     if "$@" >>"$sal" 2>&1; then echo "  ok    $n"; else echo "  FALLA $n  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; return 1; fi
   }
   if [ "$hacer_servidor" = 1 ]; then
-    cadena=${PLATAFORMA_MYSQL_PRUEBAS:-}; [ -n "$cadena" ] || { echo "NO PASA: sin cadena del MySQL de pruebas"; exit 5; }
+    cadena=${PLATAFORMA_MYSQL_PRUEBAS:-}; [ -n "$cadena" ] || { echo "NO VERIFICADO: sin cadena del MySQL de pruebas"; exit 5; }
     cadena=$(printf '%s' "$cadena" | sed -E 's/(^|;) *(Database|Initial Catalog) *=[^;]*//Ig'); cadena="${cadena%;};Database=$base"
     if [ "$(uname)" = Darwin ]; then  # el contenedor ve el MySQL del anfitrión por este nombre; en Linux comparte la red
       cadena=$(printf '%s' "$cadena" | sed -E 's/(Server|Host|Data Source) *= *(127\.0\.0\.1|localhost)/\1=host.docker.internal/Ig'); red=()
@@ -40,7 +62,7 @@ paso "unitarias" dotnet test Pruebas/Unitarias -c Release --no-build
 paso "arquitectura" dotnet test Pruebas/Arquitectura -c Release --no-build
 printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" || exit 1; done'
     cid=$("$docker" run -q -d ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e PLATAFORMA_MYSQL_PRUEBAS -e PLATAFORMA_DEMO_MYSQL -e SEMAFORO_GRUPOS \
-      -v "$raiz:/fuente:ro" "$imagen" bash -c "$dentro") || { echo "NO PASA: no arrancó el contenedor"; exit 5; }
+      -v "$raiz:/fuente:ro" "$imagen" bash -c "$dentro") || { echo "NO VERIFICADO: no arrancó el contenedor"; exit 5; }
     trap '"$docker" rm -f "$cid" >/dev/null 2>&1' EXIT INT TERM   # solo el propio, por id
     : >"$sal"; ( "$docker" logs -f "$cid" >>"$sal" 2>&1 ) & lg=$!
     r=$("$docker" wait "$cid"); wait "$lg" 2>/dev/null
@@ -49,7 +71,7 @@ printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ 
   fi
   if [ "$hacer_pantallas" = 1 ]; then
     cd "${SEMAFORO_FRONTEND:-$raiz/$F}" || exit 2
-    [ -d node_modules ] || { echo "NO PASA: pantallas sin node_modules (npm ci en $F)"; exit 5; }
+    [ -d node_modules ] || { echo "NO VERIFICADO: pantallas sin node_modules (npm ci en $F)"; exit 5; }
     set -f; while IFS= read -r a; do [ -n "$a" ] || continue; ejecutar "ng test ${a%%:*}" npx ng test "${a%%:*}" --no-watch ${a#*:} || exit 1; done <<<"$apps"; set +f
     ejecutar "palabras del giro" npx vitest run --config herramientas/vitest.config.mjs herramientas/palabras-giro.prueba.mjs --max-workers=2 || exit 1
   fi
@@ -57,7 +79,12 @@ printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ 
 fi
 
 # Sello para listo-pr.sh: solo con el árbol sin cambios (el sello es del commit).
-sellar() { if [ -z "$(git -C "$raiz" status --porcelain)" ] || [ "${SEMAFORO_SELLO_FORZADO:-}" = 1 ]; then mkdir -p "$tmp/semaforo-pasa"; : >"$tmp/semaforo-pasa/$(git -C "$raiz" rev-parse HEAD)"; fi; }
+sellar() {  # sellar <modo>: el sello guarda el alcance (servidor, pantallas, grupos). Solo con árbol limpio; un filtro libre nunca sella. Barrera blanda, no garantía.
+  [ -z "$(git -C "$raiz" status --porcelain)" ] || return 0
+  mkdir -p "$tmp/semaforo-pasa"
+  { echo "modo=$1"; echo "servidor=$hacer_servidor"; echo "pantallas=$hacer_pantallas"
+    printf '%s\n' "${texto_grupos:-}" | while IFS=$'\t' read -r g _; do [ -n "$g" ] && echo "grupo=$g"; done; } >"$tmp/semaforo-pasa/$(git -C "$raiz" rev-parse HEAD)"
+}
 # ---- selección ----
 arg=${1:-}; declare -a SEMAFORO_GRUPOS_ARGS=(); lista=''; hacer_servidor=1; hacer_pantallas=0; apps=""
 case "$arg" in
@@ -69,7 +96,7 @@ esac
 if [ -z "$arg" ]; then
   if [ -n "${SEMAFORO_ARCHIVOS:-}" ]; then lista=$(cat "$SEMAFORO_ARCHIVOS")
   else lista=$({ git -C "$raiz" diff --name-only origin/main...HEAD; git -C "$raiz" diff --name-only HEAD; git -C "$raiz" ls-files --others --exclude-standard; } 2>/dev/null | sort -u); fi
-  [ -n "$lista" ] || { echo "PASA: sin archivos cambiados respecto de origin/main"; sellar; exit 0; }
+  [ -n "$lista" ] || { echo "PASA: sin archivos cambiados respecto de origin/main"; sellar archivos; exit 0; }
   SEMAFORO_GRUPOS_ARGS=(--archivos -)
   grupos_json=$(printf '%s\n' "$lista" | python3 "$herramientas/grupos-ci.py" --archivos - 2>/dev/null) || { echo "NO PASA: grupos-ci.py no pudo clasificar los archivos"; exit 2; }
   [ "$grupos_json" = "[]" ] && hacer_servidor=0
@@ -91,7 +118,7 @@ elif [ "$hacer_servidor" = 1 ]; then
 fi
 export SEMAFORO_GRUPOS=${texto_grupos:-}
 plan="servidor=$hacer_servidor pantallas=$hacer_pantallas base=$base"
-[ "$hacer_servidor" = 0 ] && [ "$hacer_pantallas" = 0 ] && { echo "PASA: nada que probar en local (solo documentos o fuera de alcance: Windows e instalador corren en GitHub)"; sellar; exit 0; }
+[ "$hacer_servidor" = 0 ] && [ "$hacer_pantallas" = 0 ] && { echo "PASA: nada que probar en local (solo documentos o fuera de alcance: Windows e instalador corren en GitHub)"; sellar archivos; exit 0; }
 
 # ---- requisitos: Docker, carga y memoria ----
 if [ "$hacer_servidor" = 1 ]; then
@@ -116,9 +143,10 @@ con=${SEMAFORO_CON_MYSQL:-$herramientas/con-mysql-pruebas.sh}; [ "$hacer_servido
 "$herramientas/pesado.sh" "$con" bash "$0" --interno "$hacer_servidor" "$hacer_pantallas" "$apps" "$sal" ; r=$?
 case $r in
   0) echo "PASA: $plan"
-     sellar
+     if [[ "$arg" == *"~"* ]]; then :; elif [ -z "$arg" ]; then sellar archivos; elif [ "$arg" = frontend ]; then sellar frontend; else sellar modulo; fi
      exit 0 ;;
   75) echo "NO ES MOMENTO: sin turno de pesado.sh; vuelve a correr (no es PASA ni NO PASA)"; exit 4 ;;
-  5|2) echo "NO PASA: faltan requisitos (código $r); lee arriba"; exit 5 ;;
+  5) echo "NO VERIFICADO: faltan requisitos (código 5); lee arriba. No es PASA ni NO PASA"; exit 5 ;;
+  2) echo "NO VERIFICADO: uso o clasificación inválidos (código 2); lee arriba"; exit 2 ;;
   *) echo "NO PASA: falló una comprobación; detalle en $sal"; exit 1 ;;
 esac

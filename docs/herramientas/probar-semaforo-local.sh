@@ -24,7 +24,8 @@ cat >"$T/con-mysql" <<D
 #!/usr/bin/env bash
 export PLATAFORMA_MYSQL_PRUEBAS="Server=127.0.0.1;Port=3306;User=root;Password=$CLAVE;Database=x"; exec "\$@"
 D
-chmod +x "$T/docker" "$T/con-mysql"
+printf '#!/bin/sh\nexit 0\n' >"$T/npx"; mkdir -p "$T/front/node_modules"
+chmod +x "$T/docker" "$T/con-mysql" "$T/npx"
 caso() {  # caso <id> <código esperado> <texto que debe aparecer o «-»> <argumentos…>; entorno: STUB_RC, carga, memoria, DOCKER
   local id=$1 cod=$2 txt=$3; shift 3
   : >"$T/log"
@@ -64,15 +65,29 @@ SEMAFORO_ARCHIVOS=$T/docs caso A1-solo-documentos 0 "nada que probar" ""
 : >"$T/vacio"; SEMAFORO_ARCHIVOS=$T/vacio caso A2-sin-cambios 0 "sin archivos cambiados" ""
 printf 'refaccionarias-platform/src/backend/Modulos/Caja/Caja.Api/X.cs\n' >"$T/caja"
 SEMAFORO_ARCHIVOS=$T/caja caso A3-archivos-de-caja 0 "PASA" ""
-afirma A3-archivos-de-caja-corre-caja-y-reportes grep -q 'Integracion.Reportes\.' "$T/log"
+esperados() { python3 "$(dirname "$G")/grupos-ci.py" --archivos "$1" 2>/dev/null | python3 -c 'import json,sys; [print(x["filtro"]) for x in json.load(sys.stdin)]'; }
+sale() { while IFS= read -r f; do grep -qF -- "$f" "$T/log" || return 1; done < <(esperados "$1"); [ -n "$(esperados "$1")" ]; }
+afirma A3-archivos-de-caja-corre-lo-que-dicta-grupos-ci sale "$T/caja"
 printf 'refaccionarias-platform/src/backend/Compartido/X.cs\n' >"$T/todo"
 SEMAFORO_ARCHIVOS=$T/todo caso A4-compartido-corre-todos 0 "PASA" ""
-afirma A4-compartido-incluye-ventas grep -q 'Integracion.Ventas\.' "$T/log"
-# Sello para listo-pr.sh (solo en PASA) y requisito en antes-de-subir.sh.
-rm -rf "$T/tmp/semaforo-pasa"; SEMAFORO_SELLO_FORZADO=1 caso E1-sello-al-pasar 0 "PASA:" Caja
-afirma E1-sello-escrito bash -c 'ls "$1"/semaforo-pasa/* >/dev/null 2>&1' _ "$T/tmp"
-rm -rf "$T/tmp/semaforo-pasa"; STUB_RC=1 SEMAFORO_SELLO_FORZADO=1 caso E2-sin-sello-si-no-pasa 1 "NO PASA:" Caja
-afirma E2-sello-ausente bash -c '! ls "$1"/semaforo-pasa/* >/dev/null 2>&1' _ "$T/tmp"
+afirma A4-compartido-corre-lo-que-dicta-grupos-ci sale "$T/todo"
+afirma A4-compartido-incluye-mas-de-un-grupo bash -c '[ "$(grep -c FullyQualifiedName "$1")" -gt 3 ]' _ "$T/log"
+# Sello (barrera blanda): se prueba en un clon limpio del HEAD (rama IT-889-x); el guion bajo prueba es el del árbol de trabajo.
+CL=$T/IT-889; git clone -q --shared "$(git rev-parse --show-toplevel)" "$CL" 2>/dev/null && git -C "$CL" checkout -q -b herr/IT-889-x
+verif() { ( cd "$CL" && PLATAFORMA_TMP="$T/tmp" bash "$G" --verificar-sello "$(git rev-parse HEAD)" "$1" >"$T/motivo" 2>&1 ); }
+sello() { rm -rf "$T/tmp/semaforo-pasa"; ( cd "$CL" && STUB_LOG="$T/log" STUB_RC=0 PATH="$T:$PATH" SEMAFORO_FRONTEND="$T/front" PLATAFORMA_TMP="$T/tmp" LOADAVG_FILE="$T/carga-baja" MEMINFO_FILE="$T/mem-ok" SEMAFORO_DOCKER="$T/docker" SEMAFORO_CON_MYSQL="$T/con-mysql" bash "$G" "$@" >"$T/sal" 2>&1 </dev/null ); }
+export -f verif; export G CL T
+printf 'refaccionarias-platform/src/backend/Modulos/Caja/Caja.Api/X.cs\n' >"$T/pr-caja"; printf 'refaccionarias-platform/src/frontend/aplicacion/src/app/x.ts\n' >"$T/pr-front"
+sello Caja;  afirma E1-sello-modulo-cubre-un-pr-de-caja verif "$T/pr-caja"
+afirma E1-sello-modulo-no-cubre-pantallas bash -c '! verif "$1"; grep -q "pantallas" "$2"' _ "$T/pr-front" "$T/motivo"
+sello Compras; afirma E3-sello-de-compras-no-cubre-caja bash -c '! verif "$1"' _ "$T/pr-caja"
+sello frontend; afirma E4-sello-frontend-no-cubre-servidor bash -c '! verif "$1"' _ "$T/pr-caja"
+afirma E4-sello-frontend-no-cubre-servidor-motivo grep -q "servidor" "$T/motivo"
+sello 'FullyQualifiedName~x'; afirma E5-filtro-trivial-no-sella bash -c '! ls "$1"/semaforo-pasa/* >/dev/null 2>&1' _ "$T/tmp"
+rm -rf "$T/tmp/semaforo-pasa"; ( cd "$CL" && STUB_RC=1 STUB_LOG="$T/log" PLATAFORMA_TMP="$T/tmp" LOADAVG_FILE="$T/carga-baja" MEMINFO_FILE="$T/mem-ok" SEMAFORO_DOCKER="$T/docker" SEMAFORO_CON_MYSQL="$T/con-mysql" bash "$G" Caja >/dev/null 2>&1 </dev/null )
+afirma E2-sin-sello-si-no-pasa bash -c '! ls "$1"/semaforo-pasa/* >/dev/null 2>&1' _ "$T/tmp"
+echo dirty >"$CL/sucio.txt"; sello Caja; afirma E6-arbol-sucio-no-sella bash -c '! ls "$1"/semaforo-pasa/* >/dev/null 2>&1' _ "$T/tmp"; rm -f "$CL/sucio.txt"
+sello Caja; afirma E7-docs-solo-lo-cubre-cualquier-sello bash -c 'printf "docs/estado.md\n" >"$1"; verif "$1"' _ "$T/pr-docs"
 AS=$(dirname "$G")/antes-de-subir.sh
 printf '#!/bin/sh\nexit %s\n' 0 >"$T/sem0"; printf '#!/bin/sh\nexit 1\n' >"$T/sem1"; printf '#!/bin/sh\nexit 3\n' >"$T/sem3"; chmod +x "$T"/sem[013]
 printf '[]' >"$T/corridas.json"
