@@ -245,8 +245,10 @@ public sealed class EditarDispositivo(
                         ErroresSincronizacion.DatosInvalidos([new DetalleError("version", "Es obligatoria.")]));
                 }
 
-                var pc = await dispositivos.BuscarParaModificarAsync(sesion.EmpresaId, sesion.SucursalId, id, ct);
-                if (pc is null)
+                // Primero la fila de la PC con FOR UPDATE y después la comparación de versión y la búsqueda del nombre: dos ediciones a la vez se turnan en
+                // esa fila, así que la perdedora lee la versión nueva y recibe la versión obsoleta, sin interbloqueo con el bloqueo del nombre.
+                var pc = await dispositivos.BuscarPorIdParaModificarAsync(id, ct);
+                if (pc is null || pc.EmpresaId != sesion.EmpresaId || pc.SucursalId != sesion.SucursalId)
                 {
                     return Resultado.Fallo<DispositivoConAutorizacionDto>(ErroresSincronizacion.NoExiste("PC"));
                 }
