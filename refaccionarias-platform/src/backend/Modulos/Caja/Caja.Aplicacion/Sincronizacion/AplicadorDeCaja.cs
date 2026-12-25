@@ -331,7 +331,7 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
     {
         if (CopiaDeFilasDeCaja.Buscar(filas, TablasDeCajaReplicadas.Corte, corteId) is not { } fila || Texto(fila, "tipo") != "corte"
             || !CopiaDeFilasDeCaja.Coinciden(c, fila, ("diferenciaTotal", "diferencia_total"), ("turnoId", "turno_id"))
-            || !CopiaDeFilasDeCaja.Coinciden(corte, fila, ("tolerancia", "tolerancia"), ("estado", "estado"), ("declaraciones", "declaraciones")))
+            || !CopiaDeFilasDeCaja.Coinciden(corte, fila, ("tolerancia", "tolerancia"), ("estado", "estado"), ("declaraciones", "declaraciones"), ("autorizacionId", "autorizacion_id")))
         {
             return NoCoincide(sobre);
         }
@@ -377,6 +377,9 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
 
         return null;
     }
+
+    /// <summary>El corte a ciegas no lleva esperado ni diferencia: una columna con valor es un evento alterado.</summary>
+    private static bool NoEsNulo(JsonElement fila, string columna) => fila.TryGetProperty(columna, out var v) && v.ValueKind != JsonValueKind.Null;
 
     private static ResultadoDeAplicacion NoCoincide(SobreDeEvento sobre) => ResultadoDeAplicacion.Error($"Las filas de {sobre.Tipo} no coinciden con su cuerpo.");
 
@@ -538,7 +541,8 @@ public sealed class AplicadorDeCaja(ComandosSql sql, IGeneradorIdentificador ide
             var renglones = CopiaDeFilasDeCaja.Lista(filas, TablasDeCajaReplicadas.CorteForma);
             var formas = c.GetProperty("formas").EnumerateArray().ToList();
             if (Texto(fila, "tipo") != "arqueo" || !CopiaDeFilasDeCaja.Coinciden(c, fila, ("turnoId", "turno_id"), ("declaraciones", "declaraciones"), ("estado", "estado"))
-                || renglones.Count != formas.Count || renglones.Any(r => Id(r, "corte_id") != id || r.TryGetProperty("esperado", out var e) && e.ValueKind != JsonValueKind.Null)
+                || NoEsNulo(fila, "diferencia_total")
+                || renglones.Count != formas.Count || renglones.Any(r => Id(r, "corte_id") != id || NoEsNulo(r, "esperado") || NoEsNulo(r, "diferencia"))
                 || !formas.All(f => renglones.SingleOrDefault(r => Texto(r, "forma_pago_id") == Texto(f, "formaPagoId")) is { } r && CopiaDeFilasDeCaja.Coinciden(f, r, ("declarado", "declarado"))))
             {
                 return NoCoincide(sobre);

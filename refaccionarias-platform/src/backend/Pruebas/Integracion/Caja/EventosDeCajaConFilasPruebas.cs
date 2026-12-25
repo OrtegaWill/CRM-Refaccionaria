@@ -286,6 +286,40 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
     }
 
     [Fact(Timeout = 60_000)]
+    public async Task BR_POS_001_el_arqueo_a_ciegas_con_diferencia_y_el_corte_con_otra_autorizacion_van_a_error_sin_escribir()
+    {
+        using var m = await OperarAsync();
+        var e = m.E;
+        var sobres = await BandejaAsync(e);
+        await VaciarAsync(e);
+
+        // El arqueo es a ciegas: ni la fila del corte ni su renglon pueden traer diferencia.
+        var arqueo = sobres.Single(s => s.Tipo == "pos.arqueo.registrado");
+        foreach (var s in sobres.TakeWhile(s => s != arqueo))
+        {
+            await AplicadoAsync(e, s);
+        }
+
+        var conDiferencia = await AplicarAsync(e, Con(arqueo, c => c["filas"]!["pos_corte"]![0]!["diferencia_total"] = 1m));
+        var renglonConDiferencia = await AplicarAsync(e, Con(arqueo, c => c["filas"]!["pos_corte_forma"]![0]!["diferencia"] = 1m));
+        Assert.All(new[] { conDiferencia, renglonConDiferencia }, r => Assert.Equal(TipoDeAplicacion.Error, r.Tipo));
+        Assert.Equal(0, await e.ContarAsync("pos_corte"));
+        await AplicadoAsync(e, arqueo);
+        await VaciarAsync(e);
+
+        // El corte: la autorizacion de la fila es la del cuerpo.
+        var cerrado = sobres.First(s => s.Tipo == "pos.turno.cerrado" && JsonNode.Parse(s.Datos)!["corte"]!["autorizacionId"] is not null);
+        foreach (var s in sobres.TakeWhile(s => s != cerrado))
+        {
+            await AplicadoAsync(e, s);
+        }
+
+        var otraAutorizacion = await AplicarAsync(e, Con(cerrado, c => c["filas"]!["pos_corte"]![0]!["autorizacion_id"] = Guid.CreateVersion7().ToString()));
+        Assert.Equal(TipoDeAplicacion.Error, otraAutorizacion.Tipo);
+        Assert.Equal(0, await e.ContarAsync("pos_corte", $"id = '{JsonNode.Parse(cerrado.Datos)!["corteId"]}'"));
+    }
+
+    [Fact(Timeout = 60_000)]
     public async Task Un_evento_que_pasa_del_tope_falla_con_un_error_claro_y_no_se_trunca()
     {
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioCaja.Ajustes);
