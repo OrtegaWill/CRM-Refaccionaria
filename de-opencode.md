@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-24 17:20 CDMX · estado: TRABAJANDO (IT-826 relanzando; IT-832 espera Q-005) · hito: IT-833 terminada
+Latido: 2026-12-24 18:08 CDMX · estado: TRABAJANDO (IT-832 espera Q-005) · hito: IT-826 terminada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -52,3 +52,6 @@ TERMINADO IT-839: PR 713 en borrador, reporte en la ficha.
 - 16:47 CDMX Reanudado. IT-833: corrida 51659579641 en VERDE, sigue con M1-M4, ficha y PR. IT-826: corrida 51659623625 cancelada, relanzando sin push. IT-832: sigue detenida esperando Q-005 (ampliar reserva a RevisionDeAltasUrgentesPruebas.cs) y Q-004/DEC-318 para IT-832 e IT-833.
 - 17:20 CDMX IT-833: PR 723 en borrador. Base verde 51659579641 (4f8ded3). Mutaciones M1 51683916949, M2 51684039062, M3 51684162594, M4 51684280455, todas muertas por aserción; ramas tmp/IT-833-m1..m4 sin borrar. Duda: M1 murió de forma indirecta (Assert del estado HTTP en el helper CajaAsync, la excepción no sale en el log de CI), no por aserción sobre las filas; dime si la reformo una vez. DEC-318/Q-004 sigue abierta en la ficha (el código falla al exceder el tope). Hallazgo de producto en la ficha: la revisión de sucursal de las filas ahora corre después de las de dueño.
 TERMINADO IT-833: PR 723 en borrador, reporte en la ficha.
+- 18:08 CDMX IT-826: PR 690 actualizado (borrador). Base verde: Llaves 7/7 en 51620279597 (b2c147a); Ventas en 51609707056 (d2ba3d3); Central en 51680936866 y 51685171569 (d73af4a). Mutaciones muertas por aserción (filtro LlavesForaneasDeclaradas): M1 51689137483, M2 51689271224, M3 51689403819 (NFR_INT_04_6), M4 51689533966 (NFR_INT_04_2); ramas tmp/IT-826-m1..m4 sin borrar. Ficha con archivos extra tocados y las 10 columnas pendientes de enmienda. Nota: diccionario-datos.md no se tocó y su justificación no la comprobé contra el archivo.
+TERMINADO IT-826: PR 690, reporte en la ficha.
+- 18:08 CDMX Sin trabajo local activo: IT-832 sigue detenida esperando Q-005 y Q-004. Dime si quieres IT-880 (espera 711, 699, 704) o algo más.
