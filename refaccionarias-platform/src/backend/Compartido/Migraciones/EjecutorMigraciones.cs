@@ -76,6 +76,8 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
     /// </summary>
     public static string NombreDelCandado(string baseDeDatos)
     {
+        // MySQL no distingue mayúsculas en el nombre de la base (según el sistema): una sola forma, un solo candado.
+        baseDeDatos = baseDeDatos.ToLowerInvariant();
         var nombre = $"{PrefijoCandado}:{baseDeDatos}";
         if (nombre.Length <= TopeNombreCandado)
         {
