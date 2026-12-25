@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  input,
   effect,
   inject,
   signal,
@@ -11,6 +12,7 @@ import {
 import { ENTORNO, SesionServicio, formatearFecha, formatearFechaHora, tienePermiso } from '@nucleo';
 import { ControlServicio, EstadoDeRespaldo } from '@nucleo/control';
 import { Insignia, TonoInsignia } from '@ui';
+import type { EstatusDeBarra } from './estatus-de-barra';
 import { PERMISO_RESPALDO } from '../administracion/compartido/permisos';
 
 /** Cada cuánto se vuelve a consultar el estado del respaldo (SPEC-CORE-002 §8). */
@@ -99,37 +101,43 @@ export function presentarCertificado(e: EstadoDeRespaldo | null): Presentacion |
   imports: [Insignia],
   template: `
     @if (visible()) {
-      <ui-insignia
-        data-respaldo
-        [attr.data-semaforo]="estado()?.semaforo ?? 'sin-dato'"
-        [attr.title]="p().detalle"
-        [tono]="p().tono"
-        [texto]="p().texto"
-      />
+      @if (!ocultos().includes('respaldo')) {
+        <ui-insignia
+          data-respaldo
+          [attr.data-semaforo]="estado()?.semaforo ?? 'sin-dato'"
+          [attr.title]="p().detalle"
+          [tono]="p().tono"
+          [texto]="p().texto"
+        />
+      }
       @if (tareas(); as t) {
-        <details data-tareas #d>
-          <summary #s [attr.title]="t.detalle" (keydown.escape)="cerrar($event, d, s)">
-            <ui-insignia [tono]="t.tono" [texto]="t.texto" />
-          </summary>
-          <div class="detalle">
-            <ul>
-              @for (r of t.renglones; track $index) {
-                <li>{{ r }}</li>
-              }
-            </ul>
-            <p>Avisa al administrador.</p>
-          </div>
-        </details>
+        @if (!ocultos().includes('tareas')) {
+          <details data-tareas #d>
+            <summary #s [attr.title]="t.detalle" (keydown.escape)="cerrar($event, d, s)">
+              <ui-insignia [tono]="t.tono" [texto]="t.texto" />
+            </summary>
+            <div class="detalle">
+              <ul>
+                @for (r of t.renglones; track $index) {
+                  <li>{{ r }}</li>
+                }
+              </ul>
+              <p>Avisa al administrador.</p>
+            </div>
+          </details>
+        }
       }
       @if (certificado(); as c) {
-        <details data-certificado #dc>
-          <summary #sc [attr.title]="c.detalle" (keydown.escape)="cerrar($event, dc, sc)">
-            <ui-insignia [tono]="c.tono" [texto]="c.texto" />
-          </summary>
-          <div class="detalle">
-            <p>{{ c.detalle }}</p>
-          </div>
-        </details>
+        @if (!ocultos().includes('certificado')) {
+          <details data-certificado #dc>
+            <summary #sc [attr.title]="c.detalle" (keydown.escape)="cerrar($event, dc, sc)">
+              <ui-insignia [tono]="c.tono" [texto]="c.texto" />
+            </summary>
+            <div class="detalle">
+              <p>{{ c.detalle }}</p>
+            </div>
+          </details>
+        }
       }
     }
   `,
@@ -174,6 +182,20 @@ export class IndicadorRespaldo {
   protected readonly p = computed(() => presentarRespaldo(this.estado()));
   protected readonly tareas = computed(() => presentarTareas(this.estado()));
   protected readonly certificado = computed(() => presentarCertificado(this.estado()));
+  /** Los que el cascarón pasa a «Más» (DEC-320 g): aquí no se pintan. */
+  readonly ocultos = input<readonly string[]>([]);
+  /** Los estatus que este componente tiene ahora, en el orden de la barra. */
+  readonly estatus = computed<readonly EstatusDeBarra[]>(() => {
+    if (!this.visible()) return [];
+    const p = this.p();
+    const t = this.tareas();
+    const c = this.certificado();
+    return [
+      { clave: 'respaldo', texto: p.texto, tono: p.tono, detalle: p.detalle },
+      ...(t ? [{ clave: 'tareas', texto: t.texto, tono: t.tono, detalle: t.detalle }] : []),
+      ...(c ? [{ clave: 'certificado', texto: c.texto, tono: c.tono, detalle: c.detalle }] : []),
+    ];
+  });
   private consulta = 0;
 
   constructor() {

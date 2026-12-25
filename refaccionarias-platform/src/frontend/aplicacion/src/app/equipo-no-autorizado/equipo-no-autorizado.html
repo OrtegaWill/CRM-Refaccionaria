@@ -1,0 +1,26 @@
+@if (compacto()) {
+  <div class="compacto">
+    <ui-aviso tono="advertencia" data-pc-sin-identidad>{{ sinIdentidad }}</ui-aviso>
+  </div>
+} @else {
+  <main class="pantalla" aria-labelledby="titulo-equipo">
+    <section class="contenido">
+      <h1 id="titulo-equipo" class="titulo" tabindex="-1" #titulo>Este equipo no puede entrar</h1>
+      @if (aviso(); as a) {
+        <ui-aviso [tono]="a.tono" [attr.data-motivo]="motivo()">{{ a.texto }}</ui-aviso>
+      }
+      <div class="acciones">
+        <button
+          uiBoton
+          type="button"
+          variante="primario"
+          tamano="tactil"
+          data-volver-a-comprobar
+          (click)="volverAComprobar()"
+        >
+          Volver a comprobar
+        </button>
+      </div>
+    </section>
+  </main>
+}
