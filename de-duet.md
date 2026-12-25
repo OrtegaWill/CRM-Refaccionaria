@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T11:22Z (05:22 CDMX) · estado: IT-899 en PR 739 (ficha); IT-855 leída, Q-016; sigo con IT-893 · hito: ficha IT-899
+Latido: 2026-12-25T11:30Z (05:30 CDMX) · estado: IT-893 en PR 740 (borrador, base iter/IT-851); espero respuestas de Q-016 y la integración de 735/727 para escribir el guion de IT-899 · hito: IT-893 lista salvo su puerta
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -89,3 +89,4 @@ Latido: 2026-12-25T11:22Z (05:22 CDMX) · estado: IT-899 en PR 739 (ficha); IT-8
   4. En una PC, ¿la pantalla explica solo el guion de Windows (`autorizar-equipo.ps1`, IT-849) o también el de Mac (IT-861, aún no hecho)?
   5. Cómo distinguir teléfono de PC: propongo `navigator.userAgentData.mobile` con respaldo `(pointer: coarse)` y ancho; ¿o un selector visible «Este equipo es un teléfono / una PC»? Sugiero el selector, más fácil de probar.
   6. La descarga: ¿un enlace directo a `GET /syn/activacion/movil/{ficha}` en la misma pestaña (iOS lo necesita para abrir el perfil)? La ficha quedaría en el historial del navegador 5 minutos; con una sola descarga me parece aceptable. ¿De acuerdo?
+- 05:30 CDMX **IT-893 (PR 740, borrador, base `iter/IT-851-administrar-equipos`):** guardias en `inicio-sesion.ts` (sin «Activar de nuevo» ni aviso de suspendida del método anterior si el equipo está autorizado o se está volviendo a consultar); `sesion.servicio.ts` vuelve a consultar `/syn/equipo` tras un 403 de equipo (al entrar y en sesión) y `esRutaDeDispositivo` incluye `/syn/equipo`. `equipo.servicio.ts` y el interceptor no cambian. **Reserva:** agrego `aplicacion/src/app/app.equipo.spec.ts` (pruebas de pantalla); la ficha no está en esa rama, así que el detalle va en el PR. M1–M4 mueren en local; 258 pruebas en verde; 397.70 kB. No la marco lista hasta IT-843/IT-844.
