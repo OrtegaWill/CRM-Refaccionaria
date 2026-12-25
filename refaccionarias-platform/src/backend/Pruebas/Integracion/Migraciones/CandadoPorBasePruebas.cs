@@ -74,6 +74,10 @@ public sealed class CandadoPorBasePruebas(MySqlDesechable mysql) : PruebaDeInteg
         await Task.Delay(TimeSpan.FromSeconds(35), limite.Token);
         Assert.False(tarea.IsCompleted);
 
+        // Con pool, cerrar la conexión no la destruye y el candado seguiría tomado: se libera de forma explícita.
+        var liberar = new MySqlCommand("SELECT RELEASE_LOCK(@n)", retenida);
+        liberar.Parameters.AddWithValue("@n", EjecutorMigraciones.NombreDelCandado(new MySqlConnectionStringBuilder(cadena).Database));
+        await liberar.ExecuteScalarAsync();
         await retenida.DisposeAsync();
         Assert.NotEmpty(await tarea);
     }
