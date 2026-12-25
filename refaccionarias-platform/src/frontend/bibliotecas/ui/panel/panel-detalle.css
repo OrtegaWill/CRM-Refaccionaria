@@ -1,6 +1,6 @@
 /*
- * Detalle en el panel lateral (diseño 2026-12, prototipo aprobado): solo aspecto. Los datos, las tablas y los botones son
- * los mismos de siempre; aquí solo cambia cómo se ven.
+ * Detalle en el panel lateral (diseño 2026-12, prototipo aprobado; IT-837 la subió a esta biblioteca): solo
+ * aspecto. La pantalla la agrega a sus `styleUrls`; estiliza su `.resumen`, su `.tabla-simple` y sus `.acciones`.
  */
 
 /* Datos del documento: etiqueta tenue a la izquierda y el valor junto a ella, como en el prototipo. */

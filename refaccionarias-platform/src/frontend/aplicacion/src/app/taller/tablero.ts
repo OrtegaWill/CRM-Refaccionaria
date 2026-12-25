@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import type { ErrorDeApi } from '@nucleo/taller';
-import { Aviso, Boton, Insignia } from '@ui';
+import { Aviso, Boton, FranjaIndicadores, TarjetaIndicador, Insignia } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { alertaLegible, estadoLegible, fechaHora } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
@@ -27,7 +27,7 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
  */
 @Component({
   selector: 'app-taller-tablero',
-  imports: [Aviso, Boton, Insignia, RouterLink, Selector],
+  imports: [Aviso, Boton, FranjaIndicadores, TarjetaIndicador, Insignia, RouterLink, Selector],
   template: `
     <section class="pagina" aria-labelledby="titulo-tablero">
       <header class="encabezado">
@@ -39,15 +39,17 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
         <p class="solo-lector" role="status" data-anuncio>{{ anuncio() }}</p>
         @if (indicadores().length > 0) {
           <!-- Diseño 2026-12 (prototipo): cifras del tablero, contadas de lo que ya trajo el servidor. -->
-          <section class="indicadores" aria-label="Indicadores del taller" data-indicadores-taller>
+          <ui-indicadores etiqueta="Indicadores del taller" data-indicadores-taller>
             @for (k of indicadores(); track k.id) {
-              <div class="indicador" [class.acento]="k.acento" [attr.data-indicador]="k.id">
-                <span class="titulo">{{ k.titulo }}</span>
-                <strong class="cifra">{{ k.cifra }}</strong>
-                <small class="nota">{{ k.nota }}</small>
-              </div>
+              <ui-indicador
+                [titulo]="k.titulo"
+                [cifra]="k.cifra"
+                [nota]="k.nota"
+                [acento]="!!k.acento"
+                [attr.data-indicador]="k.id"
+              />
             }
-          </section>
+          </ui-indicadores>
         }
         <div class="rejilla" role="group" aria-label="Filtros del tablero">
           <!-- Diseño 2026-12: combos del sistema, con «Todos» primero para quitar el filtro. -->
@@ -173,7 +175,7 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
       }
     </section>
   `,
-  styleUrls: ['./estilos.css', './tablero.css', '../ventas/indicadores-ventas.css'],
+  styleUrls: ['./estilos.css', './tablero.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tablero {

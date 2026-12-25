@@ -7,8 +7,8 @@ describe('guion del rediseño: qué combos son filtros', () => {
   it('Caja > Mi turno: el combo «Caja» del formulario «Abrir turno» no es un filtro', () => {
     expect(pideTodos('turno|Caja')).toBe(false);
   });
-  it('Seguimiento > Por seguir: el combo «Documento» elige la fuente, no filtra', () => {
-    expect(pideTodos('cotizaciones|Documento')).toBe(false);
+  it('DEC-320 a: Seguimiento > Por seguir: el combo «Documento» ya lleva «Todos» y se le exige', () => {
+    expect(pideTodos('cotizaciones|Documento')).toBe(true);
   });
   it('un filtro real sigue exigiendo «Todos»', () => {
     expect(pideTodos('documentos|Estado')).toBe(true);
