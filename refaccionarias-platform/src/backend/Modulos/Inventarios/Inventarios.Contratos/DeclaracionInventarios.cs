@@ -56,6 +56,14 @@ public static class EventosDeInventarios
     public const string UbicacionRegistrada = "inv.ubicacion.registrada";
     public const string UbicacionActualizada = "inv.ubicacion.actualizada";
     public const string ProductoAlmacenActualizado = "inv.producto_almacen.actualizado";
+
+    // IT-876 (DEC-318, Q-011): lotes complementarios de un evento de conteo o de ajuste cuyas líneas no caben en uno solo. Mismo cuerpo de identificador y versión del documento, más lote, lotes y lineasTotales.
+    public const string ConteoCerradoLote = "inv.conteo.cerrado.lote";
+    public const string ConteoAutorizadoLote = "inv.conteo.autorizado.lote";
+    public const string ConteoCanceladoLote = "inv.conteo.cancelado.lote";
+    public const string AjusteSolicitadoLote = "inv.ajuste.solicitado.lote";
+    public const string AjusteAutorizadoLote = "inv.ajuste.autorizado.lote";
+    public const string AjusteRechazadoLote = "inv.ajuste.rechazado.lote";
 }
 
 /// <summary>Declaración del módulo INV: depende de CAT (y por él de CORE) y declara sus permisos. El rol semilla «Administrador de empresa» los trae todos.</summary>
