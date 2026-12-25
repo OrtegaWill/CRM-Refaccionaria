@@ -1829,3 +1829,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - OpenCode y duet sin créditos (duet vuelve 20:00 CDMX): sus pendientes pasaron a agentes locales (IT-832 e IT-833 correcciones, IT-894/879 docs PR 742/743, IT-881/899 PR 727/739).
 - Revisión Opus de 741 (IT-876): NO PASA ciclo 1; el VPS ejecuta la corrección (excepción genérica, Q-012 opción B).
 - Flujo `backend` programado 51809151315 en rojo: `ImportacionesInterrumpidasPruebas.AC_IT034_3` (esperaba «procesando», salió «fallida»); vigilar si se repite (posible candado de migraciones, ya cubierto por 733).
+
+## 2026-12-25T18:25Z (12:25 CDMX) coordinador
+- Fusionados en `integra/autorizacion-fase1`, a mano con CI y Windows limpios: PR 730 (IT-845) y PR 711 (IT-849; Windows PowerShell 5.1 y 7 en verde); main→integra `956960c`. En integra ya están 704, 707, 715, 721, 709, 730 y 711. Falta 737 (IT-846, Windows en curso).
+- Flujo `recorridos` programado en rojo (TimeoutError en `crm.mjs:89`): lo corrige IT-898 (PR 738, su CI corre, vigía vivo).
+- Opus ciclo 2 de PR 723 (IT-833): NO PASA solo por falta de corrida `Central.A`; corrida 51827716082 pedida. Opus ciclo 2 de PR 741 (IT-876) lanzado.
