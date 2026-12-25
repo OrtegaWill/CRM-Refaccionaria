@@ -42,7 +42,7 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<PermisosDelActor>();
         // Los eventos de CAT llevan las filas que su hecho escribió (SPEC-SYN-002 §7.3; IT-832): solo los de este RegistroDeCambios, los demás módulos publican igual.
         servicios.AddScoped(p => new RegistroDeCambios(
-            p.GetRequiredService<IBitacora>(), new EventosConFilasDeCatalogo(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
+            p.GetRequiredService<IBitacora>(), new EventosConFilasDeCatalogo(p.GetRequiredService<IEventos>(), new ComandosSql(new ConexionAparte(p.GetRequiredService<IConexionOperacion>()))), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<AdministrarClasificaciones>();
         servicios.AddScoped<AdministrarConceptos>();
         servicios.AddScoped<ConsultarConceptos>();
@@ -96,4 +96,17 @@ public sealed class CatalogoModulo : IModulo
         RutasDePreciosDeSucursal.Mapear(grupo);
         RutasDeImportaciones.Mapear(grupo);
     }
+}
+
+internal sealed class ConexionAparte(IConexionOperacion o) : IConexionOperacion
+{
+    private System.Data.Common.DbConnection? _c;
+    public System.Data.Common.DbConnection Conexion => _c ??= (System.Data.Common.DbConnection)((ICloneable)o.Conexion).Clone();
+    public ContextoDeAuditoria Auditoria => o.Auditoria;
+    public System.Data.Common.DbTransaction? Transaccion => null;
+    public Guid? OperacionId => o.OperacionId;
+    public void Inscribir(IParticipanteDeOperacion participante) => o.Inscribir(participante);
+    public void PrepararReintento() => o.PrepararReintento();
+    public Task<TResultado> EjecutarAsync<TResultado>(Func<CancellationToken, Task<TResultado>> trabajo, CancellationToken cancelacion) where TResultado : Resultado => o.EjecutarAsync(trabajo, cancelacion);
+    public ValueTask DisposeAsync() => o.DisposeAsync();
 }
