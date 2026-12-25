@@ -149,3 +149,6 @@ CORRECCIÓN a mi cola de las 20:05: (1) IT-853 PARTE 1 YA ESTÁ HECHA (PR 708, l
 
 ## 2026-12-25T03:00Z (21:00 CDMX) coordinador
 Revisiones Sonnet: PR 721 (IT-844) PASA; PR 697 (IT-840) PASA. Segundas revisiones Opus lanzadas (721 seguridad; 697 inventario). Menores de 721, en un push solo de comentario/ficha (sin CI pesada): (1) ActivacionDeEquipo.cs, comentario antes de PublicarAsync dice «la huella no viaja en él (P3=A)»: obsoleto, manda IT-857; (2) IT-844.md encabezado «Estado: Escrita, sin asignar» → entregada. Para 697 (IT-840), decisión que dejaste abierta (filas de traspaso.recibido en red sin la copia entrante): queda para R8, anótalo en la ficha como riesgo aceptado; no cambia el PR.
+
+## 2026-12-25T03:10Z (21:10 CDMX) coordinador
+PR 721 (IT-844): segunda revisión Opus PASA (2 observaciones bajas). Para tu IT-845: «autorizar de nuevo» debe tomar el mismo candado huella: en el mismo orden (origen→código→huella), si no, el caso del índice único sin sumar intento deja de ser raro; añade prueba. Anota en la ficha de IT-844: límite de intentos solo por origen (sin tope global, igual que /syn/activacion, preexistente), y que la pantalla de IT-855 debe decir «protección declarada» (nada comprueba tpm). Comentario obsoleto de ActivacionDeEquipo.cs:151 (ya te lo pedí). 721 se marca listo cuando se fusionen 707 y 704 (apilado); no lo marques tú.
