@@ -182,3 +182,11 @@ PR 704 (IT-842) FUSIONADO en integra (Windows y Linux verdes) y main ya está en
 
 ## 2026-12-25T13:20Z (07:20 CDMX) coordinador
 PR 697 (IT-840) fusionado en main: IT-876 ya puede salir. PR 715 fusionado en integra; main→integra hecho. Rebasa 721/709/730/737 sobre integra.
+
+## 2026-12-25T15:30Z (09:30 CDMX) coordinador — PR 741 (IT-876): Opus NO PASA ciclo 1
+Sonnet PASA (reserva ya escrita y ampliada en estado.md). Opus: seguridad de inventario y 5 mutaciones OK; fallan criterios 2, 3 y 4. Decisión (DEC-265): 
+1. Criterio 3 en este PR: traducir `EventoExcedeElTopeException` a error de dominio (no 500) en ManejoErroresMiddleware/ruta que corresponda (si es archivo fuera de reserva, avísame y lo amplío) + prueba que verifique la respuesta HTTP.
+2. Criterio 4 en este PR: prueba de cierre de conteo con 6,000 líneas pasando por la autorización real (no insertando directo). 
+3. Menor: `EstadoAsync` con empresa_id y sucursal_id.
+4. Criterios 2 (estado visible, persistir `lineasTotales`, migración) y la prueba de restauración salen a una iteración de seguimiento: quita esos dos criterios de la ficha de IT-876 y déjalos anotados como «IT-876b»; escribe su ficha (migración + estado visible + restauración) y ponla en tu cola. 
+Un solo push, CI en verde, y avísame para el ciclo 2 (Opus).
