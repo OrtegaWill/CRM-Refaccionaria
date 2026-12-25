@@ -85,7 +85,8 @@ function Elevar-Preparar([string]$Guion, [string[]]$Argumentos) {
 # Instala la confianza llamando a confiar-pc.ps1 del mismo paquete, sin copiarlo.
 function Instalar-Confianza([string]$Carpeta, [string]$Autoridad, [string]$Huella) {
     if (-not $Huella) { throw 'Con -Autoridad hay que dar también -Huella: sin ella no se puede verificar la autoridad.' }
-    & (Join-Path $Carpeta 'confiar-pc.ps1') -Archivo $Autoridad -Huella $Huella
+    $args2 = @('-Archivo', $Autoridad, '-Huella', $Huella)
+    & (Join-Path $Carpeta 'confiar-pc.ps1') @args2
 }
 
 # ¿Esta PC confía ya en el servidor? Un GET sin errores de TLS.
