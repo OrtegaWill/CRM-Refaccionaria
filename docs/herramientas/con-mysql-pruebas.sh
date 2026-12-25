@@ -6,6 +6,10 @@ set -u; . "$(dirname "$0")/entorno.sh"
 for e in "${PLATAFORMA_MYSQL_ENV:-}" "$tmp/mysql-pruebas.env" "$HOME/.config/plataforma/mysql-pruebas.env"; do
   if [ -n "$e" ] && [ -f "$e" ] && [ -O "$e" ]; then . "$e"; break; fi
 done
+# IT-891 punto 3: un .env creado por root o sudo existe pero no es nuestro; se dice, en vez de fingir que falta.
+for e in "${PLATAFORMA_MYSQL_ENV:-}" "$tmp/mysql-pruebas.env" "$HOME/.config/plataforma/mysql-pruebas.env"; do
+  if [ -z "${PLATAFORMA_MYSQL_PRUEBAS:-}" ] && [ -n "$e" ] && [ -f "$e" ] && [ ! -O "$e" ]; then echo "El archivo $e es de otro dueño (¿creado con sudo?); cámbialo a tu usuario (chown) o no se usa." >&2; exit 2; fi
+done
 [ -n "${PLATAFORMA_MYSQL_PRUEBAS:-}" ] || { echo "Falta PLATAFORMA_MYSQL_PRUEBAS (mysql-pruebas.env)." >&2; exit 2; }
 if [ "$(uname)" = Darwin ]; then
   [ -n "$(docker ps -q -f name='^mysql-pruebas$' 2>/dev/null)" ] || bash "$herramientas/mysql-pruebas.sh" >&2 || { echo "No se pudo arrancar mysql-pruebas." >&2; exit 2; }

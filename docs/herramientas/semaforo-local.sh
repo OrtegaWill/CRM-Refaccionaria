@@ -9,7 +9,7 @@
 # Salida: una línea final «PASA: …» o «NO PASA: motivo». Códigos: 0 PASA · 1 NO PASA · 2 uso · 3 sin Docker · 4 no es momento (carga, memoria o turno) · 5 faltan requisitos (cadena MySQL, node_modules).
 # Sello (IT-889): guarda alcance (servidor, pantallas, grupos) y solo con el árbol limpio; un filtro libre no sella. Es una barrera blanda, no una garantía.
 # NO cubre: Windows, instalador ni instalador-central (siguen solo en GitHub), y no sustituye a GitHub para fusionar.
-# Limpieza: solo detiene su contenedor, por id. Variables de prueba: SEMAFORO_SECO=1 (plan sin ejecutar), SEMAFORO_DOCKER, SEMAFORO_CON_MYSQL, SEMAFORO_ARCHIVOS.
+# Limpieza: solo detiene su contenedor, por su nombre único semaforo-<IT>-<pid>. Variables de prueba: SEMAFORO_SECO=1 (plan sin ejecutar), SEMAFORO_DOCKER, SEMAFORO_CON_MYSQL, SEMAFORO_ARCHIVOS.
 set -u; . "$(dirname "$0")/entorno.sh"
 docker=${SEMAFORO_DOCKER:-docker}; imagen=${SEMAFORO_IMAGEN:-mcr.microsoft.com/dotnet/sdk:10.0}
 carga_max=${SEMAFORO_CARGA_MAX:-6}; mem_min=${SEMAFORO_MEM_MIN_MB:-2048}
@@ -61,17 +61,22 @@ paso "unitarias" dotnet test Pruebas/Unitarias -c Release --no-build
 paso "arquitectura" dotnet test Pruebas/Arquitectura -c Release --no-build
 printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" || exit 1; done'
     # IT-890: la cadena viaja en un archivo temporal 600 montado de solo lectura (no en -e: «docker inspect» la mostraría); se borra en el trap.
-    cid=''; lg=''; cfile=$(umask 077; mktemp "$tmp/cadena.XXXXXX") || { echo "NO VERIFICADO: no pude crear el archivo temporal"; exit 5; }
-    wp=''; limpiar() { [ -z "$wp" ] || kill "$wp" 2>/dev/null; [ -z "$lg" ] || kill "$lg" 2>/dev/null; [ -z "$cid" ] || "$docker" rm -f "$cid" >/dev/null 2>&1; rm -f "$cfile" "$cfile.rc"; }  # solo lo propio, por id
+    # IT-891 punto 2: restos de un «kill -9» anterior (archivos de cadena de más de 1 hora) se barren; los contenedores ajenos solo se avisan, nunca se tocan.
+    find "$tmp" -maxdepth 1 -name 'cadena.*' -mmin +60 -exec rm -f {} + 2>/dev/null
+    [ -z "$("$docker" ps -q -f name='^semaforo-' 2>/dev/null </dev/null)" ] || echo "AVISO: hay contenedores semaforo-* en marcha (¿de otra corrida o huérfanos de un kill -9?); no los toco: revísalos con «docker ps»"
+    nombre=semaforo-$it-$$; cid=''; lg=''; cfile=$(umask 077; mktemp "$tmp/cadena.XXXXXX") || { echo "NO VERIFICADO: no pude crear el archivo temporal"; exit 5; }
+    wp=''; limpiar() { [ -z "$wp" ] || kill "$wp" 2>/dev/null; [ -z "$lg" ] || kill "$lg" 2>/dev/null; [ -z "$nombre" ] || "$docker" rm -f "$nombre" >/dev/null 2>&1; rm -f "$cfile" "$cfile.rc"; }  # solo lo propio, por nombre único (también si TERM llega durante «docker run -d», con el id aún vacío)
     trap limpiar EXIT; trap 'exit 130' INT TERM
-    chmod 600 "$cfile"; printf '%s' "$cadena" >"$cfile"; unset cadena PLATAFORMA_MYSQL_PRUEBAS PLATAFORMA_DEMO_MYSQL
-    dentro='export PLATAFORMA_MYSQL_PRUEBAS=$(cat /run/cadena) PLATAFORMA_DEMO_MYSQL=$(cat /run/cadena); '$dentro
-    cid=$("$docker" run -q -d ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e SEMAFORO_GRUPOS \
+    printf '%s' "$cadena" >"$cfile"; unset cadena PLATAFORMA_MYSQL_PRUEBAS PLATAFORMA_DEMO_MYSQL
+    # IT-891 punto 1: con Docker rootless o userns-remap el root del contenedor puede no leer el archivo 600; sin esta prueba la falla parecería de conexión.
+    dentro='[ -s /run/cadena ] || { echo "NO VERIFICADO: la cadena no llegó al contenedor"; exit 5; }; export PLATAFORMA_MYSQL_PRUEBAS=$(cat /run/cadena) PLATAFORMA_DEMO_MYSQL=$(cat /run/cadena); '$dentro
+    cid=$("$docker" run -q -d --name "$nombre" ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e SEMAFORO_GRUPOS \
       -v "$cfile:/run/cadena:ro" -v "$raiz:/fuente:ro" "$imagen" bash -c "$dentro") || { cid=''; echo "NO VERIFICADO: no arrancó el contenedor"; exit 5; }
     : >"$sal"; ( "$docker" logs -f "$cid" >>"$sal" 2>&1 ) & lg=$!
     "$docker" wait "$cid" >"$cfile.rc" & wp=$!; wait "$wp"; wp=''; r=$(cat "$cfile.rc")  # en segundo plano: así TERM/INT interrumpen la espera y corre el trap
     wait "$lg" 2>/dev/null; lg=''; rm -f "$cfile" "$cfile.rc"
     grep -aE '^(OK|FALLA) ' "$sal" | sed 's/^OK /  ok    /; s/^FALLA /  FALLA /'
+    [ "$r" != 5 ] || { grep -a 'NO VERIFICADO' "$sal" | tail -1; exit 5; }
     [ "$r" = 0 ] || { echo "  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; exit 1; }
   fi
   if [ "$hacer_pantallas" = 1 ]; then
