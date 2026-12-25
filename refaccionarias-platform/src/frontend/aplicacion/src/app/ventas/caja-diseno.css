@@ -56,32 +56,6 @@
   font-weight: 500;
 }
 
-.indicadores-turno {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 4), 1fr));
-  gap: var(--space-3);
-}
-
-.indicador {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.indicador span,
-.indicador small {
-  color: var(--text-3);
-}
-
-.indicador strong {
-  font: var(--text-title);
-  font-variant-numeric: tabular-nums;
-}
-
 .envoltura-movimientos {
   overflow-x: auto;
   border: 1px solid var(--border);
