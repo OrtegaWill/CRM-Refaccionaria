@@ -495,7 +495,8 @@ internal static class CoherenciaDeInventariosConFilas
         foreach (var l in lineasDelCuerpo)
         {
             var fila = lineas.SingleOrDefault(x => string.Equals(x.GetProperty("id").GetString(), l.GetProperty("lineaId").GetString(), StringComparison.OrdinalIgnoreCase));
-            if (fila.ValueKind != JsonValueKind.Object || !Igual(TablasReplicadas.TraspasoLinea, "concepto_id", l, "conceptoId", fila, true))
+            if (fila.ValueKind != JsonValueKind.Object || !Igual(TablasReplicadas.TraspasoLinea, "concepto_id", l, "conceptoId", fila, true)
+                || !Igual(TablasReplicadas.TraspasoLinea, "traspaso_id", c, "traspasoId", fila, true))
             {
                 return false;
             }
@@ -532,7 +533,7 @@ internal static class CoherenciaDeInventariosConFilas
 
         var lineasDelCuerpo = c.GetProperty("lineas").EnumerateArray().ToList();
         var lineas = Lista(filas, TablasReplicadas.SolicitudRedLinea.Nombre);
-        return lineas.Count == lineasDelCuerpo.Count && lineasDelCuerpo.All(l => lineas.Any(f =>
+        return lineas.Count == lineasDelCuerpo.Count && lineas.All(f => Igual(TablasReplicadas.SolicitudRedLinea, "solicitud_id", c, "solicitudId", f, true)) && lineasDelCuerpo.All(l => lineas.Any(f =>
             Igual(TablasReplicadas.SolicitudRedLinea, "concepto_id", l, "conceptoId", f, true) && Igual(TablasReplicadas.SolicitudRedLinea, "cantidad", l, "cantidad", f, true)));
     }
 
