@@ -124,6 +124,6 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 - **Qué NO se purga:** la bitácora de hechos auditables `core_bitacora` (BR-CORE-003, solo inserción): esta tarea no la toca ni la lee. Tampoco se purga ninguna otra tabla.
 - **Sesiones `activa` que nadie cerró** y que ya pasan de 12 meses: se purgan igual que las demás por su `fecha`. **Pendiente de Ortega** confirmar este criterio.
 - **Efecto en la API:** ninguno en el contrato ni en los permisos. `GET /core/usuarios/{id}/accesos` devuelve lo que exista; `total` baja cuando se purga.
-- **Discrepancia por corregir fuera de esta enmienda:** `modelo-fisico.md` (fila de `core_sesion`, retención) dice «purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora». No coincide con esta enmienda: sobre `core_sesion`, rige DEC-292 (12 meses). Pendiente de corregir en una ficha de datos.
+- **Discrepancia por corregir fuera de esta enmienda:** `modelo-fisico.md` (fila de `core_sesion`, retención) dice «purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora». No coincide con esta enmienda: sobre `core_sesion`, rige DEC-292 (12 meses). Corregida en IT-839 (`modelo-fisico.md`, fila de `core_sesion`).
 - **Construcción:** requiere su propia ficha (la tarea, su parámetro de plazo y su prueba); esta enmienda no pide código.
 - **Coherencia:** no contradice A3 ni DEC-283 O3, que condicionaban la purga a que Ortega fijara el plazo; DEC-292 lo fijó.
