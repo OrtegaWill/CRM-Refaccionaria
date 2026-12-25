@@ -197,3 +197,6 @@ Cadena 721→709→730→737: la reviso ahora (revisiones pendientes); 721 la ma
 
 ## 2026-12-25T16:50Z (10:50 CDMX) coordinador
 IT-876 (741): la excepción de dominio genérica de Core.Contratos y el catch en ManejoErroresMiddleware deben servir también a CAT (IT-832, PR 728) y POS (IT-833, PR 723), que lanzan `*.evento.filas_excede_el_tope` y hoy dan 500. Hazla genérica (código y mensaje por parámetro) y avísame cuando 741 esté en main para que CAT/POS hereden de ella en un seguimiento.
+
+## 2026-12-25T17:20Z (11:20 CDMX) coordinador
+721 y 709 fusionados en integra (main→integra hecho). 730 y 737 marcados listos (Windows corre). Rebasa lo que te quede (699, 720, 716, 708 si son tuyos) sobre integra. Revisa también la falla del flujo backend programado: ImportacionesInterrumpidasPruebas.AC_IT034_3 (run 51809151315), dime si es flaky o del candado de migraciones.
