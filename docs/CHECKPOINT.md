@@ -1822,3 +1822,24 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 ## 2026-12-25T13:20Z (07:20 CDMX) coordinador
 - Fusionados: PR 697 (IT-840) y 733 (IT-895) en main por vigía; PR 715 (IT-850) en integra a mano (CI limpia, revisiones PASA), main→integra `42c00eb`.
 - Pendiente: 717 (base pasa a integra), avisar al VPS que 697 ya está en main (IT-876), lanzar IT-896.
+
+## 2026-12-25T17:20Z (11:20 CDMX) coordinador
+- Fusionados en `integra/autorizacion-fase1`: PR 721 (IT-844) y PR 709 (IT-843), a mano con CI y Windows limpios; main→integra `3f81749`. PR 736 (IT-897) fusionado en main por vigía.
+- Marcados listos 730 (IT-845) y 737 (IT-846) (revisión Opus PASA ambos; Windows corre). 711 (IT-849) listo con Opus/Sonnet PASA.
+- OpenCode y duet sin créditos (duet vuelve 20:00 CDMX): sus pendientes pasaron a agentes locales (IT-832 e IT-833 correcciones, IT-894/879 docs PR 742/743, IT-881/899 PR 727/739).
+- Revisión Opus de 741 (IT-876): NO PASA ciclo 1; el VPS ejecuta la corrección (excepción genérica, Q-012 opción B).
+- Flujo `backend` programado 51809151315 en rojo: `ImportacionesInterrumpidasPruebas.AC_IT034_3` (esperaba «procesando», salió «fallida»); vigilar si se repite (posible candado de migraciones, ya cubierto por 733).
+
+## 2026-12-25T18:25Z (12:25 CDMX) coordinador
+- Fusionados en `integra/autorizacion-fase1`, a mano con CI y Windows limpios: PR 730 (IT-845) y PR 711 (IT-849; Windows PowerShell 5.1 y 7 en verde); main→integra `956960c`. En integra ya están 704, 707, 715, 721, 709, 730 y 711. Falta 737 (IT-846, Windows en curso).
+- Flujo `recorridos` programado en rojo (TimeoutError en `crm.mjs:89`): lo corrige IT-898 (PR 738, su CI corre, vigía vivo).
+- Opus ciclo 2 de PR 723 (IT-833): NO PASA solo por falta de corrida `Central.A`; corrida 51827716082 pedida. Opus ciclo 2 de PR 741 (IT-876) lanzado.
+
+## 2026-12-25T19:20Z (13:20 CDMX) coordinador
+- PR 737 (IT-846) fusionado en `integra/autorizacion-fase1` (CI y Windows limpios); main→integra `e057101`. En integra: 704, 707, 715, 721, 709, 730, 711 y 737 (IT-842…846, 849, 850, 857). Falta de la fase 1: 699, 720, 716, 708, 717, 740 y las partes IT-852 B, IT-853 resto, IT-855.
+- PR 723 (IT-833): corrida `Central.A` 51827716082 verde; marcado listo (SEMAFORO_OMITIR) con vigía. PR 741 (IT-876): Opus ciclo 2 PASA; listo con vigía.
+- PR 738: su corrida de `instalador` estaba cancelada por supersesión; relanzada (51813011562).
+
+## 2026-12-25T20:20Z (14:20 CDMX) coordinador
+- Fusionados en `main`: PR 741 (IT-876) y 723 (IT-833) por vigía; PR 738 (IT-898) a mano (LISTO tras relanzar `instalador`; el vigía ya no corría). Con 738 debería normalizarse el flujo `recorridos`.
+- Opus lanzado sobre 720 (IT-847) y 699 (IT-848) (credenciales; CI limpia del VPS). Pendiente: seguimiento CAT/POS heredando `ReglaDeDominioException` (728, ahora que 741 está en main), revisión ciclo 2 de 728.
