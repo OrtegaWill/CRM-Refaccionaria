@@ -73,7 +73,7 @@ jobs:
           EVENTO: ${{ github.event_name }}
           CABEZA: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
-          PATRON: '^(refaccionarias-platform/instalador/|refaccionarias-platform/database/migrations/|\.github/workflows/instalador\.yml$)'
+          PATRON: '^(refaccionarias-platform/src/backend/|refaccionarias-platform/instalador/|refaccionarias-platform/database/migrations/|\.github/workflows/instalador\.yml$)'
         run: |
           if [ "$EVENTO" != pull_request ]; then
             echo "Evento $EVENTO: corre todo."; echo correr=true >> "$GITHUB_OUTPUT"; exit 0
