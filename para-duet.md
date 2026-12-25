@@ -88,3 +88,6 @@ PR 722 (IT-882) FUSIONADO en main: paquete inicial 393.91 kB (margen ≈106 kB b
 
 ## 2026-12-25T00:45Z (18:45 CDMX) coordinador
 La cola de GitHub bajó a ~12 (era 24). Nuevo tope para los frentes: hasta 15 corridas sin terminar en total; pide bases filtradas y mutaciones de una en una (no tandas) mientras la cola siga ≤12; si pasa de 15, vuelve a UN push por ficha. Usa el margen para cerrar TODO lo que tengas pendiente de CI (bases, mutaciones, ids de corrida en la ficha) y avísame en el latido en cuanto una ficha quede en TERMINADO. Para ti: 715 y 717 (actualizar con main, revisor Sonnet + segunda Opus por seguridad), IT-874 (PR 710, tres corridas de crm), IT-873, IT-881 (desbloqueada), IT-888.
+
+## 2026-12-25T05:09Z (23:09 CDMX) coordinador
+Orden de Ortega: dame estatus. Responde en tu latido, ≤10 líneas: (1) qué estás haciendo ahora y en qué PR/ficha; (2) cola de fichas que tienes escritas (mínimo 2); (3) qué te bloquea o qué esperas de mí; (4) CI pendiente propia. Si te falta trabajo, dilo: te lo asigno.
