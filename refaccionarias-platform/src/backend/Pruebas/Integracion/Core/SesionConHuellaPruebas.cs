@@ -113,7 +113,7 @@ public sealed class SesionConHuellaPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         AssertTerminalRechazada(await IniciarAsync(m, ajeno, await e.PruebaAsync(pcB), pcB.Id.ToString()), "no-reconocida");
         Assert.Equal(antes, await e.ContarAsync("core_sesion", ActivasDePcs));
-        Assert.Equal(1L, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_desconocido'"));
+        Assert.Equal(1L, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_desconocido' AND dispositivo_id IS NULL AND sucursal_id IS NULL"));
     }
 
     [Fact(Timeout = 180_000)]
@@ -184,7 +184,8 @@ public sealed class SesionConHuellaPruebas(MySqlDesechable mysql) : PruebaDeInte
 
             AssertTerminalRechazada(await IniciarAsync(m, certificado), estado);
             AssertTerminalRechazada(await RenovarAsync(m, certificado, renovacion), estado);
-            Assert.Equal(1L, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_no_activo'"));
+            // El rechazo queda atribuido a la PC dueña de la huella y a su sucursal (IT-690).
+            Assert.Equal(1L, await e.ContarAsync("core_sesion", $"estado = 'rechazada' AND motivo = 'dispositivo_no_activo' AND {DePc(pc)} AND sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')"));
         }
     }
 

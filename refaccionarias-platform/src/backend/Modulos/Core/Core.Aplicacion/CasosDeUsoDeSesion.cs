@@ -52,7 +52,8 @@ internal static class VerificacionDeDispositivo
             return new VerificacionDeTerminal(
                 null,
                 motivo == MotivosDeDispositivo.NoReconocida ? MotivosDeSesion.DispositivoDesconocido : MotivosDeSesion.DispositivoNoActivo,
-                motivo);
+                motivo,
+                equipo.Conocido);
         }
 
         if (prueba is not null)
