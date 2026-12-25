@@ -96,9 +96,16 @@ export class App {
 
   constructor() {
     inject(ConexionServicio).iniciar();
-    // Equipo del método anterior autorizado de nuevo por su certificado: su llave de IndexedDB ya no hace falta.
+    // Equipo del método anterior autorizado de nuevo por su certificado: su llave de IndexedDB ya no hace falta, pero
+    // solo se retira cuando el servidor ya abrió una sesión sin el desafío (Q-011): si aún lo exigiera, la PC
+    // conservaría su única entrada.
     effect(() => {
-      if (this.equipo.autorizado() && this.dispositivo.estado() === 'activada' && !this.retirada) {
+      if (
+        this.equipo.autorizado() &&
+        this.sesion.entroSinDesafio() &&
+        this.dispositivo.estado() === 'activada' &&
+        !this.retirada
+      ) {
         this.retirada = true;
         untracked(() => void this.dispositivo.retirarIdentidadAnterior());
       }

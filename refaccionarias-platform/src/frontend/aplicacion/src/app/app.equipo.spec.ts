@@ -178,7 +178,7 @@ describe('Aplicación con el equipo físico (IT-850)', () => {
     expect(el.querySelector('[data-pc-sin-identidad]')).toBeNull();
   });
 
-  it('criterio 8: equipo del método anterior autorizado de nuevo: borra la identidad una vez y muestra el inicio', async () => {
+  it('criterio 8 y Q-011: equipo del método anterior autorizado de nuevo: muestra el inicio y borra la identidad una vez, tras entrar sin desafío', async () => {
     vi.stubGlobal('isSecureContext', true);
     vi.stubGlobal('indexedDB', {});
     const { ctl, almacen } = await configurarConPc(await identidadDePrueba());
@@ -192,11 +192,25 @@ describe('Aplicación con el equipo físico (IT-850)', () => {
     await asentar(f);
     await asentar(f);
     const el = f.nativeElement as HTMLElement;
+    // Q-011: hasta que el servidor abra una sesión sin desafío, la llave anterior se conserva.
+    expect(borrar).not.toHaveBeenCalled();
+    expect(almacen.valor).not.toBeNull();
+    expect(el.querySelector('app-inicio-sesion')).not.toBeNull();
+    expect(el.querySelector('app-activar-pc')).toBeNull();
+    const entrar = async (fx: typeof f, c: typeof ctl) => {
+      const e = fx.nativeElement as HTMLElement;
+      const campos = e.querySelectorAll('input');
+      escribir(campos[0], 'ana');
+      escribir(campos[1], 'secreta-123');
+      boton(e, 'Entrar')?.click();
+      (await esperarPeticion(c, `${API}/core/sesiones`)).flush(respuestaDeInicio());
+      await asentar(fx);
+      await asentar(fx);
+    };
+    await entrar(f, ctl);
     expect(borrar).toHaveBeenCalledTimes(1);
     expect(almacen.valor).toBeNull();
     expect(TestBed.inject(DispositivoServicio).dispositivoId()).toBeNull();
-    expect(el.querySelector('app-inicio-sesion')).not.toBeNull();
-    expect(el.querySelector('app-activar-pc')).toBeNull();
   });
 
   it('criterio 8: si el borrado falla, muestra igual el inicio y en el siguiente arranque lo intenta otra vez', async () => {
@@ -216,9 +230,20 @@ describe('Aplicación con el equipo físico (IT-850)', () => {
     ctl.match(`${API}/core/salud`);
     await asentar(f);
     await asentar(f);
+    expect((f.nativeElement as HTMLElement).querySelector('app-inicio-sesion')).not.toBeNull();
+    const entrar = async (fx: typeof f, c: typeof ctl) => {
+      const e = fx.nativeElement as HTMLElement;
+      const campos = e.querySelectorAll('input');
+      escribir(campos[0], 'ana');
+      escribir(campos[1], 'secreta-123');
+      boton(e, 'Entrar')?.click();
+      (await esperarPeticion(c, `${API}/core/sesiones`)).flush(respuestaDeInicio());
+      await asentar(fx);
+      await asentar(fx);
+    };
+    await entrar(f, ctl);
     expect(intentos).toBe(1);
     expect(almacen.valor).not.toBeNull();
-    expect((f.nativeElement as HTMLElement).querySelector('app-inicio-sesion')).not.toBeNull();
     // Siguiente arranque, con el mismo navegador: vuelve a intentarlo.
     f.destroy();
     limpiar();
@@ -233,7 +258,37 @@ describe('Aplicación con el equipo físico (IT-850)', () => {
     otra.ctl.match(`${API}/core/salud`);
     await asentar(f2);
     await asentar(f2);
+    expect(otra.almacen.valor).not.toBeNull();
+    await entrar(f2, otra.ctl);
     expect(otra.almacen.valor).toBeNull();
+  });
+
+  it('Q-011 y M8: si el servidor aún exige el desafío y rechaza la entrada, la llave anterior se conserva', async () => {
+    vi.stubGlobal('isSecureContext', true);
+    vi.stubGlobal('indexedDB', {});
+    const { ctl, almacen } = await configurarConPc(await identidadDePrueba());
+    const borrar = vi.spyOn(almacen, 'borrar');
+    const c = TestBed.inject(EquipoServicio).consultar();
+    ctl.expectOne(EQUIPO).flush(AUTORIZADO);
+    await c;
+    const f = TestBed.createComponent(App);
+    f.detectChanges();
+    ctl.match(`${API}/core/salud`);
+    await asentar(f);
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    const campos = el.querySelectorAll('input');
+    escribir(campos[0], 'ana');
+    escribir(campos[1], 'secreta-123');
+    boton(el, 'Entrar')?.click();
+    (await esperarPeticion(ctl, `${API}/core/sesiones`)).flush(
+      { codigo: 'core.sesion.dispositivo_no_autorizado' },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await asentar(f);
+    await asentar(f);
+    expect(borrar).not.toHaveBeenCalled();
+    expect(almacen.valor).not.toBeNull();
   });
 
   for (const [motivo] of motivos) {
