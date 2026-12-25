@@ -360,3 +360,4 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - Actualización automática desde el central y consola central: fuera de alcance (V1).
 - Archivos adjuntos: el servidor los guarda en `<carpeta>/archivos` (`Plataforma__Archivos__Ruta`, que el instalador fija; por omisión el servidor usaría una carpeta dentro de `servidor/`, que cada actualización reemplaza). Una instalación hecha con una versión anterior al respaldo no tiene adjuntos que mover.
 - El respaldo no prueba el inicio de sesión de punta a punta (exige una PC activada con su par de claves): la restauración comprueba que la tabla de usuarios, con el resumen de contraseña, vuelve idéntica.
+<!-- IT-887 prueba: no fusionar -->
