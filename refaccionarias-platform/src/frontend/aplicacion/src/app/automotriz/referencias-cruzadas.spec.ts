@@ -66,6 +66,22 @@ describe('Referencias cruzadas (IT-032; SPEC-AUT-001 §5.1, BR-AUT-004)', () => 
     await asentar(m.f);
   });
 
+  it('IT-870: «Todas» en «Estado de la referencia» pide estado=todos y una retirada ofrece Reactivar', async () => {
+    const m = await montar();
+    const opcion = (grupo: string, t: string) =>
+      Array.from(m.el.querySelectorAll<HTMLElement>(`[aria-label="${grupo}"] [role="radio"]`)).find(
+        (r) => (r.textContent ?? '').trim().startsWith(t),
+      );
+    expect(opcion('Estado de la referencia', 'Todas')).toBeTruthy();
+    opcion('Estado de la referencia', 'Todas')?.click();
+    await asentar(m.f);
+    peticion(m.ctl, 'referencias-cruzadas', { estado: 'todos' }).flush(
+      pagina([{ ...CRUCE_A, id: 'rc-9', estado: 'retirada', version: 2 }]),
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-cambiar-estado]')?.textContent).toContain('Reactivar');
+  });
+
   it('alta: cuerpo exacto con Idempotency-Key, y el error del servidor en su lugar', async () => {
     const m = await montar();
     boton(m.el, 'Nueva referencia')?.click();

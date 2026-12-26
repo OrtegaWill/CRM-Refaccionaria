@@ -98,9 +98,13 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
     const m = await montar();
     m.ctl.expectOne(URL1).flush(DATOS);
     await asentar(m.f);
-    const campos = m.el.querySelectorAll<HTMLInputElement>('ui-campo input');
-    expect(campos[0].value).toBe('2028-02-01');
-    expect(campos[1].value).toBe('2028-02-29');
+    // Diseño 2026-12: las fechas llevan calendario (app-campo-fecha); se leen por su etiqueta.
+    expect((campoPorEtiqueta(m.el, 'Desde (AAAA-MM-DD)') as HTMLInputElement).value).toBe(
+      '2028-02-01',
+    );
+    expect((campoPorEtiqueta(m.el, 'Hasta (AAAA-MM-DD)') as HTMLInputElement).value).toBe(
+      '2028-02-29',
+    );
   });
 
   it('si no se sabe la fecha de la sucursal, el mes sale del reloj de la PC y se puede cambiar', async () => {
@@ -177,7 +181,10 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
     const m = await montar();
     m.ctl.expectOne(URL1).flush(DATOS);
     await asentar(m.f);
-    const campos = m.el.querySelectorAll<HTMLInputElement>('ui-campo input');
+    const campos = [
+      campoPorEtiqueta(m.el, 'Desde (AAAA-MM-DD)') as HTMLInputElement,
+      campoPorEtiqueta(m.el, 'Hasta (AAAA-MM-DD)') as HTMLInputElement,
+    ];
     campos[0].value = '2025-01-01';
     campos[0].dispatchEvent(new Event('input', { bubbles: true }));
     campos[1].value = '2026-12-31';

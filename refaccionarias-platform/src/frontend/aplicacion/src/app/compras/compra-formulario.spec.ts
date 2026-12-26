@@ -13,7 +13,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { CONCEPTO_A, configurarInv, elegirOpcion } from '../../pruebas/inv';
+import { CONCEPTO_A, configurarInv, elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { ANA, pagina, permisos } from '../../pruebas/ter-cat';
 import { Compras } from './compras';
 import { COM, COMPRA, PERMISOS_COM_TODOS } from './datos-de-prueba';
@@ -153,14 +153,9 @@ describe('Registrar compra (IT-038; SPEC-COM-001 §5.1, FR-COM-002, BR-COM-002)'
 
   it('un proveedor bloqueado para compras aparece pero no se puede elegir', async () => {
     const m = await montar();
-    escribir(panel().querySelector('app-selector-tercero ui-busqueda input'), 'Prov');
-    await esperarMs(400);
-    await m.esperar();
-    m.ctl
-      .expectOne((r) => r.url === `${API}/ter/terceros`)
-      .flush(
-        pagina([{ ...PROVEEDOR, id: 'pv-2', nombre: 'Bloqueado', bloqueadoCompras: true }], 20),
-      );
+    (await terceroBuscado(panel(), 'Prov', m.esperar, m.ctl)).flush(
+      pagina([{ ...PROVEEDOR, id: 'pv-2', nombre: 'Bloqueado', bloqueadoCompras: true }], 20),
+    );
     await m.esperar();
     (panel().querySelector('app-selector-tercero [role="combobox"]') as HTMLElement).click();
     await m.esperar();

@@ -64,6 +64,16 @@ describe('Negativos pendientes (IT-030; SPEC-INV-001 §5.1, BR-INV-006)', () => 
     expect(m.el.textContent).toContain('No hay negativos regularizados');
   });
 
+  it('IT-870: «Todos» pide estado=todos, con un vacío legible', async () => {
+    const m = await montar();
+    boton(m.el, 'Todos')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/negativos?pagina=1&tamano=50&estado=todos`).flush(pagina([]));
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('No hay negativos');
+    expect(m.el.textContent).not.toContain('No hay negativos todos');
+  });
+
   it('sin permiso no se pide nada; axe', async () => {
     const s = await montar([]);
     expect(s.el.textContent).toContain('No tienes permiso');

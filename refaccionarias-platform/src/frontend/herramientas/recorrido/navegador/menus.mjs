@@ -2,6 +2,7 @@
 // con la copia del rol asignada) entra, mira su menú y abre cada sección y cada subsección. Anota lo que ve; las comprobaciones las
 // hace `menus.mjs` del orquestador. Nunca `page.goto`.
 import { mkdirSync } from 'node:fs';
+import { abrirSubseccion, opcionesDeMas } from './mas-opciones.mjs';
 import { entrar, foto, limpio, observado, paso, siembra, sinDesbordeHorizontal } from './lib.mjs';
 
 const PENDIENTE = /llega en una entrega|pantalla pendiente|pr[oó]ximamente|en construcci[oó]n/i;
@@ -85,10 +86,12 @@ export async function recorrer({ navegador, siembra: s }) {
           });
         sec.subsecciones = [];
         const subs = await p
-          .locator('nav.subsecciones a')
+          .locator('nav.subsecciones a:not([data-menu-mas] a)')
           .evaluateAll((as) => as.map((a) => a.textContent.trim()));
-        for (const sub of subs) {
-          await p.locator('nav.subsecciones a', { hasText: sub }).first().click();
+        // Diseño 2026-12: lo que no es pestaña está en «Más opciones»; también se abre por cada rol (F6 de la prueba a fondo).
+        const mas = await opcionesDeMas(p);
+        for (const sub of [...subs, ...mas.filter((m) => !subs.includes(m))]) {
+          await abrirSubseccion(p, sub);
           sec.subsecciones.push(
             await mirar(
               p,

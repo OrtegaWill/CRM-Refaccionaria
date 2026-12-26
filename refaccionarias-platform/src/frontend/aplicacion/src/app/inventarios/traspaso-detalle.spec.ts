@@ -81,7 +81,7 @@ describe('IT-330: recepción y envío de un traspaso con lector (SPEC-INV-002 §
     const f = TestBed.createComponent(Traspasos);
     f.detectChanges();
     responderAlmacenes(ctl);
-    ctl.expectOne(`${INV}/traspasos?pagina=1&tamano=50`).flush(pagina([t]));
+    ctl.expectOne(`${INV}/traspasos?pagina=1&tamano=50&destino=almacen`).flush(pagina([t]));
     const esperar = () => asentar(f);
     await esperar();
     boton(f.nativeElement, 'Ver traspaso TP-0001')?.click();
