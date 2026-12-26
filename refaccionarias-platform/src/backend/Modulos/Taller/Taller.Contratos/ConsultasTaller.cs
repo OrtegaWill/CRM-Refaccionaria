@@ -22,7 +22,10 @@ public sealed record CumplimientoDeFechas(long ATiempo, long ConFecha, decimal? 
 /// <summary>Indicador 11: órdenes de garantía abiertas en el periodo (sin las canceladas) y órdenes entregadas en él.</summary>
 public sealed record ReingresosPorGarantia(long Reingresos, long Entregadas);
 
-/// <summary>Indicadores 1, 2, 10, 11 y 12 del taller.</summary>
+/// <summary>Indicadores 7 y 8: venta neta (sin impuestos) de las líneas de servicio (mano de obra) y de producto (refacciones) de los documentos nacidos de órdenes, y documentos distintos de cada una.</summary>
+public sealed record IngresosDelTaller(decimal ManoDeObra, long DocumentosManoDeObra, decimal Refacciones, long DocumentosRefacciones);
+
+/// <summary>Indicadores 1, 2, 7, 8, 10, 11 y 12 del taller.</summary>
 public interface IConsultasTaller
 {
     /// <summary>Indicador 1: órdenes en estado distinto de entregada y cancelada, por estado; solo los estados que tienen órdenes, en el orden del ciclo de vida.</summary>
@@ -44,4 +47,10 @@ public interface IConsultasTaller
     /// Indicador 11: órdenes de tipo garantía creadas en el periodo y no canceladas, y órdenes (de cualquier tipo) entregadas en el periodo; cada orden cuenta una vez.
     /// </summary>
     Task<ReingresosPorGarantia> ReingresosPorGarantiaAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Indicadores 7 y 8: ingresos de los documentos de venta nacidos de órdenes en el periodo, con la venta neta del reporte de ventas (cancelaciones y devoluciones restan en su propia fecha, DEC-160 y DEC-161).
+    /// Mano de obra = líneas de servicio; refacciones = líneas de producto; los cargos libres (concepto) no cuentan en ninguno.
+    /// </summary>
+    Task<IngresosDelTaller> IngresosAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken cancelacion);
 }
