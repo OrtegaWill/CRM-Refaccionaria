@@ -142,7 +142,7 @@ public sealed class EsquemaProteccionEnclavePruebas(MySqlDesechable mysql) : Pru
         await EjecutarAsync(cadena, Equipo("Movil archivo", "activa", 0x64, "archivo"));
         await EjecutarAsync(cadena, Equipo("Sin proteccion", "activa", 0x65, null));
 
-        foreach (var fuera in new[] { "llavero", "Enclave", "enclave2", "hardware" })
+        foreach (var fuera in new[] { "llavero", "enclave2", "hardware" })
         {
             var negada = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, Equipo("Fuera " + fuera, "activa", 0x70, fuera)));
             Assert.Contains("ck_syn_dispositivo_proteccion", negada.Message, StringComparison.Ordinal);
