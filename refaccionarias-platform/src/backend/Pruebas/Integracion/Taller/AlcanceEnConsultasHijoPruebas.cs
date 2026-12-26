@@ -45,7 +45,7 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
         public Task<DocumentoVentaDetalle?> ObtenerAsync(Guid documentoId, CancellationToken cancelacion)
         {
             Pedidos.Add(documentoId);
-            return real.ObtenerAsync(documentoId, cancelacion);
+            return Task.FromResult<DocumentoVentaDetalle?>(null); // sin sesión de VEN: solo importa qué documentos se pidieron
         }
 
         public Task<PaginaDe<PendienteDeCobro>> PendientesDeCobroAsync(FiltroDePendientes filtros, int pagina, int tamano, CancellationToken cancelacion) =>
