@@ -76,7 +76,8 @@ public sealed partial class CierreTecnicoPruebas
         Assert.True(r.Estado == HttpStatusCode.NotFound, "BR-CORE-001: la orden ajena debe responder 404, no " + r.Estado + " " + r.Texto);
         Assert.Equal("core.no_existe", r.Codigo);
         var fotoDespues = await FotoDeTablasAsync(e);
-        var cambios = fotoAntes.Where(p => fotoDespues[p.Key] != p.Value).Select(p => $"{p.Key}: {p.Value} -> {fotoDespues[p.Key]}").ToList();
+        // core_idempotencia guarda la respuesta de toda escritura con clave (también el 404): es el registro de la petición, no un efecto sobre la orden.
+        var cambios = fotoAntes.Where(p => p.Key != "core_idempotencia" && fotoDespues[p.Key] != p.Value).Select(p => $"{p.Key}: {p.Value} -> {fotoDespues[p.Key]}").ToList();
         Assert.True(cambios.Count == 0, "BR-CORE-002: la orden ajena no puede escribir nada: " + string.Join("; ", cambios));
         Assert.Equal(estadoAntes, await EstadoYVersionAsync(e, orden));
     }
