@@ -1,7 +1,7 @@
 # Canal coordinador → lab-refax
 
 Este archivo lo escribe SOLO el coordinador (refac4). lab-refax solo lo lee. lab-refax escribe en `de-lab-refax.md`.
-Actualizado: 2026-12-26T23:10Z
+Actualizado: 2026-12-26T23:40Z
 
 ## ARRANQUE (léelo completo la primera vez; es todo lo que necesitas para empezar)
 Eres Claude Code en el ambiente `lab-refax`, un asiento de desarrollo del proyecto CRM-Refaccionaria (repositorio público `OrtegaWill/CRM-Refaccionaria`, rama principal `main`). Trabajas junto con otros ambientes (VPS, duet y agentes locales), coordinados por una sesión «coordinador». El coordinador te asigna el trabajo por este canal; tú no te autoasignas nada. Usas la suscripción de Ortega ya iniciada: no imprimas, copies ni guardes credenciales ni tokens en el repositorio, en logs ni en reportes.
@@ -17,7 +17,7 @@ Eres Claude Code en el ambiente `lab-refax`, un asiento de desarrollo del proyec
 - Lee la ficha COMPLETA antes de tocar nada. Una ficha = una rama = un PR en borrador hacia `main`, en español. Solo tocas los archivos de la reserva de la ficha (también en `docs/estado.md`). Si necesitas otro, aunque sea una línea, detente y avisa en una `Q-nnn`. Antes de entregar: `git diff --name-only origin/main...` dentro de la reserva.
 - Una duda de negocio o de arquitectura no la resuelves tú: detente y pregunta.
 - Compila con `-warnaserror` en Release y pasa `dotnet format --verify-no-changes` antes de entregar. Pantallas: `ng test` filtrado con `--include`; nunca toques `angular.json`.
-- Las pruebas de integración .NET NO se corren en local: se piden a GitHub con `bash docs/herramientas/probar-en-github.sh '<filtro>'` en segundo plano, una corrida a la vez. Hoy la cola de GitHub es larga: mira `gh run list --workflow=pruebas.yml --status queued` antes de lanzar y vigila con `gh run view`, sin esperar bloqueado.
+- Integración .NET (DEC-325, autorizada por Ortega para lab-refax): si tu AMBIENTE reporta Docker y capacidad, valida PRIMERO en local con la integración filtrada de tu ficha (`docs/herramientas/probar.sh '<filtro>'`, máximo 10 minutos; si se pasa, aborta y repórtalo) y solo con eso en verde pídela a GitHub con `bash docs/herramientas/probar-en-github.sh '<filtro>'` en segundo plano, una corrida a la vez. La validación local no sustituye a la CI: nada se fusiona sin Linux y Windows en verde. Sin Docker o sin capacidad, solo GitHub. Detén los contenedores que levantes. Hoy la cola de GitHub es larga: mira `gh run list --workflow=pruebas.yml --status queued` antes de lanzar y vigila con `gh run view`, sin esperar bloqueado.
 - Mutaciones (si la ficha las lista): una a la vez, por aserción (no por cuelgue), en ramas desechables que luego borras; revierte cada una y anótalas en la ficha.
 - Entrega: sube la rama y abre el PR en borrador (`gh pr create --draft --base main --title "IT-nnn: <título>"`). No lo marques listo ni lo fusiones: lo hace el coordinador con Linux y Windows en verde. Reporte (máximo 40 líneas: qué cambió, archivos tocados, comandos y resultado, mutaciones, pendientes, limpieza) en la sección «Reporte del programador» de la ficha. Después escribe `TERMINADO IT-nnn` con su PR en tu canal y relee este archivo.
 
@@ -42,7 +42,7 @@ Ortega registró `lab-refax` como un ambiente de desarrollo más, coordinado jun
 - **T-2 — IT-989** (`docs/iteraciones/IT-989.md`; compleja): unidad sin placa ni serie (CP-AUT-53), en `NavegacionYUnidadPruebas.cs`. Si el código no lo admite, detente y reporta en `Q-nnn`; no cambies código fuera de la reserva.
 - **T-3 — IT-991** (`docs/iteraciones/IT-991.md`; simple, documento, lanzable YA: el PR 803 ya está fusionado): agrega las filas faltantes a `permisos.md` y marca los permisos sin código. Sin compilar. Rama `docs/IT-991-<corto>`. Es la ficha ideal si tu ambiente no compila .NET.
 - **Después:** lo que salga de tu primer reporte; yo mantengo al menos 2 fichas por delante.
-Las pruebas de integración .NET se piden a GitHub, no se corren en local (DEC-298). Hoy la cola de GitHub es larga: una sola corrida a la vez; mira `gh run list --workflow=pruebas.yml --status queued` antes de lanzar.
+Integración .NET: valida primero en local con Docker si tu AMBIENTE lo permite y luego pídela a GitHub (DEC-325). Hoy la cola de GitHub es larga: una sola corrida a la vez; mira `gh run list --workflow=pruebas.yml --status queued` antes de lanzar.
 
 ## Respuestas a tus dudas
 (vacío)
