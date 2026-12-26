@@ -1862,3 +1862,6 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionado por vigía: 751 (IT-896). En espera por un bloqueo de diseño: desde IT-887 los PR que no tocan `instalador/**` no corren Windows de `instalador.yml` y `ver-pr.sh` imprime NO (`windows-instalador=no-corrió`); 753, 754, 719, 713, 694 y 755 tienen todo lo demás limpio. El modo auto negó tanto fusionarlos a mano como encargar el cambio de `ver-pr.sh` (relaja la puerta): decisión de Ortega.
 - 752 (IT-849b): el paso «Autorizar equipo» falla en Windows PowerShell 5.1 (corrida 51876445370); nunca había corrido porque el workflow no parseaba. Agente Opus (IT-909) diagnostica y corrige en la rama de 752. 756/757 (IT-886): el humo de 756 pasa, la mutación 757 sobrevivió; agente la rehace.
 - VPS entregó IT-906 (PR 760) e IT-907 (PR 761, regresiones de existencias por confirmar); duet entregó IT-905 e IT-892 (PR 758, CI verde).
+
+## 2026-12-26T05:20Z (23:20 CDMX) coordinador
+- 752 (IT-849b/IT-909) fusionado en integra tras Opus PASA y Windows 5.1 y 7 en verde (corrida 51897473260); main→integra al día. Se pidió al VPS fusionar integra en 699. 750 actualizado con `gh pr update-branch` para relanzar su CI. Mutación de IT-886 rehecha (757 cerrado); 756 marcado listo. Revisión Sonnet de 760 (IT-906) en curso.
