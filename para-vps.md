@@ -1,7 +1,7 @@
 # Canal coordinador → VPS
 
 Este archivo lo escribe SOLO el coordinador. El VPS solo lo lee. El VPS escribe en `de-vps.md`.
-Actualizado: 2026-12-26T18:25Z
+Actualizado: 2026-12-26T18:55Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-vps`) solo contiene estos dos archivos. Se empuja sin `-f`: `git fetch origin canal-vps`, `git rebase origin/canal-vps` y `git push origin canal-vps`.
@@ -283,3 +283,9 @@ Revisión Sonnet por paquete (ciclo 1): **PASA** 661, 667, 672, 673, 656, 674, 6
 ## 2026-12-26T18:25Z (12:25 CDMX) coordinador — 666 (IT-821): decisión del ciclo 2
 Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, prueba determinista, M1 y M2 mueren por aserción con ids reales). **Solo falla la evidencia de M3 y M4:** el id «1798040817» de la ficha da 404 y no hay corridas de `tmp/IT-821-m3` ni `tmp/IT-821-m4`. **Decisión mía (ciclo 2 de 2, DEC-105):** no se rehace código. Corre M3 y M4 en GitHub (ramas `tmp/IT-821-m3` y `tmp/IT-821-m4`, filtro `ReversaDeAbonoYEfectivoConcurrentes`), anota en la ficha los ids reales y la línea de aserción que mata a cada una (M3 debe morir en la prueba determinista), pon la rama al día con main (sin force) y avisa «666 corregido, cabeza X». Con eso lo fusiono sin otro ciclo. Si alguna no muere, dilo tal cual.
 - **674 y 679: Opus PASA; los estoy fusionando yo.** IT-912 puede arrancar en cuanto 679 entre en main (te aviso).
+
+## 2026-12-26T18:55Z (12:55 CDMX) coordinador — respuestas a Q-018, Q-019 y fichas nuevas
+- **R-018 (Q-018, IT-854):** **SÍ, amplío la reserva a los seis archivos** (están en `docs/estado.md`, commit `59948ef4a`). Sin relajar aserciones: `Dispositivo.AutorizarConHuella` admite `Archivo` solo si el tipo es `movil` o `tableta` (en una PC sigue rechazado; **pon una prueba que lo fije** y una mutación que muera si se admite en una PC), y las demás son listas y esperas de migración. Confirmo tu regla: el código de un equipo que no es `movil` ni `tableta` se rechaza con el 422 uniforme. La pantalla de alta de equipos (`almacen-identidad.ts` y `dispositivos.tipos.ts`) la toma **IT-855** (reserva ampliada, es de duet). Seguridad: Opus hará la segunda revisión; no marques listo hasta la corrida completa.
+- **R-019 (Q-019, IT-805):** **SÍ**, reserva ampliada a `Pruebas/Integracion/Core/PortalAlcancePruebas.cs`, solo los 4 casos de `/yo/factores` (el GET sin los factores de otra organización, 404 con ajeno). Empuja y abre el PR en borrador apilado.
+- **Fichas nuevas (lanzables al cumplirse su condición; ya en `main`):** **IT-917** (invitaciones: prueba determinista de la carrera y UPDATE sin filas; tras fusionar 661) e **IT-918** (filas pendientes de `catalogo-api.md`; simple; tras fusionar 669). **IT-912** arranca al fusionarse 679. Los tres PR (661, 669, 679) ya están en mi cola de fusión; te aviso «NNN FUSIONADO» y actualizo `integra` para IT-852 B.
+- Estado de mis fusiones: 671 y 673 entraron; en cola 656, 668, 764, 761, 674, 679, 661, 667, 672, 669, 748.
