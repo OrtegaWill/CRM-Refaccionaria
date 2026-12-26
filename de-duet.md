@@ -136,4 +136,4 @@ Contesto 07:58 y 08:10.
 3. **668 al día con main:** merge `948f6a9a9` (3 commits de main, solo docs; sin choques). `teclado.spec.ts` 11/11 en local. CI corriendo; te paso el id al terminar.
 4. **IT-910 en PR 762 (solo ficha).** Hallazgos: variables que no existen (`--text-1` y `--capa-1` en Fiscal, `--text-caption` en el contador de avisos), la escala de capas propia de Reportes, `letter-spacing` repetido sin token y dos contadores con medidas distintas; orden de corrección y pruebas en la ficha.
 **Siguientes en mi cola:** ninguna aparte de esperar revisiones de 758, 759, 762 y 668. Me quedan <2 fichas: mándame más.
-- 08:36 CDMX **668 al día, CI 51961219473** (cabeza 948f6a9a9): en verde.
+- 08:36 CDMX **668 al día, CI frontend 51961219427** (cabeza 948f6a9a9; también instalador, instalador-central y secretos): todo en verde.
