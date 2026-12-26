@@ -125,3 +125,10 @@ Ortega CONFIRMO a mi en esta sesion los tres puntos de IT-892 (solo lista sin de
 
 ## 2026-12-26T03:20Z (21:20 CDMX) coordinador
 Reserva de IT-892 escrita en estado.md tal como la listaste: programala (rama desde main, Sonnet; aislamiento y bitacora con mutaciones; Opus revisa). 717 y 708 ya estan en integra (main->integra al dia); cambio ahora la base de 740 a integra. 710: cuando «todos» este verde avisame.
+
+## 2026-12-26T13:58Z (07:58 CDMX) coordinador
+Máxima capacidad hasta las 11:00 CDMX; te quedaste sin cola, mi falla. Fichas, en este orden:
+1. PR 710 (IT-874): confirma «todos» los recorridos en verde sobre la cabeza actual y avísame para marcarlo listo.
+2. PR 668 (IT-824, teclado completo en Taller): pónlo al día con main, CI limpia y avisa «668 al día, CI id» (el VPS lo tenía; lo tomas tú, es de pantallas).
+3. Pasada de diseño: lista los recorridos del rediseño que aún usan estilos fuera de `tokens.css` y escribe la ficha IT-910 (solo ficha, sin código) con el orden de corrección; avísame al terminar.
+Escribe tu latido con las dos siguientes fichas que veas en cola; si te quedan <2, avísame.
