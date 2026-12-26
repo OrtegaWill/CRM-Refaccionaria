@@ -218,4 +218,6 @@ jobs:
           # IT-886: un guion que sale en 0 sin aserciones no cuenta como verde.
           n="$(grep -c '^PASA ' "$RUNNER_TEMP/salida-guion.txt" || true)"
           [ "${n:-0}" -gt 0 ] || { echo "::error::$GUION terminó sin ninguna aserción PASA (IT-886)."; exit 1; }
+          # IT-886: el modo --solo-sintaxis también imprime PASA (comprobaciones estáticas); aquí el guion debe llegar a la instalación real.
+          if grep -q '^Solo sintaxis' "$RUNNER_TEMP/salida-guion.txt"; then echo "::error::$GUION se detuvo en solo sintaxis: no probó la instalación (IT-886)."; exit 1; fi
           echo "$GUION: $n aserciones PASA."
