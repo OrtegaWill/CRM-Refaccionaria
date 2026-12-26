@@ -414,11 +414,121 @@ try {
     Verificar-Limitada 'tras el traslado de una sola cuenta'
     [void](Raiz-In5 "DROP DATABASE IF EXISTS ``$vecina``;")
 
+    Write-Host '== Renovación diaria del certificado del servidor (DEC-314, ADR-018 decisión 9)'
+    $tareaRenovar = "$Servicio-renovar-certificado"
+    $logRenovar = Join-Path $Carpeta 'registro\renovar-certificado.log'
+    $pkiRenovar = Join-Path $Carpeta 'pki'
+    function Cert-DeDias([int]$Dias) {  # reemplaza pki\servidor.{crt,pfx} por uno de la autoridad instalada que vence en N días, con los mismos nombres (literales propios, no la emisión del instalador)
+        $xx = 'System.Security.Cryptography.X509Certificates'
+        $caP = New-Object "$xx.X509Certificate2" -ArgumentList (Join-Path $Carpeta 'secretos\autoridad-local.pfx'), (Leer-Protegido (Join-Path $Carpeta 'secretos\autoridad-local.clave.dpapi')), ([Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
+        $rsaP = [Security.Cryptography.RSA]::Create(2048)
+        $reqP = New-Object "$xx.CertificateRequest" -ArgumentList 'CN=servidor-prueba.local', $rsaP, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        $sabP = New-Object "$xx.SubjectAlternativeNameBuilder"
+        foreach ($e in (([IO.File]::ReadAllText((Join-Path $pkiRenovar 'servidor.san'))).Trim() -split ',')) {
+            if ($e.StartsWith('DNS:')) { $sabP.AddDnsName($e.Substring(4)) } elseif ($e.StartsWith('IP:')) { $sabP.AddIpAddress([Net.IPAddress]::Parse($e.Substring(3))) }
+        }
+        [void]$reqP.CertificateExtensions.Add($sabP.Build())
+        $serieP = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serieP); $serieP[0] = $serieP[0] -band 0x7F
+        $hojaP = $reqP.Create($caP, [DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays($Dias), $serieP)
+        $conP = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($hojaP, $rsaP)
+        [IO.File]::WriteAllBytes((Join-Path $pkiRenovar 'servidor.pfx'), $conP.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, (Leer-Protegido (Join-Path $Carpeta 'secretos\certificado.clave.dpapi'))))
+        [IO.File]::WriteAllText((Join-Path $pkiRenovar 'servidor.crt'), (Certificado-APem $hojaP))
+    }
+    function Dias-Restantes { return [int][Math]::Floor(((Certificado-DePem (Join-Path $pkiRenovar 'servidor.crt')).NotAfter.ToUniversalTime() - [DateTime]::UtcNow).TotalDays) }
+    function Estado-Cert { return ((@('servidor.crt', 'servidor.pfx', 'servidor.san') | ForEach-Object { (Get-FileHash (Join-Path $pkiRenovar $_) -Algorithm SHA256).Hash }) -join ',') }
+    function Correr-Tarea([string]$Nombre) {  # devuelve el código de salida de la tarea (0 = bien); si no es 0, muestra el final de su registro
+        $antes = (Get-ScheduledTaskInfo -TaskName $Nombre).LastRunTime
+        Start-ScheduledTask -TaskName $Nombre
+        $limite = (Get-Date).AddSeconds(240)
+        do {
+            Start-Sleep -Milliseconds 500
+            $estado = (Get-ScheduledTask -TaskName $Nombre).State   # primero el estado y después los datos: con la tarea terminada, el resultado ya es el final
+            $info = Get-ScheduledTaskInfo -TaskName $Nombre
+            $enCurso = ($estado -eq 'Running') -or ($info.LastRunTime -eq $antes) -or (@(267009, 267011) -contains [int]$info.LastTaskResult)
+        } while ($enCurso -and (Get-Date) -lt $limite)
+        if ($enCurso) { Falla "CA-314-12: la tarea $Nombre no terminó en 4 minutos" }
+        if ($info.LastTaskResult -ne 0 -and (Test-Path -LiteralPath $logRenovar)) { Write-Host "   código de la tarea: $($info.LastTaskResult); registro:"; Get-Content -LiteralPath $logRenovar -Tail 5 | ForEach-Object { Write-Host "   $_" } }
+        return [int]$info.LastTaskResult
+    }
+    function Pid-Servicio { return [int](Get-CimInstance Win32_Service -Filter "Name='$Servicio'").ProcessId }
+    # Criterio 4: la tarea es diaria y corre como SYSTEM; la cuenta del servicio no abre la carpeta de la llave de la autoridad.
+    $tarea = Get-ScheduledTask -TaskName $tareaRenovar -ErrorAction SilentlyContinue
+    Afirmar ($null -ne $tarea -and @($tarea).Count -eq 1) 'CA-314-12: existe una sola tarea de renovación'
+    Afirmar ($tarea.Principal.UserId -eq 'SYSTEM' -and $tarea.Principal.LogonType -eq 'ServiceAccount') 'CA-314-12: la tarea de renovación corre como SYSTEM'
+    Afirmar (@($tarea.Triggers).Count -eq 1 -and $tarea.Triggers[0].CimClass.CimClassName -eq 'MSFT_TaskDailyTrigger') 'CA-314-12: la tarea de renovación es diaria'
+    Afirmar ($tarea.Settings.StartWhenAvailable -and "$($tarea.Settings.MultipleInstances)" -eq 'IgnoreNew') 'CA-314-12: la tarea recupera la corrida perdida y no se duplica'
+    $quienesSec = @((Get-Acl (Join-Path $Carpeta 'secretos')).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+    Afirmar (-not ($quienesSec | Where-Object { $_ -notin @('S-1-5-18', 'S-1-5-32-544') })) 'CA-314-12: la cuenta del servicio (LocalService) no puede leer la carpeta de secretos, con la llave de la autoridad'
+    # Criterio 1: a 59 días renueva, con la misma autoridad y los mismos nombres.
+    Cert-DeDias 59
+    Afirmar ((Dias-Restantes) -le 59) 'CA-314-12 (preparación): el certificado de prueba vence en 59 días'
+    $sanAntes = ((Certificado-DePem (Join-Path $pkiRenovar 'servidor.crt')).Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }).Format($true)
+    $huellaCaAntes = (Get-FileHash $ca -Algorithm SHA256).Hash
+    $pidAntes = Pid-Servicio
+    Afirmar ($pidAntes -gt 0) 'CA-314-12: el servicio está activo antes de renovar'
+    $estado59 = Estado-Cert
+    $codigo59 = Correr-Tarea $tareaRenovar
+    Afirmar ($codigo59 -eq 0) "CA-314-12: la tarea de renovación terminó con código 0 con 59 días (código $codigo59)"
+    $dr = Dias-Restantes
+    Afirmar ($dr -ge 729 -and $dr -le 730) "CA-314-12: con 59 días queda un certificado de 730 días (±1): $dr"
+    Afirmar ((Estado-Cert) -ne $estado59) 'CA-314-12: con 59 días cambió el certificado'
+    $nuevoCert = Certificado-DePem (Join-Path $pkiRenovar 'servidor.crt')
+    Afirmar ((Get-FileHash $ca -Algorithm SHA256).Hash -eq $huellaCaAntes) 'CA-314-12: la renovación no cambió la autoridad'
+    $cadenaR = New-Object Security.Cryptography.X509Certificates.X509Chain
+    $cadenaR.ChainPolicy.RevocationMode = [Security.Cryptography.X509Certificates.X509RevocationMode]::NoCheck
+    $cadenaR.ChainPolicy.ExtraStore.Add((Certificado-DePem $ca)) | Out-Null
+    $cadenaR.ChainPolicy.VerificationFlags = [Security.Cryptography.X509Certificates.X509VerificationFlags]::AllowUnknownCertificateAuthority
+    [void]$cadenaR.Build($nuevoCert)
+    Afirmar ($cadenaR.ChainElements.Count -ge 2 -and $cadenaR.ChainElements[1].Certificate.Thumbprint -eq (Certificado-DePem $ca).Thumbprint) 'CA-314-12: el certificado renovado lo emitió la misma autoridad (mismo emisor)'
+    Afirmar ((($nuevoCert.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }).Format($true)) -eq $sanAntes) 'CA-314-12: la renovación conserva los mismos nombres'
+    $pfxRenovado = New-Object Security.Cryptography.X509Certificates.X509Certificate2 -ArgumentList (Join-Path $pkiRenovar 'servidor.pfx'), (Leer-Protegido (Join-Path $Carpeta 'secretos\certificado.clave.dpapi'))
+    Afirmar ($pfxRenovado.Thumbprint -eq $nuevoCert.Thumbprint) 'CA-314-12: el .pfx renovado lleva el mismo certificado que el .crt'
+    Afirmar (-not (Get-ChildItem $pkiRenovar -Force -File | Where-Object { $_.Name -like '.*' })) 'CA-314-12: la renovación no dejó temporales en pki'
+    Afirmar (Salud) 'CA-314-12: tras renovar, el HTTPS con la misma autoridad responde sin advertencia'
+    Afirmar ((Get-Content -LiteralPath $logRenovar -Raw) -match 'renovado; vigente hasta el') 'CA-314-12: la corrida quedó en el registro'
+    # Criterio 3: sin reinicio.
+    Afirmar ((Pid-Servicio) -eq $pidAntes) 'CA-314-12 (sin reinicio): el id del proceso del servicio es el mismo antes y después de renovar'
+    # Criterio 2: a 61 días no cambia nada.
+    Cert-DeDias 61
+    $estado61 = Estado-Cert; $lineas61 = @(Get-Content -LiteralPath $logRenovar).Count
+    Afirmar ((Correr-Tarea $tareaRenovar) -eq 0) 'CA-314-12: la tarea terminó con código 0 con 61 días'
+    Afirmar ((Estado-Cert) -ceq $estado61) 'CA-314-12 (61 días): la tarea no cambia nada (mismo SHA-256 de los archivos)'
+    $lineasLog = @(Get-Content -LiteralPath $logRenovar)
+    Afirmar ($lineasLog.Count -gt $lineas61 -and $lineasLog[-1] -match 'no se cambi.{1,3} nada') 'CA-314-12 (61 días): lo deja en el registro'
+    Afirmar ((Pid-Servicio) -eq $pidAntes) 'CA-314-12: la tarea no reinició el servicio con 61 días'
+    # Criterio 6: sin la llave de la autoridad, falla con código distinto de 0 y el certificado vigente queda intacto.
+    Cert-DeDias 59
+    $estadoFallo = Estado-Cert
+    $caPfxRuta = Join-Path $Carpeta 'secretos\autoridad-local.pfx'
+    Rename-Item -LiteralPath $caPfxRuta -NewName 'autoridad-local.pfx.oculta'
+    try { $codigoFallo = Correr-Tarea $tareaRenovar } finally { Rename-Item -LiteralPath "$caPfxRuta.oculta" -NewName 'autoridad-local.pfx' }
+    Afirmar ($codigoFallo -ne 0) "CA-314-12 (fallo): sin la llave de la autoridad la tarea sale con código distinto de 0 ($codigoFallo)"
+    Afirmar ((Estado-Cert) -ceq $estadoFallo) 'CA-314-12 (fallo): el certificado vigente queda intacto'
+    Afirmar (-not (Get-ChildItem $pkiRenovar -Force -File | Where-Object { $_.Name -like '.*' })) 'CA-314-12 (fallo): no quedan temporales en pki'
+    Afirmar ((@(Get-Content -LiteralPath $logRenovar)[-1]) -match 'ERROR') 'CA-314-12 (fallo): el error quedó en el registro'
+    Afirmar ((Pid-Servicio) -eq $pidAntes -and (Salud)) 'CA-314-12 (fallo): el servicio sigue igual'
+    Afirmar ((Correr-Tarea $tareaRenovar) -eq 0) 'CA-314-12: devuelta la llave, la tarea renueva'
+    $dr = Dias-Restantes
+    Afirmar ($dr -ge 729 -and $dr -le 730) "CA-314-12: devuelta la llave, el certificado queda de 730 días: $dr"
+    # Reemplazo atómico: un fallo a medias deja el archivo vigente (Move-Item -Force en 5.1 borra el destino y luego mueve).
+    $dirReemplazo = Join-Path $T 'reemplazo'; New-Item -ItemType Directory $dirReemplazo | Out-Null
+    $vigenteR = Join-Path $dirReemplazo 'servidor.pfx'; $nuevoR = Join-Path $dirReemplazo '.servidor.pfx.nuevo'
+    [IO.File]::WriteAllText($vigenteR, 'vigente'); [IO.File]::WriteAllText($nuevoR, 'nuevo')
+    $bloqueoR = [IO.File]::Open($nuevoR, 'Open', 'Read', 'None')   # el origen no se puede abrir: el reemplazo falla
+    $falloR = $false
+    try { Reemplazar-Archivo $nuevoR $vigenteR } catch { $falloR = $true } finally { $bloqueoR.Dispose() }
+    Afirmar ($falloR) 'CA-314-12: un reemplazo que falla lanza el error'
+    Afirmar ((Test-Path -LiteralPath $vigenteR) -and ([IO.File]::ReadAllText($vigenteR) -ceq 'vigente')) 'CA-314-12 (fallo entre medias): el archivo vigente sigue ahí, intacto'
+    Reemplazar-Archivo $nuevoR $vigenteR
+    Afirmar (([IO.File]::ReadAllText($vigenteR) -ceq 'nuevo') -and -not (Test-Path -LiteralPath $nuevoR)) 'CA-314-12: sin fallo, el reemplazo deja el archivo nuevo'
+    # [espera IT-847] CA-314-12 criterio 7: con IT-847 en la rama de integración, aquí se agrega que GET /core/respaldos/estado publica la fecha nueva y el apretón de manos entrega el certificado nuevo, sin reiniciar.
+
     Write-Host '== Reinstalación idempotente (AC1)'
     $antes = Instantanea
     Instalar $V1
     $despues = Instantanea
     Afirmar ($antes -ceq $despues) 'reinstalar la misma versión no cambia archivos, proceso, certificado ni datos'
+    Afirmar (@(Get-ScheduledTask | Where-Object { $_.TaskName -eq $tareaRenovar }).Count -eq 1) 'CA-314-12: reinstalar no duplica la tarea de renovación'
     Afirmar (((Consulta 'SELECT COUNT(*) FROM fis_catalogo_version') -eq '1') -and ((Consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '1')) 'AC-454-4: reinstalar con el mismo ZIP no crea otra versión de catálogos'
     Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación|Contraseña temporal') 'la reinstalación avisa que no cambia nada y no emite otro código'
 
@@ -772,6 +882,7 @@ static class Programa {
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Afirmar (-not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'el servicio ya no existe'
+    Afirmar (-not (Get-ScheduledTask -TaskName $tareaRenovar -ErrorAction SilentlyContinue)) 'CA-314-12: desinstalar quita la tarea de renovación'
     Afirmar ((Test-Path (Join-Path $Carpeta 'respaldos')) -and (Test-Path (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')) -and (Test-Path $ca)) 'se conservan respaldos, secretos y autoridad'
     Write-Host '== Base con datos (SPEC-INS-001 5.1, D-23)'
     $ajena = 'prueba_ajena'; $media = 'prueba_media'

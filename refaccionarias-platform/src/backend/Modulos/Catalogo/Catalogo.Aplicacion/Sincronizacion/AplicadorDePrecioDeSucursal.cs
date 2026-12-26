@@ -16,7 +16,8 @@ namespace Plataforma.Catalogo.Aplicacion.Sincronizacion;
 /// <para>Como en la sucursal: el alta cierra el abierto anterior de (sucursal, concepto, lista). La cancelación primero cancela y después reabre el que cerraba en su
 /// inicio: el evento solo trae la fila cancelada.</para>
 /// <para>La sucursal del cuerpo debe ser la del sobre; la empresa, la del sobre (BR-CORE-001). Sin el concepto, la lista o el usuario que canceló: <c>Falta</c>.
-/// El evento no trae quién creó el precio: <c>creado_por</c> queda nulo (IT-607 D2).</para>
+/// Un evento sin <c>filas</c> (anterior a IT-832) no trae quién creó el precio: <c>creado_por</c> queda nulo (IT-607 D2); con <c>filas</c> se copian la fila y su auditoría
+/// tal cual, junto con las vecinas que el hecho cambió (IT-832).</para>
 /// Orden de bloqueos: la fila del evento y después el abierto o el cerrado de su llave.
 /// </summary>
 public sealed class AplicadorDePrecioDeSucursal(ComandosSql sql, IReloj reloj) : IAplicadorDeEvento
@@ -64,7 +65,9 @@ public sealed class AplicadorDePrecioDeSucursal(ComandosSql sql, IReloj reloj) :
                 return ResultadoDeAplicacion.Error("La sucursal del precio no es la que envía el evento.");
             }
 
-            return await AplicarAsync(sobre, p, id, cancelacion);
+            return CopiaDeFilasDeCatalogo.Trae(p, TablasDeCatalogoReplicadas.PrecioSucursal, id, out var filas)
+                ? await CopiaDeFilasDeCatalogo.AplicarAsync(sql, sobre, TablasDeCatalogoReplicadas.PrecioSucursal, Tipo, p, filas, cancelacion)
+                : await AplicarAsync(sobre, p, id, cancelacion);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentNullException or OverflowException)
         {

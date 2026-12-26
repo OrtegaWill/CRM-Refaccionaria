@@ -91,6 +91,7 @@ public sealed class SincronizacionDePrecioDeSucursalPruebas(MySqlDesechable mysq
     private static SobreDeEvento Con(SobreDeEvento sobre, Action<JsonNode> cambio)
     {
         var cuerpo = JsonNode.Parse(sobre.Datos)!;
+        _ = cuerpo.AsObject().Remove("filas");
         cambio(cuerpo);
         return sobre with { Datos = cuerpo.ToJsonString() };
     }
@@ -144,7 +145,7 @@ public sealed class SincronizacionDePrecioDeSucursalPruebas(MySqlDesechable mysq
         // La cancelación cancela el programado y reabre el anterior: queda igual que en la sucursal.
         await EsperaAsync(e, TipoDeAplicacion.Aplicado, s.Cancelacion);
         Assert.Equal(s.Foto, await FotoAsync(e));
-        Assert.Equal(2, await e.ContarAsync("cat_precio_sucursal", "creado_por IS NULL"));
+        Assert.Equal(0, await e.ContarAsync("cat_precio_sucursal", "creado_por IS NULL"));
 
         // Repetir los tres (y una versión vieja que llega tarde) no duplica filas ni vuelve a cerrar el abierto.
         foreach (var sobre in new[] { s.Alta, s.Programado, s.Cancelacion, s.Programado })

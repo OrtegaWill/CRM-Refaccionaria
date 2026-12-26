@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DispositivoServicio } from '@nucleo';
 import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
+import { esRutaDeDispositivo } from '@nucleo/sesion/sesion.servicio';
 import {
   MENSAJE_EQUIPO_NO_RECONOCIDO,
   MENSAJE_EQUIPO_PC_SIN_IDENTIDAD,
@@ -20,6 +21,7 @@ import {
   respuestaDeInicio,
 } from '../pruebas/aplicacion';
 import { App } from './app';
+import { InicioSesion } from './inicio-sesion/inicio-sesion';
 
 const EQUIPO = `${API}/syn/equipo`;
 const AUTORIZADO = {
@@ -303,5 +305,104 @@ describe('Aplicación con el equipo físico (IT-850)', () => {
       cuerpo: { autorizado: false, motivo: 'sin-certificado' },
     });
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+});
+
+describe('Guardias de equipo en el inicio de sesión (IT-893)', () => {
+  afterEach(() => {
+    limpiar();
+    vi.unstubAllGlobals();
+  });
+
+  async function entrarCon403(motivo: string) {
+    const m = await montar(true, { cuerpo: AUTORIZADO });
+    const borrar = vi.spyOn(m.almacen, 'borrar');
+    const campos = m.el.querySelectorAll('input');
+    escribir(campos[0], 'ana');
+    escribir(campos[1], 'secreta-123');
+    boton(m.el, 'Entrar')?.click();
+    (await esperarPeticion(m.ctl, `${API}/core/sesiones`)).flush(
+      { codigo: 'core.sesion.dispositivo_no_autorizado', motivo },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await asentar(m.f);
+    return { ...m, borrar };
+  }
+
+  for (const motivo of ['revocada', 'no-reconocida', 'suspendida']) {
+    it(`M1 y M2: con la PC autorizada por certificado, un 403 «${motivo}» no ofrece activar de nuevo ni borra la llave`, async () => {
+      const { el, ctl, f, borrar } = await entrarCon403(motivo);
+      expect(boton(el, 'Activar de nuevo')).toBeNull();
+      // M3: el estado del equipo se vuelve a consultar y la aplicación muestra el motivo.
+      ctl.expectOne(EQUIPO).flush({ autorizado: false, motivo });
+      await asentar(f);
+      await asentar(f);
+      expect(
+        el.querySelector(`app-equipo-no-autorizado ui-aviso[data-motivo="${motivo}"]`),
+      ).not.toBeNull();
+      expect(el.querySelector('app-inicio-sesion')).toBeNull();
+      expect(borrar).not.toHaveBeenCalled();
+    });
+  }
+
+  it('sin certificado (método anterior), un 403 «revocada» sigue ofreciendo «Activar de nuevo» y no consulta el equipo', async () => {
+    const m = await montar(true, { cuerpo: { autorizado: false, motivo: 'sin-certificado' } });
+    const campos = m.el.querySelectorAll('input');
+    escribir(campos[0], 'ana');
+    escribir(campos[1], 'secreta-123');
+    boton(m.el, 'Entrar')?.click();
+    m.ctl.match(`${API}/syn/desafios`).forEach((r) => r.flush({ desafio: 'x' }));
+    await asentar(m.f);
+    const s = m.ctl.match(`${API}/core/sesiones`);
+    s.forEach((r) =>
+      r.flush(
+        { codigo: 'core.sesion.dispositivo_no_autorizado', motivo: 'revocada' },
+        { status: 403, statusText: 'Forbidden' },
+      ),
+    );
+    await asentar(m.f);
+    m.ctl.expectNone(EQUIPO);
+  });
+});
+
+describe('IT-893: la pantalla de inicio de sesión sola, con la PC autorizada por certificado', () => {
+  afterEach(() => {
+    limpiar();
+    vi.unstubAllGlobals();
+  });
+
+  for (const motivo of ['revocada', 'suspendida'] as const) {
+    it(`M1 y M2: un 403 «${motivo}» no ofrece la salida del método anterior mientras se vuelve a consultar el equipo`, async () => {
+      vi.stubGlobal('isSecureContext', true);
+      vi.stubGlobal('indexedDB', {});
+      const { ctl } = await configurarConPc(await identidadDePrueba());
+      const c = TestBed.inject(EquipoServicio).consultar();
+      ctl.expectOne(EQUIPO).flush(AUTORIZADO);
+      await c;
+      const f = TestBed.createComponent(InicioSesion);
+      f.detectChanges();
+      const el = f.nativeElement as HTMLElement;
+      const campos = el.querySelectorAll('input');
+      escribir(campos[0], 'ana');
+      escribir(campos[1], 'secreta-123');
+      boton(el, 'Entrar')?.click();
+      (await esperarPeticion(ctl, `${API}/core/sesiones`)).flush(
+        { codigo: 'core.sesion.dispositivo_no_autorizado', motivo },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      await asentar(f);
+      // La nueva consulta del equipo sigue en curso: ni «Activar de nuevo» ni el aviso de la suspendida del método anterior.
+      ctl.expectOne(EQUIPO);
+      expect(boton(el, 'Activar de nuevo')).toBeNull();
+      expect(el.querySelector('[data-pc-suspendida]')).toBeNull();
+    });
+  }
+});
+
+describe('IT-893: /syn/equipo en las rutas de dispositivo', () => {
+  it('M4: GET /syn/equipo es ruta de dispositivo: no lleva token ni dispara la renovación', () => {
+    expect(esRutaDeDispositivo(`${API}/syn/equipo`, API)).toBe(true);
+    expect(esRutaDeDispositivo(`${API}/syn/equipo?x=1`, API)).toBe(true);
+    expect(esRutaDeDispositivo(`${API}/syn/equipos`, API)).toBe(false);
   });
 });
