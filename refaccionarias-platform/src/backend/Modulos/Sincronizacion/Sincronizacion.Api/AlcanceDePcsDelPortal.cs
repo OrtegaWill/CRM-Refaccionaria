@@ -24,13 +24,13 @@ public static class AlcanceDePcsDelPortal
         RespuestasApi.ErrorDeRegla(http, new ErrorRegla(RespuestasApi.CodigoPermisoDenegado, "No tiene permiso para esta acción en el portal."));
 
     /// <summary>
-    /// Como <see cref="RespuestasApi.ErrorDeRegla"/>, pero el enlace suspendido es 409 (SPEC-SYN-003 §6: «409 si el enlace no está activo»; IT-691), no
-    /// 422: <c>syn.enlace.suspendido</c> no termina en un sufijo de conflicto.
+    /// Como <see cref="RespuestasApi.ErrorDeRegla"/>, pero el enlace suspendido o por enlazar es 409 (SPEC-SYN-003 §6: «409 si el enlace no está activo»; IT-691), no
+    /// 422: <c>syn.enlace.suspendido</c> y <c>syn.enlace.no_activo</c> (IT-825, <c>porEnlazar</c>) no terminan en un sufijo de conflicto.
     /// </summary>
     public static IResult Error(HttpContext http, ErrorRegla error)
     {
         ArgumentNullException.ThrowIfNull(error);
-        return error.Codigo == ErroresSincronizacion.CodigoEnlaceSuspendido
+        return error.Codigo == ErroresSincronizacion.CodigoEnlaceSuspendido || error.Codigo == ErroresSincronizacion.CodigoEnlaceNoActivo
             ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, error)
             : RespuestasApi.ErrorDeRegla(http, error);
     }

@@ -136,7 +136,7 @@ public sealed class AltaDePcBordesPruebas(MySqlDesechable mysql) : PruebaDeInteg
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task IT762_2_BR_CORE_003_transicion_invalida_una_alta_sobre_una_pc_activa_se_rechaza_sin_cambiar_su_estado()
+    public async Task IT762_2_BR_CORE_003_transicion_invalida_una_alta_sobre_una_pc_suspendida_se_rechaza_sin_cambiar_su_estado()
     {
         await using var m = await MontarAsync();
         var r = await AltaAsync(m, "caja-762", Guid.NewGuid().ToString());
@@ -148,6 +148,7 @@ public sealed class AltaDePcBordesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var activada = await m.E.Sucursal.ActivarAsync(r.Prop("codigo"), pc);
         Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
         Assert.Equal("activa", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        await m.E.Sucursal.EjecutarAsync($"UPDATE syn_dispositivo SET estado = 'suspendida' WHERE id = {Bin(pcId)}");
 
         var nuevoResumen = Hex("resumen-762-distinto");
         var orden = Guid.Parse("00000000-0000-7000-8000-000000762002");
@@ -155,7 +156,7 @@ public sealed class AltaDePcBordesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         await SincronizarAsync(m);
 
         Assert.Equal(("rechazada", "syn.dispositivo.transicion_invalida"), await RecibidaAsync(m, orden));
-        Assert.Equal("activa", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        Assert.Equal("suspendida", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
         Assert.Equal(0, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{nuevoResumen}')"));
     }
 

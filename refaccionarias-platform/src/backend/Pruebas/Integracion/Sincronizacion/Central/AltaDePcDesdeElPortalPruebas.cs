@@ -299,7 +299,8 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
         Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
         await SincronizarAsync(m);
 
-        // Activa: ya no hay otro código (409); una PC que no existe ni está por crear, 404.
+        // Suspendida (IT-852: una activa o revocada sí se autoriza de nuevo): no hay otro código (409); una PC que no existe ni está por crear, 404.
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_dispositivo SET estado = 'suspendida' WHERE id = {Bin(pcId)}");
         var activa = await OtroCodigoAsync(m, pcId);
         Assert.Equal((HttpStatusCode.Conflict, "syn.dispositivo.transicion_invalida"), (activa.Estado, activa.Prop("codigo")));
         var ajena = await OtroCodigoAsync(m, Guid.NewGuid());
@@ -363,7 +364,7 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task IT712_2a_BR_SYN_transicion_invalida_otro_codigo_sobre_una_pc_ya_activa_en_la_sucursal_se_rechaza_y_no_cambia_nada()
+    public async Task IT712_2a_BR_SYN_otro_codigo_sobre_una_pc_ya_activa_en_la_sucursal_se_ejecuta_guarda_el_codigo_nuevo_sin_usar_y_deja_la_pc_activa()
     {
         await using var m = await MontarAsync();
         var r = await AltaAsync(m, "caja-712");
@@ -382,11 +383,14 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
 
         await SincronizarAsync(m);
 
-        Assert.Equal(("rechazada", "syn.dispositivo.transicion_invalida"), (
-            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(ordenId)}"),
-            await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(ordenId)}")));
+        // IT-852 (DEC-314 decisión 2): «otro código» sobre una PC activa ya no se rechaza; se ejecuta y la PC sigue activa con su id y su nombre.
+        Assert.Equal("ejecutada", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(ordenId)}"));
+        Assert.True(string.IsNullOrEmpty(await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(ordenId)}")));
         Assert.Equal("activa", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
-        Assert.Equal(0, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{Hex(otro.Prop("codigo"))}')"));
+        Assert.Equal("caja-712", await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT nombre FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        Assert.Equal(1, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(pcId)}"));
+        Assert.Equal(1, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{Hex(otro.Prop("codigo"))}')"));
+        Assert.Equal(1, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_codigo_activacion WHERE resumen = UNHEX('{Hex(otro.Prop("codigo"))}') AND usado_en IS NULL"));
     }
 
     [Fact(Timeout = 300_000)]
@@ -414,5 +418,25 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
             await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT estado FROM syn_orden_recibida WHERE id = {Bin(repetida)}"),
             await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(repetida)}")));
         Assert.Equal(0, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(otraPc)}"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT825_3_alta_sobre_sucursal_inexistente_o_sin_enlace_activo_no_se_lee_como_alta_repetida_y_no_deja_filas()
+    {
+        await using var m = await MontarAsync();
+        var filas = await FilasAsync(m);
+
+        // Sucursal que no existe: 404 de «no existe», nunca syn.pc.alta_repetida, sin clave ni orden ni bitácora.
+        var ajena = await PostAsync(m, $"/sucursales/{Guid.Parse("00000000-0000-7000-8000-000000825001")}/pcs", new { nombre = "caja-825", tipo = "caja" }, Guid.NewGuid().ToString());
+        Assert.True(ajena.Estado == HttpStatusCode.NotFound, ajena.Texto);
+        Assert.Equal("core.no_existe", ajena.Prop("codigo"));
+        Assert.Equal(filas, await FilasAsync(m));
+
+        // Enlace por enlazar: 409 syn.enlace.no_activo, también sin filas.
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_sucursal_enlace SET estado = 'porEnlazar' WHERE sucursal_id = {Bin(S1)} AND estado = 'activo'");
+        var sinEnlace = await AltaAsync(m, "caja-825");
+        Assert.True(sinEnlace.Estado == HttpStatusCode.Conflict, sinEnlace.Texto);
+        Assert.Equal("syn.enlace.no_activo", sinEnlace.Prop("codigo"));
+        Assert.Equal(filas, await FilasAsync(m));
     }
 }

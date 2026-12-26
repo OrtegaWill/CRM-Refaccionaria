@@ -460,6 +460,26 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
       expect(await violacionesAxe(m.raiz())).toEqual([]);
     });
 
+    it('IT-852: «Autorizar de nuevo» en activa y revocada, no en suspendida; «Generar otro código» sigue en pendiente', async () => {
+      const m = await conSucursal(
+        [
+          pc('pc-1', 'Caja uno'),
+          pc('pc-2', 'Caja dos', { estado: 'pendiente', activadaEn: null }),
+          pc('pc-3', 'Caja tres', { estado: 'suspendida' }),
+          pc('pc-5', 'Caja cinco', { estado: 'revocada' }),
+        ],
+        [],
+        [],
+      );
+      expect(m.raiz().querySelectorAll('[data-autorizar-de-nuevo-pc]')).toHaveLength(2);
+      expect(m.nombrado('Autorizar de nuevo la PC Caja uno')).not.toBeNull();
+      expect(m.nombrado('Autorizar de nuevo la PC Caja cinco')).not.toBeNull();
+      expect(m.nombrado('Autorizar de nuevo la PC Caja tres')).toBeNull();
+      expect(m.nombrado('Autorizar de nuevo la PC Caja dos')).toBeNull();
+      expect(m.nombrado('Generar otro código para la PC Caja dos')).not.toBeNull();
+      expect(m.nombrado('Generar otro código para la PC Caja uno')).toBeNull();
+    });
+
     it('alta desde la pantalla: el código solo en su diálogo; al cerrar, «pendiente» y relectura (mutación 6)', async () => {
       const m = await conSucursal();
       const alta = m.raiz().querySelector<HTMLElement>('[data-alta-pc]')!;
