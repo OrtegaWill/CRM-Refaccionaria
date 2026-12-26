@@ -33,17 +33,24 @@ if [ "$gh_ok" = 1 ]; then
   [ ${#commit} -eq 40 ] || commit=""
 fi
 
-# Puerta 1: PR 716 y PR 669 fusionados en integra/autorizacion-fase1.
+# Puerta 1: 716 fusionado en integra/autorizacion-fase1, 669 fusionado en main, e integra al dia con main
+# (sin archivos de codigo de main que le falten; los de docs/ no cuentan).
 p1() {
   [ "$gh_ok" = 1 ] || { res 1 "$NV" "sin gh autenticado"; return; }
-  local pr st malas=""
-  for pr in 716 669; do
-    st=$(gh pr view "$pr" --repo "$R" --json state,baseRefName --jq '.state + " " + .baseRefName' 2>/dev/null) \
-      || { res 1 "$NV" "no se pudo leer el PR $pr"; return; }
-    [ "$st" = "MERGED integra/autorizacion-fase1" ] || malas="$malas PR $pr ($st);"
-  done
-  if [ -z "$malas" ]; then res 1 PASA "PR 716 y PR 669 fusionados en integra/autorizacion-fase1"
-  else res 1 FALLA "sin fusionar en integra/autorizacion-fase1:$malas"; fi
+  local r716 r669 atras malas=""
+  r716=$(gh pr view 716 --repo "$R" --json state,baseRefName --jq '.state + " " + .baseRefName' 2>/dev/null) \
+    || { res 1 "$NV" "no se pudo leer el PR 716"; return; }
+  r669=$(gh pr view 669 --repo "$R" --json state,baseRefName --jq '.state + " " + .baseRefName' 2>/dev/null) \
+    || { res 1 "$NV" "no se pudo leer el PR 669"; return; }
+  [ "$r716" = "MERGED integra/autorizacion-fase1" ] || malas="$malas PR 716 ($r716);"
+  [ "$r669" = "MERGED main" ] || malas="$malas PR 669 ($r669);"
+  if [ -n "$malas" ]; then res 1 FALLA "sin fusionar como debe:$malas"; return; fi
+  atras=$(gh api "repos/$R/compare/integra/autorizacion-fase1...main" \
+            --jq '[.files[]?.filename | select(startswith("docs/") | not)] | length' 2>/dev/null) \
+    || { res 1 "$NV" "no se pudo comparar integra con main"; return; }
+  [ -n "$atras" ] || { res 1 "$NV" "comparación integra/main sin datos"; return; }
+  if [ "$atras" != 0 ]; then res 1 FALLA "integra/autorizacion-fase1 atrasada: $atras archivo(s) de código de main que le faltan"; return; fi
+  res 1 PASA "716 en integra/autorizacion-fase1, 669 en main, integra al día con main"
 }
 
 # Puerta 2: IT-852 parte B fusionada (PR fusionado con «IT-852» y «parte B» en el título).

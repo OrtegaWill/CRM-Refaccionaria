@@ -22,6 +22,7 @@ case "$1" in
         list) f="$d/prs-integra.txt"; case "$*" in *--search*) f="$d/it852.txt" ;; esac ;;
       esac ;;
   api) case "$2" in
+        */compare/*) f="$d/compare.txt" ;;
         */commits/*) f="$d/commit.txt" ;;
         */runs/*/artifacts) id=${2%/artifacts}; id=${id##*/}; f="$d/art-$id.txt" ;;
       esac ;;
@@ -40,7 +41,8 @@ C=1111111111111111111111111111111111111111
 verde="$work/verde"; mkdir -p "$verde"
 echo "$C" > "$verde/commit.txt"
 echo "MERGED integra/autorizacion-fase1" > "$verde/pr-716.txt"
-echo "MERGED integra/autorizacion-fase1" > "$verde/pr-669.txt"
+echo "MERGED main" > "$verde/pr-669.txt"
+echo 0 > "$verde/compare.txt"
 echo 1 > "$verde/it852.txt"
 echo "12 MERGED" > "$verde/prs-integra.txt"
 printf 'pass\tLinux (ubuntu)\npass\tWindows\n' > "$verde/checks-12.txt"
@@ -54,9 +56,10 @@ ficha_ok="$work/ficha-ok.md"; printf '# IT-873\nResultado: pasada sin discrepanc
 ficha_mal="$work/ficha-mal.md"; printf '# IT-873\nEstado: pendiente.\n' > "$ficha_mal"
 
 rojo="$work/rojo"; cp -R "$verde" "$rojo"; printf 'pass\tLinux (ubuntu)\nfail\tWindows\n' > "$rojo/checks-12.txt"
-abierto="$work/abierto"; cp -R "$verde" "$abierto"; echo "OPEN integra/autorizacion-fase1" > "$abierto/pr-669.txt"
+abierto="$work/abierto"; cp -R "$verde" "$abierto"; echo "OPEN main" > "$abierto/pr-669.txt"
 pendiente="$work/pendiente"; cp -R "$verde" "$pendiente"; printf 'pass\tLinux (ubuntu)\npass\tWindows\npending\tFrontend\n' > "$pendiente/checks-12.txt"
 rojootro="$work/rojootro"; cp -R "$verde" "$rojootro"; printf 'pass\tLinux (ubuntu)\npass\tWindows\nfail\tFrontend\n' > "$rojootro/checks-12.txt"
+atrasada="$work/atrasada"; cp -R "$verde" "$atrasada"; echo 3 > "$atrasada/compare.txt"
 sinauth="$work/sinauth"; cp -R "$verde" "$sinauth"; touch "$sinauth/sin-auth"
 
 fallos=0
@@ -105,6 +108,15 @@ else ko "AC-930-1 check pendiente (codigo $codigo)"; echo "$salida"; fi
 con_gh rojootro
 if [ "$codigo" != 0 ] && grep -Eq 'Puerta 4 +FALLA.*Frontend' <<<"$salida"; then ok "AC-930-1 check rojo (Frontend) impide PASA"
 else ko "AC-930-1 check rojo Frontend (codigo $codigo)"; echo "$salida"; fi
+
+# Puerta 1: 669 sin fusionar en main es FALLA (AC-930-1); integra atrasada con codigo de main es FALLA.
+con_gh abierto
+if [ "$codigo" != 0 ] && grep -Eq 'Puerta 1 +FALLA.*669' <<<"$salida"; then ok "AC-930-1 669 abierto impide PASA (puerta 1)"
+else ko "AC-930-1 669 abierto (codigo $codigo)"; echo "$salida"; fi
+
+con_gh atrasada
+if [ "$codigo" != 0 ] && grep -Eq 'Puerta 1 +FALLA.*atrasada' <<<"$salida"; then ok "AC-930-1 integra atrasada impide PASA (puerta 1)"
+else ko "AC-930-1 integra atrasada (codigo $codigo)"; echo "$salida"; fi
 
 # Modo --json: la puerta 4 en falla aparece con su estado.
 con_gh rojo --json
