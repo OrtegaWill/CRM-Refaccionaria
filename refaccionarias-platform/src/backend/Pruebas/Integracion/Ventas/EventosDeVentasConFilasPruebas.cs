@@ -290,6 +290,27 @@ public sealed class EventosDeVentasConFilasPruebas(MySqlDesechable mysql) : Prue
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task IT_835_BR_VEN_007_unas_filas_que_no_dicen_lo_mismo_que_el_cuerpo_rechazan_el_evento_a_revision_sin_aplicarlo()
+    {
+        var (m, principal, _) = await OperarAsync();
+        using var e = m.E;
+        var confirmado = (await BandejaAsync(e)).First(s => s.Tipo == "ven.documento.confirmado" && Documento(s) == Guid.Parse(principal));
+        await VaciarAsync(e);
+
+        // El cuerpo conserva su total; la fila dice otro (literal propio): no se ignora la fila ni se cae a la ruta vieja, que perdería la huella y el precio manual.
+        var resultado = await AplicarAsync(e, Con(confirmado, c => c["filas"]!["ven_documento"]![0]!["total"] = 4321.09m));
+
+        Assert.Equal(TipoDeAplicacion.Error, resultado.Tipo);
+        Assert.Contains("no coinciden", resultado.Detalle, StringComparison.Ordinal);
+        Assert.Equal(0, await e.ContarAsync("ven_documento"));
+        Assert.Equal(0, await e.ContarAsync("ven_documento_linea"));
+
+        // Las mismas filas, coherentes, sí se aplican: el rechazo no viene de otra causa.
+        await AplicadoAsync(e, confirmado);
+        Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{principal}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task IT_835_BR_CORE_001_el_central_escribe_con_la_empresa_y_la_sucursal_del_sobre_no_con_las_de_la_fila()
     {
         var (m, principal, _) = await OperarAsync();

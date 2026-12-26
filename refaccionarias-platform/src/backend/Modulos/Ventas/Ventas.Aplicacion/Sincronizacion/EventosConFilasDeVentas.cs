@@ -204,7 +204,7 @@ public sealed class EventosConFilasDeVentas(
 
 /// <summary>
 /// Comprueba que las <c>filas</c> de un evento <c>ven.documento.*</c> dicen lo mismo que su cuerpo (IT-835). El cuerpo sigue siendo el contrato versionado: un evento publicado por la
-/// sucursal siempre coincide; si no coincide, o al cuerpo le falta un campo obligatorio, el aplicador ignora las filas y sigue por su ruta de siempre (que valida forma, referencias y empresa).
+/// sucursal siempre coincide; si no coincide, o al cuerpo le falta un campo obligatorio, el aplicador rechaza el evento a revisión sin aplicarlo (DEC-265).
 /// </summary>
 public static class CoherenciaConFilas
 {
