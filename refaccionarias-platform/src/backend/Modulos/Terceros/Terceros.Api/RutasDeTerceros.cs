@@ -36,7 +36,7 @@ internal static class RutasDeTerceros
         grupo.MapDelete("/terceros/{id:guid}/roles/{rol}", async (Guid id, string rol, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             !ParametrosDeConsulta.TryEntero(http, "version", out var version)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Respuesta(http, await caso.QuitarRolAsync(c.SesionRequerida, id, rol, version, ct))).ConPermiso(Editar).Idempotente();
+                : RespuestasApi.Respuesta(http, await caso.QuitarRolAsync(c.SesionRequerida, id, rol, version, ct))).ConSesion().Idempotente();
         grupo.MapPost("/terceros/{id:guid}/inactivar", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             Cuerpo(http, ((PeticionDeEstadoDeTercero p) => caso.InactivarAsync(c.SesionRequerida, id, p, ct)), ct)).ConPermiso(PermisosDeTerceros.TerceroInactivar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/terceros/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
