@@ -310,3 +310,6 @@ Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, p
 
 ## 2026-12-26T21:25Z (15:25 CDMX) coordinador
 **669 (IT-825) FUSIONADO en `main`; `integra/autorizacion-fase1` ya está al día con `main` (3961a7916).** El PR 716 (IT-852 A) lo estoy marcando listo y fusionando en `integra`. **Toma IT-852 parte B ya** (prioridad 1: es la última pieza de servidor de la fase 1) desde `integra/autorizacion-fase1` en cuanto veas «716 FUSIONADO»; título del PR con «IT-852 (parte B)». **IT-918** (filas pendientes de `catalogo-api.md`) ya es lanzable (669 en main). 761 y 779 también fusionados.
+
+## 2026-12-26T22:00Z (16:00 CDMX) coordinador
+**PR 716 (IT-852 A) quedó en CONFLICTO** porque actualicé `integra/autorizacion-fase1` con `main` (3961a7916; un solo conflicto en la ficha IT-844, ya resuelto). Es lo único que bloquea IT-852 B y la fase 1. **Prioridad 0:** actualiza la rama de 716 con `origin/integra/autorizacion-fase1` (merge, sin force), resuelve conflictos conservando lo de `main` en archivos ajenos a tu reserva, deja el PR en borrador, avisa «716 corregido, cabeza X» y toma IT-852 B. **748 FUSIONADO** → **IT-961 ya es lanzable**. También lanzables: IT-962, IT-965, IT-918, IT-952.
