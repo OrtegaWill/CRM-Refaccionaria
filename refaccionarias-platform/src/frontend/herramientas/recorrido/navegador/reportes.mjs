@@ -12,6 +12,7 @@ import {
   siembra,
   sinDesbordeHorizontal,
 } from './lib.mjs';
+import { diaDeVenta } from './dia-de-venta.mjs';
 
 const SIEMPRE = '1. La lista de reportes del administrador'; // la lista se carga siempre: las demás fases la usan
 
@@ -469,6 +470,34 @@ export async function recorrer({ navegador, siembra: s }) {
   mkdirSync(SALIDA, { recursive: true });
   const P = s.personas;
   observado.datos.reportes = D;
+  // IT-897: la siembra ya vendió; las partes que comparan contra esas ventas consultan este día, no «hoy».
+  const venta = diaDeVenta();
+  /** Abre un reporte; si el guion cruzó la medianoche, lo vuelve a consultar con el día de la venta (IT-897). */
+  const abrirDelDia = async (p, quien, def, opciones = {}) => {
+    const q = await abrir(p, quien, def, opciones);
+    if (!venta.cruzo() || !(await p.getByLabel(/^Desde/).count())) return q;
+    if (!D.cruzoMedianoche) {
+      console.log(`El guion cruzó la medianoche: se consulta el ${venta.dia}, el día de la venta.`);
+    }
+    D.cruzoMedianoche = venta.dia;
+    return consultar(
+      p,
+      quien,
+      def,
+      async () => {
+        await p
+          .getByLabel(/^Desde/)
+          .first()
+          .fill(venta.dia);
+        await p
+          .getByLabel(/^Hasta/)
+          .first()
+          .fill(venta.dia);
+        await consultarYa(p);
+      },
+      { ...opciones, nota: `día de la venta (${venta.dia})` },
+    );
+  };
   const admin = await entrar(navegador, 'admin', P.admin);
   const a = admin.p;
   a.setDefaultTimeout(ESPERA_MS);
@@ -662,7 +691,7 @@ export async function recorrer({ navegador, siembra: s }) {
   const tituloDe = (def, clave) => def.filtros.find((f) => f.clave === clave)?.titulo;
   const reabrir = async (p, quien, def) => {
     await aLaLista(p);
-    return abrir(p, quien, def, { opcional: true });
+    return abrirDelDia(p, quien, def, { opcional: true });
   };
   const filtrado = async (p, quien, reporte, clave, texto, nota, conCosto = true) => {
     const def = defDe(reporte);
@@ -755,7 +784,7 @@ export async function recorrer({ navegador, siembra: s }) {
         const def = L.find((x) => x.reporte === r);
         if (!def) continue;
         await aLaLista(sc.p);
-        const q0 = await abrir(sc.p, 'sinCosto', def, { conCosto: false, opcional: true });
+        const q0 = await abrirDelDia(sc.p, 'sinCosto', def, { conCosto: false, opcional: true });
         if (q0?.cuerpo) {
           const t = limpio(await sc.p.locator('main, body').first().innerText());
           const cabeceras = (await leer(sc.p)).titulos.join('|');
@@ -814,7 +843,7 @@ export async function recorrer({ navegador, siembra: s }) {
       detalle: L.map((r) => r.reporte),
     };
     const def = L.find((x) => x.reporte === 'ventas');
-    const q = await abrir(vend.p, 'vendedor', def);
+    const q = await abrirDelDia(vend.p, 'vendedor', def);
     D.conocidos.vendedoraVentas = await conocida(vend.p, q.cuerpo, 'vendedor');
     D.permisos['vendedora: no hay selector de vendedor'] = {
       ok:
@@ -827,7 +856,7 @@ export async function recorrer({ navegador, siembra: s }) {
       s,
       P.vendedor,
       'GET',
-      `/rep/ventas?desde=${hoyIso()}&hasta=${hoyIso()}&vendedorId=${P.r1.id}`,
+      `/rep/ventas?desde=${venta.dia}&hasta=${venta.dia}&vendedorId=${P.r1.id}`,
     );
     D.permisos['vendedora: pedir el vendedor de otra persona al servidor es 403'] = {
       ok: otro.estado === 403,
@@ -843,7 +872,7 @@ export async function recorrer({ navegador, siembra: s }) {
       detalle: L.map((r) => r.reporte),
     };
     const dc = L.find((x) => x.reporte === 'cobros');
-    const q = await abrir(caj.p, 'r1', dc);
+    const q = await abrirDelDia(caj.p, 'r1', dc);
     D.conocidos.cajeroCobros = await conocida(caj.p, q.cuerpo, 'r1');
     D.permisos['cajero: no hay selector de cajero'] = {
       ok: (await caj.p.getByRole('combobox', { name: 'Cajero', exact: true }).count()) === 0,
@@ -983,7 +1012,7 @@ export async function recorrer({ navegador, siembra: s }) {
       { titulos: [dm.titulo], valoresPdf: ['250.39'] },
     );
     const dmc = (await aLaLista(sc.p)).find((x) => x.reporte === 'margenes');
-    await abrir(sc.p, 'sinCosto', dmc, { conCosto: false, opcional: true });
+    await abrirDelDia(sc.p, 'sinCosto', dmc, { conCosto: false, opcional: true });
     await consultar(
       sc.p,
       'sinCosto',

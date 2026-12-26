@@ -7,7 +7,7 @@ import {
   input,
   isDevMode,
 } from '@angular/core';
-import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
+import { Icono, IconoUi } from '../iconos/icono';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'fantasma' | 'destructivo';
 export type TamanoBoton = 'compacto' | 'normal' | 'tactil' | 'principal';
@@ -22,7 +22,7 @@ export type TamanoBoton = 'compacto' | 'normal' | 'tactil' | 'principal';
  */
 @Component({
   selector: 'button[uiBoton]',
-  imports: [LucideDynamicIcon],
+  imports: [Icono],
   templateUrl: './boton.html',
   styleUrl: './boton.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +35,7 @@ export type TamanoBoton = 'compacto' | 'normal' | 'tactil' | 'principal';
 export class Boton implements AfterViewInit {
   readonly variante = input<VarianteBoton>('secundario');
   readonly tamano = input<TamanoBoton>('normal');
-  readonly icono = input<LucideIconInput | null>(null);
+  readonly icono = input<IconoUi | null>(null);
   /** El botón no tiene texto visible: exige nombre accesible (diseno-interfaz.md §4). */
   readonly soloIcono = input(false);
 

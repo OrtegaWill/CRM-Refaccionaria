@@ -137,7 +137,11 @@ export default defineConfig([
   },
   {
     // Componentes que mejoran un elemento nativo (button, kbd): selector de atributo.
-    files: ['bibliotecas/ui/boton/boton.ts', 'bibliotecas/ui/tecla/tecla.ts'],
+    files: [
+      'bibliotecas/ui/boton/boton.ts',
+      'bibliotecas/ui/tecla/tecla.ts',
+      'bibliotecas/ui/iconos/icono.ts',
+    ],
     rules: {
       '@angular-eslint/component-selector': [
         'error',

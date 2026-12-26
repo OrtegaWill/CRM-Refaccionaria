@@ -13,9 +13,11 @@ import {
   Campo,
   EstadoVacio,
   Esqueleto,
+  FranjaIndicadores,
   Insignia,
   NotificacionServicio,
   SuperposicionServicio,
+  TarjetaIndicador,
 } from '@ui';
 import { Selector } from '@ui/pesados';
 import type { OpcionSelector } from '@ui/pesados';
@@ -41,7 +43,18 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
  */
 @Component({
   selector: 'app-turno-actual',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Esqueleto, Insignia, RouterLink, Selector],
+  imports: [
+    Aviso,
+    Boton,
+    Campo,
+    EstadoVacio,
+    Esqueleto,
+    FranjaIndicadores,
+    Insignia,
+    RouterLink,
+    Selector,
+    TarjetaIndicador,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-turno">
       <header class="encabezado">
@@ -109,26 +122,30 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
                 <a routerLink="../pendientes">Pendientes de cobro</a>
               </div>
             </div>
-            <div class="indicadores-turno" aria-label="Resumen del turno">
-              <div class="indicador">
-                <span>Cobros del turno</span>
-                <strong data-cobros>{{ t.resumen.cobros }}</strong>
-              </div>
-              <div class="indicador">
-                <span>Pendientes de cobro que dejaste</span>
-                <strong>{{ t.resumen.pendientesCapturados }}</strong>
-              </div>
-              <div class="indicador">
-                <span>Entradas</span>
-                <strong data-total-entradas>{{ importe(totales().entradas) }}</strong>
-                <small>{{ totales().nEntradas }} movimientos</small>
-              </div>
-              <div class="indicador">
-                <span>Salidas y retiros</span>
-                <strong data-total-salidas>{{ importe(totales().salidas) }}</strong>
-                <small>{{ totales().nSalidas }} movimientos</small>
-              </div>
-            </div>
+            <ui-indicadores etiqueta="Resumen del turno">
+              <ui-indicador data-indicador="cobros" titulo="Cobros del turno">
+                <span data-cobros>{{ t.resumen.cobros }}</span>
+              </ui-indicador>
+              <ui-indicador
+                data-indicador="pendientes"
+                titulo="Pendientes de cobro que dejaste"
+                [cifra]="'' + t.resumen.pendientesCapturados"
+              />
+              <ui-indicador
+                data-indicador="entradas"
+                titulo="Entradas"
+                [nota]="totales().nEntradas + ' movimientos'"
+              >
+                <span data-total-entradas>{{ importe(totales().entradas) }}</span>
+              </ui-indicador>
+              <ui-indicador
+                data-indicador="salidas"
+                titulo="Salidas y retiros"
+                [nota]="totales().nSalidas + ' movimientos'"
+              >
+                <span data-total-salidas>{{ importe(totales().salidas) }}</span>
+              </ui-indicador>
+            </ui-indicadores>
           </div>
           @if (corteBloqueado(); as b) {
             <ui-aviso

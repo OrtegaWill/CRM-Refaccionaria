@@ -132,9 +132,13 @@ public sealed class RevisionDeAltasUrgentesPruebas(MySqlDesechable mysql) : Prue
         // Solo lo urgente: el catálogo previo ya llegó con la carga inicial del central.
         foreach (var sobre in sobres.Where(s => JsonNode.Parse(s.Datos)!["revisionEstado"]?.GetValue<string>() == "por_revisar"))
         {
+            // El central de la prueba no tiene los usuarios de la sucursal: se aplica por el cuerpo, sin filas.
+            var cuerpo = JsonNode.Parse(sobre.Datos)!;
+            _ = cuerpo.AsObject().Remove("filas");
+            var sinFilas = sobre with { Datos = cuerpo.ToJsonString() };
             _ = await EnCentralAsync(m.Central, async (s, ct) =>
             {
-                var r = await s.GetServices<IAplicadorDeEvento>().Single(a => a.Tipos.Contains(sobre.Tipo)).AplicarAsync(sobre, ct);
+                var r = await s.GetServices<IAplicadorDeEvento>().Single(a => a.Tipos.Contains(sobre.Tipo)).AplicarAsync(sinFilas, ct);
                 Assert.True(r.Tipo == TipoDeAplicacion.Aplicado, $"{sobre.Tipo}: {r.Tipo} {r.Detalle} {r.Referencia}");
                 return Resultado.Correcto(true);
             });

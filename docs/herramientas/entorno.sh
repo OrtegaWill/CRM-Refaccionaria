@@ -5,7 +5,11 @@ herramientas=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=${PLATAFORMA_REPO:-$(git -C "$herramientas" worktree list --porcelain | sed -n '1s/^worktree //p')}
 wt=${PLATAFORMA_WT:-$HOME/wt}
 tmp=${PLATAFORMA_TMP:-/tmp/claude-$(id -u)}
-mkdir -p "$tmp"
+mkdir -p "$tmp" 2>/dev/null
+# IT-890: la carpeta temporal guarda sellos y la cadena del MySQL; solo se usa si es una carpeta propia (no enlace, mismo dueño) y queda en 700.
+if [ -L "$tmp" ] || [ ! -d "$tmp" ] || [ ! -O "$tmp" ] || ! chmod 700 "$tmp" 2>/dev/null; then
+  echo "entorno.sh: «${tmp}» no es una carpeta tuya (enlace, dueño distinto o sin permiso); me niego a usarla. Define PLATAFORMA_TMP con una carpeta propia." >&2; exit 1
+fi
 if [ -x /opt/dotnet/dotnet ]; then export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet; fi
 export MSBUILDDISABLENODEREUSE=1
 # Valores seguros por omisión contra la ráfaga de carga (IT-758): sin GC de servidor, sin VBCSCompiler residente, 2 workers.

@@ -9,12 +9,29 @@
     [tono]="presentacionConexion().tono"
     [texto]="presentacionConexion().texto"
   />
-  <app-aviso-instalacion />
+  <app-aviso-instalacion [ocultos]="estatusOcultos()" />
   @if (core002) {
-    <app-indicador-respaldo />
+    <app-indicador-respaldo [ocultos]="estatusOcultos()" />
   }
-  @if (centralNoConfigurado()) {
+  @if (centralNoConfigurado() && !estatusOcultos().includes('central')) {
     <ui-insignia data-central tono="neutra" texto="Central no configurado" />
+  }
+  @if (estatusEnMas().length > 0) {
+    <details class="mas-estatus" data-mas-estatus #dm>
+      <summary #sm (keydown.escape)="cerrarMasEstatus($event, dm, sm)">
+        <ui-insignia tono="neutra" [texto]="'Más (' + estatusEnMas().length + ')'" />
+      </summary>
+      <ul class="detalle-estatus">
+        @for (e of estatusEnMas(); track e.clave) {
+          <li [attr.data-estatus]="e.clave">
+            <ui-insignia [tono]="e.tono" [texto]="e.texto" />
+            @if (e.detalle) {
+              <span class="detalle-texto">{{ e.detalle }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </details>
   }
   <button uiBoton variante="fantasma" type="button" class="comandos" (click)="paleta.abrir()">
     Comandos <kbd uiTecla>Ctrl K</kbd>
