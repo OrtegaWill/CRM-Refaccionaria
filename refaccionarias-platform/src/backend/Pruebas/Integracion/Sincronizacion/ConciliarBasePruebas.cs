@@ -117,7 +117,7 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(esperado.RootElement.EnumerateObject().Select(p => (p.Name, p.Value.GetDecimal())).OrderBy(p => p.Name, StringComparer.Ordinal),
             core.EnumerateObject().Select(p => (p.Name, p.Value.GetDecimal())).OrderBy(p => p.Name, StringComparer.Ordinal));
         Assert.Contains(core.EnumerateObject(), p => p.Value.GetDecimal() != 0m);
-        var ventas = Modulo(json, Dia, "ventas");
+        var ventas = Modulo(json, Dia, "ven");
         Assert.Equal(1m, ventas.GetProperty("devoluciones").GetDecimal());
         Assert.Equal(10.5m, ventas.GetProperty("importeDevoluciones").GetDecimal());
         Assert.Equal(1m, ventas.GetProperty("cancelaciones").GetDecimal());
@@ -153,7 +153,7 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             using var json = JsonDocument.Parse(conCopia.Texto);
             Assert.Equal("difiere", json.RootElement.GetProperty("resultado").GetString());
             var diferencias = json.RootElement.GetProperty("diferencias").EnumerateArray().ToList();
-            Assert.Contains(diferencias, d => d.GetProperty("modulo").GetString() == "ventas" && d.GetProperty("clave").GetString() == "importeDevoluciones"
+            Assert.Contains(diferencias, d => d.GetProperty("modulo").GetString() == "ven" && d.GetProperty("clave").GetString() == "importeDevoluciones"
                 && d.GetProperty("esperado").GetDecimal() == 10.5m && d.GetProperty("obtenido").GetDecimal() == 12m);
             Assert.DoesNotContain(diferencias, d => d.GetProperty("clave").GetString() == "importeCancelaciones");
         }
