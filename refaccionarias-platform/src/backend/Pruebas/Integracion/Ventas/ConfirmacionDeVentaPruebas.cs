@@ -266,7 +266,7 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
             var id = EscenarioVentas.NuevoId();
             ajenos.Add(id);
             await e.EjecutarAsync(
-                "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
+                "SET foreign_key_checks = 0; INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
                 + "saldo_por_pagar, fecha_local, huella, creado_en) "
                 + $"SELECT UUID_TO_BIN('{id}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'XXV-', 1, 'XXV-000001', UUID_TO_BIN(UUID()), 'Cliente ajeno', id, 'USD', 1, 100, 0, 0, 100, 100, '2026-11-30', REPEAT('a', 64), UTC_TIMESTAMP(3) "
                 + "FROM core_usuario LIMIT 1");
@@ -299,7 +299,7 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         // Las reglas de descuento son de la empresa: una de otra empresa no existe.
         var reglaAjena = Guid.CreateVersion7();
         await e.EjecutarAsync(
-            "INSERT INTO ven_regla_descuento (id, empresa_id, tipo, nombre, porcentaje, vigente_desde, creado_en) "
+            "SET foreign_key_checks = 0; INSERT INTO ven_regla_descuento (id, empresa_id, tipo, nombre, porcentaje, vigente_desde, creado_en) "
             + $"VALUES (UUID_TO_BIN('{reglaAjena}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), 'promocion', 'Promoción ajena', 50, '2020-01-01', UTC_TIMESTAMP(3))");
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/ven/reglas-descuento/{reglaAjena}", t.Admin)).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.ReemplazarAsync($"/api/v1/ven/reglas-descuento/{reglaAjena}", t.Admin, new { porcentaje = 1m, version = 1 })).Estado);

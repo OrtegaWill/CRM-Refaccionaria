@@ -38,7 +38,7 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
 
     /// <summary>Las reglas del central: una de volumen, una de producto, una de categoría cerrada e inactiva, y una de otra empresa.</summary>
     private static string ReglasDelCentral() =>
-        "INSERT INTO ven_regla_descuento (id, empresa_id, tipo, nombre, concepto_id, categoria_id, cantidad_minima, porcentaje, vigente_desde, vigente_hasta, activa, creado_en) VALUES "
+        "SET foreign_key_checks = 0; INSERT INTO ven_regla_descuento (id, empresa_id, tipo, nombre, concepto_id, categoria_id, cantidad_minima, porcentaje, vigente_desde, vigente_hasta, activa, creado_en) VALUES "
         + string.Join(", ",
             Fila(R2, E1, "producto", "Producto «ficticio»", Id(Concepto), "NULL", "NULL", "12.6875", "2026-11-01 06:00:00.000", "NULL", 1),
             Fila(R1, E1, "volumen", "Por caja ficticia", "NULL", "NULL", "3.0625", "7.3125", "2026-10-15 06:00:00.125", "NULL", 1),
@@ -104,6 +104,7 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
     {
         using var a = await EscenarioAsync();
         using var b = await EscenarioAsync();
+        await b.EjecutarAsync($"SET foreign_key_checks = 0; INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, creado_en, alta_sucursal_id) VALUES ({Id(Concepto)}, {Id(E1)}, 'producto', 'ZZ826', 'Concepto ficticio', UUID_TO_BIN(UUID()), 1, NOW(3), UUID_TO_BIN(UUID()))");
         await a.EjecutarAsync(ReglasDelCentral());
         var bloque = await ExportarAsync(a);
 
