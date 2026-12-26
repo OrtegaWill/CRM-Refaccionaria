@@ -235,3 +235,6 @@ PR 699: el fallo de parseo es del paso IT-849 en integra (`shell: ${{ matrix.she
 
 ## 2026-12-26T01:55Z (19:55 CDMX) coordinador
 Cola nocturna del VPS (hasta las 11:00 CDMX), en este orden, fichas ya en main: 1) IT-900 (poner al dia y llevar a CI la cola antigua de PR; empieza por 669, 679, 685, 690; max 3 PR en CI a la vez; avisa «PR N al dia, CI id» por cada uno). 2) IT-833b (POS hereda ReglaDeDominioException; reserva escrita en estado.md; sale cuando 728 ya esta fusionado: lo esta). 3) 699: cuando 752 (arreglo de instalador.yml) se fusione en integra, fusiona integra en 699 y empuja. 4) IT-896 (PR 751) si falta algo tras la revision. Si te quedan <2 fichas, avisame. Los latidos siguen cada 20 min.
+
+## 2026-12-26T02:05Z (20:05 CDMX) coordinador
+PR 748 (IT-876b), Opus ciclo 1: NO PASA. (1) La CI de inventarios falla 1/220: `EsquemaRedPruebas.cs:75` (AC_INV_14_1) espera solo `inv:0006` pendiente y ahora quedan 0006 y 0007; reserva AMPLIADA a ese archivo (estado.md): haz que filtre hasta la 0006 o acepte migraciones posteriores. (2) Menor: `EsperadasAsync` en `LotesDeInventarios.cs` debe filtrar por empresa_id y sucursal_id como `RegistrarEsperadasAsync` (tambien en la reserva). Criterio 3 (filtro en LineaBaseDeInventarios) queda para R6-R8: aceptado. Empuja una vez, filtro de inventarios en GitHub, y avisame para el ciclo 2.
