@@ -247,7 +247,10 @@ describe('IT-166 BR-VEN-009 (C7): devolver con reembolso y cerrar sin imprimir',
     expect(region.textContent?.trim()).toBe('');
     escribir(el.querySelector('[data-devolver]'), '0.5');
     await asentar(f);
-    (await vi.waitFor(() => ctl.expectOne(CALCULAR))).flush({ ...CALCULO, importeDevolucion: 58.75 });
+    (await vi.waitFor(() => ctl.expectOne(CALCULAR))).flush({
+      ...CALCULO,
+      importeDevolucion: 58.75,
+    });
     await asentar(f);
     expect(el.querySelector('[data-anuncio-devolucion]')).toBe(region);
     expect(region.textContent).toMatch(/Se devuelve .*58\.75/);
@@ -465,9 +468,7 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
     await asentar(m.f);
     const nuevo = await m.elegir(DESTINO, 'vendible');
     expect(m.selector(ALMACEN)).toBeUndefined();
-    expect(nuevo.request.body.lineas).toEqual([
-      { ...LINEA, destino: 'vendible' },
-    ]);
+    expect(nuevo.request.body.lineas).toEqual([{ ...LINEA, destino: 'vendible' }]);
   });
 
   it('D-2: si el registro pide otro almacén, el elegido que ya no está activo se descarta', async () => {
@@ -516,8 +517,10 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
   it('D-2 con D-1: un almacén de regreso de otro tipo (422 en la línea) también se puede cambiar', async () => {
     const m = await abrir();
     escribir(m.el.querySelector('[data-devolver]'), '1');
-    (await m.elegir(DESTINO, 'noVendible'))
-      .flush({ ...SIN_ALMACEN, codigo: 'ven.devolucion.destino_no_valido' }, NO_PROCESABLE);
+    (await m.elegir(DESTINO, 'noVendible')).flush(
+      { ...SIN_ALMACEN, codigo: 'ven.devolucion.destino_no_valido' },
+      NO_PROCESABLE,
+    );
     await asentar(m.f);
     m.ctl.expectOne((r) => r.url === `${INV}/almacenes`).flush(pagina(ALMACENES));
     await asentar(m.f);
