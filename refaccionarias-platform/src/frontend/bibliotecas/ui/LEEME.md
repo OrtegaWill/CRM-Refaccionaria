@@ -21,9 +21,21 @@ Componentes de pantalla comunes. Reglas visuales: `EXP/04-architecture/diseno-in
 - `panel/panel-detalle.css`: aspecto del detalle en el panel lateral (`.resumen`, `.tabla-simple`, `.acciones`). No es
   componente: la pantalla la agrega a sus `styleUrls` con ruta relativa (cotizaciones, documentos, devolución y anticipo).
 
+## Iconos (IT-882)
+
+- `<svg [uiIcono]="icono" size="1.15em" aria-hidden="true">` (`iconos/icono.ts`): dibuja un icono de Lucide a partir de
+  sus datos (`LucideIconData`) o de su componente (`LucideX`, por su `static icon`). Mismo SVG y clases
+  (`lucide lucide-<nombre>`) que `LucideDynamicIcon`. Lo usan `ui-boton`, `ui-campo` y `ui-aviso`.
+- Datos fijos de `ui-aviso`: `iconos/iconos-de-aviso.ts` (copiados de Lucide, ISC).
+
 ## Trampas
 
-- El paquete inicial está a 499.90 kB de 500 kB (DEC-317): los estilos van en el componente, nunca en `styles.css`.
+- `@lucide/angular` es un solo módulo: cualquier importe de un **valor** suyo desde el código de arranque mete al
+  paquete inicial todos los iconos de la aplicación (~115 kB). En `bibliotecas/ui` ligero, solo `import type` y
+  `uiIcono`; los componentes de icono, solo desde pantallas diferidas.
+
+- Tope del paquete inicial 500 kB (DEC-317); tras IT-882 queda cerca de 394 kB. Los estilos van en el componente, nunca
+  en `styles.css`.
 - Los nombres de clase `TarjetaIndicador` y `FranjaIndicadores` evitan chocar con la interfaz local `Indicador` de las
   pantallas.
 - Pruebas de esta carpeta: `ng test aplicacion --include='../../bibliotecas/ui/<carpeta>/<archivo>.spec.ts'`.
