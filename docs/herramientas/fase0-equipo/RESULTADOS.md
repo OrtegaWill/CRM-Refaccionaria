@@ -171,3 +171,11 @@ Cómo llenar:
 - Certificado ajeno (se) CN=Otro-706738, O=Prueba-Ajena, primeros 8 9B48FB1F, sin política ni preferencia: Safari y Chrome interrumpieron con diálogo ofreciendo Otro-706738; al Cancelar, SIN CERTIFICADO. A diferencia de Chrome en Windows, que no interrumpió.
 - Con política de Chrome puesta: volvió a aparecer Otro-706738; al Cancelar, SIN CERTIFICADO. La política no suprime la ventana en Chrome de Mac si ningún certificado cumple el filtro.
 
+### Prueba 7 día 0 y 11 parte iPhone — 2026-12-26 — PASA, repetición día 8 el 2027-01-03
+- iPhone iOS 27.3.1, mismo wifi de casa, con bloqueo. Servidor en la Mac por 192.168.1.119, autoridad huella 7E4A0E57.
+- Confianza Fase0 instalada por perfil y activada plenamente en Ajustes de confianza de certificados.
+- Perfil Movil-ios-94A08B instalado, primeros 8 13F8AA46. Safari https://192.168.1.119:8443/: CERTIFICADO RECIBIDO.
+- Revocar: estado 200, petición siguiente 403 misma conexión, PASA se cortó. Reactivar en la Mac: lista de revocadas vacía; Safari recibido sin pedir seleccionar certificado.
+- Borrado acotado: no apareció 192.168.1.119 en datos de Safari. Tras reiniciar el iPhone: CERTIFICADO RECIBIDO sin pedir certificado ni Face ID.
+- Prueba 11 iPhone: renovar cambió serie del servidor de 7531E5C2943E967E375526BAA008D6F3 a 0E8C3FEC2EEB767E5A342D418A25176A, vence 2028-12-25; tras cerrar Safari correctamente, CERTIFICADO RECIBIDO.
+- Pendiente: repetición día 8 el 2027-01-03 sin reinstalar perfiles, y prueba 9 quitar bloqueo después de esa repetición.
