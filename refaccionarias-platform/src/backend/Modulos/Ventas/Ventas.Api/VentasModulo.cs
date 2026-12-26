@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
@@ -42,7 +44,9 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<IConsultasVentas, ConsultasVentasParaReportes>();
         servicios.AddScoped<ConsultarConsumosPorUnidad>(); // Consumos por unidad del cliente (SPEC-VEN-004 §5; IT-608).
         servicios.AddScoped<IOperacionFechadaDeLaEmpresa, OperacionFechadaDeVentas>();
-        servicios.AddScoped<RegistroDeVentas>();
+        // Los eventos ven.documento.* llevan las filas que su hecho escribió (SPEC-SYN-002 §7.3; IT-835): solo los de este RegistroDeVentas, los demás módulos publican igual.
+        servicios.AddScoped(p => new RegistroDeVentas(
+            p.GetRequiredService<IBitacora>(), new EventosConFilasDeVentas(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<CalcularPrecios>();
         servicios.AddScoped<ICalculoPrecios>(p => p.GetRequiredService<CalcularPrecios>());
         servicios.AddScoped<ICalculoPorOrigen>(p => p.GetRequiredService<CalcularPrecios>());
