@@ -499,3 +499,10 @@ Reservas (todas archivos nuevos): IT-1001 `Pruebas/Integracion/Transversales/Car
 Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs`; IT-1008 `Pruebas/Integracion/Taller/OrdenAjenaEnPresupuestoYLineasPruebas.cs`; IT-1009 `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs`; IT-1010 `Pruebas/Integracion/Automotriz/RecursosDeOtraEmpresaEnReferenciasYVehiculoPruebas.cs`; IT-1011 `Pruebas/Integracion/Taller/OrdenDeOtraEmpresaEnRutasDeDineroPruebas.cs`. Comparten carril de servidor, no archivos. Quedan sin ficha las prioridades 4 y 5 restantes del acta (actividades, hallazgos, listas y campos PUT, `retirar`, y las lecturas): media y baja, para una tanda posterior.
 
 | IT-1012 TAL: `UltimoNumeroDeEventoAsync` único con alcance y alcance en los `MAX(numero)` de hallazgos y líneas (O de las revisiones de IT-970; M1 a M9) | local servidor o `lab-refax` | compleja (aislamiento y concurrencia) | programador-1, Sonnet; revisor Sonnet + Opus | **tras fusionar el PR 798**; reserva futura (Taller.Aplicacion/*), no registrada aún en `estado.md` |
+
+**Fichas del acta de IT-977 (planificador, 2026-12-26; PR 819).** IT-971 A NO cubre M1 de IT-977 (su prueba es del procesador de fondo, no de `PorIdAsync` por HTTP); por eso IT-1013. Para IT-971 A, sin cambiar su reserva: incluir como aserción que debe morir la M1 de IT-977 (quitar `AND empresa_id = @e` en `Exportaciones.cs:40`) solo si IT-1013 no se fusiona antes; el coordinador la anota en `para-vps.md`.
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-1013 REP: exportación de otra empresa da 404 al consultar, descargar y cancelar (M1 a M3) | local servidor o `lab-refax` | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA**; reserva `Pruebas/Integracion/Reportes/ExportacionDeOtraEmpresaPruebas.cs` (nuevo) |
+| IT-1014 CI: `pruebas.yml` corre también `Pruebas/Arquitectura` (`backend.yml` ya la corre; N1) | local | simple | programador-2, Haiku; coordinador fusiona con CI verde | **lanzable YA**; reserva `.github/workflows/pruebas.yml` |
+
