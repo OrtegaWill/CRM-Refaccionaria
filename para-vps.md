@@ -232,3 +232,6 @@ PR 699: el check `instalador` de b88371a fallo con "workflow file issue" (corrid
 
 ## 2026-12-26T01:20Z (19:20 CDMX) coordinador
 PR 699: el fallo de parseo es del paso IT-849 en integra (`shell: ${{ matrix.shell }}`, instalador.yml l.267). Un agente mio abre un PR corto (IT-849b) a integra que lo separa en dos pasos; no toques el workflow. Cuando ese PR se fusione en integra, fusiona integra en 699 y empuja para correr Windows 5.1 y 7 y la mutacion M7. Opus ciclo 2 de 699: PASA (solo faltaba Windows).
+
+## 2026-12-26T01:55Z (19:55 CDMX) coordinador
+Cola nocturna del VPS (hasta las 11:00 CDMX), en este orden, fichas ya en main: 1) IT-900 (poner al dia y llevar a CI la cola antigua de PR; empieza por 669, 679, 685, 690; max 3 PR en CI a la vez; avisa «PR N al dia, CI id» por cada uno). 2) IT-833b (POS hereda ReglaDeDominioException; reserva escrita en estado.md; sale cuando 728 ya esta fusionado: lo esta). 3) 699: cuando 752 (arreglo de instalador.yml) se fusione en integra, fusiona integra en 699 y empuja. 4) IT-896 (PR 751) si falta algo tras la revision. Si te quedan <2 fichas, avisame. Los latidos siguen cada 20 min.
