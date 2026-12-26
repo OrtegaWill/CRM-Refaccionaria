@@ -130,6 +130,10 @@ estado=pendiente`, tipo `altaPc`, `cuerpo.nombre` y `cuerpo.tipo`). Los rechazos
   `hasta` < `desde` o un usuario que no es GUID se marcan en el campo sin llamar al servidor. Con varias empresas no se
   consulta hasta elegir una (el servidor tomaría una sola, DEC-265). 403 y 404 se dicen en la sección; el 422 va a cada campo
   (`detalle[].campo`). `"[oculto]"` se pinta «Oculto (sin permiso)»; los valores se pintan como texto, sin `innerHTML`.
+- Invitaciones y Mis factores (IT-915; `InvitacionesServicio`, `FactoresServicio`, `pantallas/invitaciones.ts`, `pantallas/mis-factores.ts`; contratos de IT-804 e IT-805, que deben estar en `main` antes de fusionar): rutas `invitaciones` y `factores` (carga diferida, sesión completa).
+  `GET /invitaciones?estado&pagina&tamano` → `{ datos, pagina, tamano, total }`; `DELETE /invitaciones/{id}` (solo `pendiente`, tras confirmar en pantalla; 409 `portal.invitacion.usada`). `GET`/`POST /yo/factores`, `POST /yo/factores/{id}/confirmar`,
+  `DELETE /yo/factores/{id}` (la lista es un arreglo plano). Trampas: el secreto y el enlace `otpauth://` viven solo en una señal de la pantalla (se borran al confirmar, descartar o salir; nunca en almacenamiento ni URL); «Quitar» no sale en el último
+  confirmado; el 403 `portal.sesion.confirmar` lo resuelve el interceptor y, si se cancela, la pantalla dice que no se hizo el cambio. Un factor sin confirmar solo se puede quitar (el secreto no se recupera). Entradas de menú y enlace desde «Mis sesiones».
 - Pruebas: `ng test --no-watch --include "../../bibliotecas/portal/**/*.spec.ts"`.
 
 ## Administración de PCs, F1 (IT-696)

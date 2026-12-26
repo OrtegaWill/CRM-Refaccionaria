@@ -247,3 +247,37 @@ export const MENSAJE_IMPORTE_NO_VALIDO =
   'Escribe el precio con punto decimal y sin comas, por ejemplo 1250.50.';
 export const MENSAJE_CAMPO_VACIO = 'Este dato no puede quedar vacío.';
 export const MENSAJE_ELIGE_SUSTITUTO = 'Elige el concepto al que se une.';
+
+/**
+ * Invitaciones y factores del portal (IT-915; `ErroresDelPortal` de IT-804 e IT-805), copiados a propósito (L4). Un código
+ * que no esté aquí muestra el texto del servidor.
+ */
+export const CODIGO_INVITACION_USADA = 'portal.invitacion.usada';
+export const CODIGO_FACTOR_TOPE = 'portal.factor.tope';
+export const CODIGO_FACTOR_YA_CONFIRMADO = 'portal.factor.ya_confirmado';
+export const CODIGO_FACTOR_ULTIMO = 'portal.factor.ultimo';
+
+export const MENSAJES_INVITACIONES: Readonly<Record<string, string>> = {
+  [CODIGO_INVITACION_USADA]:
+    'La invitación ya se usó y no se puede cancelar. Se actualizó la lista.',
+};
+
+export const MENSAJES_FACTORES: Readonly<Record<string, string>> = {
+  [CODIGO_FACTOR_TOPE]: 'Ya tienes el máximo de factores. Quita uno para agregar otro.',
+  [CODIGO_FACTOR_YA_CONFIRMADO]: 'Ese factor ya estaba confirmado. Se actualizó la lista.',
+  [CODIGO_FACTOR_ULTIMO]: 'No puedes quitar tu último factor confirmado.',
+};
+
+export const ESTADOS_DE_INVITACION: Readonly<Record<string, string>> = {
+  pendiente: 'Pendiente',
+  usada: 'Usada',
+  vencida: 'Vencida',
+};
+
+export const MENSAJE_CANCELAR_INVITACION_CANCELADO =
+  'No se canceló la invitación: no se repitió el segundo factor.';
+export const MENSAJE_FACTOR_CANCELADO =
+  'No se hizo el cambio de factores: no se repitió el segundo factor.';
+export const MENSAJE_NOMBRE_FACTOR =
+  'Escribe un nombre para el factor (80 caracteres como máximo).';
+export const MENSAJE_CODIGO_FACTOR = 'Escribe el código de seis dígitos de la aplicación.';

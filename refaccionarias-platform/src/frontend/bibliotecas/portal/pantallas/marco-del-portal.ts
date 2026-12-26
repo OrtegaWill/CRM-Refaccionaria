@@ -123,6 +123,16 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
               >
             </li>
             <li>
+              <a routerLink="invitaciones" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Invitaciones</a
+              >
+            </li>
+            <li>
+              <a routerLink="factores" routerLinkActive="activo" ariaCurrentWhenActive="page"
+                >Mis factores</a
+              >
+            </li>
+            <li>
               <a routerLink="sesiones" routerLinkActive="activo" ariaCurrentWhenActive="page"
                 >Mis sesiones</a
               >
