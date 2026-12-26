@@ -87,6 +87,14 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
                 },
                 OpcionesJson);
         }
+        catch (ReglaDeDominioException dominio) when (!contexto.Response.HasStarted)
+        {
+            // Una regla rota dentro de una pieza transversal (por ejemplo, un evento que no cabe en el tope): el mismo 422 de regla de negocio que ErrorDeRegla, no un 500 (IT-876).
+            registro.LogWarning(dominio, "Regla de dominio {Codigo} {Metodo} {Ruta}", dominio.Error.Codigo, contexto.Request.Method, contexto.Request.Path);
+            contexto.Response.Clear();
+            contexto.Response.Headers[CorrelacionMiddleware.Encabezado] = contexto.Obtener();
+            await RespuestaDeError.EscribirAsync(contexto, StatusCodes.Status422UnprocessableEntity, "regla-negocio", dominio.Error);
+        }
         catch (Exception excepcion) when (ErroresDeBloqueo.Es(excepcion) && !contexto.Response.HasStarted)
         {
             registro.LogWarning(excepcion, "La base revirtió por un bloqueo {Metodo} {Ruta}", contexto.Request.Method, contexto.Request.Path);
