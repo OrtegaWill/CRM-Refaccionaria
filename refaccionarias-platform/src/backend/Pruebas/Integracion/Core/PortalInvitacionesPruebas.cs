@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Core.Aplicacion.Portal;
 using Plataforma.Core.Dominio.Portal;
 using Plataforma.Pruebas.Integracion.Base;
@@ -230,5 +231,100 @@ public sealed class PortalInvitacionesPruebas(MySqlDesechable mysql) : PruebaDeI
                 Assert.Equal(0L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_acceso_portal WHERE correo = 'carrera{i}@ficticia.invalid'"));
             }
         }
+    }
+
+    /// <summary>
+    /// IT-917: otra conexión retiene la fila con <c>FOR UPDATE</c>, se lanza el DELETE, se espera (sin dormir a ciegas) a que la base lo muestre en <c>LOCK WAIT</c> y se
+    /// corre <paramref name="mientrasEspera"/> sobre la conexión que retiene; al confirmar, el DELETE sigue y ve el estado ya confirmado.
+    /// </summary>
+    private static async Task<(HttpStatusCode Estado, JsonElement Cuerpo, EncabezadosDeRespuesta Encabezados)> BorrarConFilaRetenidaAsync(
+        EscenarioCentral c, Cuenta quien, Guid id, Func<MySqlConnection, MySqlTransaction, Task> mientrasEspera)
+    {
+        await using var retiene = new MySqlConnection(c.Cadena);
+        await retiene.OpenAsync();
+        await using var transaccion = await retiene.BeginTransactionAsync();
+        await using (var bloqueo = new MySqlCommand($"SELECT id FROM core_invitacion WHERE id = UUID_TO_BIN('{id}') FOR UPDATE", retiene, transaccion))
+        {
+            Assert.NotNull(await bloqueo.ExecuteScalarAsync());
+        }
+
+        var borrar = Task.Run(() => quien.Navegador.EnviarAsync("DELETE", "/invitaciones/" + id));
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        var esperando = false;
+        while (DateTime.UtcNow < deadline && !esperando)
+        {
+            esperando = (long)(await c.EscalarAsync("SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_state = 'LOCK WAIT'"))! > 0;
+            if (!esperando && borrar.IsCompleted)
+            {
+                break;
+            }
+
+            if (!esperando)
+            {
+                await Task.Yield();
+            }
+        }
+
+        var llegoAEsperar = esperando;
+        await mientrasEspera(retiene, transaccion);
+        await transaccion.CommitAsync();
+        var respuesta = await borrar;
+        Assert.True(llegoAEsperar, "IT-917: el DELETE debía esperar el bloqueo de la fila (FOR UPDATE) y no esperó.");
+        return respuesta;
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT917_1_el_DELETE_espera_la_fila_retenida_y_al_soltarla_ve_la_aceptacion_ya_confirmada_409_sin_bitacora()
+    {
+        await using var c = await CentralAsync();
+        var dueno = await CuentaAsync(c, OrganizacionA, "dueno.a@ficticia.invalid");
+        var invitada = await InvitarAsync(dueno, "carrera@ficticia.invalid");
+        var r = await BorrarConFilaRetenidaAsync(c, dueno, invitada.Id, async (conexion, transaccion) =>
+        {
+            await using var aceptar = new MySqlCommand(
+                $"UPDATE core_invitacion SET usada_en = '{Hora(c.Reloj.Ahora)}', version = version + 1 WHERE id = UUID_TO_BIN('{invitada.Id}')", conexion, transaccion);
+            Assert.Equal(1, await aceptar.ExecuteNonQueryAsync());
+        });
+        Assert.Equal(HttpStatusCode.Conflict, r.Estado);
+        Assert.Equal("portal.invitacion.usada", CodigoDeError(r));
+        Assert.Equal(0L, await BitacorasAsync(c, invitada.Id));
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_invitacion WHERE id = UUID_TO_BIN('{invitada.Id}') AND usada_en IS NOT NULL AND version = 2"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT917_2_el_DELETE_que_espera_una_cancelacion_ya_confirmada_responde_204_sin_segunda_bitacora()
+    {
+        await using var c = await CentralAsync();
+        var dueno = await CuentaAsync(c, OrganizacionA, "dueno.a@ficticia.invalid");
+        var invitada = await InvitarAsync(dueno, "carrera@ficticia.invalid");
+        var r = await BorrarConFilaRetenidaAsync(c, dueno, invitada.Id, async (conexion, transaccion) =>
+        {
+            await using var cancelar = new MySqlCommand(
+                $"UPDATE core_invitacion SET vence_en = '{Hora(c.Reloj.Ahora)}', version = version + 1 WHERE id = UUID_TO_BIN('{invitada.Id}')", conexion, transaccion);
+            Assert.Equal(1, await cancelar.ExecuteNonQueryAsync());
+        });
+        Assert.Equal(HttpStatusCode.NoContent, r.Estado);
+        Assert.Equal(0L, await BitacorasAsync(c, invitada.Id));
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_invitacion WHERE id = UUID_TO_BIN('{invitada.Id}') AND version = 2"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT917_3_si_el_UPDATE_no_cambia_ninguna_fila_no_hay_bitacora_ni_cambio_y_responde_el_estado_real()
+    {
+        await using var c = await CentralAsync();
+        var dueno = await CuentaAsync(c, OrganizacionA, "dueno.a@ficticia.invalid");
+        var invitada = await InvitarAsync(dueno, "vencio.esperando@ficticia.invalid");
+        var antes = await c.EscalarAsync($"SELECT vence_en FROM core_invitacion WHERE id = UUID_TO_BIN('{invitada.Id}')");
+
+        // La invitación vence mientras el DELETE espera la fila: el reloj pasa de su vencimiento y el UPDATE (con la hora de ese momento) no encuentra la fila pendiente.
+        var r = await BorrarConFilaRetenidaAsync(c, dueno, invitada.Id, (_, _) =>
+        {
+            c.Reloj.Avanzar(TimeSpan.FromDays(400));
+            return Task.CompletedTask;
+        });
+        Assert.Equal(HttpStatusCode.NoContent, r.Estado);
+        Assert.Equal(0L, await BitacorasAsync(c, invitada.Id));
+        Assert.Equal(antes, await c.EscalarAsync($"SELECT vence_en FROM core_invitacion WHERE id = UUID_TO_BIN('{invitada.Id}')"));
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_invitacion WHERE id = UUID_TO_BIN('{invitada.Id}') AND version = 1"));
     }
 }

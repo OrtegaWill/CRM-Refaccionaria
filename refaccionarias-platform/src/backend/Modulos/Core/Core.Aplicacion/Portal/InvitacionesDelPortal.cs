@@ -93,9 +93,23 @@ public sealed class CancelarInvitacion(IConexionOperacion operacion, ComandosSql
                 return Resultado.Correcto();
             }
 
-            _ = await sql.EjecutarAsync(
+            // IT-917: la hora del cambio se toma al escribir, después de la espera por el bloqueo; si la invitación venció mientras esperaba, el UPDATE no toca nada.
+            var alCancelar = Hora.Truncar(reloj.Ahora);
+            var cambiadas = await sql.EjecutarAsync(
                 "UPDATE core_invitacion SET vence_en = @ahora, version = version + 1 WHERE id = @id AND organizacion_id = @o AND usada_en IS NULL AND vence_en > @ahora",
-                ct, ("@ahora", ahora), ("@id", id), ("@o", sesion.OrganizacionId));
+                ct, ("@ahora", alCancelar), ("@id", id), ("@o", sesion.OrganizacionId));
+            if (cambiadas == 0)
+            {
+                // Sin filas no hay bitácora ni cambio: se responde lo que dice el estado real (defensa en profundidad).
+                var real = await sql.PrimeroAsync(
+                    "SELECT usada_en FROM core_invitacion WHERE id = @id AND organizacion_id = @o FOR UPDATE",
+                    l => new { Usada = ComandosSql.FechaONula(l, 0) }, ct, ("@id", id), ("@o", sesion.OrganizacionId));
+                return real is null
+                    ? Resultado.Fallo(ErroresCore.NoExiste("Invitación"))
+                    : real.Usada is not null ? Resultado.Fallo(ErroresDelPortal.InvitacionYaUsada) : Resultado.Correcto();
+            }
+
+            ahora = alCancelar;
             await EscritorDeBitacora.EscribirAsync(
                 operacion, "core_invitacion", id, "cancelar", EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["venceEn"] = fila.Vence }),
                 EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["venceEn"] = ahora, ["tipo"] = fila.Tipo, ["canceladaPor"] = sesion.UsuarioId }),
