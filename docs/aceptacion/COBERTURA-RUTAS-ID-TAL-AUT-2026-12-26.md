@@ -23,7 +23,7 @@ Abreviaturas: `S`=SeguridadYVolumenPruebas, `Asg`=AsignacionesPruebas, `Act`=Act
 | 7 | GET `/ordenes/{id}/recepcion/pdf` | Cubierta | `S.cs:25` |
 | 8 | GET `/ordenes/{id}/asignaciones` | Cubierta | `Asg.cs:412` AC10 `listaAjena` (434); `Asg.cs:339` |
 | 9 | POST `/ordenes/{id}/asignaciones` | Cubierta | `Asg.cs:412` AC10 `ordenAjena` (433) |
-| 10 | POST `/ordenes/{id}/asignaciones/{asignacionId}/retirar` | Parcial | `Asg.cs:320` solo asignación inexistente en orden propia. Alta (escribe asignaciones) no, media |
+| 10 | POST `/ordenes/{id}/asignaciones/{asignacionId}/retirar` | Parcial | `Asg.cs:320` solo asignación inexistente en orden propia. Media (escribe asignaciones) |
 | 11 | PUT `/tecnicos/{id}` | Cubierta | `Asg.cs:412` `tecnicoAjenoPut` (435) |
 | 12 | PUT `/bahias/{id}` | Cubierta | `Asg.cs:148` AC1/AC2 `ajenaDesdeAqui` (170) |
 | 13 | GET `/ordenes/{id}/calidad` | Cubierta | `CalidadPruebas.cs:155` (UPDATE sucursal_id) |
@@ -81,7 +81,7 @@ Abreviaturas: `S`=SeguridadYVolumenPruebas, `Asg`=AsignacionesPruebas, `Act`=Act
 | 65 | POST `/ordenes/{id}/completar-reservas` | Sin prueba | ALTA (reservas): `RutasDeSurtido.cs:29` |
 | 66 | GET `/unidades/{unidadId}/expediente` | Cubierta | `BordesDeTallerPruebas.cs:31` (unidad real de otra empresa, 404; control propia 200) |
 
-La fila 10 es de gravedad media (escribe asignaciones, sin dinero). Las filas 20 (GET actividades), 23 y 28 se cubrieron con mecánico sin asignación, que la ficha admite como ajeno. Nota: el expediente (66) y los GET con `LecturaHistorica` no se evaluaron aparte.
+Las filas 20 (GET actividades), 23 y 28 se cubrieron con mecánico sin asignación, que la ficha admite como ajeno.
 
 ## AUT (13)
 
