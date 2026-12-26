@@ -26,7 +26,6 @@ const PAGOS = `${POS}/reembolsos/pagos-reembolsables`;
 const REEMBOLSOS = `${POS}/reembolsos`;
 const CANCELAR = `${VEN}/documentos/doc-1/cancelar`;
 const CALCULAR = `${VEN}/devoluciones/calcular`;
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const MOTIVO = {
   id: 'mo-1',
   clave: 'M1',
@@ -464,8 +463,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     m.c.destinos.set({ 'l-1': 'vendible' });
     escribir(m.el.querySelector('[data-devolver]'), '1');
     await asentar(m.f);
-    await esperarMs(300);
-    const q = m.ctl.expectOne(CALCULAR);
+    const q = await vi.waitFor(() => m.ctl.expectOne(CALCULAR));
     expect(q.request.body).toEqual({
       documentoId: 'doc-1',
       lineas: [{ lineaId: 'l-1', cantidad: 1, destino: 'vendible' }],
@@ -509,8 +507,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     m.c.destinos.set({ 'l-1': 'vendible' });
     escribir(m.el.querySelector('[data-devolver]'), '1');
     await asentar(m.f);
-    await esperarMs(300);
-    m.ctl.expectOne(CALCULAR).flush(CALCULO);
+    (await vi.waitFor(() => m.ctl.expectOne(CALCULAR))).flush(CALCULO);
     await asentar(m.f);
     m.ctl
       .expectOne((r) => r.url === PAGOS)
@@ -560,8 +557,10 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     const m = await devolucion();
     escribir(m.el.querySelector('[data-devolver]'), '2');
     await asentar(m.f);
-    await esperarMs(300);
-    expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('Solo queda 1');
+    // Ausencia: primero la señal positiva (el mensaje), luego se afirma que no hubo cálculo.
+    await vi.waitFor(() =>
+      expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('Solo queda 1'),
+    );
     m.ctl.expectNone(CALCULAR);
     escribir(m.el.querySelector('[data-devolver]'), '1,5');
     await asentar(m.f);
@@ -574,8 +573,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     m.f.componentInstance.recargar.subscribe(() => recargo++);
     escribir(m.el.querySelector('[data-devolver]'), '1');
     await asentar(m.f);
-    await esperarMs(300);
-    m.ctl.expectOne(CALCULAR).flush(
+    (await vi.waitFor(() => m.ctl.expectOne(CALCULAR))).flush(
       {
         codigo: 'BR-VEN-013',
         lineas: [{ lineaId: 'l-1', vendida: 3, devuelta: 3, devolvible: 0 }],
