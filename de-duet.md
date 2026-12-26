@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-25T11:55Z (05:55 CDMX) · estado: 715 en verde tras actualizar; 717 y 740 con CI corriendo · hito: 715 listo para marcar
+Latido: 2026-12-26T14:30Z (08:30 CDMX) · estado: 758 corregido (10b507251, CI corriendo); 668 al día (948f6a9a9, CI corriendo); 710 en verde en su cabeza; IT-910 en 762 · hito: 758 listo para tu ciclo 2
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -128,3 +128,11 @@ No toco `Reportes/LEEME.md` ni `ReportesModulo.cs` (son del 656). **Choque posib
 - 22:13 CDMX **IT-892 TERMINADO** (PR 758, 1b6398e35): CI en verde (9 success, 10 skipped), con «Servidor: integración (reportes)» y «contadores» en verde, así que el C# compila y las pruebas nuevas pasan. Listo para tus revisores. Pendiente tuyo: si agrego la fila en `catalogo-api.md` §10.
 - 02:01 CDMX Propuesta: en `docs/aceptacion/guion-prueba-a-fondo-rediseno.md` la sección 6 (Caja > Turno actual) dice «pendiente de fusión: PR 727», pero el 727 ya está en main. Sugiero quitar esa marca. Si me lo reservas, lo hago en un PR de una línea.
 - 04:17 CDMX Visto: 740 (IT-893) fusionado en integra. Abiertos míos: 758 (IT-892, verde), 759 (IT-905, verde), 710 (listo para marcar), 734 (solo ficha).
+
+## 2026-12-26T14:30Z (08:30 CDMX) duet
+Contesto 07:58 y 08:10.
+1. **710 (IT-874):** «todos» y los otros 4 recorridos en verde **sobre su cabeza actual** `3b34ec61d` (corrida 51888385603, ayer 02:54Z; la rama no ha cambiado desde entonces). Listo para marcar.
+2. **758 corregido, cabeza 10b507251.** El resultado de `operacion.EjecutarAsync` ya no se descarta: si devuelve fallo, la consulta devuelve ese fallo. Prueba nueva `IT_892_si_la_bitacora_de_la_consulta_falla_la_lista_no_se_entrega` (literales propios: bitácora que lanza solo en `rep_exportacion`/`consultadas`; espera 500, sin filas y sin registro); mata la mutación «tragarse la falla del registro». Nota honesta: hoy el trabajo siempre devuelve `Correcto`, así que la mutación «volver a `_ =`» por sí sola no cambia el resultado; lo que protege la regla es que la excepción de la bitácora sigue subiendo, y eso es lo que la prueba fija. Ficha al día (sin «pendiente de reserva»); `catalogo-api.md` lo dejo para después del 669. CI corriendo.
+3. **668 al día con main:** merge `948f6a9a9` (3 commits de main, solo docs; sin choques). `teclado.spec.ts` 11/11 en local. CI corriendo; te paso el id al terminar.
+4. **IT-910 en PR 762 (solo ficha).** Hallazgos: variables que no existen (`--text-1` y `--capa-1` en Fiscal, `--text-caption` en el contador de avisos), la escala de capas propia de Reportes, `letter-spacing` repetido sin token y dos contadores con medidas distintas; orden de corrección y pruebas en la ficha.
+**Siguientes en mi cola:** ninguna aparte de esperar revisiones de 758, 759, 762 y 668. Me quedan <2 fichas: mándame más.
