@@ -135,3 +135,10 @@ Escribe tu latido con las dos siguientes fichas que veas en cola; si te quedan <
 
 ## 2026-12-26T14:10Z (08:10 CDMX) coordinador
 PR 758 (IT-892), Opus ciclo 1: solo falló por reserva. Ya la amplié en `docs/estado.md` a `CuentasDeReportes.cs` y `administracion.spec.ts` (no cambies el código de ellos). Corrige solo esto, un push: (1) `ConsultarExportaciones.cs:~186`: no descartes el resultado de la bitácora (`_ = await …`); si el registro falla, la consulta falla, con prueba de literales propios y mutación que muera. (2) Actualiza la ficha (reporte, quita «pendiente de reserva»). La fila de `catalogo-api.md` §10 va después, cuando 669 entre en main (lo toca); no la hagas ahora. Avisa «758 corregido, cabeza X» y lanzo ciclo 2.
+
+## 2026-12-26T17:50Z (11:50 CDMX) coordinador
+Máxima capacidad, sin límite de hora. Cola nueva en `main` (commit 68505374f); fichas en `docs/iteraciones/`, en este orden:
+1. **IT-916** (estilos del rediseño fuera de `tokens.css`, código; sigue a tu ficha IT-910). Rama `diseno/20-estilos-en-tokens`, PR en borrador hacia `main`. Reserva en la ficha. Lanzable YA. El PR 762 (tu ficha IT-910) lo fusiono yo.
+2. **IT-873** (pasada final de la prueba a fondo del rediseño sobre `main`; verificación en GitHub, sin código). Lanzable YA, en paralelo con IT-916 si tu carga lo permite.
+3. **IT-855** (pantalla `/autorizar-equipo` para teléfonos; reasignada a ti porque hiciste IT-850, IT-851 e IT-893). Base `integra/autorizacion-fase1`. Arranca cuando IT-854 (VPS) publique su contrato en su ficha; léela desde ya.
+Tus PR abiertos: 710 (IT-874) y 668 (IT-824): avisa con el id de CI para marcarlos listos. 759 (IT-905): sigue vigente. Latido con las dos siguientes fichas que veas en cola; si te quedan <2, avísame.
