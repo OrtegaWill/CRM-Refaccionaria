@@ -415,4 +415,24 @@ public sealed class AltaDePcDesdeElPortalPruebas(MySqlDesechable mysql) : Prueba
             await m.E.Sucursal.ConsultarEscalarAsync<string>($"SELECT detalle FROM syn_orden_recibida WHERE id = {Bin(repetida)}")));
         Assert.Equal(0, await m.E.EnSucursalAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(otraPc)}"));
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT825_3_alta_sobre_sucursal_inexistente_o_sin_enlace_activo_no_se_lee_como_alta_repetida_y_no_deja_filas()
+    {
+        await using var m = await MontarAsync();
+        var filas = await FilasAsync(m);
+
+        // Sucursal que no existe: 404 de «no existe», nunca syn.pc.alta_repetida, sin clave ni orden ni bitácora.
+        var ajena = await PostAsync(m, $"/sucursales/{Guid.Parse("00000000-0000-7000-8000-000000825001")}/pcs", new { nombre = "caja-825", tipo = "caja" }, Guid.NewGuid().ToString());
+        Assert.True(ajena.Estado == HttpStatusCode.NotFound, ajena.Texto);
+        Assert.Equal("core.no_existe", ajena.Prop("codigo"));
+        Assert.Equal(filas, await FilasAsync(m));
+
+        // Enlace por enlazar: 409 syn.enlace.no_activo, también sin filas.
+        _ = await m.C.EjecutarSqlAsync($"UPDATE syn_sucursal_enlace SET estado = 'porEnlazar' WHERE sucursal_id = {Bin(S1)} AND estado = 'activo'");
+        var sinEnlace = await AltaAsync(m, "caja-825");
+        Assert.True(sinEnlace.Estado == HttpStatusCode.Conflict, sinEnlace.Texto);
+        Assert.Equal("syn.enlace.no_activo", sinEnlace.Prop("codigo"));
+        Assert.Equal(filas, await FilasAsync(m));
+    }
 }
