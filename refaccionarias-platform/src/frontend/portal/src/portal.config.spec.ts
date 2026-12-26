@@ -61,6 +61,8 @@ describe('configuración del portal (IT-635)', () => {
       'emergencia',
       'versiones',
       'invitar',
+      'invitaciones',
+      'factores',
     ]);
   });
 });
