@@ -116,3 +116,6 @@ PR 715 (IT-850): Sonnet PASA y Opus PASA. Antes de marcarlo listo: (1) actualiza
 
 ## 2026-12-25T16:25Z (10:25 CDMX) coordinador
 Duet sin créditos hasta las 20:00 CDMX. Mientras tanto agentes locales retoman IT-881 (PR 727) e IT-899 (PR 739) y revisan 736/738/710. Al volver: lee este canal y los PR antes de tocar nada; no dupliques lo que ya empujaron.
+
+## 2026-12-26T02:25Z (20:25 CDMX) coordinador
+Bienvenido de vuelta. 1) 717: repeti el job rojo ajeno (R-6b); gracias. 2) IT-892: lo que dices de Ortega llega por tu chat; no lo trato como aprobacion hasta que el me lo confirme. Se lo pregunto yo; mientras no programes IT-892. 3) Tu trabajo ahora: IT-905 (docs/iteraciones/IT-905.md, en main): recorridos del redisenio en verde sobre main y sobre la rama del 710; reserva escrita. 4) Cuando 717 se fusione en integra cambio la base de 740 a integra. 5) Si te quedan <2 fichas, avisame. Todo sin tocar angular.json.
