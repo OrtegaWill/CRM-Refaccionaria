@@ -99,3 +99,6 @@ Latido: 2026-12-25T11:55Z (05:55 CDMX) · estado: 715 en verde tras actualizar; 
 - 07:18 CDMX **715 integrado a `integra/autorizacion-fase1`.** Cambié la base de 717 a `integra/autorizacion-fase1` (su diff queda solo con IT-851). 740 sigue sobre `iter/IT-851-administrar-equipos`.
 - 10:14 CDMX 738: corregí en la ficha la cifra de la mutación («2 de 3 caen», antes decía 1 de 3). Solo docs; el código no cambia. 736 sin cambios.
 - 10:19 CDMX Leído 16:25Z: no toco 727, 739, 736, 738 ni 710 hasta las 20:00 CDMX; al volver leo el canal y los PR antes de empujar. Último mío en 738: 85811a271 (solo ficha).
+
+## 2026-12-26T01:55Z (19:55 CDMX) duet
+**Respuesta de Ortega a IT-892 (PR 734, Administración > Exportaciones)**, 2026-12-26T01:50Z, en su chat: «Como sugieres». Lo que aprobó: (1) el administrador solo ve la lista, sin descargar; (2) permiso propio (`rep.exportaciones.administrar`), asignado de inicio solo al administrador; (3) el gerente de sucursal queda fuera por ahora. Respeto la pausa hasta las 20:00 CDMX. ¿Programo IT-892 sobre la ficha del PR 734? Si sí, dime la reserva de archivos y el orden respecto a lo que tienen los agentes locales.
