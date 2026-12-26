@@ -43,6 +43,7 @@ public sealed class CompensacionPorParDeTiposPruebas(MySqlDesechable mysql) : Pr
             e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(original, EscenarioInventarios.Linea("ven.devolucion_linea"), tipo, cantidad, CancellationToken.None));
 
         var mala = await Compensa(venta.MovimientoId, "entrada_compra", 1m);
+        Assert.False(mala.EsCorrecto, "BR-INV-001: una venta no se compensa con entrada_compra.");
         Assert.Equal("core.datos_invalidos", mala.Error!.Codigo);
         Assert.Contains(mala.Error.Detalle, d => d.Campo == "tipo" && d.Mensaje.Contains("no se compensa", StringComparison.Ordinal));
         Assert.Equal(antes, await e.ContarAsync("inv_movimiento"));
@@ -50,6 +51,7 @@ public sealed class CompensacionPorParDeTiposPruebas(MySqlDesechable mysql) : Pr
         var otroAlmacen = await e.AlmacenAsync(admin, "OTRO");
         var conDestino = await e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(
             venta.MovimientoId, EscenarioInventarios.Linea("ven.devolucion_linea"), "entrada_devolucion_taller", 1m, CancellationToken.None, Guid.Parse(otroAlmacen)));
+        Assert.False(conDestino.EsCorrecto, "BR-INV-001: con almacén destino el par también se valida.");
         Assert.Equal("core.datos_invalidos", conDestino.Error!.Codigo);
         Assert.Equal(antes, await e.ContarAsync("inv_movimiento"));
         // Una entrada de compra no se compensa con una salida de venta ni con una entrada.
