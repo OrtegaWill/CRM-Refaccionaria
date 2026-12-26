@@ -77,10 +77,10 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
 
     private static readonly (string Nombre, Action<Dictionary<string, object?>, Dictionary<string, object?>, Ajenos, MarcoDeCobro> Aplicar, string Codigo, HttpStatusCode Estado)[] Casos =
     [
-        ("C1 cliente", (c, _, a, _) => c["clienteId"] = a.Cliente, "ven.cliente.invalido", HttpStatusCode.UnprocessableEntity),
-        ("C2 concepto", (_, l, a, _) => l["conceptoId"] = a.Concepto, "ven.concepto.invalido", HttpStatusCode.UnprocessableEntity),
-        ("C3 almacén", (_, l, a, _) => l["almacenId"] = a.Almacen, "ven.dato.invalido", HttpStatusCode.UnprocessableEntity),
-        ("C4 cotización", (c, _, a, _) => c["cotizacionId"] = a.Cotizacion, "ven.no_existe", HttpStatusCode.NotFound),
+        ("C1 cliente", (c, _, a, _) => c["clienteId"] = a.Cliente, "ven.cliente.no_valido", HttpStatusCode.UnprocessableEntity),
+        ("C2 concepto", (_, l, a, _) => l["conceptoId"] = a.Concepto, "ven.concepto.no_valido", HttpStatusCode.UnprocessableEntity),
+        ("C3 almacén", (_, l, a, _) => l["almacenId"] = a.Almacen, "core.datos_invalidos", HttpStatusCode.UnprocessableEntity),
+        ("C4 cotización", (c, _, a, _) => c["cotizacionId"] = a.Cotizacion, "core.no_existe", HttpStatusCode.NotFound),
         ("C5 unidad", (c, _, a, m) => { c["clienteId"] = null; c["unidadId"] = a.Unidad; }, "ven.unidad.no_es_del_cliente", HttpStatusCode.UnprocessableEntity),
     ];
 
