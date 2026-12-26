@@ -130,6 +130,16 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
     expect(el.querySelector('.tarjeta-turno')?.textContent).toContain('Turno abierto');
     expect(el.querySelector('[data-total-entradas]')?.textContent).toContain('$200.00');
     expect(el.querySelector('[data-total-salidas]')?.textContent).toContain('$1,150.00');
+    // IT-881: la franja es la común (región con nombre) y cada cifra es un ui-indicador con su nota.
+    const franja = el.querySelector('ui-indicadores section[aria-label="Resumen del turno"]');
+    expect(franja?.querySelectorAll('ui-indicador').length).toBe(4);
+    expect(franja?.querySelector('[data-indicador="entradas"] .nota')?.textContent).toBe(
+      '1 movimientos',
+    );
+    expect(franja?.querySelector('[data-indicador="salidas"] .nota')?.textContent).toBe(
+      '2 movimientos',
+    );
+    expect(el.querySelector('.indicadores-turno')).toBeNull();
     const filas = el.querySelectorAll('[data-movimientos] tbody tr');
     expect(filas.length).toBe(3);
     expect(filas[2].textContent).toContain('Retiro');
