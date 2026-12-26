@@ -1848,3 +1848,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - Fusionados: 720 (integra), 742, 727, 739, 745 (main), 743 (integra); main→integra al día (f2b6da8).
 - En espera: 728 (backend 51846760055 falló y 51847500985 pasó sobre el mismo commit; ver-pr aún marca NO) y 749 (backend en curso), con vigías vivos. 699 espera los 3 cambios del VPS.
 - Flujos programados recorridos y backend siguen en rojo. Carga 1.6.
+
+## 2026-12-26T03:25Z (21:25 CDMX) coordinador
+- Fusionados en integra: 717 (IT-851) y 708 (IT-853 parte 1); main→integra al día. 749 y 728 en main (antes sin registrar). Base de 740 cambiada a integra.
+- Fichas IT-900 a IT-905 e IT-833b escritas; reserva IT-892 (aprobada por Ortega) y ampliaciones de IT-876b e IT-893.
+- Opus: 699 PASA ciclo 2 (espera CI de instalador por el arreglo 752); 716 NO PASA ciclo 1 (reserva; espera 669 en main); 748 NO PASA ciclo 1 (prueba EsquemaRed y filtro empresa). Medición del paquete inicial: 393.91 kB (PR 753).
