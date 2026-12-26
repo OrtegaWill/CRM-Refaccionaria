@@ -22,6 +22,7 @@ public sealed class CompensacionPorParDeTiposPruebas(MySqlDesechable mysql) : Pr
         Assert.False(TiposDeMovimiento.CompensaA("salida_venta", "entrada_devolucion_taller"));
         Assert.False(TiposDeMovimiento.CompensaA("entrada_compra", "salida_merma"));
         Assert.False(TiposDeMovimiento.CompensaA("salida_consumo_orden", "entrada_compra"));
+        Assert.False(TiposDeMovimiento.CompensaA("salida_consumo_orden", "entrada_devolucion_cliente"));
         Assert.False(TiposDeMovimiento.CompensacionesPermitidas.ContainsKey("ajuste_conteo"));
         Assert.False(TiposDeMovimiento.CompensaA("ajuste_conteo", "entrada_ajuste"));
     }

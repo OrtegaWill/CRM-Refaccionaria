@@ -37,14 +37,14 @@ public static class TiposDeMovimiento
 
     /// <summary>
     /// Pares permitidos original → compensación (BR-INV-001, IT-960), de los que usan hoy COM (<c>salida_ajuste</c> y devolución a proveedor), VEN (<c>entrada_devolucion_cliente</c>)
-    /// y TAL (<c>entrada_devolucion_taller</c>). Lo consumido por una orden admite también la entrada de cliente, que usan las pruebas de propiedad del libro. Un original que no
+    /// y TAL (<c>entrada_devolucion_taller</c>). Un original que no
     /// está aquí (apertura, traspaso, merma, ajustes) no se compensa por este contrato.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlySet<string>> CompensacionesPermitidas { get; } = new Dictionary<string, IReadOnlySet<string>>
     {
         [EntradaCompra] = new HashSet<string> { SalidaDevolucionProveedor, SalidaAjuste },
         [SalidaVenta] = new HashSet<string> { EntradaDevolucionCliente },
-        [SalidaConsumoOrden] = new HashSet<string> { EntradaDevolucionTaller, EntradaDevolucionCliente },
+        [SalidaConsumoOrden] = new HashSet<string> { EntradaDevolucionTaller },
     };
 
     public static bool CompensaA(string tipoOriginal, string tipoCompensacion) =>
