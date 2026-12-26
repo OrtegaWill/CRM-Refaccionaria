@@ -15,14 +15,18 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
 {
     private const string MarcaAjena = "AJENO-1004";
 
-    private sealed record Ajenos(Guid Cliente, Guid Concepto, Guid Almacen, Guid Cotizacion, Guid Unidad, string Documento);
+    /// <summary>
+/// Lo ajeno, sembrado de tres formas: de OTRA empresa con la MISMA sucursal de la sesión (prueba solo el filtro de empresa, BR-CORE-001), de la MISMA empresa con OTRA sucursal (prueba solo el
+/// de sucursal, BR-CORE-002) y de otra empresa con otra sucursal (cliente, concepto, cotización). La unidad ajena es de otra empresa pero su propietario es un cliente PROPIO: sin el filtro de empresa se vendería.
+/// </summary>
+private sealed record Ajenos(Guid Cliente, Guid Concepto, Guid AlmacenOtraEmpresa, Guid AlmacenOtraSucursal, Guid Cotizacion, Guid ClientePropio, Guid UnidadAjena, string DocumentoOtraEmpresa, string DocumentoOtraSucursal);
 
     private static string B(Guid g) => $"UUID_TO_BIN('{g}')";
 
     private static async Task<Ajenos> SembrarAsync(MarcoDeCobro m)
     {
         var e = m.E;
-        Guid unidadMedida = Guid.NewGuid(), cliente = Guid.NewGuid(), concepto = Guid.NewGuid(), almacen = Guid.NewGuid(), cotizacion = Guid.NewGuid(), tipo = Guid.NewGuid(), unidad = Guid.NewGuid();
+        Guid unidadMedida = Guid.NewGuid(), cliente = Guid.NewGuid(), concepto = Guid.NewGuid(), almacen = Guid.NewGuid(), almacenSucursal = Guid.NewGuid(), cotizacion = Guid.NewGuid(), tipo = Guid.NewGuid(), unidad = Guid.NewGuid();
         var otra = B(EscenarioDeSesion.OtraEmpresaId);
         var sucursalAjena = B(EscenarioDeSesion.SucursalDeOtraEmpresaId);
         await e.EjecutarAsync($"INSERT INTO cat_unidad_medida (id, empresa_id, clave, nombre, creado_en) VALUES ({B(unidadMedida)}, {otra}, 'XA', 'Otra', UTC_TIMESTAMP(3))");
@@ -32,7 +36,13 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
         await e.EjecutarAsync(
             $"INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, nombre_busqueda, creado_en, version) VALUES ({B(cliente)}, {otra}, 'moral', '{MarcaAjena}', 'ajeno-1004', UTC_TIMESTAMP(3), 1)");
         await e.EjecutarAsync($"INSERT INTO ter_tercero_rol (id, empresa_id, tercero_id, rol, desde, creado_en) VALUES (UUID_TO_BIN(UUID()), {otra}, {B(cliente)}, 'cliente', UTC_DATE(), UTC_TIMESTAMP(3))");
-        await e.EjecutarAsync($"INSERT INTO inv_almacen (id, empresa_id, sucursal_id, clave, nombre, tipo, activo, creado_en) VALUES ({B(almacen)}, {otra}, {sucursalAjena}, 'AJ1004', '{MarcaAjena}', 'vendible', 1, UTC_TIMESTAMP(3))");
+        var propia = B(EscenarioDeSesion.EmpresaId);
+        var sucursalPropia = B(EscenarioDeSesion.SucursalId);
+        var otraSucursalPropia = B(EscenarioDeSesion.OtraSucursalId);
+        await e.EjecutarAsync(
+            $"SET FOREIGN_KEY_CHECKS = 0; INSERT INTO inv_almacen (id, empresa_id, sucursal_id, clave, nombre, tipo, activo, creado_en) VALUES ({B(almacen)}, {otra}, {sucursalPropia}, 'AJ1004E', '{MarcaAjena}', 'vendible', 1, UTC_TIMESTAMP(3)); SET FOREIGN_KEY_CHECKS = 1");
+        await e.EjecutarAsync(
+            $"SET FOREIGN_KEY_CHECKS = 0; INSERT INTO inv_almacen (id, empresa_id, sucursal_id, clave, nombre, tipo, activo, creado_en) VALUES ({B(almacenSucursal)}, {propia}, {otraSucursalPropia}, 'AJ1004S', '{MarcaAjena}', 'vendible', 1, UTC_TIMESTAMP(3)); SET FOREIGN_KEY_CHECKS = 1");
         await e.EjecutarAsync(
             "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, creado_en, version) "
             + $"VALUES ({B(cotizacion)}, {otra}, {sucursalAjena}, 'X-', 1, 'X-1', {B(cliente)}, '{MarcaAjena}', 'abierta', '2099-01-01', 'USD', 1, 100, 0, 0, 100, REPEAT('a', 64), UTC_TIMESTAMP(3), 1)");
@@ -40,14 +50,17 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
         await e.EjecutarAsync(
             "INSERT INTO ter_unidad (id, empresa_id, tipo_unidad_id, identificador, descripcion, medida_uso, lectura_uso, creado_en, version) VALUES "
             + $"({B(unidad)}, {otra}, {B(tipo)}, '{MarcaAjena}', '{MarcaAjena}', 'kilometros', 1.0000, UTC_TIMESTAMP(3), 1)");
+        var clientePropio = Guid.Parse(await e.ClienteAsync(m.T, "Cliente propio 1004"));
         await e.EjecutarAsync(
-            "INSERT INTO ter_unidad_propietario (id, empresa_id, unidad_id, tercero_id, desde, motivo, creado_en, version) "
-            + $"VALUES (UUID_TO_BIN(UUID()), {otra}, {B(unidad)}, {B(cliente)}, UTC_DATE() - INTERVAL 1 DAY, 'Alta ficticia', UTC_TIMESTAMP(3), 1)");
+            "SET FOREIGN_KEY_CHECKS = 0; INSERT INTO ter_unidad_propietario (id, empresa_id, unidad_id, tercero_id, desde, motivo, creado_en, version) "
+            + $"VALUES (UUID_TO_BIN(UUID()), {propia}, {B(unidad)}, {B(clientePropio)}, UTC_DATE() - INTERVAL 1 DAY, 'Alta ficticia', UTC_TIMESTAMP(3), 1); SET FOREIGN_KEY_CHECKS = 1");
 
-        // Una venta pendiente de cobro que pertenece a la otra empresa (la capturó la primera y se reasigna en la base).
-        var documento = await m.PendienteAsync(m.T.Admin);
-        await e.EjecutarAsync($"SET FOREIGN_KEY_CHECKS = 0; UPDATE ven_documento SET empresa_id = {otra}, sucursal_id = {sucursalAjena} WHERE id = {B(Guid.Parse(documento))}; SET FOREIGN_KEY_CHECKS = 1");
-        return new Ajenos(cliente, concepto, almacen, cotizacion, unidad, documento);
+        // Dos ventas pendientes de cobro que no son de la sesión (se capturan con la sesión y se reasignan en la base): una de otra empresa con la misma sucursal y otra de la misma empresa con otra sucursal.
+        var deOtraEmpresa = await m.PendienteAsync(m.T.Admin);
+        await e.EjecutarAsync($"SET FOREIGN_KEY_CHECKS = 0; UPDATE ven_documento SET empresa_id = {otra} WHERE id = {B(Guid.Parse(deOtraEmpresa))}; SET FOREIGN_KEY_CHECKS = 1");
+        var deOtraSucursal = await m.PendienteAsync(m.T.Admin);
+        await e.EjecutarAsync($"SET FOREIGN_KEY_CHECKS = 0; UPDATE ven_documento SET sucursal_id = {otraSucursalPropia} WHERE id = {B(Guid.Parse(deOtraSucursal))}; SET FOREIGN_KEY_CHECKS = 1");
+        return new Ajenos(cliente, concepto, almacen, almacenSucursal, cotizacion, clientePropio, unidad, deOtraEmpresa, deOtraSucursal);
     }
 
     private sealed record Foto(long Documentos, long Pagos, long Movimientos, long Eventos, long Bitacora, long Folio);
@@ -79,9 +92,10 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
     [
         ("C1 cliente", (c, _, a, _) => c["clienteId"] = a.Cliente, "ven.cliente.no_valido", HttpStatusCode.UnprocessableEntity),
         ("C2 concepto", (_, l, a, _) => l["conceptoId"] = a.Concepto, "ven.concepto.no_valido", HttpStatusCode.UnprocessableEntity),
-        ("C3 almacén", (_, l, a, _) => l["almacenId"] = a.Almacen, "core.datos_invalidos", HttpStatusCode.UnprocessableEntity),
+        ("C3a almacén de otra empresa, misma sucursal", (_, l, a, _) => l["almacenId"] = a.AlmacenOtraEmpresa, "core.datos_invalidos", HttpStatusCode.UnprocessableEntity),
+        ("C3b almacén de la empresa, otra sucursal", (_, l, a, _) => l["almacenId"] = a.AlmacenOtraSucursal, "core.datos_invalidos", HttpStatusCode.UnprocessableEntity),
         ("C4 cotización", (c, _, a, _) => c["cotizacionId"] = a.Cotizacion, "core.no_existe", HttpStatusCode.NotFound),
-        ("C5 unidad", (c, _, a, m) => { c["clienteId"] = null; c["unidadId"] = a.Unidad; }, "ven.unidad.no_es_del_cliente", HttpStatusCode.UnprocessableEntity),
+        ("C5 unidad", (c, _, a, _) => { c["clienteId"] = a.ClientePropio; c["unidadId"] = a.UnidadAjena; }, "ven.unidad.no_es_del_cliente", HttpStatusCode.UnprocessableEntity),
     ];
 
     [Fact(Timeout = 600_000)]
@@ -105,9 +119,9 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
             }
 
             // El mismo rechazo que un identificador que no existe en ninguna empresa: el ajeno no se distingue.
-            foreach (var (nombre, aplicar, _, _) in Casos.Where(x => x.Nombre.StartsWith("C1", StringComparison.Ordinal) || x.Nombre.StartsWith("C2", StringComparison.Ordinal) || x.Nombre.StartsWith("C4", StringComparison.Ordinal)))
+            foreach (var (nombre, aplicar, _, _) in Casos)
             {
-                var fantasma = new Ajenos(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ajenos.Documento);
+                var fantasma = ajenos with { Cliente = Guid.NewGuid(), Concepto = Guid.NewGuid(), AlmacenOtraEmpresa = Guid.NewGuid(), AlmacenOtraSucursal = Guid.NewGuid(), Cotizacion = Guid.NewGuid(), UnidadAjena = Guid.NewGuid() };
                 var ajeno = await e.ConClaveAsync(HttpMethod.Post, ruta, token, Cuerpo(m, conPagos, (c, l) => aplicar(c, l, ajenos, m)), null);
                 var inexistente = await e.ConClaveAsync(HttpMethod.Post, ruta, token, Cuerpo(m, conPagos, (c, l) => aplicar(c, l, fantasma, m)), null);
                 Assert.True((ajeno.Estado, ajeno.Codigo) == (inexistente.Estado, inexistente.Codigo), $"{ruta} {nombre}: distinguible");
@@ -129,14 +143,17 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
         var ajenos = await SembrarAsync(m);
         var antes = await FotoAsync(m);
 
-        var ajeno = await m.CobrarAsync(m.Cajero, ajenos.Documento, [MarcoDeCobro.Pago("efectivo", 100m)]);
         var inexistente = await m.CobrarAsync(m.Cajero, EscenarioVentas.NuevoId(), [MarcoDeCobro.Pago("efectivo", 100m)]);
+        foreach (var (nombre, documento) in new[] { ("C6a documento de otra empresa, misma sucursal", ajenos.DocumentoOtraEmpresa), ("C6b documento de la empresa, otra sucursal", ajenos.DocumentoOtraSucursal) })
+        {
+            var ajeno = await m.CobrarAsync(m.Cajero, documento, [MarcoDeCobro.Pago("efectivo", 100m)]);
 
-        Assert.True(ajeno.Estado == HttpStatusCode.NotFound, $"C6: {(int)ajeno.Estado} {ajeno.Codigo} {ajeno.Texto}");
-        Assert.True((ajeno.Estado, ajeno.Codigo) == (inexistente.Estado, inexistente.Codigo), "C6: distinguible de un inexistente");
-        Assert.DoesNotContain(MarcaAjena, ajeno.Texto, StringComparison.Ordinal);
-        Assert.True(antes == await FotoAsync(m), "C6: dejó efectos");
-        Assert.Equal(0, await e.ContarAsync("pos_pago", $"pagado_id = {B(Guid.Parse(ajenos.Documento))}"));
+            Assert.True((ajeno.Estado, ajeno.Codigo) == (HttpStatusCode.NotFound, "core.no_existe"), $"{nombre}: {(int)ajeno.Estado} {ajeno.Codigo} {ajeno.Texto}");
+            Assert.True((ajeno.Estado, ajeno.Codigo) == (inexistente.Estado, inexistente.Codigo), $"{nombre}: distinguible de un inexistente");
+            Assert.DoesNotContain(MarcaAjena, ajeno.Texto, StringComparison.Ordinal);
+            Assert.True(antes == await FotoAsync(m), $"{nombre}: dejó efectos");
+            Assert.Equal(0, await e.ContarAsync("pos_pago", $"pagado_id = {B(Guid.Parse(documento))}"));
+        }
 
         // Control positivo: el documento propio sí se cobra.
         var bien = await m.CobrarAsync(m.Cajero, propio, [MarcoDeCobro.Pago("efectivo", 100m)]);
