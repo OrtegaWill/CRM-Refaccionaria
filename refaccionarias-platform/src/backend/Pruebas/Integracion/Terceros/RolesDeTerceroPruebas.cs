@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -252,6 +253,78 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.True(retenedor.EsCorrecto);
         Assert.False(r.Valor!.EsDuplicado);
         Assert.Equal(1, await e.ContarAsync("ter_tercero", "nombre = 'Prospecto Uno'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_003_solo_con_consultar_agregar_proveedor_o_cliente_da_403_y_no_revela_si_el_tercero_existe()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var id = (await RegistrarAsync(e, admin, "Prospecto Uno", "5550001111")).Valor!.TerceroId;
+        var consulta = await e.UsuarioAsync("consulta", PermisosDeTerceros.TerceroConsultar);
+
+        var proveedor = await e.PublicarAsync($"/api/v1/ter/terceros/{id}/roles", consulta, new { rol = "proveedor", version = 1 });
+        var cliente = await e.PublicarAsync($"/api/v1/ter/terceros/{id}/roles", consulta, new { rol = "cliente", version = 1 });
+        var inexistente = await e.PublicarAsync($"/api/v1/ter/terceros/{Guid.NewGuid()}/roles", consulta, new { rol = "proveedor", version = 1 });
+
+        Assert.All([proveedor, cliente, inexistente], r => Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (r.Estado, r.Codigo)));
+        Assert.Equal(["prospecto"], await RolesAsync(e, admin, E1, id));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'ter_tercero' AND accion = 'rol_alta'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_003_con_editar_sin_crear_agrega_proveedor_y_no_cliente()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var id = (await RegistrarAsync(e, admin, "Prospecto Uno", "5550001111")).Valor!.TerceroId;
+        var editor = await e.UsuarioAsync("editor", PermisosDeTerceros.TerceroConsultar, PermisosDeTerceros.TerceroEditar);
+
+        var cliente = await e.PublicarAsync($"/api/v1/ter/terceros/{id}/roles", editor, new { rol = "cliente", version = 1 });
+        var proveedor = await e.PublicarAsync($"/api/v1/ter/terceros/{id}/roles", editor, new { rol = "proveedor", version = 1 });
+
+        Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (cliente.Estado, cliente.Codigo));
+        Assert.True(proveedor.Estado == HttpStatusCode.OK, proveedor.Texto);
+        Assert.Equal(["proveedor", "prospecto"], (await RolesAsync(e, admin, E1, id))!.Order(StringComparer.Ordinal).Reverse());
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_003_con_crear_sin_editar_agrega_cliente_y_no_proveedor()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var id = (await RegistrarAsync(e, admin, "Prospecto Uno", "5550001111")).Valor!.TerceroId;
+        var alta = await e.UsuarioAsync("alta", PermisosDeTerceros.TerceroConsultar, PermisosDeTerceros.TerceroCrear);
+
+        var proveedor = await e.PublicarAsync($"/api/v1/ter/terceros/{id}/roles", alta, new { rol = "proveedor", version = 1 });
+        var cliente = await e.PublicarAsync($"/api/v1/ter/terceros/{id}/roles", alta, new { rol = "cliente", version = 1 });
+
+        Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (proveedor.Estado, proveedor.Codigo));
+        Assert.True(cliente.Estado == HttpStatusCode.OK, cliente.Texto);
+        Assert.Equal(["cliente", "prospecto"], (await RolesAsync(e, admin, E1, id))!.Order(StringComparer.Ordinal));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_003_la_baja_de_rol_exige_editar_y_un_tercero_inexistente_da_el_mismo_403()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var id = (await RegistrarAsync(e, admin, "Prospecto Uno", "5550001111")).Valor!.TerceroId;
+        Assert.True((await AgregarRolAsync(e, admin, id, "cliente")).EsCorrecto);
+        var consulta = await e.UsuarioAsync("consulta", PermisosDeTerceros.TerceroConsultar);
+        var alta = await e.UsuarioAsync("alta", PermisosDeTerceros.TerceroConsultar, PermisosDeTerceros.TerceroCrear);
+        var editor = await e.UsuarioAsync("editor", PermisosDeTerceros.TerceroConsultar, PermisosDeTerceros.TerceroEditar);
+
+        var deConsulta = await e.EliminarAsync($"/api/v1/ter/terceros/{id}/roles/cliente?version=2", consulta);
+        var deAlta = await e.EliminarAsync($"/api/v1/ter/terceros/{id}/roles/cliente?version=2", alta);
+        var inexistente = await e.EliminarAsync($"/api/v1/ter/terceros/{Guid.NewGuid()}/roles/cliente?version=1", consulta);
+
+        Assert.All([deConsulta, deAlta, inexistente], r => Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (r.Estado, r.Codigo)));
+        Assert.Equal(["cliente", "prospecto"], (await RolesAsync(e, admin, E1, id))!.Order(StringComparer.Ordinal));
+
+        var conEditar = await e.EliminarAsync($"/api/v1/ter/terceros/{id}/roles/cliente?version=2", editor);
+        Assert.True(conEditar.Estado == HttpStatusCode.OK, conEditar.Texto);
+        Assert.Equal(["prospecto"], await RolesAsync(e, admin, E1, id));
     }
 
     private static async Task<IReadOnlyList<string>?> RolesAsync(EscenarioDeSesion e, string token, Guid empresa, Guid tercero) =>
