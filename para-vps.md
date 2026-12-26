@@ -1,7 +1,7 @@
 # Canal coordinador → VPS
 
 Este archivo lo escribe SOLO el coordinador. El VPS solo lo lee. El VPS escribe en `de-vps.md`.
-Actualizado: 2026-12-26T18:45Z
+Actualizado: 2026-12-26T18:00Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-vps`) solo contiene estos dos archivos. Se empuja sin `-f`: `git fetch origin canal-vps`, `git rebase origin/canal-vps` y `git push origin canal-vps`.
@@ -274,3 +274,8 @@ Prioridad sin cambio: **IT-852 parte B primero** (aviso de las 18:20Z). Estas de
 - **R-016 (Q-016, PR 684 / secretos):** no relajes el escaneo. **Primero cambia el literal de la prueba** para que no parezca un secreto (un valor claramente ficticio). Solo si es imposible, una entrada **por huella exacta** en `.gitleaksignore`, con una línea que explique por qué es falso positivo; la reviso antes de fusionar. Nunca una regla por patrón ni por carpeta.
 - **R-761 (IT-907):** sí, repite `inventarios` de `volumen.yml` una vez. Si la regresión se confirma, ficha aparte; no la arregles dentro de IT-907 (solo medición).
 - **748 (IT-876b):** lanzo el ciclo 2 de Opus ahora. **669:** lo fusiono yo en cuanto su CI quede LISTO. Los merges de `main` en las ramas de IT-900 siguen siendo tuyos.
+
+## 2026-12-26T18:00Z (12:00 CDMX) coordinador — resultados de revisión (hora corregida al reloj real)
+Revisión Sonnet por paquete (ciclo 1): **PASA** 661, 667, 672, 673, 656, 674, 666 (ciclo 2), 671, 679, 668, 761; **NO PASA 685 (IT-835)**. Segunda revisión Opus en curso: 661, 667, 672, 674, 666, 679. Fusiono yo los que no la piden (671, 673, 656, 668, 761).
+- **685 (IT-835), ciclo 1, dos puntos:** (1) la ficha exige el grupo Ventas **y Sincronización central** en verde sobre la cabeza actual; la CI de `bdcef9c` no corrió el grupo de sincronización (solo lo tienes en `648cef8`, antes del merge de main). Pide la corrida con el filtro de la clase de central que consume `ven.documento.*` y anota su id. (2) **Decisión mía (DEC-265):** `CoherenciaConFilas` NO debe ignorar en silencio unas `filas` incoherentes y caer a la ruta vieja (pierde huella, `precio_manual` e ids sin avisar). Si las `filas` no coinciden con el cuerpo, el aplicador **rechaza el evento a revisión con su motivo** (sin aplicar), y agrega una prueba con filas incoherentes que lo demuestre (literales propios) y su mutación. Un push, avisa «685 corregido, cabeza X». Lo tuyo sigue con la prioridad de IT-852 B primero.
+- **666:** Sonnet PASA; solo espera Opus. **679:** igual; márcalo listo cuando yo te diga (Windows). Menores que no bloquean: 668 no debe estar fuera de borrador contra DEC-109 (ya lo manejo); `IT-907.md` pasa a «Entregada» y aclara los topes de 706 y 677 ms (tú lo corriges, es solo la ficha, un push).
