@@ -351,6 +351,9 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         var pendiente = (await e.RegistrarAsync(token, "Pendiente")).Propiedad("id")!;
         var revocada = (await e.RegistrarAsync(token, "Revocada")).Propiedad("id")!;
         await e.PublicarAsync(EscenarioSincronizacion.RutaDe(revocada) + "/revocar", token);
+        using var pcSuspendida = await e.NuevaPcActivaAsync(token, "Suspendida");
+        var suspendida = pcSuspendida.Id.ToString();
+        await e.PublicarAsync(EscenarioSincronizacion.RutaDe(suspendida) + "/suspender", token);
         var casos = new (string Ruta, string Accion)[]
         {
             (EscenarioSincronizacion.RutaDe(activa.Id.ToString()), "reactivar"),
@@ -359,8 +362,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
             (EscenarioSincronizacion.RutaDe(revocada), "suspender"),
             (EscenarioSincronizacion.RutaDe(revocada), "reactivar"),
             (EscenarioSincronizacion.RutaDe(revocada), "revocar"),
-            (EscenarioSincronizacion.RutaDe(revocada), "codigo"),
-            (EscenarioSincronizacion.RutaDe(activa.Id.ToString()), "codigo"),
+            (EscenarioSincronizacion.RutaDe(suspendida), "codigo"), // IT-845 (DEC-314, decisión 2): revocada y activa ya generan código; la suspendida no.
         };
 
         foreach (var (ruta, accion) in casos)

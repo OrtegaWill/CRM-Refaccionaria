@@ -119,6 +119,18 @@ public sealed class Dispositivo : EntidadDeSincronizacion
             return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("autorizar de nuevo", NombreDeEstado(Estado)));
         }
 
+        // Una PC solo guarda 'tpm' o 'software': 'archivo' es de los teléfonos (fase 2) y un valor fuera de la lista no es un tipo de protección.
+        if (!Enum.IsDefined(proteccion) || proteccion == ProteccionDeLlave.Archivo)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos([new DetalleError("proteccion", "Una PC solo admite protección tpm o software.")]));
+        }
+
+        // Misma huella y misma protección en una PC activa: no hay nada que cambiar (ni ActivadaEn ni la versión).
+        if (Estado == EstadoDePc.Activa && Proteccion == proteccion && Huella is not null && huella.Equals(HuellaDeEquipo.Crear(Huella)))
+        {
+            return Resultado.Correcto();
+        }
+
         Huella = huella.Bytes;
         Proteccion = proteccion;
         NombreDeclarado = Recortar(descripcion.Nombre);
@@ -176,6 +188,40 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         MarcarCambiada(ahora, origen);
         return Resultado.Correcto();
     }
+
+    /// <summary>
+    /// Edita nombre y tipo de una PC pendiente, activa o suspendida (IT-845; SPEC-SYN-001 §5, «Editar»): mismas reglas de texto que <see cref="Registrar"/>.
+    /// Un dato nulo no se toca. Una revocada no se edita. Sin cambios reales no cambia nada (ni la versión); con cambios, la versión sube una vez.
+    /// No toca la autorización (huella, protección, estado).
+    /// </summary>
+    public Resultado Editar(string? nombre, string? tipo, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (Estado == EstadoDePc.Revocada)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("editar", NombreDeEstado(Estado)));
+        }
+
+        var errores = new List<DetalleError>();
+        var limpioNombre = nombre is null ? Nombre : Texto("nombre", nombre, LongitudNombre, errores);
+        var limpioTipo = tipo is null ? Tipo : Texto("tipo", tipo, 20, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos(errores));
+        }
+
+        if (string.Equals(limpioNombre, Nombre, StringComparison.Ordinal) && string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
+        {
+            return Resultado.Correcto();
+        }
+
+        Nombre = limpioNombre;
+        Tipo = limpioTipo;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>Cambia solo el tipo (IT-845); ver <see cref="Editar"/>.</summary>
+    public Resultado CambiarTipo(string? tipo, DateTimeOffset ahora, OrigenDelCambio origen) => Editar(null, tipo ?? string.Empty, ahora, origen);
 
     /// <summary>La versión que el cliente leyó debe ser la actual.</summary>
     public bool EsVersion(int version) => Version == version;
