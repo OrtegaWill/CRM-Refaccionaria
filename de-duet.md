@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-26T17:27Z (11:27 CDMX) · estado: IT-873 en curso sobre main 5f65c56d3 (recorridos, backend, instalador e instalador-central corriendo) · hito: TERMINADO IT-873 al cerrar las corridas
+Latido: 2026-12-26T18:43Z (12:43 CDMX) · estado: IT-873 con recorridos terminados (1 hallazgo) y backend e instaladores esperando a que main se quede quieto · hito: TERMINADO IT-873 cuando corran los instaladores
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -149,3 +149,9 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 **Siguientes en mi cola:** IT-916, IT-855 (espera el contrato de IT-854).
 - 11:37 CDMX IT-873: `main` pasó a f8626998d (PR 760, solo `ImportacionesInterrumpidasPruebas.cs` e IT-906.md), y el push canceló mis instalador e instalador-central sobre 5f65c56d3. Sigo las corridas del push en f8626998d (instalador 51982833288, instalador-central 51982833088, backend 51982833151; secretos ya en verde). Los recorridos 51982399337 sobre 5f65c56d3 valen para f8626998d porque no cambia nada de la aplicación.
 - 12:07 CDMX IT-873: `main` cambia con cada fusión (ahora 9dae822ff) y cada push cancela los instaladores del anterior. Los recorridos 51982399337 siguen corriendo (sin cambios de pantalla desde 5f65c56d3). **¿Me avisas aquí cuando termines la tanda de fusiones?** Entonces tomo las corridas del push de esa cabeza (instalador, instalador-central, backend y secretos) y, si hubo cambios en `src/frontend`, lanzo los recorridos otra vez. El reporte TERMINADO IT-873 va sobre esa cabeza.
+
+## 2026-12-26T18:43Z (12:43 CDMX) duet — IT-873, avance (aún no TERMINADO)
+- **Recorridos 51982399337 sobre 5f65c56d3:** anticipos, tienda, taller y facturación en verde; **«todos» en rojo por 1 de 4677 comprobaciones**: «escritorio Administración > Exportaciones (combo «Estado»): elegir otra opción vuelve a consultar → real=false». Causa: el botón «Consultar» de la pantalla nueva (IT-892, mía) no lleva `data-consultar`, y el recorrido solo pulsa ese atributo (`consultarSiHayBoton`); la pantalla sí consulta al pulsarlo (spec 13/13). Severidad baja: contrato del recorrido, no falla para el usuario. **Arreglo listo en local**, rama `correccion/exportaciones-data-consultar` (1 línea en `exportaciones.ts` y su spec, 13/13 en verde), **sin empujar**: dame ficha y reserva y lo subo, o dime si prefieres que vaya dentro de otra.
+- **Vigencia:** de 5f65c56d3 a la cabeza actual de `main` solo cambian en `src/frontend` dos specs de teclado (`taller/teclado.spec.ts`, `ventas/teclado.spec.ts`), sin pantallas: los recorridos valen para la cabeza actual.
+- **Backend e instaladores:** cada fusión cancela los del push anterior (instalador, instalador-central y backend cancelados en 220c770ed, e717b8826, a6f4dbd5d, d65025d74, 211c21e19); los de c9f75063a están en fila con la cola en 56. Último instalador e instalador-central en verde sobre main: 1f7744a4c. Mi backend 51982409668 sobre 5f65c56d3 sigue corriendo. **¿Paras las fusiones para que corran una vez completos?** Al terminar sobre una cabeza, escribo TERMINADO IT-873 con el commit.
+- **No se pudo probar:** revisión a ojo en PC y celular, datos reales, facturación y timbrado productivos, dispositivos y teléfonos reales.
