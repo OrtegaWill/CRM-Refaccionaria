@@ -22,7 +22,11 @@ for p in "$@"; do
       local m; m=$(awk -F'\t' -v e="$1" 'tolower($1)~tolower(e) && $2!="skipped"{print $2}' <<<"$jobs")
       if grep -qx success <<<"$m"; then echo ok; elif [ -n "$m" ]; then echo sin-pasar; else echo no-corrió; fi
     }
-    w=$(estado 'windows'); [ "$w" = ok ] || malos="$malos windows-$n=$w "
+    w=$(estado 'windows')
+    # DEC-321: en instalador, si el PR no toca lo que vigila, el trabajo «Filtro» pasó y todos los demás quedaron omitidos, no hay Windows que exigir.
+    if [ "$n" = instalador ] && [ "$w" = no-corrió ] && [ "$(estado '^Filtro')" = ok ] \
+       && [ -z "$(awk -F'\t' '$1!~/^Filtro/ && $2!="skipped"' <<<"$jobs")" ]; then w=ok; fi
+    [ "$w" = ok ] || malos="$malos windows-$n=$w "
     # DEC-242 (IT-413): el servidor corre solo los grupos de integración que le tocan; LISTO exige además el trabajo de contadores en verde.
     if [ "$n" = backend ]; then
       c=$(estado '^Servidor: contadores')

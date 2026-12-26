@@ -136,6 +136,8 @@ Elevación, con sombra en dos capas: una de contacto y una difusa.
 
 **Excepción a DEC-255: la venta de mostrador (IT-515, DEC-262).** Es la única pantalla con alto propio: ocupa el alto visible del área de trabajo y cada columna se desplaza dentro. Los renglones del ticket se desplazan dentro de él, y el total (`--text-display`) y «Cobrar» (único primario del ticket) quedan siempre a la vista, a 1366 × 768 y a 1920 × 1080. El renglón es compacto, de dos filas: descripción, código, precio unitario e importe; debajo, cantidad, insignias, «Descuento o precio» y «Quitar». La etiqueta de la cantidad no se ve, pero el lector de pantalla la lee. El cliente va en una tarjeta con el crédito disponible resumido. Los resultados de la búsqueda van en una tabla con código, descripción, existencia y precio, si la búsqueda los manda.
 
+**Excepción a DEC-255: rutas de taller en tableta (DEC-300 D4, 2026-12-23, Ortega; P-31, FR-TAL-048, CP-TAL-54).** El ancho mínimo de 960 px (`--ancho-minimo`, DEC-255) baja **solo en las rutas de taller y solo en tableta**, de modo que recepción, diagnóstico y actividades se usen a 768 px sin barra horizontal y con los botones de la cabecera y del riel a la vista. La rejilla de esas rutas es la del prototipo de diseño aprobado, con el riel de 76 px; el resto de la aplicación conserva el mínimo de 960 px. No es una reducción de la vista de escritorio (la de 768 a 1023 px es diseño propio, §3.4). **Pendiente de Ortega:** la medida exacta del mínimo (la recomendación del coordinador es 768 px) y el token de tableta; hasta que se fijen no se cambia `tokens.css` ni el cascarón. Después se revisan los recorridos de las demás áreas para comprobar que no cambian.
+
 ## 5. Patrones
 
 | Patrón | Cómo funciona | Dónde se usa |
