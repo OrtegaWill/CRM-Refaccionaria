@@ -22,7 +22,7 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace                                   | completa        |
 | `invitar`        | Invitar administrador; el código se muestra una vez                                                       | completa        |
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                                       | completa        |
-| `altas-urgentes` | Altas urgentes: lista paginada y detalle, solo lectura (IT-689)                                           | completa        |
+| `altas-urgentes` | Altas urgentes: lista, detalle, adoptar y unir (IT-689, IT-815)                                           | completa        |
 | `auditoria`      | Bitácora paginada (50) con filtros de empresa, sucursal, rango, usuario, acción y entidad (IT-742)        | completa        |
 | `existencias`    | Existencia en red por concepto y sucursal, solo lectura (IT-744)                                          | completa        |
 | `pcs-y-ordenes`  | PCs de una sucursal (alta, otro código, suspender, revocar, renombrar, reactivar, asignar caja) y órdenes | completa        |
@@ -81,7 +81,13 @@ factor). Estas rutas no leen `Idempotency-Key`: no se manda.
   `GET /cat/altas-urgentes?empresaId&sucursalId&motivo&pagina&tamano` → `{ datos, pagina, tamano, total }` y
   `GET /cat/altas-urgentes/{id}`. Filtro vacío no se envía; filtrar vuelve a la página 1. Paginación propia (el portal no
   importa `aplicacion/`). `costoReferencia` solo si viene: si falta, no se pinta nada. 403 = sin permiso, nunca lista
-  vacía; 404 del detalle «Ya no existe…». Sin adoptar ni unir (no hay ruta). Detalle en panel de la misma pantalla.
+  vacía; 404 del detalle «Ya no existe…». Detalle en panel de la misma pantalla.
+  IT-815 (`pantallas/resolver-alta-urgente.ts`): `POST /cat/altas-urgentes/{id}/adoptar` `{codigo?, nombre?, categoriaId?,
+precio?{listaPrecioId?, importe}, nota?}` (solo lo que cambió) y `/unir` `{sustitutoId, nota, codigo?}`; 200 con el concepto,
+  sin `Idempotency-Key`. Solo con `revisionEstado = por_revisar`. El sustituto sale solo de `chocaCon`; sin él, «Unir» queda
+  desactivado con su motivo (DEC-265). Unir pide confirmación y nota. 200, 409 y 422 releen el detalle sin vaciarlo: el
+  formulario conserva lo capturado (409 y 422 lo dejan abierto con el aviso). Precio con punto decimal. Esc cierra el
+  formulario y devuelve el foco al botón; Esc en el panel, a «Ver detalle». Listas y categorías: `PoliticaDePreciosServicio`.
   La moneda no viene en el DTO: MXN por omisión.
 - PCs y órdenes (IT-678; `PcsYOrdenesServicio`, rutas de `Sincronizacion.Api/RutasDePcsYOrdenesDelPortal.cs`):
   `GET /sucursales/{id}/pcs`; `POST /pcs/{id}/suspender|revocar` `{}` → 202 con la orden pendiente (`{ id, sucursalId, tipo,

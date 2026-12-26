@@ -10,6 +10,11 @@ export interface DatosSeccion {
   readonly ruta: string;
   /** Prefijo de los permisos del módulo: la sección se ve si el usuario tiene alguno (IT-014). */
   readonly prefijo: string;
+  /**
+   * Grupo del riel (diseño 2026-12, distribución del prototipo): 1 venta, ventas y caja; 2 existencias, compras y catálogo;
+   * 3 clientes, crédito y seguimiento; 4 taller, reportes y administración. Entre grupos va una línea.
+   */
+  readonly grupo: 1 | 2 | 3 | 4;
   /** Si se indica, la sección no existe (ni en el riel, ni en «Ir a», ni por su dirección) con esta bandera apagada. */
   readonly bandera?: keyof Banderas;
   /** Otros prefijos que también la habilitan, mientras su bandera esté encendida (IT-017). Sin bandera, el prefijo vale siempre (IT-711). */
@@ -20,41 +25,46 @@ export interface DatosSeccion {
 }
 
 export const DATOS_SECCIONES: readonly DatosSeccion[] = [
-  { id: 'venta', titulo: 'Venta', ruta: '/venta', prefijo: 'ven.' },
+  // Orden y grupos del prototipo de diseño (2026-12).
+  { id: 'venta', titulo: 'Venta', ruta: '/venta', prefijo: 'ven.', grupo: 1 },
   {
     id: 'ventas',
     titulo: 'Ventas',
     ruta: '/ventas',
     prefijo: 'ven.',
+    grupo: 1,
     prefijosConBandera: [{ prefijo: 'fis.comprobante.', bandera: 'fis' }],
   },
-  { id: 'existencias', titulo: 'Existencias', ruta: '/existencias', prefijo: 'inv.' },
+  { id: 'caja', titulo: 'Caja', ruta: '/caja', prefijo: 'pos.', grupo: 1 },
+  { id: 'existencias', titulo: 'Existencias', ruta: '/existencias', prefijo: 'inv.', grupo: 2 },
   {
     id: 'compras',
     titulo: 'Compras',
     ruta: '/compras',
     prefijo: 'com.',
+    grupo: 2,
     // Los documentos del proveedor también los lee quien solo administra cuentas por pagar (IT-470, IT-472): entra a la sección,
     // pero cada subpantalla conserva su propia condición y las demás siguen pidiendo permiso `com.`.
     prefijosConBandera: [{ prefijo: 'fin.cxp.administrar', bandera: 'com' }],
   },
-  { id: 'credito', titulo: 'Crédito', ruta: '/credito', prefijo: 'fin.' },
-  { id: 'taller', titulo: 'Taller', ruta: '/taller', prefijo: 'tal.', bandera: 'taller' },
-  { id: 'caja', titulo: 'Caja', ruta: '/caja', prefijo: 'pos.' },
-  { id: 'catalogo', titulo: 'Catálogo', ruta: '/catalogo', prefijo: 'cat.' },
-  { id: 'clientes', titulo: 'Clientes', ruta: '/clientes', prefijo: 'ter.' },
+  { id: 'catalogo', titulo: 'Catálogo', ruta: '/catalogo', prefijo: 'cat.', grupo: 2 },
+  { id: 'clientes', titulo: 'Clientes', ruta: '/clientes', prefijo: 'ter.', grupo: 3 },
+  { id: 'credito', titulo: 'Crédito', ruta: '/credito', prefijo: 'fin.', grupo: 3 },
   {
     id: 'seguimiento',
     titulo: 'Seguimiento',
     ruta: '/seguimiento',
     prefijo: 'crm.',
+    grupo: 3,
     bandera: 'crm',
   },
+  { id: 'taller', titulo: 'Taller', ruta: '/taller', prefijo: 'tal.', grupo: 4, bandera: 'taller' },
   {
     id: 'reportes',
     titulo: 'Reportes',
     ruta: '/reportes',
     prefijo: 'rep.',
+    grupo: 4,
     bandera: 'rep',
     // `excepciones` lo abre quien solo tiene la bitácora (SPEC-REP-001 §6.1, precisiones).
     prefijosConBandera: [{ prefijo: 'core.bitacora.consultar', bandera: 'rep' }],
@@ -64,6 +74,7 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
     titulo: 'Administración',
     ruta: '/administracion',
     prefijo: 'core.',
+    grupo: 4,
     // Las PCs (SYN) se administran aquí: con la bandera encendida, quien solo tiene
     // `syn.dispositivo.administrar` también entra (IT-017).
     // Con `core002`, quien solo puede autorizar (`*.autorizar`, de cualquier módulo) entra a la bandeja de autorizaciones (IT-020).

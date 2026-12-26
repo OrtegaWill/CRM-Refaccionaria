@@ -161,6 +161,7 @@ export class CajaFormulario {
     </app-lista-inv>
     <ng-template #celdaAcciones let-c>
       <button
+        tamano="compacto"
         uiBoton
         type="button"
         variante="fantasma"
@@ -205,7 +206,8 @@ export class Cajas {
       encabezado: 'PC asignada',
       valor: (c: Caja) => c.dispositivoId ?? 'Sin asignar',
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    // Diseño 2026-12: «Activa» y «Con turno abierto» caben completos.
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 5, plantilla: this.celdaEstado() },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (c: Caja) => c.id;

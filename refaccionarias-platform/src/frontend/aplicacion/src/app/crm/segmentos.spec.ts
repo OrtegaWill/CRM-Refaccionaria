@@ -8,6 +8,7 @@ import {
   capa,
   conSesion,
   escribir,
+  limpiar,
 } from '../../pruebas/aplicacion';
 import { CRM, configurarCrm, pag, permisosCrm } from './ayudas-de-prueba';
 import { Segmentos } from './segmentos';
@@ -98,6 +99,7 @@ describe('Segmentos (US-CRM-012; SPEC-CRM-002 §6 punto 6)', () => {
 
   it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
     const m = await montar();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     m.ctl.expectOne(LISTA).flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
     await asentar(m.f);
     const el = m.f.nativeElement as HTMLElement;
@@ -114,5 +116,55 @@ describe('Segmentos (US-CRM-012; SPEC-CRM-002 §6 punto 6)', () => {
       .expectOne(`${CRM}/segmentos?pagina=1&tamano=50`)
       .flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
     await asentar(m.f);
+  });
+});
+
+describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se relea', () => {
+  afterEach(() => limpiar());
+  const pulsarEsc = () =>
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+
+  it('IT-810 abrir un segmento desde la tabla (Enter): con la relectura en vuelo la tabla tiene el foco', async () => {
+    const m = await montar();
+    m.ctl.expectOne(LISTA).flush(pag([SEGMENTO]));
+    await asentar(m.f);
+    const tabla = m.el.querySelector('[role="grid"]') as HTMLElement;
+    tabla.focus();
+    tabla.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await asentar(m.f);
+    m.ctl.expectOne(`${CLASIFICACIONES}?pagina=1&tamano=200`).flush(pag([]));
+    await asentar(m.f);
+    pulsarEsc();
+    await asentar(m.f);
+    const relectura = m.ctl.expectOne(LISTA);
+    expect(document.activeElement, 'con la relectura en vuelo, el foco no está en la tabla').toBe(
+      tabla,
+    );
+    relectura.flush(pag([SEGMENTO]));
+    await asentar(m.f);
+    expect(document.activeElement, 'tras la relectura, el foco no está en la tabla').toBe(tabla);
+    m.ctl.verify();
+  });
+});
+
+describe('IT-810 (b): al cambiar de página, la tabla queda sin las filas anteriores mientras carga', () => {
+  afterEach(() => limpiar());
+  it('IT-810 (b) segmentos: otra página pide su consulta y las filas anteriores no se quedan', async () => {
+    const m = await montar();
+    m.ctl.expectOne(LISTA).flush(pag([SEGMENTO]));
+    await asentar(m.f);
+    expect(m.el.querySelectorAll('[role="row"]')).toHaveLength(2);
+    (m.f.componentInstance as unknown as { irA(n: number): void }).irA(2);
+    await asentar(m.f);
+    const pedida = m.ctl.expectOne(`${CRM}/segmentos?pagina=2&tamano=50`);
+    expect(
+      m.el.querySelectorAll('[role="row"]'),
+      'con otra página en vuelo, la fila anterior sigue',
+    ).toHaveLength(1);
+    pedida.flush(pag([]));
+    await asentar(m.f);
+    m.ctl.verify();
   });
 });

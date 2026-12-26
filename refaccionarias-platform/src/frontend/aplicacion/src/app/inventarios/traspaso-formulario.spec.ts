@@ -37,7 +37,7 @@ describe('Solicitud de traspaso sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, F
     const f = TestBed.createComponent(Traspasos);
     f.detectChanges();
     responderAlmacenes(ctl);
-    ctl.expectOne(`${INV}/traspasos?pagina=1&tamano=50`).flush(pagina([]));
+    ctl.expectOne(`${INV}/traspasos?pagina=1&tamano=50&destino=almacen`).flush(pagina([]));
     const esperar = () => asentar(f);
     await esperar();
     boton(f.nativeElement, 'Solicitar traspaso')?.click();
@@ -165,7 +165,7 @@ describe('IT-330, K1: Enter no solicita el traspaso a medio capturar', () => {
     const f = TestBed.createComponent(Traspasos);
     f.detectChanges();
     responderAlmacenes(ctl);
-    ctl.expectOne(`${INV}/traspasos?pagina=1&tamano=50`).flush(pagina([]));
+    ctl.expectOne(`${INV}/traspasos?pagina=1&tamano=50&destino=almacen`).flush(pagina([]));
     const esperar = () => asentar(f);
     await esperar();
     boton(f.nativeElement, 'Solicitar traspaso')?.click();

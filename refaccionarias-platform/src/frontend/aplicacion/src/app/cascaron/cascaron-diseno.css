@@ -1,0 +1,203 @@
+/* Cascarón, diseño 2026-12. Aparte de cascaron.css por el presupuesto de estilos por archivo. */
+/*
+ * Diseño 2026-12 (prototipo aprobado). La cabecera conserva todo lo que tenía: logo y empresa,
+ * los cuatro estados, Comandos, avisos, usuario, tema, bloquear y cerrar sesión; solo cambia su aspecto.
+ */
+.empresa {
+  font: var(--text-marca);
+}
+
+/* «Comandos» como caja de búsqueda al centro de la cabecera, igual que el prototipo. */
+.barra-superior .comandos {
+  flex: 0 1 calc(var(--space-12) * 7);
+  justify-content: flex-start;
+  margin-inline: auto;
+  height: var(--control-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+
+.barra-superior .comandos kbd {
+  margin-left: auto;
+}
+
+.barra-superior .icono-cabecera {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+/* Riel: iconos con su nombre, el activo en naranja suave; una línea separa los grupos del prototipo. */
+.riel {
+  padding: var(--space-1) 0;
+}
+
+.secciones {
+  gap: 2px;
+  padding: var(--space-1) calc(var(--space-1) + 2px);
+}
+
+.seccion {
+  border-radius: var(--radius-md);
+  padding: var(--space-2) 2px;
+}
+
+.seccion.activa {
+  background: var(--seleccion);
+  color: var(--primary-text);
+}
+
+.seccion.activa::before {
+  display: none;
+}
+
+.inicio-grupo {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border);
+}
+
+.pendientes {
+  background: var(--primary);
+}
+
+.barra-estado {
+  background: var(--surface);
+}
+
+/*
+ * Celular (< 768px): sin ancho mínimo; el riel pasa a una barra inferior fija con todas las secciones (se desplaza de lado si no
+ * caben); la barra de atajos se oculta porque en el celular no hay teclado físico.
+ */
+@media (max-width: 767px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'superior'
+      'trabajo';
+    min-width: 0;
+    padding-bottom: var(--barra-inferior);
+  }
+
+  .empresa,
+  .usuario,
+  .barra-superior kbd {
+    display: none;
+  }
+
+  /* Todo lo de la cabecera se conserva y se ve: si no cabe en una fila pasa a dos, sin deslizarse de lado (D2). */
+  .barra-superior {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--topbar-height);
+    padding-block: var(--space-1);
+  }
+
+  .barra-superior > * {
+    flex: none;
+  }
+
+  .barra-superior .comandos {
+    flex: none;
+    margin-inline: 0;
+    font-size: 0;
+    width: var(--control-touch);
+    padding: 0;
+  }
+
+  .barra-superior .comandos::before {
+    content: '⌕';
+    font: var(--text-title);
+  }
+
+  .riel {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--z-barras);
+    width: auto;
+    height: var(--barra-inferior);
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-top: 1px solid var(--border);
+    border-right: 0;
+    padding: 0 0 env(safe-area-inset-bottom, 0);
+  }
+
+  .secciones {
+    flex-direction: row;
+    height: 100%;
+    padding: var(--space-1);
+  }
+
+  .secciones > li {
+    flex: 1 0 calc(var(--space-12) * 1.5);
+  }
+
+  .seccion {
+    height: 100%;
+    justify-content: center;
+  }
+
+  .inicio-grupo {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    margin-left: var(--space-1);
+    padding-left: var(--space-1);
+    border-left: 1px solid var(--border);
+  }
+
+  .area-trabajo {
+    padding: var(--space-3);
+  }
+
+  .barra-estado {
+    display: none;
+  }
+}
+
+/* DEC-320 g: del sexto estatus en adelante, en «Más». Solo tokens. */
+.mas-estatus {
+  display: inline-block;
+  position: relative;
+}
+
+.mas-estatus summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.detalle-estatus {
+  position: absolute;
+  right: 0;
+  z-index: var(--z-barras);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(var(--space-12) * 10);
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-small);
+}
+
+.detalle-estatus li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.detalle-texto {
+  color: var(--text-2);
+}

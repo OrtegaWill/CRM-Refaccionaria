@@ -49,6 +49,82 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task Diseno_2026_12_la_vista_todos_junta_las_abiertas_y_las_vencidas_y_deja_fuera_las_cerradas()
+    {
+        using var e = await EscenarioAsync();
+        var m = await e.ConVentasAsync();
+        var ana = await VendedorConCotizacionesAsync(e, "ana");
+        var (abierta, _) = await e.CotizarAsync(m, ana.Token);
+        var (vencida, _) = await e.CotizarAsync(m, ana.Token);
+        var (convertida, _) = await e.CotizarAsync(m, ana.Token);
+        await e.FijarCotizacionAsync(abierta, 5);
+        await e.FijarCotizacionAsync(vencida, -2, "vencida");
+        await e.FijarCotizacionAsync(convertida, 5, "convertida");
+
+        var abiertos = await e.ObtenerAsync(Seguimiento, ana.Token);
+        var vencidos = await e.ObtenerAsync($"{Seguimiento}?vista=vencidos", ana.Token);
+        var todos = await e.ObtenerAsync($"{Seguimiento}?vista=todos", ana.Token);
+
+        Assert.Equal([abierta], abiertos.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("id").GetString()));
+        Assert.Equal([vencida], vencidos.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("id").GetString()));
+        Assert.Equal(HttpStatusCode.OK, todos.Estado);
+        Assert.Equal("todos", todos.Cuerpo.GetProperty("vista").GetString());
+        Assert.Equal(2, todos.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(
+            new[] { abierta, vencida }.Order(),
+            todos.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("id").GetString()!).Order());
+    }
+
+    private static string B(Guid id) => $"UUID_TO_BIN('{id}')";
+
+    private static int _folioDeTaller;
+
+    /// <summary>Un presupuesto de taller rechazado, enviado por <paramref name="quien"/> (como en <c>SeguimientoDeTallerPruebas</c>).</summary>
+    private static async Task<string> PresupuestoRechazadoAsync(EscenarioDeSesion e, string cliente, Guid quien, int vigenciaEnDias)
+    {
+        var orden = Guid.NewGuid();
+        var folio = Interlocked.Increment(ref _folioDeTaller) + 500;
+        await e.EjecutarAsync(
+            "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, "
+            + $"unidad_descripcion, motivo_ingreso, asesor_id, entregada_en, creado_en) VALUES ({B(orden)}, {B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}, 'T', {folio}, 'T{folio}', 'rechazada', "
+            + $"UTC_TIMESTAMP(3), {B(Guid.Parse(cliente))}, 'Cliente Ficticio Taller', {B(Guid.NewGuid())}, {B(Guid.NewGuid())}, 'U-{folio}', 'Unidad ficticia', 'Motivo ficticio', {B(quien)}, NULL, UTC_TIMESTAMP(3))");
+        var id = Guid.NewGuid();
+        await e.EjecutarAsync(
+            "INSERT INTO tal_presupuesto (id, empresa_id, sucursal_id, orden_id, version_numero, es_complementario, estado, vigente_hasta, moneda, precios_con_impuesto, total, huella, enviado_en, enviado_por, creado_en) VALUES ("
+            + $"{B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}, {B(orden)}, 1, 0, 'rechazado', '{e.Dia(vigenciaEnDias)}', 'MXN', 1, 550, REPEAT('a', 64), UTC_TIMESTAMP(3), {B(quien)}, UTC_TIMESTAMP(3))");
+        return id.ToString();
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_320_a_tipo_todos_junta_cotizaciones_y_presupuestos_por_vigencia_pagina_sobre_la_suma_y_cada_fila_trae_lo_de_su_tipo()
+    {
+        using var e = await EscenarioAsync();
+        var m = await e.ConVentasAsync();
+        var ana = await e.UsuarioAsync("ana", EscenarioCrm.Registrar, EscenarioCrm.CotizacionCrear, "tal.presupuesto.elaborar");
+        var (cotizacion, _) = await e.CotizarAsync(m, ana.Token);
+        var presupuesto = await PresupuestoRechazadoAsync(e, m.Cliente.ToString(), ana.Id, 1);
+        _ = await e.PublicarAsync("/api/v1/crm/interacciones", ana.Token, new { terceroId = m.Cliente, tipo = "llamada", resumen = "Se le llamó por el presupuesto", relacionado = new { tipo = "tal.presupuesto", id = Guid.Parse(presupuesto) } });
+
+        var todos = await e.ObtenerAsync($"{Seguimiento}?tipo=todos", ana.Token);
+        var segunda = await e.ObtenerAsync($"{Seguimiento}?tipo=todos&pagina=2&tamano=1", ana.Token);
+        var soloCotizaciones = await e.ObtenerAsync($"{Seguimiento}?tipo=ven.cotizacion", ana.Token);
+
+        Assert.True(todos.Estado == HttpStatusCode.OK, todos.Estado + " " + todos.Texto);
+        Assert.Equal("todos", todos.Cuerpo.GetProperty("tipo").GetString());
+        Assert.Equal(2, todos.Cuerpo.GetProperty("total").GetInt32());
+        var filas = todos.Cuerpo.GetProperty("datos").EnumerateArray().ToList();
+        // El presupuesto vence mañana y la cotización en 30 días: primero el presupuesto.
+        Assert.Equal([presupuesto, cotizacion], filas.Select(f => f.GetProperty("id").GetString()));
+        Assert.Equal(["tal.presupuesto", "ven.cotizacion"], filas.Select(f => f.GetProperty("tipo").GetString()));
+        Assert.Equal("llamada", filas[0].GetProperty("ultimaInteraccion").GetProperty("tipo").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, filas[1].GetProperty("ultimaInteraccion").ValueKind);
+        Assert.Equal(2, segunda.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal([cotizacion], segunda.Cuerpo.GetProperty("datos").EnumerateArray().Select(f => f.GetProperty("id").GetString()));
+        Assert.Equal("ven.cotizacion", soloCotizaciones.Cuerpo.GetProperty("tipo").GetString());
+        Assert.Equal(1, soloCotizaciones.Cuerpo.GetProperty("total").GetInt32());
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task P3_AC_CRM_03_sin_modulos_de_documentos_el_seguimiento_responde_200_sin_fuentes()
     {
         using var e = await EscenarioAsync();

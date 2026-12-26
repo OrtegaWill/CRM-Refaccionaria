@@ -28,6 +28,7 @@
       [attr.aria-invalid]="hayError() ? 'true' : null"
       [attr.aria-describedby]="hayError() ? idError : null"
       (input)="alEscribir($event)"
+      (focus)="seleccionarTexto($event)"
       (click)="alternar()"
       (keydown)="alPulsar($event)"
       (blur)="cerrar()"

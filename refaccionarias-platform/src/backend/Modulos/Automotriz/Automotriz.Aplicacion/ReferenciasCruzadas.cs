@@ -53,9 +53,9 @@ public sealed class AdministrarReferenciasCruzadas(
             errores.Add(new DetalleError("tipo", "Valores: equivalente, sustitucion."));
         }
 
-        if (estado is not null && estado is not (CatalogosDeAutomotriz.Vigente or CatalogosDeAutomotriz.Retirada))
+        if (estado is not null && estado is not (CatalogosDeAutomotriz.Vigente or CatalogosDeAutomotriz.Retirada or FiltroDeEstado.Todos))
         {
-            errores.Add(new DetalleError("estado", "Valores: vigente, retirada."));
+            errores.Add(new DetalleError("estado", "Valores: vigente, retirada, todos."));
         }
 
         var normalizado = string.IsNullOrWhiteSpace(numero) ? null : NormalizadorNumeroParte.Normalizar(numero);
@@ -69,11 +69,14 @@ public sealed class AdministrarReferenciasCruzadas(
             return Resultado.Fallo<PaginaDeDatos<ReferenciaCruzadaDto>>(ErroresAutomotriz.DatosInvalidos(errores));
         }
 
-        var soloEfectivas = versionId is null && estado != CatalogosDeAutomotriz.Retirada;
+        // Diseño 2026-12: «todos» son las efectivas más las retiradas.
+        var todos = versionId is null && estado == FiltroDeEstado.Todos;
+        var soloEfectivas = versionId is null && estado is not (CatalogosDeAutomotriz.Retirada or FiltroDeEstado.Todos);
         var donde = $"WHERE {SqlDeAutomotriz.Visible("r")} AND (@n IS NULL OR r.numero_origen_normalizado = @n OR r.numero_destino_normalizado = @n) AND (@tp IS NULL OR r.tipo = @tp) AND (@ver IS NULL OR r.version_catalogo_id = @ver)"
             + (estado == CatalogosDeAutomotriz.Retirada ? " AND r.estado = 'retirada'" : string.Empty)
-            + (soloEfectivas ? $" AND {SqlDeAutomotriz.Efectiva("r", "va")}" : string.Empty);
-        var desde = "FROM aut_referencia_cruzada r " + (soloEfectivas ? SqlDeAutomotriz.UnirVersionActiva("r", "va") + " " : string.Empty);
+            + (soloEfectivas ? $" AND {SqlDeAutomotriz.Efectiva("r", "va")}" : string.Empty)
+            + (todos ? $" AND ({SqlDeAutomotriz.Efectiva("r", "va")} OR r.estado = 'retirada')" : string.Empty);
+        var desde = "FROM aut_referencia_cruzada r " + (soloEfectivas || todos ? SqlDeAutomotriz.UnirVersionActiva("r", "va") + " " : string.Empty);
         var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@n", normalizado), ("@tp", tipo), ("@ver", versionId) };
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) " + desde + donde, cancelacion, p);
         var datos = await sql.ListarAsync(

@@ -150,8 +150,9 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
 
   describe('riel: el menú sale de GET /core/sesiones/permisos (IT-014, criterio 5)', () => {
     const permiso = (nombre: string) => ({ permiso: nombre, limite: null });
+    // «Inicio» encabeza el riel siempre que hay secciones (diseño 2026-12); aquí se comparan las secciones por permiso.
     const enlaces = (el: HTMLElement) =>
-      Array.from(el.querySelectorAll('nav a')).map((a) =>
+      Array.from(el.querySelectorAll('nav .secciones li:not([data-inicio-riel]) a')).map((a) =>
         a.textContent?.replace(/\u00AD/g, '').trim(),
       );
     const vacio = (el: HTMLElement) => el.querySelector('nav [data-sin-secciones]');
@@ -162,9 +163,15 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       // en el riel: ver `seguimiento.spec.ts`.
       const visibles = SECCIONES.filter((s) => !s.bandera);
       expect(enlaces(el)).toEqual(visibles.map((s) => s.titulo));
-      expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).toEqual(
-        visibles.map((s) => s.ruta),
-      );
+      expect(
+        Array.from(el.querySelectorAll('nav .secciones li:not([data-inicio-riel]) a')).map((a) =>
+          a.getAttribute('href'),
+        ),
+      ).toEqual(visibles.map((s) => s.ruta));
+      // Diseño 2026-12: «Inicio» va primero, hacia la ruta raíz.
+      const inicio = el.querySelector('nav [data-inicio-riel] a');
+      expect(inicio?.getAttribute('href')).toBe('/');
+      expect(inicio?.textContent?.trim()).toBe('Inicio');
       expect(vacio(el)).toBeNull();
       expect(el.querySelector('nav')?.getAttribute('data-menu')).toBe('por-permisos');
     });
@@ -1239,5 +1246,69 @@ describe('Cascaron: franja de licencia (IT-630)', () => {
     expect(el.querySelector('main [data-franja-licencia]')?.textContent).toContain(
       'Aviso ficticio',
     );
+  });
+});
+
+describe('Encabezado con hasta cinco estatus; el sexto va en «Más» (DEC-320 g, IT-888)', () => {
+  afterEach(limpiar);
+  const RESPALDO = `${API}/core/respaldos/estado`;
+  const INSTALACION = `${API}/core/instalacion`;
+  const PERMISOS = [
+    { permiso: 'core.respaldo.consultar', limite: null },
+    { permiso: 'core.sucursal.administrar', limite: null },
+  ];
+  const respaldo = (conCertificado: boolean) => ({
+    ultimoRespaldoEn: '2026-12-01T03:00:00-06:00',
+    resultado: 'correcto',
+    semaforo: 'verde',
+    tareasFallidas: [{ tarea: 'prueba.una', falloEn: '2026-12-01T03:00:00Z', detalle: null }],
+    ...(conCertificado
+      ? {
+          certificado: {
+            venceEn: '2027-03-15T18:30:00+00:00',
+            diasRestantes: 30,
+            semaforo: 'amarillo',
+          },
+        }
+      : {}),
+  });
+
+  async function conEstatus(conCertificado: boolean) {
+    const m = await montar(PERMISOS, { banderas: { core002: true } });
+    m.f.detectChanges();
+    await tick();
+    m.ctl.expectOne(INSTALACION).flush({ tipo: 'demo', catalogos: 'pendientes' });
+    m.ctl.expectOne(RESPALDO).flush(respaldo(conCertificado));
+    await tick();
+    m.f.detectChanges();
+    await tick();
+    m.f.detectChanges();
+    return m;
+  }
+
+  it('con seis estatus, cinco quedan en la barra y el certificado pasa a «Más»', async () => {
+    const { el } = await conEstatus(true);
+    const barra = el.querySelector('header') as HTMLElement;
+    expect(barra.querySelector('[data-conexion]')).not.toBeNull();
+    expect(barra.querySelector('[data-aviso-demo]')).not.toBeNull();
+    expect(barra.querySelector('[data-aviso-sat]')).not.toBeNull();
+    expect(barra.querySelector('[data-respaldo]')).not.toBeNull();
+    expect(barra.querySelector('details[data-tareas]')).not.toBeNull();
+    expect(barra.querySelector('details[data-certificado]')).toBeNull();
+    const mas = barra.querySelector('details[data-mas-estatus]') as HTMLDetailsElement;
+    expect(mas.querySelector('summary')?.textContent).toContain('Más (1)');
+    const fila = mas.querySelector('li[data-estatus="certificado"]');
+    expect(fila?.textContent).toContain('Certificado por vencer');
+    expect(fila?.textContent).toContain('15/03/27');
+    mas.open = true;
+    // Solo la barra: el riel tiene su propia prueba de accesibilidad.
+    expect(await violacionesAxe(barra)).toEqual([]);
+  });
+
+  it('con cinco estatus no hay «Más» y todos están en la barra', async () => {
+    const { el } = await conEstatus(false);
+    expect(el.querySelector('header details[data-mas-estatus]')).toBeNull();
+    expect(el.querySelector('header details[data-tareas]')).not.toBeNull();
+    expect(el.querySelector('header [data-aviso-sat]')).not.toBeNull();
   });
 });

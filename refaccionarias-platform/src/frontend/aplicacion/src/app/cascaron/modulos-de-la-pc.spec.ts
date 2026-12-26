@@ -27,8 +27,9 @@ async function entrar(modulos: string[] | undefined, rutas = routes) {
   return ctl;
 }
 
+// Sin «Inicio», que encabeza el riel siempre que hay secciones (diseño 2026-12).
 const enlaces = (el: HTMLElement) =>
-  Array.from(el.querySelectorAll('nav a')).map((a) =>
+  Array.from(el.querySelectorAll('nav .secciones li:not([data-inicio-riel]) a')).map((a) =>
     (a.textContent ?? '').replace(/\u00AD/g, '').trim(),
   );
 

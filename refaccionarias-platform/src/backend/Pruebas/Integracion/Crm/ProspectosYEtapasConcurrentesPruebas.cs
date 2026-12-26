@@ -30,6 +30,24 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
         return await Task.WhenAll(tareas).WaitAsync(TimeSpan.FromSeconds(60));
     }
 
+    private const string Reintentable = "core.operacion.reintentable";
+
+    /// <summary>IT-819: MySQL pudo elegir a esta petición como víctima de un bloqueo mutuo (1213/1205) y, agotados los reintentos, responde 409 reintentable (IT-338): no hizo nada.</summary>
+    private static bool EsReintentable(RespuestaHttp x) => x.Estado == HttpStatusCode.Conflict && x.Codigo == Reintentable;
+
+    /// <summary>Exige exactamente una respuesta con <paramref name="ganador"/> y otra que sea <paramref name="perdedor"/> con uno de los códigos dados (o el reintentable). Devuelve (ganadora, perdedora).</summary>
+    private static (RespuestaHttp Ganadora, RespuestaHttp Perdedora) UnaGanaYOtraPierde(RespuestaHttp[] r, HttpStatusCode ganador, HttpStatusCode perdedor, string codigoDeRegla)
+    {
+        Assert.Equal(2, r.Length);
+        var ganadoras = r.Where(x => x.Estado == ganador).ToArray();
+        Assert.Single(ganadoras);
+        var otra = r.Single(x => !ReferenceEquals(x, ganadoras[0]));
+        Assert.True(
+            (otra.Estado == perdedor && otra.Codigo == codigoDeRegla) || EsReintentable(otra),
+            $"{(int)otra.Estado} {otra.Codigo}: {otra.Texto}");
+        return (ganadoras[0], otra);
+    }
+
     private static string Telefono(int vuelta, int serie = 0) => $"55 100{serie}-{vuelta:0000}";
 
     private static string Clave(int vuelta, int serie = 0) => $"5510 0{serie}{vuelta:0000}".Replace(" ", string.Empty);
@@ -52,8 +70,8 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
             var r = await JuntasAsync(() => e.PublicarAsync(Ruta(id, "convertir"), ana.Token, new { }), () => e.PublicarAsync(Ruta(id, "convertir"), ana.Token, new { }));
 
             // La fila se bloquea (FOR UPDATE): la segunda ya ve el rol y la marca, así que su respuesta es exactamente 422 de regla, no 409 ni 5xx.
-            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity], r.Select(x => x.Estado).Order());
-            Assert.Equal("crm.prospecto.ya_es_cliente", r.Single(x => x.Estado == HttpStatusCode.UnprocessableEntity).Codigo);
+            // IT-819: la perdedora puede ser también víctima de un bloqueo mutuo (409 reintentable); el estado final es el mismo.
+            _ = UnaGanaYOtraPierde(r, HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity, "crm.prospecto.ya_es_cliente");
             Assert.Equal(1, await e.RolesAsync(id, "cliente"));
             Assert.Equal(1, await e.RolesAsync(id, "prospecto"));
             Assert.Equal(1, await e.ContarAsync("crm_prospecto_dato", $"tercero_id = UUID_TO_BIN('{id}') AND convertido_en IS NOT NULL"));
@@ -78,9 +96,8 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
                 () => e.ReemplazarAsync(Ruta(id), ana.Token, new { origen = "Origen A", version = 1 }),
                 () => e.ReemplazarAsync(Ruta(id), ana.Token, new { origen = "Origen B", version = 1 }));
 
-            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], r.Select(x => x.Estado).Order());
-            Assert.Equal("core.version_obsoleta", r.Single(x => x.Estado == HttpStatusCode.Conflict).Codigo);
-            var ganadora = r.Single(x => x.Estado == HttpStatusCode.OK);
+            // IT-819: la perdedora es 409 versión obsoleta o 409 reintentable (bloqueo mutuo); en ambos casos no cambió nada.
+            var (ganadora, _) = UnaGanaYOtraPierde(r, HttpStatusCode.OK, HttpStatusCode.Conflict, "core.version_obsoleta");
             Assert.Equal(2, ganadora.Cuerpo.GetProperty("version").GetInt32());
             Assert.Equal(2, await VersionDeProspectoAsync(e, id));
             Assert.Equal(ganadora.Cuerpo.GetProperty("origen").GetString(), (await e.ObtenerAsync(Ruta(id), ana.Token)).Cuerpo.GetProperty("origen").GetString());
@@ -109,7 +126,7 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
             Assert.Contains(corregir.Estado, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict });
             if (corregir.Estado == HttpStatusCode.Conflict)
             {
-                Assert.Equal("core.version_obsoleta", corregir.Codigo);
+                Assert.True(corregir.Codigo == "core.version_obsoleta" || EsReintentable(corregir), $"{corregir.Codigo}: {corregir.Texto}");
             }
 
             var exitos = r.Count(x => x.Estado == HttpStatusCode.OK);
@@ -178,12 +195,14 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
                 () => e.ProspectoAsync(ana, $"Nombre A {v}", Telefono(v)),
                 () => e.ProspectoAsync(ana, $"Nombre B {v}", $"({Telefono(v).Replace(' ', '-')})"));
 
-            Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], r.Select(x => x.Estado).Order());
-            var alta = r.Single(x => x.Estado == HttpStatusCode.Created);
-            var repetida = r.Single(x => x.Estado == HttpStatusCode.Conflict);
-            Assert.Equal("crm.prospecto.posible_duplicado", repetida.Codigo);
+            // IT-819: la segunda es 409 de duplicado o 409 reintentable (bloqueo mutuo); en ambos casos queda un solo tercero.
+            var (alta, repetida) = UnaGanaYOtraPierde(r, HttpStatusCode.Created, HttpStatusCode.Conflict, "crm.prospecto.posible_duplicado");
             var id = alta.Cuerpo.GetProperty("tercero").GetProperty("id").GetString();
-            Assert.Equal(id, repetida.Propiedad("existente"));
+            if (!EsReintentable(repetida))
+            {
+                Assert.Equal(id, repetida.Propiedad("existente"));
+            }
+
             Assert.Equal(1, await e.ContarAsync("ter_contacto", $"telefono_clave = '{Clave(v)}'"));
             Assert.Equal(prospectos + 1, await e.ContarAsync("crm_prospecto_dato"));
             Assert.Equal(eventos + 1, await e.EventosAsync("crm.prospecto.registrado"));
@@ -204,10 +223,13 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
                 () => e.PublicarAsync(RutaEtapas, config.Token, new { nombre, orden = v, probabilidadBase = 10, tipo = "abierta" }),
                 () => e.PublicarAsync(RutaEtapas, config.Token, new { nombre, orden = v + 100, probabilidadBase = 20, tipo = "abierta" }));
 
-            Assert.Equal([HttpStatusCode.Created, HttpStatusCode.UnprocessableEntity], r.Select(x => x.Estado).Order());
-            var perdedora = r.Single(x => x.Estado == HttpStatusCode.UnprocessableEntity);
-            Assert.Equal("core.datos_invalidos", perdedora.Codigo);
-            Assert.Contains(perdedora.Cuerpo.GetProperty("detalle").EnumerateArray(), d => d.GetProperty("campo").GetString() == "nombre");
+            // IT-819: la segunda es 422 de nombre repetido o 409 reintentable (bloqueo mutuo); en ambos casos queda una sola etapa.
+            var (_, perdedora) = UnaGanaYOtraPierde(r, HttpStatusCode.Created, HttpStatusCode.UnprocessableEntity, "core.datos_invalidos");
+            if (!EsReintentable(perdedora))
+            {
+                Assert.Contains(perdedora.Cuerpo.GetProperty("detalle").EnumerateArray(), d => d.GetProperty("campo").GetString() == "nombre");
+            }
+
             Assert.Equal(1, await e.ContarAsync("crm_etapa", $"nombre = '{nombre}'"));
             Assert.Equal(bitacora + 1, await BitacoraAsync(e, "crm_etapa", "alta"));
         }
@@ -227,9 +249,8 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
                 () => e.ReemplazarAsync($"{RutaEtapas}/{id}", config.Token, new { probabilidadBase = 30, version = 1 }),
                 () => e.ReemplazarAsync($"{RutaEtapas}/{id}", config.Token, new { probabilidadBase = 40, version = 1 }));
 
-            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], r.Select(x => x.Estado).Order());
-            Assert.Equal("core.version_obsoleta", r.Single(x => x.Estado == HttpStatusCode.Conflict).Codigo);
-            var ganadora = r.Single(x => x.Estado == HttpStatusCode.OK);
+            // IT-819: la perdedora es 409 versión obsoleta o 409 reintentable (bloqueo mutuo); en ambos casos no cambió nada.
+            var (ganadora, _) = UnaGanaYOtraPierde(r, HttpStatusCode.OK, HttpStatusCode.Conflict, "core.version_obsoleta");
             Assert.Equal(2, ganadora.Cuerpo.GetProperty("version").GetInt32());
             Assert.Equal(2, await e.ConsultarEscalarAsync<int>($"SELECT version FROM crm_etapa WHERE id = UUID_TO_BIN('{id}')"));
             Assert.Equal(ganadora.Cuerpo.GetProperty("probabilidadBase").GetInt32(), await e.ConsultarEscalarAsync<int>($"SELECT probabilidad_base FROM crm_etapa WHERE id = UUID_TO_BIN('{id}')"));
@@ -257,12 +278,30 @@ public sealed class ProspectosYEtapasConcurrentesPruebas(MySqlDesechable mysql) 
                 () => e.OportunidadAsync(ana, cliente, $"Oportunidad {v}"));
             var (desactivar, oportunidad) = (r[0], r[1]);
 
+            if (EsReintentable(oportunidad))
+            {
+                // IT-819: la víctima del bloqueo mutuo fue la oportunidad (409 reintentable): no se creó y la desactivación se confirmó.
+                Assert.Equal(HttpStatusCode.OK, desactivar.Estado);
+                Assert.Equal(1, await e.ContarAsync("crm_etapa", $"id = UUID_TO_BIN('{primera}') AND activa = 0 AND version = 2"));
+                Assert.Equal(0, await e.ContarAsync("crm_oportunidad", $"titulo = 'Oportunidad {v}'"));
+                Assert.Equal(0, await e.ContarAsync("crm_oportunidad o JOIN crm_etapa et ON et.id = o.etapa_id", "o.estado = 'abierta' AND et.activa = 0"));
+                continue;
+            }
+
             Assert.Equal(HttpStatusCode.Created, oportunidad.Estado);
             var etapaDeLaOportunidad = oportunidad.Cuerpo.GetProperty("etapa").GetProperty("id").GetString();
             if (desactivar.Estado == HttpStatusCode.UnprocessableEntity)
             {
                 // La oportunidad se confirmó primero: la etapa queda activa y en uso.
                 Assert.Equal("crm.etapa.en_uso", desactivar.Codigo);
+                Assert.Equal(primera, etapaDeLaOportunidad);
+                Assert.Equal(1, await e.ContarAsync("crm_etapa", $"id = UUID_TO_BIN('{primera}') AND activa = 1 AND version = 1"));
+            }
+            else if (desactivar.Estado == HttpStatusCode.Conflict)
+            {
+                // IT-806: MySQL eligió a la desactivación como víctima del bloqueo mutuo (1213/1205) y se agotaron los reintentos: 409 reintentable (IT-338), no versión obsoleta.
+                // La oportunidad se confirmó, la etapa no cambió.
+                Assert.Equal("core.operacion.reintentable", desactivar.Codigo);
                 Assert.Equal(primera, etapaDeLaOportunidad);
                 Assert.Equal(1, await e.ContarAsync("crm_etapa", $"id = UUID_TO_BIN('{primera}') AND activa = 1 AND version = 1"));
             }

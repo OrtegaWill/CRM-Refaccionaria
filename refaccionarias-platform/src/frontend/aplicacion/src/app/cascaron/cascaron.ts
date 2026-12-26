@@ -8,6 +8,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
@@ -54,6 +55,7 @@ import { CampanaDeAvisos } from '../avisos/campana-de-avisos';
 import { FranjaDeLicencia } from './franja-de-licencia';
 import { IndicadorRespaldo } from './indicador-respaldo';
 import { AvisoInstalacion } from '../instalacion/aviso-instalacion';
+import { ESTATUS_EN_BARRA, type EstatusDeBarra } from './estatus-de-barra';
 import { SECCIONES } from './menu';
 import { puedeLeerCrm } from '../crm/permisos';
 import { moduloDeSeccion, prefijosDe, seccionHabilitada } from './secciones';
@@ -132,7 +134,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     CampanaDeAvisos,
   ],
   templateUrl: './cascaron.html',
-  styleUrl: './cascaron.css',
+  styleUrls: ['./cascaron.css', './cascaron-diseno.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Cascaron {
@@ -211,6 +213,8 @@ export class Cascaron {
   }
   /** Bandera de la interfaz de SPEC-CORE-002 (IT-020): apagada, la barra superior no cambia. */
   protected readonly core002 = this.entorno.banderas?.core002 === true;
+  /** Diseño 2026-12: «Inicio» encabeza el riel, como en el prototipo; solo se marca en la ruta exacta. */
+  protected readonly soloInicio = { exact: true };
   protected readonly iconoBloqueo = LucideLock;
   protected readonly iconoSalir = LucideLogOut;
 
@@ -238,6 +242,29 @@ export class Cascaron {
     () => this.dispositivo.habilitado && this.central.central() === 'no-configurado',
   );
   protected readonly presentacionConexion = computed(() => CONEXION[this.conexion.estado()]);
+  private readonly avisoInstalacion = viewChild(AvisoInstalacion);
+  private readonly indicadorRespaldo = viewChild(IndicadorRespaldo);
+  /**
+   * DEC-320 g (Ortega, 2026-12-24): la barra muestra a lo más cinco estatus, en este orden: conexión, base de
+   * demostración, catálogos SAT, respaldo, tareas, certificado y central. Del sexto en adelante van en «Más».
+   */
+  private readonly estatusDeLaBarra = computed<readonly EstatusDeBarra[]>(() => [
+    { clave: 'conexion', ...this.presentacionConexion() },
+    ...(this.avisoInstalacion()?.estatus() ?? []),
+    ...(this.indicadorRespaldo()?.estatus() ?? []),
+    ...(this.centralNoConfigurado()
+      ? [{ clave: 'central', texto: 'Central no configurado', tono: 'neutra' as const }]
+      : []),
+  ]);
+  protected readonly estatusEnMas = computed(() => this.estatusDeLaBarra().slice(ESTATUS_EN_BARRA));
+  protected readonly estatusOcultos = computed(() => this.estatusEnMas().map((e) => e.clave));
+
+  protected cerrarMasEstatus(e: Event, d: HTMLDetailsElement, s: HTMLElement): void {
+    if (!d.open) return;
+    e.preventDefault();
+    d.open = false;
+    s.focus();
+  }
   protected readonly avisoConexion = computed(() => {
     const estado = this.conexion.estado();
     const base = AVISOS[estado];

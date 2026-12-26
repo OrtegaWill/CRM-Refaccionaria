@@ -1,0 +1,58 @@
+<header class="encabezado">
+  <h1 class="titulo">{{ saludo() }}</h1>
+  @if (lugar()) {
+    <span class="lugar" data-lugar>{{ lugar() }}</span>
+  }
+</header>
+
+@if (indicadores().length > 0) {
+  <ui-indicadores etiqueta="Indicadores de hoy" data-indicadores>
+    @for (k of indicadores(); track k.id) {
+      <a
+        ui-indicador
+        [titulo]="k.titulo"
+        [nota]="k.nota"
+        [acento]="!!k.acento"
+        [routerLink]="k.ruta"
+        [attr.data-indicador]="k.id"
+        >{{ k.cifra }}</a
+      >
+    }
+  </ui-indicadores>
+}
+
+<section class="bloque" aria-labelledby="titulo-atencion">
+  <h2 class="subtitulo" id="titulo-atencion">Lo que pide atención hoy</h2>
+  @if (atencion().length > 0) {
+    <div class="tarjetas" data-atencion>
+      @for (a of atencion(); track a.id) {
+        <div class="tarjeta" [attr.data-atencion]="a.id">
+          <b class="tarjeta-titulo">{{ a.titulo }}</b>
+          <span class="tarjeta-texto">{{ a.texto }}</span>
+          <a class="tarjeta-boton" [routerLink]="a.ruta" [queryParams]="a.queryParams ?? null">{{
+            a.boton
+          }}</a>
+        </div>
+      }
+    </div>
+  } @else if (!cargando()) {
+    <p class="nada" data-sin-atencion>Nada pide atención por ahora.</p>
+  } @else {
+    <p class="nada" aria-live="polite">Revisando…</p>
+  }
+</section>
+
+<section class="bloque" aria-labelledby="titulo-accesos">
+  <h2 class="subtitulo" id="titulo-accesos">Accesos rápidos</h2>
+  <div class="tarjetas accesos" data-accesos>
+    @for (a of accesos(); track a.ruta) {
+      <a class="acceso" [routerLink]="a.ruta">
+        <b>{{ a.titulo }}</b>
+      </a>
+    }
+    <button type="button" class="acceso" data-buscar (click)="paleta.abrir()">
+      <b>Buscar cualquier cosa</b>
+      <kbd uiTecla>Ctrl+K</kbd>
+    </button>
+  </div>
+</section>

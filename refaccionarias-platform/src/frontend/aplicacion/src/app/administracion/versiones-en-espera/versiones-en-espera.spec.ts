@@ -195,6 +195,30 @@ describe('Versiones en espera (IT-709; SPEC-SYN-002 §8.5, DEC-284 y DEC-286)', 
     ctl.expectNone(RECHAZAR);
   });
 
+  it('IT-814 409 al RECHAZAR: no notifica éxito, muestra [data-conflicto], relee la lista una sola vez y no reenvía', async () => {
+    const { f, ctl, el, notificar } = await montar();
+    boton(el, 'Rechazar Versión 7 de Empresa')?.click();
+    await asentar(f);
+    escribir(el.querySelector('[data-motivo]') as HTMLTextAreaElement, 'Precios de prueba');
+    (el.querySelector('[data-enviar-rechazo]') as HTMLButtonElement).click();
+    await asentar(f);
+    ctl
+      .expectOne(RECHAZAR)
+      .flush({ codigo: 'syn.version.transicion_invalida' }, { status: 409, statusText: 'x' });
+    await asentar(f);
+    // Una sola relectura tras el 409: la lista se vuelve a pedir una vez y no hay más peticiones.
+    ctl.expectOne(LISTA).flush({ umbralPct: 10, elementos: [OTRA] });
+    await asentar(f);
+    ctl.expectNone(LISTA);
+    ctl.expectNone(RECHAZAR);
+    expect(notificar).not.toHaveBeenCalledWith(expect.stringContaining('rechazada'));
+    expect(notificar).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-conflicto]')?.textContent).toContain(
+      'Ya no está en espera: llegó una más nueva o alguien la resolvió',
+    );
+    expect(fila(el)).toBeNull();
+  });
+
   it('403 del servidor se muestra en su lugar y no recarga', async () => {
     const { f, ctl, el, notificar } = await montar();
     boton(el, 'Rechazar Versión 7 de Empresa')?.click();

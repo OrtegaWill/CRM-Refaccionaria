@@ -1,6 +1,6 @@
 # Diseño de interfaz y Design System
 
-Versión 1.3, del 2026-11-30 (SC-007: pausa de la notificación). Versión 1.2, del mismo día (SC-006: tokens de búsqueda, panel y fila, sin cambio visible). Versión 1.1, del mismo día (SC-005: `--on-primary` y hover oscuro). Versión 1.0, del mismo día. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
+Versión 1.4, del 2026-12-22 (paleta, esquinas y distribución del menú del prototipo de diseño aprobado por el dueño del producto; el riel en grupos y, en el celular, una barra inferior). Versión 1.3, del 2026-11-30 (SC-007: pausa de la notificación). Versión 1.2, del mismo día (SC-006: tokens de búsqueda, panel y fila, sin cambio visible). Versión 1.1, del mismo día (SC-005: `--on-primary` y hover oscuro). Versión 1.0, del mismo día. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
 
 Este documento es la línea de diseño de toda la plataforma: POS, CRM, inventarios, compras, taller, finanzas, reportes y administración. Fija la identidad visual, los tokens, los componentes, los patrones y las reglas de interacción que comparte toda pantalla.
 
@@ -42,22 +42,25 @@ El tema se aplica con la clase `theme-light` o `theme-dark` en el elemento raíz
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--bg` | `#F4F5F7` | `#0D0F12` | Fondo de la aplicación |
-| `--surface` | `#FFFFFF` | `#15181D` | Paneles, tarjetas, tablas |
-| `--surface-2` | `#F7F8FA` | `#1A1E24` | Encabezados de tabla, hover |
-| `--surface-3` | `#EEF0F3` | `#222730` | Controles neutros, marcadores |
-| `--border` | `#E2E5EA` | `#2A3038` | Bordes y separadores |
-| `--border-strong` | `#CDD2D9` | `#3B424C` | Bordes en hover, teclas |
+| `--bg` | `#E9EBEE` | `#141619` | Fondo de la aplicación |
+| `--surface` | `#FFFFFF` | `#1D2024` | Paneles, tarjetas, tablas, riel y cabecera |
+| `--surface-2` | `#F4F5F7` | `#24282D` | Encabezados de tabla, hover, pie del ticket |
+| `--surface-3` | `#EEF0F3` | `#2C3137` | Controles neutros, marcadores |
+| `--border` | `#D9DDE2` | `#33383F` | Bordes y separadores |
+| `--border-strong` | `#C6CBD2` | `#444A52` | Bordes en hover, teclas, tarjeta del cliente |
 | `--text` | `#111418` | `#ECEEF1` | Texto principal |
 | `--text-2` | `#4B5563` | `#B9BFC8` | Texto secundario |
-| `--text-3` | `#5F6672` | `#9AA1AB` | Metadatos, encabezados de columna |
-| `--primary` / `--primary-hover` | `#1F4FD1` / `#1A43B3` | `#3D6BF0` / `#2F5BDB` | Acción principal, selección. El hover oscurece en los dos modos (SC-005) |
-| `--on-primary` | `#FFFFFF` | `#FFFFFF` | Texto e iconos sobre `--primary` y `--primary-hover`: 6.78:1 y 8.41:1 en claro, 4.61:1 y 5.77:1 en oscuro (SC-005) |
-| `--primary-text` / `--primary-soft` | `#1B44B8` / `#EAF0FF` | `#9DB9FF` / `#1A2648` | Información, descuento aplicado, fila seleccionada |
+| `--text-3` | `#5B6470` | `#9AA3AE` | Metadatos, encabezados de columna |
+| `--primary` / `--primary-hover` | `#C93D00` / `#A93300` | `#D04000` / `#C43B00` | Acción principal (naranja del prototipo de diseño, 2026-12). El hover oscurece en los dos modos (SC-005) |
+| `--on-primary` | `#FFFFFF` | `#FFFFFF` | Texto e iconos sobre `--primary` y `--primary-hover`: 5.06:1 y 6.64:1 en claro, 4.76:1 y 5.29:1 en oscuro |
+| `--primary-text` / `--primary-soft` | `#A93300` / `#FFF0E8` | `#FFB08A` / `#3A2416` | Sección activa del riel, pestaña y fila seleccionadas |
+| `--acento` / `--seleccion` | `#FF4F00` / `#FFF0E8` | `#FF7A3D` / `#3A2416` | Marca de la fila o el renglón seleccionado (sin texto encima) |
+| `--cobrar` / `--cobrar-hover` | `#FF4F00` / `#E64700` | `#FF4F00` / `#E64700` | Botón Cobrar de Venta, con letra de `--text-title` (texto grande: 3.30:1 y 3.99:1 con blanco; WCAG pide 3:1) |
+| `--info` / `--info-soft` | `#1B44B8` / `#EAF0FF` | `#9DB9FF` / `#1A2648` | Avisos e insignias informativas (descuento aplicado): siguen en azul para no confundirse con la acción |
 | `--ok` / `--ok-soft` | `#13703A` / `#E6F4EC` | `#63D493` / `#11291B` | Disponible, enviado, confirmado |
 | `--warn` / `--warn-soft` | `#8F4C00` / `#FFF1DE` | `#F5B451` / `#2E2210` | Poca existencia, pendiente, decisión requerida |
 | `--danger` / `--danger-soft` | `#B42318` / `#FDECEA` | `#FF8F85` / `#351715` | Sin existencia, error, bloqueo, acción destructiva |
-| `--focus` / `--focus-soft` | `#3B82F6` / 22 % | `#6E9BFF` / 28 % | Anillo de foco |
+| `--focus` / `--focus-soft` | `#FF4F00` / 22 % | `#FF7A3D` / 28 % | Anillo de foco (3.30:1 y 6.31:1 sobre `--surface`) |
 
 **Contraste.** Todos los pares de texto superan 4.5:1 en los dos modos. Se calcularon con la fórmula de WCAG 2.x, y cada valor está anotado en `tokens.css`. Con esto el diseño cumple de origen el indicador de NFR-USA-05, aunque ese requisito sigue con su estado y su entrega.
 
@@ -86,7 +89,7 @@ El tema se aplica con la clase `theme-light` o `theme-dark` en el elemento raíz
 | Espaciado (escala de 4) | 4, 8, 12, 16, 20, 24, 32, 48 |
 | Radios | 7 (controles pequeños), 8 (controles), 12 (tarjetas y tablas), 16 (tarjetas táctiles), píldora |
 | Tamaños de control | 28 (compacto), 36 (normal), 44 (táctil), 54 (acción principal del POS); búsqueda principal 52 (`--control-search`) y de lista 34 (`--control-search-sm`) (SC-006) |
-| Estructura | Riel del POS 76 px; barra lateral administrativa 232 px; barra superior 52 px; barra de estado 30 px; ticket 400 px; panel lateral y diálogo 400 px (`--panel-width`); fila de tabla 36 px por omisión (igual al encabezado, `--control-md`), entre 32 y 62 (`--row-height`; DEC-255; la lista virtual lo refleja en TypeScript y una prueba vigila que coincidan) (SC-006) |
+| Estructura | Riel del POS 76 px; barra lateral administrativa 232 px; barra superior 56 px (diseño 2026-12); en el celular, barra inferior de 64 px (`--barra-inferior`) en lugar del riel; barra de estado 30 px; ticket 400 px; panel lateral y diálogo 400 px (`--panel-width`); fila de tabla 36 px por omisión (igual al encabezado, `--control-md`), entre 32 y 62 (`--row-height`; DEC-255; la lista virtual lo refleja en TypeScript y una prueba vigila que coincidan) (SC-006) |
 | Movimiento | 120 a 180 ms, solo para dar continuidad; se desactiva con «reducir movimiento» |
 
 Elevación, con sombra en dos capas: una de contacto y una difusa.

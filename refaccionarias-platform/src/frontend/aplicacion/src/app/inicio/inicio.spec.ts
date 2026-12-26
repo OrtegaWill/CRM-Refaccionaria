@@ -53,12 +53,13 @@ describe('Inicio con «Mis pendientes» (IT-150; IT-061, SPEC-CRM-001 §6.1, pun
     document.querySelectorAll('app-inicio').forEach((e) => e.remove());
   });
 
-  it('pinta el inicio de siempre y debajo «Mis pendientes»', async () => {
+  it('pinta el tablero de inicio y debajo «Mis pendientes»', async () => {
     const m = await montar();
     m.ctl.expectOne(`${CRM}/pendientes`).flush(PENDIENTES);
     await asentar(m.f);
-    expect(m.el.querySelector('h1')?.textContent).toBe('Inicio');
-    expect(m.el.textContent).toContain('Elige una sección del menú');
+    expect(m.el.querySelector('h1')?.textContent).toMatch(/^Buen(os|as) (días|tardes|noches)$/);
+    // Diseño 2026-12: el inicio es el tablero del prototipo, no la pantalla de «elige una sección».
+    expect(m.el.querySelector('app-tablero-de-inicio')).not.toBeNull();
     expect(m.el.textContent).toContain(TAREA.asunto);
   });
 
@@ -71,7 +72,7 @@ describe('Inicio con «Mis pendientes» (IT-150; IT-061, SPEC-CRM-001 §6.1, pun
 
   it('sin permiso de CRM solo queda el inicio, sin consultar', async () => {
     const m = await montar(permisosCrm('ter.tercero.consultar'));
-    expect(m.el.querySelector('h1')?.textContent).toBe('Inicio');
+    expect(m.el.querySelector('h1')?.textContent).toMatch(/^Buen(os|as) (días|tardes|noches)$/);
     expect(m.el.querySelector('section[aria-labelledby="titulo-pendientes"]')).toBeNull();
     m.ctl.expectNone(`${CRM}/pendientes`);
   });

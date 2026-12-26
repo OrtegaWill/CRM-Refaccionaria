@@ -32,10 +32,26 @@ public sealed class OpcionesDeAplicacion
     public int OperacionesPorVuelta { get; set; } = 200;
 
     /// <summary>
-    /// Tipos de evento informativos, los únicos que la cola de revisión deja descartar (§8.4; D-419-1). Vacía por omisión: mientras el negocio no dé
-    /// la lista («pendiente de dato»), descartar siempre se rechaza.
+    /// Tipos de evento informativos, los únicos que la cola de revisión deja descartar (§8.4; D-419-1). DEC-299: los trece de <c>aut.*</c> y
+    /// <c>rep.exportacion.*</c> que la sucursal publica y el central no aplica. Son literales a propósito: SYN no importa las constantes de AUT ni REP.
+    /// La configuración <c>TiposInformativos</c> agrega a esta lista.
     /// </summary>
-    public IList<string> TiposInformativos { get; } = [];
+    public IList<string> TiposInformativos { get; } =
+    [
+        "aut.aplicacion.registrada",
+        "aut.aplicacion.actualizada",
+        "aut.aplicacion.revisada",
+        "aut.referencia_cruzada.registrada",
+        "aut.referencia_cruzada.actualizada",
+        "aut.vinculo.registrado",
+        "aut.vinculo.actualizado",
+        "aut.numero_alterno.registrado",
+        "aut.numero_alterno.actualizado",
+        "aut.version.activada",
+        "aut.unidad_vehiculo.actualizado",
+        "rep.exportacion.solicitada",
+        "rep.exportacion.terminada",
+    ];
 
     /// <summary>Si la tarea del central aplica sola. Las pruebas la apagan y llaman las vueltas a mano.</summary>
     public bool AplicacionAutomatica { get; set; } = true;

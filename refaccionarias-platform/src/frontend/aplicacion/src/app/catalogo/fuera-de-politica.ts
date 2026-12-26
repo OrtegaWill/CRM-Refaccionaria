@@ -79,14 +79,17 @@ export function importeONada(n: number | null | undefined): string {
       }
       @if (!error()) {
         <div class="fila-controles"><ui-interruptor-filas /></div>
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Precios de sucursal fuera de política"
             [columnas]="columnas()"
             [filas]="datos()"
             [claveFila]="claveFila"
             [cargando]="cargando()"
+            [conservarFilas]="conservarFilas()"
             tituloVacio="No hay precios de sucursal fuera de política"
             descripcionVacio="Todos los precios de esta sucursal están dentro de la política de la empresa."
             varianteVacio="sin-datos"
@@ -110,6 +113,7 @@ export function importeONada(n: number | null | undefined): string {
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-precio-nuevo
           [attr.aria-label]="'Precio nuevo de ' + p.concepto.codigo + ' en ' + nombreLista(p)"
           [disabled]="ocupado()"
@@ -122,6 +126,7 @@ export function importeONada(n: number | null | undefined): string {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             data-cancelar
             [attr.aria-label]="'Cancelar el precio programado de ' + p.concepto.codigo"
             [disabled]="ocupado()"
@@ -155,6 +160,14 @@ export class FueraDePolitica {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
+  /** Consulta (página y tamaño) de las filas que hay en `datos` (IT-810). */
+  private readonly consultaMostrada = signal<string | null>(null);
+  /** Releer la misma página conserva las filas y el foco (IT-810); cambiar página o tamaño las quita. */
+  protected readonly conservarFilas = computed(
+    () =>
+      this.consultaMostrada() !== null &&
+      this.consultaMostrada() === `${this.pagina()}|${this.filas.tamano()}`,
+  );
   private readonly ahora = signal(new Date());
   private readonly cancelaciones = new Map<string, IntentoLogico>();
   private consulta = 0;
@@ -226,6 +239,7 @@ export class FueraDePolitica {
   /** También la llama la pantalla cuando el alta se abrió desde su encabezado. */
   async cargar(): Promise<void> {
     if (!this.puede()) return;
+    const clave = `${this.pagina()}|${this.filas.tamano()}`;
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
@@ -239,8 +253,10 @@ export class FueraDePolitica {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.consultaMostrada.set(clave);
     } else {
       this.datos.set([]);
+      this.consultaMostrada.set(null);
       this.error.set(r.error);
     }
   }
