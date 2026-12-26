@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
-  API,
   asentar,
   boton,
   conSesion,
@@ -9,8 +8,9 @@ import {
   escribir,
   limpiar,
   simularMedidasDeTabla,
+  campoPorEtiqueta,
 } from '../../pruebas/aplicacion';
-import { elegirOpcion } from '../../pruebas/inv';
+import { elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { ImpresionServicio } from '../ventas/impresion';
 import { CLIENTE, DOC_1, DOC_2, DOC_SI, FIN, LINEA, SALDO_FAVOR_SI } from './datos-de-prueba';
@@ -18,17 +18,12 @@ import { EstadoDeCuenta, htmlDeEstadoDeCuenta } from './estado-cuenta';
 import { PorCobrar } from './por-cobrar';
 import { SaldosFavor } from './saldos-favor';
 
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 async function elegirCliente(
   f: { nativeElement: HTMLElement },
   ctl: ReturnType<typeof configurar>,
   asentarF: () => Promise<void>,
 ) {
-  escribir(f.nativeElement.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
-  await esperarMs(400);
-  await asentarF();
-  ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+  (await terceroBuscado(f.nativeElement, 'Cliente', asentarF, ctl)).flush(pagina([CLIENTE], 20));
   await asentarF();
   await elegirOpcion(asentarF, f.nativeElement, 'Cliente', 'Cliente de prueba');
 }
@@ -349,14 +344,16 @@ describe('Estado de cuenta (IT-038; SPEC-FIN-001 §5.1, FR-FIN-005)', () => {
     const m = await montar();
     const q = await consultar(m);
     expect(q.request.params.keys()).toEqual([]);
-    const campos = m.el.querySelectorAll('ui-campo input');
-    escribir(campos[campos.length - 2], '2026-13-45');
+    // Diseño 2026-12: las fechas llevan calendario; se buscan por su etiqueta.
+    const desde = () => campoPorEtiqueta(m.el, 'Desde');
+    const hasta = () => campoPorEtiqueta(m.el, 'Hasta');
+    escribir(desde(), '2026-13-45');
     boton(m.el, 'Consultar')?.click();
     await m.esperar();
     expect(m.el.querySelector('[data-error-fechas]')).not.toBeNull();
     m.ctl.expectNone((r) => r.url.includes('/estado-cuenta/'));
-    escribir(campos[campos.length - 2], '2026-11-01');
-    escribir(campos[campos.length - 1], '2026-12-01');
+    escribir(desde(), '2026-11-01');
+    escribir(hasta(), '2026-12-01');
     boton(m.el, 'Consultar')?.click();
     await m.esperar();
     const q2 = m.ctl.expectOne((r) => r.url === `${FIN}/por-cobrar/estado-cuenta/t-1`);

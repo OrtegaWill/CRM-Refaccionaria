@@ -16,7 +16,7 @@ import { PosServicio } from '@nucleo/pos';
 import { ReportesServicio } from '@nucleo/reportes';
 import { moduloAdmitido } from '@nucleo/sesion/permisos';
 import { CotizacionesServicio } from '@nucleo/ventas';
-import { Tecla } from '@ui';
+import { Tecla, FranjaIndicadores, TarjetaIndicador } from '@ui';
 import { PaletaServicio } from '../paleta/paleta.servicio';
 import { PERMISOS_REP } from '../reportes/permisos';
 import { TableroServicio } from '../taller/tablero.servicio';
@@ -87,7 +87,7 @@ function saludo(zona: string | undefined, ahora = new Date()): string {
  */
 @Component({
   selector: 'app-tablero-de-inicio',
-  imports: [RouterLink, Tecla],
+  imports: [FranjaIndicadores, RouterLink, TarjetaIndicador, Tecla],
   templateUrl: './tablero-de-inicio.html',
   styleUrl: './tablero-de-inicio.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

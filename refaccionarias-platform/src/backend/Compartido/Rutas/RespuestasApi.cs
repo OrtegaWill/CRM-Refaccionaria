@@ -231,3 +231,12 @@ public static class RespuestasApi
         }
     }
 }
+
+/// <summary>
+/// Filtro de estado de las listas (diseño 2026-12): sin estado, cada lista muestra su estado de siempre (p. ej. solo las
+/// activas); con <c>?estado=todos</c> no filtra por estado.
+/// </summary>
+public static class FiltroDeEstado
+{
+    public const string Todos = "todos";
+}

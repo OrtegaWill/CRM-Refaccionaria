@@ -72,6 +72,7 @@ const valor = (n: number | null) => (n === null ? 'Sin definir' : cantidad(n));
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Editar umbrales de ' + nombre(p)"
         (click)="abrir(p)"
       >

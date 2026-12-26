@@ -180,6 +180,7 @@ export const rutasVenPos: Routes = [
     loadComponent: () => import('./venta-mostrador').then((m) => m.VentaMostrador),
     data: { titulo: 'Venta' },
   },
+  // Diseño 2026-12: las pestañas principales de cada sección viven en `ter-cat/seccion.ts` (carga diferida).
   unaSeccion('ventas', '/ventas', 'Ventas', PANTALLAS_VENTAS),
   unaSeccion('caja', '/caja', 'Caja', PANTALLAS_CAJA),
 ];

@@ -13,6 +13,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { COM } from './datos-de-prueba';
+import { elegirOpcion } from '../../pruebas/inv';
 import { ProductosProveedor } from './productos-proveedor';
 
 const BASE = `${COM}/productos-proveedor`;
@@ -218,6 +219,21 @@ describe('Productos por proveedor (IT-116; SPEC-COM-001 §5.1, FR-COM-001)', () 
     expect(q.request.params.get('conceptoId')).toBe('c-1');
     expect(q.request.params.get('q')).toBe('EXT');
     expect(q.request.params.get('activo')).toBe('false');
+    q.flush(pagina([]));
+  });
+
+  it('diseño 2026-12: el producto elegido se quita con «Todos los productos» y la lista vuelve sin filtro', async () => {
+    const m = await montar();
+    const c = m.f.componentInstance as unknown as Record<'conceptoId', { set(v: string): void }>;
+    c.conceptoId.set('c-1');
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === BASE && r.params.get('conceptoId') === 'c-1')
+      .flush(pagina([]));
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Producto', 'Todos los productos');
+    const q = m.ctl.expectOne((r) => r.url === BASE);
+    expect(q.request.params.has('conceptoId')).toBe(false);
     q.flush(pagina([]));
   });
 

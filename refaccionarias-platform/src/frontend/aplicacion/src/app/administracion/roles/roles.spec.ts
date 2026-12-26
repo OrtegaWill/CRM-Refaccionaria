@@ -99,6 +99,12 @@ describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
     expect(el.querySelector('[data-resumen]')?.textContent).toContain('2 roles');
   });
 
+  it('D9: la paginación ofrece Primero, Anterior, Siguiente y Último, como el resto de las listas', async () => {
+    const { el } = await conLista();
+    for (const b of ['data-primero', 'data-anterior', 'data-siguiente', 'data-ultimo'])
+      expect(el.querySelector(`[${b}]`), b).not.toBeNull();
+  });
+
   it('sin core.rol.administrar no pide nada', async () => {
     const { f, ctl, el } = await montar([{ permiso: 'core.usuario.administrar', limite: null }]);
     await asentar(f);
@@ -299,6 +305,7 @@ describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
     const m = await conLista();
     const el = m.f.nativeElement as HTMLElement;
     expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
     m.f.detectChanges();
     m.ctl

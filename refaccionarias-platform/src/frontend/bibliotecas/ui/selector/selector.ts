@@ -9,6 +9,7 @@ import {
   inject,
   input,
   model,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -70,6 +71,13 @@ export class Selector<T = string> {
   readonly deshabilitado = input(false);
   /** Texto de la lista cuando el filtro no encuentra nada. */
   readonly textoSinResultados = input('Sin coincidencias');
+  /**
+   * Con búsqueda: si filtra aquí las opciones por su etiqueta. Apagado, quien lo usa busca (p. ej. en el servidor, por
+   * nombre, teléfono o identificador) con lo que avisa `escribe` y cambia las opciones (diseño 2026-12).
+   */
+  readonly filtrarLocal = input(true);
+  /** Con búsqueda: el texto escrito, cada vez que cambia. */
+  readonly escribe = output<string>();
 
   private readonly numero = siguiente++;
   protected readonly idEtiqueta = `ui-selector-etiqueta-${this.numero}`;
@@ -100,7 +108,10 @@ export class Selector<T = string> {
   );
   protected readonly visibles = computed(() => {
     const todas = this.opciones();
-    const q = this.buscable() && this.editando() ? normalizar(this.consulta().trim()) : '';
+    const q =
+      this.buscable() && this.editando() && this.filtrarLocal()
+        ? normalizar(this.consulta().trim())
+        : '';
     return q ? todas.filter((o) => normalizar(o.etiqueta).includes(q)) : todas;
   });
   protected readonly idActivo = computed(() =>
@@ -140,9 +151,12 @@ export class Selector<T = string> {
 
   protected cerrar(): void {
     if (!this.abierto()) return;
+    const habiaTexto = this.editando() && this.consulta() !== '';
     this.abierto.set(false);
     this.editando.set(false);
     this.consulta.set('');
+    // Lo escrito se descarta al cerrar: quien busca fuera también vuelve a empezar.
+    if (habiaTexto) this.escribe.emit('');
     this.indiceActivo.set(-1);
   }
 
@@ -158,9 +172,15 @@ export class Selector<T = string> {
     if (!this.origen()?.nativeElement.contains(evento.target as Node)) this.cerrar();
   }
 
+  /** Con búsqueda: al entrar se marca lo escrito, para que teclear lo reemplace (p. ej. «Todos los clientes»). */
+  protected seleccionarTexto(evento: Event): void {
+    (evento.target as HTMLInputElement).select();
+  }
+
   protected alEscribir(evento: Event): void {
     this.consulta.set((evento.target as HTMLInputElement).value);
     this.editando.set(true);
+    this.escribe.emit(this.consulta());
     if (!this.abierto()) this.abrir();
     this.indiceActivo.set(this.primera());
   }
