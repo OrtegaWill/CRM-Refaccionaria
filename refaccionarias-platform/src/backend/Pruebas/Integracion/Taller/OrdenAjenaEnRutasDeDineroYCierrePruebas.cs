@@ -153,7 +153,7 @@ public sealed partial class CierreTecnicoPruebas
     [Fact(Timeout = 300_000)]
     public async Task BR_CORE_001_fila_16_clasificar_consumo_con_orden_de_otra_sucursal_responde_404_sin_efecto()
     {
-        var c = await EnCalidadAsync();
+        var c = await EnCalidadAsync(devolver: 0m, trabajar: false);
         using var e = c.X.E;
         var version = await VersionEnBaseAsync(e, c.X.Orden);
         Task<RespuestaHttp> Clasificar() =>
