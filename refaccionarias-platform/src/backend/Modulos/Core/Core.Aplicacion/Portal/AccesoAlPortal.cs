@@ -331,7 +331,8 @@ public sealed class ConfirmarSegundoFactor(
     private async Task<string?> TotpAsync(Guid usuarioId, string? codigo, byte[] llave, DateTimeOffset ahora, CancellationToken ct)
     {
         var factores = await sql.ListarAsync(
-            "SELECT id, secreto_cifrado, ultimo_paso FROM core_segundo_factor WHERE usuario_id = @u AND tipo = 'aplicacion' AND secreto_cifrado IS NOT NULL ORDER BY id FOR UPDATE",
+            "SELECT id, secreto_cifrado, ultimo_paso FROM core_segundo_factor WHERE usuario_id = @u AND tipo = 'aplicacion' AND secreto_cifrado IS NOT NULL "
+            + "AND (confirmado_en IS NOT NULL OR EXISTS (SELECT 1 FROM core_acceso_portal a WHERE a.usuario_id = @u AND a.estado = 'pendiente_factor')) ORDER BY id FOR UPDATE",
             l => (Id: l.GetGuid(0), Cifrado: (byte[])l.GetValue(1), Ultimo: l.IsDBNull(2) ? (long?)null : l.GetInt64(2)), ct, ("@u", usuarioId));
         foreach (var factor in factores)
         {

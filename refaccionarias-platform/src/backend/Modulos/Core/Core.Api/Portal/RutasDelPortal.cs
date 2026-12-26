@@ -23,6 +23,10 @@ internal sealed record PeticionDeAceptacion(string? Codigo, string? Nombre, stri
 
 internal sealed record PeticionDeInvitacion(string? Correo);
 
+internal sealed record PeticionDeFactor(string? Nombre);
+
+internal sealed record PeticionDeConfirmacionDeFactor(string? Codigo);
+
 /// <summary>Qué tan completa debe estar la sesión del portal para una ruta (§8.2, §8.3).</summary>
 public enum NivelDeSesionDePortal
 {
@@ -65,6 +69,7 @@ public static class RutasDelPortal
         servicios.AddScoped<ConfirmarSegundoFactor>();
         servicios.AddScoped<LeerSesionDePortal>();
         servicios.AddScoped<SesionesDelPortal>();
+        servicios.AddScoped<FactoresDelPortal>();
 
         // Alcance y aislamiento (§8.5; IT-614): una sola pieza por petición, que también responde a los demás módulos por sus contratos.
         servicios.AddScoped<AlcanceDelPortal>();
@@ -92,6 +97,10 @@ public static class RutasDelPortal
         grupo.MapGet("/yo/sesiones", MisSesionesAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapDelete("/yo/sesiones/{id:guid}", CerrarSesionAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/yo/codigos-recuperacion", CodigosAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapGet("/yo/factores", MisFactoresAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapPost("/yo/factores", AgregarFactorAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapPost("/yo/factores/{id:guid}/confirmar", ConfirmarFactorAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapDelete("/yo/factores/{id:guid}", QuitarFactorAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/invitaciones/aceptar", AceptarAsync).WithMetadata(limite);
         grupo.MapPost("/invitaciones", InvitarAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapGet("/invitaciones", ListarInvitacionesAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Completa));
@@ -224,6 +233,46 @@ public static class RutasDelPortal
         var resultado = await caso.GenerarCodigosAsync(http.SesionDePortal()!, cancelacion);
         return resultado.EsCorrecto ? RutasComunes.Json(new { codigos = resultado.Valor }) : RutasComunes.ErrorDeRegla(http, resultado.Error!);
     }
+
+    private static async Task<IResult> MisFactoresAsync(HttpContext http, FactoresDelPortal caso, CancellationToken cancelacion) =>
+        RutasComunes.Json(await caso.ListarAsync(http.SesionDePortal()!, cancelacion));
+
+    private static async Task<IResult> AgregarFactorAsync(HttpContext http, FactoresDelPortal caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeFactor>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.AgregarAsync(http.SesionDePortal()!, peticion.Nombre, cancelacion);
+        return resultado.EsCorrecto
+            ? RutasComunes.Json(new { id = resultado.Valor.Id, secreto = resultado.Valor.Secreto, enlace = resultado.Valor.Enlace }, StatusCodes.Status201Created)
+            : ErrorDeFactor(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> ConfirmarFactorAsync(HttpContext http, Guid id, FactoresDelPortal caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeConfirmacionDeFactor>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.ConfirmarAsync(http.SesionDePortal()!, id, peticion.Codigo, cancelacion);
+        return resultado.EsCorrecto ? RutasComunes.Json(resultado.Valor) : ErrorDeFactor(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> QuitarFactorAsync(HttpContext http, Guid id, FactoresDelPortal caso, CancellationToken cancelacion)
+    {
+        var resultado = await caso.QuitarAsync(http.SesionDePortal()!, id, cancelacion);
+        return resultado.EsCorrecto ? Results.NoContent() : ErrorDeFactor(http, resultado.Error!);
+    }
+
+    private static IResult ErrorDeFactor(HttpContext http, ErrorRegla error) =>
+        error.Codigo is ErroresDelPortal.FactorYaConfirmado or ErroresDelPortal.FactorUltimo
+            ? RutasComunes.Error(http, StatusCodes.Status409Conflict, RutasComunes.TipoConflicto, error)
+            : RutasComunes.ErrorDeRegla(http, error);
 
     private static async Task<IResult> AceptarAsync(HttpContext http, AceptarInvitacion caso, CancellationToken cancelacion)
     {
