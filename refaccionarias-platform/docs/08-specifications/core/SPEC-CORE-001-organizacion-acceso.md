@@ -113,3 +113,17 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |
+
+## 14. Enmiendas
+
+**Enmienda DEC-292 (2026-12-16, Ortega; redactada en IT-839, 2026-12-24): conservación del historial de accesos.** Sustituye la duda A3 y el último punto de §5.1 («no se purga ningún acceso hasta decidir el plazo»). DEC-283 O3 dejaba el plazo a Ortega; DEC-292 lo fijó en 12 meses.
+
+- **Qué se purga:** las filas de `core_sesion` que forman el historial de accesos de §5.1 (estados `activa`, `cerrada` y `rechazada`) cuya `fecha` tenga más de 12 meses. `fecha` es la del inicio de sesión o del intento rechazado, no la del cierre.
+- **Desde cuándo:** pasado el plazo, la fila puede purgarse. La primera ejecución de la tarea purga todo lo que ya pase de 12 meses; hasta que exista la tarea no se purga nada (hoy no existe).
+- **Quién lo ejecuta:** una tarea programada del servidor de la sucursal, del mismo tipo que la purga de claves de idempotencia de CORE (`PurgaPeriodicaDeIdempotencia`), que registra cada ejecución. Frecuencia y hora: **pendiente de Ortega** (propuesta del coordinador: una vez al día, fuera del horario de mostrador).
+- **Qué NO se purga:** la bitácora de hechos auditables `core_bitacora` (BR-CORE-003, solo inserción): esta tarea no la toca ni la lee. Tampoco se purga ninguna otra tabla.
+- **Sesiones `activa` que nadie cerró** y que ya pasan de 12 meses: se purgan igual que las demás por su `fecha`. **Pendiente de Ortega** confirmar este criterio.
+- **Efecto en la API:** ninguno en el contrato ni en los permisos. `GET /core/usuarios/{id}/accesos` devuelve lo que exista; `total` baja cuando se purga.
+- **Discrepancia por corregir fuera de esta enmienda:** `modelo-fisico.md` (fila de `core_sesion`, retención) dice «purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora». No coincide con esta enmienda: sobre `core_sesion`, rige DEC-292 (12 meses). Corregida en IT-839 (`modelo-fisico.md`, fila de `core_sesion`).
+- **Construcción:** requiere su propia ficha (la tarea, su parámetro de plazo y su prueba); esta enmienda no pide código.
+- **Coherencia:** no contradice A3 ni DEC-283 O3, que condicionaban la purga a que Ortega fijara el plazo; DEC-292 lo fijó.
