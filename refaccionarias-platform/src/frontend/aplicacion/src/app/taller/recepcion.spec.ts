@@ -307,6 +307,44 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
     d.flush(null);
   });
 
+  it('IT-872: tras abrir la orden ya no se ofrece retomar el borrador, ni con una respuesta tardía', async () => {
+    const BORRADOR = {
+      id: 'b-1',
+      titulo: 'Cliente Ficticio · ECO-1',
+      contenido: { motivo: 'Algo', paso: 'motivo' },
+      actualizadoEn: '2026-12-06T10:00:00Z',
+    };
+    const m = await montar(undefined, [BORRADOR]);
+    expect(m.el.querySelector('[data-borrador]')).not.toBeNull();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      { id: 'o-1', folio: 'S-000001', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-paso="fotos"]')).not.toBeNull();
+    expect(m.el.querySelector('[data-borrador]')).toBeNull();
+    expect(
+      (m.f.componentInstance as unknown as { borradorOfrecido(): unknown }).borradorOfrecido(),
+    ).toBeNull();
+    // Una lectura de borradores que llega después de abrir no lo vuelve a mostrar.
+    const tarde = (
+      m.f.componentInstance as unknown as { buscarBorrador(): Promise<void> }
+    ).buscarBorrador();
+    m.ctl.expectOne(`${TAL}/recepciones-borrador`).flush([BORRADOR]);
+    await tarde;
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-borrador]')).toBeNull();
+    // Y «Retomar» no hace nada con la orden abierta.
+    await (m.f.componentInstance as unknown as { retomar(b: object): Promise<void> }).retomar(
+      BORRADOR,
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-paso="fotos"]')).not.toBeNull();
+  });
+
   it('una fecha prometida mal escrita no se manda: marca el campo en su paso (IT-410)', async () => {
     const m = await montar();
     await hastaRevisar(m);

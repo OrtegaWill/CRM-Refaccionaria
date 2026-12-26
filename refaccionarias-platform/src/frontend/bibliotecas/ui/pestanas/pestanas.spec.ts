@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '../pruebas/axe';
+import { textoDeEstilos } from '../pruebas/estilos';
 import { ActivacionPestanas, Pestana, Pestanas } from './pestanas';
 
 @Component({
@@ -164,5 +165,12 @@ describe('Pestanas (IT-010, criterios 3 y 4; diseno-interfaz.md §4 y §9)', () 
     const { tecla, a } = montar();
     tecla(0, 'a');
     expect(a.activa).toBe('datos');
+  });
+  it('D14: con muchas pestañas la lista se desplaza sola y no ensancha la página', () => {
+    montar();
+    const css = textoDeEstilos();
+    expect(css).toMatch(/\.lista[^{}]*\{[^}]*overflow-x:\s*auto/);
+    expect(css).toMatch(/\.pestana[^{}]*\{[^}]*flex:\s*none/);
+    expect(css).toMatch(/\[_nghost[^{}]*\]\s*\{[^}]*min-width:\s*0/);
   });
 });

@@ -32,9 +32,11 @@ export const PERMISO_ROLES = 'core.rol.administrar';
  * Roles (IT-016, alcance 3): los de la empresa y los semilla (plantillas de la plataforma, marcados),
  * con alta, edición y copia en un panel lateral.
  */
+import { PiePaginacion } from '../compartido/pie-paginacion';
+
 @Component({
   selector: 'app-roles',
-  imports: [AjusteFilas, Aviso, Boton, EstadoVacio, InterruptorFilas, Tabla, Tecla],
+  imports: [AjusteFilas, PiePaginacion, Aviso, Boton, EstadoVacio, InterruptorFilas, Tabla, Tecla],
   templateUrl: './roles.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

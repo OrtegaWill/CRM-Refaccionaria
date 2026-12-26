@@ -1747,3 +1747,125 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - En curso: IT-812 (PR 651, mutaciones M1–M4), IT-813 (PR 652), IT-819 (PR 657), IT-814 (PR 650, flake de instalador-central repetido), IT-810 (PR 646, rojo en Windows en `crm/etapas.spec.ts`; agente sin entregar a las 2 h) y IT-803 (PR 656, VPS).
 - Pendientes: quitar `focoRoto` de dos casos de `catalogo/teclado.spec.ts` tras fusionar 646; ficha para la falta de guardia de envío en `politica-sucursal-formulario.ts`; menores de 643, 654 y 655 (orden de `cancelarResto`/`verify` en el `afterEach` de IT-818). Canal VPS: R-001 (reserva de IT-804 ampliada); el latido del VPS trae la fecha equivocada (22 en vez de 23).
 - Lección: dejar un solo vigía por PR; `ng test` simultáneos disparan la carga a 38–58.
+
+## 2026-12-23 10:30 — control horario (coordinador refac4)
+- **Fusionados desde la entrada anterior:** 650 (IT-814), 646 (IT-810), 651 (IT-812, con segunda revisión Opus de dinero), 652 (IT-813), 657 (IT-819), 658 (IT-820) y, por el agente de diseño, 637 (base común y menús Venta e Inicio).
+- **Abiertos:** 659 (IT-817, en rojo en Windows por la prueba de Esc de «etapa editada»; `crm/etapas.spec.ts` de IT-810 es inestable en Windows y Linux por empatar `vi.waitFor` 5 s con el timeout de 5 s: se arregla en IT-817 con reserva ampliada), 668 (IT-824, PASA; espera esa corrección), 666 (IT-821) y 667 (IT-822) con sus mutaciones, 656 (IT-803, VPS), 661 (IT-804, VPS), 669 (IT-825, VPS), 670 (IT-800, OpenCode, en revisión), 648 y 660–665 (diseño).
+- **Fichas nuevas:** IT-821 a IT-824 (local), IT-825 (VPS; reserva ampliada con `AlcanceDePcsDelPortal.cs`, R-003) e IT-826 (OpenCode, llaves de VEN). Huecos de la segunda revisión de IT-812 recogidos en IT-821.
+- **Órdenes de Ortega:** los tres frentes nunca sin trabajo; todo el front nuevo con el diseño del prototipo por tokens y componentes comunes (en `main` no hay hex ni rgb fuera de `tokens.css`).
+- **Lección:** una prueba de foco con `vi.waitFor` del mismo tope que el timeout de la prueba falla por empate en Windows; usar testTimeout 20 s y waitFor 10 s, y esperar el foco antes de responder la relectura.
+- **Pendiente:** reporte del agente de integración del rediseño (648); actualizar `docs/pendientes-por-construir.md` y `docs/estado-por-modulo.md` al cerrar la ola (lista del planificador).
+
+## 2026-12-23 15:20 — control horario (refac4)
+- Fusionado y verificado MERGED: PR 670 (IT-800, OpenCode, PASA ciclo 2). Los PR 671, 672, 673 y 681 se actualizaron con `main` (quedaban LISTO/clean pero atrasados); vigías relanzados.
+- Decisiones de Ortega registradas hoy: DEC-300 a DEC-308 (D2–D7, D9, respaldo local con retención de 2 años, fusión de terceros, VEN-004 por unidad, DV2-08, salto de folios de 100 al restaurar).
+- Fichas nuevas: IT-821 a IT-836 (IT-837 en espera). Entregadas con PR: IT-821 (666), 822 (667), 823 (671), 824 (668), 825 (669), 827 (672), 828 (681), 829 (674), 831 (679), 834 (677), 836 (684), 807 (673), 808 (682).
+- IT-808 (OpenCode): NO PASA ciclo 1 (tope de Timeout 60 s). IT-834: la base falló por el nombre de la llave única; corregido, corridas en cola.
+- Documentos nuevos: guion de aceptación de Ortega y propuestas de restauración/fusión y de respaldo local (en `docs/`).
+- Sigue pendiente de Ortega: D1 y D8 (autorización), pregunta 10 de D9 (FIS), D10 (demo, timbrado productivo), presupuesto del respaldo y lista de menús del rediseño.
+
+## 2026-12-23 20:20 — control horario (refac4)
+- Fusionados y verificados MERGED: PR 692 (prueba de rutas del portal), 678 (prueba IT-810) y 663 (traspasos a sucursal). Rediseño: los paquetes A (PR 676) y B (PR 693) se empujaron con las correcciones de la prueba a fondo (H5 totales de «Mi turno» a todas las páginas; D1, D4–D9, D11–D14) y apuntan a `main`; PR 687 (servidor «todos») y PR 695 (cabecera en celular, ancho 769–959 px y riel; PASA Sonnet) esperan CI. Vigías vivos; integración sin visto bueno de Ortega por DEC-312/313.
+- Decisiones nuevas de Ortega: DEC-309 (respaldo local al final del proyecto), DEC-310 (FIS fuera de R7 y T7), DEC-311 (modo demo, guion de aceptación), DEC-312/313 (integrar lo que pase; paquetes A y B; menús del B aprobados), DEC-314/315 (autorización por equipo físico: pausa de DEC-301 levantada solo para esa propuesta; P1 a P5; rama `integra/autorizacion-fase1`).
+- Fichas: IT-834 PASA (PR 677); IT-838/839 (documentación) y IT-840 (INV eventos con filas) en colas de VPS y OpenCode; IT-841 (autorización, fase 1a) asignada al VPS con base `integra/autorizacion-fase1`; IT-837 en espera hasta fusionar los paquetes.
+- OpenCode sin latido desde 23:46Z (estado «bloqueado» ya resuelto en su canal).
+
+## 2026-12-23 23:20 — control horario (refac4)
+- Fusionados: paquete A (PR 676), 687 y 695. Paquete B (PR 693) en manos de «claude duet» (revisión completa contra el sistema real); mi vigía del 693 detenido a propósito, se fusiona con LISTO cuando duet avise.
+- Canal nuevo `canal-duet` (ramas `para-duet.md` y `de-duet.md`, vigía `vigia-duet.sh`). Fichas IT-870, IT-871, IT-872 (diseño, de duet; dependen del 693) e IT-837 (local, después de IT-871). DEC-317: aviso de 500 kB se mantiene.
+- Autorización por equipo físico: DEC-314 a DEC-316 (Mac incluida como puesto cliente, ficha IT-861 provisional), ADR-018 y enmienda de SPEC-SYN-001, plan de 20 fichas, fichas IT-841 a IT-849. IT-841 (PR 696, base `integra/autorizacion-fase1`): revisión Sonnet ciclo 1 NO PASA (formato y mutación M3); VPS empujó el ciclo 2. IT-848 con el VPS, IT-849 con OpenCode (sin respuesta). Herramienta de la fase 0 en PR 698 (borrador); la fase 0 la hace Ortega.
+- OpenCode sin latido desde 23:46Z y sin responder el inventario de su Windows.
+
+## 2026-12-24 01:30 — control horario (refac4)
+- **Rediseño integrado:** el paquete B (PR 693) quedó MERGED tras la revisión completa de duet (recorridos 4364 de 4364). Cerrados los 6 PR intermedios restantes (680, 683, 686, 688, 689, 691), todos con sus commits contenidos en `main`. Reservas de IT-870 e IT-872 escritas; IT-871 espera a IT-870; IT-837 (local) espera a IT-871.
+- **Autorización:** IT-841 (PR 696) PASA Sonnet ciclo 2 y Opus; su job de integración de Sincronización falló a los 90 min y se relanzó. Hallazgos de Opus: IT-857 (huella al central) pasa a la fase 1 antes de IT-844; IT-842 rechaza por huella en posesión y desafío; ficha IT-841b (endurecer reversa). IT-840 (PR 697): NO PASA ciclo 1 por formato; ciclo 2 empujado por el VPS, backend en verde. IT-848 (PR 699) en CI.
+- OpenCode sin latido desde 23:46Z.
+
+## 2026-12-24 04:30 — control horario (refac4)
+- Fusionados: PR 700 (IT-870) y 701 (IT-872) de duet, con revisor Sonnet PASA (vigías); PR 696 (IT-841) en `integra/autorizacion-fase1` (a mano, Windows y Linux verdes).
+- Asignado: IT-841b al VPS; IT-871 a duet (reserva en `docs/estado.md`). Siguiente: IT-837 con el programador local; ficha de IT-857 (huella al central) antes de IT-844.
+- Pendiente: IT-840 ciclo 2 (revisión), IT-848 (PR 699), OpenCode sin latido desde 23:46Z.
+
+## 2026-12-24 06:30 — control horario (refac4)
+- Autorización: IT-842 en curso (PR 704, programador local); ficha IT-857 escrita y asignada al VPS; IT-844 depende de ella. PR 702 (IT-841b) NO PASA ciclo 1 Opus (reversa no repetible entre `DROP proteccion` y `DROP huella`). PR 697 (IT-840) PASA Sonnet y Opus en fondo; ciclo 2 pedido por el tope de 5,000 filas (VPS mide y me avisa).
+- Rediseño: PR 703 (IT-871) en verde, falta una línea en `existencias.ts` (Q-007 aprobada); luego revisor, listo y fusión; después IT-837.
+- OpenCode sin latido desde 2026-12-23 23:46Z.
+
+## 2026-12-24 09:30 CDMX — control horario (refac4)
+- Fusionados en `main`: PR 698 (herramienta de la fase 0, lista para Ortega), 700, 701, 703 y 705. PR 696 fusionado en `integra/autorizacion-fase1`, que se actualizó con `main` (fusión en el servidor); como efecto, 704, 702 y 709 quedan en conflicto y el VPS debe fusionar la integra en cada rama.
+- DEC-318 (tope provisional de filas de IT-840, ficha IT-876), fichas nuevas IT-850..IT-853, IT-873..IT-878; IT-877 (PR 706, causa de D-4: proxy del runner en `desinstalar.sh`) en CI.
+- PR 712 (IT-837) con rojo de frontend por las palabras del giro en `bibliotecas/ui`; corrige el programador. IT-878 espera al 712.
+- OpenCode volvió (latido 08:36 CDMX); duet con Q-008 respondida. Orden: horario CDMX en todos los canales.
+
+## 2026-12-24 17:17 CDMX (control horario, coordinador refac4)
+- Fusionados: PR 714 (IT-878, paquete inicial 487.76 kB) en main; PR 702 (IT-841b) en integra/autorizacion-fase1; main fusionado en integra.
+- PR 722 (IT-882, iconos por datos, 393.91 kB local) revisado PASA y marcado listo; vigía v722; CI en cola.
+- Decisiones: enmienda de DEC-298 aprobada (semáforo local, IT-889, tras IT-885); DEC-320 5.f corregido (dos nombres de factura); pausa de OpenCode es orden de Ortega.
+- Cola de GitHub: 14 corridas (umbral 12 para lanzar IT-885/887/886/889). Sin otros cambios.
+
+- 18:22 CDMX: PR 722 (IT-882) fusionado en main (paquete inicial 393.91 kB); main fusionado en integra; revisor de PR 718 (IT-884) lanzado; cola de GitHub en 8.
+
+- 20:17 CDMX (control): PR 725 (IT-889, semáforo local con Docker) fusionado en main por el vigía v725 tras revisión Sonnet y Opus; lanzada IT-890 (endurecimiento). Segunda revisión Opus: 707 PASA, 721 PASA, 697 NO PASA (2 medios, corrige VPS), 704 FALLA (emergencia/Edge, corrige VPS). Cola de GitHub 20.
+
+## 2026-12-25T06:20Z (00:20 CDMX) coordinador refac4
+- Fusionados: PR 707 (IT-857, en integra; main ya fusionado en integra), PR 732 (IT-891, semáforo, con `SEMAFORO_OMITIR=1` por tocar solo `docs/herramientas`). PR 718 (IT-884, caché NuGet) cerrado sin fusionar por decisión de Ortega.
+- Fichas nuevas: IT-892 y IT-893 (duet), IT-894 (guion de aceptación fase 1, OpenCode), IT-895 (candado de migraciones por base; causa del Command Timeout del semáforo en Core), IT-896 (menores de IT-891).
+- Revisiones: PR 728 (IT-832) Sonnet y Opus PASA; PR 723 (IT-833) Sonnet PASA con reservas, Opus NO PASA ciclo 1 (falta Sincronización en verde sobre el código final; devuelto a OpenCode); PR 733 (IT-895) Sonnet y Opus PASA, falta el sello del semáforo local (corriendo) y la CI; PR 697 (IT-840) Opus ciclo 2 en curso.
+- Pendientes: sello y CI de 733 → marcar listo; 728 necesita el sello del semáforo (OpenCode); VPS rebasa 704 sobre integra; IT-876 espera a 697 (opción A).
+
+## 2026-12-25T12:20Z (06:20 CDMX) coordinador refac4
+- Fusionados: PR 704 (IT-842, en integra; main fusionado en integra), PR 735 (IT-888, main, por vigía). Marcados listos con `SEMAFORO_OMITIR=1` (el sello del semáforo vive en la máquina donde corre y no viaja; la CI completa de GitHub es la puerta): 704, 735, 715. A informar a Ortega.
+- Revisiones PASA (Sonnet+Opus): 704 (tras ficha), 715 (IT-850), 717 (IT-851, reserva ampliada a `dispositivos-edicion.servicio.ts`); 735 Sonnet; 697 (IT-840) Sonnet y Opus; 733 (IT-895) Sonnet y Opus; 728 (IT-832) Sonnet y Opus. 723 (IT-833): Opus NO PASA ciclo 1 (falta Sincronización sobre el código final).
+- Hallazgo: el MySQL de pruebas (tmpfs 3 GB) se llenó con 89 bases `pl_*` huérfanas; limpiadas. Anotado en IT-896. IT-895 resuelve el Command Timeout del candado.
+- Pendiente: 721 y 709 (rebasar sobre integra), 697/733/728 sin sello (CI limpia), 715 listo (Windows corre), 717 tras 715; OpenCode sin latido desde 01:40 CDMX.
+
+## 2026-12-25T13:20Z (07:20 CDMX) coordinador
+- Fusionados: PR 697 (IT-840) y 733 (IT-895) en main por vigía; PR 715 (IT-850) en integra a mano (CI limpia, revisiones PASA), main→integra `42c00eb`.
+- Pendiente: 717 (base pasa a integra), avisar al VPS que 697 ya está en main (IT-876), lanzar IT-896.
+
+## 2026-12-25T17:20Z (11:20 CDMX) coordinador
+- Fusionados en `integra/autorizacion-fase1`: PR 721 (IT-844) y PR 709 (IT-843), a mano con CI y Windows limpios; main→integra `3f81749`. PR 736 (IT-897) fusionado en main por vigía.
+- Marcados listos 730 (IT-845) y 737 (IT-846) (revisión Opus PASA ambos; Windows corre). 711 (IT-849) listo con Opus/Sonnet PASA.
+- OpenCode y duet sin créditos (duet vuelve 20:00 CDMX): sus pendientes pasaron a agentes locales (IT-832 e IT-833 correcciones, IT-894/879 docs PR 742/743, IT-881/899 PR 727/739).
+- Revisión Opus de 741 (IT-876): NO PASA ciclo 1; el VPS ejecuta la corrección (excepción genérica, Q-012 opción B).
+- Flujo `backend` programado 51809151315 en rojo: `ImportacionesInterrumpidasPruebas.AC_IT034_3` (esperaba «procesando», salió «fallida»); vigilar si se repite (posible candado de migraciones, ya cubierto por 733).
+
+## 2026-12-25T18:25Z (12:25 CDMX) coordinador
+- Fusionados en `integra/autorizacion-fase1`, a mano con CI y Windows limpios: PR 730 (IT-845) y PR 711 (IT-849; Windows PowerShell 5.1 y 7 en verde); main→integra `956960c`. En integra ya están 704, 707, 715, 721, 709, 730 y 711. Falta 737 (IT-846, Windows en curso).
+- Flujo `recorridos` programado en rojo (TimeoutError en `crm.mjs:89`): lo corrige IT-898 (PR 738, su CI corre, vigía vivo).
+- Opus ciclo 2 de PR 723 (IT-833): NO PASA solo por falta de corrida `Central.A`; corrida 51827716082 pedida. Opus ciclo 2 de PR 741 (IT-876) lanzado.
+
+## 2026-12-25T19:20Z (13:20 CDMX) coordinador
+- PR 737 (IT-846) fusionado en `integra/autorizacion-fase1` (CI y Windows limpios); main→integra `e057101`. En integra: 704, 707, 715, 721, 709, 730, 711 y 737 (IT-842…846, 849, 850, 857). Falta de la fase 1: 699, 720, 716, 708, 717, 740 y las partes IT-852 B, IT-853 resto, IT-855.
+- PR 723 (IT-833): corrida `Central.A` 51827716082 verde; marcado listo (SEMAFORO_OMITIR) con vigía. PR 741 (IT-876): Opus ciclo 2 PASA; listo con vigía.
+- PR 738: su corrida de `instalador` estaba cancelada por supersesión; relanzada (51813011562).
+
+## 2026-12-25T20:20Z (14:20 CDMX) coordinador
+- Fusionados en `main`: PR 741 (IT-876) y 723 (IT-833) por vigía; PR 738 (IT-898) a mano (LISTO tras relanzar `instalador`; el vigía ya no corría). Con 738 debería normalizarse el flujo `recorridos`.
+- Opus lanzado sobre 720 (IT-847) y 699 (IT-848) (credenciales; CI limpia del VPS). Pendiente: seguimiento CAT/POS heredando `ReglaDeDominioException` (728, ahora que 741 está en main), revisión ciclo 2 de 728.
+
+## 2026-12-25T22:17Z (16:17 CDMX) coordinador
+- Fusionados: 720 (integra), 742, 727, 739, 745 (main), 743 (integra); main→integra al día (f2b6da8).
+- En espera: 728 (backend 51846760055 falló y 51847500985 pasó sobre el mismo commit; ver-pr aún marca NO) y 749 (backend en curso), con vigías vivos. 699 espera los 3 cambios del VPS.
+- Flujos programados recorridos y backend siguen en rojo. Carga 1.6.
+
+## 2026-12-26T03:25Z (21:25 CDMX) coordinador
+- Fusionados en integra: 717 (IT-851) y 708 (IT-853 parte 1); main→integra al día. 749 y 728 en main (antes sin registrar). Base de 740 cambiada a integra.
+- Fichas IT-900 a IT-905 e IT-833b escritas; reserva IT-892 (aprobada por Ortega) y ampliaciones de IT-876b e IT-893.
+- Opus: 699 PASA ciclo 2 (espera CI de instalador por el arreglo 752); 716 NO PASA ciclo 1 (reserva; espera 669 en main); 748 NO PASA ciclo 1 (prueba EsquemaRed y filtro empresa). Medición del paquete inicial: 393.91 kB (PR 753).
+
+## 2026-12-26T04:00Z (22:00 CDMX) coordinador
+- PR 751 (IT-896): Sonnet y Opus PASA; marcado listo con vigía. Seguimientos menores a ficha futura: (1) el semáforo puede borrar un `pl_*` recién creado por una corrida que use PLATAFORMA_MYSQL_PRUEBAS sin probar.sh ni pesado.sh; (2) con `bash -x` sobre `--interno` líneas previas (semaforo-local.sh:64 y 93-95) imprimirían la cadena de conexión: añadir `set +x` local; (3) ficha de IT-891 a «Revisada».
+- PR 713, 694, 719, 753, 754, 755, 750 marcados listos (PASA); 731 NO PASA (servidor doble), queda en borrador. PR 756 (IT-886) y 757 (mutación) en CI. Fichas nuevas IT-905 (duet), IT-906 e IT-907 (VPS).
+
+## 2026-12-26T04:30Z (22:30 CDMX) coordinador
+- Fusionado por vigía: 751 (IT-896). En espera por un bloqueo de diseño: desde IT-887 los PR que no tocan `instalador/**` no corren Windows de `instalador.yml` y `ver-pr.sh` imprime NO (`windows-instalador=no-corrió`); 753, 754, 719, 713, 694 y 755 tienen todo lo demás limpio. El modo auto negó tanto fusionarlos a mano como encargar el cambio de `ver-pr.sh` (relaja la puerta): decisión de Ortega.
+- 752 (IT-849b): el paso «Autorizar equipo» falla en Windows PowerShell 5.1 (corrida 51876445370); nunca había corrido porque el workflow no parseaba. Agente Opus (IT-909) diagnostica y corrige en la rama de 752. 756/757 (IT-886): el humo de 756 pasa, la mutación 757 sobrevivió; agente la rehace.
+- VPS entregó IT-906 (PR 760) e IT-907 (PR 761, regresiones de existencias por confirmar); duet entregó IT-905 e IT-892 (PR 758, CI verde).
+
+## 2026-12-26T05:20Z (23:20 CDMX) coordinador
+- 752 (IT-849b/IT-909) fusionado en integra tras Opus PASA y Windows 5.1 y 7 en verde (corrida 51897473260); main→integra al día. Se pidió al VPS fusionar integra en 699. 750 actualizado con `gh pr update-branch` para relanzar su CI. Mutación de IT-886 rehecha (757 cerrado); 756 marcado listo. Revisión Sonnet de 760 (IT-906) en curso.
+
+## 2026-12-26T07:20Z (01:20 CDMX) control
+- Fusionados en integra/autorizacion-fase1: PR 750 (IT-853b) y PR 699 (IT-848; Windows 5.1/7 verdes, M7 muerta, Opus PASA). main→integra al día.
+- Pendiente en fase 1: 716 (espera 669 en main), 740 (marcar listo), luego IT-847 y siguientes.

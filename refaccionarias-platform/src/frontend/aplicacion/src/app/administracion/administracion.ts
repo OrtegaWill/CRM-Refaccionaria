@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -74,6 +75,14 @@ export const SUBSECCIONES: readonly Subseccion[] = [
   },
 ];
 
+/** Diseño 2026-12: las pestañas de Administración, como en el prototipo. */
+export const PRINCIPALES_ADMINISTRACION: readonly string[] = [
+  'usuarios',
+  'pcs',
+  'autorizaciones',
+  'bitacora',
+];
+
 /**
  * Sección Administración (`/administracion`, IT-016): un menú de subsecciones según los permisos de la
  * sesión (una sin permiso no se muestra) y el lugar de la subsección elegida. El servidor sigue siendo
@@ -84,22 +93,56 @@ export const SUBSECCIONES: readonly Subseccion[] = [
   selector: 'app-administracion',
   imports: [Boton, EstadoVacio, FaltaParaVender, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
-    <h1 class="titulo">Administración</h1>
+    <!-- Diseño 2026-12 (prototipo aprobado): el título y las pestañas en una fila; las demás, en «Más opciones». -->
+    <div class="cabecera-seccion">
+      <h1 class="titulo">Administración</h1>
+      @if (subsecciones().length > 0) {
+        <nav class="subsecciones" aria-label="Subsecciones de administración">
+          <ul>
+            @for (s of visibles(); track s.ruta) {
+              <li>
+                <a [routerLink]="s.ruta" routerLinkActive="activa" ariaCurrentWhenActive="page">{{
+                  s.titulo
+                }}</a>
+              </li>
+            }
+            @if (otras().length > 0) {
+              <li class="mas">
+                <button
+                  type="button"
+                  class="mas-opciones"
+                  data-mas-opciones
+                  aria-haspopup="true"
+                  [attr.aria-expanded]="masAbierto()"
+                  (click)="masAbierto.set(!masAbierto())"
+                  (keydown.escape)="masAbierto.set(false)"
+                >
+                  Más opciones
+                </button>
+                @if (masAbierto()) {
+                  <ul class="menu-mas" data-menu-mas>
+                    @for (s of otras(); track s.ruta) {
+                      <li>
+                        <a
+                          [routerLink]="s.ruta"
+                          (click)="masAbierto.set(false)"
+                          (keydown.escape)="masAbierto.set(false)"
+                          >{{ s.titulo }}</a
+                        >
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+    </div>
     @if (banderaCore002 && sesion.permisosListos()) {
       <app-falta-para-vender />
     }
     @if (subsecciones().length > 0) {
-      <nav class="subsecciones" aria-label="Subsecciones de administración">
-        <ul>
-          @for (s of subsecciones(); track s.ruta) {
-            <li>
-              <a [routerLink]="s.ruta" routerLinkActive="activa" ariaCurrentWhenActive="page">{{
-                s.titulo
-              }}</a>
-            </li>
-          }
-        </ul>
-      </nav>
       <router-outlet />
     } @else if (sesion.permisosListos()) {
       <ui-estado-vacio
@@ -129,6 +172,32 @@ export class Administracion {
           : s.permiso(this.sesion.permisos())),
     ),
   );
+
+  /**
+   * Diseño 2026-12 (prototipo): Usuarios, PCs, Autorizaciones y Bitácora van como pestañas, en ese orden; las demás en «Más
+   * opciones». La subsección abierta siempre se ve como pestaña, aunque esté en «Más opciones».
+   */
+  protected readonly masAbierto = signal(false);
+  private readonly abierta = computed(() => {
+    const url = (this.direccion() ?? '').split(/[?#]/)[0];
+    return this.subsecciones().find(
+      (s) => url.endsWith('/' + s.ruta) || url.includes('/' + s.ruta + '/'),
+    );
+  });
+  protected readonly visibles = computed(() => {
+    const abierta = this.abierta();
+    const lugar = (r: string) =>
+      PRINCIPALES_ADMINISTRACION.includes(r)
+        ? PRINCIPALES_ADMINISTRACION.indexOf(r)
+        : PRINCIPALES_ADMINISTRACION.length;
+    return this.subsecciones()
+      .filter((s) => PRINCIPALES_ADMINISTRACION.includes(s.ruta) || s === abierta)
+      .sort((a, b) => lugar(a.ruta) - lugar(b.ruta));
+  });
+  protected readonly otras = computed(() => {
+    const visibles = this.visibles();
+    return this.subsecciones().filter((s) => !visibles.includes(s));
+  });
 
   /** La dirección vigente: pulsar en el menú la sección donde ya se está vuelve a pedir la raíz (IT-035, H3). */
   private readonly direccion = toSignal(

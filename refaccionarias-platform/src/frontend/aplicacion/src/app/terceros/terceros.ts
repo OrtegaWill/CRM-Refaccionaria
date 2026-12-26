@@ -30,6 +30,7 @@ import {
 } from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_TER } from '../ter-cat/permisos';
+import { IndicadoresTerceros } from './indicadores-terceros';
 import { ResultadoDeTerceroNuevo, TerceroFormulario } from './tercero-formulario';
 
 type FiltroDeRol = 'todos' | RolDeTercero;
@@ -48,6 +49,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
     Boton,
     Busqueda,
     EstadoVacio,
+    IndicadoresTerceros,
     Insignia,
     PiePaginacion,
     Segmentado,
@@ -75,6 +77,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
+        <app-indicadores-terceros />
         <div class="herramientas">
           <ui-busqueda
             etiqueta="Buscar tercero"
@@ -109,9 +112,11 @@ type FiltroDeRol = 'todos' | RolDeTercero;
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               etiqueta="Terceros"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -160,6 +165,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           [attr.aria-label]="'Abrir la ficha de ' + t.nombre"
           (click)="abrir(t)"
         >
@@ -235,7 +241,7 @@ export class Terceros {
       tipo: 'codigo',
       valor: (t) => t.contactoPrincipal?.telefono ?? '',
     },
-    { clave: 'estado', encabezado: 'Estado', peso: 2, plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAbrir() },
   ]);
   protected readonly claveFila = (t: Tercero) => t.id;

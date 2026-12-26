@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
-import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
+import { Icono, IconoUi } from '../iconos/icono';
 
 let siguiente = 0;
 
@@ -8,10 +8,11 @@ let siguiente = 0;
  * (`<label>` nativo). El error va debajo y debe decir cómo corregirlo; marca `aria-invalid` y
  * se enlaza con `aria-describedby`. Ejemplo:
  * `<ui-campo etiqueta="Nombre" [(valor)]="nombre" error="Escribe el nombre para registrar al cliente." />`
+ * Un elemento con el atributo `sufijo` se proyecta dentro del control (posición relativa), p. ej. un calendario.
  */
 @Component({
   selector: 'ui-campo',
-  imports: [LucideDynamicIcon],
+  imports: [Icono],
   templateUrl: './campo.html',
   styleUrl: './campo.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,7 +22,7 @@ export class Campo {
   readonly valor = model('');
   readonly tipo = input<'text' | 'search' | 'email' | 'tel' | 'number' | 'password'>('text');
   readonly marcador = input('');
-  readonly icono = input<LucideIconInput | null>(null);
+  readonly icono = input<IconoUi | null>(null);
   /** Mensaje de error; vacío o ausente significa sin error. */
   readonly error = input<string | null>(null);
   readonly deshabilitado = input(false);

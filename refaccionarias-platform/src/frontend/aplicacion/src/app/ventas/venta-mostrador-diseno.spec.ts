@@ -243,21 +243,23 @@ describe('Venta de mostrador, más vendidos al abrir', () => {
     expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-3');
   });
 
-  it('↓ mueve la marca y Enter con la búsqueda vacía agrega esa fila; la tabla vuelve a los más vendidos', async () => {
+  it('DEC-320 h: ↓ mueve la marca, pero Enter con la búsqueda vacía no agrega nada; la tabla sigue en los más vendidos', async () => {
     const m = await montarConMasVendidos();
     await responderMasVendidos(m);
     const campo = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
     pulsar('ArrowDown', campo);
     await asentar(m.f);
     expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-1');
+    expect(m.el.querySelector('[data-marcada-anunciada]')?.textContent).toContain(
+      'Doble clic o Agregar lo agrega',
+    );
+    expect(m.el.querySelector('[data-pista-resultados]')?.textContent).not.toContain('Enter');
     pulsar('Enter', campo);
     await asentar(m.f);
-    responderCalculos(m.ctl);
-    await asentar(m.f);
+    m.ctl.expectNone(() => true);
     const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
-    expect(carrito.lineas().map((l) => l.conceptoId)).toEqual(['c-1']);
+    expect(carrito.lineas()).toEqual([]);
     expect(filas(m.el)).toEqual(['c-3', 'c-1', 'c-2']);
-    // La marca se queda en lo que se agregó, no regresa a la primera fila.
     expect(m.el.querySelector('tr.marcada')?.getAttribute('data-resultado')).toBe('c-1');
   });
 
