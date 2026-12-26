@@ -426,7 +426,7 @@ public sealed class AdministrarTerceros(
         var exigido = datos.Rol == "cliente" ? PermisosDeTerceros.TerceroCrear : PermisosDeTerceros.TerceroEditar;
         if (!await permisos.TieneAsync(exigido, cancelacion))
         {
-            return Resultado.Fallo<TerceroDto>(ErroresTerceros.PermisoDeRolDenegado());
+            return Resultado.Fallo<TerceroDto>(ErroresTerceros.NoExiste("Tercero"));
         }
 
         return await Cambiar(
