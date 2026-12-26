@@ -770,7 +770,7 @@ function Fiscal-Demo([string]$ClaveServicio, [string]$Tipo) {  # $true si cambi�
 # Reemplazo atómico de un archivo (DEC-314): [IO.File]::Replace sustituye el destino de una sola operación del sistema; si falla, el destino queda como estaba.
 # Move-Item -Force en Windows PowerShell 5.1 borra el destino y luego mueve: un fallo entre las dos dejaría sin el archivo vigente.
 function Reemplazar-Archivo([string]$Nuevo, [string]$Destino) {
-    if (Test-Path -LiteralPath $Destino) { [IO.File]::Replace($Nuevo, $Destino, $null) }
+    if (Test-Path -LiteralPath $Destino) { [IO.File]::Replace($Nuevo, $Destino, [NullString]::Value) }
     else { [IO.File]::Move($Nuevo, $Destino) }
 }
 
