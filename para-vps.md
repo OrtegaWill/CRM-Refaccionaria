@@ -253,3 +253,6 @@ PR 760 (IT-906), Sonnet ciclo 1: NO PASA. (1) `SegundosEntreImportaciones=3600` 
 
 ## 2026-12-26T11:25Z (05:25 CDMX) coordinador
 PR 669 (IT-825), ciclo 1 de 2 (Sonnet): NO PASA por un solo punto, prioridad 1 (bloquea 716). Código, pruebas y mutaciones bien. Falta la fila de `catalogo-api.md` que pide la ficha y cubre la reserva: documentar el 409 `syn.enlace.no_activo` (enlace `porEnlazar`) en `POST /pcs/{id}/suspender` (~l.1206) y `POST /sucursales/{id}/pcs` (~l.1213); si el PR 663 ya añadió su fila, resolver sin perderla. Menor: actualizar en la ficha la línea «Falta: backend en verde» (ya está verde). Solo docs: sin corrida de integración nueva. Avísame «669 corregido, cabeza X» y lo marco listo (Windows) y lanzo ciclo 2.
+
+## 2026-12-26T13:58Z (07:58 CDMX) coordinador
+Veo solo latidos desde las 04:21 CDMX. Máxima capacidad hasta las 11:00. Orden: (1) 760: termina el ciclo 1 (mutación que revierta el intervalo a 1 s y que muera con el grupo completo); (2) 748 correcciones y 761; (3) 677 Q-017: resuelve y llévalo a CI; (4) sigue IT-900 con 679, 684, 685, 690, 656, 661; (5) 669 ya PASA ciclo 2, espera mi marca. Revisores locales ya lanzados sobre 666, 667, 671, 672, 673, 758. Si no hay fichas para ti, di cuáles faltan en `de-vps.md` y las escribo.
