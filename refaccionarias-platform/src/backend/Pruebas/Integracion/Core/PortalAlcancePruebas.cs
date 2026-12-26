@@ -106,6 +106,9 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             $"INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario}'), UUID_TO_BIN('{rol}'), '{tipo}', UUID_TO_BIN('{alcance}'), UTC_TIMESTAMP(3))");
     }
 
+    private static async Task<string> FactorDeAsync(EscenarioCentral c, Guid usuario) =>
+        (string)(await c.EscalarAsync($"SELECT BIN_TO_UUID(id) FROM core_segundo_factor WHERE usuario_id = UUID_TO_BIN('{usuario}') LIMIT 1"))!;
+
     private static IReadOnlySet<string> RutasDelPortal(EscenarioCentral c) => c.Servicios.GetServices<EndpointDataSource>()
         .SelectMany(f => f.Endpoints).OfType<RouteEndpoint>()
         .Where(e => e.RoutePattern.RawText?.StartsWith("/api/v1/portal/", StringComparison.Ordinal) == true)
@@ -173,6 +176,35 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["POST /yo/codigos-recuperacion"] = () => Task.CompletedTask,
             ["GET /yo/sesiones"] = async () => Assert.DoesNotContain(sesionDeB, Ids((await a.EnviarAsync("GET", "/yo/sesiones")).Cuerpo)),
             ["DELETE /yo/sesiones/{id:guid}"] = () => NoExisteAsync("DELETE", "/yo/sesiones/" + sesionDeB),
+
+            // Mis factores (IT-805): lo propio no incluye el factor de otra organización y con el factor ajeno responde 404 (el secreto nunca sale).
+            ["GET /yo/factores"] = async () =>
+            {
+                var contexto = await Servidor(c).SendAsync(h =>
+                {
+                    h.Request.Method = "GET";
+                    h.Request.Scheme = "https";
+                    h.Request.Host = new Microsoft.AspNetCore.Http.HostString("central.prueba.invalid");
+                    h.Request.Path = "/api/v1/portal/yo/factores";
+                    h.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(a.Origen);
+                    h.Request.Headers.Cookie = "__Host-portal=" + a.Cookie;
+                    h.Request.Headers["X-Marca-Portal"] = a.Marca;
+                });
+                using var lector = new StreamReader(contexto.Response.Body);
+                var texto = await lector.ReadToEndAsync();
+                Assert.Equal(200, contexto.Response.StatusCode);
+                Assert.DoesNotContain(await FactorDeAsync(c, cuentaB.UsuarioId), texto, StringComparison.Ordinal);
+            },
+            ["POST /yo/factores"] = async () =>
+            {
+                var antes = await c.EscalarAsync($"SELECT COUNT(*) FROM core_segundo_factor WHERE usuario_id = UUID_TO_BIN('{cuentaB.UsuarioId}')");
+                Assert.Equal(HttpStatusCode.Created, (await a.EnviarAsync("POST", "/yo/factores", new { nombre = "Factor ficticio IT-805", usuarioId = cuentaB.UsuarioId })).Estado);
+                Assert.Equal(antes, await c.EscalarAsync($"SELECT COUNT(*) FROM core_segundo_factor WHERE usuario_id = UUID_TO_BIN('{cuentaB.UsuarioId}')"));
+            },
+            ["POST /yo/factores/{id:guid}/confirmar"] = async () =>
+                await NoExisteAsync("POST", $"/yo/factores/{await FactorDeAsync(c, cuentaB.UsuarioId)}/confirmar", new { codigo = "123456" }),
+            ["DELETE /yo/factores/{id:guid}"] = async () =>
+                await NoExisteAsync("DELETE", $"/yo/factores/{await FactorDeAsync(c, cuentaB.UsuarioId)}"),
             ["POST /invitaciones"] = async () =>
             {
                 var r = await a.EnviarAsync("POST", "/invitaciones", new { correo = "nueva.a@ficticia.invalid" });
