@@ -358,7 +358,7 @@ public sealed partial class ReportesExportacionPruebas(MySqlDesechable mysql) : 
 
         // El cliente del periodo sale al exportar por el nombre copiado en su documento (IT-081).
         var cliente = Guid.NewGuid().ToString();
-        await c.E.EjecutarAsync($"UPDATE ven_documento SET cliente_id = UUID_TO_BIN('{cliente}'), cliente_nombre = 'Cliente Ficticio Exportado' WHERE id = UUID_TO_BIN('{c.S1}')");
+        await c.E.EjecutarAsync($"SET foreign_key_checks = 0; UPDATE ven_documento SET cliente_id = UUID_TO_BIN('{cliente}'), cliente_nombre = 'Cliente Ficticio Exportado' WHERE id = UUID_TO_BIN('{c.S1}')");
         var (conCliente, delCliente) = await PedirAsync(c, "ventas", c.Margen, $"{Corto}&agrupar=dia&clienteId={cliente}&formato=xlsx");
         Assert.True(conCliente.Estado == HttpStatusCode.OK, conCliente.Texto);
         var textoDelCliente = ArchivosDeReporte.TodoElTexto(delCliente);

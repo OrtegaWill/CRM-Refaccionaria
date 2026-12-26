@@ -1,26 +1,14 @@
 -- NFR-INT-04 (IT-826): llaves foraneas de ventas. ON DELETE y ON UPDATE RESTRICT. Sin comprobacion previa: MySQL valida las filas existentes al hacer ADD FOREIGN KEY y falla si hay huerfanas, sin cambiar nada.
 -- Las columnas documento_id, concepto_id y descuento_regla_id de las lineas ya tienen indice con ellas al frente (ven/0001, ven/0003).
--- No llevan llave: core_autorizacion (no llega al central), unidad_id, turno_id, saldo_favor_id, almacen_id, movimiento_id y categoria_id (modelo-logico §8 no las admite; decision abierta D3, IT-826).
+-- No llevan llave: core_autorizacion (no llega al central), unidad_id, turno_id, saldo_favor_id, almacen_id, movimiento_id y categoria_id (modelo-logico §8 no las admite; decision abierta D3, IT-826). Tampoco motivo_id ni perdida_motivo_id (core_motivo): la regla de fronteras (ReglasDeFronteras, modelo-logico §8) no los admite; siguen en PendientesDeLlave.
 
 ALTER TABLE ven_anticipo
   ADD INDEX ix_ven_anticipo_cliente_id (cliente_id),
-  ADD CONSTRAINT fk_ven_anticipo_cliente_id FOREIGN KEY (cliente_id) REFERENCES ter_tercero (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD INDEX ix_ven_anticipo_motivo_id (motivo_id),
-  ADD CONSTRAINT fk_ven_anticipo_motivo_id FOREIGN KEY (motivo_id) REFERENCES core_motivo (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
-
-ALTER TABLE ven_anticipo_aplicacion
-  ADD INDEX ix_ven_anticipo_aplicacion_motivo_id (motivo_id),
-  ADD CONSTRAINT fk_ven_anticipo_aplicacion_motivo_id FOREIGN KEY (motivo_id) REFERENCES core_motivo (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
-
-ALTER TABLE ven_cancelacion
-  ADD INDEX ix_ven_cancelacion_motivo_id (motivo_id),
-  ADD CONSTRAINT fk_ven_cancelacion_motivo_id FOREIGN KEY (motivo_id) REFERENCES core_motivo (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+  ADD CONSTRAINT fk_ven_anticipo_cliente_id FOREIGN KEY (cliente_id) REFERENCES ter_tercero (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_cotizacion
   ADD INDEX ix_ven_cotizacion_cliente_id (cliente_id),
-  ADD CONSTRAINT fk_ven_cotizacion_cliente_id FOREIGN KEY (cliente_id) REFERENCES ter_tercero (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD INDEX ix_ven_cotizacion_perdida_motivo_id (perdida_motivo_id),
-  ADD CONSTRAINT fk_ven_cotizacion_perdida_motivo_id FOREIGN KEY (perdida_motivo_id) REFERENCES core_motivo (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+  ADD CONSTRAINT fk_ven_cotizacion_cliente_id FOREIGN KEY (cliente_id) REFERENCES ter_tercero (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_cotizacion_linea
   ADD INDEX ix_ven_cotizacion_linea_concepto_id (concepto_id),
@@ -31,10 +19,6 @@ ALTER TABLE ven_cotizacion_linea
 ALTER TABLE ven_cotizacion_linea_autorizacion
   ADD INDEX ix_ven_cotizacion_linea_autorizacion_autorizador_id (autorizador_id),
   ADD CONSTRAINT fk_ven_cotizacion_linea_autorizacion_autorizador_id FOREIGN KEY (autorizador_id) REFERENCES core_usuario (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
-
-ALTER TABLE ven_devolucion
-  ADD INDEX ix_ven_devolucion_motivo_id (motivo_id),
-  ADD CONSTRAINT fk_ven_devolucion_motivo_id FOREIGN KEY (motivo_id) REFERENCES core_motivo (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_devolucion_linea
   ADD INDEX ix_ven_devolucion_linea_concepto_id (concepto_id),

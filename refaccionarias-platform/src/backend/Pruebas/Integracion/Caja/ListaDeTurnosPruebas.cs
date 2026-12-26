@@ -137,7 +137,7 @@ public sealed class ListaDeTurnosPruebas(MySqlDesechable mysql, ITestOutputHelpe
         foreach (var (numero, (empresa, sucursal)) in ajenos.Index())
         {
             await e.EjecutarAsync(
-                "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
+                "SET foreign_key_checks = 0; INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
                 + "saldo_por_pagar, fecha_local, huella, creado_en) VALUES "
                 + $"(UUID_TO_BIN('{EscenarioVentas.NuevoId()}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'XXV-', {numero + 1}, 'XXV-00000{numero + 1}', UUID_TO_BIN(UUID()), 'Cliente ajeno', "
                 + $"UUID_TO_BIN('{cajeroId}'), 'USD', 1, 100, 0, 0, 100, 100, '2026-11-30', REPEAT('a', 64), UTC_TIMESTAMP(3))");
