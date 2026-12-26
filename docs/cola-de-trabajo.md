@@ -353,3 +353,5 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 
 **Por escribir al lanzar la siguiente:** R9 (prueba de extremo a extremo y de 72 h, `RestauracionDeExtremoAExtremoPruebas.cs`; VPS en la CI; tras IT-913 e IT-914); IT-856 (guía de móviles) cuando Ortega aporte las capturas.
 **Fuera de la cola (no entran):** FIS real (DEC-310), respaldo local B0 a B7 (DEC-309), IT-859 y IT-860 (puertas), IT-781 (DEC-255), emergencia pasos 4 a 7 y consolidado (V2 y B), lo marcado «NO lanzar» sin su puerta, todo lo que decida negocio o necesite datos reales.
+
+**Carril de claude duet (2026-12-26, coordinador):** (1) IT-916 estilos fuera de `tokens.css` (código; sigue a IT-910, PR 762) — lanzable YA; (2) IT-873 pasada final del rediseño sobre `main` (verificación, sin código) — lanzable YA; (3) IT-855 pantalla `/autorizar-equipo` para teléfonos (reasignada de programador-2 a duet) — arranca cuando IT-854 publique su contrato. IT-915 sigue con el programador local.
