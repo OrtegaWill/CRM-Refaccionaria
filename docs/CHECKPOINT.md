@@ -1865,3 +1865,7 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 
 ## 2026-12-26T05:20Z (23:20 CDMX) coordinador
 - 752 (IT-849b/IT-909) fusionado en integra tras Opus PASA y Windows 5.1 y 7 en verde (corrida 51897473260); main→integra al día. Se pidió al VPS fusionar integra en 699. 750 actualizado con `gh pr update-branch` para relanzar su CI. Mutación de IT-886 rehecha (757 cerrado); 756 marcado listo. Revisión Sonnet de 760 (IT-906) en curso.
+
+## 2026-12-26T07:20Z (01:20 CDMX) control
+- Fusionados en integra/autorizacion-fase1: PR 750 (IT-853b) y PR 699 (IT-848; Windows 5.1/7 verdes, M7 muerta, Opus PASA). main→integra al día.
+- Pendiente en fase 1: 716 (espera 669 en main), 740 (marcar listo), luego IT-847 y siguientes.
