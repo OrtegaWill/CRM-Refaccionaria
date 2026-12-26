@@ -145,4 +145,56 @@ public sealed class NavegacionYUnidadPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'aut_unidad_vehiculo' AND accion = 'alta'"));
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await e.EnviarAsync(HttpMethod.Delete, $"/api/v1/aut/unidades/{unidad}/vehiculo", admin)).Estado);
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_AUT_53_una_unidad_sin_placa_ni_serie_se_da_de_alta_con_su_identificador_interno_y_el_segundo_PUT_la_actualiza_sin_crear_otra()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var cliente = await e.TerceroOkAsync(admin, "Cliente de prueba");
+        var (_, sinNada) = await e.TipoYUnidadAsync(admin, cliente, "UNI-A");
+        var (_, otraSinNada) = await e.TipoYUnidadAsync(admin, cliente, "UNI-B");
+        var (_, soloPlaca) = await e.TipoYUnidadAsync(admin, cliente, "UNI-C");
+        var (_, soloSerie) = await e.TipoYUnidadAsync(admin, cliente, "UNI-D");
+        string Ruta(string unidad) => $"/api/v1/aut/unidades/{unidad}/vehiculo";
+
+        // Sin placa ni serie: 201, el identificador interno es la unidad misma y no hay advertencia de serie.
+        var alta = await e.ReemplazarAsync(Ruta(sinNada), admin, new { });
+        alta.Es(HttpStatusCode.Created);
+        Assert.Equal(sinNada.ToString(), alta.Propiedad("unidadId"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, alta.Cuerpo.GetProperty("numeroSerie").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, alta.Cuerpo.GetProperty("placa").ValueKind);
+        Assert.Equal(1, alta.Cuerpo.GetProperty("version").GetInt32());
+        Assert.False(alta.Cuerpo.TryGetProperty("advertencias", out _));
+        Assert.Equal(1, await e.ContarAsync("aut_unidad_vehiculo", $"id = UUID_TO_BIN('{sinNada}') AND numero_serie IS NULL AND placa IS NULL"));
+
+        // Dos unidades sin serie conviven: la serie vacía no cuenta como repetida.
+        var otra = await e.ReemplazarAsync(Ruta(otraSinNada), admin, new { });
+        otra.Es(HttpStatusCode.Created);
+        Assert.Equal(otraSinNada.ToString(), otra.Propiedad("unidadId"));
+
+        // Solo placa y solo serie también se admiten.
+        var placa = await e.ReemplazarAsync(Ruta(soloPlaca), admin, new { placa = "ab 12" });
+        placa.Es(HttpStatusCode.Created);
+        Assert.Equal("AB12", placa.Propiedad("placa"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, placa.Cuerpo.GetProperty("numeroSerie").ValueKind);
+        var serie = await e.ReemplazarAsync(Ruta(soloSerie), admin, new { numeroSerie = "sr-0001" });
+        serie.Es(HttpStatusCode.Created);
+        Assert.Equal("SR-0001", serie.Propiedad("numeroSerie"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, serie.Cuerpo.GetProperty("placa").ValueKind);
+
+        // El segundo PUT con la versión vigente actualiza la misma fila (200, versión 2); no crea otra.
+        var actualizado = await e.ReemplazarAsync(Ruta(sinNada), admin, new { placa = "xy 99", version = 1 });
+        actualizado.Es(HttpStatusCode.OK);
+        Assert.Equal(sinNada.ToString(), actualizado.Propiedad("unidadId"));
+        Assert.Equal("XY99", actualizado.Propiedad("placa"));
+        Assert.Equal(2, actualizado.Cuerpo.GetProperty("version").GetInt32());
+        Assert.Equal(4, await e.ContarAsync("aut_unidad_vehiculo"));
+        Assert.Equal(1, await e.ContarAsync("aut_unidad_vehiculo", $"id = UUID_TO_BIN('{sinNada}') AND placa = 'XY99'"));
+
+        // Repetir el alta sobre una unidad que ya tiene vehículo no la duplica: 409.
+        var repetida = await e.ReemplazarAsync(Ruta(sinNada), admin, new { });
+        repetida.Es(HttpStatusCode.Conflict, "core.version_obsoleta");
+        Assert.Equal(4, await e.ContarAsync("aut_unidad_vehiculo"));
+    }
 }
