@@ -28,15 +28,15 @@ import { Usuarios } from './usuarios/usuarios';
 
 /**
  * Teclado completo en Administración: alta de usuario, asignar rol, rol nuevo, PC nueva, código de PC y licencia
- * (IT-951; SPEC-CORE-001, SPEC-SYN-001; diseno-interfaz.md §7 y §9, NFR-USA-01). Patrón de `ventas/teclado.spec.ts`.
+ * (IT-951; SPEC-CORE-001, SPEC-SYN-001; NFR-USA-01). Patrón de `ventas/teclado.spec.ts`.
  * Equivalencia, no verificación directa: jsdom no simula Enter sobre un botón ni el recorrido con Tab; (a) «se abre con
  * Enter» queda garantizado por ser un BUTTON nativo, (b) el orden de Tab se verifica como orden del DOM y (c) Enter es el
  * evento `submit` del formulario (o el clic del botón nativo donde no hay formulario). Sin esperas fijas: el foco y las
  * respuestas se esperan por estado. Datos ficticios; sin cambios de producto.
  *
- * HALLAZGO DE PRODUCTO (no corregido aquí): ninguna escritura de Administración manda `Idempotency-Key` hoy (los
- * servicios de `@nucleo/administracion` y `@nucleo/dispositivo` no la ponen). El doble envío lo detiene la guardia de
- * envío del componente, y eso es lo que se verifica; la clave se exigiría con `claveIdempotente: true` cuando exista.
+ * Idempotency-Key: no aplica por diseño del catálogo (catalogo-api.md §10 marca «No» en Idem. para usuarios, roles, PCs
+ * y licencia); el criterio se cumple como «una sola escritura». «Envío último y Cancelar antes» no es una regla escrita
+ * del expediente: es la convención de las pruebas de teclado (ventas, taller, crédito).
  */
 const FOCALIZABLES =
   'button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [role="combobox"], [tabindex]:not([tabindex="-1"])';
@@ -67,9 +67,8 @@ interface Caso {
   envio(contenedor: HTMLElement): HTMLElement | null;
   escritura: { metodo: string; url: string };
   verificar(cuerpo: unknown): void;
-  claveIdempotente?: boolean;
   /**
-   * DEFECTO DE PRODUCTO (reportado en IT-951, no corregido aquí): en la propuesta de licencia «Confirmar e instalar» va
+   * INCUMPLIMIENTO DE LA CONVENCIÓN (reportado en IT-951, no corregido aquí): en la propuesta de licencia «Confirmar e instalar» va
    * ANTES de «Cancelar» en el orden de Tab. Mientras no se corrija, la prueba exige ese orden exacto; al corregirlo
    * fallará y habrá que quitar este campo para que rija la regla general (envío último).
    */
@@ -82,8 +81,6 @@ const esc = (raiz: HTMLElement) =>
   raiz.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
   );
-const clave = (q: { request: { headers: { get(n: string): string | null } } }) =>
-  q.request.headers.get('Idempotency-Key');
 const pagina = (datos: object[], tamano = 50) => ({
   datos,
   pagina: 1,
@@ -352,7 +349,7 @@ const CASOS: Caso[] = [
   },
 ];
 
-describe('Teclado completo en Administración (IT-951; diseno-interfaz.md §7 y §9, NFR-USA-01)', () => {
+describe('Teclado completo en Administración (IT-951; NFR-USA-01)', () => {
   let restaurar: () => void;
   beforeEach(() => {
     localStorage.clear();
@@ -468,7 +465,6 @@ describe('Teclado completo en Administración (IT-951; diseno-interfaz.md §7 y 
         expect(qs, 'Enter doble debe escribir una sola vez').toHaveLength(1);
         const q = qs[0]!;
         c.verificar(q.request.body);
-        if (c.claveIdempotente) expect(clave(q), 'falta Idempotency-Key').toBeTruthy();
         q.flush({ codigo: 'x', mensaje: 'x' }, { status: 422, statusText: 'x' });
         await asentar(m.f);
         m.ctl.expectNone(esperada);
