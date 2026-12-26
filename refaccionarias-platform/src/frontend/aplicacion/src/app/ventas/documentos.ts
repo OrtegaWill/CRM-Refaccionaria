@@ -246,7 +246,11 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
       }
     </div>
   `,
-  styleUrls: ['../ter-cat/estilos.css', './estilos.css', './panel-diseno.css'],
+  styleUrls: [
+    '../ter-cat/estilos.css',
+    './estilos.css',
+    '../../../../bibliotecas/ui/panel/panel-detalle.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentoDetalle {

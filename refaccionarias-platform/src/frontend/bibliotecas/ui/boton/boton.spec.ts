@@ -42,7 +42,7 @@ class AnfitrionSoloIcono {
   template: `<button uiBoton [icono]="icono">Agregar</button>`,
 })
 class AnfitrionConIcono {
-  icono = LucidePlus;
+  icono: typeof LucidePlus | typeof LucideTrash = LucidePlus;
 }
 
 function montar(ajuste: (a: Anfitrion) => void = () => undefined) {
@@ -101,6 +101,24 @@ describe('Boton (IT-002, criterio 6; diseno-interfaz.md §4)', () => {
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(await violacionesAxe(f.nativeElement)).toEqual([]);
   });
+
+  // IT-882 (DEC-317): el icono se dibuja como datos, sin LucideDynamicIcon; cada icono conserva su clase de Lucide.
+  for (const [nombre, icono] of [
+    ['plus', LucidePlus],
+    ['trash', LucideTrash],
+  ] as const) {
+    it(`con icono ${nombre}: el SVG lleva lucide-${nombre} y sus trazos (IT-882)`, () => {
+      const f = TestBed.createComponent(AnfitrionConIcono);
+      f.componentInstance.icono = icono;
+      f.detectChanges();
+      const svg: SVGElement = f.nativeElement.querySelector('button svg');
+      expect(svg.classList[0]).toBe('lucide');
+      expect(svg.classList.contains(`lucide-${nombre}`)).toBe(true);
+      expect(svg.getAttribute('width')).toBe('1.15em');
+      expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
+      expect(svg.querySelectorAll('path').length).toBe(icono.icon.node.length);
+    });
+  }
 
   it('solo icono con aria-label: pasa y axe no marca violaciones', async () => {
     const f = TestBed.createComponent(AnfitrionSoloIcono);
