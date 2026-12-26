@@ -354,4 +354,68 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(5, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.hallazgo.guardado'"));
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", $"orden_id = UUID_TO_BIN('{segunda}') AND accion = 'recomendacion_atendida'"));
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_TAL_55_una_recomendacion_abierta_no_entra_al_presupuesto_obligatorio_ni_suma_su_importe_y_queda_en_el_expediente()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var (mecanicoUsuario, _) = await e.CrearUsuarioConRolAsync("mecanico", ["tal.orden.consultar", "tal.diagnostico.registrar"]);
+        var mecanico = await e.TokenDeAsync("mecanico");
+        var tecnico = await e.PublicarAsync("/api/v1/tal/tecnicos", x.M.Asesor, new { usuarioId = mecanicoUsuario.Id, especialidades = "Frenos" });
+        Assert.True(tecnico.Estado == HttpStatusCode.Created, tecnico.Texto);
+        var motivo = await e.PublicarAsync($"{EscenarioTaller.Ruta}/{x.Orden}/recepcion/aceptacion", x.M.Asesor, new { sinAceptacionMotivo = "Lo dejó el chofer", version = await VersionAsync(x) });
+        Assert.True(motivo.Estado == HttpStatusCode.OK, motivo.Texto);
+        var asignada = await e.PublicarAsync(
+            $"{EscenarioTaller.Ruta}/{x.Orden}/asignaciones", x.M.Asesor,
+            new { asignacionId = EscenarioTaller.NuevoId(), papel = "diagnostico", tecnicoId = tecnico.Propiedad("id"), version = await VersionAsync(x) });
+        Assert.True(asignada.Estado == HttpStatusCode.Created, asignada.Texto);
+
+        // Un hallazgo necesario, una recomendación abierta y otra ya descartada, todos de la misma orden.
+        async Task<string> HallazgoAsync(string clase, string descripcion)
+        {
+            var id = EscenarioTaller.NuevoId();
+            var r = await e.ConClaveAsync(
+                HttpMethod.Post, Hallazgos(x.Orden), mecanico, new { hallazgoId = id, descripcion, gravedad = "media", clase, version = (int?)null }, EscenarioTaller.NuevoId());
+            Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+            return id;
+        }
+
+        var necesario = await HallazgoAsync("necesario", "Balata delantera al 10 %");
+        var recomendacion = await HallazgoAsync("recomendacion", "Cambiar líquido de frenos en el próximo servicio");
+        var descartada = await HallazgoAsync("recomendacion", "Ruido leve de suspensión");
+        var descarte = await e.ConClaveAsync(HttpMethod.Post, $"{Hallazgos(x.Orden)}/{descartada}/descartar", mecanico, new { motivo = "Era ruido de la llanta" }, EscenarioTaller.NuevoId());
+        Assert.True(descarte.Estado == HttpStatusCode.OK, descarte.Texto);
+
+        // El borrador nace sin líneas y sin importe: las recomendaciones no se vuelven líneas.
+        var servicio = await e.ProductoAsync(x.T, "TAL-REC-MO", 500m, tipo: "servicio");
+        var creado = await CrearAsync(x);
+        Assert.True(creado.Estado == HttpStatusCode.Created, creado.Texto);
+        Assert.Equal(0, creado.Cuerpo.GetProperty("lineas").GetArrayLength());
+        Assert.Equal(0m, Dec(creado, "total"));
+        Assert.Equal(0, await e.ContarAsync("tal_orden_linea"));
+
+        // Solo lo que el asesor agrega citando lo necesario cuenta: una línea, su importe y nada más (IVA ficticio incluido).
+        var cita = new Dictionary<string, object?>(Linea("manoObra", servicio, 1m)) { ["hallazgoId"] = necesario };
+        var agregada = await LineaAsync(x, cita);
+        Assert.True(agregada.Estado == HttpStatusCode.Created, agregada.Texto);
+        Assert.Equal(1, agregada.Cuerpo.GetProperty("lineas").GetArrayLength());
+        Assert.Equal(necesario, agregada.Cuerpo.GetProperty("lineas")[0].GetProperty("hallazgoId").GetString());
+        var venta = await e.EnProcesoAsync(x.T.Admin, s => s.GetRequiredService<ICalculoPrecios>().CalcularAsync(
+            new CalcularPreciosPeticion(Guid.Parse(x.M.Cliente), null, [new LineaACalcular(null, Guid.Parse(servicio), 1m, null, null, null, null)], false), CancellationToken.None));
+        Assert.True(venta.EsCorrecto, venta.Error?.Mensaje);
+        Assert.Equal(venta.Valor.Totales.Total, Dec(agregada, "total"));
+        Assert.Equal(venta.Valor.Totales.Subtotal, Dec(agregada, "subtotal"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea"));
+        Assert.Equal(0, await e.ContarAsync("tal_orden_linea", $"hallazgo_id IN (UUID_TO_BIN('{recomendacion}'), UUID_TO_BIN('{descartada}'))"));
+
+        // La recomendación sigue abierta y viva en el expediente de la unidad; la descartada no aparece.
+        var lista = await e.ObtenerAsync(Hallazgos(x.Orden), mecanico);
+        Assert.True(lista.Estado == HttpStatusCode.OK, lista.Texto);
+        Assert.Equal(1, await e.ContarAsync("tal_hallazgo", $"id = UUID_TO_BIN('{recomendacion}') AND clase = 'recomendacion' AND estado = 'abierto'"));
+        var expediente = await e.ObtenerAsync($"/api/v1/tal/unidades/{x.M.Unidad}/expediente", x.M.Lector);
+        Assert.True(expediente.Estado == HttpStatusCode.OK, expediente.Texto);
+        var pendientes = expediente.Cuerpo.GetProperty("recomendaciones").EnumerateArray().Select(r => r.GetProperty("hallazgoId").GetString()).ToList();
+        Assert.Equal([recomendacion], pendientes);
+    }
 }
