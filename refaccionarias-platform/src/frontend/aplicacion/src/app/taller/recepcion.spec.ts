@@ -177,24 +177,29 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
       expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
     });
 
-    // DEFECTO DE PRODUCTO (IT-988): nuevaUnidad() solo recarga la lista y no selecciona la unidad nueva.
-    // it.fails: cuando se corrija recepcion.ts esta prueba pasa y debe cambiarse a it (decide el coordinador).
-    it.fails(
-      'al volver del alta la unidad consultada es la del cliente elegido, queda seleccionada y habilita «Siguiente»',
-      async () => {
-        const { m, cerrado, abrir } = await conClienteSinUnidades();
-        await registrar(m, cerrado);
-        expect(abrir.mock.calls[0]![1]).toMatchObject({ titulo: 'Nueva unidad' });
-        const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
-        expect(r.request.params.get('clienteId')).toBe(CLIENTE.id);
-        r.flush(pag([UNIDAD_NUEVA]));
-        await asentar(m.f);
-        expect(m.el.querySelector('[data-sin-unidades]')).toBeNull();
-        // Queda seleccionada sin que el usuario la elija otra vez.
-        expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBe('u-9');
-        expect(boton(m.el, 'Siguiente')!.disabled).toBe(false);
-      },
-    );
+    it('al volver del alta la unidad consultada es la del cliente elegido, queda seleccionada y habilita «Siguiente»', async () => {
+      const { m, cerrado, abrir } = await conClienteSinUnidades();
+      await registrar(m, cerrado);
+      expect(abrir.mock.calls[0]![1]).toMatchObject({ titulo: 'Nueva unidad' });
+      const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
+      expect(r.request.params.get('clienteId')).toBe(CLIENTE.id);
+      r.flush(pag([UNIDAD_NUEVA]));
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-sin-unidades]')).toBeNull();
+      // Queda seleccionada sin que el usuario la elija otra vez.
+      expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBe('u-9');
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(false);
+    });
+
+    it('con otro cliente la unidad nueva no queda seleccionada (CP-TAL-50)', async () => {
+      const { m, cerrado } = await conClienteSinUnidades();
+      await registrar(m, cerrado);
+      const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
+      r.flush(pag([]));
+      await asentar(m.f);
+      expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBeNull();
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+    });
 
     it('si el alta se cancela no se selecciona nada ni se habilita «Siguiente»', async () => {
       const { m, cerrado } = await conClienteSinUnidades();

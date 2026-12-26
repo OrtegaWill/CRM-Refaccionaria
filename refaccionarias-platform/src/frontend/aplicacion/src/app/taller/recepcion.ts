@@ -874,7 +874,12 @@ export class Recepcion {
     const cambio = await new Promise<boolean | undefined>((ok) =>
       ref.cerrado.subscribe((v) => ok(v)),
     );
-    if (cambio) await this.cargarUnidades();
+    if (!cambio) return;
+    // El panel solo avisa que hubo alta: la unidad nueva es la que antes no estaba en la lista (CP-TAL-50).
+    const previas = new Set(this.unidades().map((u) => u.id));
+    await this.cargarUnidades();
+    const nueva = this.unidades().find((u) => !previas.has(u.id));
+    if (nueva) this.elegirUnidad(nueva.id);
   }
 
   protected async irAPropietario(): Promise<void> {
