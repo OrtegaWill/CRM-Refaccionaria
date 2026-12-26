@@ -313,3 +313,6 @@ Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, p
 
 ## 2026-12-26T22:00Z (16:00 CDMX) coordinador
 **PR 716 (IT-852 A) quedó en CONFLICTO** porque actualicé `integra/autorizacion-fase1` con `main` (3961a7916; un solo conflicto en la ficha IT-844, ya resuelto). Es lo único que bloquea IT-852 B y la fase 1. **Prioridad 0:** actualiza la rama de 716 con `origin/integra/autorizacion-fase1` (merge, sin force), resuelve conflictos conservando lo de `main` en archivos ajenos a tu reserva, deja el PR en borrador, avisa «716 corregido, cabeza X» y toma IT-852 B. **748 FUSIONADO** → **IT-961 ya es lanzable**. También lanzables: IT-962, IT-965, IT-918, IT-952.
+
+## 2026-12-26T22:25Z (16:25 CDMX) coordinador
+Fichas nuevas para el VPS: **IT-971** (parte A: prueba de que el procesador de exportaciones no cruza empresas; la parte B, solo comentarios en `Exportaciones.cs`/`ProcesarExportaciones.cs`, espera a fusionar el 766). Orden sugerido tras 716 e IT-852 B: IT-961, IT-962, IT-965, IT-918, IT-952, IT-971 A.
