@@ -191,3 +191,4 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 
 ## Unidad en el documento por origen (IT-750, DEC-296 punto 2)
 - `CrearDocumentoPorOrigenComando.Unidad` (`UnidadDelDocumento?`, opcional al final): VEN copia `unidad_id`, `unidad_identificador` (hasta 50) y `unidad_descripcion` (hasta 200) al documento y las publica en `ven.documento.confirmado` (`unidadId`, `unidadIdentificador`, `unidadDescripcion`). No revalida propietario: copia lo que guarda el módulo de origen. La unidad entra a la huella solo si viene, así no cambian las de antes.
+- `IIngresosPorOrigen` (IT-803): venta neta sin impuestos y documentos por tipo de concepto de línea, para los documentos de un `origen_tipo` opaco; misma fórmula que `VentasAsync`.

@@ -355,3 +355,15 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 **Fuera de la cola (no entran):** FIS real (DEC-310), respaldo local B0 a B7 (DEC-309), IT-859 y IT-860 (puertas), IT-781 (DEC-255), emergencia pasos 4 a 7 y consolidado (V2 y B), lo marcado «NO lanzar» sin su puerta, todo lo que decida negocio o necesite datos reales.
 
 **Carril de claude duet (2026-12-26, coordinador):** (1) IT-916 estilos fuera de `tokens.css` (código; sigue a IT-910, PR 762) — lanzable YA; (2) IT-873 pasada final del rediseño sobre `main` (verificación, sin código) — lanzable YA; (3) IT-855 pantalla `/autorizar-equipo` para teléfonos (reasignada de programador-2 a duet) — arranca cuando IT-854 publique su contrato. IT-915 sigue con el programador local.
+
+**Fichas adicionales (planificador, 2026-12-26; segunda tanda, orden de máxima capacidad; archivos comprobados con `gh pr list --json files` y `docs/estado.md`).**
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-919 teclado completo en Ventas y Caja (`ventas/teclado.spec.ts` nuevo; M1 a M5) | local | compleja (solo prueba de pantalla; dinero) | programador-2, Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-920 prueba con vector propio de `MarcaDelPortal.Derivar` (`Pruebas/Unitarias/Core/MarcaDelPortalPruebas.cs` nuevo; M1 a M5) | local | compleja acotada (seguridad) | local, Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-921 `con-mysql-pruebas.sh` y `mysql-pruebas.sh` sin eco con `bash -x` (+ prueba nueva) | local | simple | local, Haiku; sin revisor | **lanzable YA** |
+| IT-924 menores de IT-861 A en `autorizar-equipo.sh` (limpiar por dirección, confianza preexistente, política de Chrome) | local | compleja (seguridad) | local, Sonnet; revisor Sonnet | tras fusionar el PR 765 (si 765 sigue en ciclo, se absorbe) |
+| IT-922 forma de respuesta del servidor contra los «Contrato» de IT-804 e IT-805 que usa IT-915 (`PortalFormaDeRespuestaPruebas.cs` nuevo; M1 a M5) | VPS | compleja (seguridad) | VPS, Sonnet; revisor Sonnet | tras fusionar 661 e IT-805 (puede apilarse) |
+| IT-923 la Mac en la CI y en el paquete (`instalador.yml`, `empaquetar.sh`, enlace en `autorizar-equipos.md`; base integra) | VPS | compleja | VPS, Sonnet; revisor Sonnet | tras fusionar el PR 765 en integra |
+
+Nota: no se halló, tras buscar, otro hueco de servidor en Sincronización, POS o Core.Contratos que no choque con IT-854, IT-858, IT-861 B, IT-912 o IT-916; no se inventó uno. El VPS queda con IT-854, IT-805, IT-852 B, IT-912, IT-917, IT-918 y IT-914 como trabajo inmediato; IT-922 e IT-923 son su relevo.
