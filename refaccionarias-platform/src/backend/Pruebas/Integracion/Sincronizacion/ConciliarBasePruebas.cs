@@ -190,7 +190,7 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
     public async Task AC_IT836_4_la_cadena_de_conexion_alterna_nunca_se_imprime_ni_con_exito_ni_con_falla_ni_con_uso_incorrecto()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        const string Secreto = "ClaveSecreta-IT836-xyz";
+        const string Secreto = "texto-ficticio-de-prueba";
         var caida = $"Server=127.0.0.1;Port=1;Database=no_existe;User=nadie;Password={Secreto};Connection Timeout=2";
         var clave = new MySqlConnectionStringBuilder(e.Cadena).Password;
 
