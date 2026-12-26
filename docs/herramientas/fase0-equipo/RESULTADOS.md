@@ -148,3 +148,6 @@ Cómo llenar:
 - servidor-admin.ps1 renovar sin cerrar el servidor: resultado renovado, serie nueva 5E07A765850269B78B6E57321ADF885B, mismo vencimiento.
 - Tras cerrar y abrir Edge y Chrome por completo: CERTIFICADO RECIBIDO F271F467 en los dos, serie nueva visible, sin avisos de seguridad ni ventana de selección.
 - Pendiente: repetir en iPhone y Android con la confianza ya instalada en esos equipos.
+
+## OpenCode IT-880
+Windows 11 físico, dominio, sin administrador, PowerShell 5.1 (sin `pwsh`), almacén `Cert:\CurrentUser\My`. Resultado completo y comandos en `docs/iteraciones/IT-880.md`. Resumen: `probar-autorizar-equipo-windows.ps1` pasa; la autorización contra un servidor local de prueba sale 0 con TLS 1.3 y el certificado nunca llegó nulo en 65 conexiones nuevas; la renovación funciona con el archivo abierto con `FileShare ReadWrite,Delete` y falla sin tocar nada si no se comparte `Delete`. Sin probar: administrador (UAC, HKLM, `confiar-pc`, tarea SYSTEM), TPM, política de dominio y PowerShell 7.
