@@ -165,3 +165,9 @@ Cómo llenar:
 - M7 acotado a localhost: no aparecieron datos de localhost en Safari ni Chrome. Tras reiniciar la Mac y rearrancar el servidor con la misma autoridad, Chrome recibido sin anuncios; Safari mostró diálogo de selección Equipo-D2DC7C una vez pese a la preferencia, al Continuar recibido, y al repetir tras Cmd+Q entró directo sin diálogo.
 
 
+### M9 extra — Mac, 2026-12-26 — cerrada con hallazgo
+- limpiar borró identidad Secure Enclave, preferencia y confianza, pero dejó la política de Chrome instalada; se quitó a mano con defaults delete com.google.Chrome AutoSelectCertificateForUrls.
+- Solo confianza 7E4A0E57, sin identidad ni política: Safari y Chrome SIN CERTIFICADO sin diálogo.
+- Certificado ajeno (se) CN=Otro-706738, O=Prueba-Ajena, primeros 8 9B48FB1F, sin política ni preferencia: Safari y Chrome interrumpieron con diálogo ofreciendo Otro-706738; al Cancelar, SIN CERTIFICADO. A diferencia de Chrome en Windows, que no interrumpió.
+- Con política de Chrome puesta: volvió a aparecer Otro-706738; al Cancelar, SIN CERTIFICADO. La política no suprime la ventana en Chrome de Mac si ningún certificado cumple el filtro.
+
