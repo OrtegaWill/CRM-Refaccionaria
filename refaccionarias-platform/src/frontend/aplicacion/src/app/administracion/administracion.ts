@@ -17,6 +17,7 @@ import { FaltaParaVender } from './falta-para-vender';
 import {
   PERMISO_BITACORA,
   PERMISO_CATALOGOS,
+  PERMISO_EXPORTACIONES,
   PERMISO_MODULOS,
   PERMISO_PARAMETROS,
   PERMISO_SERIES,
@@ -46,6 +47,13 @@ export const SUBSECCIONES: readonly Subseccion[] = [
   // SPEC-CORE-002 (IT-020): todas detrás de la bandera `core002`, apagada hasta que exista su servidor.
   { ruta: 'autorizaciones', titulo: 'Autorizaciones', permiso: puedeAutorizar, bandera: 'core002' },
   { ruta: 'bitacora', titulo: 'Bitácora', permiso: PERMISO_BITACORA, bandera: 'core002' },
+  // IT-892 (SPEC-REP-001 §6.1 punto 4): las exportaciones de toda la empresa, solo para ver; con la interfaz de REP.
+  {
+    ruta: 'exportaciones',
+    titulo: 'Exportaciones',
+    permiso: PERMISO_EXPORTACIONES,
+    bandera: 'rep',
+  },
   { ruta: 'parametros', titulo: 'Parámetros', permiso: PERMISO_PARAMETROS, bandera: 'core002' },
   { ruta: 'catalogos', titulo: 'Catálogos', permiso: PERMISO_CATALOGOS, bandera: 'core002' },
   { ruta: 'series', titulo: 'Series de folios', permiso: PERMISO_SERIES, bandera: 'core002' },

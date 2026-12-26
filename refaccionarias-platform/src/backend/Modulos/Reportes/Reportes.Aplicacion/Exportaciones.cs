@@ -24,6 +24,12 @@ public sealed record Exportacion(
     public Dictionary<string, string> Parametros => JsonSerializer.Deserialize<Dictionary<string, string>>(Filtros) ?? [];
 }
 
+/// <summary>
+/// Filtros ya validados de la lista del administrador (IT-892): el periodo en instantes (<see cref="HastaExcluido"/> excluido), quién la pidió, la sucursal, el estado como lo ve la pantalla
+/// y la clave del reporte. Ninguno trae la empresa ni las sucursales permitidas: esas salen de la sesión (BR-CORE-001, BR-CORE-002).
+/// </summary>
+public sealed record FiltrosDeExportaciones(DateTimeOffset? Desde, DateTimeOffset? HastaExcluido, Guid? SolicitoId, Guid? SucursalId, string? Estado, string? Reporte);
+
 /// <summary>Acceso a <c>rep_exportacion</c>: todo con <c>empresa_id</c>, y lo del solicitante con <c>solicito_id</c>.</summary>
 public sealed class RepositorioDeExportaciones(ComandosSql sql)
 {
@@ -44,6 +50,100 @@ public sealed class RepositorioDeExportaciones(ComandosSql sql)
 
     public Task<long> ContarDelSolicitanteAsync(Guid empresaId, Guid solicitanteId, CancellationToken cancelacion) =>
         sql.ContarAsync("SELECT COUNT(*) FROM rep_exportacion WHERE empresa_id = @e AND solicito_id = @u", cancelacion, ("@e", empresaId), ("@u", solicitanteId));
+
+    /// <summary>
+    /// Las exportaciones de la empresa en las sucursales permitidas (IT-892, lista del administrador), de la más reciente a la más antigua. Siempre con <c>empresa_id</c> y
+    /// <c>sucursal_id IN</c> la lista que da la sesión; cada valor va como parámetro, nunca concatenado.
+    /// </summary>
+    public Task<IReadOnlyList<Exportacion>> DeLaEmpresaAsync(
+        Guid empresaId, IReadOnlyCollection<Guid> sucursalIds, FiltrosDeExportaciones filtros, DateTimeOffset ahora, int saltar, int tomar, CancellationToken cancelacion)
+    {
+        var (condicion, parametros) = CondicionDeLaEmpresa(empresaId, sucursalIds, filtros, ahora);
+        parametros.Add(("@t", tomar));
+        parametros.Add(("@o", saltar));
+        return sql.ListarAsync($"SELECT {Columnas} FROM rep_exportacion WHERE {condicion} ORDER BY solicitado_en DESC, id DESC LIMIT @t OFFSET @o", Leer, cancelacion, parametros.ToArray());
+    }
+
+    public Task<long> ContarDeLaEmpresaAsync(Guid empresaId, IReadOnlyCollection<Guid> sucursalIds, FiltrosDeExportaciones filtros, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        var (condicion, parametros) = CondicionDeLaEmpresa(empresaId, sucursalIds, filtros, ahora);
+        return sql.ContarAsync($"SELECT COUNT(*) FROM rep_exportacion WHERE {condicion}", cancelacion, parametros.ToArray());
+    }
+
+    /// <summary>
+    /// La condición de la lista del administrador. «lista» y «caducada» siguen la misma regla que la pantalla: una lista vencida ya se muestra como caducada aunque el procesador todavía no la
+    /// haya pasado.
+    /// </summary>
+    private static (string Condicion, List<(string Nombre, object? Valor)> Parametros) CondicionDeLaEmpresa(
+        Guid empresaId, IReadOnlyCollection<Guid> sucursalIds, FiltrosDeExportaciones filtros, DateTimeOffset ahora)
+    {
+        ArgumentNullException.ThrowIfNull(sucursalIds);
+        ArgumentNullException.ThrowIfNull(filtros);
+        if (sucursalIds.Count == 0)
+        {
+            throw new ArgumentException("Sin sucursales permitidas no hay lista.", nameof(sucursalIds));
+        }
+
+        var parametros = new List<(string Nombre, object? Valor)> { ("@e", empresaId) };
+        var marcas = new List<string>();
+        foreach (var sucursal in sucursalIds)
+        {
+            var marca = "@s" + marcas.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            marcas.Add(marca);
+            parametros.Add((marca, sucursal));
+        }
+
+        var condicion = "empresa_id = @e AND sucursal_id IN (" + string.Join(", ", marcas) + ")";
+        if (filtros.Desde is { } desde)
+        {
+            condicion += " AND solicitado_en >= @d";
+            parametros.Add(("@d", desde));
+        }
+
+        if (filtros.HastaExcluido is { } hasta)
+        {
+            condicion += " AND solicitado_en < @h";
+            parametros.Add(("@h", hasta));
+        }
+
+        if (filtros.SolicitoId is { } solicito)
+        {
+            condicion += " AND solicito_id = @u";
+            parametros.Add(("@u", solicito));
+        }
+
+        if (filtros.SucursalId is { } sucursalFiltro)
+        {
+            condicion += " AND sucursal_id = @f";
+            parametros.Add(("@f", sucursalFiltro));
+        }
+
+        if (filtros.Reporte is { } reporte)
+        {
+            condicion += " AND reporte = @r";
+            parametros.Add(("@r", reporte));
+        }
+
+        switch (filtros.Estado)
+        {
+            case null:
+                break;
+            case Exportacion.Lista:
+                condicion += " AND estado = 'lista' AND (vence_en IS NULL OR vence_en > @a)";
+                parametros.Add(("@a", ahora));
+                break;
+            case Exportacion.Caducada:
+                condicion += " AND (estado = 'caducada' OR (estado = 'lista' AND vence_en <= @a))";
+                parametros.Add(("@a", ahora));
+                break;
+            default:
+                condicion += " AND estado = @x";
+                parametros.Add(("@x", filtros.Estado));
+                break;
+        }
+
+        return (condicion, parametros);
+    }
 
     public Task<long> ContarEnCursoAsync(Guid empresaId, Guid solicitanteId, CancellationToken cancelacion) =>
         sql.ContarAsync("SELECT COUNT(*) FROM rep_exportacion WHERE empresa_id = @e AND solicito_id = @u AND estado IN ('pendiente', 'procesando')", cancelacion, ("@e", empresaId), ("@u", solicitanteId));
@@ -89,6 +189,10 @@ public sealed class RegistroDeExportaciones(IBitacora bitacora, IEventos eventos
     public Task BitacoraAsync(Guid id, string accion, string reporte, string filtros, string formato, int? filas, CancellationToken cancelacion) =>
         bitacora.RegistrarAsync(
             new EntradaDeBitacora("rep_exportacion", id, accion, null, new Dictionary<string, object?> { ["reporte"] = reporte, ["filtros"] = filtros, ["formato"] = formato, ["filas"] = filas }), cancelacion);
+
+    /// <summary>La consulta de la lista del administrador (IT-892): solo los filtros y cuántas filas encontró, nunca las filas.</summary>
+    public Task ConsultaAsync(Guid id, string filtros, long total, CancellationToken cancelacion) =>
+        bitacora.RegistrarAsync(new EntradaDeBitacora("rep_exportacion", id, "consultadas", null, new Dictionary<string, object?> { ["filtros"] = filtros, ["total"] = total }), cancelacion);
 
     public Task EventoAsync(Guid empresaId, Guid sucursalId, string tipo, object cuerpo, CancellationToken cancelacion) =>
         eventos.PublicarAsync(new EventoNuevo(empresaId, sucursalId, tipo, 1, JsonSerializer.Serialize(cuerpo, RespuestasApi.OpcionesJson), reloj.Ahora), cancelacion);

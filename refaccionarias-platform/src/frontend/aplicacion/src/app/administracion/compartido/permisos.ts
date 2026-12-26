@@ -17,3 +17,6 @@ export const esPermisoDeAutorizar = (permiso: string): boolean =>
   permiso.endsWith(SUFIJO_DE_AUTORIZAR) || permiso.includes(SUFIJO_DE_AUTORIZAR + '_');
 export const puedeAutorizar = (permisos: readonly { readonly permiso: string }[]): boolean =>
   permisos.some((p) => esPermisoDeAutorizar(p.permiso));
+
+/** Administración > Exportaciones (IT-892): ver las exportaciones de toda la empresa, sin descargar. Lo declara REP. */
+export const PERMISO_EXPORTACIONES = 'rep.exportaciones.administrar';

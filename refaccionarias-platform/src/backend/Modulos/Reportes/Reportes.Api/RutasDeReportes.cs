@@ -24,6 +24,7 @@ internal static class RutasDeReportes
         grupo.MapGet("/exportaciones", ListarExportacionesAsync).ConSesion();
         grupo.MapGet("/exportaciones/{id:guid}", EstadoDeExportacionAsync).ConSesion();
         grupo.MapGet("/exportaciones/{id:guid}/archivo", DescargarAsync).ConSesion();
+        grupo.MapGet("/administracion/exportaciones", ExportacionesDeLaEmpresaAsync).ConSesion();
         grupo.MapGet("/{reporte}", ConsultarAsync).ConSesion();
         grupo.MapGet("/{reporte}/opciones/{filtro}", OpcionesAsync).ConSesion();
     }
@@ -86,6 +87,22 @@ internal static class RutasDeReportes
         }
 
         return Responder(http, await caso.ListarAsync(c.SesionRequerida, pagina.Pagina, pagina.Tamano, ct));
+    }
+
+    /// <summary>
+    /// Administración > Exportaciones (IT-892). Solo se leen los parámetros de la lista; cualquier otro, también <c>empresaId</c> o <c>sucursalId</c>, se ignora: la empresa y las sucursales
+    /// permitidas salen de la sesión (BR-CORE-001, BR-CORE-002).
+    /// </summary>
+    private static async Task<IResult> ExportacionesDeLaEmpresaAsync(HttpContext http, IContextoOperacion c, ConsultarExportaciones caso, CancellationToken ct)
+    {
+        var parametros = http.Request.Query.Where(q => q.Key is "desde" or "hasta" or "usuario" or "sucursal" or "estado" or "reporte")
+            .ToDictionary(q => q.Key, q => q.Value.ToString(), StringComparer.Ordinal);
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ConsultaDeExportaciones.TryLeer(parametros, out var consulta))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return Responder(http, await caso.ListarDeLaEmpresaAsync(c.SesionRequerida, consulta, pagina.Pagina, pagina.Tamano, ct));
     }
 
     private static async Task<IResult> EstadoDeExportacionAsync(Guid id, HttpContext http, IContextoOperacion c, ConsultarExportaciones caso, CancellationToken ct) =>
