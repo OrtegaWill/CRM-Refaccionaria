@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Plataforma.Caja.Contratos;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
@@ -220,7 +221,7 @@ public static class TablasDeCajaReplicadas
         var bytes = Encoding.UTF8.GetByteCount(filas.ToJsonString(RespuestasApi.OpcionesJson));
         if (cuantas > MaximoDeFilas || bytes > MaximoDeBytes)
         {
-            throw new InvalidOperationException(string.Create(
+            throw new EventoDeCajaExcedeElTopeException(string.Create(
                 CultureInfo.InvariantCulture, $"{CodigoDeTope}: {tipo} lleva {cuantas} filas y {bytes} bytes; el tope es {MaximoDeFilas} filas y {MaximoDeBytes} bytes."));
         }
     }
@@ -254,3 +255,7 @@ public sealed class EventosConFilasDeCaja(IEventos eventos, ComandosSql sql) : I
         return await eventos.PublicarAsync(evento with { Cuerpo = cuerpo.ToJsonString(RespuestasApi.OpcionesJson) }, cancelacion);
     }
 }
+
+/// <summary>El evento de POS con <c>filas</c> pasa del tope (IT-833b; SPEC-SYN-002 §7.3). Es una regla de dominio: responde 422 <c>regla-negocio</c>, no 500.</summary>
+public sealed class EventoDeCajaExcedeElTopeException(string mensaje)
+    : ReglaDeDominioException(new ErrorRegla(TablasDeCajaReplicadas.CodigoDeTope, mensaje));

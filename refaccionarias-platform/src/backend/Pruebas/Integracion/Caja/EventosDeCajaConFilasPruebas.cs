@@ -2,9 +2,13 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using MySqlConnector;
+using Plataforma.Anfitrion.Sucursal.Errores;
 using Plataforma.Caja.Aplicacion;
+using Plataforma.Caja.Aplicacion.Sincronizacion;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -332,7 +336,7 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
             + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UUID_TO_BIN('{turno}'), i, UTC_TIMESTAMP(3) FROM n");
         var antes = await e.ContarAsync("syn_bandeja_salida");
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => e.EnOperacionAsync(s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
+        var error = await Assert.ThrowsAsync<EventoDeCajaExcedeElTopeException>(() => e.EnOperacionAsync(s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
             async ct =>
             {
                 await s.GetRequiredService<RegistroDeCambios>().EventoAsync(
@@ -384,5 +388,19 @@ public sealed class EventosDeCajaConFilasPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(movimiento.ToString(), fila.GetProperty("id").GetString());
         Assert.Equal(12.34m, fila.GetProperty("importe").GetDecimal());
         Assert.Equal(turno.ToString(), fila.GetProperty("turno_id").GetString());
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task IT_833b_SYN_002_7_3_el_tope_de_filas_de_pos_responde_422_de_regla_con_su_codigo_y_no_500()
+    {
+        var contexto = new DefaultHttpContext();
+        contexto.Response.Body = new MemoryStream();
+        var excepcion = new EventoDeCajaExcedeElTopeException("pos.evento.filas_excede_el_tope: pos.turno.cerrado no cabe.");
+        await new ManejoErroresMiddleware(_ => throw excepcion, NullLogger<ManejoErroresMiddleware>.Instance).InvokeAsync(contexto);
+        contexto.Response.Body.Position = 0;
+        var cuerpo = JsonNode.Parse(await new StreamReader(contexto.Response.Body).ReadToEndAsync())!;
+        Assert.Equal(422, contexto.Response.StatusCode);
+        Assert.Equal("regla-negocio", (string)cuerpo["tipo"]!);
+        Assert.Equal("pos.evento.filas_excede_el_tope", (string)cuerpo["codigo"]!);
     }
 }
