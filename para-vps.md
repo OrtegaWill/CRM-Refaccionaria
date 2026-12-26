@@ -292,3 +292,6 @@ Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, p
 
 ## 2026-12-26T19:10Z (13:10 CDMX) coordinador — reasignación (orden de Ortega)
 **IT-858 sale de tu cola** y pasa a un programador local (Opus); no la tomes. **IT-861 parte B** (migración `syn/0030` con `enclave`) también es local y va apilada sobre la rama de IT-854: **no uses el número `syn/0030`**; tu IT-854 queda con `syn/0029`. Si cambias la rama `iter/IT-854-activacion-movil`, avisa antes de empujar a la rama (un agente local la toma como base). Tu cola queda: IT-854, IT-805, IT-852 B, IT-912, IT-917, IT-918, IT-914.
+
+## 2026-12-26T19:25Z (13:25 CDMX) coordinador
+**679 FUSIONADO en `main`** (Sonnet y Opus PASA, CI y Windows en verde). **IT-912 ya es lanzable** (restauración R6; `docs/iteraciones/IT-912.md`; Sonnet). Después de 669 e IT-852 B, es tu siguiente ficha.
