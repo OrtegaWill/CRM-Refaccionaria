@@ -333,6 +333,10 @@ public sealed class RestauracionDeLotesDeInventariosPruebas(MySqlDesechable mysq
         Assert.True(completo.Completo);
         Assert.Equal(0, completo.Faltan);
         Assert.Equal("completo", completo.Texto);
+        // Aislamiento (BR-CORE-001 y 002): las esperadas solo se ven con la empresa y la sucursal del documento.
+        Assert.Equal(Lineas, await LeerCentralAsync(e, (sql, ct) => LotesDeInventarios.EsperadasAsync(sql, original.EmpresaId, original.SucursalId, tipoPrincipal, id, ct)));
+        Assert.Null(await LeerCentralAsync(e, (sql, ct) => LotesDeInventarios.EsperadasAsync(sql, original.EmpresaId, Guid.NewGuid(), tipoPrincipal, id, ct)));
+        Assert.Null(await LeerCentralAsync(e, (sql, ct) => LotesDeInventarios.EsperadasAsync(sql, Guid.NewGuid(), original.SucursalId, tipoPrincipal, id, ct)));
         var despues = await LeerCentralAsync(e, (sql, ct) => RestauracionDeInventarios.PlanAsync(sql, original.EmpresaId, original.SucursalId, ct));
         Assert.Contains(despues.Completos, p => p.Id == id);
         Assert.DoesNotContain(despues.Pendientes, p => p.Id == id);

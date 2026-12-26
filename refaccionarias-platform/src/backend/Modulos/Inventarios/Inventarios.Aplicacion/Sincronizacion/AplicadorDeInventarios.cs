@@ -696,7 +696,7 @@ public sealed class AplicadorDeEventosDeInventarios(
 
         // IT-876b: el total del hecho lo fijó el principal; un lote que trae otro no lo sobrescribe (se rechaza). Sin total guardado (principal anterior a la migración), el del lote lo fija.
         var totales = c.GetProperty("lineasTotales").GetInt32();
-        if (await LotesDeInventarios.EsperadasAsync(sql, sobre.Tipo, id, ct) is { } guardadas && guardadas != totales)
+        if (await LotesDeInventarios.EsperadasAsync(sql, sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, id, ct) is { } guardadas && guardadas != totales)
         {
             return ResultadoDeAplicacion.Error($"El lote {lote} de {sobre.Tipo} trae {totales} líneas totales y el hecho espera {guardadas}.");
         }
@@ -725,7 +725,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             return Ajena(referencia, id);
         }
 
-        if (await LotesDeInventarios.EsperadasAsync(sql, sobre.Tipo, id, ct) is null)
+        if (await LotesDeInventarios.EsperadasAsync(sql, sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, id, ct) is null)
         {
             await LotesDeInventarios.RegistrarEsperadasAsync(sql, sobre.EmpresaId, sobre.SucursalId, sobre.Tipo, id, totales, ct);
         }

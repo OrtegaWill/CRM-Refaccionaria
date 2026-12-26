@@ -221,10 +221,10 @@ public static class LotesDeInventarios
     }
 
     /// <summary>La <c>lineas_esperadas</c> guardada de un documento (nulo si no hay o no viajó en lotes).</summary>
-    internal static async Task<int?> EsperadasAsync(ComandosSql sql, string tipoDeDocumento, Guid id, CancellationToken ct)
+    public static async Task<int?> EsperadasAsync(ComandosSql sql, Guid empresaId, Guid sucursalId, string tipoDeDocumento, Guid id, CancellationToken ct)
     {
         var (cabecera, _, _, _) = TablasDe(tipoDeDocumento);
-        var valor = await sql.EscalarAsync($"SELECT lineas_esperadas FROM {cabecera.Nombre} WHERE id = @id", ct, ("@id", id));
+        var valor = await sql.EscalarAsync($"SELECT lineas_esperadas FROM {cabecera.Nombre} WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", ct, ("@id", id), ("@e", empresaId), ("@s", sucursalId));
         return valor is null or DBNull ? null : Convert.ToInt32(valor, CultureInfo.InvariantCulture);
     }
 }
