@@ -253,7 +253,12 @@ public sealed class PortalInvitacionesPruebas(MySqlDesechable mysql) : PruebaDeI
         var esperando = false;
         while (DateTime.UtcNow < deadline && !esperando)
         {
-            esperando = Convert.ToInt64(await c.EscalarAsync("SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()"), CultureInfo.InvariantCulture) > 0;
+            // innodb_trx no muestra la espera de las conexiones de la aplicación: se mira la lista de procesos (consulta de la fila retenida que lleva un segundo o más).
+            esperando = Convert.ToInt64(
+                await c.EscalarAsync(
+                    "SELECT COUNT(*) FROM information_schema.processlist p WHERE p.db = DATABASE() AND p.id <> CONNECTION_ID() AND p.command = 'Query' AND p.time >= 1 "
+                    + "AND p.info LIKE '%core_invitacion%FOR UPDATE%'"),
+                CultureInfo.InvariantCulture) > 0;
             if (!esperando && borrar.IsCompleted)
             {
                 break;
