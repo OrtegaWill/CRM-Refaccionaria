@@ -171,7 +171,10 @@ public static class RespuestasApi
         || codigo.EndsWith(".ya_revertido", StringComparison.Ordinal)
         || codigo.EndsWith(".ya_confirmado", StringComparison.Ordinal)
         || codigo.EndsWith(".origen_con_datos_distintos", StringComparison.Ordinal)
-        || codigo.EndsWith(".aun_no_llega", StringComparison.Ordinal);
+        || codigo.EndsWith(".aun_no_llega", StringComparison.Ordinal)
+        // SPEC-SYN-005 §5: la emergencia activa y la sucursal en línea son 409.
+        || codigo.EndsWith(".emergencia.activa", StringComparison.Ordinal)
+        || codigo.EndsWith(".sucursal_en_linea", StringComparison.Ordinal);
 
     public static IResult Respuesta<T>(HttpContext http, Resultado<T> resultado, int estado = StatusCodes.Status200OK)
         where T : notnull
