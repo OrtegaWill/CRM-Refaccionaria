@@ -179,3 +179,13 @@ Cómo llenar:
 - Borrado acotado: no apareció 192.168.1.119 en datos de Safari. Tras reiniciar el iPhone: CERTIFICADO RECIBIDO sin pedir certificado ni Face ID.
 - Prueba 11 iPhone: renovar cambió serie del servidor de 7531E5C2943E967E375526BAA008D6F3 a 0E8C3FEC2EEB767E5A342D418A25176A, vence 2028-12-25; tras cerrar Safari correctamente, CERTIFICADO RECIBIDO.
 - Pendiente: repetición día 8 el 2027-01-03 sin reinstalar perfiles, y prueba 9 quitar bloqueo después de esa repetición.
+
+### Pruebas de Android (8, 9 Android y 11 Android) — 2026-12-26 — DADAS POR BUENAS por decisión de Ortega, NO ejecutadas
+- Ortega no tiene un equipo Android para probar. Para no retrasar la autorización por equipo físico, las acepta como buenas (DEC-322). No hay datos medidos: la fila queda como «Aceptada sin ejecutar», no como «Pasa».
+- Riesgo asumido: el comportamiento de Chrome en Android con el .p12 (avisos al entrar, tras reiniciar, a los 8 días, y al quitar el bloqueo de pantalla) no está verificado. Se confirmará con el primer Android real de un cliente; si falla, se registra y se corrige entonces.
+- Lo que sí cubre el equivalente de iPhone y las pruebas del agente: .p12 con 3DES, una sola descarga y contraseña de 16 (openssl), y la huella revocada que corta la petición siguiente.
+
+### Revisión del archivo — 2026-12-26 (coordinador)
+- Pasa: 1 (PC1 Edge y Chrome), 10 (Windows), 11 (Windows e iPhone), 7 día 0 (iPhone), 6 sin reinicio, M0/M1, M3, M4, M5, M7 acotado y M9 (Mac).
+- Hallazgos que afectan el diseño: (a) 2: el TPM falla en PC1 (0x80090017), el guion cae a software; (b) extra: un certificado ajeno hace que Edge (Windows) y Safari y Chrome (Mac) muestren la ventana de selección; Cancelar deja SIN CERTIFICADO; (c) M1: la llave software de Mac con `security import -x` se pudo exportar, la del Secure Enclave no; (d) Chrome conserva el certificado en memoria hasta terminar sus procesos en segundo plano.
+- Pendientes reales: 3 (sin dominio), 4 (otra cuenta), 5 (cambio y restablecer contraseña), 6 con reinicio, 10 con servidor en Linux, 7 y 11 en iPhone a los 8 días (2027-01-03) y 9 iPhone después de esa repetición; Mac M2 (cuenta estándar), M6 y M8, diferidas por Ortega. Ninguna bloquea la fase 1 de la autorización por equipo salvo lo que Ortega decida sobre 3, 4 y 5.
