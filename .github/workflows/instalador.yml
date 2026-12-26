@@ -11,12 +11,7 @@ name: instalador
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'refaccionarias-platform/instalador/**'
-      - 'refaccionarias-platform/database/migrations/**'   # una migración puede fallar con la cuenta real del instalador (L30)
-      - 'refaccionarias-platform/src/backend/**'             # el instalador usa los comandos y el arranque del servidor (IT-155)
-      - 'refaccionarias-platform/src/frontend/**'            # y sirve la aplicación web compilada
-      - '.github/workflows/instalador.yml'
+    # Sin paths: el job «filtro» decide (IT-887), porque un paths no distingue los PR de integra/*.
   push:
     branches: [main]
     paths:
@@ -26,12 +21,24 @@ on:
       - 'refaccionarias-platform/src/frontend/**'            # y sirve la aplicación web compilada
       - '.github/workflows/instalador.yml'
   workflow_dispatch:
+  schedule:
+    # Corrida diaria sobre main (IT-887): un rojo bloquea nuevas fusiones hasta atenderlo.
+    - cron: '17 9 * * *'   # 03:17 CDMX
   workflow_call:
     inputs:
       version:
         description: "Versión de los paquetes de una liberación, sin la v"
         required: true
         type: string
+
+# Cuándo corre (IT-887, enmienda de DEC-109 aprobada por Ortega el 2026-12-24): este workflow pesa el 31 % de los minutos de CI
+# (docs/propuestas/medicion-ci-github-2026-12-24.md) y Windows es el cuello de botella. En pull_request solo corre si el PR toca
+# instalador/**, una migración o este archivo (el job «filtro» lo decide; los demás quedan omitidos), y siempre en los PR desde o
+# hacia una rama integra/* (p. ej. integra/autorizacion-fase1). Un cambio solo de src/backend o src/frontend ya no lo dispara.
+# Corre todo, Linux y Windows, en push a main, en workflow_dispatch, en workflow_call y en la corrida diaria (schedule) sobre main.
+# Dos puertas obligatorias, a mano con workflow_dispatch sobre la rama, en Linux y Windows: (1) antes del PR único de la fase 1
+# (integra/autorizacion-fase1) a main; (2) antes de cualquier liberación o de generar el instalador (no sin aviso de Ortega).
+# Un rojo en la corrida diaria bloquea nuevas fusiones hasta atenderlo (lo revisa el coordinador en el control horario).
 
 permissions:
   contents: read
@@ -48,8 +55,46 @@ env:
   INSTALADOR: refaccionarias-platform/instalador
 
 jobs:
+  filtro:
+    # IT-887: en pull_request decide si el PR toca lo que vigila (PATRON); en cualquier otro evento corre todo.
+    name: "Filtro: ¿el PR toca el instalador?"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      correr: ${{ steps.decide.outputs.correr }}
+    steps:
+      # En pull_request se revisa refs/pull/N/merge: su primer padre es la punta de la base, así que la diferencia es la del PR.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ github.event_name == 'pull_request' }}
+        with:
+          fetch-depth: 2
+      - id: decide
+        env:
+          EVENTO: ${{ github.event_name }}
+          CABEZA: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+          PATRON: '^(refaccionarias-platform/instalador/|refaccionarias-platform/database/migrations/|\.github/workflows/instalador\.yml$)'
+        run: |
+          if [ "$EVENTO" != pull_request ]; then
+            echo "Evento $EVENTO: corre todo."; echo correr=true >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [[ "$CABEZA" == integra/* || "$BASE" == integra/* ]]; then
+            echo "PR de integración ($CABEZA -> $BASE): corre todo."; echo correr=true >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git diff --name-only HEAD^1 HEAD > archivos.txt
+          echo "Archivos del PR: $(wc -l < archivos.txt)"
+          if grep -Eq "$PATRON" archivos.txt; then
+            grep -E "$PATRON" archivos.txt | head -20
+            echo correr=true >> "$GITHUB_OUTPUT"
+          else
+            echo "El PR no toca el instalador, las migraciones ni instalador.yml: no corre (IT-887)."
+            echo correr=false >> "$GITHUB_OUTPUT"
+          fi
+
   guiones:
     name: "Guiones: sintaxis y análisis"
+    needs: filtro
+    if: ${{ needs.filtro.outputs.correr == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -77,6 +122,8 @@ jobs:
 
   paquetes:
     name: "Paquetes de la versión"
+    needs: filtro
+    if: ${{ needs.filtro.outputs.correr == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -216,6 +263,14 @@ jobs:
         if: matrix.shell == 'powershell'
         shell: powershell
         run: '& "$env:INSTALADOR\pruebas\probar-clave-versiones-windows.ps1"'
+      - name: Autorizar equipo (IT-849, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: '& "$env:INSTALADOR\pruebas\probar-autorizar-equipo-windows.ps1"'
+      - name: Autorizar equipo (IT-849, PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: '& "$env:INSTALADOR\pruebas\probar-autorizar-equipo-windows.ps1"'
       - name: Restablecer a limpia, negativas (IT-487, Windows PowerShell 5.1)
         if: matrix.shell == 'powershell'
         shell: powershell

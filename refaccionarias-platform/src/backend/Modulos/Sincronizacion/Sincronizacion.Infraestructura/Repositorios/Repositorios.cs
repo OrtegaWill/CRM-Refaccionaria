@@ -50,6 +50,17 @@ internal sealed class RepositorioDispositivos(SincronizacionContexto contexto) :
             .FromSqlInterpolated($"SELECT * FROM syn_dispositivo WHERE id = {id} FOR UPDATE")
             .ToListAsync(cancelacion)).SingleOrDefault();
 
+    public async Task<Dispositivo?> BuscarPorHuellaAsync(HuellaDeEquipo huella, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(huella);
+        var bytes = huella.Bytes;
+        return await contexto.Dispositivos.AsNoTracking().SingleOrDefaultAsync(d => EF.Property<byte[]?>(d, "HuellaVigente") == bytes, cancelacion)
+            ?? await contexto.Dispositivos.AsNoTracking()
+                .Where(d => d.Huella == bytes && d.Estado == EstadoDePc.Revocada)
+                .OrderBy(d => d.Id)
+                .FirstOrDefaultAsync(cancelacion);
+    }
+
     public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
 
     public async Task<PaginaDeDatos<Dispositivo>> ListarAsync(
@@ -121,6 +132,38 @@ internal sealed class RepositorioCodigos(SincronizacionContexto contexto) : IRep
 
     public async Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion) =>
         await contexto.Codigos.Where(c => c.PcId == pcId && c.UsadoEn == null && c.VenceEn > ahora).ToListAsync(cancelacion);
+
+    public async Task<int> AnularVigentesAsync(Guid pcId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion)
+    {
+        var vigentes = await ListarVigentesDeParaModificarAsync(pcId, ahora, cancelacion);
+        if (vigentes.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (var codigo in vigentes)
+        {
+            codigo.Anular(ahora, origen);
+        }
+
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+        return vigentes.Count;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> VencimientosVigentesAsync(
+        IReadOnlyCollection<Guid> pcIds, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        if (pcIds.Count == 0)
+        {
+            return new Dictionary<Guid, DateTimeOffset>();
+        }
+
+        var filas = await contexto.Codigos.AsNoTracking()
+            .Where(c => pcIds.Contains(c.PcId) && c.UsadoEn == null && c.VenceEn > ahora)
+            .Select(c => new { c.PcId, c.VenceEn })
+            .ToListAsync(cancelacion);
+        return filas.GroupBy(f => f.PcId).ToDictionary(g => g.Key, g => g.Max(f => f.VenceEn));
+    }
 
     public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
 }

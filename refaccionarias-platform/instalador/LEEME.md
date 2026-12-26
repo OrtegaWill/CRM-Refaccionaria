@@ -163,24 +163,31 @@ La lista queda en `pki/autoridad-local.nombres`. Cambiar la IP del servidor dent
 
 | Qué | Vigencia | Quién lo renueva |
 |---|---|---|
-| Certificado del servidor (`pki/servidor.crt` y `servidor.pfx`) | 730 días desde que se emite | El instalador, **solo cuando se vuelve a correr** y faltan menos de 30 días (o ya venció, o cambió la dirección) |
+| Certificado del servidor (`pki/servidor.crt` y `servidor.pfx`) | 730 días desde que se emite | **Una tarea diaria del sistema** (DEC-314, ADR-018 decisión 9), cuando faltan menos de 60 días. El instalador también lo emite si falta, si cambió la dirección o si faltan menos de 30 días |
 | Autoridad local (`pki/autoridad-local.crt`, la que confían las PCs) | 10 años | El instalador no la renueva |
 
-**No hay tarea programada que lo renueve (DEC-212, N-04, opción B).** Cada corrida del instalador termina diciendo «Certificado del servidor vigente hasta el AAAA-MM-DD» y la fecha de la autoridad; el dato de vencimiento ya lo entrega `GET /core/respaldos/estado` (IT-268, en `main`); el aviso dentro de la aplicación antes del vencimiento aún no está construido en `main` (IT-249 es solo el plan de ese trabajo). Si nadie corre el instalador, el certificado vence y las PCs dejan de abrir la aplicación con confianza. Anote la fecha en la agenda del responsable, unos días dentro de los últimos 30.
+**Una tarea diaria (SYSTEM en Windows, root en Linux) emite un certificado nuevo de 730 días cuando al vigente le quedan menos de 60.** Usa la misma autoridad local y los mismos nombres: las PCs no repiten `confiar-pc`. Con 60 días o más no toca nada. No reinicia el servicio: este toma el archivo nuevo por su cuenta (IT-847). Solo la tarea lee la llave de la autoridad; el servicio web nunca. El aviso amarillo a 30 días (DEC-214) solo aparece si la renovación lleva un mes fallando: revise el registro de la tarea. Cada corrida del instalador termina diciendo «Certificado del servidor vigente hasta el AAAA-MM-DD» y la fecha de la autoridad, y `GET /core/respaldos/estado` entrega el vencimiento.
 
-Consultar la fecha de vencimiento en el servidor (cambie la carpeta si no usa la de omisión):
+Ver la última corrida de la tarea (cambie la carpeta y el nombre del servicio si no usa los de omisión; el registro dice la fecha, los días que quedaban y qué hizo):
+
+- **Linux:** `sudo tail -n 5 /opt/plataforma/registro/renovar-certificado.log` y `systemctl status plataforma-renovar-certificado.service` (el temporizador: `systemctl list-timers plataforma-renovar-certificado.timer`).
+- **Windows** (PowerShell como administrador): `Get-Content C:\Plataforma\registro\renovar-certificado.log -Tail 5` y `Get-ScheduledTaskInfo -TaskName plataforma-renovar-certificado` (`LastRunTime` y `LastTaskResult`; 0 es correcto).
+
+Consultar la fecha de vencimiento en el servidor:
 
 - **Linux:** `sudo openssl x509 -in /opt/plataforma/pki/servidor.crt -noout -enddate`
 - **Windows** (PowerShell como administrador): `([Security.Cryptography.X509Certificates.X509Certificate2]::new('C:\Plataforma\pki\servidor.crt')).NotAfter`
 
-Renovar:
+Si la tarea falla (la salida es distinta de 0 y el registro lo dice), el certificado vigente no se toca. Para forzarla: `sudo systemctl start plataforma-renovar-certificado.service` (Linux) o `Start-ScheduledTask -TaskName plataforma-renovar-certificado` (Windows).
+
+**Renovar a mano con el instalador (respaldo si la tarea no pudo):**
 
 1. Hágalo fuera del horario de operación: al emitirse el certificado nuevo el servicio **se reinicia**.
 2. Use el paquete de la **misma versión instalada** (`<carpeta>/VERSION`); conviene guardarlo. Con una versión más nueva también se renueva, pero es una actualización (ver «Reinstalar y actualizar»).
-3. Corra `instalar` desde la carpeta del paquete con los datos de siempre; están en `<carpeta>/configuracion/parametros-instalacion.env`. Dé la **misma** `--direccion` · `-Direccion` y, si no son los de omisión, la misma carpeta, nombre de servicio, base y datos de MySQL. Antes de los 30 días esta corrida no renueva nada.
+3. Corra `instalar` desde la carpeta del paquete con los datos de siempre; están en `<carpeta>/configuracion/parametros-instalacion.env`. Dé la **misma** `--direccion` · `-Direccion` y, si no son los de omisión, la misma carpeta, nombre de servicio, base y datos de MySQL. Con más de 30 días de vigencia esta corrida no renueva el certificado (la tarea sí, desde los 60).
 4. La salida debe decir «Emitiendo el certificado del servidor». Vuelva a consultar la fecha y abra la aplicación desde una PC.
 
-La autoridad no cambia (salvo con `--renovar-autoridad`, ver «Autoridad local y sus nombres»): las PCs no repiten `confiar-pc`. Si el certificado ya venció, el procedimiento es el mismo. No se emite otro código de activación (salvo con `--emitir-codigo` · `-EmitirCodigo`).
+La autoridad no cambia (salvo con `--renovar-autoridad`, ver «Autoridad local y sus nombres»). Si el certificado ya venció, el procedimiento es el mismo. No se emite otro código de activación (salvo con `--emitir-codigo` · `-EmitirCodigo`). Desinstalar quita la tarea; reinstalar no la duplica.
 
 ## Dos cuentas de base de datos (IT-055)
 

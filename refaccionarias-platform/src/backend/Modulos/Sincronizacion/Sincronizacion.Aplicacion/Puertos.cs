@@ -46,6 +46,12 @@ public interface IRepositorioDispositivos
     /// <summary>Como <see cref="BuscarPorIdAsync"/>, pero la entidad queda seguida y su fila bloqueada hasta el final de la operación.</summary>
     Task<Dispositivo?> BuscarPorIdParaModificarAsync(Guid id, CancellationToken cancelacion);
 
+    /// <summary>
+    /// Sin seguimiento, la PC con esa huella (ADR-018): primero la no revocada (<c>huella_vigente</c>, a lo más una); si no hay, una revocada
+    /// con esa huella; nula si ninguna. Sin acotar por sucursal: la base es de una sola, y una PC de otra sucursal no está en ella (CA-314-10).
+    /// </summary>
+    Task<Dispositivo?> BuscarPorHuellaAsync(HuellaDeEquipo huella, CancellationToken cancelacion);
+
     Task GuardarAsync(CancellationToken cancelacion);
 
     Task<PaginaDeDatos<Dispositivo>> ListarAsync(
@@ -81,6 +87,14 @@ public interface IRepositorioCodigos
 
     /// <summary>Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro.</summary>
     Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Anula los códigos sin usar y sin vencer de la PC (vencen ahora) y guarda. Devuelve cuántos anuló; con ninguno no escribe nada (IT-845).
+    /// </summary>
+    Task<int> AnularVigentesAsync(Guid pcId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion);
+
+    /// <summary>El vencimiento del código vigente de cada PC dada que tenga uno; sin seguimiento. Nunca el código ni su resumen (IT-845).</summary>
+    Task<IReadOnlyDictionary<Guid, DateTimeOffset>> VencimientosVigentesAsync(IReadOnlyCollection<Guid> pcIds, DateTimeOffset ahora, CancellationToken cancelacion);
 
     Task GuardarAsync(CancellationToken cancelacion);
 }

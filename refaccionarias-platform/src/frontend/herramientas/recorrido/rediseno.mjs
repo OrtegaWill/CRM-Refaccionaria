@@ -349,8 +349,6 @@ const NO_SON_FILTRO = new Set([
   'fiscal|Ambiente',
   // Caja > Mi turno: el combo «Caja» es del formulario «Abrir turno» (obligatorio), no un filtro.
   'turno|Caja',
-  // Seguimiento > Por seguir: «Documento» elige la fuente (presupuestos, recomendaciones…), no un estado.
-  'cotizaciones|Documento',
   'apertura|Almacén de la existencia inicial',
   'solicitudes-red|Tipo',
   'existencia-red|Producto',

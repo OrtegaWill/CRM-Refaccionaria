@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Catalogo.Aplicacion;
 using Plataforma.Catalogo.Aplicacion.Sincronizacion;
 using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 
@@ -38,7 +40,9 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeListaDePrecio>();
         servicios.AddScoped<ActorDeProceso>();
         servicios.AddScoped<PermisosDelActor>();
-        servicios.AddScoped<RegistroDeCambios>();
+        // Los eventos de CAT llevan las filas que su hecho escribió (SPEC-SYN-002 §7.3; IT-832): solo los de este RegistroDeCambios, los demás módulos publican igual.
+        servicios.AddScoped(p => new RegistroDeCambios(
+            p.GetRequiredService<IBitacora>(), new EventosConFilasDeCatalogo(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<AdministrarClasificaciones>();
         servicios.AddScoped<AdministrarConceptos>();
         servicios.AddScoped<ConsultarConceptos>();
