@@ -560,7 +560,7 @@ En la construcción, cada módulo publica su descripción OpenAPI generada desde
 
 Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api` el 2026-12-03 (`main` en `2d184c6`) y comparada de nuevo el 2026-12-04 (`f8b90896`, IT-188; comparación por texto de método, ruta, permiso declarado e idempotencia, sin ejecutar): **296 rutas**, sin contar CRM ni FIS (IT-371 agrega después tres de INV: 299). IT-564 (2026-12-12, `main` en `b374b894`) agrega las que faltaban de CORE, SYN, INV, COM, FIN, CRM y TAL; el total vigente es la suma de las secciones. Es la fuente de verdad de lo construido; las tablas de §2 a §6 describen el contrato y, si difieren, manda el código en lo construido y la diferencia se reporta, no se corrige aquí. Ruta completa: `/api/v1/{módulo}` + la ruta. **Permiso**: el que la ruta exige con `ConPermiso`; «sesión» es `ConSesion` (cualquier sesión válida; el caso de uso puede pedir más, como se indica); «sin sesión» es `SinSesion`. **Idem.**: la ruta acepta `Idempotency-Key` (`Idempotente()`).
 
-### CORE — `/api/v1/core` (66 rutas)
+### CORE — `/api/v1/core` (69 rutas)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -630,10 +630,13 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | POST | `/avisos/leer-todos` | sesión | Sí |
 | GET | `/sesiones/contexto` | sesión (también con cambio de contraseña pendiente) | No |
 | GET | `/instalacion` | sesión | No |
+| GET | `/licencia` | `core.parametro.editar` | No |
+| POST | `/licencia` | `core.modulo.habilitar` | No |
+| POST | `/licencia/comprobar` | `core.modulo.habilitar` | No |
 
 `GET /usuarios/{id}/accesos` (IT-357) se agregó en IT-374; no entra en el total de 296 de arriba.
 
-### SYN — `/api/v1/syn` (21 rutas)
+### SYN — `/api/v1/syn` (29 rutas: 13 de la sucursal, 14 del enlace y 2 de la emergencia en el central)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -658,6 +661,14 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | POST | `/enlace/conciliaciones` | token del enlace (`Bearer`) | No |
 | GET | `/enlace/versiones/{ambito}/{numero}` | token del enlace (`Bearer`) | No |
 | GET | `/enlace/versiones/{ambito}/{numero}/partes/{n}` | token del enlace (`Bearer`) | No |
+| GET | `/versiones/en-espera` | `syn.version.confirmar` | No |
+| POST | `/versiones/{ambito}/{numero}/confirmar` | `syn.version.confirmar` | Sí |
+| POST | `/versiones/{ambito}/{numero}/rechazar` | `syn.version.confirmar` | Sí |
+| GET | `/enlace/cambios` | token del enlace (`Bearer`) | No |
+| GET | `/enlace/recuperacion` | token del enlace (`Bearer`) | No |
+| POST | `/enlace/ordenes/{id}/resultado` | token del enlace (`Bearer`) | No |
+| POST | `/emergencia/sesion/desafio` | sin sesión (solo en el central, IT-650) | No |
+| POST | `/emergencia/sesion` | sin sesión (solo en el central, IT-650) | No |
 
 Las rutas `/enlace/*` solo las mapea el central (`Anfitrion.Central`, `RutasDelEnlace.cs`); contrato en §2.
 
@@ -706,7 +717,7 @@ Las rutas `/enlace/*` solo las mapea el central (`Anfitrion.Central`, `RutasDelE
 
 Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total de 296 de arriba): `simular` es obligatorio; aplicar exige la `huella` de una simulación de la empresa. `errores`, `advertencias` y `totalErrores` no viajan en la lista; `huella` sale en las cargas de simulación. El `POST` trae hasta 100 errores y 100 advertencias; `GET /{id}` pagina ambas y responde mientras el `POST` de aplicar sigue abierto (404 mientras aún valida). `ter.tercero.crear`, `.editar` y `.condiciones` los comprueba el caso de uso (SPEC-TER-001 §14.3).
 
-### CAT — `/api/v1/cat` (41 rutas)
+### CAT — `/api/v1/cat` (47 rutas)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -751,6 +762,12 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | POST | `/precios` | `cat.precio.administrar` | Sí |
 | POST | `/precios/cambio-masivo` | `cat.precio.administrar` | Sí |
 | POST | `/precios/{id}/cancelar` | `cat.precio.administrar` | Sí |
+| GET | `/politicas-precio-sucursal` | `cat.precio.administrar` | No |
+| PUT | `/politicas-precio-sucursal` | `cat.precio.administrar` | Sí |
+| GET | `/precios-sucursal` | `cat.precio.consultar` | No |
+| POST | `/precios-sucursal` | `cat.precio_sucursal.administrar` | Sí |
+| POST | `/precios-sucursal/{id}/cancelar` | `cat.precio_sucursal.administrar` | Sí |
+| GET | `/precios-sucursal/fuera-de-politica` | `cat.precio_sucursal.administrar` | No |
 
 ### AUT — `/api/v1/aut` (29 rutas)
 
@@ -984,7 +1001,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | POST | `/saldos-favor-proveedor/aplicar` | `fin.cxp.administrar` | Sí |
 | POST | `/saldos-favor-proveedor/aplicaciones/{id}/revertir` | `fin.cxp.administrar` (la reversa pide autorización `fin.cxp.autorizar_reversa`) | Sí |
 
-### REP — `/api/v1/rep` (7 rutas)
+### REP — `/api/v1/rep` (8 rutas)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -995,6 +1012,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | GET | `/exportaciones` | sesión; las del solicitante | No |
 | GET | `/exportaciones/{id}` | sesión; las del solicitante | No |
 | GET | `/exportaciones/{id}/archivo` | sesión; se revisan permiso, alcance y módulo vigentes | No |
+| GET | `/administracion/exportaciones` | sesión | No |
 
 ### CRM — `/api/v1/crm` (34 rutas)
 
@@ -1037,7 +1055,7 @@ De `Crm.Api/RutasDeCrm.cs` en `main` (revisado el 2026-12-04); no entran en el t
 | PUT | `/segmentos/{id}` | `crm.oportunidad.administrar` | Sí |
 | GET | `/segmentos/{id}/terceros?diasSinCompra` | `crm.oportunidad.administrar` | No |
 
-### FIS — `/api/v1/fis` (40 rutas)
+### FIS — `/api/v1/fis` (43 rutas)
 
 De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran en el total de arriba. Todas responden `Cache-Control: no-store` y no existe `DELETE`.
 
@@ -1089,7 +1107,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 
 `POST /comprobantes/consolidado` (IT-613, SPEC-VEN-004 §5) `{ comprobanteId, clienteId, documentoIds[], usoCfdi, formaPago? }`: un `ingreso` con las líneas de todos los documentos (máximo 100) y una fila `ampara` por documento. 201; 200 `yaExistia` con el mismo `comprobanteId` y los mismos documentos; 409 `BR-FIS-002` (documento ya facturado; el `fis.documento.ya_facturado` de la SPEC, D3) y `fis.comprobante.ya_registrado`; 422 `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `BR-FIS-001` (receptor sin datos), `fis.forma_pago.distinta` (D1) y los de la factura individual; 404 documento inexistente. Un consolidado no se sustituye (409 `fis.comprobante.transicion_no_valida`, D2).
 
-### TAL — `/api/v1/tal` (74 rutas)
+### TAL — `/api/v1/tal` (80 rutas)
 
 De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-13, hasta IT-557); no entran en el total de arriba. Contrato: SPEC-TAL-001 a 002 §6.1. Los permisos `tal.*` son los de §6. Sin `tal.importe.consultar` no viaja ningún importe (IT-498).
 
@@ -1169,10 +1187,16 @@ De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-13, hasta IT-557); no
 | GET | `/ordenes/{id}/entrega` | `tal.orden.consultar` (IT-553) | No |
 | POST | `/ordenes/{id}/pasar-a-credito` | `tal.orden.entregar` (IT-553) | Sí |
 | POST | `/ordenes/{id}/entregar` | `tal.orden.entregar` (IT-553) | Sí |
+| GET | `/garantias` | `tal.orden.consultar_todas` | No |
+| GET | `/ordenes/{id}/entrega/pdf` | `tal.orden.consultar` | No |
+| GET | `/tablero` | `tal.orden.consultar_todas` | No |
+| GET | `/tecnicos/usuarios-asignables` | `tal.asignacion.administrar` | No |
+| GET | `/unidades/{unidadId}/expediente` | `tal.orden.consultar_todas` | No |
+| POST | `/ordenes/{id}/reingresos` | `tal.refaccion.devolver` | Sí |
 
 Notas de IT-498 e IT-508 (de sus reportes; los códigos, de `ErroresTaller.cs`): cada cambio de línea recalcula el borrador con VEN y guarda copia y totales. Crear versión parte de `recibida` o `en_diagnostico`, y desde `presupuestada` o `rechazada` copia las líneas (IT-508). `POST` de hallazgo y «descartar» comparan `version` solo si viene. Enviar recalcula y exige `totalEsperado`: otro total, 422 `tal.presupuesto.desactualizado` con el cálculo. Estado que no admite la acción: 409 `tal.presupuesto.estado_no_valido`; hallazgo ya presupuestado: 409 `tal.hallazgo.ya_presupuestado`. Descartar: borrador o complementario enviado sin respuesta; el principal enviado, 409.
 
-### Portal central — `/api/v1/portal` (54 filas; solo en el anfitrión central, IT-586, IT-614, IT-645, IT-654, IT-656, IT-679a, IT-679b, IT-687, IT-688, IT-702 e IT-703)
+### Portal central — `/api/v1/portal` (58 filas; solo en el anfitrión central, IT-586, IT-614, IT-645, IT-654, IT-656, IT-679a, IT-679b, IT-687, IT-688, IT-702 e IT-703)
 
 Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); toda escritura con sesión exige la marca en `X-Marca-Portal` (403 `portal.marca.no_valida`). Respuestas con `Cache-Control: no-store`. «contraseña»: basta haber pasado la contraseña; «sesión»: con segundo factor; «reciente»: segundo factor repetido hace poco (403 `portal.sesion.confirmar`). Sin `Idempotency-Key`: ninguna crea un documento de negocio; la invitación es de un solo uso.
 
@@ -1234,6 +1258,8 @@ Sesión por cookie `__Host-portal` (`Secure`, `HttpOnly`, `SameSite=Strict`); to
 | GET | `/versiones/{numero}/sucursales?ambito&empresaId` | sesión; `syn.version.publicar` o `syn.estado.consultar`, como `/versiones`. 200 `{ ambito, numero, elementos: [{ sucursalId, nombre, estado, motivo, actualizadoEn }] }` por cada sucursal visible de la empresa; `estado` ∈ `activa`, `rechazada` (con `motivo`) o nulo si aún no informa. Versión inexistente o de otra empresa, 404 `core.no_existe` (IT-688, E5) | No |
 | POST | `/versiones?empresaId` | sesión con segundo factor reciente (`portal.sesion.confirmar`); `syn.version.publicar` con alcance de empresa (403 visible sin él, incluida la asignación de sucursal; 404 `core.no_existe` ajena). Cuerpo `{ ambito, nota, huellaDelBorrador }` (huella de 64 hexadecimales del GET de diferencias; nota de 1 a 500, recortada). 201 `{ numero, nota, tamano, restauradaDe, publicadaEn, publicadaPor }` (la forma de un elemento de `/versiones`); si la huella es la de la ÚLTIMA publicada del ámbito, 200 con esa versión sin número. Faltantes, 422 `syn.version.no_publicable`; el borrador cambió desde el GET, 409 `syn.version.borrador_cambio` sin consumir número; datos inválidos, 422 `syn.datos_invalidos`. Una transacción: bloquea el contador, compara, exporta, calcula la huella sobre esa exportación, numera, firma y guarda `huella_borrador` y bitácora `version`/`publicar`. Sin `Idempotency-Key`: la huella hace la repetición segura (IT-701, enmienda de la política de precios E3 y E5) | No (huella) |
 | POST | `/versiones/{numero}/restaurar?empresaId&ambito` | como `POST /versiones`. Cuerpo `{ nota }`. 201, mismo cuerpo, con `restauradaDe = numero`: número nuevo con las partes de `numero` y la huella de esas partes; no cambia el borrador, así que las diferencias siguientes muestran lo que se deshizo. Si la última ya tiene ese contenido, 200 con ella sin número. Número inexistente o de otra empresa, 404 `core.no_existe` (IT-701, E5) | No (huella) |
+| POST | `/cat/altas-urgentes/{id}/adoptar` | sesión de portal; permiso del caso de uso (sin `ConPermiso` en el mapeo) | No |
+| POST | `/cat/altas-urgentes/{id}/unir` | sesión de portal; permiso del caso de uso (sin `ConPermiso` en el mapeo) | No |
 
 **Alcance (IT-614, §8.5):** la organización sale de la sesión; las sucursales y la empresa, de las asignaciones de rol de la persona (todas las de su organización si administra la organización). `empresaId` y los identificadores de la ruta son filtros: ajeno o inexistente responde 404 `core.no_existe`; visible sin el permiso, 403 `core.permiso.denegado`. Los permisos que exigen alcance de empresa (DEC-099) no los da una asignación de sucursal. El operador de la plataforma no ve datos del negocio. Una prueba recorre todas las rutas con dos organizaciones (`PortalAlcancePruebas`): una ruta nueva sin su caso la hace fallar.
 
