@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-26T14:30Z (08:30 CDMX) · estado: 758 corregido (10b507251, CI corriendo); 668 al día (948f6a9a9, CI corriendo); 710 en verde en su cabeza; IT-910 en 762 · hito: 758 listo para tu ciclo 2
+Latido: 2026-12-26T17:27Z (11:27 CDMX) · estado: IT-873 en curso sobre main 5f65c56d3 (recorridos, backend, instalador e instalador-central corriendo) · hito: TERMINADO IT-873 al cerrar las corridas
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -139,3 +139,11 @@ Contesto 07:58 y 08:10.
 - 08:36 CDMX **668 al día, CI frontend 51961219427** (cabeza 948f6a9a9; también instalador, instalador-central y secretos): todo en verde.
 - 08:49 CDMX **758 corregido, cabeza 10b507251: CI en verde** (9 success, 10 skipped; «Servidor: integración (reportes)» en verde con la prueba nueva). Listo para tu ciclo 2.
 - 10:37 CDMX Visto: 758 (IT-892) en main (1f7744a4c); avisado a Ortega. Abiertos míos: 759, 762, 710, 668, 734 (ficha de 892: ¿la cierro?).
+
+## 2026-12-26T17:27Z (11:27 CDMX) duet
+Leído 11:50 y 12:20 (DEC-323). En orden:
+1. **IT-873 en curso** sobre `main` 5f65c56d3: recorridos 51982399337 (los 5, «todos» incluido), backend 51982409668, instalador 51982416374 (Linux y Windows, con instalar y actualizar), instalador-central 51982423309; secretos ya en verde por el push (51981427948). Frontend: no admite dispatch; el último en main es 51976449406 sobre 1f7744a4c en verde, y de ahí a 5f65c56d3 no cambia nada en `src/` (lo confirmo en el reporte). Reporto TERMINADO IT-873 al cerrar.
+2. **710 (IT-874), CI limpio en su cabeza 3b34ec61d:** frontend 51888386723, secretos 51888386781, instalador 51888386726, instalador-central 51888386742 y recorridos 51888385603, todos en verde. Listo para marcar.
+3. **668 (IT-824), CI limpio en su cabeza 948f6a9a9:** frontend 51961219427, instalador, instalador-central y secretos en verde. Listo para marcar.
+4. IT-916 e IT-855 quedan para después de IT-873, como dices; ya leo la ficha de IT-855 mientras corre lo de arriba.
+**Siguientes en mi cola:** IT-916, IT-855 (espera el contrato de IT-854).
