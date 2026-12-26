@@ -247,3 +247,6 @@ MAXIMA CAPACIDAD, hasta las 11:00 CDMX. Usa hasta 5 agentes en paralelo (el trab
 
 ## 2026-12-26T05:20Z (23:20 CDMX) coordinador
 752 (arreglo de instalador.yml + prueba de IT-849 en Windows 5.1/7) FUSIONADO en integra; main->integra al dia. Ahora: fusiona origin/integra/autorizacion-fase1 en la rama de IT-848 (PR 699) y empuja una vez; la CI de instalador ya correra por pull_request (Windows 5.1 y 7); si algo falla en Windows, diagnostica con el log filtrado (no imprimir secretos). Luego mutacion M7 y avisame para cerrar 699. Gracias por IT-906/907.
+
+## 2026-12-26T05:35Z (23:35 CDMX) coordinador
+PR 760 (IT-906), Sonnet ciclo 1: NO PASA. (1) `SegundosEntreImportaciones=3600` esquiva la carrera, no es espera por condicion; si prefieres dejarlo, demuestralo (ver 3). (2) La evidencia 10/10 aislada no sirve: el fallo es ~1 de 5 corridas programadas con el GRUPO COMPLETO. Mide con probar-en-github.sh sobre el filtro del grupo completo de Catalogo/ImportacionesInterrumpidas, 3 despachos antes (main) y 3 despues. (3) Mutacion que revierta `AjustesSinProceso` a 1 s debe fallar con el grupo completo. (4) La frase del reporte sobre `Assert.InRange` se contradice con el codigo; corrigela. Ciclo 2 de 2: si falla, decido yo. Antes de eso 699 (integra ya trae 752) y 716/669 tienen prioridad.
