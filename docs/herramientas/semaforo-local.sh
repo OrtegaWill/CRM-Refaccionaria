@@ -9,7 +9,9 @@
 # Salida: una línea final «PASA: …» o «NO PASA: motivo». Códigos: 0 PASA · 1 NO PASA · 2 uso · 3 sin Docker · 4 no es momento (carga, memoria o turno) · 5 faltan requisitos (cadena MySQL, node_modules).
 # Sello (IT-889): guarda alcance (servidor, pantallas, grupos) y solo con el árbol limpio; un filtro libre no sella. Es una barrera blanda, no una garantía.
 # NO cubre: Windows, instalador ni instalador-central (siguen solo en GitHub), y no sustituye a GitHub para fusionar.
-# Limpieza: solo detiene su contenedor, por su nombre único semaforo-<IT>-<pid>. Variables de prueba: SEMAFORO_SECO=1 (plan sin ejecutar), SEMAFORO_DOCKER, SEMAFORO_CON_MYSQL, SEMAFORO_ARCHIVOS.
+# Limpieza: solo detiene su contenedor, por su nombre único semaforo-<IT>-<pid>-<sufijo aleatorio> (IT-896: el sufijo evita borrar un contenedor ajeno con pid reciclado).
+# MySQL lleno (IT-896): antes de integrar avisa si el disco de datos del MySQL de pruebas pasa de SEMAFORO_MYSQL_AVISO (70 %) y, solo sin otro trabajo pesado ni conexiones a bases pl_*, borra las pl_<hash> huérfanas (las lista antes); si sigue >= 95 % sale 5 «MySQL de pruebas lleno».
+# Limpieza (cont.): Variables de prueba: SEMAFORO_SECO=1 (plan sin ejecutar), SEMAFORO_DOCKER, SEMAFORO_CON_MYSQL, SEMAFORO_ARCHIVOS.
 set -u; . "$(dirname "$0")/entorno.sh"
 docker=${SEMAFORO_DOCKER:-docker}; imagen=${SEMAFORO_IMAGEN:-mcr.microsoft.com/dotnet/sdk:10.0}
 carga_max=${SEMAFORO_CARGA_MAX:-6}; mem_min=${SEMAFORO_MEM_MIN_MB:-2048}
@@ -49,6 +51,37 @@ if [ "${1:-}" = --interno ]; then
   }
   if [ "$hacer_servidor" = 1 ]; then
     cadena=${PLATAFORMA_MYSQL_PRUEBAS:-}; [ -n "$cadena" ] || { echo "NO VERIFICADO: sin cadena del MySQL de pruebas"; exit 5; }
+    mysql_pruebas_limpiar() {  # IT-896 punto 7: solo el contenedor MySQL de pruebas; solo bases pl_<hash> sin conexiones y sin otro trabajo pesado; nunca sudo ni reinicios
+      local mc='' n c uso aviso=${SEMAFORO_MYSQL_AVISO:-70} q b busy=0 cupos=${PLATAFORMA_PESADO:-2} otras
+      mc=${SEMAFORO_MYSQL_CONTENEDOR:-}
+      if [ -z "$mc" ]; then for n in mysql-pruebas plataforma-mysql-pruebas; do [ -z "$("$docker" ps -q -f name="^$n\$" 2>/dev/null </dev/null)" ] || { mc=$n; break; }; done; fi
+      [ -n "$mc" ] || return 0
+      mq() { "$docker" exec -e Q="$1" "$mc" sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -h127.0.0.1 -N -e "$Q"' 2>/dev/null </dev/null; }
+      uso=$("$docker" exec "$mc" sh -c "df -P /var/lib/mysql | awk 'NR==2{gsub(\"%\",\"\",\$5); print \$5}'" 2>/dev/null </dev/null); case $uso in ''|*[!0-9]*) return 0 ;; esac
+      [ "$uso" -gt "$aviso" ] || return 0
+      echo "AVISO: el disco de datos del MySQL de pruebas ($mc) está al $uso % (límite de aviso $aviso %)"
+      # «otro agente corriendo»: algún turno de pesado.sh (aparte del nuestro) o fila de probar.sh ocupados, o cualquier conexión a bases pl_*
+      for n in $(seq 1 "$cupos"); do candado -n "$tmp/pesado$n.lock" true; [ $? -ne 75 ] || busy=$((busy+1)); done
+      otras=0; for n in $(seq 1 "$filas"); do candado -n "$(archivo_de_fila "$n")" true; [ $? -ne 75 ] || otras=$((otras+1)); done
+      if [ "$busy" -gt 1 ] || [ "$otras" -gt 0 ]; then echo "AVISO: hay otro trabajo pesado en curso; no borro bases pl_* ahora"; else
+        c=$(mq "select count(*) from information_schema.processlist where db regexp '^pl_[0-9a-f]{8}'")
+        if [ "${c:-1}" != 0 ]; then echo "AVISO: hay conexiones activas a bases pl_* (${c:-?}); no borro ninguna"; else
+          q="select schema_name from information_schema.schemata where schema_name regexp '^pl_[0-9a-f]{8}[A-Za-z0-9_]*$'"
+          local lista; lista=$(mq "$q"); n=0
+          if [ -n "$lista" ]; then echo "Bases pl_* huérfanas a borrar (sin conexiones, de corridas terminadas): $(printf '%s' "$lista" | tr '\n' ' ')"; fi
+          for b in $lista; do
+            [[ $b =~ ^pl_[0-9a-f]{8}[A-Za-z0-9_]*$ ]] || continue
+            c=$(mq "select count(*) from information_schema.processlist where db='$b'"); [ "${c:-1}" = 0 ] || continue
+            "$docker" exec -e B="$b" "$mc" sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -h127.0.0.1 -e "drop database \`$B\`"' >/dev/null 2>&1 </dev/null && n=$((n+1))
+          done
+          echo "bases pl_* borradas: $n"
+        fi
+      fi
+      uso=$("$docker" exec "$mc" sh -c "df -P /var/lib/mysql | awk 'NR==2{gsub(\"%\",\"\",\$5); print \$5}'" 2>/dev/null </dev/null)
+      case $uso in ''|*[!0-9]*) return 0 ;; esac
+      [ "$uso" -lt 95 ] || { echo "NO VERIFICADO: MySQL de pruebas lleno ($uso %); libera espacio y vuelve a correr"; return 5; }
+    }
+    mysql_pruebas_limpiar; [ $? -ne 5 ] || exit 5
     cadena=$(printf '%s' "$cadena" | sed -E 's/(^|;) *(Database|Initial Catalog) *=[^;]*//Ig'); cadena="${cadena%;};Database=$base"
     if [ "$(uname)" = Darwin ]; then  # el contenedor ve el MySQL del anfitrión por este nombre; en Linux comparte la red
       cadena=$(printf '%s' "$cadena" | sed -E 's/(Server|Host|Data Source) *= *(127\.0\.0\.1|localhost)/\1=host.docker.internal/Ig'); red=()
@@ -62,9 +95,12 @@ paso "arquitectura" dotnet test Pruebas/Arquitectura -c Release --no-build
 printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" || exit 1; done'
     # IT-890: la cadena viaja en un archivo temporal 600 montado de solo lectura (no en -e: «docker inspect» la mostraría); se borra en el trap.
     # IT-891 punto 2: restos de un «kill -9» anterior (archivos de cadena de más de 1 hora) se barren; los contenedores ajenos solo se avisan, nunca se tocan.
-    find "$tmp" -maxdepth 1 -name 'cadena.*' -mmin +60 -exec rm -f {} + 2>/dev/null
-    [ -z "$("$docker" ps -q -f name='^semaforo-' 2>/dev/null </dev/null)" ] || echo "AVISO: hay contenedores semaforo-* en marcha (¿de otra corrida o huérfanos de un kill -9?); no los toco: revísalos con «docker ps»"
-    nombre=semaforo-$it-$$; cid=''; lg=''; cfile=$(umask 077; mktemp "$tmp/cadena.XXXXXX") || { echo "NO VERIFICADO: no pude crear el archivo temporal"; exit 5; }
+    cfile=$(umask 077; mktemp "$tmp/cadena.XXXXXX") || { echo "NO VERIFICADO: no pude crear el archivo temporal"; exit 5; }
+    # IT-896 punto 5: el $tmp lo comparten las corridas del mismo usuario; el barrido solo corre si no hay contenedores semaforo-* en marcha (una corrida larga perdería su .rc).
+    if [ -z "$("$docker" ps -q -f name='^semaforo-' 2>/dev/null </dev/null)" ]; then find "$tmp" -maxdepth 1 -name 'cadena.*' -mmin +60 ! -name "${cfile##*/}*" -exec rm -f {} + 2>/dev/null
+    else echo "AVISO: hay contenedores semaforo-* en marcha (¿de otra corrida o huérfanos de un kill -9?); no los toco ni barro archivos viejos: revísalos con «docker ps»"; fi
+    # IT-896 punto 1: sufijo aleatorio (el de mktemp) en el nombre; «docker rm -f» por nombre nunca alcanza un contenedor ajeno con pid reciclado.
+    nombre=semaforo-$it-$$-${cfile##*.}; cid=''; lg=''
     wp=''; limpiar() { [ -z "$wp" ] || kill "$wp" 2>/dev/null; [ -z "$lg" ] || kill "$lg" 2>/dev/null; [ -z "$nombre" ] || "$docker" rm -f "$nombre" >/dev/null 2>&1; rm -f "$cfile" "$cfile.rc"; }  # solo lo propio, por nombre único (también si TERM llega durante «docker run -d», con el id aún vacío)
     trap limpiar EXIT; trap 'exit 130' INT TERM
     printf '%s' "$cadena" >"$cfile"; unset cadena PLATAFORMA_MYSQL_PRUEBAS PLATAFORMA_DEMO_MYSQL
@@ -77,7 +113,7 @@ printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ 
     wait "$lg" 2>/dev/null; lg=''; rm -f "$cfile" "$cfile.rc"
     grep -aE '^(OK|FALLA) ' "$sal" | sed 's/^OK /  ok    /; s/^FALLA /  FALLA /'
     [ "$r" != 5 ] || { grep -a 'NO VERIFICADO' "$sal" | tail -1; exit 5; }
-    [ "$r" = 0 ] || { echo "  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; exit 1; }
+    [ "$r" = 0 ] || { ! grep -aq 'is full' "$sal" || { echo "NO VERIFICADO: MySQL de pruebas lleno (la prueba falló con «table is full»)"; exit 5; }; echo "  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; exit 1; }
   fi
   if [ "$hacer_pantallas" = 1 ]; then
     cd "${SEMAFORO_FRONTEND:-$raiz/$F}" || exit 2

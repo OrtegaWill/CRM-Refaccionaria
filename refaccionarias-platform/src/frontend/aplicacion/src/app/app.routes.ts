@@ -3,6 +3,7 @@ import { DATOS_SECCIONES, DatosSeccion } from './cascaron/secciones';
 import {
   PERMISO_BITACORA,
   PERMISO_CATALOGOS,
+  PERMISO_EXPORTACIONES,
   PERMISO_MODULOS,
   PERMISO_PARAMETROS,
   PERMISO_SERIES,
@@ -88,6 +89,16 @@ export const routes: Routes = [
         title: 'Bitácora',
         canActivate: [guardiaDePermiso(PERMISO_BITACORA, 'core002', aAdministracion)],
         loadComponent: () => import('./administracion/bitacora/bitacora').then((m) => m.Bitacora),
+      },
+      // IT-892: solo ver las exportaciones de la empresa; con la interfaz de REP (bandera `rep`).
+      {
+        path: 'exportaciones',
+        title: 'Exportaciones',
+        canActivate: [guardiaDePermiso(PERMISO_EXPORTACIONES, 'rep', aAdministracion)],
+        loadComponent: () =>
+          import('./administracion/exportaciones/exportaciones').then(
+            (m) => m.ExportacionesDeLaEmpresa,
+          ),
       },
       {
         path: 'parametros',
