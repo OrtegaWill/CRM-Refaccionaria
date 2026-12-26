@@ -79,6 +79,8 @@ public sealed class IdempotenciaDelEnlaceYEmergenciaPruebas(MySqlDesechable mysq
         await using var c = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var (_, tokenOtra, servidor) = await c.EnlaceConTokenAsync(EscenarioDeSesion.OtraSucursalId);
         using var _s = servidor;
+        var (_, _, servidorDeLaUno) = await c.EnlaceConTokenAsync(EscenarioDeSesion.SucursalId);
+        using var _s2 = servidorDeLaUno;
 
         Resultado<OrdenEmitidaDto> deLaUno;
         await using (var alcance = c.Servicios.CreateAsyncScope())
