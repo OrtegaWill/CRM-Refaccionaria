@@ -18,7 +18,7 @@ namespace Plataforma.Inventarios.Aplicacion.Sincronizacion;
 /// </summary>
 public static class TablasDeInventariosConFilas
 {
-    /// <summary>Tope de bytes UTF-8 de <c>filas</c> de un evento: el de un lote completo (IT-680; SPEC-SYN-002 §12). Por encima, el evento viaja sin filas (DEC-318, provisional hasta IT-876).</summary>
+    /// <summary>Tope de bytes UTF-8 de <c>filas</c> de un evento: el de un lote completo (IT-680; SPEC-SYN-002 §12). Por encima, un conteo o un ajuste sale en lotes (IT-876); los demás eventos viajan sin filas (DEC-318).</summary>
     public const int MaximoDeBytes = 1024 * 1024;
 
     /// <summary>Tope de filas de <c>filas</c> de un evento (IT-680).</summary>
@@ -280,7 +280,7 @@ public static class TablasDeInventariosConFilas
 /// </summary>
 public sealed partial class EventosConFilasDeInventarios(
     IEventos eventos, ComandosSql sql, int maximoDeBytes = TablasDeInventariosConFilas.MaximoDeBytes, int maximoDeFilas = TablasDeInventariosConFilas.MaximoDeFilas,
-    IBitacora? bitacora = null, ILogger? registro = null) : IEventos
+    IBitacora? bitacora = null, ILogger? registro = null, int lineasPorLote = LotesDeInventarios.LineasPorLote, int bytesPorLote = LotesDeInventarios.BytesPorLote) : IEventos
 {
     public async Task<long> PublicarAsync(EventoNuevo evento, CancellationToken cancelacion)
     {
@@ -301,6 +301,30 @@ public sealed partial class EventosConFilasDeInventarios(
         var bytes = Encoding.UTF8.GetByteCount(texto);
         if (cuantas > maximoDeFilas || bytes > maximoDeBytes)
         {
+            // IT-876 (Q-011): un conteo o un ajuste grande sale en lotes: el principal con las primeras líneas y los complementarios con el resto, todos en la transacción del hecho.
+            // Los topes son por lote. Una línea que no cabe sola lanza EventoExcedeElTopeException (inv.evento.filas_excede_el_tope), nunca se trunca.
+            if (LotesDeInventarios.EsLotificable(evento.Tipo))
+            {
+                var partes = LotesDeInventarios.Partir(evento.Tipo, cuerpo, filas, lineasPorLote, bytesPorLote, maximoDeBytes, maximoDeFilas);
+                if (bitacora is not null)
+                {
+                    await bitacora.RegistrarAsync(
+                        new EntradaDeBitacora(
+                            "inv_evento", documento, "en_lotes", null,
+                            new Dictionary<string, object?> { ["tipo"] = evento.Tipo, ["lotes"] = partes.Count, ["filas"] = cuantas, ["bytes"] = bytes }),
+                        cancelacion);
+                }
+
+                long primera = 0;
+                foreach (var (i, parte) in partes.Index())
+                {
+                    var secuencia = await eventos.PublicarAsync(evento with { Tipo = parte.Tipo, Cuerpo = parte.Cuerpo }, cancelacion);
+                    primera = i == 0 ? secuencia : primera;
+                }
+
+                return primera;
+            }
+
             if (bitacora is not null)
             {
                 await bitacora.RegistrarAsync(
