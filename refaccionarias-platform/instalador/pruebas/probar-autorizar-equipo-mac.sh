@@ -14,17 +14,28 @@ source "$GUION"; set +e +u
 FALLAS=0; PASAN=0
 afirmar() { if eval "$1"; then PASAN=$((PASAN + 1)); else FALLAS=$((FALLAS + 1)); printf 'FALLA  %s\n' "$2"; fi; }
 DIR=https://prueba.local:8443
+GUION_MD="$(cd "$(dirname "$0")/../../.." && pwd)/docs/guias/autorizar-equipo-mac.md"
 
 # --- Dobles ---------------------------------------------------------------------------------------------
 reiniciar() {
   ROOT=0; ENCLAVE=1; CONFIABLE=1; ESTADO_SERVIDOR=201; SUDO_OK=1
-  : > "$T/se.txt"; : > "$T/llamadas.txt"; rm -rf "$AUTORIZAR_ESTADO"
+  : > "$T/se.txt"; : > "$T/llamadas.txt"; rm -rf "$AUTORIZAR_ESTADO" "$T/presente"; REMOVE_FALLA=0; ESTADO_DIR="$AUTORIZAR_ESTADO"
   defaults delete "$DOMINIO" >/dev/null 2>&1
 }
 cuenta_es_root() { [ "$ROOT" = 1 ]; }
 hay_enclave() { [ "$ENCLAVE" = 1 ]; }
 nombre_equipo() { printf 'Mac-PRUEBA'; }
-como_administrador() { printf 'sudo %s\n' "$*" >> "$T/llamadas.txt"; [ "$SUDO_OK" = 1 ]; }
+# El llavero del sistema simulado es el archivo «presente»: add lo crea, delete-certificate lo quita, y quitar la
+# configuración de confianza de un certificado que ya no está falla (como el real).
+como_administrador() {
+  printf 'sudo %s\n' "$*" >> "$T/llamadas.txt"; [ "$SUDO_OK" = 1 ] || return 1
+  case "$*" in
+    *add-trusted-cert*) : > "$T/presente" ;;
+    *remove-trusted-cert*) [ "$REMOVE_FALLA" = 0 ] && [ -e "$T/presente" ] ;;
+    *delete-certificate*) rm -f "$T/presente" ;;
+  esac
+}
+confianza_presente() { [ -e "$T/presente" ]; }
 servidor_confiable() { printf 'confiable %s\n' "$1" >> "$T/llamadas.txt"; [ "$CONFIABLE" = 1 ]; }
 activar_equipo() { printf 'activar %s %s\n' "$1" "$2" >> "$T/llamadas.txt"; cp "$3" "$T/cuerpo-enviado.json"; printf '%s' "$ESTADO_SERVIDOR"; }
 # sc_auth simulado: una línea por identidad «p-256-ne HASH none ETIQUETA CN». Anota los argumentos de cada creación.
@@ -68,8 +79,8 @@ afirmar '[ "$(huella_sha256 "$T/h.pem")" = "$(shasum -a 256 "$T/h.der" | cut -c1
 afirmar '[ "$(huella_sha256 "$T/h.pem")" = "$("$OSSL" x509 -in "$T/h.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :)" ]' 'huella igual a la de openssl'
 
 # --- La protección solo puede ser de la lista ------------------------------------------------------------
-afirmar 'cuerpo_activacion 12345678 Mac enclave >/dev/null 2>&1 && cuerpo_activacion 12345678 Mac llavero >/dev/null 2>&1' 'acepta enclave y llavero'
-for p in software tpm archivo ENCLAVE "" "enclave x"; do
+afirmar 'cuerpo_activacion 12345678 Mac enclave >/dev/null 2>&1' 'acepta enclave'
+for p in llavero software tpm archivo ENCLAVE "" "enclave x"; do
   afirmar '! cuerpo_activacion 12345678 Mac "$p" >/dev/null 2>&1' "rechaza la protección «$p»"
 done
 afirmar '[ "$(cuerpo_activacion 12345678 "Mac \"uno\"" enclave)" = "{\"codigo\":\"12345678\",\"descripcion\":{\"nombre\":\"Mac \\\"uno\\\"\",\"sistema\":\"macos\"},\"proteccion\":\"enclave\"}" ]' 'cuerpo JSON exacto y con comillas escapadas'
@@ -118,6 +129,70 @@ afirmar 'llamo "quitar-preferencia $DIR"' 'limpiar quita la preferencia de ident
 afirmar '[ "$(leer_politica)" = "{\"pattern\":\"https://ajena.local\",\"filter\":{}}" ]' 'limpiar quita solo su entrada de la política de Chrome'
 afirmar 'llamo "sudo security remove-trusted-cert -d" && llamo "sudo security delete-certificate -Z "' 'limpiar quita la confianza que instaló'
 afirmar '[ ! -e "$AUTORIZAR_ESTADO/registro.txt" ]' 'limpiar deja vacío el registro'
+
+
+# --- (1) El código no viaja en un argumento: se lee sin eco o de la entrada estándar ----------------------
+reiniciar
+afirmar '[ "$(printf "12345678\n" | salida_de principal --direccion "$DIR")" = 0 ] && grep -q "\"codigo\":\"12345678\"" "$T/cuerpo-enviado.json" && ! grep -q "inseguro" "$T/salida.txt"' 'sin --codigo lee el código de la entrada estándar, sin aviso'
+reiniciar
+afirmar '[ "$(printf "" | salida_de principal --direccion "$DIR")" = 1 ] && ! llamo se_crear && ! llamo activar' 'sin código en la entrada: sale con 1 sin crear nada'
+afirmar '[ "$(printf "12345678\n" | salida_de principal --direccion http://x.local:1)" = 1 ] && ! llamo se_crear' 'dirección mala: sale con 1 antes de leer el código'
+reiniciar
+afirmar '[ "$(salida_de principal --direccion "$DIR" --codigo 12345678 </dev/null)" = 0 ] && grep -q "inseguro" "$T/salida.txt" && grep -q "(ps)" "$T/salida.txt"' '--codigo funciona pero avisa que es inseguro (historial y ps)'
+afirmar '! grep -E "^# +\./autorizar-equipo.sh .*--codigo [0-9]{8}" "$GUION" && ! grep -E "autorizar-equipo.sh .*--codigo [0-9]{8}" "$GUION_MD"' 'ni el guion ni la guía muestran el código en la línea de comandos'
+
+# --- (2) El 400 del servidor por protección no admitida se distingue del código inválido -----------------
+reiniciar; ESTADO_SERVIDOR=400
+afirmar '[ "$(salida_de autorizar "$DIR" 12345678 "" "" "")" = 5 ] && grep -q "aún no acepta este tipo de protección" "$T/salida.txt" && grep -q "No pida otro código todavía" "$T/salida.txt" && [ ! -s "$T/se.txt" ]' '400: dice que puede ser el tipo de protección, no pide otro código y borra la identidad'
+reiniciar; ESTADO_SERVIDOR=409
+afirmar '[ "$(salida_de autorizar "$DIR" 12345678 "" "" "")" = 5 ] && grep -q "Pida otro código" "$T/salida.txt" && ! grep -q "aún no acepta" "$T/salida.txt"' 'otro rechazo: pide otro código'
+reiniciar; ESTADO_SERVIDOR="0 SIN_IDENTIDAD"
+afirmar '[ "$(salida_de autorizar "$DIR" 12345678 "" "" "")" = 5 ] && grep -q "Falla local" "$T/salida.txt" && grep -q "SIN_IDENTIDAD" "$T/salida.txt" && ! grep -q "Pida otro código" "$T/salida.txt" && [ ! -s "$T/se.txt" ]' 'SIN_IDENTIDAD: falla local, no pide otro código'
+reiniciar; ESTADO_SERVIDOR="0 SIN_CUERPO"
+afirmar '[ "$(salida_de autorizar "$DIR" 12345678 "" "" "")" = 5 ] && grep -q "Falla local" "$T/salida.txt" && grep -q "SIN_CUERPO" "$T/salida.txt"' 'SIN_CUERPO: falla local'
+reiniciar; ESTADO_SERVIDOR="0 SIN_RESPUESTA tiempo agotado"
+afirmar '[ "$(salida_de autorizar "$DIR" 12345678 "" "" "")" = 5 ] && grep -q "No hubo respuesta del servidor (SIN_RESPUESTA tiempo agotado)" "$T/salida.txt" && ! grep -q "Falla local" "$T/salida.txt"' 'respuesta 0: dice que no hubo respuesta y conserva el motivo'
+
+# --- (3) Registro de la confianza: idempotente, revierte y limpiar tolera lo ya quitado -----------------
+reiniciar
+salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "" >/dev/null; salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "" >/dev/null
+afirmar '[ "$(grep -c "^confianza " "$AUTORIZAR_ESTADO/registro.txt")" = 1 ]' 'la misma autoridad dos veces deja una sola línea en el registro'
+: > "$T/llamadas.txt"
+afirmar '[ "$(salida_de limpiar "$DIR")" = 0 ] && [ "$(grep -c "remove-trusted-cert" "$T/llamadas.txt")" = 1 ] && [ ! -e "$T/presente" ] && [ ! -e "$AUTORIZAR_ESTADO/registro.txt" ]' 'limpiar tras dos autorizaciones sale con 0 y quita la confianza una sola vez'
+reiniciar
+salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "" >/dev/null; rm -f "$T/presente"; : > "$T/llamadas.txt"
+afirmar '[ "$(salida_de limpiar "$DIR")" = 0 ] && ! llamo "remove-trusted-cert" && [ ! -e "$AUTORIZAR_ESTADO/registro.txt" ]' 'limpiar con el certificado ya quitado sale con 0 y limpia el registro'
+reiniciar
+salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "" >/dev/null; REMOVE_FALLA=1
+afirmar '[ "$(salida_de limpiar "$DIR")" = 0 ] && [ ! -e "$T/presente" ]' 'si la configuración de confianza ya no estaba, limpiar igual quita el certificado'
+reiniciar; SUDO_OK=0
+salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "" >/dev/null
+afirmar '[ ! -e "$AUTORIZAR_ESTADO/registro.txt" ] && ! ls "$AUTORIZAR_ESTADO"/confianza-*.pem >/dev/null 2>&1' 'si falla add-trusted-cert se revierte el registro y el certificado guardado'
+reiniciar
+salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "" >/dev/null; SUDO_OK=0
+salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "" >/dev/null
+afirmar '[ "$(grep -c "^confianza " "$AUTORIZAR_ESTADO/registro.txt")" = 1 ] && ls "$AUTORIZAR_ESTADO"/confianza-*.pem >/dev/null 2>&1' 'un fallo posterior no borra el registro de una confianza ya instalada'
+reiniciar; ESTADO_DIR=/dev/null/no
+afirmar '[ "$(salida_de autorizar "$DIR" 12345678 "$T/a.pem" "$HA" "")" = 7 ] && ! llamo add-trusted-cert && ! llamo activar' 'sin poder anotar no se confía: sale con 7 sin tocar el sistema ni usar el código'
+ESTADO_DIR="$AUTORIZAR_ESTADO"
+
+# --- Observaciones: dirección sin caracteres peligrosos, sin «llavero», INT/TERM ---------------------------
+for d in 'https://a"b.local:1' 'https://a<b.local:1' 'https://a>b.local:1' 'https://a&b.local:1' 'https://a\b.local:1'; do
+  afirmar '! direccion_valida "$d"' "la dirección «$d» no es válida"
+done
+afirmar 'direccion_valida https://sucursal.local:8443' 'la dirección normal sí es válida'
+afirmar '! proteccion_valida llavero && ! grep -q "^PROTECCIONES_MAC=.*llavero" "$GUION"' 'llavero ya no está entre las protecciones'
+reiniciar
+( IDENT_HASH=HASHX; IDENT_ACTIVA=0; TEMPORAL_ACTUAL="$T/tmp-int"; mkdir "$TEMPORAL_ACTUAL"; al_interrumpir 130 ) >/dev/null 2>&1; rc=$?
+afirmar '[ "$rc" = 130 ] && llamo "borrar HASHX" && [ ! -e "$T/tmp-int" ]' 'al interrumpir se borra la identidad no activada y la carpeta temporal'
+reiniciar
+( IDENT_HASH=HASHX; IDENT_ACTIVA=1; TEMPORAL_ACTUAL=""; al_interrumpir 143 ) >/dev/null 2>&1
+afirmar '! llamo "borrar HASHX"' 'al interrumpir no se borra una identidad ya activada'
+reiniciar
+( activar_equipo() { cp "$3" "$T/cuerpo-enviado.json"; sleep 4 & wait $!; printf 201; }; autorizar "$DIR" 12345678 "" "" "" ) >/dev/null 2>&1 &
+pid=$!; sleep 2; kill -TERM "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rc=$?
+afirmar '[ "$rc" = 143 ] && llamo "^borrar " && [ ! -s "$T/se.txt" ]' 'TERM real durante la activación: sale con 143 y borra la identidad'
+sleep 3   # el «sleep 4» del doble termina solo
 
 printf '\n%s pasan, %s fallan\n' "$PASAN" "$FALLAS"
 [ "$FALLAS" = 0 ]

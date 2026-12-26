@@ -4,8 +4,9 @@
 # que toma de la conexión TLS. Se corre con la cuenta de siempre de la Mac, SIN sudo; pide la contraseña de administrador
 # solo si hay que instalar la confianza en el servidor (--autoridad).
 #
-#   ./autorizar-equipo.sh --direccion https://sucursal.local:8443 --codigo 12345678
-#   ./autorizar-equipo.sh --direccion https://sucursal.local:8443 --codigo 12345678 --autoridad autoridad-local.crt --huella AA:BB:...
+#   ./autorizar-equipo.sh --direccion https://sucursal.local:8443            (pide el código sin mostrarlo; o lo lee de la entrada estándar)
+#   ./autorizar-equipo.sh --direccion https://sucursal.local:8443 --autoridad autoridad-local.crt --huella AA:BB:...
+#   --codigo <8 dígitos> existe pero es INSEGURO: queda en el historial de la terminal y en «ps». Mejor no usarlo.
 #   ./autorizar-equipo.sh limpiar --direccion https://sucursal.local:8443
 #   Opcional: --nombre <texto> (por omisión, el nombre de la Mac).
 #
@@ -19,7 +20,8 @@ PREFIJO=plataforma-equipo
 SALIDA_OK=0; SALIDA_PARAMETROS=1; SALIDA_CUENTA=2; SALIDA_PERMISO=3; SALIDA_SIN_CONFIANZA=4
 SALIDA_RECHAZO=5; SALIDA_FALLO_AL_CREAR=6; SALIDA_PREPARAR=7
 # Valores de «proteccion» que manda la Mac (enmienda §6.1; la migración de syn los agrega en la parte B de IT-861).
-PROTECCIONES_MAC="enclave llavero"
+# «llavero» no está: sin Secure Enclave no se crea nada (la llave del llavero se pudo exportar en la fase 0).
+PROTECCIONES_MAC="enclave"
 CARPETA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OSSL="${OPENSSL:-/usr/bin/openssl}"
 CHROME_DOMINIO="${AUTORIZAR_CHROME_DOMINIO:-com.google.Chrome}"     # la prueba usa un dominio propio
@@ -35,7 +37,8 @@ enmascarar_codigo() {
   printf '%*s' $(( ${#c} - 2 )) '' | tr ' ' '*'; printf '%s' "${c: -2}"
 }
 normalizar_direccion() { local d="$1"; d="${d#"${d%%[![:space:]]*}"}"; d="${d%"${d##*[![:space:]]}"}"; while [ "${d%/}" != "$d" ]; do d="${d%/}"; done; printf '%s' "$d"; }
-direccion_valida() { [[ "$1" =~ ^https://[^/[:space:]]+$ ]]; }
+# Sin comillas, «<», «>», «&» ni «\»: la dirección se escribe en la política de Chrome (plist/JSON) y se usa en URL.
+direccion_valida() { local re='^https://[^/[:space:]"<>&\\]+$'; [[ "$1" =~ $re ]]; }
 codigo_valido() { [[ "$1" =~ ^[0-9]{8}$ ]]; }
 proteccion_valida() { local p; for p in $PROTECCIONES_MAC; do [ "$1" = "$p" ] && return 0; done; return 1; }
 
@@ -68,9 +71,15 @@ como_administrador() { sudo "$@"; }
 servidor_confiable() { [ "$(osascript -l JavaScript "$CARPETA/lib/conexion.js" confiable "$1" 2>/dev/null)" = CONFIABLE ]; }
 
 # POST de activación con la identidad de esa etiqueta. Imprime el código HTTP (0 si no hubo respuesta).
+# Imprime «<código> <motivo>»; el motivo (SIN_IDENTIDAD, SIN_CUERPO o el error de osascript) solo viaja cuando el código es 0.
 activar_equipo() {  # $1 dirección, $2 etiqueta, $3 archivo con el cuerpo
-  local r; r="$(osascript -l JavaScript "$CARPETA/lib/conexion.js" activar "$1" "$2" "$3" 2>/dev/null || true)"
-  case "$r" in "ESTADO "*) r="${r#ESTADO }"; printf '%s' "${r%% *}" ;; *) printf '0' ;; esac
+  local r e; e="$(mktemp)"
+  r="$(osascript -l JavaScript "$CARPETA/lib/conexion.js" activar "$1" "$2" "$3" 2>"$e" || true)"
+  case "$r" in
+    "ESTADO "*) r="${r#ESTADO }"; printf '%s' "${r%% *}"; [ "${r%% *}" = 0 ] && [ "$r" != 0 ] && printf ' %s' "${r#* }" ;;
+    *) printf '0 SIN_RESPUESTA %s' "$(tr '\n' ' ' < "$e" | cut -c1-200)" ;;
+  esac
+  rm -f "$e"
 }
 
 # sc_auth: la llave se crea con -k p-256-ne (no exportable, en el Secure Enclave) y sin biometría (-t none).
@@ -131,6 +140,16 @@ crear_identidad() {  # $1 dirección, $2 nombre, $3 carpeta temporal
   IDENT_PEM="$3/c.pem"
 }
 
+# INT/TERM durante la autorización: se borra la identidad aún no activada y la carpeta temporal (con «cuerpo.json»).
+IDENT_HASH=""; IDENT_ACTIVA=0; TEMPORAL_ACTUAL=""
+al_interrumpir() {
+  trap '' INT TERM
+  error 'Interrumpido: se limpia lo creado.'
+  if [ -n "$IDENT_HASH" ] && [ "$IDENT_ACTIVA" != 1 ]; then se_borrar "$IDENT_HASH"; fi
+  [ -n "$TEMPORAL_ACTUAL" ] && rm -rf "$TEMPORAL_ACTUAL"
+  exit "$1"
+}
+
 # Revisa el archivo de la autoridad como confiar-pc.sh: un solo certificado PEM, sin llave, que sea autoridad y con la huella dada.
 revisar_autoridad() {  # $1 archivo, $2 huella esperada, $3 salida PEM
   local dado="$1" esperada real n
@@ -144,7 +163,18 @@ revisar_autoridad() {  # $1 archivo, $2 huella esperada, $3 salida PEM
   [ "$esperada" = "$real" ] || { error 'La huella de la autoridad no coincide con la esperada; no se instala.'; return 1; }
 }
 
-anotar() { mkdir -p "$ESTADO_DIR"; chmod 700 "$ESTADO_DIR"; printf '%s\n' "$*" >> "$ESTADO_DIR/registro.txt"; }
+# Idempotente: la misma línea no se duplica (con la misma autoridad dos veces, «limpiar» la quitaba dos veces y fallaba).
+anotar() {
+  mkdir -p "$ESTADO_DIR"; chmod 700 "$ESTADO_DIR"
+  if [ -f "$ESTADO_DIR/registro.txt" ] && grep -xF -- "$*" "$ESTADO_DIR/registro.txt" >/dev/null; then return 0; fi
+  printf '%s\n' "$*" >> "$ESTADO_DIR/registro.txt"
+}
+desanotar() {
+  [ -f "$ESTADO_DIR/registro.txt" ] || return 0
+  grep -vxF -- "$*" "$ESTADO_DIR/registro.txt" > "$ESTADO_DIR/registro.tmp" || true
+  mv "$ESTADO_DIR/registro.tmp" "$ESTADO_DIR/registro.txt"
+  [ -s "$ESTADO_DIR/registro.txt" ] || rm -f "$ESTADO_DIR/registro.txt"
+}
 
 # Política de Chrome: agrega la entrada si no está; no toca las demás.
 poner_politica() {
@@ -173,12 +203,19 @@ quitar_politica() {
 }
 
 instalar_confianza() {  # $1 PEM revisado
-  local sha1; sha1="$(huella_sha1 "$1")"
+  local sha1 antes=0; sha1="$(huella_sha1 "$1")"
+  [ -f "$ESTADO_DIR/registro.txt" ] && grep -xF "confianza $sha1" "$ESTADO_DIR/registro.txt" >/dev/null && antes=1
+  # Primero se anota (y se guarda el certificado público para quitarla); si luego falla la confianza, se revierte.
+  { mkdir -p "$ESTADO_DIR" && chmod 700 "$ESTADO_DIR" && cp "$1" "$ESTADO_DIR/confianza-$sha1.pem" && anotar "confianza $sha1"; } \
+    || { error 'No se pudo guardar el registro de la confianza; no se instaló nada.'; return 2; }
   aviso 'Se pedirá la contraseña de un administrador de esta Mac para instalar la confianza en el servidor:'
-  como_administrador security add-trusted-cert -d -r trustRoot -k "$LLAVERO_SISTEMA" "$1" || return 1
-  mkdir -p "$ESTADO_DIR"; chmod 700 "$ESTADO_DIR"; cp "$1" "$ESTADO_DIR/confianza-$sha1.pem"   # certificado público, para quitarla
-  anotar "confianza $sha1"
+  if ! como_administrador security add-trusted-cert -d -r trustRoot -k "$LLAVERO_SISTEMA" "$1"; then
+    if [ "$antes" = 0 ]; then desanotar "confianza $sha1"; rm -f "$ESTADO_DIR/confianza-$sha1.pem"; fi
+    return 1
+  fi
 }
+# ¿Sigue el certificado en el llavero del sistema? (punto de sustitución de la prueba)
+confianza_presente() { security find-certificate -a -Z "$LLAVERO_SISTEMA" 2>/dev/null | grep -i "SHA-1 hash: $1" >/dev/null; }
 
 # Borra identidades de la dirección salvo la etiqueta dada (vacía = todas).
 borrar_identidades() {  # $1 dirección, $2 etiqueta a conservar
@@ -198,15 +235,32 @@ limpiar() {  # $1 dirección
     while IFS= read -r linea; do
       case "$linea" in
         "confianza "*) sha1="${linea#confianza }"
-          aviso 'Se pedirá la contraseña de un administrador para quitar la confianza que instaló este guion:'
-          como_administrador security remove-trusted-cert -d "$ESTADO_DIR/confianza-$sha1.pem" || { error "No se pudo quitar la confianza."; return 1; }
-          como_administrador security delete-certificate -Z "$sha1" "$LLAVERO_SISTEMA" || { error "No se pudo quitar la confianza."; return 1; }
+          if confianza_presente "$sha1"; then
+            aviso 'Se pedirá la contraseña de un administrador para quitar la confianza que instaló este guion:'
+            # Si la configuración de confianza ya no existe, remove-trusted-cert falla: no es un error, se sigue con el certificado.
+            como_administrador security remove-trusted-cert -d "$ESTADO_DIR/confianza-$sha1.pem" || aviso 'AVISO: la configuración de confianza ya no estaba; se quita el certificado.'
+            como_administrador security delete-certificate -Z "$sha1" "$LLAVERO_SISTEMA" || { error "No se pudo quitar la confianza."; return 1; }
+          else
+            aviso "La confianza $sha1 ya no estaba en el llavero; se limpia el registro."
+          fi
           rm -f "$ESTADO_DIR/confianza-$sha1.pem" ;;
       esac
     done < "$ESTADO_DIR/registro.txt"
     rm -f "$ESTADO_DIR/registro.txt"
   fi
   aviso "Limpieza terminada para $direccion. Revoque también el equipo en Administración."
+}
+
+# Lee el código de un uso sin mostrarlo (terminal) o de la entrada estándar (tubería); nunca viaja en un argumento.
+leer_codigo() {
+  local c=""
+  if [ -t 0 ]; then
+    printf 'Código de un solo uso (8 dígitos, no se muestra): ' >&2
+    IFS= read -rs c || true; printf '\n' >&2
+  else
+    IFS= read -r c || true
+  fi
+  printf '%s' "$c" | tr -d '[:space:]'
 }
 
 autorizar() {  # $1 dirección, $2 código, $3 autoridad, $4 huella, $5 nombre
@@ -220,14 +274,19 @@ autorizar() {  # $1 dirección, $2 código, $3 autoridad, $4 huella, $5 nombre
   if cuenta_es_root; then error 'Use la cuenta de siempre de esta Mac, sin sudo.'; return $SALIDA_CUENTA; fi
 
   local t; t="$(mktemp -d)"; chmod 700 "$t"
+  IDENT_HASH=""; IDENT_ACTIVA=0; TEMPORAL_ACTUAL="$t"
   # shellcheck disable=SC2064
-  trap "rm -rf '$t'; trap - RETURN" RETURN
+  trap "rm -rf '$t'; trap - RETURN INT TERM" RETURN
+  trap 'al_interrumpir 130' INT
+  trap 'al_interrumpir 143' TERM
 
   # 2. Confianza en el servidor, solo si se dio la autoridad (con su huella).
   if [ -n "$autoridad" ]; then
     [ -n "$huella" ] || { error 'Con --autoridad hay que dar también --huella (la muestra el instalador del servidor).'; return $SALIDA_PARAMETROS; }
     revisar_autoridad "$autoridad" "$huella" "$t/autoridad.pem" || return $SALIDA_PREPARAR
-    instalar_confianza "$t/autoridad.pem" || { aviso 'Se canceló el permiso de administrador. No se cambió nada y el código sigue vigente.'; return $SALIDA_PERMISO; }
+    local rc=0; instalar_confianza "$t/autoridad.pem" || rc=$?
+    [ "$rc" != 2 ] || return $SALIDA_PREPARAR
+    [ "$rc" = 0 ] || { aviso 'Se canceló el permiso de administrador. No se cambió nada y el código sigue vigente.'; return $SALIDA_PERMISO; }
   fi
 
   # 3. ¿Confía esta Mac en el servidor?
@@ -245,14 +304,23 @@ autorizar() {  # $1 dirección, $2 código, $3 autoridad, $4 huella, $5 nombre
   aviso "Huella del equipo (SHA-256): $(huella_sha256 "$IDENT_PEM" | cut -c1-8)…"
 
   # 5. Activar. El cuerpo lleva el código: va a un archivo propio (600) que se borra al terminar; no se imprime.
-  ( umask 077; cuerpo_activacion "$codigo" "$nombre" "$IDENT_PROTECCION" > "$t/cuerpo.json" ) || { se_borrar "$IDENT_HASH"; return $SALIDA_FALLO_AL_CREAR; }
+  ( umask 077; cuerpo_activacion "$codigo" "$nombre" "$IDENT_PROTECCION" > "$t/cuerpo.json" ) || { se_borrar "$IDENT_HASH"; IDENT_HASH=""; return $SALIDA_FALLO_AL_CREAR; }
   local estado; estado="$(activar_equipo "$direccion" "$IDENT_ETIQUETA" "$t/cuerpo.json")"
   rm -f "$t/cuerpo.json"
+  local motivo="${estado#* }"; [ "$motivo" = "$estado" ] && motivo=""; estado="${estado%% *}"
   if [ "$estado" != 201 ]; then
-    se_borrar "$IDENT_HASH"
-    error "El servidor no aceptó el código (respuesta $estado). Pida otro código al administrador."
+    se_borrar "$IDENT_HASH"; IDENT_HASH=""
+    case "$estado" in
+      0) case "$motivo" in
+           SIN_IDENTIDAD*|SIN_CUERPO*) error "Falla local, no del servidor ($motivo): no se encontró la identidad o el cuerpo. El código no se gastó; vuelva a correr el guion. Si se repite, avise al soporte." ;;
+           *) error "No hubo respuesta del servidor${motivo:+ ($motivo)}. Revise la red y la dirección; el código puede seguir vigente." ;;
+         esac ;;
+      400) error 'El servidor respondió 400: o el código no es válido, o el servidor aún no acepta este tipo de protección (enclave; llega con la parte B de IT-861). No pida otro código todavía: confirme con el administrador que el servidor está actualizado. Si lo está, entonces pida otro código.' ;;
+      *) error "El servidor no aceptó el código (respuesta $estado). Pida otro código al administrador." ;;
+    esac
     return $SALIDA_RECHAZO
   fi
+  IDENT_ACTIVA=1
 
   # 6. Autorizar de nuevo: fuera las identidades anteriores de esta dirección, nunca la recién creada.
   borrar_identidades "$direccion" "$IDENT_ETIQUETA"
@@ -269,13 +337,13 @@ autorizar() {  # $1 dirección, $2 código, $3 autoridad, $4 huella, $5 nombre
 }
 
 principal() {
-  local orden=autorizar direccion="" codigo="" autoridad="" huella="" nombre=""
+  local orden=autorizar direccion="" codigo="" autoridad="" huella="" nombre="" codigo_en_argumento=0
   if [ "${1:-}" = limpiar ]; then orden=limpiar; shift; fi
   while [ $# -gt 0 ]; do
     case "$1" in
       --direccion|--codigo|--autoridad|--huella|--nombre)
         [ $# -ge 2 ] || { error "Falta el valor de $1."; return $SALIDA_PARAMETROS; }
-        case "$1" in --direccion) direccion="$2" ;; --codigo) codigo="$2" ;; --autoridad) autoridad="$2" ;; --huella) huella="$2" ;; --nombre) nombre="$2" ;; esac
+        case "$1" in --direccion) direccion="$2" ;; --codigo) codigo="$2"; codigo_en_argumento=1 ;; --autoridad) autoridad="$2" ;; --huella) huella="$2" ;; --nombre) nombre="$2" ;; esac
         shift 2 ;;
       -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}"; return $SALIDA_OK ;;
       *) error "Opción desconocida: $1"; return $SALIDA_PARAMETROS ;;
@@ -287,6 +355,13 @@ principal() {
     if cuenta_es_root; then error 'Use la cuenta de siempre de esta Mac, sin sudo.'; return $SALIDA_CUENTA; fi
     limpiar "$direccion" || return $SALIDA_PREPARAR
     return $SALIDA_OK
+  fi
+  if [ "$codigo_en_argumento" = 1 ]; then
+    error 'AVISO: --codigo deja el código en el historial de la terminal y en la lista de procesos (ps); es inseguro. Omita --codigo y el guion lo pide sin mostrarlo.'
+  else
+    # Se valida la dirección antes de pedir el código para no pedirlo en vano.
+    direccion_valida "$(normalizar_direccion "$direccion")" || { error 'La dirección debe ser https://<servidor>:<puerto>.'; return $SALIDA_PARAMETROS; }
+    codigo="$(leer_codigo)"
   fi
   autorizar "$direccion" "$codigo" "$autoridad" "$huella" "$nombre"
 }
