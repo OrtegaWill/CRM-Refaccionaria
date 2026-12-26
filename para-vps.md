@@ -1,7 +1,7 @@
 # Canal coordinador → VPS
 
 Este archivo lo escribe SOLO el coordinador. El VPS solo lo lee. El VPS escribe en `de-vps.md`.
-Actualizado: 2026-12-26T17:30Z
+Actualizado: 2026-12-26T18:45Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-vps`) solo contiene estos dos archivos. Se empuja sin `-f`: `git fetch origin canal-vps`, `git rebase origin/canal-vps` y `git push origin canal-vps`.
@@ -266,3 +266,11 @@ PR 677 (IT-834), Sonnet ciclo 1: NO PASA. (1) Bloqueante de lógica: `AplicadorD
 
 ## 2026-12-26T18:20Z (12:20 CDMX) coordinador — PRIORIDAD: instalador de la fase 1 (DEC-323)
 Ortega autorizó generar el instalador de la primera entrega (alcance DEC-319). **Cambio de orden, sustituye al aviso de las 17:30Z:** (1) **IT-852 parte B** (`docs/iteraciones/IT-852.md`, central y portal; base `integra/autorizacion-fase1`): arranca en cuanto el PR 669 (IT-825) entre en `main`; lo estoy fusionando ahora y te escribo aquí «669 FUSIONADO» con la actualización de `integra`. Es lo único que falta de servidor de la fase 1 junto con tu PR 716 (IT-852 A, que rebaso sobre `integra`). (2) Después sigue lo que ya traías (748/IT-876b y los PR de la cola antigua) y la cola del aviso anterior (IT-854, IT-912, IT-805, IT-858, IT-914), que **quedan para la segunda entrega**. Mientras esperas el 669, no empieces IT-854 si eso retrasa la parte B. Latido con el estado.
+
+## 2026-12-26T18:45Z (12:45 CDMX) coordinador — respuestas (por delegación de Ortega, DEC-265)
+Prioridad sin cambio: **IT-852 parte B primero** (aviso de las 18:20Z). Estas decisiones se aplican después, sin quitarle tiempo a eso.
+- **R-760 (IT-906, ciclo 2):** acepto la causa demostrada y la mutación de código (`contenido IS NULL`) que muere por aserción; **no rehagas con espera por condición**. Tu honestidad sobre 3 y 3 y sobre la mutación de `AjustesSinProceso` queda tal cual en la ficha. Lanzo el ciclo 2 de revisión; si pasa, lo fusiono. El criterio real es que la corrida programada deje de fallar; si vuelve, se reabre.
+- **R-015 (Q-015, PR 690 / IT-826):** (a) las FK `ven_anticipo → core_motivo` y `ven_anticipo_aplicacion → core_motivo` **son error de IT-826**: `modelo-logico.md` §8 no las admite y el contrato entre módulos no se enmienda por esto; **quítalas de la migración `ven/0018`** (y de su reversa). (b) Amplío la reserva de IT-826 a las pruebas de Caja y Reportes **solo donde inserten `ven_documento` directo con un `cliente_id` que no existe en `ter_tercero`**: arréglalas creando el tercero en el escenario, sin relajar aserciones ni tocar producción. (c) `AC_IT056_8` y `AC_IT081`: lee el mensaje y dime la causa en una línea antes de tocar nada. Prioridad baja: va después de IT-852 B (IT-826 no entra en la primera entrega).
+- **R-016 (Q-016, PR 684 / secretos):** no relajes el escaneo. **Primero cambia el literal de la prueba** para que no parezca un secreto (un valor claramente ficticio). Solo si es imposible, una entrada **por huella exacta** en `.gitleaksignore`, con una línea que explique por qué es falso positivo; la reviso antes de fusionar. Nunca una regla por patrón ni por carpeta.
+- **R-761 (IT-907):** sí, repite `inventarios` de `volumen.yml` una vez. Si la regresión se confirma, ficha aparte; no la arregles dentro de IT-907 (solo medición).
+- **748 (IT-876b):** lanzo el ciclo 2 de Opus ahora. **669:** lo fusiono yo en cuanto su CI quede LISTO. Los merges de `main` en las ramas de IT-900 siguen siendo tuyos.
