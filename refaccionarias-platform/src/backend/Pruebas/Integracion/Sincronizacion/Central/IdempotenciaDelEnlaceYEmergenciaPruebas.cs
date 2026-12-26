@@ -91,6 +91,12 @@ public sealed class IdempotenciaDelEnlaceYEmergenciaPruebas(MySqlDesechable mysq
 
         Assert.True(deLaUno.EsCorrecto, deLaUno.Error?.Codigo);
         _ = await c.EjecutarSqlAsync(
+            "INSERT IGNORE INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES "
+            + $"({Bin(EscenarioDeSesion.OtraEmpresaId)}, {Bin(EscenarioDeSesion.OrganizacionId)}, 'Empresa Ficticia Dos', 'EMP2', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))");
+        _ = await c.EjecutarSqlAsync(
+            "INSERT IGNORE INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES "
+            + $"({Bin(EscenarioDeSesion.SucursalDeOtraEmpresaId)}, {Bin(EscenarioDeSesion.OtraEmpresaId)}, 'S3', 'Sucursal Tres', UTC_TIMESTAMP(3))");
+        _ = await c.EjecutarSqlAsync(
             "INSERT INTO syn_orden (id, organizacion_id, empresa_id, sucursal_id, tipo, cuerpo, solicitada_por, vence_en, estado, creado_en) VALUES "
             + $"({Bin(OrdenAjena)}, {Bin(EscenarioDeSesion.OrganizacionId)}, {Bin(EscenarioDeSesion.OtraEmpresaId)}, {Bin(EscenarioDeSesion.SucursalDeOtraEmpresaId)}, 'suspenderPc', "
             + $"JSON_OBJECT('dispositivoId', '{PcAjena}'), {Bin(EscenarioCentral.AdministradorId)}, DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 DAY), 'pendiente', UTC_TIMESTAMP(3))");
