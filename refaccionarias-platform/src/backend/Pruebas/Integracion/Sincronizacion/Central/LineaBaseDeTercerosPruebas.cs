@@ -231,6 +231,34 @@ public sealed class LineaBaseDeTercerosPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task IT_834_BR_TER_001_el_rfc_repetido_entra_a_la_linea_base_con_marca_sin_rechazar_el_bloque_ni_unir()
+    {
+        using var sucursal = await BaseAsync(TercerosDeLaEmpresa());
+        using var central = await BaseAsync();
+        var bloques = await ExportarAsync(sucursal);
+
+        // El central ya tiene a otro tercero (otro id) con el mismo RFC que Transportes Ficticios.
+        await SqlAsync(central, [Tercero(0x9ff, E1, "Ya en el central", "TFI010101AB7", null)]);
+        await CargarAsync(central, bloques, Contexto);
+
+        Assert.Equal(2L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE empresa_id = {Id(E1)} AND identificador_fiscal_clave = 'TFI010101AB7'"));
+        Assert.Equal(1L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0x201)} AND posible_duplicado = 1 AND clave_fiscal_unica IS NULL AND estado = 'activo'"));
+        Assert.Equal(1L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0x9ff)} AND posible_duplicado = 0 AND estado = 'activo'"));
+        Assert.Equal(1L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0x202)}"));
+
+        // Repetir la carga no cambia nada, y un archivo de una sucursal anterior a ter/0005 (sin la columna) también se acepta.
+        var foto = await FotoAsync(central);
+        await CargarAsync(central, bloques, Contexto);
+        Assert.Equal(foto, await FotoAsync(central));
+        using var otro = await BaseAsync();
+        await SqlAsync(otro, [Tercero(0x9ff, E1, "Ya en el central", "TFI010101AB7", null)]);
+        var viejo = bloques.Select(b => TablaDe(b) == "ter_tercero" ? b with { Contenido = b.Contenido.Replace("\"posible_duplicado\":0,", string.Empty, StringComparison.Ordinal) } : b).ToList();
+        Assert.DoesNotContain("posible_duplicado", viejo.Single(b => TablaDe(b) == "ter_tercero").Contenido, StringComparison.Ordinal);
+        await CargarAsync(otro, viejo, Contexto);
+        Assert.Equal(1L, await otro.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0x201)} AND posible_duplicado = 1"));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task BR_CORE_001_un_bloque_de_otra_empresa_un_id_ajeno_o_hijos_sin_padre_se_rechazan_completos()
     {
         using var sucursal = await BaseAsync(TercerosDeLaEmpresa());

@@ -280,7 +280,7 @@ public sealed class AplicacionDeTercerosPruebas(MySqlDesechable mysql) : PruebaD
         await e.EjecutarAsync($"DELETE FROM ter_tercero WHERE empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}') AND es_publico_general = 0");
         AssertIguales(foto, await FotoAsync(e));
 
-        // D1: el mismo identificador fiscal con otro identificador de tercero va a revisión, sin unir.
+        // DEC-305 P8 (IT-834): el mismo identificador fiscal con otro identificador de tercero se acepta con la marca de revisión, sin unir ni cambiar al primero.
         var repetido = Con(deAna[^1], c =>
         {
             c["terceroId"] = Guid.CreateVersion7().ToString();
@@ -289,9 +289,22 @@ public sealed class AplicacionDeTercerosPruebas(MySqlDesechable mysql) : PruebaD
             c["condicionesCliente"] = null;
             c["condicionesProveedor"] = null;
         });
-        Assert.Equal(TipoDeAplicacion.Error, (await AplicarAsync(e, repetido)).Tipo);
+        var segundo = Campo(repetido, "terceroId");
+        await AplicadoAsync(e, repetido);
+        await AplicadoAsync(e, repetido);
+        Assert.Equal(2, await e.ContarAsync("ter_tercero", "identificador_fiscal_clave = 'TFI010101AB7'"));
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", $"id = UUID_TO_BIN('{segundo}') AND posible_duplicado = 1 AND clave_fiscal_unica IS NULL AND estado = 'activo'"));
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", "identificador_fiscal_clave = 'TFI010101AB7' AND posible_duplicado = 0 AND clave_fiscal_unica = 'TFI010101AB7' AND estado = 'activo'"));
+
+        // Una versión posterior del marcado sigue marcada y el primero no se marca; ninguno se une ni cambia de estado.
+        await AplicadoAsync(e, Con(repetido, c => c["version"] = Version(c) + 1));
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", "identificador_fiscal_clave = 'TFI010101AB7' AND posible_duplicado = 1"));
+        Assert.Equal(2, await e.ContarAsync("ter_tercero", "identificador_fiscal_clave = 'TFI010101AB7' AND estado = 'activo'"));
+        await e.EjecutarAsync($"DELETE FROM ter_tercero_rol WHERE tercero_id = UUID_TO_BIN('{segundo}'); DELETE FROM ter_tercero WHERE id = UUID_TO_BIN('{segundo}')");
         AssertIguales(foto, await FotoAsync(e));
     }
+
+    private static int Version(JsonNode c) => c["version"]!.GetValue<int>();
 
     [Fact(Timeout = 300_000)]
     public async Task DEC_265_dos_sucursales_de_la_empresa_por_eventos_conservan_su_publico_y_su_clasificacion_con_su_id()

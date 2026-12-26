@@ -41,7 +41,7 @@ public sealed class ExportadorDeLineaBaseDeTerceros(ComandosSql sql, ISucursales
         Nueva(
             "ter_tercero",
             DeEmpresa + "tipo_persona:t nombre:t nombre_comercial:t identificador_fiscal:t identificador_fiscal_clave:t clave_externa:t clasificacion_id:g estado:t bloqueado_ventas:n "
-            + "bloqueado_compras:n es_publico_general:n incompleto:n nombre_busqueda:t" + Auditoria,
+            + "bloqueado_compras:n es_publico_general:n incompleto:n posible_duplicado:n nombre_busqueda:t" + Auditoria,
             "clasificacion_id:ter_clasificacion"),
 
         // El central da id propio a los roles que aplica de un evento (la foto no trae el suyo): el mismo rol se reconoce también por tercero y rol.
@@ -121,6 +121,15 @@ public sealed class ExportadorDeLineaBaseDeTerceros(ComandosSql sql, ISucursales
                 && await ClavesDelCentral.HayOtroPublicoAsync(sql, contexto.EmpresaId, tercero, cancelacion))
             {
                 fila["es_publico_general"] = 0L;
+            }
+
+            // DEC-305 P8: un tercero cuyo identificador fiscal ya tiene otro de la empresa entra con la marca de revisión; no rechaza el bloque ni se une. El central la recalcula al cargar.
+            if (tabla.Nombre == "ter_tercero" && fila["identificador_fiscal_clave"] is string fiscal && fila["id"] is Guid propioId
+                && (await sql.ListarAsync(
+                    "SELECT 1 FROM ter_tercero WHERE empresa_id = @e AND identificador_fiscal_clave = @c AND id <> @id LIMIT 1", l => l.GetInt32(0), cancelacion,
+                    ("@e", contexto.EmpresaId), ("@c", fiscal), ("@id", propioId))).Count > 0)
+            {
+                fila["posible_duplicado"] = 1L;
             }
 
             try
@@ -236,13 +245,17 @@ public sealed class ExportadorDeLineaBaseDeTerceros(ComandosSql sql, ISucursales
             var tabla = raiz.GetProperty("formato").GetInt32() == Formato ? Tablas.FirstOrDefault(t => t.Nombre == raiz.GetProperty("tabla").GetString()) : null;
             return tabla is null
                 ? throw new InvalidOperationException("ter.linea_base.formato_no_soportado")
-                : (tabla, [.. raiz.GetProperty("filas").EnumerateArray().Select(f => tabla.Columnas.ToDictionary(c => c.Nombre, c => Valor(c, f.GetProperty(c.Nombre)), StringComparer.Ordinal))]);
+                : (tabla, [.. raiz.GetProperty("filas").EnumerateArray().Select(f => tabla.Columnas.ToDictionary(c => c.Nombre, c => ValorDeLaFila(c, f), StringComparer.Ordinal))]);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException { Message: not "ter.linea_base.formato_no_soportado" })
         {
             throw new InvalidOperationException("ter.linea_base.formato_no_soportado", ex);
         }
     }
+
+    /// <summary>Un archivo de una sucursal anterior a ter/0005 no trae <c>posible_duplicado</c> (orden de despliegue: el central se migra primero): es 0 y el central lo calcula al cargar.</summary>
+    private static object? ValorDeLaFila(Columna columna, JsonElement fila) =>
+        columna.Nombre == "posible_duplicado" && (!fila.TryGetProperty(columna.Nombre, out var v) || v.ValueKind == JsonValueKind.Null) ? 0L : Valor(columna, fila.GetProperty(columna.Nombre));
 
     private static object? Valor(Columna columna, JsonElement e) => e.ValueKind == JsonValueKind.Null
         ? null
