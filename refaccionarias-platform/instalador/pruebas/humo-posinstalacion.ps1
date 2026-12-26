@@ -18,27 +18,52 @@ function Aviso([string]$t) { Write-Host "AVISO  $t" }
 function Falla([string]$t) { Write-Host "FALLA  $t"; $script:Fallas++ }
 function Normalizar([string]$h) { return ($h -replace '[:\s]', '').ToUpperInvariant() }
 
-# Pide una ruta confiando solo en la autoridad local y devuelve código, cuerpo (solo para leer campos) y el certificado presentado; sin credenciales.
-function Pedir([string]$Ruta) {
-    $manejador = New-Object System.Net.Http.HttpClientHandler
-    $autoridad = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 -ArgumentList $CA
-    $script:presentado = $null; $script:cadenaOk = $false
-    $manejador.ServerCertificateCustomValidationCallback = {
-        param($m, $cert, $cadena, $errores)
-        $script:presentado = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 -ArgumentList $cert
-        $c = New-Object System.Security.Cryptography.X509Certificates.X509Chain
-        $c.ChainPolicy.TrustMode = [System.Security.Cryptography.X509Certificates.X509ChainTrustMode]::CustomRootTrust
-        $c.ChainPolicy.CustomTrustStore.Add($autoridad) | Out-Null
-        $c.ChainPolicy.RevocationMode = [System.Security.Cryptography.X509Certificates.X509RevocationMode]::NoCheck
-        $c.ChainPolicy.VerificationFlags = [System.Security.Cryptography.X509Certificates.X509VerificationFlags]::IgnoreNotTimeValid
-        $script:cadenaOk = $c.Build($script:presentado)
-        return $true   # la vigencia se juzga abajo para poder nombrarla
+# Cliente HTTPS compilado (compatible con Windows PowerShell 5.1 y PowerShell 7): el validador es un delegado .NET, no un ScriptBlock, y la cadena se
+# comprueba a mano contra la autoridad local (sin CustomRootTrust, que no existe en .NET Framework). Solo HttpWebRequest: no necesita System.Net.Http.
+if (-not ('HumoTls' -as [type])) {
+    Add-Type -ReferencedAssemblies 'System.dll' -TypeDefinition @'
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
+public sealed class HumoTls {
+    public int Codigo; public string Cuerpo = ""; public X509Certificate2 Presentado; public bool CadenaOk;
+    public static HumoTls Pedir(string url, byte[] autoridad) {
+        var r = new HumoTls(); var ca = new X509Certificate2(autoridad);
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        var q = (HttpWebRequest)WebRequest.Create(url);
+        q.Timeout = 10000; q.AllowAutoRedirect = false; q.KeepAlive = false;
+        q.ServerCertificateValidationCallback = delegate (object o, X509Certificate cert, X509Chain cadena, SslPolicyErrors e) {
+            if (cert == null) return false;
+            r.Presentado = new X509Certificate2(cert);
+            var c = new X509Chain();
+            c.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+            c.ChainPolicy.VerificationFlags = X509VerificationFlags.AllowUnknownCertificateAuthority | X509VerificationFlags.IgnoreNotTimeValid;
+            c.ChainPolicy.ExtraStore.Add(ca);
+            c.Build(r.Presentado);
+            bool ok = false;
+            if (c.ChainElements.Count > 0) ok = c.ChainElements[c.ChainElements.Count - 1].Certificate.Thumbprint == ca.Thumbprint;
+            r.CadenaOk = ok;
+            return true; // la vigencia y la cadena se juzgan aparte para poder nombrarlas
+        };
+        try {
+            using (var p = (HttpWebResponse)q.GetResponse()) { r.Codigo = (int)p.StatusCode; r.Cuerpo = Leer(p); }
+        } catch (WebException ex) {
+            var p = ex.Response as HttpWebResponse;
+            if (p != null) { r.Codigo = (int)p.StatusCode; r.Cuerpo = Leer(p); p.Close(); }
+        } catch (Exception) { }
+        return r;
     }
-    $cliente = New-Object System.Net.Http.HttpClient -ArgumentList $manejador
-    $cliente.Timeout = [TimeSpan]::FromSeconds(10)
-    try { $r = $cliente.GetAsync($Url + $Ruta).GetAwaiter().GetResult(); return @{ Codigo = [int]$r.StatusCode; Cuerpo = $r.Content.ReadAsStringAsync().GetAwaiter().GetResult() } }
-    catch { return @{ Codigo = 0; Cuerpo = '' } }
-    finally { $cliente.Dispose(); $manejador.Dispose() }
+    static string Leer(HttpWebResponse p) { using (var l = new StreamReader(p.GetResponseStream())) return l.ReadToEnd(); }
+}
+'@
+}
+# Pide una ruta confiando solo en la autoridad local; sin credenciales. Deja el certificado presentado y si su cadena llega a la autoridad.
+function Pedir([string]$Ruta) {
+    $x = [HumoTls]::Pedir($Url + $Ruta, [IO.File]::ReadAllBytes($CA))
+    $script:presentado = $x.Presentado; $script:cadenaOk = $x.CadenaOk
+    return @{ Codigo = $x.Codigo; Cuerpo = $x.Cuerpo }
 }
 
 # 1. Servicio activo

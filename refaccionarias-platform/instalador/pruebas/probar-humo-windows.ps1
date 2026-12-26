@@ -26,7 +26,7 @@ try {
         $serie = [byte[]](1..8 | ForEach-Object { Get-Random -Maximum 255 }); $serie[0] = 1
         $c = $r.Create($ca, [DateTimeOffset]::UtcNow.AddDays($desde), [DateTimeOffset]::UtcNow.AddDays($hasta), $serie)
         $c = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($c, $rsa)
-        return New-Object Security.Cryptography.X509Certificates.X509Certificate2 -ArgumentList @(, $c.Export('Pfx', 'x')), 'x'
+        return [Security.Cryptography.X509Certificates.X509Certificate2]::new([byte[]]$c.Export('Pfx', 'x'), 'x')
     }
     $hojas = @{ vigente = (Nueva-Hoja -1 400); porvencer = (Nueva-Hoja -300 10); vencida = (Nueva-Hoja -300 -2) }
 
