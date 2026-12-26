@@ -72,7 +72,9 @@ public sealed class EsquemaRedPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
 
             var despues = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(MigracionesDelProducto.DeclaracionesDelProducto);
 
-            Assert.Equal(["inv:0006"], despues);
+            // Migrar a lo ultimo aplica la 0006 primero y, despues, las posteriores de inv (0007 en adelante, que no tocan inv_traspaso): la prueba fija que la 0006 abre la lista y que no se aplico nada de otro modulo.
+            Assert.All(despues, a => Assert.StartsWith("inv:", a, StringComparison.Ordinal));
+            Assert.Equal("inv:0006", despues[0]);
             Assert.Equal(antes, await LeerAsync(cadena, "SELECT id, folio, almacen_origen_id, almacen_destino_id, estado, solicitado_en FROM inv_traspaso"));
             Assert.Equal(["NULL|NULL"], await LeerAsync(cadena, "SELECT sucursal_destino_id, solicitud_id FROM inv_traspaso"));
         }

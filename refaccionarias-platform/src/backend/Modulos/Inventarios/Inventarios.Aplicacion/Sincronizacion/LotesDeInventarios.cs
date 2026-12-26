@@ -169,4 +169,62 @@ public static class LotesDeInventarios
             ("@id", id), ("@e", empresaId), ("@s", sucursalId)))[0];
         return (recibidas, recibidas >= lineasTotales ? EstadoDeLotes.Completo : EstadoDeLotes.Pendiente);
     }
+
+    /// <summary>
+    /// Registra en el central cuántas líneas espera el hecho (<c>lineas_esperadas</c>, el <c>lineasTotales</c> del evento principal) y borra la marca de completado: el principal de una versión
+    /// nueva abre un hecho nuevo. Un documento que no viajó en lotes queda en nulo (IT-876b).
+    /// </summary>
+    internal static async Task RegistrarEsperadasAsync(ComandosSql sql, Guid empresaId, Guid sucursalId, string tipoDeDocumento, Guid id, int? lineasTotales, CancellationToken ct)
+    {
+        var (cabecera, _, _, _) = TablasDe(tipoDeDocumento);
+        _ = await sql.EjecutarAsync(
+            $"UPDATE {cabecera.Nombre} SET lineas_esperadas = @t, completado_en = NULL WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND (lineas_esperadas IS NOT NULL OR @t IS NOT NULL)",
+            ct, ("@t", lineasTotales), ("@id", id), ("@e", empresaId), ("@s", sucursalId));
+    }
+
+    /// <summary>Marca <c>completado_en</c> cuando las líneas del central alcanzan <c>lineas_esperadas</c>; no cambia una marca que ya existe.</summary>
+    internal static async Task MarcarCompletoSiAlcanzaAsync(ComandosSql sql, Guid empresaId, Guid sucursalId, string tipoDeDocumento, Guid id, DateTimeOffset cuando, CancellationToken ct)
+    {
+        var (cabecera, detalle, _, columnaPadre) = TablasDe(tipoDeDocumento);
+        _ = await sql.EjecutarAsync(
+            $"UPDATE {cabecera.Nombre} SET completado_en = @c WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND lineas_esperadas IS NOT NULL AND completado_en IS NULL "
+            + $"AND (SELECT COUNT(*) FROM {detalle.Nombre} d WHERE d.{columnaPadre} = @id AND d.empresa_id = @e AND d.sucursal_id = @s) >= lineas_esperadas",
+            ct, ("@c", cuando), ("@id", id), ("@e", empresaId), ("@s", sucursalId));
+    }
+
+    /// <summary>Lo que el central sabe de un documento que puede haber viajado en lotes (IT-876b).</summary>
+    public sealed record EstadoDeDocumento(string Documento, Guid Id, int? LineasEsperadas, int LineasRecibidas, DateTimeOffset? CompletadoEn)
+    {
+        /// <summary>Completo si no viajó en lotes o si ya están todas las líneas esperadas.</summary>
+        public bool Completo => LineasEsperadas is not { } esperadas || LineasRecibidas >= esperadas;
+
+        public int Faltan => LineasEsperadas is { } esperadas ? Math.Max(0, esperadas - LineasRecibidas) : 0;
+
+        /// <summary>«completo» o «faltan N líneas».</summary>
+        public string Texto => Completo ? "completo" : $"faltan {Faltan.ToString(CultureInfo.InvariantCulture)} líneas";
+    }
+
+    /// <summary>El estado visible de un conteo (<paramref name="documento"/> = «conteo») o de un ajuste («ajuste») de la empresa y la sucursal, o nulo si no existe.</summary>
+    public static async Task<EstadoDeDocumento?> EstadoVisibleAsync(ComandosSql sql, Guid empresaId, Guid sucursalId, string documento, Guid id, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        var (cabecera, detalle, _, columnaPadre) = TablasDe($"inv.{documento}.x");
+        var filas = await sql.ListarAsync(
+            $"SELECT c.lineas_esperadas, c.completado_en, (SELECT COUNT(*) FROM {detalle.Nombre} d WHERE d.{columnaPadre} = c.id AND d.empresa_id = c.empresa_id AND d.sucursal_id = c.sucursal_id) "
+            + $"FROM {cabecera.Nombre} c WHERE c.id = @id AND c.empresa_id = @e AND c.sucursal_id = @s",
+            l => new EstadoDeDocumento(
+                documento, id, l.IsDBNull(0) ? null : Convert.ToInt32(l.GetValue(0), CultureInfo.InvariantCulture),
+                Convert.ToInt32(l.GetValue(2), CultureInfo.InvariantCulture),
+                l.IsDBNull(1) ? null : new DateTimeOffset(DateTime.SpecifyKind(l.GetDateTime(1), DateTimeKind.Utc))),
+            ct, ("@id", id), ("@e", empresaId), ("@s", sucursalId));
+        return filas.Count == 0 ? null : filas[0];
+    }
+
+    /// <summary>La <c>lineas_esperadas</c> guardada de un documento (nulo si no hay o no viajó en lotes).</summary>
+    public static async Task<int?> EsperadasAsync(ComandosSql sql, Guid empresaId, Guid sucursalId, string tipoDeDocumento, Guid id, CancellationToken ct)
+    {
+        var (cabecera, _, _, _) = TablasDe(tipoDeDocumento);
+        var valor = await sql.EscalarAsync($"SELECT lineas_esperadas FROM {cabecera.Nombre} WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", ct, ("@id", id), ("@e", empresaId), ("@s", sucursalId));
+        return valor is null or DBNull ? null : Convert.ToInt32(valor, CultureInfo.InvariantCulture);
+    }
 }
