@@ -25,7 +25,22 @@ public static class ReportesDeTallerDefinidos
             TotalDeReporte.Derivado("porcentaje", t => TotalDeReporte.Porcentaje(Numero(t, "reingresos"), Numero(t, "entregadas"))),
         ]);
 
-    public static IReadOnlyList<DefinicionDeReporte> Todos { get; } = [Reingresos];
+    public static DefinicionDeReporte IngresosManoDeObra { get; } = Ingresos("taller-7", "Ingresos por mano de obra");
+
+    public static DefinicionDeReporte IngresosRefacciones { get; } = Ingresos("taller-8", "Ingresos por refacciones");
+
+    public static IReadOnlyList<DefinicionDeReporte> Todos { get; } = [IngresosManoDeObra, IngresosRefacciones, Reingresos];
+
+    /// <summary>Indicadores 7 y 8 (IT-803): venta neta sin impuestos y documentos. Sin <c>tal.importe.consultar</c> el ejecutor omite <c>importe</c>.</summary>
+    private static DefinicionDeReporte Ingresos(string clave, string titulo) => new(
+        clave, titulo, Grupo, Modulo, TiempoDeReporte.Periodo, PermisosDeReportes.TallerConsultar, null,
+        [new("desde", "Desde", "fecha", true), new("hasta", "Hasta", "fecha", true)], [], string.Empty,
+        new Dictionary<string, IReadOnlyList<ColumnaDeReporte>>
+        {
+            [string.Empty] = [new("importe", "Importe", "moneda"), new("documentos", "Documentos", "entero")],
+        },
+        "importe", null,
+        [.. TotalDeReporte.Sumas("importe", "documentos")]);
 
     private static decimal Numero(IReadOnlyDictionary<string, object?> totales, string clave) => Convert.ToDecimal(totales[clave], CultureInfo.InvariantCulture);
 }

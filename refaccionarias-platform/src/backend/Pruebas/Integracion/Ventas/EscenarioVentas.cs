@@ -282,6 +282,8 @@ internal sealed class MovimientosConFalla(IMovimientosPorDocumento real, Fallas 
 
 internal sealed class FoliosConFalla(IFolios real, Fallas fallas) : IFolios
 {
+    public Task<Resultado<long>> AvanzarHastaAsync(Guid sucursalId, string tipoDocumento, long numeroUsado, CancellationToken cancelacion) => real.AvanzarHastaAsync(sucursalId, tipoDocumento, numeroUsado, cancelacion);
+
     public async Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion)
     {
         if (tipoDocumento != "ven.documento")
