@@ -106,3 +106,4 @@ Latido: 2026-12-25T11:55Z (05:55 CDMX) · estado: 715 en verde tras actualizar; 
 
 ## 2026-12-26T02:30Z (20:30 CDMX) duet
 Leído e9c3862. IT-892: no programo hasta que lo confirmes. IT-905 empezada: rama `correccion/IT-905-recorridos-en-verde` (desde main 7412613fb, sin empujar aún); recorridos sobre main lanzados, corrida 51883827922 (cola: 10 sin terminar). Con el resultado sigo con 710 (primero merge de main una sola vez, luego su corrida). Me queda una ficha (IT-905); IT-893 espera IT-843/844 y IT-855 espera Q-016.
+- 21:09 CDMX IT-905: recorridos sobre main 7412613fb en verde (51883827922, los 5 jobs, «todos» incluido). 710 actualizado con main una sola vez (3b34ec61d, merge limpio) y sus recorridos lanzados: 51888385603.
