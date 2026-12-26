@@ -555,13 +555,19 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
 
   it('criterio 3 (BR-VEN-013): no deja devolver más de lo que queda y no pide cálculo', async () => {
     const m = await devolucion();
-    escribir(m.el.querySelector('[data-devolver]'), '2');
+    // Reloj controlado desde antes de escribir: un cálculo programado (pausa de 250 ms) quedaría en este reloj.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      escribir(m.el.querySelector('[data-devolver]'), '2');
+      m.f.detectChanges();
+      // Ausencia: primero la señal positiva (el mensaje), luego se deja pasar la pausa y se afirma que no hubo cálculo.
+      expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('Solo queda 1');
+      await vi.advanceTimersByTimeAsync(400);
+      m.ctl.expectNone(CALCULAR);
+    } finally {
+      vi.useRealTimers();
+    }
     await asentar(m.f);
-    // Ausencia: primero la señal positiva (el mensaje), luego se afirma que no hubo cálculo.
-    await vi.waitFor(() =>
-      expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('Solo queda 1'),
-    );
-    m.ctl.expectNone(CALCULAR);
     escribir(m.el.querySelector('[data-devolver]'), '1,5');
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('punto decimal');
