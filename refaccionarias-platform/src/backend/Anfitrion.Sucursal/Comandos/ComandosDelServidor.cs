@@ -48,6 +48,7 @@ public static class ComandosDelServidor
     public const string MarcaInstalacion = "marca-instalacion";
     public const string NuevaEpoca = "nueva-epoca";
     public const string RecuperarDelCentral = "recuperar-del-central";
+    public const string AplicarRecuperacion = "aplicar-recuperacion";
     public const string SubirLaLineaBase = "subir-linea-base";
     public const string AbandonarLaLineaBase = "abandonar-linea-base";
 
@@ -63,7 +64,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral or SubirLaLineaBase or AbandonarLaLineaBase;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral or AplicarRecuperacion or SubirLaLineaBase or AbandonarLaLineaBase;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -79,7 +80,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ", " + SubirLaLineaBase + ", " + AbandonarLaLineaBase + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ", " + AplicarRecuperacion + ", " + SubirLaLineaBase + ", " + AbandonarLaLineaBase + ".");
             return UsoIncorrecto;
         }
 
@@ -106,7 +107,7 @@ public static class ComandosDelServidor
                 CargarCatalogosFiscales => null,
                 MarcaInstalacion => ValidarMarca(subcomando, opciones),
                 EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
-                RecuperarDelCentral or SubirLaLineaBase or AbandonarLaLineaBase => Desconocidas(opciones, []),
+                RecuperarDelCentral or AplicarRecuperacion or SubirLaLineaBase or AbandonarLaLineaBase => Desconocidas(opciones, []),
                 NuevaEpoca => Desconocidas(opciones, ["--epoca"]) ?? (opciones.TryGetValue("--epoca", out var epoca) && !EpocaValida(epoca) ? "La época debe ser un número entero mayor que 1." : null),
                 _ => ValidarDesbloqueo(opciones),
             };
@@ -197,6 +198,8 @@ public static class ComandosDelServidor
                 return await EjecutarNuevaEpocaAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case RecuperarDelCentral:
                 return await EjecutarRecuperacionAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
+            case AplicarRecuperacion:
+                return await EjecutarAplicacionDeRecuperacionAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
             case SubirLaLineaBase:
                 return await EjecutarSubidaDeLineaBaseAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
             case AbandonarLaLineaBase:
@@ -580,6 +583,42 @@ public static class ComandosDelServidor
         }
     }
 
+    /// <summary>
+    /// <c>aplicar-recuperacion</c> (SPEC-SYN-002 §8.9 y DEC-304; IT-912, R6): aplica en orden lo que <c>recuperar-del-central</c> guardó, un sobre por transacción y sin
+    /// enviar nada al central. Sale con 0 si todo quedó aplicado (o no había nada) y con 1 si algún sobre quedó en revisión o detenido detrás de uno. Los mensajes llevan
+    /// solo cuentas, tipos de evento y códigos de motivo: ni cadena de conexión, ni pila, ni texto de excepciones.
+    /// </summary>
+    private static async Task<int> EjecutarAplicacionDeRecuperacionAsync(
+        IServiceProvider servicios, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        var r = await servicios.GetRequiredService<AplicacionDeLaRecuperacion>().EjecutarAsync(cancelacion);
+        switch (r.Fin)
+        {
+            case FinDeAplicacionDeRecuperacion.SinEnlace:
+                await salida.WriteLineAsync("Sin enlace con el central: no hay nada que aplicar. No se cambió nada.");
+                return Correcto;
+            case FinDeAplicacionDeRecuperacion.Limpia:
+                registro.LogInformation("Comando {Comando}: {Aplicados} sobres aplicados, {Folios} folios saltados", AplicarRecuperacion, r.Aplicados, r.FoliosSaltados);
+                await salida.WriteLineAsync($"Recuperación aplicada: {r.Aplicados} sobres; folios saltados por la restauración: {r.FoliosSaltados}.");
+                return Correcto;
+            case FinDeAplicacionDeRecuperacion.Ocupada:
+                registro.LogWarning("Comando {Comando}: otra aplicación de la recuperación está en curso", AplicarRecuperacion);
+                await errores.WriteLineAsync("Otra aplicación de la recuperación está en curso en este servidor. No se cambió nada; repita el comando al terminar.");
+                return Rechazado;
+            default:
+                registro.LogWarning("Comando {Comando}: {Aplicados} aplicados, {Revision} en revisión, {Detenidos} detenidos", AplicarRecuperacion, r.Aplicados, r.EnRevision.Count, r.Detenidos);
+                await errores.WriteLineAsync(
+                    $"La recuperación no quedó completa: {r.Aplicados} sobres aplicados, {r.EnRevision.Count} en revisión, {r.Detenidos} detenidos detrás de uno en revisión. "
+                    + "Lo aplicado se queda; los sobres en revisión se reintentan al repetir el comando.");
+                foreach (var s in r.EnRevision)
+                {
+                    await errores.WriteLineAsync($"  En revisión: {s.Tipo} (época {s.Epoca}, secuencia {s.Secuencia}): {s.Motivo}.");
+                }
+
+                return Rechazado;
+        }
+    }
+
     private static bool EpocaValida(string? texto) =>
         int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 1;
 
@@ -603,6 +642,7 @@ public static class ComandosDelServidor
         EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
         NuevaEpoca => "Uso: nueva-epoca [--epoca <número>]",
         RecuperarDelCentral => "Uso: recuperar-del-central",
+        AplicarRecuperacion => "Uso: aplicar-recuperacion",
         SubirLaLineaBase => "Uso: subir-linea-base",
         AbandonarLaLineaBase => "Uso: abandonar-linea-base",
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",

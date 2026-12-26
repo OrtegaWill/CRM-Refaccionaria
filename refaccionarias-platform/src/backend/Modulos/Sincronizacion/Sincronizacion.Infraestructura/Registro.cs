@@ -32,6 +32,9 @@ public static class Registro
         // Recuperación en la sucursal (IT-649, §8.9 punto 3): comando recuperar-del-central; baja y guarda lo perdido, no lo aplica.
         servicios.AddScoped<RecuperarDelCentral>();
 
+        // Aplicación de lo recuperado (IT-912, R6; §8.9 y DEC-304): comando aplicar-recuperacion; cada módulo aporta su IRestauradorDeEvento (R7, R8).
+        servicios.AddScoped<AplicacionDeLaRecuperacion>();
+
         // Puertos de CORE que SYN implementa (ADR-016): identificar la PC de la petición, probar su posesión y registrar su actividad.
         servicios.AddSingleton<IVerificadorDispositivo, VerificadorDeDispositivo>();
         servicios.AddScoped<IdentificarDispositivo>();
