@@ -8,6 +8,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Sincronizacion.Aplicacion;
+using Plataforma.Sincronizacion.Infraestructura;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
@@ -109,7 +110,11 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
                 ["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"] = archivo,
                 ["Plataforma:Sincronizacion:Enlace:EnvioAutomatico"] = "false",
             },
-            servicios: x => x.AddScoped<IRestauradorDeEvento, RestauradorDePrueba>()));
+            servicios: x =>
+            {
+                _ = x.AddScoped<IRestauradorDeEvento, RestauradorDePrueba>();
+                _ = x.AddSingleton<IManejadorDelCentral>(new ManejadorDePrueba(c.Red));
+            }));
         var codigo = await c.CodigoAsync(EscenarioDeSesion.SucursalId);
         await using (var alcance = s.Servicios.CreateAsyncScope())
         {
