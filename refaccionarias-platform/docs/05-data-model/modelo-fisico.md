@@ -201,7 +201,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | `core_idempotencia` | Alto | Purga a las 24 horas, la vigencia de la respuesta guardada (SC-015); lo que impide el duplicado después es el identificador de la terminal, que no caduca |
 | `core_aviso`, `core_aviso_lectura` | Medio | Solo inserción hasta AV2, que purga los leídos por todos y los caducados con un parámetro de la empresa sin valor por omisión (SPEC-CORE-003 §6.5) |
 | `core_licencia`, `core_licencia_tiempo` | Bajo | Sin purga: una fila por licencia instalada y una de tiempo por organización (IT-599). Nivel organización, sin empresa: la licencia se ata a la organización (SPEC-SYN-004 §6) |
-| `core_sesion` | Medio | Purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora |
+| `core_sesion` | Medio | El historial de accesos (filas de `core_sesion`) se conserva 12 meses y puede purgarse después (DEC-292; SPEC-CORE-001 §14); hoy no se purga nada. `core_bitacora` no se purga |
 | Archivos | Alto con el taller | Compresión de fotografías al subir; alerta de espacio |
 
 ## 9. Estrategia multiempresa y multisucursal en lo físico
