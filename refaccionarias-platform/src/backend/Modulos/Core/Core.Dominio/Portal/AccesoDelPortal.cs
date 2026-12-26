@@ -16,6 +16,7 @@ public static class ErroresDelPortal
     public const string AccesoEspera = "portal.acceso.espera";
     public const string MarcaNoValida = "portal.marca.no_valida";
     public const string InvitacionNoValida = "portal.invitacion.no_valida";
+    public const string InvitacionUsada = "portal.invitacion.usada";
     public const string ContrasenaNoCumple = "portal.contrasena.no_cumple_politica";
     public const string CodigoNoValido = "portal.segundo_factor.codigo_no_valido";
     public const string SinConfiguracion = "portal.configuracion.incompleta";
@@ -33,6 +34,8 @@ public static class ErroresDelPortal
     public static ErrorRegla Marca { get; } = new(MarcaNoValida, "Falta la marca de la sesión o no corresponde (SPEC-SYN-003 §8.2).");
 
     public static ErrorRegla Invitacion { get; } = new(InvitacionNoValida, "La invitación no existe, ya se usó o venció (SPEC-SYN-003 §11).");
+
+    public static ErrorRegla InvitacionYaUsada { get; } = new(InvitacionUsada, "La invitación ya fue aceptada y no se puede cancelar (SPEC-SYN-003 §6, IT-804).");
 
     public static ErrorRegla Codigo { get; } = new(CodigoNoValido, "El código no es válido o ya se usó (SPEC-SYN-003 §8.3).");
 }
