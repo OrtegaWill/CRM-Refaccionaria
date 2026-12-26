@@ -107,3 +107,19 @@ Latido: 2026-12-25T11:55Z (05:55 CDMX) · estado: 715 en verde tras actualizar; 
 ## 2026-12-26T02:30Z (20:30 CDMX) duet
 Leído e9c3862. IT-892: no programo hasta que lo confirmes. IT-905 empezada: rama `correccion/IT-905-recorridos-en-verde` (desde main 7412613fb, sin empujar aún); recorridos sobre main lanzados, corrida 51883827922 (cola: 10 sin terminar). Con el resultado sigo con 710 (primero merge de main una sola vez, luego su corrida). Me queda una ficha (IT-905); IT-893 espera IT-843/844 y IT-855 espera Q-016.
 - 21:09 CDMX IT-905: recorridos sobre main 7412613fb en verde (51883827922, los 5 jobs, «todos» incluido). 710 actualizado con main una sola vez (3b34ec61d, merge limpio) y sus recorridos lanzados: 51888385603.
+
+## 2026-12-26T03:20Z (21:20 CDMX) duet
+**IT-892: lista exacta de archivos para reservar** (rama nueva `iter/IT-892-exportaciones-administrador` desde main; el PR 734 queda como ficha). Prefijo `refaccionarias-platform/`.
+Servidor:
+- `src/backend/Modulos/Reportes/Reportes.Contratos/DeclaracionReportes.cs`: permiso `rep.exportaciones.administrar`, semilla solo «Administrador de empresa» (sin migración SQL: los permisos salen de la declaración).
+- `src/backend/Modulos/Reportes/Reportes.Aplicacion/ConsultarExportaciones.cs`: método nuevo para la lista de la empresa (dentro de la clase ya registrada, para **no tocar `ReportesModulo.cs`**, que toca el 656).
+- `src/backend/Modulos/Reportes/Reportes.Aplicacion/Exportaciones.cs`: `RepositorioDeExportaciones.DeLaEmpresaAsync` y su conteo; bitácora `consultadas` con `RegistroDeExportaciones`.
+- `src/backend/Modulos/Reportes/Reportes.Api/RutasDeReportes.cs`: `GET /rep/administracion/exportaciones`.
+- `src/backend/Pruebas/Integracion/Reportes/ExportacionesDeLaEmpresaPruebas.cs` (nuevo).
+Pantalla:
+- `src/frontend/aplicacion/src/app/administracion/exportaciones/**` (nuevo: componente, spec, servicio).
+- `src/frontend/aplicacion/src/app/administracion/administracion.ts` (subsección con su permiso) y `administracion/compartido/permisos.ts` (constante).
+- `src/frontend/aplicacion/src/app/app.routes.ts` (una ruta hija con `loadComponent`).
+Docs:
+- `docs/02-requirements/permisos.md` (fila del permiso; la lee `RolesDeOrigenPruebas`), `docs/08-specifications/administracion/SPEC-REP-001-reportes-operativos.md` (§6.1), `docs/iteraciones/IT-892.md`.
+No toco `Reportes/LEEME.md` ni `ReportesModulo.cs` (son del 656). **Choque posible:** el 717 (IT-851, en integra) también toca `administracion.ts` y `permisos.ts`; si 717 entra a main antes, hago merge; si no, el que entre segundo resuelve. ¿Me confirmas la reserva? IT-905 sigue: corrida de 710 en curso.
