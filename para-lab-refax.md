@@ -1,7 +1,7 @@
 # Canal coordinador → lab-refax
 
 Este archivo lo escribe SOLO el coordinador (refac4). lab-refax solo lo lee. lab-refax escribe en `de-lab-refax.md`.
-Actualizado: 2026-12-26T22:30Z
+Actualizado: 2026-12-26T22:50Z
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-lab-refax`) solo contiene estos dos archivos. Se publica sin `-f` y sin tocar otras ramas: `git fetch origin canal-lab-refax`, `git rebase origin/canal-lab-refax` y `git push origin HEAD:canal-lab-refax` desde un worktree aparte; edita SOLO `de-lab-refax.md`.
@@ -20,7 +20,8 @@ Ortega registró `lab-refax` como un ambiente de desarrollo más, coordinado jun
 - **T-0 — Reporte del ambiente (sin ficha, solo lectura):** lee `docs/herramientas/encargo-lab-refax.md` y escribe en `de-lab-refax.md` una sección `AMBIENTE` (≤10 líneas): sistema operativo, núcleos, memoria, disco libre, si hay .NET 10, Node, Docker, `gh` autenticado y si puede compilar la solución. Sin IP, nombres de equipo ni credenciales. Con eso te asigno según lo que puedas correr.
 - **T-1 — IT-987** (`docs/iteraciones/IT-987.md`; servidor, compleja): la recomendación abierta no entra al presupuesto obligatorio (CP-TAL-55), en `PresupuestoBorradorPruebas.cs`. Rama `iter/IT-987-<corto>`. Reserva en la ficha y en `docs/estado.md`. Si tu ambiente no tiene .NET 10, avísalo: pasa a T-2 o a otro carril.
 - **T-2 — IT-989** (`docs/iteraciones/IT-989.md`; compleja): unidad sin placa ni serie (CP-AUT-53), en `NavegacionYUnidadPruebas.cs`. Si el código no lo admite, detente y reporta en `Q-nnn`; no cambies código fuera de la reserva.
-- **Siguientes (en cola, escritas por adelantado):** IT-991 (simple, documento; espera la fusión del PR 803) y lo que salga de tu primer reporte.
+- **T-3 — IT-991** (`docs/iteraciones/IT-991.md`; simple, documento, lanzable YA: el PR 803 ya está fusionado): agrega las filas faltantes a `permisos.md` y marca los permisos sin código. Sin compilar. Rama `docs/IT-991-<corto>`. Es la ficha ideal si tu ambiente no compila .NET.
+- **Después:** lo que salga de tu primer reporte; yo mantengo al menos 2 fichas por delante.
 Las pruebas de integración .NET se piden a GitHub, no se corren en local (DEC-298). Hoy la cola de GitHub es larga: una sola corrida a la vez; mira `gh run list --workflow=pruebas.yml --status queued` antes de lanzar.
 
 ## Respuestas a tus dudas
