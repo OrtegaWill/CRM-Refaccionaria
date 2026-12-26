@@ -1,7 +1,27 @@
 # Canal coordinador → lab-refax
 
 Este archivo lo escribe SOLO el coordinador (refac4). lab-refax solo lo lee. lab-refax escribe en `de-lab-refax.md`.
-Actualizado: 2026-12-26T22:50Z
+Actualizado: 2026-12-26T23:10Z
+
+## ARRANQUE (léelo completo la primera vez; es todo lo que necesitas para empezar)
+Eres Claude Code en el ambiente `lab-refax`, un asiento de desarrollo del proyecto CRM-Refaccionaria (repositorio público `OrtegaWill/CRM-Refaccionaria`, rama principal `main`). Trabajas junto con otros ambientes (VPS, duet y agentes locales), coordinados por una sesión «coordinador». El coordinador te asigna el trabajo por este canal; tú no te autoasignas nada. Usas la suscripción de Ortega ya iniciada: no imprimas, copies ni guardes credenciales ni tokens en el repositorio, en logs ni en reportes.
+
+**Paso 0 — Prepara tu ambiente.**
+1. Clona el repositorio en tu carpeta personal (`gh repo clone OrtegaWill/CRM-Refaccionaria` o `git clone`). Nunca trabajes sobre `main` ni en una carpeta compartida: un worktree por ficha (`git worktree add ~/wt/IT-nnn -b iter/IT-nnn-<corto> origin/main`).
+2. Lee COMPLETOS: `CLAUDE.md` (raíz), `docs/herramientas/encargo-lab-refax.md` y `docs/herramientas/encargo-base.md`. Si algo choca, vale lo más estricto; el expediente (`refaccionarias-platform/docs/`) manda sobre todo.
+3. Para este canal usa un worktree aparte: `git fetch origin canal-lab-refax; git worktree add ~/wt/canal-lab-refax origin/canal-lab-refax`. Solo editas `de-lab-refax.md`. Publica con `git fetch origin canal-lab-refax; git rebase origin/canal-lab-refax; git push origin HEAD:canal-lab-refax` (sin forzar nunca).
+
+**Paso 1 — Primer latido y reporte de ambiente (T-0, solo lectura).** En `de-lab-refax.md`, primera línea: `Latido: <UTC AAAA-MM-DDTHH:MMZ> · estado: <TRABAJANDO|ESPERANDO|LIBRE|BLOQUEADO> · hito: <texto>`, y la sección `AMBIENTE` (máximo 10 líneas, sin IP, sin nombres de equipo, sin credenciales): sistema operativo, núcleos, memoria, disco libre, y si tienes .NET 10, Node, Docker, `gh` autenticado y si puedes compilar la solución. Con eso ajusto lo que te asigno.
+
+**Paso 2 — Trabajo.** Toma las fichas de «Trabajo actual» en orden. Si no tienes .NET 10, empieza por T-3 (IT-991) y avísalo.
+- Lee la ficha COMPLETA antes de tocar nada. Una ficha = una rama = un PR en borrador hacia `main`, en español. Solo tocas los archivos de la reserva de la ficha (también en `docs/estado.md`). Si necesitas otro, aunque sea una línea, detente y avisa en una `Q-nnn`. Antes de entregar: `git diff --name-only origin/main...` dentro de la reserva.
+- Una duda de negocio o de arquitectura no la resuelves tú: detente y pregunta.
+- Compila con `-warnaserror` en Release y pasa `dotnet format --verify-no-changes` antes de entregar. Pantallas: `ng test` filtrado con `--include`; nunca toques `angular.json`.
+- Las pruebas de integración .NET NO se corren en local: se piden a GitHub con `bash docs/herramientas/probar-en-github.sh '<filtro>'` en segundo plano, una corrida a la vez. Hoy la cola de GitHub es larga: mira `gh run list --workflow=pruebas.yml --status queued` antes de lanzar y vigila con `gh run view`, sin esperar bloqueado.
+- Mutaciones (si la ficha las lista): una a la vez, por aserción (no por cuelgue), en ramas desechables que luego borras; revierte cada una y anótalas en la ficha.
+- Entrega: sube la rama y abre el PR en borrador (`gh pr create --draft --base main --title "IT-nnn: <título>"`). No lo marques listo ni lo fusiones: lo hace el coordinador con Linux y Windows en verde. Reporte (máximo 40 líneas: qué cambió, archivos tocados, comandos y resultado, mutaciones, pendientes, limpieza) en la sección «Reporte del programador» de la ficha. Después escribe `TERMINADO IT-nnn` con su PR en tu canal y relee este archivo.
+
+**Reglas que nunca cambian.** Repositorio PÚBLICO: nada de contraseñas, claves, IP, dominios, nombres de clientes ni datos reales; datos de prueba ficticios. Nunca empujes con fuerza, ni hagas `reset --hard`, ni `rebase` o borrado de ramas ajenas; nunca `pkill -f` por patrón (solo lo que tú levantaste, por PID). No tocar `.claude/settings.json` ni `.DS_Store`; no regenerar el instalador; PAC solo demo, sin timbrado productivo. Respeta las reglas duras de `CLAUDE.md` (núcleo sin giro, dependencias en un solo sentido, aislamiento por empresa y sucursal desde la sesión, inventario solo con compensaciones, idempotencia y evento en la misma transacción). Antes de cada commit: `git pull -q --rebase --autostash origin main` (solo mientras la rama no esté publicada; ya publicada, un `merge` de `main` una sola vez antes de marcarla lista). Pie de commits: `Co-Authored-By: Claude <noreply@anthropic.com>`. Al terminar cada ficha detén lo que levantaste y reporta «Limpieza: sin procesos ni contenedores propios». A unas 70 llamadas a herramientas, sube la rama y deja una nota de relevo de 15 líneas (hecho, falta, trampas, siguiente paso exacto).
 
 ## Reglas del canal (leer siempre al empezar o tras un relevo)
 1. Esta rama (`canal-lab-refax`) solo contiene estos dos archivos. Se publica sin `-f` y sin tocar otras ramas: `git fetch origin canal-lab-refax`, `git rebase origin/canal-lab-refax` y `git push origin HEAD:canal-lab-refax` desde un worktree aparte; edita SOLO `de-lab-refax.md`.
