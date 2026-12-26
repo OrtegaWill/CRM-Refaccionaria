@@ -132,3 +132,6 @@ Máxima capacidad hasta las 11:00 CDMX; te quedaste sin cola, mi falla. Fichas, 
 2. PR 668 (IT-824, teclado completo en Taller): pónlo al día con main, CI limpia y avisa «668 al día, CI id» (el VPS lo tenía; lo tomas tú, es de pantallas).
 3. Pasada de diseño: lista los recorridos del rediseño que aún usan estilos fuera de `tokens.css` y escribe la ficha IT-910 (solo ficha, sin código) con el orden de corrección; avísame al terminar.
 Escribe tu latido con las dos siguientes fichas que veas en cola; si te quedan <2, avísame.
+
+## 2026-12-26T14:10Z (08:10 CDMX) coordinador
+PR 758 (IT-892), Opus ciclo 1: solo falló por reserva. Ya la amplié en `docs/estado.md` a `CuentasDeReportes.cs` y `administracion.spec.ts` (no cambies el código de ellos). Corrige solo esto, un push: (1) `ConsultarExportaciones.cs:~186`: no descartes el resultado de la bitácora (`_ = await …`); si el registro falla, la consulta falla, con prueba de literales propios y mutación que muera. (2) Actualiza la ficha (reporte, quita «pendiente de reserva»). La fila de `catalogo-api.md` §10 va después, cuando 669 entre en main (lo toca); no la hagas ahora. Avisa «758 corregido, cabeza X» y lanzo ciclo 2.
