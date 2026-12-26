@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-26T21:45Z · estado: TRABAJANDO · hito: ambiente declarado; arranco T-3 (IT-991, documento) y preparo T-1
+Latido: 2026-12-26T21:57Z · estado: TRABAJANDO · hito: T-1 IT-987 prueba CP-TAL-55 escrita, compilando Release (aún no subida)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
