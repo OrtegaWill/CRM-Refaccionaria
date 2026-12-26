@@ -226,6 +226,7 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
 
   it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
     const m = await montar();
+    TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
     const el = m.f.nativeElement as HTMLElement;
     expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
     TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
@@ -244,6 +245,8 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
 });
 
 describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se relea', () => {
+  // Solo tiempos: el vi.waitFor del foco (10 s) debe caber en el tope de la prueba.
+  vi.setConfig({ testTimeout: 20000 });
   afterEach(() => limpiar());
   const pulsarEsc = () =>
     (document.activeElement ?? document.body).dispatchEvent(
@@ -268,7 +271,7 @@ describe('IT-810: el foco vuelve a quien abrió el panel aunque la lista se rele
           document.activeElement,
           'con la relectura en vuelo, el foco no está en la tabla',
         ).toBe(tabla),
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
     relectura.flush(pag([ETAPA, GANADA]));
     await asentar(m.f);

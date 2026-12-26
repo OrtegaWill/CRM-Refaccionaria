@@ -167,6 +167,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
         uiBoton
         type="button"
         variante="fantasma"
+        tamano="compacto"
         [attr.aria-label]="'Ver el detalle de la versión ' + v.numero"
         (click)="detalle(v)"
       >
@@ -192,6 +193,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-descartar
           [attr.aria-label]="'Descartar la versión ' + v.numero"
           (click)="descartar(v)"

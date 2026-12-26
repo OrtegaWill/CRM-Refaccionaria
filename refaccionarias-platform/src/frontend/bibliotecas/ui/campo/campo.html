@@ -1,7 +1,7 @@
 <label class="etiqueta" [for]="id">{{ etiqueta() }}</label>
 <div class="control" [class.con-icono]="icono()">
   @if (icono(); as i) {
-    <svg [lucideIcon]="i" size="1.15em" aria-hidden="true"></svg>
+    <svg [uiIcono]="i" size="1.15em" aria-hidden="true"></svg>
   }
   <input
     [id]="id"
@@ -13,6 +13,7 @@
     [attr.aria-describedby]="hayError() ? idError : null"
     (input)="alEscribir($event)"
   />
+  <ng-content select="[sufijo]" />
 </div>
 @if (error(); as e) {
   <p class="error" [id]="idError" role="alert">{{ e }}</p>

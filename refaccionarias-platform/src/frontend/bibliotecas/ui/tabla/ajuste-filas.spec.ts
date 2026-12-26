@@ -23,7 +23,18 @@ class Anfitrion {
 }
 
 /** IT-485, DEC-255: mecanismo compartido de «Ver 50 filas» (cálculo de filas, interruptor y recarga). */
+describe('«Ver 50 filas» por omisión (diseño 2026-12, regla de Will)', () => {
+  it('arranca encendido: 50 filas, sin ajustar la tarjeta', () => {
+    const s = TestBed.inject(FilasServicio);
+    expect(s.ver50()).toBe(true);
+    expect(s.ajustar()).toBe(false);
+    expect(s.tamano()).toBe(FILAS_EN_PAGINA);
+  });
+});
+
 describe('Ajuste de filas (IT-485; DEC-255)', () => {
+  // Estas pruebas parten del interruptor apagado para probar el ajuste.
+  beforeEach(() => TestBed.inject(FilasServicio).ver50.set(false));
   const alto = (filas: number, sobrante = 0) => 38 + filas * 36 + sobrante;
 
   it('sin ResizeObserver arranca en 50 filas', () => {

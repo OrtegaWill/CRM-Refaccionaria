@@ -1,0 +1,150 @@
+# Resultados de la fase 0
+
+Cómo llenar:
+- **Equipo**: un nombre corto inventado (PC1, PC2, iPhone1, Android1, Mac1, Servidor-W, Servidor-L).
+  No escribir nombres de la empresa, direcciones IP reales ni nombres de personas: el repositorio es público.
+- **Real o virtual**: `Real` o `Virtual`. Si es `Virtual`, el resultado se escribe **Orientativa**.
+- **Resultado**: `Pasa`, `Falla` u `Orientativa`.
+- **Huella**: solo los primeros 8 caracteres.
+- Agrega las filas que hagan falta (una por equipo y navegador).
+
+## Equipos usados
+
+| Equipo | Real o virtual | Sistema y versión | Navegadores y versión | TPM / Secure Enclave | En dominio / MDM | Fecha |
+|---|---|---|---|---|---|---|
+| PC1 | | | | | | |
+| PC2 | | | | | | |
+| iPhone1 | | | Safari | No aplica | No aplica | |
+| Android1 | | | Chrome | No aplica | No aplica | |
+| Mac1 | | | | | | |
+| Servidor-W | | | No aplica | No aplica | | |
+| Servidor-L | | | No aplica | No aplica | | |
+
+## Pruebas
+
+| Prueba | Equipo | Real o virtual | Navegador | Resultado | Huella | Notas |
+|---|---|---|---|---|---|---|
+| 1. Cuenta sin administrador, Edge | | | Edge | | | |
+| 1. Cuenta sin administrador, Chrome | | | Chrome | | | |
+| 1. Revocar corta la petición siguiente | | | | | | |
+| 2. Llave en TPM | | | | | | |
+| 2. Llave sin TPM (software) | | | | | | |
+| 3. Sin dominio, Edge elige solo | | | Edge | | | Cada cuánto pregunta: |
+| 3. Sin dominio, Chrome elige solo | | | Chrome | | | Cada cuánto pregunta: |
+| 4. Permiso aprobado con otra cuenta | | | | | | |
+| 4. En la otra cuenta: sin certificado | | | | | | |
+| 5. Cambio de contraseña, TPM | | | | | | |
+| 5. Cambio de contraseña, software | | | | | | |
+| 5. Restablecer contraseña, TPM | | | | | | |
+| 5. Restablecer contraseña, software | | | | | | |
+| 6. Borrar datos y reiniciar | | | | | | |
+| 6. Ventana privada | | | | | | |
+| 6. Por IP | | | | | | |
+| 6. Por nombre | | | | | | |
+| 7. iPhone: confianza y perfil | | | Safari | | | Versión de iOS: |
+| 7. iPhone: borrar datos | | | Safari | | | |
+| 7. iPhone: reiniciar | | | Safari | | | |
+| 7. iPhone: a los 8 días | | | Safari | | | Fecha: |
+| 8. Android: confianza y .p12 | | | Chrome | | | Avisos al entrar: |
+| 8. Android: borrar datos | | | Chrome | | | |
+| 8. Android: reiniciar | | | Chrome | | | Avisos tras reiniciar: |
+| 8. Android: a los 8 días | | | Chrome | | | Fecha: |
+| 9. iPhone: quitar bloqueo de pantalla | | | Safari | | | Aviso exacto: |
+| 9. Android: quitar bloqueo de pantalla | | | Chrome | | | Aviso exacto: |
+| 10. Servidor en Windows, cliente autofirmado 9999 | | | | | | TLS: |
+| 10. Servidor en Linux, cliente autofirmado 9999 | | | | | | TLS: |
+| 10. Modo autofirmado (opcional) | | | | | | Quién lo aceptó: |
+| 11. Autoridad 9999 aceptada, Windows | | | | | | |
+| 11. Autoridad 9999 aceptada, iPhone | | | Safari | | | |
+| 11. Autoridad 9999 aceptada, Android | | | Chrome | | | |
+| 11. Sigue tras renovar, Windows | | | | | | Serie antes/después: |
+| 11. Sigue tras renovar, iPhone | | | Safari | | | |
+| 11. Sigue tras renovar, Android | | | Chrome | | | |
+| Extra. Sin certificado ni política, Edge | | | Edge | | | ¿Ventana? |
+| Extra. Sin certificado ni política, Chrome | | | Chrome | | | ¿Ventana? |
+| Extra. Con certificado ajeno, Edge | | | Edge | | | ¿Ventana? ¿Cancelar? |
+| Extra. Con certificado ajeno, Chrome | | | Chrome | | | ¿Ventana? ¿Cancelar? |
+| Extra. Con certificado ajeno y política, Edge | | | Edge | | | |
+| Extra. Con certificado ajeno y política, Chrome | | | Chrome | | | |
+
+## Mac (DEC-316)
+
+| Prueba | Equipo | Real o virtual | Navegador | Resultado | Huella | Notas |
+|---|---|---|---|---|---|---|
+| M1. Secure Enclave, Safari | | | Safari | | | Protección: |
+| M1. Secure Enclave, Chrome | | | Chrome | | | |
+| M1. Software (si se usó), Safari | | | Safari | | | |
+| M1. Software (si se usó), Chrome | | | Chrome | | | |
+| M2. Cuenta estándar | | | | | | |
+| M2. Cuenta administradora | | | | | | |
+| M3. Política de Chrome sin perfil | | | Chrome | | | Estado en chrome://policy: |
+| M4. Preferencia de identidad, Safari | | | Safari | | | ¿Orden o a mano? |
+| M4. Preferencia de identidad, Chrome | | | Chrome | | | |
+| M5. Avisos del llavero, Safari | | | Safari | | | Cuántas veces: |
+| M5. Avisos del llavero, Chrome | | | Chrome | | | Cuántas veces: |
+| M6. Cambio de contraseña | | | | | | |
+| M6. Restablecer contraseña | | | | | | |
+| M7. Borrar datos y reiniciar | | | | | | |
+| M8. Otra cuenta: sin certificado | | | | | | |
+| M9. Método anterior, Safari | | | Safari | | | ¿Ventana? |
+| M9. Método anterior, Chrome | | | Chrome | | | ¿Ventana? |
+| M9. Con certificado ajeno | | | | | | ¿Ventana? ¿Cancelar? |
+
+## Lo que comprobó el agente (no sustituye las pruebas de arriba)
+
+| Qué | Dónde | Resultado |
+|---|---|---|
+| Huella recibida igual a la calculada con openssl | Mac, curl, servidor en loopback | Pasa |
+| Sin certificado responde "sin certificado"; un encabezado falso se ignora | Mac, curl | Pasa |
+| Huella revocada: 403 en la petición siguiente, misma conexión | Mac, curl (conexión reutilizada) | Pasa |
+| Certificado del servidor cambiado sin reiniciar (renovar) | Mac, openssl s_client | Pasa |
+| Archivo de certificado dañado: sigue el anterior y avisa | Mac | Pasa |
+| Autoridad 9999 con límite de nombres validada por openssl | Mac, openssl | Pasa |
+| .p12 del teléfono: 3DES, una sola descarga, contraseña de 16 | Mac, openssl | Pasa |
+| Mac: llave en Secure Enclave no exportable | Mac (macOS 27, M2), sc_auth | Pasa |
+| Mac: llave software con `security import -x` | Mac (macOS 27) | Falla: se pudo exportar |
+| Mac: preferencia de identidad por orden | Mac, llavero temporal | No verificada (error 36) |
+
+
+## PRUEBAS REALIZADAS
+### Prueba 1 — 2026-12-24 — PASA (con hallazgo TPM)
+- Equipo: PC1 (portátil física), Windows 11 Enterprise compilación 26300, en un dominio corporativo (dato omitido) (la prueba 3 sin dominio queda pendiente en otra PC).
+- Cuenta de dominio sin administrador. preparar.ps1 aprobado con otra cuenta administradora, código 0; huella de confianza coincidente.
+- Políticas AutoSelectCertificateForUrls: Edge estado Aceptar y Chrome estado Válido, nivel obligatorio, patrones con el nombre corto del equipo, su nombre local, la IP del adaptador y localhost, puerto 8443, filtro O=Plataforma-Equipos.
+- Certificado creado sin administrador: CN=Equipo-B24367, O=Plataforma-Equipos, primeros 8 EDECCD5C, vence 9999-12-30, protección software (Microsoft Software Key Storage Provider).
+- HALLAZGO: el intento por defecto en TPM falló: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (NTE_PROV_TYPE_NOT_DEF). El guion cayó a software.
+- Certificado preexistente en la cuenta: CN=localhost autofirmado, huella omitida; no interfirió.
+- Edge 159.0.4402.70: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
+- Chrome 158.0.8127.109: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
+
+### Prueba 10 — mitad Windows observada el 2026-12-24 — PASA en Windows, Linux pendiente
+- Servidor en Windows 11 Enterprise compilación 26300, modo autoridad, aceptó el certificado de equipo autofirmado con vencimiento 9999-12-30 en Edge y Chrome, TLS 1.3.
+- Falta repetir con servidor en Linux y repreparar la PC contra ese servidor.
+
+### Prueba 2 — 2026-12-24 — TPM FALLA en esta PC, software PASA
+- TPM presente 2.0, STMicroelectronics ST33TPHF2XSPI, según estado.ps1.
+- crear-certificado-equipo.ps1 -Proteccion TPM: No se pudo crear la llave en el TPM: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (-2146893801 NTE_PROV_TYPE_NOT_DEF). ERROR: Se pidió solo TPM.
+- No se creó certificado TPM. La mitad software quedó cubierta por la prueba 1 con el certificado EDECCD5C, Microsoft Software Key Storage Provider, CERTIFICADO RECIBIDO en Edge y Chrome.
+
+### Prueba 6 — 2026-12-24 — PASA sin reinicio, reinicio pendiente
+- Tras borrar historial, cookies y caché desde siempre en Edge y Chrome:
+  Edge nombre normal, IP normal, nombre InPrivate e IP InPrivate: CERTIFICADO RECIBIDO EDECCD5C en las 4.
+  Chrome nombre normal, IP normal, nombre incógnito e IP incógnito: CERTIFICADO RECIBIDO EDECCD5C en las 4.
+- Dirección IP usada: la del adaptador virtual WSL (omitida), misma PC servidor y cliente; nombre del equipo omitido. Sin avisos de seguridad ni ventana de selección reportados.
+- Pendiente: reiniciar la PC, rearrancar el servidor y repetir; la IP virtual puede cambiar tras el reinicio.
+
+### Prueba extra IT-842 — 2026-12-24 — Edge interrumpe con certificado ajeno, Chrome no
+- PC en dominio, cuenta sin administrador. Certificado preexistente CN=localhost (huella omitida) presente en todos los pasos; nunca se ofreció.
+- Paso 2, solo confianza, sin certificado de equipo y sin política: Edge SIN CERTIFICADO sin ventana; Chrome SIN CERTIFICADO sin ventana. Nota: Chrome conservó en memoria el certificado borrado hasta cerrarlo por completo; al reabrir salió SIN CERTIFICADO. Verificar procesos del navegador, no solo cerrar ventanas.
+- Certificado ajeno creado: CN=Otro-5A62EF, O=Prueba-Ajena, primeros 8 E7C72E05, software.
+- Paso 4, ajeno instalado, sin política: Edge mostró ventana "Selecciona un certificado para la autenticación" ofreciendo Otro-5A62EF (emisor fase0-equipo); al Cancelar cargó SIN CERTIFICADO. Chrome no mostró ventana y entró directo a SIN CERTIFICADO.
+- Paso 5, ajeno instalado, con política AutoSelectCertificateForUrls filtro O=Plataforma-Equipos: Edge volvió a mostrar la ventana ofreciendo el ajeno; al Cancelar cargó SIN CERTIFICADO. Chrome entró directo a SIN CERTIFICADO sin ventana.
+- Conclusión: la política no suprime la ventana en Edge cuando ningún certificado cumple el filtro. Una PC del método anterior con un certificado de otra organización emitido por la misma autoridad sería interrumpida en Edge en cada entrada, aunque Cancelar la deja pasar sin certificado. En Chrome no hay interrupción.
+- 
+### Prueba 11 — parte Windows, 2026-12-24 — PASA en Windows, teléfonos pendientes
+- Autoridad local sin vencimiento (vence 9999-12-31) aceptada en Windows al instalar la confianza; huella 7ED3452B.
+- Certificado de equipo nuevo CN=Equipo-4A706B, primeros 8 F271F467, software, conviviendo con el ajeno E7C72E05: Edge y Chrome CERTIFICADO RECIBIDO sin ventana. Nota: Chrome no vio el certificado nuevo hasta terminar sus procesos en segundo plano y reabrir.
+- Serie del certificado del servidor antes: 75FEEEB3200381667A22EF769D6A5411, vence 2028-12-23.
+- servidor-admin.ps1 renovar sin cerrar el servidor: resultado renovado, serie nueva 5E07A765850269B78B6E57321ADF885B, mismo vencimiento.
+- Tras cerrar y abrir Edge y Chrome por completo: CERTIFICADO RECIBIDO F271F467 en los dos, serie nueva visible, sin avisos de seguridad ni ventana de selección.
+- Pendiente: repetir en iPhone y Android con la confianza ya instalada en esos equipos.

@@ -15,7 +15,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { CierreRed } from './cierre-red';
 import { diferenciaDeLinea, hayDiferencia } from './cierre-red-detalle';
 
-const URL = `${INV}/traspasos?pagina=1&tamano=50&estado=enviado`;
+const URL = `${INV}/traspasos?pagina=1&tamano=50&estado=enviado&destino=sucursal`;
 const DETALLE = `${INV}/traspasos/tr-1`;
 const L1 = {
   id: 'tl-1',
@@ -46,7 +46,6 @@ const TRASPASO = {
   lineas: [L1],
   version: 6,
 };
-const ENTRE_ALMACENES = { ...TRASPASO, id: 'tr-9', folio: 'TR-0009', sucursalDestinoId: null };
 const SUCURSALES = [{ id: 'su-2', nombre: 'Sucursal Ficticia Sur' }];
 const TODOS = ['inv.traspaso.solicitar', 'inv.traspaso.autorizar', 'inv.existencia.consultar'];
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
@@ -125,10 +124,11 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
     restaurar();
   });
 
-  it('lista solo los de sucursal y pasa axe', async () => {
-    const m = await montar(TODOS, [TRASPASO, ENTRE_ALMACENES]);
+  it('pide solo los de sucursal (destino=sucursal: el total cuenta lo mismo que se lista) y pasa axe', async () => {
+    // La URL de `montar` ya lleva destino=sucursal: el servidor filtra; la pantalla muestra lo que llega, sin quitar nada.
+    const m = await montar(TODOS, [TRASPASO]);
     expect(m.el.textContent).toContain('TR-0001');
-    expect(m.el.textContent).not.toContain('TR-0009');
+    expect(m.el.textContent).toContain('1 traspaso');
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 

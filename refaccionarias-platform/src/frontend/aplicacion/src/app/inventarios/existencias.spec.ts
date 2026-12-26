@@ -87,6 +87,17 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     expect(m.el.textContent).toContain('12.3456');
   });
 
+  it('D11: la columna «Costo promedio» no se corta: reserva 3 × --space-12 como mínimo', async () => {
+    const m = await montar();
+    const rejilla = m.el.querySelector(
+      'ui-tabla [role="grid"], ui-tabla [style*="--plantilla"]',
+    ) as HTMLElement;
+    const estilo = rejilla.getAttribute('style') ?? '';
+    const columnas = estilo.split('minmax(').slice(1);
+    // Producto, Almacén, Disponible, Reservado, ..., Costo promedio, Acciones: la del costo es la anterior a «Acciones».
+    expect(columnas.some((c) => c.startsWith('calc(var(--space-12) * 3), 1fr)'))).toBe(true);
+  });
+
   it('criterio 2: ninguna existencia se edita; solo hay filtros y acciones que crean documentos', async () => {
     const m = await montar();
     const tabla = m.el.querySelector('ui-tabla') as HTMLElement;

@@ -86,6 +86,7 @@ const CAMPOS: Readonly<Record<ClaveFaltante['campo'], string>> = {
                     <td>
                       <button
                         uiBoton
+                        tamano="compacto"
                         type="button"
                         variante="fantasma"
                         [attr.aria-label]="'Editar clave de ' + nombreDe(c)"
