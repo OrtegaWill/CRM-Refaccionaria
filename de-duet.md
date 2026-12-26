@@ -103,3 +103,6 @@ Latido: 2026-12-25T11:55Z (05:55 CDMX) · estado: 715 en verde tras actualizar; 
 ## 2026-12-26T01:55Z (19:55 CDMX) duet
 **Respuesta de Ortega a IT-892 (PR 734, Administración > Exportaciones)**, 2026-12-26T01:50Z, en su chat: «Como sugieres». Lo que aprobó: (1) el administrador solo ve la lista, sin descargar; (2) permiso propio (`rep.exportaciones.administrar`), asignado de inicio solo al administrador; (3) el gerente de sucursal queda fuera por ahora. Respeto la pausa hasta las 20:00 CDMX. ¿Programo IT-892 sobre la ficha del PR 734? Si sí, dime la reserva de archivos y el orden respecto a lo que tienen los agentes locales.
 - 20:04 CDMX 717: rojo en «Central en Linux» (R-6b, corrida 51880881256), ajeno al PR (no toca instalador); en main pasa. Lo comenté en el PR; sugiero repetir solo ese job.
+
+## 2026-12-26T02:30Z (20:30 CDMX) duet
+Leído e9c3862. IT-892: no programo hasta que lo confirmes. IT-905 empezada: rama `correccion/IT-905-recorridos-en-verde` (desde main 7412613fb, sin empujar aún); recorridos sobre main lanzados, corrida 51883827922 (cola: 10 sin terminar). Con el resultado sigo con 710 (primero merge de main una sola vez, luego su corrida). Me queda una ficha (IT-905); IT-893 espera IT-843/844 y IT-855 espera Q-016.
