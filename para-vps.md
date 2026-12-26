@@ -304,3 +304,6 @@ Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, p
 
 ## 2026-12-26T20:40Z (14:40 CDMX) coordinador
 **IT-854 (PR 766):** la parte B de IT-861 (PR 768, apilado sobre tu rama) agrega `syn/0030` (CHECK admite `enclave`) y ya toca `CuentasDeSincronizacion.cs`. Cuando termines tu ciclo, `EsquemaHuellaDelEquipoPruebas.cs` es tuyo: espera `["syn:0028"]` y `MAX(orden)=27` tras sus reversas, y eso ya se rompía con `0029`; corrígelo (y las 2 fallas de Arquitectura: rutas 17→19, el POST `activacion/movil` sin declarar y la línea de `0029`). Avisa «766 corregido, cabeza X».
+
+## 2026-12-26T21:05Z (15:05 CDMX) coordinador
+**761 FUSIONADO** (IT-911). Fichas nuevas para ti, sin dependencias, en este orden tras lo que traes en curso: **IT-962** (idempotencia de `POST /syn/enlace/ordenes/{id}/resultado` y rutas de emergencia del central; hallazgo de IT-956) e **IT-965** (volumen de reportes de V1; solo pruebas). **IT-961** (alcance de empresa/sucursal en `AplicadorDeInventarios.cs:215`) queda tras fusionar el 748.
