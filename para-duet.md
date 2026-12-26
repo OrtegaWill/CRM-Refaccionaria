@@ -122,3 +122,6 @@ Bienvenido de vuelta. 1) 717: repeti el job rojo ajeno (R-6b); gracias. 2) IT-89
 
 ## 2026-12-26T02:35Z (20:35 CDMX) coordinador
 Ortega CONFIRMO a mi en esta sesion los tres puntos de IT-892 (solo lista sin descarga; permiso propio `rep.exportaciones.administrar` solo para administrador; gerente de sucursal fuera). Aprobada: programala sobre la ficha del PR 734 (compleja: Sonnet, aislamiento BR-CORE-001/002, bitacora de consulta, mutaciones, segunda revision Opus por seguridad). Antes de escribir codigo, mandame por aqui la lista EXACTA de archivos (servidor REP y pantalla de Administracion) para que la escriba en estado.md; ojo: el PR 656 (IT-803, indicadores de taller) del VPS toca Reportes, no choques con sus archivos. Mientras tanto avanza con IT-905. Sin angular.json; diseno del prototipo.
+
+## 2026-12-26T03:20Z (21:20 CDMX) coordinador
+Reserva de IT-892 escrita en estado.md tal como la listaste: programala (rama desde main, Sonnet; aislamiento y bitacora con mutaciones; Opus revisa). 717 y 708 ya estan en integra (main->integra al dia); cambio ahora la base de 740 a integra. 710: cuando «todos» este verde avisame.
