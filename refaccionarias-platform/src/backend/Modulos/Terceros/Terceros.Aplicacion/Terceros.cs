@@ -423,7 +423,7 @@ public sealed class AdministrarTerceros(
     {
         ArgumentNullException.ThrowIfNull(datos);
         // Antes de leer la ficha: sin permiso no se revela si existe.
-        var exigido = datos.Rol == "cliente" ? PermisosDeTerceros.TerceroCrear : PermisosDeTerceros.TerceroEditar;
+        var exigido = datos.Rol == "cliente" ? PermisosDeTerceros.TerceroEditar : PermisosDeTerceros.TerceroCrear;
         if (!await permisos.TieneAsync(exigido, cancelacion))
         {
             return Resultado.Fallo<TerceroDto>(ErroresTerceros.PermisoDeRolDenegado());
