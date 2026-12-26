@@ -1869,3 +1869,6 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 ## 2026-12-26T07:20Z (01:20 CDMX) control
 - Fusionados en integra/autorizacion-fase1: PR 750 (IT-853b) y PR 699 (IT-848; Windows 5.1/7 verdes, M7 muerta, Opus PASA). main→integra al día.
 - Pendiente en fase 1: 716 (espera 669 en main), 740 (marcar listo), luego IT-847 y siguientes.
+
+## 2026-12-26T10:20Z (04:20 CDMX) control
+- Fusionado en integra/autorizacion-fase1: PR 740 (IT-893, guardias de equipo; CI limpia, Sonnet PASA). main→integra al día.
