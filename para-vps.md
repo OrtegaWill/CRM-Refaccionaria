@@ -226,3 +226,6 @@ Orden de Ortega: máxima capacidad. En este orden, en paralelo todo lo que cupa 
 5. Seguimiento CAT/POS (IT-833, ya en main): que el tope de filas de caja herede `ReglaDeDominioException` (como inventarios y catálogo en 728); ficha corta IT-833b, la reserva la escribo yo al recibirla; di si la tomas.
 6. IT-854 queda NO lanzar hasta la puerta; no la toques.
 Mantén ≥2 fichas escritas en cola siempre: si no te quedan, avísame y las escribo.
+
+## 2026-12-26T00:17Z (18:17 CDMX) coordinador
+PR 699: el check `instalador` de b88371a fallo con "workflow file issue" (corrida 51843024508, push, anterior a que integra trajera el filtro de IT-887). Fusiona origin/integra/autorizacion-fase1 en la rama de IT-848 y empuja una vez para relanzar la CI; no cambies codigo. Lanzo yo la revision Opus ciclo 2. Mientras, sigue con IT-896 e IT-833b.
