@@ -181,8 +181,17 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         var carrera = await Task.WhenAll(m.CobrarAsync(m.Cajero, otro, [MarcoDeCobro.Pago("efectivo", 100m)]), m.CobrarAsync(m.Otro, otro, [MarcoDeCobro.Pago("efectivo", 100m)]));
         Assert.Equal(1, carrera.Count(r => r.Estado == HttpStatusCode.Created));
         var perdedora = carrera.Single(r => r.Estado != HttpStatusCode.Created);
-        Assert.Equal(("ven.documento.sin_saldo", 0m), (perdedora.Codigo, perdedora.Cuerpo.GetProperty("saldoPorPagar").GetDecimal()));
-        Assert.NotNull(perdedora.Cuerpo.GetProperty("cobradoPor").GetProperty("nombre").GetString());
+        // Dos desenlaces para quien pierde: sin saldo (con quién cobró) o víctima de un interbloqueo de MySQL (409 reintentable, sin efectos).
+        if (perdedora.Estado == HttpStatusCode.Conflict)
+        {
+            Assert.True(perdedora.Codigo == "core.operacion.reintentable", $"{(int)perdedora.Estado} {perdedora.Texto}");
+        }
+        else
+        {
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.documento.sin_saldo", 0m), (perdedora.Estado, perdedora.Codigo, perdedora.Cuerpo.GetProperty("saldoPorPagar").GetDecimal()));
+            Assert.NotNull(perdedora.Cuerpo.GetProperty("cobradoPor").GetProperty("nombre").GetString());
+        }
+
         Assert.Equal(3, await e.ContarAsync("pos_pago"));
     }
 
