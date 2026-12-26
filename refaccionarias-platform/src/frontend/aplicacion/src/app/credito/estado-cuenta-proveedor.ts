@@ -8,7 +8,7 @@ import type {
   MovimientoDeCuentaProveedor,
   PeriodoDeEstadoDeCuentaProveedor,
 } from '@nucleo/finanzas';
-import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
+import { Aviso, Boton, EstadoVacio } from '@ui';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { esFecha } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
@@ -93,9 +93,11 @@ export function htmlDeEstadoDeCuentaProveedor(c: ConsultaDeEstadoProveedor): str
  * servidor, saldo final, saldo a favor y documentos abiertos. **La pantalla no suma ni resta nada.** Es imprimible. Sin
  * antigüedad por rangos ni exportación. Con `fin.cxp.administrar` o `fin.cxp.consultar`.
  */
+import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-estado-cuenta-proveedor',
-  imports: [Aviso, Boton, Campo, EstadoVacio, SelectorTercero],
+  imports: [CampoFecha, Aviso, Boton, EstadoVacio, SelectorTercero],
   template: `
     <section class="pagina" aria-labelledby="titulo-estado-cuenta-proveedor">
       <header class="encabezado">
@@ -114,19 +116,22 @@ export function htmlDeEstadoDeCuentaProveedor(c: ConsultaDeEstadoProveedor): str
       } @else {
         <div class="herramientas">
           <app-selector-tercero
+            combo
             etiqueta="Proveedor"
             rol="proveedor"
             [valor]="proveedorId()"
             (valorChange)="cambiarProveedor($event)"
           />
-          <ui-campo
+          <app-campo-fecha
             etiqueta="Desde (AAAA-MM-DD, opcional)"
             [valor]="desde()"
+            [error]="periodo().desde"
             (valorChange)="cambiarDesde($event)"
           />
-          <ui-campo
+          <app-campo-fecha
             etiqueta="Hasta (AAAA-MM-DD, opcional)"
             [valor]="hasta()"
+            [error]="periodo().hasta"
             (valorChange)="cambiarHasta($event)"
           />
           <button
@@ -259,6 +264,8 @@ export class EstadoDeCuentaProveedor {
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly errorFechas = signal<string | null>(null);
+  /** Diseño 2026-12: cada fecha dice junto a ella si está mal escrita o fuera de orden, mientras se escribe. */
+  protected readonly periodo = computed(() => validarPeriodo(this.desde(), this.hasta()));
   protected readonly falloImpresion = signal(false);
   protected importe = importeFin;
   protected dias = diasVencidos;

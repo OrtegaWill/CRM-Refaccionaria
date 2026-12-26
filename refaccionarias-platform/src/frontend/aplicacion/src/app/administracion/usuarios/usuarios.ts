@@ -30,6 +30,7 @@ import { ContrasenaTemporal, DatosDeTemporal } from '../compartido/contrasena-te
 import { ETIQUETA_ESTADO_USUARIO, simplificarTexto } from '../compartido/etiquetas';
 import { UsuarioDetalle } from './usuario-detalle';
 import { UsuarioNuevo, UsuarioNuevoResultado } from './usuario-nuevo';
+import { IndicadoresAdministracion } from '../indicadores-administracion';
 
 type FiltroDeEstado = 'todos' | EstadoUsuario;
 
@@ -40,14 +41,18 @@ export const PERMISO_USUARIOS = 'core.usuario.administrar';
  * en un panel lateral. El servidor solo filtra por estado y por página; la búsqueda por nombre o
  * acceso se aplica a la página que se está viendo (el servidor no tiene `q` en esta ruta).
  */
+import { PiePaginacion } from '../compartido/pie-paginacion';
+
 @Component({
   selector: 'app-usuarios',
   imports: [
     AjusteFilas,
+    PiePaginacion,
     Aviso,
     Boton,
     Busqueda,
     EstadoVacio,
+    IndicadoresAdministracion,
     InterruptorFilas,
     Segmentado,
     Tabla,

@@ -37,9 +37,10 @@
       <ui-aviso tono="peligro" data-error-accion>{{ texto }}</ui-aviso>
     }
 
-    <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+    <div class="contenedor-tabla ajustada" uiAjusteFilas>
       <ui-tabla
         [ajustar]="filas.ajustar()"
+        [desplazar]="!filas.ajustar()"
         etiqueta="PCs"
         [columnas]="columnas()"
         [filas]="datos()"
@@ -83,6 +84,7 @@
       @if (pc.estado === 'pendiente') {
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Generar código de ' + pc.nombre"
@@ -94,6 +96,7 @@
       @if (pc.estado === 'activa' && !esPropia(pc)) {
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Suspender ' + pc.nombre"
@@ -105,6 +108,7 @@
       @if (pc.estado === 'suspendida') {
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Reactivar ' + pc.nombre"
@@ -116,6 +120,7 @@
       @if ((pc.estado === 'activa' || pc.estado === 'suspendida') && !esPropia(pc)) {
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Revocar ' + pc.nombre"

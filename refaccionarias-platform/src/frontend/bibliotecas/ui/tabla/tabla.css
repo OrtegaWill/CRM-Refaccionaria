@@ -17,6 +17,28 @@
   min-height: calc(var(--space-12) * 4);
 }
 
+/* Desplazamiento propio (diseño 2026-12): la tarjeta llena el alto del contenedor y las filas se desplazan dentro. */
+:host(.desplazar) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: calc(var(--space-12) * 4);
+}
+
+:host(.desplazar) .contenedor {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* El encabezado de columnas queda fijo arriba mientras se desplazan las filas. */
+:host(.desplazar) .envoltura-encabezado {
+  position: sticky;
+  top: 0;
+  /* Bajo la barra inferior del cascarón (celular), que usa --z-barras: el encabezado no se pinta encima de ella. */
+  z-index: calc(var(--z-barras) - 1);
+}
+
 /* Desplazamiento horizontal solo si las columnas no caben */
 .contenedor {
   overflow-x: auto;
@@ -137,6 +159,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * D11 (IT-871): un encabezado nunca se corta con «…». El mínimo de su columna ya cabe su texto; uno largo de varias
+ * palabras va en dos líneas dentro del alto de la fila del encabezado, que no cambia (el encabezado fijo sigue igual).
+ */
+.encabezado .celda {
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.15;
+  overflow-wrap: normal;
 }
 
 .celda[data-tipo='codigo'] {

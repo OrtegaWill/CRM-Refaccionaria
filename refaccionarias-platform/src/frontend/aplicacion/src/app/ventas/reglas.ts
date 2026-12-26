@@ -73,6 +73,7 @@ const ETIQUETA: Readonly<Record<TipoDeRegla, string>> = {
     </app-lista-inv>
     <ng-template #celdaAcciones let-r>
       <button
+        tamano="compacto"
         uiBoton
         type="button"
         variante="fantasma"

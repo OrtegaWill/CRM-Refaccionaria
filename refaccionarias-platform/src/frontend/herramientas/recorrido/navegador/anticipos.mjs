@@ -98,6 +98,7 @@ async function devolver(p, d, supervisor, modo, importe, nombre) {
   await d.locator('ui-selector').locator('button, [role=combobox]').first().click();
   await p.getByRole('option', { name: /El cliente desiste/ }).click();
   await foto(p, nombre + '-captura');
+  const saldoAntes = limpio(await d.locator('[data-saldo]').innerText());
   await d.locator('[data-devolver]').click();
   const pide = p.getByLabel('Acceso del autorizador');
   await pide.or(d.locator('[data-devuelto]')).first().waitFor();
@@ -108,7 +109,12 @@ async function devolver(p, d, supervisor, modo, importe, nombre) {
   }
   await d.locator('[data-devuelto]').waitFor();
   const aviso = limpio(await d.locator('[data-devuelto]').innerText());
-  const saldo = limpio(await d.locator('[data-saldo]').innerText());
+  // El aviso sale antes de que el panel vuelva a leer el anticipo: se espera (hasta 5 s) a que el saldo cambie.
+  let saldo = limpio(await d.locator('[data-saldo]').innerText());
+  for (let i = 0; i < 20 && saldo === saldoAntes; i++) {
+    await p.waitForTimeout(250);
+    saldo = limpio(await d.locator('[data-saldo]').innerText());
+  }
   await foto(p, nombre + '-devuelto');
   return { pidio, aviso, saldo };
 }

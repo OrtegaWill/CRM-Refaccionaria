@@ -13,6 +13,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../../pruebas/aplicacion';
+import { elegirOpcion } from '../../../pruebas/inv';
 import { Bitacora } from './bitacora';
 
 const RUTA = `${API}/core/bitacora`;
@@ -192,5 +193,58 @@ describe('Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1 y §9)', () => {
     ctl.expectOne(esBitacora).flush(pag([REG]));
     await asentar(f);
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('diseño 2026-12: quien administra usuarios elige al usuario en un combo, y puede volver a «Todos los usuarios»', async () => {
+    const { ctl, f, el } = await montar([
+      ...PERMISOS,
+      { permiso: 'core.usuario.administrar', limite: null },
+    ]);
+    ctl.expectOne(esBitacora).flush(pag([]));
+    ctl
+      .expectOne((r) => r.url === `${API}/core/usuarios`)
+      .flush({
+        datos: [{ id: USUARIO, nombre: 'Ana Pérez', nombreAcceso: 'ana' }],
+        pagina: 1,
+        tamano: 200,
+        total: 1,
+      });
+    await asentar(f);
+    // Ya no se escribe el identificador.
+    expect(el.textContent).not.toContain('Usuario (identificador)');
+    await elegirOpcion(() => asentar(f), el, 'Usuario', 'Ana Pérez');
+    (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
+    await asentar(f);
+    const q = ctl.expectOne(esBitacora);
+    expect(q.request.params.get('usuarioId')).toBe(USUARIO);
+    q.flush(pag([]));
+    await asentar(f);
+    await elegirOpcion(() => asentar(f), el, 'Usuario', 'Todos los usuarios');
+    (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
+    await asentar(f);
+    const t = ctl.expectOne(esBitacora);
+    expect(t.request.params.has('usuarioId')).toBe(false);
+    t.flush(pag([]));
+  });
+
+  it('diseño 2026-12: «Quitar filtros» deja usuario, entidad y acción en «Todos» y consulta con el mismo rango', async () => {
+    const { ctl, f, el } = await montar();
+    const primera = ctl.expectOne(esBitacora);
+    const desde = primera.request.params.get('desde');
+    primera.flush(pag([]));
+    await asentar(f);
+    expect(el.querySelector('[data-quitar-filtros]')).toBeNull();
+    escribir(el.querySelectorAll('ui-campo input')[1], 'core_serie_folio');
+    escribir(el.querySelectorAll('ui-campo input')[2], 'serie.crear');
+    await asentar(f);
+    (el.querySelector('[data-quitar-filtros]') as HTMLButtonElement).click();
+    await asentar(f);
+    const q = ctl.expectOne(esBitacora);
+    expect(q.request.params.has('entidad')).toBe(false);
+    expect(q.request.params.has('accion')).toBe(false);
+    expect(q.request.params.get('desde')).toBe(desde);
+    q.flush(pag([]));
+    await asentar(f);
+    expect(el.querySelector('[data-quitar-filtros]')).toBeNull();
   });
 });

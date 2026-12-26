@@ -106,7 +106,13 @@ const esReversaEnDuda = (e: { tipo: string; documentoId: string; ruta?: string }
         <ui-aviso filtros tono="informacion" role="status" data-resultado-reversa>{{ t }}</ui-aviso>
       }
       <div filtros class="herramientas">
-        <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
+        <app-selector-tercero
+          combo
+          todos="Todos los clientes"
+          etiqueta="Cliente"
+          rol="cliente"
+          [(valor)]="clienteId"
+        />
       </div>
     </app-lista-inv>
     <ng-template #celdaEstado let-a>
@@ -118,6 +124,7 @@ const esReversaEnDuda = (e: { tipo: string; documentoId: string; ruta?: string }
     <ng-template #celdaAcciones let-a>
       @if (puedeReimprimir()) {
         <button
+          tamano="compacto"
           uiBoton
           type="button"
           variante="fantasma"
@@ -130,6 +137,7 @@ const esReversaEnDuda = (e: { tipo: string; documentoId: string; ruta?: string }
       }
       @if (a.estado === 'vigente' && puedeCobrar()) {
         <button
+          tamano="compacto"
           uiBoton
           type="button"
           variante="fantasma"
@@ -205,7 +213,7 @@ export class Abonos {
     { clave: 'fecha', encabezado: 'Fecha', valor: (a) => mostrarFecha(a.creadoEn) },
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (a) => importeFin(a.importe) },
     { clave: 'registro', encabezado: 'Registró', valor: (a) => a.registradoPor?.nombre ?? '' },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     // Dos botones (Reimprimir y Revertir): con peso 1, a 1280 px «Revertir» salía de su columna y no recibía el clic (IT-283).
     { clave: 'acciones', encabezado: 'Acciones', peso: 2, plantilla: this.celdaAcciones() },
   ]);

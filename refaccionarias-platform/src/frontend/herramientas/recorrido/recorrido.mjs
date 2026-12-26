@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -29,6 +29,7 @@
 // `comprobar`). Apaga todo siempre, aunque falle. NO corre en la integración continua ni en `npm run verificar`: necesita Docker,
 // el SDK de .NET y red para bajar Playwright. Requisitos: Node 26, Docker, `dotnet` (con /opt/dotnet antepuesto al PATH si hace
 // falta; define DOTNET_ROOT).
+import { banderasDelRecorrido } from './banderas-recorrido.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,6 +63,8 @@ const TODOS = [
   // IT-305: después de todos; usan cajeros, cajas, productos y cliente propios, y sus ventas y abonos no cuentan en los de arriba.
   'teclado',
   'sin-respuesta',
+  // Diseño 2026-12: al final, porque solo mira y filtra; así sus listas ya traen lo que dejaron los demás.
+  'rediseno',
 ];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -231,10 +234,9 @@ async function main() {
         web = prepararWeb({
           destino,
           tokenTerminal,
-          fis: RECORRER[0] === FIS,
-          anticipos: RECORRER[0] === ANT,
-          // IT-771: `taller` se enciende solo en la copia del recorrido (el producto lo enciende el coordinador, IT-582 D4).
-          taller: RECORRER[0] === TAL,
+          // `taller` se enciende solo en la copia del recorrido (el producto lo enciende el coordinador, IT-582 D4); también
+          // para `rediseno`, que recorre Taller (F1 de la prueba a fondo).
+          ...banderasDelRecorrido(RECORRER),
         });
         if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
       }
@@ -322,7 +324,18 @@ async function main() {
         await correrNavegador({
           carpetaPw: pw,
           capturas: CAPTURAS,
-          minutos: nombre === 'reportes' ? 25 : nombre === TAL ? 40 : 8,
+          // El del rediseño recorre once secciones en escritorio y celular, y el de menús abre «Más opciones» en cada sección
+          // de los nueve roles: ninguno cabe ya en 8 minutos.
+          minutos:
+            nombre === 'reportes'
+              ? 25
+              : nombre === TAL
+                ? 40
+                : nombre === 'rediseno'
+                  ? 45
+                  : nombre === 'menus'
+                    ? 20
+                    : 8,
         });
       } catch (e) {
         falloDelNavegador = e;
