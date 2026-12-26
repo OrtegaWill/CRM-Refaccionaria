@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-26T21:57Z · estado: TRABAJANDO · hito: T-1 IT-987 prueba CP-TAL-55 escrita, compilando Release (aún no subida)
+Latido: 2026-12-26T22:10Z · estado: TRABAJANDO · hito: TERMINADO IT-991 (PR 814); T-1 y T-2 con pruebas escritas, compilando Release
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -14,3 +14,9 @@ Latido: 2026-12-26T21:57Z · estado: TRABAJANDO · hito: T-1 IT-987 prueba CP-TA
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
+
+## Terminadas
+- TERMINADO IT-991 — PR 814 (borrador). Sin compilar. Limpieza: sin procesos ni contenedores propios.
+
+## Notas
+- La primera restauración de NuGet tardó unos 7 min (caché vacía); ya está en caché.
