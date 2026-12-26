@@ -191,11 +191,24 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
       expect(boton(m.el, 'Siguiente')!.disabled).toBe(false);
     });
 
-    it('con otro cliente la unidad nueva no queda seleccionada (CP-TAL-50)', async () => {
+    it('la lista se pide con el cliente actual: no se selecciona una unidad de otro cliente (CP-TAL-50)', async () => {
       const { m, cerrado } = await conClienteSinUnidades();
       await registrar(m, cerrado);
       const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
-      r.flush(pag([]));
+      const cliente = r.request.params.get('clienteId');
+      expect(cliente).toBe(CLIENTE.id);
+      // El servidor simulado filtra por cliente: otro cliente tendría ECO-9, este ninguna.
+      r.flush(pag(cliente === 'c-2' ? [UNIDAD_NUEVA] : []));
+      await asentar(m.f);
+      expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBeNull();
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+    });
+
+    it('con dos unidades nuevas no se selecciona ninguna y «Siguiente» sigue bloqueado (CP-TAL-50)', async () => {
+      const { m, cerrado } = await conClienteSinUnidades();
+      await registrar(m, cerrado);
+      const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
+      r.flush(pag([UNIDAD_NUEVA, { ...UNIDAD_NUEVA, id: 'u-10', identificador: 'ECO-10' }]));
       await asentar(m.f);
       expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBeNull();
       expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
