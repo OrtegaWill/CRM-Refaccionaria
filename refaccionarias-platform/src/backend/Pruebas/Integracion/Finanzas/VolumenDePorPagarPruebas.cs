@@ -217,8 +217,8 @@ public sealed class VolumenDePorPagarPruebas(MySqlDesechable mysql, ITestOutputH
 
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
-        var proveedor = new Guid(Convert.FromHexString(await TextoAsync(conexion, "SELECT HEX(UNHEX(MD5('prov7')))")), bigEndian: true);
-        const string dePro = " AND proveedor_id = UNHEX(MD5('prov7'))";
+        var proveedor = new Guid(Convert.FromHexString(await TextoAsync(conexion, "SELECT HEX(UNHEX(MD5('prov1')))")), bigEndian: true);
+        const string dePro = " AND proveedor_id = UNHEX(MD5('prov1'))";
         var casos = new Caso[]
         {
             new("toda la sucursal, pagina 1", basica, "1 = 1", null, null, null, null, false, 1),
@@ -291,11 +291,11 @@ public sealed class VolumenDePorPagarPruebas(MySqlDesechable mysql, ITestOutputH
         Assert.Equal(SaldosFavor, await ContarAsync(e, "fin_saldo_favor_proveedor", basica));
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
-        var proveedor = new Guid(Convert.FromHexString(await TextoAsync(conexion, "SELECT HEX(UNHEX(MD5('prov7')))")), bigEndian: true);
+        var proveedor = new Guid(Convert.FromHexString(await TextoAsync(conexion, "SELECT HEX(UNHEX(MD5('prov1')))")), bigEndian: true);
         var casos = new (string Nombre, string Donde, bool? ConSaldo, bool UnProveedor, int Pagina)[]
         {
             ("todos, pagina 1", "1 = 1", null, false, 1), ("todos, pagina 50", "1 = 1", null, false, 50), ("con saldo, pagina 1", "saldo > 0", true, false, 1),
-            ("agotados, pagina 1", "saldo = 0", false, false, 1), ("un proveedor, pagina 1", "proveedor_id = UNHEX(MD5('prov7'))", null, true, 1),
+            ("agotados, pagina 1", "saldo = 0", false, false, 1), ("un proveedor, pagina 1", "proveedor_id = UNHEX(MD5('prov1'))", null, true, 1),
         };
         var informe = new StringBuilder();
         var fallas = new List<string>();
