@@ -59,6 +59,55 @@ n=$(python3 "$G" --sin-consumidores --archivos - <<<"$S/Modulos/Sincronizacion/X
 # IT-587: Inventarios está repartido en dos grupos; un cambio en el módulo o en sus pruebas corre los dos.
 caso IT587-pruebas-inventarios "inventarios,compras y red,verificacion" $S/Pruebas/Integracion/Inventarios/XPruebas.cs
 caso IT587-pruebas-compras "compras y red" $S/Pruebas/Integracion/Compras/XPruebas.cs
+# IT-885: contratos compartidos corren todo; un módulo hoja no arrastra a los que no dependen de él.
+caso IT885-build-props TODOS $S/Directory.Build.props
+caso IT885-core-contratos TODOS $S/Modulos/Core/Core.Contratos/Eventos/X.cs
+caso IT885-syn-sin-fiscal-ni-taller "sincronizacion,transversales" $S/Modulos/Sincronizacion/Sincronizacion.Api/X.cs
+caso IT885-crm-hoja "modulos" $S/Modulos/Crm/Crm.Api/X.cs
+caso IT885-fiscal-hoja "fiscal" $S/Modulos/Fiscal/Fiscal.Api/X.cs
+# IT-885: un escenario o una clase base de Pruebas/Integracion/<Carpeta> corre también el grupo de cada carpeta que lo
+# usa (antes, EscenarioVentas solo corría «ventas» aunque lo usan Caja, Fiscal, Reportes...). Repositorio de juguete.
+J=$(mktemp -d "${TMPDIR:-/tmp}/grupos-ci-XXXXXX"); P=$J/$S/Pruebas/Integracion
+mkdir -p $P/Ventas $P/Caja $P/Fiscal $P/Reportes $P/Base $P/Migraciones/Guiones
+printf 'namespace X.Ventas;\n\npublic sealed class EscenarioVentas\n{\n    private sealed class Interna { }\n}\n' > $P/Ventas/EscenarioVentas.cs
+printf 'namespace X.Ventas;\n\npublic class CobroPruebas { }\n' > $P/Ventas/CobroPruebas.cs
+printf 'namespace X.Caja;\n\npublic class UsoPruebas { private readonly EscenarioVentas e = new(); }\n' > $P/Caja/UsoPruebas.cs
+printf 'namespace X.Fiscal;\n\n// EscenarioVentas se menciona solo en un comentario.\npublic class CobroPruebas { Interna? i; }\n' > $P/Fiscal/CobroPruebas.cs
+printf 'namespace X.Reportes;\n\n/* EscenarioVentas */\npublic class RPruebas { }\n' > $P/Reportes/RPruebas.cs
+printf 'namespace X.Base;\n\npublic class Arnes { }\n' > $P/Base/Arnes.cs
+printf 'namespace X.Migraciones;\n\npublic record CasoDeMigracion;\n' > $P/Migraciones/CasoDeMigracion.cs
+printf 'namespace X.Caja;\n\npublic class ConArnesPruebas : Arnes { CasoDeMigracion? c; }\n' > $P/Caja/ConArnesPruebas.cs
+printf 'select 1;\n' > $P/Migraciones/Guiones/0001.sql
+# Escenario por método de extensión: Reportes lo llama «e.GerenteOpAsync(...)» sin escribir el nombre de su clase.
+mkdir -p $P/Crm
+printf 'namespace X.Crm;\n\npublic static class EscenarioOportunidades\n{\n    public static Task<string> GerenteOpAsync(\n        this Sesion e, int n) => Task.FromResult("");\n}\n' > $P/Crm/OportunidadesEscenario.cs
+printf 'namespace X.Reportes;\n\npublic class CrmPruebas { async Task A(Sesion e) { await e.GerenteOpAsync(1); } }\n' > $P/Reportes/CrmPruebas.cs
+printf 'namespace X.Fiscal;\n\npublic static class Propio { public static Task VendedorOpAsync(this Sesion e) => Task.CompletedTask; }\n' > $P/Fiscal/Propio.cs
+printf 'namespace X.Crm;\n\npublic static class Otro { public static Task VendedorOpAsync(this Sesion e) => Task.CompletedTask; }\n' > $P/Crm/Otro.cs
+printf 'namespace X.Fiscal;\n\npublic class UsoPropio { async Task A(Sesion e) { await e.VendedorOpAsync(); } }\n' > $P/Fiscal/UsoPropio.cs
+juguete() {  # juguete <id> <esperado> <archivo relativo a Pruebas/Integracion>
+  local obtenido
+  obtenido=$(echo "$S/Pruebas/Integracion/$3" | python3 "$G" --raiz "$J" --archivos - 2>/dev/null | python3 -c 'import json,sys; g=[x["grupo"] for x in json.load(sys.stdin)]; print("TODOS" if len(g)==17 else (",".join(g) or "ninguno"))')
+  [ "$obtenido" = "$2" ] && echo "pasa  $1: $obtenido" || { echo "FALLA $1: esperado «${2}», obtenido «${obtenido}»"; fallas=$((fallas+1)); }
+}
+juguete IT885-escenario-usado "ventas,caja,verificacion" Ventas/EscenarioVentas.cs
+juguete IT885-nombre-propio-no-es-uso "ventas,verificacion" Ventas/CobroPruebas.cs
+juguete IT885-borrado-solo-su-carpeta "ventas,verificacion" Ventas/Borrado.cs
+juguete IT885-usado-por-migraciones "migraciones y datos,caja" Migraciones/CasoDeMigracion.cs
+juguete IT885-base TODOS Base/Arnes.cs
+juguete IT885-recurso-no-cs TODOS Migraciones/Guiones/0001.sql
+juguete IT885-extension-usada "reportes,modulos" Crm/OportunidadesEscenario.cs
+juguete IT885-extension-propia-no-es-uso "modulos" Crm/Otro.cs
+rm -rf "$J"
+# Y en el repositorio real: un cambio en EscenarioVentas corre al menos lo de quienes lo usan.
+r=$(echo "$S/Pruebas/Integracion/Ventas/EscenarioVentas.cs" | python3 "$G" --archivos - 2>/dev/null | python3 -c 'import json,sys; g={x["grupo"] for x in json.load(sys.stdin)}; print("si" if {"ventas","caja","fiscal","reportes","taller"} <= g else sorted(g))')
+[ "$r" = "si" ] && echo "pasa  IT885-escenario-real" || { echo "FALLA IT885-escenario-real: $r"; fallas=$((fallas+1)); }
+# Escenarios reales por método de extensión: SegundaSucursal (Core, Ventas, Taller; también Base → todos),
+# OportunidadesEscenario (Reportes) y EscenarioAutomotriz (Ventas).
+for m in "Finanzas/SegundaSucursal.cs|core a-c,core d-p,core r-z,ventas,taller" "Crm/OportunidadesEscenario.cs|reportes" "Automotriz/EscenarioAutomotriz.cs|ventas"; do
+  r=$(echo "$S/Pruebas/Integracion/${m%%|*}" | python3 "$G" --archivos - 2>/dev/null | python3 -c 'import json,sys; g={x["grupo"] for x in json.load(sys.stdin)}; print("si" if set(sys.argv[1].split(",")) <= g else sorted(g))' "${m##*|}")
+  [ "$r" = "si" ] && echo "pasa  IT885-extension-real ${m%%|*}" || { echo "FALLA IT885-extension-real ${m%%|*}: $r"; fallas=$((fallas+1)); }
+done
 # DEC-242: el grupo de contadores sigue disponible e intacto.
 python3 "$G" --contadores | grep -q "Integracion.Datos.CuentasDeBaseDeDatosPruebas." && echo "pasa  DEC-242 contadores" || { echo "FALLA DEC-242 contadores"; fallas=$((fallas+1)); }
 for m in "todos|17" "|17" "Taller|2" "tal|2" "taller|1" "Compras|2" "pos|2" "caja|1" "Catalogo|11" "Sincronizacion|2"; do
