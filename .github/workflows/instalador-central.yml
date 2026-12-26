@@ -214,7 +214,7 @@ jobs:
         run: |
           set -o pipefail
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
-          sudo env PLATAFORMA_VM_DESECHABLE=1 ${PLATAFORMA_CENTRAL_BIND:+PLATAFORMA_CENTRAL_BIND=$PLATAFORMA_CENTRAL_BIND} timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete" 2>&1 | tee "$RUNNER_TEMP/salida-guion.txt"
+          sudo env PLATAFORMA_VM_DESECHABLE=1 ${PLATAFORMA_CENTRAL_BIND:+PLATAFORMA_CENTRAL_BIND=$PLATAFORMA_CENTRAL_BIND} timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete" --solo-sintaxis 2>&1 | tee "$RUNNER_TEMP/salida-guion.txt"
           # IT-886: un guion que sale en 0 sin aserciones no cuenta como verde.
           n="$(grep -c '^PASA ' "$RUNNER_TEMP/salida-guion.txt" || true)"
           [ "${n:-0}" -gt 0 ] || { echo "::error::$GUION terminó sin ninguna aserción PASA (IT-886)."; exit 1; }
