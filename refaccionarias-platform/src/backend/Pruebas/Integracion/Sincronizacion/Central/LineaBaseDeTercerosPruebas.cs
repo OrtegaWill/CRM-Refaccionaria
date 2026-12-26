@@ -239,7 +239,8 @@ public sealed class LineaBaseDeTercerosPruebas(MySqlDesechable mysql) : PruebaDe
 
         // El central ya tiene a otro tercero (otro id) con el mismo RFC que Transportes Ficticios.
         await SqlAsync(central, [Tercero(0x9ff, E1, "Ya en el central", "TFI010101AB7", null)]);
-        await CargarAsync(central, bloques, Contexto);
+        var rechazo = await Record.ExceptionAsync(() => CargarAsync(central, bloques, Contexto));
+        Assert.True(rechazo is null, $"La línea base no debe rechazar el bloque por el RFC repetido: {rechazo?.Message}");
 
         Assert.Equal(2L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE empresa_id = {Id(E1)} AND identificador_fiscal_clave = 'TFI010101AB7'"));
         Assert.Equal(1L, await central.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ter_tercero WHERE id = {N(0x201)} AND posible_duplicado = 1 AND clave_fiscal_unica IS NULL AND estado = 'activo'"));
