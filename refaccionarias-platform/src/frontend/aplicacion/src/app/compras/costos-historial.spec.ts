@@ -3,6 +3,7 @@ import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
   asentar,
+  campoPorEtiqueta,
   conSesion,
   configurar,
   escribir,
@@ -79,17 +80,20 @@ describe('Historial de costos (IT-038; SPEC-COM-001 §5.1, FR-COM-010)', () => {
 
   it('una fecha mal escrita no consulta y lo dice; con fechas válidas manda desde y hasta', async () => {
     const m = await montar();
-    const campos = m.el.querySelectorAll('ui-campo input');
-    escribir(campos[campos.length - 2], '2026-13-45');
+    // Diseño 2026-12: cada fecha trae su calendario; se escribe en el campo por su etiqueta.
+    const desde = () => campoPorEtiqueta(m.el, 'Desde');
+    const hasta = () => campoPorEtiqueta(m.el, 'Hasta');
+    expect(m.el.querySelectorAll('input[type="date"][data-calendario]').length).toBe(2);
+    escribir(desde(), '2026-13-45');
     await asentar(m.f);
     expect(m.el.querySelector('[data-falta-filtro]')?.textContent).toContain('AAAA-MM-DD');
-    escribir(campos[campos.length - 2], '2026-12-01');
+    escribir(desde(), '2026-12-01');
     await asentar(m.f);
     const q = m.ctl.expectOne((r) => r.url === `${COM}/costos-historial`);
     expect(q.request.params.get('desde')).toBe(new Date(2026, 11, 1).toISOString());
     q.flush(pagina([]));
     await asentar(m.f);
-    escribir(campos[campos.length - 1], '2026-12-01');
+    escribir(hasta(), '2026-12-01');
     await asentar(m.f);
     // H6: «Hasta» incluye todo ese día del equipo.
     const h = m.ctl.expectOne((r) => r.url === `${COM}/costos-historial`);
@@ -129,9 +133,25 @@ describe('Historial de costos (IT-038; SPEC-COM-001 §5.1, FR-COM-010)', () => {
     ).click();
     await asentar(f);
     const q = ctl.expectOne(
-      (r) => r.url === `${COM}/compras` && r.params.get('pendientesDeRecibir') === 'true',
+      // La lista pide 50; la cifra «Por recibir» de arriba pide 1 con el mismo filtro.
+      (r) =>
+        r.url === `${COM}/compras` &&
+        r.params.get('pendientesDeRecibir') === 'true' &&
+        r.params.get('tamano') === '50',
     );
     expect(q.request.params.has('estado')).toBe(false);
     q.flush(pagina([]));
+  });
+
+  it('diseño 2026-12: proveedor en un solo combo; «Hasta» antes de «Desde» no consulta y se dice junto al campo', async () => {
+    const m = await montar();
+    expect(m.el.querySelectorAll('app-selector-tercero input').length).toBe(1);
+    escribir(campoPorEtiqueta(m.el, 'Desde'), '2026-12-10');
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.url === `${COM}/costos-historial`).flush(pagina([]));
+    escribir(campoPorEtiqueta(m.el, 'Hasta'), '2026-12-01');
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('«Hasta» no puede ser antes de «Desde»');
+    m.ctl.expectNone((r) => r.url === `${COM}/costos-historial`);
   });
 });

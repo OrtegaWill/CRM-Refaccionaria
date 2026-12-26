@@ -232,6 +232,7 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     );
     try {
       const m = await montar();
+      TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
       TestBed.inject(FilasServicio).ajustarA(38 + 15 * 36); // caben 7 filas de 76 px
       peticion(m.ctl, 'tipos-parte', { configuracionId: 'cf-1' }).flush(pagina([TIPO_LIBRE], 200));
       await asentar(m.f);

@@ -18,10 +18,20 @@
   margin: 0;
   font: var(--text-heading);
 }
+/* DEC-320 b: los botones de un formulario van a la derecha. Las barras de una tabla y la de la ficha de la orden no
+   cambian, y el asistente de Recepción sigue centrado (coordinador, 2026-12-25). */
 .acciones {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-2);
+}
+td .acciones,
+.acciones-ficha {
+  justify-content: normal;
+}
+.acciones-asistente {
+  justify-content: center;
 }
 .rejilla {
   display: grid;

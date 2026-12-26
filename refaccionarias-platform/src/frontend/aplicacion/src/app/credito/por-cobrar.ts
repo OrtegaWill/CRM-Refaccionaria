@@ -35,9 +35,11 @@ const VISTAS = [
  * vencidos los calcula el servidor. Con `fin.credito.administrar` se listan los de todos los clientes; con solo
  * `fin.abono.registrar` (la caja) se pide siempre el cliente (duda T7): sin él no se consulta nada y la pantalla lo dice.
  */
+import { IndicadoresCredito } from './indicadores-credito';
+
 @Component({
   selector: 'app-por-cobrar',
-  imports: [Insignia, ListaInv, Segmentado, Selector, SelectorTercero],
+  imports: [IndicadoresCredito, Insignia, ListaInv, Segmentado, Selector, SelectorTercero],
   template: `
     <app-lista-inv
       titulo="Por cobrar"
@@ -56,8 +58,15 @@ const VISTAS = [
       varianteVacio="sin-resultados"
       elementos="documentos"
     >
+      <app-indicadores-credito indicadores />
       <div filtros class="herramientas">
-        <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
+        <app-selector-tercero
+          combo
+          todos="Todos los clientes"
+          etiqueta="Cliente"
+          rol="cliente"
+          [(valor)]="clienteId"
+        />
         <ui-selector etiqueta="Estado" [opciones]="estados" [(valor)]="estado" />
         <ui-segmentado etiqueta="Vencimiento" [opciones]="vistas" [(valor)]="vistaElegida" />
       </div>
@@ -108,7 +117,7 @@ export class PorCobrar {
       tipo: 'cifra',
       valor: (d) => (d.estado === 'abierto' ? diasVencidos(d.diasVencido) : ''),
     },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
   ]);
   protected readonly claveFila = (d: DocumentoPorCobrar) => d.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>

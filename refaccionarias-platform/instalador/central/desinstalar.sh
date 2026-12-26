@@ -65,7 +65,9 @@ for u in "$SERVICIO-respaldo.service" "$SERVICIO-alerta-certificado.service"; do
 # ---------------------------------------------------------------- cortafuegos: solo lo anotado por este servicio, y sin uso (copia adaptada de cerrar_puertos de la sucursal)
 puerto_en_uso() {  # puerto: 0 lo usa algún programa; 1 está libre; 2 no se pudo saber
   local escucha
-  escucha="$(ss -ltnH "sport = :$1" 2> /dev/null)" || return 2
+  # IT-877: no cuenta el outbound-proxy del runner en 127.0.0.2:PUERTO (igual que procesos_en_puerto en lib/central.sh); todo otro proceso sí.
+  escucha="$(ss -ltnpH "sport = :$1" 2> /dev/null)" || return 2
+  escucha="$(awk '$4 == "127.0.0.2:'"$1"'" && /outbound-proxy/ {next} {print}' <<< "$escucha")"
   [ -n "$escucha" ]
 }
 cerrar_puertos() {

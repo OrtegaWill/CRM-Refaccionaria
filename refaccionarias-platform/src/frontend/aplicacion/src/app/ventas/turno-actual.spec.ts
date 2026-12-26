@@ -106,6 +106,80 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
     expect(m.el.querySelector('[data-turno-abierto]')).not.toBeNull();
   });
 
+  it('diseño 2026-12: tarjeta del turno, indicadores con entradas y salidas, y movimientos en tabla', async () => {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos(...CAJA_CON_RETIROS));
+    const f = TestBed.createComponent(TurnoActual);
+    f.detectChanges();
+    ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+    await asentar(f);
+    const persona = { id: 'u-1', nombre: 'Persona de prueba' };
+    const mov = (id: string, tipo: string, importe: number) => ({
+      id,
+      tipo,
+      importe,
+      motivo: { id: 'mo-1', descripcion: `Motivo ${id}` },
+      creadoPor: persona,
+      creadoEn: '2026-12-23T10:00:00-06:00',
+    });
+    ctl
+      .expectOne((r) => r.url === `${POS}/turnos/t-1/movimientos`)
+      .flush(pagina([mov('a', 'entrada', 200), mov('b', 'salida', 150), mov('c', 'retiro', 1000)]));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.tarjeta-turno')?.textContent).toContain('Turno abierto');
+    expect(el.querySelector('[data-total-entradas]')?.textContent).toContain('$200.00');
+    expect(el.querySelector('[data-total-salidas]')?.textContent).toContain('$1,150.00');
+    // IT-881: la franja es la común (región con nombre) y cada cifra es un ui-indicador con su nota.
+    const franja = el.querySelector('ui-indicadores section[aria-label="Resumen del turno"]');
+    expect(franja?.querySelectorAll('ui-indicador').length).toBe(4);
+    expect(franja?.querySelector('[data-indicador="entradas"] .nota')?.textContent).toBe(
+      '1 movimientos',
+    );
+    expect(franja?.querySelector('[data-indicador="salidas"] .nota')?.textContent).toBe(
+      '2 movimientos',
+    );
+    expect(el.querySelector('.indicadores-turno')).toBeNull();
+    const filas = el.querySelectorAll('[data-movimientos] tbody tr');
+    expect(filas.length).toBe(3);
+    expect(filas[2].textContent).toContain('Retiro');
+    expect(filas[2].textContent).toContain('−$1,000.00');
+    expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('H5 (dinero): con más de una página de movimientos, los totales de entradas y salidas suman todas las páginas', async () => {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos(...CAJA_CON_RETIROS));
+    const f = TestBed.createComponent(TurnoActual);
+    f.detectChanges();
+    ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+    await asentar(f);
+    const persona = { id: 'u-1', nombre: 'Persona de prueba' };
+    const mov = (id: string, tipo: string, importe: number) => ({
+      id,
+      tipo,
+      importe,
+      motivo: { id: 'mo-1', descripcion: `Motivo ${id}` },
+      creadoPor: persona,
+      creadoEn: '2026-12-23T10:00:00-06:00',
+    });
+    // 250 movimientos: 200 en la primera página (de $1 cada entrada) y 50 en la segunda (de $2 cada salida).
+    const primera = Array.from({ length: 200 }, (_, i) => mov(`e${i}`, 'entrada', 1));
+    const segunda = Array.from({ length: 50 }, (_, i) => mov(`s${i}`, 'salida', 2));
+    ctl
+      .expectOne((r) => r.url === `${POS}/turnos/t-1/movimientos` && r.params.get('pagina') === '1')
+      .flush({ datos: primera, pagina: 1, tamano: 200, total: 250 });
+    await asentar(f);
+    ctl
+      .expectOne((r) => r.url === `${POS}/turnos/t-1/movimientos` && r.params.get('pagina') === '2')
+      .flush({ datos: segunda, pagina: 2, tamano: 200, total: 250 });
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-total-entradas]')?.textContent).toContain('$200.00');
+    expect(el.querySelector('[data-total-salidas]')?.textContent).toContain('$100.00');
+    expect(el.querySelectorAll('[data-movimientos] tbody tr').length).toBe(250);
+  });
+
   it('el fondo con coma no se acepta', async () => {
     const m = await montar(CAJA_CON_RETIROS, null);
     await elegirOpcion(() => asentar(m.f), m.el, 'Caja', 'C1');

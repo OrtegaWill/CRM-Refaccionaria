@@ -526,3 +526,6 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 
 
 **Enmienda DEC-308 (2026-12-23, Ortega):** tras restaurar, cada serie de folios avanza al máximo recuperado más 100 (configurable); los saltados se registran como «no usados por restauración»; el salto corre solo y el gerente lo autoriza con registro (el central si no hay gerente).
+
+
+**Enmienda DEC-310 (2026-12-23, Ortega):** la restauración de la sucursal excluye el módulo fiscal (datos del receptor, certificados y documentos fiscales) hasta que el contador valide su tratamiento; los certificados nunca se copian ni reasignan en una restauración.

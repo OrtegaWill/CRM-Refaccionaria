@@ -259,12 +259,34 @@ export async function irA(p, seccion, subseccion) {
   // Con el mismo nombre en el riel y en las pestañas (Compras > Compras), se espera a que existan las pestañas: si no, el clic cae en el riel.
   const enlaces = p.getByRole('link', { name: subseccion, exact: true });
   const esperados = seccion === subseccion ? 2 : 1;
+  const cuantos = ([n, q]) =>
+    [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q;
+  // Diseño 2026-12: las subsecciones que no son pestaña están en «Más opciones»; se abre si el enlace no está a la vista.
   await p.waitForFunction(
     ([n, q]) =>
-      [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q,
+      [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q ||
+      !!document.querySelector('[data-mas-opciones]'),
     [subseccion, esperados],
   );
-  await enlaces.last().click();
+  // Al pulsar la sección se vuelve a su raíz y de ahí a la primera subsección: mientras tanto, la pestaña de una subsección de
+  // «Más opciones» que estaba abierta sigue a la vista y desaparece al terminar. Si el clic cae en ella, se reintenta.
+  // Además, al pasar de una sección con «Más opciones» (Ventas) a otra sin él (Caja), el botón de la anterior puede seguir un
+  // instante y desprenderse al hacer clic: cada intento usa tiempos cortos y vuelve a mirar la página.
+  for (let intento = 1; ; intento++) {
+    try {
+      if (!(await p.evaluate(cuantos, [subseccion, esperados]))) {
+        const mas = p.locator('[data-mas-opciones]');
+        if ((await mas.count()) && !(await p.locator('[data-menu-mas]').count()))
+          await mas.first().click({ timeout: 2000 });
+      }
+      await p.waitForFunction(cuantos, [subseccion, esperados], { timeout: 5000 });
+      await enlaces.last().click({ timeout: 5000 });
+      return;
+    } catch (e) {
+      if (intento >= 5) throw e;
+      await p.waitForTimeout(300);
+    }
+  }
 }
 
 /**

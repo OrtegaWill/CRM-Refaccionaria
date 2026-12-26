@@ -85,9 +85,11 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+          <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+          <div class="contenedor-tabla ajustada" uiAjusteFilas>
             <ui-tabla
               [ajustar]="filas.ajustar()"
+              [desplazar]="!filas.ajustar()"
               [etiqueta]="'Lista de ' + etiquetaPlural()"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -123,6 +125,7 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
             uiBoton
             type="button"
             variante="fantasma"
+            tamano="compacto"
             [attr.aria-label]="'Editar ' + c.nombre"
             (click)="abrir(c)"
           >
@@ -199,7 +202,7 @@ export class Clasificaciones {
           },
         ]
       : []),
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaEditar() },
   ]);
   protected readonly claveFila = (c: Clasificacion) => c.id;

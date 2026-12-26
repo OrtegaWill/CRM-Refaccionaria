@@ -97,9 +97,10 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             [etiqueta]="'Catálogo de ' + etiqueta()"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -125,6 +126,7 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
       <ng-template #celdaEditar let-e>
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Editar ' + e.clave"
