@@ -381,3 +381,17 @@ Nota: no se halló, tras buscar, otro hueco de servidor en Sincronización, POS 
 | IT-954 revisión de módulo de dinero sobre `main` (VEN, POS, FIN; acta) | local | revisión sin código | revisor Fable (una por módulo, DEC-150) | tras fusionar PR 666, 671, 685 y 690 |
 
 Reservas (todas disjuntas): IT-950 `app/reportes/teclado.spec.ts` y `app/avisos/teclado.spec.ts`; IT-951 `app/administracion/teclado.spec.ts`; IT-952 `Pruebas/Integracion/Finanzas/VolumenDePorPagarPruebas.cs`; IT-953 `docs/aceptacion/guion-demo-e2.md`; IT-954 `docs/aceptacion/AUDITORIA-dinero-main-2026-12-26.md`; IT-955 `docs/aceptacion/AUDITORIA-inventario-main-2026-12-26.md`; IT-956 `refaccionarias-platform/docs/04-architecture/catalogo-api.md`; IT-957 `docs/propuestas/enmienda-spec-aut-001-unidades-pesadas.md`; más cada ficha.
+
+**Fichas de los siguientes pasos de la autenticación por equipo y del instalador (planificador, 2026-12-26; tercera tanda; IT-930 a IT-937; archivos comprobados con `gh pr list --json files` y `docs/estado.md`).** Para después de la primera entrega (DEC-319/323); todas con archivos nuevos y sin choque con PR abiertos.
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-930 puertas del instalador (DEC-323) comprobadas por un comando (`docs/herramientas/puertas-instalador.sh`, solo lectura) | local | simple | local, Haiku; sin revisor | **lanzable YA** |
+| IT-931 pruebas de humo después de instalar (Linux y Windows; `instalador/pruebas/humo-posinstalacion.*`; M1 a M4) | local | compleja (instalador, canal) | local programador-1, Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-932 actualizar desde la versión anterior: prueba de ida y vuelta y guion (`probar-actualizar-desde-anterior-linux.sh`, `docs/guias/actualizar-sucursal.md`) | local | compleja (datos y migraciones) | local programador-1, Sonnet; revisor Sonnet | **lanzable YA** (tras IT-931 si es el mismo agente) |
+| IT-933 guion de aceptación de Ortega de la primera entrega (`docs/aceptacion/guion-ortega-primera-entrega.md`) | local | simple (documento) | local, Haiku; lo acepta Ortega | **lanzable YA** (borrador; se cierra con IT-930) |
+| IT-935 especificación de la emergencia por huella: solicitud de cambio SC-037 (ADR-015 p.6 y SPEC-SYN-005 §7; confirmado: ADR-015 Aceptado y SPEC-SYN-005 Aprobada, DEC-243) | local | documentación (seguridad) | local, Sonnet; revisor Sonnet; aprueba Ortega | **lanzable YA**; IT-859 espera a SC-037 aprobada |
+| IT-934 medición del arranque y de la petición con TLS por huella (sin inventar umbral) | local | compleja (rendimiento del canal) | local programador-1, Sonnet; revisor Sonnet | al integrar la fase 1 (guion escribible antes) |
+| IT-936 puerta de IT-860: conteo de equipos con método `navegador`, guía de migración y acta (solo lectura) | local | compleja (seguridad) | local programador-1, Sonnet; revisor Sonnet | al integrar la fase 1 |
+| IT-937 confirmaciones de la fase 2 con aparatos reales (Android DEC-322, iPhone a 8 días, Mac M2/M6/M8, Linux 10) | local | simple (documento) | local, Haiku | tras fusionar IT-854 (PR 766) |
+
+Nota: IT-859 sigue «NO lanzar» hasta SC-037 aprobada; IT-860 hasta IT-936 + conteo 0 + aprobación escrita de Ortega. IT-931 e IT-932 no se enganchan a `instalador.yml` (lo reservan IT-923 y el PR 752): ficha posterior.
