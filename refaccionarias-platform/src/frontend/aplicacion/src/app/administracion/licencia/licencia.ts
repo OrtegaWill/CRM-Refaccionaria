@@ -177,21 +177,21 @@ function errorDeCarga(e: ErrorDeApi): ErrorDeCarga {
                 <button
                   uiBoton
                   type="button"
+                  variante="fantasma"
+                  [disabled]="ocupado()"
+                  (click)="cancelar()"
+                >
+                  Cancelar
+                </button>
+                <button
+                  uiBoton
+                  type="button"
                   variante="primario"
                   data-instalar
                   [disabled]="ocupado()"
                   (click)="instalar()"
                 >
                   Confirmar e instalar
-                </button>
-                <button
-                  uiBoton
-                  type="button"
-                  variante="fantasma"
-                  [disabled]="ocupado()"
-                  (click)="cancelar()"
-                >
-                  Cancelar
                 </button>
               </div>
             </section>
