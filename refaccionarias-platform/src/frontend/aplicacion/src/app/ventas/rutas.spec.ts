@@ -82,6 +82,56 @@ describe('Rutas de VEN y POS detrás de la bandera venPos (IT-033)', () => {
     expect(r.url()).not.toBe('/ventas/reglas');
   });
 
+  // IT-878 (DEC-317): las guardias de cada ruta se vigilan por la dirección, con el destino de hoy.
+  describe('Guardias por la dirección (IT-878)', () => {
+    it('/caja/cajas sin core.sucursal.administrar vuelve a la primera subsección de Caja', async () => {
+      const r = await ir('/caja/cajas', ['pos.turno.abrir'], true);
+      expect(r.url()).toBe('/caja/turno');
+      expect(r.el.querySelector('app-cajas')).toBeNull();
+    });
+
+    it('/caja/cajas con core.sucursal.administrar se abre', async () => {
+      const r = await ir('/caja/cajas', ['pos.turno.abrir', 'core.sucursal.administrar'], true);
+      expect(r.url()).toBe('/caja/cajas');
+    });
+
+    it('/ventas/facturas con fis y fis.comprobante.consultar se abre', async () => {
+      const r = await ir(
+        '/ventas/facturas',
+        ['fis.comprobante.consultar', 'ven.venta.crear'],
+        true,
+        true,
+      );
+      expect(r.url()).toBe('/ventas/facturas');
+    });
+
+    it('/ventas/facturas con la bandera fis apagada va a Documentos', async () => {
+      const r = await ir(
+        '/ventas/facturas',
+        ['fis.comprobante.consultar', 'ven.venta.crear'],
+        true,
+        false,
+      );
+      expect(r.url()).toBe('/ventas/documentos');
+    });
+
+    it('/ventas/facturas sin fis.comprobante.consultar va a Documentos', async () => {
+      const r = await ir('/ventas/facturas', ['ven.venta.crear'], true, true);
+      expect(r.url()).toBe('/ventas/documentos');
+    });
+
+    it('/caja sin ningún permiso de Caja no abre la sección', async () => {
+      const r = await ir('/caja', ['ven.venta.crear'], true);
+      expect(r.url().startsWith('/caja')).toBe(false);
+      expect(r.el.textContent).not.toContain('Mi turno');
+    });
+
+    it('/ventas sin ningún permiso de Ventas no abre la sección', async () => {
+      const r = await ir('/ventas', ['pos.turno.abrir'], true);
+      expect(r.url().startsWith('/ventas')).toBe(false);
+    });
+  });
+
   describe('Factura consolidada (IT-621; SPEC-VEN-004 §5, D3)', () => {
     const TODOS = ['fis.factura.emitir', 'fis.comprobante.consultar', 'rep.ventas.consultar'];
 

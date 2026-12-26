@@ -104,3 +104,64 @@ Cómo llenar:
 | Mac: llave en Secure Enclave no exportable | Mac (macOS 27, M2), sc_auth | Pasa |
 | Mac: llave software con `security import -x` | Mac (macOS 27) | Falla: se pudo exportar |
 | Mac: preferencia de identidad por orden | Mac, llavero temporal | No verificada (error 36) |
+
+
+## PRUEBAS REALIZADAS
+### Prueba 1 — 2026-12-24 — PASA (con hallazgo TPM)
+- Equipo: PC1 (portátil física), Windows 11 Enterprise compilación 26300, en un dominio corporativo (dato omitido) (la prueba 3 sin dominio queda pendiente en otra PC).
+- Cuenta de dominio sin administrador. preparar.ps1 aprobado con otra cuenta administradora, código 0; huella de confianza coincidente.
+- Políticas AutoSelectCertificateForUrls: Edge estado Aceptar y Chrome estado Válido, nivel obligatorio, patrones con el nombre corto del equipo, su nombre local, la IP del adaptador y localhost, puerto 8443, filtro O=Plataforma-Equipos.
+- Certificado creado sin administrador: CN=Equipo-B24367, O=Plataforma-Equipos, primeros 8 EDECCD5C, vence 9999-12-30, protección software (Microsoft Software Key Storage Provider).
+- HALLAZGO: el intento por defecto en TPM falló: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (NTE_PROV_TYPE_NOT_DEF). El guion cayó a software.
+- Certificado preexistente en la cuenta: CN=localhost autofirmado, huella omitida; no interfirió.
+- Edge 159.0.4402.70: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
+- Chrome 158.0.8127.109: CERTIFICADO RECIBIDO EDECCD5C, TLS 1.3, sin ventana de selección. Revocar 200, petición siguiente 403 misma conexión, PASA: se cortó. Reactivar: lista de revocadas vacía.
+
+### Prueba 10 — mitad Windows observada el 2026-12-24 — PASA en Windows, Linux pendiente
+- Servidor en Windows 11 Enterprise compilación 26300, modo autoridad, aceptó el certificado de equipo autofirmado con vencimiento 9999-12-30 en Edge y Chrome, TLS 1.3.
+- Falta repetir con servidor en Linux y repreparar la PC contra ese servidor.
+
+### Prueba 2 — 2026-12-24 — TPM FALLA en esta PC, software PASA
+- TPM presente 2.0, STMicroelectronics ST33TPHF2XSPI, según estado.ps1.
+- crear-certificado-equipo.ps1 -Proteccion TPM: No se pudo crear la llave en el TPM: CertEnroll::CX509Enrollment::_CreateRequest: Tipo de proveedor no definido. 0x80090017 (-2146893801 NTE_PROV_TYPE_NOT_DEF). ERROR: Se pidió solo TPM.
+- No se creó certificado TPM. La mitad software quedó cubierta por la prueba 1 con el certificado EDECCD5C, Microsoft Software Key Storage Provider, CERTIFICADO RECIBIDO en Edge y Chrome.
+
+### Prueba 6 — 2026-12-24 — PASA sin reinicio, reinicio pendiente
+- Tras borrar historial, cookies y caché desde siempre en Edge y Chrome:
+  Edge nombre normal, IP normal, nombre InPrivate e IP InPrivate: CERTIFICADO RECIBIDO EDECCD5C en las 4.
+  Chrome nombre normal, IP normal, nombre incógnito e IP incógnito: CERTIFICADO RECIBIDO EDECCD5C en las 4.
+- Dirección IP usada: la del adaptador virtual WSL (omitida), misma PC servidor y cliente; nombre del equipo omitido. Sin avisos de seguridad ni ventana de selección reportados.
+- Pendiente: reiniciar la PC, rearrancar el servidor y repetir; la IP virtual puede cambiar tras el reinicio.
+
+### Prueba extra IT-842 — 2026-12-24 — Edge interrumpe con certificado ajeno, Chrome no
+- PC en dominio, cuenta sin administrador. Certificado preexistente CN=localhost (huella omitida) presente en todos los pasos; nunca se ofreció.
+- Paso 2, solo confianza, sin certificado de equipo y sin política: Edge SIN CERTIFICADO sin ventana; Chrome SIN CERTIFICADO sin ventana. Nota: Chrome conservó en memoria el certificado borrado hasta cerrarlo por completo; al reabrir salió SIN CERTIFICADO. Verificar procesos del navegador, no solo cerrar ventanas.
+- Certificado ajeno creado: CN=Otro-5A62EF, O=Prueba-Ajena, primeros 8 E7C72E05, software.
+- Paso 4, ajeno instalado, sin política: Edge mostró ventana "Selecciona un certificado para la autenticación" ofreciendo Otro-5A62EF (emisor fase0-equipo); al Cancelar cargó SIN CERTIFICADO. Chrome no mostró ventana y entró directo a SIN CERTIFICADO.
+- Paso 5, ajeno instalado, con política AutoSelectCertificateForUrls filtro O=Plataforma-Equipos: Edge volvió a mostrar la ventana ofreciendo el ajeno; al Cancelar cargó SIN CERTIFICADO. Chrome entró directo a SIN CERTIFICADO sin ventana.
+- Conclusión: la política no suprime la ventana en Edge cuando ningún certificado cumple el filtro. Una PC del método anterior con un certificado de otra organización emitido por la misma autoridad sería interrumpida en Edge en cada entrada, aunque Cancelar la deja pasar sin certificado. En Chrome no hay interrupción.
+- 
+### Prueba 11 — parte Windows, 2026-12-24 — PASA en Windows, teléfonos pendientes
+- Autoridad local sin vencimiento (vence 9999-12-31) aceptada en Windows al instalar la confianza; huella 7ED3452B.
+- Certificado de equipo nuevo CN=Equipo-4A706B, primeros 8 F271F467, software, conviviendo con el ajeno E7C72E05: Edge y Chrome CERTIFICADO RECIBIDO sin ventana. Nota: Chrome no vio el certificado nuevo hasta terminar sus procesos en segundo plano y reabrir.
+- Serie del certificado del servidor antes: 75FEEEB3200381667A22EF769D6A5411, vence 2028-12-23.
+- servidor-admin.ps1 renovar sin cerrar el servidor: resultado renovado, serie nueva 5E07A765850269B78B6E57321ADF885B, mismo vencimiento.
+- Tras cerrar y abrir Edge y Chrome por completo: CERTIFICADO RECIBIDO F271F467 en los dos, serie nueva visible, sin avisos de seguridad ni ventana de selección.
+- Pendiente: repetir en iPhone y Android con la confianza ya instalada en esos equipos.
+
+
+### M0/M1 — Mac, 2026-12-26 — PASA en cuenta administradora
+- MacBook Air M2 (Mac14,2), macOS 27.3.1 (26C91), usuario won administrador, Secure Enclave sí, sin MDM. Servidor en la misma Mac, modo autoridad, dirección localhost.
+- Estado inicial limpio: sin identidades, sin confianza, sin política de Chrome. Safari 27.3.1, Chrome 159.0.8154.113.
+- Confianza instalada en llavero del sistema, huella 7E4A0E57, verificada por estado.
+- Certificado creado (se): CN=Equipo-D2DC7C, O=Plataforma-Equipos, primeros 8 B6514BAC, vence 9999-12-31.
+- Safari https://localhost:8443/: CERTIFICADO RECIBIDO B6514BAC, TLS 1.2, serie del servidor 7531E5C2943E967E375526BAA008D6F3 vence 2028-12-25.
+- Chrome: ventana de selección ofreciendo Equipo-D2DC7C; al aceptar, CERTIFICADO RECIBIDO B6514BAC, TLS 1.2.
+
+### M3/M4/M5/M7 — Mac, 2026-12-26 — PASA con aviso único de Safari tras reiniciar
+- M3: politica-chrome para https://localhost:8443 escrita en preferencias de usuario; chrome://policy AutoSelectCertificateForUrls fuente Plataforma, usuario actual, nivel Recomendado, estado Válido; página CERTIFICADO RECIBIDO.
+- M4: preferencia de identidad guardada para https://localhost:8443/ por el guion; Safari y Chrome CERTIFICADO RECIBIDO sin anuncios.
+- M5 sin reinicio: Safari 3/3 y Chrome 3/3 recibido, 0 avisos cerrando con Cmd+Q entre entradas.
+- M7 acotado a localhost: no aparecieron datos de localhost en Safari ni Chrome. Tras reiniciar la Mac y rearrancar el servidor con la misma autoridad, Chrome recibido sin anuncios; Safari mostró diálogo de selección Equipo-D2DC7C una vez pese a la preferencia, al Continuar recibido, y al repetir tras Cmd+Q entró directo sin diálogo.
+
+
