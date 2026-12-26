@@ -409,3 +409,47 @@ fiscal_demo() {  # archivo-del-complemento tipo-de-la-marca. Devuelve 0 si cambi
   [ -f "$archivo" ] && [ "$(cat "$archivo")" = "$FISCAL_DEMO_CONTENIDO" ] && return 1
   mkdir -p "$(dirname "$archivo")" && printf '%s\n' "$FISCAL_DEMO_CONTENIDO" > "$archivo" && chmod 644 "$archivo"
 }
+
+# DEC-314, ADR-018 decisión 9: emisión del certificado del servidor. La usan el instalador y la tarea diaria de renovación, para que no haya
+# dos copias que diverjan. Emite con la autoridad local de la instalación un certificado nuevo (730 días de omisión) para los nombres de
+# SAN_TEXTO ("DNS:a,DNS:b,IP:x,", el formato de pki/servidor.san). Escribe servidor.pfx, servidor.crt y servidor.san con un temporal en la
+# misma carpeta y un renombrado encima: quien los lea (el servicio web) nunca ve un archivo a medias, y si algo falla no se toca ninguno.
+# Primero se renombra el .pfx y al final el .crt: si algo se corta entre los dos, el .crt sigue viejo y la tarea lo vuelve a intentar.
+# Uso: emitir_certificado_servidor_comun PKI SEC CA_CRT SAN_TEXTO CN CLAVE_PFX GRUPO_DEL_SERVICIO [DIAS]
+emitir_certificado_servidor_comun() {
+  local pki="$1" sec="$2" ca_crt="$3" san_texto="$4" cn="$5" pfx_clave="$6" grupo="$7" dias="${8:-730}"
+  local cfg="$pki/.servidor.cnf" alt="" nd=1 ni=1 e fin_ca resta
+  local -a elementos
+  # Un certificado no puede durar más que su autoridad: con una autoridad que vence antes de los $dias días, se acota y se avisa.
+  fin_ca="$(date -u -d "$(openssl x509 -in "$ca_crt" -noout -enddate | cut -d= -f2)" +%s)" || return 1
+  resta=$(( (fin_ca - $(date -u +%s)) / 86400 - 1 ))
+  if [ "$resta" -lt 1 ]; then printf 'ERROR: la autoridad local ya venció o vence en menos de un día; no se puede emitir el certificado del servidor.\n' >&2; return 1; fi
+  if [ "$resta" -lt "$dias" ]; then
+    printf 'AVISO: la autoridad local vence antes de %s días; el certificado del servidor se emite por %s días (hasta la vigencia de la autoridad). Renueve la autoridad con --renovar-autoridad cuando pueda repetir confiar-pc en cada PC.\n' "$dias" "$resta" >&2
+    registrar "AVISO: certificado del servidor acotado a $resta días por la vigencia de la autoridad"
+    dias="$resta"
+  fi
+  IFS=',' read -ra elementos <<< "$san_texto"
+  for e in "${elementos[@]}"; do
+    case "$e" in
+      DNS:?*) alt="${alt}DNS.$nd = ${e#DNS:}"$'\n'; nd=$((nd+1));;
+      IP:?*) alt="${alt}IP.$ni = ${e#IP:}"$'\n'; ni=$((ni+1));;
+    esac
+  done
+  # Los temporales con llave o contraseña se borran al salir de este bloque aunque openssl falle a la mitad.
+  ( trap 'rm -f "$pki/.pfx.clave" "$pki/.servidor.key" "$pki/.servidor.csr" "$cfg" "$pki/.servidor.crt.nuevo" "$pki/.servidor.pfx.nuevo" "$pki/.servidor.san.nuevo"' EXIT
+    umask 077
+    printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\nsubjectAltName=@alt\n[alt]\n%s' "$cn" "$alt" > "$cfg" || exit 1
+    openssl genrsa -out "$pki/.servidor.key" 2048 2> /dev/null || exit 1
+    openssl req -new -key "$pki/.servidor.key" -out "$pki/.servidor.csr" -config "$cfg" || exit 1
+    openssl x509 -req -in "$pki/.servidor.csr" -CA "$ca_crt" -CAkey "$sec/autoridad-local.key" -CAcreateserial -CAserial "$sec/autoridad-local.srl" \
+      -out "$pki/.servidor.crt.nuevo" -days "$dias" -sha256 -extfile "$cfg" -extensions ext 2> /dev/null || exit 1
+    printf '%s' "$pfx_clave" > "$pki/.pfx.clave" || exit 1
+    openssl pkcs12 -export -inkey "$pki/.servidor.key" -in "$pki/.servidor.crt.nuevo" -certfile "$ca_crt" -out "$pki/.servidor.pfx.nuevo" -passout "file:$pki/.pfx.clave" || exit 1
+    printf '%s\n' "$san_texto" > "$pki/.servidor.san.nuevo" || exit 1
+    chown root:"$grupo" "$pki/.servidor.pfx.nuevo" || exit 1; chmod 640 "$pki/.servidor.pfx.nuevo" || exit 1
+    chmod 644 "$pki/.servidor.crt.nuevo" "$pki/.servidor.san.nuevo" || exit 1
+    mv -f "$pki/.servidor.pfx.nuevo" "$pki/servidor.pfx" || exit 1
+    mv -f "$pki/.servidor.crt.nuevo" "$pki/servidor.crt" || exit 1
+    mv -f "$pki/.servidor.san.nuevo" "$pki/servidor.san" || exit 1 ) || return 1
+}

@@ -31,6 +31,8 @@ if (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue) {
 }
 $tareaRespaldo = Get-ScheduledTask -TaskName "$NombreServicio-respaldo" -ErrorAction SilentlyContinue
 if ($tareaRespaldo) { Unregister-ScheduledTask -TaskName "$NombreServicio-respaldo" -Confirm:$false }
+$tareaRenovar = Get-ScheduledTask -TaskName "$NombreServicio-renovar-certificado" -ErrorAction SilentlyContinue
+if ($tareaRenovar) { Unregister-ScheduledTask -TaskName "$NombreServicio-renovar-certificado" -Confirm:$false }
 $mysqlSvc = "$NombreServicio-mysql"
 if (Get-Service -Name $mysqlSvc -ErrorAction SilentlyContinue) {
     Stop-Service -Name $mysqlSvc -Force -ErrorAction SilentlyContinue

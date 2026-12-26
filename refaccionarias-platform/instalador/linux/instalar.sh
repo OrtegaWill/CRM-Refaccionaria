@@ -568,25 +568,8 @@ fi
 preparar_base
 
 # ---------------------------------------------------------------- certificado local (ADR-016 §10)
-emitir_certificado_servidor() {
-  local cfg="$PKI/.servidor.cnf" cn="${SAN_DNS[0]}"
-  local alt="" i=1 d ip
-  for d in $(printf '%s\n' "${SAN_DNS[@]}" | sort -u); do alt="${alt}DNS.$i = $d"$'\n'; i=$((i+1)); done
-  i=1; for ip in $(printf '%s\n' "${SAN_IP[@]}" | sort -u); do alt="${alt}IP.$i = $ip"$'\n'; i=$((i+1)); done
-  # Los temporales con llave o contraseña se borran al salir de este bloque aunque openssl falle a la mitad.
-  ( trap 'rm -f "$PKI/.pfx.clave" "$PKI/.servidor.key" "$PKI/.servidor.csr" "$cfg"' EXIT
-    umask 077
-    printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\nsubjectAltName=@alt\n[alt]\n%s' "$cn" "$alt" > "$cfg"
-    openssl genrsa -out "$PKI/.servidor.key" 2048 2> /dev/null
-    openssl req -new -key "$PKI/.servidor.key" -out "$PKI/.servidor.csr" -config "$cfg"
-    openssl x509 -req -in "$PKI/.servidor.csr" -CA "$CA_CRT" -CAkey "$SEC/autoridad-local.key" -CAcreateserial -CAserial "$SEC/autoridad-local.srl" \
-      -out "$PKI/servidor.crt" -days 730 -sha256 -extfile "$cfg" -extensions ext 2> /dev/null
-    printf '%s' "$PFX_CLAVE" > "$PKI/.pfx.clave"
-    openssl pkcs12 -export -inkey "$PKI/.servidor.key" -in "$PKI/servidor.crt" -certfile "$CA_CRT" -out "$PKI/servidor.pfx" -passout "file:$PKI/.pfx.clave" )
-  rm -f "$PKI/.pfx.clave"
-  rm -f "$PKI/.servidor.key" "$PKI/.servidor.csr" "$cfg"
-  printf '%s\n' "$SAN_TEXTO" > "$PKI/servidor.san"
-  chown root:"$SERVICIO" "$PKI/servidor.pfx"; chmod 640 "$PKI/servidor.pfx"; chmod 644 "$PKI/servidor.crt"
+emitir_certificado_servidor() {  # la emisión es la común (lib/comun.sh), la misma de la tarea diaria de renovación (DEC-314, ADR-018 decisión 9)
+  emitir_certificado_servidor_comun "$PKI" "$SEC" "$CA_CRT" "$SAN_TEXTO" "${SAN_DNS[0]}" "$PFX_CLAVE" "$SERVICIO" 730 || return 1
   CERT_CAMBIO=1
 }
 CERT_CAMBIO=0; AUTORIDAD_SIN_LIMITE=0; AUTORIDAD_RENOVADA=0
@@ -1005,6 +988,46 @@ WantedBy=timers.target"
   info "Respaldo diario a las $RESP_HORA en $RESP_DESTINO, conservado $RESP_DIAS días."
 }
 
+# ---------------------------------------------------------------- renovación diaria del certificado del servidor (DEC-314, ADR-018 decisión 9)
+# Independiente del respaldo: se programa aunque no haya --respaldo-destino. Corre como root; la llave de la autoridad solo la lee esta tarea.
+configurar_renovacion_certificado() {
+  mkdir -p "$CARPETA/lib"; chmod 755 "$CARPETA/lib"
+  local f recargar=0 conf unidad temporizador
+  # Archivo nuevo y mv (otro inodo): una renovación en curso no ve cambiar su guion a medias.
+  for f in renovar-certificado.sh lib/comun.sh; do
+    if ! cmp -s "$PAQUETE/$f" "$CARPETA/$f" 2> /dev/null; then
+      cp "$PAQUETE/$f" "$CARPETA/$f.nuevo"; chown root:root "$CARPETA/$f.nuevo"; chmod 700 "$CARPETA/$f.nuevo"; mv -f "$CARPETA/$f.nuevo" "$CARPETA/$f"
+    fi
+    chown root:root "$CARPETA/$f"; chmod 700 "$CARPETA/$f"
+  done
+  conf="SERVICIO=$(printf '%q' "$SERVICIO")"
+  escribir_si_cambia "$CONF/renovar-certificado.conf" 600 root:root "$conf" || true
+  unidad="[Unit]
+Description=Renovación del certificado del servidor de la plataforma ($SERVICIO)
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=$CARPETA/renovar-certificado.sh
+Nice=10
+IOSchedulingClass=idle"
+  temporizador="[Unit]
+Description=Renovación diaria del certificado del servidor de la plataforma ($SERVICIO)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target"
+  escribir_si_cambia "/etc/systemd/system/$SERVICIO-renovar-certificado.service" 644 root:root "$unidad" && recargar=1
+  escribir_si_cambia "/etc/systemd/system/$SERVICIO-renovar-certificado.timer" 644 root:root "$temporizador" && recargar=1
+  [ "$recargar" = 0 ] || systemctl daemon-reload
+  systemctl enable "$SERVICIO-renovar-certificado.timer" > /dev/null 2>&1
+  systemctl is-active --quiet "$SERVICIO-renovar-certificado.timer" && [ "$recargar" = 0 ] || systemctl restart "$SERVICIO-renovar-certificado.timer"
+  info "Renovación diaria del certificado del servidor a las 04:30 (la tarea renueva cuando quedan menos de 60 días)."
+}
+
 # ---------------------------------------------------------------- flujo
 # El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 HUBO_CAMBIO_DE_CONFIGURACION=0
@@ -1104,6 +1127,7 @@ cargar_catalogos
 # ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
 guardar_parametros
 configurar_respaldo
+configurar_renovacion_certificado
 flock -u 8; exec 8>&-
 PRIMER_RESPALDO_FALLO=0
 if [ -n "$RESP_DESTINO" ] && [ "$RESPALDO_CAMBIO" = 1 ]; then
@@ -1129,8 +1153,8 @@ if [ -n "$CLAVE_VERSIONES" ]; then
 else
   info "Sin clave pública de versiones: esta sucursal rechazará toda versión que publique el central. Para ponerla, vuelva a correr este instalador con --clave-publica-versiones ARCHIVO."
 fi
-# DEC-212 (N-04): el certificado del servidor solo se renueva si alguien vuelve a correr el instalador.
-echo "Certificado del servidor vigente hasta el $VENCE_CERT (autoridad local: hasta el $VENCE_CA). Para renovarlo, vuelva a correr este instalador con los datos de siempre en los 30 días previos (LEEME, «Vigencia y renovación del certificado del servidor»)."
+# DEC-314 (ADR-018 decisión 9): una tarea diaria renueva el certificado del servidor; el instalador solo lo hace si falta, cambió la dirección o vence en menos de 30 días.
+echo "Certificado del servidor vigente hasta el $VENCE_CERT (autoridad local: hasta el $VENCE_CA). Se renueva solo cada día desde 60 días antes; si la renovación falla, revise el registro de la tarea (LEEME, «Vigencia y renovación del certificado del servidor»)."
 if [ "$AUTORIDAD_RENOVADA" = 1 ]; then
   echo "AVISO (N-03): la autoridad local es NUEVA. Corra confiar-pc en CADA PC con el archivo y la huella de arriba; hasta entonces no abren la aplicación con confianza." >&2
 fi
