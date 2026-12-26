@@ -253,7 +253,7 @@ public sealed class PortalInvitacionesPruebas(MySqlDesechable mysql) : PruebaDeI
         var esperando = false;
         while (DateTime.UtcNow < deadline && !esperando)
         {
-            esperando = (long)(await c.EscalarAsync("SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_state = 'LOCK WAIT'"))! > 0;
+            esperando = Convert.ToInt64(await c.EscalarAsync("SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()"), CultureInfo.InvariantCulture) > 0;
             if (!esperando && borrar.IsCompleted)
             {
                 break;
@@ -269,7 +269,7 @@ public sealed class PortalInvitacionesPruebas(MySqlDesechable mysql) : PruebaDeI
         await mientrasEspera(retiene, transaccion);
         await transaccion.CommitAsync();
         var respuesta = await borrar;
-        Assert.True(llegoAEsperar, "IT-917: el DELETE debía esperar el bloqueo de la fila (FOR UPDATE) y no esperó.");
+        Assert.True(llegoAEsperar, $"IT-917: el DELETE debía esperar el bloqueo de la fila (FOR UPDATE) y no esperó: {(int)respuesta.Estado} {respuesta.Cuerpo}.");
         return respuesta;
     }
 
