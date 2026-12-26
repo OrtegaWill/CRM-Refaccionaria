@@ -745,8 +745,15 @@ export class CorteDialogo {
           : null,
     );
     if (!declarado || this.errorMotivo()) return;
-    if (!(await this.confirmarVacias())) return;
+    // IT-958: se marca antes de esperar la confirmación; si no, un segundo Enter pasa y sale una segunda petición.
     this.guardando.set(true);
+    let aceptado = false;
+    try {
+      aceptado = await this.confirmarVacias();
+    } finally {
+      if (!aceptado) this.guardando.set(false);
+    }
+    if (!aceptado) return;
     this.error.set(null);
     this.pendienteDeAutorizar.set(false);
     const cuerpo = {

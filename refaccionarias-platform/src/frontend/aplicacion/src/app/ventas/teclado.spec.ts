@@ -239,8 +239,11 @@ async function montarPanelDeDocumento(cual: 'cancelacion' | 'devolucion'): Promi
     c.destinos!.set({ 'l-1': 'vendible' });
     escribir(el.querySelector('[data-devolver]'), '1');
     await asentar(f);
-    await esperarMs(300);
-    ctl.expectOne(`${VEN}/devoluciones/calcular`).flush(CALCULO);
+    // Antirrebote del cálculo: se espera la petición en vez de dormir un tiempo fijo.
+    const calculo = await vi.waitFor(() => ctl.expectOne(`${VEN}/devoluciones/calcular`), {
+      timeout: 5000,
+    });
+    calculo.flush(CALCULO);
     await asentar(f);
     ctl
       .expectOne((r) => r.url === PAGOS)
@@ -351,7 +354,6 @@ const CASOS: Caso[] = [
       await asentar(m.f);
     },
     envio: '[data-cerrar-turno]',
-    doblePeticionConocida: true,
     escritura: { metodo: 'POST', url: `${POS}/turnos/t-1/corte` },
     verificar: (c) => {
       expect(c['corteId']).toEqual(expect.any(String));
