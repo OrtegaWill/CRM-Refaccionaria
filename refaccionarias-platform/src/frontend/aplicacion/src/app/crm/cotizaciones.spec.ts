@@ -346,6 +346,30 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     expect(m.el.querySelector('h2')?.textContent).toContain('Cotizaciones');
   });
 
+  it('DEC-320 a: el combo «Documento» lleva «Todos», pide tipo=todos y cada fila dice su documento', async () => {
+    const dos = [
+      { tipo: 'tal.presupuesto', titulo: 'Presupuestos de taller' },
+      { tipo: 'ven.cotizacion', titulo: 'Cotizaciones' },
+    ];
+    const m = await montar();
+    m.ctl.expectOne(URL1).flush({ ...respuesta([FILA]), fuentes: dos, tipo: 'tal.presupuesto' });
+    await asentar(m.f);
+    expect(m.el.querySelector('ui-tabla')?.textContent).not.toContain('Documento');
+    await elegirOpcion(() => asentar(m.f), m.el, 'Documento', 'Todos');
+    const r = m.ctl.expectOne(`${CRM}/seguimiento?pagina=1&tamano=50&tipo=todos&vista=abiertos`);
+    r.flush({
+      ...respuesta([FILA, { ...FILA, id: 'p-9', tipo: 'tal.presupuesto', folio: 'P-9' }]),
+      fuentes: dos,
+      tipo: 'todos',
+    });
+    await asentar(m.f);
+    const texto = m.el.querySelector('ui-tabla')?.textContent ?? '';
+    expect(texto).toContain('Documento');
+    expect(texto).toContain('Cotizaciones');
+    expect(texto).toContain('Presupuestos de taller');
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
   it('axe', async () => {
     const m = await montar();
     m.ctl.expectOne(URL1).flush(respuesta([FILA]));

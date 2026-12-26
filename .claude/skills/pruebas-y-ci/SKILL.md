@@ -18,6 +18,13 @@ description: Comandos exactos y trampas conocidas para compilar, probar y leer l
 - Si tarda más de 2 minutos, lánzalo con `run_in_background` y sigue con otra cosa: te avisan al terminar. **No preguntes en bucle:** cada consulta gasta tokens.
 - Un tiempo agotado no es una falla ni una mutación muerta.
 
+## Semáforo local antes de subir (IT-889, enmienda de DEC-298)
+
+`docs/herramientas/semaforo-local.sh [módulo|grupo|filtro|frontend]` (sin argumento: los archivos cambiados respecto de `origin/main`). Corre en un contenedor Linux `mcr.microsoft.com/dotnet/sdk:10.0`: `dotnet build -warnaserror`, `dotnet format`, unitarias, Arquitectura y las integraciones de los grupos de `grupos-ci.py`, contra el MySQL compartido (base `pruebas_<IT>`; la cadena solo viaja por `con-mysql-pruebas.sh`, nunca se imprime). Pantallas: `ng test` con filtro y la prueba de palabras del giro. Pasa por `pesado.sh` (máximo dos a la vez) y se niega con carga > 6 o < 2 GB libres. Códigos de salida: `PASA` (0), `NO PASA` (1), uso (2, «NO VERIFICADO»), **sin Docker** (3), no es momento por carga, memoria o turno (4) y faltan requisitos (5, «NO VERIFICADO»: cadena MySQL, node_modules, contenedor que no arranca). Del 2 al 5 no son ni PASA ni NO PASA. `antes-de-subir.sh` lo corre: NO PASA bloquea y del 3 al 5 solo avisa (sin Docker, esa máquina depende de GitHub). **Sello:** un PASA sobre un commit deja un sello con su alcance (modo, servidor, pantallas y grupos cubiertos), solo con el árbol limpio (corre con todo commiteado); un filtro libre (`~…`) nunca sella. `listo-pr.sh` lo verifica con `semaforo-local.sh --verificar-sello <sha> <lista de archivos del PR>`: el alcance debe cubrir los archivos del PR (un sello de `frontend` no cubre servidor; el de otro módulo no cubre el tuyo). `SEMAFORO_OMITIR=1` lo salta. Es una barrera blanda, no una garantía.
+
+- **No cubre:** Windows, `instalador` e `instalador-central` (siguen solo en GitHub) ni sustituye a GitHub para fusionar. Si la máquina no tiene Docker (VPS, OpenCode sin instalarlo), sale con «SIN DOCKER» y no bloquea.
+- Su prueba: `docs/herramientas/probar-semaforo-local.sh` (Docker y MySQL de mentira, sin red).
+
 ## Servidor (.NET 10)
 
 Desde la raíz del worktree. El SDK lo fija `global.json` (10.0.x). En la Mac es el `dotnet` del PATH; en el servidor Linux anterior, el de `/opt/dotnet` (los guiones lo detectan solos).

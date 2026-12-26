@@ -148,3 +148,20 @@ Cómo llenar:
 - servidor-admin.ps1 renovar sin cerrar el servidor: resultado renovado, serie nueva 5E07A765850269B78B6E57321ADF885B, mismo vencimiento.
 - Tras cerrar y abrir Edge y Chrome por completo: CERTIFICADO RECIBIDO F271F467 en los dos, serie nueva visible, sin avisos de seguridad ni ventana de selección.
 - Pendiente: repetir en iPhone y Android con la confianza ya instalada en esos equipos.
+
+
+### M0/M1 — Mac, 2026-12-26 — PASA en cuenta administradora
+- MacBook Air M2 (Mac14,2), macOS 27.3.1 (26C91), usuario won administrador, Secure Enclave sí, sin MDM. Servidor en la misma Mac, modo autoridad, dirección localhost.
+- Estado inicial limpio: sin identidades, sin confianza, sin política de Chrome. Safari 27.3.1, Chrome 159.0.8154.113.
+- Confianza instalada en llavero del sistema, huella 7E4A0E57, verificada por estado.
+- Certificado creado (se): CN=Equipo-D2DC7C, O=Plataforma-Equipos, primeros 8 B6514BAC, vence 9999-12-31.
+- Safari https://localhost:8443/: CERTIFICADO RECIBIDO B6514BAC, TLS 1.2, serie del servidor 7531E5C2943E967E375526BAA008D6F3 vence 2028-12-25.
+- Chrome: ventana de selección ofreciendo Equipo-D2DC7C; al aceptar, CERTIFICADO RECIBIDO B6514BAC, TLS 1.2.
+
+### M3/M4/M5/M7 — Mac, 2026-12-26 — PASA con aviso único de Safari tras reiniciar
+- M3: politica-chrome para https://localhost:8443 escrita en preferencias de usuario; chrome://policy AutoSelectCertificateForUrls fuente Plataforma, usuario actual, nivel Recomendado, estado Válido; página CERTIFICADO RECIBIDO.
+- M4: preferencia de identidad guardada para https://localhost:8443/ por el guion; Safari y Chrome CERTIFICADO RECIBIDO sin anuncios.
+- M5 sin reinicio: Safari 3/3 y Chrome 3/3 recibido, 0 avisos cerrando con Cmd+Q entre entradas.
+- M7 acotado a localhost: no aparecieron datos de localhost en Safari ni Chrome. Tras reiniciar la Mac y rearrancar el servidor con la misma autoridad, Chrome recibido sin anuncios; Safari mostró diálogo de selección Equipo-D2DC7C una vez pese a la preferencia, al Continuar recibido, y al repetir tras Cmd+Q entró directo sin diálogo.
+
+

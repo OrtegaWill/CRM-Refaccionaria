@@ -1248,3 +1248,67 @@ describe('Cascaron: franja de licencia (IT-630)', () => {
     );
   });
 });
+
+describe('Encabezado con hasta cinco estatus; el sexto va en «Más» (DEC-320 g, IT-888)', () => {
+  afterEach(limpiar);
+  const RESPALDO = `${API}/core/respaldos/estado`;
+  const INSTALACION = `${API}/core/instalacion`;
+  const PERMISOS = [
+    { permiso: 'core.respaldo.consultar', limite: null },
+    { permiso: 'core.sucursal.administrar', limite: null },
+  ];
+  const respaldo = (conCertificado: boolean) => ({
+    ultimoRespaldoEn: '2026-12-01T03:00:00-06:00',
+    resultado: 'correcto',
+    semaforo: 'verde',
+    tareasFallidas: [{ tarea: 'prueba.una', falloEn: '2026-12-01T03:00:00Z', detalle: null }],
+    ...(conCertificado
+      ? {
+          certificado: {
+            venceEn: '2027-03-15T18:30:00+00:00',
+            diasRestantes: 30,
+            semaforo: 'amarillo',
+          },
+        }
+      : {}),
+  });
+
+  async function conEstatus(conCertificado: boolean) {
+    const m = await montar(PERMISOS, { banderas: { core002: true } });
+    m.f.detectChanges();
+    await tick();
+    m.ctl.expectOne(INSTALACION).flush({ tipo: 'demo', catalogos: 'pendientes' });
+    m.ctl.expectOne(RESPALDO).flush(respaldo(conCertificado));
+    await tick();
+    m.f.detectChanges();
+    await tick();
+    m.f.detectChanges();
+    return m;
+  }
+
+  it('con seis estatus, cinco quedan en la barra y el certificado pasa a «Más»', async () => {
+    const { el } = await conEstatus(true);
+    const barra = el.querySelector('header') as HTMLElement;
+    expect(barra.querySelector('[data-conexion]')).not.toBeNull();
+    expect(barra.querySelector('[data-aviso-demo]')).not.toBeNull();
+    expect(barra.querySelector('[data-aviso-sat]')).not.toBeNull();
+    expect(barra.querySelector('[data-respaldo]')).not.toBeNull();
+    expect(barra.querySelector('details[data-tareas]')).not.toBeNull();
+    expect(barra.querySelector('details[data-certificado]')).toBeNull();
+    const mas = barra.querySelector('details[data-mas-estatus]') as HTMLDetailsElement;
+    expect(mas.querySelector('summary')?.textContent).toContain('Más (1)');
+    const fila = mas.querySelector('li[data-estatus="certificado"]');
+    expect(fila?.textContent).toContain('Certificado por vencer');
+    expect(fila?.textContent).toContain('15/03/27');
+    mas.open = true;
+    // Solo la barra: el riel tiene su propia prueba de accesibilidad.
+    expect(await violacionesAxe(barra)).toEqual([]);
+  });
+
+  it('con cinco estatus no hay «Más» y todos están en la barra', async () => {
+    const { el } = await conEstatus(false);
+    expect(el.querySelector('header details[data-mas-estatus]')).toBeNull();
+    expect(el.querySelector('header details[data-tareas]')).not.toBeNull();
+    expect(el.querySelector('header [data-aviso-sat]')).not.toBeNull();
+  });
+});

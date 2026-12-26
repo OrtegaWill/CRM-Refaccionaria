@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { LucideSearch } from '@lucide/angular';
+import { LucideSearch, LucideX } from '@lucide/angular';
 import { violacionesAxe } from '../pruebas/axe';
 import { textoDeEstilos } from '../pruebas/estilos';
 import { Campo } from './campo';
@@ -22,7 +22,7 @@ class Anfitrion {
   valor = '';
   error: string | null = null;
   deshabilitado = false;
-  icono: typeof LucideSearch | null = null;
+  icono: typeof LucideSearch | typeof LucideX | null = null;
 }
 
 function montar(ajuste: (a: Anfitrion) => void = () => undefined) {
@@ -87,6 +87,21 @@ describe('Campo (IT-002, criterio 6; diseno-interfaz.md §4)', () => {
     expect(svg.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await violacionesAxe(f.nativeElement)).toEqual([]);
   });
+
+  // IT-882 (DEC-317): el icono se dibuja como datos, sin LucideDynamicIcon; cada icono conserva su clase de Lucide.
+  for (const [nombre, icono] of [
+    ['search', LucideSearch],
+    ['x', LucideX],
+  ] as const) {
+    it(`con icono ${nombre}: el SVG lleva lucide-${nombre} y sus trazos (IT-882)`, () => {
+      const { f } = montar((a) => (a.icono = icono));
+      const svg: SVGElement = f.nativeElement.querySelector('.control svg');
+      expect(svg.classList[0]).toBe('lucide');
+      expect(svg.classList.contains(`lucide-${nombre}`)).toBe(true);
+      expect(svg.getAttribute('height')).toBe('1.15em');
+      expect(svg.children.length).toBe(icono.icon.node.length);
+    });
+  }
 
   it('dos campos tienen identificadores distintos', () => {
     const a = montar().input.id;

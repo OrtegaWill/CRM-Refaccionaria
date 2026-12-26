@@ -56,6 +56,8 @@ import { IndicadoresSeguimiento } from './indicadores-seguimiento';
 
 /** Filtro «Vista de documentos»: las vistas del servidor más «Todos» (PR 687). */
 type FiltroDeVista = 'abiertos' | 'porVencer' | 'vencidos' | 'todos';
+/** El valor de «Todos» en el combo «Documento» (DEC-320 a). */
+const TODAS_LAS_FUENTES = 'todos';
 @Component({
   selector: 'app-crm-cotizaciones',
   imports: [
@@ -267,9 +269,12 @@ export class Cotizaciones {
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
 
-  protected readonly opcionesDeFuente = computed(() =>
-    this.fuentes().map((f) => ({ valor: f.tipo, etiqueta: f.titulo })),
-  );
+  /** DEC-320 a (Ortega, 2026-12-24): «Todos» junta las fuentes; el servidor intercala por vigencia. */
+  protected readonly opcionesDeFuente = computed(() => [
+    { valor: TODAS_LAS_FUENTES, etiqueta: 'Todos' },
+    ...this.fuentes().map((f) => ({ valor: f.tipo, etiqueta: f.titulo })),
+  ]);
+  protected readonly todasLasFuentes = computed(() => this.tipo() === TODAS_LAS_FUENTES);
   /** El título de la fuente elegida; sin fuentes, el nombre de la subsección. */
   protected readonly titulo = computed(
     () => this.fuentes().find((f) => f.tipo === this.tipo())?.titulo ?? 'Por seguir',
@@ -297,6 +302,18 @@ export class Cotizaciones {
   );
   protected readonly columnas = computed<ColumnaTabla<FilaDeSeguimiento>[]>(() => [
     { clave: 'folio', encabezado: 'Folio', peso: 3, plantilla: this.celdaFolio() },
+    // Con «Todos» cada fila dice de qué documento es.
+    ...(this.todasLasFuentes()
+      ? [
+          {
+            clave: 'documento',
+            encabezado: 'Documento',
+            peso: 2,
+            valor: (f: FilaDeSeguimiento) =>
+              this.fuentes().find((x) => x.tipo === f.tipo)?.titulo ?? f.tipo,
+          },
+        ]
+      : []),
     { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (f) => f.tercero.nombre },
     {
       clave: 'importe',
