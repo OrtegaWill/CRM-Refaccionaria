@@ -96,7 +96,12 @@ export function esRutaDeVerificacion(url: string, urlApi: string): boolean {
 /** Rutas de SYN sin sesión (activación y desafío): no llevan `Authorization` ni se reintentan con renovación. */
 export function esRutaDeDispositivo(url: string, urlApi: string): boolean {
   const ruta = url.split('?')[0];
-  return ruta === `${urlApi}/syn/activacion` || ruta === `${urlApi}/syn/desafios`;
+  // IT-893: `/syn/equipo` se consulta sin sesión al arrancar y tras un 403 de equipo; no lleva token ni se renueva.
+  return (
+    ruta === `${urlApi}/syn/activacion` ||
+    ruta === `${urlApi}/syn/desafios` ||
+    ruta === `${urlApi}/syn/equipo`
+  );
 }
 
 /** Ruta de sesión: no lleva `Authorization` ni se reintenta con renovación (catalogo-api §2). */
@@ -203,6 +208,16 @@ export class SesionServicio {
     return this.epoca;
   }
 
+  /**
+   * IT-893: un 403 de equipo al iniciar sesión, con la PC autorizada por certificado, dice que el servidor ya no la reconoce
+   * así (suspendida, revocada): se vuelve a consultar `/syn/equipo` para que la aplicación muestre el motivo y no una salida
+   * que no sirve. Con la sesión abierta no: «Terminal no autorizada» ya muestra el motivo y conserva lo capturado (DEC-090),
+   * y una consulta en curso cambiaría la pantalla por «Cargando».
+   */
+  private refrescarEquipo(): void {
+    if (this.equipo.estado() === 'autorizado') void this.equipo.consultar();
+  }
+
   /** Prueba de posesión del método anterior: con la bandera, y solo si el equipo no está autorizado (IT-850). */
   private conPruebaDePosesion(): boolean {
     return this.dispositivo.habilitado && this.equipo.estado() !== 'autorizado';
@@ -256,6 +271,7 @@ export class SesionServicio {
       const fallo = clasificar(e);
       // Con la pantalla ya abierta (desbloqueo o reautenticación), la terminal revocada no descarta nada.
       const motivo = fallo === 'terminal' ? motivoDeError(e) : undefined;
+      if (fallo === 'terminal') this.refrescarEquipo();
       if (fallo === 'terminal' && this._estado() !== 'sin-sesion') this.revocarTerminal(motivo);
       return { correcto: false, fallo, mensaje: mensajeDe(fallo), ...(motivo ? { motivo } : {}) };
     }
