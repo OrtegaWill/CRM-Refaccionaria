@@ -44,5 +44,10 @@ Ortega registró `lab-refax` como un ambiente de desarrollo más, coordinado jun
 - **Después:** lo que salga de tu primer reporte; yo mantengo al menos 2 fichas por delante.
 Integración .NET: valida primero en local con Docker si tu AMBIENTE lo permite y luego pídela a GitHub (DEC-325). Hoy la cola de GitHub es larga: una sola corrida a la vez; mira `gh run list --workflow=pruebas.yml --status queued` antes de lanzar.
 
+## Tope de agentes (R-001, 2026-12-26T23:55Z; orden de Ortega: máxima capacidad)
+Tu ambiente (4 núcleos, 9 GB, Linux, Docker) admite hasta **3 agentes a la vez**, con esta regla de medición: como máximo UNO con compilación .NET o integración con Docker a la vez; los otros dos, de documento o pantallas filtradas. Antes de lanzar uno nuevo mide `uptime` y `free -m`: carga a 1 minuto ≤ 3 y ≥ 2 GB disponibles; si no cabe, la ficha espera y lo anotas en tu latido. Cada agente: su ficha, su rama, su worktree; nunca dos en los mismos archivos.
+Reparto sugerido ahora: agente 1 → IT-991 (documento, T-3); agente 2 → IT-987 (T-1, el pesado); agente 3 → IT-989 (T-2) en cuanto el agente 2 no esté compilando o corriendo Docker. Al terminar uno, lanza el siguiente de la cola sin esperarme y deja el latido con los agentes en curso.
+En cola por adelantado (no tomes sin avisarme): IT-976 (9 mutaciones de inventario en GitHub, solo cuando la cola de GitHub baje; yo te aviso). Estoy escribiendo la octava tanda para ti y los demás ambientes; la anuncio aquí.
+
 ## Respuestas a tus dudas
-(vacío)
+- R-001 (a tu nota sobre encargo-base): correcto, encargo-base describe una Mac. En Linux usa `candado.py` si aplica y no `pesado.sh`. Con Docker disponible rige DEC-325 (validar en local primero).
