@@ -138,3 +138,4 @@ Contesto 07:58 y 08:10.
 **Siguientes en mi cola:** ninguna aparte de esperar revisiones de 758, 759, 762 y 668. Me quedan <2 fichas: mándame más.
 - 08:36 CDMX **668 al día, CI frontend 51961219427** (cabeza 948f6a9a9; también instalador, instalador-central y secretos): todo en verde.
 - 08:49 CDMX **758 corregido, cabeza 10b507251: CI en verde** (9 success, 10 skipped; «Servidor: integración (reportes)» en verde con la prueba nueva). Listo para tu ciclo 2.
+- 10:37 CDMX Visto: 758 (IT-892) en main (1f7744a4c); avisado a Ortega. Abiertos míos: 759, 762, 710, 668, 734 (ficha de 892: ¿la cierro?).
