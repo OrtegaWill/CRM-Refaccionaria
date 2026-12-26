@@ -246,10 +246,15 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
     opcionesPedidas(ctl)[0].flush({ datos: [] });
     consultas(ctl);
-    const campo = el.querySelector<HTMLInputElement>('app-selector-de-filtro ui-busqueda input')!;
+    // Diseño 2026-12: un solo combo; lo escrito se busca en el servidor.
+    expect(el.querySelector('app-selector-de-filtro ui-busqueda')).toBeNull();
+    const campo = el.querySelector<HTMLInputElement>(
+      'app-selector-de-filtro input[role="combobox"]',
+    )!;
+    campo.focus();
     campo.value = 'zeta';
     campo.dispatchEvent(new Event('input', { bubbles: true }));
-    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 400));
     await asentar(f);
     const q = opcionesPedidas(ctl);
     expect(q.at(-1)!.request.params.get('q')).toBe('zeta');
@@ -467,5 +472,44 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     unaConsulta(ctl).flush(VENTAS_POR_DIA);
     await asentar(f);
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('diseño 2026-12: las fechas del periodo tienen calendario y se escriben', async () => {
+    const { ctl, el } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
+    expect(el.querySelectorAll('app-campo-fecha').length).toBe(2);
+    const cal = el.querySelector<HTMLInputElement>('app-campo-fecha [data-calendario]')!;
+    expect(cal.type).toBe('date');
+    expect(cal.value).toBe('2026-12-01');
+    ctl.match(() => true);
+  });
+
+  it('diseño 2026-12: «Quitar filtros» regresa todo a «Todos» y consulta con el mismo periodo', async () => {
+    const { ctl, el, f } = await montar(
+      `/reportes/ventas?${PERIODO}&marca=Acme&vendedorId=v-1`,
+      PIDE,
+    );
+    opcionesPedidas(ctl).forEach((x) => x.flush({ datos: [] }));
+    const a = unaConsulta(ctl);
+    expect(a.request.params.get('marca')).toBe('Acme');
+    a.flush(VENTAS_POR_DIA);
+    await asentar(f);
+    el.querySelector<HTMLButtonElement>('[data-quitar-filtros]')!.click();
+    await asentar(f);
+    opcionesPedidas(ctl).forEach((x) => x.flush({ datos: [] }));
+    const b = unaConsulta(ctl);
+    expect(b.request.params.has('marca')).toBe(false);
+    expect(b.request.params.has('vendedorId')).toBe(false);
+    expect(b.request.params.get('desde')).toBe('2026-12-01');
+    expect(b.request.params.get('hasta')).toBe('2026-12-07');
+    b.flush(VENTAS_POR_DIA);
+    await asentar(f);
+    // Sin filtros puestos el botón ya no aparece.
+    expect(el.querySelector('[data-quitar-filtros]')).toBeNull();
+  });
+
+  it('diseño 2026-12: sin filtros puestos no se ofrece «Quitar filtros»', async () => {
+    const { ctl, el } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
+    expect(el.querySelector('[data-quitar-filtros]')).toBeNull();
+    ctl.match(() => true);
   });
 });

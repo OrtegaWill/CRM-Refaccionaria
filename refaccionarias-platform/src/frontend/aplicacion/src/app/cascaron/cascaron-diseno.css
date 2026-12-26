@@ -73,7 +73,7 @@
 @media (max-width: 767px) {
   :host {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
       'superior'
       'trabajo';
@@ -87,10 +87,12 @@
     display: none;
   }
 
-  /* Todo lo de la cabecera se conserva: si no cabe, la cabecera se desliza de lado en lugar de ensanchar la página. */
+  /* Todo lo de la cabecera se conserva y se ve: si no cabe en una fila pasa a dos, sin deslizarse de lado (D2). */
   .barra-superior {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--topbar-height);
+    padding-block: var(--space-1);
   }
 
   .barra-superior > * {
@@ -157,4 +159,45 @@
   .barra-estado {
     display: none;
   }
+}
+
+/* DEC-320 g: del sexto estatus en adelante, en «Más». Solo tokens. */
+.mas-estatus {
+  display: inline-block;
+  position: relative;
+}
+
+.mas-estatus summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.detalle-estatus {
+  position: absolute;
+  right: 0;
+  z-index: var(--z-barras);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(var(--space-12) * 10);
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-small);
+}
+
+.detalle-estatus li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.detalle-texto {
+  color: var(--text-2);
 }

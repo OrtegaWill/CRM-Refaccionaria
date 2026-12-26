@@ -128,13 +128,14 @@ export async function recorrer({ navegador, siembra: s }) {
     await ver50(q); // los abonos a revertir son los más antiguos (DEC-255)
   }
   async function filtrarCliente(q) {
-    await buscarCliente(q, q.getByPlaceholder('Nombre, teléfono o identificador').first());
-    await q
-      .locator('app-selector-tercero ui-selector')
+    // Diseño 2026-12: el filtro de cliente de la lista es un solo combo; se escribe en él y salen las coincidencias del servidor.
+    const combo = q
+      .locator('[filtros] app-selector-tercero ui-selector')
       .first()
-      .locator('button, [role=combobox]')
-      .first()
-      .click();
+      .locator('input, [role=combobox]')
+      .first();
+    await combo.click();
+    await buscarCliente(q, combo);
     await q.getByRole('option', { name: s.clienteSr.nombre, exact: true }).click();
     await q.waitForTimeout(800);
   }

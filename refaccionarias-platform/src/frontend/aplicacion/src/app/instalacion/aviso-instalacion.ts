@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  input,
   effect,
   inject,
   signal,
@@ -10,6 +11,7 @@ import {
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { Insignia } from '@ui';
+import type { EstatusDeBarra } from '../cascaron/estatus-de-barra';
 import { InstalacionServicio, MarcaDeInstalacion } from './instalacion.servicio';
 
 export const PERMISO_AVISO_SAT = 'core.sucursal.administrar';
@@ -21,10 +23,10 @@ export const TEXTO_SAT = 'Catálogos SAT pendientes';
   selector: 'app-aviso-instalacion',
   imports: [Insignia],
   template: `
-    @if (demo()) {
+    @if (demo() && !ocultos().includes('demo')) {
       <ui-insignia data-aviso-demo tono="advertencia" [texto]="textoDemo" />
     }
-    @if (sat()) {
+    @if (sat() && !ocultos().includes('sat')) {
       <ui-insignia data-aviso-sat tono="advertencia" [texto]="textoSat" />
     }
   `,
@@ -44,6 +46,13 @@ export class AvisoInstalacion {
       this.marca()?.catalogos === 'pendientes' &&
       tienePermiso(this.sesion.permisos(), PERMISO_AVISO_SAT),
   );
+  /** Los que el cascarón pasa a «Más» (DEC-320 g): aquí no se pintan. */
+  readonly ocultos = input<readonly string[]>([]);
+  /** Los estatus que este componente tiene ahora, en el orden de la barra. */
+  readonly estatus = computed<readonly EstatusDeBarra[]>(() => [
+    ...(this.demo() ? [{ clave: 'demo', texto: TEXTO_DEMO, tono: 'advertencia' as const }] : []),
+    ...(this.sat() ? [{ clave: 'sat', texto: TEXTO_SAT, tono: 'advertencia' as const }] : []),
+  ]);
   private consulta = 0;
 
   constructor() {

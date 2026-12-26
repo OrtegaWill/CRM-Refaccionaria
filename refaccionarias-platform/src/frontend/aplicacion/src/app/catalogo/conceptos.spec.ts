@@ -91,6 +91,28 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(conCosto.el.textContent).toContain('80.50');
   });
 
+  it('IT-870 (H3): «Estado» abre en Activos sin estado; Inactivos envía inactivo, Todos envía todos y «Quitar filtros» vuelve a Activos', async () => {
+    const m = await montar();
+    const opcion = (t: string) =>
+      Array.from(m.el.querySelectorAll<HTMLElement>('[aria-label="Estado"] [role="radio"]')).find(
+        (r) => (r.textContent ?? '').trim().startsWith(t),
+      );
+    expect(opcion('Activos')?.getAttribute('aria-checked')).toBe('true');
+    expect(m.el.querySelector('[data-inactivos]')).toBeNull();
+    opcion('Inactivos')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50&estado=inactivo`).flush(pagina([]));
+    await asentar(m.f);
+    opcion('Todos')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50&estado=todos`).flush(pagina([]));
+    await asentar(m.f);
+    opcion('Activos')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50`).flush(pagina([C]));
+    await asentar(m.f);
+  });
+
   it('sin cat.producto.administrar no hay alta, edición ni desactivar', async () => {
     const m = await montar(['cat.producto.consultar']);
     expect(boton(m.el, 'Nuevo concepto')).toBeNull();

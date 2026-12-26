@@ -3,6 +3,7 @@
 // una tarea; el supervisor reasigna la vencida (con una corrección ajena en medio); dirección solo consulta. Nunca `page.goto`.
 import { randomUUID } from 'node:crypto';
 import { entrar, foto, limpio, observado, paso, siembra } from './lib.mjs';
+import { abrirMas, buscarSubseccion } from './subseccion.mjs';
 
 const api = siembra.api;
 const T = siembra.textos;
@@ -11,14 +12,43 @@ const riel = (p) => p.locator('nav.riel a.seccion[aria-label^="Seguimiento"]');
 const menu = (p) => riel(p).getAttribute('aria-label');
 const esperarMenu = (p, texto) => p.locator(`nav.riel a.seccion[aria-label="${texto}"]`).waitFor();
 
-/** El rótulo del menú cambia con el número: se entra por el riel y no por el nombre exacto. */
+/**
+ * El rótulo del menú cambia con el número: se entra por el riel y no por el nombre exacto. Diseño 2026-12: las subsecciones
+ * que no son pestaña están en «Más opciones»; si no está a la vista, se abre ese menú.
+ */
 async function ir(p, subseccion) {
   await riel(p).click();
-  await p.locator('nav.subsecciones a', { hasText: subseccion }).first().click();
+  await p.locator('nav.subsecciones').waitFor();
+  // IT-898: la subsección puede llegar después de la barra; se busca con sondeo y tope, no con una sola lectura.
+  await (await buscarSubseccion(p, subseccion)).click();
   await p.getByRole('heading', { name: subseccion, level: 2 }).waitFor();
 }
-const subsecciones = async (p) =>
-  (await p.locator('nav.subsecciones a').allInnerTexts()).map(limpio).join(',');
+/** Orden de referencia de las subsecciones de Seguimiento (el del prototipo lo revisa el recorrido del rediseño). */
+const ORDEN = [
+  'Mis tareas',
+  'Por seguir',
+  'Prospectos',
+  'Oportunidades',
+  'Embudo',
+  'Segmentos',
+  'Equipo',
+  'Indicadores',
+];
+/** Todas las subsecciones ofrecidas: pestañas y «Más opciones», en el orden de referencia. */
+async function subsecciones(p) {
+  await p.locator('nav.subsecciones').waitFor();
+  const conMas = await abrirMas(p);
+  const todas = [
+    ...(await p.locator('nav.subsecciones a').allInnerTexts()),
+    ...(await p.locator('[data-menu-mas] a').allInnerTexts()),
+  ].map(limpio);
+  if (conMas) {
+    await p.locator('[data-mas-opciones]').first().click();
+    await p.locator('[data-menu-mas]').waitFor({ state: 'detached' });
+  }
+  const pos = (t) => (ORDEN.includes(t) ? ORDEN.indexOf(t) : ORDEN.length);
+  return [...new Set(todas)].sort((x, y) => pos(x) - pos(y)).join(',');
+}
 const fila = (p, trozo) => p.locator('[role=row]', { hasText: trozo }).first();
 const tabla = async (p) => limpio(await p.locator('ui-tabla').innerText());
 const situacion = (p, nombre) => p.getByRole('radio', { name: nombre });
@@ -146,7 +176,7 @@ export async function recorrer({ navegador, siembra: s }) {
       R.inicioSupervisor = limpio(await equipo.innerText());
       await foto(q, 'S11-inicio-supervisor');
       await ir(q, 'Por seguir');
-      await q.locator('nav.subsecciones a', { hasText: 'Indicadores' }).waitFor();
+      await q.locator('nav.subsecciones').waitFor();
       R.subSupervisor = await subsecciones(q);
       await situacion(q, 'Por vencer').click();
       await fila(q, s.cotizacion.folio).waitFor();

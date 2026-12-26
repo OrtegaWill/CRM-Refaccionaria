@@ -1,0 +1,15 @@
+# Fase 0: nunca subir llaves ni certificados; se generan al ejecutar en cada máquina.
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.crt
+*.der
+*.csr
+*.mobileconfig
+*.keychain
+*.keychain-db
+revocadas.txt
+bin/
+obj/

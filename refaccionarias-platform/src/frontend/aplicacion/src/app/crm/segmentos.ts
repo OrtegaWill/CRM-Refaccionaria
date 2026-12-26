@@ -59,9 +59,11 @@ import { SegmentoTerceros, type DatosDeSegmentoTerceros } from './segmento-terce
         </ui-aviso>
       } @else {
         <div class="fila-controles"><ui-interruptor-filas /></div>
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <!-- Diseño 2026-12: la tabla llena el alto libre, se desplaza sola y su encabezado queda fijo. -->
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Segmentos"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -89,6 +91,7 @@ import { SegmentoTerceros, type DatosDeSegmentoTerceros } from './segmento-terce
           uiBoton
           type="button"
           variante="fantasma"
+          tamano="compacto"
           data-terceros
           [attr.aria-label]="'Ver terceros de ' + s.nombre"
           (click)="$event.stopPropagation(); verTerceros(s)"

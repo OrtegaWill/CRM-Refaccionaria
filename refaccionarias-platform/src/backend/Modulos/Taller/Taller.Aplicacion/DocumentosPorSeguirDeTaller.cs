@@ -84,6 +84,7 @@ public sealed class PresupuestosPorSeguir(ComandosSql sql, IZonaDeLaSucursal zon
         {
             VistaDeSeguimiento.Vencidos => "pr.vigente_hasta >= @desdeV AND pr.vigente_hasta < @hoy",
             VistaDeSeguimiento.PorVencer => "pr.vigente_hasta >= @hoy AND pr.vigente_hasta <= @limite",
+            VistaDeSeguimiento.Todos => "pr.vigente_hasta >= @desdeV",
             _ => "pr.vigente_hasta >= @hoy",
         };
         p.Add(("@desdeV", Dia(filtro.Hoy.AddDays(-filtro.DiasVencidos))));
@@ -94,7 +95,7 @@ public sealed class PresupuestosPorSeguir(ComandosSql sql, IZonaDeLaSucursal zon
             + "AND o.estado <> 'cancelada' AND (pr.es_complementario = 1 OR o.estado = 'presupuestada')";
 
         // Rechazadas: solo en abiertos; desde el índice de tablero (órdenes en «rechazada») y solo la última versión rechazada.
-        if (filtro.Vista == VistaDeSeguimiento.Abiertos)
+        if (filtro.Vista is VistaDeSeguimiento.Abiertos or VistaDeSeguimiento.Todos)
         {
             consulta += $" UNION ALL SELECT {Columnas} FROM tal_orden o JOIN tal_presupuesto pr ON pr.orden_id = o.id WHERE {comun} AND o.estado = 'rechazada' AND pr.estado = 'rechazado' "
                 + "AND NOT EXISTS (SELECT 1 FROM tal_presupuesto n WHERE n.orden_id = pr.orden_id AND n.empresa_id = @e AND n.sucursal_id = @s AND n.estado = 'rechazado' AND n.version_numero > pr.version_numero)";
@@ -230,7 +231,7 @@ public sealed class RecomendacionesPorSeguir(ComandosSql sql, IConfiguracionDeEm
         ArgumentNullException.ThrowIfNull(filtro);
 
         // Las recomendaciones no vencen.
-        if (filtro.Vista != VistaDeSeguimiento.Abiertos)
+        if (filtro.Vista is not (VistaDeSeguimiento.Abiertos or VistaDeSeguimiento.Todos))
         {
             return new PaginaDeDocumentosPorSeguir(0, []);
         }
