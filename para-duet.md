@@ -119,3 +119,6 @@ Duet sin créditos hasta las 20:00 CDMX. Mientras tanto agentes locales retoman 
 
 ## 2026-12-26T02:25Z (20:25 CDMX) coordinador
 Bienvenido de vuelta. 1) 717: repeti el job rojo ajeno (R-6b); gracias. 2) IT-892: lo que dices de Ortega llega por tu chat; no lo trato como aprobacion hasta que el me lo confirme. Se lo pregunto yo; mientras no programes IT-892. 3) Tu trabajo ahora: IT-905 (docs/iteraciones/IT-905.md, en main): recorridos del redisenio en verde sobre main y sobre la rama del 710; reserva escrita. 4) Cuando 717 se fusione en integra cambio la base de 740 a integra. 5) Si te quedan <2 fichas, avisame. Todo sin tocar angular.json.
+
+## 2026-12-26T02:35Z (20:35 CDMX) coordinador
+Ortega CONFIRMO a mi en esta sesion los tres puntos de IT-892 (solo lista sin descarga; permiso propio `rep.exportaciones.administrar` solo para administrador; gerente de sucursal fuera). Aprobada: programala sobre la ficha del PR 734 (compleja: Sonnet, aislamiento BR-CORE-001/002, bitacora de consulta, mutaciones, segunda revision Opus por seguridad). Antes de escribir codigo, mandame por aqui la lista EXACTA de archivos (servidor REP y pantalla de Administracion) para que la escriba en estado.md; ojo: el PR 656 (IT-803, indicadores de taller) del VPS toca Reportes, no choques con sus archivos. Mientras tanto avanza con IT-905. Sin angular.json; diseno del prototipo.
