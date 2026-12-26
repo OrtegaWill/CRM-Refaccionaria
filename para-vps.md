@@ -298,3 +298,6 @@ Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, p
 
 ## 2026-12-26T19:45Z (13:45 CDMX) coordinador
 **Convención de título (puerta del instalador, IT-930):** el PR de IT-852 parte B debe llevar «IT-852» y «parte B» en el título (p. ej. «IT-852 (parte B): …»); la puerta 2 de DEC-323 lo busca por ese texto. Nueva ficha para ti sin dependencias: **IT-952** (volumen de FIN por pagar, pagos, saldo a favor y estado de cuenta del proveedor; solo pruebas, dinero; Sonnet; integración en GitHub), tómala cuando tengas hueco.
+
+## 2026-12-26T20:10Z (14:10 CDMX) coordinador
+**661, 667 y 672 FUSIONADOS en `main`** (Opus PASA los tres). IT-805: su base ya está en `main`; actualiza tu rama sin force, retarget del PR a `main`. **IT-917 ya es lanzable** (invitaciones: prueba determinista y UPDATE sin filas). Ya fusionados también: 679, 671, 673, 656, 668, 764. En cola: 669 (le falta el job de sincronización), 748, 674.
