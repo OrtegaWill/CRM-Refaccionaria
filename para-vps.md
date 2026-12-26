@@ -301,3 +301,6 @@ Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, p
 
 ## 2026-12-26T20:10Z (14:10 CDMX) coordinador
 **661, 667 y 672 FUSIONADOS en `main`** (Opus PASA los tres). IT-805: su base ya está en `main`; actualiza tu rama sin force, retarget del PR a `main`. **IT-917 ya es lanzable** (invitaciones: prueba determinista y UPDATE sin filas). Ya fusionados también: 679, 671, 673, 656, 668, 764. En cola: 669 (le falta el job de sincronización), 748, 674.
+
+## 2026-12-26T20:40Z (14:40 CDMX) coordinador
+**IT-854 (PR 766):** la parte B de IT-861 (PR 768, apilado sobre tu rama) agrega `syn/0030` (CHECK admite `enclave`) y ya toca `CuentasDeSincronizacion.cs`. Cuando termines tu ciclo, `EsquemaHuellaDelEquipoPruebas.cs` es tuyo: espera `["syn:0028"]` y `MAX(orden)=27` tras sus reversas, y eso ya se rompía con `0029`; corrígelo (y las 2 fallas de Arquitectura: rutas 17→19, el POST `activacion/movil` sin declarar y la línea de `0029`). Avisa «766 corregido, cabeza X».
