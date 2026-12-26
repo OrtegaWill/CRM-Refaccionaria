@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   MENSAJE_NO_SE_PUDO_BORRAR,
   MENSAJE_SESION_VENCIDA,
@@ -26,6 +35,8 @@ import { Campo } from '@ui/campo/campo';
 export class InicioSesion {
   private readonly sesion = inject(SesionServicio);
   private readonly dispositivo = inject(DispositivoServicio);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly usuario = signal('');
   protected readonly contrasena = signal('');
@@ -80,7 +91,10 @@ export class InicioSesion {
     this.error.set(null);
     this.errorUsuario.set(this.usuario().trim() ? null : 'Escribe tu usuario.');
     this.errorContrasena.set(this.contrasena() ? null : 'Escribe tu contraseña.');
-    if (this.errorUsuario() || this.errorContrasena()) return;
+    if (this.errorUsuario() || this.errorContrasena()) {
+      this.enfocar('[aria-invalid="true"]');
+      return;
+    }
 
     this.enviando.set(true);
     const resultado = await this.sesion.iniciar(this.usuario().trim(), this.contrasena());
@@ -91,6 +105,18 @@ export class InicioSesion {
       !resultado.correcto && resultado.fallo === 'terminal' ? (resultado.motivo ?? null) : null,
     );
     this.confirmandoReactivacion.set(false);
-    if (!resultado.correcto) this.error.set(resultado.mensaje);
+    if (!resultado.correcto) {
+      this.error.set(resultado.mensaje);
+      // La contraseña quedó vacía: el foco vuelve a ella para reescribirla.
+      this.enfocar('input[type="password"]');
+    }
+  }
+
+  /** Mueve el foco al primer control que cumple el selector, cuando ya se pintó el error. */
+  private enfocar(selector: string): void {
+    afterNextRender(
+      () => this.anfitrion.nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+      { injector: this.injector },
+    );
   }
 }

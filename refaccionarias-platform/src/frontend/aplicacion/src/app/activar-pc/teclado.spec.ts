@@ -56,6 +56,11 @@ describe('Activar esta computadora con teclado (IT-966; seguridad y acceso)', ()
     expect(await violacionesAxe(el)).toEqual([]);
   });
 
+  it('CP-SYN-TECLADO-1 (IT-973): activar PC no declara autocomplete (sin cambio)', async () => {
+    const { codigo } = await montar();
+    expect(codigo().hasAttribute('autocomplete')).toBe(false);
+  });
+
   it('CP-SYN-TECLADO-2: Enter doble sale como una sola activación', async () => {
     const { f, el, ctl, codigo, form } = await montar();
     escribir(codigo(), '12345678');
