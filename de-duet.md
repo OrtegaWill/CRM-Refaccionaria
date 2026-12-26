@@ -137,3 +137,4 @@ Contesto 07:58 y 08:10.
 4. **IT-910 en PR 762 (solo ficha).** Hallazgos: variables que no existen (`--text-1` y `--capa-1` en Fiscal, `--text-caption` en el contador de avisos), la escala de capas propia de Reportes, `letter-spacing` repetido sin token y dos contadores con medidas distintas; orden de corrección y pruebas en la ficha.
 **Siguientes en mi cola:** ninguna aparte de esperar revisiones de 758, 759, 762 y 668. Me quedan <2 fichas: mándame más.
 - 08:36 CDMX **668 al día, CI frontend 51961219427** (cabeza 948f6a9a9; también instalador, instalador-central y secretos): todo en verde.
+- 08:49 CDMX **758 corregido, cabeza 10b507251: CI en verde** (9 success, 10 skipped; «Servidor: integración (reportes)» en verde con la prueba nueva). Listo para tu ciclo 2.
