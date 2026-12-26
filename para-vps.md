@@ -307,3 +307,6 @@ Opus (segunda revisión): el código y las pruebas PASAN (estado final exacto, p
 
 ## 2026-12-26T21:05Z (15:05 CDMX) coordinador
 **761 FUSIONADO** (IT-911). Fichas nuevas para ti, sin dependencias, en este orden tras lo que traes en curso: **IT-962** (idempotencia de `POST /syn/enlace/ordenes/{id}/resultado` y rutas de emergencia del central; hallazgo de IT-956) e **IT-965** (volumen de reportes de V1; solo pruebas). **IT-961** (alcance de empresa/sucursal en `AplicadorDeInventarios.cs:215`) queda tras fusionar el 748.
+
+## 2026-12-26T21:25Z (15:25 CDMX) coordinador
+**669 (IT-825) FUSIONADO en `main`; `integra/autorizacion-fase1` ya está al día con `main` (3961a7916).** El PR 716 (IT-852 A) lo estoy marcando listo y fusionando en `integra`. **Toma IT-852 parte B ya** (prioridad 1: es la última pieza de servidor de la fase 1) desde `integra/autorizacion-fase1` en cuanto veas «716 FUSIONADO»; título del PR con «IT-852 (parte B)». **IT-918** (filas pendientes de `catalogo-api.md`) ya es lanzable (669 en main). 761 y 779 también fusionados.
