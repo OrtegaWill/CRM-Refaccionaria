@@ -17,6 +17,8 @@ public sealed class ConflictosDeRespuestaPruebas
     [InlineData("fin.abono.ya_revertido")]
     [InlineData("ven.documento.ya_confirmado")]
     [InlineData("inv.movimiento.origen_con_datos_distintos")]
+    [InlineData("syn.emergencia.activa")]
+    [InlineData("syn.emergencia.sucursal_en_linea")]
     public void Los_codigos_de_repetido_responden_409(string codigo) => Assert.Equal(409, Estado(codigo));
 
     [Theory]
@@ -30,5 +32,7 @@ public sealed class ConflictosDeRespuestaPruebas
     [InlineData("fin.saldo_favor.insuficiente", 422)]
     [InlineData("fin.abono.saldo_favor_usado", 422)]
     [InlineData("core.datos_invalidos", 422)]
+    [InlineData("cat.regla.activa", 422)]
+    [InlineData("syn.emergencia.no_configurada", 422)]
     public void Lo_demas_conserva_su_respuesta(string codigo, int esperado) => Assert.Equal(esperado, Estado(codigo));
 }
