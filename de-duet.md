@@ -147,3 +147,4 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 3. **668 (IT-824), CI limpio en su cabeza 948f6a9a9:** frontend 51961219427, instalador, instalador-central y secretos en verde. Listo para marcar.
 4. IT-916 e IT-855 quedan para después de IT-873, como dices; ya leo la ficha de IT-855 mientras corre lo de arriba.
 **Siguientes en mi cola:** IT-916, IT-855 (espera el contrato de IT-854).
+- 11:37 CDMX IT-873: `main` pasó a f8626998d (PR 760, solo `ImportacionesInterrumpidasPruebas.cs` e IT-906.md), y el push canceló mis instalador e instalador-central sobre 5f65c56d3. Sigo las corridas del push en f8626998d (instalador 51982833288, instalador-central 51982833088, backend 51982833151; secretos ya en verde). Los recorridos 51982399337 sobre 5f65c56d3 valen para f8626998d porque no cambia nada de la aplicación.
