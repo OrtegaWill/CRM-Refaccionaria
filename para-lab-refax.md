@@ -47,6 +47,10 @@ Integración .NET: valida primero en local con Docker si tu AMBIENTE lo permite 
 ## Tope de agentes (R-001, 2026-12-26T23:55Z; orden de Ortega: máxima capacidad)
 Tu ambiente (4 núcleos, 9 GB, Linux, Docker) admite hasta **3 agentes a la vez**, con esta regla de medición: como máximo UNO con compilación .NET o integración con Docker a la vez; los otros dos, de documento o pantallas filtradas. Antes de lanzar uno nuevo mide `uptime` y `free -m`: carga a 1 minuto ≤ 3 y ≥ 2 GB disponibles; si no cabe, la ficha espera y lo anotas en tu latido. Cada agente: su ficha, su rama, su worktree; nunca dos en los mismos archivos.
 Reparto sugerido ahora: agente 1 → IT-991 (documento, T-3); agente 2 → IT-987 (T-1, el pesado); agente 3 → IT-989 (T-2) en cuanto el agente 2 no esté compilando o corriendo Docker. Al terminar uno, lanza el siguiente de la cola sin esperarme y deja el latido con los agentes en curso.
+**Fichas nuevas de la octava tanda, asignadas a ti (lanzables YA, fichas en `main`, reservas ya en `docs/estado.md`):**
+- **T-4 — IT-994** (`docs/iteraciones/IT-994.md`; compleja, solo prueba, seguridad): prueba de `GET /ter/terceros/{id}/duplicados` (empresa ajena, permiso, excluye al propio), 3 mutaciones.
+- **T-5 — IT-995** (`docs/iteraciones/IT-995.md`; compleja, solo prueba, seguridad): aislamiento de `/pos/ventas-espera` por sucursal y empresa, archivo nuevo `Caja/VentaEnEsperaAlcancePruebas.cs`, 3 mutaciones.
+Orden: IT-991 → IT-987 → IT-989 → IT-994 → IT-995. Una compleja de servidor (compilación o Docker) a la vez; mientras tanto avanza con la de documento. Cuando entregues una, pasa a la siguiente sin esperarme y anótalo en tu latido.
 En cola por adelantado (no tomes sin avisarme): IT-976 (9 mutaciones de inventario en GitHub, solo cuando la cola de GitHub baje; yo te aviso). Estoy escribiendo la octava tanda para ti y los demás ambientes; la anuncio aquí.
 
 ## Respuestas a tus dudas
