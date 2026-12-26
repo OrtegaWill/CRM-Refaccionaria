@@ -179,3 +179,15 @@ Existencias y costo (INV), crédito, folio y, por último, el contador de la ban
 `OpcionesDeAplicacion.TiposInformativos` trae por omisión trece tipos que el central no aplica: `aut.aplicacion.{registrada,actualizada,revisada}`, `aut.referencia_cruzada.{registrada,actualizada}`, `aut.vinculo.{registrado,actualizado}`, `aut.numero_alterno.{registrado,actualizado}`, `aut.version.activada`, `aut.unidad_vehiculo.actualizado`, `rep.exportacion.solicitada` y `rep.exportacion.terminada`.
 Llegan como revisión `sinAplicador` y se descartan con nota desde la cola de revisión; cualquier otro tipo sin aplicador sigue `no_descartable`. Son literales (SYN no importa AUT ni REP).
 `Plataforma:Sincronizacion:Aplicacion:TiposInformativos` agrega tipos a la lista; la petición HTTP no puede.
+
+## Autorización por equipo físico (IT-841b, IT-842 a IT-846, IT-857; ADR-018)
+- **Rutas nuevas (`/api/v1/syn`):** `POST /activacion/equipo` (sin sesión; cuerpo `{ codigo, descripcion: { nombre?, sistema? }, proteccion }` con `tpm` o `software`; límite de 4 KB; IT-844). `GET /equipo` (sin sesión; `{ autorizado, dispositivoId, nombre, tipo, sucursal }` o `{ autorizado: false, motivo }`; IT-844). `PATCH /dispositivos/{id}` (`{ nombre?, tipo?, version? }`; una revocada responde 409; IT-845). `POST` y `DELETE /dispositivos/{id}/codigo` (IT-845). `POST /dispositivos/{id}/revocar` cierra las sesiones de la PC (IT-846).
+- **Huella:** sale solo del certificado de cliente de la conexión TLS (`HuellaDeConexion.DeCertificado`). El cuerpo de `/activacion/equipo` no tiene campo de huella: si llega, se ignora.
+- **Puerto:** `IVerificadorDeEquipoPorCertificado` (contrato en `Core.Contratos/Dispositivos.cs`) lo usa `ConsultarEquipo` para `GET /equipo`.
+- **Estados:** `pendiente`, `activa` y `revocada` aceptan código nuevo (`GenerarCodigo`) y activación por equipo (`ActivarEquipo` admite las tres). Una `revocada` ya no es definitiva y libera su huella (`huella_vigente` nula). `suspendida` no admite código: 409 `syn.dispositivo.transicion_invalida`.
+- **Revocar:** `RevocarDispositivo` llama a `ICierreDeSesionesDePc` (Core) antes de revocar, en la misma transacción; si el cierre falla, la PC no se revoca.
+- **Convivencia:** las PC del método anterior (clave pública del navegador, `/activacion`, `/desafios`) siguen igual, con `huella` nula. `ck_syn_dispositivo_clave` admite una PC activa con clave pública o con huella.
+- **Central (IT-857):** `syn.pc.actualizada` lleva la `Huella` como campo opcional al final del contrato (`PcsEnElCentral.cs`); ausente o nula = sin huella, compatible hacia atrás.
+- **Tablas:** `syn_dispositivo` gana `huella`, `proteccion` y `huella_vigente` (generada, única), migración `syn/0028`. El respaldo `syn_dispositivo_huella_respaldo` lo crea solo el guion de reversa, no una migración de avance.
+- **Trampas:** un 422 `syn.activacion.no_valida` no dice si faltó el certificado, el código o la protección.
+- **Pendiente de fusión de PR 716 (IT-852):** `altaPc` sobre PC activa o revocada, y el estado `suspendida` del portal con `transicion_invalida`. No se describe hasta fusionar.
