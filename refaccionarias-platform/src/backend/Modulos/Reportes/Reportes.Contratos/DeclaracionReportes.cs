@@ -18,6 +18,9 @@ public static class PermisosDeReportes
     public const string PagarConsultar = "rep.pagar.consultar";
     public const string CrmConsultar = "rep.crm.consultar";
     public const string TallerConsultar = "rep.taller.consultar";
+
+    /// <summary>Ver la lista de exportaciones de toda la empresa en Administración > Exportaciones, solo en las sucursales donde se tiene; sin descarga (IT-892).</summary>
+    public const string ExportacionesAdministrar = "rep.exportaciones.administrar";
 }
 
 /// <summary>Parámetros de REP (nivel empresa, valores técnicos; SPEC-REP-001 §6.1 punto 1). Se siembran en <c>database/migrations/rep</c>.</summary>
@@ -69,5 +72,6 @@ public static class DeclaracionReportes
             new(PermisosDeReportes.PagarConsultar, "Consultar por pagar y la antigüedad de saldos", RolesSemilla: [Administrador, Gerente, Supervisor, Administrativo, Direccion]),
             new(PermisosDeReportes.CrmConsultar, "Consultar los indicadores de CRM", RolesSemilla: [Administrador, Gerente, Supervisor, Direccion, Jefe]),
             new(PermisosDeReportes.TallerConsultar, "Consultar los indicadores del taller", RolesSemilla: [Administrador, Gerente, Direccion, Jefe, Asesor]),
+            new(PermisosDeReportes.ExportacionesAdministrar, "Ver las exportaciones de reportes de toda la empresa (solo la lista, sin descargar)", RolesSemilla: [Administrador]),
         ]);
 }
