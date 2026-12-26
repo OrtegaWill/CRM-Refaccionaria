@@ -145,6 +145,8 @@ internal sealed class PermisosConBarrera(IPermisos real, FallaDeTaller falla) : 
 
 internal sealed class FoliosContados(IFolios real, FallaDeTaller falla) : IFolios
 {
+    public Task<Resultado<long>> AvanzarHastaAsync(Guid sucursalId, string tipoDocumento, long numeroUsado, CancellationToken cancelacion) => real.AvanzarHastaAsync(sucursalId, tipoDocumento, numeroUsado, cancelacion);
+
     public async Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion)
     {
         falla.AnotarFolio();

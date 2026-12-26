@@ -31,6 +31,12 @@ public sealed record FolioAsignado(string Prefijo, long Numero, string Texto);
 public interface IFolios
 {
     Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Deja <c>siguiente = max(siguiente, numeroUsado + 1)</c> en la serie de la sucursal (restauración, DEC-304): idempotente, nunca retrocede la serie y corre
+    /// en la transacción de la operación. Devuelve el valor de <c>siguiente</c> con que queda la serie.
+    /// </summary>
+    Task<Resultado<long>> AvanzarHastaAsync(Guid sucursalId, string tipoDocumento, long numeroUsado, CancellationToken cancelacion);
 }
 
 /// <summary>El valor de un parámetro para un contexto y el nivel del que sale.</summary>
