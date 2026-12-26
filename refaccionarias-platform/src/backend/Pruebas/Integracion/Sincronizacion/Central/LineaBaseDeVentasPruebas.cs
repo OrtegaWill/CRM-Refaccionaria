@@ -69,7 +69,8 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
     [
         $"INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, nombre_busqueda, creado_en) VALUES ({Id(X)}, {Id(E1)}, 'fisica', 'Cliente ficticio', 'cliente ficticio', {C})",
         $"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES ({Id(X)}, {Id(E1)}, 'LV', 'Motivo ficticio', 'cancelacion', 1, {C})",
-        $"INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, creado_en, alta_sucursal_id) VALUES ({Id(X)}, {Id(E1)}, 'producto', 'LV-ART', 'Artículo ficticio', {Id(X)}, 1, {C}, {Id(S1)})",
+        // Solo este insert evita las llaves propias de cat_concepto (unidad de medida), como otras pruebas de main (TipoConceptoPruebas); las de VEN sí se comprueban.
+        $"SET FOREIGN_KEY_CHECKS = 0; INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, creado_en, alta_sucursal_id) VALUES ({Id(X)}, {Id(E1)}, 'producto', 'LV-ART', 'Artículo ficticio', {Id(X)}, 1, {C}, {Id(S1)}); SET FOREIGN_KEY_CHECKS = 1",
     ];
 
     private static string Documento(string id, string sucursal, int folio, string estado, decimal subtotal, decimal impuestos, decimal saldo, decimal pagado, decimal devuelto, string fecha) =>
@@ -142,7 +143,6 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
     {
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
-        _ = await new MySqlCommand("SET FOREIGN_KEY_CHECKS = 0", conexion).ExecuteNonQueryAsync();
         foreach (var sql in sentencias)
         {
             _ = await new MySqlCommand(sql, conexion).ExecuteNonQueryAsync();
