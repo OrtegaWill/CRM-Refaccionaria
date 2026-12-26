@@ -1843,3 +1843,8 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 ## 2026-12-25T20:20Z (14:20 CDMX) coordinador
 - Fusionados en `main`: PR 741 (IT-876) y 723 (IT-833) por vigía; PR 738 (IT-898) a mano (LISTO tras relanzar `instalador`; el vigía ya no corría). Con 738 debería normalizarse el flujo `recorridos`.
 - Opus lanzado sobre 720 (IT-847) y 699 (IT-848) (credenciales; CI limpia del VPS). Pendiente: seguimiento CAT/POS heredando `ReglaDeDominioException` (728, ahora que 741 está en main), revisión ciclo 2 de 728.
+
+## 2026-12-25T22:17Z (16:17 CDMX) coordinador
+- Fusionados: 720 (integra), 742, 727, 739, 745 (main), 743 (integra); main→integra al día (f2b6da8).
+- En espera: 728 (backend 51846760055 falló y 51847500985 pasó sobre el mismo commit; ver-pr aún marca NO) y 749 (backend en curso), con vigías vivos. 699 espera los 3 cambios del VPS.
+- Flujos programados recorridos y backend siguen en rojo. Carga 1.6.
