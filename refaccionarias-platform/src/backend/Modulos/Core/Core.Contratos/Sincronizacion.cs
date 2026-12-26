@@ -69,6 +69,54 @@ public interface IAplicadorDeEvento
     Task<ResultadoDeAplicacion> AplicarAsync(SobreDeEvento sobre, CancellationToken cancelacion);
 }
 
+/// <summary>Un folio que el sobre restaurado ya había usado (serie por tipo de documento y número). SYN avanza la serie con él (DEC-304, DEC-308).</summary>
+public sealed record FolioRestaurado(string TipoDocumento, long Numero);
+
+/// <summary>
+/// Resultado de <see cref="IRestauradorDeEvento.RestaurarAsync"/>: <c>Aplicado</c> (restaurado), <c>Falta(ref)</c> (una referencia que el sobre cita no está en la
+/// sucursal), <c>OtraEmpresa(ref)</c> o <c>Error</c>. Lo que no es <c>Aplicado</c> revierte la transacción del sobre y lo deja en revisión.
+/// <see cref="Folios"/> son los folios que el sobre había usado; solo cuentan si fue <c>Aplicado</c>.
+/// </summary>
+public sealed record ResultadoDeRestauracion(TipoDeAplicacion Tipo, ReferenciaDeEvento? Referencia, string? Detalle, IReadOnlyList<FolioRestaurado> Folios)
+{
+    /// <summary>Restaurado, sin folios.</summary>
+    public static ResultadoDeRestauracion Restaurado { get; } = new(TipoDeAplicacion.Aplicado, null, null, []);
+
+    public static ResultadoDeRestauracion RestauradoConFolios(IReadOnlyList<FolioRestaurado> folios) => new(TipoDeAplicacion.Aplicado, null, null, folios);
+
+    public static ResultadoDeRestauracion Falta(ReferenciaDeEvento referencia) => new(TipoDeAplicacion.Falta, referencia, null, []);
+
+    public static ResultadoDeRestauracion OtraEmpresa(ReferenciaDeEvento referencia) => new(TipoDeAplicacion.OtraEmpresa, referencia, null, []);
+
+    public static ResultadoDeRestauracion Error(string detalle) => new(TipoDeAplicacion.Error, null, detalle, []);
+}
+
+/// <summary>
+/// Restaura en la sucursal, desde un respaldo viejo, lo que dice un sobre que el central guardó (SPEC-SYN-002 §8.9 y su enmienda DEC-304, IT-912). Lo implementa
+/// el módulo dueño del dato y se registra en DI como <c>IRestauradorDeEvento</c> (uno o varios por módulo; SYN elige por <see cref="Tipos"/>, como con
+/// <see cref="IAplicadorDeEvento"/>). Reglas del contrato:
+/// <list type="bullet">
+/// <item>Copia por id las filas completas del sobre (<c>filas</c>), como dueño del dato; no recalcula (el central copia, no recalcula).</item>
+/// <item>Idempotente: restaurar dos veces el mismo sobre deja las mismas filas, sin duplicar ni sumar.</item>
+/// <item>No publica eventos ni registra cambios para otras sucursales (no hay eco): corre con la bandeja de salida apagada.</item>
+/// <item>Corre en la transacción que abre SYN, una por sobre; no abre ni confirma otra. Si devuelve algo distinto de <c>Aplicado</c> o lanza, SYN revierte todo el sobre.</item>
+/// <item>Los folios que el sobre había usado se devuelven en <see cref="ResultadoDeRestauracion.Folios"/>; el restaurador no avanza series por su cuenta.</item>
+/// </list>
+/// </summary>
+public interface IRestauradorDeEvento
+{
+    /// <summary>Los tipos de evento que restaura.</summary>
+    IReadOnlyList<string> Tipos { get; }
+
+    /// <summary>Las versiones del cuerpo que sabe restaurar (SYN lleva las demás por los <see cref="IConversorDeEvento"/>).</summary>
+    IReadOnlyList<int> Versiones { get; }
+
+    /// <summary>Los documentos o registros (el agregado) que toca el sobre: un sobre en revisión detiene a los siguientes que comparten alguna.</summary>
+    IReadOnlyList<ReferenciaDeEvento> Claves(SobreDeEvento sobre);
+
+    Task<ResultadoDeRestauracion> RestaurarAsync(SobreDeEvento sobre, CancellationToken cancelacion);
+}
+
 /// <summary>Lleva el cuerpo de un evento de una versión vieja a la siguiente (SPEC-SYN-002 §7.2, §9.2). Lo implementa el módulo dueño.</summary>
 public interface IConversorDeEvento
 {
