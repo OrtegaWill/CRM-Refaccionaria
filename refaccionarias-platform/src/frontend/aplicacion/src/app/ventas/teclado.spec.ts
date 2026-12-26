@@ -69,12 +69,6 @@ interface Caso {
   envio: string;
   escritura: { metodo: string; url: string };
   verificar(cuerpo: Record<string, unknown>): void;
-  /**
-   * DEFECTO DE PRODUCTO (reportado en IT-919, no corregido aquí): el segundo Enter alcanza a salir antes de que el diálogo
-   * marque «guardando», y salen dos peticiones. Mientras no se corrija, la prueba exige que sean la MISMA escritura lógica
-   * (misma Idempotency-Key y mismo cuerpo), con lo que el servidor registra una sola.
-   */
-  doblePeticionConocida?: boolean;
 }
 
 const enSuperposicion = () =>
@@ -522,12 +516,7 @@ describe('Teclado completo en los formularios de dinero de Ventas y Caja (IT-919
           { timeout: 10000 },
         );
         const q = qs[0]!;
-        if (c.doblePeticionConocida) {
-          for (const otra of qs) {
-            expect(clave(otra), 'misma Idempotency-Key en el reintento').toBe(clave(q));
-            expect(otra.request.body).toEqual(q.request.body);
-          }
-        } else expect(qs, 'Enter doble debe escribir una sola vez').toHaveLength(1);
+        expect(qs, 'Enter doble debe escribir una sola vez').toHaveLength(1);
         c.verificar(q.request.body as Record<string, unknown>);
         expect(clave(q), 'falta Idempotency-Key').toBeTruthy();
         for (const otra of qs.slice(1))
