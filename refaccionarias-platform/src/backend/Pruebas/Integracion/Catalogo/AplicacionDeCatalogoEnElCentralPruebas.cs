@@ -99,6 +99,7 @@ public sealed class AplicacionDeCatalogoEnElCentralPruebas(MySqlDesechable mysql
     private static SobreDeEvento Con(SobreDeEvento sobre, Action<JsonNode> cambio)
     {
         var cuerpo = JsonNode.Parse(sobre.Datos)!;
+        _ = cuerpo.AsObject().Remove("filas");
         cambio(cuerpo);
         return sobre with { Datos = cuerpo.ToJsonString() };
     }
