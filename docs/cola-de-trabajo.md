@@ -320,3 +320,38 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 5 | IT-811 SYN: los eventos `aut.*` (11) y `rep.exportacion.*` (2) son informativos en el central y se pueden descartar (DEC-299, P-13; compleja; Sonnet; revisor Sonnet; M1–M3) | servidor SYN | programador-1 | — | **lanzable** |
 
 **Hallazgo para decidir (coordinador, P-13):** los eventos `aut.*` y `rep.exportacion.*` de una sucursal enlazada llegan al central sin aplicador y quedan en revisión `sinAplicador` sin poder descartarse (`TiposInformativos` vacía). Opciones: aplicador de acuse sin escritura, declararlos informativos o no enviarlos. Sin ficha hasta decidir.
+
+
+## Auditoría de fichas y cola por carril (planificador, 2026-12-26; orden de Ortega: VPS y agentes locales a máxima capacidad, siempre ≥2 fichas encoladas por carril)
+
+**Estado real de las fichas IT-780 a IT-907 (contrastado con `gh pr list --state all` y `git log origin/main`; el campo «Estado» de muchas fichas está atrasado y no se corrige una por una).**
+- **Integradas en `main`:** IT-782 a IT-802, IT-806, IT-808 a IT-820, IT-828, IT-832, IT-833 y 833b, IT-838, IT-839, IT-840, IT-870 a IT-872, IT-875 a IT-877 (PR 741 y 706), IT-878, IT-879 (en integra), IT-881 a IT-883, IT-885, IT-886 (PR 756), IT-887 a IT-899, IT-902, IT-904 y IT-892 (PR 758; falta solo su ficha, PR 734).
+- **Integradas en `integra/autorizacion-fase1`:** IT-841, 841b, 842 a 851 (PR 717), 853 (partes 1 y 2, PR 708 y 750), 857, 893. Falta de la fase 1: PR 716 (IT-852 A, espera 669 en `main`).
+- **Con PR abierto (todo en borrador salvo 667, 668, 669, 671, 672, 673, 666):** 656 (IT-803), 661 (IT-804), 666 (IT-821), 667 (IT-822), 668 (IT-824), 669 (IT-825), 671 (IT-823), 672 (IT-827), 673 (IT-807), 674 (IT-829), 677 (IT-834), 679 (IT-831), 684 (IT-836), 685 (IT-835), 690 (IT-826), 710 (IT-874), 716 (IT-852 A), 731 (IT-880), 748 (IT-876b), 759 (IT-905), 760 (IT-906), 761 (IT-907), 762 (IT-910, solo ficha), 734 (IT-892, solo ficha). La cola antigua (656 a 690) la lleva IT-900 (VPS) e IT-901/IT-903 (revisión y fusión).
+- **Escritas, sin PR y NO lanzables (puerta sin cumplir):** IT-856 (guía con capturas reales de Ortega), IT-859 (exige ADR-015 aceptado y su especificación; confirmar), IT-860 (exige cero equipos con método `navegador` y aprobación escrita de Ortega), IT-837 y IT-873 (rediseño: duet), IT-781 (choca con DEC-255, P-31, decisión de Ortega).
+- **Sin ficha y sin trabajo A:** los pendientes de servidor A del plan de reparto del 22-dic ya están hechos o en PR (P-01, P-16, P-20 a P-26, P-29, P-33 a P-35, P-37, P-39). Lo que queda es B/C: P-03, P-04, P-10, P-11, P-12 (la restauración desde el central sí sigue: R6 a R9), P-13 (resuelto por DEC-299), P-17, P-18 (unificar por RFC, decisión), P-19, P-27, P-28, P-30, P-31, P-32, P-36 y P-41.
+
+**Fichas escritas el 2026-12-26 (planificador; disjuntas entre sí y con los PR abiertos; pruebas pesadas en GitHub, DEC-298).**
+
+*Carril VPS (servidor; integraciones en GitHub; cada una en su rama y worktree; el VPS no compila de más):*
+| Orden | Ficha | Tipo | Programa | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-854 tipos `movil` y `tableta`, activación por .p12 (seguridad; Opus; revisor Sonnet + Opus; base `integra/autorizacion-fase1`; migración de `syn`) | compleja | VPS Opus | puerta cumplida (iPhone pasa; Android aceptada sin ejecutar, DEC-322); publicar su contrato primero | **lanzable YA** |
+| 2 | IT-912 restauración R6: `AplicacionDeLaRecuperacion` y `aplicar-recuperacion`, salto de 100 folios (DEC-308) (Sonnet; Sonnet + Opus; M1 a M6) | compleja | VPS Sonnet | PR 679 (IT-831, R1) fusionado; el contrato `IRestauradorDeEvento` puede empezar antes | lanzable al fusionar 679 |
+| 3 | IT-805 portal: mis factores (seguridad; Sonnet; Sonnet + Opus; M1 a M7) | compleja | VPS Sonnet | PR 661 (IT-804) fusionado (puede apilarse sobre su rama) | lanzable al fusionar 661 |
+| 4 | IT-858 reasignar un equipo a otra sucursal con la misma huella (seguridad y sincronización; Opus; Sonnet + Opus) | compleja | VPS Opus | PR 716 y 669 fusionados | en cola |
+| 5 | IT-914 restauración R8: restauradores de VEN, POS, INV, CAT y TER (dinero e inventario; Sonnet; Sonnet + Opus; M1 a M7) | compleja | VPS Sonnet | IT-912, PR 685, 748 y 677 fusionados | en cola |
+
+*Carril local (agentes de la Mac; en paralelo con el VPS; tope por medición: carga ≤6 y ≥2 GB libres):*
+| Orden | Ficha | Tipo | Programa | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1 | IT-911 menores de IT-896 en el semáforo local (`set +x`, borrado de bases `pl_*` recientes, ficha de IT-891) (simple; sin revisor) | simple | local Haiku | — | **lanzable YA** |
+| 2 | IT-861 Mac: `autorizar-equipo.sh` con Secure Enclave o llavero (parte A guion y guía; parte B migración de `proteccion`) (seguridad; revisor Sonnet + Opus) | compleja | local programador-1, Opus | parte A ninguna; parte B tras IT-854 | **lanzable YA (parte A)** |
+| 3 | IT-855 pantalla `/autorizar-equipo` para teléfonos (tokens y componentes del diseño nuevo; paquete inicial +1 kB como máximo) | compleja | local programador-2, Sonnet | contrato de IT-854 (primer commit del VPS) | lanzable al publicarse el contrato |
+| 4 | IT-915 portal: pantallas «Invitaciones» (listar y cancelar) y «Mis factores» contra los contratos fijos de IT-804 e IT-805 (seguridad en pantalla; Sonnet; Sonnet + Opus; M1 a M6) | compleja | local programador-2, Sonnet | contratos fijos; se fusiona tras IT-804 e IT-805 | **lanzable YA** (en paralelo con IT-855 solo si son agentes distintos: comparten `app.routes.ts`? no; archivos disjuntos) |
+| 5 | IT-913 restauración R7: restauradores de COM, FIN, CRM y TAL, sin FIS (DEC-310) (dinero; Sonnet; Sonnet + Opus en FIN; M1 a M6) | compleja | local programador-1, Sonnet | IT-912 fusionada | en cola |
+
+**Por escribir al lanzar la siguiente:** R9 (prueba de extremo a extremo y de 72 h, `RestauracionDeExtremoAExtremoPruebas.cs`; VPS en la CI; tras IT-913 e IT-914); IT-856 (guía de móviles) cuando Ortega aporte las capturas.
+**Fuera de la cola (no entran):** FIS real (DEC-310), respaldo local B0 a B7 (DEC-309), IT-859 y IT-860 (puertas), IT-781 (DEC-255), emergencia pasos 4 a 7 y consolidado (V2 y B), lo marcado «NO lanzar» sin su puerta, todo lo que decida negocio o necesite datos reales.
+
+**Carril de claude duet (2026-12-26, coordinador):** (1) IT-916 estilos fuera de `tokens.css` (código; sigue a IT-910, PR 762) — lanzable YA; (2) IT-873 pasada final del rediseño sobre `main` (verificación, sin código) — lanzable YA; (3) IT-855 pantalla `/autorizar-equipo` para teléfonos (reasignada de programador-2 a duet) — arranca cuando IT-854 publique su contrato. IT-915 sigue con el programador local.
