@@ -58,7 +58,7 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
 
     private static string MovimientoDeInventario(decimal cantidad) =>
         "INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, existencia_resultante, costo_promedio_resultante, creado_en) VALUES "
-        + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'entrada', 1, {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, 'prueba', UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, '{Dia} 14:00:00'); ";
+        + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'entrada_compra', 1, {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, 'prueba', UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, '{Dia} 14:00:00'); ";
 
     private static async Task<Dictionary<string, long>> ConteosAsync(string cadena)
     {
