@@ -44,7 +44,7 @@ public sealed class CompensacionPorParDeTiposPruebas(MySqlDesechable mysql) : Pr
 
         var mala = await Compensa(venta.MovimientoId, "entrada_compra", 1m);
         Assert.Equal("core.datos_invalidos", mala.Error!.Codigo);
-        Assert.Contains("no se compensa", mala.Error.Mensaje, StringComparison.Ordinal);
+        Assert.Contains(mala.Error.Detalle, d => d.Campo == "tipo" && d.Mensaje.Contains("no se compensa", StringComparison.Ordinal));
         Assert.Equal(antes, await e.ContarAsync("inv_movimiento"));
         // El sentido correcto con un tipo ajeno al original tampoco pasa, aunque venga un almacén destino.
         var otroAlmacen = await e.AlmacenAsync(admin, "OTRO");
