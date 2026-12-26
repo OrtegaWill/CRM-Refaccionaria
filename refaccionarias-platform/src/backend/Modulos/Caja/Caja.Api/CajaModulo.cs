@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Caja.Aplicacion;
 using Plataforma.Caja.Aplicacion.Sincronizacion;
 using Plataforma.Caja.Contratos;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
@@ -30,7 +32,9 @@ public sealed class CajaModulo : IModulo
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");
 
         servicios.AddHostedService<VerificacionDeArranqueDeCaja>();
-        servicios.AddScoped<RegistroDeCambios>();
+        // Los eventos de POS llevan las filas que su hecho escribió (SPEC-SYN-002 §7.3; IT-833): solo los de este RegistroDeCambios, los demás módulos publican igual.
+        servicios.AddScoped(p => new RegistroDeCambios(
+            p.GetRequiredService<IBitacora>(), new EventosConFilasDeCaja(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<ITurnosConEfectivoAbiertos, TurnosAbiertosDeLaEmpresa>();
         servicios.AddScoped<IProcesosAbiertos, ProcesosDeCajaAbiertos>();
         servicios.AddScoped<IConsultasCaja, ConsultasCajaParaReportes>();

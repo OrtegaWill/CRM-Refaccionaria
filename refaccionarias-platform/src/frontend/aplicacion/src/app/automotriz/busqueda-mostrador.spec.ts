@@ -505,6 +505,7 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
 
     it('AC-IT-491-01: apagado pide las filas de 76 px que caben; encendido, 50, y vuelve a la página 1', async () => {
       const m = await montar();
+      TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
       const filas = TestBed.inject(FilasServicio);
       filas.ajustarA(alto(15)); // 15 filas de 36 px = 540 px: caben 7 de 76 (nunca más: 7 × 76 = 532).
       escribir(m.campo, 'ddnc 9911');
@@ -526,6 +527,7 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
 
     it('AC-IT-491-02: al medir otro alto vuelve a pedir; con el mismo tamaño no repite', async () => {
       const m = await montar();
+      TestBed.inject(FilasServicio).ver50.set(false); // diseño 2026-12: encendido por omisión
       const filas = TestBed.inject(FilasServicio);
       filas.ajustarA(alto(15));
       escribir(m.campo, 'ddnc 9911');

@@ -100,3 +100,26 @@
 .datos dd {
   margin: 0;
 }
+
+/* Diseño 2026-12: una tabla simple ancha se desplaza de lado dentro de su marco; sus celdas no se parten. */
+.tabla-desplazable {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.tabla-desplazable th,
+.tabla-desplazable td {
+  white-space: nowrap;
+}
+
+/* Diseño 2026-12: un nombre que se pulsa dentro de una celda no se sale de ella (en celular quedaba tapado por la siguiente). */
+.nombre-en-celda {
+  max-width: 100%;
+}
+
+.nombre-en-celda > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

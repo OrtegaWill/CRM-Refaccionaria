@@ -34,9 +34,11 @@ export interface DatosDeFormularioDePrecio {
  * `autorizacionId` y la misma clave de idempotencia. Si la persona espera o cancela, aquí se explica que la
  * solicitud quedó pendiente. Las advertencias (bajo el costo, bajo el margen mínimo) solo llegan a quien puede ver el costo.
  */
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
+
 @Component({
   selector: 'app-precio-formulario',
-  imports: [Aviso, Boton, Campo, SelectorConcepto, Selector],
+  imports: [CampoFecha, Aviso, Boton, Campo, SelectorConcepto, Selector],
   template: `
     @if (resultado(); as r) {
       <div class="formulario" data-resultado>
@@ -70,7 +72,7 @@ export interface DatosDeFormularioDePrecio {
           [(valor)]="conceptoId"
         />
         <ui-campo etiqueta="Importe" [(valor)]="importe" [error]="errorImporte()" />
-        <ui-campo
+        <app-campo-fecha
           etiqueta="Vigente desde (AAAA-MM-DD, vacío: desde ahora)"
           [(valor)]="vigenteDesde"
           [error]="errorFecha()"

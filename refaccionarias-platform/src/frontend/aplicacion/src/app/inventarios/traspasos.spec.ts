@@ -17,7 +17,7 @@ import { CONCEPTO_A, INV, elegirOpcion, responderAlmacenes } from '../../pruebas
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { Traspasos } from './traspasos';
 
-const URL = `${INV}/traspasos?pagina=1&tamano=50`;
+const URL = `${INV}/traspasos?pagina=1&tamano=50&destino=almacen`;
 const L1 = {
   id: 'tl-1',
   conceptoId: 'c-1',

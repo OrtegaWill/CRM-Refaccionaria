@@ -39,6 +39,11 @@ export interface ColumnaTabla<T> {
   tipo?: TipoColumna;
   /** Peso del ancho de la columna entre las demás (fracciones). Por omisión 1. */
   peso?: number;
+  /**
+   * Ancho mínimo en múltiplos de `--space-12` (por omisión 2; 4 para la columna `acciones`, que si no corta sus botones en celular). Para celdas de plantilla que no deben cortarse, como
+   * dos insignias juntas (diseño 2026-12).
+   */
+  minimo?: number;
   /** Muestra un botón en el encabezado que pide ordenar por esta columna. */
   ordenable?: boolean;
   /** Valor ya formateado a mostrar. Sin él se usa `fila[clave]`. */
@@ -78,6 +83,41 @@ function caracteresDeFecha<T>(columna: ColumnaTabla<T>, filas: readonly T[]): nu
 }
 
 /**
+ * D11 (IT-871): el mínimo de una columna también sale de su encabezado y, en las de cifras, de su valor más largo, para
+ * que ninguno se corte con «…». Las cuentas van en `ch` del cuerpo; para decidir si superan el mínimo de siempre se
+ * estima con `PX_POR_CH` y `--space-12` (48 px): si no lo superan, la columna conserva su mínimo de hoy.
+ */
+const PX_POR_CH = 8;
+const PX_SPACE_12 = 48;
+/** Relleno de la celda (2 × `--space-2`) más un margen: lo que se suma a los caracteres. */
+const PX_RELLENO = 18;
+/** Una mayúscula del encabezado, con su espaciado, mide más que un `ch` del cuerpo (medido en Chrome: hasta ~1.1). */
+const ANCHO_DE_MAYUSCULA = 1.15;
+/** Ancho del icono de orden y su separación, en `ch`. */
+const CH_ICONO_DE_ORDEN = 3;
+/** Un encabezado más largo que esto, con varias palabras, va en dos líneas en lugar de reservar todo su ancho. */
+export const TOPE_DE_ENCABEZADO_EN_UNA_LINEA = 18;
+
+/** Caracteres de la línea más larga del encabezado: entero, o partido en dos líneas por la palabra más al centro. */
+export function caracteresDeEncabezado(texto: string): number {
+  const t = texto.trim();
+  if (t.length <= TOPE_DE_ENCABEZADO_EN_UNA_LINEA || !t.includes(' ')) return t.length;
+  let mejor = t.length;
+  for (let i = t.indexOf(' '); i >= 0; i = t.indexOf(' ', i + 1))
+    mejor = Math.min(mejor, Math.max(i, t.length - i - 1));
+  return mejor;
+}
+
+/** Caracteres del valor más largo de una columna de cifras con `valor` (las primeras filas); 0 en las demás. */
+function caracteresDeCifra<T>(columna: ColumnaTabla<T>, filas: readonly T[]): number {
+  if (columna.tipo !== 'cifra' || !columna.valor) return 0;
+  let mayor = 0;
+  for (const fila of filas)
+    mayor = Math.max(mayor, String(columna.valor(fila) ?? '').trim().length);
+  return mayor;
+}
+
+/**
  * Tabla de datos (diseno-interfaz.md §4). No consulta datos: recibe `filas` y emite eventos
  * (`seleccion`, `orden`, `activar`); la paginación y el orden los resuelve la pantalla (IT-006 P3).
  *
@@ -100,7 +140,7 @@ function caracteresDeFecha<T>(columna: ColumnaTabla<T>, filas: readonly T[]): nu
   imports: [Boton, EstadoVacio, Esqueleto, LucideDynamicIcon, NgTemplateOutlet],
   templateUrl: './tabla.html',
   styleUrl: './tabla.css',
-  host: { '[class.ajustar]': 'ajustar()' },
+  host: { '[class.ajustar]': 'ajustar()', '[class.desplazar]': 'desplazar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tabla<T> {
@@ -123,6 +163,11 @@ export class Tabla<T> {
    * Apagado por omisión: la tarjeta mide lo que miden sus filas.
    */
   readonly ajustar = input(false);
+  /**
+   * Diseño 2026-12: la tarjeta llena el alto que le da su contenedor y las filas se desplazan dentro, con el encabezado de
+   * columnas fijo y desplazamiento horizontal propio. Las filas conservan su alto (no se reparten el sobrante).
+   */
+  readonly desplazar = input(false);
   /** Alto de fila en px (32 a 62; 36 por omisión). */
   readonly altoFila = input(ALTO_FILA_BASE);
   readonly tituloVacio = input('No hay nada que mostrar');
@@ -180,10 +225,27 @@ export class Tabla<T> {
     const columnas = this.columnas()
       .map((c) => {
         const caracteres = caracteresDeFecha(c, filas);
+        const base = c.minimo ?? (c.clave === 'acciones' ? 4 : 2);
         // Una fecha con hora nunca se corta (IT-035, H2): su ancho mínimo es el de su valor más largo.
-        const minimo = caracteres
+        let minimo = caracteres
           ? `max(calc(var(--space-12) * 2), calc(${caracteres}ch + var(--space-6) + 2px))`
-          : 'calc(var(--space-12) * 2)';
+          : `calc(var(--space-12) * ${base})`;
+        const pxBase = caracteres
+          ? Math.max(2 * PX_SPACE_12, caracteres * PX_POR_CH + 26)
+          : base * PX_SPACE_12;
+        // D11: ni el encabezado ni el importe más largo se cortan; solo se agregan si piden más que el mínimo.
+        const extra: string[] = [];
+        const letras = caracteresDeEncabezado(c.encabezado);
+        const icono = c.ordenable ? CH_ICONO_DE_ORDEN : 0;
+        if ((letras + icono) * PX_POR_CH + PX_RELLENO > pxBase)
+          extra.push(
+            `calc(${Math.ceil(letras * ANCHO_DE_MAYUSCULA) + icono}ch + var(--space-4) + 2px)`,
+          );
+        const cifra = caracteresDeCifra(c, filas);
+        if (cifra * PX_POR_CH + PX_RELLENO > pxBase)
+          extra.push(`calc(${cifra}ch + var(--space-4) + 2px)`);
+        if (extra.length)
+          minimo = `max(${caracteres ? minimo.slice(4, -1) : minimo}, ${extra.join(', ')})`;
         return `minmax(${minimo}, ${c.peso ?? 1}fr)`;
       })
       .join(' ');

@@ -12,7 +12,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { elegirOpcion } from '../../pruebas/inv';
+import { elegirOpcion, terceroBuscado } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { PagosProveedor } from './pago-proveedor';
 
@@ -132,10 +132,7 @@ describe('Pagos a proveedores y reversa (IT-405; SPEC-FIN-002 §5.2, BR-FIN-003)
   }
 
   async function elegirProveedor(m: M, docs: object[]) {
-    escribir(panel().querySelector('app-selector-tercero ui-busqueda input'), 'Proveedor');
-    await esperarMs(400);
-    await m.esperar();
-    const q = m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`);
+    const q = await terceroBuscado(panel(), 'Proveedor', m.esperar, m.ctl);
     expect(q.request.params.get('rol')).toBe('proveedor');
     q.flush(pagina([PROVEEDOR], 20));
     await m.esperar();

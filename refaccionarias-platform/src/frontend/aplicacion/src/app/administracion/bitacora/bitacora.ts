@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { SesionServicio, formatearFechaHora, tienePermiso } from '@nucleo';
-import type { ErrorUi } from '@nucleo/administracion';
+import { AdministracionServicio, type ErrorUi } from '@nucleo/administracion';
 import { ControlServicio, RegistroDeBitacora } from '@nucleo/control';
 import { Aviso, Boton, Campo, EstadoVacio, SuperposicionServicio } from '@ui';
 import {
@@ -19,6 +19,8 @@ import {
   ColumnaTabla,
   FilasServicio,
   InterruptorFilas,
+  OpcionSelector,
+  Selector,
   Tabla,
   recargarAlCambiarTamano,
 } from '@ui/pesados';
@@ -40,7 +42,17 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 @Component({
   selector: 'app-bitacora',
-  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    Campo,
+    EstadoVacio,
+    PiePaginacion,
+    Selector,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-bitacora">
       <header class="encabezado">
@@ -71,13 +83,31 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
               (input)="hasta.set(valorDe($event))"
             />
           </div>
-          <ui-campo
-            etiqueta="Usuario (identificador)"
-            [(valor)]="usuarioId"
-            [error]="errorUsuario()"
-          />
+          @if (puedeListarUsuarios()) {
+            <!-- Diseño 2026-12 (pedido de Will): el usuario se elige en un combo donde se escribe su nombre. -->
+            <ui-selector
+              etiqueta="Usuario"
+              marcador="Todos los usuarios"
+              [opciones]="opcionesUsuario()"
+              [buscable]="true"
+              [valor]="usuarioId()"
+              (valorChange)="usuarioId.set($event ?? '')"
+            />
+          } @else {
+            <ui-campo
+              etiqueta="Usuario (identificador)"
+              [(valor)]="usuarioId"
+              [error]="errorUsuario()"
+            />
+          }
           <ui-campo etiqueta="Entidad" [(valor)]="entidad" />
           <ui-campo etiqueta="Acción" [(valor)]="accion" />
+          @if (conFiltros()) {
+            <!-- Diseño 2026-12 (pedido de Will): volver a «Todos» de un golpe; el rango se queda. -->
+            <button uiBoton type="button" data-quitar-filtros (click)="quitarFiltros()">
+              Quitar filtros
+            </button>
+          }
           <button uiBoton type="submit" variante="primario" [disabled]="cargando()">
             Consultar
           </button>
@@ -95,9 +125,10 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
+        <div class="contenedor-tabla ajustada" uiAjusteFilas>
           <ui-tabla
             [ajustar]="filas.ajustar()"
+            [desplazar]="!filas.ajustar()"
             etiqueta="Registros de bitácora"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -123,6 +154,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       <ng-template #celdaVer let-r>
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           variante="fantasma"
           [attr.aria-label]="'Ver el detalle de ' + r.accion + ' de ' + r.usuario.nombre"
@@ -158,6 +190,20 @@ export class Bitacora {
   protected readonly accion = signal('');
   protected readonly errorRango = signal<string | null>(null);
   protected readonly errorUsuario = signal<string | null>(null);
+
+  /** Diseño 2026-12: quien administra usuarios elige al usuario por nombre; sin ese permiso, se escribe su identificador. */
+  private readonly administracion = inject(AdministracionServicio);
+  protected readonly puedeListarUsuarios = computed(() =>
+    tienePermiso(this.sesion.permisos(), 'core.usuario.administrar'),
+  );
+  private readonly usuarios = signal<readonly { id: string; nombre: string }[]>([]);
+  protected readonly opcionesUsuario = computed<OpcionSelector[]>(() => [
+    { valor: '', etiqueta: 'Todos los usuarios' },
+    ...this.usuarios().map((u) => ({ valor: u.id, etiqueta: u.nombre })),
+  ]);
+  protected readonly conFiltros = computed(
+    () => !!(this.usuarioId().trim() || this.entidad().trim() || this.accion().trim()),
+  );
 
   protected readonly datos = signal<readonly RegistroDeBitacora[]>([]);
   protected readonly cargando = signal(false);
@@ -199,6 +245,24 @@ export class Bitacora {
     effect(() => {
       if (this.puedeVer()) untracked(() => this.consultarInicial());
     });
+    effect(() => {
+      if (this.puedeVer() && this.puedeListarUsuarios())
+        untracked(() => void this.cargarUsuarios());
+    });
+  }
+
+  private async cargarUsuarios(): Promise<void> {
+    const r = await this.administracion.listarUsuarios({ pagina: 1, tamano: 200, estado: null });
+    if (r.ok) this.usuarios.set(r.valor.datos.map((u) => ({ id: u.id, nombre: u.nombre })));
+  }
+
+  /** Diseño 2026-12: usuario, entidad y acción a «Todos» y consulta de nuevo con el mismo rango. */
+  protected quitarFiltros(): void {
+    this.usuarioId.set('');
+    this.entidad.set('');
+    this.accion.set('');
+    this.errorUsuario.set(null);
+    this.consultar();
   }
 
   protected valorDe(e: Event): string {

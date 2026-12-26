@@ -136,3 +136,5 @@ Entonces responde 422 fis.documento.otro_cliente
 ```
 
 **Enmienda DEC-303 (2026-12-23, Ortega, D7/P-27):** se aprueba que el documento por origen del taller lleve el alcance de unidad con el mismo formato que los demás orígenes (DEC-296, DEC-297). Pendiente de prueba que junte las dos puntas (documento `tal.orden` en consumos por unidad y en el consolidado) y de que `GET /ven/documentos` devuelva la unidad.
+
+**Enmienda DEC-307 (2026-12-23, Ortega):** el consolidado se arma también por unidad (columna y filtro de unidad en la pantalla, IT-830). La huella de transición F5 de IT-750 no se programa.

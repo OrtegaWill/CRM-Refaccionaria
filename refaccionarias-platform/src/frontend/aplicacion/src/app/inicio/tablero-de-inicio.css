@@ -1,4 +1,5 @@
-/* Inicio (diseño 2026-12, prototipo aprobado): indicadores, lo que pide atención y accesos rápidos. Solo tokens. */
+/* Inicio (diseño 2026-12, prototipo aprobado): lo que pide atención y accesos rápidos. Solo tokens; los indicadores
+   son `ui-indicadores` de bibliotecas/ui (IT-837). */
 :host {
   display: flex;
   flex-direction: column;
@@ -21,13 +22,6 @@
   color: var(--text-3);
 }
 
-.indicadores {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 4), 1fr));
-  gap: var(--space-3);
-}
-
-.indicador,
 .tarjeta,
 .acceso {
   border: 1px solid var(--border);
@@ -36,33 +30,8 @@
   color: var(--text);
 }
 
-.indicador {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-3) var(--space-4);
-  text-decoration: none;
-}
-
-.indicador:hover,
 .acceso:hover {
   border-color: var(--acento);
-}
-
-.indicador-titulo,
-.indicador-nota {
-  color: var(--text-3);
-}
-
-.indicador-cifra {
-  min-width: 0;
-  font: var(--text-title);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.indicador.acento .indicador-cifra {
-  color: var(--primary-text);
 }
 
 .bloque {
@@ -131,7 +100,6 @@
   cursor: pointer;
 }
 
-.indicador:focus-visible,
 .acceso:focus-visible,
 .tarjeta-boton:focus-visible {
   outline: 2px solid var(--focus);
@@ -142,10 +110,6 @@
   /* La barra de navegación de abajo no tapa los últimos accesos. */
   :host {
     padding-bottom: var(--barra-inferior);
-  }
-
-  .indicadores {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .tarjetas {
