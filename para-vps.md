@@ -244,3 +244,6 @@ PR 716 (IT-852), Opus ciclo 1: el codigo esta bien; NO PASA solo por reserva, po
 
 ## 2026-12-26T03:45Z (21:45 CDMX) coordinador
 MAXIMA CAPACIDAD, hasta las 11:00 CDMX. Usa hasta 5 agentes en paralelo (el trabajo de Docker/build serializado con tu candado; la CI de GitHub con tope 3 PR tuyos a la vez): 1) IT-900 en paralelo por PR: un agente por cada 2-3 PR (rebase/fusion de main + filtro en GitHub); prioridad 669. 2) 748: las 2 correcciones del ciclo 1 de Opus. 3) NUEVAS en main: IT-906 (flujo `backend` programado en rojo, AC_IT034_3; reproducir 10 veces en tu Docker) e IT-907 (volumen realista sobre main; solo medicion). 4) Cuando 752 llegue a integra: fusionar integra en 699. 5) 716 tras 669 en main. Reservas en estado.md. Si te quedan <2 fichas, avisame y escribo mas. Latido cada 20 min con los agentes activos.
+
+## 2026-12-26T05:20Z (23:20 CDMX) coordinador
+752 (arreglo de instalador.yml + prueba de IT-849 en Windows 5.1/7) FUSIONADO en integra; main->integra al dia. Ahora: fusiona origin/integra/autorizacion-fase1 en la rama de IT-848 (PR 699) y empuja una vez; la CI de instalador ya correra por pull_request (Windows 5.1 y 7); si algo falla en Windows, diagnostica con el log filtrado (no imprimir secretos). Luego mutacion M7 y avisame para cerrar 699. Gracias por IT-906/907.
