@@ -7,6 +7,10 @@ set -u
 G=$(cd "$(dirname "$0")" && pwd)/semaforo-local.sh
 T=$(mktemp -d "${TMPDIR:-/tmp}/semaforo-prueba.XXXXXX"); trap 'rm -rf "$T"' EXIT
 CLAVE=CLAVE-FALSA-777; fallas=0
+# IT-896 punto 3: la IT esperada se deriva igual que el guion (rama, carpeta o «local»), o por SEMAFORO_PRUEBA_IT; no está fija en «IT-891».
+IT=${SEMAFORO_PRUEBA_IT:-$(git branch --show-current 2>/dev/null | grep -oE 'IT-[0-9]+' | head -1)}
+[ -n "$IT" ] || IT=$(basename "$(git rev-parse --show-toplevel 2>/dev/null)" | grep -oE 'IT-[0-9]+' | head -1); [ -n "$IT" ] || IT=local
+BASE=pruebas_$(printf '%s' "$IT" | tr -c 'A-Za-z0-9\n' _)
 printf '0.50 0.50 0.50 1/100 1\n' >"$T/carga-baja"; printf '9.50 8.00 7.00 1/100 1\n' >"$T/carga-alta"
 printf 'MemAvailable:    8000000 kB\n' >"$T/mem-ok"; printf 'MemAvailable:     900000 kB\n' >"$T/mem-poca"
 # Docker de mentira: registra las órdenes (con la cadena enmascarada) y devuelve el resultado que pide STUB_RC.
@@ -14,6 +18,11 @@ cat >"$T/docker" <<'D'
 #!/usr/bin/env bash
 case "$1" in
   info) exit 0 ;;
+  ps) case "$*" in *semaforo-*) echo "${STUB_SEMAFOROS:-}" ;; *mysql-pruebas*) echo "${STUB_MYSQL:-}" ;; esac ;;
+  exec) echo "exec $*" >>"$STUB_LOG"  # IT-896 punto 7: MySQL de mentira
+        case "$*" in *"df -P"*) f=$STUB_DF; [ -f "$f.2" ] && [ -f "$STUB_LOG.dropped" ] && f=$f.2; cat "$f" ;;
+          *"count(*)"*) echo "${STUB_CONEX:-0}" ;; *"information_schema.schemata"*) printf '%s' "${STUB_BASES:-}" ;;
+          *B=*) a="$*"; echo "drop ${a#*B=}" | cut -d' ' -f1-2 >>"$STUB_LOG"; : >"$STUB_LOG.dropped" ;; esac ;;
   run) [ "${STUB_RUN_FALLA:-}" = 1 ] && exit 1
        echo "run $*" >>"$STUB_LOG"; printenv SEMAFORO_GRUPOS >>"$STUB_LOG"; echo "env-cadena=$(printenv PLATAFORMA_MYSQL_PRUEBAS | sed -E 's/(Password|Pwd) *=[^;]*/\1=***/Ig')" >>"$STUB_LOG"
        # IT-890: la cadena debe llegar por un archivo montado de solo lectura; el stub anota su modo y su contenido enmascarado.
@@ -24,7 +33,7 @@ case "$1" in
        fi
        echo stubcid ;;
   logs) [ -z "${STUB_CADENA_VACIA:-}" ] || { cat "$STUB_OUT"; exit 0; }
-        if [ "$STUB_RC" = 0 ]; then echo "OK build -warnaserror"; else echo "FALLA build -warnaserror"; fi; [ -z "${STUB_ESPERA:-}" ] || sleep 30 ;;
+        if [ "$STUB_RC" = 0 ]; then echo "OK build -warnaserror"; else echo "FALLA build -warnaserror"; [ -z "${STUB_LLENO:-}" ] || echo "The table 'indexes' is full"; fi; [ -z "${STUB_ESPERA:-}" ] || sleep 30 ;;
   wait) [ -z "${STUB_CADENA_VACIA:-}" ] || { cat "$STUB_OUT.rc"; exit 0; }
         [ -z "${STUB_ESPERA:-}" ] || sleep 30; echo "${STUB_RC:-0}" ;;
   rm) echo "$*" >>"$STUB_LOG" ;;
@@ -56,15 +65,18 @@ afirma P1-cadena-no-va-en-las-ordenes bash -c '! grep -qE -- "run .*(-e PLATAFOR
 # IT-890 punto 3: la cadena va por archivo 600 de solo lectura, y se borra al terminar (también si falla).
 afirma I3-cadena-por-archivo-montado-ro grep -qE -- 'run .* -v [^ ]*/cadena\.[^ ]*:/run/cadena:ro' "$T/log"
 afirma I3-archivo-de-cadena-modo-600 grep -qx 'cadena-modo -rw-------' "$T/log"
-afirma I3-el-archivo-trae-la-base-de-la-iteracion grep -q 'Database=pruebas_IT_891' "$T/log"
+afirma I3-el-archivo-trae-la-base-de-la-iteracion grep -q "Database=$BASE" "$T/log"
 afirma I3-el-entorno-del-docker-no-trae-la-cadena grep -qx 'env-cadena=' "$T/log"
 afirma I3-archivo-borrado-al-terminar bash -c '! ls "$1"/cadena.* >/dev/null 2>&1' _ "$T/tmp"
-afirma L1-run-lleva-nombre-unico grep -qE '^run .* --name semaforo-IT-891-[0-9]+ ' "$T/log"
-afirma L1-limpieza-por-nombre-unico grep -qE '^rm -f semaforo-IT-[0-9]+-[0-9]+$' "$T/log"
-afirma P1-base-por-iteracion grep -q 'Database=pruebas_IT_891' "$T/log"
+afirma L1-run-lleva-nombre-unico-con-sufijo-aleatorio grep -qE "^run .* --name semaforo-$IT-[0-9]+-[A-Za-z0-9]{6} " "$T/log"
+afirma L1-limpieza-por-nombre-unico grep -qE "^rm -f semaforo-$IT-[0-9]+-[A-Za-z0-9]{6}$" "$T/log"
+# IT-896 punto 1: dos corridas con el mismo pid reciclado no comparten nombre (el sufijo cambia por corrida).
+n1=$(grep -oE -- '--name [^ ]+' "$T/log" | head -1); caso L1b-segunda-corrida 0 - Caja; n2=$(grep -oE -- '--name [^ ]+' "$T/log" | head -1)
+afirma L1-el-nombre-cambia-entre-corridas bash -c '[ -n "$1" ] && [ "$1" != "$2" ]' _ "$n1" "$n2"
+afirma P1-base-por-iteracion grep -q "Database=$BASE" "$T/log"
 if [ "$(uname)" = Darwin ]; then afirma P1-anfitrion-en-mac grep -q 'Server=host.docker.internal' "$T/log"; else afirma P1-red-anfitrion-en-linux grep -q -- '--network host' "$T/log"; fi
 STUB_RC=1 caso N1-no-pasa 1 "NO PASA:" Caja
-afirma L1-limpieza-tambien-si-falla grep -qE '^rm -f semaforo-IT-[0-9]+-[0-9]+$' "$T/log"
+afirma L1-limpieza-tambien-si-falla grep -qE "^rm -f semaforo-$IT-[0-9]+-[A-Za-z0-9]{6}$" "$T/log"
 caso M1-filtro-modulo 0 - Caja
 afirma M1-filtro-modulo-incluye-caja grep -q 'Integracion.Caja\.' "$T/log"
 afirma M1-filtro-modulo-excluye-otros bash -c '! grep -q "Integracion.Ventas\.\|Integracion.Inventarios\." "$1"' _ "$T/log"
@@ -124,9 +136,42 @@ mkdir -p "$T/tmp"; : >"$T/tmp/cadena.vieja"; : >"$T/tmp/cadena.nueva"; python3 -
 caso K1-barrido-al-arrancar 0 - Caja
 afirma K1-borra-cadena-vieja bash -c '[ ! -e "$1/cadena.vieja" ]' _ "$T/tmp"
 afirma K1-deja-cadena-reciente test -e "$T/tmp/cadena.nueva"
+# IT-896 punto 5: con un contenedor semaforo-* en marcha no se barre nada y se avisa (IT-891 punto 4: el aviso se afirma).
+: >"$T/tmp/cadena.vieja"; python3 -c 'import os,sys,time; t=time.time()-7200; os.utime(sys.argv[1],(t,t))' "$T/tmp/cadena.vieja"
+STUB_SEMAFOROS=abc123 caso K2-aviso-de-contenedores-semaforo 0 "AVISO: hay contenedores semaforo-* en marcha" Caja
+afirma K2-con-contenedor-en-marcha-no-barre test -e "$T/tmp/cadena.vieja"
+afirma K2-no-toca-contenedores-ajenos bash -c '! grep -qE "^rm -f semaforo-abc" "$1"' _ "$T/log"
+rm -f "$T/tmp/cadena.vieja"
+# ---- IT-896 punto 7: MySQL de pruebas lleno. Solo se borran bases pl_<hash> sin conexiones y sin otro trabajo pesado ----
+echo 80 >"$T/df80"; echo 10 >"$T/df10"; echo 99 >"$T/df99"
+MB=$(printf 'pl_0123abcd_x\npl_deadbeef\n')
+mysql() { STUB_MYSQL=1 STUB_DF="$T/$1" STUB_BASES=${STUB_BASES-$MB} caso "$2" "$3" "$4" Caja; }
+mysql df10 Q0-bajo-70-no-avisa-ni-borra 0 - ; afirma Q0-no-borra-con-poco-uso bash -c '! grep -q "^drop" "$1"' _ "$T/log"
+afirma Q0-no-avisa-con-poco-uso bash -c '! printf "%s" "$1" | grep -q "AVISO: el disco"' _ "$SAL"
+rm -f "$T/log.dropped"; mysql df80 Q1-avisa-sobre-70-y-lista 0 "AVISO: el disco de datos del MySQL de pruebas"
+afirma Q1-lista-antes-de-borrar bash -c 'printf "%s" "$1" | grep -q "huérfanas a borrar.*pl_0123abcd_x.*pl_deadbeef"' _ "$SAL"
+afirma Q1-borra-las-dos-pl bash -c '[ "$(grep -c "^drop" "$1")" = 2 ] && grep -q "^drop pl_0123abcd_x" "$1" && grep -q "^drop pl_deadbeef" "$1"' _ "$T/log"
+rm -f "$T/log.dropped"; STUB_BASES=$(printf 'pruebas_IT_1\nmysql\nplx_1234abcd\nPL_0123abcd\npl_0123abcd_x\n') mysql df80 Q2-solo-borra-pl-hash 0 -
+afirma Q2-no-borra-bases-que-no-son-pl-hash bash -c '[ "$(grep -c "^drop" "$1")" = 1 ] && grep -q "^drop pl_0123abcd_x" "$1"' _ "$T/log"
+rm -f "$T/log.dropped"; STUB_CONEX=3 mysql df80 Q3-con-conexiones-no-borra 0 "conexiones activas"
+afirma Q3-no-borra-con-conexiones bash -c '! grep -q "^drop" "$1"' _ "$T/log"
+# otro agente corriendo: otro turno de pesado.sh ocupado => no se borra
+python3 -I "$(dirname "$G")/candado.py" -n "$T/tmp/pesado2.lock" sleep 60 & ag=$!; sleep 1
+rm -f "$T/log.dropped"; mysql df80 Q4-otro-agente-no-borra 0 "otro trabajo pesado en curso"
+afirma Q4-no-borra-con-otro-agente bash -c '! grep -q "^drop" "$1"' _ "$T/log"
+kill "$ag" 2>/dev/null; wait "$ag" 2>/dev/null
+# sigue lleno tras limpiar => 5, sin contenedor de integración
+rm -f "$T/log.dropped"; mysql df99 Q5-sigue-lleno-sale-5 5 "NO VERIFICADO: MySQL de pruebas lleno"
+afirma Q5-no-arranca-integracion-si-esta-lleno bash -c '! grep -q "^run " "$1"' _ "$T/log"
+# la prueba falla con «table is full» => 5, no NO PASA
+rm -f "$T/log.dropped"; STUB_LLENO=1 STUB_RC=1 caso Q6-table-is-full-es-5-no-NO-PASA 5 "NO VERIFICADO: MySQL de pruebas lleno" Caja
+afirma Q6-no-dice-NO-PASA bash -c '! printf "%s" "$1" | grep -q "^NO PASA"' _ "$SAL"
+# sin contenedor MySQL conocido no se hace nada
+caso Q7-sin-contenedor-mysql 0 - Caja; afirma Q7-sin-contenedor-no-ejecuta-exec bash -c '! grep -q "^exec" "$1"' _ "$T/log"
 # ---- IT-891 punto 3: .env de otro dueño (un archivo de root) se dice, no «Falta PLATAFORMA_MYSQL_PRUEBAS» ----
 CM=$(dirname "$G")/con-mysql-pruebas.sh
-afirma W3-env-de-otro-dueno-se-dice bash -c 'HOME="$1/casa" PLATAFORMA_MYSQL_PRUEBAS= PLATAFORMA_MYSQL_ENV=/etc/hosts PLATAFORMA_TMP="$1" bash "$2" true >/dev/null 2>"$3"; r=$?; [ $r = 2 ] && grep -q "es de otro dueño" "$3" && ! grep -q "Falta PLATAFORMA" "$3"' _ "$T/tmp" "$CM" "$T/err-dueno"
+w3() { if [ "$(id -u)" = 0 ]; then echo "salta $1: eres root (IT-896 punto 2: un archivo de root es tuyo; la prueba no tiene sentido)"; else afirma "$@"; fi; }
+w3 W3-env-de-otro-dueno-se-dice bash -c 'HOME="$1/casa" PLATAFORMA_MYSQL_PRUEBAS= PLATAFORMA_MYSQL_ENV=/etc/hosts PLATAFORMA_TMP="$1" bash "$2" true >/dev/null 2>"$3"; r=$?; [ $r = 2 ] && grep -q "es de otro dueño" "$3" && ! grep -q "Falta PLATAFORMA" "$3"' _ "$T/tmp" "$CM" "$T/err-dueno"
 afirma W3-env-propio-se-usa bash -c 'printf "PLATAFORMA_MYSQL_PRUEBAS=x\n" >"$1/ok.env"; PLATAFORMA_MYSQL_PRUEBAS= PLATAFORMA_MYSQL_ENV="$1/ok.env" PLATAFORMA_TMP="$1" bash "$2" printenv PLATAFORMA_MYSQL_PRUEBAS | grep -qx x' _ "$T/tmp" "$CM"
 # ---- IT-890 punto 4: el trap está antes del docker run y detiene lo propio (contenedor por id, archivo, logs) con TERM ----
 rm -rf "$T/tmp"/cadena.*; : >"$T/log"
@@ -136,7 +181,7 @@ for i in 1 2 3 4 5 6 7 8 9 10; do grep -q '^run ' "$T/log" 2>/dev/null && break;
 pid=$(ps -axo pid=,command= | grep -E -- "^ *[0-9]+ bash [^ ]*semaforo-local.sh --interno" | grep -F -- "$T/tmp" | awk 'NR==1{print $1}')
 afirma T4-hay-hijo-interno test -n "$pid"
 [ -z "$pid" ] || kill -TERM "$pid"; sleep 3
-afirma T4-term-detiene-el-contenedor-propio-por-nombre grep -qE '^rm -f semaforo-IT-[0-9]+-[0-9]+$' "$T/log"
+afirma T4-term-detiene-el-contenedor-propio-por-nombre grep -qE "^rm -f semaforo-$IT-[0-9]+-[A-Za-z0-9]{6}$" "$T/log"
 afirma T4-term-borra-el-archivo-de-cadena bash -c '! ls "$1"/cadena.* >/dev/null 2>&1' _ "$T/tmp"
 kill "$bg" 2>/dev/null; wait "$bg" 2>/dev/null; pkill -f -- "$T/docker logs" 2>/dev/null
 # ---- IT-890 punto 4: carpetas con espacios o comodines no se parten ni se expanden (corre la app completa) ----
@@ -152,7 +197,7 @@ EN=$(dirname "$G")/entorno.sh
 mkdir -p "$T/abierta"; chmod 777 "$T/abierta"
 afirma E-tmp-propia-queda-en-700 bash -c 'PLATAFORMA_TMP="$1" bash -c ". \"$2\"" && [ "$(ls -ld "$1" | cut -c1-10)" = drwx------ ]' _ "$T/abierta" "$EN"
 # IT-891 punto 6: se afirma también el estado de salida (1), no solo el texto.
-afirma E-tmp-ajena-se-rechaza bash -c 'PLATAFORMA_TMP=/ bash -c ". \"$1\"" 2>"$2"; [ $? = 1 ] && grep -q "no es una carpeta tuya" "$2"' _ "$EN" "$T/err-ajena"
+w3 E-tmp-ajena-se-rechaza bash -c 'PLATAFORMA_TMP=/ bash -c ". \"$1\"" 2>"$2"; [ $? = 1 ] && grep -q "no es una carpeta tuya" "$2"' _ "$EN" "$T/err-ajena"
 mkdir -p "$T/real"; ln -s "$T/real" "$T/enlace"
 afirma E-tmp-enlace-se-rechaza bash -c 'PLATAFORMA_TMP="$1" bash -c ". \"$2\"" 2>"$3"; [ $? = 1 ] && grep -q "no es una carpeta tuya" "$3"' _ "$T/enlace" "$EN" "$T/err-enlace"
 # ---- IT-890 punto 2: listo-pr.sh falla cerrado si gh no da la lista de archivos del PR (gh y sleep de mentira) ----
