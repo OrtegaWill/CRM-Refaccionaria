@@ -32,6 +32,13 @@ on:
 # Dos puertas obligatorias, a mano con workflow_dispatch sobre la rama, en Linux: (1) antes del PR único de la fase 1
 # (integra/autorizacion-fase1) a main; (2) antes de cualquier liberación o de generar el instalador (no sin aviso de Ortega).
 # Un rojo en la corrida diaria bloquea nuevas fusiones hasta atenderlo (lo revisa el coordinador en el control horario).
+# Modo ligero en borrador (IT-886, aprobado por Ortega): en un PR en borrador el paquete se arma igual, pero solo corre un guion de
+# humo (probar-central-linux.sh, la instalación base) en ubuntu-latest. La matriz completa (todos los probar-central-*.sh en
+# ubuntu-latest y ubuntu-22.04) corre al marcar el PR listo (ready_for_review), en cada push a un PR listo, en push a main, a mano y a
+# diario. Por qué: un borrador cambia muchas veces y la matriz entera tarda y gasta minutos; el humo basta para avisar pronto.
+# DEC-109 se mantiene: los PR se fusionan listos, y un PR listo siempre corre la matriz completa. El job de humo lleva otro nombre
+# («Humo del central (borrador)»), así que no cubre los checks «Central en Linux: …» de la matriz completa.
+# Toda corrida exige al menos una línea «PASA» del guion: un guion que termina en 0 sin ninguna aserción es un rojo (IT-886).
 
 permissions:
   contents: read
@@ -49,11 +56,13 @@ env:
 jobs:
   filtro:
     # IT-887: en pull_request decide si el PR toca lo que vigila (PATRON); en cualquier otro evento corre todo.
+    # IT-886: «completo» es false solo en un PR en borrador (modo ligero: un guion de humo, solo ubuntu-latest).
     name: "Filtro: ¿el PR toca el instalador?"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       correr: ${{ steps.decide.outputs.correr }}
+      completo: ${{ steps.decide.outputs.completo }}
     steps:
       # En pull_request se revisa refs/pull/N/merge: su primer padre es la punta de la base, así que la diferencia es la del PR.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,8 +74,14 @@ jobs:
           EVENTO: ${{ github.event_name }}
           CABEZA: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
+          BORRADOR: ${{ github.event.pull_request.draft }}
           PATRON: '^(refaccionarias-platform/instalador/(central|comun|linux/lib)/|refaccionarias-platform/instalador/pruebas/probar-[^/]*central[^/]*\.sh$|refaccionarias-platform/database/migrations/|\.github/workflows/instalador-central\.yml$)'
         run: |
+          if [ "$EVENTO" = pull_request ] && [ "$BORRADOR" = true ]; then
+            echo "PR en borrador: modo ligero, solo el guion de humo en ubuntu-latest (IT-886)."; echo completo=false >> "$GITHUB_OUTPUT"
+          else
+            echo completo=true >> "$GITHUB_OUTPUT"
+          fi
           if [ "$EVENTO" != pull_request ]; then
             echo "Evento $EVENTO: corre todo."; echo correr=true >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -134,14 +149,21 @@ jobs:
           retention-days: 3
       - name: Guiones de prueba con contenedor (probar-central-*.sh)
         id: lista
+        env:
+          COMPLETO: ${{ needs.filtro.outputs.completo }}
+          HUMO: probar-central-linux.sh
         run: |
+          if [ "$COMPLETO" != true ]; then
+            [ -f "$INSTALADOR/pruebas/$HUMO" ] || { echo "Falta el guion de humo $HUMO" >&2; exit 1; }
+            echo "Borrador: solo $HUMO (IT-886)."; echo "guiones=[\"$HUMO\"]" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           lista="$(find "$INSTALADOR/pruebas" -maxdepth 1 -name 'probar-central-*.sh' -printf '%f\n' | LC_ALL=C sort | jq -R . | jq -sc .)"
           [ -n "$lista" ] || lista='[]'
           echo "guiones=$lista" >> "$GITHUB_OUTPUT"
 
   probar:
-    name: "Central en Linux: ${{ matrix.guion }}${{ matrix.so == 'ubuntu-22.04' && ' (Ubuntu 22.04)' || '' }}"
-    needs: paquete
+    name: "${{ needs.filtro.outputs.completo == 'true' && 'Central en Linux' || 'Humo del central (borrador)' }}: ${{ matrix.guion }}${{ matrix.so == 'ubuntu-22.04' && ' (Ubuntu 22.04)' || '' }}"
+    needs: [filtro, paquete]
     if: ${{ needs.paquete.outputs.guiones != '[]' && needs.paquete.outputs.guiones != '' }}
     runs-on: ${{ matrix.so }}
     timeout-minutes: 45
@@ -150,7 +172,8 @@ jobs:
       matrix:
         guion: ${{ fromJSON(needs.paquete.outputs.guiones) }}
         # El VPS del central es Ubuntu 22.04 (DEC-290); la CI también prueba en esa versión, además de la última.
-        so: [ubuntu-latest, ubuntu-22.04]
+        # IT-886: en borrador solo ubuntu-latest.
+        so: ${{ fromJSON(needs.filtro.outputs.completo == 'true' && '["ubuntu-latest","ubuntu-22.04"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # IT-759: hasta 3 intentos con espera; el digest se sigue verificando (digest-mismatch: error por defecto) en cada uno.
@@ -189,5 +212,10 @@ jobs:
         env:
           GUION: ${{ matrix.guion }}
         run: |
+          set -o pipefail
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
-          sudo env PLATAFORMA_VM_DESECHABLE=1 ${PLATAFORMA_CENTRAL_BIND:+PLATAFORMA_CENTRAL_BIND=$PLATAFORMA_CENTRAL_BIND} timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete"
+          sudo env PLATAFORMA_VM_DESECHABLE=1 ${PLATAFORMA_CENTRAL_BIND:+PLATAFORMA_CENTRAL_BIND=$PLATAFORMA_CENTRAL_BIND} timeout 1800 "$INSTALADOR/pruebas/$GUION" --paquete "$paquete" 2>&1 | tee "$RUNNER_TEMP/salida-guion.txt"
+          # IT-886: un guion que sale en 0 sin aserciones no cuenta como verde.
+          n="$(grep -c '^PASA ' "$RUNNER_TEMP/salida-guion.txt" || true)"
+          [ "${n:-0}" -gt 0 ] || { echo "::error::$GUION terminó sin ninguna aserción PASA (IT-886)."; exit 1; }
+          echo "$GUION: $n aserciones PASA."
