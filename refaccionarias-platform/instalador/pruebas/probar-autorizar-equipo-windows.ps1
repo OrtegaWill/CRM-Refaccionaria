@@ -207,3 +207,10 @@ Set-Content -LiteralPath (Join-Path $PSScriptRoot 'registro.txt') -Value "Archiv
     Afirmar ((Enmascarar-Codigo '12345678') -eq '******78') 'el código debía enmascararse'
     Write-Host 'PASA   el código se enmascara en pantalla'
 } finally { Limpiar }
+
+# IT-909: con todo en PASA, Windows PowerShell 5.1 (`powershell -command`) salía con 1 porque el último paso de la
+# limpieza deja $? en falso (errores no terminantes silenciados por -ErrorAction SilentlyContinue). Una falla real
+# lanza antes de llegar aquí; aquí solo se informa lo silenciado y se sale explícitamente con 0.
+foreach ($e in @($Error)) { Write-Host "AVISO  (no falla) $($e.ToString())" }
+Write-Host 'RESULTADO: todo pasa'
+exit 0
