@@ -179,3 +179,6 @@ Existencias y costo (INV), crédito, folio y, por último, el contador de la ban
 `OpcionesDeAplicacion.TiposInformativos` trae por omisión trece tipos que el central no aplica: `aut.aplicacion.{registrada,actualizada,revisada}`, `aut.referencia_cruzada.{registrada,actualizada}`, `aut.vinculo.{registrado,actualizado}`, `aut.numero_alterno.{registrado,actualizado}`, `aut.version.activada`, `aut.unidad_vehiculo.actualizado`, `rep.exportacion.solicitada` y `rep.exportacion.terminada`.
 Llegan como revisión `sinAplicador` y se descartan con nota desde la cola de revisión; cualquier otro tipo sin aplicador sigue `no_descartable`. Son literales (SYN no importa AUT ni REP).
 `Plataforma:Sincronizacion:Aplicacion:TiposInformativos` agrega tipos a la lista; la petición HTTP no puede.
+
+## conciliar-base (IT-836)
+Comando del anfitrión (`ConciliarBase.cs`) que calcula los totales del §8.10 sobre otra base (solo lectura, sesión `READ ONLY`) con `CalculoDeConciliacion`, la misma lógica de `ConciliarDelDia`; la cadena alterna viene de `--cadena-conexion` o `PLATAFORMA_CONCILIAR_CADENA` y nunca se imprime. Trampa: los exportadores dan inventario por sucursal, no por almacén.
