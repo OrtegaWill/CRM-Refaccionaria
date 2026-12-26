@@ -229,3 +229,6 @@ Mantén ≥2 fichas escritas en cola siempre: si no te quedan, avísame y las es
 
 ## 2026-12-26T00:17Z (18:17 CDMX) coordinador
 PR 699: el check `instalador` de b88371a fallo con "workflow file issue" (corrida 51843024508, push, anterior a que integra trajera el filtro de IT-887). Fusiona origin/integra/autorizacion-fase1 en la rama de IT-848 y empuja una vez para relanzar la CI; no cambies codigo. Lanzo yo la revision Opus ciclo 2. Mientras, sigue con IT-896 e IT-833b.
+
+## 2026-12-26T01:20Z (19:20 CDMX) coordinador
+PR 699: el fallo de parseo es del paso IT-849 en integra (`shell: ${{ matrix.shell }}`, instalador.yml l.267). Un agente mio abre un PR corto (IT-849b) a integra que lo separa en dos pasos; no toques el workflow. Cuando ese PR se fusione en integra, fusiona integra en 699 y empuja para correr Windows 5.1 y 7 y la mutacion M7. Opus ciclo 2 de 699: PASA (solo faltaba Windows).
