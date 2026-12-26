@@ -367,3 +367,17 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | IT-923 la Mac en la CI y en el paquete (`instalador.yml`, `empaquetar.sh`, enlace en `autorizar-equipos.md`; base integra) | VPS | compleja | VPS, Sonnet; revisor Sonnet | tras fusionar el PR 765 en integra |
 
 Nota: no se halló, tras buscar, otro hueco de servidor en Sincronización, POS o Core.Contratos que no choque con IT-854, IT-858, IT-861 B, IT-912 o IT-916; no se inventó uno. El VPS queda con IT-854, IT-805, IT-852 B, IT-912, IT-917, IT-918 y IT-914 como trabajo inmediato; IT-922 e IT-923 son su relevo.
+
+**Fichas de siguientes pasos E1, E2 y cierre de módulos (planificador, 2026-12-26; numeradas desde IT-950 para no chocar con IT-919 a IT-924; respaldadas por especificaciones Aprobadas; archivos comprobados con `gh pr list --json files` y `docs/estado.md`; disjuntas entre sí y con todos los PR abiertos).** Cotejo: faltan `teclado.spec.ts` en Reportes, Avisos y Administración (Ventas es IT-919); no hay prueba de volumen de por pagar ni del estado de cuenta del proveedor; el guion de demo E2 está desactualizado; el catálogo de la API no se coteja contra las rutas; las auditorías de dinero e inventario son del 4-dic. Unidades pesadas (FR-AUT-012) no tiene especificación con datos: ficha de escribirla, no de programar.
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-950 teclado en Reportes y Avisos (`reportes/teclado.spec.ts`, `avisos/teclado.spec.ts`; M1 a M4) | local | compleja acotada | programador-2, Sonnet; revisor Haiku | **lanzable YA** |
+| IT-951 teclado en Administración: usuarios, roles, PCs y licencia (`administracion/teclado.spec.ts`; seguridad; M1 a M5) | local | compleja | programador-2 (otro agente o tras IT-950), Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-952 volumen de FIN por pagar, pagos, saldo a favor y estado de cuenta del proveedor (`Integracion/Finanzas/VolumenDePorPagarPruebas.cs`; dinero; M1 a M4) | VPS | compleja (solo pruebas) | VPS, Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-953 guion de demo E2 al día (`docs/aceptacion/guion-demo-e2.md`) | local | simple | Haiku; sin revisor | **lanzable YA** |
+| IT-955 revisión de módulo de inventario sobre `main` (acta; INV, COM, surtido de TAL) | local | revisión sin código | revisor Sonnet (Opus si hay gravedad alta) | **lanzable YA** |
+| IT-956 cotejo de rutas contra `catalogo-api.md` (documento) | local | simple | Haiku; sin revisor | **lanzable YA** |
+| IT-957 enmienda de SPEC-AUT-001 para unidades pesadas (solo especificación; la aprueba Ortega) | local | documentación | Opus | **lanzable YA** (no programa) |
+| IT-954 revisión de módulo de dinero sobre `main` (VEN, POS, FIN; acta) | local | revisión sin código | revisor Fable (una por módulo, DEC-150) | tras fusionar PR 666, 671, 685 y 690 |
+
+Reservas (todas disjuntas): IT-950 `app/reportes/teclado.spec.ts` y `app/avisos/teclado.spec.ts`; IT-951 `app/administracion/teclado.spec.ts`; IT-952 `Pruebas/Integracion/Finanzas/VolumenDePorPagarPruebas.cs`; IT-953 `docs/aceptacion/guion-demo-e2.md`; IT-954 `docs/aceptacion/AUDITORIA-dinero-main-2026-12-26.md`; IT-955 `docs/aceptacion/AUDITORIA-inventario-main-2026-12-26.md`; IT-956 `refaccionarias-platform/docs/04-architecture/catalogo-api.md`; IT-957 `docs/propuestas/enmienda-spec-aut-001-unidades-pesadas.md`; más cada ficha.
