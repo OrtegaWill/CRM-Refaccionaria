@@ -14,6 +14,7 @@ using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Sincronizacion.Contratos;
+using Plataforma.Sincronizacion.Dominio;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion;
@@ -292,6 +293,32 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
             Assert.Equal(id, mismo);
             Assert.Equal("no-reconocida", (await ActivacionDeEquipoPruebas.EquipoAsync(m, anterior)).Propiedad("motivo"));
             Assert.Equal(id, (await ActivacionDeEquipoPruebas.EquipoAsync(m, nuevo)).Propiedad("dispositivoId"));
+        }
+    }
+
+    [Theory]
+    [InlineData("caja", false)]
+    [InlineData("mostrador", false)]
+    [InlineData("almacen", false)]
+    [InlineData("administracion", false)]
+    [InlineData("taller", false)]
+    [InlineData("movil", true)]
+    [InlineData("tableta", true)]
+    public void La_proteccion_archivo_solo_se_admite_en_un_movil_o_tableta_y_nunca_en_una_PC(string tipo, bool admitida)
+    {
+        var ahora = DateTimeOffset.UnixEpoch;
+        var origen = new OrigenDelCambio(null, null);
+        var equipo = Dispositivo.Registrar(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "Equipo 1", tipo, ahora, origen).Valor;
+
+        var r = equipo.AutorizarConHuella(HuellaDeEquipo.Crear(new byte[32])!, ProteccionDeLlave.Archivo, new DescripcionDePc(null, null, null), ahora, origen);
+
+        Assert.Equal(admitida, r.EsCorrecto);
+        Assert.Equal(admitida ? EstadoDePc.Activa : EstadoDePc.Pendiente, equipo.Estado);
+        Assert.Equal(admitida ? ProteccionDeLlave.Archivo : null, equipo.Proteccion);
+        Assert.Equal(admitida, equipo.UsaHuella);
+        if (!admitida)
+        {
+            Assert.Equal("syn.datos_invalidos", r.Error!.Codigo);
         }
     }
 

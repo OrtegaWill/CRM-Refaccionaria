@@ -84,14 +84,17 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
     }
 
     /// <summary>Las migraciones del producto hasta <c>syn/0027</c>: el esquema anterior a esta iteración.</summary>
-    private static string RutaHastaSyn0027()
+    private static string RutaHastaSyn0027() => RutaHastaSyn("0027");
+
+    /// <summary>Las migraciones del producto hasta el guion de SYN dado, incluido: estas pruebas no dependen de los que lleguen después de <c>syn/0028</c>.</summary>
+    private static string RutaHastaSyn(string ultimo)
     {
-        var destino = Directory.CreateTempSubdirectory("plataforma-syn-0027-").FullName;
+        var destino = Directory.CreateTempSubdirectory($"plataforma-syn-{ultimo}-").FullName;
         foreach (var modulo in new[] { "core", "syn" })
         {
             Directory.CreateDirectory(Path.Combine(destino, modulo));
             foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, modulo), "*.sql")
-                         .Where(g => modulo != "syn" || string.CompareOrdinal(Path.GetFileName(g)[..4], "0028") < 0))
+                         .Where(g => modulo != "syn" || string.CompareOrdinal(Path.GetFileName(g)[..4], ultimo) <= 0))
             {
                 File.Copy(guion, Path.Combine(destino, modulo, Path.GetFileName(guion)));
             }
@@ -100,26 +103,31 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
         return destino;
     }
 
-    private async Task<string> BaseHastaSyn0027Async()
+    /// <summary>Aplica las migraciones hasta el guion de SYN dado y devuelve las que corrió.</summary>
+    private static async Task<IReadOnlyList<string>> MigrarHastaSynAsync(string cadena, string ultimo)
     {
-        var cadena = await MySql.CrearBaseVaciaAsync();
-        var carpeta = RutaHastaSyn0027();
+        var carpeta = RutaHastaSyn(ultimo);
         try
         {
-            _ = await new EjecutorMigraciones(cadena, carpeta, new RelojSistema()).EjecutarAsync(Modulos);
+            return [.. await new EjecutorMigraciones(cadena, carpeta, new RelojSistema()).EjecutarAsync(Modulos)];
         }
         finally
         {
             Directory.Delete(carpeta, true);
         }
+    }
 
+    private async Task<string> BaseHastaSyn0027Async()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        _ = await MigrarHastaSynAsync(cadena, "0027");
         return cadena;
     }
 
     private async Task<string> BaseMigradaAsync()
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
-        _ = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+        _ = await MigrarHastaSynAsync(cadena, "0028");
         return cadena;
     }
 
@@ -160,7 +168,7 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
         var antes = await FilasAnterioresAsync(cadena);
         var huellaAntes = await Leer(cadena, "SELECT COUNT(*), MD5(GROUP_CONCAT(CONCAT_WS('|', HEX(id), nombre, estado, IFNULL(clave_publica, ''), version) ORDER BY nombre)) FROM syn_dispositivo");
 
-        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+        var aplicadas = await MigrarHastaSynAsync(cadena, "0028");
 
         Assert.Equal(["syn:0028"], aplicadas);
         Assert.Equal(4, antes.Count);
@@ -393,7 +401,7 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
             Directory.Delete(carpeta, true);
         }
 
-        Assert.Equal(["syn:0028"], await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
+        Assert.Equal(["syn:0028"], await MigrarHastaSynAsync(cadena, "0028"));
         AfirmarIgual(esquemaCon0028, await EsquemaAsync(cadena));
         Assert.Equal(filasDeLaPrueba, await FilasAnterioresAsync(cadena));
     }
@@ -476,7 +484,7 @@ public sealed class EsquemaHuellaDelEquipoPruebas(MySqlDesechable mysql) : Prueb
         await EjecutarAsync(cadena, PcConHuella("Revocada", "revocada", 6, "tpm"));
 
         await ReversaAsync(cadena);
-        Assert.Equal(["syn:0028"], await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
+        Assert.Equal(["syn:0028"], await MigrarHastaSynAsync(cadena, "0028"));
         await EjecutarAsync(cadena, "UPDATE syn_dispositivo SET huella = UNHEX(REPEAT('07', 32)), proteccion = 'software'");
         await ReversaAsync(cadena);
 
