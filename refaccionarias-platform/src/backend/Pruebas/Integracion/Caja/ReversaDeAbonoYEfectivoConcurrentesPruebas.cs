@@ -515,6 +515,41 @@ public sealed class ReversaDeAbonoYEfectivoConcurrentesPruebas(MySqlDesechable m
         }
     }
 
+    /// <summary>
+    /// IT-821 (IT-900): la bitácora, los pagos negativos y el evento de la reversa viajan en la misma transacción. Si el evento falla (un disparador de prueba lo rechaza) DESPUÉS de escribir
+    /// los pagos y su bitácora, no queda nada: ni pagos negativos, ni bitácora <c>pos_pago/devolver</c> ni <c>fin_abono/revertir</c>, y el saldo del cliente no cambia. Quitado el fallo, la misma reversa pasa.
+    /// </summary>
+    [Fact(Timeout = Limite)]
+    public async Task BR_FIN_003_si_el_evento_de_la_reversa_falla_no_queda_ni_pagos_ni_bitacora_de_la_reversa()
+    {
+        var c = await PrepararAsync(MySql, RutaDeMigracionesDelProducto);
+        using var m = c.M;
+        var e = m.E;
+        var abono = await AbonoGrandeAsync(c);
+        var operacion = Guid.CreateVersion7();
+        var autorizacion = await AutorizarAsync(c, abono, operacion);
+        var cuerpo = Reversa(c, abono, operacion, autorizacion);
+        var saldoAntes = await SaldoDelClienteAsync(c);
+        await e.EjecutarAsync(
+            "CREATE TRIGGER prueba_falla_evento_devuelto BEFORE INSERT ON syn_bandeja_salida FOR EACH ROW BEGIN "
+            + "IF NEW.tipo = 'pos.pago.devuelto' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'falla de prueba'; END IF; END");
+
+        var fallida = await RevertirAsync(c, cuerpo, "falla-" + Guid.NewGuid().ToString("N"));
+
+        Assert.NotEqual(HttpStatusCode.Created, fallida.Estado);
+        Assert.Equal(0L, await e.ContarAsync("pos_pago", "importe < 0"));
+        Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
+        Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'fin_abono' AND accion = 'revertir'"));
+        Assert.Equal(0L, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.revertido'"));
+        Assert.Equal(saldoAntes, await SaldoDelClienteAsync(c));
+
+        await e.EjecutarAsync("DROP TRIGGER prueba_falla_evento_devuelto");
+        var buena = await RevertirAsync(c, cuerpo, "bien-" + Guid.NewGuid().ToString("N"));
+        Assert.True(buena.Estado == HttpStatusCode.Created, buena.Texto);
+        Assert.Equal(2L, await e.ContarAsync("pos_pago", "importe < 0"));
+        Assert.Equal(2L, await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
+    }
+
     [Fact(Timeout = Limite)]
     public async Task NFR_INT_02_la_reversa_repetida_con_la_misma_clave_a_la_vez_es_una_sola_y_con_otro_cuerpo_es_422()
     {
