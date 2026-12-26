@@ -1843,3 +1843,22 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 ## 2026-12-25T20:20Z (14:20 CDMX) coordinador
 - Fusionados en `main`: PR 741 (IT-876) y 723 (IT-833) por vigía; PR 738 (IT-898) a mano (LISTO tras relanzar `instalador`; el vigía ya no corría). Con 738 debería normalizarse el flujo `recorridos`.
 - Opus lanzado sobre 720 (IT-847) y 699 (IT-848) (credenciales; CI limpia del VPS). Pendiente: seguimiento CAT/POS heredando `ReglaDeDominioException` (728, ahora que 741 está en main), revisión ciclo 2 de 728.
+
+## 2026-12-25T22:17Z (16:17 CDMX) coordinador
+- Fusionados: 720 (integra), 742, 727, 739, 745 (main), 743 (integra); main→integra al día (f2b6da8).
+- En espera: 728 (backend 51846760055 falló y 51847500985 pasó sobre el mismo commit; ver-pr aún marca NO) y 749 (backend en curso), con vigías vivos. 699 espera los 3 cambios del VPS.
+- Flujos programados recorridos y backend siguen en rojo. Carga 1.6.
+
+## 2026-12-26T03:25Z (21:25 CDMX) coordinador
+- Fusionados en integra: 717 (IT-851) y 708 (IT-853 parte 1); main→integra al día. 749 y 728 en main (antes sin registrar). Base de 740 cambiada a integra.
+- Fichas IT-900 a IT-905 e IT-833b escritas; reserva IT-892 (aprobada por Ortega) y ampliaciones de IT-876b e IT-893.
+- Opus: 699 PASA ciclo 2 (espera CI de instalador por el arreglo 752); 716 NO PASA ciclo 1 (reserva; espera 669 en main); 748 NO PASA ciclo 1 (prueba EsquemaRed y filtro empresa). Medición del paquete inicial: 393.91 kB (PR 753).
+
+## 2026-12-26T04:00Z (22:00 CDMX) coordinador
+- PR 751 (IT-896): Sonnet y Opus PASA; marcado listo con vigía. Seguimientos menores a ficha futura: (1) el semáforo puede borrar un `pl_*` recién creado por una corrida que use PLATAFORMA_MYSQL_PRUEBAS sin probar.sh ni pesado.sh; (2) con `bash -x` sobre `--interno` líneas previas (semaforo-local.sh:64 y 93-95) imprimirían la cadena de conexión: añadir `set +x` local; (3) ficha de IT-891 a «Revisada».
+- PR 713, 694, 719, 753, 754, 755, 750 marcados listos (PASA); 731 NO PASA (servidor doble), queda en borrador. PR 756 (IT-886) y 757 (mutación) en CI. Fichas nuevas IT-905 (duet), IT-906 e IT-907 (VPS).
+
+## 2026-12-26T04:30Z (22:30 CDMX) coordinador
+- Fusionado por vigía: 751 (IT-896). En espera por un bloqueo de diseño: desde IT-887 los PR que no tocan `instalador/**` no corren Windows de `instalador.yml` y `ver-pr.sh` imprime NO (`windows-instalador=no-corrió`); 753, 754, 719, 713, 694 y 755 tienen todo lo demás limpio. El modo auto negó tanto fusionarlos a mano como encargar el cambio de `ver-pr.sh` (relaja la puerta): decisión de Ortega.
+- 752 (IT-849b): el paso «Autorizar equipo» falla en Windows PowerShell 5.1 (corrida 51876445370); nunca había corrido porque el workflow no parseaba. Agente Opus (IT-909) diagnostica y corrige en la rama de 752. 756/757 (IT-886): el humo de 756 pasa, la mutación 757 sobrevivió; agente la rehace.
+- VPS entregó IT-906 (PR 760) e IT-907 (PR 761, regresiones de existencias por confirmar); duet entregó IT-905 e IT-892 (PR 758, CI verde).
