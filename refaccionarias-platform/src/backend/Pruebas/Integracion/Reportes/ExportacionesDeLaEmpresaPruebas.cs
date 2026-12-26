@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
 
@@ -204,5 +207,43 @@ public sealed class ExportacionesDeLaEmpresaPruebas(MySqlDesechable mysql) : Pru
         Assert.Empty(await VerAsync(e, token, "?desde=2025-12-01&hasta=2026-11-30"));
         Assert.Equal(1, await ConsultasEnBitacoraAsync(e));
         Assert.Equal(JsonValueKind.Object, (await e.ObtenerAsync(Ruta, token)).Cuerpo.ValueKind);
+    }
+    [Fact(Timeout = 300_000)]
+    public async Task IT_892_si_la_bitacora_de_la_consulta_falla_la_lista_no_se_entrega()
+    {
+        // La bitácora de prueba lanza solo al registrar «consultadas» de rep_exportacion; lo demás se registra de verdad.
+        using var e = await EscenarioDeSesion.CrearAsync(
+            MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes,
+            servicios: s =>
+            {
+                var original = s.Last(d => d.ServiceType == typeof(IBitacora));
+                s.Add(ServiceDescriptor.Describe(
+                    typeof(IBitacora),
+                    p => new BitacoraQueFallaAlConsultar(
+                        (IBitacora)(original.ImplementationInstance ?? original.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, original.ImplementationType!))),
+                    original.Lifetime));
+            });
+        var w = await MundoAsync(e);
+        _ = await e.CrearUsuarioConRolAsync("adm-sin-bitacora", [Permiso]);
+        var token = await e.TokenDeAsync("adm-sin-bitacora");
+
+        // Mutación «tragarse la falla del registro» (o no registrar): la lista saldría con 200 y sus filas.
+        var r = await e.ObtenerAsync(Ruta, token);
+        Assert.True(r.Estado == HttpStatusCode.InternalServerError, r.Texto);
+        Assert.DoesNotContain(w.Lista.ToString(), r.Texto, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("\"datos\"", r.Texto, StringComparison.Ordinal);
+        Assert.Equal(0, await ConsultasEnBitacoraAsync(e));
+
+        // «Mis exportaciones» no registra consultas y sigue igual.
+        var propias = await e.ObtenerAsync("/api/v1/rep/exportaciones", w.TokenUno);
+        Assert.True(propias.Estado == HttpStatusCode.OK, propias.Texto);
+    }
+
+    private sealed class BitacoraQueFallaAlConsultar(IBitacora real) : IBitacora
+    {
+        public Task RegistrarAsync(EntradaDeBitacora entrada, CancellationToken cancelacion) =>
+            entrada is { Entidad: "rep_exportacion", Accion: "consultadas" }
+                ? throw new InvalidOperationException("Falla inyectada por la prueba al registrar la consulta.")
+                : real.RegistrarAsync(entrada, cancelacion);
     }
 }

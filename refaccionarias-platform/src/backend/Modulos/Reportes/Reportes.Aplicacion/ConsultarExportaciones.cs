@@ -183,13 +183,19 @@ public sealed class ConsultarExportaciones(
         var ahora = reloj.Ahora;
         var filas = await repositorio.DeLaEmpresaAsync(sesion.EmpresaId, permitidas, filtros, ahora, (pagina - 1) * tamano, tamano, cancelacion);
         var total = await repositorio.ContarDeLaEmpresaAsync(sesion.EmpresaId, permitidas, filtros, ahora, cancelacion);
-        _ = await operacion.EjecutarAsync(
+        // Sin registro no hay lista: si la bitácora falla (lanza o la operación devuelve un fallo), la consulta falla y no se entrega ninguna fila (BR-CORE-003).
+        var registrada = await operacion.EjecutarAsync(
             async ct =>
             {
                 await registro.ConsultaAsync(identificadores.Nuevo(), consulta.ParaBitacora(pagina, tamano), total, ct);
                 return Resultado.Correcto();
             },
             cancelacion);
+        if (!registrada.EsCorrecto)
+        {
+            return Resultado.Fallo<object>(registrada.Error!);
+        }
+
         return Resultado.Correcto<object>(new { datos = filas.Select(FilaDeAdministracion).ToList(), pagina, tamano, total });
     }
 
