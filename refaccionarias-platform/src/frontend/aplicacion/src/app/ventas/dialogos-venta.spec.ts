@@ -10,7 +10,12 @@ import {
   limpiar,
 } from '../../pruebas/aplicacion';
 import { ANA, pagina, permisos } from '../../pruebas/ter-cat';
-import { DialogoDeAjuste, DialogoDeCliente, DialogoDeEspera } from './dialogos-venta';
+import {
+  DialogoDeAjuste,
+  DialogoDeCliente,
+  DialogoDeEspera,
+  DialogoDeFaltantes,
+} from './dialogos-venta';
 import type { DatosDeAjuste } from './dialogos-venta';
 
 /** IT-296, B1 (diseno-interfaz §5 y §7): Enter en «Buscar cliente» actúa solo sobre lo que se buscó. */
@@ -225,5 +230,81 @@ describe('IT-1057: Esc en «Descuento o precio a mano» con un ajuste escrito', 
     await esperar();
     expect(confirmacion()).toBeNull();
     expect(m.cierres).toEqual([{ descuentoManual: 15 }]);
+  });
+});
+
+describe('IT-1058: Esc en «Productos sin existencia suficiente» con decisiones elegidas', () => {
+  afterEach(() => limpiar());
+
+  const linea = (id: string) => ({
+    lineaId: id,
+    conceptoId: `c-${id}`,
+    nombre: `Producto ${id}`,
+    solicitada: 3,
+    disponible: 1,
+  });
+
+  async function abrirFaltantes() {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos('ven.venta.crear'));
+    const ref = TestBed.inject(SuperposicionServicio).abrirDialogo(DialogoDeFaltantes, {
+      titulo: 'Productos sin existencia suficiente',
+      datos: { lineas: [linea('l-1'), linea('l-2')] },
+      ancho: 'amplio',
+    });
+    const cierres: unknown[] = [];
+    ref.cerrado.subscribe((r) => cierres.push(r));
+    await esperar();
+    const radio = (lineaId: string, valor: string) =>
+      capa().querySelector(
+        `[data-faltante="${lineaId}"] input[value="${valor}"]`,
+      ) as HTMLInputElement;
+    const elegir = async (lineaId: string, valor: string) => {
+      radio(lineaId, valor).click();
+      await esperar();
+    };
+    return { cierres, radio, elegir };
+  }
+
+  it('con una decisión, Esc, la X y «Cancelar» preguntan y «Cancelar» de la pregunta conserva la decisión', async () => {
+    const m = await abrirFaltantes();
+    await m.elegir('l-1', 'quitar');
+    for (const camino of [esc, equis, cancelar]) {
+      camino();
+      await esperar();
+      expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+      await enConfirmacion('Cancelar');
+      expect(confirmacion()).toBeNull();
+      expect(m.cierres).toEqual([]);
+      expect(m.radio('l-1', 'quitar').checked).toBe(true);
+    }
+  });
+
+  it('confirmar «Salir y descartar» cierra sin resultado', async () => {
+    const m = await abrirFaltantes();
+    await m.elegir('l-1', 'quitar');
+    esc();
+    await esperar();
+    await enConfirmacion('Salir y descartar');
+    expect(confirmacion()).toBeNull();
+    expect(m.cierres).toEqual([undefined]);
+  });
+
+  it('sin decisiones, Esc cierra sin preguntar', async () => {
+    const m = await abrirFaltantes();
+    esc();
+    await esperar();
+    expect(confirmacion()).toBeNull();
+    expect(m.cierres).toEqual([undefined]);
+  });
+
+  it('con todas elegidas, «Aplicar» cierra con las decisiones sin preguntar', async () => {
+    const m = await abrirFaltantes();
+    await m.elegir('l-1', 'venderDisponible');
+    await m.elegir('l-2', 'autorizarNegativo');
+    (capa().querySelector('[data-aplicar-faltantes]') as HTMLButtonElement).click();
+    await esperar();
+    expect(confirmacion()).toBeNull();
+    expect(m.cierres).toEqual([{ 'l-1': 'venderDisponible', 'l-2': 'autorizarNegativo' }]);
   });
 });

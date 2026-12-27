@@ -325,7 +325,9 @@ export type DecisionesDeFaltante = Readonly<Record<string, DecisionDeFaltante>>;
         </fieldset>
       }
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
+          Cancelar
+        </button>
         <button
           uiBoton
           type="submit"
@@ -354,6 +356,11 @@ export class DialogoDeFaltantes {
   protected readonly completo = computed(() =>
     this.datos.lineas.every((l) => this.elegidas()[l.lineaId] !== undefined),
   );
+
+  constructor() {
+    // IT-1058: las decisiones elegidas y no aplicadas no se pierden sin preguntar (como la cancelación y el retiro).
+    guardarCierreDelPanel(this.ref, () => Object.keys(this.elegidas()).length > 0);
+  }
 
   protected elegir(lineaId: string, d: DecisionDeFaltante): void {
     this.elegidas.update((m) => ({ ...m, [lineaId]: d }));

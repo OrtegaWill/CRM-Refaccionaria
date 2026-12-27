@@ -44,8 +44,7 @@ import { TurnoActual } from './turno-actual';
  * Sin esperas fijas: el foco y las peticiones se esperan por estado. Datos ficticios; sin cambios de producto.
  *
  * Quedan fuera: el comprobante de abono (comprobante-abono.spec.ts prueba solo el texto impreso, `textoDeComprobante`; no
- * es un diálogo propio, se muestra en el diálogo genérico de comprobante). Los casos «…Conocido» documentan el
- * comportamiento de hoy cuando no es el correcto.
+ * es un diálogo propio, se muestra en el diálogo genérico de comprobante).
  */
 const TOPE = 30000;
 const ESPERA = { timeout: 10000 };
@@ -64,10 +63,7 @@ interface Pieza {
   /** Selector del mensaje de error en el estado `error`; `null` si la pieza no tiene estado de error. */
   error: string | null;
   /** Qué pasa con Esc tras una captura a medias. */
-  sucio:
-    | { tipo: 'pregunta'; ensuciar(m: Abierto): Promise<() => void> }
-    | { tipo: 'conocido'; que: string; ensuciar(m: Abierto): Promise<void> }
-    | { tipo: 'sin-captura' };
+  sucio: { tipo: 'pregunta'; ensuciar(m: Abierto): Promise<() => void> } | { tipo: 'sin-captura' };
 }
 
 const superficie = () =>
@@ -480,11 +476,12 @@ const PIEZAS: Pieza[] = [
     // No llama al servidor ni valida con mensaje: no tiene estado de error.
     error: null,
     sucio: {
-      tipo: 'conocido',
-      que: 'una decisión elegida',
+      tipo: 'pregunta',
       async ensuciar(m) {
-        (capa().querySelector('input[type="radio"]') as HTMLInputElement).click();
+        const primero = () => capa().querySelector('input[type="radio"]') as HTMLInputElement;
+        primero().click();
         await asentar(m.f);
+        return () => expect(primero().checked).toBe(true);
       },
     },
   },
@@ -582,22 +579,6 @@ describe('Accesibilidad de los diálogos y paneles de Ventas y Caja (IT-1034; di
           await vi.waitFor(() => expect(confirmacion()).toBeNull(), ESPERA);
           expect(superficie(), 'se cerró sin confirmar').not.toBeNull();
           sigueIgual();
-          m.ctl.expectNone((r) => r.method !== 'GET');
-        },
-        TOPE,
-      );
-    } else if (sucio.tipo === 'conocido') {
-      // Defecto conocido: lo correcto es que Esc con una captura a medias pregunte antes de descartarla (como hacen la
-      // cancelación y el movimiento de caja con guardarCierreDelPanel); hoy se cierra sin preguntar y se pierde.
-      it(
-        `${p.nombre}: Esc con ${sucio.que} lo descarta sin preguntar (defecto conocido) Conocido`,
-        async () => {
-          const m = await p.abrir('datos');
-          await sucio.ensuciar(m);
-          esc();
-          await asentar(m.f);
-          await vi.waitFor(() => expect(superficie()).toBeNull(), ESPERA);
-          expect(confirmacion()).toBeNull();
           m.ctl.expectNone((r) => r.method !== 'GET');
         },
         TOPE,
