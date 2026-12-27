@@ -11,7 +11,8 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 
 /// <summary>
 /// IT-1009 (acta IT-1006, filas TAL 58 y 61 a 65; SPEC-TAL-001 §6; BR-CORE-001, BR-INV-001, BR-INV-002, BR-INV-004, BR-TAL-006 a BR-TAL-012): solicitar surtido, entregar, devolver, ajustar lo
-/// requerido, sustituir y completar reservas responden 404 core.no_existe y sin efecto cuando la orden es de otra sucursal, y la línea de otra orden no entra por el identificador propio.
+/// requerido, sustituir y completar reservas responden 404 core.no_existe y sin efecto cuando la orden es de otra sucursal o de otra empresa (misma sucursal), y ni la línea de otra orden ni la
+/// de otra empresa entran por el identificador propio.
 /// Cada llamada se prueba primero ajena (con datos con los que la operación sí procedería) y después como control con la orden propia. Sin efecto: filas y valores de todas las tablas, saldo,
 /// reservado, movimientos y reservas de inventario, y estado y versión de la orden. Literales propios (L4); datos ficticios.
 /// </summary>
@@ -19,6 +20,16 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
 {
     private const string OrdenNoExiste = "La orden no existe.";
     private const string LineaNoExiste = "La línea no existe.";
+
+    /// <summary>Qué se vuelve ajeno antes de la llamada.</summary>
+    public enum Ajeno
+    {
+        Nada,
+        OtraSucursal,
+        OtraEmpresa,
+        SoloLaOrdenDeOtraEmpresa,
+        SoloLasLineasDeOtraEmpresa,
+    }
 
     private sealed record Marco(EscenarioDeSesion E, Tienda T, MundoDeTaller M, string Jefe, string Almacenista, string Orden, string TecnicoId);
 
@@ -28,7 +39,7 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
 
     private async Task<Marco> MarcoAsync()
     {
-        var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var t = await e.TiendaAsync();
         var m = await EscenarioTaller.MundoAsync(e);
         var jefe = await e.UsuarioConLimitesAsync(
@@ -138,24 +149,51 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
         return foto;
     }
 
-    /// <summary>Mueve toda la orden y sus hijos: cada tabla de TAL que tenga sucursal.</summary>
-    private static async Task MoverTallerAsync(EscenarioDeSesion e, Guid sucursal)
+    private static async Task<List<string>> TablasDeTallerConAsync(EscenarioDeSesion e, string columna)
     {
         var tablas = new List<string>();
-        await using (var conexion = new MySqlConnection(e.Cadena))
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand(
+            $"SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = '{columna}' AND table_name LIKE 'tal\\_%'", conexion).ExecuteReaderAsync();
+        while (await lector.ReadAsync())
         {
-            await conexion.OpenAsync();
-            await using var lector = await new MySqlCommand(
-                "SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'sucursal_id' AND table_name LIKE 'tal\\_%'", conexion).ExecuteReaderAsync();
-            while (await lector.ReadAsync())
-            {
-                tablas.Add(lector.GetString(0));
-            }
+            tablas.Add(lector.GetString(0));
         }
 
-        foreach (var tabla in tablas)
+        return tablas;
+    }
+
+    /// <summary>Vuelve ajeno lo que dice <paramref name="ajeno"/>; con <paramref name="deRegreso"/> lo devuelve a la empresa y sucursal de la sesión.</summary>
+    private static async Task MoverAsync(EscenarioDeSesion e, string orden, Ajeno ajeno, bool deRegreso)
+    {
+        var (desde, hacia) = deRegreso ? (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.EmpresaId) : (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraEmpresaId);
+        var deEmpresa = $"SET empresa_id = UUID_TO_BIN('{hacia}') WHERE empresa_id = UUID_TO_BIN('{desde}')";
+        switch (ajeno)
         {
-            await e.EjecutarAsync($"UPDATE {tabla} SET sucursal_id = UUID_TO_BIN('{sucursal}')");
+            case Ajeno.OtraSucursal:
+                // Toda la orden y sus hijos: cada tabla de TAL que tenga sucursal.
+                var sucursal = deRegreso ? EscenarioDeSesion.SucursalId : EscenarioDeSesion.OtraSucursalId;
+                foreach (var tabla in await TablasDeTallerConAsync(e, "sucursal_id"))
+                {
+                    await e.EjecutarAsync($"UPDATE {tabla} SET sucursal_id = UUID_TO_BIN('{sucursal}')");
+                }
+
+                break;
+            case Ajeno.OtraEmpresa:
+                // Lo mismo por empresa, sin tocar la sucursal.
+                foreach (var tabla in await TablasDeTallerConAsync(e, "empresa_id"))
+                {
+                    await e.EjecutarAsync($"UPDATE {tabla} {deEmpresa}");
+                }
+
+                break;
+            case Ajeno.SoloLaOrdenDeOtraEmpresa:
+                await e.EjecutarAsync($"UPDATE tal_orden {deEmpresa} AND id = UUID_TO_BIN('{orden}')");
+                break;
+            case Ajeno.SoloLasLineasDeOtraEmpresa:
+                await e.EjecutarAsync($"UPDATE tal_orden_linea {deEmpresa} AND orden_id = UUID_TO_BIN('{orden}')");
+                break;
         }
     }
 
@@ -168,24 +206,31 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
         e.ConsultarEscalarAsync<string>($"SELECT CONCAT(estado, '/', version) FROM tal_orden WHERE id = UUID_TO_BIN('{orden}')");
 
     /// <summary>
-    /// Hace la llamada (con la orden pasada a la otra sucursal si <paramref name="ajena"/>) y exige 404 core.no_existe, con el mensaje de lo que no existe, sin cambio alguno. El mensaje
+    /// Vuelve ajeno lo que dice <paramref name="ajeno"/>, hace la llamada y exige 404 core.no_existe, con el mensaje de lo que no existe, sin cambio alguno; después lo devuelve. El mensaje
     /// distingue la barrera de la orden de la de la línea: con la orden ajena debe cortar la primera.
     /// </summary>
-    private static async Task ExigirNoExisteSinEfectoAsync(Marco x, string orden, Func<Task<RespuestaHttp>> llamada, string mensaje = OrdenNoExiste, bool ajena = true)
+    private static async Task ExigirNoExisteSinEfectoAsync(Marco x, string orden, Ajeno ajeno, Func<Task<RespuestaHttp>> llamada, string mensaje = OrdenNoExiste)
     {
         var e = x.E;
         var fotoAntes = await FotoDeTablasAsync(e);
         var inventarioAntes = await InventarioAsync(e);
         var estadoAntes = await EstadoYVersionAsync(e, orden);
-        if (ajena)
+        await MoverAsync(e, orden, ajeno, deRegreso: false);
+        if (ajeno is Ajeno.OtraSucursal or Ajeno.OtraEmpresa or Ajeno.SoloLaOrdenDeOtraEmpresa)
         {
-            await MoverTallerAsync(e, EscenarioDeSesion.OtraSucursalId);
+            // Es de verdad ajena: la orden ya no está en la empresa y sucursal de la sesión.
+            Assert.Equal(0, await e.ContarAsync(
+                "tal_orden", $"id = UUID_TO_BIN('{orden}') AND empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}') AND sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')"));
         }
 
-        var r = await llamada();
-        if (ajena)
+        RespuestaHttp r;
+        try
         {
-            await MoverTallerAsync(e, EscenarioDeSesion.SucursalId);
+            r = await llamada();
+        }
+        finally
+        {
+            await MoverAsync(e, orden, ajeno, deRegreso: true);
         }
 
         Assert.True(r.Estado == HttpStatusCode.NotFound, "BR-CORE-001: lo ajeno debe responder 404, no " + r.Estado + " " + r.Texto);
@@ -199,8 +244,11 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
         Assert.Equal(estadoAntes, await EstadoYVersionAsync(e, orden));
     }
 
-    [Fact(Timeout = 300_000)]
-    public async Task BR_CORE_001_fila_58_solicitar_surtido_con_orden_de_otra_sucursal_responde_404_sin_efecto()
+    [Theory(Timeout = 300_000)]
+    [InlineData(Ajeno.OtraSucursal)]
+    [InlineData(Ajeno.OtraEmpresa)]
+    [InlineData(Ajeno.SoloLaOrdenDeOtraEmpresa)]
+    public async Task BR_CORE_001_fila_58_solicitar_surtido_con_orden_ajena_responde_404_sin_efecto(Ajeno ajeno)
     {
         var x = await MarcoAsync();
         using var e = x.E;
@@ -208,30 +256,36 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
         _ = await AutorizadaAsync(x, x.Orden, (pieza, 2m));
         Task<RespuestaHttp> Solicitar() => PostAsync(x, $"{Ruta(x.Orden)}/solicitudes-surtido", x.Jefe, new { nota = "Urge" });
 
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, Solicitar);
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, ajeno, Solicitar);
 
         var control = await Solicitar();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
         Assert.Equal(1, await e.ContarAsync("tal_linea_surtido", "solicitada_en IS NOT NULL"));
     }
 
-    [Fact(Timeout = 300_000)]
-    public async Task BR_CORE_001_fila_61_entregar_refaccion_con_orden_de_otra_sucursal_responde_404_sin_salida()
+    [Theory(Timeout = 300_000)]
+    [InlineData(Ajeno.OtraSucursal)]
+    [InlineData(Ajeno.OtraEmpresa)]
+    [InlineData(Ajeno.SoloLaOrdenDeOtraEmpresa)]
+    public async Task BR_CORE_001_fila_61_entregar_refaccion_con_orden_ajena_responde_404_sin_salida(Ajeno ajeno)
     {
         var x = await MarcoAsync();
         using var e = x.E;
         var pieza = await e.ProductoAsync(x.T, "TAL-AJS-ENT", 318.73m, existencia: 5m);
         var linea = (await AutorizadaAsync(x, x.Orden, (pieza, 2m)))[0];
 
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, () => EntregarAsync(x, x.Orden, linea, 1m));
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, ajeno, () => EntregarAsync(x, x.Orden, linea, 1m));
 
         var control = await EntregarAsync(x, x.Orden, linea, 1m);
         Assert.True(control.Estado == HttpStatusCode.Created, control.Texto);
         Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'"));
     }
 
-    [Fact(Timeout = 300_000)]
-    public async Task BR_CORE_001_fila_62_devolver_refaccion_con_orden_de_otra_sucursal_responde_404_sin_entrada()
+    [Theory(Timeout = 300_000)]
+    [InlineData(Ajeno.OtraSucursal)]
+    [InlineData(Ajeno.OtraEmpresa)]
+    [InlineData(Ajeno.SoloLaOrdenDeOtraEmpresa)]
+    public async Task BR_CORE_001_fila_62_devolver_refaccion_con_orden_ajena_responde_404_sin_entrada(Ajeno ajeno)
     {
         var x = await MarcoAsync();
         using var e = x.E;
@@ -241,15 +295,18 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
         Assert.True(entrega.Estado == HttpStatusCode.Created, entrega.Texto);
         var entregaId = entrega.Propiedad("entregaId")!;
 
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, () => DevolverAsync(x, x.Orden, linea, entregaId, 1m));
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, ajeno, () => DevolverAsync(x, x.Orden, linea, entregaId, 1m));
 
         var control = await DevolverAsync(x, x.Orden, linea, entregaId, 1m);
         Assert.True(control.Estado == HttpStatusCode.Created, control.Texto);
         Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'entrada_devolucion_taller'"));
     }
 
-    [Fact(Timeout = 300_000)]
-    public async Task BR_CORE_001_fila_63_ajustar_requerido_con_orden_de_otra_sucursal_responde_404_sin_liberar_reserva()
+    [Theory(Timeout = 300_000)]
+    [InlineData(Ajeno.OtraSucursal)]
+    [InlineData(Ajeno.OtraEmpresa)]
+    [InlineData(Ajeno.SoloLaOrdenDeOtraEmpresa)]
+    public async Task BR_CORE_001_fila_63_ajustar_requerido_con_orden_ajena_responde_404_sin_liberar_reserva(Ajeno ajeno)
     {
         var x = await MarcoAsync();
         using var e = x.E;
@@ -258,15 +315,18 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
         var cuerpo = new { cantidadNoRequerida = 1m, motivo = "Ya no hace falta", version = await VersionAsync(x, x.Orden) };
         Task<RespuestaHttp> Ajustar() => PostAsync(x, RutaDeLinea(x.Orden, linea, "ajustar-requerido"), x.Jefe, cuerpo);
 
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, Ajustar);
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, ajeno, Ajustar);
 
         var control = await Ajustar();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
         Assert.Equal(2m, control.Cuerpo.GetProperty("linea").GetProperty("reservada").GetDecimal());
     }
 
-    [Fact(Timeout = 300_000)]
-    public async Task BR_CORE_001_fila_64_sustituir_con_orden_de_otra_sucursal_responde_404_sin_mover_reservas()
+    [Theory(Timeout = 300_000)]
+    [InlineData(Ajeno.OtraSucursal)]
+    [InlineData(Ajeno.OtraEmpresa)]
+    [InlineData(Ajeno.SoloLaOrdenDeOtraEmpresa)]
+    public async Task BR_CORE_001_fila_64_sustituir_con_orden_ajena_responde_404_sin_mover_reservas(Ajeno ajeno)
     {
         var x = await MarcoAsync();
         using var e = x.E;
@@ -280,30 +340,35 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
             x, RutaDeLinea(x.Orden, linea, "sustituir"), x.Jefe,
             new { sustitucionId = EscenarioTaller.NuevoId(), lineaNuevaId = EscenarioTaller.NuevoId(), conceptoId = equivalente, cantidad = 2m, motivo = "Llegó otra marca", version });
 
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, Sustituir);
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, ajeno, Sustituir);
 
         var control = await Sustituir();
         Assert.True(control.Estado == HttpStatusCode.Created, control.Texto);
         Assert.True(control.Cuerpo.GetProperty("heredaAutorizacion").GetBoolean());
     }
 
-    [Fact(Timeout = 300_000)]
-    public async Task BR_CORE_001_fila_65_completar_reservas_con_orden_de_otra_sucursal_responde_404_sin_reservar()
+    [Theory(Timeout = 300_000)]
+    [InlineData(Ajeno.OtraSucursal)]
+    [InlineData(Ajeno.OtraEmpresa)]
+    [InlineData(Ajeno.SoloLaOrdenDeOtraEmpresa)]
+    public async Task BR_CORE_001_fila_65_completar_reservas_con_orden_ajena_responde_404_sin_reservar(Ajeno ajeno)
     {
         var x = await MarcoAsync();
         using var e = x.E;
         var pieza = await e.ProductoAsync(x.T, "TAL-AJS-COM", 45.19m, existencia: 1m, costo: 20m);
         _ = await AutorizadaAsync(x, x.Orden, (pieza, 3m));
+        Task<decimal> ReservadoAsync() => e.ConsultarEscalarAsync<decimal>("SELECT SUM(cantidad - cantidad_consumida) FROM inv_reserva WHERE estado = 'activa'");
 
-        // Llega la existencia que faltaba: completar sí reservaría dos más.
+        // Llega la existencia que faltaba: completar sí reservaría dos más (hay una reservada de tres, y la tarea tal.completar_reservas está apagada).
         Assert.True((await e.EntradaAsync(x.T.Admin, pieza, x.T.Almacen, 5m, 20m)).EsCorrecto);
+        Assert.Equal(1m, await ReservadoAsync());
         Task<RespuestaHttp> Completar() => PostAsync(x, $"{Ruta(x.Orden)}/completar-reservas", x.Jefe, new { });
 
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, Completar);
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, ajeno, Completar);
 
         var control = await Completar();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
-        Assert.Equal(3m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(cantidad - cantidad_consumida) FROM inv_reserva WHERE estado = 'activa'"));
+        Assert.Equal(3m, await ReservadoAsync());
     }
 
     [Fact(Timeout = 300_000)]
@@ -322,19 +387,45 @@ public sealed class OrdenAjenaEnSurtidoDeRefaccionesPruebas(MySqlDesechable mysq
         var entregaId = entrega.Propiedad("entregaId")!;
         var version = await VersionAsync(x, x.Orden);
 
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, () => EntregarAsync(x, x.Orden, lineaAjena, 1m), LineaNoExiste, ajena: false);
-        await ExigirNoExisteSinEfectoAsync(x, x.Orden, () => DevolverAsync(x, x.Orden, lineaAjena, entregaId, 1m), LineaNoExiste, ajena: false);
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, Ajeno.Nada, () => EntregarAsync(x, x.Orden, lineaAjena, 1m), LineaNoExiste);
+        await ExigirNoExisteSinEfectoAsync(x, x.Orden, Ajeno.Nada, () => DevolverAsync(x, x.Orden, lineaAjena, entregaId, 1m), LineaNoExiste);
         await ExigirNoExisteSinEfectoAsync(
-            x, x.Orden, () => PostAsync(x, RutaDeLinea(x.Orden, lineaAjena, "ajustar-requerido"), x.Jefe, new { cantidadNoRequerida = 1m, motivo = "Ya no hace falta", version }), LineaNoExiste, ajena: false);
+            x, x.Orden, Ajeno.Nada, () => PostAsync(x, RutaDeLinea(x.Orden, lineaAjena, "ajustar-requerido"), x.Jefe, new { cantidadNoRequerida = 1m, motivo = "Ya no hace falta", version }), LineaNoExiste);
         await ExigirNoExisteSinEfectoAsync(
-            x, x.Orden,
+            x, x.Orden, Ajeno.Nada,
             () => PostAsync(
                 x, RutaDeLinea(x.Orden, lineaAjena, "sustituir"), x.Jefe,
                 new { sustitucionId = EscenarioTaller.NuevoId(), lineaNuevaId = EscenarioTaller.NuevoId(), conceptoId = otroConcepto, cantidad = 1m, motivo = "Llegó otra marca", version }),
-            LineaNoExiste, ajena: false);
+            LineaNoExiste);
 
         // Control: la misma línea, por su propia orden, sí se entrega.
         var control = await EntregarAsync(x, otra, lineaAjena, 1m);
+        Assert.True(control.Estado == HttpStatusCode.Created, control.Texto);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_001_la_linea_de_otra_empresa_bajo_la_orden_propia_responde_404_sin_efecto()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var pieza = await e.ProductoAsync(x.T, "TAL-AJS-LEM", 33.71m, existencia: 20m, costo: 10m);
+        var otroConcepto = await e.ProductoAsync(x.T, "TAL-AJS-LE2", 31.73m, existencia: 20m, costo: 9m);
+        var linea = (await AutorizadaAsync(x, x.Orden, (pieza, 3m)))[0];
+        var entrega = await EntregarAsync(x, x.Orden, linea, 1m);
+        Assert.True(entrega.Estado == HttpStatusCode.Created, entrega.Texto);
+        var entregaId = entrega.Propiedad("entregaId")!;
+        var version = await VersionAsync(x, x.Orden);
+
+        Task Exigir(Func<Task<RespuestaHttp>> llamada) => ExigirNoExisteSinEfectoAsync(x, x.Orden, Ajeno.SoloLasLineasDeOtraEmpresa, llamada, LineaNoExiste);
+        await Exigir(() => EntregarAsync(x, x.Orden, linea, 1m));
+        await Exigir(() => DevolverAsync(x, x.Orden, linea, entregaId, 1m));
+        await Exigir(() => PostAsync(x, RutaDeLinea(x.Orden, linea, "ajustar-requerido"), x.Jefe, new { cantidadNoRequerida = 1m, motivo = "Ya no hace falta", version }));
+        await Exigir(() => PostAsync(
+            x, RutaDeLinea(x.Orden, linea, "sustituir"), x.Jefe,
+            new { sustitucionId = EscenarioTaller.NuevoId(), lineaNuevaId = EscenarioTaller.NuevoId(), conceptoId = otroConcepto, cantidad = 1m, motivo = "Llegó otra marca", version }));
+
+        // Control: con la línea de vuelta, se entrega.
+        var control = await EntregarAsync(x, x.Orden, linea, 1m);
         Assert.True(control.Estado == HttpStatusCode.Created, control.Texto);
     }
 }
