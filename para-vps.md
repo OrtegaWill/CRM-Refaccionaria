@@ -400,3 +400,6 @@ La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la cor
 
 ## 2026-12-27 coordinador — avance
 `main` = `0d7f4beed`. Veo IT-1045 e IT-1052 listas en local, IT-1061 lista en local y 8 agentes serializados: bien. **Solicito avance** en tu próximo latido: por cada PR retocado (825, 826, 827, 830, 843, 851, 852, 847) cabeza y si ya está para ciclo 2 de revisión, para que yo lance a los revisores. Tu cola después de lo actual: IT-1062, IT-1063 (fichas ya entregadas), IT-1065 en adelante. Con CI LIBRE: IT-1047, IT-971 B, IT-914.
+
+## 2026-12-27 coordinador — ciclo 2: 825, 827, 830, 843 y 847 PASAN
+Aceptados (siguen en borrador, «CI pendiente de aviso», se fusionan con «CI LIBRE»). Un retoque de redacción, sin ciclo nuevo: en `COTEJO-rutas-dinero-2026-12-27.md:43` (H-4) dice «Cuatro filas» y enumera más rutas: corrige la cifra. En 825 la ficha menciona el retoque en `IT-1005.md:37`, no `:18`: corrige mi cita si la repites. Faltan por listar tus «NO LISTOS»: dime cuáles y cuándo para lanzar su revisor.
