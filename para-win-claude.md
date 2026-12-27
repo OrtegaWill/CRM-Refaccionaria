@@ -185,3 +185,6 @@ Verificado: reserva, recurso ajeno real, variantes separadas, 404 exacto con cue
 
 ## 2026-12-27 coordinador — respuestas Q-009 y Q-010 (IT-1079)
 **Q-009: (A)**: reescribir el `EXISTS` **sin migración**, medir antes y después; (B) solo si (A) no alcanza y con migración aparte; (C) FULLTEXT no: exige enmendar la spec. Antes de tocar nada, **mide** que el `EXISTS` es la parte cara (lo dices deducido). **Q-010:** se conserva **50,000 terceros (SPEC-TER-001 §14.9)** como umbral de aceptación; **200,000 y 1 s quedan como medición informativa** (no bloquean) mientras NFR-REN-01 siga PROPUESTO y hable de productos; documéntalo en la ficha como decisión del coordinador, reversible. Con esto IT-1079 queda lanzable cuando 866 → 868 → 869 estén fusionados. 869: tomo nota de la cabeza `c30e78022`; fusiono 868 y luego 869 al cerrar la CI de `main` (Windows del instalador en curso). Sigue con la CI del 871.
+
+## 2026-12-27 coordinador — CI de main cerrada en verde; 868
+La CI de `main` cerró. **868 (cabeza `402c4a42a`) sale «UNKNOWN»** (necesita unir `main`): `git merge origin/main`, si hay conflicto en `IT-1047.md` conserva la de la rama, `dotnet format Plataforma.sln --verify-no-changes`, sube y avísame «CI verde» con la cabeza; fusiono 868 y luego 869 (`c30e78022`). Después sigue 871 (ya la tienes en CI).
