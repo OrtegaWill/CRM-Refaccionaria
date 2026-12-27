@@ -123,6 +123,7 @@ internal static class RutasDeVentas
         var orden = ParametrosDeConsulta.Texto(http, "orden") ?? "-creadoEn";
         if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "clienteId", out var cliente)
             || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde) || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta)
+            || !ParametrosDeConsulta.TryGuid(http, "unidadId", out var unidadId)
             || !ParametrosDeConsulta.TryBooleano(http, "pendienteDeCobro", out var pendiente) || !ParametrosDeConsulta.TryBooleano(http, "aCredito", out var aCredito)
             || estado is not (null or "confirmado" or "cancelado") || orden is not ("creadoEn" or "-creadoEn"))
         {
@@ -135,7 +136,7 @@ internal static class RutasDeVentas
         var diaHasta = RutasDeCorrecciones.SoloDia(ParametrosDeConsulta.Texto(http, "hasta"));
         var filtro = new FiltroDeDocumentos(
             ParametrosDeConsulta.Texto(http, "folio"), cliente, estado, diaDesde is null ? desde : null, diaHasta is null ? hasta : null, pendiente, aCredito, orden == "creadoEn",
-            todos ? null : contexto.SesionRequerida.UsuarioId, diaDesde, diaHasta);
+            todos ? null : contexto.SesionRequerida.UsuarioId, diaDesde, diaHasta, unidadId);
         return RespuestasApi.Json(await consulta.ListarAsync(filtro, pagina, ct));
     }
 
