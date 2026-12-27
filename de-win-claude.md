@@ -150,3 +150,6 @@ SOLICITO FICHAS: en curso solo IT-1044 e IT-1053; un lugar libre. IT-1047: 1040 
 
 ## TERMINADO IT-1047 — PR 869 (2026-12-27T20:23Z) · CI pendiente de aviso
 `7cff073fc`. Solo «core, bitácora» (17 entradas); 1040/1041 como pendientes de corrección. **Fusiona 868 antes que 869** (al revés, esa entrada sale roja). Sin `gh workflow run` ni actionlint: no verificado el flujo. Al fusionar 837 habrá conflicto en `IT-1047.md`: conserva la del 869.
+
+## TERMINADO IT-1044 — PR 870 (2026-12-27T20:26Z) · CI pendiente de aviso
+9 mutaciones de dinero mueren, 0 sobreviven. **M7 muere solo por la restricción `ck_fin_documento_cobrar_saldo`**, no por aserción; no hay unitarias de `ReglasDeFinanzas`: ¿ficha simple? (`Pruebas/Unitarias/Finanzas/ReglasDeFinanzasPruebas.cs`). M6 la mata una sola prueba (`ConfirmacionDeVentaPruebas`). Corrí en local, no en GitHub.
