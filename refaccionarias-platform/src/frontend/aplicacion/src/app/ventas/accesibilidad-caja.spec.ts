@@ -61,11 +61,6 @@ interface Pieza {
   nombre: string;
   /** Abre la pieza desde un botón enfocado y responde lo que pide al abrirse. */
   abrir(estado: Estado): Promise<Abierto>;
-  /**
-   * Violaciones de axe que hoy tiene el estado con datos (defecto conocido). El caso se nombra «…Conocido» y comprueba
-   * exactamente estas; lo correcto es una lista vacía.
-   */
-  axeConocido?: readonly string[];
   /** Selector del mensaje de error en el estado `error`; `null` si la pieza no tiene estado de error. */
   error: string | null;
   /** Qué pasa con Esc tras una captura a medias. */
@@ -420,9 +415,6 @@ const PIEZAS: Pieza[] = [
   {
     nombre: 'cancelación de venta (cancelacion-panel)',
     abrir: abrirCancelacion,
-    // Defecto conocido (cancelacion-panel.ts:172): «Reembolso en caja» es un <h4> bajo el <h2> del panel; debería ser
-    // <h3> (los niveles de encabezado suben de uno en uno).
-    axeConocido: ['heading-order: Heading levels should only increase by one'],
     error: '[data-error-pagos]',
     sucio: {
       tipo: 'pregunta',
@@ -521,18 +513,15 @@ describe('Accesibilidad de los diálogos y paneles de Ventas y Caja (IT-1034; di
   });
 
   for (const p of PIEZAS) {
-    const axe = p.axeConocido
-      ? `axe con ${p.axeConocido.length} violación conocida (defecto conocido) Conocido`
-      : 'axe limpio';
     it(
-      `${p.nombre}, con datos: foco inicial dentro, nombre accesible y ${axe}`,
+      `${p.nombre}, con datos: foco inicial dentro, nombre accesible y axe limpio`,
       async () => {
         await p.abrir('datos');
         const s = superficie();
         expect(s, 'no se abrió').not.toBeNull();
         await vi.waitFor(() => expect(s!.contains(document.activeElement)).toBe(true), ESPERA);
         expect(nombreAccesible(dialogoDe(s!)), 'sin nombre accesible').not.toBe('');
-        expect(await violacionesAxe(s!)).toEqual(p.axeConocido ?? []);
+        expect(await violacionesAxe(s!)).toEqual([]);
       },
       TOPE,
     );
