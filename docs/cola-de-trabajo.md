@@ -456,6 +456,24 @@ Reservas (disjuntas): IT-980 `aplicacion/src/app/ventas/devolucion-panel-resoluc
 
 Reservas (disjuntas): IT-986 `Pruebas/Integracion/Terceros/RolesDeTerceroPruebas.cs`; IT-987 `Pruebas/Integracion/Taller/PresupuestoBorradorPruebas.cs`; IT-988 `aplicacion/src/app/taller/recepcion.spec.ts`; IT-989 `Pruebas/Integracion/Automotriz/NavegacionYUnidadPruebas.cs`; IT-990 `docs/aceptacion/COTEJO-rutas-tal-2026-12-26.md`; IT-991 `refaccionarias-platform/docs/02-requirements/permisos.md`; IT-992 `refaccionarias-platform/docs/09-testing/matriz-trazabilidad.md` y una línea de `SPEC-AUT-001`; IT-993 ninguna. Un solo programador-1 hace IT-986, IT-987 e IT-989 en serie (comparten carril de servidor, no archivos). **Pregunta de Ortega pendiente (IT-993):** ¿el Administrador de empresa opera caja, inventario, fiscal y taller o solo configura? Recomendación: decidir por grupo.
 
+**Tablero de asientos (2026-12-27, DEC-328; coordinador).** Un solo escritor por checkout, rama y archivos; nunca el mismo archivo, módulo o migración en dos asientos a la vez (reservas en `docs/estado.md`).
+
+- **Mac, coordinador y agentes locales:** integración a `main`, revisores y fusiones; servidor con `semaforo-local.sh` (DEC-327). Plan Max compartido.
+- **VPS** (`canal-vps`): servidor y pruebas; integración en GitHub (DEC-298). Su propia suscripción o llave, según su AMBIENTE.
+- **duet** (`canal-duet`): pantallas, instalador y recorridos; CI en GitHub.
+- **lab-refax** (`canal-lab-refax`, DEC-324): Linux, valida en local con Docker (DEC-325). Plan Max compartido.
+- **win-claude** (`canal-win-claude`, DEC-328, NUEVO): PC Windows, Claude Code CLI 2.1.358, modelo Sonnet 5.6 con sesión Claude Max (verificado en pantalla por Ortega), checkout `C:\Users\wilver.ortega\CRM-Refaccionaria` (solo coordinación en `main`; el código va en su propia rama y worktree). Plan Max compartido con Mac y lab-refax. Estado: registrado, sin latido todavía; **no recibe trabajo hasta su primer latido y la aprobación de Ortega**.
+- **OpenCode en Windows** (`canal-opencode`): respaldo y tareas simples, créditos API de Max (USD 100 al mes, Sonnet 5.5 y Haiku 5.5), en su propio worktree y rama; push bloqueado: Ortega revisa el diff y hace el push.
+- **Claude Desktop en Windows:** no es asiento de programación; sin fichas de código.
+
+Docker en Windows: instalado, **no se asume en marcha**; la ficha que lo necesite pide verificarlo antes.
+
+**Carril de win-claude (2026-12-27, DEC-328; PROPUESTA pendiente de aprobación de Ortega, nada lanzado):**
+1. **W-0 (ficha de latido, solo lectura):** `git pull` y rama limpia sin tocar `main`; escribir en `de-win-claude.md` la sección AMBIENTE (SO, .NET 10, Node, Python, Docker: ¿corre?, `gh` autenticado, espacio) y el latido con asiento, rama y commit, estado limpio o con cambios, tarea en curso, uso de sesión y semanal de Max (`/usage`), bloqueos y siguiente paso.
+2. **W-1 APROBADA por Ortega (2026-12-27): IT-1009** (orden ajena en el surtido de refacciones de TAL; solo pruebas; compleja por seguridad; Sonnet; bolsa Max compartido). Se **reasigna desde lab-refax**, que aún no la ha tomado (conserva IT-995 e IT-1008). Rama `iter/IT-1009-orden-ajena-surtido`, worktree `C:\Users\wilver.ortega\wt\IT-1009`, archivo permitido `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs` más el reporte en `docs/iteraciones/IT-1009.md`. Pruebas: compilar con `-warnaserror`, `dotnet format --verify-no-changes` y unitarias en local; la integración filtrada en GitHub (DEC-298; Docker de Windows solo si W-0 lo confirma y Ortega lo autoriza). Entrega: PR en borrador, diff revisado, mutaciones según la ficha.
+3. **W-2 propuesta (respaldo simple, para OpenCode si Max se agota):** IT-1014 si el VPS no la ha tomado, o correcciones de documentos.
+4. Arranque suave por el límite compartido: un solo agente en Windows y no más de dos asientos con Claude en paralelo hasta que Ortega confirme el uso con `/usage`.
+
 **Carril de lab-refax (2026-12-26, DEC-324; coordinador):** ambiente nuevo y coordinado como VPS y duet por `canal-lab-refax`. Asignado: IT-987 (CP-TAL-55) e IT-989 (CP-AUT-53), ambas lanzables y sin choque de reservas, y IT-991 por adelantado (espera el PR 803). Hasta que declare su AMBIENTE no se le da nada que exija una herramienta que no se sepa que tiene; mientras tanto, esas fichas **no** las lanza el coordinador local (una ficha, un programador). Regla de reparto: al recibir su primer latido, el coordinador completa la cola con fichas escritas por adelantado y mantiene al menos 2 por delante.
 
 **Octava tanda de fichas (planificador, 2026-12-26; IT-994 a IT-999; archivos comprobados con `gh pr list --state open --json number,files` y `docs/estado.md`; disjuntas entre sí y con los PR abiertos).** Fuentes: hallazgos H-1 a H-3 de IT-990 (acta del PR 805), hueco de la ruta `GET /ter/terceros/{id}/duplicados` (sin prueba; `git grep "/duplicados"`), aislamiento de `/pos/ventas-espera` (sin prueba de otra sucursal ni otra empresa), `ModuloNoAdmitido` sin spec propio y los 56 casos PS de `pruebas-seguridad.md`, que la matriz casi no mapea (solo PS-01, 03, 04 y 05). No entran FIS real (DEC-310), respaldo local (DEC-309), H-1/H-2 de permisos (IT-993), duet (IT-873/916/855), los PR de VPS (716, 766, 768, 793, 801, 778, 783, 777, 769, 765) ni el instalador. **Búsqueda de huecos de volumen, pantallas y aislamiento:** casi todo ya tiene prueba (volumen en todos los módulos con NFR-REN-01 a 06; pantallas cubiertas por su padre); por eso la tanda es de 6 y no de 8: no se inventaron fichas sin evidencia. Sin ficha: H-4 del cotejo (decisión de Ortega, con IT-993).
@@ -506,3 +524,17 @@ Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRuta
 | IT-1013 REP: exportación de otra empresa da 404 al consultar, descargar y cancelar (M1 a M3) | local servidor o `lab-refax` | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA**; reserva `Pruebas/Integracion/Reportes/ExportacionDeOtraEmpresaPruebas.cs` (nuevo) |
 | IT-1014 CI: `pruebas.yml` corre también `Pruebas/Arquitectura` (`backend.yml` ya la corre; N1) | local | simple | programador-2, Haiku; coordinador fusiona con CI verde | **lanzable YA**; reserva `.github/workflows/pruebas.yml` |
 
+
+**Undécima tanda de fichas (planificador, 2026-12-27; IT-1016 a IT-1023; todas solo pruebas nuevas; fuentes: acta IT-1006, actas PS-01–29 y PS-30–56; sin FIS ni PS-50; archivos nuevos y disjuntos de todo PR abierto y reserva; fichas escritas, sin lanzar).**
+| Ficha | Asiento sugerido | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1016 TAL orden ajena en escrituras de actividades (filas 21, 22, 24-27; empresa y sucursal; M1-M5) | `lab-refax` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1017 TAL orden ajena en hallazgos GET/PUT/descartar y retiro de asignación (filas 10, 44, 46, 47) | `win-claude` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1018 TAL orden ajena en lecturas con importes (filas 30, 32, 33, 36, 55-57) | `lab-refax` | compleja (seguridad e importes) | tras fusionar PR 829 |
+| IT-1019 TAL listas de verificación y campos de recepción de otra empresa (filas 38-41) | VPS (CI) | compleja (seguridad) | ninguna |
+| IT-1020 AUT lecturas de partes y ficha con recurso de otra empresa (filas 4, 5) | local (Mac) | compleja (seguridad) | ninguna |
+| IT-1021 PS-33 cadena movimiento, pago y comprobante hasta documento, usuario y terminal (sin FIS) | `win-claude` o local | compleja (dinero e inventario) | ninguna |
+| IT-1022 PS-29 refacción propuesta o rechazada por HTTP: 422 sin movimiento | local (Mac) | compleja (inventario) | ninguna (no choca con IT-1009) |
+| IT-1023 PS-26 parámetro de calidad: el ejecutor aprueba apagado, no encendido | VPS (CI) | compleja (autorización; prioridad baja) | ninguna |
+
+Reservas (archivos nuevos): ver `docs/estado.md`, línea «Reservas de IT-1016 a IT-1023».
