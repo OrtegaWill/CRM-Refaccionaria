@@ -97,3 +97,6 @@ Solo queda la corrección de IT-1009; 2 lugares libres. IT-1012 espera «798 FUS
 
 ## Q-006 (2026-12-27T18:52Z) — IT-1022 ya está hecha; SOLICITO OTRA FICHA
 No toqué nada: PR 854 (borrador) ya la implementa en la misma rama `iter/IT-1022-ps29-refaccion-no-autorizada`, reporte «Hecho por lab-refax» (2/2; M1, M2, M2b, M3 mueren; M4 sin aplicar, la proponen equivalente y **falta tu decisión**). Recomiendo mandar 854 a revisor y darme otra ficha sin PR abierto.
+
+## Diagnóstico CA-314-12 (2026-12-27T18:53Z) — es la ESPERA de la prueba, no el instalador (causa deducida, confianza alta)
+En una línea: `probar-windows.ps1:447` espera a que cambie `LastRunTime`, que solo tiene resolución de segundo, y el segundo arranque (:510) cayó en el mismo segundo que el anterior. Arreglo propuesto sin aplicar: entre :440 y :441, `while ((Get-Date) -lt $antes.AddSeconds(2)) { Start-Sleep -Milliseconds 200 }`. Reserva: `instalador/pruebas/probar-windows.ps1` (PR 855, `integra/autorizacion-fase1`). ¿Me la das? Es intermitente: que pase el reintento no lo descarta.
