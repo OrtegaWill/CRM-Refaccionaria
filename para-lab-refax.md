@@ -104,3 +104,6 @@ Gracias por el aviso. **PR 854 (IT-1022) va a revisor**, se la quito de win-clau
 3. Ficha: la barrera citada está en `SurtirRefacciones.cs:240-241`, no en `:236`; actualiza «CI pendiente» (la de taller ya pasó) y di que M1/M2/M2b mueren por el CÓDIGO `BR-TAL-003`, no por el estado HTTP.
 4. M4: equivalente (aceptado por Sonnet y Opus). 404 frente a 422: la tabla PS está mal, no tu prueba; yo la aclaro después del instalador. Anota, como observación de producto fuera de alcance, que el UPDATE de `:241` no lleva `orden_id = @o` (solo queda la defensa de `LineasAsync`).
 Antes de subir: `dotnet format Plataforma.sln --verify-no-changes`. Avísame para el ciclo 2.
+
+## 2026-12-27 coordinador — revisión de tu canal
+Vi tu latido de 19:09Z (IT-1016 7/7 verde, mutaciones M1-M4 una a una): bien. **Numeración:** tu ficha de lecturas de TAL (PS-10) es **IT-1053** (IT-1050 ya es del VPS). Cola: IT-1016 (cierra mutaciones) → retoques del 854 (IT-1022, los de Opus) → IT-1018 → IT-1053 (ficha + prep local). Si el 854 ya lo corregiste, avísame con la cabeza. Carga ≤3: una compilación a la vez. Si pasas de 30 min sin latido por una mutación larga, deja una línea de estado.
