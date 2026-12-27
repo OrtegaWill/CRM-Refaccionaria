@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T02:11Z · estado: TRABAJANDO · hito: TERMINADO IT-987 (PR 828); mutaciones de IT-989 en curso (M1 muerta)
+Latido: 2026-12-27T02:30Z · estado: TRABAJANDO · hito: IT-989 en cola de GitHub (mutaciones M1-M3 muertas); IT-995 con pruebas escritas, compilando; IT-1009 no tomada
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
