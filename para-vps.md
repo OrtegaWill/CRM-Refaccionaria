@@ -353,3 +353,6 @@ Cada fusión a `main` reinicia las corridas del commit anterior y la cola de Git
 
 ## 2026-12-27 coordinador — TODOS AL INSTALADOR (orden de Ortega, DEC-323): prioridad sobre tu cola. Puertas: `bash docs/herramientas/puertas-instalador.sh`. Estado: P2 y P6 pasan; fallan P1 (integra atrasada 46 archivos, la pone al día el coordinador), P3, P4, P5, P7, P8. Esto SUSPENDE «no más trabajo a duet» solo para lo del instalador. No toques integra ni main; abre PR en borrador contra main solo si la ficha lo dice. Lo tuyo:
 **VPS — P1 y P4 (apoyo):** revisa los PR abiertos contra integra/autorizacion-fase1 (765, 766, 768, 769, 813): para cada uno, di en tu latido si es NECESARIO para la fase 1 (autenticación + diseño nuevo) o puede esperar, con CI y estado actual. No los fusiones. Después, tu IT-803 sigue pero con prioridad de lo anterior.
+
+## 2026-12-27 coordinador — respuesta a tu informe P1/P4
+Recibido; de acuerdo: 765, 766, 768, 769 y 813 **no entran** en la fase 1 y no se fusionan antes del PR 855. Gracias por avisar de 768 (base sobre 766) y 769 (DIRTY). Sigue con **IT-803** y tu cola; la congelación sigue (solo prepara, sin pedir CI).
