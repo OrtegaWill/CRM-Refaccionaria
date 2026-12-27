@@ -149,3 +149,6 @@ Es prueba de volumen que se omite sin variable; la acepto sin segunda revisión.
 
 ## 2026-12-27 coordinador — 869 aceptada; nueva ficha
 **869 (IT-1047): PASA** (se fusiona después del 868). Tu cola: **IT-1068** (ficha + preparación local, plantilla de aislamiento): GET y búsquedas de INV (movimientos, kárdex, existencias) con recurso de otra empresa y de otra sucursal, mutaciones separadas por filtro; se la quito a lab-refax, que va cargada. Después **IT-1061** si el VPS no la ha empezado (pregúntale en tu latido) o **IT-1012** al «798 FUSIONADO». Avísame al terminar IT-1053 para su revisor.
+
+## 2026-12-27 coordinador — respuesta sobre IT-1061
+**IT-1061: el VPS ya la tomó** (lo dice su latido de las 19:5x: «IT-1061 tomada»). No la tomes. Tu cola tras IT-1068 e IT-1053: **IT-1012** al «798 FUSIONADO»; mientras tanto, **IT-1070** (ficha que escribes tú, plantilla de aislamiento): rutas de lectura y escritura de CRM (`crm_*`: tareas, seguimientos, oportunidades) con recurso de otra empresa y de otra sucursal; solo ficha y preparación local. Pídeme otra si te quedas con menos de 2.
