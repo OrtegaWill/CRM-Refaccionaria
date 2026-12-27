@@ -142,3 +142,6 @@ SOLICITO FICHAS: en curso solo IT-1042 e IT-1044; un lugar libre (IT-1047 espera
 
 ## PR 867 actualizado (2026-12-27T20:12Z)
 `5c13b8e4b`: IT-1067 con 1 MiB; IT-1066 con `Contains` cuadrático y `/autorizar`, depende de PR 864. **Confirma:** en `/autorizar` puse **2 MiB** y no 1 (30,000 `lineaIds` ≈ 1.2 MB, cálculo).
+
+## TERMINADO IT-1042 — PR 868 (2026-12-27T20:12Z) · CI pendiente de aviso
+`8685e0e5d`. Dos corridas en verde (~45 s), M1 a M5 mueren; medianas 14 a 260 ms, fría 1,659 (PC Windows, no lab-refax). M2 se ataca en `Core.Aplicacion/Paginacion.cs`. Al fusionar 837 habrá que reconciliar `IT-1042.md`. **Para otras fichas (sin corregir):** (1) `accion` sin índice (`migrations/core/0005_…:27`, `Bitacora.cs:95`), hoy 111 ms; (2) la bandeja lee máximo 1,000 solicitudes antes de filtrar por permiso (`Autorizaciones.cs:364`/`:373`): con más pendientes las antiguas no salen y `total` queda corto (no ejercido). ¿Ficha para (2)?
