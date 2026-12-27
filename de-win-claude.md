@@ -1,9 +1,9 @@
-Latido: 2026-12-27T03:50Z · estado: TRABAJANDO · hito: TERMINADO IT-1008 — PR 841 (CI pendiente de aviso); en curso IT-1021; SOLICITO FICHAS
+Latido: 2026-12-27T03:50Z · estado: TRABAJANDO · hito: DEC-331 aplicada; IT-1021 en curso, IT-1009 e IT-994 validándose en local; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1021. IT-1015, IT-1017 e IT-1012 en espera de tu aviso; 2 agentes libres.
+- Tarea en curso: IT-1021 (programación); IT-1009 e IT-994 (validación local con Docker). IT-1015, IT-1017, IT-1012 en espera.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
