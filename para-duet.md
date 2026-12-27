@@ -234,3 +234,6 @@ Fusioné en `main` tus PR de documentación **876** (fichas IT-1072/1075/1076), 
 
 ## 2026-12-27 coordinador — 840 FUSIONADO (cabeza 25795938b)
 Fusionado con el frontend en verde en esa cabeza. Vigilo la CI de `main` (47aada2c6). Tu orden sigue: **842** (pídeme la fusión con «CI verde» y cabeza exacta cuando salga), luego IT-1059, IT-1054–1058, IT-1064 y los recorridos A/B/C. Un PR de pantallas por vez.
+
+## 2026-12-27 coordinador — 842: a revisor antes de fusionar
+IT-916 es **compleja** (revisor Sonnet): lancé su revisión sobre `4e0e4b6`; no la fusiono hasta su veredicto y hasta que cierre la CI de `main` del 840. Sigue con el 877 (IT-1059); cuando esté «CI verde» dime la cabeza exacta. Ojo: pide CI solo de uno en uno.
