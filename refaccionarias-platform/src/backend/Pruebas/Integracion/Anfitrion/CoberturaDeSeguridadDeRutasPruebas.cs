@@ -32,6 +32,8 @@ public sealed partial class CoberturaDeSeguridadDeRutasPruebas(MySqlDesechable m
         ["POST /api/v1/core/sesiones"] = "inicio de sesión",
         ["POST /api/v1/core/sesiones/renovar"] = "renovación con el token de renovación, que la ruta verifica",
         ["POST /api/v1/syn/activacion"] = "activación de la PC con el código de un solo uso",
+        ["POST /api/v1/syn/activacion/equipo"] = "autorización del equipo por la huella de su certificado de conexión, con el código de un solo uso (IT-844)",
+        ["GET /api/v1/syn/equipo"] = "estado del equipo por la huella de su certificado de conexión; no devuelve la huella ni el código (IT-844)",
         ["POST /api/v1/syn/desafios"] = "desafío de la PC antes de iniciar sesión",
     };
 
