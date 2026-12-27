@@ -20,3 +20,6 @@ Latido: 2026-12-27T01:47Z · estado: TRABAJANDO · hito: mutaciones M1-M3 de IT-
 
 ## Notas
 - La primera restauración de NuGet tardó unos 7 min (caché vacía); ya está en caché.
+
+## Notas (carga)
+- 2026-12-27: dos cadenas de mutación a la vez subieron la carga a ~30 (tope del coordinador: ≤3). Detuve la de IT-989 (la mía, por PID/tarea) y la dejé limpia en su rama; corre solo la de IT-987. IT-989 reanuda al terminar. Desde ahora, una sola compilación/corrida a la vez.
