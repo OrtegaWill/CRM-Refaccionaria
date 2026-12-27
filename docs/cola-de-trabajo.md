@@ -524,3 +524,17 @@ Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRuta
 | IT-1013 REP: exportación de otra empresa da 404 al consultar, descargar y cancelar (M1 a M3) | local servidor o `lab-refax` | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA**; reserva `Pruebas/Integracion/Reportes/ExportacionDeOtraEmpresaPruebas.cs` (nuevo) |
 | IT-1014 CI: `pruebas.yml` corre también `Pruebas/Arquitectura` (`backend.yml` ya la corre; N1) | local | simple | programador-2, Haiku; coordinador fusiona con CI verde | **lanzable YA**; reserva `.github/workflows/pruebas.yml` |
 
+
+**Undécima tanda de fichas (planificador, 2026-12-27; IT-1016 a IT-1023; todas solo pruebas nuevas; fuentes: acta IT-1006, actas PS-01–29 y PS-30–56; sin FIS ni PS-50; archivos nuevos y disjuntos de todo PR abierto y reserva; fichas escritas, sin lanzar).**
+| Ficha | Asiento sugerido | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1016 TAL orden ajena en escrituras de actividades (filas 21, 22, 24-27; empresa y sucursal; M1-M5) | `lab-refax` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1017 TAL orden ajena en hallazgos GET/PUT/descartar y retiro de asignación (filas 10, 44, 46, 47) | `win-claude` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1018 TAL orden ajena en lecturas con importes (filas 30, 32, 33, 36, 55-57) | `lab-refax` | compleja (seguridad e importes) | tras fusionar PR 829 |
+| IT-1019 TAL listas de verificación y campos de recepción de otra empresa (filas 38-41) | VPS (CI) | compleja (seguridad) | ninguna |
+| IT-1020 AUT lecturas de partes y ficha con recurso de otra empresa (filas 4, 5) | local (Mac) | compleja (seguridad) | ninguna |
+| IT-1021 PS-33 cadena movimiento, pago y comprobante hasta documento, usuario y terminal (sin FIS) | `win-claude` o local | compleja (dinero e inventario) | ninguna |
+| IT-1022 PS-29 refacción propuesta o rechazada por HTTP: 422 sin movimiento | local (Mac) | compleja (inventario) | ninguna (no choca con IT-1009) |
+| IT-1023 PS-26 parámetro de calidad: el ejecutor aprueba apagado, no encendido | VPS (CI) | compleja (autorización; prioridad baja) | ninguna |
+
+Reservas (archivos nuevos): ver `docs/estado.md`, línea «Reservas de IT-1016 a IT-1023».
