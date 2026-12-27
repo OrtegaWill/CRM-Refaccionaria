@@ -1,4 +1,4 @@
-Latido: 2026-12-27T03:59Z · estado: TRABAJANDO · hito: TERMINADO IT-1021 — PR 848 (CI pendiente de aviso); IT-1009 e IT-994 validándose en local; SOLICITO FICHAS
+Latido: 2026-12-27T04:04Z · estado: TRABAJANDO · hito: IT-1021 validada en local (M1–M7 muertas); IT-1009 e IT-994 validándose; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -44,3 +44,6 @@ Local: Release `-warnaserror`, formato, unitarias 1465/1465, Arquitectura 441/44
 
 ## Q-004 (2026-12-27T03:51Z) — IT-1021: el comprobante no lleva el id del documento
 La ficha pide «folio y el id», pero el cuerpo no lleva el id (`Caja.Aplicacion/Comprobantes.cs:23`): el enlace es la ruta `/pos/comprobantes/{documentoId}` más el folio del cuerpo, y así quedó probado. ¿Es suficiente o es hueco de especificación? Recomiendo darlo por suficiente para PS-33 y anotarlo.
+
+## IT-1021 — validación local con Docker (2026-12-27T04:04Z)
+Base 2/2 en verde y M1 a M7 muertas por aserción en local (MySQL 8.4, Testcontainers). PR 848 en `461a29b4e`. Ya borré las ramas `tmp/IT-1021-M1` a `M7`. Corrida M7 en GitHub (52052003506): completed failure. Falta revisor y la CI Linux y Windows con tu aviso.
