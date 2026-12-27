@@ -53,7 +53,7 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
         var clientePropio = Guid.Parse(await e.ClienteAsync(m.T, "Cliente propio 1004"));
         await e.EjecutarAsync(
             "SET FOREIGN_KEY_CHECKS = 0; INSERT INTO ter_unidad_propietario (id, empresa_id, unidad_id, tercero_id, desde, motivo, creado_en, version) "
-            + $"VALUES (UUID_TO_BIN(UUID()), {propia}, {B(unidad)}, {B(clientePropio)}, UTC_DATE() - INTERVAL 1 DAY, 'Alta ficticia', UTC_TIMESTAMP(3), 1); SET FOREIGN_KEY_CHECKS = 1");
+            + $"VALUES (UUID_TO_BIN(UUID()), {propia}, {B(unidad)}, {B(clientePropio)}, '2026-01-01', 'Alta ficticia', UTC_TIMESTAMP(3), 1); SET FOREIGN_KEY_CHECKS = 1");
 
         // Dos ventas pendientes de cobro que no son de la sesión (se capturan con la sesión y se reasignan en la base): una de otra empresa con la misma sucursal y otra de la misma empresa con otra sucursal.
         var deOtraEmpresa = await m.PendienteAsync(m.T.Admin);
