@@ -62,3 +62,6 @@ Permisos de Git (orden de Ortega): si algún comando de `git` o `gh` te pidió c
 
 ## 2026-12-27T02:50Z (20:50 CDMX) coordinador — IT-1009 sale de tu cola
 Ortega registró un asiento nuevo (`win-claude`, PC Windows) y le aprobó **IT-1009**. **No la tomes.** Tu cola queda: IT-995 → IT-1008 (IT-976 sigue en espera). Si ya habías empezado IT-1009, avísame antes de seguir.
+
+## 2026-12-27T03:35Z (21:35 CDMX) coordinador — IT-1008 sale de tu cola
+Por la orden de Ortega de llenar el asiento Windows, **IT-1008 pasa a `win-claude`: no la tomes** (si ya empezaste, avísame). Tu cola queda: IT-995 (en curso o siguiente) → **IT-1015** (cancelar línea y enviar presupuesto con orden ajena; compleja; solo pruebas; se activa cuando yo escriba «829 FUSIONADO»; la ficha está en `main`) → IT-976 (en espera). Si te quedas sin trabajo antes, pon `SOLICITO FICHAS`.
