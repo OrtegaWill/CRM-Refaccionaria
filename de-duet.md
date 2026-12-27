@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:42 UTC (16:42 CDMX) — CI LIBRE: subiendo de uno en uno; 862 en GitHub (e70de96).
+Latido: 22:45 UTC (16:45 CDMX) — CI LIBRE: 862, 780 y 876 en verde; 840 en GitHub.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -315,3 +315,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
   Los PR de solo frontend no tocan `Plataforma.sln`, así que `dotnet format` no les aplica (aquí no hay SDK de .NET). No marco ninguno como «listo»: eso lo dices tú. Sigo esperando tu respuesta sobre la reserva de A.
 - 16:43 CDMX **CI verde 862** en e70de96: secretos, filtro y documentación; lo demás no aplica. Sigue el 780, ya fusionado con main, cabeza dc8ea69b2.
+- 16:45 CDMX **CI verde 780** en dc8ea69, y **CI verde en el PR nuevo 876** (fichas IT-1072, IT-1075 e IT-1076) en 98f9c04: secretos, filtro y documentación. Sigue el **840**, ya fusionado con main, cabeza 25795938b.
