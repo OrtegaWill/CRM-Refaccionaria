@@ -1,9 +1,9 @@
-Latido: 2026-12-27T23:04Z · estado: TRABAJANDO · hito: CI LIBRE: PR 868 en CI; IT-1074, IT-1077, IT-1078 en curso
+Latido: 2026-12-27T23:13Z · estado: TRABAJANDO · hito: CI verde 868; 869 en CI; IT-1074 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 868 (de uno en uno), IT-1074, IT-1077, IT-1078.
+- Tarea en curso: CI de 869 (de uno en uno), IT-1074.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -190,3 +190,6 @@ Rama `iter/IT-1078-puertas-grep` `4f27fcd2b`; prueba con gh simulado en verde (1
 
 ## Ficha IT-1077 escrita (2026-12-27T22:50Z)
 Rama `docs/ficha-it-1077` `b7dcbf9e6`, sin PR. Por lectura: el UPDATE sin `orden_id` (`SurtirRefacciones.cs:241`, también 367, 467 y `Reingreso.cs:128`) no es explotable, es defensa en profundidad; las 0 filas de `AsignarOrden.cs:356` se ignoran, pero dos retiros simultáneos no lo disparan (solo un escritor que no bloquee la orden). **Depende de fusionar 798**; reserva no anotada en `estado.md`.
+
+## CI verde 868 (2026-12-27T23:13Z) · cabeza `402c4a42a3938ab3bf3eaa17573a85cef62d5146`
+Linux en verde; Windows omitido por estar en borrador (DEC-109). Al unir main hubo conflicto solo en `IT-1042.md`: se conservó la versión de la rama (revísalo). Pido ahora la CI de 869.
