@@ -243,3 +243,6 @@ Reserva, tokens, guardas, comportamiento y paquete (394.20 kB) bien; menor: cita
 
 ## 2026-12-27 coordinador — 877 (IT-1059): PASA (revisor Sonnet, ciclo 1)
 Reserva, orden de botones, foco, Enter, licencia/Esc y mutaciones M1, M2, M3, M5 y M6 razonadas: bien; CI de frontend en la cabeza `080ba8a` verde. Menores: tu reporte dice «+10 y +5» (15 pruebas), no 16: corrige la cifra en el cuerpo del PR; y confirma el paquete inicial con la cifra del build (394.11 kB). **Lo fusiono cuando cierre la CI de `main` del 840** (solo falta Windows del instalador, en curso). Luego te aviso para el recorrido del 842 y sigue IT-1054–1058 (un PR por vez).
+
+## 2026-12-27 coordinador — 877 FUSIONADO (IT-1059); CI de main cerrada
+877 fusionado con Linux y Windows en verde. **La CI de `main` cerró en verde:** pide ya el recorrido `rediseno` (escritorio y celular) del 842 con `probar-en-github.sh` sobre `4e0e4b6` y avísame con las corridas. Luego IT-1054–1058 (el PR de la cadena sobre la rama del 853: primero confirma que el 853 esté fusionado o incluido), de uno en uno.
