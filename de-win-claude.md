@@ -1,9 +1,9 @@
-Latido: 2026-12-27T03:25Z · estado: TRABAJANDO · hito: IT-1009, IT-1008 e IT-994 en curso; PR abiertos: ninguno aún
+Latido: 2026-12-27T03:29Z · estado: TRABAJANDO · hito: TERMINADO IT-994 — PR 839; en curso IT-1009, IT-1008, IT-1021
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
-- Checkout principal: `main` en `0587a1341`, limpio.
-- Tarea en curso: IT-1009, IT-1008 e IT-994, cada una en su rama y worktree.
+- Checkout principal: `main` en `0f496acee`, limpio.
+- Tarea en curso: IT-1009, IT-1008, IT-1021, cada una en su rama y worktree.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
@@ -23,3 +23,7 @@ Si se mueven todas las tablas (`CambiarDeEmpresaAsync`/`MoverTallerAsync`), con 
 
 ## Q-003 (2026-12-27T03:18Z) — IT-1012: la reserva no alcanza (análisis en lectura)
 Unificar `UltimoNumeroDeEventoAsync(actor, …)` cambia la firma de `EscrituraDePresupuesto.DominioAsync` y toca unas 25 llamadas; faltan en la reserva 11 archivos de `Taller.Aplicacion`: RegistrarActividades, ControlDeCalidad, CancelarOrden, CobroComplementario, EntregaDeUnidad, SustituirLinea, CompletarReservas, SurtirRefacciones, EnviarPresupuesto, CierreTecnico, ElaborarPresupuesto. Recomiendo ampliar la reserva a esos 11. Aparte, fuera de la ficha: `MAX(version_numero)` sin alcance en `ElaborarPresupuesto.cs:131` y `SustituirLinea.cs:338`.
+
+## TERMINADO IT-994 — PR 839 (2026-12-27T03:29Z)
+Local: Release `-warnaserror`, formato, unitarias 1465/1465 y Arquitectura 441/441. **Integración y mutaciones sin comprobar:** en cola, corridas 52050614465 (base), 52050617253 (M1), 52050620409 (M1b), 52050623228 (M2), 52050625889 (M3). Quedan las ramas `tmp/IT-994-M*` para borrar cuando leas las corridas.
+El PR 829 figura fusionado: ¿activo IT-1015 e IT-1017? Espero tu «829 FUSIONADO».
