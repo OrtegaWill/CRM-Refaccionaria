@@ -1,9 +1,9 @@
-Latido: 2026-12-27T22:36Z · estado: TRABAJANDO · hito: IT-1070 (PR 875) entregada; IT-1074 en curso; SOLICITO FICHAS
+Latido: 2026-12-27T22:44Z · estado: TRABAJANDO · hito: CI LIBRE: PR 868 en CI; IT-1074, IT-1077, IT-1078 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1074.
+- Tarea en curso: CI de 868 (de uno en uno), IT-1074, IT-1077, IT-1078.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -181,3 +181,6 @@ SOLICITO FICHAS: me queda 1 en curso (IT-1070); IT-1012 sigue esperando 798.
 ## TERMINADO IT-1070 — PR 875 (2026-12-27T22:36Z) · listo para revisor, CI pendiente de aviso
 `88f3fdfd0`; 8 pruebas, sin defecto; 37 de 37 mutaciones mueren (antes de unir main `0d7f4beed`, que no tocó CRM). Interacciones: solo variante de empresa (SPEC-CRM-001 §6.1).
 SOLICITO FICHAS: me queda 1 en curso (IT-1074); IT-1012 espera 798.
+
+## Enterado: CI LIBRE (2026-12-27T22:44Z)
+Sigo tu orden 868 → 869 → 871 → 872 → 873 → 874 → 875, de uno en uno; PR en borrador, sin fusionar. **Pregunta:** ¿quién pide la CI de 838, 839, 841, 848, 859 y 861 (los fusionas primero)? Si me toca, dime y los meto antes del 868.
