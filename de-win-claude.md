@@ -171,3 +171,6 @@ Inicio IT-1068. **Pregunta:** ¿el VPS ya empezó **IT-1061**? Si no, ¿me la da
 ## TERMINADO IT-1068 — PR 872 (2026-12-27T21:20Z) · listo para revisor, CI pendiente de aviso
 Local 2/2 (dos variantes), sin fuga ni defecto; filas y `CHECKSUM TABLE` sin cambio; 19 de 19 mutaciones mueren (corridas antes de añadir ese refuerzo, que solo agrega aserciones). Fuera de alcance, anotado: existencia-red, resurtido, sin-movimiento, productos-almacen, almacenes, ubicaciones, conteos, ajustes, traspasos y solicitudes (¿ficha aparte?).
 SOLICITO FICHAS: me queda 1 en curso (IT-1070); IT-1012 sigue esperando 798.
+
+## TERMINADO IT-1071 — PR 873 (2026-12-27T22:04Z) · listo para revisor, CI pendiente de aviso
+`a547d5834`. 8 casos; sin defecto; M1 a M6 mueren; local 8/8, unitarias 1493/1493, Arquitectura 441/441. Declarado: con orden completa ajena los filtros se cubren entre sí; la ruta no filtra por persona.
