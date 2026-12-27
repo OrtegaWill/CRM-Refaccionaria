@@ -161,7 +161,7 @@ public sealed class GenerarCodigo(
         return operacion.EjecutarAsync(
             async ct =>
             {
-                var pc = await dispositivos.BuscarParaModificarAsync(sesion.EmpresaId, sesion.SucursalId, id, ct);
+                var pc = await GeneradorDeCodigos.BloquearPcAsync(dispositivos, codigos, sesion.EmpresaId, sesion.SucursalId, id, reloj.Ahora, ct);
                 if (pc is null)
                 {
                     return Resultado.Fallo<CodigoGeneradoDto>(ErroresSincronizacion.NoExiste("PC"));
@@ -303,6 +303,24 @@ public sealed class EditarDispositivo(
 internal static class GeneradorDeCodigos
 {
     private const int IntentosParaUnCodigoLibre = 10;
+
+    /// <summary>
+    /// Busca la PC de la empresa y sucursal dadas para darle un código y deja su fila bloqueada: dos emisiones de la misma PC, desde la sucursal o por orden
+    /// del central, van una tras otra y la segunda ve y anula el código de la primera (IT-1051; un solo código vigente por PC, SPEC-SYN-001 §7). El orden de
+    /// bloqueos es el de la activación, primero el código y después la PC: al revés, generar mientras se usa el código vigente se cruzaría con ella (1213).
+    /// Quien llama vuelve a listar los vigentes con la PC ya bloqueada. Nula si la PC no existe en esa empresa y sucursal; en ese caso no bloquea nada.
+    /// </summary>
+    public static async Task<Dispositivo?> BloquearPcAsync(
+        IRepositorioDispositivos dispositivos, IRepositorioCodigos codigos, Guid empresaId, Guid sucursalId, Guid id, DateTimeOffset ahora, CancellationToken ct)
+    {
+        if (await dispositivos.BuscarAsync(empresaId, sucursalId, id, ct) is null)
+        {
+            return null;
+        }
+
+        _ = await codigos.ListarVigentesDeParaModificarAsync(id, ahora, ct);
+        return await dispositivos.BuscarPorIdParaModificarAsync(id, ct);
+    }
 
     /// <summary>Genera el código de una PC pendiente, activa o revocada, anula los anteriores sin usar y guarda el resumen del nuevo.</summary>
     public static async Task<Resultado<CodigoGeneradoDto>> GenerarAsync(
