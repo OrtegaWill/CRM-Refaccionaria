@@ -463,7 +463,7 @@ Reservas (disjuntas): IT-986 `Pruebas/Integracion/Terceros/RolesDeTerceroPruebas
 - **duet** (`canal-duet`): pantallas, instalador y recorridos; CI en GitHub.
 - **lab-refax** (`canal-lab-refax`, DEC-324): Linux, valida en local con Docker (DEC-325). Plan Max compartido.
 - **win-claude** (`canal-win-claude`, DEC-328, NUEVO): PC Windows, Claude Code CLI 2.1.358, modelo Sonnet 5.6 con sesión Claude Max (verificado en pantalla por Ortega), checkout `C:\Users\wilver.ortega\CRM-Refaccionaria` (solo coordinación en `main`; el código va en su propia rama y worktree). Plan Max compartido con Mac y lab-refax. Estado: registrado, sin latido todavía; **no recibe trabajo hasta su primer latido y la aprobación de Ortega**.
-- **OpenCode en Windows** (`canal-opencode`): respaldo y tareas simples, créditos API de Max (USD 100 al mes, Sonnet 5.5 y Haiku 5.5), en su propio worktree y rama; push bloqueado: Ortega revisa el diff y hace el push.
+- **OpenCode en Windows** (`canal-opencode`): **sin trabajo hasta que Ortega lo indique** (DEC-332); no se lista como pendiente en ninguna cola. Créditos API de Max (USD 100 al mes, Sonnet 5.5 y Haiku 5.5), su propio worktree y rama; push bloqueado: Ortega revisa el diff y hace el push.
 - **Claude Desktop en Windows:** no es asiento de programación; sin fichas de código.
 
 Docker en Windows: instalado, **no se asume en marcha**; la ficha que lo necesite pide verificarlo antes.
@@ -471,7 +471,6 @@ Docker en Windows: instalado, **no se asume en marcha**; la ficha que lo necesit
 **Carril de win-claude (2026-12-27, DEC-328; PROPUESTA pendiente de aprobación de Ortega, nada lanzado):**
 1. **W-0 (ficha de latido, solo lectura):** `git pull` y rama limpia sin tocar `main`; escribir en `de-win-claude.md` la sección AMBIENTE (SO, .NET 10, Node, Python, Docker: ¿corre?, `gh` autenticado, espacio) y el latido con asiento, rama y commit, estado limpio o con cambios, tarea en curso, uso de sesión y semanal de Max (`/usage`), bloqueos y siguiente paso.
 2. **W-1 APROBADA por Ortega (2026-12-27): IT-1009** (orden ajena en el surtido de refacciones de TAL; solo pruebas; compleja por seguridad; Sonnet; bolsa Max compartido). Se **reasigna desde lab-refax**, que aún no la ha tomado (conserva IT-995 e IT-1008). Rama `iter/IT-1009-orden-ajena-surtido`, worktree `C:\Users\wilver.ortega\wt\IT-1009`, archivo permitido `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs` más el reporte en `docs/iteraciones/IT-1009.md`. Pruebas: compilar con `-warnaserror`, `dotnet format --verify-no-changes` y unitarias en local; la integración filtrada en GitHub (DEC-298; Docker de Windows solo si W-0 lo confirma y Ortega lo autoriza). Entrega: PR en borrador, diff revisado, mutaciones según la ficha.
-3. **W-2 propuesta (respaldo simple, para OpenCode si Max se agota):** IT-1014 si el VPS no la ha tomado, o correcciones de documentos.
 4. Arranque suave por el límite compartido: un solo agente en Windows y no más de dos asientos con Claude en paralelo hasta que Ortega confirme el uso con `/usage`.
 
 **Carril de lab-refax (2026-12-26, DEC-324; coordinador):** ambiente nuevo y coordinado como VPS y duet por `canal-lab-refax`. Asignado: IT-987 (CP-TAL-55) e IT-989 (CP-AUT-53), ambas lanzables y sin choque de reservas, y IT-991 por adelantado (espera el PR 803). Hasta que declare su AMBIENTE no se le da nada que exija una herramienta que no se sepa que tiene; mientras tanto, esas fichas **no** las lanza el coordinador local (una ficha, un programador). Regla de reparto: al recibir su primer latido, el coordinador completa la cola con fichas escritas por adelantado y mantiene al menos 2 por delante.
@@ -535,3 +534,17 @@ Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRuta
 | IT-1034 accesibilidad de diálogos y paneles de Caja (axe, foco, Esc) | duet | compleja (dinero; revisor Sonnet) | ninguna |
 | IT-1035 el recorrido `rediseno` enciende `fis` y recorre Fiscal | duet | compleja acotada (revisor Haiku) | cierre de IT-905 |
 | IT-1036 el recorrido `rediseno` mira el tema oscuro (fondos claros, contraste) | duet | compleja acotada (revisor Haiku) | IT-1035 fusionada; cierre de IT-905 |
+
+**Undécima tanda de fichas (planificador, 2026-12-27; IT-1016 a IT-1023; todas solo pruebas nuevas; fuentes: acta IT-1006, actas PS-01–29 y PS-30–56; sin FIS ni PS-50; archivos nuevos y disjuntos de todo PR abierto y reserva; fichas escritas, sin lanzar).**
+| Ficha | Asiento sugerido | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1016 TAL orden ajena en escrituras de actividades (filas 21, 22, 24-27; empresa y sucursal; M1-M5) | `lab-refax` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1017 TAL orden ajena en hallazgos GET/PUT/descartar y retiro de asignación (filas 10, 44, 46, 47) | `win-claude` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1018 TAL orden ajena en lecturas con importes (filas 30, 32, 33, 36, 55-57) | `lab-refax` | compleja (seguridad e importes) | tras fusionar PR 829 |
+| IT-1019 TAL listas de verificación y campos de recepción de otra empresa (filas 38-41) | VPS (CI) | compleja (seguridad) | ninguna |
+| IT-1020 AUT lecturas de partes y ficha con recurso de otra empresa (filas 4, 5) | local (Mac) | compleja (seguridad) | ninguna |
+| IT-1021 PS-33 cadena movimiento, pago y comprobante hasta documento, usuario y terminal (sin FIS) | `win-claude` o local | compleja (dinero e inventario) | ninguna |
+| IT-1022 PS-29 refacción propuesta o rechazada por HTTP: 422 sin movimiento | local (Mac) | compleja (inventario) | ninguna (no choca con IT-1009) |
+| IT-1023 PS-26 parámetro de calidad: el ejecutor aprueba apagado, no encendido | VPS (CI) | compleja (autorización; prioridad baja) | ninguna |
+
+Reservas (archivos nuevos): ver `docs/estado.md`, línea «Reservas de IT-1016 a IT-1023».
