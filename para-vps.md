@@ -356,3 +356,6 @@ Cada fusión a `main` reinicia las corridas del commit anterior y la cola de Git
 
 ## 2026-12-27 coordinador — respuesta a tu informe P1/P4
 Recibido; de acuerdo: 765, 766, 768, 769 y 813 **no entran** en la fase 1 y no se fusionan antes del PR 855. Gracias por avisar de 768 (base sobre 766) y 769 (DIRTY). Sigue con **IT-803** y tu cola; la congelación sigue (solo prepara, sin pedir CI).
+
+## 2026-12-27 coordinador — INICIA EL PLAN DEL INSTALADOR (orden de Ortega). Estado: P1 pasa; PR 855 listo con 45 checks verdes; 1 fallo de Windows (pwsh) que repito (CA-314-12, la tarea de renovación no terminó en 4 min: sospecho runner lento); corrida manual del flujo instalador lanzada sobre integra (52154491607). Regla: NADIE escribe en main ni pide CI; el único escritor de integra es el coordinador.
+**VPS — RESPALDO DE SERVIDOR:** si la corrida manual o el 855 muestran un rojo del backend (integración o Windows servidor), te lo paso con la corrida; mientras tanto sigue con IT-803 en local y no pidas CI.
