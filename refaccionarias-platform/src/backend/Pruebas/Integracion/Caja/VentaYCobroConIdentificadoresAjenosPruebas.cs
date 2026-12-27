@@ -44,8 +44,8 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
         await e.EjecutarAsync(
             $"SET FOREIGN_KEY_CHECKS = 0; INSERT INTO inv_almacen (id, empresa_id, sucursal_id, clave, nombre, tipo, activo, creado_en) VALUES ({B(almacenSucursal)}, {propia}, {otraSucursalPropia}, 'AJ1004S', '{MarcaAjena}', 'vendible', 1, UTC_TIMESTAMP(3)); SET FOREIGN_KEY_CHECKS = 1");
         await e.EjecutarAsync(
-            "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, creado_en, version) "
-            + $"VALUES ({B(cotizacion)}, {otra}, {sucursalAjena}, 'X-', 1, 'X-1', {B(cliente)}, '{MarcaAjena}', 'abierta', '2099-01-01', 'USD', 1, 100, 0, 0, 100, REPEAT('a', 64), UTC_TIMESTAMP(3), 1)");
+            "SET FOREIGN_KEY_CHECKS = 0; INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, creado_en, version) "
+            + $"VALUES ({B(cotizacion)}, {otra}, {sucursalPropia}, 'X-', 1, 'X-1', {B(cliente)}, '{MarcaAjena}', 'abierta', '2099-01-01', 'USD', 1, 100, 0, 0, 100, REPEAT('a', 64), UTC_TIMESTAMP(3), 1); SET FOREIGN_KEY_CHECKS = 1");
         await e.EjecutarAsync($"INSERT INTO ter_tipo_unidad (id, empresa_id, clave, nombre, medida_uso, creado_en) VALUES ({B(tipo)}, {otra}, 'T1004', 'Tipo ajeno', 'kilometros', UTC_TIMESTAMP(3))");
         await e.EjecutarAsync(
             "INSERT INTO ter_unidad (id, empresa_id, tipo_unidad_id, identificador, descripcion, medida_uso, lectura_uso, creado_en, version) VALUES "
