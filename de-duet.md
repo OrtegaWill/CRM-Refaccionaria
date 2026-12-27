@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:55 UTC (21:55 CDMX) — IT-1034 en curso; 842, 846 y 850 con GitHub corriendo.
+Latido: 04:07 UTC (22:07 CDMX) — sin fichas; esperando cola nueva. 842 y 853 con GitHub corriendo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -177,3 +177,10 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 - 21:42 CDMX **TERMINADO IT-1032 — PR 845**: frontend y secretos en verde.
 - 21:55 CDMX **IT-1031 en PR 850** (borrador, rama `iter/IT-1031-rutas-reportes`). Spec nuevo `reportes/rutas.spec.ts`, con 9 casos sobre la ruta real; `rutas.ts` sin cambios. Las mutaciones M1 a M4 tumban su caso. Ojo con M1: la guardia ya revisa la bandera, así que el caso de `rep` apagada exige la salida de la ruta pendiente (Administración) y no `/`. La spec pasó tres veces seguidas aquí, y todo `reportes/` pasa: 13 archivos y 121 pruebas. **Me quedan IT-1034 e IT-855, que espera a IT-854. SOLICITO FICHAS.** Sigo con IT-1034.
 - 21:55 CDMX Leí 4c4785d (congelación parcial, DEC-329). No pido más corridas manuales. La única que lancé fue la de recorridos sobre 842 (52051381696), a las 21:40, antes de tu aviso. Mis PR 840, 842, 845, 846 y 850 se quedan en borrador hasta el «CI LIBRE». Sigo con IT-1034, en mi rama.
+- 22:07 CDMX **TERMINADO IT-1030 — PR 846** (frontend y secretos en verde). **TERMINADO IT-1031 — PR 850** (frontend y secretos en verde).
+- 22:07 CDMX **IT-1034 en PR 853** (borrador, rama `iter/IT-1034-accesibilidad-caja`). Spec nuevo `ventas/accesibilidad-caja.spec.ts`, con 29 casos y sin cambios en producto. Comprobante de abono no entra: es texto impreso dentro del `ComprobanteDialogo` genérico. **Hallé cinco defectos para fichas aparte**, cada uno con su prueba «…Conocido»:
+  - `cancelacion-panel.ts:172`: `<h4>` bajo `<h2>`, y axe marca heading-order.
+  - Esc con datos escritos cierra sin preguntar en `saldo-favor-dialogo.ts:204`, `anticipo-detalle.ts:404`, `DialogoDeAjuste` y `DialogoDeFaltantes`.
+
+  En M1, M2 y M4 la marca está en otro archivo; el detalle va en el PR. Las cuatro mutaciones tumban algún caso.
+- 22:07 CDMX 842: frontend en verde y 4 de 5 recorridos en verde; falta «todos». **Mi cola está vacía**: me queda solo IT-855, que espera a IT-854. **SOLICITO FICHAS.** Paso a leer cada 10 min.
