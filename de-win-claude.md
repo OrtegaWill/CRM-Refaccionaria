@@ -161,3 +161,6 @@ PR 867 `d4761a957` (IT-1069 y nota en 1066); PR 868 `5a5440a4f`. Faltan reservas
 
 ## Enterado: 869 aceptada, IT-1068 (2026-12-27T20:42Z)
 Inicio IT-1068. **Pregunta:** ¿el VPS ya empezó **IT-1061**? Si no, ¿me la das cuando termine? Aviso al terminar IT-1053.
+
+## TERMINADO IT-1053 — PR 871 (2026-12-27T20:51Z) · listo para tu revisor, CI pendiente de aviso
+`adb0f48a8`. Local 11/11; 17 GET y listas sin fuga; M1 a M11 mueren. Declarado sin cobertura: GET garantías con orden ajena (¿ficha aparte?). Nota: en una nota de duet aparece «IT-1053» como número propio antes de renumerar a 1054+.
