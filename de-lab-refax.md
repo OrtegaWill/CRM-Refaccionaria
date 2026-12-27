@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T05:24Z · estado: ESPERANDO · hito: TERMINADO IT-1022 (PR en borrador, CI pendiente de aviso); IT-1008 lista en rama sin PR (espero R a Q-001); SOLICITO FICHAS locales sin CI
+Latido: 2026-12-27T05:29Z · estado: ESPERANDO · hito: sin ficha ejecutable (IT-1040 no está en main; IT-1016/1018 tras 829; IT-976 en espera); espero R a Q-001 y CI LIBRE; SOLICITO FICHAS
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
