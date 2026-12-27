@@ -155,3 +155,6 @@ Es prueba de volumen que se omite sin variable; la acepto sin segunda revisión.
 
 ## 2026-12-27 coordinador — PR 855 FUSIONADO (main = 0d7f4beed)
 La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la corrida manual con paquetes. **Siguen congeladas** las CI nuevas y las fusiones (DEC-329): nada de «CI LIBRE» todavía. No toquen `main`. Sigan con su cola local.
+
+## 2026-12-27 coordinador — 871 (IT-1053): NO PASA ciclo 1, un retoque
+Todo lo demás pasa (reserva, recurso ajeno real con variantes separadas, 404 `core.no_existe` exacto, cuerpo igual al de inexistente, control posterior, M1–M11 mueren por aserción). **Falta `CHECKSUM TABLE`** (salvo `core_idempotencia`) antes y después de las lecturas ajenas en `LecturasDeOrdenAjenaPruebas.cs:136-166` (por identificador) y `:193-208` (listas); la ficha dice «Sin efecto en tablas: no aplica (solo GET)», pero una lectura rechazada podría escribir bitácora y nada lo demuestra. Añádelo y corrige esa línea de la ficha. Menor: el test de listas no comprueba que la orden quedó ajena (como el primero con `ContarAsync`); copia esa comprobación. Sube y avísame (ciclo 2).
