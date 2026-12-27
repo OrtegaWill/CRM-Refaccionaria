@@ -94,6 +94,8 @@ public sealed class LecturasDeOtraEmpresaEnPartesYFichaPruebas(MySqlDesechable m
         var c0 = await ConceptoPropioAsync(e, admin, unidad, "CON-FICHA");
         var c2 = await ConceptoPropioAsync(e, admin, unidad, "CON-HERMANO");
         var c3 = await ConceptoPropioAsync(e, admin, unidad, "CON-CRUZADO");
+        var c4 = await ConceptoPropioAsync(e, admin, unidad, "CON-V2-CRUZADO");
+        var parte2 = await e.ParteAsync("PRB-0002", "PRB0002", tipo, Propia);
         await VinculoAsync(e, Propia, c0, parte, "original");
         await VinculoAsync(e, Propia, c2, parte, "equivalente");
         await AlternoAsync(e, Propia, c0, "ALT-PROPIO-1", "ALTPROPIO1");
@@ -101,26 +103,39 @@ public sealed class LecturasDeOtraEmpresaEnPartesYFichaPruebas(MySqlDesechable m
         await VinculoAsync(e, Otra, c0, parteAjena, "original");
         await VinculoAsync(e, Otra, c3, parteAjena, "original");
         await AlternoAsync(e, Otra, c0, "ALT-AJENO-1020", "ALTAJENO1020");
+        // Vínculos de la otra empresa hacia una parte PROPIA: un concepto propio sin vínculo propio (alternativa falsa, FichaDeParte :113) y el hermano con otro tipo de opción (:132).
+        await VinculoAsync(e, Otra, c4, parte, "original");
+        await VinculoAsync(e, Otra, c2, parteAjena, "original");
+        // Compatibilidad (:207): la parte 1 aplica sin revisar al vehículo; la parte 2, revisada, solo se vincula a c0 por la otra empresa.
+        _ = await e.AplicacionDirectaAsync(parte, cfg, tipo, Propia);
+        var revisada = await e.AplicacionDirectaAsync(parte2, cfg, tipo, Propia);
+        await e.EjecutarAsync($"UPDATE aut_aplicacion SET revisada = 1, revisada_por = (SELECT id FROM core_usuario LIMIT 1), revisada_en = UTC_TIMESTAMP(3) WHERE id = {B(revisada)}");
+        await VinculoAsync(e, Otra, c0, parte2, "original");
 
         // El concepto REAL de la otra empresa, con sus vínculos, alterno y aplicación reales.
         var ajeno = await ConceptoAjenoAsync(e, "CON-AJENO-1020");
         await VinculoAsync(e, Otra, ajeno, parteAjena, "original");
+        await VinculoAsync(e, Otra, ajeno, parte, "original");
         await AlternoAsync(e, Otra, ajeno, "ALT-AJENO-9020", "ALTAJENO9020");
         _ = await e.AplicacionDirectaAsync(parteAjena, cfgAjena, tipo, Otra);
-        string[] ajenos = ["CON-AJENO-1020", "AJN-FICHA-1020", "ALT-AJENO-1020", "ALT-AJENO-9020", "Motor ajeno 1020", "Marca ajena 1020", "Modelo ajeno 1020", "CON-CRUZADO", "Concepto ajeno"];
+        string[] ajenos = ["CON-AJENO-1020", "AJN-FICHA-1020", "ALT-AJENO-1020", "ALT-AJENO-9020", "Motor ajeno 1020", "Marca ajena 1020", "Modelo ajeno 1020", "CON-CRUZADO", "CON-V2-CRUZADO", "PRB-0002", "Concepto ajeno"];
 
         // Control propio: 200 exacto con sus números, partes y su única alternativa.
-        var control = await e.ObtenerAsync($"/api/v1/aut/partes/{c0}/ficha", admin);
+        var control = await e.ObtenerAsync($"/api/v1/aut/partes/{c0}/ficha?configuracionId={cfg}", admin);
         control.Es(HttpStatusCode.OK);
+        Assert.Equal("verificar", control.Cuerpo.GetProperty("compatibilidad").GetProperty("estado").GetString());
+        Assert.Equal(1, control.Cuerpo.GetProperty("aplicaciones").GetProperty("total").GetInt32());
+        var hermano = Assert.Single(control.Cuerpo.GetProperty("alternativas").EnumerateArray());
+        Assert.Equal("mismaParte", hermano.GetProperty("relacion").GetString());
         Assert.Equal(["PRB-0001"], control.Cuerpo.GetProperty("partes").EnumerateArray().Select(p => p.GetProperty("numero").GetString()!));
         Assert.Equal(["ALT-PROPIO-1"], control.Cuerpo.GetProperty("numerosAlternos").EnumerateArray().Select(p => p.GetProperty("numero").GetString()!));
         Assert.Equal(["CON-HERMANO"], control.Cuerpo.GetProperty("alternativas").EnumerateArray().Select(p => p.GetProperty("codigo").GetString()!));
-        foreach (var dato in ajenos.Where(d => d != "CON-CRUZADO"))
+        Assert.Equal("equivalente", hermano.GetProperty("tipoOpcion").GetString());
+        foreach (var dato in ajenos)
         {
             Assert.DoesNotContain(dato, control.Texto, StringComparison.Ordinal);
         }
 
-        Assert.DoesNotContain("CON-CRUZADO", control.Texto, StringComparison.Ordinal);
         var antes = await ChecksumAsync(e);
 
         var ficha = await e.ObtenerAsync($"/api/v1/aut/partes/{ajeno}/ficha", admin);
@@ -140,7 +155,7 @@ public sealed class LecturasDeOtraEmpresaEnPartesYFichaPruebas(MySqlDesechable m
 
         Assert.Equal(antes, await ChecksumAsync(e));
         // Control posterior: la ficha propia sigue igual.
-        var despues = await e.ObtenerAsync($"/api/v1/aut/partes/{c0}/ficha", admin);
+        var despues = await e.ObtenerAsync($"/api/v1/aut/partes/{c0}/ficha?configuracionId={cfg}", admin);
         despues.Es(HttpStatusCode.OK);
         Assert.Equal(control.Cuerpo.GetProperty("partes").GetRawText(), despues.Cuerpo.GetProperty("partes").GetRawText());
     }
