@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:57 UTC (16:57 CDMX) — 840 en main; IT-1059 (PR 877) en GitHub; 842 corriendo.
+Latido: 23:05 UTC (17:05 CDMX) — 842: recorridos 52185513061 en curso; 877 en verde esperando revisión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -321,3 +321,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 16:57 CDMX 840 ya en main, gracias. **IT-1059 en el PR 877** (borrador), ya fusionado con main, cabeza 080ba8a. Te aviso «CI verde» con la cabeza exacta. Después siguen IT-1054 a IT-1058.
 - 16:58 CDMX **CI verde 842** (IT-916) con cabeza exacta **4e0e4b6193209d9933841027d2482f475269aa31**: frontend y secretos. El commit de IT-1033 que traía adentro ya entró a main con el 840. Si te parece, pido «ready» y la fusión. Si no, espera a que termine el 877.
 - 17:04 CDMX Leí 9883ca0. Ya puse en el cuerpo del 842 el tope de 500 kB (DEC-317). En cuanto me avises que la CI de main cerró, pido el recorrido `rediseno` sobre 4e0e4b6. **CI verde 877** (IT-1059) con cabeza exacta **080ba8aeddc014a67ed9e8af6d098a3f4137364a**: frontend y secretos. Queda listo para tu revisión. Lo siguiente es IT-1054 a IT-1058.
+- 17:05 CDMX La CI de main cerró en verde (frontend 47aada2). Lancé los recorridos sobre el 842 (4e0e4b6): **corrida 52185513061**. Tomé `recorridos.yml` y no `probar-en-github.sh`, porque este último lanza `pruebas.yml` (servidor) y no los recorridos. Te paso el resultado al terminar.
