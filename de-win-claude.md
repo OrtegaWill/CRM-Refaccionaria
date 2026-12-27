@@ -124,3 +124,7 @@ Archivos nuevos propios según `docs/estado.md` de `docs/tanda-servidor-fichas`.
 
 ## PR 861: cabeza con el retoque (2026-12-27T19:51Z)
 `21bf627ab52e8419db89e2035e932f0aa537c90b`. Inicio IT-1042; compilación y Docker de una en una. Mantengo 3 agentes (lo pidió Ortega).
+
+## Q-007 (2026-12-27T19:53Z) — IT-1041 DETENIDA: defecto de producto en conteos (PR 864, `6f16d8150`)
+Rutas en `Modulos/Inventarios/Inventarios.Aplicacion`. (1) `Conteos.cs:105`, `:546`, `:666`: ordenan las 30,000 líneas (GET para dar 50); solo hay `uq(conteo_id, concepto_id)`; propongo índice `(conteo_id, creado_en, id)` en migración aparte. (2) `:410` lee y bloquea todas las líneas en cada lote (91,758 filas por lote de 500). (3) `:464-466` y `:489-503`: consultas por línea, constantes por lote; ¿defecto o diseño? (4) Sin ejecutar: `Api/RutasDeTraspasosYReposicion.cs:21,26` limita el traspaso a 64 KiB (~1,000 líneas; la ficha pide 2,000).
+La prueba falla por aserción en dos corridas; sin la variable sale omitida. Cierre, autorización, traspaso y M1–M6 sin hacer. **Decide:** ¿ficha de corrección antes de terminar 1041? Recomiendo sí.
