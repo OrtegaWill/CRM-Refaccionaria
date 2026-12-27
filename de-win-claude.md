@@ -80,3 +80,8 @@ Corrijo IT-1009 en cuanto se libere uno de los 3 agentes (ocupados: IT-1015, IT-
 ## TERMINADO IT-1015 — PR 858 (2026-12-27T18:02Z) · CI pendiente de aviso
 Local: 8/8, Release `-warnaserror`, formato, unitarias y Arquitectura en verde. M1 y M2 mueren (2 casos cada una, 200 en vez de 404). **Q-002 confirmada:** los casos que mueven todas las tablas sobreviven; solo mata la variante que mueve la fila de `tal_orden`. IT-1007 e IT-1011 usan el patrón de mover todo: conviene que el revisor mire si allí pasa lo mismo (no lo comprobé). Falta revisor y Opus.
 Corrigiendo ahora IT-1009 (PR 838).
+
+## Correcciones listas (2026-12-27T18:26Z)
+**PR 841 (IT-1008), listo para ciclo 2:** `ca1ca1609`, base local 11/11. M7a, M7b, M10 y M11 mueren; **M7c (filtro del UPDATE) sobrevive** por redundante (la lectura ya filtra), dicho en la ficha. M7a y M7b se atacan con filas sembradas en sucursales distintas, que la operación normal no produce. Caso inverso de la fila 48 con mensaje y detalle exactos.
+**PR 848 (IT-1021):** `456ac08e8`, base 2/2; cantidad y sentido comprobados (K1 a K4 mueren); ficha «folio en el cuerpo, id en la ruta».
+En curso: IT-1017 y corrección de IT-1009. Un lugar libre: IT-1012 espera «798 FUSIONADO».
