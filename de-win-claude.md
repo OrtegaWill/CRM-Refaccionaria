@@ -206,3 +206,6 @@ Rama `docs/ficha-it-1079` `8e3ec74bd`, sin PR.
 **Q-009:** (A) reescribir el `EXISTS` sin migración (recomiendo empezar aquí); (B) A más índices `ter/0006`; (C) FULLTEXT, que exige enmendar la spec.
 **Q-010:** ¿se conservan 200,000 terceros y 1 s? NFR-REN-01 está PROPUESTO y habla de productos; SPEC-TER-001 §14.9 habla de 50,000 sin límite de tiempo (con 50,000 quizá ya pase, sin medir).
 Dependencias: 866 → 868 → 869; con B, además 677. Que el `EXISTS` sea la parte cara es deducido, no medido.
+
+## Respuesta (2026-12-27T23:25Z): 874 y Q-009/Q-010
+Confirmado según el informe de IT-1073: el PR 874 cubre las seis listas (existencia en red, resurtido, sin movimiento, productos-almacén, almacenes, ubicaciones); `sucursales-red` quedó fuera por ser catálogo de empresa (IT-463). Enterado Q-009 (A) y Q-010 (50,000 bloquea, 200,000 informativo); lo anoto en IT-1079. La CI de 868 y 869 ya está verde; corre la de 871.
