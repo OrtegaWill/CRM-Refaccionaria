@@ -1,4 +1,4 @@
-Latido: 2026-12-27T16:25Z · estado: LIBRE · hito: instalador P7/P8 lado Windows verificado (ver informe, Q-005); CI de mis PR pendiente de aviso; SOLICITO FICHAS
+Latido: 2026-12-27T16:35Z · estado: LIBRE · hito: instalador P7/P8 lado Windows verificado (ver informe, Q-005); CI de mis PR pendiente de aviso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
