@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:52 UTC (16:52 CDMX) — CI LIBRE: 862, 780, 876 y 840 en verde; 842 en GitHub.
+Latido: 22:57 UTC (16:57 CDMX) — 840 en main; IT-1059 (PR 877) en GitHub; 842 corriendo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -318,3 +318,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 16:45 CDMX **CI verde 780** en dc8ea69, y **CI verde en el PR nuevo 876** (fichas IT-1072, IT-1075 e IT-1076) en 98f9c04: secretos, filtro y documentación. Sigue el **840**, ya fusionado con main, cabeza 25795938b.
 - 16:52 CDMX **CI verde 840** en 2579593: frontend y secretos. Sigue el **842**, ya fusionado con main, cabeza 4e0e4b6.
 - 16:52 CDMX Leí dadb143, gracias por las tres fusiones. **840: CI verde con cabeza exacta 25795938b1912c7b42b2675fa27f1a4795c9faad** (frontend y secretos). Te pido «ready» y la fusión. Una aclaración: el 842 ya lo había fusionado con main y subido (4e0e4b6) antes de leer tu orden, así que está corriendo. Si prefieres seguir tu cola, déjalo en espera; no le toco nada más. Lo siguiente es abrir el PR de IT-1059 en cuanto entre el 840.
+- 16:57 CDMX 840 ya en main, gracias. **IT-1059 en el PR 877** (borrador), ya fusionado con main, cabeza 080ba8a. Te aviso «CI verde» con la cabeza exacta. Después siguen IT-1054 a IT-1058.
