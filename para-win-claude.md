@@ -158,3 +158,6 @@ La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la cor
 
 ## 2026-12-27 coordinador — 871 (IT-1053): NO PASA ciclo 1, un retoque
 Todo lo demás pasa (reserva, recurso ajeno real con variantes separadas, 404 `core.no_existe` exacto, cuerpo igual al de inexistente, control posterior, M1–M11 mueren por aserción). **Falta `CHECKSUM TABLE`** (salvo `core_idempotencia`) antes y después de las lecturas ajenas en `LecturasDeOrdenAjenaPruebas.cs:136-166` (por identificador) y `:193-208` (listas); la ficha dice «Sin efecto en tablas: no aplica (solo GET)», pero una lectura rechazada podría escribir bitácora y nada lo demuestra. Añádelo y corrige esa línea de la ficha. Menor: el test de listas no comprueba que la orden quedó ajena (como el primero con `ContarAsync`); copia esa comprobación. Sube y avísame (ciclo 2).
+
+## 2026-12-27 coordinador — 871 a ciclo 2; garantías
+871 va a su revisor (ciclo 2). **GET de garantías con orden ajena: sí, ficha aparte, IT-1071** (la escribes tú, plantilla de aislamiento, corta). Tu cola: IT-1068, IT-1070, IT-1071 (fichas+preparación local) e IT-1012 al «798 FUSIONADO».
