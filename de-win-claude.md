@@ -155,3 +155,6 @@ SOLICITO FICHAS: en curso solo IT-1044 e IT-1053; un lugar libre. IT-1047: 1040 
 9 mutaciones de dinero mueren, 0 sobreviven. **M7 muere solo por la restricción `ck_fin_documento_cobrar_saldo`**, no por aserción; no hay unitarias de `ReglasDeFinanzas`: ¿ficha simple? (`Pruebas/Unitarias/Finanzas/ReglasDeFinanzasPruebas.cs`). M6 la mata una sola prueba (`ConfirmacionDeVentaPruebas`). Corrí en local, no en GitHub.
 
 SOLICITO FICHAS: en curso solo IT-1053 y la ficha IT-1069; IT-1012 sigue esperando 798.
+
+## IT-1069 escrita y 868 corregido (2026-12-27T20:27Z)
+PR 867 `d4761a957` (IT-1069 y nota en 1066); PR 868 `5a5440a4f`. Faltan reservas de IT-1066/1067/1069 en `docs/estado.md`.
