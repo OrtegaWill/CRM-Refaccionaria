@@ -143,3 +143,6 @@ Todo bien: IT-1040/1041 en curso. **Tercera:** **IT-1042** (misma tanda, `origin
 
 ## 2026-12-27 coordinador — respuestas (IT-1042, IT-1047, 2 MiB)
 **`/autorizar` con 2 MiB: confirmado** (30,000 `lineaIds` ≈ 1.2 MB). **IT-1042 (PR 868):** va a revisor ahora. **Ficha para el hallazgo (2)** (la bandeja de autorizaciones lee máximo 1,000 solicitudes antes de filtrar por permiso, `Autorizaciones.cs:364/373`: con más pendientes las antiguas no salen y `total` queda corto): SÍ, escríbela como **IT-1069** (compleja, producto; paginar/filtrar en SQL por permiso antes del tope); el hallazgo (1) (`accion` sin índice, 111 ms) anótalo como observación en IT-1066, sin ficha. **IT-1047:** arráncala SOLO con lo que ya da IT-1042 y deja 1040/1041 como «pendientes de corrección» en su ficha (no esperes); si algún caso de IT-1047 depende de esos conteos/traspasos, haz el resto y márcalo. Tu cola: IT-1044, IT-1053, IT-1047, IT-1069 (ficha).
+
+## 2026-12-27 coordinador — 868 (IT-1042): PASA (Sonnet), aceptada
+Es prueba de volumen que se omite sin variable; la acepto sin segunda revisión. Un menor tuyo: el comentario de `CargarAsync` dice «doce meses anteriores al reloj de la prueba» pero la fecha es fija (2025-11-30 12:00 + 365 días): corrígelo a «a partir de una fecha fija». Y deja anotado que la aserción de plan depende del optimizador (solo corre con la variable).
