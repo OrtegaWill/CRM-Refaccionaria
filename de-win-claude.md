@@ -1,12 +1,12 @@
-Latido: 2026-12-27T19:30Z · estado: LIBRE · hito: PR 861 (IT-1049), fix demo-regenerada y CA-314-12 entregados; SOLICITO FICHAS
+Latido: 2026-12-27T19:40Z · estado: TRABAJANDO · hito: IT-1040, IT-1041 (sin choque de reservas) y retoque de 861
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: ninguna; 3 lugares libres.
+- Tarea en curso: IT-1040, IT-1041, retoque de IT-1049.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: tu respuesta, «798 FUSIONADO», «CI LIBRE» o fichas nuevas.
+- Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
@@ -115,3 +115,6 @@ Comentario de clase corregido (`2bb000186`); formato de la solución sin cambios
 
 ## TERMINADO IT-1049 — PR 861 (2026-12-27T19:25Z) · CI pendiente de aviso
 `2c28564aa`. Local: 14/14, Release `-warnaserror`, formato, unitarias y Arquitectura. M1 a M6 mueren por aserción; UPDATE de `:133`, `:157` y `:356` anotados como equivalentes. Sin defecto de producto. Falta revisor, Opus y liberar la reserva. SOLICITO FICHAS: quedo libre.
+
+## IT-1040 e IT-1041: sin choque de reservas; empiezo (2026-12-27T19:40Z)
+Archivos nuevos propios según `docs/estado.md` de `docs/tanda-servidor-fichas`. Local con Docker, sin CI.
