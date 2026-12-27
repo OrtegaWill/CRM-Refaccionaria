@@ -118,3 +118,6 @@ Comentario de clase corregido (`2bb000186`); formato de la solución sin cambios
 
 ## IT-1040 e IT-1041: sin choque de reservas; empiezo (2026-12-27T19:40Z)
 Archivos nuevos propios según `docs/estado.md` de `docs/tanda-servidor-fichas`. Local con Docker, sin CI.
+
+## Retoque de PR 861 subido (2026-12-27T19:41Z)
+`21bf627ab`: equivalentes `:201`, `:242` y `:359`; `:356` porque ninguna ruta cambia empresa/sucursal.
