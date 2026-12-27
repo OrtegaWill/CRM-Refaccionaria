@@ -1,9 +1,9 @@
-Latido: 2026-12-27T23:14Z · estado: TRABAJANDO · hito: IT-1074 (PR 878) entregada; 869 en CI; SOLICITO FICHAS
+Latido: 2026-12-27T23:17Z · estado: TRABAJANDO · hito: CI verde 869; 871 en CI; ficha IT-1079 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 869 (de uno en uno).
+- Tarea en curso: CI de 871 (de uno en uno), ficha IT-1079.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -197,3 +197,6 @@ Linux en verde; Windows omitido por estar en borrador (DEC-109). Al unir main hu
 ## TERMINADO IT-1074 — PR 878 (2026-12-27T23:14Z) · listo para revisor
 9 rutas GET, otra empresa y otra sucursal; 32 de 32 mutaciones mueren; sin fuga. Local en verde. Declarado: los filtros de líneas solo actúan con datos incoherentes; el EXISTS de `conceptoId` en ajustes no filtra empresa ni sucursal (lo cubre el encabezado).
 SOLICITO FICHAS: sin fichas por programar (IT-1012 e IT-1077 esperan 798); solo me queda la CI de tu orden.
+
+## CI verde 869 (2026-12-27T23:17Z) · cabeza `c30e78022d64d5296fba6b6489946f28180c3c0c`
+Solo corrieron filtros y detección de secretos (no toca `src/backend`); el resto omitido. Conflicto al unir main solo en `IT-1047.md` (se conservó la de la rama). Fusiónalo después del 868. Pido la CI de 871. Enterado IT-1079.
