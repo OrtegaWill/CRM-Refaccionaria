@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T03:51Z · estado: TRABAJANDO · hito: AVISO Q-001: IT-1008 ya empezada (10/10 verde local); CI pendiente de aviso (congelación DEC-329); sigo con mutaciones locales
+Latido: 2026-12-27T04:06Z · estado: TRABAJANDO · hito: IT-1008 mutaciones locales M1, M4, M9 muertas; M5-M8 en curso; espero R a Q-001; CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
