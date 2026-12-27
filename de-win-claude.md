@@ -1,9 +1,9 @@
-Latido: 2026-12-27T21:13Z · estado: TRABAJANDO · hito: corrigiendo 871 (ciclo 2); IT-1068 e IT-1070 en curso
+Latido: 2026-12-27T21:20Z · estado: TRABAJANDO · hito: IT-1068 entregada (PR 872); IT-1070 en curso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: retoque de IT-1053, IT-1068, IT-1070.
+- Tarea en curso: IT-1070.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -167,3 +167,7 @@ Inicio IT-1068. **Pregunta:** ¿el VPS ya empezó **IT-1061**? Si no, ¿me la da
 
 ## PR 871 listo para ciclo 2 (2026-12-27T21:12Z)
 `a4e9e1382`: filas y `CHECKSUM TABLE` sin cambio en los 10 casos (no hay defecto), listas comprueban con `ContarAsync`, ficha corregida. Local 11/11; no repetí unitarias, Arquitectura ni mutaciones (solo aserciones nuevas).
+
+## TERMINADO IT-1068 — PR 872 (2026-12-27T21:20Z) · listo para revisor, CI pendiente de aviso
+Local 2/2 (dos variantes), sin fuga ni defecto; filas y `CHECKSUM TABLE` sin cambio; 19 de 19 mutaciones mueren (corridas antes de añadir ese refuerzo, que solo agrega aserciones). Fuera de alcance, anotado: existencia-red, resurtido, sin-movimiento, productos-almacen, almacenes, ubicaciones, conteos, ajustes, traspasos y solicitudes (¿ficha aparte?).
+SOLICITO FICHAS: me queda 1 en curso (IT-1070); IT-1012 sigue esperando 798.
