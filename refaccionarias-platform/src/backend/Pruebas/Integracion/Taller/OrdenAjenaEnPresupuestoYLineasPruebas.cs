@@ -250,6 +250,7 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
 
         var control = await Atender();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
+        Assert.Equal("atendido", control.Cuerpo.GetProperty("hallazgo").GetProperty("estado").GetString());
     }
 
     [Fact(Timeout = 300_000)]
