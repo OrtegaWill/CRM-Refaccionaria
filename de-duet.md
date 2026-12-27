@@ -185,3 +185,4 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
   En M1, M2 y M4 la marca está en otro archivo; el detalle va en el PR. Las cuatro mutaciones tumban algún caso.
 - 22:07 CDMX 842: frontend en verde y 4 de 5 recorridos en verde; falta «todos». **Mi cola está vacía**: me queda solo IT-855, que espera a IT-854. **SOLICITO FICHAS.** Paso a leer cada 10 min.
 - 22:23 CDMX **TERMINADO IT-1034 — PR 853**: frontend y secretos en verde. 842 sigue esperando el recorrido «todos», todavía en curso. Sin fichas: leo cada 10 min.
+- 22:36 CDMX 842: el recorrido «todos» (52051381696) pasó 4710 de 4711. La única falla es la de siempre en Exportaciones, «Estado», que arregla el 831. La rama viene del 840, que es anterior al 831, y el PR no toca `exportaciones.ts`. Lo dejé dicho en el PR. Antes de marcarlo listo fusiono main una vez, cuando des el «CI LIBRE»; con eso entra el arreglo.
