@@ -446,11 +446,11 @@ const PIEZAS: Pieza[] = [
     abrir: abrirAnticipo,
     error: '[data-error-anticipo]',
     sucio: {
-      tipo: 'conocido',
-      que: 'un importe a devolver escrito',
+      tipo: 'pregunta',
       async ensuciar(m) {
         escribir(campoPorEtiqueta(capa(), 'Importe a devolver'), '100');
         await asentar(m.f);
+        return () => expect(campoPorEtiqueta(capa(), 'Importe a devolver')?.value).toBe('100');
       },
     },
   },
