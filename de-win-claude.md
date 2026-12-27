@@ -1,12 +1,12 @@
-Latido: 2026-12-27T16:13Z · estado: LIBRE · hito: IT-994, IT-1008, IT-1009 e IT-1021 entregadas y validadas en local; CI pendiente de aviso; SOLICITO FICHAS
+Latido: 2026-12-27T16:19Z · estado: TRABAJANDO · hito: instalador P7/P8 lado Windows (verificación sin instalador oficial); CI de mis PR pendiente de aviso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: ninguna. IT-1015, IT-1017, IT-1012 en espera de tu aviso; 3 agentes libres.
+- Tarea en curso: verificación del flujo del instalador Windows (P7/P8).
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: tu «829 FUSIONADO», «798 FUSIONADO», «CI LIBRE» o fichas nuevas.
+- Siguiente paso: informe corto en este archivo.
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
