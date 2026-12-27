@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:52 UTC (14:52 CDMX) — IT-1059 e IT-1054 a IT-1058 listas en local (ramas sin PR); IT-1064 escrita; esperando fichas y el instalador.
+Latido: 21:26 UTC (15:26 CDMX) — lista de comprobación para Ortega entregada; IT-1064 en local y ficha IT-1072 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -245,3 +245,29 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
     - IT-1056 compara con la última devolución registrada.
   - Nada de esto pide CI: los flujos solo corren en push a main y en PR.
   - **Espero de ti:** fichas nuevas de pantallas del rediseño, y el aviso cuando quede el instalador (commit y ruta). Me queda IT-855, que espera a IT-854.
+
+### Lista de comprobación para Ortega: primera entrega (Windows), una página — duet, 15:26 CDMX
+Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855 ya dentro. Datos ficticios. Marca cada fila con PASA, FALLA o No probado. Si algo falla, anótalo y avisa; no lo repitas tres veces.
+
+| # | Pantalla o paso | Qué hacer | Qué debe verse |
+|---|---|---|---|
+| 1 | Paquete | Comprobar la suma SHA-256 del paquete con su archivo `.sha256` | Coincide. Si no coincide, **no instalar** |
+| 2 | Instalador (PowerShell como administrador) | Instalar la sucursal | Termina sin error y muestra **una sola vez** la contraseña temporal del administrador, el **código de la primera PC** (8 dígitos, un solo uso, vence en 15 min) y la huella de la autoridad. Anotar los tres en el momento. Si el código vence: `comando.ps1 codigo-primera-pc` |
+| 3 | Pruebas de humo | — | **No probado**: el humo después de instalar (IT-931, PR 786) todavía no está en main |
+| 4 | Confianza de la PC (PowerShell como administrador) | `confiar-pc.ps1` con la autoridad y la huella, y preparar Edge y Chrome | «Listo: esta PC confía en la autoridad local de la sucursal.» y «2 entrada(s) agregada(s)» |
+| 5 | Autorizar la PC (PowerShell normal, tu cuenta de siempre) | `autorizar-equipo.ps1` con la dirección y el código del paso 2 | Windows pide un solo permiso. Después, «Equipo autorizado (protección: tpm)» o «(protección: software)». Anotar cuál salió |
+| 6 | Navegador | Cerrar **todas** las ventanas de Edge y Chrome, abrir la dirección y entrar con el administrador | Entra sin pedir certificado y sin aviso de seguridad. Al cerrar y volver a abrir, no pide autorizarse otra vez |
+| 7 | Administración > PCs | Ver la lista | Tu PC aparece con «(esta PC)», Estado «Activa», Método «Equipo» y la misma Protección que en el paso 5 |
+| 8 | Segunda PC (si hay otra Windows; si no, No probado) | «Registrar PC», luego «Generar código», y repetir los pasos 4 a 6 en la segunda PC | Aviso «Anótalo ahora» con «Vence el…». La segunda PC queda «Activa». **Ojo:** el aviso dice «Activar esta computadora», pero el código se escribe en `autorizar-equipo.ps1` (IT-1064) |
+| 9 | Revocar (desde la primera PC) | «Revocar» en la fila de la segunda PC | La fila pasa a «Revocada». La segunda PC muestra «Este equipo no puede entrar». Si entra, es FALLA |
+| 10 | Autorizar de nuevo | «Autorizar de nuevo», luego «Generar código», y correr otra vez `autorizar-equipo.ps1` en la segunda PC | **Misma fila**, otra vez «Activa», con el «Historial» completo. La segunda PC entra |
+| 11 | Venta (usuario cajero) | Una venta de una línea, cobrada completa | El ticket y el total cuadran con lo cobrado |
+| 12 | Ventas > Documentos | Buscar esa venta | Aparece **una sola vez**, con un solo folio |
+| 13 | Encabezado (claro y oscuro) | Recorrer cualquier pantalla | Logo y nombre, «Comandos» (Ctrl K), avisos, usuario, tema, bloquear y salir. Máximo cinco estatus y el resto en «Más (n)». Se queda fijo al bajar |
+| 14 | Venta | Abrir | «Los más vendidos de los últimos 90 días» (20). Flechas y doble clic funcionan. Enter con la búsqueda vacía no agrega nada |
+| 15 | Seguimiento > Por seguir | En «Documento», elegir «Todos» | Junta cotizaciones y presupuestos, con la columna «Documento» |
+| 16 | Caja > Mi turno | Abrir | Cuatro indicadores: «Cobros del turno», «Pendientes de cobro que dejaste», «Entradas» y «Salidas y retiros» |
+| 17 | Tablas (en todas las pantallas) | Mirar | Encabezado fijo, 50 filas por página, sin «…» que corte cifras, legible en tema oscuro |
+
+**No viene en esta entrega, así que no se prueba:** Mac (solo con las pruebas de la fase 0), celulares y tabletas, timbrado real, el orden nuevo de botones de «aplicar anticipo» y de la licencia (IT-1059, en local hasta el «CI LIBRE»), y que Esc pregunte antes de cerrar en Caja (IT-1054 a IT-1058, también en local).
+- 15:26 CDMX Leí 5e4503c y 310d08c. **(1) Lista de una página para Ortega: arriba.** Va contra main 0d7f4be. El detalle de cada paso está en el guion IT-933 (PR 780). Sigo con (2) IT-1064 en local y con (3) la ficha IT-1072.
