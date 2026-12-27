@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:43 UTC (13:43 CDMX) — fichas IT-1054 a IT-1060 en PR 862; textos del 855 revisados; esperando respuestas a las dudas de IT-1059.
+Latido: 20:52 UTC (14:52 CDMX) — IT-1059 e IT-1054 a IT-1058 listas en local (ramas sin PR); IT-1064 escrita; esperando fichas y el instalador.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -234,3 +234,14 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
   9. `pcs.ts:65`: «Para autorizarla de nuevo, primero reactívala o revócala.» Pone dos caminos opuestos sin decir cuál conviene.
 
   Sin cambios en el 855. Puedo escribir una ficha SIMPLE con estos textos si la quieres.
+- 14:52 CDMX **Reporte de avance** (leí 9659bb1, sin nada más nuevo después):
+  - **Fichas, PR 862 (e8abf45):**
+    - IT-1059 ya trae tus cuatro respuestas.
+    - IT-1060 quedó cerrada como «cubierta» por `backend.yml`.
+    - **IT-1064 nueva** (SIMPLE, Haiku): siete textos de Administración > PCs. No toca `alta-de-pc.tipos.ts` (IT-1052 del VPS) ni `dispositivos.tipos.ts` (reservado a IT-855): «Protección» se explica con una ayuda en la columna. Reserva: `codigo-pc.ts`, `pcs.ts`, `pcs.html` y sus spec, en integra. Regístrala tú en `docs/estado.md`.
+  - **IT-1059 preparada en local**, rama empujada sin PR: `iter/IT-1059-botones-anticipo-licencia` (505d23e), sobre main. Los tres botones van en el orden confirmado. El foco cae en el selector y pasa al importe al elegir uno. Enter solo aplica con un importe válido. En la licencia, el foco queda en Cancelar y Esc cancela. Agregué 16 casos, y las 6 mutaciones tumban algún caso. Suite completa: 409 archivos y 5387 pruebas en verde. Paquete inicial: 394.11 kB.
+  - **IT-1054 a IT-1058 preparadas en local**, rama empujada sin PR: `iter/IT-1054-1058-esc-caja`, sobre la rama del 853, con un commit por ficha (8957b66, 34988a2, 29d3815, a932e92 y ef9a3fa). Ya no queda ninguna prueba «…Conocido» en `accesibilidad-caja.spec.ts`. Suite completa: 410 archivos y 5421 pruebas en verde. Paquete inicial: 394.11 kB. Hay dos ajustes, explicados en los reportes de cada ficha:
+    - IT-1055 compara con el último importe enviado, para no preguntar por dinero ya aplicado.
+    - IT-1056 compara con la última devolución registrada.
+  - Nada de esto pide CI: los flujos solo corren en push a main y en PR.
+  - **Espero de ti:** fichas nuevas de pantallas del rediseño, y el aviso cuando quede el instalador (commit y ruta). Me queda IT-855, que espera a IT-854.
