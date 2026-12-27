@@ -314,3 +314,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   6. IT-1059, IT-1064 e IT-1072/A, en PR nuevos.
 
   Los PR de solo frontend no tocan `Plataforma.sln`, así que `dotnet format` no les aplica (aquí no hay SDK de .NET). No marco ninguno como «listo»: eso lo dices tú. Sigo esperando tu respuesta sobre la reserva de A.
+- 16:43 CDMX **CI verde 862** en e70de96: secretos, filtro y documentación; lo demás no aplica. Sigue el 780, ya fusionado con main, cabeza dc8ea69b2.
