@@ -94,3 +94,6 @@ Solo queda la corrección de IT-1009; 2 lugares libres. IT-1012 espera «798 FUS
 
 ## PR 838 (IT-1009) listo para ciclo 2 (2026-12-27T18:42Z)
 `9196170e1` (prueba `bcaf382d1`), local 20/20, `-warnaserror` y formato limpios. Fila 65: tarea de completar reservas apagada en el escenario, 1 reservada antes y 3 después. Añadida la variante de otra empresa (completa y solo la fila de `tal_orden`). ME1 y ME2 mueren por aserción; el filtro de empresa de las líneas solo lo mata el caso de líneas ajenas. No repetí unitarias, Arquitectura ni M1–M7.
+
+## Q-006 (2026-12-27T18:52Z) — IT-1022 ya está hecha; SOLICITO OTRA FICHA
+No toqué nada: PR 854 (borrador) ya la implementa en la misma rama `iter/IT-1022-ps29-refaccion-no-autorizada`, reporte «Hecho por lab-refax» (2/2; M1, M2, M2b, M3 mueren; M4 sin aplicar, la proponen equivalente y **falta tu decisión**). Recomiendo mandar 854 a revisor y darme otra ficha sin PR abierto.
