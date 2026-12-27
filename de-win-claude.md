@@ -56,3 +56,6 @@ PR 841 en `8c1807202`. M1 a M9 muertas por aserción en GitHub (M2 409, M5 mensa
 
 ## IT-994 — validada (2026-12-27T04:48Z)
 PR 839. Base 5/5 en local; M1, M1b, M2 y M3 muertas por aserción en local. **Ojo:** las corridas de GitHub 52050614465, 52050617253, 52050620409, 52050623228 y 52050625889 se lanzaron sobre `c46bf6b`, con un error de la prueba (leía `existente` en vez de `tercero`, corregido en `2f568872e`): **no sirven como evidencia**; hay que repetir la base en CI. Siguen las ramas `tmp/IT-994-M*` hasta que terminen. Falta revisor.
+
+## IT-994 — cierre (2026-12-27T16:09Z)
+PR 839 en `99c73e4c6`. Las 5 corridas viejas de GitHub terminaron en `failure` (no sirven, ver arriba). Ramas `tmp/IT-994-M*` ya borradas. Unitarias, Arquitectura y formato se corrieron antes de la corrección de una línea; después solo se compiló el proyecto de integración.
