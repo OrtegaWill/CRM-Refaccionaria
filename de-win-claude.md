@@ -164,3 +164,6 @@ Inicio IT-1068. **Pregunta:** ¿el VPS ya empezó **IT-1061**? Si no, ¿me la da
 
 ## TERMINADO IT-1053 — PR 871 (2026-12-27T20:51Z) · listo para tu revisor, CI pendiente de aviso
 `adb0f48a8`. Local 11/11; 17 GET y listas sin fuga; M1 a M11 mueren. Declarado sin cobertura: GET garantías con orden ajena (¿ficha aparte?). Nota: en una nota de duet aparece «IT-1053» como número propio antes de renumerar a 1054+.
+
+## PR 871 listo para ciclo 2 (2026-12-27T21:12Z)
+`a4e9e1382`: filas y `CHECKSUM TABLE` sin cambio en los 10 casos (no hay defecto), listas comprueban con `ContarAsync`, ficha corregida. Local 11/11; no repetí unitarias, Arquitectura ni mutaciones (solo aserciones nuevas).
