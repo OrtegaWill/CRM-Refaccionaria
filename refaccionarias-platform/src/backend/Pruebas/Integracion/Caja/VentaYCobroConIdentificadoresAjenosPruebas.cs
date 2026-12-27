@@ -16,10 +16,10 @@ public sealed class VentaYCobroConIdentificadoresAjenosPruebas(MySqlDesechable m
     private const string MarcaAjena = "AJENO-1004";
 
     /// <summary>
-/// Lo ajeno, sembrado de tres formas: de OTRA empresa con la MISMA sucursal de la sesión (prueba solo el filtro de empresa, BR-CORE-001), de la MISMA empresa con OTRA sucursal (prueba solo el
-/// de sucursal, BR-CORE-002) y de otra empresa con otra sucursal (cliente, concepto, cotización). La unidad ajena es de otra empresa pero su propietario es un cliente PROPIO: sin el filtro de empresa se vendería.
-/// </summary>
-private sealed record Ajenos(Guid Cliente, Guid Concepto, Guid AlmacenOtraEmpresa, Guid AlmacenOtraSucursal, Guid Cotizacion, Guid ClientePropio, Guid UnidadAjena, string DocumentoOtraEmpresa, string DocumentoOtraSucursal);
+    /// Lo ajeno, sembrado de tres formas: de OTRA empresa con la MISMA sucursal de la sesión (prueba solo el filtro de empresa, BR-CORE-001), de la MISMA empresa con OTRA sucursal (prueba solo el
+    /// de sucursal, BR-CORE-002) y de otra empresa con otra sucursal (cliente, concepto, cotización). La unidad ajena es de otra empresa pero su propietario es un cliente PROPIO: sin el filtro de empresa se vendería.
+    /// </summary>
+    private sealed record Ajenos(Guid Cliente, Guid Concepto, Guid AlmacenOtraEmpresa, Guid AlmacenOtraSucursal, Guid Cotizacion, Guid ClientePropio, Guid UnidadAjena, string DocumentoOtraEmpresa, string DocumentoOtraSucursal);
 
     private static string B(Guid g) => $"UUID_TO_BIN('{g}')";
 
