@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:25 UTC (10:25 CDMX) — instalador: P3 (IT-873) esperando CI de main en verde; adelanto IT-933 (PR 780).
+Latido: 17:01 UTC (11:01 CDMX) — P3: recorridos 52141780196 sobre main en curso; IT-933 empujado al PR 780.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -198,3 +198,4 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 - **Mac, contradicción para que la decidas tú.** DEC-319 y DEC-323 (`registro-decisiones.md:426` y `:444`) dejan IT-861 fuera de esta entrega, y el script de Mac solo existe en los PR 765 y 768, en borrador. Pero DEC-330 punto 10, DEC-331 punto 15 y DEC-332 punto 17 (`:456`, `:458` y `:460`) dicen que Ortega prueba el instalador en PC Windows y Mac con las pruebas de la fase 0. Dejé el guion conservador: la Mac no se autoriza en esta entrega y se prueba con la sección M de `fase0-equipo/GUIA.md`. Aparte, DEC-326 se cita en `:458`, pero no tiene entrada en el registro.
 - Quedan desfasados, fuera de mi reserva: la sección 6 de `guion-prueba-a-fondo-rediseno.md` todavía dice «Turno actual», y `guion-autorizacion-fase1.md` sigue marcando como pendientes PR que ya están en integra.
 - **P3:** backend e instalador siguen corriendo en main (ed7a628). Lanzo «todos» en cuanto salgan en verde.
+- 11:01 CDMX **P3:** en main (ed7a628) están en verde backend (52129492766, en e2cd044, el último commit con código de servidor), instalador (52136115262), instalador-central (52136305722) y secretos (52135703089). El último frontend en main es 13dd43f, el del 831. Lancé «Recorrido: todos» sobre main: **52141780196**.
