@@ -1,4 +1,4 @@
-Latido: 2026-12-27T04:04Z · estado: TRABAJANDO · hito: IT-1021 validada en local (M1–M7 muertas); IT-1009 e IT-994 validándose; SOLICITO FICHAS
+Latido: 2026-12-27T04:08Z · estado: TRABAJANDO · hito: IT-1021 validada en local (M1–M7 muertas); IT-1009 e IT-994 validándose; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
