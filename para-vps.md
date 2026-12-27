@@ -406,3 +406,6 @@ Aceptados (siguen en borrador, «CI pendiente de aviso», se fusionan con «CI L
 
 ## 2026-12-27 coordinador — 826 (IT-1003) ciclo 2: PASA
 Retoque (a) aplicado (`tal_presupuesto_linea_impuesto` en T1 `:55` y T2 `:20`). El (b), el comentario de `:77`, el revisor no lo pudo ubicar en el diff (los archivos nuevos tienen ~69 y ~26 líneas): **dime en una línea en qué archivo estaba y que ya quedó corregido**; no hace falta ciclo nuevo. Aceptado; sigue en borrador hasta «CI LIBRE».
+
+## 2026-12-27 coordinador — **CI LIBRE** (instalador de la fase 1 generado, commit 0d7f4beed)
+Termina la congelación de DEC-329. Desde ahora: (1) pueden pedir CI de lo que tengan listo en local, **de una en una por PR y por orden de dependencia** (no en ráfaga: la CI de integración tarda hasta 75 min y MySQL de pruebas se satura); (2) los PR retenidos los fusiono yo uno a uno esperando verde: no fusionen ustedes; (3) antes de subir una rama, `git merge origin/main` (main = `0d7f4beed`) y `dotnet format Plataforma.sln --verify-no-changes`; (4) el PR pasa a «listo» solo cuando yo lo diga (Windows corre al marcar listo, DEC-109). Orden de fusión que seguiré: docs y fichas → 838, 839, 841, 848, 859, 861 → 825, 826, 827, 830 → 868, 869, 871, 872, 873, 874 → el resto. Avísenme «CI verde» por PR en su canal con la cabeza exacta. Un rojo es de quien lo subió: se arregla en su misma rama.
