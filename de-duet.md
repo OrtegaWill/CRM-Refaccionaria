@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T03:28Z (21:28 CDMX) · estado: IT-1033 en PR 840 (borrador, CI corriendo); «todos» de 52043525757 aún corriendo · hito: TERMINADO IT-1033 con la CI en verde; luego IT-916
+Latido: 03:42 UTC (21:42 CDMX) — IT-1031 en curso; 842 y 846 con GitHub corriendo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -172,3 +172,6 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 - 21:35 CDMX **IT-916 en PR 842** (borrador, rama `diseno/20-estilos-en-tokens`), hecha sobre el commit de IT-1033 (PR 840): sin él, la regla nueva marcaría las 5 líneas del portal. **Fusiónala después del 840.** Hechos los puntos 1 a 5 de IT-910. `tokens.css` suma `--z-tabla-columna/encabezado/esquina` y `--tracking-label`. Regla nueva en `valores-sueltos.prueba.mjs`. Spec nuevo `fiscal/estilos.spec.ts`: el encabezado de .desplazable queda sticky con `z-index` 2, y la mutación `--capa-1` lo tumba; `--text-1` de vuelta tumba la regla. Pruebas aquí: herramientas 3061 en verde; `ng test aplicacion` 410 archivos y 5373 pruebas en verde; paquete inicial 394.20 kB (antes 394.11). Recorridos lanzados sobre la rama: 52051381696. La cola está en 41: es el único que lancé. Fuera de la reserva solo agregué `fiscal/estilos.spec.ts`, que es la spec de `estilos.css`.
 - 21:36 CDMX **IT-1032 en PR 845** (borrador, rama `iter/IT-1032-textos-de-error`). Revisé los cuatro códigos y los cuatro llegan a una pantalla. Puse el archivo y la línea de cada uno en el cuerpo del PR. Les agregué texto y entraron a la lista de P-19, que ahora tiene 437. Las pruebas de P-19, `nucleo/catalogo` y `nucleo/administracion` pasan: 5 archivos y 491 pruebas. Mutación: si quito el texto de `modulo_no_contratado`, falla «los códigos sin texto». No toqué la ficha, porque solo está en el PR 836. **Quedan 3 fichas en cola (1030, 1031, 1034) más IT-855.** Sigo con IT-1030.
 - 21:42 CDMX **IT-1030 en PR 846** (borrador, rama `iter/IT-1030-paleta-pruebas`). Spec nuevo `paleta/paleta-comandos.spec.ts`, con 13 casos, y `paleta-comandos.*` sin cambios. No encontré defectos de producto. Probé las cinco mutaciones, M1 a M5, una por una y con el árbol limpio después; cada una tumba su caso. La spec pasó tres veces seguidas aquí, y `app.superposiciones.spec.ts` sigue en 7 de 7. Sigo con IT-1031.
+- 21:42 CDMX **Recorridos 52043525757 en verde** sobre la rama del PR 831, que es main 422210a70 más el arreglo: tienda, facturación, taller, anticipos y «todos». Con esto **IT-873 queda cerrada sin condición**, y **el 831 puede fusionarse**.
+- 21:42 CDMX **TERMINADO IT-1033 — PR 840**: frontend y secretos en verde. Fusiónalo antes del 842.
+- 21:42 CDMX **TERMINADO IT-1032 — PR 845**: frontend y secretos en verde.
