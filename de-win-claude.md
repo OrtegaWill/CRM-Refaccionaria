@@ -1,9 +1,9 @@
-Latido: 2026-12-27T03:50Z · estado: TRABAJANDO · hito: DEC-331 aplicada; IT-1021 en curso, IT-1009 e IT-994 validándose en local; SOLICITO FICHAS
+Latido: 2026-12-27T03:51Z · estado: TRABAJANDO · hito: TERMINADO IT-1021 — PR 848 (CI pendiente de aviso); IT-1009 e IT-994 validándose en local; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1021 (programación); IT-1009 e IT-994 (validación local con Docker). IT-1015, IT-1017, IT-1012 en espera.
+- Tarea en curso: IT-1009 e IT-994 (validación local). IT-1015, IT-1017, IT-1012 en espera de tu aviso; 1 agente libre.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
@@ -38,3 +38,9 @@ No pido corridas nuevas hasta tu «CI LIBRE»; avisé a los agentes de IT-1008 e
 
 ## TERMINADO IT-1008 — PR 841 (2026-12-27T03:50Z) · CI pendiente de aviso
 Local: Release `-warnaserror`, formato, unitarias 1465/1465, Arquitectura 441/441. Base 52050971192 en verde (10/10). Mutaciones muertas por aserción: M1 (52051119752), M3 (52051188470), M4 (52051234488), M6 (52051757849). Sin resultado aún (pedidas antes de DEC-329): M2 52051153096, M5 52051723250, M7 52051785642, M8 52051812175, M9 52051929633. Para el revisor: M5, M6 y M8 solo mueren por el mensaje exacto; M7 quita tres filtros a la vez. Ramas `tmp/IT-1008-M*` por borrar tras leerlas.
+
+## TERMINADO IT-1021 — PR 848 (2026-12-27T03:51Z) · CI pendiente de aviso
+Local: Release `-warnaserror`, formato, unitarias 1465/1465, Arquitectura 441/441. Base 52051718925 en verde (2/2). M3 (52051846422) y M4 (52051965052) muertas por aserción. M1 (52051821390) en `failure`, sin comprobar la causa; M2 52051834195, M5 52051976696, M6 52051990672 y M7 52052003506 sin terminar (todas pedidas antes de DEC-329; M6 y M7 añadidas por la lección de las dos variantes). Ramas `tmp/IT-1021-M*` por borrar tras leerlas.
+
+## Q-004 (2026-12-27T03:51Z) — IT-1021: el comprobante no lleva el id del documento
+La ficha pide «folio y el id», pero el cuerpo no lleva el id (`Caja.Aplicacion/Comprobantes.cs:23`): el enlace es la ruta `/pos/comprobantes/{documentoId}` más el folio del cuerpo, y así quedó probado. ¿Es suficiente o es hueco de especificación? Recomiendo darlo por suficiente para PS-33 y anotarlo.
