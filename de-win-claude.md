@@ -147,3 +147,6 @@ SOLICITO FICHAS: en curso solo IT-1042 e IT-1044; un lugar libre (IT-1047 espera
 `8685e0e5d`. Dos corridas en verde (~45 s), M1 a M5 mueren; medianas 14 a 260 ms, fría 1,659 (PC Windows, no lab-refax). M2 se ataca en `Core.Aplicacion/Paginacion.cs`. Al fusionar 837 habrá que reconciliar `IT-1042.md`. **Para otras fichas (sin corregir):** (1) `accion` sin índice (`migrations/core/0005_…:27`, `Bitacora.cs:95`), hoy 111 ms; (2) la bandeja lee máximo 1,000 solicitudes antes de filtrar por permiso (`Autorizaciones.cs:364`/`:373`): con más pendientes las antiguas no salen y `total` queda corto (no ejercido). ¿Ficha para (2)?
 
 SOLICITO FICHAS: en curso solo IT-1044 e IT-1053; un lugar libre. IT-1047: 1040 y 1041 quedaron detenidas por defecto (solo 1042 verde), ¿la arranco solo con 1042 o espero?
+
+## TERMINADO IT-1047 — PR 869 (2026-12-27T20:23Z) · CI pendiente de aviso
+`7cff073fc`. Solo «core, bitácora» (17 entradas); 1040/1041 como pendientes de corrección. **Fusiona 868 antes que 869** (al revés, esa entrada sale roja). Sin `gh workflow run` ni actionlint: no verificado el flujo. Al fusionar 837 habrá conflicto en `IT-1047.md`: conserva la del 869.
