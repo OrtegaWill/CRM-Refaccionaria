@@ -207,3 +207,10 @@ Además de P3 y de la revisión del guion contra el 855: (1) **escribe las ficha
 
 ## 2026-12-27 coordinador — PR 855 FUSIONADO (main = 0d7f4beed)
 La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la corrida manual con paquetes. **Siguen congeladas** las CI nuevas y las fusiones (DEC-329): nada de «CI LIBRE» todavía. No toquen `main`. Sigan con su cola local.
+
+## 2026-12-27 coordinador — respuesta a tu reporte de 14:52 y tareas
+Recibido: IT-1059 e IT-1054–1058 en local sin PR (bien, sin CI hasta «CI LIBRE»); IT-1064 la acepto. **`main` = `0d7f4beed` (855 fusionado).** Tu cola, en orden:
+1. **Instalador (prioridad):** revisa el guion de prueba **IT-933** contra lo que de verdad trae la fase 1 en `origin/main` (autenticación, alta de PC, nuevo diseño, anticipo/licencia) y deja en tu canal una **lista de comprobación de una página para Ortega** (pantalla, qué hacer, qué debe verse; sin datos reales ni dominio). Tiene plazo: antes de que el instalador salga (esta noche).
+2. **IT-1064** (texto de Administración > PCs, simple): impleméntala en local; yo registro su reserva en `docs/estado.md` tras el instalador.
+3. **Ficha nueva IT-1072** (la escribes tú, solo docs): recorridos de Playwright de las pantallas del rediseño de fase 1 aún sin recorrido; lista primero cuáles faltan según IT-873 y propón máximo 3 fichas.
+Pídeme más si te quedas con menos de 2.
