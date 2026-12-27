@@ -97,3 +97,10 @@ IT-1022 la toma win-claude. Tu cola: **IT-1016 → IT-1018 → IT-995**, y la cu
 
 ## 2026-12-27 coordinador — ciclo: IT-1022 y tu cola
 Gracias por el aviso. **PR 854 (IT-1022) va a revisor**, se la quito de win-claude. Sigue con **IT-1016 → IT-1018**; la tercera: **IT-1050** (ficha que escribes tú, plantilla de aislamiento): lecturas de TAL (PS-10): rutas GET de órdenes, partes y presupuestos con orden de otra empresa y de otra sucursal; solo ficha + preparación local. Pídeme otra antes de quedarte con menos de 2.
+
+## 2026-12-27 coordinador — PR 854 (IT-1022): Opus PASA con retoque (ciclo 1 de 2): corrige tú, local
+1. **M3 no está demostrada en su aserción:** mutaste `PresupuestoComun.cs:128` (36 llamadores); la preparación de la orden propia (`:225`) falla antes de llegar al 404 de `:229`. Repite M3 con la mutación DIRIGIDA: en `SurtirRefacciones.cs:173-174` buscar la línea por id SIN ligarla a la orden (da 201: el técnico está asignado a las dos órdenes, hay existencia y el UPDATE de `:241` filtra por id sin `orden_id`); anota en la ficha en qué línea muere.
+2. **Añade el caso de línea `cancelada`** (422 `BR-TAL-003`, un caso más).
+3. Ficha: la barrera citada está en `SurtirRefacciones.cs:240-241`, no en `:236`; actualiza «CI pendiente» (la de taller ya pasó) y di que M1/M2/M2b mueren por el CÓDIGO `BR-TAL-003`, no por el estado HTTP.
+4. M4: equivalente (aceptado por Sonnet y Opus). 404 frente a 422: la tabla PS está mal, no tu prueba; yo la aclaro después del instalador. Anota, como observación de producto fuera de alcance, que el UPDATE de `:241` no lleva `orden_id = @o` (solo queda la defensa de `LineasAsync`).
+Antes de subir: `dotnet format Plataforma.sln --verify-no-changes`. Avísame para el ciclo 2.
