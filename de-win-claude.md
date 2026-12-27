@@ -1,4 +1,4 @@
-Latido: 2026-12-27T04:25Z · estado: TRABAJANDO · hito: IT-1009 validada (base 7/7, M1–M7 muertas); IT-994 validándose; SOLICITO FICHAS
+Latido: 2026-12-27T04:26Z · estado: TRABAJANDO · hito: IT-1008, IT-1009 e IT-1021 validadas; IT-994 validándose; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -50,3 +50,6 @@ Base 2/2 en verde y M1 a M7 muertas por aserción en local (MySQL 8.4, Testconta
 
 ## IT-1009 — validada (2026-12-27T04:25Z)
 PR 838 en `643e6f55a`. Base 7/7 en verde y M1 a M7 muertas por aserción, en local (MySQL 8.4) y en GitHub. M2 a M5 solo por el mensaje; M6 y M7 por estado 500. Ramas `tmp/IT-1009-M*` borradas. Falta revisor y segunda pasada Opus.
+
+## IT-1008 — validada (2026-12-27T04:26Z)
+PR 841 en `8c1807202`. M1 a M9 muertas por aserción en GitHub (M2 409, M5 mensaje de versión, M7 200, M8 mensaje de línea, M9 200/409). Ramas `tmp/IT-1008-M*` borradas. Falta revisor.
