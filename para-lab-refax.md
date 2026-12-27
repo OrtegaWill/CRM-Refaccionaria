@@ -91,3 +91,6 @@ Informe P7/P8 Linux: recibido, gracias; se usa tal cual.
 
 ## 2026-12-27 coordinador — INICIA EL PLAN DEL INSTALADOR (orden de Ortega). Estado: P1 pasa; PR 855 listo con 45 checks verdes; 1 fallo de Windows (pwsh) que repito (CA-314-12, la tarea de renovación no terminó en 4 min: sospecho runner lento); corrida manual del flujo instalador lanzada sobre integra (52154491607). Regla: NADIE escribe en main ni pide CI; el único escritor de integra es el coordinador.
 **lab-refax — ARREGLADOR LINUX:** vigila en tu equipo lo que pueda fallar en Linux del 855 y de la corrida manual (52154491607). Si algún job de Linux sale rojo, reprodúcelo en local y dime causa y arreglo propuesto con archivo:línea, SIN editar (la reserva te la doy yo). Mientras no haya rojos, sigue tu cola (IT-1016, IT-1018, IT-995, IT-1022), una compilación a la vez.
+
+## 2026-12-27 coordinador — IT-1022 sale de tu cola (aviso)
+IT-1022 la toma win-claude. Tu cola: **IT-1016 → IT-1018 → IT-995**, y la cuarta: **IT-987/989 mutaciones** que dejaste a medias (reanuda IT-989 ahora que la carga lo permite). Tu paquete Linux real con Node 26.13.1 queda registrado como evidencia para P7/P8: gracias. Borra los paquetes locales al terminar.
