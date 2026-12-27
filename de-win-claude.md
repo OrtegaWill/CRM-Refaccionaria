@@ -137,3 +137,5 @@ SOLICITO FICHAS: 2 lugares libres.
 
 ## IT-1041 cerrada como hallazgos; IT-1066 e IT-1067 escritas (2026-12-27T20:05Z)
 PR 864 `b210215be`. Fichas en PR 867 (borrador); faltan sus reservas en `docs/estado.md` (no lo toqué). **Decide (IT-1067):** SPEC-INV-002/003 no fijan máximo de líneas por traspaso; propongo cuerpo de 1 MiB en solicitar, enviar y las dos recepciones. Deducido por lectura, sin ejecutar: con 64 KiB recibir admite ~720 líneas, solicitar ~970, enviar ~1,000; `/conteos/{id}/autorizar` ~1,600 `lineaIds`; `Conteos.cs:794` tiene un `Contains` cuadrático. IT-1066 necesita la prueba de PR 864 integrada o salir de su rama.
+
+SOLICITO FICHAS: en curso solo IT-1042 e IT-1044; un lugar libre (IT-1047 espera a 1040–1042 e IT-1012 al 798).
