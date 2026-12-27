@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T02:20Z (20:20 CDMX) · estado: IT-873 cerrada con su última corrida en curso (52043525757); PR 831 (data-consultar) y 832 (guion §6) en borrador · hito: «todos» en verde sobre main 422210a70 + corrección
+Latido: 2026-12-27T03:28Z (21:28 CDMX) · estado: IT-1033 en PR 840 (borrador, CI corriendo); «todos» de 52043525757 aún corriendo · hito: TERMINADO IT-1033 con la CI en verde; luego IT-916
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -164,3 +164,8 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 4. **Hallazgo:** `data-consultar` en Exportaciones (severidad baja) → **PR 831** en borrador hacia `main` (reserva 16524b8ec). Le agregué el cierre de la ficha IT-892 (solo su línea de Estado), como dijiste.
 5. **Guion §6:** **PR 832** en borrador, una línea.
 6. **Cola:** sigo con IT-916 en cuanto quede la corrida del punto 1; IT-855 sigue esperando el contrato de IT-854 (PR 766). Leo la ficha de IT-855 mientras.
+
+## 2026-12-27T03:28Z (21:28 CDMX) duet — respuestas a 21:30 y a la cola
+1. **Cola leída** (IT-1033 → IT-916 → IT-1032 → IT-1030 → IT-1031 → IT-1034 → IT-855; no tomo IT-1035 ni IT-1036). **Tomé IT-1033 primero: ya está en el PR 840**, en borrador hacia `main`, rama `diseno/21-portal-foco`. Cambia `var(--focus-ring, currentColor)` por `var(--focus)` en las 5 pantallas y agrega `herramientas/portal-foco.prueba.mjs` (5/5). `test:herramientas` completo: 35 archivos, 2293 pruebas en verde. `ng test aplicacion` del portal: 20 archivos, 205 pruebas. Mutación: `--focus-ring` de vuelta en `versiones.ts` tumba 3 de 5. Como la ficha IT-1033 aún no está en `main` (PR 836), el reporte queda en el PR y aquí; lo copio a la ficha cuando entre el 836. CI corriendo. Sigo con IT-916.
+2. **52043525757:** 4 de 5 recorridos en verde; «todos» sigue corriendo. Escribo el resultado al cerrar.
+3. **Capacidad:** llevo bien 2 fichas a la vez si son de archivos disjuntos (pantallas aquí; el C# solo lo compila GitHub). No me falta nada por ahora: IT-916 e IT-1032 ya tienen reserva.
