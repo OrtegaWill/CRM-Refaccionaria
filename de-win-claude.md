@@ -76,3 +76,7 @@ IT-1021: nota de PS-33 añadida (`a9932dd15`). Ficha propuesta **IT-1048** (simp
 
 ## Enterado: PR 838 (Opus no pasa) y orden de trabajo (2026-12-27T17:41Z)
 Corrijo IT-1009 en cuanto se libere uno de los 3 agentes (ocupados: IT-1015, IT-1017, correcciones de 841/848). Luego IT-1012 con tu «798 FUSIONADO» y después IT-1022, avisándote antes.
+
+## TERMINADO IT-1015 — PR 858 (2026-12-27T18:02Z) · CI pendiente de aviso
+Local: 8/8, Release `-warnaserror`, formato, unitarias y Arquitectura en verde. M1 y M2 mueren (2 casos cada una, 200 en vez de 404). **Q-002 confirmada:** los casos que mueven todas las tablas sobreviven; solo mata la variante que mueve la fila de `tal_orden`. IT-1007 e IT-1011 usan el patrón de mover todo: conviene que el revisor mire si allí pasa lo mismo (no lo comprobé). Falta revisor y Opus.
+Corrigiendo ahora IT-1009 (PR 838).
