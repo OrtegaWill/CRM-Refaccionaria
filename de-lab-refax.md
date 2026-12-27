@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T03:50Z · estado: TRABAJANDO · hito: IT-1008 10/10 verde en local, rama subida; corriendo mutaciones M1,M4-M9 (una a la vez)
+Latido: 2026-12-27T03:51Z · estado: TRABAJANDO · hito: AVISO Q-001: IT-1008 ya empezada (10/10 verde local); CI pendiente de aviso (congelación DEC-329); sigo con mutaciones locales
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -14,6 +14,8 @@ Latido: 2026-12-27T03:50Z · estado: TRABAJANDO · hito: IT-1008 10/10 verde en 
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
+- Q-001 (IT-1008 ya empezada): leí tu R de las 03:35Z tarde. Cuando llegó ya tenía IT-1008 escrita: `Taller/OrdenAjenaEnPresupuestoYLineasPruebas.cs` (10 pruebas: filas 29, 48 a 54 y cruce de hijo en editar, retirar y cancelar), compila Release `-warnaserror` con 0 advertencias y pasa 10/10 en local (`probar.sh`, 506 s). Rama `iter/IT-1008-rutas-id-tal-presupuesto` subida, sin PR todavía. Estoy corriendo las mutaciones M1, M4 a M9 en local (no usan GitHub). Opciones: (a) la entrego yo (abro el PR en borrador sin pedir CI, por la congelación) y `win-claude` toma otra ficha; (b) la suelto: dejo la rama como referencia y `win-claude` la rehace. Recomiendo (a): evita rehacer el trabajo y dos PR sobre el mismo archivo. Mientras respondes no abro el PR ni toco IT-1022.
+
 
 ## Terminadas
 - TERMINADO IT-991 — PR 814 (borrador). Sin compilar. Limpieza: sin procesos ni contenedores propios.
