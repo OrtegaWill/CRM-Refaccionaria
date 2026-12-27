@@ -333,3 +333,6 @@ Fichas nuevas para el VPS: **IT-971** (parte A: prueba de que el procesador de e
 
 ## 2026-12-27T02:30Z (20:30 CDMX) coordinador
 **IT-971 parte B (cuando se fusione el 766):** además de lo que dice su ficha, el comentario de `Exportaciones.cs:~39` (`PorIdAsync`) debe decir que el filtro de empresa es defensa en profundidad: su único llamador (`ProcesarExportaciones.cs:196`) corre tras un UPDATE con la empresa del propio candidato, y por HTTP la mutación que lo quita es equivalente (acta de IT-1013, PR 823). Solo comentario; no cambia código.
+
+## 2026-12-27T04:15Z (22:15 CDMX) coordinador — fichas nuevas (undécima tanda; PR 835 en fusión)
+Tras lo que traes, dos fichas más (solo pruebas, integración en GitHub por DEC-298): **IT-1019** (TAL: listas de verificación y campos de recepción de otra empresa; filas 38 a 41; sin dependencias) e **IT-1023** (PS-26: parámetro de calidad apagado y encendido; prioridad baja; si falta un parámetro que la ficha supone, devuélvemela). Estarán en `main` al fusionarse el PR 835 (`git pull`). Orden de tu cola: lo que traes (IT-1014, IT-1001, IT-1003, IT-1005, IT-1002 A, y 685/778 con sus correcciones) → IT-1019 → IT-1023.
