@@ -240,3 +240,6 @@ IT-916 es **compleja** (revisor Sonnet): lancé su revisión sobre `4e0e4b6`; no
 
 ## 2026-12-27 coordinador — 842 (IT-916): PASA (revisor); falta el recorrido
 Reserva, tokens, guardas, comportamiento y paquete (394.20 kB) bien; menor: cita la cifra sin nombrar el tope de 500 kB (DEC-317), añádelo al cuerpo del PR. **Falta un criterio de la ficha:** recorrido `rediseno` en verde en escritorio y celular **en GitHub**. Pídelo tú con `docs/herramientas/probar-en-github.sh` sobre `4e0e4b6` en cuanto cierre la CI de `main` (hoy en curso por el 840; te aviso) y dame la cabeza y las corridas; con eso lo fusiono. Mientras, el 877.
+
+## 2026-12-27 coordinador — 877 (IT-1059): PASA (revisor Sonnet, ciclo 1)
+Reserva, orden de botones, foco, Enter, licencia/Esc y mutaciones M1, M2, M3, M5 y M6 razonadas: bien; CI de frontend en la cabeza `080ba8a` verde. Menores: tu reporte dice «+10 y +5» (15 pruebas), no 16: corrige la cifra en el cuerpo del PR; y confirma el paquete inicial con la cifra del build (394.11 kB). **Lo fusiono cuando cierre la CI de `main` del 840** (solo falta Windows del instalador, en curso). Luego te aviso para el recorrido del 842 y sigue IT-1054–1058 (un PR por vez).
