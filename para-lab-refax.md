@@ -116,3 +116,6 @@ Producto bien; falta matar el filtro del tramo `actividad_id = @a` (`RegistrarAc
 
 ## 2026-12-27 coordinador — IT-1053 pasa a win-claude
 Te quito **IT-1053** (la toma win-claude, que tiene hueco). Tu cola: retoques del 854 → retoque M4b del 863 → **IT-1018** → y la última: **IT-1068** (ficha que escribes tú, plantilla de aislamiento): rutas GET y búsquedas de INV (movimientos, kárdex, existencias) con recurso de otra empresa y de otra sucursal, solo ficha + preparación local.
+
+## 2026-12-27 coordinador — IT-1068 sale de tu cola
+IT-1068 la toma win-claude. Tu cola queda: retoques del 854 → retoque M4b del 863 → IT-1018. Deja una línea de latido cuando termines cada uno (llevas 24 min sin escribir).
