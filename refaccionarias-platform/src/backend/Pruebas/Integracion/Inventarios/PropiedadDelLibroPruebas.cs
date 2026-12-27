@@ -36,7 +36,7 @@ public sealed class PropiedadDelLibroPruebas(MySqlDesechable mysql) : PruebaDeIn
             }
         }
 
-        var movimientos = new ConcurrentBag<(Guid Id, int Sentido, string Producto, string Almacen, decimal Cantidad)>();
+        var movimientos = new ConcurrentBag<(Guid Id, int Sentido, string Producto, string Almacen, decimal Cantidad, string Compensa)>();
         var reservas = new ConcurrentBag<(OrigenDocumento Origen, string Producto, string Almacen)>();
         var resultados = new ConcurrentBag<string>();
 
@@ -55,7 +55,7 @@ public sealed class PropiedadDelLibroPruebas(MySqlDesechable mysql) : PruebaDeIn
                         var entrada = await e.EntradaAsync(admin, producto, almacen, cantidad, azar.Next(1, 40) + (azar.Next(0, 10000) / 10000m));
                         if (entrada.EsCorrecto)
                         {
-                            movimientos.Add((entrada.Valor[0].MovimientoId, 1, producto, almacen, cantidad));
+                            movimientos.Add((entrada.Valor[0].MovimientoId, 1, producto, almacen, cantidad, "salida_devolucion_proveedor"));
                         }
 
                         break;
@@ -65,7 +65,7 @@ public sealed class PropiedadDelLibroPruebas(MySqlDesechable mysql) : PruebaDeIn
                         resultados.Add(salida.EsCorrecto ? "ok" : salida.Error!.Codigo);
                         if (salida.EsCorrecto)
                         {
-                            movimientos.Add((salida.Valor[0].MovimientoId, -1, producto, almacen, cantidad));
+                            movimientos.Add((salida.Valor[0].MovimientoId, -1, producto, almacen, cantidad, "entrada_devolucion_cliente"));
                         }
 
                         break;
@@ -86,7 +86,7 @@ public sealed class PropiedadDelLibroPruebas(MySqlDesechable mysql) : PruebaDeIn
                                 var consumo = await e.ComoAsync(admin, s => s.GetRequiredService<IReservas>().ConsumirReservaAsync(propia.Origen, new OrigenDocumento("tal.entrega_refaccion", Guid.NewGuid(), Guid.NewGuid()), "salida_consumo_orden", 1m, CancellationToken.None));
                                 if (consumo.EsCorrecto)
                                 {
-                                    movimientos.Add((consumo.Valor.MovimientoId, -1, propia.Producto, propia.Almacen, 1m));
+                                    movimientos.Add((consumo.Valor.MovimientoId, -1, propia.Producto, propia.Almacen, 1m, "entrada_devolucion_taller"));
                                     reservas.Add(propia);
                                 }
                             }
@@ -100,7 +100,7 @@ public sealed class PropiedadDelLibroPruebas(MySqlDesechable mysql) : PruebaDeIn
                     default:
                         if (movimientos.TryTake(out var original))
                         {
-                            var tipo = original.Sentido > 0 ? "salida_devolucion_proveedor" : "entrada_devolucion_cliente";
+                            var tipo = original.Compensa;
                             var comp = await e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(original.Id, EscenarioInventarios.Linea("ven.devolucion_linea"), tipo, null, CancellationToken.None));
                             if (!comp.EsCorrecto)
                             {

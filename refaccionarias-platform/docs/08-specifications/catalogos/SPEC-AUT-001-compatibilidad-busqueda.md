@@ -363,7 +363,7 @@ Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. De
 
 **Pruebas**
 - Con identificador en el nombre: `AC-AUT-01` (`Automotriz/BusquedaPruebas.cs`), `AC-AUT-02` (`ReferenciasYVinculosPruebas.cs`), `AC-AUT-04` (`CargaEnSegundoPlanoPruebas.cs`, entre otras). `AC-AUT-03`: cubierto por la prueba `BR_AUT_002_…` según la matriz; H1 (abajo) es un caso que esa cobertura no impide.
-- `CP-AUT-50` a `CP-AUT-52`: no se encontró el identificador en pruebas. Hay pruebas de temas afines (`BR_AUT_007_…` en `AplicacionesPruebas.cs`, `BR_AUT_004_…` en `BusquedaPruebas.cs`), no auditadas contra el texto de esos casos.
+- `CP-AUT-50` a `CP-AUT-52`: cubiertas por nombre: ver `COBERTURA-CP-2026-12-26.md`. Hay pruebas de temas afines (`BR_AUT_007_…` en `AplicacionesPruebas.cs`, `BR_AUT_004_…` en `BusquedaPruebas.cs`), no auditadas contra el texto de esos casos.
 - El volumen (`VolumenDeBusquedaPruebas.cs`) solo corre con `PLATAFORMA_VOLUMEN_AUT=1`.
 
 **Defectos abiertos al redactar** (`2026-12-05-catalogo.md`; asignados a IT-303, sin integrar)
