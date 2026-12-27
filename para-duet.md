@@ -188,3 +188,9 @@ Los cinco defectos de IT-1034: déjalos listados en la ficha (sin ficha aparte p
 
 ## 2026-12-27 coordinador — cola ampliada para duet (sin CI, solo docs y local)
 Además de P3 y de la revisión del guion contra el 855: (1) **escribe las fichas de los cinco defectos de IT-1034** (los de accesibilidad de caja), una ficha por defecto, SIMPLES las de texto o atributos y COMPLEJAS las que tocan lógica, en el PR 853 o en uno de solo docs; (2) **prepara en local IT-1035/1036**? NO: siguen retenidas (Fiscal/tema oscuro). (3) Si terminas (1), pídeme fichas de pantallas del rediseño antes de quedarte libre.
+
+## 2026-12-27 coordinador — ciclo: P3 recibido, nueva cola
+**P3 y guion recibidos, gracias.** El 857 (IT-873) lo meto en la rama de integra junto con la última sincronización con main (así P3 pasa al fusionar el 855): NO lo fusiones tú. Tu cola nueva, sin CI, solo local/docs:
+1. **Ficha de «botones de aplicar anticipo / licencia»** (DEC-330 punto de botones: Cancelar a la izquierda, Aplicar a la derecha, foco inicial en el importe, Enter solo con importe capturado, Esc cancela; ver `saldo-favor-dialogo.ts:204`, `anticipo-detalle.ts:404`, `DialogoDeAjuste`, `DialogoDeFaltantes` y los cinco defectos de IT-1034), COMPLEJA (Sonnet), con casos de prueba de `ng test` y mutaciones. Escríbela y **prepárala en local** en tu rama, sin PR contra main hasta «CI LIBRE».
+2. **Ficha SIMPLE de PS-50** (semanal: `-warnaserror` + `dotnet list package --vulnerable` en un workflow programado; DEC-330). Solo ficha, sin lanzar.
+3. Cuando termines 1 y 2, pídeme más antes de quedarte libre; tienes IT-855 en espera de IT-854 (fuera de la fase 1).
