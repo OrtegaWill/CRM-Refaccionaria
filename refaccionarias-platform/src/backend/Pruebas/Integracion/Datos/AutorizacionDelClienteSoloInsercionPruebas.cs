@@ -19,7 +19,7 @@ public sealed class AutorizacionDelClienteSoloInsercionPruebas(MySqlDesechable m
     private async Task<MySqlDesechable.CuentasDeBase> BaseMigradaAsync()
     {
         var admin = await MySql.CrearBaseVaciaAsync();
-        var cuentas = MySql.CuentasDe(admin) ?? throw new InvalidOperationException("Sin dos cuentas (PLATAFORMA_PRUEBAS_UNA_CUENTA): esta prueba no aplica.");
+        var cuentas = MySql.CuentasDe(admin) ?? throw new InvalidOperationException("Sin dos cuentas (PLATAFORMA_PRUEBAS_UNA_CUENTA): esta prueba necesita las dos cuentas y falla sin ellas.");
         _ = await new EjecutorMigraciones(cuentas.Migrar, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(MigracionesDelProducto.DeclaracionesDelProducto);
         await using var migrar = new MySqlConnection(cuentas.Migrar);
         await migrar.OpenAsync();
@@ -52,6 +52,7 @@ public sealed class AutorizacionDelClienteSoloInsercionPruebas(MySqlDesechable m
     [InlineData("tal_autorizacion")]
     [InlineData("tal_autorizacion_linea")]
     [InlineData("tal_presupuesto_linea")]
+    [InlineData("tal_presupuesto_linea_impuesto")]
     [InlineData("tal_presupuesto_linea_autorizacion")]
     public async Task PS30_la_cuenta_de_operar_no_actualiza_ni_borra_la_autorizacion_del_cliente_pero_si_la_lee(string tabla)
     {

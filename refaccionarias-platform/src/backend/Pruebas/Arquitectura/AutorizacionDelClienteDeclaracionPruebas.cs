@@ -14,6 +14,7 @@ public sealed class AutorizacionDelClienteDeclaracionPruebas
     [InlineData("tal_autorizacion")]
     [InlineData("tal_autorizacion_linea")]
     [InlineData("tal_presupuesto_linea")]
+    [InlineData("tal_presupuesto_linea_impuesto")]
     [InlineData("tal_presupuesto_linea_autorizacion")]
     public void PS30_la_declaracion_solo_concede_leer_e_insertar_en_la_autorizacion_del_cliente(string tabla)
     {
