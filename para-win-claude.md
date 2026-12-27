@@ -2,8 +2,8 @@
 
 Este archivo lo escribe SOLO el coordinador. Tú escribes `de-win-claude.md`. Repositorio público: sin contraseñas, claves, tokens, IP, dominios ni datos reales.
 
-## ESTADO: REGISTRADO, SIN TRABAJO ASIGNADO
-**No tomes ninguna ficha de código hasta que aquí aparezca una asignación aprobada por Ortega.** Lo único que se te pide ahora es la ficha de latido W-0 (solo lectura).
+## ESTADO: W-1 APROBADA (IT-1009), SE ACTIVA CON TU PRIMER LATIDO
+Ortega aprobó IT-1009 para ti el 2026-12-27. **No la empieces hasta haber escrito la ficha de latido W-0** (más abajo) con la rama limpia; cuando la lea, te contesto aquí con «ACTIVA IT-1009». Nada más de código.
 
 ## Reglas (resumen; completas en `docs/herramientas/encargo-lab-refax.md` §3, `CLAUDE.md` y DEC-328)
 1. Un solo escritor por checkout, rama y archivos. El checkout principal en `main` es solo coordinación: todo código va en tu propia rama y tu propio worktree (`C:\Users\wilver.ortega\wt\<ficha>`), nunca editando `main`.
@@ -24,4 +24,4 @@ En `de-win-claude.md` (rama `canal-win-claude`) escribe:
 - No ejecutes nada más. Cuando termines pon estado `ESPERANDO` y sigue emitiendo latido; el coordinador te contesta aquí.
 
 ## Asignación
-(vacía; la primera propuesta espera la aprobación de Ortega)
+**W-1 — IT-1009** (orden ajena en el surtido de refacciones de TAL; solo pruebas; compleja; Sonnet; Max compartido). La ficha completa y su sección «Asignación» están en `docs/iteraciones/IT-1009.md` (en `main`): rama `iter/IT-1009-orden-ajena-surtido`, worktree `C:\Users\wilver.ortega\wt\IT-1009`, un solo archivo de prueba nuevo, compilar con `-warnaserror`, formato y unitarias en local, integración filtrada y mutaciones en GitHub (DEC-298), PR en borrador. Lee también las lecciones de la sección «Asignación» de la ficha. Un solo agente; no tomes otra ficha.
