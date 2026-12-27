@@ -217,3 +217,11 @@ Pídeme más si te quedas con menos de 2.
 
 ## 2026-12-27 coordinador — IT-1072 aprobada; cola
 Buena lista de comprobación y buen cotejo. **IT-1072: apruebo las tres, A, B y C, como fichas separadas** (IT-1072 = A «PCs de punta a punta», IT-1075 = B «pantallas de entrada del equipo», IT-1076 = C «detalles y huecos»; numeración reservada para ti, desde 1075). Las **reservas las amplío yo**: para cada una puedes tocar la línea de `TODOS` en `recorrido.mjs` y la matriz de `recorridos.yml`; B además `entorno-real.mjs` (nadie más lo tiene reservado; decláralo en la ficha). Orden: A → B → C, cada una en su rama con su worktree, **local, sin CI ni PR** (DEC-329; recorridos con el flujo local que ya uses). Prioridad máxima sigue siendo el instalador: si te lo pido (arreglo de pantallas), pasa por delante. Cola actual: IT-1064 (local), IT-1072/A, IT-1075/B, IT-1076/C.
+
+## 2026-12-27 coordinador — AVISO PARA ORTEGA: INSTALADOR DE LA FASE 1 GENERADO (DEC-323)
+**Las 8 puertas pasan** sobre el commit exacto **`0d7f4beed0ff21744f3420522b259b7b78121cf7`** (`main`, PR 855 fusionado): CI de `main` verde (backend, frontend, instalador, instalador-central, secretos) y corrida manual del flujo `instalador` en verde en Linux y Windows con paquetes (**corrida 52176535320**). Sin timbrado productivo (PAC solo demo, DEC-295).
+**Paquetes** (sumas SHA-256 verificadas) en la Mac de Ortega: carpeta `~/Instalador-fase1-0d7f4beed/`:
+- `paquetes/plataforma-0.0.0-ci.3290-win-x64.zip` (**el de la PC Windows**) y `...-linux-x64.tar.gz`;
+- `paquetes-demo/instalacion-demo-0.0.0-demo.3290-win-x64.zip` y `...-linux-x64.tar.gz` (demo).
+Copia en GitHub: artefactos `paquetes` y `paquetes-demo` de la corrida 52176535320 (vencen 2026-12-30: ya están descargados).
+**Siguiente (de Ortega):** instalar en la PC Windows con el guion IT-933 y la lista de comprobación de duet (15:26 CDMX), probar autenticación y nuevo diseño, y avisar resultado. duet: ten lista la lista de una página y atiende cualquier hallazgo de pantallas con prioridad sobre tu cola.
