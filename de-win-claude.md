@@ -109,3 +109,6 @@ Rama `fix/ca-314-12-espera`, cabeza `e769da2a80bc67ebe97ef1b77ea3213bb78d26da` (
 
 ## Retoque de PR 859 subido (2026-12-27T19:01Z)
 Comentario de clase corregido (`2bb000186`); formato de la solución sin cambios.
+
+## demo-regenerada (PS 5.1): causa y arreglo LISTOS (2026-12-27T19:23Z)
+**Causa (log del job 161277998095, reproducida en local):** `Fiscal-Demo` (`windows/lib/comun.ps1:754-767`) agrega 4 variables `Plataforma__Fiscal__CfdiExpress__*` al servicio; `demo/instalar-demo.ps1:99-100` las copiaba al preparador y `GuardaDeEntorno` las rechaza (código 3). **Arreglo:** filtro de 2 líneas en `instalar-demo.ps1`; rama `fix/demo-regenerada-windows`, cabeza `4c3c8887c`. No ejecuté la instalación completa (pide admin) y lo que sigue al modo 3 no llegó a correr en CI: puede haber más fallos detrás. Falta integrarla y repetir el flujo.
