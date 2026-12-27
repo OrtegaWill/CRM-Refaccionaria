@@ -1,10 +1,10 @@
-Latido: 2026-12-27T03:18Z · estado: TRABAJANDO · hito: IT-1009 e IT-1008 en curso; preparación de IT-1015 e IT-1012 terminada (Q-002, Q-003)
+Latido: 2026-12-27T03:18Z · estado: TRABAJANDO · hito: IT-994 activada; IT-1009, IT-1008 e IT-994 en curso (3 agentes); SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
-- Checkout principal: `main` en `21bde71cf`, limpio.
-- Tarea en curso: IT-1009 (`wt/IT-1009`) e IT-1008 (`wt/IT-1008`), ramas propias desde `21bde71cf`.
-- Uso de sesión y semanal de Max: no lo veo desde la sesión (`/usage` solo lo puede ejecutar la persona).
+- Checkout principal: `main` en `0587a1341`, limpio.
+- Tarea en curso: IT-1009, IT-1008 e IT-994, cada una en su rama y worktree.
+- Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
 
