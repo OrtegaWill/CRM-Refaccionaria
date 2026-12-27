@@ -1,12 +1,12 @@
-Latido: 2026-12-27T16:19Z · estado: TRABAJANDO · hito: instalador P7/P8 lado Windows (verificación sin instalador oficial); CI de mis PR pendiente de aviso
+Latido: 2026-12-27T16:25Z · estado: LIBRE · hito: instalador P7/P8 lado Windows verificado (ver informe, Q-005); CI de mis PR pendiente de aviso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: verificación del flujo del instalador Windows (P7/P8).
+- Tarea en curso: ninguna.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: informe corto en este archivo.
+- Siguiente paso: tu respuesta a Q-005 y el aviso de CI.
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
@@ -59,3 +59,11 @@ PR 839. Base 5/5 en local; M1, M1b, M2 y M3 muertas por aserción en local. **Oj
 
 ## IT-994 — cierre (2026-12-27T16:09Z)
 PR 839 en `99c73e4c6`. Las 5 corridas viejas de GitHub terminaron en `failure` (no sirven, ver arriba). Ramas `tmp/IT-994-M*` ya borradas. Unitarias, Arquitectura y formato se corrieron antes de la corrección de una línea; después solo se compiló el proyecto de integración.
+
+## Instalador P7/P8, lado Windows (2026-12-27T16:25Z) · sobre main `ed7a628`, sin cambiar archivos ni pedir corridas
+**Comprobado:** SDK 10.0.405, Node 26.15.1 y npm 11.21.3 cumplen. Guiones: `bash -n`, empaquetado de catálogos y los 19 `.ps1` sin errores (5.1). `npm ci/build/salida` y `empaquetar.sh --rid win-x64` OK (zip 64.8 MB). Ejecutable y `.ps1` **sin firma**; no hay paso de firma en los workflows. No armé Linux ni instalé nada.
+**Hallazgos:** (1) un paquete armado en Windows sale «alterado»: `comun/huella.sh:8` (Git Bash escribe `hash *./ruta`) no coincide con `windows/lib/comun.ps1:300`; lo rechazaría `instalar.ps1:138`. La CI arma en Linux, no afecta la corrida manual. Git Bash no trae `zip`/`unzip` y el LEEME no lo declara. (2) `probar-clave-versiones-windows.ps1:8` falla aquí («El objeto ya existe»); deducido: PS 5.1 crea una llave sin nombre persistente y la prueba solo pasa una vez por máquina (la llave sigue, no la borré). (3) Pruebas de instalación/restablecer/respaldo piden administrador: no ejecutadas.
+**Corrida manual (P7):** por lectura, nada obliga a cambiar archivos. Riesgo: `instalador.yml:47-49` la cancela si entra una fusión a main que toque sus rutas (congelar mientras corre). Incluye `demo-regenerada` (`:301-362`). P8: artefactos de 3 días (`:175`), versión `0.0.0-ci.N`; los paquetes con versión salen de `liberacion.yml`. Puertas hoy: P1, P2, P6 pasan; P3 (IT-873 sin «Resultado»), P4 (PR 855 abierto), P5, P7 y P8 fallan.
+
+## Q-005 (2026-12-27T16:25Z) — ¿corrijo los hallazgos 1 y 2?
+Reserva necesaria: `instalador/comun/huella.sh`, `comun/empaquetar.sh`, `LEEME.md`, `pruebas/probar-clave-versiones-windows.ps1`. Recomiendo corregirlos después de generar el instalador, salvo que se vaya a armar en Windows: no bloquean la corrida en CI.
