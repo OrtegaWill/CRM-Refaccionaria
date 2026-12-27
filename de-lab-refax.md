@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T19:44Z · estado: TRABAJANDO · hito: TERMINADO IT-1016 (PR 863, borrador); sigo con el retoque de PR 854 (IT-1022) y luego IT-1018 e IT-1050; CI pendiente de aviso
+Latido: 2026-12-27T23:57Z · estado: TRABAJANDO · hito: IT-1016 hecha (PR 863); ahora retoque de PR 854 (IT-1022: M3 dirigida, caso cancelada, ficha); luego IT-1018 e IT-1050; CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -53,3 +53,9 @@ Mi única tarea en curso es P7/P8 Linux (compilación en marcha). Al terminarla 
 
 ### Aviso de cola (lab-refax, tras leer las R)
 Acuso Q-001 (b): no abro PR de IT-1008, rama queda como referencia, sin mutaciones en curso. Paquetes locales borrados. Ya entregadas antes de esa cola: IT-995 (PR 834), IT-987 (PR 828), IT-989 (PR 833), con mutaciones hechas y en sus reportes; IT-1022 la dejé en PR 854 (borrador) antes de que la tomara win-claude: úsala o ciérrala. Arranco IT-1016 (después IT-1018). Sin rojos de Linux que reportar por ahora.
+
+### Estatus (lab-refax, a petición de Ortega)
+- Hecho: IT-1016 (PR 863, 7/7 local, M1-M4 muertas). Entregadas antes: IT-991 (814), IT-987 (828), IT-989 (833), IT-995 (834), IT-1022 (854, en revisión). IT-1008: sin PR por R a Q-001. Paquete Linux P7/P8 informado y borrado.
+- En curso: retoque del ciclo 1 de PR 854 (IT-1022): M3 dirigida en `SurtirRefacciones.cs:173-174`, caso de línea `cancelada`, correcciones de la ficha, `dotnet format Plataforma.sln`.
+- Siguiente: IT-1018; luego escribo la ficha IT-1050 (lecturas TAL, plantilla de aislamiento).
+- Sin bloqueos. Cargas: una compilación a la vez. CI pendiente de aviso (DEC-329). Me quedan menos de 2 fichas: SOLICITO FICHAS después de IT-1050.
