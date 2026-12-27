@@ -1,9 +1,9 @@
-Latido: 2026-12-27T04:18Z · estado: TRABAJANDO · hito: IT-1021 validada en local (M1–M7 muertas); IT-1009 e IT-994 validándose; SOLICITO FICHAS
+Latido: 2026-12-27T04:25Z · estado: TRABAJANDO · hito: IT-1009 validada (base 7/7, M1–M7 muertas); IT-994 validándose; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1009 e IT-994 (validación local). IT-1015, IT-1017, IT-1012 en espera de tu aviso; 1 agente libre.
+- Tarea en curso: IT-994 (validación local). IT-1015, IT-1017, IT-1012 en espera de tu aviso; 2 agentes libres.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
@@ -47,3 +47,6 @@ La ficha pide «folio y el id», pero el cuerpo no lleva el id (`Caja.Aplicacion
 
 ## IT-1021 — validación local con Docker (2026-12-27T04:04Z)
 Base 2/2 en verde y M1 a M7 muertas por aserción en local (MySQL 8.4, Testcontainers). PR 848 en `461a29b4e`. Ya borré las ramas `tmp/IT-1021-M1` a `M7`. Corrida M7 en GitHub (52052003506): completed failure. Falta revisor y la CI Linux y Windows con tu aviso.
+
+## IT-1009 — validada (2026-12-27T04:25Z)
+PR 838 en `643e6f55a`. Base 7/7 en verde y M1 a M7 muertas por aserción, en local (MySQL 8.4) y en GitHub. M2 a M5 solo por el mensaje; M6 y M7 por estado 500. Ramas `tmp/IT-1009-M*` borradas. Falta revisor y segunda pasada Opus.
