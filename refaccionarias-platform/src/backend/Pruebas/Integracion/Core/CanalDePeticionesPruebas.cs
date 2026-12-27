@@ -543,7 +543,7 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.All(rutas, r => Assert.Contains(codigos, c => r.Patron.StartsWith($"/api/v1/{c}/", StringComparison.Ordinal)));
         var sinSesion = rutas.Where(r => r.Acceso.SinSesion).Select(r => r.ToString()).Where(r => !r.Contains("/api/v1/prueba/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
         // Las tres de CORE y, desde IT-018, la activación y el desafío de SYN: la PC todavía no tiene sesión (SPEC-SYN-001 §9).
-        Assert.Equal(["GET /api/v1/core/salud", "POST /api/v1/core/sesiones", "POST /api/v1/core/sesiones/renovar", "POST /api/v1/syn/activacion", "POST /api/v1/syn/desafios"], sinSesion);
+        Assert.Equal(["GET /api/v1/core/salud", "GET /api/v1/syn/equipo", "POST /api/v1/core/sesiones", "POST /api/v1/core/sesiones/renovar", "POST /api/v1/syn/activacion", "POST /api/v1/syn/activacion/equipo", "POST /api/v1/syn/desafios"], sinSesion);
         Assert.All(rutas.Where(r => !r.Acceso.SinSesion), r => Assert.True(r.Acceso.SoloSesion || !string.IsNullOrWhiteSpace(r.Acceso.Permiso), r.ToString()));
     }
 
