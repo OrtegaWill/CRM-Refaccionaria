@@ -245,6 +245,9 @@ public sealed class LecturasDeInventarioAjenasPruebas(MySqlDesechable mysql) : P
         await LeerAsync(m, $"/api/v1/inv/reservas/{m.ReservaAjena}");
         await ExigirListaAsync(m, "/api/v1/inv/reservas", 2);
         await ExigirListaAsync(m, "/api/v1/inv/negativos", 2);
-        await ExigirListaAsync(m, $"/api/v1/inv/valuacion?fecha={fecha}", 3);
+        await ExigirListaAsync(m, "/api/v1/inv/saldos?q=AISL-AJENO", 1);
+        await ExigirListaAsync(m, "/api/v1/inv/saldos?q=AISL-PROPIO", 2);
+        var completa = await ExigirListaAsync(m, $"/api/v1/inv/valuacion?fecha={fecha}", 3);
+        Assert.Equal((5m * 11.41m) + (3m * 73.17m) + (7m * 29.31m), completa.Cuerpo.GetProperty("valorTotal").GetDecimal());
     }
 }
