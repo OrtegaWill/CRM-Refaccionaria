@@ -1,4 +1,4 @@
-Latido: 2026-12-27T19:25Z · estado: LIBRE · hito: PR 861 (IT-1049), fix demo-regenerada y CA-314-12 entregados; SOLICITO FICHAS
+Latido: 2026-12-27T19:30Z · estado: LIBRE · hito: PR 861 (IT-1049), fix demo-regenerada y CA-314-12 entregados; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
