@@ -166,6 +166,29 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
         await MoverOrdenAsync(e, orden, EscenarioDeSesion.SucursalId);
     }
 
+    /// <summary>
+    /// Una recomendación abierta en la orden del marco y otra orden abierta de la misma unidad, desde la que se atiende. Devuelve esa orden, el hallazgo y la llamada.
+    /// </summary>
+    private static async Task<(string Destino, string Hallazgo, Func<Task<RespuestaHttp>> Atender)> HallazgoPorAtenderAsync(Marco x)
+    {
+        var e = x.E;
+        var (mecanico, _) = await e.CrearUsuarioConRolAsync("mecanico", Actividades.PermisosDelMecanico);
+        var tecnico = await e.PublicarAsync("/api/v1/tal/tecnicos", x.M.Asesor, new { usuarioId = mecanico.Id, especialidades = "Frenos" });
+        Assert.True(tecnico.Estado == HttpStatusCode.Created, tecnico.Texto);
+        var asignada = await e.PublicarAsync(
+            $"{Actividades.Orden(x)}/asignaciones", x.M.Asesor,
+            new { asignacionId = EscenarioTaller.NuevoId(), papel = "diagnostico", tecnicoId = tecnico.Propiedad("id"), version = await Actividades.VersionAsync(x) });
+        Assert.True(asignada.Estado == HttpStatusCode.Created, asignada.Texto);
+        var hallazgo = EscenarioTaller.NuevoId();
+        var creado = await e.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Orden(x)}/hallazgos", x.Jefe,
+            new { hallazgoId = hallazgo, descripcion = "Manguera reseca", gravedad = "alta", clase = "recomendacion", version = (int?)null }, EscenarioTaller.NuevoId());
+        Assert.True(creado.Estado == HttpStatusCode.Created, creado.Texto);
+        // La orden que atiende es otra, abierta, de la misma unidad y de la sucursal de la sesión.
+        var destino = (await x.M.AbiertaAsync(EscenarioTaller.Apertura(x.M.Cliente, x.M.Unidad, confirmar: true))).Propiedad("id")!;
+        return (destino, hallazgo, () => e.ConClaveAsync(HttpMethod.Post, $"/api/v1/tal/hallazgos/{hallazgo}/atender", x.Jefe, new { ordenId = destino }, EscenarioTaller.NuevoId()));
+    }
+
     // ---------- Las rutas ----------
 
     [Fact(Timeout = 300_000)]
@@ -190,33 +213,43 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
     {
         var x = await MarcoAsync();
         using var e = x.E;
-        var (mecanico, _) = await e.CrearUsuarioConRolAsync("mecanico", Actividades.PermisosDelMecanico);
-        var tecnico = await e.PublicarAsync("/api/v1/tal/tecnicos", x.M.Asesor, new { usuarioId = mecanico.Id, especialidades = "Frenos" });
-        Assert.True(tecnico.Estado == HttpStatusCode.Created, tecnico.Texto);
-        var asignada = await e.PublicarAsync(
-            $"{Actividades.Orden(x)}/asignaciones", x.M.Asesor,
-            new { asignacionId = EscenarioTaller.NuevoId(), papel = "diagnostico", tecnicoId = tecnico.Propiedad("id"), version = await Actividades.VersionAsync(x) });
-        Assert.True(asignada.Estado == HttpStatusCode.Created, asignada.Texto);
-        var hallazgo = EscenarioTaller.NuevoId();
-        var creado = await e.ConClaveAsync(
-            HttpMethod.Post, $"{Actividades.Orden(x)}/hallazgos", x.Jefe,
-            new { hallazgoId = hallazgo, descripcion = "Manguera reseca", gravedad = "alta", clase = "recomendacion", version = (int?)null }, EscenarioTaller.NuevoId());
-        Assert.True(creado.Estado == HttpStatusCode.Created, creado.Texto);
-        // La orden que atiende es otra, abierta, de la misma unidad y de la sucursal de la sesión.
-        var destino = (await x.M.AbiertaAsync(EscenarioTaller.Apertura(x.M.Cliente, x.M.Unidad, confirmar: true))).Propiedad("id")!;
-        Task<RespuestaHttp> Atender() => e.ConClaveAsync(HttpMethod.Post, $"/api/v1/tal/hallazgos/{hallazgo}/atender", x.Jefe, new { ordenId = destino }, EscenarioTaller.NuevoId());
+        var (destino, _, Atender) = await HallazgoPorAtenderAsync(x);
 
         // Cruce: hallazgo de una orden ajena pedido desde una orden propia.
         await ExigirOrdenAjenaAsync(e, x.Orden, Atender, SinHallazgo);
 
         // Y al revés: la orden que atiende es la ajena. El contrato responde 422 (igual que con una orden inexistente), sin efecto.
         await MoverOrdenAsync(e, destino, EscenarioDeSesion.OtraSucursalId);
-        await ExigirSinEfectoAsync(e, destino, Atender, mensaje: null, HttpStatusCode.UnprocessableEntity, "core.datos_invalidos");
+        RespuestaHttp? rechazo = null;
+        await ExigirSinEfectoAsync(e, destino, async () => rechazo = await Atender(), "Revise los datos: alguno no es válido.", HttpStatusCode.UnprocessableEntity, "core.datos_invalidos");
+        var detalle = Assert.Single(rechazo!.Cuerpo.GetProperty("detalle").EnumerateArray().ToList());
+        Assert.Equal(("ordenId", "Debe ser otra orden abierta de la misma unidad."), (detalle.GetProperty("campo").GetString(), detalle.GetProperty("mensaje").GetString()));
         await MoverOrdenAsync(e, destino, EscenarioDeSesion.SucursalId);
 
         var control = await Atender();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
         Assert.Equal("atendido", control.Cuerpo.GetProperty("hallazgo").GetProperty("estado").GetString());
+    }
+
+    /// <summary>
+    /// Cada filtro de sucursal por separado. Son filas que no deberían existir (un hallazgo en una sucursal y su orden en otra), sembradas a propósito: así cada lectura tiene que rechazar sola.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_001_fila_48_el_hallazgo_y_su_orden_de_origen_se_comprueban_cada_uno_contra_la_sucursal()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var (_, hallazgo, Atender) = await HallazgoPorAtenderAsync(x);
+
+        foreach (var (tabla, id) in new[] { ("tal_hallazgo", hallazgo), ("tal_orden", x.Orden) })
+        {
+            await e.EjecutarAsync($"UPDATE {tabla} SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{id}')");
+            await ExigirSinEfectoAsync(e, x.Orden, Atender, SinHallazgo);
+            await e.EjecutarAsync($"UPDATE {tabla} SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}') WHERE id = UUID_TO_BIN('{id}')");
+        }
+
+        var control = await Atender();
+        Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
     }
 
     [Fact(Timeout = 300_000)]
