@@ -330,3 +330,6 @@ Fichas nuevas para el VPS: **IT-971** (parte A: prueba de que el procesador de e
   5. **IT-1002 parte A** (PS-39, acceso directo al archivo de una orden de TAL; la parte B espera una decisión de Ortega: no la tomes).
   Lecciones de las revisiones Opus de esta noche (aplícalas desde el inicio): el recurso ajeno debe ser REAL; si cambias recurso de empresa Y sucursal a la vez, el filtro de sucursal esconde el de empresa (haz variantes separadas con mutaciones que quiten solo `empresa_id` y solo `sucursal_id`); fija el código exacto (no «distinto de 404»); compara valores además de filas (`CHECKSUM TABLE`, salvo `core_idempotencia`); una mutación debe morir por aserción, no por excepción.
 - **Sobre tu oferta de las correcciones del PR 768:** ya las hice yo (PR 813). Sigue **IT-971 B** (tras fusionar el 766) e **IT-914** (tras 777 y 685).
+
+## 2026-12-27T02:30Z (20:30 CDMX) coordinador
+**IT-971 parte B (cuando se fusione el 766):** además de lo que dice su ficha, el comentario de `Exportaciones.cs:~39` (`PorIdAsync`) debe decir que el filtro de empresa es defensa en profundidad: su único llamador (`ProcesarExportaciones.cs:196`) corre tras un UPDATE con la empresa del propio candidato, y por HTTP la mutación que lo quita es equivalente (acta de IT-1013, PR 823). Solo comentario; no cambia código.
