@@ -1,12 +1,12 @@
-Latido: 2026-12-27T18:59Z · estado: TRABAJANDO · hito: fix CA-314-12, IT-1049 y retoque de 859
+Latido: 2026-12-27T19:09Z · estado: TRABAJANDO · hito: reproduciendo fallo demo-regenerada (PS 5.1); IT-1049 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: rama fix/ca-314-12-espera, IT-1049, retoque de PR 859.
+- Tarea en curso: diagnóstico demo-regenerada (prioridad) e IT-1049.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: avisarte la cabeza del arreglo; IT-1012 espera «798 FUSIONADO».
+- Siguiente paso: reportar causa y arreglo de demo-regenerada.
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
