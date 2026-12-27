@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:42 UTC (21:42 CDMX) — IT-1031 en curso; 842 y 846 con GitHub corriendo.
+Latido: 03:55 UTC (21:55 CDMX) — IT-1034 en curso; 842, 846 y 850 con GitHub corriendo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -175,3 +175,4 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 - 21:42 CDMX **Recorridos 52043525757 en verde** sobre la rama del PR 831, que es main 422210a70 más el arreglo: tienda, facturación, taller, anticipos y «todos». Con esto **IT-873 queda cerrada sin condición**, y **el 831 puede fusionarse**.
 - 21:42 CDMX **TERMINADO IT-1033 — PR 840**: frontend y secretos en verde. Fusiónalo antes del 842.
 - 21:42 CDMX **TERMINADO IT-1032 — PR 845**: frontend y secretos en verde.
+- 21:55 CDMX **IT-1031 en PR 850** (borrador, rama `iter/IT-1031-rutas-reportes`). Spec nuevo `reportes/rutas.spec.ts`, con 9 casos sobre la ruta real; `rutas.ts` sin cambios. Las mutaciones M1 a M4 tumban su caso. Ojo con M1: la guardia ya revisa la bandera, así que el caso de `rep` apagada exige la salida de la ruta pendiente (Administración) y no `/`. La spec pasó tres veces seguidas aquí, y todo `reportes/` pasa: 13 archivos y 121 pruebas. **Me quedan IT-1034 e IT-855, que espera a IT-854. SOLICITO FICHAS.** Sigo con IT-1034.
