@@ -1,9 +1,9 @@
-Latido: 2026-12-27T20:11Z · estado: TRABAJANDO · hito: IT-1042, IT-1044 e IT-1053 en curso; anoto decisión en 1066/1067
+Latido: 2026-12-27T20:22Z · estado: TRABAJANDO · hito: IT-1044, IT-1053, IT-1047; ficha IT-1069 y retoque 868
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1042, IT-1044, IT-1053.
+- Tarea en curso: IT-1044, IT-1053, IT-1047, ficha IT-1069.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
