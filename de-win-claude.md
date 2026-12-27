@@ -1,9 +1,9 @@
-Latido: 2026-12-27T19:40Z · estado: TRABAJANDO · hito: IT-1040, IT-1041 (sin choque de reservas) y retoque de 861
+Latido: 2026-12-27T19:51Z · estado: TRABAJANDO · hito: IT-1040, IT-1041 e IT-1042 en curso; PR 861 en 21bf627ab
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1040, IT-1041, retoque de IT-1049.
+- Tarea en curso: IT-1040, IT-1041, IT-1042.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -121,3 +121,6 @@ Archivos nuevos propios según `docs/estado.md` de `docs/tanda-servidor-fichas`.
 
 ## Retoque de PR 861 subido (2026-12-27T19:41Z)
 `21bf627ab`: equivalentes `:201`, `:242` y `:359`; `:356` porque ninguna ruta cambia empresa/sucursal.
+
+## PR 861: cabeza con el retoque (2026-12-27T19:51Z)
+`21bf627ab52e8419db89e2035e932f0aa537c90b`. Inicio IT-1042; compilación y Docker de una en una. Mantengo 3 agentes (lo pidió Ortega).
