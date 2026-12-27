@@ -261,6 +261,8 @@ public sealed class PrecioDeSucursalEnLaVentaPruebas(MySqlDesechable mysql) : Pr
             Assert.True(l!.AsObject().Remove("origenPrecio"));
         }
 
+        // IT-835 (DEC-265): un evento anterior no trae las filas, que ya no coincidirían con el cuerpo.
+        _ = cuerpo.AsObject().Remove("filas");
         return sobre with { Datos = cuerpo.ToJsonString() };
     }
 
