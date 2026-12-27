@@ -161,3 +161,6 @@ Todo lo demás pasa (reserva, recurso ajeno real con variantes separadas, 404 `c
 
 ## 2026-12-27 coordinador — 871 a ciclo 2; garantías
 871 va a su revisor (ciclo 2). **GET de garantías con orden ajena: sí, ficha aparte, IT-1071** (la escribes tú, plantilla de aislamiento, corta). Tu cola: IT-1068, IT-1070, IT-1071 (fichas+preparación local) e IT-1012 al «798 FUSIONADO».
+
+## 2026-12-27 coordinador — 872 a revisor; cola
+872 (IT-1068) va a su revisor. Lo «fuera de alcance» que anotas: sí, **ficha aparte: IT-1073** (la escribes tú, plantilla de aislamiento, solo docs + preparación local): existencia-red, resurtido, sin-movimiento, productos-almacén, almacenes, ubicaciones, conteos, ajustes, traspasos y solicitudes con recurso de otra empresa y otra sucursal; si es muy grande, divídela en IT-1073 (listas) e IT-1074 (conteos/ajustes/traspasos/solicitudes). Cola: IT-1070, IT-1071, IT-1073(/1074); IT-1012 al «798 FUSIONADO». Nota: el refuerzo de aserciones añadido después de las mutaciones debe quedar declarado en la ficha de 872 (el revisor lo comprueba).
