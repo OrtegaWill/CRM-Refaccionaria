@@ -404,11 +404,11 @@ const PIEZAS: Pieza[] = [
     abrir: abrirSaldoFavor,
     error: '[data-error-saldo]',
     sucio: {
-      tipo: 'conocido',
-      que: 'un importe escrito',
+      tipo: 'pregunta',
       async ensuciar(m) {
         escribir(campoPorEtiqueta(capa(), 'Importe a aplicar'), '80');
         await asentar(m.f);
+        return () => expect(campoPorEtiqueta(capa(), 'Importe a aplicar')?.value).toBe('80');
       },
     },
   },

@@ -21,6 +21,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { confirmar } from '../administracion/compartido/confirmacion';
+import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN } from './permisos';
 
 export interface DatosDelSaldoFavor {
@@ -160,6 +161,8 @@ export class SaldoFavorDialogo {
   protected readonly resultado = signal<SaldoFavorAplicado | null>(null);
   protected readonly fase = signal<'libre' | 'enviando' | 'por-confirmar'>('libre');
   protected readonly texto = signal('');
+  /** El texto con el que salió el último envío: ese importe ya no es una captura a medias (lo resolvió el servidor). */
+  private enviadoCon: string | null = null;
   private readonly puedeVerSaldo = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.saldoFavor),
   );
@@ -194,10 +197,21 @@ export class SaldoFavorDialogo {
   });
 
   constructor() {
-    // En vuelo o sin respuesta, la clave y `aplicacionId` viven aquí: no se pierden sin avisar (regla dura 11).
+    // Un importe escrito y aún no enviado no se pierde sin preguntar (IT-1055, como la cancelación y el retiro).
+    guardarCierreDelPanel(this.ref, () => {
+      const t = this.texto().trim();
+      return t !== '' && t !== this.enviadoCon;
+    });
+    // En vuelo o sin respuesta, la clave y `aplicacionId` viven aquí: no se pierden sin avisar (regla dura 11). Fuera de
+    // `libre` sale solo esa pregunta, nunca las dos seguidas.
     const superposicion = inject(SuperposicionServicio);
+    const descarte = this.ref.guardia;
     this.ref.guardia = () =>
-      this.fase() === 'libre' || confirmar(superposicion, PREGUNTA_SIN_RESPUESTA);
+      this.fase() === 'libre'
+        ? descarte
+          ? descarte()
+          : true
+        : confirmar(superposicion, PREGUNTA_SIN_RESPUESTA);
     void this.leer();
   }
 
@@ -252,6 +266,7 @@ export class SaldoFavorDialogo {
     if (!d || n === null || this.fase() !== 'libre') return;
     this.error.set(null);
     this.fase.set('enviando');
+    this.enviadoCon = this.texto().trim();
     const cuerpo = { aplicacionId: this.aplicacionId, importe: n, version: d.version };
     const r = await this.envio.enviar(n, (k) =>
       this.dev.aplicarSaldoFavor(this.datos.documentoId, cuerpo, k),
