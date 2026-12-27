@@ -1,12 +1,12 @@
-Latido: 2026-12-27T18:59Z · estado: LIBRE · hito: retoques de 841 y 1017 subidos; diagnóstico CA-314-12 dado; SOLICITO FICHAS (Q-006)
+Latido: 2026-12-27T18:59Z · estado: TRABAJANDO · hito: fix CA-314-12, IT-1049 y retoque de 859
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: ninguna; 3 lugares libres.
+- Tarea en curso: rama fix/ca-314-12-espera, IT-1049, retoque de PR 859.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: otra ficha (Q-006), reserva de probar-windows.ps1, «798 FUSIONADO» o «CI LIBRE».
+- Siguiente paso: avisarte la cabeza del arreglo; IT-1012 espera «798 FUSIONADO».
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
