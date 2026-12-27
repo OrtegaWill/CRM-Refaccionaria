@@ -14,6 +14,7 @@ import { Campo } from './campo';
       [error]="error"
       [deshabilitado]="deshabilitado"
       [icono]="icono"
+      [autocompletado]="autocompletado"
       marcador="Nombre o razón social"
     />
   `,
@@ -23,6 +24,7 @@ class Anfitrion {
   error: string | null = null;
   deshabilitado = false;
   icono: typeof LucideSearch | typeof LucideX | null = null;
+  autocompletado: string | null = null;
 }
 
 function montar(ajuste: (a: Anfitrion) => void = () => undefined) {
@@ -102,6 +104,16 @@ describe('Campo (IT-002, criterio 6; diseno-interfaz.md §4)', () => {
       expect(svg.children.length).toBe(icono.icon.node.length);
     });
   }
+
+  it('IT-973: autocompletado se refleja en el atributo autocomplete del control', () => {
+    const { input } = montar((a) => (a.autocompletado = 'new-password'));
+    expect(input.getAttribute('autocomplete')).toBe('new-password');
+  });
+
+  it('IT-973: sin autocompletado no se emite el atributo (ni «undefined» ni vacío)', () => {
+    expect(montar().input.hasAttribute('autocomplete')).toBe(false);
+    expect(montar((a) => (a.autocompletado = '')).input.hasAttribute('autocomplete')).toBe(false);
+  });
 
   it('dos campos tienen identificadores distintos', () => {
     const a = montar().input.id;

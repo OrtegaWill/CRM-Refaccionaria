@@ -13,12 +13,14 @@
     <ui-campo
       etiqueta="Contraseña actual"
       tipo="password"
+      autocompletado="current-password"
       [(valor)]="actual"
       [error]="errorActual()"
     />
     <ui-campo
       etiqueta="Contraseña nueva"
       tipo="password"
+      autocompletado="new-password"
       [(valor)]="nueva"
       [error]="errorNueva()"
     />
@@ -26,6 +28,7 @@
     <ui-campo
       etiqueta="Repite la contraseña nueva"
       tipo="password"
+      autocompletado="new-password"
       [(valor)]="repetida"
       [error]="errorRepetida()"
     />

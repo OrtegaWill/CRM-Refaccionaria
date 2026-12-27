@@ -9,6 +9,7 @@
     [value]="valor()"
     [placeholder]="marcador()"
     [disabled]="deshabilitado()"
+    [attr.autocomplete]="autocompletado() || null"
     [attr.aria-invalid]="hayError() ? 'true' : null"
     [attr.aria-describedby]="hayError() ? idError : null"
     (input)="alEscribir($event)"

@@ -26,6 +26,8 @@ export class Campo {
   /** Mensaje de error; vacío o ausente significa sin error. */
   readonly error = input<string | null>(null);
   readonly deshabilitado = input(false);
+  /** Valor del atributo `autocomplete` del control; sin valor no se emite el atributo. */
+  readonly autocompletado = input<string | null>(null);
 
   private readonly numero = siguiente++;
   protected readonly id = `ui-campo-${this.numero}`;

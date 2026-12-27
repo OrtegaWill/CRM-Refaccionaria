@@ -37,10 +37,16 @@
       }
     }
 
-    <ui-campo etiqueta="Usuario" [(valor)]="usuario" [error]="errorUsuario()" />
+    <ui-campo
+      etiqueta="Usuario"
+      autocompletado="username"
+      [(valor)]="usuario"
+      [error]="errorUsuario()"
+    />
     <ui-campo
       etiqueta="Contraseña"
       tipo="password"
+      autocompletado="current-password"
       [(valor)]="contrasena"
       [error]="errorContrasena()"
     />

@@ -118,7 +118,7 @@ describe('Cambio de contraseña con teclado (IT-966; seguridad y acceso)', () =>
   it('CP-CORE-TECLADO-8: con 422 el mensaje es role=alert y el foco queda dentro del diálogo', async () => {
     const { f, el, ctl, campos, llenar, form } = await montar();
     llenar();
-    campos()[0].focus();
+    campos()[2].focus();
     form().dispatchEvent(submit());
     await asentar(f);
     ctl
@@ -131,8 +131,26 @@ describe('Cambio de contraseña con teclado (IT-966; seguridad y acceso)', () =>
     expect(el.querySelector('ui-aviso[role="alert"]')?.textContent).toContain(
       'La contraseña actual no es correcta.',
     );
-    expect(document.activeElement).not.toBe(document.body);
-    expect(el.contains(document.activeElement)).toBe(true);
+    // IT-973: el foco pasa al primer campo (contraseña actual), ya vacío.
+    expect(document.activeElement).toBe(campos()[0]);
+  });
+
+  it('BR-CORE-003 (IT-973): actual es current-password y las dos nuevas son new-password', async () => {
+    const { campos } = await montar();
+    expect(campos().map((c) => c.getAttribute('autocomplete'))).toEqual([
+      'current-password',
+      'new-password',
+      'new-password',
+    ]);
+  });
+
+  it('CP-CORE-TECLADO-9 (IT-973): con errores locales el foco va al primer campo con error', async () => {
+    const { f, campos, llenar, form } = await montar();
+    llenar(ACTUAL, 'abc', 'abd');
+    campos()[2].focus();
+    form().dispatchEvent(submit());
+    await asentar(f);
+    expect(document.activeElement).toBe(campos()[1]);
   });
 
   it('CP-CORE-TECLADO-9: cada campo con error queda aria-invalid y enlazado a su mensaje', async () => {

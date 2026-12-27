@@ -89,7 +89,7 @@ describe('Inicio de sesión con teclado (IT-966; seguridad y acceso)', () => {
   it('CP-CORE-TECLADO-3: con 401 el mensaje es role=alert y el foco queda dentro del formulario', async () => {
     const { f, el, ctl, enviar } = await montar();
     llenar(el);
-    campoPorEtiqueta(el, 'Contraseña')!.focus();
+    campoPorEtiqueta(el, 'Usuario')!.focus();
     await enviar();
     ctl
       .expectOne(SESIONES)
@@ -100,8 +100,23 @@ describe('Inicio de sesión con teclado (IT-966; seguridad y acceso)', () => {
     await asentar(f);
     expect(el.textContent).toContain(MENSAJE_CREDENCIALES);
     expect(el.querySelector('[role="alert"], ui-aviso[role="alert"]')).not.toBeNull();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(el.contains(document.activeElement)).toBe(true);
+    // IT-973: el foco pasa a la contraseña vacía, no se queda donde estaba.
+    expect(document.activeElement).toBe(campoPorEtiqueta(el, 'Contraseña'));
+  });
+
+  it('BR-CORE-003 (IT-973): usuario y contraseña declaran autocomplete=username y current-password', async () => {
+    const { el } = await montar();
+    expect(campoPorEtiqueta(el, 'Usuario')!.getAttribute('autocomplete')).toBe('username');
+    expect(campoPorEtiqueta(el, 'Contraseña')!.getAttribute('autocomplete')).toBe(
+      'current-password',
+    );
+  });
+
+  it('CP-CORE-TECLADO-4 (IT-973): con campos vacíos el foco va al primer campo con error', async () => {
+    const { el, enviar } = await montar();
+    campoPorEtiqueta(el, 'Contraseña')!.focus();
+    await enviar();
+    expect(document.activeElement).toBe(campoPorEtiqueta(el, 'Usuario'));
   });
 
   it('CP-CORE-TECLADO-4: el campo vacío queda marcado con aria-invalid y enlazado a su mensaje (aria-describedby)', async () => {

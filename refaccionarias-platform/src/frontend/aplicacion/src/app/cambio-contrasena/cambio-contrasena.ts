@@ -4,6 +4,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   inject,
   signal,
 } from '@angular/core';
@@ -29,6 +31,7 @@ export class CambioContrasena implements AfterViewInit {
   protected readonly ayuda = AYUDA_CONTRASENA;
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly documento = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
 
   protected readonly actual = signal('');
   protected readonly nueva = signal('');
@@ -57,7 +60,10 @@ export class CambioContrasena implements AfterViewInit {
     this.errorRepetida.set(
       this.repetida() === this.nueva() ? null : 'Las dos contraseñas deben ser iguales.',
     );
-    if (this.errorActual() || this.errorNueva() || this.errorRepetida()) return;
+    if (this.errorActual() || this.errorNueva() || this.errorRepetida()) {
+      this.enfocar('[aria-invalid="true"]');
+      return;
+    }
 
     this.enviando.set(true);
     const r = await this.sesion.cambiarContrasena(this.actual(), this.nueva());
@@ -66,6 +72,18 @@ export class CambioContrasena implements AfterViewInit {
     this.actual.set('');
     this.nueva.set('');
     this.repetida.set('');
-    if (!r.correcto) this.error.set(r.mensaje);
+    if (!r.correcto) {
+      this.error.set(r.mensaje);
+      // Los tres campos se vaciaron: el foco vuelve al primero (la contraseña actual).
+      this.enfocar('input');
+    }
+  }
+
+  /** Mueve el foco al primer control que cumple el selector, cuando ya se pintó el error. */
+  private enfocar(selector: string): void {
+    afterNextRender(
+      () => this.anfitrion.nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+      { injector: this.injector },
+    );
   }
 }
