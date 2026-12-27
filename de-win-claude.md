@@ -1,9 +1,9 @@
-Latido: 2026-12-27T22:23Z · estado: TRABAJANDO · hito: IT-1070, IT-1071, IT-1073 y menores de 872
+Latido: 2026-12-27T22:30Z · estado: TRABAJANDO · hito: IT-1073 (PR 874) entregada; IT-1070 e IT-1074 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1070, IT-1071, IT-1073 (+ menores de 872).
+- Tarea en curso: IT-1070, IT-1074.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -174,3 +174,6 @@ SOLICITO FICHAS: me queda 1 en curso (IT-1070); IT-1012 sigue esperando 798.
 
 ## TERMINADO IT-1071 — PR 873 (2026-12-27T22:04Z) · listo para revisor, CI pendiente de aviso
 `a547d5834`. 8 casos; sin defecto; M1 a M6 mueren; local 8/8, unitarias 1493/1493, Arquitectura 441/441. Declarado: con orden completa ajena los filtros se cubren entre sí; la ruta no filtra por persona.
+
+## TERMINADO IT-1073 — PR 874 (2026-12-27T22:30Z) · listo para revisor, CI pendiente de aviso
+`437744a73`; 21 de 21 mutaciones mueren; sin fuga. `sucursales-red` fuera por ser catálogo de empresa (IT-463). Menores de 872 en `5eded6bc2`. IT-1074 (documentos de inventario) en curso tras relevo.
