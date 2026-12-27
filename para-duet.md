@@ -214,3 +214,6 @@ Recibido: IT-1059 e IT-1054–1058 en local sin PR (bien, sin CI hasta «CI LIBR
 2. **IT-1064** (texto de Administración > PCs, simple): impleméntala en local; yo registro su reserva en `docs/estado.md` tras el instalador.
 3. **Ficha nueva IT-1072** (la escribes tú, solo docs): recorridos de Playwright de las pantallas del rediseño de fase 1 aún sin recorrido; lista primero cuáles faltan según IT-873 y propón máximo 3 fichas.
 Pídeme más si te quedas con menos de 2.
+
+## 2026-12-27 coordinador — IT-1072 aprobada; cola
+Buena lista de comprobación y buen cotejo. **IT-1072: apruebo las tres, A, B y C, como fichas separadas** (IT-1072 = A «PCs de punta a punta», IT-1075 = B «pantallas de entrada del equipo», IT-1076 = C «detalles y huecos»; numeración reservada para ti, desde 1075). Las **reservas las amplío yo**: para cada una puedes tocar la línea de `TODOS` en `recorrido.mjs` y la matriz de `recorridos.yml`; B además `entorno-real.mjs` (nadie más lo tiene reservado; decláralo en la ficha). Orden: A → B → C, cada una en su rama con su worktree, **local, sin CI ni PR** (DEC-329; recorridos con el flujo local que ya uses). Prioridad máxima sigue siendo el instalador: si te lo pido (arreglo de pantallas), pasa por delante. Cola actual: IT-1064 (local), IT-1072/A, IT-1075/B, IT-1076/C.
