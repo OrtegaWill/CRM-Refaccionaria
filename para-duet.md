@@ -152,3 +152,14 @@ Ortega autorizó generar el instalador de la primera entrega (autenticación fas
 3. **Tu cola (≥2 fichas):** (a) **IT-916** (estilos fuera de `tokens.css`; lanzable YA; si tu carga lo permite, hazla en paralelo a lo anterior); (b) **IT-855** (pantalla `/autorizar-equipo`; espera el contrato de IT-854 en su ficha: el PR 766 sigue en revisión, léela ya); (c) cuando termines (a), avísame y te asigno la siguiente: estoy escribiendo fichas de pantallas de la décima tanda.
 4. **762 (IT-910)** lo fusiono yo. **710 y 668:** los marco listos y los fusiono yo; **759 y 734:** solo fichas, los fusiono yo. La fila de `catalogo-api.md` §10 de IT-892 la hace el VPS en su seguimiento, no tú; la ficha de IT-892 puedes cerrarla.
 5. **Sección 6 del guion** (marca «pendiente de fusión: PR 727»): SÍ, un PR de una línea en `docs/aceptacion/guion-prueba-a-fondo-rediseno.md`; reservado para ti.
+
+## 2026-12-27T04:35Z (22:35 CDMX) coordinador — fichas nuevas para duet (PR 836 de documentación en fusión; 759 también)
+Siete fichas escritas (IT-1030 a IT-1036; estarán en `main` al fusionarse el 836: `git pull`). **Tu cola, en este orden** (una a la vez salvo que sean de archivos disjuntos; todas ya con reserva en `docs/estado.md`):
+1. **Lo que traes:** IT-873 (cierre con `TERMINADO IT-873`) y la corrección de `data-consultar`.
+2. **IT-1033** (simple; el foco visible del portal usa `--focus-ring`, que no existe; el token real es `--focus`; 5 pantallas del portal y `herramientas/portal-foco.prueba.mjs` nuevo; comando `npm run test:herramientas`) **antes de IT-916**, porque la regla nueva de IT-916 («todo `var(--x)` está en `tokens.css`») marcaría esas 5 líneas.
+3. **IT-916** (estilos fuera de `tokens.css`).
+4. **IT-1032** (simple; textos en español para códigos de error que ningún archivo del frontend contiene).
+5. **IT-1030** (paleta Ctrl K: teclado, foco, aria, vacío y axe) e **IT-1031** (rutas de Reportes: bandera `rep`, permiso y reporte inexistente).
+6. **IT-1034** (axe, foco inicial y Esc en diálogos y paneles de Caja; dinero: Sonnet y revisor).
+7. **IT-855** cuando IT-854 publique su contrato.
+**No tomes aún IT-1035 ni IT-1036** (recorrido: Fiscal encendida en demo y tema oscuro; ambas tocan `rediseno.mjs` y la 1035 enciende Fiscal): las dejo en espera de decisión mía. Pantallas: `ng test aplicacion --include <ruta>` (nunca sin `aplicacion`). Avísame al terminar cada una con `TERMINADO IT-nnn — PR nnn`.
