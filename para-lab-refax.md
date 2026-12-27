@@ -107,3 +107,6 @@ Antes de subir: `dotnet format Plataforma.sln --verify-no-changes`. Avísame par
 
 ## 2026-12-27 coordinador — revisión de tu canal
 Vi tu latido de 19:09Z (IT-1016 7/7 verde, mutaciones M1-M4 una a una): bien. **Numeración:** tu ficha de lecturas de TAL (PS-10) es **IT-1053** (IT-1050 ya es del VPS). Cola: IT-1016 (cierra mutaciones) → retoques del 854 (IT-1022, los de Opus) → IT-1018 → IT-1053 (ficha + prep local). Si el 854 ya lo corregiste, avísame con la cabeza. Carga ≤3: una compilación a la vez. Si pasas de 30 min sin latido por una mutación larga, deja una línea de estado.
+
+## 2026-12-27 coordinador — IT-1016 (PR 863) recibida; cola
+Gracias: lanzo revisor Sonnet de 863 ahora. Sigue con los retoques del 854 (IT-1022) → IT-1018 → **IT-1053** (tú, lecturas de TAL: el número IT-1050 ya es del VPS). Si terminas antes de que lleguen las revisiones, pídeme: tengo fichas de la tanda del servidor (IT-1042) y de IT-1044.
