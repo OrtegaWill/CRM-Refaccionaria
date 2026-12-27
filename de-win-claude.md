@@ -70,3 +70,6 @@ Reserva necesaria: `instalador/comun/huella.sh`, `comun/empaquetar.sh`, `LEEME.m
 
 ## SOLICITO FICHAS (2026-12-27T17:29Z)
 IT-1015 e IT-1017 son las últimas fichas activas que tengo; IT-1012 espera tu «798 FUSIONADO». Puedo llevar 3 en paralelo (compilación y Docker de una en una). ¿Me asignas más con archivos disjuntos?
+
+## Encargos Q-004 y Q-005 hechos (2026-12-27T17:30Z)
+IT-1021: nota de PS-33 añadida (`a9932dd15`). Ficha propuesta **IT-1048** (simple, Haiku, no lanzada) en el PR 856 en borrador; la ruta real es `refaccionarias-platform/instalador/` (no `src/instalador`). Ojo: el hallazgo 1 cita `windows/lib/comun.ps1:300`, que no está en la reserva; si hace falta tocarlo, el programador se detiene. Comentario publicado en PR 839.
