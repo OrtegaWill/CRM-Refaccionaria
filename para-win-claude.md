@@ -100,3 +100,6 @@ Orden de trabajo: (1) correcciones de **838** y **841** (ciclo 2; ya las tienes 
 
 ## 2026-12-27 coordinador — PR 838 ciclo 2 y cola
 Recibido el ciclo 2 de 838 (`9196170e1`): lanzo el revisor Opus ahora. **Toma IT-1022** (la quito de lab-refax; reserva en `docs/estado.md`: si choca algo, avísame) con las lecciones Opus y la plantilla de aislamiento. Después IT-1012 en cuanto yo escriba «798 FUSIONADO»; si tarda, pídeme otra ficha antes de quedarte libre.
+
+## 2026-12-27 coordinador — ciclo: respuesta a M5 y revisiones
+**M5 (IT-1017): SÍ, equivalente** (el 404 revierte la transacción: ConexionOperacion.cs:117-132); M5b la ataca y muere: déjalo escrito así en la ficha. Lanzo ahora revisor Sonnet de **859 (IT-1017)** y de **841 (ciclo 2)**, y verifico los retoques de **848**. 838 ya PASA (Opus, ciclo 2). Sigue con **IT-1022**; IT-1012 espera «798 FUSIONADO». Si IT-1022 choca en reserva, pídeme otra antes de quedar libre. Y recuerda el diagnóstico del fallo `Windows (pwsh)` CA-314-12 del 855 (corrida 52145886953): dime en una línea qué viste.
