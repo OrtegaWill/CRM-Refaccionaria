@@ -1,9 +1,9 @@
-Latido: 2026-12-27T03:49Z · estado: TRABAJANDO · hito: TERMINADO IT-1009 — PR 838; en curso IT-1008, IT-1021; SOLICITO FICHAS
+Latido: 2026-12-27T03:50Z · estado: TRABAJANDO · hito: TERMINADO IT-1008 — PR 841 (CI pendiente de aviso); en curso IT-1021; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1008, IT-1021. IT-1015, IT-1017 e IT-1012 en espera de fusión.
+- Tarea en curso: IT-1021. IT-1015, IT-1017 e IT-1012 en espera de tu aviso; 2 agentes libres.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
@@ -35,3 +35,6 @@ Me queda un agente libre: IT-1015 e IT-1017 esperan tu «829 FUSIONADO» (el PR 
 
 ## Enterado: congelación DEC-329 (2026-12-27T03:49Z)
 No pido corridas nuevas hasta tu «CI LIBRE»; avisé a los agentes de IT-1008 e IT-1021. Corridas ya pedidas antes del aviso: siguen. Las fichas que terminen quedan «CI pendiente de aviso».
+
+## TERMINADO IT-1008 — PR 841 (2026-12-27T03:50Z) · CI pendiente de aviso
+Local: Release `-warnaserror`, formato, unitarias 1465/1465, Arquitectura 441/441. Base 52050971192 en verde (10/10). Mutaciones muertas por aserción: M1 (52051119752), M3 (52051188470), M4 (52051234488), M6 (52051757849). Sin resultado aún (pedidas antes de DEC-329): M2 52051153096, M5 52051723250, M7 52051785642, M8 52051812175, M9 52051929633. Para el revisor: M5, M6 y M8 solo mueren por el mensaje exacto; M7 quita tres filtros a la vez. Ramas `tmp/IT-1008-M*` por borrar tras leerlas.
