@@ -130,3 +130,7 @@ Rutas en `Modulos/Inventarios/Inventarios.Aplicacion`. (1) `Conteos.cs:105`, `:5
 La prueba falla por aserción en dos corridas; sin la variable sale omitida. Cierre, autorización, traspaso y M1–M6 sin hacer. **Decide:** ¿ficha de corrección antes de terminar 1041? Recomiendo sí.
 
 SOLICITO FICHAS: en curso solo IT-1040 e IT-1042; un lugar libre (IT-1012 sigue esperando 798).
+
+## Q-008 (2026-12-27T20:00Z) — IT-1040 DETENIDA: búsqueda de terceros > 1 s (PR 866, `d91f7331a`)
+Con 200,000 terceros, seis búsquedas tardan 1.5-1.7 s (nombre inicio y mitad, RFC, teléfono, `%`, contacto inactivo): `Terceros.cs:726-727` (`LIKE '%q%'` + `EXISTS`), ejecutada en `:732`/`:734`; recorre todas las filas de la empresa. Dentro de meta: rol, página 100, tope de tamaño, unidades, duplicados. Aislamiento correcto. **Aparte:** `Terceros.cs:162` (`LIMIT 20000` sin `ORDER BY`) pierde candidatos en duplicados (37 de 38; inferido, no comprobado aislado). M1–M5 sin correr. Tiempos de esta PC. **Decide:** ficha de corrección (índice o cambio de consulta) y la del tope de duplicados. La meta de 1 s es referencia, no requisito aprobado.
+SOLICITO FICHAS: 2 lugares libres.
