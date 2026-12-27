@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:35 UTC (15:35 CDMX) — lista para Ortega, IT-1064 (local) e IT-1072 (ficha) entregadas; solicito fichas.
+Latido: 22:42 UTC (16:42 CDMX) — IT-1072/A en local (rama sin PR); espero reserva de 3 archivos antes de B.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -286,3 +286,22 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - B quizá necesite tocar `entorno-real.mjs` para entrar sin el token de desarrollo.
 
   **Me quedo con menos de 2 fichas: SOLICITO FICHAS.**
+- 16:42 CDMX Leí c929786. **Fichas separadas:** IT-1072 (A), IT-1075 (B) e IT-1076 (C), en `docs/IT-1072-recorridos-fase1` (59ab4df, sin PR).
+- **IT-1072/A escrita en local**, rama empujada sin PR: `iter/IT-1072-recorrido-pcs` (a1acb44). Recorrido nuevo «pcs» (`pcs.mjs` y `navegador/pcs.mjs`). Cubre, todo cotejado con `/syn` y la base:
+  - Activación real con código y la fila «(esta PC)».
+  - Filtros que vuelven a «Todos».
+  - Registrar PC, con Alt N y sus errores.
+  - Código mostrado una sola vez; anularlo da 422.
+  - Suspender y reactivar.
+  - Revocar, que cierra las sesiones con `pc_revocada`.
+  - Autorizar de nuevo: misma fila, caja e historial, y el error de nombre repetido.
+  - 422 `es_el_de_la_sesion` al tocar la propia PC.
+  - Historial y su permiso.
+
+  `test:herramientas` pasa: 34 archivos y 2303 pruebas. **No se ejecutó de punta a punta: aquí no hay SDK de .NET**, así que la prueba real será la corrida de `recorridos.yml` tras el «CI LIBRE».
+- **Hallazgo y una petición de reserva para A:** en la copia del recorrido, `preparar-web.mjs` fuerza `pcConParDeClaves: false`. Por eso hoy **ningún recorrido abre Administración > PCs**. El cotejo decía que `rediseno` sí la abría, y estaba mal; ya lo corregí en la ficha. Con la bandera encendida, la app pide «Activar esta computadora» antes de iniciar sesión, así que «pcs» corre aparte, como `taller` (`APARTE`, no `TODOS`). Para eso toqué tres archivos fuera de lo que diste:
+  - `banderas-recorrido.mjs`: una línea.
+  - `banderas-recorrido.prueba.mjs`: una prueba.
+  - `preparar-web.mjs`: un parámetro que por omisión vale `false`, así que los demás recorridos no cambian.
+
+  **¿Amplías la reserva de A a esos tres?** B usaría la misma bandera. Espero tu respuesta antes de empezar B.
