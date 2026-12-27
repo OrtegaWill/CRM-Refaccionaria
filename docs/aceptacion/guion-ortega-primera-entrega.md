@@ -72,7 +72,7 @@ Para cada pantalla, mira en claro y luego en oscuro. La referencia detallada es 
 | 1 | Encabezado (en cualquier pantalla) | Logo, nombre del negocio, «Comandos» con Ctrl K, avisos, usuario, tema, bloquear y cerrar sesión; como máximo cinco estatus a la vista y el resto en «Más (n)»; el encabezado queda fijo al bajar | Sección 2 del guion de rediseño |
 | 2 | Venta | Al abrir, «Los más vendidos de los últimos 90 días» (20 artículos); flechas y doble clic funcionan; Enter con la búsqueda vacía no agrega nada | Sección 4 del guion de rediseño |
 | 3 | Seguimiento > Por seguir | En «Documento», la opción «Todos» junta cotizaciones y presupuestos, con la columna «Documento» | Sección 5 del guion de rediseño |
-| 4 | Caja > Mi turno | Cuatro indicadores: «Cobros del turno», «Pendientes de cobro que dejaste», «Entradas» y «Salidas y retiros» (estos dos con su nota de movimientos). El guion de rediseño la llama «Turno actual» | Sección 6 del guion de rediseño (IT-881, PR 727, fusionado) |
+| 4 | Caja > Mi turno | Cuatro indicadores: «Cobros del turno», «Pendientes de cobro que dejaste», «Entradas» y «Salidas y retiros» (estos dos con su nota de movimientos) | Sección 6 del guion de rediseño (IT-881, PR 727, fusionado) |
 | 5 | Administración | Pestañas y tablas con el mismo aspecto que el resto; la lista de Administración > PCs cuadra con las secciones C y D | Sección 3 del guion de rediseño y sección 7 del guion de autorización |
 
 Para cada pantalla también comprueba: títulos y cifras sin cortar con «…»; tablas con encabezado fijo y 50 filas por página; texto legible en tema oscuro (secciones 3 y 10 del guion de rediseño).
