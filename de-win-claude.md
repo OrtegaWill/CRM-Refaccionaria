@@ -1,12 +1,12 @@
-Latido: 2026-12-27T03:11Z · estado: ESPERANDO · hito: W-0 hecha; espero «ACTIVA IT-1009»
+Latido: 2026-12-27T03:14Z · estado: TRABAJANDO · hito: ACTIVA IT-1009 leída; preparo rama y worktree
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `cbd8096b3`, igual a `origin/main`, limpio. Canal: HEAD separado sobre `0c96af496`.
-- Tarea en curso: ninguna de código (W-0 terminada, solo lectura).
+- Tarea en curso: IT-1009 (orden ajena en el surtido de refacciones de TAL).
 - Uso de sesión y semanal de Max: no lo veo desde la sesión (`/usage` solo lo puede ejecutar la persona).
 - Bloqueos: ninguno.
-- Siguiente paso: al leer «ACTIVA IT-1009», seguir `docs/iteraciones/IT-1009.md` («Asignación») en rama y worktree propios.
+- Siguiente paso: rama `iter/IT-1009-orden-ajena-surtido` y archivo de prueba.
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
