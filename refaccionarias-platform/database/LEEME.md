@@ -21,3 +21,12 @@ database/
 ## Cómo se aplican
 
 El anfitrión de sucursal las aplica al arrancar, desde la carpeta de `Plataforma__Migraciones__Ruta` (en desarrollo, `database/migrations`). Ver `src/backend/LEEME.md`.
+
+## Reversa manual de una migración (syn/0028)
+
+La regla de arriba («solo hacia adelante, no hay guiones inversos») sigue valiendo para el ejecutor. Una sola excepción documentada: `syn/0028` (huella del equipo, ADR-018) tiene un guion de reversa manual en `database/reversas/syn/0028_huella_del_equipo.reversa.sql`, **fuera de `database/migrations/`** para que el ejecutor nunca lo corra.
+
+- **Cuándo:** solo junto con volver a la versión anterior del programa. Con la versión nueva instalada, el arranque aplicaría `0028` otra vez.
+- **Cómo:** con el cliente `mysql` y una cuenta que pueda cambiar el esquema, sobre la base de la sucursal: `mysql … < database/reversas/syn/0028_huella_del_equipo.reversa.sql`.
+- **Qué hace:** se niega (`SIGNAL`) si hay una PC `activa` o `suspendida` con huella y sin clave pública; esas PCs se revocan antes desde Administración (revocar no borra datos). Si no, copia las huellas a `syn_dispositivo_huella_respaldo` (que se conserva), quita las columnas, el índice y los CHECK nuevos, restaura el CHECK original y borra la fila de `0028` de `syn_migracion`; sin esto la versión anterior no arranca.
+- La otra vuelta atrás, la de siempre, sigue siendo restaurar el respaldo tomado antes de actualizar.
