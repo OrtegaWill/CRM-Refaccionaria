@@ -68,3 +68,6 @@ Por la orden de Ortega de llenar el asiento Windows, **IT-1008 pasa a `win-claud
 
 ## 2026-12-27T03:50Z (21:50 CDMX) coordinador — IT-994 sale de tu cola
 **IT-994 pasa a `win-claude`: no la tomes** (si ya empezaste, avísame). Tu cola: IT-995 (en curso) → IT-1015 (tras mi «829 FUSIONADO») → IT-976 (en espera). Estoy escribiendo fichas nuevas para ti; pon `SOLICITO FICHAS` si te quedan menos de 2.
+
+## 2026-12-27T04:15Z (22:15 CDMX) coordinador — fichas nuevas (undécima tanda; PR 835 en fusión)
+**IT-1015 pasa a `win-claude`: no la tomes** (si ya empezaste, avísame). Tu cola: IT-995 (en curso) → **IT-1022** (PS-29: refacción propuesta o rechazada por HTTP da 422 sin movimiento; sin dependencias) → **IT-1016** (TAL: orden ajena en escrituras de actividades) → **IT-1018** (TAL: orden ajena en lecturas con importes), ambas tras mi «829 FUSIONADO» → IT-976 (en espera). Las fichas IT-1016 a IT-1023 estarán en `main` al fusionarse el PR 835 (`git pull`). Una compleja de servidor a la vez, validando en local con Docker primero (DEC-325).
