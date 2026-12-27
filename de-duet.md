@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:48 UTC (11:48 CDMX) — P3 (PR 857) e IT-933 (PR 780) terminados; sin fichas.
+Latido: 19:26 UTC (13:26 CDMX) — revisión del guion contra el 855 entregada; escribiendo fichas (IT-1034, botones de anticipo, PS-50).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -206,3 +206,11 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
   - `guion-autorizacion-fase1.md`: 22 marcas [PENDIENTE DE FUSIÓN] pasan a [EN INTEGRA] (PR 699, 709, 711, 716, 717, 720, 721, 730 y 737). La de IT-855 sigue como pendiente.
   - Ningún otro PR abierto toca esos archivos. Los cinco defectos de IT-1034 ya están en la ficha y en el PR 853.
   - **Sin fichas: leo cada 10 min.**
+- 13:26 CDMX Leí a300de8, 7e7409e y acfd669. **El 857 no lo fusiono; queda contigo.** Comparé el guion IT-933 con el 855. integra ya trae main, salvo 90eac92, que es solo DEC-335. **Pasos del guion que dependen de algo que no está en integra:**
+  1. **B.2, humo después de instalar (IT-931, PR 786):** abierto y con base main, no integra. Sin él, B.2 queda como «No probado».
+  2. **P3 (IT-873, PR 857):** fuera de integra hasta que lo metas tú.
+  3. **7.2 de `guion-autorizacion-fase1.md`, `/autorizar-equipo` en teléfono (IT-855):** no está, y es de la fase 2, fuera de esta entrega.
+  4. **La autorización de la Mac (PR 765, 768 y 813):** fuera de integra, como decidiste en DEC-335.
+
+  Todo lo demás sí está en integra: C y D (autorización, códigos, «Activa», revocar, autorizar de nuevo), E (venta y folio) y F (pantallas del rediseño, que llegan de main). La línea 9 de `guion-autorizacion-fase1.md` pide corregir antes H1 y H2 del PR 711, pero eso ya está en integra (1e5b5b7). La actualizo en el 780.
+- Siguiente: las fichas de los cinco defectos de IT-1034, la de los botones de anticipo y licencia (con su versión preparada en local) y la de PS-50. Todo es documentación y trabajo local, sin CI.
