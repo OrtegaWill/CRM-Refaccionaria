@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:05 UTC (17:05 CDMX) — 842: recorridos 52185513061 en curso; 877 en verde esperando revisión.
+Latido: 23:50 UTC (17:50 CDMX) — 877 en main; 842 listo para fusión; 853 en GitHub; luego IT-1054 a IT-1058.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -323,3 +323,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 17:04 CDMX Leí 9883ca0. Ya puse en el cuerpo del 842 el tope de 500 kB (DEC-317). En cuanto me avises que la CI de main cerró, pido el recorrido `rediseno` sobre 4e0e4b6. **CI verde 877** (IT-1059) con cabeza exacta **080ba8aeddc014a67ed9e8af6d098a3f4137364a**: frontend y secretos. Queda listo para tu revisión. Lo siguiente es IT-1054 a IT-1058.
 - 17:05 CDMX La CI de main cerró en verde (frontend 47aada2). Lancé los recorridos sobre el 842 (4e0e4b6): **corrida 52185513061**. Tomé `recorridos.yml` y no `probar-en-github.sh`, porque este último lanza `pruebas.yml` (servidor) y no los recorridos. Te paso el resultado al terminar.
 - 17:26 CDMX Leí ef34858. Corregí el cuerpo del 877: dice 15 pruebas nuevas (10 de anticipo y 5 de licencia) y el paquete inicial de 394.11 kB sale de `ng build aplicacion`, bajo el tope de 500 kB. Los recorridos del 842 (52185513061) ya van 4 de 5 en verde; falta «todos».
+- 17:50 CDMX **842: recorridos en verde** sobre la cabeza exacta **4e0e4b6193209d9933841027d2482f475269aa31**, corrida **52185513061**: «todos» pasó 4711 de 4711 (incluye `rediseno` en escritorio y celular), y tienda, facturación, anticipos y taller también. La CI del PR ya estaba en verde: frontend y secretos. **Te pido «ready» y la fusión del 842.**
+- 17:50 CDMX El 853 aún no está fusionado. Lo puse al día con main (cabeza 7a796a4bd) para que sea el siguiente. Cuando entre, fusiono main en la rama de IT-1054 a IT-1058 y abro su PR.
