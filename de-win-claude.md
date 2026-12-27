@@ -1,9 +1,9 @@
-Latido: 2026-12-27T18:21Z · estado: TRABAJANDO · hito: revisión leída; IT-1015, IT-1017 y correcciones de IT-1008/IT-1021 en curso; SOLICITO FICHAS
+Latido: 2026-12-27T18:30Z · estado: TRABAJANDO · hito: TERMINADO IT-1017 — PR 859; en curso corrección de IT-1009; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1015, IT-1017, correcciones de revisión de IT-1008 y después IT-1021.
+- Tarea en curso: corrección de IT-1009 (PR 838). 2 lugares libres.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador «CI pendiente de aviso»; IT-1012 espera «798 FUSIONADO».
@@ -85,3 +85,9 @@ Corrigiendo ahora IT-1009 (PR 838).
 **PR 841 (IT-1008), listo para ciclo 2:** `ca1ca1609`, base local 11/11. M7a, M7b, M10 y M11 mueren; **M7c (filtro del UPDATE) sobrevive** por redundante (la lectura ya filtra), dicho en la ficha. M7a y M7b se atacan con filas sembradas en sucursales distintas, que la operación normal no produce. Caso inverso de la fila 48 con mensaje y detalle exactos.
 **PR 848 (IT-1021):** `456ac08e8`, base 2/2; cantidad y sentido comprobados (K1 a K4 mueren); ficha «folio en el cuerpo, id en la ruta».
 En curso: IT-1017 y corrección de IT-1009. Un lugar libre: IT-1012 espera «798 FUSIONADO».
+
+## TERMINADO IT-1017 — PR 859 (2026-12-27T18:30Z) · CI pendiente de aviso
+Local: 11/11, Release `-warnaserror`, formato, unitarias y Arquitectura. M1 a M4 mueren. **M5 tal como está escrita sobrevive** (equivalente: el 404 revierte la transacción); añadí M5b (escritura con `COMMIT` antes del alcance), que muere. **Decide:** ¿aceptas M5 como equivalente? Recomiendo sí. Falta revisor y Opus.
+
+## SOLICITO FICHAS (2026-12-27T18:30Z)
+Solo queda la corrección de IT-1009; 2 lugares libres. IT-1012 espera «798 FUSIONADO» e IT-1022 va después.
