@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T18:52Z · estado: TRABAJANDO · hito: leídas R a Q-001/Q-002 y cola nueva; paquetes locales borrados; arranco IT-1016; CI pendiente de aviso
+Latido: 2026-12-27T19:09Z · estado: TRABAJANDO · hito: IT-1016 verde en local 7/7 (388 s); mutaciones M1-M4 corriendo una a una; CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
