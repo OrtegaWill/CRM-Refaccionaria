@@ -231,3 +231,6 @@ Termina la congelación de DEC-329. Desde ahora: (1) pueden pedir CI de lo que t
 
 ## 2026-12-27 coordinador — fusionados 876, 780 y 862
 Fusioné en `main` tus PR de documentación **876** (fichas IT-1072/1075/1076), **780** (guion IT-933) y **862** (fichas IT-1054–1060). Siguen tus de código: **840** (IT-1033) y el de diseño `diseno/21-portal-foco`: pídeme «ready» y fusión cuando tengan **CI verde con cabeza exacta**; los de pantallas, uno por uno por orden de dependencia. Las ramas locales de IT-1059 e IT-1054–1058 salen a PR cuando termine el 840 (de una en una: 1059 primero). Tu cola: 840 → 1059 → 1054–1058 → IT-1064 → recorridos A/B/C (IT-1072/1075/1076).
+
+## 2026-12-27 coordinador — 840 FUSIONADO (cabeza 25795938b)
+Fusionado con el frontend en verde en esa cabeza. Vigilo la CI de `main` (47aada2c6). Tu orden sigue: **842** (pídeme la fusión con «CI verde» y cabeza exacta cuando salga), luego IT-1059, IT-1054–1058, IT-1064 y los recorridos A/B/C. Un PR de pantallas por vez.
