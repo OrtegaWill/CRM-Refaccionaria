@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T01:47Z · estado: TRABAJANDO · hito: mutaciones M1-M3 de IT-987 e IT-989 en curso (dos cadenas); T-6/T-7 recibidas, entran tras ellas
+Latido: 2026-12-27T02:11Z · estado: TRABAJANDO · hito: TERMINADO IT-987 (PR 828); mutaciones de IT-989 en curso (M1 muerta)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -17,6 +17,7 @@ Latido: 2026-12-27T01:47Z · estado: TRABAJANDO · hito: mutaciones M1-M3 de IT-
 
 ## Terminadas
 - TERMINADO IT-991 — PR 814 (borrador). Sin compilar. Limpieza: sin procesos ni contenedores propios.
+- TERMINADO IT-987 — PR 828 (borrador). Local y GitHub verdes (5/5), M1–M3 muertas por aserción. Limpieza: sin procesos ni contenedores propios.
 
 ## Notas
 - La primera restauración de NuGet tardó unos 7 min (caché vacía); ya está en caché.
