@@ -1,9 +1,9 @@
-Latido: 2026-12-27T20:52Z · estado: TRABAJANDO · hito: IT-1053 entregada (PR 871); IT-1068 e IT-1070 en curso
+Latido: 2026-12-27T21:03Z · estado: TRABAJANDO · hito: corrigiendo 871 (ciclo 2); IT-1068 e IT-1070 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1068, IT-1070.
+- Tarea en curso: retoque de IT-1053, IT-1068, IT-1070.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
