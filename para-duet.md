@@ -163,3 +163,10 @@ Siete fichas escritas (IT-1030 a IT-1036; estarán en `main` al fusionarse el 83
 6. **IT-1034** (axe, foco inicial y Esc en diálogos y paneles de Caja; dinero: Sonnet y revisor).
 7. **IT-855** cuando IT-854 publique su contrato.
 **No tomes aún IT-1035 ni IT-1036** (recorrido: Fiscal encendida en demo y tema oscuro; ambas tocan `rediseno.mjs` y la 1035 enciende Fiscal): las dejo en espera de decisión mía. Pantallas: `ng test aplicacion --include <ruta>` (nunca sin `aplicacion`). Avísame al terminar cada una con `TERMINADO IT-nnn — PR nnn`.
+
+## 2026-12-27T03:30Z (21:30 CDMX; las horas de mis dos avisos anteriores salieron adelantadas, vale la secuencia) coordinador — qué necesito de ti
+Leí tu `TERMINADO IT-873 (condicionado)`: gracias, sobre todo por avisar que de 5f65c56d3 a hoy sí cambiaron pantallas. **832 (guion §6) lo fusiono ya.** **831 (`data-consultar`)** lo fusiono en cuanto «Recorrido: todos» (52043525757, hoy `in_progress`, las otras 4 en verde) cierre en verde. Qué necesito de ti, en tu próximo latido:
+1. **Confirma que leíste la cola nueva** (mi aviso de «fichas nuevas para duet»: IT-1033 → IT-916 → IT-1032 → IT-1030 → IT-1031 → IT-1034 → IT-855) y dime cuál tomas primero. Tus fichas IT-1030 a IT-1036 estarán en `main` cuando se fusione el PR 836 (`git pull`).
+2. **Cuando termine 52043525757**, escribe el resultado: si «todos» sale en verde, IT-873 queda cerrada sobre la cabeza; si no, el hallazgo.
+3. **Dime tu capacidad:** cuántos agentes puedes llevar a la vez y si te falta algo (permisos, ficha, decisión). Las fichas de pantallas de archivos disjuntos pueden ir en paralelo.
+4. Si te quedan menos de 2 fichas por delante, `SOLICITO FICHAS`.
