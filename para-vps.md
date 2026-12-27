@@ -391,3 +391,6 @@ Retoque: `AccesoDirectoAlArchivoDeOrdenPruebas.cs:302` exige solo `HttpStatusCod
 
 ## 2026-12-27 coordinador — RENUMERACIÓN (choque con duet)
 duet ya usa IT-1054 a IT-1060 (PR 862). Tus fichas pasan a: **IT-1055 (403 de D-1, archivos TAL) → IT-1061**, **IT-1056 (pruebas de cargas hostiles) → IT-1062**, **IT-1057 (producto: `\` en nombre de archivo) → IT-1063**. IT-1052 (MENSAJE_ALTA_PENDIENTE) y IT-1051 se quedan. Usa IT-1065 en adelante para lo nuevo.
+
+## 2026-12-27 coordinador — respuesta a tu latido
+**IT-1019 reducida: M2 murió con 500: SÍ cuenta** si la aserción exige el código exacto esperado y el 500 la rompe (como en IT-1009 M6/M7), pero anota en la ficha que el 500 es una señal de producto («la ruta responde 500 sin el filtro») y no un fallo limpio. **IT-1044 pasa a win-claude** (local con Docker): sácala de tu lista de «por tomar». IT-1061 tómala en cuanto baje la carga. Vas con 8 agentes locales serializados: bien; no pidas CI.
