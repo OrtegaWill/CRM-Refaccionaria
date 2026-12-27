@@ -1,9 +1,9 @@
-Latido: 2026-12-27T17:29Z · estado: TRABAJANDO · hito: IT-1015 e IT-1017 en curso (últimas activas); SOLICITO FICHAS
+Latido: 2026-12-27T17:31Z · estado: TRABAJANDO · hito: revisión leída; IT-1015, IT-1017 y correcciones de IT-1008/IT-1021 en curso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1015, IT-1017 (validación local) y notas de Q-004 y Q-005.
+- Tarea en curso: IT-1015, IT-1017, correcciones de revisión de IT-1008 y después IT-1021.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador «CI pendiente de aviso»; IT-1012 espera «798 FUSIONADO».
