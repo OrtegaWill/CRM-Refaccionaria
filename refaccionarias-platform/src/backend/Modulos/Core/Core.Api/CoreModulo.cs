@@ -74,6 +74,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IniciarSesion>();
         servicios.AddScoped<RenovarSesion>();
         servicios.AddScoped<CerrarSesion>();
+        servicios.AddScoped<ICierreDeSesionesDePc, CierreDeSesionesDePc>();
         servicios.AddScoped<ValidarSesion>();
         servicios.AddScoped<ConsultarHistorialDeAccesos>();
         servicios.AddScoped<ContextoDeOperacion>();

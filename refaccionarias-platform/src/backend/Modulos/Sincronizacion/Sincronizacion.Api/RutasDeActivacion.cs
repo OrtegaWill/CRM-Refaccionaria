@@ -15,6 +15,11 @@ internal sealed record DescripcionPeticion(string? Nombre, string? Navegador, st
 
 internal sealed record PeticionDeActivacion(string? Codigo, ClavePublicaPeticion? ClavePublica, DescripcionPeticion? Descripcion);
 
+/// <summary>El cuerpo de <c>POST /syn/activacion/equipo</c>. No tiene campo de huella: si llega uno, se ignora.</summary>
+internal sealed record DescripcionDeEquipoPeticion(string? Nombre, string? Sistema);
+
+internal sealed record PeticionDeActivacionDeEquipo(string? Codigo, DescripcionDeEquipoPeticion? Descripcion, string? Proteccion);
+
 internal sealed record PeticionDeDesafio(string? DispositivoId);
 
 /// <summary>
@@ -29,6 +34,8 @@ internal static class RutasDeActivacion
     {
         var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
         grupo.MapPost("/activacion", ActivarAsync).SinSesion().WithMetadata(limite);
+        grupo.MapPost("/activacion/equipo", ActivarEquipoAsync).SinSesion().WithMetadata(limite);
+        grupo.MapGet("/equipo", ConsultarEquipoAsync).SinSesion();
         grupo.MapPost("/desafios", DesafiarAsync).SinSesion().WithMetadata(limite);
         grupo.MapGet("/estado", Estado).ConSesion();
     }
@@ -55,6 +62,40 @@ internal static class RutasDeActivacion
         return resultado.Valor.Activacion is { } activacion
             ? RutasComunes.Json(activacion, StatusCodes.Status201Created)
             : RutasComunes.Error(http, StatusCodes.Status422UnprocessableEntity, RutasComunes.TipoRegla, ErroresSincronizacion.ActivacionNoValida());
+    }
+
+    /// <summary>La huella sale solo de la conexión TLS (ADR-018, decisión 4): nunca del cuerpo ni de un encabezado.</summary>
+    private static async Task<IResult> ActivarEquipoAsync(HttpContext http, ActivarEquipo caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeActivacionDeEquipo>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.EjecutarAsync(
+            new ComandoDeActivacionDeEquipo(
+                HuellaDeConexion.DeCertificado(http.Connection.ClientCertificate), peticion.Codigo, peticion.Descripcion?.Nombre, peticion.Descripcion?.Sistema, peticion.Proteccion, OrigenDe(http)),
+            cancelacion);
+        http.Response.Headers.CacheControl = "no-store";
+        if (!resultado.EsCorrecto)
+        {
+            return RutasComunes.ErrorDeRegla(http, resultado.Error!);
+        }
+
+        return resultado.Valor.Activacion is { } activacion
+            ? RutasComunes.Json(activacion, StatusCodes.Status201Created)
+            : RutasComunes.Error(http, StatusCodes.Status422UnprocessableEntity, RutasComunes.TipoRegla, ErroresSincronizacion.ActivacionNoValida());
+    }
+
+    private static async Task<IResult> ConsultarEquipoAsync(HttpContext http, ConsultarEquipo caso, CancellationToken cancelacion)
+    {
+        var equipo = await caso.EjecutarAsync(HuellaDeConexion.DeCertificado(http.Connection.ClientCertificate), cancelacion);
+        http.Response.Headers.CacheControl = "no-store";
+        return RutasComunes.Json(
+            equipo.Autorizado
+                ? new { autorizado = true, dispositivoId = equipo.DispositivoId, nombre = equipo.Nombre, tipo = equipo.Tipo, sucursal = equipo.Sucursal }
+                : (object)new { autorizado = false, motivo = equipo.Motivo });
     }
 
     private static async Task<IResult> DesafiarAsync(HttpContext http, EmitirDesafio caso, CancellationToken cancelacion)
