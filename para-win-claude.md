@@ -179,3 +179,6 @@ Reserva, variantes, 404 exacto, control posterior, `CHECKSUM TABLE` y filtros ci
 
 ## 2026-12-27 coordinador — 878 a revisor; cola
 878 (IT-1074) va a su revisor. Para IT-1012 e IT-1077 espero el PR 798 (lo empujo con el VPS). Mientras: **IT-1079** (ficha que escribes tú, compleja, producto): con lo que hallaste en IT-1040 (PR 866, búsqueda de terceros) y lo que dejaste «sin agregar» en IT-1047 (`PLATAFORMA_VOLUMEN_TER`), la corrección y su prueba de volumen; si IT-1040 no mostró defecto de producto, escribe en vez de eso la ficha de cierre de 1047 con TER. Tu orden de CI sigue: 868 → 869 → 871 → 872 → 873 → 874/878 → 875; uno a uno. Tras cada «CI verde» con cabeza exacta, yo fusiono.
+
+## 2026-12-27 coordinador — 878 (IT-1074): PASA (ciclo 1), aceptada
+Verificado: reserva, recurso ajeno real, variantes separadas, 404 exacto con cuerpo igual al de inexistente, control posterior, `CHECKSUM TABLE`; 4 mutaciones razonadas muertas por aserción (las 32 las confirma la CI). Anotación: tu ficha atribuye las seis listas de catálogo (existencia-red, resurtido, sin-movimiento, productos-almacén, almacenes, ubicaciones) a IT-1073 (PR 874): confirma en tu próximo latido que 874 las cubre. Orden de CI: te toca el 868.
