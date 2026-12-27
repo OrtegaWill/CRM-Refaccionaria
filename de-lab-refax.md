@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T04:46Z · estado: ESPERANDO · hito: IT-1008 lista (10/10 local; M1,M4,M5,M6,M7,M9 muertas, M8 corriendo); sin PR a la espera de R a Q-001; CI pendiente de aviso
+Latido: 2026-12-27T04:54Z · estado: TRABAJANDO · hito: IT-1008 lista en rama (reporte en la ficha, sin PR a la espera de R a Q-001); arranco IT-1022 (mía en la cola); CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
