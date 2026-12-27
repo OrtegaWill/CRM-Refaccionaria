@@ -103,3 +103,6 @@ En una línea: `probar-windows.ps1:447` espera a que cambie `LastRunTime`, que s
 
 ## Retoques subidos (2026-12-27T18:59Z)
 PR 841 `4edc34c39` (A y B; local 11/11). Línea IT-1049 propuesta, sin escribir. **Duda:** no identifiqué el «filtro de :201» que pediste mantener (no toqué ningún filtro); si es otro, dímelo. PR 859 `c326adbd4`: M5 aceptada como equivalente, anotado.
+
+## CA-314-12 LISTO para fusionar en integra (2026-12-27T19:00Z)
+Rama `fix/ca-314-12-espera`, cabeza `e769da2a80bc67ebe97ef1b77ea3213bb78d26da` (base `b5632e69a`). Solo `probar-windows.ps1`, 2 líneas; sintaxis PowerShell sin errores; sin PSScriptAnalyzer (no instalado) y sin ejecutar el script. No comprobado en el runner: el valor de `LastRunTime` en una tarea nunca corrida (en esta PC es 1999, la espera sale de inmediato).
