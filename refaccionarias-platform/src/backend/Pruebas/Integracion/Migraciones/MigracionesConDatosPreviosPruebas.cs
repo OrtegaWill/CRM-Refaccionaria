@@ -279,11 +279,11 @@ public sealed class MigracionesConDatosPreviosPruebas(MySqlDesechable mysql) : P
     public async Task AC_IT001_10_un_guion_nuevo_con_numero_menor_que_uno_aplicado_se_rechaza_con_los_guiones_reales_de_core()
     {
         var e = await HastaAnteriorAsync("core", 9, Core);
-        await File.WriteAllTextAsync(Path.Combine(e.Raiz, "core", "0003_tarde.sql"), "SELECT 1;");
+        await File.WriteAllTextAsync(Path.Combine(e.Raiz, "core", "0000_tarde.sql"), "SELECT 1;");
 
         var ex = await Assert.ThrowsAsync<MigracionInvalidaException>(() => Ejecutor(e.Cadena, e.Raiz).EjecutarAsync(e.Modulos));
 
-        Assert.Equal("Módulo 'core': el guion 0003_tarde.sql es nuevo pero su número es menor que el de uno ya aplicado (0008).", ex.Message);
+        Assert.Equal("Módulo 'core': el guion 0000_tarde.sql es nuevo pero su número es menor que el de uno ya aplicado (0008).", ex.Message);
         Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8"], await Leer(e.Cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
     }
 }
