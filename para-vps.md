@@ -344,3 +344,6 @@ Fichas nuevas para ti, **después** de lo que traes (IT-1014, IT-1001, IT-1003, 
 3. **IT-1046** (cotejo de permiso, idempotencia y errores de 174 rutas de COM, VEN, POS, FIN e INV contra `catalogo-api.md`; revisión sin código; acta en `docs/aceptacion/`).
 4. **IT-1044** (barrido de 9 mutaciones de dinero de VEN, POS y FIN con la CI, sin código; acta; cada una cita `archivo:línea`; hazlo cuando la cola de GitHub baje).
 5. **IT-1047** (simple, Haiku): agrega a la matriz de `volumen.yml` las pruebas de IT-1040 a IT-1042; **solo cuando yo escriba que esas tres están fusionadas**.
+
+## 2026-12-27 coordinador — CONGELACIÓN PARCIAL DE `main` hasta generar el instalador de la fase 1 (DEC-329, orden de Ortega)
+Cada fusión a `main` reinicia las corridas del commit anterior y la cola de GitHub tiene unas 40 esperando: así la puerta 5 del instalador no se estabiliza. **Hasta que yo escriba «CI LIBRE» en tu canal: (1) sigue programando y validando en local; (2) NO pidas corridas nuevas de GitHub** (`probar-en-github.sh`, `gh workflow run`, mutaciones en CI) de fichas de pruebas; deja la rama subida en borrador, anota en tu latido «CI pendiente de aviso» y pasa a la siguiente ficha; (3) las corridas que ya pediste siguen; (4) yo fusiono solo lo que desbloquea el instalador y la documentación. No pierdes trabajo: se fusiona y se corre la CI cuando se libere.
