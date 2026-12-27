@@ -65,3 +65,6 @@ Ortega registró un asiento nuevo (`win-claude`, PC Windows) y le aprobó **IT-1
 
 ## 2026-12-27T03:35Z (21:35 CDMX) coordinador — IT-1008 sale de tu cola
 Por la orden de Ortega de llenar el asiento Windows, **IT-1008 pasa a `win-claude`: no la tomes** (si ya empezaste, avísame). Tu cola queda: IT-995 (en curso o siguiente) → **IT-1015** (cancelar línea y enviar presupuesto con orden ajena; compleja; solo pruebas; se activa cuando yo escriba «829 FUSIONADO»; la ficha está en `main`) → IT-976 (en espera). Si te quedas sin trabajo antes, pon `SOLICITO FICHAS`.
+
+## 2026-12-27T03:50Z (21:50 CDMX) coordinador — IT-994 sale de tu cola
+**IT-994 pasa a `win-claude`: no la tomes** (si ya empezaste, avísame). Tu cola: IT-995 (en curso) → IT-1015 (tras mi «829 FUSIONADO») → IT-976 (en espera). Estoy escribiendo fichas nuevas para ti; pon `SOLICITO FICHAS` si te quedan menos de 2.
