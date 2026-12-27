@@ -1,8 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { SuperposicionServicio } from '@ui';
-import { boton, capa, conSesion, configurar, escribir, limpiar } from '../../pruebas/aplicacion';
+import {
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  configurar,
+  escribir,
+  limpiar,
+} from '../../pruebas/aplicacion';
 import { ANA, pagina, permisos } from '../../pruebas/ter-cat';
-import { DialogoDeCliente, DialogoDeEspera } from './dialogos-venta';
+import { DialogoDeAjuste, DialogoDeCliente, DialogoDeEspera } from './dialogos-venta';
+import type { DatosDeAjuste } from './dialogos-venta';
 
 /** IT-296, B1 (diseno-interfaz §5 y §7): Enter en «Buscar cliente» actúa solo sobre lo que se buscó. */
 const URL = '/api/v1/ter/terceros';
@@ -125,5 +134,96 @@ describe('IT-328 T2, diseño §4 y §8: recuperar una venta en espera no se inte
     pedido.flush(VENTA);
     await esperar();
     expect(cierres).toEqual([VENTA]);
+  });
+});
+
+/** Pregunta de descarte y los tres caminos de quien descarta (diseno-interfaz §9; IT-1057 e IT-1058). */
+const confirmacion = () => capa().querySelector('[role="alertdialog"]');
+async function enConfirmacion(texto: string): Promise<void> {
+  boton(confirmacion() as HTMLElement, texto)!.click();
+  await esperar();
+}
+const esc = () =>
+  capa()
+    .querySelector('.ui-dialogo')!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+const equis = () =>
+  (capa().querySelector('button[aria-label="Cerrar"]') as HTMLButtonElement).click();
+const cancelar = () =>
+  Array.from(capa().querySelectorAll('.acciones button'))
+    .find((b) => b.textContent?.trim() === 'Cancelar')!
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+describe('IT-1057: Esc en «Descuento o precio a mano» con un ajuste escrito', () => {
+  afterEach(() => limpiar());
+
+  async function abrirAjuste(previo: Partial<DatosDeAjuste> = {}) {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos('ven.venta.crear'));
+    const ref = TestBed.inject(SuperposicionServicio).abrirDialogo(DialogoDeAjuste, {
+      titulo: 'Descuento o precio a mano',
+      datos: { nombre: 'Producto de prueba', puedeDescuento: true, puedePrecio: true, ...previo },
+    });
+    const cierres: unknown[] = [];
+    ref.cerrado.subscribe((r) => cierres.push(r));
+    await esperar();
+    const descuento = () => campoPorEtiqueta(capa(), 'Descuento (%)')!;
+    return { cierres, descuento };
+  }
+
+  it('con un descuento escrito, Esc, la X y «Cancelar» preguntan y «Cancelar» de la pregunta conserva el texto', async () => {
+    const m = await abrirAjuste();
+    escribir(m.descuento(), '15');
+    await esperar();
+    for (const camino of [esc, equis, cancelar]) {
+      camino();
+      await esperar();
+      expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+      await enConfirmacion('Cancelar');
+      expect(confirmacion()).toBeNull();
+      expect(m.cierres).toEqual([]);
+      expect(m.descuento().value).toBe('15');
+    }
+  });
+
+  it('confirmar «Salir y descartar» cierra sin resultado', async () => {
+    const m = await abrirAjuste();
+    escribir(m.descuento(), '15');
+    await esperar();
+    cancelar();
+    await esperar();
+    await enConfirmacion('Salir y descartar');
+    expect(confirmacion()).toBeNull();
+    expect(m.cierres).toEqual([undefined]);
+  });
+
+  it('abierto con un descuento previo y sin tocarlo, Esc cierra sin preguntar', async () => {
+    const m = await abrirAjuste({ descuentoManual: 10 });
+    expect(m.descuento().value).toBe('10');
+    esc();
+    await esperar();
+    expect(confirmacion()).toBeNull();
+    expect(m.cierres).toEqual([undefined]);
+  });
+
+  it('cambiar solo el tipo también pregunta', async () => {
+    const m = await abrirAjuste();
+    boton(capa(), 'Precio')!.click();
+    await esperar();
+    expect(campoPorEtiqueta(capa(), 'Precio unitario')?.value).toBe('');
+    esc();
+    await esperar();
+    expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+    expect(m.cierres).toEqual([]);
+  });
+
+  it('«Aplicar» cierra con el resultado sin preguntar', async () => {
+    const m = await abrirAjuste({ descuentoManual: 10 });
+    escribir(m.descuento(), '15');
+    await esperar();
+    (capa().querySelector('[data-aplicar-ajuste]') as HTMLButtonElement).click();
+    await esperar();
+    expect(confirmacion()).toBeNull();
+    expect(m.cierres).toEqual([{ descuentoManual: 15 }]);
   });
 });

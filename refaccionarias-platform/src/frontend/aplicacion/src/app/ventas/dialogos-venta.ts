@@ -17,6 +17,7 @@ import type { Tercero } from '@nucleo/terceros';
 import type { DecisionDeFaltante, LineaConFaltante } from '@nucleo/ventas';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, EstadoVacio, RefSuperposicion } from '@ui';
 import { Busqueda, Segmentado } from '@ui/pesados';
+import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { mostrarFecha } from '../ter-cat/comun';
 import type { ClienteElegido } from './carrito';
 
@@ -185,7 +186,9 @@ type TipoDeAjuste = 'descuento' | 'precio' | 'ninguno';
         recibe además el descuento del cliente.
       </ui-aviso>
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
+          Cancelar
+        </button>
         <button uiBoton type="submit" variante="primario" data-aplicar-ajuste>Aplicar</button>
       </div>
     </form>
@@ -220,8 +223,16 @@ export class DialogoDeAjuste {
   protected readonly error = signal<string | null>(null);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly inyector = inject(Injector);
+  /** Lo que traía al abrir: solo un cambio respecto de esto es un ajuste a medias. */
+  private readonly tipoInicial = this.tipo();
+  private readonly textoInicial = this.texto().trim();
 
   constructor() {
+    // IT-1057: un ajuste escrito y no aplicado no se pierde sin preguntar (como la cancelación y el retiro).
+    guardarCierreDelPanel(
+      this.ref,
+      () => this.tipo() !== this.tipoInicial || this.texto().trim() !== this.textoInicial,
+    );
     // IT-515 (DEC-262, cambio 4): al abrir, el cursor queda en el campo, con lo que traía seleccionado.
     this.enfocarCampo();
   }

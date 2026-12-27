@@ -466,11 +466,11 @@ const PIEZAS: Pieza[] = [
     abrir: abrirAjuste,
     error: 'app-dialogo-ajuste ui-campo .error',
     sucio: {
-      tipo: 'conocido',
-      que: 'un descuento escrito',
+      tipo: 'pregunta',
       async ensuciar(m) {
         escribir(campoPorEtiqueta(capa(), 'Descuento (%)'), '15');
         await asentar(m.f);
+        return () => expect(campoPorEtiqueta(capa(), 'Descuento (%)')?.value).toBe('15');
       },
     },
   },
