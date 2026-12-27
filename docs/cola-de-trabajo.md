@@ -462,7 +462,7 @@ Reservas (disjuntas): IT-986 `Pruebas/Integracion/Terceros/RolesDeTerceroPruebas
 - **VPS** (`canal-vps`): servidor y pruebas; integración en GitHub (DEC-298). Su propia suscripción o llave, según su AMBIENTE.
 - **duet** (`canal-duet`): pantallas, instalador y recorridos; CI en GitHub.
 - **lab-refax** (`canal-lab-refax`, DEC-324): Linux, valida en local con Docker (DEC-325). Plan Max compartido.
-- **win-claude** (`canal-win-claude`, DEC-328, NUEVO): PC Windows, Claude Code CLI 2.1.358, modelo Sonnet, checkout `C:\Users\wilver.ortega\CRM-Refaccionaria` (solo coordinación en `main`; el código va en su propia rama y worktree). Plan Max compartido con Mac y lab-refax. Estado: registrado, sin latido todavía; **no recibe trabajo hasta su primer latido y la aprobación de Ortega**.
+- **win-claude** (`canal-win-claude`, DEC-328, NUEVO): PC Windows, Claude Code CLI 2.1.358, modelo Sonnet 5.6 con sesión Claude Max (verificado en pantalla por Ortega), checkout `C:\Users\wilver.ortega\CRM-Refaccionaria` (solo coordinación en `main`; el código va en su propia rama y worktree). Plan Max compartido con Mac y lab-refax. Estado: registrado, sin latido todavía; **no recibe trabajo hasta su primer latido y la aprobación de Ortega**.
 - **OpenCode en Windows** (`canal-opencode`): respaldo y tareas simples, créditos API de Max (USD 100 al mes, Sonnet 5.5 y Haiku 5.5), en su propio worktree y rama; push bloqueado: Ortega revisa el diff y hace el push.
 - **Claude Desktop en Windows:** no es asiento de programación; sin fichas de código.
 
