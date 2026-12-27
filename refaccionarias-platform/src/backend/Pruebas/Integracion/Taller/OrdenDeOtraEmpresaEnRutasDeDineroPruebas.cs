@@ -119,7 +119,7 @@ public sealed partial class CierreTecnicoPruebas
         var documento = await CerradaAsync(c);
         var version = await VersionDeOrdenAsync(e, c.X.Orden);
 
-        // Con la línea de crédito disponible: si la lectura de la orden dejara pasar, el paso a crédito se haría (200).
+        // Con la línea de crédito dada de alta, el control posterior pasa a crédito (200). Con la orden ajena sin el filtro por empresa esta fila da 422 tal.credito.sin_documento (los documentos de VEN también cambiaron de empresa), no 200.
         await ExigirOtraEmpresaNoExisteSinEfectoAsync(e, c.X.Orden, () => PasarACreditoAsync(c, quien.Asesor, version));
 
         // Control: con la orden propia pasa todo el saldo a crédito (200) y deja el documento y la cuenta por cobrar.
