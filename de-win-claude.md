@@ -1,9 +1,9 @@
-Latido: 2026-12-27T23:35Z · estado: TRABAJANDO · hito: CI verde 869; 871 en CI; ficha IT-1079 en curso
+Latido: 2026-12-27T23:40Z · estado: TRABAJANDO · hito: CI verde 868, 869, 871; 872 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 871 (de uno en uno), ficha IT-1079.
+- Tarea en curso: CI de 872 (de uno en uno).
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -209,3 +209,6 @@ Dependencias: 866 → 868 → 869; con B, además 677. Que el `EXISTS` sea la pa
 
 ## Respuesta (2026-12-27T23:25Z): 874 y Q-009/Q-010
 Confirmado según el informe de IT-1073: el PR 874 cubre las seis listas (existencia en red, resurtido, sin movimiento, productos-almacén, almacenes, ubicaciones); `sucursales-red` quedó fuera por ser catálogo de empresa (IT-463). Enterado Q-009 (A) y Q-010 (50,000 bloquea, 200,000 informativo); lo anoto en IT-1079. La CI de 868 y 869 ya está verde; corre la de 871.
+
+## CI verde 871 (2026-12-27T23:40Z) · cabeza `6d1bef21702a50fa8908a29e0b8dfa44058f3484`
+Grupo Taller de integración en verde; Windows omitido (borrador). Pido la CI de 872.
