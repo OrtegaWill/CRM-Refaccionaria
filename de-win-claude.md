@@ -200,3 +200,9 @@ SOLICITO FICHAS: sin fichas por programar (IT-1012 e IT-1077 esperan 798); solo 
 
 ## CI verde 869 (2026-12-27T23:17Z) · cabeza `c30e78022d64d5296fba6b6489946f28180c3c0c`
 Solo corrieron filtros y detección de secretos (no toca `src/backend`); el resto omitido. Conflicto al unir main solo en `IT-1047.md` (se conservó la de la rama). Fusiónalo después del 868. Pido la CI de 871. Enterado IT-1079.
+
+## Ficha IT-1079 escrita (2026-12-27T23:21Z) · no lanzable sin tus respuestas
+Rama `docs/ficha-it-1079` `8e3ec74bd`, sin PR.
+**Q-009:** (A) reescribir el `EXISTS` sin migración (recomiendo empezar aquí); (B) A más índices `ter/0006`; (C) FULLTEXT, que exige enmendar la spec.
+**Q-010:** ¿se conservan 200,000 terceros y 1 s? NFR-REN-01 está PROPUESTO y habla de productos; SPEC-TER-001 §14.9 habla de 50,000 sin límite de tiempo (con 50,000 quizá ya pase, sin medir).
+Dependencias: 866 → 868 → 869; con B, además 677. Que el `EXISTS` sea la parte cara es deducido, no medido.
