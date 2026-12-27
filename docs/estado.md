@@ -651,3 +651,4 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 
 - **Reasignación de IT-1009 (coordinador, 2026-12-27, DEC-328):** de `lab-refax` a `win-claude` (aprobada por Ortega); misma reserva (`Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs`); se activa con el primer latido de `win-claude`.
 - **Reserva de IT-1015 (coordinador, 2026-12-27; ficha escrita, sin lanzar; tras fusionar el PR 829):** `Pruebas/Integracion/Taller/OrdenAjenaEnCancelarLineaYEnviarPresupuestoPruebas.cs` (nuevo) y `docs/iteraciones/IT-1015.md`.
+- **Reasignación de IT-1008 (coordinador, 2026-12-27, DEC-328):** de `lab-refax` a `win-claude`; misma reserva (`Pruebas/Integracion/Taller/OrdenAjenaEnPresupuestoYLineasPruebas.cs`). IT-1015 y IT-1012 quedan en la cola de `win-claude`/`lab-refax` (activación por canal tras fusionar los PR 829 y 798).
