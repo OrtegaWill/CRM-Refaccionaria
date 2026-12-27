@@ -59,7 +59,7 @@ public sealed class DuplicadosDeUnTerceroPruebas(MySqlDesechable mysql) : Prueba
     {
         Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
         var coincidencia = Assert.Single(r.Cuerpo.GetProperty("coincidencias").EnumerateArray());
-        Assert.Equal(esperado, coincidencia.GetProperty("existente").GetProperty("id").GetString());
+        Assert.Equal(esperado, coincidencia.GetProperty("tercero").GetProperty("id").GetString());
         Assert.Equal(["telefono", "nombre"], coincidencia.GetProperty("criterios").EnumerateArray().Select(c => c.GetString()));
     }
 
