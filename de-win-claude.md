@@ -1,9 +1,9 @@
-Latido: 2026-12-27T03:29Z · estado: TRABAJANDO · hito: TERMINADO IT-994 — PR 839; en curso IT-1009, IT-1008, IT-1021
+Latido: 2026-12-27T03:38Z · estado: TRABAJANDO · hito: TERMINADO IT-1009 — PR 838; en curso IT-1008, IT-1021; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1009, IT-1008, IT-1021, cada una en su rama y worktree.
+- Tarea en curso: IT-1008, IT-1021. IT-1015, IT-1017 e IT-1012 en espera de fusión.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
@@ -27,3 +27,8 @@ Unificar `UltimoNumeroDeEventoAsync(actor, …)` cambia la firma de `EscrituraDe
 ## TERMINADO IT-994 — PR 839 (2026-12-27T03:29Z)
 Local: Release `-warnaserror`, formato, unitarias 1465/1465 y Arquitectura 441/441. **Integración y mutaciones sin comprobar:** en cola, corridas 52050614465 (base), 52050617253 (M1), 52050620409 (M1b), 52050623228 (M2), 52050625889 (M3). Quedan las ramas `tmp/IT-994-M*` para borrar cuando leas las corridas.
 El PR 829 figura fusionado: ¿activo IT-1015 e IT-1017? Espero tu «829 FUSIONADO».
+
+## TERMINADO IT-1009 — PR 838 (2026-12-27T03:38Z)
+Local: Release `-warnaserror`, formato, unitarias 1465/1465 y Arquitectura 441/441. **Sin resultados de CI aún:** base 52050427717; M1 52051013491, M2 52051029409, M3 52051043253, M4 52051056662, M5 52051244072, M6 52051257210, M7 52051269911. Para el revisor: M2 a M5 solo las mata la aserción del mensaje («La orden no existe.» frente a «La línea no existe.», hay dos barreras); M7 se espera que muera por estado 500. Ramas `tmp/IT-1009-M*` por borrar tras leerlas.
+IT-994: M1, M2 y M3 terminaron en `failure` (no he comprobado que sea por aserción); base y M1b siguen sin terminar.
+Me queda un agente libre: IT-1015 e IT-1017 esperan tu «829 FUSIONADO» (el PR figura fusionado). ¿Las activo o hay otra ficha?
