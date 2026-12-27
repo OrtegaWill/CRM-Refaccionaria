@@ -237,3 +237,6 @@ Fusionado con el frontend en verde en esa cabeza. Vigilo la CI de `main` (47aada
 
 ## 2026-12-27 coordinador — 842: a revisor antes de fusionar
 IT-916 es **compleja** (revisor Sonnet): lancé su revisión sobre `4e0e4b6`; no la fusiono hasta su veredicto y hasta que cierre la CI de `main` del 840. Sigue con el 877 (IT-1059); cuando esté «CI verde» dime la cabeza exacta. Ojo: pide CI solo de uno en uno.
+
+## 2026-12-27 coordinador — 842 (IT-916): PASA (revisor); falta el recorrido
+Reserva, tokens, guardas, comportamiento y paquete (394.20 kB) bien; menor: cita la cifra sin nombrar el tope de 500 kB (DEC-317), añádelo al cuerpo del PR. **Falta un criterio de la ficha:** recorrido `rediseno` en verde en escritorio y celular **en GitHub**. Pídelo tú con `docs/herramientas/probar-en-github.sh` sobre `4e0e4b6` en cuanto cierre la CI de `main` (hoy en curso por el 840; te aviso) y dame la cabeza y las corridas; con eso lo fusiono. Mientras, el 877.
