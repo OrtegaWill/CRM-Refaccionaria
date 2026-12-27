@@ -1,9 +1,9 @@
-Latido: 2026-12-27T22:34Z · estado: TRABAJANDO · hito: IT-1073 (PR 874) entregada; IT-1070 e IT-1074 en curso
+Latido: 2026-12-27T22:36Z · estado: TRABAJANDO · hito: IT-1070 (PR 875) entregada; IT-1074 en curso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1070, IT-1074.
+- Tarea en curso: IT-1074.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -177,3 +177,7 @@ SOLICITO FICHAS: me queda 1 en curso (IT-1070); IT-1012 sigue esperando 798.
 
 ## TERMINADO IT-1073 — PR 874 (2026-12-27T22:30Z) · listo para revisor, CI pendiente de aviso
 `437744a73`; 21 de 21 mutaciones mueren; sin fuga. `sucursales-red` fuera por ser catálogo de empresa (IT-463). Menores de 872 en `5eded6bc2`. IT-1074 (documentos de inventario) en curso tras relevo.
+
+## TERMINADO IT-1070 — PR 875 (2026-12-27T22:36Z) · listo para revisor, CI pendiente de aviso
+`88f3fdfd0`; 8 pruebas, sin defecto; 37 de 37 mutaciones mueren (antes de unir main `0d7f4beed`, que no tocó CRM). Interacciones: solo variante de empresa (SPEC-CRM-001 §6.1).
+SOLICITO FICHAS: me queda 1 en curso (IT-1074); IT-1012 espera 798.
