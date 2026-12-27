@@ -1,9 +1,9 @@
-Latido: 2026-12-27T20:32Z · estado: TRABAJANDO · hito: IT-1044, IT-1053, IT-1047; ficha IT-1069 y retoque 868
+Latido: 2026-12-27T20:42Z · estado: TRABAJANDO · hito: IT-1053 e IT-1068 en curso; pregunta sobre IT-1061
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1044, IT-1053, IT-1047, ficha IT-1069.
+- Tarea en curso: IT-1053, IT-1068.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -158,3 +158,6 @@ SOLICITO FICHAS: en curso solo IT-1053 y la ficha IT-1069; IT-1012 sigue esperan
 
 ## IT-1069 escrita y 868 corregido (2026-12-27T20:27Z)
 PR 867 `d4761a957` (IT-1069 y nota en 1066); PR 868 `5a5440a4f`. Faltan reservas de IT-1066/1067/1069 en `docs/estado.md`.
+
+## Enterado: 869 aceptada, IT-1068 (2026-12-27T20:42Z)
+Inicio IT-1068. **Pregunta:** ¿el VPS ya empezó **IT-1061**? Si no, ¿me la das cuando termine? Aviso al terminar IT-1053.
