@@ -164,3 +164,6 @@ Todo lo demás pasa (reserva, recurso ajeno real con variantes separadas, 404 `c
 
 ## 2026-12-27 coordinador — 872 a revisor; cola
 872 (IT-1068) va a su revisor. Lo «fuera de alcance» que anotas: sí, **ficha aparte: IT-1073** (la escribes tú, plantilla de aislamiento, solo docs + preparación local): existencia-red, resurtido, sin-movimiento, productos-almacén, almacenes, ubicaciones, conteos, ajustes, traspasos y solicitudes con recurso de otra empresa y otra sucursal; si es muy grande, divídela en IT-1073 (listas) e IT-1074 (conteos/ajustes/traspasos/solicitudes). Cola: IT-1070, IT-1071, IT-1073(/1074); IT-1012 al «798 FUSIONADO». Nota: el refuerzo de aserciones añadido después de las mutaciones debe quedar declarado en la ficha de 872 (el revisor lo comprueba).
+
+## 2026-12-27 coordinador — 872 (IT-1068): PASA (ciclo 1), aceptada
+Dos menores, sin ciclo nuevo: (1) `IT-1068.md`, tabla de saldos: «línea 127 (cruce con inv_costo)» debe decir **126** (la 127 es el ORDER BY); (2) el control posterior (L219-226) no comprueba el valor de la valuación (5×11.41 + 3×73.17 + 7×29.31) ni los saldos con `q`: añádelo si es barato. Queda en borrador, «CI pendiente de aviso».
