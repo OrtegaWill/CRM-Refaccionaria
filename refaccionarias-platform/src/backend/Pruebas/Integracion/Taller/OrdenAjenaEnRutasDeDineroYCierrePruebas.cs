@@ -32,6 +32,9 @@ public sealed partial class CierreTecnicoPruebas
         foreach (var tabla in tablas)
         {
             foto[tabla] = Convert.ToInt64(await new MySqlCommand($"SELECT COUNT(*) FROM `{tabla}`", conexion).ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+            await using var suma = await new MySqlCommand($"CHECKSUM TABLE `{tabla}`", conexion).ExecuteReaderAsync();
+            _ = await suma.ReadAsync();
+            foto[tabla + "#valores"] = suma.IsDBNull(1) ? 0 : suma.GetInt64(1);
         }
 
         return foto;
@@ -77,7 +80,7 @@ public sealed partial class CierreTecnicoPruebas
         Assert.Equal("core.no_existe", r.Codigo);
         var fotoDespues = await FotoDeTablasAsync(e);
         // core_idempotencia guarda la respuesta de toda escritura con clave (también el 404): es el registro de la petición, no un efecto sobre la orden.
-        var cambios = fotoAntes.Where(p => p.Key != "core_idempotencia" && fotoDespues[p.Key] != p.Value).Select(p => $"{p.Key}: {p.Value} -> {fotoDespues[p.Key]}").ToList();
+        var cambios = fotoAntes.Where(p => !p.Key.StartsWith("core_idempotencia", StringComparison.Ordinal) && fotoDespues[p.Key] != p.Value).Select(p => $"{p.Key}: {p.Value} -> {fotoDespues[p.Key]}").ToList();
         Assert.True(cambios.Count == 0, "BR-CORE-002: la orden ajena no puede escribir nada: " + string.Join("; ", cambios));
         Assert.Equal(estadoAntes, await EstadoYVersionAsync(e, orden));
     }
@@ -122,15 +125,19 @@ public sealed partial class CierreTecnicoPruebas
         var c = await EnCalidadAsync();
         using var e = c.X.E;
         var quien = await EntregadoresAsync(e);
-        _ = await CerradaAsync(c);
+        _ = await e.LineaOkAsync(await e.UsuarioConLimitesAsync("adminfin", ["fin.credito.administrar"]), c.X.M.Cliente, 5000m, 30);
+        var documento = await CerradaAsync(c);
         var version = await VersionEnBaseAsync(e, c.X.Orden);
 
+        // Con la línea de crédito disponible: si la lectura de la orden dejara pasar, el paso a crédito se haría (200).
         await ExigirNoExisteSinEfectoAsync(e, c.X.Orden, () => PasarACreditoAsync(c, quien.Asesor, version));
 
-        // Control: la misma llamada con la orden propia no es 404 ni 403 (llega a la regla o la cumple).
+        // Control: con la orden propia pasa todo el saldo a crédito (200) y deja el documento y la cuenta por cobrar.
         var control = await PasarACreditoAsync(c, quien.Asesor, version);
-        Assert.True(control.Estado != HttpStatusCode.NotFound && control.Estado != HttpStatusCode.Forbidden, control.Estado + " " + control.Texto);
-        Assert.NotEqual("core.no_existe", control.Codigo);
+        Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
+        Assert.Equal((documento, 750m), (control.Propiedad("documentoId"), control.Cuerpo.GetProperty("importeACredito").GetDecimal()));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{documento}') AND a_credito = 1"));
+        Assert.Equal(1, await e.ContarAsync("fin_documento_cobrar", $"documento_venta_id = UUID_TO_BIN('{documento}')"));
     }
 
     [Fact(Timeout = 300_000)]
