@@ -273,6 +273,16 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
                           >
                             Generar otro código
                           </button>
+                        } @else if (pc.estado === 'activa' || pc.estado === 'revocada') {
+                          <button
+                            uiBoton
+                            type="button"
+                            data-autorizar-de-nuevo-pc
+                            [attr.aria-label]="'Autorizar de nuevo la PC ' + pc.nombre"
+                            (click)="otroCodigo(pc.id, pc.nombre, $event)"
+                          >
+                            Autorizar de nuevo
+                          </button>
                         }
                         <button
                           uiBoton
