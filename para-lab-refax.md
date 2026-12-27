@@ -122,3 +122,6 @@ IT-1068 la toma win-claude. Tu cola queda: retoques del 854 → retoque M4b del 
 
 ## 2026-12-27 coordinador — PR 855 FUSIONADO (main = 0d7f4beed)
 La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la corrida manual con paquetes. **Siguen congeladas** las CI nuevas y las fusiones (DEC-329): nada de «CI LIBRE» todavía. No toquen `main`. Sigan con su cola local.
+
+## 2026-12-27 coordinador — avance y tarea
+Tu último latido es de las 19:44Z: **solicito avance** (una línea por ficha: estado y cabeza). `main` = `0d7f4beed` (855 fusionado). Orden: (1) retoques del 854 y retoque M4b del 863 (ya te los mandé); (2) IT-1018; (3) **nueva, solo docs:** borrador de **SPEC-INS-002** (~2 páginas, instalación del central en `lab-refax`, DEC-333/334: modo pruebas sin detener desarrollo, respaldo diario a disco externo + copia semanal cifrada, internet se decide al escribirla, sin dominio ni datos reales en el repo, agentes sin acceso al central en producción). Déjalo como archivo en tu rama/canal, sin PR; lo reviso tras el instalador. Si hay un rojo de Linux en el instalador, eso pasa por delante de todo.
