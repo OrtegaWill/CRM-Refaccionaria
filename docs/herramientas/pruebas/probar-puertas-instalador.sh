@@ -123,6 +123,17 @@ con_gh rojo --json
 if grep -q '"puerta":4,"estado":"FALLA"' <<<"$salida"; then ok "modo --json entrega la puerta 4 en FALLA"
 else ko "modo --json"; echo "$salida"; fi
 
+# IT-1078: la puerta 7 reconoce Linux por su nombre (rama «linux» de la alternancia ERE, no solo «ubuntu»).
+linsolo="$work/linsolo"; cp -R "$verde" "$linsolo"; echo "Linux success" > "$linsolo/jobs-901.txt"
+con_gh linsolo
+if [ "$codigo" = 0 ] && grep -Eq 'Puerta 7 +PASA' <<<"$salida"; then ok "IT-1078 puerta 7 acepta Linux sin Ubuntu"
+else ko "IT-1078 puerta 7 con Linux (codigo $codigo)"; echo "$salida"; fi
+
+linrojo="$work/linrojo"; cp -R "$verde" "$linrojo"; echo "Linux failure" > "$linrojo/jobs-901.txt"
+con_gh linrojo
+if [ "$codigo" != 0 ] && grep -Eq 'Puerta 7 +FALLA' <<<"$salida"; then ok "IT-1078 puerta 7 Linux en falla impide PASA"
+else ko "IT-1078 puerta 7 Linux en falla (codigo $codigo)"; echo "$salida"; fi
+
 echo "---"
 if [ "$fallos" = 0 ]; then echo "PASAN todas las pruebas de puertas-instalador"; exit 0; fi
 echo "FALLAN $fallos pruebas"; exit 1

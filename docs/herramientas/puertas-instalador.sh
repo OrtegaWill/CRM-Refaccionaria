@@ -145,7 +145,7 @@ p7() {
     jobs=$(gh run view "$id" --repo "$R" --json jobs --jq '.jobs[] | .name + " " + (.conclusion // "-")' 2>/dev/null) \
       || { res 7 "$NV" "no se pudieron leer los trabajos de la corrida $id"; return; }
     printf '%s\n' "$jobs" | grep -i 'windows.* success$' >/dev/null && w=1
-    printf '%s\n' "$jobs" | grep -i 'linux.* success$\|ubuntu.* success$' >/dev/null && l=1
+    printf '%s\n' "$jobs" | grep -iE 'linux.* success$|ubuntu.* success$' >/dev/null && l=1
   done
   [ $l = 1 ] || falta="Linux"
   [ $w = 1 ] || falta="$falta${falta:+ y }Windows"
