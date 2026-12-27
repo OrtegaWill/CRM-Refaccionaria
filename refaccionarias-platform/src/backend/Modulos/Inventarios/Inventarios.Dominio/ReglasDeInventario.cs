@@ -37,8 +37,7 @@ public static class TiposDeMovimiento
 
     /// <summary>
     /// Pares permitidos original → compensación (BR-INV-001, IT-960), de los que usan hoy COM (<c>salida_ajuste</c> y devolución a proveedor), VEN (<c>entrada_devolucion_cliente</c>)
-    /// y TAL (<c>entrada_devolucion_taller</c>). Un original que no
-    /// está aquí (apertura, traspaso, merma, ajustes) no se compensa por este contrato.
+    /// y TAL (<c>entrada_devolucion_taller</c>). Un original que no está aquí (apertura, traspaso, merma, ajustes) no se compensa por este contrato.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlySet<string>> CompensacionesPermitidas { get; } = new Dictionary<string, IReadOnlySet<string>>
     {
