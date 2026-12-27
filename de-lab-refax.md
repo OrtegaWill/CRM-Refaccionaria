@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T16:20Z · estado: TRABAJANDO · hito: leída la orden TODOS AL INSTALADOR; empiezo P7/P8 lado Linux (leo instalador.yml); cola normal pausada; CI pendiente de aviso
+Latido: 2026-12-27T16:28Z · estado: TRABAJANDO · hito: P7/P8 Linux: paquete armado (con web simulada), informe en el canal; CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -29,3 +29,14 @@ Latido: 2026-12-27T16:20Z · estado: TRABAJANDO · hito: leída la orden TODOS A
 
 ## Notas (carga)
 - 2026-12-27: dos cadenas de mutación a la vez subieron la carga a ~30 (tope del coordinador: ≤3). Detuve la de IT-989 (la mía, por PID/tarea) y la dejé limpia en su rama; corre solo la de IT-987. IT-989 reanuda al terminar. Desde ahora, una sola compilación/corrida a la vez.
+
+## Informe P7/P8 lado Linux (lab-refax, sobre main e2cd044e6; carpeta desechable, sin tocar integra ni main)
+- Hecho: sintaxis `bash -n` de todos los `.sh` del instalador, OK. Pruebas ligeras del job «guiones» en local: cortafuegos, clave de versiones, catálogos del SAT y empaquetador del central (AC-1 a AC-6), todas PASAN.
+- Paquete Linux: `empaquetar.sh --rid linux-x64` publica el servidor autocontenido y arma `plataforma-<v>-linux-x64.tar.gz` (61 MB) con su `.sha256`, migraciones, catálogos y guiones (~6 min, una sola compilación, carga pico ~10 un momento).
+- FALLA/FALTA 1 (bloquea el paquete real): la aplicación web no se compila aquí. `package.json` exige Node ≥26.13 (`.nvmrc` 26.13.1) y este equipo tiene Node 24.24; `npm ci` rechaza (EBADENGINE). El paquete de arriba se armó con un `index.html` de relleno, NO es entregable. Para el real hace falta Node 26.13.1 en lab-refax; no lo instalo sin tu visto bueno (Q-002).
+- NO VERIFICADO 2: las pruebas de instalación real de Linux (`probar-linux.sh`, `probar-respaldo-linux.sh`, `probar-restablecer-linux.sh --real`, modos) piden `sudo` y puertos fijos; `sudo` está denegado en este equipo, así que no las corrí. Solo corren hoy en la CI (job «linux»).
+- NO VERIFICADO 3: faltan `shellcheck` y `pwsh` en este equipo; el análisis de shellcheck y de PowerShell del job «guiones» no se ejecutó.
+- Central: existen `instalar.sh`, `respaldo.sh`, `restaurar.sh`, `desinstalar.sh`, `empaquetar-central.sh`, `alerta-certificado.sh` y cinco pruebas (`probar-central-*`, `probar-empaquetar-central`); solo corrí el empaquetador (pasa). Las demás piden instalación real/sudo. No escribo SPEC-INS-002.
+
+### Q-002 (lab-refax)
+Leí: `instalador.yml`, `empaquetar.sh`, `.nvmrc`. Opciones: (a) instalo Node 26.13.1 en una carpeta de mi usuario, sin sudo, desde la distribución oficial, solo para compilar la web; (b) lo hace otro equipo con Node 26; (c) `sudo` puntual para las pruebas reales (lo decide Ortega). Recomiendo (a). Mientras no haya R no avanzo en esto.
