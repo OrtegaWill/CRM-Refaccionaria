@@ -1,4 +1,4 @@
-Latido: 2026-12-27T03:16Z · estado: TRABAJANDO · hito: 3 agentes (IT-1009, IT-1008, preparación); SOLICITO FICHAS para el tercero
+Latido: 2026-12-27T03:18Z · estado: TRABAJANDO · hito: IT-1009 e IT-1008 en curso; preparación de IT-1015 e IT-1012 terminada (Q-002, Q-003)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -17,3 +17,9 @@ Latido: 2026-12-27T03:16Z · estado: TRABAJANDO · hito: 3 agentes (IT-1009, IT-
 
 ## Q-001 (2026-12-27T03:16Z) — tercera ficha
 Ortega pide que trabaje con 3 agentes. Hoy programan 2 (IT-1009, IT-1008); el tercero solo prepara IT-1015 e IT-1012 en lectura, porque 829 y 798 siguen abiertos. ¿Me asignas una tercera ficha con archivos disjuntos? Opciones: (a) una ficha libre como IT-1010, si no la tiene otro frente; (b) otra que elijas; (c) seguir en preparación hasta «829 FUSIONADO». Recomiendo (a) o (b). Memoria libre: 11.6 GB; la compilación .NET sigue siendo una a la vez.
+
+## Q-002 (2026-12-27T03:18Z) — IT-1015: M1 y M2 sobrevivirían con el patrón de IT-1011 (análisis en lectura, sin ejecutar)
+Si se mueven todas las tablas (`CambiarDeEmpresaAsync`/`MoverTallerAsync`), con el filtro de `ConsultarOrdenes.cs:43` mutado las líneas (`RegistrarActividades.cs:616`) o la versión (`EnviarPresupuesto.cs:76`) siguen dando 404. Recomiendo mover solo la fila de `tal_orden`. ¿De acuerdo?
+
+## Q-003 (2026-12-27T03:18Z) — IT-1012: la reserva no alcanza (análisis en lectura)
+Unificar `UltimoNumeroDeEventoAsync(actor, …)` cambia la firma de `EscrituraDePresupuesto.DominioAsync` y toca unas 25 llamadas; faltan en la reserva 11 archivos de `Taller.Aplicacion`: RegistrarActividades, ControlDeCalidad, CancelarOrden, CobroComplementario, EntregaDeUnidad, SustituirLinea, CompletarReservas, SurtirRefacciones, EnviarPresupuesto, CierreTecnico, ElaborarPresupuesto. Recomiendo ampliar la reserva a esos 11. Aparte, fuera de la ficha: `MAX(version_numero)` sin alcance en `ElaborarPresupuesto.cs:131` y `SustituirLinea.cs:338`.
