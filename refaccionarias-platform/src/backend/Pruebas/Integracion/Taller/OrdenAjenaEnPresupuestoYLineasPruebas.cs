@@ -127,17 +127,41 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
     private static Task<string> EstadoYVersionAsync(EscenarioDeSesion e, string orden) =>
         e.ConsultarEscalarAsync<string>($"SELECT CONCAT(estado, '/', version) FROM tal_orden WHERE id = UUID_TO_BIN('{orden}')");
 
-    /// <summary>La orden pasa a otra sucursal, se hace la llamada y se exige 404 core.no_existe sin cambio alguno; la orden vuelve a su sucursal.</summary>
+    /// <summary>
+    /// Dos veces: (1) todo TAL pasa a la otra sucursal y (2) solo la fila de <c>tal_orden</c>, con sus hijas (presupuesto, líneas, hallazgos) en la sucursal de la sesión. La segunda es la que prueba el
+    /// filtro de la orden por sí solo: con todo movido, el filtro de sucursal de las tablas hijas también devuelve 404 y lo esconde (lección de IT-1011). Cada vez se exige 404 core.no_existe sin cambio
+    /// alguno y la orden vuelve a su sucursal.
+    /// </summary>
     private static async Task ExigirNoExisteSinEfectoAsync(EscenarioDeSesion e, string orden, Func<Task<RespuestaHttp>> llamada)
     {
-        var fotoAntes = await FotoDeTablasAsync(e);
-        var estadoAntes = await EstadoYVersionAsync(e, orden);
-        await MoverTallerAsync(e, EscenarioDeSesion.OtraSucursalId);
-        var r = await llamada();
-        await MoverTallerAsync(e, EscenarioDeSesion.SucursalId);
-        Assert.True(r.Estado == HttpStatusCode.NotFound, "BR-CORE-001: la orden ajena debe responder 404, no " + r.Estado + " " + r.Texto);
-        Assert.Equal("core.no_existe", r.Codigo);
-        await ExigirSinCambioAsync(e, orden, fotoAntes, estadoAntes);
+        foreach (var soloLaOrden in new[] { false, true })
+        {
+            var fotoAntes = await FotoDeTablasAsync(e);
+            var estadoAntes = await EstadoYVersionAsync(e, orden);
+            if (soloLaOrden)
+            {
+                await e.EjecutarAsync($"UPDATE tal_orden SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')");
+            }
+            else
+            {
+                await MoverTallerAsync(e, EscenarioDeSesion.OtraSucursalId);
+            }
+
+            var r = await llamada();
+            if (soloLaOrden)
+            {
+                await e.EjecutarAsync($"UPDATE tal_orden SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')");
+            }
+            else
+            {
+                await MoverTallerAsync(e, EscenarioDeSesion.SucursalId);
+            }
+
+            var variante = soloLaOrden ? "solo la orden" : "todo TAL";
+            Assert.True(r.Estado == HttpStatusCode.NotFound, $"BR-CORE-001 ({variante}): la orden ajena debe responder 404, no " + r.Estado + " " + r.Texto);
+            Assert.Equal("core.no_existe", r.Codigo);
+            await ExigirSinCambioAsync(e, orden, fotoAntes, estadoAntes);
+        }
     }
 
     private static async Task ExigirSinCambioAsync(EscenarioDeSesion e, string orden, Dictionary<string, long> fotoAntes, string estadoAntes)
