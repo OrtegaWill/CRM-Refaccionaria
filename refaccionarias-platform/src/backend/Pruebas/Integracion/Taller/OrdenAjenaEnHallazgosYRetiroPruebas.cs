@@ -11,8 +11,8 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// <summary>
 /// IT-1017 (acta IT-1006, filas TAL 10, 44, 46 y 47; SPEC-TAL-001 §6, SPEC-TAL-002; BR-CORE-001, BR-CORE-002): listar, editar y descartar hallazgos y retirar una asignación responden 404
 /// core.no_existe y sin efecto con la orden de otra empresa (misma sucursal) y con la de otra sucursal (misma empresa). Cada ruta se prueba dos veces por variante: con SOLO la fila de
-/// <c>tal_orden</c> ajena (aísla el filtro de la orden: si las hijas también se mueven, el filtro de la hija contesta el mismo código y esconde la falta del primero) y con toda la orden y sus
-/// tablas <c>tal_*</c> ajenas (el recurso ajeno completo). Después todo vuelve y el control propio demuestra que la llamada era válida. Literales propios (L4); datos ficticios.
+/// <c>tal_orden</c> ajena (aísla el filtro de la orden: si las hijas también se mueven, en editar, descartar y retirar el filtro de la hija contesta el mismo 404 con otro mensaje y puede esconder la
+/// falta del primero; el GET de la lista no: sin el filtro de la orden responde 200 con la lista vacía) y con toda la orden y sus tablas <c>tal_*</c> ajenas (el recurso ajeno completo). Después todo vuelve y el control propio demuestra que la llamada era válida. Literales propios (L4); datos ficticios.
 /// </summary>
 public sealed class OrdenAjenaEnHallazgosYRetiroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
