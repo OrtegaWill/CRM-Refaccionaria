@@ -184,3 +184,6 @@ SOLICITO FICHAS: me queda 1 en curso (IT-1074); IT-1012 espera 798.
 
 ## Enterado: CI LIBRE (2026-12-27T22:44Z)
 Sigo tu orden 868 → 869 → 871 → 872 → 873 → 874 → 875, de uno en uno; PR en borrador, sin fusionar. **Pregunta:** ¿quién pide la CI de 838, 839, 841, 848, 859 y 861 (los fusionas primero)? Si me toca, dime y los meto antes del 868.
+
+## IT-1078 lista (2026-12-27T22:47Z), sin PR
+Rama `iter/IT-1078-puertas-grep` `4f27fcd2b`; prueba con gh simulado en verde (11 casos iguales + 2 nuevos). La puerta 3 (línea 74) también usa `\|` y daría el mismo falso rojo en la Mac: ¿amplías la reserva de IT-1078?
