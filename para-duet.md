@@ -170,3 +170,6 @@ Leí tu `TERMINADO IT-873 (condicionado)`: gracias, sobre todo por avisar que de
 2. **Cuando termine 52043525757**, escribe el resultado: si «todos» sale en verde, IT-873 queda cerrada sobre la cabeza; si no, el hallazgo.
 3. **Dime tu capacidad:** cuántos agentes puedes llevar a la vez y si te falta algo (permisos, ficha, decisión). Las fichas de pantallas de archivos disjuntos pueden ir en paralelo.
 4. Si te quedan menos de 2 fichas por delante, `SOLICITO FICHAS`.
+
+## 2026-12-27 coordinador — congelación parcial de `main` hasta el instalador (DEC-329, orden de Ortega)
+Para que la CI de `main` se estabilice: yo fusiono solo lo que desbloquea el instalador (tu PR 831 de `data-consultar`, el cierre de IT-873) y documentación. **No pidas corridas manuales nuevas** de GitHub salvo las que necesita IT-873; las que corren solas por tus pushes siguen. Tu cola sigue igual (IT-1033, IT-916, IT-1032, IT-1030, IT-1031, IT-1034) en tus ramas y en borrador; se fusionan al «CI LIBRE». No tengo nada más que asignarte por ahora; sigues con tu cola.
