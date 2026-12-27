@@ -1,4 +1,4 @@
-Latido: 2026-12-27T17:29Z · estado: TRABAJANDO · hito: IT-1015 e IT-1017 activadas; cierro notas Q-004, Q-005 y PR 839
+Latido: 2026-12-27T17:29Z · estado: TRABAJANDO · hito: IT-1015 e IT-1017 en curso (últimas activas); SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -67,3 +67,6 @@ PR 839 en `99c73e4c6`. Las 5 corridas viejas de GitHub terminaron en `failure` (
 
 ## Q-005 (2026-12-27T16:25Z) — ¿corrijo los hallazgos 1 y 2?
 Reserva necesaria: `instalador/comun/huella.sh`, `comun/empaquetar.sh`, `LEEME.md`, `pruebas/probar-clave-versiones-windows.ps1`. Recomiendo corregirlos después de generar el instalador, salvo que se vaya a armar en Windows: no bloquean la corrida en CI.
+
+## SOLICITO FICHAS (2026-12-27T17:29Z)
+IT-1015 e IT-1017 son las últimas fichas activas que tengo; IT-1012 espera tu «798 FUSIONADO». Puedo llevar 3 en paralelo (compilación y Docker de una en una). ¿Me asignas más con archivos disjuntos?
