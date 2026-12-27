@@ -152,7 +152,7 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
     private async Task<EscenarioCore> BaseAsync(params IEnumerable<string>[] datos)
     {
         var e = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        await SqlAsync(e, [.. Nucleo(), .. datos.SelectMany(d => d)]);
+        await SqlAsync(e, [.. Nucleo(), .. Padres(), .. datos.SelectMany(d => d)]);
         return e;
     }
 
@@ -234,7 +234,7 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
             + "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500) "
             + $"SELECT UUID_TO_BIN(CONCAT('00000000-0000-7000-8000-0000429', LPAD(HEX(i), 5, '0'))), {Id(E1)}, 'producto', CONCAT('Regla ', i), {Id(X)}, 1, {C}, 1, {C} FROM n";
         using var sucursal = await BaseAsync(VentasDeLaSucursal(), HijasDeLaOtraSucursal(), [reglas]);
-        using var central = await BaseAsync(Padres());
+        using var central = await BaseAsync();
 
         var bloques = await ExportarAsync(sucursal);
 
