@@ -5,7 +5,7 @@
 - **Marcas:** [ADMIN] PowerShell como administrador; [USUARIO] la cuenta de siempre, sin elevar; [TPM]; [DOMINIO]; [EDGE/CHROME] navegador con ventana; [EN INTEGRA] el PR ya está fusionado en `integra/autorizacion-fase1`, que es lo que instala este guion, y llega a `main` con el PR 855; el paso se puede hacer (actualizado el 2026-12-27, IT-933).
 - **Anotar en cada paso:** fecha, versión de Windows, salida completa y PASA o FALLA. Un paso solo pasa si coincide con el resultado esperado.
 - Carpeta `W` = `refaccionarias-platform\instalador\windows` del paquete. Cada paso cita el PR o la ficha para que un fallo se remita a quien lo implementó.
-- Antes de empezar, corregir lo que dejó abierto IT-880 parte A: H1 y H2 del PR 711 (arreglo por posición y ruta relativa en `-Autoridad`). Sin eso, los pasos 3 y 4 salen con código 7.
+- Lo que dejó abierto IT-880 parte A, H1 y H2 del PR 711 (el arreglo por posición y la ruta relativa en `-Autoridad`), ya está corregido en `integra/autorizacion-fase1` (IT-849, `lib/equipo.ps1`). Si los pasos 3 o 4 salen con código 7, es FALLA y se anota.
 
 ## 0. Preparación
 | # | Acción | Esperado | Remite a |
