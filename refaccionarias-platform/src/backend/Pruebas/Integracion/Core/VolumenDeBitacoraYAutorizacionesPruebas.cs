@@ -204,7 +204,7 @@ public sealed class VolumenDeBitacoraYAutorizacionesPruebas(MySqlDesechable mysq
         }
     }
 
-    /// <summary>Carga por lotes, con SQL directo: la bitácora reparte sus registros en los doce meses anteriores al reloj de la prueba.</summary>
+    /// <summary>Carga por lotes, con SQL directo: la bitácora reparte sus registros en los doce meses a partir de una fecha fija.</summary>
     private static async Task CargarAsync(EscenarioDeSesion e)
     {
         await using var conexion = await AbrirAsync(e);
