@@ -1,4 +1,4 @@
-Latido: 2026-12-27T03:18Z · estado: TRABAJANDO · hito: IT-994 activada; IT-1009, IT-1008 e IT-994 en curso (3 agentes); SOLICITO FICHAS
+Latido: 2026-12-27T03:25Z · estado: TRABAJANDO · hito: IT-1009, IT-1008 e IT-994 en curso; PR abiertos: ninguno aún
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
