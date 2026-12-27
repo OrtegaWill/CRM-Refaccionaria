@@ -79,6 +79,12 @@
     </footer>
   }
 
+  <ng-template #celdaMetodo let-pc>
+    <ui-insignia [texto]="metodoDe(pc)" />
+  </ng-template>
+  <ng-template #celdaProteccion let-pc>
+    <ui-insignia [texto]="proteccionDe(pc)" />
+  </ng-template>
   <ng-template #celdaAcciones let-pc>
     <span class="acciones-fila">
       @if (pc.estado === 'pendiente') {
@@ -128,6 +134,57 @@
         >
           Revocar
         </button>
+      }
+      @if (pc.estado !== 'revocada') {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Editar ' + pc.nombre"
+          (click)="editar(pc)"
+        >
+          Editar
+        </button>
+      }
+      @if (pc.estado === 'activa' || pc.estado === 'revocada') {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Autorizar de nuevo ' + pc.nombre"
+          (click)="autorizarDeNuevo(pc)"
+        >
+          Autorizar de nuevo
+        </button>
+      }
+      @if (codigoVigente(pc)) {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Anular código de ' + pc.nombre"
+          (click)="anularCodigo(pc)"
+        >
+          Anular código
+        </button>
+      }
+      @if (puedeVerHistorial()) {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Historial de ' + pc.nombre"
+          (click)="historial(pc)"
+        >
+          Historial
+        </button>
+      }
+      @if (pc.estado === 'suspendida') {
+        <span class="texto" data-ayuda-suspendida>{{ ayudaSuspendida }}</span>
       }
     </span>
   </ng-template>
