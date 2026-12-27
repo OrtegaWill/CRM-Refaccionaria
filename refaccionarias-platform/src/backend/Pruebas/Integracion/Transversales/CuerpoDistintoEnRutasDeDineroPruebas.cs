@@ -26,10 +26,10 @@ public sealed class CuerpoDistintoEnRutasDeDineroPruebas(MySqlDesechable mysql) 
 
     private static readonly string[] Patrones =
     [
-        "com\\_%", "ven\\_%", "tal\\_%", "fin\\_%", "inv\\_%", "pos\\_%", "core\\_autorizacion%", "core\\_serie%", "core\\_folio%",
+        "com\\_%", "ven\\_%", "tal\\_%", "fin\\_%", "inv\\_%", "pos\\_%", "core\\_autorizacion%", "core\\_serie%", "core\\_folio%", "syn\\_bandeja%",
     ];
 
-    /// <summary>Foto de las tablas del módulo, los folios, las autorizaciones, las dos bandejas y <c>inv_movimiento</c> (todo menos <c>core_idempotencia</c>), con su suma de comprobación.</summary>
+    /// <summary>Foto de las tablas del módulo, los folios, las autorizaciones, la bandeja de salida (eventos) y <c>inv_movimiento</c> (todo menos <c>core_idempotencia</c>), con su suma de comprobación.</summary>
     private static async Task<string> FotoAsync(EscenarioDeSesion e)
     {
         await using var conexion = new MySqlConnection(e.Cadena);
@@ -37,7 +37,7 @@ public sealed class CuerpoDistintoEnRutasDeDineroPruebas(MySqlDesechable mysql) 
         var filtro = string.Join(" OR ", Patrones.Select(p => $"table_name LIKE '{p}'"));
         var nombres = new List<string>();
         await using (var cmd = new MySqlCommand(
-            $"SELECT table_name AS nombre FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> 'core_idempotencia' AND ({filtro} OR table_name IN ('core_evento_bandeja', 'syn_bandeja_salida')) ORDER BY table_name",
+            $"SELECT table_name AS nombre FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' AND table_name <> 'core_idempotencia' AND ({filtro}) ORDER BY table_name",
             conexion))
         await using (var lector = await cmd.ExecuteReaderAsync())
         {
@@ -47,7 +47,6 @@ public sealed class CuerpoDistintoEnRutasDeDineroPruebas(MySqlDesechable mysql) 
             }
         }
 
-        Assert.Contains("core_evento_bandeja", nombres);
         Assert.Contains("syn_bandeja_salida", nombres);
         Assert.Contains("inv_movimiento", nombres);
         Assert.DoesNotContain("core_idempotencia", nombres);
