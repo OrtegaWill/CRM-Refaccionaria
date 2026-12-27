@@ -11,8 +11,8 @@ namespace Plataforma.Pruebas.Integracion.Inventarios;
 /// <summary>Una compensación solo acepta tipos coherentes con el del movimiento original (BR-INV-001; IT-960). Datos ficticios.</summary>
 public sealed class CompensacionPorParDeTiposPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    [Fact]
-    public void BR_INV_001_la_tabla_de_pares_admite_los_que_usan_COM_VEN_y_TAL_y_nada_mas()
+    [Fact(Timeout = 60_000)]
+    public async Task BR_INV_001_la_tabla_de_pares_admite_los_que_usan_COM_VEN_y_TAL_y_nada_mas()
     {
         Assert.True(TiposDeMovimiento.CompensaA("entrada_compra", "salida_ajuste"));
         Assert.True(TiposDeMovimiento.CompensaA("entrada_compra", "salida_devolucion_proveedor"));
@@ -25,6 +25,7 @@ public sealed class CompensacionPorParDeTiposPruebas(MySqlDesechable mysql) : Pr
         Assert.False(TiposDeMovimiento.CompensaA("salida_consumo_orden", "entrada_devolucion_cliente"));
         Assert.False(TiposDeMovimiento.CompensacionesPermitidas.ContainsKey("ajuste_conteo"));
         Assert.False(TiposDeMovimiento.CompensaA("ajuste_conteo", "entrada_ajuste"));
+        await Task.CompletedTask;
     }
 
     [Fact(Timeout = 180_000)]
@@ -53,6 +54,7 @@ public sealed class CompensacionPorParDeTiposPruebas(MySqlDesechable mysql) : Pr
             venta.MovimientoId, EscenarioInventarios.Linea("ven.devolucion_linea"), "entrada_devolucion_taller", 1m, CancellationToken.None, Guid.Parse(otroAlmacen)));
         Assert.False(conDestino.EsCorrecto, "BR-INV-001: con almacén destino el par también se valida.");
         Assert.Equal("core.datos_invalidos", conDestino.Error!.Codigo);
+        Assert.Contains(conDestino.Error.Detalle, d => d.Campo == "tipo");
         Assert.Equal(antes, await e.ContarAsync("inv_movimiento"));
         // Una entrada de compra no se compensa con una salida de venta ni con una entrada.
         Assert.False((await Compensa(entrada.MovimientoId, "salida_venta", 1m)).EsCorrecto);
