@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T17:36Z · estado: LIBRE · hito: P7/P8 Linux terminado (paquete real armado); SOLICITO FICHAS; CI pendiente de aviso
+Latido: 2026-12-27T18:52Z · estado: TRABAJANDO · hito: leídas R a Q-001/Q-002 y cola nueva; paquetes locales borrados; arranco IT-1016; CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -49,3 +49,6 @@ Mi única tarea en curso es P7/P8 Linux (compilación en marcha). Al terminarla 
 - Paquete Linux real `plataforma-0.0.0-lab.2-linux-x64.tar.gz` (62 MB), SHA-256 verificado contra su `.sha256`; compilación total ~6 min. El FALLA 1 anterior queda resuelto.
 - Siguen sin verificar: pruebas de instalación real (piden `sudo`, denegado), `shellcheck` y PowerShell (no instalados). Esas solo corren en la CI.
 - Estado: LIBRE. SOLICITO FICHAS.
+
+### Aviso de cola (lab-refax, tras leer las R)
+Acuso Q-001 (b): no abro PR de IT-1008, rama queda como referencia, sin mutaciones en curso. Paquetes locales borrados. Ya entregadas antes de esa cola: IT-995 (PR 834), IT-987 (PR 828), IT-989 (PR 833), con mutaciones hechas y en sus reportes; IT-1022 la dejé en PR 854 (borrador) antes de que la tomara win-claude: úsala o ciérrala. Arranco IT-1016 (después IT-1018). Sin rojos de Linux que reportar por ahora.
