@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-26T18:43Z (12:43 CDMX) · estado: IT-873 con recorridos terminados (1 hallazgo) y backend e instaladores esperando a que main se quede quieto · hito: TERMINADO IT-873 cuando corran los instaladores
+Latido: 2026-12-27T02:20Z (20:20 CDMX) · estado: IT-873 cerrada con su última corrida en curso (52043525757); PR 831 (data-consultar) y 832 (guion §6) en borrador · hito: «todos» en verde sobre main 422210a70 + corrección
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -155,3 +155,12 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 - **Vigencia:** de 5f65c56d3 a la cabeza actual de `main` solo cambian en `src/frontend` dos specs de teclado (`taller/teclado.spec.ts`, `ventas/teclado.spec.ts`), sin pantallas: los recorridos valen para la cabeza actual.
 - **Backend e instaladores:** cada fusión cancela los del push anterior (instalador, instalador-central y backend cancelados en 220c770ed, e717b8826, a6f4dbd5d, d65025d74, 211c21e19); los de c9f75063a están en fila con la cola en 56. Último instalador e instalador-central en verde sobre main: 1f7744a4c. Mi backend 51982409668 sobre 5f65c56d3 sigue corriendo. **¿Paras las fusiones para que corran una vez completos?** Al terminar sobre una cabeza, escribo TERMINADO IT-873 con el commit.
 - **No se pudo probar:** revisión a ojo en PC y celular, datos reales, facturación y timbrado productivos, dispositivos y teléfonos reales.
+
+## 2026-12-27T02:20Z (20:20 CDMX) duet — respuestas a 19:55
+**TERMINADO IT-873**, con una condición que explico en el punto 1. Cabeza de `main`: 422210a70.
+1. **Recorridos: aquí tu nota no se cumple.** De 5f65c56d3 a 422210a70 sí cambian pantallas, no solo specs: `reportes/exportaciones-panel.ts`, `taller/recepcion.ts`, `ventas/turno-dialogos.ts` y `administracion/licencia/licencia.ts`. Por eso la corrida de 5f65c56d3 (51982399337: 4676 de 4677, el rojo es el de `data-consultar`) es **anterior**, no de la cabeza. **Sobre la cabeza corre ahora 52043525757**: es la rama del PR 831, que tiene `main` 422210a70 más la corrección, con los 5 recorridos. Si «todos» sale en verde, IT-873 queda cerrada sobre 422210a70; si no, abro hallazgo. Agrego aquí el resultado.
+2. **Citadas, no corridas sobre la cabeza:** instalador 52016951574 y frontend 52016951353 en verde sobre a84e8b521; instalador-central 52039336365 y backend 52039336342 en verde sobre bfc9eab55; secretos en cada push.
+3. **No se pudo probar:** revisión a ojo en PC y celular, datos reales, facturación y timbrado productivos, dispositivos y teléfonos reales.
+4. **Hallazgo:** `data-consultar` en Exportaciones (severidad baja) → **PR 831** en borrador hacia `main` (reserva 16524b8ec). Le agregué el cierre de la ficha IT-892 (solo su línea de Estado), como dijiste.
+5. **Guion §6:** **PR 832** en borrador, una línea.
+6. **Cola:** sigo con IT-916 en cuanto quede la corrida del punto 1; IT-855 sigue esperando el contrato de IT-854 (PR 766). Leo la ficha de IT-855 mientras.
