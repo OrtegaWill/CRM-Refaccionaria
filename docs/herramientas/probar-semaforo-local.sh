@@ -20,7 +20,8 @@ case "$1" in
   info) exit 0 ;;
   ps) case "$*" in *semaforo-*) echo "${STUB_SEMAFOROS:-}" ;; *mysql-pruebas*) echo "${STUB_MYSQL:-}" ;; esac ;;
   exec) echo "exec $*" >>"$STUB_LOG"  # IT-896 punto 7: MySQL de mentira
-        case "$*" in *"df -P"*) f=$STUB_DF; [ -f "$f.2" ] && [ -f "$STUB_LOG.dropped" ] && f=$f.2; cat "$f" ;;
+        case "$*" in *"-mmin"*) a="$*"; b=${a##*mysql/}; b=${b%% *};printf '%s\n' "${STUB_VIEJAS:-}" | grep -qx -- "$b" && echo "/var/lib/mysql/$b" ;;  # IT-911: antigüedad
+          *"df -P"*)f=$STUB_DF; [ -f "$f.2" ] && [ -f "$STUB_LOG.dropped" ] && f=$f.2; cat "$f" ;;
           *"count(*)"*) echo "${STUB_CONEX:-0}" ;; *"information_schema.schemata"*) printf '%s' "${STUB_BASES:-}" ;;
           *B=*) a="$*"; echo "drop ${a#*B=}" | cut -d' ' -f1-2 >>"$STUB_LOG"; : >"$STUB_LOG.dropped" ;; esac ;;
   run) [ "${STUB_RUN_FALLA:-}" = 1 ] && exit 1
@@ -145,7 +146,7 @@ rm -f "$T/tmp/cadena.vieja"
 # ---- IT-896 punto 7: MySQL de pruebas lleno. Solo se borran bases pl_<hash> sin conexiones y sin otro trabajo pesado ----
 echo 80 >"$T/df80"; echo 10 >"$T/df10"; echo 99 >"$T/df99"
 MB=$(printf 'pl_0123abcd_x\npl_deadbeef\n')
-mysql() { STUB_MYSQL=1 STUB_DF="$T/$1" STUB_BASES=${STUB_BASES-$MB} caso "$2" "$3" "$4" Caja; }
+mysql() { STUB_MYSQL=1 STUB_DF="$T/$1" STUB_BASES=${STUB_BASES-$MB} STUB_VIEJAS=${STUB_VIEJAS-$MB} caso "$2" "$3" "$4" Caja; }
 mysql df10 Q0-bajo-70-no-avisa-ni-borra 0 - ; afirma Q0-no-borra-con-poco-uso bash -c '! grep -q "^drop" "$1"' _ "$T/log"
 afirma Q0-no-avisa-con-poco-uso bash -c '! printf "%s" "$1" | grep -q "AVISO: el disco"' _ "$SAL"
 rm -f "$T/log.dropped"; mysql df80 Q1-avisa-sobre-70-y-lista 0 "AVISO: el disco de datos del MySQL de pruebas"
@@ -168,6 +169,13 @@ rm -f "$T/log.dropped"; STUB_LLENO=1 STUB_RC=1 caso Q6-table-is-full-es-5-no-NO-
 afirma Q6-no-dice-NO-PASA bash -c '! printf "%s" "$1" | grep -q "^NO PASA"' _ "$SAL"
 # sin contenedor MySQL conocido no se hace nada
 caso Q7-sin-contenedor-mysql 0 - Caja; afirma Q7-sin-contenedor-no-ejecuta-exec bash -c '! grep -q "^exec" "$1"' _ "$T/log"
+# IT-911 punto 2: sin conexiones pero de menos de 10 minutos => no se borra (una corrida recién creada aún no conectó)
+rm -f "$T/log.dropped"; STUB_VIEJAS=pl_deadbeef mysql df80 Q8-base-reciente-no-se-borra 0 "menos de 10 minutos"
+afirma Q8-solo-borra-la-antigua bash -c '[ "$(grep -c "^drop" "$1")" = 1 ] && grep -q "^drop pl_deadbeef" "$1"' _ "$T/log"
+rm -f "$T/log.dropped"; STUB_VIEJAS= mysql df80 Q9-sin-antiguedad-medible-no-borra 0 "no la borro"
+afirma Q9-no-borra-sin-antiguedad bash -c '! grep -q "^drop" "$1"' _ "$T/log"
+# IT-911 punto 1: con «bash -x» la cadena de conexión no sale por la salida (la prueba exige que el rastreo sí esté activo)
+afirma S2-bash-x-no-imprime-la-cadena bash -c 'PLATAFORMA_MYSQL_PRUEBAS="Server=127.0.0.1;Port=3306;User=root;Password=$2;Database=x" PLATAFORMA_TMP="$3" SEMAFORO_DOCKER="$4" STUB_LOG="$5" STUB_RC=0 bash -x "$1" --interno 1 0 "" "$7" >"$6" 2>&1 </dev/null; r=$?; [ $r = 0 ] && grep -q "^+ " "$6" && ! grep -qF "$2" "$6"' _ "$G" "$CLAVE" "$T/tmp" "$T/docker" "$T/log" "$T/x.out" "$T/sal-x"
 # ---- IT-891 punto 3: .env de otro dueño (un archivo de root) se dice, no «Falta PLATAFORMA_MYSQL_PRUEBAS» ----
 CM=$(dirname "$G")/con-mysql-pruebas.sh
 w3() { if [ "$(id -u)" = 0 ]; then echo "salta $1: eres root (IT-896 punto 2: un archivo de root es tuyo; la prueba no tiene sentido)"; else afirma "$@"; fi; }

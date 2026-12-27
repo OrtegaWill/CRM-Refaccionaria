@@ -209,7 +209,12 @@ Resumen obligatorio. El detalle y los comandos están en las skills
    `docs/herramientas/probar-en-github.sh '<filtro>'` (en segundo plano);
    en local solo compilar, formato, unitarias y lo filtrado de pantallas
    (`ng test` con filtro). Excepción: una integración filtrada local con
-   `probar.sh` si hay que depurar y la carga lo permite. El programador
+   `probar.sh` si hay que depurar y la carga lo permite. **DEC-327
+   (2026-12-27, Ortega «sí autorizo»): en la Mac, antes de pedir la CI,
+   los agentes validan en local con `docs/herramientas/semaforo-local.sh`**
+   (una corrida a la vez, carga ≤ 6 y ≥ 2 GB libres, máximo 10 minutos,
+   solo lo filtrado de la ficha); no sustituye a la CI. El VPS sigue con
+   DEC-298; lab-refax valida en local por DEC-325. El programador
    entrega sin esperar la batería completa; la vigila el coordinador y
    nada se fusiona sin verde.
 7. **Windows (DEC-109):** los pull requests van en borrador; Windows
