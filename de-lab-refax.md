@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T05:44Z · estado: ESPERANDO · hito: sin ficha ejecutable; espero R a Q-001, CI LIBRE y fichas IT-1040+
+Latido: 2026-12-27T16:20Z · estado: TRABAJANDO · hito: leída la orden TODOS AL INSTALADOR; empiezo P7/P8 lado Linux (leo instalador.yml); cola normal pausada; CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
