@@ -187,3 +187,10 @@ Solo salen las sucursales de la empresa (también las de baja) donde la persona 
 - **Rango y campos reservados:** comparte con `GET /core/bitacora` la validación del rango (31 días) y el ocultado de DEC-220 por medio de `FiltroDeBitacora` (`Transversales/Bitacora.cs`): una sola copia. El permiso del campo reservado se evalúa en la sucursal de cada registro (las entradas sin sucursal, con el de la empresa).
 - **Fuera de alcance:** entradas con `empresa_id` nulo (nivel organización; `core_bitacora` no tiene `organizacion_id`) e intentos de acceso.
 - **Trampas:** `core.bitacora.consultar` exige alcance de empresa (DEC-099): con roles reales nadie lo tiene en una sola sucursal; el caso «solo en A1» se prueba sobre el caso de uso con un `IPermisosDelPortal` de prueba. Todo SQL lleva `b.empresa_id = @empresa` en la página y en el conteo.
+
+## Sesión con certificado de equipo y cierre de sesiones de PC (IT-843, IT-846; ADR-018)
+- **Inicio y renovación** (`/core/sesiones` y `/renovar`): si la conexión TLS trae certificado de cliente, `HuellaDeConexion.DeCertificado` (`Core.Contratos/Dispositivos.cs`) saca la huella y `VerificacionDeDispositivo` (`Core.Aplicacion/CasosDeUsoDeSesion.cs`) decide solo con ella: la prueba de posesión y el token no se miran. Activa, abre sesión; si no, 403 `core.sesion.dispositivo_no_autorizado` con `motivo`.
+- **Sin certificado:** sigue el flujo de desafío y token de SPEC-SYN-001 §5.
+- **Puerto:** `IVerificadorDeEquipoPorCertificado` (`Core.Contratos/Dispositivos.cs`), que consume Sincronización.
+- **Cierre de sesiones de PC** (IT-846): `ICierreDeSesionesDePc` (`Core.Contratos/Dispositivos.cs`), implementado en `Core.Aplicacion/CierreDeSesionesDePc.cs` y registrado en `CoreModulo.cs`. Lo llama `RevocarDispositivo` de Sincronización dentro de su transacción.
+- **Trampa:** con certificado, `dispositivo` del cuerpo y el encabezado `X-Dispositivo` se ignoran; no hay una segunda prueba que comparar.
