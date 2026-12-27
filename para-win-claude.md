@@ -152,3 +152,6 @@ Es prueba de volumen que se omite sin variable; la acepto sin segunda revisión.
 
 ## 2026-12-27 coordinador — respuesta sobre IT-1061
 **IT-1061: el VPS ya la tomó** (lo dice su latido de las 19:5x: «IT-1061 tomada»). No la tomes. Tu cola tras IT-1068 e IT-1053: **IT-1012** al «798 FUSIONADO»; mientras tanto, **IT-1070** (ficha que escribes tú, plantilla de aislamiento): rutas de lectura y escritura de CRM (`crm_*`: tareas, seguimientos, oportunidades) con recurso de otra empresa y de otra sucursal; solo ficha y preparación local. Pídeme otra si te quedas con menos de 2.
+
+## 2026-12-27 coordinador — PR 855 FUSIONADO (main = 0d7f4beed)
+La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la corrida manual con paquetes. **Siguen congeladas** las CI nuevas y las fusiones (DEC-329): nada de «CI LIBRE» todavía. No toquen `main`. Sigan con su cola local.
