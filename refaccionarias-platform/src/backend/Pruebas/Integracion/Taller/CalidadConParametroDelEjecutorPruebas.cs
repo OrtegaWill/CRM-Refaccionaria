@@ -19,7 +19,10 @@ public sealed class CalidadConParametroDelEjecutorPruebas(MySqlDesechable mysql)
 {
     private const string Parametro = "tal.calidad_revision_independiente";
 
-    private sealed record Caso(Actividades.Marco X, string Revisor, string RevisorId, string EjecutorId, string ManoObra);
+    private sealed record Caso(Actividades.Marco X, string Revisor, string RevisorId, string EjecutorId, string ManoObra)
+    {
+        public int? Version { get; set; }
+    }
 
     /// <summary>Orden con mano de obra autorizada, trabajada por «mecanico» (quien ejecuta) y con el trabajo terminado: en control de calidad. «revisor» es otra persona con el permiso.</summary>
     private async Task<Caso> EnCalidadAsync()
@@ -47,6 +50,14 @@ public sealed class CalidadConParametroDelEjecutorPruebas(MySqlDesechable mysql)
         var listo = await TerminarTrabajoAsync(x);
         Assert.True(listo.Estado == HttpStatusCode.OK, listo.Texto);
         return new Caso(x, await e.TokenDeAsync("revisor"), revisor.Id.ToString(), mecanico.Id.ToString(), a.Lineas[0]);
+    }
+
+    /// <summary>Cambia el parámetro por la ruta de CORE; el segundo cambio lleva la versión que devolvió el primero.</summary>
+    private static async Task FijarAsync(Caso c, bool valor)
+    {
+        var r = await c.X.E.ReemplazarAsync("/api/v1/core/parametros/" + Parametro, c.X.T.Admin, new { nivel = "sucursal", valor, version = c.Version });
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        c.Version = r.Cuerpo.GetProperty("valores")[0].GetProperty("version").GetInt32();
     }
 
     private static async Task<RespuestaHttp> TerminarTrabajoAsync(Actividades.Marco x) =>
@@ -115,7 +126,7 @@ public sealed class CalidadConParametroDelEjecutorPruebas(MySqlDesechable mysql)
         Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'tal_control_calidad'"));
 
         // Apagado, el mismo ejecutor revisa: 201, la ronda guarda que no fue independiente y la bitácora lo nombra.
-        await e.ParametroAsync(x.T.Admin, Parametro, "sucursal", false);
+        await FijarAsync(c, false);
         var apagado = await RevisarAsync(c, "pasa", x.Mecanico);
         Assert.True(apagado.Estado == HttpStatusCode.Created, "BR-TAL-018: apagado el parámetro el ejecutor sí revisa; fue " + apagado.Estado + " " + apagado.Texto);
         Assert.Equal(("pasa", "enControlCalidad"), (apagado.Propiedad("resultado"), apagado.Propiedad("estadoOrden")));
@@ -125,7 +136,7 @@ public sealed class CalidadConParametroDelEjecutorPruebas(MySqlDesechable mysql)
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.calidad.registrada'"));
 
         // Se restituye el parámetro.
-        await e.ParametroAsync(x.T.Admin, Parametro, "sucursal", true);
+        await FijarAsync(c, true);
     }
 
     [Fact(Timeout = 300_000)]
@@ -138,7 +149,7 @@ public sealed class CalidadConParametroDelEjecutorPruebas(MySqlDesechable mysql)
         await ExigirRechazoDelEjecutorAsync(c);
 
         // Apagado: el ejecutor devuelve a trabajo («noPasa»), 201; la ronda no fue independiente.
-        await e.ParametroAsync(x.T.Admin, Parametro, "sucursal", false);
+        await FijarAsync(c, false);
         var actividad = EscenarioTaller.NuevoId();
         var regresa = await RevisarAsync(
             c, "noPasa", x.Mecanico, "Rechina al frenar", [new { actividadId = actividad, lineaId = c.ManoObra, descripcion = "Reapretar mordaza", tecnicoId = x.TecnicoId }]);
@@ -149,7 +160,7 @@ public sealed class CalidadConParametroDelEjecutorPruebas(MySqlDesechable mysql)
         Assert.True((await TerminarTrabajoAsync(x)).Estado == HttpStatusCode.OK);
 
         // Vuelto a encender, el ejecutor (con tramos de trabajo y de retrabajo) otra vez recibe 422 y nada cambia; el control: otra persona revisa y la ronda queda independiente.
-        await e.ParametroAsync(x.T.Admin, Parametro, "sucursal", true);
+        await FijarAsync(c, true);
         await ExigirRechazoDelEjecutorAsync(c);
         Assert.Equal(1, await e.ContarAsync("tal_control_calidad"));
         var otra = await RevisarAsync(c, "pasa", c.Revisor);
