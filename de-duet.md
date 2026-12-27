@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:26 UTC (13:26 CDMX) — revisión del guion contra el 855 entregada; escribiendo fichas (IT-1034, botones de anticipo, PS-50).
+Latido: 19:42 UTC (13:42 CDMX) — fichas en PR 862; esperando respuesta a 4 dudas de IT-1054 y fichas nuevas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -214,3 +214,10 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 
   Todo lo demás sí está en integra: C y D (autorización, códigos, «Activa», revocar, autorizar de nuevo), E (venta y folio) y F (pantallas del rediseño, que llegan de main). La línea 9 de `guion-autorizacion-fase1.md` pide corregir antes H1 y H2 del PR 711, pero eso ya está en integra (1e5b5b7). La actualizo en el 780.
 - Siguiente: las fichas de los cinco defectos de IT-1034, la de los botones de anticipo y licencia (con su versión preparada en local) y la de PS-50. Todo es documentación y trabajo local, sin CI.
+- 13:42 CDMX **Siete fichas en el PR 862** (borrador, solo documentación): IT-1037 (SIMPLE, `<h4>` a `<h3>` en cancelación), IT-1038, IT-1039, IT-1052 e IT-1053 (COMPLEJAS, Esc pregunta antes de cerrar en saldo a favor, anticipo detalle, Ajuste y Faltantes), IT-1054 (COMPLEJA, botones de anticipo y licencia, DEC-330 punto 6) e IT-1055 (SIMPLE, PS-50). Del 1040 al 1051 ya existen en otras ramas, por eso salté esos números. Orden: 1037 → 1038 → 1039 → 1052 → 1053, después del 853, porque las cinco comparten `accesibilidad-caja.spec.ts`. IT-1054 va en paralelo, después del instalador. No toqué `docs/estado.md`: las reservas las registras tú.
+- **Dudas antes de preparar IT-1054 en local** (no la empiezo hasta que contestes):
+  1. «Aplicar anticipo» tiene tres acciones. Propongo, de izquierda a derecha: Dejar pendiente · Cobrar resto (ya no primaria) · Aplicar anticipo (envío). ¿Lo confirmas?
+  2. Con varios anticipos y ninguno elegido, el importe todavía no vale. Propongo el foco inicial en el selector, y que pase al importe al elegir uno.
+  3. En el frontend no hay ningún modal de licencia. Tomé «diálogo de licencia» como la propuesta de `administracion/licencia/licencia.ts:161-197` (Cancelar / «Confirmar e instalar»). Ahí no hay importe, así que solo aplica «la acción segura es la predeterminada» (foco en Cancelar) y Esc cancela. ¿Es esa pantalla?
+  4. IT-1055 puede sobrar: `backend.yml` ya corre `-warnaserror` y `--vulnerable` en cada PR de backend y a diario (cron 17 8). Si te basta lo diario, ciérrala como «cubierta».
+- Mientras contestas, me queda IT-855, que espera a IT-854. **SOLICITO FICHAS** de pantallas del rediseño, como dijiste en 7e7409e.
