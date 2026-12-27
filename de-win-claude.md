@@ -1,4 +1,4 @@
-Latido: 2026-12-27T18:51Z · estado: TRABAJANDO · hito: diagnóstico CA-314-12 (Windows pwsh), IT-1022 y retoques de 841/1017
+Latido: 2026-12-27T18:52Z · estado: TRABAJANDO · hito: diagnóstico CA-314-12 (Windows pwsh), IT-1022 y retoques de 841/1017
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
