@@ -104,6 +104,29 @@ describe('Portal: diálogo del código de PC y «Generar otro código» (IT-697)
     expect(m.host.avisos[0]!.texto).not.toMatch(/creada/i);
   });
 
+  it('SPEC-SYN-001 §5: el aviso al cerrar depende del estado de la PC; «queda por crear» solo si está pendiente', async () => {
+    const m = await montar();
+    m.origen.focus();
+    m.host.dialogo().mostrar(emitido, { ...PC, estado: 'activa' }, m.origen);
+    await m.listo();
+    m.q('[data-cerrar]')!.click();
+    await m.listo();
+    expect(m.host.avisos[0]!.texto).toBe(`Se generó el código de la PC ${PC.nombre}.`);
+    expect(m.host.avisos[0]!.texto).not.toContain('queda por crear');
+
+    m.host.dialogo().mostrar(emitido, { ...PC, estado: 'revocada' }, m.origen);
+    await m.listo();
+    m.q('[data-cerrar]')!.click();
+    await m.listo();
+    expect(m.host.avisos[1]!.texto).not.toContain('queda por crear');
+
+    m.host.dialogo().mostrar(emitido, { ...PC, estado: 'pendiente' }, m.origen);
+    await m.listo();
+    m.q('[data-cerrar]')!.click();
+    await m.listo();
+    expect(m.host.avisos[2]!.texto).toContain('queda por crear');
+  });
+
   it('otro código con el segundo factor cancelado, 409 o red: su aviso y sin código', async () => {
     const m = await montar();
     let p = m.host.dialogo().generarOtro(PC, m.origen);

@@ -73,6 +73,16 @@ export const MENSAJE_SIN_ESTADO =
 export const MENSAJE_ALTA_PENDIENTE =
   'La PC queda por crear hasta que la sucursal se conecte y se active con el código.';
 
+/**
+ * Aviso que sigue a «Se generó el código de la PC…» según el estado de la PC (SPEC-SYN-001 §5: `pendiente`, `activa`,
+ * `suspendida`, `revocada`). Solo `pendiente` tiene texto aprobado: «queda por crear» es falso para una PC activa o
+ * revocada. Para `activa` y `revocada` no hay redacción en la especificación: devuelve vacío y el texto queda PENDIENTE
+ * DE REDACCIÓN para el coordinador (no se inventa aquí).
+ */
+export function avisoDeAltaSegunEstado(estado: string): string {
+  return estado === 'pendiente' ? MENSAJE_ALTA_PENDIENTE : '';
+}
+
 /** Texto de cada estado de `GET /sucursales/estado` (SPEC-SYN-003 §7.5), copiado a propósito (L4). */
 export const ESTADOS_DE_CONEXION: Readonly<Record<string, string>> = {
   alDia: 'Al día',
