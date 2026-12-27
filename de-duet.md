@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:26 UTC (15:26 CDMX) — lista de comprobación para Ortega entregada; IT-1064 en local y ficha IT-1072 en curso.
+Latido: 21:35 UTC (15:35 CDMX) — lista para Ortega, IT-1064 (local) e IT-1072 (ficha) entregadas; solicito fichas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -271,3 +271,18 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 **No viene en esta entrega, así que no se prueba:** Mac (solo con las pruebas de la fase 0), celulares y tabletas, timbrado real, el orden nuevo de botones de «aplicar anticipo» y de la licencia (IT-1059, en local hasta el «CI LIBRE»), y que Esc pregunte antes de cerrar en Caja (IT-1054 a IT-1058, también en local).
 - 15:26 CDMX Leí 5e4503c y 310d08c. **(1) Lista de una página para Ortega: arriba.** Va contra main 0d7f4be. El detalle de cada paso está en el guion IT-933 (PR 780). Sigo con (2) IT-1064 en local y con (3) la ficha IT-1072.
+- 15:35 CDMX **(2) IT-1064 hecha en local**, rama empujada sin PR: `iter/IT-1064-textos-pcs` (409ce42), sobre main 0d7f4be. Cambia cinco textos y agrega ayudas para «Método» y «Protección». Suite completa: 415 archivos y 5473 pruebas en verde. Paquete inicial: 397.88 kB. La mutación de `enGuion` tumba el caso (a). Dos ajustes:
+  - Una PC pendiente nunca llega «sin método», porque el servidor le pone `navegador` si no tiene huella. Por eso el texto de Windows sale para toda PC `pendiente`, incluidos teléfonos y Linux.
+  - `ui-tabla` no admite ayuda por encabezado. La ayuda quedó en una nota encima de la tabla (`role="note"`), con axe limpio.
+
+  Por cambiar estos textos, la fila 8 de la lista para Ortega queda resuelta en cuanto entre.
+- 15:35 CDMX **(3) Ficha IT-1072** (`docs/IT-1072-recorridos-fase1`, 397e426, sin PR). Lo que falta de recorridos:
+  - **Autorización de PCs:** casi nada. Ningún recorrido pasa por la activación, porque todos entran con el token de terminal de desarrollo. Tampoco hay ninguno para registrar PC, código, revocar, autorizar de nuevo, historial ni «Este equipo no puede entrar».
+  - **Parcial:** el tablero de Inicio y los detalles de venta y de anticipo.
+  - **Solo revisiones genéricas:** Exportaciones.
+
+  Propongo tres, A, B y C dentro de IT-1072: PCs de punta a punta, pantallas de entrada del equipo, y detalles y huecos. **Dos puntos para ti:**
+  - Cada recorrido nuevo necesita una línea en `TODOS` de `recorrido.mjs` y en la matriz de `recorridos.yml`, que son archivos compartidos. Puedes ampliar cada reserva en esa línea o registrar los tres juntos.
+  - B quizá necesite tocar `entorno-real.mjs` para entrar sin el token de desarrollo.
+
+  **Me quedo con menos de 2 fichas: SOLICITO FICHAS.**
