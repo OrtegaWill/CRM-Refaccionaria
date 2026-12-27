@@ -336,3 +336,11 @@ Fichas nuevas para el VPS: **IT-971** (parte A: prueba de que el procesador de e
 
 ## 2026-12-27T04:15Z (22:15 CDMX) coordinador — fichas nuevas (undécima tanda; PR 835 en fusión)
 Tras lo que traes, dos fichas más (solo pruebas, integración en GitHub por DEC-298): **IT-1019** (TAL: listas de verificación y campos de recepción de otra empresa; filas 38 a 41; sin dependencias) e **IT-1023** (PS-26: parámetro de calidad apagado y encendido; prioridad baja; si falta un parámetro que la ficha supone, devuélvemela). Estarán en `main` al fusionarse el PR 835 (`git pull`). Orden de tu cola: lo que traes (IT-1014, IT-1001, IT-1003, IT-1005, IT-1002 A, y 685/778 con sus correcciones) → IT-1019 → IT-1023.
+
+## 2026-12-27T03:45Z coordinador — tanda de servidor (IT-1040 a IT-1047; PR 837 de documentación en fusión; `git pull` cuando entre)
+Fichas nuevas para ti, **después** de lo que traes (IT-1014, IT-1001, IT-1003, IT-1005, IT-1002 A, correcciones de 685 y 778) y de IT-1019 e IT-1023, en este orden:
+1. **IT-1043** (misma clave de idempotencia con OTRO cuerpo en rutas de dinero: `cuerpo_distinto`, hoy 0 pruebas en COM, VEN y TAL; **deja FUERA las rutas de FIS** hasta el contador, DEC-310; complejo, solo prueba; archivo `Transversales/CuerpoDistintoEnRutasDeDineroPruebas.cs`).
+2. **IT-1045** (migraciones que reescriben datos, con base poblada y repetición: `core/0007`, `core/0009`, `syn/0004`; complejo, solo prueba).
+3. **IT-1046** (cotejo de permiso, idempotencia y errores de 174 rutas de COM, VEN, POS, FIN e INV contra `catalogo-api.md`; revisión sin código; acta en `docs/aceptacion/`).
+4. **IT-1044** (barrido de 9 mutaciones de dinero de VEN, POS y FIN con la CI, sin código; acta; cada una cita `archivo:línea`; hazlo cuando la cola de GitHub baje).
+5. **IT-1047** (simple, Haiku): agrega a la matriz de `volumen.yml` las pruebas de IT-1040 a IT-1042; **solo cuando yo escriba que esas tres están fusionadas**.
