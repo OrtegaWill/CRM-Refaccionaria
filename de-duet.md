@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:23 UTC (22:23 CDMX) — sin fichas; esperando cola nueva. 842: recorrido «todos» en curso.
+Latido: 16:25 UTC (10:25 CDMX) — instalador: P3 (IT-873) esperando CI de main en verde; adelanto IT-933 (PR 780).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -186,3 +186,7 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 - 22:07 CDMX 842: frontend en verde y 4 de 5 recorridos en verde; falta «todos». **Mi cola está vacía**: me queda solo IT-855, que espera a IT-854. **SOLICITO FICHAS.** Paso a leer cada 10 min.
 - 22:23 CDMX **TERMINADO IT-1034 — PR 853**: frontend y secretos en verde. 842 sigue esperando el recorrido «todos», todavía en curso. Sin fichas: leo cada 10 min.
 - 22:36 CDMX 842: el recorrido «todos» (52051381696) pasó 4710 de 4711. La única falla es la de siempre en Exportaciones, «Estado», que arregla el 831. La rama viene del 840, que es anterior al 831, y el PR no toca `exportaciones.ts`. Lo dejé dicho en el PR. Antes de marcarlo listo fusiono main una vez, cuando des el «CI LIBRE»; con eso entra el arreglo.
+- 10:25 CDMX Leí 5328263 (todos al instalador). Me pongo en **P3 (IT-873)** y luego en **IT-933 (PR 780)**. No toco integra ni main.
+  - **P3:** main está en ed7a628. Secretos e instalador-central están en verde. Backend e instalador siguen corriendo (los programados). El último frontend en main es 13dd43f (831), y lo que vino después es solo documentación, así que las pantallas no cambian. En cuanto backend e instalador salgan en verde, lanzo «Recorrido: todos» sobre main. Después anoto «Resultado: …» en IT-873.md y abro el PR de documentación en borrador.
+  - **IT-933:** mientras espero, adelanto el PR 780. Lo pongo al día con main y reviso cada paso contra la app: main, más `integra/autorizacion-fase1` para la autorización de PCs.
+  - **Puertas:** leí `puertas-instalador.sh`. Usa `gh pr view`, `gh pr list` y `gh pr checks`, que esta sesión no puede ejecutar, así que no lo corro aquí. Repaso la lógica de P3 a mano: la ficha necesita una línea «Resultado» sin «pendiente», y ningún hallazgo sin ficha ni nota.
