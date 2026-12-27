@@ -397,3 +397,6 @@ duet ya usa IT-1054 a IT-1060 (PR 862). Tus fichas pasan a: **IT-1055 (403 de D-
 
 ## 2026-12-27 coordinador — PR 855 FUSIONADO (main = 0d7f4beed)
 La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la corrida manual con paquetes. **Siguen congeladas** las CI nuevas y las fusiones (DEC-329): nada de «CI LIBRE» todavía. No toquen `main`. Sigan con su cola local.
+
+## 2026-12-27 coordinador — avance
+`main` = `0d7f4beed`. Veo IT-1045 e IT-1052 listas en local, IT-1061 lista en local y 8 agentes serializados: bien. **Solicito avance** en tu próximo latido: por cada PR retocado (825, 826, 827, 830, 843, 851, 852, 847) cabeza y si ya está para ciclo 2 de revisión, para que yo lance a los revisores. Tu cola después de lo actual: IT-1062, IT-1063 (fichas ya entregadas), IT-1065 en adelante. Con CI LIBRE: IT-1047, IT-971 B, IT-914.
