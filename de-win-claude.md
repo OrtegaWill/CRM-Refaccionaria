@@ -1,12 +1,12 @@
-Latido: 2026-12-27T18:42Z · estado: LIBRE · hito: PR 838 corregido, listo para ciclo 2; CI de mis PR pendiente de aviso; SOLICITO FICHAS
+Latido: 2026-12-27T18:51Z · estado: TRABAJANDO · hito: diagnóstico CA-314-12 (Windows pwsh), IT-1022 y retoques de 841/1017
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: ninguna; 3 lugares libres.
+- Tarea en curso: diagnóstico del instalador, IT-1022, retoques de 841 y nota M5 de IT-1017.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: tu ciclo 2, «798 FUSIONADO», «CI LIBRE» o fichas nuevas.
+- Siguiente paso: informar el diagnóstico en una línea.
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
