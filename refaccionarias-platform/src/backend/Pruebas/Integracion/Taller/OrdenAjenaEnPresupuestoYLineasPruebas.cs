@@ -6,6 +6,7 @@ using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
+using Actividades = Plataforma.Pruebas.Integracion.Taller.ActividadesYTerminarTrabajoPruebas;
 
 namespace Plataforma.Pruebas.Integracion.Taller;
 
@@ -241,19 +242,42 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
         Assert.Equal("descartado", control.Propiedad("estado"));
     }
 
-    // ---------- Fila 29: cancelar una línea ----------
+    // ---------- Fila 29: cancelar una línea (la orden debe tener su presupuesto autorizado) ----------
+
+    /// <summary>El escenario de actividades de TAL: la orden aceptada, con jefe, mecánicos y bahía; se usa solo para dejar una orden con líneas autorizadas.</summary>
+    private async Task<Actividades.Marco> MarcoAutorizadoAsync()
+    {
+        var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, new FallaDeTaller());
+        var t = await e.TiendaAsync();
+        var m = await EscenarioTaller.MundoAsync(e);
+        var jefe = await e.UsuarioConLimitesAsync("jefe", Actividades.PermisosDelJefe);
+        var (mecanico, _) = await e.CrearUsuarioConRolAsync("mecanico", Actividades.PermisosDelMecanico);
+        var (otro, _) = await e.CrearUsuarioConRolAsync("mecanico2", Actividades.PermisosDelMecanico);
+        var tecnico = await e.PublicarAsync("/api/v1/tal/tecnicos", m.Asesor, new { usuarioId = mecanico.Id, especialidades = "Motor" });
+        var tecnico2 = await e.PublicarAsync("/api/v1/tal/tecnicos", m.Asesor, new { usuarioId = otro.Id, especialidades = "Frenos" });
+        var bahia = await e.PublicarAsync("/api/v1/tal/bahias", m.Asesor, new { codigo = "B7", nombre = "Bahía B7" });
+        Assert.True(bahia.Estado == HttpStatusCode.Created, bahia.Texto);
+        var orden = (await m.AbiertaAsync()).Propiedad("id")!;
+        var x = new Actividades.Marco(e, t, m, jefe, orden, tecnico.Propiedad("id")!, await e.TokenDeAsync("mecanico"), tecnico2.Propiedad("id")!, await e.TokenDeAsync("mecanico2"), bahia.Propiedad("id")!);
+        await e.ParametroAsync(t.Admin, "tal.presupuesto_vigencia_dias", "empresa", "15");
+        await Actividades.AceptarAsync(x, orden);
+        return x;
+    }
 
     [Fact(Timeout = 300_000)]
     public async Task BR_CORE_001_fila_29_cancelar_linea_con_orden_de_otra_sucursal_responde_404_sin_efecto()
     {
-        var x = await MarcoAsync();
+        var x = await MarcoAutorizadoAsync();
         using var e = x.E;
-        var linea = IdDeLinea(await BorradorConLineaAsync(x));
-        var llamada = Peticion(x, HttpMethod.Post, $"{Orden(x.Orden)}/lineas/{linea}/cancelar", new { motivo = "El cliente lo hará después", version = await VersionAsync(x) });
+        var servicio = await e.ProductoAsync(x.T, "TAL-AJ-C1", 500m, tipo: "servicio");
+        var a = await Actividades.AutorizadaAsync(x, null, ("manoObra", servicio, 1m), ("manoObra", servicio, 1m));
+        var version = await Actividades.VersionAsync(x);
+        Func<Task<RespuestaHttp>> llamada = () => e.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Orden(x)}/lineas/{a.Lineas[0]}/cancelar", x.Jefe, new { motivo = "El cliente lo hará después", version }, EscenarioTaller.NuevoId());
 
         await ExigirNoExisteSinEfectoAsync(e, x.Orden, llamada);
 
-        var control = await llamada();
+        var control = await llamada(); // con la orden propia, la línea sin trabajo se cancela
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
         Assert.Equal("cancelada", control.Propiedad("estado"));
     }
@@ -291,7 +315,7 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
     // ---------- Cruce de hijo: una línea de otra orden de la misma sucursal con el {id} propio ----------
 
     [Fact(Timeout = 300_000)]
-    public async Task BR_CORE_001_una_linea_de_otra_orden_con_el_id_propio_responde_404_sin_efecto_en_editar_retirar_y_cancelar()
+    public async Task BR_CORE_001_una_linea_de_otra_orden_con_el_id_propio_responde_404_sin_efecto_en_editar_y_retirar()
     {
         var x = await MarcoAsync();
         using var e = x.E;
@@ -306,7 +330,6 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
         {
             ("editar", Peticion(x, HttpMethod.Put, $"{Orden(propia)}/lineas/{lineaDeLaOtra}", new { tipo = "manoObra", conceptoId = x.Servicio, cantidad = 5m, version = await VersionAsync(x, propia) })),
             ("retirar", Peticion(x, HttpMethod.Delete, $"{Orden(propia)}/lineas/{lineaDeLaOtra}?version={await VersionAsync(x, propia)}", null)),
-            ("cancelar", Peticion(x, HttpMethod.Post, $"{Orden(propia)}/lineas/{lineaDeLaOtra}/cancelar", new { motivo = "Cruce de línea", version = await VersionAsync(x, propia) })),
         };
 
         foreach (var (nombre, llamada) in llamadas)
@@ -318,5 +341,32 @@ public sealed class OrdenAjenaEnPresupuestoYLineasPruebas(MySqlDesechable mysql)
             Assert.Equal("core.no_existe", r.Codigo);
             await ExigirSinCambioAsync(e, propia, fotoAntes, estadoAntes);
         }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_001_una_linea_de_otra_orden_con_el_id_propio_responde_404_sin_efecto_en_cancelar()
+    {
+        var x = await MarcoAutorizadoAsync();
+        using var e = x.E;
+        var servicio = await e.ProductoAsync(x.T, "TAL-AJ-C2", 500m, tipo: "servicio");
+        var deLaOtra = await Actividades.AutorizadaAsync(x, null, ("manoObra", servicio, 1m));
+        var (_, unidad2) = await x.M.OtraUnidadAsync("ECO-2");
+        var propia = (await x.M.AbiertaAsync(EscenarioTaller.Apertura(x.M.Cliente, unidad2))).Propiedad("id")!;
+        await Actividades.AceptarAsync(x, propia);
+        var deLaPropia = await Actividades.AutorizadaAsync(x, propia, ("manoObra", servicio, 1m)); // la orden propia sí admite cancelar: el 404 viene de la línea ajena
+        var version = await Actividades.VersionAsync(x, propia);
+        Task<RespuestaHttp> Cancelar(string linea) => e.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Orden(x, propia)}/lineas/{linea}/cancelar", x.Jefe, new { motivo = "Cruce de línea", version }, EscenarioTaller.NuevoId());
+
+        var fotoAntes = await FotoDeTablasAsync(e);
+        var estadoAntes = await EstadoYVersionAsync(e, propia);
+        var r = await Cancelar(deLaOtra.Lineas[0]);
+        Assert.True(r.Estado == HttpStatusCode.NotFound, $"la línea de otra orden debe responder 404, no {r.Estado} {r.Texto}");
+        Assert.Equal("core.no_existe", r.Codigo);
+        await ExigirSinCambioAsync(e, propia, fotoAntes, estadoAntes);
+
+        // Control: la línea propia sí se cancela.
+        var control = await Cancelar(deLaPropia.Lineas[0]);
+        Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
     }
 }
