@@ -766,3 +766,56 @@ function Fiscal-Demo([string]$ClaveServicio, [string]$Tipo) {  # $true si cambi�
     Set-ItemProperty -Path $ClaveServicio -Name Environment -Value $nuevo -Type MultiString
     return $true
 }
+
+# Reemplazo atómico de un archivo (DEC-314): [IO.File]::Replace sustituye el destino de una sola operación del sistema; si falla, el destino queda como estaba.
+# Move-Item -Force en Windows PowerShell 5.1 borra el destino y luego mueve: un fallo entre las dos dejaría sin el archivo vigente.
+function Reemplazar-Archivo([string]$Nuevo, [string]$Destino) {
+    if (Test-Path -LiteralPath $Destino) { [IO.File]::Replace($Nuevo, $Destino, [NullString]::Value) }
+    else { [IO.File]::Move($Nuevo, $Destino) }
+}
+
+# DEC-314, ADR-018 decisión 9: emisión del certificado del servidor. La usan el instalador y la tarea diaria de renovación, para que no haya
+# dos copias que diverjan. Emite con la autoridad local ya cargada ($Autoridad, con su llave) un certificado de $Dias días (730 de omisión)
+# para los nombres de $SanTexto ("DNS:a,DNS:b,IP:x", el formato de pki\servidor.san). Escribe servidor.pfx, servidor.crt y servidor.san con un
+# temporal en la misma carpeta y un renombrado encima: quien los lea (el servicio web) nunca ve un archivo a medias, y si algo falla no se toca ninguno.
+# Primero se renombra el .pfx y al final el .crt: si algo se corta entre los dos, el .crt sigue viejo y la tarea lo vuelve a intentar.
+# Los temporales nacen dentro de pki y heredan sus permisos (el servicio solo lee: Proteger-Ruta $pki ... 'RX'). Devuelve el certificado nuevo.
+function Emitir-CertificadoServidor($Autoridad, [string]$Pki, [string]$SanTexto, [string]$Cn, [string]$PfxClave, [int]$Dias = 730) {
+    Add-Type -AssemblyName System.Security
+    $X = 'System.Security.Cryptography.X509Certificates'
+    $dns = New-Object System.Collections.Generic.List[string]; $ipsSan = New-Object System.Collections.Generic.List[string]
+    foreach ($e in ($SanTexto -split ',')) {
+        $e = $e.Trim()
+        if ($e.StartsWith('DNS:')) { $dns.Add($e.Substring(4)) } elseif ($e.StartsWith('IP:')) { $ipsSan.Add($e.Substring(3)) }
+    }
+    if ($dns.Count + $ipsSan.Count -eq 0) { Fallar 'La lista de nombres del certificado del servidor está vacía.' }
+    $pfxNuevo = Join-Path $Pki '.servidor.pfx.nuevo'; $crtNuevo = Join-Path $Pki '.servidor.crt.nuevo'; $sanNuevo = Join-Path $Pki '.servidor.san.nuevo'
+    try {
+        $rsa = [Security.Cryptography.RSA]::Create(2048)
+        $req = New-Object "$X.CertificateRequest" -ArgumentList "CN=$Cn", $rsa, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509BasicConstraintsExtension" -ArgumentList $false, $false, 0, $true))
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509KeyUsageExtension" -ArgumentList ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'DigitalSignature, KeyEncipherment'), $true))
+        $oids = New-Object Security.Cryptography.OidCollection; [void]$oids.Add((New-Object Security.Cryptography.Oid '1.3.6.1.5.5.7.3.1'))
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509EnhancedKeyUsageExtension" -ArgumentList $oids, $false))
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509SubjectKeyIdentifierExtension" -ArgumentList $req.PublicKey, $false))
+        $sab = New-Object "$X.SubjectAlternativeNameBuilder"
+        foreach ($n in ($dns | Sort-Object -Unique)) { $sab.AddDnsName($n) }
+        foreach ($i in ($ipsSan | Sort-Object -Unique)) { $sab.AddIpAddress([Net.IPAddress]::Parse($i)) }
+        [void]$req.CertificateExtensions.Add($sab.Build())
+        if ($Autoridad.NotAfter.ToUniversalTime() -lt [DateTime]::UtcNow.AddDays($Dias)) {
+            Fallar "La autoridad local vence el $($Autoridad.NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')), antes de los $Dias días del certificado del servidor: no se puede emitir. Renueve la autoridad con -RenovarAutoridad (y repita confiar-pc.ps1 en cada PC)."
+        }
+        $serie = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serie); $serie[0] = $serie[0] -band 0x7F
+        $hoja = $req.Create($Autoridad, [DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays($Dias), $serie)
+        $conLlave = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($hoja, $rsa)
+        [IO.File]::WriteAllBytes($pfxNuevo, $conLlave.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $PfxClave))
+        [IO.File]::WriteAllText($crtNuevo, (Certificado-APem $hoja))
+        [IO.File]::WriteAllText($sanNuevo, $SanTexto + "`n")
+        Reemplazar-Archivo $pfxNuevo (Join-Path $Pki 'servidor.pfx')
+        Reemplazar-Archivo $crtNuevo (Join-Path $Pki 'servidor.crt')
+        Reemplazar-Archivo $sanNuevo (Join-Path $Pki 'servidor.san')
+    } finally {
+        foreach ($t in @($pfxNuevo, $crtNuevo, $sanNuevo)) { if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue } }
+    }
+    return $hoja
+}
