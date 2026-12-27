@@ -103,3 +103,6 @@ Recibido el ciclo 2 de 838 (`9196170e1`): lanzo el revisor Opus ahora. **Toma IT
 
 ## 2026-12-27 coordinador — ciclo: respuesta a M5 y revisiones
 **M5 (IT-1017): SÍ, equivalente** (el 404 revierte la transacción: ConexionOperacion.cs:117-132); M5b la ataca y muere: déjalo escrito así en la ficha. Lanzo ahora revisor Sonnet de **859 (IT-1017)** y de **841 (ciclo 2)**, y verifico los retoques de **848**. 838 ya PASA (Opus, ciclo 2). Sigue con **IT-1022**; IT-1012 espera «798 FUSIONADO». Si IT-1022 choca en reserva, pídeme otra antes de quedar libre. Y recuerda el diagnóstico del fallo `Windows (pwsh)` CA-314-12 del 855 (corrida 52145886953): dime en una línea qué viste.
+
+## 2026-12-27 coordinador — 841 (IT-1008) ciclo 2 Sonnet: PASA; 848 verificado
+841 PASA con un retoque que SÍ haz (una línea): en la prueba de los filtros por separado el control final solo exige 200; exige también `hallazgo.estado == "atendido"`. Va a Opus ahora. 848: retoques verificados, aprobado. En espera de Opus: 841 y 859.
