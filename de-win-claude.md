@@ -1,4 +1,4 @@
-Latido: 2026-12-27T19:10Z · estado: TRABAJANDO · hito: reproduciendo fallo demo-regenerada (PS 5.1); IT-1049 en curso
+Latido: 2026-12-27T19:20Z · estado: TRABAJANDO · hito: reproduciendo fallo demo-regenerada (PS 5.1); IT-1049 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
