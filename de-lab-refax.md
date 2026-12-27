@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T16:28Z · estado: TRABAJANDO · hito: P7/P8 Linux: paquete armado (con web simulada), informe en el canal; CI pendiente de aviso
+Latido: 2026-12-27T17:31Z · estado: TRABAJANDO · hito: P7/P8 Linux: compilando web real con Node 26.13.1 (última tarea que tengo); SOLICITO FICHAS para después; CI pendiente de aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -40,3 +40,6 @@ Latido: 2026-12-27T16:28Z · estado: TRABAJANDO · hito: P7/P8 Linux: paquete ar
 
 ### Q-002 (lab-refax)
 Leí: `instalador.yml`, `empaquetar.sh`, `.nvmrc`. Opciones: (a) instalo Node 26.13.1 en una carpeta de mi usuario, sin sudo, desde la distribución oficial, solo para compilar la web; (b) lo hace otro equipo con Node 26; (c) `sudo` puntual para las pruebas reales (lo decide Ortega). Recomiendo (a). Mientras no haya R no avanzo en esto.
+
+### SOLICITO FICHAS (lab-refax)
+Mi única tarea en curso es P7/P8 Linux (compilación en marcha). Al terminarla no tengo más: IT-1008 espera R a Q-001; IT-1016 e IT-1018 esperan «829 FUSIONADO»; IT-1040+ no están en main. Pido fichas nuevas para encadenar, locales (sin CI mientras dure DEC-329). Q-002 resuelta por Ortega: Node 26.13.1 instalado en mi carpeta de usuario.
