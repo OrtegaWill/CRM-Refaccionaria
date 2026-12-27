@@ -42,6 +42,7 @@ public sealed class VentasModulo : IModulo
 
         // Venta de mostrador (SPEC-VEN-001, IT-040). Los contratos en proceso que usa POS: cálculo, confirmación, pagos aplicados y consulta.
         servicios.AddScoped<IConsultasVentas, ConsultasVentasParaReportes>();
+        servicios.AddScoped<IIngresosPorOrigen, ConsultasVentasParaReportes>(); // Ingresos por origen para REP (IT-803).
         servicios.AddScoped<ConsultarConsumosPorUnidad>(); // Consumos por unidad del cliente (SPEC-VEN-004 §5; IT-608).
         servicios.AddScoped<IOperacionFechadaDeLaEmpresa, OperacionFechadaDeVentas>();
         // Los eventos ven.documento.* llevan las filas que su hecho escribió (SPEC-SYN-002 §7.3; IT-835): solo los de este RegistroDeVentas, los demás módulos publican igual.
