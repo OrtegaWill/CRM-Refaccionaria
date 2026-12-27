@@ -60,7 +60,8 @@ public sealed class RecursosDeOtraEmpresaEnReferenciasYVehiculoPruebas(MySqlDese
         var conParteAjena = await e.ReemplazarAsync($"/api/v1/aut/vinculos/{idPropio}", admin, new { parteReferenciaId = parteAjena, tipoOpcion = "generica", version = 2 });
         Assert.Equal(parteAntes, await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(parte_referencia_id) FROM aut_vinculo_concepto WHERE id = {B(idPropio)}"));
         Assert.NotEqual(parteAjena.ToString(), parteAntes);
-        Assert.True(conParteAjena.Estado is HttpStatusCode.OK or HttpStatusCode.NotFound or HttpStatusCode.UnprocessableEntity, conParteAjena.Texto);
+        // CambioDeVinculo no tiene parteReferenciaId: el campo se ignora, por eso responde 200 y la parte guardada no cambia.
+        conParteAjena.Es(HttpStatusCode.OK);
     }
 
     [Fact(Timeout = 240_000)]
