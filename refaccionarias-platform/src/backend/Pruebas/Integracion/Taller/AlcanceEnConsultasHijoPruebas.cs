@@ -244,11 +244,11 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
         // Una anterior de otra empresa que dice corregir a la buena: ni la corrige ni es su primera vez.
         _ = await AutorizacionAsync(e, orden, version, asesor.Id, "2030-05-01 12:00:00", OtraEmpresa, SucursalA, corrige: buena);
 
-        // Lo mismo, de otra sucursal de la misma empresa: una tardía sobre la misma versión y una anterior que dice corregir a la buena.
-        _ = await AutorizacionAsync(e, orden, version, asesor.Id, "2030-06-11 12:00:00", EmpresaA, OtraSucursal);
+        // Lo mismo, de otra sucursal de la misma empresa: una tardía sobre la misma versión y una anterior que dice corregir a la tardía de esa sucursal.
+        var tardiaOtraSucursal = await AutorizacionAsync(e, orden, version, asesor.Id, "2030-06-11 12:00:00", EmpresaA, OtraSucursal);
         var ordenOtraSucursal = await OrdenAsync(e, asesor.Id, EmpresaA, OtraSucursal);
         var versionOtraSucursal = await PresupuestoAsync(e, ordenOtraSucursal, 1, "autorizado", asesor.Id, EmpresaA, OtraSucursal);
-        _ = await AutorizacionAsync(e, orden, version, asesor.Id, "2030-05-01 12:00:00", EmpresaA, OtraSucursal, corrige: buena);
+        _ = await AutorizacionAsync(e, orden, version, asesor.Id, "2030-05-01 12:00:00", EmpresaA, OtraSucursal, corrige: tardiaOtraSucursal); // la llave única admite una sola corrección por autorización
 
         // Una autorización de esta sucursal sobre un presupuesto de otra sucursal, y un presupuesto enviado y vencido de otra sucursal.
         _ = await AutorizacionAsync(e, ordenOtraSucursal, versionOtraSucursal, asesor.Id, "2030-06-13 12:00:00", EmpresaA, SucursalA);
