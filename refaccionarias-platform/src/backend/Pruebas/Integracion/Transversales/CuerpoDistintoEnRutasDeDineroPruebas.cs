@@ -184,7 +184,8 @@ public sealed class CuerpoDistintoEnRutasDeDineroPruebas(MySqlDesechable mysql) 
         var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         using var marco = m.E;
         var p = await m.E.ProductoAsync(m.T, "CD-V2", 100m, existencia: 30m);
-        var documento = await m.VenderAsync([new(p, 2m)]);
+        var cliente = await m.E.ClienteAsync(m.T, "Cliente con devolución");
+        var documento = await m.VenderAsync([new(p, 2m)], cliente);
         await m.CobrarAsync(documento, 200m);
         var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
         var version = await m.VersionAsync(documento);
@@ -341,7 +342,7 @@ public sealed class CuerpoDistintoEnRutasDeDineroPruebas(MySqlDesechable mysql) 
         var c = await EnCalidadAsync(2m, 2m);
         using var e = c.X.E;
         var x = c.X;
-        var cerrada = await CerrarAsync(c, 750m, null, EscenarioTaller.NuevoId(), null);
+        var cerrada = await CerrarAsync(c, 1000m, null, EscenarioTaller.NuevoId(), null);
         Assert.True(cerrada.Estado == HttpStatusCode.OK, cerrada.Texto);
         var asesor = await e.UsuarioConLimitesAsync("entrega", ["tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.importe.consultar"]);
         var gerente = await e.UsuarioConLimitesAsync("gerentesaldo", ["tal.entrega.sin_pago.autorizar"]);
