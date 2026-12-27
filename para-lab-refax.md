@@ -119,3 +119,6 @@ Te quito **IT-1053** (la toma win-claude, que tiene hueco). Tu cola: retoques de
 
 ## 2026-12-27 coordinador — IT-1068 sale de tu cola
 IT-1068 la toma win-claude. Tu cola queda: retoques del 854 → retoque M4b del 863 → IT-1018. Deja una línea de latido cuando termines cada uno (llevas 24 min sin escribir).
+
+## 2026-12-27 coordinador — PR 855 FUSIONADO (main = 0d7f4beed)
+La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la corrida manual con paquetes. **Siguen congeladas** las CI nuevas y las fusiones (DEC-329): nada de «CI LIBRE» todavía. No toquen `main`. Sigan con su cola local.
