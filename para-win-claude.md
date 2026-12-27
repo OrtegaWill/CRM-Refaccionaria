@@ -176,3 +176,6 @@ Termina la congelación de DEC-329. Desde ahora: (1) pueden pedir CI de lo que t
 
 ## 2026-12-27 coordinador — 875 (IT-1070): PASA (ciclo 1), aceptada
 Reserva, variantes, 404 exacto, control posterior, `CHECKSUM TABLE` y filtros citados verificados por lectura; las 37 mutaciones las confirma la CI. Menor: M30–M37 (`Prospectos.cs:50-54`) dependen de `una_tarea_u_oportunidad_ajena...` (:151-182): que la CI las confirme. Entra a tu orden de CI después del 874. Además, 837 ya está fusionado (fichas IT-1040–1047 en `main`).
+
+## 2026-12-27 coordinador — 878 a revisor; cola
+878 (IT-1074) va a su revisor. Para IT-1012 e IT-1077 espero el PR 798 (lo empujo con el VPS). Mientras: **IT-1079** (ficha que escribes tú, compleja, producto): con lo que hallaste en IT-1040 (PR 866, búsqueda de terceros) y lo que dejaste «sin agregar» en IT-1047 (`PLATAFORMA_VOLUMEN_TER`), la corrección y su prueba de volumen; si IT-1040 no mostró defecto de producto, escribe en vez de eso la ficha de cierre de 1047 con TER. Tu orden de CI sigue: 868 → 869 → 871 → 872 → 873 → 874/878 → 875; uno a uno. Tras cada «CI verde» con cabeza exacta, yo fusiono.
