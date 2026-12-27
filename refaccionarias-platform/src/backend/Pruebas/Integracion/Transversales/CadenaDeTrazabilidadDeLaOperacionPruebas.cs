@@ -83,6 +83,7 @@ public sealed class CadenaDeTrazabilidadDeLaOperacionPruebas(MySqlDesechable mys
             var salida = Assert.Single(kardex, m => m.GetProperty("tipo").GetString() == "salida_venta" && m.GetProperty("origen").GetProperty("id").GetString() == v.Documento);
             Assert.Equal(("ven.documento_linea", v.Linea), (salida.GetProperty("origen").GetProperty("tipo").GetString(), salida.GetProperty("origen").GetProperty("lineaId").GetString()));
             Assert.Equal(v.Quien.Usuario, salida.GetProperty("usuario").GetProperty("id").GetString());
+            Assert.Equal((v.Cantidad, -1), (salida.GetProperty("cantidad").GetDecimal(), salida.GetProperty("sentido").GetInt32()));
         }
 
         await ExigirNadaSinDocumentoAsync(e, salidas: 2, devoluciones: 0, pagos: 2);
@@ -97,8 +98,8 @@ public sealed class CadenaDeTrazabilidadDeLaOperacionPruebas(MySqlDesechable mys
 
         var salidaDeA = await FilasAsync(e, $"SELECT {Id("id")} FROM inv_movimiento WHERE origen_id = {Bin(w.VentaA.Documento)}");
         Assert.Equal(
-            $"entrada_devolucion_cliente|ven.devolucion_linea|{nota}|{w.VentaA.Linea}|{salidaDeA}|{w.B.Usuario}|{w.B.Pc}",
-            await FilasAsync(e, $"SELECT CONCAT_WS('|', tipo, origen_tipo, {Id("origen_id")}, {Id("origen_linea_id")}, {Id("compensa_a_id")}, {Id("creado_por")}, {Id("dispositivo_id")}) FROM inv_movimiento WHERE origen_id = {Bin(nota)}"));
+            $"entrada_devolucion_cliente|1|{Cantidad(w.VentaA.Cantidad)}|ven.devolucion_linea|{nota}|{w.VentaA.Linea}|{salidaDeA}|{w.B.Usuario}|{w.B.Pc}",
+            await FilasAsync(e, $"SELECT CONCAT_WS('|', tipo, sentido, cantidad, origen_tipo, {Id("origen_id")}, {Id("origen_linea_id")}, {Id("compensa_a_id")}, {Id("creado_por")}, {Id("dispositivo_id")}) FROM inv_movimiento WHERE origen_id = {Bin(nota)}"));
         Assert.Equal(
             $"ven.documento|{w.VentaA.Documento}|-100.00|{w.VentaA.Pago}|{w.B.Turno}|{w.B.Usuario}|{w.B.Pc}",
             await FilasAsync(e, $"SELECT CONCAT_WS('|', pagado_tipo, {Id("pagado_id")}, importe, {Id("compensa_a_id")}, {Id("turno_id")}, {Id("creado_por")}, {Id("dispositivo_id")}) FROM pos_pago WHERE id = {Bin(reembolso)}"));
@@ -110,6 +111,7 @@ public sealed class CadenaDeTrazabilidadDeLaOperacionPruebas(MySqlDesechable mys
         var entrada = Assert.Single(await KardexAsync(w), m => m.GetProperty("tipo").GetString() == "entrada_devolucion_cliente");
         Assert.Equal(("ven.devolucion_linea", nota), (entrada.GetProperty("origen").GetProperty("tipo").GetString(), entrada.GetProperty("origen").GetProperty("id").GetString()));
         Assert.Equal(salidaDeA, entrada.GetProperty("compensaAId").GetString());
+        Assert.Equal((w.VentaA.Cantidad, 1), (entrada.GetProperty("cantidad").GetDecimal(), entrada.GetProperty("sentido").GetInt32()));
         Assert.Equal(w.B.Usuario, entrada.GetProperty("usuario").GetProperty("id").GetString());
 
         // La venta A conserva su propio usuario y terminal; la venta B no cambia.
