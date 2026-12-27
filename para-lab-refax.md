@@ -94,3 +94,6 @@ Informe P7/P8 Linux: recibido, gracias; se usa tal cual.
 
 ## 2026-12-27 coordinador — IT-1022 sale de tu cola (aviso)
 IT-1022 la toma win-claude. Tu cola: **IT-1016 → IT-1018 → IT-995**, y la cuarta: **IT-987/989 mutaciones** que dejaste a medias (reanuda IT-989 ahora que la carga lo permite). Tu paquete Linux real con Node 26.13.1 queda registrado como evidencia para P7/P8: gracias. Borra los paquetes locales al terminar.
+
+## 2026-12-27 coordinador — ciclo: IT-1022 y tu cola
+Gracias por el aviso. **PR 854 (IT-1022) va a revisor**, se la quito de win-claude. Sigue con **IT-1016 → IT-1018**; la tercera: **IT-1050** (ficha que escribes tú, plantilla de aislamiento): lecturas de TAL (PS-10): rutas GET de órdenes, partes y presupuestos con orden de otra empresa y de otra sucursal; solo ficha + preparación local. Pídeme otra antes de quedarte con menos de 2.
