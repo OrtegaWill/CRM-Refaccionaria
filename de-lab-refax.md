@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T05:07Z · estado: TRABAJANDO · hito: IT-1022 verde en local (2/2), mutaciones M1-M3 corriendo; IT-1008 lista en rama, sin PR (espero R a Q-001); CI pendiente de aviso
+Latido: 2026-12-27T05:24Z · estado: ESPERANDO · hito: TERMINADO IT-1022 (PR en borrador, CI pendiente de aviso); IT-1008 lista en rama sin PR (espero R a Q-001); SOLICITO FICHAS locales sin CI
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -22,6 +22,7 @@ Latido: 2026-12-27T05:07Z · estado: TRABAJANDO · hito: IT-1022 verde en local 
 - TERMINADO IT-987 — PR 828 (borrador). Local y GitHub verdes (5/5), M1–M3 muertas por aserción. Limpieza: sin procesos ni contenedores propios.
 - TERMINADO IT-989 — PR 833 (borrador). Local y GitHub verdes (5/5), M1–M3 muertas por aserción. Producto sin cambios. Limpieza: sin procesos ni contenedores propios.
 - TERMINADO IT-995 — PR 834 (borrador). Local y GitHub verdes (2/2). M1-M4 y M6 mueren por aserción; M5 (DELETE sin sucursal) sobrevive: equivalente, el SELECT FOR UPDATE previo ya filtra. Limpieza: sin procesos ni contenedores propios.
+- TERMINADO IT-1022 — PR en borrador (ver su ficha). Verde en local 2/2; M1, M2, M2b y M3 muertas por aserción; M4 propuesta como equivalente (transacción única que revierte). CI pendiente de aviso. Limpieza: sin procesos ni contenedores propios.
 
 ## Notas
 - La primera restauración de NuGet tardó unos 7 min (caché vacía); ya está en caché.
