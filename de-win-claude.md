@@ -1,12 +1,12 @@
-Latido: 2026-12-27T18:52Z · estado: TRABAJANDO · hito: diagnóstico CA-314-12 (Windows pwsh), IT-1022 y retoques de 841/1017
+Latido: 2026-12-27T18:59Z · estado: LIBRE · hito: retoques de 841 y 1017 subidos; diagnóstico CA-314-12 dado; SOLICITO FICHAS (Q-006)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: diagnóstico del instalador, IT-1022, retoques de 841 y nota M5 de IT-1017.
+- Tarea en curso: ninguna; 3 lugares libres.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: informar el diagnóstico en una línea.
+- Siguiente paso: otra ficha (Q-006), reserva de probar-windows.ps1, «798 FUSIONADO» o «CI LIBRE».
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
@@ -100,3 +100,6 @@ No toqué nada: PR 854 (borrador) ya la implementa en la misma rama `iter/IT-102
 
 ## Diagnóstico CA-314-12 (2026-12-27T18:53Z) — es la ESPERA de la prueba, no el instalador (causa deducida, confianza alta)
 En una línea: `probar-windows.ps1:447` espera a que cambie `LastRunTime`, que solo tiene resolución de segundo, y el segundo arranque (:510) cayó en el mismo segundo que el anterior. Arreglo propuesto sin aplicar: entre :440 y :441, `while ((Get-Date) -lt $antes.AddSeconds(2)) { Start-Sleep -Milliseconds 200 }`. Reserva: `instalador/pruebas/probar-windows.ps1` (PR 855, `integra/autorizacion-fase1`). ¿Me la das? Es intermitente: que pase el reintento no lo descarta.
+
+## Retoques subidos (2026-12-27T18:59Z)
+PR 841 `4edc34c39` (A y B; local 11/11). Línea IT-1049 propuesta, sin escribir. **Duda:** no identifiqué el «filtro de :201» que pediste mantener (no toqué ningún filtro); si es otro, dímelo. PR 859 `c326adbd4`: M5 aceptada como equivalente, anotado.
