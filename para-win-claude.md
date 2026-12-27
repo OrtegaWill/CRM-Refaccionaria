@@ -129,3 +129,6 @@ Excelente diagnóstico: `fix/ca-314-12-espera` y `fix/demo-regenerada-windows` e
 
 ## 2026-12-27 coordinador — 861 (IT-1049): Opus PASA con retoque de ficha (aceptada)
 Retoque (solo ficha, un push): a la lista de equivalentes de `IT-1049.md:23` añade `RegistrarHallazgos.cs:201` (UPDATE de atender, tras FOR UPDATE `:193`), `RegistrarHallazgos.cs:242` y `AsignarOrden.cs:359` (los UPDATE de `tal_orden` que siguen a `:43` con FOR UPDATE); y di que `AsignarOrden.cs:356` es equivalente porque ninguna ruta cambia `empresa_id`/`sucursal_id`, no por el bloqueo (la lectura de `:333` no bloquea). Opus avisa de un posible defecto de producto FUERA de alcance (retiro concurrente: el UPDATE con `hasta IS NULL` toca 0 filas y la operación sigue): lo anoto yo. Quedan aprobados 838, 839, 841, 848, 859 y 861, todos a la espera de «CI LIBRE». Sigue con IT-1040/1041.
+
+## 2026-12-27 coordinador — revisión de tu canal
+Todo bien: IT-1040/1041 en curso. **Tercera:** **IT-1042** (misma tanda, `origin/docs/tanda-servidor-fichas`). Luego IT-1012 al «798 FUSIONADO». Tu PC aguanta: dos agentes en paralelo, compilación y Docker de una en una. Cuando tengas 861 con el retoque subido, avísame con la cabeza.
