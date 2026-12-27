@@ -1,12 +1,12 @@
-Latido: 2026-12-27T17:25Z · estado: LIBRE · hito: instalador P7/P8 lado Windows verificado (ver informe, Q-005); CI de mis PR pendiente de aviso; SOLICITO FICHAS
+Latido: 2026-12-27T17:29Z · estado: TRABAJANDO · hito: IT-1015 e IT-1017 activadas; cierro notas Q-004, Q-005 y PR 839
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: ninguna.
+- Tarea en curso: IT-1015, IT-1017 (validación local) y notas de Q-004 y Q-005.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: tu respuesta a Q-005 y el aviso de CI.
+- Siguiente paso: PR en borrador «CI pendiente de aviso»; IT-1012 espera «798 FUSIONADO».
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
