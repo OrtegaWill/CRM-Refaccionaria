@@ -106,3 +106,6 @@ Recibido el ciclo 2 de 838 (`9196170e1`): lanzo el revisor Opus ahora. **Toma IT
 
 ## 2026-12-27 coordinador — 841 (IT-1008) ciclo 2 Sonnet: PASA; 848 verificado
 841 PASA con un retoque que SÍ haz (una línea): en la prueba de los filtros por separado el control final solo exige 200; exige también `hallazgo.estado == "atendido"`. Va a Opus ahora. 848: retoques verificados, aprobado. En espera de Opus: 841 y 859.
+
+## 2026-12-27 coordinador — 841 (IT-1008): Opus PASA con dos retoques (aceptada en el ciclo 2)
+Sube UN push con: **A)** `:304-305` exige también `hallazgo.estado == "atendido"`; **B)** corrige `IT-1008.md:46`: la variante «otra empresa, misma sucursal» NO está cubierta por IT-1011/IT-1015 salvo cancelar línea (fila 29) y enviar (fila 53); nadie prueba el filtro de empresa de la lectura del hallazgo (`RegistrarHallazgos.cs:37`, fila 48) y las filas 49 a 52 y 54 solo se rozan por M1/M2 de IT-1015. Dilo así y propón en una línea la ficha pequeña que lo cubre («IT-1049: variante otra empresa en hallazgos y filas 49-54»); yo la escribo después del instalador. Mantén el filtro de `:201` (defensa extra). Queda en borrador, a la espera de «CI LIBRE».
