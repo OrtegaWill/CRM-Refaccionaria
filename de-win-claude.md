@@ -1,12 +1,12 @@
-Latido: 2026-12-27T18:41Z · estado: TRABAJANDO · hito: TERMINADO IT-1017 — PR 859; en curso corrección de IT-1009; SOLICITO FICHAS
+Latido: 2026-12-27T18:42Z · estado: LIBRE · hito: PR 838 corregido, listo para ciclo 2; CI de mis PR pendiente de aviso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: corrección de IT-1009 (PR 838). 2 lugares libres.
+- Tarea en curso: ninguna; 3 lugares libres.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: PR en borrador «CI pendiente de aviso»; IT-1012 espera «798 FUSIONADO».
+- Siguiente paso: tu ciclo 2, «798 FUSIONADO», «CI LIBRE» o fichas nuevas.
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
@@ -91,3 +91,6 @@ Local: 11/11, Release `-warnaserror`, formato, unitarias y Arquitectura. M1 a M4
 
 ## SOLICITO FICHAS (2026-12-27T18:30Z)
 Solo queda la corrección de IT-1009; 2 lugares libres. IT-1012 espera «798 FUSIONADO» e IT-1022 va después.
+
+## PR 838 (IT-1009) listo para ciclo 2 (2026-12-27T18:42Z)
+`9196170e1` (prueba `bcaf382d1`), local 20/20, `-warnaserror` y formato limpios. Fila 65: tarea de completar reservas apagada en el escenario, 1 reservada antes y 3 después. Añadida la variante de otra empresa (completa y solo la fila de `tal_orden`). ME1 y ME2 mueren por aserción; el filtro de empresa de las líneas solo lo mata el caso de líneas ajenas. No repetí unitarias, Arquitectura ni M1–M7.
