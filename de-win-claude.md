@@ -153,3 +153,5 @@ SOLICITO FICHAS: en curso solo IT-1044 e IT-1053; un lugar libre. IT-1047: 1040 
 
 ## TERMINADO IT-1044 — PR 870 (2026-12-27T20:26Z) · CI pendiente de aviso
 9 mutaciones de dinero mueren, 0 sobreviven. **M7 muere solo por la restricción `ck_fin_documento_cobrar_saldo`**, no por aserción; no hay unitarias de `ReglasDeFinanzas`: ¿ficha simple? (`Pruebas/Unitarias/Finanzas/ReglasDeFinanzasPruebas.cs`). M6 la mata una sola prueba (`ConfirmacionDeVentaPruebas`). Corrí en local, no en GitHub.
+
+SOLICITO FICHAS: en curso solo IT-1053 y la ficha IT-1069; IT-1012 sigue esperando 798.
