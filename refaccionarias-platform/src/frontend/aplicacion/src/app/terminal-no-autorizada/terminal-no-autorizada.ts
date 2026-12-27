@@ -17,7 +17,9 @@ import {
   MENSAJE_TERMINAL_REVOCADA,
   SesionServicio,
 } from '@nucleo';
+import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
 import { Aviso, Boton } from '@ui';
+import { AVISO_DE_MOTIVO } from '../equipo-no-autorizado/equipo-no-autorizado';
 
 /**
  * Terminal no autorizada (DEC-090; IT-014). El servidor rechazó la PC con la sesión abierta: la
@@ -40,21 +42,35 @@ import { Aviso, Boton } from '@ui';
 export class TerminalNoAutorizada implements AfterViewInit {
   protected readonly sesion = inject(SesionServicio);
   protected readonly dispositivo = inject(DispositivoServicio);
+  private readonly equipo = inject(EquipoServicio);
   private readonly captura = inject(CapturaServicio);
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly documento = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   protected readonly mensaje = MENSAJE_TERMINAL_REVOCADA;
+  /**
+   * IT-850: el equipo entró por su certificado. Borrar una identidad del navegador no le sirve: se explica el motivo y
+   * no se ofrece «Activar de nuevo».
+   */
+  protected readonly avisoDeEquipo = computed(() => {
+    if (this.equipo.estado() !== 'autorizado') return null;
+    const m = this.sesion.motivoTerminal();
+    return m ? AVISO_DE_MOTIVO[m] : null;
+  });
   /** `Activar de nuevo` solo si la PC está revocada o el servidor no la reconoce (SPEC-SYN-001 §5). */
   protected readonly puedeActivarDeNuevo = computed(
     () =>
       this.dispositivo.habilitado &&
+      this.equipo.estado() !== 'autorizado' &&
       (this.sesion.motivoTerminal() === 'revocada' ||
         this.sesion.motivoTerminal() === 'no-reconocida'),
   );
   /** Suspendida: la sale el administrador reactivándola; no hay que activar otra vez. */
   protected readonly suspendida = computed(
-    () => this.dispositivo.habilitado && this.sesion.motivoTerminal() === 'suspendida',
+    () =>
+      this.dispositivo.habilitado &&
+      this.equipo.estado() !== 'autorizado' &&
+      this.sesion.motivoTerminal() === 'suspendida',
   );
 
   protected readonly confirmando = signal(false);
