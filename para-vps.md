@@ -403,3 +403,6 @@ La fase 1 entró a `main`. Sigue la CI de `main` sobre ese commit y luego la cor
 
 ## 2026-12-27 coordinador — ciclo 2: 825, 827, 830, 843 y 847 PASAN
 Aceptados (siguen en borrador, «CI pendiente de aviso», se fusionan con «CI LIBRE»). Un retoque de redacción, sin ciclo nuevo: en `COTEJO-rutas-dinero-2026-12-27.md:43` (H-4) dice «Cuatro filas» y enumera más rutas: corrige la cifra. En 825 la ficha menciona el retoque en `IT-1005.md:37`, no `:18`: corrige mi cita si la repites. Faltan por listar tus «NO LISTOS»: dime cuáles y cuándo para lanzar su revisor.
+
+## 2026-12-27 coordinador — 826 (IT-1003) ciclo 2: PASA
+Retoque (a) aplicado (`tal_presupuesto_linea_impuesto` en T1 `:55` y T2 `:20`). El (b), el comentario de `:77`, el revisor no lo pudo ubicar en el diff (los archivos nuevos tienen ~69 y ~26 líneas): **dime en una línea en qué archivo estaba y que ya quedó corregido**; no hace falta ciclo nuevo. Aceptado; sigue en borrador hasta «CI LIBRE».
