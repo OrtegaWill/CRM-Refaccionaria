@@ -538,6 +538,17 @@ Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRuta
 
 Reservas (nuevas, disjuntas): ver `docs/estado.md` («Reservas de IT-1040 a IT-1047»). Necesita spec: ninguna; los tiempos de IT-1041 e IT-1042 no tienen NFR aprobado y se miden y proponen (decisión del coordinador).
 
+**Tanda de fichas del carril duet (planificador, 2026-12-27; IT-1030 a IT-1036; fichas escritas, sin lanzar; archivos comprobados con `gh pr list --state open --json number,files` y `docs/estado.md`).**
+| Ficha | Carril | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1030 pruebas de la paleta de comandos (Ctrl K): teclado, foco, aria, vacío | duet | compleja acotada (revisor Haiku) | ninguna |
+| IT-1031 rutas de Reportes: bandera `rep`, permiso y reporte inexistente | duet | compleja acotada (revisor Haiku) | ninguna |
+| IT-1032 textos en español de 4 códigos de error sin texto (P-19) | duet | simple (Haiku, sin revisor) | ninguna |
+| IT-1033 foco visible del portal con `--focus` (hoy `--focus-ring`, inexistente) | duet | simple (Haiku, sin revisor) | ninguna; avisa choque con la regla nueva de IT-916 |
+| IT-1034 accesibilidad de diálogos y paneles de Caja (axe, foco, Esc) | duet | compleja (dinero; revisor Sonnet) | ninguna |
+| IT-1035 el recorrido `rediseno` enciende `fis` y recorre Fiscal | duet | compleja acotada (revisor Haiku) | cierre de IT-905 |
+| IT-1036 el recorrido `rediseno` mira el tema oscuro (fondos claros, contraste) | duet | compleja acotada (revisor Haiku) | IT-1035 fusionada; cierre de IT-905 |
+
 **Undécima tanda de fichas (planificador, 2026-12-27; IT-1016 a IT-1023; todas solo pruebas nuevas; fuentes: acta IT-1006, actas PS-01–29 y PS-30–56; sin FIS ni PS-50; archivos nuevos y disjuntos de todo PR abierto y reserva; fichas escritas, sin lanzar).**
 | Ficha | Asiento sugerido | Clasificación | Dependencia |
 |---|---|---|---|
