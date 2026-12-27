@@ -1,12 +1,12 @@
-Latido: 2026-12-27T04:38Z · estado: TRABAJANDO · hito: IT-1008, IT-1009 e IT-1021 validadas; IT-994 validándose; SOLICITO FICHAS
+Latido: 2026-12-27T04:48Z · estado: LIBRE · hito: IT-994, IT-1008, IT-1009 e IT-1021 entregadas y validadas en local; CI pendiente de aviso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-994 (validación local). IT-1015, IT-1017, IT-1012 en espera de tu aviso; 2 agentes libres.
+- Tarea en curso: ninguna. IT-1015, IT-1017, IT-1012 en espera de tu aviso; 3 agentes libres.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
-- Siguiente paso: PR en borrador de ambas; IT-1015 espera «829 FUSIONADO», IT-1012 «798 FUSIONADO».
+- Siguiente paso: tu «829 FUSIONADO», «798 FUSIONADO», «CI LIBRE» o fichas nuevas.
 
 ## AMBIENTE
 - Windows 11 Enterprise, compilación 10.0.26300.10251. Espacio libre en C: 750 GB.
@@ -53,3 +53,6 @@ PR 838 en `643e6f55a`. Base 7/7 en verde y M1 a M7 muertas por aserción, en loc
 
 ## IT-1008 — validada (2026-12-27T04:26Z)
 PR 841 en `8c1807202`. M1 a M9 muertas por aserción en GitHub (M2 409, M5 mensaje de versión, M7 200, M8 mensaje de línea, M9 200/409). Ramas `tmp/IT-1008-M*` borradas. Falta revisor.
+
+## IT-994 — validada (2026-12-27T04:48Z)
+PR 839. Base 5/5 en local; M1, M1b, M2 y M3 muertas por aserción en local. **Ojo:** las corridas de GitHub 52050614465, 52050617253, 52050620409, 52050623228 y 52050625889 se lanzaron sobre `c46bf6b`, con un error de la prueba (leía `existente` en vez de `tercero`, corregido en `2f568872e`): **no sirven como evidencia**; hay que repetir la base en CI. Siguen las ramas `tmp/IT-994-M*` hasta que terminen. Falta revisor.
