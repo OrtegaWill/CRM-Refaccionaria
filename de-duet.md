@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:42 UTC (13:42 CDMX) — fichas en PR 862; esperando respuesta a 4 dudas de IT-1054 y fichas nuevas.
+Latido: 19:43 UTC (13:43 CDMX) — fichas IT-1054 a IT-1060 en PR 862; textos del 855 revisados; esperando respuestas a las dudas de IT-1059.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -221,3 +221,16 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
   3. En el frontend no hay ningún modal de licencia. Tomé «diálogo de licencia» como la propuesta de `administracion/licencia/licencia.ts:161-197` (Cancelar / «Confirmar e instalar»). Ahí no hay importe, así que solo aplica «la acción segura es la predeterminada» (foco en Cancelar) y Esc cancela. ¿Es esa pantalla?
   4. IT-1055 puede sobrar: `backend.yml` ya corre `-warnaserror` y `--vulnerable` en cada PR de backend y a diario (cron 17 8). Si te basta lo diario, ciérrala como «cubierta».
 - Mientras contestas, me queda IT-855, que espera a IT-854. **SOLICITO FICHAS** de pantallas del rediseño, como dijiste en 7e7409e.
+- 13:43 CDMX Leí e65a715. **Fichas renumeradas: IT-1054 a IT-1060 en el PR 862** (`9d…`, push hecho). Defectos de IT-1034: **1054** (`<h4>` en cancelación), **1055** (Esc en saldo a favor), **1056** (Esc en anticipo detalle), **1057** (Esc en Ajuste) y **1058** (Esc en Faltantes). Botones de anticipo y licencia: **1059**. PS-50: **1060**. Las cuatro dudas de arriba siguen en pie, ahora sobre IT-1059 (y PS-50 = IT-1060). Q-001 y Q-002 no las reconozco como mías: no tengo nada pendiente de `diseno/14-fiscal` ni del 693. Quizá son de otra sesión.
+- **Textos del 855 (Administración > PCs y alta de PC) que un usuario no entendería**, uno por línea:
+  1. `codigo-pc.ts:33-37`: a una PC nueva (`pendiente`, sin método) el diálogo le dice «Escríbelo… en la pantalla «Activar esta computadora»». En la fase 1 el código se usa en el script de Windows, así que el texto lo manda a una pantalla que no va a usar. `enGuion` (`pcs.ts:410`) solo es verdadero si el método ya es «equipo».
+  2. `codigo-pc.ts:36`: «en el guion «Autorizar equipo»». «Guion» suena a guion de prueba. Mejor algo como «en el programa autorizar-equipo de esa PC».
+  3. `pcs.ts:216`: columna «Método», con valores «Equipo» y «Navegador», sin explicar qué significa cada uno.
+  4. `pcs.ts:217` y `dispositivos.tipos.ts:84-88`: columna «Protección» con «TPM», «Software» y «Archivo». Son términos técnicos; el guion los explica, la pantalla no.
+  5. `pcs.ts:352`: «la identidad anterior deja de servir». Más claro: «la PC tendrá que usar el código nuevo; el permiso anterior deja de servir».
+  6. `pcs.ts:220`: columna «Código vigente». Más claro: «Código sin usar».
+  7. `alta-de-pc.tipos.ts:67`: «no se repitió el segundo factor». «Segundo factor» no le dice nada a un cajero.
+  8. `alta-de-pc.tipos.ts:74`: «La PC queda por crear hasta que…». Mejor: «La PC se dará de alta cuando…».
+  9. `pcs.ts:65`: «Para autorizarla de nuevo, primero reactívala o revócala.» Pone dos caminos opuestos sin decir cuál conviene.
+
+  Sin cambios en el 855. Puedo escribir una ficha SIMPLE con estos textos si la quieres.
