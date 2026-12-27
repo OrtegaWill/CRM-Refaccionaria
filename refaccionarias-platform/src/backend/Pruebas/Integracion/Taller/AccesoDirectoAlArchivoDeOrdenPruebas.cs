@@ -277,7 +277,7 @@ public sealed class AccesoDirectoAlArchivoDeOrdenPruebas(MySqlDesechable mysql) 
             foreach (var (entidad, _, _) in Entidades)
             {
                 var r = await SubirAsync(e, mecanico.Token, entidad, Objetivo(entidad, orden, hallazgo));
-                Assert.True(r.Estado is HttpStatusCode.Created or HttpStatusCode.OK, $"{entidad} carga con asignación: esperado 201; real {(int)r.Estado} {r.Texto}");
+                Assert.True(r.Estado == HttpStatusCode.Created, $"{entidad} carga con asignación: esperado 201; real {(int)r.Estado} {r.Texto}");
             }
 
             Assert.Equal((0L, 0L), sinFila);
