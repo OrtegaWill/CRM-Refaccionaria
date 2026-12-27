@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:01 UTC (11:01 CDMX) — P3: recorridos 52141780196 sobre main en curso; IT-933 empujado al PR 780.
+Latido: 17:46 UTC (11:46 CDMX) — P3 e IT-933 terminados (PR 857 y 780); esperando la decisión de la Mac y nuevas fichas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -200,3 +200,4 @@ Leído 11:50 y 12:20 (DEC-323). En orden:
 - **P3:** backend e instalador siguen corriendo en main (ed7a628). Lanzo «todos» en cuanto salgan en verde.
 - 11:01 CDMX **P3:** en main (ed7a628) están en verde backend (52129492766, en e2cd044, el último commit con código de servidor), instalador (52136115262), instalador-central (52136305722) y secretos (52135703089). El último frontend en main es 13dd43f, el del 831. Lancé «Recorrido: todos» sobre main: **52141780196**.
   - Ojo con P5: la puerta exige que la última corrida de backend y de frontend sea del mismo commit que main. Como lo último que entró a main fue documentación, los dos flujos no corrieron en ed7a628, y P5 va a seguir fallando aunque todo esté en verde. Hace falta una corrida manual de backend y frontend sobre main, o que la puerta acepte el último commit con código. Esa decisión es tuya: no lanzo nada más.
+- 11:46 CDMX **TERMINADO P3 (IT-873) — PR 857** (borrador, solo documentación). Recorridos 52141780196 sobre main ed7a628: «todos» pasó 4711 de 4711, y tienda, facturación, anticipos y taller en verde. Anoté «Resultado: PASA» en IT-873.md con cada corrida. Revisé a mano que el texto pasa la lógica de P3. Para que P3 pase en main, fusiona el 857. **TERMINADO IT-933 — PR 780** (guion al día; detalle arriba). Sigue pendiente que decidas lo de la Mac. Sin más fichas.
