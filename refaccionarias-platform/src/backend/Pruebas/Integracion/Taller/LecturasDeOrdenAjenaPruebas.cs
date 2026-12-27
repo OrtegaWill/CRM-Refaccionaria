@@ -86,6 +86,26 @@ public sealed partial class CierreTecnicoPruebas
         }
     }
 
+    /// <summary>La fila movida ya no está donde la sesión la puede pedir: está en la otra empresa (o sucursal) y conserva la otra mitad.</summary>
+    private static async Task ExigirAjenaAsync(EscenarioDeSesion e, string tabla, string donde, bool deEmpresa)
+    {
+        var ajena = $"{donde} AND empresa_id = UUID_TO_BIN('{(deEmpresa ? EscenarioDeSesion.OtraEmpresaId : EscenarioDeSesion.EmpresaId)}') "
+            + $"AND sucursal_id = UUID_TO_BIN('{(deEmpresa ? EscenarioDeSesion.SucursalId : EscenarioDeSesion.OtraSucursalId)}')";
+        Assert.True(await e.ContarAsync(tabla, ajena) > 0, $"{tabla} no quedó ajena");
+        Assert.Equal(await e.ContarAsync(tabla, donde), await e.ContarAsync(tabla, ajena));
+    }
+
+    /// <summary>Filas y valores (CHECKSUM) de todas las tablas iguales, salvo el registro de idempotencia: ni la lectura rechazada escribe.</summary>
+    private static async Task ExigirSinCambiosAsync(EscenarioDeSesion e, Dictionary<string, long> antes)
+    {
+        var despues = await FotoDeTablasAsync(e);
+        var cambios = antes.Keys.Union(despues.Keys)
+            .Where(t => !t.StartsWith("core_idempotencia", StringComparison.Ordinal) && antes.GetValueOrDefault(t, -1) != despues.GetValueOrDefault(t, -1))
+            .Select(t => $"{t}: {antes.GetValueOrDefault(t, -1)} -> {despues.GetValueOrDefault(t, -1)}")
+            .ToList();
+        Assert.True(cambios.Count == 0, "BR-CORE-002: leer lo ajeno no puede escribir: " + string.Join("; ", cambios));
+    }
+
     private static string SinCorrelacion(RespuestaHttp r)
     {
         var cuerpo = JsonNode.Parse(r.Texto)!.AsObject();
@@ -134,11 +154,8 @@ public sealed partial class CierreTecnicoPruebas
         string[] datosDeLaOrden = [orden, folio, "Cliente Ficticio Taller", "ECO-1", c.Refaccion, "Fuga ficticia"];
 
         await MoverAsync(e, orden, deEmpresa, variante, regresar: false);
-        // La orden es de verdad ajena: ya no está donde la sesión la puede pedir.
-        Assert.Equal(1, await e.ContarAsync(
-            "tal_orden",
-            $"id = UUID_TO_BIN('{orden}') AND empresa_id = UUID_TO_BIN('{(deEmpresa ? EscenarioDeSesion.OtraEmpresaId : EscenarioDeSesion.EmpresaId)}') "
-            + $"AND sucursal_id = UUID_TO_BIN('{(deEmpresa ? EscenarioDeSesion.SucursalId : EscenarioDeSesion.OtraSucursalId)}')"));
+        await ExigirAjenaAsync(e, "tal_orden", $"id = UUID_TO_BIN('{orden}')", deEmpresa);
+        var foto = await FotoDeTablasAsync(e);
         var fallas = new List<string>();
         foreach (var l in lecturas)
         {
@@ -155,6 +172,7 @@ public sealed partial class CierreTecnicoPruebas
         }
 
         Assert.True(fallas.Count == 0, "BR-CORE-001 y 002: lecturas de una orden ajena\n" + string.Join("\n", fallas));
+        await ExigirSinCambiosAsync(e, foto);
 
         // Control: devuelta a su sitio, cada lectura responde 200 con datos; el 404 solo lo explica el filtro.
         await MoverAsync(e, orden, deEmpresa, variante, regresar: true);
@@ -191,6 +209,10 @@ public sealed partial class CierreTecnicoPruebas
         static bool Muestra(RespuestaHttp r, string orden) => r.Texto.Contains(orden, StringComparison.OrdinalIgnoreCase);
 
         await MoverAsync(e, orden, deEmpresa, variante, regresar: false);
+        await (variante == SoloLasLineas
+            ? ExigirAjenaAsync(e, "tal_orden_linea", $"orden_id = UUID_TO_BIN('{orden}')", deEmpresa)
+            : ExigirAjenaAsync(e, "tal_orden", $"id = UUID_TO_BIN('{orden}')", deEmpresa));
+        var foto = await FotoDeTablasAsync(e);
         var fallas = new List<string>();
         foreach (var ruta in rutas)
         {
@@ -206,6 +228,7 @@ public sealed partial class CierreTecnicoPruebas
         }
 
         Assert.True(fallas.Count == 0, "BR-CORE-001 y 002: listas con una orden ajena\n" + string.Join("\n", fallas));
+        await ExigirSinCambiosAsync(e, foto);
 
         await MoverAsync(e, orden, deEmpresa, variante, regresar: true);
         foreach (var ruta in rutas)
