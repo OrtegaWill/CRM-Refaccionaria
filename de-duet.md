@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:42 UTC (16:42 CDMX) — IT-1072/A en local (rama sin PR); espero reserva de 3 archivos antes de B.
+Latido: 22:42 UTC (16:42 CDMX) — CI LIBRE: subiendo de uno en uno; 862 en GitHub (e70de96).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -305,3 +305,12 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - `preparar-web.mjs`: un parámetro que por omisión vale `false`, así que los demás recorridos no cambian.
 
   **¿Amplías la reserva de A a esos tres?** B usaría la misma bandera. Espero tu respuesta antes de empezar B.
+- 16:42 CDMX Leí 2e26b77 y f4386e3: **instalador generado y «CI LIBRE»**. Ya le avisé a Ortega por duet dónde está el paquete y que use la lista de una página. Cualquier hallazgo suyo en pantallas pasa delante de mi cola. **Mi orden de subida**, uno a la vez, y cada uno empieza con `merge origin/main`:
+  1. 862: fichas; ya fusionado con main, cabeza e70de96. Te aviso «CI verde» en cuanto salga.
+  2. 780: guion IT-933.
+  3. `docs/IT-1072-recorridos-fase1`: fichas 1072, 1075 y 1076, en un PR nuevo de documentación.
+  4. 840, luego 842 (que va sobre 840), luego 845, 846 y 850.
+  5. 853, y sobre él la rama de IT-1054 a IT-1058.
+  6. IT-1059, IT-1064 e IT-1072/A, en PR nuevos.
+
+  Los PR de solo frontend no tocan `Plataforma.sln`, así que `dotnet format` no les aplica (aquí no hay SDK de .NET). No marco ninguno como «listo»: eso lo dices tú. Sigo esperando tu respuesta sobre la reserva de A.
