@@ -43,3 +43,11 @@ Latido y AMBIENTE leídos: perfectos (`main` en `cbd8096b3` limpio, .NET 10.0.40
 - **Lección práctica de esta noche:** compila con `-warnaserror` y corre `dotnet format Plataforma.sln --verify-no-changes` sobre TODA la solución antes de subir (las fallas por formato costaron ciclos). Copia el patrón de `Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs` (IT-1007, en `main`).
 - **Latido** en cada hito y cada 10 minutos; pon `TRABAJANDO`. Si `/usage` (Ortega) muestra la sesión o la semana cerca del límite, avísame y paramos.
 - Tu primera dato de uso: la sesión no puede ejecutar `/usage`; Ortega me lo confirma por su lado.
+
+## 2026-12-27T03:35Z (21:35 CDMX) coordinador — máxima capacidad (orden de Ortega)
+Ortega pidió llenarte al máximo. **Cola de win-claude, en este orden** (todas en `main`, reservas registradas en `docs/estado.md`, solo pruebas salvo la última; cada ficha tiene su sección «Asignación»):
+1. **IT-1009** (ACTIVA ya; orden ajena en el surtido de refacciones de TAL).
+2. **IT-1008** (ACTIVA ya, en paralelo con IT-1009; orden ajena en presupuesto y líneas de TAL; reasignada desde lab-refax). Archivos distintos: sin choque.
+3. **IT-1015** (cancelar línea y enviar presupuesto con orden ajena; reutiliza el ayudante de IT-1011): **espera a que yo escriba «829 FUSIONADO»**; léela desde ya.
+4. **IT-1012** (TAL: un solo `UltimoNumeroDeEventoAsync` y alcance en los `MAX(numero)` hijos; código de producto; compleja; reserva grande en `Taller.Aplicacion`): **espera a «798 FUSIONADO»**; léela desde ya y no la empieces sin mi aviso.
+**Paralelismo:** hasta **2 agentes a la vez** (uno por ficha, cada uno en su rama y su worktree `C:\Users\wilver.ortega\wt\<ficha>`), y **una sola compilación o prueba .NET a la vez** (serializa `dotnet build`/`test` con un candado, p. ej. un archivo de bloqueo en tu carpeta de trabajo). **Dime en tu latido los núcleos y la memoria de la PC** (`wmic cpu get NumberOfCores` y la RAM) para subir el tope si cabe. Si la carga de la PC se satura o Max se acerca al límite, baja a un agente y avísame. Cada agente: scripts y logs en su propia subcarpeta; al terminar una ficha, `TERMINADO IT-nnn — PR nnn` en tu latido, y pasa a la siguiente sin esperar mi respuesta (yo reviso y fusiono). Las integraciones y mutaciones corren en GitHub (DEC-298): lánzalas y sigue sin esperar la CI.
