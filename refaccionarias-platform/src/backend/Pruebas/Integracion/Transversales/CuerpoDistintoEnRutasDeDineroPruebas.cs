@@ -256,6 +256,54 @@ public sealed class CuerpoDistintoEnRutasDeDineroPruebas(MySqlDesechable mysql) 
             new { aplicacionId = aplicacion, documentoId = documento, importe = 100.26m, version }, "cd-ven-anticipo");
     }
 
+    // ---------------------------------------------------------------- misma clave en otra ruta (la clave es por usuario, ruta y clave)
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_IDEMPOTENCIA_COM_la_misma_clave_en_otra_ruta_es_otra_operacion_y_se_ejecuta_sin_repetir_la_respuesta_de_la_primera()
+    {
+        var m = await MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = m.E;
+        var r = await m.RecibidaAsync(10m, 5.25m, "FAC-CD5");
+        var (compra, linea) = await m.CompraAsync(10m, 5.25m, "FAC-CD6");
+        const string clave = "cd-cruzada-com";
+
+        var devolucion = await m.E.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/com/devoluciones", m.Admin, MarcoDeCompras.CuerpoDeDevolucion(Guid.CreateVersion7(), r.Recepcion, r.RecepcionLinea, 2m, m.Motivo), clave);
+        Assert.True(devolucion.Estado == HttpStatusCode.Created, devolucion.Texto);
+        var recepciones = await m.E.ContarAsync("com_recepcion");
+        var devoluciones = await m.E.ContarAsync("com_devolucion");
+
+        var otra = await m.E.ConClaveAsync(
+            HttpMethod.Post, $"/api/v1/com/compras/{compra}/recepciones", m.Admin,
+            new { recepcionId = Guid.CreateVersion7(), lineas = new[] { new { recepcionLineaId = Guid.CreateVersion7(), compraLineaId = linea, cantidadRecibida = 4m, cantidadDanada = 0m } } }, clave);
+        Assert.True(otra.Estado == HttpStatusCode.Created, $"misma clave en otra ruta: esperado 201 (operación propia); recibido {(int)otra.Estado} {otra.Texto}");
+        Assert.Equal(recepciones + 1, await m.E.ContarAsync("com_recepcion"));
+        Assert.Equal(devoluciones, await m.E.ContarAsync("com_devolucion"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_IDEMPOTENCIA_VEN_la_misma_clave_en_otra_ruta_es_otra_operacion_y_responde_con_el_error_propio_de_esa_ruta()
+    {
+        var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = m.E;
+        var p = await m.E.ProductoAsync(m.T, "CD-V5", 100m, existencia: 30m);
+        var linea = new LineaDePrueba(p, 1m);
+        var calculo = await m.E.CalcularAsync(m.Cajero, [linea]);
+        Assert.Equal(HttpStatusCode.OK, calculo.Estado);
+        const string clave = "cd-cruzada-ven";
+        var venta = await m.E.VenderAsync(m.Cajero, EscenarioVentas.NuevoId(), [linea], calculo.Cuerpo.GetProperty("totales").GetProperty("total").GetDecimal(), clave: clave);
+        Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
+        var destino = await m.VenderAsync([new(p, 1m)]);
+        var version = await m.VersionAsync(destino);
+        var antes = await FotoAsync(m.E);
+
+        var otra = await m.E.ConClaveAsync(HttpMethod.Post, $"/api/v1/ven/documentos/{destino}/aplicar-saldo-favor", m.Cajero, new { aplicacionId = EscenarioVentas.NuevoId(), importe = 10m, version }, clave);
+        Assert.True(
+            otra.Estado == HttpStatusCode.UnprocessableEntity && otra.Codigo == "ven.saldo_favor.cliente_no_identificado",
+            $"misma clave en otra ruta: esperado 422 ven.saldo_favor.cliente_no_identificado (error propio de la ruta); recibido {(int)otra.Estado} {otra.Texto}");
+        Assert.Equal(antes, await FotoAsync(m.E));
+    }
+
     // ---------------------------------------------------------------- TAL
 
     private sealed record Orden(Actividades.Marco X, string Gerente, string ManoObra, string Refaccion);
