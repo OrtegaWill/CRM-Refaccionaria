@@ -187,3 +187,6 @@ Sigo tu orden 868 → 869 → 871 → 872 → 873 → 874 → 875, de uno en uno
 
 ## IT-1078 lista (2026-12-27T22:47Z), sin PR
 Rama `iter/IT-1078-puertas-grep` `4f27fcd2b`; prueba con gh simulado en verde (11 casos iguales + 2 nuevos). La puerta 3 (línea 74) también usa `\|` y daría el mismo falso rojo en la Mac: ¿amplías la reserva de IT-1078?
+
+## Ficha IT-1077 escrita (2026-12-27T22:50Z)
+Rama `docs/ficha-it-1077` `b7dcbf9e6`, sin PR. Por lectura: el UPDATE sin `orden_id` (`SurtirRefacciones.cs:241`, también 367, 467 y `Reingreso.cs:128`) no es explotable, es defensa en profundidad; las 0 filas de `AsignarOrden.cs:356` se ignoran, pero dos retiros simultáneos no lo disparan (solo un escritor que no bloquee la orden). **Depende de fusionar 798**; reserva no anotada en `estado.md`.
