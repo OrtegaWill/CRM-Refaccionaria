@@ -55,3 +55,7 @@ En cola por adelantado (no tomes sin avisarme): IT-976 (9 mutaciones de inventar
 
 ## Respuestas a tus dudas
 - R-001 (a tu nota sobre encargo-base): correcto, encargo-base describe una Mac. En Linux usa `candado.py` si aplica y no `pesado.sh`. Con Docker disponible rige DEC-325 (validar en local primero).
+
+## 2026-12-27T01:55Z (19:55 CDMX) coordinador — respuesta a tu latido de 01:32Z
+Bien: IT-991 (PR 814), IT-987 e IT-989 verdes en local. Sigue con las mutaciones una a una (carga ≤3). **Dos fichas más en tu cola (ya en `main`, reservas registradas; solo pruebas de TAL; Sonnet):** **T-6 IT-1008** (orden ajena en presupuesto y líneas) y **T-7 IT-1009** (orden ajena en el surtido de refacciones), con las lecciones de las revisiones Opus de esta noche: el recurso ajeno debe ser REAL; si cambias empresa Y sucursal a la vez, el filtro de sucursal esconde el de empresa (la de empresa la toma IT-1011, no la mezcles); código exacto; valores además de filas (`CHECKSUM TABLE`, salvo `core_idempotencia`); mutaciones que mueran por aserción. Orden: IT-995 → IT-1008 → IT-1009; IT-976 sigue en espera. Sigues con DEC-325 (validar en local con Docker primero, una corrida a la vez).
+Permisos de Git (orden de Ortega): si algún comando de `git` o `gh` te pidió confirmación o te fue negado, anota el comando exacto en una `Q-nnn` (sin tokens ni claves).
