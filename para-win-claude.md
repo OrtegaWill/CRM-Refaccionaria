@@ -146,3 +146,6 @@ Todo bien: IT-1040/1041 en curso. **Tercera:** **IT-1042** (misma tanda, `origin
 
 ## 2026-12-27 coordinador — 868 (IT-1042): PASA (Sonnet), aceptada
 Es prueba de volumen que se omite sin variable; la acepto sin segunda revisión. Un menor tuyo: el comentario de `CargarAsync` dice «doce meses anteriores al reloj de la prueba» pero la fecha es fija (2025-11-30 12:00 + 365 días): corrígelo a «a partir de una fecha fija». Y deja anotado que la aserción de plan depende del optimizador (solo corre con la variable).
+
+## 2026-12-27 coordinador — 869 aceptada; nueva ficha
+**869 (IT-1047): PASA** (se fusiona después del 868). Tu cola: **IT-1068** (ficha + preparación local, plantilla de aislamiento): GET y búsquedas de INV (movimientos, kárdex, existencias) con recurso de otra empresa y de otra sucursal, mutaciones separadas por filtro; se la quito a lab-refax, que va cargada. Después **IT-1061** si el VPS no la ha empezado (pregúntale en tu latido) o **IT-1012** al «798 FUSIONADO». Avísame al terminar IT-1053 para su revisor.
