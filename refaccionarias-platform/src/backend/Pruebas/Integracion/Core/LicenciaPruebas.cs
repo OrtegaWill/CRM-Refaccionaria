@@ -234,6 +234,26 @@ public sealed class LicenciaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal(7, Cuerpo(await e.ObtenerAsync(Ruta, admin)).GetProperty("numero").GetInt64());
     }
 
+    // En cada sistema, una de las dos identidades no la resuelve el sistema sin ICU (la IANA en Windows, la de Windows en Linux) y el resultado debe ser el mismo.
+    [Theory(Timeout = 180_000)]
+    [InlineData("America/Mexico_City")]
+    [InlineData("Central Standard Time (Mexico)")]
+    public async Task NFR_COM_02_la_fecha_de_la_licencia_usa_la_zona_de_la_empresa_aunque_el_sistema_no_la_conozca(string zona)
+    {
+        var (e, _, _) = await EscenarioAsync();
+        using var _e = e;
+        await e.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = '{zona}'");
+        e.Reloj.Ahora = new DateTimeOffset(2026, 12, 1, 3, 0, 0, TimeSpan.Zero); // 30 de noviembre local, último día de los derechos
+        var admin = await e.TokenDeAsync("admin");
+
+        var instalada = await EnviarArchivoAsync(e, Ruta, admin, Archivo(Documento(7, derechos: Derechos(hasta: "2026-11-30"))));
+
+        Assert.True(instalada.Estado == HttpStatusCode.OK, instalada.Texto);
+        var licencia = Cuerpo(await e.ObtenerAsync(Ruta, admin));
+        Assert.Equal("2026-11-30", licencia.GetProperty("reloj").GetProperty("fechaEfectiva").GetString());
+        Assert.Equal("por_vencer", Derecho(licencia, "pcs", "organizacion").GetProperty("estado").GetString());
+    }
+
     [Fact(Timeout = 180_000)]
     public async Task AC_IT599_D5_el_mismo_archivo_no_cambia_nada_y_el_mismo_numero_con_otro_contenido_es_409()
     {

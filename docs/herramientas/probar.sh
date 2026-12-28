@@ -20,17 +20,25 @@ if [ "$(uname)" = Darwin ]; then
   export PLATAFORMA_MYSQL_PRUEBAS="${PLATAFORMA_MYSQL_PRUEBAS/Port=3306/Port=3307}"
 fi
 cd "$raiz" || exit 2; ini=$(date +%s)
+# IT-1176: carpeta de resultados nueva por corrida, para no contar el .trx de una anterior.
+res=$(mktemp -d "$dir/trx.XXXXXX") || exit 2
 # Con varias filas a la vez y las pantallas, el sistema mató la base tres veces en 90 minutos (L46): se exige memoria.
 for _ in $(seq 1 360); do
   [ "$(memoria_mb)" -ge 1500 ] || { sleep 10; continue; }
   for n in $(seq 1 "$filas"); do
     lock=$(archivo_de_fila "$n")
     esp=$(( $(date +%s) - ini )); antes=$(date +%s)
-    candado -n "$lock" timeout "$t" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" >"$sal" 2>&1; r=$?
+    candado -n "$lock" timeout "$t" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" --logger "trx;LogFileName=int.trx" --results-directory "$res" >"$sal" 2>&1; r=$?
     [ $r -eq 75 ] && continue
     echo "$(grep -aE 'Passed!|Failed!|Correctas!|Con error!|No test matches|Ninguna prueba' "$sal" | tail -1 | cut -c1-200) · espera ${esp}s · corrida $(( $(date +%s) - antes ))s · $sal"
     [ $r -eq 124 ] && echo "Se agotó el tiempo ($t s): no cuenta como falla ni como mutación muerta."
     [ $r -eq 0 ] || grep -a -A12 -E '^ *(Failed|Con error) Plataforma|error ' "$sal" | cut -c1-260 | head -60
+    # IT-1176: dotnet test sale 0 si el filtro no empareja nada; se suman las ejecutadas del .trx (no depende del idioma). Sin .trx cuenta 0.
+    if [ $r -eq 0 ]; then
+      ej=$(cat "$res"/*.trx 2>/dev/null | grep -a -o '<Counters [^>]*' | grep -o ' executed="[0-9]*' | grep -o '[0-9]*$' | awk '{s+=$1} END {print s+0}')
+      [ "$ej" -gt 0 ] || { echo "No corrió ninguna prueba; usa 'FullyQualifiedName~Clase'; no cuenta como mutación muerta."; r=4; }
+    fi
+    rm -rf "$res"
     exit $r
   done
   sleep 5
