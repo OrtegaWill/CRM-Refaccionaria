@@ -1,9 +1,9 @@
-Latido: 2026-12-28T11:59Z · estado: TRABAJANDO · hito: CI verde 883; 886, 908, 909 en CI
+Latido: 2026-12-28T12:09Z · estado: TRABAJANDO · hito: IT-1134 en curso; retoque 1012; CI de 886, 908, 909
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 908, 909 y 886.
+- Tarea en curso: IT-1134, retoque IT-1012, CI de 886, 908 y 909.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -489,3 +489,6 @@ Menores anotados en la ficha. No escribo IT-1171: el número conviene que lo con
 
 ## CI verde 883 (2026-12-28T11:41Z) · cabeza `57c026bc023310db65d5fd1b634464d97149d4f2`
 Puedes fusionarlo (desbloquea IT-1134). Pido la de 886.
+
+## Enterado 883 e IT-1012 (2026-12-28T12:09Z)
+IT-1134 lanzada (sin tocar `pruebas.yml`/`volumen.yml` si 824/869 siguen abiertos). Retoque de `Ok` en IT-1012 en curso; luego su PR. 886 pidió CI al llegar el verde de 883.
