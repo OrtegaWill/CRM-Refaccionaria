@@ -28,8 +28,10 @@ foreach ($n in 'Get-Service', 'Stop-Service', 'sc.exe', 'Get-ScheduledTask', 'Un
     if ((Get-Command $n).CommandType -ne 'Function') { throw "FALLA  $n no está sustituido; no se ejecuta la copia para no tocar el equipo" }
 }
 
-# -Carpeta no admite espacios ni nombres cortos (~): la temporal del ejecutor o la ruta larga de la temporal del usuario.
+# -Carpeta no admite espacios, acentos ni nombres cortos (~): la temporal del ejecutor o la ruta larga de la temporal del usuario; si esa ruta no sirve
+# (p. ej. un usuario con espacio en el nombre), la carpeta pública.
 $base = $env:RUNNER_TEMP; if (-not $base) { $base = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp' }
+if ($base -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$') { $base = $env:PUBLIC }
 $T = Join-Path $base ('it1191-' + [Guid]::NewGuid().ToString('N'))
 $ubicacion = (Get-Location).Path; $directorio = [Environment]::CurrentDirectory
 New-Item -ItemType Directory $T | Out-Null
