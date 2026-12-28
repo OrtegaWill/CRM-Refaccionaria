@@ -1,6 +1,14 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Anfitrion;
@@ -18,7 +26,9 @@ public sealed class RegistroDeAccesoDeFichaPruebas : IDisposable
 
     public void Dispose() => _fabrica.Dispose();
 
-    private async Task<IReadOnlyList<LineaRegistro>> Pedir(HttpMethod metodo, string ruta)
+    private Task<IReadOnlyList<LineaRegistro>> Pedir(HttpMethod metodo, string ruta) => Pedir(_fabrica, metodo, ruta, null);
+
+    private static async Task<IReadOnlyList<LineaRegistro>> Pedir(FabricaAnfitrion _fabrica, HttpMethod metodo, string ruta, HttpStatusCode? esperado)
     {
         using var cliente = _fabrica.CreateClient();
         var arrancado = _fabrica.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStarted;
@@ -32,6 +42,11 @@ public sealed class RegistroDeAccesoDeFichaPruebas : IDisposable
         _fabrica.Registro.Limpiar();
         using var peticion = new HttpRequestMessage(metodo, ruta);
         using var respuesta = await cliente.SendAsync(peticion);
+        if (esperado is { } codigo)
+        {
+            Assert.Equal(codigo, respuesta.StatusCode);
+        }
+
         return [.. _fabrica.Registro.Lineas.Where(l => l.Categoria != CategoriaArranque)];
     }
 
@@ -105,5 +120,83 @@ public sealed class RegistroDeAccesoDeFichaPruebas : IDisposable
 
         Assert.Equal(Marcado, Ruta(lineas));
         SinFragmento(lineas, FichaA[..8]);
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task AC_IT1173_6_con_barras_repetidas_la_ficha_tampoco_aparece()
+    {
+        var lineas = await Pedir(HttpMethod.Get, "/api/v1/syn/activacion/movil//" + FichaA);
+
+        Assert.Equal("/api/v1/syn/activacion/movil//{ficha}", Ruta(lineas));
+        SinFragmento(lineas, FichaA[..8]);
+    }
+
+    [Theory(Timeout = 60_000)]
+    [InlineData("dominio", HttpStatusCode.UnprocessableEntity, "Regla de dominio")]
+    [InlineData("bloqueo", HttpStatusCode.Conflict, "La base revirtió por un bloqueo")]
+    [InlineData("no-controlada", HttpStatusCode.InternalServerError, "Error no controlado")]
+    public async Task AC_IT1173_7_una_excepcion_en_la_descarga_no_deja_la_ficha_en_ningun_registro(string tipo, HttpStatusCode estado, string inicio)
+    {
+        // La ruta real de la descarga, con una entrega que falla: así pasa por el manejo de errores.
+        using var fabrica = new FabricaAnfitrion().ConServicios(s => s.AddSingleton<IEntregaUnica>(new EntregaQueFalla(tipo)));
+
+        var lineas = await Pedir(fabrica, HttpMethod.Get, "/api/v1/syn/activacion/movil/" + FichaA, estado);
+
+        var error = Assert.Single(lineas, l => l.Mensaje.StartsWith(inicio, StringComparison.Ordinal));
+        Assert.NotNull(error.Excepcion);
+        Assert.Equal(Marcado, Assert.IsType<string>(error.Propiedades["Ruta"]));
+        Assert.EndsWith(Marcado, error.Mensaje, StringComparison.Ordinal);
+        SinFragmento(lineas, FichaA[..8]);
+    }
+
+    [Fact(Timeout = 60_000)]
+    public async Task AC_IT1173_8_el_texto_del_ambito_se_conserva_y_va_sin_ficha()
+    {
+        var textos = new TextosDeAmbito();
+        using var fabrica = new FabricaAnfitrion(new ModuloPrueba()).ConServicios(s => s.AddSingleton<ILoggerProvider>(textos));
+
+        await Pedir(fabrica, HttpMethod.Get, "/api/v1/syn/activacion/movil/" + FichaA, null);
+
+        var vistos = textos.Vistos;
+        Assert.Contains(vistos, t => t.StartsWith("RequestPath:" + Marcado + " RequestId:", StringComparison.Ordinal));
+        Assert.DoesNotContain(vistos, t => t.Contains(FichaA[..8], StringComparison.Ordinal));
+    }
+
+    private sealed class EntregaQueFalla(string tipo) : IEntregaUnica
+    {
+        public string Depositar(ArchivoDeEntrega archivo) => throw new NotSupportedException();
+
+        public ArchivoDeEntrega? Retirar(string ficha) => throw (tipo switch
+        {
+            "dominio" => new ReglaDeDominioException(new ErrorRegla("prueba.regla", "Regla de prueba")),
+            "bloqueo" => (Exception)Activator.CreateInstance(
+                typeof(MySqlException), BindingFlags.Instance | BindingFlags.NonPublic, null, [MySqlErrorCode.LockDeadlock, "Bloqueo de prueba"], null)!,
+            _ => new InvalidOperationException("Fallo de prueba"),
+        });
+    }
+
+    /// <summary>Guarda el texto de cada ámbito vigente, como lo escribe una consola con <c>IncludeScopes</c>.</summary>
+    private sealed class TextosDeAmbito : ILoggerProvider, ISupportExternalScope, ILogger
+    {
+        private readonly ConcurrentQueue<string> _vistos = new();
+        private IExternalScopeProvider _ambitos = new LoggerExternalScopeProvider();
+
+        public IReadOnlyCollection<string> Vistos => [.. _vistos];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public void SetScopeProvider(IExternalScopeProvider scopeProvider) => _ambitos = scopeProvider;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => _ambitos.Push(state);
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            _ambitos.ForEachScope((ambito, cola) => cola.Enqueue(ambito?.ToString() ?? string.Empty), _vistos);
+
+        public void Dispose()
+        {
+        }
     }
 }

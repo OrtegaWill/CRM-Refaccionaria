@@ -19,10 +19,10 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
     /// <summary>
     /// La ficha de descarga del móvil (SPEC-SYN-001 §5) es un secreto de un solo uso que viaja en la ruta: desde el tramo
     /// que sigue a <c>/syn/activacion/movil/</c> todo se sustituye por un marcador (IT-1173, NFR-OBS-04). Por segmentos y sin
-    /// distinguir mayúsculas, como el enrutado; <c>movilidad</c> o <c>movil-x</c> no coinciden.
+    /// distinguir mayúsculas, como el enrutado, y con barras repetidas (<c>movil//ficha</c>); <c>movilidad</c> o <c>movil-x</c> no coinciden.
     /// </summary>
     private static readonly Regex FichaDeMovil = new(
-        @"(/syn/activacion/movil/)[^/].*$",
+        @"(/+syn/+activacion/+movil/+)[^/].*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline,
         TimeSpan.FromMilliseconds(50));
 
@@ -70,7 +70,7 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
 
 /// <summary>
 /// Fábrica de registradores que sustituye la ficha en el ámbito <c>RequestPath</c> que Microsoft.AspNetCore.Hosting abre
-/// en toda petición (IT-1173, NFR-OBS-04). Los demás ámbitos (correlación, identificador de petición) pasan intactos.
+/// en toda petición (IT-1173, NFR-OBS-04), incluido su texto para <c>IncludeScopes</c>. Los demás ámbitos (correlación, identificador de petición) pasan intactos.
 /// </summary>
 internal sealed class FabricaDeRegistroSinFicha(ILoggerFactory interna) : ILoggerFactory
 {
@@ -85,12 +85,16 @@ internal sealed class FabricaDeRegistroSinFicha(ILoggerFactory interna) : ILogge
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull
         {
-            if (state is IEnumerable<KeyValuePair<string, object?>> pares && pares.Any(p => p.Key == "RequestPath"))
+            if (state is IEnumerable<KeyValuePair<string, object?>> pares
+                && pares.FirstOrDefault(p => p.Key == "RequestPath").Value is string ruta)
             {
-                var copia = pares.Select(p => p.Key == "RequestPath" && p.Value is string ruta
-                    ? new KeyValuePair<string, object?>(p.Key, RegistroDeAccesoMiddleware.EnmascararFicha(ruta))
-                    : p).ToList();
-                return interno.BeginScope(copia);
+                var limpia = RegistroDeAccesoMiddleware.EnmascararFicha(ruta);
+                if (!string.Equals(limpia, ruta, StringComparison.Ordinal))
+                {
+                    var copia = pares.Select(p => p.Key == "RequestPath" ? new KeyValuePair<string, object?>(p.Key, limpia) : p).ToList();
+                    var texto = state.ToString()?.Replace(ruta, limpia, StringComparison.Ordinal) ?? limpia;
+                    return interno.BeginScope(new AmbitoSinFicha(copia, texto));
+                }
             }
 
             return interno.BeginScope(state);
@@ -101,4 +105,18 @@ internal sealed class FabricaDeRegistroSinFicha(ILoggerFactory interna) : ILogge
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
             interno.Log(logLevel, eventId, state, exception, formatter);
     }
+}
+
+/// <summary>El ámbito ya sin ficha: los mismos pares y el mismo texto que el original, con la ruta enmascarada.</summary>
+internal sealed class AmbitoSinFicha(IReadOnlyList<KeyValuePair<string, object?>> pares, string texto) : IReadOnlyList<KeyValuePair<string, object?>>
+{
+    public int Count => pares.Count;
+
+    public KeyValuePair<string, object?> this[int index] => pares[index];
+
+    public IEnumerator<KeyValuePair<string, object?>> GetEnumerator() => pares.GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public override string ToString() => texto;
 }
