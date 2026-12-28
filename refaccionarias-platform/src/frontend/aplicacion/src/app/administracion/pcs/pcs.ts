@@ -30,6 +30,7 @@ import {
   ETIQUETA_TIPO_DISPOSITIVO,
   EstadoDispositivo,
   TIPOS_DE_DISPOSITIVO,
+  esTelefonoOTableta,
   etiquetaDeProteccion,
 } from '@nucleo/dispositivo';
 import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
@@ -66,7 +67,7 @@ export const AYUDA_SUSPENDIDA =
   'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.';
 /** IT-1064: qué significa cada valor de la columna «Método». */
 export const AYUDA_METODO =
-  'Equipo: autorizada con el programa en la PC. Navegador: autorizada desde el navegador.';
+  'Equipo: autorizado con un certificado instalado en el equipo. Navegador: autorizada desde el navegador.';
 /** IT-1064: qué significa cada valor de la columna «Protección» (las etiquetas no cambian). */
 export const AYUDA_PROTECCION =
   'Dónde guarda la PC su permiso: TPM es el chip de seguridad; Software, el almacén de Windows; Archivo, un archivo protegido.';
@@ -427,6 +428,8 @@ export class Pcs {
         // IT-1064: el servidor da `navegador` a toda PC sin huella, también a una nueva (pendiente, sin método);
         // en la fase 1 esa se autoriza con el programa de Windows.
         enGuion: pc.metodo === 'equipo' || pc.estado === 'pendiente',
+        // IT-1118: manda sobre `enGuion`, sin importar el método ni el estado.
+        enMovil: esTelefonoOTableta(pc.tipo),
       },
     });
     // Al autorizar de nuevo, la lista se vuelve a leer al cerrar: muestra la hora del código vigente.
