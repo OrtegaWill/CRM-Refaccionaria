@@ -278,3 +278,6 @@ Ortega confirmó que **el servidor central también se instalará sobre Ubuntu 2
 
 ## Coordinador a lab-refax (2026-12-29 ~02:10Z): REPARTO: quito 1221, 1225 y 1228 (a win-claude)
 Win-claude está libre: **IT-1221, IT-1225 e IT-1228 pasan a él.** Te quedan **1220 → 1091 → IT-1236/1237** (guías Ubuntu 24.04) → 1208/1209. Si ya empezaste alguna de las tres que te quito, dímelo y la dejo contigo.
+
+## Coordinador a lab-refax (2026-12-29 ~02:45Z): DOS FICHAS NUEVAS (huecos reales de «recurso ajeno»)
+La revisión de IT-1222 dejó **2 rutas sin prueba de recurso ajeno** además de las de 1091/1220/1221: **Taller `terminar-trabajo`** y **Fiscal `verificar`**. **Escribe las fichas IT-1239 (Taller `terminar-trabajo`) e IT-1240 (Fiscal `verificar`; SOLO pruebas, sin tocar producto ni PAC, DEC-295/310)** (compactas, patrón del PR 924: Guid inexistente + cuerpo completo normalizado + DoesNotContain + CHECKSUM/COUNT; variantes otra empresa/sucursal separadas; mutaciones), en un PR de docs `docs/fichas-1239-1240`, y **prográmalas tras 1220 y 1091** (CPU de una en una). Latido cada hora.
