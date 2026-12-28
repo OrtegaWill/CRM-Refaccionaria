@@ -115,8 +115,8 @@ describe('Portal: diálogo del código de PC y «Generar otro código» (IT-697)
     };
     const base = `Se generó el código de la PC ${PC.nombre}.`;
     expect(await cerrarCon('pendiente')).toContain('queda por crear');
-    expect(await cerrarCon('activa')).toBe(`${base} ya está autorizada.`);
-    expect(await cerrarCon('revocada')).toBe(`${base} pide licencia o código nuevo.`);
+    expect(await cerrarCon('activa')).toBe(`${base} La PC ya está autorizada.`);
+    expect(await cerrarCon('revocada')).toBe(`${base} La PC pide licencia o código nuevo.`);
     expect(await cerrarCon('suspendida')).toBe(base);
   });
 

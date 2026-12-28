@@ -75,17 +75,17 @@ export const MENSAJE_ALTA_PENDIENTE =
 
 /**
  * Aviso que sigue a «Se generó el código de la PC…» según el estado de la PC (SPEC-SYN-001 §5: `pendiente`, `activa`,
- * `suspendida`, `revocada`). Los textos de `activa` y `revocada` los aprobó el coordinador. `suspendida` no tiene
- * redacción aprobada: devuelve vacío (PENDIENTE DE REDACCIÓN para el coordinador).
+ * `suspendida`, `revocada`). Cada texto es una oración completa, aprobada por el coordinador para `activa` y `revocada`.
+ * `suspendida` no tiene texto: devuelve vacío.
  */
 export function avisoDeAltaSegunEstado(estado: string): string {
   switch (estado) {
     case 'pendiente':
       return MENSAJE_ALTA_PENDIENTE;
     case 'activa':
-      return 'ya está autorizada.';
+      return 'La PC ya está autorizada.';
     case 'revocada':
-      return 'pide licencia o código nuevo.';
+      return 'La PC pide licencia o código nuevo.';
     default:
       return '';
   }
