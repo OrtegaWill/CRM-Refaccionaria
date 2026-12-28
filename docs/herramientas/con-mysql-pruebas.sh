@@ -2,7 +2,9 @@
 # Corre un comando con la cadena del MySQL compartido de pruebas en el entorno, sin imprimirla ni leerla el agente.
 # Uso: con-mysql-pruebas.sh <comando…>   (exporta PLATAFORMA_MYSQL_PRUEBAS y PLATAFORMA_DEMO_MYSQL, puerto 3307 en la Mac)
 # La cadena vive fuera del repositorio (~/.config/plataforma/mysql-pruebas.env). Nunca la muestres ni la copies.
-set -u; . "$(dirname "$0")/entorno.sh"
+set -u
+set +x # IT-921: con bash -x no se imprime la cadena; no volver a encender antes del exec
+. "$(dirname "$0")/entorno.sh"
 for e in "${PLATAFORMA_MYSQL_ENV:-}" "$tmp/mysql-pruebas.env" "$HOME/.config/plataforma/mysql-pruebas.env"; do
   if [ -n "$e" ] && [ -f "$e" ] && [ -O "$e" ]; then . "$e"; break; fi
 done
