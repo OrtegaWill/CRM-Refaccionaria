@@ -1,4 +1,4 @@
-Latido: 2026-12-28T03:35Z · estado: ESPERANDO · hito: PR 887 (IT-855) para revisores; sin fichas programables
+Latido: 2026-12-28T03:36Z · estado: ESPERANDO · hito: PR 887 (IT-855) para revisores; sin fichas programables
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
