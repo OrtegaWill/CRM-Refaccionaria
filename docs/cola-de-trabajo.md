@@ -635,3 +635,57 @@ Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y
 | 4 | IT-1076 recorrido «detalles-rediseno» | recorrido | tras IT-1075 | en cola |
 
 **Aviso de choques:** las reservas compartidas entre fichas (`recorrido.mjs`, `recorridos.yml`, `volumen.yml`, `taller/LEEME.md`, los LEEME de CORE y del central, `catalogo-api.md`) están en «Choques detectados» de `docs/estado.md`; no se lanzan a la vez las fichas que las comparten.
+
+## Orden vigente por frente (coordinador, 2026-12-28 ~20:10Z; sustituye a las tablas de arriba donde difieran; tomado de los últimos mensajes de `para-<frente>.md` en `origin/canal-*`)
+
+Reservas en `docs/estado.md`, línea «Reservas de IT-1180 a IT-1207». Títulos tomados de cada ficha. † = ficha todavía no en `main`.
+
+**win-claude (en pausa por orden de Ortega a las 13:16Z; el canal le da este orden)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1123 Encender Taller en todos los paquetes (bandera `taller` compilada en `true`) | PR 956 en CI; `recorridos: equipo` en rojo, diagnosticar |
+| 2 | IT-1124 Instaladores: la instalación normal deja Taller encendido (sin `banderas.json`), y la guarda que lo comprueba | PR 954 pasa; se fusiona tras 956 |
+| 3 | IT-1126 Humo después de instalar: la instalación normal sirve la web con Taller encendido y sin `banderas.json` | cuando 786 y 1123 estén |
+| 4 | IT-1192 Windows: un respaldo que no pasa su verificación cuenta como fallido | rama; tras fusionar PR 948 |
+| 4 | IT-1194 Windows: la autoridad y el certificado con nombres e IP distintos de localhost y 127.0.0.1 | rama; tras PR 948 |
+| 4 | IT-1198 Windows: reinstalar con el certificado del servidor a 29 días lo renueva | sin rama; tras PR 948 |
+| 4 | IT-1199 Windows: negativas del instalador sin prueba (sin administrador, sistema no soportado, N-01) | sin rama; tras PR 948 |
+| 5 | IT-1195 Análisis de secretos sobre el paquete de sucursal desempacado | † tras IT-1134 (PR 911) |
+| — | IT-1118 Alta de teléfonos y tabletas en Administración > PCs | ciclo 2 PASA; se fusiona DESPUÉS de IT-1119 |
+| — | IT-1180 Los teléfonos y tabletas cuentan dentro del tope `pcs` de la licencia (prueba de DEC-336 b) | PASA; falta PR en borrador y CI filtrada |
+| — | IT-1206 `GET /tal/garantias` sin N+1 (lecturas de unidades en lote por contrato de TER) | † ficha en PR 964, lista con 3 ajustes; programar tras su revisión |
+| — | IT-1207 «mis actividades» del taller (7 786 ms con 3 000 actividades) | ficha por escribir (win-claude); sin archivo aún |
+| — | IT-1188 `pagina` ≤ 0 llega a desplazamiento 0 (o a 400) en los 5 archivos de IT-1170, con prueba; IT-1191 y IT-1193 | PR 949, 948 y 951 abiertos, listos o en revisión |
+
+**duet**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1204 Taller en teléfono de 390 px: recepción, hallazgos, trabajos, calidad y entrega (FR-TAL-048) | rama existente; sin dependencias |
+| 2 | IT-1150 Manual de usuario: infraestructura (índice, plantillas, guía de estilo, comprobación, datos y capturas), partes A y V (la B es de win-claude) | rama `iter/IT-1150-manual-infra` |
+| 3 | IT-1035 El recorrido `rediseno` recorre de verdad las pantallas de Fiscal (enciende `fis` en su copia) | en cola |
+| 4 | IT-1203 Taller por la interfaz: recorrido de ejemplo §14.1 (surtido parcial y pieza que se repone) | tras 952, 956 y 958 (958 ya fusionado) |
+| 5 | IT-1205 Taller por la interfaz: recorrido de ejemplo §14.2 (ampliación, pieza sustituida y anticipo) | tras IT-1203 |
+| — | PR 952 (IT-1076) conflictúa con `main`: resolver y relanzar `detalles-rediseno` + `movil` | previo al orden |
+
+**lab-refax (Linux, valida en local, DEC-324/325)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1018 TAL: orden ajena en lecturas con importes (autorizaciones, calcular, entrega, comprobante, presupuestos), ciclo 2 | PR 924 |
+| 2 | IT-1183 Herramienta que lista las rutas con identificador que no tienen prueba de recurso de otra empresa u otra sucursal | sin rama |
+| 3 | IT-1200 El perfil de iOS se descarga una sola vez y vence a los 5 minutos | ficha en `main` |
+| 4 | IT-1201 Revocar un teléfono por la ruta de administración | ficha en `main` |
+| 5 | IT-1202 Una sucursal activa una versión firmada con la clave que generan los instaladores | ficha en `main` |
+| 6 | IT-1097 CAT, precios de sucursal y escrituras por ruta del catálogo con recurso de OTRA EMPRESA / OTRA SUCURSAL | en cola |
+| 7 | IT-1095 Cuentas por pagar de FIN con recurso de OTRA EMPRESA / OTRA SUCURSAL | en cola |
+| 8 | IT-1099 PS-46, paginación con tamaños extremos en TODAS las listas | en cola |
+| — | IT-1171 lote C ya NO es suyo (el VPS lo terminó) | — |
+
+**VPS (cierre; sin tareas nuevas desde 11:55 CDMX)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1119 La activación por navegador de un equipo PC rechaza el código emitido para un teléfono o tableta (hallazgo P5) | PRIORIDAD ALTA: PR en borrador y CI hoy; IT-1118 espera |
+| 2 | IT-1098 Inventario de topes de cuerpo de TODAS las rutas de escritura (sucursal y central) y corte en 413 por módulo | PR y CI ya; va antes de IT-1171 |
+| 3 | IT-1090 (fusionada, PR 957), IT-1092, IT-1094, IT-1096 y IT-1129 (la cola fiscal reintenta la toma ante un interbloqueo; 2.ª revisión Opus) | CI filtrada en paralelo; PR 961, 963, 960 y 962 abiertos |
+| 4 | IT-1171 A → B → C: toda ruta de escritura declara su tope de cuerpo (el lote C ya está terminado) | tras IT-1098; cada uno sobre `main` con el anterior fusionado |
+| 5 | IT-1173 El registro de acceso no debe guardar la ficha de descarga del móvil (hallazgo B1) | decidido (b); reserva ampliada a `AnfitrionSucursal.cs` |
+| — | IT-1182 volumen de garantías, expediente de la unidad y «mis actividades» del taller | rama; sin dueño tras el cierre del VPS; se fusiona después de IT-1206 |
