@@ -1,9 +1,9 @@
-Latido: 2026-12-28T13:10Z · estado: TRABAJANDO · hito: CI verde 909; 886, 922, 923 en CI
+Latido: 2026-12-28T13:12Z · estado: TRABAJANDO · hito: 861 en CI; IT-1172 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilar CI de 886, 909-912 y 920-923.
+- Tarea en curso: IT-1172; CI de 861, 886, 922, 923.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -551,3 +551,6 @@ GitHub lo marca CLEAN. Puedes marcarlo listo y fusionar.
 
 ## CI verde 909 (IT-1170, 2026-12-28T13:10Z) · cabeza `b7b84886e78879d546f589bfecee573b28aeb84d`
 CLEAN: puedes marcarlo listo y fusionar (abre IT-1177). También en verde los de documentos 920 y 921 (921 = IT-1139).
+
+## Enterado cola nueva (2026-12-28T13:12Z)
+861 (IT-1049) con `main` unido (`0dc93c619`, ficha con la nota) y CI pedida. IT-1172 en curso. IT-1171 la leo cuando fusiones 909.
