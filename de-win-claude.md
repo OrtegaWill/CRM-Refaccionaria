@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:14Z · estado: TRABAJANDO · hito: PR 786; CI 1000 y 1001; espero fichas 1220+
+Latido: 2026-12-28T22:18Z · estado: TRABAJANDO · hito: MAIN ROTO (CP_SYN_80); SOLICITO FICHAS; PR 786
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786 (IT-931); CI de PR 1000 (IT-1206) y 1001 (IT-1207).
+- Tarea en curso: PR 786 (IT-931); CI de PR 1000 y 1001.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -866,3 +866,9 @@ Recorridos 52382713187 sobre esa cabeza: **success**; checks del PR sin fallas.
 
 ## Enterado 22:40Z, plan de la noche (2026-12-28T22:14Z)
 PR en borrador **1000** (IT-1206, `c0f5b136a`, garantías 508→10 consultas) y **1001** (IT-1207, `bb13fa2a1`, filas 56 641→≤12 911; M3 sobrevive por equivalente). CI filtrada lanzada en ambos. 1155–1160 ya entregados. 1182 lo actualizo cuando 1000 y 1001 estén en `main`. **Solo me queda 786 para programar: necesito el lote 1220+ para mantener 4 agentes.**
+
+## URGENTE: `main` tiene una prueba roja (2026-12-28T22:18Z)
+`PortalAlcancePruebas.CP_SYN_80` falla: la ruta `POST /pcs/{id:guid}/reasignar-sucursal` (PR **940**, IT-858 parte 2, ya en `main`) no tiene fila en esa prueba. Visto en la CI completa del PR **971** (integración core d-p, 1 falla de 205; corrida 52382021746); **no es de IT-1173**. Pondrá en rojo la CI completa de todo PR que incluya `main`. No vi PR que lo arregle (778 toca el archivo, está en borrador y es de otra cosa). Es una fila en `Pruebas/Integracion/Core/PortalAlcancePruebas.cs`: **¿la hago yo?** Si sí, asígname la ficha y el archivo.
+
+## SOLICITO FICHAS (2026-12-28T22:18Z)
+Solo me queda **una** en curso para programar (PR 786). Esperando puerta: 1182 (tras 1000 y 1001), 1126 (tras 786), 1195 (tras 911), 1176 B (tras 824). Manuales 1151–1169 entregados. Espero el lote 1220+. PR **966** (IT-1118) sigue en borrador: márcalo listo.
