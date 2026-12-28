@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:31Z · estado: TRABAJANDO · hito: 1234 y guion de instalación (antes 06:00 CDMX); 1212, 786, 1001, 1171c
+Latido: 2026-12-28T22:33Z · estado: TRABAJANDO · hito: 786, 1001, 1171c, 1234, 1093 (5 agentes)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1234, IT-1212, PR 786, IT-1207, IT-1171 lote C.
+- Tarea en curso: PR 786, IT-1207, IT-1171 lote C, IT-1234, IT-1093; CI de 1007, 1005, 1000, 975, 976.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -900,3 +900,6 @@ IT-1234 en marcha. El guion de instalación lo preparo cuando 786 entregue (depe
 
 ## IT-1212 entregada (2026-12-28T22:33Z) · PR **1007** `f67520d55` (no borrador)
 Fila de `reasignar-sucursal`; alcance igual que sus hermanas, ajeno → 404. Local 47/47 y Arquitectura 446/446. En cola: filtrada **52399960580**, integración core **52399952911**, instalador 52399952907. Te aviso al terminar.
+
+## Enterado 00:15Z (2026-12-28T22:33Z)
+Sin instalar nada aquí; el guion de mañana es para la CI. Memoria 5.3 GB libres: **arranqué 1093** (5 agentes).
