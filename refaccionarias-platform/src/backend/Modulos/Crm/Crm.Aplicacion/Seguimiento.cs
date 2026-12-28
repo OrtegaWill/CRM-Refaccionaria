@@ -152,7 +152,7 @@ public sealed class ConsultarSeguimiento(ComandosSql sql, IUsuarios usuarios, IT
     private static async Task<(int Total, IReadOnlyList<(string Tipo, DocumentoPorSeguir Documento)> Pagina)> VariasFuentesAsync(
         IReadOnlyList<FuenteDisponible> fuentes, FiltroDeSeguimiento filtro, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
-        var hasta = pagina.Saltar + pagina.Tamano;
+        var hasta = (int)Math.Min((long)pagina.Saltar + pagina.Tamano, int.MaxValue);
         var colas = new List<(string Tipo, IReadOnlyList<DocumentoPorSeguir> Filas)>();
         var total = 0;
         foreach (var f in fuentes)
@@ -164,7 +164,7 @@ public sealed class ConsultarSeguimiento(ComandosSql sql, IUsuarios usuarios, IT
 
         var descendente = filtro.Vista == VistaDeSeguimiento.Vencidos;
         var posiciones = new int[colas.Count];
-        var mezcla = new List<(string Tipo, DocumentoPorSeguir Documento)>(hasta);
+        var mezcla = new List<(string Tipo, DocumentoPorSeguir Documento)>(Math.Min(hasta, total));
         while (mezcla.Count < hasta)
         {
             var mejor = -1;
