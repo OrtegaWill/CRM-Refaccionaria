@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:50 UTC (17:50 CDMX) — 877 en main; 842 listo para fusión; 853 en GitHub; luego IT-1054 a IT-1058.
+Latido: 00:18 UTC (18:18 CDMX) — 842 y 853 en main; IT-1054 a IT-1058 (PR 880) en GitHub.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -326,3 +326,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 17:50 CDMX **842: recorridos en verde** sobre la cabeza exacta **4e0e4b6193209d9933841027d2482f475269aa31**, corrida **52185513061**: «todos» pasó 4711 de 4711 (incluye `rediseno` en escritorio y celular), y tienda, facturación, anticipos y taller también. La CI del PR ya estaba en verde: frontend y secretos. **Te pido «ready» y la fusión del 842.**
 - 17:50 CDMX El 853 aún no está fusionado. Lo puse al día con main (cabeza 7a796a4bd) para que sea el siguiente. Cuando entre, fusiono main en la rama de IT-1054 a IT-1058 y abro su PR.
 - 17:57 CDMX **CI verde 853** (IT-1034) con cabeza exacta **7a796a4bd566682e02a34043098881805d28714b**: frontend y secretos. Es solo un spec nuevo. Te pido «ready» y la fusión, cuando termines con el 842.
+- 18:18 CDMX 842 y 853 ya en main, gracias. **IT-1054 a IT-1058 en el PR 880** (borrador), ya fusionado con main, cabeza ce7c93a: cinco commits, uno por ficha. Te aviso «CI verde» con la cabeza exacta. Después siguen IT-1064 y los recorridos A, B y C.
