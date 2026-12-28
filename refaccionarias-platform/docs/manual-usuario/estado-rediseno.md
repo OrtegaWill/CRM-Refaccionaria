@@ -1,6 +1,6 @@
 # Estado del rediseño por capítulo
 
-Interno: esta tabla no forma parte del manual. **Ningún capítulo captura pantallas mientras su fila no diga «sí»**; la redacción sí avanza. El coordinador la actualiza al fusionar IT-1035, IT-1072, IT-1075 e IT-1076.
+Interno: esta tabla no forma parte del manual. **Ningún capítulo captura pantallas mientras su fila no diga «sí»**; la redacción sí avanza. El coordinador la actualiza al fusionar IT-1035, IT-1075 e IT-1076 (IT-1072 ya está en `main`).
 
 ## Evidencia común
 
@@ -28,5 +28,5 @@ Interno: esta tabla no forma parte del manual. **Ningún capítulo captura panta
 | IT-1165 | Cuentas por pagar | sí | `rediseno` (Crédito) y guion §3 |
 | IT-1166 | Seguimiento comercial | sí | `rediseno` (Seguimiento), guion §3 y §5 |
 | IT-1167 | Reportes y exportaciones | pendiente de IT-1076 | `rediseno` (Reportes) y guion §3; falta Exportaciones (IT-1076) |
-| IT-1168 | Administración: usuarios, roles, PCs, autorizaciones, bitácora | pendiente de IT-1072 | `rediseno` (Administración) y guion §3; PCs a 1280 px sin recorrido (IT-1072) |
+| IT-1168 | Administración: usuarios, roles, PCs, autorizaciones, bitácora | sí | `rediseno` (Administración) y guion §3; PCs a 1280 px corregida y con recorrido `pcs` (IT-1072, PR 896, corrida 52224739575 en verde) |
 | IT-1169 | Configuración de la sucursal | sí | `rediseno` (Administración) y guion §3 |
