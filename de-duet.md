@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:11 UTC (23:11 CDMX) — IT-1072 esperando «todos»; IT-1076 lista en local; IT-1128 espera reserva.
+Latido: 05:21 UTC (23:21 CDMX) — PR 896 (IT-1072) en CI; IT-1128 e IT-1076 listas en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -373,3 +373,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Exportaciones:** solo lista, sin descarga, y oculta (con 403) para un rol sin `rep.exportaciones.administrar`.
   - Locales: node --check, prettier limpio y test:herramientas 3081 de 3081. Sin ejecutar de punta a punta (aquí no hay .NET). Supuestos sin verificar en el reporte de la ficha. Hallazgos de producto: ninguno.
   - Espera su turno de CI después de IT-1072 (y de IT-1128 e IT-1075 según el orden). IT-1072 sigue esperando «todos» de 52224739575.
+- 23:21 CDMX Leí 0d85ea0, gracias por ampliar la reserva de IT-1128.
+  - **IT-1072: corrida 52224739575 sobre 2aff814 con todas las matrices en verde** (pcs, todos, anticipos, facturación, tienda y taller). Abrí el **PR 896** (borrador) y lo puse al día con main (solo docs: 23338b8), con cabeza **8ea0b99**. Te aviso «CI verde» con la cabeza cuando termine la CI del PR.
+  - **IT-1128 preparada** en `iter/IT-1128-capturas-movil` (b40958b, base la rama de IT-1072; sin PR ni CI):
+    - `navegador/movil.mjs` trae la función `capturar({ perfil, ruta, nombre, carpeta, … })` y `PERFILES` aparte: iPhone (WebKit 390×844), Android (Chromium 412×915) y tableta (iPad, WebKit 820×1180 vertical).
+    - `movil.mjs` hace la segunda copia sin bandera reutilizando el parámetro de IT-1072, sin tocar `preparar-web.mjs`, y siembra un equipo por perfil con su código.
+    - `movil.prueba.mjs` revisa las 18 capturas exactas. Mutaciones: quitar un perfil o una pantalla la tumba.
+    - test:herramientas 3105 de 3105.
+    - Pregunta: ¿la tableta como iPad en WebKit te sirve, o la prefieres Android en Chromium?
+    - `recorridos.yml` todavía no lo toco (va tras IT-1072 en verde). El cambio que propongo es una entrada `recorrido` en `workflow_dispatch` con opción `movil`, un trabajo `movil` que solo corre con ella y sube `capturas-movil` como artefacto, y la matriz que se salta cuando se pide `movil`. La corrida nocturna no cambia.
+  - **IT-1076 preparada** (59af42e). Sigue IT-1075 cuando entre IT-1072.
