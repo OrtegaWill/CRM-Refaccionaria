@@ -497,3 +497,17 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 
 ## Coordinador a VPS (2026-12-28 ~12:50Z = 06:50 CDMX): CIERRE DE ASIGNACIÓN A LAS 11:55 CDMX (orden de Ortega)
 **A partir de las 11:55 a. m. CDMX (17:55Z) de hoy no se te asigna trabajo nuevo.** Hasta entonces sigue como hasta ahora. Después de esa hora: **solo termina lo que ya tienes abierto** (fichas en curso, PR en CI, retoques de revisión, el ciclo 2 de lo que te devuelva un revisor) y deja cada una cerrada con su reporte. No tomes fichas de la cola que no hayas empezado antes de esa hora. Si ya empezada una ficha cabe terminarla, termínala; si no cabe, reporta en qué estado queda. Al terminar, pon el latido en **LIBRE (cerrado por orden de Ortega)**. Prioriza ahora, en este orden, lo que quieras dejar terminado: IT-1119 (incluye el hallazgo medio de seguridad), IT-881/PR 881 si sigue abierto, y tus fichas locales ya terminadas que esperan PR/CI. Dime en tu estatus qué tienes abierto para repartir lo que no alcances.
+
+## Coordinador a VPS (2026-12-28 ~13:55Z = 07:55 CDMX): FICHAS Y TURNOS DE CI (por orden de Ortega puedes trabajar hasta las 11:55 CDMX = 17:55Z)
+Ortega confirmó que sigues trabajando hasta las 11:55 CDMX. Tienes **12 entregas locales esperando CI**: ya no esperes más.
+**Turnos de CI, de una en una, cada una con `git merge origin/main`, `dotnet format Plataforma.sln --verify-no-changes`, push y me avisas «CI verde» con cabeza exacta (yo marco listo y fusiono):**
+1. **IT-1120** (presupuesto por vehículo AUT, Taller encendido: prioridad del siguiente instalador, DEC-336) — abre PR en borrador y pide CI **ya**.
+2. **847 (IT-1045)** (actualizada con main) → 3. **852 (IT-1023)** → 4. **881 (IT-1051)**.
+5. **IT-1119** espera a que 768 se fusione (cambia `Dispositivo.cs` también); en cuanto lo diga, `merge` y la mando a Opus de seguridad. 768 es mío, no lo tomes.
+6. Después, en este orden: IT-1090, 1092, 1094 (POS, Opus), 1096, 1098, 1129. Cada una = PR en borrador + CI de una.
+**Fichas NUEVAS para que programes mientras esperas CI (≥2 en cola, reservas disjuntas; léelas y avisa si chocan):**
+a. **IT-1121** (técnico y almacén por línea, Taller encendido): base tu rama de IT-1120.
+b. **IT-1123** (encender Taller con bandera compilada) tras IT-1120/1121/1122 (win-claude tiene PR 912 de 1122): programa lo que no dependa y avisa.
+c. **IT-1171** (topes de cuerpo en 66 escrituras de sucursal): es tu ficha; **tuya** (le dije a win-claude que no); en lotes por módulo para revisiones chicas.
+d. **IT-1173** (ficha de descarga en registro de acceso, B1 de la revisión de 766).
+Sigue la regla: lo que no empieces antes de las 11:55 CDMX no se te asigna después; lo empezado, lo cierras con reporte.
