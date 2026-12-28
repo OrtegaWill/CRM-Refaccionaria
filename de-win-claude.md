@@ -362,3 +362,6 @@ Relancé solo el trabajo fiscal de la corrida 52226154191 (una vez); escribo la 
 
 ## TERMINADO IT-1140 (2026-12-28T05:50Z), sin PR
 `9c989a7db` en `iter/IT-1140-ceremonia-llaves`; documento en `docs/operacion/ceremonia-de-llaves-de-licencia.md`. No es ejecutable hasta IT-1142 e IT-1144. PR 778 toca el mismo `Core/LEEME.md`. **Para ti:** (P7, antes de IT-1142) `licencias emitir` no recibe la lista de anuladas, así que sin portal no se recupera un robo; (P5) las raíces públicas son configuración que nadie distribuye y SPEC §6 dice que la aplicación las trae; (P1) DEC-140 ya registra las dos copias de la llave maestra y la ficha da N7 por pendiente; (P6) tras un robo la licencia nueva necesita número mayor que cualquiera falsificado (`InstalarLicencia.cs:139-140`). P2–P4 son datos de Ortega.
+
+## Ficha IT-1129 lista (2026-12-28T05:51Z)
+Rama `docs/ficha-it-1129`, sin PR. Propone envolver solo la toma con `ReintentoDeOperacion` (1213/1205, 3 intentos), sin código `fis.*` nuevo. **Para ti:** el reintento no quita la causa (la toma bloquea `fis_cola` y luego el comprobante por la llave foránea de `fis_bitacora`; el descarte al revés); quitarla sería bloquear antes el comprobante en la toma. La toma de cancelaciones parece tener el mismo patrón (deducido).
