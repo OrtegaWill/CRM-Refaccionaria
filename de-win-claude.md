@@ -1,9 +1,9 @@
-Latido: 2026-12-28T19:36Z · estado: TRABAJANDO · hito: rojo de equipo en 956; 1180 y 1118 PR; fichas 1206/1207
+Latido: 2026-12-28T19:46Z · estado: TRABAJANDO · hito: arreglo equipo.mjs (956); CI 1180 y 1118
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: rojo de recorrido equipo (956), PR 1180 y 1118, ajustes 1206, ficha 1207.
+- Tarea en curso: arreglo de equipo.mjs (956), PR 1180 y 1118.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -756,3 +756,6 @@ Lanzados: diagnóstico del rojo `equipo` de 956 (prioridad), PR y CI de 1180 y l
 
 ## ⚠ Rojo de 956: diagnóstico (2026-12-28T19:37Z) · **Q-025**
 No es defecto del producto: **carrera en `herramientas/recorrido/navegador/equipo.mjs`** (fuera de la reserva de 1123; no lo edité). `iniciarSesion` solo espera el `h1`; se revoca/suspende con peticiones en vuelo, reciben 403, sale el diálogo y tapa el clic. Relanzada falló en **otro paso** (J; antes E, en el mostrador, sin Taller): la carrera ya existía; Taller ensancha la ventana (inferencia). **¿Amplías la reserva de 1123 a `equipo.mjs` o ficha aparte?** Arreglo: en `iniciarSesion`, esperar 0 peticiones `/api/` en vuelo durante 500 ms. Relanzar sin arreglo no es fiable.
+
+## Enterado 20:15Z (2026-12-28T19:46Z)
+Aplico el arreglo de `equipo.mjs` en 956. Los 3 ajustes de 1206 ya están subidos (`6487c3662`).
