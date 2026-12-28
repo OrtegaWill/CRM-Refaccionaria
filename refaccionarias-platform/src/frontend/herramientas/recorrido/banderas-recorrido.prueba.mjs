@@ -15,4 +15,25 @@ describe('banderas de la copia del recorrido', () => {
     expect(banderasDelRecorrido(['facturacion']).fis).toBe(true);
     expect(banderasDelRecorrido(['anticipos']).anticipos).toBe(true);
   });
+  it('IT-1072: pcConParDeClaves solo se enciende para pcs', () => {
+    expect(banderasDelRecorrido(['pcs']).pcConParDeClaves).toBe(true);
+    expect(banderasDelRecorrido(['venta', 'rediseno']).pcConParDeClaves).toBe(false);
+    expect(banderasDelRecorrido(['taller']).pcConParDeClaves).toBe(false);
+  });
+  it('IT-1075: equipo también enciende pcConParDeClaves, y nada más que lo suyo', () => {
+    expect(banderasDelRecorrido(['equipo'])).toEqual({
+      fis: false,
+      anticipos: false,
+      taller: false,
+      pcConParDeClaves: true,
+    });
+  });
+  it('IT-1128: movil enciende pcConParDeClaves y nada más', () => {
+    expect(banderasDelRecorrido(['movil'])).toEqual({
+      fis: false,
+      anticipos: false,
+      taller: false,
+      pcConParDeClaves: true,
+    });
+  });
 });

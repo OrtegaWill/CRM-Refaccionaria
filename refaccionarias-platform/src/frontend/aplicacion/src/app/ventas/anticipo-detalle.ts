@@ -34,7 +34,7 @@ import {
 } from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
-import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { mostrarFecha } from '../ter-cat/comun';
 import { abrirComprobante } from './comprobante';
 import {
@@ -306,6 +306,14 @@ export class AnticipoDetalle {
   protected readonly motivoId = signal<string | null>(null);
   protected readonly observaciones = signal('');
   protected readonly referencias = signal<Readonly<Record<string, string>>>({});
+  /**
+   * Motivo y observaciones con los que salió la última devolución registrada: tras registrarla se quedan en pantalla, pero
+   * ya no son una captura a medias (IT-1056).
+   */
+  private registradaCon: { motivoId: string | null; observaciones: string } = {
+    motivoId: null,
+    observaciones: '',
+  };
   private readonly caja = signal<PagosReembolsables | null>(null);
   private readonly formas = signal<readonly FormaDePago[]>([]);
 
@@ -401,7 +409,22 @@ export class AnticipoDetalle {
   );
 
   constructor() {
-    this.ref.guardia = () => this.op.fase() !== 'enviando' && this.op.fase() !== 'consultando';
+    // Una devolución a medias no se pierde sin preguntar (IT-1056, como la cancelación y el retiro).
+    guardarCierreDelPanel(
+      this.ref,
+      () =>
+        this.op.fase() !== 'libre' ||
+        this.texto().trim() !== '' ||
+        this.observaciones().trim() !== this.registradaCon.observaciones ||
+        this.motivoId() !== this.registradaCon.motivoId ||
+        Object.values(this.referencias()).some((r) => r.trim() !== ''),
+    );
+    // Mientras sale o se consulta no se cierra: la respuesta debe llegar aquí.
+    const guardia = this.ref.guardia;
+    this.ref.guardia = () =>
+      this.op.fase() !== 'enviando' &&
+      this.op.fase() !== 'consultando' &&
+      (guardia ? guardia() : true);
     capturaDeLaSesion(
       () => this.op.ocupada,
       () => this.op.descartar(),
@@ -528,6 +551,10 @@ export class AnticipoDetalle {
 
   private async registrada(texto: string): Promise<void> {
     this.devuelto.set(texto);
+    this.registradaCon = {
+      motivoId: this.motivoId(),
+      observaciones: this.observaciones().trim(),
+    };
     this.devolucionId = uuidV7();
     this.idsDePago.clear();
     this.referencias.set({});

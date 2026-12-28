@@ -21,6 +21,7 @@ public static class ErroresSincronizacion
     public const string CodigoAltaNoValida = "syn.enlace.alta_no_valida";
     public const string CodigoEnlaceNoValido = "syn.enlace.no_valido";
     public const string CodigoEnlaceSuspendido = "syn.enlace.suspendido";
+    public const string CodigoEnlaceNoActivo = "syn.enlace.no_activo";
     public const string CodigoEnlaceRevocado = "syn.enlace.revocado";
     public const string CodigoTransicionDeEnlace = "syn.enlace.transicion_invalida";
     public const string CodigoModoNoValido = "syn.enlace.modo_no_valido";
@@ -72,6 +73,8 @@ public static class ErroresSincronizacion
     public const string CodigoEmergenciaActiva = "syn.emergencia.activa";
     public const string CodigoEmergenciaSucursalEnLinea = "syn.emergencia.sucursal_en_linea";
     public const string CodigoEmergenciaNoConfigurada = "syn.emergencia.no_configurada";
+    public const string CodigoReasignacionNoAlCorriente = "syn.pc.reasignacion.sucursal_no_al_corriente";
+    public const string CodigoReasignacionTurnoAbierto = "syn.pc.reasignacion.turno_abierto";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -135,6 +138,10 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla EnlaceSuspendido() =>
         new(CodigoEnlaceSuspendido, "El administrador suspendió el enlace de esta sucursal con el central (SPEC-SYN-002 §7.1).");
+
+    /// <summary>IT-825 (SPEC-SYN-003 §6: «409 si el enlace no está activo»): el enlace de la sucursal aún no se enlazó (<c>porEnlazar</c>); el portal no emite órdenes sobre él.</summary>
+    public static ErrorRegla EnlaceNoActivo() =>
+        new(CodigoEnlaceNoActivo, "El enlace de esta sucursal con el central aún no está activo; termine de enlazarla antes de emitir órdenes (SPEC-SYN-003 §6).");
 
     public static ErrorRegla EnlaceRevocado() =>
         new(CodigoEnlaceRevocado, "El administrador revocó el enlace de esta sucursal con el central (SPEC-SYN-002 §7.1).");
@@ -276,4 +283,12 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla EmergenciaNoConfigurada() =>
         new(CodigoEmergenciaNoConfigurada, "Falta capturar syn.emergencia.minutos_sin_latido; sin ese valor la emergencia no se puede abrir (ADR-015 punto 2, DV2-04).");
+
+    /// <summary>IT-858 (SPEC-SYN-001 §6.6, DEC-338): la sucursal de origen tiene envíos pendientes o cambios del central sin confirmar.</summary>
+    public static ErrorRegla ReasignacionNoAlCorriente() =>
+        new(CodigoReasignacionNoAlCorriente, "La sucursal de origen no está al corriente con el central; espere a que envíe y reciba todo (SPEC-SYN-001 §6.6).");
+
+    /// <summary>IT-858 (SPEC-SYN-001 §6.6, DEC-338): el equipo tiene un turno de caja abierto en la sucursal de origen.</summary>
+    public static ErrorRegla ReasignacionTurnoAbierto() =>
+        new(CodigoReasignacionTurnoAbierto, "El equipo tiene un turno de caja abierto; ciérrelo antes de reasignarlo de sucursal (SPEC-SYN-001 §6.6).");
 }

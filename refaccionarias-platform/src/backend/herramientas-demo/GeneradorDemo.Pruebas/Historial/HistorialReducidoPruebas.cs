@@ -233,7 +233,9 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         {
             var volcado = await lector.ReadToEndAsync();
             Assert.Contains("INSERT INTO `ven_documento`", volcado, StringComparison.Ordinal);
-            Assert.All(h.Secretos, s => Assert.DoesNotContain(s, volcado, StringComparison.Ordinal));
+            Assert.Contains("INSERT INTO `fis_catalogo_valor` ", volcado, StringComparison.Ordinal);
+            Assert.Contains("INSERT INTO `syn_codigo_activacion` ", volcado, StringComparison.Ordinal);
+            Assert.Empty(BusquedaDeSecretos.Fugas(volcado, h.Secretos));
         }
 
         // m6: la huella de migraciones del manifiesto es la que da huella.sh del instalador sobre la misma carpeta.

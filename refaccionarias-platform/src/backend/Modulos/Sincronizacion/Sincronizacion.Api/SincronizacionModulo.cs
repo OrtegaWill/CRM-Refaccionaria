@@ -27,10 +27,16 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<RegistrarDispositivo>();
         servicios.AddScoped<ConsultasDeDispositivos>();
         servicios.AddScoped<GenerarCodigo>();
+        servicios.AddScoped<AnularCodigoDeDispositivo>();
+        servicios.AddScoped<EditarDispositivo>();
         servicios.AddScoped<SuspenderDispositivo>();
         servicios.AddScoped<ReactivarDispositivo>();
         servicios.AddScoped<RevocarDispositivo>();
         servicios.AddScoped<ActivarDispositivo>();
+        servicios.AddScoped<ActivarEquipo>();
+        servicios.AddScoped<ActivarMovil>();
+        servicios.AddSingleton<IEntregaUnica, EntregaUnicaEnMemoria>(); // Una por proceso: el archivo del móvil vive solo en su memoria (IT-854).
+        servicios.AddScoped<ConsultarEquipo>();
         servicios.AddScoped<EmitirDesafio>();
         servicios.AddScoped<GenerarCodigoDeLaPrimeraPc>();
 
@@ -95,6 +101,8 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, ReactivarPcPorOrden>(); // IT-691 (DEC-280).
         servicios.AddScoped<IOrdenDelCentral, AltaDePcPorOrden>(); // IT-693: alta y «otro código» desde el portal.
         servicios.AddScoped<IOrdenDelCentral, RenombrarPcPorOrden>(); // IT-692.
+        servicios.AddScoped<IOrdenDelCentral, MoverPcPorOrden>(); // IT-858: reasignar de sucursal, origen.
+        servicios.AddScoped<IOrdenDelCentral, RecibirPcPorOrden>(); // IT-858: reasignar de sucursal, destino.
         servicios.AddScoped<NombresDePc>(); // IT-691: comprobación previa de nombre en el central (renombrar y alta).
 
         // Modo emergencia A (IT-597, SPEC-SYN-005): el central abre y consulta; la sucursal ejecuta suspenderVenta y la guardia de VEN y POS la consulta.

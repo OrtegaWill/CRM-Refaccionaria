@@ -481,10 +481,17 @@ public sealed class SuspenderPcPorOrden(IRepositorioDispositivos dispositivos, C
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Suspender(ahora, OrigenDelCambio.Servidor);
 }
 
-public sealed class RevocarPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos)
+public sealed class RevocarPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos, ICierreDeSesionesDePc cierre, IReloj relojDelCierre)
     : OrdenSobrePc(dispositivos, contexto, reloj, eventos)
 {
     public override string Tipo => TiposDeOrden.RevocarPc;
+
+    // IT-846: la orden de revocar también cierra las sesiones de la PC, en la transacción de la orden.
+    protected override async Task<Resultado> AntesDeAplicarAsync(Dispositivo pc, CancellationToken cancelacion)
+    {
+        _ = await cierre.CerrarAsync(pc.Id, relojDelCierre.Ahora, cancelacion);
+        return Resultado.Correcto();
+    }
 
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Revocar(ahora, OrigenDelCambio.Servidor);
 }
@@ -505,4 +512,168 @@ public sealed class ReactivarPcPorOrden(IRepositorioDispositivos dispositivos, C
             : Task.FromResult(Resultado.Correcto());
 
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Reactivar(ahora, OrigenDelCambio.Servidor);
+}
+
+/// <summary>
+/// Orden <c>moverPc</c> en la sucursal de origen (SPEC-SYN-001 §6.6; IT-858, DEC-338). En la transacción de la orden: PC de la empresa y sucursal del enlace
+/// con su fila bloqueada (<c>FOR UPDATE</c>; si no, <c>core.no_existe</c>), <c>suspendida</c> y con huella (si no, <c>syn.dispositivo.transicion_invalida</c>) y
+/// sin turno de caja abierto (<see cref="ITurnoAbiertoDelEquipo"/>, que lee con bloqueo compartido y espera a una apertura sin confirmar; sin POS, sin
+/// turno; si lo hay, <c>syn.pc.reasignacion.turno_abierto</c>). Después cierra sus sesiones, la revoca y publica <c>syn.pc.actualizada</c>. Contesta
+/// <c>ejecutada</c> con la protección de la llave en el detalle: el central la lleva al destino. La bitácora de la orden guarda quién la pidió, el destino y el motivo.
+/// </summary>
+public sealed class MoverPcPorOrden(
+    IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos, IEnumerable<ITurnoAbiertoDelEquipo> turnos,
+    ICierreDeSesionesDePc cierre) : IOrdenDelCentral
+{
+    private const string Accion = "reasignar de sucursal";
+
+    public string Tipo => TiposDeOrden.MoverPc;
+
+    public async Task<ResultadoDeOrden> EjecutarAsync(OrdenDelCentral orden, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(orden);
+        var cuerpo = JsonElement.Parse(orden.Cuerpo);
+        if (cuerpo.ValueKind != JsonValueKind.Object || !cuerpo.TryGetProperty("dispositivoId", out var d) || !d.TryGetGuid(out var id))
+        {
+            return new ResultadoDeOrden(EstadosDeOrden.Rechazada, "cuerpo_no_valido");
+        }
+
+        var pc = await dispositivos.BuscarPorIdParaModificarAsync(id, cancelacion);
+        if (pc is null || pc.EmpresaId != contexto.EmpresaId || pc.SucursalId != contexto.SucursalId)
+        {
+            return new ResultadoDeOrden(EstadosDeOrden.Rechazada, ErroresSincronizacion.CodigoNoExiste);
+        }
+
+        if (pc.Estado != EstadoDePc.Suspendida || pc.Huella is null || pc.Proteccion is not { } proteccion)
+        {
+            return new ResultadoDeOrden(EstadosDeOrden.Rechazada, ErroresSincronizacion.TransicionInvalida(Accion, pc.Estado.ToString()).Codigo);
+        }
+
+        foreach (var turno in turnos)
+        {
+            if (await turno.TieneTurnoAbiertoAsync(contexto.EmpresaId, contexto.SucursalId, pc.Id, cancelacion))
+            {
+                return new ResultadoDeOrden(EstadosDeOrden.Rechazada, ErroresSincronizacion.CodigoReasignacionTurnoAbierto);
+            }
+        }
+
+        var ahora = reloj.Ahora;
+        _ = await cierre.CerrarAsync(pc.Id, ahora, cancelacion);
+        var revocada = pc.Revocar(ahora, OrigenDelCambio.Servidor);
+        if (!revocada.EsCorrecto)
+        {
+            return new ResultadoDeOrden(EstadosDeOrden.Rechazada, revocada.Error!.Codigo);
+        }
+
+        await dispositivos.GuardarAsync(cancelacion);
+        await PcsEnElCentral.PublicarAsync(eventos, pc, ahora, cancelacion);
+        return new ResultadoDeOrden(EstadosDeOrden.Ejecutada, ProteccionDeLlaves.Nombre(proteccion));
+    }
+}
+
+/// <summary>
+/// Orden <c>recibirPc</c> en la sucursal destino (SPEC-SYN-001 §6.6; IT-858, DEC-338): el central la emite solo cuando el origen ya revocó el equipo. Da de
+/// alta una PC nueva (id que fijó el central) y la deja <c>activa</c> con la misma huella y protección (<see cref="Dispositivo.Registrar"/> y
+/// <see cref="Dispositivo.AutorizarConHuella"/>), sin código. Pide lugar en la licencia como un alta. Rechaza con su código: cuerpo no válido, tipo no
+/// admitido, nombre ya usado por otra PC no revocada (<c>syn.dispositivo.nombre_repetido</c>) o huella vigente en otra PC (<c>syn.activacion.no_valida</c>).
+/// Publica <c>syn.pc.actualizada</c>; la bitácora de la orden dice de dónde viene la PC (<c>reasignadaDesde</c>).
+/// </summary>
+public sealed class RecibirPcPorOrden(
+    IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos, ILicencias licencias) : IOrdenDelCentral
+{
+    public string Tipo => TiposDeOrden.RecibirPc;
+
+    public async Task<ResultadoDeOrden> EjecutarAsync(OrdenDelCentral orden, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(orden);
+        if (Leer(orden.Cuerpo) is not { } recibida)
+        {
+            return Rechazada("cuerpo_no_valido");
+        }
+
+        if (await dispositivos.BuscarPorIdAsync(recibida.DispositivoId, cancelacion) is not null)
+        {
+            return Rechazada(ErroresSincronizacion.CodigoPcYaActivada);
+        }
+
+        if (await dispositivos.BuscarPorHuellaAsync(recibida.Huella, cancelacion) is { Estado: not EstadoDePc.Revocada })
+        {
+            return Rechazada(ErroresSincronizacion.CodigoActivacionNoValida);
+        }
+
+        var ahora = reloj.Ahora;
+        var registrada = Dispositivo.Registrar(recibida.DispositivoId, contexto.EmpresaId, contexto.SucursalId, recibida.Nombre, recibida.Tipo, ahora, OrigenDelCambio.Servidor);
+        if (!registrada.EsCorrecto)
+        {
+            return Rechazada(registrada.Error!.Codigo);
+        }
+
+        var pc = registrada.Valor;
+        if (!await dispositivos.ExisteTipoAsync(pc.Tipo, cancelacion))
+        {
+            return Rechazada(ErroresSincronizacion.CodigoTipoNoValido);
+        }
+
+        if (await dispositivos.ExisteNombreAsync(pc.SucursalId, pc.Nombre, cancelacion))
+        {
+            return Rechazada(ErroresSincronizacion.CodigoNombreRepetido);
+        }
+
+        var cabe = await licencias.PuedeAgregarAsync(CodigosDeTope.Pcs, new LugarDelAlta(contexto.OrganizacionId, contexto.EmpresaId, contexto.SucursalId), repone: false, cancelacion);
+        if (!cabe.EsCorrecto)
+        {
+            return Rechazada(cabe.Error!.Codigo);
+        }
+
+        var autorizada = pc.AutorizarConHuella(recibida.Huella, recibida.Proteccion, new DescripcionDePc(null, null, null), ahora, OrigenDelCambio.Servidor);
+        if (!autorizada.EsCorrecto)
+        {
+            return Rechazada(autorizada.Error!.Codigo);
+        }
+
+        try
+        {
+            await dispositivos.AgregarAsync(pc, cancelacion);
+        }
+        catch (ConflictoDeUnicidadException)
+        {
+            return Rechazada(ErroresSincronizacion.CodigoNombreRepetido);
+        }
+
+        await PcsEnElCentral.PublicarAsync(eventos, pc, ahora, cancelacion);
+        return new ResultadoDeOrden(EstadosDeOrden.Ejecutada, null);
+    }
+
+    private static ResultadoDeOrden Rechazada(string codigo) => new(EstadosDeOrden.Rechazada, codigo);
+
+    private sealed record Recibida(Guid DispositivoId, string? Nombre, string? Tipo, HuellaDeEquipo Huella, ProteccionDeLlave Proteccion);
+
+    private static Recibida? Leer(string cuerpo)
+    {
+        var leido = JsonElement.Parse(cuerpo);
+        if (leido.ValueKind != JsonValueKind.Object
+            || !leido.TryGetProperty("dispositivoId", out var d) || !d.TryGetGuid(out var id) || id == Guid.Empty
+            || !leido.TryGetProperty("resumen", out var r) || r.ValueKind != JsonValueKind.String || r.GetString() is not { Length: 64 } hex
+            || !leido.TryGetProperty("proteccion", out var p) || p.ValueKind != JsonValueKind.String || p.GetString() is not ("tpm" or "software" or "archivo"))
+        {
+            return null;
+        }
+
+        byte[] bytes;
+        try
+        {
+            bytes = Convert.FromHexString(hex);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+
+        return HuellaDeEquipo.Crear(bytes) is { } huella
+            ? new Recibida(id, Texto(leido, "nombre"), Texto(leido, "tipo"), huella, ProteccionDeLlaves.DeNombre(p.GetString()!))
+            : null;
+    }
+
+    private static string? Texto(JsonElement leido, string campo) =>
+        leido.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 }
