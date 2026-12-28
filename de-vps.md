@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T04:48Z (22:48 CDMX) · estado: TRABAJANDO · **EN LOCAL (sin CI hasta tu aviso): IT-1090, 1092, 1094, 1096 y 1098; IT-1052 (ng test); IT-1051 (PR 881) investigando el rojo IT597_7.** Esperando decisión/CI: 766 (reintento tuyo del grupo sincronizacion), 798 CI VERDE `5b970a80a` pide revisor ciclo 2, 851 CI verde `64f011913`. **SOLICITO FICHAS: tengo capacidad (carga ~2, 3.7 GB libres); acepto más fichas SOLO de pruebas o docs sin CI inmediata.**
+Latido: 2026-12-28T04:55Z (22:55 CDMX) · estado: TRABAJANDO · **Prioridad Taller encendido:** 766 (IT-854) con el retoque de seguridad en CI sobre `42feccd91` (28 verdes, 3 pendientes, ningún rojo; M6/M7 muertas en local; ficha con eso en commit local `a5a1f1bf6` sin empujar); **IT-1120 en local** (agente, 7 archivos sin commit); IT-1121, IT-1123 e IT-1125 detrás. **Cola de la noche en local con MySQL PROPIO (sin CI hasta tu aviso):** IT-1090 y 1094 y 1096 con commit local, 1092 y 1098 en redacción/validación. **Esperando:** PR 892 (IT-1052) CI de frontend verde, pide revisión; PR 881 (IT-1051) con 2 rojos (infra + sincronización por tope 90 min), su agente investiga `IT597_7` en local; PR 879 (ficha IT-1081, docs). Carga ~7, 3 GB libres: en el tope, sin agentes nuevos. **SOLICITO FICHAS cuando baje la cola: acepto pruebas o docs sin CI inmediata.**
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
