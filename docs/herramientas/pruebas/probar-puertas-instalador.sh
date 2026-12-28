@@ -123,16 +123,51 @@ con_gh rojo --json
 if grep -q '"puerta":4,"estado":"FALLA"' <<<"$salida"; then ok "modo --json entrega la puerta 4 en FALLA"
 else ko "modo --json"; echo "$salida"; fi
 
-# IT-1078: la puerta 7 reconoce Linux por su nombre (rama «linux» de la alternancia ERE, no solo «ubuntu»).
-linsolo="$work/linsolo"; cp -R "$verde" "$linsolo"; echo "Linux success" > "$linsolo/jobs-901.txt"
-con_gh linsolo
-if [ "$codigo" = 0 ] && grep -Eq 'Puerta 7 +PASA' <<<"$salida"; then ok "IT-1078 puerta 7 acepta Linux sin Ubuntu"
-else ko "IT-1078 puerta 7 con Linux (codigo $codigo)"; echo "$salida"; fi
+# IT-1078: el grep del sistema no basta (GNU acepta «\|» en BRE y BSD no). Una funcion grep falsa,
+# cargada solo en el guion por BASH_ENV, simula cada sabor sin depender de la maquina.
+cat > "$work/grep-falso.sh" <<'EOF'
+grep() {
+  local a ere=0 alt=0 args
+  for a in "$@"; do
+    case "$a" in -*E*) ere=1 ;; *'\|'*) alt=1 ;; esac
+  done
+  if [ "$ere" = 0 ] && [ "$alt" = 1 ]; then
+    [ "$GREP_SABOR" = bsd ] && return 1   # BSD: «\|» no es alternancia, no hay coincidencia
+    args=()
+    for a in "$@"; do args[${#args[@]}]=${a//\\\|/|}; done   # GNU: «\|» si alterna
+    command grep -E "${args[@]}"
+    return
+  fi
+  command grep "$@"
+}
+EOF
 
+linsolo="$work/linsolo"; cp -R "$verde" "$linsolo"; echo "Linux success" > "$linsolo/jobs-901.txt"
 linrojo="$work/linrojo"; cp -R "$verde" "$linrojo"; echo "Linux failure" > "$linrojo/jobs-901.txt"
-con_gh linrojo
-if [ "$codigo" != 0 ] && grep -Eq 'Puerta 7 +FALLA' <<<"$salida"; then ok "IT-1078 puerta 7 Linux en falla impide PASA"
-else ko "IT-1078 puerta 7 Linux en falla (codigo $codigo)"; echo "$salida"; fi
+ficha_abierta="$work/ficha-abierta.md"; printf '# IT-873\nResultado: pasada hecha.\nHallazgo: el folio se repite.\n' > "$ficha_abierta"
+ficha_disc="$work/ficha-disc.md"; printf '# IT-873\nResultado: pasada hecha.\nDiscrepancias abiertas: el saldo no cuadra.\n' > "$ficha_disc"
+ficha_atendida="$work/ficha-atendida.md"; printf '# IT-873\nResultado: pasada hecha.\nHallazgo: folio repetido, ver IT-900.\n' > "$ficha_atendida"
+
+# con_sabor <gnu|bsd> <escenario> <ficha>
+con_sabor() {
+  salida=$(env BASH_ENV="$work/grep-falso.sh" GREP_SABOR="$1" FAKE_GH_DIR="$work/$2" PUERTAS_FICHA_873="$3" \
+    PATH="$work/bin:$PATH" bash "$guion" 2>&1); codigo=$?
+}
+# espera <nombre> <codigo: 0|no0> <puerta> <PASA|FALLA>
+espera() {
+  local bien=0
+  if [ "$2" = 0 ]; then [ "$codigo" = 0 ] && bien=1; else [ "$codigo" != 0 ] && bien=1; fi
+  if [ "$bien" = 1 ] && grep -Eq "Puerta $3 +$4" <<<"$salida"; then ok "$1"
+  else ko "$1 (codigo $codigo)"; echo "$salida"; fi
+}
+
+for sabor in gnu bsd; do
+  con_sabor $sabor linsolo "$ficha_ok"; espera "IT-1078 [$sabor] puerta 7 acepta Linux sin Ubuntu" 0 7 PASA
+  con_sabor $sabor linrojo "$ficha_ok"; espera "IT-1078 [$sabor] puerta 7 Linux en falla impide PASA" no0 7 FALLA
+  con_sabor $sabor verde "$ficha_abierta"; espera "IT-1078 [$sabor] puerta 3 hallazgo sin ficha es FALLA" no0 3 FALLA
+  con_sabor $sabor verde "$ficha_disc"; espera "IT-1078 [$sabor] puerta 3 discrepancia abierta es FALLA" no0 3 FALLA
+  con_sabor $sabor verde "$ficha_atendida"; espera "IT-1078 [$sabor] puerta 3 hallazgo con ficha pasa" 0 3 PASA
+done
 
 echo "---"
 if [ "$fallos" = 0 ]; then echo "PASAN todas las pruebas de puertas-instalador"; exit 0; fi
