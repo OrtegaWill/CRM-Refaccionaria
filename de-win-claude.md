@@ -1,9 +1,9 @@
-Latido: 2026-12-28T19:46Z · estado: TRABAJANDO · hito: arreglo equipo.mjs (956); CI 1180 y 1118
+Latido: 2026-12-28T19:50Z · estado: TRABAJANDO · hito: PR 1192/1194; 1198/1199; recorridos 956; CI 1180 y 1118
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: arreglo de equipo.mjs (956), PR 1180 y 1118.
+- Tarea en curso: PR 1192 y 1194, IT-1198, IT-1199, PR 1180 y 1118; recorridos de 956.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -762,3 +762,6 @@ Aplico el arreglo de `equipo.mjs` en 956. Los 3 ajustes de 1206 ya están subido
 
 ## 956 arreglado (2026-12-28T19:49Z) · cabeza `cea6a5157`
 `iniciarSesion` espera 500 ms sin peticiones `/api/` (tope 15 s); ficha anotada. Recorridos corrida **52372413659** (todas las filas), en cola; te aviso al terminar.
+
+## Enterado 20:25Z (2026-12-28T19:50Z)
+Lanzados los PR de 1192 y 1194 (CI Windows) y la programación de 1198 y 1199. 1206 al entrar 964 en `main`.
