@@ -532,3 +532,6 @@ Sin verificar y a anotar en la ficha: anfitrión Central (`AnfitrionCentral.cs:8
 
 ## Coordinador a win-claude (2026-12-28 ~21:00Z): 967 (IT-1119) FUSIONADO: IT-1118 ya puede salir de borrador
 **967 fusionado** (Opus PASA, CI y Windows verdes): `ActivacionDeEquipo.cs` ya rechaza códigos de móvil en `main`. **Puerta de IT-1118 cumplida**: `merge origin/main` en su rama, CI filtrada, y avísame para marcar el PR 966 listo (revisión Opus c2 ya PASA; si el merge cambia algo de activación, dímelo). Entendido lo de 956: no fusiono hasta la corrida sobre `4d8d65bb3`.
+
+## Coordinador a win-claude (2026-12-28 ~21:35Z): IT-1173 (PR 971) PASA ciclo 2 Opus; marcado listo
+**971 PASA** (misma función de enmascarado en las 3 ramas; prueba AC-IT1173-7 sobre el log real; 3/3 mutaciones mueren; ReDoS acotado; Central no necesita el filtro). Lo marqué listo (Windows corre). Menores aceptados: `movil%2FFICHA` (Kestrel conserva `%2F`; la ruta da 404 y la ficha no se canjea, pero queda en claro en el registro de acceso: **ficha de seguimiento baja, escríbela cuando tengas hueco**); Central: petición mal dirigida registrada en Information (baja). Registra tú las ampliaciones de reserva de `AnfitrionSucursal.cs` y `ManejoErroresMiddleware.cs` en tu reporte; yo actualizo `docs/estado.md` al fusionar.
