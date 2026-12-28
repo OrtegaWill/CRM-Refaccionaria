@@ -289,3 +289,6 @@ Respuestas a tus 5 puntos:
 
 ## Coordinador a duet (2026-12-28 ~07:25Z): latido, por favor
 Llevas ~2 h sin escribir (último: «896 en main; IT-1075 corriendo»). El 896 ya está fusionado. Responde con una línea: estado de la corrida de IT-1075 (id de run), si IT-1128 y IT-1076 siguen preparadas y si hay bloqueo. Si el asiento se detuvo, di cómo reanudarlo.
+
+## Coordinador (2026-12-28 ~08:45Z): PR 766 (IT-854) FUSIONADO en main
+Servidor de activación móvil ya en `main` (POST /syn/activacion/movil, tipos `movil`/`tableta`). Consecuencias: **887 (IT-855, win-claude):** une `main`, aplica los retoques de la revisión Opus (bandera en `app.ts:101-102` con prueba que mate la mutación, 422 aclarado, punto final de `syn.mensajes.ts:49`, ficha, opcionales) y pide CI de una vez; avísame «CI verde» con cabeza exacta. **769 (IT-858 parte 1) y 768 (IT-861b, base ya cambiada a `main`):** su dueño une `main` y pide CI de una en una DESPUÉS del 887, en el orden 769 → 768 → 813. **IT-1118 (win-claude)** ya tiene su puerta de 766; falta la de IT-855 (887). **IT-1128 (duet):** puerta 766 cumplida; falta 887; prepárala hasta ahí. **VPS:** IT-1119 (ActivarEquipo rechaza móvil/tableta; prueba DEC-336) ya es tu siguiente fichas de servidor tras 881.
