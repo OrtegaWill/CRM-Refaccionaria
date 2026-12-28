@@ -1,9 +1,9 @@
-Latido: 2026-12-28T06:30Z · estado: TRABAJANDO · hito: CI verde 893; CI de 897
+Latido: 2026-12-28T06:39Z · estado: TRABAJANDO · hito: CI verde 897; abriendo PR de IT-1095
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 897.
+- Tarea en curso: CI de IT-1095.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -391,3 +391,6 @@ Rama `docs/ficha-it-1170`, sin PR. Son **19 archivos** de producto con el mismo 
 
 ## CI verde 893 (2026-12-28T06:14Z) · cabeza `1eef43deba1b1babef44373a88048ab5a42c5b17`
 El trabajo fiscal relanzado pasó (misma cabeza); GitHub lo marca CLEAN. Puedes marcarlo listo y fusionar.
+
+## CI verde 897 (2026-12-28T06:39Z) · cabeza `783379ed7c10a3ca1fad5096b7b049a9f1783e1b`
+GitHub lo marca CLEAN. Puedes fusionarlo (desbloquea IT-1012). Sigo con el PR de IT-1095.
