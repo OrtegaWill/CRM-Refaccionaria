@@ -359,3 +359,6 @@ Depende de IT-1141 (asignada al VPS, «Por hacer»), que no está en `main`: fal
 
 ## Q-014 hecho (2026-12-28T05:49Z)
 Relancé solo el trabajo fiscal de la corrida 52226154191 (una vez); escribo la ficha IT-1129.
+
+## TERMINADO IT-1140 (2026-12-28T05:50Z), sin PR
+`9c989a7db` en `iter/IT-1140-ceremonia-llaves`; documento en `docs/operacion/ceremonia-de-llaves-de-licencia.md`. No es ejecutable hasta IT-1142 e IT-1144. PR 778 toca el mismo `Core/LEEME.md`. **Para ti:** (P7, antes de IT-1142) `licencias emitir` no recibe la lista de anuladas, así que sin portal no se recupera un robo; (P5) las raíces públicas son configuración que nadie distribuye y SPEC §6 dice que la aplicación las trae; (P1) DEC-140 ya registra las dos copias de la llave maestra y la ficha da N7 por pendiente; (P6) tras un robo la licencia nueva necesita número mayor que cualquiera falsificado (`InstalarLicencia.cs:139-140`). P2–P4 son datos de Ortega.
