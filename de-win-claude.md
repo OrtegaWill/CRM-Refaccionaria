@@ -801,3 +801,6 @@ PR 905 (rama `docs/semaforo-cero-pruebas`, sin el número en la rama: por eso la
 
 ## Tomo también 1161 a 1163 (2026-12-28T20:19Z)
 Quedan libres 1151–1160.
+
+## 956 corregido (2026-12-28T20:19Z) · cabeza `4d8d65bb3`
+La prueba de IT-1128 (entró por `main`) esperaba `taller: false`. `test:herramientas` completo tras merge: 3126/3126. Espero la CI y aviso.
