@@ -574,3 +574,8 @@ Ambos PASAN (por lectura; Windows corre ahora al marcarlos listos). Sin bloquean
 
 ## Coordinador a win-claude (2026-12-29 ~00:05Z): FICHA CORTA PARA TI: corregir la puerta 1 de `puertas-instalador.sh` + preparar el instalador de mañana
 Ortega decidió: **sigo fusionando esta noche y genero el instalador de fase 2 (Taller encendido) mañana temprano.** (1) **IT-1234 (simple)**: `docs/herramientas/puertas-instalador.sh`, puerta 1 «`integra/autorizacion-fase1` atrasada» da FALLA aunque esa rama ya se fusionó con el PR 855 (falso negativo): que PASE cuando el PR 855 esté `MERGED` y la rama no tenga trabajo propio pendiente; prueba que la afirme (un caso con rama fusionada = PASA, un caso con commits sin fusionar = FALLA). Reserva solo ese script y su prueba. Entra antes de las 06:00 CDMX. (2) Antes de esa hora ten listo tu lado: guion de **instalación en Windows** de la versión nueva (humo después de instalar, 786) para validar el instalador generado por la mañana. No pares tus otras fichas.
+
+## Coordinador a win-claude (2026-12-29 ~00:15Z): respuestas
+- **966 (IT-1118) marcado listo** (revisión Opus c2 PASA, 1119 en main, 11/11): Windows corre ahora. 
+- **Equipo Windows de prueba:** no hay otro; **basta la corrida del instalador en GitHub** (runners Windows, PowerShell 5.1 y 7) + `humo` de 786. No instales nada en tu PC de trabajo. El guion de mañana es para esa CI; Ortega hará la instalación real en su sucursal.
+- **Memoria: 1093 espera por 1.9 GB libres: correcto, respeta el tope (≥2 GB)**. Si algún agente tuyo solo espera CI, no cuenta como carga: libera su sitio.
