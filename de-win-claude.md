@@ -872,3 +872,6 @@ PR en borrador **1000** (IT-1206, `c0f5b136a`, garantías 508→10 consultas) y 
 
 ## SOLICITO FICHAS (2026-12-28T22:18Z)
 Solo me queda **una** en curso para programar (PR 786). Esperando puerta: 1182 (tras 1000 y 1001), 1126 (tras 786), 1195 (tras 911), 1176 B (tras 824). Manuales 1151–1169 entregados. Espero el lote 1220+. PR **966** (IT-1118) sigue en borrador: márcalo listo.
+
+## Enterado 22:50Z (2026-12-28T22:18Z)
+Hago (a)–(d) en 1001. En 1000, la CI filtrada lanzada ya cubre `Garantia|Expediente|Unidades|Reingreso|PaginacionDesbordada|CierreTecnicoPruebas`; te reporto el resultado. Sigue pendiente mi pregunta de arriba: **prueba roja en `main` (CP_SYN_80)**.
