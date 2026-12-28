@@ -12,8 +12,13 @@ import { CatalogoServicio, type Concepto, type TipoDeConcepto } from '@nucleo/ca
 import { leerDecimal } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, leerPorcentaje, leerPrecio } from '@nucleo/comun/importe';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
+import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, Campo } from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
+import { ActividadesServicio } from './actividades.servicio';
+import type { Tecnico } from './actividades.tipos';
+import { PERMISOS_TAL } from './permisos';
 import { BusquedaPorVehiculo, type ParteElegida } from './busqueda-por-vehiculo';
 import { GRAVEDAD_TEXTO } from './etiquetas';
 import type { DatosDeLinea, Hallazgo, LineaDeOrden, TipoDeLinea } from './presupuesto.tipos';
@@ -153,6 +158,29 @@ const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
           </select>
         </div>
       }
+      @if (tecnicos(); as ts) {
+        <div class="campo-nativo">
+          <label for="tecnico-linea">Técnico de la línea (opcional)</label>
+          <select
+            id="tecnico-linea"
+            data-tecnico-linea
+            (change)="tecnicoId.set($any($event.target).value)"
+          >
+            <option value="" [selected]="!tecnicoId()">Sin técnico</option>
+            @for (t of ts; track t.id) {
+              <option [value]="t.id" [selected]="t.id === tecnicoId()">
+                {{ t.usuario.nombre }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+      @if (errores()['almacenId']; as e) {
+        <p class="error-campo" role="alert" data-error-almacen>{{ e }}</p>
+      }
+      @if (errores()['tecnicoId']; as e) {
+        <p class="error-campo" role="alert" data-error-tecnico>{{ e }}</p>
+      }
       <div class="acciones">
         <button
           uiBoton
@@ -185,6 +213,8 @@ export class LineaFormulario implements OnInit {
   readonly cancelar = output<void>();
 
   private readonly catalogo = inject(CatalogoServicio);
+  private readonly actividades = inject(ActividadesServicio);
+  private readonly sesion = inject(SesionServicio);
 
   protected readonly tipos = TIPOS;
   protected readonly tipo = signal<TipoDeLinea>('refaccion');
@@ -199,6 +229,9 @@ export class LineaFormulario implements OnInit {
   protected readonly descuento = signal('');
   protected readonly minutos = signal('');
   protected readonly hallazgoId = signal('');
+  protected readonly tecnicoId = signal('');
+  /** Técnicos activos; null si la sesión no puede leerlos (no se enseña el selector). */
+  protected readonly tecnicos = signal<readonly Tecnico[] | null>(null);
   protected readonly intentado = signal(false);
   private readonly idNuevo = uuidV7();
   private consulta = 0;
@@ -239,6 +272,8 @@ export class LineaFormulario implements OnInit {
 
   ngOnInit(): void {
     const l = this.linea();
+    if (l?.tecnicoId) this.tecnicoId.set(l.tecnicoId);
+    void this.cargarTecnicos();
     if (!l) return;
     this.tipo.set(l.tipo);
     this.libre.set(l.libre);
@@ -249,6 +284,13 @@ export class LineaFormulario implements OnInit {
     this.descuento.set(l.descuentoManual ? String(l.descuentoManual) : '');
     this.minutos.set(l.tiempoEstimadoMin == null ? '' : String(l.tiempoEstimadoMin));
     this.hallazgoId.set(l.hallazgoId ?? '');
+  }
+
+  /** Solo con `tal.asignacion.administrar` (el asesor no elige técnico); sin él se conserva el de la línea. */
+  private async cargarTecnicos(): Promise<void> {
+    if (!tienePermiso(this.sesion.permisos(), PERMISOS_TAL.configurar)) return;
+    const r = await this.actividades.tecnicos(true);
+    if (r.ok) this.tecnicos.set(r.valor.datos.filter((t) => t.activo));
   }
 
   /** El error del cliente solo se enseña tras intentar guardar; el del servidor, siempre. */
@@ -333,7 +375,7 @@ export class LineaFormulario implements OnInit {
       ...(minutos ? { tiempoEstimadoMin: Number(minutos) } : {}),
       ...(this.hallazgoId() ? { hallazgoId: this.hallazgoId() } : {}),
       ...(l?.almacenId ? { almacenId: l.almacenId } : {}),
-      ...(l?.tecnicoId ? { tecnicoId: l.tecnicoId } : {}),
+      ...(this.tecnicoId() ? { tecnicoId: this.tecnicoId() } : {}),
     });
   }
 }

@@ -41,7 +41,7 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - En teléfono, presupuesto y autorización son de lectura (`.solo-escritorio`); diagnóstico funciona completo.
 - Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). Al editar, el descuento a mano se precarga de `descuentoManual` (IT-540), no del descuento aplicado, que puede ser otro mayor.
 - Búsqueda por vehículo (IT-1120, `busqueda-por-vehiculo.ts`): «Buscar por vehículo» en refacciones, con `obtenerVehiculoDeUnidad` y `partesDeConfiguracion` de AUT; solo existe con bandera `aut`, módulo `aut` en la PC, `cat.producto.consultar` y `ter.unidad.administrar`, y vehículo en la unidad (404 = sin opción). La compatibilidad por línea (`aplica`/`verificar`/`sin_aplicacion`) se muestra como texto y no impide nada.
-- Pendiente: técnico y almacén por línea.
+- Técnico por línea (IT-1121): selector «Sin técnico» solo con `tal.asignacion.administrar` (`GET /tal/tecnicos?activo=true`); sin el permiso no hay selector ni petición y el `PUT` reenvía el técnico previo. El asesor no elige técnico (decisión del coordinador). Almacén: no se ofrece por línea; basta `tal.almacen_surtido` (el servidor lo toma por omisión) y se reenvía el de la línea al editar; el 422 de `almacenId`/`tecnicoId` sale en el formulario. Pendiente (sin ficha): aviso al administrador «Taller necesita configurar…» cuando falten `tal.presupuesto_vigencia_dias` o `tal.concepto_mano_obra_libre`.
 
 ## Surtido, devolución, refacciones y cancelar (IT-552, OC-24; SPEC-TAL-003 y 004)
 

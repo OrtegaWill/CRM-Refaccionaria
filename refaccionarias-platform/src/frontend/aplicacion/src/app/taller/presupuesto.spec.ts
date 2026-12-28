@@ -31,7 +31,7 @@ const LINEA = {
   precioAplicado: 500,
   descuento: { tipo: 'ninguno', porcentaje: 0, monto: 0 },
   importe: 500,
-  tecnicoId: null,
+  tecnicoId: null as string | null,
   tiempoEstimadoMin: null,
   hallazgoId: null,
 };
@@ -222,6 +222,75 @@ describe('Presupuesto (IT-534; SPEC-TAL-002 §6.1 puntos 4 y 7; AC-TAL-15, AC-TA
     const una = m.el.querySelector('[data-linea="l-1"] [data-compatibilidad]');
     expect(una!.textContent).toContain('Verificar compatibilidad');
     expect(m.el.querySelector('[data-linea="l-2"] [data-compatibilidad]')).toBeNull();
+  });
+
+  it('AC-1121-1: con tal.asignacion.administrar, elegir técnico manda su tecnicoId en el PUT; solo activos', async () => {
+    const m = await montar([{ ...BORRADOR, lineas: [LINEA] }], 'enDiagnostico', [
+      ...TODOS,
+      'tal.asignacion.administrar',
+    ]);
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    const t = m.ctl.expectOne((x) => x.url === `${TAL}/tecnicos`);
+    expect(t.request.params.get('activo')).toBe('true');
+    t.flush({
+      datos: [{ id: 't-5', usuario: { id: 'u-5', nombre: 'Técnico Ficticio' }, activo: true }],
+      total: 1,
+      pagina: 1,
+      tamano: 50,
+    });
+    await asentar(m.f);
+    const sel = m.el.querySelector('[data-tecnico-linea]') as HTMLSelectElement;
+    expect(sel.options[0].textContent).toContain('Sin técnico');
+    sel.value = 't-5';
+    sel.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    await pulsar(m, '[data-guardar-linea]');
+    const r = m.ctl.expectOne(`${BASE}/lineas/l-1`);
+    expect((r.request.body as Record<string, unknown>)['tecnicoId']).toBe('t-5');
+    r.flush({ ...BORRADOR, ordenVersion: 2 });
+    await asentar(m.f);
+  });
+
+  it('AC-1121-2: sin tal.asignacion.administrar no hay GET /tal/tecnicos ni selector y el PUT reenvía el tecnicoId previo', async () => {
+    const m = await montar([{ ...BORRADOR, lineas: [{ ...LINEA, tecnicoId: 't-9' }] }]);
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl.expectNone(`${TAL}/tecnicos`);
+    expect(m.el.querySelector('[data-tecnico-linea]')).toBeNull();
+    await pulsar(m, '[data-guardar-linea]');
+    const r = m.ctl.expectOne(`${BASE}/lineas/l-1`);
+    expect((r.request.body as Record<string, unknown>)['tecnicoId']).toBe('t-9');
+    r.flush({ ...BORRADOR, ordenVersion: 2 });
+    await asentar(m.f);
+  });
+
+  it('AC-1121-3: «Sin técnico» no manda tecnicoId; el almacén de la línea se conserva (el servidor usa tal.almacen_surtido)', async () => {
+    const m = await montar(
+      [{ ...BORRADOR, lineas: [{ ...LINEA, tecnicoId: 't-5' }] }],
+      'enDiagnostico',
+      [...TODOS, 'tal.asignacion.administrar'],
+    );
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl
+      .expectOne((x) => x.url === `${TAL}/tecnicos`)
+      .flush({
+        datos: [{ id: 't-5', usuario: { id: 'u-5', nombre: 'Técnico Ficticio' }, activo: true }],
+        total: 1,
+        pagina: 1,
+        tamano: 50,
+      });
+    await asentar(m.f);
+    const sel = m.el.querySelector('[data-tecnico-linea]') as HTMLSelectElement;
+    expect(sel.value).toBe('t-5');
+    sel.value = '';
+    sel.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    await pulsar(m, '[data-guardar-linea]');
+    const cuerpo = m.ctl.expectOne(`${BASE}/lineas/l-1`).request.body as Record<string, unknown>;
+    expect(cuerpo['tecnicoId']).toBeUndefined();
+    expect(cuerpo['almacenId']).toBe('a-1');
   });
 
   it('editar: precarga el descuento manual aunque se aplicó otro y lo reenvía (IT-540)', async () => {
