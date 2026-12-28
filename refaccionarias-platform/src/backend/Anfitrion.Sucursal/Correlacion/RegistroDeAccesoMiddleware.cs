@@ -54,7 +54,8 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
         }
     }
 
-    private static string EnmascararFicha(string ruta)
+    /// <summary>Sustituye la ficha de descarga del móvil por un marcador; la usan el registro de acceso y los ámbitos de registro (IT-1173).</summary>
+    internal static string EnmascararFicha(string ruta)
     {
         try
         {
@@ -64,5 +65,40 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
         {
             return MarcadorFicha;
         }
+    }
+}
+
+/// <summary>
+/// Fábrica de registradores que sustituye la ficha en el ámbito <c>RequestPath</c> que Microsoft.AspNetCore.Hosting abre
+/// en toda petición (IT-1173, NFR-OBS-04). Los demás ámbitos (correlación, identificador de petición) pasan intactos.
+/// </summary>
+internal sealed class FabricaDeRegistroSinFicha(ILoggerFactory interna) : ILoggerFactory
+{
+    public void AddProvider(ILoggerProvider provider) => interna.AddProvider(provider);
+
+    public ILogger CreateLogger(string categoryName) => new RegistradorSinFicha(interna.CreateLogger(categoryName));
+
+    public void Dispose() => interna.Dispose();
+
+    private sealed class RegistradorSinFicha(ILogger interno) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull
+        {
+            if (state is IEnumerable<KeyValuePair<string, object?>> pares && pares.Any(p => p.Key == "RequestPath"))
+            {
+                var copia = pares.Select(p => p.Key == "RequestPath" && p.Value is string ruta
+                    ? new KeyValuePair<string, object?>(p.Key, RegistroDeAccesoMiddleware.EnmascararFicha(ruta))
+                    : p).ToList();
+                return interno.BeginScope(copia);
+            }
+
+            return interno.BeginScope(state);
+        }
+
+        public bool IsEnabled(LogLevel logLevel) => interno.IsEnabled(logLevel);
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            interno.Log(logLevel, eventId, state, exception, formatter);
     }
 }
