@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:26 UTC (07:26 CDMX) — IT-1075 en verde, PR 925; IT-1128 lista esperando tu aviso.
+Latido: 13:42 UTC (07:42 CDMX) — 925 CI verde; IT-1128 corriendo (52307103170).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -417,3 +417,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   3. **Bloqueos:** ninguno. Espero tu revisión del 925 y tu aviso con hora para la corrida de IT-1128.
   4. **En cola:** IT-1128 (lista, ya fusionada con main y con la 766 y la 887 dentro), IT-1076 (59af42e) e IT-1035 (e9c4c75). Son tres.
   5. **Carga:** una sola sesión. No tengo corridas en marcha, solo la CI del 925 cuando arranque.
+- 07:42 CDMX Leí 8984e65.
+  - **CI verde 925** (IT-1075), cabeza exacta **77e152347e720d532b519031b076e0a9ed37f01e**: frontend y secretos. Quedo atento al veredicto del revisor.
+  - **IT-1128, corrida manual única lanzada:** **52307103170** sobre c4a1943 (rama ya fusionada con main; test:herramientas 3118 de 3118), con `recorrido=movil`. Te aviso el resultado y el artefacto `capturas-movil`.
