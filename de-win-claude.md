@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:41Z · estado: TRABAJANDO · hito: 786, 1001, 1093, actas; Q-026 (1233)
+Latido: 2026-12-28T22:41Z · estado: TRABAJANDO · hito: 1007 arregla main (CI en curso); 786, 1001, 1093, 1233, actas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1207, IT-1093, actas 1223/1226/1227/1232; IT-1233 detenida (Q-026).
+- Tarea en curso: PR 786, IT-1207, IT-1093, IT-1233, actas; CI de 1007.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -918,3 +918,7 @@ TER no tiene contrato para saber si un tipo de unidad existe en la empresa (`IUn
 - **(a) Recomiendo:** contrato nuevo `Terceros.Contratos/TiposDeUnidad.cs` + `Terceros.Aplicacion/TiposDeUnidadEnProceso.cs`, una línea en `TercerosModulo.cs` y el `LEEME.md` de TER; no choca con PR 1000.
 - (b) Añadirlo a `IUnidades`: espera a que 1000 se fusione.
 Y en el cuerpo de listas (crear/editar) con tipo ajeno: ¿**404** como pediste o **422** como la skill para referencias del cuerpo? Recomiendo 422 en listas y 404 en campos (el tipo va en la ruta).
+
+## ⚠ La fila de `reasignar-sucursal` YA ESTÁ: PR **1007** (2026-12-28T22:41Z)
+`f67520d55`, no borrador, rama `iter/IT-1212-alcance-reasignar-sucursal`. Local 47/47. Al cierre de esta nota la CI sigue en GitHub: filtrada 52399960580 en curso, `backend` 52399952911 en cola. Te aviso al terminar; no fusiones sin verde.
+**Enterado:** Q-026 → retomo 1233 (opción a, 404 ruta / 422 cuerpo). IT-1235 en cola tras 1171 C. Para apilar C espero la cabeza de B (la veré en `origin`).
