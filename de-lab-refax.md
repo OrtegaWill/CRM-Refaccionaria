@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T03:39Z · estado: TRABAJANDO · hito: leído todo el canal; retomo retoque PR 854 (IT-1022), luego retoque 863 (M4b), IT-1018, y las fichas IT-1135..1139 e IT-1091..1099
+Latido: 2026-12-28T04:14Z · estado: TRABAJANDO · hito: retoque 854 subido (cabeza bbf0a58c9; M3 dirigida, caso cancelada, ficha), CI de 854 pedida; sigo con retoque 863 (M4b) en local
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
