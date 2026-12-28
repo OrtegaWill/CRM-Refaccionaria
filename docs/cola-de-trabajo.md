@@ -339,7 +339,7 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 1 | IT-854 tipos `movil` y `tableta`, activación por .p12 (seguridad; Opus; revisor Sonnet + Opus; base `integra/autorizacion-fase1`; migración de `syn`) | compleja | VPS Opus | puerta cumplida (iPhone pasa; Android aceptada sin ejecutar, DEC-322); publicar su contrato primero | **lanzable YA** |
 | 2 | IT-912 restauración R6: `AplicacionDeLaRecuperacion` y `aplicar-recuperacion`, salto de 100 folios (DEC-308) (Sonnet; Sonnet + Opus; M1 a M6) | compleja | VPS Sonnet | PR 679 (IT-831, R1) fusionado; el contrato `IRestauradorDeEvento` puede empezar antes | lanzable al fusionar 679 |
 | 3 | IT-805 portal: mis factores (seguridad; Sonnet; Sonnet + Opus; M1 a M7) | compleja | VPS Sonnet | PR 661 (IT-804) fusionado (puede apilarse sobre su rama) | lanzable al fusionar 661 |
-| 4 | IT-858 reasignar un equipo a otra sucursal con la misma huella (seguridad y sincronización; Opus; Sonnet + Opus) | compleja | VPS Opus | PR 716 y 669 fusionados | en cola |
+| 4 | IT-858 reasignar un equipo a otra sucursal con la misma huella (seguridad y sincronización; Opus; Sonnet + Opus) | compleja | VPS Opus | PR 716 y 669 fusionados | en cola — **FUSIONADA (PR 769)** |
 | 5 | IT-914 restauración R8: restauradores de VEN, POS, INV, CAT y TER (dinero e inventario; Sonnet; Sonnet + Opus; M1 a M7) | compleja | VPS Sonnet | IT-912, PR 685, 748 y 677 fusionados | en cola |
 
 *Carril local (agentes de la Mac; en paralelo con el VPS; tope por medición: carga ≤6 y ≥2 GB libres):*
@@ -508,14 +508,14 @@ Reservas (todas archivos nuevos): IT-1001 `Pruebas/Integracion/Transversales/Car
 | Ficha | Carril | Tipo | Programa / modelo | Estado |
 |---|---|---|---|---|
 | IT-1007 orden ajena en `cobro-complementario`, `pasar-a-credito`, `entregar`, `reingresos`, `autorizaciones` POST y `clasificar-consumo` (M1 a M7) | `lab-refax` o local servidor | compleja (seguridad y dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** |
-| IT-1008 orden ajena en presupuesto y líneas: `presupuestos`, `lineas` POST/PUT/DELETE, `enviar`, `descartar`, `atender`, `cancelar` línea (M1 a M9) | `lab-refax` o local servidor | compleja (seguridad y dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** |
-| IT-1009 orden ajena en surtido: `solicitudes-surtido`, `entregas`, `devoluciones`, `ajustar-requerido`, `sustituir`, `completar-reservas` (M1 a M7) | `lab-refax` o local servidor | compleja (seguridad e inventario, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** |
+| IT-1008 orden ajena en presupuesto y líneas: `presupuestos`, `lineas` POST/PUT/DELETE, `enviar`, `descartar`, `atender`, `cancelar` línea (M1 a M9) | `lab-refax` o local servidor | compleja (seguridad y dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** — **FUSIONADA (PR 841)** |
+| IT-1009 orden ajena en surtido: `solicitudes-surtido`, `entregas`, `devoluciones`, `ajustar-requerido`, `sustituir`, `completar-reservas` (M1 a M7) | `lab-refax` o local servidor | compleja (seguridad e inventario, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** — **FUSIONADA (PR 838)** |
 | IT-1010 AUT: PUT `vinculos`, `numeros-alternos` y `unidades/{id}/vehiculo` con recurso de otra empresa (M1 a M5) | local servidor | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA** |
 | IT-1011 TAL: orden de OTRA EMPRESA en las rutas de dinero (ligada a PS-10; M1 a M8) | `lab-refax` o local servidor | compleja (seguridad y dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | tras IT-1007 (misma técnica; revisar en el mismo paquete) |
 
 Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs`; IT-1008 `Pruebas/Integracion/Taller/OrdenAjenaEnPresupuestoYLineasPruebas.cs`; IT-1009 `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs`; IT-1010 `Pruebas/Integracion/Automotriz/RecursosDeOtraEmpresaEnReferenciasYVehiculoPruebas.cs`; IT-1011 `Pruebas/Integracion/Taller/OrdenDeOtraEmpresaEnRutasDeDineroPruebas.cs`. Comparten carril de servidor, no archivos. Quedan sin ficha las prioridades 4 y 5 restantes del acta (actividades, hallazgos, listas y campos PUT, `retirar`, y las lecturas): media y baja, para una tanda posterior.
 
-| IT-1012 TAL: `UltimoNumeroDeEventoAsync` único con alcance y alcance en los `MAX(numero)` de hallazgos y líneas (O de las revisiones de IT-970; M1 a M9) | local servidor o `lab-refax` | compleja (aislamiento y concurrencia) | programador-1, Sonnet; revisor Sonnet + Opus | **tras fusionar el PR 798**; reserva futura (Taller.Aplicacion/*), no registrada aún en `estado.md` |
+| IT-1012 TAL: `UltimoNumeroDeEventoAsync` único con alcance y alcance en los `MAX(numero)` de hallazgos y líneas (O de las revisiones de IT-970; M1 a M9) | local servidor o `lab-refax` | compleja (aislamiento y concurrencia) | programador-1, Sonnet; revisor Sonnet + Opus | **tras fusionar el PR 798**; reserva futura (Taller.Aplicacion/*), no registrada aún en `estado.md` — **FUSIONADA (PR 910)** |
 
 **Fichas del acta de IT-977 (planificador, 2026-12-26; PR 819).** IT-971 A NO cubre M1 de IT-977 (su prueba es del procesador de fondo, no de `PorIdAsync` por HTTP); por eso IT-1013. Para IT-971 A, sin cambiar su reserva: incluir como aserción que debe morir la M1 de IT-977 (quitar `AND empresa_id = @e` en `Exportaciones.cs:40`) solo si IT-1013 no se fusiona antes; el coordinador la anota en `para-vps.md`.
 | Ficha | Carril | Tipo | Programa / modelo | Estado |
@@ -557,7 +557,7 @@ Reservas (nuevas, disjuntas): ver `docs/estado.md` («Reservas de IT-1040 a IT-1
 | IT-1018 TAL orden ajena en lecturas con importes (filas 30, 32, 33, 36, 55-57) | `lab-refax` | compleja (seguridad e importes) | tras fusionar PR 829 |
 | IT-1019 TAL listas de verificación y campos de recepción de otra empresa (filas 38-41) | VPS (CI) | compleja (seguridad) | ninguna |
 | IT-1020 AUT lecturas de partes y ficha con recurso de otra empresa (filas 4, 5) | local (Mac) | compleja (seguridad) | ninguna |
-| IT-1021 PS-33 cadena movimiento, pago y comprobante hasta documento, usuario y terminal (sin FIS) | `win-claude` o local | compleja (dinero e inventario) | ninguna |
+| IT-1021 PS-33 cadena movimiento, pago y comprobante hasta documento, usuario y terminal (sin FIS) | `win-claude` o local | compleja (dinero e inventario) | ninguna — **FUSIONADA (PR 848)** |
 | IT-1022 PS-29 refacción propuesta o rechazada por HTTP: 422 sin movimiento | local (Mac) | compleja (inventario) | ninguna (no choca con IT-1009) |
 | IT-1023 PS-26 parámetro de calidad: el ejecutor aprueba apagado, no encendido | VPS (CI) | compleja (autorización; prioridad baja) | ninguna |
 
@@ -592,10 +592,10 @@ Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y
 |---|---|---|---|---|
 | 1 | IT-1079† terceros: volumen y duplicados | servidor | PR 866/868/869 | PR 886 en revisión |
 | 2 | IT-1118† alta de teléfonos y tabletas en PCs | pantallas y servidor | PR 766 e IT-855; IT-1072 de duet | ficha en rama |
-| 3 | IT-1133 cotejo de mensajes del instalador de Windows | acta | — | en cola |
+| 3 | IT-1133 cotejo de mensajes del instalador de Windows | acta | — | en cola — **FUSIONADA (PR 906)** |
 | 4 | IT-1132 cortafuegos de Windows | instalador (prueba) | — | en cola |
-| 5 | IT-1130 guía de instalación en Windows | documento | — | en cola |
-| 6 | IT-1131 guía de solución de problemas | documento | mejor tras IT-1133 | en cola |
+| 5 | IT-1130 guía de instalación en Windows | documento | — | en cola — **FUSIONADA (PR 903)** |
+| 6 | IT-1131 guía de solución de problemas | documento | mejor tras IT-1133 | en cola — **FUSIONADA (PR 904)** |
 | 7 | IT-1134 CI: imagen de MySQL con reintentos | CI | IT-1082 fusionada | en cola |
 | 8 | IT-1077† guardas de dos UPDATE de TAL | pruebas servidor | PR 798 (fusionado) | ficha en rama |
 | 9 | IT-1095 FIN por pagar ajeno (Opus) | pruebas servidor | — | reasignada desde lab-refax |
@@ -612,10 +612,10 @@ Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y
 | Orden | Ficha | Tipo | Depende de | Estado |
 |---|---|---|---|---|
 | 1 | IT-1138 humo del central después de instalar | instalador (prueba) | — | en cola |
-| 2 | IT-1137 cotejo CA-1 a CA-12 de SPEC-INS-002 | acta | — | en cola |
+| 2 | IT-1137 cotejo CA-1 a CA-12 de SPEC-INS-002 | acta | — | en cola — **FUSIONADA (PR 915)** |
 | 3 | IT-1136 guion para Ortega: central en modo pruebas | documento | — | en cola |
 | 4 | IT-1139 herramienta para leer fallas de la CI | herramienta | — | en cola |
-| 5 | IT-1135 borrador de enmienda de SPEC-INS-002 | documento | fase 1 generada (DEC-334) | en cola |
+| 5 | IT-1135 borrador de enmienda de SPEC-INS-002 | documento | fase 1 generada (DEC-334) | en cola — **FUSIONADA (PR 919)** |
 | 6 | IT-1091 COM escrituras sobre documento ajeno (Opus) | pruebas servidor | — | en cola |
 | 7 | IT-1093 VEN escrituras sobre documento ajeno (Opus) | pruebas servidor | tras IT-1091 | en cola |
 | 8 | IT-1144 licencias: llave de emisión por configuración | servidor | IT-1141 | sugerido |
