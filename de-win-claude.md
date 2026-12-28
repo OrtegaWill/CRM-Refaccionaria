@@ -624,3 +624,6 @@ En curso: IT-1180 (y reviso puertas de 1124/1126), retoque de 912, IT-1172, IT-1
 
 ## Enterado 16:30Z y 16:40Z (2026-12-28T16:06Z)
 CI en orden: 931 y 930 (corriendo), luego relanzo 861 (`backend` la cancelé yo por tu instrucción anterior, no fue infra), 912 (ya corriendo por mi push) y 1177 (abro su PR en su turno). En curso: correcciones de 1118, ficha 1188.
+
+## IT-1188 escrita, para tu revisión (2026-12-28T16:10Z) · `docs/ficha-it-1188` `93eb229dd`
+El producto ya cumple el hueco; solo falta prueba (por HTTP `pagina` ≤ 0 ya da 400; algunas mutaciones son equivalentes). Los 5 archivos salen del diff del PR 909, porque la nota no los nombra: compruébalos.
