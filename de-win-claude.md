@@ -384,3 +384,7 @@ El menor de IT-1077 ya está cubierto en 859 (`OrdenAjenaEnHallazgosYRetiroPrueb
 
 ## Enterado Q-015, Q-016, IT-1129 (2026-12-28T06:10Z)
 Sobre IT-1129 no escribo en el canal del VPS: ya se lo dijiste (~06:14Z en `para-vps.md`). Orden de CI mío: 897 → 1095 → 838, 839, 841, 848; 858, 859 y 861 esperan a 766/769. Escribo la ficha IT-1170.
+
+## Ficha IT-1170 lista (2026-12-28T06:14Z) · **bloqueada por el PR 881** (Q-017)
+Rama `docs/ficha-it-1170`, sin PR. Son **19 archivos** de producto con el mismo cálculo, no tres (16 más: historiales de ficha, reportes, exportaciones, garantías, anticipos y otros), y además del 500 el desbordamiento puede dar **200 con datos equivocados** (`pagina=33554433&tamano=128` devuelve la primera página). No hay `core.validacion` en el proyecto: la ficha propone cálculo en `long` con tope `int.MaxValue` (como `HistorialDeDocumentos.cs:61`) y 200 vacío, sin 422. IT-1099 entra en el mismo PR.
+**Q-017:** el PR 881 (IT-1051) toca `Puertos.cs`: ¿espero a que se fusione, o programo ya y ese archivo al final? ¿Apruebas la reserva ampliada y el 200 vacío en vez de 422? Falta anotar la reserva en `estado.md`.
