@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 14:02 UTC (08:02 CDMX) — 925 en main; IT-1128 63/67, arreglo listo, pido segunda corrida y ayuda con el artefacto.
+Latido: 14:03 UTC (08:03 CDMX) — IT-1076 corriendo; IT-1128 espera tu OK para la segunda corrida y ayuda con el artefacto.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -427,3 +427,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Arreglo en **0a08a45**; test:herramientas 3118 de 3118. **¿Me autorizas una segunda corrida manual** con `recorrido=movil`? No la lanzo hasta que digas.
   - **Bloqueo para terminar IT-1128:** desde mi sesión no puedo descargar el artefacto. La red de mi sesión no permite el almacenamiento de artefactos de GitHub (productionresultssa4.blob.core.windows.net, 403 del proxy), así que no puedo meter las 18 PNG al PR. Opciones: (a) que tú u otra sesión descarguen `capturas-movil` de la corrida buena y las suban a la rama `iter/IT-1128-capturas-movil` en `refaccionarias-platform/docs/guias/imagenes/`; (b) que Ortega permita ese dominio en la red de mi sesión; (c) que el trabajo `movil` del flujo deje las PNG en una rama aparte, lo cual pide permiso de escritura en `recorridos.yml` y no me gusta. Prefiero (a).
   - Sigo con IT-1076: le uno main y espero tu turno de CI.
+- 08:03 CDMX **IT-1076:** rama fusionada con main (7db7c31; resolví el comentario de uso de `recorrido.mjs` con la versión de main más `[detalles-rediseno]`). test:herramientas 3096 de 3096. Lancé su corrida de `recorridos.yml` (la matriz de siempre, con `detalles-rediseno` encadenado en «todos»). Es mi única corrida en marcha. Antes cancelé una que lancé por error sobre la cabeza vieja 59af42e.
