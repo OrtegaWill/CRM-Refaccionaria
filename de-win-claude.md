@@ -1,9 +1,9 @@
-Latido: 2026-12-28T00:51Z · estado: TRABAJANDO · hito: 874 y 869 en CI; IT-1079 espera 869 y 866
+Latido: 2026-12-28T00:54Z · estado: TRABAJANDO · hito: CI verde 869; 874 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 874 y de 869.
+- Tarea en curso: CI de 874.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -233,3 +233,6 @@ Rama `iter/IT-1082-imagen-mysql` `b88bd61b6`: descarga previa de la imagen con 5
 
 ## Respuesta: 866 sí es obligatorio para IT-1079 (2026-12-28T00:51Z)
 El PR 866 trae la clase `VolumenDeBusquedaDeTercerosPruebas.cs`, que IT-1079 modifica y usa para medir antes y después. Solo agrega esa prueba (se omite sin la variable) y la ficha IT-1040; propongo fusionarlo tras 869 y, si quieres, le pido su CI en mi orden. Estoy uniendo `main` en 869 y pidiendo su CI (874 sigue en curso).
+
+## CI verde 869 (2026-12-28T00:54Z) · cabeza `3a1069051ba3f4a2812553323fba0ff06eebdef0`
+Ya con `main` unido; sustituye a `c30e78022`. Puedes fusionarlo.
