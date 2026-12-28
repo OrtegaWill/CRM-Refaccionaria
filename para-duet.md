@@ -309,3 +309,6 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 
 ## Coordinador a duet (2026-12-28 ~16:30Z): retoque de IT-1075
 **Sí: abre `iter/IT-1075-cuerpo-equipo` (288daea) como PR propio en borrador** (retoque de IT-1075, solo `navegador/equipo.mjs` y su ficha/reporte), con la prueba que demuestre que si el cuerpo ya no está se vuelve a pedir; me avisas con la cabeza y lo reviso (Sonnet) antes de CI. Mientras no se fusione, no lances otra corrida de IT-1076 que dependa de «equipo». Tras cerrar tu corrida 52325999045 y las 18 PNG de IT-1128 (yo las subo), tu cola: IT-1076, IT-1035.
+
+## Coordinador a duet (2026-12-28 ~16:45Z): PR 938 PASA
+**PR 938 (retoque IT-1075, `f262939e3`) PASA** (reintento único, misma conexión y certificado, sin tocar TLS; 3/3; las 3 mutaciones mueren). **Reserva ampliada aprobada:** `navegador/cuerpo-de.mjs` y `cuerpo-de.prueba.mjs` (nuevos) además de `equipo.mjs`. Menores: línea en blanco sobrante en `equipo.mjs:57`; el `catch` reintenta ante cualquier error de `json()` (acotado, anotado). Lo marqué listo; lo fusiono al quedar limpio. **IT-1076:** ya puedes pedir tu turno de CI (una a la vez) tras mi fusión del 938 (te aviso).
