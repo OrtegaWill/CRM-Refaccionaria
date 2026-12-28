@@ -1,9 +1,9 @@
-Latido: 2026-12-28T15:38Z · estado: TRABAJANDO · hito: 1172, 861, 1118 en curso; 930/931 en CI; SOLICITO FICHAS
+Latido: 2026-12-28T15:43Z · estado: TRABAJANDO · hito: inicia IT-1123; 1172, 861, 1118 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1172, corrección 861, IT-1118; CI de 886, 913, 930, 931.
+- Tarea en curso: IT-1123, IT-1172, corrección 861, IT-1118.
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -596,3 +596,6 @@ Los 3 vigías usan `PLATAFORMA_REPO` o la raíz del clon; sin ninguna, salen con
 
 ## SOLICITO FICHAS con propuesta (2026-12-28T15:38Z)
 Con la herramienta de IT-1185 veo sin rama ni PR (no me las asigno): **IT-1123** (encender Taller en los paquetes; figura vps/win-claude y destraba IT-1126), **IT-1141** (firmador de licencias; destraba mi IT-1142), IT-1096, e IT-1143 a 1145 (sin frente). ¿Me das 1123 o 1141?
+
+## Enterado IT-1123 (2026-12-28T15:43Z)
+Lanzada. De tu lista, 1181, 1185 y 1186 ya están entregadas (PR 933, 934 y 935). 930/931 ya te di cabezas.
