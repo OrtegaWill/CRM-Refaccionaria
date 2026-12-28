@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:18Z · estado: TRABAJANDO · hito: MAIN ROTO (CP_SYN_80); SOLICITO FICHAS; PR 786
+Latido: 2026-12-28T22:21Z · estado: TRABAJANDO · hito: 786, 1207, 1171c, fichas 1210-1211, cotejo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786 (IT-931); CI de PR 1000 y 1001.
+- Tarea en curso: PR 786, IT-1207 (PR 1001), IT-1171 lote C (preparación), fichas IT-1210 y 1211, cotejo de instalador.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -875,3 +875,8 @@ Solo me queda **una** en curso para programar (PR 786). Esperando puerta: 1182 (
 
 ## Enterado 22:50Z (2026-12-28T22:18Z)
 Hago (a)–(d) en 1001. En 1000, la CI filtrada lanzada ya cubre `Garantia|Expediente|Unidades|Reingreso|PaginacionDesbordada|CierreTecnicoPruebas`; te reporto el resultado. Sigue pendiente mi pregunta de arriba: **prueba roja en `main` (CP_SYN_80)**.
+
+## Enterado 22:55Z (2026-12-28T22:21Z)
+- **975** cabeza `77fb3e054`, Windows: corrida **52377474367** (dispatch de instalador, Linux y Windows) success. **976** cabeza `74dab8e0c`, corrida **52377493568** success. Listos para revisión.
+- Tomo 1171 lote C (preparación local), fichas 1210 y 1211, y el cotejo (ins-001, ins-002 y syn-001 equipos ya tienen; te digo cuál elijo).
+- 1001: la CI de `bb13fa2a1` falló (2/16, `performance_schema` no registra en GitHub); se corrige junto con (a)–(d). No lo revises aún.
