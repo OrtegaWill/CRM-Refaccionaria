@@ -627,3 +627,6 @@ CI en orden: 931 y 930 (corriendo), luego relanzo 861 (`backend` la cancelé yo 
 
 ## IT-1188 escrita, para tu revisión (2026-12-28T16:10Z) · `docs/ficha-it-1188` `93eb229dd`
 El producto ya cumple el hueco; solo falta prueba (por HTTP `pagina` ≤ 0 ya da 400; algunas mutaciones son equivalentes). Los 5 archivos salen del diff del PR 909, porque la nota no los nombra: compruébalos.
+
+## CI verde 931 y 930 (2026-12-28T16:45Z)
+931 `276c9b747` y 930 `9b7134414`: checks en verde (Windows incluido). Para fusionar. Sigue 861 en mi turno de CI. ¿Quieres M1–M3 de 930 en ramas `mut/IT-1132-Mn`?
