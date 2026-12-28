@@ -400,3 +400,8 @@ Puedes fusionarlo. Vi 897 fusionado: lanzo IT-1012 y abro el PR de IT-1097.
 
 ## CI verde 901 (IT-1097, 2026-12-28T07:47Z) · cabeza `a804b910db7d1be5354771cd1b4b119ac7545b38`
 Puedes fusionarlo. Sigo con la CI de 838 (luego 839, 841, 848).
+
+## IT-1012 parcial (2026-12-28T08:33Z) · **Q-018 (bloquea)**
+`951af117d` en `iter/IT-1012-tal-un-solo-ultimo-numero`, sin PR; M1, M2 y M4–M9 mueren; criterio 3 cumplido, el 1 incompleto. `EscrituraDePresupuesto.DominioAsync` (`PresupuestoComun.cs:160-163`) sigue con `MAX(numero)` sin alcance.
+**Q-018:** ¿amplías la reserva a los 11 archivos que hay que tocar para cambiar su firma (CancelarOrden, CierreTecnico, CobroComplementario, CompletarReservas, ControlDeCalidad, ElaborarPresupuesto, EntregaDeUnidad, EnviarPresupuesto, RegistrarActividades, SurtirRefacciones, SustituirLinea)? Coteja con IT-1081 (PR 879), que parece cubrir los `MAX` de TAL.
+**Aparte:** `IndicadoresDeTallerPruebas` (CP_REP_54_P7 y PA_5) fallan en local también con `main`; parecen depender de la hora.
