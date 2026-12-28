@@ -126,8 +126,8 @@ public sealed partial class SurtirRefacciones
             Refacciones.Condiciones[p.Condicion!], reponer: false, nota, ct);
         var cambiadas = await sql.EjecutarAsync(
             $"UPDATE tal_orden_linea SET cantidad_consumida = cantidad_consumida - @q, cantidad_no_requerida = cantidad_no_requerida + @q, {Utiles.AsignacionDeCambio} "
-            + "WHERE id = @l AND cantidad_consumida >= @q AND cantidad_consumida - cantidad_cobrada + @d >= @q AND empresa_id = @e AND sucursal_id = @s", ct,
-            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@d", devueltaEnVentas), ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            + "WHERE id = @l AND orden_id = @o AND cantidad_consumida >= @q AND cantidad_consumida - cantidad_cobrada + @d >= @q AND empresa_id = @e AND sucursal_id = @s", ct,
+            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@d", devueltaEnVentas), ("@l", lineaId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         if (cambiadas == 0)
         {
             return Resultado.Fallo<ReingresoRespuesta>(ErroresTaller.ReingresoMayorQueLoDevuelto(tope));
@@ -183,7 +183,7 @@ public sealed partial class SurtirRefacciones
     /// Lo que VEN ya devolvió de la línea: la suma de <c>CantidadDevuelta</c> de sus líneas de documento en los cierres vigentes (buscadas por <c>documento_linea_id</c>). Cero si no hubo
     /// documento. VEN se lee por su contrato (<see cref="Ventas.Contratos.IConsultaDeDocumentos"/>), sin bloquear.
     /// </summary>
-    private async Task<decimal> DevueltaEnVentasAsync(Actor actor, Guid lineaId, CancellationToken ct)
+    public async Task<decimal> DevueltaEnVentasAsync(Actor actor, Guid lineaId, CancellationToken ct)
     {
         var ligas = await sql.ListarAsync(
             "SELECT c.documento_id, cl.documento_linea_id FROM tal_cierre_linea cl JOIN tal_cierre c ON c.id = cl.cierre_id "

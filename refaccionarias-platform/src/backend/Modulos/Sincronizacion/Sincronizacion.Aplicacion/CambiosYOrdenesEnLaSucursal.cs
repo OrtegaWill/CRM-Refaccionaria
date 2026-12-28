@@ -481,10 +481,17 @@ public sealed class SuspenderPcPorOrden(IRepositorioDispositivos dispositivos, C
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Suspender(ahora, OrigenDelCambio.Servidor);
 }
 
-public sealed class RevocarPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos)
+public sealed class RevocarPcPorOrden(IRepositorioDispositivos dispositivos, ContextoDeOrdenDelCentral contexto, IReloj reloj, IEventos eventos, ICierreDeSesionesDePc cierre, IReloj relojDelCierre)
     : OrdenSobrePc(dispositivos, contexto, reloj, eventos)
 {
     public override string Tipo => TiposDeOrden.RevocarPc;
+
+    // IT-846: la orden de revocar también cierra las sesiones de la PC, en la transacción de la orden.
+    protected override async Task<Resultado> AntesDeAplicarAsync(Dispositivo pc, CancellationToken cancelacion)
+    {
+        _ = await cierre.CerrarAsync(pc.Id, relojDelCierre.Ahora, cancelacion);
+        return Resultado.Correcto();
+    }
 
     protected override Resultado Aplicar(Dispositivo pc, DateTimeOffset ahora) => pc.Revocar(ahora, OrigenDelCambio.Servidor);
 }
