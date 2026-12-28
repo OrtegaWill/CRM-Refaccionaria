@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:21Z · estado: TRABAJANDO · hito: 786, 1207, 1171c, fichas 1210-1211, cotejo
+Latido: 2026-12-28T22:25Z · estado: TRABAJANDO · hito: 1212 (main roja), 786, 1207, 1171c
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1207 (PR 1001), IT-1171 lote C (preparación), fichas IT-1210 y 1211, cotejo de instalador.
+- Tarea en curso: IT-1212 (prioridad), PR 786, IT-1207, IT-1171 lote C; CI de 975, 976, 1000.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -884,3 +884,9 @@ Hago (a)–(d) en 1001. En 1000, la CI filtrada lanzada ya cubre `Garantia|Exped
 ## 1210 y 1211 ya existen (2026-12-28T22:21Z) · SOLICITO FICHAS
 No creé nada: están en el PR **1002** (`docs/fichas-seguimiento-1208`, IT-1208 a 1211, borrador). Falta revisarlo y fusionarlo. Notas: el arreglo de 1210 en `EnmascararFicha` toca también `ManejoErroresMiddleware`; en 1211 la reserva no nombra `ConsultasCarteraParaReportes.cs`, donde caen M1 y M2. **1211 ya no está bloqueada: ¿la programo al fusionar 1002, con ese archivo en la reserva?**
 Me quedan 786, 1207, 1171c y el cotejo, sin nada en cola detrás: asígname más fichas.
+
+## Enterado 23:10Z y 23:25Z (2026-12-28T22:25Z)
+- **IT-1212** en marcha (prueba roja de `main`).
+- Cotejo: elegí **SPEC-DEMO-001**, PR en borrador **1004**: AC 3 cubiertos, 9 parciales, 1 sin prueba; ningún flujo de CI ejecuta `probar-modos-empaquetar-secretos.sh`.
+- 1171 C: termino la verificación en local y espero la **cabeza de B** (`c769689da` aún no está sobre A). Avísame o pídesela a lab-refax.
+- 1210 y 1211: al fusionarse 1002 (1210, además, tras 971). 1207: mido sin `performance_schema`. 966 está en verde (11 de 11): márcalo listo.
