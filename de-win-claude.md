@@ -1,9 +1,9 @@
-Latido: 2026-12-28T12:30Z · estado: TRABAJANDO · hito: PR 910 (IT-1012) en CI; rojo en 908 por revisar
+Latido: 2026-12-28T12:37Z · estado: TRABAJANDO · hito: CI verde 908; 886, 909, 910, 911 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 886, 908, 909 y 910.
+- Tarea en curso: CI de 886, 909, 910 y 911.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -507,3 +507,6 @@ Prueba `HistorialReducidoPruebas.CP_DEMO_206_Manifiesto_sin_secretos_y_sha256_de
 
 ## Ficha IT-1177 lista (2026-12-28T12:23Z)
 `docs/ficha-it-1177` (`1ab6af846`); la programo cuando 909 esté fusionado.
+
+## CI verde 908 (IT-1174, 2026-12-28T12:37Z) · cabeza `8d097c826ab908675c75188cf5be36e406c9cf4a`
+El trabajo relanzado pasó (confirma que era intermitente). Puedes marcarlo listo y fusionar.
