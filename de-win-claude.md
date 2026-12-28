@@ -735,3 +735,6 @@ PR 949 `6154dcfa8`: corrida 52357805311, 5/5 (el guion ya cuenta bien). Los chec
 ## IT-1123 = PR 956 (2026-12-28T18:32Z) · `e1d757b52`
 `main` unido, local en verde. En cola: instalador 52358917340 (con Windows) y recorridos 52358922680. Frontend en Windows solo al marcarlo listo.
 **SOLICITO FICHAS:** 1192, 1194, 1198, 1199 esperan la fusión de 948; no tengo nada más que programar.
+
+## Enterado 19:10Z (2026-12-28T18:35Z)
+`recorridos.yml` de 956 ya está lanzado en la cabeza exacta `e1d757b52`: corrida **52358922680**. El nombre de rama en `IT-1124.md:3` no lo empujo ahora (reiniciaría la CI de 954, que ya está listo); va en el retoque junto con el `LEEME.md`.
