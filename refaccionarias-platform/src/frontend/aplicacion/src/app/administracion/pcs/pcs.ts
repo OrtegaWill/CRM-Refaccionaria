@@ -236,7 +236,15 @@ export class Pcs {
         p.ultimaActividadEn ? formatearFechaHora(p.ultimaActividadEn) : 'Sin actividad',
       peso: 2,
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 4, plantilla: this.celdaAcciones() },
+    // IT-1072: hasta seis botones juntos (activa con código: Suspender, Revocar, Editar, Autorizar de nuevo, Anular código e
+    // Historial). Con este mínimo no se recortan dentro de la celda: si no caben, la tabla se desplaza de lado (regla de Ortega).
+    {
+      clave: 'acciones',
+      encabezado: 'Acciones',
+      peso: 4,
+      minimo: 14,
+      plantilla: this.celdaAcciones(),
+    },
   ]);
   protected readonly claveFila = (p: Dispositivo) => p.id;
 
