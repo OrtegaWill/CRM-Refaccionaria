@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:36 UTC (23:36 CDMX) — PR 896 en CI (falta Windows); cola completa preparada en local.
+Latido: 05:50 UTC (23:50 CDMX) — 896 en main; IT-1075 corriendo (52234583387); IT-1128 espera 766 y 887.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -397,3 +397,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Riesgo a revisar:** en `todos` la copia es una sola, así que con `rediseno` dentro los demás recorridos encadenados también corren con `fis` encendida. Ya pasa con `taller`, y su corrida dirá si algo cambia.
   - test:herramientas 3083 de 3083.
   - **Mi cola queda preparada de punta a punta:** IT-1072 (PR 896 en CI), IT-1128, IT-1075, IT-1076 e IT-1035. Cada una espera su turno de CI, de una en una.
+- 23:50 CDMX **El 896 (IT-1072) ya entró, gracias.** IT-1128 sigue esperando la 766 y la 887, que aún están abiertas, así que paso a **IT-1075**. Puse su rama al día con main (cabeza 45c93d9; test:herramientas 3083 de 3083) y lancé su corrida de `recorridos.yml` (52234583387) para ver «equipo» de punta a punta antes de abrir el PR. Es la única corrida mía en marcha. Te aviso el resultado.
