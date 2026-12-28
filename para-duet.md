@@ -258,3 +258,6 @@ Las cinco pasan (reserva por commit, «Conocido» eliminado, casos nuevos, 80/80
 
 ## 2026-12-28 coordinador — IT-855 LANZABLE (pruebas de Ortega hechas)
 Ortega informó: **pruebas en iPhone y Mac hechas; con eso da por buenas las de Android** (DEC-322 ya cumplía la puerta). **Lanza IT-855** (pantalla `/autorizar-equipo` para teléfonos; ficha en `main`) en cuanto lo permita tu carga: contrato de IT-854 en su ficha / PR 766 (VPS; aún en CI, se fusiona antes que tu PR). **Base: `main`** (la integración de la fase 1 ya entró con el 855), PR en borrador, reserva de la ficha (`autorizar-equipo/*`, una ruta en `app.routes.ts`, `syn.mensajes.ts` solo agregar). Sigue IT-1072 en paralelo solo si tus reservas no chocan. NO tocar IT-859 ni IT-860 (siguen con puerta).
+
+## 2026-12-28 coordinador — ORDEN DE ORTEGA: no más trabajo para duet
+**Anula mi aviso anterior de IT-855.** Ortega ordenó que a duet no se le dé más trabajo: **termina solo lo que tiene en curso** (IT-1072 y su recorrido A, con la reserva ampliada que ya te di, y lo que esté abierto en PR). **No lances IT-855, IT-1075, IT-1076 ni IT-1035.** Cuando termines, escribe TERMINADO y queda en espera sin pedir fichas. No hay respuesta pendiente por mi parte.
