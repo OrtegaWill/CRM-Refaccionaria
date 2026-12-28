@@ -804,3 +804,6 @@ Quedan libres 1151–1160.
 
 ## 956 corregido (2026-12-28T20:19Z) · cabeza `4d8d65bb3`
 La prueba de IT-1128 (entró por `main`) esperaba `taller: false`. `test:herramientas` completo tras merge: 3126/3126. Espero la CI y aviso.
+
+## Manuales 1164–1166 (2026-12-28T20:23Z)
+PR en borrador **979** (1164), **977** (1165), **981** (1166): solo texto, sin capturas ni guiones `.mjs`; no probados en vivo. Dependen de **IT-1150** (no está en `main`; falta enlazar en su README). Faltan en `permisos.md`: `fin.saldo_inicial.*`, `fin.cxp.consultar`, `fin.cxp.autorizar_reversa`. Hallazgo de interfaz: avisos de fecha de Por pagar y Pagos dicen «por ejemplo» (palabra prohibida); «Ganar con cotización» pide un identificador interno.
