@@ -57,6 +57,42 @@ const SYN_EQUIPO = /\/api\/v1\/syn\/equipo$/;
 
 const PERMISOS = /\/api\/v1\/core\/sesiones\/permisos$/;
 
+/** Peticiones `/api/` de cada página que aún no terminan, y cuándo cambió esa cuenta por última vez. */
+const enVuelo = new WeakMap();
+
+function contarEnVuelo(p) {
+  const cuenta = { pendientes: new Set(), cambio: Date.now() };
+  enVuelo.set(p, cuenta);
+  const esApi = (q) => new URL(q.url()).pathname.startsWith('/api/');
+  p.on('request', (q) => {
+    if (!esApi(q)) return;
+    cuenta.pendientes.add(q);
+    cuenta.cambio = Date.now();
+  });
+  for (const fin of ['requestfinished', 'requestfailed'])
+    p.on(fin, (q) => {
+      if (cuenta.pendientes.delete(q)) cuenta.cambio = Date.now();
+    });
+}
+
+/**
+ * Espera a que la página lleve `reposo` ms sin peticiones `/api/` en vuelo. Sin esto, lo que el inicio aún está pidiendo llega
+ * después de suspender o revocar la PC: recibe 403, abre el diálogo y tapa el siguiente clic.
+ */
+async function apiEnReposo(p, { reposo = 500, tope = 15000 } = {}) {
+  const cuenta = enVuelo.get(p);
+  const limite = Date.now() + tope;
+  while (cuenta.pendientes.size > 0 || Date.now() - cuenta.cambio < reposo) {
+    if (Date.now() > limite)
+      throw new Error(
+        `Las peticiones /api/ no quedaron en reposo en ${tope} ms; pendientes: ` +
+          ([...cuenta.pendientes].map((q) => `${q.method()} ${q.url()}`).join(', ') ||
+            'ninguna (se siguen lanzando nuevas)'),
+      );
+    await p.waitForTimeout(50);
+  }
+}
+
 /**
  * Una computadora: contexto propio a 1280×720, con el mismo registro de consola y red que `entrar` (que no sirve: espera el inicio de
  * sesión). Con `certificado`, entra por el punto HTTPS del recorrido presentando ese certificado de cliente.
@@ -78,6 +114,7 @@ async function abrir(navegador, nombre, certificado) {
   const p = await ctx.newPage();
   const origen = certificado ? S.https : base;
   registrar(nombre, p);
+  contarEnVuelo(p);
   p.on('console', (m) => {
     if (
       m.type() === 'error' &&
@@ -143,10 +180,12 @@ async function iniciarSesion(p, persona) {
   await p.getByRole('button', { name: 'Entrar' }).click();
   await p.locator('app-tablero-de-inicio h1').waitFor(); // Inicio del diseño 2026-12
   const r = await permisos;
-  return {
+  const entrada = {
     dispositivo: r.request().headers()['x-dispositivo'] ?? null,
     modulos: (await r.json().catch(() => ({}))).modulosDeLaPc ?? null,
   };
+  await apiEnReposo(p);
+  return entrada;
 }
 
 /** La activación en el navegador con un código; deja la pantalla en el inicio de sesión. */
