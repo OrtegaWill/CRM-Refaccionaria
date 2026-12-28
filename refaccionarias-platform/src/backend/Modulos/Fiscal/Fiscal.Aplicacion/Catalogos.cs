@@ -122,7 +122,7 @@ public sealed class ConsultaDeCatalogos(ComandosSql sql)
         var datos = await sql.ListarAsync(
             $"SELECT clave, descripcion, vigente_desde, vigente_hasta, CAST(atributos AS CHAR) FROM fis_catalogo_valor WHERE {condicion} ORDER BY clave LIMIT @tam OFFSET @salto",
             l => new ValorDeCatalogo(catalogo, l.GetString(0), l.GetString(1), Utiles.DiaONulo(l, 2), Utiles.DiaONulo(l, 3), LeerAtributos(Utiles.TextoONulo(l, 4))),
-            cancelacion, [.. parametros, ("@tam", pagina.Tamano), ("@salto", (pagina.Pagina - 1) * pagina.Tamano)]);
+            cancelacion, [.. parametros, ("@tam", pagina.Tamano), ("@salto", pagina.Saltar)]);
         return (datos, total);
     }
 
