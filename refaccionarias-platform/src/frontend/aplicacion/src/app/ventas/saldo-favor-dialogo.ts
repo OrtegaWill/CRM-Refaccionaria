@@ -295,6 +295,10 @@ export class SaldoFavorDialogo {
       this.resultado.set(r.valor);
       return;
     }
+    // Rechazada, el dinero no se aplicó: el importe vuelve a contar como captura sin guardar y Esc pregunta (IT-1055,
+    // retoque del revisor). «Ya estaba aplicada» sí es dinero aplicado: no se pregunta.
+    if (destino === 'no-aplicado' && r.error.codigo !== 'ven.aplicacion.ya_registrada')
+      this.enviadoCon = null;
     // «Ya estaba aplicada» no es un fallo: lo aplicado lo dice el documento, que se vuelve a leer.
     this.error.set(r.error);
     const disp = r.error.cuerpo?.['disponible'];

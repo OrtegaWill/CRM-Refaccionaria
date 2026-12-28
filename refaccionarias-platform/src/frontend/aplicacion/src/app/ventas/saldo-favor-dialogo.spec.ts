@@ -150,11 +150,40 @@ describe('IT-328 T3: diálogo de saldo a favor', () => {
     expect(m.cierres).toEqual([false]);
   });
 
-  it('resuelta la aplicación (422), se cierra sin preguntar', async () => {
+  it('rechazada la aplicación (422): el dinero no se aplicó, así que cerrar pregunta antes de descartar el importe (IT-1055)', async () => {
     const { m, q } = await enviado();
     q.flush({ codigo: 'ven.documento.sin_saldo' }, { status: 422, statusText: 'x' });
     await esperar();
     m.ctl.expectOne(`${VEN}/documentos/doc-1`).flush(DOC);
+    m.ctl.match((r) => r.url.endsWith('/fin/saldos-favor'));
+    await esperar();
+    m.cancelar().click();
+    await esperar();
+    expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+    expect(confirmacion()?.textContent).not.toContain('No se sabe');
+    await enConfirmacion('Salir y descartar');
+    expect(m.cierres).toEqual([false]);
+  });
+
+  it('rechazo sin relectura (422): Esc con el importe aún escrito pregunta y «Cancelar» lo conserva (IT-1055)', async () => {
+    const { m, q } = await enviado();
+    q.flush({ codigo: 'ven.aplicacion.importe_no_valido' }, { status: 422, statusText: 'x' });
+    await esperar();
+    capa()
+      .querySelector('.ui-dialogo')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await esperar();
+    expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+    await enConfirmacion('Cancelar');
+    expect(m.cierres).toEqual([]);
+    expect(m.campo().value).toBe('80');
+  });
+
+  it('ya registrada (422): el dinero sí se aplicó y cerrar no pregunta (IT-1055)', async () => {
+    const { m, q } = await enviado();
+    q.flush({ codigo: 'ven.aplicacion.ya_registrada' }, { status: 422, statusText: 'x' });
+    await esperar();
+    m.ctl.match(`${VEN}/documentos/doc-1`).forEach((r) => r.flush(DOC));
     m.ctl.match((r) => r.url.endsWith('/fin/saldos-favor'));
     await esperar();
     m.cancelar().click();
