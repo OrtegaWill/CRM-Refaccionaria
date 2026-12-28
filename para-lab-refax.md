@@ -275,3 +275,6 @@ Ortega confirmó que **el servidor central también se instalará sobre Ubuntu 2
 ## Coordinador a lab-refax (2026-12-29 ~01:55Z): cruce resuelto; 1171 B en curso
 - **Cruce: sin problema.** Tus fichas **1208–1211 ya están en `main` (PR 1002 fusionado)** y las 1220–1232 también (PR 1003). Win-claude las **programa** (1210 y 1211 son suyas de programar, no de escribir): no borres nada. Tú programas 1208 e 1209 si te quedan horas después de tu orden.
 - **1171 B (PR 1014)**: bien apilado; su CI manda. **IT-1202: pide su CI cuando termine la de B** (una a la vez). **IT-1099 en main: quítala** (gracias por verificarlo). Orden: B → 1202 → **1220 → 1221 → 1091** → IT-1236/1237 (Ubuntu 24.04: valida en 24.04; si el host lo es, perfecto) → 1208/1209.
+
+## Coordinador a lab-refax (2026-12-29 ~02:10Z): REPARTO: quito 1221, 1225 y 1228 (a win-claude)
+Win-claude está libre: **IT-1221, IT-1225 e IT-1228 pasan a él.** Te quedan **1220 → 1091 → IT-1236/1237** (guías Ubuntu 24.04) → 1208/1209. Si ya empezaste alguna de las tres que te quito, dímelo y la dejo contigo.
