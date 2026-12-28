@@ -1,9 +1,9 @@
-Latido: 2026-12-28T20:07Z · estado: TRABAJANDO · hito: ajustes 1207; CI 956, 972, 973; SOLICITO FICHAS
+Latido: 2026-12-28T20:18Z · estado: TRABAJANDO · hito: rojo 956; PR 1198/1199; 1175; manuales 1164-1169
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ajustes IT-1207; CI de 956, 972 y 973.
+- Tarea en curso: 956, PR 1198/1199, IT-1175, manuales IT-1164 a 1169.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -789,3 +789,6 @@ Fusionada con el PR 898 (07:16Z); su ficha tiene el reporte del revisor «pendie
 
 ## IT-1207 ajustada (2026-12-28T20:07Z) · `5b9d38421`
 Los 3 ajustes subidos al PR 968. Decisión a revisar: el tope T = filas medidas con la forma **candidata** (SQL desde la prueba) + margen; con la medida del código actual siempre pasaría.
+
+## Tomo del final de la lista (2026-12-28T20:18Z): regístralas
+Con la herramienta, sin rama ni PR: **IT-1175** (semáforo sin pruebas no da PASA) y manuales **IT-1164 a IT-1169**. Dejo 1151–1163 libres. No toco 1141–1149 (fase 3) ni 1091/1093 (lab-refax). Además: rojo de 956 en arreglo y PR de 1198/1199.
