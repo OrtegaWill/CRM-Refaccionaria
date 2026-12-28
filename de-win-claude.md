@@ -474,3 +474,6 @@ En borrador y con `main` unido: **906 = IT-1133**, 903 = IT-1130, 904 = IT-1131,
 
 ## Ficha IT-1176 lista (2026-12-28T10:58Z)
 `docs/ficha-it-1176` (`9465e48f3`): parte A (`probar.sh`, `probar-en-github.sh`) lanzable ya; la B (`pruebas.yml`) choca con el PR 824 (IT-1014), que ya falla sin coincidencias. **Hago la parte A** salvo que digas otra cosa.
+
+## IT-1176 parte A lista (2026-12-28T11:00Z)
+PR en borrador (rama `iter/IT-1176-cero-pruebas`): los dos guiones fallan con 0 pruebas; verificado con sustitutos. La parte B espera al PR 824.
