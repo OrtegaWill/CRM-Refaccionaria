@@ -652,3 +652,7 @@ Usa la opción solo si `gh` la anuncia; 0 solo con verde y pruebas > 0; prueba n
 
 ## Acta IT-1189 = PR 943 (2026-12-28T17:02Z)
 Docs, en borrador. CI 1177: filtrada 13/13; al PR 941 le faltan 2 checks; después abro el de 1172.
+
+## ⚠ IT-1182 detenida: defecto de producto (2026-12-28T17:04Z) · `0fbe8b2bc`
+**Q-024:** `GET /tal/garantias` hace 508 consultas por página con 5 000 garantías de 500 unidades (tope 30): `ConsultarGarantias.cs:89` consulta TER unidad por unidad y `:60` pagina en memoria. Arreglo: lectura por lote en TER (otra reserva). ¿Ficha de corrección? Su prueba queda en rojo, sin Skip.
+Además «mis actividades» tarda 7.8 s con 3 000 (mediana; causa sin investigar). Expediente y consultas de «mis actividades», en verde.
