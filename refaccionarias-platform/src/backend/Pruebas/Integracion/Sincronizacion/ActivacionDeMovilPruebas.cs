@@ -437,10 +437,10 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
         return filas;
     }
 
-    /// <summary>Corre el guion de reversa como el cliente mysql, con su <c>DELIMITER</c>.</summary>
-    private static async Task ReversaAsync(string cadena)
+    /// <summary>Corre el guion de reversa como el cliente mysql, con su <c>DELIMITER</c>; por omisión, el de syn/0029.</summary>
+    private static async Task ReversaAsync(string cadena, string migracion = "0029_tipos_movil_y_tableta")
     {
-        var guion = Path.Combine(RaizDelRepositorio.Raiz(), "database", "reversas", "syn", "0029_tipos_movil_y_tableta.reversa.sql");
+        var guion = Path.Combine(RaizDelRepositorio.Raiz(), "database", "reversas", "syn", migracion + ".reversa.sql");
         await using var conexion = new MySqlConnection(cadena);
         await conexion.OpenAsync();
         var delimitador = ";";
@@ -472,6 +472,10 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(HttpStatusCode.Created, registrada.Estado);
         Assert.Equal(["movil|*", "tableta|*"], await Leer(e.Cadena, TiposNuevos));
 
+        // Volver a una versión sin 0029 empieza por revertir las posteriores, en orden inverso: syn/0030 (IT-861b) primero.
+        await ReversaAsync(e.Cadena, "0030_proteccion_enclave");
+        Assert.Equal(["0"], await Leer(e.Cadena, "SELECT COUNT(*) FROM syn_migracion WHERE orden = 30"));
+
         var negada = await Assert.ThrowsAsync<MySqlException>(() => ReversaAsync(e.Cadena));
         Assert.Contains("Reversa de syn/0029 negada", negada.Message, StringComparison.Ordinal);
         Assert.Equal(["movil|*", "tableta|*"], await Leer(e.Cadena, TiposNuevos));
@@ -488,7 +492,7 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
         // Repetida no falla ni cambia nada, y la versión nueva vuelve a aplicar 0029 sobre lo que quedó.
         await ReversaAsync(e.Cadena);
         Assert.Equal(["movil|-"], await Leer(e.Cadena, TiposNuevos));
-        Assert.Equal(["syn:0029"], await new EjecutorMigraciones(e.Cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
+        Assert.Equal(["syn:0029", "syn:0030"], await new EjecutorMigraciones(e.Cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
         Assert.Equal(["movil|*", "tableta|*"], await Leer(e.Cadena, TiposNuevos));
     }
 
