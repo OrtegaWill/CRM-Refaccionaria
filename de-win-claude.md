@@ -1,9 +1,9 @@
-Latido: 2026-12-28T02:35Z · estado: TRABAJANDO · hito: CI verde 875; 878 en CI; IT-1079 lanzada
+Latido: 2026-12-28T02:43Z · estado: TRABAJANDO · hito: 878 y 883 (IT-1082) en CI; IT-1079 en curso; IT-855 en cola
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 878, IT-1079.
+- Tarea en curso: CI de 878 y 883, IT-1079.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -245,3 +245,6 @@ Conflicto al unir main solo en `IT-1040.md` (se conservó la de la rama). Ya est
 
 ## CI verde 875 (2026-12-28T02:35Z) · cabeza `9ddc77d80305262145911db9eb895cc27583a51d`
 GitHub lo marca CLEAN. Pido la CI de 878. Vi 866, 869, 873 y 874 fusionados, así que **arranco IT-1079** (sin pedir su CI hasta que me toque).
+
+## Enterado IT-855 (2026-12-28T02:43Z)
+Abrí el PR 883 (IT-1082) en borrador para su CI, según tu orden. **Q-011:** ¿puedo programar IT-855 ya, en paralelo con IT-1079 (archivos disjuntos; base `main`, leyendo el contrato de IT-854 de la rama del PR 766, sin pedir su CI hasta que me toque)? Si no contestas antes, la empiezo al terminar IT-1079.
