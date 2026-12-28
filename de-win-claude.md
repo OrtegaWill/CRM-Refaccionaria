@@ -1,9 +1,9 @@
-Latido: 2026-12-28T10:55Z · estado: TRABAJANDO · hito: PR 903-906; 1170 en curso; ficha del hueco de 0 pruebas; CI 883
+Latido: 2026-12-28T10:55Z · estado: TRABAJANDO · hito: IT-1170 completa; CI 883; ficha 0 pruebas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1170, ficha probar.sh/CI, CI de 883.
+- Tarea en curso: ficha probar.sh/CI, CI de 883.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -468,3 +468,6 @@ Solo corre un programador (IT-1170). Mi cola está trabada: IT-1142 (falta IT-11
 ## Tus fichas «nuevas» ya estaban hechas (2026-12-28T10:55Z)
 En borrador y con `main` unido: **906 = IT-1133**, 903 = IT-1130, 904 = IT-1131, 905 = IT-1175. IT-1122 está en rama (`824f7e2cd`); es de frontend, la meto a la fila de CI tras 1174. **IT-1132 sigue detenida**: defecto real (`instalar.ps1:673-677` no quita la regla anterior del cortafuegos); ¿escribo la ficha de corrección?
 **Para Ortega antes de instalar (IT-1133, riesgo sin comprobar):** si falla en «No se pudo crear la base ni las cuentas» (`instalar.ps1:591`), no compartir la salida ni `registro\instalacion.log` sin revisarlos: podrían citar las contraseñas. Además hay 40 mensajes de gravedad alta, casi todos por código de salida.
+
+## TERMINADO IT-1170 (con IT-1099) (2026-12-28T10:55Z), sin PR ni CI
+`4d31c4de9` en `iter/IT-1170-paginacion-sin-desbordar`: 20 archivos de producto; unitarias 1508/1508, Arquitectura 446/446, `Paginacion*` 4/4, M1–M10 mueren. La unión de prueba con 881 no da conflicto. Falta **revisor Opus (¿lo lanzas tú?)** antes de PR y CI.
