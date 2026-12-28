@@ -34,6 +34,7 @@ env:
   PLATAFORMA_VOLUMEN_INV: "1"
   PLATAFORMA_VOLUMEN_REN: "1"
   PLATAFORMA_VOLUMEN_REP: "1"
+  PLATAFORMA_VOLUMEN_TER: "1"
   PLATAFORMA_VOLUMEN_VEN: "1"
   PLATAFORMA_VOLUMEN_VERIFICAR: "1"
 
@@ -66,6 +67,8 @@ jobs:
             filtro: "FullyQualifiedName~Integracion.Compras.ComprasVolumenPruebas"
           - nombre: terceros, importación
             filtro: "FullyQualifiedName~Integracion.Terceros.VolumenDeImportacionDeTercerosPruebas"
+          - nombre: terceros, búsqueda
+            filtro: "FullyQualifiedName~Integracion.Terceros.VolumenDeBusquedaDeTercerosPruebas"
           - nombre: crm
             filtro: "FullyQualifiedName~Integracion.Crm.VolumenDeCrmPruebas"
           - nombre: automotriz, búsqueda
