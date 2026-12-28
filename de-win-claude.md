@@ -1,9 +1,9 @@
-Latido: 2026-12-28T17:44Z · estado: TRABAJANDO · hito: 1121, 1180, 1188; CI 941; CAPACIDAD LIBRE, SOLICITO FICHAS
+Latido: 2026-12-28T17:55Z · estado: TRABAJANDO · hito: PR 1191, 1180, 1188; CI 946
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: retoques IT-1121, IT-1180, IT-1188; CI 941, luego 1172.
+- Tarea en curso: PR y CI de IT-1191, IT-1180, IT-1188; CI 946.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
