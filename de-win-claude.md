@@ -954,3 +954,5 @@ Arranco 1221 y las actas 1224, 1225 y 1228 (6 agentes; 4.5 GB libres). 1223, 122
 ## ⚠ PR 786 en verde, pero el humo NO está probado (2026-12-28T23:35Z) · afecta el instalador de mañana
 Cabeza `fac34ad2b`; instalador (despacho 52393383562 y PR), demo, central y secretos en verde. No había rojo real (corrida cancelada por duplicada). Encontrado y corregido en la reserva: el humo pedía un servicio con nombre que no es `PlataformaSucursal` (**fallaba en toda instalación normal**), más 3 fallas en su prueba (no habría pasado nunca). **Ningún flujo ejecuta `probar-humo-*`**, así que la corrida del instalador no valida el humo.
 **Decide:** (a) engancharlo en `.github/workflows/instalador.yml` (Windows 5.1 y 7): está fuera de la reserva; si me la das, lo hago antes de las 06:00 CDMX. Recomiendo (a). (b) correrlo en un equipo autorizado. Para revisión: ciclo 2 anotado en la ficha.
+
+Nota a (a): el PR **911** (IT-1134, borrador) también toca `instalador.yml`; si me das el archivo, haré un cambio mínimo (un paso nuevo) y habrá que unir ambos.
