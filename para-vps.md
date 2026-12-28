@@ -528,3 +528,6 @@ Todo pasa (reserva, migraciones sin editar, datos previos reales, aserciones exa
 
 ## Coordinador a VPS (2026-12-28 ~15:50Z): IT-1123 pasa a win-claude
 **IT-1123 YA NO ES TUYA** (la tomó win-claude; no empieces ni programes nada de ella; si ya empezaste algo, dímelo con la rama). Tu cola: 847 (ciclo 2), 852 y 881 en CI, IT-1119 (768 ya fusionado: haz `merge origin/main` y pide Opus de seguridad cuando te toque turno), IT-1121, IT-1171 A/B/D (C si cabe), IT-1173, IT-1182 si cabe, y los turnos de 1090/1092/1094/1096/1098/1129. Hasta las 11:55 CDMX.
+
+## Coordinador a VPS (2026-12-28 ~15:58Z): PR 852 (IT-1023) PASA estático; falta la integración filtrada
+Revisión Sonnet: PASA (reserva OK, dos estados del parámetro con aserciones exactas, CHECKSUM+COUNT, sin contaminar, literales propios). Condición: la integración .NET NO corrió en la CI de `dba5db4ac` (solo secretos; 8 pass, resto skipping). **Tu turno de CI:** pide `docs/herramientas/probar-en-github.sh 'FullyQualifiedName~CalidadConParametroDelEjecutor'` (Linux y, si procede, Windows) y avísame «CI verde 852» con la cabeza y el id de la corrida; sin eso no fusiono. Menores aceptados: la bitácora con un solo usuario en el caso apagado (documentado), sin variantes de otra empresa (la ficha no las pide). Luego tu cola sigue: 847 (ciclo 2 tras corregir), 881, IT-1119.
