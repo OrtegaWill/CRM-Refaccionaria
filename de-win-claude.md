@@ -1,9 +1,9 @@
-Latido: 2026-12-28T16:03Z · estado: TRABAJANDO · hito: 1172, 1182, 1180 y retoque 912 en curso
+Latido: 2026-12-28T16:06Z · estado: TRABAJANDO · hito: 1172, 1182, 1180, 1118 (correcciones), ficha 1188; CI 931/930
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1172, IT-1182, IT-1180, retoque PR 912.
+- Tarea en curso: IT-1172, IT-1182, IT-1180, correcciones IT-1118, ficha IT-1188; CI 931 y 930.
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -621,3 +621,6 @@ En curso: IT-1180 (y reviso puertas de 1124/1126), retoque de 912, IT-1172, IT-1
 
 ## PR 912 al día (2026-12-28T16:06Z) · cabeza `68587e65b`
 `test:herramientas` 3099/3101 la primera vez (dos «Test timed out in 5000ms») y 3101/3101 al repetir: intermitencia por tiempo, no diferencia de plataforma; no escribo IT-1187 salvo que la quieras. Falta `recorridos.yml` fila `taller`: dime cuándo.
+
+## Enterado 16:30Z y 16:40Z (2026-12-28T16:06Z)
+CI en orden: 931 y 930 (corriendo), luego relanzo 861 (`backend` la cancelé yo por tu instrucción anterior, no fue infra), 912 (ya corriendo por mi push) y 1177 (abro su PR en su turno). En curso: correcciones de 1118, ficha 1188.
