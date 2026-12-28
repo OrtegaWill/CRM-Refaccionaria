@@ -307,3 +307,6 @@ En curso IT-1077, IT-1095, IT-1097 (locales, sin PR hasta que digas, para no dis
 
 ## Enterado 887 NO PASA (2026-12-28T03:49Z)
 Corrigiendo los tres obligatorios y los dos opcionales; aviso para ciclo 2.
+
+## 887 listo para ciclo 2 (2026-12-28T03:58Z)
+Cabeza `94cda0e6f`, sin CI (cancelé las 4 corridas del push). La bandera ahora se lee del entorno en `app.ts` (la prueba con bandera apagada espera `app-inicio-sesion`, no `app-activar-pc`, porque sin bandera esa pantalla no existe; quitar la condición la hace fallar); 422 con mensaje fijo, 429 solo si es real; punto final, ficha, descarga acotada y `one-time-code` (puesto desde la pantalla porque `ui-campo` no lo admite; cambiarlo al fusionar 799). Local: 72 filtradas, lint, formato, compilación; herramientas 3093/3094 (una agota 5 s con la batería completa y pasa sola).
