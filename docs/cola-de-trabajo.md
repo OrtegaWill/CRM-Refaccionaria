@@ -562,3 +562,71 @@ Reservas (nuevas, disjuntas): ver `docs/estado.md` («Reservas de IT-1040 a IT-1
 | IT-1023 PS-26 parámetro de calidad: el ejecutor aprueba apagado, no encendido | VPS (CI) | compleja (autorización; prioridad baja) | ninguna |
 
 Reservas (archivos nuevos): ver `docs/estado.md`, línea «Reservas de IT-1016 a IT-1023».
+
+## Orden por frente (coordinador, 2026-12-28; fichas IT-1066 a IT-1149; reservas en `docs/estado.md`, línea «Reservas de las fichas IT-1066 a IT-1149»; choques en «Choques detectados»)
+
+Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y `para-win-claude.md` y de las colas `cola-taller-encendido`, `cola-licencias-emision`, `cola-noche-infra` y `cola-noche-servidor` (2026-12-28). Donde el canal aún no asigna la ficha, va el frente sugerido por su cola (marcado «sugerido»). † = ficha todavía no en `main`. Sin ficha en ninguna rama, no listadas: IT-1080 (lab-refax) e IT-1119 (VPS); IT-1150 a IT-1169 (manual de usuario) están en el PR 894, aún no en `main`. Cada frente conserva al menos 2 fichas por delante.
+
+**VPS (integración en GitHub, DEC-298; pantallas y servidor)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1120 presupuesto por vehículo (AUT) y compatibilidad por línea | pantallas | — | lanzable ya |
+| 2 | IT-1121 técnico y almacén por línea | pantallas | IT-1120; Q-1121-a/b | en cola |
+| 3 | IT-1123 encender Taller (bandera compilada) | pantallas | IT-1120, 1121 y 1122 fusionadas | en cola |
+| 4 | IT-1125 documentos: Taller encendido | documento | IT-1123 | en cola |
+| 5 | IT-1090 lecturas de COM ajenas | pruebas servidor | — | en cola |
+| 6 | IT-1092 lecturas de VEN ajenas (Opus) | pruebas servidor | — | en cola |
+| 7 | IT-1094 POS por identificador (Opus) | pruebas servidor | — | en cola |
+| 8 | IT-1096 opciones de filtros de REP | pruebas servidor | — | en cola |
+| 9 | IT-1098 topes de cuerpo y 413 | pruebas servidor | — | en cola |
+| 10 | IT-1081† `MAX(numero)` de TAL con alcance | pruebas servidor | tras IT-1090 a 1098 | ficha en PR 879 |
+| 11 | IT-1141 licencias: documento y firmador (dominio) | servidor | puerta DEC-336 c (fase 3) | sugerido |
+| 12 | IT-1143 tablas de emisión de licencias | servidor | IT-1141; PR 778 | sugerido |
+| 13 | IT-1145 emitir, renovar, sustituir y revocar (Opus) | servidor | IT-1141, 1143 y 1144 | sugerido |
+| 14 | IT-1146 rutas `/portal/licencias` | servidor | IT-1145; PR 778 y 809 | sugerido |
+| 15 | IT-1148 pantalla «Licencias» del portal | pantallas | IT-1146 y 1147; PR 763 | sugerido |
+| 16 | IT-1149 entrega por latido (Opus) | servidor | IT-1145; IT-858 a 860 | sugerido |
+
+**win-claude (PC Windows, Docker local, DEC-328/331)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1079† terceros: volumen y duplicados | servidor | PR 866/868/869 | PR 886 en revisión |
+| 2 | IT-1118† alta de teléfonos y tabletas en PCs | pantallas y servidor | PR 766 e IT-855; IT-1072 de duet | ficha en rama |
+| 3 | IT-1133 cotejo de mensajes del instalador de Windows | acta | — | en cola |
+| 4 | IT-1132 cortafuegos de Windows | instalador (prueba) | — | en cola |
+| 5 | IT-1130 guía de instalación en Windows | documento | — | en cola |
+| 6 | IT-1131 guía de solución de problemas | documento | mejor tras IT-1133 | en cola |
+| 7 | IT-1134 CI: imagen de MySQL con reintentos | CI | IT-1082 fusionada | en cola |
+| 8 | IT-1077† guardas de dos UPDATE de TAL | pruebas servidor | PR 798 (fusionado) | ficha en rama |
+| 9 | IT-1095 FIN por pagar ajeno (Opus) | pruebas servidor | — | reasignada desde lab-refax |
+| 10 | IT-1097 CAT precios y escrituras ajenas (Opus) | pruebas servidor | — | reasignada desde lab-refax |
+| 11 | IT-1099 paginación extrema | pruebas servidor | — | reasignada desde lab-refax |
+| 12 | IT-1122 Taller en tableta | pantallas (CSS) | — | en cola |
+| 13 | IT-1124 instaladores: Taller encendido | instalador | se fusiona tras IT-1123; LEEME tras PR 777 | en cola |
+| 14 | IT-1126 humo con Taller encendido | instalador | IT-1123 y PR 786 | en cola |
+| 15 | IT-1140 licencias: ceremonia de llaves | documento | puerta DEC-336 c | sugerido |
+| 16 | IT-1142 licencias: herramienta fuera de línea | servidor | IT-1141 | sugerido |
+| — | IT-1078† puertas del instalador con grep portable; IT-1070, 1071, 1073, 1074 pruebas de aislamiento (entregadas, en revisión o aceptadas); IT-1066†, 1067†, 1069† volumen de conteos, traspasos y bandeja de autorizaciones (asiento inferido por los mensajes del canal; sin orden explícita) | varias | ver ficha | ver canal |
+
+**lab-refax (Linux, valida en local, DEC-324/325)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1138 humo del central después de instalar | instalador (prueba) | — | en cola |
+| 2 | IT-1137 cotejo CA-1 a CA-12 de SPEC-INS-002 | acta | — | en cola |
+| 3 | IT-1136 guion para Ortega: central en modo pruebas | documento | — | en cola |
+| 4 | IT-1139 herramienta para leer fallas de la CI | herramienta | — | en cola |
+| 5 | IT-1135 borrador de enmienda de SPEC-INS-002 | documento | fase 1 generada (DEC-334) | en cola |
+| 6 | IT-1091 COM escrituras sobre documento ajeno (Opus) | pruebas servidor | — | en cola |
+| 7 | IT-1093 VEN escrituras sobre documento ajeno (Opus) | pruebas servidor | tras IT-1091 | en cola |
+| 8 | IT-1144 licencias: llave de emisión por configuración | servidor | IT-1141 | sugerido |
+| 9 | IT-1147 licencias: plantillas del central | servidor | IT-1143 y 1146 | sugerido |
+
+**duet (solo lo ya autorizado por Ortega)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1072 recorrido «pcs» (con el scroll horizontal de PCs) | recorrido | — | en curso; no abrir PR con «pcs» en rojo |
+| 2 | IT-1128 capturas móviles para la guía IT-856 | recorrido | PR 887 y 766 fusionados (preparar leyendo la rama) | en cola |
+| 3 | IT-1075 recorrido «equipo» | recorrido | tras IT-1072 | en cola |
+| 4 | IT-1076 recorrido «detalles-rediseno» | recorrido | tras IT-1075 | en cola |
+
+**Aviso de choques:** las reservas compartidas entre fichas (`recorrido.mjs`, `recorridos.yml`, `volumen.yml`, `taller/LEEME.md`, los LEEME de CORE y del central, `catalogo-api.md`) están en «Choques detectados» de `docs/estado.md`; no se lanzan a la vez las fichas que las comparten.
