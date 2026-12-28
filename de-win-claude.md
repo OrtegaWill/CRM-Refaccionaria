@@ -1,4 +1,4 @@
-Latido: 2026-12-28T09:23Z · estado: TRABAJANDO · hito: 3 programadores (1170, 1012, 1118) + ficha 1174; CI 841
+Latido: 2026-12-28T09:33Z · estado: TRABAJANDO · hito: 3 programadores (1170, 1012, 1118) + ficha 1174; CI 841
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
