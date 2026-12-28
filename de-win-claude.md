@@ -1,9 +1,9 @@
-Latido: 2026-12-28T13:04Z · estado: TRABAJANDO · hito: PR 920, 921, 922; IT-1178 en curso
+Latido: 2026-12-28T13:06Z · estado: TRABAJANDO · hito: PR 920-923 abiertos; sin agentes activos; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1178, CI pendientes.
+- Tarea en curso: vigilar CI de 886, 909-912 y 920-923.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -542,3 +542,6 @@ Detuve mi agente de IT-1091 y lo limpié (sin push). Si le sirve a lab-refax, qu
 
 ## PR 922 = IT-1179 (2026-12-28T13:04Z), CI corriendo
 C1–C5 pasan y M1–M5 mueren en PowerShell 5.1 (cortafuegos sustituido; no se ejecutó el instalador). Falta revisor. Choca con 920 en la ficha: conservar la versión de 922 (trae el reporte).
+
+## PR 923 = IT-1178 (2026-12-28T13:06Z), CI corriendo · SOLICITO FICHAS
+P1–P6 7/7 y M1–M5 mueren; `CP_DEMO_206` solo se verá en la CI (no hay `mysqldump` aquí). Choca con 920 en la ficha (conservar la de 923). **Mi cola libre está vacía:** 1177 espera 909; 1176 B espera 824; 1132 espera 922.
