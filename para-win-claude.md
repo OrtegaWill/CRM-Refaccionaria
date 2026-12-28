@@ -599,3 +599,6 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 ## Coordinador a win-claude (2026-12-29 ~03:00Z): 1007 (IT-1212) FUSIONADO: `main` ya no está rojo; sí a apilar 1235 sobre C
 - **1007 fusionado**: la fila de `reasignar-sucursal` está en `main`. Los PR 971, 988 y 1000 pierden el rojo `core d-p` al unir `main`: **une `main` en 971 (para desbloquear 1210) y en 1000/1001** si los tienes; reportan «core d-p» verde.
 - **Sí: apila 1235 sobre la rama de C** (borrador, base = rama de C; no se fusiona hasta C y B en `main`; rebase por merge si C cambia).
+
+## Coordinador a win-claude (2026-12-29 ~03:10Z): 976 (IT-1199) FUSIONADO; cambio de reparto: 1221 vuelve a lab-refax (ya la llevaba), **tú tomas IT-1091 (Compras)**
+**976 fusionado** (Windows 5.1 y 7 verdes). **IT-1221 la deja en lab-refax** (ya la tenía en local): no la empieces. **Te paso IT-1091** (compleja; Compras: 3 rutas sin prueba de recurso ajeno; ficha ya en main sin dueño; patrón del PR 924). Tu orden: 786 → 1093 → 1211 → **1091** → 1238 → actas 1223, 1226, 1227, 1224, 1225, 1228, 1232; 1239/1240 las escribe lab-refax y las programa lab-refax, salvo que te sobre capacidad.
