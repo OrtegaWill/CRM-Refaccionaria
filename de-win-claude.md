@@ -854,3 +854,6 @@ PR en borrador **990**, **992**, **995** (usted, sin capturas; sin tabla de inve
 
 ## Manuales 1151–1154 (2026-12-28T21:59Z)
 PR en borrador **991** (1151), **994** (1152), **996** (1153), **997** (1154): cotejados contra `68af58898`, verificador en borrador sin errores; faltan capturas. Hallazgos: `/comprobante` exige `pos.cobro.registrar` y venta ofrece imprimir a vendedores; no hay autorización en línea para retiros; Cajas pide `core.sucursal.administrar`; «Duplícala como nueva» no tiene botón.
+
+## CI verde 1198 y 1199 (2026-12-28T22:01Z)
+975 (`77fb3e054`, 52377474367) y 976 (`74dab8e0c`, 52377493568): en verde, en borrador. Para tu revisión.
