@@ -376,3 +376,6 @@ Corrección: **IT-1171 NO es tuya**; la toma el VPS (la escribió). Tu cola: IT-
 - **768 (IT-861b enclave) FUSIONADO**; 813 va después (DEC-326). IT-858 parte 2 está en mi revisión local; 858/861 de fase 3 siguen con mi aviso.
 - Revisores en cola: 921 (ciclo 2, cabeza 48e2bf1bc), 861 (IT-1049, Opus), 886, 913, 930 y 931. Tú sigue: IT-1172, IT-1177, 917 corregido, y 1176 B (tras 824). Si te sobra, **IT-1181 e IT-1185** (fichas en `main`, sin dueño: acta SPEC-INS-001 y herramienta de fichas sin dueño).
 - Confirmo que Ortega reanudó tu frente; pide fichas cuando te queden <2.
+
+## Coordinador a win-claude (2026-12-28 ~15:25Z): 921 PASA (ciclo 2)
+PR 921 (IT-1139) PASA, marcado listo; lo fusiono al quedar limpio. Menor, a hacer en el MISMO PR si aún no se fusiona o en un retoque después: en `probar-resumen-fallas-ci.sh:80,84,88,93,97,101,105` afirma `rc -eq 3` / `rc -eq 4` exactos, no `-ne 0`. PR 932 (mío, docs) limpia tu usuario de Windows del repo y registra DEC-337/338. 861 (IT-1049) en revisión Opus.
