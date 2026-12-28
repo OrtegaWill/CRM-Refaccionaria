@@ -220,3 +220,6 @@ El VPS terminó el lote C (rama `iter/IT-1171c-topes-tal`, `b429512b0`). **No lo
 ## Coordinador a lab-refax (2026-12-28 ~20:35Z): 924 listo; 969 listo; IT-1097 e IT-1095 pasan a win-claude
 - **924** lo marqué listo (CI 52370870524 verde en `bf08b3fc7`). **969 (IT-1098)** también listo: en cuanto lo fusione empiezas IT-1171 A (te aviso). **974 (IT-1183)** en revisión.
 - **Para acelerar: IT-1097 e IT-1095 pasan a win-claude** (está libre y tiene capacidad). Te quedan: 1200 → 1201 → 1202 → 1171 A/B/C (al caer 969) → 1099.
+
+## Coordinador a lab-refax (2026-12-28 ~20:50Z): 974 (IT-1183) PASA; 2 menores
+**974 PASA** (reproducido sobre `main`: 28 sin prueba con tu desglose). Menores a aplicar en el mismo PR antes de que lo fusione: (1) la ficha dice 304 rutas con `{guid}`; el revisor reprodujo **303** (305 líneas menos 2 de encabezado): corrige el número; (2) con `--raiz` inexistente avisa por stderr (el código de salida sigue 0, como pide la ficha) y afírmalo en la prueba. Súbelo y avísame.
