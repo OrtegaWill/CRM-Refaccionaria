@@ -640,7 +640,7 @@ Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y
 
 Reservas en `docs/estado.md`, línea «Reservas de IT-1180 a IT-1207». Títulos tomados de cada ficha. † = ficha todavía no en `main`.
 
-**win-claude (en pausa por orden de Ortega a las 13:16Z; el canal le da este orden)**
+**win-claude (reanudado a las 15:02Z; la pausa de las 13:16Z quedó resuelta)**
 | Orden | Ficha | Estado |
 |---|---|---|
 | 1 | IT-1123 Encender Taller en todos los paquetes (bandera `taller` compilada en `true`) | PR 956 en CI; `recorridos: equipo` en rojo, diagnosticar |
@@ -654,6 +654,7 @@ Reservas en `docs/estado.md`, línea «Reservas de IT-1180 a IT-1207». Títulos
 | — | IT-1118 Alta de teléfonos y tabletas en Administración > PCs | ciclo 2 PASA; se fusiona DESPUÉS de IT-1119 |
 | — | IT-1180 Los teléfonos y tabletas cuentan dentro del tope `pcs` de la licencia (prueba de DEC-336 b) | PASA; falta PR en borrador y CI filtrada |
 | — | IT-1206 `GET /tal/garantias` sin N+1 (lecturas de unidades en lote por contrato de TER) | † ficha en PR 964, lista con 3 ajustes; programar tras su revisión |
+| 6 | IT-1182 Volumen de garantías, expediente de la unidad y «mis actividades» del taller (pasó del VPS; tras 1206 y 1207) | rama `iter/IT-1182-volumen-garantias-expediente`; se fusiona después de IT-1206 |
 | — | IT-1207 «mis actividades» del taller (7 786 ms con 3 000 actividades) | ficha por escribir (win-claude); sin archivo aún |
 | — | IT-1188 `pagina` ≤ 0 llega a desplazamiento 0 (o a 400) en los 5 archivos de IT-1170, con prueba; IT-1191 y IT-1193 | PR 949, 948 y 951 abiertos, listos o en revisión |
 
@@ -688,4 +689,3 @@ Reservas en `docs/estado.md`, línea «Reservas de IT-1180 a IT-1207». Títulos
 | 3 | IT-1090 (fusionada, PR 957), IT-1092, IT-1094, IT-1096 y IT-1129 (la cola fiscal reintenta la toma ante un interbloqueo; 2.ª revisión Opus) | CI filtrada en paralelo; PR 961, 963, 960 y 962 abiertos |
 | 4 | IT-1171 A → B → C: toda ruta de escritura declara su tope de cuerpo (el lote C ya está terminado) | tras IT-1098; cada uno sobre `main` con el anterior fusionado |
 | 5 | IT-1173 El registro de acceso no debe guardar la ficha de descarga del móvil (hallazgo B1) | decidido (b); reserva ampliada a `AnfitrionSucursal.cs` |
-| — | IT-1182 volumen de garantías, expediente de la unidad y «mis actividades» del taller | rama; sin dueño tras el cierre del VPS; se fusiona después de IT-1206 |
