@@ -1,4 +1,4 @@
-Latido: 2026-12-28T19:26Z · estado: TRABAJANDO · hito: rojo de equipo en 956; 1180 y 1118 PR; fichas 1206/1207
+Latido: 2026-12-28T19:36Z · estado: TRABAJANDO · hito: rojo de equipo en 956; 1180 y 1118 PR; fichas 1206/1207
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
