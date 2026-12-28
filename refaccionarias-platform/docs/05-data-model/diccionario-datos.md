@@ -39,7 +39,7 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `com_recepcion.tipo` | `recepcion`, `correccion` |
 | `com_devolucion_linea.origen` | `vendible`, `danada` |
 | `core_autorizacion.estado` | `pendiente`, `aprobada`, `rechazada`, `vencida`, `usada` |
-| `syn_dispositivo.estado` | `pendiente`, `activa`, `suspendida`, `revocada` (el código; la propuesta decía `activo` y `bloqueado`) |
+| `syn_dispositivo.estado` | `pendiente`, `activa`, `suspendida`, `revocada` (el código; la propuesta decía `activo` y `bloqueado`). Desde `syn/0028` (ADR-018) `revocada` no es definitiva: la PC se activa de nuevo con un código nuevo y su huella |
 | `tal_orden.estado` | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `rechazada`, `en_proceso`, `en_espera_refaccion`, `en_control_calidad`, `terminada`, `lista_entrega`, `entregada`, `cancelada` (planeado: la tabla no existe en el código) |
 | `tal_orden.tipo` | `cliente`, `garantia`, `interna` (planeado: la tabla no existe en el código) |
 | `tal_orden_linea.tipo` | `mano_obra`, `refaccion`, `concepto`; `servicio_tercero` es V1 (planeado: la tabla no existe en el código) |
@@ -861,8 +861,13 @@ Restricciones: única (tipo_id, modulo).
 | `activada_en` | datetime(3) | No |  |
 | `ultima_actividad_en` | datetime(3) | No |  |
 | `nombre_vigente` | varchar(100) | No | columna generada; agregada en `syn/0003` |
+| `huella` | binary(32) | No | SHA-256 del certificado del equipo (ADR-018); nula en las PC del método anterior; agregada en `syn/0028` |
+| `proteccion` | varchar(10) | No | `tpm`, `software` o `archivo` (CHECK); agregada en `syn/0028` |
+| `huella_vigente` | binary(32) | No | columna generada (virtual): vale `huella` mientras la PC no está revocada y es nula cuando lo está; agregada en `syn/0028` |
 
 Restricciones: única (sucursal_id, nombre); valores: `estado IN ('pendiente', 'activa', 'suspendida', 'revocada')`; valores: ` (estado IN ('activa', 'suspendida') AND clave_publica IS NOT NULL AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica I`.
+
+Desde `syn/0028` (ADR-018): `ck_syn_dispositivo_clave` admite una PC activa o suspendida con clave pública o con huella, y cualquier `revocada`; `ck_syn_dispositivo_proteccion` (`proteccion` en `tpm`, `software` o `archivo`) y `ck_syn_dispositivo_proteccion_con_huella` (sin huella no hay protección); `uq_syn_dispositivo_huella_vigente` sobre `huella_vigente`. Dos PC no revocadas no comparten huella. La tabla `syn_dispositivo_huella_respaldo` no la crea ninguna migración de avance: solo el guion de reversa `database/reversas/syn/0028_huella_del_equipo.reversa.sql` la crea y guarda ahí las huellas antes de quitarlas.
 
 **`syn_codigo_activacion`** (`syn/0001`)
 
