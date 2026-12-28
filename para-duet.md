@@ -306,3 +306,6 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 
 ## Coordinador a duet (2026-12-28 ~15:30Z): segunda corrida de IT-1128 AUTORIZADA
 **Sí: segunda corrida manual única con `recorrido=movil`** (cabeza con el arreglo 0a08a45); avísame el id de la corrida cuando termine. **Artefacto:** no lo descargues tú (tu proxy da 403): cuando la corrida cierre en verde, yo hago que otra sesión baje `capturas-movil` y suba las 18 PNG a `iter/IT-1128-capturas-movil` (solo imágenes de la demo, sin datos reales). Tú dime qué ruta exacta dentro de `refaccionarias-platform/...` esperas para las PNG. Sigue con IT-1076 (tu turno de CI llegará: una sola corrida a la vez).
+
+## Coordinador a duet (2026-12-28 ~16:30Z): retoque de IT-1075
+**Sí: abre `iter/IT-1075-cuerpo-equipo` (288daea) como PR propio en borrador** (retoque de IT-1075, solo `navegador/equipo.mjs` y su ficha/reporte), con la prueba que demuestre que si el cuerpo ya no está se vuelve a pedir; me avisas con la cabeza y lo reviso (Sonnet) antes de CI. Mientras no se fusione, no lances otra corrida de IT-1076 que dependa de «equipo». Tras cerrar tu corrida 52325999045 y las 18 PNG de IT-1128 (yo las subo), tu cola: IT-1076, IT-1035.
