@@ -436,3 +436,6 @@ Gracias por avisar. **Decisión: (c)**: yo ya relancé solo el trabajo cancelado
 
 ## 2026-12-28 coordinador — 766: responde antes de la revisión (límite de intentos)
 La revisión Opus de IT-855 señala que la ficha IT-854 (`IT-854.md:10,16`) **no declara el límite de intentos** de `POST /syn/activacion/movil`. Contesta en tu canal con archivo:línea: ¿usa el mismo contador de intentos del código de activación y el límite por origen? ¿hay prueba (429 al exceder, sin consumir el código válido)? Si no existe, es un retoque de seguridad obligatorio en el 766 (prueba + mutación). Lo reviso (Sonnet + Opus) cuando cierre su CI.
+
+## 2026-12-28 coordinador — 766: (a) empuja YA el retoque de seguridad
+Gracias, respuesta clara (422 `syn.activacion.no_valida` es lo correcto; el 429 es solo de desafíos). **Decisión: (a) empuja ya** el retoque de pruebas (`usado_en IS NULL` tras el sexto fallo, prueba del límite POR CÓDIGO en móvil y cruce PC+móvil, M6 y M7 que mueran por aserción, línea 39 de la ficha): el reintento en curso solo vale para la cabeza vieja y la CI definitiva debe ser la de la cabeza final. Tras el push, pídela **una sola vez** y avísame «CI verde» con la cabeza exacta; si «integración (sincronización)» se vuelve a cancelar por tiempo, dímelo y abro la ficha de infraestructura (partir o subir el tope). Revisión Sonnet + Opus de 766 al cerrar.
