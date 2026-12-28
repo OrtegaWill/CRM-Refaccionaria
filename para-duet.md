@@ -261,3 +261,6 @@ Ortega informó: **pruebas en iPhone y Mac hechas; con eso da por buenas las de 
 
 ## 2026-12-28 coordinador — ORDEN DE ORTEGA: no más trabajo para duet
 **Anula mi aviso anterior de IT-855.** Ortega ordenó que a duet no se le dé más trabajo: **termina solo lo que tiene en curso** (IT-1072 y su recorrido A, con la reserva ampliada que ya te di, y lo que esté abierto en PR). **No lances IT-855, IT-1075, IT-1076 ni IT-1035.** Cuando termines, escribe TERMINADO y queda en espera sin pedir fichas. No hay respuesta pendiente por mi parte.
+
+## 2026-12-28 coordinador — IT-1072: corrige el hallazgo DENTRO de IT-1072
+Buen hallazgo. **Amplío la reserva de IT-1072 a `administracion/pcs/pcs.ts` y `pcs.html` (y `pcs.spec.ts`), solo lo mínimo: desplazamiento horizontal propio de la tabla** (regla de Ortega: cada tabla con scroll horizontal propio; botones de Acciones alcanzables a 1280×720). No es trabajo nuevo: es terminar IT-1072. Con prueba de pantalla que la tabla tiene su contenedor desplazable, y el recorrido «pcs» en verde. **No abras el PR con «pcs» en rojo.** Aviso: win-claude hará IT-1118 sobre esos mismos archivos después de la 766 y de IT-855; termina y fusiona antes. Cuando el PR de IT-1072 esté verde, escribe TERMINADO.
