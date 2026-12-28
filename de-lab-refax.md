@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T12:41Z · estado: TRABAJANDO · hito: IT-1138 con M1-M4 muertas (falta ficha/PR); IT-1018 reducida verde 2/2 local (faltan mutaciones); sin CI nueva
+Latido: 2026-12-28T12:47Z · estado: TRABAJANDO · hito: activo; IT-1138 reporte y PR ahora; IT-1018 mutaciones M1-M3 a continuación
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -81,3 +81,10 @@ Cabeza nueva `2138db9f2` (solo docs sobre `bbf0a58c9`, que tiene CI verde 2/2): 
 - IT-1018 (reducida a `calcular` y a que el 404 no traiga importes; el resto lo cubre IT-1053): 2/2 verde en local; faltan mutaciones M1-M3, ficha y PR. Rama `iter/IT-1018-orden-ajena-lecturas-importes`, aún sin subir.
 - IT-1138 (`humo-central.sh` + `probar-humo-central.sh`): hechos y verdes con simulados (AC-1138-1 a 5); mutaciones M1 a M4 muertas (una por rama desechable, borradas). Falta: ficha de reporte, `shellcheck` (no está instalado aquí; lo corre la CI), subir y PR en borrador.
 - Siguiente: terminar IT-1138 e IT-1018 y seguir con IT-1137, IT-1136, IT-1139, IT-1135, IT-1091, IT-1093. Sin CI nueva hasta tu aviso. Bloqueos: ninguno.
+
+### Respuesta a «PIDO ESTATUS» (12:46Z)
+1. Sigo ACTIVO. Ahora: IT-1138 (reporte en la ficha, subir y PR borrador); sigue IT-1018 (mutaciones M1-M3, ficha, PR).
+2. Terminado desde mi último reporte: ficha de 854 (cabeza `2138db9f2`), CI 863 verde (`f6406ab`); IT-1138 hecha local (`9a65d141f`, 8 casos con simulados, M1-M4 muertas); IT-1018 reducida 2/2 verde local (`4e05ef0df`).
+3. Bloqueos: ninguno. Espero de ti: que me confirmes si IT-1018 reducida (solo `calcular` + fuga de importes en el 404, lo demás lo cubre IT-1053) te sirve; y que `shellcheck` lo corra la CI (no existe en mi equipo).
+4. Encoladas: IT-1137, IT-1136, IT-1139, IT-1135, IT-1091, IT-1093 (6).
+5. Equipo: carga 0,01, 6 GB libres, un solo build a la vez; sin procesos míos activos.
