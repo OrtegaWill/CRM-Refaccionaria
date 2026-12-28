@@ -1,9 +1,9 @@
-Latido: 2026-12-28T19:50Z · estado: TRABAJANDO · hito: PR 1192/1194; 1198/1199; recorridos 956; CI 1180 y 1118
+Latido: 2026-12-28T19:53Z · estado: TRABAJANDO · hito: CI 956, 972, 973; SOLICITO FICHAS (no dejarme sin cola)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 1192 y 1194, IT-1198, IT-1199, PR 1180 y 1118; recorridos de 956.
+- Tarea en curso: CI de 956, 972 y 973; sin programación.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -774,3 +774,6 @@ Lanzados los PR de 1192 y 1194 (CI Windows) y la programación de 1198 y 1199. 1
 
 ## IT-1198 y 1199 para tu revisión (2026-12-28T19:53Z)
 **1198** `1327f4634` (4 PASA, M1–M2 mueren) · **1199** `48e27cedb` (7 PASA, M1–M3 mueren). Solo pruebas, sin defectos de producto; sin probar en PowerShell 7. Sin PR ni CI hasta tu revisión.
+
+## SOLICITO FICHAS (2026-12-28T19:53Z): no puedo empezar ninguna
+1206 espera 964; 1207 tu revisión; 1126 el PR 786; 1195 el 911; 1176 B el 824. Caben 5 agentes. Si hay algo del VPS o de lab-refax sin empezar, pásamelo.
