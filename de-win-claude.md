@@ -848,3 +848,6 @@ Tomo 786 y los manuales 1151–1160. Los PR de 1198 y 1199 ya estaban abiertos: 
 
 ## CI verde 1192 y 1194 (2026-12-28T21:53Z)
 972 (`2080d725a`, corrida 52372641611) y 973 (`7f606d5f9`, 52372657966): en verde. Listos para fusionar.
+
+## Manuales 1155–1157 (2026-12-28T21:57Z)
+PR en borrador **990**, **992**, **995** (usted, sin capturas; sin tabla de inventario completa en 1156 y 1157). Hallazgos: `ven.documento.cancelacion_bloqueada` dice «por ejemplo»; varias pantallas tutean; la ficha 1157 quedó atrás de DEC-320 f (factura consolidada ≠ global). 1157 no describe el timbrado productivo (DEC-295): ¿basta así?
