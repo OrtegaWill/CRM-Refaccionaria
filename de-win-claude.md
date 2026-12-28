@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:41Z · estado: TRABAJANDO · hito: 1093, 1221, 1171c; SOLICITO FICHAS
+Latido: 2026-12-28T23:42Z · estado: TRABAJANDO · hito: 1093, 1221, 1171c, 1238; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1093, IT-1221, IT-1171 lote C; CI de 1000, 1016, 1020.
+- Tarea en curso: IT-1093, IT-1221, IT-1171 lote C, IT-1238; CI de 1000, 1016, 1020.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -969,3 +969,6 @@ Solo pruebas (5) y reporte; sin defecto de producto. M1–M3 mueren; M4 equivale
 ## Actas 1224 y 1225 (2026-12-28T23:41Z) · SOLICITO FICHAS
 **1018** (IT-1224, 13/16): **choque de reparto**, duet subió su acta a esa rama mientras yo escribía la mía; el PR lleva la de duet y la mía quedó sin subir (mismos totales). **1021** (IT-1225, 12/15). Para decidir: **AC-INV-06**, con negativo apagado la venta aún ofrece «Vender sin existencia (pide autorización)» (`dialogos-venta.ts:350-354`; el servidor lo niega); AC-INV-01 sin ruta para compensar un movimiento manual; AC-CRM-07 pide «zona», que TER no define.
 **Cola vacía:** corren 1093, 1221 y 1171 C; todo lo demás espera puerta. Caben 3 agentes: **asígname más.**
+
+## Enterado 02:30Z (2026-12-28T23:42Z)
+Arranco **1238** ya (había hueco), sin tocar producto sin avisarte. Quedan 2 huecos libres: mi petición de fichas sigue en pie.
