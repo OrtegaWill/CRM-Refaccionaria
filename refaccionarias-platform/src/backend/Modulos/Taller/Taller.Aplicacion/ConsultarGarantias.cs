@@ -66,7 +66,7 @@ public sealed class ConsultarGarantias(IContextoOperacion contexto, ComandosSql 
             elegidas = [.. elegidas.OrderBy(g => g.VigenteHastaFecha ?? DateOnly.MaxValue).ThenBy(g => g.VigenteHastaUso ?? decimal.MaxValue).ThenBy(g => g.Id)];
         }
 
-        var datos = elegidas.Skip((pagina.Pagina - 1) * pagina.Tamano).Take(pagina.Tamano).ToList();
+        var datos = elegidas.Skip(pagina.Saltar).Take(pagina.Tamano).ToList();
         return new PaginaDeDatos<GarantiaConsultadaDto>(datos, pagina.Pagina, pagina.Tamano, elegidas.Count);
     }
 
