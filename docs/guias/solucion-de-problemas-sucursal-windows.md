@@ -2,7 +2,7 @@
 
 Consulta rápida para instalar, reinstalar, actualizar y desinstalar. Busque con **Ctrl F** un trozo del mensaje que ve (sin las rutas, números ni nombres, que cambian).
 
-Esta guía se escribió leyendo los guiones de `refaccionarias-platform/instalador/windows/`. **Los casos no se han provocado ni probado en un equipo.** Cuando un remedio no está en el [LEEME del instalador](../../refaccionarias-platform/instalador/LEEME.md) ni en el mensaje, se dice «No probado». Para instalar paso a paso: [guía de instalación](../guia-instalacion-windows.md).
+Esta guía se escribió leyendo los guiones de `refaccionarias-platform/instalador/windows/`. **Los casos no se han provocado ni probado en un equipo.** Cuando un remedio no está en el [LEEME del instalador](../../refaccionarias-platform/instalador/LEEME.md) ni en el mensaje, se dice «No probado». Para instalar paso a paso: [guía de instalación](instalar-sucursal-windows.md).
 
 ## Antes de tocar nada
 
