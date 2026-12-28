@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 namespace Plataforma.Anfitrion.Sucursal.Registro;
 
 /// <summary>
@@ -13,6 +14,17 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
     public const string Categoria = "Plataforma.Anfitrion.Sucursal.Acceso";
 
     private const int LargoMaximoRuta = 200;
+    private const string MarcadorFicha = "{ficha}";
+
+    /// <summary>
+    /// La ficha de descarga del móvil (SPEC-SYN-001 §5) es un secreto de un solo uso que viaja en la ruta: desde el tramo
+    /// que sigue a <c>/syn/activacion/movil/</c> todo se sustituye por un marcador (IT-1173, NFR-OBS-04). Por segmentos y sin
+    /// distinguir mayúsculas, como el enrutado; <c>movilidad</c> o <c>movil-x</c> no coinciden.
+    /// </summary>
+    private static readonly Regex FichaDeMovil = new(
+        @"(/syn/activacion/movil/)[^/].*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline,
+        TimeSpan.FromMilliseconds(50));
 
     private readonly ILogger _registro = fabrica.CreateLogger(Categoria);
 
@@ -27,7 +39,7 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
         }
         finally
         {
-            var ruta = contexto.Request.Path.Value ?? string.Empty;
+            var ruta = EnmascararFicha(contexto.Request.Path.Value ?? string.Empty);
             if (ruta.Length > LargoMaximoRuta)
             {
                 ruta = ruta[..LargoMaximoRuta];
@@ -39,6 +51,18 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
                 ruta,
                 estado,
                 Stopwatch.GetElapsedTime(inicio).TotalMilliseconds);
+        }
+    }
+
+    private static string EnmascararFicha(string ruta)
+    {
+        try
+        {
+            return FichaDeMovil.Replace(ruta, "$1" + MarcadorFicha);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return MarcadorFicha;
         }
     }
 }

@@ -45,7 +45,7 @@ public sealed class RegistroDeAccesoDeFichaPruebas : IDisposable
     {
         foreach (var l in lineas)
         {
-            Assert.DoesNotContain(fragmento, Todo(l), StringComparison.Ordinal);
+            Assert.False(Todo(l).Contains(fragmento, StringComparison.Ordinal), $"[{l.Categoria}] {l.Mensaje} || ambitos: {string.Join(';', l.Ambitos.Select(a => string.Join(',', a.Keys)))}");
         }
     }
 
