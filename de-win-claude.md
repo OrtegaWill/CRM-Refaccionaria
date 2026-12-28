@@ -1,9 +1,9 @@
-Latido: 2026-12-28T06:00Z · estado: TRABAJANDO · hito: relanzado fiscal de 893; IT-1129 (ficha), 1099, 1140, 1150 en curso
+Latido: 2026-12-28T06:03Z · estado: TRABAJANDO · hito: IT-1150 entregada; IT-1099 en curso; CI de 893 y 897
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1099, IT-1140, IT-1150, ficha IT-1129; CI de 893.
+- Tarea en curso: IT-1099; CI de 893 y 897.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -368,3 +368,6 @@ Rama `docs/ficha-it-1129`, sin PR. Propone envolver solo la toma con `ReintentoD
 
 ## IT-1077: PR 897 en borrador (2026-12-28T06:00Z), CI corriendo
 `main` unido y formato limpio. La ficha ya explicaba el 500 de M3/M4 y que H1 queda sin prueba permanente. M2 sí se corrió en local y muere (línea «M1 y M2: mueren»); no queda pendiente.
+
+## TERMINADO IT-1150 (2026-12-28T06:03Z), sin PR
+`a1929edcb` en `iter/IT-1150-manual-infra`: partes A, V y B; `comprobar-manual.mjs` 0 errores; herramientas 3103 pruebas; siembra corrida completa. **Sin correr:** guion de navegador y captura de humo. `recorrido.mjs` sin tocar (IT-1128 no está en `main`) y para registrar `manual` no basta una línea: ponerlo en `APARTE`, no correr `sembrar()` (su siembra dice «de prueba») y añadir `--capitulo` a las opciones con valor. Faltan: cotizaciones y banderas del recorrido (`banderas-recorrido.mjs`, fuera de reserva). Para Ortega: nombres visibles propuestos «Refaccionaria Centro» y «Sucursal Centro».
