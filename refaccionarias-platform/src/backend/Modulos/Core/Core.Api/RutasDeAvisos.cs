@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion.Transversales;
@@ -22,12 +23,12 @@ internal static class RutasDeAvisos
         {
             var resultado = await caso.LeerAsync(id, ct);
             return resultado.EsCorrecto ? Results.NoContent() : RutasComunes.ErrorDeRegla(http, resultado.Error!);
-        }).ConSesion().Idempotente();
+        }).ConSesion().Idempotente().WithMetadata(new RequestSizeLimitAttribute(RutasComunes.LimiteDeCuerpo));
         grupo.MapPost("/avisos/leer-todos", async (HttpContext http, MarcarAvisosLeidos caso, CancellationToken ct) =>
         {
             var resultado = await caso.LeerTodosAsync(ct);
             return resultado.EsCorrecto ? Results.NoContent() : RutasComunes.ErrorDeRegla(http, resultado.Error!);
-        }).ConSesion().Idempotente();
+        }).ConSesion().Idempotente().WithMetadata(new RequestSizeLimitAttribute(RutasComunes.LimiteDeCuerpo));
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, ConsultarAvisos caso, CancellationToken ct)

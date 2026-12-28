@@ -38,9 +38,9 @@ internal static class RutasDeEmpresasYSucursales
         grupo.MapGet("/sucursales/{id:guid}", ObtenerSucursalAsync).ConPermiso(Permiso);
         grupo.MapPost("/sucursales", CrearSucursalAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
         grupo.MapPut("/sucursales/{id:guid}", EditarSucursalAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
-        grupo.MapPost("/sucursales/{id:guid}/suspender", SuspenderAsync).ConPermiso(Permiso).EscrituraDelCentral();
-        grupo.MapPost("/sucursales/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Permiso).EscrituraDelCentral();
-        grupo.MapPost("/sucursales/{id:guid}/baja", DarDeBajaAsync).ConPermiso(Permiso).EscrituraDelCentral();
+        grupo.MapPost("/sucursales/{id:guid}/suspender", SuspenderAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/sucursales/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/sucursales/{id:guid}/baja", DarDeBajaAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
     }
 
     private static async Task<IResult> ObtenerOrganizacionAsync(
