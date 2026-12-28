@@ -104,18 +104,23 @@ public sealed class OrdenAjenaEnLecturasConImportesPruebas(MySqlDesechable mysql
         e.ConsultarEscalarAsync<string>($"SELECT CONCAT(estado, '/', version) FROM tal_orden WHERE id = UUID_TO_BIN('{orden}')");
 
     /// <summary>Con la orden movida a lo ajeno (una variante) la llamada da 404 core.no_existe y no cambia nada; la orden vuelve a su dueño.</summary>
-    private static async Task ExigirNoExisteSinEfectoAsync(EscenarioDeSesion e, string orden, Variante v, Func<Task<RespuestaHttp>> llamada)
+    private static async Task ExigirNoExisteSinEfectoAsync(EscenarioDeSesion e, string orden, Variante v, Func<string, Task<RespuestaHttp>> llamada, params string[] ajenosExtra)
     {
+        // Lo que no puede salir en el 404: el id, el folio, el cliente y las líneas de la orden ajena.
+        var folio = await e.ConsultarEscalarAsync<string>($"SELECT folio FROM tal_orden WHERE id = UUID_TO_BIN('{orden}')");
+        string[] ajenos = [orden, folio, "Cliente Ficticio Taller", .. ajenosExtra];
         var fotoAntes = await FotoDeTablasAsync(e);
         var estadoAntes = await EstadoYVersionAsync(e, orden);
         await MoverAsync(e, v, haciaLoAjeno: true);
         RespuestaHttp r;
+        RespuestaHttp inexistente;
         try
         {
             // De verdad ajena a la sesión (empresa o sucursal distinta), sin ser un Guid inventado.
             Assert.Equal(0, await e.ContarAsync("tal_orden", $"id = UUID_TO_BIN('{orden}') AND empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}') AND sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')"));
             Assert.Equal(1, await e.ContarAsync("tal_orden", $"id = UUID_TO_BIN('{orden}')"));
-            r = await llamada();
+            r = await llamada(orden);
+            inexistente = await llamada(Guid.NewGuid().ToString());
         }
         finally
         {
@@ -124,11 +129,22 @@ public sealed class OrdenAjenaEnLecturasConImportesPruebas(MySqlDesechable mysql
 
         Assert.True(r.Estado == HttpStatusCode.NotFound, $"BR-CORE-001 ({v.Nombre}): la orden ajena debe responder 404, no {r.Estado} {r.Texto}");
         Assert.Equal("core.no_existe", r.Codigo);
+        // El 404 de lo ajeno es indistinguible del de un identificador inexistente (cuerpo completo, salvo los identificadores).
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.Estado);
+        Assert.Equal(Normalizado(inexistente.Texto), Normalizado(r.Texto));
+        foreach (var dato in ajenos)
+        {
+            Assert.DoesNotContain(dato, r.Texto, StringComparison.OrdinalIgnoreCase);
+        }
+
         var fotoDespues = await FotoDeTablasAsync(e);
         var cambios = fotoAntes.Where(p => !p.Key.StartsWith("core_idempotencia", StringComparison.Ordinal) && fotoDespues[p.Key] != p.Value).Select(p => $"{p.Key}: {p.Value} -> {fotoDespues[p.Key]}").ToList();
         Assert.True(cambios.Count == 0, $"BR-CORE-002 ({v.Nombre}): la orden ajena no puede escribir nada: " + string.Join("; ", cambios));
         Assert.Equal(estadoAntes, await EstadoYVersionAsync(e, orden));
     }
+
+    private static string Normalizado(string texto) =>
+        System.Text.RegularExpressions.Regex.Replace(texto, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "#", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5));
 
     private static string Presupuestos(string orden) => $"{EscenarioTaller.Ruta}/{orden}/presupuestos";
 
@@ -151,15 +167,16 @@ public sealed class OrdenAjenaEnLecturasConImportesPruebas(MySqlDesechable mysql
         var ruta = $"{Presupuestos(x.Orden)}/{a.Version}/calcular";
 
         Task<RespuestaHttp> Calcular() => e.PublicarAsync(ruta, x.Jefe, new { lineas = a.Lineas });
+        Task<RespuestaHttp> CalcularDe(string orden) => e.PublicarAsync($"{Presupuestos(orden)}/{a.Version}/calcular", x.Jefe, new { lineas = a.Lineas });
 
         foreach (var v in Variantes)
         {
-            await ExigirNoExisteSinEfectoAsync(e, x.Orden, v, async () =>
+            await ExigirNoExisteSinEfectoAsync(e, x.Orden, v, async orden =>
             {
-                var r = await Calcular();
+                var r = await CalcularDe(orden);
                 SinImportes(r, "1234.57", "251.37", "2469.14", "2720.51");
                 return r;
-            });
+            }, a.Lineas);
         }
 
         // Control: con la orden devuelta calcula el total (2 x 1234.57 + 251.37) y no escribe.
@@ -182,12 +199,12 @@ public sealed class OrdenAjenaEnLecturasConImportesPruebas(MySqlDesechable mysql
 
         foreach (var v in Variantes)
         {
-            await ExigirNoExisteSinEfectoAsync(e, x.Orden, v, async () =>
+            await ExigirNoExisteSinEfectoAsync(e, x.Orden, v, async orden =>
             {
-                var r = await e.ObtenerAsync(ruta, x.Jefe);
+                var r = await e.ObtenerAsync($"{Presupuestos(orden)}/{a.Version}", x.Jefe);
                 SinImportes(r, "1234.57", "2469.14");
                 return r;
-            });
+            }, a.Lineas);
         }
 
         var control = await e.ObtenerAsync(ruta, x.Jefe);
