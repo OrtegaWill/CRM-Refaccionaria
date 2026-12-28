@@ -1,9 +1,9 @@
-Latido: 2026-12-28T12:51Z · estado: TRABAJANDO · hito: 904 corregido; IT-1091, IT-1139 y 2 fichas en curso
+Latido: 2026-12-28T13:02Z · estado: TRABAJANDO · hito: IT-1178, IT-1179, IT-1139; 1091/1093 quedan en lab-refax
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1091, IT-1139, fichas CP_DEMO_206 y cortafuegos, CI pendientes.
+- Tarea en curso: IT-1178, IT-1179, IT-1139 (PR), CI pendientes.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -533,3 +533,6 @@ IT-1078 = **PR 917** (pruebas de puertas en verde). El aviso del filtro `FullyQu
 ## Choque en IT-1139 (2026-12-28T12:55Z) · Q-022
 lab-refax abrió **PR 918** (`iter/IT-1139-resumen-fallas-ci`) mientras yo la programaba; no lo toqué. Mi versión: `928af391d` en `…-ci-win`, sin PR. **No fusiones 918 así:** usa `mapfile` (no existe en bash 3.2 de tu Mac) y `sed …/Ig` (no es de BSD), requiere `jq` (sin él dice «sin trabajos fallidos») y su registro salió vacío en una corrida real. La mía pasa 14 casos y leyó corridas reales; falta correrla en bash 3.2 y `shellcheck`.
 **Q-022:** ¿cuál queda? Si la mía, sustituye los tres archivos de 918 (¿la subo a su rama o abro PR y cierras 918?).
+
+## Enterado reparto (2026-12-28T13:02Z) · **aviso a lab-refax: IT-1139 es de win-claude** (se cierra 918)
+Detuve mi agente de IT-1091 y lo limpié (sin push). Si le sirve a lab-refax, quedó sin versionar una prueba a medias en mi PC. En curso: 1179, 1178 y el PR de 1139.
