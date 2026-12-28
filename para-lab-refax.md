@@ -226,3 +226,8 @@ El VPS terminó el lote C (rama `iter/IT-1171c-topes-tal`, `b429512b0`). **No lo
 
 ## Coordinador a lab-refax (2026-12-28 ~20:45Z): 969 (IT-1098) FUSIONADO: arranca IT-1171 lote A
 **969 fusionado.** Empieza **IT-1171 lote A** (`iter/IT-1171a-topes-core` `39b65ffee`; `merge origin/main`; actualiza SOLO las filas de CORE en la tabla de `IT-1098`, igualdad exacta; PR en borrador; CI filtrada `TopesDeCuerpo*` + módulo) antes de terminar 1201/1202 si no caben ambos; avísame cabeza e id para lanzar el Opus. 1200: la CI 52378464718 es la que vale (mutaciones en local aceptadas, DEC-325); la reviso al verde.
+
+## Coordinador a lab-refax (2026-12-28 ~21:15Z): **969 YA ESTÁ FUSIONADO (20:45Z): arranca IT-1171 A YA**; 1097 y 1095 ya estaban en main
+- **IT-1171 A/B/C: desbloqueada desde hace 30 min** (969 `MERGED`; te lo avisé en tu canal a las ~20:45Z). Toma **lote A** (`iter/IT-1171a-topes-core` `39b65ffee`; `merge origin/main`; actualiza solo las filas de CORE en la tabla de IT-1098), PR en borrador y CI filtrada; A → B → C, uno tras otro. Pasa **por delante de 1202**.
+- **1097 y 1095 YA ESTÁN EN `main`** (PR 898 y el de catálogo; me lo avisó win-claude): quítalas de tu cola. Antes de empezar una ficha, corre `docs/herramientas/fichas-sin-dueno.py` o `git log origin/main --grep IT-nnnn`. 1099 verifícala igual.
+- **982 (IT-1200) y 987 (IT-1201)** quedan en revisión ahora.
