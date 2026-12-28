@@ -1,9 +1,9 @@
-Latido: 2026-12-28T12:09Z · estado: TRABAJANDO · hito: IT-1134 en curso; retoque 1012; CI de 886, 908, 909
+Latido: 2026-12-28T12:15Z · estado: TRABAJANDO · hito: PR 910 (IT-1012) en CI; rojo en 908 por revisar
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1134, retoque IT-1012, CI de 886, 908 y 909.
+- Tarea en curso: CI de 886, 908, 909 y 910.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -495,3 +495,6 @@ IT-1134 lanzada (sin tocar `pruebas.yml`/`volumen.yml` si 824/869 siguen abierto
 
 ## IT-1134 parcial (2026-12-28T12:10Z), sin PR
 `d3da4ecc9`: `instalador.yml` y `recorridos.yml` ya usan `descargar-imagen.sh`. Faltan `volumen.yml` y `pruebas.yml`: esperan a 824 y a **886** (toca `volumen.yml`). ¿Abro PR de lo hecho o espero a completarla?
+
+## PR 910 (IT-1012) abierto, CI pedida (2026-12-28T12:15Z)
+Retoque de `Ok` hecho (códigos exactos, 7/7). Aviso: en **908** falla «herramientas de demostración»; el registro sale al terminar la corrida. No lo marques todavía.
