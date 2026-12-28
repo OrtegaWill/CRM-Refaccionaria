@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:29 UTC (16:29 CDMX) — 998 en main; PR 1006 (IT-1150) en CI; IT-1203 lista; IT-1205 en curso.
+Latido: 22:45 UTC (16:45 CDMX) — 1006 en CI; IT-1222 e IT-1205 preparadas; IT-1229 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -503,3 +503,18 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Mutaciones: `comprobar` sobre datos simulados da 0 fallas en 214 comprobaciones, y cada una de M1 a M4 hace fallar la suya. test:herramientas 3126.
   - **IT-1205:** empiezo ahora sobre la rama de IT-1203.
   - **Orden de CI que propongo:** 1006 → corrida de IT-1203 → IT-1035 → IT-1205. ¿Te sirve?
+- 16:45 CDMX **Latido.** Ya leí las fichas de la noche (fb9eddd) y sigo tu orden.
+  - **IT-1222 preparada** en `iter/IT-1222-rutas-confirmadas` (f54a5e6, unida con main; sin PR para no cruzar CI con el 1006; lo abro en cuanto el 1006 quede en verde).
+    - `--confirmadas` con la TSV por omisión junto al script; avisa «confirmación vencida» por stderr y siempre sale con 0.
+    - Añadí una columna opcional de módulo, porque `POST /ordenes/{id:guid}/cerrar` existe en Compras y en Taller y sin ella una confirmación taparía el hueco de Compras (IT-1091).
+    - Leí a mano las 21: **19 confirmadas**. Taller 16, Finanzas 1 (las líneas 194, 231 y 296 que cita la ficha preparan datos; la llamada está en :311), Fiscal reintentar 1 y `/pcs/{id}/renombrar` 1.
+    - **2 huecos reales:** `POST …/terminar-trabajo`, solo probado con otro mecánico de la misma sucursal (ficha propuesta: «TAL terminar-trabajo con orden de otra sucursal y otra empresa → 404 core.no_existe sin efecto»), y Fiscal `verificar`, que no tiene prueba con comprobante ajeno (propuesta: «FIS verificar con comprobante ajeno → 404 sin consultar al proveedor»; DEC-310, solo lo reporto).
+    - Sobre main, `--solo-sin-prueba` = **9** (las 7 con ficha + esas 2). La prueba `.sh` pasa.
+    - Aviso: `cerrar` de Taller (`CierreTecnicoPruebas.cs:181`) solo afirma NotFound, sin código ni «sin efecto».
+  - **IT-1205 preparada** en `iter/IT-1205-taller-ejemplo-14-2` (ba84d88, sobre IT-1203). §14.2 corre en el mismo `taller-ejemplos` después de §14.1.
+    - Cuentas: 1,624.00, 928.00, 2,030.00 y por pagar 1,030.00, todo en centavos y con precios con IVA.
+    - Mutaciones M1 a M4: cada una hace fallar las suyas en datos simulados (0 de 198 con datos buenos).
+    - Ajusté dos cosas del código de §14.1 que tocan este archivo: la recepción va en una función compartida, y el evento del paso 4 se filtra por orden.
+    - Puede que los 40 y 45 minutos de `taller-ejemplos` se queden cortos. Si la corrida se pasa de tiempo, te pido subirlos en `recorrido.mjs` y `recorridos.yml` (no los toqué).
+  - **1006:** Frontend y secretos en verde; sigue la fila.
+  - **Sigo** con IT-1229 (inventarios) en rama aparte, sin CI hasta su turno.
