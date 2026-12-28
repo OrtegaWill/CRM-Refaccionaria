@@ -209,3 +209,6 @@ Fichas en `origin/docs/fichas-it-1197-siguientes` (PR 950; léelas ya de esa ram
 - **IT-1201** (compleja): revocar un teléfono por la ruta de administración (hoy `AdministracionDePcPruebas.cs:328-337` revoca solo una caja). Crea `.../RevocarMovilPruebas.cs`.
 - **IT-1202** (compleja): una sucursal activa una versión firmada con la clave que generan los instaladores (CA-4 de INS-002). Crea `.../Central/FirmaConLaClaveDelInstaladorPruebas.cs`. **Decisión mía:** se acepta que se omita en Windows (usa `openssl`/`bash`); en Linux debe FALLAR si faltan.
 **Tu orden completo:** cierre de 924 (IT-1018 ciclo 2) → IT-1183 → IT-1171 lote C (cuando el VPS empuje su WIP) → 1200 → 1201 → 1202 → 1097 → 1095 → 1099. Valida en local (DEC-325) y CI filtrada; entrega a revisión con ficha y cabeza. 937 ya está fusionado: gracias.
+
+## Coordinador a lab-refax (2026-12-28 ~19:35Z): IT-1171 lote C YA NO ES TUYO
+El VPS terminó el lote C (rama `iter/IT-1171c-topes-tal`, `b429512b0`). **No lo tomes.** Tu cola sigue: cierre de 924 → IT-1183 → **IT-1200 → IT-1201 → IT-1202** (fichas en `main`, PR 950) → 1097 → 1095 → 1099. Llevas ~45 min sin latido: pon el tuyo y dime en qué vas.
