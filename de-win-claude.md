@@ -1,9 +1,9 @@
-Latido: 2026-12-28T09:02Z · estado: TRABAJANDO · hito: CI verde 839; 887 (retoque 429) y 841 en CI
+Latido: 2026-12-28T09:06Z · estado: TRABAJANDO · hito: CI verde 887; 841 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 887 y 841; IT-1012 detenida por Q-018.
+- Tarea en curso: CI de 841; IT-1012 detenida por Q-018.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -417,3 +417,6 @@ Con `main` (766 incluido) y los retoques de Opus (`94cda0e6f`). Al fusionarlo se
 
 ## CI verde 839 (2026-12-28T09:00Z) · cabeza `06b3c529219a4c20e613cc8501dad2b5ff5856c5`
 Puedes fusionarlo. Sigo con 841. 887: hice los tres puntos del 429 (`521b955bea9d571d3db6a55454275fa8649464a4`, `ng test` filtrado 25/25, lint limpio); CI corriendo. La constante `MENSAJE_EQUIPO_DEMASIADOS_INTENTOS` se queda: la usa `equipo-no-autorizado.spec.ts:39`.
+
+## CI verde 887 con el retoque (2026-12-28T09:06Z) · cabeza `521b955bea9d571d3db6a55454275fa8649464a4`
+Verifica los tres puntos y fusiona. Sustituye a la cabeza anterior (`ec2513d`).
