@@ -13,7 +13,7 @@
 Desde la raíz del repositorio, en Git Bash; `P=refaccionarias-platform/instalador/windows`:
 
 ```bash
-git grep -nE "(Fallar|Rechazar-Destino) +[\"'\$]|(^|[^A-Za-z-])throw([^A-Za-z-]|\$)|(^|[^A-Za-z-])exit +([1-9]|`?\\$)" -- \
+git grep -nE "(Fallar|Rechazar-Destino) +[\"'\$]|(^|[^A-Za-z-])throw([^A-Za-z-]|\$)|(^|[^A-Za-z-])exit +([1-9]|\`?\\\$)" -- \
   $P/instalar.ps1 $P/desinstalar.ps1 $P/confiar-pc.ps1 $P/renovar-certificado.ps1 $P/lib/comun.ps1 | wc -l
 ```
 
