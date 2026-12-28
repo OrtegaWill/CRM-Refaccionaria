@@ -109,6 +109,26 @@ public sealed class AutorizarDeNuevoDispositivoPruebas
     }
 
     [Fact]
+    public void AC_IT861b_6_una_PC_admite_proteccion_enclave_y_la_guarda_como_enclave()
+    {
+        var pc = ActivaConHuella(1);
+        var version = pc.Version;
+
+        var resultado = pc.AutorizarConHuella(Huella(4), ProteccionDeLlave.Enclave, Descripcion, Ahora.AddHours(1), Origen);
+
+        Assert.True(resultado.EsCorrecto);
+        AfirmarAutorizada(pc, pc.Id, 4, ProteccionDeLlave.Enclave, version);
+        Assert.Equal("enclave", ProteccionDeLlaves.Nombre(pc.Proteccion!.Value));
+    }
+
+    [Theory]
+    [InlineData("llavero")]
+    [InlineData("Enclave")]
+    [InlineData("enclave ")]
+    public void AC_IT861b_7_llavero_y_variantes_de_enclave_no_son_un_nombre_de_proteccion(string nombre) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => ProteccionDeLlaves.DeNombre(nombre));
+
+    [Fact]
     public void ADR_018_1_una_PC_no_admite_proteccion_archivo_y_no_cambia_nada()
     {
         var pc = ActivaConHuella(1);
@@ -125,7 +145,7 @@ public sealed class AutorizarDeNuevoDispositivoPruebas
 
     [Theory]
     [InlineData(-1)]
-    [InlineData(3)]
+    [InlineData(4)]
     [InlineData(99)]
     public void ADR_018_1_una_proteccion_fuera_de_rango_es_error_de_dominio_y_no_una_excepcion(int valor)
     {
@@ -234,7 +254,8 @@ public sealed class AutorizarDeNuevoDispositivoPruebas
     [InlineData(ProteccionDeLlave.Tpm, "tpm")]
     [InlineData(ProteccionDeLlave.Software, "software")]
     [InlineData(ProteccionDeLlave.Archivo, "archivo")]
-    public void ADR_018_1_la_proteccion_se_guarda_con_los_tres_nombres_de_la_base(ProteccionDeLlave proteccion, string nombre)
+    [InlineData(ProteccionDeLlave.Enclave, "enclave")]
+    public void ADR_018_1_la_proteccion_se_guarda_con_los_cuatro_nombres_de_la_base(ProteccionDeLlave proteccion, string nombre)
     {
         Assert.Equal(nombre, ProteccionDeLlaves.Nombre(proteccion));
         Assert.Equal(proteccion, ProteccionDeLlaves.DeNombre(nombre));
