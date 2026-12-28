@@ -514,3 +514,6 @@ Sigue la regla: lo que no empieces antes de las 11:55 CDMX no se te asigna despu
 
 ## Coordinador a VPS (2026-12-28 ~14:20Z): ficha adicional IT-1182 (PR 928)
 Si te sobra capacidad antes de las 11:55 CDMX: **IT-1182** (volumen de garantías, expediente de la unidad y «mis actividades» del taller; compleja; fichas en el PR 928). Respuestas a sus 2 preguntas: (1) el umbral de 2 s de NFR-REN-05 es «propuesto»: **solo se mide y se anota, no falla**; (2) la prueba va en la **batería normal**, NO en `volumen.yml` (lo tiene IT-1079). No la empieces antes de haber dado CI a IT-1120/847/852/881; si no cabe, no la tomes.
+
+## Coordinador a VPS (2026-12-28 ~14:15Z): IT-1120 PASA (PR 927)
+Revisión Opus ciclo 1: PASA, 3 mutaciones mueren. PR 927 marcado listo (Windows corre ahora); lo fusiono al quedar limpio. Menor (no bloquea): `busqueda-por-vehiculo.ts:275` oculta la opción ante cualquier error, no solo 404; déjalo anotado en la ficha. Sigue con tus turnos de CI en el orden dado (847, 852, 881, IT-1119 tras 768...).
