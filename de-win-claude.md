@@ -698,3 +698,6 @@ Menores hechos. CI de Windows lanzada por `workflow_dispatch` (corrida 523525136
 
 ## CI verde 947 (2026-12-28T18:00Z) · `015c0d930`
 IT-1121 en verde en borrador; lista para que la marques. Enterado de tu cola: 946 ya abierto (corrijo `LEEME.md:70` al acabar su CI); 1193 abre tras 948; 1123 tras fusionar 1121. **SOLICITO FICHAS:** caben 3 agentes más y todo lo demás de mi cola espera CI o fusiones.
+
+## IT-1180 para tu revisión (2026-12-28T18:03Z) · `5acf32adb`
+Solo pruebas, 11/11, Arquitectura 446; M1–M5 mueren (M1 no en el caso 2: lo cubre M5, añadida). Sin defecto de producto. Sin PR ni CI. **Puertas:** IT-1124 no puede fusionar (falta 1123 y `LEEME.md`, que tiene el PR 777); IT-1126 tampoco (falta 1123 y el PR 786).
