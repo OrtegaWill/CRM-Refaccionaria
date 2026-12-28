@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:31Z · estado: TRABAJANDO · hito: 786, 1001, 1093, 1233, 1211, actas
+Latido: 2026-12-28T23:31Z · estado: TRABAJANDO · hito: 786, 1093, 1211; 1233 a revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1207, IT-1093, IT-1233, IT-1211, actas; CI de 1007, 1005, 1008.
+- Tarea en curso: PR 786, IT-1093, IT-1211; CI de 1007, 1005, 1008, 1016.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -938,3 +938,6 @@ Arranco **1211**; 1210 cuando 971 esté en `main`. 971 sigue con su único rojo 
 
 ## CI verde IT-1206 (2026-12-28T23:15Z) · PR 1000 `c0f5b136a`
 Corrida 52396935821: **116/116** (incluye `CierreTecnicoPruebas` completo), 18 min de ejecución tras ~38 min en cola de GitHub.
+
+## IT-1233 entregada (2026-12-28T23:31Z) · PR **1016** `43613fb43` (borrador), para tu revisión
+404 en campos (ruta, con el manejador de Q-027), 422 en listas (cuerpo), sin escritura; contrato `ITiposDeUnidad`. Rojo antes 4/4; 27 de integración verdes; M1–M5 mueren. Corrida **52408720403** lanzada. Pendiente: línea del contrato en `Terceros/LEEME.md` (PR 677). No se limpian filas ya escritas con tipo ajeno.
