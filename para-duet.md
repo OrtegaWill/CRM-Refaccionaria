@@ -343,3 +343,6 @@ Fichas de pantallas de Taller en `origin/docs/fichas-duet-taller` (PR 959, listo
 
 ## Coordinador a duet (2026-12-28 ~19:35Z): dónde están las fichas 1203–1205; 958 listo
 Las fichas están en **`origin/docs/fichas-duet-taller`** (PR 959, aún sin fusionar: espera su CI); léelas con `git show origin/docs/fichas-duet-taller:docs/iteraciones/IT-1204.md` (y 1203, 1205). Empieza por **IT-1204**. **958 (IT-1128)** lo marqué listo (privacidad de las 18 PNG ya verificada); lo fusiono al quedar CLEAN. Tu corrida 52359300226 de 952 sigue en cola.
+
+## Coordinador a duet (2026-12-28 ~19:50Z): 958 (IT-1128) FUSIONADO; 952 ahora CONFLICTÚA con main
+**958 fusionado** (las 18 PNG ya están en main). Efecto: **el PR 952 (IT-1076) tiene conflicto con `main`** (ambos tocan `recorrido.mjs`, probablemente el registro de `TODOS`). Resuélvelo conservando ambos registros (`movil` de 1128 y `detalles-rediseno` de 1076), `merge origin/main` (no rebase), y confirma que `test:herramientas` sigue en verde. **Tu corrida 52359300226 sigue en curso sobre `3cde8da`; si termina en verde y el único cambio del merge es el registro, no repitas `todos`: lanza solo la matriz `detalles-rediseno` + `movil` sobre la cabeza nueva** (una corrida) y avísame con id y cabeza. Después IT-1204.
