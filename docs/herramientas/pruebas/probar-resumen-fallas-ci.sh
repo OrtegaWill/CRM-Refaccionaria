@@ -77,32 +77,32 @@ afirmar 'tiene "FALLA  no creó el servicio"' "gh sin la opción de secuencias d
 
 caso sinlog; trabajo 77 "Sin registro" "Correr"
 correr
-afirmar '[ $rc -ne 0 ] && tiene "registro vacío o ilegible"' "registro que no baja: lo dice y sale con error"
+afirmar '[ $rc -eq 4 ] && tiene "registro vacío o ilegible"' "registro que no baja: lo dice y sale con error"
 
 caso vacio; trabajo 78 "Vacío" "Correr"; : > "$FAKE_GH_DIR/log-78"
 correr
-afirmar '[ $rc -ne 0 ] && tiene "registro vacío o ilegible"' "registro vacío: error"
+afirmar '[ $rc -eq 4 ] && tiene "registro vacío o ilegible"' "registro vacío: error"
 
 caso binario; trabajo 79 "Binario" "Correr"; printf 'PK\003\004\000\001\377\376\n\000\000\n' > "$FAKE_GH_DIR/log-79"
 correr
-afirmar '[ $rc -ne 0 ] && tiene "registro vacío o ilegible"' "registro binario: error"
+afirmar '[ $rc -eq 4 ] && tiene "registro vacío o ilegible"' "registro binario: error"
 
 caso cancelado; trabajo 80 "Cancelado" "" cancelled; : > "$FAKE_GH_DIR/log-80"
 trabajo 81 "Con registro" "Correr"; echo "${t}FALLA  algo real" > "$FAKE_GH_DIR/log-81"
 correr
-afirmar '[ $rc -ne 0 ] && tiene "== Cancelado (cancelled)" && tiene "registro vacío o ilegible" && tiene "FALLA  algo real"' "trabajo cancelado sin registro: error, y resume los demás"
+afirmar '[ $rc -eq 4 ] && tiene "== Cancelado (cancelled)" && tiene "registro vacío o ilegible" && tiene "FALLA  algo real"' "trabajo cancelado sin registro: error, y resume los demás"
 
 caso curso; echo "in_progress " > "$FAKE_GH_DIR/estado"; : > "$FAKE_GH_DIR/trabajos"
 correr
-afirmar '[ $rc -ne 0 ] && tiene "corrida en curso" && grep -qF "corrida en curso" "$work/errores" && ! tiene "sin trabajos fallidos"' "corrida en curso: no la da por verde"
+afirmar '[ $rc -eq 3 ] && tiene "corrida en curso" && grep -qF "corrida en curso" "$work/errores" && ! tiene "sin trabajos fallidos"' "corrida en curso: no la da por verde"
 
 caso cola; echo "queued " > "$FAKE_GH_DIR/estado"; : > "$FAKE_GH_DIR/trabajos"
 correr
-afirmar '[ $rc -ne 0 ] && tiene "corrida en curso (queued)"' "corrida en cola: igual"
+afirmar '[ $rc -eq 3 ] && tiene "corrida en curso (queued)"' "corrida en cola: igual"
 
 caso sintrabajos; echo "completed startup_failure" > "$FAKE_GH_DIR/estado"; : > "$FAKE_GH_DIR/trabajos"
 correr
-afirmar '[ $rc -ne 0 ] && tiene "terminó en startup_failure"' "falla sin trabajos: no la da por verde"
+afirmar '[ $rc -eq 4 ] && tiene "terminó en startup_failure"' "falla sin trabajos: no la da por verde"
 
 caso verde; : > "$FAKE_GH_DIR/trabajos"; echo "completed success" > "$FAKE_GH_DIR/estado"
 correr
