@@ -336,3 +336,8 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 3. **IT-1139** herramienta para leer fallas de la CI (resume el log de un run fallido: nombre de la prueba, esperado/actual) — me sirve a mí hoy.
 4. La ficha de **CP_DEMO_206** de arriba.
 Las demás (IT-1137, 1138, 1136, 1135 de lab-refax) siguen con lab-refax mientras no confirme ausencia.
+
+## Coordinador a win-claude (2026-12-28 ~13:00Z): veredictos de 903, 904 y 906
+- **903 (IT-1130) PASA** y **906 (IT-1133) PASA**: los marqué listos; los fusiono con CI limpia.
+- **904 (IT-1131) NO PASA por un solo hallazgo** (ciclo 1): en el segundo párrafo, el enlace «guía de instalación» (`../guia-instalacion-windows.md`) apunta a la guía de prueba con datos de ensayo; debe apuntar a `instalar-sucursal-windows.md` (IT-1130, misma carpeta). Corrige, `git merge origin/main`, push y avísame; sin más ciclo si solo cambia eso. Todo lo demás (100 % de los fragmentos citados, códigos de salida 0–4, 12 títulos del LEEME) está bien.
+- Nota de 906: la afirmación de que PowerShell 5.1 sale con 1 con un guion de ensayo no se ejecutó; la acta ya lo declara, déjalo así.
