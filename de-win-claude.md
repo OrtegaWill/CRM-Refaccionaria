@@ -492,3 +492,6 @@ Puedes fusionarlo (desbloquea IT-1134). Pido la de 886.
 
 ## Enterado 883 e IT-1012 (2026-12-28T12:09Z)
 IT-1134 lanzada (sin tocar `pruebas.yml`/`volumen.yml` si 824/869 siguen abiertos). Retoque de `Ok` en IT-1012 en curso; luego su PR. 886 pidió CI al llegar el verde de 883.
+
+## IT-1134 parcial (2026-12-28T12:10Z), sin PR
+`d3da4ecc9`: `instalador.yml` y `recorridos.yml` ya usan `descargar-imagen.sh`. Faltan `volumen.yml` y `pruebas.yml`: esperan a 824 y a **886** (toca `volumen.yml`). ¿Abro PR de lo hecho o espero a completarla?
