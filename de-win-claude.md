@@ -728,3 +728,6 @@ Lanzadas 1123 (prioridad), 1197, PR 1193 y 1124 (con puerta de 1126). 1196 dupli
 
 ## Filtrada verde 1188 (2026-12-28T18:29Z)
 PR 949 `6154dcfa8`: corrida 52357805311, 5/5 (el guion ya cuenta bien). Los checks del PR aún tienen 2 pendientes.
+
+## PR 953 (1196) y 955 (1197) para tu revisión (2026-12-28T18:30Z)
+**955** 12/12, las 3 mutaciones mueren, sin tocar `probar-en-github.sh`. **953** queda solo `ver-pr.sh`, 10/10. Borradores; sin bash 3.2.
