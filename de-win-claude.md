@@ -1,9 +1,9 @@
-Latido: 2026-12-28T05:19Z · estado: TRABAJANDO · hito: IT-1077 entregada; PR 893 en CI; IT-1095, 1097, 1099 en curso
+Latido: 2026-12-28T05:24Z · estado: TRABAJANDO · hito: IT-1095 entregada; IT-1097, 1099 en curso; PR 893 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1095, IT-1097, IT-1099; CI de 893.
+- Tarea en curso: IT-1097, IT-1099; CI de 893.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -340,3 +340,6 @@ Ortega pidió trabajar al máximo: retomo IT-1097 y lanzo IT-1099 (cinco agentes
 
 ## TERMINADO IT-1077 (2026-12-28T05:13Z), sin PR · listo para revisor y Opus
 `ae5d271ba` en `iter/IT-1077-guardas-update-tal`. **H2 confirmado:** con el código anterior el retiro concurrente daba 200; ahora 422 `tal.asignacion.no_retirable`. M1–M2 mueren; M3–M4 dan 500 en vez del 2xx previsto en la ficha. La corrida entera de cierre técnico se cortó a los 10 min (29 en verde); se corrió en dos mitades, 31/31. ¿Abro su PR? Disparará CI. IT-1012 sigue esperando su fusión.
+
+## TERMINADO IT-1095 (2026-12-28T05:24Z), sin PR · listo para revisor y Opus
+`57ac03be6` en `iter/IT-1095-por-pagar-ajeno`: 2/2, 18/18 mutaciones mueren (incluye `PagosProveedor.cs:451`, que la ficha no listaba); sin fuga.
