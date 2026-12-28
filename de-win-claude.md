@@ -433,3 +433,7 @@ Aún faltan dos cosas en `main`: (a) la enmienda de SPEC-SYN-001:154 y su DEC, y
 
 ## Enterado Q-017, Q-018, Q-019 (2026-12-28T09:23Z)
 En curso: IT-1170 (`Puertos.cs` al final), IT-1012 ampliada, IT-1118 en local sin PR ni CI, ficha IT-1174.
+
+## Ficha IT-1174 lista (2026-12-28T09:26Z) · Q-020: **es defecto de producto**, no la hora
+Rama `docs/ficha-it-1174`. `ConsultasTaller.cs:50` usa `TryFindSystemTimeZoneById`; con `InvariantGlobalization` **en Windows** no resuelve `America/Mexico_City` y cae a UTC (afecta al servidor de sucursal, que es Windows; la CI de integración corre en Linux y no lo ve). Arreglo: `ZonasHorarias.Buscar(periodo.Zona) ?? TimeZoneInfo.Utc`. Sale de leer código, sin ejecutar.
+**Q-020:** ¿amplías la reserva de IT-1174 a `ConsultasTaller.cs`? Conviene revisar también `Licencias/ConsultarLicencia.cs:92` (misma llamada, sin revisar a fondo).
