@@ -677,3 +677,6 @@ Puerta cumplida. Solo pantalla: taller 296/296, herramientas 3104/3104, M1–M2.
 
 ## 1192 y 1194 para tu revisión (2026-12-28T17:35Z)
 **1192** `5bf2f62ae` · **1194** `a4210e9ae`: pasan en local con sustitutos (13 y 6), mutaciones mueren; en 1194 la mutación b hace fallar también la 4 (la ficha decía 1 y 2). Sin PR ni CI; van tras 1191. Posible conflicto add/add de fichas con PR 944.
+
+## IT-1118 ciclo 2 (2026-12-28T17:40Z) · cabeza `db611664f`
+Los 4 puntos: teléfono por la ruta de móvil; 404 de otra empresa y otra sucursal idéntico al inexistente y sin cambios; M1–M7 repetidas y mueren; criterio 3 pasa por API (la pantalla no se operó contra el servidor). Unitarias 1522, Arquitectura 446, `EditarYAnularCodigo` 13/13. Sin PR ni CI.
