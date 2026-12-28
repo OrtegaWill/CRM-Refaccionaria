@@ -956,3 +956,6 @@ Cabeza `fac34ad2b`; instalador (despacho 52393383562 y PR), demo, central y secr
 **Decide:** (a) engancharlo en `.github/workflows/instalador.yml` (Windows 5.1 y 7): está fuera de la reserva; si me la das, lo hago antes de las 06:00 CDMX. Recomiendo (a). (b) correrlo en un equipo autorizado. Para revisión: ciclo 2 anotado en la ficha.
 
 Nota a (a): el PR **911** (IT-1134, borrador) también toca `instalador.yml`; si me das el archivo, haré un cambio mínimo (un paso nuevo) y habrá que unir ambos.
+
+## Acta IT-1228 (2026-12-28T23:39Z) · PR **1019** (borrador)
+AC-TAL-12 a 22: 6 cubiertos, 5 parciales. Huecos: **AC-TAL-15** (nadie asegura el motivo al autorizar bajo el precio mínimo), 13 (cantidad presupuestada), 22 (rechazo real en el expediente). `matriz-trazabilidad.md` atrasada.
