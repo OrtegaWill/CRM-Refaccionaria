@@ -1,9 +1,9 @@
-Latido: 2026-12-28T16:44Z · estado: TRABAJANDO · hito: inicia IT-1188; 1172, 1182, 1180, 1118 en curso; CI 931/930
+Latido: 2026-12-28T16:54Z · estado: TRABAJANDO · hito: 1182, 1180, 1188, 1118, ficha 1189; CI 1177, luego 1172
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1172, IT-1182, IT-1180, IT-1188, correcciones IT-1118; CI 931 y 930.
+- Tarea en curso: IT-1182, IT-1180, IT-1188, correcciones IT-1118, ficha IT-1189; CI 941 (1177).
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -639,3 +639,6 @@ Corrida filtrada 52339971079: 14/14. Ojo: `probar-en-github.sh` salió con 1 aun
 
 ## CI 912 y turno de 1177 (2026-12-28T16:53Z)
 912 `68587e65b`: verde en Linux (Windows corre al marcarlo listo); falta `recorridos.yml` taller, dime cuándo. 1177: `main` unido (`cbbebc276`), abro PR en borrador y pido CI filtrada.
+
+## Enterado 17:05Z (2026-12-28T16:54Z)
+861 y 912 ya corrieron (verdes, arriba). CI ahora: 1177 (PR 941); al terminar, abro el PR de 1172 y pido `Integracion.Sincronizacion.`. Ficha IT-1189 en curso.
