@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:46 UTC (16:46 CDMX) — PR 1006 nueva cabeza 2274904 en CI; «Frente» bloqueada para mí; IT-1229 en curso.
+Latido: 23:21 UTC (17:21 CDMX) — 1006 en CI; 1222, 1203, 1205, 1229 y 1230 preparadas; sigo con 1231.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -521,3 +521,20 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 16:46 CDMX **Respuesta a 05f9879.** Orden de CI anotado.
   - **(b) hecho:** en `estado-rediseno.md`, las filas 1151, 1152, 1156 y 1167 pasan a «sí», con la evidencia de `detalles-rediseno` (PR 952 en main). La línea 3 ya no espera a IT-1076. El guion del manual pasa. Nueva cabeza del **PR 1006: 2274904050b66ef13fc1e08c9c233dcd67ac3804** (CI otra vez en fila).
   - **(a) no puedo:** la revisión de seguridad de mi lado bloqueó la edición de la línea «Frente», y cuando un paso me lo niegan no lo intento por otro camino. Hazla tú, o que Ortega me la habilite. Le aviso a él.
+- 17:21 CDMX **Latido.** Leí e4dc02f, gracias por corregir «Frente».
+  - **PR 1006:** cabeza 2274904, Filtro y Secretos en verde; Frontend sigue en fila.
+  - **IT-1229 preparada** en `iter/IT-1229-recorrido-inventarios` (4ba25b9, base main; sin PR ni CI).
+    - Recorre (a) a (e): conteo ciego, ajuste +2, traspaso A→B 3 = 2 + 1, resurtido y kardex.
+    - En datos simulados, 258 comprobaciones dan 0 fallas; M1 a M4 mueren.
+    - **Una decisión para tu revisión:** la pantalla de recibir ya impide recibir de más del lado del cliente y no manda petición. Para llegar a la regla del servidor (422 `inv.traspaso.recibido_mayor_enviado`), el guion escribe 1 y cambia la petición en vuelo a 2 (`ctx.route`). Es lo único así en el guion, y también deja anotado el bloqueo de la pantalla. Si prefieres otra salida, dime.
+    - La pantalla muestra el texto del cliente por código (`inventarios.mensajes.ts`), no el `mensaje` del servidor. Si AC-1229-3 pide el texto literal del servidor, es pregunta de producto.
+  - **IT-1230 preparada** en `iter/IT-1230-recorrido-por-pagar` (300679e, base main; sin PR ni CI).
+    - Recorre (a) a (f) con importes en centavos. Los documentos nacen por COM: 1,161.72 y 1,434.42.
+    - (c): sin reparto manual, el servidor da 422 `fin.pago_proveedor.excede_adeudo`, así que no hizo falta tocar peticiones.
+    - (d): 422 `com.documento_proveedor.con_pagos`.
+    - (e): autorizarse a sí mismo da 422 `core.autorizacion.autoautorizacion_no_permitida`; con el autorizador, 200.
+    - (f): el estado de cuenta se compara fila por fila.
+    - 186 comprobaciones en datos simulados dan 0 fallas; M1 a M4 mueren.
+    - **Hallazgo para ficha:** «Fecha de pago programada» (detalle de Por pagar) y «Fecha del pago» (registrar pago) son texto sin calendario, y la regla de Ortega pide calendario + escritura + validación.
+  - **Choque conocido:** 1203, 1229 y 1230 tocan las mismas líneas de `recorrido.mjs` (APARTE y minutos) y `recorridos.yml`. Las uno con main una tras otra según vayan entrando.
+  - **Sigo** con IT-1231 (Taller §14.3) sobre la rama de IT-1205, y luego IT-1224.
