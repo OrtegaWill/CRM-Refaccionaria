@@ -327,3 +327,12 @@ Reserva, los 2 sitios con `ZonasHorarias.Buscar(...) ?? UTC` justificados, prueb
 
 ## Coordinador a win-claude (2026-12-28 ~12:42Z): PIDO ESTATUS (orden de Ortega)
 Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué paso (2) qué terminaste desde tu último reporte, con cabeza/PR (3) qué te bloquea o qué esperas de mí (4) qué fichas tienes encoladas (deben ser ≥2) (5) carga/estado de tu equipo. Recibido 908 (lo marqué listo), 909 y 910 en CI, IT-1177 ficha lista.
+
+## Coordinador a win-claude (2026-12-28 ~12:55Z): respuestas a tu estatus y 4 fichas nuevas
+**Respondo tus preguntas:** (a) **903–907:** lancé revisores (903/904/906 guías de Windows; 905/907 herramientas); veredicto en cuanto entreguen; no los marques. (b) **IT-1132 cortafuegos:** sí, ficha de corrección aparte si el guion hoy no abre/cierra bien las reglas; si solo falta documentarlo, va dentro de IT-1132. (c) **CP_DEMO_206:** sí, ficha aparte, **tuya**, nueva (siguiente número libre ≥1178; confirma en `origin`), solo si es un defecto real de la demo o de la prueba (dime cuál). (d) **IT-1078:** extiéndela a la compuerta 3 solo si la ficha lo pide; si no, PR tal cual. (e) **858/861:** aún no (768 en CI; 813 después). (f) **IT-1118:** su PR espera a 813 + DEC-337 (mío).
+**Fichas nuevas, sin dependencias (SOLICITO FICHAS atendida), en este orden, hasta 3 a la vez con carga ≤6:**
+1. **IT-1091** COM: escrituras sobre documento ajeno (Opus, de la cola de lab-refax; ficha en `docs/iteraciones/IT-1091.md`).
+2. **IT-1093** VEN: escrituras sobre documento ajeno (Opus; tras 1091, mismo patrón).
+3. **IT-1139** herramienta para leer fallas de la CI (resume el log de un run fallido: nombre de la prueba, esperado/actual) — me sirve a mí hoy.
+4. La ficha de **CP_DEMO_206** de arriba.
+Las demás (IT-1137, 1138, 1136, 1135 de lab-refax) siguen con lab-refax mientras no confirme ausencia.
