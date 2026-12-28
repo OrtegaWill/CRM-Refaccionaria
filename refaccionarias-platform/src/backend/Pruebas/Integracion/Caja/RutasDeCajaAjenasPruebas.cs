@@ -7,6 +7,7 @@ using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
+using Xunit.Sdk;
 
 namespace Plataforma.Pruebas.Integracion.Caja;
 
@@ -119,13 +120,30 @@ public sealed partial class RutasDeCajaAjenasPruebas(MySqlDesechable mysql) : Pr
     /// <summary>El recurso pasa a ser ajeno y la llamada es un 404 sin efecto; devuelto a su sitio, la misma llamada (mismo cuerpo) funciona: el 404 solo lo explica el filtro.</summary>
     private static async Task ExigirAjenoAsync(EscenarioDeSesion e, Variante v, string id, Func<Guid, Task> mover, params Caso[] casos)
     {
+        var fallas = new List<string>();
         foreach (var caso in casos)
         {
             await mover(v.Ajeno);
-            await ExigirNoExisteAsync(e, $"BR-CORE-00{(v.Columna == "empresa_id" ? 1 : 2)}: {caso.Nombre}, {v.Nombre}", id, caso.Llamada);
+            string? falla = null;
+            try
+            {
+                await ExigirNoExisteAsync(e, $"BR-CORE-00{(v.Columna == "empresa_id" ? 1 : 2)}: {caso.Nombre}, {v.Nombre}", id, caso.Llamada);
+            }
+            catch (XunitException ex)
+            {
+                // Se junta la falla de cada caso: así se ve cuáles rutas dejó pasar el filtro, y no solo la primera.
+                falla = ex.Message.Length > 200 ? ex.Message[..200] : ex.Message;
+                fallas.Add(falla);
+            }
+
             await mover(v.Propio);
-            await ExigirControlAsync($"{caso.Nombre}, {v.Nombre}", caso.Control, caso.Llamada(id));
+            if (falla is null)
+            {
+                await ExigirControlAsync($"{caso.Nombre}, {v.Nombre}", caso.Control, caso.Llamada(id));
+            }
         }
+
+        Assert.True(fallas.Count == 0, string.Join(Environment.NewLine, fallas));
     }
 
     private static async Task<string[]> TextosAsync(EscenarioDeSesion e, string token, string[] rutas)
