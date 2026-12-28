@@ -30,7 +30,8 @@ public sealed class AltaDePcPorOrden(
 
         var ahora = reloj.Ahora;
         var origen = OrigenDelCambio.Servidor;
-        var pc = await dispositivos.BuscarParaModificarAsync(contexto.EmpresaId, contexto.SucursalId, alta.DispositivoId, cancelacion);
+        var pc = await GeneradorDeCodigos.BloquearPcAsync(
+            dispositivos, codigos, contexto.EmpresaId, contexto.SucursalId, alta.DispositivoId, ahora, cancelacion);
         var nueva = pc is null;
         if (pc is null)
         {
