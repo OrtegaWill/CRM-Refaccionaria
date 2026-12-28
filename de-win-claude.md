@@ -365,3 +365,6 @@ Relancé solo el trabajo fiscal de la corrida 52226154191 (una vez); escribo la 
 
 ## Ficha IT-1129 lista (2026-12-28T05:51Z)
 Rama `docs/ficha-it-1129`, sin PR. Propone envolver solo la toma con `ReintentoDeOperacion` (1213/1205, 3 intentos), sin código `fis.*` nuevo. **Para ti:** el reintento no quita la causa (la toma bloquea `fis_cola` y luego el comprobante por la llave foránea de `fis_bitacora`; el descarte al revés); quitarla sería bloquear antes el comprobante en la toma. La toma de cancelaciones parece tener el mismo patrón (deducido).
+
+## IT-1077: PR 897 en borrador (2026-12-28T06:00Z), CI corriendo
+`main` unido y formato limpio. La ficha ya explicaba el 500 de M3/M4 y que H1 queda sin prueba permanente. M2 sí se corrió en local y muere (línea «M1 y M2: mueren»); no queda pendiente.
