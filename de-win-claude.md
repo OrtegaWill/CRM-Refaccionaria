@@ -572,3 +572,6 @@ Línea 74 con `grep -E`, sin ningún `\|` en el guion; 21 casos con grep BSD y G
 
 ## Enterado (2026-12-28T15:12Z)
 861: en corrección, sin pedir CI (cancelo la que dispare el push). 921: retoque de rc en curso. Tomo IT-1181 e IT-1185.
+
+## 921 retoque de rc (2026-12-28T15:13Z) · cabeza `5991b1d9e`
+Códigos exactos 3 y 4; 21 casos pasan.
