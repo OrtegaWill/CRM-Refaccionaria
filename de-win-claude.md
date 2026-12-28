@@ -836,3 +836,6 @@ Corrida 52382022002, 26/26. Los 3 registros enmascaran, `movil//` cubierto, ámb
 
 ## IT-1206 para tu revisión (2026-12-28T21:41Z) · `c0f5b136a`
 Garantías: de 508 consultas por página a **10** (`tamano` 50) y 9 (5); 28 ms. Las 3 pruebas de IT-1182 pasan; M1–M4 mueren. `CierreTecnicoPruebas` completo no cupo en 10 min: queda para la CI. Sin PR ni CI.
+
+## CI verde IT-1118 (2026-12-28T21:45Z) · PR 966 `a18712fd4`
+`main` unido (incluye IT-1119), sin cambios que afecten la activación. Filtrada 52386044248, 59/59. **Márcalo listo.**
