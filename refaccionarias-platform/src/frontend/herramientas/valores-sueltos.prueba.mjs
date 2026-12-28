@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { archivosDe } from './archivos.mjs';
-import { buscarValoresSueltos } from './valores-sueltos.mjs';
+import { readFileSync } from 'node:fs';
+import { RAIZ, archivosDe } from './archivos.mjs';
+import {
+  buscarValoresSueltos,
+  variablesDeclaradas,
+  variablesSinToken,
+} from './valores-sueltos.mjs';
 
 const CARPETAS = ['aplicacion', 'bibliotecas'];
 
@@ -73,5 +78,53 @@ describe('Sin valores visuales sueltos fuera de tokens.css (IT-002, criterio 7)'
         expect(buscarValoresSueltos(texto, tipo)).toEqual([]);
       });
     }
+  });
+});
+
+describe('Todo var(--x) sale de tokens.css o se declara en el mismo archivo (IT-916)', () => {
+  const tokens = variablesDeclaradas(
+    readFileSync(`${RAIZ}bibliotecas/ui/tokens/tokens.css`, 'utf8'),
+  );
+  // La pone ui-tabla desde su plantilla (columnas de la rejilla): no es un estilo.
+  const permitidas = new Set(['--plantilla']);
+  const archivos = archivosDe(CARPETAS, ['.css', '.html', '.ts']);
+
+  it('tokens.css declara los tokens', () => {
+    expect(tokens.has('--text')).toBe(true);
+    expect(tokens.has('--z-tabla-encabezado')).toBe(true);
+    expect(tokens.has('--tracking-label')).toBe(true);
+  });
+
+  for (const archivo of archivos) {
+    it(`${archivo.ruta} solo usa variables que existen`, () => {
+      expect(variablesSinToken(archivo.texto, tokens, permitidas)).toEqual([]);
+    });
+  }
+
+  describe('el detector', () => {
+    const t = new Set(['--text', '--space-1']);
+    it('marca una variable que no es token ni local', () => {
+      expect(variablesSinToken('a { color: var(--text-1); }', t)).toHaveLength(1);
+      expect(variablesSinToken('a { z-index: var(--capa-1); }', t)).toHaveLength(1);
+      expect(
+        variablesSinToken('a { outline: 2px solid var(--focus-ring, currentColor); }', t),
+      ).toHaveLength(1);
+    });
+    it('acepta tokens, variables locales, la lista blanca y comentarios', () => {
+      expect(variablesSinToken('a { color: var(--text); padding: var(--space-1); }', t)).toEqual(
+        [],
+      );
+      expect(variablesSinToken(':host { --ancho: 1px; } a { width: var(--ancho); }', t)).toEqual(
+        [],
+      );
+      expect(
+        variablesSinToken(
+          'a { grid-template-columns: var(--plantilla); }',
+          t,
+          new Set(['--plantilla']),
+        ),
+      ).toEqual([]);
+      expect(variablesSinToken('/* var(--viejo) */ a { color: var(--text); }', t)).toEqual([]);
+    });
   });
 });
