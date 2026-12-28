@@ -301,16 +301,17 @@ export async function comprobar({ c, s, v, extra }) {
   igual('Equipo: cinco PCs al final', lista.length, 5);
 
   // La base dice lo mismo que la API, y la huella es la del certificado.
+  // Sin protección se escribe «sin»: la salida de `sql` pierde el último campo vacío de la última fila.
   const fila = (r) => r.join('|');
   const base = sql(
-    "SELECT LOWER(BIN_TO_UUID(id)), nombre, tipo, estado, IF(huella IS NULL, 'navegador', 'equipo'), IFNULL(proteccion, '') FROM syn_dispositivo",
+    "SELECT LOWER(BIN_TO_UUID(id)), nombre, tipo, estado, IF(huella IS NULL, 'navegador', 'equipo'), IFNULL(proteccion, 'sin') FROM syn_dispositivo",
   ).map(fila);
   igual(
     'Base: syn_dispositivo coincide con /syn/dispositivos',
     todo(base.sort()),
     todo(
       lista
-        .map((d) => fila([d.id, d.nombre, d.tipo, d.estado, d.metodo, d.proteccion ?? '']))
+        .map((d) => fila([d.id, d.nombre, d.tipo, d.estado, d.metodo, d.proteccion ?? 'sin']))
         .sort(),
     ),
   );
