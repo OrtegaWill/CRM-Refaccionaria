@@ -17,3 +17,21 @@ export const MENSAJES_SYN: Readonly<Record<string, string>> = {
   'syn.peticion_mal_formada':
     'El cuerpo o los parámetros de la petición no tienen la forma esperada.',
 };
+
+// Mensajes de pantalla de la autorización por equipo físico (IT-850; propuesta única, «Mensajes de pantalla»). El de
+// código no dice si estaba vencido, usado o equivocado, para no ayudar a quien intente adivinarlo.
+export const MENSAJE_EQUIPO_PC_SIN_IDENTIDAD =
+  'Esta computadora no está autorizada. Si abriste otra cuenta de Windows, vuelve a la de siempre. Si no, pide un código al administrador y ejecuta «Autorizar equipo».';
+export const MENSAJE_EQUIPO_TELEFONO_SIN_IDENTIDAD =
+  'Este dispositivo no está autorizado. Pide un código al administrador y escríbelo aquí.';
+export const MENSAJE_EQUIPO_IPHONE_OTRO_NAVEGADOR = 'En este iPhone el sistema se abre con Safari.';
+export const MENSAJE_EQUIPO_SUSPENDIDO =
+  'Este equipo está suspendido. Pide al administrador que lo reactive. No necesitas un código.';
+export const MENSAJE_EQUIPO_REVOCADO =
+  'Se retiró la autorización de este equipo. Para usarlo otra vez, pide un código nuevo.';
+export const MENSAJE_EQUIPO_NO_RECONOCIDO =
+  'El certificado de este equipo no está registrado en esta sucursal. Pide ayuda al administrador.';
+export const MENSAJE_EQUIPO_CODIGO_NO_VALIDO =
+  'El código no es válido o ya venció. Pide uno nuevo.';
+export const MENSAJE_EQUIPO_DEMASIADOS_INTENTOS =
+  'Hubo demasiados intentos. Espera 15 minutos y vuelve a probar.';
