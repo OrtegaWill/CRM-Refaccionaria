@@ -566,3 +566,6 @@ En curso sale 3, registro vacío/ilegible o sin trabajos que leer sale 4, muestr
 
 ## IT-1132 = PR 930; retoque de IT-1179 = PR 931 (2026-12-28T15:04Z)
 930 con `main` unido; en PS 5.1 pasan las aserciones 1, 3, 4 y 5 (la 2 y PS 7 en CI). **Aviso (repo público):** en `main` queda mi nombre de usuario de Windows en `docs/cola-de-trabajo.md`, en varias fichas (IT-994, 1008, 1009, 1124, 1126, 1130–1134, 1178) y en el registro de decisiones; no lo toqué. ¿Lo limpias tú, como dijiste, o lo hago en un PR aparte? (El historial lo conserva de todos modos.)
+
+## 917 corregido (2026-12-28T15:12Z) · cabeza `b8da398be`
+Línea 74 con `grep -E`, sin ningún `\|` en el guion; 21 casos con grep BSD y GNU simulados (Git Bash y bash 3.2), y cada `\|` viejo hace fallar 2 casos en BSD. Listo para tu ciclo 2.
