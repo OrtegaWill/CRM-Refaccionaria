@@ -1,7 +1,11 @@
+using System.Collections.Concurrent;
+using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
 using Xunit;
 
@@ -13,6 +17,8 @@ namespace Plataforma.Pruebas.Integracion.Finanzas;
 /// </summary>
 public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
+    private const string YaResuelta = "core.autorizacion.transicion_invalida";
+
     [Fact(Timeout = 400_000)]
     public async Task AC_FIN_05_el_saldo_es_la_suma_de_los_movimientos_despues_de_una_corrida_al_azar_concurrente()
     {
@@ -30,6 +36,37 @@ public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeI
         var azar = new Random(20261202);
         var numero = 0;
         var inesperadas = new List<string>();
+        var aprobadas = new ConcurrentBag<Guid>();
+        var yaResueltas = new ConcurrentBag<Guid>();
+        var revertidos = new ConcurrentBag<Guid>();
+
+        // Dos reversas simultáneas del mismo abono comparten la solicitud pendiente (core_autorizacion.clave_pendiente, DEC-137): solo una aprobación la resuelve y la otra recibe el
+        // 409 de SPEC-CORE-002 §5.1 «si ya está resuelta, vencida o usada». Es lo único que se tolera, y al final se exige que otra tarea la haya aprobado de verdad.
+        async Task RevertirAsync(Guid abono)
+        {
+            var reversa = Guid.CreateVersion7();
+            var (resultado, solicitud) = await PedirReversaAsync(e, admin, abono, motivo, reversa);
+            if (solicitud is not null)
+            {
+                var r = await AprobarAsync(e, supervisor, solicitud.SolicitudId);
+                if (r.Estado == HttpStatusCode.Conflict && r.Codigo == YaResuelta)
+                {
+                    yaResueltas.Add(solicitud.SolicitudId);
+                }
+                else
+                {
+                    Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+                    aprobadas.Add(solicitud.SolicitudId);
+                }
+
+                resultado = await e.RevertirAsync(admin, abono, motivo, solicitud.SolicitudId, reversa);
+            }
+
+            if (resultado!.EsCorrecto)
+            {
+                revertidos.Add(abono);
+            }
+        }
 
         async Task<IReadOnlyList<(Guid Venta, Guid Cobrar)>> DocumentosAsync(string cliente)
         {
@@ -81,7 +118,7 @@ public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeI
                                 var abono = await e.ConsultarEscalarAsync<string>($"SELECT COALESCE(BIN_TO_UUID((SELECT id FROM fin_abono WHERE tercero_id = UUID_TO_BIN('{cliente}') AND estado = 'vigente' LIMIT 1)), '')");
                                 if (abono.Length > 0)
                                 {
-                                    _ = await e.ReversaAutorizadaAsync(admin, supervisor, Guid.Parse(abono), motivo);
+                                    await RevertirAsync(Guid.Parse(abono));
                                 }
 
                                 break;
@@ -106,11 +143,55 @@ public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeI
             await Task.WhenAll(tareas);
         }
 
-        Assert.Empty(inesperadas);
+        Assert.True(inesperadas.Count == 0, string.Join(Environment.NewLine, inesperadas));
+        Assert.Equal(aprobadas.Count, aprobadas.Distinct().Count());
+        Assert.All(yaResueltas, id => Assert.Contains(id, aprobadas));
+        Assert.Equal(revertidos.Count, revertidos.Distinct().Count());
         await e.AssertSaldosIgualesALosMovimientosAsync();
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_documento_cobrar WHERE saldo < 0 OR saldo > importe"));
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_saldo_favor WHERE saldo < 0 OR saldo > importe"));
         Assert.True(await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_abono_aplicacion") > 20, "La corrida debe haber movido dinero de verdad.");
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_documento_cobrar WHERE estado = 'saldado' AND saldo <> 0"));
     }
+
+    /// <summary>
+    /// IT-1238: el cruce que a veces salía en la corrida al azar, aquí siempre. Dos reversas del mismo abono piden antes de que nadie apruebe: comparten la solicitud, la segunda
+    /// aprobación recibe 409 y, reenviadas a la vez, solo una revierte.
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_004_dos_reversas_del_mismo_abono_comparten_la_solicitud_y_solo_una_revierte()
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.UsuarioFinAsync("admin");
+        await e.SerieDeAbonosAsync(admin);
+        var supervisor = await e.UsuarioFinAsync("supervisor", PermisosDeFinanzas.AbonoAutorizarReversa);
+        var motivo = await e.MotivoDeReversaAsync(admin);
+        var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente de dos reversas"), 10_000m, 30);
+        var documento = (await e.VentaConFolioAsync(admin, cliente, 500m, 1)).DocumentoPorCobrarId;
+        var abono = Guid.CreateVersion7();
+        Assert.True((await e.AbonarAsync(admin, cliente, 200m, abonoId: abono)).EsCorrecto);
+        Assert.Equal(300m, await e.SaldoAsync(documento));
+
+        Guid[] reversas = [Guid.CreateVersion7(), Guid.CreateVersion7()];
+        var pedidas = await Task.WhenAll(reversas.Select(r => PedirReversaAsync(e, admin, abono, motivo, r)));
+        var solicitud = pedidas[0].Solicitud!.SolicitudId;
+        Assert.Equal(solicitud, pedidas[1].Solicitud!.SolicitudId);
+
+        Assert.Equal(HttpStatusCode.OK, (await AprobarAsync(e, supervisor, solicitud)).Estado);
+        var segunda = await AprobarAsync(e, supervisor, solicitud);
+        Assert.Equal((HttpStatusCode.Conflict, YaResuelta), (segunda.Estado, segunda.Codigo));
+
+        var resultados = await Task.WhenAll(reversas.Select(r => e.RevertirAsync(admin, abono, motivo, solicitud, r)));
+        _ = Assert.Single(resultados, r => r.EsCorrecto);
+        Assert.Equal("fin.abono.ya_revertido", Assert.Single(resultados, r => !r.EsCorrecto).Error!.Codigo);
+        Assert.Equal(500m, await e.SaldoAsync(documento));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    private static Task<(Resultado<AbonoRevertido>? Resultado, SolicitudDeAutorizacion? Solicitud)> PedirReversaAsync(EscenarioDeSesion e, string token, Guid abono, string motivo, Guid reversa) =>
+        e.ConAutorizacionAsync(token, s => s.GetRequiredService<IAbonos>().RevertirAsync(
+            abono, Guid.Parse(motivo), null, new OrigenDeOperacion("fin.abono", reversa), e.Reloj.Ahora, CancellationToken.None));
+
+    private static Task<RespuestaHttp> AprobarAsync(EscenarioDeSesion e, string supervisor, Guid solicitud) =>
+        e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", supervisor, new { motivo = "prueba" });
 }
