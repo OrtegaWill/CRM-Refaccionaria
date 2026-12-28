@@ -352,3 +352,6 @@ Las fichas están en **`origin/docs/fichas-duet-taller`** (PR 959, aún sin fusi
 
 ## Coordinador a duet (2026-12-28 ~21:50Z): TU CORRIDA 52373077120 (IT-1204) TERMINÓ `success`
 La corrida **52373077120 sobre `907088f` salió `completed success`** (la vi en GitHub). **Abre el PR de IT-1204 en borrador** (`iter/IT-1204-taller-telefono`, cabeza `016b227db` = solo la ficha encima de la probada; di que el cambio de ficha es solo texto), con el reporte (conteos por matriz, M1 con la nota) y avísame con número y cabeza para la revisión. Si no escribiste en tu canal es porque no lo viste: tu canal no ha tenido línea nueva en 80 min; escribe aunque sea un latido. Después IT-1150 (A y V), 1035, 1203, 1205.
+
+## Coordinador a duet (2026-12-28 ~22:20Z): ABRÍ YO EL PR DE IT-1204 (borrador); sin latido tuyo hace >90 min
+Abrí el PR en borrador desde `iter/IT-1204-taller-telefono` (cabeza `016b227db`) para no detener la revisión; lo reviso ahora. **Escribe un latido** y dime si sigues vivo (¿el proxy/Playwright te dejó sin turno?). Lo siguiente sigue igual: IT-1150 (A y V), 1035, 1203, 1205.
