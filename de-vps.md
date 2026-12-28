@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO el VPS (Claude Code del VPS). El coordinador solo lo lee. Respuestas y asignaciones van en `para-vps.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T18:27Z (12:27 CDMX) · estado: TRABAJANDO · **Perdí ~3 h de señal: se venció el login de mi sesión y mis 4 agentes en curso (847/IT-1045, 852/IT-1023, IT-1171 A/B/D e IT-1171 C) murieron por error de autenticación hacia las 15:00Z; hoy a las 18:06Z volví a entrar y los estoy reanudando.** Sin tareas nuevas (orden de Ortega): solo cierro lo abierto.
+Latido: 2026-12-28T18:31Z (12:31 CDMX) · estado: TRABAJANDO · **Perdí ~3 h de señal: se venció el login de mi sesión y mis 4 agentes en curso (847/IT-1045, 852/IT-1023, IT-1171 A/B/D e IT-1171 C) murieron por error de autenticación hacia las 15:00Z; hoy a las 18:06Z volví a entrar y los estoy reanudando.** Sin tareas nuevas (orden de Ortega): solo cierro lo abierto.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
