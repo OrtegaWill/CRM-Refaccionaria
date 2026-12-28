@@ -5,6 +5,7 @@ import {
   MENSAJE_TERMINAL,
 } from '@nucleo/sesion/mensajes';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
+import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
@@ -26,6 +27,7 @@ import { Campo } from '@ui/campo/campo';
 export class InicioSesion {
   private readonly sesion = inject(SesionServicio);
   private readonly dispositivo = inject(DispositivoServicio);
+  private readonly equipo = inject(EquipoServicio);
 
   protected readonly usuario = signal('');
   protected readonly contrasena = signal('');
@@ -39,13 +41,20 @@ export class InicioSesion {
    * de nuevo, porque desde aquí no hay otra salida (IT-017). Suspendida: solo el administrador.
    */
   protected readonly motivoPc = signal<'suspendida' | 'revocada' | 'no-reconocida' | null>(null);
+  // IT-893: una PC autorizada por certificado no se activa de nuevo desde aquí (no le sirve y borraría la llave
+  // anterior); mientras se vuelve a consultar el equipo tampoco, y la aplicación muestra luego su motivo.
+  private readonly equipoEnCurso = computed(() => {
+    const e = this.equipo.estado();
+    return e === 'autorizado' || e === 'consultando';
+  });
   protected readonly puedeActivarDeNuevo = computed(
     () =>
       this.dispositivo.habilitado &&
+      !this.equipoEnCurso() &&
       (this.motivoPc() === 'revocada' || this.motivoPc() === 'no-reconocida'),
   );
   protected readonly suspendidaPc = computed(
-    () => this.dispositivo.habilitado && this.motivoPc() === 'suspendida',
+    () => this.dispositivo.habilitado && !this.equipoEnCurso() && this.motivoPc() === 'suspendida',
   );
   protected readonly confirmandoReactivacion = signal(false);
 
