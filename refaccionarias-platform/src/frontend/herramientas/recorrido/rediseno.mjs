@@ -27,6 +27,8 @@ const MODULOS = [
   'core.',
   'syn.',
   'tal.',
+  // IT-1035: Fiscal en Administración (Configuración fiscal, Factura global, Cola y pendientes); el recorrido solo mira.
+  'fis.',
 ];
 
 /**
@@ -422,15 +424,15 @@ export async function comprobar({ v }) {
           todas.includes(t),
           todo(todas),
         );
-      // Con su bandera encendida (Fiscal en Administración), sus pantallas también están, todas.
+      // IT-1035: la copia de `rediseno` enciende `fis` (banderas-recorrido.mjs), así que las pantallas de Fiscal en
+      // Administración se exigen siempre, todas.
       const conBandera = esp.pantallasConBandera ?? [];
-      if (conBandera.some((t) => todas.includes(t)))
-        for (const t of conBandera)
-          comprueba(
-            `${e}: «${t}» (con su bandera) está como pestaña o en «Más opciones»`,
-            todas.includes(t),
-            todo(todas),
-          );
+      for (const t of conBandera)
+        comprueba(
+          `${e}: «${t}» (con su bandera) está como pestaña o en «Más opciones»`,
+          todas.includes(t),
+          todo(todas),
+        );
       // Las pestañas son las del prototipo, en su orden (las que esta persona puede ver).
       // Reportes no tiene pestañas: su lista son fichas que trae el servidor.
       if (esp.pestanas) {

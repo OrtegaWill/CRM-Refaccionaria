@@ -10,10 +10,17 @@ describe('banderas de la copia del recorrido', () => {
     expect(banderasDelRecorrido(['taller']).taller).toBe(true);
     expect(banderasDelRecorrido(['venta', 'menus']).taller).toBe(false);
   });
-  it('facturacion y anticipos siguen siendo solo suyos', () => {
-    expect(banderasDelRecorrido(['rediseno'])).toMatchObject({ fis: false, anticipos: false });
+  it('facturacion sigue encendiendo fis y anticipos sigue siendo solo suyo', () => {
     expect(banderasDelRecorrido(['facturacion']).fis).toBe(true);
+    expect(banderasDelRecorrido(['rediseno']).anticipos).toBe(false);
     expect(banderasDelRecorrido(['anticipos']).anticipos).toBe(true);
+  });
+  it('IT-1035: rediseno enciende fis (recorre las pantallas de Fiscal); los demás no', () => {
+    expect(banderasDelRecorrido(['rediseno']).fis).toBe(true);
+    expect(banderasDelRecorrido(['venta', 'rediseno']).fis).toBe(true);
+    expect(banderasDelRecorrido(['venta', 'menus']).fis).toBe(false);
+    expect(banderasDelRecorrido(['taller']).fis).toBe(false);
+    expect(banderasDelRecorrido(['pcs']).fis).toBe(false);
   });
   it('IT-1072: pcConParDeClaves solo se enciende para pcs', () => {
     expect(banderasDelRecorrido(['pcs']).pcConParDeClaves).toBe(true);

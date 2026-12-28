@@ -3,7 +3,8 @@
 // el enlace «Taller» no existe en el riel y el guion revienta y deja sin datos el celular.
 export function banderasDelRecorrido(recorrer) {
   return {
-    fis: recorrer[0] === 'facturacion',
+    // IT-1035: `rediseno` recorre también las tres pantallas de Fiscal en Administración; como Taller, su copia enciende `fis`.
+    fis: recorrer[0] === 'facturacion' || recorrer.includes('rediseno'),
     anticipos: recorrer[0] === 'anticipos',
     taller: recorrer[0] === 'taller' || recorrer.includes('rediseno'),
     // IT-1072: Administración > PCs solo existe con `pcConParDeClaves`; con ella el navegador se activa como PC antes de entrar,
