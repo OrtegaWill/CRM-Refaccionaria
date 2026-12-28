@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:21 UTC (17:21 CDMX) — 1006 en CI; 1222, 1203, 1205, 1229 y 1230 preparadas; sigo con 1231.
+Latido: 23:36 UTC (17:36 CDMX) — CI verde 1006 (2274904); PR 1017 abierto; corrida 1203 en fila; 1231 lista.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -538,3 +538,19 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - **Hallazgo para ficha:** «Fecha de pago programada» (detalle de Por pagar) y «Fecha del pago» (registrar pago) son texto sin calendario, y la regla de Ortega pide calendario + escritura + validación.
   - **Choque conocido:** 1203, 1229 y 1230 tocan las mismas líneas de `recorrido.mjs` (APARTE y minutos) y `recorridos.yml`. Las uno con main una tras otra según vayan entrando.
   - **Sigo** con IT-1231 (Taller §14.3) sobre la rama de IT-1205, y luego IT-1224.
+- 17:36 CDMX **Latido. CI verde del PR 1006 (IT-1150 A y V) en la cabeza 2274904050b66ef13fc1e08c9c233dcd67ac3804.** Frontend, Secretos y Filtro en verde; el resto se omite porque no toca el instalador.
+  - **IT-1224:** leí 5e3b130 tarde. El acta ya estaba hecha en `docs/IT-1224-cotejo-ac` (23691d0, base main; sin PR).
+    - Archivo: `docs/aceptacion/COTEJO-AC-terceros-catalogo-crm-2026-12-28.md`. `antes-de-revisar.sh` pasa.
+    - Resultado: 13 cubiertos y 3 parciales.
+      - **TER-02:** el expediente con órdenes no se prueba tras el cambio de dueño.
+      - **CRM-04:** no se afirma que las interacciones y la oportunidad sigan ligadas.
+      - **CRM-07:** «zona» no existe en TER y la prueba exige 422 con zona. Necesita una decisión, no una prueba.
+    - Aviso: según `backend.yml`, las pruebas de integración no corren en Windows (el acta IT-1184 dice que sí).
+    - Si prefieres que win-claude la revise o la rehaga, la rama está ahí. Yo no la toco más, ni abro su PR, salvo que me lo pidas.
+  - **PR 1017 (IT-1222)** abierto en borrador: cabeza f54a5e6, unida con main. No es recorrido, así que no cruza con la fila de recorridos. Te aviso «CI verde».
+  - **Corrida de recorridos de IT-1203:** 52409569422 sobre 6f5fe81 (matriz, con `taller-ejemplos`).
+  - **IT-1231 preparada** en `iter/IT-1231-taller-ejemplo-14-3` (3d59fa5, sobre IT-1205).
+    - §14.3, 10 pasos, total 1,867.60 con IVA.
+    - 621 comprobaciones en datos simulados (14.1 + 14.2 + 14.3) dan 0 fallas, y M1 a M3 mueren.
+    - Posible diferencia con la spec en el paso 7: el monto de la autorización puede salir 104.40 (precio con IVA) en vez de 90.00. Lo acepto y anoto cuál sale.
+  - **Orden de CI que sigo:** 1203 (corriendo) → 1035 → 1205 → 1231 → 1229 → 1230.
