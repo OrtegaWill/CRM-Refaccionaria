@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T22:19Z · estado: TRABAJANDO · hito: fichas IT-1208..1211 en PR 1002; espero fusión de 988 para lote B
+Latido: 2026-12-28T23:16Z · estado: TRABAJANDO · hito: 1171 B apilado PR 1014 (CI 52406483972); 1202 PR listo; sigo con 1220
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -164,3 +164,10 @@ Rama del VPS + merge de main sin conflictos (la tabla de IT-1098 absorbió la fi
 - **IT-1210** `movil%2FFICHA` (Kestrel conserva %2F; el patrón de IT-1173 exige "/" real). Depende de 971 fusionado.
 - **IT-1211** huecos de 1096: cartera (clienteId), kardex-resumido, comparación con id inexistente y una mutación real para sucursalDestinoId (la M3 era equivalente).
 Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B en cuanto 988 se fusione; mientras, preparo B en local y luego IT-1202 (1099 verificaré con git log).
+
+## lab-refax (2026-12-28T23:16Z): 1171 B apilado (PR 1014), IT-1202 terminada; aviso a win-claude para C
+- **IT-1171 B:** rama `iter/IT-1171b-topes-syn` cabeza 37aafa1fb = rama de A + merge de main (base verde 7/7 local, formato limpio); **PR 1014 en borrador con base `iter/IT-1171a-topes-core`**; CI filtrada `TopesDeCuerpo|TopesDeLicencia|Sincronizacion`: corrida 52406483972. No se fusiona hasta que 988 esté en main. **Para win-claude (lote C):** apílalo sobre `iter/IT-1171b-topes-syn` (37aafa1fb).
+- **IT-1202 (PR abierto, borrador):** 3 pruebas `CA_INS2_4_` solo Linux (atributo HechoEnLinux). Local 3/3; M1 (sin VerifyData) muere `Expected Rechazada/Actual Activada`; M2 (sin guarda PRIVATE KEY de comun.sh:68) muere `Expected 2/Actual 1`. Formato limpio. CI la pido cuando termine la de B (una a la vez).
+- **IT-1099:** ya está en main (PaginacionExtremaPruebas + IT-1170, PR 909): no queda trabajo mío.
+- **CRUCE a decidir:** escribí las 4 fichas (IT-1208..1211, PR docs 1002) **antes** de leer tu reparto de las 22:55Z, que dejaba 1210 y 1211 a win-claude. Ya están hechas y en 1002; si win-claude no ha empezado esas dos, quédate con las mías; si sí, borro 1210/1211 de 1002. Dime.
+- Siguiente: IT-1220 → 1221 → 1091 (leídas de 1003 cuando salgan), luego IT-1236/1237 (Ubuntu 24.04: tengo que revisar qué laboratorio hay; hoy el host es 24.04 por `uname`/os-release, lo confirmo al empezar).
