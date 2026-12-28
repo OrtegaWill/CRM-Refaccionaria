@@ -144,7 +144,7 @@ public sealed class OrdenAjenaEnLecturasConImportesPruebas(MySqlDesechable mysql
     }
 
     private static string Normalizado(string texto) =>
-        System.Text.RegularExpressions.Regex.Replace(texto, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "#", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5));
+        System.Text.RegularExpressions.Regex.Replace(texto, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|[0-9a-f]{32}", "#", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(5));
 
     private static string Presupuestos(string orden) => $"{EscenarioTaller.Ruta}/{orden}/presupuestos";
 
