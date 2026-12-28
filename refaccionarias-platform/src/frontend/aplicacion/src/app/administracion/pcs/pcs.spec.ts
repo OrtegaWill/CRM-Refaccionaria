@@ -21,7 +21,14 @@ import {
 } from '../../../pruebas/aplicacion';
 import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
 import { SesionServicio } from '@nucleo';
-import { AYUDA_SUSPENDIDA, MENSAJE_AUTORIZAR_NOMBRE_REPETIDO, Pcs, horaDe } from './pcs';
+import {
+  AYUDA_METODO,
+  AYUDA_PROTECCION,
+  AYUDA_SUSPENDIDA,
+  MENSAJE_AUTORIZAR_NOMBRE_REPETIDO,
+  Pcs,
+  horaDe,
+} from './pcs';
 
 const LISTA = `${API}/syn/dispositivos`;
 const PERMISOS = [{ permiso: 'syn.dispositivo.administrar', limite: null }];
@@ -549,7 +556,7 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
     const t = el.textContent ?? '';
     expect(t).toContain('Método');
     expect(t).toContain('Protección');
-    expect(t).toContain('Código vigente');
+    expect(t).toContain('Código sin usar');
     expect(t).toContain('Equipo');
     expect(t).toContain('TPM');
     expect(t).toContain('Navegador');
@@ -633,7 +640,7 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
       const m = await lista();
       boton(m.el, `Autorizar de nuevo ${pc}`)?.click();
       await asentar(m.f);
-      expect(dialogo()?.textContent).toContain('la identidad anterior deja de servir');
+      expect(dialogo()?.textContent).toContain('el permiso anterior deja de servir');
       expect(dialogo()?.textContent).toContain('conserva nombre, caja e historial');
       confirmarCon('Generar código');
       await asentar(m.f);
@@ -643,9 +650,11 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
       q.flush({ codigo: '73925184', venceEn: futuro }, { status: 201, statusText: 'Created' });
       await asentar(m.f);
       expect(dialogo()?.querySelector('[data-codigo]')?.textContent).toBe('73925184');
-      // Una PC del método nuevo usa el código en el guion; la del método anterior, en la página.
+      // Una PC del método nuevo usa el código en el programa de Windows; la del método anterior, en la página.
       expect(dialogo()?.textContent).toContain(
-        pc === 'Mostrador 2' ? 'en el guion «Autorizar equipo»' : '«Activar esta computadora»',
+        pc === 'Mostrador 2'
+          ? 'al correr el programa autorizar-equipo'
+          : '«Activar esta computadora»',
       );
       boton(dialogo() as HTMLElement, 'Listo')?.click();
       await asentar(m.f);
@@ -832,5 +841,114 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
       .flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
     await asentar(m.f);
     expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
+  });
+});
+
+describe('PCs: textos claros de código, columnas y avisos (IT-1064)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    vi.unstubAllGlobals();
+  });
+
+  /** Texto del aviso del diálogo del código, con los espacios del HTML juntados. */
+  const avisoDelCodigo = () => (dialogo()?.textContent ?? '').replace(/\s+/g, ' ');
+
+  async function codigoDe(id: string, etiqueta: string, datos: Dispositivo[] = TODAS) {
+    const m = await conLista(datos);
+    boton(m.el, etiqueta)?.click();
+    await asentar(m.f);
+    if (etiqueta.startsWith('Autorizar de nuevo')) {
+      confirmarCon('Generar código');
+      await asentar(m.f);
+    }
+    m.ctl
+      .expectOne(`${LISTA}/${id}/codigo`)
+      .flush(
+        { codigo: '61842957', venceEn: '2026-12-01T10:15:00Z' },
+        { status: 201, statusText: 'Created' },
+      );
+    await asentar(m.f);
+    return m;
+  }
+
+  it('(a) el código de una PC nueva (pendiente, sin método) se escribe en el programa autorizar-equipo', async () => {
+    // El servidor da `navegador` a toda PC sin huella, también a una pendiente.
+    await codigoDe('pc-4', 'Generar código de Taller 1');
+    const t = avisoDelCodigo();
+    expect(t).toContain(
+      'Escríbelo en Taller 1 al correr el programa autorizar-equipo (lo explica la guía «Autorizar equipos»).',
+    );
+    expect(t).not.toContain('Activar esta computadora');
+    expect(t).not.toMatch(/guion/i);
+    const resaltados = Array.from(dialogo()?.querySelectorAll('strong, em') ?? []).map(
+      (e) => e.textContent,
+    );
+    expect(resaltados).toContain('Taller 1');
+    expect(resaltados).toContain('autorizar-equipo');
+  });
+
+  it('(b) con método navegador (no pendiente) sigue «Activar esta computadora»', async () => {
+    await codigoDe('pc-5', 'Autorizar de nuevo Vieja');
+    const t = avisoDelCodigo();
+    expect(t).toContain('Escríbelo en Vieja, en la pantalla «Activar esta computadora».');
+    expect(t).not.toContain('autorizar-equipo');
+  });
+
+  it('(c) «Método» y «Protección» tienen su ayuda, visible y en una nota con nombre, junto a la tabla', async () => {
+    const { el } = await conLista();
+    const encabezados = Array.from(el.querySelectorAll('[role="columnheader"]')).map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(encabezados).toContain('Método');
+    expect(encabezados).toContain('Protección');
+    const nota = el.querySelector('[role="note"]');
+    expect(nota?.getAttribute('aria-label')).toBe('Qué significan Método y Protección');
+    const metodo = nota?.querySelector('#ayuda-metodo');
+    const proteccion = nota?.querySelector('#ayuda-proteccion');
+    expect(metodo?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Método. ${AYUDA_METODO}`);
+    expect(proteccion?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      `Protección. ${AYUDA_PROTECCION}`,
+    );
+    expect(AYUDA_METODO).toBe(
+      'Equipo: autorizada con el programa en la PC. Navegador: autorizada desde el navegador.',
+    );
+    expect(AYUDA_PROTECCION).toBe(
+      'Dónde guarda la PC su permiso: TPM es el chip de seguridad; Software, el almacén de Windows; Archivo, un archivo protegido.',
+    );
+    expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('(d) el encabezado dice «Código sin usar» y ya no «Código vigente»', async () => {
+    const { el } = await conLista();
+    const encabezados = Array.from(el.querySelectorAll('[role="columnheader"]')).map((h) =>
+      h.textContent?.trim(),
+    );
+    expect(encabezados).toContain('Código sin usar');
+    expect(encabezados).not.toContain('Código vigente');
+  });
+
+  it('(e) los textos nuevos de «Autorizar de nuevo» y de la PC suspendida', async () => {
+    const m = await conLista();
+    expect(m.el.querySelector('[data-ayuda-suspendida]')?.textContent?.trim()).toBe(
+      'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.',
+    );
+    expect(AYUDA_SUSPENDIDA).toBe(
+      'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.',
+    );
+    boton(m.el, 'Autorizar de nuevo Vieja')?.click();
+    await asentar(m.f);
+    const t = dialogo()?.textContent ?? '';
+    expect(t).toContain(
+      'Se genera un código para Vieja. Cuando la PC lo use, el permiso anterior deja de servir; conserva nombre, caja e historial.',
+    );
+    for (const palabra of [/identidad/i, /vigente/i, /guion/i]) {
+      expect(t).not.toMatch(palabra);
+      expect(AYUDA_SUSPENDIDA).not.toMatch(palabra);
+      expect(AYUDA_METODO).not.toMatch(palabra);
+      expect(AYUDA_PROTECCION).not.toMatch(palabra);
+    }
   });
 });
