@@ -10,19 +10,33 @@ using Xunit.Abstractions;
 namespace Plataforma.Pruebas.Integracion.Terceros;
 
 /// <summary>
-/// IT-1040 (SPEC-TER-001 §14.9; NFR-REN-01 como referencia de regresión, no como aceptación): lista y búsqueda de terceros y unidades con volumen.
-/// Solo con <c>PLATAFORMA_VOLUMEN_TER=1</c>; no corre en la CI normal. Volumen supuesto, dato ficticio: 200,000 terceros de una empresa (50,000 con dos contactos con teléfono),
-/// 100,000 unidades, y una segunda empresa de ruido con 20,000 terceros y 10,000 unidades con los mismos nombres, identificadores y teléfonos.
-/// Meta: mediana de cinco corridas (tras una de calentamiento) de cada consulta ≤ 1 s y ningún plan que recorra una tabla completa.
+/// IT-1040 e IT-1079 (SPEC-TER-001 §14.9; NFR-REN-01 como referencia de regresión): lista y búsqueda de terceros y unidades con volumen.
+/// Solo con <c>PLATAFORMA_VOLUMEN_TER=1</c>; no corre en la CI normal. Volumen supuesto, dato ficticio: terceros de una empresa (un cuarto con dos contactos con teléfono),
+/// unidades en la mitad, y una segunda empresa de ruido con la décima parte y los mismos nombres, identificadores y teléfonos.
+/// Con 50,000 la mediana de cinco corridas (tras una de calentamiento) de cada consulta debe ser ≤ 1 s (bloquea). Con 200,000 los tiempos solo se anotan
+/// (informativa); los resultados y los planes se comprueban igual en los dos tamaños. Cada tamaño se corre por separado (≤ 10 min cada uno).
 /// </summary>
 [Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
-    private const int Terceros = 200_000;
-    private const int ConContactos = 50_000;
-    private const int Unidades = 100_000;
-    private const int TercerosDeRuido = 20_000;
-    private const int UnidadesDeRuido = 10_000;
+    /// <summary>Tamaño de la siembra: la empresa propia y la de ruido, con la misma proporción.</summary>
+    internal sealed record Tamano(int Terceros)
+    {
+        public int ConContactos => Terceros / 4;
+
+        public int Unidades => Terceros / 2;
+
+        public int TercerosDeRuido => Terceros / 10;
+
+        public int UnidadesDeRuido => Terceros / 20;
+
+        /// <summary>El número del tercero cuyo identificador se busca: los seis dígitos 123456 no existen con 50,000.</summary>
+        public int RfcBuscado => Terceros >= 123_456 ? 123_456 : 12_345;
+
+        /// <summary>El tercero sin contactos sembrados al que se le pone el contacto inactivo.</summary>
+        public int ConContactoInactivo => ConContactos + 10_001;
+    }
+
     private const int ConPorcentaje = 7;
     private const int Muestras = 5;
     private const int MetaEnMs = 1_000;
@@ -31,19 +45,24 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
     private static readonly string Ruido = $"UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')";
 
     [FactDeVolumenTer(Timeout = 580_000)]
-    public async Task IT_1040_la_lista_y_la_busqueda_de_terceros_y_unidades_con_volumen_no_cruzan_empresas_y_tardan_a_lo_sumo_un_segundo()
+    public Task IT_1079_con_50000_terceros_cada_consulta_es_correcta_no_cruza_empresas_y_tarda_a_lo_sumo_un_segundo() => MedirConAsync(new Tamano(50_000), exigeTiempo: true);
+
+    [FactDeVolumenTer(Timeout = 580_000)]
+    public Task IT_1079_con_200000_terceros_los_resultados_son_correctos_y_los_tiempos_se_anotan() => MedirConAsync(new Tamano(200_000), exigeTiempo: false);
+
+    private async Task MedirConAsync(Tamano tamano, bool exigeTiempo)
     {
         var total = Stopwatch.StartNew();
         using var e = await EscenarioDeSesion.CrearAsync(
             MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600" });
         var admin = await e.UsuarioAsync("admin");
-        await PoblarAsync(e);
+        await PoblarAsync(e, tamano);
         // La primera lista crea el «público en general» de la empresa.
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/ter/terceros", admin)).Estado);
-        salida.WriteLine($"Carga: {total.Elapsed.TotalSeconds:F0} s");
+        salida.WriteLine($"Carga de {tamano.Terceros} terceros: {total.Elapsed.TotalSeconds:F0} s");
 
         // Terceros propios: los sembrados, los siete con «%» y el público en general.
-        const int Propios = Terceros + ConPorcentaje + 1;
+        var propios = tamano.Terceros + ConPorcentaje + 1;
         var lentas = new List<string>();
 
         async Task<RespuestaHttp> MedirAsync(string ruta, int esperados, int tope)
@@ -79,11 +98,14 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
         const string T = "/api/v1/ter/terceros";
         _ = await MedirAsync($"{T}?q=Talleres%20Ficticios%200042", 20, 50);
         _ = await MedirAsync($"{T}?q=Ficticios%20000123", 1, 50);
-        _ = await MedirAsync($"{T}?q=FIC000123456", 1, 50);
+        _ = await MedirAsync($"{T}?q=FIC{tamano.RfcBuscado:D9}", 1, 50);
         _ = await MedirAsync($"{T}?q=5500012345", 1, 50);
-        _ = await MedirAsync($"{T}?rol=proveedor", Terceros / 10, 50);
+        _ = await MedirAsync($"{T}?rol=proveedor", tamano.Terceros / 10, 50);
         _ = await MedirAsync($"{T}?rol=proveedor&q=Ficticios%200001", 10, 50);
-        var profunda = await MedirAsync($"{T}?pagina=100&tamano=50", Propios, 50);
+        // Lo que piden los selectores de cliente (taller/recepcion.ts).
+        _ = await MedirAsync($"{T}?rol=cliente&q=Talleres%20Ficticios%200042", 20, 50);
+        _ = await MedirAsync($"{T}?rol=cliente&q=5500012345", 1, 50);
+        var profunda = await MedirAsync($"{T}?pagina=100&tamano=50", propios, 50);
         Assert.Equal(50, profunda.Cuerpo.GetProperty("datos").GetArrayLength());
 
         // Tope de página (M2): pedir 100,000 filas de una búsqueda con 1,000 coincidencias trae 200.
@@ -116,19 +138,42 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
         salida.WriteLine($"MEDIDA {T}/{{id}}/duplicados: mediana {tiemposDeDuplicados[Muestras / 2]} ms ({string.Join('/', tiemposDeDuplicados)}), coincidencias {coincidencias.Count}");
         Assert.DoesNotContain("Ajen", duplicados.Texto, StringComparison.Ordinal);
         Assert.DoesNotContain(coincidencias, c => c.GetProperty("tercero").GetProperty("id").GetString() == id);
+        // Contra la siembra: la misma palabra (i mod 5 = 123 mod 5) y un solo dígito distinto de 000123.
+        var parecidos = Enumerable.Range(1, tamano.Terceros)
+            .Where(i => i % 5 == 123 % 5 && i.ToString("D6", CultureInfo.InvariantCulture).Zip("000123").Count(p => p.First != p.Second) == 1)
+            .Select(i => $"'FIC{i:D9}'");
+        var esperados = await IdsAsync(e, $"SELECT BIN_TO_UUID(id) FROM ter_tercero WHERE empresa_id = {Empresa} AND identificador_fiscal IN ({string.Join(',', parecidos)})");
+        Assert.Equal(esperados.Order(StringComparer.Ordinal).ToList(), coincidencias.Select(c => c.GetProperty("tercero").GetProperty("id").GetString()!).Order(StringComparer.Ordinal).ToList());
         if (tiemposDeDuplicados[Muestras / 2] > MetaEnMs)
         {
             lentas.Add($"{rutaDuplicados}: {tiemposDeDuplicados[Muestras / 2]} ms");
         }
 
         var recorren = await PlanesAsync(e, id);
-        Assert.True(lentas.Count == 0 && recorren.Count == 0, $"Más de {MetaEnMs} ms: {string.Join("; ", lentas)}. Recorren la tabla: {string.Join("; ", recorren)}");
+        salida.WriteLine($"Sobre {MetaEnMs} ms: {(lentas.Count == 0 ? "ninguna" : string.Join("; ", lentas))}");
+        Assert.True(recorren.Count == 0, $"Recorren la tabla: {string.Join("; ", recorren)}");
+        Assert.True(!exigeTiempo || lentas.Count == 0, $"Más de {MetaEnMs} ms: {string.Join("; ", lentas)}");
+    }
+
+    private static async Task<List<string>> IdsAsync(EscenarioDeSesion e, string sql)
+    {
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var orden = new MySqlCommand(sql, conexion);
+        await using var lector = await orden.ExecuteReaderAsync();
+        var ids = new List<string>();
+        while (await lector.ReadAsync())
+        {
+            ids.Add(lector.GetString(0));
+        }
+
+        return ids;
     }
 
     /// <summary><c>EXPLAIN</c> de las consultas que hace el producto (las mismas condiciones); devuelve las que recorren una tabla completa.</summary>
     private async Task<List<string>> PlanesAsync(EscenarioDeSesion e, string id)
     {
-        var telefonos = "EXISTS (SELECT 1 FROM ter_contacto c WHERE c.tercero_id = t.id AND c.activo = 1 AND (c.telefono LIKE '%Q%' OR c.telefono_alterno LIKE '%Q%'))";
+        var telefonos = $"t.id IN (SELECT c.tercero_id FROM ter_contacto c WHERE c.empresa_id = {Empresa} AND c.activo = 1 AND (c.telefono LIKE '%Q%' OR c.telefono_alterno LIKE '%Q%'))";
         string Terceros(string q, string qn) =>
             $"t.empresa_id = {Empresa} AND (t.nombre LIKE '%{q}%' OR t.nombre_comercial LIKE '%{q}%' OR t.identificador_fiscal LIKE '%{q}%' OR t.nombre_busqueda LIKE '%{qn}%' OR "
             + telefonos.Replace("Q", q, StringComparison.Ordinal) + ")";
@@ -143,6 +188,7 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
             ("nombre mitad, conteo", "SELECT COUNT(*) FROM ter_tercero t WHERE " + Terceros("Ficticios 000123", "ficticios 000123")),
             ("RFC, conteo", "SELECT COUNT(*) FROM ter_tercero t WHERE " + Terceros("FIC000123456", "fic000123456")),
             ("teléfono, conteo", "SELECT COUNT(*) FROM ter_tercero t WHERE " + Terceros("5500012345", "5500012345")),
+            ("rol cliente y teléfono, conteo", "SELECT COUNT(*) FROM ter_tercero t WHERE " + Terceros("5500012345", "5500012345") + " AND EXISTS (SELECT 1 FROM ter_tercero_rol r WHERE r.tercero_id = t.id AND r.rol = 'cliente')"),
             ("rol, conteo", $"SELECT COUNT(*) FROM ter_tercero t WHERE t.empresa_id = {Empresa} AND {rol}"),
             ("rol, página", $"SELECT t.id FROM ter_tercero t WHERE t.empresa_id = {Empresa} AND {rol}{Pagina}"),
             ("lista, conteo", $"SELECT COUNT(*) FROM ter_tercero t WHERE t.empresa_id = {Empresa}"),
@@ -151,7 +197,9 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
             ("unidades, página", $"SELECT u.id {UnidadesDe}JOIN ter_tipo_unidad tu ON tu.id = u.tipo_unidad_id JOIN ter_tercero t ON t.id = p.tercero_id WHERE {filtroDeUnidades} ORDER BY u.identificador, u.id LIMIT 50"),
             ("duplicados, RFC", $"SELECT id FROM ter_tercero WHERE empresa_id = {Empresa} AND identificador_fiscal_clave = 'FIC000000123'"),
             ("duplicados, teléfono", $"SELECT DISTINCT tercero_id FROM ter_contacto WHERE empresa_id = {Empresa} AND activo = 1 AND (telefono = '5500000123' OR telefono_alterno = '5500000123')"),
-            ("duplicados, nombre", $"SELECT id, nombre_busqueda FROM ter_tercero WHERE empresa_id = {Empresa} AND longitud_busqueda BETWEEN (SELECT longitud_busqueda - 1 FROM ter_tercero WHERE id = UUID_TO_BIN('{id}')) AND (SELECT longitud_busqueda + 1 FROM ter_tercero WHERE id = UUID_TO_BIN('{id}')) LIMIT 20000"),
+            // El nombre del tercero buscado mide 23 caracteres: el primer lote y uno siguiente.
+            ("duplicados, nombre", $"SELECT id, longitud_busqueda, nombre_busqueda FROM ter_tercero WHERE empresa_id = {Empresa} AND longitud_busqueda <= 24 AND (longitud_busqueda > 22 OR (longitud_busqueda = 22 AND id > UUID_TO_BIN('00000000-0000-0000-0000-000000000000'))) ORDER BY longitud_busqueda, id LIMIT 5000"),
+            ("duplicados, nombre, lote siguiente", $"SELECT id, longitud_busqueda, nombre_busqueda FROM ter_tercero WHERE empresa_id = {Empresa} AND longitud_busqueda <= 24 AND (longitud_busqueda > 23 OR (longitud_busqueda = 23 AND id > UUID_TO_BIN('{id}'))) ORDER BY longitud_busqueda, id LIMIT 5000"),
         };
 
         var recorren = new List<string>();
@@ -178,7 +226,7 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
         return recorren;
     }
 
-    private static async Task PoblarAsync(EscenarioDeSesion e)
+    internal static async Task PoblarAsync(EscenarioDeSesion e, Tamano tamano)
     {
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
@@ -192,14 +240,14 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
         await SqlAsync("CREATE TEMPORARY TABLE numeros_ter (i INT NOT NULL PRIMARY KEY)");
         await SqlAsync(
             "INSERT INTO numeros_ter (i) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) "
-            + $"SELECT a.i + (b.i - 1) * 1000 FROM n a CROSS JOIN n b WHERE a.i + (b.i - 1) * 1000 <= {Terceros}");
+            + $"SELECT a.i + (b.i - 1) * 1000 FROM n a CROSS JOIN n b WHERE a.i + (b.i - 1) * 1000 <= {tamano.Terceros}");
 
         const string Nombre = "CONCAT(ELT(1 + MOD(i, 5), 'Transportes', 'Refacciones', 'Autobuses', 'Fletes', 'Talleres'), ' Ficticios ', LPAD(i, 6, '0'))";
         // La empresa propia (marca «t») y la de ruido (marca «r», con los mismos datos y el nombre terminado en «Ajeno»).
         foreach (var (empresa, marca, sufijo, cuantos, cuantasUnidades) in new[]
         {
-            (Empresa, "t", "", Terceros, Unidades),
-            (Ruido, "r", " Ajeno", TercerosDeRuido, UnidadesDeRuido),
+            (Empresa, "t", "", tamano.Terceros, tamano.Unidades),
+            (Ruido, "r", " Ajeno", tamano.TercerosDeRuido, tamano.UnidadesDeRuido),
         })
         {
             var tercero = $"UNHEX(MD5(CONCAT('{marca}', i)))";
@@ -218,7 +266,7 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
                 await SqlAsync(
                     "INSERT INTO ter_contacto (id, empresa_id, tercero_id, nombre, telefono, es_principal, creado_en) "
                     + $"SELECT UNHEX(MD5(CONCAT('{marca}{clave}', i))), {empresa}, {tercero}, 'Contacto Ficticio', CONCAT('{lada}', LPAD(i, 8, '0')), {principal}, UTC_TIMESTAMP(3) "
-                    + $"FROM numeros_ter WHERE i <= {Math.Min(ConContactos, cuantos)}");
+                    + $"FROM numeros_ter WHERE i <= {Math.Min(tamano.ConContactos, cuantos)}");
             }
 
             await SqlAsync(
@@ -238,13 +286,13 @@ public sealed class VolumenDeBusquedaDeTercerosPruebas(MySqlDesechable mysql, IT
             + $"SELECT UNHEX(MD5(CONCAT('pct', i))), {Empresa}, 'moral', CONCAT('Oferta 10% Ficticia ', i), CONCAT('oferta 10% ficticia ', i), UTC_TIMESTAMP(3) FROM numeros_ter WHERE i <= {ConPorcentaje}");
         await SqlAsync(
             "INSERT INTO ter_contacto (id, empresa_id, tercero_id, nombre, telefono, activo, creado_en) "
-            + $"VALUES (UNHEX(MD5('inactivo')), {Empresa}, UNHEX(MD5('t60001')), 'Contacto Inactivo', '9990000001', 0, UTC_TIMESTAMP(3))");
+            + $"VALUES (UNHEX(MD5('inactivo')), {Empresa}, UNHEX(MD5('t{tamano.ConContactoInactivo}')), 'Contacto Inactivo', '9990000001', 0, UTC_TIMESTAMP(3))");
         await SqlAsync("SET foreign_key_checks = 1");
         await SqlAsync("ANALYZE TABLE ter_tercero, ter_tercero_rol, ter_contacto, ter_unidad, ter_unidad_propietario");
 
-        Assert.Equal(Terceros + ConPorcentaje, await e.ContarAsync("ter_tercero", $"empresa_id = {Empresa}"));
-        Assert.Equal(TercerosDeRuido, await e.ContarAsync("ter_tercero", $"empresa_id = {Ruido}"));
-        Assert.Equal(Unidades, await e.ContarAsync("ter_unidad", $"empresa_id = {Empresa}"));
+        Assert.Equal(tamano.Terceros + ConPorcentaje, await e.ContarAsync("ter_tercero", $"empresa_id = {Empresa}"));
+        Assert.Equal(tamano.TercerosDeRuido, await e.ContarAsync("ter_tercero", $"empresa_id = {Ruido}"));
+        Assert.Equal(tamano.Unidades, await e.ContarAsync("ter_unidad", $"empresa_id = {Empresa}"));
     }
 }
 

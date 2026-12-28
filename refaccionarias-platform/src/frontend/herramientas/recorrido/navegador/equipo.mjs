@@ -4,6 +4,7 @@
 // recorrido presentan un certificado de cliente inventado, y el servidor las reconoce (o no) por su huella. Lo que hace «otra sesión»
 // (suspender, reactivar, revocar) va por la API con el token del administrador. Anota lo que ve; `equipo.mjs` compara con la API y la
 // base. Nunca `page.goto` después de entrar.
+import { cuerpoDe } from './cuerpo-de.mjs';
 import { base, deDonde, foto, irA, limpio, observado, paso, registrar } from './lib.mjs';
 
 // Textos literales del producto (activar-pc.ts, dispositivo.servicio.ts, syn.mensajes.ts, sesion/mensajes.ts y las plantillas).
@@ -53,6 +54,7 @@ const aparece = (l, timeout = 3000) =>
     .catch(() => false);
 const esUrlDe = (re) => (r) => re.test(new URL(r.url()).pathname);
 const SYN_EQUIPO = /\/api\/v1\/syn\/equipo$/;
+
 const PERMISOS = /\/api\/v1\/core\/sesiones\/permisos$/;
 
 /**
@@ -213,7 +215,7 @@ export async function recorrer({ navegador, siembra }) {
     async () => {
       const consulta = p.waitForResponse(esUrlDe(SYN_EQUIPO));
       await p.goto(base + '/');
-      R.equipo.sinCertificado = await (await consulta).json();
+      R.equipo.sinCertificado = await cuerpoDe(p, await consulta);
       await p.getByRole('heading', { name: 'Activar esta computadora' }).waitFor();
       const aviso = p.locator('[data-pc-sin-identidad]');
       caso('«PC sin identidad»: aparece con sin-certificado', await aparece(aviso));
@@ -471,7 +473,7 @@ export async function recorrer({ navegador, siembra }) {
       const e = await abrir(navegador, `equipo-${clave}`, S.certificados[clave]);
       const consulta = e.p.waitForResponse(esUrlDe(SYN_EQUIPO));
       await e.p.goto(S.https + '/');
-      R.equipo[clave] = await (await consulta).json();
+      R.equipo[clave] = await cuerpoDe(e.p, await consulta);
       await revisarEquipoNoAutorizado(e.p, motivo, `equipo-${motivo}`);
       await e.ctx.close();
     });
@@ -483,12 +485,12 @@ export async function recorrer({ navegador, siembra }) {
       const q = e.p;
       let consulta = q.waitForResponse(esUrlDe(SYN_EQUIPO));
       await q.goto(S.https + '/');
-      R.equipo.suspendida = await (await consulta).json();
+      R.equipo.suspendida = await cuerpoDe(q, await consulta);
       await revisarEquipoNoAutorizado(q, 'suspendida', 'equipo-suspendida');
       await cambiar('suspendida', 'reactivar');
       consulta = q.waitForResponse(esUrlDe(SYN_EQUIPO));
       await q.getByRole('button', { name: 'Volver a comprobar', exact: true }).click();
-      R.equipo.reactivada = await (await consulta).json();
+      R.equipo.reactivada = await cuerpoDe(q, await consulta);
       caso(
         'Reactivada: «Volver a comprobar» deja ver el inicio de sesión',
         await aparece(q.getByLabel('Usuario'), 10000),
