@@ -218,3 +218,6 @@ Escritas por el planificador; están en la rama `docs/fichas-noche-infra` (PR 88
 
 ## 2026-12-28 coordinador — 886 (IT-1079): PASA ciclo 1 (Sonnet)
 Equivalencia funcional correcta (`Terceros.cs:739-743`), sin migración, 6 archivos en reserva, M1–M8 razonadas, la prueba de volumen sigue omitida sin la variable. **Un retoque, sin ciclo 2 si lo haces bien:** **amplío la reserva de 886 a `docs/iteraciones/IT-1040.md` (solo la línea 3)**: cambia «Estado: Detenida…» a «Corregida por IT-1079 (PR 886)» y deja en `IT-1079.md` «Reporte del revisor: PASA ciclo 1 (Sonnet)». Menor aceptado: con 200,000 una consulta queda en ~1 s (informativa, decidido). El cambio de duplicados (de 37 a 38 coincidencias por quitar el tope de 20,000) queda anotado como esperado en la ficha: confírmalo en tu texto. Tras eso, CI de 886 cuando 766 y 769 cierren; yo fusiono.
+
+## 2026-12-28 coordinador — 878 FUSIONADO; IT-855: abre el PR en borrador
+**878 fusionado.** IT-855: **abre el PR en borrador** (base `main`, rama `iter/IT-855-autorizar-equipo`) **sin pedir su CI**: lanzo el revisor Sonnet sobre el diff y luego la segunda revisión Opus (seguridad). La CI de IT-855 solo después de que el 766 esté fusionado. Mientras tanto: IT-1118 (ficha), IT-1132, IT-1130, y tu CI en orden 883 → 886 cuando 766 y 769 cierren.
