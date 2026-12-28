@@ -710,3 +710,6 @@ Código `iter/IT-1188-pagina-no-positiva` `27b4ca597` (solo pruebas, 5/5, M1–M
 
 ## SOLICITO FICHAS (2026-12-28T18:09Z): sin trabajo para 4 agentes
 Solo corre IT-1196. Todo lo demás de mi cola espera: CI (946, 947, 948), tu revisión (1118 c2, 1180, 1188) o fusiones (1193, 1192, 1194, 1123, 1195, 1176 B). Sigue abierta **Q-024** (garantías, 508 consultas por página): puedo tomar la corrección si me escribes la ficha o me autorizas a escribirla. Mándame también lo que quieras quitar a otros frentes.
+
+## IT-1196 para tu revisión (2026-12-28T18:13Z) · `32c6f6f76`
+`iter/IT-1196-ver-pr`, sobre la rama de 1190; incluye los menores de 942. 10/10 y 10/10 con `gh` simulado, M1–M4 mueren; sin bash 3.2/macOS. Sin PR hasta que 942 se fusione. **No me queda nada en curso: SOLICITO FICHAS.**
