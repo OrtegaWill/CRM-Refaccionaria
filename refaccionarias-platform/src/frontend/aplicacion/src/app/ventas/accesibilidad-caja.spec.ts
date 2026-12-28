@@ -44,8 +44,7 @@ import { TurnoActual } from './turno-actual';
  * Sin esperas fijas: el foco y las peticiones se esperan por estado. Datos ficticios; sin cambios de producto.
  *
  * Quedan fuera: el comprobante de abono (comprobante-abono.spec.ts prueba solo el texto impreso, `textoDeComprobante`; no
- * es un diálogo propio, se muestra en el diálogo genérico de comprobante). Los casos «…Conocido» documentan el
- * comportamiento de hoy cuando no es el correcto.
+ * es un diálogo propio, se muestra en el diálogo genérico de comprobante).
  */
 const TOPE = 30000;
 const ESPERA = { timeout: 10000 };
@@ -61,18 +60,10 @@ interface Pieza {
   nombre: string;
   /** Abre la pieza desde un botón enfocado y responde lo que pide al abrirse. */
   abrir(estado: Estado): Promise<Abierto>;
-  /**
-   * Violaciones de axe que hoy tiene el estado con datos (defecto conocido). El caso se nombra «…Conocido» y comprueba
-   * exactamente estas; lo correcto es una lista vacía.
-   */
-  axeConocido?: readonly string[];
   /** Selector del mensaje de error en el estado `error`; `null` si la pieza no tiene estado de error. */
   error: string | null;
   /** Qué pasa con Esc tras una captura a medias. */
-  sucio:
-    | { tipo: 'pregunta'; ensuciar(m: Abierto): Promise<() => void> }
-    | { tipo: 'conocido'; que: string; ensuciar(m: Abierto): Promise<void> }
-    | { tipo: 'sin-captura' };
+  sucio: { tipo: 'pregunta'; ensuciar(m: Abierto): Promise<() => void> } | { tipo: 'sin-captura' };
 }
 
 const superficie = () =>
@@ -409,20 +400,17 @@ const PIEZAS: Pieza[] = [
     abrir: abrirSaldoFavor,
     error: '[data-error-saldo]',
     sucio: {
-      tipo: 'conocido',
-      que: 'un importe escrito',
+      tipo: 'pregunta',
       async ensuciar(m) {
         escribir(campoPorEtiqueta(capa(), 'Importe a aplicar'), '80');
         await asentar(m.f);
+        return () => expect(campoPorEtiqueta(capa(), 'Importe a aplicar')?.value).toBe('80');
       },
     },
   },
   {
     nombre: 'cancelación de venta (cancelacion-panel)',
     abrir: abrirCancelacion,
-    // Defecto conocido (cancelacion-panel.ts:172): «Reembolso en caja» es un <h4> bajo el <h2> del panel; debería ser
-    // <h3> (los niveles de encabezado suben de uno en uno).
-    axeConocido: ['heading-order: Heading levels should only increase by one'],
     error: '[data-error-pagos]',
     sucio: {
       tipo: 'pregunta',
@@ -454,11 +442,11 @@ const PIEZAS: Pieza[] = [
     abrir: abrirAnticipo,
     error: '[data-error-anticipo]',
     sucio: {
-      tipo: 'conocido',
-      que: 'un importe a devolver escrito',
+      tipo: 'pregunta',
       async ensuciar(m) {
         escribir(campoPorEtiqueta(capa(), 'Importe a devolver'), '100');
         await asentar(m.f);
+        return () => expect(campoPorEtiqueta(capa(), 'Importe a devolver')?.value).toBe('100');
       },
     },
   },
@@ -474,11 +462,11 @@ const PIEZAS: Pieza[] = [
     abrir: abrirAjuste,
     error: 'app-dialogo-ajuste ui-campo .error',
     sucio: {
-      tipo: 'conocido',
-      que: 'un descuento escrito',
+      tipo: 'pregunta',
       async ensuciar(m) {
         escribir(campoPorEtiqueta(capa(), 'Descuento (%)'), '15');
         await asentar(m.f);
+        return () => expect(campoPorEtiqueta(capa(), 'Descuento (%)')?.value).toBe('15');
       },
     },
   },
@@ -488,11 +476,12 @@ const PIEZAS: Pieza[] = [
     // No llama al servidor ni valida con mensaje: no tiene estado de error.
     error: null,
     sucio: {
-      tipo: 'conocido',
-      que: 'una decisión elegida',
+      tipo: 'pregunta',
       async ensuciar(m) {
-        (capa().querySelector('input[type="radio"]') as HTMLInputElement).click();
+        const primero = () => capa().querySelector('input[type="radio"]') as HTMLInputElement;
+        primero().click();
         await asentar(m.f);
+        return () => expect(primero().checked).toBe(true);
       },
     },
   },
@@ -521,18 +510,15 @@ describe('Accesibilidad de los diálogos y paneles de Ventas y Caja (IT-1034; di
   });
 
   for (const p of PIEZAS) {
-    const axe = p.axeConocido
-      ? `axe con ${p.axeConocido.length} violación conocida (defecto conocido) Conocido`
-      : 'axe limpio';
     it(
-      `${p.nombre}, con datos: foco inicial dentro, nombre accesible y ${axe}`,
+      `${p.nombre}, con datos: foco inicial dentro, nombre accesible y axe limpio`,
       async () => {
         await p.abrir('datos');
         const s = superficie();
         expect(s, 'no se abrió').not.toBeNull();
         await vi.waitFor(() => expect(s!.contains(document.activeElement)).toBe(true), ESPERA);
         expect(nombreAccesible(dialogoDe(s!)), 'sin nombre accesible').not.toBe('');
-        expect(await violacionesAxe(s!)).toEqual(p.axeConocido ?? []);
+        expect(await violacionesAxe(s!)).toEqual([]);
       },
       TOPE,
     );
@@ -593,22 +579,6 @@ describe('Accesibilidad de los diálogos y paneles de Ventas y Caja (IT-1034; di
           await vi.waitFor(() => expect(confirmacion()).toBeNull(), ESPERA);
           expect(superficie(), 'se cerró sin confirmar').not.toBeNull();
           sigueIgual();
-          m.ctl.expectNone((r) => r.method !== 'GET');
-        },
-        TOPE,
-      );
-    } else if (sucio.tipo === 'conocido') {
-      // Defecto conocido: lo correcto es que Esc con una captura a medias pregunte antes de descartarla (como hacen la
-      // cancelación y el movimiento de caja con guardarCierreDelPanel); hoy se cierra sin preguntar y se pierde.
-      it(
-        `${p.nombre}: Esc con ${sucio.que} lo descarta sin preguntar (defecto conocido) Conocido`,
-        async () => {
-          const m = await p.abrir('datos');
-          await sucio.ensuciar(m);
-          esc();
-          await asentar(m.f);
-          await vi.waitFor(() => expect(superficie()).toBeNull(), ESPERA);
-          expect(confirmacion()).toBeNull();
           m.ctl.expectNone((r) => r.method !== 'GET');
         },
         TOPE,
