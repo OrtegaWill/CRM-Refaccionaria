@@ -61,8 +61,15 @@ import { DatosDeEdicionDePc, MENSAJE_PC_CAMBIADA, PcNueva, ResultadoDePcNueva } 
 
 export const PERMISO_PCS = 'syn.dispositivo.administrar';
 
-/** Suspendida no se autoriza de nuevo: primero se reactiva o se revoca (enmienda de SPEC-SYN-001 §7). */
-export const AYUDA_SUSPENDIDA = 'Para autorizarla de nuevo, primero reactívala o revócala.';
+/** Suspendida no se autoriza de nuevo: primero se reactiva o se revoca (enmienda de SPEC-SYN-001 §7; IT-1064). */
+export const AYUDA_SUSPENDIDA =
+  'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.';
+/** IT-1064: qué significa cada valor de la columna «Método». */
+export const AYUDA_METODO =
+  'Equipo: autorizada con el programa en la PC. Navegador: autorizada desde el navegador.';
+/** IT-1064: qué significa cada valor de la columna «Protección» (las etiquetas no cambian). */
+export const AYUDA_PROTECCION =
+  'Dónde guarda la PC su permiso: TPM es el chip de seguridad; Software, el almacén de Windows; Archivo, un archivo protegido.';
 /** 422 `nombre_repetido` al autorizar de nuevo: otra PC ya usa ese nombre. */
 export const MENSAJE_AUTORIZAR_NOMBRE_REPETIDO =
   'Ya existe otra PC con ese nombre en esta sucursal. Renombra una de las dos y vuelve a autorizar.';
@@ -160,6 +167,8 @@ export class Pcs {
     tienePermiso(this.sesion.permisos(), PERMISO_BITACORA),
   );
   protected readonly ayudaSuspendida = AYUDA_SUSPENDIDA;
+  protected readonly ayudaMetodo = AYUDA_METODO;
+  protected readonly ayudaProteccion = AYUDA_PROTECCION;
 
   protected readonly datos = signal<readonly Dispositivo[]>([]);
   protected readonly cargando = signal(false);
@@ -217,7 +226,7 @@ export class Pcs {
     { clave: 'proteccion', encabezado: 'Protección', plantilla: this.celdaProteccion() },
     {
       clave: 'codigoVenceEn',
-      encabezado: 'Código vigente',
+      encabezado: 'Código sin usar',
       valor: (p) => (tieneCodigoVigente(p) ? `Hasta las ${horaDe(p.codigoVenceEn!)}` : '—'),
     },
     {
@@ -227,7 +236,15 @@ export class Pcs {
         p.ultimaActividadEn ? formatearFechaHora(p.ultimaActividadEn) : 'Sin actividad',
       peso: 2,
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 4, plantilla: this.celdaAcciones() },
+    // IT-1072: hasta seis botones juntos (activa con código: Suspender, Revocar, Editar, Autorizar de nuevo, Anular código e
+    // Historial). Con este mínimo no se recortan dentro de la celda: si no caben, la tabla se desplaza de lado (regla de Ortega).
+    {
+      clave: 'acciones',
+      encabezado: 'Acciones',
+      peso: 4,
+      minimo: 14,
+      plantilla: this.celdaAcciones(),
+    },
   ]);
   protected readonly claveFila = (p: Dispositivo) => p.id;
 
@@ -343,13 +360,13 @@ export class Pcs {
 
   /**
    * Autorizar de nuevo (IT-851, tarea 4): confirma con el nombre y su efecto, pide un código y lo muestra una sola
-   * vez. Al usarlo en la PC, la identidad anterior deja de servir.
+   * vez. Cuando la PC lo use, el permiso anterior deja de servir.
    */
   protected async autorizarDeNuevo(pc: Dispositivo): Promise<void> {
     if (this.ocupada() || pc.estado === 'suspendida' || pc.estado === 'pendiente') return;
     const acepta = await confirmar(this.superposicion, {
       titulo: `Autorizar de nuevo ${pc.nombre}`,
-      mensaje: `Se genera un código para ${pc.nombre}. Al usar el código, la identidad anterior deja de servir; conserva nombre, caja e historial.`,
+      mensaje: `Se genera un código para ${pc.nombre}. Cuando la PC lo use, el permiso anterior deja de servir; conserva nombre, caja e historial.`,
       textoConfirmar: 'Generar código',
       destructiva: false,
     });
@@ -407,7 +424,9 @@ export class Pcs {
         nombre: pc.nombre,
         venceEn: r.valor.venceEn,
         secreto,
-        enGuion: pc.metodo === 'equipo',
+        // IT-1064: el servidor da `navegador` a toda PC sin huella, también a una nueva (pendiente, sin método);
+        // en la fase 1 esa se autoriza con el programa de Windows.
+        enGuion: pc.metodo === 'equipo' || pc.estado === 'pendiente',
       },
     });
     // Al autorizar de nuevo, la lista se vuelve a leer al cerrar: muestra la hora del código vigente.

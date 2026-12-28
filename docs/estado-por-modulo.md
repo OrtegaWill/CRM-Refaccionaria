@@ -81,8 +81,6 @@ Los 25 PR abiertos el 2026-12-24 (`gh pr list --state open`). Los de base "integ
 
 Discrepancias abiertas:
 - `EXP/02-requirements/permisos.md` se comparó completo por última vez el 7-dic (ver `docs/auditoria-memoria-2026-12-07.md`);
-  no se ha vuelto a comparar.
-- `docs/pendientes-por-construir.md` es un inventario del 14-dic; en el corte del 24-dic (IT-839) se anotó en su inicio lo que ya
-  se fusionó y se pudo comprobar. El resto de sus líneas no se recotejó.
-- `docs/aceptacion/guion-demo-e2.md` dice que no hay botón para terminar el trabajo ni pantalla para cancelar mano de
-  obra; ambos están en `main` (IT-601 e IT-602).
+  no se ha vuelto a comparar. Segundo cotejo en la ficha IT-983 (`docs/iteraciones/IT-983.md`).
+- `docs/pendientes-por-construir.md` es un inventario del 14-dic; cada línea tiene su marca de recotejo del 26-dic (IT-984):
+  construido, sigue pendiente o no verificable.

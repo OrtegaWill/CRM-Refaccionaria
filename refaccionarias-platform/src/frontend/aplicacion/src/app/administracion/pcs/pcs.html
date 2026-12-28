@@ -37,6 +37,16 @@
       <ui-aviso tono="peligro" data-error-accion>{{ texto }}</ui-aviso>
     }
 
+    <!-- IT-1064: la tabla no tiene ayuda por encabezado; se explica aquí, junto a la tabla. -->
+    <div role="note" aria-label="Qué significan Método y Protección">
+      <p class="texto" id="ayuda-metodo" data-ayuda-metodo>
+        <strong>Método.</strong> {{ ayudaMetodo }}
+      </p>
+      <p class="texto" id="ayuda-proteccion" data-ayuda-proteccion>
+        <strong>Protección.</strong> {{ ayudaProteccion }}
+      </p>
+    </div>
+
     <div class="contenedor-tabla ajustada" uiAjusteFilas>
       <ui-tabla
         [ajustar]="filas.ajustar()"
