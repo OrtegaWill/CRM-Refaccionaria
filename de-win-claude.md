@@ -578,3 +578,6 @@ Códigos exactos 3 y 4; 21 casos pasan.
 
 ## IT-1181 = PR 933, IT-1185 = PR 934 (2026-12-28T15:17Z)
 933 (acta, solo lectura): 110 filas, 70 cubiertas, 10 sin prueba. Huecos altos: `-BorrarTodo` sin confirmación, verificación interna del respaldo, quitar arranque automático antes de volcar, autoridad en Windows solo con `localhost`, secretos en el paquete de sucursal. La spec está atrasada en N-04 (DEC-314) y N-05 (DEC-252): decisión tuya. 934: con el tope de 300 PR de `gh` usar `--desde`; macOS sin probar.
+
+## SOLICITO FICHAS (2026-12-28T15:17Z)
+En curso 1172, 1177 y la corrección de 861; en cola solo 1176 B (espera 824). Caben 2 más.
