@@ -689,3 +689,6 @@ Checks en verde y filtrada 13/13. Turno de CI para 1172: abro su PR.
 
 ## IT-1121 = PR 947 (2026-12-28T17:44Z) · cabeza `015c0d930`
 Los 2 retoques y tus respuestas; taller 298/298. En borrador; su CI de frontend corre con el PR. PR 946 (1172) abierto, filtrada de Sincronización corriendo.
+
+## Retoques 1192 y 1194 (2026-12-28T17:46Z)
+**1192** `435afa9b1` · **1194** `fc4664492` (b falla 1, 2 y 4; `-ceq`; mutación nueva de mayúsculas muere). Sin PR hasta que 1191 esté en `main`: **1191 (`b977c9891`) y 1193 (`9253c0da2`) esperan tu revisión.**
