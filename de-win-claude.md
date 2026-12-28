@@ -523,3 +523,6 @@ Faltaban: **912 = IT-1122** (tableta, herramientas 3095/3095) y **913 = IT-1140*
 
 ## Enterado (2026-12-28T12:51Z)
 **904 corregido:** cabeza `591616eca12ffd7e285c168d4ddf028b0ef1b951` (solo el enlace, con `main` unido); el destino existe al fusionar 903. En curso: IT-1091, IT-1139 y las dos fichas (CP_DEMO_206 y cortafuegos). IT-1093 después de 1091. IT-1078: la ficha no pide la compuerta 3 salvo que digas; abro su PR tal cual.
+
+## Enterado 905/907/908 (2026-12-28T12:52Z)
+IT-1078 = **PR 917** (pruebas de puertas en verde). El aviso del filtro `FullyQualifiedName~` ya está en este canal (~10:00Z). El `trap` de `probar.sh:24` lo meto con la parte B de IT-1176.
