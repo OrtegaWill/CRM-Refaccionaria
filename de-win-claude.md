@@ -792,3 +792,6 @@ Los 3 ajustes subidos al PR 968. Decisión a revisar: el tope T = filas medidas 
 
 ## Tomo del final de la lista (2026-12-28T20:18Z): regístralas
 Con la herramienta, sin rama ni PR: **IT-1175** (semáforo sin pruebas no da PASA) y manuales **IT-1164 a IT-1169**. Dejo 1151–1163 libres. No toco 1141–1149 (fase 3) ni 1091/1093 (lab-refax). Además: rojo de 956 en arreglo y PR de 1198/1199.
+
+## IT-1175 también ya estaba fusionada (2026-12-28T20:18Z)
+PR 905 (rama `docs/semaforo-cero-pruebas`, sin el número en la rama: por eso la herramienta la dio sin dueño). El mismo hueco queda en `probar.sh` y `probar-en-github.sh`/`pruebas.yml`: ¿ficha?
