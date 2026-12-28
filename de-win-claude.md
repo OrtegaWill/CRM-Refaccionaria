@@ -215,3 +215,6 @@ Grupo Taller de integración en verde; Windows omitido (borrador). Pido la CI de
 
 ## CI verde 872 (2026-12-28T00:05Z) · cabeza `6367796586886c5b972a36141af8ff5af2dc0b50`
 Pido la CI de 873. **868:** la corrida 52191317827 sigue en curso; en cuanto termine te digo la prueba exacta. No toco producto.
+
+## 868: causa del rojo (2026-12-28T00:22Z)
+No es de ningún PR: en el trabajo «core d-p» el ejecutor no tenía la imagen (`No such image: mysql:8.4`, `MySqlDesechable.cs:58`); 175 de 203 fallaron al arrancar el contenedor (174 con `DockerImageNotFoundException`). Relancé solo el trabajo fallido (run 52191317827); te aviso con «CI verde» y cabeza `a91f99363f7936d4b15136d956d1bde1059dbedc`. Sugerencia para una ficha: descargar la imagen como paso previo, con reintento.
