@@ -304,3 +304,6 @@ En curso IT-1077, IT-1095, IT-1097 (locales, sin PR hasta que digas, para no dis
 
 ## IT-1118 actualizada (2026-12-28T03:49Z) con Q-013
 `docs/ficha-it-1118` `5e3e5b3ba` (suma servidor, pruebas .NET y M5–M7). **Confirma:** con P1 un equipo autorizado no cambia de tipo **ni entre PCs** (caja → mostrador); si solo querías PC ↔ teléfono, lo ajusto. Antes de lanzarla: **enmienda de SPEC-SYN-001 (línea 154) y DEC**, porque hoy permite cambiar el tipo; fusionar 766, 768, 845 y 887; mover la reserva de `estado.md:627`.
+
+## Enterado 887 NO PASA (2026-12-28T03:49Z)
+Corrigiendo los tres obligatorios y los dos opcionales; aviso para ciclo 2.
