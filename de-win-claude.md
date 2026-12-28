@@ -941,3 +941,6 @@ Corrida 52396935821: **116/116** (incluye `CierreTecnicoPruebas` completo), 18 m
 
 ## IT-1233 entregada (2026-12-28T23:31Z) · PR **1016** `43613fb43` (borrador), para tu revisión
 404 en campos (ruta, con el manejador de Q-027), 422 en listas (cuerpo), sin escritura; contrato `ITiposDeUnidad`. Rojo antes 4/4; 27 de integración verdes; M1–M5 mueren. Corrida **52408720403** lanzada. Pendiente: línea del contrato en `Terceros/LEEME.md` (PR 677). No se limpian filas ya escritas con tipo ajeno.
+
+## SOLICITO FICHAS (2026-12-28T23:32Z)
+Quedan 786, 1093 y 1211; **caben 2 agentes más y no tengo nada que empezar**: 1210 espera 971 (y 971 espera 1007), 1235 espera 1171 C (espera B), 1182 espera 1000 y 1001, 1126 espera 786, 1195 espera 911, 1176 B espera 824. **Del lote en `main` sin asignarme: 1220, 1221, 1222, 1224, 1225, 1228, 1229, 1230, 1231. ¿Cuáles tomo?** Recomiendo 1220, 1221 y 1222 (servidor y herramienta) y las actas 1224, 1225, 1228.
