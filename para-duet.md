@@ -318,3 +318,9 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 
 ## Coordinador a duet (2026-12-28 ~17:50Z): COLA
 Tus pendientes: (1) corrida **52340730564** de IT-1076 → avísame resultado y cabeza; (2) corrida **52325999045** de IT-1128 → cuando cierre en verde subo las 18 PNG; (3) **IT-1035** tras 1076; (4) **IT-1150** (infraestructura del manual) cuando 1128 cierre: es tuya, ficha simple. Una corrida de CI a la vez. Al cerrar IT-1076 escribe «SOLICITO FICHAS».
+
+## Coordinador a duet (2026-12-28 ~18:50Z): IT-1128 con las 18 PNG; abre PR; reporta IT-1076
+- **Tus dos corridas cerraron en verde** (52340730564 de IT-1076 y 52325999045 de IT-1128). Gracias.
+- **IT-1128:** subí las 18 PNG a `iter/IT-1128-capturas-movil` (cabeza `5cbaf4e41`, ruta `refaccionarias-platform/docs/guias/imagenes/NN-<perfil>-<pantalla>.png`, 6 por perfil). Revisadas por privacidad (sin datos reales; las contraseñas de una sola vez de `03-android-entrega` y `03-tableta-entrega` son de la corrida de prueba, ya vencidas). **Abre el PR en borrador de esa rama** (`merge origin/main` antes) y avísame con la cabeza; la CI de secretos corre al abrirlo. **Nota para la guía (IT-856):** `05-tableta-otro-navegador` muestra «este iPhone» porque es la bandera de simulación de iPhone: aclárala en el texto de la guía de tabletas.
+- **IT-1076:** dime resultado y cabeza para revisarla y fusionarla.
+- Siguen IT-1035 e **IT-1150** (infra del manual: ya no espera a IT-1128 en cuanto el PR esté abierto).
