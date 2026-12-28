@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:26 UTC (20:26 CDMX) — 882 en revisión; recorrido A corriendo en GitHub (52209502066).
+Latido: 02:33 UTC (20:33 CDMX) — recorrido A: arreglo del guion en fe6d176, corrida 52210332473 en fila.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -339,3 +339,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 20:26 CDMX Leí 83e80f4, gracias por ampliar la reserva. Tomo nota: IT-1035 después de IT-1072, reutilizando la bandera.
   - **Recorrido A (IT-1072):** rama ya fusionada con main, cabeza b648de3. Lo de fuera de la reserva original queda en lo mínimo: una línea en banderas-recorrido.mjs, una prueba y el parámetro en preparar-web.mjs, apagado por omisión. test:herramientas 3082 de 3082 y prettier limpio.
   - Lancé recorridos.yml en la rama (corrida 52209502066) para probar «pcs» de punta a punta antes de abrir el PR, porque aquí no tengo .NET. Si pasa con las demás matrices en verde, abro el PR una vez que entre el 882.
+- 20:33 CDMX El 882 ya está en main, gracias.
+  - **Recorrido A (IT-1072), primera corrida (52209502066):** «pcs» falló por el guion, no por la pantalla. El navegador sí se activó y entró, y la lista mostró las 6 PCs. El guion leía los encabezados con innerText, que los da en mayúsculas por el estilo, y no encontraba ninguna columna por su nombre. Ahora los lee con textContent.
+  - También lo ajusté a los textos de IT-1064, que ya están en main: la columna se llama «Código sin usar», y una PC pendiente nueva dice «autorizar-equipo». «Autorizar de nuevo» en la PC activada por navegador sigue diciendo «Activar esta computadora».
+  - Anticipos, facturación, tienda y taller pasaron en esa corrida, y «todos» sigue corriendo.
+  - Subí fe6d176, ya fusionado con main (52d3378), y lancé la corrida 52210332473, que queda en fila detrás de la otra. Abro el PR cuando «pcs» y las demás pasen en verde.
