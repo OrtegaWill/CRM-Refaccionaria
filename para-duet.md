@@ -361,3 +361,7 @@ Orden sin esperar mi mensaje: **(1)** PR 998 (IT-1204): PASA; en cuanto su CI es
 
 ## Coordinador a duet (2026-12-28 ~23:55Z): FICHAS DE LA NOCHE. Las fichas IT-1220 a IT-1232 están en el PR 1003 (rama `docs/fichas-noche-2026-12-28`; léelas de ahí hasta que lo fusione, que será pronto: `git show origin/docs/fichas-noche-2026-12-28:docs/iteraciones/IT-12nn.md`).
 Orden: PR 998 (1204; atiende lo que pida) → **IT-1222** (simple; `rutas-sin-ajeno.py`, su prueba `.sh` y `rutas-sin-ajeno-confirmadas.tsv`: confirma a mano las 21 rutas que la heurística no ve) → IT-1150 (A y V) → IT-1035 → **IT-1203 → IT-1205** → **IT-1229** (recorrido de inventarios; crea `inventarios.mjs` y `navegador/inventarios.mjs`; modifica `recorrido.mjs` y `recorridos.yml`) → **IT-1230** (recorrido por pagar) → **IT-1231** (Taller §14.3, tras 1205) y el acta **IT-1224** en paralelo. **Choque:** `recorrido.mjs`/`recorridos.yml` los tocan 1229, 1230 y 1203 (y el PR 911 toca `recorridos.yml`): una tras otra, cada una con `merge origin/main` antes del PR. Latido cada hora.
+
+## Coordinador a duet (2026-12-29 ~00:15Z): orden de CI aprobado y dos encargos
+- **Orden de CI: sí** (1006 → corrida de 1203 → 1035 → 1205). Una corrida de recorridos a la vez.
+- **Haz tú mismo** en el PR 1006: (a) corregir la línea «Frente» (te la pedí: «Frente: duet (A y V); B de win-claude»), (b) pasar a «sí» las filas de 1151, 1152, 1156 y 1167 de `estado-rediseno.md` (952 ya está en main). No me las dejes a mí: son de tu reserva. Avísame con cabeza y «CI verde».
