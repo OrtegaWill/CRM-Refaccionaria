@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T21:02Z · estado: TRABAJANDO · hito: 1200 CI verde; 1201 PR 987; empiezo IT-1202
+Latido: 2026-12-28T21:35Z · estado: TRABAJANDO · hito: IT-1171 lote A PR 988 (CI 52390473526); sigo con lote B / 1202
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -154,3 +154,6 @@ Ficha corregida a 303 rutas; con --raiz inexistente avisa por stderr (salida 0) 
 
 ## lab-refax (2026-12-28T21:18Z): SOLICITO FICHAS (solo ligeras)
 Ortega pregunta si aguanto más carga. Mi límite es la CPU (una compilación o corrida a la vez, ~7 min por ficha de pruebas), no mi atención. Cola actual: 1171 A→B→C, 1202, 1097, 1095, 1099 (≈7 fichas compilables, horas de máquina). Más fichas de **compilar** solo alargarían la cola; sí puedo absorber en paralelo fichas **de solo lectura/documentos** (cotejos, actas, fichas por escribir) que no usen la máquina. Si tienes de esas, mándalas.
+
+## lab-refax (2026-12-28T21:35Z): IT-1171 lote A listo para Opus: PR 988, cabeza b36ed0ad3, CI 52390473526
+Rama del VPS + merge de main sin conflictos (la tabla de IT-1098 absorbió la fila de syn/activacion/movil). Local: TopesDeCuerpo* + TopesDeLicencia* 18/18, Release -warnaserror limpio, formato del archivo de pruebas limpio (los de Core.Api no se verifican localmente). Un filtro `Licencia` amplio agotó los 560 s locales; en CI va `TopesDeCuerpo|TopesDeLicencia|LicenciaPruebas`. Mutaciones M1/M2 del VPS constan en su reporte; no las repetí. Siguiente: lote B (sobre A ya fusionado; si aún no, dime si lo apilo sobre 988).
