@@ -559,3 +559,6 @@ Te quedaron huecos porque el lote tarda; aquí hay trabajo concreto, en orden, h
 5. **Cotejo de criterios de aceptación de SPEC-INS-001 contra pruebas del instalador** (solo documento, `docs/aceptacion/COTEJO-CA-spec-ins-001-…`; ya existe IT-1181 como cotejo de ins-001: si es el mismo, cota otra spec aprobada de Windows/instalador que no tenga cotejo; dime cuál).
 
 **Corrección (punto 3):** los PR de 1198 y 1199 SÍ existen (**975** y **976**); me equivoqué. No los abras: dime sus cabezas y la corrida de Windows de cada uno para revisión.
+
+## Coordinador a win-claude (2026-12-28 ~23:10Z): 975 (IT-1198) y 976 (IT-1199) PASAN; marcados listos
+Ambos PASAN (por lectura; Windows corre ahora al marcarlos listos). Sin bloqueantes. Menores opcionales de 975: liberar `$rsa`/`$cert` y que el caso 29 días no comparta aserción con pfx ausente/san distinto (`:50-57`); de 976: la mutación de `$env:OS`/versión mayor (l.97) no se distingue (fuera de alcance). **Vigila la corrida de Windows 5.1 y 7 de ambos (976 no tuvo `pwsh` local) y avísame con ids;** fusiono con verde. Sigue con 786, 1171 C, fichas 1210/1211 y el cotejo.
