@@ -143,7 +143,11 @@ public sealed class EditarYAnularCodigoPruebas(MySqlDesechable mysql) : PruebaDe
         var admin = await e.AdministradorAsync();
         var (id, codigo) = await ActivacionDeEquipoPruebas.PendienteAsync(e, admin, "Equipo 1", tipo);
         using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
-        Assert.Equal(HttpStatusCode.Created, (await ActivacionDeEquipoPruebas.ActivarAsync(m, cert, ActivacionDeEquipoPruebas.Cuerpo(codigo, "tpm"))).Estado);
+        // Un teléfono se autoriza por su propia ruta (IT-854), no por la de las PC.
+        var activada = tipo == "movil"
+            ? await m.EnviarAsync(HttpMethod.Post, "/api/v1/syn/activacion/movil", null, null, null, new { codigo, plataforma = "android" })
+            : await ActivacionDeEquipoPruebas.ActivarAsync(m, cert, ActivacionDeEquipoPruebas.Cuerpo(codigo, "tpm"));
+        Assert.True(activada.Estado == HttpStatusCode.Created, $"{activada.Numero}: {activada.Texto}");
         if (suspendida)
         {
             Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync(Ruta(id) + "/suspender", admin)).Estado);
@@ -176,6 +180,72 @@ public sealed class EditarYAnularCodigoPruebas(MySqlDesechable mysql) : PruebaDe
 
         Assert.True(r.Estado == HttpStatusCode.OK, $"{r.Numero}: {r.Texto}");
         Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND tipo = 'movil' AND version = {version + 1}"));
+    }
+
+    [Theory(Timeout = 240_000)]
+    [InlineData("empresa")]
+    [InlineData("sucursal")]
+    public async Task IT1118_D1_editar_una_PC_autorizada_ajena_da_el_mismo_404_que_una_inexistente_y_no_cambia_nada(string ajena)
+    {
+        const string IdAjeno = "00000000-0000-7000-8000-000000118001";
+        const string IdPropio = "00000000-0000-7000-8000-000000118002";
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.AdministradorAsync();
+        var (empresa, sucursal) = ajena == "empresa"
+            ? (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId)
+            : (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId);
+
+        // Las dos autorizadas: si la ajena se viera, el cambio de tipo daría 422 syn.dispositivo.tipo_fijo y no 404.
+        await SembrarAutorizadaAsync(e, IdAjeno, empresa, sucursal, "Ajena");
+        await SembrarAutorizadaAsync(e, IdPropio, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, "Propia");
+        var cuerpo = new { nombre = "Nombre nuevo", tipo = "movil", version = 1 };
+        var antes = await HuellaDeTablasAsync(e);
+
+        var deAjena = await EditarAsync(e, admin, IdAjeno, cuerpo);
+        var inexistente = await EditarAsync(e, admin, Guid.NewGuid().ToString(), cuerpo);
+
+        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (deAjena.Estado, deAjena.Codigo));
+        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (inexistente.Estado, inexistente.Codigo));
+        Assert.Equal(SinCorrelacion(inexistente.Texto), SinCorrelacion(deAjena.Texto));
+        Assert.Equal(antes, await HuellaDeTablasAsync(e));
+
+        // Control: la misma petición sobre la propia sí llega a la regla del tipo.
+        var propia = await EditarAsync(e, admin, IdPropio, cuerpo);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "syn.dispositivo.tipo_fijo"), (propia.Estado, propia.Codigo));
+    }
+
+    private static Task SembrarAutorizadaAsync(EscenarioDeSesion e, string id, Guid empresa, Guid sucursal, string nombre) =>
+        e.EjecutarAsync(
+            "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, creado_en, activada_en, huella, proteccion) VALUES "
+            + $"(UUID_TO_BIN('{id}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), '{nombre}', 'caja', 'activa', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3), UNHEX(SHA2('{id}', 256)), 'tpm')");
+
+    /// <summary>CHECKSUM TABLE y COUNT de lo que una edición podría tocar.</summary>
+    private static async Task<string> HuellaDeTablasAsync(EscenarioDeSesion e)
+    {
+        var texto = new System.Text.StringBuilder();
+        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        foreach (var tabla in new[] { "syn_dispositivo", "syn_bandeja_salida", "core_bitacora" })
+        {
+            await using var comando = new MySqlConnector.MySqlCommand($"CHECKSUM TABLE {tabla}", conexion);
+            await using (var lector = await comando.ExecuteReaderAsync())
+            {
+                Assert.True(await lector.ReadAsync());
+                texto.Append(tabla).Append(':').Append(Convert.ToString(lector.GetValue(1), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            texto.Append('/').Append(await e.ContarAsync(tabla)).Append(';');
+        }
+
+        return texto.ToString();
+    }
+
+    /// <summary>El cuerpo completo del error, salvo el identificador de cada petición.</summary>
+    private static string SinCorrelacion(string cuerpo)
+    {
+        var json = System.Text.Json.Nodes.JsonNode.Parse(cuerpo)!.AsObject();
+        Assert.True(json.Remove("correlacion"), cuerpo);
+        return json.ToJsonString();
     }
 
     [Fact(Timeout = 240_000)]
