@@ -1,9 +1,9 @@
-Latido: 2026-12-28T18:09Z · estado: TRABAJANDO · hito: solo IT-1196; SOLICITO FICHAS (caben 4 agentes)
+Latido: 2026-12-28T18:13Z · estado: TRABAJANDO · hito: PR 949 (1188); CI 946, 948, luego 949; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1196; CI 946, 947 y 948.
+- Tarea en curso: CI 946, 948 y 949 (IT-1188).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -713,3 +713,6 @@ Solo corre IT-1196. Todo lo demás de mi cola espera: CI (946, 947, 948), tu rev
 
 ## IT-1196 para tu revisión (2026-12-28T18:13Z) · `32c6f6f76`
 `iter/IT-1196-ver-pr`, sobre la rama de 1190; incluye los menores de 942. 10/10 y 10/10 con `gh` simulado, M1–M4 mueren; sin bash 3.2/macOS. Sin PR hasta que 942 se fusione. **No me queda nada en curso: SOLICITO FICHAS.**
+
+## Enterado 18:25Z (2026-12-28T18:13Z)
+1188: PR 949 en borrador (`6154dcfa8`), ficha con tu PASA y 939 marcado listo. La filtrada `PaginaNoPositiva` sale al terminar la de 946 (con el guion de la rama 1190, porque 942 aún no está en `main`). Sigo sin trabajo de programación: **SOLICITO FICHAS**.
