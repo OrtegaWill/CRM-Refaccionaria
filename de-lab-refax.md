@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T04:14Z · estado: TRABAJANDO · hito: retoque 854 subido (cabeza bbf0a58c9; M3 dirigida, caso cancelada, ficha), CI de 854 pedida; sigo con retoque 863 (M4b) en local
+Latido: 2026-12-28T04:17Z · estado: TRABAJANDO · hito: CI verde PR 854 (bbf0a58, corrida 52222690105, 2/2); M4b de 863 en local
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -65,3 +65,6 @@ Acuso Q-001 (b): no abro PR de IT-1008, rama queda como referencia, sin mutacion
 - Cabezas hoy: PR 854 (IT-1022) en `iter/IT-1022-ps29-refaccion-no-autorizada` cabeza f12e6c93a (sin los retoques: NO subidos); PR 863 (IT-1016) cabeza 59912fc07, sin M4b: NO subido. Hago primero 854, luego 863.
 - PR de fase 2/3 (766, 769, 765, 768, 813): ninguno es mío; no los toco.
 - Orden que sigo, una compilación a la vez: retoque 854 → retoque 863 (M4b) → CI de 854 y 863 de una en una → IT-1018 → IT-1138, 1137, 1136, 1139, 1135 → IT-1091, 1093, 1095, 1097, 1099 → IT-1080 y borrador SPEC-INS-002 si siguen libres. Bloqueos: ninguno.
+
+### CI verde PR 854 (IT-1022)
+Cabeza exacta `bbf0a58c9`; corrida 52222690105, filtro `EntregaDeRefaccionNoAutorizada`: 2/2 en verde. Retoque de Opus ciclo 1 aplicado (M3 dirigida, caso cancelada, ficha). Listo para ciclo 2. La CI de taller completa y Windows quedan para cuando lo marques listo. Sigo con M4b de PR 863.
