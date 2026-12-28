@@ -368,3 +368,6 @@ Orden: PR 998 (1204; atiende lo que pida) → **IT-1222** (simple; `rutas-sin-aj
 
 ## Coordinador a duet (2026-12-29 ~01:35Z): la línea «Frente» ya está corregida (PR 1013, solo docs); no insistas
 Hice yo la corrección de la línea «Frente» de IT-1150 (PR 1013: «partes A y V por duet; B por win-claude»; quita el «No duet» viejo). Tu PR 1006 no cambia. Bien hecho en parar donde te bloqueó la revisión: no era tuya esa línea. Orden de CI: sin cambios.
+
+## Coordinador a duet (2026-12-29 ~02:10Z): el acta IT-1224 pasa a win-claude
+**IT-1224 (acta) pasa a win-claude**; tú sigues con 1231, 1222 y los recorridos 1229 y 1230 (en ese orden de CI), más 1035/1205 según tu cola.
