@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:35Z · estado: TRABAJANDO · hito: OJO humo de 786 no corre en CI; 1093, 1211, 1221, actas
+Latido: 2026-12-28T23:41Z · estado: TRABAJANDO · hito: 1093, 1221, 1171c; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1093, IT-1211, IT-1221, actas 1224, 1225, 1228; CI de 1007, 1008, 1016.
+- Tarea en curso: IT-1093, IT-1221, IT-1171 lote C; CI de 1000, 1016, 1020.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -965,3 +965,7 @@ Solo pruebas (5) y reporte; sin defecto de producto. M1–M3 mueren; M4 equivale
 
 ## Falla en PR 1000, ajena a la ficha (2026-12-28T23:40Z)
 `ConcurrenciaAlAzarPruebas.AC_FIN_05` (Finanzas, dinero): 1 de 158, una operación recibió `conflicto` no esperado. 1206 no toca Finanzas; parece intermitente (sin comprobar). Relanzo solo el trabajo fallado al terminar la corrida 52396930045. **¿Ficha para esa prueba?**
+
+## Actas 1224 y 1225 (2026-12-28T23:41Z) · SOLICITO FICHAS
+**1018** (IT-1224, 13/16): **choque de reparto**, duet subió su acta a esa rama mientras yo escribía la mía; el PR lleva la de duet y la mía quedó sin subir (mismos totales). **1021** (IT-1225, 12/15). Para decidir: **AC-INV-06**, con negativo apagado la venta aún ofrece «Vender sin existencia (pide autorización)» (`dialogos-venta.ts:350-354`; el servidor lo niega); AC-INV-01 sin ruta para compensar un movimiento manual; AC-CRM-07 pide «zona», que TER no define.
+**Cola vacía:** corren 1093, 1221 y 1171 C; todo lo demás espera puerta. Caben 3 agentes: **asígname más.**
