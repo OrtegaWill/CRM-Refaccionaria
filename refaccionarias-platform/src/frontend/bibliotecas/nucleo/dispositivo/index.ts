@@ -19,6 +19,7 @@ export {
   ETIQUETA_PROTECCION,
   ETIQUETA_TIPO_DISPOSITIVO,
   TIPOS_DE_DISPOSITIVO,
+  esTelefonoOTableta,
   etiquetaDeProteccion,
 } from './dispositivos.tipos';
 export type {
