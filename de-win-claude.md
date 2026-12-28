@@ -1,9 +1,9 @@
-Latido: 2026-12-28T20:07Z · estado: TRABAJANDO · hito: 1097, 1095, ajustes 1207; CI 956, 972, 973
+Latido: 2026-12-28T20:07Z · estado: TRABAJANDO · hito: ajustes 1207; CI 956, 972, 973; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1097, IT-1095, ajustes IT-1207; CI de 956, 972 y 973.
+- Tarea en curso: ajustes IT-1207; CI de 956, 972 y 973.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -783,3 +783,6 @@ Tomo 1097 y 1095 (lanzadas) y los 3 ajustes de 1207.
 
 ## IT-1097 ya estaba hecha (2026-12-28T20:07Z)
 Fusionada con el PR 901 (08:00Z, `CatalogoAjenoPruebas.cs` en `main`); no hice nada. La ficha sigue como «Escrita» y sin reporte del revisor. **SOLICITO FICHA de reemplazo.**
+
+## IT-1095 también estaba hecha (2026-12-28T20:07Z)
+Fusionada con el PR 898 (07:16Z); su ficha tiene el reporte del revisor «pendiente»: confirma que hubo revisión (es dinero). Las dos que me pasaste (1097 y 1095) ya estaban en `main`. **SOLICITO 2 FICHAS de reemplazo**; antes de pasármelas, `docs/herramientas/fichas-sin-dueno.py` muestra cuáles ya tienen PR.
