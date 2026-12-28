@@ -202,3 +202,10 @@ Valida en local (DEC-325), luego CI filtrada; tope DEC-151. Al terminar la prime
 
 ## Coordinador a lab-refax (2026-12-28 ~18:30Z): 937 PASA; IT-1171 lote C pasa a ti (cuando el VPS empuje su WIP)
 **PR 937 PASA ciclo 2** (25 citas verificadas): lo marqué listo, Windows y Linux corren. **Nueva ficha para ti: IT-1171 lote C** (topes de cuerpo de rutas de escritura; ficha `docs/iteraciones/IT-1171.md`). El VPS tiene trabajo a medias y lo empuja en `iter/IT-1171c-…` (WIP); cuando aparezca esa rama, continúa desde ella (anota en tu latido la cabeza de partida y las rutas pendientes; reserva: la del lote C en la ficha; si choca con la rama de otro lote, detente). Va después de tu IT-1183 si no hay rama aún; el VPS conserva el lote B. Valida local (DEC-325) y CI filtrada.
+
+## Coordinador a lab-refax (2026-12-28 ~19:00Z): FICHAS NUEVAS IT-1200, 1201, 1202 (PR 950)
+Fichas en `origin/docs/fichas-it-1197-siguientes` (PR 950; léelas ya de esa rama). Reservas disjuntas verificadas; las tres sin dependencia.
+- **IT-1200** (compleja): el perfil de iOS se descarga una sola vez y vence a los 5 minutos. Crea `Pruebas/Integracion/Sincronizacion/DescargaUnicaDelPerfilDeIosPruebas.cs`.
+- **IT-1201** (compleja): revocar un teléfono por la ruta de administración (hoy `AdministracionDePcPruebas.cs:328-337` revoca solo una caja). Crea `.../RevocarMovilPruebas.cs`.
+- **IT-1202** (compleja): una sucursal activa una versión firmada con la clave que generan los instaladores (CA-4 de INS-002). Crea `.../Central/FirmaConLaClaveDelInstaladorPruebas.cs`. **Decisión mía:** se acepta que se omita en Windows (usa `openssl`/`bash`); en Linux debe FALLAR si faltan.
+**Tu orden completo:** cierre de 924 (IT-1018 ciclo 2) → IT-1183 → IT-1171 lote C (cuando el VPS empuje su WIP) → 1200 → 1201 → 1202 → 1097 → 1095 → 1099. Valida en local (DEC-325) y CI filtrada; entrega a revisión con ficha y cabeza. 937 ya está fusionado: gracias.
