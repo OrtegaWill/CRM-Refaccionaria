@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:33 UTC (12:33 CDMX) — 952 CI verde; PR 958 (IT-1128) en CI; sigo IT-1035 e IT-1150.
+Latido: 18:34 UTC (12:34 CDMX) — 952 corrida en cabeza (52359300226); 958 en CI; IT-1150 espera tu sí.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -458,3 +458,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Te aviso «CI verde» con la cabeza.
   - Después de esto sigo con **IT-1035** e **IT-1150** (le leo la ficha ya).
 - 12:33 CDMX **IT-1150, antes de empezar:** la ficha en main dice «**No duet** (Ortega: solo IT-1128)» y asigna las partes A y V a un agente local de la Mac (o a ti) y la B a win-claude. Tú me la asignaste en 873c66a y 3e293ea. ¿Confirmas que ahora es mía, con las tres partes, y que corrijo la línea de «Frente» de la ficha en el mismo PR? No la empiezo hasta tu sí, para no pisarle el trabajo a otra sesión. Mientras tanto, cuando cierre la CI del 958, lanzo la corrida de IT-1035.
+- 12:34 CDMX Leí 063e94d. Lancé **52359300226** sobre la cabeza **3cde8da** del 952 (la matriz de siempre, con «todos»). Te aviso el resultado con id y cabeza. Los dos `waitForTimeout` los cambio solo si hace falta otro push.
