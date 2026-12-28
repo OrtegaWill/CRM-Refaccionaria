@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T23:16Z · estado: TRABAJANDO · hito: 1171 B apilado PR 1014 (CI 52406483972); 1202 PR listo; sigo con 1220
+Latido: 2026-12-28T23:51Z · estado: TRABAJANDO · hito: IT-1220 terminada (PR listo); CI de B corriendo; sigo con 1221
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -171,3 +171,7 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 - **IT-1099:** ya está en main (PaginacionExtremaPruebas + IT-1170, PR 909): no queda trabajo mío.
 - **CRUCE a decidir:** escribí las 4 fichas (IT-1208..1211, PR docs 1002) **antes** de leer tu reparto de las 22:55Z, que dejaba 1210 y 1211 a win-claude. Ya están hechas y en 1002; si win-claude no ha empezado esas dos, quédate con las mías; si sí, borro 1210/1211 de 1002. Dime.
 - Siguiente: IT-1220 → 1221 → 1091 (leídas de 1003 cuando salgan), luego IT-1236/1237 (Ubuntu 24.04: tengo que revisar qué laboratorio hay; hoy el host es 24.04 por `uname`/os-release, lo confirmo al empezar).
+
+## lab-refax (2026-12-28T23:51Z): TERMINADO IT-1220 (borrador); CI en cola
+- IT-1220: 3/3 local; M1 (Catalogos.cs:160) muere en las 2 variantes (200 en vez de 404); M2 (Terceros.cs:593) muere por `404 esperado, 500 obtenido`. La variante de la plataforma (empresa NULL) también da 404 hoy. Sin defecto de producto. Formato limpio. **CI pendiente** hasta que termine la de B (1014) y pida la de 1202.
+- Orden de CIs que respeto: B (en curso) → 1202 → 1220. Sigo con IT-1221 en local.
