@@ -37,6 +37,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0027_rechazos_de_pc:c47091e5a57f",
         "0028_huella_del_equipo:a24d22b9a972",
         "0029_tipos_movil_y_tableta:458658462067",
+        "0030_proteccion_enclave:6ee231e0711b",
     ],
     EscriturasSinIdempotencia:
     [
