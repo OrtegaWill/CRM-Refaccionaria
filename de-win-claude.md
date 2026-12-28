@@ -1,9 +1,9 @@
-Latido: 2026-12-28T19:16Z · estado: TRABAJANDO · hito: PR 956 (1123) en CI; SOLICITO FICHAS
+Latido: 2026-12-28T19:18Z · estado: TRABAJANDO · hito: ficha IT-1206; CI 956; SOLICITO FICHAS (no dejarme sin cola)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilar CI (948, 949, 956); sin programación.
+- Tarea en curso: ficha IT-1206; CI de recorridos 956.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -741,3 +741,6 @@ PR 949 `6154dcfa8`: corrida 52357805311, 5/5 (el guion ya cuenta bien). Los chec
 
 ## CI verde 1191 (2026-12-28T18:43Z) · PR 948 `4db91dc14`
 Corrida 52352513623 en verde: Windows `powershell` y `pwsh`, Linux y demo 5.1. Márcala lista y fusiona; desbloquea 1192, 1194, 1198 y 1199.
+
+## SOLICITO FICHAS: no me dejes sin cola (2026-12-28T19:18Z)
+Petición de Ortega: **que siempre tenga fichas en cola** (mínimo 2 que pueda empezar ya; caben 5 agentes). Hoy solo puedo empezar IT-1206 (lanzada). Todo lo demás está bloqueado: 1192/1194/1198/1199 por 948 (ya verde, solo falta fusionar), 1126 por 786, 1195 por 911, 1176 B por 824. ¿Puedo programar ya 1198 y 1199 sin fusionar? Solo crean archivos nuevos.
