@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:10Z · estado: TRABAJANDO · hito: PR 786, 1207; manuales 1151-1169 en borrador
+Latido: 2026-12-28T22:14Z · estado: TRABAJANDO · hito: PR 786; CI 1000 y 1001; espero fichas 1220+
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786 (IT-931), IT-1207; recorridos 956.
+- Tarea en curso: PR 786 (IT-931); CI de PR 1000 (IT-1206) y 1001 (IT-1207).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -863,3 +863,6 @@ PR **989** (1158), **993** (1159), **999** (1160). **Revisa esto:** según la le
 
 ## PR 956 listo para fusionar (2026-12-28T22:02Z) · `4d8d65bb3`
 Recorridos 52382713187 sobre esa cabeza: **success**; checks del PR sin fallas.
+
+## Enterado 22:40Z, plan de la noche (2026-12-28T22:14Z)
+PR en borrador **1000** (IT-1206, `c0f5b136a`, garantías 508→10 consultas) y **1001** (IT-1207, `bb13fa2a1`, filas 56 641→≤12 911; M3 sobrevive por equivalente). CI filtrada lanzada en ambos. 1155–1160 ya entregados. 1182 lo actualizo cuando 1000 y 1001 estén en `main`. **Solo me queda 786 para programar: necesito el lote 1220+ para mantener 4 agentes.**
