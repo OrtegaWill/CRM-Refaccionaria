@@ -27,4 +27,20 @@ describe('banderas de la copia del recorrido', () => {
     expect(banderasDelRecorrido(['venta', 'rediseno']).pcConParDeClaves).toBe(false);
     expect(banderasDelRecorrido(['taller']).pcConParDeClaves).toBe(false);
   });
+  it('IT-1075: equipo también enciende pcConParDeClaves, y nada más que lo suyo', () => {
+    expect(banderasDelRecorrido(['equipo'])).toEqual({
+      fis: false,
+      anticipos: false,
+      taller: false,
+      pcConParDeClaves: true,
+    });
+  });
+  it('IT-1128: movil enciende pcConParDeClaves y nada más', () => {
+    expect(banderasDelRecorrido(['movil'])).toEqual({
+      fis: false,
+      anticipos: false,
+      taller: false,
+      pcConParDeClaves: true,
+    });
+  });
 });

@@ -47,7 +47,8 @@ public sealed class ConsultasTaller(ComandosSql sql, IPeriodosDeReporte periodos
     private async Task<TimeZoneInfo> ZonaAsync(Guid empresaId, Guid sucursalId, DateOnly dia, CancellationToken cancelacion)
     {
         var periodo = await periodos.ResolverAsync(empresaId, sucursalId, dia, dia, cancelacion);
-        return TimeZoneInfo.TryFindSystemTimeZoneById(periodo.Zona, out var zona) ? zona : TimeZoneInfo.Utc;
+        // La búsqueda del sistema no conoce los identificadores IANA en Windows sin ICU (NFR-COM-02).
+        return ZonasHorarias.Buscar(periodo.Zona) ?? TimeZoneInfo.Utc;
     }
 
     private static DateOnly DiaLocal(DateTimeOffset instante, TimeZoneInfo zona) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, zona).DateTime);

@@ -51,17 +51,8 @@ public sealed class EditarOrden(
 
     private async Task<Orden> DominioAsync(FilaDeOrden o)
     {
-        var ultimo = await UltimoNumeroDeEventoAsync(o.Id, CancellationToken.None);
+        var ultimo = await registro.UltimoNumeroDeEventoAsync(Actor.De(contexto.SesionRequerida), o.Id, CancellationToken.None);
         return Orden.Rehidratar(o.Estado, o.EstadoDesde.UtcDateTime, ultimo);
-    }
-
-    /// <summary>El último número de la bitácora de la orden, solo dentro de la empresa y la sucursal de la sesión (BR-CORE-001 y 002); 0 si la orden no es de ahí.</summary>
-    public async Task<int> UltimoNumeroDeEventoAsync(Guid ordenId, CancellationToken ct)
-    {
-        var sesion = contexto.SesionRequerida;
-        return (int)await sql.ContarAsync(
-            "SELECT COALESCE(MAX(numero), 0) FROM tal_orden_evento WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct,
-            ("@o", ordenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
     }
 
     private async Task<OrdenDetalle> TerminarAsync(Actor actor, FilaDeOrden antes, Orden dominio, string accion, CancellationToken ct)
