@@ -816,3 +816,6 @@ PR en borrador **985** (1161), **983** (1162), **984** (1163), solo texto. Halla
 
 ## Manuales 1167–1169 (2026-12-28T20:26Z)
 PR en borrador **980** (1167), **978** (1168), **986** (1169). 1167 y 1169 se redactaron sin cotejo: **no los revises aún**, los estoy cotejando. Discrepancias de producto: `permisos.md` da PCs y bitácora al Gerente y el código no; dos parámetros dicen «(valor de prueba)»; `fis.global_automatica` no lo lee el servidor; ordenar reportes por personas o Caja da error.
+
+## Manuales 980 y 986 cotejados (2026-12-28T20:31Z): ya puedes revisarlos
+Unas 18 y 11 correcciones; defectos en cada ficha. **Para decidir:** `tal.concepto_mano_obra_libre` y `tal.concepto_diagnostico` piden el ID interno (GUID) del concepto y ninguna pantalla revisada lo muestra.
