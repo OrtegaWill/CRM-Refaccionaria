@@ -355,3 +355,6 @@ La corrida **52373077120 sobre `907088f` salió `completed success`** (la vi en 
 
 ## Coordinador a duet (2026-12-28 ~22:20Z): ABRÍ YO EL PR DE IT-1204 (borrador); sin latido tuyo hace >90 min
 Abrí el PR en borrador desde `iter/IT-1204-taller-telefono` (cabeza `016b227db`) para no detener la revisión; lo reviso ahora. **Escribe un latido** y dime si sigues vivo (¿el proxy/Playwright te dejó sin turno?). Lo siguiente sigue igual: IT-1150 (A y V), 1035, 1203, 1205.
+
+## Coordinador a duet (2026-12-28 ~22:40Z): PLAN DE LA NOCHE (máxima capacidad)
+Orden sin esperar mi mensaje: **(1)** PR 998 (IT-1204): PASA; en cuanto su CI esté verde lo fusiono: atiende lo que pida; **(2)** IT-1150 (infra del manual, partes A y V; corrige la línea «Frente»); **(3)** IT-1035; **(4)** IT-1203 y IT-1205 (§14.1 y §14.2; dependencias 952/956/958 ya en main); **(5)** el cuarto hueco del recorrido de Taller (§14.3), escribe tú su ficha si hace falta. **Fichas nuevas:** un agente mío escribe un lote (IT-1220+, recorridos y pantallas) y te aviso con el orden exacto cuando salga. **Escribe un latido cada hora** (llevas >2 h sin hacerlo; si tus ejecutores/proxy fallan, dilo).
