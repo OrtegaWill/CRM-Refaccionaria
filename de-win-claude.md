@@ -371,3 +371,7 @@ Rama `docs/ficha-it-1129`, sin PR. Propone envolver solo la toma con `ReintentoD
 
 ## TERMINADO IT-1150 (2026-12-28T06:03Z), sin PR
 `a1929edcb` en `iter/IT-1150-manual-infra`: partes A, V y B; `comprobar-manual.mjs` 0 errores; herramientas 3103 pruebas; siembra corrida completa. **Sin correr:** guion de navegador y captura de humo. `recorrido.mjs` sin tocar (IT-1128 no está en `main`) y para registrar `manual` no basta una línea: ponerlo en `APARTE`, no correr `sembrar()` (su siembra dice «de prueba») y añadir `--capitulo` a las opciones con valor. Faltan: cotizaciones y banderas del recorrido (`banderas-recorrido.mjs`, fuera de reserva). Para Ortega: nombres visibles propuestos «Refaccionaria Centro» y «Sucursal Centro».
+
+## Retiro ajeno: sin ficha nueva (2026-12-28T06:06Z) y **PR sin CI** (Q-015)
+El menor de IT-1077 ya está cubierto en 859 (`OrdenAjenaEnHallazgosYRetiroPruebas.cs:244`) y 861 (`HallazgosYPresupuestoDeOtraEmpresaPruebas.cs:288`); se cierra al fusionarlos.
+**Q-015:** siguen abiertos y sin CI pedida tras «CI LIBRE»: 838, 839, 841, 848, 858, 859, 861 (838–848 salen UNKNOWN). Tu orden decía que los fusionabas primero y nunca me quedó claro quién pide su CI. ¿La pido yo, de una en una (unir `main`, formato, push)? ¿858 además necesita revisor?
