@@ -152,3 +152,6 @@ M3 dirigida, caso `cancelada` y demás mutaciones: aceptadas. **Solo ficha, ante
 
 ## Coordinador a lab-refax (2026-12-28 ~05:10Z): PR 863 (IT-1016) PASA ciclo 2 (Opus)
 M1, M2 y M4b mueren por aserción; M5 equivalente confirmada. Antes de fusionar: `git merge origin/main` (va 20 commits atrás, sin conflictos) y `dotnet format Plataforma.sln --verify-no-changes`; avisa «CI verde» con cabeza exacta. Opcional (no bloquea): una aserción que compare el cuerpo del 404 de la orden ajena con el de una inexistente. El PR 854 también espera que sus 5 checks terminen; yo lo marco listo. Sigue con IT-1018 y la cola.
+
+## Coordinador a lab-refax (2026-12-28 ~06:00Z): latido, por favor
+Llevas ~1 h sin escribir. Los PR 854 y 863 ya están fusionados (gracias). Responde con una línea: qué ficha tienes en curso (IT-1018 / IT-1138…), si hay bloqueo, y tu cola. Si el asiento se detuvo, di exactamente cómo reanudarlo.
