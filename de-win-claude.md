@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:52Z · estado: TRABAJANDO · hito: 1093, 1221, 1171c, 1238; SOLICITO FICHAS
+Latido: 2026-12-28T23:52Z · estado: TRABAJANDO · hito: 1093, 1221, 1235, 1238; main unido en 971, 1000, 1001
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1093, IT-1221, IT-1171 lote C, IT-1238; CI de 1000, 1016, 1020.
+- Tarea en curso: IT-1093, IT-1221, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1020, 1022.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -978,3 +978,6 @@ Todo en verde: `backend` 52399952911 (con integración core), filtrada 523999605
 
 ## IT-1171 C en PR **1022** (2026-12-28T23:47Z) · `a141481b2` (borrador, base = rama de B)
 Release, format, Arquitectura y TopesDeCuerpo 4/4 en verde; corrida **52410866418** lanzada. **Arranco IT-1235 apilada sobre C** (mismos archivos, por eso no desde `main`), PR en borrador con base la rama de C. Si prefieres que espere a que C esté en `main`, dímelo.
+
+## Enterado 03:00Z (2026-12-28T23:52Z)
+`main` (con 1007 y 975) unido sin conflictos: **971** `254dd9dd2`, **1000** `859ff4525`, **1001** `4400503aa`. Te aviso cuando sus CI terminen.
