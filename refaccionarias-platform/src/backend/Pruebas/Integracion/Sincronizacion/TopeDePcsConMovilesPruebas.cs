@@ -240,6 +240,24 @@ public sealed class TopeDePcsConMovilesPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task IT1180_4_con_la_licencia_vigente_revocar_un_movil_baja_el_conteo_y_libera_el_lugar()
+    {
+        var (e, admin) = await EscenarioAsync();
+        using var _ = e;
+        await SembrarAsync(e, "pc-una", "caja", "activa");
+        await SembrarAsync(e, "tel-uno", "movil", "activa");
+        await InstalarAsync(e, admin, 7, PcsEnLaSucursal(2));
+        AfirmarRechazo(await e.RegistrarAsync(admin, "Caja de mas"), "2", "2");
+
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/syn/dispositivos/{await IdAsync(e, "tel-uno")}/revocar", admin)).Estado);
+        var repuesta = await e.RegistrarAsync(admin, "Caja repuesta");
+
+        Assert.True(repuesta.Estado == HttpStatusCode.Created, repuesta.Texto);
+        // El lugar liberado es uno solo: con la PC y la repuesta el tope vuelve a estar lleno.
+        AfirmarRechazo(await e.RegistrarAsync(admin, "Caja de mas"), "2", "2");
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task IT1180_5_reactivar_una_tableta_suspendida_con_el_tope_lleno_la_deja_suspendida()
     {
         var (e, admin) = await EscenarioAsync();
