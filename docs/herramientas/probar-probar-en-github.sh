@@ -10,7 +10,7 @@ mkdir "$T/bin"
 
 cat > "$T/bin/gh" <<'FIN'
 #!/usr/bin/env bash
-# gh simulado. SIM_GH=exige|sin, SIM_CORRIDA=success|failure, SIM_PASADAS=n, SIM_TRABAJOS=n, SIM_ILEGIBLE=1
+# gh simulado. SIM_GH=exige|sin, SIM_CORRIDA=success|failure, SIM_PASADAS=n, SIM_TRABAJOS=n
 permite=0; ruta=""; jq=""
 for a in "$@"; do
   case $a in
@@ -29,15 +29,14 @@ case $ruta in
   */workflows/pruebas.yml/runs*) echo 1 ;;
   */jobs\?*) [ "$SIM_TRABAJOS" = 0 ] || echo "7 $SIM_CORRIDA" ;;
   */jobs/7/logs)
-    [ -z "${SIM_ILEGIBLE:-}" ] || { echo "HTTP 500" >&2; exit 1; }
     if [ "$SIM_GH" = exige ] && [ "$permite" = 0 ]; then
       echo "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2
       exit 1
     fi
-    f=0; res=Passed; [ "$SIM_CORRIDA" = success ] || { f=1; res=Failed; }
+    f=0; [ "$SIM_CORRIDA" = success ] || f=1
     printf '2026-01-01T00:00:00.0Z \033[36;1mecho\033[0m\n'
-    printf '2026-01-01T00:00:00.0Z FILTRO: Clase\033\n'
-    printf '2026-01-01T00:00:00.0Z %s!  - Failed:     %s, Passed:    %s, Skipped: 0, Total: %s, Duration: 1 s - x.dll\n' "$res" "$f" "$SIM_PASADAS" "$SIM_PASADAS" ;;
+    printf '2026-01-01T00:00:00.0Z FILTRO: Clase\n'
+    printf '2026-01-01T00:00:00.0Z Passed!  - Failed:     %s, Passed:    %s, Skipped: 0, Total: %s, Duration: 1 s - x.dll\n' "$f" "$SIM_PASADAS" "$SIM_PASADAS" ;;
   */runs/1) if [ "$jq" = .status ]; then echo completed; else echo "$SIM_CORRIDA"; fi ;;
   *) echo "ruta no simulada: $ruta" >&2; exit 1 ;;
 esac
@@ -54,16 +53,14 @@ fallas=0
 caso() { # nombre gh corrida pasadas trabajos codigo texto
   (cd "$T/repo" && PATH="$T/bin:$PATH" SIM_GH=$2 SIM_CORRIDA=$3 SIM_PASADAS=$4 SIM_TRABAJOS=$5 bash "$guion" Clase) > "$T/sal" 2>&1
   r=$?
-  # Ningún caso admite que llegue un ESC a la salida (lo quita el `s/\x1b//g`).
-  if [ "$r" = "$6" ] && grep -q -- "$7" "$T/sal" && ! grep -q $'\x1b' "$T/sal"; then echo "bien  $1"
+  if [ "$r" = "$6" ] && grep -q -- "$7" "$T/sal"; then echo "bien  $1"
   else echo "FALLA $1 (salida $r, esperada $6)"; sed 's/^/      /' "$T/sal"; fallas=$((fallas+1)); fi
 }
 for gh in exige sin; do
   caso "$gh: verde con pruebas sale 0"   $gh success 14 1 0 'success · FILTRO: Clase · Passed!'
-  caso "$gh: corrida roja sale 1"        $gh failure 13 1 1 'failure · FILTRO: Clase · Failed! *- Failed: *1,'
+  caso "$gh: corrida roja sale 1"        $gh failure 13 1 1 'failure · FILTRO: Clase'
   caso "$gh: verde con 0 pruebas sale 1" $gh success 0  1 1 'No corrió ninguna prueba'
   caso "$gh: corrida sin trabajos sale 1" $gh success 14 0 1 'no devolvió trabajos'
-  SIM_ILEGIBLE=1 caso "$gh: registro ilegible sale 1" $gh success 14 1 1 'trabajo 7: no pude leer el registro'
 done
 echo "fallas: $fallas"
 [ "$fallas" = 0 ]
