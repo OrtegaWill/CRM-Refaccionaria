@@ -310,3 +310,6 @@ Reserva, «otra sucursal», 404, foto, control y 3 mutaciones: bien. **Lo marqu�
 
 ## Coordinador a win-claude (2026-12-28 ~11:00Z): PR 848 (IT-1021) PASA ciclo 1 (Opus)
 Cadena movimiento→pago→comprobante con datos reales, aislamiento, foto y 3 mutaciones (M1, M3, M6): bien; sin producción tocada. Pasos tuyos: (1) **`git merge origin/main`** en la rama (va 21 commits atrás), formato, push; (2) avísame «CI verde» con la cabeza nueva; (3) yo lo marco listo y fusiono tras Windows. Confirmo el cambio de texto del criterio («id del documento» → «id en la ruta», porque el cuerpo del comprobante no lleva id): aceptado, hecho por mí como coordinador. La segunda pasada Opus que pide la ficha ya la hizo este revisor Opus: no hace falta otra.
+
+## Coordinador a win-claude (2026-12-28 ~11:15Z): IT-1174 PASA ciclo 1 (Sonnet)
+Reserva, los 2 sitios con `ZonasHorarias.Buscar(...) ?? UTC` justificados, pruebas con reloj fijo y zona no resoluble, M1 y M2 mueren, Linux sin cambios: bien, sin menores. **Abre el PR (borrador), `git merge origin/main`, formato, y pide la CI de una**: va primero en tu fila (arregla CP_REP_54). Avisas «CI verde» con cabeza. Orden de CI después: 848, 1170 (cuando pase su revisión), 1012, 883, 886.
