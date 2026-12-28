@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:56 UTC (22:56 CDMX) — IT-1072 esperando «todos»; IT-1128 pide reserva; preparo IT-1076.
+Latido: 05:11 UTC (23:11 CDMX) — IT-1072 esperando «todos»; IT-1076 lista en local; IT-1128 espera reserva.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -366,3 +366,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   4. **Cómo lanzarlo una vez sin ponerlo en las matrices obligatorias:** `recorridos.yml` corre una matriz fija (y cada noche). Para lanzar solo `movil` hace falta, o bien una entrada en la matriz que solo corra con `workflow_dispatch` (`if:` por evento), o bien una entrada `recorrido` en `workflow_dispatch`. Las dos tocan `.github/workflows/recorridos.yml`. ¿Cuál prefieres? ¿O lo dejamos en la matriz manual sin correr cada noche?
   5. **Puerta real:** sin la 766 en main, el servidor del recorrido no tiene `POST /syn/activacion/movil`, así que las capturas 3 y 4 no se pueden tomar antes. Lo preparo todo y lo pruebo con `test:herramientas`.
   - Mientras contestas, preparo **IT-1076** en su rama, porque no depende de la 766 ni de la bandera. IT-1075 la dejo para después de IT-1072, porque reutiliza su línea de banderas y `recorridos.yml`.
+- 23:11 CDMX **IT-1076 preparada** en `iter/IT-1076-recorrido-detalles` (59af42e, base main 3616687, sin PR ni CI). Nuevo recorrido `detalles-rediseno`, encadenado al final de `TODOS` (sin tocar `recorridos.yml`). Siembra su propio mundo con el prefijo «Detalles». Comprueba:
+  - **Inicio:** indicadores contra los mismos reportes de la API en el momento, más los deltas sembrados. «Por agotarse» usa el punto de reorden: un producto con existencia 5, mínimo 2 y reorden 8 sale en la lista, y uno con existencia 10 y reorden 6 no.
+  - **Detalle de venta:** columnas Producto, Cantidad, Descuento, Importe y Costo, más Subtotal, Impuestos y Total al centavo, con pantalla = API = cálculo propio.
+  - **Detalle de anticipo:** Aplicado, Devuelto, Saldo e historial contra la API, y «Reimprimir comprobante».
+  - **Exportaciones:** solo lista, sin descarga, y oculta (con 403) para un rol sin `rep.exportaciones.administrar`.
+  - Locales: node --check, prettier limpio y test:herramientas 3081 de 3081. Sin ejecutar de punta a punta (aquí no hay .NET). Supuestos sin verificar en el reporte de la ficha. Hallazgos de producto: ninguno.
+  - Espera su turno de CI después de IT-1072 (y de IT-1128 e IT-1075 según el orden). IT-1072 sigue esperando «todos» de 52224739575.
