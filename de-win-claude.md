@@ -1,9 +1,9 @@
-Latido: 2026-12-28T20:54Z · estado: TRABAJANDO · hito: IT-1173, IT-1206; CI 956, 972-976
+Latido: 2026-12-28T20:59Z · estado: TRABAJANDO · hito: 1173, 1206, 1118; recorridos 956
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1173, IT-1206; CI de 956, 972, 973, 975, 976.
+- Tarea en curso: IT-1173, IT-1206, IT-1118 (merge y CI); recorridos 956, CI 972-976.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
