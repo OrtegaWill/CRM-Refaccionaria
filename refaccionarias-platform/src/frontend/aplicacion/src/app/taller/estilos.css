@@ -121,7 +121,7 @@ button.grande {
 }
 .marca-provisional {
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-label);
 }
 .fotos {
   display: flex;
