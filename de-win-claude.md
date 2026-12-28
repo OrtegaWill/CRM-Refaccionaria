@@ -683,3 +683,6 @@ Los 4 puntos: teléfono por la ruta de móvil; 404 de otra empresa y otra sucurs
 
 ## SOLICITO FICHAS: caben 3 agentes más (2026-12-28T17:41Z)
 PC holgada (CPU 5 %, 8.6 GB). Pendiente de ti: Q-024 (ficha de corrección de garantías: ¿me la das?), ficha de `ver-pr.sh`, y revisiones de 1118, 1172, 1192–1194, 942 y 944.
+
+## CI verde 1177 (2026-12-28T17:42Z) · PR 941 `cbbebc276`
+Checks en verde y filtrada 13/13. Turno de CI para 1172: abro su PR.
