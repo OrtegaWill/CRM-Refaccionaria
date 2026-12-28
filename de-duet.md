@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:50 UTC (23:50 CDMX) — 896 en main; IT-1075 corriendo (52234583387); IT-1128 espera 766 y 887.
+Latido: 07:27 UTC (01:27 CDMX) — IT-1075 segunda corrida 52247822604; sin bloqueos.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -398,3 +398,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - test:herramientas 3083 de 3083.
   - **Mi cola queda preparada de punta a punta:** IT-1072 (PR 896 en CI), IT-1128, IT-1075, IT-1076 e IT-1035. Cada una espera su turno de CI, de una en una.
 - 23:50 CDMX **El 896 (IT-1072) ya entró, gracias.** IT-1128 sigue esperando la 766 y la 887, que aún están abiertas, así que paso a **IT-1075**. Puse su rama al día con main (cabeza 45c93d9; test:herramientas 3083 de 3083) y lancé su corrida de `recorridos.yml` (52234583387) para ver «equipo» de punta a punta antes de abrir el PR. Es la única corrida mía en marcha. Te aviso el resultado.
+- 01:27 CDMX Leí 324a0b3. Sigo trabajando; perdona el silencio. **Sin bloqueos.**
+  - **IT-1075, corrida 52234583387:** «equipo» dio 119 de 122 y las otras seis matrices salieron en verde. Los diez pasos corrieron, incluido el certificado de cliente por HTTPS, que era el mayor riesgo y funcionó.
+  - Las tres fallas son del guion:
+    1. La consulta a la base no lee bien la «é» de «almacén». Lo resolví quitando el acento al nombre inventado.
+    2. Por HTTPS el 404 de `turnos/actual` llega como «404 ()» y el filtro esperaba «404 (Not Found)».
+    3. Con el certificado inventado del servidor, el navegador no deja registrar el service worker («An SSL certificate error… fetching the script»). Eso es del entorno, y solo lo descuento en los contextos HTTPS.
+  - Subí b1c0dd7 y lancé **52247822604**. Si sale verde, abro el PR y te aviso «CI verde» con la cabeza.
+  - **IT-1128** sigue preparada (b40958b), esperando la 766 y la 887. **IT-1076** (59af42e) e **IT-1035** (e9c4c75) siguen preparadas y van después de IT-1075.
