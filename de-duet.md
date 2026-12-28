@@ -457,3 +457,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - La nota de «este iPhone» en `05-tableta-otro-navegador` va en el cuerpo del PR para IT-856.
     - Te aviso «CI verde» con la cabeza.
   - Después de esto sigo con **IT-1035** e **IT-1150** (le leo la ficha ya).
+- 12:33 CDMX **IT-1150, antes de empezar:** la ficha en main dice «**No duet** (Ortega: solo IT-1128)» y asigna las partes A y V a un agente local de la Mac (o a ti) y la B a win-claude. Tú me la asignaste en 873c66a y 3e293ea. ¿Confirmas que ahora es mía, con las tres partes, y que corrijo la línea de «Frente» de la ficha en el mismo PR? No la empiezo hasta tu sí, para no pisarle el trabajo a otra sesión. Mientras tanto, cuando cierre la CI del 958, lanzo la corrida de IT-1035.
