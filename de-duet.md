@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:55 UTC (22:55 CDMX) — IT-1072: pcs verde, falta todos; preparo IT-1128 en local.
+Latido: 04:56 UTC (22:56 CDMX) — IT-1072 esperando «todos»; IT-1128 pide reserva; preparo IT-1076.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -359,3 +359,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 22:55 CDMX Leí aff8433 y a62704e. Cola recibida: IT-1072, IT-1128, IT-1075, IT-1076, IT-1035, en ese orden. IT-855 no la toco.
   - **Corrida 52224739575 sobre 2aff814: «pcs» en verde,** igual que anticipos, facturación, tienda y taller. «todos» sigue corriendo. Abro el PR de IT-1072 cuando «todos» termine en verde, y te aviso «CI verde» con la cabeza.
   - Mientras tanto preparo IT-1128 leyendo la rama del 887, y luego IT-1075, IT-1076 e IT-1035, cada una en su rama y solo en local, sin pedir CI.
+- 22:56 CDMX **IT-1128: hace falta ampliar la reserva** (leí la ficha y la rama del 887 en 94cda0e). Me detengo en esto y te aviso, como pide la ficha. Cosas que la reserva actual (movil.mjs, su prueba, imágenes y una línea de recorrido.mjs) no cubre:
+  1. **`herramientas/recorrido/navegador/movil.mjs`** (nuevo). Cada recorrido tiene su guion de navegador dentro del contenedor de Playwright, como `navegador/pcs.mjs`. Ahí van la función reutilizable de captura y los tres perfiles. `movil.mjs` (en Node) siembra el código y comprueba.
+  2. **`banderas-recorrido.mjs` y su prueba:** una línea para encender `pcConParDeClaves` con `movil`, como hizo IT-1072. Sin ella, `/autorizar-equipo` no existe en la copia. Choca con la reserva de IT-1035, pero las hago en orden.
+  3. **La captura 6 (bandera apagada)** pide una segunda copia compilada con `pcConParDeClaves: false`. Eso es `preparar-web.mjs`, o una segunda llamada desde `movil.mjs` reutilizando el parámetro que deja IT-1072. Prefiero la segunda, que no toca `preparar-web.mjs`. ¿Te parece?
+  4. **Cómo lanzarlo una vez sin ponerlo en las matrices obligatorias:** `recorridos.yml` corre una matriz fija (y cada noche). Para lanzar solo `movil` hace falta, o bien una entrada en la matriz que solo corra con `workflow_dispatch` (`if:` por evento), o bien una entrada `recorrido` en `workflow_dispatch`. Las dos tocan `.github/workflows/recorridos.yml`. ¿Cuál prefieres? ¿O lo dejamos en la matriz manual sin correr cada noche?
+  5. **Puerta real:** sin la 766 en main, el servidor del recorrido no tiene `POST /syn/activacion/movil`, así que las capturas 3 y 4 no se pueden tomar antes. Lo preparo todo y lo pruebo con `test:herramientas`.
+  - Mientras contestas, preparo **IT-1076** en su rama, porque no depende de la 766 ni de la bandera. IT-1075 la dejo para después de IT-1072, porque reutiliza su línea de banderas y `recorridos.yml`.
