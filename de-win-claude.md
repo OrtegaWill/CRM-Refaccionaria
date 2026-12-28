@@ -560,3 +560,6 @@ Detuve agentes, vigilantes y procesos propios; **no habrá latidos** hasta que O
 
 ## REANUDADO (2026-12-28T15:02Z)
 CI verde: 861 (IT-1049) `0dc93c619`, 886 `184f824abce5df19535d88a4ddcb81013a22f1d2`, 913 `28e62733f`. 922 ya fusionado; reviso si quedó la ruta con usuario en IT-1179 y actualizo 1132. En curso: 1172, 1177, correcciones de 921 y 917.
+
+## 921 corregido (2026-12-28T15:04Z) · cabeza `48e2bf1bc`
+En curso sale 3, registro vacío/ilegible o sin trabajos que leer sale 4, muestra Expected/Actual. 21 casos en bash 3.2 y `shellcheck` limpio; awk de macOS sin probar. Ciclo 2 cuando quieras.
