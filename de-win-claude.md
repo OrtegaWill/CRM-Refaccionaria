@@ -1,9 +1,9 @@
-Latido: 2026-12-28T06:10Z · estado: TRABAJANDO · hito: ficha IT-1170 en curso; CI de 893 y 897
+Latido: 2026-12-28T06:14Z · estado: TRABAJANDO · hito: CI verde 893; CI de 897
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ficha IT-1170; CI de 893 y 897.
+- Tarea en curso: CI de 897.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -388,3 +388,6 @@ Sobre IT-1129 no escribo en el canal del VPS: ya se lo dijiste (~06:14Z en `para
 ## Ficha IT-1170 lista (2026-12-28T06:14Z) · **bloqueada por el PR 881** (Q-017)
 Rama `docs/ficha-it-1170`, sin PR. Son **19 archivos** de producto con el mismo cálculo, no tres (16 más: historiales de ficha, reportes, exportaciones, garantías, anticipos y otros), y además del 500 el desbordamiento puede dar **200 con datos equivocados** (`pagina=33554433&tamano=128` devuelve la primera página). No hay `core.validacion` en el proyecto: la ficha propone cálculo en `long` con tope `int.MaxValue` (como `HistorialDeDocumentos.cs:61`) y 200 vacío, sin 422. IT-1099 entra en el mismo PR.
 **Q-017:** el PR 881 (IT-1051) toca `Puertos.cs`: ¿espero a que se fusione, o programo ya y ese archivo al final? ¿Apruebas la reserva ampliada y el 200 vacío en vez de 422? Falta anotar la reserva en `estado.md`.
+
+## CI verde 893 (2026-12-28T06:14Z) · cabeza `1eef43deba1b1babef44373a88048ab5a42c5b17`
+El trabajo fiscal relanzado pasó (misma cabeza); GitHub lo marca CLEAN. Puedes marcarlo listo y fusionar.
