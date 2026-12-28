@@ -722,3 +722,6 @@ En `174425067` los checks del PR quedaron en verde, **con `sincronizacion sucurs
 
 ## Enterado 18:45Z y 19:00Z (2026-12-28T18:25Z)
 Lanzadas 1123 (prioridad), 1197, PR 1193 y 1124 (con puerta de 1126). 1196 duplicaba a 1197: la dejo solo con `ver-pr.sh` y sus menores pasan a 1197. 1198, 1199, 1192 y 1194 esperan 948.
+
+## PR 951 (1193) y 954 (1124) (2026-12-28T18:27Z)
+**951** borrador, 19 PASA en local; falta CI Windows (la engancha 948). **954** borrador, fusionar después de 1123; guarda simulada bien, sin correr los guiones completos; falta `instalador/LEEME.md` §Banderas (lo tiene el PR 777). **IT-1126:** puerta no cumplida (PR 786 y 1123).
