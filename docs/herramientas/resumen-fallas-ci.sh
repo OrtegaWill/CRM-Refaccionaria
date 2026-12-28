@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # IT-1139: resume en un archivo corto por qué falló una corrida de la CI (40 líneas como máximo por trabajo).
 # Uso: resumen-fallas-ci.sh <id-de-corrida> [salida]   (por omisión /tmp/fallas-<id>.txt). Solo lectura; bash 3.2.
+# Sale 0 solo si pudo leer todo: 1 si gh falla, 3 si la corrida no ha terminado, 4 si un registro está vacío o ilegible o no hay trabajo que explique la falla.
 set -u
 id=${1:-}
 case "$id" in ''|*[!0-9]*) echo "uso: $(basename "$0") <id-de-corrida> [salida]" >&2; exit 2 ;; esac
@@ -9,6 +10,18 @@ export GH_REPO=${GH_REPO:-OrtegaWill/CRM-Refaccionaria}
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/fallas-XXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
+
+if ! estado=$(gh run view "$id" --json status,conclusion --jq '.status + " " + (.conclusion // "")'); then
+  echo "no pude leer la corrida $id con gh" >&2; exit 1
+fi
+read -r situacion final <<EOT
+$estado
+EOT
+if [ "$situacion" != completed ]; then
+  echo "corrida en curso ($situacion): todavía no hay resumen" > "$salida"
+  echo "$salida: corrida en curso ($situacion)" >&2
+  exit 3
+fi
 
 if ! gh run view "$id" --json jobs --jq '.jobs[]
   | select(.conclusion=="failure" or .conclusion=="timed_out" or .conclusion=="cancelled")
@@ -67,7 +80,10 @@ function otro(cat, clave, texto) {
 
   if (espera != "" && !xunit && $0 !~ /^[ \t]*$/) {
     if ($0 ~ /^ +Error Message:/) listo = 1
-    else { if (listo) msg[espera] = recortar($0); espera = "" }
+    else if (listo == 1) { msg[espera] = recortar($0); listo = 2; vistas = 0 }
+    else if (listo == 2 && ++vistas <= 6 && $0 !~ /^ +Stack Trace:|^  (Failed|Passed) /) {
+      if ($0 ~ /^ *(Expected|Actual) *:/) msg[espera] = msg[espera] " | " recortar($0)
+    } else espera = ""
   }
 
   if ($0 ~ /^  Failed .+ \[[^][]*(ms|s|m|h)\]$/) {
@@ -112,6 +128,7 @@ AWK
 : > "$salida" || exit 1
 : > "$work/cuenta"
 n=0
+ilegibles=0
 tab=$(printf '\t')
 while IFS="$tab" read -r jid nombre conclusion paso; do
   [ -n "$jid" ] || continue
@@ -121,15 +138,27 @@ while IFS="$tab" read -r jid nombre conclusion paso; do
   if ! gh api "$ruta" --allow-escape-sequences > "$work/registro" 2>/dev/null < /dev/null &&
      ! gh api "$ruta" > "$work/registro" 2>/dev/null < /dev/null; then
     : > "$work/registro"
-    nombre="$nombre [registro no disponible]"
+  fi
+  # Todo registro de GitHub trae marcas de tiempo: sin ninguna, está vacío, no bajó o no es un registro.
+  if ! LC_ALL=C grep -aqE '^.{0,3}[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:' "$work/registro"; then
+    ilegibles=$((ilegibles + 1))
+    printf '== %s (%s)\nPaso: %s\nregistro vacío o ilegible\n' "$nombre" "$conclusion" "${paso:-(sin paso marcado)}" | cut -c1-200 >> "$salida"
+    continue
   fi
   TRABAJO=$nombre CONCLUSION=$conclusion PASO=$paso CUENTA="$work/cuenta" LC_ALL=C \
     awk -f "$work/resumir.awk" "$work/registro" >> "$salida" || exit 1
 done < "$work/trabajos"
 
 if [ "$n" -eq 0 ]; then
-  echo "sin trabajos fallidos" > "$salida"
-  echo "$salida: sin trabajos fallidos"
+  case "$final" in
+    success|skipped|neutral) echo "sin trabajos fallidos" > "$salida"; echo "$salida: sin trabajos fallidos" ;;
+    *) echo "la corrida terminó en $final sin trabajos fallidos que leer" > "$salida"
+       echo "$salida: la corrida terminó en $final sin trabajos fallidos que leer" >&2; exit 4 ;;
+  esac
 else
   echo "$salida: trabajos fallidos: $n, pruebas fallidas: $(awk '{s+=$1} END{print s+0}' "$work/cuenta")"
+  if [ "$ilegibles" -gt 0 ]; then
+    echo "$salida: registro vacío o ilegible en $ilegibles trabajo(s)" >&2
+    exit 4
+  fi
 fi

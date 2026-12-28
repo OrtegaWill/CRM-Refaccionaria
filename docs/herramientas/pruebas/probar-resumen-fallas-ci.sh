@@ -12,7 +12,10 @@ cat > "$work/bin/gh" <<'GH'
 #!/usr/bin/env bash
 d=${FAKE_GH_DIR:?}
 case "$1 $2" in
-  "run view") cat "$d/trabajos" ;;
+  "run view") case "$*" in
+      *status*) if [ -f "$d/estado" ]; then cat "$d/estado"; else echo "completed failure"; fi ;;
+      *) cat "$d/trabajos" ;;
+    esac ;;
   "api "*) j=${2%/logs}
     # como el gh reciente exige la opción; con "gh-viejo" la rechaza
     if [ -e "$d/gh-viejo" ]; then [ -z "${3:-}" ] || exit 1; else [ "${3:-}" = --allow-escape-sequences ] || exit 1; fi
@@ -28,9 +31,9 @@ tiene() { grep -qF -- "$1" "$work/salida.txt"; }
 t='2026-01-01T00:00:00.0000000Z '
 registro() { while IFS= read -r l; do printf '%s%s\n' "$t" "$l"; done; }
 caso() { FAKE_GH_DIR="$work/$1"; export FAKE_GH_DIR; mkdir -p "$FAKE_GH_DIR"; }
-trabajo() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" failure "$3" >> "$FAKE_GH_DIR/trabajos"; }
+trabajo() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" "${4:-failure}" "$3" >> "$FAKE_GH_DIR/trabajos"; }
 # shellcheck disable=SC2034  # rc se lee dentro de las cadenas que evalúa afirmar
-correr() { PATH="$work/bin:$PATH" bash "$guion" 1 "$work/salida.txt" > "$work/pantalla"; rc=$?; }
+correr() { PATH="$work/bin:$PATH" bash "$guion" 1 "$work/salida.txt" > "$work/pantalla" 2> "$work/errores"; rc=$?; }
 
 caso dotnet; trabajo 11 "Servidor: unitarias" "Pruebas"
 registro > "$FAKE_GH_DIR/log-11" <<'L'
@@ -38,6 +41,8 @@ registro > "$FAKE_GH_DIR/log-11" <<'L'
   Error Message:
 [xUnit.net 00:00:01.00]     Ejemplo.Pruebas.CajaPruebas.BR_2_rechaza(monto: "1") [FAIL]
    Assert.Equal() Failure: valores distintos
+   Expected: 10
+   Actual:   12
   Stack Trace:
   Failed Ejemplo.Pruebas.CajaPruebas.BR_2_rechaza(monto: "1") [< 1 ms]
   Error Message:
@@ -48,6 +53,7 @@ correr
 afirmar '[ $rc -eq 0 ] && grep -qF "trabajos fallidos: 1, pruebas fallidas: 2" "$work/pantalla"' "dotnet: ruta y conteo en pantalla"
 afirmar 'tiene "== Servidor: unitarias (failure)" && tiene "Paso: Pruebas"' "dotnet: trabajo y paso"
 afirmar 'tiene "- Ejemplo.Pruebas.CajaPruebas.AC_1_cuadra" && tiene "Assert.Equal() Failure: valores distintos"' "dotnet: primera prueba y su mensaje"
+afirmar 'tiene "valores distintos | Expected: 10 | Actual:   12"' "dotnet: esperado y obtenido"
 afirmar 'tiene "- Ejemplo.Pruebas.CajaPruebas.BR_2_rechaza(monto: \"1\")" && tiene "sin turno abierto"' "dotnet: segunda prueba y su mensaje"
 
 caso docker; trabajo 22 "Integración" "Pruebas de integración"
@@ -71,9 +77,34 @@ afirmar 'tiene "FALLA  no creó el servicio"' "gh sin la opción de secuencias d
 
 caso sinlog; trabajo 77 "Sin registro" "Correr"
 correr
-afirmar '[ $rc -eq 0 ] && tiene "[registro no disponible]"' "registro que no baja: lo dice"
+afirmar '[ $rc -ne 0 ] && tiene "registro vacío o ilegible"' "registro que no baja: lo dice y sale con error"
 
-caso verde; : > "$FAKE_GH_DIR/trabajos"
+caso vacio; trabajo 78 "Vacío" "Correr"; : > "$FAKE_GH_DIR/log-78"
+correr
+afirmar '[ $rc -ne 0 ] && tiene "registro vacío o ilegible"' "registro vacío: error"
+
+caso binario; trabajo 79 "Binario" "Correr"; printf 'PK\003\004\000\001\377\376\n\000\000\n' > "$FAKE_GH_DIR/log-79"
+correr
+afirmar '[ $rc -ne 0 ] && tiene "registro vacío o ilegible"' "registro binario: error"
+
+caso cancelado; trabajo 80 "Cancelado" "" cancelled; : > "$FAKE_GH_DIR/log-80"
+trabajo 81 "Con registro" "Correr"; echo "${t}FALLA  algo real" > "$FAKE_GH_DIR/log-81"
+correr
+afirmar '[ $rc -ne 0 ] && tiene "== Cancelado (cancelled)" && tiene "registro vacío o ilegible" && tiene "FALLA  algo real"' "trabajo cancelado sin registro: error, y resume los demás"
+
+caso curso; echo "in_progress " > "$FAKE_GH_DIR/estado"; : > "$FAKE_GH_DIR/trabajos"
+correr
+afirmar '[ $rc -ne 0 ] && tiene "corrida en curso" && grep -qF "corrida en curso" "$work/errores" && ! tiene "sin trabajos fallidos"' "corrida en curso: no la da por verde"
+
+caso cola; echo "queued " > "$FAKE_GH_DIR/estado"; : > "$FAKE_GH_DIR/trabajos"
+correr
+afirmar '[ $rc -ne 0 ] && tiene "corrida en curso (queued)"' "corrida en cola: igual"
+
+caso sintrabajos; echo "completed startup_failure" > "$FAKE_GH_DIR/estado"; : > "$FAKE_GH_DIR/trabajos"
+correr
+afirmar '[ $rc -ne 0 ] && tiene "terminó en startup_failure"' "falla sin trabajos: no la da por verde"
+
+caso verde; : > "$FAKE_GH_DIR/trabajos"; echo "completed success" > "$FAKE_GH_DIR/estado"
 correr
 afirmar '[ $rc -eq 0 ] && tiene "sin trabajos fallidos" && grep -qF "sin trabajos fallidos" "$work/pantalla"' "sin fallas: lo dice y sale 0"
 
