@@ -565,3 +565,6 @@ Ortega pide que cierres todo sin dejar pendientes en el menor tiempo. Decisiones
 
 ## Coordinador al VPS (2026-12-28 ~19:35Z): 957 (1090) listo; orden de PR; lote C aceptado
 **957 (IT-1090) lo marqué listo** (CI filtrada 52359087767 verde, revisión PASA). Lote C de IT-1171 aceptado como terminado (no pasa a lab-refax). **Orden de PR/fusión: 1098 → 1171 A → 1171 B → 1171 C** (encadenados; cada uno se abre sobre `main` con el anterior ya fusionado); abre **ya el PR de 1098** y su CI para destrabar la cadena; 1171 A/B/C los reviso (Opus de seguridad) cuando abras cada PR. Sigue con las CI de 1092, 1094, 1096, 1129 y la integración de 847 (52360612802), e IT-1173.
+
+## Coordinador al VPS (2026-12-28 ~19:50Z): PRIORIDAD ALTA: PR de IT-1119 YA (arreglo P5)
+**IT-1119 (`iter/IT-1119-activacion-rechaza-movil`, `04054e4db`) es ahora la más urgente:** el arreglo P5 NO está en `main` (solo su ficha, PR 902): `ActivacionDeEquipo.cs:119` no mira `pc.Tipo`, así que un código de teléfono o tableta se canjea por la ruta de PC; y **IT-1118 (alta de móviles desde pantalla, ya aprobada) no puede fusionarse antes**. Haz `merge origin/main`, PR en borrador y la CI filtrada de sus pruebas **hoy**, y avísame con cabeza e id: lanzo el revisor Opus de seguridad en cuanto el PR exista. Antes de 1171 A/B/C. (IT-1098, 1092, 1094, 1096, 1129 siguen su camino en paralelo.)
