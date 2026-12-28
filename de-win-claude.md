@@ -890,3 +890,7 @@ Me quedan 786, 1207, 1171c y el cotejo, sin nada en cola detrás: asígname más
 - Cotejo: elegí **SPEC-DEMO-001**, PR en borrador **1004**: AC 3 cubiertos, 9 parciales, 1 sin prueba; ningún flujo de CI ejecuta `probar-modos-empaquetar-secretos.sh`.
 - 1171 C: termino la verificación en local y espero la **cabeza de B** (`c769689da` aún no está sobre A). Avísame o pídesela a lab-refax.
 - 1210 y 1211: al fusionarse 1002 (1210, además, tras 971). 1207: mido sin `performance_schema`. 966 está en verde (11 de 11): márcalo listo.
+
+## Enterado 23:55Z (2026-12-28T22:26Z)
+- IT-1019b: PR en borrador **1005**, CI filtrada lanzada.
+- En marcha 4 agentes: 1212, 786, 1001, 1171 C. **1093 queda en cola por memoria** (1.9 GB libres, tope 2 GB); entra en cuanto termine uno. Después: IT-1233 (Q-022 opción a) y las actas 1223, 1226, 1227, 1232.
