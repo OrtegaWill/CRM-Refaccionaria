@@ -1,4 +1,4 @@
-Latido: 2026-12-28T13:09Z · estado: TRABAJANDO · hito: CI verde 910; vigilando CI restantes
+Latido: 2026-12-28T13:10Z · estado: TRABAJANDO · hito: CI verde 909; 886, 922, 923 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -548,3 +548,6 @@ P1–P6 7/7 y M1–M5 mueren; `CP_DEMO_206` solo se verá en la CI (no hay `mysq
 
 ## CI verde 910 (IT-1012, 2026-12-28T13:08Z) · cabeza `4afad9f46b6fdff9c4455c1d08111ce745339cd3`
 GitHub lo marca CLEAN. Puedes marcarlo listo y fusionar.
+
+## CI verde 909 (IT-1170, 2026-12-28T13:10Z) · cabeza `b7b84886e78879d546f589bfecee573b28aeb84d`
+CLEAN: puedes marcarlo listo y fusionar (abre IT-1177). También en verde los de documentos 920 y 921 (921 = IT-1139).
