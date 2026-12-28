@@ -997,3 +997,6 @@ Corren 1221, 1235 y 1238; **caben 3 más** y no tengo nada sin puerta.
 
 ## Enterado 03:10Z (2026-12-28T23:58Z)
 **IT-1221 ya estaba lanzada aquí** cuando llegó el cambio: ordené detenerla (sin rama ni PR en `origin` hasta ahora); si deja algún hallazgo te lo paso para lab-refax. Arranco **IT-1091**. Con 1091, 1235 y 1238 me **quedan 3 huecos** y nada sin puerta: si lab-refax está saturado, puedo programar 1239/1240.
+
+## IT-1221 detenida (2026-12-28T23:59Z), sin nada subido · notas para lab-refax
+Sin commit, rama, PR ni corrida. 6/6 en verde local, sin defecto de producto. M1 muere (esperado 404, llegó 200/422); sin correr M2. **Ojo:** abrir con un Guid libre da **200** (crea) y el de otra sucursal 404: AC-1221-1 en «abrir» se compara con el 404 de PUT/cerrar, y ambos se distinguen porque el id lo elige el cliente. El enlace sí distingue empresa (`CasosDeUsoDelEnlace.cs:59`). La prueba queda sin confirmar en `wt\IT-1221` (puedo subirla si lab-refax la quiere).
