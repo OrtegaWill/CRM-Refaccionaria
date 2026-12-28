@@ -126,8 +126,8 @@ public sealed partial class SurtirRefacciones
             Refacciones.Condiciones[p.Condicion!], reponer: false, nota, ct);
         var cambiadas = await sql.EjecutarAsync(
             $"UPDATE tal_orden_linea SET cantidad_consumida = cantidad_consumida - @q, cantidad_no_requerida = cantidad_no_requerida + @q, {Utiles.AsignacionDeCambio} "
-            + "WHERE id = @l AND cantidad_consumida >= @q AND cantidad_consumida - cantidad_cobrada + @d >= @q AND empresa_id = @e AND sucursal_id = @s", ct,
-            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@d", devueltaEnVentas), ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            + "WHERE id = @l AND orden_id = @o AND cantidad_consumida >= @q AND cantidad_consumida - cantidad_cobrada + @d >= @q AND empresa_id = @e AND sucursal_id = @s", ct,
+            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@d", devueltaEnVentas), ("@l", lineaId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         if (cambiadas == 0)
         {
             return Resultado.Fallo<ReingresoRespuesta>(ErroresTaller.ReingresoMayorQueLoDevuelto(tope));

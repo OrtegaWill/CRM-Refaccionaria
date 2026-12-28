@@ -20,6 +20,9 @@ internal sealed record DescripcionDeEquipoPeticion(string? Nombre, string? Siste
 
 internal sealed record PeticionDeActivacionDeEquipo(string? Codigo, DescripcionDeEquipoPeticion? Descripcion, string? Proteccion);
 
+/// <summary>El cuerpo de <c>POST /syn/activacion/movil</c>. No tiene campo de huella: si llega uno, se ignora.</summary>
+internal sealed record PeticionDeActivacionDeMovil(string? Codigo, string? Plataforma);
+
 internal sealed record PeticionDeDesafio(string? DispositivoId);
 
 /// <summary>
@@ -35,6 +38,8 @@ internal static class RutasDeActivacion
         var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
         grupo.MapPost("/activacion", ActivarAsync).SinSesion().WithMetadata(limite);
         grupo.MapPost("/activacion/equipo", ActivarEquipoAsync).SinSesion().WithMetadata(limite);
+        grupo.MapPost("/activacion/movil", ActivarMovilAsync).SinSesion().WithMetadata(limite);
+        grupo.MapGet("/activacion/movil/{ficha}", DescargarMovil).SinSesion();
         grupo.MapGet("/equipo", ConsultarEquipoAsync).SinSesion();
         grupo.MapPost("/desafios", DesafiarAsync).SinSesion().WithMetadata(limite);
         grupo.MapGet("/estado", Estado).ConSesion();
@@ -86,6 +91,38 @@ internal static class RutasDeActivacion
         return resultado.Valor.Activacion is { } activacion
             ? RutasComunes.Json(activacion, StatusCodes.Status201Created)
             : RutasComunes.Error(http, StatusCodes.Status422UnprocessableEntity, RutasComunes.TipoRegla, ErroresSincronizacion.ActivacionNoValida());
+    }
+
+    /// <summary>La única respuesta que lleva la contraseña del archivo; <c>descarga</c> es la ruta de su única descarga.</summary>
+    private static async Task<IResult> ActivarMovilAsync(HttpContext http, ActivarMovil caso, CancellationToken cancelacion)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        var peticion = await RutasComunes.LeerAsync<PeticionDeActivacionDeMovil>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.EjecutarAsync(new ComandoDeActivacionDeMovil(peticion.Codigo, peticion.Plataforma, OrigenDe(http)), cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            return RutasComunes.ErrorDeRegla(http, resultado.Error!);
+        }
+
+        return resultado.Valor.Movil is { } movil
+            ? RutasComunes.Json(
+                new { dispositivoId = movil.DispositivoId, contrasena = movil.Contrasena, descarga = $"{http.Request.PathBase}{http.Request.Path.Value!.TrimEnd('/')}/{movil.Ficha}" },
+                StatusCodes.Status201Created)
+            : RutasComunes.Error(http, StatusCodes.Status422UnprocessableEntity, RutasComunes.TipoRegla, ErroresSincronizacion.ActivacionNoValida());
+    }
+
+    /// <summary>Entrega el archivo una sola vez. Ficha desconocida, usada o vencida: el mismo 404.</summary>
+    private static IResult DescargarMovil(HttpContext http, string ficha, IEntregaUnica entrega)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        return entrega.Retirar(ficha) is { } archivo
+            ? Results.File(archivo.Bytes, archivo.TipoDeContenido, archivo.Nombre)
+            : RutasComunes.ErrorDeRegla(http, ErroresSincronizacion.NoExiste("Descarga"));
     }
 
     private static async Task<IResult> ConsultarEquipoAsync(HttpContext http, ConsultarEquipo caso, CancellationToken cancelacion)
