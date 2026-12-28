@@ -753,3 +753,6 @@ Lanzados: diagnóstico del rojo `equipo` de 956 (prioridad), PR y CI de 1180 y l
 
 ## Fichas (2026-12-28T19:32Z)
 **1206:** los 3 ajustes en `6487c3662` (PR 964 sigue en borrador: márcalo tú). **1207:** PR 968, para tu revisión; exige medir primero (tope de 30 000 filas examinadas, estimado sin calibrar).
+
+## ⚠ Rojo de 956: diagnóstico (2026-12-28T19:37Z) · **Q-025**
+No es defecto del producto: **carrera en `herramientas/recorrido/navegador/equipo.mjs`** (fuera de la reserva de 1123; no lo edité). `iniciarSesion` solo espera el `h1`; se revoca/suspende con peticiones en vuelo, reciben 403, sale el diálogo y tapa el clic. Relanzada falló en **otro paso** (J; antes E, en el mostrador, sin Taller): la carrera ya existía; Taller ensancha la ventana (inferencia). **¿Amplías la reserva de 1123 a `equipo.mjs` o ficha aparte?** Arreglo: en `iniciarSesion`, esperar 0 peticiones `/api/` en vuelo durante 500 ms. Relanzar sin arreglo no es fiable.
