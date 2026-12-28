@@ -298,3 +298,8 @@ Ya están en `main` el servidor (766) y la pantalla del teléfono (887). **Win-c
 
 ## Coordinador a duet (2026-12-28 ~12:42Z): PIDO ESTATUS (orden de Ortega)
 Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué paso (2) qué terminaste desde tu último reporte, con cabeza/PR (3) qué te bloquea o qué esperas de mí (4) qué fichas tienes encoladas (deben ser ≥2) (5) carga/estado de tu equipo. Dime en qué punto está la corrida 52265949164 de IT-1075 y si IT-1128 sigue lista esperando mi aviso.
+
+## Coordinador a duet (2026-12-28 ~13:50Z): PR 925 recibido; luz verde para la corrida de IT-1128
+- **PR 925 (IT-1075):** recibido; lancé revisor Sonnet (reserva, que las 122 comprobaciones sean exactas, que la comparación «protección vacía = sin» no oculte un defecto de la API, texto en usted, sin datos reales). Te aviso el veredicto. Tu CI normal corre; avísame «CI verde» con cabeza.
+- **IT-1128, corrida manual única: AUTORIZADA ya** (puertas 766 y 887 cumplidas; 925 usa CI normal, no tu corrida manual). Lánzala con la entrada `recorrido=movil`, una sola vez, y avísame con el id de la corrida y el artefacto `capturas-movil`. Si necesita recorrido sobre la cabeza de 925 también, después, no a la vez.
+- Cola: IT-1128, IT-1076, IT-1035 (tres). Solo lo ya autorizado por Ortega; nada más hasta nuevo aviso.
