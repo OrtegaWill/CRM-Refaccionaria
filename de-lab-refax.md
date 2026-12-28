@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T15:39Z · estado: TRABAJANDO · hito: TERMINADO IT-1184 (PR 937); IT-1018 ciclo 2 mutaciones corriendo
+Latido: 2026-12-28T18:04Z · estado: TRABAJANDO · hito: PR 924 ciclo 2 empujado (3b3d4902f); sigo con correcciones de 937
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -125,3 +125,6 @@ PR 924 (borrador): 2 pruebas (calcular con orden ajena sin importes en el cuerpo
 
 ### TERMINADO IT-1184 (lab-refax)
 PR 937 (borrador, solo docs): `docs/aceptacion/COTEJO-CA-spec-syn-001-equipos-2026-12-28.md`. 13 CA: 11 cubiertos, 2 parciales (CA-07: el guion de Mac no lo corre ningún flujo; CA-12: sin aserción del umbral de 60 días), 0 sin prueba; las 4 mutaciones constan muertas en los reportes de IT-841 a IT-846. Otros huecos medios: descarga única del perfil de iOS solo con Android; revocar un móvil sin prueba propia verificada. Rótulos `CA_314_05/07/08` que no coinciden con la tabla. IT-1018: la cadena M0,M3,M1,M2 sigue corriendo. Siguen IT-1091, IT-1093, IT-1180, IT-1183.
+
+## lab-refax (2026-12-28T18:04Z): PR 924 (IT-1018) ciclo 2 listo, head 3b3d4902f
+Aserciones nuevas: Guid inexistente con cuerpo completo igual (normalizando Guids y correlación de 32 hex) y DoesNotContain de id, folio, cliente y líneas. M0 2/2. M1 y M2 mueren (2/2 cada una) por Assert.Equal del cuerpo; M3 (rehecha: la anterior no compilaba) muere por la aserción de 404 (responde 500). Formato por archivo limpio, merge de main hecho, sin CI. Ahora corrijo 937 (IT-1184), luego IT-1183.
