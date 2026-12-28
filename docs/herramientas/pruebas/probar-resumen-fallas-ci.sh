@@ -29,6 +29,7 @@ t='2026-01-01T00:00:00.0000000Z '
 registro() { while IFS= read -r l; do printf '%s%s\n' "$t" "$l"; done; }
 caso() { FAKE_GH_DIR="$work/$1"; export FAKE_GH_DIR; mkdir -p "$FAKE_GH_DIR"; }
 trabajo() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" failure "$3" >> "$FAKE_GH_DIR/trabajos"; }
+# shellcheck disable=SC2034  # rc se lee dentro de las cadenas que evalúa afirmar
 correr() { PATH="$work/bin:$PATH" bash "$guion" 1 "$work/salida.txt" > "$work/pantalla"; rc=$?; }
 
 caso dotnet; trabajo 11 "Servidor: unitarias" "Pruebas"
