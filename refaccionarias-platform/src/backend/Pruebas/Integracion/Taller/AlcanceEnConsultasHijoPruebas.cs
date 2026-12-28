@@ -200,11 +200,11 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
         return x;
     }
 
-    /// <summary>Hijos de otra sucursal (números 7 y 70) y de otra empresa (8 y 80) con el identificador de la orden propia; ninguna ruta los produciría.</summary>
+    /// <summary>Hijos de otra sucursal (números 7 y 70) y de otra empresa (9 y 90; el 8 queda libre para que un MAX sin alcance falle por aserción y no por llave repetida) con el identificador de la orden propia; ninguna ruta los produciría.</summary>
     private static async Task SembrarAjenosAsync(EscenarioDeSesion e, Guid orden)
     {
         var (registro, _) = await e.CrearUsuarioConRolAsync("ajeno-1012", ["tal.orden.consultar"]);
-        foreach (var (empresa, sucursal, numero) in new[] { (EmpresaA, OtraSucursal, 7), (OtraEmpresa, SucursalA, 8) })
+        foreach (var (empresa, sucursal, numero) in new[] { (EmpresaA, OtraSucursal, 7), (OtraEmpresa, SucursalA, 9) })
         {
             await EventoAsync(e, orden, numero * 10, empresa, sucursal);
             var presupuesto = await PresupuestoAsync(e, orden, numero * 10, "rechazado", registro.Id, empresa, sucursal);
@@ -245,7 +245,7 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
         await ExigirSiguienteAsync("hallazgo", async () => await EnviarAsync(
             x, "hallazgos", new { hallazgoId = EscenarioTaller.NuevoId(), descripcion = "Balata gastada ficticia", gravedad = "alta", clase = "necesario", version = await VersionAsync(x) }));
 
-        // El hallazgo propio es el 1, no el 8 ni el 9.
+        // El hallazgo propio es el 1, no el 8 ni el 10.
         await ExigirNumeroAsync(e, "tal_hallazgo", x.Orden, "origen = 'diagnostico'", 1);
     }
 
@@ -283,8 +283,8 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
             version = await VersionAsync(x),
         }));
 
-        await ExigirNumeroAsync(e, "tal_hallazgo", x.Orden, "origen = 'rechazo'", 1); // no 8 ni 9
-        await ExigirNumeroAsync(e, "tal_orden_linea", x.Orden, "tipo = 'concepto'", 2); // no 8 ni 9
+        await ExigirNumeroAsync(e, "tal_hallazgo", x.Orden, "origen = 'rechazo'", 1); // sin contar los ajenos (7 y 9)
+        await ExigirNumeroAsync(e, "tal_orden_linea", x.Orden, "tipo = 'concepto'", 2); // sin contar los ajenos (7 y 9)
     }
 
     [Fact(Timeout = 240_000)]
