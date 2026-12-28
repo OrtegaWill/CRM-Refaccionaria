@@ -334,3 +334,6 @@ WIP `3a9a1bc55`; M1–M7 mueren, faltan 11 mutaciones, formato, unitarias y Arqu
 
 ## Máxima capacidad (2026-12-28T04:57Z)
 Ortega pidió trabajar al máximo: retomo IT-1097 y lanzo IT-1099 (cinco agentes; .NET de una en una). PR abiertos esperando: 883, 886, 887 (CI tras 766/769).
+
+## IT-1127: PR 893 en borrador (2026-12-28T04:58Z), CI corriendo
+`1eef43deb`. Tope 90 → 150 min; `sincronizacion` partido en «sucursal» (343 casos) y «central» (332); mutaciones mueren; las 738 clases caen en un solo grupo. 766 y 769 solo se benefician al unir `main` después de fusionarlo. Te aviso «CI verde».
