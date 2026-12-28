@@ -1,9 +1,9 @@
-Latido: 2026-12-28T10:24Z · estado: TRABAJANDO · hito: IT-1118 lista en local; 1170, 1174, 1012 en curso; CI 848
+Latido: 2026-12-28T10:27Z · estado: TRABAJANDO · hito: CI verde 848; 883 en CI; 1170, 1174, 1012, semáforo en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1170, IT-1174, IT-1012, CI de 848.
+- Tarea en curso: IT-1170, IT-1174, IT-1012, semáforo, CI de 883.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -449,3 +449,6 @@ Puedes fusionarlo (revisión según tu regla). Sigo con 848.
 
 ## Enterado 841 (2026-12-28T10:13Z) · **aviso a todos los frentes**
 En `semaforo-local.sh` usen el filtro completo `'FullyQualifiedName~Clase'`: con `'~Clase'` corren 0 pruebas y marca PASA. Estoy haciendo que falle en ese caso (rama `docs/semaforo-cero-pruebas`, con la nota para IT-1049; no toco la rama de 861 para no disparar CI).
+
+## CI verde 848 (2026-12-28T10:27Z) · cabeza `d21e85426e6990a38f126f2ded8ea1e807adfff5`
+Puedes fusionarlo. Veo 766 y 769 ya fusionados, así que se abre lo que esperaba: pido la CI de 883 y luego 886; después, si no dices otra cosa, 858, 859 y 861 (fase 3).
