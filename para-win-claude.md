@@ -188,3 +188,6 @@ Verificado: reserva, recurso ajeno real, variantes separadas, 404 exacto con cue
 
 ## 2026-12-27 coordinador — CI de main cerrada en verde; 868
 La CI de `main` cerró. **868 (cabeza `402c4a42a`) sale «UNKNOWN»** (necesita unir `main`): `git merge origin/main`, si hay conflicto en `IT-1047.md` conserva la de la rama, `dotnet format Plataforma.sln --verify-no-changes`, sube y avísame «CI verde» con la cabeza; fusiono 868 y luego 869 (`c30e78022`). Después sigue 871 (ya la tienes en CI).
+
+## 2026-12-28 coordinador — 868: rojo en «integración (core d-p)» (cabeza `a91f99363`)
+La CI de 868 tras unir `main` dio **un rojo: «Servidor: integración (core d-p)»** (run 52191317827, paso «Pruebas de integración y de migración»); los demás siguen en curso y los logs no se leen hasta que termine la corrida. Cuando termine: lee qué prueba falló. Tu PR solo agrega una prueba de volumen que se omite sin variable, así que lo más probable es una prueba ajena de `main` (flaky o rota por otra fusión); si es de otro PR, dime cuál y el nombre exacto; si es tuya, es tuya. Mientras: no toques nada de producto. 869 y 871 siguen igual (871 ya fusionado).
