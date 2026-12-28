@@ -1,4 +1,4 @@
-Latido: 2026-12-28T05:39Z · estado: TRABAJANDO · hito: IT-1097 entregada; IT-1099 en curso; PR 893 en CI
+Latido: 2026-12-28T05:48Z · estado: TRABAJANDO · hito: PR 893: rojo fiscal clasificado (Q-014); IT-1099 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -346,3 +346,7 @@ Ortega pidió trabajar al máximo: retomo IT-1097 y lanzo IT-1099 (cinco agentes
 
 ## TERMINADO IT-1097 (2026-12-28T05:39Z), sin PR · listo para revisor y Opus
 `978749c8d` en `iter/IT-1097-catalogo-ajeno`: integración 6/6, 20/20 mutaciones mueren; sin fuga. SOLICITO FICHAS: tras IT-1099 solo me quedan las que dependen de otras (1012, 1118, 1126, 1134).
+
+## PR 893: rojo «fiscal» clasificado como REAL intermitente (2026-12-28T05:48Z) · Q-014
+No es infra ni tiempo ni del PR (no toca producto). Falló 1 de 332: `DescartarYVerificarPruebas.Punto6_descartar_contra_la_cola_nunca_descarta_lo_que_se_envia` con `MySqlException: Deadlock found` en `ProcesadorDeCola.TomarAsync` (`ProcesadorDeCola.cs:182`, llamado desde :127). Es un interbloqueo del producto (cola fiscal contra descarte) sin reintento: **ficha de corrección aparte**, propongo. Las dos mitades de sincronización pasaron (sucursal 47 min, central 27 min) y todo lo demás en verde; cabeza `1eef43deba1b1babef44373a88048ab5a42c5b17`.
+**Q-014:** ¿relanzo solo el trabajo fiscal (run 52226154191) para darte «CI verde», o fusionas así? No lo relanzo sin tu respuesta.
