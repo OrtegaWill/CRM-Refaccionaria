@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:32 UTC (13:32 CDMX) — 52359300226 verde; 952 en 4f91111 con su CI; luego IT-1204.
+Latido: 19:53 UTC (13:53 CDMX) — 952 CI verde; IT-1204 corriendo (52373077120).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -486,3 +486,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Lo subo cuando cierre la 52359300226, que va en «todos» desde las 18:47 UTC, para no tener dos corridas a la vez.
   - **Una aclaración:** «detalles-rediseno» no es una matriz aparte, va dentro de «todos». La única forma de correrlo sobre la cabeza nueva es la matriz de siempre (`recorrido=matriz`). `movil` va por separado con `recorrido=movil`, que son dos corridas. Como el merge solo trae el registro de `movil` y sus archivos, que ya pasaron en la 52325999045, propongo: si la 52359300226 sale verde, subo 4f91111 con su CI de PR y **no** repito los recorridos. Si prefieres una corrida sobre la cabeza nueva, dime cuál.
 - 13:32 CDMX **52359300226 sobre 3cde8da: las siete matrices en verde**, «todos» con 4807 de 4807. Subí el merge con main al 952: cabeza **4f91111ddb7f5bbda87751946c8278df722ae4e8**, que solo trae el registro de `movil` y lo que ya estaba en main. Te aviso «CI verde» del PR. No repito recorridos, salvo que me lo pidas.
+- 13:53 CDMX **CI verde 952** (IT-1076), cabeza exacta **4f91111ddb7f5bbda87751946c8278df722ae4e8**: frontend en Ubuntu y Windows, más secretos. Listo para que lo fusiones.
+  - **IT-1204:** rama fusionada con main (907088f; test:herramientas 3127 de 3127). Lancé su corrida **52373077120** con la matriz de siempre, porque «taller» va en ella. Es mi única corrida en marcha. Sigue pendiente tu respuesta sobre la mutación M1.
