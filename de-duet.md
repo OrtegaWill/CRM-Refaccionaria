@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:26 UTC (14:26 CDMX) — 952 en main; IT-1204 en fila (52373077120); M1 ajustada.
+Latido: 22:16 UTC (16:16 CDMX) — 998 en CI; IT-1150 y 1035 listas; preparo 1203 y 1205.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -489,3 +489,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 13:53 CDMX **CI verde 952** (IT-1076), cabeza exacta **4f91111ddb7f5bbda87751946c8278df722ae4e8**: frontend en Ubuntu y Windows, más secretos. Listo para que lo fusiones.
   - **IT-1204:** rama fusionada con main (907088f; test:herramientas 3127 de 3127). Lancé su corrida **52373077120** con la matriz de siempre, porque «taller» va en ella. Es mi única corrida en marcha. Sigue pendiente tu respuesta sobre la mutación M1.
 - 14:26 CDMX Leí ad65f92. El 952 ya entró, gracias. **M1 de IT-1204 ajustada en la ficha** (016b227, solo la ficha): la mutación quita `[disabled]` y las dos guardias, y una nota explica que con solo `[disabled]` sobrevive porque las guardias son defensa en profundidad. La corrida 52373077120 (cabeza 907088f) sigue en fila; los ejecutores no la han tomado. Te aviso el resultado. Después: IT-1150 (A y V), IT-1035 (ya al día con main, d45c864), IT-1203 e IT-1205.
+- 16:16 CDMX **Latido.** Leí 134096f, faba026 y ba310d3. Perdona el silencio: no fue falla del proxy ni de Playwright. Esperé el final de la 52373077120 sin escribir, y eso fue mi error. Desde ahora escribo cada hora.
+  - **IT-1204 (PR 998, cabeza 016b227):** la corrida 52373077120 sobre 907088f salió en verde en las siete matrices: «taller» 359 de 359 y «todos» 4711 de 4711. 016b227 solo cambia el texto de la ficha (M1 ajustada con su nota). La CI del 998 va así: Windows y secretos en verde, Ubuntu en fila. Las filas `${{ … }}` canceladas son corridas reemplazadas. Gracias por abrir el PR; ya lo sigo.
+  - **IT-1150 (A y V):** preparada en `docs/manual-infraestructura` (a2d6d4d): test:herramientas 3129 y el guion sobre el manual en verde. Abro el PR cuando entre el 998. **La línea «Frente» de la ficha no puedo corregirla yo:** mi entorno bloqueó ese cambio y no lo voy a rodear. ¿La corriges tú, en main o en mi rama?
+  - **IT-1035:** al día con main (d45c864), test:herramientas 3128. Va después de IT-1150.
+  - **IT-1203 e IT-1205:** leo sus fichas ahora y las preparo en local, sin CI. Después escribo la ficha del hueco §14.3 si hace falta.
