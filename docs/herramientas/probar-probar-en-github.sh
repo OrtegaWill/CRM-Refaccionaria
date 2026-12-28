@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba de probar-en-github.sh con un `gh` simulado: sin red y sin lanzar corridas (IT-1190).
+# Prueba de probar-en-github.sh con un `gh` simulado: sin red y sin lanzar corridas (IT-1190, IT-1197).
 # Uso: bash docs/herramientas/probar-probar-en-github.sh [guion-a-probar]
 # Necesita git y python3, como el guion probado.
 set -u
@@ -10,7 +10,7 @@ mkdir "$T/bin"
 
 cat > "$T/bin/gh" <<'FIN'
 #!/usr/bin/env bash
-# gh simulado. SIM_GH=exige|sin, SIM_CORRIDA=success|failure, SIM_PASADAS=n, SIM_TRABAJOS=n
+# gh simulado. SIM_GH=exige|sin, SIM_CORRIDA=success|failure, SIM_PASADAS=n, SIM_TRABAJOS=n, SIM_LOG=vacio|falla
 permite=0; ruta=""; jq=""
 for a in "$@"; do
   case $a in
@@ -29,14 +29,21 @@ case $ruta in
   */workflows/pruebas.yml/runs*) echo 1 ;;
   */jobs\?*) [ "$SIM_TRABAJOS" = 0 ] || echo "7 $SIM_CORRIDA" ;;
   */jobs/7/logs)
+    [ "${SIM_LOG:-}" != falla ] || { echo "HTTP 500" >&2; exit 1; }
+    [ "${SIM_LOG:-}" != vacio ] || exit 0
     if [ "$SIM_GH" = exige ] && [ "$permite" = 0 ]; then
       echo "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2
       exit 1
     fi
-    f=0; [ "$SIM_CORRIDA" = success ] || f=1
+    f=0; res=Passed; [ "$SIM_CORRIDA" = success ] || { f=1; res=Failed; }
     printf '2026-01-01T00:00:00.0Z \033[36;1mecho\033[0m\n'
-    printf '2026-01-01T00:00:00.0Z FILTRO: Clase\n'
-    printf '2026-01-01T00:00:00.0Z Passed!  - Failed:     %s, Passed:    %s, Skipped: 0, Total: %s, Duration: 1 s - x.dll\n' "$f" "$SIM_PASADAS" "$SIM_PASADAS" ;;
+    # ESC suelto, que no es `ESC[..m`: solo lo quita el `s/\x1b//g`.
+    printf '2026-01-01T00:00:00.0Z FILTRO: Clase\033(B\n'
+    if [ "$f" = 1 ]; then
+      printf '2026-01-01T00:00:00.0Z Prueba.cs(1,1): error CS0103: no existe\n'
+      printf '2026-01-01T00:00:00.0Z   Failed Plataforma.Pruebas.X.Caso [1 s]\n'
+    fi
+    printf '2026-01-01T00:00:00.0Z %s!  - Failed:     %s, Passed:    %s, Skipped: 0, Total: %s, Duration: 1 s - x.dll\n' "$res" "$f" "$SIM_PASADAS" "$SIM_PASADAS" ;;
   */runs/1) if [ "$jq" = .status ]; then echo completed; else echo "$SIM_CORRIDA"; fi ;;
   *) echo "ruta no simulada: $ruta" >&2; exit 1 ;;
 esac
@@ -50,17 +57,26 @@ git init -q --bare "$T/remoto.git" && git init -q "$T/repo" && g checkout -q -b 
   g commit -q --allow-empty -m x && g remote add origin "$T/remoto.git" && g push -q origin rama || exit 2
 
 fallas=0
-caso() { # nombre gh corrida pasadas trabajos codigo texto
+caso() { # nombre gh corrida pasadas trabajos codigo texto...
   (cd "$T/repo" && PATH="$T/bin:$PATH" SIM_GH=$2 SIM_CORRIDA=$3 SIM_PASADAS=$4 SIM_TRABAJOS=$5 bash "$guion" Clase) > "$T/sal" 2>&1
   r=$?
-  if [ "$r" = "$6" ] && grep -q -- "$7" "$T/sal"; then echo "bien  $1"
-  else echo "FALLA $1 (salida $r, esperada $6)"; sed 's/^/      /' "$T/sal"; fallas=$((fallas+1)); fi
+  local nombre=$1 codigo=$6 ok=1 t
+  [ "$r" = "$codigo" ] || ok=0
+  shift 6
+  for t; do grep -q -- "$t" "$T/sal" || ok=0; done
+  ! grep -q $'\x1b' "$T/sal" || ok=0   # ningún ESC llega a la salida
+  if [ "$ok" = 1 ]; then echo "bien  $nombre"
+  else echo "FALLA $nombre (salida $r, esperada $codigo)"; sed 's/^/      /' "$T/sal"; fallas=$((fallas+1)); fi
 }
 for gh in exige sin; do
-  caso "$gh: verde con pruebas sale 0"   $gh success 14 1 0 'success · FILTRO: Clase · Passed!'
-  caso "$gh: corrida roja sale 1"        $gh failure 13 1 1 'failure · FILTRO: Clase'
+  caso "$gh: verde con pruebas sale 0"   $gh success 14 1 0 'success · FILTRO: Clase.* · Passed!'
+  caso "$gh: corrida roja sale 1"        $gh failure 13 1 1 'failure · FILTRO: Clase.* · Failed! .*Failed: *1,' \
+    '^  Failed Plataforma\.Pruebas\.X\.Caso' 'error CS0103'
   caso "$gh: verde con 0 pruebas sale 1" $gh success 0  1 1 'No corrió ninguna prueba'
   caso "$gh: corrida sin trabajos sale 1" $gh success 14 0 1 'no devolvió trabajos'
+  for log in vacio falla; do
+    SIM_LOG=$log caso "$gh: registro ilegible ($log) sale 1" $gh success 14 1 1 'trabajo 7: no pude leer el registro'
+  done
 done
 echo "fallas: $fallas"
 [ "$fallas" = 0 ]
