@@ -1,6 +1,6 @@
 # Taller (TAL) — pantallas (IT-389, IT-410, IT-534)
 
-Detrás de la bandera `taller` (**apagada** en `entorno.ts` y `entorno.desarrollo.ts`). Contrato: SPEC-TAL-001 §6.1; servidor
+Detrás de la bandera `taller` (**encendida** en `entorno.ts` y `entorno.desarrollo.ts` desde IT-1123, DEC-336; `banderas.json` puede apagarla). Contrato: SPEC-TAL-001 §6.1; servidor
 (OC-06 a OC-08) ya está en `main`: IT-410 confrontó el contrato supuesto con el real; las pruebas siguen usando peticiones simuladas.
 
 ## Rutas (`/taller`, `SeccionConSubsecciones`)

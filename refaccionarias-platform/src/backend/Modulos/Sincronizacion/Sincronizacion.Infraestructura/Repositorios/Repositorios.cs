@@ -131,7 +131,10 @@ internal sealed class RepositorioCodigos(SincronizacionContexto contexto) : IRep
             .ToListAsync(cancelacion)).SingleOrDefault();
 
     public async Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion) =>
-        await contexto.Codigos.Where(c => c.PcId == pcId && c.UsadoEn == null && c.VenceEn > ahora).ToListAsync(cancelacion);
+        await contexto.Codigos
+            .FromSqlInterpolated(
+                $"SELECT * FROM syn_codigo_activacion WHERE pc_id = {pcId} AND usado_en IS NULL AND vence_en > {ahora.UtcDateTime} ORDER BY id FOR UPDATE")
+            .ToListAsync(cancelacion);
 
     public async Task<int> AnularVigentesAsync(Guid pcId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion)
     {
