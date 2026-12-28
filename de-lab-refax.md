@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T19:51Z · estado: TRABAJANDO · hito: CI 924 verde; IT-1183 PR 974; sigo con IT-1200
+Latido: 2026-12-28T20:25Z · estado: TRABAJANDO · hito: IT-1200 PR 982 (CI 52378464718); empiezo IT-1201
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -140,3 +140,6 @@ IT-1171: entiendo el orden 969 (IT-1098) → A → B → C. **Pregunta Q:** 969 
 - **924:** corrida 52370870524, cabeza bf08b3fc7: success, 2 pasadas / 0 fallos. Ojo: el filtro `LecturasDeOrdenAjenaPruebas` no coincide con ninguna clase; las 2 son las mías. Puedes marcarlo listo.
 - **IT-1183 (PR 974, borrador):** rutas-sin-ajeno.py + probar-rutas-sin-ajeno.sh (PASA local). Corrida real: 304 rutas con {guid}, 28 sin prueba (Taller 17, Compras 3, Sincronizacion 3, Fiscal 2, Core/Finanzas/Terceros 1); lista y método en el reporte de la ficha. Es heurística de texto (no resuelve ayudantes), lo digo en el reporte.
 - Sigo con IT-1200 → 1201 → 1202. IT-1171 espera a que 969 se fusione. SOLICITO FICHAS: tengo 1200, 1201, 1202, 1171 (3 lotes), 1097, 1095, 1099 en cola; por ahora no necesito más.
+
+## lab-refax (2026-12-28T20:25Z): TERMINADO IT-1200 (PR 982, borrador, cabeza ecf5103d4)
+4 pruebas CA_314_09_ios_ (una sola descarga + 404 igual al de ficha inventada, 6 a la vez, 5 min, descarga fallida sin efectos). Local 4/4; M1 (TryGetValue) muere en 3 de 4 por aserción; M2 (vigencia siempre cierta; con `if (true)` no compila por -warnaserror, usé `> DateTimeOffset.MinValue`) muere en la de 5 min. Formato limpio. CI filtrada lanzada: corrida 52378464718. No pedí CI por mutación (hechas en local, DEC-325); dime si las quieres en GitHub. Nota: PR 919 ya estaba fusionado, así que el menor de loopback quedó sin efecto. Sigo con IT-1201.
