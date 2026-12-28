@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -37,6 +39,46 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
         using var cliente = m.Cliente(null);
         using var r = await cliente.GetAsync(ruta);
         return (r.StatusCode, await r.Content.ReadAsByteArrayAsync(), r.Content.Headers.ContentType?.MediaType, r.Content.Headers.ContentDisposition?.FileName, r.Headers.CacheControl?.ToString());
+    }
+
+    /// <summary>Activa desde la dirección de loopback dada: el servidor ve ese origen (<c>RemoteIpAddress</c>).</summary>
+    private static async Task<(HttpStatusCode Estado, string Texto)> ActivarDesdeAsync(MontajeConCertificadoDeCliente m, string origen, object cuerpo)
+    {
+        using var manejador = new SocketsHttpHandler { UseCookies = false };
+
+        // El certificado del servidor es el efímero del montaje; la conexión no sale del equipo.
+        manejador.SslOptions.RemoteCertificateValidationCallback = (_, recibido, _, _) => recibido is not null && recibido.Subject == "CN=127.0.0.1";
+        manejador.ConnectCallback = async (contexto, cancelacion) =>
+        {
+            var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
+            try
+            {
+                socket.Bind(new IPEndPoint(IPAddress.Parse(origen), 0));
+                await socket.ConnectAsync(contexto.DnsEndPoint, cancelacion);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        };
+        using var cliente = new HttpClient(manejador) { BaseAddress = m.Direccion, Timeout = TimeSpan.FromSeconds(60) };
+        using var respuesta = await cliente.PostAsJsonAsync(Ruta, cuerpo);
+        return (respuesta.StatusCode, await respuesta.Content.ReadAsStringAsync());
+    }
+
+    private static void AssertRechazoUniforme((HttpStatusCode Estado, string Texto) r)
+    {
+        Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, $"{(int)r.Estado}: {r.Texto}");
+        Assert.Contains("\"syn.activacion.no_valida\"", r.Texto, StringComparison.Ordinal);
+    }
+
+    /// <summary>El equipo sigue pendiente y su código, sin usar.</summary>
+    private static async Task AssertSinUsarAsync(EscenarioDeSesion e, string id)
+    {
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{ActivacionDeEquipoPruebas.DePc(id)} AND estado = 'pendiente' AND huella IS NULL"));
+        Assert.Equal(1L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{id}') AND usado_en IS NULL"));
     }
 
     private static void AssertNoExiste((HttpStatusCode Estado, byte[] Bytes, string? Tipo, string? Nombre, string? Cache) r)
@@ -274,7 +316,60 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
         }
 
         AssertRechazoUniforme(await ActivarAsync(m, new { codigo, plataforma = "ios" }));
-        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{ActivacionDeEquipoPruebas.DePc(id)} AND estado = 'pendiente'"));
+        await AssertSinUsarAsync(e, id);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Limites_cinco_fallos_del_mismo_codigo_desde_origenes_distintos_lo_ponen_en_espera_sin_gastarlo()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var admin = await e.AdministradorAsync();
+        var (id, codigo) = await ActivacionDeEquipoPruebas.PendienteAsync(e, admin, "Teléfono 1", "movil");
+        var (_, otro) = await ActivacionDeEquipoPruebas.PendienteAsync(e, admin, "Teléfono 2", "movil");
+
+        // Un solo fallo por origen: ninguno llega a su límite; el que llega a cinco es el código.
+        for (var i = 11; i <= 15; i++)
+        {
+            AssertRechazoUniforme(await ActivarDesdeAsync(m, $"127.0.0.{i}", new { codigo, plataforma = "otra" }));
+        }
+
+        Assert.Equal(5L, await e.ContarAsync("syn_intento_activacion"));
+        Assert.Equal(5L, await e.ConsultarEscalarAsync<long>("SELECT COUNT(DISTINCT origen) FROM syn_intento_activacion"));
+
+        AssertRechazoUniforme(await ActivarDesdeAsync(m, "127.0.0.16", new { codigo, plataforma = "ios" }));
+        await AssertSinUsarAsync(e, id);
+
+        // Desde ese mismo origen, el código de otro equipo sí sirve: la espera es del código.
+        var conOtro = await ActivarDesdeAsync(m, "127.0.0.16", new { codigo = otro, plataforma = "ios" });
+        Assert.True(conOtro.Estado == HttpStatusCode.Created, $"{(int)conOtro.Estado}: {conOtro.Texto}");
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Limites_los_fallos_de_la_ruta_de_PC_y_de_la_de_movil_se_suman_para_el_mismo_origen()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var admin = await e.AdministradorAsync();
+        var (idMovil, deMovil) = await ActivacionDeEquipoPruebas.PendienteAsync(e, admin, "Teléfono 1", "movil");
+        var (idCaja, deCaja) = await ActivacionDeEquipoPruebas.PendienteAsync(e, admin, "Caja 1");
+        using var certificado = MontajeConCertificadoDeCliente.NuevoCertificado();
+
+        // Códigos sin forma: cuentan solo para el origen. Tres por una ruta y dos por la otra; ninguna llega sola a cinco.
+        for (var i = 0; i < 3; i++)
+        {
+            AssertRechazoUniforme(await ActivacionDeEquipoPruebas.ActivarAsync(m, certificado, ActivacionDeEquipoPruebas.Cuerpo("123")));
+        }
+
+        for (var i = 0; i < 2; i++)
+        {
+            AssertRechazoUniforme(await ActivarAsync(m, new { codigo = "123", plataforma = "ios" }));
+        }
+
+        AssertRechazoUniforme(await ActivarAsync(m, new { codigo = deMovil, plataforma = "ios" }));
+        AssertRechazoUniforme(await ActivacionDeEquipoPruebas.ActivarAsync(m, certificado, ActivacionDeEquipoPruebas.Cuerpo(deCaja)));
+        await AssertSinUsarAsync(e, idMovil);
+        await AssertSinUsarAsync(e, idCaja);
     }
 
     [Fact(Timeout = 240_000)]
