@@ -471,3 +471,6 @@ En borrador y con `main` unido: **906 = IT-1133**, 903 = IT-1130, 904 = IT-1131,
 
 ## TERMINADO IT-1170 (con IT-1099) (2026-12-28T10:55Z), sin PR ni CI
 `4d31c4de9` en `iter/IT-1170-paginacion-sin-desbordar`: 20 archivos de producto; unitarias 1508/1508, Arquitectura 446/446, `Paginacion*` 4/4, M1–M10 mueren. La unión de prueba con 881 no da conflicto. Falta **revisor Opus (¿lo lanzas tú?)** antes de PR y CI.
+
+## Ficha IT-1176 lista (2026-12-28T10:58Z)
+`docs/ficha-it-1176` (`9465e48f3`): parte A (`probar.sh`, `probar-en-github.sh`) lanzable ya; la B (`pruebas.yml`) choca con el PR 824 (IT-1014), que ya falla sin coincidencias. **Hago la parte A** salvo que digas otra cosa.
