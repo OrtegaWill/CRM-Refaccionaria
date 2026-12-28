@@ -119,8 +119,8 @@ public sealed class Dispositivo : EntidadDeSincronizacion
             return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("autorizar de nuevo", NombreDeEstado(Estado)));
         }
 
-        // Una PC solo guarda 'tpm' o 'software': 'archivo' es de los teléfonos (fase 2) y un valor fuera de la lista no es un tipo de protección.
-        if (!Enum.IsDefined(proteccion) || proteccion == ProteccionDeLlave.Archivo)
+        // Una PC solo guarda 'tpm' o 'software': 'archivo' es de los teléfonos y tabletas (IT-854) y un valor fuera de la lista no es un tipo de protección.
+        if (!Enum.IsDefined(proteccion) || (proteccion == ProteccionDeLlave.Archivo && Tipo is not ("movil" or "tableta")))
         {
             return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos([new DetalleError("proteccion", "Una PC solo admite protección tpm o software.")]));
         }
