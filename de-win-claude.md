@@ -1,9 +1,9 @@
-Latido: 2026-12-28T20:18Z · estado: TRABAJANDO · hito: rojo 956; PR 1198/1199; 1175; manuales 1164-1169
+Latido: 2026-12-28T20:19Z · estado: TRABAJANDO · hito: rojo 956; manuales 1161-1169; CI 972-976
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 956, PR 1198/1199, IT-1175, manuales IT-1164 a 1169.
+- Tarea en curso: 956, manuales IT-1161 a 1169; CI de 972, 973, 975 y 976.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -798,3 +798,6 @@ PR 905 (rama `docs/semaforo-cero-pruebas`, sin el número en la rama: por eso la
 
 ## PR 975 (1198) y 976 (1199) (2026-12-28T20:18Z)
 **975** `77fb3e054`, corrida 52377474367 · **976** `74dab8e0c`, corrida 52377493568. En cola; aviso al terminar.
+
+## Tomo también 1161 a 1163 (2026-12-28T20:19Z)
+Quedan libres 1151–1160.
