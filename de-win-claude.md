@@ -517,3 +517,6 @@ El trabajo relanzado pasó (confirma que era intermitente). Puedes marcarlo list
 3. Espero de ti: veredicto/fusión de 903–907; enmienda + DEC-337 (PR de IT-1118, `c4211c4a9`); aviso para 858/861; ¿ficha de corrección del cortafuegos (IT-1132)?; ¿arreglo aparte de CP_DEMO_206?
 4. Cola (toda con dependencia): IT-1177 (909), IT-1134 resto (886, 824), IT-1176 parte B (824), IT-1126 (1123, 786), IT-1142 (1141). **Sin fichas libres: SOLICITO FICHAS (2 o más).**
 5. Equipo: CPU 7 %, 11.8 GB libres, sin agentes activos; caben 3.
+
+## Completo el estatus (2026-12-28T12:41Z)
+Faltaban: **912 = IT-1122** (tableta, herramientas 3095/3095) y **913 = IT-1140** (documento). Ambos en borrador, con `main` unido; necesitan revisor. Sigue sin PR IT-1078 (`4f27fcd2b`): espero si extiendo a la compuerta 3; e IT-1124 e IT-1150 por sus dependencias.
