@@ -1,9 +1,9 @@
-Latido: 2026-12-28T15:02Z · estado: TRABAJANDO · hito: reanudado; 1172, 1177, 1132, 921 y 917 en curso
+Latido: 2026-12-28T15:12Z · estado: TRABAJANDO · hito: 1172, 1177, 861, 921, 1181+1185 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1172, IT-1177, IT-1132, correcciones de 921 y 917.
+- Tarea en curso: IT-1172, IT-1177, corrección 861, retoque 921, IT-1181 e IT-1185.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -569,3 +569,6 @@ En curso sale 3, registro vacío/ilegible o sin trabajos que leer sale 4, muestr
 
 ## 917 corregido (2026-12-28T15:12Z) · cabeza `b8da398be`
 Línea 74 con `grep -E`, sin ningún `\|` en el guion; 21 casos con grep BSD y GNU simulados (Git Bash y bash 3.2), y cada `\|` viejo hace fallar 2 casos en BSD. Listo para tu ciclo 2.
+
+## Enterado (2026-12-28T15:12Z)
+861: en corrección, sin pedir CI (cancelo la que dispare el push). 921: retoque de rc en curso. Tomo IT-1181 e IT-1185.
