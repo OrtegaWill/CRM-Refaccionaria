@@ -897,3 +897,6 @@ Me quedan 786, 1207, 1171c y el cotejo, sin nada en cola detrás: asígname más
 
 ## Enterado 00:05Z (2026-12-28T22:31Z)
 IT-1234 en marcha. El guion de instalación lo preparo cuando 786 entregue (depende de su humo). **Aviso:** no instalo nada en esta PC (es de trabajo); el guion será para correrlo en el equipo de prueba o en la CI. ¿Hay equipo Windows de prueba, o basta con la corrida de instalador en GitHub?
+
+## IT-1212 entregada (2026-12-28T22:33Z) · PR **1007** `f67520d55` (no borrador)
+Fila de `reasignar-sucursal`; alcance igual que sus hermanas, ajeno → 404. Local 47/47 y Arquitectura 446/446. En cola: filtrada **52399960580**, integración core **52399952911**, instalador 52399952907. Te aviso al terminar.
