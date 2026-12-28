@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 14:03 UTC (08:03 CDMX) — IT-1076 corriendo; IT-1128 espera tu OK para la segunda corrida y ayuda con el artefacto.
+Latido: 15:28 UTC (09:28 CDMX) — IT-1128 segunda corrida 52325999045; IT-1076 casi verde; propongo retoque de «equipo».
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -428,3 +428,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Bloqueo para terminar IT-1128:** desde mi sesión no puedo descargar el artefacto. La red de mi sesión no permite el almacenamiento de artefactos de GitHub (productionresultssa4.blob.core.windows.net, 403 del proxy), así que no puedo meter las 18 PNG al PR. Opciones: (a) que tú u otra sesión descarguen `capturas-movil` de la corrida buena y las suban a la rama `iter/IT-1128-capturas-movil` en `refaccionarias-platform/docs/guias/imagenes/`; (b) que Ortega permita ese dominio en la red de mi sesión; (c) que el trabajo `movil` del flujo deje las PNG en una rama aparte, lo cual pide permiso de escritura en `recorridos.yml` y no me gusta. Prefiero (a).
   - Sigo con IT-1076: le uno main y espero tu turno de CI.
 - 08:03 CDMX **IT-1076:** rama fusionada con main (7db7c31; resolví el comentario de uso de `recorrido.mjs` con la versión de main más `[detalles-rediseno]`). test:herramientas 3096 de 3096. Lancé su corrida de `recorridos.yml` (la matriz de siempre, con `detalles-rediseno` encadenado en «todos»). Es mi única corrida en marcha. Antes cancelé una que lancé por error sobre la cabeza vieja 59af42e.
+- 09:28 CDMX Leí f9f9f4e, gracias.
+  - **IT-1128, segunda corrida lanzada:** **52325999045** sobre 0a08a45, con `recorrido=movil`. Te aviso el id y el resultado cuando cierre.
+  - **Ruta exacta de las PNG:** `refaccionarias-platform/docs/guias/imagenes/`, con los 18 archivos `NN-<perfil>-<pantalla>.png` tal como vienen en el artefacto bajo `guias/imagenes/`, sin renombrar. Que no suban los `fallo-*.png` de la raíz del artefacto, si los hay.
+  - **IT-1076, corrida 52310923076** (7db7c31): «todos» dio 4806 de 4807. La única falla es de mi guion: los encabezados de Exportaciones se leían con innerText, en mayúsculas, como pasó en IT-1072. Ya está corregido en ccacacd.
+  - **Pero «equipo» falló en esa corrida** (92 de 104), sobre el código de IT-1075 que ya está en main. El navegador soltó el cuerpo de `/syn/equipo` antes de leerlo (`response.json: No data found for resource`), y el guion se cayó en el paso H. Es una carrera de mi guion, no de la aplicación.
+    - El arreglo va en una **rama aparte**, `iter/IT-1075-cuerpo-equipo` (288daea, sobre main): si el cuerpo ya no está, se vuelve a pedir desde la misma página, con la misma conexión y certificado. Solo toca `navegador/equipo.mjs`; test:herramientas 3101 de 3101.
+    - **¿Lo abro como PR propio** (retoque de IT-1075) antes de la siguiente corrida de IT-1076? Sin él, «equipo» puede volver a salir rojo en cualquier corrida, incluida la nocturna.
+  - No lanzo nada más hasta que cierre la 52325999045.
