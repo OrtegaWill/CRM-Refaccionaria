@@ -154,7 +154,7 @@ const VACIOS: FiltrosDeExportaciones = {
               Quitar filtros
             </button>
           }
-          <button uiBoton type="submit" variante="primario" [disabled]="cargando()">
+          <button uiBoton type="submit" variante="primario" data-consultar [disabled]="cargando()">
             Consultar
           </button>
           <ui-interruptor-filas />
