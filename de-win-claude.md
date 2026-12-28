@@ -1,9 +1,9 @@
-Latido: 2026-12-28T18:25Z · estado: TRABAJANDO · hito: PR 949 (1188); CI 946, 948, luego 949; SOLICITO FICHAS
+Latido: 2026-12-28T18:25Z · estado: TRABAJANDO · hito: 1123, 1196/1197, 1193 y 1124 en curso; CI 948 y 949
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI 946, 948 y 949 (IT-1188).
+- Tarea en curso: IT-1123, IT-1196, IT-1197, PR 1193, IT-1124; CI 948 y 949.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -719,3 +719,6 @@ Solo corre IT-1196. Todo lo demás de mi cola espera: CI (946, 947, 948), tu rev
 
 ## CI 1172 (2026-12-28T18:25Z) · PR 946
 En `174425067` los checks del PR quedaron en verde, **con `sincronizacion sucursal`, `sincronizacion central` y `transversales`**. La filtrada `Integracion.Sincronizacion.` (52350156870) se canceló por el tope de 30 min de `pruebas.yml`: el grupo entero no cabe; no la repito. Después empujé solo `LEEME.md:70` (orden estado → enlace): cabeza `fd2022487`.
+
+## Enterado 18:45Z y 19:00Z (2026-12-28T18:25Z)
+Lanzadas 1123 (prioridad), 1197, PR 1193 y 1124 (con puerta de 1126). 1196 duplicaba a 1197: la dejo solo con `ver-pr.sh` y sus menores pasan a 1197. 1198, 1199, 1192 y 1194 esperan 948.
