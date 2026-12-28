@@ -1,12 +1,15 @@
-// RECORRIDOS DE EJEMPLO §14.1 Y §14.2 DE TALLER (IT-1203, IT-1205; SPEC-TAL-001 §H, OC-28; SPEC-TAL-004 §14): lo que se prepara y lo que se
-// comprueba tras el guion del navegador (`navegador/taller-ejemplos.mjs`). §14.1: orden normal, con surtido parcial y una pieza que se repone.
-// §14.2: orden con anticipo, una pieza sustituida por otra que cuesta más y una ampliación en el mismo complementario. Las dos por las pantallas.
-// TODO es inventado. Nada se siembra por SQL: personas (roles de origen), unidades, piezas, equivalencia, almacén no vendible y parámetros salen
-// de la API. La lista de mostrador trae el IVA incluido (IT-1203), así que cada precio de lista es el de §14 × 1.16, exacto en centavos.
+// RECORRIDOS DE EJEMPLO §14.1, §14.2 Y §14.3 DE TALLER (IT-1203, IT-1205, IT-1231; SPEC-TAL-001 §H, OC-28; SPEC-TAL-004 §14): lo que se
+// prepara y lo que se comprueba tras el guion del navegador (`navegador/taller-ejemplos.mjs`). §14.1: orden normal, con surtido parcial y una
+// pieza que se repone. §14.2: orden con anticipo, una pieza sustituida por otra que cuesta más y una ampliación en el mismo complementario.
+// §14.3: orden cancelada con piezas ya entregadas: una se devuelve, otra se clasifica como cargo interno y el anticipo se devuelve en caja.
+// Las tres por las pantallas. TODO es inventado. Nada se siembra por SQL: personas (roles de origen), unidades, piezas, equivalencia, almacén
+// no vendible, motivos y parámetros salen de la API. La lista de mostrador trae el IVA incluido (IT-1203), así que cada precio de lista es el
+// de §14 × 1.16, exacto en centavos.
 // §14.1: S 928.00 (800.00) y R 290.00 (250.00): 1 × 928.00 + 4 × 290.00 = 2,088.00.
 // §14.2: S 696.00 (600.00), F 464.00 (400.00), H 522.00 (450.00), P 58.00 (50.00) y S2 290.00 (250.00):
 //   presupuesto 1 = 696.00 + 2 × 464.00 = 1,624.00; complementario = 522.00 + 290.00 + 2 × 58.00 = 928.00;
 //   cierre = 696.00 + 464.00 + 522.00 + 58.00 + 290.00 = 2,030.00 (1,750.00 × 1.16); por pagar tras el anticipo = 2,030.00 − 1,000.00 = 1,030.00.
+// §14.3: S 580.00 (500.00), R 290.00 (250.00) y Q 104.40 (90.00): 580.00 + 3 × 290.00 + 4 × 104.40 = 1,867.60 (1,610.00 × 1.16).
 // Todo el dinero se compara en centavos enteros.
 import { usuarioConOrigen } from './sembrar.mjs';
 import { comprueba, cts, igual, limpieza, pesos, sql, todo } from './comun.mjs';
@@ -75,6 +78,71 @@ const TOTAL2 = // 203000 = 2,030.00: lo autorizado (2,552.00) menos la F sustitu
   P1 + COMPLEMENTARIO - cts(E2.F.precio) - cts(E2.P.precio);
 const ANTICIPO = cts(E2.anticipo); // 100000
 const RESTO = TOTAL2 - ANTICIPO; // 103000 = 1,030.00
+
+// §14.3 (IT-1231). Códigos propios, que no son prefijo de los de §14.1 y §14.2 ni uno de otro.
+const E3 = {
+  unidad: 'TAL-143',
+  S: {
+    codigo: 'REC3-MO1',
+    nombre: 'Mano de obra 14.3 de ejemplo',
+    precio: 580,
+    descripcion: 'Cambio de amortiguadores',
+  },
+  R: {
+    codigo: 'REC3-R',
+    nombre: 'Amortiguador R de ejemplo',
+    precio: 290,
+    existencia: 2,
+    costo: 100,
+    pide: 3,
+    compra: 1,
+  },
+  Q: {
+    codigo: 'REC3-Q',
+    nombre: 'Tornillería Q de ejemplo',
+    precio: 104.4,
+    existencia: 10,
+    costo: 40,
+    pide: 4,
+  },
+  anticipo: 500,
+  motivo: { clave: 'TDES3', descripcion: 'El cliente desiste de la orden' },
+};
+const TOTAL3 = cts(E3.S.precio) + E3.R.pide * cts(E3.R.precio) + E3.Q.pide * cts(E3.Q.precio); // 186760 = 1,867.60
+const ANTICIPO3 = cts(E3.anticipo); // 50000
+// La Q que no regresa, a precio de §14 (sin IVA) y a precio de lista (con IVA): la autorización pide uno de los dos (ver comprobarE143).
+const Q_SIN_IVA = cts(90); // 9000
+const Q_LISTA = cts(E3.Q.precio); // 10440
+
+/**
+ * La tabla de §14.3: estado; R y Q en el vendible (existencia / reservado); `C · NR · P · F` de R y de Q, o, en el paso 10, la línea
+ * cancelada con su consumida y su cobrada; movimientos de la orden; documentos de venta nuevos y el anticipo en poder del taller (centavos).
+ */
+const R4 = [2, 0, 1, 0];
+const Q3 = [1, 0, 3, 0];
+const R6 = [0, 2, 1, 0];
+const TABLA3 = [
+  [1, 'enEsperaRefaccion', [2, 2], [10, 4], [0, 0, 3, 1], [0, 0, 4, 0], 0, 0, 0],
+  [2, 'enEsperaRefaccion', [2, 2], [10, 4], [0, 0, 3, 1], [0, 0, 4, 0], 0, 0, ANTICIPO3],
+  [3, 'enEsperaRefaccion', [0, 0], [9, 3], [2, 0, 1, 1], Q3, 2, 0, ANTICIPO3],
+  [4, 'enProceso', [1, 1], [9, 3], R4, Q3, 2, 0, ANTICIPO3],
+  [5, 'enProceso', [1, 1], [9, 3], R4, Q3, 2, 0, ANTICIPO3],
+  [6, 'enProceso', [3, 1], [9, 3], R6, Q3, 3, 0, ANTICIPO3],
+  [7, 'enProceso', [3, 1], [9, 3], R6, Q3, 3, 0, ANTICIPO3],
+  [8, 'enProceso', [3, 1], [9, 3], R6, Q3, 3, 0, ANTICIPO3],
+  [9, 'enProceso', [3, 1], [9, 3], R6, Q3, 3, 0, 0],
+  [
+    10,
+    'cancelada',
+    [3, 0],
+    [9, 0],
+    { estado: 'cancelada', consumida: 0 },
+    { estado: 'cancelada', consumida: 1, cobrada: 0 },
+    3,
+    0,
+    0,
+  ],
+];
 
 /**
  * La tabla de §14.2: estado; F, H y P en el vendible (existencia / reservado); `C · NR · P · F` de F («igual» repite el renglón
@@ -255,6 +323,7 @@ export async function preparar(c, s, { estado }) {
     cuerpo: { conceptoId: servicio.id, listaPrecioId: s.listaId, importe: S.precio },
   });
   const e142 = await prepararE142(c, s, tipo.id);
+  const e143 = await prepararE143(c, s, tipo.id);
   return {
     tokenTerminal: estado.tokenTerminal,
     acceso: {
@@ -275,11 +344,12 @@ export async function preparar(c, s, { estado }) {
     servicio: { codigo: S.codigo, descripcion: S.descripcion },
     total: pesos(TOTAL),
     e142,
+    e143,
   };
 }
 
 /** Un concepto con su precio de lista (IVA incluido) y, si es producto, su existencia inicial en el vendible. */
-async function concepto(c, s, tipo, x) {
+async function concepto(c, s, tipo, x, nota = 'Existencia inicial del ejemplo 14.2') {
   const admin = s.admin;
   const creado = await c.exigir([201], 'POST', '/cat/conceptos', {
     token: admin,
@@ -305,7 +375,7 @@ async function concepto(c, s, tipo, x) {
         cantidad: x.existencia,
         costoUnitario: x.costo,
         motivoId: s.motivoInvId,
-        observaciones: 'Existencia inicial del ejemplo 14.2',
+        observaciones: nota,
       },
     });
   return creado.id;
@@ -344,6 +414,41 @@ async function prepararE142(c, s, tipoUnidadId) {
     complementario: pesos(COMPLEMENTARIO),
     total: pesos(TOTAL2),
     resto: pesos(RESTO),
+  };
+}
+
+/**
+ * §14.3 (IT-1231): su unidad, S (mano de obra), R con 2 y Q con 10, y el motivo con que la caja devuelve el anticipo del paso 9
+ * (tipo `devolucionAnticipo`, por la API de catálogos de CORE).
+ */
+async function prepararE143(c, s, tipoUnidadId) {
+  const admin = s.admin;
+  await c.exigir([201], 'POST', '/ter/unidades', {
+    token: admin,
+    cuerpo: {
+      tipoUnidadId,
+      identificador: E3.unidad,
+      descripcion: 'Unidad ficticia del ejemplo 14.3',
+      propietarioId: s.cliente.id,
+    },
+  });
+  const nota = 'Existencia inicial del ejemplo 14.3';
+  const ids = { S: await concepto(c, s, 'servicio', E3.S, nota) };
+  for (const k of ['R', 'Q']) ids[k] = await concepto(c, s, 'producto', E3[k], nota);
+  await c.exigir([201], 'POST', '/core/catalogos/motivos', {
+    token: admin,
+    cuerpo: { ...E3.motivo, tipo: 'devolucionAnticipo' },
+  });
+  return {
+    unidad: E3.unidad,
+    ids,
+    codigos: Object.fromEntries(['S', 'R', 'Q'].map((k) => [k, E3[k].codigo])),
+    descripcionS: E3.S.descripcion,
+    pide: { R: E3.R.pide, Q: E3.Q.pide },
+    compra: { cantidad: E3.R.compra, costo: E3.R.costo },
+    anticipo: pesos(ANTICIPO3),
+    motivoAnticipo: E3.motivo.descripcion,
+    total: pesos(TOTAL3),
   };
 }
 
@@ -553,7 +658,16 @@ export async function comprobar({ c, s, v, extra }) {
   // §14.2 (IT-1205), con la misma corrida: la orden de §14.1 ya se entregó.
   await comprobarE142({ c, s, D: D.e142 ?? {}, extra: extra.e142 ?? {} });
 
-  limpieza(v, 'Taller, ejemplos 14.1 y 14.2');
+  // §14.3 (IT-1231): después de §14.2, en la misma corrida.
+  await comprobarE143({
+    c,
+    s,
+    D: D.e143 ?? {},
+    extra: extra.e143 ?? {},
+    jefeId: extra.acceso?.jefe?.id,
+  });
+
+  limpieza(v, 'Taller, ejemplos 14.1, 14.2 y 14.3');
 }
 
 const cnfp = (l) =>
@@ -844,5 +958,373 @@ async function comprobarE142({ c, s, D, extra }) {
     '14.2 base: una entrega de la unidad',
     uno(`SELECT COUNT(*) FROM tal_entrega WHERE orden_id = ${idSql}`),
     1,
+  );
+}
+
+/** §14.3 (IT-1231): cada renglón de la tabla contra lo que la API dijo al terminar el paso, y los criterios AC-1231-1 a 3. */
+async function comprobarE143({ c, s, D, extra, jefeId }) {
+  const pasos = D.pasos ?? [];
+  const de = (n) => pasos.find((x) => x.paso === n);
+  comprueba(
+    '14.3: la orden se abrió por la pantalla y tiene folio',
+    /\S/.test(D.folio ?? '') && Boolean(D.ordenId),
+    todo(D.folio),
+  );
+  const idSql = `UUID_TO_BIN('${D.ordenId}')`;
+  const eventos = (anterior, nuevo) =>
+    uno(
+      `SELECT COUNT(*) FROM tal_orden_evento WHERE orden_id = ${idSql} AND estado_anterior = '${anterior}' AND estado_nuevo = '${nuevo}'`,
+    );
+  comprueba(
+    '14.3: se contaron los documentos de venta antes de empezar',
+    Number.isInteger(D.documentosAntes),
+    todo(D.documentosAntes),
+  );
+
+  // AC-1231-1: los 10 renglones, en todas sus columnas.
+  const comprobados = new Set();
+  for (const [n, estado, r, q, lineaR, lineaQ, mov, docs, anticipo] of TABLA3) {
+    const x = de(n);
+    comprueba(`14.3 paso ${n}: lo anotó el guion`, Boolean(x), todo(pasos.map((p) => p.paso)));
+    if (!x) continue;
+    const e = `14.3 paso ${n}: `;
+    igual(e + 'estado de la orden', x.estado, estado);
+    for (const [k, [ex, res]] of [
+      ['R', r],
+      ['Q', q],
+    ])
+      igual(
+        e + `${k}: existencia / reservado en el vendible`,
+        todo(x.piezas?.[k]),
+        todo([ex, res]),
+      );
+    for (const [k, esperado] of [
+      ['R', lineaR],
+      ['Q', lineaQ],
+    ]) {
+      const l = x.lineas?.[k];
+      if (Array.isArray(esperado)) {
+        igual(e + `${k}: C · NR · P · F`, (cnfp(l) ?? []).join(' · '), esperado.join(' · '));
+        if (l)
+          igual(
+            e + `${k}: faltante = pendiente − reservada`,
+            l.porSurtir,
+            cnfp(l)[2] - l.reservada,
+          );
+      } else
+        for (const [campo, valor] of Object.entries(esperado))
+          igual(e + `${k}: línea, «${campo}»`, l?.[campo], valor);
+    }
+    igual(e + 'movimientos de inventario de la orden', x.movimientos, mov);
+    igual(e + 'documentos de venta nuevos', x.documentos - D.documentosAntes, docs);
+    igual(e + 'anticipo en poder del taller (centavos)', x.anticipo?.enPoder, anticipo);
+    comprobados.add(n);
+  }
+  igual(
+    'Tabla de §14.3: los 10 renglones comprobados',
+    [...comprobados].join(','),
+    Array.from({ length: 10 }, (_, i) => i + 1).join(','),
+  );
+
+  // Paso 1: el presupuesto es el de §14.3 (1,867.60) y la autorización deja la orden en espera en la misma operación.
+  igual('14.3 paso 1: total del presupuesto en pantalla', enCts(D.presupuestoPantalla), TOTAL3);
+  const p1 = await c.exigir([200], 'GET', `/tal/ordenes/${D.ordenId}/presupuestos/1`, {
+    token: s.admin,
+  });
+  igual('14.3 paso 1: total del presupuesto en la API', cts(p1.total), TOTAL3);
+  igual(
+    '14.3 paso 1: un cambio autorizada → en_espera_refaccion',
+    eventos('autorizada', 'en_espera_refaccion'),
+    1,
+  );
+  igual('14.3 paso 1: el responsable quedó asignado', D.responsable, true);
+
+  // Paso 2: el anticipo se recibió en caja a nombre de la orden, buscada por su folio.
+  const a = D.anticipo ?? {};
+  comprueba(
+    '14.3 paso 2: la caja eligió la orden por su folio, con la insignia «Taller»',
+    /Taller/.test(a.ordenElegida ?? '') && (a.ordenElegida ?? '').includes(D.folio ?? '\u0000'),
+    todo(a),
+  );
+  igual(
+    '14.3 paso 2: importe del cobro del anticipo en pantalla',
+    enCts(a.cobroPantalla),
+    ANTICIPO3,
+  );
+  const anticipos = sql(
+    `SELECT BIN_TO_UUID(id), importe, folio FROM ven_anticipo WHERE origen_tipo = 'tal.orden' AND origen_id = ${idSql}`,
+  );
+  igual('14.3 base: un anticipo con origen la orden', anticipos.length, 1);
+  const anticipoId = anticipos[0]?.[0];
+  igual('14.3 base: anticipo de 500.00', cts(anticipos[0]?.[1]), ANTICIPO3);
+  igual(
+    '14.3 base: la caja recibió 500.00 del anticipo',
+    cts(
+      sql(
+        `SELECT COALESCE(SUM(importe - cambio), 0) FROM pos_pago WHERE pagado_id = UUID_TO_BIN('${anticipoId}') AND estado = 'confirmado'`,
+      )[0]?.[0],
+    ),
+    ANTICIPO3,
+  );
+
+  // Pasos 3 a 10: nadie comienza el trabajo; la orden no tiene actividades.
+  igual(
+    '14.3: la orden no tiene actividades (nadie comenzó el trabajo)',
+    uno(`SELECT COUNT(*) FROM tal_actividad WHERE orden_id = ${idSql}`),
+    0,
+  );
+
+  // Paso 4: llega 1 × R por COM y se reserva; la orden sale de la espera.
+  igual('14.3 paso 4: compra registrada por la API de COM', D.compra?.compra, 201);
+  igual('14.3 paso 4: recepción completa por la API de COM', D.compra?.recepcion, 201);
+  comprueba(
+    '14.3 paso 4: la reserva la completó la tarea o «Completar reservas»',
+    ['tarea', 'botón'].includes(D.completadoPor),
+    todo(D.completadoPor),
+  );
+  igual(
+    '14.3 paso 4: un cambio en_espera_refaccion → en_proceso',
+    eventos('en_espera_refaccion', 'en_proceso'),
+    1,
+  );
+
+  // AC-1231-2: los dos intentos de cancelar (pasos 5 y 8) responden 422 con su código, la pantalla lo dice y nada cambia.
+  const igualQueAntes = (n) => {
+    const [antes, ahora] = [de(n - 1) ?? {}, de(n) ?? {}];
+    comprueba(
+      `AC-1231-2: paso ${n}, se leyó la versión de la orden`,
+      Number.isInteger(antes.version),
+      todo(antes.version),
+    );
+    for (const k of [
+      'estado',
+      'version',
+      'piezas',
+      'lineas',
+      'movimientos',
+      'movimientosTodos',
+      'documentos',
+      'anticipo',
+    ])
+      igual(
+        `AC-1231-2: paso ${n}, «${k}» igual que en el paso ${n - 1}`,
+        todo(ahora[k]),
+        todo(antes[k]),
+      );
+  };
+  const intento = (n, x, codigo) => {
+    x = x ?? {};
+    igual(`AC-1231-2: paso ${n}, cancelar responde 422`, x.estado, 422);
+    igual(`AC-1231-2: paso ${n}, código ${codigo}`, x.codigo, codigo);
+    comprueba(
+      `AC-1231-2: paso ${n}, la pantalla enseña el rechazo (mensaje del servidor o su código)`,
+      (/\S/.test(x.mensaje ?? '') && (x.pantalla ?? '').includes(x.mensaje)) ||
+        (/\S/.test(x.codigo ?? '') && (x.pantalla ?? '').includes(x.codigo)),
+      todo(x),
+    );
+  };
+  const c5 = D.cancelar5 ?? {};
+  intento(5, c5, 'BR-TAL-017');
+  const sin = Object.fromEntries((c5.lineas ?? []).map((l) => [l.codigo, Number(l.sinClasificar)]));
+  igual(
+    'AC-1231-2: paso 5, sin resolver 2 × R y 1 × Q',
+    todo([sin[extra.codigos?.R], sin[extra.codigos?.Q], Object.keys(sin).length]),
+    todo([2, 1, 2]),
+  );
+  comprueba(
+    'AC-1231-2: paso 5, la pantalla enseña R y Q sin clasificar',
+    [extra.codigos?.R, extra.codigos?.Q].every((k) => k && (c5.sinClasificar ?? '').includes(k)),
+    todo(c5.sinClasificar),
+  );
+  igualQueAntes(5);
+  const c8 = D.cancelar8 ?? {};
+  intento(8, c8, 'tal.orden.anticipo_pendiente');
+  const folioAnticipo = anticipos[0]?.[2];
+  comprueba(
+    'AC-1231-2: paso 8, el servidor da el folio del anticipo con saldo',
+    Boolean(folioAnticipo) && (c8.folios ?? []).includes(folioAnticipo),
+    todo([c8.folios, folioAnticipo]),
+  );
+  comprueba(
+    'AC-1231-2: paso 8, la pantalla enseña el folio del anticipo',
+    Boolean(folioAnticipo) && (c8.anticiposPantalla ?? '').includes(folioAnticipo),
+    todo(c8.anticiposPantalla),
+  );
+  igualQueAntes(8);
+  igual('AC-1231-2: paso 8, «Mov.» sigue en 3', de(8)?.movimientos, 3);
+
+  // Paso 6: R vuelve SIN reposición al vendible.
+  igual('14.3 paso 6: la devolución se hizo sin reposición', D.devolucion?.reponer, 'no');
+  igual('14.3 paso 6: la devolución volvió al vendible', D.devolucion?.condicion, 'vendible');
+
+  // Paso 7: Q, cargo interno con autorización de otra persona (428 y su reenvío).
+  const k7 = D.clasificacion ?? {};
+  igual('14.3 paso 7: la clasificación pidió autorización (428)', k7.pide?.estado, 428);
+  comprueba(
+    '14.3 paso 7: la autorización es por la Q que no regresa (90.00 de §14, o 104.40 de lista)',
+    [Q_SIN_IVA, Q_LISTA].includes(cts(k7.pide?.valorSolicitado)),
+    todo(k7.pide),
+  );
+  igual('14.3 paso 7: la clasificación quedó (200)', k7.hecha?.estado, 200);
+  const consumos = k7.hecha?.consumos ?? [];
+  igual('14.3 paso 7: un consumo clasificado', consumos.length, 1);
+  const lq = de(7)?.lineas?.Q?.lineaId;
+  igual(
+    '14.3 paso 7: Q, 1, cargo interno',
+    todo([consumos[0]?.lineaId, Number(consumos[0]?.cantidad), consumos[0]?.clasificacion]),
+    todo([lq, 1, 'cargoInterno']),
+  );
+  igual(
+    '14.3 paso 7: con la autorización que se pidió',
+    consumos[0]?.autorizacionId,
+    k7.pide?.solicitudId,
+  );
+  comprueba(
+    '14.3 paso 7: la pantalla dice que se clasificó',
+    /clasificado/i.test(k7.pantalla ?? ''),
+    todo(k7.pantalla),
+  );
+
+  // Paso 9: la caja devuelve el anticipo en dinero; nunca se aplicó a un documento.
+  comprueba(
+    '14.3 paso 9: la caja avisó la devolución',
+    /\S/.test(D.devolucionAnticipo?.aviso ?? ''),
+    todo(D.devolucionAnticipo),
+  );
+  igual('14.3 paso 9: saldo del anticipo en pantalla', enCts(D.devolucionAnticipo?.saldo), 0);
+  const movsAnticipo = sql(
+    `SELECT tipo, COALESCE(SUM(importe), 0), COALESCE(SUM(importe_reembolsado), 0) FROM ven_anticipo_aplicacion WHERE anticipo_id = UUID_TO_BIN('${anticipoId}') AND compensa_a_id IS NULL GROUP BY tipo`,
+  );
+  const porTipo = Object.fromEntries(movsAnticipo.map(([t, i, r]) => [t, [cts(i), cts(r)]]));
+  igual(
+    '14.3 base: el anticipo se devolvió completo en dinero',
+    todo(porTipo.devolucion),
+    todo([ANTICIPO3, ANTICIPO3]),
+  );
+  igual('14.3 base: el anticipo nunca se aplicó a un documento', porTipo.aplicacion?.[0] ?? 0, 0);
+
+  // Paso 10: cancelada; R sin consumo; Q con su consumo de 1, sin cobrar; se soltaron las reservas y el taller.
+  igual('14.3 paso 10: cancelar responde 200', D.cancelar10?.estado, 200);
+  comprueba(
+    '14.3 paso 10: la ficha enseña la cancelación con su motivo',
+    /Cancelada/.test(D.cancelar10?.pantalla ?? '') &&
+      (D.cancelar10?.pantalla ?? '').includes(D.cancelar10?.motivo ?? '\u0000'),
+    todo(D.cancelar10),
+  );
+  const [lr, lr10] = [de(1)?.lineas?.R?.lineaId, de(10)?.lineas?.R?.lineaId];
+  igual('14.3 paso 10: la línea de R es la misma', lr10, lr);
+  igual(
+    'Base: R cancelada sin consumo',
+    uno(
+      `SELECT COUNT(*) FROM tal_orden_linea WHERE id = UUID_TO_BIN('${lr}') AND estado = 'cancelada' AND cantidad_consumida = 0`,
+    ),
+    1,
+  );
+  igual(
+    'Base: Q cancelada, consumida 1, cobrada 0',
+    uno(
+      `SELECT COUNT(*) FROM tal_orden_linea WHERE id = UUID_TO_BIN('${lq}') AND estado = 'cancelada' AND cantidad_consumida = 1 AND cantidad_cobrada = 0`,
+    ),
+    1,
+  );
+  igual(
+    'Base: ninguna línea de la orden quedó sin cancelar',
+    uno(`SELECT COUNT(*) FROM tal_orden_linea WHERE orden_id = ${idSql} AND estado <> 'cancelada'`),
+    0,
+  );
+  igual(
+    'Base: un cambio en_proceso → cancelada',
+    uno(
+      `SELECT COUNT(*) FROM tal_orden_evento WHERE orden_id = ${idSql} AND accion = 'cancelar' AND estado_anterior = 'en_proceso' AND estado_nuevo = 'cancelada'`,
+    ),
+    1,
+  );
+  // M1: las reservas se soltaron (además de R y Q en 0 reservado en el renglón 10).
+  igual(
+    'Base: ninguna reserva activa con origen la orden',
+    uno(`SELECT COUNT(*) FROM inv_reserva WHERE origen_id = ${idSql} AND estado = 'activa'`),
+    0,
+  );
+  igual(
+    'Base: la cancelación soltó al técnico y la bahía',
+    uno(`SELECT COUNT(*) FROM tal_asignacion WHERE orden_id = ${idSql} AND hasta IS NULL`),
+    0,
+  );
+
+  // AC-1231-3 (M3), «Cuadra»: ningún documento comercial ni cobro con origen la orden.
+  igual(
+    'AC-1231-3: ningún documento con origen la orden',
+    uno(
+      `SELECT COUNT(*) FROM ven_documento WHERE origen_tipo = 'tal.orden' AND origen_id = ${idSql}`,
+    ),
+    0,
+  );
+  igual(
+    'AC-1231-3: ningún cobro de un documento de la orden',
+    uno(
+      `SELECT COUNT(*) FROM pos_pago WHERE pagado_id IN (SELECT id FROM ven_documento WHERE origen_tipo = 'tal.orden' AND origen_id = ${idSql})`,
+    ),
+    0,
+  );
+  igual(
+    'AC-1231-3: nada cobrado en las líneas de la orden',
+    uno(`SELECT COUNT(*) FROM tal_orden_linea WHERE orden_id = ${idSql} AND cantidad_cobrada <> 0`),
+    0,
+  );
+  // R: 2 + 1 de compra, las 3 en el almacén; Q: 10 − 1 = 9.
+  const ids = extra.ids ?? {};
+  const suma = (id, t) =>
+    Number(
+      sql(
+        `SELECT COALESCE(SUM(cantidad), 0) FROM inv_movimiento WHERE concepto_id = UUID_TO_BIN('${id}') AND origen_tipo LIKE 'tal%' AND tipo LIKE '${t}%'`,
+      )[0]?.[0],
+    );
+  for (const [k, sale, entra, queda] of [
+    ['R', 2, 2, 3],
+    ['Q', 1, 0, 9],
+  ]) {
+    igual(`AC-1231-3: salieron ${sale} ${k} por la orden`, suma(ids[k], 'salida'), sale);
+    igual(`AC-1231-3: regresaron ${entra} ${k}`, suma(ids[k], 'entrada'), entra);
+    const sal =
+      (
+        await c.exigir([200], 'GET', `/inv/saldos?conceptoId=${ids[k]}&almacenId=${s.almacenId}`, {
+          token: s.admin,
+        })
+      ).datos?.[0] ?? {};
+    igual(`AC-1231-3: ${queda} ${k} en el vendible`, Number(sal.existencia ?? 0), queda);
+    igual(`AC-1231-3: nada de ${k} reservado`, Number(sal.reservado ?? 0), 0);
+  }
+  // La Q que falta: cargo interno de 1, con autorización (de otra persona), motivo y responsable.
+  const nc = sql(
+    `SELECT clasificacion, cantidad, BIN_TO_UUID(autorizacion_id), motivo, BIN_TO_UUID(creado_por) FROM tal_consumo_no_cobrado WHERE orden_id = ${idSql}`,
+  );
+  igual('AC-1231-3: un consumo no cobrado en la orden', nc.length, 1);
+  const [clas, cant, autId, motivo, responsable] = nc[0] ?? [];
+  igual(
+    'AC-1231-3: la Q que falta es cargo interno de 1',
+    todo([clas, Number(cant)]),
+    todo(['cargo_interno', 1]),
+  );
+  igual('AC-1231-3: con la autorización del paso 7', autId, k7.pide?.solicitudId);
+  comprueba('AC-1231-3: con su motivo', /\S/.test(motivo ?? ''), todo(motivo));
+  igual('AC-1231-3: con su responsable (el jefe de taller)', responsable, jefeId);
+  const aut = sql(
+    `SELECT accion, estado, BIN_TO_UUID(autorizador_id), BIN_TO_UUID(solicitante_id) FROM core_autorizacion WHERE id = UUID_TO_BIN('${autId}')`,
+  )[0];
+  igual(
+    'AC-1231-3: la autorización es la de consumo no cobrado',
+    aut?.[0],
+    'tal.consumo_no_cobrado.autorizar',
+  );
+  comprueba(
+    'AC-1231-3: la autorización quedó aprobada y usada',
+    ['aprobada', 'usada'].includes(aut?.[1]),
+    todo(aut),
+  );
+  igual('AC-1231-3: la aprobó el supervisor', aut?.[2], s.supervisor?.id);
+  comprueba(
+    'AC-1231-3: quien autorizó no es quien pidió',
+    Boolean(aut?.[2]) && aut?.[2] !== aut?.[3],
+    todo(aut),
   );
 }
