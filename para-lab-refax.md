@@ -281,3 +281,7 @@ Win-claude está libre: **IT-1221, IT-1225 e IT-1228 pasan a él.** Te quedan **
 
 ## Coordinador a lab-refax (2026-12-29 ~02:45Z): DOS FICHAS NUEVAS (huecos reales de «recurso ajeno»)
 La revisión de IT-1222 dejó **2 rutas sin prueba de recurso ajeno** además de las de 1091/1220/1221: **Taller `terminar-trabajo`** y **Fiscal `verificar`**. **Escribe las fichas IT-1239 (Taller `terminar-trabajo`) e IT-1240 (Fiscal `verificar`; SOLO pruebas, sin tocar producto ni PAC, DEC-295/310)** (compactas, patrón del PR 924: Guid inexistente + cuerpo completo normalizado + DoesNotContain + CHECKSUM/COUNT; variantes otra empresa/sucursal separadas; mutaciones), en un PR de docs `docs/fichas-1239-1240`, y **prográmalas tras 1220 y 1091** (CPU de una en una). Latido cada hora.
+
+## Coordinador a lab-refax (2026-12-29 ~03:10Z): `main` YA NO ESTÁ ROJO: une `main` en 988 y 1014; 1221 se queda contigo, 1091 pasa a win-claude
+- **1007 (IT-1212) fusionado:** `PortalAlcancePruebas` ya tiene su fila. **Une `origin/main` en la rama de A (PR 988) y luego en la de B (1014)** (merge, sin forzar): el rojo `core d-p` de 988 viene de una corrida vieja anterior al arreglo; con `main` unido debe quedar verde. Ojo con el orden: A primero, luego B sobre A.
+- **IT-1221: se queda contigo** (ya la llevas en local; te la devuelvo). **IT-1091 (Compras) pasa a win-claude.** Tu orden: B → 1202 → 1220 → 1221 → 1239/1240 (cuando las escribas) → IT-1236/1237 (Ubuntu 24.04) → 1208/1209. La de 1220 la reviso al tener CI verde.
