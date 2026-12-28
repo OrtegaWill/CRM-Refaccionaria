@@ -50,6 +50,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `core.folio.administrar` | S | | | | | | | | | | | |
 | `core.modulo.habilitar` | (ACT-01) | | | | | | | | | | | |
 | `core.bitacora.consultar` | S | C | | | | | | | | | | C |
+| `core.respaldo.consultar` | S | | | | | | | | | | | |
 | `syn.dispositivo.administrar` | S | S | | | | | | | | | | |
 | `syn.enlace.administrar` | S | | | | | | | | | | | |
 | `syn.revision.resolver` | S | | | | | | | | | | | |
@@ -64,7 +65,9 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `ter.tercero.editar_contacto` | S | S | S | S | | | S | S | S | | | |
 | `ter.tercero.condiciones` (precio, descuento) | S | S | | | | | | S | | | | |
 | `ter.tercero.importar` (solo alcance de empresa; DEC-207) | S | | | | | | | | | | | |
-| `ter.tercero.fusionar` | S | | | | | | | S | | | | |
+| `ter.tercero.inactivar` | S | | | | | | | | | | | |
+| `ter.tercero.bloquear` | S | | | | | | | | | | | |
+| `ter.tercero.fusionar` (pendiente: sin código) | S | | | | | | | S | | | | |
 | `ter.unidad.administrar` | S | S | S | S | | | | | S | S | | |
 
 El «L» de editar tercero (vendedor, comprador, asesor) es el permiso limitado `ter.tercero.editar_contacto` (DEC-219 H-29 A; SPEC-TER-001 §5.2, provisional): solo contactos y direcciones, sin condiciones, crédito, roles, estado ni datos fiscales. Quien tiene `ter.tercero.editar` también los escribe. El código lo siembra solo en los roles semilla (asesor de servicio lo recibe cuando TAL declare su rol); las copias de rol hechas antes **no lo reciben solas**: un administrador debe agregarlo.
@@ -86,6 +89,7 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `cat.producto.administrar` | S | | | | | | S | | | | | |
 | `cat.producto.alta_urgente` | S | S | S | S | S | S | S | S | S | S | S | |
 | `cat.precio.administrar` | S | L | | | | | | | | | | |
+| `cat.precio.autorizar` | S | | | | | | | | | | | |
 | `cat.precio.consultar` | S | S | S | S | S | | | | | | | |
 | `cat.precio_sucursal.administrar` (alcance sucursal; V2) | | S | | | | | | | | | | |
 | `ven.cotizacion.consultar_todas` | S | S | S | | | | | | | | | |
@@ -117,6 +121,9 @@ Precios de sucursal, V2 (SC-036; DEC-243, SPEC-CAT-002 §5 y §9): `cat.precio_s
 | Permiso | AE | GS | SU | VE | CA | AL | CO | AD | AS | JT | ME | DI |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `com.compra.registrar` | | S | | | | | S | | | | | |
+| `com.requisicion.registrar` | S | | | | | | | | | | | |
+| `com.documento_proveedor.registrar` | S | | | | | | | | | | | |
+| `com.documento_proveedor.autorizar_diferencia` | S | | | | | | | | | | | |
 | `com.compra.autorizar` | A | L | | | | | | | | | | |
 | `com.recepcion.registrar` | | S | | | | S | S | | | | | |
 | `com.recepcion.autorizar` | S | S | | | | | | | | | | |
@@ -146,7 +153,11 @@ Precios de sucursal, V2 (SC-036; DEC-243, SPEC-CAT-002 §5 y §9): `cat.precio_s
 | `fin.credito.autorizar_excedente` | A | A | | | | | | L | | | | |
 | `fin.abono.registrar` | | S | S | | S | | | S | | | | |
 | `fin.abono.autorizar_reversa` | S | | | | | | | | | | | |
+| `fin.saldo_inicial.cargar` | S | | | | | | | | | | | |
+| `fin.saldo_inicial.autorizar_reversa` | S | | | | | | | | | | | |
 | `fin.cxp.administrar` | S | | | | | | | S | | | | |
+| `fin.cxp.consultar` | S | | | | | | | | | | | |
+| `fin.cxp.autorizar_reversa` | S | | | | | | | | | | | |
 | `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
 | `fis.factura.cancelar` | A | L | | | | | | S | | | | |
 | `fis.global.emitir` | | | | | | | | S | | | | |
@@ -204,7 +215,7 @@ Taller (SC-024, planeado): sin `tal.orden.consultar_todas` solo existen las órd
 | `rep.caja.consultar` | S | S | S | | | | | S | | | | S |
 | `rep.caja.consultar_propios` (solo los turnos del usuario; SPEC-REP-001 §6.1) | | | | | S | | | | | | | |
 | `rep.taller.consultar` | S | S | | | | | | | S | S | | S |
-| `rep.consolidado.consultar` | S | | | | | | | | | | | S |
+| `rep.consolidado.consultar` (V2: sin código) | S | | | | | | | | | | | S |
 | `rep.crm.consultar` (indicadores de CRM; SPEC-REP-002 §5.4) | S | S | S | | | | | | | S | | C |
 | `rep.exportaciones.administrar` (ver las exportaciones de toda la empresa en Administración > Exportaciones, sin descargar; IT-892) | S | | | | | | | | | | | |
 
