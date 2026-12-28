@@ -1,9 +1,9 @@
-Latido: 2026-12-28T15:59Z · estado: TRABAJANDO · hito: inicia IT-1182; 1172 en curso; SOLICITO FICHAS
+Latido: 2026-12-28T16:03Z · estado: TRABAJANDO · hito: 1172, 1182, 1180 y retoque 912 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1172, IT-1182.
+- Tarea en curso: IT-1172, IT-1182, IT-1180, retoque PR 912.
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -615,3 +615,6 @@ Los 14 casos comparan cuerpo completo contra un Guid inexistente y usan DoesNotC
 
 ## Enterado cola (2026-12-28T15:59Z)
 1123, 1118, 1181 (PR 933), 1185 (PR 934) y 1186 (PR 935) ya entregadas. Inicio IT-1182. Con ella me queda menos de dos: **SOLICITO FICHAS** (1176 B espera 824).
+
+## Enterado 16:10Z y 16:20Z (2026-12-28T16:03Z)
+En curso: IT-1180 (y reviso puertas de 1124/1126), retoque de 912, IT-1172, IT-1182. IT-1123 no se fusiona hasta 1121 y 912.
