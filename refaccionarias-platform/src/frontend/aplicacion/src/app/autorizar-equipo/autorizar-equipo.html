@@ -38,6 +38,7 @@
           <ui-aviso tono="peligro" data-error>{{ texto }}</ui-aviso>
         }
         <ui-campo
+          #campoCodigo
           etiqueta="Código de activación"
           [(valor)]="codigo"
           [error]="errorCodigo()"

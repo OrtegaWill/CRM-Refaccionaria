@@ -46,4 +46,4 @@ export const MENSAJE_EQUIPO_UNA_SOLA_VEZ =
 export const MENSAJE_EQUIPO_INSTALAR =
   'Anota la contraseña, descarga el archivo e instálalo. Después borra el archivo y vuelve a abrir el sistema.';
 export const MENSAJE_EQUIPO_ANDROID_OTRO_NAVEGADOR =
-  'Abre esta página en Chrome para autorizar este equipo';
+  'Abre esta página en Chrome para autorizar este equipo.';

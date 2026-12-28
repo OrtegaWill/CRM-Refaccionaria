@@ -5,23 +5,27 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   Injector,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
+import { tap } from 'rxjs';
 import { llamarApi } from '@nucleo/comun/llamar-api';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import {
   MENSAJES_SYN,
   MENSAJE_EQUIPO_ANDROID_OTRO_NAVEGADOR,
   MENSAJE_EQUIPO_CODIGO_NO_VALIDO,
+  MENSAJE_EQUIPO_DEMASIADOS_INTENTOS,
   MENSAJE_EQUIPO_EN_PC,
   MENSAJE_EQUIPO_FALTA_CODIGO,
   MENSAJE_EQUIPO_INSTALAR,
   MENSAJE_EQUIPO_IPHONE_OTRO_NAVEGADOR,
   MENSAJE_EQUIPO_UNA_SOLA_VEZ,
 } from '@nucleo/dispositivo/syn.mensajes';
+import { MENSAJE_SERVIDOR } from '@nucleo/sesion/mensajes';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Campo } from '@ui/campo/campo';
@@ -79,7 +83,14 @@ export class AutorizarEquipo {
   protected readonly terminado = signal(false);
   private readonly titulo = viewChild.required<ElementRef<HTMLElement>>('titulo');
 
+  private readonly campoCodigo = viewChild('campoCodigo', { read: ElementRef<HTMLElement> });
+
   constructor() {
+    // `ui-campo` todavía no tiene entrada de autocompletado (llega con IT-973): se pone en su `input`.
+    afterRenderEffect(() => {
+      const campo = this.campoCodigo()?.nativeElement as HTMLElement | undefined;
+      campo?.querySelector('input')?.setAttribute('autocomplete', 'one-time-code');
+    });
     inject(DestroyRef).onDestroy(() => this.entrega.set(null));
   }
 
@@ -94,18 +105,24 @@ export class AutorizarEquipo {
     if (this.errorCodigo()) return;
 
     this.enviando.set(true);
+    const ruta = `${this.entorno.urlApi}/syn/activacion/movil`;
+    let estado = 0;
     const r = await llamarApi(
-      this.http.post<RespuestaActivacionDeMovil>(`${this.entorno.urlApi}/syn/activacion/movil`, {
-        codigo,
-        plataforma: equipo.plataforma,
-      }),
+      this.http
+        .post<RespuestaActivacionDeMovil>(ruta, { codigo, plataforma: equipo.plataforma })
+        .pipe(tap({ error: (e: { status?: number }) => (estado = e.status ?? 0) })),
       { ...MENSAJES_SYN, 'syn.activacion.no_valida': MENSAJE_EQUIPO_CODIGO_NO_VALIDO },
     );
     this.enviando.set(false);
     // El código no se conserva en ningún caso.
     this.codigo.set('');
     if (!r.ok) {
-      this.error.set(r.error.mensaje);
+      this.error.set(estado === 429 ? MENSAJE_EQUIPO_DEMASIADOS_INTENTOS : r.error.mensaje);
+      return;
+    }
+    // La descarga solo se ofrece si es la de esta API (contrato de IT-854).
+    if (!r.valor.descarga.startsWith(`${ruta}/`)) {
+      this.error.set(MENSAJE_SERVIDOR);
       return;
     }
     this.descargado.set(false);

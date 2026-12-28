@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
-import { API, asentar, configurarConPc, limpiar } from '../../pruebas/aplicacion';
+import { API, asentar, configurar, configurarConPc, limpiar } from '../../pruebas/aplicacion';
 import { App } from '../app';
 
 /** IT-855: sin sesión, la aplicación muestra «Autorizar equipo» solo en su dirección. */
@@ -42,6 +42,20 @@ describe('Aplicación en /autorizar-equipo (IT-855)', () => {
     expect(el.querySelector('app-autorizar-equipo')).not.toBeNull();
     expect(el.querySelector('app-activar-pc')).toBeNull();
     expect(el.querySelector('app-inicio-sesion')).toBeNull();
+  });
+
+  it('con la bandera `pcConParDeClaves` apagada la dirección no muestra la pantalla', async () => {
+    const ctl = configurar([], { banderas: { pcConParDeClaves: false } });
+    TestBed.inject(Location).go('/autorizar-equipo');
+    const f = TestBed.createComponent(App);
+    await asentar(f);
+    await asentar(f);
+    ctl.match(`${API}/core/salud`);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('app-autorizar-equipo')).toBeNull();
+    // Sin la bandera no hay activación de PC: la aplicación de siempre abre en el inicio de sesión.
+    expect(el.querySelector('app-inicio-sesion')).not.toBeNull();
+    ctl.expectNone(`${API}/syn/activacion/movil`);
   });
 
   it('en otra dirección sigue la activación de siempre', async () => {

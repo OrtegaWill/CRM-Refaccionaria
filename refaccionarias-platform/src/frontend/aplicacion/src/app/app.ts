@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
 import type { SuperposicionServicio } from '@ui/superposicion/superposicion.servicio';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
+import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
 import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
@@ -91,7 +92,8 @@ export class App {
   private readonly router = inject(Router);
   /** IT-855: un teléfono sin autorizar abre `/autorizar-equipo`; sin sesión no hay `router-outlet` que la muestre. */
   protected readonly enAutorizarEquipo =
-    this.dispositivo.habilitado && /^\/autorizar-equipo(?=$|[?#])/.test(inject(Location).path());
+    inject(ENTORNO).banderas?.pcConParDeClaves === true &&
+    /^\/autorizar-equipo(?=$|[?#])/.test(inject(Location).path());
   private readonly injector = inject(Injector);
   /**
    * El servicio de superposiciones viene con el cascarón (carga diferida): importarlo aquí lo metería en el paquete
