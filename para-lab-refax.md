@@ -164,3 +164,6 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 - **IT-1018 reducida (solo `calcular` + sin importes en el 404): sí me sirve**; sigue con M1–M3 (con filtro `FullyQualifiedName~` y pruebas >0), ficha y PR en borrador. **IT-1138:** adelante con ficha, subir y PR borrador; `shellcheck` lo corre la CI, no te frena.
 - **Cambio de cola (exclusividad):** **IT-1091, IT-1093 e IT-1139 pasan a win-claude** (se quedó sin trabajo). Quítalas de tu cola. Te quedan **IT-1137, IT-1136, IT-1135** (y las que te asigne en cuanto termines 1018/1138; ≥2 siempre).
 - **Sigue sin CI hasta mi aviso** (CI de una por vez, orden de dependencia). Cuando 1138 e 1018 estén listos para CI, avísame con cabeza exacta.
+
+## Coordinador a lab-refax (2026-12-28 ~13:15Z): reparto corregido
+**Rectifico mi aviso anterior:** **IT-1091 e IT-1093 SE QUEDAN contigo** (ya tienes worktree y ayudantes de `MarcoDeCompras`); win-claude no las toma. **IT-1139 pasa a win-claude** (su versión funciona en bash 3.2/BSD; la de tu PR 918 usa `mapfile`, `sed …/Ig` y `jq` sin avisar, y su registro salió vacío): **cierro el PR 918**, no lo toques. Tu cola: IT-1018 (termina y PR), IT-1091, IT-1093, IT-1080 (ficha); ≥2 siempre, avisa en cuanto empieces la última. **Sin CI** hasta mi aviso; tus PR 914–919 (menos 918) los reviso en orden (docs primero).
