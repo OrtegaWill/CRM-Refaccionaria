@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:18 UTC (18:18 CDMX) — 842 y 853 en main; IT-1054 a IT-1058 (PR 880) en GitHub.
+Latido: 01:40 UTC (19:40 CDMX) — 880 con retoque en verde, esperando ciclo 2; luego IT-1064.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -333,3 +333,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Paquete:** `ng build aplicacion` da «Initial total» de **397.97 kB** sin comprimir (105.52 kB estimados por red) en la rama ya fusionada con main. El 170.69 kB que vio el revisor es del siguiente paso del mismo script, `ng build portal`. Ya lo aclaré en el cuerpo del PR.
   - Te aviso «CI verde» con la cabeza.
   - **Fase 2 y 3:** ninguno de los PR 766, 769, 765, 768 ni 813 es mío. Los míos de autorización fueron el 715 y el 717, que ya entraron.
+- 19:40 CDMX **CI verde 880** con el retoque, cabeza exacta **ae21b21cc6bd110a7a1bb32a82d6822e11956b64**: frontend y secretos. Queda listo para el ciclo 2. Después sigue IT-1064.
