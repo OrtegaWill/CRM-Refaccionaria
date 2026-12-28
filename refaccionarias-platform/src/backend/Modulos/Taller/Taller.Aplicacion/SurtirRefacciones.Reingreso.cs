@@ -135,7 +135,7 @@ public sealed partial class SurtirRefacciones
 
         // 5. Renglón, versión de la orden (el estado no cambia), bitácora y evento.
         var detalle = new { reingresoId, entregaOriginalId = original.Id, lineaId, cantidad, motivo = p.Motivo, condicion = p.Condicion, movimientoId, devueltaEnVentas };
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(Reingresos.AccionDeRenglon, Contexto(actor, ahora, detalle, nota));
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
         var despues = (await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: false, ct)).Single(l => l.Id == lineaId);
@@ -183,7 +183,7 @@ public sealed partial class SurtirRefacciones
     /// Lo que VEN ya devolvió de la línea: la suma de <c>CantidadDevuelta</c> de sus líneas de documento en los cierres vigentes (buscadas por <c>documento_linea_id</c>). Cero si no hubo
     /// documento. VEN se lee por su contrato (<see cref="Ventas.Contratos.IConsultaDeDocumentos"/>), sin bloquear.
     /// </summary>
-    public async Task<decimal> DevueltaEnVentasAsync(Actor actor, Guid lineaId, CancellationToken ct)
+    internal async Task<decimal> DevueltaEnVentasAsync(Actor actor, Guid lineaId, CancellationToken ct)
     {
         var ligas = await sql.ListarAsync(
             "SELECT c.documento_id, cl.documento_linea_id FROM tal_cierre_linea cl JOIN tal_cierre c ON c.id = cl.cierre_id "

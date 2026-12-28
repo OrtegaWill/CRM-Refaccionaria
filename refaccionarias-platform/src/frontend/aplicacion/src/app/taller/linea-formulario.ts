@@ -14,6 +14,7 @@ import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, leerPorcentaje, leerPrecio } from '@nucleo/comun/importe';
 import { Aviso, Boton, Campo } from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
+import { BusquedaPorVehiculo, type ParteElegida } from './busqueda-por-vehiculo';
 import { GRAVEDAD_TEXTO } from './etiquetas';
 import type { DatosDeLinea, Hallazgo, LineaDeOrden, TipoDeLinea } from './presupuesto.tipos';
 
@@ -36,7 +37,7 @@ const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
  */
 @Component({
   selector: 'app-taller-linea-formulario',
-  imports: [Aviso, Boton, Campo, Segmentado],
+  imports: [Aviso, Boton, BusquedaPorVehiculo, Campo, Segmentado],
   template: `
     <form class="paso tarjeta" data-formulario-linea (submit)="enviar($event)" novalidate>
       <h3>{{ linea() ? 'Editar la línea ' + linea()!.numero : 'Agregar línea' }}</h3>
@@ -77,6 +78,12 @@ const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
             />
           </div>
           <button uiBoton type="button" data-buscar-boton (click)="buscar()">Buscar</button>
+          @if (tipo() === 'refaccion' && unidadId()) {
+            <app-taller-busqueda-por-vehiculo
+              [unidadId]="unidadId()!"
+              (elegido)="elegirDeVehiculo($event)"
+            />
+          }
           @if (errorBusqueda(); as e) {
             <ui-aviso tono="peligro">{{ e }}</ui-aviso>
           }
@@ -170,6 +177,8 @@ export class LineaFormulario implements OnInit {
   readonly linea = input<LineaDeOrden | null>(null);
   readonly hallazgos = input<readonly Hallazgo[]>([]);
   readonly ocupado = input(false);
+  /** La unidad de la orden: con ella (y AUT) se ofrece «Buscar por vehículo». */
+  readonly unidadId = input<string | null>(null);
   /** Errores por campo que mandó el servidor en `detalle`. */
   readonly errores = input<Readonly<Record<string, string>>>({});
   readonly guardar = output<Omit<DatosDeLinea, 'version'>>();
@@ -284,6 +293,11 @@ export class LineaFormulario implements OnInit {
     this.concepto.set({ id: c.id, codigo: c.codigo, nombre: c.nombre });
     this.resultados.set(null);
     if (this.tipo() === 'manoObra' && !this.descripcion().trim()) this.descripcion.set(c.nombre);
+  }
+
+  protected elegirDeVehiculo(p: ParteElegida): void {
+    this.concepto.set(p);
+    this.resultados.set(null);
   }
 
   protected enviar(evento: Event): void {

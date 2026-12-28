@@ -185,6 +185,9 @@ interface Cambio {
                     · descuento {{ l.descuento.porcentaje }} %
                   }
                 </p>
+                @if (textoDeCompatibilidad(l.compatibilidad); as c) {
+                  <p data-compatibilidad>{{ c }}</p>
+                }
                 @if (l.existencia; as x) {
                   <p data-existencia>
                     Disponible: {{ x.disponible }}
@@ -241,6 +244,7 @@ interface Cambio {
                   [linea]="f.linea"
                   [hallazgos]="hallazgos()"
                   [ocupado]="envio.bloqueado()"
+                  [unidadId]="orden().unidad.id"
                   [errores]="erroresDeLinea()"
                   (guardar)="guardarLinea($event)"
                   (cancelar)="linea.set(null)"
@@ -379,6 +383,15 @@ export class PresupuestoDeOrden {
   protected readonly mensajePorConfirmar = MENSAJE_POR_CONFIRMAR;
   protected readonly largoObservaciones = LARGO_DE_OBSERVACIONES_DE_PRESUPUESTO;
   protected readonly estado = estadoLegible;
+  /** Informa, no impide (BR-AUT-001): el servidor decide, la pantalla solo lo dice con texto. */
+  protected readonly textoDeCompatibilidad = (c: string | null | undefined): string | null =>
+    c === 'aplica'
+      ? 'Compatible con el vehículo'
+      : c === 'verificar'
+        ? 'Verificar compatibilidad'
+        : c === 'sin_aplicacion'
+          ? 'Sin aplicación registrada para el vehículo'
+          : null;
   protected readonly tipo = (t: string) => TIPO_DE_LINEA_TEXTO[t] ?? t;
 
   protected readonly versiones = signal<readonly ResumenDePresupuesto[] | null>(null);
