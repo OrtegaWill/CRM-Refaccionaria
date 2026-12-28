@@ -14,7 +14,8 @@ import { comprueba, igual, limpieza, sql, todo } from './comun.mjs';
 export const NOMBRES = {
   mostrador: 'Recorrido equipo mostrador', // el navegador se activa con ella; se suspende y se revoca a media sesión
   deNuevo: 'Recorrido equipo de nuevo', // la misma computadora, activada otra vez tras «Borrar y activar de nuevo»
-  almacen: 'Recorrido equipo almacén', // tipo «almacen»: no admite Venta
+  // Sin acento: la consulta a la base del recorrido no lee bien la «é» (IT-1075, primera corrida).
+  almacen: 'Recorrido equipo almacen', // tipo «almacen»: no admite Venta
   suspendida: 'Recorrido equipo suspendida', // por certificado; se reactiva, entra y se suspende a media sesión
   revocada: 'Recorrido equipo revocada', // por certificado
 };

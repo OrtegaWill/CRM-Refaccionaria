@@ -79,7 +79,14 @@ async function abrir(navegador, nombre, certificado) {
   p.on('console', (m) => {
     if (
       m.type() === 'error' &&
-      !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text()) &&
+      // Por HTTPS (HTTP/2) el estado llega sin texto: «404 ()». Los 404 inesperados los cuenta `respuestas404`.
+      !/\b404 \((Not Found)?\)|\b428 \(Precondition Required\)/.test(m.text()) &&
+      // El certificado del servidor del recorrido es inventado: `ignoreHTTPSErrors` cubre las páginas, pero el
+      // navegador no deja registrar el service worker con él. Es del entorno, no de la aplicación.
+      !(
+        certificado &&
+        /^An SSL certificate error occurred when fetching the script\.$/.test(m.text())
+      ) &&
       !(observado.esperadoConsola && observado.esperadoConsola.test(m.text()))
     )
       observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300), url: deDonde(m) });
