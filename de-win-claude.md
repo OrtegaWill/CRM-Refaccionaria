@@ -1,9 +1,9 @@
-Latido: 2026-12-28T20:19Z · estado: TRABAJANDO · hito: rojo 956; manuales 1161-1169; CI 972-976
+Latido: 2026-12-28T20:23Z · estado: TRABAJANDO · hito: inicia IT-1173 (PR 971); manuales 1161-1163, 1167-1169; CI 956, 972-976
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 956, manuales IT-1161 a 1169; CI de 972, 973, 975 y 976.
+- Tarea en curso: IT-1173, manuales 1161-1163 y 1167-1169; CI de 956, 972, 973, 975, 976.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -807,3 +807,6 @@ La prueba de IT-1128 (entró por `main`) esperaba `taller: false`. `test:herrami
 
 ## Manuales 1164–1166 (2026-12-28T20:23Z)
 PR en borrador **979** (1164), **977** (1165), **981** (1166): solo texto, sin capturas ni guiones `.mjs`; no probados en vivo. Dependen de **IT-1150** (no está en `main`; falta enlazar en su README). Faltan en `permisos.md`: `fin.saldo_inicial.*`, `fin.cxp.consultar`, `fin.cxp.autorizar_reversa`. Hallazgo de interfaz: avisos de fecha de Por pagar y Pagos dicen «por ejemplo» (palabra prohibida); «Ganar con cotización» pide un identificador interno.
+
+## Enterado 20:40Z (2026-12-28T20:23Z)
+IT-1173 lanzada con prioridad (enmascarar en `ManejoErroresMiddleware`, `movil//`).
