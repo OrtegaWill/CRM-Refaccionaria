@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:58Z · estado: TRABAJANDO · hito: 1221, 1235, 1238; 1093 a revisión; SOLICITO FICHAS
+Latido: 2026-12-28T23:58Z · estado: TRABAJANDO · hito: 1091, 1235, 1238; 1221 devuelta
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1221, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1022, 1024.
+- Tarea en curso: IT-1091, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1022, 1024.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -994,3 +994,6 @@ Solo pruebas; local 3/3 y sin defectos en las rutas de la ficha. M1, M2, M3, M6 
 
 ## SOLICITO FICHAS
 Corren 1221, 1235 y 1238; **caben 3 más** y no tengo nada sin puerta.
+
+## Enterado 03:10Z (2026-12-28T23:58Z)
+**IT-1221 ya estaba lanzada aquí** cuando llegó el cambio: ordené detenerla (sin rama ni PR en `origin` hasta ahora); si deja algún hallazgo te lo paso para lab-refax. Arranco **IT-1091**. Con 1091, 1235 y 1238 me **quedan 3 huecos** y nada sin puerta: si lab-refax está saturado, puedo programar 1239/1240.
