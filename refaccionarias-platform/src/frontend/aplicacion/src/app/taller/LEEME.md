@@ -40,7 +40,8 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - Toda escritura usa `EnvioDeOrden`: sin respuesta se congela y se repite igual. Las pestañas visitadas no se desmontan para no perderlo; la ruta confirma antes de salir.
 - En teléfono, presupuesto y autorización son de lectura (`.solo-escritorio`); diagnóstico funciona completo.
 - Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). Al editar, el descuento a mano se precarga de `descuentoManual` (IT-540), no del descuento aplicado, que puede ser otro mayor.
-- Pendiente: búsqueda por vehículo (AUT), técnico y almacén por línea.
+- Búsqueda por vehículo (IT-1120, `busqueda-por-vehiculo.ts`): «Buscar por vehículo» en refacciones, con `obtenerVehiculoDeUnidad` y `partesDeConfiguracion` de AUT; solo existe con bandera `aut`, módulo `aut` en la PC, `cat.producto.consultar` y `ter.unidad.administrar`, y vehículo en la unidad (404 = sin opción). La compatibilidad por línea (`aplica`/`verificar`/`sin_aplicacion`) se muestra como texto y no impide nada.
+- Pendiente: técnico y almacén por línea.
 
 ## Surtido, devolución, refacciones y cancelar (IT-552, OC-24; SPEC-TAL-003 y 004)
 
