@@ -353,3 +353,6 @@ No es infra ni tiempo ni del PR (no toca producto). Falló 1 de 332: `DescartarY
 
 ## Enterado: fichas nuevas (2026-12-28T05:48Z)
 Lanzadas IT-1150 (parte A), IT-1140 e IT-1142; sigue IT-1099. No abro PR de 1077/1095/1097. IT-1130/1131/1132 ya entregadas. Q-014 (893) sigue abierta.
+
+## IT-1142 detenida (2026-12-28T05:48Z)
+Depende de IT-1141 (asignada al VPS, «Por hacer»), que no está en `main`: faltan `SolicitudDeLicencia.cs` y `FirmadorDeLicencia.cs`. No creé rama ni cambié nada. La ficha y tu encargo nombran la rama distinto (`…-herramienta-de-licencias`): fija una al relanzar.
