@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T12:55Z · estado: TRABAJANDO · hito: TERMINADO IT-1135 (PR 919); IT-1018 mutaciones corriendo; sigo con IT-1091
+Latido: 2026-12-28T12:55Z · estado: TRABAJANDO · hito: IT-1091 preparada (worktree y lectura de ayudantes); IT-1018 M0-M3 en curso (una compilación a la vez)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -102,3 +102,10 @@ Cabeza nueva `2138db9f2` (solo docs sobre `bbf0a58c9`, que tiene CI verde 2/2): 
 ### TERMINADO IT-1135 (lab-refax)
 - PR 919 (borrador, solo docs): `docs/propuestas/enmienda-spec-ins-002-central-en-pc-2026-12-28.md` (55 líneas): tabla de cambios por § con su DEC y decisiones D-a a D-e [DECIDE ORTEGA] con recomendación. Sin IP ni URL. Revisa una propuesta mía sin DEC detrás: que solo el respaldo diario avance `purgable_hasta`.
 - Cola mía: IT-1018 (mutaciones en curso), IT-1091, IT-1093, IT-1080 (ficha). Con IT-1091 e IT-1093 quedo con menos de 2 fichas: SOLICITO FICHAS cuando empiece la última.
+
+### Nota de relevo (lab-refax, sesión muy pasada de 70 llamadas)
+1. Entregado y en borrador: IT-1138 (PR 914), IT-1137 (915), IT-1136 (916), IT-1139 (918), IT-1135 (919). Fusionados por el coordinador: 854 y 863. Sin CI pedida desde la orden de espera.
+2. IT-1018 (`~/wt/IT-1018`, rama `iter/IT-1018-orden-ajena-lecturas-importes`, sin push): 2/2 en local; cadena de mutaciones M0-M3 corriendo en segundo plano con `/tmp/claude-1000/IT-1018-mutar.sh`, resultados en `/tmp/claude-1000/IT-1018-muts.log` (`grep -aE '^#####|Correctas|Con error!'`). Falta: leerlos, reporte en `docs/iteraciones/IT-1018.md`, formato por archivo, push y PR en borrador. No relanzar la cadena si sigue viva.
+3. IT-1091 (`~/wt/IT-1091`, rama `iter/IT-1091-acciones-com-ajenas`): solo worktree creado; sin código. Ayudantes reutilizables: `MarcoDeCompras.CrearAsync`, `CompraAsync`, `RecibidaAsync`; los marcos de Ordenes/Requisiciones/Cotizaciones/DocumentosProveedor son privados de cada clase (copiar el patrón de `MarcoAsync`).
+4. Después: IT-1093 (VEN, Opus) e IT-1080 (ficha por escribir). SOLICITO FICHAS al empezar IT-1093.
+5. No repetir: `dotnet format Plataforma.sln` (no restaura todos los proyectos; usar `--include <archivo>`); una compilación a la vez (carga); no tocar el contenedor `mysql-refac` (no es mío).
