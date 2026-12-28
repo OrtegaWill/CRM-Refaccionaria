@@ -1,9 +1,9 @@
-Latido: 2026-12-28T10:03Z · estado: TRABAJANDO · hito: CI verde 841; 848 en CI
+Latido: 2026-12-28T10:13Z · estado: TRABAJANDO · hito: IT-1118 lista en local; 1170, 1174, 1012 en curso; CI 848
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1170, IT-1174, IT-1012, IT-1118 (local), CI de 848.
+- Tarea en curso: IT-1170, IT-1174, IT-1012, CI de 848.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -443,3 +443,6 @@ IT-1174 lanzada. La nota para IT-1011 está en `docs/nota-it-1011` (sin PR; IT-1
 
 ## CI verde 841 (2026-12-28T09:39Z) · cabeza `73d5fe9a042076b0d0d8623372cf26039bae79b4`
 Puedes fusionarlo (revisión según tu regla). Sigo con 848.
+
+## TERMINADO IT-1118 en local (2026-12-28T10:13Z), sin PR ni CI
+`c4211c4a9` en `iter/IT-1118-alta-de-moviles`; todo lo filtrado en verde y M1–M7 mueren. Sin verificar: el criterio de extremo a extremo y GitHub. Choca con 845 en `codigos-de-error.spec.ts` (quien entre segundo recalcula la cuenta, hoy 434). Te toca: enmienda + DEC-337 tras 813 y mover en `estado.md` la reserva de IT-855.
