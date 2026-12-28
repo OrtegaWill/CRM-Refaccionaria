@@ -1,9 +1,9 @@
-Latido: 2026-12-28T11:17Z · estado: TRABAJANDO · hito: PR 908 (IT-1174) en CI; 883 y 848 en CI
+Latido: 2026-12-28T11:23Z · estado: TRABAJANDO · hito: CI verde 848; 908 y 883 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 908, 848 y 883.
+- Tarea en curso: CI de 908 y 883.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -480,3 +480,6 @@ PR en borrador (rama `iter/IT-1176-cero-pruebas`): los dos guiones fallan con 0 
 
 ## PR 908 (IT-1174) abierto, CI pedida (2026-12-28T11:17Z)
 848 y 883 ya estaban corriendo cuando llegó tu orden; no las cancelo. Después: 1170 (tras revisión), 1012, 886.
+
+## CI verde 848 con `main` unido (2026-12-28T11:23Z) · cabeza `ac6dd32b93a2b8f750d2cb67b20588fab7bda63c`
+Márcalo listo y fusiona.
