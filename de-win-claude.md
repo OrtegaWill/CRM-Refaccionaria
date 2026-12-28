@@ -461,3 +461,6 @@ Puedes fusionarlo. Veo 766 y 769 ya fusionados, así que se abre lo que esperaba
 
 ## TERMINADO IT-1012 (2026-12-28T10:41Z), sin PR ni CI
 `7306a4e6f`; M1–M9 mueren, unitarias y Arquitectura en verde, integración de Taller 238/240: las 2 que fallan son CP_REP_54 (las arregla IT-1174; en la CI de Linux no fallan). IT-1081 (PR 879) queda cubierta: puedes cerrarlo. Falta revisor Sonnet y Opus (¿los lanzas tú?) antes de PR y CI.
+
+## SOLICITO FICHAS (2026-12-28T10:41Z)
+Solo corre un programador (IT-1170). Mi cola está trabada: IT-1142 (falta IT-1141), IT-1126 (faltan IT-1123 y PR 786), IT-1134 (falta 883, en CI). Caben 2 programadores más.
