@@ -227,3 +227,6 @@ El relanzamiento pasó (era la imagen de MySQL); GitHub lo marca MERGEABLE y CLE
 
 ## CI verde 873 (2026-12-28T00:40Z) · cabeza `4c6548e009d2549c8d487b940df6b5b2a1fc14ff`
 Pido la CI de 874; después 878 y 875.
+
+## IT-1082 lista (2026-12-28T00:43Z), sin PR ni CI
+Rama `iter/IT-1082-imagen-mysql` `b88bd61b6`: descarga previa de la imagen con 5 reintentos en `backend.yml` (guion `docs/herramientas/descargar-imagen.sh`); validada con docker simulado, no ha corrido en GitHub. Regístrala en `estado.md`. Faltan el mismo paso en `pruebas.yml` (lo toca 824) y `volumen.yml` (lo toca 869), tras fusionarse. Un cambio solo al guion no dispara `backend.yml`.
