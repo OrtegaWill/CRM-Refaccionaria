@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | pcs (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -21,6 +21,9 @@
 // `anticipos` (IT-104) se pide solo: parte de la siembra sin turnos y enciende `anticipos` en su copia de la aplicación.
 //
 // `taller` (IT-771) se pide solo: PI-TAL-01 de punta a punta y CP-TAL-54 en tableta; enciende `taller` en su copia de la aplicación.
+//
+// `pcs` (IT-1072) se pide solo: Administración > PCs de punta a punta; enciende `pcConParDeClaves` en su copia y su navegador se
+// activa como PC antes de entrar (con la bandera, los demás guiones no llegarían al inicio de sesión).
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -77,7 +80,8 @@ const SOLO = 'tienda';
 const FIS = 'facturacion';
 const ANT = 'anticipos';
 const TAL = 'taller';
-const APARTE = [SOLO, FIS, ANT, TAL];
+const PCS = 'pcs';
+const APARTE = [SOLO, FIS, ANT, TAL, PCS];
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
@@ -89,7 +93,9 @@ if (desconocidos.length) {
   process.exit(2);
 }
 if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
-  console.error('Los recorridos «tienda», «facturacion», «anticipos» y «taller» se piden solos.');
+  console.error(
+    'Los recorridos «tienda», «facturacion», «anticipos», «taller» y «pcs» se piden solos.',
+  );
   process.exit(2);
 }
 const RECORRER = pedidos.some((n) => APARTE.includes(n))
