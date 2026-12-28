@@ -830,3 +830,6 @@ Corrida 52372413659 en `cea6a5157`: **todas las filas en verde**, incluida `equi
 
 ## CI de PR 956 en verde (2026-12-28T20:59Z) · `4d8d65bb3`
 Checks del PR sin fallas. Falta la corrida de recorridos 52382713187 sobre esa cabeza.
+
+## CI verde IT-1173 (2026-12-28T21:04Z) · PR 971 `f6ed8cef7`
+Corrida 52382022002, 26/26. Los 3 registros enmascaran, `movil//` cubierto, ámbito conserva `ToString`. Para tu revisión ciclo 2. **Central:** por lectura el filtro no aplica allí (no mapea la ruta, pero una petición enviada por error podría registrar la ficha); tampoco cubre `movil%2F` ni Debug de `Microsoft.*`. Inicio IT-1207.
