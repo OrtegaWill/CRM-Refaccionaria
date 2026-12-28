@@ -191,7 +191,7 @@ public sealed class Dispositivo : EntidadDeSincronizacion
 
     /// <summary>
     /// Edita nombre y tipo de una PC pendiente, activa o suspendida (IT-845; SPEC-SYN-001 §5, «Editar»): mismas reglas de texto que <see cref="Registrar"/>.
-    /// Un dato nulo no se toca. Una revocada no se edita. Sin cambios reales no cambia nada (ni la versión); con cambios, la versión sube una vez.
+    /// Un dato nulo no se toca. Una revocada no se edita. Una ya autorizada no cambia de tipo (IT-1118). Sin cambios reales no cambia nada (ni la versión); con cambios, la versión sube una vez.
     /// No toca la autorización (huella, protección, estado).
     /// </summary>
     public Resultado Editar(string? nombre, string? tipo, DateTimeOffset ahora, OrigenDelCambio origen)
@@ -212,6 +212,12 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         if (string.Equals(limpioNombre, Nombre, StringComparison.Ordinal) && string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
         {
             return Resultado.Correcto();
+        }
+
+        // IT-1118 (D1): autorizado = ActivadaEn con valor; desde ahí el tipo no cambia, tampoco entre tipos de PC.
+        if (ActivadaEn is not null && !string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TipoFijo());
         }
 
         Nombre = limpioNombre;

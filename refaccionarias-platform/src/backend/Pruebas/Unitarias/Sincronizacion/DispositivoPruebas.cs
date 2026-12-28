@@ -139,6 +139,62 @@ public sealed class DispositivoPruebas
         Assert.False(CodigoActivacion.TieneForma(texto));
     }
 
+    [Theory]
+    [InlineData("caja", "movil", false)]
+    [InlineData("movil", "caja", false)]
+    [InlineData("caja", "mostrador", false)]
+    [InlineData("tableta", "movil", false)]
+    [InlineData("caja", "movil", true)]
+    [InlineData("caja", "mostrador", true)]
+    public void IT_1118_D1_una_PC_ya_autorizada_no_cambia_de_tipo_ni_de_nombre_en_la_misma_edicion(string tipo, string otro, bool suspendida)
+    {
+        var pc = Autorizada(tipo, suspendida);
+        var version = pc.Version;
+
+        var resultado = pc.Editar("Otro nombre", otro, Ahora, Origen);
+
+        Assert.False(resultado.EsCorrecto);
+        Assert.Equal("syn.dispositivo.tipo_fijo", resultado.Error!.Codigo);
+        Assert.Equal("El tipo de una PC ya autorizada no se puede cambiar.", resultado.Error.Mensaje);
+        Assert.Equal(("Caja 1", tipo, version), (pc.Nombre, pc.Tipo, pc.Version));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IT_1118_D1_una_PC_autorizada_admite_el_mismo_tipo_o_solo_el_nombre(bool suspendida)
+    {
+        var pc = Autorizada("caja", suspendida);
+        var version = pc.Version;
+
+        Assert.True(pc.Editar("Caja 2", "caja", Ahora, Origen).EsCorrecto);
+        Assert.True(pc.Editar("Caja 3", null, Ahora, Origen).EsCorrecto);
+
+        Assert.Equal(("Caja 3", "caja", version + 2), (pc.Nombre, pc.Tipo, pc.Version));
+    }
+
+    [Fact]
+    public void IT_1118_D1_una_pendiente_si_cambia_de_tipo()
+    {
+        var pc = Pendiente();
+
+        Assert.True(pc.Editar(null, "movil", Ahora, Origen).EsCorrecto);
+
+        Assert.Equal(("movil", 2), (pc.Tipo, pc.Version));
+    }
+
+    private static Dispositivo Autorizada(string tipo, bool suspendida)
+    {
+        var pc = Dispositivo.Registrar(Guid.NewGuid(), Empresa, Sucursal, "Caja 1", tipo, Ahora, Origen).Valor;
+        Assert.True(pc.Activar(Clave, new DescripcionDePc("equipo", "Chrome 140", "Windows"), Ahora, Origen).EsCorrecto);
+        if (suspendida)
+        {
+            Assert.True(pc.Suspender(Ahora, Origen).EsCorrecto);
+        }
+
+        return pc;
+    }
+
     [Fact]
     public void SPEC_SYN_001_5_el_desafio_son_32_bytes_en_base64url_y_vive_60_segundos()
     {

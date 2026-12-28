@@ -12,6 +12,7 @@ public static class ErroresSincronizacion
     public const string CodigoNombreRepetido = "syn.dispositivo.nombre_repetido";
     public const string CodigoPcYaActivada = "syn.dispositivo.ya_activada";
     public const string CodigoTipoNoValido = "syn.dispositivo.tipo_no_valido";
+    public const string CodigoTipoFijo = "syn.dispositivo.tipo_fijo";
     public const string CodigoTransicionInvalida = "syn.dispositivo.transicion_invalida";
     public const string CodigoAltaRepetida = "syn.pc.alta_repetida";
     public const string CodigoCodigoRepetido = "syn.dispositivo.codigo_repetido";
@@ -98,6 +99,9 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla TipoNoValido() =>
         new(CodigoTipoNoValido, "El tipo de PC no existe (DEC-095).");
+
+    public static ErrorRegla TipoFijo() =>
+        new(CodigoTipoFijo, "El tipo de una PC ya autorizada no se puede cambiar.");
 
     /// <summary>
     /// IT-693: la misma clave de idempotencia ya dio de alta una PC. La respuesta no se guarda (llevaba el código), así que solo se devuelve el

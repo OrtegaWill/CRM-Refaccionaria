@@ -71,7 +71,7 @@ public sealed class EditarYAnularCodigoPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task IT845_7_editar_cambia_nombre_y_tipo_de_una_activa_sin_tocar_huella_estado_ni_activada_en()
+    public async Task IT845_7_editar_cambia_el_nombre_de_una_activa_sin_tocar_huella_estado_ni_activada_en()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
@@ -83,13 +83,13 @@ public sealed class EditarYAnularCodigoPruebas(MySqlDesechable mysql) : PruebaDe
         var version = actual.Cuerpo.GetProperty("version").GetInt32();
         var activadaEn = await e.ConsultarEscalarAsync<string>($"SELECT CAST(activada_en AS CHAR) FROM syn_dispositivo WHERE {DePc(id)}");
 
-        var r = await EditarAsync(e, admin, id, new { nombre = "  Mostrador 2 ", tipo = "administracion", version });
+        var r = await EditarAsync(e, admin, id, new { nombre = "  Mostrador 2 ", tipo = "caja", version });
 
         Assert.True(r.Estado == HttpStatusCode.OK, $"{r.Numero}: {r.Texto}");
-        Assert.Equal(("Mostrador 2", "administracion", "activa", "equipo", "tpm"), (r.Propiedad("nombre"), r.Propiedad("tipo"), r.Propiedad("estado"), r.Propiedad("metodo"), r.Propiedad("proteccion")));
+        Assert.Equal(("Mostrador 2", "caja", "activa", "equipo", "tpm"), (r.Propiedad("nombre"), r.Propiedad("tipo"), r.Propiedad("estado"), r.Propiedad("metodo"), r.Propiedad("proteccion")));
         Assert.Equal(version + 1, r.Cuerpo.GetProperty("version").GetInt32());
         Assert.Equal(
-            1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND estado = 'activa' AND nombre = 'Mostrador 2' AND tipo = 'administracion' AND HEX(huella) = '{MontajeConCertificadoDeCliente.HuellaHexadecimal(cert)}' AND proteccion = 'tpm' AND CAST(activada_en AS CHAR) = '{activadaEn}'"));
+            1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND estado = 'activa' AND nombre = 'Mostrador 2' AND tipo = 'caja' AND HEX(huella) = '{MontajeConCertificadoDeCliente.HuellaHexadecimal(cert)}' AND proteccion = 'tpm' AND CAST(activada_en AS CHAR) = '{activadaEn}'"));
         Assert.Equal(1L, await e.ContarAsync("syn_bandeja_salida", $"tipo = 'syn.pc.actualizada' AND cuerpo ->> '$.nombre' = 'Mostrador 2'"));
 
         // Sin nada que cambiar: 200 y la versión no sube.
@@ -129,6 +129,53 @@ public sealed class EditarYAnularCodigoPruebas(MySqlDesechable mysql) : PruebaDe
 
         Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND nombre = 'Caja 1' AND tipo = 'caja' AND version = {version}"));
         Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(idRevocada)} AND nombre = 'Revocada' AND version = {versionRevocada}"));
+    }
+
+    [Theory(Timeout = 240_000)]
+    [InlineData("caja", "movil", false)]
+    [InlineData("movil", "caja", false)]
+    [InlineData("caja", "mostrador", false)]
+    [InlineData("caja", "movil", true)]
+    public async Task IT1118_D1_el_tipo_de_una_PC_ya_autorizada_no_cambia_y_no_deja_rastro(string tipo, string otro, bool suspendida)
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var admin = await e.AdministradorAsync();
+        var (id, codigo) = await ActivacionDeEquipoPruebas.PendienteAsync(e, admin, "Equipo 1", tipo);
+        using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
+        Assert.Equal(HttpStatusCode.Created, (await ActivacionDeEquipoPruebas.ActivarAsync(m, cert, ActivacionDeEquipoPruebas.Cuerpo(codigo, "tpm"))).Estado);
+        if (suspendida)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync(Ruta(id) + "/suspender", admin)).Estado);
+        }
+
+        var version = (await e.EnviarAsync(HttpMethod.Get, Ruta(id), admin, null, EscenarioDeSesion.LaDeDesarrollo)).Cuerpo.GetProperty("version").GetInt32();
+        var eventos = await e.ContarAsync("syn_bandeja_salida", "tipo = 'syn.pc.actualizada'");
+
+        var r = await EditarAsync(e, admin, id, new { nombre = "Nombre nuevo", tipo = otro, version });
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "syn.dispositivo.tipo_fijo"), (r.Estado, r.Codigo));
+        Assert.Contains("El tipo de una PC ya autorizada no se puede cambiar.", r.Texto, StringComparison.Ordinal);
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND nombre = 'Equipo 1' AND tipo = '{tipo}' AND version = {version}"));
+        Assert.Equal(eventos, await e.ContarAsync("syn_bandeja_salida", "tipo = 'syn.pc.actualizada'"));
+
+        var mismoTipo = await EditarAsync(e, admin, id, new { nombre = "Nombre nuevo", tipo, version });
+        Assert.True(mismoTipo.Estado == HttpStatusCode.OK, $"{mismoTipo.Numero}: {mismoTipo.Texto}");
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND nombre = 'Nombre nuevo' AND tipo = '{tipo}' AND version = {version + 1}"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT1118_D1_una_pendiente_si_cambia_a_telefono()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.AdministradorAsync();
+        var (id, _) = await ActivacionDeEquipoPruebas.PendienteAsync(e, admin, "Caja 1");
+        var version = (await e.EnviarAsync(HttpMethod.Get, Ruta(id), admin, null, EscenarioDeSesion.LaDeDesarrollo)).Cuerpo.GetProperty("version").GetInt32();
+
+        var r = await EditarAsync(e, admin, id, new { tipo = "movil", version });
+
+        Assert.True(r.Estado == HttpStatusCode.OK, $"{r.Numero}: {r.Texto}");
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND tipo = 'movil' AND version = {version + 1}"));
     }
 
     [Fact(Timeout = 240_000)]
