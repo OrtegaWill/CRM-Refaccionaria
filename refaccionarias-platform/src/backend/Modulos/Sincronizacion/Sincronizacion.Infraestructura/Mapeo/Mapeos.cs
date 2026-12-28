@@ -158,7 +158,7 @@ internal sealed class MapeoDeDispositivo : IEntityTypeConfiguration<Dispositivo>
             t.HasCheckConstraint(
                 "ck_syn_dispositivo_clave",
                 "(estado IN ('activa', 'suspendida') AND (clave_publica IS NOT NULL OR huella IS NOT NULL) AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica IS NULL AND huella IS NULL) OR estado = 'revocada'");
-            t.HasCheckConstraint("ck_syn_dispositivo_proteccion", "proteccion IS NULL OR proteccion IN ('tpm', 'software', 'archivo')");
+            t.HasCheckConstraint("ck_syn_dispositivo_proteccion", "proteccion IS NULL OR proteccion IN ('tpm', 'software', 'archivo', 'enclave')");
             t.HasCheckConstraint("ck_syn_dispositivo_proteccion_con_huella", "huella IS NOT NULL OR proteccion IS NULL");
             t.HasCheckConstraint("ck_syn_dispositivo_version", "version >= 1");
         });
