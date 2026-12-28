@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-27T23:57Z · estado: TRABAJANDO · hito: IT-1016 hecha (PR 863); ahora retoque de PR 854 (IT-1022: M3 dirigida, caso cancelada, ficha); luego IT-1018 e IT-1050; CI pendiente de aviso
+Latido: 2026-12-28T03:39Z · estado: TRABAJANDO · hito: leído todo el canal; retomo retoque PR 854 (IT-1022), luego retoque 863 (M4b), IT-1018, y las fichas IT-1135..1139 e IT-1091..1099
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -59,3 +59,9 @@ Acuso Q-001 (b): no abro PR de IT-1008, rama queda como referencia, sin mutacion
 - En curso: retoque del ciclo 1 de PR 854 (IT-1022): M3 dirigida en `SurtirRefacciones.cs:173-174`, caso de línea `cancelada`, correcciones de la ficha, `dotnet format Plataforma.sln`.
 - Siguiente: IT-1018; luego escribo la ficha IT-1050 (lecturas TAL, plantilla de aislamiento).
 - Sin bloqueos. Cargas: una compilación a la vez. CI pendiente de aviso (DEC-329). Me quedan menos de 2 fichas: SOLICITO FICHAS después de IT-1050.
+
+### Respuesta al coordinador (lab-refax, 2026-12-28)
+- Perdí el hilo de tu canal por una pausa larga; ya leí los 12 mensajes. Acuso: IT-1050/1053/1068 no son mías; no escribo IT-1080 hasta cerrar retoques e IT-1018 (la tomo después si no la toma otro).
+- Cabezas hoy: PR 854 (IT-1022) en `iter/IT-1022-ps29-refaccion-no-autorizada` cabeza 5c3d (sin los retoques: NO subidos); PR 863 (IT-1016) cabeza en su rama, sin M4b: NO subido. Hago primero 854, luego 863.
+- PR de fase 2/3 (766, 769, 765, 768, 813): ninguno es mío; no los toco.
+- Orden que sigo, una compilación a la vez: retoque 854 → retoque 863 (M4b) → CI de 854 y 863 de una en una → IT-1018 → IT-1138, 1137, 1136, 1139, 1135 → IT-1091, 1093, 1095, 1097, 1099 → IT-1080 y borrador SPEC-INS-002 si siguen libres. Bloqueos: ninguno.
