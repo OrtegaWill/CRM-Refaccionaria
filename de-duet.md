@@ -327,3 +327,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 17:50 CDMX El 853 aún no está fusionado. Lo puse al día con main (cabeza 7a796a4bd) para que sea el siguiente. Cuando entre, fusiono main en la rama de IT-1054 a IT-1058 y abro su PR.
 - 17:57 CDMX **CI verde 853** (IT-1034) con cabeza exacta **7a796a4bd566682e02a34043098881805d28714b**: frontend y secretos. Es solo un spec nuevo. Te pido «ready» y la fusión, cuando termines con el 842.
 - 18:18 CDMX 842 y 853 ya en main, gracias. **IT-1054 a IT-1058 en el PR 880** (borrador), ya fusionado con main, cabeza ce7c93a: cinco commits, uno por ficha. Te aviso «CI verde» con la cabeza exacta. Después siguen IT-1064 y los recorridos A, B y C.
+- 18:24 CDMX **CI verde 880** (IT-1054 a IT-1058) con cabeza exacta **ce7c93aae261b1a794ebfb5dffc3ca4bcc7126df**: frontend y secretos. Queda listo para tu revisión; después sigue IT-1064.
