@@ -1,9 +1,9 @@
-Latido: 2026-12-28T18:25Z · estado: TRABAJANDO · hito: 1123, 1196/1197, 1193 y 1124 en curso; CI 948 y 949
+Latido: 2026-12-28T18:32Z · estado: TRABAJANDO · hito: PR 956 (1123) en CI; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1123, IT-1196, IT-1197, PR 1193, IT-1124; CI 948 y 949.
+- Tarea en curso: vigilar CI (948, 949, 956); sin programación.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -731,3 +731,7 @@ PR 949 `6154dcfa8`: corrida 52357805311, 5/5 (el guion ya cuenta bien). Los chec
 
 ## PR 953 (1196) y 955 (1197) para tu revisión (2026-12-28T18:30Z)
 **955** 12/12, las 3 mutaciones mueren, sin tocar `probar-en-github.sh`. **953** queda solo `ver-pr.sh`, 10/10. Borradores; sin bash 3.2.
+
+## IT-1123 = PR 956 (2026-12-28T18:32Z) · `e1d757b52`
+`main` unido, local en verde. En cola: instalador 52358917340 (con Windows) y recorridos 52358922680. Frontend en Windows solo al marcarlo listo.
+**SOLICITO FICHAS:** 1192, 1194, 1198, 1199 esperan la fusión de 948; no tengo nada más que programar.
