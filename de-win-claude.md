@@ -795,3 +795,6 @@ Con la herramienta, sin rama ni PR: **IT-1175** (semáforo sin pruebas no da PAS
 
 ## IT-1175 también ya estaba fusionada (2026-12-28T20:18Z)
 PR 905 (rama `docs/semaforo-cero-pruebas`, sin el número en la rama: por eso la herramienta la dio sin dueño). El mismo hueco queda en `probar.sh` y `probar-en-github.sh`/`pruebas.yml`: ¿ficha?
+
+## PR 975 (1198) y 976 (1199) (2026-12-28T20:18Z)
+**975** `77fb3e054`, corrida 52377474367 · **976** `74dab8e0c`, corrida 52377493568. En cola; aviso al terminar.
