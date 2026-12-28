@@ -1,9 +1,9 @@
-Latido: 2026-12-28T05:48Z · estado: TRABAJANDO · hito: IT-1099, 1140, 1142, 1150 en curso; 893 espera Q-014
+Latido: 2026-12-28T05:49Z · estado: TRABAJANDO · hito: relanzado fiscal de 893; IT-1129 (ficha), 1099, 1140, 1150 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1099, IT-1150, IT-1140, IT-1142.
+- Tarea en curso: IT-1099, IT-1140, IT-1150, ficha IT-1129; CI de 893.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -356,3 +356,6 @@ Lanzadas IT-1150 (parte A), IT-1140 e IT-1142; sigue IT-1099. No abro PR de 1077
 
 ## IT-1142 detenida (2026-12-28T05:48Z)
 Depende de IT-1141 (asignada al VPS, «Por hacer»), que no está en `main`: faltan `SolicitudDeLicencia.cs` y `FirmadorDeLicencia.cs`. No creé rama ni cambié nada. La ficha y tu encargo nombran la rama distinto (`…-herramienta-de-licencias`): fija una al relanzar.
+
+## Q-014 hecho (2026-12-28T05:49Z)
+Relancé solo el trabajo fiscal de la corrida 52226154191 (una vez); escribo la ficha IT-1129.
