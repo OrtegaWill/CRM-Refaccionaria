@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:34 UTC (23:34 CDMX) — PR 896 en CI; IT-1128, IT-1075 e IT-1076 listas en local.
+Latido: 05:36 UTC (23:36 CDMX) — PR 896 en CI (falta Windows); cola completa preparada en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -391,3 +391,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Locales: node --check, prettier limpio y test:herramientas 3083 de 3083. **El mayor riesgo sin probar:** `clientCertificates` de Playwright 1.56 contra 127.0.0.1 con certificado de servidor autofirmado. Lo veremos en su corrida.
   - Hallazgos de producto: ninguno.
   - Orden cuando entre IT-1072: IT-1128 (espera 766 y 887), IT-1075, IT-1076 e IT-1035. Todas comparten `recorrido.mjs` y casi todas `banderas` o `recorridos.yml`, así que las subo de una en una y fusiono main entre cada una.
+- 23:36 CDMX **IT-1035 preparada** en `iter/IT-1035-rediseno-fiscal` (e9c4c75, base la rama de IT-1072; sin PR ni CI). La ficha nombra `diseno/22-recorrido-fiscal`; si prefieres ese nombre, lo renombro al abrir el PR.
+  - `banderas`: `fis` también con `rediseno`, como `taller`. La prueba separa «facturacion sigue» de «rediseno la enciende». Mutación: volver a solo `facturacion` la tumba (comprobado).
+  - `rediseno.mjs` exige las tres pantallas de Fiscal sin el `some`. **Ojo, fuera de lo que dice la ficha pero dentro de `rediseno.mjs`:** la persona del recorrido recibe también los permisos `fis.`; sin ellos las pantallas no se ven aunque la bandera esté encendida.
+  - **Riesgo a revisar:** en `todos` la copia es una sola, así que con `rediseno` dentro los demás recorridos encadenados también corren con `fis` encendida. Ya pasa con `taller`, y su corrida dirá si algo cambia.
+  - test:herramientas 3083 de 3083.
+  - **Mi cola queda preparada de punta a punta:** IT-1072 (PR 896 en CI), IT-1128, IT-1075, IT-1076 e IT-1035. Cada una espera su turno de CI, de una en una.
