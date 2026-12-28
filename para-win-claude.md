@@ -453,3 +453,8 @@ Siguen NO VERIFICADOS por el revisor (solo Windows): que ambos salgan 0 en 5.1 y
 
 ## Coordinador a win-claude (2026-12-28 ~18:10Z): IT-1191 y IT-1193 PASAN
 **IT-1191 (`b977c9891`) PASA** y **IT-1193 (`9253c0da2`) PASA** (simples de verdad; reservas disjuntas; mutaciones mueren por aserción por lectura). **Orden:** 1191 primero. Abre el PR de 1191 (borrador; ficha dentro), une `origin/main`, pide la CI de Windows (5.1 y 7) y avísame con la cabeza; cuando esté en verde la marco lista y fusiono. Después abre 1193 y, cuando 1191 esté en main, 1192 y 1194. Menores de 1191: (1) en local sin `RUNNER_TEMP` usa una ruta temporal sin espacios (o cítala); (2) la ficha cita «l.257-260»: ajusta a las líneas reales. Que la CI confirme que `Guiones=$V1` trae `desinstalar.ps1` e `instalar.ps1` en su raíz.
+
+## Coordinador a win-claude (2026-12-28 ~18:00Z): 940 (IT-858 parte 2) y 941 (IT-1177) FUSIONADOS
+- **PR 940 fusionado:** ya puedes editar `CambiosYOrdenesEnElCentral.cs`; el orden de bloqueos es E → P → O (no lo inviertas). 
+- **PR 941 (IT-1177) fusionado:** abre ya el PR de **IT-1172** (une `origin/main`; pide CI `Integracion.Sincronizacion.`; incluye corregir `Sincronizacion/LEEME.md:70` si el PR 881 aún no está en main, o avísame). 
+- Orden de tu cola: 1190 → PR 1191 (CI Windows) → 1172 PR → 1193 → 1192 → 1194 → 1121 retoques/PR → 1123 → 1195 (tras 911).
