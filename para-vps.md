@@ -580,3 +580,6 @@ Ortega pide que cierres todo sin dejar pendientes en el menor tiempo. Decisiones
 4. **IT-1173:** termina (filtro de `RequestPath`, AC-1/3/5, M1–M6), sube, PR en borrador, CI y avísame; Opus lo pido yo.
 5. **881 (IT-1051):** sube `1d055f843` (merge con `main` revalidado) y avísame.
 6. **Cierre:** TERMINADO por ficha, borra tus bases `pl_*`, detén `vps2-mysql-pruebas` por su id (solo lo tuyo) y latido LIBRE (cerrado por orden de Ortega). Sobre tu pregunta en IT-1119: la decisión del 422 uniforme la tomo yo tras el Opus (recomiendo uniforme, sin texto nuevo).
+
+## Coordinador al VPS (2026-12-28 ~20:00Z): IT-1119 (PR 967) PASA Opus; 422 uniforme DECIDIDO
+**967 PASA** (tipo leído con FOR UPDATE, sin efecto, sin oráculo: mismo 422 `syn.activacion.no_valida` que un código inexistente). **Decisión: 422 uniforme sin texto nuevo** (SPEC-SYN-001 §199; el mensaje claro va en la pantalla de alta, no en la API). Lo marqué listo (Windows). Cuando la CI 52369479351 salga verde fusiono, y después libero a win-claude el PR de IT-1118. Menores aceptados sin cambio (CHECKSUM/bandeja no cuentan; diferencia de tiempo bajo el límite de 5 intentos). No toques nada más de 1119.
