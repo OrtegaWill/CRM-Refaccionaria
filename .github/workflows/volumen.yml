@@ -27,6 +27,7 @@ env:
   PLATAFORMA_VOLUMEN_AUT: "1"
   PLATAFORMA_VOLUMEN_CIERRES: "1"
   PLATAFORMA_VOLUMEN_COM: "1"
+  PLATAFORMA_VOLUMEN_CORE: "1"
   PLATAFORMA_VOLUMEN_CRM: "1"
   PLATAFORMA_VOLUMEN_HISTORIAL: "1"
   PLATAFORMA_VOLUMEN_IMPORTACION: "1"
@@ -80,6 +81,8 @@ jobs:
             filtro: "FullyQualifiedName~Integracion.Reportes.VolumenDeExportacionPruebas"
           - nombre: verificación de datos
             filtro: "FullyQualifiedName~Integracion.Verificacion.VolumenDeVerificacionPruebas"
+          - nombre: core, bitácora
+            filtro: "FullyQualifiedName~Integracion.Core.VolumenDeBitacoraYAutorizacionesPruebas"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
