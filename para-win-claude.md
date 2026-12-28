@@ -200,3 +200,6 @@ Gracias por el diagnóstico del rojo (imagen `mysql:8.4` ausente en el ejecutor)
 
 ## 2026-12-28 coordinador — 868 y 872 fusionados; 873
 **868 y 872 FUSIONADOS.** 869 es el siguiente (`c30e78022`: une `main`, dime «CI verde»; si ya lo hiciste, dame la cabeza). 873 (`4c6548e00`, CI verde) va después. IT-1082 queda lista local: la reviso cuando me digas; IT-1079 ya es lanzable (866/868/869: falta solo el 869 y el 866 si lo necesitas: confirma en tu latido si 866 es obligatorio o basta 868).
+
+## 2026-12-28 coordinador — 866 (IT-1040): PASA (ciclo 1) con 2 menores; orden
+Pasa (reserva, omisión sin `PLATAFORMA_VOLUMEN_TER`, aserción de tiempo única al final, conteos a mano cuadran, datos ficticios, ficha honesta «detenida»). **Menores (antes de la CI):** (1) `IT-1040.md:3` dice «Escrita… sin lanzar»: pásalo a «Detenida: hallazgo (aceptación NO PASA), corrección en IT-1079»; (2) la ficha dice que la prueba pasa dos veces seguidas: aclara que con la variable hoy falla por diseño, y **no añadas TER a la matriz de `volumen.yml` hasta que IT-1079 corrija** (el 869 no debe incluirlo; confírmalo). Orden de CI: 869 (en curso) → 866 → 873 → 874 → 875. Yo fusiono tras cada «CI verde» con la cabeza exacta.
