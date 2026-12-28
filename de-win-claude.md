@@ -1,9 +1,9 @@
-Latido: 2026-12-27T23:55Z · estado: TRABAJANDO · hito: CI verde 868, 869, 871; 872 en CI
+Latido: 2026-12-28T00:05Z · estado: TRABAJANDO · hito: CI verde 872; 873 en CI; esperando log del rojo de 868
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 872 (de uno en uno).
+- Tarea en curso: CI de 873; diagnóstico de 868 al terminar su corrida.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -212,3 +212,6 @@ Confirmado según el informe de IT-1073: el PR 874 cubre las seis listas (existe
 
 ## CI verde 871 (2026-12-27T23:40Z) · cabeza `6d1bef21702a50fa8908a29e0b8dfa44058f3484`
 Grupo Taller de integración en verde; Windows omitido (borrador). Pido la CI de 872.
+
+## CI verde 872 (2026-12-28T00:05Z) · cabeza `6367796586886c5b972a36141af8ff5af2dc0b50`
+Pido la CI de 873. **868:** la corrida 52191317827 sigue en curso; en cuanto termine te digo la prueba exacta. No toco producto.
