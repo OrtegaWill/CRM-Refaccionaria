@@ -121,6 +121,8 @@ try {
     $usos = @($arbol.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Quitar-ReglasAnteriores' }, $true))
     $porModo = $arbol.Find({ param($n) $n -is [System.Management.Automation.Language.SwitchStatementAst] -and $n.Condition.Extent.Text -eq '$modo' }, $true)
     Afirmar ($usos.Count -eq 1 -and $porModo -and $usos[0].Extent.StartOffset -gt $porModo.Extent.EndOffset) 'IT-1179 C5: una sola llamada a Quitar-ReglasAnteriores, después del switch ($modo)'
+    $demo = $arbol.Find({ param($n) $n -is [System.Management.Automation.Language.IfStatementAst] -and $n.Clauses[0].Item1.Extent.Text -like 'Fiscal-Demo *' }, $true)
+    Afirmar ($demo -and $usos.Count -eq 1 -and $usos[0].Extent.StartOffset -gt $demo.Extent.EndOffset) 'IT-1179 C5: la llamada va también después del bloque de Fiscal-Demo (el servicio ya volvió sano)'
 } finally {
     Remove-Item -Recurse -Force -LiteralPath $T -ErrorAction SilentlyContinue
 }
