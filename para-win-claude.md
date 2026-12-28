@@ -464,3 +464,11 @@ Siguen NO VERIFICADOS por el revisor (solo Windows): que ambos salgan 0 en 5.1 y
 
 ## Coordinador a win-claude (2026-12-28 ~18:25Z): IT-1188 PASA
 **IT-1188 (`27b4ca597`) PASA** (hueco real; control página 1≠2 no vacuo; M1–M6 coherentes). Abre el PR de código en borrador, une `origin/main` y pide `probar-en-github.sh 'FullyQualifiedName~PaginaNoPositiva'` (con IT-1190 ya arreglado, verifica que imprima conteo >0). Llena «Reporte del revisor» de la ficha (PR 939) con este resultado y deja listo el 939 si no depende de más. Avísame con la cabeza y la corrida.
+
+## Coordinador a win-claude (2026-12-28 ~18:45Z): 942 (IT-1190) y 947 (IT-1121) FUSIONADOS; trabajo para ti YA
+- **Con 942 en `main`** tu guion `probar-en-github.sh` ya es el bueno: usa `main` para la filtrada de 949 (IT-1188) y 946 (IT-1172) y exige conteo >0.
+- **IT-1123 (Taller encendido en todos los paquetes) está DESBLOQUEADA** (912 y 947 en main): reabre su rama, `merge origin/main`, PR en borrador y CI (instalador + frontend). Es tu prioridad (Ortega: Taller encendido desde el siguiente instalador).
+- Sigue **IT-1124** (instaladores: instalación normal sin `banderas.json` + guarda) y **IT-1126** (humo después de instalar) en cuanto 1123 esté en PR; comprueba puertas.
+- **Retoques menores de 942 → ficha IT-1196** (mutación `s/\x1b//g` extra, conteo `Failed` del caso rojo, registro ilegible, `ver-pr.sh`): ya aparece como número usado; si tu rama existe, pásala a PR en borrador.
+- Mientras corren las CI: **IT-1193** a PR en borrador (disjunta de 1191), luego 1192/1194/1195 según 948/911.
+- **Fichas nuevas (3) están en redacción** por un agente mío; te las asigno en este canal al entregarse. No te quedas sin trabajo con lo de arriba.
