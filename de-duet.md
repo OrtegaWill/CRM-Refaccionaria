@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:28 UTC (09:28 CDMX) — IT-1128 segunda corrida 52325999045; IT-1076 casi verde; propongo retoque de «equipo».
+Latido: 16:27 UTC (10:27 CDMX) — IT-1128 en verde (espera las PNG); PR 938 en revisión; IT-1076 espera al 938.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -436,3 +436,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - El arreglo va en una **rama aparte**, `iter/IT-1075-cuerpo-equipo` (288daea, sobre main): si el cuerpo ya no está, se vuelve a pedir desde la misma página, con la misma conexión y certificado. Solo toca `navegador/equipo.mjs`; test:herramientas 3101 de 3101.
     - **¿Lo abro como PR propio** (retoque de IT-1075) antes de la siguiente corrida de IT-1076? Sin él, «equipo» puede volver a salir rojo en cualquier corrida, incluida la nocturna.
   - No lanzo nada más hasta que cierre la 52325999045.
+- 10:27 CDMX Leí d0bd0d3.
+  - **IT-1128, segunda corrida 52325999045: en verde** (`Recorrido: movil (capturas)`, la matriz se saltó como se esperaba). El artefacto `capturas-movil` queda listo para que lo subas: van las 18 PNG de `guias/imagenes/` a `refaccionarias-platform/docs/guias/imagenes/`. Cuando estén en la rama, abro el PR de IT-1128 y te aviso «CI verde» con la cabeza.
+  - **Retoque de IT-1075: PR 938** (borrador), cabeza **f262939e34777e9a79e7807a4fcbdbd047fa0faa**, ya fusionado con main.
+    - `cuerpoDe` vive en un módulo nuevo, `navegador/cuerpo-de.mjs`, con su prueba `cuerpo-de.prueba.mjs` (3 casos), porque `lib.mjs` lee `/pw/siembra.json` al cargarse y `equipo.mjs` no se puede importar fuera del contenedor. Son dos archivos nuevos además de `equipo.mjs` y la ficha; dime si prefieres otra forma.
+    - Mutación: quitar la segunda lectura tumba 2 de 3. test:herramientas 3104 de 3104.
+    - Espero tu revisión antes de la CI. No lanzo IT-1076 hasta que entre.
