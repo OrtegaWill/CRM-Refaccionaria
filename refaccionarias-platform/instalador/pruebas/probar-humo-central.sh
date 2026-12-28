@@ -56,7 +56,7 @@ nuevo() {  # instalación sana simulada, con respaldo
 corre() { bash "$HUMO" --carpeta "$SIM/plataforma" --nombre-servicio "$SERVICIO" --dominio "$DOMINIO" > "$T/salida.txt" 2>&1; }
 debe_fallar() {  # texto que debe aparecer en una línea FALLA
   if corre; then falla "$1: debía salir distinto de 0"; fi
-  grep -E '^FALLA' "$T/salida.txt" | grep -qF -- "$2" || falla "$1: no hay una línea FALLA que nombre «$2»"
+  [ "$(grep -E '^FALLA' "$T/salida.txt" | grep -cF -- "$2" || true)" -gt 0 ] || falla "$1: no hay una línea FALLA que nombre «$2»"
 }
 
 nuevo; corre || falla "AC-1138-1: la instalación sana debía salir 0"
@@ -76,12 +76,12 @@ nuevo; echo 200 > "$SIM/codigo_x"; debe_fallar "AC-1138-3" "/api/x"; pasa "AC-11
 
 nuevo; echo -1 > "$SIM/dias"; debe_fallar "AC-1138-4 vencido" "vencido"; pasa "AC-1138-4: certificado vencido FALLA"
 nuevo; echo 10 > "$SIM/dias"; corre || falla "AC-1138-4: a 10 días debía salir 0"
-grep -E '^AVISO' "$T/salida.txt" | grep -qi 'certificado' || falla "AC-1138-4: a 10 días debía dar AVISO del certificado"
+[ "$(grep -E '^AVISO' "$T/salida.txt" | grep -ci 'certificado' || true)" -gt 0 ] || falla "AC-1138-4: a 10 días debía dar AVISO del certificado"
 ! grep -q '^FALLA' "$T/salida.txt" || falla "AC-1138-4: a 10 días no puede haber FALLA"
 pasa "AC-1138-4: certificado a 10 días da AVISO y sale 0"
 
 nuevo; sed -i '/^RESPALDO_DESTINO/d' "$SIM/plataforma/configuracion/parametros-instalacion.env"; corre || falla "sin respaldo debía salir 0"
-grep -E '^AVISO' "$T/salida.txt" | grep -qi 'sin respaldo programado' || falla "sin respaldo: falta el AVISO «sin respaldo programado»"
+[ "$(grep -E '^AVISO' "$T/salida.txt" | grep -ci 'sin respaldo programado' || true)" -gt 0 ] || falla "sin respaldo: falta el AVISO «sin respaldo programado»"
 pasa "sin respaldo: AVISO y sale 0"
 nuevo; echo "$SERVICIO-respaldo.timer" > "$SIM/caidas"; debe_fallar "respaldo caído" "$SERVICIO-respaldo.timer"; pasa "temporizador de respaldo caído (con destino): FALLA"
 nuevo; echo "$SERVICIO-alerta-certificado.timer" > "$SIM/caidas"; debe_fallar "alerta caída" "$SERVICIO-alerta-certificado.timer"; pasa "temporizador de alerta del certificado caído: FALLA"

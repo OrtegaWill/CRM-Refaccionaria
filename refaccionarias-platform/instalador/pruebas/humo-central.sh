@@ -59,12 +59,12 @@ solo_local() {  # puerto nombre
   local dirs
   dirs="$(printf '%s\n' "$ESCUCHA" | awk '{print $4}' | grep -E ":$1\$" || true)"
   if [ -z "$dirs" ]; then falla "puerto $1 ($2) no está escuchando"; return; fi
-  if printf '%s\n' "$dirs" | grep -vE '^(127\.0\.0\.1|\[::1\]):' | grep -q .; then falla "puerto $1 ($2) escucha fuera de 127.0.0.1: $(printf '%s' "$dirs" | tr '\n' ' ')"; else pasa "puerto $1 ($2) escucha solo en el equipo"; fi
+  if [ -n "$(printf '%s\n' "$dirs" | grep -vE '^(127\.0\.0\.1|\[::1\]):' || true)" ]; then falla "puerto $1 ($2) escucha fuera de 127.0.0.1: $(printf '%s' "$dirs" | tr '\n' ' ')"; else pasa "puerto $1 ($2) escucha solo en el equipo"; fi
 }
 solo_local "$MYSQL_PUERTO" MySQL
 solo_local "$PUERTO_INTERNO" Kestrel
 for p in 80 443; do
-  if printf '%s\n' "$ESCUCHA" | awk '{print $4}' | grep -qE ":$p\$"; then pasa "puerto $p (Caddy) escuchando"; else falla "puerto $p (Caddy) no está escuchando"; fi
+  if [ "$(printf '%s\n' "$ESCUCHA" | awk '{print $4}' | grep -cE ":$p\$" || true)" -gt 0 ]; then pasa "puerto $p (Caddy) escuchando"; else falla "puerto $p (Caddy) no está escuchando"; fi
 done
 
 # 5. Certificado que sirve Caddy: vencido FALLA; con 14 días o menos, AVISO (el umbral de alerta-certificado.sh).
