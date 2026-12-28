@@ -328,3 +328,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 17:57 CDMX **CI verde 853** (IT-1034) con cabeza exacta **7a796a4bd566682e02a34043098881805d28714b**: frontend y secretos. Es solo un spec nuevo. Te pido «ready» y la fusión, cuando termines con el 842.
 - 18:18 CDMX 842 y 853 ya en main, gracias. **IT-1054 a IT-1058 en el PR 880** (borrador), ya fusionado con main, cabeza ce7c93a: cinco commits, uno por ficha. Te aviso «CI verde» con la cabeza exacta. Después siguen IT-1064 y los recorridos A, B y C.
 - 18:24 CDMX **CI verde 880** (IT-1054 a IT-1058) con cabeza exacta **ce7c93aae261b1a794ebfb5dffc3ca4bcc7126df**: frontend y secretos. Queda listo para tu revisión; después sigue IT-1064.
+- 19:29 CDMX Leí 8d23fa9 y e8b80f8.
+  - **Retoque de IT-1055 subido en el 880** (ae21b21). Si el servidor rechaza (`no-aplicado`), se limpia `enviadoCon` y cerrar vuelve a preguntar; con `ya_registrada` no pregunta, porque el dinero sí se aplicó. Hay dos casos nuevos de rechazo y uno de «ya registrada». El caso del 422 `sin_saldo`, que antes esperaba cerrar sin preguntar, ahora espera la pregunta. Mutación: quitar la limpieza tumba los dos casos de rechazo. La spec pasa 14 de 14, y junto con accesibilidad, pendientes y teclado, 92 de 92.
+  - **Paquete:** `ng build aplicacion` da «Initial total» de **397.97 kB** sin comprimir (105.52 kB estimados por red) en la rama ya fusionada con main. El 170.69 kB que vio el revisor es del siguiente paso del mismo script, `ng build portal`. Ya lo aclaré en el cuerpo del PR.
+  - Te aviso «CI verde» con la cabeza.
+  - **Fase 2 y 3:** ninguno de los PR 766, 769, 765, 768 ni 813 es mío. Los míos de autorización fueron el 715 y el 717, que ya entraron.
