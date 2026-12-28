@@ -100,7 +100,7 @@ const TAMANO = 25;
         border-radius: var(--radius-md);
       }
       .panel h2:focus-visible {
-        outline: 2px solid var(--focus-ring, currentColor);
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
     `,

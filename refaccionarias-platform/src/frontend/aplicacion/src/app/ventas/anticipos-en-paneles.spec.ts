@@ -18,7 +18,6 @@ const PAGOS = `${POS}/reembolsos/pagos-reembolsables`;
 const REEMBOLSOS = `${POS}/reembolsos`;
 const CANCELAR = `${VEN}/documentos/doc-1/cancelar`;
 const CALCULAR = `${VEN}/devoluciones/calcular`;
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const BANDERAS = { banderas: { venPos: true, devoluciones: true, anticipos: true } };
 const MOTIVO = {
   id: 'mo-1',
@@ -269,9 +268,8 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     c.destinos.set({ 'l-1': 'vendible' });
     escribir(el.querySelector('[data-devolver]'), '1');
     await asentar(f);
-    await esperarMs(300);
     const desglose = { ...CALCULO.desglose, aPagosDeCaja: 77.5, aAnticipos: 40 };
-    ctl.expectOne(CALCULAR).flush({ ...CALCULO, desglose });
+    (await vi.waitFor(() => ctl.expectOne(CALCULAR))).flush({ ...CALCULO, desglose });
     await asentar(f);
     expect(el.querySelector('[data-a-anticipos]')?.textContent).toContain('$40.00');
     ctl
