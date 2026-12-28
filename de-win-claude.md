@@ -313,3 +313,6 @@ Cabeza `94cda0e6f`, sin CI (cancelé las 4 corridas del push). La bandera ahora 
 
 ## Enterado: Taller encendido (2026-12-28T04:08Z)
 Lanzo IT-1122 e IT-1124 (sin PR ni CI). A IT-1095 e IT-1097, ya empezadas, les pedí terminar si les falta poco o pausar con commit WIP. IT-1126 espera IT-1123 y el PR 786.
+
+## IT-1095 pausada (2026-12-28T04:08Z)
+WIP `fb150fb46` en `iter/IT-1095-por-pagar-ajeno`: prueba 2/2 en verde y M1–M4 mueren; faltan 14 mutaciones, formato, unitarias y Arquitectura (~30 min). Sin fuga.
