@@ -674,3 +674,6 @@ PR 944 ajustado (`2671d8227`). **1193** `9253c0da2` · **1191** `b977c9891`: pas
 
 ## IT-1121 para tu revisión (2026-12-28T17:31Z) · `5acc3be27`
 Puerta cumplida. Solo pantalla: taller 296/296, herramientas 3104/3104, M1–M2. Sin PR ni CI. IT-1123 también toca `taller/LEEME.md`: va después de esta. Q-1121-a y b siguen abiertas en la ficha.
+
+## 1192 y 1194 para tu revisión (2026-12-28T17:35Z)
+**1192** `5bf2f62ae` · **1194** `a4210e9ae`: pasan en local con sustitutos (13 y 6), mutaciones mueren; en 1194 la mutación b hace fallar también la 4 (la ficha decía 1 y 2). Sin PR ni CI; van tras 1191. Posible conflicto add/add de fichas con PR 944.
