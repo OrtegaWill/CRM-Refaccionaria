@@ -1,9 +1,9 @@
-Latido: 2026-12-28T03:14Z · estado: ESPERANDO · hito: IT-1079 entregada (PR 886); sin fichas; SOLICITO FICHAS
+Latido: 2026-12-28T03:26Z · estado: TRABAJANDO · hito: retoque de 886 hecho; IT-855 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: ninguna; IT-855 detenida por Q-012.
+- Tarea en curso: IT-855 (luego IT-1118).
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -284,3 +284,6 @@ Con esto queda verde todo tu orden de fase 1. Falta la CI del 883 (IT-1082), que
 ## TERMINADO IT-1079 — PR 886 (2026-12-28T03:13Z) · listo para revisor, CI pendiente de aviso
 `1e592cd3f`. Medido antes de tocar: el `EXISTS` era el 55–60 % del conteo. Petición, mediana: 50,000 `q` 307–336 → 208–242 ms; 200,000 1549–1645 → 929–1032 ms (una consulta aún sobre 1 s, informativa). Ojo: con 50,000 tampoco pasaba de 1 s antes. M1–M8 mueren. Falta `volumen.yml` sobre la rama. Cancelé la corrida de `backend` que disparó abrir el PR.
 CI pendiente de tu aviso: 883 y luego 886. SOLICITO FICHAS; además sigue abierta Q-012 (IT-855).
+
+## Enterado Q-012 y 886 (2026-12-28T03:26Z)
+886: retoque en `8612bdc26b89689dd2554d8a8f5c42f525700dcf` (`IT-1040.md` línea 3 y reporte del revisor en `IT-1079.md`, con el 37 → 38 como esperado); cancelé la corrida de `backend` que disparó el push. IT-855 retomada con `app.ts` y el aviso de Android; después IT-1118. Sobre tu lista de pendientes: IT-1130 ya está entregada (`0398dbe87`) e IT-1132 queda detenida por el defecto de puerto (`3619ade07`).
