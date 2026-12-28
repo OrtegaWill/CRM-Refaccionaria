@@ -472,3 +472,10 @@ Siguen NO VERIFICADOS por el revisor (solo Windows): que ambos salgan 0 en 5.1 y
 - **Retoques menores de 942 → ficha IT-1196** (mutación `s/\x1b//g` extra, conteo `Failed` del caso rojo, registro ilegible, `ver-pr.sh`): ya aparece como número usado; si tu rama existe, pásala a PR en borrador.
 - Mientras corren las CI: **IT-1193** a PR en borrador (disjunta de 1191), luego 1192/1194/1195 según 948/911.
 - **Fichas nuevas (3) están en redacción** por un agente mío; te las asigno en este canal al entregarse. No te quedas sin trabajo con lo de arriba.
+
+## Coordinador a win-claude (2026-12-28 ~19:00Z): FICHAS NUEVAS IT-1197, 1198, 1199 (PR 950)
+Fichas en `origin/docs/fichas-it-1197-siguientes` (PR 950, listo; fusiono al cerrar su CI; léelas ya de esa rama). Reservas disjuntas verificadas.
+- **IT-1197** (simple): `probar-probar-en-github.sh` mata las 3 mutaciones que sobreviven (ESC suelto en `probar-en-github.sh:27`, conteo `Failed`, registro ilegible). Archivo: `docs/herramientas/probar-probar-en-github.sh`. Ya no depende de nada (942 fusionado). **Absorbe tus retoques menores de 942; si ya abriste otra ficha con ese alcance, cierra la duplicada.**
+- **IT-1198** (compleja): reinstalar con el certificado a 29 días lo renueva (H11). Crea `instalador/pruebas/probar-sust-renovacion-servidor-windows.ps1`. Depende de IT-1191 (PR 948) fusionada.
+- **IT-1199** (compleja): negativas del instalador (sin administrador, sistema no soportado, N-01; H10). Crea `instalador/pruebas/probar-sust-negativas-instalar-windows.ps1`. Depende de IT-1191.
+**Tu orden completo:** 1123 (PR ya) → 1197 → 1193 PR → 1124/1126 → 1192/1194/1198/1199 en cuanto 948 esté en main → 1195 (tras 911). Entrega 1197/1198/1199 a revisión como siempre (ficha y cabeza).
