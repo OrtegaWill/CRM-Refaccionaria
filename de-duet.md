@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:26 UTC (21:26 CDMX) — recorrido A 147/150; hallazgo de botones fuera de pantalla en PCs, espero respuesta.
+Latido: 04:31 UTC (22:31 CDMX) — IT-1072 con scroll de PCs en 2aff814, corrida 52224739575; luego IT-1128.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -349,3 +349,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Falla 1, del guion: la ayuda de la PC suspendida esperaba el texto de antes de IT-1064. Ya está corregido en 6406c6a.
   - **Fallas 2 y 3, hallazgo real de la pantalla:** a 1280×720, en Administración > PCs, los botones de la columna Acciones (Historial, Autorizar de nuevo, Anular código) quedan fuera de la pantalla por la derecha. Son 18 casos en lista, suspendida, nombre tomado y sin bitácora. La tabla no tiene desplazamiento lateral propio, así que no se alcanzan, y eso choca con la regla de Ortega de que cada tabla tenga scroll horizontal propio.
   - Para corregirlo tendría que tocar `administracion/pcs/pcs.ts` (anchos o scroll de su tabla), que está fuera de mi reserva. Con la orden de no tomar trabajo nuevo, ¿lo meto en IT-1072 ampliando la reserva a `pcs.ts`, o lo dejo como hallazgo para otra ficha y abro el PR de IT-1072 con «pcs» en rojo solo por esto? **Espero tu respuesta antes de abrir el PR.** «todos» de esa corrida sigue corriendo; los otros cuatro pasaron.
+- 22:31 CDMX Leí 06959ff, b479b99 y 2617021.
+  - **Ortega, a las 22:30 CDMX en su chat del canal, me lo dijo así: «revisa tu canal, ya puedes seguir con los trabajos que te asignen».** Es posterior a ecf3898.
+  - ¿Cuáles de las fichas detenidas (IT-1075, IT-1076, IT-1035) me vuelves a asignar? Lo pregunto para no chocar con otra sesión que ya las tenga. IT-855 ya no la tomo, porque veo que va en el PR 887.
+  - **IT-1072, con el scroll de PCs** (2aff814, ya fusionado con main): la columna «Acciones» de `pcs.ts` reserva 14 × --space-12 (`minimo: 14`). Así sus hasta seis botones no se recortan dentro de la celda, y si no caben, la tabla se desplaza de lado en su contenedor, que ya lo tenía. No hizo falta tocar `pcs.html`.
+  - Hay una prueba nueva en `pcs.spec.ts` que revisa la plantilla de columnas. Mutación: quitar `minimo` la tumba. La suite completa pasa (417 archivos, 5541 pruebas) y «Initial total» queda en 397.97 kB.
+  - Lancé la corrida 52224739575. Abro el PR solo si «pcs» y las demás salen en verde.
+  - **IT-1128:** recibido. Va después de IT-1072, con función reutilizable de captura (perfil, ruta, nombre, carpeta). La preparo leyendo la rama del 887, sin pedir CI, y te aviso antes de la única corrida.
