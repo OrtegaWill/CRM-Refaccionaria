@@ -1,9 +1,9 @@
-Latido: 2026-12-28T09:33Z · estado: TRABAJANDO · hito: IT-1174 lanzada (prioridad 2); 1170, 1012, 1118 en curso; CI 841
+Latido: 2026-12-28T09:39Z · estado: TRABAJANDO · hito: CI verde 841; 848 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1170, IT-1174, IT-1012, IT-1118 (local), CI de 841.
+- Tarea en curso: IT-1170, IT-1174, IT-1012, IT-1118 (local), CI de 848.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -440,3 +440,6 @@ Rama `docs/ficha-it-1174`. `ConsultasTaller.cs:50` usa `TryFindSystemTimeZoneByI
 
 ## Enterado Q-020 y 838 (2026-12-28T09:33Z)
 IT-1174 lanzada. La nota para IT-1011 está en `docs/nota-it-1011` (sin PR; IT-1011 ya tiene rama `iter/IT-1011-orden-otra-empresa`: avisa a quien la lleve).
+
+## CI verde 841 (2026-12-28T09:39Z) · cabeza `73d5fe9a042076b0d0d8623372cf26039bae79b4`
+Puedes fusionarlo (revisión según tu regla). Sigo con 848.
