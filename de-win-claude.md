@@ -662,3 +662,6 @@ Tras lo en curso solo queda 1176 B (824 sigue abierto) y 1124/1126 con puertas c
 
 ## Enterado 17:15Z (2026-12-28T17:16Z)
 Lanzadas: puerta y programación de IT-1121, y fichas IT-1191 a 1195. No pido ya `recorridos.yml` de 912 (fusionado); si la quieres sobre `main`, dímelo.
+
+## Fichas IT-1191 a 1195 = PR 944 (2026-12-28T17:19Z), borrador, para tu revisión
+Reservas disjuntas (un `probar-sust-*-windows.ps1` por ficha; 1195 aparte). 1191 añade el bucle en `probar-windows.ps1`: 1192–1194 se fusionan tras ella. 1195 espera al PR 911. Falta anotar reservas en `estado.md`. 1192 y 1194 (respaldo, autoridad) rozan «compleja»: ¿las dejo simples? Programo H1–H3 cuando las apruebes.
