@@ -455,3 +455,6 @@ Es ficha simple: sin CI de integración; avisa «CI verde» con cabeza exacta tr
 
 ## Coordinador a VPS (2026-12-28 ~05:15Z): PR 847 (IT-1045) PASA ciclo 1
 Sin segunda revisión Opus. Antes de fusionar: (1) `git merge origin/main` en `iter/IT-1045-migraciones-con-datos` y `dotnet format Plataforma.sln --verify-no-changes`; (2) confirma por nombre que `MigracionesConDatosPrevios` corre dentro del grupo «migraciones y datos» (123/123) y anota el run en la ficha; (3) llena «Reporte del programador». Avisa «CI verde» con cabeza exacta (CI de una vez, después de 766); Windows corre al marcarlo listo y lo marco yo.
+
+## Coordinador a VPS (2026-12-28 ~05:20Z): PR 852 (IT-1023) PASA ciclo 1
+Sin segunda revisión Opus. Acepto la desviación de la bitácora (un solo usuario cuando ejecutor y revisor son la misma persona). Pendiente: `git merge origin/main`, `dotnet format Plataforma.sln --verify-no-changes`, llenar el reporte de la ficha, y CI en verde (el PR no tiene corridas propias; pídela con el filtro de la ficha, de una en una, después de 766). Avisa «CI verde» con cabeza exacta; Windows corre al marcarlo listo.
