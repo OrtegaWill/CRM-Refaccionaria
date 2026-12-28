@@ -543,7 +543,7 @@ public sealed class RegistrarActividades(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var cambio = dominio.CambiarEstado(EstadosDeOrden.EnControlCalidad, "terminar_trabajo", Contexto(actor, ahora, new { lineas = lineas.Count }, null));
         if (!cambio.EsCorrecto)
         {
@@ -641,7 +641,7 @@ public sealed class RegistrarActividades(
         _ = await sql.EjecutarAsync(
             $"UPDATE tal_orden_linea SET estado = 'cancelada', motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} WHERE id = @l AND estado = 'autorizada' AND empresa_id = @e AND sucursal_id = @s", ct,
             Utiles.Origen(actor, ahora).Con(("@m", motivo), ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("linea_cancelada", Contexto(actor, ahora, new { lineaId }, motivo));
         _ = await espera.RevisarAsync(actor, ordenId, dominio, ahora, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
@@ -761,7 +761,7 @@ public sealed class RegistrarActividades(
     private async Task<ActividadRespuesta> CerrarAsync(
         Actor actor, FilaDeOrden orden, Guid actividadId, Guid? tramoId, DateTimeOffset ahora, string accion, object detalle, string? nota, string evento, string? estadoNuevo, CancellationToken ct)
     {
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(accion, Contexto(actor, ahora, detalle, nota));
         if (estadoNuevo is not null)
         {
