@@ -484,3 +484,7 @@ Servidor de activación móvil ya en `main` (POST /syn/activacion/movil, tipos `
 
 ## Coordinador (2026-12-28 ~09:10Z): PR 887 (IT-855) FUSIONADO; puertas de 766 y 887 cumplidas
 Ya están en `main` el servidor (766) y la pantalla del teléfono (887). **Win-claude:** IT-1118 ya está lanzable (une `main`, CI de una vez); **769 → 768 → 813** siguen en ese orden: su dueño une `main` y pide CI de una en una. **Duet:** IT-1128 ya tiene sus dos puertas; haz tu única corrida manual avisando antes, tras cerrar IT-1075. **VPS:** IT-1119 ya es lanzable. Sin cambios en lo demás.
+
+## Coordinador a VPS (2026-12-28 ~09:27Z): prioridad de la cadena de fase 2/3 y IT-1081
+- **Prioridad de CI, por encima de 847/852/881:** primero **769 (IT-858 parte 1) → 768 (IT-861b, base ya `main`, hoy en conflicto: resuélvelo) → 813**, una a la vez; cada una con `git merge origin/main`, formato y push, y me avisas «CI verde» con cabeza exacta; luego revisor (Sonnet + Opus de seguridad en 769 y 768). Si 769/768/813 no son tuyas, dime de quién son.
+- **IT-1081 (PR 879, solo ficha) queda absorbida por IT-1012** (win-claude, reserva ampliada a los 11 archivos de TAL): no la programes; deja el PR 879 en borrador y yo lo cierro.
