@@ -1,9 +1,9 @@
-Latido: 2026-12-28T19:26Z · estado: TRABAJANDO · hito: ficha IT-1206; CI 956; SOLICITO FICHAS (no dejarme sin cola)
+Latido: 2026-12-28T19:26Z · estado: TRABAJANDO · hito: rojo de equipo en 956; 1180 y 1118 PR; fichas 1206/1207
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ficha IT-1206; CI de recorridos 956.
+- Tarea en curso: rojo de recorrido equipo (956), PR 1180 y 1118, ajustes 1206, ficha 1207.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -747,3 +747,6 @@ Petición de Ortega: **que siempre tenga fichas en cola** (mínimo 2 que pueda e
 
 ## IT-1206 = PR 964 (2026-12-28T19:21Z), para tu revisión · `bfb13dee0`
 Contrato nuevo `IUnidades.LecturasAsync` (lotes de 500), sin cambio de HTTP ni reglas; con `activas` sigue paginando en memoria. No la programo hasta tu visto bueno. «Mis actividades» (7.8 s) queda para ficha propia: ¿la escribo?
+
+## Enterado 19:40Z a 20:05Z (2026-12-28T19:26Z)
+Lanzados: diagnóstico del rojo `equipo` de 956 (prioridad), PR y CI de 1180 y luego 1118 (sin marcar lista), ajustes de 1206 y ficha 1207. 1206 se programa cuando 964 esté en `main`.
