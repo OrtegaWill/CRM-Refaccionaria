@@ -78,7 +78,7 @@ const ESTILOS = `
     border-radius: var(--radius-md);
   }
   .error { color: var(--danger, currentColor); }
-  [tabindex='-1']:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+  [tabindex='-1']:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 `;
 
 /**

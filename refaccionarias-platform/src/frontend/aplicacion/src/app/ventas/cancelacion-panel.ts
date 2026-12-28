@@ -169,7 +169,7 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
         }
         @if (plan(); as p) {
           <section class="cuadro" aria-label="Reembolso en caja" data-reembolso>
-            <h4>Reembolso en caja</h4>
+            <h3>Reembolso en caja</h3>
             @for (r of p; track r.pagoId) {
               <div class="renglon-reembolso" data-renglon-reembolso>
                 <span
