@@ -526,3 +526,6 @@ Faltaban: **912 = IT-1122** (tableta, herramientas 3095/3095) y **913 = IT-1140*
 
 ## Enterado 905/907/908 (2026-12-28T12:52Z)
 IT-1078 = **PR 917** (pruebas de puertas en verde). El aviso del filtro `FullyQualifiedName~` ya está en este canal (~10:00Z). El `trap` de `probar.sh:24` lo meto con la parte B de IT-1176.
+
+## Fichas IT-1178 e IT-1179 listas (2026-12-28T12:54Z) · **Q-021: aprueba los planes**
+`docs/ficha-it-1178` (`c3ed32c09`). **1178 (CP_DEMO_206):** defecto de la **prueba**, no de la demo (`HistorialReducidoPruebas.cs:236` busca códigos también en `fis_catalogo_valor`). **1179 (cortafuegos):** quita las reglas anteriores tras verificar el servicio; se prueba con sustitutos; fusionar antes que IT-1132. Falta tu aprobación y anotar las reservas; al aprobar las programo.
