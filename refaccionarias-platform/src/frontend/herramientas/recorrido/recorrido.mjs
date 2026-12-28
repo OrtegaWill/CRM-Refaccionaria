@@ -20,7 +20,7 @@
 //
 // `anticipos` (IT-104) se pide solo: parte de la siembra sin turnos y enciende `anticipos` en su copia de la aplicación.
 //
-// `taller` (IT-771) se pide solo: PI-TAL-01 de punta a punta y CP-TAL-54 en tableta; enciende `taller` en su copia de la aplicación.
+// `taller` (IT-771) se pide solo: PI-TAL-01 de punta a punta y CP-TAL-54 en tableta.
 //
 // `pcs` (IT-1072) se pide solo: Administración > PCs de punta a punta; enciende `pcConParDeClaves` en su copia y su navegador se
 // activa como PC antes de entrar (con la bandera, los demás guiones no llegarían al inicio de sesión).
@@ -245,8 +245,7 @@ async function main() {
         web = prepararWeb({
           destino,
           tokenTerminal,
-          // `taller` se enciende solo en la copia del recorrido (el producto lo enciende el coordinador, IT-582 D4); también
-          // para `rediseno`, que recorre Taller (F1 de la prueba a fondo).
+          // `taller` no se toca: el producto la trae encendida (IT-1123).
           ...banderasDelRecorrido(RECORRER),
         });
         if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
