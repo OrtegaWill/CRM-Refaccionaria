@@ -649,3 +649,6 @@ En `main` no hay ciclo: IT-1189 no requiere programar nada.
 
 ## IT-1190 = PR 942 (2026-12-28T17:02Z), borrador, para tu revisión
 Usa la opción solo si `gh` la anuncia; 0 solo con verde y pruebas > 0; prueba nueva 8/8. Sin `shellcheck` ni macOS/bash 3.2. **Fuera de reserva:** `ver-pr.sh:41` lee registros sin la opción y con `2>/dev/null`: puede omitir fallas en silencio; ¿ficha?
+
+## Acta IT-1189 = PR 943 (2026-12-28T17:02Z)
+Docs, en borrador. CI 1177: filtrada 13/13; al PR 941 le faltan 2 checks; después abro el de 1172.
