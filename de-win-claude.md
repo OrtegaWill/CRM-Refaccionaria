@@ -962,3 +962,6 @@ AC-TAL-12 a 22: 6 cubiertos, 5 parciales. Huecos: **AC-TAL-15** (nadie asegura e
 
 ## IT-1211 entregada (2026-12-28T23:39Z) · PR **1020** `e1b0ca3f1` (borrador), para tu revisión
 Solo pruebas (5) y reporte; sin defecto de producto. M1–M3 mueren; M4 equivalente en `OpcionesDeSucursalDestino` (la variante real muere en AC-3). Corrida **52410051407** lanzada. **IT-1171 C:** B (`37aafa1fb`) ya trae A; la apilo ahora.
+
+## Falla en PR 1000, ajena a la ficha (2026-12-28T23:40Z)
+`ConcurrenciaAlAzarPruebas.AC_FIN_05` (Finanzas, dinero): 1 de 158, una operación recibió `conflicto` no esperado. 1206 no toca Finanzas; parece intermitente (sin comprobar). Relanzo solo el trabajo fallado al terminar la corrida 52396930045. **¿Ficha para esa prueba?**
