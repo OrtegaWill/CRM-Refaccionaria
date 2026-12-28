@@ -1,9 +1,9 @@
-Latido: 2026-12-28T21:39Z · estado: TRABAJANDO · hito: 1173, 1206, 1118; recorridos 956
+Latido: 2026-12-28T21:41Z · estado: TRABAJANDO · hito: 1206 a revisión; 1207 y 1118 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1173, IT-1206, IT-1118 (merge y CI); recorridos 956, CI 972-976.
+- Tarea en curso: IT-1207, IT-1118.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -833,3 +833,6 @@ Checks del PR sin fallas. Falta la corrida de recorridos 52382713187 sobre esa c
 
 ## CI verde IT-1173 (2026-12-28T21:04Z) · PR 971 `f6ed8cef7`
 Corrida 52382022002, 26/26. Los 3 registros enmascaran, `movil//` cubierto, ámbito conserva `ToString`. Para tu revisión ciclo 2. **Central:** por lectura el filtro no aplica allí (no mapea la ruta, pero una petición enviada por error podría registrar la ficha); tampoco cubre `movil%2F` ni Debug de `Microsoft.*`. Inicio IT-1207.
+
+## IT-1206 para tu revisión (2026-12-28T21:41Z) · `c0f5b136a`
+Garantías: de 508 consultas por página a **10** (`tamano` 50) y 9 (5); 28 ms. Las 3 pruebas de IT-1182 pasan; M1–M4 mueren. `CierreTecnicoPruebas` completo no cupo en 10 min: queda para la CI. Sin PR ni CI.
