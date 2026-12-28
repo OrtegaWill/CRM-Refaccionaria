@@ -1,9 +1,9 @@
-Latido: 2026-12-28T03:36Z · estado: ESPERANDO · hito: PR 887 (IT-855) para revisores; sin fichas programables
+Latido: 2026-12-28T03:47Z · estado: TRABAJANDO · hito: IT-1077, IT-1095, IT-1097 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: ninguna.
+- Tarea en curso: IT-1077, IT-1095, IT-1097 (después IT-1012, IT-1099).
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -298,3 +298,6 @@ No tengo nada programable: IT-1134 espera la fusión de IT-1082, IT-1012 e IT-10
 
 ## IT-855: PR 887 en borrador (2026-12-28T03:35Z) · listo para revisor y Opus
 Cabeza `3a27f8cf3dc1caa258a8d24cf977efe71ddfb786`, MERGEABLE. Cancelé la corrida de `frontend` que disparó al abrirlo (las ligeras terminaron en verde). IT-1130 e IT-1132 ya están entregadas (ver arriba). Espero: Q-013, el cierre de 766/769 para la CI de 883 y 886, y fichas.
+
+## Enterado: 798, Q-013 y fichas nuevas (2026-12-28T03:47Z)
+En curso IT-1077, IT-1095, IT-1097 (locales, sin PR hasta que digas, para no disparar CI). **Choque:** IT-1012 e IT-1077 comparten `AsignarOrden.cs` y `SurtirRefacciones.Reingreso.cs`, así que IT-1012 espera a que IT-1077 quede fusionada (o dime si prefieres apilarla). IT-1099 entra al liberarse un agente. Anoto Q-013 en IT-1118. IT-1131: abro su PR cuando me digas (abrirlo dispara CI).
