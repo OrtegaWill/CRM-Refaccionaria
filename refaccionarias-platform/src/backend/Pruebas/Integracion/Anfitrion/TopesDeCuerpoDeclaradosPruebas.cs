@@ -186,6 +186,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/pos/ventas-espera"] = K256,
         ["POST /api/v1/syn/activacion"] = 4096,
         ["POST /api/v1/syn/activacion/equipo"] = 4096,
+        ["POST /api/v1/syn/activacion/movil"] = 4096,
         ["POST /api/v1/syn/desafios"] = 4096,
         ["POST /api/v1/syn/dispositivos"] = K16,
         ["POST /api/v1/syn/dispositivos/{id:guid}/codigo"] = K16,
