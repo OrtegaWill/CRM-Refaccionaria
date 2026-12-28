@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:34Z · estado: TRABAJANDO · hito: 786, 1093, 1211, 1221, actas 1224/1225/1228 (6 agentes)
+Latido: 2026-12-28T23:35Z · estado: TRABAJANDO · hito: OJO humo de 786 no corre en CI; 1093, 1211, 1221, actas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1093, IT-1211, IT-1221, actas 1224, 1225, 1228; CI de 1007, 1008, 1016.
+- Tarea en curso: IT-1093, IT-1211, IT-1221, actas 1224, 1225, 1228; CI de 1007, 1008, 1016.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -950,3 +950,7 @@ Corrida 52405941079: 2/2 (con `main` unido). La primera quedó en cola y el guio
 
 ## Enterado 02:10Z (2026-12-28T23:34Z)
 Arranco 1221 y las actas 1224, 1225 y 1228 (6 agentes; 4.5 GB libres). 1223, 1226, 1227 y 1232 ya entregadas (PR 1009–1012).
+
+## ⚠ PR 786 en verde, pero el humo NO está probado (2026-12-28T23:35Z) · afecta el instalador de mañana
+Cabeza `fac34ad2b`; instalador (despacho 52393383562 y PR), demo, central y secretos en verde. No había rojo real (corrida cancelada por duplicada). Encontrado y corregido en la reserva: el humo pedía un servicio con nombre que no es `PlataformaSucursal` (**fallaba en toda instalación normal**), más 3 fallas en su prueba (no habría pasado nunca). **Ningún flujo ejecuta `probar-humo-*`**, así que la corrida del instalador no valida el humo.
+**Decide:** (a) engancharlo en `.github/workflows/instalador.yml` (Windows 5.1 y 7): está fuera de la reserva; si me la das, lo hago antes de las 06:00 CDMX. Recomiendo (a). (b) correrlo en un equipo autorizado. Para revisión: ciclo 2 anotado en la ficha.
