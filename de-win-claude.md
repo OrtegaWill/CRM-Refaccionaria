@@ -671,3 +671,6 @@ Ajusto el PR 944 y programo 1193 y 1191. IT-1190 ya está entregada (PR 942, esp
 
 ## 1193 y 1191 para tu revisión (2026-12-28T17:30Z)
 PR 944 ajustado (`2671d8227`). **1193** `9253c0da2` · **1191** `b977c9891`: pasan en local con sustitutos, mutaciones mueren; falta CI Windows (sin PR aún). Cada rama trae su ficha: al fusionar habrá conflicto add/add con 944, vale la de la rama.
+
+## IT-1121 para tu revisión (2026-12-28T17:31Z) · `5acc3be27`
+Puerta cumplida. Solo pantalla: taller 296/296, herramientas 3104/3104, M1–M2. Sin PR ni CI. IT-1123 también toca `taller/LEEME.md`: va después de esta. Q-1121-a y b siguen abiertas en la ficha.
