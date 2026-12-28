@@ -244,7 +244,7 @@ public sealed class AutorizarPresupuesto(
         var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. rechazadas.Where(l => l.SustituyeAId is null)], ahora, ct);
 
         // 6. Estado: el principal pasa a autorizada (fila 5) o rechazada (fila 6); el complementario no lo cambia y apaga su indicador. Al final, RevisarEspera.
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var detalle = JsonSerializer.Serialize(new
         {
             autorizacionId,
@@ -675,7 +675,7 @@ public sealed class AutorizarPresupuesto(
         var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. aRechazada.Select(id => porId[id]).Where(l => l.SustituyeAId is null)], ahora, ct);
         var necesarios = await NecesariosAsync(actor, ordenId, [.. aAutorizada.Select(id => porId[id])], ahora, ct);
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("autorizacion_corregida", new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, motivo, JsonSerializer.Serialize(new
         {
             autorizacionId,

@@ -250,6 +250,48 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_001_BR_CORE_002_presupuestar_autorizar_y_sustituir_numeran_versiones_y_bitacora_sin_contar_lo_ajeno()
+    {
+        var x = await AjenosAsync();
+        using var e = x.E;
+        var cara = await e.ProductoAsync(x.T, "TAL-1012-CARA", 987.65m, existencia: 5m);
+        var barata = await e.ProductoAsync(x.T, "TAL-1012-REF", 123.45m, existencia: 5m);
+        await SembrarAjenosAsync(e, Guid.Parse(x.Orden)); // versiones ajenas 70 y 90, eventos 70 y 90
+        var propios = (int)await MayorAsync(e, "tal_orden_evento", x.Orden);
+
+        var crear = await EnviarAsync(x, "presupuestos", new { presupuestoId = EscenarioTaller.NuevoId(), esComplementario = false, version = await VersionAsync(x) });
+        Ok(crear);
+        Assert.Equal(1, crear.Cuerpo.GetProperty("version").GetInt32());
+        Ok(await EnviarAsync(x, "lineas", new { lineaId = EscenarioTaller.NuevoId(), tipo = "refaccion", conceptoId = barata, cantidad = 1m, version = await VersionAsync(x) }));
+        var borrador = await e.ObtenerAsync($"{EscenarioTaller.Ruta}/{x.Orden}/presupuestos/1", x.Jefe);
+        var enviado = await EnviarAsync(x, "presupuestos/1/enviar", new { totalEsperado = borrador.Cuerpo.GetProperty("total").GetDecimal(), version = await VersionAsync(x) });
+        Ok(enviado);
+        var linea = enviado.Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        Ok(await EnviarAsync(x, "autorizaciones", new
+        {
+            autorizacionId = EscenarioTaller.NuevoId(),
+            presupuestoVersion = 1,
+            presupuestoHuella = enviado.Propiedad("huella"),
+            resultado = "total",
+            lineasAutorizadas = new[] { linea },
+            lineasRechazadas = Array.Empty<string>(),
+            autorizo = "Chofer Ficticio",
+            medio = "telefono",
+            observaciones = "Autoriza por llamada",
+            version = await VersionAsync(x),
+        }));
+
+        // La bitácora propia sigue consecutiva: el último número es la cuenta de renglones propios (no 71 ni 91).
+        var despues = (int)await MayorAsync(e, "tal_orden_evento", x.Orden);
+        Assert.True(despues > propios);
+        await ExigirNumeroAsync(e, "tal_orden_evento", x.Orden, "1 = 1", despues);
+
+        Ok(await EnviarAsync(x, $"lineas/{linea}/sustituir", new { sustitucionId = EscenarioTaller.NuevoId(), lineaNuevaId = EscenarioTaller.NuevoId(), conceptoId = cara, cantidad = 1m, motivo = "Llegó otra marca", version = await VersionAsync(x) }));
+        await ExigirNumeroAsync(e, "tal_orden_evento", x.Orden, "1 = 1", (int)await MayorAsync(e, "tal_orden_evento", x.Orden));
+        Assert.Equal(1, await e.ContarAsync("tal_presupuesto", $"orden_id = UUID_TO_BIN('{x.Orden}') AND empresa_id = {B(EmpresaA)} AND sucursal_id = {B(SucursalA)} AND es_complementario = 1 AND version_numero = 2"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_CORE_001_BR_CORE_002_la_recomendacion_y_el_cargo_del_rechazo_no_cuentan_hallazgos_ni_lineas_ajenas()
     {
         var x = await AjenosAsync();

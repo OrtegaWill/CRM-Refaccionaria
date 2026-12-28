@@ -135,7 +135,7 @@ public sealed partial class SurtirRefacciones
 
         // 5. Renglón, versión de la orden (el estado no cambia), bitácora y evento.
         var detalle = new { reingresoId, entregaOriginalId = original.Id, lineaId, cantidad, motivo = p.Motivo, condicion = p.Condicion, movimientoId, devueltaEnVentas };
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(Reingresos.AccionDeRenglon, Contexto(actor, ahora, detalle, nota));
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
         var despues = (await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: false, ct)).Single(l => l.Id == lineaId);
