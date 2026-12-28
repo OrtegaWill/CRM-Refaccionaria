@@ -259,6 +259,11 @@ try {
     Write-Host '== Hallazgos H1, H2 y H4 (IT-300)'
     Correr-Hijo 'probar-hallazgos-windows.ps1' @{ Guiones = $V1 }
 
+    Write-Host '== Pruebas con sustitutos (probar-sust-*, IT-1191)'
+    $sustitutos = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'probar-sust-*-windows.ps1' -File | Sort-Object Name)
+    if (-not $sustitutos.Count) { Falla 'no hay ningún probar-sust-*-windows.ps1' }
+    foreach ($s in $sustitutos) { Correr-Hijo $s.Name @{ Guiones = $V1 } }
+
     # IT-1132: con los perfiles apagados en el equipo de prueba no se vería si el instalador apaga el cortafuegos: se encienden y al final se devuelven.
     $perfilesOriginales = @(Get-NetFirewallProfile | ForEach-Object { New-Object psobject -Property @{ Nombre = "$($_.Name)"; Activo = "$($_.Enabled)" } })
     Set-NetFirewallProfile -Name @($perfilesOriginales | ForEach-Object { $_.Nombre }) -Enabled True
