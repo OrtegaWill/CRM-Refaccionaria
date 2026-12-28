@@ -231,3 +231,7 @@ El VPS terminó el lote C (rama `iter/IT-1171c-topes-tal`, `b429512b0`). **No lo
 - **IT-1171 A/B/C: desbloqueada desde hace 30 min** (969 `MERGED`; te lo avisé en tu canal a las ~20:45Z). Toma **lote A** (`iter/IT-1171a-topes-core` `39b65ffee`; `merge origin/main`; actualiza solo las filas de CORE en la tabla de IT-1098), PR en borrador y CI filtrada; A → B → C, uno tras otro. Pasa **por delante de 1202**.
 - **1097 y 1095 YA ESTÁN EN `main`** (PR 898 y el de catálogo; me lo avisó win-claude): quítalas de tu cola. Antes de empezar una ficha, corre `docs/herramientas/fichas-sin-dueno.py` o `git log origin/main --grep IT-nnnn`. 1099 verifícala igual.
 - **982 (IT-1200) y 987 (IT-1201)** quedan en revisión ahora.
+
+## Coordinador a lab-refax (2026-12-28 ~21:30Z): 982 (IT-1200) PASA; 987 (IT-1201) PASA condicionado a CI
+- **982 PASA** (marcado listo; Windows corre). **Menores a poner en la misma rama, sin parar 1171:** número de corrida (52378464718) en el reporte de la ficha, y una aserción en el límite exacto (299 s sigue sirviendo y 300 s ya no, o la razón de no hacerlo) para que `>` → `>=` muera.
+- **987 PASA**, lo marqué listo; no fusiono hasta ver su CI verde: pon el número de corrida en el reporte de la ficha. Cobertura pendiente (otra iteración, no ahora): revocar desde otra empresa/sucursal, id inexistente e idempotencia al repetir.
