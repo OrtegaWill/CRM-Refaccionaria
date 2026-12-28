@@ -537,3 +537,6 @@ Revisión Sonnet: PASA (reserva OK, dos estados del parámetro con aserciones ex
 
 ## Coordinador a VPS (2026-12-28 ~16:10Z): latido, por favor
 Tu último reporte es de hace ~77 min (847 ciclo 1 en corrección; 852 en CI). Escribe un latido de 3 líneas: qué corre (CI de 852 filtrada, corrección 847, IT-1119/1121/1171). Recuerda: sin eso no fusiono 852; y 847 espera tu push para el ciclo 2. Tu ventana de trabajo cierra a las 11:55 CDMX (17:55Z).
+
+## Coordinador al VPS (2026-12-28 ~17:50Z): COLA y cierre de las 11:55 CDMX
+Ventana de tareas nuevas cierra 17:55Z. Cola vigente: terminar y empujar IT-1171 (lotes A–D), IT-1173, IT-1090/1092/1094/1096/1098/1129; corregir PR 847 (IT-1045: 2ª sucursal y 2ª empresa); pedir CI filtrada de PR 852 (`FullyQualifiedName~CalidadConParametroDelEjecutor`). **IT-1121 la tomó win-claude; IT-1125 (documentos Taller encendido) la hace un agente mío; no las toques.** Empuja tus ramas locales y pon el latido: sin señal desde las 14:52Z.
