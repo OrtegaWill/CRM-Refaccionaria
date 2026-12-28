@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
@@ -10,8 +11,8 @@ using Xunit.Abstractions;
 namespace Plataforma.Pruebas.Integracion.Taller;
 
 /// <summary>
-/// IT-1207 (SPEC-TAL-003 §6.1): <c>GET /tal/mis-actividades</c> con 3 000 actividades de un técnico y 30 000 líneas de refacción. Las dos consultas de la página no examinan más de
-/// <see cref="TopeDeFilasExaminadas"/> filas (AC-1207-2), sin y con <c>ANALYZE TABLE</c>, y la respuesta no cambia (AC-1207-3, BR-CORE-001, BR-CORE-002). El tiempo solo se anota.
+/// IT-1207 (SPEC-TAL-003 §6.1): <c>GET /tal/mis-actividades</c> con 3 000 actividades de un técnico y 30 000 líneas de refacción. La petición no lee más de
+/// <see cref="TopeDeFilasLeidas"/> filas (AC-1207-2), sin y con <c>ANALYZE TABLE</c>, y la respuesta no cambia (AC-1207-3, BR-CORE-001, BR-CORE-002). El tiempo solo se anota.
 /// Siembra por SQL, literales propios (L4) y datos ficticios.
 /// </summary>
 [Collection(ColeccionEstadoGlobal.Nombre)]
@@ -20,9 +21,9 @@ public sealed class VolumenDeMisActividadesPruebas(MySqlDesechable mysql, ITestO
     private const string MisActividades = "/api/v1/tal/mis-actividades";
     private const int Base = 3_000;
 
-    // T de AC-1207-2: la forma corregida examina 9 871 filas sin ANALYZE TABLE y 12 911 con él (la peor); margen de 7 089 (55 %) por las variaciones de plan del optimizador. La consulta con las
-    // subconsultas en el SELECT que pagina examina más de 50 000 con ANALYZE TABLE y del orden de 90 millones sin él.
-    private const long TopeDeFilasExaminadas = 20_000;
+    // T de AC-1207-2, en lecturas Handler_read% de toda la petición: la forma corregida lee 13 743 filas sin ANALYZE TABLE y 31 983 con él (la peor); margen de 8 017 (25 %) por las variaciones de plan.
+    // Sin la paginación previa lee 51 252 (sin ANALYZE TABLE) y 69 492 (con él); sin los dos FORCE INDEX, 1 630 802 sin ANALYZE TABLE.
+    private const long TopeDeFilasLeidas = 40_000;
 
     private static readonly string Digitos = "(SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9)";
 
@@ -80,18 +81,42 @@ public sealed class VolumenDeMisActividadesPruebas(MySqlDesechable mysql, ITestO
         return r.Cuerpo;
     }
 
-    /// <summary>Filas examinadas acumuladas por las sentencias de «mis actividades» de este esquema (las que leen <c>tal_actividad a</c>).</summary>
-    private static Task<long> ExaminadasAsync(EscenarioDeSesion e) => e.ConsultarEscalarAsync<long>(
-        "SELECT CAST(COALESCE(SUM(SUM_ROWS_EXAMINED), 0) AS SIGNED) FROM performance_schema.events_statements_summary_by_digest "
-        + "WHERE SCHEMA_NAME = DATABASE() AND DIGEST_TEXT LIKE '%`tal_actividad` `a`%'");
+    /// <summary>
+    /// Filas leídas por el servidor desde que arrancó: la suma de los <c>Handler_read%</c> de <c>SHOW GLOBAL STATUS</c>. Son globales y no de sesión porque la petición corre en la conexión de la
+    /// aplicación y no en la de la prueba; la colección corre sola. No depende de <c>performance_schema.events_statements_summary_by_digest</c>, que en la CI se llena y deja de anotar.
+    /// </summary>
+    private static async Task<long> LecturasAsync(EscenarioDeSesion e)
+    {
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand("SHOW GLOBAL STATUS LIKE 'Handler_read%'", conexion);
+        await using var lector = await comando.ExecuteReaderAsync();
+        var suma = 0L;
+        while (await lector.ReadAsync())
+        {
+            suma += long.Parse(lector.GetString(1), CultureInfo.InvariantCulture);
+        }
+
+        return suma;
+    }
+
+    /// <summary>Los índices que fija el <c>FORCE INDEX</c> de la consulta, con literales propios (L4): si uno cambia de nombre, falla aquí y no como un error 500.</summary>
+    private static async Task AfirmarIndicesFijadosAsync(EscenarioDeSesion e)
+    {
+        foreach (var (tabla, indice) in new[] { ("tal_actividad_tramo", "ix_tal_actividad_tramo_actividad_id_inicio"), ("tal_orden_linea", "ix_tal_orden_linea_orden_id_estado") })
+        {
+            var columnas = await e.ContarAsync("information_schema.statistics", $"table_schema = DATABASE() AND table_name = '{tabla}' AND index_name = '{indice}'");
+            Assert.True(columnas > 0, $"No existe el índice {indice} en {tabla}: la consulta de «mis actividades» lo fija con FORCE INDEX.");
+        }
+    }
 
     private async Task MedirAsync(EscenarioDeSesion e, string momento, string token)
     {
         const string Ruta = $"{MisActividades}?pagina=1&tamano=50";
         _ = await LeerAsync(e, Ruta, token);
-        var antes = await ExaminadasAsync(e);
+        var antes = await LecturasAsync(e);
         _ = await LeerAsync(e, Ruta, token);
-        var examinadas = await ExaminadasAsync(e) - antes;
+        var lecturas = await LecturasAsync(e) - antes;
         var tiempos = new List<double>();
         for (var i = 0; i < 5; i++)
         {
@@ -101,18 +126,20 @@ public sealed class VolumenDeMisActividadesPruebas(MySqlDesechable mysql, ITestO
         }
 
         salida.WriteLine(string.Create(
-            CultureInfo.InvariantCulture, $"IT-1207 {momento}: {examinadas} filas examinadas; mediana {tiempos.Order().ElementAt(2):0} ms (de {string.Join(", ", tiempos.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))})"));
-        Assert.True(examinadas > 0, "performance_schema no registró las consultas.");
-        Assert.True(examinadas <= TopeDeFilasExaminadas, $"{momento}: las dos consultas examinaron {examinadas} filas (tope {TopeDeFilasExaminadas}).");
+            CultureInfo.InvariantCulture, $"IT-1207 {momento}: {lecturas} filas leídas; mediana {tiempos.Order().ElementAt(2):0} ms (de {string.Join(", ", tiempos.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))})"));
+        // Contar el total ya lee cada actividad: menos que eso es que el servidor no contó la petición.
+        Assert.True(lecturas >= Base, $"{momento}: el contador de lecturas no registró la petición ({lecturas} filas).");
+        Assert.True(lecturas <= TopeDeFilasLeidas, $"{momento}: la petición leyó {lecturas} filas (tope {TopeDeFilasLeidas}).");
     }
 
     [Theory(Timeout = 280_000)]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AC_1207_mis_actividades_con_3000_examina_pocas_filas_y_no_cambia_la_respuesta(bool conAnalyze)
+    public async Task AC_1207_mis_actividades_con_3000_lee_pocas_filas_y_no_cambia_la_respuesta(bool conAnalyze)
     {
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         _ = await EscenarioTaller.MundoAsync(e);
+        await AfirmarIndicesFijadosAsync(e);
         var (mecanico, _) = await e.CrearUsuarioConRolAsync("mecanico", ["tal.orden.consultar", "tal.actividad.registrar"]);
         var token = await e.TokenDeAsync("mecanico");
         var (emp, suc, otra, otraEmp) = (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, EscenarioDeSesion.OtraSucursalId, EscenarioDeSesion.OtraEmpresaId);
