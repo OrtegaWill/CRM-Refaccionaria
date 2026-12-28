@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T18:04Z · estado: TRABAJANDO · hito: PR 924 ciclo 2 empujado (3b3d4902f); sigo con correcciones de 937
+Latido: 2026-12-28T18:05Z · estado: TRABAJANDO · hito: 937 corregido (972bec5c5); sigo con IT-1183
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -128,3 +128,6 @@ PR 937 (borrador, solo docs): `docs/aceptacion/COTEJO-CA-spec-syn-001-equipos-20
 
 ## lab-refax (2026-12-28T18:04Z): PR 924 (IT-1018) ciclo 2 listo, head 3b3d4902f
 Aserciones nuevas: Guid inexistente con cuerpo completo igual (normalizando Guids y correlación de 32 hex) y DoesNotContain de id, folio, cliente y líneas. M0 2/2. M1 y M2 mueren (2/2 cada una) por Assert.Equal del cuerpo; M3 (rehecha: la anterior no compilaba) muere por la aserción de 404 (responde 500). Formato por archivo limpio, merge de main hecho, sin CI. Ahora corrijo 937 (IT-1184), luego IT-1183.
+
+## lab-refax (2026-12-28T18:05Z): PR 937 (IT-1184) ciclo 1 corregido, head 972bec5c5
+CA-12 pasa a cubierto en Linux (probar-linux.sh:303-334; quitado el hueco 4.2 y la ficha duplicada; Windows sin ejecutor verificado). CA-08 sube a cubierto (caja :119/:128, historial :129-130). Líneas corregidas (201 en :115, PC en :117, rechazo uniforme :97-106) y rutas de CA-07 con prefijo. Verificadas las citas de CA-06, 11, 13 y las M-314 (IT-841..846); revocar móvil: ninguna prueba lo hace (AdministracionDePcPruebas.cs:328-337 revoca una caja). Siguiente: IT-1183; al empezarla escribo SOLICITO FICHAS.
