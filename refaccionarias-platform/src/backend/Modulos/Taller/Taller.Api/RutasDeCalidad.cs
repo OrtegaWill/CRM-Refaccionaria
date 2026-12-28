@@ -20,7 +20,8 @@ internal static class RutasDeCalidad
 
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
-        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
+        // IT-1171: 100 respuestas, 100 pruebas y 50 retrabajos con sus textos al máximo pasan de 256 KiB.
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 16);
         grupo.MapGet(Ruta, ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapPost(Ruta, RegistrarAsync).ConPermiso(PermisosDeTaller.CalidadLiberar).Idempotente().WithMetadata(limiteListas);
     }

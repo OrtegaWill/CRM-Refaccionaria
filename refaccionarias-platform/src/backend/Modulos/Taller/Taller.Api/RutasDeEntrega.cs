@@ -19,9 +19,10 @@ internal static class RutasDeEntrega
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
+        var limiteGarantias = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 16); // IT-1171: sin máximo de líneas, cada garantía con hasta 1000 de condiciones.
         grupo.MapGet("/ordenes/{id:guid}/entrega", PrevioAsync).ConPermiso(PermisosDeTaller.OrdenConsultar);
         grupo.MapPost("/ordenes/{id:guid}/pasar-a-credito", PasarACreditoAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).SuspendibleEnEmergencia().Idempotente().WithMetadata(limite);
-        grupo.MapPost("/ordenes/{id:guid}/entregar", EntregarAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPost("/ordenes/{id:guid}/entregar", EntregarAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).Idempotente().WithMetadata(limiteGarantias);
 
         // OC-19b (IT-554): comprobante de entrega, garantías y reingreso de piezas después del cierre.
         grupo.MapGet("/ordenes/{id:guid}/entrega/pdf", ComprobanteAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();

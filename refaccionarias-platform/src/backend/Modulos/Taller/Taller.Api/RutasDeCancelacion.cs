@@ -19,7 +19,7 @@ internal static class RutasDeCancelacion
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
-        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 16); // IT-1171: sin máximo de líneas, cada consumo con su motivo.
         grupo.MapPost("/ordenes/{id:guid}/cancelar", CancelarAsync).ConPermiso(PermisosDeTaller.OrdenCancelar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/ordenes/{id:guid}/clasificar-consumo", ClasificarAsync).ConPermiso(PermisosDeTaller.OrdenCancelar).Idempotente().WithMetadata(limiteListas);
     }

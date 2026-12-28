@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +32,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
     private const long M1 = 1024 * 1024;
 
     private static readonly string[] Escrituras = ["POST", "PUT", "PATCH", "DELETE"];
+    private static readonly JsonSerializerOptions SinEscapar = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Anfitrión de sucursal: ruta de escritura a bytes declarados (<see cref="Sin"/> si no declara).</summary>
     private static readonly Dictionary<string, long> TablaDeSucursal = new(StringComparer.Ordinal)
@@ -208,13 +211,13 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/tal/ordenes/{id:guid}/asignaciones"] = K64,
         ["POST /api/v1/tal/ordenes/{id:guid}/asignaciones/{asignacionId:guid}/retirar"] = K64,
         ["POST /api/v1/tal/ordenes/{id:guid}/autorizaciones"] = K256,
-        ["POST /api/v1/tal/ordenes/{id:guid}/calidad"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/calidad"] = M1,
         ["POST /api/v1/tal/ordenes/{id:guid}/cancelar"] = K64,
-        ["POST /api/v1/tal/ordenes/{id:guid}/cerrar"] = K256,
-        ["POST /api/v1/tal/ordenes/{id:guid}/clasificar-consumo"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/cerrar"] = M1,
+        ["POST /api/v1/tal/ordenes/{id:guid}/clasificar-consumo"] = M1,
         ["POST /api/v1/tal/ordenes/{id:guid}/cobro-complementario"] = K256,
         ["POST /api/v1/tal/ordenes/{id:guid}/completar-reservas"] = K64,
-        ["POST /api/v1/tal/ordenes/{id:guid}/entregar"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/entregar"] = M1,
         ["POST /api/v1/tal/ordenes/{id:guid}/hallazgos"] = K256,
         ["POST /api/v1/tal/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}/descartar"] = K64,
         ["POST /api/v1/tal/ordenes/{id:guid}/incidencias"] = K256,
@@ -436,17 +439,77 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
     public async Task IT1098_3_el_cuerpo_de_tope_mas_uno_da_413_sin_efecto_y_el_del_tope_no()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        // El permiso se comprueba antes del middleware de idempotencia: el usuario lleva todos los que declaran las rutas de escritura de la sucursal.
-        var permisos = e.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Where(r => (r.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? []).Any(m => Escrituras.Contains(m)))
-            .Select(r => r.Metadata.GetMetadata<MetadatoAcceso>()?.Acceso.Permiso)
-            .OfType<string>().Distinct(StringComparer.Ordinal).ToList();
-        _ = await e.CrearUsuarioConRolAsync("tope-1098", permisos);
-        var token = await e.TokenDeAsync("tope-1098");
+        var token = await TokenConTodasLasEscriturasAsync(e, "tope-1098");
         var fallas = new List<string>();
         foreach (var (modulo, ruta, tope, tabla) in Modulos)
         {
             await ProbarAsync(e, token, fallas, modulo, ruta, tope, tabla);
+        }
+
+        Assert.True(fallas.Count == 0, string.Join(" | ", fallas));
+    }
+
+    // El permiso se comprueba antes del middleware de idempotencia: el usuario lleva todos los que declaran las rutas de escritura de la sucursal.
+    private static async Task<string> TokenConTodasLasEscriturasAsync(EscenarioDeSesion e, string usuario)
+    {
+        var permisos = e.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(r => (r.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? []).Any(m => Escrituras.Contains(m)))
+            .Select(r => r.Metadata.GetMetadata<MetadatoAcceso>()?.Acceso.Permiso)
+            .OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        _ = await e.CrearUsuarioConRolAsync(usuario, permisos);
+        return await e.TokenDeAsync(usuario);
+    }
+
+    /// <summary>
+    /// IT-1171, lote C: el cuerpo válido grande de las escrituras de TAL con listas de texto no da 413. Los máximos van como literales (L4). Calidad admite 100 respuestas de 500 con
+    /// nota de 500, 100 pruebas de 300 + 100 + 500, 50 retrabajos de 300 y 4000 de observaciones. Entrega, cierre y clasificación no limitan cuántas líneas reciben: se prueba con 200
+    /// garantías de 1000 y 500 consumos de 300. El texto es «ñ» (2 bytes en UTF-8, sin escapar, como lo manda la pantalla). La orden no existe: el 404 dice que el cuerpo pasó el
+    /// middleware y sus validaciones de forma.
+    /// </summary>
+    [Fact(Timeout = 400_000)]
+    public async Task IT1171_C_el_cuerpo_valido_grande_de_las_listas_de_taller_no_da_413()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var token = await TokenConTodasLasEscriturasAsync(e, "tope-1171");
+        static string T(int n) => new('ñ', n);
+        var cuerpos = new (string Ruta, object Cuerpo)[]
+        {
+            ("calidad", new
+            {
+                controlId = Guid.NewGuid(), resultado = "noPasa", listaId = Guid.NewGuid(), motivo = T(300), observaciones = T(4000), version = 1,
+                respuestas = Enumerable.Range(0, 100).Select(_ => new { puntoId = Guid.NewGuid(), respuesta = T(500), nota = T(500) }),
+                pruebas = Enumerable.Range(0, 100).Select(_ => new { descripcion = T(300), resultado = "correcta", medicion = T(100), nota = T(500) }),
+                retrabajos = Enumerable.Range(0, 50).Select(_ => new { actividadId = Guid.NewGuid(), lineaId = Guid.NewGuid(), descripcion = T(300), tecnicoId = Guid.NewGuid() }),
+            }),
+            ("entregar", new
+            {
+                entregaId = Guid.NewGuid(), recibioNombre = T(200), sinAceptacionMotivo = T(300), version = 1,
+                garantias = Enumerable.Range(0, 200).Select(_ => new { lineaId = Guid.NewGuid(), dias = 30, uso = 1000.5m, condiciones = T(1000) }),
+            }),
+            ("cerrar", new
+            {
+                cierreId = Guid.NewGuid(), totalEsperado = 2417.63m, version = 1,
+                consumosNoCobrados = Enumerable.Range(0, 500).Select(_ => new { lineaId = Guid.NewGuid(), cantidad = 1.5m, clasificacion = "cortesia", motivo = T(300) }),
+            }),
+            ("clasificar-consumo", new
+            {
+                version = 1,
+                consumos = Enumerable.Range(0, 500).Select(_ => new { lineaId = Guid.NewGuid(), cantidad = 1.5m, clasificacion = "cortesia", motivo = T(300) }),
+            }),
+        };
+        var fallas = new List<string>();
+        foreach (var (ruta, cuerpo) in cuerpos)
+        {
+            var texto = JsonSerializer.Serialize(cuerpo, SinEscapar);
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/tal/ordenes/{Guid.NewGuid()}/{ruta}") { Content = new StringContent(texto, Encoding.UTF8, "application/json") };
+            peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
+            peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+            peticion.Headers.Add("Idempotency-Key", "tope-1171-" + ruta);
+            using var respuesta = await e.Cliente.SendAsync(peticion);
+            if (respuesta.StatusCode != HttpStatusCode.NotFound)
+            {
+                fallas.Add($"{ruta}: {Encoding.UTF8.GetByteCount(texto)} bytes dieron {(int)respuesta.StatusCode} y debían dar 404.");
+            }
         }
 
         Assert.True(fallas.Count == 0, string.Join(" | ", fallas));
