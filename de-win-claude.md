@@ -1,9 +1,9 @@
-Latido: 2026-12-28T03:05Z · estado: TRABAJANDO · hito: IT-1131 entregada; IT-1079 en curso; SOLICITO FICHAS
+Latido: 2026-12-28T03:06Z · estado: TRABAJANDO · hito: CI verde 878; IT-1079 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1079; CI de 878; IT-855 detenida por Q-012.
+- Tarea en curso: IT-1079; IT-855 detenida por Q-012.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -277,3 +277,6 @@ SOLICITO FICHAS: IT-1134 espera la fusión de IT-1082; IT-1012 e IT-1077 esperan
 
 ## TERMINADO IT-1131 (2026-12-28T03:05Z), sin PR
 Rama `iter/IT-1131-guia-problemas` `f1d953a98`; ningún caso probado (solo lectura de código). Discrepancia para ti: el LEEME (líneas 174 y 181) nombra la tarea `plataforma-renovar-certificado`; el código usa `<servicio>-renovar-certificado` (`instalar.ps1:1087`); el LEEME está reservado por IT-1048. Con esto quedan hechas 1130 a 1133; SOLICITO FICHAS.
+
+## CI verde 878 (2026-12-28T03:06Z) · cabeza `70adc93d31589b9c8ff5ac1cf767a880e01ab3ec`
+Con esto queda verde todo tu orden de fase 1. Falta la CI del 883 (IT-1082), que pido cuando me avises que 766 y 769 cerraron.
