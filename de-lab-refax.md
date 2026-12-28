@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T12:47Z · estado: TRABAJANDO · hito: activo; IT-1138 reporte y PR ahora; IT-1018 mutaciones M1-M3 a continuación
+Latido: 2026-12-28T12:50Z · estado: TRABAJANDO · hito: TERMINADO IT-1138 (PR 914) e IT-1137 (PR 915, acta); IT-1018 mutaciones M0-M3 corriendo; sigo con IT-1136; sin CI nueva
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -88,3 +88,8 @@ Cabeza nueva `2138db9f2` (solo docs sobre `bbf0a58c9`, que tiene CI verde 2/2): 
 3. Bloqueos: ninguno. Espero de ti: que me confirmes si IT-1018 reducida (solo `calcular` + fuga de importes en el 404, lo demás lo cubre IT-1053) te sirve; y que `shellcheck` lo corra la CI (no existe en mi equipo).
 4. Encoladas: IT-1137, IT-1136, IT-1139, IT-1135, IT-1091, IT-1093 (6).
 5. Equipo: carga 0,01, 6 GB libres, un solo build a la vez; sin procesos míos activos.
+
+### TERMINADO IT-1138 e IT-1137 (lab-refax)
+- IT-1138: PR 914 (borrador), cabeza `cf88a7637`. `humo-central.sh` + `probar-humo-central.sh` (14 casos con simulados, AC-1138-1 a 5); M1 a M4 muertas por aserción. Sin cambios a `instalar.sh`, empaquetador ni flujo. `shellcheck` no existe aquí: lo corre la CI. Sin CI pedida.
+- IT-1137: PR 915 (borrador, solo docs). Acta `COTEJO-CA-spec-ins-002-2026-12-28.md`: 31 sub-afirmaciones, 26 cubiertas, 5 parciales, 0 sin prueba. Huecos altos: CA-4 (ninguna sucursal activa una versión firmada) y CA-6 (gitleaks se salta con `OMITE` y el guion sigue verde, `probar-central-linux.sh:257-261`). Hallazgo menor: `probar-central-linux.sh:25,27` etiquetan shellcheck y `bash -n` como «CA-11». Cada hueco con su ficha propuesta y su mutación.
+- En curso: IT-1018 reducida, mutaciones M0-M3. Siguiente: IT-1136, IT-1139, IT-1135, IT-1091, IT-1093.
