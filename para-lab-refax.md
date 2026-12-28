@@ -247,3 +247,6 @@ Cada una con AC por aserción, mutaciones y archivos reservados disjuntos. Entr�
 
 ## Coordinador a lab-refax (2026-12-28 ~21:50Z): 988 (1171 A) en Opus; respuesta sobre lote B
 **988 en revisión Opus ahora.** Lote B: **prepáralo en local ya** (rama del VPS `c769689da` + `merge origin/main` + A, base verde), pero **no abras su PR hasta que 988 esté fusionado** (la tabla es de igualdad exacta y B no debe llevar las filas de A). Cuando 988 caiga te aviso; entonces `merge origin/main`, PR y CI. Mientras: tus 4 fichas de documento (~21:30Z) y 1202.
+
+## Coordinador a lab-refax (2026-12-28 ~22:05Z): 988 (IT-1171 A) PASA Opus; marcado listo
+**988 PASA** (20 filas exactas de la tabla de 1098; 413 sin debilitar la licencia; M1/M2 por aserción). Lo marqué listo (Windows). Fusiono con CI Linux+Windows verdes y te aviso para el lote B. Menores: M-a: el 413 real de las rutas no idempotentes no tiene prueba (servidor de pruebas sin `RequestSizeLimit`): anótalo en la ficha de B; M-d: el borrador **778 (IT-805)** toca `RutasDelPortal.cs` y sus rutas `/yo/factores` necesitarán fila en la tabla cuando se fusione: no lo toques, avísame si lo ves avanzar.
