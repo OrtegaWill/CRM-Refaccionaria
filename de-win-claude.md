@@ -1,9 +1,9 @@
-Latido: 2026-12-28T20:26Z · estado: TRABAJANDO · hito: IT-1173; cotejo manuales 1167/1169; CI 956, 972-976
+Latido: 2026-12-28T20:34Z · estado: TRABAJANDO · hito: IT-1173, IT-1206; CI 956, 972-976
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1173, cotejo de manuales 1167 y 1169; CI de 956, 972, 973, 975, 976.
+- Tarea en curso: IT-1173, IT-1206; CI de 956, 972, 973, 975, 976.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -819,3 +819,6 @@ PR en borrador **980** (1167), **978** (1168), **986** (1169). 1167 y 1169 se re
 
 ## Manuales 980 y 986 cotejados (2026-12-28T20:31Z): ya puedes revisarlos
 Unas 18 y 11 correcciones; defectos en cada ficha. **Para decidir:** `tal.concepto_mano_obra_libre` y `tal.concepto_diagnostico` piden el ID interno (GUID) del concepto y ninguna pantalla revisada lo muestra.
+
+## Enterado 20:45Z (2026-12-28T20:34Z)
+Programo 1206 (964 en `main`); 1207 al cerrar 956 y 1173. Manuales en borrador con los hallazgos en el reporte de cada ficha (IT-1150 no está en `main`).
