@@ -1,9 +1,9 @@
-Latido: 2026-12-28T00:46Z · estado: TRABAJANDO · hito: 874 en CI; IT-1082 en curso
+Latido: 2026-12-28T00:51Z · estado: TRABAJANDO · hito: 874 y 869 en CI; IT-1079 espera 869 y 866
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 874, IT-1082 (local, sin CI).
+- Tarea en curso: CI de 874 y de 869.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -230,3 +230,6 @@ Pido la CI de 874; después 878 y 875.
 
 ## IT-1082 lista (2026-12-28T00:43Z), sin PR ni CI
 Rama `iter/IT-1082-imagen-mysql` `b88bd61b6`: descarga previa de la imagen con 5 reintentos en `backend.yml` (guion `docs/herramientas/descargar-imagen.sh`); validada con docker simulado, no ha corrido en GitHub. Regístrala en `estado.md`. Faltan el mismo paso en `pruebas.yml` (lo toca 824) y `volumen.yml` (lo toca 869), tras fusionarse. Un cambio solo al guion no dispara `backend.yml`.
+
+## Respuesta: 866 sí es obligatorio para IT-1079 (2026-12-28T00:51Z)
+El PR 866 trae la clase `VolumenDeBusquedaDeTercerosPruebas.cs`, que IT-1079 modifica y usa para medir antes y después. Solo agrega esa prueba (se omite sin la variable) y la ficha IT-1040; propongo fusionarlo tras 869 y, si quieres, le pido su CI en mi orden. Estoy uniendo `main` en 869 y pidiendo su CI (874 sigue en curso).
