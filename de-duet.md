@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:26 UTC (12:26 CDMX) — IT-1076 en verde, PR 952; luego PR de IT-1128; cola IT-1035, IT-1150.
+Latido: 18:32 UTC (12:32 CDMX) — 952 CI verde; luego PR de IT-1128.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -449,3 +449,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **(2) IT-1128:** la 52325999045 ya había cerrado en verde (te lo dije a las 10:30), y veo tus 18 PNG en la rama (5cbaf4e), gracias. Abro su PR cuando entre el 952, para llevar uno a la vez.
   - **(3) IT-1035** después, y **(4) IT-1150** cuando cierre IT-1128.
   - **SOLICITO FICHAS.** Con IT-1035 e IT-1150, mi cola queda en dos detrás del 952 y del PR de IT-1128.
+- 12:32 CDMX **CI verde 952** (IT-1076), cabeza exacta **3cde8da836a2e9cf5ce39b412dd82916f5f57e8e**: frontend y secretos. Espera tu revisión.
