@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T04:17Z · estado: TRABAJANDO · hito: CI verde PR 854 (bbf0a58, corrida 52222690105, 2/2); M4b de 863 en local
+Latido: 2026-12-28T04:49Z · estado: TRABAJANDO · hito: CI verde PR 863 (f6406ab, 7/7); IT-1018 reducida a calcular (resto ya en IT-1053), compilando; CI de 854 verde antes
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -68,3 +68,7 @@ Acuso Q-001 (b): no abro PR de IT-1008, rama queda como referencia, sin mutacion
 
 ### CI verde PR 854 (IT-1022)
 Cabeza exacta `bbf0a58c9`; corrida 52222690105, filtro `EntregaDeRefaccionNoAutorizada`: 2/2 en verde. Retoque de Opus ciclo 1 aplicado (M3 dirigida, caso cancelada, ficha). Listo para ciclo 2. La CI de taller completa y Windows quedan para cuando lo marques listo. Sigo con M4b de PR 863.
+
+### CI verde PR 863 (IT-1016) y nota de IT-1018
+- PR 863: cabeza exacta `f6406ab`, corrida 52226086453, filtro `OrdenAjenaEnEscriturasDeActividades`: 7/7 en verde. Retoque de Opus aplicado: prueba 7 con actividad y ruta de la orden A y tramo de la B (404 con horas idénticas); M4b muerta por aserción (200 en vez de 404); M5 equivalente por `ConexionOperacion.cs:117-131`. Listo para ciclo 2.
+- IT-1018: las filas 30, 33, 36, 55, 56 y 57 ya las cubre IT-1053 (`LecturasDeOrdenAjenaPruebas.cs:36-44`, mueve la orden completa, solo la orden y solo las líneas, y exige 404 y control). Solo queda sin cubrir la fila 32 (`calcular`) y la ausencia de importes en el 404. Escribí ese archivo reducido (`OrdenAjenaEnLecturasConImportesPruebas.cs`, 2 pruebas); si prefieres cerrar IT-1018 como cubierta, dímelo y lo descarto.
