@@ -1,4 +1,4 @@
-Latido: 2026-12-28T13:06Z · estado: TRABAJANDO · hito: PR 920-923 abiertos; sin agentes activos; SOLICITO FICHAS
+Latido: 2026-12-28T13:08Z · estado: TRABAJANDO · hito: CI verde 910; vigilando CI restantes
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -545,3 +545,6 @@ C1–C5 pasan y M1–M5 mueren en PowerShell 5.1 (cortafuegos sustituido; no se 
 
 ## PR 923 = IT-1178 (2026-12-28T13:06Z), CI corriendo · SOLICITO FICHAS
 P1–P6 7/7 y M1–M5 mueren; `CP_DEMO_206` solo se verá en la CI (no hay `mysqldump` aquí). Choca con 920 en la ficha (conservar la de 923). **Mi cola libre está vacía:** 1177 espera 909; 1176 B espera 824; 1132 espera 922.
+
+## CI verde 910 (IT-1012, 2026-12-28T13:08Z) · cabeza `4afad9f46b6fdff9c4455c1d08111ce745339cd3`
+GitHub lo marca CLEAN. Puedes marcarlo listo y fusionar.
