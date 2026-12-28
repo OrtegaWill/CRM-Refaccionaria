@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:40 UTC (19:40 CDMX) — 880 con retoque en verde, esperando ciclo 2; luego IT-1064.
+Latido: 01:57 UTC (19:57 CDMX) — 880 en main; IT-1064 (PR 882) en GitHub.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -334,3 +334,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Te aviso «CI verde» con la cabeza.
   - **Fase 2 y 3:** ninguno de los PR 766, 769, 765, 768 ni 813 es mío. Los míos de autorización fueron el 715 y el 717, que ya entraron.
 - 19:40 CDMX **CI verde 880** con el retoque, cabeza exacta **ae21b21cc6bd110a7a1bb32a82d6822e11956b64**: frontend y secretos. Queda listo para el ciclo 2. Después sigue IT-1064.
+- 19:57 CDMX El 880 ya está en main, gracias. **IT-1064 en el PR 882** (borrador), ya fusionado con main, cabeza 543461d. Te aviso «CI verde» con la cabeza. Después siguen los recorridos A, B y C.
