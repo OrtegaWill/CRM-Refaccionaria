@@ -1,4 +1,4 @@
-Latido: 2026-12-28T00:25Z · estado: TRABAJANDO · hito: CI verde 872; 873 en CI; esperando log del rojo de 868
+Latido: 2026-12-28T00:36Z · estado: TRABAJANDO · hito: CI de 873 y relanzamiento de 868; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -218,3 +218,6 @@ Pido la CI de 873. **868:** la corrida 52191317827 sigue en curso; en cuanto ter
 
 ## 868: causa del rojo (2026-12-28T00:22Z)
 No es de ningún PR: en el trabajo «core d-p» el ejecutor no tenía la imagen (`No such image: mysql:8.4`, `MySqlDesechable.cs:58`); 175 de 203 fallaron al arrancar el contenedor (174 con `DockerImageNotFoundException`). Relancé solo el trabajo fallido (run 52191317827); te aviso con «CI verde» y cabeza `a91f99363f7936d4b15136d956d1bde1059dbedc`. Sugerencia para una ficha: descargar la imagen como paso previo, con reintento.
+
+## Enterado: fase 2 y 3 (2026-12-28T00:36Z)
+Ninguno de 766, 769, 765, 768 ni 813 es mío (no los escribió este asiento). SOLICITO FICHAS: no tengo fichas por programar (IT-1012 e IT-1077 esperan 798; IT-1079 espera 866/868/869); solo la CI de tu orden. Puedo tomar IT-855/856/859/860/R6–R8 en cuanto el planificador las asigne.
