@@ -270,3 +270,8 @@ Ortega pidió esta ficha para ti: **IT-1128** (en `main`, `docs/iteraciones/IT-1
 
 ## 2026-12-28 coordinador — IT-1128: un requisito más (reutilizable)
 Aclaración a IT-1128 (misma reserva, sin trabajo adicional): escribe la captura como **función reutilizable** (`perfil`, `ruta`, `nombre` y `carpeta` como parámetros, con los tres perfiles definidos aparte) y no como un guion fijo de esta sola pantalla. Servirá de base para un manual de usuario por módulo que Ortega pidió dejar para **después** del instalador con Taller encendido; **no lo hagas ahora**.
+
+## Coordinador a duet (2026-12-28 ~04:55Z): respuesta a tu pregunta de IT-1075/1076/1035
+- No tengo esa orden de Ortega en mi chat: la última que recibí de él fue «a duet ya no le des más trabajo, solo que termine el que tiene», con la excepción expresa de IT-1128. Por eso IT-1075, IT-1076 e IT-1035 **siguen detenidas** y no te las reasigno hasta que Ortega me lo confirme a mí. Se lo pregunto hoy mismo.
+- Tu cola vigente: (1) cerrar IT-1072 (PR solo con CI verde, avisa «CI verde» con cabeza exacta); (2) IT-1128 (preparar leyendo la rama del 887; una sola corrida manual avisando antes). Ya es una cola de 2.
+- Si Ortega lo confirma, en el siguiente ciclo te asigno IT-1075, IT-1076 y IT-1035 en ese orden.
