@@ -14,7 +14,7 @@ Normalmente la gerencia, la supervisión y la administración; el personal de ve
 |---|---|
 | Ventas de toda la sucursal | Consultar los reportes de ventas de la sucursal <!-- permiso: rep.ventas.consultar --> |
 | Solo sus propias ventas | Consultar los reportes de ventas propias (solo las del usuario) <!-- permiso: rep.ventas.consultar_propias --> |
-| Inventario y traspasos | Consultar los reportes de inventario <!-- permiso: rep.inventario.consultar --> |
+| Inventario | Consultar los reportes de inventario <!-- permiso: rep.inventario.consultar --> |
 | Márgenes | Consultar los reportes de márgenes <!-- permiso: rep.margen.consultar --> |
 | Caja y cartera de toda la sucursal | Consultar los reportes de caja y cartera de la sucursal <!-- permiso: rep.caja.consultar --> |
 | Solo sus propios turnos | Consultar los reportes de caja propios (solo los turnos del usuario) <!-- permiso: rep.caja.consultar_propios --> |

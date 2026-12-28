@@ -165,24 +165,6 @@ Permiso: Consultar los reportes de inventario. <!-- permiso: rep.inventario.cons
 - **Filtros:** los comunes.
 - **Columnas:** las comunes, Fecha, Origen, Documento de origen, Cantidad, Consumida, Pendiente, Vigente hasta, Vencida, Creada por.
 
-#### Traspasos entre sucursales (`/reportes/traspasos`)
-
-- **Para qué sirve:** seguir los traspasos enviados y sus cantidades recibidas.
-- **Filtros:** Desde*, Hasta* (no posteriores a hoy), Estado, Sucursal destino, Producto. En la lista de Estado, el recibido en parte se ve como "Recibido_parcial".
-- **Columnas:** Folio, Sucursal origen, Sucursal destino, Estado, Enviado, Enviado (cant.), Recibido, Dañado, Diferencia, Días en tránsito.
-
-#### Existencias en tránsito (`/reportes/en-transito`)
-
-- **Para qué sirve:** ver lo que va en camino a cada sucursal.
-- **Filtros:** Sucursal destino, Producto, Categoría, Marca, Buscar.
-- **Columnas:** Sucursal destino, Código, Producto, Categoría, Marca, Unidad, En tránsito.
-
-#### Diferencias de traspaso (`/reportes/diferencias-traspaso`)
-
-- **Para qué sirve:** ver faltantes y daños de los traspasos y su ajuste.
-- **Filtros:** Desde*, Hasta* (no posteriores a hoy), Sucursal destino, Producto, Categoría, Marca, Buscar.
-- **Columnas:** Traspaso, Sucursal origen, Sucursal destino, Código, Producto, Categoría, Marca, Unidad, Enviado, Recibido, Dañado, Faltante, Ajuste, Estado del ajuste, Cerrado, Costo de envío, Valor del faltante, Valor dañado.
-
 ### Grupo Compras
 
 Permiso: Consultar los reportes de compras. <!-- permiso: rep.compras.consultar --> Los importes aparecen solo con el permiso de costo.
