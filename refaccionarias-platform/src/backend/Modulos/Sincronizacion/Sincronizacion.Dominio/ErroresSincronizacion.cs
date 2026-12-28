@@ -74,6 +74,8 @@ public static class ErroresSincronizacion
     public const string CodigoEmergenciaActiva = "syn.emergencia.activa";
     public const string CodigoEmergenciaSucursalEnLinea = "syn.emergencia.sucursal_en_linea";
     public const string CodigoEmergenciaNoConfigurada = "syn.emergencia.no_configurada";
+    public const string CodigoReasignacionNoAlCorriente = "syn.pc.reasignacion.sucursal_no_al_corriente";
+    public const string CodigoReasignacionTurnoAbierto = "syn.pc.reasignacion.turno_abierto";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -285,4 +287,12 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla EmergenciaNoConfigurada() =>
         new(CodigoEmergenciaNoConfigurada, "Falta capturar syn.emergencia.minutos_sin_latido; sin ese valor la emergencia no se puede abrir (ADR-015 punto 2, DV2-04).");
+
+    /// <summary>IT-858 (SPEC-SYN-001 §6.6, DEC-338): la sucursal de origen tiene envíos pendientes o cambios del central sin confirmar.</summary>
+    public static ErrorRegla ReasignacionNoAlCorriente() =>
+        new(CodigoReasignacionNoAlCorriente, "La sucursal de origen no está al corriente con el central; espere a que envíe y reciba todo (SPEC-SYN-001 §6.6).");
+
+    /// <summary>IT-858 (SPEC-SYN-001 §6.6, DEC-338): el equipo tiene un turno de caja abierto en la sucursal de origen.</summary>
+    public static ErrorRegla ReasignacionTurnoAbierto() =>
+        new(CodigoReasignacionTurnoAbierto, "El equipo tiene un turno de caja abierto; ciérrelo antes de reasignarlo de sucursal (SPEC-SYN-001 §6.6).");
 }
