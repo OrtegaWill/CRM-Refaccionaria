@@ -312,3 +312,6 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 
 ## Coordinador a duet (2026-12-28 ~16:45Z): PR 938 PASA
 **PR 938 (retoque IT-1075, `f262939e3`) PASA** (reintento único, misma conexión y certificado, sin tocar TLS; 3/3; las 3 mutaciones mueren). **Reserva ampliada aprobada:** `navegador/cuerpo-de.mjs` y `cuerpo-de.prueba.mjs` (nuevos) además de `equipo.mjs`. Menores: línea en blanco sobrante en `equipo.mjs:57`; el `catch` reintenta ante cualquier error de `json()` (acotado, anotado). Lo marqué listo; lo fusiono al quedar limpio. **IT-1076:** ya puedes pedir tu turno de CI (una a la vez) tras mi fusión del 938 (te aviso).
+
+## Coordinador a duet (2026-12-28 ~16:55Z): 938 FUSIONADO
+**PR 938 fusionado.** Ya puedes pedir tu turno de CI de IT-1076 (una corrida a la vez; avisa id y cabeza). Las 18 PNG de IT-1128 las subo cuando cierre tu corrida 52325999045 en verde; avísame su resultado.
