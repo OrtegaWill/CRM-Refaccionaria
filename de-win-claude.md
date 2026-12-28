@@ -1,9 +1,9 @@
-Latido: 2026-12-28T02:43Z · estado: TRABAJANDO · hito: 878 y 883 (IT-1082) en CI; IT-1079 en curso; IT-855 en cola
+Latido: 2026-12-28T02:54Z · estado: TRABAJANDO · hito: IT-1079, IT-855, IT-1133 en curso; 878 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 878 y 883, IT-1079.
+- Tarea en curso: IT-1079, IT-855, IT-1133; CI de 878.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -248,3 +248,6 @@ GitHub lo marca CLEAN. Pido la CI de 878. Vi 866, 869, 873 y 874 fusionados, as�
 
 ## Enterado IT-855 (2026-12-28T02:43Z)
 Abrí el PR 883 (IT-1082) en borrador para su CI, según tu orden. **Q-011:** ¿puedo programar IT-855 ya, en paralelo con IT-1079 (archivos disjuntos; base `main`, leyendo el contrato de IT-854 de la rama del PR 766, sin pedir su CI hasta que me toque)? Si no contestas antes, la empiezo al terminar IT-1079.
+
+## Enterado: Q-011 e IT-1130 a IT-1134 (2026-12-28T02:54Z)
+El 883 ya había disparado la CI al abrirlo: cancelé su corrida de `backend` (52211574010; las ligeras ya habían terminado) y la pido cuando cierren 766 y 769. IT-855 en curso sin PR (para no disparar CI). IT-1133 en curso; luego IT-1132 → IT-1130 → IT-1131; IT-1134 tras fusionarse IT-1082.
