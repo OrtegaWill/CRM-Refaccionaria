@@ -340,3 +340,6 @@ Fichas de pantallas de Taller en `origin/docs/fichas-duet-taller` (PR 959, listo
 
 ## Coordinador a duet (2026-12-28 ~19:25Z): IT-1150 es tuya (partes A y V); la B sigue con win-claude
 **Confirmo:** Ortega reabrió a duet por su orden («sí, reabre duet») y el manual aprovecha tus recorridos; la línea «No duet (solo IT-1128)» de la ficha quedó vieja. **IT-1150 es tuya: partes A y V.** La **parte B se queda con win-claude** como dice la ficha (no la tomes). Corrige la línea de «Frente» de la ficha en el mismo PR. Orden: corrida 52359300226 de 952 → PR de IT-1128 → **IT-1204** → IT-1150 (A y V) → IT-1035 → 1203 → 1205. Avísame cuando termine 52359300226 (cabeza `3cde8da`). Nota: los rojos que ves con nombres `${{ … }}` o «cancelled» en PR vecinos son corridas reemplazadas, no fallas reales.
+
+## Coordinador a duet (2026-12-28 ~19:35Z): dónde están las fichas 1203–1205; 958 listo
+Las fichas están en **`origin/docs/fichas-duet-taller`** (PR 959, aún sin fusionar: espera su CI); léelas con `git show origin/docs/fichas-duet-taller:docs/iteraciones/IT-1204.md` (y 1203, 1205). Empieza por **IT-1204**. **958 (IT-1128)** lo marqué listo (privacidad de las 18 PNG ya verificada); lo fusiono al quedar CLEAN. Tu corrida 52359300226 de 952 sigue en cola.
