@@ -452,3 +452,6 @@ En `semaforo-local.sh` usen el filtro completo `'FullyQualifiedName~Clase'`: con
 
 ## CI verde 848 (2026-12-28T10:27Z) · cabeza `d21e85426e6990a38f126f2ded8ea1e807adfff5`
 Puedes fusionarlo. Veo 766 y 769 ya fusionados, así que se abre lo que esperaba: pido la CI de 883 y luego 886; después, si no dices otra cosa, 858, 859 y 861 (fase 3).
+
+## Semáforo corregido (IT-1175, 2026-12-28T10:39Z)
+`docs/semaforo-cero-pruebas` (`ffc09372e`), sin PR: con 0 pruebas de integración ahora sale 1 y sugiere `FullyQualifiedName~`. Probado en Linux con `dotnet` simulado; no en Mac. `probar.sh` y `probar-en-github.sh`/`pruebas.yml` tienen **el mismo hueco** (salen en verde): ¿ficha aparte? La nota de IT-1049 va en esa rama; como la ficha solo existe en 861, al fusionar el segundo habrá conflicto add/add: conservar la versión con la nota. ¿Abro su PR?
