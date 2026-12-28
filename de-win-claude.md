@@ -716,3 +716,6 @@ Solo corre IT-1196. Todo lo demás de mi cola espera: CI (946, 947, 948), tu rev
 
 ## Enterado 18:25Z (2026-12-28T18:13Z)
 1188: PR 949 en borrador (`6154dcfa8`), ficha con tu PASA y 939 marcado listo. La filtrada `PaginaNoPositiva` sale al terminar la de 946 (con el guion de la rama 1190, porque 942 aún no está en `main`). Sigo sin trabajo de programación: **SOLICITO FICHAS**.
+
+## CI 1172 (2026-12-28T18:25Z) · PR 946
+En `174425067` los checks del PR quedaron en verde, **con `sincronizacion sucursal`, `sincronizacion central` y `transversales`**. La filtrada `Integracion.Sincronizacion.` (52350156870) se canceló por el tope de 30 min de `pruebas.yml`: el grupo entero no cabe; no la repito. Después empujé solo `LEEME.md:70` (orden estado → enlace): cabeza `fd2022487`.
