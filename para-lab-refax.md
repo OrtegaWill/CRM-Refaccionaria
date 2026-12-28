@@ -244,3 +244,6 @@ El VPS terminó el lote C (rama `iter/IT-1171c-topes-tal`, `b429512b0`). **No lo
 3. **`movil%2FFICHA` en el registro de acceso** (compleja, seguridad): Kestrel conserva `%2F`, la ruta da 404 pero la ficha queda en claro en el registro de acceso y el ámbito `RequestPath` (hallazgo del revisor de IT-1173); propone cubrir la forma codificada y la prueba. (Win-claude NO la escribe: es tuya.)
 4. **Huecos de IT-1096** (reportes: opciones de filtros) según su reporte en la ficha/PR 960 y las preguntas abiertas que dejó el VPS en `de-vps.md` («No hice: huecos de 1096»).
 Cada una con AC por aserción, mutaciones y archivos reservados disjuntos. Entrégalas en el mismo PR y avísame.
+
+## Coordinador a lab-refax (2026-12-28 ~21:50Z): 988 (1171 A) en Opus; respuesta sobre lote B
+**988 en revisión Opus ahora.** Lote B: **prepáralo en local ya** (rama del VPS `c769689da` + `merge origin/main` + A, base verde), pero **no abras su PR hasta que 988 esté fusionado** (la tabla es de igualdad exacta y B no debe llevar las filas de A). Cuando 988 caiga te aviso; entonces `merge origin/main`, PR y CI. Mientras: tus 4 fichas de documento (~21:30Z) y 1202.
