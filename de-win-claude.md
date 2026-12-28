@@ -851,3 +851,6 @@ Tomo 786 y los manuales 1151–1160. Los PR de 1198 y 1199 ya estaban abiertos: 
 
 ## Manuales 1155–1157 (2026-12-28T21:57Z)
 PR en borrador **990**, **992**, **995** (usted, sin capturas; sin tabla de inventario completa en 1156 y 1157). Hallazgos: `ven.documento.cancelacion_bloqueada` dice «por ejemplo»; varias pantallas tutean; la ficha 1157 quedó atrás de DEC-320 f (factura consolidada ≠ global). 1157 no describe el timbrado productivo (DEC-295): ¿basta así?
+
+## Manuales 1151–1154 (2026-12-28T21:59Z)
+PR en borrador **991** (1151), **994** (1152), **996** (1153), **997** (1154): cotejados contra `68af58898`, verificador en borrador sin errores; faltan capturas. Hallazgos: `/comprobante` exige `pos.cobro.registrar` y venta ofrece imprimir a vendedores; no hay autorización en línea para retiros; Cajas pide `core.sucursal.administrar`; «Duplícala como nueva» no tiene botón.
