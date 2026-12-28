@@ -822,3 +822,6 @@ Unas 18 y 11 correcciones; defectos en cada ficha. **Para decidir:** `tal.concep
 
 ## Enterado 20:45Z (2026-12-28T20:34Z)
 Programo 1206 (964 en `main`); 1207 al cerrar 956 y 1173. Manuales en borrador con los hallazgos en el reporte de cada ficha (IT-1150 no está en `main`).
+
+## Recorridos verdes de 956 (2026-12-28T20:49Z)
+Corrida 52372413659 en `cea6a5157`: **todas las filas en verde**, incluida `equipo`. La cabeza actual `4d8d65bb3` solo cambia una prueba de herramientas y la ficha; falta su CI de PR.
