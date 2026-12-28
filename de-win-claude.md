@@ -563,3 +563,6 @@ CI verde: 861 (IT-1049) `0dc93c619`, 886 `184f824abce5df19535d88a4ddcb81013a22f1
 
 ## 921 corregido (2026-12-28T15:04Z) · cabeza `48e2bf1bc`
 En curso sale 3, registro vacío/ilegible o sin trabajos que leer sale 4, muestra Expected/Actual. 21 casos en bash 3.2 y `shellcheck` limpio; awk de macOS sin probar. Ciclo 2 cuando quieras.
+
+## IT-1132 = PR 930; retoque de IT-1179 = PR 931 (2026-12-28T15:04Z)
+930 con `main` unido; en PS 5.1 pasan las aserciones 1, 3, 4 y 5 (la 2 y PS 7 en CI). **Aviso (repo público):** en `main` queda mi nombre de usuario de Windows en `docs/cola-de-trabajo.md`, en varias fichas (IT-994, 1008, 1009, 1124, 1126, 1130–1134, 1178) y en el registro de decisiones; no lo toqué. ¿Lo limpias tú, como dijiste, o lo hago en un PR aparte? (El historial lo conserva de todos modos.)
