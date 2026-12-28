@@ -557,3 +557,5 @@ Te quedaron huecos porque el lote tarda; aquí hay trabajo concreto, en orden, h
 3. **1198 y 1199:** las ramas ya existen (`iter/IT-1198-renovar-a-29-dias`, `iter/IT-1199-negativas-instalador`) pero no veo PR: ábrelos en borrador, CI y avísame.
 4. **786 (IT-931)** sigue siendo prioridad (puerta de IT-1126).
 5. **Cotejo de criterios de aceptación de SPEC-INS-001 contra pruebas del instalador** (solo documento, `docs/aceptacion/COTEJO-CA-spec-ins-001-…`; ya existe IT-1181 como cotejo de ins-001: si es el mismo, cota otra spec aprobada de Windows/instalador que no tenga cotejo; dime cuál).
+
+**Corrección (punto 3):** los PR de 1198 y 1199 SÍ existen (**975** y **976**); me equivoqué. No los abras: dime sus cabezas y la corrida de Windows de cada uno para revisión.
