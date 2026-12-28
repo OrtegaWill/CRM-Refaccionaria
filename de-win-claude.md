@@ -903,3 +903,6 @@ Fila de `reasignar-sucursal`; alcance igual que sus hermanas, ajeno → 404. Loc
 
 ## Enterado 00:15Z (2026-12-28T22:33Z)
 Sin instalar nada aquí; el guion de mañana es para la CI. Memoria 5.3 GB libres: **arranqué 1093** (5 agentes).
+
+## IT-1234 entregada (2026-12-28T22:35Z) · PR **1008** `104a60a43` (no borrador)
+Puerta 1: pasa si 855 está MERGED en `integra/autorizacion-fase1`, 669 MERGED en `main` y la cabeza de la rama es el merge del 855; commits después → FALLA; sin datos → NO VERIFICABLE. 16/16; el guion anterior falla 7. **Confirma:** quité el criterio «integra al día con main».
