@@ -675,6 +675,19 @@ if (-not (Get-NetFirewallRule -DisplayName $reglaFw -ErrorAction SilentlyContinu
     New-NetFirewallRule -DisplayName $reglaFw -Direction Inbound -Protocol TCP -LocalPort $Puerto -Action Allow -Profile Any | Out-Null
     Info "Cortafuegos de Windows: puerto $Puerto abierto."
 }
+# IT-1179 (SPEC-INS-001 §6, «abren solo el puerto elegido»): al cambiar de puerto se quitan las reglas propias de los puertos anteriores. Solo las que
+# el instalador crea («<servicio> HTTPS <número>»): ni las puestas a mano ni las de otro servicio. No poder quitarlas no deshace una instalación sana.
+function Quitar-ReglasAnteriores([string]$Servicio, [string]$Vigente) {
+    $propia = '^' + [regex]::Escape($Servicio) + ' HTTPS \d+$'
+    foreach ($regla in @(Get-NetFirewallRule -DisplayName "$Servicio HTTPS *" -ErrorAction SilentlyContinue)) {
+        $nombre = $regla.DisplayName
+        if ($nombre -notmatch $propia -or $nombre -eq $Vigente) { continue }
+        try {
+            $regla | Remove-NetFirewallRule -ErrorAction Stop
+            Info "Cortafuegos de Windows: puerto $(($nombre -split ' ')[-1]) cerrado."
+        } catch { Write-Warning "No se pudo quitar la regla del cortafuegos '$nombre'; quítela a mano: $_" }
+    }
+}
 
 # ---------------------------------------------------------------- clave pública de versiones del central (IT-516)
 # Vive en pki\ (el respaldo y la restauración ya la llevan). La dada reemplaza; sin el parámetro se conserva la instalada.
@@ -1198,6 +1211,9 @@ if (Fiscal-Demo $claveServicio (Marca-Leer 'tipo')) {
     Restart-Service -Name $NombreServicio -Force
     if (-not (Verificar-Instalacion)) { Fallar 'El servicio no volvió sano tras ajustar la facturación de la demo (IT-591). Vea el visor de eventos.' }
 }
+
+# IT-1179: solo con el servicio ya verificado; una corrida que falla no cierra el puerto por el que las PC todavía podrían entrar.
+Quitar-ReglasAnteriores $NombreServicio $reglaFw
 
 # ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
 Cargar-Catalogos
