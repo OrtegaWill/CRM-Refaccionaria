@@ -31,10 +31,10 @@ public static class RutasDelPortalDeSincronizacion
         var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
         grupo.MapPost("/sucursales/{id:guid}/codigo-enlace", CodigoAsync).WithMetadata(limite);
         grupo.MapPost("/sucursales/{id:guid}/suspender-enlace", (Guid id, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos,
-            CambiarEstadoDelEnlace caso, CancellationToken ct) => CambiarAsync(id, http, actual, permisos, (s, e) => caso.SuspenderDeSucursalAsync(s, e, ct), ct));
+            CambiarEstadoDelEnlace caso, CancellationToken ct) => CambiarAsync(id, http, actual, permisos, (s, e) => caso.SuspenderDeSucursalAsync(s, e, ct), ct)).WithMetadata(limite);
         grupo.MapPost("/sucursales/{id:guid}/revocar-enlace", (Guid id, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos,
             CambiarEstadoDelEnlace caso, CancellationToken ct) => CambiarAsync(id, http, actual, permisos, (s, e) => caso.RevocarDeSucursalAsync(s, e, ct), ct))
-            .WithMetadata(ConfirmacionRecienteDelPortal.Instancia);
+            .WithMetadata(limite).WithMetadata(ConfirmacionRecienteDelPortal.Instancia);
         grupo.MapGet("/sucursales/estado", EstadosAsync);
         grupo.MapGet("/sucursales/{id:guid}/estado", EstadoAsync);
         RutasDeRevisionDelPortal.Mapear(grupo);
