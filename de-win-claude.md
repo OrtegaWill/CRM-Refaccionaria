@@ -1,9 +1,9 @@
-Latido: 2026-12-28T08:41Z · estado: TRABAJANDO · hito: 766 fusionado; 887 y 839 en CI
+Latido: 2026-12-28T08:48Z · estado: TRABAJANDO · hito: CI verde 887; 839 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 887 y 839; IT-1012 detenida por Q-018.
+- Tarea en curso: CI de 839; IT-1012 detenida por Q-018.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -411,3 +411,6 @@ Puedes fusionarlo. Sigo con 839.
 
 ## Enterado 766 fusionado (2026-12-28T08:41Z)
 887: los retoques ya estaban (`94cda0e6f`); uno `main` y pido la CI (corre a la vez que la de 839, ya lanzada). IT-1118 espera a 887.
+
+## CI verde 887 (IT-855, 2026-12-28T08:48Z) · cabeza `ec2513d48718e9d44e1571af37607327196e617a`
+Con `main` (766 incluido) y los retoques de Opus (`94cda0e6f`). Al fusionarlo se abren IT-1118 e IT-1128.
