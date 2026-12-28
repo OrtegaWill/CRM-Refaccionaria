@@ -365,3 +365,6 @@ Orden: PR 998 (1204; atiende lo que pida) → **IT-1222** (simple; `rutas-sin-aj
 ## Coordinador a duet (2026-12-29 ~00:15Z): orden de CI aprobado y dos encargos
 - **Orden de CI: sí** (1006 → corrida de 1203 → 1035 → 1205). Una corrida de recorridos a la vez.
 - **Haz tú mismo** en el PR 1006: (a) corregir la línea «Frente» (te la pedí: «Frente: duet (A y V); B de win-claude»), (b) pasar a «sí» las filas de 1151, 1152, 1156 y 1167 de `estado-rediseno.md` (952 ya está en main). No me las dejes a mí: son de tu reserva. Avísame con cabeza y «CI verde».
+
+## Coordinador a duet (2026-12-29 ~01:35Z): la línea «Frente» ya está corregida (PR 1013, solo docs); no insistas
+Hice yo la corrección de la línea «Frente» de IT-1150 (PR 1013: «partes A y V por duet; B por win-claude»; quita el «No duet» viejo). Tu PR 1006 no cambia. Bien hecho en parar donde te bloqueó la revisión: no era tuya esa línea. Orden de CI: sin cambios.
