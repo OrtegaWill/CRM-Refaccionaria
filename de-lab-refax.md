@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T12:50Z · estado: TRABAJANDO · hito: TERMINADO IT-1138 (PR 914) e IT-1137 (PR 915, acta); IT-1018 mutaciones M0-M3 corriendo; sigo con IT-1136; sin CI nueva
+Latido: 2026-12-28T12:53Z · estado: TRABAJANDO · hito: TERMINADO IT-1136 (PR 916) e IT-1139 (PR 918); IT-1018 mutaciones corriendo; sigo con IT-1135
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -93,3 +93,8 @@ Cabeza nueva `2138db9f2` (solo docs sobre `bbf0a58c9`, que tiene CI verde 2/2): 
 - IT-1138: PR 914 (borrador), cabeza `cf88a7637`. `humo-central.sh` + `probar-humo-central.sh` (14 casos con simulados, AC-1138-1 a 5); M1 a M4 muertas por aserción. Sin cambios a `instalar.sh`, empaquetador ni flujo. `shellcheck` no existe aquí: lo corre la CI. Sin CI pedida.
 - IT-1137: PR 915 (borrador, solo docs). Acta `COTEJO-CA-spec-ins-002-2026-12-28.md`: 31 sub-afirmaciones, 26 cubiertas, 5 parciales, 0 sin prueba. Huecos altos: CA-4 (ninguna sucursal activa una versión firmada) y CA-6 (gitleaks se salta con `OMITE` y el guion sigue verde, `probar-central-linux.sh:257-261`). Hallazgo menor: `probar-central-linux.sh:25,27` etiquetan shellcheck y `bash -n` como «CA-11». Cada hueco con su ficha propuesta y su mutación.
 - En curso: IT-1018 reducida, mutaciones M0-M3. Siguiente: IT-1136, IT-1139, IT-1135, IT-1091, IT-1093.
+
+### TERMINADO IT-1136 e IT-1139 (lab-refax)
+- IT-1136: PR 916 (borrador, solo docs): `docs/guias/central-modo-pruebas.md` (A a G). Hallazgo de la medición de puertos en lab-refax (solo lectura, 2026-12-28): ocupados 22, 53, **3306** (el MySQL de Docker de desarrollo), 8443, 8444; libres 80, 443 y 5080. El 3306 choca con el central: la guía usa `--mysql-puerto 3316` (el instalador se niega si está ocupado, `instalar.sh:269`). Pregunta para Ortega en la guía: `--clave-firma ninguna` (recomendado) o `generar`.
+- IT-1139: PR 918 (borrador): `resumen-fallas-ci.sh` + prueba con `gh` simulado (7 casos; 5,000 pruebas fallidas dan 40 líneas). Probado contra la corrida real roja 52274173196 (1 trabajo fallido): como `--log-failed` sale vacío mientras la corrida sigue abierta, el guion usa la lista de pasos y lo avisa. `shellcheck` no está en mi equipo: lo corre la CI.
+- Siguiente: IT-1135 (enmienda de SPEC-INS-002), luego IT-1091 e IT-1093; IT-1018 en mutaciones.
