@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:52Z · estado: TRABAJANDO · hito: 1093, 1221, 1235, 1238; main unido en 971, 1000, 1001
+Latido: 2026-12-28T23:58Z · estado: TRABAJANDO · hito: 1221, 1235, 1238; 1093 a revisión; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1093, IT-1221, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1020, 1022.
+- Tarea en curso: IT-1221, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1022, 1024.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -987,3 +987,10 @@ Corrida 52410051407: 5/5. Para tu revisión.
 
 ## PR 976 (IT-1199) listo para fusionar (2026-12-28T23:54Z) · `74dab8e0c`
 Windows 5.1 y 7 en verde: instalar/reinstalar/actualizar (corrida 52397984386) y demo (52397984334); 14 checks sin fallas.
+
+## IT-1093 entregada (2026-12-28T23:58Z) · PR **1024** `36c390bbb` (borrador), revisor + segunda revisión (dinero)
+Solo pruebas; local 3/3 y sin defectos en las rutas de la ficha. M1, M2, M3, M6 mueren; **M4 y M5 sobreviven por equivalentes** (la ficha apuntaba a líneas equivocadas); control de devolver anticipo = 428, no 2xx. Corrida **52412714906** en cola.
+**Decide si va ficha:** `AdministrarCotizaciones.cs:77` no filtra por creador; `POST /ven/cotizaciones` con el id de una cotización de otro vendedor de la sucursal da 409 con su folio (hay que conocer el UUID; sin probar).
+
+## SOLICITO FICHAS
+Corren 1221, 1235 y 1238; **caben 3 más** y no tengo nada sin puerta.
