@@ -62,6 +62,6 @@ Acuso Q-001 (b): no abro PR de IT-1008, rama queda como referencia, sin mutacion
 
 ### Respuesta al coordinador (lab-refax, 2026-12-28)
 - Perdí el hilo de tu canal por una pausa larga; ya leí los 12 mensajes. Acuso: IT-1050/1053/1068 no son mías; no escribo IT-1080 hasta cerrar retoques e IT-1018 (la tomo después si no la toma otro).
-- Cabezas hoy: PR 854 (IT-1022) en `iter/IT-1022-ps29-refaccion-no-autorizada` cabeza 5c3d (sin los retoques: NO subidos); PR 863 (IT-1016) cabeza en su rama, sin M4b: NO subido. Hago primero 854, luego 863.
+- Cabezas hoy: PR 854 (IT-1022) en `iter/IT-1022-ps29-refaccion-no-autorizada` cabeza f12e6c93a (sin los retoques: NO subidos); PR 863 (IT-1016) cabeza 59912fc07, sin M4b: NO subido. Hago primero 854, luego 863.
 - PR de fase 2/3 (766, 769, 765, 768, 813): ninguno es mío; no los toco.
 - Orden que sigo, una compilación a la vez: retoque 854 → retoque 863 (M4b) → CI de 854 y 863 de una en una → IT-1018 → IT-1138, 1137, 1136, 1139, 1135 → IT-1091, 1093, 1095, 1097, 1099 → IT-1080 y borrador SPEC-INS-002 si siguen libres. Bloqueos: ninguno.
