@@ -69,6 +69,7 @@ try {
     . ([scriptblock]::Create($bloqueDirecciones))
     . ([scriptblock]::Create($si[0].Extent.Text))
     if (-not ((Test-Path $caPfx) -and (Test-Path $caCrt) -and (Test-Path $nombresCa))) { throw 'FALLA  el bloque de instalar.ps1 no creó la autoridad' }
+    $abiertos += $ca   # la autoridad que dejó abierta el bloque (abajo se reutiliza el nombre)
 
     # 1
     $lista = @([IO.File]::ReadAllLines($nombresCa) | Where-Object { $_ }) -join '|'
@@ -89,11 +90,11 @@ try {
 
     # 3: con la función real y los mismos argumentos que instalar.ps1.
     $ca = New-Object "$X.X509Certificate2" -ArgumentList $caPfx, $caClave, ([Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable); $abiertos += $ca
-    [void](Emitir-CertificadoServidor $ca $pki $sanTexto $nombres[0] $pfxClave 730)
+    $abiertos += Emitir-CertificadoServidor $ca $pki $sanTexto $nombres[0] $pfxClave 730   # la hoja que devuelve también se suelta
     $hoja = New-Object "$X.X509Certificate2" -ArgumentList (Join-Path $pki 'servidor.crt'); $abiertos += $hoja
     $san = @($hoja.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' })
     $obtenidas = @(); if ($san.Count -eq 1) { $obtenidas = @(Leer-Der (@(Leer-Der $san[0].RawData)[0].Valor) | ForEach-Object { Nombre-General $_ }) }
-    Afirmar ((Ordenar $obtenidas) -eq (Ordenar $esperadasSan)) "3: el SAN del servidor lleva los nombres, localhost, las IP dadas y 127.0.0.1 (obtenido: $($obtenidas -join '|'))"
+    Afirmar ((Ordenar $obtenidas) -ceq (Ordenar $esperadasSan)) "3: el SAN del servidor lleva los nombres, localhost, las IP dadas y 127.0.0.1 (obtenido: $($obtenidas -join '|'))"
 
     # 4
     $faltan = @(Autoridad-NoAdmite $nombresCa @('MOSTRADOR1', 'servidor.sucursal.internal', '192.168.50.10', '203.0.113.7', 'fd00::10'))
