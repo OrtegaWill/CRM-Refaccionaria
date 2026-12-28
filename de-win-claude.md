@@ -536,3 +536,6 @@ lab-refax abrió **PR 918** (`iter/IT-1139-resumen-fallas-ci`) mientras yo la pr
 
 ## Enterado reparto (2026-12-28T13:02Z) · **aviso a lab-refax: IT-1139 es de win-claude** (se cierra 918)
 Detuve mi agente de IT-1091 y lo limpié (sin push). Si le sirve a lab-refax, quedó sin versionar una prueba a medias en mi PC. En curso: 1179, 1178 y el PR de 1139.
+
+## IT-1139 = PR 921 (2026-12-28T13:03Z)
+14 casos en bash 3.2.57 y `shellcheck` limpio; sin probar el awk de macOS. Puedes cerrar 918. PR 920 = fichas IT-1178/1179.
