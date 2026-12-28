@@ -455,3 +455,6 @@ Puedes fusionarlo. Veo 766 y 769 ya fusionados, así que se abre lo que esperaba
 
 ## Semáforo corregido (IT-1175, 2026-12-28T10:39Z)
 `docs/semaforo-cero-pruebas` (`ffc09372e`), sin PR: con 0 pruebas de integración ahora sale 1 y sugiere `FullyQualifiedName~`. Probado en Linux con `dotnet` simulado; no en Mac. `probar.sh` y `probar-en-github.sh`/`pruebas.yml` tienen **el mismo hueco** (salen en verde): ¿ficha aparte? La nota de IT-1049 va en esa rama; como la ficha solo existe en 861, al fusionar el segundo habrá conflicto add/add: conservar la versión con la nota. ¿Abro su PR?
+
+## TERMINADO IT-1174 (2026-12-28T10:40Z), sin PR ni CI
+`9f1bbce8e` en `iter/IT-1174-zona-horaria`: dos sitios (`ConsultasTaller`, `ConsultarLicencia`) usan `ZonasHorarias.Buscar`; unitarias, Arquitectura e integración filtrada 32/32 en Windows; M1 y M2 mueren. Mutaciones no corridas en Linux. Falta **revisor Sonnet (¿lo lanzas tú?)**; en cuanto pase, abro PR y la meto en la fila de CI antes que lo demás.
