@@ -346,6 +346,16 @@ public sealed class RecibirResultadoDeOrden(IConexionOperacion operacion, IReloj
                 var leida = filas[0];
                 var estado = leida.Estado;
 
+                // IT-858 M2: «ejecutada» tardía de moverPc (la orden ya venció en el central). Antes del 409: la PC ya se revocó en el origen; la orden
+                // queda «ejecutada» con detalle «detenida: resultado tardío» (ck_syn_orden_estado no admite otro estado), la copia revocada y sin recibirPc.
+                // Repetida, cae en «el mismo resultado se confirma sin cambios».
+                if (leida.Tipo == TiposDeOrden.MoverPc && resultado.Estado == EstadosDeOrden.Ejecutada && estado == EstadosDeOrden.Vencida)
+                {
+                    await new ReasignacionAlConfirmarElOrigen(operacion, identificadores, opciones).DetenerPorResultadoTardioAsync(
+                        sql, identidad, ordenId, leida.Cuerpo, leida.SolicitadaPor, reloj.Ahora, ct);
+                    return Resultado.Correcto(RespuestaDeLineaBase.Con(new { id = ordenId, estado = resultado.Estado }));
+                }
+
                 if (estado != EstadosDeOrden.Pendiente)
                 {
                     return Resultado.Correcto(estado == resultado.Estado
@@ -434,7 +444,7 @@ internal static class CambiosYOrdenesDelLatido
 /// cancela la anterior que aún no se entregó. Autorización registrada (BR-CORE-004): bitácora <c>pc</c>/<c>reasignar_sucursal</c> con quién pide, origen,
 /// destino, motivo y hora, en la misma transacción que la orden.
 /// </summary>
-public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOrden emitir, IReloj reloj)
+public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOrden emitir, IReloj reloj, NombresDePc nombres, ILicencias licencias)
 {
     public const string EntidadDeBitacora = "pc";
     public const string AccionDeBitacora = "reasignar_sucursal";
@@ -444,8 +454,9 @@ public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOr
 
     private const string Accion = "reasignar de sucursal";
 
+    /// <summary><paramref name="clave"/>: la <c>Idempotency-Key</c> de la petición, o nula. Se guarda en la orden (<c>$.idempotencia</c>; el portal no la ve).</summary>
     public Task<Resultado<OrdenEmitidaDto>> EjecutarAsync(
-        SesionDelPortal sesion, Guid sucursalOrigenId, Guid pcId, Guid sucursalDestinoId, string? motivo, CancellationToken cancelacion)
+        SesionDelPortal sesion, Guid sucursalOrigenId, Guid pcId, Guid sucursalDestinoId, string? motivo, Guid? clave, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var limpio = motivo?.Trim() ?? string.Empty;
@@ -470,11 +481,34 @@ public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOr
             {
                 var sql = new ComandosSql(operacion);
                 var pcs = await sql.ListarAsync(
-                    "SELECT estado, huella IS NOT NULL FROM syn_dispositivo WHERE id = @d AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
-                    l => (Estado: l.GetString(0), ConHuella: l.GetInt64(1) == 1), ct, ("@d", pcId), ("@e", sesion.EmpresaId), ("@s", sucursalOrigenId));
+                    "SELECT estado, huella IS NOT NULL, nombre, tipo FROM syn_dispositivo WHERE id = @d AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+                    l => (Estado: l.GetString(0), ConHuella: l.GetInt64(1) == 1, Nombre: l.GetString(2), Tipo: l.GetString(3)), ct,
+                    ("@d", pcId), ("@e", sesion.EmpresaId), ("@s", sucursalOrigenId));
                 if (pcs.Count == 0)
                 {
                     return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.NoExiste("PC"));
+                }
+
+                var pcTexto = pcId.ToString("D", System.Globalization.CultureInfo.InvariantCulture);
+                var destinoTexto = sucursalDestinoId.ToString("D", System.Globalization.CultureInfo.InvariantCulture);
+
+                // m4 (opción b): la misma clave del mismo usuario y la misma PC devuelve la misma orden, en el estado en que esté (aunque ya se resolviera).
+                if (clave is { } k)
+                {
+                    var previas = await sql.ListarAsync(
+                        "SELECT id, estado, vence_en, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.sucursalDestinoId')), '') FROM syn_orden "
+                        + "WHERE empresa_id = @e AND organizacion_id = @o AND sucursal_id = @s AND tipo = @t AND solicitada_por = @u "
+                        + "AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.idempotencia')) = @k AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.dispositivoId')) = @d LIMIT 1",
+                        l => (Id: l.GetGuid(0), Estado: l.GetString(1), VenceEn: ComandosSql.Fecha(l, 2), Destino: l.GetString(3)), ct,
+                        ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalOrigenId), ("@t", TiposDeOrden.MoverPc), ("@u", sesion.UsuarioId),
+                        ("@k", k.ToString("D", System.Globalization.CultureInfo.InvariantCulture)), ("@d", pcTexto));
+                    if (previas.Count == 1)
+                    {
+                        return string.Equals(previas[0].Destino, destinoTexto, StringComparison.OrdinalIgnoreCase)
+                            ? Resultado.Correcto(new OrdenEmitidaDto(previas[0].Id, sucursalOrigenId, TiposDeOrden.MoverPc, previas[0].Estado, previas[0].VenceEn))
+                            : Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.DatosInvalidos(
+                                [new DetalleError("Idempotency-Key", "La clave de idempotencia ya se usó con otra sucursal destino.")]));
+                    }
                 }
 
                 var destinos = await sql.ListarAsync(
@@ -518,11 +552,28 @@ public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOr
                     + "AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.dispositivoId')) = @d ORDER BY creado_en DESC, id DESC FOR UPDATE",
                     l => (Id: l.GetGuid(0), VenceEn: ComandosSql.Fecha(l, 1), Destino: l.GetString(2), SinEntregar: l.GetInt64(3) == 1), ct,
                     ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalOrigenId), ("@t", TiposDeOrden.MoverPc), ("@ahora", ahora),
-                    ("@d", pcId.ToString("D", System.Globalization.CultureInfo.InvariantCulture)));
-                var destinoTexto = sucursalDestinoId.ToString("D", System.Globalization.CultureInfo.InvariantCulture);
+                    ("@d", pcTexto));
                 if (pendientes.FirstOrDefault(p => string.Equals(p.Destino, destinoTexto, StringComparison.OrdinalIgnoreCase)) is { Id: var igual, VenceEn: var vence } && igual != Guid.Empty)
                 {
                     return Resultado.Correcto(new OrdenEmitidaDto(igual, sucursalOrigenId, TiposDeOrden.MoverPc, EstadosDeOrden.Pendiente, vence));
+                }
+
+                // M1: lo que se puede saber del destino antes de que el origen revoque (si falla aquí, no se emite nada y la PC sigue en el origen). El
+                // destino vuelve a comprobarlo al recibirla; si allá se rechaza o la orden vence, la PC queda revocada en el origen y se da de alta con un código.
+                if (pcs[0].Tipo is "movil" or "tableta")
+                {
+                    return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.TipoNoValido());
+                }
+
+                if (await nombres.EnUsoAsync(sesion.EmpresaId, sucursalDestinoId, pcs[0].Nombre, pcId, ct))
+                {
+                    return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.NombreRepetido());
+                }
+
+                var cabe = await licencias.PuedeAgregarAsync(CodigosDeTope.Pcs, new LugarDelAlta(sesion.OrganizacionId, sesion.EmpresaId, sucursalDestinoId), repone: false, ct);
+                if (!cabe.EsCorrecto)
+                {
+                    return Resultado.Fallo<OrdenEmitidaDto>(cabe.Error!);
                 }
 
                 foreach (var anterior in pendientes.Where(p => p.SinEntregar))
@@ -530,8 +581,10 @@ public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOr
                     await CancelarOrden.CancelarAsync(sql, operacion, sesion, sucursalOrigenId, anterior.Id, TiposDeOrden.MoverPc, ahora, ct);
                 }
 
-                var emitida = await emitir.EjecutarAsync(
-                    sesion, sucursalOrigenId, TiposDeOrden.MoverPc, new { dispositivoId = pcId, sucursalDestinoId, motivo = limpio }, null, ct);
+                object cuerpo = clave is { } conClave
+                    ? new { dispositivoId = pcId, sucursalDestinoId, motivo = limpio, idempotencia = conClave }
+                    : new { dispositivoId = pcId, sucursalDestinoId, motivo = limpio };
+                var emitida = await emitir.EjecutarAsync(sesion, sucursalOrigenId, TiposDeOrden.MoverPc, cuerpo, null, ct);
                 if (!emitida.EsCorrecto)
                 {
                     return emitida;
@@ -642,9 +695,37 @@ internal sealed class ReasignacionAlConfirmarElOrigen(IConexionOperacion operaci
             solicitadaPor, null, null, ct, identidad.EmpresaId, identidad.SucursalId, ahora);
     }
 
-    private Task DetenerAsync(Guid pcId, Guid ordenId, string causa, IdentidadDelEnlace identidad, Guid solicitadaPor, DateTimeOffset ahora, CancellationToken ct) =>
+    /// <summary>
+    /// M2: «ejecutada» de <see cref="TiposDeOrden.MoverPc"/> cuando el central ya la había vencido. La PC ya no está en el origen: la orden pasa a
+    /// <c>ejecutada</c> con detalle <see cref="DetalleTardio"/> (no «vencida»), la copia queda revocada y la bitácora <c>reasignar_sucursal_detenida</c> dice «resultado tardío».
+    /// No se emite <see cref="TiposDeOrden.RecibirPc"/>: el portal ya la daba por vencida; se da de alta en el destino con un código.
+    /// </summary>
+    public const string DetalleTardio = "detenida: resultado tardío";
+
+    public async Task DetenerPorResultadoTardioAsync(
+        ComandosSql sql, IdentidadDelEnlace identidad, Guid ordenId, string cuerpo, Guid solicitadaPor, DateTimeOffset ahora, CancellationToken ct)
+    {
+        const string detalle = DetalleTardio;
+        _ = await sql.EjecutarAsync(
+            "UPDATE syn_orden SET estado = @estado, detalle = @detalle, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            ct, ("@estado", EstadosDeOrden.Ejecutada), ("@detalle", detalle), ("@id", ordenId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId));
+        await EscritorDeBitacora.EscribirAsync(
+            operacion, EmitirOrden.EntidadDeBitacora, ordenId, "resultado",
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = EstadosDeOrden.Vencida }),
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = EstadosDeOrden.Ejecutada, ["detalle"] = detalle, ["enlaceId"] = identidad.EnlaceId }),
+            null, null, null, ct, identidad.EmpresaId, identidad.SucursalId, ahora);
+        var leido = JsonElement.Parse(cuerpo);
+        var pcId = leido.TryGetProperty("dispositivoId", out var d) && d.TryGetGuid(out var g) ? g : Guid.Empty;
+        _ = await sql.EjecutarAsync(
+            "UPDATE syn_dispositivo SET estado = 'revocada', actualizado_en = @ahora WHERE id = @d AND empresa_id = @e AND sucursal_id = @s AND estado <> 'revocada'",
+            ct, ("@ahora", ahora), ("@d", pcId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId));
+        await DetenerAsync(pcId, ordenId, "resultado_tardio", identidad, solicitadaPor, ahora, ct, "resultado tardío");
+    }
+
+    private Task DetenerAsync(
+        Guid pcId, Guid ordenId, string causa, IdentidadDelEnlace identidad, Guid solicitadaPor, DateTimeOffset ahora, CancellationToken ct, string? motivo = null) =>
         EscritorDeBitacora.EscribirAsync(
             operacion, ReasignarPcDeSucursal.EntidadDeBitacora, pcId == Guid.Empty ? ordenId : pcId, ReasignarPcDeSucursal.AccionDetenida, null,
-            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["causa"] = causa, ["ordenOrigenId"] = ordenId }),
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["causa"] = causa, ["motivo"] = motivo ?? causa, ["ordenOrigenId"] = ordenId }),
             solicitadaPor, null, null, ct, identidad.EmpresaId, identidad.SucursalId, ahora);
 }

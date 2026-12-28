@@ -25,6 +25,7 @@ public static class RutasDeReasignacionDePcs
 {
     private const string Permiso = PermisosDeSincronizacion.DispositivoAdministrar;
     private const int LimiteDeCuerpo = 1024;
+    private const string EncabezadoDeClave = "Idempotency-Key";
 
     public static void Mapear(RouteGroupBuilder grupo)
     {
@@ -34,7 +35,7 @@ public static class RutasDeReasignacionDePcs
 
     private static async Task<IResult> ReasignarAsync(
         Guid id, HttpContext http, ISesionDePortalActual actual, IPermisosDelPortal permisos, IConexionOperacion operacion, IReloj reloj, EmitirOrden emitir,
-        CancellationToken ct)
+        NombresDePc nombres, ILicencias licencias, CancellationToken ct)
     {
         var consulta = new ConsultarPcsYOrdenes(operacion, reloj);
         var (sesion, sucursalId, rechazo) = await AlcanceDePcsDelPortal.UbicarAsync(
@@ -58,8 +59,21 @@ public static class RutasDeReasignacionDePcs
             return RespuestasApi.ErrorDeRegla(http, ErroresSincronizacion.NoExiste("Sucursal"));
         }
 
+        // El central no tiene el filtro de idempotencia de la sucursal: la clave (opcional, UUID) viaja a la orden y ahí se compara (m4, opción b).
+        Guid? clave = null;
+        var encabezado = http.Request.Headers[EncabezadoDeClave].ToString();
+        if (encabezado.Length > 0)
+        {
+            if (!Guid.TryParse(encabezado, out var leida) || leida == Guid.Empty)
+            {
+                return RespuestasApi.ErrorDeRegla(http, ErroresSincronizacion.DatosInvalidos([new DetalleError(EncabezadoDeClave, "La clave de idempotencia es un UUID.")]));
+            }
+
+            clave = leida;
+        }
+
         var motivo = peticion.Motivo.ValueKind == JsonValueKind.String ? peticion.Motivo.GetString() : null;
-        var resultado = await new ReasignarPcDeSucursal(operacion, emitir, reloj).EjecutarAsync(sesion, sucursalId, id, destinoId, motivo, ct);
+        var resultado = await new ReasignarPcDeSucursal(operacion, emitir, reloj, nombres, licencias).EjecutarAsync(sesion, sucursalId, id, destinoId, motivo, clave, ct);
         return resultado is { EsCorrecto: false, Error.Codigo: ErroresSincronizacion.CodigoReasignacionNoAlCorriente }
             ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, resultado.Error)
             : AlcanceDePcsDelPortal.Respuesta(http, resultado, StatusCodes.Status202Accepted);

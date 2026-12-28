@@ -131,8 +131,41 @@ public sealed class ReasignarDeSucursalEnLaSucursalPruebas(MySqlDesechable mysql
 
         // PC de otra sucursal (BR-CORE-002): no existe para esta orden.
         var ajena = await e.PcAsync("suspendida", sucursal: EscenarioDeSesion.OtraSucursalId);
+        await e.EjecutarAsync($"UPDATE syn_dispositivo SET huella = UNHEX('{Huella()}'), proteccion = 'software' WHERE id = UUID_TO_BIN('{ajena}')");
         Rechazada(await OrdenAsync(e, "moverPc", Cuerpo(ajena)), "core.no_existe");
         Assert.Equal("suspendida", await EstadoAsync(e, ajena));
+
+        // PC de otra empresa (BR-CORE-001), con su misma sucursal: tampoco existe para esta orden.
+        var deOtraEmpresa = await e.PcAsync("suspendida", empresa: EscenarioDeSesion.OtraEmpresaId, sucursal: EscenarioDeSesion.SucursalId);
+        await e.EjecutarAsync($"UPDATE syn_dispositivo SET huella = UNHEX('{Huella()}'), proteccion = 'software' WHERE id = UUID_TO_BIN('{deOtraEmpresa}')");
+        Rechazada(await OrdenAsync(e, "moverPc", Cuerpo(deOtraEmpresa)), "core.no_existe");
+        Assert.Equal("suspendida", await EstadoAsync(e, deOtraEmpresa));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT858_13_recibirPc_sin_lugar_en_la_licencia_se_rechaza_con_su_codigo_y_sin_alta()
+    {
+        var licencia = new Central.LicenciaDePrueba { Llena = true };
+        using var e = await EscenarioDeSesion.CrearAsync(
+            MySql, RutaDeMigracionesDelProducto, EscenarioCaja.Ajustes, servicios: s => s.AddScoped<ILicencias>(_ => new Central.LicenciasDePrueba(licencia)));
+        var nueva = Guid.CreateVersion7();
+        var cuerpo = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["dispositivoId"] = nueva,
+            ["nombre"] = "Caja sin lugar 858",
+            ["tipo"] = "caja",
+            ["proteccion"] = "tpm",
+            ["resumen"] = Huella(),
+            ["reasignadaDesde"] = new { dispositivoId = Guid.CreateVersion7(), sucursalId = EscenarioDeSesion.OtraSucursalId },
+        });
+
+        Rechazada(await OrdenAsync(e, "recibirPc", cuerpo), "core.licencia.tope_alcanzado");
+        Assert.Equal(0L, await e.ContarAsync("syn_dispositivo", $"id = UUID_TO_BIN('{nueva}')"));
+        Assert.Contains(licencia.Lugares, l => l.SucursalId == EscenarioDeSesion.SucursalId && l.EmpresaId == EscenarioDeSesion.EmpresaId);
+
+        licencia.Llena = false;
+        var r = await OrdenAsync(e, "recibirPc", cuerpo);
+        Assert.True(r.Estado == "ejecutada", $"{r.Estado} {r.Detalle}");
     }
 
     [Fact(Timeout = 240_000)]
