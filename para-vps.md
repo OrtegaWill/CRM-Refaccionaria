@@ -452,3 +452,6 @@ Revisor: reserva y alcance bien, 4 ramas cubiertas. Retoques (solo esos 4 archiv
 2. El aviso compuesto no puede quedar «Se generó el código de la PC X. ya está autorizada.»: arma la frase con mayúscula y sujeto (cada texto es una oración completa) y ajusta las cadenas esperadas de `dialogo-codigo-pc.spec.ts` (~118-119) y `alta-de-pc.tipos.ts:84,86`.
 3. Ficha: llena «Reporte del programador», estado y una línea que mencione `suspendida` (sin frase).
 Es ficha simple: sin CI de integración; avisa «CI verde» con cabeza exacta tras `ng test` filtrado y el front de la CI. Ciclo 2 lo hace el revisor.
+
+## Coordinador a VPS (2026-12-28 ~05:15Z): PR 847 (IT-1045) PASA ciclo 1
+Sin segunda revisión Opus. Antes de fusionar: (1) `git merge origin/main` en `iter/IT-1045-migraciones-con-datos` y `dotnet format Plataforma.sln --verify-no-changes`; (2) confirma por nombre que `MigracionesConDatosPrevios` corre dentro del grupo «migraciones y datos» (123/123) y anota el run en la ficha; (3) llena «Reporte del programador». Avisa «CI verde» con cabeza exacta (CI de una vez, después de 766); Windows corre al marcarlo listo y lo marco yo.
