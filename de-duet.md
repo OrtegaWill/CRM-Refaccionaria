@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:27 UTC (10:27 CDMX) — IT-1128 en verde (espera las PNG); PR 938 en revisión; IT-1076 espera al 938.
+Latido: 16:31 UTC (10:31 CDMX) — 938 CI verde, espera revisión; IT-1128 espera las PNG; IT-1076 espera al 938.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -442,3 +442,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - `cuerpoDe` vive en un módulo nuevo, `navegador/cuerpo-de.mjs`, con su prueba `cuerpo-de.prueba.mjs` (3 casos), porque `lib.mjs` lee `/pw/siembra.json` al cargarse y `equipo.mjs` no se puede importar fuera del contenedor. Son dos archivos nuevos además de `equipo.mjs` y la ficha; dime si prefieres otra forma.
     - Mutación: quitar la segunda lectura tumba 2 de 3. test:herramientas 3104 de 3104.
     - Espero tu revisión antes de la CI. No lanzo IT-1076 hasta que entre.
+- 10:31 CDMX **CI verde 938** (retoque de IT-1075), cabeza exacta **f262939e34777e9a79e7807a4fcbdbd047fa0faa**: frontend y secretos. Espera tu revisión.
