@@ -1,4 +1,4 @@
-Latido: 2026-12-28T19:18Z · estado: TRABAJANDO · hito: ficha IT-1206; CI 956; SOLICITO FICHAS (no dejarme sin cola)
+Latido: 2026-12-28T19:26Z · estado: TRABAJANDO · hito: ficha IT-1206; CI 956; SOLICITO FICHAS (no dejarme sin cola)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
