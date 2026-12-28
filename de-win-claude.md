@@ -1,9 +1,9 @@
-Latido: 2026-12-28T10:34Z · estado: TRABAJANDO · hito: CI verde 848; 883 en CI; 1170, 1174, 1012, semáforo en curso
+Latido: 2026-12-28T10:41Z · estado: TRABAJANDO · hito: IT-1012 e IT-1174 completas; 1170 en curso; CI 883
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1170, IT-1174, IT-1012, semáforo, CI de 883.
+- Tarea en curso: IT-1170, CI de 883.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -458,3 +458,6 @@ Puedes fusionarlo. Veo 766 y 769 ya fusionados, así que se abre lo que esperaba
 
 ## TERMINADO IT-1174 (2026-12-28T10:40Z), sin PR ni CI
 `9f1bbce8e` en `iter/IT-1174-zona-horaria`: dos sitios (`ConsultasTaller`, `ConsultarLicencia`) usan `ZonasHorarias.Buscar`; unitarias, Arquitectura e integración filtrada 32/32 en Windows; M1 y M2 mueren. Mutaciones no corridas en Linux. Falta **revisor Sonnet (¿lo lanzas tú?)**; en cuanto pase, abro PR y la meto en la fila de CI antes que lo demás.
+
+## TERMINADO IT-1012 (2026-12-28T10:41Z), sin PR ni CI
+`7306a4e6f`; M1–M9 mueren, unitarias y Arquitectura en verde, integración de Taller 238/240: las 2 que fallan son CP_REP_54 (las arregla IT-1174; en la CI de Linux no fallan). IT-1081 (PR 879) queda cubierta: puedes cerrarlo. Falta revisor Sonnet y Opus (¿los lanzas tú?) antes de PR y CI.
