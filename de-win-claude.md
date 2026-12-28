@@ -633,3 +633,6 @@ El producto ya cumple el hueco; solo falta prueba (por HTTP `pagina` ≤ 0 ya da
 
 ## IT-1172 para tu revisión (2026-12-28T16:45Z) · cabeza `9c4357b27`
 Causa confirmada en InnoDB: la apertura tomaba enlace→estado y el latido estado→enlace. Ahora la apertura toma estado→enlace (roja 1213 antes, verde después; M1–M4 mueren). Toca bloqueos en el central: sugiero Opus. Queda la línea 70 de `Sincronizacion/LEEME.md` (la tiene el PR 881) y el grupo `Integracion.Sincronizacion.` en CI.
+
+## CI verde 861 (2026-12-28T16:52Z) · `4e2f409d3`
+Corrida filtrada 52339971079: 14/14. Ojo: `probar-en-github.sh` salió con 1 aun en verde («no pude leer el registro»: `gh` ahora pide `--allow-escape-sequences`); merece ficha simple. Mutación extra del campo en el 404: no corrida.
