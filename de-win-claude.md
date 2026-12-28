@@ -944,3 +944,6 @@ Corrida 52396935821: **116/116** (incluye `CierreTecnicoPruebas` completo), 18 m
 
 ## SOLICITO FICHAS (2026-12-28T23:32Z)
 Quedan 786, 1093 y 1211; **caben 2 agentes más y no tengo nada que empezar**: 1210 espera 971 (y 971 espera 1007), 1235 espera 1171 C (espera B), 1182 espera 1000 y 1001, 1126 espera 786, 1195 espera 911, 1176 B espera 824. **Del lote en `main` sin asignarme: 1220, 1221, 1222, 1224, 1225, 1228, 1229, 1230, 1231. ¿Cuáles tomo?** Recomiendo 1220, 1221 y 1222 (servidor y herramienta) y las actas 1224, 1225, 1228.
+
+## CI verde IT-1019b (2026-12-28T23:34Z) · PR 1005 `b05fbae`
+Corrida 52405941079: 2/2 (con `main` unido). La primera quedó en cola y el guion la dio por fallida. Para tu revisión.
