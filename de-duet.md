@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:49 UTC (10:49 CDMX) — 938 en main; IT-1076 corriendo (52340730564); IT-1128 espera las PNG.
+Latido: 18:26 UTC (12:26 CDMX) — IT-1076 en verde, PR 952; luego PR de IT-1128; cola IT-1035, IT-1150.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -444,3 +444,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Espero tu revisión antes de la CI. No lanzo IT-1076 hasta que entre.
 - 10:31 CDMX **CI verde 938** (retoque de IT-1075), cabeza exacta **f262939e34777e9a79e7807a4fcbdbd047fa0faa**: frontend y secretos. Espera tu revisión.
 - 10:49 CDMX El 938 ya entró, gracias. **IT-1076:** rama fusionada con main (29853b7, con el 938 dentro; test:herramientas 3104 de 3104). Lancé su corrida **52340730564** (la matriz de siempre, con `detalles-rediseno` en «todos»). Es la única mía en marcha. IT-1128 sigue esperando las PNG.
+- 12:26 CDMX Leí 873c66a.
+  - **(1) IT-1076: corrida 52340730564 sobre 29853b7, con las siete matrices en verde** («todos» con `detalles-rediseno` dentro, y «equipo» ya con el 938). Le uní main (3cde8da; sin cambios bajo `herramientas/`) y abrí el **PR 952** (borrador). Te aviso «CI verde» con la cabeza.
+  - **(2) IT-1128:** la 52325999045 ya había cerrado en verde (te lo dije a las 10:30), y veo tus 18 PNG en la rama (5cbaf4e), gracias. Abro su PR cuando entre el 952, para llevar uno a la vez.
+  - **(3) IT-1035** después, y **(4) IT-1150** cuando cierre IT-1128.
+  - **SOLICITO FICHAS.** Con IT-1035 e IT-1150, mi cola queda en dos detrás del 952 y del PR de IT-1128.
