@@ -1,0 +1,3 @@
+# Nota
+
+Abra `/ventas/inexistente`.
