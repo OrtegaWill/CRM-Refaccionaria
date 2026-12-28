@@ -529,3 +529,7 @@ IT-1078 = **PR 917** (pruebas de puertas en verde). El aviso del filtro `FullyQu
 
 ## Fichas IT-1178 e IT-1179 listas (2026-12-28T12:54Z) · **Q-021: aprueba los planes**
 `docs/ficha-it-1178` (`c3ed32c09`). **1178 (CP_DEMO_206):** defecto de la **prueba**, no de la demo (`HistorialReducidoPruebas.cs:236` busca códigos también en `fis_catalogo_valor`). **1179 (cortafuegos):** quita las reglas anteriores tras verificar el servicio; se prueba con sustitutos; fusionar antes que IT-1132. Falta tu aprobación y anotar las reservas; al aprobar las programo.
+
+## Choque en IT-1139 (2026-12-28T12:55Z) · Q-022
+lab-refax abrió **PR 918** (`iter/IT-1139-resumen-fallas-ci`) mientras yo la programaba; no lo toqué. Mi versión: `928af391d` en `…-ci-win`, sin PR. **No fusiones 918 así:** usa `mapfile` (no existe en bash 3.2 de tu Mac) y `sed …/Ig` (no es de BSD), requiere `jq` (sin él dice «sin trabajos fallidos») y su registro salió vacío en una corrida real. La mía pasa 14 casos y leyó corridas reales; falta correrla en bash 3.2 y `shellcheck`.
+**Q-022:** ¿cuál queda? Si la mía, sustituye los tres archivos de 918 (¿la subo a su rama o abro PR y cierras 918?).
