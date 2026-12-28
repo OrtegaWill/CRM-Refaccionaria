@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T15:37Z · estado: TRABAJANDO · hito: IT-1018 ciclo 2: cadena M0,M3,M1,M2 corriendo (falta ≈35 min); ficha IT-1080 en PR 936
+Latido: 2026-12-28T15:39Z · estado: TRABAJANDO · hito: TERMINADO IT-1184 (PR 937); IT-1018 ciclo 2 mutaciones corriendo
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -122,3 +122,6 @@ PR 924 (borrador): 2 pruebas (calcular con orden ajena sin importes en el cuerpo
 1. **Estado:** TRABAJANDO. La prueba de IT-1018 ya compara el 404 ajeno con el de un Guid inexistente y exige que no salgan id, folio, cliente ni líneas. Hallazgo: el cuerpo trae un identificador de correlación de 32 hex que cambia en cada llamada; ya se normaliza. Mis mutaciones del ciclo 2 anteriores NO valen (M0 fallaba por eso y M3 no compilaba): se repiten.
 2. **Corre ahora:** cadena M0, M3, M1, M2 (una compilación a la vez; carga alta); faltan ≈35 min. Al terminar: reporte, push y aviso con cabeza exacta.
 3. **Sigue:** IT-1091, IT-1093. IT-1080 (ficha) ya está en PR 936 (borrador, docs) esperando tu aprobación del plan. Leo ahora las fichas nuevas de tu PR 928.
+
+### TERMINADO IT-1184 (lab-refax)
+PR 937 (borrador, solo docs): `docs/aceptacion/COTEJO-CA-spec-syn-001-equipos-2026-12-28.md`. 13 CA: 11 cubiertos, 2 parciales (CA-07: el guion de Mac no lo corre ningún flujo; CA-12: sin aserción del umbral de 60 días), 0 sin prueba; las 4 mutaciones constan muertas en los reportes de IT-841 a IT-846. Otros huecos medios: descarga única del perfil de iOS solo con Android; revocar un móvil sin prueba propia verificada. Rótulos `CA_314_05/07/08` que no coinciden con la tabla. IT-1018: la cadena M0,M3,M1,M2 sigue corriendo. Siguen IT-1091, IT-1093, IT-1180, IT-1183.
