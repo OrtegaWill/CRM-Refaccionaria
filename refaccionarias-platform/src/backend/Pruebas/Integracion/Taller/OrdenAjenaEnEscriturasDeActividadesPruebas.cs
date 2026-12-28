@@ -274,7 +274,8 @@ public sealed class OrdenAjenaEnEscriturasDeActividadesPruebas(MySqlDesechable m
         using var e = x.E;
         var servicio = await e.ProductoAsync(x.T, "TAL-AJE-XX", 1873.41m, tipo: "servicio");
         var servicioB = await e.ProductoAsync(x.T, "TAL-AJE-XY", 1873.41m, tipo: "servicio");
-        _ = await Actividades.AutorizadaAsync(x, null, ("manoObra", servicio, 1m));
+        var deA = await Actividades.AutorizadaAsync(x, null, ("manoObra", servicio, 1m));
+        var actividadDeA = Actividades.Id(await Actividades.CrearActividadAsync(x, x.TecnicoId, deA.Lineas[0]));
         var (_, unidad2) = await x.M.OtraUnidadAsync("ECO-2");
         var ordenB = (await x.M.AbiertaAsync(EscenarioTaller.Apertura(x.M.Cliente, unidad2))).Propiedad("id")!;
         await Actividades.AceptarAsync(x, ordenB);
@@ -306,6 +307,9 @@ public sealed class OrdenAjenaEnEscriturasDeActividadesPruebas(MySqlDesechable m
         await Exigir(() => Actividades.AccionAsync(x, pendiente, "cancelar", new { motivo = "Se pidió por error" }, token: x.Jefe));
         await Exigir(() => e.ConClaveAsync(
             HttpMethod.Post, $"{Actividades.Act(x, pausada, "tramos")}/{tramo}/corregir", x.Jefe, new { inicio = Diez, fin = Diez.AddMinutes(90), motivo = "Olvidó pausar", version = 2 }, EscenarioTaller.NuevoId()));
+        // El tramo es de la orden B y la actividad y la ruta son de la orden A (real, propia): el tramo de otra orden tampoco se corrige.
+        await Exigir(() => e.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Act(x, actividadDeA, "tramos")}/{tramo}/corregir", x.Jefe, new { inicio = Diez, fin = Diez.AddMinutes(90), motivo = "Olvidó pausar", version = 2 }, EscenarioTaller.NuevoId()));
         Assert.Equal(horasAntes, await e.ConsultarEscalarAsync<string>($"SELECT CONCAT(inicio, '|', fin) FROM tal_actividad_tramo WHERE id = UUID_TO_BIN('{tramo}')"));
 
         // Control: por su propia orden la misma actividad pendiente sí se inicia.
