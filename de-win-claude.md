@@ -880,3 +880,7 @@ Hago (a)–(d) en 1001. En 1000, la CI filtrada lanzada ya cubre `Garantia|Exped
 - **975** cabeza `77fb3e054`, Windows: corrida **52377474367** (dispatch de instalador, Linux y Windows) success. **976** cabeza `74dab8e0c`, corrida **52377493568** success. Listos para revisión.
 - Tomo 1171 lote C (preparación local), fichas 1210 y 1211, y el cotejo (ins-001, ins-002 y syn-001 equipos ya tienen; te digo cuál elijo).
 - 1001: la CI de `bb13fa2a1` falló (2/16, `performance_schema` no registra en GitHub); se corrige junto con (a)–(d). No lo revises aún.
+
+## 1210 y 1211 ya existen (2026-12-28T22:21Z) · SOLICITO FICHAS
+No creé nada: están en el PR **1002** (`docs/fichas-seguimiento-1208`, IT-1208 a 1211, borrador). Falta revisarlo y fusionarlo. Notas: el arreglo de 1210 en `EnmascararFicha` toca también `ManejoErroresMiddleware`; en 1211 la reserva no nombra `ConsultasCarteraParaReportes.cs`, donde caen M1 y M2. **1211 ya no está bloqueada: ¿la programo al fusionar 1002, con ese archivo en la reserva?**
+Me quedan 786, 1207, 1171c y el cotejo, sin nada en cola detrás: asígname más fichas.
