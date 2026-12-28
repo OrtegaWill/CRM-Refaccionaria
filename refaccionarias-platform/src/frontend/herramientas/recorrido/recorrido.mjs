@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | pcs (solo) | equipo (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] [detalles-rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | pcs (solo) | equipo (solo) | movil (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -28,6 +28,8 @@
 // `equipo` (IT-1075) se pide solo: las pantallas de entrada de una PC (sin identidad, activación, equipo no autorizado, PC rechazada a
 // media sesión, módulo no admitido). Enciende `pcConParDeClaves` como `pcs` y su servidor abre además un punto HTTPS con un
 // certificado inventado, para que el navegador presente certificados de cliente (necesita `openssl`).
+// `movil` (IT-1128) se pide solo: capturas de `/autorizar-equipo` en iPhone, Android y tableta para la guía de móviles; enciende
+// `pcConParDeClaves` en su copia y compila otra con la bandera apagada. Las capturas quedan en `<capturas>/guias/imagenes`.
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -72,6 +74,8 @@ const TODOS = [
   'sin-respuesta',
   // Diseño 2026-12: al final, porque solo mira y filtra; así sus listas ya traen lo que dejaron los demás.
   'rediseno',
+  // IT-1076: después del rediseño; siembra su propio mundo («Detalles…») y compara Inicio con la API en el mismo momento.
+  'detalles-rediseno',
 ];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -86,7 +90,8 @@ const ANT = 'anticipos';
 const TAL = 'taller';
 const PCS = 'pcs';
 const EQU = 'equipo';
-const APARTE = [SOLO, FIS, ANT, TAL, PCS, EQU];
+const MOV = 'movil';
+const APARTE = [SOLO, FIS, ANT, TAL, PCS, EQU, MOV];
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
@@ -99,7 +104,7 @@ if (desconocidos.length) {
 }
 if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
   console.error(
-    'Los recorridos «tienda», «facturacion», «anticipos», «taller», «pcs» y «equipo» se piden solos.',
+    'Los recorridos «tienda», «facturacion», «anticipos», «taller», «pcs», «equipo» y «movil» se piden solos.',
   );
   process.exit(2);
 }
