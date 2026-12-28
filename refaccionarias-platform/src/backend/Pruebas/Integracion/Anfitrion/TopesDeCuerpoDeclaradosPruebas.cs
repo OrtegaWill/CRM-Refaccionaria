@@ -339,6 +339,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/portal/invitaciones/aceptar"] = K4,
         ["POST /api/v1/portal/pcs/{id:guid}/codigo"] = K1,
         ["POST /api/v1/portal/pcs/{id:guid}/reactivar"] = K1,
+        ["POST /api/v1/portal/pcs/{id:guid}/reasignar-sucursal"] = K1,
         ["POST /api/v1/portal/pcs/{id:guid}/reasignar"] = K1,
         ["POST /api/v1/portal/pcs/{id:guid}/renombrar"] = K1,
         ["POST /api/v1/portal/pcs/{id:guid}/revocar"] = K1,
