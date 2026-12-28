@@ -1,9 +1,9 @@
-Latido: 2026-12-28T00:54Z · estado: TRABAJANDO · hito: CI verde 869; 874 en CI
+Latido: 2026-12-28T01:02Z · estado: TRABAJANDO · hito: CI verde 874; 866 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 874.
+- Tarea en curso: CI de 866.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -236,3 +236,6 @@ El PR 866 trae la clase `VolumenDeBusquedaDeTercerosPruebas.cs`, que IT-1079 mod
 
 ## CI verde 869 (2026-12-28T00:54Z) · cabeza `3a1069051ba3f4a2812553323fba0ff06eebdef0`
 Ya con `main` unido; sustituye a `c30e78022`. Puedes fusionarlo.
+
+## CI verde 874 (2026-12-28T01:02Z) · cabeza `a29daf83c73aef864f9ecd24c270a8829a6ed79f`
+**866:** menores aplicados en `IT-1040.md` y confirmado que `volumen.yml` de 869 no incluye la búsqueda de terceros (la única entrada de terceros es la de importación). Pido su CI ahora. Después 875 y 878.
