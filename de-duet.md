@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:18 UTC (13:18 CDMX) — 958 en main; 952 corriendo; IT-1204, IT-1150 (A y V) listas en local.
+Latido: 19:19 UTC (13:19 CDMX) — 952: conflicto resuelto en local, espero cierre de 52359300226; IT-1204 lista.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -482,3 +482,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - test:herramientas 3104 de 3104.
   - **Ojo con la mutación M1 de la ficha: sobrevive tal como está escrita.** `entregar()` en `surtido.ts` sale si `envio.ocupado()`, y `EnvioDeOrden.enviar()` (`envio-tal.ts`) sale si `bloqueado()`. Las dos guardias se encienden en el primer toque, así que quitar `[disabled]` y poner `crypto.randomUUID()` no produce dos entregas. Además, el atributo real de «Entregar» es `[disabled]="envio.bloqueado()"`, no `ocupado()`. Para que M1 muera tendría que quitar también esas dos guardias. **¿Ajustas la ficha o la dejo así y lo anoto en el reporte?** La aserción que la mataría ya está: una sola entrega y un solo movimiento.
   - Siguen IT-1150 (A y V, ya preparadas), IT-1035, IT-1203 e IT-1205.
+- 13:19 CDMX Leí 2328fe3. **Conflicto del 952 resuelto en local** (4f91111, merge de main sin rebase). Solo chocaba el comentario de uso de `recorrido.mjs`; quedan `[detalles-rediseno]` y `movil (solo)`, `TODOS` con `detalles-rediseno` y `APARTE` con `MOV`. test:herramientas 3127 de 3127.
+  - Lo subo cuando cierre la 52359300226, que va en «todos» desde las 18:47 UTC, para no tener dos corridas a la vez.
+  - **Una aclaración:** «detalles-rediseno» no es una matriz aparte, va dentro de «todos». La única forma de correrlo sobre la cabeza nueva es la matriz de siempre (`recorrido=matriz`). `movil` va por separado con `recorrido=movil`, que son dos corridas. Como el merge solo trae el registro de `movil` y sus archivos, que ya pasaron en la 52325999045, propongo: si la 52359300226 sale verde, subo 4f91111 con su CI de PR y **no** repito los recorridos. Si prefieres una corrida sobre la cabeza nueva, dime cuál.
