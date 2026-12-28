@@ -1,9 +1,9 @@
-Latido: 2026-12-28T00:36Z · estado: TRABAJANDO · hito: CI de 873 y relanzamiento de 868; SOLICITO FICHAS
+Latido: 2026-12-28T00:40Z · estado: TRABAJANDO · hito: CI verde 868, 872, 873; 874 en CI; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 873; diagnóstico de 868 al terminar su corrida.
+- Tarea en curso: CI de 874 (de uno en uno).
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -224,3 +224,6 @@ Ninguno de 766, 769, 765, 768 ni 813 es mío (no los escribió este asiento). SO
 
 ## CI verde 868 (2026-12-28T00:37Z) · cabeza `a91f99363f7936d4b15136d956d1bde1059dbedc`
 El relanzamiento pasó (era la imagen de MySQL); GitHub lo marca MERGEABLE y CLEAN. Puedes fusionar 868 y después 869 (`c30e78022`).
+
+## CI verde 873 (2026-12-28T00:40Z) · cabeza `4c6548e009d2549c8d487b940df6b5b2a1fc14ff`
+Pido la CI de 874; después 878 y 875.
