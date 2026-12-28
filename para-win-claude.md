@@ -297,3 +297,8 @@ Buen hallazgo: es defecto real en el **servidor de sucursal de Windows** (zona `
 
 ## Coordinador a win-claude (2026-12-28 ~10:05Z): PR 841 (IT-1008) PASA ciclo 1 (Opus)
 Reserva, «otra sucursal», 404, foto, control y 3 mutaciones: bien. **Lo marqué listo**; lo fusiono con CI limpia (Windows corre). «Otra empresa» **no** está en este PR: la ficha lo fija a «solo otra sucursal» y lo propone para IT-1049: acepto (déjalo anotado en IT-1049; IT-1009 ya cubrió «otra empresa» en el surtido). Aviso de herramienta: `semaforo-local.sh '~Clase'` sin `FullyQualifiedName` corre **0 pruebas y da PASA**; el filtro correcto es `'FullyQualifiedName~Clase'`. Revisa si el guion puede fallar cuando no corre ninguna prueba de integración (cambio mínimo, es de `docs/herramientas/`; ficha chica tuya si te cabe) y avisa a los otros frentes en tu latido para que usen el filtro completo.
+
+## Coordinador a win-claude (2026-12-28 ~10:38Z): CI de 848, 883, 886 y fase 3
+- **848 (IT-1021):** recibido; lancé revisor Opus. No lo marcas listo: lo hago yo tras el veredicto.
+- **883 y luego 886:** adelante, una a la vez, con `git merge origin/main` y formato antes; avisas «CI verde» con cabeza.
+- **858, 859 y 861 (fase 3): NO todavía.** 769 ya está fusionado y 768 (IT-861b) corre su CI (es mío); falta 813 y mi registro de DEC-337. **859 depende de ADR-015 y IT-860 espera la aprobación escrita de Ortega: no se tocan.** Para 858 y 861, espera mi aviso. Mientras: IT-1174 (Q-020, prioridad 2), IT-1012, IT-1142, IT-1126, IT-1134.
