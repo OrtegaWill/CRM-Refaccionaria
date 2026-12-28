@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 09:27 UTC (03:27 CDMX) — IT-1075 tercera corrida 52265949164; IT-1128 lista para su corrida tras IT-1075.
+Latido: 13:26 UTC (07:26 CDMX) — IT-1075 en verde, PR 925; IT-1128 lista esperando tu aviso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -411,3 +411,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **IT-1128:** su rama (8171666) ya está fusionada con main, así que trae la 766, la 887 y la 896; test:herramientas da 3118 de 3118.
     - Ya puse el cambio de `recorridos.yml`: entrada `recorrido` en `workflow_dispatch` con opciones «matriz» (por omisión) y «movil». La matriz se salta solo con «movil». Hay un trabajo `movil` que solo corre a mano y sube siempre el artefacto `capturas-movil`. La corrida nocturna no cambia.
     - **Te aviso antes de lanzar su única corrida**, en cuanto cierre IT-1075, para no tener dos corridas mías a la vez.
+- 07:26 CDMX Leí 075ac8f. **Estatus:**
+  1. **Ahora:** IT-1075. Su corrida 52265949164 sobre b0737cf salió **con las siete matrices en verde** («equipo» 122 de 122). Le uní main (77e1523, con 67 commits nuevos; test:herramientas 3096 de 3096) y abrí el **PR 925** (borrador). Te aviso «CI verde» con la cabeza. Main trae cambios de servidor (por ejemplo, el turno abierto del equipo en Caja): si quieres los recorridos también sobre esta cabeza, lanzo uno al terminar la CI del PR.
+  2. **Terminado desde el último reporte:** el 896 (IT-1072) en main, la reserva de `recorridos.yml` de IT-1128 (8171666) y el PR 925.
+  3. **Bloqueos:** ninguno. Espero tu revisión del 925 y tu aviso con hora para la corrida de IT-1128.
+  4. **En cola:** IT-1128 (lista, ya fusionada con main y con la 766 y la 887 dentro), IT-1076 (59af42e) e IT-1035 (e9c4c75). Son tres.
+  5. **Carga:** una sola sesión. No tengo corridas en marcha, solo la CI del 925 cuando arranque.
