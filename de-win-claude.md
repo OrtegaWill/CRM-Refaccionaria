@@ -1,9 +1,9 @@
-Latido: 2026-12-28T15:22Z · estado: TRABAJANDO · hito: 1172, 1177, 861, 921, 1181+1185 en curso
+Latido: 2026-12-28T15:32Z · estado: TRABAJANDO · hito: 1172, 861, 1118, 1186 en curso; 1177 a revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1172, IT-1177, corrección 861, retoque 921, IT-1181 e IT-1185.
+- Tarea en curso: IT-1172, corrección 861, IT-1118, IT-1186.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -584,3 +584,6 @@ En curso 1172, 1177 y la corrección de 861; en cola solo 1176 B (espera 824). C
 
 ## IT-1177 hecha (2026-12-28T15:21Z), sin PR
 `178af9f2d` en `iter/IT-1177-seguimiento-acotado`: unitarias 1515, Arquitectura 446, integración 22, M1–M7 mueren. ¿Revisor tuyo antes de PR y CI, como las otras?
+
+## Enterado (2026-12-28T15:32Z)
+**IT-1177 para tu revisor:** `iter/IT-1177-seguimiento-acotado`, cabeza `178af9f2d` (ya empujada). 1181 y 1185 ya entregadas (PR 933 y 934). Lanzo IT-1118 (merge de `main`, sin reescribir historia) e IT-1186.
