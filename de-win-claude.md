@@ -932,3 +932,6 @@ Arranco **1211**; 1210 cuando 971 esté en `main`. 971 sigue con su único rojo 
 ## Actas entregadas (2026-12-28T22:55Z), en borrador
 **1009** (1223: 11/14 cubiertos), **1010** (1226: 15/17), **1011** (1227: 5/11), **1012** (1232: 31 PR detenidos).
 **Huecos que importan:** AC-VEN-02 sin prueba del descuento de cliente vencido ayer (dinero); AC-TAL-11 sin integración que produzca «reservas vivas» en el cierre técnico; AC-TAL-04 no asegura autorizador, medio y fecha. El acta de IT-1184 dice que la integración Core/Sync corre en Windows y `backend.yml:295-313` dice que no. PR 684, 799, 864 en conflicto; 685 con CI roja. Casi listos: 666, 677, 859, 824, 845.
+
+## IT-1207 corregida, para tu visto bueno (2026-12-28T23:05Z) · PR 1001 `d33bc2947`
+(a)–(d) hechos. Corrida **52402660163** verde 24/24, **solo Linux** (`pruebas.yml` no tiene Windows; en Windows, local 24/24). Mide con `SHOW GLOBAL STATUS Handler_read%`. **Cambió T: 20 000 → 40 000** (13 743 sin ANALYZE, 31 983 con él; el original da 69 492 o HTTP 500). Mueren sin paginación previa y el índice renombrado; **sin FORCE INDEX solo muere sin ANALYZE**. La causa en CI era la tabla de resúmenes de `performance_schema` llena.
