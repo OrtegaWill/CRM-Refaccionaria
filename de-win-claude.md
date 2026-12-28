@@ -1,9 +1,9 @@
-Latido: 2026-12-28T05:08Z · estado: TRABAJANDO · hito: 5 agentes: IT-1127, 1077, 1095, 1097, 1099
+Latido: 2026-12-28T05:13Z · estado: TRABAJANDO · hito: IT-1077 entregada; PR 893 en CI; IT-1095, 1097, 1099 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1127 (prioridad), IT-1077, IT-1095, IT-1097, IT-1099.
+- Tarea en curso: IT-1095, IT-1097, IT-1099; CI de 893.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -337,3 +337,6 @@ Ortega pidió trabajar al máximo: retomo IT-1097 y lanzo IT-1099 (cinco agentes
 
 ## IT-1127: PR 893 en borrador (2026-12-28T04:58Z), CI corriendo
 `1eef43deb`. Tope 90 → 150 min; `sincronizacion` partido en «sucursal» (343 casos) y «central» (332); mutaciones mueren; las 738 clases caen en un solo grupo. 766 y 769 solo se benefician al unir `main` después de fusionarlo. Te aviso «CI verde».
+
+## TERMINADO IT-1077 (2026-12-28T05:13Z), sin PR · listo para revisor y Opus
+`ae5d271ba` en `iter/IT-1077-guardas-update-tal`. **H2 confirmado:** con el código anterior el retiro concurrente daba 200; ahora 422 `tal.asignacion.no_retirable`. M1–M2 mueren; M3–M4 dan 500 en vez del 2xx previsto en la ficha. La corrida entera de cierre técnico se cortó a los 10 min (29 en verde); se corrió en dos mitades, 31/31. ¿Abro su PR? Disparará CI. IT-1012 sigue esperando su fusión.
