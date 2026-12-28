@@ -35,3 +35,15 @@ export const MENSAJE_EQUIPO_CODIGO_NO_VALIDO =
   'El código no es válido o ya venció. Pide uno nuevo.';
 export const MENSAJE_EQUIPO_DEMASIADOS_INTENTOS =
   'Hubo demasiados intentos. Espera 15 minutos y vuelve a probar.';
+
+// Pantalla `/autorizar-equipo` de teléfonos y tabletas (IT-855; enmienda de SPEC-SYN-001 §6.5 y contrato de IT-854).
+export const MENSAJE_EQUIPO_FALTA_CODIGO =
+  'Escribe el código de 8 dígitos que te dio el administrador.';
+export const MENSAJE_EQUIPO_EN_PC =
+  'En una computadora no se autoriza desde esta página. Pide un código al administrador y ejecuta el programa «Autorizar equipo»; los pasos están en la guía «Autorizar equipos».';
+export const MENSAJE_EQUIPO_UNA_SOLA_VEZ =
+  'La contraseña se muestra una sola vez y el archivo se descarga una sola vez, durante 5 minutos. Si algo se pierde, pide un código nuevo.';
+export const MENSAJE_EQUIPO_INSTALAR =
+  'Anota la contraseña, descarga el archivo e instálalo. Después borra el archivo y vuelve a abrir el sistema.';
+export const MENSAJE_EQUIPO_ANDROID_OTRO_NAVEGADOR =
+  'Abre esta página en Chrome para autorizar este equipo.';

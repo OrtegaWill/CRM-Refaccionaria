@@ -567,6 +567,14 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
     expect(el.innerHTML).not.toMatch(/\b\d{8}\b/);
   });
 
+  it('IT-1072: «Acciones» reserva 14 × --space-12; sus botones no se recortan y la tabla se desplaza de lado si no caben', async () => {
+    const { el } = await lista();
+    const estilo =
+      (el.querySelector('ui-tabla [style*="--plantilla"]') as HTMLElement).getAttribute('style') ??
+      '';
+    expect(estilo).toContain('minmax(calc(var(--space-12) * 14), 4fr)');
+  });
+
   it('criterio 2: acciones de una PC pendiente con código vigente', async () => {
     const { el } = await lista();
     expect(acciones(el, 'Taller 1')).toEqual([
