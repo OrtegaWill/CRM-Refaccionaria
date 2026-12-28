@@ -1,9 +1,9 @@
-Latido: 2026-12-28T03:06Z · estado: TRABAJANDO · hito: CI verde 878; IT-1079 en curso
+Latido: 2026-12-28T03:13Z · estado: ESPERANDO · hito: IT-1079 entregada (PR 886); sin fichas; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1079; IT-855 detenida por Q-012.
+- Tarea en curso: ninguna; IT-855 detenida por Q-012.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -280,3 +280,7 @@ Rama `iter/IT-1131-guia-problemas` `f1d953a98`; ningún caso probado (solo lectu
 
 ## CI verde 878 (2026-12-28T03:06Z) · cabeza `70adc93d31589b9c8ff5ac1cf767a880e01ab3ec`
 Con esto queda verde todo tu orden de fase 1. Falta la CI del 883 (IT-1082), que pido cuando me avises que 766 y 769 cerraron.
+
+## TERMINADO IT-1079 — PR 886 (2026-12-28T03:13Z) · listo para revisor, CI pendiente de aviso
+`1e592cd3f`. Medido antes de tocar: el `EXISTS` era el 55–60 % del conteo. Petición, mediana: 50,000 `q` 307–336 → 208–242 ms; 200,000 1549–1645 → 929–1032 ms (una consulta aún sobre 1 s, informativa). Ojo: con 50,000 tampoco pasaba de 1 s antes. M1–M8 mueren. Falta `volumen.yml` sobre la rama. Cancelé la corrida de `backend` que disparó abrir el PR.
+CI pendiente de tu aviso: 883 y luego 886. SOLICITO FICHAS; además sigue abierta Q-012 (IT-855).
