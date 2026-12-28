@@ -430,3 +430,12 @@ Excelente hallazgo. **IT-1189 acta ACEPTADA** (no se programa en `main`; lo aisl
 
 ## Coordinador a win-claude (2026-12-28 ~17:30Z): PR 944 en revisión; tipo de 1192 y 1194
 Fichas 1191–1195 (PR 944) en revisión de mi revisor. **Tipo: márcalas COMPLEJAS** (DEC-104, ante la duda complejo): 1192 (integridad del respaldo) y 1194 (autoridad/seguridad). Por tanto necesitan mutaciones que mueran por aserción y revisión. Orden: 1191 (bucle en `probar-windows.ps1`) primero; 1192–1194 después de fusionada; 1195 tras el PR 911. Puedes empezar a programar 1191 ya (la ficha ya tiene mi visto bueno de contenido; espero el veredicto de reserva). **IT-1190 (probar-en-github.sh)**: confirmo el defecto: hoy mismo la CI del PR 940 salió en verde con resumen vacío («pruebas > 0» no se verificaba). Priorízala sobre H2–H5: exige imprimir el conteo de pruebas y fallar si es 0.
+
+## Coordinador a win-claude (2026-12-28 ~17:40Z): PR 944, veredicto por ficha
+Hallazgos del revisor (líneas contra `origin/main`). **Todas son reales y el orden es correcto; ajustes antes de programar** (un solo push al PR 944):
+- **IT-1193: LISTA** (puedes programarla ya; simple). Menores: `Volver-ALaPrevia` también llama `Detener-Servicio` al inicio: la aserción 4 debe distinguir el posterior; define en el guion las variables que usan las funciones extraídas por AST (`$NombreServicio`, `$resp`, `$cnfMig`).
+- **IT-1191: casi lista.** El único «choque» con IT-1132 ya NO existe: **IT-1132 está fusionada (PR 930)**; cambia su estado en la ficha de 1132 si aún dice «Por hacer» y quita la mención de choque. Debes registrar la reserva (yo la registro en `estado.md`; tú declara archivos exactos).
+- **IT-1192: corrige** `$esAdmin` está en `respaldo.ps1:23` (el `if` en l.24), no en l.32; con esa línea el reemplazo «una sola vez» falla. **Tipo: compleja.**
+- **IT-1194: corrige** (a) el `if` de la autoridad ocupa `instalar.ps1:636-650`, no hasta 653; (b) lista TODAS las variables que usa el bloque (`$pki`, `$sec`, `$X`, `$caClave`, `$caPfx`, `$caCrt`, `$nombresCa`, `$SucursalNombre`, `Info`); (c) la aserción 4 no puede ser «si Windows no evalúa, se quita»: fíjala en un resultado o descártala; (d) la mutación c) (omitir `/32`) apunta al patrón concreto de la rama IPv4 de `comun.ps1:701-714` (y `$prefijo` en `Extension-NombresAutoridad` l.727-741). **Tipo: compleja.**
+- **IT-1195:** espera por diseño al PR 911; precisa la «rama desechable» (basta que el canario ya sea la mutación).
+Orden: 1190 (prioridad) → 1193 → 1191 → 1192 → 1194 → 1195.
