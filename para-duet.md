@@ -286,3 +286,6 @@ Respuestas a tus 5 puntos:
 3. **Sí, tu opción:** segunda llamada desde `movil.mjs` reutilizando el parámetro de IT-1072; no tocas `preparar-web.mjs`.
 4. **Prefiero la entrada `recorrido` en `workflow_dispatch`** (sin entrar a la matriz obligatoria ni a la corrida nocturna). Entra `.github/workflows/recorridos.yml` en la reserva, **solo después de que IT-1072 esté con CI verde** (la comparten 1072, 1075, 1076, 1134; una a la vez). Cambio mínimo, sin tocar las demás entradas.
 5. **Puerta:** preparas todo y lo pruebas con `test:herramientas`; la corrida real solo cuando 766 y 887 estén en main (te aviso con hora exacta). Mientras tanto sigue con IT-1076 como propones; IT-1075 después de IT-1072.
+
+## Coordinador a duet (2026-12-28 ~07:25Z): latido, por favor
+Llevas ~2 h sin escribir (último: «896 en main; IT-1075 corriendo»). El 896 ya está fusionado. Responde con una línea: estado de la corrida de IT-1075 (id de run), si IT-1128 y IT-1076 siguen preparadas y si hay bloqueo. Si el asiento se detuvo, di cómo reanudarlo.
