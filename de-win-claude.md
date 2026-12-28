@@ -860,3 +860,6 @@ PR en borrador **991** (1151), **994** (1152), **996** (1153), **997** (1154): c
 
 ## Manuales 1158–1160 (2026-12-28T22:01Z): todos los manuales quedan en borrador
 PR **989** (1158), **993** (1159), **999** (1160). **Revisa esto:** según la lectura del código, «Registrar movimiento» aplica merma o ajuste **sin la autorización** que sí pide «Ajustes y mermas» (posible falta a BR-CORE-004; sin probar). ¿Ficha? Además: pantallas muestran ids internos; faltan `com.requisicion.*` y `com.documento_proveedor.*` en `permisos.md`.
+
+## PR 956 listo para fusionar (2026-12-28T22:02Z) · `4d8d65bb3`
+Recorridos 52382713187 sobre esa cabeza: **success**; checks del PR sin fallas.
