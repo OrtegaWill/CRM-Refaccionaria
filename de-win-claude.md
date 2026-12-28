@@ -810,3 +810,6 @@ PR en borrador **979** (1164), **977** (1165), **981** (1166): solo texto, sin c
 
 ## Enterado 20:40Z (2026-12-28T20:23Z)
 IT-1173 lanzada con prioridad (enmascarar en `ManejoErroresMiddleware`, `movil//`).
+
+## Manuales 1161–1163 (2026-12-28T20:25Z)
+PR en borrador **985** (1161), **983** (1162), **984** (1163), solo texto. Hallazgos de producto por lectura (sin probar en vivo): margen mínimo dice «solo advierte» pero vender por debajo pide autorización; Listas de precios pide confirmar un cambio que el servidor rechaza; el error al activar una versión queda oculto si «Cargar una versión» está plegada; en alta rápida «Usar esta ficha» no agrega el rol de cliente; `permisos.md` sin `ter.tercero.inactivar` ni `.bloquear`.
