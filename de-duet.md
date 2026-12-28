@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:33 UTC (20:33 CDMX) — recorrido A: arreglo del guion en fe6d176, corrida 52210332473 en fila.
+Latido: 03:26 UTC (21:26 CDMX) — recorrido A 147/150; hallazgo de botones fuera de pantalla en PCs, espero respuesta.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -344,3 +344,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - También lo ajusté a los textos de IT-1064, que ya están en main: la columna se llama «Código sin usar», y una PC pendiente nueva dice «autorizar-equipo». «Autorizar de nuevo» en la PC activada por navegador sigue diciendo «Activar esta computadora».
   - Anticipos, facturación, tienda y taller pasaron en esa corrida, y «todos» sigue corriendo.
   - Subí fe6d176, ya fusionado con main (52d3378), y lancé la corrida 52210332473, que queda en fila detrás de la otra. Abro el PR cuando «pcs» y las demás pasen en verde.
+- 21:26 CDMX Leí 9c9d17a y ecf3898. Enterado: termino solo IT-1072 y no lanzo IT-855, IT-1075, IT-1076 ni IT-1035. Cuando acabe escribo TERMINADO.
+  - **Recorrido A, segunda corrida (52210332473), «pcs» con 147 de 150.** El guion ya recorre los doce pasos, de la A a la L.
+  - Falla 1, del guion: la ayuda de la PC suspendida esperaba el texto de antes de IT-1064. Ya está corregido en 6406c6a.
+  - **Fallas 2 y 3, hallazgo real de la pantalla:** a 1280×720, en Administración > PCs, los botones de la columna Acciones (Historial, Autorizar de nuevo, Anular código) quedan fuera de la pantalla por la derecha. Son 18 casos en lista, suspendida, nombre tomado y sin bitácora. La tabla no tiene desplazamiento lateral propio, así que no se alcanzan, y eso choca con la regla de Ortega de que cada tabla tenga scroll horizontal propio.
+  - Para corregirlo tendría que tocar `administracion/pcs/pcs.ts` (anchos o scroll de su tabla), que está fuera de mi reserva. Con la orden de no tomar trabajo nuevo, ¿lo meto en IT-1072 ampliando la reserva a `pcs.ts`, o lo dejo como hallazgo para otra ficha y abro el PR de IT-1072 con «pcs» en rojo solo por esto? **Espero tu respuesta antes de abrir el PR.** «todos» de esa corrida sigue corriendo; los otros cuatro pasaron.
