@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -18,15 +19,17 @@ internal static class RutasDeSurtido
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
-        grupo.MapPost("/ordenes/{id:guid}/solicitudes-surtido", SolicitarAsync).ConPermiso(PermisosDeTaller.RefaccionSolicitar).Idempotente();
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
+        grupo.MapPost("/ordenes/{id:guid}/solicitudes-surtido", SolicitarAsync).ConPermiso(PermisosDeTaller.RefaccionSolicitar).Idempotente().WithMetadata(limiteListas);
         grupo.MapGet("/ordenes/{id:guid}/lineas", LineasAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/surtido-pendiente", PendientesAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar);
         grupo.MapGet("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
-        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", EntregarAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/devoluciones", DevolverAsync).ConPermiso(PermisosDeTaller.RefaccionDevolver).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/ajustar-requerido", AjustarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/sustituir", SustituirAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/completar-reservas", CompletarAsync).ConPermiso(PermisosDeTaller.RefaccionSolicitar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", EntregarAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/devoluciones", DevolverAsync).ConPermiso(PermisosDeTaller.RefaccionDevolver).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/ajustar-requerido", AjustarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/sustituir", SustituirAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPost("/ordenes/{id:guid}/completar-reservas", CompletarAsync).ConPermiso(PermisosDeTaller.RefaccionSolicitar).Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> SolicitarAsync(Guid id, HttpContext http, IConexionOperacion operacion, SurtirRefacciones caso, CancellationToken ct)

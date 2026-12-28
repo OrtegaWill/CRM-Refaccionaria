@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -16,14 +17,16 @@ internal static class RutasDeEntrega
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapGet("/ordenes/{id:guid}/entrega", PrevioAsync).ConPermiso(PermisosDeTaller.OrdenConsultar);
-        grupo.MapPost("/ordenes/{id:guid}/pasar-a-credito", PasarACreditoAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).SuspendibleEnEmergencia().Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/entregar", EntregarAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/pasar-a-credito", PasarACreditoAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).SuspendibleEnEmergencia().Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/entregar", EntregarAsync).ConPermiso(PermisosDeTaller.OrdenEntregar).Idempotente().WithMetadata(limiteListas);
 
         // OC-19b (IT-554): comprobante de entrega, garantías y reingreso de piezas después del cierre.
         grupo.MapGet("/ordenes/{id:guid}/entrega/pdf", ComprobanteAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/garantias", GarantiasAsync).ConPermiso(PermisosDeTaller.OrdenConsultarTodas);
-        grupo.MapPost("/ordenes/{id:guid}/reingresos", ReingresarAsync).ConPermiso(PermisosDeTaller.RefaccionDevolver).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/reingresos", ReingresarAsync).ConPermiso(PermisosDeTaller.RefaccionDevolver).Idempotente().WithMetadata(limiteListas);
     }
 
     private static async Task<IResult> ComprobanteAsync(Guid id, HttpContext http, ComprobanteDeEntrega caso, CancellationToken ct)

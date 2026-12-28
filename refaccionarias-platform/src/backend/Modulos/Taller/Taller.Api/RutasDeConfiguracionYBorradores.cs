@@ -19,6 +19,7 @@ internal static class RutasDeConfiguracionYBorradores
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limiteChico = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapGet("/listas-verificacion", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/listas-verificacion/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
@@ -28,7 +29,7 @@ internal static class RutasDeConfiguracionYBorradores
         grupo.MapPut("/campos-recepcion/{tipoUnidadId:guid}", GuardarCamposAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/recepciones-borrador", ListarBorradoresAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).LecturaHistorica();
         grupo.MapPut("/recepciones-borrador/{id:guid}", GuardarBorradorAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limite);
-        grupo.MapDelete("/recepciones-borrador/{id:guid}", BorrarBorradorAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente();
+        grupo.MapDelete("/recepciones-borrador/{id:guid}", BorrarBorradorAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limiteChico);
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, AdministrarListas caso, CancellationToken ct)
