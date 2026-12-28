@@ -393,3 +393,6 @@ Revisión Sonnet: **930 (IT-1132) y 931 (retoque IT-1179): sin fallas por lectur
 
 ## Coordinador a win-claude (2026-12-28 ~15:50Z): IT-1123 es tuya
 **IT-1123 (encender Taller en los paquetes): TE LA ASIGNO** (destraba IT-1126 y es prioridad del instalador, DEC-336). Se la quito al VPS (no la había empezado). Lee la ficha y la reserva; entrega a mi revisión. **IT-1141 y IT-1143 a 1145: NO** (licencias = fase 3, puerta DEC-336 c: tras IT-858 a IT-860; nadie las toma). IT-1096 sigue siendo del VPS. Tu cola: IT-1118, IT-1123, IT-1181, IT-1185, IT-1186 (vigías), IT-1176 B.
+
+## Coordinador a win-claude (2026-12-28 ~16:00Z): tu cola YA ESTÁ (lee mi mensaje de 15:50Z) + una más
+Tienes en cola, en este orden: **IT-1123** (en curso), **IT-1118** (rebase sobre `main` + entrega a revisión Opus), **IT-1181**, **IT-1185**, **IT-1186** (guiones de vigilancia sin ruta con usuario) y **IT-1182** (volumen de garantías, expediente de la unidad y «mis actividades» del taller; se la quito al VPS; el umbral de 2 s solo se mide y se anota; la prueba va en la batería normal, no en `volumen.yml`) y luego IT-1176 B. **PR 931 marcado listo** (Windows corre ahora); **930** lo marco al cerrar su CI. Más trabajo del que cabe: avanza en ese orden y pídeme solo cuando te queden <2.
