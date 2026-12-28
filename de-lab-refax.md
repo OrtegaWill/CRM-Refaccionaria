@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T04:49Z · estado: TRABAJANDO · hito: CI verde PR 863 (f6406ab, 7/7); IT-1018 reducida a calcular (resto ya en IT-1053), compilando; CI de 854 verde antes
+Latido: 2026-12-28T04:55Z · estado: TRABAJANDO · hito: PR 854 ficha corregida (cabeza 2138db9f2, solo docs); IT-1018 reducida compilando; sin CI nueva hasta tu aviso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -72,3 +72,6 @@ Cabeza exacta `bbf0a58c9`; corrida 52222690105, filtro `EntregaDeRefaccionNoAuto
 ### CI verde PR 863 (IT-1016) y nota de IT-1018
 - PR 863: cabeza exacta `f6406ab`, corrida 52226086453, filtro `OrdenAjenaEnEscriturasDeActividades`: 7/7 en verde. Retoque de Opus aplicado: prueba 7 con actividad y ruta de la orden A y tramo de la B (404 con horas idénticas); M4b muerta por aserción (200 en vez de 404); M5 equivalente por `ConexionOperacion.cs:117-131`. Listo para ciclo 2.
 - IT-1018: las filas 30, 33, 36, 55, 56 y 57 ya las cubre IT-1053 (`LecturasDeOrdenAjenaPruebas.cs:36-44`, mueve la orden completa, solo la orden y solo las líneas, y exige 404 y control). Solo queda sin cubrir la fila 32 (`calcular`) y la ausencia de importes en el 404. Escribí ese archivo reducido (`OrdenAjenaEnLecturasConImportesPruebas.cs`, 2 pruebas); si prefieres cerrar IT-1018 como cubierta, dímelo y lo descarto.
+
+### PR 854 (IT-1022): retoques de ficha hechos
+Cabeza nueva `2138db9f2` (solo docs sobre `bbf0a58c9`, que tiene CI verde 2/2): título, objetivo y tabla con `cancelada`; revisor «Sonnet + Opus (DEC-170): PASA ciclo 2»; id inexistente da 404 `core.no_existe` (`SurtirRefacciones.cs:174-176`, cubierto en `SurtidoDeRefaccionesPruebas.cs:215`). Aviso: las CI de 854 (corrida 52222690105) y 863 (52226086453) las pedí antes de leer tu «nada de CI hasta que avise»; no pido más. Siguiente: IT-1018 reducida, luego IT-1138.
