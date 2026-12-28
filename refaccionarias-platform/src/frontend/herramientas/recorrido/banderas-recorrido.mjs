@@ -8,6 +8,7 @@ export function banderasDelRecorrido(recorrer) {
     taller: recorrer[0] === 'taller' || recorrer.includes('rediseno'),
     // IT-1072: Administración > PCs solo existe con `pcConParDeClaves`; con ella el navegador se activa como PC antes de entrar,
     // así que solo la enciende `pcs`, que se pide solo.
-    pcConParDeClaves: recorrer[0] === 'pcs',
+    // IT-1128: `movil` también (sin ella no existe `/autorizar-equipo`); se pide solo y compila aparte la copia con ella apagada.
+    pcConParDeClaves: recorrer[0] === 'pcs' || recorrer[0] === 'movil',
   };
 }
