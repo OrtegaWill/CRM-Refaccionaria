@@ -159,7 +159,8 @@ export async function recorrer({ navegador, siembra: s }) {
       url: ultima ? ultima.url().replace(/^.*\/api\/v1/, '') : null,
       estado: ultima?.status() ?? null,
       cuerpo: ultima ? await ultima.json().catch(() => null) : null,
-      columnas: (await x.locator('[role="columnheader"]').allInnerTexts()).map(limpio),
+      // Por su texto, no por `innerText`: el estilo muestra los encabezados en mayúsculas (como en IT-1072).
+      columnas: (await x.locator('[role="columnheader"]').allTextContents()).map(limpio),
       filas: await x
         .locator('.cuerpo [role="row"]')
         .evaluateAll((rs) =>
