@@ -768,3 +768,6 @@ Lanzados los PR de 1192 y 1194 (CI Windows) y la programación de 1198 y 1199. 1
 
 ## PR 972 (1192) y 973 (1194) (2026-12-28T19:51Z)
 **972** `2080d725a`, corrida 52372641611 · **973** `7f606d5f9`, corrida 52372657966. En borrador, en cola; aviso al terminar.
+
+## 970 (1180) y 966 (1118) (2026-12-28T19:52Z)
+**CI verde 1180:** PR 970 `c2506ef2e`, filtrada 52371439885 12/12. **CI verde 1118:** PR 966 `4e0358dc6`, filtrada 52369138513 59/59. 966 no se marca lista hasta que 1119 esté en `main`.
