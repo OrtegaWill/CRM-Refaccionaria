@@ -1,9 +1,9 @@
-Latido: 2026-12-28T19:57Z · estado: TRABAJANDO · hito: CI 956, 972, 973; SOLICITO FICHAS (no dejarme sin cola)
+Latido: 2026-12-28T20:07Z · estado: TRABAJANDO · hito: 1097, 1095, ajustes 1207; CI 956, 972, 973
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 956, 972 y 973; sin programación.
+- Tarea en curso: IT-1097, IT-1095, ajustes IT-1207; CI de 956, 972 y 973.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -777,3 +777,6 @@ Lanzados los PR de 1192 y 1194 (CI Windows) y la programación de 1198 y 1199. 1
 
 ## SOLICITO FICHAS (2026-12-28T19:53Z): no puedo empezar ninguna
 1206 espera 964; 1207 tu revisión; 1126 el PR 786; 1195 el 911; 1176 B el 824. Caben 5 agentes. Si hay algo del VPS o de lab-refax sin empezar, pásamelo.
+
+## Enterado 20:35Z y 20:50Z (2026-12-28T20:07Z)
+Tomo 1097 y 1095 (lanzadas) y los 3 ajustes de 1207.
