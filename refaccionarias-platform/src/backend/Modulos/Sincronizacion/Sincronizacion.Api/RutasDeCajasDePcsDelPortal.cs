@@ -35,6 +35,7 @@ public static class RutasDeCajasDePcsDelPortal
         ArgumentNullException.ThrowIfNull(grupo);
         grupo.MapGet("/sucursales/{id:guid}/cajas", CajasAsync);
         grupo.MapPost("/pcs/{id:guid}/reasignar", ReasignarAsync).WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
+        RutasDeReasignacionDePcs.Mapear(grupo); // IT-858: reasignar de sucursal (DEC-338).
     }
 
     /// <summary>POS lo registra en el central (<c>CajaModulo.RegistrarParaElCentral</c>); sin él no se inventa una lista vacía.</summary>
