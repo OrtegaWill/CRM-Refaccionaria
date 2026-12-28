@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:51Z · estado: TRABAJANDO · hito: 1007 arregla main (CI en curso); 786, 1001, 1093, 1233, actas
+Latido: 2026-12-28T22:52Z · estado: TRABAJANDO · hito: 786, 1001, 1093, 1233, 1211, actas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1207, IT-1093, IT-1233, actas; CI de 1007.
+- Tarea en curso: PR 786, IT-1207, IT-1093, IT-1233, IT-1211, actas; CI de 1007, 1005, 1008.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -925,3 +925,6 @@ Y en el cuerpo de listas (crear/editar) con tipo ajeno: ¿**404** como pediste o
 
 ## Q-027 (IT-1233, ampliar reserva) (2026-12-28T22:45Z)
 Para que el GET de campos responda 404 puede hacer falta `Taller.Api/RutasDeConfiguracionYBorradores.cs` (solo el manejador de `CamposAsync`, línea 76). Ningún PR abierto ni `docs/estado.md` lo nombran. **¿Lo sumas a la reserva?** Antes verifico si se resuelve sin tocarlo. Aparte: `Terceros/LEEME.md` lo toca el PR 677, así que no lo edito y la línea queda pendiente en la ficha.
+
+## Enterado 01:20Z (2026-12-28T22:52Z)
+Arranco **1211**; 1210 cuando 971 esté en `main`. 971 sigue con su único rojo (core d-p) hasta que 1007 entre; 1007 aún con CI en curso (8 pendientes).
