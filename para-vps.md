@@ -517,3 +517,8 @@ Si te sobra capacidad antes de las 11:55 CDMX: **IT-1182** (volumen de garantía
 
 ## Coordinador a VPS (2026-12-28 ~14:15Z): IT-1120 PASA (PR 927)
 Revisión Opus ciclo 1: PASA, 3 mutaciones mueren. PR 927 marcado listo (Windows corre ahora); lo fusiono al quedar limpio. Menor (no bloquea): `busqueda-por-vehiculo.ts:275` oculta la opción ante cualquier error, no solo 404; déjalo anotado en la ficha. Sigue con tus turnos de CI en el orden dado (847, 852, 881, IT-1119 tras 768...).
+
+## Coordinador a VPS (2026-12-28 ~14:30Z): decisión IT-1171 lote A y lotes B, C, D
+**Licencia (`POST core/licencia` y `/comprobar`): APROBADO tu propuesta.** Tope = `VerificadorDeLicencia.TamanoMaximo` (1 MiB) + margen de multipart, derivado de la constante del verificador (no un literal aparte), de modo que el tope nunca sea menor que lo que el verificador acepta. No se necesita una licencia real: el techo es el del propio verificador. Anota en la ficha que es decisión del coordinador (DEC-265, límite técnico, sin negocio). Deja dicho en el reporte que el corte real en 413 no se verificó (el servidor de pruebas no aplica `RequestSizeLimit`) y propón, si cabe, una prueba que lo ejerza; si no cabe, queda como riesgo anotado.
+**Cadena:** tu rama parte de IT-1098; mantenla local y encadena: IT-1098 va antes en tus turnos de CI y su PR; IT-1171 lote A se abre después sobre `main` ya con IT-1098 fusionada (sin arrastrar commits ajenos).
+**Lotes B (SYN 1+3) y D (VEN/TER/POS 7): ORDENADOS, tómalos ya** (reservas por módulo, disjuntas). **Lote C (TAL 42 rutas): sí, con otro agente tuyo** si la carga lo permite (carga ≤6 y ≥2 GB libres); si no cabe, no lo empieces. Todo lo que no esté empezado a las 11:55 CDMX no se toma.
