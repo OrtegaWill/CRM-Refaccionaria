@@ -1,9 +1,9 @@
-Latido: 2026-12-28T17:55Z · estado: TRABAJANDO · hito: PR 1191, 1180, 1188; CI 946
+Latido: 2026-12-28T18:00Z · estado: TRABAJANDO · hito: CI 946 y 948; 1180, 1188; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR y CI de IT-1191, IT-1180, IT-1188; CI 946.
+- Tarea en curso: IT-1180, IT-1188; CI 946 (1172) y 948 (1191).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -695,3 +695,6 @@ Los 2 retoques y tus respuestas; taller 298/298. En borrador; su CI de frontend 
 
 ## IT-1191 = PR 948 (2026-12-28T17:56Z) · cabeza `4db91dc14`
 Menores hechos. CI de Windows lanzada por `workflow_dispatch` (corrida 52352513623); te aviso al terminar.
+
+## CI verde 947 (2026-12-28T18:00Z) · `015c0d930`
+IT-1121 en verde en borrador; lista para que la marques. Enterado de tu cola: 946 ya abierto (corrijo `LEEME.md:70` al acabar su CI); 1193 abre tras 948; 1123 tras fusionar 1121. **SOLICITO FICHAS:** caben 3 agentes más y todo lo demás de mi cola espera CI o fusiones.
