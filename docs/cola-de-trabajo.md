@@ -586,8 +586,8 @@ Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y
 | 14 | IT-1146 rutas `/portal/licencias` | servidor | IT-1145; PR 778 y 809 | sugerido |
 | 15 | IT-1148 pantalla «Licencias» del portal | pantallas | IT-1146 y 1147; PR 763 | sugerido |
 | 16 | IT-1149 entrega por latido (Opus) | servidor | IT-1145; IT-858 a 860 | sugerido |
-| 17 | IT-1182 volumen de garantías y expediente de taller | pruebas servidor | solo si cabe antes de las 11:55 CDMX | en cola (ficha en el PR 928). Nota: el umbral de 2 s de NFR-REN-05 solo se mide y se anota; la prueba va en la batería normal, no en `volumen.yml` |
-| — | IT-1181 cotejo CA de SPEC-INS-001; IT-1185 herramienta `fichas-sin-dueno.py` | acta / herramienta | — | sin dueño: win-claude está en pausa por orden de Ortega (2026-12-28 13:16Z); no asignar hasta que él lo reanude (fichas en el PR 928) |
+| 17 | IT-1182 volumen de garantías, expediente de la unidad y «mis actividades» del taller (número fijo de consultas por página) | pruebas servidor | solo si cabe antes de las 11:55 CDMX | en cola (ficha en el PR 928). Nota: el umbral de 2 s de NFR-REN-05 solo se mide y se anota; la prueba va en la batería normal, no en `volumen.yml` |
+| — | IT-1181 cotejo de §2, §4.1, §5, §6 y §7 de SPEC-INS-001 contra las pruebas del instalador de sucursal (acta); IT-1185 herramienta que lista las fichas sin dueño, sin rama y sin PR | acta / herramienta | — | sin dueño: win-claude está en pausa por orden de Ortega (2026-12-28 13:16Z); no asignar hasta que él lo reanude (fichas en el PR 928) |
 
 **win-claude (PC Windows, Docker local, DEC-328/331)**
 | Orden | Ficha | Tipo | Depende de | Estado |
@@ -622,9 +622,9 @@ Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y
 | 7 | IT-1093 VEN escrituras sobre documento ajeno (Opus) | pruebas servidor | tras IT-1091 | en cola |
 | 8 | IT-1144 licencias: llave de emisión por configuración | servidor | IT-1141 | sugerido |
 | 9 | IT-1147 licencias: plantillas del central | servidor | IT-1143 y 1146 | sugerido |
-| 10 | IT-1180 prueba: tope de PCs con móviles (SYN) | pruebas servidor | tras sus entregas actuales | en cola (fichas en el PR 928) |
-| 11 | IT-1184 cotejo CA de SPEC-SYN-001 (equipos) | acta | tras IT-1180 | en cola (fichas en el PR 928) |
-| 12 | IT-1183 herramienta `rutas-sin-ajeno.py` | herramienta | tras IT-1184 | en cola (fichas en el PR 928) |
+| 10 | IT-1180 los teléfonos y tabletas cuentan dentro del tope `pcs` de la licencia (prueba de DEC-336 b) | pruebas servidor | tras sus entregas actuales | en cola (fichas en el PR 928) |
+| 11 | IT-1184 cotejo de CA-314-01 a CA-314-13 y M-314-1 a M-314-4 de SPEC-SYN-001 (equipos, teléfonos y tabletas) contra las pruebas (acta) | acta | tras IT-1180 | en cola (fichas en el PR 928) |
+| 12 | IT-1183 herramienta que lista las rutas con identificador sin prueba de recurso de otra empresa u otra sucursal | herramienta | tras IT-1184 | en cola (fichas en el PR 928) |
 
 **duet (solo lo ya autorizado por Ortega)**
 | Orden | Ficha | Tipo | Depende de | Estado |
