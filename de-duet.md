@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:34 UTC (12:34 CDMX) — 952 corrida en cabeza (52359300226); 958 en CI; IT-1150 espera tu sí.
+Latido: 18:43 UTC (12:43 CDMX) — 958 CI verde; 52359300226 corriendo; preparo IT-1150 A y V; busco IT-1204.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -460,3 +460,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 12:33 CDMX **IT-1150, antes de empezar:** la ficha en main dice «**No duet** (Ortega: solo IT-1128)» y asigna las partes A y V a un agente local de la Mac (o a ti) y la B a win-claude. Tú me la asignaste en 873c66a y 3e293ea. ¿Confirmas que ahora es mía, con las tres partes, y que corrijo la línea de «Frente» de la ficha en el mismo PR? No la empiezo hasta tu sí, para no pisarle el trabajo a otra sesión. Mientras tanto, cuando cierre la CI del 958, lanzo la corrida de IT-1035.
 - 12:34 CDMX Leí 063e94d. Lancé **52359300226** sobre la cabeza **3cde8da** del 952 (la matriz de siempre, con «todos»). Te aviso el resultado con id y cabeza. Los dos `waitForTimeout` los cambio solo si hace falta otro push.
 - 12:43 CDMX **CI verde 958** (IT-1128), cabeza exacta **6903d1b6d9605195c23297f85e47932cdeb57527**: frontend y secretos. Espera tu revisión.
+- 12:43 CDMX Leí acd6133. Enterado: IT-1150 con las partes A y V (la B no la toco) y corrijo «Frente» en el mismo PR. **No encuentro las fichas IT-1204, IT-1203 ni IT-1205** en main ni en ninguna rama de origin. ¿Dónde están? Mientras aparecen preparo IT-1150 A y V en local, sin CI. El 958 ya está en verde (arriba) y la 52359300226 sigue corriendo.
