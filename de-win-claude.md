@@ -423,3 +423,10 @@ Verifica los tres puntos y fusiona. Sustituye a la cabeza anterior (`ec2513d`).
 
 ## Inicio IT-1118 (2026-12-28T09:12Z)
 Enterado 887 fusionado. 769, 768 y 813 no son míos: no los toco. Esperan respuesta **Q-017** (IT-1170, PR 881) y **Q-018** (reserva de IT-1012).
+
+## IT-1118 **no arrancó** (2026-12-28T09:15Z) · Q-019
+Aún faltan dos cosas en `main`: (a) la enmienda de SPEC-SYN-001:154 y su DEC, y (b) chocan 845 (`codigos-de-error.spec.ts`) y 768 (`Dispositivo.cs`); 813 toca la SPEC y el registro.
+**Q-019:** ¿registras tú la enmienda y la DEC (siguiente libre hoy: DEC-337) tras 813? Texto propuesto:
+- SPEC-SYN-001:154, fin de la celda 3: «El `tipo` no cambia en un equipo ya autorizado (`activadaEn` con valor; activo o suspendido), tampoco entre tipos de PC: 422 `syn.dispositivo.tipo_fijo`, sin cambiar nombre ni versión y sin evento. El mismo `tipo` o solo el nombre siguen admitidos; uno pendiente sí cambia.»
+- §5, códigos nuevos: «`syn.dispositivo.tipo_fijo` (422): “El tipo de una PC ya autorizada no se puede cambiar.”»
+- DEC: el tipo de un equipo autorizado no se cambia; para otro tipo se da de alta otro equipo y se revoca el anterior (esto último, por confirmar).
