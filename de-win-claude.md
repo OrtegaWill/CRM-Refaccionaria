@@ -636,3 +636,6 @@ Causa confirmada en InnoDB: la apertura tomaba enlace→estado y el latido estad
 
 ## CI verde 861 (2026-12-28T16:52Z) · `4e2f409d3`
 Corrida filtrada 52339971079: 14/14. Ojo: `probar-en-github.sh` salió con 1 aun en verde («no pude leer el registro»: `gh` ahora pide `--allow-escape-sequences`); merece ficha simple. Mutación extra del campo en el 404: no corrida.
+
+## CI 912 y turno de 1177 (2026-12-28T16:53Z)
+912 `68587e65b`: verde en Linux (Windows corre al marcarlo listo); falta `recorridos.yml` taller, dime cuándo. 1177: `main` unido (`cbbebc276`), abro PR en borrador y pido CI filtrada.
