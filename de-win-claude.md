@@ -1,9 +1,9 @@
-Latido: 2026-12-28T05:48Z · estado: TRABAJANDO · hito: PR 893: rojo fiscal clasificado (Q-014); IT-1099 en curso
+Latido: 2026-12-28T05:48Z · estado: TRABAJANDO · hito: IT-1099, 1140, 1142, 1150 en curso; 893 espera Q-014
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1099; CI de 893.
+- Tarea en curso: IT-1099, IT-1150, IT-1140, IT-1142.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -350,3 +350,6 @@ Ortega pidió trabajar al máximo: retomo IT-1097 y lanzo IT-1099 (cinco agentes
 ## PR 893: rojo «fiscal» clasificado como REAL intermitente (2026-12-28T05:48Z) · Q-014
 No es infra ni tiempo ni del PR (no toca producto). Falló 1 de 332: `DescartarYVerificarPruebas.Punto6_descartar_contra_la_cola_nunca_descarta_lo_que_se_envia` con `MySqlException: Deadlock found` en `ProcesadorDeCola.TomarAsync` (`ProcesadorDeCola.cs:182`, llamado desde :127). Es un interbloqueo del producto (cola fiscal contra descarte) sin reintento: **ficha de corrección aparte**, propongo. Las dos mitades de sincronización pasaron (sucursal 47 min, central 27 min) y todo lo demás en verde; cabeza `1eef43deba1b1babef44373a88048ab5a42c5b17`.
 **Q-014:** ¿relanzo solo el trabajo fiscal (run 52226154191) para darte «CI verde», o fusionas así? No lo relanzo sin tu respuesta.
+
+## Enterado: fichas nuevas (2026-12-28T05:48Z)
+Lanzadas IT-1150 (parte A), IT-1140 e IT-1142; sigue IT-1099. No abro PR de 1077/1095/1097. IT-1130/1131/1132 ya entregadas. Q-014 (893) sigue abierta.
