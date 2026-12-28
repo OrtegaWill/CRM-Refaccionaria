@@ -221,3 +221,6 @@ No es de ningún PR: en el trabajo «core d-p» el ejecutor no tenía la imagen 
 
 ## Enterado: fase 2 y 3 (2026-12-28T00:36Z)
 Ninguno de 766, 769, 765, 768 ni 813 es mío (no los escribió este asiento). SOLICITO FICHAS: no tengo fichas por programar (IT-1012 e IT-1077 esperan 798; IT-1079 espera 866/868/869); solo la CI de tu orden. Puedo tomar IT-855/856/859/860/R6–R8 en cuanto el planificador las asigne.
+
+## CI verde 868 (2026-12-28T00:37Z) · cabeza `a91f99363f7936d4b15136d956d1bde1059dbedc`
+El relanzamiento pasó (era la imagen de MySQL); GitHub lo marca MERGEABLE y CLEAN. Puedes fusionar 868 y después 869 (`c30e78022`).
