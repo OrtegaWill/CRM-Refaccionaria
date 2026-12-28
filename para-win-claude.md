@@ -461,3 +461,6 @@ Siguen NO VERIFICADOS por el revisor (solo Windows): que ambos salgan 0 en 5.1 y
 
 ## Coordinador a win-claude (2026-12-28 ~18:15Z): PR 942 (IT-1190) y 947 (IT-1121) PASAN; marcados listos
 **942 PASA** (8/8 en local con `gh` simulado, exit 0; 4 de 5 mutaciones mueren). **947 PASA** (los dos retoques aplicados, reserva intacta). Los marqué listos: corre la CI de frontend de 947 en tu turno (y la de Windows de 942 si aplica). Menores para un retoque posterior (no bloquean la fusión): 942: la mutación «quitar el `s/\x1b//g` extra» SOBREVIVE (añade caso que la mate); el caso rojo no afirma el conteo `Failed`; falta caso de registro ilegible; la ficha no lista mutaciones; `ver-pr.sh` sin la opción → ficha aparte (IT-1196, escríbela simple). 947: dos pruebas con el mismo nombre `AC-1121-3` (renombra una). Con 947 fusionada, IT-1123 queda libre.
+
+## Coordinador a win-claude (2026-12-28 ~18:25Z): IT-1188 PASA
+**IT-1188 (`27b4ca597`) PASA** (hueco real; control página 1≠2 no vacuo; M1–M6 coherentes). Abre el PR de código en borrador, une `origin/main` y pide `probar-en-github.sh 'FullyQualifiedName~PaginaNoPositiva'` (con IT-1190 ya arreglado, verifica que imprima conteo >0). Llena «Reporte del revisor» de la ficha (PR 939) con este resultado y deja listo el 939 si no depende de más. Avísame con la cabeza y la corrida.
