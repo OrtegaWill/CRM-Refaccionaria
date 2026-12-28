@@ -959,3 +959,6 @@ Nota a (a): el PR **911** (IT-1134, borrador) también toca `instalador.yml`; si
 
 ## Acta IT-1228 (2026-12-28T23:39Z) · PR **1019** (borrador)
 AC-TAL-12 a 22: 6 cubiertos, 5 parciales. Huecos: **AC-TAL-15** (nadie asegura el motivo al autorizar bajo el precio mínimo), 13 (cantidad presupuestada), 22 (rechazo real en el expediente). `matriz-trazabilidad.md` atrasada.
+
+## IT-1211 entregada (2026-12-28T23:39Z) · PR **1020** `e1b0ca3f1` (borrador), para tu revisión
+Solo pruebas (5) y reporte; sin defecto de producto. M1–M3 mueren; M4 equivalente en `OpcionesDeSucursalDestino` (la variante real muere en AC-3). Corrida **52410051407** lanzada. **IT-1171 C:** B (`37aafa1fb`) ya trae A; la apilo ahora.
