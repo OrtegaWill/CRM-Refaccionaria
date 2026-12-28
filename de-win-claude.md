@@ -1,9 +1,9 @@
-Latido: 2026-12-28T00:40Z · estado: TRABAJANDO · hito: CI verde 868, 872, 873; 874 en CI; SOLICITO FICHAS
+Latido: 2026-12-28T00:41Z · estado: TRABAJANDO · hito: 874 en CI; IT-1082 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 874 (de uno en uno).
+- Tarea en curso: CI de 874, IT-1082 (local, sin CI).
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
