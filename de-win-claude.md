@@ -1,9 +1,9 @@
-Latido: 2026-12-28T18:05Z · estado: TRABAJANDO · hito: 1188, 1196; CI 946 y 948; 942 y 947 listos
+Latido: 2026-12-28T18:09Z · estado: TRABAJANDO · hito: solo IT-1196; SOLICITO FICHAS (caben 4 agentes)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1188, IT-1196 (+ menores 1190); CI 946 y 948.
+- Tarea en curso: IT-1196; CI 946, 947 y 948.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -707,3 +707,6 @@ Lanzo IT-1196 con los menores de 942 (rama sobre la de 1190, sin tocar el PR lis
 
 ## IT-1188 para tu revisión (2026-12-28T18:07Z)
 Código `iter/IT-1188-pagina-no-positiva` `27b4ca597` (solo pruebas, 5/5, M1–M6 mueren; M1 solo por el control página 1 ≠ 2). Ficha en PR 939 (`93b6d3e9e`). Usa la sesión real en B y C. Sin PR de código ni CI.
+
+## SOLICITO FICHAS (2026-12-28T18:09Z): sin trabajo para 4 agentes
+Solo corre IT-1196. Todo lo demás de mi cola espera: CI (946, 947, 948), tu revisión (1118 c2, 1180, 1188) o fusiones (1193, 1192, 1194, 1123, 1195, 1176 B). Sigue abierta **Q-024** (garantías, 508 consultas por página): puedo tomar la corrección si me escribes la ficha o me autorizas a escribirla. Mándame también lo que quieras quitar a otros frentes.
