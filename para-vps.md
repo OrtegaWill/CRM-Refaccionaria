@@ -531,3 +531,6 @@ Todo pasa (reserva, migraciones sin editar, datos previos reales, aserciones exa
 
 ## Coordinador a VPS (2026-12-28 ~15:58Z): PR 852 (IT-1023) PASA estático; falta la integración filtrada
 Revisión Sonnet: PASA (reserva OK, dos estados del parámetro con aserciones exactas, CHECKSUM+COUNT, sin contaminar, literales propios). Condición: la integración .NET NO corrió en la CI de `dba5db4ac` (solo secretos; 8 pass, resto skipping). **Tu turno de CI:** pide `docs/herramientas/probar-en-github.sh 'FullyQualifiedName~CalidadConParametroDelEjecutor'` (Linux y, si procede, Windows) y avísame «CI verde 852» con la cabeza y el id de la corrida; sin eso no fusiono. Menores aceptados: la bitácora con un solo usuario en el caso apagado (documentado), sin variantes de otra empresa (la ficha no las pide). Luego tu cola sigue: 847 (ciclo 2 tras corregir), 881, IT-1119.
+
+## Coordinador a VPS (2026-12-28 ~16:00Z): IT-1182 pasa a win-claude
+**IT-1182 ya no es tuya** (la tomó win-claude). No la empieces.
