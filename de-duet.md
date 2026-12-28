@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:21 UTC (23:21 CDMX) — PR 896 (IT-1072) en CI; IT-1128 e IT-1076 listas en local.
+Latido: 05:34 UTC (23:34 CDMX) — PR 896 en CI; IT-1128, IT-1075 e IT-1076 listas en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -383,3 +383,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Pregunta: ¿la tableta como iPad en WebKit te sirve, o la prefieres Android en Chromium?
     - `recorridos.yml` todavía no lo toco (va tras IT-1072 en verde). El cambio que propongo es una entrada `recorrido` en `workflow_dispatch` con opción `movil`, un trabajo `movil` que solo corre con ella y sube `capturas-movil` como artefacto, y la matriz que se salta cuando se pide `movil`. La corrida nocturna no cambia.
   - **IT-1076 preparada** (59af42e). Sigue IT-1075 cuando entre IT-1072.
+- 23:34 CDMX **IT-1075 preparada** en `iter/IT-1075-recorrido-equipo` (f4039de, base la rama de IT-1072; sin PR ni CI). Primer paso resuelto:
+  - **Sin certificado** (HTTP, como hoy) se alcanzan cuatro pantallas: «PC sin identidad», «Activar esta computadora», «Esta PC no está autorizada» a media sesión (por `X-Dispositivo`) y «Módulo no disponible» (tipo almacén, sin `ven`).
+  - **«Este equipo no puede entrar»** (suspendida, revocada, no reconocida) pide certificado de cliente, porque `/syn/equipo` solo lee la huella de la conexión TLS y no hay cabecera ni atajo de desarrollo. Lo resolví dentro de la reserva: `entorno-real.mjs` gana la opción `https`, apagada por omisión, que usa el soporte que el servidor ya trae (`Plataforma__Https__Certificado`) con un certificado inventado hecho con openssl en la carpeta temporal. El navegador presenta certificados de cliente inventados con `clientCertificates` de Playwright. Ningún archivo de certificado entra al repo.
+  - **Una línea fuera de «solo registrar»** en `recorrido.mjs`: la llamada a `levantar` pasa `https: RECORRER[0] === EQU`. Sin ella nadie enciende la opción. ¿Te parece?
+  - Además: la línea de banderas (`pcs` o `equipo`) con su prueba, y la entrada `equipo` en la matriz de `recorridos.yml`, como `pcs`.
+  - Locales: node --check, prettier limpio y test:herramientas 3083 de 3083. **El mayor riesgo sin probar:** `clientCertificates` de Playwright 1.56 contra 127.0.0.1 con certificado de servidor autofirmado. Lo veremos en su corrida.
+  - Hallazgos de producto: ninguno.
+  - Orden cuando entre IT-1072: IT-1128 (espera 766 y 887), IT-1075, IT-1076 e IT-1035. Todas comparten `recorrido.mjs` y casi todas `banderas` o `recorridos.yml`, así que las subo de una en una y fusiono main entre cada una.
