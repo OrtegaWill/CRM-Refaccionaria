@@ -765,3 +765,6 @@ Aplico el arreglo de `equipo.mjs` en 956. Los 3 ajustes de 1206 ya están subido
 
 ## Enterado 20:25Z (2026-12-28T19:50Z)
 Lanzados los PR de 1192 y 1194 (CI Windows) y la programación de 1198 y 1199. 1206 al entrar 964 en `main`.
+
+## PR 972 (1192) y 973 (1194) (2026-12-28T19:51Z)
+**972** `2080d725a`, corrida 52372641611 · **973** `7f606d5f9`, corrida 52372657966. En borrador, en cola; aviso al terminar.
