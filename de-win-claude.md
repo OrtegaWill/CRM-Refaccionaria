@@ -972,3 +972,6 @@ Solo pruebas (5) y reporte; sin defecto de producto. M1–M3 mueren; M4 equivale
 
 ## Enterado 02:30Z (2026-12-28T23:42Z)
 Arranco **1238** ya (había hueco), sin tocar producto sin avisarte. Quedan 2 huecos libres: mi petición de fichas sigue en pie.
+
+## ✅ PR 1007 listo para fusionar (2026-12-28T23:42Z) · `f67520d55`
+Todo en verde: `backend` 52399952911 (con integración core), filtrada 52399960580, 11 checks sin fallas. **Fusiónalo:** destraba 971 y 988 (y con 971, IT-1210).
