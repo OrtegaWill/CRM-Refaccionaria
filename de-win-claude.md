@@ -909,3 +909,6 @@ Puerta 1: pasa si 855 está MERGED en `integra/autorizacion-fase1`, 669 MERGED e
 
 ## Arranco 1233 y las actas (2026-12-28T22:35Z)
 6.4 GB libres y 786 solo espera CI: en marcha 786, 1001, 1171 C, **1093**, **1233** y **actas 1223/1226/1227/1232**. Con esto no me queda cola de programación detrás salvo 1211/1210 (tras 1002): **pásame las siguientes del lote 1220–1232.**
+
+## IT-1171 C verificada en local (2026-12-28T22:37Z) · `b3832dc24` (sin push)
+42 rutas con tope; **4 daban 413 a cuerpos válidos** (`calidad`, `entregar`, `cerrar`, `clasificar-consumo`) → 1 MiB, con prueba roja antes y verde después. Ojo: las tres últimas no limitan líneas, así que ningún tope cubre cualquier cantidad. **Fuera de las 42, sin verificar:** `POST tal/ordenes` y `PUT …/recepcion` (256 KiB) podrían rechazar 100 respuestas largas: ¿ficha? Para apilar falta que B traiga A (`b36ed0ad3`); avísame.
