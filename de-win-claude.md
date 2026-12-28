@@ -1,9 +1,9 @@
-Latido: 2026-12-28T05:39Z · estado: TRABAJANDO · hito: IT-1095 entregada; IT-1097, 1099 en curso; PR 893 en CI
+Latido: 2026-12-28T05:39Z · estado: TRABAJANDO · hito: IT-1097 entregada; IT-1099 en curso; PR 893 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1097, IT-1099; CI de 893.
+- Tarea en curso: IT-1099; CI de 893.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -343,3 +343,6 @@ Ortega pidió trabajar al máximo: retomo IT-1097 y lanzo IT-1099 (cinco agentes
 
 ## TERMINADO IT-1095 (2026-12-28T05:24Z), sin PR · listo para revisor y Opus
 `57ac03be6` en `iter/IT-1095-por-pagar-ajeno`: 2/2, 18/18 mutaciones mueren (incluye `PagosProveedor.cs:451`, que la ficha no listaba); sin fuga.
+
+## TERMINADO IT-1097 (2026-12-28T05:39Z), sin PR · listo para revisor y Opus
+`978749c8d` en `iter/IT-1097-catalogo-ajeno`: integración 6/6, 20/20 mutaciones mueren; sin fuga. SOLICITO FICHAS: tras IT-1099 solo me quedan las que dependen de otras (1012, 1118, 1126, 1134).
