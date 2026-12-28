@@ -43,16 +43,16 @@ Normalmente la gerencia, la supervisión y la administración; el personal de ve
 
 2. Si no encuentra el reporte, escriba parte de su nombre en **Buscar un reporte**.
 3. Seleccione la tarjeta del reporte. Cada tarjeta indica si es **Por periodo** o **Al momento**.
-4. Un reporte por periodo se consulta al abrirlo con el periodo de hoy. Para otro periodo, use **Hoy**, **Ayer**, **Esta semana**, **Este mes** o **Mes anterior**, o escriba las fechas en **Desde** y **Hasta**.
+4. Un reporte por periodo se consulta al abrirlo con el periodo de hoy (los que tienen un campo obligatorio con asterisco, como los días, esperan a que lo llene). Para otro periodo, use **Hoy**, **Ayer**, **Esta semana**, **Este mes** o **Mes anterior**, o escriba las fechas en **Desde** y **Hasta**.
 
    ![Reporte con sus filtros y el botón Consultar](imagenes/02-reporte-con-filtros.png)
 
 5. Ajuste los demás filtros que necesite y seleccione **Consultar**. Si cambia un filtro, la tabla se ve atenuada con el aviso "Cambió un filtro: los datos de abajo son del filtro anterior. Pulse «Consultar»."
-6. Para ordenar, seleccione el encabezado de una columna: la primera vez ordena de menor a mayor, la segunda de mayor a menor y la tercera quita el orden.
-7. Para abrir el documento de una fila, seleccione el folio, haga doble clic en la fila o presione Enter sobre ella. Necesita el permiso Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera, <!-- permiso: ven.venta.crear --> o el permiso Consultar los reportes de ventas de la sucursal. <!-- permiso: rep.ventas.consultar -->
+6. Para ordenar, seleccione el encabezado de una columna: la primera vez ordena de menor a mayor, la segunda de mayor a menor y la tercera quita el orden. Algunas columnas no se pueden ordenar (ver «Si algo sale mal»).
+7. En **Descuentos y precios autorizados**, **Devoluciones y cancelaciones** y **Ventas bajo margen** puede abrir el documento de una fila: seleccione el folio, haga doble clic en la fila o presione Enter sobre ella. Necesita el permiso Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera, <!-- permiso: ven.venta.crear --> o el permiso Consultar los reportes de ventas de la sucursal. <!-- permiso: rep.ventas.consultar -->
 8. Si el reporte tiene más de 50 registros, avance con **Primero**, **Anterior**, **Siguiente** y **Último**.
 
-Los totales del pie son de todo el resultado, no solo de la página que ve. Con **Quitar filtros** vuelve a consultar sin filtros y conserva el periodo, la fecha de corte, la agrupación y el tipo.
+Los totales del pie son de todo el resultado, no solo de la página que ve. Con **Quitar filtros** vuelve a consultar sin filtros y conserva el periodo, la fecha de corte, la agrupación y el tipo de antigüedad.
 
 ### Exportar un reporte y descargarlo
 
@@ -67,7 +67,7 @@ Los totales del pie son de todo el resultado, no solo de la página que ve. Con 
 
    ![Panel Mis exportaciones con el estado de cada archivo](imagenes/05-mis-exportaciones.png)
 
-El panel se actualiza cada 5 segundos mientras haya un archivo en preparación y muestra las 20 más recientes. El archivo se conserva 72 horas (valor de fábrica); después hay que pedirlo de nuevo desde el reporte. Puede tener hasta 3 exportaciones en preparación a la vez. Solo usted ve y descarga sus archivos.
+El panel se actualiza cada 5 segundos mientras haya un archivo en preparación y muestra las 20 más recientes. Se conservan como máximo 20 archivos listos por persona: al terminar otro, caduca el más antiguo. El archivo se conserva 72 horas (valor de fábrica); después hay que pedirlo de nuevo desde el reporte. Puede tener hasta 3 exportaciones en preparación a la vez. Solo usted ve y descarga sus archivos.
 
 La administración puede ver la lista de las exportaciones de todas las personas en **Administración > Exportaciones** (dirección `/administracion/exportaciones`), sin descargarlas. Necesita el permiso Ver las exportaciones de reportes de toda la empresa (solo la lista, sin descargar). <!-- permiso: rep.exportaciones.administrar -->
 
@@ -96,7 +96,7 @@ Este reporte necesita el permiso Consultar la bitácora. <!-- permiso: core.bita
 | «La fecha final es anterior a la inicial.» <!-- error: rep.periodo.invertido --> | Las fechas están al revés | Corrija **Desde** o **Hasta** |
 | «Falta una de las fechas del periodo.» <!-- error: rep.periodo.requerido --> | Falta **Desde** o **Hasta** | Escriba las dos fechas |
 | «La consulta tardó demasiado. Acota el periodo o exporta el reporte.» <!-- error: rep.consulta.demasiado_amplia --> | La consulta pasó del tiempo máximo | Acorte el periodo o exporte |
-| «Revisa los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> | Un filtro o el orden elegido no sirve para este reporte. Sucede al ordenar por una columna de personas o por **Caja** | Quite el orden o corrija el filtro |
+| «Revisa los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> | Un filtro o el orden elegido no sirve para este reporte. Sucede al ordenar por una columna de personas, por **Caja**, por **Importe de la última compra**, por **Descripción**, **Valor solicitado** o **Unidad** en Excepciones, o por un rango de días en Antigüedad | Si fue al ordenar, la tabla desaparece: seleccione **Todos los reportes** y abra de nuevo el reporte. Si no, corrija el filtro |
 | «Una fecha o un número del filtro no se entiende. Revísalos.» <!-- error: core.peticion_mal_formada --> | Fecha o número mal escrito | Escriba la fecha como AAAA-MM-DD y solo dígitos en los números |
 | «No tienes permiso para este reporte o para lo que pediste.» <!-- error: core.permiso.denegado --> | Falta un permiso | Pida el permiso a quien administra los usuarios |
 | «El módulo de este reporte no está habilitado.» <!-- error: core.modulo.deshabilitado --> | La sucursal no usa ese módulo | Avise a quien administra el sistema |
@@ -115,6 +115,7 @@ En **Mis exportaciones**, un archivo con estado **Falló** muestra el motivo:
 | Mensaje exacto | Qué hacer |
 |---|---|
 | «El reporte tiene más filas de las que admite una exportación.» | Acorte el periodo o filtre |
+| «El módulo de este reporte no está habilitado.» <!-- error: core.modulo.deshabilitado --> | Avise a quien administra el sistema |
 | «La persona que pidió la exportación ya no está activa.» <!-- error: rep.exportacion.usuario_inactivo --> | Pídala con un usuario activo |
 | «La persona perdió el permiso o la sucursal del reporte antes de generarlo.» <!-- error: rep.exportacion.permiso_perdido --> | Revise sus permisos |
 | «No se pudo generar el archivo después de varios intentos.» <!-- error: rep.exportacion.intentos_agotados --> | Pídalo de nuevo; si se repite, avise a soporte |

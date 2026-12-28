@@ -54,13 +54,13 @@ El nombre del reporte, los botones, los filtros, la tabla con sus totales y, deb
 | **Este mes** | Del día 1 a hoy | Reportes por periodo | El del reporte | No aplica |
 | **Mes anterior** | El mes anterior completo | Reportes por periodo | El del reporte | No aplica |
 | **Consultar** | Trae los datos con los filtros | Después de cambiar filtros | El del reporte | «Revisa los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
-| **Quitar filtros** | Deja los filtros en «Todos» y consulta; conserva periodo, fecha de corte, agrupación y tipo | Aparece cuando hay algún filtro puesto | El del reporte | El mismo que **Consultar** |
+| **Quitar filtros** | Deja los filtros en «Todos» y consulta; conserva periodo, fecha de corte, agrupación y tipo de antigüedad | Aparece cuando hay algún filtro puesto | El del reporte | El mismo que **Consultar** |
 | **Consultar de nuevo** | Repite la consulta | Cuando no hay datos | El del reporte | El mismo que **Consultar** |
 | **Exportar** (dentro del aviso) | Genera la hoja de cálculo | Cuando el periodo es demasiado largo para la pantalla y cabe en un archivo | El del reporte | El mismo que **Exportar: Hoja de cálculo** |
 | **Reintentar** | Vuelve a pedir los datos | Después de un error | El del reporte | Muestra el motivo |
 | **Ver mis reportes** | Regresa a la lista | Con "Este reporte no está disponible" (sin permiso o módulo deshabilitado) | Ninguno adicional | No aplica |
 | Encabezado de columna | Ordena de menor a mayor, de mayor a menor o quita el orden (▲ ▼) | Para buscar los valores extremos | El del reporte | «Revisa los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
-| Folio | Abre el documento | Columnas de folio de venta o documento | Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera <!-- permiso: ven.venta.crear --> o Consultar los reportes de ventas de la sucursal <!-- permiso: rep.ventas.consultar --> | Sin el permiso, el folio no es un enlace |
+| Folio | Abre el documento | Solo en Descuentos y precios autorizados, Devoluciones y cancelaciones y Ventas bajo margen | Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera <!-- permiso: ven.venta.crear --> o Consultar los reportes de ventas de la sucursal <!-- permiso: rep.ventas.consultar --> | Sin el permiso, el folio no es un enlace |
 | **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página (50 registros por página) | Con más de una página | El del reporte | Muestra el motivo |
 
 ### Campos y filtros
@@ -68,6 +68,7 @@ El nombre del reporte, los botones, los filtros, la tabla con sus totales y, deb
 - Los campos con asterisco son obligatorios. Si falta alguno, ve "Falta:" seguido de sus nombres.
 - Las fechas se escriben como AAAA-MM-DD o se eligen en el calendario. Si una está mal, ve un aviso que pide una fecha AAAA-MM-DD; si la final es anterior, «La fecha final es anterior a la inicial.» <!-- error: rep.periodo.invertido -->
 - Las listas de personas, cajas, almacenes, marcas, categorías, productos o clientes tienen **Todos** y permiten escribir para buscar.
+- Los campos de texto que no son listas (**Buscar**, **Forma de pago** de Cobros y **Tipo de concepto**) se escriben a mano.
 - Con un permiso de "solo lo propio", el filtro **Vendedor** o **Cajero** no aparece: ve únicamente lo suyo.
 - Las columnas y totales de costo, valor y margen solo aparecen con el permiso Consultar y escribir el costo de referencia y consultar el margen mínimo. <!-- permiso: cat.costo.consultar -->
 - Cuando aparece la fila "Ajuste por redondeo", es la diferencia de centavos entre la suma de las filas y el total.
@@ -79,7 +80,7 @@ El nombre del reporte, los botones, los filtros, la tabla con sus totales y, deb
 | Tab | Entra y sale de la tabla (las filas son una sola parada) |
 | Flecha arriba y abajo | Cambian de fila |
 | Inicio y Fin | Van a la primera y a la última fila de la página |
-| Enter | Abre el documento de la fila, si tiene permiso |
+| Enter | Abre el documento de la fila, en los reportes que lo permiten y si tiene permiso |
 | RePág y AvPág | Página anterior y siguiente |
 | En las listas: flechas, Enter, Esc | Mueven, eligen y cierran |
 
@@ -115,7 +116,7 @@ Permiso: Consultar los reportes de ventas de la sucursal <!-- permiso: rep.venta
 #### Más vendidos (`/reportes/mas-vendidos`)
 
 - **Para qué sirve:** ver los productos con más venta.
-- **Filtros:** Desde*, Hasta*, Ordenar por (Importe, Cantidad), Marca, Categoría, Tipo de concepto (texto que se escribe; valores por confirmar).
+- **Filtros:** Desde*, Hasta*, Ordenar por (Importe, Cantidad), Marca, Categoría, Tipo de concepto (se escribe: `producto`, `servicio` o `concepto`; vacío incluye todos).
 - **Columnas:** Lugar, Código, Descripción, Marca, Categoría, Unidad, Cantidad neta, Venta neta, Documentos.
 
 #### Rendimiento de vendedores (`/reportes/vendedores`)
@@ -200,7 +201,7 @@ Permiso: Consultar por pagar y la antigüedad de saldos. <!-- permiso: rep.pagar
 #### Antigüedad de saldos (`/reportes/antiguedad`)
 
 - **Para qué sirve:** ver los saldos repartidos por días de vencido.
-- **Filtros:** Tipo (Por pagar, Por cobrar) y Fecha de corte, que no puede ser futura. **Por cobrar** solo se ofrece con Consultar los reportes de caja y cartera de la sucursal. <!-- permiso: rep.caja.consultar -->
+- **Filtros:** Tipo (Por pagar, Por cobrar) y Fecha de corte, que no puede ser futura y con la que se cuentan los días de vencido; los saldos son los actuales. **Por cobrar** solo se ofrece con Consultar los reportes de caja y cartera de la sucursal. <!-- permiso: rep.caja.consultar -->
 - **Columnas:** Proveedor o Cliente, Por vencer, una por cada rango de días configurado, Vencido fuera de rangos, Saldo.
 - Sin rangos configurados: «Aún no hay rangos de antigüedad configurados.» <!-- error: rep.antiguedad.sin_rangos -->
 
@@ -217,7 +218,7 @@ Permiso: Consultar los reportes de caja y cartera de la sucursal; <!-- permiso: 
 #### Cobros por forma de pago (`/reportes/cobros`)
 
 - **Para qué sirve:** ver lo cobrado y devuelto en caja.
-- **Filtros:** Desde*, Hasta*, Agrupar por (Forma de pago, Día, Caja, Cajero, Turno), Forma de pago (texto que se escribe; qué valor acepta, por confirmar), Caja, Cajero.
+- **Filtros:** Desde*, Hasta*, Agrupar por (Forma de pago, Día, Caja, Cajero, Turno), Forma de pago (se escribe la **Clave** de la forma de pago, tal como aparece en **Administración**, **Catálogos**, **Formas de pago**, respetando mayúsculas y minúsculas; vacío incluye todas), Caja, Cajero.
 - **Columnas:** la de la agrupación (Turno agrega Abierto en), Operaciones, Cobrado, Devuelto, Neto, De ventas, De abonos, Cambio entregado.
 - Sin Autorizar la diferencia de un corte y ver el efectivo esperado de un turno abierto, <!-- permiso: pos.corte.autorizar_diferencia --> no se incluyen los pagos de turnos abiertos y un aviso dice cuántos.
 
@@ -282,7 +283,7 @@ No tiene dirección propia: es un panel que se abre con **Mis exportaciones** en
 
 ### Qué muestra
 
-Sus exportaciones, de la más reciente a la más antigua (20 como máximo): reporte, formato, fecha en que se pidió, filas, fecha en que vence y estado (**En espera**, **Preparándose**, **Lista**, **Falló**, **Caducó**). Una caducada dice "El archivo caducó. Vuelve a pedirlo desde el reporte." Sin exportaciones dice "Todavía no tienes exportaciones".
+Sus exportaciones, de la más reciente a la más antigua (20 como máximo): reporte, formato, fecha en que se pidió, filas, fecha en que vence (cuando está Lista) y estado (**En espera**, **Preparándose**, **Lista**, **Falló**, **Caducó**). Una caducada dice "El archivo caducó. Vuelve a pedirlo desde el reporte." Sin exportaciones dice "Todavía no tienes exportaciones".
 
 ### Botones y opciones
 
@@ -309,7 +310,7 @@ Esc cierra el panel.
 
 ### Qué muestra
 
-Las exportaciones de todas las personas de la empresa, en las sucursales donde usted tiene el permiso. Solo se ven: el archivo lo descarga quien lo pidió. Abre con los últimos 31 días. Columnas: Solicitada, Usuario, Sucursal, Reporte, Formato, Estado, Vence.
+Las exportaciones de todas las personas de la empresa, en las sucursales donde usted tiene el permiso. Si no se puede obtener el nombre de una persona o sucursal, dice "Usuario no disponible" o "Sucursal no disponible". Solo se ven: el archivo lo descarga quien lo pidió. Abre con los últimos 31 días. Columnas: Solicitada, Usuario, Sucursal, Reporte, Formato, Estado, Vence.
 
 ### Botones y opciones
 
@@ -317,7 +318,7 @@ Las exportaciones de todas las personas de la empresa, en las sucursales donde u
 |---|---|---|---|---|
 | **Consultar** | Aplica los filtros | Después de cambiarlos | Ver las exportaciones de reportes de toda la empresa (solo la lista, sin descargar) <!-- permiso: rep.exportaciones.administrar --> | Muestra el motivo y **Reintentar** |
 | **Quitar filtros** | Borra todos los filtros, también las fechas, y consulta | Aparece cuando hay alguno puesto | El mismo | Muestra el motivo |
-| **Ver 50 filas** | Muestra 50 filas por página en lugar de las que caben | Para ver más de una vez | El mismo | No aplica |
+| **Ver 50 filas** (interruptor, encendido al entrar) | Encendido muestra 50 filas por página; apagado, las que caben en la pantalla | Para ver más o menos filas de una vez | El mismo | No aplica |
 | **Consultar de nuevo** | Repite la consulta | Con "No hay exportaciones con esos filtros" | El mismo | Muestra el motivo |
 | **Reintentar** | Vuelve a leer la lista | Después de un error | El mismo | Muestra el motivo |
 | **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página | Con más de una página | El mismo | Muestra el motivo |
@@ -325,9 +326,9 @@ Las exportaciones de todas las personas de la empresa, en las sucursales donde u
 
 ### Campos y filtros
 
-- **Desde (AAAA-MM-DD)** y **Hasta (AAAA-MM-DD)**: las dos o ninguna, con 366 días como máximo. Vacías, se ven todas. Si falta una: "Escribe también esta fecha, o borra las dos." Si pasa del máximo: "El periodo pasa de 366 días. Acórtalo o borra las dos fechas."
+- **Desde (AAAA-MM-DD)** y **Hasta (AAAA-MM-DD)**: las dos o ninguna, con 366 días como máximo. Vacías, se ven todas. Si falta una: "Escribe también esta fecha, o borra las dos." Si pasa del máximo: "El periodo pasa de 366 días. Acórtalo o borra las dos fechas." Si una fecha no es válida: "Escribe una fecha real como AAAA-MM-DD o elígela en el calendario." Si **Hasta** es anterior: "«Hasta» no puede ser antes de «Desde». Corrige una de las dos."
 - **Usuario** (permite escribir para buscar), **Sucursal**, **Estado** y **Reporte** (permite buscar): con **Todos** o **Todas** no filtran.
 
 ### Atajos de teclado
 
-Enter en el formulario consulta (por confirmar). En las listas: flechas, Enter y Esc.
+Con el cursor en **Desde** o **Hasta**, Enter consulta. En las listas: flechas, Enter y Esc (Enter elige la opción).
