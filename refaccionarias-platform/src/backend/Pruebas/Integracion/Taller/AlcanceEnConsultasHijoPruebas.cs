@@ -1,6 +1,10 @@
+using System.Net;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Taller.Aplicacion;
 using Plataforma.Terceros.Contratos;
@@ -212,14 +216,14 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
 
         async Task<IReadOnlyList<Guid>> DocumentosPedidosAsync((Guid Empresa, Guid Sucursal) liga, (Guid Empresa, Guid Sucursal) cierre)
         {
-            var linea = await LigaAsync(e, usuario.Id, liga, cierre);
+            var linea = await LigaAsync(e, usuario.Id, liga, cierre).WaitAsync(TimeSpan.FromSeconds(40));
             return await e.EnOperacionAsync(async s =>
             {
                 var contado = new DocumentosContados(s.GetRequiredService<IConsultaDeDocumentos>());
                 var surtido = ActivatorUtilities.CreateInstance<SurtirRefacciones>(s, new ContextoFijo(EscenarioDeSesion.SesionDe(usuario.Id)), (IConsultaDeDocumentos)contado);
                 _ = await surtido.DevueltaEnVentasAsync(actor, linea, CancellationToken.None);
                 return contado.Pedidos;
-            });
+            }).WaitAsync(TimeSpan.FromSeconds(40));
         }
 
         Assert.Single(await DocumentosPedidosAsync(propio, propio)); // control: la liga y el cierre son de la sesión
@@ -269,5 +273,155 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
         var cierres = await e.EnOperacionAsync(s => s.GetServices<IDocumentosPorSeguir>().Single(f => f.Tipo == "tal.presupuesto").CierresAsync(new AlcanceDeSeguimiento(EmpresaA, SucursalA, null), junio, CancellationToken.None));
 
         Assert.Equal(new CierresDeDocumentos(1, 0, 0), cierres);
+    }
+}
+
+/// <summary>
+/// IT-970, criterio 1 por la ruta real (BR-CORE-001 y BR-CORE-002): asignar un técnico y editar una orden cuya orden es REAL pero de otra sucursal, o de otra empresa, responde 404 «core.no_existe» con el mismo cuerpo que un
+/// identificador inexistente, sin cambiar filas ni valores (CHECKSUM, salvo el registro de idempotencia) y con control posterior: la misma llamada con la orden de vuelta en su alcance responde 201 o 200. Las variantes de empresa y de
+/// sucursal van separadas. Reingresar ya lo cubren las pruebas de la fila 37 de IT-1007 (otra sucursal y otra empresa). La orden se carga con su alcance antes de llegar a las consultas de sus hijos, así que por esta ruta quitar el
+/// filtro de esas consultas no cambia la respuesta (equivalente declarado en la ficha); esas consultas las matan las pruebas directas de la clase anterior. Literales propios (L4); datos ficticios.
+/// </summary>
+public sealed class AlcanceEnRutasDeAsignarYEditarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private const string Tecnicos = "/api/v1/tal/tecnicos";
+
+    private static async Task<List<string>> TablasDeLaOrdenAsync(EscenarioDeSesion e)
+    {
+        var tablas = new List<string> { "tal_orden" };
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand(
+            "SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'orden_id' AND table_name LIKE 'tal\\_%'", conexion).ExecuteReaderAsync();
+        while (await lector.ReadAsync())
+        {
+            tablas.Add(lector.GetString(0));
+        }
+
+        return tablas;
+    }
+
+    /// <summary>Mueve la orden y sus hijos (no el técnico) a otra sucursal o a otra empresa, y comprueba que de verdad quedó fuera del alcance de la sesión.</summary>
+    private static async Task MoverAsync(EscenarioDeSesion e, Guid orden, string columna, Guid de, Guid a)
+    {
+        foreach (var tabla in await TablasDeLaOrdenAsync(e))
+        {
+            var clave = tabla == "tal_orden" ? "id" : "orden_id";
+            await e.EjecutarAsync($"UPDATE {tabla} SET {columna} = UUID_TO_BIN('{a}') WHERE {clave} = UUID_TO_BIN('{orden}') AND {columna} = UUID_TO_BIN('{de}')");
+        }
+
+        Assert.Equal(1, await e.ContarAsync("tal_orden", $"id = UUID_TO_BIN('{orden}') AND {columna} = UUID_TO_BIN('{a}')"));
+    }
+
+    private static async Task<Dictionary<string, long>> FotoAsync(EscenarioDeSesion e)
+    {
+        var tablas = new List<string>();
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using (var lector = await new MySqlCommand("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'", conexion).ExecuteReaderAsync())
+        {
+            while (await lector.ReadAsync())
+            {
+                tablas.Add(lector.GetString(0));
+            }
+        }
+
+        var foto = new Dictionary<string, long>();
+        foreach (var tabla in tablas.Where(t => !t.StartsWith("core_idempotencia", StringComparison.Ordinal)))
+        {
+            foto[tabla] = Convert.ToInt64(await new MySqlCommand($"SELECT COUNT(*) FROM `{tabla}`", conexion).ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+            await using var suma = await new MySqlCommand($"CHECKSUM TABLE `{tabla}`", conexion).ExecuteReaderAsync();
+            _ = await suma.ReadAsync();
+            foto[tabla + "#valores"] = suma.IsDBNull(1) ? 0 : suma.GetInt64(1);
+        }
+
+        return foto;
+    }
+
+    /// <summary>El cuerpo sin identificadores: el de correlación y los de recursos cambian en cada llamada; lo demás (código, título, detalle) debe ser idéntico.</summary>
+    private static string SinIds(string texto) => Regex.Replace(texto, "([0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})|[0-9a-f]{32}", "ID");
+
+    private static void NoExiste(RespuestaHttp r, string contexto) =>
+        Assert.True(r.Estado == HttpStatusCode.NotFound && r.Codigo == "core.no_existe", $"{contexto}: esperado 404 core.no_existe; real {(int)r.Estado} {r.Codigo} {r.Texto}");
+
+    private sealed record Marco(EscenarioDeSesion E, MundoDeTaller M, Guid Orden, string Tecnico);
+
+    private async Task<Marco> MarcoAsync()
+    {
+        var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var m = await EscenarioTaller.MundoAsync(e);
+        var (usuario, _) = await e.CrearUsuarioConRolAsync("tecnico-a", ["tal.orden.consultar"]);
+        var alta = await e.PublicarAsync(Tecnicos, m.Asesor, new { usuarioId = usuario.Id, especialidades = "Frenos" });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var abierta = await m.AbiertaAsync();
+        var id = abierta.Propiedad("id")!;
+        var r = await e.PublicarAsync($"{EscenarioTaller.Ruta}/{id}/recepcion/aceptacion", m.Asesor, new { sinAceptacionMotivo = "Lo dejó el chofer", version = 1 });
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        return new Marco(e, m, Guid.Parse(id), alta.Propiedad("id")!);
+    }
+
+    private static async Task<int> VersionAsync(Marco x) =>
+        (await x.E.ObtenerAsync($"{EscenarioTaller.Ruta}/{x.Orden}", x.M.Asesor)).Cuerpo.GetProperty("version").GetInt32();
+
+    private static Task<RespuestaHttp> AsignarAsync(Marco x, Guid orden, int version, string clave) =>
+        x.E.ConClaveAsync(
+            HttpMethod.Post, $"{EscenarioTaller.Ruta}/{orden}/asignaciones", x.M.Asesor,
+            new { asignacionId = EscenarioTaller.NuevoId(), papel = "responsable", tecnicoId = x.Tecnico, version }, clave);
+
+    private static Task<RespuestaHttp> EditarAsync(Marco x, Guid orden, int version, string motivo) =>
+        x.E.ReemplazarAsync($"{EscenarioTaller.Ruta}/{orden}", x.M.Asesor, new { motivoIngreso = motivo, version });
+
+    /// <summary>Con la orden fuera del alcance: 404 core.no_existe, cuerpo igual al de un identificador inexistente y sin cambio de filas ni de valores; la orden vuelve a su alcance.</summary>
+    private static async Task ExigirAjenaAsync(Marco x, string columna, Guid ajeno, Func<Guid, Task<RespuestaHttp>> llamada)
+    {
+        var inexistente = await llamada(Guid.NewGuid());
+        NoExiste(inexistente, "inexistente");
+        var propio = columna == "empresa_id" ? EscenarioDeSesion.EmpresaId : EscenarioDeSesion.SucursalId;
+        await MoverAsync(x.E, x.Orden, columna, propio, ajeno);
+        var antes = await FotoAsync(x.E);
+        var r = await llamada(x.Orden);
+        var despues = await FotoAsync(x.E);
+        await MoverAsync(x.E, x.Orden, columna, ajeno, propio);
+        NoExiste(r, "ajena por " + columna);
+        Assert.Equal(SinIds(inexistente.Texto), SinIds(r.Texto));
+        var cambios = antes.Where(p => despues[p.Key] != p.Value).Select(p => $"{p.Key}: {p.Value} -> {despues[p.Key]}").ToList();
+        Assert.True(cambios.Count == 0, "BR-CORE-002: la orden ajena no puede escribir nada: " + string.Join("; ", cambios));
+    }
+
+    [Theory(Timeout = 300_000)]
+    [InlineData("sucursal_id")]
+    [InlineData("empresa_id")]
+    public async Task BR_CORE_001_BR_CORE_002_asignar_con_una_orden_real_de_otra_sucursal_o_de_otra_empresa_responde_404_sin_efecto_y_la_propia_asigna(string columna)
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var version = await VersionAsync(x);
+        var ajeno = columna == "empresa_id" ? EscenarioDeSesion.OtraEmpresaId : EscenarioDeSesion.OtraSucursalId;
+        var clave = EscenarioTaller.NuevoId();
+
+        await ExigirAjenaAsync(x, columna, ajeno, id => AsignarAsync(x, id, version, EscenarioTaller.NuevoId()));
+
+        Assert.Equal(0, await e.ContarAsync("tal_asignacion"));
+        var control = await AsignarAsync(x, x.Orden, version, clave);
+        Assert.True(control.Estado == HttpStatusCode.Created, "control: esperado 201; real " + control.Texto);
+        Assert.Equal(1, await e.ContarAsync("tal_asignacion", $"orden_id = UUID_TO_BIN('{x.Orden}')"));
+    }
+
+    [Theory(Timeout = 300_000)]
+    [InlineData("sucursal_id")]
+    [InlineData("empresa_id")]
+    public async Task BR_CORE_001_BR_CORE_002_editar_con_una_orden_real_de_otra_sucursal_o_de_otra_empresa_responde_404_sin_efecto_y_la_propia_edita(string columna)
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var version = await VersionAsync(x);
+        var ajeno = columna == "empresa_id" ? EscenarioDeSesion.OtraEmpresaId : EscenarioDeSesion.OtraSucursalId;
+
+        await ExigirAjenaAsync(x, columna, ajeno, id => EditarAsync(x, id, version, "Motivo editado ficticio"));
+
+        Assert.Equal(0, await e.ContarAsync("tal_orden", "motivo_ingreso = 'Motivo editado ficticio'"));
+        var control = await EditarAsync(x, x.Orden, version, "Motivo editado ficticio");
+        Assert.True(control.Estado == HttpStatusCode.OK, "control: esperado 200; real " + control.Texto);
+        Assert.Equal(1, await e.ContarAsync("tal_orden", "motivo_ingreso = 'Motivo editado ficticio'"));
     }
 }
