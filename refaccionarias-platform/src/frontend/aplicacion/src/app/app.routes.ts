@@ -9,7 +9,12 @@ import {
   PERMISO_SERIES,
   puedeAutorizar,
 } from './administracion/compartido/permisos';
-import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
+import {
+  coincideConBandera,
+  guardiaDeCondicion,
+  guardiaDePermiso,
+  guardiaDeSeccion,
+} from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
 import { rutasInv } from './inventarios/rutas';
 import { rutasCom } from './compras/rutas';
@@ -146,6 +151,14 @@ export const routes: Routes = [
       // IT-073: configuración fiscal, detrás de la bandera `fis` (apagada: no coincide).
       ...rutasFiscalDeAdministracion,
     ],
+  },
+  // IT-855: teléfonos y tabletas. Sin permiso: quien la abre todavía no tiene sesión; la protege el código de un uso.
+  {
+    path: 'autorizar-equipo',
+    title: 'Autorizar equipo',
+    canMatch: [coincideConBandera('pcConParDeClaves')],
+    loadComponent: () =>
+      import('./autorizar-equipo/autorizar-equipo').then((m) => m.AutorizarEquipo),
   },
   // IT-029 (C4): a donde lleva la guardia de sección cuando el tipo de esta PC no admite el módulo.
   {

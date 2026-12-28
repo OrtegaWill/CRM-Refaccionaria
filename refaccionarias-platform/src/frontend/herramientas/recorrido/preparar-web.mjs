@@ -1,6 +1,7 @@
 // Compila la aplicación para el recorrido (IT-049, punto 6) en una COPIA temporal: `entorno.ts` del repositorio no se toca.
 // Las banderas son las del producto (IT-052). En la copia se pone un token de terminal ficticio y aleatorio (el servidor del recorrido
-// lo admite como terminal de desarrollo); `pcConParDeClaves` se apaga porque el recorrido no enrola una PC con claves.
+// lo admite como terminal de desarrollo); `pcConParDeClaves` se apaga porque el recorrido no enrola una PC con claves, salvo en
+// el de PCs (IT-1072), cuyo navegador se activa como PC.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +16,7 @@ export function prepararWeb({
   fis = false,
   anticipos = false,
   taller = false,
+  pcConParDeClaves = false,
 }) {
   mkdirSync(destino, { recursive: true });
   for (const f of ['angular.json', 'tsconfig.json', 'package.json'])
@@ -27,7 +29,7 @@ export function prepararWeb({
   let t = readFileSync(archivo, 'utf8');
   const cambios = [
     [/tokenTerminal: null/, `tokenTerminal: '${tokenTerminal}'`],
-    [/pcConParDeClaves: true/, 'pcConParDeClaves: false'],
+    [/pcConParDeClaves: true/, `pcConParDeClaves: ${pcConParDeClaves}`],
     // IT-054: AUT se enciende SOLO en la copia del recorrido; el entorno del repositorio no se toca hasta que el coordinador decida.
     [/\baut:\s*(false|true)\b/, 'aut: true'],
     // IT-054, parte 2: lo mismo con `devoluciones` (cancelar, devolver y reembolsar).
