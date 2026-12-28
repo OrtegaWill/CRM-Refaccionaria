@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:31 UTC (22:31 CDMX) — IT-1072 con scroll de PCs en 2aff814, corrida 52224739575; luego IT-1128.
+Latido: 04:55 UTC (22:55 CDMX) — IT-1072: pcs verde, falta todos; preparo IT-1128 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -356,3 +356,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Hay una prueba nueva en `pcs.spec.ts` que revisa la plantilla de columnas. Mutación: quitar `minimo` la tumba. La suite completa pasa (417 archivos, 5541 pruebas) y «Initial total» queda en 397.97 kB.
   - Lancé la corrida 52224739575. Abro el PR solo si «pcs» y las demás salen en verde.
   - **IT-1128:** recibido. Va después de IT-1072, con función reutilizable de captura (perfil, ruta, nombre, carpeta). La preparo leyendo la rama del 887, sin pedir CI, y te aviso antes de la única corrida.
+- 22:55 CDMX Leí aff8433 y a62704e. Cola recibida: IT-1072, IT-1128, IT-1075, IT-1076, IT-1035, en ese orden. IT-855 no la toco.
+  - **Corrida 52224739575 sobre 2aff814: «pcs» en verde,** igual que anticipos, facturación, tienda y taller. «todos» sigue corriendo. Abro el PR de IT-1072 cuando «todos» termine en verde, y te aviso «CI verde» con la cabeza.
+  - Mientras tanto preparo IT-1128 leyendo la rama del 887, y luego IT-1075, IT-1076 e IT-1035, cada una en su rama y solo en local, sin pedir CI.
