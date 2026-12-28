@@ -206,13 +206,19 @@ Precisiones:
 | Tabla | Cambio |
 |---|---|
 | `syn_dispositivo` | `huella BINARY(32) NULL` |
-| `syn_dispositivo` | `proteccion VARCHAR(10) NULL` con CHECK `proteccion IS NULL OR proteccion IN ('tpm','software','archivo')` |
+| `syn_dispositivo` | `proteccion VARCHAR(10) NULL` con CHECK `proteccion IS NULL OR proteccion IN ('tpm','software','archivo')` (`syn/0028`); `syn/0030` lo amplía a `proteccion IS NULL OR proteccion IN ('tpm', 'software', 'archivo', 'enclave')` (ver la enmienda de abajo) |
 | `syn_dispositivo` | `huella_vigente BINARY(32) GENERATED ALWAYS AS (CASE WHEN estado = 'revocada' THEN NULL ELSE huella END) VIRTUAL`, con índice único `uq_syn_dispositivo_huella_vigente`, el mismo patrón que `nombre_vigente` (`syn/0003`) |
 | `syn_dispositivo` | `ck_syn_dispositivo_clave` pasa a: `(estado IN ('activa','suspendida') AND (clave_publica IS NOT NULL OR huella IS NOT NULL) AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica IS NULL AND huella IS NULL) OR estado = 'revocada'`, y `proteccion IS NULL` si `huella IS NULL` |
 | `syn_tipo_dispositivo` | **[fase 2]** `movil` y `tableta` en su propia migración (siguiente libre) |
 | `syn_codigo_activacion` | Sin cambio |
 
 - La migración no borra ni modifica filas.
+
+**Enmienda: valor `enclave` (migración `syn/0030`, IT-861 parte B; ADR-018; DEC-326).** La llave del equipo de una Mac vive en el Secure Enclave y no se puede exportar; se registra como `proteccion = 'enclave'`.
+
+- **Cambio:** solo el CHECK `ck_syn_dispositivo_proteccion` de `syn_dispositivo`: `proteccion IS NULL OR proteccion IN ('tpm', 'software', 'archivo', 'enclave')`. No modifica ni borra filas; las existentes (`tpm`, `software`, `archivo` o `NULL`) lo siguen cumpliendo.
+- **`llavero` no se admite:** una llave en el llavero de macOS no puede garantizarse no exportable (DEC-326).
+- **Reversa:** el guion manual `database/reversas/syn/0030_proteccion_enclave.reversa.sql`, fuera de `database/migrations/`. Se niega si hay equipos `enclave` sin revocar; respalda los revocados en `syn_dispositivo_proteccion_respaldo`, restaura el CHECK anterior y se puede repetir.
 - **Reversa:** el guion manual `database/reversas/syn/0028_huella_del_equipo.reversa.sql`, fuera de `database/migrations/` para que el arranque no lo corra.
   1. Se niega (`SIGNAL`) si existe una fila `activa` o `suspendida` con `huella` y sin `clave_publica`. Esas PCs se revocan antes desde Administración, y revocar no borra datos.
   2. Copia `id`, `huella` y `proteccion` de las filas con huella a `syn_dispositivo_huella_respaldo`, que se conserva.
