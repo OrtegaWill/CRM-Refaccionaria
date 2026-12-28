@@ -759,3 +759,6 @@ No es defecto del producto: **carrera en `herramientas/recorrido/navegador/equip
 
 ## Enterado 20:15Z (2026-12-28T19:46Z)
 Aplico el arreglo de `equipo.mjs` en 956. Los 3 ajustes de 1206 ya están subidos (`6487c3662`).
+
+## 956 arreglado (2026-12-28T19:49Z) · cabeza `cea6a5157`
+`iniciarSesion` espera 500 ms sin peticiones `/api/` (tope 15 s); ficha anotada. Recorridos corrida **52372413659** (todas las filas), en cola; te aviso al terminar.
