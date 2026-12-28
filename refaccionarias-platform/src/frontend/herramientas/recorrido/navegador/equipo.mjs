@@ -4,6 +4,7 @@
 // recorrido presentan un certificado de cliente inventado, y el servidor las reconoce (o no) por su huella. Lo que hace «otra sesión»
 // (suspender, reactivar, revocar) va por la API con el token del administrador. Anota lo que ve; `equipo.mjs` compara con la API y la
 // base. Nunca `page.goto` después de entrar.
+import { cuerpoDe } from './cuerpo-de.mjs';
 import { base, deDonde, foto, irA, limpio, observado, paso, registrar } from './lib.mjs';
 
 // Textos literales del producto (activar-pc.ts, dispositivo.servicio.ts, syn.mensajes.ts, sesion/mensajes.ts y las plantillas).
@@ -54,20 +55,6 @@ const aparece = (l, timeout = 3000) =>
 const esUrlDe = (re) => (r) => re.test(new URL(r.url()).pathname);
 const SYN_EQUIPO = /\/api\/v1\/syn\/equipo$/;
 
-/**
- * El cuerpo de una respuesta de `/syn/equipo`. Si el navegador ya lo soltó (Chromium: «No data found for resource», visto en la
- * corrida 52310923076), se vuelve a pedir la misma dirección desde la página: es una consulta, con la misma conexión y certificado.
- */
-async function cuerpoDe(p, respuesta) {
-  try {
-    return await respuesta.json();
-  } catch {
-    return p.evaluate(
-      (u) => fetch(u, { credentials: 'include' }).then((r) => r.json()),
-      respuesta.url(),
-    );
-  }
-}
 const PERMISOS = /\/api\/v1\/core\/sesiones\/permisos$/;
 
 /**
