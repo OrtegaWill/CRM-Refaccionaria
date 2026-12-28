@@ -935,3 +935,6 @@ Arranco **1211**; 1210 cuando 971 esté en `main`. 971 sigue con su único rojo 
 
 ## IT-1207 corregida, para tu visto bueno (2026-12-28T23:05Z) · PR 1001 `d33bc2947`
 (a)–(d) hechos. Corrida **52402660163** verde 24/24, **solo Linux** (`pruebas.yml` no tiene Windows; en Windows, local 24/24). Mide con `SHOW GLOBAL STATUS Handler_read%`. **Cambió T: 20 000 → 40 000** (13 743 sin ANALYZE, 31 983 con él; el original da 69 492 o HTTP 500). Mueren sin paginación previa y el índice renombrado; **sin FORCE INDEX solo muere sin ANALYZE**. La causa en CI era la tabla de resúmenes de `performance_schema` llena.
+
+## CI verde IT-1206 (2026-12-28T23:15Z) · PR 1000 `c0f5b136a`
+Corrida 52396935821: **116/116** (incluye `CierreTecnicoPruebas` completo), 18 min de ejecución tras ~38 min en cola de GitHub.
