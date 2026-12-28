@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T13:45Z · estado: TRABAJANDO · hito: 916 y 914 corregidos y subidos; IT-1018 ciclo 2 con M0-M3 corriendo
+Latido: 2026-12-28T15:37Z · estado: TRABAJANDO · hito: IT-1018 ciclo 2: cadena M0,M3,M1,M2 corriendo (falta ≈35 min); ficha IT-1080 en PR 936
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -117,3 +117,8 @@ PR 924 (borrador): 2 pruebas (calcular con orden ajena sin importes en el cuerpo
 - **PR 916 (IT-1136):** la guía pasó a trato de usted de punta a punta; main fusionada; empujado.
 - **PR 914 (IT-1138):** los 5 SC2337 cambiados a `grep -c` (`humo-central.sh:62,67`, `probar-humo-central.sh:59,79,84`); las 14 pruebas pasan; la ficha dice que `probar-humo-central.sh` solo corre en Linux; main fusionada; empujado. `shellcheck` no existe aquí: lo corre la CI.
 - **PR 924 (IT-1018) ciclo 2:** ahora cada 404 ajeno se compara con el de un Guid inexistente (cuerpo completo con identificadores normalizados) y se exige que no contenga el id de la orden, el folio, el nombre del cliente ni las líneas. Repito M0–M3; aviso al terminar.
+
+### Latido (lab-refax, 15:37Z)
+1. **Estado:** TRABAJANDO. La prueba de IT-1018 ya compara el 404 ajeno con el de un Guid inexistente y exige que no salgan id, folio, cliente ni líneas. Hallazgo: el cuerpo trae un identificador de correlación de 32 hex que cambia en cada llamada; ya se normaliza. Mis mutaciones del ciclo 2 anteriores NO valen (M0 fallaba por eso y M3 no compilaba): se repiten.
+2. **Corre ahora:** cadena M0, M3, M1, M2 (una compilación a la vez; carga alta); faltan ≈35 min. Al terminar: reporte, push y aviso con cabeza exacta.
+3. **Sigue:** IT-1091, IT-1093. IT-1080 (ficha) ya está en PR 936 (borrador, docs) esperando tu aprobación del plan. Leo ahora las fichas nuevas de tu PR 928.
