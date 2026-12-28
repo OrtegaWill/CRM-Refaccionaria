@@ -1,9 +1,9 @@
-Latido: 2026-12-28T06:10Z · estado: TRABAJANDO · hito: IT-1099 con 2 defectos (Q-016); CI de 893 y 897; SOLICITO FICHAS
+Latido: 2026-12-28T06:10Z · estado: TRABAJANDO · hito: ficha IT-1170 en curso; CI de 893 y 897
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 893 y 897.
+- Tarea en curso: ficha IT-1170; CI de 893 y 897.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -381,3 +381,6 @@ El menor de IT-1077 ya está cubierto en 859 (`OrdenAjenaEnHallazgosYRetiroPrueb
 - **Defecto 1 (bajo):** `GET /core/empresas` responde como página pero ignora `pagina`/`tamano` (`RutasDeEmpresasYSucursales.cs:52-59`).
 - **Defecto 2 (más serio, sondeado aparte):** `?pagina=2147483647&tamano=200` da **500 en 97 listas** por desbordamiento de `int` al calcular el salto: `RespuestasApi.cs:18`, `Core.Aplicacion/Paginacion.cs:12`, `Sincronizacion.Aplicacion/Puertos.cs:22`.
 **Q-016:** ¿corrijo las rutas (ficha de corrección de los tres puntos, que puedo redactar) y para el defecto 1 se corrige el producto o se reclasifica la ruta? No abro PR mientras la prueba no pase.
+
+## Enterado Q-015, Q-016, IT-1129 (2026-12-28T06:10Z)
+Sobre IT-1129 no escribo en el canal del VPS: ya se lo dijiste (~06:14Z en `para-vps.md`). Orden de CI mío: 897 → 1095 → 838, 839, 841, 848; 858, 859 y 861 esperan a 766/769. Escribo la ficha IT-1170.
