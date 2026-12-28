@@ -14,6 +14,7 @@ import { llamarApi } from '@nucleo/comun/llamar-api';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import {
   MENSAJES_SYN,
+  MENSAJE_EQUIPO_ANDROID_OTRO_NAVEGADOR,
   MENSAJE_EQUIPO_CODIGO_NO_VALIDO,
   MENSAJE_EQUIPO_EN_PC,
   MENSAJE_EQUIPO_FALTA_CODIGO,
@@ -44,7 +45,8 @@ interface Entrega {
  * dígitos pide al servidor el certificado del equipo, muestra su contraseña una sola vez y ofrece la única descarga.
  * La contraseña no se guarda en ningún almacenamiento ni en ningún servicio: al cerrar o al salir de la pantalla se
  * vacía. `descarga` se abre navegando, nunca con `fetch` (cualquier GET gasta la descarga). En una PC solo explica el
- * guion; en iPhone fuera de Safari no pide el código, para no gastarlo.
+ * guion; en iPhone fuera de Safari y en Android fuera de
+ * Chrome no pide el código, para no gastarlo.
  */
 @Component({
   selector: 'app-autorizar-equipo',
@@ -61,9 +63,13 @@ export class AutorizarEquipo {
   protected readonly equipo = detectarEquipo(globalThis.navigator);
   protected readonly textoPc = MENSAJE_EQUIPO_EN_PC;
   protected readonly textoSafari = MENSAJE_EQUIPO_IPHONE_OTRO_NAVEGADOR;
+  protected readonly textoChrome = MENSAJE_EQUIPO_ANDROID_OTRO_NAVEGADOR;
   protected readonly textoUnaVez = MENSAJE_EQUIPO_UNA_SOLA_VEZ;
   protected readonly textoInstalar = MENSAJE_EQUIPO_INSTALAR;
 
+  /** La dirección de esta pantalla, para abrirla en el otro navegador. */
+  protected readonly direccion = new URL('autorizar-equipo', document.baseURI).href;
+  protected readonly avisoCopia = signal<string | null>(null);
   protected readonly codigo = signal('');
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -105,6 +111,15 @@ export class AutorizarEquipo {
     this.descargado.set(false);
     this.entrega.set({ contrasena: r.valor.contrasena, descarga: r.valor.descarga });
     this.enfocarTitulo();
+  }
+
+  protected async copiarDireccion(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.direccion);
+      this.avisoCopia.set('Dirección copiada.');
+    } catch {
+      this.avisoCopia.set('No se pudo copiar. Escribe la dirección que ves aquí.');
+    }
   }
 
   /** El enlace sirve una vez: tras usarlo se retira, para que un segundo toque no lleve a un 404. */

@@ -6,6 +6,7 @@ import {
   inject,
   untracked,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
 import type { SuperposicionServicio } from '@ui/superposicion/superposicion.servicio';
@@ -14,6 +15,7 @@ import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
 import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
 import { ActivarPc } from './activar-pc/activar-pc';
+import { AutorizarEquipo } from './autorizar-equipo/autorizar-equipo';
 import { Cascaron } from './cascaron/cascaron';
 import { EquipoNoAutorizado } from './equipo-no-autorizado/equipo-no-autorizado';
 import { InicioSesion } from './inicio-sesion/inicio-sesion';
@@ -34,7 +36,7 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
  */
 @Component({
   selector: 'app-root',
-  imports: [ActivarPc, Cascaron, EquipoNoAutorizado, InicioSesion],
+  imports: [ActivarPc, AutorizarEquipo, Cascaron, EquipoNoAutorizado, InicioSesion],
   template: `
     @if (sesion.conAcceso()) {
       @defer (on immediate) {
@@ -43,6 +45,10 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
         <p class="cargando" role="status">Cargando…</p>
       } @loading {
         <p class="cargando" role="status">Cargando…</p>
+      }
+    } @else if (enAutorizarEquipo && !equipo.autorizado()) {
+      @defer (on immediate) {
+        <app-autorizar-equipo />
       }
     } @else if (equipo.consultando()) {
       <p class="cargando" role="status">Cargando…</p>
@@ -83,6 +89,9 @@ export class App {
   private retirada = false;
 
   private readonly router = inject(Router);
+  /** IT-855: un teléfono sin autorizar abre `/autorizar-equipo`; sin sesión no hay `router-outlet` que la muestre. */
+  protected readonly enAutorizarEquipo =
+    this.dispositivo.habilitado && /^\/autorizar-equipo(?=$|[?#])/.test(inject(Location).path());
   private readonly injector = inject(Injector);
   /**
    * El servicio de superposiciones viene con el cascarón (carga diferida): importarlo aquí lo metería en el paquete

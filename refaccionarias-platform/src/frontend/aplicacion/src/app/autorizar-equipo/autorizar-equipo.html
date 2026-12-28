@@ -4,8 +4,17 @@
 
     @if (equipo.tipo === 'pc') {
       <ui-aviso tono="informacion" data-en-pc>{{ textoPc }}</ui-aviso>
-    } @else if (equipo.otroNavegador) {
+    } @else if (equipo.otroNavegador && equipo.plataforma === 'ios') {
       <ui-aviso tono="advertencia" data-otro-navegador>{{ textoSafari }}</ui-aviso>
+    } @else if (equipo.otroNavegador) {
+      <ui-aviso tono="advertencia" data-otro-navegador>{{ textoChrome }}</ui-aviso>
+      <output class="texto direccion" data-direccion>{{ direccion }}</output>
+      <button uiBoton type="button" variante="primario" tamano="tactil" (click)="copiarDireccion()">
+        Copiar dirección
+      </button>
+      @if (avisoCopia(); as texto) {
+        <p class="texto" role="status" data-copia>{{ texto }}</p>
+      }
     } @else if (entrega(); as e) {
       <ui-aviso tono="advertencia" titulo="Anótala ahora">{{ textoUnaVez }}</ui-aviso>
       <p class="texto">{{ textoInstalar }}</p>

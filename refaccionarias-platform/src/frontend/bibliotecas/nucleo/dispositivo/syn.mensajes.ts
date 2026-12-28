@@ -45,3 +45,5 @@ export const MENSAJE_EQUIPO_UNA_SOLA_VEZ =
   'La contraseña se muestra una sola vez y el archivo se descarga una sola vez, durante 5 minutos. Si algo se pierde, pide un código nuevo.';
 export const MENSAJE_EQUIPO_INSTALAR =
   'Anota la contraseña, descarga el archivo e instálalo. Después borra el archivo y vuelve a abrir el sistema.';
+export const MENSAJE_EQUIPO_ANDROID_OTRO_NAVEGADOR =
+  'Abre esta página en Chrome para autorizar este equipo';

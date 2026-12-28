@@ -34,6 +34,11 @@
   margin: 0;
 }
 
+.direccion {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .secreto {
   font: var(--text-title);
   font-family: var(--font-mono, monospace);

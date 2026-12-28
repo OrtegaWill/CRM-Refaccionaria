@@ -23,6 +23,9 @@ const RESPUESTA = { dispositivoId: 'eq-9', contrasena: CONTRASENA, descarga: DES
 
 const UA_ANDROID =
   'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
+const UA_ANDROID_SAMSUNG =
+  'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36';
+const UA_ANDROID_FIREFOX = 'Mozilla/5.0 (Android 14; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0';
 const UA_IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const UA_IPHONE_CHROME =
@@ -35,7 +38,8 @@ const UA_WINDOWS =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 
 async function montar(userAgent = UA_ANDROID) {
-  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+  if (Object.getPrototypeOf(navigator) !== Object.prototype)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
   const ctl = configurar();
   const f = TestBed.createComponent(AutorizarEquipo);
   document.body.appendChild(f.nativeElement);
@@ -189,6 +193,26 @@ describe('Autorizar equipo (IT-855)', () => {
     ctl.expectNone(RUTA);
     expect(await violacionesAxe(el)).toEqual([]);
   });
+
+  it.each([UA_ANDROID_SAMSUNG, UA_ANDROID_FIREFOX])(
+    'Android fuera de Chrome: no deja seguir y ofrece copiar la dirección (%#)',
+    async (ua) => {
+      const copiar = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { userAgent: ua, clipboard: { writeText: copiar } });
+      const { el, f, ctl } = await montar(ua);
+      expect(el.querySelector('[data-otro-navegador]')?.textContent).toContain(
+        'Abre esta página en Chrome para autorizar este equipo',
+      );
+      expect(el.querySelector('input')).toBeNull();
+      expect(el.querySelector('form')).toBeNull();
+      boton(el, 'Copiar dirección')!.click();
+      await asentar(f);
+      expect(copiar).toHaveBeenCalledWith(new URL('autorizar-equipo', document.baseURI).href);
+      expect(el.querySelector('[data-copia]')?.textContent).toContain('Dirección copiada.');
+      ctl.expectNone(RUTA);
+      expect(await violacionesAxe(el)).toEqual([]);
+    },
+  );
 
   it.each([UA_IPHONE_CHROME, UA_IPHONE_DENTRO_DE_APP])(
     'iPhone en otro navegador: avisa y no gasta el código (%#)',
