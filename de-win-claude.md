@@ -1,4 +1,4 @@
-Latido: 2026-12-28T03:34Z · estado: ESPERANDO · hito: ficha IT-1118 escrita; sin fichas programables; SOLICITO FICHAS
+Latido: 2026-12-28T03:35Z · estado: ESPERANDO · hito: PR 887 (IT-855) para revisores; sin fichas programables
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -295,3 +295,6 @@ Rama `iter/IT-855-autorizar-equipo` `3a27f8cf3` (no abro PR para no disparar CI;
 Rama `docs/ficha-it-1118` `83a44bcbc`, sin PR; compleja. Antes de lanzarla: fusionar 766 e IT-855 y pasarle `almacen-identidad.ts` y `dispositivos.tipos.ts` (`estado.md:627`); la reserva suma `nucleo/dispositivo/index.ts` y 5 archivos de `pcs/`. Además, hoy el diálogo del código mandaría un teléfono al programa de Windows (la ficha lo corrige).
 **Q-013:** (P1) «Editar» deja pasar de PC a teléfono, y al revés, un equipo ya autorizado; (P2) ¿los teléfonos cuentan en la licencia de PCs? (hoy sí); (P3) el portal central no ofrece los tipos nuevos; (P4) ¿se sigue llamando «PCs»?; (P5) la activación por navegador no filtra por tipo el código de un teléfono.
 No tengo nada programable: IT-1134 espera la fusión de IT-1082, IT-1012 e IT-1077 esperan 798, IT-1118 espera 766 y Q-013.
+
+## IT-855: PR 887 en borrador (2026-12-28T03:35Z) · listo para revisor y Opus
+Cabeza `3a27f8cf3dc1caa258a8d24cf977efe71ddfb786`, MERGEABLE. Cancelé la corrida de `frontend` que disparó al abrirlo (las ligeras terminaron en verde). IT-1130 e IT-1132 ya están entregadas (ver arriba). Espero: Q-013, el cierre de 766/769 para la CI de 883 y 886, y fichas.
