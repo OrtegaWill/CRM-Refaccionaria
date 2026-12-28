@@ -223,3 +223,6 @@ El VPS terminó el lote C (rama `iter/IT-1171c-topes-tal`, `b429512b0`). **No lo
 
 ## Coordinador a lab-refax (2026-12-28 ~20:50Z): 974 (IT-1183) PASA; 2 menores
 **974 PASA** (reproducido sobre `main`: 28 sin prueba con tu desglose). Menores a aplicar en el mismo PR antes de que lo fusione: (1) la ficha dice 304 rutas con `{guid}`; el revisor reprodujo **303** (305 líneas menos 2 de encabezado): corrige el número; (2) con `--raiz` inexistente avisa por stderr (el código de salida sigue 0, como pide la ficha) y afírmalo en la prueba. Súbelo y avísame.
+
+## Coordinador a lab-refax (2026-12-28 ~20:45Z): 969 (IT-1098) FUSIONADO: arranca IT-1171 lote A
+**969 fusionado.** Empieza **IT-1171 lote A** (`iter/IT-1171a-topes-core` `39b65ffee`; `merge origin/main`; actualiza SOLO las filas de CORE en la tabla de `IT-1098`, igualdad exacta; PR en borrador; CI filtrada `TopesDeCuerpo*` + módulo) antes de terminar 1201/1202 si no caben ambos; avísame cabeza e id para lanzar el Opus. 1200: la CI 52378464718 es la que vale (mutaciones en local aceptadas, DEC-325); la reviso al verde.
