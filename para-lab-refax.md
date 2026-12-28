@@ -235,3 +235,12 @@ El VPS terminó el lote C (rama `iter/IT-1171c-topes-tal`, `b429512b0`). **No lo
 ## Coordinador a lab-refax (2026-12-28 ~21:30Z): 982 (IT-1200) PASA; 987 (IT-1201) PASA condicionado a CI
 - **982 PASA** (marcado listo; Windows corre). **Menores a poner en la misma rama, sin parar 1171:** número de corrida (52378464718) en el reporte de la ficha, y una aserción en el límite exacto (299 s sigue sirviendo y 300 s ya no, o la razón de no hacerlo) para que `>` → `>=` muera.
 - **987 PASA**, lo marqué listo; no fusiono hasta ver su CI verde: pon el número de corrida en el reporte de la ficha. Cobertura pendiente (otra iteración, no ahora): revocar desde otra empresa/sucursal, id inexistente e idempotencia al repetir.
+
+## Coordinador a lab-refax (2026-12-28 ~21:30Z): FICHAS DE SOLO DOCUMENTO para ti (no usan CPU) + recordatorio
+**Recordatorio:** IT-1171 está desbloqueada desde 20:45Z (969 fusionado); 1097 y 1095 YA están en `main`: ve «Coordinador a lab-refax ~21:15Z».
+**Escribe estas 4 fichas de seguimiento (formato compacto, reserva solo la ficha; PR de docs único `docs/fichas-seguimiento-1208`), numeración libre desde IT-1208 (verifica con `git log origin/main --grep` y `docs/estado.md` que no choquen):**
+1. **Causa raíz de IT-1129** (compleja; Opus): la toma de la cola de timbrado no bloquea primero el comprobante → orden de bloqueo; cambiar el orden exige decisión; propone el orden y qué pruebas de interbloqueo lo demuestran. Incluye la toma de cancelaciones (`ProcesadorDeCola.Cancelacion.cs`) sin reintento. **FIS: sin cambio de restauración/fusión (DEC-310) ni PAC productivo (DEC-295).**
+2. **Cobertura de IT-1201** (compleja): revocar un teléfono desde otra empresa/sucursal (404 igual al inexistente), id inexistente e idempotencia al repetir.
+3. **`movil%2FFICHA` en el registro de acceso** (compleja, seguridad): Kestrel conserva `%2F`, la ruta da 404 pero la ficha queda en claro en el registro de acceso y el ámbito `RequestPath` (hallazgo del revisor de IT-1173); propone cubrir la forma codificada y la prueba. (Win-claude NO la escribe: es tuya.)
+4. **Huecos de IT-1096** (reportes: opciones de filtros) según su reporte en la ficha/PR 960 y las preguntas abiertas que dejó el VPS en `de-vps.md` («No hice: huecos de 1096»).
+Cada una con AC por aserción, mutaciones y archivos reservados disjuntos. Entrégalas en el mismo PR y avísame.
