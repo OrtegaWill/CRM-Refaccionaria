@@ -39,7 +39,7 @@ const TIPOS = {
 
 /**
  * Sirve la copia con la bandera apagada en un puerto libre de 127.0.0.1 (el contenedor del navegador usa la red del anfitrión).
- * `/api/...` pasa tal cual al servidor del recorrido; una ruta sin extensión recibe `index.html`, como lo hace el servidor real.
+ * `/api/...` pasa tal cual al servidor del recorrido; lo que no es un archivo recibe `index.html`, como lo hace el servidor real.
  * `unref`: si el recorrido falla antes de `comprobar`, no deja vivo al orquestador.
  */
 export function servirCopia(raiz, api) {
@@ -69,14 +69,10 @@ export function servirCopia(raiz, api) {
     const ruta = decodeURIComponent(new URL(pet.url, 'http://127.0.0.1').pathname);
     let archivo = normalize(join(raiz, ruta));
     const dentro = archivo === raiz || archivo.startsWith(raiz + sep);
-    if (!dentro || !existsSync(archivo) || statSync(archivo).isDirectory()) {
-      if (dentro && extname(ruta)) {
-        res.writeHead(404);
-        res.end();
-        return;
-      }
+    // Como el servidor real (ServidorWeb.cs): todo GET fuera de `/api` que no es un archivo recibe `index.html`, también
+    // `banderas.json`, que no existe en la copia (la aplicación lo lee como inválido y usa las banderas compiladas).
+    if (!dentro || !existsSync(archivo) || statSync(archivo).isDirectory())
       archivo = join(raiz, 'index.html');
-    }
     res.writeHead(200, {
       'Content-Type': TIPOS[extname(archivo)] ?? 'application/octet-stream',
       'Cache-Control': 'no-store',

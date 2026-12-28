@@ -157,6 +157,8 @@ function vigilar(lib, p, quien) {
     // Como en `entrar`: un 404 de red no cuenta en la consola (se anota aparte, abajo).
     const esperado =
       /\b404 \(Not Found\)/.test(m.text()) ||
+      // Pantalla 6: con la bandera apagada la ruta no existe y Angular lo anota (NG04002); se ve el inicio de sesión.
+      (quien.endsWith('-6') && /NG04002: 'autorizar-equipo'/.test(m.text())) ||
       (/status of 422\b/.test(m.text()) &&
         /\/syn\/activacion\/movil$/.test(m.location()?.url ?? ''));
     if (m.type() === 'error' && !esperado)
