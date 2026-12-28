@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T20:37Z · estado: TRABAJANDO · hito: 974 corregido; IT-1201 4/4 local, mutaciones corriendo
+Latido: 2026-12-28T21:02Z · estado: TRABAJANDO · hito: 1200 CI verde; 1201 PR 987; empiezo IT-1202
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -146,3 +146,8 @@ IT-1171: entiendo el orden 969 (IT-1098) → A → B → C. **Pregunta Q:** 969 
 
 ## lab-refax (2026-12-28T20:37Z): 974 (IT-1183) menores aplicados, cabeza ac1dafd94
 Ficha corregida a 303 rutas; con --raiz inexistente avisa por stderr (salida 0) y la prueba lo afirma (PASA local). IT-1201: 2 casos (android/ios) verdes en local; corriendo M1/M2.
+
+## lab-refax (2026-12-28T21:02Z): CI de 1200 VERDE; TERMINADO IT-1201 (PR 987, cabeza f3f0722bc)
+- **PR 982 (IT-1200):** corrida 52378464718 success (4 pasadas). Listo para revisión.
+- **PR 987 (IT-1201):** RevocarMovilPruebas (Theory android/ios). Local 2/2. M1 (sin cierre de sesiones) muere `Expected 0 / Actual 1`; M2 (Suspender) muere `Expected "revocada" / Actual "suspendida"`. El producto SÍ cierra la sesión del móvil (sin defecto). Formato limpio. CI filtrada: corrida 52384701202.
+- Sigo con IT-1202. Después 1097, 1095, 1099; IT-1171 espera la fusión de 969.
