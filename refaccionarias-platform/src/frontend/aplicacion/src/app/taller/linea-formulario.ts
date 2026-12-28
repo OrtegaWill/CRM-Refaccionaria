@@ -443,8 +443,14 @@ export class LineaFormulario implements OnInit {
         : null;
     const descripcion = manoObra ? this.descripcion().trim() : '';
     const minutos = manoObra ? this.minutos().trim() : '';
-    // Con selector manda lo elegido (vacío: el del servidor); sin él, lo que la línea ya tenía.
-    const almacenId = this.almacenesVisibles() ? this.almacenId() : l?.almacenId;
+    // Con selector manda lo elegido (vacío: el del servidor). Sin él, lo que la línea ya tenía, solo si el almacén
+    // todavía aplica (refacción con existencias); si no, no se reenvía.
+    const aplicaAlmacen = this.tipo() === 'refaccion' && !!concepto && this.conExistencias();
+    const almacenId = this.almacenesVisibles()
+      ? this.almacenId()
+      : aplicaAlmacen
+        ? l?.almacenId
+        : undefined;
     this.guardar.emit({
       lineaId: l?.id ?? this.idNuevo,
       tipo: this.tipo(),

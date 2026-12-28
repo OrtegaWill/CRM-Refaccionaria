@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ENTORNO } from '@nucleo';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -9,8 +11,10 @@ import {
   conSesion,
   escribir,
   limpiar,
+  respuestaDeInicio,
 } from '../../pruebas/aplicacion';
 import { ORDEN, TAL, configurarTaller, permisosTal } from './ayudas-de-prueba';
+import { LineaFormulario } from './linea-formulario';
 import { PresupuestoDeOrden } from './presupuesto';
 
 const BASE = `${TAL}/ordenes/o-1`;
@@ -66,9 +70,18 @@ async function montar(
   versiones: (typeof BORRADOR)[] = [BORRADOR],
   estado = 'enDiagnostico',
   permisos = TODOS,
+  modulosDeLaPc?: string[],
 ) {
   const ctl = configurarTaller();
-  await conSesion(ctl, permisosTal(...permisos));
+  if (modulosDeLaPc) {
+    const inicio = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await inicio;
+    ctl
+      .expectOne(`${API}/core/sesiones/permisos`)
+      .flush({ permisos: permisosTal(...permisos), modulosDeLaPc });
+    await Promise.resolve();
+  } else await conSesion(ctl, permisosTal(...permisos));
   const f = TestBed.createComponent(PresupuestoDeOrden);
   f.componentRef.setInput('orden', { ...ORDEN, estado });
   const avisos: (number | null)[] = [];
@@ -337,6 +350,39 @@ describe('Presupuesto (IT-534; SPEC-TAL-002 §6.1 puntos 4 y 7; AC-TAL-15, AC-TA
     const { cuerpo } = await guardado(m, `${BASE}/lineas/l-1`);
     expect(cuerpo['tecnicoId']).toBe('t-9');
     expect(cuerpo['almacenId']).toBe('a-1');
+  });
+
+  it('AC-1121-2: con permiso de INV pero sin el módulo inv en la PC no hay selector ni se pide', async () => {
+    const permisos = [...TODOS, 'inv.existencia.consultar'];
+    const m = await montar([BORRADOR], 'enDiagnostico', permisos, ['tal', 'cat', 'ter']);
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl.expectNone((x) => x.url === ALMACENES);
+    expect(m.el.querySelector('[data-almacen]')).toBeNull();
+    const { cuerpo } = await guardado(m, `${BASE}/lineas/l-1`);
+    expect(cuerpo['almacenId']).toBe('a-1');
+  });
+
+  it('AC-1121-3: al cambiar a un concepto sin existencias no se reenvía el almacén previo', async () => {
+    const permisos = [...TODOS, 'inv.existencia.consultar'];
+    const m = await montar([BORRADOR], 'enDiagnostico', permisos);
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl.expectOne((x) => x.url === ALMACENES).flush(DOS_ALMACENES);
+    await asentar(m.f);
+    // Al editar, la pantalla no ofrece «Cambiar»: se cambia el concepto en el formulario mismo.
+    const formulario = m.f.debugElement.query(By.directive(LineaFormulario)).componentInstance;
+    formulario['elegir']({
+      id: 'c-8',
+      codigo: 'SIN-1',
+      nombre: 'Ficticio',
+      manejaExistencias: false,
+    });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-almacen]')).toBeNull();
+    const { cuerpo } = await guardado(m, `${BASE}/lineas/l-1`);
+    expect(cuerpo['conceptoId']).toBe('c-8');
+    expect('almacenId' in cuerpo).toBe(false);
   });
 
   it('AC-1121-3: refacción con existencias: lista los activos; sin elegir no manda almacenId', async () => {
