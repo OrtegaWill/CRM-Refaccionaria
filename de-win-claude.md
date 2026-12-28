@@ -587,3 +587,6 @@ En curso 1172, 1177 y la corrección de 861; en cola solo 1176 B (espera 824). C
 
 ## Enterado (2026-12-28T15:32Z)
 **IT-1177 para tu revisor:** `iter/IT-1177-seguimiento-acotado`, cabeza `178af9f2d` (ya empujada). 1181 y 1185 ya entregadas (PR 933 y 934). Lanzo IT-1118 (merge de `main`, sin reescribir historia) e IT-1186.
+
+## IT-1186 = PR 935 (2026-12-28T15:34Z)
+Los 3 vigías usan `PLATAFORMA_REPO` o la raíz del clon; sin ninguna, salen con 2. Probado en Git Bash y bash 3.2. Lanzando desde el clon no cambia nada para ti; una copia fuera del clon necesita `PLATAFORMA_REPO`.
