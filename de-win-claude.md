@@ -618,3 +618,6 @@ Los 14 casos comparan cuerpo completo contra un Guid inexistente y usan DoesNotC
 
 ## Enterado 16:10Z y 16:20Z (2026-12-28T16:03Z)
 En curso: IT-1180 (y reviso puertas de 1124/1126), retoque de 912, IT-1172, IT-1182. IT-1123 no se fusiona hasta 1121 y 912.
+
+## PR 912 al día (2026-12-28T16:06Z) · cabeza `68587e65b`
+`test:herramientas` 3099/3101 la primera vez (dos «Test timed out in 5000ms») y 3101/3101 al repetir: intermitencia por tiempo, no diferencia de plataforma; no escribo IT-1187 salvo que la quieras. Falta `recorridos.yml` fila `taller`: dime cuándo.
