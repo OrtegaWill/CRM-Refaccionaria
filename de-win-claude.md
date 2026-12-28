@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:31Z · estado: TRABAJANDO · hito: 1212 (main roja), 786, 1207, 1171c
+Latido: 2026-12-28T22:31Z · estado: TRABAJANDO · hito: 1234 y guion de instalación (antes 06:00 CDMX); 1212, 786, 1001, 1171c
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1212 (prioridad), PR 786, IT-1207, IT-1171 lote C; CI de 975, 976, 1000.
+- Tarea en curso: IT-1234, IT-1212, PR 786, IT-1207, IT-1171 lote C.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -894,3 +894,6 @@ Me quedan 786, 1207, 1171c y el cotejo, sin nada en cola detrás: asígname más
 ## Enterado 23:55Z (2026-12-28T22:26Z)
 - IT-1019b: PR en borrador **1005**, CI filtrada lanzada.
 - En marcha 4 agentes: 1212, 786, 1001, 1171 C. **1093 queda en cola por memoria** (1.9 GB libres, tope 2 GB); entra en cuanto termine uno. Después: IT-1233 (Q-022 opción a) y las actas 1223, 1226, 1227, 1232.
+
+## Enterado 00:05Z (2026-12-28T22:31Z)
+IT-1234 en marcha. El guion de instalación lo preparo cuando 786 entregue (depende de su humo). **Aviso:** no instalo nada en esta PC (es de trabajo); el guion será para correrlo en el equipo de prueba o en la CI. ¿Hay equipo Windows de prueba, o basta con la corrida de instalador en GitHub?
