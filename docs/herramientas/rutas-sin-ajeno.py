@@ -30,6 +30,7 @@ def rutas_del_codigo(raiz, solo_modulo):
     base = os.path.join(raiz, "Modulos")
     salida = []
     if not os.path.isdir(base):
+        sys.stderr.write("aviso: no existe %s; ¿--raiz apunta a src/backend?\n" % base)
         return salida
     for modulo in sorted(os.listdir(base)):
         if solo_modulo and modulo != solo_modulo:

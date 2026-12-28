@@ -46,7 +46,9 @@ UNO="$("$PY" -I "$HERRAMIENTA" --raiz "$T" --modulo Uno | tail -n +3)"
 ANTES="$(find "$T" -type f | sort | cksum)"
 "$PY" -I "$HERRAMIENTA" --raiz "$T" > /dev/null
 [ "$ANTES" = "$(find "$T" -type f | sort | cksum)" ] || falla "la herramienta escribió en el árbol"
-"$PY" -I "$HERRAMIENTA" --raiz "$T/no-existe" > /dev/null; [ "$?" = "0" ] || falla "debe salir con 0 aun sin árbol"
+AVISO="$("$PY" -I "$HERRAMIENTA" --raiz "$T/no-existe" 2>&1 > /dev/null)"; RC=$?
+[ "$RC" = "0" ] || falla "debe salir con 0 aun sin árbol (salió con $RC)"
+case "$AVISO" in *"aviso: no existe"*) ;; *) falla "sin árbol debía avisar por la salida de errores" ;; esac
 
 if [ "$FALLAS" -eq 0 ]; then echo "PASA: rutas-sin-ajeno (4 casos del árbol de juguete y las opciones)"; exit 0; fi
 echo "FALLARON $FALLAS comprobaciones"; exit 1
