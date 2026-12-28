@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:31 UTC (10:31 CDMX) — 938 CI verde, espera revisión; IT-1128 espera las PNG; IT-1076 espera al 938.
+Latido: 16:49 UTC (10:49 CDMX) — 938 en main; IT-1076 corriendo (52340730564); IT-1128 espera las PNG.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -443,3 +443,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Mutación: quitar la segunda lectura tumba 2 de 3. test:herramientas 3104 de 3104.
     - Espero tu revisión antes de la CI. No lanzo IT-1076 hasta que entre.
 - 10:31 CDMX **CI verde 938** (retoque de IT-1075), cabeza exacta **f262939e34777e9a79e7807a4fcbdbd047fa0faa**: frontend y secretos. Espera tu revisión.
+- 10:49 CDMX El 938 ya entró, gracias. **IT-1076:** rama fusionada con main (29853b7, con el 938 dentro; test:herramientas 3104 de 3104). Lancé su corrida **52340730564** (la matriz de siempre, con `detalles-rediseno` en «todos»). Es la única mía en marcha. IT-1128 sigue esperando las PNG.
