@@ -11,14 +11,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { tap } from 'rxjs';
 import { llamarApi } from '@nucleo/comun/llamar-api';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import {
   MENSAJES_SYN,
   MENSAJE_EQUIPO_ANDROID_OTRO_NAVEGADOR,
   MENSAJE_EQUIPO_CODIGO_NO_VALIDO,
-  MENSAJE_EQUIPO_DEMASIADOS_INTENTOS,
   MENSAJE_EQUIPO_EN_PC,
   MENSAJE_EQUIPO_FALTA_CODIGO,
   MENSAJE_EQUIPO_INSTALAR,
@@ -106,18 +104,15 @@ export class AutorizarEquipo {
 
     this.enviando.set(true);
     const ruta = `${this.entorno.urlApi}/syn/activacion/movil`;
-    let estado = 0;
     const r = await llamarApi(
-      this.http
-        .post<RespuestaActivacionDeMovil>(ruta, { codigo, plataforma: equipo.plataforma })
-        .pipe(tap({ error: (e: { status?: number }) => (estado = e.status ?? 0) })),
+      this.http.post<RespuestaActivacionDeMovil>(ruta, { codigo, plataforma: equipo.plataforma }),
       { ...MENSAJES_SYN, 'syn.activacion.no_valida': MENSAJE_EQUIPO_CODIGO_NO_VALIDO },
     );
     this.enviando.set(false);
     // El código no se conserva en ningún caso.
     this.codigo.set('');
     if (!r.ok) {
-      this.error.set(estado === 429 ? MENSAJE_EQUIPO_DEMASIADOS_INTENTOS : r.error.mensaje);
+      this.error.set(r.error.mensaje);
       return;
     }
     // La descarga solo se ofrece si es la de esta API (contrato de IT-854).

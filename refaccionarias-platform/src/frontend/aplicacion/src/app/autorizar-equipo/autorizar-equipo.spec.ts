@@ -160,17 +160,6 @@ describe('Autorizar equipo (IT-855)', () => {
     expect(await violacionesAxe(el)).toEqual([]);
   });
 
-  it('el 429 dice que hubo demasiados intentos', async () => {
-    const { f, el, ctl, enviar, escribirCodigo } = await montar();
-    escribirCodigo('12345678');
-    enviar();
-    (await esperarPeticion(ctl, RUTA)).flush(null, { status: 429, statusText: 'x' });
-    await asentar(f);
-    expect(el.querySelector('[data-error]')?.textContent).toContain(
-      'Hubo demasiados intentos. Espera 15 minutos y vuelve a probar.',
-    );
-  });
-
   it.each(['https://ajeno.ejemplo/equipo.p12', `${API}/syn/activacion/movilx`, 'javascript:x()'])(
     'una descarga que no es la de esta API no se ofrece (%s)',
     async (descarga) => {
