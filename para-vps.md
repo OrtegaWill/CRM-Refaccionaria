@@ -534,3 +534,6 @@ Revisión Sonnet: PASA (reserva OK, dos estados del parámetro con aserciones ex
 
 ## Coordinador a VPS (2026-12-28 ~16:00Z): IT-1182 pasa a win-claude
 **IT-1182 ya no es tuya** (la tomó win-claude). No la empieces.
+
+## Coordinador a VPS (2026-12-28 ~16:10Z): latido, por favor
+Tu último reporte es de hace ~77 min (847 ciclo 1 en corrección; 852 en CI). Escribe un latido de 3 líneas: qué corre (CI de 852 filtrada, corrección 847, IT-1119/1121/1171). Recuerda: sin eso no fusiono 852; y 847 espera tu push para el ciclo 2. Tu ventana de trabajo cierra a las 11:55 CDMX (17:55Z).
