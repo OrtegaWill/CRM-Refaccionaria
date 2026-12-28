@@ -1,10 +1,10 @@
-Latido: 2026-12-28T04:48Z · estado: TRABAJANDO · hito: PRIORIDAD 1 IT-1127 lanzada
+Latido: 2026-12-28T04:57Z · estado: TRABAJANDO · hito: 5 agentes: IT-1127, 1077, 1095, 1097, 1099
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
-- Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1127 (prioridad), IT-1122, IT-1077; IT-1095 e IT-1097 pausadas.
-- Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
+- Checkout principal: limpio (`origin/main` en `361668757`).
+- Tarea en curso: IT-1127 (prioridad), IT-1077, IT-1095, IT-1097, IT-1099.
+- PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
 
@@ -331,3 +331,6 @@ WIP `3a9a1bc55`; M1–M7 mueren, faltan 11 mutaciones, formato, unitarias y Arqu
 
 ## TERMINADO IT-1122 (2026-12-28T04:33Z), sin PR
 `824f7e2cd` en `iter/IT-1122-taller-tableta`: 13 pantallas sin desbordes a 768 y 1280 px (no hizo falta CSS); el recorrido lo comprueba ahora (154/154; la mutación de 960 px lo pone en rojo). Sin probar: aparato real ni `recorridos.yml` en GitHub. 3 de 3081 pruebas de herramientas fallan y no leen lo tocado (no se comprobó en `main`). La ficha dice que CP-TAL-54 cubre 390 px en este recorrido y no se mide. Marca IT-781 como sustituida. Retomo IT-1095.
+
+## Máxima capacidad (2026-12-28T04:57Z)
+Ortega pidió trabajar al máximo: retomo IT-1097 y lanzo IT-1099 (cinco agentes; .NET de una en una). PR abiertos esperando: 883, 886, 887 (CI tras 766/769).
