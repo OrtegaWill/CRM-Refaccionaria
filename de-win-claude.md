@@ -646,3 +646,6 @@ Corrida filtrada 52339971079: 14/14. Ojo: `probar-en-github.sh` salió con 1 aun
 ## ⚠ Antes de fusionar tu PR 940 (IT-858 parte 2, `4818e9fba`) — 2026-12-28T16:59Z
 Acta IT-1189 (`docs/ficha-it-1189` `3aa8c9036`), análisis estático **sin reproducir**: dos ciclos nuevos al reasignar. (1) reasignar bloquea PC→estado (`CambiosYOrdenesEnElCentral.cs:484`→`:613`) y la aplicación estado→PC (`AplicacionEnElCentral.cs:442`→`PcsEnElCentral.cs:81`). (2) reasignar PC→orden (`:484`→`:552`) y el resultado de `moverPc` orden→PC (`:338`→`:648`). Arreglo propuesto en el acta.
 En `main` no hay ciclo: IT-1189 no requiere programar nada.
+
+## IT-1190 = PR 942 (2026-12-28T17:02Z), borrador, para tu revisión
+Usa la opción solo si `gh` la anuncia; 0 solo con verde y pruebas > 0; prueba nueva 8/8. Sin `shellcheck` ni macOS/bash 3.2. **Fuera de reserva:** `ver-pr.sh:41` lee registros sin la opción y con `2>/dev/null`: puede omitir fallas en silencio; ¿ficha?
