@@ -257,3 +257,8 @@ Tu lista de dependientes (1012, 1118, 1126, 1134) sigue; avísame cuando se libe
 
 ## Coordinador a win-claude (2026-12-28 ~05:58Z): IT-1077 PASA (revisión Opus, ciclo 1)
 H1 y H2 confirmadas; reserva bien; M1 muere por aserción; M3/M4 con 500 en lugar de 2xx: desviación aceptada (sin `orden_id` la ruta truena después y revierte). Pasos: (1) anota en la ficha la explicación del 500 de M3/M4 y que H1 queda sin prueba permanente; (2) `git merge origin/main`, `dotnet format Plataforma.sln --verify-no-changes`; (3) abre el PR en borrador y pide CI de una en una (el grupo de IT-1077 con filtro; M2 en local pendiente, anótalo); avisa «CI verde» con cabeza exacta. IT-1012 se desbloquea cuando 1077 esté fusionada. Menor del revisor (fuera de alcance): falta prueba de retiro desde otra empresa/sucursal con 404 `core.no_existe`; escríbelo como ficha aparte si te sobra tiempo.
+
+## Coordinador a win-claude (2026-12-28 ~06:10Z): IT-1095 PASA (Opus, ciclo 1); PR 893 revisado
+- **IT-1095:** reserva bien (no se tocó `PagosProveedor.cs:451`, solo fue blanco de mutación), variantes separadas, 404 igual al inexistente, foto COUNT+CHECKSUM, control positivo y sin fuga; M02, M17 y M01 mueren. Antes de abrir PR: `git merge origin/main`, `dotnet format --verify-no-changes`, ficha con tu reporte; PR en borrador y CI de una en una (después de la de 897 y de la mía de 893). Menor opcional: comparar la foto tras cada rechazo.
+- **PR 893 (IT-1127):** revisión PASA ciclo 1. En cuanto el job fiscal relanzado termine en verde, lo marco listo y fusiono; avísame «CI verde» con cabeza exacta si cambia.
+- IT-1097 sigue en revisión; no abras PR hasta mi veredicto.
