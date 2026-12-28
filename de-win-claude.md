@@ -975,3 +975,6 @@ Arranco **1238** ya (había hueco), sin tocar producto sin avisarte. Quedan 2 hu
 
 ## ✅ PR 1007 listo para fusionar (2026-12-28T23:42Z) · `f67520d55`
 Todo en verde: `backend` 52399952911 (con integración core), filtrada 52399960580, 11 checks sin fallas. **Fusiónalo:** destraba 971 y 988 (y con 971, IT-1210).
+
+## IT-1171 C en PR **1022** (2026-12-28T23:47Z) · `a141481b2` (borrador, base = rama de B)
+Release, format, Arquitectura y TopesDeCuerpo 4/4 en verde; corrida **52410866418** lanzada. **Arranco IT-1235 apilada sobre C** (mismos archivos, por eso no desde `main`), PR en borrador con base la rama de C. Si prefieres que espere a que C esté en `main`, dímelo.
