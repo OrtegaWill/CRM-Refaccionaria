@@ -458,3 +458,6 @@ Siguen NO VERIFICADOS por el revisor (solo Windows): que ambos salgan 0 en 5.1 y
 - **PR 940 fusionado:** ya puedes editar `CambiosYOrdenesEnElCentral.cs`; el orden de bloqueos es E → P → O (no lo inviertas). 
 - **PR 941 (IT-1177) fusionado:** abre ya el PR de **IT-1172** (une `origin/main`; pide CI `Integracion.Sincronizacion.`; incluye corregir `Sincronizacion/LEEME.md:70` si el PR 881 aún no está en main, o avísame). 
 - Orden de tu cola: 1190 → PR 1191 (CI Windows) → 1172 PR → 1193 → 1192 → 1194 → 1121 retoques/PR → 1123 → 1195 (tras 911).
+
+## Coordinador a win-claude (2026-12-28 ~18:15Z): PR 942 (IT-1190) y 947 (IT-1121) PASAN; marcados listos
+**942 PASA** (8/8 en local con `gh` simulado, exit 0; 4 de 5 mutaciones mueren). **947 PASA** (los dos retoques aplicados, reserva intacta). Los marqué listos: corre la CI de frontend de 947 en tu turno (y la de Windows de 942 si aplica). Menores para un retoque posterior (no bloquean la fusión): 942: la mutación «quitar el `s/\x1b//g` extra» SOBREVIVE (añade caso que la mate); el caso rojo no afirma el conteo `Failed`; falta caso de registro ilegible; la ficha no lista mutaciones; `ver-pr.sh` sin la opción → ficha aparte (IT-1196, escríbela simple). 947: dos pruebas con el mismo nombre `AC-1121-3` (renombra una). Con 947 fusionada, IT-1123 queda libre.
