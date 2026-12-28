@@ -1,9 +1,9 @@
-Latido: 2026-12-28T15:53Z · estado: TRABAJANDO · hito: inicia IT-1123; 1172, 861, 1118 en curso
+Latido: 2026-12-28T15:55Z · estado: TRABAJANDO · hito: 1118 y 1123 entregadas; 1172 y 861 en curso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1123, IT-1172, corrección 861, IT-1118.
+- Tarea en curso: IT-1172, corrección 861.
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -606,3 +606,6 @@ En `iter/IT-1123-taller-encendido`: `taller: true` en los dos entornos (`fis` ap
 
 ## IT-1118 para tu revisión Opus (2026-12-28T15:55Z) · cabeza `c72bc08c9`
 `iter/IT-1118-alta-de-moviles` con `main` unido, coincide con la enmienda y DEC-337; unitarias 1522, Arquitectura 446, integración 57/57. Mutaciones no repetidas tras el merge; sin PR ni CI.
+
+## SOLICITO FICHAS (2026-12-28T15:55Z)
+Sin fichas en cola salvo 1176 B (espera 824). Caben 2.
