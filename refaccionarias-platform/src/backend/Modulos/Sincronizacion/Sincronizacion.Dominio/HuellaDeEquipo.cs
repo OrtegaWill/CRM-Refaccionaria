@@ -34,12 +34,13 @@ public sealed class HuellaDeEquipo : IEquatable<HuellaDeEquipo>
     }
 }
 
-/// <summary>Dónde vive la llave privada del equipo (ADR-018): en el TPM, en el proveedor de software del sistema o en un archivo (teléfonos, fase 2).</summary>
+/// <summary>Dónde vive la llave privada del equipo (ADR-018): en el TPM, en el proveedor de software del sistema o en un archivo (teléfonos, fase 2) o en el Secure Enclave de una Mac (IT-861, syn/0030; DEC-276: no exportable).</summary>
 public enum ProteccionDeLlave
 {
     Tpm,
     Software,
     Archivo,
+    Enclave,
 }
 
 public static class ProteccionDeLlaves
@@ -50,6 +51,7 @@ public static class ProteccionDeLlaves
         ProteccionDeLlave.Tpm => "tpm",
         ProteccionDeLlave.Software => "software",
         ProteccionDeLlave.Archivo => "archivo",
+        ProteccionDeLlave.Enclave => "enclave",
         _ => throw new ArgumentOutOfRangeException(nameof(proteccion)),
     };
 
@@ -58,6 +60,7 @@ public static class ProteccionDeLlaves
         "tpm" => ProteccionDeLlave.Tpm,
         "software" => ProteccionDeLlave.Software,
         "archivo" => ProteccionDeLlave.Archivo,
+        "enclave" => ProteccionDeLlave.Enclave,
         _ => throw new ArgumentOutOfRangeException(nameof(nombre)),
     };
 }

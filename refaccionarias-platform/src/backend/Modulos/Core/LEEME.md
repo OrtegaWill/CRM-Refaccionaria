@@ -112,6 +112,7 @@ Solo salen las sucursales de la empresa (también las de baja) donde la persona 
 - **`DerechosEfectivos`:** estado por derecho (`PorIniciar`, `Vigente`, `PorVencer` si faltan menos de los días de aviso, `EnGracia`, `Vencido`); solo los activos (vigente, por vencer, en gracia) cuentan. Módulos con sus dependencias obligatorias, que entran como dato (`core_modulo.requiere`). Topes: por código y alcance se suman, un nulo gana, se cumplen todos los alcances que aplican; un alcance con derechos pero ninguno activo queda en 0 («no, salvo reponer»); lo no mencionado no se limita; sin licencia, nada se limita (§9.2).
 - **`TiempoDeLicencia`** (será `core_licencia_tiempo`): inmutable; `ConHoraConfiable` (emisión o central) reinicia los días operados; `Leer(reloj)` cuenta un día por cada cruce de día del reloj (también atrasado; el salto que lo vuelve dudoso no cuenta), marca atrasado o dudoso y solo sube la mayor hora vista con una lectura no dudosa. `FechaEfectiva` = máx(fecha de la mayor vista, fecha confiable + días operados). Tolerancia, margen de salto, días de aviso y gracia son datos: el código no pone valores.
 - **Trampas:** (1) el número igual al instalado se acepta (reinstalar la misma). (2) Una restauración regresa los contadores (§9.3.5, aceptado). (3) La revocación (efecto «vencida») aún no se modela: va con `core_licencia`.
+- **Custodia y rotación de llaves (IT-1140):** `refaccionarias-platform/docs/operacion/ceremonia-de-llaves-de-licencia.md`.
 
 ## Portal central: acceso con segundo factor y sesión (SPEC-SYN-003 §8.1–8.4, §8.6; IT-586)
 
