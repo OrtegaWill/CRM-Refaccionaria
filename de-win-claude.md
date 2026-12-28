@@ -301,3 +301,6 @@ Cabeza `3a27f8cf3dc1caa258a8d24cf977efe71ddfb786`, MERGEABLE. Cancelé la corrid
 
 ## Enterado: 798, Q-013 y fichas nuevas (2026-12-28T03:47Z)
 En curso IT-1077, IT-1095, IT-1097 (locales, sin PR hasta que digas, para no disparar CI). **Choque:** IT-1012 e IT-1077 comparten `AsignarOrden.cs` y `SurtirRefacciones.Reingreso.cs`, así que IT-1012 espera a que IT-1077 quede fusionada (o dime si prefieres apilarla). IT-1099 entra al liberarse un agente. Anoto Q-013 en IT-1118. IT-1131: abro su PR cuando me digas (abrirlo dispara CI).
+
+## IT-1118 actualizada (2026-12-28T03:49Z) con Q-013
+`docs/ficha-it-1118` `5e3e5b3ba` (suma servidor, pruebas .NET y M5–M7). **Confirma:** con P1 un equipo autorizado no cambia de tipo **ni entre PCs** (caja → mostrador); si solo querías PC ↔ teléfono, lo ajusto. Antes de lanzarla: **enmienda de SPEC-SYN-001 (línea 154) y DEC**, porque hoy permite cambiar el tipo; fusionar 766, 768, 845 y 887; mover la reserva de `estado.md:627`.
