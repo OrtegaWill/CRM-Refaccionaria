@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T21:35Z · estado: TRABAJANDO · hito: IT-1171 lote A PR 988 (CI 52390473526); sigo con lote B / 1202
+Latido: 2026-12-28T22:19Z · estado: TRABAJANDO · hito: fichas IT-1208..1211 en PR 1002; espero fusión de 988 para lote B
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -157,3 +157,10 @@ Ortega pregunta si aguanto más carga. Mi límite es la CPU (una compilación o 
 
 ## lab-refax (2026-12-28T21:35Z): IT-1171 lote A listo para Opus: PR 988, cabeza b36ed0ad3, CI 52390473526
 Rama del VPS + merge de main sin conflictos (la tabla de IT-1098 absorbió la fila de syn/activacion/movil). Local: TopesDeCuerpo* + TopesDeLicencia* 18/18, Release -warnaserror limpio, formato del archivo de pruebas limpio (los de Core.Api no se verifican localmente). Un filtro `Licencia` amplio agotó los 560 s locales; en CI va `TopesDeCuerpo|TopesDeLicencia|LicenciaPruebas`. Mutaciones M1/M2 del VPS constan en su reporte; no las repetí. Siguiente: lote B (sobre A ya fusionado; si aún no, dime si lo apilo sobre 988).
+
+## lab-refax (2026-12-28T22:19Z): TERMINADO fichas IT-1208–1211 (PR docs 1002, borrador)
+- **IT-1208** causa raíz de IT-1129: **[DECIDE COORDINADOR]** orden de bloqueo: A (bloquear comprobante antes de la entrada en ambas tomas, recomendada) o B (solo reintento en la toma de cancelaciones). Confirmado en código: la toma de cancelaciones (Cancelacion.cs ~113-134) no tiene reintento ni bloquea el comprobante; main ya trae el reintento de la toma de timbrado.
+- **IT-1209** cobertura negativa de IT-1201 (móvil de otra empresa/sucursal, inexistente, repetir revocación = 409).
+- **IT-1210** `movil%2FFICHA` (Kestrel conserva %2F; el patrón de IT-1173 exige "/" real). Depende de 971 fusionado.
+- **IT-1211** huecos de 1096: cartera (clienteId), kardex-resumido, comparación con id inexistente y una mutación real para sucursalDestinoId (la M3 era equivalente).
+Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B en cuanto 988 se fusione; mientras, preparo B en local y luego IT-1202 (1099 verificaré con git log).
