@@ -6,7 +6,7 @@ Estado: PROPUESTA del planificador, con dudas resueltas por el coordinador (DEC-
 
 ## Propuesta: administración de PCs desde el portal central (DEC-280, DEC-281)
 
-Todo lo hice en solo lectura. Las rutas citadas están bajo `/Users/won/CRM-Refaccionaria/refaccionarias-platform/` salvo que diga otra cosa. Marco con **[NV]** lo que no pude verificar.
+Todo lo hice en solo lectura. Las rutas citadas están bajo `<carpeta de trabajo>/refaccionarias-platform/` salvo que diga otra cosa. Marco con **[NV]** lo que no pude verificar.
 
 ### Lo que ya existe y lo que cambia el diseño
 - **Partes de la enmienda ya escritas.** SPEC-SYN-003 §8.8 y SPEC-SYN-002 §10 ya mencionan `reactivarPc`. Siguen sin cambiar SYN-003 §2 y §6, ni SYN-001 §5 y §11. La propuesta de DEC-281 sugiere guardar la enmienda en `docs/propuestas/portal-administracion-de-pcs-enmienda.md`.
@@ -166,9 +166,9 @@ Por eso todas las fichas del servidor van **en serie**, después de que se fusio
 - que no haya registro de cuerpos de petición o respuesta en el central.
 
 ### Archivos clave para implementar
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/CambiosYOrdenesEnElCentral.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/CambiosYOrdenesEnLaSucursal.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/PcsYOrdenesDelPortal.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Api/RutasDePcsYOrdenesDelPortal.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Core/Core.Aplicacion/CasosDeUsoDeSesion.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/frontend/bibliotecas/portal/pantallas/pcs-y-ordenes.ts
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/CambiosYOrdenesEnElCentral.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/CambiosYOrdenesEnLaSucursal.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/PcsYOrdenesDelPortal.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Api/RutasDePcsYOrdenesDelPortal.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Core/Core.Aplicacion/CasosDeUsoDeSesion.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/frontend/bibliotecas/portal/pantallas/pcs-y-ordenes.ts
