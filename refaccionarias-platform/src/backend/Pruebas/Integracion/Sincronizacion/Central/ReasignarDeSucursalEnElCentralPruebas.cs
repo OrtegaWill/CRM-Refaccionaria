@@ -202,6 +202,7 @@ public sealed class ReasignarDeSucursalEnElCentralPruebas(MySqlDesechable mysql)
 
         Assert.Equal(0, await m.E.EnCentralAsync("SELECT COUNT(*) FROM syn_orden WHERE tipo = 'recibirPc'"));
         Assert.Equal(1, await m.E.EnCentralAsync($"SELECT COUNT(*) FROM syn_dispositivo WHERE id = {Bin(m.Pc1.Id)} AND estado = 'suspendida'"));
+        Assert.Equal(0, await m.E.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'pc' AND accion IN ('reasignar_sucursal_confirmada', 'reasignar_sucursal_detenida')"));
     }
 
     [Fact(Timeout = 300_000)]
