@@ -10,6 +10,7 @@ export const MENSAJES_SYN: Readonly<Record<string, string>> = {
   'syn.dispositivo.es_el_de_la_sesion':
     'No puedes hacer eso con la PC desde la que operas. Hazlo desde otra PC.',
   'syn.dispositivo.nombre_repetido': 'Ya existe una PC con ese nombre en la sucursal.',
+  'syn.dispositivo.tipo_fijo': 'El tipo de una PC ya autorizada no se puede cambiar.',
   'syn.dispositivo.tipo_no_valido': 'El tipo de PC no existe.',
   'syn.dispositivo.transicion_invalida':
     'Esa acción no se puede hacer con la PC en su estado actual.',

@@ -180,7 +180,7 @@ export const routes: Routes = [
   ...rutasFin,
   // IT-061: detrás de la bandera `crm` (apagada: no coincide y no hay menú ni ruta de seguimiento).
   ...rutasCrm,
-  // IT-389: detrás de la bandera `taller` (apagada: no coincide y `/taller` sigue pendiente, sin menú ni peticiones a `/tal`).
+  // IT-389: detrás de la bandera `taller` (encendida, DEC-336; apagada con `banderas.json`, `/taller` sigue pendiente y sin `/tal`).
   ...rutasTaller,
   ...rutaPendienteDeTaller,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion' && s.id !== 'seguimiento').map(

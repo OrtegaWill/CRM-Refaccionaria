@@ -15,7 +15,6 @@ export function prepararWeb({
   tokenTerminal,
   fis = false,
   anticipos = false,
-  taller = false,
   pcConParDeClaves = false,
 }) {
   mkdirSync(destino, { recursive: true });
@@ -40,15 +39,13 @@ export function prepararWeb({
     ...(fis ? [[/\bfis:\s*(false|true)\b/, 'fis: true']] : []),
     // IT-104: `anticipos` se enciende en la copia de su recorrido, como en desarrollo.
     ...(anticipos ? [[/\banticipos:\s*(false|true)\b/, 'anticipos: true']] : []),
-    // IT-771: `taller` se enciende solo en la copia del recorrido de taller.
-    ...(taller ? [[/\btaller:\s*(false|true)\b/, 'taller: true']] : []),
   ];
   for (const [de, a] of cambios) {
     if (!de.test(t)) throw new Error('El entorno cambió y el recorrido no encuentra: ' + de);
     t = t.replace(de, a);
   }
   // Las banderas son las del producto (IT-052): el guion solo avisa si alguna que necesita está apagada.
-  for (const b of ['venPos', 'fin', 'com', 'cotizaciones', 'crm'])
+  for (const b of ['venPos', 'fin', 'com', 'cotizaciones', 'crm', 'taller'])
     if (!new RegExp(`\\b${b}:\\s*true\\b`).test(t))
       throw new Error(`La bandera «${b}» está apagada en entorno.ts y el recorrido la necesita.`);
   writeFileSync(archivo, t);
