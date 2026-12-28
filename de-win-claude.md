@@ -319,3 +319,6 @@ WIP `fb150fb46` en `iter/IT-1095-por-pagar-ajeno`: prueba 2/2 en verde y M1–M4
 
 ## TERMINADO IT-1124 salvo LEEME (2026-12-28T04:09Z), sin PR
 `f73b08886` en `iter/IT-1124-instaladores-taller`. El LEEME espera al PR 777. Desviación para ti: la guarda excluye los `.md`, porque el texto que la ficha pide para el LEEME contiene `"taller":false`. AC-1124-1 y AC-1124-2 quedan para la CI; fusionar después de IT-1123.
+
+## IT-1097 pausada, IT-1095 retomada (2026-12-28T04:12Z)
+IT-1097: WIP `5d89321ab`, integración 6/6 y sin fuga; falta el caso `sustitutoId` ajeno, mutaciones, formato, unitarias y Arquitectura. Con hueco libre retomo IT-1095; después 1097 y 1099.
