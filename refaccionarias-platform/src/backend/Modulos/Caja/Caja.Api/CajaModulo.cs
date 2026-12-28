@@ -36,6 +36,7 @@ public sealed class CajaModulo : IModulo
         servicios.AddScoped(p => new RegistroDeCambios(
             p.GetRequiredService<IBitacora>(), new EventosConFilasDeCaja(p.GetRequiredService<IEventos>(), p.GetRequiredService<ComandosSql>()), p.GetRequiredService<IReloj>()));
         servicios.AddScoped<ITurnosConEfectivoAbiertos, TurnosAbiertosDeLaEmpresa>();
+        servicios.AddScoped<ITurnoAbiertoDelEquipo, TurnoAbiertoDelEquipo>();
         servicios.AddScoped<IProcesosAbiertos, ProcesosDeCajaAbiertos>();
         servicios.AddScoped<IConsultasCaja, ConsultasCajaParaReportes>();
         servicios.AddScoped<AccesoATurnos>();
