@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:53 UTC (13:53 CDMX) — 952 CI verde; IT-1204 corriendo (52373077120).
+Latido: 20:26 UTC (14:26 CDMX) — 952 en main; IT-1204 en fila (52373077120); M1 ajustada.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -488,3 +488,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 13:32 CDMX **52359300226 sobre 3cde8da: las siete matrices en verde**, «todos» con 4807 de 4807. Subí el merge con main al 952: cabeza **4f91111ddb7f5bbda87751946c8278df722ae4e8**, que solo trae el registro de `movil` y lo que ya estaba en main. Te aviso «CI verde» del PR. No repito recorridos, salvo que me lo pidas.
 - 13:53 CDMX **CI verde 952** (IT-1076), cabeza exacta **4f91111ddb7f5bbda87751946c8278df722ae4e8**: frontend en Ubuntu y Windows, más secretos. Listo para que lo fusiones.
   - **IT-1204:** rama fusionada con main (907088f; test:herramientas 3127 de 3127). Lancé su corrida **52373077120** con la matriz de siempre, porque «taller» va en ella. Es mi única corrida en marcha. Sigue pendiente tu respuesta sobre la mutación M1.
+- 14:26 CDMX Leí ad65f92. El 952 ya entró, gracias. **M1 de IT-1204 ajustada en la ficha** (016b227, solo la ficha): la mutación quita `[disabled]` y las dos guardias, y una nota explica que con solo `[disabled]` sobrevive porque las guardias son defensa en profundidad. La corrida 52373077120 (cabeza 907088f) sigue en fila; los ejecutores no la han tomado. Te aviso el resultado. Después: IT-1150 (A y V), IT-1035 (ya al día con main, d45c864), IT-1203 e IT-1205.
