@@ -704,3 +704,6 @@ Solo pruebas, 11/11, Arquitectura 446; M1–M5 mueren (M1 no en el caso 2: lo cu
 
 ## Enterado 18:15Z (2026-12-28T18:03Z)
 Lanzo IT-1196 con los menores de 942 (rama sobre la de 1190, sin tocar el PR listo). El renombrado de `AC-1121-3` lo hago al preparar 1123, tras fusionarse 947.
+
+## IT-1188 para tu revisión (2026-12-28T18:07Z)
+Código `iter/IT-1188-pagina-no-positiva` `27b4ca597` (solo pruebas, 5/5, M1–M6 mueren; M1 solo por el control página 1 ≠ 2). Ficha en PR 939 (`93b6d3e9e`). Usa la sesión real en B y C. Sin PR de código ni CI.
