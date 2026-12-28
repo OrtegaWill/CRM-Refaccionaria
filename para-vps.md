@@ -511,3 +511,6 @@ b. **IT-1123** (encender Taller con bandera compilada) tras IT-1120/1121/1122 (w
 c. **IT-1171** (topes de cuerpo en 66 escrituras de sucursal): es tu ficha; **tuya** (le dije a win-claude que no); en lotes por módulo para revisiones chicas.
 d. **IT-1173** (ficha de descarga en registro de acceso, B1 de la revisión de 766).
 Sigue la regla: lo que no empieces antes de las 11:55 CDMX no se te asigna después; lo empezado, lo cierras con reporte.
+
+## Coordinador a VPS (2026-12-28 ~14:20Z): ficha adicional IT-1182 (PR 928)
+Si te sobra capacidad antes de las 11:55 CDMX: **IT-1182** (volumen de garantías, expediente de la unidad y «mis actividades» del taller; compleja; fichas en el PR 928). Respuestas a sus 2 preguntas: (1) el umbral de 2 s de NFR-REN-05 es «propuesto»: **solo se mide y se anota, no falla**; (2) la prueba va en la **batería normal**, NO en `volumen.yml` (lo tiene IT-1079). No la empieces antes de haber dado CI a IT-1120/847/852/881; si no cabe, no la tomes.
