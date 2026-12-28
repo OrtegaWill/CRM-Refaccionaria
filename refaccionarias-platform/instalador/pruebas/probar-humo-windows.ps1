@@ -15,12 +15,12 @@ $script:servidor = $null
 try {
     # ---- Certificados: autoridad y tres hojas (vigente, por vencer en 10 días, vencida)
     $rsaCA = [Security.Cryptography.RSA]::Create(2048)
-    $reqCA = New-Object Security.Cryptography.X509Certificates.CertificateRequest 'CN=Autoridad ficticia', $rsaCA, 'SHA256', 'Pkcs1'
+    $reqCA = New-Object Security.Cryptography.X509Certificates.CertificateRequest 'CN=Autoridad ficticia', $rsaCA, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
     $reqCA.CertificateExtensions.Add((New-Object Security.Cryptography.X509Certificates.X509BasicConstraintsExtension $true, $false, 0, $true))
     $ca = $reqCA.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-400), [DateTimeOffset]::UtcNow.AddDays(400))
     function Nueva-Hoja([int]$desde, [int]$hasta) {
         $rsa = [Security.Cryptography.RSA]::Create(2048)
-        $r = New-Object Security.Cryptography.X509Certificates.CertificateRequest 'CN=127.0.0.1', $rsa, 'SHA256', 'Pkcs1'
+        $r = New-Object Security.Cryptography.X509Certificates.CertificateRequest 'CN=127.0.0.1', $rsa, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
         $san = New-Object Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder; $san.AddIpAddress([Net.IPAddress]::Loopback)
         $r.CertificateExtensions.Add($san.Build())
         $serie = [byte[]](1..8 | ForEach-Object { Get-Random -Maximum 255 }); $serie[0] = 1
@@ -28,7 +28,7 @@ try {
         $c = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($c, $rsa)
         return [Security.Cryptography.X509Certificates.X509Certificate2]::new([byte[]]$c.Export('Pfx', 'x'), 'x')
     }
-    $hojas = @{ vigente = (Nueva-Hoja -1 400); porvencer = (Nueva-Hoja -300 10); vencida = (Nueva-Hoja -300 -2) }
+    $hojas = @{ vigente = (Nueva-Hoja -1 399); porvencer = (Nueva-Hoja -300 10); vencida = (Nueva-Hoja -300 -2) }
 
     # ---- Carpeta de instalación ficticia
     $C = Join-Path $T 'inst'
@@ -59,8 +59,9 @@ try {
         $h = $ps.BeginInvoke()
         $script:servidor = @{ Puerto = $l.LocalEndpoint.Port; Detener = { $l.Stop(); $ps.Dispose() }.GetNewClosure() }
     }
-    $script:activo = 'Running'
-    function Get-Service { param($Name, $ErrorAction) [pscustomobject]@{ Status = $script:activo } }
+    # Sin «script:»: el humo llama a Get-Service desde su propio guion y ahí «script:» sería el suyo. Solo existe el servicio con el nombre del instalador.
+    $EstadoSimulado = 'Running'
+    function Get-Service { param($Name, $ErrorAction) if ($Name -eq 'PlataformaSucursal') { [pscustomobject]@{ Status = $EstadoSimulado } } }
     $libre = (New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), 0); $libre.Start(); $puertoLibre = $libre.LocalEndpoint.Port; $libre.Stop()
     function Correr([hashtable]$extra = @{}) {
         $args1 = @{ Carpeta = $C; Url = "https://127.0.0.1:$($script:servidor.Puerto)"; Huella = $HuellaOk; DireccionExterna = '127.0.0.1'; PuertosCerrados = @($puertoLibre) }
@@ -74,9 +75,9 @@ try {
     if ($r.Codigo -ne 0 -or $r.Salida -notmatch 'RESULTADO: PASA' -or $r.Salida -match 'FALLA ') { Fallar "AC-931-1: la instalación sana debía pasar: $($r.Salida)" } else { Pasar 'AC-931-1: instalación sana, todo PASA y código 0' }
     if ($r.Salida -match $Sentinela) { Fallar 'AC-931-5: la salida contiene la clave' }
 
-    $script:activo = 'Stopped'; $r = Correr
+    $EstadoSimulado = 'Stopped'; $r = Correr
     if ($r.Codigo -eq 0) { Fallar 'AC-931-2: con el servicio detenido debía fallar' }
-    Esperar 'AC-931-2' $r 'FALLA  servicio inactivo'; $script:activo = 'Running'; Pasar 'AC-931-2: servicio detenido, FALLA con «servicio inactivo»'
+    Esperar 'AC-931-2' $r 'FALLA  servicio inactivo'; $EstadoSimulado = 'Running'; Pasar 'AC-931-2: servicio detenido, FALLA con «servicio inactivo»'
 
     Arrancar 'vencida' '401'; $r = Correr
     if ($r.Codigo -eq 0) { Fallar 'AC-931-3: el certificado vencido debía fallar' }

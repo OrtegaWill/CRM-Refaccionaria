@@ -6,7 +6,7 @@ Uso: .\humo-posinstalacion.ps1 [-Carpeta C:\Plataforma] [-Servicio plataforma-su
        [-VersionEsperada V] [-DireccionExterna IP] [-PuertosCerrados 3306,3307] [-Respaldo RUTA] [-RutasProtegidas /api/v1/...]
 #>
 param(
-    [string]$Carpeta = 'C:\Plataforma', [string]$Servicio = 'plataforma-sucursal', [string]$Url = 'https://127.0.0.1:443',
+    [string]$Carpeta = 'C:\Plataforma', [string]$Servicio = 'PlataformaSucursal', [string]$Url = 'https://127.0.0.1:443',
     [string]$Huella = '', [string]$VersionEsperada = '', [string]$DireccionExterna = '', [int[]]$PuertosCerrados = @(),
     [string]$Respaldo = '', [string[]]$RutasProtegidas = @('/api/v1/core/respaldos/estado')
 )
@@ -21,7 +21,8 @@ function Normalizar([string]$h) { return ($h -replace '[:\s]', '').ToUpperInvari
 # Cliente HTTPS compilado (compatible con Windows PowerShell 5.1 y PowerShell 7): el validador es un delegado .NET, no un ScriptBlock, y la cadena se
 # comprueba a mano contra la autoridad local (sin CustomRootTrust, que no existe en .NET Framework). Solo HttpWebRequest: no necesita System.Net.Http.
 if (-not ('HumoTls' -as [type])) {
-    Add-Type -ReferencedAssemblies 'System.dll' -TypeDefinition @'
+    # Sin -ReferencedAssemblies: en PowerShell 7 reemplaza las referencias por omisión; -IgnoreWarnings por las API marcadas obsoletas en .NET.
+    Add-Type -IgnoreWarnings -TypeDefinition @'
 using System;
 using System.IO;
 using System.Net;
@@ -102,8 +103,13 @@ if (Test-Path -LiteralPath $CA) {
     else { Falla "huella distinta: la autoridad instalada es $real" }
 }
 
-# 5. Puertos cerrados al exterior
-if ($PuertosCerrados.Count -eq 0) { $PuertosCerrados = @(3306) }
+# 5. Puertos cerrados al exterior (por omisión el de MySQL de la instalación)
+function Parametro([string]$Clave) {
+    $f = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
+    if (-not (Test-Path -LiteralPath $f)) { return '' }
+    return "$(Get-Content -LiteralPath $f | Where-Object { $_ -like "$Clave=*" } | Select-Object -First 1)" -replace "^$Clave=", ''
+}
+if ($PuertosCerrados.Count -eq 0) { $p = Parametro 'MYSQL_PUERTO'; $PuertosCerrados = @($(if ($p) { [int]$p } else { 3306 })) }
 if (-not $DireccionExterna) {
     $DireccionExterna = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress)
 }
@@ -117,6 +123,7 @@ else {
 }
 
 # 6. Ruta de respaldo escribible
+if (-not $Respaldo) { $Respaldo = Parametro 'RESP_DESTINO' }
 if (-not $Respaldo) { $Respaldo = Join-Path $Carpeta 'respaldos' }
 $prueba = Join-Path $Respaldo (".humo." + [Guid]::NewGuid().ToString('N'))
 try { [IO.File]::WriteAllText($prueba, ''); Remove-Item -LiteralPath $prueba -Force; Pasa "ruta de respaldo escribible ($Respaldo)" }
