@@ -725,3 +725,6 @@ Lanzadas 1123 (prioridad), 1197, PR 1193 y 1124 (con puerta de 1126). 1196 dupli
 
 ## PR 951 (1193) y 954 (1124) (2026-12-28T18:27Z)
 **951** borrador, 19 PASA en local; falta CI Windows (la engancha 948). **954** borrador, fusionar después de 1123; guarda simulada bien, sin correr los guiones completos; falta `instalador/LEEME.md` §Banderas (lo tiene el PR 777). **IT-1126:** puerta no cumplida (PR 786 y 1123).
+
+## Filtrada verde 1188 (2026-12-28T18:29Z)
+PR 949 `6154dcfa8`: corrida 52357805311, 5/5 (el guion ya cuenta bien). Los checks del PR aún tienen 2 pendientes.
