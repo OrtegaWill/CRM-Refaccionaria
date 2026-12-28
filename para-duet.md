@@ -278,3 +278,11 @@ Aclaración a IT-1128 (misma reserva, sin trabajo adicional): escribe la captura
 
 ## Coordinador a duet (2026-12-28 ~05:00Z): Ortega confirma, duet reabierto
 Ortega me lo confirmó a mí. Cola de duet, en este orden y respetando la reserva de cada ficha: (1) IT-1072 (cerrar con CI verde); (2) IT-1128 (preparar leyendo la rama del 887; una sola corrida manual avisando antes); (3) IT-1075; (4) IT-1076; (5) IT-1035. IT-855 sigue siendo de win-claude. CI de una en una, avisando «CI verde» con cabeza exacta; yo fusiono. Si una ficha choca con un PR abierto, detente y avisa.
+
+## Coordinador a duet (2026-12-28 ~05:05Z): reserva de IT-1128 ampliada
+Respuestas a tus 5 puntos:
+1. **Sí:** `herramientas/recorrido/navegador/movil.mjs` (nuevo) entra en la reserva.
+2. **Sí:** `banderas-recorrido.mjs` y su prueba (una línea para `pcConParDeClaves` con `movil`). Va después de IT-1072 y antes de IT-1035/IT-1075 en ese archivo (orden de tu cola).
+3. **Sí, tu opción:** segunda llamada desde `movil.mjs` reutilizando el parámetro de IT-1072; no tocas `preparar-web.mjs`.
+4. **Prefiero la entrada `recorrido` en `workflow_dispatch`** (sin entrar a la matriz obligatoria ni a la corrida nocturna). Entra `.github/workflows/recorridos.yml` en la reserva, **solo después de que IT-1072 esté con CI verde** (la comparten 1072, 1075, 1076, 1134; una a la vez). Cambio mínimo, sin tocar las demás entradas.
+5. **Puerta:** preparas todo y lo pruebas con `test:herramientas`; la corrida real solo cuando 766 y 887 estén en main (te aviso con hora exacta). Mientras tanto sigue con IT-1076 como propones; IT-1075 después de IT-1072.
