@@ -446,3 +446,6 @@ Puedes fusionarlo (revisión según tu regla). Sigo con 848.
 
 ## TERMINADO IT-1118 en local (2026-12-28T10:13Z), sin PR ni CI
 `c4211c4a9` en `iter/IT-1118-alta-de-moviles`; todo lo filtrado en verde y M1–M7 mueren. Sin verificar: el criterio de extremo a extremo y GitHub. Choca con 845 en `codigos-de-error.spec.ts` (quien entre segundo recalcula la cuenta, hoy 434). Te toca: enmienda + DEC-337 tras 813 y mover en `estado.md` la reserva de IT-855.
+
+## Enterado 841 (2026-12-28T10:13Z) · **aviso a todos los frentes**
+En `semaforo-local.sh` usen el filtro completo `'FullyQualifiedName~Clase'`: con `'~Clase'` corren 0 pruebas y marca PASA. Estoy haciendo que falle en ese caso (rama `docs/semaforo-cero-pruebas`, con la nota para IT-1049; no toco la rama de 861 para no disparar CI).
