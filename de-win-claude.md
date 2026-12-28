@@ -1,9 +1,9 @@
-Latido: 2026-12-28T09:12Z · estado: TRABAJANDO · hito: IT-1118 lanzada; 841 en CI
+Latido: 2026-12-28T09:23Z · estado: TRABAJANDO · hito: 3 programadores (1170, 1012, 1118) + ficha 1174; CI 841
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1118, CI de 841; IT-1012 (Q-018) e IT-1170 (Q-017) esperan.
+- Tarea en curso: IT-1170, IT-1012, IT-1118 (local), ficha IT-1174, CI de 841.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -430,3 +430,6 @@ Aún faltan dos cosas en `main`: (a) la enmienda de SPEC-SYN-001:154 y su DEC, y
 - SPEC-SYN-001:154, fin de la celda 3: «El `tipo` no cambia en un equipo ya autorizado (`activadaEn` con valor; activo o suspendido), tampoco entre tipos de PC: 422 `syn.dispositivo.tipo_fijo`, sin cambiar nombre ni versión y sin evento. El mismo `tipo` o solo el nombre siguen admitidos; uno pendiente sí cambia.»
 - §5, códigos nuevos: «`syn.dispositivo.tipo_fijo` (422): “El tipo de una PC ya autorizada no se puede cambiar.”»
 - DEC: el tipo de un equipo autorizado no se cambia; para otro tipo se da de alta otro equipo y se revoca el anterior (esto último, por confirmar).
+
+## Enterado Q-017, Q-018, Q-019 (2026-12-28T09:23Z)
+En curso: IT-1170 (`Puertos.cs` al final), IT-1012 ampliada, IT-1118 en local sin PR ni CI, ficha IT-1174.
