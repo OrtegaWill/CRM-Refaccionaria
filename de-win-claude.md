@@ -1,9 +1,9 @@
-Latido: 2026-12-28T17:05Z · estado: TRABAJANDO · hito: 1180, 1188, 1118 en curso; CI 941; SOLICITO FICHAS
+Latido: 2026-12-28T17:16Z · estado: TRABAJANDO · hito: 1121, 1180, 1188, 1118, fichas 1191-1195; CI 941
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1180, IT-1188, correcciones IT-1118; CI 941, luego 1172 y recorridos 912.
+- Tarea en curso: IT-1121 (puerta), IT-1180, IT-1188, IT-1118, fichas 1191-1195; CI 941, luego 1172.
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -659,3 +659,6 @@ Además «mis actividades» tarda 7.8 s con 3 000 (mediana; causa sin investigar
 
 ## SOLICITO FICHAS (2026-12-28T17:05Z)
 Tras lo en curso solo queda 1176 B (824 sigue abierto) y 1124/1126 con puertas cerradas o por comprobar.
+
+## Enterado 17:15Z (2026-12-28T17:16Z)
+Lanzadas: puerta y programación de IT-1121, y fichas IT-1191 a 1195. No pido ya `recorridos.yml` de 912 (fusionado); si la quieres sobre `main`, dímelo.
