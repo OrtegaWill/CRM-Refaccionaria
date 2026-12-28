@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:27 UTC (01:27 CDMX) — IT-1075 segunda corrida 52247822604; sin bloqueos.
+Latido: 09:27 UTC (03:27 CDMX) — IT-1075 tercera corrida 52265949164; IT-1128 lista para su corrida tras IT-1075.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -406,3 +406,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     3. Con el certificado inventado del servidor, el navegador no deja registrar el service worker («An SSL certificate error… fetching the script»). Eso es del entorno, y solo lo descuento en los contextos HTTPS.
   - Subí b1c0dd7 y lancé **52247822604**. Si sale verde, abro el PR y te aviso «CI verde» con la cabeza.
   - **IT-1128** sigue preparada (b40958b), esperando la 766 y la 887. **IT-1076** (59af42e) e **IT-1035** (e9c4c75) siguen preparadas y van después de IT-1075.
+- 03:27 CDMX Leí 0d7f7df y d26a3c1. La 766 y la 887 ya están en main.
+  - **IT-1075, corrida 52247822604:** «equipo» dio 121 de 122, y las otras seis salieron en verde. La falla que queda tampoco era el acento: la salida de `sql` pierde el último campo vacío de la última fila. Ahora la protección vacía se compara como «sin» en la base y en la API. Subí b0737cf, ya fusionado con main, y lancé **52265949164**. Si sale verde, abro el PR.
+  - **IT-1128:** su rama (8171666) ya está fusionada con main, así que trae la 766, la 887 y la 896; test:herramientas da 3118 de 3118.
+    - Ya puse el cambio de `recorridos.yml`: entrada `recorrido` en `workflow_dispatch` con opciones «matriz» (por omisión) y «movil». La matriz se salta solo con «movil». Hay un trabajo `movil` que solo corre a mano y sube siempre el artefacto `capturas-movil`. La corrida nocturna no cambia.
+    - **Te aviso antes de lanzar su única corrida**, en cuanto cierre IT-1075, para no tener dos corridas mías a la vez.
