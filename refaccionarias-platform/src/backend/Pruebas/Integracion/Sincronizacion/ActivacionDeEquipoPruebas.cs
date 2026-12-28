@@ -214,7 +214,25 @@ public sealed class ActivacionDeEquipoPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, (await ActivarAsync(m, cert, Cuerpo(codigo))).Estado);
     }
 
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT861b_8_una_Mac_con_proteccion_enclave_se_activa_y_queda_guardada_como_enclave()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var (id, codigo) = await PendienteAsync(e, await e.AdministradorAsync(), "Mac 1");
+        using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
+
+        var r = await ActivarAsync(m, cert, Cuerpo(codigo, "enclave", "Mac del mostrador"));
+
+        Assert.True(r.Estado == HttpStatusCode.Created, $"{r.Numero}: {r.Texto}");
+        Assert.Equal(id, r.Propiedad("dispositivoId"));
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND estado = 'activa' AND BINARY proteccion = 'enclave' AND HEX(huella) = '{Hex(cert)}'"));
+    }
+
     [Theory(Timeout = 240_000)]
+    [InlineData("llavero")]
+    [InlineData("Enclave")]
+    [InlineData("enclave2")]
     [InlineData("archivo")]
     [InlineData("TPM")]
     [InlineData("otra")]
@@ -312,5 +330,114 @@ public sealed class ActivacionDeEquipoPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND estado = 'pendiente' AND huella IS NULL"));
         Assert.Equal(1L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{id}') AND usado_en IS NULL"));
         Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'pc' AND accion = 'activar'"));
+    }
+
+    // ---- IT-1119 (hallazgo P5; SPEC-SYN-001 §5 y §9): el código de un teléfono o tableta no se canjea por la ruta de PC ----
+
+    private static string SinCorrelacionDe(RespuestaHttp r) => System.Text.RegularExpressions.Regex.Replace(r.Texto, "[0-9a-f]{32}", "X");
+
+    private static async Task AssertRechazadoPorTipoAsync(EscenarioDeSesion e, MontajeConCertificadoDeCliente m, string id, string codigo, string tipo, string? mover = null)
+    {
+        if (mover is not null)
+        {
+            await e.EjecutarAsync(mover);
+        }
+
+        // Referencia: el mismo 422 que un código equivocado, con el cuerpo idéntico.
+        using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
+        var r = await ActivarAsync(m, cert, Cuerpo(codigo, "software"));
+
+        AssertRechazoUniforme(r);
+        var antes = await e.ContarAsync("syn_intento_activacion");
+        Assert.Equal(1L, antes);
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND tipo = '{tipo}' AND estado = 'pendiente' AND huella IS NULL AND proteccion IS NULL AND clave_publica IS NULL AND activada_en IS NULL"));
+        Assert.Equal(1L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{id}') AND usado_en IS NULL"));
+        Assert.Equal(0L, await e.ContarAsync("syn_dispositivo", $"huella IS NOT NULL"));
+        Assert.Equal(0L, await e.ContarAsync("core_bitacora", "entidad = 'pc' AND accion = 'activar'"));
+
+        // El cuerpo es el de cualquier otro rechazo: un código con forma que no existe.
+        var equivocado = await ActivarAsync(m, cert, Cuerpo(codigo == "12345678" ? "87654321" : "12345678"));
+        Assert.Equal(SinCorrelacionDe(equivocado), SinCorrelacionDe(r));
+    }
+
+    [Theory(Timeout = 240_000)]
+    [InlineData("movil")]
+    [InlineData("tableta")]
+    public async Task AC_IT1119_1_2_el_codigo_de_un_movil_o_tableta_da_el_422_uniforme_no_se_gasta_y_cuenta_un_intento(string tipo)
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var (id, codigo) = await PendienteAsync(e, await e.AdministradorAsync(), "Equipo movil", tipo);
+
+        await AssertRechazadoPorTipoAsync(e, m, id, codigo, tipo);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT1119_1_el_movil_de_otra_sucursal_de_la_misma_empresa_tambien_da_el_422_uniforme()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var (id, codigo) = await PendienteAsync(e, await e.AdministradorAsync(), "Telefono otra sucursal", "movil");
+
+        await AssertRechazadoPorTipoAsync(
+            e, m, id, codigo, "movil", $"UPDATE syn_dispositivo SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE {DePc(id)}");
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') AND empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT1119_1_el_movil_de_otra_empresa_tambien_da_el_422_uniforme()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var (id, codigo) = await PendienteAsync(e, await e.AdministradorAsync(), "Telefono otra empresa", "movil");
+
+        await AssertRechazadoPorTipoAsync(
+            e, m, id, codigo, "movil",
+            $"UPDATE syn_dispositivo SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}') WHERE {DePc(id)}");
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT1119_3_control_una_PC_de_tipo_caja_con_codigo_vigente_si_se_activa_y_el_movil_vecino_sigue_pendiente()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var admin = await e.AdministradorAsync();
+        var (idMovil, _) = await PendienteAsync(e, admin, "Telefono 1", "movil");
+        var (idCaja, codigoCaja) = await PendienteAsync(e, admin, "Caja 1");
+        using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
+
+        var r = await ActivarAsync(m, cert, Cuerpo(codigoCaja));
+
+        Assert.True(r.Estado == HttpStatusCode.Created, $"{r.Numero}: {r.Texto}");
+        Assert.Equal(idCaja, r.Propiedad("dispositivoId"));
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(idCaja)} AND estado = 'activa' AND HEX(huella) = '{Hex(cert)}'"));
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(idMovil)} AND estado = 'pendiente' AND huella IS NULL"));
+        Assert.Equal(0L, await e.ContarAsync("syn_intento_activacion"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT1119_4_el_rechazo_por_tipo_cuenta_como_cualquier_otro_y_al_sexto_seguido_el_codigo_bueno_tambien_se_rechaza()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var admin = await e.AdministradorAsync();
+        var (_, deMovil) = await PendienteAsync(e, admin, "Telefono 1", "movil");
+        var (idCaja, deCaja) = await PendienteAsync(e, admin, "Caja 1");
+        using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
+
+        for (var i = 0; i < 4; i++)
+        {
+            AssertRechazoUniforme(await ActivarAsync(m, cert, Cuerpo(deMovil)));
+        }
+
+        // Quinto fallo, esta vez por otro motivo (código equivocado): suma al mismo origen.
+        AssertRechazoUniforme(await ActivarAsync(m, cert, Cuerpo(deMovil == "00000000" ? "11111111" : "00000000")));
+        Assert.Equal(5L, await e.ContarAsync("syn_intento_activacion"));
+
+        // Sexto: la espera por origen rechaza hasta el código bueno de una caja, sin gastarlo.
+        AssertRechazoUniforme(await ActivarAsync(m, cert, Cuerpo(deCaja)));
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(idCaja)} AND estado = 'pendiente' AND huella IS NULL"));
+        Assert.Equal(1L, await e.ContarAsync("syn_codigo_activacion", $"pc_id = UUID_TO_BIN('{idCaja}') AND usado_en IS NULL"));
     }
 }

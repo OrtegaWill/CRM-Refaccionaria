@@ -196,7 +196,7 @@ public sealed class ConsultarFicha(
         var datos = await sql.ListarAsync(
             "SELECT DISTINCT a.id, k.nombre, m.nombre, c.anio, c.motor, c.region, a.posicion, a.lado, a.nota, a.fuente, a.revisada " + desde + " ORDER BY k.nombre, m.nombre, c.anio, c.motor, a.id LIMIT @t OFFSET @s",
             l => new AplicacionDeFichaDto(l.GetGuid(0), new ConfiguracionDeFichaDto(l.GetString(1), l.GetString(2), l.GetInt32(3), Lectura.TextoONulo(l, 4), l.GetString(5)), l.GetString(6), l.GetString(7), Lectura.TextoONulo(l, 8), l.GetString(9), l.GetBoolean(10)),
-            cancelacion, [.. p, ("@t", tamano), ("@s", (pagina - 1) * tamano)]);
+            cancelacion, [.. p, ("@t", tamano), ("@s", new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar)]);
         return new AplicacionesDeFichaDto(datos, pagina, tamano, total);
     }
 

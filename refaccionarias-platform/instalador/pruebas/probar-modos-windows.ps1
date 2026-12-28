@@ -45,6 +45,12 @@ try {
     if (@(Select-String -LiteralPath (Join-Path $Paquete 'restablecer-limpia.ps1') -SimpleMatch 'Banderas-Demo $Carpeta ''productiva''').Count -ne 1) { Falla 'IT-589: restablecer a limpia no quita las banderas' }
 } finally { Remove-Item -Recurse -Force $inventada }
 Pasa 'IT-589: solo la marca exacta demo escribe banderas.json; las demás lo quitan'
+# IT-1124 (DEC-336): ningún guion ni archivo de paquete apaga Taller. Los .md quedan fuera (pueden explicar cómo apagarlo en una instalación de prueba).
+$apaga = 'taller\\*"+\s*:\s*false'
+$hallados = @(Get-ChildItem -LiteralPath (Split-Path -Parent $PSScriptRoot) -Recurse -File | Where-Object { $_.Extension -ne '.md' } |
+    Select-String -Pattern $apaga -List | ForEach-Object { $_.Path })
+if ($hallados.Count -ne 0) { Falla "IT-1124: estos archivos del instalador apagan Taller: $($hallados -join ', ')" }
+Pasa 'IT-1124: ningún guion ni archivo del instalador apaga Taller'
 # IT-591: el adaptador de CFDI Express (sandbox) solo en la instalación marcada demo, sin llave y solo en test.
 $clave = 'HKCU:\Software\PlataformaPruebas\IT591-' + [Guid]::NewGuid().ToString('N')
 New-Item -Path $clave -Force | Out-Null
