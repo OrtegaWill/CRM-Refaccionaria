@@ -33,6 +33,9 @@ public sealed class PaginacionExtremaPruebas(MySqlDesechable mysql, ITestOutputH
 
     private static readonly string[] Invalidos = ["tamano=0", "tamano=-1", "tamano=abc", "pagina=0"];
 
+    // IT-1170: el desplazamiento de la primera desborda int y el de la segunda da la vuelta a cero (volvería la primera página).
+    private static readonly string[] Extremas = ["pagina=2147483647&tamano=200", "pagina=33554433&tamano=128"];
+
     private enum Clase
     {
         Paginada,
@@ -300,12 +303,22 @@ public sealed class PaginacionExtremaPruebas(MySqlDesechable mysql, ITestOutputH
             _ = nuevas.Remove(previa);
         }
 
+        var topada = await PedirAsync("/core/empresas?tamano=100000");
+        var segunda = await PedirAsync("/core/empresas?pagina=2");
+        var primera = await PedirAsync("/core/empresas");
+        if (topada.Cuerpo.GetProperty("tamano").GetInt32() != 200 || primera.Cuerpo.GetProperty("datos").GetArrayLength() != 1
+            || segunda.Cuerpo.GetProperty("datos").GetArrayLength() != 0 || segunda.Cuerpo.GetProperty("total").GetInt32() != 1
+            || segunda.Cuerpo.GetProperty("pagina").GetInt32() != 2)
+        {
+            fallas.Add($"/core/empresas no pagina: {Corto(primera.Texto)} | {Corto(segunda.Texto)}");
+        }
+
         salida.WriteLine("core_bitacora, registros nuevos por las lecturas: " + string.Join(' ', nuevas));
         Assert.True(fallas.Count == 0, $"{fallas.Count} fallas de paginación:\n" + string.Join("\n", fallas));
 
         // Ninguna escritura salvo las que el producto ya hace al leer: la primera lectura de terceros crea «Público en general», y la consulta de las
-        // exportaciones de la administración se registra (una por cada una de sus tres lecturas válidas).
-        Assert.Equal(["alta:ter_tercero", "consultadas:rep_exportacion", "consultadas:rep_exportacion", "consultadas:rep_exportacion"], nuevas);
+        // exportaciones de la administración se registra (una por cada una de sus cinco lecturas válidas, dos de ellas las extremas de IT-1170).
+        Assert.Equal(["alta:ter_tercero", .. Enumerable.Repeat("consultadas:rep_exportacion", 5)], nuevas);
         Informar("sucursal", DeSucursal);
     }
 
@@ -398,6 +411,16 @@ public sealed class PaginacionExtremaPruebas(MySqlDesechable mysql, ITestOutputH
                 || z.Elementos != 0 || z.Total != a.Total)
             {
                 fallas.Add($"{lista}?pagina=999999: {lejos.Estado} {Corto(lejos.Texto)}");
+                continue;
+            }
+
+            foreach (var extrema in Extremas)
+            {
+                var r = await pedir(Con(extrema));
+                if (r.Estado != 200 || Pagina(r.Cuerpo, ruta.Forma) is not { } x || x.Elementos != 0 || x.Total != a.Total)
+                {
+                    fallas.Add($"{lista}?{extrema}: {r.Estado} {Corto(r.Texto)}");
+                }
             }
         }
     }
@@ -461,7 +484,7 @@ public sealed class PaginacionExtremaPruebas(MySqlDesechable mysql, ITestOutputH
     // ---- usuarios ----
 
     /// <summary>Un usuario con un rol que tiene todos los permisos del catálogo, asignado en toda la empresa.</summary>
-    private static async Task<(string Token, Guid Usuario)> AdministradorTotalAsync(EscenarioDeSesion e)
+    internal static async Task<(string Token, Guid Usuario)> AdministradorTotalAsync(EscenarioDeSesion e)
     {
         var usuario = await e.CrearUsuarioAsync("total", alcance: null);
         var rol = Guid.CreateVersion7();
@@ -473,7 +496,7 @@ public sealed class PaginacionExtremaPruebas(MySqlDesechable mysql, ITestOutputH
         return (await e.TokenDeAsync("total"), usuario.Id);
     }
 
-    private static async Task<NavegadorDePortal> AdministradorDelPortalAsync(EscenarioCentral c)
+    internal static async Task<NavegadorDePortal> AdministradorDelPortalAsync(EscenarioCentral c)
     {
         const string correo = "duena@ficticia.invalid";
         const string contrasena = "una frase de prueba bien larga";
