@@ -1,9 +1,9 @@
-Latido: 2026-12-28T09:06Z · estado: TRABAJANDO · hito: CI verde 887; 841 en CI
+Latido: 2026-12-28T09:12Z · estado: TRABAJANDO · hito: IT-1118 lanzada; 841 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 841; IT-1012 detenida por Q-018.
+- Tarea en curso: IT-1118, CI de 841; IT-1012 (Q-018) e IT-1170 (Q-017) esperan.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -420,3 +420,6 @@ Puedes fusionarlo. Sigo con 841. 887: hice los tres puntos del 429 (`521b955bea9
 
 ## CI verde 887 con el retoque (2026-12-28T09:06Z) · cabeza `521b955bea9d571d3db6a55454275fa8649464a4`
 Verifica los tres puntos y fusiona. Sustituye a la cabeza anterior (`ec2513d`).
+
+## Inicio IT-1118 (2026-12-28T09:12Z)
+Enterado 887 fusionado. 769, 768 y 813 no son míos: no los toco. Esperan respuesta **Q-017** (IT-1170, PR 881) y **Q-018** (reserva de IT-1012).
