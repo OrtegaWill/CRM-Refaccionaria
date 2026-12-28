@@ -27,10 +27,16 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<RegistrarDispositivo>();
         servicios.AddScoped<ConsultasDeDispositivos>();
         servicios.AddScoped<GenerarCodigo>();
+        servicios.AddScoped<AnularCodigoDeDispositivo>();
+        servicios.AddScoped<EditarDispositivo>();
         servicios.AddScoped<SuspenderDispositivo>();
         servicios.AddScoped<ReactivarDispositivo>();
         servicios.AddScoped<RevocarDispositivo>();
         servicios.AddScoped<ActivarDispositivo>();
+        servicios.AddScoped<ActivarEquipo>();
+        servicios.AddScoped<ActivarMovil>();
+        servicios.AddSingleton<IEntregaUnica, EntregaUnicaEnMemoria>(); // Una por proceso: el archivo del móvil vive solo en su memoria (IT-854).
+        servicios.AddScoped<ConsultarEquipo>();
         servicios.AddScoped<EmitirDesafio>();
         servicios.AddScoped<GenerarCodigoDeLaPrimeraPc>();
 
