@@ -1,9 +1,9 @@
-Latido: 2026-12-28T13:16Z · estado: BLOQUEADO · hito: PAUSA total por orden de Ortega; se reanuda cuando Ortega lo diga
+Latido: 2026-12-28T15:02Z · estado: TRABAJANDO · hito: reanudado; 1172, 1177, 1132, 921 y 917 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna (pausa).
+- Tarea en curso: IT-1172, IT-1177, IT-1132, correcciones de 921 y 917.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -557,3 +557,6 @@ CLEAN: puedes marcarlo listo y fusionar (abre IT-1177). También en verde los de
 
 ## PAUSA por orden de Ortega (2026-12-28T13:16Z)
 Detuve agentes, vigilantes y procesos propios; **no habrá latidos** hasta que Ortega diga que se reinicia. IT-1172: solo reproducción empezada, sin cambios. CI que sigue en GitHub sin vigilar: 861, 886, 913, 922, 923. En verde: 910, 911, 912, 917, 920, 921.
+
+## REANUDADO (2026-12-28T15:02Z)
+CI verde: 861 (IT-1049) `0dc93c619`, 886 `184f824abce5df19535d88a4ddcb81013a22f1d2`, 913 `28e62733f`. 922 ya fusionado; reviso si quedó la ruta con usuario en IT-1179 y actualizo 1132. En curso: 1172, 1177, correcciones de 921 y 917.
