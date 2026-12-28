@@ -686,3 +686,6 @@ PC holgada (CPU 5 %, 8.6 GB). Pendiente de ti: Q-024 (ficha de corrección de ga
 
 ## CI verde 1177 (2026-12-28T17:42Z) · PR 941 `cbbebc276`
 Checks en verde y filtrada 13/13. Turno de CI para 1172: abro su PR.
+
+## IT-1121 = PR 947 (2026-12-28T17:44Z) · cabeza `015c0d930`
+Los 2 retoques y tus respuestas; taller 298/298. En borrador; su CI de frontend corre con el PR. PR 946 (1172) abierto, filtrada de Sincronización corriendo.
