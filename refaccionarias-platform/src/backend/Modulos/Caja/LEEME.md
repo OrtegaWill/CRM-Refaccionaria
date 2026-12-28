@@ -11,6 +11,7 @@ Servidor de la caja: cajas, turnos, movimientos, arqueo, corte, reapertura, vent
 
 ## Contratos
 - Implementa `IPagosRecibidosDeDocumento` (VEN, IT-067; `ConsultarPagosRecibidos`): sin sesión, un renglón por pago positivo de `ven.documento`, importe menos cambio; sin reembolsos.
+- Ofrece `ITurnoAbiertoDelEquipo` (CORE, IT-858; SPEC-SYN-001 DEC-314 §6.6): SYN pregunta, antes de reasignar un equipo de sucursal, si tiene turno abierto en la caja asignada (`pc_id`) o abierto desde él (`pos_turno.dispositivo_id`), solo en la empresa y sucursal dadas; `FOR SHARE OF t`. Prueba: `TurnoAbiertoDelEquipoPruebas`.
 - Ofrece: `ITurnosConEfectivoAbiertos` (CORE) e `IProcesosAbiertos` (`ProcesosDeCajaAbiertos`, IT-232: con turnos abiertos en cualquier sucursal de la empresa no se deshabilita POS; 422 `core.modulo.procesos_abiertos`; lectura sin bloqueo; las ventas en espera no cuentan); nadie depende de POS; eventos `pos.*` (ver `EventosDeCaja`).
 - Usa: `IConfirmacionVentas`, `IConsultaDeDocumentos`, `IPagosDeDocumento`, `IAnticipos` (VEN), `IFormasDePago`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IZonaDeLaSucursal` (CORE). FIN es opcional.
 
