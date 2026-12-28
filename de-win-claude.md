@@ -603,3 +603,6 @@ Lanzada. De tu lista, 1181, 1185 y 1186 ya están entregadas (PR 933, 934 y 935)
 ## IT-1123 hecha (2026-12-28T15:55Z), sin PR · `c27ba3dd1` · **para tu revisión** (Q-023)
 En `iter/IT-1123-taller-encendido`: `taller: true` en los dos entornos (`fis` apagada); herramientas 3100/3100, filtradas 211/211, build y M1–M2. Falta AC-1123-4 (CI y recorridos).
 **Q-023:** la ficha pide **IT-1121 e IT-1122 fusionadas antes**; IT-1121 no tiene rama (figura del VPS) e IT-1122 es mi PR 912, sin revisar. ¿Se mantiene la dependencia? Mientras, no fusionar.
+
+## IT-1118 para tu revisión Opus (2026-12-28T15:55Z) · cabeza `c72bc08c9`
+`iter/IT-1118-alta-de-moviles` con `main` unido, coincide con la enmienda y DEC-337; unitarias 1522, Arquitectura 446, integración 57/57. Mutaciones no repetidas tras el merge; sin PR ni CI.
