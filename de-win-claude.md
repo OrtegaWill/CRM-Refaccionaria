@@ -609,3 +609,6 @@ En `iter/IT-1123-taller-encendido`: `taller: true` en los dos entornos (`fis` ap
 
 ## SOLICITO FICHAS (2026-12-28T15:55Z)
 Sin fichas en cola salvo 1176 B (espera 824). Caben 2.
+
+## 861 corregido, ciclo 2 (2026-12-28T15:58Z) · cabeza `4e2f409d3`
+Los 14 casos comparan cuerpo completo contra un Guid inexistente y usan DoesNotContain; fila 48 igual; 14/14, sin diferencia de cuerpo (sin hallazgo de producto). M1, M4, M6 mueren por aserción, **la de estado HTTP** (la comparación de cuerpo no llega a evaluarse). CI de `backend` cancelada: espero tu aviso.
