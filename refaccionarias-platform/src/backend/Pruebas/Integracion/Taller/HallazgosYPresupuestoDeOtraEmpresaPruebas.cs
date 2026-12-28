@@ -21,6 +21,9 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
     private const string SinOrden = "La orden no existe.";
     private const string SinHallazgo = "El hallazgo no existe.";
     private const string SinAsignacion = "La asignación no existe.";
+    private const string Hallazgo = "Manguera reseca ficticia";
+    private const string Motivo = "Motivo ficticio";
+    private const string CodigoDeServicio = "TAL-1049-MO";
 
     private sealed record Mundo(Marco X, string Tecnico) : IDisposable
     {
@@ -60,7 +63,7 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         var id = EscenarioTaller.NuevoId();
         var r = await w.E.ConClaveAsync(
             HttpMethod.Post, $"{Actividades.Orden(w.X, orden)}/hallazgos", w.X.Jefe,
-            new { hallazgoId = id, descripcion = "Manguera reseca ficticia", gravedad = "alta", clase, version = (int?)null }, EscenarioTaller.NuevoId());
+            new { hallazgoId = id, descripcion = Hallazgo, gravedad = "alta", clase, version = (int?)null }, EscenarioTaller.NuevoId());
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         return id;
     }
@@ -74,7 +77,7 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         return orden;
     }
 
-    private static Task<string> ServicioAsync(Mundo w) => w.E.ProductoAsync(w.X.T, "TAL-1049-MO", 1873.41m, tipo: "servicio");
+    private static Task<string> ServicioAsync(Mundo w) => w.E.ProductoAsync(w.X.T, CodigoDeServicio, 1873.41m, tipo: "servicio");
 
     private static async Task<int> CrearPresupuestoAsync(Mundo w)
     {
@@ -132,15 +135,32 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         return foto;
     }
 
+    /// <summary>El cuerpo completo sin la correlación, que es única por petición; lo demás debe ser idéntico.</summary>
+    private static string Normalizado(RespuestaHttp r) =>
+        string.Join("|", r.Cuerpo.EnumerateObject().Where(p => p.Name != "correlacion").OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => p.Name + "=" + p.Value.GetRawText()));
+
+    /// <summary>Llama con el recurso ajeno y con un identificador inexistente: mismo rechazo y mismo cuerpo, sin datos del ajeno (<paramref name="ocultos"/>) ni efecto en ninguna tabla.</summary>
     private static async Task SinEfectoAsync(
-        EscenarioDeSesion e, Func<Task<RespuestaHttp>> llamada, string mensaje, HttpStatusCode estado = HttpStatusCode.NotFound, string codigo = "core.no_existe")
+        EscenarioDeSesion e, Func<Task<RespuestaHttp>> llamada, Func<Task<RespuestaHttp>> conInexistente, IEnumerable<string> ocultos, string mensaje,
+        HttpStatusCode estado = HttpStatusCode.NotFound, string codigo = "core.no_existe")
     {
         var antes = await FotoAsync(e);
         var r = await llamada();
+        var inexistente = await conInexistente();
         var despues = await FotoAsync(e);
-        Assert.True(r.Estado == estado, $"BR-CORE-001: se esperaba {estado}, no {r.Estado} {r.Texto}");
-        Assert.Equal(codigo, r.Codigo);
-        Assert.Equal(mensaje, r.Propiedad("mensaje"));
+        foreach (var respuesta in new[] { r, inexistente })
+        {
+            Assert.True(respuesta.Estado == estado, $"BR-CORE-001: se esperaba {estado}, no {respuesta.Estado} {respuesta.Texto}");
+            Assert.Equal(codigo, respuesta.Codigo);
+            Assert.Equal(mensaje, respuesta.Propiedad("mensaje"));
+        }
+
+        Assert.Equal(Normalizado(inexistente), Normalizado(r));
+        foreach (var oculto in ocultos)
+        {
+            Assert.DoesNotContain(oculto, r.Texto, StringComparison.OrdinalIgnoreCase);
+        }
+
         var cambios = antes.Where(p => despues[p.Key] != p.Value).Select(p => $"{p.Key}: {p.Value} -> {despues[p.Key]}").ToList();
         Assert.True(cambios.Count == 0, "BR-CORE-002: la petición rechazada no puede escribir nada: " + string.Join("; ", cambios));
     }
@@ -169,16 +189,20 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
     }
 
     /// <summary>La orden propia pasa a otra empresa: primero solo su fila (aísla el filtro de la orden: con las hijas movidas, el de la hija contesta por él) y luego con todo TAL. Después todo vuelve.</summary>
-    private static async Task ExigirOrdenDeOtraEmpresaAsync(Mundo w, Func<Task<RespuestaHttp>> llamada)
+    private static async Task ExigirOrdenDeOtraEmpresaAsync(Mundo w, Func<string, Task<RespuestaHttp>> llamada, params string[] delAjeno)
     {
+        var inexistente = EscenarioTaller.NuevoId();
+        string[] ocultos = [w.X.Orden, Hallazgo, Motivo, .. delAjeno];
+        Task<RespuestaHttp> Ajena() => llamada(w.X.Orden);
+        Task<RespuestaHttp> Inexistente() => llamada(inexistente);
         var (columna, propio, ajeno) = Alcance("empresa");
         await MoverFilaAsync(w.E, "tal_orden", w.X.Orden, columna, ajeno);
-        await SinEfectoAsync(w.E, llamada, SinOrden);
+        await SinEfectoAsync(w.E, Ajena, Inexistente, ocultos, SinOrden);
         await MoverFilaAsync(w.E, "tal_orden", w.X.Orden, columna, propio);
 
         await MoverTallerAsync(w.E, columna, propio, ajeno);
         Assert.Equal(1, await w.E.ContarAsync("tal_orden", $"id = UUID_TO_BIN('{w.X.Orden}') AND {columna} = UUID_TO_BIN('{ajeno}')"));
-        await SinEfectoAsync(w.E, llamada, SinOrden);
+        await SinEfectoAsync(w.E, Ajena, Inexistente, ocultos, SinOrden);
         await MoverTallerAsync(w.E, columna, ajeno, propio);
         Assert.Equal(1, await w.E.ContarAsync("tal_orden", $"id = UUID_TO_BIN('{w.X.Orden}') AND {columna} = UUID_TO_BIN('{propio}')"));
     }
@@ -198,7 +222,7 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
     {
         var version = await Actividades.VersionAsync(w.X, orden);
         return () => w.E.ConClaveAsync(
-            HttpMethod.Post, $"{Actividades.Orden(w.X, orden)}/hallazgos/{hallazgo}/descartar", w.X.Jefe, new { motivo = "Motivo ficticio", version }, EscenarioTaller.NuevoId());
+            HttpMethod.Post, $"{Actividades.Orden(w.X, orden)}/hallazgos/{hallazgo}/descartar", w.X.Jefe, new { motivo = Motivo, version }, EscenarioTaller.NuevoId());
     }
 
     private static async Task ExigirControlAsync(Mundo w, string orden, string hallazgo, Func<Task<RespuestaHttp>> llamada, string enBase)
@@ -228,7 +252,7 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         var (columna, propio, ajeno) = Alcance(variante);
 
         await MoverFilaAsync(w.E, "tal_hallazgo", hallazgo, columna, ajeno);
-        await SinEfectoAsync(w.E, editar, SinHallazgo);
+        await SinEfectoAsync(w.E, editar, await EditarAsync(w, w.X.Orden, EscenarioTaller.NuevoId()), [hallazgo, Hallazgo, Motivo], SinHallazgo);
         await MoverFilaAsync(w.E, "tal_hallazgo", hallazgo, columna, propio);
 
         await ExigirControlAsync(w, w.X.Orden, hallazgo, editar, Editado);
@@ -246,7 +270,7 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         var (columna, propio, ajeno) = Alcance(variante);
 
         await MoverFilaAsync(w.E, "tal_hallazgo", hallazgo, columna, ajeno);
-        await SinEfectoAsync(w.E, descartar, SinHallazgo);
+        await SinEfectoAsync(w.E, descartar, await DescartarAsync(w, w.X.Orden, EscenarioTaller.NuevoId()), [hallazgo, Hallazgo, Motivo], SinHallazgo);
         await MoverFilaAsync(w.E, "tal_hallazgo", hallazgo, columna, propio);
 
         await ExigirControlAsync(w, w.X.Orden, hallazgo, descartar, Descartado);
@@ -262,7 +286,8 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         var otra = await SegundaOrdenAsync(w);
         var hallazgoDeLaOtra = await CrearHallazgoAsync(w, otra);
 
-        await SinEfectoAsync(w.E, await EditarAsync(w, w.X.Orden, hallazgoDeLaOtra), SinHallazgo);
+        await SinEfectoAsync(
+            w.E, await EditarAsync(w, w.X.Orden, hallazgoDeLaOtra), await EditarAsync(w, w.X.Orden, EscenarioTaller.NuevoId()), [hallazgoDeLaOtra, otra, Hallazgo, Motivo], SinHallazgo);
 
         await ExigirControlAsync(w, otra, hallazgoDeLaOtra, await EditarAsync(w, otra, hallazgoDeLaOtra), Editado);
     }
@@ -275,7 +300,8 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         var otra = await SegundaOrdenAsync(w);
         var hallazgoDeLaOtra = await CrearHallazgoAsync(w, otra);
 
-        await SinEfectoAsync(w.E, await DescartarAsync(w, w.X.Orden, hallazgoDeLaOtra), SinHallazgo);
+        await SinEfectoAsync(
+            w.E, await DescartarAsync(w, w.X.Orden, hallazgoDeLaOtra), await DescartarAsync(w, w.X.Orden, EscenarioTaller.NuevoId()), [hallazgoDeLaOtra, otra, Hallazgo, Motivo], SinHallazgo);
 
         await ExigirControlAsync(w, otra, hallazgoDeLaOtra, await DescartarAsync(w, otra, hallazgoDeLaOtra), Descartado);
     }
@@ -290,12 +316,14 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         using var w = await PrepararAsync();
         _ = await AsignarAsync(w, w.X.Orden, "diagnostico");
         var apoyo = await AsignarAsync(w, w.X.Orden, "apoyo");
-        Task<RespuestaHttp> Retirar() => w.E.ConClaveAsync(
-            HttpMethod.Post, $"{Actividades.Orden(w.X)}/asignaciones/{apoyo}/retirar", w.X.M.Asesor, new { motivo = "Ya no apoya" }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> RetirarA(string asignacion) => w.E.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Orden(w.X)}/asignaciones/{asignacion}/retirar", w.X.M.Asesor, new { motivo = "Ya no apoya" }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> Retirar() => RetirarA(apoyo);
+        var inexistente = EscenarioTaller.NuevoId();
         var (columna, propio, ajeno) = Alcance(variante);
 
         await MoverFilaAsync(w.E, "tal_asignacion", apoyo, columna, ajeno);
-        await SinEfectoAsync(w.E, Retirar, SinAsignacion);
+        await SinEfectoAsync(w.E, Retirar, () => RetirarA(inexistente), [apoyo, w.Tecnico, "Ya no apoya"], SinAsignacion);
         await MoverFilaAsync(w.E, "tal_asignacion", apoyo, columna, propio);
 
         var version = await Actividades.VersionAsync(w.X);
@@ -316,21 +344,26 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         _ = await AsignarAsync(w, w.X.Orden, "diagnostico");
         var hallazgo = await CrearHallazgoAsync(w, w.X.Orden, "recomendacion");
         var destino = (await w.X.M.AbiertaAsync(EscenarioTaller.Apertura(w.X.M.Cliente, w.X.M.Unidad, confirmar: true))).Propiedad("id")!;
-        Task<RespuestaHttp> Atender() => w.E.ConClaveAsync(HttpMethod.Post, $"/api/v1/tal/hallazgos/{hallazgo}/atender", w.X.Jefe, new { ordenId = destino }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> AtenderCon(string cual, string orden) => w.E.ConClaveAsync(HttpMethod.Post, $"/api/v1/tal/hallazgos/{cual}/atender", w.X.Jefe, new { ordenId = orden }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> Atender() => AtenderCon(hallazgo, destino);
+        var hallazgoInexistente = EscenarioTaller.NuevoId();
+        var ordenInexistente = EscenarioTaller.NuevoId();
         var (columna, propio, ajeno) = Alcance("empresa");
 
         // Solo el hallazgo es ajeno (su orden sigue propia); después solo su orden de origen.
         foreach (var (tabla, id) in new[] { ("tal_hallazgo", hallazgo), ("tal_orden", w.X.Orden) })
         {
             await MoverFilaAsync(w.E, tabla, id, columna, ajeno);
-            await SinEfectoAsync(w.E, Atender, SinHallazgo);
+            await SinEfectoAsync(w.E, Atender, () => AtenderCon(hallazgoInexistente, destino), [hallazgo, w.X.Orden, Hallazgo], SinHallazgo);
             await MoverFilaAsync(w.E, tabla, id, columna, propio);
         }
 
-        // La orden que atiende es la ajena: el contrato responde 422, como con una inexistente.
+        // La orden que atiende es la ajena: el contrato responde 422 con el mismo cuerpo que con una inexistente.
         await MoverFilaAsync(w.E, "tal_orden", destino, columna, ajeno);
         RespuestaHttp? rechazo = null;
-        await SinEfectoAsync(w.E, async () => rechazo = await Atender(), "Revise los datos: alguno no es válido.", HttpStatusCode.UnprocessableEntity, "core.datos_invalidos");
+        await SinEfectoAsync(
+            w.E, async () => rechazo = await Atender(), () => AtenderCon(hallazgo, ordenInexistente), [destino, Hallazgo],
+            "Revise los datos: alguno no es válido.", HttpStatusCode.UnprocessableEntity, "core.datos_invalidos");
         var detalle = Assert.Single(rechazo!.Cuerpo.GetProperty("detalle").EnumerateArray().ToList());
         Assert.Equal(("ordenId", "Debe ser otra orden abierta de la misma unidad."), (detalle.GetProperty("campo").GetString(), detalle.GetProperty("mensaje").GetString()));
         await MoverFilaAsync(w.E, "tal_orden", destino, columna, propio);
@@ -350,10 +383,11 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
     {
         using var w = await PrepararAsync();
         var version = await Actividades.VersionAsync(w.X);
-        Task<RespuestaHttp> Crear() => w.E.ConClaveAsync(
-            HttpMethod.Post, $"{Actividades.Orden(w.X)}/presupuestos", w.X.Jefe, new { presupuestoId = EscenarioTaller.NuevoId(), esComplementario = false, version }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> CrearEn(string orden) => w.E.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Orden(w.X, orden)}/presupuestos", w.X.Jefe, new { presupuestoId = EscenarioTaller.NuevoId(), esComplementario = false, version }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> Crear() => CrearEn(w.X.Orden);
 
-        await ExigirOrdenDeOtraEmpresaAsync(w, Crear);
+        await ExigirOrdenDeOtraEmpresaAsync(w, CrearEn);
 
         var control = await Crear();
         Assert.True(control.Estado == HttpStatusCode.Created, control.Texto);
@@ -369,10 +403,11 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         _ = await CrearPresupuestoAsync(w);
         var linea = EscenarioTaller.NuevoId();
         var version = await Actividades.VersionAsync(w.X);
-        Task<RespuestaHttp> Agregar() => w.E.ConClaveAsync(
-            HttpMethod.Post, $"{Actividades.Orden(w.X)}/lineas", w.X.Jefe, CuerpoDeLinea(linea, servicio, 1m, version), EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> AgregarEn(string orden) => w.E.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Orden(w.X, orden)}/lineas", w.X.Jefe, CuerpoDeLinea(linea, servicio, 1m, version), EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> Agregar() => AgregarEn(w.X.Orden);
 
-        await ExigirOrdenDeOtraEmpresaAsync(w, Agregar);
+        await ExigirOrdenDeOtraEmpresaAsync(w, AgregarEn, linea, servicio, CodigoDeServicio);
 
         var control = await Agregar();
         Assert.True(control.Estado == HttpStatusCode.Created, control.Texto);
@@ -387,10 +422,11 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
         _ = await CrearPresupuestoAsync(w);
         var linea = await AgregarLineaAsync(w, servicio);
         var version = await Actividades.VersionAsync(w.X);
-        Task<RespuestaHttp> Editar() => w.E.ConClaveAsync(
-            HttpMethod.Put, $"{Actividades.Orden(w.X)}/lineas/{linea}", w.X.Jefe, CuerpoDeLinea(linea, servicio, 3m, version), EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> EditarEn(string orden) => w.E.ConClaveAsync(
+            HttpMethod.Put, $"{Actividades.Orden(w.X, orden)}/lineas/{linea}", w.X.Jefe, CuerpoDeLinea(linea, servicio, 3m, version), EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> Editar() => EditarEn(w.X.Orden);
 
-        await ExigirOrdenDeOtraEmpresaAsync(w, Editar);
+        await ExigirOrdenDeOtraEmpresaAsync(w, EditarEn, linea, servicio, CodigoDeServicio);
 
         var control = await Editar();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
@@ -402,11 +438,13 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
     {
         using var w = await PrepararAsync();
         _ = await CrearPresupuestoAsync(w);
-        var linea = await AgregarLineaAsync(w, await ServicioAsync(w));
+        var servicio = await ServicioAsync(w);
+        var linea = await AgregarLineaAsync(w, servicio);
         var version = await Actividades.VersionAsync(w.X);
-        Task<RespuestaHttp> Retirar() => w.E.ConClaveAsync(HttpMethod.Delete, $"{Actividades.Orden(w.X)}/lineas/{linea}?version={version}", w.X.Jefe, null, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> RetirarEn(string orden) => w.E.ConClaveAsync(HttpMethod.Delete, $"{Actividades.Orden(w.X, orden)}/lineas/{linea}?version={version}", w.X.Jefe, null, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> Retirar() => RetirarEn(w.X.Orden);
 
-        await ExigirOrdenDeOtraEmpresaAsync(w, Retirar);
+        await ExigirOrdenDeOtraEmpresaAsync(w, RetirarEn, linea, servicio, CodigoDeServicio);
 
         var control = await Retirar();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
@@ -419,12 +457,14 @@ public sealed class HallazgosYPresupuestoDeOtraEmpresaPruebas(MySqlDesechable my
     {
         using var w = await PrepararAsync();
         var presupuesto = await CrearPresupuestoAsync(w);
-        _ = await AgregarLineaAsync(w, await ServicioAsync(w));
+        var servicio = await ServicioAsync(w);
+        var linea = await AgregarLineaAsync(w, servicio);
         var version = await Actividades.VersionAsync(w.X);
-        Task<RespuestaHttp> Descartar() => w.E.ConClaveAsync(
-            HttpMethod.Post, $"{Actividades.Orden(w.X)}/presupuestos/{presupuesto}/descartar", w.X.Jefe, new { motivo = "El cliente no lo quiere", version }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> DescartarEn(string orden) => w.E.ConClaveAsync(
+            HttpMethod.Post, $"{Actividades.Orden(w.X, orden)}/presupuestos/{presupuesto}/descartar", w.X.Jefe, new { motivo = "El cliente no lo quiere", version }, EscenarioTaller.NuevoId());
+        Task<RespuestaHttp> Descartar() => DescartarEn(w.X.Orden);
 
-        await ExigirOrdenDeOtraEmpresaAsync(w, Descartar);
+        await ExigirOrdenDeOtraEmpresaAsync(w, DescartarEn, linea, servicio, CodigoDeServicio, "El cliente no lo quiere");
 
         var control = await Descartar();
         Assert.True(control.Estado == HttpStatusCode.OK, control.Texto);
