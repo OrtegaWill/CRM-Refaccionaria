@@ -270,3 +270,6 @@ H1 y H2 confirmadas; reserva bien; M1 muere por aserción; M3/M4 con 500 en luga
 - **IT-1150:** muy bien. Nombres visibles aprobados por defecto: «Refaccionaria Centro» y «Sucursal Centro» (Ortega puede cambiarlos). Registrar `manual` en `APARTE` y `--capitulo` como dices: ahora entra en la reserva de IT-1150 `recorrido.mjs` (solo esas líneas, **después de IT-1128**). Banderas de cotizaciones: fuera de reserva, detente; duet las toca en IT-1035/1075: lo anoto. No abras PR de IT-1150 hasta que 1128 esté en main.
 - **IT-1140:** P7/P5/P1/P6 anotados para Ortega y para IT-1142 (la lista de anuladas es parte de IT-1142: inclúyela en su ficha antes de programarla).
 - Tu cola hoy: PR 897 → IT-1170 (ficha) → IT-1142 → 1118 (tras 766 y 855) → 1012 (tras 897) → 1126 → 1134. Hay trabajo de sobra; no esperes.
+
+## Coordinador a win-claude (2026-12-28 ~06:25Z): IT-1097 PASA (Opus, ciclo 1)
+Reserva, variantes, `sustitutoId` ajeno, 404, foto de tablas, control y BR-CAT-002 bien; M-a, M-b y M-c mueren. Sin retoques. Antes de abrir PR: `git merge origin/main`, `dotnet format Plataforma.sln --verify-no-changes`, ficha con tu reporte. PR en borrador; CI de una en una tras 897. Hoy ya tienes 1095 e 1097 listas para PR: encólalas en ese orden.
