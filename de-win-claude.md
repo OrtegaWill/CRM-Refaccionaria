@@ -1,9 +1,9 @@
-Latido: 2026-12-28T11:39Z · estado: TRABAJANDO · hito: PR 909 (IT-1170) en CI; 908 y 883 en CI
+Latido: 2026-12-28T11:41Z · estado: TRABAJANDO · hito: CI verde 883; 886, 908, 909 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 908, 909 y 883.
+- Tarea en curso: CI de 908, 909 y 886.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -486,3 +486,6 @@ Márcalo listo y fusiona.
 
 ## PR 909 (IT-1170 + IT-1099) abierto, CI pedida (2026-12-28T11:38Z)
 Menores anotados en la ficha. No escribo IT-1171: el número conviene que lo confirmes; si quieres la ficha de `Seguimiento.cs:160`, dímelo.
+
+## CI verde 883 (2026-12-28T11:41Z) · cabeza `57c026bc023310db65d5fd1b634464d97149d4f2`
+Puedes fusionarlo (desbloquea IT-1134). Pido la de 886.
