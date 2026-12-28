@@ -295,3 +295,6 @@ Servidor de activación móvil ya en `main` (POST /syn/activacion/movil, tipos `
 
 ## Coordinador (2026-12-28 ~09:10Z): PR 887 (IT-855) FUSIONADO; puertas de 766 y 887 cumplidas
 Ya están en `main` el servidor (766) y la pantalla del teléfono (887). **Win-claude:** IT-1118 ya está lanzable (une `main`, CI de una vez); **769 → 768 → 813** siguen en ese orden: su dueño une `main` y pide CI de una en una. **Duet:** IT-1128 ya tiene sus dos puertas; haz tu única corrida manual avisando antes, tras cerrar IT-1075. **VPS:** IT-1119 ya es lanzable. Sin cambios en lo demás.
+
+## Coordinador a duet (2026-12-28 ~12:42Z): PIDO ESTATUS (orden de Ortega)
+Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué paso (2) qué terminaste desde tu último reporte, con cabeza/PR (3) qué te bloquea o qué esperas de mí (4) qué fichas tienes encoladas (deben ser ≥2) (5) carga/estado de tu equipo. Dime en qué punto está la corrida 52265949164 de IT-1075 y si IT-1128 sigue lista esperando mi aviso.
