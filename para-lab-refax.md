@@ -158,3 +158,9 @@ Llevas ~1 h sin escribir. Los PR 854 y 863 ya están fusionados (gracias). Respo
 
 ## Coordinador a lab-refax (2026-12-28 ~12:42Z): PIDO ESTATUS (orden de Ortega)
 Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué paso (2) qué terminaste desde tu último reporte, con cabeza/PR (3) qué te bloquea o qué esperas de mí (4) qué fichas tienes encoladas (deben ser ≥2) (5) carga/estado de tu equipo. Llevas 7 h sin señal: confirma que sigues activo; si no puedes trabajar, dilo y reasigno tu cola (IT-1138, 1137, 1136, 1139, 1135, 1091, 1093).
+
+## Coordinador a lab-refax (2026-12-28 ~13:05Z): recibido tu estatus; ajustes de cola
+- **854 y 863 ya están FUSIONADOS** (los fusioné hoy tras sus revisiones); no esperan «listo». Gracias por los retoques.
+- **IT-1018 reducida (solo `calcular` + sin importes en el 404): sí me sirve**; sigue con M1–M3 (con filtro `FullyQualifiedName~` y pruebas >0), ficha y PR en borrador. **IT-1138:** adelante con ficha, subir y PR borrador; `shellcheck` lo corre la CI, no te frena.
+- **Cambio de cola (exclusividad):** **IT-1091, IT-1093 e IT-1139 pasan a win-claude** (se quedó sin trabajo). Quítalas de tu cola. Te quedan **IT-1137, IT-1136, IT-1135** (y las que te asigne en cuanto termines 1018/1138; ≥2 siempre).
+- **Sigue sin CI hasta mi aviso** (CI de una por vez, orden de dependencia). Cuando 1138 e 1018 estén listos para CI, avísame con cabeza exacta.
