@@ -40,7 +40,7 @@ Cuando falta algo para vender, arriba de Administración aparece el aviso **Falt
 4. En el apartado **Empresa** o **Sucursal** escriba o elija el valor.
 5. Seleccione **Guardar en empresa** o **Guardar en sucursal**. Verá «Parámetro guardado».
 
-El valor de la sucursal manda sobre el de la empresa; si no hay ninguno, rige el valor por omisión. Para volver al valor anterior, seleccione **Quitar excepción** y confirme.
+El valor de la sucursal manda sobre el de la empresa; si no hay ninguno, rige el valor por omisión. Para quitar el valor propio de un nivel y volver a tomar el del nivel superior o el de omisión, seleccione **Quitar excepción** y confirme.
 
 Qué hace cada parámetro está en la [lista de parámetros](referencia.md#parámetros-disponibles).
 
@@ -54,7 +54,7 @@ Los motivos se piden al ajustar inventario, mover efectivo en caja, cancelar o d
 
 2. En **Catálogo** elija **Motivos**.
 3. Seleccione **Nuevo elemento**.
-4. Escriba la **Clave** y la **Descripción** y elija el **Tipo de motivo**: para caja, **Movimiento de caja**; para inventario, **Ajuste de inventario**; para devoluciones, **Devolución de venta**, **Devolución a proveedor** o **Devolución de anticipo**.
+4. Escriba la **Clave** y la **Descripción** y elija el **Tipo de motivo**: para caja, **Movimiento de caja**; para inventario, **Ajuste de inventario**; para cancelar una venta, **Cancelación de venta**; para devoluciones, **Devolución de venta**, **Devolución a proveedor** o **Devolución de anticipo**.
 5. Seleccione **Crear elemento**. Verá «Elemento creado».
 
 Un elemento no se borra: se desactiva con **Desactivar** y se puede recuperar con **Reactivar**. En el mismo lugar se administran **Monedas**, **Formas de pago** y **Divisiones territoriales**.
@@ -82,7 +82,7 @@ El siguiente folio solo puede avanzar. Cuando la serie ya entregó folios, su pr
 2. Busque el módulo y seleccione **Habilitar** o **Deshabilitar**.
 3. Confirme en el cuadro que aparece.
 
-El cambio vale para toda la empresa y no borra datos. No se puede deshabilitar un módulo obligatorio, uno del que dependan otros habilitados ni uno con trabajo abierto (turnos de caja, saldos por cobrar o por pagar, comprobantes pendientes).
+El cambio vale para toda la empresa y no borra datos. No se puede deshabilitar un módulo obligatorio, uno del que dependan otros habilitados ni uno con trabajo abierto (turnos de caja, saldos por cobrar, por pagar o a favor, comprobantes pendientes, movimientos de inventario sin cerrar u órdenes de servicio abiertas).
 
 ### Consultar la licencia
 
@@ -117,6 +117,7 @@ Cuando llega del central una versión que cambia más precios que el porcentaje 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «No tienes permiso para realizar esta acción.» | Su rol no permite la operación. | Pida el permiso al administrador de la empresa. |
+| «Revisa los datos e inténtalo de nuevo.» | El servidor no entendió lo capturado. | Revise los campos y repita. |
 | «No existe o no tienes acceso.» | El registro ya no está o no es de su empresa o sucursal. | Actualice la lista. |
 | «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Alguien guardó antes que usted. | Seleccione **Recargar** y capture de nuevo. |
 | «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | La PC no alcanza el servidor. | Revise la red y repita. |

@@ -18,7 +18,7 @@ Columnas **Parámetro**, **Descripción**, **Valor efectivo**, **Nivel** (Organi
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Buscar por nombre o código** | Filtra por código o descripción, sin distinguir acentos; Enter abre la coincidencia si es una sola y Esc borra | Para encontrar un parámetro | Editar parámetros y catálogos generales <!-- permiso: core.parametro.editar --> | «Ningún parámetro coincide», con el botón **Borrar búsqueda** |
+| **Buscar por nombre o código** | Filtra por código o descripción, sin distinguir acentos, y muestra cuántos coinciden en lugar de los botones de página; Enter abre la coincidencia si es una sola y Esc borra | Para encontrar un parámetro | Editar parámetros y catálogos generales <!-- permiso: core.parametro.editar --> | «Ningún parámetro coincide», con el botón **Borrar búsqueda** |
 | **Módulo** | Muestra los de un módulo o **Todos los módulos** | Para acotar la lista | El mismo | «No hay parámetros en este módulo», con **Ver todos los módulos** |
 | **Editar** | Abre el panel del parámetro | Para cambiar su valor | El mismo | Ver mensajes abajo |
 | **Guardar en empresa** / **Guardar en sucursal** | Guarda el valor propio de ese nivel | Al cambiar el valor | El mismo | «El valor no es del tipo que pide este parámetro.» |
@@ -96,9 +96,9 @@ Niveles: E = empresa, S = sucursal, O = organización (solo consulta).
 | `tal.autorizacion_exigir_firma` | E, S | Sí | Con Sí, la autorización presencial del cliente exige el archivo de su firma. |
 | `tal.autorizacion_medios` | E | presencial,telefono,mensaje | Medios por los que el cliente puede autorizar, separados por coma. |
 | `tal.almacen_surtido` | S | vacío | Almacén del que se surte el taller. Vacío: el de venta y, si tampoco, el único almacén vendible. |
-| `tal.concepto_mano_obra_libre` | E | vacío | Concepto genérico de la mano de obra libre, por su identificador. Vacío: no hay mano de obra libre. Cómo obtener el identificador: (por confirmar). |
+| `tal.concepto_mano_obra_libre` | E | vacío | Concepto del catálogo que se usa para la mano de obra libre. Se captura su identificador interno (no es el código del producto) y ninguna pantalla lo muestra: pídalo a quien administra el sistema. Vacío: no hay mano de obra libre. |
 | `tal.diagnostico_cobrar_al_rechazar` | E, S | No | Con Sí, se cobra el diagnóstico cuando el cliente rechaza todo el presupuesto. |
-| `tal.concepto_diagnostico` | E, S | vacío | Concepto del cargo por diagnóstico, por su identificador; debe estar activo y con precio. Cómo obtener el identificador: (por confirmar). |
+| `tal.concepto_diagnostico` | E, S | vacío | Concepto del cargo por diagnóstico; debe ser de tipo Concepto, estar activo y tener precio, o el cargo no se agrega. Se captura su identificador interno, que ninguna pantalla muestra: pídalo a quien administra el sistema. |
 | `tal.calidad_revision_independiente` | S | Sí | Con Sí, quien trabajó en la orden no puede liberar su control de calidad. |
 | `tal.garantia_mano_obra_dias` | E | vacío | Días de garantía que se proponen para la mano de obra. Vacío: no se propone. |
 | `tal.garantia_mano_obra_uso` | E | vacío | Kilómetros u horas de garantía que se proponen para la mano de obra. |
@@ -195,9 +195,9 @@ Administración > Más opciones > **Módulos**: `/administracion/modulos`.
 
 ### Qué muestra
 
-Cada módulo con sus siglas, **Habilitado** o **Deshabilitado**, **Obligatorio** cuando aplica y «Requiere: …» o «Sin dependencias».
+Cada módulo con sus siglas (la pantalla no muestra un nombre largo), **Habilitado** o **Deshabilitado**, **Obligatorio** cuando aplica y «Requiere: …» o «Sin dependencias».
 
-| Siglas | Módulo | Requiere |
+| Siglas | De qué trata | Requiere |
 |---|---|---|
 | CORE | Núcleo (obligatorio) | ninguno |
 | SYN | Sincronización y equipos (obligatorio) | CORE |
@@ -222,7 +222,7 @@ Cada módulo con sus siglas, **Habilitado** o **Deshabilitado**, **Obligatorio**
 | **Deshabilitar** | Apaga el módulo, previa confirmación; no borra datos | Cuando ya no se usa | El mismo | «No se puede deshabilitar: otros módulos habilitados dependen de este.» |
 | **Actualizar** | Vuelve a pedir la lista | Tras un error | El mismo | El mensaje del error |
 
-Los módulos obligatorios no tienen botón. Si hay trabajo abierto verá «No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérralos primero.», con la lista de pendientes (de caja: turnos abiertos; de finanzas: documentos por cobrar o por pagar con saldo y saldos a favor; de facturación: comprobantes en cola, por confirmar o en cancelación). Un módulo no contratado en la licencia responde «No se pudo completar la operación porque no cumple una regla.». Sin permiso dice «No tienes permiso para habilitar módulos». Mientras carga, «Cargando módulos…».
+Los módulos obligatorios no tienen botón. Si hay trabajo abierto verá «No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérralos primero.», con la lista de pendientes (de caja: turnos abiertos; de finanzas: documentos por cobrar o por pagar con saldo y saldos a favor; de facturación: comprobantes en cola, por confirmar o en cancelación; de inventarios: traspasos sin cerrar, conteos y ajustes sin resolver, reservas activas y existencias negativas sin regularizar; de taller: órdenes de servicio abiertas). Un módulo no contratado en la licencia responde «No se pudo completar la operación porque no cumple una regla.». Sin permiso dice «No tienes permiso para habilitar módulos». Mientras carga, «Cargando módulos…».
 
 La confirmación de **Deshabilitar** advierte: el módulo «dejará de estar disponible: sus pantallas y operaciones responderán que está deshabilitado. Si otro módulo lo necesita o tiene procesos abiertos, no se podrá.».
 
@@ -242,7 +242,7 @@ Administración > Más opciones > **Licencia**: `/administracion/licencia`, o **
 
 ### Qué muestra
 
-**Estado** (**Activa** o **Sin licencia**), **Número**, **Organización** y **Contacto**; la tabla **Derechos** (**Derecho**, **Alcance**, **Usado**, **Tope**, **Modalidad** como Renta, Pago único, Prueba o Cortesía, **Hasta**, **Estado**); y **Reloj del servidor** (**Lectura** Normal, Atrasado o Dudoso, **Fecha efectiva**, **Última hora confiable**, **Mayor hora vista**, **Días operados desde la hora confiable**). Sin derechos dice «No hay derechos que mostrar.». Los avisos de vencimiento del servidor aparecen arriba, con el derecho, la fecha y el contacto.
+**Estado** (**Activa** o **Sin licencia**), **Número**, **Organización** y **Contacto** («Sin dato» si no hay); la tabla **Derechos** (**Derecho**, **Alcance**, **Usado**, **Tope**, **Modalidad** como Renta, Pago único, Prueba o Cortesía, **Hasta** («No vence» si no tiene fecha), **Estado**: Por iniciar, Vigente, Por vencer, En gracia o Vencido); y **Reloj del servidor** (**Lectura** Normal, Atrasado o Dudoso, **Fecha efectiva**, **Última hora confiable**, **Mayor hora vista**, **Días operados desde la hora confiable**). Sin derechos dice «No hay derechos que mostrar.». Los avisos de vencimiento del servidor aparecen arriba, con el derecho, la fecha y el contacto.
 
 ### Botones y opciones
 
