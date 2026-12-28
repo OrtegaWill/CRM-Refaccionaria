@@ -70,7 +70,7 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
 
     private async Task<Orden> DominioAsync(FilaDeOrden o, CancellationToken ct)
     {
-        var ultimo = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) FROM tal_orden_evento WHERE orden_id = @o", ct, ("@o", o.Id));
+        var ultimo = await registro.UltimoNumeroDeEventoAsync(Actor.De(contexto.SesionRequerida), o.Id, ct);
         return Orden.Rehidratar(o.Estado, o.EstadoDesde.UtcDateTime, ultimo);
     }
 
@@ -352,9 +352,15 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        _ = await sql.EjecutarAsync(
+        var cerradas = await sql.EjecutarAsync(
             $"UPDATE tal_asignacion SET hasta = @ahora, motivo_cambio = @m, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s AND hasta IS NULL", ct,
             Utiles.Origen(actor, ahora).Con(("@m", motivo), ("@i", asignacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        // Otra transacción que no bloquea la orden pudo cerrarla entre la lectura y este UPDATE: sin fila cambiada no hay retiro que registrar.
+        if (cerradas == 0)
+        {
+            return Resultado.Fallo<AsignacionDto>(new ErrorRegla(ErroresTaller.AsignacionNoRetirable, "La asignación ya está cerrada."));
+        }
+
         _ = await sql.EjecutarAsync(
             $"UPDATE tal_orden SET {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct, Utiles.Origen(actor, ahora).Con(("@i", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         var dominio = await DominioAsync(orden, ct);
