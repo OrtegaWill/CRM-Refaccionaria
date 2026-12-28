@@ -18,7 +18,19 @@ public sealed class ImportacionesInterrumpidasPruebas(MySqlDesechable mysql) : P
         ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1",
     };
 
-    private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+    /// <summary>
+    /// Igual que <see cref="Ajustes"/> pero con el proceso en segundo plano casi detenido (una revisión por hora): la prueba que llama a
+    /// <c>CerrarInterrumpidasAsync</c> por su cuenta y espera que una importación «en cola» (con archivo) siga «procesando» no puede compartir la base con un
+    /// proceso que cada segundo toma esa fila, la intenta aplicar con un contenido que no es un archivo y la deja «fallida».
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string?> AjustesSinProceso = new Dictionary<string, string?>
+    {
+        ["Plataforma:Sesion:VidaAccesoMinutos"] = "600",
+        ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "3600",
+    };
+
+    private Task<EscenarioDeSesion> EscenarioAsync(IReadOnlyDictionary<string, string?>? ajustes = null) =>
+        EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes ?? Ajustes);
 
     private static async Task<Guid> InsertarAsync(EscenarioDeSesion e, DateTimeOffset creada, bool conArchivo)
     {
@@ -36,7 +48,7 @@ public sealed class ImportacionesInterrumpidasPruebas(MySqlDesechable mysql) : P
     [Fact(Timeout = 120_000)]
     public async Task AC_IT034_3_al_arrancar_una_importacion_inmediata_anterior_al_proceso_pasa_a_fallida_y_dice_que_no_se_aplico_nada()
     {
-        using var e = await EscenarioAsync();
+        using var e = await EscenarioAsync(AjustesSinProceso);
         var ahora = e.Reloj.Ahora;
         var huerfana = await InsertarAsync(e, ahora.AddMinutes(-5), conArchivo: false);
         var enCola = await InsertarAsync(e, ahora.AddMinutes(-5), conArchivo: true);

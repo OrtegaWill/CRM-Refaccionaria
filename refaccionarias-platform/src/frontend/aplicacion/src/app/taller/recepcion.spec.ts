@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { Subject } from 'rxjs';
 import { vi } from 'vitest';
+import { SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
@@ -135,6 +137,98 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
     );
     await asentar(m.f);
     expect(m.el.querySelector('[data-paso="fotos"]')).not.toBeNull();
+  });
+
+  describe('CP-TAL-50: alta de unidad desde la recepción', () => {
+    const UNIDAD_NUEVA = {
+      ...UNIDAD,
+      id: 'u-9',
+      identificador: 'ECO-9',
+      descripcion: 'Recién alta',
+    };
+
+    async function conClienteSinUnidades() {
+      const m = await montar();
+      const cerrado = new Subject<boolean | undefined>();
+      const abrir = vi
+        .spyOn(TestBed.inject(SuperposicionServicio), 'abrirPanel')
+        .mockReturnValue({ cerrado } as never);
+      const p = m.c.elegirCliente(CLIENTE);
+      m.ctl.expectOne((r) => r.url.includes('/ter/unidades')).flush(pag([]));
+      await p;
+      await asentar(m.f);
+      return { m, cerrado, abrir };
+    }
+    async function registrar(m: M, cerrado: Subject<boolean | undefined>) {
+      m.el.querySelector<HTMLButtonElement>('[data-nueva-unidad]')!.click();
+      await vi.waitFor(() =>
+        m.ctl.expectOne((r) => r.url.includes('/ter/tipos-unidad')).flush(pag([])),
+      );
+      await vi.waitFor(() =>
+        expect(TestBed.inject(SuperposicionServicio).abrirPanel).toHaveBeenCalled(),
+      );
+      cerrado.next(true);
+    }
+
+    it('cliente sin unidades: ofrece «Registrar unidad nueva» y «Siguiente» sigue bloqueado (BR-TAL-020)', async () => {
+      const { m } = await conClienteSinUnidades();
+      expect(m.el.querySelector('[data-sin-unidades]')).not.toBeNull();
+      expect(m.el.querySelector('[data-nueva-unidad]')).not.toBeNull();
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+    });
+
+    it('al volver del alta la unidad consultada es la del cliente elegido, queda seleccionada y habilita «Siguiente»', async () => {
+      const { m, cerrado, abrir } = await conClienteSinUnidades();
+      await registrar(m, cerrado);
+      expect(abrir.mock.calls[0]![1]).toMatchObject({ titulo: 'Nueva unidad' });
+      const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
+      expect(r.request.params.get('clienteId')).toBe(CLIENTE.id);
+      r.flush(pag([UNIDAD_NUEVA]));
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-sin-unidades]')).toBeNull();
+      // Queda seleccionada sin que el usuario la elija otra vez.
+      expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBe('u-9');
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(false);
+    });
+
+    it('la lista se pide con el cliente actual: no se selecciona una unidad de otro cliente (CP-TAL-50)', async () => {
+      const { m, cerrado } = await conClienteSinUnidades();
+      await registrar(m, cerrado);
+      const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
+      const cliente = r.request.params.get('clienteId');
+      expect(cliente).toBe(CLIENTE.id);
+      // El servidor simulado filtra por cliente: otro cliente tendría ECO-9, este ninguna.
+      r.flush(pag(cliente === 'c-2' ? [UNIDAD_NUEVA] : []));
+      await asentar(m.f);
+      expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBeNull();
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+    });
+
+    it('con dos unidades nuevas no se selecciona ninguna y «Siguiente» sigue bloqueado (CP-TAL-50)', async () => {
+      const { m, cerrado } = await conClienteSinUnidades();
+      await registrar(m, cerrado);
+      const r = await vi.waitFor(() => m.ctl.expectOne((x) => x.url.includes('/ter/unidades')));
+      r.flush(pag([UNIDAD_NUEVA, { ...UNIDAD_NUEVA, id: 'u-10', identificador: 'ECO-10' }]));
+      await asentar(m.f);
+      expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBeNull();
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+    });
+
+    it('si el alta se cancela no se selecciona nada ni se habilita «Siguiente»', async () => {
+      const { m, cerrado } = await conClienteSinUnidades();
+      m.el.querySelector<HTMLButtonElement>('[data-nueva-unidad]')!.click();
+      await vi.waitFor(() =>
+        m.ctl.expectOne((r) => r.url.includes('/ter/tipos-unidad')).flush(pag([])),
+      );
+      await vi.waitFor(() =>
+        expect(TestBed.inject(SuperposicionServicio).abrirPanel).toHaveBeenCalled(),
+      );
+      cerrado.next(undefined);
+      await asentar(m.f);
+      m.ctl.expectNone((x) => x.url.includes('/ter/unidades'));
+      expect((m.c.captura() as unknown as { unidadId: string | null }).unidadId).toBeNull();
+      expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+    });
   });
 
   it('«Abrir» sin motivo no se habilita (el paso de motivo exige el motivo)', async () => {
