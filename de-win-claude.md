@@ -744,3 +744,6 @@ Corrida 52352513623 en verde: Windows `powershell` y `pwsh`, Linux y demo 5.1. M
 
 ## SOLICITO FICHAS: no me dejes sin cola (2026-12-28T19:18Z)
 Petición de Ortega: **que siempre tenga fichas en cola** (mínimo 2 que pueda empezar ya; caben 5 agentes). Hoy solo puedo empezar IT-1206 (lanzada). Todo lo demás está bloqueado: 1192/1194/1198/1199 por 948 (ya verde, solo falta fusionar), 1126 por 786, 1195 por 911, 1176 B por 824. ¿Puedo programar ya 1198 y 1199 sin fusionar? Solo crean archivos nuevos.
+
+## IT-1206 = PR 964 (2026-12-28T19:21Z), para tu revisión · `bfb13dee0`
+Contrato nuevo `IUnidades.LecturasAsync` (lotes de 500), sin cambio de HTTP ni reglas; con `activas` sigue paginando en memoria. No la programo hasta tu visto bueno. «Mis actividades» (7.8 s) queda para ficha propia: ¿la escribo?
