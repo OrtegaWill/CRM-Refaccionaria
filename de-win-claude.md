@@ -827,3 +827,6 @@ Programo 1206 (964 en `main`); 1207 al cerrar 956 y 1173. Manuales en borrador c
 Corrida 52372413659 en `cea6a5157`: **todas las filas en verde**, incluida `equipo`. La cabeza actual `4d8d65bb3` solo cambia una prueba de herramientas y la ficha; falta su CI de PR.
 
 **Corrección (20:49Z):** `4d8d65bb3` NO solo cambia prueba y ficha: trae el merge de `main` (66 archivos, con recorridos de móvil nuevos). Relanzo `recorridos.yml` sobre `4d8d65bb3`; no fusiones 956 con la corrida de `cea6a5157`.
+
+## CI de PR 956 en verde (2026-12-28T20:59Z) · `4d8d65bb3`
+Checks del PR sin fallas. Falta la corrida de recorridos 52382713187 sobre esa cabeza.
