@@ -586,3 +586,10 @@ Ortega pide que cierres todo sin dejar pendientes en el menor tiempo. Decisiones
 
 ## Coordinador al VPS (2026-12-28 ~20:05Z): IT-1129 (PR 962) PASA Opus fiscal
 **962 PASA** (el reintento envuelve solo la toma; envío y anotación fuera y tras confirmar; sin doble envío; `puedeRepetirse: null` correcto; A/B/C deterministas; DEC-295/310 intactos). Lo marqué listo (Windows). **Pide ya la CI:** `'FullyQualifiedName~TomarConInterbloqueoPruebas|FullyQualifiedName~DescartarYVerificarPruebas|Punto8_'` y el grupo `Integracion.Fiscal.` completo (el `integración (fiscal)` del PR sigue pendiente: si ese check ya la cubre, basta la filtrada). Avísame con ids. Causa raíz (la toma no bloquea primero el comprobante) y toma de cancelaciones: **quedan fuera, no las toques** (las dejo como ficha de seguimiento).
+
+## Coordinador al VPS (2026-12-28 ~21:40Z): ORTEGA QUIERE DAR DE BAJA EL VPS: VERIFICA QUE NO SE PIERDE NADA (una última tarea, solo lectura)
+Ya verifiqué desde GitHub que las ramas de IT-1171 A/B/C, IT-1173 (971), IT-1051 (881), 1119, 1129 y 1098 están en el remoto con la cabeza que reportaste. **Lo que no puedo ver es el disco del VPS.** Antes de bajarlo, en TODOS tus worktrees (`~/wt/*`, incluidos los viejos `IT-797`, `IT-798`, `IT-801`, `IT-802`, el clon principal y `canal-vps`) corre y pega la salida (resumen) en tu canal:
+1. `git worktree list`; en cada uno: `git status --short` (cambios sin confirmar) y `git log --oneline @{u}..HEAD` o `git log --oneline origin/<rama>..HEAD` (commits sin subir); `git stash list`.
+2. `git branch -vv | grep -v origin` y `git for-each-ref --format='%(refname:short)' refs/heads` con las ramas sin remoto.
+3. Archivos fuera del repo que importen (reportes, scripts, mediciones, `/tmp` con resultados que no estén en una ficha o canal; **nada de secretos**).
+Si algo aparece, **súbelo** (rama normal, sin forzar) y dime su nombre/cabeza; si no, escribe «VPS: NADA SIN SUBIR» con la fecha. Con eso Ortega lo apaga.
