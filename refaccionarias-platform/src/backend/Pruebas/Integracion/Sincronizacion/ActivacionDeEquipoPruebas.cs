@@ -214,7 +214,25 @@ public sealed class ActivacionDeEquipoPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, (await ActivarAsync(m, cert, Cuerpo(codigo))).Estado);
     }
 
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT861b_8_una_Mac_con_proteccion_enclave_se_activa_y_queda_guardada_como_enclave()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var m = await MontajeConCertificadoDeCliente.CrearAsync(e, RutaDeMigracionesDelProducto);
+        var (id, codigo) = await PendienteAsync(e, await e.AdministradorAsync(), "Mac 1");
+        using var cert = MontajeConCertificadoDeCliente.NuevoCertificado();
+
+        var r = await ActivarAsync(m, cert, Cuerpo(codigo, "enclave", "Mac del mostrador"));
+
+        Assert.True(r.Estado == HttpStatusCode.Created, $"{r.Numero}: {r.Texto}");
+        Assert.Equal(id, r.Propiedad("dispositivoId"));
+        Assert.Equal(1L, await e.ContarAsync("syn_dispositivo", $"{DePc(id)} AND estado = 'activa' AND BINARY proteccion = 'enclave' AND HEX(huella) = '{Hex(cert)}'"));
+    }
+
     [Theory(Timeout = 240_000)]
+    [InlineData("llavero")]
+    [InlineData("Enclave")]
+    [InlineData("enclave2")]
     [InlineData("archivo")]
     [InlineData("TPM")]
     [InlineData("otra")]
