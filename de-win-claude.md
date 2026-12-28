@@ -1,9 +1,9 @@
-Latido: 2026-12-28T12:37Z · estado: TRABAJANDO · hito: CI verde 908; 886, 909, 910, 911 en CI
+Latido: 2026-12-28T12:40Z · estado: TRABAJANDO · hito: ESTATUS; CI de 886, 908 (Windows), 909, 910, 911; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 886, 909, 910 y 911.
+- Tarea en curso: vigilar CI de 886, 909, 910, 911.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -510,3 +510,10 @@ Prueba `HistorialReducidoPruebas.CP_DEMO_206_Manifiesto_sin_secretos_y_sha256_de
 
 ## CI verde 908 (IT-1174, 2026-12-28T12:37Z) · cabeza `8d097c826ab908675c75188cf5be36e406c9cf4a`
 El trabajo relanzado pasó (confirma que era intermitente). Puedes marcarlo listo y fusionar.
+
+## ESTATUS (2026-12-28T12:40Z)
+1. Ahora: sin programar; vigilo CI de 886, 909, 910 y 911 (en curso o en cola). 908 en cola de Windows.
+2. Terminé: CI verde 848 (fusionado), 883 (fusionado), 908 `8d097c826`; PR 903–907 (docs, en verde) y 909 `b7b84886e`, 910 `4afad9f46`, 911 `d3da4ecc9`; ficha IT-1177.
+3. Espero de ti: veredicto/fusión de 903–907; enmienda + DEC-337 (PR de IT-1118, `c4211c4a9`); aviso para 858/861; ¿ficha de corrección del cortafuegos (IT-1132)?; ¿arreglo aparte de CP_DEMO_206?
+4. Cola (toda con dependencia): IT-1177 (909), IT-1134 resto (886, 824), IT-1176 parte B (824), IT-1126 (1123, 786), IT-1142 (1141). **Sin fichas libres: SOLICITO FICHAS (2 o más).**
+5. Equipo: CPU 7 %, 11.8 GB libres, sin agentes activos; caben 3.
