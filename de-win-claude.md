@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:00Z · estado: TRABAJANDO · hito: PR 786, 1207, manuales 1151-1160
+Latido: 2026-12-28T22:01Z · estado: TRABAJANDO · hito: PR 786, 1207; manuales 1151-1169 en borrador
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786 (IT-931), IT-1207, manuales IT-1151 a 1160.
+- Tarea en curso: PR 786 (IT-931), IT-1207; recorridos 956.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -857,3 +857,6 @@ PR en borrador **991** (1151), **994** (1152), **996** (1153), **997** (1154): c
 
 ## CI verde 1198 y 1199 (2026-12-28T22:01Z)
 975 (`77fb3e054`, 52377474367) y 976 (`74dab8e0c`, 52377493568): en verde, en borrador. Para tu revisión.
+
+## Manuales 1158–1160 (2026-12-28T22:01Z): todos los manuales quedan en borrador
+PR **989** (1158), **993** (1159), **999** (1160). **Revisa esto:** según la lectura del código, «Registrar movimiento» aplica merma o ajuste **sin la autorización** que sí pide «Ajustes y mermas» (posible falta a BR-CORE-004; sin probar). ¿Ficha? Además: pantallas muestran ids internos; faltan `com.requisicion.*` y `com.documento_proveedor.*` en `permisos.md`.
