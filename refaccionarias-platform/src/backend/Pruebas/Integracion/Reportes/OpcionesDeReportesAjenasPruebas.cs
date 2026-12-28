@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Net;
-using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
-using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Dominio;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Caja;
@@ -164,7 +162,9 @@ public sealed class OpcionesDeReportesAjenasPruebas(MySqlDesechable mysql) : Pru
         {
             var r = await m.E.ObtenerAsync("/api/v1/rep/" + ruta, token);
             Assert.True(r.Estado == HttpStatusCode.OK, $"{ruta}: {(int)r.Estado} {r.Texto}");
-            Assert.True(r.Cuerpo.GetProperty("total").GetInt32() == 0, $"BR-CORE-001/002 {variante} {ruta}: el id ajeno trae filas: {r.Texto}");
+            // «ventas» rellena los días sin movimiento con ceros: ahí se mira el total del periodo.
+            var vacio = ruta.StartsWith("ventas?", StringComparison.Ordinal) ? r.Cuerpo.GetProperty("totales").GetProperty("ventaBruta").GetDecimal() == 0m : r.Cuerpo.GetProperty("total").GetInt32() == 0;
+            Assert.True(vacio, $"BR-CORE-001/002 {variante} {ruta}: el id ajeno trae filas: {r.Texto}");
         }
     }
 
@@ -199,19 +199,24 @@ public sealed class OpcionesDeReportesAjenasPruebas(MySqlDesechable mysql) : Pru
     {
         var m = await MundoAsync("de Otra Sucursal");
         using var _ = m.E;
-        var (usuario, rol) = await m.E.CrearUsuarioConRolAsync("dos-sucursales-opciones", PermisosDeLectura, TipoDeAlcance.Sucursal, EscenarioDeSesion.SucursalId);
-        var asignada = await m.E.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, rol.Id, TipoDeAlcance.Sucursal, EscenarioDeSesion.OtraSucursalId,
-            SolicitanteDePrueba.Con(PermisosDeLectura), OrigenDelCambio.Anonimo, CancellationToken.None));
-        Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
+        await m.E.CrearUsuarioConRolAsync("dos-sucursales-opciones", PermisosDeLectura, TipoDeAlcance.Empresa);
+        // Permisos de empresa (DEC-099): cubren las dos sucursales.
         var dos = await m.E.TokenDeAsync("dos-sucursales-opciones");
+        await m.E.CrearUsuarioConRolAsync("una-sucursal-opciones", ["rep.ventas.consultar"], TipoDeAlcance.Sucursal, EscenarioDeSesion.SucursalId);
+        var una = await m.E.TokenDeAsync("una-sucursal-opciones");
         var propias = await LeerTodoAsync(m, m.Token);
         ExigirConDatos(propias);
 
         await MoverAsync(m, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId, false);
         var antes = await FotoDeTablasAsync(m.E);
         ExigirVacio(await LeerTodoAsync(m, m.Token), "otra_sucursal", "Otra Sucursal");
-        ExigirVacio(await LeerTodoAsync(m, m.Token, "&alcance=empresa"), "otra_sucursal con alcance=empresa de quien solo cubre una", "Otra Sucursal");
+        var deVentas = new Dictionary<string, SortedSet<string>>();
+        foreach (var caso in Casos.Where(x => x.Reporte == "ventas"))
+        {
+            deVentas[caso.Reporte + "/" + caso.Filtro] = await LeerOpcionesAsync(m, una, caso, "&alcance=empresa");   // quien solo cubre una sucursal recibe solo la suya
+        }
+
+        ExigirVacio(deVentas, "otra_sucursal con alcance=empresa de quien solo cubre una", "Otra Sucursal");
         ExigirVacio(await LeerTodoAsync(m, dos), "otra_sucursal sin alcance=empresa aunque este asignado a las dos", "Otra Sucursal");
         await ExigirReporteSinFilasAsync(m, m.Token, propias, "otra_sucursal");
         Assert.Equal(antes, await FotoDeTablasAsync(m.E));
@@ -230,7 +235,7 @@ public sealed class OpcionesDeReportesAjenasPruebas(MySqlDesechable mysql) : Pru
         using var _ = m.E;
         // Lo de los demás vendedores se distingue por nombre; lo del vendedor propio conserva «Propia».
         var otros = $"d.vendedor_id <> UUID_TO_BIN('{m.VendedorId}')";
-        await m.E.EjecutarAsync($"UPDATE ven_documento d SET d.cliente_nombre = 'Cliente Ficticio de Otro Vendedor' WHERE {otros}");
+        await m.E.EjecutarAsync($"UPDATE ven_documento d SET d.cliente_nombre = 'Cliente Ficticio de Otro Vendedor', d.cliente_id = UUID_TO_BIN('{EscenarioVentas.NuevoId()}') WHERE {otros}");
         await m.E.EjecutarAsync($"UPDATE ven_documento_linea l JOIN ven_documento d ON d.id = l.documento_id SET l.marca_nombre = 'Marca Ficticia de Otro Vendedor', l.categoria_nombre = 'Categoria Ficticia de Otro Vendedor' WHERE {otros}");
         var todos = await LeerTodoAsync(m, m.Token);
         var ids = todos["ventas/vendedorId"];
