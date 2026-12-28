@@ -35,7 +35,8 @@ public static class RutasDelEnlace
         grupo.MapPost("/accesos", AccederAsync).WithMetadata(limite);
 
         // SYN-02 (IT-411): el token del enlace va en la cabecera Authorization (Bearer); la identidad sale del enlace, nunca del cuerpo.
-        grupo.MapPost("/eventos", EventosAsync);
+        // SPEC-SYN-002 §12: el cuerpo del lote llega a BytesPorLote (1 MiB por omisión); mismo tope que linea-base y conciliaciones.
+        grupo.MapPost("/eventos", EventosAsync).WithMetadata(new RequestSizeLimitAttribute(1024 * 1024));
         grupo.MapPost("/latido", LatidoAsync).WithMetadata(limite);
 
         // SYN-04 (IT-430): línea base «adoptar» y conciliación diaria (SPEC-SYN-002 §7.1, §8.6, §8.10). Mismo token del enlace. Las partes pueden ser grandes.
