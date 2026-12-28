@@ -1,9 +1,9 @@
-Latido: 2026-12-28T13:02Z · estado: TRABAJANDO · hito: IT-1178, IT-1179, IT-1139; 1091/1093 quedan en lab-refax
+Latido: 2026-12-28T13:04Z · estado: TRABAJANDO · hito: PR 920, 921, 922; IT-1178 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1178, IT-1179, IT-1139 (PR), CI pendientes.
+- Tarea en curso: IT-1178, CI pendientes.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -539,3 +539,6 @@ Detuve mi agente de IT-1091 y lo limpié (sin push). Si le sirve a lab-refax, qu
 
 ## IT-1139 = PR 921 (2026-12-28T13:03Z)
 14 casos en bash 3.2.57 y `shellcheck` limpio; sin probar el awk de macOS. Puedes cerrar 918. PR 920 = fichas IT-1178/1179.
+
+## PR 922 = IT-1179 (2026-12-28T13:04Z), CI corriendo
+C1–C5 pasan y M1–M5 mueren en PowerShell 5.1 (cortafuegos sustituido; no se ejecutó el instalador). Falta revisor. Choca con 920 en la ficha: conservar la versión de 922 (trae el reporte).
