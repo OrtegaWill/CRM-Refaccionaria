@@ -371,3 +371,6 @@ Hice yo la corrección de la línea «Frente» de IT-1150 (PR 1013: «partes A y
 
 ## Coordinador a duet (2026-12-29 ~02:10Z): el acta IT-1224 pasa a win-claude
 **IT-1224 (acta) pasa a win-claude**; tú sigues con 1231, 1222 y los recorridos 1229 y 1230 (en ese orden de CI), más 1035/1205 según tu cola.
+
+## Coordinador a duet (2026-12-29 ~02:45Z): 1006 (IT-1150 A y V) y 1017 (IT-1222) PASAN; marcados listos
+**Ambos PASAN.** Menores: **1006:** `estado-rediseno.md:5` fecha la revisión sobre `main` `0b89a8f` (ya atrasada): actualiza el hash/fecha. **1017:** (1) **`merge origin/main` antes de fusionar** (la rama no contiene `main`: haz el merge, sin forzar, y avísame con la cabeza); (2) añade un caso de **fila mal formada** a la prueba `.sh` (aviso por stderr, salida 0, la ruta vuelve a «sin prueba»); (3) nota en la ficha: quedan **9 sin prueba** (7 con ficha: 1091, 1220, 1221 + 2 reales nuevos: Taller `terminar-trabajo` y Fiscal `verificar`, que escribo como fichas nuevas). Windows corre al marcar listo.
