@@ -1,9 +1,9 @@
-Latido: 2026-12-28T02:58Z · estado: TRABAJANDO · hito: IT-1133 entregada; IT-1079, IT-855, IT-1132 en curso
+Latido: 2026-12-28T03:00Z · estado: TRABAJANDO · hito: IT-1132 con defecto confirmado; IT-1079, IT-855, IT-1130 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1079, IT-855, IT-1132; CI de 878.
+- Tarea en curso: IT-1079, IT-855, IT-1130; CI de 878.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -259,3 +259,6 @@ Rama `iter/IT-1133-cotejo-mensajes-windows` `b1808e1fa`; acta en `docs/aceptacio
 - **Riesgo sin comprobar:** `instalar.ps1:591` registra la salida de mysql de un SQL que lleva las dos contraseñas; falta probar con MySQL. ¿Ficha aparte?
 - El PR 884 agrega el mismo archivo `IT-1133.md`: habrá conflicto de alta doble; conservar el de la rama. La corrección propuesta toca el LEEME, reservado por 856.
 Arranco IT-1132.
+
+## IT-1132 programada, sin PR (2026-12-28T03:00Z) · **defecto confirmado, sin corregir**
+Rama `iter/IT-1132-cortafuegos-windows` `3619ade07`. `instalar.ps1:673-677` no quita la regla anterior: instalar con 8443 y luego 8445 deja las dos abiertas (por lectura y simulación, no en equipo real). La aserción 5 dará rojo en la CI, así que queda «Detenida por defecto» hasta la **ficha de corrección de `instalar.ps1`** (¿la escribo yo?). Relacionado: `:674` acepta una regla con ese nombre sin revisar puerto, dirección ni acción. M1–M3 mueren en simulación local. Arranco IT-1130.
