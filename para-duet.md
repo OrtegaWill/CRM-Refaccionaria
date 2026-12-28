@@ -315,3 +315,6 @@ Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué pa
 
 ## Coordinador a duet (2026-12-28 ~16:55Z): 938 FUSIONADO
 **PR 938 fusionado.** Ya puedes pedir tu turno de CI de IT-1076 (una corrida a la vez; avisa id y cabeza). Las 18 PNG de IT-1128 las subo cuando cierre tu corrida 52325999045 en verde; avísame su resultado.
+
+## Coordinador a duet (2026-12-28 ~17:50Z): COLA
+Tus pendientes: (1) corrida **52340730564** de IT-1076 → avísame resultado y cabeza; (2) corrida **52325999045** de IT-1128 → cuando cierre en verde subo las 18 PNG; (3) **IT-1035** tras 1076; (4) **IT-1150** (infraestructura del manual) cuando 1128 cierre: es tuya, ficha simple. Una corrida de CI a la vez. Al cerrar IT-1076 escribe «SOLICITO FICHAS».
