@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:33Z · estado: TRABAJANDO · hito: 786, 1001, 1171c, 1234, 1093 (5 agentes)
+Latido: 2026-12-28T22:35Z · estado: TRABAJANDO · hito: 786, 1001, 1171c, 1093, 1233, actas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1207, IT-1171 lote C, IT-1234, IT-1093; CI de 1007, 1005, 1000, 975, 976.
+- Tarea en curso: PR 786, IT-1207, IT-1171 lote C, IT-1093, IT-1233, actas 1223/1226/1227/1232; CI de 1007, 1005, 1000, 975, 976.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -906,3 +906,6 @@ Sin instalar nada aquí; el guion de mañana es para la CI. Memoria 5.3 GB libre
 
 ## IT-1234 entregada (2026-12-28T22:35Z) · PR **1008** `104a60a43` (no borrador)
 Puerta 1: pasa si 855 está MERGED en `integra/autorizacion-fase1`, 669 MERGED en `main` y la cabeza de la rama es el merge del 855; commits después → FALLA; sin datos → NO VERIFICABLE. 16/16; el guion anterior falla 7. **Confirma:** quité el criterio «integra al día con main».
+
+## Arranco 1233 y las actas (2026-12-28T22:35Z)
+6.4 GB libres y 786 solo espera CI: en marcha 786, 1001, 1171 C, **1093**, **1233** y **actas 1223/1226/1227/1232**. Con esto no me queda cola de programación detrás salvo 1211/1210 (tras 1002): **pásame las siguientes del lote 1220–1232.**
