@@ -17,12 +17,14 @@ echo "Corrida $id de $rama ${sha:0:7}: https://github.com/OrtegaWill/CRM-Refacci
 for _ in $(seq 1 130); do [ "$(gh api "$R/actions/runs/$id" --jq .status 2>/dev/null)" = completed ] && break; sleep 20; done
 # IT-1176: un trabajo en verde que no ejecutó ninguna prueba no vale. Se comprueba aquí porque corre el pruebas.yml de la rama, que puede ser viejo.
 mal=0; trabajos=0
+# IT-1190: el `gh` reciente no entrega un registro con secuencias de terminal sin esta opción; el anterior no la conoce.
+esc=""; gh api --help 2>/dev/null | grep -q -- '--allow-escape-sequences' && esc=--allow-escape-sequences
 while read -r j c; do
   [ -n "$j" ] || continue
   trabajos=$((trabajos+1))
-  crudo=$(gh api "$R/actions/jobs/$j/logs" 2>/dev/null) || crudo=""
+  crudo=$(gh api ${esc:+"$esc"} "$R/actions/jobs/$j/logs" 2>/dev/null) || crudo=""
   [ -n "$crudo" ] || { echo "== $c · trabajo $j: no pude leer el registro."; mal=1; continue; }
-  l=$(sed -E $'s/\x1b\\[[0-9;]*m//g; s/^[0-9T:.Z-]+ //' <<<"$crudo")
+  l=$(sed -E $'s/\x1b\\[[0-9;]*m//g; s/\x1b//g; s/^[0-9T:.Z-]+ //' <<<"$crudo")
   echo "== $c · $(grep -m1 -oE '^FILTRO: .*' <<<"$l" | cut -c1-200) · $(grep -oE '(Passed|Failed)! .*Duration: [^-]*' <<<"$l" | tail -1)"
   if [ "$c" = success ]; then
     n=$(grep -E '(Passed|Failed)! +- ' <<<"$l" | grep -oE '(Passed|Failed): +[0-9]+' | awk '{s+=$2} END {print s+0}')

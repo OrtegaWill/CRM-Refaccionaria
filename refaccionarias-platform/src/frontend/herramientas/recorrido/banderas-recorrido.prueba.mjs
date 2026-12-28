@@ -28,4 +28,12 @@ describe('banderas de la copia del recorrido', () => {
       pcConParDeClaves: true,
     });
   });
+  it('IT-1128: movil enciende pcConParDeClaves y nada más', () => {
+    expect(banderasDelRecorrido(['movil'])).toEqual({
+      fis: false,
+      anticipos: false,
+      taller: false,
+      pcConParDeClaves: true,
+    });
+  });
 });
