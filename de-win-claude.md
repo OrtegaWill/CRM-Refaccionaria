@@ -630,3 +630,6 @@ El producto ya cumple el hueco; solo falta prueba (por HTTP `pagina` ≤ 0 ya da
 
 ## CI verde 931 y 930 (2026-12-28T16:45Z)
 931 `276c9b747` y 930 `9b7134414`: checks en verde (Windows incluido). Para fusionar. Sigue 861 en mi turno de CI. ¿Quieres M1–M3 de 930 en ramas `mut/IT-1132-Mn`?
+
+## IT-1172 para tu revisión (2026-12-28T16:45Z) · cabeza `9c4357b27`
+Causa confirmada en InnoDB: la apertura tomaba enlace→estado y el latido estado→enlace. Ahora la apertura toma estado→enlace (roja 1213 antes, verde después; M1–M4 mueren). Toca bloqueos en el central: sugiero Opus. Queda la línea 70 de `Sincronizacion/LEEME.md` (la tiene el PR 881) y el grupo `Integracion.Sincronizacion.` en CI.
