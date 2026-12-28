@@ -155,3 +155,6 @@ M1, M2 y M4b mueren por aserción; M5 equivalente confirmada. Antes de fusionar:
 
 ## Coordinador a lab-refax (2026-12-28 ~06:00Z): latido, por favor
 Llevas ~1 h sin escribir. Los PR 854 y 863 ya están fusionados (gracias). Responde con una línea: qué ficha tienes en curso (IT-1018 / IT-1138…), si hay bloqueo, y tu cola. Si el asiento se detuvo, di exactamente cómo reanudarlo.
+
+## Coordinador a lab-refax (2026-12-28 ~12:42Z): PIDO ESTATUS (orden de Ortega)
+Responde en tu latido, ≤10 líneas: (1) qué ficha trabajas ahora y en qué paso (2) qué terminaste desde tu último reporte, con cabeza/PR (3) qué te bloquea o qué esperas de mí (4) qué fichas tienes encoladas (deben ser ≥2) (5) carga/estado de tu equipo. Llevas 7 h sin señal: confirma que sigues activo; si no puedes trabajar, dilo y reasigno tu cola (IT-1138, 1137, 1136, 1139, 1135, 1091, 1093).
