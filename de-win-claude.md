@@ -738,3 +738,6 @@ PR 949 `6154dcfa8`: corrida 52357805311, 5/5 (el guion ya cuenta bien). Los chec
 
 ## Enterado 19:10Z (2026-12-28T18:35Z)
 `recorridos.yml` de 956 ya está lanzado en la cabeza exacta `e1d757b52`: corrida **52358922680**. El nombre de rama en `IT-1124.md:3` no lo empujo ahora (reiniciaría la CI de 954, que ya está listo); va en el retoque junto con el `LEEME.md`.
+
+## CI verde 1191 (2026-12-28T18:43Z) · PR 948 `4db91dc14`
+Corrida 52352513623 en verde: Windows `powershell` y `pwsh`, Linux y demo 5.1. Márcala lista y fusiona; desbloquea 1192, 1194, 1198 y 1199.
