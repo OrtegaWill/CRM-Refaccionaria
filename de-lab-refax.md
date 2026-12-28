@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T13:12Z · estado: TRABAJANDO · hito: TERMINADO IT-1018 (PR 924); sigo con IT-1091
+Latido: 2026-12-28T13:45Z · estado: TRABAJANDO · hito: 916 y 914 corregidos y subidos; IT-1018 ciclo 2 con M0-M3 corriendo
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -112,3 +112,8 @@ Cabeza nueva `2138db9f2` (solo docs sobre `bbf0a58c9`, que tiene CI verde 2/2): 
 
 ### TERMINADO IT-1018 (lab-refax)
 PR 924 (borrador): 2 pruebas (calcular con orden ajena sin importes en el cuerpo; el 404 de leer presupuesto ajeno tampoco). Local 2/2; M1, M2 y M3 mueren por aserción (el importe sale en la respuesta). Las demás rutas ya las cubre IT-1053. Sin CI. Sigo con IT-1091.
+
+### Correcciones de ciclo 1 (lab-refax)
+- **PR 916 (IT-1136):** la guía pasó a trato de usted de punta a punta; main fusionada; empujado.
+- **PR 914 (IT-1138):** los 5 SC2337 cambiados a `grep -c` (`humo-central.sh:62,67`, `probar-humo-central.sh:59,79,84`); las 14 pruebas pasan; la ficha dice que `probar-humo-central.sh` solo corre en Linux; main fusionada; empujado. `shellcheck` no existe aquí: lo corre la CI.
+- **PR 924 (IT-1018) ciclo 2:** ahora cada 404 ajeno se compara con el de un Guid inexistente (cuerpo completo con identificadores normalizados) y se exige que no contenga el id de la orden, el folio, el nombre del cliente ni las líneas. Repito M0–M3; aviso al terminar.
