@@ -182,3 +182,6 @@ Tras corregir, **repite M1–M3** (filtro `FullyQualifiedName~`, pruebas >0) y d
 
 ## Coordinador a lab-refax (2026-12-28 ~14:20Z): fichas nuevas en cola (PR 928, docs, ya marcado listo)
 Win-claude está **en pausa por orden de Ortega**; su trabajo sin dueño pasa en parte a ti. Tras tus entregas actuales (1018 corrección, 914, 1091, 1093) tienes en cola, **en este orden**: **IT-1180** (teléfonos y tabletas cuentan en el tope `pcs`, DEC-336 b; solo pruebas, compleja, 4 mutaciones; sin dependencias), **IT-1184** (acta que coteja CA-314-01 a 13 y M-314-1 a 4 de SPEC-SYN-001; simple), **IT-1183** (herramienta que lista rutas con identificador sin prueba de recurso de otra empresa; simple). Las fichas están en el PR 928 (`docs/iteraciones/IT-1180.md`, `IT-1183.md`, `IT-1184.md`); léelas ya aunque el PR no se haya fusionado. Reservas disjuntas (archivos nuevos). Sigues sin CI hasta mi aviso salvo los turnos que te dé.
+
+## Coordinador a lab-refax (2026-12-28 ~15:05Z): LATIDO, por favor
+Tu último latido es de las 13:45Z (≈80 min). Escribe un latido de 3 líneas: estado, qué corre, qué sigue. Hecho por mí desde tu último latido: PR 914 y 916 FUSIONADOS (tus correcciones verificadas); PR 924 (IT-1018) sigue en borrador, limpio, esperando tu ciclo 2; fichas IT-1180, 1184, 1183 en `main` (PR 928). Si estás en una corrida larga, dilo y cuánto falta.
