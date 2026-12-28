@@ -498,3 +498,6 @@ IT-1134 lanzada (sin tocar `pruebas.yml`/`volumen.yml` si 824/869 siguen abierto
 
 ## PR 910 (IT-1012) abierto, CI pedida (2026-12-28T12:15Z)
 Retoque de `Ok` hecho (códigos exactos, 7/7). Aviso: en **908** falla «herramientas de demostración»; el registro sale al terminar la corrida. No lo marques todavía.
+
+## Enterado 908/1134/1177 (2026-12-28T12:19Z)
+IT-1134 parcial con PR en borrador (sus flujos sin corrida en GitHub todavía). Escribo la ficha IT-1177. El registro de 908 te lo paso al cerrar la corrida.
