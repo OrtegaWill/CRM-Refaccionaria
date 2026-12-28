@@ -248,6 +248,200 @@ describe('Presupuesto (IT-534; SPEC-TAL-002 §6.1 puntos 4 y 7; AC-TAL-15, AC-TA
     await asentar(m.f);
   });
 
+  const TECNICOS = `${TAL}/tecnicos`;
+  const ALMACENES = `${API}/inv/almacenes`;
+  const DOS_ALMACENES = {
+    datos: [
+      { id: 'a-1', clave: 'MOS', nombre: 'Mostrador ficticio', tipo: 'vendible', activo: true },
+      { id: 'a-2', clave: 'TLL', nombre: 'Taller ficticio', tipo: 'vendible', activo: true },
+    ],
+    pagina: 1,
+    tamano: 200,
+    total: 2,
+  };
+  const DOS_TECNICOS = {
+    datos: [
+      { id: 't-1', usuario: { id: 'u-8', nombre: 'Tecnica Ficticia' }, activo: true, version: 1 },
+      { id: 't-2', usuario: { id: 'u-9', nombre: 'Tecnico Ficticio' }, activo: true, version: 1 },
+    ],
+    pagina: 1,
+    tamano: 200,
+    total: 2,
+  };
+  type Montado = Awaited<ReturnType<typeof montar>>;
+  const elegirEn = async (m: Montado, selector: string, valor: string) => {
+    const campo = m.el.querySelector<HTMLSelectElement>(selector)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+  };
+  const elegirDelCatalogo = async (m: Montado, manejaExistencias: boolean) => {
+    escribir(m.el.querySelector('#buscar-concepto'), 'balata');
+    await pulsar(m, '[data-buscar-boton]');
+    m.ctl
+      .expectOne((x) => x.url === `${API}/cat/conceptos`)
+      .flush({
+        datos: [{ id: 'c-9', codigo: 'BAL-1', nombre: 'Balata ficticia', manejaExistencias }],
+        total: 1,
+      });
+    await asentar(m.f);
+    await pulsar(m, '[data-resultado="c-9"]');
+  };
+  const guardado = async (m: Montado, url = `${BASE}/lineas`) => {
+    await pulsar(m, '[data-guardar-linea]');
+    const r = m.ctl.expectOne(url);
+    return { r, cuerpo: r.request.body as Record<string, unknown> };
+  };
+  const agregar = async (m: Montado) => {
+    await pulsar(m, '[data-agregar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+  };
+
+  it('AC-1121-1: con tal.asignacion.administrar, el técnico elegido va en el POST y el PUT', async () => {
+    const permisos = [...TODOS, 'tal.asignacion.administrar'];
+    const m = await montar([BORRADOR], 'enDiagnostico', permisos);
+    await agregar(m);
+    const q = m.ctl.expectOne((x) => x.url === TECNICOS);
+    expect(q.request.params.get('activo')).toBe('true');
+    q.flush(DOS_TECNICOS);
+    await asentar(m.f);
+    await elegirDelCatalogo(m, true);
+    const campo = m.el.querySelector<HTMLSelectElement>('[data-tecnico]')!;
+    expect(campo.options[0].textContent).toContain('Sin técnico');
+    expect(campo.value).toBe('');
+    await elegirEn(m, '[data-tecnico]', 't-2');
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    const alta = await guardado(m);
+    expect(alta.cuerpo['tecnicoId']).toBe('t-2');
+    alta.r.flush({ ...BORRADOR, ordenVersion: 2 });
+    await asentar(m.f);
+
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl.expectOne((x) => x.url === TECNICOS).flush(DOS_TECNICOS);
+    await asentar(m.f);
+    await elegirEn(m, '[data-tecnico]', 't-1');
+    const cambio = await guardado(m, `${BASE}/lineas/l-1`);
+    expect(cambio.cuerpo['tecnicoId']).toBe('t-1');
+    cambio.r.flush({ ...BORRADOR, ordenVersion: 3 });
+    await asentar(m.f);
+  });
+
+  it('AC-1121-2: sin permisos no se piden listas y el PUT reenvía técnico y almacén previos', async () => {
+    const m = await montar([{ ...BORRADOR, lineas: [{ ...LINEA, tecnicoId: 't-9' } as never] }]);
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl.expectNone((x) => x.url === TECNICOS || x.url === ALMACENES);
+    expect(m.el.querySelector('[data-tecnico]')).toBeNull();
+    expect(m.el.querySelector('[data-almacen]')).toBeNull();
+    const { cuerpo } = await guardado(m, `${BASE}/lineas/l-1`);
+    expect(cuerpo['tecnicoId']).toBe('t-9');
+    expect(cuerpo['almacenId']).toBe('a-1');
+  });
+
+  it('AC-1121-3: refacción con existencias: lista los activos; sin elegir no manda almacenId', async () => {
+    const permisos = [...TODOS, 'inv.existencia.consultar'];
+    const m = await montar([BORRADOR], 'enDiagnostico', permisos);
+    await agregar(m);
+    const q = m.ctl.expectOne((x) => x.url === ALMACENES);
+    expect(q.request.params.get('activo')).toBe('true');
+    q.flush(DOS_ALMACENES);
+    await asentar(m.f);
+    await elegirDelCatalogo(m, true);
+    const campo = m.el.querySelector<HTMLSelectElement>('[data-almacen]')!;
+    expect([...campo.options].map((o) => o.value)).toEqual(['', 'a-1', 'a-2']);
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    const sinElegir = await guardado(m);
+    expect('almacenId' in sinElegir.cuerpo).toBe(false);
+    sinElegir.r.flush({ ...BORRADOR, ordenVersion: 2 });
+    await asentar(m.f);
+
+    await agregar(m);
+    m.ctl.expectOne((x) => x.url === ALMACENES).flush(DOS_ALMACENES);
+    await asentar(m.f);
+    await elegirDelCatalogo(m, true);
+    await elegirEn(m, '[data-almacen]', 'a-2');
+    const elegido = await guardado(m);
+    expect(elegido.cuerpo['almacenId']).toBe('a-2');
+    elegido.r.flush({ ...BORRADOR, ordenVersion: 3 });
+    await asentar(m.f);
+  });
+
+  it('AC-1121-3: en mano de obra y en lo que no maneja existencias no hay selector', async () => {
+    const permisos = [...TODOS, 'inv.existencia.consultar'];
+    const m = await montar([BORRADOR], 'enDiagnostico', permisos);
+    await agregar(m);
+    m.ctl.expectOne((x) => x.url === ALMACENES).flush(DOS_ALMACENES);
+    await asentar(m.f);
+    await elegirDelCatalogo(m, false);
+    expect(m.el.querySelector('[data-almacen]')).toBeNull();
+    boton(m.el, 'Mano de obra')!.click();
+    await asentar(m.f);
+    await elegirDelCatalogo(m, true);
+    expect(m.el.querySelector('[data-concepto-elegido]')).not.toBeNull();
+    expect(m.el.querySelector('[data-almacen]')).toBeNull();
+  });
+
+  it('AC-1121-3: una parte elegida por vehículo pregunta a CAT si maneja existencias', async () => {
+    const m = await montar([BORRADOR], 'enDiagnostico', [
+      ...TODOS,
+      'cat.producto.consultar',
+      'ter.unidad.administrar',
+      'inv.existencia.consultar',
+    ]);
+    (TestBed.inject(ENTORNO) as { banderas?: Record<string, boolean> }).banderas = { aut: true };
+    await agregar(m);
+    m.ctl.expectOne((x) => x.url === ALMACENES).flush(DOS_ALMACENES);
+    m.ctl
+      .expectOne(`${API}/aut/unidades/u-1/vehiculo`)
+      .flush({ unidadId: 'u-1', configuracionId: 'cfg-7', configuracion: null, version: 1 });
+    await asentar(m.f);
+    await pulsar(m, '[data-por-vehiculo-abrir]');
+    m.ctl
+      .expectOne((x) => x.url === `${API}/aut/configuraciones/cfg-7/partes`)
+      .flush({
+        datos: [{ conceptoId: 'c-77', codigo: 'FIL-7', nombre: 'Filtro ficticio' }],
+        pagina: 1,
+        tamano: 20,
+        total: 1,
+      });
+    await asentar(m.f);
+    await pulsar(m, '[data-por-vehiculo-resultado="c-77"]');
+    m.ctl.expectOne(`${API}/cat/conceptos/c-77`).flush({ id: 'c-77', manejaExistencias: true });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-almacen]')).not.toBeNull();
+  });
+
+  it('AC-1121-4: el 422 de almacén y el de técnico salen cada uno en su campo', async () => {
+    const m = await montar([BORRADOR], 'enDiagnostico', [
+      ...TODOS,
+      'tal.asignacion.administrar',
+      'inv.existencia.consultar',
+    ]);
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl.expectOne((x) => x.url === TECNICOS).flush(DOS_TECNICOS);
+    m.ctl.expectOne((x) => x.url === ALMACENES).flush(DOS_ALMACENES);
+    await asentar(m.f);
+    const { r, cuerpo } = await guardado(m, `${BASE}/lineas/l-1`);
+    expect(cuerpo['almacenId']).toBe('a-1');
+    r.flush(
+      {
+        codigo: 'tal.dato_invalido',
+        detalle: [
+          { campo: 'almacenId', mensaje: 'Debe ser un almacén activo de la sucursal.' },
+          { campo: 'tecnicoId', mensaje: 'Debe ser un técnico activo de la sucursal.' },
+        ],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    const de = (id: string) => m.el.querySelector(`#${id}`)?.textContent;
+    expect(de('error-almacen-linea')).toContain('almacén activo');
+    expect(de('error-tecnico-linea')).toContain('técnico activo');
+    expect(m.el.querySelector('[data-almacen]')!.getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('retirar una línea: DELETE con la versión de la orden', async () => {
     const m = await montar();
     await pulsar(m, '[data-retirar-linea]');
