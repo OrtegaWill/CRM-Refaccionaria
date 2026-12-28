@@ -183,7 +183,7 @@ public sealed partial class SurtirRefacciones
     /// Lo que VEN ya devolvió de la línea: la suma de <c>CantidadDevuelta</c> de sus líneas de documento en los cierres vigentes (buscadas por <c>documento_linea_id</c>). Cero si no hubo
     /// documento. VEN se lee por su contrato (<see cref="Ventas.Contratos.IConsultaDeDocumentos"/>), sin bloquear.
     /// </summary>
-    public async Task<decimal> DevueltaEnVentasAsync(Actor actor, Guid lineaId, CancellationToken ct)
+    internal async Task<decimal> DevueltaEnVentasAsync(Actor actor, Guid lineaId, CancellationToken ct)
     {
         var ligas = await sql.ListarAsync(
             "SELECT c.documento_id, cl.documento_linea_id FROM tal_cierre_linea cl JOIN tal_cierre c ON c.id = cl.cierre_id "
