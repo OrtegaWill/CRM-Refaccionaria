@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | pcs (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | pcs (solo) | equipo (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -24,6 +24,10 @@
 //
 // `pcs` (IT-1072) se pide solo: Administración > PCs de punta a punta; enciende `pcConParDeClaves` en su copia y su navegador se
 // activa como PC antes de entrar (con la bandera, los demás guiones no llegarían al inicio de sesión).
+//
+// `equipo` (IT-1075) se pide solo: las pantallas de entrada de una PC (sin identidad, activación, equipo no autorizado, PC rechazada a
+// media sesión, módulo no admitido). Enciende `pcConParDeClaves` como `pcs` y su servidor abre además un punto HTTPS con un
+// certificado inventado, para que el navegador presente certificados de cliente (necesita `openssl`).
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -81,7 +85,8 @@ const FIS = 'facturacion';
 const ANT = 'anticipos';
 const TAL = 'taller';
 const PCS = 'pcs';
-const APARTE = [SOLO, FIS, ANT, TAL, PCS];
+const EQU = 'equipo';
+const APARTE = [SOLO, FIS, ANT, TAL, PCS, EQU];
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
@@ -94,7 +99,7 @@ if (desconocidos.length) {
 }
 if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
   console.error(
-    'Los recorridos «tienda», «facturacion», «anticipos», «taller» y «pcs» se piden solos.',
+    'Los recorridos «tienda», «facturacion», «anticipos», «taller», «pcs» y «equipo» se piden solos.',
   );
   process.exit(2);
 }
@@ -262,6 +267,7 @@ async function main() {
           estado,
           persistente: MANTENER || Boolean(ENTORNO),
           configuracion: CONFIGURACION,
+          https: RECORRER[0] === EQU,
           ...propio,
         });
         if (ENTORNO) guardarEntorno(estado, web);

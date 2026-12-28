@@ -562,7 +562,7 @@ public sealed class Anticipos(
         var total = await sql.ContarAsync($"SELECT COUNT(*) {desde}", cancelacion, [.. p]);
         var filas = await sql.ListarAsync(
             $"SELECT t.* {desde} ORDER BY t.creado_en DESC, t.id DESC LIMIT @lim OFFSET @off", LectorDeAnticipos.Leer, cancelacion,
-            [.. p, ("@lim", pagina.Tamano), ("@off", (pagina.Pagina - 1) * pagina.Tamano)]);
+            [.. p, ("@lim", pagina.Tamano), ("@off", pagina.Saltar)]);
         return new PaginaDeDatos<Anticipo>([.. filas.Select(f => f.ComoContrato())], pagina.Pagina, pagina.Tamano, (int)total);
     }
 
