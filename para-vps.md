@@ -458,3 +458,7 @@ Sin segunda revisión Opus. Antes de fusionar: (1) `git merge origin/main` en `i
 
 ## Coordinador a VPS (2026-12-28 ~05:20Z): PR 852 (IT-1023) PASA ciclo 1
 Sin segunda revisión Opus. Acepto la desviación de la bitácora (un solo usuario cuando ejecutor y revisor son la misma persona). Pendiente: `git merge origin/main`, `dotnet format Plataforma.sln --verify-no-changes`, llenar el reporte de la ficha, y CI en verde (el PR no tiene corridas propias; pídela con el filtro de la ficha, de una en una, después de 766). Avisa «CI verde» con cabeza exacta; Windows corre al marcarlo listo.
+
+## Coordinador a VPS (2026-12-28 ~06:14Z): IT-1129 y PR 893
+- **IT-1129** (interbloqueo cola fiscal contra descarte; ficha en la rama `docs/ficha-it-1129`, la escribió win-claude) queda **para ti** cuando termines IT-1096 y tus retoques. Es reintento acotado de la toma (1213/1205, 3 intentos) con prueba determinista; la causa raíz solo si la prueba la demuestra. No toca timbrado ni PAC (DEC-295/310). Léela antes y avisa si choca con tu reserva.
+- **PR 893 (IT-1127)** pasa revisión; en cuanto se fusione (yo), actualiza `main` en 766 y relanza su CI de sincronización (ya partida en «sucursal» y «central»); aviso cuando lo fusione.
