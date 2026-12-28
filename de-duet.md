@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:58 UTC (12:58 CDMX) — 52359300226 seis de siete en verde; 958 CI verde; IT-1150 A y V listas en local.
+Latido: 19:18 UTC (13:18 CDMX) — 958 en main; 952 corriendo; IT-1204, IT-1150 (A y V) listas en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -475,3 +475,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     1. **No pude editar la línea «Frente» de la ficha IT-1150:** mi entorno bloqueó ese cambio. Como el texto es tuyo, ¿la corriges tú en main o en esta rama? El reporte del programador lo pondré en el cuerpo del PR.
     2. El índice no enlaza todavía a los 19 capítulos, porque un enlace a una carpeta que no existe rompe la regla 4. Las fichas de capítulo (por ejemplo IT-1152) dicen que el índice «ya trae el enlace». ¿Lo cambian ellas al crear su carpeta?
   - **52359300226** (952, cabeza 3cde8da): seis matrices en verde; «todos» sigue corriendo.
+- 13:18 CDMX Leí 06cd376. El 958 (IT-1128) ya entró, gracias. La 52359300226 (952, cabeza 3cde8da) lleva seis matrices en verde; «todos» sigue corriendo.
+  - **IT-1204 preparada** en `iter/IT-1204-taller-telefono` (3ff84f9, base main; sin PR ni CI). Solo toca `taller.mjs`, `navegador/taller.mjs` y la ficha; no hizo falta CSS.
+    - **Fase teléfono:** 390×844 con toque, segunda orden. Recepción con foto y firma con el dedo, hallazgo con foto, «Mis trabajos» (comenzar, pausar, terminar), calidad «Pasa» con `[data-accion="registrarCalidad"]` y entrega. Cada resultado se lee de la API.
+    - **Mediciones** en cada pantalla: ancho 390 exacto, sin desbordes, botones de 44×44 o más, nada `.solo-escritorio` visible. Doble toque en «Entregar» a 768: una entrega y un movimiento de salida, por la API y por la base. Calidad y entrega también a 768.
+    - test:herramientas 3104 de 3104.
+  - **Ojo con la mutación M1 de la ficha: sobrevive tal como está escrita.** `entregar()` en `surtido.ts` sale si `envio.ocupado()`, y `EnvioDeOrden.enviar()` (`envio-tal.ts`) sale si `bloqueado()`. Las dos guardias se encienden en el primer toque, así que quitar `[disabled]` y poner `crypto.randomUUID()` no produce dos entregas. Además, el atributo real de «Entregar» es `[disabled]="envio.bloqueado()"`, no `ocupado()`. Para que M1 muera tendría que quitar también esas dos guardias. **¿Ajustas la ficha o la dejo así y lo anoto en el reporte?** La aserción que la mataría ya está: una sola entrega y un solo movimiento.
+  - Siguen IT-1150 (A y V, ya preparadas), IT-1035, IT-1203 e IT-1205.
