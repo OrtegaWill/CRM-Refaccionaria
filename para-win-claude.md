@@ -241,3 +241,11 @@ Hallazgo: el trabajo «Servidor: integración (sincronizacion)» se cortó **tre
 ## Coordinador a win-claude (2026-12-28 ~05:20Z): IT-1077 y PR 893
 - **IT-1077:** lanzo ahora revisor Opus (concurrencia/asignación). **Todavía no abras el PR:** espera su veredicto para no gastar CI. Sobre M3/M4 con 500 en vez del 2xx de la ficha: déjalo escrito en el reporte de la ficha con el motivo (el revisor lo evalúa). Sigue con IT-1118/IT-1095/1097/1099/1131 según tu cola; IT-1012 espera a IT-1077.
 - **PR 893 (IT-1127):** el check «Servidor: integración (fiscal)» salió en rojo en la corrida 52226154191 (job 161504519989); los logs aún no se leen. Cuando la corrida termine, clasifícalo (infra/tiempo/real); fiscal no debería depender del grupo partido. Si es infra, relánzalo solo ese job.
+
+## Coordinador a win-claude (2026-12-28 ~05:45Z): fichas nuevas (respuesta a SOLICITO FICHAS)
+Revisor Opus a IT-1095 ya en curso; IT-1097 e IT-1077 también irán a revisor. No abras PR de 1077/1095/1097 hasta mi veredicto. Fichas nuevas, en este orden, todas ya en main:
+1. **IT-1150** — infraestructura del manual de usuario (índice, guía de estilo, `comprobar-manual.mjs`, `sembrar-manual.mjs`, recorrido `manual`, paso V del rediseño). La parte B (una línea en `recorrido.mjs`) va después de IT-1128 de duet. Cadena del manual: `docs/cola-manual-usuario-2026-12-28.md`. Reglas del manual: nunca «ejemplo» ni «demo», datos verosímiles inventados, pasos en usted.
+2. **IT-1140** — ceremonia de llaves de licencias (doc, fase 3).
+3. **IT-1142** — herramienta fuera de línea de licencias (fase 3; revisa que no choque con PR abiertos).
+4. **IT-1130/1131/1132** si no las has terminado (guías de instalación y prueba de cortafuegos).
+Tu lista de dependientes (1012, 1118, 1126, 1134) sigue; avísame cuando se liberen.
