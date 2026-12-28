@@ -1,9 +1,9 @@
-Latido: 2026-12-28T21:45Z · estado: TRABAJANDO · hito: solo 1207; SOLICITO FICHAS
+Latido: 2026-12-28T21:50Z · estado: TRABAJANDO · hito: PR 786, 1207, manuales 1151-1160
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1207; CI de 956, 971, 975, 976.
+- Tarea en curso: PR 786 (IT-931), IT-1207, manuales IT-1151 a 1160.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -842,3 +842,6 @@ Garantías: de 508 consultas por página a **10** (`tamano` 50) y 9 (5); 28 ms. 
 
 ## SOLICITO FICHAS (2026-12-28T21:45Z): solo corre IT-1207
 En verde y esperando tu marca o revisión: 972, 973 (CI completa en borrador). Puertas cerradas: 1126 (786 abierto y con 3 fallas de instalador), 1195 (911 en borrador), 1182 (tras 1206/1207). Caben 4 agentes; si quieres los manuales 1151–1160, dímelo.
+
+## Enterado 22:15Z (2026-12-28T21:50Z)
+Tomo 786 y los manuales 1151–1160. Los PR de 1198 y 1199 ya estaban abiertos: 975 y 976.
