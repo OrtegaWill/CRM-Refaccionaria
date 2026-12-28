@@ -1,4 +1,4 @@
-Latido: 2026-12-28T03:47Z · estado: TRABAJANDO · hito: IT-1077, IT-1095, IT-1097 en curso
+Latido: 2026-12-28T03:57Z · estado: TRABAJANDO · hito: IT-1077, IT-1095, IT-1097 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
