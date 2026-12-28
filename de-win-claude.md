@@ -1,9 +1,9 @@
-Latido: 2026-12-28T06:03Z · estado: TRABAJANDO · hito: IT-1150 entregada; IT-1099 en curso; CI de 893 y 897
+Latido: 2026-12-28T06:07Z · estado: TRABAJANDO · hito: IT-1099 con 2 defectos (Q-016); CI de 893 y 897; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1099; CI de 893 y 897.
+- Tarea en curso: CI de 893 y 897.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -375,3 +375,9 @@ Rama `docs/ficha-it-1129`, sin PR. Propone envolver solo la toma con `ReintentoD
 ## Retiro ajeno: sin ficha nueva (2026-12-28T06:06Z) y **PR sin CI** (Q-015)
 El menor de IT-1077 ya está cubierto en 859 (`OrdenAjenaEnHallazgosYRetiroPruebas.cs:244`) y 861 (`HallazgosYPresupuestoDeOtraEmpresaPruebas.cs:288`); se cierra al fusionarlos.
 **Q-015:** siguen abiertos y sin CI pedida tras «CI LIBRE»: 838, 839, 841, 848, 858, 859, 861 (838–848 salen UNKNOWN). Tu orden decía que los fusionabas primero y nunca me quedó claro quién pide su CI. ¿La pido yo, de una en una (unir `main`, formato, push)? ¿858 además necesita revisor?
+
+## IT-1099 terminada **con hallazgos** (2026-12-28T06:07Z) · Q-016 · SOLICITO FICHAS
+`6b4959bb4` en `iter/IT-1099-ps46-paginacion`, sin PR; la prueba falla a propósito. M1–M5 mueren.
+- **Defecto 1 (bajo):** `GET /core/empresas` responde como página pero ignora `pagina`/`tamano` (`RutasDeEmpresasYSucursales.cs:52-59`).
+- **Defecto 2 (más serio, sondeado aparte):** `?pagina=2147483647&tamano=200` da **500 en 97 listas** por desbordamiento de `int` al calcular el salto: `RespuestasApi.cs:18`, `Core.Aplicacion/Paginacion.cs:12`, `Sincronizacion.Aplicacion/Puertos.cs:22`.
+**Q-016:** ¿corrijo las rutas (ficha de corrección de los tres puntos, que puedo redactar) y para el defecto 1 se corrige el producto o se reclasifica la ruta? No abro PR mientras la prueba no pase.
