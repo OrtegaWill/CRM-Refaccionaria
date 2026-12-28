@@ -1,9 +1,9 @@
-Latido: 2026-12-28T22:35Z · estado: TRABAJANDO · hito: 786, 1001, 1171c, 1093, 1233, actas
+Latido: 2026-12-28T22:38Z · estado: TRABAJANDO · hito: 786, 1001, 1093, actas; Q-026 (1233)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1207, IT-1171 lote C, IT-1093, IT-1233, actas 1223/1226/1227/1232; CI de 1007, 1005, 1000, 975, 976.
+- Tarea en curso: PR 786, IT-1207, IT-1093, actas 1223/1226/1227/1232; IT-1233 detenida (Q-026).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -912,3 +912,9 @@ Puerta 1: pasa si 855 está MERGED en `integra/autorizacion-fase1`, 669 MERGED e
 
 ## IT-1171 C verificada en local (2026-12-28T22:37Z) · `b3832dc24` (sin push)
 42 rutas con tope; **4 daban 413 a cuerpos válidos** (`calidad`, `entregar`, `cerrar`, `clasificar-consumo`) → 1 MiB, con prueba roja antes y verde después. Ojo: las tres últimas no limitan líneas, así que ningún tope cubre cualquier cantidad. **Fuera de las 42, sin verificar:** `POST tal/ordenes` y `PUT …/recepcion` (256 KiB) podrían rechazar 100 respuestas largas: ¿ficha? Para apilar falta que B traiga A (`b36ed0ad3`); avísame.
+
+## Q-026 (IT-1233 detenida sin programar, 2026-12-28T22:38Z)
+TER no tiene contrato para saber si un tipo de unidad existe en la empresa (`IUnidades` solo lee unidades). Defecto confirmado en `AdministrarListas.cs:159,220,272-325`.
+- **(a) Recomiendo:** contrato nuevo `Terceros.Contratos/TiposDeUnidad.cs` + `Terceros.Aplicacion/TiposDeUnidadEnProceso.cs`, una línea en `TercerosModulo.cs` y el `LEEME.md` de TER; no choca con PR 1000.
+- (b) Añadirlo a `IUnidades`: espera a que 1000 se fusione.
+Y en el cuerpo de listas (crear/editar) con tipo ajeno: ¿**404** como pediste o **422** como la skill para referencias del cuerpo? Recomiendo 422 en listas y 404 en campos (el tipo va en la ruta).
