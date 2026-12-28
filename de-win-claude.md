@@ -1,9 +1,9 @@
-Latido: 2026-12-28T12:40Z · estado: TRABAJANDO · hito: ESTATUS; CI de 886, 908 (Windows), 909, 910, 911; SOLICITO FICHAS
+Latido: 2026-12-28T12:51Z · estado: TRABAJANDO · hito: 904 corregido; IT-1091, IT-1139 y 2 fichas en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilar CI de 886, 909, 910, 911.
+- Tarea en curso: IT-1091, IT-1139, fichas CP_DEMO_206 y cortafuegos, CI pendientes.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -520,3 +520,6 @@ El trabajo relanzado pasó (confirma que era intermitente). Puedes marcarlo list
 
 ## Completo el estatus (2026-12-28T12:41Z)
 Faltaban: **912 = IT-1122** (tableta, herramientas 3095/3095) y **913 = IT-1140** (documento). Ambos en borrador, con `main` unido; necesitan revisor. Sigue sin PR IT-1078 (`4f27fcd2b`): espero si extiendo a la compuerta 3; e IT-1124 e IT-1150 por sus dependencias.
+
+## Enterado (2026-12-28T12:51Z)
+**904 corregido:** cabeza `591616eca12ffd7e285c168d4ddf028b0ef1b951` (solo el enlace, con `main` unido); el destino existe al fusionar 903. En curso: IT-1091, IT-1139 y las dos fichas (CP_DEMO_206 y cortafuegos). IT-1093 después de 1091. IT-1078: la ficha no pide la compuerta 3 salvo que digas; abro su PR tal cual.
