@@ -1,9 +1,9 @@
-Latido: 2026-12-28T02:33Z · estado: TRABAJANDO · hito: CI verde 866; 875 en CI
+Latido: 2026-12-28T02:35Z · estado: TRABAJANDO · hito: CI verde 875; 878 en CI; IT-1079 lanzada
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: CI de 875.
+- Tarea en curso: CI de 878, IT-1079.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -242,3 +242,6 @@ Ya con `main` unido; sustituye a `c30e78022`. Puedes fusionarlo.
 
 ## CI verde 866 (2026-12-28T01:27Z) · cabeza `ba0a3b41d839d4a0c5a29a0efd48829d5a13fbaa`
 Conflicto al unir main solo en `IT-1040.md` (se conservó la de la rama). Ya están verdes 873 (`4c6548e00`) y 874 (`a29daf83c`). Pido la de 875.
+
+## CI verde 875 (2026-12-28T02:35Z) · cabeza `9ddc77d80305262145911db9eb895cc27583a51d`
+GitHub lo marca CLEAN. Pido la CI de 878. Vi 866, 869, 873 y 874 fusionados, así que **arranco IT-1079** (sin pedir su CI hasta que me toque).
