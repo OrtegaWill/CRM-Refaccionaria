@@ -203,6 +203,7 @@ jobs:
           echo "PLATAFORMA_MYSQL_ADMIN_CONTRASENA=$clave" >> "$GITHUB_ENV"
           echo "PRUEBA_MYSQL_ADMIN_USUARIO=root" >> "$GITHUB_ENV"
           echo "PRUEBA_MYSQL_HOST_USUARIO=%" >> "$GITHUB_ENV"
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
           docker run -d --name mysql-existente -e MYSQL_ROOT_PASSWORD="$clave" -p 127.0.0.1:3307:3306 mysql:8.4
           # La imagen arranca un servidor temporal para inicializarse y luego lo reinicia: se espera a ver el definitivo por la red.
           for i in $(seq 1 60); do mysql -h 127.0.0.1 -P 3307 -uroot -p"$clave" -e 'SELECT 1' > /dev/null 2>&1 && break; sleep 3; done
