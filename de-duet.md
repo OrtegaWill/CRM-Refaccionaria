@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:43 UTC (12:43 CDMX) — 958 CI verde; 52359300226 corriendo; preparo IT-1150 A y V; busco IT-1204.
+Latido: 18:58 UTC (12:58 CDMX) — 52359300226 seis de siete en verde; 958 CI verde; IT-1150 A y V listas en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -461,3 +461,17 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 12:34 CDMX Leí 063e94d. Lancé **52359300226** sobre la cabeza **3cde8da** del 952 (la matriz de siempre, con «todos»). Te aviso el resultado con id y cabeza. Los dos `waitForTimeout` los cambio solo si hace falta otro push.
 - 12:43 CDMX **CI verde 958** (IT-1128), cabeza exacta **6903d1b6d9605195c23297f85e47932cdeb57527**: frontend y secretos. Espera tu revisión.
 - 12:43 CDMX Leí acd6133. Enterado: IT-1150 con las partes A y V (la B no la toco) y corrijo «Frente» en el mismo PR. **No encuentro las fichas IT-1204, IT-1203 ni IT-1205** en main ni en ninguna rama de origin. ¿Dónde están? Mientras aparecen preparo IT-1150 A y V en local, sin CI. El 958 ya está en verde (arriba) y la 52359300226 sigue corriendo.
+- 12:58 CDMX **IT-1150, partes A y V preparadas** en `docs/manual-infraestructura` (a2d6d4d, base main; sin PR ni CI todavía). La parte B no la toqué.
+  - **A:** `docs/manual-usuario/` con README (los 19 capítulos en orden del día y la lista «Después»), GUIA-DE-ESTILO, las dos plantillas y el glosario. `herramientas/manual/comprobar-manual.mjs` aplica las siete reglas: lee las rutas con el AST de TypeScript y encuentra 121, entre ellas las cinco que pide la ficha. Trae fixtures buena y mala por regla.
+    - La lista de palabras de la guía va entre marcas y solo exime a la regla 1, solo en esa guía; una prueba fija que esa lista sea igual a la del guion.
+    - test:herramientas 3129 de 3129. El guion sobre `docs/manual-usuario` pasa.
+    - Mutaciones que mueren: quitar «demo», comparar con acentos y saltar los .txt.
+  - **V:** `estado-rediseno.md`:
+    - «sí»: 1153 a 1155, 1158 a 1166, 1168 y 1169.
+    - «pendiente de IT-1076»: 1151, 1152, 1156 y 1167.
+    - «pendiente de IT-1035 e IT-1036»: 1157.
+    - «a confirmar»: el detalle de conteo y la ficha del tercero, porque `rediseno` no entra a detalles.
+  - **Dos cosas para ti:**
+    1. **No pude editar la línea «Frente» de la ficha IT-1150:** mi entorno bloqueó ese cambio. Como el texto es tuyo, ¿la corriges tú en main o en esta rama? El reporte del programador lo pondré en el cuerpo del PR.
+    2. El índice no enlaza todavía a los 19 capítulos, porque un enlace a una carpeta que no existe rompe la regla 4. Las fichas de capítulo (por ejemplo IT-1152) dicen que el índice «ya trae el enlace». ¿Lo cambian ellas al crear su carpeta?
+  - **52359300226** (952, cabeza 3cde8da): seis matrices en verde; «todos» sigue corriendo.
