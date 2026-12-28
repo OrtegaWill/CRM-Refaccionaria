@@ -6,6 +6,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Ventas;
 using Plataforma.Taller.Aplicacion;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
@@ -159,11 +160,173 @@ public sealed class AlcanceEnConsultasHijoPruebas(MySqlDesechable mysql) : Prueb
         await EventoAsync(e, deOtraSucursal, 1, EmpresaA, OtraSucursal);
         await EventoAsync(e, deOtraSucursal, 2, EmpresaA, OtraSucursal);
 
-        // Una operación por clase: cada una abre su propio alcance de datos.
-        Assert.Equal(3, await e.EnOperacionAsync(s => ActivatorUtilities.CreateInstance<AsignarOrden>(s, new ContextoFijo(sesion)).UltimoNumeroDeEventoAsync(propia, CancellationToken.None)));
-        Assert.Equal(3, await e.EnOperacionAsync(s => ActivatorUtilities.CreateInstance<EditarOrden>(s, new ContextoFijo(sesion)).UltimoNumeroDeEventoAsync(propia, CancellationToken.None)));
-        Assert.Equal(0, await e.EnOperacionAsync(s => ActivatorUtilities.CreateInstance<AsignarOrden>(s, new ContextoFijo(sesion)).UltimoNumeroDeEventoAsync(deOtraSucursal, CancellationToken.None)));
-        Assert.Equal(0, await e.EnOperacionAsync(s => ActivatorUtilities.CreateInstance<EditarOrden>(s, new ContextoFijo(sesion)).UltimoNumeroDeEventoAsync(deOtraSucursal, CancellationToken.None)));
+        // El único método, con el actor de la sesión.
+        var actor = new Actor(EmpresaA, SucursalA, usuario.Id, null);
+        Task<int> UltimoAsync(Guid orden) => e.EnOperacionAsync(s => ActivatorUtilities.CreateInstance<RegistroDeTaller>(s).UltimoNumeroDeEventoAsync(actor, orden, CancellationToken.None));
+
+        Assert.Equal(3, await UltimoAsync(propia));
+        Assert.Equal(0, await UltimoAsync(deOtraSucursal));
+    }
+
+    // ---- numeración por las rutas: la orden es de la sesión y tiene hijos ajenos con el mismo identificador de orden ----
+
+    private sealed record Ajenos(EscenarioDeSesion E, Tienda T, MundoDeTaller M, string Jefe, string Orden);
+
+    private static async Task<int> VersionAsync(Ajenos x) =>
+        (await x.E.ObtenerAsync($"{EscenarioTaller.Ruta}/{x.Orden}", x.M.Asesor)).Cuerpo.GetProperty("version").GetInt32();
+
+    private static Task<RespuestaHttp> EnviarAsync(Ajenos x, string ruta, object cuerpo) =>
+        x.E.ConClaveAsync(HttpMethod.Post, $"{EscenarioTaller.Ruta}/{x.Orden}/{ruta}", x.Jefe, cuerpo, EscenarioTaller.NuevoId());
+
+    private static void Exigir(HttpStatusCode esperado, RespuestaHttp r) => Assert.True(r.Estado == esperado, $"esperado {(int)esperado}; real {(int)r.Estado} {r.Texto}");
+
+    private static Task<long> MayorAsync(EscenarioDeSesion e, string tabla, string orden) =>
+        e.ContarAsync(tabla, $"orden_id = UUID_TO_BIN('{orden}') AND empresa_id = {B(EmpresaA)} AND sucursal_id = {B(SucursalA)}");
+
+    private static async Task ExigirNumeroAsync(EscenarioDeSesion e, string tabla, string orden, string filtro, int numero) =>
+        Assert.Equal(1, await e.ContarAsync(tabla, $"orden_id = UUID_TO_BIN('{orden}') AND empresa_id = {B(EmpresaA)} AND sucursal_id = {B(SucursalA)} AND {filtro} AND numero = {numero}"));
+
+    private async Task<Ajenos> AjenosAsync()
+    {
+        var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var m = await EscenarioTaller.MundoAsync(e);
+        var jefe = await e.UsuarioConLimitesAsync(
+            "jefe",
+            [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.elaborar", "tal.presupuesto.registrar_autorizacion", "tal.importe.consultar", "tal.diagnostico.registrar"]);
+        var x = new Ajenos(e, t, m, jefe, (await m.AbiertaAsync()).Propiedad("id")!);
+        await e.ParametroAsync(t.Admin, "tal.presupuesto_vigencia_dias", "empresa", "15");
+        Exigir(HttpStatusCode.OK, await e.PublicarAsync($"{EscenarioTaller.Ruta}/{x.Orden}/recepcion/aceptacion", m.Asesor, new { sinAceptacionMotivo = "Lo dejó el chofer", version = await VersionAsync(x) }));
+        return x;
+    }
+
+    /// <summary>Hijos de otra sucursal (números 7 y 70) y de otra empresa (9 y 90; el 8 queda libre para que un MAX sin alcance falle por aserción y no por llave repetida) con el identificador de la orden propia; ninguna ruta los produciría.</summary>
+    private static async Task SembrarAjenosAsync(EscenarioDeSesion e, Guid orden)
+    {
+        var (registro, _) = await e.CrearUsuarioConRolAsync("ajeno-1012", ["tal.orden.consultar"]);
+        foreach (var (empresa, sucursal, numero) in new[] { (EmpresaA, OtraSucursal, 7), (OtraEmpresa, SucursalA, 9) })
+        {
+            await EventoAsync(e, orden, numero * 10, empresa, sucursal);
+            var presupuesto = await PresupuestoAsync(e, orden, numero * 10, "rechazado", registro.Id, empresa, sucursal);
+            await e.EjecutarAsync(
+                "INSERT INTO tal_hallazgo (id, empresa_id, sucursal_id, orden_id, numero, descripcion, gravedad, clase, origen, estado, registro_id, creado_en) VALUES ("
+                + $"{B(Guid.NewGuid())}, {B(empresa)}, {B(sucursal)}, {B(orden)}, {numero}, 'Hallazgo ajeno ficticio', 'baja', 'necesario', 'diagnostico', 'abierto', {B(registro.Id)}, UTC_TIMESTAMP(3))");
+            await e.EjecutarAsync(
+                "INSERT INTO tal_orden_linea (id, empresa_id, sucursal_id, orden_id, numero, presupuesto_id, tipo, concepto_id, codigo, descripcion, unidad_clave, unidad_nombre, maneja_existencias, "
+                + $"cantidad_presupuestada, cantidad_autorizada, estado, creado_en) VALUES ({B(Guid.NewGuid())}, {B(empresa)}, {B(sucursal)}, {B(orden)}, {numero}, {B(presupuesto)}, 'mano_obra', "
+                + $"{B(Guid.NewGuid())}, 'MO', 'Mano de obra ajena', 'H', 'Hora', 0, 1, 0, 'rechazada', UTC_TIMESTAMP(3))");
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_001_BR_CORE_002_asignar_editar_y_registrar_hallazgo_numeran_la_bitacora_sin_contar_eventos_ajenos()
+    {
+        var x = await AjenosAsync();
+        using var e = x.E;
+        var (usuario, _) = await e.CrearUsuarioConRolAsync("tecnico-1012", ["tal.orden.consultar"]);
+        var tecnico = await e.PublicarAsync("/api/v1/tal/tecnicos", x.M.Asesor, new { usuarioId = usuario.Id, especialidades = "Frenos" });
+        Exigir(HttpStatusCode.Created, tecnico);
+        await SembrarAjenosAsync(e, Guid.Parse(x.Orden));
+
+        // Los renglones propios son consecutivos desde 1: tras cada ruta, el número nuevo es la cuenta de propios.
+        async Task ExigirSiguienteAsync(string accionDeRuta, HttpStatusCode esperado, Func<Task<RespuestaHttp>> llamada)
+        {
+            var antes = (int)await MayorAsync(e, "tal_orden_evento", x.Orden);
+            Exigir(esperado, await llamada());
+            Assert.True(await MayorAsync(e, "tal_orden_evento", x.Orden) > antes, accionDeRuta);
+            await ExigirNumeroAsync(e, "tal_orden_evento", x.Orden, "1 = 1", antes + 1);
+        }
+
+        await ExigirSiguienteAsync("asignar", HttpStatusCode.Created, async () => await x.E.ConClaveAsync(
+            HttpMethod.Post, $"{EscenarioTaller.Ruta}/{x.Orden}/asignaciones", x.M.Asesor,
+            new { asignacionId = EscenarioTaller.NuevoId(), papel = "diagnostico", tecnicoId = tecnico.Propiedad("id"), version = await VersionAsync(x) }, EscenarioTaller.NuevoId()));
+        await ExigirSiguienteAsync("editar", HttpStatusCode.OK, async () => await e.ReemplazarAsync(
+            $"{EscenarioTaller.Ruta}/{x.Orden}", x.M.Asesor, new { motivoIngreso = "Motivo editado ficticio", version = await VersionAsync(x) }));
+        await ExigirSiguienteAsync("hallazgo", HttpStatusCode.Created, async () => await EnviarAsync(
+            x, "hallazgos", new { hallazgoId = EscenarioTaller.NuevoId(), descripcion = "Balata gastada ficticia", gravedad = "alta", clase = "necesario", version = await VersionAsync(x) }));
+
+        // El hallazgo propio es el 1, no el 8 ni el 10.
+        await ExigirNumeroAsync(e, "tal_hallazgo", x.Orden, "origen = 'diagnostico'", 1);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_001_BR_CORE_002_presupuestar_autorizar_y_sustituir_numeran_versiones_y_bitacora_sin_contar_lo_ajeno()
+    {
+        var x = await AjenosAsync();
+        using var e = x.E;
+        var cara = await e.ProductoAsync(x.T, "TAL-1012-CARA", 987.65m, existencia: 5m);
+        var barata = await e.ProductoAsync(x.T, "TAL-1012-REF", 123.45m, existencia: 5m);
+        await SembrarAjenosAsync(e, Guid.Parse(x.Orden)); // versiones ajenas 70 y 90, eventos 70 y 90
+        var propios = (int)await MayorAsync(e, "tal_orden_evento", x.Orden);
+
+        var crear = await EnviarAsync(x, "presupuestos", new { presupuestoId = EscenarioTaller.NuevoId(), esComplementario = false, version = await VersionAsync(x) });
+        Exigir(HttpStatusCode.Created, crear);
+        Assert.Equal(1, crear.Cuerpo.GetProperty("version").GetInt32());
+        Exigir(HttpStatusCode.Created, await EnviarAsync(x, "lineas", new { lineaId = EscenarioTaller.NuevoId(), tipo = "refaccion", conceptoId = barata, cantidad = 1m, version = await VersionAsync(x) }));
+        var borrador = await e.ObtenerAsync($"{EscenarioTaller.Ruta}/{x.Orden}/presupuestos/1", x.Jefe);
+        var enviado = await EnviarAsync(x, "presupuestos/1/enviar", new { totalEsperado = borrador.Cuerpo.GetProperty("total").GetDecimal(), version = await VersionAsync(x) });
+        Exigir(HttpStatusCode.OK, enviado);
+        var linea = enviado.Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        Exigir(HttpStatusCode.Created, await EnviarAsync(x, "autorizaciones", new
+        {
+            autorizacionId = EscenarioTaller.NuevoId(),
+            presupuestoVersion = 1,
+            presupuestoHuella = enviado.Propiedad("huella"),
+            resultado = "total",
+            lineasAutorizadas = new[] { linea },
+            lineasRechazadas = Array.Empty<string>(),
+            autorizo = "Chofer Ficticio",
+            medio = "telefono",
+            observaciones = "Autoriza por llamada",
+            version = await VersionAsync(x),
+        }));
+
+        // La bitácora propia sigue consecutiva: el último número es la cuenta de renglones propios (no 71 ni 91).
+        var despues = (int)await MayorAsync(e, "tal_orden_evento", x.Orden);
+        Assert.True(despues > propios);
+        await ExigirNumeroAsync(e, "tal_orden_evento", x.Orden, "1 = 1", despues);
+
+        Exigir(HttpStatusCode.Created, await EnviarAsync(x, $"lineas/{linea}/sustituir", new { sustitucionId = EscenarioTaller.NuevoId(), lineaNuevaId = EscenarioTaller.NuevoId(), conceptoId = cara, cantidad = 1m, motivo = "Llegó otra marca", version = await VersionAsync(x) }));
+        await ExigirNumeroAsync(e, "tal_orden_evento", x.Orden, "1 = 1", (int)await MayorAsync(e, "tal_orden_evento", x.Orden));
+        Assert.Equal(1, await e.ContarAsync("tal_presupuesto", $"orden_id = UUID_TO_BIN('{x.Orden}') AND empresa_id = {B(EmpresaA)} AND sucursal_id = {B(SucursalA)} AND es_complementario = 1 AND version_numero = 2"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_001_BR_CORE_002_la_recomendacion_y_el_cargo_del_rechazo_no_cuentan_hallazgos_ni_lineas_ajenas()
+    {
+        var x = await AjenosAsync();
+        using var e = x.E;
+        var servicio = await e.ProductoAsync(x.T, "TAL-1012-MO", 251.37m, tipo: "servicio");
+        var diagnostico = await e.ProductoAsync(x.T, "TAL-1012-DIAG", 350.37m, tipo: "concepto");
+        await e.ParametroAsync(x.T.Admin, "tal.diagnostico_cobrar_al_rechazar", "empresa", true);
+        await e.ParametroAsync(x.T.Admin, "tal.concepto_diagnostico", "empresa", diagnostico);
+
+        var crear = await EnviarAsync(x, "presupuestos", new { presupuestoId = EscenarioTaller.NuevoId(), esComplementario = false, version = await VersionAsync(x) });
+        Exigir(HttpStatusCode.Created, crear);
+        var version = crear.Cuerpo.GetProperty("version").GetInt32();
+        Exigir(HttpStatusCode.Created, await EnviarAsync(x, "lineas", new { lineaId = EscenarioTaller.NuevoId(), tipo = "manoObra", conceptoId = servicio, cantidad = 1m, version = await VersionAsync(x) }));
+        var borrador = await e.ObtenerAsync($"{EscenarioTaller.Ruta}/{x.Orden}/presupuestos/{version}", x.Jefe);
+        var enviado = await EnviarAsync(x, $"presupuestos/{version}/enviar", new { totalEsperado = borrador.Cuerpo.GetProperty("total").GetDecimal(), version = await VersionAsync(x) });
+        Exigir(HttpStatusCode.OK, enviado);
+        await SembrarAjenosAsync(e, Guid.Parse(x.Orden));
+
+        var lineas = enviado.Cuerpo.GetProperty("lineas").EnumerateArray().Select(l => l.GetProperty("id").GetString()!).ToArray();
+        Exigir(HttpStatusCode.Created, await EnviarAsync(x, "autorizaciones", new
+        {
+            autorizacionId = EscenarioTaller.NuevoId(),
+            presupuestoVersion = version,
+            presupuestoHuella = enviado.Propiedad("huella"),
+            resultado = "rechazo",
+            lineasAutorizadas = Array.Empty<string>(),
+            lineasRechazadas = lineas,
+            autorizo = "Chofer Ficticio",
+            medio = "telefono",
+            observaciones = "Rechaza por llamada",
+            version = await VersionAsync(x),
+        }));
+
+        await ExigirNumeroAsync(e, "tal_hallazgo", x.Orden, "origen = 'rechazo'", 1); // sin contar los ajenos (7 y 9)
+        await ExigirNumeroAsync(e, "tal_orden_linea", x.Orden, "tipo = 'concepto'", 2); // sin contar los ajenos (7 y 9)
     }
 
     [Fact(Timeout = 240_000)]

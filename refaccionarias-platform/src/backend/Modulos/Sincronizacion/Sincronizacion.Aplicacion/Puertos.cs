@@ -19,7 +19,7 @@ public sealed record ParametrosDePagina(int Pagina, int Tamano)
     public static ParametrosDePagina Normalizar(int? pagina, int? tamano) =>
         new(Math.Max(pagina ?? 1, 1), Math.Clamp(tamano ?? TamanoPorOmision, 1, TamanoMaximo));
 
-    public int Saltar => (Pagina - 1) * Tamano;
+    public int Saltar => (int)Math.Min((long)(Pagina - 1) * Tamano, int.MaxValue);
 }
 
 /// <summary>Respuesta de una lista: <c>datos</c>, <c>pagina</c>, <c>tamano</c> y <c>total</c> (catalogo-api §1).</summary>
