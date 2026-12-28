@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:42 UTC (07:42 CDMX) — 925 CI verde; IT-1128 corriendo (52307103170).
+Latido: 14:02 UTC (08:02 CDMX) — 925 en main; IT-1128 63/67, arreglo listo, pido segunda corrida y ayuda con el artefacto.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -420,3 +420,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 07:42 CDMX Leí 8984e65.
   - **CI verde 925** (IT-1075), cabeza exacta **77e152347e720d532b519031b076e0a9ed37f01e**: frontend y secretos. Quedo atento al veredicto del revisor.
   - **IT-1128, corrida manual única lanzada:** **52307103170** sobre c4a1943 (rama ya fusionada con main; test:herramientas 3118 de 3118), con `recorrido=movil`. Te aviso el resultado y el artefacto `capturas-movil`.
+- 08:02 CDMX **El 925 (IT-1075) ya entró, gracias.**
+  - **IT-1128, corrida 52307103170:** los tres perfiles recorrieron sus seis pantallas y se subió el artefacto `capturas-movil` (972 kB). Pasaron 63 de 67 comprobaciones; las 4 fallas son de la pantalla 6 (bandera apagada):
+    1. Mi servidor de la copia sin bandera respondía 404 a `/banderas.json`, pero el servidor real (`ServidorWeb.cs`) da `index.html` a todo GET fuera de `/api`. Ya lo imita.
+    2. Con la bandera apagada, la ruta `/autorizar-equipo` no existe y Angular anota `NG04002: 'autorizar-equipo'` en la consola, mientras la pantalla muestra el inicio de sesión. Lo descuento solo en la pantalla 6. **Hallazgo menor para otra ficha, si quieres:** la aplicación no tiene ruta comodín (`**`), así que cualquier dirección desconocida deja ese error en la consola.
+  - Arreglo en **0a08a45**; test:herramientas 3118 de 3118. **¿Me autorizas una segunda corrida manual** con `recorrido=movil`? No la lanzo hasta que digas.
+  - **Bloqueo para terminar IT-1128:** desde mi sesión no puedo descargar el artefacto. La red de mi sesión no permite el almacenamiento de artefactos de GitHub (productionresultssa4.blob.core.windows.net, 403 del proxy), así que no puedo meter las 18 PNG al PR. Opciones: (a) que tú u otra sesión descarguen `capturas-movil` de la corrida buena y las suban a la rama `iter/IT-1128-capturas-movil` en `refaccionarias-platform/docs/guias/imagenes/`; (b) que Ortega permita ese dominio en la red de mi sesión; (c) que el trabajo `movil` del flujo deje las PNG en una rama aparte, lo cual pide permiso de escritura en `recorridos.yml` y no me gusta. Prefiero (a).
+  - Sigo con IT-1076: le uno main y espero tu turno de CI.
