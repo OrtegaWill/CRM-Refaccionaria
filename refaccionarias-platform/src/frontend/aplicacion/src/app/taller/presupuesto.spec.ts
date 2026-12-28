@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ENTORNO } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -155,6 +156,72 @@ describe('Presupuesto (IT-534; SPEC-TAL-002 §6.1 puntos 4 y 7; AC-TAL-15, AC-TA
     await asentar(m.f);
     expect(m.avisos).toEqual([2]);
     expect(m.el.querySelector('[data-formulario-linea]')).toBeNull();
+  });
+
+  it('AC-1120-1: «Buscar por vehículo» con AUT y vehículo: el POST de la línea lleva el conceptoId elegido', async () => {
+    const m = await montar([BORRADOR], 'enDiagnostico', [
+      ...TODOS,
+      'cat.producto.consultar',
+      'ter.unidad.administrar',
+    ]);
+    (TestBed.inject(ENTORNO) as { banderas?: Record<string, boolean> }).banderas = { aut: true };
+    await pulsar(m, '[data-agregar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl
+      .expectOne(`${API}/aut/unidades/u-1/vehiculo`)
+      .flush({ unidadId: 'u-1', configuracionId: 'cfg-7', configuracion: null, version: 1 });
+    await asentar(m.f);
+    await pulsar(m, '[data-por-vehiculo-abrir]');
+    const q = m.ctl.expectOne((x) => x.url === `${API}/aut/configuraciones/cfg-7/partes`);
+    q.flush({
+      datos: [
+        {
+          conceptoId: 'c-77',
+          codigo: 'FIL-7',
+          nombre: 'Filtro ficticio',
+          compatibilidad: 'aplica',
+          tipoOpcion: 'original',
+        },
+      ],
+      pagina: 1,
+      tamano: 20,
+      total: 1,
+    });
+    await asentar(m.f);
+    await pulsar(m, '[data-por-vehiculo-resultado="c-77"]');
+    expect(m.el.querySelector('[data-concepto-elegido]')!.textContent).toContain('FIL-7');
+    await pulsar(m, '[data-guardar-linea]');
+    const r = m.ctl.expectOne(`${BASE}/lineas`);
+    expect((r.request.body as Record<string, unknown>)['conceptoId']).toBe('c-77');
+    r.flush({ ...BORRADOR, ordenVersion: 2 });
+    await asentar(m.f);
+  });
+
+  it('AC-1120-2: con la bandera aut apagada no hay opción ni petición a /aut', async () => {
+    const m = await montar([BORRADOR], 'enDiagnostico', [
+      ...TODOS,
+      'cat.producto.consultar',
+      'ter.unidad.administrar',
+    ]);
+    await pulsar(m, '[data-agregar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    m.ctl.expectNone((x) => x.url.startsWith(`${API}/aut`));
+    expect(m.el.querySelector('[data-por-vehiculo-abrir]')).toBeNull();
+  });
+
+  it('AC-1120-3: la compatibilidad «verificar» se enseña con texto; nula, nada', async () => {
+    const m = await montar([
+      {
+        ...BORRADOR,
+        lineas: [
+          { ...LINEA, compatibilidad: 'verificar' } as typeof LINEA,
+          { ...LINEA, id: 'l-2', numero: 2, compatibilidad: null } as typeof LINEA,
+        ],
+      },
+    ]);
+    const una = m.el.querySelector('[data-linea="l-1"] [data-compatibilidad]');
+    expect(una!.textContent).toContain('Verificar compatibilidad');
+    expect(m.el.querySelector('[data-linea="l-2"] [data-compatibilidad]')).toBeNull();
   });
 
   it('editar: precarga el descuento manual aunque se aplicó otro y lo reenvía (IT-540)', async () => {
