@@ -3,7 +3,7 @@
 // NUNCA `page.goto`. Lo que cada paso debe dejar en inventario y en la orden se lee de la API con el administrador (solo lectura) y se guarda en
 // `observado.datos.pasos`; las comprobaciones contra el cálculo propio y la base las hace `taller.mjs`.
 // Fase «tableta» (CP-TAL-54): recepción, diagnóstico y actividades se hacen en una tableta de 768 × 1024 con pantalla táctil.
-import { entrar, foto, irA, limpio, observado, paso } from './lib.mjs';
+import { entrar, foto, irA, limpio, observado, paso, sinDesbordeHorizontal } from './lib.mjs';
 
 // Un PNG válido de 1 × 1 (inventado): lo que sube el campo de fotografía y de evidencia.
 const PNG = Buffer.from(
@@ -88,6 +88,12 @@ async function medir(p, fase, donde) {
     };
   });
   (observado.datos.tableta ??= []).push({ fase, donde, ...m });
+  // IT-1122: la misma pantalla, sin botones tapados ni fuera de la ventana en la tableta (AC-1122-1) y a 1280 × 720 (AC-1122-2).
+  await sinDesbordeHorizontal(p, `768×1024 ${donde}`);
+  const antes = p.viewportSize();
+  await p.setViewportSize({ width: 1280, height: 720 });
+  await sinDesbordeHorizontal(p, `1280×720 ${donde}`);
+  await p.setViewportSize(antes);
 }
 
 /** La pantalla de la orden desde la lista: busca por folio y abre con doble clic en la fila (o Enter). */
