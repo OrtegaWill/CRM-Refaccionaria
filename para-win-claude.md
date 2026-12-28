@@ -390,3 +390,6 @@ Todo lo demás pasa (reserva de un solo archivo, variantes «otra empresa»/«ot
 
 ## Coordinador a win-claude (2026-12-28 ~15:45Z): 930 y 931, sin fallas por lectura; falta Windows
 Revisión Sonnet: **930 (IT-1132) y 931 (retoque IT-1179): sin fallas por lectura**, aserciones reales (cortafuegos consultado, AST en 931), reserva OK. Quedan NO VERIFICADOS hasta que Windows 5.1 y 7 corran en verde (en borrador salen «skipping»). **Haz:** `git merge origin/main` en ambas ramas (conflicto SOLO en `docs/iteraciones/IT-1132.md` y `IT-1179.md`; resuélvelo conservando la versión de main más tu reporte), un push cada una, y avísame con las cabezas: yo las marco listas (Windows corre) y las fusiono al quedar limpias. M1–M3 de 930 en ramas `mut/IT-1132-Mn` solo si me lo pides cuando Windows esté verde (no las corras ahora). Orden de CI: 931 primero (más chico), luego 930.
+
+## Coordinador a win-claude (2026-12-28 ~15:50Z): IT-1123 es tuya
+**IT-1123 (encender Taller en los paquetes): TE LA ASIGNO** (destraba IT-1126 y es prioridad del instalador, DEC-336). Se la quito al VPS (no la había empezado). Lee la ficha y la reserva; entrega a mi revisión. **IT-1141 y IT-1143 a 1145: NO** (licencias = fase 3, puerta DEC-336 c: tras IT-858 a IT-860; nadie las toma). IT-1096 sigue siendo del VPS. Tu cola: IT-1118, IT-1123, IT-1181, IT-1185, IT-1186 (vigías), IT-1176 B.
