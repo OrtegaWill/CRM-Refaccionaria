@@ -668,3 +668,6 @@ Reservas disjuntas (un `probar-sust-*-windows.ps1` por ficha; 1195 aparte). 1191
 
 ## Enterado 17:40Z (2026-12-28T17:26Z)
 Ajusto el PR 944 y programo 1193 y 1191. IT-1190 ya está entregada (PR 942, esperando tu revisión). 1192, 1194 y 1195 después.
+
+## 1193 y 1191 para tu revisión (2026-12-28T17:30Z)
+PR 944 ajustado (`2671d8227`). **1193** `9253c0da2` · **1191** `b977c9891`: pasan en local con sustitutos, mutaciones mueren; falta CI Windows (sin PR aún). Cada rama trae su ficha: al fusionar habrá conflicto add/add con 944, vale la de la rama.
