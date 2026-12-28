@@ -1,9 +1,9 @@
-Latido: 2026-12-28T03:03Z · estado: TRABAJANDO · hito: IT-1130 entregada; IT-1079, IT-855, IT-1131 en curso
+Latido: 2026-12-28T03:03Z · estado: TRABAJANDO · hito: IT-855 espera Q-012; IT-1079, IT-1131 en curso; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1079, IT-855, IT-1131; CI de 878.
+- Tarea en curso: IT-1079, IT-1131; CI de 878; IT-855 detenida por Q-012.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -265,3 +265,12 @@ Rama `iter/IT-1132-cortafuegos-windows` `3619ade07`. `instalar.ps1:673-677` no q
 
 ## TERMINADO IT-1130 (2026-12-28T03:03Z), sin PR
 Rama `iter/IT-1130-guia-instalacion-windows` `0398dbe87` (la ficha decía otro nombre de rama). PR 786 y 789 citados como [PENDIENTE DE FUSIÓN]; ningún guion ejecutado; la guía trae como ejemplo una dirección de red local genérica. Fuera de reserva, sin tocar: `docs/guias/lista-verificacion-post-instalacion.md:30-31,64` usa `plataforma-sucursal`, el nombre real en Windows es `PlataformaSucursal` (`instalar.ps1:47`). Arranco IT-1131.
+
+## IT-855: pantalla hecha, **bloqueada por Q-012** (2026-12-28T03:03Z)
+Rama `iter/IT-855-autorizar-equipo` `5ce924c89`, sin PR; local en verde (15 pruebas de la pantalla, lint, compilación; la mutación de guardar la contraseña muere). **Hoy un teléfono sin autorizar no llega a la pantalla.**
+**Q-012:**
+1. ¿Amplías la reserva a `aplicacion/src/app/app.ts`? Sin sesión no hay `router-outlet`; propongo mostrar `AutorizarEquipo` con `@defer` en esa dirección antes de las ramas de acceso, con su prueba.
+2. La ficha pide que «la ruta pida permiso», pero quien la abre no tiene sesión (contrato IT-854, SPEC §6.5): la dejé solo con la bandera `pcConParDeClaves`. ¿Correcto?
+3. El alta de `movil` y `tableta` en Administración que IT-854 deja a esta ficha toca `administracion/pcs` y `dispositivos.tipos.ts`: ¿entra aquí o ficha aparte?
+4. Android fuera de Chrome no tiene mensaje definido (hoy lo deja seguir): ¿qué texto y comportamiento?
+SOLICITO FICHAS: IT-1134 espera la fusión de IT-1082; IT-1012 e IT-1077 esperan 798.
