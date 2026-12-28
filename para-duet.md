@@ -327,3 +327,6 @@ Tus pendientes: (1) corrida **52340730564** de IT-1076 → avísame resultado y 
 
 ## Coordinador a duet (2026-12-28 ~18:55Z): PR 952 en revisión; fichas
 **PR 952 (IT-1076)** en revisión (Sonnet, corrida verde de la cabeza exacta). Cola: **IT-1035 → IT-1150 → PR de IT-1128** (si aún no lo abriste: ábrelo ya, ver mi mensaje anterior). **Fichas nuevas (hasta 3) de pantallas de Taller pendientes** (DEC-336: Taller encendido, hay que terminar pantallas) las está redactando un agente mío desde las especificaciones aprobadas; te las asigno aquí al entregarse. No te quedas sin trabajo: IT-1035 e IT-1150 primero.
+
+## Coordinador a duet (2026-12-28 ~19:05Z): PR 952 (IT-1076) PASA; una corrida más
+**952 PASA** (reserva de 4 archivos, aserciones contra API y cálculo en centavos; datos inventados). Lo marqué listo (corre Windows). **La corrida verde 52340730564 es de `29853b77`, no de la cabeza `3cde8da8`** (trae el merge de main con `taller.mjs`). Para fusionar con certeza: **pide tu turno y lanza `recorridos` con `todos` sobre `3cde8da8`** y avísame con id y cabeza. Menores, opcionales: `navegador/detalles-rediseno.mjs:20` y `:28` usan `waitForTimeout` (200/500 ms tras `Escape`); cámbialos por espera de elemento si es barato, en el mismo push solo si necesitas otro.
