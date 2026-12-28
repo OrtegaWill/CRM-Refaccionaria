@@ -211,6 +211,12 @@ public sealed class EmitirDesafio(
             return Resultado.Correcto(new ResultadoDeDesafio(null, motivo));
         }
 
+        // Una PC con huella no prueba posesión con la clave del navegador Q-008: el estado se revisa antes; (segunda revisión Opus de IT-841): no se le emite desafío.
+        if (pc.UsaHuella)
+        {
+            return Resultado.Correcto(new ResultadoDeDesafio(null, MotivosDeDispositivo.NoReconocida));
+        }
+
         var ahora = reloj.Ahora;
         if (await EsperaPorIntentos.VigenteAsync(
                 ahora, () => desafios.UltimoSinContestarAsync(origen, ct), (desde, hasta) => desafios.ContarSinContestarAsync(origen, desde, hasta, ct)))
@@ -253,6 +259,13 @@ public sealed class VerificadorDePosesion(IRepositorioDispositivos dispositivos,
             return ResultadoDePosesion.Rechazado(EmitirDesafio.MotivoDe(pc.Estado), MotivosDeRechazoDePosesion.NoActivo, new PcConocida(pc.Id, pc.SucursalId));
         }
 
+        // Q-008: el estado se revisa antes. Una PC con huella solo entra por su certificado (ADR-018, decisión 5; CA-314-05): la clave pública que conserva (P3) se ignora,
+        // aunque la firma sea válida. Así una PC revocada que se autoriza de nuevo no revive la llave del navegador.
+        if (pc.UsaHuella)
+        {
+            return ResultadoDePosesion.Rechazado(MotivosDeDispositivo.NoReconocida, MotivosDeRechazoDePosesion.PosesionNoValida);
+        }
+
         var clave = ClavePublica.Leer(pc.ClavePublica);
         if (clave is null
             || !Desafio.TieneForma(prueba.Desafio)
@@ -285,6 +298,13 @@ public sealed class IdentificarDispositivo(IRepositorioDispositivos dispositivos
             EstadoDePc.Revocada => EstadoDeDispositivo.Revocado,
             _ => EstadoDeDispositivo.Pendiente,
         };
+
+        // Q-008: el estado se mira antes. Una PC activa con huella no se identifica por su id (ADR-018, decisión 5; CA-314-05): no autorizada, y el canal responde no-reconocida.
+        if (pc.UsaHuella && estado == EstadoDeDispositivo.Activo)
+        {
+            estado = EstadoDeDispositivo.Pendiente;
+        }
+
         return new DispositivoVerificado(pc.Id, pc.SucursalId, estado);
     }
 }

@@ -524,6 +524,31 @@ Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRuta
 | IT-1014 CI: `pruebas.yml` corre también `Pruebas/Arquitectura` (`backend.yml` ya la corre; N1) | local | simple | programador-2, Haiku; coordinador fusiona con CI verde | **lanzable YA**; reserva `.github/workflows/pruebas.yml` |
 
 
+**Tanda de fichas del servidor (planificador, 2026-12-27; IT-1040 a IT-1047; huecos de volumen, idempotencia, mutaciones de dinero, migraciones y contratos; no incluye «recurso ajeno», que es de IT-1016 a IT-1023).** Cotejo contra `main`: hay volumen de importación de TER pero no de búsqueda; de INV, kárdex pero no conteos (`ConteosCortePruebas.cs:309` usa 200 líneas); de CORE, ninguno de bitácora (`accion` sin índice); `cuerpo_distinto` sin prueba en COM, VEN, FIS ni TAL; sin barrido de mutaciones de VEN, POS ni FIN; los guiones `core/0007`, `core/0009` y `syn/0004` reescriben datos sin prueba con base poblada. Las pruebas de volumen salen omitidas sin su variable `PLATAFORMA_VOLUMEN_*`: IT-1047 las agrega a `volumen.yml`.
+| Ficha | Asiento sugerido | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1040 volumen de búsqueda y listas de TER (200,000 terceros; M1 a M5) | `lab-refax` (local con `PLATAFORMA_VOLUMEN_TER=1`) | compleja (solo prueba) | ninguna; primera en `lab-refax` |
+| IT-1041 volumen de conteos y traspasos de INV (30,000 líneas; M1 a M6) | `lab-refax` | compleja (inventario, solo prueba) | tras IT-1040 (una compleja a la vez en `lab-refax`) |
+| IT-1042 volumen de bitácora y autorizaciones de CORE (1,000,000 de filas; M1 a M5) | `lab-refax` | compleja (solo prueba) | tras IT-1041 |
+| IT-1043 misma clave con otro cuerpo en rutas de dinero de COM, VEN, FIS y TAL (M1 a M4) | VPS (GitHub) o `lab-refax` | compleja (dinero, solo prueba) | ninguna; revisor Sonnet y Opus |
+| IT-1044 barrido de 9 mutaciones de dinero de VEN, POS y FIN con la CI | VPS (revisor) | revisión sin código | tras IT-976 e IT-977 (carga de GitHub) |
+| IT-1045 migraciones que reescriben datos con base poblada y repetición (core/0007, core/0009, syn/0004; M1 a M5) | `lab-refax` o VPS | compleja (solo prueba) | ninguna; no toca `ven/0018` (PR 690) |
+| IT-1046 cotejo de permiso, idempotencia y errores de 174 rutas de COM, VEN, POS, FIN e INV (acta) | VPS (revisor) | revisión sin código | ninguna (anotar si cotejó contra PR 809 y 814 abiertos) |
+| IT-1047 agregar las tres pruebas de volumen a la matriz de `volumen.yml` | VPS o local | simple (Haiku; coordinador fusiona con CI verde) | tras fusionar IT-1040, IT-1041 e IT-1042 |
+
+Reservas (nuevas, disjuntas): ver `docs/estado.md` («Reservas de IT-1040 a IT-1047»). Necesita spec: ninguna; los tiempos de IT-1041 e IT-1042 no tienen NFR aprobado y se miden y proponen (decisión del coordinador).
+
+**Tanda de fichas del carril duet (planificador, 2026-12-27; IT-1030 a IT-1036; fichas escritas, sin lanzar; archivos comprobados con `gh pr list --state open --json number,files` y `docs/estado.md`).**
+| Ficha | Carril | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1030 pruebas de la paleta de comandos (Ctrl K): teclado, foco, aria, vacío | duet | compleja acotada (revisor Haiku) | ninguna |
+| IT-1031 rutas de Reportes: bandera `rep`, permiso y reporte inexistente | duet | compleja acotada (revisor Haiku) | ninguna |
+| IT-1032 textos en español de 4 códigos de error sin texto (P-19) | duet | simple (Haiku, sin revisor) | ninguna |
+| IT-1033 foco visible del portal con `--focus` (hoy `--focus-ring`, inexistente) | duet | simple (Haiku, sin revisor) | ninguna; avisa choque con la regla nueva de IT-916 |
+| IT-1034 accesibilidad de diálogos y paneles de Caja (axe, foco, Esc) | duet | compleja (dinero; revisor Sonnet) | ninguna |
+| IT-1035 el recorrido `rediseno` enciende `fis` y recorre Fiscal | duet | compleja acotada (revisor Haiku) | cierre de IT-905 |
+| IT-1036 el recorrido `rediseno` mira el tema oscuro (fondos claros, contraste) | duet | compleja acotada (revisor Haiku) | IT-1035 fusionada; cierre de IT-905 |
+
 **Undécima tanda de fichas (planificador, 2026-12-27; IT-1016 a IT-1023; todas solo pruebas nuevas; fuentes: acta IT-1006, actas PS-01–29 y PS-30–56; sin FIS ni PS-50; archivos nuevos y disjuntos de todo PR abierto y reserva; fichas escritas, sin lanzar).**
 | Ficha | Asiento sugerido | Clasificación | Dependencia |
 |---|---|---|---|
