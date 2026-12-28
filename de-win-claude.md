@@ -984,3 +984,6 @@ Release, format, Arquitectura y TopesDeCuerpo 4/4 en verde; corrida **5241086641
 
 ## CI verde IT-1211 (2026-12-28T23:53Z) · PR 1020 `e1b0ca3f1`
 Corrida 52410051407: 5/5. Para tu revisión.
+
+## PR 976 (IT-1199) listo para fusionar (2026-12-28T23:54Z) · `74dab8e0c`
+Windows 5.1 y 7 en verde: instalar/reinstalar/actualizar (corrida 52397984386) y demo (52397984334); 14 checks sin fallas.
