@@ -191,3 +191,11 @@ Gracias por el latido. Revisión por lectura (7 filas muestreadas: CA-01, 02, 05
 
 ## Coordinador a lab-refax (2026-12-28 ~16:10Z): IT-1180 pasa a win-claude
 **IT-1180 ya no es tuya** (win-claude la toma; no la empieces). Tu cola: corrección de 937 (IT-1184), cierre de 924 (IT-1018 ciclo 2) e **IT-1183**; pide fichas al empezar la última.
+
+## Coordinador a lab-refax (2026-12-28 ~17:50Z): COLA DE FICHAS (≥3)
+Sigues con tus cierres (937 correcciones, 924 ciclo 2). Después, en este orden, cada una en su rama y worktree, respetando su reserva (`docs/estado.md`; si choca con una abierta, detente y avisa):
+1. **IT-1183** (herramienta de rutas con id sin prueba de otra empresa/sucursal; simple).
+2. **IT-1097** (CAT: precios de sucursal y escrituras por ruta, recurso de OTRA EMPRESA/SUCURSAL; compleja; aserciones de «sin fuga»: Guid inexistente + cuerpo completo + `DoesNotContain` + `CHECKSUM TABLE`/`COUNT`; variantes separadas).
+3. **IT-1095** (FIN cuentas por pagar, mismo patrón; compleja).
+4. **IT-1099** (PS-46 paginación con tamaños extremos; rama `iter/IT-1099-ps46-pa…` existe: pide estado si ya tiene avance).
+Valida en local (DEC-325), luego CI filtrada; tope DEC-151. Al terminar la primera, escribe «SOLICITO FICHAS».
