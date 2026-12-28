@@ -158,6 +158,11 @@ grep -qx 'banderas_demo "$CARPETA" "$(marca_leer tipo || true)"' "$INST" || fall
 grep -q '^banderas_demo "$CARPETA" productiva' "$INSTALADOR/linux/restablecer-limpia.sh" || falla "restablecer a limpia no quita las banderas"
 [ -z "$(find "$INSTALADOR/comun" "$INSTALADOR/demo" -name banderas.json)" ] || falla "ningún paquete debe traer banderas.json"
 pasa "IT-589: solo la marca exacta demo escribe banderas.json; las demás lo quitan"
+# IT-1124 (DEC-336): ningún guion ni archivo de paquete apaga Taller. Los .md quedan fuera (pueden explicar cómo apagarlo en una instalación de prueba).
+APAGA='taller\\*"+[[:space:]]*:[[:space:]]*false'
+hallados="$(grep -rIilE --exclude='*.md' -- "$APAGA" "$INSTALADOR" || true)"
+[ -z "$hallados" ] || falla "IT-1124: estos archivos del instalador apagan Taller: $hallados"
+pasa "IT-1124: ningún guion ni archivo del instalador apaga Taller"
 echo "== IT-591: adaptador de CFDI Express (sandbox) solo en la instalación marcada demo, sin llave y solo en test"
 C="$T/unidad.service.d/fiscal-demo.conf"
 fiscal_demo "$C" demo || falla "la demo debía escribir el complemento fiscal (y avisar que cambió)"
