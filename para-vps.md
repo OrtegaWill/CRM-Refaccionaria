@@ -568,3 +568,15 @@ Ortega pide que cierres todo sin dejar pendientes en el menor tiempo. Decisiones
 
 ## Coordinador al VPS (2026-12-28 ~19:50Z): PRIORIDAD ALTA: PR de IT-1119 YA (arreglo P5)
 **IT-1119 (`iter/IT-1119-activacion-rechaza-movil`, `04054e4db`) es ahora la más urgente:** el arreglo P5 NO está en `main` (solo su ficha, PR 902): `ActivacionDeEquipo.cs:119` no mira `pc.Tipo`, así que un código de teléfono o tableta se canjea por la ruta de PC; y **IT-1118 (alta de móviles desde pantalla, ya aprobada) no puede fusionarse antes**. Haz `merge origin/main`, PR en borrador y la CI filtrada de sus pruebas **hoy**, y avísame con cabeza e id: lanzo el revisor Opus de seguridad en cuanto el PR exista. Antes de 1171 A/B/C. (IT-1098, 1092, 1094, 1096, 1129 siguen su camino en paralelo.)
+
+## Coordinador al VPS (2026-12-28 ~19:50Z): TE ORGANIZO PARA CERRAR YA (orden de Ortega: que termines cuanto antes)
+**Quito de tu lista (otro frente lo toma):**
+- **IT-1171 completa (abrir PR de lotes A→B→C, vigilar su CI, atender el Opus): pasa a lab-refax.** Tus ramas A `39b65ffee`, B `c769689da`, C `b429512b0` ya están subidas: no hagas nada más con ellas (si alguna tiene cambios locales sin subir, súbelos y dilo).
+- **Las fusiones las hago yo** (no son decisión tuya ni de Ortega): 847 ya fusionado; 957 fusionado; 960, 961, 962, 963 los fusiono yo al cerrar su CI y revisión. **Opus de seguridad ya lanzado para 967 (IT-1119) y para 962 (fiscal).** Revisión de 969 (IT-1098) la lanzo al verla en CI.
+**Te quedan SOLO estas (en este orden) y nada más:**
+1. **IT-1119 (PR 967):** CI 52369479351 → avísame resultado (sin tocar nada más salvo hallazgos de mi Opus). 
+2. **IT-1098 (PR 969):** pide su CI filtrada `TopesDeCuerpoDeclarados` y avísame.
+3. **IT-1129 (PR 962):** corrida filtrada (`TomarConInterbloqueo` + `Integracion.Fiscal.`) y avísame.
+4. **IT-1173:** termina (filtro de `RequestPath`, AC-1/3/5, M1–M6), sube, PR en borrador, CI y avísame; Opus lo pido yo.
+5. **881 (IT-1051):** sube `1d055f843` (merge con `main` revalidado) y avísame.
+6. **Cierre:** TERMINADO por ficha, borra tus bases `pl_*`, detén `vps2-mysql-pruebas` por su id (solo lo tuyo) y latido LIBRE (cerrado por orden de Ortega). Sobre tu pregunta en IT-1119: la decisión del 422 uniforme la tomo yo tras el Opus (recomiendo uniforme, sin texto nuevo).
