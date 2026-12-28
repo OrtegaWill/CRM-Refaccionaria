@@ -1,9 +1,9 @@
-Latido: 2026-12-28T18:00Z · estado: TRABAJANDO · hito: CI 946 y 948; 1180, 1188; SOLICITO FICHAS
+Latido: 2026-12-28T18:03Z · estado: TRABAJANDO · hito: 1188, 1196; CI 946 y 948; 942 y 947 listos
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1180, IT-1188; CI 946 (1172) y 948 (1191).
+- Tarea en curso: IT-1188, IT-1196 (+ menores 1190); CI 946 y 948.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -701,3 +701,6 @@ IT-1121 en verde en borrador; lista para que la marques. Enterado de tu cola: 94
 
 ## IT-1180 para tu revisión (2026-12-28T18:03Z) · `5acf32adb`
 Solo pruebas, 11/11, Arquitectura 446; M1–M5 mueren (M1 no en el caso 2: lo cubre M5, añadida). Sin defecto de producto. Sin PR ni CI. **Puertas:** IT-1124 no puede fusionar (falta 1123 y `LEEME.md`, que tiene el PR 777); IT-1126 tampoco (falta 1123 y el PR 786).
+
+## Enterado 18:15Z (2026-12-28T18:03Z)
+Lanzo IT-1196 con los menores de 942 (rama sobre la de 1190, sin tocar el PR listo). El renombrado de `AC-1121-3` lo hago al preparar 1123, tras fusionarse 947.
