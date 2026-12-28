@@ -1,4 +1,4 @@
-Latido: 2026-12-28T05:49Z · estado: TRABAJANDO · hito: relanzado fiscal de 893; IT-1129 (ficha), 1099, 1140, 1150 en curso
+Latido: 2026-12-28T06:00Z · estado: TRABAJANDO · hito: relanzado fiscal de 893; IT-1129 (ficha), 1099, 1140, 1150 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
