@@ -1,9 +1,9 @@
-Latido: 2026-12-28T17:16Z · estado: TRABAJANDO · hito: 1121, 1180, 1188, 1118, fichas 1191-1195; CI 941
+Latido: 2026-12-28T17:26Z · estado: TRABAJANDO · hito: 1121, 1180, 1188, 1118, 1193/1191; CI 941
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1121 (puerta), IT-1180, IT-1188, IT-1118, fichas 1191-1195; CI 941, luego 1172.
+- Tarea en curso: IT-1121, IT-1180, IT-1188, IT-1118, ajustes PR 944 y luego 1193 y 1191; CI 941, luego 1172.
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -665,3 +665,6 @@ Lanzadas: puerta y programación de IT-1121, y fichas IT-1191 a 1195. No pido ya
 
 ## Fichas IT-1191 a 1195 = PR 944 (2026-12-28T17:19Z), borrador, para tu revisión
 Reservas disjuntas (un `probar-sust-*-windows.ps1` por ficha; 1195 aparte). 1191 añade el bucle en `probar-windows.ps1`: 1192–1194 se fusionan tras ella. 1195 espera al PR 911. Falta anotar reservas en `estado.md`. 1192 y 1194 (respaldo, autoridad) rozan «compleja»: ¿las dejo simples? Programo H1–H3 cuando las apruebes.
+
+## Enterado 17:40Z (2026-12-28T17:26Z)
+Ajusto el PR 944 y programo 1193 y 1191. IT-1190 ya está entregada (PR 942, esperando tu revisión). 1192, 1194 y 1195 después.
