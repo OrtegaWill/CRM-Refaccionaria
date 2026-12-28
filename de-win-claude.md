@@ -771,3 +771,6 @@ Lanzados los PR de 1192 y 1194 (CI Windows) y la programación de 1198 y 1199. 1
 
 ## 970 (1180) y 966 (1118) (2026-12-28T19:52Z)
 **CI verde 1180:** PR 970 `c2506ef2e`, filtrada 52371439885 12/12. **CI verde 1118:** PR 966 `4e0358dc6`, filtrada 52369138513 59/59. 966 no se marca lista hasta que 1119 esté en `main`.
+
+## IT-1198 y 1199 para tu revisión (2026-12-28T19:53Z)
+**1198** `1327f4634` (4 PASA, M1–M2 mueren) · **1199** `48e27cedb` (7 PASA, M1–M3 mueren). Solo pruebas, sin defectos de producto; sin probar en PowerShell 7. Sin PR ni CI hasta tu revisión.
