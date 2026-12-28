@@ -8,7 +8,8 @@ const FALTA_CODIGO = 'Escribe el código de 8 dígitos que te dio el administrad
 const NOMBRE_REPETIDO = 'Ya existe una PC con ese nombre en esta sucursal.';
 const AUTORIZAR_REPETIDO =
   'Ya existe otra PC con ese nombre en esta sucursal. Renombra una de las dos y vuelve a autorizar.';
-const AYUDA_SUSPENDIDA = 'Para autorizarla de nuevo, primero reactívala o revócala.';
+const AYUDA_SUSPENDIDA =
+  'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.'; // IT-1064
 const COLUMNAS = [
   'Nombre',
   'Tipo',
