@@ -1,4 +1,4 @@
-Latido: 2026-12-28T22:41Z · estado: TRABAJANDO · hito: 1007 arregla main (CI en curso); 786, 1001, 1093, 1233, actas
+Latido: 2026-12-28T22:51Z · estado: TRABAJANDO · hito: 1007 arregla main (CI en curso); 786, 1001, 1093, 1233, actas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
