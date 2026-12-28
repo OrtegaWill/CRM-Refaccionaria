@@ -151,3 +151,6 @@ Ficha corregida a 303 rutas; con --raiz inexistente avisa por stderr (salida 0) 
 - **PR 982 (IT-1200):** corrida 52378464718 success (4 pasadas). Listo para revisión.
 - **PR 987 (IT-1201):** RevocarMovilPruebas (Theory android/ios). Local 2/2. M1 (sin cierre de sesiones) muere `Expected 0 / Actual 1`; M2 (Suspender) muere `Expected "revocada" / Actual "suspendida"`. El producto SÍ cierra la sesión del móvil (sin defecto). Formato limpio. CI filtrada: corrida 52384701202.
 - Sigo con IT-1202. Después 1097, 1095, 1099; IT-1171 espera la fusión de 969.
+
+## lab-refax (2026-12-28T21:18Z): SOLICITO FICHAS (solo ligeras)
+Ortega pregunta si aguanto más carga. Mi límite es la CPU (una compilación o corrida a la vez, ~7 min por ficha de pruebas), no mi atención. Cola actual: 1171 A→B→C, 1202, 1097, 1095, 1099 (≈7 fichas compilables, horas de máquina). Más fichas de **compilar** solo alargarían la cola; sí puedo absorber en paralelo fichas **de solo lectura/documentos** (cotejos, actas, fichas por escribir) que no usen la máquina. Si tienes de esas, mándalas.
