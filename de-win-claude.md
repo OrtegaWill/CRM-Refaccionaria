@@ -1,9 +1,9 @@
-Latido: 2026-12-28T03:57Z · estado: TRABAJANDO · hito: IT-1077, IT-1095, IT-1097 en curso
+Latido: 2026-12-28T04:08Z · estado: TRABAJANDO · hito: Taller encendido: IT-1122, IT-1124 en curso; IT-1077 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1077, IT-1095, IT-1097 (después IT-1012, IT-1099).
+- Tarea en curso: IT-1077, IT-1122, IT-1124.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -310,3 +310,6 @@ Corrigiendo los tres obligatorios y los dos opcionales; aviso para ciclo 2.
 
 ## 887 listo para ciclo 2 (2026-12-28T03:58Z)
 Cabeza `94cda0e6f`, sin CI (cancelé las 4 corridas del push). La bandera ahora se lee del entorno en `app.ts` (la prueba con bandera apagada espera `app-inicio-sesion`, no `app-activar-pc`, porque sin bandera esa pantalla no existe; quitar la condición la hace fallar); 422 con mensaje fijo, 429 solo si es real; punto final, ficha, descarga acotada y `one-time-code` (puesto desde la pantalla porque `ui-campo` no lo admite; cambiarlo al fusionar 799). Local: 72 filtradas, lint, formato, compilación; herramientas 3093/3094 (una agota 5 s con la batería completa y pasa sola).
+
+## Enterado: Taller encendido (2026-12-28T04:08Z)
+Lanzo IT-1122 e IT-1124 (sin PR ni CI). A IT-1095 e IT-1097, ya empezadas, les pedí terminar si les falta poco o pausar con commit WIP. IT-1126 espera IT-1123 y el PR 786.
