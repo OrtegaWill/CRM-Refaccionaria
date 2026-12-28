@@ -89,8 +89,19 @@ public sealed class CatalogoAjenoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         await ExigirNoExisteAsync(m, HttpMethod.Put, id => $"/api/v1/cat/conceptos/{id}", m.Ajeno.Concepto, new { nombre = "Cambio ajeno", version }, m.Admin);
         await ExigirNoExisteAsync(m, HttpMethod.Post, id => $"/api/v1/cat/conceptos/{id}/desactivar", m.Ajeno.Concepto, new { motivo = "No es mío", version }, m.Admin);
         await ExigirNoExisteAsync(m, HttpMethod.Post, id => $"/api/v1/cat/conceptos/{id}/reactivar", m.Ajeno.Inactivo, new { version = versionInactivo }, m.Admin);
+
+        // El sustituto del cuerpo es una referencia: con uno ajeno responde igual que con uno inexistente (Conceptos.cs:368-371 y 665).
+        var rutaPropia = $"/api/v1/cat/conceptos/{m.Propio.Concepto}";
+        var propia = await VersionAsync(e, "cat_concepto", m.Propio.Concepto);
+        var conAjeno = await EnviarAsync(m, HttpMethod.Put, rutaPropia, new { estado = "sustituido", sustitutoId = m.Ajeno.Concepto, version = propia }, m.Admin);
+        var conNada = await EnviarAsync(m, HttpMethod.Put, rutaPropia, new { estado = "sustituido", sustitutoId = Guid.NewGuid(), version = propia }, m.Admin);
+        Assert.True(conAjeno.Estado == HttpStatusCode.UnprocessableEntity, $"sustituto ajeno: {conAjeno.Numero} {conAjeno.Texto}");
+        Assert.Equal("cat.concepto.sustituto_no_valido", conAjeno.Codigo);
+        Assert.Equal(CuerpoEstable(conNada), CuerpoEstable(conAjeno));
         await ExigirSinCambiosAsync(e, antes);
 
+        await ExigirAsync(m, HttpMethod.Put, rutaPropia,
+            new { estado = "sustituido", sustitutoId = m.Propio.Libre, version = await VersionAsync(e, "cat_concepto", m.Propio.Concepto) }, m.Admin, HttpStatusCode.OK);
         await ExigirAsync(m, HttpMethod.Put, $"/api/v1/cat/conceptos/{m.Propio.Concepto}",
             new { nombre = "Cambio propio", version = await VersionAsync(e, "cat_concepto", m.Propio.Concepto) }, m.Admin, HttpStatusCode.OK);
         await ExigirAsync(m, HttpMethod.Post, $"/api/v1/cat/conceptos/{m.Propio.Concepto}/desactivar",
