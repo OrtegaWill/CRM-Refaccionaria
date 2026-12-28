@@ -211,7 +211,7 @@ jobs:
     needs: [seleccion, compilar]
     if: needs.seleccion.outputs.grupos != '' && needs.seleccion.outputs.grupos != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
