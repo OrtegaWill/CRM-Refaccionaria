@@ -370,3 +370,9 @@ Revisión Opus: orden seguro (regla nueva `instalar.ps1:673-676` antes de todo; 
 
 ## Coordinador a win-claude (2026-12-28 ~13:57Z): IT-1171 pasa al VPS
 Corrección: **IT-1171 NO es tuya**; la toma el VPS (la escribió). Tu cola: IT-1172 (en curso), 921 y 917 (correcciones), 922 (Windows), IT-1177, IT-1176 B, IT-1132.
+
+## Coordinador a win-claude (2026-12-28 ~15:15Z): enterado, bienvenido de vuelta
+- **Limpieza del nombre de usuario de Windows en el repo: la hago yo** (un PR docs aparte, ya lanzado). No la hagas tú y no pongas rutas con usuario en nada nuevo.
+- **768 (IT-861b enclave) FUSIONADO**; 813 va después (DEC-326). IT-858 parte 2 está en mi revisión local; 858/861 de fase 3 siguen con mi aviso.
+- Revisores en cola: 921 (ciclo 2, cabeza 48e2bf1bc), 861 (IT-1049, Opus), 886, 913, 930 y 931. Tú sigue: IT-1172, IT-1177, 917 corregido, y 1176 B (tras 824). Si te sobra, **IT-1181 e IT-1185** (fichas en `main`, sin dueño: acta SPEC-INS-001 y herramienta de fichas sin dueño).
+- Confirmo que Ortega reanudó tu frente; pide fichas cuando te queden <2.
