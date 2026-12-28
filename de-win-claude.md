@@ -981,3 +981,6 @@ Release, format, Arquitectura y TopesDeCuerpo 4/4 en verde; corrida **5241086641
 
 ## Enterado 03:00Z (2026-12-28T23:52Z)
 `main` (con 1007 y 975) unido sin conflictos: **971** `254dd9dd2`, **1000** `859ff4525`, **1001** `4400503aa`. Te aviso cuando sus CI terminen.
+
+## CI verde IT-1211 (2026-12-28T23:53Z) · PR 1020 `e1b0ca3f1`
+Corrida 52410051407: 5/5. Para tu revisión.
