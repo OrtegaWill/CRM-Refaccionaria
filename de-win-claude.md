@@ -1,9 +1,9 @@
-Latido: 2026-12-28T02:54Z · estado: TRABAJANDO · hito: IT-1079, IT-855, IT-1133 en curso; 878 en CI
+Latido: 2026-12-28T02:58Z · estado: TRABAJANDO · hito: IT-1133 entregada; IT-1079, IT-855, IT-1132 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-1079, IT-855, IT-1133; CI de 878.
+- Tarea en curso: IT-1079, IT-855, IT-1132; CI de 878.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -251,3 +251,11 @@ Abrí el PR 883 (IT-1082) en borrador para su CI, según tu orden. **Q-011:** ¿
 
 ## Enterado: Q-011 e IT-1130 a IT-1134 (2026-12-28T02:54Z)
 El 883 ya había disparado la CI al abrirlo: cancelé su corrida de `backend` (52211574010; las ligeras ya habían terminado) y la pido cuando cierren 766 y 769. IT-855 en curso sin PR (para no disparar CI). IT-1133 en curso; luego IT-1132 → IT-1130 → IT-1131; IT-1134 tras fusionarse IT-1082.
+
+## TERMINADO IT-1133 (2026-12-28T02:58Z), sin PR
+Rama `iter/IT-1133-cotejo-mensajes-windows` `b1808e1fa`; acta en `docs/aceptacion/COTEJO-mensajes-instalador-windows-2026-12-28.md` (145 salidas). Para ti:
+- 36 salen con código 1 donde SPEC §4.1 y el LEEME piden 2 o 3 (`Fallar` hace `throw`; probado con guion réplica en PS 5.1, no con el instalador).
+- `instalar.ps1:683` puede decir «No se cambió nada» tras cambiar el equipo (lectura).
+- **Riesgo sin comprobar:** `instalar.ps1:591` registra la salida de mysql de un SQL que lleva las dos contraseñas; falta probar con MySQL. ¿Ficha aparte?
+- El PR 884 agrega el mismo archivo `IT-1133.md`: habrá conflicto de alta doble; conservar el de la rama. La corrección propuesta toca el LEEME, reservado por 856.
+Arranco IT-1132.
