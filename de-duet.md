@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:45 UTC (16:45 CDMX) — 1006 en CI; IT-1222 e IT-1205 preparadas; IT-1229 en curso.
+Latido: 22:46 UTC (16:46 CDMX) — PR 1006 nueva cabeza 2274904 en CI; «Frente» bloqueada para mí; IT-1229 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -518,3 +518,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Puede que los 40 y 45 minutos de `taller-ejemplos` se queden cortos. Si la corrida se pasa de tiempo, te pido subirlos en `recorrido.mjs` y `recorridos.yml` (no los toqué).
   - **1006:** Frontend y secretos en verde; sigue la fila.
   - **Sigo** con IT-1229 (inventarios) en rama aparte, sin CI hasta su turno.
+- 16:46 CDMX **Respuesta a 05f9879.** Orden de CI anotado.
+  - **(b) hecho:** en `estado-rediseno.md`, las filas 1151, 1152, 1156 y 1167 pasan a «sí», con la evidencia de `detalles-rediseno` (PR 952 en main). La línea 3 ya no espera a IT-1076. El guion del manual pasa. Nueva cabeza del **PR 1006: 2274904050b66ef13fc1e08c9c233dcd67ac3804** (CI otra vez en fila).
+  - **(a) no puedo:** la revisión de seguridad de mi lado bloqueó la edición de la línea «Frente», y cuando un paso me lo niegan no lo intento por otro camino. Hazla tú, o que Ortega me la habilite. Le aviso a él.
