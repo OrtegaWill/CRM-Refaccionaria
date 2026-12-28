@@ -10,12 +10,12 @@ namespace Plataforma.Ventas.Aplicacion;
 
 /// <summary>Un renglón de <c>GET /ven/documentos</c> (SPEC-VEN-001 §6.1, «Consultar»).</summary>
 public sealed record ElementoDeDocumento(
-    Guid Id, string Folio, string Estado, PersonaNombrada Cliente, PersonaNombrada Vendedor, decimal Total, decimal SaldoPorPagar, bool ACredito, DateTimeOffset CreadoEn);
+    Guid Id, string Folio, string Estado, PersonaNombrada Cliente, PersonaNombrada Vendedor, decimal Total, decimal SaldoPorPagar, bool ACredito, DateTimeOffset CreadoEn, UnidadDelDocumento? Unidad = null);
 
 /// <summary>Filtros de <c>GET /ven/documentos</c>. <c>Desde</c> y <c>Hasta</c> son instantes; <c>DiaDesde</c> y <c>DiaHasta</c>, días completos en la zona de la sucursal; todos incluidos. <see cref="SoloDe"/> limita a los documentos de un vendedor (quien no tiene <c>rep.ventas.consultar</c> ve los suyos, salvo por folio exacto; duda T10).</summary>
 public sealed record FiltroDeDocumentos(
     string? Folio, Guid? ClienteId, string? Estado, DateTimeOffset? Desde, DateTimeOffset? Hasta, bool? PendienteDeCobro, bool? ACredito, bool Ascendente, Guid? SoloDe,
-    DateOnly? DiaDesde = null, DateOnly? DiaHasta = null);
+    DateOnly? DiaDesde = null, DateOnly? DiaHasta = null, Guid? UnidadId = null);
 
 /// <summary>
 /// Lectura de documentos de venta: el detalle, la lista y los pendientes de cobro. Siempre de la empresa y la sucursal de la sesión: uno de otra es nulo y quien llama responde 404.
@@ -199,20 +199,26 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
             Y("a_credito = @cred", "@cred", aCredito);
         }
 
+        if (filtro.UnidadId is { } unidadFiltro)
+        {
+            Y("unidad_id = @uni", "@uni", unidadFiltro);
+        }
+
         var total = (int)await sql.ContarAsync($"SELECT COUNT(*) FROM ven_documento WHERE {condicion}", cancelacion, [.. p]);
         var orden = filtro.Ascendente ? "creado_en, id" : "creado_en DESC, id DESC";
         var filas = await sql.ListarAsync(
             // La página se elige primero en el índice (solo identificadores) y después se leen sus filas: una página lejana no ordena ni lee el millón (medido, IT-040 criterio 11).
-            "SELECT d.id, d.folio, d.estado, d.cliente_id, d.cliente_nombre, d.vendedor_id, d.total, d.saldo_por_pagar, d.a_credito, d.creado_en FROM ven_documento d "
+            "SELECT d.id, d.folio, d.estado, d.cliente_id, d.cliente_nombre, d.vendedor_id, d.total, d.saldo_por_pagar, d.a_credito, d.creado_en, d.unidad_id, d.unidad_identificador, d.unidad_descripcion FROM ven_documento d "
             + $"JOIN (SELECT id FROM ven_documento WHERE {condicion} ORDER BY {orden} LIMIT @tomar OFFSET @saltar) p ON p.id = d.id "
             + $"WHERE d.empresa_id = @e AND d.sucursal_id = @s ORDER BY {(filtro.Ascendente ? "d.creado_en, d.id" : "d.creado_en DESC, d.id DESC")}",
             l => (Id: l.GetGuid(0), Folio: l.GetString(1), Estado: l.GetString(2), Cliente: new PersonaNombrada(l.GetGuid(3), l.GetString(4)), Vendedor: l.GetGuid(5), Total: l.GetDecimal(6),
-                Saldo: l.GetDecimal(7), ACredito: l.GetBoolean(8), CreadoEn: ComandosSql.Fecha(l, 9)),
+                Saldo: l.GetDecimal(7), ACredito: l.GetBoolean(8), CreadoEn: ComandosSql.Fecha(l, 9),
+                Unidad: Utiles.GuidONulo(l, 10) is { } unidad ? new UnidadDelDocumento(unidad, l.GetString(11), l.GetString(12)) : null), // la copia guardada (BR-VEN-007), nunca TER
             cancelacion, [.. p, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);
         var personas = await usuarios.ObtenerAsync(filas.Select(f => f.Vendedor).Distinct(), cancelacion);
         return new PaginaDeDatos<ElementoDeDocumento>(
             [.. filas.Select(f => new ElementoDeDocumento(
-                f.Id, f.Folio, f.Estado, f.Cliente, new PersonaNombrada(f.Vendedor, personas.TryGetValue(f.Vendedor, out var u) ? u.Nombre : string.Empty), f.Total, f.Saldo, f.ACredito, f.CreadoEn))],
+                f.Id, f.Folio, f.Estado, f.Cliente, new PersonaNombrada(f.Vendedor, personas.TryGetValue(f.Vendedor, out var u) ? u.Nombre : string.Empty), f.Total, f.Saldo, f.ACredito, f.CreadoEn, f.Unidad))],
             pagina.Pagina, pagina.Tamano, total);
     }
 

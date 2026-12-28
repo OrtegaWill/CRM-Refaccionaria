@@ -6,9 +6,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { ReportesServicio } from '@nucleo/reportes';
 import type { Exportacion } from '@nucleo/reportes';
-import { Aviso, Boton, EstadoVacio, Insignia } from '@ui';
+import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
 import type { TonoInsignia } from '@ui';
 import { descargarArchivo } from './descargar';
 import { formatearValor } from './formato';
@@ -57,7 +58,11 @@ const EN_CURSO = (e: Exportacion) => e.estado === 'pendiente' || e.estado === 'p
         <ui-estado-vacio
           titulo="Todavía no tienes exportaciones"
           descripcion="Pide una hoja de cálculo o un PDF desde cualquier reporte."
-        />
+        >
+          <button uiBoton accion type="button" data-ir-reportes (click)="irAReportes()">
+            Ir a los reportes
+          </button>
+        </ui-estado-vacio>
       } @else {
         <ul class="lista-exportaciones">
           @for (e of lista(); track e.id) {
@@ -106,6 +111,8 @@ const EN_CURSO = (e: Exportacion) => e.estado === 'pendiente' || e.estado === 'p
 })
 export class ExportacionesPanel implements OnInit {
   private readonly api = inject(ReportesServicio);
+  private readonly router = inject(Router);
+  private readonly superposicion = inject(SuperposicionServicio);
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private destruido = false;
 
@@ -155,6 +162,12 @@ export class ExportacionesPanel implements OnInit {
     this.lista.set(nuevas);
     if (nuevas.some(EN_CURSO))
       this.temporizador = setTimeout(() => void this.cargar(), CADA_CUANTO_SE_PREGUNTA);
+  }
+
+  /** Siguiente paso real: pedir una exportación desde un reporte. Cierra el panel y va a la lista de reportes. */
+  protected irAReportes(): void {
+    this.superposicion.cerrarTodo();
+    void this.router.navigateByUrl('/reportes');
   }
 
   protected async descargar(e: Exportacion): Promise<void> {
