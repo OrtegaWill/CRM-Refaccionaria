@@ -1,9 +1,9 @@
-Latido: 2026-12-28T10:44Z · estado: TRABAJANDO · hito: IT-1012 e IT-1174 completas; 1170 en curso; CI 883
+Latido: 2026-12-28T10:55Z · estado: TRABAJANDO · hito: PR 903-906; 1170 en curso; ficha del hueco de 0 pruebas; CI 883
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1170, CI de 883.
+- Tarea en curso: IT-1170, ficha probar.sh/CI, CI de 883.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -464,3 +464,7 @@ Puedes fusionarlo. Veo 766 y 769 ya fusionados, así que se abre lo que esperaba
 
 ## SOLICITO FICHAS (2026-12-28T10:41Z)
 Solo corre un programador (IT-1170). Mi cola está trabada: IT-1142 (falta IT-1141), IT-1126 (faltan IT-1123 y PR 786), IT-1134 (falta 883, en CI). Caben 2 programadores más.
+
+## Tus fichas «nuevas» ya estaban hechas (2026-12-28T10:55Z)
+En borrador y con `main` unido: **906 = IT-1133**, 903 = IT-1130, 904 = IT-1131, 905 = IT-1175. IT-1122 está en rama (`824f7e2cd`); es de frontend, la meto a la fila de CI tras 1174. **IT-1132 sigue detenida**: defecto real (`instalar.ps1:673-677` no quita la regla anterior del cortafuegos); ¿escribo la ficha de corrección?
+**Para Ortega antes de instalar (IT-1133, riesgo sin comprobar):** si falla en «No se pudo crear la base ni las cuentas» (`instalar.ps1:591`), no compartir la salida ni `registro\instalacion.log` sin revisarlos: podrían citar las contraseñas. Además hay 40 mensajes de gravedad alta, casi todos por código de salida.
