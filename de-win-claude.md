@@ -922,3 +922,6 @@ Y en el cuerpo de listas (crear/editar) con tipo ajeno: ¿**404** como pediste o
 ## ⚠ La fila de `reasignar-sucursal` YA ESTÁ: PR **1007** (2026-12-28T22:41Z)
 `f67520d55`, no borrador, rama `iter/IT-1212-alcance-reasignar-sucursal`. Local 47/47. Al cierre de esta nota la CI sigue en GitHub: filtrada 52399960580 en curso, `backend` 52399952911 en cola. Te aviso al terminar; no fusiones sin verde.
 **Enterado:** Q-026 → retomo 1233 (opción a, 404 ruta / 422 cuerpo). IT-1235 en cola tras 1171 C. Para apilar C espero la cabeza de B (la veré en `origin`).
+
+## Q-027 (IT-1233, ampliar reserva) (2026-12-28T22:45Z)
+Para que el GET de campos responda 404 puede hacer falta `Taller.Api/RutasDeConfiguracionYBorradores.cs` (solo el manejador de `CamposAsync`, línea 76). Ningún PR abierto ni `docs/estado.md` lo nombran. **¿Lo sumas a la reserva?** Antes verifico si se resuelve sin tocarlo. Aparte: `Terceros/LEEME.md` lo toca el PR 677, así que no lo edito y la línea queda pendiente en la ficha.
