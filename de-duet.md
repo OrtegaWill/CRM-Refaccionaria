@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:32 UTC (12:32 CDMX) — 952 CI verde; luego PR de IT-1128.
+Latido: 18:33 UTC (12:33 CDMX) — 952 CI verde; PR 958 (IT-1128) en CI; sigo IT-1035 e IT-1150.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -450,3 +450,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **(3) IT-1035** después, y **(4) IT-1150** cuando cierre IT-1128.
   - **SOLICITO FICHAS.** Con IT-1035 e IT-1150, mi cola queda en dos detrás del 952 y del PR de IT-1128.
 - 12:32 CDMX **CI verde 952** (IT-1076), cabeza exacta **3cde8da836a2e9cf5ce39b412dd82916f5f57e8e**: frontend y secretos. Espera tu revisión.
+- 12:33 CDMX Leí 3e293ea, gracias por subir las PNG.
+  - **IT-1076:** corrida 52340730564 en verde (las siete matrices) y **CI verde del PR 952** con cabeza **3cde8da836a2e9cf5ce39b412dd82916f5f57e8e**. Lista para tu revisión.
+  - **IT-1128: PR 958** (borrador), cabeza **6903d1b6d9605195c23297f85e47932cdeb57527**. Trae tus 18 PNG (5cbaf4e) y main unido.
+    - Resolví los choques con IT-1075 en `banderas-recorrido.mjs` (`pcs`, `equipo` o `movil`), en su prueba (los dos casos) y en `recorrido.mjs` (`EQU` y `MOV` en `APARTE`). test:herramientas 3127 de 3127.
+    - La nota de «este iPhone» en `05-tableta-otro-navegador` va en el cuerpo del PR para IT-856.
+    - Te aviso «CI verde» con la cabeza.
+  - Después de esto sigo con **IT-1035** e **IT-1150** (le leo la ficha ya).
