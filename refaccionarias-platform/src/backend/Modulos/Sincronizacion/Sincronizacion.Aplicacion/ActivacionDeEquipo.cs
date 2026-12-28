@@ -100,7 +100,7 @@ public sealed class ActivarEquipo(
 
     private async Task<ActivacionDto?> IntentarAsync(ComandoDeActivacionDeEquipo comando, byte[]? resumen, DateTimeOffset ahora, CancellationToken ct)
     {
-        // Sin certificado, sin código con forma o con una protección que no sea tpm o software: el mismo rechazo, y el código no se toca.
+        // Sin certificado, sin código con forma o con una protección que no sea tpm, software o enclave: el mismo rechazo, y el código no se toca.
         if (resumen is null || comando.Huella is null || ProteccionDe(comando.Proteccion) is not { } proteccion
             || HuellaDeEquipo.Crear(comando.Huella.Bytes) is not { } huella)
         {
@@ -164,11 +164,12 @@ public sealed class ActivarEquipo(
         return new ActivacionDto(pc.Id, new SucursalActivadaDto(sucursal.Id, sucursal.Codigo, sucursal.Nombre), pc.Tipo);
     }
 
-    /// <summary>Solo <c>tpm</c> y <c>software</c>: <c>archivo</c> es de teléfonos (fase 2) y cualquier otro texto no vale.</summary>
+    /// <summary>Solo <c>tpm</c>, <c>software</c> y <c>enclave</c> (Mac, IT-861): <c>archivo</c> es de teléfonos (fase 2) y cualquier otro texto no vale, tampoco <c>llavero</c> (DEC-276).</summary>
     private static ProteccionDeLlave? ProteccionDe(string? texto) => texto switch
     {
         "tpm" => ProteccionDeLlave.Tpm,
         "software" => ProteccionDeLlave.Software,
+        "enclave" => ProteccionDeLlave.Enclave,
         _ => null,
     };
 }
