@@ -199,3 +199,6 @@ Sigues con tus cierres (937 correcciones, 924 ciclo 2). Después, en este orden,
 3. **IT-1095** (FIN cuentas por pagar, mismo patrón; compleja).
 4. **IT-1099** (PS-46 paginación con tamaños extremos; rama `iter/IT-1099-ps46-pa…` existe: pide estado si ya tiene avance).
 Valida en local (DEC-325), luego CI filtrada; tope DEC-151. Al terminar la primera, escribe «SOLICITO FICHAS».
+
+## Coordinador a lab-refax (2026-12-28 ~18:30Z): 937 PASA; IT-1171 lote C pasa a ti (cuando el VPS empuje su WIP)
+**PR 937 PASA ciclo 2** (25 citas verificadas): lo marqué listo, Windows y Linux corren. **Nueva ficha para ti: IT-1171 lote C** (topes de cuerpo de rutas de escritura; ficha `docs/iteraciones/IT-1171.md`). El VPS tiene trabajo a medias y lo empuja en `iter/IT-1171c-…` (WIP); cuando aparezca esa rama, continúa desde ella (anota en tu latido la cabeza de partida y las rutas pendientes; reserva: la del lote C en la ficha; si choca con la rama de otro lote, detente). Va después de tu IT-1183 si no hay rama aún; el VPS conserva el lote B. Valida local (DEC-325) y CI filtrada.
