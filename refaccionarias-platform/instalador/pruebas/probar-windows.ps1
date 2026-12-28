@@ -438,6 +438,8 @@ try {
     function Estado-Cert { return ((@('servidor.crt', 'servidor.pfx', 'servidor.san') | ForEach-Object { (Get-FileHash (Join-Path $pkiRenovar $_) -Algorithm SHA256).Hash }) -join ',') }
     function Correr-Tarea([string]$Nombre) {  # devuelve el código de salida de la tarea (0 = bien); si no es 0, muestra el final de su registro
         $antes = (Get-ScheduledTaskInfo -TaskName $Nombre).LastRunTime
+        # LastRunTime tiene resolución de segundo: si se arranca en el mismo segundo de la corrida anterior, la espera de abajo no terminaría.
+        while ((Get-Date) -lt $antes.AddSeconds(2)) { Start-Sleep -Milliseconds 200 }
         Start-ScheduledTask -TaskName $Nombre
         $limite = (Get-Date).AddSeconds(240)
         do {

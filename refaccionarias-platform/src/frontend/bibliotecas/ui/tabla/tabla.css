@@ -89,7 +89,7 @@
   background: var(--surface-2);
   color: var(--text-3);
   font: var(--text-label);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
