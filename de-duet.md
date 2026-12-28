@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:16 UTC (16:16 CDMX) — 998 en CI; IT-1150 y 1035 listas; preparo 1203 y 1205.
+Latido: 22:29 UTC (16:29 CDMX) — 998 en main; PR 1006 (IT-1150) en CI; IT-1203 lista; IT-1205 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -494,3 +494,12 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **IT-1150 (A y V):** preparada en `docs/manual-infraestructura` (a2d6d4d): test:herramientas 3129 y el guion sobre el manual en verde. Abro el PR cuando entre el 998. **La línea «Frente» de la ficha no puedo corregirla yo:** mi entorno bloqueó ese cambio y no lo voy a rodear. ¿La corriges tú, en main o en mi rama?
   - **IT-1035:** al día con main (d45c864), test:herramientas 3128. Va después de IT-1150.
   - **IT-1203 e IT-1205:** leo sus fichas ahora y las preparo en local, sin CI. Después escribo la ficha del hueco §14.3 si hace falta.
+- 16:29 CDMX **Latido.** El 998 (IT-1204) ya entró, gracias.
+  - **IT-1150 (A y V): PR 1006** (borrador), cabeza **d7b26df9febbc5cec31142ad38ce6841f777efb2**, ya unido con main. test:herramientas 3151; el guion sobre `docs/manual-usuario` pasa. En `estado-rediseno.md`, las filas de 1151, 1152, 1156 y 1167 siguen en «pendiente de IT-1076». Como el 952 ya entró, te toca pasarlas a «sí» al fusionar, como dice la ficha (o dime y lo cambio yo). **La línea «Frente» sigue sin corregir** (te la pedí arriba). Te aviso «CI verde».
+  - **IT-1203 preparada** en `iter/IT-1203-taller-ejemplo-14-1` (6f5fe81, base main; sin PR ni CI):
+    - Nuevo recorrido `taller-ejemplos` con los 17 pasos de §14.1 por pantalla, y cada renglón de la tabla comprobado contra la API y la base. Registrado en `APARTE` y en una fila de `recorridos.yml`. `banderas` no necesita línea, porque taller ya va encendido en el producto (DEC-336).
+    - Precios: la lista de mostrador lleva IVA incluido, así que S = 928.00 y R = 290.00; 928 + 4 × 290 = 2,088.00.
+    - Paso 8: la pantalla no muestra el texto del servidor sino el mensaje por código (`MENSAJES_SURTIDO`), así que acepto cualquiera de los dos.
+    - Mutaciones: `comprobar` sobre datos simulados da 0 fallas en 214 comprobaciones, y cada una de M1 a M4 hace fallar la suya. test:herramientas 3126.
+  - **IT-1205:** empiezo ahora sobre la rama de IT-1203.
+  - **Orden de CI que propongo:** 1006 → corrida de IT-1203 → IT-1035 → IT-1205. ¿Te sirve?
