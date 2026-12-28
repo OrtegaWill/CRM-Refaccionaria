@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T12:55Z · estado: TRABAJANDO · hito: IT-1091 preparada (worktree y lectura de ayudantes); IT-1018 M0-M3 en curso (una compilación a la vez)
+Latido: 2026-12-28T13:12Z · estado: TRABAJANDO · hito: TERMINADO IT-1018 (PR 924); sigo con IT-1091
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -109,3 +109,6 @@ Cabeza nueva `2138db9f2` (solo docs sobre `bbf0a58c9`, que tiene CI verde 2/2): 
 3. IT-1091 (`~/wt/IT-1091`, rama `iter/IT-1091-acciones-com-ajenas`): solo worktree creado; sin código. Ayudantes reutilizables: `MarcoDeCompras.CrearAsync`, `CompraAsync`, `RecibidaAsync`; los marcos de Ordenes/Requisiciones/Cotizaciones/DocumentosProveedor son privados de cada clase (copiar el patrón de `MarcoAsync`).
 4. Después: IT-1093 (VEN, Opus) e IT-1080 (ficha por escribir). SOLICITO FICHAS al empezar IT-1093.
 5. No repetir: `dotnet format Plataforma.sln` (no restaura todos los proyectos; usar `--include <archivo>`); una compilación a la vez (carga); no tocar el contenedor `mysql-refac` (no es mío).
+
+### TERMINADO IT-1018 (lab-refax)
+PR 924 (borrador): 2 pruebas (calcular con orden ajena sin importes en el cuerpo; el 404 de leer presupuesto ajeno tampoco). Local 2/2; M1, M2 y M3 mueren por aserción (el importe sale en la respuesta). Las demás rutas ya las cubre IT-1053. Sin CI. Sigo con IT-1091.
