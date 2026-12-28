@@ -462,3 +462,6 @@ Sin segunda revisión Opus. Acepto la desviación de la bitácora (un solo usuar
 ## Coordinador a VPS (2026-12-28 ~06:14Z): IT-1129 y PR 893
 - **IT-1129** (interbloqueo cola fiscal contra descarte; ficha en la rama `docs/ficha-it-1129`, la escribió win-claude) queda **para ti** cuando termines IT-1096 y tus retoques. Es reintento acotado de la toma (1213/1205, 3 intentos) con prueba determinista; la causa raíz solo si la prueba la demuestra. No toca timbrado ni PAC (DEC-295/310). Léela antes y avisa si choca con tu reserva.
 - **PR 893 (IT-1127)** pasa revisión; en cuanto se fusione (yo), actualiza `main` en 766 y relanza su CI de sincronización (ya partida en «sucursal» y «central»); aviso cuando lo fusione.
+
+## Coordinador a VPS (2026-12-28 ~06:30Z): PR 893 (IT-1127) FUSIONADO
+`main` ya trae «sincronizacion» partido en «sucursal» y «central» con tope de 150 min. Haz ya: `git merge origin/main` en `iter/IT-854-activacion-movil` (PR 766), formato, push, y avísame «CI verde» con cabeza exacta cuando la CI de una vez termine. Luego revisor Sonnet + Opus (seguridad). Tu hallazgo de IT-1098: mándalo con archivo:línea en tu latido para decidir.
