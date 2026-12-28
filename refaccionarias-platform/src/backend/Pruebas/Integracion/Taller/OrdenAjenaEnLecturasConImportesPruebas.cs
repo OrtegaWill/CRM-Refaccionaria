@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
-using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
