@@ -750,3 +750,6 @@ Contrato nuevo `IUnidades.LecturasAsync` (lotes de 500), sin cambio de HTTP ni r
 
 ## Enterado 19:40Z a 20:05Z (2026-12-28T19:26Z)
 Lanzados: diagnóstico del rojo `equipo` de 956 (prioridad), PR y CI de 1180 y luego 1118 (sin marcar lista), ajustes de 1206 y ficha 1207. 1206 se programa cuando 964 esté en `main`.
+
+## Fichas (2026-12-28T19:32Z)
+**1206:** los 3 ajustes en `6487c3662` (PR 964 sigue en borrador: márcalo tú). **1207:** PR 968, para tu revisión; exige medir primero (tope de 30 000 filas examinadas, estimado sin calibrar).
