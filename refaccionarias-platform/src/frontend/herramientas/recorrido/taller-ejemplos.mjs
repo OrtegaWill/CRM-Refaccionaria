@@ -1,8 +1,13 @@
-// RECORRIDO DE EJEMPLO §14.1 DE TALLER (IT-1203; SPEC-TAL-001 §H, OC-28; SPEC-TAL-004 §14.1): lo que se prepara y lo que se comprueba tras
-// el guion del navegador (`navegador/taller-ejemplos.mjs`). Orden normal, con surtido parcial y una pieza que se repone, por las pantallas.
-// TODO es inventado. Nada se siembra por SQL: personas (roles de origen), unidad, piezas, almacén no vendible y parámetros salen de la API.
-// La lista de mostrador trae el IVA incluido: S 928.00 (800.00 + 16 %) y R 290.00 (250.00 + 16 %), así el total es el de §14.1:
-// 1 × 928.00 + 4 × 290.00 = 1,800.00 + 288.00 = 2,088.00. Todo el dinero se compara en centavos enteros.
+// RECORRIDOS DE EJEMPLO §14.1 Y §14.2 DE TALLER (IT-1203, IT-1205; SPEC-TAL-001 §H, OC-28; SPEC-TAL-004 §14): lo que se prepara y lo que se
+// comprueba tras el guion del navegador (`navegador/taller-ejemplos.mjs`). §14.1: orden normal, con surtido parcial y una pieza que se repone.
+// §14.2: orden con anticipo, una pieza sustituida por otra que cuesta más y una ampliación en el mismo complementario. Las dos por las pantallas.
+// TODO es inventado. Nada se siembra por SQL: personas (roles de origen), unidades, piezas, equivalencia, almacén no vendible y parámetros salen
+// de la API. La lista de mostrador trae el IVA incluido (IT-1203), así que cada precio de lista es el de §14 × 1.16, exacto en centavos.
+// §14.1: S 928.00 (800.00) y R 290.00 (250.00): 1 × 928.00 + 4 × 290.00 = 2,088.00.
+// §14.2: S 696.00 (600.00), F 464.00 (400.00), H 522.00 (450.00), P 58.00 (50.00) y S2 290.00 (250.00):
+//   presupuesto 1 = 696.00 + 2 × 464.00 = 1,624.00; complementario = 522.00 + 290.00 + 2 × 58.00 = 928.00;
+//   cierre = 696.00 + 464.00 + 522.00 + 58.00 + 290.00 = 2,030.00 (1,750.00 × 1.16); por pagar tras el anticipo = 2,030.00 − 1,000.00 = 1,030.00.
+// Todo el dinero se compara en centavos enteros.
 import { usuarioConOrigen } from './sembrar.mjs';
 import { comprueba, cts, igual, limpieza, pesos, sql, todo } from './comun.mjs';
 
@@ -23,6 +28,74 @@ const S = {
 };
 const TOTAL = cts(S.precio) + R.pide * cts(R.precio); // 208800 = 2,088.00
 const UNIDAD = 'TAL-141';
+
+// §14.2 (IT-1205). Códigos que no son prefijo uno de otro: la búsqueda del catálogo no confunde S con S2.
+const E2 = {
+  unidad: 'TAL-142',
+  S: {
+    codigo: 'REC2-MO1',
+    nombre: 'Mano de obra 14.2 de ejemplo',
+    precio: 696,
+    descripcion: 'Revisión de frenos delanteros',
+  },
+  S2: {
+    codigo: 'REC2-MO2',
+    nombre: 'Ampliación 14.2 de ejemplo',
+    precio: 290,
+    descripcion: 'Purga del líquido de frenos',
+  },
+  F: {
+    codigo: 'REC2-F',
+    nombre: 'Disco de freno F de ejemplo',
+    precio: 464,
+    existencia: 1,
+    costo: 200,
+    pide: 2,
+  },
+  H: {
+    codigo: 'REC2-H',
+    nombre: 'Disco de freno H de ejemplo',
+    precio: 522,
+    existencia: 5,
+    costo: 220,
+  },
+  P: {
+    codigo: 'REC2-P',
+    nombre: 'Pastilla P de ejemplo',
+    precio: 58,
+    existencia: 10,
+    costo: 20,
+    pide: 2,
+  },
+  anticipo: 1000,
+};
+const P1 = cts(E2.S.precio) + E2.F.pide * cts(E2.F.precio); // 162400 = 1,624.00
+const COMPLEMENTARIO = cts(E2.H.precio) + cts(E2.S2.precio) + E2.P.pide * cts(E2.P.precio); // 92800 = 928.00
+const TOTAL2 = // 203000 = 2,030.00: lo autorizado (2,552.00) menos la F sustituida y la P que sobró
+  P1 + COMPLEMENTARIO - cts(E2.F.precio) - cts(E2.P.precio);
+const ANTICIPO = cts(E2.anticipo); // 100000
+const RESTO = TOTAL2 - ANTICIPO; // 103000 = 1,030.00
+
+/**
+ * La tabla de §14.2: estado; F, H y P en el vendible (existencia / reservado); `C · NR · P · F` de F («igual» repite el renglón
+ * anterior); movimientos de la orden; documentos de venta nuevos y el dinero recibido en centavos (el anticipo, menos lo devuelto,
+ * más lo cobrado del documento que no vino del anticipo: el anticipo aplicado no se cuenta dos veces).
+ */
+const F_ = [1, 1, 0, 0];
+const TABLA2 = [
+  [1, 'enEsperaRefaccion', [1, 1], [5, 0], [10, 0], [0, 0, 2, 1], 0, 0, 0],
+  [2, 'enEsperaRefaccion', [1, 1], [5, 0], [10, 0], [0, 0, 2, 1], 0, 0, ANTICIPO],
+  [3, 'enEsperaRefaccion', [0, 0], [5, 0], [10, 0], [1, 0, 1, 1], 1, 0, ANTICIPO],
+  [4, 'enEsperaRefaccion', [0, 0], [5, 0], [10, 0], [1, 0, 1, 1], 1, 0, ANTICIPO],
+  [5, 'enEsperaRefaccion', [0, 0], [5, 0], [10, 0], [1, 0, 1, 1], 1, 0, ANTICIPO],
+  [6, 'enProceso', [0, 0], [5, 1], [10, 2], F_, 1, 0, ANTICIPO],
+  [7, 'enProceso', [0, 0], [4, 0], [8, 0], F_, 3, 0, ANTICIPO],
+  [8, 'enProceso', [0, 0], [4, 0], [9, 0], F_, 4, 0, ANTICIPO],
+  [9, 'enControlCalidad', [0, 0], [4, 0], [9, 0], F_, 4, 0, ANTICIPO],
+  [10, 'listaEntrega', [0, 0], [4, 0], [9, 0], F_, 4, 1, ANTICIPO],
+  [11, 'listaEntrega', [0, 0], [4, 0], [9, 0], F_, 4, 1, TOTAL2],
+  [12, 'entregada', [0, 0], [4, 0], [9, 0], F_, 4, 1, TOTAL2],
+];
 
 /**
  * La tabla de §14.1, renglón por renglón: estado, R en el vendible (existencia / reservado), R en el no vendible, `C · NR · P · F`
@@ -115,9 +188,11 @@ export async function preparar(c, s, { estado }) {
   const tipos = new Set(
     (series?.datos ?? series?.elementos ?? series ?? []).map((x) => x.tipoDocumento),
   );
+  // §14.2: el anticipo de la caja lleva folio de `ven.anticipo` (IT-1205).
   for (const [tipoDocumento, prefijo] of [
     ['com.compra', 'CO-'],
     ['com.recepcion', 'RE-'],
+    ['ven.anticipo', 'AN-'],
   ])
     if (!tipos.has(tipoDocumento))
       await c.exigir([201], 'POST', '/core/series', {
@@ -179,6 +254,7 @@ export async function preparar(c, s, { estado }) {
     token: admin,
     cuerpo: { conceptoId: servicio.id, listaPrecioId: s.listaId, importe: S.precio },
   });
+  const e142 = await prepararE142(c, s, tipo.id);
   return {
     tokenTerminal: estado.tokenTerminal,
     acceso: {
@@ -198,6 +274,76 @@ export async function preparar(c, s, { estado }) {
     pieza: { codigo: R.codigo, pide: R.pide, compra: R.compra, costo: R.costo },
     servicio: { codigo: S.codigo, descripcion: S.descripcion },
     total: pesos(TOTAL),
+    e142,
+  };
+}
+
+/** Un concepto con su precio de lista (IVA incluido) y, si es producto, su existencia inicial en el vendible. */
+async function concepto(c, s, tipo, x) {
+  const admin = s.admin;
+  const creado = await c.exigir([201], 'POST', '/cat/conceptos', {
+    token: admin,
+    cuerpo: {
+      tipo,
+      codigo: x.codigo,
+      nombre: x.nombre,
+      unidadMedidaId: s.unidadId,
+      impuestoIds: [s.ivaId],
+    },
+  });
+  await c.exigir([201], 'POST', '/cat/precios', {
+    token: admin,
+    cuerpo: { conceptoId: creado.id, listaPrecioId: s.listaId, importe: x.precio },
+  });
+  if (x.existencia)
+    await c.exigir([201], 'POST', '/inv/movimientos', {
+      token: admin,
+      cuerpo: {
+        tipo: 'entrada_ajuste',
+        conceptoId: creado.id,
+        almacenId: s.almacenId,
+        cantidad: x.existencia,
+        costoUnitario: x.costo,
+        motivoId: s.motivoInvId,
+        observaciones: 'Existencia inicial del ejemplo 14.2',
+      },
+    });
+  return creado.id;
+}
+
+/**
+ * §14.2 (IT-1205): su unidad, S y S2 (mano de obra), F con 1, H con 5 y P con 10, y H registrada como equivalente de F: así la
+ * sustitución del paso 4 prueba lo que dice CP-TAL-67 (equivalente que cuesta más: no hereda la autorización).
+ */
+async function prepararE142(c, s, tipoUnidadId) {
+  const admin = s.admin;
+  await c.exigir([201], 'POST', '/ter/unidades', {
+    token: admin,
+    cuerpo: {
+      tipoUnidadId,
+      identificador: E2.unidad,
+      descripcion: 'Unidad ficticia del ejemplo 14.2',
+      propietarioId: s.cliente.id,
+    },
+  });
+  const ids = {};
+  for (const k of ['S', 'S2']) ids[k] = await concepto(c, s, 'servicio', E2[k]);
+  for (const k of ['F', 'H', 'P']) ids[k] = await concepto(c, s, 'producto', E2[k]);
+  await c.exigir([201], 'POST', `/cat/conceptos/${ids.F}/equivalencias`, {
+    token: admin,
+    cuerpo: { equivalenteId: ids.H, direccion: 'bidireccional' },
+  });
+  return {
+    unidad: E2.unidad,
+    ids,
+    codigos: Object.fromEntries(['S', 'S2', 'F', 'H', 'P'].map((k) => [k, E2[k].codigo])),
+    descripciones: { S: E2.S.descripcion, S2: E2.S2.descripcion },
+    pide: { F: E2.F.pide, P: E2.P.pide },
+    anticipo: pesos(ANTICIPO),
+    presupuesto1: pesos(P1),
+    complementario: pesos(COMPLEMENTARIO),
+    total: pesos(TOTAL2),
+    resto: pesos(RESTO),
   };
 }
 
@@ -261,7 +407,7 @@ export async function comprobar({ c, s, v, extra }) {
   igual(
     'Paso 4: un cambio autorizada → en_espera_refaccion en los eventos de la orden',
     uno(
-      "SELECT COUNT(*) FROM tal_orden_evento WHERE estado_anterior = 'autorizada' AND estado_nuevo = 'en_espera_refaccion'",
+      `SELECT COUNT(*) FROM tal_orden_evento WHERE orden_id = ${idSql} AND estado_anterior = 'autorizada' AND estado_nuevo = 'en_espera_refaccion'`,
     ),
     1,
   );
@@ -404,5 +550,299 @@ export async function comprobar({ c, s, v, extra }) {
     1,
   );
 
-  limpieza(v, 'Taller, ejemplo 14.1');
+  // §14.2 (IT-1205), con la misma corrida: la orden de §14.1 ya se entregó.
+  await comprobarE142({ c, s, D: D.e142 ?? {}, extra: extra.e142 ?? {} });
+
+  limpieza(v, 'Taller, ejemplos 14.1 y 14.2');
+}
+
+const cnfp = (l) =>
+  l ? [l.consumida, l.noRequerida, l.autorizada - l.consumida - l.noRequerida, l.porSurtir] : null;
+
+/** §14.2: cada renglón de la tabla contra lo que la API dijo al terminar el paso, y los criterios AC-1205-2 a 4. */
+async function comprobarE142({ c, s, D, extra }) {
+  const pasos = D.pasos ?? [];
+  const de = (n) => pasos.find((x) => x.paso === n);
+  comprueba(
+    '14.2: la orden se abrió por la pantalla y tiene folio',
+    /\S/.test(D.folio ?? '') && Boolean(D.ordenId),
+    todo(D.folio),
+  );
+  const idSql = `UUID_TO_BIN('${D.ordenId}')`;
+  const eventos = (anterior, nuevo) =>
+    uno(
+      `SELECT COUNT(*) FROM tal_orden_evento WHERE orden_id = ${idSql}` +
+        (anterior ? ` AND estado_anterior = '${anterior}'` : '') +
+        ` AND estado_nuevo = '${nuevo}'`,
+    );
+  comprueba(
+    '14.2: se contaron los documentos de venta antes de empezar',
+    Number.isInteger(D.documentosAntes),
+    todo(D.documentosAntes),
+  );
+
+  // AC-1205-1: los 12 renglones.
+  const comprobados = new Set();
+  for (const [n, estado, f, h, pz, lineaF, mov, docs, dinero] of TABLA2) {
+    const x = de(n);
+    comprueba(`14.2 paso ${n}: lo anotó el guion`, Boolean(x), todo(pasos.map((p) => p.paso)));
+    if (!x) continue;
+    const e = `14.2 paso ${n}: `;
+    igual(e + 'estado de la orden', x.estado, estado);
+    for (const [k, [ex, res]] of [
+      ['F', f],
+      ['H', h],
+      ['P', pz],
+    ]) {
+      igual(
+        e + `${k}: existencia / reservado en el vendible`,
+        todo(x.piezas?.[k]),
+        todo([ex, res]),
+      );
+    }
+    const l = x.lineas?.F;
+    igual(e + 'F: C · NR · P · F', (cnfp(l) ?? []).join(' · '), lineaF.join(' · '));
+    if (l) igual(e + 'F: faltante = pendiente − reservada', l.porSurtir, cnfp(l)[2] - l.reservada);
+    igual(e + 'movimientos de inventario de la orden', x.movimientos, mov);
+    igual(e + 'documentos de venta nuevos', x.documentos - D.documentosAntes, docs);
+    igual(e + 'dinero recibido (centavos)', x.dinero, dinero);
+    comprobados.add(n);
+  }
+  igual(
+    'Tabla de §14.2: los 12 renglones comprobados',
+    [...comprobados].join(','),
+    Array.from({ length: 12 }, (_, i) => i + 1).join(','),
+  );
+
+  // Paso 1: presupuesto 1 por 1,624.00, autorizado; F reserva la que hay y la orden espera la otra.
+  igual('14.2 paso 1: total del presupuesto 1 en pantalla', enCts(D.presupuestoPantalla), P1);
+  const p1 = await c.exigir([200], 'GET', `/tal/ordenes/${D.ordenId}/presupuestos/1`, {
+    token: s.admin,
+  });
+  igual('14.2 paso 1: total del presupuesto 1 en la API', cts(p1.total), P1);
+  igual(
+    '14.2 paso 1: un cambio autorizada → en_espera_refaccion',
+    eventos('autorizada', 'en_espera_refaccion'),
+    1,
+  );
+
+  // Paso 2: el anticipo se recibió en caja a nombre de la orden, buscada por su folio.
+  const a = D.anticipo ?? {};
+  comprueba(
+    '14.2 paso 2: la caja eligió la orden por su folio, con la insignia «Taller»',
+    /Taller/.test(a.ordenElegida ?? '') && (a.ordenElegida ?? '').includes(D.folio ?? '\u0000'),
+    todo(a),
+  );
+  igual(
+    '14.2 paso 2: importe del cobro del anticipo en pantalla',
+    enCts(a.cobroPantalla),
+    ANTICIPO,
+  );
+  const anticipos = sql(
+    `SELECT BIN_TO_UUID(id), importe FROM ven_anticipo WHERE origen_tipo = 'tal.orden' AND origen_id = ${idSql}`,
+  );
+  igual('14.2 base: un anticipo con origen la orden', anticipos.length, 1);
+  const anticipoId = anticipos[0]?.[0];
+  igual('14.2 base: anticipo de 1,000.00', cts(anticipos[0]?.[1]), ANTICIPO);
+  igual(
+    '14.2 base: la caja recibió 1,000.00 del anticipo',
+    cts(
+      sql(
+        `SELECT COALESCE(SUM(importe - cambio), 0) FROM pos_pago WHERE pagado_id = UUID_TO_BIN('${anticipoId}') AND estado = 'confirmado'`,
+      )[0]?.[0],
+    ),
+    ANTICIPO,
+  );
+
+  // Paso 3: S comenzada.
+  igual('14.2 paso 3: la actividad de S quedó en curso', D.actividadEnCurso, true);
+
+  // Paso 4 y CP-TAL-67: H es equivalente registrada pero cuesta más: no hereda, queda propuesta en un complementario.
+  const sus = D.sustitucion ?? {};
+  igual('14.2 paso 4: respuesta de la sustitución', sus.estado, 201);
+  igual('14.2 paso 4: la sustitución no hereda la autorización', sus.hereda, false);
+  igual('14.2 paso 4: la línea nueva nace «propuesta»', sus.estadoLinea, 'propuesta');
+  const h4 = de(4)?.lineas?.H ?? {};
+  igual('14.2 paso 4: H propuesta en la orden', h4.estado, 'propuesta');
+  igual('14.2 paso 4: H sustituye a F', h4.sustituyeAId, de(4)?.lineas?.F?.lineaId);
+  igual('14.2 paso 4: H es la línea de la sustitución', h4.lineaId, sus.lineaNueva);
+  igual(
+    '14.2 paso 4: la orden marca el complementario pendiente',
+    de(4)?.complementarioPendiente,
+    true,
+  );
+  comprueba(
+    '14.2 paso 4: la ficha avisa «Trabajo adicional por autorizar»',
+    /Trabajo adicional por autorizar/.test(D.avisoFicha ?? ''),
+    todo(D.avisoFicha),
+  );
+  comprueba(
+    '14.2 paso 4: la tarjeta del tablero avisa «Trabajo adicional por autorizar»',
+    /Trabajo adicional por autorizar/.test(D.avisoTablero ?? ''),
+    todo(D.avisoTablero),
+  );
+
+  // Paso 5 y AC-1205-2: la ampliación entra en el MISMO complementario (928.00) y la orden no regresa a presupuestada.
+  igual(
+    '14.2 paso 5: total del complementario en pantalla',
+    enCts(D.complementarioPantalla),
+    COMPLEMENTARIO,
+  );
+  const p2 = await c.exigir([200], 'GET', `/tal/ordenes/${D.ordenId}/presupuestos/2`, {
+    token: s.admin,
+  });
+  igual('14.2 paso 5: el presupuesto 2 es el complementario', p2.esComplementario, true);
+  igual('14.2 paso 5: total del complementario en la API', cts(p2.total), COMPLEMENTARIO);
+  igual(
+    '14.2 paso 5: un solo complementario (la ampliación entró en el de la sustitución)',
+    uno(`SELECT COUNT(*) FROM tal_presupuesto WHERE orden_id = ${idSql} AND es_complementario = 1`),
+    1,
+  );
+  igual(
+    'AC-1205-2: la orden sigue en espera al enviar el complementario',
+    de(5)?.estado,
+    'enEsperaRefaccion',
+  );
+  igual(
+    'AC-1205-2: la orden entró una sola vez a presupuestada (el presupuesto 1)',
+    eventos(null, 'presupuestada'),
+    1,
+  );
+
+  // Paso 6 y AC-1205-2 (M1): al autorizar, F suma 1 no requerida y la orden pasa a en_proceso.
+  igual('AC-1205-2: paso 6, F suma 1 no requerida', de(6)?.lineas?.F?.noRequerida, 1);
+  igual('AC-1205-2: paso 6, F ya no tiene faltante', de(6)?.lineas?.F?.porSurtir, 0);
+  igual('AC-1205-2: paso 6, la orden pasa a en_proceso', de(6)?.estado, 'enProceso');
+  igual(
+    'AC-1205-2: un cambio en_espera_refaccion → en_proceso al autorizar',
+    eventos('en_espera_refaccion', 'en_proceso'),
+    1,
+  );
+  igual(
+    '14.2 paso 6: H autorizada 1 y reservada 1',
+    todo([de(6)?.lineas?.H?.autorizada, de(6)?.lineas?.H?.reservada]),
+    todo([1, 1]),
+  );
+  igual(
+    '14.2 paso 6: P autorizada 2 y reservada 2',
+    todo([de(6)?.lineas?.P?.autorizada, de(6)?.lineas?.P?.reservada]),
+    todo([2, 2]),
+  );
+
+  // Paso 7.
+  igual('14.2 paso 7: H consumida 1', de(7)?.lineas?.H?.consumida, 1);
+  igual('14.2 paso 7: P consumida 2', de(7)?.lineas?.P?.consumida, 2);
+
+  // Paso 8 y AC-1205-3 (M3): la P que sobró vuelve SIN reposición: P 1 · 1 · 0 · 0 y la orden no cae en espera.
+  igual('AC-1205-3: la devolución se hizo sin reposición', D.devolucion?.reponer, 'no');
+  igual(
+    'AC-1205-3: paso 8, P: C · NR · P · F',
+    (cnfp(de(8)?.lineas?.P) ?? []).join(' · '),
+    '1 · 1 · 0 · 0',
+  );
+  igual('AC-1205-3: paso 8, nada de P reservado', de(8)?.piezas?.P?.[1], 0);
+  igual('AC-1205-3: paso 8, la orden sigue en en_proceso', de(8)?.estado, 'enProceso');
+  igual(
+    'AC-1205-3: la orden no volvió a caer en espera',
+    eventos('en_proceso', 'en_espera_refaccion'),
+    0,
+  );
+
+  // Paso 9.
+  igual('14.2 paso 9: S y S2 terminadas', D.actividadesTerminadas, 2);
+
+  // Paso 10 y AC-1205-4 (M2): un documento por 2,030.00 con el anticipo aplicado: por pagar 1,030.00.
+  const cierre = D.cierre ?? {};
+  igual('14.2 paso 10: total del cierre en pantalla', enCts(D.cierrePantalla), TOTAL2);
+  igual('14.2 paso 10: por pagar en pantalla antes de cerrar', enCts(D.porPagarPantalla), RESTO);
+  igual('14.2 paso 10: total del documento en la respuesta del cierre', cts(cierre.total), TOTAL2);
+  igual(
+    'AC-1205-4: por pagar al cerrar, con el anticipo aplicado',
+    cts(cierre.saldoPorPagar),
+    RESTO,
+  );
+  igual('AC-1205-4: anticipo aplicado en el cierre', cts(cierre.anticipoAplicado), ANTICIPO);
+  igual('14.2 paso 10: F cobrada 1', de(10)?.lineas?.F?.cobrada, 1);
+  igual('14.2 paso 10: P cobrada 1', de(10)?.lineas?.P?.cobrada, 1);
+  igual('14.2 paso 10: H cobrada 1', de(10)?.lineas?.H?.cobrada, 1);
+  igual('14.2 paso 10: al anticipo no le queda saldo', de(10)?.anticipo?.saldo, 0);
+  const docs = sql(
+    `SELECT BIN_TO_UUID(id), total, saldo_por_pagar FROM ven_documento WHERE origen_tipo = 'tal.orden' AND origen_id = ${idSql}`,
+  );
+  igual('AC-1205-4: un solo documento con origen la orden', docs.length, 1);
+  const doc = docs[0] ?? [];
+  igual('AC-1205-4: el documento es el del cierre', doc[0], cierre.id);
+  igual('AC-1205-4: total del documento 2,030.00', cts(doc[1]), TOTAL2);
+  igual(
+    'AC-1205-4: el anticipo se aplicó al documento por 1,000.00',
+    cts(
+      sql(
+        `SELECT COALESCE(SUM(importe), 0) FROM ven_anticipo_aplicacion WHERE anticipo_id = UUID_TO_BIN('${anticipoId}') AND documento_id = UUID_TO_BIN('${doc[0]}') AND tipo = 'aplicacion' AND compensa_a_id IS NULL`,
+      )[0]?.[0],
+    ),
+    ANTICIPO,
+  );
+  igual(
+    '14.2 base: el documento lleva 5 líneas (S, F, H, P y S2)',
+    uno(`SELECT COUNT(*) FROM ven_documento_linea WHERE documento_id = UUID_TO_BIN('${doc[0]}')`),
+    5,
+  );
+
+  // Paso 11 y AC-1205-4 (M4): se cobra el resto, saldo 0, y el cobro no mueve inventario.
+  igual('14.2 paso 11: importe del cobro en pantalla', enCts(D.cobroPantalla), RESTO);
+  igual('14.2 paso 11: la caja no ofreció anticipos (ya se aplicó)', D.ofrecioAnticipos, false);
+  igual('AC-1205-4: el documento ya no tiene saldo', cts(doc[2]), 0);
+  igual(
+    'AC-1205-4: lo cobrado del documento en caja es 1,030.00',
+    cts(
+      sql(
+        `SELECT COALESCE(SUM(importe - cambio), 0) FROM pos_pago WHERE pagado_id = UUID_TO_BIN('${doc[0]}') AND estado = 'confirmado'`,
+      )[0]?.[0],
+    ),
+    RESTO,
+  );
+  const [antes, despues] = [de(10) ?? {}, de(11) ?? {}];
+  for (const k of ['F', 'H', 'P'])
+    igual(
+      `AC-1205-4: cobro, ${k} igual antes y después`,
+      todo(despues.piezas?.[k]),
+      todo(antes.piezas?.[k]),
+    );
+  for (const k of ['movimientos', 'movimientosTodos'])
+    igual(`AC-1205-4: cobro, «${k}» igual antes y después`, despues[k], antes[k]);
+  comprueba(
+    'AC-1205-4: se leyeron los movimientos de F, H y P de todo origen',
+    Number.isInteger(antes.movimientosTodos),
+    todo(antes.movimientosTodos),
+  );
+
+  // «Cuadra» de §14.2: salieron 1 F, 1 H y 2 P; regresó 1 P; quedan 0, 4 y 9, nada reservado.
+  const ids = extra.ids ?? {};
+  const suma = (id, t) =>
+    Number(
+      sql(
+        `SELECT COALESCE(SUM(cantidad), 0) FROM inv_movimiento WHERE concepto_id = UUID_TO_BIN('${id}') AND origen_tipo LIKE 'tal%' AND tipo LIKE '${t}%'`,
+      )[0]?.[0],
+    );
+  for (const [k, sale, entra, queda] of [
+    ['F', 1, 0, 0],
+    ['H', 1, 0, 4],
+    ['P', 2, 1, 9],
+  ]) {
+    igual(`14.2 cuadra: salieron ${sale} ${k}`, suma(ids[k], 'salida'), sale);
+    igual(`14.2 cuadra: regresaron ${entra} ${k}`, suma(ids[k], 'entrada'), entra);
+    const sal =
+      (
+        await c.exigir([200], 'GET', `/inv/saldos?conceptoId=${ids[k]}&almacenId=${s.almacenId}`, {
+          token: s.admin,
+        })
+      ).datos?.[0] ?? {};
+    igual(`14.2 cuadra: ${queda} ${k} en el vendible`, Number(sal.existencia ?? 0), queda);
+    igual(`14.2 cuadra: nada de ${k} reservado`, Number(sal.reservado ?? 0), 0);
+  }
+  igual(
+    '14.2 base: una entrega de la unidad',
+    uno(`SELECT COUNT(*) FROM tal_entrega WHERE orden_id = ${idSql}`),
+    1,
+  );
 }

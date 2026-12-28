@@ -1,9 +1,11 @@
-// Guion del ejemplo §14.1 de taller (IT-1203; SPEC-TAL-004 §14.1; SPEC-TAL-001 §H, OC-28). Corre DENTRO del contenedor de Playwright: ver
+// Guion de los ejemplos §14.1 y §14.2 de taller (IT-1203, IT-1205; SPEC-TAL-004 §14; SPEC-TAL-001 §H, OC-28). Corre DENTRO del contenedor de Playwright: ver
 // `guion.mjs`. Lleva la orden por las pantallas con cuatro personas de roles de origen (asesor, jefe de taller, mecánico, almacenista) y el
 // cajero sembrado: clics y teclado sobre elementos nativos, NUNCA `page.goto`. La única operación fuera de pantalla es la compra del paso 10,
 // que es de COM y entra por su API (IT-582 D2). Tras cada paso se lee de la API, con el administrador y solo para leer, lo que la tabla de
 // §14.1 pide (estado, R en el vendible y en el no vendible, la línea de R, movimientos de la orden, documentos y lo cobrado) y se guarda en
-// `observado.datos.pasos`; las comprobaciones las hace `taller-ejemplos.mjs`.
+// `observado.datos.pasos`; después la orden de §14.2 (IT-1205), con su tabla en `observado.datos.e142.pasos` (F, H y P, sus líneas,
+// movimientos, documentos, anticipo y dinero recibido). §14.2 no tiene operaciones fuera de pantalla. Las comprobaciones las hace
+// `taller-ejemplos.mjs`.
 import { entrar, foto, irA, limpio, observado, paso } from './lib.mjs';
 
 // Un PNG válido de 1 × 1 (inventado): la fotografía de ingreso y la hoja firmada.
@@ -122,6 +124,61 @@ async function trabajoDeS(m, descripcion) {
   return (await deS.count()) ? deS.first() : m.locator('[data-trabajo]').first();
 }
 
+/** Recepción completa (asesor): cliente y unidad, motivo, ficha, lista, pertenencias, fotos y hoja firmada. Da el folio y el id. */
+async function recibir(p, unidad, lectura) {
+  await irA(p, 'Taller', 'Recibir unidad');
+  await p.getByRole('heading', { name: 'Recibir unidad' }).waitFor();
+  await p.locator('[data-paso="cliente"]').waitFor();
+  await p.getByLabel('Buscar cliente').fill('Transportes');
+  await p.waitForTimeout(900); // la búsqueda espera a que se deje de escribir
+  await p.locator('[data-elegir-cliente]').first().click();
+  await elegirEnSelector(p, 'Unidad', new RegExp(unidad));
+  await p.locator('[data-siguiente]').click();
+
+  await p.locator('[data-paso="motivo"]').waitFor();
+  await p.getByLabel('Motivo de ingreso').fill('Ruido al frenar');
+  await p.getByLabel('Síntomas').fill('Rechina al soltar el pedal');
+  await p.locator('[data-siguiente]').click();
+
+  await p.locator('[data-paso="ficha"]').waitFor();
+  await p.getByLabel('Lectura de uso').fill(lectura);
+  await p.getByLabel('Nivel de combustible').selectOption({ index: 3 });
+  await p.getByLabel('Condiciones de la unidad').fill('Sin golpes');
+  await p.locator('[data-siguiente]').click();
+
+  await p.locator('[data-paso="lista"]').waitFor();
+  const puntos = p.locator('[data-paso="lista"] select');
+  for (let i = 0; i < (await puntos.count()); i++) await puntos.nth(i).selectOption({ index: 1 });
+  await p.locator('[data-siguiente]').click();
+
+  await p.locator('[data-paso="pertenencias"]').waitFor();
+  await p.getByLabel('Descripción').fill('Gato hidráulico en la cajuela');
+  await p.locator('[data-agregar-pertenencia]').click();
+  await p.locator('[data-quitar-pertenencia]').waitFor();
+  await p.locator('[data-siguiente]').click();
+
+  await p.locator('[data-paso="revisar"]').waitFor();
+  await p.locator('[data-abrir]').click();
+
+  await p.locator('[data-paso="fotos"]').waitFor();
+  await p.locator('input[data-fotos]').first().setInputFiles(archivoPng('frente.png'));
+  await p.locator('[data-foto="subida"]').first().waitFor();
+  await p.locator('[data-siguiente]').click();
+
+  await p.locator('[data-paso="firma"]').waitFor();
+  await p.getByRole('radio', { name: 'Hoja firmada (archivo)' }).click();
+  await p.getByLabel('Nombre de quien firma').fill('Persona Ficticia Cliente');
+  await p.locator('[data-archivo]').setInputFiles(archivoPng('hoja-firmada.png'));
+  await p.locator('[data-aceptar]').click();
+  await p.locator('[data-comprobante]').waitFor();
+  await p.locator('[data-terminar]').click();
+  await p.locator('#titulo-orden').waitFor();
+  return {
+    folio: limpio(await p.locator('#titulo-orden').innerText()).replace(/^Orden\s+/, ''),
+    ordenId: new URL(p.url()).pathname.split('/').filter(Boolean).pop(),
+  };
+}
+
 export async function recorrer({ navegador, siembra: s }) {
   const R = (observado.datos = { pasos: [] });
   const A = s.acceso;
@@ -199,55 +256,7 @@ export async function recorrer({ navegador, siembra: s }) {
   // ---------------------------------------------------------------- 1. Abrir y recibir.
   await paso('1. Abrir la orden y recibir la unidad', async () => {
     const p = asesor.p;
-    await irA(p, 'Taller', 'Recibir unidad');
-    await p.getByRole('heading', { name: 'Recibir unidad' }).waitFor();
-    await p.locator('[data-paso="cliente"]').waitFor();
-    await p.getByLabel('Buscar cliente').fill('Transportes');
-    await p.waitForTimeout(900); // la búsqueda espera a que se deje de escribir
-    await p.locator('[data-elegir-cliente]').first().click();
-    await elegirEnSelector(p, 'Unidad', new RegExp(s.unidad));
-    await p.locator('[data-siguiente]').click();
-
-    await p.locator('[data-paso="motivo"]').waitFor();
-    await p.getByLabel('Motivo de ingreso').fill('Ruido al frenar');
-    await p.getByLabel('Síntomas').fill('Rechina al soltar el pedal');
-    await p.locator('[data-siguiente]').click();
-
-    await p.locator('[data-paso="ficha"]').waitFor();
-    await p.getByLabel('Lectura de uso').fill('1500');
-    await p.getByLabel('Nivel de combustible').selectOption({ index: 3 });
-    await p.getByLabel('Condiciones de la unidad').fill('Sin golpes');
-    await p.locator('[data-siguiente]').click();
-
-    await p.locator('[data-paso="lista"]').waitFor();
-    const puntos = p.locator('[data-paso="lista"] select');
-    for (let i = 0; i < (await puntos.count()); i++) await puntos.nth(i).selectOption({ index: 1 });
-    await p.locator('[data-siguiente]').click();
-
-    await p.locator('[data-paso="pertenencias"]').waitFor();
-    await p.getByLabel('Descripción').fill('Gato hidráulico en la cajuela');
-    await p.locator('[data-agregar-pertenencia]').click();
-    await p.locator('[data-quitar-pertenencia]').waitFor();
-    await p.locator('[data-siguiente]').click();
-
-    await p.locator('[data-paso="revisar"]').waitFor();
-    await p.locator('[data-abrir]').click();
-
-    await p.locator('[data-paso="fotos"]').waitFor();
-    await p.locator('input[data-fotos]').first().setInputFiles(archivoPng('frente.png'));
-    await p.locator('[data-foto="subida"]').first().waitFor();
-    await p.locator('[data-siguiente]').click();
-
-    await p.locator('[data-paso="firma"]').waitFor();
-    await p.getByRole('radio', { name: 'Hoja firmada (archivo)' }).click();
-    await p.getByLabel('Nombre de quien firma').fill('Persona Ficticia Cliente');
-    await p.locator('[data-archivo]').setInputFiles(archivoPng('hoja-firmada.png'));
-    await p.locator('[data-aceptar]').click();
-    await p.locator('[data-comprobante]').waitFor();
-    await p.locator('[data-terminar]').click();
-    await p.locator('#titulo-orden').waitFor();
-    R.folio = limpio(await p.locator('#titulo-orden').innerText()).replace(/^Orden\s+/, '');
-    R.ordenId = new URL(p.url()).pathname.split('/').filter(Boolean).pop();
+    Object.assign(R, await recibir(p, s.unidad, '1500'));
     await foto(p, 'E1-recibida');
     await anotar(1);
   });
@@ -556,5 +565,466 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-entregada]').waitFor();
     await foto(p, 'E17-entregada');
     await anotar(17);
+  });
+
+  // ================================================================ §14.2 (IT-1205), con las mismas personas y la misma caja.
+  await recorrerE142({ s, leer, asesor, jefe, mec, almacen, cajero, datos: R });
+}
+
+// ==================================================================================================================================
+// §14.2 (IT-1205; SPEC-TAL-004 §14.2; CP-TAL-60 y CP-TAL-67): orden con anticipo, pieza sustituida por una que cuesta más y ampliación.
+
+const cts = (n) => Math.round(Number(n) * 100);
+/** «1624.00» -> «1,624.00», como lo enseña la pantalla. */
+const conComas = (t) =>
+  Number(t).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Una línea del presupuesto en borrador: tipo, el concepto exacto por su código, cantidad y, si se da, la descripción. */
+async function agregarLinea(p, tipo, codigo, cantidad, descripcion) {
+  await p.locator('[data-agregar-linea]').click();
+  const f = p.locator('[data-formulario-linea]');
+  await f.waitFor();
+  await p.getByRole('radio', { name: tipo, exact: true }).click();
+  await f.locator('[data-buscar]').fill(codigo);
+  await f.locator('[data-buscar]').press('Enter');
+  await f
+    .locator('[data-resultado]')
+    .filter({ hasText: `${codigo} ·` })
+    .first()
+    .click();
+  if (descripcion) await p.getByLabel('Descripción').fill(descripcion);
+  await p.getByLabel('Cantidad', { exact: true }).fill(String(cantidad));
+  await f.locator('[data-guardar-linea]').click();
+  await f.waitFor({ state: 'detached' });
+}
+
+/** En la pestaña Presupuesto, el total de la versión en pantalla cuando ya llegó el esperado (si no llega en 10 s, el que haya). */
+async function totalDelPresupuesto(p, esperado) {
+  await p
+    .locator('[data-total]')
+    .filter({ hasText: esperado })
+    .waitFor({ timeout: 10_000 })
+    .catch(() => {});
+  return limpio(await p.locator('[data-total]').innerText());
+}
+
+/** Con la versión enviada a la vista: «Autorización del cliente», todo autorizado por teléfono, y cerrar el resultado. */
+async function autorizarTodo(p, captura) {
+  await p.locator('[data-autorizar]').click();
+  await p.locator('[data-autorizacion]').waitFor();
+  const todas = p.locator('[data-autorizacion] [data-autoriza]');
+  for (let i = 0; i < (await todas.count()); i++) await todas.nth(i).check();
+  await p.getByLabel('Nombre de quien autoriza').fill('Persona Ficticia Cliente');
+  await p.getByRole('radio', { name: 'Teléfono' }).click();
+  await p
+    .locator('[data-autorizacion] [data-observaciones]')
+    .fill('El cliente autorizó todo por teléfono');
+  await p.locator('[data-total]:not(:has-text("Calculando"))').first().waitFor();
+  await p.locator('[data-registrar]').click();
+  await p.locator('[data-resultado]').waitFor();
+  await foto(p, captura);
+  await p.locator('[data-resultado] [data-cerrar]').click();
+}
+
+/** En el panel de asignación ya abierto: la actividad de la primera mano de obra propuesta, con el técnico y 30 minutos. */
+async function crearActividad(p) {
+  const propuesta = p.locator('[data-propuesta]').first();
+  await propuesta.waitFor();
+  await propuesta.locator('[data-tecnico-actividad]').selectOption({ index: 1 });
+  await propuesta.locator('[data-estimado]').fill('30');
+  await propuesta.locator('[data-crear-actividad]').click();
+  await p.locator('[data-propuesta]').first().waitFor({ state: 'detached' });
+}
+
+/** Mis trabajos (mecánico): termina la actividad con la descripción dada, con la línea hecha. */
+async function terminarActividad(m, descripcion) {
+  const t = await trabajoDeS(m, descripcion);
+  await t.locator('[data-terminar]').click();
+  await t.locator('[data-panel]').waitFor();
+  await t.locator('[data-hecho-si]').check();
+  await t.locator('[data-panel] [data-guardar]').click();
+  await m.locator('[data-hecho]').first().waitFor();
+}
+
+/** Caja > Mi turno: si no hay turno abierto lo abre (en la corrida completa ya lo abrió el paso 16 de §14.1). */
+async function turnoAbierto(p) {
+  await irA(p, 'Caja', 'Mi turno');
+  const abierto = p.locator('[data-turno-abierto]');
+  const abrir = p.getByRole('button', { name: 'Abrir turno' });
+  await abierto.or(abrir).first().waitFor();
+  if (await abierto.isVisible()) return;
+  await p.locator('ui-selector button, ui-selector [role=combobox]').first().click();
+  await p.getByRole('option', { name: /C1/ }).click();
+  await p.getByLabel('Fondo inicial').fill('500');
+  await abrir.click();
+  await abierto.waitFor();
+}
+
+/** En el diálogo de cobro ya abierto: lee el importe, paga en efectivo exacto (Enter) y cierra. */
+async function cobrarEnEfectivo(p, captura) {
+  await p.locator('app-cobro-dialogo [data-total] strong').waitFor();
+  const total = limpio(await p.locator('app-cobro-dialogo [data-total] strong').innerText());
+  await p.locator('.cobro [data-forma="efectivo"] input').press('Enter');
+  await p.locator('.cobro [data-registrado]').waitFor();
+  await foto(p, captura);
+  await p.locator('.cobro [data-nueva-venta]').click();
+  await p.locator('app-cobro-dialogo').waitFor({ state: 'detached' });
+  return total;
+}
+
+async function recorrerE142({ s, leer, asesor, jefe, mec, almacen, cajero, datos }) {
+  const e2 = s.e142;
+  const E = (datos.e142 = { pasos: [] });
+  const cod = e2.codigos;
+  const piezas = ['F', 'H', 'P'];
+
+  /** Lo que la tabla de §14.2 pide tras el paso `n`, leído de la API con el administrador. */
+  const anotar = async (n) => {
+    const o = await leer(`/tal/ordenes/${E.ordenId}`);
+    const lineas = (await leer(`/tal/ordenes/${E.ordenId}/lineas`)).elementos ?? [];
+    const linea = (k) => {
+      const l = lineas.find((x) => x.codigo === cod[k]);
+      return l
+        ? {
+            lineaId: l.lineaId,
+            estado: l.estado,
+            sustituyeAId: l.sustituyeAId ?? null,
+            autorizada: l.autorizada,
+            consumida: l.consumida,
+            noRequerida: l.noRequerida,
+            reservada: l.reservada,
+            porSurtir: l.porSurtir,
+            cobrada: l.cobrada,
+          }
+        : null;
+    };
+    const pz = {};
+    let movimientos = 0;
+    let movimientosTodos = 0;
+    for (const k of piezas) {
+      const v =
+        (await leer(`/inv/saldos?conceptoId=${e2.ids[k]}&almacenId=${s.almacenId}`)).datos?.[0] ??
+        {};
+      pz[k] = [Number(v.existencia ?? 0), Number(v.reservado ?? 0)];
+      const m =
+        (
+          await leer(
+            `/inv/movimientos?conceptoId=${e2.ids[k]}&almacenId=${s.almacenId}&pagina=1&tamano=50`,
+          )
+        ).datos ?? [];
+      movimientos += m.filter((x) => String(x.origen?.tipo ?? '').startsWith('tal')).length;
+      movimientosTodos += m.length;
+    }
+    const docs = await leer('/ven/documentos?pagina=1&tamano=50');
+    // Dinero recibido: lo que entró como anticipo (menos lo devuelto) más lo cobrado del documento que no vino del anticipo.
+    const ants =
+      (await leer(`/ven/anticipos?origenTipo=tal.orden&origenId=${E.ordenId}&pagina=1&tamano=50`))
+        .datos ?? [];
+    const sumaA = (campo) => ants.reduce((t, a) => t + cts(a[campo] ?? 0), 0);
+    const anticipo = {
+      cuantos: ants.length,
+      importe: sumaA('importe'),
+      aplicado: sumaA('aplicado'),
+      devuelto: sumaA('devuelto'),
+      saldo: sumaA('saldo'),
+    };
+    let delDocumento = 0;
+    if (E.cierre?.id) {
+      const d = await leer(`/ven/documentos/${E.cierre.id}`);
+      delDocumento = cts(d.total) - cts(d.saldoPorPagar) - anticipo.aplicado;
+    }
+    E.pasos.push({
+      paso: n,
+      estado: o.estado ?? null,
+      version: o.version ?? null,
+      complementarioPendiente: o.complementarioPendiente ?? null,
+      piezas: pz,
+      lineas: { F: linea('F'), H: linea('H'), P: linea('P') },
+      movimientos,
+      movimientosTodos,
+      documentos: docs.total ?? docs.datos?.length ?? null,
+      anticipo,
+      dinero: anticipo.importe - anticipo.devuelto + delDocumento,
+    });
+  };
+
+  // ---------------------------------------------------------------- 0. Recepción y presupuesto 1 (antes de la tabla).
+  await paso(
+    '14.2 · 0. Recibir la unidad y enviar el presupuesto 1: 1 × S y 2 × F por 1,624.00',
+    async () => {
+      const docs = await leer('/ven/documentos?pagina=1&tamano=50');
+      E.documentosAntes = docs.total ?? docs.datos?.length ?? null;
+      const p = asesor.p;
+      Object.assign(E, await recibir(p, e2.unidad, '2500'));
+      await abrirOrden(p, E.folio);
+      await pestana(p, 'Presupuesto');
+      await p.locator('[data-crear]').click();
+      await agregarLinea(p, 'Mano de obra', cod.S, 1, e2.descripciones.S);
+      await agregarLinea(p, 'Refacción', cod.F, e2.pide.F);
+      E.presupuestoPantalla = await totalDelPresupuesto(p, conComas(e2.presupuesto1));
+      await foto(p, 'E142-0-presupuesto');
+      await p.locator('[data-presentar]').click();
+      await p.locator('[data-autorizar]').waitFor();
+    },
+  );
+
+  // ---------------------------------------------------------------- 1. Autoriza el presupuesto 1.
+  await paso('14.2 · 1. El cliente autoriza el presupuesto 1 (se reserva la única F)', async () => {
+    await autorizarTodo(asesor.p, 'E142-1-autorizada');
+    await anotar(1);
+  });
+
+  // ---------------------------------------------------------------- 2. Anticipo en caja, buscando la orden por folio.
+  await paso('14.2 · 2. La caja recibe un anticipo de 1,000.00 a nombre de la orden', async () => {
+    const p = cajero.p;
+    await turnoAbierto(p);
+    await irA(p, 'Ventas', 'Anticipos');
+    await p.locator('[data-recibir]').click();
+    const r = p.locator('app-anticipo-recibir');
+    await r.locator('[data-elegir-cliente]').click();
+    await p.getByLabel('Buscar cliente').fill('Transportes');
+    await p.waitForTimeout(900); // la búsqueda espera a que se deje de escribir
+    await p.getByRole('button', { name: /Elegir a Transportes/ }).click();
+    await r.locator('[data-cliente]', { hasText: 'Transportes' }).waitFor();
+    await r.getByLabel('Importe del anticipo').fill(e2.anticipo);
+    await r.getByLabel('Folio de la orden de taller (opcional)').fill(E.folio);
+    await r.locator('[data-buscar-orden]').click();
+    await r.locator(`[data-orden="${E.folio}"]`).click();
+    await r.locator('[data-orden-elegida]').waitFor();
+    E.anticipo = { ordenElegida: limpio(await r.locator('[data-orden-elegida]').innerText()) };
+    await foto(p, 'E142-2-anticipo-orden');
+    await r.locator('[data-continuar]').click();
+    E.anticipo.cobroPantalla = await cobrarEnEfectivo(p, 'E142-2-anticipo-cobrado');
+    await anotar(2);
+  });
+
+  // ---------------------------------------------------------------- 3. Entregar 1 × F; comenzar S.
+  await paso('14.2 · 3. Entregar 1 × F y comenzar S', async () => {
+    await entregar(almacen.p, cod.F, 1, 'E142-3-entregar-F');
+    const p = jefe.p;
+    await abrirOrden(p, E.folio);
+    await asignar(p, 'responsable');
+    await crearActividad(p);
+    await p.locator('[data-cerrar-asignacion]').click();
+    const t = await trabajoDeS(mec.p, e2.descripciones.S);
+    await t.locator('[data-comenzar]').click();
+    await t.locator('[data-terminar]').waitFor();
+    E.actividadEnCurso = true;
+    await foto(mec.p, 'E142-3-comenzada');
+    await anotar(3);
+  });
+
+  // ---------------------------------------------------------------- 4. Sustituir la F que falta por H.
+  await paso(
+    '14.2 · 4. Sustituir la F que falta por H (cuesta más: propuesta en un complementario)',
+    async () => {
+      const p = jefe.p;
+      await abrirOrden(p, E.folio);
+      await pestana(p, 'Trabajo');
+      await p
+        .locator('[data-refaccion]')
+        .filter({ hasText: cod.F })
+        .locator('[data-sustituir]')
+        .click();
+      const f = p.locator('[data-formulario-sustitucion]');
+      await f.waitFor();
+      await f.locator('[data-buscar-concepto]').fill(cod.H);
+      await f.locator('[data-buscar-concepto]').press('Enter');
+      await f
+        .locator('[data-resultado]')
+        .filter({ hasText: `${cod.H} ·` })
+        .first()
+        .click();
+      await f.locator('[data-elegido]').waitFor();
+      await f.locator('[data-cantidad]').fill('1');
+      await f.locator('[data-motivo]').fill('La segunda F no llega');
+      await foto(p, 'E142-4-sustituir');
+      const respuesta = p.waitForResponse(
+        (x) => x.request().method() === 'POST' && /\/sustituir$/.test(x.url()),
+      );
+      await f.locator('[data-confirmar-sustitucion]').click();
+      const r = await respuesta;
+      const cuerpo = await r.json().catch(() => ({}));
+      E.sustitucion = {
+        estado: r.status(),
+        hereda: cuerpo.heredaAutorizacion ?? null,
+        estadoLinea: cuerpo.lineaNueva?.estado ?? null,
+        lineaNueva: cuerpo.lineaNueva?.id ?? null,
+      };
+      await p.locator('[data-refacciones] [data-hecho]').waitFor();
+      // El aviso en la ficha (otra vez abierta) y en la tarjeta del tablero.
+      await abrirOrden(p, E.folio);
+      await p.locator('[data-complementario]').waitFor();
+      E.avisoFicha = limpio(await p.locator('[data-complementario]').innerText());
+      await foto(p, 'E142-4-aviso-ficha');
+      await irA(p, 'Taller', 'Tablero');
+      const tarjeta = p.locator('[data-tarjeta]').filter({ hasText: E.folio }).first();
+      await tarjeta.waitFor();
+      await tarjeta
+        .getByText('Trabajo adicional por autorizar')
+        .waitFor({ timeout: 15_000 })
+        .catch(() => {});
+      E.avisoTablero = limpio(await tarjeta.innerText());
+      await foto(p, 'E142-4-aviso-tablero');
+      await anotar(4);
+    },
+  );
+
+  // ---------------------------------------------------------------- 5. Ampliación en el mismo complementario, y enviarlo.
+  await paso(
+    '14.2 · 5. Ampliar el complementario con S2 y 2 × P y enviarlo por 928.00',
+    async () => {
+      const p = asesor.p;
+      await abrirOrden(p, E.folio);
+      await pestana(p, 'Presupuesto');
+      await p.getByRole('heading', { name: /^Versión 2 · complementario/ }).waitFor();
+      await agregarLinea(p, 'Mano de obra', cod.S2, 1, e2.descripciones.S2);
+      await agregarLinea(p, 'Refacción', cod.P, e2.pide.P);
+      E.complementarioPantalla = await totalDelPresupuesto(p, conComas(e2.complementario));
+      await foto(p, 'E142-5-complementario');
+      await p.locator('[data-presentar]').click();
+      await p.locator('[data-autorizar]').waitFor();
+      await anotar(5);
+    },
+  );
+
+  // ---------------------------------------------------------------- 6. El cliente autoriza el complementario.
+  await paso('14.2 · 6. El cliente autoriza el complementario (F: 1 no requerida)', async () => {
+    await autorizarTodo(asesor.p, 'E142-6-autorizado');
+    await anotar(6);
+  });
+
+  // ---------------------------------------------------------------- 7. Entregar 1 × H y 2 × P.
+  await paso('14.2 · 7. Entregar 1 × H y 2 × P', async () => {
+    await entregar(almacen.p, cod.H, 1, 'E142-7-entregar-H');
+    await entregar(almacen.p, cod.P, e2.pide.P, 'E142-7-entregar-P');
+    await anotar(7);
+  });
+
+  // ---------------------------------------------------------------- 8. Sobró 1 × P: devolver sin reposición.
+  await paso('14.2 · 8. Devolver 1 × P que sobró, sin reposición', async () => {
+    const p = jefe.p;
+    await abrirOrden(p, E.folio);
+    await pestana(p, 'Trabajo');
+    await p
+      .locator('[data-refaccion]')
+      .filter({ hasText: cod.P })
+      .locator('[data-devolver]')
+      .click();
+    const f = p.locator('form:has(#devolucion-cantidad)');
+    await f.waitFor();
+    await f.locator('input[name="entrega-original"]').first().check();
+    await f.locator('[data-cantidad]').fill('1');
+    await f.locator('[data-motivo]').selectOption('sobrante');
+    await f.locator('input[name="condicion"][value="vendible"]').check();
+    await f.locator('input[name="reponer"][value="no"]').check();
+    await f.locator('[data-tecnico]').selectOption({ index: 1 });
+    await f.locator('[data-nota]').fill('Sobró una pastilla');
+    E.devolucion = {
+      reponer: await f.locator('input[name="reponer"]:checked').getAttribute('value'),
+    };
+    await foto(p, 'E142-8-devolver');
+    await f.locator('[data-confirmar-devolucion]').click();
+    await p.locator('[data-refacciones] [data-hecho]').waitFor();
+    await anotar(8);
+  });
+
+  // ---------------------------------------------------------------- 9. Terminar S, S2 y el trabajo; calidad pasa.
+  await paso(
+    '14.2 · 9. Terminar S y S2 (mecánico), terminar el trabajo y calidad pasa (jefe)',
+    async () => {
+      await terminarActividad(mec.p, e2.descripciones.S);
+      const p = jefe.p;
+      await abrirOrden(p, E.folio);
+      await p.locator('[data-accion="asignar"]').click();
+      await p.locator('[data-asignacion]').waitFor();
+      await crearActividad(p);
+      await p.locator('[data-cerrar-asignacion]').click();
+      const t = await trabajoDeS(mec.p, e2.descripciones.S2);
+      await t.locator('[data-comenzar]').click();
+      await t.locator('[data-terminar]').waitFor();
+      await terminarActividad(mec.p, e2.descripciones.S2);
+      E.actividadesTerminadas = 2;
+      await abrirOrden(p, E.folio);
+      await p.locator('[data-accion="terminarTrabajo"]').click();
+      await p.locator('[data-trabajo-terminado]').waitFor();
+      await p.locator('[data-accion="registrarCalidad"]').click();
+      await p.locator('app-taller-calidad [data-observaciones]').fill('Prueba de manejo sin ruido');
+      await p.locator('app-taller-calidad [data-pasa]').click();
+      await p.locator('app-taller-calidad [data-hecho]').waitFor();
+      await foto(p, 'E142-9-calidad');
+      await anotar(9);
+    },
+  );
+
+  // ---------------------------------------------------------------- 10. Cierre: 2,030.00 con el anticipo aplicado.
+  await paso(
+    '14.2 · 10. Cierre: un documento por 2,030.00, anticipo aplicado, por pagar 1,030.00',
+    async () => {
+      const p = jefe.p;
+      await abrirOrden(p, E.folio);
+      await pestana(p, 'Entrega');
+      await p.locator('[data-total]').first().waitFor();
+      await p.locator('[data-por-pagar]').waitFor();
+      E.cierrePantalla = limpio(await p.locator('[data-total]').first().innerText());
+      E.porPagarPantalla = limpio(await p.locator('[data-por-pagar]').innerText());
+      await foto(p, 'E142-10-condiciones');
+      const respuesta = p.waitForResponse(
+        (x) => x.request().method() === 'POST' && /\/cerrar$/.test(x.url()),
+      );
+      await p.locator('[data-cerrar]').click();
+      const cuerpo = await (await respuesta).json().catch(() => ({}));
+      E.cierre = {
+        id: cuerpo.documento?.id ?? null,
+        folio: cuerpo.documento?.folio ?? null,
+        total: cuerpo.documento?.total ?? null,
+        saldoPorPagar: cuerpo.documento?.saldoPorPagar ?? null,
+        anticipoAplicado: (cuerpo.anticiposAplicados ?? []).reduce(
+          (t, a) => t + Number(a.importe ?? 0),
+          0,
+        ),
+      };
+      await p.locator('[data-cerrada]').waitFor();
+      await foto(p, 'E142-10-cerrada');
+      await anotar(10);
+    },
+  );
+
+  // ---------------------------------------------------------------- 11. Cobrar el resto.
+  await paso(
+    '14.2 · 11. Cobrar en caja los 1,030.00 que faltan (sin mover inventario)',
+    async () => {
+      const p = cajero.p;
+      await turnoAbierto(p);
+      await irA(p, 'Caja', 'Pendientes de cobro');
+      const boton = E.cierre?.folio
+        ? p.getByRole('button', { name: `Cobrar ${E.cierre.folio}`, exact: true })
+        : p.getByRole('button', { name: /^Cobrar / }).first();
+      await boton.click();
+      // El anticipo ya se aplicó en el cierre: si la caja ofrece anticipos, el paso no sigue (se anota para la comprobación).
+      const cobro = p.locator('app-cobro-dialogo [data-total] strong');
+      const ofrece = p.locator('app-aplicar-anticipo-dialogo');
+      await cobro.or(ofrece).first().waitFor();
+      E.ofrecioAnticipos = await ofrece.isVisible();
+      if (E.ofrecioAnticipos)
+        throw new Error('La caja ofreció aplicar un anticipo que ya se aplicó en el cierre.');
+      E.cobroPantalla = await cobrarEnEfectivo(p, 'E142-11-cobrado');
+      await anotar(11);
+    },
+  );
+
+  // ---------------------------------------------------------------- 12. Entregar la unidad.
+  await paso('14.2 · 12. Entregar la unidad', async () => {
+    const p = asesor.p;
+    await abrirOrden(p, E.folio);
+    await pestana(p, 'Entrega');
+    await p.locator('[data-lectura]').fill('2600');
+    await p.locator('[data-recibio]').fill('Persona Ficticia Recibe');
+    await p.getByRole('radio', { name: 'No firma: motivo' }).click();
+    await p.locator('[data-motivo]').fill('Firmó en papel');
+    await p.locator('[data-entregar]').click();
+    await p.locator('[data-entregada]').waitFor();
+    await foto(p, 'E142-12-entregada');
+    await anotar(12);
   });
 }
