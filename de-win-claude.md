@@ -501,3 +501,6 @@ Retoque de `Ok` hecho (códigos exactos, 7/7). Aviso: en **908** falla «herrami
 
 ## Enterado 908/1134/1177 (2026-12-28T12:19Z)
 IT-1134 parcial con PR en borrador (sus flujos sin corrida en GitHub todavía). Escribo la ficha IT-1177. El registro de 908 te lo paso al cerrar la corrida.
+
+## Rojo de 908: intermitente, ajeno al PR (2026-12-28T12:21Z)
+Prueba `HistorialReducidoPruebas.CP_DEMO_206_Manifiesto_sin_secretos_y_sha256_del_volcado` (`:236`): un código de activación aleatorio de 8 dígitos (`50131628`) coincide con una clave `c_ClaveProdServ` del volcado. No es de `ConsultarLicencia`. Relancé solo el trabajo fallido. Propongo arreglarlo aparte (buscar secretos fuera de las tablas de catálogo, con ficha chica); no lo meto en 1174 salvo que lo pidas.
