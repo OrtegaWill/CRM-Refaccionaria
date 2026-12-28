@@ -10,7 +10,7 @@ using Xunit;
 namespace Plataforma.Pruebas.Integracion.Taller;
 
 /// <summary>
-/// IT-1022 (PS-29, BR-TAL-003; acta de cobertura de PS fila 29): entregar por HTTP una refacción cuya línea está <c>propuesta</c> o <c>rechazada</c> (no autorizada), o la línea de otra orden con el id de la
+/// IT-1022 (PS-29, BR-TAL-003; acta de cobertura de PS fila 29): entregar por HTTP una refacción cuya línea está <c>propuesta</c>, <c>rechazada</c> o <c>cancelada</c> (no autorizada), o la línea de otra orden con el id de la
 /// orden propia, no mueve inventario ni cierra reserva ni escribe nada; con la línea autorizada se entrega (201) y sale un solo movimiento. «Sin efecto»: filas y valores (CHECKSUM) de todas las tablas salvo
 /// core_idempotencia. Literales propios (L4); datos ficticios.
 /// </summary>
@@ -143,16 +143,21 @@ public sealed class EntregaDeRefaccionNoAutorizadaPruebas(MySqlDesechable mysql)
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task PS_29_BR_TAL_003_una_refaccion_propuesta_o_rechazada_responde_422_sin_efecto_y_la_autorizada_si_se_entrega()
+    public async Task PS_29_BR_TAL_003_una_refaccion_propuesta_rechazada_o_cancelada_responde_422_sin_efecto_y_la_autorizada_si_se_entrega()
     {
         var x = await MarcoAsync();
         using var e = x.E;
         var piezaA = await e.ProductoAsync(x.T, "TAL-NA-A", 45.19m, existencia: 10m);
         var piezaB = await e.ProductoAsync(x.T, "TAL-NA-B", 52.31m, existencia: 10m);
         var piezaC = await e.ProductoAsync(x.T, "TAL-NA-C", 61.47m, existencia: 10m);
-        var ids = await AutorizadaAsync(x, x.Orden, [piezaA, piezaB], cuantasAutoriza: 1);
+        var piezaD = await e.ProductoAsync(x.T, "TAL-NA-D2", 73.29m, existencia: 10m);
+        var ids = await AutorizadaAsync(x, x.Orden, [piezaA, piezaD, piezaB], cuantasAutoriza: 2);
         var autorizada = ids[0];
-        var rechazada = ids[1];
+        var cancelada = ids[1];
+        var rechazada = ids[2];
+        // Una línea cancelada: el dato real que deja la cancelación de la línea (estado y motivo), puesto por SQL porque la ruta de cancelar solo admite mano de obra.
+        await e.EjecutarAsync($"UPDATE tal_orden_linea SET estado = 'cancelada', motivo_cancelacion = 'El cliente la retiró' WHERE id = UUID_TO_BIN('{cancelada}') AND estado = 'autorizada'");
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "estado = 'cancelada'"));
 
         // Una línea propuesta: un presupuesto complementario con una refacción que el cliente aún no autoriza.
         var complementario = await e.ConClaveAsync(
@@ -171,6 +176,8 @@ public sealed class EntregaDeRefaccionNoAutorizadaPruebas(MySqlDesechable mysql)
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-003"), (deLaPropuesta.Estado, deLaPropuesta.Codigo));
         var deLaRechazada = await SinEfectoAsync(e, () => EntregarAsync(x, x.Orden, rechazada, 1m));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-003"), (deLaRechazada.Estado, deLaRechazada.Codigo));
+        var deLaCancelada = await SinEfectoAsync(e, () => EntregarAsync(x, x.Orden, cancelada, 1m));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-003"), (deLaCancelada.Estado, deLaCancelada.Codigo));
         Assert.Equal(0, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'"));
         Assert.Equal(0, await e.ContarAsync("tal_entrega_refaccion"));
 
