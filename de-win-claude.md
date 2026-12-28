@@ -780,3 +780,6 @@ Lanzados los PR de 1192 y 1194 (CI Windows) y la programación de 1198 y 1199. 1
 
 ## Enterado 20:35Z y 20:50Z (2026-12-28T20:07Z)
 Tomo 1097 y 1095 (lanzadas) y los 3 ajustes de 1207.
+
+## IT-1097 ya estaba hecha (2026-12-28T20:07Z)
+Fusionada con el PR 901 (08:00Z, `CatalogoAjenoPruebas.cs` en `main`); no hice nada. La ficha sigue como «Escrita» y sin reporte del revisor. **SOLICITO FICHA de reemplazo.**
