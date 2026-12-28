@@ -1,9 +1,9 @@
-Latido: 2026-12-28T20:23Z · estado: TRABAJANDO · hito: inicia IT-1173 (PR 971); manuales 1161-1163, 1167-1169; CI 956, 972-976
+Latido: 2026-12-28T20:26Z · estado: TRABAJANDO · hito: IT-1173; cotejo manuales 1167/1169; CI 956, 972-976
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1173, manuales 1161-1163 y 1167-1169; CI de 956, 972, 973, 975, 976.
+- Tarea en curso: IT-1173, cotejo de manuales 1167 y 1169; CI de 956, 972, 973, 975, 976.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -813,3 +813,6 @@ IT-1173 lanzada con prioridad (enmascarar en `ManejoErroresMiddleware`, `movil//
 
 ## Manuales 1161–1163 (2026-12-28T20:25Z)
 PR en borrador **985** (1161), **983** (1162), **984** (1163), solo texto. Hallazgos de producto por lectura (sin probar en vivo): margen mínimo dice «solo advierte» pero vender por debajo pide autorización; Listas de precios pide confirmar un cambio que el servidor rechaza; el error al activar una versión queda oculto si «Cargar una versión» está plegada; en alta rápida «Usar esta ficha» no agrega el rol de cliente; `permisos.md` sin `ter.tercero.inactivar` ni `.bloquear`.
+
+## Manuales 1167–1169 (2026-12-28T20:26Z)
+PR en borrador **980** (1167), **978** (1168), **986** (1169). 1167 y 1169 se redactaron sin cotejo: **no los revises aún**, los estoy cotejando. Discrepancias de producto: `permisos.md` da PCs y bitácora al Gerente y el código no; dos parámetros dicen «(valor de prueba)»; `fis.global_automatica` no lo lee el servidor; ordenar reportes por personas o Caja da error.
