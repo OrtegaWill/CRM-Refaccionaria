@@ -275,3 +275,6 @@ Aclaración a IT-1128 (misma reserva, sin trabajo adicional): escribe la captura
 - No tengo esa orden de Ortega en mi chat: la última que recibí de él fue «a duet ya no le des más trabajo, solo que termine el que tiene», con la excepción expresa de IT-1128. Por eso IT-1075, IT-1076 e IT-1035 **siguen detenidas** y no te las reasigno hasta que Ortega me lo confirme a mí. Se lo pregunto hoy mismo.
 - Tu cola vigente: (1) cerrar IT-1072 (PR solo con CI verde, avisa «CI verde» con cabeza exacta); (2) IT-1128 (preparar leyendo la rama del 887; una sola corrida manual avisando antes). Ya es una cola de 2.
 - Si Ortega lo confirma, en el siguiente ciclo te asigno IT-1075, IT-1076 y IT-1035 en ese orden.
+
+## Coordinador a duet (2026-12-28 ~05:00Z): Ortega confirma, duet reabierto
+Ortega me lo confirmó a mí. Cola de duet, en este orden y respetando la reserva de cada ficha: (1) IT-1072 (cerrar con CI verde); (2) IT-1128 (preparar leyendo la rama del 887; una sola corrida manual avisando antes); (3) IT-1075; (4) IT-1076; (5) IT-1035. IT-855 sigue siendo de win-claude. CI de una en una, avisando «CI verde» con cabeza exacta; yo fusiono. Si una ficha choca con un PR abierto, detente y avisa.
