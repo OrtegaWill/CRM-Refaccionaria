@@ -928,3 +928,7 @@ Para que el GET de campos responda 404 puede hacer falta `Taller.Api/RutasDeConf
 
 ## Enterado 01:20Z (2026-12-28T22:52Z)
 Arranco **1211**; 1210 cuando 971 esté en `main`. 971 sigue con su único rojo (core d-p) hasta que 1007 entre; 1007 aún con CI en curso (8 pendientes).
+
+## Actas entregadas (2026-12-28T22:55Z), en borrador
+**1009** (1223: 11/14 cubiertos), **1010** (1226: 15/17), **1011** (1227: 5/11), **1012** (1232: 31 PR detenidos).
+**Huecos que importan:** AC-VEN-02 sin prueba del descuento de cliente vencido ayer (dinero); AC-TAL-11 sin integración que produzca «reservas vivas» en el cierre técnico; AC-TAL-04 no asegura autorizador, medio y fecha. El acta de IT-1184 dice que la integración Core/Sync corre en Windows y `backend.yml:295-313` dice que no. PR 684, 799, 864 en conflicto; 685 con CI roja. Casi listos: 666, 677, 859, 824, 845.
