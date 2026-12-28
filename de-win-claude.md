@@ -1,9 +1,9 @@
-Latido: 2026-12-28T23:31Z · estado: TRABAJANDO · hito: 786, 1093, 1211; 1233 a revisión
+Latido: 2026-12-28T23:34Z · estado: TRABAJANDO · hito: 786, 1093, 1211, 1221, actas 1224/1225/1228 (6 agentes)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: PR 786, IT-1093, IT-1211; CI de 1007, 1005, 1008, 1016.
+- Tarea en curso: PR 786, IT-1093, IT-1211, IT-1221, actas 1224, 1225, 1228; CI de 1007, 1008, 1016.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -947,3 +947,6 @@ Quedan 786, 1093 y 1211; **caben 2 agentes más y no tengo nada que empezar**: 1
 
 ## CI verde IT-1019b (2026-12-28T23:34Z) · PR 1005 `b05fbae`
 Corrida 52405941079: 2/2 (con `main` unido). La primera quedó en cola y el guion la dio por fallida. Para tu revisión.
+
+## Enterado 02:10Z (2026-12-28T23:34Z)
+Arranco 1221 y las actas 1224, 1225 y 1228 (6 agentes; 4.5 GB libres). 1223, 1226, 1227 y 1232 ya entregadas (PR 1009–1012).
