@@ -15,7 +15,7 @@ const COLUMNAS = [
   'Estado',
   'Método',
   'Protección',
-  'Código vigente',
+  'Código sin usar',
   'Última actividad',
   'Acciones',
 ];
@@ -77,7 +77,10 @@ async function iniciarSesion(p, persona) {
 async function filas(p) {
   return p.locator('app-pcs ui-tabla').evaluate((t) => {
     const txt = (e) => (e?.innerText ?? '').replace(/\s+/g, ' ').trim();
-    const encabezados = [...t.querySelectorAll('[role=columnheader]')].map(txt);
+    // Los encabezados se leen por su texto, no por `innerText`: el estilo los muestra en mayúsculas.
+    const encabezados = [...t.querySelectorAll('[role=columnheader]')].map((h) =>
+      (h.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
     return [...t.querySelectorAll('[role=row].fila:not(.encabezado)')].map((r) => {
       const celdas = [...r.querySelectorAll('[role=gridcell]')].map(txt);
       const f = Object.fromEntries(encabezados.map((e, i) => [e, celdas[i] ?? '']));
@@ -150,7 +153,7 @@ async function aviso(p, texto) {
 }
 
 /** Lee el código del diálogo «Código de <nombre>», lo cierra con «Listo» y dice si quedó rastro en la página o el almacenamiento. */
-async function leerCodigo(p, nombre, etiqueta) {
+async function leerCodigo(p, nombre, etiqueta, donde) {
   const d = p.getByRole('dialog', { name: `Código de ${nombre}` });
   await d.waitFor();
   const codigo = limpio(await d.locator('[data-codigo]').innerText());
@@ -166,8 +169,7 @@ async function leerCodigo(p, nombre, etiqueta) {
   caso(`${etiqueta}: el código tiene 8 dígitos`, /^\d{8}$/.test(codigo), codigo.length);
   caso(
     `${etiqueta}: avisa que no se vuelve a mostrar y dónde se escribe`,
-    textoAviso.includes('Este código no se vuelve a mostrar') &&
-      textoAviso.includes('«Activar esta computadora»'),
+    textoAviso.includes('Este código no se vuelve a mostrar') && textoAviso.includes(donde),
     textoAviso,
   );
   caso(`${etiqueta}: muestra el vencimiento`, /^Vence el .+\.$/.test(vence), vence);
@@ -209,7 +211,7 @@ export async function recorrer({ navegador, siembra: s }) {
     R.filasIniciales = fs;
     R.encabezados = await p
       .locator('app-pcs [role=columnheader]')
-      .evaluateAll((hs) => hs.map((h) => h.innerText.replace(/\s+/g, ' ').trim()));
+      .evaluateAll((hs) => hs.map((h) => (h.textContent ?? '').replace(/\s+/g, ' ').trim()));
     caso('Columnas de la lista', json(R.encabezados) === json(COLUMNAS), json(R.encabezados));
     const propia = deNombre(fs, PC.propia)[0];
     caso(
@@ -236,8 +238,8 @@ export async function recorrer({ navegador, siembra: s }) {
     );
     caso(
       'La lista no muestra ningún código, solo «—» u «Hasta las …»',
-      fs.every((f) => /^(—|Hasta las \d{2}:\d{2})$/.test(f['Código vigente'])),
-      json(fs.map((f) => f['Código vigente'])),
+      fs.every((f) => /^(—|Hasta las \d{2}:\d{2})$/.test(f['Código sin usar'])),
+      json(fs.map((f) => f['Código sin usar'])),
     );
     await foto(p, 'pcs/lista');
   });
@@ -309,14 +311,14 @@ export async function recorrer({ navegador, siembra: s }) {
 
   await paso('E. Generar código: se ve una sola vez', async () => {
     await p.getByRole('button', { name: `Generar código de ${PC.nueva}`, exact: true }).click();
-    R.codigoNueva = await leerCodigo(p, PC.nueva, 'codigo-nueva');
+    R.codigoNueva = await leerCodigo(p, PC.nueva, 'codigo-nueva', 'autorizar-equipo'); // pendiente: se autoriza en Windows (IT-1064)
     // «Generar código» no vuelve a leer la lista; se lee pidiendo otra vez los pendientes y luego todos.
     await filtrar(p, 'Estado de la PC', 'Pendientes');
     await filtrar(p, 'Estado de la PC', 'Todos los estados');
     const fila = deNombre(await filas(p), PC.nueva)[0];
     caso(
       'La lista muestra solo la hora del código vigente',
-      /^Hasta las \d{2}:\d{2}$/.test(fila?.['Código vigente'] ?? ''),
+      /^Hasta las \d{2}:\d{2}$/.test(fila?.['Código sin usar'] ?? ''),
       json(fila),
     );
     caso(
@@ -337,7 +339,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await aviso(p, `Código de ${PC.nueva} anulado`);
     const fs = await esperarFilas(
       p,
-      (x) => deNombre(x, PC.nueva)[0]?.['Código vigente'] === '—',
+      (x) => deNombre(x, PC.nueva)[0]?.['Código sin usar'] === '—',
       'el código anulado',
     );
     caso(
@@ -437,10 +439,15 @@ export async function recorrer({ navegador, siembra: s }) {
       texto,
     );
     await d.getByRole('button', { name: 'Generar código', exact: true }).click();
-    R.codigoDeNuevo = await leerCodigo(p, PC.activa, 'codigo-de-nuevo');
+    R.codigoDeNuevo = await leerCodigo(
+      p,
+      PC.activa,
+      'codigo-de-nuevo',
+      '«Activar esta computadora»',
+    ); // activada por navegador
     const fs = await esperarFilas(
       p,
-      (x) => /^Hasta las/.test(deNombre(x, PC.activa)[0]?.['Código vigente'] ?? ''),
+      (x) => /^Hasta las/.test(deNombre(x, PC.activa)[0]?.['Código sin usar'] ?? ''),
       'el código vigente de la revocada',
     );
     const rev = deNombre(fs, PC.activa)[0];
