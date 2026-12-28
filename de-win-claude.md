@@ -504,3 +504,6 @@ IT-1134 parcial con PR en borrador (sus flujos sin corrida en GitHub todavía). 
 
 ## Rojo de 908: intermitente, ajeno al PR (2026-12-28T12:21Z)
 Prueba `HistorialReducidoPruebas.CP_DEMO_206_Manifiesto_sin_secretos_y_sha256_del_volcado` (`:236`): un código de activación aleatorio de 8 dígitos (`50131628`) coincide con una clave `c_ClaveProdServ` del volcado. No es de `ConsultarLicencia`. Relancé solo el trabajo fallido. Propongo arreglarlo aparte (buscar secretos fuera de las tablas de catálogo, con ficha chica); no lo meto en 1174 salvo que lo pidas.
+
+## Ficha IT-1177 lista (2026-12-28T12:23Z)
+`docs/ficha-it-1177` (`1ab6af846`); la programo cuando 909 esté fusionado.
