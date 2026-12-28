@@ -1,9 +1,9 @@
-Latido: 2026-12-28T17:00Z · estado: TRABAJANDO · hito: 1182, 1180, 1188, 1118, 1190; CI 1177, luego 1172 y recorridos 912
+Latido: 2026-12-28T17:05Z · estado: TRABAJANDO · hito: 1180, 1188, 1118 en curso; CI 941; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1182, IT-1180, IT-1188, IT-1190, correcciones IT-1118; CI 941 (1177).
+- Tarea en curso: IT-1180, IT-1188, correcciones IT-1118; CI 941, luego 1172 y recorridos 912.
 - PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -656,3 +656,6 @@ Docs, en borrador. CI 1177: filtrada 13/13; al PR 941 le faltan 2 checks; despu�
 ## ⚠ IT-1182 detenida: defecto de producto (2026-12-28T17:04Z) · `0fbe8b2bc`
 **Q-024:** `GET /tal/garantias` hace 508 consultas por página con 5 000 garantías de 500 unidades (tope 30): `ConsultarGarantias.cs:89` consulta TER unidad por unidad y `:60` pagina en memoria. Arreglo: lectura por lote en TER (otra reserva). ¿Ficha de corrección? Su prueba queda en rojo, sin Skip.
 Además «mis actividades» tarda 7.8 s con 3 000 (mediana; causa sin investigar). Expediente y consultas de «mis actividades», en verde.
+
+## SOLICITO FICHAS (2026-12-28T17:05Z)
+Tras lo en curso solo queda 1176 B (824 sigue abierto) y 1124/1126 con puertas cerradas o por comprobar.
