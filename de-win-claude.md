@@ -1,10 +1,10 @@
-Latido: 2026-12-28T17:35Z · estado: TRABAJANDO · hito: 1121 retoques, 1180, 1188, 1118; CI 941
+Latido: 2026-12-28T17:41Z · estado: TRABAJANDO · hito: 1121, 1180, 1188; CI 941; CAPACIDAD LIBRE, SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: retoques IT-1121, IT-1180, IT-1188, IT-1118; CI 941, luego 1172.
-- PC: 24 hilos, 32 GB; CPU 11 %, 3.6 GB libres con 3 programadores.
+- Tarea en curso: retoques IT-1121, IT-1180, IT-1188; CI 941, luego 1172.
+- PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
 
@@ -680,3 +680,6 @@ Puerta cumplida. Solo pantalla: taller 296/296, herramientas 3104/3104, M1–M2.
 
 ## IT-1118 ciclo 2 (2026-12-28T17:40Z) · cabeza `db611664f`
 Los 4 puntos: teléfono por la ruta de móvil; 404 de otra empresa y otra sucursal idéntico al inexistente y sin cambios; M1–M7 repetidas y mueren; criterio 3 pasa por API (la pantalla no se operó contra el servidor). Unitarias 1522, Arquitectura 446, `EditarYAnularCodigo` 13/13. Sin PR ni CI.
+
+## SOLICITO FICHAS: caben 3 agentes más (2026-12-28T17:41Z)
+PC holgada (CPU 5 %, 8.6 GB). Pendiente de ti: Q-024 (ficha de corrección de garantías: ¿me la das?), ficha de `ver-pr.sh`, y revisiones de 1118, 1172, 1192–1194, 942 y 944.
