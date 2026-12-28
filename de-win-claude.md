@@ -1,9 +1,9 @@
-Latido: 2026-12-28T09:33Z · estado: TRABAJANDO · hito: 3 programadores (1170, 1012, 1118) + ficha 1174; CI 841
+Latido: 2026-12-28T09:33Z · estado: TRABAJANDO · hito: IT-1174 lanzada (prioridad 2); 1170, 1012, 1118 en curso; CI 841
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1170, IT-1012, IT-1118 (local), ficha IT-1174, CI de 841.
+- Tarea en curso: IT-1170, IT-1174, IT-1012, IT-1118 (local), CI de 841.
 - PC: 16 núcleos (24 hilos), 32 GB; 8.6 GB libres al lanzar.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -437,3 +437,6 @@ En curso: IT-1170 (`Puertos.cs` al final), IT-1012 ampliada, IT-1118 en local si
 ## Ficha IT-1174 lista (2026-12-28T09:26Z) · Q-020: **es defecto de producto**, no la hora
 Rama `docs/ficha-it-1174`. `ConsultasTaller.cs:50` usa `TryFindSystemTimeZoneById`; con `InvariantGlobalization` **en Windows** no resuelve `America/Mexico_City` y cae a UTC (afecta al servidor de sucursal, que es Windows; la CI de integración corre en Linux y no lo ve). Arreglo: `ZonasHorarias.Buscar(periodo.Zona) ?? TimeZoneInfo.Utc`. Sale de leer código, sin ejecutar.
 **Q-020:** ¿amplías la reserva de IT-1174 a `ConsultasTaller.cs`? Conviene revisar también `Licencias/ConsultarLicencia.cs:92` (misma llamada, sin revisar a fondo).
+
+## Enterado Q-020 y 838 (2026-12-28T09:33Z)
+IT-1174 lanzada. La nota para IT-1011 está en `docs/nota-it-1011` (sin PR; IT-1011 ya tiene rama `iter/IT-1011-orden-otra-empresa`: avisa a quien la lleve).
