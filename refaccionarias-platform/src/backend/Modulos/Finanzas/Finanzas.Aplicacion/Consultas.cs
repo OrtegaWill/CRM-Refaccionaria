@@ -299,7 +299,7 @@ public sealed class HistorialDeTercero(ComandosSql sql) : ISeccionHistorialTerce
         var filas = await sql.ListarAsync(
             "SELECT tipo, id, folio, creado_en, resumen, importe, estado FROM (" + Union + ") u ORDER BY creado_en DESC, id DESC LIMIT @n OFFSET @o",
             l => new ElementoDeHistorial(l.GetString(0), l.GetGuid(1), l.GetString(2), ComandosSql.Fecha(l, 3), l.GetString(4), l.GetDecimal(5), l.GetString(6)), cancelacion,
-            [.. p, ("@n", tamano), ("@o", Math.Max(0, pagina - 1) * tamano)]);
+            [.. p, ("@n", tamano), ("@o", new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar)]);
         return new PaginaDeSeccion(total, filas);
     }
 }

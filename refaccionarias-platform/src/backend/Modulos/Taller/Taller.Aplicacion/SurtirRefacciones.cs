@@ -103,7 +103,7 @@ public sealed partial class SurtirRefacciones(
                 Utiles.Origen(actor, ahora).Con(("@l", l.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@n", nota)));
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("surtido_solicitado", Contexto(actor, ahora, new { lineas = elegidas.Select(l => l.Id), nota = nota is not null }, nota));
         var surtido = await espera.SurtidoAsync(ordenId, lineas, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
@@ -494,7 +494,7 @@ public sealed partial class SurtirRefacciones(
             }
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("requerido_ajustado", Contexto(actor, ahora, new { lineaId, anterior = linea.NoRequerida, nueva = noRequerida, cancelada = cancela }, motivo));
         var surtido = await espera.RevisarAsync(actor, ordenId, dominio, ahora, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
@@ -769,7 +769,7 @@ public sealed partial class SurtirRefacciones(
         Actor actor, FilaDeOrden orden, Guid lineaId, Guid registroId, Guid? movimientoId, DateTimeOffset ahora, string accion, object detalle, string? nota, string evento, string accionDeBitacora,
         CancellationToken ct)
     {
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(accion, Contexto(actor, ahora, detalle, nota));
         var surtido = await espera.RevisarAsync(actor, orden.Id, dominio, ahora, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);

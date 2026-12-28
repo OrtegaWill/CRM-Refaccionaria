@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Reportes.Contratos;
 using Plataforma.Reportes.Dominio;
@@ -145,7 +146,7 @@ public sealed class ConsultarExportaciones(
     public async Task<Resultado<object>> ListarAsync(SesionActual sesion, int pagina, int tamano, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var filas = await repositorio.DelSolicitanteAsync(sesion.EmpresaId, sesion.UsuarioId, (pagina - 1) * tamano, tamano, cancelacion);
+        var filas = await repositorio.DelSolicitanteAsync(sesion.EmpresaId, sesion.UsuarioId, new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar, tamano, cancelacion);
         var total = await repositorio.ContarDelSolicitanteAsync(sesion.EmpresaId, sesion.UsuarioId, cancelacion);
         return Resultado.Correcto<object>(new { datos = filas.Select(Estado).ToList(), pagina, tamano, total });
     }
@@ -181,7 +182,7 @@ public sealed class ConsultarExportaciones(
 
         var filtros = new FiltrosDeExportaciones(inicio, fin, consulta.SolicitoId, consulta.SucursalId, consulta.Estado, consulta.Reporte);
         var ahora = reloj.Ahora;
-        var filas = await repositorio.DeLaEmpresaAsync(sesion.EmpresaId, permitidas, filtros, ahora, (pagina - 1) * tamano, tamano, cancelacion);
+        var filas = await repositorio.DeLaEmpresaAsync(sesion.EmpresaId, permitidas, filtros, ahora, new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar, tamano, cancelacion);
         var total = await repositorio.ContarDeLaEmpresaAsync(sesion.EmpresaId, permitidas, filtros, ahora, cancelacion);
         // Sin registro no hay lista: si la bitácora falla (lanza o la operación devuelve un fallo), la consulta falla y no se entrega ninguna fila (BR-CORE-003).
         var registrada = await operacion.EjecutarAsync(
