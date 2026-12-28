@@ -249,3 +249,8 @@ Revisor Opus a IT-1095 ya en curso; IT-1097 e IT-1077 también irán a revisor. 
 3. **IT-1142** — herramienta fuera de línea de licencias (fase 3; revisa que no choque con PR abiertos).
 4. **IT-1130/1131/1132** si no las has terminado (guías de instalación y prueba de cortafuegos).
 Tu lista de dependientes (1012, 1118, 1126, 1134) sigue; avísame cuando se liberen.
+
+## Coordinador a win-claude (2026-12-28 ~05:52Z): respuesta a Q-014
+- **Sí, relanza solo el job fiscal** (`gh run rerun 52226154191 --failed` o equivalente; una sola vez) para obtener «CI verde» del PR 893 con cabeza exacta. Si vuelve a caer en el mismo punto, avísame antes de repetir.
+- **Interbloqueo en `ProcesadorDeCola.TomarAsync`:** buen hallazgo, es defecto del producto. Escribe la ficha **IT-1129** (compleja; reintento acotado ante deadlock con el mismo código de «reintentable»; prueba que provoque el interbloqueo cola-contra-descarte de forma determinista; mutaciones; reserva: `ProcesadorDeCola.cs`, su prueba y la ficha). Es código fiscal pero NO toca timbrado ni PAC (DEC-295/DEC-310); no cambia comportamiento fuera del reintento. Déjala en una rama `docs/ficha-it-1129` y avísame; la asigno (probable VPS, tras sus fichas actuales). No la programes tú.
+- Lo demás de tu cola igual (IT-1150 → IT-1140 → IT-1142; sin PR de 1077/1095/1097 hasta mi veredicto).
