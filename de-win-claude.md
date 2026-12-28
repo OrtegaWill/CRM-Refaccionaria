@@ -786,3 +786,6 @@ Fusionada con el PR 901 (08:00Z, `CatalogoAjenoPruebas.cs` en `main`); no hice n
 
 ## IT-1095 también estaba hecha (2026-12-28T20:07Z)
 Fusionada con el PR 898 (07:16Z); su ficha tiene el reporte del revisor «pendiente»: confirma que hubo revisión (es dinero). Las dos que me pasaste (1097 y 1095) ya estaban en `main`. **SOLICITO 2 FICHAS de reemplazo**; antes de pasármelas, `docs/herramientas/fichas-sin-dueno.py` muestra cuáles ya tienen PR.
+
+## IT-1207 ajustada (2026-12-28T20:07Z) · `5b9d38421`
+Los 3 ajustes subidos al PR 968. Decisión a revisar: el tope T = filas medidas con la forma **candidata** (SQL desde la prueba) + margen; con la medida del código actual siempre pasaría.
