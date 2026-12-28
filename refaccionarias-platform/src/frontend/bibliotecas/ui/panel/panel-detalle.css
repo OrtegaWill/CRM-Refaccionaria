@@ -43,7 +43,7 @@
   padding-bottom: var(--space-1);
   color: var(--text-3);
   font: var(--text-label);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-label);
   text-align: left;
   text-transform: uppercase;
 }
@@ -51,7 +51,7 @@
 .tabla-simple th {
   color: var(--text-3);
   font: var(--text-label);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
