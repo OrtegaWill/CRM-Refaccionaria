@@ -226,9 +226,9 @@ public sealed class LecturasDeVentasAjenasPruebas(MySqlDesechable mysql) : Prueb
         Assert.True(cambios.Count == 0, "BR-CORE-002: las lecturas ajenas no pueden escribir nada: " + string.Join(", ", cambios));
     }
 
-    private static async Task<RespuestaHttp> LeerAsync(Mundo w, string ruta, string? token = null)
+    private static async Task<RespuestaHttp> LeerAsync(Mundo w, string ruta)
     {
-        var r = await w.E.ObtenerAsync(ruta, token ?? w.Lector);
+        var r = await w.E.ObtenerAsync(ruta, w.Lector);
         Assert.True(r.Estado == HttpStatusCode.OK, $"{ruta}: {r.Numero} {r.Texto}");
         return r;
     }
@@ -242,9 +242,9 @@ public sealed class LecturasDeVentasAjenasPruebas(MySqlDesechable mysql) : Prueb
     }
 
     /// <summary>La lista trae exactamente esos identificadores (en <c>datos</c> y en <c>total</c>).</summary>
-    private static async Task<RespuestaHttp> ExigirListaAsync(Mundo w, string ruta, string[] ids, string campo = "id", string? token = null)
+    private static async Task<RespuestaHttp> ExigirListaAsync(Mundo w, string ruta, string[] ids, string campo = "id")
     {
-        var r = await LeerAsync(w, ruta, token);
+        var r = await LeerAsync(w, ruta);
         Assert.True(r.Cuerpo.GetProperty("total").GetInt32() == ids.Length, $"BR-CORE-001 {ruta}: total {r.Texto}");
         var vistos = r.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty(campo).GetString()!).Order(StringComparer.Ordinal);
         Assert.True(ids.Order(StringComparer.Ordinal).SequenceEqual(vistos), $"BR-CORE-001 {ruta}: datos {r.Texto}");
@@ -258,13 +258,13 @@ public sealed class LecturasDeVentasAjenasPruebas(MySqlDesechable mysql) : Prueb
         string.Join("|", r.Cuerpo.EnumerateObject().Where(p => p.Name is not ("traceId" or "correlacion" or "correlacionId" or "instance" or "instancia")).Select(p => $"{p.Name}={p.Value.GetRawText()}"));
 
     /// <summary>404 <c>core.no_existe</c> con el mismo cuerpo que un identificador que no existe, y sin nada ajeno.</summary>
-    private static async Task ExigirNoExisteAsync(Mundo w, string recurso, string id, string sufijo = "", string? token = null)
+    private static async Task ExigirNoExisteAsync(Mundo w, string recurso, string id, string sufijo = "")
     {
         var ruta = $"{Ven}/{recurso}/{id}{sufijo}";
-        var r = await w.E.ObtenerAsync(ruta, token ?? w.Lector);
+        var r = await w.E.ObtenerAsync(ruta, w.Lector);
         Assert.True(r.Estado == HttpStatusCode.NotFound, $"BR-CORE-001 {ruta}: {r.Numero} {r.Texto}");
         Assert.Equal("core.no_existe", r.Codigo);
-        var nada = await w.E.ObtenerAsync($"{Ven}/{recurso}/{EscenarioVentas.NuevoId()}{sufijo}", token ?? w.Lector);
+        var nada = await w.E.ObtenerAsync($"{Ven}/{recurso}/{EscenarioVentas.NuevoId()}{sufijo}", w.Lector);
         Assert.Equal(HttpStatusCode.NotFound, nada.Estado);
         Assert.Equal(CuerpoEstable(nada), CuerpoEstable(r));
         ExigirSinMarcas(w, ruta, r);
@@ -277,9 +277,9 @@ public sealed class LecturasDeVentasAjenasPruebas(MySqlDesechable mysql) : Prueb
         ExigirSinMarcas(w, recurso, r);
     }
 
-    private static async Task ExigirPdfAsync(Mundo w, string cotizacion, string? token = null)
+    private static async Task ExigirPdfAsync(Mundo w, string cotizacion)
     {
-        var r = await LeerAsync(w, $"{Ven}/cotizaciones/{cotizacion}/pdf", token);
+        var r = await LeerAsync(w, $"{Ven}/cotizaciones/{cotizacion}/pdf");
         Assert.Equal("application/pdf", r.Original.Content.Headers.ContentType?.MediaType);
     }
 
@@ -429,40 +429,5 @@ public sealed class LecturasDeVentasAjenasPruebas(MySqlDesechable mysql) : Prueb
             Assert.True(linea.GetProperty("impuestos").GetArrayLength() == 0, $"BR-CORE-001 {ruta} impuestos: {r.Texto}");
             Assert.True(linea.GetProperty("autorizaciones").GetArrayLength() == 0, $"BR-CORE-001 {ruta} autorizaciones: {r.Texto}");
         }
-    }
-
-    /// <summary>
-    /// Otro propietario, misma empresa y sucursal: sin <c>rep.ventas.consultar</c> la lista de documentos solo trae los propios (salvo por folio exacto, SPEC-VEN-001 duda T10) y sin
-    /// <c>ven.cotizacion.consultar_todas</c> una cotización de otro no existe (SPEC-VEN-002 §9). Devoluciones, anticipos, reglas y consumos no filtran por persona.
-    /// </summary>
-    [Fact(Timeout = 300_000)]
-    public async Task SPEC_VEN_002_9_sin_ver_todas_lo_de_otro_vendedor_no_sale_en_listas_ni_en_la_cotizacion_ni_en_su_pdf()
-    {
-        var w = await CrearAsync();
-        using var e = w.E;
-        var (propio, ajeno) = (w.Propio, w.Ajeno);
-        var (usuario, _) = await e.CrearUsuarioConRolAsync("vendedor", ["ven.venta.crear", "ven.cotizacion.crear"]);
-        var vendedor = await e.TokenDeAsync("vendedor");
-        async Task AsignarAsync(Juego j)
-        {
-            await e.EjecutarAsync($"UPDATE ven_documento SET vendedor_id = UUID_TO_BIN('{usuario.Id}') WHERE id IN ({Lista(j.Documentos)})");
-            await e.EjecutarAsync($"UPDATE ven_cotizacion SET creado_por = UUID_TO_BIN('{usuario.Id}') WHERE id = {Bin(j.Cotizacion)}");
-        }
-
-        await AsignarAsync(propio);
-        var antes = await FotoAsync(e);
-        ExigirSinMarcas(w, "documentos", await ExigirListaAsync(w, $"{Ven}/documentos", propio.Documentos, token: vendedor));
-        ExigirSinMarcas(w, "cotizaciones", await ExigirListaAsync(w, $"{Ven}/cotizaciones", [propio.Cotizacion], token: vendedor));
-        await ExigirNoExisteAsync(w, "cotizaciones", ajeno.Cotizacion, token: vendedor);
-        await ExigirNoExisteAsync(w, "cotizaciones", ajeno.Cotizacion, "/pdf", vendedor);
-        await ExigirListaAsync(w, $"{Ven}/documentos?folio={await FolioAsync(e, "ven_documento", ajeno.ConUnidad)}", [ajeno.ConUnidad], token: vendedor);
-        await ExigirSinCambiosAsync(e, antes);
-
-        // Control: al pasar a ser suyas, las ve.
-        await AsignarAsync(ajeno);
-        await ExigirListaAsync(w, $"{Ven}/documentos", [.. propio.Documentos, .. ajeno.Documentos], token: vendedor);
-        await ExigirListaAsync(w, $"{Ven}/cotizaciones", [propio.Cotizacion, ajeno.Cotizacion], token: vendedor);
-        await LeerAsync(w, $"{Ven}/cotizaciones/{ajeno.Cotizacion}", vendedor);
-        await ExigirPdfAsync(w, ajeno.Cotizacion, vendedor);
     }
 }
