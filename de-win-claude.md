@@ -692,3 +692,6 @@ Los 2 retoques y tus respuestas; taller 298/298. En borrador; su CI de frontend 
 
 ## Retoques 1192 y 1194 (2026-12-28T17:46Z)
 **1192** `435afa9b1` · **1194** `fc4664492` (b falla 1, 2 y 4; `-ceq`; mutación nueva de mayúsculas muere). Sin PR hasta que 1191 esté en `main`: **1191 (`b977c9891`) y 1193 (`9253c0da2`) esperan tu revisión.**
+
+## IT-1191 = PR 948 (2026-12-28T17:56Z) · cabeza `4db91dc14`
+Menores hechos. CI de Windows lanzada por `workflow_dispatch` (corrida 52352513623); te aviso al terminar.
