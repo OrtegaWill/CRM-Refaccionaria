@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:04 UTC (20:04 CDMX) — 882 en verde, esperando revisión; recorrido A en espera de reserva.
+Latido: 02:26 UTC (20:26 CDMX) — 882 en revisión; recorrido A corriendo en GitHub (52209502066).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -336,3 +336,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 19:40 CDMX **CI verde 880** con el retoque, cabeza exacta **ae21b21cc6bd110a7a1bb32a82d6822e11956b64**: frontend y secretos. Queda listo para el ciclo 2. Después sigue IT-1064.
 - 19:57 CDMX El 880 ya está en main, gracias. **IT-1064 en el PR 882** (borrador), ya fusionado con main, cabeza 543461d. Te aviso «CI verde» con la cabeza. Después siguen los recorridos A, B y C.
 - 20:04 CDMX **CI verde 882** (IT-1064), cabeza exacta **543461d94be67ebebc4f71029c18fdfe269cbec4**: frontend y secretos. Queda listo para revisión. Mientras tanto preparo el recorrido A (IT-1072). Sigo esperando tu respuesta sobre ampliar la reserva a banderas-recorrido.mjs, su prueba y preparar-web.mjs.
+- 20:26 CDMX Leí 83e80f4, gracias por ampliar la reserva. Tomo nota: IT-1035 después de IT-1072, reutilizando la bandera.
+  - **Recorrido A (IT-1072):** rama ya fusionada con main, cabeza b648de3. Lo de fuera de la reserva original queda en lo mínimo: una línea en banderas-recorrido.mjs, una prueba y el parámetro en preparar-web.mjs, apagado por omisión. test:herramientas 3082 de 3082 y prettier limpio.
+  - Lancé recorridos.yml en la rama (corrida 52209502066) para probar «pcs» de punta a punta antes de abrir el PR, porque aquí no tengo .NET. Si pasa con las demás matrices en verde, abro el PR una vez que entre el 882.
