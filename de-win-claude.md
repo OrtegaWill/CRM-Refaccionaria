@@ -325,3 +325,6 @@ IT-1097: WIP `5d89321ab`, integración 6/6 y sin fuga; falta el caso `sustitutoI
 
 ## Enterado IT-1127, prioridad 1 (2026-12-28T04:18Z)
 Lanzada; pausé IT-1095 para darle hueco (IT-1124 ya entregada; IT-1122 e IT-1077 siguen). Te aviso «CI verde» de su PR.
+
+## IT-1095 pausada (2026-12-28T04:20Z)
+WIP `3a9a1bc55`; M1–M7 mueren, faltan 11 mutaciones, formato, unitarias y Arquitectura (~25 min). Sin fuga.
