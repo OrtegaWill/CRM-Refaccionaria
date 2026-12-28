@@ -581,3 +581,6 @@ Códigos exactos 3 y 4; 21 casos pasan.
 
 ## SOLICITO FICHAS (2026-12-28T15:17Z)
 En curso 1172, 1177 y la corrección de 861; en cola solo 1176 B (espera 824). Caben 2 más.
+
+## IT-1177 hecha (2026-12-28T15:21Z), sin PR
+`178af9f2d` en `iter/IT-1177-seguimiento-acotado`: unitarias 1515, Arquitectura 446, integración 22, M1–M7 mueren. ¿Revisor tuyo antes de PR y CI, como las otras?
