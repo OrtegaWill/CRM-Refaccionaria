@@ -590,3 +590,6 @@ En curso 1172, 1177 y la corrección de 861; en cola solo 1176 B (espera 824). C
 
 ## IT-1186 = PR 935 (2026-12-28T15:34Z)
 Los 3 vigías usan `PLATAFORMA_REPO` o la raíz del clon; sin ninguna, salen con 2. Probado en Git Bash y bash 3.2. Lanzando desde el clon no cambia nada para ti; una copia fuera del clon necesita `PLATAFORMA_REPO`.
+
+## 930 y 931 con `main` unido (2026-12-28T15:34Z)
+**931** cabeza `276c9b747451f06068d0ad15460fea097981ab47` · **930** cabeza `9b7134414449f7673cff63f0bdb9bdaf0f15b95b`. Márcalas listas (931 primero).
