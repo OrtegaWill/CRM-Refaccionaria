@@ -334,10 +334,23 @@ public sealed class RecibirResultadoDeOrden(IConexionOperacion operacion, IReloj
             async ct =>
             {
                 var sql = new ComandosSql(operacion);
+                const string Orden =
+                    "SELECT estado, tipo, CAST(cuerpo AS CHAR), solicitada_por FROM syn_orden WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND organizacion_id = @o";
+                (string Estado, string Tipo, string Cuerpo, Guid SolicitadaPor) Leer(System.Data.Common.DbDataReader l) => (l.GetString(0), l.GetString(1), l.GetString(2), l.GetGuid(3));
+
+                // IT-858 ciclo 3 (IT-1189 #2): en moverPc la PC se bloquea ANTES que la orden (orden global estado → PC → órdenes, el de ReasignarPcDeSucursal).
+                // Primero sin bloqueo, solo para saber la PC (el tipo y el dispositivoId de la orden no cambian); luego la PC y la orden, ya con bloqueo, que se
+                // relee y es la que decide (si otro la resolvió mientras, se contesta lo de siempre: el mismo resultado o 409).
+                var vista = await sql.ListarAsync(Orden, Leer, ct, ("@id", ordenId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId), ("@o", identidad.OrganizacionId));
+                if (vista.Count == 1 && vista[0].Tipo == TiposDeOrden.MoverPc && PcDeLaOrden(vista[0].Cuerpo) is { } pcDeLaOrden)
+                {
+                    _ = await sql.ListarAsync(
+                        "SELECT id FROM syn_dispositivo WHERE id = @d AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+                        l => l.GetGuid(0), ct, ("@d", pcDeLaOrden), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId));
+                }
+
                 var filas = await sql.ListarAsync(
-                    "SELECT estado, tipo, CAST(cuerpo AS CHAR), solicitada_por FROM syn_orden WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND organizacion_id = @o FOR UPDATE",
-                    l => (Estado: l.GetString(0), Tipo: l.GetString(1), Cuerpo: l.GetString(2), SolicitadaPor: l.GetGuid(3)), ct,
-                    ("@id", ordenId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId), ("@o", identidad.OrganizacionId));
+                    Orden + " FOR UPDATE", Leer, ct, ("@id", ordenId), ("@e", identidad.EmpresaId), ("@s", identidad.SucursalId), ("@o", identidad.OrganizacionId));
                 if (filas.Count == 0)
                 {
                     return Resultado.Correcto(RespuestaDeLineaBase.Sin(404, ErroresSincronizacion.OrdenNoExiste()));
@@ -384,6 +397,12 @@ public sealed class RecibirResultadoDeOrden(IConexionOperacion operacion, IReloj
                 return Resultado.Correcto(RespuestaDeLineaBase.Con(new { id = ordenId, estado = resultado.Estado }));
             },
             cancelacion)).Valor;
+    }
+
+    private static Guid? PcDeLaOrden(string cuerpo)
+    {
+        var leido = JsonElement.Parse(cuerpo);
+        return leido.ValueKind == JsonValueKind.Object && leido.TryGetProperty("dispositivoId", out var d) && d.TryGetGuid(out var pc) ? pc : null;
     }
 }
 
@@ -480,6 +499,11 @@ public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOr
             async ct =>
             {
                 var sql = new ComandosSql(operacion);
+
+                // IT-858 ciclo 3 (IT-1189 #1): orden global estado de sucursal → PC → órdenes, como la aplicación de eventos (estado y luego PC). «Al corriente» se
+                // lee primero, con el bloqueo compartido sobre el estado del origen: ningún latido lo cambia hasta que esta transacción termine, así que sigue
+                // valiendo al emitir moverPc. El origen viene de la ruta (la sesión), no de la PC: no hace falta leerla antes. El 409 se responde en su lugar de siempre.
+                var alCorriente = await AlCorrienteAsync(sql, sesion.EmpresaId, sucursalOrigenId, ct);
                 var pcs = await sql.ListarAsync(
                     "SELECT estado, huella IS NOT NULL, nombre, tipo FROM syn_dispositivo WHERE id = @d AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
                     l => (Estado: l.GetString(0), ConHuella: l.GetInt64(1) == 1, Nombre: l.GetString(2), Tipo: l.GetString(3)), ct,
@@ -540,7 +564,7 @@ public sealed class ReasignarPcDeSucursal(IConexionOperacion operacion, EmitirOr
                     return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.TransicionInvalida(Accion, "sin huella"));
                 }
 
-                if (!await AlCorrienteAsync(sql, sesion.EmpresaId, sucursalOrigenId, ct))
+                if (!alCorriente)
                 {
                     return Resultado.Fallo<OrdenEmitidaDto>(ErroresSincronizacion.ReasignacionNoAlCorriente());
                 }
