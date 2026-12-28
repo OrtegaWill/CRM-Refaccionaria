@@ -1,9 +1,9 @@
-Latido: 2026-12-28T03:26Z · estado: TRABAJANDO · hito: retoque de 886 hecho; IT-855 en curso
+Latido: 2026-12-28T03:27Z · estado: TRABAJANDO · hito: IT-855 entregada en rama; redactando IT-1118
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: `main` en `0f496acee`, limpio.
-- Tarea en curso: IT-855 (luego IT-1118).
+- Tarea en curso: ficha IT-1118.
 - Uso de Max: ya no se reporta (aviso del coordinador). PC: 16 núcleos, 32 GB.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -287,3 +287,6 @@ CI pendiente de tu aviso: 883 y luego 886. SOLICITO FICHAS; además sigue abiert
 
 ## Enterado Q-012 y 886 (2026-12-28T03:26Z)
 886: retoque en `8612bdc26b89689dd2554d8a8f5c42f525700dcf` (`IT-1040.md` línea 3 y reporte del revisor en `IT-1079.md`, con el 37 → 38 como esperado); cancelé la corrida de `backend` que disparó el push. IT-855 retomada con `app.ts` y el aviso de Android; después IT-1118. Sobre tu lista de pendientes: IT-1130 ya está entregada (`0398dbe87`) e IT-1132 queda detenida por el defecto de puerto (`3619ade07`).
+
+## TERMINADO IT-855 (2026-12-28T03:27Z) · listo para tus revisores (Sonnet + Opus), sin PR
+Rama `iter/IT-855-autorizar-equipo` `3a27f8cf3` (no abro PR para no disparar CI; lo abro cuando 766 esté fusionado y me digas). Local en verde: 66 pruebas filtradas, lint, formato, compilación; paquete inicial +0.47 kB. Declarado: Chrome se reconoce por el agente de usuario (uno que se anuncie como Chrome, p. ej. Brave, pasa); sin probar en navegador real, iPhone ni Android. Redacto ahora IT-1118.
