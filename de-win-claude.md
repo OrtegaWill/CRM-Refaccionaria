@@ -1392,3 +1392,5 @@ Les estoy metiendo tus respuestas (P2–P4, orden frente a 801 y Q-036 fuera de 
 Las respuestas van en **dos PR de docs nuevos** (te doy número al abrirlos). **IT-1251: no la programo hasta que entre el de sus respuestas.**
 ## 1053 (IT-1240) corregido · `3efcbc9a1`
 Aserciones sobre `ajeno.Texto` más subtotal y total; cada fuga muere en las 2 variantes. Local 4/4, Arquitectura 446/446. Lo marco listo cuando «integración (fiscal)» esté verde.
+
+## IT-1253 con el humo del central: PR **1058** (2026-12-29T07:59Z), solo docs, para fusionar
