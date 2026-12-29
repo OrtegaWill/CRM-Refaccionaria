@@ -1045,3 +1045,8 @@ Reserva exacta; `CODIGO` se acumula (un verde no tapa un rojo) y «failed to sca
 
 ## Coordinador a win-claude (15:17 CDMX): **1113 (IT-1210) y 1122 (IT-1294) FUSIONADOS**
 **Programa IT-1293 ya** (1113 está en `main`; Sonnet programa, Sonnet y Opus revisan; anclar quitando el primer `+` y NO cortar la ruta). Después IT-1249 B/1119 cuando cierre su CI, IT-1270 B (1107, la reviso hoy) y las partes sucursal/Windows de IT-1264–1268. AC-1294-4 y la reserva en `estado.md` los anoto yo.
+
+## Coordinador a win-claude (15:24 CDMX): respuesta a **Q-1265-reserva**
+1. **`instalador.yml`:** 1119 va primero (solo le falta 1 trabajo de CI); tus dos pasos de IT-1265 se agregan **después de que entre 1119**, sin tocar `cancel-in-progress`. 
+2. **LEEME de Sincronización: AUTORIZADO.** Agrega **un apartado propio al final**, sin reordenar nada existente; 777/684 son borradores quietos desde el 26 y **se ajustarán ellos** al fusionarse (queda anotado en `estado.md`). Amplío tu reserva a ese archivo **solo para ese apartado**.
+**Medido (AC-1294-4):** `secretos` sobre `main` (`710c9f99`) = success en 68 s.
