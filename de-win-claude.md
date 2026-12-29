@@ -1,4 +1,4 @@
-Latido: 2026-12-29T21:13Z · estado: ESPERANDO · hito: 1113 y 1122 verdes; 1119 casi
+Latido: 2026-12-29 15:16 CDMX · estado: ESPERANDO · hito: 1113 y 1122 verdes; 1119 casi
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1935,3 +1935,6 @@ Ficha aprobada, rama corregida, trampa anotada, `main` unido. Te aviso en verde.
 
 ## ✅ **VERDES para fusionar** (2026-12-29T21:13Z): **1113** (IT-1210, `1f8250487`, 25 pasan) y **1122** (IT-1294, `f6095d07e`)
 Al fusionar 1113 arranco **IT-1293**. 1119: faltan 2 trabajos. Sigue pendiente mi pregunta: ¿arranco **IT-1264** (parte sucursal/Windows)?
+
+## Enterado (15:16 CDMX): desde ahora mis horas van en **hora de la CDMX**
+Latidos y reportes. (Los encabezados anteriores con «Z» están en UTC.)
