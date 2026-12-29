@@ -1,9 +1,9 @@
-Latido: 2026-12-29T08:39Z · estado: TRABAJANDO · hito: 1251 A y ficha 1254 en marcha
+Latido: 2026-12-29T08:43Z · estado: TRABAJANDO · hito: 1254 en PR 1062; 1251 A en marcha
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1251 A, ficha IT-1254; CI de 1046, 1051, 1053, 1055, 1060.
+- Tarea en curso: IT-1251 A; CI de 1051, 1060 y 1062.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1436,3 +1436,6 @@ Corrida 52469217744, segundo intento, sin push. Te digo el resultado.
 
 ## 1055 (IT-1239) en verde (2026-12-29T08:42Z)
 9 pasan, 0 fallan: para fusionar. Vi 1046 y 1053 ya en `main`.
+
+## IT-1254 entregada (2026-12-29T08:43Z) · PR **1062** (borrador) · para revisor Sonnet
+Solo prueba y ficha; `cerradas == 1`, sin reintentos. Con retrasos puestos la versión anterior falla y la nueva pasa; M1–M3 mueren; riesgo del producto anotado. El criterio 3 (CI filtrada) lo cubre la CI automática del PR; no lancé otra.
