@@ -8,6 +8,7 @@
 //   - tablas con encabezado fijo, paginación compacta (Primero, Anterior, Siguiente, Último) y «Ver 50 filas»;
 //   - botones con su contenido centrado, ninguno tapado ni fuera de la pantalla, sin desplazamiento lateral;
 //   - los controles que había antes del rediseño siguen ahí (inventario mínimo por pantalla).
+import { banderasDeLaCopia } from './banderas-recorrido.mjs';
 import { comprueba, igual, limpieza, todo } from './comun.mjs';
 import { usuarioConRol } from './sembrar.mjs';
 
@@ -401,8 +402,56 @@ export async function preparar(c, s) {
 
 const nombres = (l) => l.map((x) => x.titulo);
 
-export async function comprobar({ v }) {
-  const r = v.datos.rediseno ?? {};
+/**
+ * IT-1035: con `fis` encendida, Configuración fiscal se abre en una instalación sin nada fiscal capturado (el recorrido solo mira,
+ * DEC-295: no captura emisor ni carga catálogos). Ese es un estado legítimo del producto y la pantalla lo muestra como aviso:
+ * `GET /fis/emisor` y `GET /fis/sucursal` dan 404 («todavía no se captura», `seccion-emisor.ts`) y `GET /fis/catalogos` da 422
+ * («Los catálogos del SAT no están cargados», aviso `data-error-catalogos` en `configuracion-fiscal.ts`). Solo esas tres
+ * peticiones exactas, de la persona del recorrido, y solo con `fis` encendida; cualquier otro 404 o error de consola sigue fallando.
+ */
+const SIN_CAPTURAR_404 = new Set(['/api/v1/fis/emisor', '/api/v1/fis/sucursal']);
+const SIN_CATALOGOS_422 = '/api/v1/fis/catalogos';
+const esDelRecorrido = (x) => /^rediseno-(escritorio|celular)$/.test(x.quien ?? '');
+export function sinLoFiscalSinCapturar(v) {
+  const esperados = [];
+  const aparte = (l, esperado) =>
+    (l ?? []).filter((x) => {
+      if (!esDelRecorrido(x) || !esperado(x)) return true;
+      esperados.push(x);
+      return false;
+    });
+  return {
+    v: {
+      ...v,
+      respuestas404: aparte(v.respuestas404, (x) => SIN_CAPTURAR_404.has(x.url)),
+      consola: aparte(
+        v.consola,
+        (x) => x.url === SIN_CATALOGOS_422 && /\b422 \(Unprocessable Entity\)/.test(x.texto ?? ''),
+      ),
+    },
+    esperados,
+  };
+}
+
+export async function comprobar({ v: observado }) {
+  // Con la copia reutilizada (`--reusar-web` sin recompilar) no se sabe con qué se compiló: se mira si Fiscal apareció.
+  const copia = banderasDeLaCopia();
+  const r = observado.datos.rediseno ?? {};
+  const conFis =
+    copia?.fis ??
+    Object.values(r).some((pv) =>
+      [...(pv?.Administración?.visibles ?? []), ...(pv?.Administración?.mas ?? [])].some(
+        (x) => x.titulo === 'Configuración fiscal',
+      ),
+    );
+  comprueba(
+    `rediseño: la copia ${conFis ? 'enciende' : 'no enciende'} \`fis\``,
+    true,
+    copia ? 'banderas de la copia de esta corrida' : 'copia reutilizada: deducido de lo recorrido',
+  );
+  const { v, esperados } = conFis
+    ? sinLoFiscalSinCapturar(observado)
+    : { v: observado, esperados: [] };
   for (const vista of ['escritorio', 'celular']) {
     const pv = r[vista] ?? {};
     for (const [seccion, esp] of Object.entries(ESPERADO)) {
@@ -424,9 +473,9 @@ export async function comprobar({ v }) {
           todas.includes(t),
           todo(todas),
         );
-      // IT-1035: la copia de `rediseno` enciende `fis` (banderas-recorrido.mjs), así que las pantallas de Fiscal en
-      // Administración se exigen siempre, todas.
-      const conBandera = esp.pantallasConBandera ?? [];
+      // IT-1035: pedido solo, `rediseno` enciende `fis` en su copia (banderas-recorrido.mjs): entonces las pantallas de Fiscal
+      // en Administración se exigen todas, sin mirar si alguna apareció. En `todos` la copia la trae apagada y no existen.
+      const conBandera = conFis ? (esp.pantallasConBandera ?? []) : [];
       for (const t of conBandera)
         comprueba(
           `${e}: «${t}» (con su bandera) está como pestaña o en «Más opciones»`,
@@ -605,5 +654,11 @@ export async function comprobar({ v }) {
       }
     }
   }
+  if (esperados.length)
+    comprueba(
+      'rediseño: Fiscal sin capturar (404 y 422 esperados, no cuentan)',
+      true,
+      todo(esperados),
+    );
   limpieza(v, 'rediseño');
 }
