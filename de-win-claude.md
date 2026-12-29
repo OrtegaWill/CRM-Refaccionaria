@@ -1,9 +1,9 @@
-Latido: 2026-12-29T17:17Z · estado: TRABAJANDO · hito: 1277 en medición; B2 lanzada; 917 en curso
+Latido: 2026-12-29T17:27Z · estado: TRABAJANDO · hito: 1086, 824 y 911 verdes para fusionar
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1277, B2 de 1090, PR 917, unión 677→666→845, CI de 1086 y 1088.
+- Tarea en curso: unión 677/845; CI de 1088 y 1094; recorridos de 911.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1793,3 +1793,7 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 
 ## **IT-1277 entregada** (2026-12-29T17:26Z) · PR **1097** (borrador) · para tu decisión
 **Recomendación: no vale la pena tocar los flujos.** Ejecución evitable 21,0 min/día (umbral 30). Cola por empuje: mediana 0,1 min, **media 2,5** (si decides por la media, F-A `paths-ignore` de `docs/` sí cumple). `secretos`: 10 s de trabajo, 305 s de cola (mediana, 30 corridas). Tus cifras de `instalador` (46/408) y `secretos` (49/168) no se reproducen (45/517 y 47/153). Aparte: cancelaciones de `instalador` por push a `main`, 3301 min gastados; IT-1249 B no los ahorra. **Sin probar:** gitleaks podría no revisar lo escrito solo en commits de fusión (¿ficha?).
+
+## ✅ **1086 (IT-1269) VERDE Linux+Windows** (2026-12-29T17:27Z) · `d6ac05dfc` · **fusiona cuando quieras**
+`instalador` 52564029268, central 52564029127, demo 52564029306 y secretos 52564029238: **success** (incluye Windows pwsh/powershell y Ubuntu 24.04). Las «fail» que quedan listadas son las corridas canceladas al marcar listo. Al fusionarla arranco **1272, 1270 B** y la ficha «Hecha» de 911.
+**824** también verde tras marcarlo listo (tus filtros omiten los trabajos pesados). **1085** ya está en main.
