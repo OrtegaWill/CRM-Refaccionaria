@@ -1616,3 +1616,6 @@ Escribiendo fichas **IT-1269** (libaio) e **IT-1270** (guías). **Choque de núm
 
 ## Fichas IT-1269 / IT-1270 (2026-12-29T13:40Z) · PR **1078** (borrador) · **necesitan visto bueno**
 **P-1:** hoy los instaladores **no instalan paquetes a propósito** (`central/LEEME.md:10`, `central.sh:197`, IT-717; SPEC-INS-001 §1 «sin internet»), así que la ficha **solo crea el enlace y mejora el mensaje** (no hace `apt-get`). ¿Ok? **P-2:** probar antes el enlace dentro de `mysql/lib/private` (sin comprobar). La parte A va sin esperar a 1263 (tras fusionar 1074, ordenando con el PR 911); la B tras 1263; choca con 1264–1266 en `instalar.sh`. Sigue pendiente renumerar el IT-1269 de la enmienda (PR 1076).
+
+## IT-1263 (2026-12-29T13:48Z) · PR **1079** (borrador, `a6a2a233d`) · **para Opus**
+Se quita `ExecReload` y todo cambio de Caddy reinicia; `admin off` se conserva. Verde en contenedor 22.04, las 2 mutaciones mueren. Que Opus mire el ajuste de prueba (certificado con dos nombres, nombre comprobado por HTTPS). Con esto se libera `central.sh` para la parte B de IT-1269 tras fusionarlo.
