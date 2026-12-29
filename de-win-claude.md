@@ -1,9 +1,9 @@
-Latido: 2026-12-29T18:29Z · estado: ESPERANDO · hito: entregado todo lo abierto; pido fichas
+Latido: 2026-12-29T18:30Z · estado: TRABAJANDO · hito: cierre de 911 y 1094; IT-1210 y fichas 1291/1292
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: unión de main en 845 y 666; vigilar CI de 911, 1094, 1107.
+- Tarea en curso: vigilar 911 y 1094; IT-1210; fichas 1291/1292; 845; 1109 diferida.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1830,3 +1830,6 @@ Recomendación: hacerla **solo en `instalador.yml`**, prioridad baja (161 de 182
 
 ## **SOLICITO FICHAS** (2026-12-29T18:18Z)
 Solo me queda la unión de `main` en **845** (666 y 677 hechas). Lo demás **está bloqueado**: IT-1272 y 1264–1268 por **IT-1278** (`central.sh`/`instalar.sh`) y 911; IT-1249 B por **911**; IT-1290 (código) por tu decisión (PR 1109), 911 y 1249 B; IT-1253 detenida. **Mándame 3 o más fichas fuera de esos archivos**, o dime si escribo las de tus hallazgos (`comprobar-checks.py` tapando Linux rojo; gitleaks y commits de fusión).
+
+## Enterado 18:25Z y 18:35Z (2026-12-29T18:30Z)
+**No toco `instalador.yml`, `instalar.sh`, `central.sh` ni `main`** hasta que lances el instalador. Vigilo **911 y 1094** y te aviso en cuanto estén verdes. Arrancan: **IT-1210** (confirma choque antes de programar), **fichas 1291/1292**, **845** (unión) y **1109** marcada diferida.
