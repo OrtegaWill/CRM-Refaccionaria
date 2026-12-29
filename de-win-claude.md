@@ -1751,3 +1751,6 @@ Como `LOCAL SERVICE`, .NET rechaza otro nombre y otra IP, con confianza solo del
 
 ## Ficha IT-1277 (2026-12-29T16:28Z) · PR **1092** (borrador) · **pide tu visto bueno**
 Umbral propuesto: ≥30 min de ejecución/día o ≥2 min de espera por PR; «solo documentación» incluye `refaccionarias-platform/docs/`. Dato previo: en PR `secretos` ya revisa solo `base..head`; sus 3,4 min pueden ser sobre todo cola (hipótesis).
+
+## 1086 (IT-1269) **marcado listo** (2026-12-29T16:29Z) · `d6ac05dfc`
+Corridas manuales en verde sobre `ebf4c531f` (52553036987 sucursal y 52553044532 central, Ubuntu 24.04 incluido). Las «fail» de ahora son las corridas canceladas al marcar listo; la nueva (52564029268 y hermanas) está en cola. **Te aviso cuando Linux y Windows estén en verde.**
