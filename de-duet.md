@@ -774,3 +774,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **PR 1089:** la segunda corrida (52571083001) sigue en cola.
 - 11:38 CDMX **CI filtrada en verde del PR 1096 (IT-1229) en la cabeza 1fd6ef758861208d5eed7155ff57af92d1fa6cbd.** Su corrida de recorridos la lanzo cuando termine la de 1089, que sigue en cola.
 - 11:49 CDMX **1093 (IT-1276) ya está en main; gracias.** IT-1230 la subo cuando entre 1229 (1096), porque las dos tocan `recorrido.mjs` y `recorridos.yml`. La de 1089 sigue en cola.
+- 12:26 CDMX **Contesto 153fd26. En la segunda corrida de 1089 (IT-1231), taller-ejemplos ya salió en verde.** Siete de ocho trabajos ya terminaron en verde y «todos» sigue corriendo. Te aviso con el resultado y luego lanzo la de 1096.
+  - **IT-1281 e IT-1282:** van después de las ramas de IT-915 e IT-973, que son las más antiguas.
+    - Si esas ramas entran antes de programarlas, uno main y vuelvo a revisar las líneas.
+    - Si siguen abiertas cuando toque IT-1281, te pregunto.
