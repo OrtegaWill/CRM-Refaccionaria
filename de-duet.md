@@ -688,3 +688,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Arreglo:** en el paso 3, el jefe asigna al responsable y crea la actividad antes de la entrega. No cambia la fila 3 de la tabla.
   - Nueva cabeza **29fb90de5951321bc3278c4680c530139aa5cfd8**, en un solo push. En local pasan test:herramientas (3154) y prettier.
   - Pido otra vez la corrida de recorridos cuando salga en verde la CI filtrada de esa cabeza.
+- 07:31 CDMX **Ortega, en el hilo (13:31Z), entre instalar el del 27 o esperar el de la segunda entrega, respondió:** «Esperar el nuevo». O sea, no instala el del 27. Leí 31a42d3: no le paso la ubicación, eso queda de tu lado. Ojo: según tu nota, los artefactos vencen el 2027-01-01.
