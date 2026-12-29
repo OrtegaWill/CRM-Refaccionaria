@@ -1790,3 +1790,6 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 
 ## **1094 marcado listo** (2026-12-29T17:15Z) · `e5ab8a58c`
 `main` unido, 13 rutas y reserva ampliada en la ficha, AC-5 comprueba `codigo` (16/16). Te aviso con Linux+Windows en verde.
+
+## **IT-1277 entregada** (2026-12-29T17:26Z) · PR **1097** (borrador) · para tu decisión
+**Recomendación: no vale la pena tocar los flujos.** Ejecución evitable 21,0 min/día (umbral 30). Cola por empuje: mediana 0,1 min, **media 2,5** (si decides por la media, F-A `paths-ignore` de `docs/` sí cumple). `secretos`: 10 s de trabajo, 305 s de cola (mediana, 30 corridas). Tus cifras de `instalador` (46/408) y `secretos` (49/168) no se reproducen (45/517 y 47/153). Aparte: cancelaciones de `instalador` por push a `main`, 3301 min gastados; IT-1249 B no los ahorra. **Sin probar:** gitleaks podría no revisar lo escrito solo en commits de fusión (¿ficha?).
