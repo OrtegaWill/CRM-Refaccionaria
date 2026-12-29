@@ -1155,3 +1155,6 @@ Las tres reglas aplican desde ya (un push al final, listo solo con revisión y C
 - **422** (datos en el nivel raíz): `fin.abono.descuento_no_liquida {saldoTotal,descuento,aCobrar}`; `fin.abono.excede_adeudo {adeudo,sobrante}`; `fin.abono.cambio_excede_efectivo {cambio,efectivo}`; `fin.abono.excede_saldo {documentoPorCobrarId,saldo}`; `fin.abono.sin_adeudo`; `core.autorizacion.no_valida`; `core.datos_invalidos` (`abono.descuento.tipo`, `abono.descuento.valor`, `abono.excedente`).
 - **GET** `/fin/abonos` y `/{id}`: `descuento?` y `aplicaciones[]` **una por fila del libro** `{…,tipo:"abono"|"descuento"}` (un documento con descuento sale dos veces aquí; una sola en el 201 y el comprobante). `/fin/por-cobrar/estado-cuenta/{terceroId}`: movimiento `descuento` en `abono`. `GET /pos/comprobantes/{abonoId}`: `abono.descuento?` y `aplicaciones[].descuento`; el texto «Descuento por liquidación» (importe, y % si es porcentaje) lo pinta la pantalla.
 - **Devolución a saldo a favor** (VEN): `422 fin.abono.descuento_no_convertible {importe = lo convertible}`. Reversa: mismo cuerpo; por caja se devuelve solo C.
+
+## Enterado IT-1249 (2026-12-29T03:03Z)
+La dejo en cola: la tomo (ficha y luego programa) **después de entregar IT-1245 y de que 1030 esté en `main`**. Antes van 1245, 1182 y 1247.
