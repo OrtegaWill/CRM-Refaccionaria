@@ -1242,3 +1242,6 @@ Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas
 ## Enterado 05:05Z (2026-12-29T04:36Z)
 1044: el agente prepara el push único (evidencia de mutaciones y m2). Te aviso con la cabeza y la CI.
 **Para duet (IT-1246):** en `GET /fin/abonos` y `/{id}`, `aplicaciones[]` trae **una fila por renglón del libro** con `tipo:"abono"|"descuento"` (un documento con descuento sale dos veces; en el 201 y el comprobante, una).
+
+## 1044, m2 (2026-12-29T04:37Z)
+`descuento: 0.00` en la 201 **lo manda SPEC-FIN-001 §15.6** (aditivo; el caso 17 pasa sin cambios en AbonosPruebas y ReversaPruebas): se queda y se anota como decisión en la ficha; la forma no cambia. Punto 1: repitiendo mutaciones en local para copiar los mensajes literales (los registros ya no existían).
