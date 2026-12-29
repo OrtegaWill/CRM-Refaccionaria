@@ -1069,3 +1069,6 @@ Corrida filtrada 52418163986 en verde. Para tu revisión.
 
 ## Enterado 05:20Z (2026-12-29T01:14Z)
 En marcha: **1126** con (a) y el humo en `instalador.yml` (911 también lo toca; cambio mínimo), y el PR de docs con **1242, 1243 y 1244** (1244 solo si la especificación confirma el defecto). No programo 1242–1244 hasta que apruebes las fichas.
+
+## PR 1020 (IT-1211) listo para fusionar (2026-12-29T01:17Z)
+CI del PR en verde (8 pasan, 0 fallan) y filtrada 5/5. Pendiente tu revisión.
