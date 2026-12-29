@@ -1,4 +1,5 @@
 import type { Comprobante } from '@nucleo/pos';
+import { cuerpoDeCarta } from './comprobante-carta';
 import { textoDeComprobante } from './impresion';
 
 /**
@@ -210,6 +211,125 @@ describe('Comprobante de un abono por caja (IT-049, SPEC-POS-001 §5.1)', () => 
       expect(filas).toContain(linea('Saldo del cliente', '$0.00'));
       expect(filas.every((l) => l.length <= n)).toBe(true);
     });
+
+  /** P-DL-2 (confirmado por Ortega): por porcentaje, el porcentaje entre paréntesis; por monto, solo el importe. */
+  const conDescuento = (descuento: object, importe: number) =>
+    ({
+      ...CON_DESCUENTO,
+      abono: { ...(CON_DESCUENTO as unknown as { abono: object }).abono, importe, descuento },
+    }) as unknown as Comprobante;
+  /** 15 % de 800.00 = 120.00; se cobran 680.00. */
+  const POR_CIENTO = conDescuento(
+    { tipo: 'porcentaje', valor: 15, importe: 120, saldoTotal: 800, autorizacionId: 'au-1' },
+    680,
+  );
+  /** 12.5 % de 850.00 = 106.25 (con decimales, la etiqueta no cabe sola en 58 mm). */
+  const POR_CIENTO_CON_DECIMALES = conDescuento(
+    { tipo: 'porcentaje', valor: 12.5, importe: 106.25, saldoTotal: 850, autorizacionId: 'au-1' },
+    743.75,
+  );
+  const renglon = (izq: string, der: string, n: number) =>
+    izq + ' '.repeat(n - izq.length - der.length) + der;
+
+  it('IT-1246, P-DL-2 (80 mm): por porcentaje, «Descuento por liquidación (15 %)» con el importe en el mismo renglón', () => {
+    const filas = textoDeComprobante(POR_CIENTO, '80').split('\n');
+    const i = filas.indexOf(renglon('ABONO', '$680.00', 48));
+    expect(i).toBeGreaterThan(-1);
+    expect(filas[i + 1]).toBe(renglon('Descuento por liquidación (15 %)', '$120.00', 48));
+  });
+
+  it('IT-1246, P-DL-2 (58 mm): por porcentaje, la etiqueta con el porcentaje en su renglón y la cifra debajo', () => {
+    const filas = textoDeComprobante(POR_CIENTO, '58').split('\n');
+    const i = filas.indexOf(renglon('ABONO', '$680.00', 32));
+    expect(filas.slice(i + 1, i + 3)).toEqual([
+      'Descuento por liquidación (15 %)',
+      renglon('', '$120.00', 32),
+    ]);
+    expect(filas.every((l) => l.length <= 32)).toBe(true);
+  });
+
+  it('IT-1246, P-DL-2 (58 mm): un porcentaje con decimales baja entero al renglón de la cifra, sin cortarse', () => {
+    const filas = textoDeComprobante(POR_CIENTO_CON_DECIMALES, '58').split('\n');
+    const i = filas.indexOf(renglon('ABONO', '$743.75', 32));
+    expect(filas.slice(i + 1, i + 3)).toEqual([
+      'Descuento por liquidación',
+      renglon('(12.5 %)', '$106.25', 32),
+    ]);
+    expect(filas.every((l) => l.length <= 32)).toBe(true);
+    expect(textoDeComprobante(POR_CIENTO_CON_DECIMALES, '80').split('\n')).toContain(
+      renglon('Descuento por liquidación (12.5 %)', '$106.25', 48),
+    );
+  });
+
+  for (const [formato, n] of [
+    ['58', 32],
+    ['80', 48],
+  ] as const)
+    it(`IT-1246, P-DL-2 (${formato} mm): por monto, solo «Descuento por liquidación» y el importe, sin porcentaje`, () => {
+      const t = textoDeComprobante(CON_DESCUENTO, formato);
+      const filas = t.split('\n');
+      const i = filas.indexOf(renglon('ABONO', '$700.00', n));
+      expect(filas.slice(i + 1, i + 3)).toEqual(
+        formato === '58'
+          ? ['Descuento por liquidación', renglon('', '$100.00', n)]
+          : [renglon('Descuento por liquidación', '$100.00', n), filas[i + 2]],
+      );
+      expect(t).not.toContain('%');
+    });
+
+  describe('hoja carta (IT-1246)', () => {
+    const carta = (c: Comprobante) => cuerpoDeCarta(c, false, { arriba: [], abajo: [] });
+    const totales = (h: string) =>
+      /<table class="totales" aria-label="Total del abono">.*?<\/table>/.exec(h)?.[0];
+
+    it('por porcentaje: renglón «Descuento por liquidación (15 %)» entre «ABONO» (solo lo cobrado) y «Saldo del cliente»', () => {
+      expect(totales(carta(POR_CIENTO))).toBe(
+        '<table class="totales" aria-label="Total del abono"><tbody>' +
+          '<tr class="total"><td>ABONO</td><td class="num">$680.00</td></tr>' +
+          '<tr><td>Descuento por liquidación (15 %)</td><td class="num">$120.00</td></tr>' +
+          '<tr><td>Saldo del cliente</td><td class="num">$0.00</td></tr></tbody></table>',
+      );
+    });
+
+    it('por monto: renglón «Descuento por liquidación» con el importe, sin porcentaje', () => {
+      const h = carta(CON_DESCUENTO);
+      expect(totales(h)).toBe(
+        '<table class="totales" aria-label="Total del abono"><tbody>' +
+          '<tr class="total"><td>ABONO</td><td class="num">$700.00</td></tr>' +
+          '<tr><td>Descuento por liquidación</td><td class="num">$100.00</td></tr>' +
+          '<tr><td>Saldo del cliente</td><td class="num">$0.00</td></tr></tbody></table>',
+      );
+      expect(h).not.toContain('%');
+    });
+
+    it('sin descuento (ausente, nulo o en cero por documento) la hoja sale idéntica a hoy', () => {
+      const a = (DEL_SERVIDOR as unknown as { abono: Record<string, unknown> }).abono;
+      const hoy = carta(DEL_SERVIDOR);
+      // El renglón de totales tal como lo arma `main` antes de IT-1246.
+      expect(totales(hoy)).toBe(
+        '<table class="totales" aria-label="Total del abono"><tbody>' +
+          '<tr class="total"><td>ABONO</td><td class="num">$600.00</td></tr>' +
+          '<tr><td>Saldo del cliente</td><td class="num">$150.50</td></tr></tbody></table>',
+      );
+      expect(hoy).not.toContain('Descuento');
+      for (const abono of [
+        { ...a, descuento: null },
+        {
+          ...a,
+          aplicaciones: [
+            {
+              documentoPorCobrarId: 'd-1',
+              folio: 'A-000010',
+              importe: 600,
+              saldoDespues: 150.5,
+              descuento: 0,
+            },
+          ],
+        },
+      ])
+        expect(carta({ ...DEL_SERVIDOR, abono } as unknown as Comprobante)).toBe(hoy);
+    });
+  });
 
   it('no se cae si el servidor no manda documento ni abono', () => {
     const vacio = { ...DEL_SERVIDOR, abono: undefined } as Comprobante;

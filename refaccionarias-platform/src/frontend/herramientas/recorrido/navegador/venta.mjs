@@ -275,6 +275,9 @@ export async function recorrer({ navegador, siembra: s }) {
   // IT-1246 (SPEC-FIN-001 §15): sin cobrar. El cobro pasa por el turno antes de pedir la autorización, y el del cajero ya se
   // cerró en H: se abre otro con fondo 0.00 (no es un turno cerrado ni mueve dinero). La autorización se cancela: no queda
   // abono, pago ni corte, y los totales del recorrido no cambian.
+  // Va al final y no antes de H (decisión del 2026-12-29): el 428 deja en la bandeja del supervisor una solicitud pendiente
+  // «de Cajero», y H abre la primera solicitud de Cajero de esa bandeja para aprobar el corte (y `comprobar` exige que sea la
+  // de la diferencia). Antes de H, H podría abrir y aprobar la del descuento.
   await paso('J. Liquidar con descuento: resumen y 428 de autorización, sin cobrar', async () => {
     await irA(p, 'Caja', 'Mi turno');
     await p.waitForTimeout(800);
