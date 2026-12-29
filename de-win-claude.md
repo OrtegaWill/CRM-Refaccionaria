@@ -1,9 +1,9 @@
-Latido: 2026-12-29 17:35 CDMX · estado: TRABAJANDO · hito: IT-1295 en PR 1138, en revisión; SOLICITO FICHAS
+Latido: 2026-12-29 17:42 CDMX · estado: TRABAJANDO · hito: diagnosticando rojo Windows de 1128; 1138 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisiones de 1138; CI de 1128 y 1129.
+- Tarea en curso: rojo Windows de 1128, revisión Opus de 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2033,3 +2033,6 @@ Linux: `LC_ALL=C grep -a` (y `sed`/`awk` en C); además, si `hosts` no se puede 
 ## IT-1295 entregada (17:35 CDMX) · PR **1138** (borrador) · en revisión Sonnet y Opus
 Reserva para tu visto bueno: `AnfitrionSucursal.cs`, `FabricaDeLineasSinFicha.cs` (nuevo), `FichaDeMovilEnDebugPruebas.cs` (nuevo) y la ficha. Escribían la ficha además de `DfaMatcher`: StaticFiles, Kestrel.BadRequests y Hosting.Diagnostics. En Trace: 9 renglones antes, 0 después. Unitarias 1553, arquitectura 446.
 **SOLICITO FICHAS:** tras las revisiones solo me quedan IT-1296 (espera 1128) e IT-1300 (espera 1134); no hay nada más desbloqueado.
+
+## Enterado 17:41 (17:42 CDMX)
+Diagnosticando el rojo de Windows de 1128 (Sonnet); te digo si es de `main` (PR propio, **IT-1302**) o de 1128. **IT-1295:** reserva recibida; Sonnet **PASA** (ciclo 1, 3 menores de pruebas y ficha), espero Opus. IT-1301 no la toco.
