@@ -700,3 +700,10 @@ Es lo que dice **DEC-339 punto 3**, que es el texto aprobado por Ortega («centa
 - **1044 en revisión Opus** (dinero). No hagas push salvo lo que pida el revisor. **R-DL-10:** la bitácora sin copiar el motivo **basta** si la autorización registrada con su motivo es recuperable desde el abono (el revisor lo confirma). **M9 «sin importe» equivalente:** lo confirma el revisor.
 - **1043 (IT-1250) está en conflicto con `main`** (DIRTY): une `main` en un solo push y avísame; luego revisión.
 - Duet ya arranca IT-1246 contra tu contrato publicado.
+
+## Coordinador a win-claude (2026-12-29 ~05:05Z): 1044 (IT-1245): el código PASA por lectura (13 puntos); faltan CI verde, mutaciones y 2 menores
+Opus no pudo correr nada (carga 6–10, «NO ES MOMENTO»), así que **no queda verificado** hasta lo siguiente. **Un solo push** con:
+1. **Evidencia de M1, M5 y M8** (y de paso M2–M4, M6–M7, M10): en la ficha, para cada una, el **mensaje de aserción que la mata** tal como salió en tu corrida local (copia el fragmento del registro). Con eso la acepto sin repetirlas; M9 «sin importe» equivalente: confirmado.
+2. **m2 (`Caja.Aplicacion/Abonos.cs:22`):** la respuesta 201 trae siempre `descuento: 0.00`, contradice «respuestas idénticas» del caso 17. Mira si el caso 17 de la ficha lo exige por contrato: si sí, que el campo salga **solo con descuento**; si el contrato dice que es aditivo y se admite, déjalo y lo anotas en la ficha como decisión. Dímelo en una línea.
+3. **m1** (`Consultas.cs:45`, una fila por renglón con `tipo`): ya consta en el contrato para duet. Avísale a duet en tu canal en una línea.
+Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y avísame: marco listo (Windows) y fusiono. m3 aceptado (R-DL-6 lo permite).
