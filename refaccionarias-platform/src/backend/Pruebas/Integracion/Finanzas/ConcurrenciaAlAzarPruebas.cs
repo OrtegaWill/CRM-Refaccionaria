@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Compartido;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
@@ -186,6 +187,115 @@ public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("fin.abono.ya_revertido", Assert.Single(resultados, r => !r.EsCorrecto).Error!.Codigo);
         Assert.Equal(500m, await e.SaldoAsync(documento));
         await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    /// <summary>
+    /// IT-1238, la causa del 1213: repetir la reversa sin identificador buscaba la aprobada bloqueando el índice y después la llave primaria, al revés que quien la consume. Una conexión
+    /// aparte la consume en los mismos dos pasos que el producto: con el orden único la reversa espera, la ve usada y pide otra; antes una de las dos moría.
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_004_repetir_sin_identificador_no_se_bloquea_con_quien_consume_la_misma_autorizacion()
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var (admin, _, motivo, abono, solicitud) = await ReversaAprobadaAsync(e);
+
+        await using var otra = new MySqlConnection(e.Cadena);
+        await otra.OpenAsync();
+        await using var transaccion = await otra.BeginTransactionAsync();
+        await EjecutarAsync(otra, transaccion, $"SELECT id FROM core_autorizacion WHERE id = UUID_TO_BIN('{solicitud}') FOR UPDATE");
+        var repetida = Task.Run(() => PedirReversaAsync(e, admin, abono, motivo, Guid.CreateVersion7()));
+        await CandadoDelClientePruebas.EsperarBloqueadasAsync(e, 1);
+        await EjecutarAsync(otra, transaccion, $"UPDATE core_autorizacion SET estado = 'usada', usada_en = {e.AhoraSql()} WHERE id = UUID_TO_BIN('{solicitud}')");
+        await transaccion.CommitAsync();
+
+        var (resultado, nueva) = await repetida.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Null(resultado);
+        Assert.NotEqual(solicitud, nueva!.SolicitudId);
+        Assert.Equal("vigente", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM fin_abono WHERE id = UUID_TO_BIN('{abono}')"));
+    }
+
+    /// <summary>IT-1238: buscar sin bloqueo no abre un doble consumo. Las dos ven la misma aprobada y esperan por ella; solo una la usa y la otra pide una nueva.</summary>
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_004_dos_operaciones_sin_identificador_no_consumen_la_misma_autorizacion()
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var (admin, _, _, abono, solicitud) = await ReversaAprobadaAsync(e);
+
+        await using var otra = new MySqlConnection(e.Cadena);
+        await otra.OpenAsync();
+        await using var transaccion = await otra.BeginTransactionAsync();
+        await EjecutarAsync(otra, transaccion, $"SELECT id FROM core_autorizacion WHERE id = UUID_TO_BIN('{solicitud}') FOR UPDATE");
+        var tareas = Enumerable.Range(0, 2).Select(_ => Task.Run(() => e.ConAutorizacionAsync(admin, s => s.GetRequiredService<IAutorizaciones>().ExigirAsync(
+            new PeticionDeAutorizacion(PermisosDeFinanzas.AbonoAutorizarReversa, "fin.abono", abono, 200m, UnidadDeValor.Importe, 0m, true), CancellationToken.None)))).ToArray();
+        await CandadoDelClientePruebas.EsperarBloqueadasAsync(e, 2);
+        await transaccion.RollbackAsync();
+
+        var resultados = await Task.WhenAll(tareas).WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal(solicitud, Assert.Single(resultados, r => r.Resultado is not null).Resultado!.Valor);
+        Assert.NotEqual(solicitud, Assert.Single(resultados, r => r.Solicitud is not null).Solicitud!.SolicitudId);
+        Assert.Equal(1, await e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'autorizacion' AND accion = 'usar' AND entidad_id = UUID_TO_BIN('{solicitud}')"));
+    }
+
+    /// <summary>
+    /// IT-1238, la red: si aprobar pierde un bloqueo mutuo se repite solo y deja un solo efecto; con credenciales malas, el fallo cuenta una vez. La conexión aparte retiene a la persona que
+    /// autoriza y después pide la solicitud; lleva más escrituras para que la base elija revertir la aprobación.
+    /// </summary>
+    [Theory(Timeout = 120_000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BR_CORE_004_aprobar_se_repite_tras_un_bloqueo_mutuo_sin_duplicar_su_efecto(bool credencialesMalas)
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var (admin, supervisor, motivo, abono) = await AbonoVigenteAsync(e);
+        var solicitud = (await PedirReversaAsync(e, admin, abono, motivo, Guid.CreateVersion7())).Solicitud!.SolicitudId;
+
+        await using var otra = new MySqlConnection(e.Cadena);
+        await otra.OpenAsync();
+        await using var transaccion = await otra.BeginTransactionAsync();
+        for (var i = 0; i < 40; i++)
+        {
+            await EjecutarAsync(otra, transaccion, "UPDATE core_usuario SET version = version + 1 WHERE nombre_acceso = 'supervisor'");
+        }
+
+        object cuerpo = credencialesMalas ? new { motivo = "prueba", credenciales = new { nombreAcceso = "supervisor", contrasena = "mala" } } : new { motivo = "prueba" };
+        var aprobacion = Task.Run(() => e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", credencialesMalas ? admin : supervisor, cuerpo));
+        await CandadoDelClientePruebas.EsperarBloqueadasAsync(e, 1);
+        await EjecutarAsync(otra, transaccion, $"SELECT id FROM core_autorizacion WHERE id = UUID_TO_BIN('{solicitud}') FOR UPDATE");
+        await transaccion.RollbackAsync();
+
+        var r = await aprobacion.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.True(r.Estado == (credencialesMalas ? HttpStatusCode.Unauthorized : HttpStatusCode.OK), r.Texto);
+        Assert.Equal(credencialesMalas ? 1 : 0, await e.ConsultarEscalarAsync<long>("SELECT intentos_fallidos FROM core_usuario WHERE nombre_acceso = 'supervisor'"));
+        Assert.Equal(
+            credencialesMalas ? 0 : 1,
+            await e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'autorizacion' AND accion = 'aprobar' AND entidad_id = UUID_TO_BIN('{solicitud}')"));
+    }
+
+    private static async Task<(string Admin, string Supervisor, string Motivo, Guid Abono)> AbonoVigenteAsync(EscenarioDeSesion e)
+    {
+        var admin = await e.UsuarioFinAsync("admin");
+        await e.SerieDeAbonosAsync(admin);
+        var supervisor = await e.UsuarioFinAsync("supervisor", PermisosDeFinanzas.AbonoAutorizarReversa);
+        var motivo = await e.MotivoDeReversaAsync(admin);
+        var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente del bloqueo mutuo"), 10_000m, 30);
+        _ = await e.VentaConFolioAsync(admin, cliente, 500m, 1);
+        var abono = Guid.CreateVersion7();
+        Assert.True((await e.AbonarAsync(admin, cliente, 200m, abonoId: abono)).EsCorrecto);
+        return (admin, supervisor, motivo, abono);
+    }
+
+    private static async Task<(string Admin, string Supervisor, string Motivo, Guid Abono, Guid Solicitud)> ReversaAprobadaAsync(EscenarioDeSesion e)
+    {
+        var (admin, supervisor, motivo, abono) = await AbonoVigenteAsync(e);
+        var solicitud = (await PedirReversaAsync(e, admin, abono, motivo, Guid.CreateVersion7())).Solicitud!.SolicitudId;
+        await e.AprobarAsync(supervisor, solicitud);
+        return (admin, supervisor, motivo, abono, solicitud);
+    }
+
+    private static async Task EjecutarAsync(MySqlConnection conexion, MySqlTransaction transaccion, string orden)
+    {
+        await using var comando = new MySqlCommand(orden, conexion, transaccion);
+        _ = await comando.ExecuteNonQueryAsync();
     }
 
     private static Task<(Resultado<AbonoRevertido>? Resultado, SolicitudDeAutorizacion? Solicitud)> PedirReversaAsync(EscenarioDeSesion e, string token, Guid abono, string motivo, Guid reversa) =>
