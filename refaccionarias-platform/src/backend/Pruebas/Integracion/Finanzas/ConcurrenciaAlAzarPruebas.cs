@@ -205,6 +205,9 @@ public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeI
         await EjecutarAsync(otra, transaccion, $"SELECT id FROM core_autorizacion WHERE id = UUID_TO_BIN('{solicitud}') FOR UPDATE");
         var repetida = Task.Run(() => PedirReversaAsync(e, admin, abono, motivo, Guid.CreateVersion7()));
         await CandadoDelClientePruebas.EsperarBloqueadasAsync(e, 1);
+        // El orden, sin depender del índice que elija el optimizador: quien espera la llave primaria no retiene ya ningún índice secundario de la tabla.
+        Assert.Equal(0, await e.ConsultarEscalarAsync<long>(
+            "SELECT COUNT(*) FROM performance_schema.data_locks WHERE OBJECT_SCHEMA = DATABASE() AND OBJECT_NAME = 'core_autorizacion' AND LOCK_TYPE = 'RECORD' AND INDEX_NAME <> 'PRIMARY'"));
         await EjecutarAsync(otra, transaccion, $"UPDATE core_autorizacion SET estado = 'usada', usada_en = {e.AhoraSql()} WHERE id = UUID_TO_BIN('{solicitud}')");
         await transaccion.CommitAsync();
 

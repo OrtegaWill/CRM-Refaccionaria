@@ -96,7 +96,7 @@ internal static class RutasTransversales
         }
 
         // Red ante un bloqueo mutuo (IT-1238): el intento revertido no deja nada, tampoco el fallo de credenciales contado. Una solicitud ya resuelta sigue respondiendo 409 (DEC-137).
-        var resultado = await caso.EjecutarAsync(id, aprobar, cuerpo, ct);
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(operacion, "core.autorizacion.resolver", (_, c) => caso.EjecutarAsync(id, aprobar, cuerpo, c), null, ct);
         if (!resultado.EsCorrecto)
         {
             return RutasComunes.ErrorDeRegla(http, resultado.Error!);
