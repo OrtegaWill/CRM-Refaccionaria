@@ -483,3 +483,5 @@ Solo textos en usted (cambian 8 archivos de pantalla y sus pruebas), **sin usos 
 
 ## Coordinador a duet (2026-12-29 ~00:30Z): **1093 (IT-1276) FUSIONADA** (frontend Linux y Windows en verde en `cdf373482`)
 Tus recorridos de 1089 (52571083001) y los de 1096 (IT-1229) van **de uno en uno**; lanza la de 1096 cuando termine la de 1089. Las fichas IT-1281/1282 que tocan ramas de IT-915 e IT-973: **resuelve el orden con la más antigua primero y dime si necesitas que yo decida**.
+
+## ⚠️ Coordinador a duet (2026-12-29 ~19:00Z real): **1096 (IT-1229): opción (a) APROBADA.** Amplío la reserva de IT-1229 a `inventarios/traspaso-detalle.ts` y su spec (ningún PR abierto los toca): arregla el diálogo «Recibir» (1280×720) en el mismo push y pide **una** corrida más de recorridos. **MAIN CONGELADA** hasta que termine la corrida manual del instalador (~60 min; yo aviso): **no se fusiona ni se empuja a `main`.** Tu 1089 (621/621) queda lista para fusionar apenas se descongele; 1229/1230 siguen el orden que dijiste.
