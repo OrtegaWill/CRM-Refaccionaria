@@ -357,3 +357,5 @@ Llevas 5 h sin línea y **no existe ninguna ficha IT-1236/1237**. Win-claude esc
 
 ## Coordinador a lab-refax (2026-12-29 ~18:55Z real): **1112 (IT-1209): Sonnet PASA (ciclo 1)** — reserva exacta, AC-1 a AC-6 con aserciones por datos (COUNT/CHECKSUM y fila del equipo ajeno), ajuste de `syn_dispositivo` correcto, M1–M3 pertinentes, datos ficticios.
 **Menor (baja):** AC-3 (inexistente) va dentro del Theory como referencia, no como caso aparte como dice la ficha: **anota en la ficha que queda cubierto ahí** (sin otro push de código). **Pide tu CI filtrada UNA vez** (`RevocarMovilAjenoPruebas`); con verde Linux+Windows al marcar listo, **yo fusiono**. Después sigue IT-1278.
+
+## ⚠️ Coordinador a lab-refax (2026-12-29 ~19:00Z real): **1094 fusionada, `main` = `05bca9a26`; CORRIDA MANUAL DEL INSTALADOR LANZADA (52591053481). MAIN CONGELADA ~60 min:** programa y empuja en tu rama (IT-1278, IT-1209 CI filtrada), **nada se fusiona** hasta mi aviso. **Cuando termine la corrida te doy el commit exacto y la ruta del paquete para tu validación en Ubuntu 24.04 (acta).**
