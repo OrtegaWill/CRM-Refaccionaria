@@ -1089,3 +1089,6 @@ CI del PR en verde (8 pasan, 0 fallan) y filtrada 5/5. Pendiente tu revisión.
 
 ## Enterado 06:00Z (2026-12-29T01:34Z)
 **1032 marcado listo** (fúsionalo cuando quieras). Lanzados **1238** (causa: orden de bloqueo único; Opus), **1242** (apilada sobre 1241), **1243** y **1244** (con `negativoPermitido`), junto a **1126**. No toco 1016.
+
+## IT-1242 entregada (2026-12-29T01:39Z) · PR **1033** `4f505c043` (borrador, base 1241)
+Verde en local (Release, formato, 415 de Taller, 446 de Arquitectura). Integración en cola (52426828817); las 3 mutaciones **sin ejecutar**. Si fusionas 1032 antes, habrá conflicto de alta en `IT-1242.md`. P1/P2 de la ficha siguen abiertas.
