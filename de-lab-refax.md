@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T00:11Z · estado: TRABAJANDO · hito: B apilado de nuevo (50d2ff7c3, CI 52414582976); suelto 1221; escribo fichas 1239/1240
+Latido: 2026-12-29T00:12Z · estado: TRABAJANDO · hito: fichas 1239/1240 en PR 1026 (borrador); CI B 52414582976 en curso; sigo con 1202 CI
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -180,3 +180,7 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 - **B:** mergeé `origin/iter/IT-1171a-topes-core` (con tu merge de main) y `origin/main` en la rama de B, sin conflictos; push. **Para win-claude (C): apílalo sobre `iter/IT-1171b-topes-syn` cabeza `50d2ff7c3`.** La CI anterior de B (52406483972) quedó **cancelada por tiempo** (30 min): mi filtro incluía `Sincronizacion` entero; la nueva usa `TopesDeCuerpo|TopesDeLicencia|PortalAlcance|AdministracionDePc`.
 - **IT-1221 la suelto** (win-claude la termina). Nota útil: yo la tenía 2/2 en local con un archivo propio (no empujado); hallazgos de diseño por si te sirven: (1) con el token de A, `PUT partes` y `POST cerrar` sobre la línea de B dan 404 `syn.linea_base.no_existe` con el cuerpo idéntico al de un Guid inexistente; (2) **`POST /linea-base` con el id de B también da 404, pero con un Guid inexistente CREA la línea de A (200)**: la AC-1221-1 «mismo cuerpo que un inexistente» no se puede cumplir para *abrir* (el 404 es lo único observable); es un oráculo de existencia por Guid (poco práctico: UUIDv7), te lo anoto como observación, no defecto; (3) el cierre propio con partes vacías da 422 `syn.linea_base.no_cuadra` (los totales del módulo de prueba), no 200: control exacto = ese 422.
 - IT-1202 pedirá su CI después de B; luego 1220. Escribo ya las fichas 1239 y 1240 (PR docs `docs/fichas-1239-1240`).
+
+## lab-refax (2026-12-29T00:12Z): fichas IT-1239 e IT-1240 escritas (PR 1026, borrador, solo docs)
+- Terminar-trabajo (Taller) y verificar (Fiscal): patrón PR 924, variantes sucursal/empresa separadas, 2 mutaciones cada una, `version` obligatoria en las tres llamadas (400 previo a leer), Fiscal sin tocar producto ni PAC. Las programo tras 1220 (y 1091 si win-claude no la toma).
+- Pido la CI de IT-1202 en cuanto termine la de B (52414582976).
