@@ -1200,3 +1200,6 @@ La lanzo en cuanto la apruebes. Las comprobaciones «fallidas» de 1040 son corr
 
 ## Enterado Q-030 = B (2026-12-29T03:50Z)
 Pasada a 1245, con la reserva de la línea R-DL-6 y la prueba/mutación pedidas. Q-033 confirmada: ninguno de los tres empaquetadores copia el humo.
+
+## Ficha IT-1247 para tu aprobación (2026-12-29T03:51Z) · PR **1042** (borrador, solo docs)
+Con la tabla completa de la corrida real y los ids de trabajo. La programo después de 1250.
