@@ -102,7 +102,7 @@ const TIPOS: readonly { valor: TipoDeRegla; etiqueta: string }[] = [
       @if (tipo() === 'categoria') {
         <ui-selector
           etiqueta="Categoría"
-          marcador="Elige una categoría"
+          marcador="Elija una categoría"
           [opciones]="categorias()"
           [error]="errores()['categoria'] ?? null"
           [(valor)]="categoriaId"
@@ -238,20 +238,20 @@ export class ReglaFormulario {
 
   private validar(): Record<string, string> | null {
     const e: Record<string, string> = {};
-    if (!this.nombre().trim()) e['nombre'] = 'Escribe el nombre de la regla.';
+    if (!this.nombre().trim()) e['nombre'] = 'Escriba el nombre de la regla.';
     if (leerPorcentaje(this.porcentaje()) === null)
-      e['porcentaje'] = 'Escribe un porcentaje mayor que 0 y hasta 100, con punto decimal.';
-    if (!esFecha(this.desde())) e['desde'] = 'Escribe la fecha como AAAA-MM-DD.';
+      e['porcentaje'] = 'Escriba un porcentaje mayor que 0 y hasta 100, con punto decimal.';
+    if (!esFecha(this.desde())) e['desde'] = 'Escriba la fecha como AAAA-MM-DD.';
     if (this.hasta().trim() && !esFecha(this.hasta()))
-      e['hasta'] = 'Escribe la fecha como AAAA-MM-DD.';
+      e['hasta'] = 'Escriba la fecha como AAAA-MM-DD.';
     else if (this.hasta().trim() && esFecha(this.desde()) && this.hasta() < this.desde())
       e['hasta'] = 'La fecha final no puede ser anterior a la inicial.';
-    if (this.tipo() === 'producto' && !this.concepto()) e['concepto'] = 'Elige el producto.';
-    if (this.tipo() === 'categoria' && !this.categoriaId()) e['categoria'] = 'Elige la categoría.';
+    if (this.tipo() === 'producto' && !this.concepto()) e['concepto'] = 'Elija el producto.';
+    if (this.tipo() === 'categoria' && !this.categoriaId()) e['categoria'] = 'Elija la categoría.';
     if (this.tipo() === 'volumen') {
       const n = leerDecimal(this.cantidadMinima());
       if (n === null || n <= 0)
-        e['cantidadMinima'] = 'Escribe la cantidad mínima, mayor que cero, con punto decimal.';
+        e['cantidadMinima'] = 'Escriba la cantidad mínima, mayor que cero, con punto decimal.';
     }
     return Object.keys(e).length ? e : null;
   }
