@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T21:15Z (15:15 CDMX) · estado: TRABAJANDO · hito: acta DEC-344: modo 1 en disco lento aun corriendo (contenedor 24.04); IT-1278 ya fusionada; IT-1279 sigue tras el acta
+Latido: 2026-12-29T21:21Z (15:21 CDMX) · estado: TRABAJANDO · hito: acta DEC-344: modos 1 y 2 OK en disco rapido (121 s y 136 s), disco lento falla en migracion (402 s, ya conocido); bajando paquete demo para modo 3; luego central
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
