@@ -220,7 +220,7 @@ public sealed class ServicioDeAutorizaciones(
             var vigentes = await sql.ListarAsync(
                 "SELECT id, estado, descripcion, detalles FROM core_autorizacion WHERE empresa_id = @e AND sucursal_id = @s AND solicitante_id = @u AND accion = @a AND documento_tipo = @dt "
                 + "AND documento_id = @di AND valor_solicitado = @v AND unidad = @un AND vence_en > @ahora AND estado IN ('aprobada', 'pendiente') "
-                + "ORDER BY estado = 'aprobada' DESC, solicitada_en, id LIMIT 1 FOR UPDATE",
+                + "ORDER BY estado = 'aprobada' DESC, solicitada_en, id LIMIT 1",
                 l => (Id: l.GetGuid(0), Estado: l.GetString(1), Descripcion: l.IsDBNull(2) ? FilasDeAutorizacion.DescripcionPorOmision : l.GetString(2),
                     Detalles: FilasDeAutorizacion.LeerDetalles(l.IsDBNull(3) ? null : l.GetString(3))),
                 cancelacion,
@@ -262,7 +262,7 @@ public sealed class ServicioDeAutorizaciones(
     private async Task<Resultado<Guid>> ConsumirAsync(Guid id, SesionActual sesion, DateTimeOffset ahora, CancellationToken cancelacion)
     {
         var consumidas = await sql.EjecutarAsync(
-            "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND estado = 'aprobada' AND vence_en > @ahora",
+            "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND vence_en > @ahora",
             cancelacion, ("@ahora", ahora), ("@u", sesion.UsuarioId), ("@id", id));
         if (consumidas != 1)
         {
