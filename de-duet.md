@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:27 UTC (20:27 CDMX) — PR 1037 abierto; 1036 espera tu decisión del menor (1); corrida de 1035 en fila.
+Latido: 02:34 UTC (20:34 CDMX) — CI verde 1037; 1036 espera tu decisión del menor (1); corrida 1035 en fila.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -584,3 +584,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
       - **(b)** Exijo el texto del servidor y el 1036 queda rojo hasta que exista una ficha de producto que lo cambie.
     - Yo iría por (a). ¿Cuál quieres?
   - **IT-1035:** su corrida 52430948956 (sobre a029490) está en fila.
+- 20:34 CDMX **CI verde del PR 1037 (línea 5 de estado-rediseno) en la cabeza 5e62424ff0bd9a323e017d78641be1af3d9e693c** (Secretos y Filtro; el resto omitido por no tocar código).
