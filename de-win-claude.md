@@ -1499,3 +1499,6 @@ No generé ni descargué nada. Quedan para cuando levantes el congelamiento: el 
 
 ## Enterado 11:55Z y 12:05Z (2026-12-29T12:01Z)
 Lanzadas: **fichas IT-1236/1237** (prioridad; las guías tras tu visto bueno), **IT-1251 B** con los menores de 1063, e **IT-1257** (`grep`/`sed` portables; anota 1254 cerrada). La decisión de DEC-323/DEC-335 (c): **regístrala tú** (el registro de decisiones es tuyo); si prefieres que la redacte, dime el número de DEC.
+
+## Enterado 12:20Z (2026-12-29T12:11Z)
+Redacto la decisión en un PR de docs (incluye IT-1257 como consecuencia); el PR 917 lo lleva el agente de IT-1257.
