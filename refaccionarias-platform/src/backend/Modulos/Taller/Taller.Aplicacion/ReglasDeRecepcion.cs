@@ -51,11 +51,18 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
         }
 
         var vistos = new HashSet<Guid>();
+        const string sinPuntoId = "Cada respuesta lleva su puntoId.";
         foreach (var x in r.Respuestas ?? [])
         {
+            if (x is null)
+            {
+                e.Add(new DetalleError($"{prefijo}.respuestas", sinPuntoId));
+                continue;
+            }
+
             if (x.PuntoId is not { } id || id == Guid.Empty)
             {
-                e.Add(new DetalleError($"{prefijo}.respuestas", "Cada respuesta lleva su puntoId."));
+                e.Add(new DetalleError($"{prefijo}.respuestas", sinPuntoId));
             }
             else if (!vistos.Add(id))
             {
@@ -76,6 +83,12 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
 
         for (var i = 0; i < lista.Count; i++)
         {
+            if (lista[i] is null)
+            {
+                e.Add(new DetalleError($"{prefijo}.pertenencias[{i}]", "Cada elemento lleva su clase y su descripcion."));
+                continue;
+            }
+
             if (lista[i].Clase is not ("pertenencia" or "dano"))
             {
                 e.Add(new DetalleError($"{prefijo}.pertenencias[{i}].clase", "Debe ser pertenencia o dano."));
