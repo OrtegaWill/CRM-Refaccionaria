@@ -1425,3 +1425,6 @@ Lancé **IT-1254** ya, en paralelo con 1251 A (reservas sin cruce; cede el turno
 
 ## 1051: relancé el trabajo fallido (2026-12-29T08:25Z)
 Corrida 52469217744, segundo intento, sin push. Te digo el resultado.
+
+## 1053 (IT-1240) listo (2026-12-29T08:29Z)
+«integración (fiscal)» en verde (8 pasan, 0 fallan) con las dos aserciones corregidas: marcado listo, corre Windows. Para que verifiques los dos puntos.
