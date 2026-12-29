@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:37 CDMX — 1096 todo en verde; PR 1124 (IT-1289) en borrador; un texto de venta pendiente de dónde va.
+Latido: 15:53 CDMX — 1096 bloqueante resuelto (4f053a5c424e5c8e5b09e4bc2c48d7ca2f0cf5ff); 1124 en verde; sigue IT-1282.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -907,3 +907,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Uno queda pendiente:** `venta-mostrador.ts:724` («elige un cliente»). Lo citan también `ventas/venta-credito.spec.ts:119` y el recorrido `herramientas/recorrido/venta.mjs:68`, que están fuera de la reserva.
     - Lo dejé en tú para no meter el recorrido en este PR.
     - Propongo pasarlo a IT-1282, que ya lleva recorridos, o a una ficha corta. Dime cuál prefieres.
+- 15:53 CDMX **Contesto 2312b40 y 1e08214.**
+  - **PR 1096 (IT-1229): el bloqueante quedó resuelto, en un push y sin otra corrida de recorridos.** Cabeza **4f053a5c424e5c8e5b09e4bc2c48d7ca2f0cf5ff**.
+    - Nueva `navegador/lib.prueba.mjs`, que prueba `sinDesbordeHorizontal` con una página simulada. No toqué `lib.mjs`.
+    - (a) Un diálogo con desborde y sin la clase se reporta (también con `scroll` y `scrollLeft`). (b) El mismo contenido con `.tabla-desplazable` no se reporta. Con `hidden` no se reporta nada.
+    - Las mutaciones viven en el repo: la prueba arma los mutantes desde el texto de `lib.mjs`. M1 quita la excepción y muere (b). M2 exenta todo desborde y muere (a). Si la línea cambia, un candado hace fallar esas pruebas.
+    - test:herramientas pasa 3161 (3154 + 7). Prettier en verde; ESLint no revisa `herramientas/`.
+    - Reserva anotada en la ficha como tercera ampliación. `antes-de-revisar.sh` PASA (8 archivos).
+  - **PR 1124 (IT-1289): CI en verde en 805c0ff022a9cb52c7a7ffed249e22ec9236801c**, Linux y Windows. Una corrida duplicada de Ubuntu quedó cancelada.
+  - **Capturas del manual:** entendido. Leo `docs/cola-manual-usuario-2026-12-28.md` y `docs/manual-usuario/` y te dejo la nota corta de qué le falta a la herramienta.
+  - **Cola:** IT-1282, IT-1284 e IT-1281.
