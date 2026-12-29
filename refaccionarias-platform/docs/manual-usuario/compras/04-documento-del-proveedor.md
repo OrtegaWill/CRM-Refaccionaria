@@ -1,8 +1,15 @@
 # Registrar el documento del proveedor
 
+## Para qué sirve
+
 Aquí se captura la factura o la nota de crédito del proveedor y se liga con lo que se recibió o devolvió. No registra pagos.
 
-Permiso: «Registrar, consultar y cancelar el documento del proveedor (factura y nota de crédito)». Quien administra documentos por pagar puede consultarlos. <!-- permiso: fin.cxp.administrar -->
+## Quién lo hace y qué permiso necesita
+
+Lo hace quien tenga estos permisos:
+
+- «Registrar, consultar y cancelar el documento del proveedor (factura y nota de crédito)».
+- Quien administra documentos por pagar puede consultarlos. <!-- permiso: fin.cxp.administrar -->
 
 ## Antes de empezar
 
@@ -17,7 +24,7 @@ Permiso: «Registrar, consultar y cancelar el documento del proveedor (factura y
 5. Marque las recepciones o devoluciones que cubre el documento y revise la **Diferencia contra el subtotal**.
 6. Pulse **Registrar documento**. Si hay diferencia, se pide la autorización de otra persona.
 
-## Cancelar un documento
+### Cancelar un documento
 
 Abra el documento, pulse **Cancelar el documento**, elija el **Motivo** y confirme. Se libera lo recibido o devuelto para documentarlo de nuevo. Con pagos o aplicaciones no se puede cancelar.
 
@@ -28,3 +35,9 @@ Abra el documento, pulse **Cancelar el documento**, elija el **Motivo** y confir
 - «Una recepción o devolución no corresponde: debe ser del mismo proveedor, de esta sucursal y del tipo que pide el documento.»
 - «El documento ya tiene pagos o aplicaciones en cuentas por pagar: no se puede cancelar.»
 - «El documento tiene adeudo y finanzas no está disponible: no se puede cancelar ahora.»
+
+## Relacionado
+
+- [Comprar directo y recibir](README.md)
+- [Recibir en partes, corregir y devolver](03-recepcion-correccion-y-devolucion.md)
+- [Referencia de pantallas](referencia.md)
