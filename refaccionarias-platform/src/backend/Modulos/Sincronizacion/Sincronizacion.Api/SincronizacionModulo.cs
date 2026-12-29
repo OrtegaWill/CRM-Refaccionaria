@@ -50,7 +50,13 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<EnlazarSucursal>();
 
         // Envío, recepción y latido (SYN-02, IT-411): la recepción y el latido del central los usa Anfitrion.Central; el envío corre en la sucursal.
-        servicios.AddOptions<OpcionesDelEnlace>().Bind(configuracion.GetSection(OpcionesDelEnlace.Seccion));
+        // BytesPorLote no puede pasar del tope fijo de la ruta de eventos: se valida al arrancar, en el central y en la sucursal (IT-1251).
+        servicios.AddOptions<OpcionesDelEnlace>()
+            .Bind(configuracion.GetSection(OpcionesDelEnlace.Seccion))
+            .Validate(
+                o => o.BytesPorLote <= RutasDelEnlace.LimiteDeLote,
+                $"{OpcionesDelEnlace.Seccion}:{nameof(OpcionesDelEnlace.BytesPorLote)} no puede ser mayor que {RutasDelEnlace.LimiteDeLote} bytes, el tope del lote de eventos.")
+            .ValidateOnStart();
         servicios.AddScoped<RecibirEventos>();
         servicios.AddScoped<RecibirLatido>();
         servicios.AddSingleton<TopeDeLlamadasDelEnlace>();
