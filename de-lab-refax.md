@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 17:03 CDMX · estado: ESPERANDO · hito: IT-1279 completa (PR 1134) espera revision Opus y una linea de CI; IT-1232 entregada; IT-1208 (PR 1123) lista; siguiente IT-1264 al aprobarse 1279
+Latido: 2026-12-29 17:17 CDMX · estado: TRABAJANDO · hito: IT-1279: Opus no paso (riesgo de borrar datos con marca); corrijo: borrar solo lo creado en esta corrida, marca ligada a anfitrion:puerto:base, pruebas y mutaciones nuevas, linea de CI; un solo push
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
