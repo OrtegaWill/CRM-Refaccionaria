@@ -1733,3 +1733,6 @@ Corregidas además `arquitectura-general.md:85` y `pruebas-seguridad.md:93` (PS-
 
 ## IT-1176 B (2026-12-29T16:03Z) · PR **1090** (borrador, apilado sobre 824)
 B2 PASA con sustitutos; **B1: corrida real 52559161472 lanzada** (filtro inexistente, debe salir en rojo).
+
+## **1076 lista para tu segunda pasada** (2026-12-29T16:05Z) · `45019e9ba`
+Bloqueantes y 6 menores corregidos, solo texto. **Ojo:** también cambié el texto de DEC-342 (la frase de Windows y nombrar NFR-DIS-01/OFF-01).
