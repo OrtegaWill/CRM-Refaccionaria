@@ -295,10 +295,15 @@ export interface LineaDeFaltante extends LineaConFaltante {
 }
 export interface DatosDeFaltantes {
   readonly lineas: readonly LineaDeFaltante[];
+  /** `negativoPermitido` del 422 `BR-VEN-003`. Ausente vale apagado: la opción no se ofrece (AC-INV-06). */
+  readonly negativoPermitido?: boolean;
 }
 export type DecisionesDeFaltante = Readonly<Record<string, DecisionDeFaltante>>;
 
-/** Ninguna venta cobra líneas con faltante sin decidir (BR-VEN-003). Vender sin existencia pide autorización (BR-INV-006). */
+/**
+ * Ninguna venta cobra líneas con faltante sin decidir (BR-VEN-003). Vender sin existencia pide autorización y solo se ofrece
+ * si el servidor dice que la sucursal lo permite (BR-INV-006, AC-INV-06).
+ */
 @Component({
   selector: 'app-dialogo-faltantes',
   imports: [Boton],
@@ -350,7 +355,14 @@ export class DialogoDeFaltantes {
   protected readonly opciones: readonly { valor: DecisionDeFaltante; etiqueta: string }[] = [
     { valor: 'venderDisponible', etiqueta: 'Vender solo lo disponible' },
     { valor: 'quitar', etiqueta: 'Quitar de la venta' },
-    { valor: 'autorizarNegativo', etiqueta: 'Vender sin existencia (pide autorización)' },
+    ...(this.datos.negativoPermitido === true
+      ? [
+          {
+            valor: 'autorizarNegativo' as const,
+            etiqueta: 'Vender sin existencia (pide autorización)',
+          },
+        ]
+      : []),
   ];
   protected readonly elegidas = signal<Readonly<Record<string, DecisionDeFaltante>>>({});
   protected readonly completo = computed(() =>
