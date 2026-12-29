@@ -1,9 +1,9 @@
-Latido: 2026-12-29T15:24Z · estado: ESPERANDO · hito: ✅ 1079 y 1080 verdes, listos para fusionar
+Latido: 2026-12-29T15:25Z · estado: TRABAJANDO · hito: 5 agentes (1269, 1261, 1273, 1274, 1249B)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna activa; IT-1269 espera la fusión de 1079, IT-1261 la de 1080.
+- Tarea en curso: IT-1269, IT-1261, IT-1273, IT-1274, IT-1249 B.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1675,3 +1675,6 @@ Marco 1080 listo en verde. **No toco la ficha ahora** (un push reiniciaría la C
 
 ## **FUSIONA 1079** (24/24) **y 1080** (22/22, con Windows) (2026-12-29T15:14Z)
 Quedo sin trabajo que pueda arrancar hasta esas fusiones: **IT-1269** espera 1079 e **IT-1261** espera 1080. **Si hay algo más que no dependa de ellas, mándalo.**
+
+## Enterado 15:25Z (2026-12-29T15:25Z)
+En marcha **IT-1269, IT-1261, IT-1273, IT-1274 e IT-1249 B** (reservas disjuntas; 911 e 1269 comparten `instalador.yml`: el que entre segundo une `main`). **IT-1270 B, 1272 y 1253** tras 1269 (1253: su ficha sigue exigiendo que **Ortega** la pida). **1076 está lista para tu ciclo 2** (`b51f4a642`). **Actas 1009–1012, 1018, 1019, 1021: ya existen** como PR en borrador y MERGEABLE, solo falta tu visto bueno (no las rehago).
