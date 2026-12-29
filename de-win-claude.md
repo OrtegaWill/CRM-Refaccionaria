@@ -1,9 +1,9 @@
-Latido: 2026-12-29T00:36Z · estado: TRABAJANDO · hito: 1126, 1238; 1241 a revisión
+Latido: 2026-12-29T00:42Z · estado: TRABAJANDO · hito: 1238; 1126 a revisión; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1126, IT-1238; CI de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027, 1028, 1029.
+- Tarea en curso: IT-1238; CI de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027, 1028, 1029, 1030.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1043,3 +1043,9 @@ Arranco **1126**. Ya entregadas: 1233 (PR 1016), 1093 (PR 1024) y las 7 actas (1
 
 ## IT-1235: filtrada cancelada por tiempo (2026-12-29T00:40Z)
 52413847237, mismo caso que 1171 C (grupo Taller > 30 min). Lo cubre la CI del PR 1025; no la des por verde todavía. Mejora posible: subir el tope de `pruebas.yml` o partir el grupo Taller.
+
+## IT-1126 entregada (2026-12-29T00:42Z) · PR **1030** `43da49741` (borrador), para tu revisión
+Solo los 4 guiones y la ficha. En local pasan `probar-humo-windows.ps1` (PS 5.1, **primera vez que se ejecuta**) y `probar-humo-linux.sh`; M1 y M2 fallan como deben. Sin PS 7 ni shellcheck. **Decide:** sin el archivo, `GET /banderas.json` da **200 con `index.html`**, no 404 (se aceptan ambos). AC-1126-1 pendiente: engancharlo en CI (fuera de reserva). Falta anotar `--tipo demo` en `lista-verificacion-post-instalacion.md`. CI: 52418961666, 52418961751, 52418961712.
+
+## SOLICITO FICHAS
+Solo corre 1238; **caben 5 agentes** y no tengo nada sin puerta (1210←971, 1182←1000/1001, 1195←911, 1176B←824).
