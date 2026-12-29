@@ -1455,3 +1455,6 @@ Corrí `puertas-instalador.sh` (solo lectura) sobre `c23ef16`: 2, 3, 4 y 6 PASAN
 - La puerta 5 exige backend, **frontend**, instalador e instalador-central sobre **el mismo commit**. `frontend` solo corre si cambia `src/frontend` o su YAML, **no tiene `workflow_dispatch`**, y 1051, 1060 y 1062 no lo tocan: su última verde quedará en un commit anterior.
 - **Propuesta:** un PR mínimo que añada `workflow_dispatch:` a `frontend.yml`, fusionado **al final**. Ese commit dispara `frontend` y `secretos`; `backend`, `instalador-central` e `instalador` los lanzo yo a mano sobre él (la manual de `instalador` sirve además a las puertas 7 y 8). ¿Lo preparo en borrador?
 - **Cuidado:** la manual de `instalador` sobre `main` comparte grupo con la de push y **se cancelan entre sí** (la parte B de 1249 no está): solo la lanzo cuando la de push haya terminado.
+
+## 1051 (lote D) en verde (2026-12-29T09:00Z)
+Segundo intento del trabajo fallido: **14 pasan, 0 fallan**; era el flaky (arreglado por 1062). Para fusionar, pero **mira antes el aviso de la puerta 5** de arriba. Vi 1060 ya en `main`.
