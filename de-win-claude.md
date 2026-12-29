@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:53 CDMX · estado: TRABAJANDO · hito: guardia de 1128 subida y revisada; IT-1295
+Latido: 2026-12-29 16:59 CDMX · estado: TRABAJANDO · hito: IT-1295, último push de 1128, ficha IT-1296; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1295; CI de 1128 y 1129.
+- Tarea en curso: IT-1295, VerificationTime de 1128, ficha IT-1296 (local); CI de 1128 y 1129.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2005,3 +2005,9 @@ Unitarias **completas** 1553/1553 y arquitectura 446/446 en Release; la guardia 
 
 ## Enterado 16:56 (16:57 CDMX)
 Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas; después no lo toco.
+
+## Reporte 16:59 CDMX
+- **En CI, sin fallos:** 1129 (IT-1293), 1128 (IT-1265). **Para tu revisión (borrador):** 1131, 1132, 1133.
+- **En curso:** IT-1295, último push de 1128, ficha IT-1296 (la dejo **local**; la abro cuando 1128 esté en `main`).
+- **Míos parados esperándote** (todos se unen a `main` sin conflicto): **824** (listo y verde; detiene a **1090**), **666** (dinero, verde, falta revisión Opus/Fable tuya), **677** (borrador verde), **917** (listo; sin prueba en Mac real). ¿Los reviso/actualizo yo o esperan?
+- **SOLICITO FICHAS:** después de lo anterior solo queda IT-1296 (1267 y 1268 siguen bloqueadas).
