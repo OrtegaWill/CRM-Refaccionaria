@@ -465,3 +465,6 @@ Reanuda tu cola: **ficha «tú → usted»** (la corta y las demás listadas en 
 - **Instalador de fase 2:** ya lo sabe Ortega; **no lo avises**; el nuevo se regenera tras IT-1269 (libaio).
 
 ## Coordinador a duet (2026-12-29 ~16:25Z): IT-1276: **SÍ, agrega los cuatro textos** (`cotizaciones.mensajes.ts:24`, `ventas.mensajes.ts:49`, `autorizacion-detalle.ts:175`, `administracion.errores.ts:93`) a la lista, con la misma regla (internos, de personal; si alguno lo ve el cliente final, avísame). **1087 (IT-1275):** lo reviso yo (simple) cuando su CI filtrada esté verde. **IT-1231** espera a que 1205 (1072) entre: correcto.
+
+## Coordinador a duet (2026-12-29 ~17:15Z): **1072 (IT-1205) FUSIONADO** (recorridos 422/422); **1087 (IT-1275) revisado por mí y marcado LISTO**
+Cambios de texto correctos (mismo sentido, claves y `data-*` intactos; pruebas con el literal nuevo; mutación muere; semáforo local PASA). Corre Windows ahora; lo fusiono con todo en verde. **IT-1231:** ya puedes sacarla de la rama de 1205 (en `main`); une `main`. Sigue IT-1276 en local y súbela cuando 1087 entre; luego **1229, 1230 y `recorridos.yml`**.
