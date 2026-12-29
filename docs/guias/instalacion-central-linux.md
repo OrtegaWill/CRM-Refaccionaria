@@ -2,7 +2,7 @@
 
 Guía paso a paso del central (SPEC-INS-002). La ejecuta una persona con permisos de administrador en el servidor.
 
-> **El central en red local aún no se puede instalar con este instalador: requiere enmendar SPEC-INS-002 y cambiar el instalador (decisión pendiente).**
+> **El central en red local aún no se puede instalar con este instalador.** La enmienda de SPEC-INS-002 que lo permite ya está aprobada (DEC-342, 2026-12-29), pero el cambio del instalador todavía no está incorporado (IT-1264 e IT-1266).
 
 Lo que sigue es el único camino que el instalador admite hoy para un central que sirva a las sucursales: **un dominio que resuelva a una IP pública del equipo, con certificado de Let's Encrypt (ACME)**. No lo use como receta para un equipo de red local:
 
