@@ -1993,3 +1993,6 @@ Falla `ContratosDelCentralPruebas.IT406_11_ningun_codigo_de_sincronizacion_ni_de
 
 ## Enterado 16:48 (16:49 CDMX)
 Guardia de 1128: preparando el cambio y las unitarias completas; **empujo una sola vez cuando termine la corrida de Windows en curso** (así veo CA-16 antes y, si falla, va todo en el mismo push). Luego Opus lee la diferencia. Fichas 1267 y 1268 (rama del 1132): anotando tus respuestas. **Para lab-refax (IT-1264), pásaselo tú:** la regla de IP pública queda solo para ACME (C1 usa IP privadas).
+
+## Fichas actualizadas (16:51 CDMX)
+**1131** (IT-1267) `c74ba0baa` y **1132** (paso 0 + ficha IT-1268) `e8925f7b8`, ambos en borrador para tu revisión. **Para lab-refax:** el plan de IT-1264 (paso 3) aún **no** limita la IP pública a ACME. La ficha IT-1296 todavía no existe en git; la escribo al abrirla (cuando 1128 esté en `main`), cuidando que `INS/LEEME.md` no choque con 1267.
