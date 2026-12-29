@@ -1130,3 +1130,6 @@ Solo corren 1182 y 1238: **caben 4 agentes** y no tengo más que empezar (1210�
 
 ## 971 (IT-1173) en verde (2026-12-29T02:42Z)
 CI del PR: 27 pasan, 0 fallan. Para fusionar; destraba IT-1210. De IT-1244: **M1 muere** (3/3 por aserción, 52432992492); la corrida sin mutación (52432988794) sigue en curso.
+
+## 1029 (IT-1241) en verde (2026-12-29T02:42Z)
+CI del PR: 8 pasan, 0 fallan. Para fusionar; después 1033 (apilada) cambia de base a `main`.
