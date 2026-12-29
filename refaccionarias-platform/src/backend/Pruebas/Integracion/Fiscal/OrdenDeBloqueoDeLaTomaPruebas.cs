@@ -28,7 +28,9 @@ public sealed class OrdenDeBloqueoDeLaTomaPruebas(MySqlDesechable mysql) : Prueb
         var vuelta = Task.Run(m.VueltaAsync);
         await EsperarBloqueadasAsync(m, 1);
 
-        // Mientras dura la retención: la entrada sigue pendiente, sin intento y sin renglón «enviar» en la bitácora.
+        // Mientras dura la retención: la entrada está LIBRE (la toma no la ha bloqueado; un UPDATE sin confirmar no se ve desde otra conexión, el candado sí), sigue pendiente, sin intento
+        // y sin renglón «enviar» en la bitácora.
+        Assert.True(await EntradaLibreAsync(m, $"comprobante_id = UUID_TO_BIN('{id}')"), "la toma bloqueó la entrada antes que el comprobante");
         Assert.Equal("pendiente", await m.ColaAsync(id));
         Assert.Equal(0, await m.E.ConsultarEscalarAsync<int>($"SELECT intentos FROM fis_cola WHERE comprobante_id = UUID_TO_BIN('{id}')"));
         Assert.Equal(0, await m.E.ContarAsync("fis_bitacora", $"comprobante_id = UUID_TO_BIN('{id}') AND operacion = 'enviar'"));
@@ -52,6 +54,7 @@ public sealed class OrdenDeBloqueoDeLaTomaPruebas(MySqlDesechable mysql) : Prueb
         await EsperarBloqueadasAsync(m, 1);
 
         var donde = $"comprobante_id = UUID_TO_BIN('{id}') AND operacion = 'cancelar'";
+        Assert.True(await EntradaLibreAsync(m, donde), "la toma de cancelación bloqueó la entrada antes que el comprobante");
         Assert.Equal("pendiente", await m.E.ConsultarEscalarAsync<string>($"SELECT estado FROM fis_cola WHERE {donde}"));
         Assert.Equal(0, await m.E.ConsultarEscalarAsync<int>($"SELECT intentos FROM fis_cola WHERE {donde}"));
         Assert.Equal(0, await m.E.ContarAsync("fis_bitacora", $"{donde} AND resultado = 'enviando'"));
@@ -86,6 +89,26 @@ public sealed class OrdenDeBloqueoDeLaTomaPruebas(MySqlDesechable mysql) : Prueb
         Assert.Equal(1, await m.E.ContarAsync("fis_bitacora", $"comprobante_id = UUID_TO_BIN('{id}') AND operacion = 'enviar' AND resultado = 'enviando'"));
         Assert.Equal(1, await m.E.ConsultarEscalarAsync<int>($"SELECT intentos FROM fis_cola WHERE comprobante_id = UUID_TO_BIN('{id}')"));
         Assert.Single(m.Espia.Enviadas);
+    }
+
+    /// <summary>
+    /// Si la entrada de la cola está libre: una conexión nueva la pide con <c>FOR UPDATE NOWAIT</c> y la suelta al instante. Si otra transacción la tiene bloqueada, MySQL responde 3572 y no espera.
+    /// </summary>
+    private static async Task<bool> EntradaLibreAsync(MundoDeTimbrado m, string donde)
+    {
+        await using var conexion = new MySqlConnection(m.E.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        try
+        {
+            await using var comando = new MySqlCommand($"SELECT id FROM fis_cola WHERE {donde} FOR UPDATE NOWAIT", conexion, transaccion);
+            Assert.NotNull(await comando.ExecuteScalarAsync());
+            return true;
+        }
+        catch (MySqlException ex) when (ex.Number == 3572)
+        {
+            return false;
+        }
     }
 
     /// <summary>Un comprobante ya timbrado con su cancelación pedida y vencida en la cola, sin atender todavía.</summary>
