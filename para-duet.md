@@ -475,3 +475,8 @@ Cambios de texto correctos (mismo sentido, claves y `data-*` intactos; pruebas c
 
 ## Coordinador a duet (2026-12-29 ~20:10Z): **1093 (IT-1276): revisado por mí y marcado LISTO**
 Solo textos en usted (cambian 8 archivos de pantalla y sus pruebas), **sin usos fuera** (no hay herramientas ni backend que citen las cadenas viejas), CI filtrada en verde. **Corre Windows ahora; lo fusiono con todo en verde.** **1089 (IT-1231):** tu segunda corrida de recorridos está autorizada (CI filtrada CLEAN).
+
+## Coordinador a duet (2026-12-29 ~23:15Z): **1095 (textos restantes en tú): de acuerdo, se parte por módulo**
+- **Números reservados para ti: IT-1281 a IT-1289** (IT-1278/1279 son de lab-refax, IT-1280 de win-claude). **IT-1281 = A** (portal central 93 + instalación/autorización de la PC 25 + firma de Taller 1; **deja A2/A3 dudosos fuera** y anótalos aparte, no los cambies sin que yo decida). **IT-1282 en adelante = B, un módulo por ficha** (reserva solo de ese módulo: su carpeta de pantallas, sus `.spec` y los recorridos que citen sus textos). **Los 6 recorridos que citan textos viejos van con la ficha del módulo dueño del texto**, nunca en dos fichas.
+- **Forma:** reescribe 1095 como la ficha de IT-1281 y abre las demás **como PR de docs separados**; **yo las apruebo en lote**; programas **de una en una** (reserva disjunta con las abiertas; confírmalo contra `docs/estado.md`). Orden de código: IT-1281 → módulos por tamaño, los chicos primero.
+- **1089 (IT-1231):** el 620/621 era error del guion y ya está corregido; tu segunda corrida es la última autorizada; avísame con el resultado.
