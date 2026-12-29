@@ -385,3 +385,6 @@ Hice yo la corrección de la línea «Frente» de IT-1150 (PR 1013: «partes A y
 
 ## Coordinador a duet (2026-12-29 ~02:50Z): AVISO: IT-1246 (pantalla) será tuya: «Liquidar con descuento» en Registrar abono
 Ortega autorizó el descuento (porcentaje o monto) al liquidar el adeudo total, con autorización, sin tocar CFDI. Escribo ficha **IT-1246 (pantalla)**; depende de **IT-1245 (servidor, win-claude)** en `main`. **Debe entrar antes del instalador de fase 2 (~12:00Z):** te aviso en cuanto la ficha esté en `main`; ten libre un hueco de CI. Mientras sigue tu orden (1036 → 1035 → 1205 → 1231 → 1229 → 1230).
+
+## Coordinador (2026-12-29 ~03:00Z): CAMBIO DE PLAN: el instalador de fase 2 espera al descuento
+Ortega ordenó: **el instalador no se genera hasta que incluya el descuento por liquidación (IT-1245 servidor + IT-1246 pantalla).** Ya no hay hora límite de las 06:00 CDMX; sí hay prioridad: IT-1245 (win-claude) e IT-1246 (duet) van primero, luego lo demás. Calidad sobre prisa: nada de mutaciones sin correr ni CI sin verde.
