@@ -57,7 +57,7 @@ El enlace de la tercera línea hace falta porque MySQL busca `libaio.so.1` y Ubu
 
 **Validación:** pendiente de validar en una instalación real (descargar el paquete y correr `sha256sum -c`).
 
-> **PENDIENTE DE DECISIÓN — origen del paquete.** Todavía no hay una publicación de versiones. Mientras tanto, el paquete se baja de una corrida del flujo `instalador` (artefacto `paquetes`), que **vence a los 3 días**.
+**Origen del paquete.** Todavía no hay una publicación de versiones: el paquete se baja de una corrida del flujo `instalador` (artefacto `paquetes`). **El artefacto vence a los 3 días**; pasado ese plazo hay que usar una corrida más reciente, así que guarde los archivos que baje.
 
 En cualquier equipo con la herramienta `gh` de GitHub y sesión iniciada (`gh auth login`):
 
@@ -104,7 +104,7 @@ El servidor de sucursal no usa el puerto 80. Para otro puerto, use `--puerto <pu
 
 El instalador abre **solo** el puerto elegido, y solo si `ufw` (o `firewalld`) **ya está activo**. Si no lo está, dice `No hay un cortafuegos activo` y no cambia nada.
 
-> **PENDIENTE DE DECISIÓN — `ufw` apagado.** El instalador no lo activa y esta guía no lo da por obligatorio.
+Si `ufw` está apagado, ni el instalador ni esta guía lo activan solos: decide quien administra el servidor.
 
 Si decide usarlo, actívelo **antes** de instalar. **Abra primero el acceso SSH**; si activa `ufw` sin hacerlo, puede quedarse sin entrar al servidor. Si su SSH usa otro puerto, permita ese puerto en lugar de `OpenSSH`.
 
@@ -291,7 +291,7 @@ Si la sucursal ya tiene una PC activa, el comando pide agregar `--confirmar`.
 
 **Licencia.** Instalar no pide licencia: según SPEC-SYN-004, una instalación nueva opera sin licencia durante la preparación y la venta no se detiene. Cargar una licencia **no es parte de esta instalación**.
 
-> **PENDIENTE DE DECISIÓN — licencia.** Falta confirmar que instalar sin licencia es correcto en esta fase y cómo se emitirá y cargará después. No intente cargar una.
+En esta fase es correcto instalar sin licencia. No intente cargar una.
 
 ## 10. Comprobar con el humo posinstalación
 
@@ -499,5 +499,5 @@ Respaldo:
 Pendientes:
 
 - [ ] Anoté lo que no coincidió con la guía en Ubuntu 24.04 y lo entregué.
-- [ ] No cargué ninguna licencia (decisión pendiente).
+- [ ] No cargué ninguna licencia (en esta fase se instala sin ella).
 - [ ] No intenté enlazar la sucursal con un servidor central (todavía no funciona).
