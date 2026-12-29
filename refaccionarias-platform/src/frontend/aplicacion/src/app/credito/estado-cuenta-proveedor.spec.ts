@@ -223,7 +223,7 @@ describe('IT-636: estado de cuenta del proveedor (SPEC-FIN-002 §5.2, AC-V1B-17)
     limpiar();
     TestBed.resetTestingModule();
     const sin = await montar(['fin.abono.registrar', 'fin.credito.administrar']);
-    expect(texto(sin.el)).toContain('No tienes permiso para ver estados de cuenta de proveedores');
+    expect(texto(sin.el)).toContain('No tiene permiso para ver estados de cuenta de proveedores');
     expect(sin.el.querySelector('[data-consultar]')).toBeNull();
   });
 

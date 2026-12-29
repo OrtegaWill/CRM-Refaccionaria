@@ -56,7 +56,7 @@ describe('mensajes de módulo: códigos agregados (IT-345)', () => {
     [
       MENSAJES_FIN,
       'fin.abono.cambio_excede_efectivo',
-      'El cambio solo sale del efectivo recibido. Deja el sobrante como saldo a favor o ajusta el pago.',
+      'El cambio solo sale del efectivo recibido. Deje el sobrante como saldo a favor o ajuste el pago.',
     ],
     [
       MENSAJES_INV,

@@ -57,7 +57,7 @@ describe('Crédito de clientes (IT-038; SPEC-FIN-001 §5.1, BR-FIN-001, FR-FIN-0
 
   it('sin fin.credito.administrar lo dice y no pide nada', async () => {
     const m = await montar(['fin.abono.registrar']);
-    expect(m.el.textContent).toContain('No tienes permiso para administrar el crédito');
+    expect(m.el.textContent).toContain('No tiene permiso para administrar el crédito');
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/creditos`));
   });
 
@@ -150,7 +150,7 @@ describe('Crédito de clientes (IT-038; SPEC-FIN-001 §5.1, BR-FIN-001, FR-FIN-0
     await m.esperar();
     (panel().querySelector('[data-guardar]') as HTMLButtonElement).click();
     await m.esperar();
-    expect(panel().textContent).toContain('Escribe el motivo');
+    expect(panel().textContent).toContain('Escriba el motivo');
     m.ctl.expectNone(`${FIN}/creditos/t-1`);
     escribir(campoPorEtiqueta(panel(), 'Motivo del cambio de estado'), 'cliente en cobranza');
     (panel().querySelector('[data-guardar]') as HTMLButtonElement).click();

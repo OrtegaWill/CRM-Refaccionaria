@@ -1,5 +1,6 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { anotarCobro } from '@nucleo/pos';
+import { MENSAJES_FIN } from '@nucleo/finanzas';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -284,7 +285,7 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     limpiar();
     TestBed.resetTestingModule();
     const b = await montar(['pos.cobro.registrar']);
-    expect(b.el.textContent).toContain('No tienes permiso para ver abonos');
+    expect(b.el.textContent).toContain('No tiene permiso para ver abonos');
   });
 
   it('AC-FIN-03: el abono entra por POST /pos/cobros con fin.abono, sin aplicaciones: por antigüedad, y nada va a /fin/abonos', async () => {
@@ -382,7 +383,7 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       await m.esperar();
     };
     await cobrarSolo();
-    expect(panel().textContent).toContain('Escribe el importe del abono');
+    expect(panel().textContent).toContain('Escriba el importe del abono');
     escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '1,5');
     await cobrarSolo();
     expect(panel().textContent).toContain('punto decimal');
@@ -916,7 +917,7 @@ describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-
       .flush({ codigo: 'fin.abono.saldo_favor_usado' }, { status: 422, statusText: 'x' });
     await m.esperar();
     expect(panel().querySelector('[data-error]')?.textContent).toContain(
-      'Deshaz primero esa aplicación',
+      'Deshaga primero esa aplicación',
     );
     expect(panel().querySelector('[data-por-confirmar]')).toBeNull();
   });
@@ -1036,5 +1037,16 @@ describe('Lista de abonos con descuento por liquidación (IT-1246; SPEC-FIN-001 
     expect(sinDescuento).toContain('$600.00');
     expect(sinDescuento).not.toContain('$100.00');
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+});
+
+describe('Textos de FIN en usted (IT-1288)', () => {
+  it('los mensajes de crédito y abonos hablan de usted', () => {
+    expect(MENSAJES_FIN['fin.credito.motivo_requerido']).toBe(
+      'Para cancelar el crédito escriba el motivo.',
+    );
+    expect(MENSAJES_FIN['fin.abono.sin_adeudo']).toContain(
+      'Para abonar elija que lo que sobre quede como saldo a favor.',
+    );
   });
 });

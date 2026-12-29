@@ -46,7 +46,9 @@ permissions:
 concurrency:
   # Una liberación va en su propio grupo y no se cancela: a mano desde main no choca con la corrida del empuje a main.
   group: instalador-${{ inputs.version && 'liberacion-' || '' }}${{ github.ref }}
-  cancel-in-progress: ${{ !inputs.version }}
+  # IT-1249: un push a main no cancela la corrida en curso (queda una sola pendiente); la programada y la manual, que
+  # comparten grupo, sí la cancelan.
+  cancel-in-progress: ${{ !(inputs.version || github.event_name == 'push') }}
 
 env:
   DOTNET_NOLOGO: true
@@ -106,7 +108,7 @@ jobs:
       - name: Cortafuegos con ufw, firewalld y ss simulados (IT-496, IT-504)
         run: timeout 120 "$INSTALADOR/pruebas/probar-cortafuegos-linux.sh"
       - name: Enlace de libaio, casos y guiones (IT-1269)
-        run: timeout 60 "$INSTALADOR/pruebas/probar-libaio-linux.sh"
+        run: timeout 60 "$INSTALADOR/pruebas/probar-libaio-linux.sh" && timeout 60 "$INSTALADOR/pruebas/probar-bibliotecas-linux.sh"
       - name: Enlace de libaio en un Ubuntu 24.04 limpio (IT-1269, AC-1269-8)
         run: |
           timeout 300 docker run --rm -v "$PWD/refaccionarias-platform/instalador:/inst:ro" ubuntu:24.04 bash -c \

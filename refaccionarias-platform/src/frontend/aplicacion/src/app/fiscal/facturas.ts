@@ -61,13 +61,13 @@ const OPCIONES_DE_TIPO: readonly OpcionSelector<TipoDeComprobante | ''>[] = [
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar las facturas"
+      tituloSinPermiso="No tiene permiso para consultar las facturas"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
       [mensajeSinFiltro]="periodo().aviso"
       [tituloVacio]="conFiltros() ? 'Sin resultados con esos filtros' : 'Todavía no hay facturas'"
       [descripcionVacio]="
-        conFiltros() ? 'Cambia los filtros.' : 'Se factura desde el cobro o desde la venta.'
+        conFiltros() ? 'Cambie los filtros.' : 'Se factura desde el cobro o desde la venta.'
       "
       [varianteVacio]="conFiltros() ? 'sin-resultados' : 'sin-datos'"
       elementos="comprobantes"

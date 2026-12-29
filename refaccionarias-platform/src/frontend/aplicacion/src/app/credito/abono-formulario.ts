@@ -258,7 +258,7 @@ export function aplicacionesPorDocumento(
 }
 
 const COMO_RESOLVERLO =
-  'Si esa pestaña sigue abierta, resuélvelo allá con «Consultar si ya se registró» o «Reintentar con los mismos datos» (si allá cerraste el formulario, vuelve a abrir «Registrar abono»). Si ya la cerraste, usa «Consultar si quedó registrado»: puede tardar hasta 3 minutos en dejar consultarlo.';
+  'Si esa pestaña sigue abierta, resuélvalo allá con «Consultar si ya se registró» o «Reintentar con los mismos datos» (si allá usted cerró el formulario, vuelva a abrir «Registrar abono»). Si usted ya la cerró, use «Consultar si quedó registrado»: puede tardar hasta 3 minutos en dejar consultarlo.';
 export const AVISO_ABONO_DEL_CLIENTE = `Este cliente tiene un abono del que todavía no se sabe si quedó registrado: no se cobra otro suyo hasta saberlo, porque se podría cobrar dos veces. ${COMO_RESOLVERLO}`;
 export const AVISO_ABONO_SIN_CLIENTE = `Hay un abono del que todavía no se sabe si quedó registrado y no se sabe de qué cliente es: no se cobra ningún abono hasta saberlo. ${COMO_RESOLVERLO}`;
 export const AVISO_ABONO_EN_OTRA_PESTANA =
@@ -433,7 +433,7 @@ function impedimentoDe(
       <form class="formulario" novalidate (submit)="cobrar($event)">
         @if (!puedeCobrar()) {
           <ui-aviso tono="advertencia" data-sin-permiso-cobro>
-            Para registrar un abono necesitas el permiso de cobrar en caja: el dinero entra a tu
+            Para registrar un abono necesita el permiso de cobrar en caja: el dinero entra a su
             turno.
           </ui-aviso>
         }
@@ -1032,7 +1032,7 @@ export class AbonoFormulario {
   private avisoDeNoRegistrado(): string {
     return this.bloqueado()
       ? 'Un abono anterior no quedó registrado. Falta confirmar otro.'
-      : 'El abono anterior no quedó registrado. Captúralo de nuevo.';
+      : 'El abono anterior no quedó registrado. Captúrelo de nuevo.';
   }
 
   protected async alResolverAnterior(x: {
@@ -1131,7 +1131,7 @@ export class AbonoFormulario {
         'importe',
         this.importeTexto().includes(',')
           ? MENSAJE_COMA
-          : 'Escribe el importe del abono, mayor que cero y con punto decimal.',
+          : 'Escriba el importe del abono, mayor que cero y con punto decimal.',
       );
     let aplicaciones: AplicacionSolicitada[] | undefined;
     if (this.modo() === 'elegir') {
@@ -1144,20 +1144,20 @@ export class AbonoFormulario {
         if (n === null || !esMayor(n, 0))
           return falla(
             'aplicar',
-            t.includes(',') ? MENSAJE_COMA : `Revisa el importe que aplicas a ${d.folio}.`,
+            t.includes(',') ? MENSAJE_COMA : `Revise el importe que aplica a ${d.folio}.`,
           );
         if (esMayor(n, d.saldo))
           return falla(
             'aplicar',
-            `Lo que aplicas a ${d.folio} no puede ser mayor que su saldo (${importeFin(d.saldo)}).`,
+            `Lo que aplica a ${d.folio} no puede ser mayor que su saldo (${importeFin(d.saldo)}).`,
           );
         total = sumar(total, n);
         aplicaciones.push({ documentoPorCobrarId: d.id, importe: n });
       }
       if (aplicaciones.length === 0)
-        return falla('aplicar', 'Escribe cuánto aplicas a al menos un documento.');
+        return falla('aplicar', 'Escriba cuánto aplica a al menos un documento.');
       if (esMayor(total, importe))
-        return falla('aplicar', 'Lo que aplicas a los documentos no puede ser mayor que el abono.');
+        return falla('aplicar', 'Lo que aplica a los documentos no puede ser mayor que el abono.');
     }
     const s = this.sobranteElegido() ?? 'ninguno';
     return {
@@ -1219,7 +1219,7 @@ export class AbonoFormulario {
     if (this.impedimento() !== null) return;
     this.error.set(null);
     this.aviso.set(null);
-    this.errorCliente.set(this.clienteId() ? null : 'Elige al cliente.');
+    this.errorCliente.set(this.clienteId() ? null : 'Elija al cliente.');
     const p = this.descuentoActivo() ? this.prepararLiquidacion() : this.preparar();
     const falla = 'campo' in p ? p : null;
     this.errorImporte.set(falla?.campo === 'importe' ? falla.texto : null);
@@ -1281,7 +1281,7 @@ export class AbonoFormulario {
           // Otra caja abonó a ese documento: se vuelve a leer y se dice cuánto debe ahora. No se guardó nada.
           this.controlador.cancelarEnvio();
           this.aviso.set(
-            `Otra caja abonó a ese documento y su saldo bajó${typeof c.saldo === 'number' ? ` a ${importeFin(c.saldo)}` : ''}. Revisa los saldos y vuelve a capturar el abono.`,
+            `Otra caja abonó a ese documento y su saldo bajó${typeof c.saldo === 'number' ? ` a ${importeFin(c.saldo)}` : ''}. Revise los saldos y vuelva a capturar el abono.`,
           );
           await this.cargarDocumentos();
           cerrarDialogo = true;
@@ -1289,7 +1289,7 @@ export class AbonoFormulario {
         case 'fin.abono.excede_adeudo':
           this.controlador.cancelarEnvio();
           this.errorAplicar.set(
-            `El abono es mayor que lo que debe el cliente${typeof c.adeudo === 'number' ? ` (${importeFin(c.adeudo)})` : ''}${typeof c.sobrante === 'number' ? ` y sobran ${importeFin(c.sobrante)}` : ''}. Elige con él si el sobrante queda como saldo a favor o se le da como cambio.`,
+            `El abono es mayor que lo que debe el cliente${typeof c.adeudo === 'number' ? ` (${importeFin(c.adeudo)})` : ''}${typeof c.sobrante === 'number' ? ` y sobran ${importeFin(c.sobrante)}` : ''}. Elija con él si el sobrante queda como saldo a favor o se le da como cambio.`,
           );
           cerrarDialogo = true;
           break;
