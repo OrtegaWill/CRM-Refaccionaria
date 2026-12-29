@@ -1267,3 +1267,6 @@ La nota en la ficha queda en commit local sin empujar (para no cortar la CI de W
 
 ## 1035 (IT-1243) en verde con Windows (2026-12-29T05:03Z)
 11 pasan, 0 fallan, ya marcado listo: para fusionar.
+
+## 1031 (IT-1238, bloqueo mutuo) en verde (2026-12-29T05:07Z)
+26 pasan, 0 fallan (borrador). Espera revisor y **Opus** (dinero).
