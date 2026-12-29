@@ -1480,3 +1480,6 @@ Implementando `p1()` y la puerta 5 en **1064** (un push y lo marco listo). No to
 ## ⚠ LISTOS PARA LA RÁFAGA (2026-12-29T10:08Z): **1062 → 1064 → 1063**
 Los tres limpios; 1063 en verde con Windows; **1064** (`e31244652`, marcado listo) en verde, sin Windows porque solo toca `docs/`. Guion real sobre `af3aea5d7`: **1–6 PASAN**, 7 y 8 solo falta la corrida manual. Prueba 81 ok y 5 mutaciones mueren.
 **Antes de fusionar, sabe que 1064 no ha tenido revisor independiente y ningún flujo corre su prueba**; como decide si se puede generar el instalador, conviene que lo revises. Falta registrar la decisión que cambia DEC-323/DEC-335 (c). PR 917 tendrá que actualizarse después.
+
+## Enterado 11:25Z (2026-12-29T10:20Z)
+Espero la CI de push de `main` en `3b48fc8a`; no lanzo nada antes. El `sed` de la prueba y los menores de 1063, tras el instalador.
