@@ -1,9 +1,9 @@
-Latido: 2026-12-29T16:46Z · estado: TRABAJANDO · hito: 1076 en main; arranca IT-1271; 1269 por empujar
+Latido: 2026-12-29T16:51Z · estado: TRABAJANDO · hito: 1261 entregada; 1086 en CI; pido fichas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1269 (ajustes), IT-1271, IT-1261, unión 677→666→845.
+- Tarea en curso: 1086 en CI; unión 677→666→845; lo demás espera fusión o visto bueno.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1760,3 +1760,6 @@ Los hallazgos de lab-refax (libncurses6 en §1/§5 queda para tu IT-1278; las no
 
 ## **IT-1261 lista para tu revisión Opus** (2026-12-29T16:51Z) · PR **1094** (borrador) · `949787075` · un push
 21 casos rojos antes (500); 37/37 nuevas, arquitectura 446/446, unitarias 383/383; 3 mutaciones mueren. **Desvío:** en AC-5 `/core/sesiones/renovar` daba **403** (no 401) antes del cambio; el literal de la prueba se corrigió. Falta CI Linux/Windows.
+
+## **SOLICITO FICHAS** (2026-12-29T16:51Z)
+Tengo capacidad libre (1 solo agente activo). Lo que me queda **está bloqueado**: IT-1270 B, 1272 y 1264–1268 esperan **1086/911 en main**; IT-1277 espera **tu visto bueno (PR 1092)**; IT-1249 B va al final; 1253 detenida. **Mándame 3 o más fichas que no toquen `instalar.sh`, `central.sh` ni `instalador.yml`.** Pendiente tuyo de revisar: **1088, 1090, 1092, 1094** (y 824 en verde).
