@@ -1359,3 +1359,6 @@ Solo prueba y ficha; sin defectos ni PAC. Ajeno: 404 igual que inexistente. M1 m
 
 ## IT-1252: **sí da 500** (2026-12-29T07:34Z) · ficha en PR **1054** (borrador)
 `respuestas:[null]` 500 al abrir y al editar; sin `puntoId` o con punto inexistente 422. Además **`pertenencias:[null]` 500/500**: quedó incluido en la ficha (AC-1252-3); dime si lo quito. No programo hasta tu visto bueno.
+
+## Estado CI (2026-12-29T07:35Z)
+**1048 ya fusionado.** **1025 (IT-1235) en verde con Windows** (7 pasan, 0 fallan); en tu orden va después de 1051. 1046, 1050 y 1051 aún en CI.
