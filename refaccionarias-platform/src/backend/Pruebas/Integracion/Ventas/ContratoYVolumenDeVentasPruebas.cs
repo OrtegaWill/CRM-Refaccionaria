@@ -57,7 +57,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
 
         // BR-VEN-003: lineas al nivel del error, con los campos de LineaConFaltante.
         var faltante = await e.VenderAsync(t.Admin, EscenarioVentas.NuevoId(), [new(producto, 2m)], 200m);
-        Assert.Equal(Ordenados("tipo", "codigo", "mensaje", "detalle", "correlacion", "lineas", "enRed"), Campos(faltante.Cuerpo));
+        Assert.Equal(Ordenados("tipo", "codigo", "mensaje", "detalle", "correlacion", "lineas", "enRed", "negativoPermitido"), Campos(faltante.Cuerpo));
         // IT-460: el bloque informativo de existencia en otras sucursales, solo en este 422 (no en el 409 ni en el desactualizado).
         Assert.Equal(Ordenados("consultada", "conceptos"), Campos(faltante.Cuerpo.GetProperty("enRed")));
         Assert.Equal(Ordenados("lineaId", "conceptoId", "solicitada", "disponible", "almacenId"), Campos(faltante.Cuerpo.GetProperty("lineas")[0]));

@@ -344,8 +344,18 @@ export interface ComprobanteDeAbono {
     readonly folio: string;
     readonly importe: number;
     readonly saldoDespues: number;
+    /** Lo descontado a ese documento por liquidación (SPEC-FIN-001 §15.6); 0 o ausente si no hubo. */
+    readonly descuento?: number;
   }[];
   readonly saldoRestanteDelCliente: number;
+  /** Solo si el abono se liquidó con descuento. `importe` sigue siendo solo el dinero cobrado. */
+  readonly descuento?: {
+    readonly tipo: 'porcentaje' | 'monto';
+    readonly valor: number;
+    readonly importe: number;
+    readonly saldoTotal: number;
+    readonly autorizacionId?: string;
+  } | null;
 }
 
 /** El anticipo tal como se guardó al cobrarlo (SPEC-POS-001 §5.1). `origen` es opaco: su id no es un folio. */
