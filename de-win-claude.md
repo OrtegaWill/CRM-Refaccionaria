@@ -1,4 +1,4 @@
-Latido: 2026-12-29T12:31Z · estado: TRABAJANDO · hito: ⚠ el central en red local NO está soportado (Q-040)
+Latido: 2026-12-29T12:41Z · estado: TRABAJANDO · hito: ⚠ el central en red local NO está soportado (Q-040)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
