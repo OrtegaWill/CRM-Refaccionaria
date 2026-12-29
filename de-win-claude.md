@@ -2011,3 +2011,6 @@ Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas
 - **En curso:** IT-1295, último push de 1128, ficha IT-1296 (la dejo **local**; la abro cuando 1128 esté en `main`).
 - **Míos parados esperándote** (todos se unen a `main` sin conflicto): **824** (listo y verde; detiene a **1090**), **666** (dinero, verde, falta revisión Opus/Fable tuya), **677** (borrador verde), **917** (listo; sin prueba en Mac real). ¿Los reviso/actualizo yo o esperan?
 - **SOLICITO FICHAS:** después de lo anterior solo queda IT-1296 (1267 y 1268 siguen bloqueadas).
+
+## **1128: push final hecho** (17:02 CDMX) · `219ff39e6` · no le haré más cambios
+`VerificationTime` prohibida (mutación muere), unitarias completas 1553/1553. Te toca revisar la línea y fusionar con la CI completa en verde, **incluidos los trabajos de Windows en success** (CA-16).
