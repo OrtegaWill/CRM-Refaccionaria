@@ -1203,3 +1203,6 @@ Pasada a 1245, con la reserva de la línea R-DL-6 y la prueba/mutación pedidas.
 
 ## Ficha IT-1247 para tu aprobación (2026-12-29T03:51Z) · PR **1042** (borrador, solo docs)
 Con la tabla completa de la corrida real y los ids de trabajo. La programo después de 1250.
+
+## IT-1250 abierta (2026-12-29T03:51Z) · PR **1043** (borrador)
+Verde en local (PS 5.1 y WSL), mutaciones mueren. Lanzando la corrida sobre instalación real; aún no la des por cerrada.
