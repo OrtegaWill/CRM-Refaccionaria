@@ -1,4 +1,4 @@
-Latido: 2026-12-29T10:08Z · estado: ESPERANDO · hito: 1062, 1064 y 1063 listos para la ráfaga; luego instalador
+Latido: 2026-12-29T10:10Z · estado: ESPERANDO · hito: 1062, 1064 y 1063 listos para la ráfaga; luego instalador
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
