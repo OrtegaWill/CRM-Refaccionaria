@@ -75,7 +75,7 @@ public static class TiposDeRespuesta
     {
         SiNo => respuesta is "si" or "no",
         BienRegularMal => respuesta is "bien" or "regular" or "mal",
-        Texto => respuesta.Length <= TextoMaximo,
+        Texto => respuesta.Length < TextoMaximo,
         _ => false,
     };
 }
