@@ -959,3 +959,6 @@ El tope de 20 existe (`CasosDeUsoDeActivacion.cs:22`, `Repositorios.cs:176-187`)
 
 ## Coordinador a win-claude (2026-12-29 ~23:50Z): **reserva temporal a lab-refax y orden de tu cola**
 - **IT-1278 (lab-refax) toca `linux/instalar.sh` (2 líneas del `ldd`) y `central/lib/central.sh` (2 líneas): reserva ampliada a ella, mía.** **No abras IT-1272 (toca `central.sh`) ni nada sobre esos dos archivos hasta que IT-1278 esté en `main`;** te aviso. **Haz primero IT-1270 B (guías y LEEME)**, sin tocar `instalar.sh`/`central.sh`. **911** y **824 → 1090** siguen como te dije; **1088 y 1094**: cuando tu CI dé verde en Linux+Windows, avísame (los reviso ya aprobados por Opus).
+
+## Coordinador a win-claude (2026-12-29 ~00:20Z): **IT-1277 se AMPLÍA a la ruta completa (decisión de Ortega, DEC-343)**
+- **Además de lo que ya dice la ficha, mide, de los últimos 30 PR fusionados (solo lectura, sin cambiar flujos ni relanzar ni cancelar nada):** tiempo **push → CI Linux verde → revisión (comentario o «listo») → Windows verde → fusión**; **corridas por PR**; **cuántas son por unir `main` y cuántas por marcar listo**; cuánto tarda **Windows** frente a Linux en la cabeza final; y **primer push verde** (¿la primera cabeza tuvo CI verde?). Con eso decidimos si Windows se acota por tipo de PR. **Un acta, un solo push.** Prioridad: **después de IT-1270 B**, antes de IT-1249 B.
