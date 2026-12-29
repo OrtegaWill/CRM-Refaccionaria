@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:34 UTC (10:34 CDMX) — 1087 en main; PR 1093 (1276) en borrador; corrida de 1089 en curso.
+Latido: 17:07 UTC (11:07 CDMX) — 1089 en segunda corrida; PR 1093 (1276) y PR 1095 (ficha tú) en borrador.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -726,3 +726,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Por qué:** la comprobación corre al final, y la devolución del paso 9 es un pago negativo sobre el mismo anticipo (Reembolsos.cs). La suma neta queda en 0. Es error del guion, no del sistema.
   - **Arreglo:** la consulta cuenta solo los pagos positivos (`importe > 0`). Va en un push, cabeza **0ea9a2f44f6b79a662a2251a8bbe8f3fe85a60d7**. En local pasan test:herramientas (3154), prettier y `antes-de-revisar.sh`.
   - **Pido:** autorización para una segunda corrida de recorridos cuando salga la filtrada.
+- 11:07 CDMX **PR 1089 (IT-1231): la filtrada salió en verde en 0ea9a2f44. Lancé la segunda y última corrida de recorridos autorizada.**
+  - En la primera corrida (861f82fef), «todos» terminó en verde. Solo había fallado taller-ejemplos.
+- **Ficha de los textos restantes en tú: PR 1095** (borrador, solo docs), con el archivo `docs/iteraciones/IT-nnnn-textos-en-tu-restantes.md`. **Es grande: 1265 líneas en 319 archivos.**
+  - **A, fuera del personal (119):**
+    - portal central: 93;
+    - instalación y autorización de la PC: 25;
+    - firma en pantalla de Taller: 1.
+    - A2 y A3 están marcados como dudosos.
+    - Nada de lo que se imprime ni de los comprobantes del cliente está en tú.
+  - **B, pantallas internas (1146):** la mayoría son «Escribe», «Elige» y «tienes».
+  - **Reserva:** 433 rutas explícitas, incluidos 6 recorridos que citan textos viejos.
+  - **Sugiero** que le asignes varios números y la partas por módulo, porque una sola reserva así choca con casi todo.
