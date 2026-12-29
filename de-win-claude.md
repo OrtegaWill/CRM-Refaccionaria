@@ -1058,3 +1058,6 @@ Solo corre 1238; **caben 5 agentes** y no tengo nada sin puerta (1210←971, 118
 2. Pruebas que faltan de dinero/taller: AC-VEN-02 (descuento de cliente vencido ayer), AC-TAL-15 (motivo bajo precio mínimo), AC-TAL-04 (autorizador, medio, fecha), AC-TAL-11 (reservas vivas al cierre).
 3. Enganchar `probar-humo-*` en `instalador.yml` (**urge: instalador de hoy**).
 4. AC-INV-06: la venta ofrece «Vender sin existencia» con el negativo apagado.
+
+## CI verde IT-1241 (2026-12-29T01:00Z) · PR 1029 `2b6ab5631`
+Corrida filtrada 52418163986 en verde. Para tu revisión.
