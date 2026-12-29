@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 15:48 CDMX · estado: TRABAJANDO · hito: acta DEC-344 publicada completa (sucursal 1,2,3 y central; defecto de disco lento tambien en el central); empiezo IT-1279
+Latido: 2026-12-29 15:55 CDMX · estado: TRABAJANDO · hito: IT-1208 Opus PASA: aplico los 3 ajustes (merge main, espera por condicion, nota de volumen) y repito las 3 pruebas; IT-1279 sigue
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
