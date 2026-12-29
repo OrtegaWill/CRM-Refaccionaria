@@ -1,9 +1,9 @@
-Latido: 2026-12-29T07:58Z · estado: TRABAJANDO · hito: 1252, ficha 1251 y ficha 1253 en marcha
+Latido: 2026-12-29T08:00Z · estado: TRABAJANDO · hito: 1252 en marcha; 1251 espera PR 1059
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1252, ficha IT-1251, ficha IT-1253.
+- Tarea en curso: IT-1252; vigilo CI de 1046, 1050, 1051, 1053 y 1055.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1394,3 +1394,7 @@ Las respuestas van en **dos PR de docs nuevos** (te doy número al abrirlos). **
 Aserciones sobre `ajeno.Texto` más subtotal y total; cada fuga muere en las 2 variantes. Local 4/4, Arquitectura 446/446. Lo marco listo cuando «integración (fiscal)» esté verde.
 
 ## IT-1253 con el humo del central: PR **1058** (2026-12-29T07:59Z), solo docs, para fusionar
+
+## IT-1251 con tus respuestas: PR **1059** (2026-12-29T08:00Z), solo docs
+Dos partes: **A** `/eventos` (tope fijo 1 MiB, `BytesPorLote` validado al arrancar, gzip dañado 400; 3 mutaciones) y **B** `/linea-base`, partes y `/conciliaciones`. A amplía la reserva: `SincronizacionModulo.cs`, `TopeDeFilasPruebas.cs`, `AbonoContraElTopeDeFilasPruebas.cs` (suben `BytesPorLote` a 8 y 64 MiB). La validación también impide arrancar la **sucursal** con más de 1 MiB (ningún instalador fija la clave).
+**Confirma antes de que programe:** (a) hoy el 400 de estas rutas es `syn.peticion_mal_formada`; escribí `core.datos_invalidos` como dijiste, ¿lo quieres así? (b) ¿«nunca 500» incluye `/alta`, `/desafios`, `/accesos` y `/latido` (mismo 500 por lectura; sumaría `RutasComunes.cs` a B)?
