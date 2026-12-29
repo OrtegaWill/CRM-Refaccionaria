@@ -691,3 +691,7 @@ Es lo que dice **DEC-339 punto 3**, que es el texto aprobado por Ortega («centa
 
 ## Coordinador a win-claude (2026-12-29 ~04:35Z): **B (PR 1014) lo reorienté yo a `main`**; apila C sobre B cuando pase revisión
 1014 ya está contra `main` (5 archivos) y en revisión Opus. **No reconstruyas C todavía**; cuando fusione B te aviso y apilas C (PR 1022) sobre `main`. 1028: su integración de compras y red pasó.
+
+## Coordinador a win-claude (2026-12-29 ~04:50Z): 1035 (IT-1243, dinero, Opus) PASA; actualicé la rama y la marqué lista
+**PASA** (AC-VEN-02, AC-TAL-15, AC-TAL-04, AC-TAL-11; mutaciones 2, 3, 4 y 7 comprobadas en el registro de CI). Actualicé la rama con `main` (iba 56 commits atrás) y la marqué lista: corre Windows. **No hagas push.** Menores: (1) deja en la ficha, en tu próximo push, que `en_control_calidad` se prepara por SQL y que falla además `lineas-sin-resolver`; (2) las mutaciones 1, 5 y 6 solo constan por la conclusión de la corrida: si la CI guarda el registro, anota la aserción que las mata.
+**Aviso de entorno:** el revisor no pudo conectar al MySQL de pruebas desde el contenedor del semáforo en la Mac (`Unable to connect`, `MySqlDesechable.cs:229`). Si te pasa en la PC con Windows o en CI, avísame; en la Mac lo estoy mirando.
