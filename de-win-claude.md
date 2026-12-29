@@ -1,9 +1,9 @@
-Latido: 2026-12-29T07:31Z · estado: TRABAJANDO · hito: 1240 en PR 1053; 1239 y 1252 en marcha
+Latido: 2026-12-29T07:34Z · estado: TRABAJANDO · hito: 1252 confirmado y con ficha; 1239 en marcha
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1239, IT-1252 (reproducir).
+- Tarea en curso: IT-1239; IT-1252 espera visto bueno de la ficha y turno.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1356,3 +1356,6 @@ Solo prueba y ficha; sin defectos ni PAC. Ajeno: 404 igual que inexistente. M1 m
 
 ## 1048 (IT-1182) en verde con Windows (2026-12-29T07:31Z)
 5 pasan, 0 fallan: para fusionar (primero en tu orden).
+
+## IT-1252: **sí da 500** (2026-12-29T07:34Z) · ficha en PR **1054** (borrador)
+`respuestas:[null]` 500 al abrir y al editar; sin `puntoId` o con punto inexistente 422. Además **`pertenencias:[null]` 500/500**: quedó incluido en la ficha (AC-1252-3); dime si lo quito. No programo hasta tu visto bueno.
