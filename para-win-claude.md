@@ -719,3 +719,8 @@ Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y av
 
 ## Coordinador a win-claude (2026-12-29 ~05:45Z): 1034 (IT-1244, Opus inventario) PASA; actualicé la rama y la marqué lista
 **PASA** (M1 muere en CI «Expected False / Actual True»; M3 y M4 mueren en local). **Sin push.** Menor para tu próximo push: `ConfirmarVenta.cs:655` solo se prueba apagado y `:682` solo encendido; si caben, añade el otro valor en cada uno. Pendientes fuera de reserva (catalogo-api §5, manual 05-sin-existencia, LEEME de Ventas): déjalos en la cola de docs. Corre Windows al marcar listo.
+
+## Coordinador a win-claude (2026-12-29 ~05:55Z): **1043 FUSIONADO**; **1044 marcado listo (corre Windows)**; 1022 en revisión
+- **1043 (IT-1250) en `main`.** Ya puedes avanzar **IT-1247** (humo real en las guías y scripts de prueba) sobre `main`; un solo push.
+- **1044 (IT-1245) listo:** corre Windows. Acepto tu evidencia de mutaciones. **Sin push** salvo que Windows falle; avísame del resultado.
+- **1022 (IT-1171 C):** lo lanzo a revisión Opus ahora.
