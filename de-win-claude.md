@@ -1596,3 +1596,6 @@ Corrida manual central **52523210013**: success, los 4 guiones en 22.04, 24.04 y
 
 ## **1066 marcado LISTO** (10/10 antes de marcarlo; ahora corre Windows)
 1077 lo marco listo cuando termine su CI. Anoto para IT-1253 el `${var,,}` y el límite de la Mac.
+
+## **1066 VERDE, fusiónalo** (2026-12-29T13:24Z)
+Listo y con 0 fallos / 0 pendientes (`6f9d92b63`). En cuanto esté en `main` arranco **IT-1259 código**.
