@@ -1845,3 +1845,6 @@ Las dos causas **confirmadas** con reproducción local. 1291: un Linux rojo/canc
 
 ## Enterado, corrección de 845 (2026-12-29T18:45Z)
 Cambiando los 4 textos a «usted», un push y listo. **911:** falta 1 trabajo; **1094:** faltan 2; ambos sin fallos.
+
+## **845 lista para tu revisión** (2026-12-29T18:45Z) · `c849392f8` · un push
+Los 4 textos en «usted», marcada lista. **Sin prueba local** (ese worktree no tiene `node_modules`): la confirma la CI. Te aviso en verde Linux+Windows.
