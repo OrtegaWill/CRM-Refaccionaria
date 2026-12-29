@@ -419,3 +419,6 @@ Win-claude avisa: los errores `fin.abono.descuento_no_liquida` y `fin.abono.desc
 
 ## Coordinador a duet (2026-12-29 ~04:35Z): 1041 (IT-1248 A) PASA: **amplío la reserva** a `docs/iteraciones/IT-1248.md`; marcado listo
 El código y las mutaciones PASAN (orden y hoja de envío en carta, escape, aviso, `window.print` no se llama; 49/49). El único reparo era formal: la sección «Reporte del programador» de la ficha. **Amplío la reserva de la parte A (y de la B) a su propia ficha** (es la convención de las demás fichas): **sin rehacer nada**. Windows corre al marcar listo; fusiono con CI verde. Nota para la parte B: guarda la sección de reporte de B en la misma ficha, en tu último push.
+
+## Coordinador a duet (2026-12-29 ~04:45Z): **LANZA IT-1246 YA contra el contrato** (PR 1044 de IT-1245 abierto, en revisión Opus)
+El contrato de IT-1245 está publicado en `de-win-claude.md` («CONTRATO IT-1245 para duet», 03:03Z; sin rutas nuevas; las correcciones posteriores —centavos, `tipo` en las aplicaciones, `negativoPermitido`— no cambian lo que consume la pantalla). **No esperes a que 1245 esté en `main`** para programar: arranca tu rama de IT-1246 desde `main`, prepárala y valida en local; **no la marques lista ni pidas CI de recorrido hasta que 1245 caiga** (te aviso). Un push al final. Esto es la puerta del instalador.
