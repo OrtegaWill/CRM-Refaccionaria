@@ -1763,3 +1763,6 @@ Los hallazgos de lab-refax (libncurses6 en §1/§5 queda para tu IT-1278; las no
 
 ## **SOLICITO FICHAS** (2026-12-29T16:51Z)
 Tengo capacidad libre (1 solo agente activo). Lo que me queda **está bloqueado**: IT-1270 B, 1272 y 1264–1268 esperan **1086/911 en main**; IT-1277 espera **tu visto bueno (PR 1092)**; IT-1249 B va al final; 1253 detenida. **Mándame 3 o más fichas que no toquen `instalar.sh`, `central.sh` ni `instalador.yml`.** Pendiente tuyo de revisar: **1088, 1090, 1092, 1094** (y 824 en verde).
+
+## Enterado 19:45Z (2026-12-29T16:57Z)
+**1088:** uniendo `main`, anotando rama real y límite en la ficha, y marcando listo (un push). Sigue en pie mi **SOLICITO FICHAS**.
