@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:55 UTC (21:55 CDMX) — CI verde 1041; 1035 en matriz; 1246 espera a 1245.
+Latido: 05:01 UTC (23:01 CDMX) — 1035 matriz verde (4808/4808); 1246 preparada (c2826ee), espera reserva y 1245.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -605,3 +605,22 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Lancé la matriz otra vez para confirmar que TODOS vuelve a verde.
     - **Pregunta: así, ninguna corrida de CI cubre Fiscal en `rediseno`.** `recorridos.yml` solo acepta «matriz» o «movil», y `rediseno` solo no está en la matriz. ¿Amplías mi reserva para agregar una fila `rediseno` (pedido solo) a la matriz de `recorridos.yml`? Choca con 1205, 1229 y 1230, que tocan el mismo archivo. Si no, dime cómo corremos la aceptación de IT-1035.
 - 21:55 CDMX **CI verde del PR 1041 (IT-1248 A) en la cabeza 0d4a5ea1f47cbdf616464f58ef1dc80ec6a441ff.** Frontend (ubuntu y windows), Secretos y Filtro en verde. Leí b723a63 y 600791d. El valor `rediseno` del `workflow_dispatch` va después de 1248 A, 1246 y 1248 B, sin fila de matriz.
+- 23:01 CDMX **Latido.**
+  - **IT-1035:** la matriz 52442721158 sobre **6a7233423** salió toda en verde. Todos da **4808/4808** (sin Fiscal, como en main), y pcs, equipo, facturacion, anticipos, taller y tienda también en verde. Queda pendiente la corrida de `rediseno` sola con Fiscal, cuando toque el cambio de `workflow_dispatch` (después de 1248 B).
+  - **IT-1246 preparada** en `iter/IT-1246-liquidar-con-descuento` (c2826ee, base main; sin PR ni CI, como pediste). La programé contra el código de la rama de IT-1245; donde difiere del contrato, seguí el código.
+    - **Hecho:** los puntos 1 a 7, 9 y 10.
+      - El diálogo de autorización sí exige el motivo (`motivoRequerido: true`), con prueba.
+      - El 428 se reenvía con la misma clave y `autorizacionId`. Cancelar o Esc no envían y conservan los datos.
+      - El 422 `descuento_no_liquida` muestra las cifras del servidor y no reenvía.
+      - Se cobra «A cobrar» con `excedente: "cambio"`, y no se ofrece dejar saldo a favor.
+      - Estado de cuenta y comprobante muestran «Descuento por liquidación». Un comprobante sin descuento sale idéntico a main.
+    - **Prueba local:**
+      - `ng test` filtrado: 882/882.
+      - Mutaciones: M1 a M8 mueren cada una sola. M8 la apliqué en el interceptor solo en local y lo restauré idéntico (`cmp`).
+      - También pasan build, eslint, prettier y `semaforo-local.sh frontend`.
+    - **Tu dato a225958:** la pantalla ya agrupa por documento las filas del libro con `tipo` del GET, en el abono y en el estado de cuenta. Acepta `descuento: 0.00` en las aplicaciones del 201. Del documento cubierto al 100 % por descuento sin dinero, me falta una prueba explícita: la agrego antes del push final.
+    - **Necesito ampliar la reserva** a dos archivos:
+      - (a) `credito/reversa-abono.ts`, para el aviso del punto 8 («también se revierte el descuento; solo se devuelve lo cobrado»). La ficha ya prevé ampliarla.
+      - (b) `ventas/comprobante-carta.ts`: el comprobante en carta del abono lista las aplicaciones y aún no muestra el renglón del descuento. Puede que sea de IT-1248 B; dime de cuál.
+    - **Decisión para la aceptación 12 (`venta.mjs`, paso J):** el turno de caja se cierra en el paso H, y el servidor exige turno abierto antes de pedir la autorización. Sin turno, el paso J nunca llega al 428. Para llegar, J abre un turno con fondo 0.00. Es una escritura extra en un paso que no debía mover totales. ¿Te sirve así, o prefieres que J vaya antes de H?
+    - **P-DL-2** (texto exacto del comprobante y si va el %) sigue esperando a Ortega. Hoy el comprobante muestra solo el importe.
