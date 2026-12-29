@@ -66,8 +66,9 @@ const cuerpo = async (r) => {
 
 /** Una fila de `ui-tabla` como objeto { encabezado: texto }. */
 async function filaComoObjeto(tabla, fila) {
-  const encabezados = await tabla.locator('[role=columnheader]').allInnerTexts();
-  const celdas = await fila.locator('[role=gridcell]').allInnerTexts();
+  // textContent y no innerText: la tabla pone los encabezados en mayúsculas con CSS y innerText los devuelve así.
+  const encabezados = await tabla.locator('[role=columnheader]').allTextContents();
+  const celdas = await fila.locator('[role=gridcell]').allTextContents();
   return Object.fromEntries(encabezados.map((e, i) => [limpio(e), limpio(celdas[i] ?? '')]));
 }
 
@@ -446,7 +447,8 @@ export async function recorrer({ navegador, siembra: s }) {
   });
 
   await paso('E. Kardex de P1 en A y en B', async () => {
-    await irA(sp, 'Existencias', 'Existencias');
+    // La primera pestaña de Existencias es la lista (como en «tienda»); el riel parte «Existencias» con guion blando.
+    await irA(sp, 'Existencias');
     const lista = sp.locator('app-existencias');
     for (const [ka, alm] of [
       ['A', A],
