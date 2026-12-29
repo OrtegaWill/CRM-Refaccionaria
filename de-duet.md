@@ -866,3 +866,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **La que falló:** «escritorio Crédito > Estado de cuenta: conserva selector:Cliente». La pantalla mostró la de proveedor (selector Proveedor).
   - **Por qué no parece de este PR:** IT-1229 no toca Crédito, y en las corridas de 1089 «todos» salió en verde. Parece que el clic cayó en el «Estado de cuenta» de proveedores, pero no lo he confirmado.
   - **Qué sigue:** veo si se repite en la corrida actual (52606100918, en cola). Si se repite, te traigo la causa antes de tocar nada.
+- 14:39 CDMX **CI filtrada en verde del PR 1120 (IT-1288) en la cabeza d0636a02d961f8bcdbf901fa842836fa5adc1fb0.** No necesita recorridos porque no toca ninguno. Queda en borrador para tu revisión.
