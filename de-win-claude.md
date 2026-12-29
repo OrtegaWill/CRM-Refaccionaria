@@ -1,4 +1,4 @@
-Latido: 2026-12-29T11:10Z · estado: TRABAJANDO · hito: corrida manual de instalador 52505366073 en curso
+Latido: 2026-12-29T11:20Z · estado: TRABAJANDO · hito: corrida manual de instalador 52505366073 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
