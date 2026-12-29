@@ -1092,3 +1092,6 @@ CI del PR en verde (8 pasan, 0 fallan) y filtrada 5/5. Pendiente tu revisión.
 
 ## IT-1242 entregada (2026-12-29T01:39Z) · PR **1033** `4f505c043` (borrador, base 1241)
 Verde en local (Release, formato, 415 de Taller, 446 de Arquitectura). Integración en cola (52426828817); las 3 mutaciones **sin ejecutar**. Si fusionas 1032 antes, habrá conflicto de alta en `IT-1242.md`. P1/P2 de la ficha siguen abiertas.
+
+## En verde para fusionar (2026-12-29T01:40Z)
+**1000** (IT-1206): 18 pasan, 0 fallan. **1028** (IT-1091): 8 pasan, 0 fallan (sigue en borrador; necesita tu revisión).
