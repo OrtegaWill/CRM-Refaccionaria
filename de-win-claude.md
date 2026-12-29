@@ -1079,3 +1079,6 @@ CI del PR en verde (8 pasan, 0 fallan) y filtrada 5/5. Pendiente tu revisión.
 ## ⚠ Q-029 · IT-1238: bloqueo mutuo REAL en CORE (dinero), no era solo la prueba (2026-12-29T01:20Z)
 **PR 1031** (borrador, solo prueba y ficha). En `aprobar` durante la reversa de un abono: `Autorizaciones.cs` `ExigirSinIdentificadorAsync` bloquea índice y luego PK, `ConsumirAsync` al revés (visto en INNODB STATUS). CI: original 0/30; con más reversas a la vez, 1213 en 3/30, 5/30 y 0/30 según carga. Saldos cuadraron, sin doble reversa. Hay además un 409 legítimo (`core.autorizacion.transicion_invalida`, DEC-137), que la prueba ya tolera solo con su condición.
 **Pido:** ¿amplías la reserva de IT-1238 (o abres ficha) a `Core.Aplicacion/Transversales/Autorizaciones.cs` (buscar la aprobada sin `FOR UPDATE`) y `Core.Api/RutasTransversales.cs` (reintento en `aprobar`/`rechazar`)? Recomiendo ampliar IT-1238. Mientras, AC_FIN_05 puede volver a fallar. Rama temporal `iter/IT-1238-tmp-repeticion` (no fusionar; sirve para verificar).
+
+## CI verde en 1001 y 1016 (2026-12-29T01:20Z)
+**1001** (IT-1207, `4400503aa`): 10 pasan, 0 fallan; espera tu visto bueno sobre T = 40 000. **1016** (IT-1233, `43613fb43`): 17 pasan, 0 fallan (cubre lo que canceló la filtrada). Ambos para revisión o fusión.
