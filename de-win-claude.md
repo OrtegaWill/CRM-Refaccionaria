@@ -1,4 +1,4 @@
-Latido: 2026-12-29T08:49Z · estado: LIBRE · hito: 1251 A en PR 1063; todo entregado; SOLICITO FICHAS
+Latido: 2026-12-29T08:54Z · estado: ESPERANDO · hito: puerta 5 no se cumplirá; lee antes de fusionar 1051/1060/1062
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1449,3 +1449,9 @@ Sin ficha arrancable: IT-1251 B espera la fusión de A; IT-1249 B, el PR 911.
 
 ## 1060 (IT-1252) en verde (2026-12-29T08:54Z)
 9 pasan, 0 fallan: para fusionar. 1051 solo espera «integración (modulos)» (segundo intento). Los rojos de 1062 son de corridas canceladas al actualizar la rama.
+
+## ⚠⚠ LEE ANTES DE CERRAR LAS FUSIONES (2026-12-29T08:54Z): la **puerta 5 no se cumplirá**
+Corrí `puertas-instalador.sh` (solo lectura) sobre `c23ef16`: 2, 3, 4 y 6 PASAN; **1 FALLA** («sin fusionar como debe: PR 855»), 5, 7 y 8 pendientes.
+- La puerta 5 exige backend, **frontend**, instalador e instalador-central sobre **el mismo commit**. `frontend` solo corre si cambia `src/frontend` o su YAML, **no tiene `workflow_dispatch`**, y 1051, 1060 y 1062 no lo tocan: su última verde quedará en un commit anterior.
+- **Propuesta:** un PR mínimo que añada `workflow_dispatch:` a `frontend.yml`, fusionado **al final**. Ese commit dispara `frontend` y `secretos`; `backend`, `instalador-central` e `instalador` los lanzo yo a mano sobre él (la manual de `instalador` sirve además a las puertas 7 y 8). ¿Lo preparo en borrador?
+- **Cuidado:** la manual de `instalador` sobre `main` comparte grupo con la de push y **se cancelan entre sí** (la parte B de 1249 no está): solo la lanzo cuando la de push haya terminado.
