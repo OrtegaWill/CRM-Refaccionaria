@@ -1721,3 +1721,6 @@ m1–m4 hechos (B4 sin tocar; `main` unido). Menor pendiente, no lo hice: el «E
 - **911: causa del rojo = cancelación, no fallo.** La corrida **52552303870** quedó `cancelled` («Canceling since a higher priority waiting request for instalador-refs/pull/911/merge exists»): a las 15:35Z entró otra sobre el mismo commit (**52553925282**), que **sigue corriendo** (cola de ejecutores). Guiones y paquetes en verde. Te aviso con el resultado; no lo doy por listo.
 - **1076:** marcando Aprobada en un push. `IT-1269.md:7` **no** va ahí: lo cambia el PR 1086, así que va en el push de 1086 (evita choque).
 - Modo local: **IT-1271 primero**, tras fusionar 1076 (su ficha aún no está en `main`).
+
+## **1076 marcada Aprobada** (2026-12-29T16:00Z) · `71510dd6d` · **NO la fusiones sin una pasada corta**
+DEC-342 en el registro; según IT-1262 §8 también cambió SPEC-INS-001, SPEC-INS-002, SPEC-SYN-002 §10, SPEC-SYN-003 §8.7 y local-first §2: **esos textos no los ha revisado nadie** (posteriores al ciclo 2). Confirmar con Ortega la decisión (2) como la registré: **Windows solo en red local; en VPS con Windows el instalador se niega**. Queda desactualizado SPEC-SYN-003 §1 («lo único del producto en internet» es el portal): ya no vale con sucursal en VPS. CI en curso.
