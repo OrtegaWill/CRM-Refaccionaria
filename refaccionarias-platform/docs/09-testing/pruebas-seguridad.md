@@ -90,7 +90,7 @@ Verifican `04-architecture/arquitectura-seguridad.md` y los requisitos NFR-SEG, 
 | PS-50 | Análisis estático del código | Sin hallazgos altos o críticos | NFR-SEG-08 |
 | PS-51 | Instalación por defecto | Sin cuentas ni contraseñas por defecto; el asistente obliga a crear el administrador | NFR-SEG-01 |
 | PS-52 | Cuenta de base de datos de la aplicación | Privilegios mínimos; sin permiso de cambio ni borrado sobre las tablas de solo inserción | `modelo-fisico.md` §6 |
-| PS-53 | Puertos de la sucursal expuestos a internet | Ninguno | `arquitectura-general.md` §4 |
+| PS-53 | Puertos de la sucursal expuestos a internet | Ninguno. En una sucursal en servidor público (DEC-342): el 443 solo contesta a las IP o rangos permitidos y en el 80 no contestan ni la aplicación ni la API (SPEC-INS-001, CA-32) | `arquitectura-general.md` §4 |
 
 ## 8. Central y varias organizaciones (V1)
 
