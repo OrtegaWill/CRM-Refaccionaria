@@ -196,6 +196,28 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(new CumplimientoDeFechas(2, 3, 2m / 3), await CumplimientoAsync(e, junio, Alcance()));
     }
 
+    // En cada sistema, una de las dos identidades no la resuelve el sistema sin ICU (la IANA en Windows, la de Windows en Linux) y el resultado debe ser el mismo.
+    [Theory(Timeout = 240_000)]
+    [InlineData("America/Mexico_City")]
+    [InlineData("Central Standard Time (Mexico)")]
+    public async Task NFR_COM_02_los_indicadores_usan_la_zona_de_la_sucursal_aunque_el_sistema_no_la_conozca(string zona)
+    {
+        using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await ZonaAsync(e, zona);
+        _ = await e.CrearUsuarioConRolAsync("alguien-s", ["tal.orden.consultar"]); // asesor de las órdenes sembradas
+        e.Reloj.Ahora = new DateTimeOffset(2030, 6, 15, 3, 0, 0, TimeSpan.Zero); // 14 de junio local
+        var junio = await JunioAsync(e);
+
+        var pendiente = await OrdenAsync(e, 1, "presupuestada");
+        _ = await VersionAsync(e, pendiente, 1, "enviado", "2030-06-10 18:00:00", 1000.10m);
+        var justa = await OrdenAsync(e, 2, "lista_entrega", promesa: "2030-06-09 23:00:00");
+        await RenglonAsync(e, justa, 1, "lista_entrega", "2030-06-10 03:00:00"); // 9 de junio local
+
+        var p = await ConsultarAsync(e, c => c.PendientesDeAutorizacionAsync(Alcance(), CancellationToken.None));
+        Assert.Equal(4, Assert.Single(p.Elementos).Dias);
+        Assert.Equal(new CumplimientoDeFechas(1, 1, 1m), await CumplimientoAsync(e, junio, Alcance()));
+    }
+
     [Fact(Timeout = 240_000)]
     public async Task P7_rige_la_fecha_prometida_vigente_al_llegar_aunque_despues_se_cambie()
     {

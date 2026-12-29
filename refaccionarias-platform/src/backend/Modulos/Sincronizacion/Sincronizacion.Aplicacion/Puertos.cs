@@ -19,7 +19,7 @@ public sealed record ParametrosDePagina(int Pagina, int Tamano)
     public static ParametrosDePagina Normalizar(int? pagina, int? tamano) =>
         new(Math.Max(pagina ?? 1, 1), Math.Clamp(tamano ?? TamanoPorOmision, 1, TamanoMaximo));
 
-    public int Saltar => (Pagina - 1) * Tamano;
+    public int Saltar => (int)Math.Min((long)(Pagina - 1) * Tamano, int.MaxValue);
 }
 
 /// <summary>Respuesta de una lista: <c>datos</c>, <c>pagina</c>, <c>tamano</c> y <c>total</c> (catalogo-api §1).</summary>
@@ -85,7 +85,10 @@ public interface IRepositorioCodigos
     /// <summary>El código con ese resumen, para modificar y con su fila bloqueada: dos activaciones con el mismo código se ejecutan una tras otra.</summary>
     Task<CodigoActivacion?> BuscarPorResumenParaModificarAsync(byte[] resumen, CancellationToken cancelacion);
 
-    /// <summary>Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro.</summary>
+    /// <summary>
+    /// Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro, con sus filas bloqueadas hasta el final de la operación (IT-1051). Sin
+    /// códigos no bloquea nada: quien vaya a crear uno se turna además en la fila de la PC (<see cref="GeneradorDeCodigos.BloquearPcAsync"/>).
+    /// </summary>
     Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion);
 
     /// <summary>

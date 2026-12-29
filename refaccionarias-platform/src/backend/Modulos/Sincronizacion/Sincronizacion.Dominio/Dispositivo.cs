@@ -119,10 +119,10 @@ public sealed class Dispositivo : EntidadDeSincronizacion
             return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("autorizar de nuevo", NombreDeEstado(Estado)));
         }
 
-        // Una PC solo guarda 'tpm' o 'software': 'archivo' es de los teléfonos y tabletas (IT-854) y un valor fuera de la lista no es un tipo de protección.
+        // Una PC solo guarda 'tpm', 'software' o 'enclave' (Mac, IT-861): 'archivo' es de los teléfonos y tabletas (IT-854) y un valor fuera de la lista no es un tipo de protección.
         if (!Enum.IsDefined(proteccion) || (proteccion == ProteccionDeLlave.Archivo && Tipo is not ("movil" or "tableta")))
         {
-            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos([new DetalleError("proteccion", "Una PC solo admite protección tpm o software.")]));
+            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos([new DetalleError("proteccion", "Una PC solo admite protección tpm, software o enclave.")]));
         }
 
         // Misma huella y misma protección en una PC activa: no hay nada que cambiar (ni ActivadaEn ni la versión).
@@ -191,7 +191,7 @@ public sealed class Dispositivo : EntidadDeSincronizacion
 
     /// <summary>
     /// Edita nombre y tipo de una PC pendiente, activa o suspendida (IT-845; SPEC-SYN-001 §5, «Editar»): mismas reglas de texto que <see cref="Registrar"/>.
-    /// Un dato nulo no se toca. Una revocada no se edita. Sin cambios reales no cambia nada (ni la versión); con cambios, la versión sube una vez.
+    /// Un dato nulo no se toca. Una revocada no se edita. Una ya autorizada no cambia de tipo (IT-1118). Sin cambios reales no cambia nada (ni la versión); con cambios, la versión sube una vez.
     /// No toca la autorización (huella, protección, estado).
     /// </summary>
     public Resultado Editar(string? nombre, string? tipo, DateTimeOffset ahora, OrigenDelCambio origen)
@@ -212,6 +212,12 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         if (string.Equals(limpioNombre, Nombre, StringComparison.Ordinal) && string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
         {
             return Resultado.Correcto();
+        }
+
+        // IT-1118 (D1): autorizado = ActivadaEn con valor; desde ahí el tipo no cambia, tampoco entre tipos de PC.
+        if (ActivadaEn is not null && !string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TipoFijo());
         }
 
         Nombre = limpioNombre;

@@ -77,12 +77,17 @@ public sealed class RegistrarActividades(
         const string Desde = "FROM tal_actividad a INNER JOIN tal_tecnico t ON t.id = a.tecnico_id INNER JOIN tal_orden o ON o.id = a.orden_id "
             + "WHERE t.usuario_id = @usr AND a.clase <> 'incidencia' AND a.empresa_id = @e AND a.sucursal_id = @s AND o.empresa_id = @e AND o.sucursal_id = @s";
         var total = (int)await sql.ContarAsync($"SELECT COUNT(*) {Desde} AND a.estado IN ({enLista})", ct, k);
+        const string Orden = "ORDER BY a.estado = 'en_curso' DESC, o.fecha_prometida IS NULL, o.fecha_prometida, a.creado_en, a.id";
+        // IT-1207: primero se elige la página y solo para esas filas se calculan el tramo abierto y las refacciones pendientes. Los índices de tramos y de líneas se fijan: sin estadísticas
+        // al día MySQL recorre todos los tramos, o todas las líneas de la empresa, en cada actividad.
         var filas = await sql.ListarAsync(
             "SELECT a.id, a.orden_id, o.folio, o.unidad_identificador, o.unidad_descripcion, a.clase, a.descripcion, a.estado, o.estado, o.fecha_prometida, a.tiempo_estimado_min, a.minutos_reales, "
-            + "(SELECT MIN(r.inicio) FROM tal_actividad_tramo r WHERE r.actividad_id = a.id AND r.fin IS NULL), "
-            + "(SELECT COUNT(*) FROM tal_orden_linea l WHERE l.orden_id = a.orden_id AND l.tipo = 'refaccion' AND l.estado = 'autorizada' "
+            + "(SELECT MIN(r.inicio) FROM tal_actividad_tramo r FORCE INDEX (ix_tal_actividad_tramo_actividad_id_inicio) WHERE r.actividad_id = a.id AND r.fin IS NULL), "
+            + "(SELECT COUNT(*) FROM tal_orden_linea l FORCE INDEX (ix_tal_orden_linea_orden_id_estado) WHERE l.orden_id = a.orden_id AND l.tipo = 'refaccion' AND l.estado = 'autorizada' "
             + "AND l.cantidad_autorizada - l.cantidad_consumida - l.cantidad_no_requerida > 0 AND l.empresa_id = @e AND l.sucursal_id = @s), a.version "
-            + $"{Desde} AND a.estado IN ({enLista}) ORDER BY a.estado = 'en_curso' DESC, o.fecha_prometida IS NULL, o.fecha_prometida, a.creado_en, a.id LIMIT @tomar OFFSET @saltar",
+            + $"FROM (SELECT a.id {Desde} AND a.estado IN ({enLista}) {Orden} LIMIT @tomar OFFSET @saltar) p "
+            + "INNER JOIN tal_actividad a ON a.id = p.id INNER JOIN tal_orden o ON o.id = a.orden_id "
+            + $"WHERE a.empresa_id = @e AND a.sucursal_id = @s AND o.empresa_id = @e AND o.sucursal_id = @s {Orden}",
             l => new MiActividadDto(
                 l.GetGuid(0), l.GetGuid(1), l.GetString(2), new UnidadDeSurtido(l.GetString(3), l.GetString(4)), l.GetString(5), l.GetString(6), Actividades.EstadoApi(l.GetString(7)),
                 EstadosDeOrden.ACamelCase(l.GetString(8)), ComandosSql.FechaONula(l, 9), l.IsDBNull(10) ? null : l.GetInt32(10), l.GetInt32(11), ComandosSql.FechaONula(l, 12),
@@ -543,7 +548,7 @@ public sealed class RegistrarActividades(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var cambio = dominio.CambiarEstado(EstadosDeOrden.EnControlCalidad, "terminar_trabajo", Contexto(actor, ahora, new { lineas = lineas.Count }, null));
         if (!cambio.EsCorrecto)
         {
@@ -641,7 +646,7 @@ public sealed class RegistrarActividades(
         _ = await sql.EjecutarAsync(
             $"UPDATE tal_orden_linea SET estado = 'cancelada', motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} WHERE id = @l AND estado = 'autorizada' AND empresa_id = @e AND sucursal_id = @s", ct,
             Utiles.Origen(actor, ahora).Con(("@m", motivo), ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("linea_cancelada", Contexto(actor, ahora, new { lineaId }, motivo));
         _ = await espera.RevisarAsync(actor, ordenId, dominio, ahora, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
@@ -761,7 +766,7 @@ public sealed class RegistrarActividades(
     private async Task<ActividadRespuesta> CerrarAsync(
         Actor actor, FilaDeOrden orden, Guid actividadId, Guid? tramoId, DateTimeOffset ahora, string accion, object detalle, string? nota, string evento, string? estadoNuevo, CancellationToken ct)
     {
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(accion, Contexto(actor, ahora, detalle, nota));
         if (estadoNuevo is not null)
         {

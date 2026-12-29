@@ -175,7 +175,7 @@ public sealed class EntregaDeUnidad(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(
             "pasar_a_credito",
             new ContextoDeCambio(
@@ -364,7 +364,7 @@ public sealed class EntregaDeUnidad(
         }
 
         // 9. Transición 18, entregada_en, pagada_en si estaba cubierta, renglón, bitácora y eventos.
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var cambio = dominio.CambiarEstado(
             EstadosDeOrden.Entregada, "entregar",
             new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(new { entregaId, condicionPago = condicion }), autorizacionId));

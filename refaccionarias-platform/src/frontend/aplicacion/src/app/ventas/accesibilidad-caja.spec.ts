@@ -361,12 +361,13 @@ async function abrirAjuste(estado: Estado): Promise<Abierto> {
   return m;
 }
 
-async function abrirFaltantes(): Promise<Abierto> {
+async function abrirFaltantes(negativoPermitido: boolean): Promise<Abierto> {
   const ctl = await sesionDeVenta();
   return conAnfitrion(ctl, 'Cobrar', (s) =>
     s.abrirDialogo(DialogoDeFaltantes, {
       titulo: 'Productos sin existencia suficiente',
       datos: {
+        negativoPermitido,
         lineas: [
           {
             lineaId: 'l-1',
@@ -470,9 +471,10 @@ const PIEZAS: Pieza[] = [
       },
     },
   },
-  {
-    nombre: 'productos sin existencia (DialogoDeFaltantes)',
-    abrir: () => abrirFaltantes(),
+  // IT-1244 (AC-1244-5): con dos opciones (venta en negativo apagada) y con tres (encendida).
+  ...[false, true].map((negativoPermitido): Pieza => ({
+    nombre: `productos sin existencia (DialogoDeFaltantes, ${negativoPermitido ? 'tres' : 'dos'} opciones)`,
+    abrir: () => abrirFaltantes(negativoPermitido),
     // No llama al servidor ni valida con mensaje: no tiene estado de error.
     error: null,
     sucio: {
@@ -484,7 +486,7 @@ const PIEZAS: Pieza[] = [
         return () => expect(primero().checked).toBe(true);
       },
     },
-  },
+  })),
   {
     nombre: 'ventas en espera (DialogoDeEspera)',
     abrir: abrirEspera,

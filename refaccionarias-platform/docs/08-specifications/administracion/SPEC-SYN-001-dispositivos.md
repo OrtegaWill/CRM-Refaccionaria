@@ -151,7 +151,7 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 | Activación de móvil **[fase 2]** | `POST /syn/activacion/movil` `{ codigo, plataforma: "ios"\|"android" }` → 201 `{ dispositivoId, contrasena, descarga }`. El servidor crea una llave RSA 2048 y su certificado, guarda la huella y entrega una contraseña de un solo uso de al menos 12 caracteres al azar | Sin sesión | Nueva |
 | Descarga del móvil **[fase 2]** | `GET /syn/activacion/movil/{ficha}` → el perfil (iOS) o el `.p12` con 3DES (Android). Una sola vez y durante 5 minutos; la segunda vez, o después de 5 minutos, 404 `core.no_existe` | Sin sesión | Nueva |
 | Estado del equipo | `GET /syn/equipo` → 200 `{ autorizado: true, dispositivoId, nombre, tipo, sucursal: { id, codigo, nombre } }`, o 200 `{ autorizado: false, motivo }` con `motivo` = `sin-certificado`, `no-reconocida`, `suspendida` o `revocada`. Solo mira la huella de la conexión | Sin sesión | Nueva |
-| Editar | `PATCH /syn/dispositivos/{id}` `{ nombre?, tipo?, version }` → 200 con la PC. Pendiente, activa o suspendida. No toca la autorización | `syn.dispositivo.administrar` | Nueva. Amplía «Renombrar» de la enmienda del 2026-12-15 |
+| Editar | `PATCH /syn/dispositivos/{id}` `{ nombre?, tipo?, version }` → 200 con la PC. Pendiente, activa o suspendida. No toca la autorización | `syn.dispositivo.administrar` | Nueva. Amplía «Renombrar» de la enmienda del 2026-12-15. **Enmienda DEC-337:** el tipo de una PC ya autorizada no se puede cambiar: 422 `syn.dispositivo.tipo_fijo`, «El tipo de una PC ya autorizada no se puede cambiar.» |
 | Anular código | `DELETE /syn/dispositivos/{id}/codigo` → 204. Anula el código vigente; sin código vigente, 204 igual | `syn.dispositivo.administrar` | Nueva |
 | Generar código | `POST /syn/dispositivos/{id}/codigo` admite PCs `pendiente`, `activa` y `revocada`. A una `suspendida`, 409 `syn.dispositivo.transicion_invalida` | `syn.dispositivo.administrar` | Cambia. Antes solo `pendiente` |
 | Revocar | `POST /syn/dispositivos/{id}/revocar` además **cierra las sesiones abiertas del equipo** en la misma transacción. También lo hace la orden `revocarPc` del central | `syn.dispositivo.administrar` | Cambia. Ya no dice «(definitiva)» |
@@ -164,6 +164,7 @@ Precisiones:
 - **El 403** conserva `motivo`. Con un certificado que no está registrado en esta sucursal (también el de un equipo de otra sucursal): `no-reconocida`.
 - **Orden `altaPc` del central** (enmienda del 2026-12-15): admite también una PC existente `activa` o `revocada` («otro código» o «autorizar de nuevo»). Con una `suspendida`, `syn.dispositivo.transicion_invalida`.
 - **Códigos de error nuevos:** ninguno. Se reutilizan los de §5.
+- **Enmienda DEC-337/338:** se agregan `syn.dispositivo.tipo_fijo` (DEC-337) y, para la reasignación de una PC a otra sucursal (DEC-338), `syn.pc.reasignacion.sucursal_no_al_corriente` y `syn.pc.reasignacion.turno_abierto`; se reutiliza `syn.dispositivo.transicion_invalida`. Donde dice «ninguno», rige esta enmienda.
 
 ### §6. Flujos (agrega)
 
@@ -205,13 +206,19 @@ Precisiones:
 | Tabla | Cambio |
 |---|---|
 | `syn_dispositivo` | `huella BINARY(32) NULL` |
-| `syn_dispositivo` | `proteccion VARCHAR(10) NULL` con CHECK `proteccion IS NULL OR proteccion IN ('tpm','software','archivo')` |
+| `syn_dispositivo` | `proteccion VARCHAR(10) NULL` con CHECK `proteccion IS NULL OR proteccion IN ('tpm','software','archivo')` (`syn/0028`); `syn/0030` lo amplía a `proteccion IS NULL OR proteccion IN ('tpm', 'software', 'archivo', 'enclave')` (ver la enmienda de abajo) |
 | `syn_dispositivo` | `huella_vigente BINARY(32) GENERATED ALWAYS AS (CASE WHEN estado = 'revocada' THEN NULL ELSE huella END) VIRTUAL`, con índice único `uq_syn_dispositivo_huella_vigente`, el mismo patrón que `nombre_vigente` (`syn/0003`) |
 | `syn_dispositivo` | `ck_syn_dispositivo_clave` pasa a: `(estado IN ('activa','suspendida') AND (clave_publica IS NOT NULL OR huella IS NOT NULL) AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica IS NULL AND huella IS NULL) OR estado = 'revocada'`, y `proteccion IS NULL` si `huella IS NULL` |
 | `syn_tipo_dispositivo` | **[fase 2]** `movil` y `tableta` en su propia migración (siguiente libre) |
 | `syn_codigo_activacion` | Sin cambio |
 
 - La migración no borra ni modifica filas.
+
+**Enmienda: valor `enclave` (migración `syn/0030`, IT-861 parte B; ADR-018; DEC-326).** La llave del equipo de una Mac vive en el Secure Enclave y no se puede exportar; se registra como `proteccion = 'enclave'`.
+
+- **Cambio:** solo el CHECK `ck_syn_dispositivo_proteccion` de `syn_dispositivo`: `proteccion IS NULL OR proteccion IN ('tpm', 'software', 'archivo', 'enclave')`. No modifica ni borra filas; las existentes (`tpm`, `software`, `archivo` o `NULL`) lo siguen cumpliendo.
+- **`llavero` no se admite:** una llave en el llavero de macOS no puede garantizarse no exportable (DEC-326).
+- **Reversa:** el guion manual `database/reversas/syn/0030_proteccion_enclave.reversa.sql`, fuera de `database/migrations/`. Se niega si hay equipos `enclave` sin revocar; respalda los revocados en `syn_dispositivo_proteccion_respaldo`, restaura el CHECK anterior y se puede repetir.
 - **Reversa:** el guion manual `database/reversas/syn/0028_huella_del_equipo.reversa.sql`, fuera de `database/migrations/` para que el arranque no lo corra.
   1. Se niega (`SIGNAL`) si existe una fila `activa` o `suspendida` con `huella` y sin `clave_publica`. Esas PCs se revocan antes desde Administración, y revocar no borra datos.
   2. Copia `id`, `huella` y `proteccion` de las filas con huella a `syn_dispositivo_huella_respaldo`, que se conserva.

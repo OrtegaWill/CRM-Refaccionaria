@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -18,9 +19,11 @@ internal static class RutasDeAutorizacion
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapGet("/ordenes/{id:guid}/autorizaciones", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
-        grupo.MapPost("/ordenes/{id:guid}/autorizaciones", RegistrarAsync).ConPermiso(PermisosDeTaller.PresupuestoRegistrarAutorizacion).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version}/calcular", CalcularAsync).ConPermiso(PermisosDeTaller.ImporteConsultar);
+        grupo.MapPost("/ordenes/{id:guid}/autorizaciones", RegistrarAsync).ConPermiso(PermisosDeTaller.PresupuestoRegistrarAutorizacion).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version}/calcular", CalcularAsync).ConPermiso(PermisosDeTaller.ImporteConsultar).WithMetadata(limite);
     }
 
     private static int Numero(string version) => int.TryParse(version, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0;
