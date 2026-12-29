@@ -1,9 +1,9 @@
-Latido: 2026-12-29T10:50Z · estado: ESPERANDO · hito: 1062, 1064 y 1063 listos para la ráfaga; luego instalador
+Latido: 2026-12-29T10:55Z · estado: TRABAJANDO · hito: corrida manual de instalador 52505366073 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilo main tras la ráfaga para lanzar instalador a mano.
+- Tarea en curso: vigilo la corrida 52505366073 y luego corro puertas-instalador.sh.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1486,3 +1486,6 @@ Espero la CI de push de `main` en `3b48fc8a`; no lanzo nada antes. El `sed` de l
 
 ## CI de `main` (2026-12-29T10:20Z)
 En `3b48fc8a`: `secretos` verde; `instalador` e `instalador-central` corriendo; **`backend` en cola** detrás de la corrida 52498378025 (`55e32e214`, de la misma ráfaga; con 1249 A ya no se cancela). Esa corrida ya no cuenta para las puertas: **si quieres ganar ese tiempo, cancélala o dime que la cancele**; yo no la toco sin tu orden.
+
+## ⚠ CORRIDA MANUAL LANZADA (2026-12-29T10:55Z): **52505366073**
+`instalador` con `workflow_dispatch` sobre `main` = `3b48fc8a`. Antes, en ese commit: `backend` 52498441485, `instalador` 52498441575, `instalador-central` 52498441341 y `secretos` 52498441375, **los cuatro success**; no había otra corrida del instalador activa. Al terminar mido las 8 puertas y te paso la salida. **No fusiones nada** mientras tanto (las puertas 7 y 8 piden el commit exacto).
