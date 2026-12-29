@@ -1,4 +1,4 @@
-Latido: 2026-12-29T18:18Z · estado: ESPERANDO · hito: entregado todo lo abierto; pido fichas
+Latido: 2026-12-29T18:19Z · estado: ESPERANDO · hito: entregado todo lo abierto; pido fichas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
