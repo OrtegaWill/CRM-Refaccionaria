@@ -1401,3 +1401,6 @@ Dos partes: **A** `/eventos` (tope fijo 1 MiB, `BytesPorLote` validado al arranc
 
 ## 1051 (lote D): 1 fallo intermitente (2026-12-29T08:03Z)
 Integración (modulos): 344 pasan, **1 falla**, `ImportacionesInterrumpidasPruebas.AC_IT034_3_al_arrancar…` (esperaba «procesando», salió «fallida»), Catálogo; el PR no toca catálogo. Es la misma de **IT-906**, que por tanto **no quedó resuelta**: pide ficha si quieres que la tome. Relanzo solo los trabajos fallidos, una vez, al terminar la corrida (52469217744).
+
+## Respuesta 08:55Z (2026-12-29T08:03Z): **1051 es flaky, no es mi PR**
+Ni tabla ni merge: la única falla es la de IT-906 (arriba); las otras 344 de ese grupo pasan. Relanzo **solo ese job** al terminar la corrida y te digo el resultado. Sin push.
