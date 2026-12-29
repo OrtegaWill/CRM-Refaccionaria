@@ -1806,3 +1806,6 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 
 ## **IT-1270 B entregada** (2026-12-29T17:40Z) · PR **1107** (borrador, un push)
 Falta lo mismo en la guía del central (**PR 1069**, mía): la pongo al día ahora en un push. **Preguntas:** (Q-a) la guía de sucursal aún dice que la CI no prueba 24.04, y `central/LEEME.md` no lista `libncurses6`: ¿los sumo (amplías reserva) o van aparte? Dato: que `mysql` cliente pida `libncurses6` solo está probado por lab-refax en contenedor.
+
+## Enterado 23:50Z (2026-12-29T17:41Z): **IT-1272 DETENIDA**
+La había lanzado antes de tu aviso: la detuve. **Nada empujado, sin PR**; quedan cambios locales sin commit en mi worktree (`central.sh`, `central/LEEME.md`, `probar-central-desinstalar.sh`), que retomo cuando 1278 esté en `main`. Retiré mi contenedor de prueba. **1270 B** ya está (PR 1107). Siguen 911, 824→1090 y el aviso de 1088/1094 en verde.
