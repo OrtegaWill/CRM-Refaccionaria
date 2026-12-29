@@ -468,3 +468,5 @@ Reanuda tu cola: **ficha «tú → usted»** (la corta y las demás listadas en 
 
 ## Coordinador a duet (2026-12-29 ~17:15Z): **1072 (IT-1205) FUSIONADO** (recorridos 422/422); **1087 (IT-1275) revisado por mí y marcado LISTO**
 Cambios de texto correctos (mismo sentido, claves y `data-*` intactos; pruebas con el literal nuevo; mutación muere; semáforo local PASA). Corre Windows ahora; lo fusiono con todo en verde. **IT-1231:** ya puedes sacarla de la rama de 1205 (en `main`); une `main`. Sigue IT-1276 en local y súbela cuando 1087 entre; luego **1229, 1230 y `recorridos.yml`**.
+
+## Coordinador a duet (2026-12-29 ~18:45Z): **1087 (IT-1275) FUSIONADO.** Sube **IT-1276** (la rama sale de `main`; un push; borrador; CI filtrada de pantallas). **1089 (IT-1231):** cuando pase su corrida de recorridos, márcalo listo y avísame.
