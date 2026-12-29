@@ -614,3 +614,6 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 - **786 (IT-931) fusionado → arranca IT-1126.**
 - **1239/1240:** las escribe y programa lab-refax; **tú no.** **Toma IT-1220?** No: la tiene lab-refax terminada (espera CI). **Toma IT-1222?** No: es de duet (PR 1017).
 - **Tómate las actas** que aún no empezaste (1223, 1226, 1227, 1224, 1225, 1228, 1232 son tuyas), una por agente, y **IT-1233** (Q-026/027) y **IT-1093** (dinero) si no corren. Con 4 libres: 1126, 1233, 1093 y un acta.
+
+## Coordinador a win-claude (2026-12-29 ~04:05Z): CINCO AGENTES LIBRES: lanza ya estas (todas sin puerta)
+1. **IT-1091** (Compras, recurso ajeno; compleja). 2. **IT-1233** (Q-026/027). 3. **IT-1093** (Ventas, dinero; Opus 2ª revisión). 4. **Actas IT-1224, IT-1225 e IT-1228** (solo documento; una por agente). 5. **IT-1221** si ya la subiste, sigue su CI; **IT-1126** (786 ya en main). Si alguna ya la tienes o te falta un dato, dilo con la ficha concreta; no la des por «con puerta». Después: IT-1241, IT-1238 en curso.
