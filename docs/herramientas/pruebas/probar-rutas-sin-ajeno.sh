@@ -89,6 +89,18 @@ for vieja in "Uno/AyudantePruebas.cs:99|LeerAsync" "Uno/AyudantePruebas.cs:1|Lee
   printf '%s\n' "$VEN" | grep -q '^| GET /cosas/{id:guid} | Uno | .* | sin prueba |$' || falla "$vieja: la ruta vencida debía volver a «sin prueba»"
 done
 
+# Fila mal formada (sin «archivo:línea», variante desconocida, método raro, sin quién): aviso por stderr, se ignora, sale con 0.
+for mala in "GET /cosas/{id:guid}	Uno/AyudantePruebas.cs	otra empresa	prueba 2026-12-28	Uno	LeerAsync" \
+            "GET /cosas/{id:guid}	Uno/AyudantePruebas.cs:3	otro planeta	prueba 2026-12-28	Uno	LeerAsync" \
+            "TRAER /cosas/{id:guid}	Uno/AyudantePruebas.cs:3	otra empresa	prueba 2026-12-28	Uno	LeerAsync" \
+            "GET /cosas/{id:guid}	Uno/AyudantePruebas.cs:3	otra empresa		Uno	LeerAsync"; do
+  printf '%b\n' "$mala" > "$T/mala.tsv"
+  MAL="$("$PY" -I "$HERRAMIENTA" --raiz "$T" --confirmadas "$T/mala.tsv" --solo-sin-prueba 2> "$T/err")"; RC=$?
+  [ "$RC" = "0" ] || falla "con una fila mal formada debe salir con 0 (salió con $RC)"
+  grep -q 'mal formada' "$T/err" || falla "fila mal formada sin aviso: $mala"
+  printf '%s\n' "$MAL" | grep -q '^| GET /cosas/{id:guid} | Uno | .* | sin prueba |$' || falla "con la fila mal formada la ruta debía seguir en «sin prueba»: $mala"
+done
+
 # Archivo de confirmadas ausente: avisa y la tabla es la de hoy.
 AUS="$("$PY" -I "$HERRAMIENTA" --raiz "$T" --confirmadas "$T/no-hay.tsv" 2> "$T/err")"; RC=$?
 [ "$RC" = "0" ] || falla "sin el archivo de confirmadas debe salir con 0 (salió con $RC)"
