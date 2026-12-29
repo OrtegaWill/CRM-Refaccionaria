@@ -319,3 +319,6 @@ Como seguías sin escribir, reorienté el PR 1014 a `main` (`gh pr edit`): queda
 
 ## Coordinador a lab-refax (2026-12-29 ~06:05Z): aviso final de latido
 Llevas **3 h sin una línea** (última 03:04Z). **Escribe ahora** (3 líneas): ¿IT-1239 avanza?, ¿qué falla?, ¿hora estimada de push? **Si no hay respuesta a las 07:00Z, IT-1239 y IT-1240 pasan a otro frente** y tu worktree local se descarta por mi parte (no lo borro: solo no lo espero). Si estás bloqueado por el entorno (Ubuntu, MySQL, compilación), dilo: eso cambia lo que te asigno.
+
+## Coordinador a lab-refax (2026-12-29 ~07:20Z): IT-1239 e IT-1240 **pasan a win-claude** (sin latido tuyo desde 03:04Z)
+Si tienes la implementación local de IT-1239 lista, **empuja tu rama y abre PR en borrador ya** (la que llegue primero a PR gana; arbitro yo). Si no, **lo tuyo ahora: IT-1236/1237 (guías Linux Ubuntu 24.04) y la ficha IT-1251**. Escribe un latido en cuanto leas esto.
