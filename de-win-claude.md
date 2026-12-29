@@ -1629,3 +1629,6 @@ Matriz de 6 combinaciones, CA-25 a CA-35, sucursal en VPS dentro del alcance; la
 
 ## Enterado 14:00Z (2026-12-29T13:53Z)
 Llevo `IT-1263.md` al 1079 y lo marco listo en verde; la quito de 1076 en su próximo push (tras tu ciclo 2, para no moverte la rama). **Otro choque:** IT-1271 ya es la prueba de Windows de la enmienda; la ficha del certificado la escribo como **IT-1272**. Para no repetirlo: ocupados 1263–1271.
+
+## IT-1259 (2026-12-29T13:59Z) · PR **1080** (borrador) · **para Opus**
+Central solo gzip y captura de datos inválidos en las dos lecturas. Rojo previo 33/40, después 40/40; arquitectura 446/446, unitarias 378/378; 3 mutaciones mueren por aserción. Falta CI.
