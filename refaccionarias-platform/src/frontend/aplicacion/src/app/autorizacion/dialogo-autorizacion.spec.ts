@@ -243,9 +243,9 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     boton(d, 'Autorizar')?.click();
     await esperar();
     ctl.expectNone(APROBAR);
-    expect(d.textContent).toContain('Escribe el acceso del autorizador.');
-    expect(d.textContent).toContain('Escribe la contraseña del autorizador.');
-    expect(d.textContent).toContain('Escribe el motivo de la autorización.');
+    expect(d.textContent).toContain('Escriba el acceso del autorizador.');
+    expect(d.textContent).toContain('Escriba la contraseña del autorizador.');
+    expect(d.textContent).toContain('Escriba el motivo de la autorización.');
     await capturar(d, 'jefe', SECRETO, 'Cliente frecuente');
     boton(d, 'Autorizar')?.click();
     await esperar();
@@ -264,7 +264,7 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     ctl.expectNone(RUTA);
     // La decisión es `pendiente` (no `cancelada`): la persona recibe el aviso de que quedó pendiente.
     expect(avisos).toEqual([MENSAJE_SOLICITUD_PENDIENTE]);
-    expect(MENSAJE_SOLICITUD_PENDIENTE).toContain('vuelve a guardar con los mismos datos');
+    expect(MENSAJE_SOLICITUD_PENDIENTE).toContain('vuelva a guardar con los mismos datos');
   });
 
   it('IT-029: «cat.precio.autorizar» se dice como «Precio bajo el costo»; una acción sin texto muestra su código', async () => {
@@ -282,7 +282,7 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
   it('IT-029 C2: el diálogo dice qué hacer al esperar a otra persona', async () => {
     const { d } = await montar(SOLICITUD);
     expect(d.querySelector('[data-ayuda-espera]')?.textContent).toContain(
-      'vuelve a guardar con los mismos datos y la operación termina',
+      'vuelva a guardar con los mismos datos y la operación termina',
     );
   });
 
