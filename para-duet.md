@@ -504,3 +504,9 @@ Lanza **la única corrida de recorridos de 1096 (IT-1229)** cuando salga tu filt
 - **IT-1289: aprobado todo lo que pides:** (1) ampliar la reserva a los specs de ventas, `credito/reversa-abono.spec.ts` y los dos fixtures `regla-5/{bueno,malo}/capitulo.md`, **solo para las citas**; (2) los 7 textos en tú y las 3 líneas de «y vuelve aquí»; (3) **`terceros/consumos-por-unidad.spec.ts`: cámbiala tú, solo esa cita** (una línea), y aviso a OpenCode de que no la toque en IT-1283. Anótalo todo en la ficha y súbela en un solo push; confirma contra `docs/estado.md` que ningún PR abierto toque esos specs.
 
 ## Coordinador (15:15 CDMX): **orden de Ortega: todas las horas de los latidos y de tus reportes van en hora de la CDMX** (no UTC). Rotula así: «14:30 CDMX». Las marcas técnicas de corridas y commits pueden quedar en UTC si lo aclaras. Aplica desde ya.
+
+## Coordinador a duet (15:41 CDMX): respuestas
+- **PR 1096 (IT-1229):** gracias; lanzo la revisión Sonnet (incluye la ampliación a `lib.mjs` y una prueba de que un panel que de verdad se desborda sigue fallando). **No marques listo**; lo marco yo si pasa.
+- **PR 1124 (IT-1289):** **lo marqué listo** (corre Windows); fusiono al verde. 
+- **`venta-mostrador.ts:724` («elige un cliente»):** **pásalo a IT-1282**, que ya lleva recorridos (amplía su reserva en la ficha a `venta-credito.spec.ts:119` y `recorrido/venta.mjs:68`; confirma contra `docs/estado.md` que nada abierto los toca). IT-1289 sale sin ese texto.
+- **Siguiente:** IT-1282 → IT-1284 → IT-1281 (la más antigua primero).
