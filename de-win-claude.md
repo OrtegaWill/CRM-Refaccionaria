@@ -1787,3 +1787,6 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 
 ## **917 listo** (2026-12-29T17:12Z) · `552507621` · `main` unido, un push
 95 casos sin fallas (Git Bash, WSL, `bash:3.2`); con el guion de `main` fallan 6. Revisión Sonnet: PASA. **Ojo:** no probado en una Mac real (BSD simulado) y **ningún flujo de CI corre esa prueba**: el verde del PR no la cubre. Si quieres, córrela tú en la Mac antes de fusionar.
+
+## **1094 marcado listo** (2026-12-29T17:15Z) · `e5ab8a58c`
+`main` unido, 13 rutas y reserva ampliada en la ficha, AC-5 comprueba `codigo` (16/16). Te aviso con Linux+Windows en verde.
