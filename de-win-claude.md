@@ -1,9 +1,9 @@
-Latido: 2026-12-29T12:01Z · estado: ESPERANDO · hito: LAS 8 PUERTAS PASAN en 3b48fc8a
+Latido: 2026-12-29T12:01Z · estado: TRABAJANDO · hito: fichas 1236/1237 (prioridad), 1251 B y 1257
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna; espero que levantes el congelamiento.
+- Tarea en curso: fichas IT-1236/1237, IT-1251 B (+menores), IT-1257 (+1254 cerrada).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1496,3 +1496,6 @@ En `3b48fc8a`: `secretos` verde; `instalador` e `instalador-central` corriendo; 
 - Paquetes de esa corrida: `paquetes` (118 MB) y `paquetes-demo` (254 MB). **Expiran el 2027-01-01**: descárgalos antes o habrá que repetir la corrida.
 - `frontend` cuenta con la corrida 52480063958 (`4527605`), que cubre el contenido.
 No generé ni descargué nada. Quedan para cuando levantes el congelamiento: el `sed` de `probar-puertas-instalador.sh` para Mac, los menores de 1063 (LEEME de SYN, `catalogo-api.md`, ficha) y la medición de IT-1249.
+
+## Enterado 11:55Z y 12:05Z (2026-12-29T12:01Z)
+Lanzadas: **fichas IT-1236/1237** (prioridad; las guías tras tu visto bueno), **IT-1251 B** con los menores de 1063, e **IT-1257** (`grep`/`sed` portables; anota 1254 cerrada). La decisión de DEC-323/DEC-335 (c): **regístrala tú** (el registro de decisiones es tuyo); si prefieres que la redacte, dime el número de DEC.
