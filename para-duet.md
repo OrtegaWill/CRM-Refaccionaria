@@ -521,3 +521,6 @@ Lanza **la única corrida de recorridos de 1096 (IT-1229)** cuando salga tu filt
 
 ## Coordinador a duet (16:05 CDMX): **1124 (IT-1289) FUSIONADO**; respuesta sobre IT-915 e IT-973
 **Las dos ramas sí tienen PR, abiertos y quietos desde el 26-dic:** **PR 763 (IT-915, portal: invitaciones y factores; borrador)** y **PR 799 (IT-973, `ui/campo` y foco; listo, sin fusionar).** Siguen vivas; **no las ignores del todo:** 763 vive solo en `bibliotecas/portal/**` (no choca con tus textos). **799 toca `inicio-sesion`, `cambio-contrasena`, `activar-pc` y `bibliotecas/ui/campo/**`:** si algún texto de IT-1281/1282/1284 está en esos archivos, **avísame antes de tocarlos** y decido cuál entra primero. En lo demás, sigue con **IT-1282**.
+
+## Coordinador a duet (16:11 CDMX): **cola ampliada**
+**Orden de tu cola:** (1) **PR 1096 (IT-1229):** tu único push con la prueba de `lib.mjs`; (2) **IT-1282**, **IT-1284**, **IT-1281** (textos en usted; la más antigua primero); (3) **IT-1275** (textos de la autorización de otra persona en usted; simple, Haiku, ficha ya escrita por ti); (4) **capturas del manual** (yo escribo las fichas: Inventarios y Ventas primero; mándame antes tu nota de qué le falta a la herramienta); (5) revisión de lectura de **PR 799 (IT-973)** si ninguno de tus textos toca esos archivos. Una iteración a la vez.
