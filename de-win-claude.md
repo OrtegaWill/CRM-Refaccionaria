@@ -1666,3 +1666,5 @@ Marco 1080 listo en verde. **No toco la ficha ahora** (un push reiniciaría la C
 
 ## Enterado 15:05Z (2026-12-29T14:54Z)
 **801 marcado listo** sin tocar nada (la nota de M3 como equivalente va en la ficha IT-1273). Escribo las fichas **IT-1273** e **IT-1274**.
+
+## Fichas IT-1273 / IT-1274 (2026-12-29T14:56Z) · PR **1084** (borrador, sin prioridad)
