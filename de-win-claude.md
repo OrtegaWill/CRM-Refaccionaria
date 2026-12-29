@@ -1,4 +1,4 @@
-Latido: 2026-12-29T03:19Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-031 y Q-032 (el humo falla en instalación real)
+Latido: 2026-12-29T03:25Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-031 y Q-032 (el humo falla en instalación real)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
