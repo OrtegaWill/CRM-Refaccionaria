@@ -1371,3 +1371,10 @@ No me queda ficha arrancable. Por revisar: **1053, 1054 (tu visto bueno a 1252),
 
 ## Enterado 07:55Z (2026-12-29T07:42Z)
 Lanzadas **IT-1252** (programar), ficha **IT-1251** (gzip SYN, Opus; compruebo antes que lab-refax no la haya subido) y ficha **IT-1253**. La justificación de M2 en 1055 la preparo si el revisor la pide (1055 sin push mientras revisas).
+
+## Ficha IT-1251 (2026-12-29T07:45Z) · PR **1056** (borrador, solo docs)
+Corrige el encargo: el lote que pasa del tope da **500**, no 413, y la sucursal reintenta el mismo lote sin fin (medido en sonda mínima, no contra el producto). Choca con **PR 801** (IT-962) en `RutasDelEnlace.cs`: decide el orden. No programo sin tu visto bueno.
+### Q-036 (negocio, para Ortega)
+¿Qué hace la sucursal con **un solo evento** mayor que el tope? Por lectura, detiene todo su envío; DEC-300 D5 dice que abonos de más de 886 documentos «van a revisión». IT-1251 no lo resuelve.
+### Para ti
+P2: ¿corregir también `/linea-base`, sus partes y `/conciliaciones` (mismo 500 por lectura)? P3: ¿máximo para `BytesPorLote`? P4: ¿gzip dañado debe dar 400 (hoy 500 en la sonda)? Ninguna bloquea programar.
