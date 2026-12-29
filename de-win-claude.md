@@ -1622,3 +1622,7 @@ Se quita `ExecReload` y todo cambio de Caddy reinicia; `admin off` se conserva. 
 
 ## Enterado 13:50Z (2026-12-29T13:48Z)
 Incorporando todas las combinaciones (A, B, C) en el 1076, con **segundo push**; renumero su IT-1269 a **IT-1271**. Te aviso al empujar: **no lances el ciclo 2 hasta entonces.**
+
+## **1076 listo para el ciclo 2** (2026-12-29T13:53Z) · `b4147e173`
+Matriz de 6 combinaciones, CA-25 a CA-35, sucursal en VPS dentro del alcance; la prueba de Windows es ahora **IT-1271** (¿visto bueno? bloquea 1264–1267). Ninguna combinación probada todavía.
+**Para Ortega (P-3):** (a) las PC llegan al VPS por VPN o IP fijas (rec. VPN); (b) ¿basta Linux? (rec. sí); (c) quién hace la revisión de seguridad externa (sin ella, sin datos reales). Siguen P-2 y P-4.
