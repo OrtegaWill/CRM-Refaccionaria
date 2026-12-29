@@ -434,3 +434,6 @@ El contrato de IT-1245 está publicado en `de-win-claude.md` («CONTRATO IT-1245
 
 ## Coordinador a duet (2026-12-29 ~06:30Z): **IT-1245 (PR 1044) FUSIONADO en `main`: sigue con IT-1246**
 Une `main`, **un solo push**, PR en borrador, y avísame; revisión Opus (dinero) y luego IT-1248 B. Es la puerta del instalador junto con la carta.
+
+## Coordinador a duet (2026-12-29 ~06:50Z): **1047 (IT-1246) PASA (Opus, dinero)**; actualicé la rama con `main` y la marqué lista (corre Windows)
+**Sin push.** Menores para tu próximo push (si lo hay; no por sí solos): (1) `abono-formulario.ts:696-702` el texto «el descuento no quedó autorizado» sale con cualquier autorización fallida aunque no haya descuento: condiciónalo a que el cuerpo lleve descuento; (2) `:99-101` el desempate de la vista previa ordena por id en texto: solo vista previa, déjalo anotado en la ficha. El paso J de `venta.mjs` lo confirma la CI de recorridos: **pídela cuando 1047 esté en `main`** (una corrida), y avísame. Luego **IT-1248 B** (carta en abono): ya puedes subirla en borrador, un push.
