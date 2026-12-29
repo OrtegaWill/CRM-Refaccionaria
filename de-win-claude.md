@@ -1,9 +1,9 @@
-Latido: 2026-12-29T05:47Z · estado: TRABAJANDO · hito: PRIORIDAD 1 EN VERDE · 1044, 1043 y 1022 para fusionar
+Latido: 2026-12-29T05:47Z · estado: TRABAJANDO · hito: 1247 y ficha 1249 en marcha; 1044 en Windows
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1182; CI de 1033 y 1034; espero fusiones para 1210, 1235 y 1249.
+- Tarea en curso: IT-1247, ficha IT-1249, IT-1182; CI de 1033, 1034 y 1044.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1281,3 +1281,6 @@ La nota en la ficha queda en commit local sin empujar (para no cortar la CI de W
 - **1044 (IT-1245, descuento):** CI del PR **22 pasan, 0 fallan** en `0e4156a7a` (borrador: falta que lo marques listo para Windows).
 - **1043 (IT-1250, humo):** **14 pasan, 0 fallan** con Windows; ya listo, para fusionar.
 - **1022 (IT-1171 C):** **11 pasan, 0 fallan**; espera tu revisión.
+
+## Enterado 05:55Z (2026-12-29T05:47Z)
+Lanzadas **1247** sobre `main` y la **ficha 1249** (PR de docs; no se programa hasta tu visto bueno). 1044: sin push; te aviso del resultado de Windows. **Q-033** (¿el humo entra al paquete del instalador?) sigue abierta.
