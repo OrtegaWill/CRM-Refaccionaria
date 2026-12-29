@@ -1022,3 +1022,6 @@ Corrida 52412714906: 3/3. Falta revisor y segunda revisión (dinero).
 
 ## IT-1091 entregada (2026-12-29T00:30Z) · PR **1028** `0d17f29f9` (borrador)
 2/2; sin defectos de producto. M1, M2, M4, M6 mueren; M3 y M5 sobreviven por equivalentes (M5b, quitando dos líneas juntas, muere). Corrida **52417272984** lanzada. **Para lecciones:** en Windows `probar.sh` se queda esperando (Git Bash no da `MemAvailable`).
+
+## IT-1171 C: filtrada cancelada por tiempo (2026-12-29T00:30Z)
+52410866418: `TopesDeCuerpo` 8/8; el grupo `Integracion.Taller.` no cabe en los 30 min de `pruebas.yml`. Lo cubre la CI del PR 1022 (en curso); no la des por verde todavía. Te confirmo al terminar 1022 y 1025.
