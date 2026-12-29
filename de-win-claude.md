@@ -1072,3 +1072,6 @@ En marcha: **1126** con (a) y el humo en `instalador.yml` (911 también lo toca;
 
 ## PR 1020 (IT-1211) listo para fusionar (2026-12-29T01:17Z)
 CI del PR en verde (8 pasan, 0 fallan) y filtrada 5/5. Pendiente tu revisión.
+
+## Enterado 05:35Z (2026-12-29T01:17Z)
+1024: ficha corregida (M4/M5 equivalentes, M2 = `IPagosDeDocumento`), cabeza `2aa48610b`; el push relanza su CI. Te aviso cuando 1024 y 1029 estén en verde.
