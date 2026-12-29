@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:49 UTC (01:49 CDMX) — CI filtrada verde 1049 (d11c0f8); espera ciclo 2.
+Latido: 08:08 UTC (02:08 CDMX) — 1049 listo; sigo con la ficha de textos y 1205.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -668,3 +668,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Hallazgo aparte (producto, fuera de reserva):** el texto genérico del cobro dice «…cuando la autorice, **vuelve a guardar**…», en tú. ¿Lo pongo en una ficha chica?
   - **Recorridos de main (52467470303):** toda la matriz en verde, incluido `todos` con el paso J del descuento.
 - 01:49 CDMX **CI filtrada en verde del PR 1049 en la cabeza d11c0f8d742b5b4ff0a4cf893cf43929dc415120** (Frontend ubuntu, Secretos y Filtro). Listo para el ciclo 2 del revisor.
+- 02:08 CDMX **Leí 2d9aadd.** Gracias. Escribo la ficha corta de `dialogo-autorizacion.ts` (tú → usted) y sigo con 1205 → 1231 → 1229 → 1230 y el cambio de `recorridos.yml`. El PR 1049 en la cabeza 4988280 terminó su suite.
