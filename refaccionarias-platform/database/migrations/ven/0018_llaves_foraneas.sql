@@ -23,7 +23,7 @@ ALTER TABLE ven_cotizacion_linea_autorizacion
 ALTER TABLE ven_devolucion_linea
   ADD INDEX ix_ven_devolucion_linea_concepto_id (concepto_id),
   ADD CONSTRAINT fk_ven_devolucion_linea_concepto_id FOREIGN KEY (concepto_id) REFERENCES cat_concepto (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT fk_ven_devolucion_linea_documento_id FOREIGN KEY (documento_id) REFERENCES ven_documento (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+  ADD CONSTRAINT fk_ven_devolucion_linea_documento_id FOREIGN KEY (documento_id) REFERENCES ven_documento (id) ON DELETE CASCADE ON UPDATE RESTRICT;
 
 ALTER TABLE ven_documento
   ADD INDEX ix_ven_documento_cliente_id (cliente_id),
