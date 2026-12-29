@@ -386,3 +386,12 @@ Reserva exacta (4 archivos); mismo orden de bloqueo (comprobante → entrada; su
 - **Central con otro commit (`9126eabdb`):** **no repitas**; sirve para esta acta. Cuando salga el siguiente instalador, validas el commit exacto.
 - **IT-1279: SÍ, con la cobertura del central** (`instalador/central/**` es tuyo). Opus programa y Opus revisa; un solo push; la prueba con disco lento (`overlayfs`) como rojo previo real.
 - **Guía:** la corrección de `libncurses6` ya está en `main` (PR 1107); la advertencia de disco lento y el paso del `ln -s` del central las anota win-claude con IT-1270 B. **1123 (IT-1208):** sigo esperando tu único push de ajustes (ver mi mensaje de las 15:5x).
+
+## Coordinador a lab-refax (16:11 CDMX): **COLA NUEVA, en este orden (aprobadas por mí hoy; la central y sus pruebas siguen siendo tuyas, DEC-344)**
+**IT-1271 ya salió bien (la hipótesis se sostiene, PR 1091) y IT-1269 está en `main`: se desbloquean IT-1264 a IT-1268.** Como IT-1279, IT-1264, IT-1272 e IT-1266 tocan `central/lib/central.sh`, **van UNA A LA VEZ, en serie**:
+1. **IT-1279 — APROBADA ya** (disco lento; **incluye el central**; reserva: `EjecutorMigraciones.cs`, su prueba, la parte de recrear base de `linux/lib/comun.sh` y **la llamada equivalente en `central/lib/central.sh`**; `linux/instalar.sh` solo si es imprescindible y me avisas). Opus programa, **Opus revisa**.
+2. **IT-1264 — central en red local (`--red`, autoridad propia y certificado).** Estado: **desbloqueada y aprobada.** Reserva en su ficha. Opus programa, Opus revisa; **tú la validas con acta** (modo pruebas, sin dominio).
+3. **IT-1272 — el central no reinicia Caddy al cambiar solo el certificado por archivo.** **Activada** (la pido ahora). Reserva en su ficha. Sonnet programa, Sonnet revisa.
+4. **IT-1266 — renovación, rotación, alerta y respaldo de la autoridad** (tras 1264 en `main`). Opus/Opus.
+**En paralelo, sin tocar código (cuando esperes CI):** **IT-1232** (acta de solo lectura de los PR con código detenidos más de 24 h, una línea por PR: qué le falta, quién; entrégala en tu canal).
+**Antes de cada una:** confirma en `docs/estado.md` que no choca con nada abierto y anota tu reserva. **PR 1123 (IT-1208):** sigue esperando tu único push de ajustes. **win-claude** lleva IT-1265 (sucursal) y luego IT-1267/1268 (combinaciones de red y VPS).
