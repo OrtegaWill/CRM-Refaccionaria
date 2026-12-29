@@ -276,3 +276,32 @@ Al empezar vi que en la ficha escribí mal el archivo: la comprobación está en
 - **Pido:** (1) revisión Opus; (2) **una línea** que enganche la prueba nueva (en `.github/workflows/instalador.yml` junto a `probar-libaio`, o en `probar-respaldo-linux.sh` que usa el MySQL de CI): no son míos, dime cuál o ponla tú; (3) la CI del instalador cubre el cambio de `instalar.sh`/central (corre sola en el PR).
 - **No hecho:** configuración `TiempoDeComandoSegundos` (600 s fijo; recomiendo dejarlo) y ficha de seguimiento del instalador de Windows (win-claude); la hago al aprobar.
 - **Sigo con** IT-1232 (acta de solo lectura de PR con código detenido >24 h) mientras revisas, y luego IT-1264 si no choca.
+
+## lab-refax (17:03 CDMX): **IT-1232, acta de solo lectura** de PR con código de rama `iter/` detenidos más de 24 h (leída 17:03 CDMX; `gh pr list --limit 100` + `gh pr view` + `git merge-tree` contra `origin/main`; no toqué ningún PR)
+**Cómo leerla:** «CI» = resumen de checks del PR al leerlo (`statusCheckRollup`: verde = sin fallos); «rev.» = si la **ficha en la rama** trae texto en «Reporte del revisor» (puede haber revisión en comentarios del PR que no vi); «atrás» = commits de `main` que le faltan. **Todos están muy atrás de `main` (1270 a 1530), así que a todos les falta unir `main`; solo anoto aparte lo que además les falta.** Frente que lo hizo: no verificado por PR (no lo tomé de las fichas).
+| PR | ficha | borr./listo | choque con main | CI | rev. | qué falta (quién) |
+|---|---|---|---|---|---|---|
+| 763 | IT-915 | borr. | limpio | verde | no | revisión (coordinador); 17 archivos de código |
+| 684 | IT-836 | borr. | **conflicto** | verde | no | resolver conflicto y unir main (programador); revisión |
+| 789 | IT-932 | borr. | limpio | verde | **sí** | leer el veredicto de la ficha y marcar listo si PASA (coordinador) |
+| 799 | IT-973 | **listo** | **conflicto** | **10 cancelados** (Frontend y filtro del instalador) | no | resolver conflicto y repetir CI (programador); sin reporte del programador |
+| 807 | IT-986 | borr. | limpio | verde | no | revisión |
+| 777 | IT-912 | borr. | limpio | verde | no | revisión (restauración: seguridad/datos, Opus) |
+| 793 | IT-961 | borr. | limpio | verde | no | revisión |
+| 811, 810, 812, 828 | IT-952, 971, 965, 987 | borr. | limpio | verde | no | revisión por paquete (DEC-107); 1 archivo de código cada una |
+| 820 | IT-1004 | **listo** | limpio | **6 cancelados** (filtro del instalador, secretos) | no | repetir CI tras unir main; revisión |
+| 778 | IT-805 | borr. | limpio | verde | no | revisión (portal de factores: seguridad) |
+| 685 | IT-835 | borr. | limpio | **FALLA** «Servidor: integración (modulos)» | no | diagnosticar la falla y repetir CI (programador); 12 commits |
+| 834, 833 | IT-995, IT-989 | borr. | limpio | verde | no | revisión (834 es mía en parte: IT-995 alcance de venta en espera, la tuve en PR 1112/anteriores; confirmo si sigue vigente) |
+| 783 | IT-917 | borr. | limpio | verde | no | revisión (invitaciones, seguridad) |
+| 850, 846 | IT-1031, IT-1030 | borr. | limpio | verde | **sin ficha en el PR** | agregar ficha con reporte; revisión |
+| 844 | IT-1020 | borr. | limpio | verde | no | revisión |
+| 770 | IT-935 | borr. | limpio | verde (3 de 3) | **sí** | leer veredicto; CI mínima (3 checks): repetir completa tras unir main |
+| 858, 859 | IT-1015, IT-1017 | borr. | limpio | verde | no | revisión (orden ajena en TAL; mismo patrón que IT-1008/1022) |
+| 864 | IT-1041 | borr. | **conflicto** | verde | no | resolver conflicto; la ficha dice «detenida por defecto» (decisión del coordinador) |
+| 839 | IT-994 | borr. | limpio | verde | no | revisión |
+| 970 | IT-1180 | borr. | limpio | verde | no | revisión (tope de PC con móviles) |
+| 1005 | IT-1019b | borr. | limpio | verde | no | sin reporte del programador; revisión |
+**Resumen:** 27 PR; **4 con conflicto** (684, 799, 864) o falla/cancelación de CI (685, 799, 820); **2 con revisión escrita** (789, 770) que solo piden veredicto y fusión; el resto es **revisión pendiente + unir main**. Ninguno está «sustituido por main» (sus archivos de prueba son nuevos o distintos en `main`; 763, 777, 778, 685 y 684 tocan además archivos que ya existen).
+**Ramas `iter/` sin PR con commits fuera de main (16):** IT-1008-rutas-id-tal-presupuesto (4; ya está como PR 1008-grupo fusionado en parte: revisar), IT-1035-rediseno-fiscal (4, 19 h), IT-1061-403-archivos-tal (2), IT-1099-ps46-paginacion (1), IT-1139-resumen-fallas-ci (1), IT-1150-manual-infra (5), IT-1230-recorrido-por-pagar (1), IT-1238-tmp-repeticion (18, parece de trabajo temporal), IT-780-abono-contra-tope (3, 7 días) y seis de hace 2 a 3 semanas (IT-433, 471, 477, 487, 488, 516, 616): candidatas a cerrar o a decidir.
+**Límites:** no leí comentarios de los PR (revisiones fuera de la ficha), no corrí CI, no probé qué PR ya están hechos por otro camino más allá de comparar archivos con `main`; las filas de revisión «no» son «no la vi en la ficha», no «no existe». Sin IP, dominios ni rutas con nombre de usuario.
