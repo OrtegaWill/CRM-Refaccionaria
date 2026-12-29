@@ -177,7 +177,7 @@ const MOTIVOS: readonly { readonly clave: MotivoDeCancelacion; readonly texto: s
         />
         @if (formas().length) {
           <fieldset class="seccion" data-formas [disabled]="bloqueado()">
-            <legend>Forma de pago (elige una)</legend>
+            <legend>Forma de pago (elija una)</legend>
             @for (f of formas(); track f) {
               <label class="casilla-fila">
                 <input

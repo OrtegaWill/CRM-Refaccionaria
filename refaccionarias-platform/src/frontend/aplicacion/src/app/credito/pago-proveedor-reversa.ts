@@ -46,7 +46,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si la reversa quedó registrada. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si la reversa quedó registrada. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton

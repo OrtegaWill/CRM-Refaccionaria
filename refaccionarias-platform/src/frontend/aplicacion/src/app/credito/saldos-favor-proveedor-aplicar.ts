@@ -62,7 +62,7 @@ export function documentosAplicables(
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si la aplicación quedó registrada. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si la aplicación quedó registrada. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton

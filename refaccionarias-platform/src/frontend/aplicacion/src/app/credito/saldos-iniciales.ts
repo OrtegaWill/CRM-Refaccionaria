@@ -124,12 +124,12 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
         </header>
         <p class="texto">
           Se carga lo que los clientes deben o tienen a favor en el sistema anterior, un renglón por
-          documento. Primero se simula: no se escribe nada hasta que aplicas, y se aplica todo o
-          nada.
+          documento. Primero se simula: no se escribe nada hasta que usted aplica, y se aplica todo
+          o nada.
         </p>
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se aplicó. Reintenta: se vuelve a enviar exactamente lo mismo.
+            No sabemos si se aplicó. Reintente: se vuelve a enviar exactamente lo mismo.
             <button
               uiBoton
               type="button"

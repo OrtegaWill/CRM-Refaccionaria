@@ -3,7 +3,7 @@ import type { ErrorDeApi } from '../comun/llamar-api';
 /** Textos de los errores de configuración de FIS por código (SPEC-FIS-001 §6.1 puntos 6, 14 y 15). */
 export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
-  'fis.emisor.incompleto': 'Primero captura el emisor: RFC, nombre y régimen fiscal.',
+  'fis.emisor.incompleto': 'Primero capture el emisor: RFC, nombre y régimen fiscal.',
   'fis.certificado.no_disponible':
     'No hay certificado de sello disponible o falta la llave maestra de la instalación. Se puede vender, pero no facturar.',
   'fis.proveedor.no_configurado': 'Falta configurar el proveedor de timbrado.',
@@ -32,7 +32,7 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
     'Ese intento ya se usó con otros datos. Vuelva a abrir la facturación de la venta.',
   'fis.comprobante.sin_timbrar': 'El comprobante aún no está timbrado: todavía no hay XML.',
   'fis.receptor.publico_en_general':
-    'El público en general no lleva datos fiscales: elige o da de alta a quien pide la factura.',
+    'El público en general no lleva datos fiscales: elija o dé de alta a quien pide la factura.',
   'fis.receptor.no_es_el_cliente':
     'El receptor no es el cliente de la venta: solo una venta a público en general se factura a otro.',
   'fis.documento.cancelado': 'La venta está cancelada: no se puede facturar.',
@@ -82,7 +82,7 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.comprobante.ya_enviado':
     'Solo se descarta un comprobante pendiente que no se está enviando ni confirmando: este ya se envió o ya terminó.',
   'fis.nota_credito.en_espera':
-    'La nota de crédito todavía no se puede emitir. No se guardó nada; intenta de nuevo cuando se cumpla lo que falta.',
+    'La nota de crédito todavía no se puede emitir. No se guardó nada; intente de nuevo cuando se cumpla lo que falta.',
   'fis.nota_credito.ya_reintentada':
     'Esa nota de crédito ya se volvió a emitir. Se reintenta el último intento, no uno anterior.',
   'fis.nota_credito.ya_viva': 'La devolución ya tiene otra nota de crédito viva.',

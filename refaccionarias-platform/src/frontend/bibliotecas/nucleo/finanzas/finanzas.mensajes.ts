@@ -11,11 +11,11 @@ export const MENSAJES_FIN: Readonly<Record<string, string>> = {
     'El crédito de este cliente está cancelado. Puede abonar, pero no comprar a crédito.',
   'fin.credito.cliente_no_valido':
     'Solo un cliente activo puede tener crédito, y no el público en general.',
-  'fin.credito.motivo_requerido': 'Para cancelar el crédito escribe el motivo.',
+  'fin.credito.motivo_requerido': 'Para cancelar el crédito escriba el motivo.',
   'fin.abono.ya_registrado': 'Ese abono ya estaba registrado.',
   'fin.abono.cliente_no_valido': 'El cliente no existe o no es cliente de esta empresa.',
   'fin.abono.sin_adeudo':
-    'El cliente no tiene documentos abiertos. Para abonar elige que lo que sobre quede como saldo a favor.',
+    'El cliente no tiene documentos abiertos. Para abonar elija que lo que sobre quede como saldo a favor.',
   'fin.abono.excede_adeudo':
     'El abono es mayor que lo que debe el cliente. Elija con él si el sobrante se le da como cambio o queda como saldo a favor.',
   'fin.abono.excede_saldo':

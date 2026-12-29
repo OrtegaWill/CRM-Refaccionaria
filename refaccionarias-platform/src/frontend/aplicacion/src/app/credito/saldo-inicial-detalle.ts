@@ -369,7 +369,7 @@ const OBLIGA_A_RELEER = new Set([
     <div class="formulario">
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si se revirtió. Reintenta: se vuelve a enviar exactamente lo mismo.
+          No sabemos si se revirtió. Reintente: se vuelve a enviar exactamente lo mismo.
           <button
             uiBoton
             type="button"

@@ -974,5 +974,14 @@ describe('Textos de FIS en usted (IT-1288)', () => {
     expect(MENSAJES_FIS['fis.comprobante.no_descargado']).toBe(
       'No se pudo descargar el XML de ese folio fiscal. Verifique el folio o intente más tarde.',
     );
+    expect(MENSAJES_FIS['fis.emisor.incompleto']).toBe(
+      'Primero capture el emisor: RFC, nombre y régimen fiscal.',
+    );
+    expect(MENSAJES_FIS['fis.receptor.publico_en_general']).toContain(
+      'elija o dé de alta a quien pide la factura',
+    );
+    expect(MENSAJES_FIS['fis.nota_credito.en_espera']).toContain(
+      'intente de nuevo cuando se cumpla lo que falta',
+    );
   });
 });

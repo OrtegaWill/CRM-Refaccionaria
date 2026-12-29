@@ -64,7 +64,7 @@ const PREGUNTA_SIN_RESPUESTA = {
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+          No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.
           <button
             uiBoton
             type="button"

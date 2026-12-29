@@ -71,7 +71,7 @@ import { PERMISOS_FIS } from './permisos';
       <div filtros>
         @if (detenida()) {
           <ui-aviso tono="peligro" titulo="La cola está detenida" data-detenida>
-            {{ motivoDeDetencion() || 'Sin motivo registrado.' }} Corrige la causa y reanuda.
+            {{ motivoDeDetencion() || 'Sin motivo registrado.' }} Corrija la causa y reanude.
             @if (puedeReanudar()) {
               <button
                 uiBoton

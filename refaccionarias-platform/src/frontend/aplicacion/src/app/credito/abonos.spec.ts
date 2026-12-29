@@ -1,5 +1,6 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { anotarCobro } from '@nucleo/pos';
+import { MENSAJES_FIN } from '@nucleo/finanzas';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -1036,5 +1037,16 @@ describe('Lista de abonos con descuento por liquidación (IT-1246; SPEC-FIN-001 
     expect(sinDescuento).toContain('$600.00');
     expect(sinDescuento).not.toContain('$100.00');
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+});
+
+describe('Textos de FIN en usted (IT-1288)', () => {
+  it('los mensajes de crédito y abonos hablan de usted', () => {
+    expect(MENSAJES_FIN['fin.credito.motivo_requerido']).toBe(
+      'Para cancelar el crédito escriba el motivo.',
+    );
+    expect(MENSAJES_FIN['fin.abono.sin_adeudo']).toContain(
+      'Para abonar elija que lo que sobre quede como saldo a favor.',
+    );
   });
 });

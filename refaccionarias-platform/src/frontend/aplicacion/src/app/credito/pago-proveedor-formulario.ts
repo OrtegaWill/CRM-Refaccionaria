@@ -62,7 +62,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si el pago quedó registrado. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si el pago quedó registrado. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton
@@ -130,7 +130,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
           </p>
         } @else {
           <p class="texto">
-            Sin escribir nada, el pago se aplica a lo más antiguo. Para elegir, escribe cuánto va a
+            Sin escribir nada, el pago se aplica a lo más antiguo. Para elegir, escriba cuánto va a
             cada documento: la suma debe ser el importe del pago.
           </p>
           @for (d of documentos(); track d.id) {

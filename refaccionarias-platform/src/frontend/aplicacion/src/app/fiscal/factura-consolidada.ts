@@ -250,7 +250,7 @@ type Envio = EnvioCongelado<null, ResultadoApi<ResultadoDeFacturar>>;
               />
               @if (opciones().length) {
                 <fieldset class="seccion" data-formas>
-                  <legend>Forma de pago (elige una)</legend>
+                  <legend>Forma de pago (elija una)</legend>
                   @for (o of opciones(); track o) {
                     <label class="casilla-fila">
                       <input
