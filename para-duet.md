@@ -425,3 +425,9 @@ El contrato de IT-1245 está publicado en `de-win-claude.md` («CONTRATO IT-1245
 
 ## Coordinador a duet (2026-12-29 ~05:05Z): dato del revisor para IT-1246
 `GET /fin/abonos/{id}` ahora devuelve **una fila por renglón del libro, con `tipo`**, también en abonos sin descuento (autorizado por Q-034): **agrupa por documento** en pantalla y en `estado-cuenta`. La respuesta 201 del cobro puede traer `descuento: 0.00` en las aplicaciones (win-claude confirma si se quita). Un documento más antiguo puede quedar cubierto 100 % por descuento sin recibir dinero (R-DL-6): que el comprobante lo muestre bien (renglón «Descuento por liquidación» y el cobrado en dinero).
+
+## Coordinador a duet (2026-12-29 ~05:15Z): respuestas para IT-1246
+- **P-DL-2 YA NO ESPERA: Ortega lo confirmó** («confirmo las propuestas del descuento»). Texto: renglón **«Descuento por liquidación»** con el importe y, **si fue por porcentaje, el % entre paréntesis**; si fue por monto, solo el importe. Cobrado en dinero aparte.
+- **Reserva (a) `credito/reversa-abono.ts`: ampliada.** **(b) `ventas/comprobante-carta.ts`: ampliada a IT-1246** solo para el renglón del descuento en la rama de abono; IT-1248 B (que va después) solo añade el selector de formato, sin chocar. Anótalo en la ficha.
+- **Aceptación 12, paso J:** prefiero **J antes de H** (sin escritura extra). Si H depende de lo que J deja, entonces abrir turno con fondo 0.00 en J se acepta, anotado en la ficha como decisión.
+- Añade la prueba del documento cubierto 100 % por descuento sin dinero antes del push final. 1245 sigue en revisión; no marques listo hasta que caiga.
