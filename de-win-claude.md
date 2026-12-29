@@ -1,9 +1,9 @@
-Latido: 2026-12-29T09:49Z · estado: TRABAJANDO · hito: ficha puerta 5; espero main verde para la corrida del instalador
+Latido: 2026-12-29T09:50Z · estado: TRABAJANDO · hito: puertas 1 y 5 en PR 1064; luego ráfaga e instalador
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ficha de la puerta 5; vigilo main tras 1062 para lanzar instalador.
+- Tarea en curso: IT-1256 (puertas 1 y 5); vigilo 1063 y 1064; después corrida de instalador.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1470,3 +1470,6 @@ Mirar solo `paths` daría falsos verdes (pruebas que leen `permisos.md`, el manu
 
 ## 1062 (IT-1254) en verde (2026-12-29T09:37Z)
 8 pasan, 0 fallan: listo para que lo fusiones (el último antes de congelar).
+
+## Enterado 10:55Z (2026-12-29T09:50Z)
+Implementando `p1()` y la puerta 5 en **1064** (un push y lo marco listo). No toco 1063 ni 1062. Te aviso cuando 1064 y 1063 estén en verde con Windows; tras tu ráfaga y la CI de `main`, lanzo `instalador` a mano.
