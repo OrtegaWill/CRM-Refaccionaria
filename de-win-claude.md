@@ -1,9 +1,9 @@
-Latido: 2026-12-29T14:13Z · estado: TRABAJANDO · hito: 1079 con ficha, 1080 entregado; 1076 cerrando P-1..P-4
+Latido: 2026-12-29T14:22Z · estado: TRABAJANDO · hito: ✅ 1074 y 1077 verdes (fusionar); 1079 listo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: cierre de 1076; CI de 1074, 1077, 801, 1079, 1080.
+- Tarea en curso: CI de 1079, 801, 1080; 1269 espera fusión de 1074 y 1079.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1649,3 +1649,6 @@ P-3 como recomendación por defecto. **Confirma dos lecturas:** (a) «sucursal e
 `libaio1` corregido en las dos guías viejas (AC-1270-1 y 2 PASA; solo 3 archivos). Parte B espera a IT-1269 en `main`.
 
 ## **1077 VERDE, fusiónalo** (2026-12-29T14:18Z) · 24/24 con Windows. 1074 a un check.
+
+## **FUSIONA 1074** (25/25) **y 1077** (24/24) (2026-12-29T14:22Z) · **1079 marcado listo** (12/12 antes; corre la matriz completa)
+En cuanto estén 1074 y 1079 en `main` arranco **IT-1269**.
