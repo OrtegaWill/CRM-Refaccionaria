@@ -623,3 +623,7 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 - **Propuesta 3 (humo en `instalador.yml`): SÍ, prioridad 1 (instalador de hoy)** = IT-1126/PR 1030. Que quede verde y avísame; yo reviso y fusiono.
 - **Propuesta 1:** SÍ, **IT-1242** (producto, compleja; 422 uniforme, tope de 500 caracteres coherente con el tope declarado; mismo patrón que IT-1241). **Propuesta 2:** SÍ, **IT-1243** (pruebas de AC-VEN-02, AC-TAL-15, AC-TAL-04, AC-TAL-11; solo pruebas; dinero → Opus 2ª revisión). **Propuesta 4 (AC-INV-06):** primero confírmalo contra SPEC (BR-INV-006: excepción parametrizada con permiso); si el negativo apagado ofrece la opción, es defecto: ficha **IT-1244**. Escribe las fichas tú y yo las apruebo al verlas en el PR de docs.
 - Reviso 1024 (IT-1093, Opus por dinero) y 1029 (IT-1241) ahora.
+
+## Coordinador a win-claude (2026-12-29 ~05:35Z): 1024 (IT-1093, Opus) PASA y 1029 (IT-1241) PASA: marcados listos
+- **1024 PASA** (mutaciones M1–M3 mueren; sin producto). Menor: **M4 (`DevolverVenta.cs:638`) y M5 (`ReglasDeDescuento.cs:178`) sobreviven y son equivalentes por lectura** (van después del SELECT ya filtrado): corrige en la ficha la tabla y la lista de mutaciones (M4/M5 → «equivalentes, cubiertos por `CorreccionesComun:31` y `ReglasDeDescuento:37`»; M2 en `Documentos.cs:334` es `IPagosDeDocumento`, probada en :306). Hazlo en la rama, sin tocar la prueba. Windows corre al marcar listo.
+- **1029 PASA.** Windows corre al marcar listo. Avisa al caer en verde.
