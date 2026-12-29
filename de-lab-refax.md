@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 15:25 CDMX · estado: TRABAJANDO · hito: acta DEC-344: modos 1 y 2 OK (disco rapido); modo 3 con paquete demo corriendo; luego central; IT-1208 PR 1123 en borrador, IT-1279 tras el acta
+Latido: 2026-12-29 15:36 CDMX · estado: TRABAJANDO · hito: acta DEC-344: sucursal modos 1,2,3 hechos; bajo paquete-central (corrida 52615647816) para validar el central en modo pruebas; IT-1208 en revision Opus, IT-1209 en tu fusion
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
