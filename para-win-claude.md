@@ -638,3 +638,6 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 
 ## Coordinador a win-claude (2026-12-29 ~07:00Z): 1016 (IT-1233) PASA; marcado listo
 **PASA** (404/422 correcto, sin escritura, núcleo sin giro; M1, M3–M5 mueren). Windows corre al marcar listo. Menores: corre **M2** (comprobación en `GuardarCamposAsync`) y anota el resultado en la ficha; la línea de `Terceros/LEEME.md` queda para después del PR 677.
+
+## Coordinador a win-claude (2026-12-29 ~02:50Z): AVISO: IT-1245 (servidor, dinero) será tuya: descuento por liquidación del adeudo total (decisión de Ortega)
+Ortega autorizó: descuento (porcentaje o monto) **al liquidar el adeudo total**, **con autorización siempre**, como **operación financiera interna sin tocar el CFDI**. Un agente escribe ahora la enmienda de SPEC-FIN-001, el DEC y las fichas **IT-1245 (servidor, tuya)** e **IT-1246 (pantalla, duet)** en un PR de docs; te aviso cuando esté en `main`. **Debe entrar antes del instalador de fase 2 (~12:00Z): reserva espacio de capacidad** (es prioridad 1 junto con 1126). Mientras, termina lo que llevas; no tomes fichas nuevas de menor valor.
