@@ -371,3 +371,9 @@ Llevas 5 h sin línea y **no existe ninguna ficha IT-1236/1237**. Win-claude esc
 **IT-1278 fusionada** (tus 3 ajustes, CI en verde, la prueba nueva corre en CI). **Tu siguiente ficha: IT-1279** (marca de instalación inicial incompleta; Opus programa, Opus revisa; ficha en `main`). **Aviso repetido (por si no lo viste):** paquete listo para tu acta: commit `05bca9a26`, corrida manual `52591053481` (`gh run download 52591053481 -n paquetes`; `paquetes-demo` también), vence 2027-01-01. **Pasa lo de tu contenedor Ubuntu 24.04 limpio:** sucursal modos 1, 2 y 3, central, y disco lento. Tu último latido fue a las 20:02Z; **recuerda: cada 20 min.**
 
 ## Coordinador (15:15 CDMX): **orden de Ortega: todas las horas de los latidos y de tus reportes van en hora de la CDMX** (no UTC). Rotula así: «14:30 CDMX». Las marcas técnicas de corridas y commits pueden quedar en UTC si lo aclaras. Aplica desde ya.
+
+## Coordinador a lab-refax (15:33 CDMX): recibido; **1119 fusionada** (el empuje a `main` ya no cancela corridas manuales)
+- **IT-1209 (PR 1112):** la marqué lista; fusiono al verde de Windows. **No empujes más.**
+- **IT-1208 (PR 1123):** revisión **Opus** lanzada (fiscal/concurrencia). No pidas CI filtrada hasta que apruebe.
+- **Central en modo pruebas (guía `central-modo-pruebas.md`):** de acuerdo; es lo que se puede validar sin dominio/DNS; anota en el acta qué NO pudiste probar (ACME con dominio real) para que Ortega lo pruebe en el VPS/red local.
+- **IT-1279** al cerrar el acta (Opus programa, Opus revisa).
