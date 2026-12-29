@@ -118,7 +118,7 @@ public sealed class TmpCargada1238(MySqlDesechable mysql) : PruebaDeIntegracion(
         for (var ola = 0; ola < 10; ola++)
         {
             var tareas = new List<Task>();
-            for (var i = 0; i < 8; i++)
+            for (var i = 0; i < 16; i++)
             {
                 var cliente = clientes[azar.Next(2)];
                 var tipo = azar.Next(8) is var t && t % 2 == 0 ? 7 : t;
@@ -165,9 +165,10 @@ public sealed class TmpCargada1238(MySqlDesechable mysql) : PruebaDeIntegracion(
                     }
                     catch (Exception ex)
                     {
+                        var estado = ex is MySqlConnector.MySqlException ? await EstadoDeInnoDbAsync(e) : "";
                         lock (inesperadas)
                         {
-                            inesperadas.Add(ex.GetType().Name + ": " + ex.Message);
+                            inesperadas.Add("tipo " + tipo + " " + ex.GetType().Name + ": " + ex.Message + " @@ " + string.Join(" < ", (ex.StackTrace ?? "").Split('\n').Where(x => x.Contains("Plataforma.", StringComparison.Ordinal)).Take(5).Select(x => x.Trim())) + " @@ " + estado);
                         }
                     }
                 }));
@@ -176,7 +177,7 @@ public sealed class TmpCargada1238(MySqlDesechable mysql) : PruebaDeIntegracion(
             await Task.WhenAll(tareas);
         }
 
-        Assert.True(inesperadas.Count == 0, "INESPERADAS " + vuelta + ": " + string.Join(" || ", inesperadas));
+        Assert.True(inesperadas.Count == 0, "INESPERADAS " + vuelta + " [" + string.Join(" | ", codigos.GroupBy(c => c).Select(g => g.Key + " x" + g.Count())) + "]: " + string.Join(" || ", inesperadas));
         Assert.Equal(aprobadas.Count, aprobadas.Distinct().Count());
         Assert.All(yaResueltas, id => Assert.Contains(id, aprobadas));
         Assert.Equal(revertidos.Count, revertidos.Distinct().Count());
@@ -194,4 +195,25 @@ public sealed class TmpCargada1238(MySqlDesechable mysql) : PruebaDeIntegracion(
 
     private static Task<RespuestaHttp> AprobarAsync(EscenarioDeSesion e, string supervisor, Guid solicitud) =>
         e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", supervisor, new { motivo = "prueba" });
+
+    private static async Task<string> EstadoDeInnoDbAsync(EscenarioDeSesion e)
+    {
+        try
+        {
+            await using var c = new MySqlConnector.MySqlConnection(e.Cadena);
+            await c.OpenAsync();
+            await using var o = c.CreateCommand();
+            o.CommandText = "SHOW ENGINE INNODB STATUS";
+            await using var l = await o.ExecuteReaderAsync();
+            _ = await l.ReadAsync();
+            var t = l.GetString(2);
+            var a = t.IndexOf("LATEST DETECTED DEADLOCK", StringComparison.Ordinal);
+            var b = t.IndexOf("TRANSACTIONS\n---", StringComparison.Ordinal);
+            return a < 0 ? "sin detalle" : t[a..(b > a ? b : t.Length)];
+        }
+        catch (MySqlConnector.MySqlException x)
+        {
+            return "no se pudo leer: " + x.Message;
+        }
+    }
 }
