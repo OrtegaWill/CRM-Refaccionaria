@@ -26,6 +26,7 @@ public static class RutasDeEmergenciaCentral
     public static void Mapear(RouteGroupBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        // IT-962 (regla 11): sin .Idempotente() a propósito; el desafío no crea documento (solo un desafío efímero de un solo uso, 20 vivos por PC y con espera por origen); la sesión que lo consume está en Core y se prueba en IdempotenciaDelEnlaceYEmergenciaPruebas.
         grupo.MapPost("/sesion/desafio", DesafiarAsync).WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
     }
 
