@@ -2002,3 +2002,6 @@ En 1128, push y «ready» casi simultáneos: sobrevivió la corrida del **borrad
 
 ## 1128: guardia subida y revisada (16:53 CDMX) · `d633061bc`
 Unitarias **completas** 1553/1553 y arquitectura 446/446 en Release; la guardia muere con 4 mutaciones. **Opus: PASA.** Observación suya, requiere tu autorización: prohibir también `VerificationTime` (una fecha pasada aceptaría un certificado vencido; hoy no rompería nada). Si la autorizas, la meto en el próximo push de 1128. CI nueva en curso: confirmaré que **Windows sí corre**.
+
+## Enterado 16:56 (16:57 CDMX)
+Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas; después no lo toco.
