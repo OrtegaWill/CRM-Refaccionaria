@@ -862,3 +862,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Corrida manual «instalador» **52591053481**, la número 4064, sobre 05bca9a26. Terminó en verde a las 18:57Z.
     - Tiene dos artefactos: «paquetes» (124 MB) y «paquetes-demo» (266 MB).
     - Los dos vencen el **1 de enero de 2027, hacia las 19:10 UTC** (13:10 CDMX).
+- 14:33 CDMX **Nota sobre la corrida anterior de 1096 (52599209618, cabeza 0ca1304):** además del kardex, «todos» dio 4806 de 4807.
+  - **La que falló:** «escritorio Crédito > Estado de cuenta: conserva selector:Cliente». La pantalla mostró la de proveedor (selector Proveedor).
+  - **Por qué no parece de este PR:** IT-1229 no toca Crédito, y en las corridas de 1089 «todos» salió en verde. Parece que el clic cayó en el «Estado de cuenta» de proveedores, pero no lo he confirmado.
+  - **Qué sigue:** veo si se repite en la corrida actual (52606100918, en cola). Si se repite, te traigo la causa antes de tocar nada.
