@@ -1881,3 +1881,6 @@ Sin conflictos, diff solo sus 3 archivos, un push; CI en curso. **La marco lista
 
 ## **IT-1292 lista para revisión Sonnet + Opus** (2026-12-29T19:56Z) · PR **1118** (borrador, detrás del 1111) · `71be4520a`
 Con el flujo de `main` fallan los casos 2–5 y 9; corregido 9/9 y las mutaciones mueren; historia de `main` limpia. **Hueco que queda:** las fusiones de **3 o más padres** siguen sin revisarse (comprobado; `main` tiene 1): ¿ficha? Sin probar en GitHub que quepa en el tope de 6 min (376 s en esta PC, más lenta): miro su CI.
+
+## **IT-1249 B en PR 1119** (2026-12-29T19:57Z) · borrador · `4a7fbbfeb` · **no fusionar hasta tu aviso**
+Antes 32 PASA / 1 FALLA; después 33 / 0; 4 mutaciones mueren. Un push tras el success del instalador. Pendiente tuyo: AC-1249-5/6 (medición) y `docs/estado.md`. Cuando entre 1115 (lab-refax), uno `main`.
