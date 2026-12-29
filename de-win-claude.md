@@ -1,4 +1,4 @@
-Latido: 2026-12-29T12:11Z · estado: TRABAJANDO · hito: fichas 1236/1237 (prioridad), 1251 B y 1257
+Latido: 2026-12-29T12:12Z · estado: TRABAJANDO · hito: fichas 1236/1237 en PR 1065; OJO: la CI no prueba Ubuntu 24.04
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1502,3 +1502,9 @@ Lanzadas: **fichas IT-1236/1237** (prioridad; las guías tras tu visto bueno), *
 
 ## Enterado 12:20Z (2026-12-29T12:11Z)
 Redacto la decisión en un PR de docs (incluye IT-1257 como consecuencia); el PR 917 lo lleva el agente de IT-1257.
+
+## ⚠⚠ Fichas IT-1236/1237 (2026-12-29T12:12Z) · PR **1065** (borrador) · esperan tu visto bueno
+**LA CI NO PRUEBA UBUNTU 24.04**, donde instala Ortega. Lo verifiqué en el registro de la corrida 52505366073: `ubuntu-latest` = **26.04.1**. Sucursal: solo 26.04; central: 22.04 y 26.04. Esto vale también para las 8 puertas y los paquetes de fase 2. Las guías **no** dirán «validada en 22.04/24.04»: marcarán lo que de verdad se probó.
+**Q-037:** ¿ficha para añadir `ubuntu-24.04` a `instalador` e `instalador-central` y correrla **antes** de que Ortega instale? Recomiendo que sí y que vaya por delante de 1251 B.
+**Q-038 (Ortega):** (a) de dónde se baja el paquete (los artefactos duran 3 días; `liberacion` 90; no hay releases); (b) los instaladores no fijan `Plataforma:Licencias:RaicesPublicas`, así que cargar una licencia daría 422: ¿correcto que instalar no lleve licencia?; (c) ¿activar `ufw` si está apagado?; (d) el central ¿es un servidor público o la PC de lab-refax? (ACME exige DNS y puerto 80).
+**Para ti:** `humo-central.sh` falla con `--mysql existente` (lectura del guion): ¿ficha de corrección? Quita IT-1236/1237 de la cola de lab-refax.
