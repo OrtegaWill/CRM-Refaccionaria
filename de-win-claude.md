@@ -1,9 +1,9 @@
-Latido: 2026-12-29T21:13Z · estado: TRABAJANDO · hito: IT-1294 en marcha; 1119 casi verde
+Latido: 2026-12-29T21:13Z · estado: ESPERANDO · hito: 1113 y 1122 verdes; 1119 casi
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1294; CI de 1113 y 1119; IT-1293 espera a 1113 en main.
+- Tarea en curso: CI de 1119; IT-1293 espera a 1113 en main.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1932,3 +1932,6 @@ Rojo previo solo en 10 y 11; corregido 12/12; 5 mutaciones mueren; historia de `
 
 ## **1122 marcada lista** (2026-12-29T21:04Z) · `f6095d07e`
 Ficha aprobada, rama corregida, trampa anotada, `main` unido. Te aviso en verde.
+
+## ✅ **VERDES para fusionar** (2026-12-29T21:13Z): **1113** (IT-1210, `1f8250487`, 25 pasan) y **1122** (IT-1294, `f6095d07e`)
+Al fusionar 1113 arranco **IT-1293**. 1119: faltan 2 trabajos. Sigue pendiente mi pregunta: ¿arranco **IT-1264** (parte sucursal/Windows)?
