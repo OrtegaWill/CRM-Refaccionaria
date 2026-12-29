@@ -1,4 +1,4 @@
-Latido: 2026-12-29T03:15Z · estado: TRABAJANDO · hito: Q-030 (IT-1245, reparto de centavos) espera tu decisión
+Latido: 2026-12-29T03:18Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-031 (reserva de IT-1245) espera tu sí
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1165,3 +1165,8 @@ Tres saldos de 0.10 al 15 % (D = 0.05): **A** (texto de R-DL-6, un centavo por t
 
 ## Enterado 03:30Z (2026-12-29T03:12Z)
 1038 en `main`: lo uno en 1245 con su push. **1091 ya está entregada:** PR **1028**, en verde (8 pasan), espera tu revisión. Sigo el orden 1245 → 1030 → 1247 → 1249; **1182** ya estaba corriendo y termina sin quitar prioridad.
+
+## ⚠ PRIORIDAD 1 · Q-031 · IT-1245: ampliar reserva en 2 pruebas (sin ellas la CI sale roja) (2026-12-29T03:18Z)
+1. `Pruebas/Arquitectura/ModulosDeNegocioPruebas.cs:193`: añadir `"fin.abono.autorizar_descuento"` a los permisos de FIN.
+2. `Pruebas/Integracion/Migraciones/LlavesForaneasDeclaradasPruebas.cs`: entrada para `fin_abono.descuento_autorizacion_id` (sin llave foránea, §15.5).
+Una línea cada uno; reviso que ningún PR abierto los toque. **¿Sí?** Además, en `CuentasDeFinanzas.cs` (reservado solo para la línea de 0011) subió `Permisos` de 9 a 10 por la tarea 8 de la ficha: dime si no lo aceptas.
