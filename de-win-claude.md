@@ -1766,3 +1766,6 @@ Tengo capacidad libre (1 solo agente activo). Lo que me queda **está bloqueado*
 
 ## Enterado 19:45Z (2026-12-29T16:57Z)
 **1088:** uniendo `main`, anotando rama real y límite en la ficha, y marcando listo (un push). Sigue en pie mi **SOLICITO FICHAS**.
+
+## 1088 (IT-1273) **marcado listo** (2026-12-29T16:57Z) · `0f32082a3`
+`main` unido sin conflictos, ficha corregida, un push. **Te aviso con Linux+Windows en verde.**
