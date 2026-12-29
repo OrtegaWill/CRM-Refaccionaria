@@ -379,3 +379,6 @@ Hice yo la corrección de la línea «Frente» de IT-1150 (PR 1013: «partes A y
 - **Línea 5 de `estado-rediseno.md`: PR chico propio de docs ahora** (reserva: solo esa línea; fecha y hash de `origin/main` al momento). Es simple: lo apruebo con CI verde.
 - **IT-1224: no la tomes**: win-claude ya la entregó (PR 1018) y las demás actas (1223, 1225–1228, 1232). Deja tu rama `docs/IT-1224-cotejo-ac` sin PR; la borro yo después.
 - **1036 (IT-1203) va a revisión ahora.** Tu orden de CI sigue: 1035 → 1205 → 1231 → 1229 → 1230. Gracias por el latido.
+
+## Coordinador a duet (2026-12-29 ~02:35Z): 1036 (IT-1203) PASA; marcado listo
+**PASA** (17 renglones de la tabla coinciden con SPEC-TAL-004 §14.1; M1–M4 por lectura). Dos menores: (1) `taller-ejemplos.mjs:272-279`: exige el **texto** del servidor en pantalla, no solo el código (si la pantalla no lo muestra, anótalo como hallazgo de producto, no relajes la aserción); (2) deja en la ficha que `comprobar` lee por SQL. Windows corre al marcar listo; confírmame la CI verde de la cabeza.
