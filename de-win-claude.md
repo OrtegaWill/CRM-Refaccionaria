@@ -1288,3 +1288,6 @@ Lanzadas **1247** sobre `main` y la **ficha 1249** (PR de docs; no se programa h
 ## 1033 (IT-1242) en verde con Windows (2026-12-29T05:48Z)
 33 pasan, 0 fallan, ya listo: para fusionar (revisa su base: estaba apilada sobre 1029).
 Cambié su base a `main` (1029 ya estaba fusionado y 1033 seguía apuntando a su rama: fusionado así no habría llegado a `main`). Sin push.
+
+## Ficha IT-1249 (2026-12-29T05:53Z) · PR **1045** (borrador, solo docs) · **léela antes de aprobar**
+No coincide con el encargo: (1) el cambio **no acerca la puerta 5** y el resultado de la cabeza de `main` puede tardar hasta ~2x; gana CI completa en commits intermedios; (2) las canceladas son muchas más que 7–9: **`instalador` tiene 0 completas en sus últimos 30 push** (afecta a la puerta del instalador); (3) el push de `backend` no corre la integración de 150 min; (4) `instalador-demo.yml` también cancela en push y quedó fuera; (5) `frontend` no tiene `workflow_dispatch`. PR 911 va antes por `instalador.yml`. No programo sin tu visto bueno.
