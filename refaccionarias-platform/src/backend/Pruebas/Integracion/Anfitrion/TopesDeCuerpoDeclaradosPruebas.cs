@@ -29,6 +29,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
     private const long K8 = 8 * 1024;
     private const long K64 = 64 * 1024;
     private const long K256 = 256 * 1024;
+    private const long K512 = 512 * 1024;
     private const long M1 = 1024 * 1024;
 
     private static readonly string[] Escrituras = ["POST", "PUT", "PATCH", "DELETE"];
@@ -201,7 +202,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/tal/bahias"] = K64,
         ["POST /api/v1/tal/hallazgos/{hallazgoId:guid}/atender"] = K64,
         ["POST /api/v1/tal/listas-verificacion"] = K256,
-        ["POST /api/v1/tal/ordenes"] = K256,
+        ["POST /api/v1/tal/ordenes"] = K512,
         ["POST /api/v1/tal/ordenes/{id:guid}/actividades"] = K64,
         ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/cancelar"] = K64,
         ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/iniciar"] = K64,
@@ -312,7 +313,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["PUT /api/v1/tal/ordenes/{id:guid}"] = K256,
         ["PUT /api/v1/tal/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}"] = K64,
         ["PUT /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}"] = K256,
-        ["PUT /api/v1/tal/ordenes/{id:guid}/recepcion"] = K256,
+        ["PUT /api/v1/tal/ordenes/{id:guid}/recepcion"] = K512,
         ["PUT /api/v1/tal/recepciones-borrador/{id:guid}"] = K256,
         ["PUT /api/v1/tal/tecnicos/{id:guid}"] = K64,
         ["PUT /api/v1/ter/clasificaciones/{id:guid}"] = K64,
@@ -429,7 +430,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ("inv", "/api/v1/inv/ajustes", K64, "inv_ajuste"),
         ("pos", "/api/v1/pos/turnos", K64, "pos_turno"),
         ("syn", "/api/v1/syn/versiones/sucursal/1/confirmar", K16, "syn_bandeja_salida"),
-        ("tal", "/api/v1/tal/ordenes", K256, "tal_orden"),
+        ("tal", "/api/v1/tal/ordenes", K512, "tal_orden"),
         ("ter", "/api/v1/ter/terceros", K64, "ter_tercero"),
         ("ven", "/api/v1/ven/documentos", K256, "ven_documento"),
         ("tal acción sin cuerpo grande (cancelar)", "/api/v1/tal/ordenes/00000000-0000-7000-8000-0000000a1098/cancelar", K64, "tal_orden"),
