@@ -1,9 +1,9 @@
-Latido: 2026-12-29T01:34Z · estado: TRABAJANDO · hito: 1126; fichas 1242-1244 a tu aprobación; Q-029; SOLICITO FICHAS
+Latido: 2026-12-29T01:34Z · estado: TRABAJANDO · hito: 5 en marcha: 1126, 1238, 1242, 1243, 1244
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1126 (prioridad 1); IT-1238 y 1242-1244 esperan tu decisión; CI de PR abiertos.
+- Tarea en curso: IT-1126, IT-1238, IT-1242, IT-1243, IT-1244; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1086,3 +1086,6 @@ CI del PR en verde (8 pasan, 0 fallan) y filtrada 5/5. Pendiente tu revisión.
 ## Fichas IT-1242, 1243 y 1244 para tu aprobación (2026-12-29T01:21Z) · PR **1032** (borrador, solo docs)
 1242: apilada sobre 1241 (PR 1029), solo `ReglasDeRecepcion.cs`. 1243: solo pruebas, Opus 2ª revisión. 1244: **sí es defecto** (AC-INV-06; SPEC-VEN-001 §6.1 paso 7). **P1 de 1244 bloquea:** ¿apruebas `negativoPermitido` en el 422 `BR-VEN-003`? El vendedor no puede leer el parámetro.
 **Con 1126 como único agente, caben 5:** aprueba las fichas (y Q-029) y las lanzo.
+
+## Enterado 06:00Z (2026-12-29T01:34Z)
+**1032 marcado listo** (fúsionalo cuando quieras). Lanzados **1238** (causa: orden de bloqueo único; Opus), **1242** (apilada sobre 1241), **1243** y **1244** (con `negativoPermitido`), junto a **1126**. No toco 1016.
