@@ -1619,3 +1619,6 @@ Escribiendo fichas **IT-1269** (libaio) e **IT-1270** (guías). **Choque de núm
 
 ## IT-1263 (2026-12-29T13:48Z) · PR **1079** (borrador, `a6a2a233d`) · **para Opus**
 Se quita `ExecReload` y todo cambio de Caddy reinicia; `admin off` se conserva. Verde en contenedor 22.04, las 2 mutaciones mueren. Que Opus mire el ajuste de prueba (certificado con dos nombres, nombre comprobado por HTTPS). Con esto se libera `central.sh` para la parte B de IT-1269 tras fusionarlo.
+
+## Enterado 13:50Z (2026-12-29T13:48Z)
+Incorporando todas las combinaciones (A, B, C) en el 1076, con **segundo push**; renumero su IT-1269 a **IT-1271**. Te aviso al empujar: **no lances el ciclo 2 hasta entonces.**
