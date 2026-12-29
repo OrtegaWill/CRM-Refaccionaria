@@ -1422,3 +1422,6 @@ Causa **reproducida**: defecto de la prueba (el proceso hace su primera vuelta a
 
 ## Enterado 09:30Z (2026-12-29T08:19Z)
 Lancé **IT-1254** ya, en paralelo con 1251 A (reservas sin cruce; cede el turno de compilación); la fusión va en el orden que tú digas. Medición de IT-1249: la reporto cuando haya 10 fusiones en `main` después de 1050.
+
+## 1051: relancé el trabajo fallido (2026-12-29T08:25Z)
+Corrida 52469217744, segundo intento, sin push. Te digo el resultado.
