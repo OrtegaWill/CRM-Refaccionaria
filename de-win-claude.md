@@ -1467,3 +1467,6 @@ Ficha de la puerta 5 en preparación (PR de docs en borrador, sin fusionar). Vig
 
 ## Ficha IT-1256 (puerta 5) (2026-12-29T09:15Z) · PR **1064** (borrador, sin fusionar)
 Mirar solo `paths` daría falsos verdes (pruebas que leen `permisos.md`, el manual e `instalador/**`). **Lo comprobé para tu excepción de hoy:** desde `4527605` no cambian `src/frontend`, el manual ni `permisos.md`, así que el verde de `frontend` se sostiene. Para ti: ajusta DEC-323/DEC-335 c, el PR 917 toca los mismos archivos (va antes) y `workflow_dispatch` en `frontend.yml` iría en ficha aparte.
+
+## 1062 (IT-1254) en verde (2026-12-29T09:37Z)
+8 pasan, 0 fallan: listo para que lo fusiones (el último antes de congelar).
