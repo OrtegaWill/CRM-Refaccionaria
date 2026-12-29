@@ -86,7 +86,7 @@ const textoDe = (e: Event) => (e.target as HTMLInputElement).value;
     >
       @if (!puedeCapturar()) {
         <ui-aviso tono="advertencia" data-sin-permiso>
-          Para crear una orden necesitas los permisos de compras y de consultar costos: el costo de
+          Para crear una orden necesita los permisos de compras y de consultar costos: el costo de
           cada producto es parte de la orden.
         </ui-aviso>
       } @else {
@@ -99,7 +99,7 @@ const textoDe = (e: Event) => (e.target as HTMLInputElement).value;
             titulo="No sabemos si la orden quedó registrada"
             data-por-confirmar
           >
-            No se recibió respuesta. No la captures de nuevo: reintenta con los mismos datos.
+            No se recibió respuesta. No la capture de nuevo: reintente con los mismos datos.
             <button
               uiBoton
               type="button"
@@ -128,7 +128,7 @@ const textoDe = (e: Event) => (e.target as HTMLInputElement).value;
         @if (origen() === 'cotizacion') {
           <ui-selector
             etiqueta="Cotización"
-            marcador="Elige la cotización"
+            marcador="Elija la cotización"
             [opciones]="opcionesDeCotizacion()"
             [deshabilitado]="bloqueado() || lineas().length > 0"
             [error]="errorOrigen()"
@@ -325,7 +325,7 @@ export class OrdenFormulario {
       confirmar(this.superposicion, {
         titulo: 'Orden sin confirmar',
         mensaje:
-          'La orden pudo quedar registrada. Si cierras, revisa la lista antes de capturarla otra vez.',
+          'La orden pudo quedar registrada. Si cierra, revise la lista antes de capturarla otra vez.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -518,7 +518,7 @@ export class OrdenFormulario {
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
     const c = aCosto(this.costoTexto());
-    if (!id) this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elija el producto.');
     if (n === null || !esMayor(n, 0)) {
       this.errorCantidad.set(
         errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
@@ -526,7 +526,7 @@ export class OrdenFormulario {
     }
     if (c === null) {
       this.errorCostoNuevo.set(
-        errorDeCantidad(this.costoTexto(), 'Escribe el costo con punto decimal (puede ser cero).'),
+        errorDeCantidad(this.costoTexto(), 'Escriba el costo con punto decimal (puede ser cero).'),
       );
     }
     if (!id || n === null || !esMayor(n, 0) || c === null) return;
@@ -560,13 +560,13 @@ export class OrdenFormulario {
     const problemas: string[] = [];
     if (this.concepto() !== null) {
       this.errorLineas.set(
-        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de crear la orden.',
+        'Hay un producto elegido sin agregar: agréguelo o quítelo antes de crear la orden.',
       );
       return;
     }
-    if (!proveedor) this.errorProveedor.set('Elige el proveedor.');
-    if (fecha && !esFecha(fecha)) this.errorFecha.set('Escribe la fecha como AAAA-MM-DD.');
-    if (this.lineas().length === 0) this.errorLineas.set('Agrega al menos un producto.');
+    if (!proveedor) this.errorProveedor.set('Elija el proveedor.');
+    if (fecha && !esFecha(fecha)) this.errorFecha.set('Escriba la fecha como AAAA-MM-DD.');
+    if (this.lineas().length === 0) this.errorLineas.set('Agregue al menos un producto.');
     const lineas: LineaDeOrdenNueva[] = [];
     for (const l of this.lineas()) {
       const n = aCantidad(l.cantidadTexto);
@@ -599,7 +599,7 @@ export class OrdenFormulario {
       (this.origen() === 'cotizacion' && !this.cotizacionId())
     ) {
       if (this.origen() === 'cotizacion' && !this.cotizacionId())
-        this.errorOrigen.set('Elige la cotización.');
+        this.errorOrigen.set('Elija la cotización.');
       return;
     }
     const observaciones = this.observaciones().trim();
@@ -629,7 +629,7 @@ export class OrdenFormulario {
     // Cerrado en vuelo: la lista ya se releyó; aquí no se toca nada ni se avisa sobre otra sesión.
     if (this.operacion.soltada() || this.ref.cerrada) {
       if (this.operacion.soltada() && e.destino === 'aplicado')
-        this.notificaciones.mostrar('La orden que cerraste sí quedó registrada.');
+        this.notificaciones.mostrar('La orden que usted cerró sí quedó registrada.');
       return;
     }
     if (e.destino === 'por-confirmar') return;
