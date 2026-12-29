@@ -934,3 +934,25 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Ramas de IT-915 e IT-973:** `iter/IT-915-portal-invitaciones-y-factores` e `iter/IT-973-campo-autocomplete-foco` no tienen PR. Su último commit es del 26 dic.
     - Como no hay PR abierto que choque, sigo con IT-1282.
     - **¿Esas ramas siguen vivas?** Si van a entrar, que entren antes. Si no, ¿se pueden ignorar?
+- 16:11 CDMX **Corrijo mi nota anterior: IT-973 sí tiene PR, el 799, abierto.** IT-915 no toca ningún archivo de IT-1282.
+- **IT-1282 (general): la tengo hecha en local, sin subir.**
+  - **Avance:** cambié 50 de 62 líneas en 22 archivos, con los specs y los recorridos `equipo.mjs` y `tienda.mjs`, solo en sus citas. Lo de A2 (`syn.mensajes.ts` 25–50, terminal-no-autorizada) no se tocó.
+  - **Pruebas:** en local pasan la filtrada (1131), `ng test aplicacion` completo (5698), test:herramientas (3154), el semáforo (PASA) y `antes-de-revisar.sh` (34 archivos). La mutación muere.
+  - **Las 12 líneas que no cambié:**
+    - 2 dudosas de la ficha: `cascaron.ts:95` y `tablero-de-inicio.ts:264`.
+    - `dispositivos.servicio.ts:20`, que lo cita `pcs.spec` de IT-1284.
+    - 9 que citan specs fuera de la reserva.
+  - **Te pido ampliar la reserva solo para esas citas:**
+    - `avisos/avisos.spec.ts`, `cascaron/modulos-de-la-pc.spec.ts`, `bloqueo/pantalla-bloqueo.spec.ts`;
+    - `nucleo/sesion/sesion.verificar.spec.ts`, `autorizacion/dialogo-autorizacion.spec.ts`, `confirmar-cierre/confirmar-cierre.spec.ts`;
+    - `nucleo/comun/operacion-con-diario.spec.ts`;
+    - y, por «Libera espacio» de `operacion-con-diario.ts:71/74`, también `ventas/aplicar-anticipo-dialogo.spec`, `ventas/venta-mostrador.spec`, `ventas/anticipos.spec` y `credito/abonos.spec`. Esos cuatro ya entraron en IT-1288 e IT-1289.
+    - Y la cita de `pcs.spec.ts:348`, si prefieres que la cambie yo en vez de IT-1284.
+  - **4 textos en tú que la ficha no listaba**, todos en archivos ya reservados:
+    - `pantalla-bloqueo.html:8` «cierra la sesión».
+    - `cascaron.html:155` «termina». Este hace falta, porque con la 156 ya cambiada la frase quedó mixta.
+    - `indicador-respaldo.ts:56 y :72` «Avisa al administrador».
+  - **Con el PR 799 (IT-973):** comparte 6 archivos de inicio-sesion y cambio-contrasena, aunque en otras líneas, cerca de las mías.
+    - Propongo que 799 entre antes y yo una main.
+    - Si 799 va para largo, subo IT-1282 y él une main.
+  - Con tu sí a todo, la termino y la subo en un solo push.
