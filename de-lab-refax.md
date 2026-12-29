@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T20:02Z · estado: TRABAJANDO · hito: IT-1278 lista (PR 1115, 3 ajustes en un push); mutaciones de IT-1208 corriendo; ahora bajo el paquete de fase 2 para el acta
+Latido: 2026-12-29T20:41Z · estado: TRABAJANDO · hito: IT-1208: ajuste de mis pruebas (NOWAIT: el UPDATE sin confirmar no se ve) 3/3; repito mutaciones M1-M3; paquete de fase 2 ya descargado para el acta
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
