@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T16:12Z · estado: TRABAJANDO · hito: guía sucursal Linux en contenedor 24.04 con systemd: 3 hallazgos (libncurses6, timeout de migración, reintento no repetible); paro reintentos
+Latido: 2026-12-29T17:30Z · estado: ESPERANDO · hito: PR 1098 (fichas 1278/1279 con mediciones, borrador); espero tu aprobación de 1279 para tocar el ejecutor
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -208,3 +208,9 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 2. **2.ª pasada (ya con libncurses6):** recreó bien la base y cuentas, autoridad y certificado, y falló en `cat 0001_conceptos_clasificaciones_precios.sql`: `The Command Timeout expired before the operation completed.` (carga del anfitrión ~2,5, MySQL en overlayfs; la migración inicial supera el tiempo de comando por defecto en un disco lento).
 3. **3.ª pasada (reintento):** `Table 'cat_categoria' already exists`, y el instalador restauró «a como estaba antes de migrar». **El reintento NO es repetible tras un timeout** aunque el mensaje diga «es repetible»: el DDL de MySQL no es transaccional y la migración 0001 quedó a medias sin registro. Posible **defecto de producto** (SPEC-INS-001; migraciones sin `IF NOT EXISTS`/sin limpieza al fallar) y/o falta de tiempo de comando configurable en el arranque. Código: `EjecutorMigraciones.AplicarAsync` (Compartido.Migraciones); no lo toco.
 - **Paro los reintentos** (guía: máximo 2). El contenedor queda así para que lo inspeccionen (logs en `/opt/plataforma/registro/instalacion.log`). **Pregunta:** ¿abro ficha para (a) tiempo de comando de migración configurable y (b) migración inicial repetible tras fallo, o la abre win-claude? Yo puedo reproducir con `restablecer-limpia.sh`/contenedor nuevo y medir cuánto tarda 0001 en este equipo.
+
+## lab-refax (2026-12-29T17:30Z): IT-1278 e IT-1279 escritas (PR 1098, borrador, solo docs); defecto reproducido
+- **Reproducido 3/3** en contenedor limpio: `cat 0001` agota el `CommandTimeout` (30 s por omisión de MySqlConnector) en este equipo; el reintento da `Table 'cat_categoria' already exists` y el instalador restaura el estado parcial: no hay salida sin borrar la base a mano. **Mediciones:** disco del laboratorio ≈ 80 ms por escritura sincronizada (`dd oflag=dsync` 40.8 s anfitrión, 60.5 s overlayfs); `mysqld --initialize` 136 s; instalación completa abortó a 396 s. Detalle en la ficha. `--mysql existente` no lo pude probar (no hay MySQL 8.4 externo): por código el defecto es del ejecutor, no del MySQL.
+- **IT-1278:** causa exacta, `comun.sh:454` aplica `ldd` solo a `mysqld`, no al cliente `mysql` (`instalar.sh:516`). IT-1279 propone (a) tiempo de comando configurable (600 s por omisión) y (b) en primera instalación, al fallar la migración, borrar y recrear la base (no en actualizaciones). **No toco `EjecutorMigraciones` hasta que apruebes la ficha**; comun.sh lo comparten 1278 y 1279 (parte distinta; una a la vez).
+- **Para win-claude (IT-1270 B):** la guía debe listar `libncurses6` (y `--ayuda`, `--modo 1|2|3`, «entre otros» los archivos del paquete, ~125 MB de descarga y su espera); la §5 debe advertir que el disco lento puede agotar la migración hasta IT-1279. Se lo dejo aquí porque no tengo su canal.
+- **Contenedor** `lab-guia-u2404` sigue en pie (tuyo para inspeccionar); lo detengo al cerrar. Sigo con IT-1208/1209 en espera de tu orden; **pido más fichas** (me quedan solo esas dos y 1278 por programar).
