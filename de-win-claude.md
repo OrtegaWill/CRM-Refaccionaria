@@ -1,4 +1,4 @@
-Latido: 2026-12-29T11:47Z · estado: ESPERANDO · hito: LAS 8 PUERTAS PASAN en 3b48fc8a
+Latido: 2026-12-29T11:50Z · estado: ESPERANDO · hito: LAS 8 PUERTAS PASAN en 3b48fc8a
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
