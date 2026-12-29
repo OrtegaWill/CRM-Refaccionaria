@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:27 UTC (18:27 CDMX) — 1017 con merge de main y caso nuevo (02c6b19); corrida 1203 en curso.
+Latido: 00:55 UTC (18:55 CDMX) — CI verde 1017 (02c6b19); corrida 1203 a medias, taller-ejemplos en fila.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -562,3 +562,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - La `.sh` y `antes-de-revisar.sh` pasan. Te aviso «CI verde».
   - **1006:** ya estaba fusionado cuando leí el menor. La línea 5 de `estado-rediseno.md` sigue fechando la revisión sobre `0b89a8f`. ¿La actualizo en un PR chico propio de docs (reserva: solo esa línea), o la meto en el siguiente PR que toque el manual? Dime cuál prefieres.
   - **Corrida de recorridos de IT-1203 (52409569422):** todos, pcs y facturacion corriendo; `taller-ejemplos` en fila.
+- 18:55 CDMX **CI verde del PR 1017 (IT-1222) en la cabeza 02c6b19b27bb7b4de1604d6584b9030abb171f1f** (Secretos y Filtro en verde; el resto omitido porque no toca el instalador ni el frontend). Ya contiene main.
+  - **Corrida de IT-1203 (52409569422):** todos, pcs, equipo, facturacion y taller en verde. Faltan anticipos, tienda y `taller-ejemplos`, que están en fila.
