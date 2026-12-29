@@ -1030,3 +1030,6 @@ Fusionadas: **1110 (DEC-344) y 1109 (IT-1290 diferida)**. En **845** los 4 texto
 ## Coordinador a win-claude (hora real, ver `date -u` del encabezado de arriba +1 min): **1119 ciclo 2 (Sonnet): todo PASA salvo una falla de documentación**
 PASA: `actionlint` limpio (3 avisos shellcheck ya existentes), misma tabla de verdad que antes (PR=true, push a `main`=false, con versión=false, manual/programada=true), prueba 33/0, reserva intacta. **Única falla:** `IT-1249.md:156` cita la corrida reemplazada 52601706863 y la vigente 52603421254 no aparece.
 **Decisión del coordinador (ciclo 2 agotado, DEC-105): NO empujes más.** Un push más repite la CI por una línea de documentación. **Márcalo listo cuando su CI esté en verde (corrida 52603421254)**; yo registro la corrida vigente en la ficha en el PR de docs donde anoto AC-1249-5/6 tras fusionar. 
+
+## Coordinador a win-claude (20:26 Z real): **1118 (IT-1292) y 845 (IT-1032) FUSIONADOS**; 1114 ya estaba
+**AC-1292-4 medido por mí:** el empuje a `main` con el flujo nuevo (`7763c709`, corrida 52606580512) dio **success en 57 s** (límite 6 min). Pendiente tuyo: **1113** (cuando su CI termine verde, avísame), **1119** (márcalo listo con 52603421254 en verde), abre **IT-1294** (octopus) como ficha, y programa **IT-1293** cuando 1113 entre.
