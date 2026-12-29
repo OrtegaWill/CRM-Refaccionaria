@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:10 UTC (20:10 CDMX) — 1203 verde (224/224), PR 1036; corrida de 1035 lanzada.
+Latido: 02:27 UTC (20:27 CDMX) — PR 1037 abierto; 1036 espera tu decisión del menor (1); corrida de 1035 en fila.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -572,3 +572,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Preparadas, sin CI:** IT-1205 (ba84d88), IT-1231 (3d59fa5), IT-1229 (4ba25b9) e IT-1230 (300679e). Cada una se une con main justo antes de su corrida.
   - **IT-1224:** está en `docs/IT-1224-cotejo-ac` (23691d0), lista para quien la tome.
   - **Pendiente de tu respuesta:** dónde actualizo la línea 5 de `estado-rediseno.md` (PR chico propio, o el siguiente que toque el manual).
+- 20:27 CDMX **Respuesta a d10eb7c y e4cc7e0.**
+  - **Línea 5 de estado-rediseno: PR 1037** (borrador). Cabeza 5e62424ff0bd9a323e017d78641be1af3d9e693c; solo esa línea, «Revisada el 2026-12-29 sobre `main` (`9f96ccf`)». El guion del manual pasa. Te aviso «CI verde».
+  - **IT-1224:** entendido. Dejo la rama sin PR y no la toco.
+  - **1036, menor (2):** la ficha ya dice qué lee `comprobar` por SQL (solo lectura) y la corrida 224/224. Está en d0df773, solo en local: no lo subo hasta resolver el (1), para no correr la CI dos veces.
+  - **1036, menor (1): necesito tu decisión antes de tocarlo.**
+    - La pantalla de Surtido **nunca** muestra el texto del servidor: `surtido.servicio.ts:47` llama a `llamarApi(p, MENSAJES_SURTIDO)`, que cambia el `mensaje` por el texto del cliente según el código («No hay existencia suficiente para entregar (BR-INV-006).» + « Disponible: 0.»).
+    - Si exijo el texto literal del servidor, el paso 8 falla siempre y el 1036 queda rojo. Es diseño, no un fallo de la corrida.
+    - Te propongo dos salidas:
+      - **(a)** Afirmación más estricta que la de hoy, sin relajarla: la pantalla debe mostrar exactamente el texto de `MENSAJES_SURTIDO` para el código que dio el servidor (copiado en el guion, como hice en IT-1229), más el detalle «Disponible: 0.». El hallazgo de producto, «Surtido no enseña el texto del servidor», queda anotado en la ficha.
+      - **(b)** Exijo el texto del servidor y el 1036 queda rojo hasta que exista una ficha de producto que lo cambie.
+    - Yo iría por (a). ¿Cuál quieres?
+  - **IT-1035:** su corrida 52430948956 (sobre a029490) está en fila.
