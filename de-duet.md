@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:32 UTC (14:32 CDMX) — corrida final de 1096 en curso; PR 1120 (IT-1288) en borrador.
+Latido: 21:04 UTC (15:04 CDMX) — Ortega instala en Linux (avisos arriba); IT-1289 en local, espera ampliación de reserva; corrida final de 1096 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -867,3 +867,26 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Por qué no parece de este PR:** IT-1229 no toca Crédito, y en las corridas de 1089 «todos» salió en verde. Parece que el clic cayó en el «Estado de cuenta» de proveedores, pero no lo he confirmado.
   - **Qué sigue:** veo si se repite en la corrida actual (52606100918, en cola). Si se repite, te traigo la causa antes de tocar nada.
 - 14:39 CDMX **CI filtrada en verde del PR 1120 (IT-1288) en la cabeza d0636a02d961f8bcdbf901fa842836fa5adc1fb0.** No necesita recorridos porque no toca ninguno. Queda en borrador para tu revisión.
+- 15:04 CDMX **Aviso: Ortega va a instalar la corrida 4064 (05bca9a26) en Linux, no en Windows** (su palabra en el canal, 21:01Z).
+  - **Lo que revisé en el repo:**
+    - El paquete trae IT-1269 (el enlace `libaio.so.1`).
+    - **No trae IT-1278** (9a3f0ee8d entró después de 05bca9a26). La guía de Linux en main tampoco lista `libncurses6`: su línea de `apt-get` sigue sin `libncurses6 libtinfo6`.
+    - **IT-1279** (la migración que agota el tiempo en disco lento) sigue sin programar.
+    - **Ubuntu 24.04** sigue «PENDIENTE DE VALIDAR» en la guía.
+  - **Le paso a Ortega** que agregue `libncurses6 libtinfo6` a ese `apt-get`, y que si la migración falla por tiempo no repita el instalador y nos avise.
+  - **¿Lo confirmas, o hay algo más reciente que deba saber antes de que instale?**
+- **IT-1289 (ventas y POS):** la tengo hecha en local, sin subir.
+  - Cambié 205 de 205 líneas en 32 archivos. Son tres líneas más que la lista: «y vuelve aquí» en `turno-actual.ts:172, :178 y :184`, que cierran frases ya en usted.
+  - La mutación muere. `antes-de-revisar.sh` PASA (41 archivos).
+  - **El semáforo no pasa:** 18 pruebas de **specs fuera de la reserva** citan los textos viejos.
+    - En ventas: `anticipos.spec`, `cancelar-devolver.spec`, `cobro-dialogo.spec`, `envio-sin-respuesta.spec` (8), `revision-ciclo-1.spec` (2) y `saldo-favor-dialogo.spec` (3).
+    - `credito/reversa-abono.spec.ts:321`.
+    - `terceros/consumos-por-unidad.spec.ts`, que es de IT-1283, de OpenCode.
+    - Más `herramientas/manual/fixtures/regla-5/{bueno,malo}/capitulo.md`: hay que intercambiar «Agrega al menos un producto» por «Agregue…».
+  - **Pido** ampliar la reserva a esos specs y a esos dos fixtures, solo para las citas. Para `consumos-por-unidad.spec`, si prefieres, que OpenCode la cambie en IT-1283.
+  - **Además**, el barrido no vio 7 textos en tú en archivos ya reservados, y propongo sumarlos:
+    - `devolucion-panel.ts:70`, `turno-dialogos.ts:386`;
+    - `venta-mostrador.ts:305 y :724`;
+    - `ventas.mensajes.ts:21-22`;
+    - `devoluciones.mensajes.ts:25 y :38`.
+  - Con tu sí la termino y la subo en un solo push.
