@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # IT-931: prueba de humo-posinstalacion.sh contra un servidor HTTPS simulado (python3) y un systemctl falso. No instala nada, no necesita root
-# y todo es ficticio (certificados efímeros en una carpeta temporal). Cubre AC-931-1 a AC-931-5 y AC-1126-2 (web servida: Taller y banderas.json).
+# y todo es ficticio (certificados efímeros en una carpeta temporal). Cubre AC-931-1 a AC-931-5, AC-1126-2 (web servida: Taller y banderas.json)
+# y AC-1250-1 y AC-1250-2 (ruta protegida sin credencial: solo 401 o 403).
 # Uso: probar-humo-linux.sh [ruta de humo-posinstalacion.sh]
 set -euo pipefail
 HUMO="${1:-$(cd "$(dirname "$0")" && pwd)/humo-posinstalacion.sh}"
@@ -40,7 +41,7 @@ hoja vigente "$(f '-1 day' -1d)" "$(f '+400 days' +400d)"
 hoja porvencer "$(f '-300 days' -300d)" "$(f '+10 days' +10d)"
 hoja vencida "$(f '-300 days' -300d)" "$(f '-2 days' -2d)"
 
-# ---- Servidor simulado: MODO_RUTA = 401 | 200 ; el cuerpo del 200 lleva una llave ficticia que el guion jamás debe imprimir
+# ---- Servidor simulado: MODO_RUTA = código que contesta la ruta protegida; su cuerpo lleva una llave ficticia que el guion jamás debe imprimir
 cat > "$T/servidor.py" <<FIN
 import http.server, ssl, sys, os
 crt, key, modo, puertof, web = sys.argv[1:6]
@@ -53,8 +54,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/api/v1/core/salud': self.responder(200, '{"baseDatos":"ok","estado":"ok","servidor":"ok"}')
         elif not self.path.startswith('/api/'): self.web()
-        elif modo == '200': self.responder(200, '{"llave":"$SENTINELA"}')
-        else: self.responder(401, '{}')
+        else: self.responder(int(modo), '{"llave":"$SENTINELA"}')
     def web(self):  # como ServidorWeb: el archivo si existe y, si no, el índice con 200 (o 404 si está la marca «sin-respaldo»)
         f = os.path.join(web, self.path.lstrip('/'))
         if not os.path.isfile(f):
@@ -112,16 +112,34 @@ esperar "AC-931-3" 'FALLA  huella distinta'; pasa "AC-931-3: huella distinta, FA
 correr --huella ""
 esperar "AC-931-3" 'FALLA  huella: falta'
 
-arrancar vigente 200; correr
-[ "$RC" -ne 0 ] || falla "AC-931-4: una ruta protegida con 200 debía fallar"
-esperar "AC-931-4" 'FALLA  ruta protegida /api/v1/core/respaldos/estado respondió 200'
-! grep -q "$SENTINELA" "$T/sal" || falla "AC-931-5: la salida contiene la llave del cuerpo de respuesta"
-pasa "AC-931-4 y AC-931-5: ruta protegida con 200 FALLA y la salida no contiene la llave"
-
 # puerto abierto al exterior y respaldo no escribible
 correr --puertos-cerrados "$(cat "$T/puerto")"; esperar "puertos" 'FALLA  puerto .* abierto'
 correr --respaldo "$T/no-existe"; esperar "respaldo" 'FALLA  ruta de respaldo no escribible'
 pasa "puerto abierto y respaldo no escribible: FALLA"
+
+# ---- IT-1250 (y AC-931-4): sin credencial, 401 (sin sesión) y 403 (PC no autorizada) son rechazo; cualquier otro código es FALLA.
+linea() { grep -qxF -- "$2" "$T/sal" || { falla "$1: se esperaba la línea «$2» y salió:"; cat "$T/sal" >&2; }; }
+sin_llave() { ! grep -q "$SENTINELA" "$T/sal" || falla "AC-931-5 y AC-1250-4: la salida contiene la llave del cuerpo de respuesta"; }
+for codigo in 401 403; do
+  antes=$FALLO; FALLO=0
+  arrancar vigente "$codigo"; correr
+  { [ "$RC" -eq 0 ] && ! grep -q '^FALLA' "$T/sal"; } || { falla "AC-1250-1: con $codigo debía pasar con código 0"; cat "$T/sal" >&2; }
+  linea "AC-1250-1" "PASA   ruta protegida /api/v1/core/respaldos/estado responde $codigo sin credencial"
+  linea "AC-1250-1" "RESULTADO: PASA"
+  sin_llave
+  [ "$FALLO" -ne 0 ] || pasa "AC-1250-1: ruta protegida con $codigo, PASA"
+  [ "$antes" -eq 0 ] || FALLO=1
+done
+for codigo in 200 404 500; do
+  antes=$FALLO; FALLO=0
+  arrancar vigente "$codigo"; correr
+  [ "$RC" -ne 0 ] || falla "AC-1250-2: una ruta protegida con $codigo debía fallar"
+  linea "AC-1250-2" "FALLA  ruta protegida /api/v1/core/respaldos/estado respondió $codigo sin credencial (debía ser 401 o 403)"
+  [ "$(grep -c '^FALLA' "$T/sal")" = 1 ] || { falla "AC-1250-2: con $codigo debía haber una sola comprobación en FALLA"; cat "$T/sal" >&2; }
+  sin_llave
+  [ "$FALLO" -ne 0 ] || pasa "AC-931-4 y AC-1250-2: ruta protegida con $codigo, FALLA y la salida no contiene la llave"
+  [ "$antes" -eq 0 ] || FALLO=1
+done
 
 # ---- IT-1126: la web servida (AC-1126-2). Cada instalación falsa debe fallar solo por su causa.
 solo_falla() {  # etiqueta texto

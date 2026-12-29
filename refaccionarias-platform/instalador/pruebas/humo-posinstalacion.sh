@@ -75,10 +75,14 @@ fi
 if [ -z "$RESPALDO" ]; then RESPALDO="$(sed -n 's/^RESP_DESTINO=//p' "$CARPETA/configuracion/parametros-instalacion.env" 2> /dev/null | head -1)"; RESPALDO="${RESPALDO:-$CARPETA/respaldos}"; fi
 if [ -d "$RESPALDO" ] && prueba="$(mktemp "$RESPALDO/.humo.XXXXXX" 2> /dev/null)"; then rm -f "$prueba"; pasa "ruta de respaldo escribible ($RESPALDO)"; else falla "ruta de respaldo no escribible ($RESPALDO)"; fi
 
-# 7. Rutas protegidas: sin credencial deben responder 401
+# 7. Rutas protegidas: sin credencial deben rechazar con 401 o 403, y solo con esos (IT-1250). El canal comprueba primero la PC (403, no autorizada)
+# y después la sesión (401); desde una PC sin autorizar no se llega al 401.
 for r in "${RUTAS[@]}"; do
   c="$(codigo "$r")"
-  if [ "$c" = 401 ]; then pasa "ruta protegida $r responde 401 sin credencial"; else falla "ruta protegida $r respondió $c sin credencial (debía ser 401)"; fi
+  case "$c" in
+    401|403) pasa "ruta protegida $r responde $c sin credencial";;
+    *) falla "ruta protegida $r respondió $c sin credencial (debía ser 401 o 403)";;
+  esac
 done
 
 # 8. Web servida (IT-1126; DEC-336): Taller encendido en lo compilado y, fuera de la demo, sin banderas.json. El servidor contesta el índice (200) a

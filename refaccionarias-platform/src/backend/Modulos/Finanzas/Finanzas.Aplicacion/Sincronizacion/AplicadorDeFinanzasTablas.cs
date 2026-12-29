@@ -57,7 +57,8 @@ public static class TablasDeFinanzasReplicadas
             "fin_abono",
             Columnas(
                 "id:g sucursal_id:g folio_serie:t folio_numero:n folio:t tercero_id:g importe:d excedente_tipo:t saldo_favor_id:g estado:t turno_id:g observaciones:t cambio:d "
-                + "saldo_restante_cliente:d reversa_id:g reversa_motivo_id:g reversa_autorizacion_id:g revertido_en:f" + Auditoria),
+                + "saldo_restante_cliente:d reversa_id:g reversa_motivo_id:g reversa_autorizacion_id:g revertido_en:f descuento_tipo:t descuento_valor:d "
+                + "descuento_importe:d descuento_autorizacion_id:g" + Auditoria),
             [("saldo_favor_id", "fin_saldo_favor", "fin.saldo_favor")]),
         new(
             "fin_abono_aplicacion",
