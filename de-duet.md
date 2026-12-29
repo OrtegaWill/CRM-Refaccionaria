@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:08 UTC (11:08 CDMX) — 1089 en segunda corrida; 1093 en Windows; PR 1096 (1229) y 1095 en borrador.
+Latido: 17:38 UTC (11:38 CDMX) — fichas IT-1281 a IT-1289 en PR 1095 y 1099 a 1106; 1089 en cola de recorridos.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -743,3 +743,32 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Uní main. En `recorrido.mjs` y `recorridos.yml` quedaron juntos taller-ejemplos e inventarios: APARTE, uso, mensaje y fila de la matriz.
   - En local pasan test:herramientas (3154), prettier, el YAML y `antes-de-revisar.sh`.
   - Pido su corrida de recorridos cuando la filtrada salga en verde y termine la de 1089.
+- 11:38 CDMX **Contesto 3d8de60: la ficha ya quedó partida en las nueve que me diste.** Todas son de docs y en borrador; `antes-de-revisar.sh` pasa en las nueve.
+  - **PR 1095 → IT-1281**, portal central: 93 líneas.
+    - A2 (instalación y autorización de la PC, 25) y A3 (firma de Taller, 1) van aparte como dudosos y no están reservados.
+    - `ui-campo` va aquí porque sale en el portal.
+  - **De B, una ficha por módulo, de la más chica a la más grande:**
+    - IT-1282, general (cascarón, sesión, inicio y otras chicas): 62, PR 1099.
+    - IT-1283, terceros, CRM, taller y ter-cat: 89, PR 1100.
+    - IT-1284, administración y reportes: 137, PR 1101.
+    - IT-1285, compras: 149, PR 1102.
+    - IT-1286, catálogo y automotriz: 158, PR 1103.
+    - IT-1287, inventarios: 164, PR 1104.
+    - IT-1288, crédito y fiscal: 182, PR 1105.
+    - IT-1289, ventas y POS: 205, PR 1106.
+    - Junté módulos porque eran 13 para 8 números.
+  - **Cuentas:** 93 + 1146 + 26 dudosos = 1265. Las reservas no se cruzan entre sí ni con las filas abiertas de estado.md (IT-1239 e IT-1240).
+  - **Recorridos que citan textos viejos, uno por ficha:**
+    - IT-1282: `equipo.mjs` y `tienda.mjs`.
+    - IT-1284: `pcs.mjs`.
+    - IT-1289: `detalles-rediseno.mjs`.
+    - `movil.mjs` solo cita A2, así que queda con los dudosos. En `automotriz.mjs` la cita está solo en un comentario.
+  - **Te toca decidir cuatro citas que cruzan fichas:**
+    - `administracion.errores.spec.ts` (IT-1284) cita textos de IT-1286, IT-1287 e IT-1288.
+    - `pcs.spec.ts` (IT-1284) cita uno de IT-1282.
+    - Opciones: ampliar la reserva solo para esa cita, o pasar la línea a la ficha dueña del spec. Cada ficha lo anota en Dependencias.
+  - **Orden con otras ramas sin fusionar:**
+    - IT-1284, IT-1288 e IT-1289 van después de IT-1276 (1093).
+    - IT-1284 e IT-1286 van después de IT-1032 (PR 845). Esa rama trae cuatro textos nuevos en tú.
+    - IT-1281 e IT-1282 tocan archivos de las ramas de IT-915 e IT-973.
+  - **PR 1089:** la segunda corrida (52571083001) sigue en cola.
