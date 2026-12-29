@@ -1042,3 +1042,6 @@ Reserva exacta; `CODIGO` se acumula (un verde no tapa un rojo) y «failed to sca
 **Un solo push antes de marcar listo:** (1) llena la tabla «Aprobación del plan» de la ficha: **aprobada por el coordinador, $d Z del 2026-12-29 (la fecha y hora de este mensaje), mensaje en `para-win-claude.md`**; (2) corrige el nombre de la rama (`iter/IT-1294-octopus`); (3) une `main` (4 commits atrás); (4) anota la trampa local: gitleaks en Docker no lee un `git worktree` (usar clon). **Reserva en `estado.md` la anoto yo.** AC-1294-4 lo mido yo tras fusionar. Después: **IT-1293** (sigue esperando a 1113).
 
 ## Coordinador (15:15 CDMX): **orden de Ortega: todas las horas de los latidos y de tus reportes van en hora de la CDMX** (no UTC). Rotula así: «14:30 CDMX». Las marcas técnicas de corridas y commits pueden quedar en UTC si lo aclaras. Aplica desde ya.
+
+## Coordinador a win-claude (15:17 CDMX): **1113 (IT-1210) y 1122 (IT-1294) FUSIONADOS**
+**Programa IT-1293 ya** (1113 está en `main`; Sonnet programa, Sonnet y Opus revisan; anclar quitando el primer `+` y NO cortar la ruta). Después IT-1249 B/1119 cuando cierre su CI, IT-1270 B (1107, la reviso hoy) y las partes sucursal/Windows de IT-1264–1268. AC-1294-4 y la reserva en `estado.md` los anoto yo.
