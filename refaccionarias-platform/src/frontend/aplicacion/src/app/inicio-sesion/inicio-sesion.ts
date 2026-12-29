@@ -87,8 +87,8 @@ export class InicioSesion {
     evento.preventDefault();
     if (this.enviando()) return;
     this.error.set(null);
-    this.errorUsuario.set(this.usuario().trim() ? null : 'Escriba su usuario.');
-    this.errorContrasena.set(this.contrasena() ? null : 'Escriba su contraseña.');
+    this.errorUsuario.set(this.usuario().trim() ? null : 'Escribe tu usuario.');
+    this.errorContrasena.set(this.contrasena() ? null : 'Escribe tu contraseña.');
     if (this.errorUsuario() || this.errorContrasena()) return;
 
     this.enviando.set(true);

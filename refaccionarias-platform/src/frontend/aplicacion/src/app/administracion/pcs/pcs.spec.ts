@@ -345,7 +345,7 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(TODAS));
       await asentar(m.f);
       expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(
-        'No puedes suspender ni revocar la computadora desde la que estás trabajando',
+        'No puede suspender ni revocar la computadora desde la que está trabajando',
       );
     });
 

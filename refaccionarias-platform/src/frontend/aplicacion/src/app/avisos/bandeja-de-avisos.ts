@@ -54,7 +54,7 @@ const SEVERIDAD: Record<string, { tono: TonoInsignia; texto: string }> = {
       @if (cargando() && avisos().length === 0) {
         <p data-cargando role="status">Cargando avisos…</p>
       } @else if (avisos().length === 0 && !error()) {
-        <p data-vacio role="status">No tienes avisos.</p>
+        <p data-vacio role="status">No tiene avisos.</p>
       }
       <ul class="lista" aria-label="Lista de avisos">
         @for (a of avisos(); track a.id) {

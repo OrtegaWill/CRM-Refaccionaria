@@ -11,7 +11,7 @@ export const MENSAJE_SIN_RED =
 export const MENSAJE_SERVIDOR =
   'No se pudo completar la operación por un problema del servidor. Inténtelo de nuevo; si sigue, avise al administrador.';
 export const MENSAJE_SESION_VENCIDA = 'Su sesión terminó. Inicie sesión de nuevo.';
-export const MENSAJE_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';
+export const MENSAJE_SIN_PERMISO = 'No tiene permiso para realizar esta acción.';
 /** 403 `syn.dispositivo.modulo_no_admitido` (BR-SYN-003): no es falta de permiso de la persona, es el tipo de esta PC. */
 export const CODIGO_MODULO_NO_ADMITIDO = 'syn.dispositivo.modulo_no_admitido';
 export const MENSAJE_MODULO_NO_ADMITIDO =
@@ -30,12 +30,12 @@ export const MENSAJE_TERMINAL_REVOCADA =
 /** Intentos que quedan al desbloquear (IT-015, `intentosRestantes`). */
 export function mensajeIntentosRestantes(restantes: number): string {
   return restantes === 1
-    ? 'La contraseña no es correcta. Te queda 1 intento antes de que se bloquee tu cuenta.'
-    : `La contraseña no es correcta. Te quedan ${restantes} intentos antes de que se bloquee tu cuenta.`;
+    ? 'La contraseña no es correcta. Le queda 1 intento antes de que se bloquee su cuenta.'
+    : `La contraseña no es correcta. Le quedan ${restantes} intentos antes de que se bloquee su cuenta.`;
 }
 /** Con 0 intentos la cuenta queda bloqueada: la salida es el administrador (IT-016, criterio 6). */
 export const MENSAJE_CUENTA_BLOQUEADA =
-  'Tu cuenta quedó bloqueada por demasiados intentos. Avisa al administrador para que te ayude a seguir.';
+  'Su cuenta quedó bloqueada por demasiados intentos. Avise al administrador para que le ayude a seguir.';
 
 /** Falla al borrar la identidad de la PC (IT-017): se dice y no se finge el borrado. Vive aquí para que el inicio de sesión no importe la pantalla de terminal no autorizada (paquete inicial). */
 export const MENSAJE_NO_SE_PUDO_BORRAR =
