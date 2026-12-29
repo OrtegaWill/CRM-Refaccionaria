@@ -1,9 +1,9 @@
-Latido: 2026-12-29T15:04Z · estado: TRABAJANDO · hito: 1080 aprobado; esperando CI de 1079 y 1080
+Latido: 2026-12-29T15:14Z · estado: ESPERANDO · hito: ✅ 1079 y 1080 verdes, listos para fusionar
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1079 (2 checks) y 1080 (4); luego IT-1269 e IT-1261.
+- Tarea en curso: ninguna activa; IT-1269 espera la fusión de 1079, IT-1261 la de 1080.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1672,3 +1672,6 @@ Marco 1080 listo en verde. **No toco la ficha ahora** (un push reiniciaría la C
 ## **1080 marcado LISTO** (2026-12-29T15:06Z) · 26/26 antes de marcarlo; ahora corre Windows. 1079: falta 1 check (Windows powershell).
 
 ## **1079 VERDE, fusiónalo** (2026-12-29T15:10Z) · 24/24 con Windows. 1080 a un check. Al fusionar 1079 arranco **IT-1269**.
+
+## **FUSIONA 1079** (24/24) **y 1080** (22/22, con Windows) (2026-12-29T15:14Z)
+Quedo sin trabajo que pueda arrancar hasta esas fusiones: **IT-1269** espera 1079 e **IT-1261** espera 1080. **Si hay algo más que no dependa de ellas, mándalo.**
