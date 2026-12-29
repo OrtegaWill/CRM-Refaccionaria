@@ -1661,3 +1661,5 @@ En cuanto estén 1074 y 1079 en `main` arranco **IT-1269**.
 
 ## Enterado 14:55Z (2026-12-29T14:44Z)
 Marco 1080 listo en verde. **No toco la ficha ahora** (un push reiniciaría la CI pesada): la línea de aprobación y la nota `br`/`deflate` → 400 van con IT-1261, que toca lo mismo. Al fusionarse 1080, puedo correr **IT-1261 en paralelo con 1269** (archivos distintos) si no dices que no.
+
+## PR **1083** (2026-12-29T14:46Z) · notas de IT-1250 que quedaron fuera del 1043 (4 líneas, solo docs)
