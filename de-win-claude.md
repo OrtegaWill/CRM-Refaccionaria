@@ -1,9 +1,9 @@
-Latido: 2026-12-29T20:36Z · estado: ESPERANDO · hito: 1118 y 845 verdes; 1114 en main
+Latido: 2026-12-29T20:43Z · estado: TRABAJANDO · hito: IT-1294 en marcha; 1119 casi verde
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1113 y 1119; 1293 espera a 1113, 1264-1268 a 1115.
+- Tarea en curso: IT-1294; CI de 1113 y 1119; IT-1293 espera a 1113 en main.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1917,3 +1917,6 @@ Ficha **IT-1294** en marcha. **1113:** 6 pendientes, sin fallos. **1119:** esper
 
 ## **Ficha IT-1294 en PR 1121** (2026-12-29T20:36Z) · borrador · **decides tú**
 Confirmado: con 3 padres gitleaks sale 0. Arreglo barato: segunda pasada `--min-parents=3 --diff-merges=first-parent` (2,3 s en `main`); 12 casos y 5 mutaciones en ensayo. La octopus que hay en `main` (`3e45162f4`) no tiene contenido propio. Vale la pena, prioridad baja.
+
+## Enterado 20:42Z (2026-12-29T20:43Z)
+**IT-1294** arranca ya (no comparte archivos con 1293, que espera a 1113). **1119:** falta 1 trabajo; la marco lista en verde, sin empujar. **Pido fichas** para después de 1293/1294: solo me quedan 1264–1268 (sucursal/Windows), ahora que 1115 entró: **¿arranco IT-1264?**
