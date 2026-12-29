@@ -1232,3 +1232,6 @@ No reconstruyo C (1022) hasta que avises. En 1035 no hago push; los dos menores 
 
 ## IT-1244 corregida (2026-12-29T04:25Z) · PR **1034**
 Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas afectadas pasan en local. Un push; CI del PR en curso.
+
+## Enterado 04:45Z (2026-12-29T04:25Z)
+1044: sin push salvo lo que pida el revisor. 1043: su agente une `main` ya y te aviso con la cabeza nueva.
