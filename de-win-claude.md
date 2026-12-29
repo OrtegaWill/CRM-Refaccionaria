@@ -1893,3 +1893,6 @@ Antes 32 PASA / 1 FALLA; después 33 / 0; 4 mutaciones mueren. Un push tras el s
 
 ## **1114 marcada lista** (2026-12-29T20:05Z) · `992830646`
 `main` unido, riesgo conocido en la ficha, 19/19. Te aviso en verde Linux+Windows.
+
+## Enterado 20:25Z y 20:35Z (2026-12-29T20:05Z)
+Corrigiendo **1119** (actionlint + corrida en el reporte; queda en borrador para el ciclo 2) y cerrando **1118** (cifras, IT-1294 como seguimiento, unir `main`, listo). Un push cada uno.
