@@ -17,6 +17,7 @@ public sealed class CharsetNoReconocidoEnSucursalPruebas(MySqlDesechable mysql) 
     private const string Core = "core.peticion_mal_formada";
     private const string RutaSyn = "/api/v1/syn/desafios";
     private const string RutaCore = "/api/v1/core/sesiones/renovar";
+    private const string NoAutorizado = "core.sesion.dispositivo_no_autorizado";
 
     private async Task<(int Estado, string Texto, string[] Errores)> EnviarAsync(string ruta, string tipoDeContenido, byte[] cuerpo)
     {
@@ -64,20 +65,21 @@ public sealed class CharsetNoReconocidoEnSucursalPruebas(MySqlDesechable mysql) 
         RespondeElContratoAsync(ruta, "\"utf-8\"", codigo);
 
     [Theory(Timeout = 300_000)]
-    [InlineData(RutaSyn, "", 403)]
-    [InlineData(RutaSyn, "; charset=utf-8", 403)]
-    [InlineData(RutaSyn, "; charset=UTF-8", 403)]
-    [InlineData(RutaSyn, "; charset=utf-16", 403)]
-    [InlineData(RutaCore, "", 403)]
-    [InlineData(RutaCore, "; charset=utf-8", 403)]
-    [InlineData(RutaCore, "; charset=UTF-8", 403)]
-    [InlineData(RutaCore, "; charset=utf-16", 403)]
-    public async Task AC_1261_5_charset_reconocido_se_atiende(string ruta, string parametro, int esperado)
+    [InlineData(RutaSyn, "", 403, NoAutorizado)]
+    [InlineData(RutaSyn, "; charset=utf-8", 403, NoAutorizado)]
+    [InlineData(RutaSyn, "; charset=UTF-8", 403, NoAutorizado)]
+    [InlineData(RutaSyn, "; charset=utf-16", 403, NoAutorizado)]
+    [InlineData(RutaCore, "", 403, NoAutorizado)]
+    [InlineData(RutaCore, "; charset=utf-8", 403, NoAutorizado)]
+    [InlineData(RutaCore, "; charset=UTF-8", 403, NoAutorizado)]
+    [InlineData(RutaCore, "; charset=utf-16", 403, NoAutorizado)]
+    public async Task AC_1261_5_charset_reconocido_se_atiende(string ruta, string parametro, int esperado, string codigo)
     {
         var codificacion = parametro.EndsWith("utf-16", StringComparison.Ordinal) ? Encoding.Unicode : Encoding.UTF8;
 
         var (estado, texto, _) = await EnviarAsync(ruta, "application/json" + parametro, codificacion.GetBytes("{}"));
 
         Assert.True(estado == esperado, $"Se esperaba {esperado} y llegó {estado}: {texto}");
+        Assert.Equal(codigo, JsonElement.Parse(texto).GetProperty("codigo").GetString());
     }
 }

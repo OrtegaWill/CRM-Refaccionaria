@@ -19,6 +19,8 @@ public sealed class CharsetNoReconocidoPruebas(MySqlDesechable mysql) : PruebaDe
     private const string Core = "core.peticion_mal_formada";
     private const string RutaSyn = "/api/v1/syn/enlace/alta";
     private const string RutaCore = "/api/v1/syn/emergencia/sesion";
+    private const string AltaNoValida = "syn.enlace.alta_no_valida";
+    private const string AccesoNoValido = "syn.emergencia.acceso_no_valido";
 
     /// <summary>Los errores que registra el canal del central, que es quien convierte una excepción sin capturar en 500.</summary>
     private sealed class RegistroDelCanal : ILogger<CanalDelCentral>
@@ -88,20 +90,21 @@ public sealed class CharsetNoReconocidoPruebas(MySqlDesechable mysql) : PruebaDe
         RespondeElContratoAsync(ruta, "\"utf-8\"", codigo);
 
     [Theory(Timeout = 300_000)]
-    [InlineData(RutaSyn, "", 422)]
-    [InlineData(RutaSyn, "; charset=utf-8", 422)]
-    [InlineData(RutaSyn, "; charset=UTF-8", 422)]
-    [InlineData(RutaSyn, "; charset=utf-16", 422)]
-    [InlineData(RutaCore, "", 401)]
-    [InlineData(RutaCore, "; charset=utf-8", 401)]
-    [InlineData(RutaCore, "; charset=UTF-8", 401)]
-    [InlineData(RutaCore, "; charset=utf-16", 401)]
-    public async Task AC_1261_5_charset_reconocido_se_atiende(string ruta, string parametro, int esperado)
+    [InlineData(RutaSyn, "", 422, AltaNoValida)]
+    [InlineData(RutaSyn, "; charset=utf-8", 422, AltaNoValida)]
+    [InlineData(RutaSyn, "; charset=UTF-8", 422, AltaNoValida)]
+    [InlineData(RutaSyn, "; charset=utf-16", 422, AltaNoValida)]
+    [InlineData(RutaCore, "", 401, AccesoNoValido)]
+    [InlineData(RutaCore, "; charset=utf-8", 401, AccesoNoValido)]
+    [InlineData(RutaCore, "; charset=UTF-8", 401, AccesoNoValido)]
+    [InlineData(RutaCore, "; charset=utf-16", 401, AccesoNoValido)]
+    public async Task AC_1261_5_charset_reconocido_se_atiende(string ruta, string parametro, int esperado, string codigo)
     {
         var codificacion = parametro.EndsWith("utf-16", StringComparison.Ordinal) ? Encoding.Unicode : Encoding.UTF8;
 
         var (estado, texto, _) = await EnviarAsync(ruta, "application/json" + parametro, codificacion.GetBytes("{}"));
 
         Assert.True(estado == esperado, $"Se esperaba {esperado} y llegó {estado}: {texto}");
+        Assert.Equal(codigo, JsonElement.Parse(texto).GetProperty("codigo").GetString());
     }
 }
