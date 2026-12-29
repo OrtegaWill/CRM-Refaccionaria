@@ -95,13 +95,17 @@ if command -v apt-get > /dev/null; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" > "$T/apt.txt" 2>&1 || { tail -5 "$T/apt.txt" >&2; falla "apt-get install ${paquetes[*]} falló"; }
     ldconfig
   fi
-  if ! hay_biblioteca libaio.so.1; then
-    real="$(ldconfig -p | awk '/libaio\.so\.1t64/{print $NF; exit}')"
-    [ -n "$real" ] || falla "no hay libaio.so.1 ni libaio.so.1t64 después de instalar los paquetes"
-    ln -sf "$real" /usr/lib/x86_64-linux-gnu/libaio.so.1; ldconfig; echo "enlace libaio.so.1 -> $real"
-  fi
-  for lib in libaio.so.1 libnuma.so.1; do hay_biblioteca "$lib" || falla "falta la biblioteca $lib después de preparar la VM"; done
+  hay_biblioteca libnuma.so.1 || falla "falta la biblioteca libnuma.so.1 después de preparar la VM"
+  hay_biblioteca libaio.so.1 || hay_biblioteca libaio.so.1t64 || falla "no hay libaio.so.1 ni libaio.so.1t64 después de preparar la VM"
 fi
+# IT-1269: donde el paquete trae libaio.so.1t64 (Ubuntu 24.04 o más nuevo), el enlace libaio.so.1 lo crea el instalador, no esta preparación.
+LIBAIO=/usr/lib/x86_64-linux-gnu/libaio.so.1
+if [ -e "${LIBAIO}t64" ]; then { [ ! -e "$LIBAIO" ] && [ ! -L "$LIBAIO" ]; } || falla "AC-1269: $LIBAIO ya existe antes de instalar"; fi
+enlace_libaio() {  # después de instalar
+  [ -e "${LIBAIO}t64" ] || return 0
+  [ "$(readlink "$LIBAIO")" = libaio.so.1t64 ] || falla "AC-1269: el instalador debía crear $LIBAIO -> libaio.so.1t64"
+  pasa "AC-1269 el instalador creó el enlace libaio.so.1 -> libaio.so.1t64"
+}
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG1="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG1/instalar.sh" ] && [ -f "$PKG1/lib/actualizar.sh" ] || falla "el paquete no trae instalar.sh y lib/actualizar.sh"
 VER1="$(tr -d '[:space:]' < "$PKG1/VERSION")"
@@ -164,6 +168,7 @@ PID_SAMP=$!
 inst "$PKG1" "COPIAS HECHAS
 " "${NUEVA[@]}" --clave-firma generar "${ARGS_REMOTO[@]}"
 espera_rc 4 "la instalación de v1"
+enlace_libaio
 SEC="$C/secretos"; ENT="$C/configuracion/servidor.env"; CLAVE="$SEC/firma/firma-versiones.pem"
 ( umask 077
   printf '[client]\nhost=127.0.0.1\nport=3306\nuser=central_mig\npassword=%s\n' "$(cat "$SEC/mysql-migracion.clave")" > "$T/mig.cnf"
