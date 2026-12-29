@@ -218,7 +218,7 @@ public sealed class ServicioDeAutorizaciones(
         for (var intento = 0; intento < 3; intento++)
         {
             var vigentes = await sql.ListarAsync(
-                "SELECT id, estado, descripcion, detalles FROM core_autorizacion WHERE empresa_id = @e AND sucursal_id = @s AND solicitante_id = @u AND accion = @a AND documento_tipo = @dt "
+                "SELECT id, estado, descripcion, detalles FROM core_autorizacion FORCE INDEX (ix_core_autorizacion_empresa_id_estado_solicitada_en) WHERE empresa_id = @e AND sucursal_id = @s AND solicitante_id = @u AND accion = @a AND documento_tipo = @dt "
                 + "AND documento_id = @di AND valor_solicitado = @v AND unidad = @un AND vence_en > @ahora AND estado IN ('aprobada', 'pendiente') "
                 + "ORDER BY estado = 'aprobada' DESC, solicitada_en, id LIMIT 1 FOR UPDATE",
                 l => (Id: l.GetGuid(0), Estado: l.GetString(1), Descripcion: l.IsDBNull(2) ? FilasDeAutorizacion.DescripcionPorOmision : l.GetString(2),
