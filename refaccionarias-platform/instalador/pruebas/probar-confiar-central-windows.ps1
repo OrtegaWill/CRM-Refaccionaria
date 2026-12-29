@@ -21,7 +21,7 @@ $interprete = (Get-Process -Id $PID).Path   # el mismo PowerShell (5.1 o 7) que 
 $T = Join-Path ([IO.Path]::GetTempPath()) ('it1265-' + [Guid]::NewGuid().ToString('N').Substring(0, 12)); New-Item -ItemType Directory $T | Out-Null
 $T = (Get-Item -LiteralPath $T).FullName; $C = Join-Path $T 'c'; New-Item -ItemType Directory $C | Out-Null
 $hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'; $hostsOriginal = [IO.File]::ReadAllBytes($hosts)
-$otro = 'otro.it1265.test'; $Carpeta = 'C:\PruebaConfiar'; $Servicio = 'PruebaConfiar'; $script:Puerto0 = 44400; $servidores = New-Object System.Collections.ArrayList
+$otro = 'otro.it1265.test'; $Carpeta = 'C:\PruebaConfiar'; $Servicio = 'PruebaConfiar'; $script:Puerto0 = Get-Random -Minimum 20000 -Maximum 30000; $servidores = New-Object System.Collections.ArrayList
 $V1 = ''; $disco = ''; $ajenaInstalada = $null; $script:UltimaSalida = ''
 function Pasa([string]$t) { Write-Host "PASA   $t" }
 function Falla([string]$t) { throw "FALLA  $t`n--- última salida:`n$script:UltimaSalida" }
@@ -31,8 +31,9 @@ function Afirmar([bool]$condicion, [string]$t) { if ($condicion) { Pasa $t } els
 $TODAS = 'excluded;IP:0.0.0.0/0.0.0.0,excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0'; $SIN4 = 'excluded;IP:0.0.0.0/0.0.0.0'; $SOLO = 'permitted;IP:127.0.0.2/255.255.255.255'
 function Ssl([string[]]$Argumentos) { $r = Invoke-Nativo $openssl $Argumentos; if ($r.Codigo -ne 0) { throw "openssl falló: $($r.Salida)" }; return $r.Salida }
 function Escribir([string]$Ruta, [string]$Texto) { [IO.File]::WriteAllText($Ruta, $Texto, (New-Object Text.UTF8Encoding($false))) }
-function Autoridad([string]$N, [string]$Restriccion, [string]$Basica = 'CA:true,pathlen:0', [string]$Critica = 'critical,') {
-    $t = "[req]`ndistinguished_name=dn`nprompt=no`nx509_extensions=v3`n[dn]`nCN=IT-1265 $N`n[v3]`nbasicConstraints=critical,$Basica`nkeyUsage=critical,keyCertSign,cRLSign`nextendedKeyUsage=serverAuth`nsubjectKeyIdentifier=hash`n"
+function Autoridad([string]$N, [string]$Restriccion, [string]$Basica = 'CA:true,pathlen:0', [string]$Critica = 'critical,', [string]$Cn = '') {
+    if (-not $Cn) { $Cn = $N }
+    $t = "[req]`ndistinguished_name=dn`nprompt=no`nx509_extensions=v3`n[dn]`nCN=IT-1265 $Cn`n[v3]`nbasicConstraints=critical,$Basica`nkeyUsage=critical,keyCertSign,cRLSign`nextendedKeyUsage=serverAuth`nsubjectKeyIdentifier=hash`n"
     if ($Restriccion) { $t += "nameConstraints=$Critica$Restriccion`n" }
     Escribir "$C\$N.cnf" $t
     [void](Ssl @('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', "$C\$N.key", '-out', "$C\$N.crt", '-sha256', '-days', '3', '-config', "$C\$N.cnf"))
@@ -60,6 +61,7 @@ class Manejo(http.server.BaseHTTPRequestHandler):
     def do_POST(self): self.responder(422, b'{"codigo":"prueba.it1265"}')
     def log_message(self, *a): pass
 class Servidor(http.server.ThreadingHTTPServer):
+    allow_reuse_address = False   # en Windows, reutilizar deja que otra corrida atienda el mismo puerto
     address_family = socket.AF_INET6 if ":" in ip else socket.AF_INET
     daemon_threads = True
     def finish_request(self, peticion, cliente):
@@ -138,6 +140,7 @@ try {
         Hoja "$x-conip-otronombre" "$x-conip" $otro "DNS:$otro"
     }
     Autoridad 'siguiente' "permitted;DNS:localhost,$TODAS"; Hoja 'central2' 'siguiente' 'localhost' 'DNS:localhost'
+    Autoridad 'tocaya' "permitted;DNS:localhost,$TODAS" 'CA:true,pathlen:0' 'critical,' 'l-buena'; Hoja 'central-tocaya' 'tocaya' 'localhost' 'DNS:localhost'
     Autoridad 'libre' ''; Autoridad 'nocritica' "permitted;DNS:localhost,$TODAS" 'CA:true,pathlen:0' ''; Autoridad 'noca' "permitted;DNS:localhost,$TODAS" 'CA:false'
     Autoridad 'sinmencion' 'permitted;DNS:localhost'; Autoridad 'solo4' "permitted;DNS:localhost,$SIN4"; Autoridad 'dosnombres' "permitted;DNS:localhost,permitted;DNS:$otro,$TODAS"
     Autoridad 'red' 'permitted;DNS:localhost,permitted;IP:127.0.0.0/255.255.255.0'; Autoridad 'correo' "permitted;DNS:localhost,permitted;email:it1265.test,$TODAS"
@@ -189,8 +192,9 @@ try {
     Guardar-Directo $script:DirCarpeta @('l-buena')
     Probado 0 'los cuatro pasos en PASA' '' $urlBuena
     Probado 1 'el nombre no resuelve' 'DNS o -IpCentral' 'https://nadie.it1265.test'
-    Probado 2 'el puerto no responde' 'VPN' 'https://localhost:44399'
+    Probado 2 'el puerto no responde' 'VPN' "https://localhost:$($script:Puerto0 - 1)"
     $s = Servir 'l-central-ajena'; Probado 3 'la firmó otra autoridad' 'no la guardada' "https://localhost:$($s.Puerto)"
+    $s = Servir 'central-tocaya'; Probado 3 'el central se reinstaló: otra autoridad con el mismo nombre' 'no la guardada' "https://localhost:$($s.Puerto)"
     $s = Servir 'l-ipv4' '127.0.0.2'; Probado 3 'CA-16 (b): la autoridad no puede emitir para una IP' 'no puede emitir' "https://127.0.0.2:$($s.Puerto)"
     $s = Servir 'l-otronombre'; Probado 3 'certificado de otro nombre' 'no puede emitir|otro nombre' "https://localhost:$($s.Puerto)"
     $s = Servir 'l-central' '127.0.0.1' 'sucursal'; Probado 4 'contesta otro servidor' 'contesta otro servidor' "https://localhost:$($s.Puerto)"
@@ -238,7 +242,7 @@ try {
     Afirmar ((Entorno) -ccontains "Plataforma__Sincronizacion__AutoridadDelCentral=$guardado") 'el instalador fija la ruta de la autoridad'
 
     # El comando real, con el entorno real del servicio, como LocalService: una tarea programada. La carpeta solo la abren administradores y LocalService.
-    $ls = Join-Path $T 'ls'; New-Item -ItemType Directory $ls | Out-Null; Proteger-Ruta $ls @('S-1-5-19') 'M'
+    $ls = "$env:SystemDrive\it1265-ls"; New-Item -ItemType Directory $ls | Out-Null; Proteger-Ruta $ls @('S-1-5-19') 'M'
     Escribir "$ls\correr.ps1" ("`$ErrorActionPreference = 'Continue'`nforeach (`$l in [IO.File]::ReadAllLines('$ls\entorno.txt')) { `$i = `$l.IndexOf('='); [Environment]::SetEnvironmentVariable(`$l.Substring(0, `$i), `$l.Substring(`$i + 1), 'Process') }`n" +
         "`$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value`nSet-Location '$Carpeta\servidor'`n`$s = & '$Carpeta\servidor\Plataforma.Anfitrion.Sucursal.exe' enlazar-central --url ([IO.File]::ReadAllText('$ls\url.txt')) --codigo AAAA-BBBB 2>&1 | ForEach-Object { `"`$_`" } | Out-String`n" +
         "[IO.File]::WriteAllText('$ls\salida.tmp', `"`$sid|`$LASTEXITCODE|`$s`"); Move-Item '$ls\salida.tmp' '$ls\salida.txt'`n")
@@ -327,6 +331,7 @@ try {
     Rechaza 'con --ip, otra IPv4' (Servir 'c-conip-otra' '127.0.0.3') '127.0.0.3'
     Rechaza 'con --ip, una IPv6' (Servir 'c-conip-v6' '::1') '[::1]'
     Rechaza 'con --ip, otro nombre' (Servir 'c-conip-otronombre') $otro
+    Agregar-Hosts "127.0.0.9 $central"   # una línea ajena: la propia no cuenta
     Negado 3 'el nombre ya resuelve a otra IP' 'ya resuelve a otra IP' @('-Archivo', "$C\c-buena.crt", '-Huella', $h, '-Nombre', $central, '-IpCentral', '192.0.2.7')
     Afirmar ((Foto-Almacen) -ceq $almacen) 'CA-16 (d): el almacén de Windows queda igual'
     Write-Host 'RESULTADO: todo pasa'
@@ -335,6 +340,7 @@ try {
     Apagar-Servidores
     Set-Location $env:SystemDrive\
     if ($Paquete) {
+        Remove-Item -Recurse -Force "$env:SystemDrive\it1265-ls" -ErrorAction SilentlyContinue
         if ($ajenaInstalada) { Remove-Item "Cert:\LocalMachine\Root\$($ajenaInstalada.Thumbprint)" }
         [IO.File]::WriteAllBytes($hosts, $hostsOriginal)
         if ($V1) { try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" } }

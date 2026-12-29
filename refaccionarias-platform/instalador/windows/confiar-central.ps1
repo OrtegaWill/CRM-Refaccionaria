@@ -270,6 +270,7 @@ namespace Plataforma {
                 if (!CertGetCertificateChain(motor, hoja.Handle, IntPtr.Zero, otros, ref p, 0x2000, IntPtr.Zero, out cadena)) throw new InvalidOperationException("CertGetCertificateChain");   // 0x2000: sin bajar intermedios
                 return new X509Chain(cadena);   // copia el contexto
             } finally {
+                GC.KeepAlive(hoja); GC.KeepAlive(autoridades); GC.KeepAlive(recibida);
                 if (cadena != IntPtr.Zero) CertFreeCertificateChain(cadena);
                 if (motor != IntPtr.Zero) CertFreeCertificateChainEngine(motor);
                 if (otros != IntPtr.Zero) CertCloseStore(otros, 0);
@@ -306,7 +307,8 @@ namespace Plataforma {
                 if (autoridades.Length > 0) {
                     byte[] raiz = propia.ChainElements[propia.ChainElements.Count - 1].Certificate.RawData; bool esta = false;
                     foreach (X509Certificate2 a in autoridades) { if (Convert.ToBase64String(a.RawData) == Convert.ToBase64String(raiz)) esta = true; }
-                    if (!esta) { motivo = "otra-autoridad"; return false; }
+                    // Con la firma mala tambien es otra: una autoridad nueva con el mismo nombre (el central se reinstalo).
+                    if (!esta || (estado & X509ChainStatusFlags.NotSignatureValid) != 0) { motivo = "otra-autoridad"; return false; }
                 }
                 if ((estado & nombres) != 0) motivo = "no-puede-emitir";
                 else if ((estado & X509ChainStatusFlags.NotTimeValid) != 0) motivo = "vigencia";
