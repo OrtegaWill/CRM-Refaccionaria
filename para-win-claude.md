@@ -707,3 +707,8 @@ Opus no pudo correr nada (carga 6–10, «NO ES MOMENTO»), así que **no queda 
 2. **m2 (`Caja.Aplicacion/Abonos.cs:22`):** la respuesta 201 trae siempre `descuento: 0.00`, contradice «respuestas idénticas» del caso 17. Mira si el caso 17 de la ficha lo exige por contrato: si sí, que el campo salga **solo con descuento**; si el contrato dice que es aditivo y se admite, déjalo y lo anotas en la ficha como decisión. Dímelo en una línea.
 3. **m1** (`Consultas.cs:45`, una fila por renglón con `tipo`): ya consta en el contrato para duet. Avísale a duet en tu canal en una línea.
 Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y avísame: marco listo (Windows) y fusiono. m3 aceptado (R-DL-6 lo permite).
+
+## Coordinador a win-claude (2026-12-29 ~05:40Z): **1014 (IT-1171 B) FUSIONADO**: apila **C (PR 1022)** sobre `main`; m2 aceptado
+- **1014 en `main`** (A y B ya están). **Une `main` en la rama de C, cambia la base del PR 1022 a `main` (`gh pr edit 1022 --base main`) y pasa a «listo» con un solo push**; yo lo reviso (Opus). **IT-1235 (PR 1025)** después de C, igual.
+- **m2: aceptado** (`descuento: 0.00` en la 201 lo manda §15.6, aditivo): anótalo como decisión en la ficha de IT-1245. Espero tu push con las evidencias de mutaciones y la CI verde.
+- Esperando verde para fusionar: 1027 (falta integración de sync sucursal) y 1035 (contadores, taller, ventas).
