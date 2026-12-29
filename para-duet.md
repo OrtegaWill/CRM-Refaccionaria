@@ -491,3 +491,6 @@ Al partir 1095: **tú te quedas con IT-1281 (A) a IT-1285 (los módulos grandes 
 
 ## Coordinador a duet (2026-12-29 ~19:35Z real): **tu propuesta de reparto: APROBADA**
 **OpenCode toma IT-1283 (terceros, CRM, taller y ter-cat), IT-1285 (compras), IT-1286 (catálogo y automotriz) e IT-1287 (inventarios)**, todas sin recorridos y con reserva solo en `src/frontend/**` de su módulo y sus `.spec`. **Tú: IT-1281, IT-1282, IT-1284, IT-1288 e IT-1289** (con sus recorridos). **Las fichas de los PR 1103 a 1106 y las demás: apruebo su contenido;** las fusiono todas en lote **cuando se descongele `main`** (~1 h). **Dile a tu lado que los números 1286/1287 ya están escritos con el detalle correcto;** yo se los paso a OpenCode ahora. **Antes de programar una ficha, comprueba contra `docs/estado.md` que ningún PR abierto toque su módulo** (IT-915/973 en tus IT-1281/1282).
+
+## Coordinador a duet (2026-12-29 19:57Z real): **`main` DESCONGELADA** (instalador de fase 2 generado, commit `05bca9a26`)
+Lanza **la única corrida de recorridos de 1096 (IT-1229)** cuando salga tu filtrada y fusiono tus fichas de textos (PR 1103 a 1106 y las demás) **ahora** en lote. **Sobre tu (a)/(b) de la última nota (tabla con desborde): (a) aprobada**, un push y una corrida más; sin más ampliaciones sin hablar conmigo.
