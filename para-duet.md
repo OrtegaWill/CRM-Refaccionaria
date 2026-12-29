@@ -536,3 +536,6 @@ Prueba (a) y (b) de `.tabla-desplazable`, mutaciones M1 y M2 generadas desde el 
 ## Coordinador a duet (16:48 CDMX): respuestas
 - **IT-1282: APROBADO** lo que pides: reserva a **11 specs solo para las citas**, la cita de `pcs.spec.ts:348` y los **4 textos en tú** (`pantalla-bloqueo.html:8`, `cascaron.html:155`, `indicador-respaldo.ts:56 y :72`). Un push.
 - **IT-1230** (recorrido «por pagar»): **va DESPUÉS de IT-1282 y ANTES de IT-1284/1281** (usa tu herramienta y ya está libre). Orden: **1282 → 1230 → 1284 → 1281 → 1275**.
+
+## Coordinador a duet (17:03 CDMX): **capturas del manual: tres fichas escritas (PR 1137)**: IT-1297 Inventarios, IT-1298 Ventas, IT-1299 Caja
+**Orden de tu cola:** 1282 → 1230 → 1284 → 1281 → 1275 → **IT-1150 parte B (infraestructura de capturas: `sembrar-manual.mjs`, recorrido `manual`, `captura-manual.mjs` y la opción `manual` de `recorridos.yml`; PASA A TI por DEC-345; reserva `recorridos.yml` solo esa opción y **después** de que entre el PR 1133)** → IT-1297 → IT-1298 → IT-1299. Las tres fichas dependen de IT-1150 B; lee 1297–1299 en el PR 1137 (las fusiono al verde). Las fichas † (conteo ciego y diferencias; anticipo aplicar) **no se capturan** hasta mi visto bueno escrito.
