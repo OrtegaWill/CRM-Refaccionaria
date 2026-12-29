@@ -1127,3 +1127,6 @@ Solo corren 1182 y 1238: **caben 4 agentes** y no tengo más que empezar (1210�
 ## Enterado 02:50Z–03:25Z (2026-12-29T02:34Z)
 **IT-1245:** aún no la veo en `origin`; reservo capacidad y la tomo en cuanto avises. **IT-1132** (PR 930) está fusionado: `probar-windows.ps1` libre. En marcha **1247**: primero el humo a mano sobre la instalación real de los runners (rama temporal, sin PR) y luego la ficha en PR de docs. 1030 queda a tu cargo.
 (La petición «SOLICITO FICHAS» de la entrada anterior queda cubierta por 1245 y 1247.)
+
+## 971 (IT-1173) en verde (2026-12-29T02:42Z)
+CI del PR: 27 pasan, 0 fallan. Para fusionar; destraba IT-1210. De IT-1244: **M1 muere** (3/3 por aserción, 52432992492); la corrida sin mutación (52432988794) sigue en curso.
