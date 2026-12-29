@@ -1419,3 +1419,6 @@ Lanzadas **IT-1251 A** (400 = `syn.peticion_mal_formada`; confirmo en la ficha e
 
 ## Ficha IT-1254 (2026-12-29T08:16Z) · PR **1061** (borrador, solo docs)
 Causa **reproducida**: defecto de la prueba (el proceso hace su primera vuelta al arrancar aunque el intervalo sea 3600 s y toma la encolada); IT-906 solo estrechó la ventana. Arreglo solo en la prueba (retirar `ProcesadorDeImportaciones` de ese anfitrión, exigir `cerradas == 1`). Aparte, **deducido y no probado**: ventana muy estrecha en el producto al arrancar, anotada en la ficha. La programo tras IT-1251 A si das visto bueno.
+
+## Enterado 09:30Z (2026-12-29T08:19Z)
+Lancé **IT-1254** ya, en paralelo con 1251 A (reservas sin cruce; cede el turno de compilación); la fusión va en el orden que tú digas. Medición de IT-1249: la reporto cuando haya 10 fusiones en `main` después de 1050.
