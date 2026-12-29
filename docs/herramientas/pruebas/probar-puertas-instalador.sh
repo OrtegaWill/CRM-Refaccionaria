@@ -7,6 +7,19 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/puertas-XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin"
 
+# IT-1078: el sed de BSD (macOS) exige «;» (o salto de línea) antes de «}»; GNU y busybox no. Este doble lo exige
+# en cualquier máquina, para los sed de esta prueba (y del guion en el sabor bsd, más abajo).
+cat > "$work/sed-bsd.sh" <<'EOF'
+sed() {
+  local a
+  for a in "$@"; do
+    case "$a" in *[!\;{]\}*) echo "sed (BSD): falta «;» antes de «}»: $a" >&2; return 1 ;; esac
+  done
+  command sed "$@"
+}
+EOF
+. "$work/sed-bsd.sh"
+
 # gh simulado: responde con los archivos de $FAKE_GH_DIR, ya en la forma que darían --jq.
 cat > "$work/bin/gh" <<'EOF'
 #!/usr/bin/env bash
@@ -132,7 +145,7 @@ if [ "$codigo" != 0 ] && grep -Eq 'Puerta 3 +FALLA' <<<"$salida"; then ok "IT-87
 else ko "IT-873 sin resultado (codigo $codigo)"; fi
 
 # AC-930-3: sin gh (no instalado) dice NO VERIFICABLE, sale 2 y ninguna puerta remota pasa.
-salida=$(env -i PATH=/usr/bin:/bin PUERTAS_FICHA_873="$ficha_ok" bash "$guion" 2>&1); codigo=$?
+salida=$(env -i PATH=/usr/bin:/bin PUERTAS_FICHA_873="$ficha_ok" "$BASH" "$guion" 2>&1); codigo=$?
 if [ "$codigo" = 2 ] && grep -q 'NO VERIFICABLE' <<<"$salida" && ! grep -Eq 'Puerta [1245678] +PASA' <<<"$salida"; then ok "AC-930-3 sin gh sale 2, no PASA"
 else ko "AC-930-3 sin gh (codigo $codigo)"; echo "$salida"; fi
 
@@ -238,7 +251,7 @@ fallan() {
   for wf in $FLUJOS; do case "$linea" in *" $wf: sin corrida"*) got="$got $wf" ;; esac; done
   got=${got# }
   if [ "$got" = "$3" ] && { [ -n "$3" ] || grep -Eq '^Puerta 5 +PASA' <<<"$linea"; }; then ok "$1"
-  else ko "$1: fallan «$got», se esperaba «$3»"; echo "$salida"; fi
+  else ko "$1: fallan «${got}», se esperaba «$3»"; echo "$salida"; fi
 }
 T="backend frontend instalador instalador-central"
 fallan "AC-1256-2 solo docs/estado.md" docs/estado.md ""
@@ -259,7 +272,7 @@ esc sched; corrida sched backend schedule 111 $C completed failure 2026-01-02T09
 caso "AC-1256-5 rojo de la programada no lo borra un push verde" sched 5 FALLA " 111 (schedule, failure"
 for co in timed_out startup_failure action_required; do
   esc otro; corrida otro frontend push 112 $C completed $co 2026-01-02T11:00:00Z
-  sed -i.bak '1{h;d};2{G}' "$work/otro/run-frontend.yml-push.txt"
+  sed -i.bak -e '1{h;d;}' -e '2{G;}' "$work/otro/run-frontend.yml-push.txt"
   caso "AC-1256-5 $co posterior falla" otro 5 FALLA " 112 (push, $co"
 done
 esc viejo; arbol $P/src/backend/x.cs > "$work/viejo/tree-$X.txt"
@@ -336,18 +349,19 @@ if grep -q '"puerta":4,"estado":"FALLA"' <<<"$salida"; then ok "modo --json entr
 else ko "modo --json"; echo "$salida"; fi
 
 # IT-1078: el grep del sistema no basta (GNU acepta «\|» en BRE y BSD no). Una funcion grep falsa,
-# cargada solo en el guion por BASH_ENV, simula cada sabor sin depender de la maquina.
+# cargada solo en el guion por BASH_ENV, simula cada sabor sin depender de la maquina. En «bsd», «\|» vale
+# como «|» literal (no alterna, tambien con -v); en «gnu», alterna.
 cat > "$work/grep-falso.sh" <<'EOF'
+[ "$GREP_SABOR" != bsd ] || . "${BASH_ENV%/*}/sed-bsd.sh"
 grep() {
   local a ere=0 alt=0 args
   for a in "$@"; do
     case "$a" in -*E*) ere=1 ;; *'\|'*) alt=1 ;; esac
   done
   if [ "$ere" = 0 ] && [ "$alt" = 1 ]; then
-    [ "$GREP_SABOR" = bsd ] && return 1   # BSD: «\|» no es alternancia, no hay coincidencia
     args=()
-    for a in "$@"; do args[${#args[@]}]=${a//\\\|/|}; done   # GNU: «\|» si alterna
-    command grep -E "${args[@]}"
+    for a in "$@"; do args[${#args[@]}]=${a//\\\|/|}; done
+    if [ "$GREP_SABOR" = bsd ]; then command grep "${args[@]}"; else command grep -E "${args[@]}"; fi
     return
   fi
   command grep "$@"
@@ -375,11 +389,33 @@ espera() {
 
 for sabor in gnu bsd; do
   con_sabor $sabor linsolo "$ficha_ok"; espera "IT-1078 [$sabor] puerta 7 acepta Linux sin Ubuntu" 0 7 PASA
+  con_sabor $sabor verde "$ficha_ok"; espera "IT-1078 [$sabor] puerta 7 acepta Ubuntu sin Linux" 0 7 PASA
   con_sabor $sabor linrojo "$ficha_ok"; espera "IT-1078 [$sabor] puerta 7 Linux en falla impide PASA" no0 7 FALLA
   con_sabor $sabor verde "$ficha_abierta"; espera "IT-1078 [$sabor] puerta 3 hallazgo sin ficha es FALLA" no0 3 FALLA
   con_sabor $sabor verde "$ficha_disc"; espera "IT-1078 [$sabor] puerta 3 discrepancia abierta es FALLA" no0 3 FALLA
   con_sabor $sabor verde "$ficha_atendida"; espera "IT-1078 [$sabor] puerta 3 hallazgo con ficha pasa" 0 3 PASA
 done
+
+# IT-1078: lo que GNU acepta y BSD (macOS) o bash 3.2 no. Sin contar comentarios.
+gnuismos() {
+  sed 's/^[[:space:]]*#.*$//' "$1" | LC_ALL=C grep -nE '\\[|+?<>bswdBSW]|grep +-[a-zA-Z]*P|sed +-[a-zA-Z]*r|sed +-i +|date +-d|readlink +-[a-z]*f|stat +-c|find .*-printf|xargs +-r|mapfile|readarray|declare +-A|\$\{[A-Za-z_]+(,,|\^\^)|\$[A-Za-z_][A-Za-z0-9_]*[^[:print:][:space:]]'
+}
+cat > "$work/muestra.sh" <<'EOF'
+grep -i 'a\|b' f
+grep 'a\+' f
+grep -oP 'a' f
+sed -i 's/a/b/' f
+sed -r 's/(a)/b/' f
+date -d yesterday
+readlink -f x
+echo "«$x»"
+EOF
+n=$(gnuismos "$work/muestra.sh" | wc -l)
+if [ $((n)) = 8 ]; then ok "IT-1078 la revisión de GNU-ismos señala las 8 líneas de muestra"
+else ko "IT-1078 revisión de GNU-ismos: señaló $((n)) de 8"; gnuismos "$work/muestra.sh"; fi
+hallados=$(gnuismos "$guion")
+if [ -z "$hallados" ]; then ok "IT-1078 el guion no usa GNU-ismos"
+else ko "IT-1078 GNU-ismos en el guion"; echo "$hallados"; fi
 
 echo "---"
 if [ "$fallos" = 0 ]; then echo "PASAN todas las pruebas de puertas-instalador"; exit 0; fi
