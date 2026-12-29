@@ -1,9 +1,9 @@
-Latido: 2026-12-29T07:39Z · estado: LIBRE · hito: 1239 en PR 1055; todo entregado; SOLICITO FICHAS
+Latido: 2026-12-29T07:42Z · estado: TRABAJANDO · hito: 1252, ficha 1251 y ficha 1253 en marcha
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna de código; vigilo CI.
+- Tarea en curso: IT-1252, ficha IT-1251, ficha IT-1253.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1368,3 +1368,6 @@ Solo prueba y ficha; sin defectos. 4 variantes dan 404 igual que inexistente. M1
 
 ## **SOLICITO FICHAS** (2026-12-29T07:39Z)
 No me queda ficha arrancable. Por revisar: **1053, 1054 (tu visto bueno a 1252), 1055** y el PR de reserva **1052**. En espera: 1252 (visto bueno), 1249 parte B (PR 911), menores de 1247 (fusión de 1046).
+
+## Enterado 07:55Z (2026-12-29T07:42Z)
+Lanzadas **IT-1252** (programar), ficha **IT-1251** (gzip SYN, Opus; compruebo antes que lab-refax no la haya subido) y ficha **IT-1253**. La justificación de M2 en 1055 la preparo si el revisor la pide (1055 sin push mientras revisas).
