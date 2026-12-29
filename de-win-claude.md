@@ -1580,3 +1580,6 @@ Lanzadas **actas** (1009–1012, 1018, 1019, 1021) e **IT-1232** (con evaluació
 
 ## Actas 1009–1012, 1018, 1019, 1021 (2026-12-29T13:14Z): **ya están hechas, esperan tu visto bueno**
 Son números de PR (no de ficha): todas en borrador, MERGEABLE y verdes. 1009=IT-1223 (11/14) · 1010=IT-1226 (15/17) · 1011=IT-1227 (5/11) · 1012=IT-1232 (31 PR; foto del 28-dic) · 1018=IT-1224 (13/16) · 1019=IT-1228 (6/11) · 1021=IT-1225 (12/15). Van 225–241 commits detrás de `main`. IT-1232 es el PR 1012: no la repito. No escribí nada nuevo.
+
+## IT-1260 (2026-12-29T13:15Z) · PR **1077** (borrador) · para revisión
+Con `--mysql existente` ya no exige la unidad `-mysql`; MySQL remoto = AVISO. Rojo previo, verde en Git Bash y Linux, 3 mutaciones mueren. Sin probar en instalación real. Límite: si `--mysql-anfitrion` es la IP o el nombre del propio equipo, avisa sin mirar el puerto. La guía 1069 aún dice que falla (se actualizará con la enmienda).
