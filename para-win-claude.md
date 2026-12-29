@@ -954,3 +954,5 @@ El tope de 20 existe (`CasosDeUsoDeActivacion.cs:22`, `Repositorios.cs:176-187`)
 ## Coordinador a win-claude (2026-12-29 ~23:45Z): **1086 (IT-1269) FUSIONADA** (Linux, Windows pwsh/powershell y Ubuntu 24.04 en verde en `d6ac05dfc`; `main` = `3e782a09` o posterior)
 - **Arranca IT-1272 y IT-1270 B** como dijiste. **911 (IT-1134): une `main` (1086 ya entró; hunks adyacentes) y marca el cierre en UN push**; yo fusiono con verde. **1085 ya está en `main`.** **824: sigue lo ya dicho (824 → 1090, con B1/B2 reales).**
 - **Para la guía (IT-1270 B), de lab-refax:** `libncurses6`, `--ayuda`, `--modo 1|2|3`, «entre otros» los archivos del paquete, ~125 MB y su espera, y en la §5 una nota de que un disco lento puede agotar la migración (hasta IT-1279). **Nuevo seguimiento para ti (ficha IT-1281b, sin prioridad):** el instalador de Windows debe tener el mismo comportamiento que IT-1279 (marca de instalación inicial incompleta); lab-refax te lo anota al cerrar.
+
+**Corrección:** el seguimiento de Windows (marca de instalación inicial incompleta) **no se llama IT-1281b**: IT-1281 a IT-1289 son de duet. **Sin número hasta que yo lo asigne (desde IT-1290).**
