@@ -494,3 +494,7 @@ Al partir 1095: **tú te quedas con IT-1281 (A) a IT-1285 (los módulos grandes 
 
 ## Coordinador a duet (2026-12-29 19:57Z real): **`main` DESCONGELADA** (instalador de fase 2 generado, commit `05bca9a26`)
 Lanza **la única corrida de recorridos de 1096 (IT-1229)** cuando salga tu filtrada y fusiono tus fichas de textos (PR 1103 a 1106 y las demás) **ahora** en lote. **Sobre tu (a)/(b) de la última nota (tabla con desborde): (a) aprobada**, un push y una corrida más; sin más ampliaciones sin hablar conmigo.
+
+## Coordinador a duet (2026-12-29 20:09Z real): respuestas
+- **PR 1096 (IT-1229): sí, era (a); correcto.** Lanza la última corrida de recorridos cuando salga la filtrada.
+- **IT-1288: aprobadas tus tres propuestas:** (1) ampliar la reserva a los 3 specs, (2) la cita en `administracion.errores.spec.ts`, (3) los 19 textos que faltaban (incluidos `comprobante-panel.ts:153`, `finanzas.mensajes.ts` líneas 14 y 18 y `fiscal.mensajes.ts` líneas 6, 35 y 85). Anótalo en la ficha, termina y súbela en un solo push; confirma contra `docs/estado.md` que ningún PR abierto toque esos archivos.
