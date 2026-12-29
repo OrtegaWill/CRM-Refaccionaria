@@ -26,6 +26,7 @@ import {
   respuestaDeInicio,
   responderPermisos,
 } from '../../pruebas/aplicacion';
+import { conBanderas } from '../banderas-instalacion';
 import { Cascaron } from './cascaron';
 import { SECCIONES } from './menu';
 import { routes } from '../app.routes';
@@ -203,6 +204,33 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       TestBed.resetTestingModule();
       const { el } = await montar([permiso('tal.orden.crear')], { banderas: { taller: true } });
       expect(enlaces(el)).toEqual(['Taller']);
+    });
+
+    it('AC-1123-2: compilado encendido y `banderas.json` que apaga `taller`: sin Taller en el menú', async () => {
+      const efectivo = conBanderas(
+        { urlApi: API, tokenTerminal: null, banderas: { taller: true } },
+        { banderas: { taller: false } },
+      );
+      expect(efectivo.banderas?.taller).toBe(false);
+      const { el } = await montar([permiso('tal.orden.crear')], { banderas: efectivo.banderas });
+      expect(enlaces(el)).toEqual([]);
+    });
+
+    it('AC-1123-3: una PC de mostrador no ve Taller aunque el usuario tenga permisos `tal.*`', async () => {
+      const ctl = configurar([{ path: '**', component: Captura }], { banderas: { taller: true } });
+      const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+      ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+      await p;
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush({
+        permisos: [permiso('tal.orden.consultar'), permiso('ter.cliente.consultar')],
+        // Los de «mostrador» (DEC-095): sin `tal`.
+        modulosDeLaPc: ['aut', 'cat', 'crm', 'fis', 'inv', 'rep', 'ter', 'ven'],
+      });
+      await Promise.resolve();
+      const f = TestBed.createComponent(Cascaron);
+      f.detectChanges();
+      expect(enlaces(f.nativeElement)).toEqual(['Clientes']);
+      ctl.expectNone((r) => r.url.startsWith(`${API}/tal`));
     });
 
     it('un permiso que no es de un módulo conocido, o que solo se le parece, no abre nada', async () => {

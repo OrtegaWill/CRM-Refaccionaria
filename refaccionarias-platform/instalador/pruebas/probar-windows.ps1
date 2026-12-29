@@ -182,6 +182,32 @@ function Instalar-QueRecupera([string]$Dir) {
     return New-Object psobject -Property @{ Salida = ($lineas -join "`n"); Mensaje = $mensaje }
 }
 
+# ---- Cortafuegos de Windows (SPEC-INS-001 §6): se abre solo el puerto elegido y desinstalar quita la regla (IT-1132)
+# Sin -ErrorAction: si la consulta falla, la prueba falla; nunca se toma por «no hay regla».
+function Reglas-Cortafuegos { return @(Get-NetFirewallRule | Where-Object { $_.DisplayName -like "$Servicio HTTPS *" }) }
+function Perfiles-Cortafuegos { return (@(Get-NetFirewallProfile | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Enabled)" }) -join ',') }
+function Afirmar-SoloPuerto([int]$Elegido, [string]$Momento) {
+    $reglas = @(Reglas-Cortafuegos)
+    Afirmar ($reglas.Count -eq 1) "IT-1132 ${Momento}: hay exactamente una regla '$Servicio HTTPS *' ($($reglas.Count))"
+    $filtro = $reglas[0] | Get-NetFirewallPortFilter
+    $puertos = @($filtro.LocalPort)
+    Afirmar ("$($filtro.Protocol)" -eq 'TCP' -and $puertos.Count -eq 1 -and "$($puertos[0])" -ceq "$Elegido") "IT-1132 ${Momento}: la regla abre solo TCP $Elegido (abre $($filtro.Protocol) $($puertos -join ','))"
+    Afirmar ("$($reglas[0].Direction)" -eq 'Inbound' -and "$($reglas[0].Action)" -eq 'Allow') "IT-1132 ${Momento}: la regla es de entrada y permite"
+}
+function Afirmar-SinRegla([string]$Momento) {
+    $reglas = @(Reglas-Cortafuegos)
+    Afirmar ($reglas.Count -eq 0) "IT-1132 ${Momento}: no queda ninguna regla '$Servicio HTTPS *' ($(($reglas | ForEach-Object { $_.DisplayName }) -join ', '))"
+}
+# Cambio de puerto: la regla nueva tiene que estar; si además queda cualquier otra abierta, es el defecto.
+function Afirmar-PuertoCambiado([int]$Nuevo) {
+    $puertos = @(Reglas-Cortafuegos | ForEach-Object { @(($_ | Get-NetFirewallPortFilter).LocalPort) } | ForEach-Object { "$_" })
+    Afirmar ($puertos -ccontains "$Nuevo") "IT-1132 cambio de puerto: el puerto nuevo $Nuevo queda abierto"
+    if (@($puertos | Where-Object { $_ -cne "$Nuevo" }).Count -gt 0) { Falla "DEFECTO IT-1132: queda abierto el puerto anterior (reglas abiertas: $($puertos -join ', '); elegido: $Nuevo)" }
+    Afirmar-SoloPuerto $Nuevo 'tras cambiar de puerto'
+}
+function Quitar-ReglasDePrueba { $reglas = @(Reglas-Cortafuegos); if ($reglas.Count -gt 0) { $reglas | Remove-NetFirewallRule } }
+$perfilesOriginales = $null
+
 try {
     Write-Host '== Validaciones previas (SPEC-INS-001 5)'
     $oyente = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Any, ($Puerto + 1)); $oyente.Start()
@@ -233,9 +259,21 @@ try {
     Write-Host '== Hallazgos H1, H2 y H4 (IT-300)'
     Correr-Hijo 'probar-hallazgos-windows.ps1' @{ Guiones = $V1 }
 
+    Write-Host '== Pruebas con sustitutos (probar-sust-*, IT-1191)'
+    $sustitutos = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'probar-sust-*-windows.ps1' -File | Sort-Object Name)
+    if (-not $sustitutos.Count) { Falla 'no hay ningún probar-sust-*-windows.ps1' }
+    foreach ($s in $sustitutos) { Correr-Hijo $s.Name @{ Guiones = $V1 } }
+
+    # IT-1132: con los perfiles apagados en el equipo de prueba no se vería si el instalador apaga el cortafuegos: se encienden y al final se devuelven.
+    $perfilesOriginales = @(Get-NetFirewallProfile | ForEach-Object { New-Object psobject -Property @{ Nombre = "$($_.Name)"; Activo = "$($_.Enabled)" } })
+    Set-NetFirewallProfile -Name @($perfilesOriginales | ForEach-Object { $_.Nombre }) -Enabled True
+    $perfilesAntes = Perfiles-Cortafuegos
+
     Write-Host "== Instalación limpia"
     Instalar $V1
     Afirmar ($script:UltimaSalida -match 'Contraseña temporal: \S{8}') 'la instalación mostró la contraseña temporal del primer administrador'
+    Afirmar-SoloPuerto $Puerto 'tras instalar'
+    Afirmar ((Perfiles-Cortafuegos) -ceq $perfilesAntes) "IT-1132: instalar no cambia el estado de los perfiles del cortafuegos (antes $perfilesAntes; después $(Perfiles-Cortafuegos))"
     $temporal = [regex]::Match($script:UltimaSalida, 'temporal: (\S{8})').Groups[1].Value
     Afirmar ($script:UltimaSalida -match 'Código de activación: \d{8}') 'AC4: la instalación mostró el código de activación'
     $codigo = [regex]::Match($script:UltimaSalida, 'activación: (\d{8})').Groups[1].Value
@@ -261,6 +299,32 @@ try {
     Afirmar ($entorno -contains 'Plataforma__Migraciones__EjecutarAlArrancar=false') 'en operación normal el servidor solo verifica (ADR-014 D5)'
     $svc = Get-CimInstance Win32_Service -Filter "Name='$Servicio'"
     Afirmar ($svc.StartMode -eq 'Auto' -and $svc.State -eq 'Running') 'el servicio queda en inicio automático y ejecutándose'
+
+    Write-Host '== Humo posinstalación sobre la instalación real (IT-1247, AC-1126-1)'
+    # Con los valores por omisión con que lo usa quien instala (sin -PuertosCerrados ni -Respaldo). La huella es la que IMPRIMIÓ el instalador:
+    # calcularla del archivo haría la comprobación circular. Antes de mostrar la salida se comprueba que no lleve secretos (DEC-276).
+    function Humo-Real([string]$SalidaInstalador, [string]$Version) {
+        $m = [regex]::Matches($SalidaInstalador, 'Huella SHA-256 de la autoridad[^\r\n]*?((?:[0-9A-F]{2}:){31}[0-9A-F]{2})')
+        if (-not $m.Count) { Falla 'AC-1247-3: el instalador no imprimió la línea «Huella SHA-256 de la autoridad …»; el humo no se corre con una huella calculada del archivo' }
+        $huellaImpresa = $m[$m.Count - 1].Groups[1].Value
+        $secretos = @($temporal, $codigo) + @(Get-ChildItem -LiteralPath (Join-Path $Carpeta 'secretos') -Filter 'mysql-*.clave.dpapi' | ForEach-Object { Leer-Protegido $_.FullName })
+        if ($secretos.Count -lt 4) { Falla 'AC-1247-5: no se encontraron las contraseñas de MySQL de la instalación, así que la salida del humo no se puede comprobar' }
+        if ($env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA) { $secretos += $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA }
+        $lineas = New-Object System.Collections.Generic.List[string]; $interrupcion = ''
+        $global:LASTEXITCODE = 0
+        try { & (Join-Path $PSScriptRoot 'humo-posinstalacion.ps1') -Carpeta $Carpeta -Servicio $Servicio -Url "https://127.0.0.1:$Puerto" -Huella $huellaImpresa -VersionEsperada $Version *>&1 | ForEach-Object { $lineas.Add("$_") } }
+        catch { $interrupcion = "$_" }
+        $codigoHumo = $global:LASTEXITCODE; $global:LASTEXITCODE = 0
+        $todo = ($lineas -join "`n") + "`n" + $interrupcion
+        foreach ($s in $secretos) {
+            if (-not $s) { Falla 'AC-1247-5: no se pudo leer un secreto de la instalación, así que la salida del humo no se puede comprobar' }
+            if ($todo.Contains($s)) { Falla 'AC-1247-5: la salida del humo contiene un secreto de la instalación (DEC-276); no se muestra' }
+        }
+        $lineas | ForEach-Object { Write-Host $_ }
+        if ($interrupcion -or $codigoHumo -ne 0 -or $lineas -cnotcontains 'RESULTADO: PASA') { Falla "AC-1247-2: el humo sobre la instalación real (versión $Version) salió con código $codigoHumo $interrupcion" }
+        Pasa "AC-1247-2: humo en verde sobre la instalación real (versión $Version), con la huella que imprimió el instalador y sin secretos en su salida"
+    }
+    Humo-Real $script:UltimaSalida $ver1
 
     Write-Host '== HTTPS y certificado (AC2)'
     $sinConfianza = $false; try { Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing | Out-Null } catch { $sinConfianza = $true }
@@ -530,6 +594,7 @@ try {
     Instalar $V1
     $despues = Instantanea
     Afirmar ($antes -ceq $despues) 'reinstalar la misma versión no cambia archivos, proceso, certificado ni datos'
+    Afirmar-SoloPuerto $Puerto 'tras reinstalar la misma versión'
     Afirmar (@(Get-ScheduledTask | Where-Object { $_.TaskName -eq $tareaRenovar }).Count -eq 1) 'CA-314-12: reinstalar no duplica la tarea de renovación'
     Afirmar (((Consulta 'SELECT COUNT(*) FROM fis_catalogo_version') -eq '1') -and ((Consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '1')) 'AC-454-4: reinstalar con el mismo ZIP no crea otra versión de catálogos'
     Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación|Contraseña temporal') 'la reinstalación avisa que no cambia nada y no emite otro código'
@@ -678,6 +743,7 @@ static class Programa {
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
     Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
     Verificar-Limitada 'tras la actualización correcta'
+    Humo-Real $script:UltimaSalida "$ver1-e"
 
     Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
     Afirmar ((Get-FileHash $enlaceLlave -Algorithm SHA256).Hash -eq $huellaEnlace) 'A-2: la llave del enlace es la misma tras actualizar y volver atrás'
@@ -884,6 +950,7 @@ static class Programa {
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Afirmar (-not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'el servicio ya no existe'
+    Afirmar-SinRegla 'tras desinstalar sin borrar todo'
     Afirmar (-not (Get-ScheduledTask -TaskName $tareaRenovar -ErrorAction SilentlyContinue)) 'CA-314-12: desinstalar quita la tarea de renovación'
     Afirmar ((Test-Path (Join-Path $Carpeta 'respaldos')) -and (Test-Path (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')) -and (Test-Path $ca)) 'se conservan respaldos, secretos y autoridad'
     Write-Host '== Base con datos (SPEC-INS-001 5.1, D-23)'
@@ -970,6 +1037,17 @@ static class Programa {
     Instalar (Join-Path $T 'v5') @{ BaseDatos = $media }
     Set-Location $T
     Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
+
+    Write-Host '== Cortafuegos de Windows al cambiar de puerto (SPEC-INS-001 §6, IT-1132)'
+    $puertoAnterior = $Puerto; $otroPuerto = $Puerto + 2
+    while ($otroPuerto -eq $MysqlPuerto -or (Puerto-Ocupado $otroPuerto)) { $otroPuerto++ }
+    Afirmar-SoloPuerto $puertoAnterior 'antes de cambiar de puerto'
+    $Puerto = $otroPuerto   # Salud pregunta en el puerto de la instalación
+    Instalar (Join-Path $T 'v5') @{ BaseDatos = $media; Puerto = $otroPuerto }
+    Set-Location $T
+    Afirmar (Salud) "IT-1132: el servidor responde en el puerto nuevo $otroPuerto"
+    Afirmar-PuertoCambiado $otroPuerto
+
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Pasa 'IT-739: el guion llegó al final (cierre de la prueba de punta a punta)'
     Write-Host 'RESULTADO: todo pasa'
@@ -978,6 +1056,9 @@ static class Programa {
 } finally {
     $ErrorActionPreference = 'Continue'
     try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
+    # IT-1132: la limpieza no depende de desinstalar.ps1; quita la regla (también la del puerto alterno) y devuelve los perfiles como estaban.
+    try { Quitar-ReglasDePrueba } catch { Write-Host "Limpieza: $_" }
+    try { foreach ($perfil in $perfilesOriginales) { Set-NetFirewallProfile -Name $perfil.Nombre -Enabled $perfil.Activo } } catch { Write-Host "Limpieza: $_" }
     Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like 'CN=Autoridad local - Sucursal de prueba*' } | Remove-Item -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force "$Carpeta-in8" -ErrorAction SilentlyContinue

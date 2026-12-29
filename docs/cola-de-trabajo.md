@@ -462,7 +462,7 @@ Reservas (disjuntas): IT-986 `Pruebas/Integracion/Terceros/RolesDeTerceroPruebas
 - **VPS** (`canal-vps`): servidor y pruebas; integración en GitHub (DEC-298). Su propia suscripción o llave, según su AMBIENTE.
 - **duet** (`canal-duet`): pantallas, instalador y recorridos; CI en GitHub.
 - **lab-refax** (`canal-lab-refax`, DEC-324): Linux, valida en local con Docker (DEC-325). Plan Max compartido.
-- **win-claude** (`canal-win-claude`, DEC-328, NUEVO): PC Windows, Claude Code CLI 2.1.358, modelo Sonnet 5.6 con sesión Claude Max (verificado en pantalla por Ortega), checkout `C:\Users\wilver.ortega\CRM-Refaccionaria` (solo coordinación en `main`; el código va en su propia rama y worktree). Plan Max compartido con Mac y lab-refax. Estado: registrado, sin latido todavía; **no recibe trabajo hasta su primer latido y la aprobación de Ortega**.
+- **win-claude** (`canal-win-claude`, DEC-328, NUEVO): PC Windows, Claude Code CLI 2.1.358, modelo Sonnet 5.6 con sesión Claude Max (verificado en pantalla por Ortega), checkout `C:\Users\<usuario>\CRM-Refaccionaria` (solo coordinación en `main`; el código va en su propia rama y worktree). Plan Max compartido con Mac y lab-refax. Estado: registrado, sin latido todavía; **no recibe trabajo hasta su primer latido y la aprobación de Ortega**.
 - **OpenCode en Windows** (`canal-opencode`): **sin trabajo hasta que Ortega lo indique** (DEC-332); no se lista como pendiente en ninguna cola. Créditos API de Max (USD 100 al mes, Sonnet 5.5 y Haiku 5.5), su propio worktree y rama; push bloqueado: Ortega revisa el diff y hace el push.
 - **Claude Desktop en Windows:** no es asiento de programación; sin fichas de código.
 
@@ -470,7 +470,7 @@ Docker en Windows: instalado, **no se asume en marcha**; la ficha que lo necesit
 
 **Carril de win-claude (2026-12-27, DEC-328; PROPUESTA pendiente de aprobación de Ortega, nada lanzado):**
 1. **W-0 (ficha de latido, solo lectura):** `git pull` y rama limpia sin tocar `main`; escribir en `de-win-claude.md` la sección AMBIENTE (SO, .NET 10, Node, Python, Docker: ¿corre?, `gh` autenticado, espacio) y el latido con asiento, rama y commit, estado limpio o con cambios, tarea en curso, uso de sesión y semanal de Max (`/usage`), bloqueos y siguiente paso.
-2. **W-1 APROBADA por Ortega (2026-12-27): IT-1009** (orden ajena en el surtido de refacciones de TAL; solo pruebas; compleja por seguridad; Sonnet; bolsa Max compartido). Se **reasigna desde lab-refax**, que aún no la ha tomado (conserva IT-995 e IT-1008). Rama `iter/IT-1009-orden-ajena-surtido`, worktree `C:\Users\wilver.ortega\wt\IT-1009`, archivo permitido `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs` más el reporte en `docs/iteraciones/IT-1009.md`. Pruebas: compilar con `-warnaserror`, `dotnet format --verify-no-changes` y unitarias en local; la integración filtrada en GitHub (DEC-298; Docker de Windows solo si W-0 lo confirma y Ortega lo autoriza). Entrega: PR en borrador, diff revisado, mutaciones según la ficha.
+2. **W-1 APROBADA por Ortega (2026-12-27): IT-1009** (orden ajena en el surtido de refacciones de TAL; solo pruebas; compleja por seguridad; Sonnet; bolsa Max compartido). Se **reasigna desde lab-refax**, que aún no la ha tomado (conserva IT-995 e IT-1008). Rama `iter/IT-1009-orden-ajena-surtido`, worktree `C:\Users\<usuario>\wt\IT-1009`, archivo permitido `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs` más el reporte en `docs/iteraciones/IT-1009.md`. Pruebas: compilar con `-warnaserror`, `dotnet format --verify-no-changes` y unitarias en local; la integración filtrada en GitHub (DEC-298; Docker de Windows solo si W-0 lo confirma y Ortega lo autoriza). Entrega: PR en borrador, diff revisado, mutaciones según la ficha.
 4. Arranque suave por el límite compartido: un solo agente en Windows y no más de dos asientos con Claude en paralelo hasta que Ortega confirme el uso con `/usage`.
 
 **Carril de lab-refax (2026-12-26, DEC-324; coordinador):** ambiente nuevo y coordinado como VPS y duet por `canal-lab-refax`. Asignado: IT-987 (CP-TAL-55) e IT-989 (CP-AUT-53), ambas lanzables y sin choque de reservas, y IT-991 por adelantado (espera el PR 803). Hasta que declare su AMBIENTE no se le da nada que exija una herramienta que no se sepa que tiene; mientras tanto, esas fichas **no** las lanza el coordinador local (una ficha, un programador). Regla de reparto: al recibir su primer latido, el coordinador completa la cola con fichas escritas por adelantado y mantiene al menos 2 por delante.
@@ -635,3 +635,57 @@ Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y
 | 4 | IT-1076 recorrido «detalles-rediseno» | recorrido | tras IT-1075 | en cola |
 
 **Aviso de choques:** las reservas compartidas entre fichas (`recorrido.mjs`, `recorridos.yml`, `volumen.yml`, `taller/LEEME.md`, los LEEME de CORE y del central, `catalogo-api.md`) están en «Choques detectados» de `docs/estado.md`; no se lanzan a la vez las fichas que las comparten.
+
+## Orden vigente por frente (coordinador, 2026-12-28 ~20:10Z; sustituye a las tablas de arriba donde difieran; tomado de los últimos mensajes de `para-<frente>.md` en `origin/canal-*`)
+
+Reservas en `docs/estado.md`, línea «Reservas de IT-1180 a IT-1207». Títulos tomados de cada ficha. † = ficha todavía no en `main`.
+
+**win-claude (reanudado a las 15:02Z; la pausa de las 13:16Z quedó resuelta)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1123 Encender Taller en todos los paquetes (bandera `taller` compilada en `true`) | PR 956 en CI; `recorridos: equipo` en rojo, diagnosticar |
+| 2 | IT-1124 Instaladores: la instalación normal deja Taller encendido (sin `banderas.json`), y la guarda que lo comprueba | PR 954 pasa; se fusiona tras 956 |
+| 3 | IT-1126 Humo después de instalar: la instalación normal sirve la web con Taller encendido y sin `banderas.json` | cuando 786 y 1123 estén |
+| 4 | IT-1192 Windows: un respaldo que no pasa su verificación cuenta como fallido | rama; tras fusionar PR 948 |
+| 4 | IT-1194 Windows: la autoridad y el certificado con nombres e IP distintos de localhost y 127.0.0.1 | rama; tras PR 948 |
+| 4 | IT-1198 Windows: reinstalar con el certificado del servidor a 29 días lo renueva | sin rama; tras PR 948 |
+| 4 | IT-1199 Windows: negativas del instalador sin prueba (sin administrador, sistema no soportado, N-01) | sin rama; tras PR 948 |
+| 5 | IT-1195 Análisis de secretos sobre el paquete de sucursal desempacado | † tras IT-1134 (PR 911) |
+| — | IT-1118 Alta de teléfonos y tabletas en Administración > PCs | ciclo 2 PASA; se fusiona DESPUÉS de IT-1119 |
+| — | IT-1180 Los teléfonos y tabletas cuentan dentro del tope `pcs` de la licencia (prueba de DEC-336 b) | PASA; falta PR en borrador y CI filtrada |
+| — | IT-1206 `GET /tal/garantias` sin N+1 (lecturas de unidades en lote por contrato de TER) | † ficha en PR 964, lista con 3 ajustes; programar tras su revisión |
+| 6 | IT-1182 Volumen de garantías, expediente de la unidad y «mis actividades» del taller (pasó del VPS; tras 1206 y 1207) | rama `iter/IT-1182-volumen-garantias-expediente`; se fusiona después de IT-1206 |
+| — | IT-1207 «mis actividades» del taller (7 786 ms con 3 000 actividades) | ficha por escribir (win-claude); sin archivo aún |
+| — | IT-1188 `pagina` ≤ 0 llega a desplazamiento 0 (o a 400) en los 5 archivos de IT-1170, con prueba; IT-1191 y IT-1193 | PR 949, 948 y 951 abiertos, listos o en revisión |
+
+**duet**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1204 Taller en teléfono de 390 px: recepción, hallazgos, trabajos, calidad y entrega (FR-TAL-048) | rama existente; sin dependencias |
+| 2 | IT-1150 Manual de usuario: infraestructura (índice, plantillas, guía de estilo, comprobación, datos y capturas), partes A y V (la B es de win-claude) | rama `iter/IT-1150-manual-infra` |
+| 3 | IT-1035 El recorrido `rediseno` recorre de verdad las pantallas de Fiscal (enciende `fis` en su copia) | en cola |
+| 4 | IT-1203 Taller por la interfaz: recorrido de ejemplo §14.1 (surtido parcial y pieza que se repone) | tras 952, 956 y 958 (958 ya fusionado) |
+| 5 | IT-1205 Taller por la interfaz: recorrido de ejemplo §14.2 (ampliación, pieza sustituida y anticipo) | tras IT-1203 |
+| — | PR 952 (IT-1076) conflictúa con `main`: resolver y relanzar `detalles-rediseno` + `movil` | previo al orden |
+
+**lab-refax (Linux, valida en local, DEC-324/325)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1018 TAL: orden ajena en lecturas con importes (autorizaciones, calcular, entrega, comprobante, presupuestos), ciclo 2 | PR 924 |
+| 2 | IT-1183 Herramienta que lista las rutas con identificador que no tienen prueba de recurso de otra empresa u otra sucursal | sin rama |
+| 3 | IT-1200 El perfil de iOS se descarga una sola vez y vence a los 5 minutos | ficha en `main` |
+| 4 | IT-1201 Revocar un teléfono por la ruta de administración | ficha en `main` |
+| 5 | IT-1202 Una sucursal activa una versión firmada con la clave que generan los instaladores | ficha en `main` |
+| 6 | IT-1097 CAT, precios de sucursal y escrituras por ruta del catálogo con recurso de OTRA EMPRESA / OTRA SUCURSAL | en cola |
+| 7 | IT-1095 Cuentas por pagar de FIN con recurso de OTRA EMPRESA / OTRA SUCURSAL | en cola |
+| 8 | IT-1099 PS-46, paginación con tamaños extremos en TODAS las listas | en cola |
+| — | IT-1171 lote C ya NO es suyo (el VPS lo terminó) | — |
+
+**VPS (cierre; sin tareas nuevas desde 11:55 CDMX)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1119 La activación por navegador de un equipo PC rechaza el código emitido para un teléfono o tableta (hallazgo P5) | PRIORIDAD ALTA: PR en borrador y CI hoy; IT-1118 espera |
+| 2 | IT-1098 Inventario de topes de cuerpo de TODAS las rutas de escritura (sucursal y central) y corte en 413 por módulo | PR y CI ya; va antes de IT-1171 |
+| 3 | IT-1090 (fusionada, PR 957), IT-1092, IT-1094, IT-1096 y IT-1129 (la cola fiscal reintenta la toma ante un interbloqueo; 2.ª revisión Opus) | CI filtrada en paralelo; PR 961, 963, 960 y 962 abiertos |
+| 4 | IT-1171 A → B → C: toda ruta de escritura declara su tope de cuerpo (el lote C ya está terminado) | tras IT-1098; cada uno sobre `main` con el anterior fusionado |
+| 5 | IT-1173 El registro de acceso no debe guardar la ficha de descarga del móvil (hallazgo B1) | decidido (b); reserva ampliada a `AnfitrionSucursal.cs` |

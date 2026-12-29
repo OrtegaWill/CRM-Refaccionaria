@@ -4,6 +4,7 @@
 // recorrido presentan un certificado de cliente inventado, y el servidor las reconoce (o no) por su huella. Lo que hace «otra sesión»
 // (suspender, reactivar, revocar) va por la API con el token del administrador. Anota lo que ve; `equipo.mjs` compara con la API y la
 // base. Nunca `page.goto` después de entrar.
+import { cuerpoDe } from './cuerpo-de.mjs';
 import { base, deDonde, foto, irA, limpio, observado, paso, registrar } from './lib.mjs';
 
 // Textos literales del producto (activar-pc.ts, dispositivo.servicio.ts, syn.mensajes.ts, sesion/mensajes.ts y las plantillas).
@@ -53,7 +54,44 @@ const aparece = (l, timeout = 3000) =>
     .catch(() => false);
 const esUrlDe = (re) => (r) => re.test(new URL(r.url()).pathname);
 const SYN_EQUIPO = /\/api\/v1\/syn\/equipo$/;
+
 const PERMISOS = /\/api\/v1\/core\/sesiones\/permisos$/;
+
+/** Peticiones `/api/` de cada página que aún no terminan, y cuándo cambió esa cuenta por última vez. */
+const enVuelo = new WeakMap();
+
+function contarEnVuelo(p) {
+  const cuenta = { pendientes: new Set(), cambio: Date.now() };
+  enVuelo.set(p, cuenta);
+  const esApi = (q) => new URL(q.url()).pathname.startsWith('/api/');
+  p.on('request', (q) => {
+    if (!esApi(q)) return;
+    cuenta.pendientes.add(q);
+    cuenta.cambio = Date.now();
+  });
+  for (const fin of ['requestfinished', 'requestfailed'])
+    p.on(fin, (q) => {
+      if (cuenta.pendientes.delete(q)) cuenta.cambio = Date.now();
+    });
+}
+
+/**
+ * Espera a que la página lleve `reposo` ms sin peticiones `/api/` en vuelo. Sin esto, lo que el inicio aún está pidiendo llega
+ * después de suspender o revocar la PC: recibe 403, abre el diálogo y tapa el siguiente clic.
+ */
+async function apiEnReposo(p, { reposo = 500, tope = 15000 } = {}) {
+  const cuenta = enVuelo.get(p);
+  const limite = Date.now() + tope;
+  while (cuenta.pendientes.size > 0 || Date.now() - cuenta.cambio < reposo) {
+    if (Date.now() > limite)
+      throw new Error(
+        `Las peticiones /api/ no quedaron en reposo en ${tope} ms; pendientes: ` +
+          ([...cuenta.pendientes].map((q) => `${q.method()} ${q.url()}`).join(', ') ||
+            'ninguna (se siguen lanzando nuevas)'),
+      );
+    await p.waitForTimeout(50);
+  }
+}
 
 /**
  * Una computadora: contexto propio a 1280×720, con el mismo registro de consola y red que `entrar` (que no sirve: espera el inicio de
@@ -76,6 +114,7 @@ async function abrir(navegador, nombre, certificado) {
   const p = await ctx.newPage();
   const origen = certificado ? S.https : base;
   registrar(nombre, p);
+  contarEnVuelo(p);
   p.on('console', (m) => {
     if (
       m.type() === 'error' &&
@@ -141,10 +180,12 @@ async function iniciarSesion(p, persona) {
   await p.getByRole('button', { name: 'Entrar' }).click();
   await p.locator('app-tablero-de-inicio h1').waitFor(); // Inicio del diseño 2026-12
   const r = await permisos;
-  return {
+  const entrada = {
     dispositivo: r.request().headers()['x-dispositivo'] ?? null,
     modulos: (await r.json().catch(() => ({}))).modulosDeLaPc ?? null,
   };
+  await apiEnReposo(p);
+  return entrada;
 }
 
 /** La activación en el navegador con un código; deja la pantalla en el inicio de sesión. */
@@ -213,7 +254,7 @@ export async function recorrer({ navegador, siembra }) {
     async () => {
       const consulta = p.waitForResponse(esUrlDe(SYN_EQUIPO));
       await p.goto(base + '/');
-      R.equipo.sinCertificado = await (await consulta).json();
+      R.equipo.sinCertificado = await cuerpoDe(p, await consulta);
       await p.getByRole('heading', { name: 'Activar esta computadora' }).waitFor();
       const aviso = p.locator('[data-pc-sin-identidad]');
       caso('«PC sin identidad»: aparece con sin-certificado', await aparece(aviso));
@@ -471,7 +512,7 @@ export async function recorrer({ navegador, siembra }) {
       const e = await abrir(navegador, `equipo-${clave}`, S.certificados[clave]);
       const consulta = e.p.waitForResponse(esUrlDe(SYN_EQUIPO));
       await e.p.goto(S.https + '/');
-      R.equipo[clave] = await (await consulta).json();
+      R.equipo[clave] = await cuerpoDe(e.p, await consulta);
       await revisarEquipoNoAutorizado(e.p, motivo, `equipo-${motivo}`);
       await e.ctx.close();
     });
@@ -483,12 +524,12 @@ export async function recorrer({ navegador, siembra }) {
       const q = e.p;
       let consulta = q.waitForResponse(esUrlDe(SYN_EQUIPO));
       await q.goto(S.https + '/');
-      R.equipo.suspendida = await (await consulta).json();
+      R.equipo.suspendida = await cuerpoDe(q, await consulta);
       await revisarEquipoNoAutorizado(q, 'suspendida', 'equipo-suspendida');
       await cambiar('suspendida', 'reactivar');
       consulta = q.waitForResponse(esUrlDe(SYN_EQUIPO));
       await q.getByRole('button', { name: 'Volver a comprobar', exact: true }).click();
-      R.equipo.reactivada = await (await consulta).json();
+      R.equipo.reactivada = await cuerpoDe(q, await consulta);
       caso(
         'Reactivada: «Volver a comprobar» deja ver el inicio de sesión',
         await aparece(q.getByLabel('Usuario'), 10000),
