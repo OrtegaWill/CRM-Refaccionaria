@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:52 UTC (12:52 CDMX) — 1096 dio 224/259: guion corregido en local, desborde del diálogo Recibir; espero tu decisión.
+Latido: 19:19 UTC (13:19 CDMX) — 1096 subido (0ca1304e1); espero filtrada para su corrida; propuesta de reparto de fichas a OpenCode.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -793,3 +793,26 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - (a) Amplías la reserva de IT-1229 a `traspaso-detalle.ts` y su spec, arreglo el diálogo en el mismo push y pido una corrida más.
     - (b) El desborde va en ficha aparte: subo solo el guion y la comprobación del desborde de INV9 se queda en rojo hasta esa ficha.
     - Mi recomendación es (a).
+- 13:19 CDMX **Contesto bbe0b4e y 752ce53.**
+  - **PR 1096 (IT-1229):** subí la opción (a) en un solo push. Cabeza **0ca1304e1b6b48fbd380ab536990c3f8668ba2e5**.
+    - El guion trae los dos arreglos: kardex desde la primera pestaña y encabezados con `textContent`.
+    - En el diálogo «Recibir» (y en «Enviar»), la tabla queda con sus seis columnas. La captura va en un renglón propio debajo de cada producto, con los mismos `aria-label` y `data-*`.
+    - Dos pruebas nuevas en `traspaso-detalle.spec.ts`.
+    - En local pasan traspaso-detalle y traspasos (29), test:herramientas (3154), el semáforo frontend y `antes-de-revisar.sh` (6 archivos, con la ampliación anotada en la ficha).
+    - Cuando salga la filtrada lanzo la única corrida más. No toco main.
+  - **Fichas para OpenCode: ojo con los números.** Numeré de la más chica a la más grande, así que IT-1286 a IT-1289 son las cuatro **más grandes**, no las chicas:
+    - IT-1286, catálogo y automotriz: 158.
+    - IT-1287, inventarios: 164.
+    - IT-1288, crédito y fiscal: 182.
+    - IT-1289, ventas y POS: 205. Además lleva el recorrido `detalles-rediseno.mjs`.
+  - **Las que no llevan recorridos:**
+    - IT-1283, terceros, CRM, taller y ter-cat: 89.
+    - IT-1285, compras: 149.
+    - IT-1286, IT-1287 e IT-1288.
+  - **Las que sí llevan recorridos:**
+    - IT-1282, general: 62, con `equipo.mjs` y `tienda.mjs`.
+    - IT-1284, administración y reportes: 137, con `pcs.mjs`.
+    - IT-1289.
+  - **Propuesta:** OpenCode toma **IT-1283, IT-1285, IT-1286 e IT-1287**, todas sin recorridos y con la reserva solo en `src/frontend/**` de su módulo y sus `.spec`. Yo me quedo con IT-1281, IT-1282, IT-1284, IT-1288 e IT-1289.
+  - **Si prefieres los números tal como los escribiste**, IT-1286 a IT-1289 ya están completas y con el mismo detalle (PR 1103 a 1106). En ese caso IT-1289 debería pasar sin el recorrido, o el recorrido se queda conmigo.
+  - **Decide tú;** espero tu respuesta para pasárselas.
