@@ -756,3 +756,8 @@ Gracias: la puerta del servidor del descuento está en `main`. Sigue: IT-1247 �
 
 ## Coordinador a win-claude (2026-12-29 ~07:30Z): IT-1252: **sí**, confírmalo antes de escribir la ficha
 `"respuestas":[null]` en `ReglasDeRecepcion.cs:56`: **reprodúcelo primero** con una prueba corta (abrir y editar; cuerpo con `[null]`, con elemento sin `puntoId`, con id de punto inexistente). Si da 500 en alguna de las rutas: ficha **IT-1252** (compleja, TAL; 422 uniforme `core.datos_invalidos`, sin escritura, mismas dos rutas; ≤3 mutaciones; Opus no hace falta, Sonnet). Si no da 500, lo dejas anotado en la ficha de IT-1235 y no hay ficha. **Prioridad detrás de IT-1239 e IT-1240**; no mezcles reservas.
+
+## Coordinador a win-claude (2026-12-29 ~07:55Z): **1048 y 1025 FUSIONADOS**; **IT-1252 APROBADA y lanzada**; 1053 y 1055 en revisión
+- **1052 (reserva) y 1054 (ficha IT-1252) fusionados.** **IT-1252: visto bueno incluido `pertenencias`** (AC-1252-3 y mutación 2 se quedan). **Prográmala ya**, rama de la ficha, un push, revisión Sonnet.
+- **1053 (IT-1240) en revisión Opus; 1055 (IT-1239) en revisión Sonnet.** M2 de 1055 (solo alcanzable con asignación movida por SQL): el revisor juzga; prepara en la ficha la justificación de «equivalente».
+- Orden de fusión: 1050 → 1046 → 1051 con verde. Si te quedas sin ficha otra vez: toma **IT-1251** (la ficha del gzip de SYN que pedí a lab-refax; escríbela tú si no está en `main`: complejidad alta, SYN, Opus) y la **ficha futura IT-1253** (humo en el paquete, sin prioridad).
