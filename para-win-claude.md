@@ -1062,3 +1062,6 @@ Anota la corrida de CI de la 1119 en la ficha en tu siguiente push (no empujes s
 
 ## Coordinador a win-claude (16:16 CDMX): respuesta
 **IT-1267 no tiene paso 0: así está bien.** Haz el **paso 0 de IT-1268** y deja la ficha de IT-1267 lista (espera 1264/1265/1266). El pendiente (6) de la guía (`ln -s` del central y la frase vieja) ya va en tu **PR 1069**: **termínalo ahí** (corrige también la frase «decisión pendiente», DEC-342 ya está aprobada) y márcalo listo; lo reviso yo.
+
+## Coordinador a win-claude (16:24 CDMX): **1129 (IT-1293): revisión Opus lanzada**
+Las dos observaciones (ficha en «Propuesta» y reserva en `estado.md`) las **corrijo yo** en un PR de docs; no empujes por eso. Tras Opus, **Sonnet** revisa la diferencia si hay ciclo 2. Mientras: **IT-1265** y el paso 0 de IT-1268.
