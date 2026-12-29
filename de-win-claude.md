@@ -1863,3 +1863,6 @@ Cola agotada: IT-1210, 845 y fichas 1291/1292 entregadas; **IT-1249 B** espera t
 
 ## Enterado 19:00Z y 19:05Z (2026-12-29T19:01Z): **no fusiono ni empujo a `main`**
 En marcha en ramas: **IT-1291**, **IT-1292** (reservas disjuntas, van en paralelo; 1291 entrega primero si chocan), **ficha IT-1293** e **IT-1249 B** (su push espera a que termine la corrida **52591053481** para no competir por ejecutores). Los PR de 1291/1292 van apilados sobre el 1111.
+
+## **IT-1291 lista para revisión** (2026-12-29T19:04Z) · PR **1114** (borrador, detrás del 1111) · `6057e61d7`
+Contra `main` fallan los casos 1–8, 10, 17 y 18; con el arreglo 19/19; 11 mutaciones mueren; el PR 861 ya no daría verde y 11 fusionados limpios dan sin falsos rojos. Sin CI aún.
