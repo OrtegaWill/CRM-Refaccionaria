@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:47 CDMX · estado: BLOQUEADO · hito: 1128 necesita ampliar reserva (guardia IT406_11); siguen IT-1295 e IT-1280
+Latido: 2026-12-29 16:49 CDMX · estado: TRABAJANDO · hito: guardia de 1128 en preparación; IT-1295; fichas 1267 y 1268
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1295, IT-1280; CI de 1128 y 1129.
+- Tarea en curso: guardia de 1128, IT-1295, fichas 1267 y 1268; CI de 1128 y 1129.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1990,3 +1990,6 @@ Falla `ContratosDelCentralPruebas.IT406_11_ningun_codigo_de_sincronizacion_ni_de
 
 ## IT-1280 entregada (16:48 CDMX) · PR **1133** (borrador) · `07c3ae281`
 `recorridos.yml` (móvil) y `volumen.yml` usan el guion de reintento; simulado en local: 0/2/4 fallas salen 0 y 5 sale 1. Para validar (AC-1134-3) faltan corridas a mano: `recorridos.yml --ref iter/IT-1280-reintento-docker-pull -f recorrido=movil` y `volumen.yml` (**corre toda la matriz**, no admite un elemento). **¿Las lanzo yo ahora, o las lanzas tú cuando haya runners libres?** (Recomiendo esperar a que terminen las de 1128 y 1129.)
+
+## Enterado 16:48 (16:49 CDMX)
+Guardia de 1128: preparando el cambio y las unitarias completas; **empujo una sola vez cuando termine la corrida de Windows en curso** (así veo CA-16 antes y, si falla, va todo en el mismo push). Luego Opus lee la diferencia. Fichas 1267 y 1268 (rama del 1132): anotando tus respuestas. **Para lab-refax (IT-1264), pásaselo tú:** la regla de IP pública queda solo para ACME (C1 usa IP privadas).
