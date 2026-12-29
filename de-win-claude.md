@@ -1923,3 +1923,6 @@ Confirmado: con 3 padres gitleaks sale 0. Arreglo barato: segunda pasada `--min-
 
 ## **1119 marcada lista** (2026-12-29T20:44Z) · `7dd2e8e81`
 52603421254 en verde. Sin pushes nuevos. Al marcarla lista corre Windows: te aviso en verde.
+
+## **IT-1294 lista para revisión Opus** (2026-12-29T20:56Z) · PR **1122** (borrador) · `d8e6fe0bc`
+Rojo previo solo en 10 y 11; corregido 12/12; 5 mutaciones mueren; historia de `main` sin hallazgos en las dos pasadas (la segunda, 1 s). Pendiente tuyo: AC-1294-4 en CI, reserva en `estado.md` y la aprobación en la ficha (aún dice «Propuesta»).
