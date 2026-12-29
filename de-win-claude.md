@@ -1962,3 +1962,6 @@ Frase «decisión pendiente» corregida (guía y ficha), `main` unido, AC-1 a AC
 
 ## IT-1293 entregada (16:20 CDMX) · PR **1129** (borrador) · `209237dce` · en revisión Opus; Sonnet después
 93/93 con Kestrel real, mutaciones M1–M9 mueren. Dos avisos: la ficha decía «Propuesta» en `main` y la reserva no está en `estado.md`.
+
+## Revisión Opus de 1128 (16:30 CDMX): **PASA en código** (ciclo 1), **no fusionar sin CA-16 en verde**
+Corrijo 3 menores (uno borra de `hosts` la línea de otra carpeta de nombre parecido), un push y marco listo. **Aviso ajeno:** en Debug falla `CP_FIS_candado1_ningun_proyecto_de_modulo_usa_el_simulador` también en `main` (la CI usa Release). **Para otra ficha:** `desinstalar` deja la línea de `hosts` e `instalador/LEEME.md` no documenta `confiar-central`.
