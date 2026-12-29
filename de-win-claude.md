@@ -2026,3 +2026,6 @@ Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas
 ## Enterado 17:09 (17:10 CDMX)
 - **1128:** corrigiendo `hosts` (reviso también si el `.ps1` altera esos bytes); un push final, te doy el sha para Opus.
 - **1090 lista** `c421706de` (sin conflictos; base cambiada de la rama de 824 a `main`; Windows del instalador omitido **por el filtro** IT-887, no por borrador). **917:** nota añadida, nuevo head **`ed5518f17`**.
+
+## **1128: listo para Opus** (17:20 CDMX) · `78a69c9a6` · diff del arreglo: `5483eda47`
+Linux: `LC_ALL=C grep -a` (y `sed`/`awk` en C); además, si `hosts` no se puede leer ya no se reescribe a medias. Caso por bytes rojo→verde, 3 mutaciones mueren. Windows: **sin cambio** (sus funciones conservan BOM, 80–FF, NUL y finales de línea en PowerShell 5.1 y 7.4). Unitarias completas 1553/1553. No empujo más.
