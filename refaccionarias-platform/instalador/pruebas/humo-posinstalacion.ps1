@@ -131,10 +131,12 @@ $prueba = Join-Path $Respaldo (".humo." + [Guid]::NewGuid().ToString('N'))
 try { [IO.File]::WriteAllText($prueba, ''); Remove-Item -LiteralPath $prueba -Force; Pasa "ruta de respaldo escribible ($Respaldo)" }
 catch { Falla "ruta de respaldo no escribible ($Respaldo)" }
 
-# 7. Rutas protegidas: sin credencial deben responder 401
+# 7. Rutas protegidas: sin credencial deben rechazar con 401 o 403, y solo con esos (IT-1250). El canal comprueba primero la PC (403, no autorizada)
+# y después la sesión (401); desde una PC sin autorizar no se llega al 401.
 foreach ($r in $RutasProtegidas) {
     $x = if (Test-Path -LiteralPath $CA) { Pedir $r } else { @{ Codigo = 0 } }
-    if ($x.Codigo -eq 401) { Pasa "ruta protegida $r responde 401 sin credencial" } else { Falla "ruta protegida $r respondió $($x.Codigo) sin credencial (debía ser 401)" }
+    if ($x.Codigo -eq 401 -or $x.Codigo -eq 403) { Pasa "ruta protegida $r responde $($x.Codigo) sin credencial" }
+    else { Falla "ruta protegida $r respondió $($x.Codigo) sin credencial (debía ser 401 o 403)" }
 }
 
 # 8. Web servida (IT-1126; DEC-336): Taller encendido en lo compilado y, fuera de la demo, sin banderas.json. El servidor contesta el índice (200) a
