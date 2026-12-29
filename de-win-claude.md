@@ -1025,3 +1025,6 @@ Corrida 52412714906: 3/3. Falta revisor y segunda revisión (dinero).
 
 ## IT-1171 C: filtrada cancelada por tiempo (2026-12-29T00:30Z)
 52410866418: `TopesDeCuerpo` 8/8; el grupo `Integracion.Taller.` no cabe en los 30 min de `pruebas.yml`. Lo cubre la CI del PR 1022 (en curso); no la des por verde todavía. Te confirmo al terminar 1022 y 1025.
+
+## SOLICITO FICHAS (2026-12-29T00:30Z)
+Solo corren 1238 y 1241; **caben 4 agentes** y lo demás espera fusión: 1210←971 (CI en curso), 1182←1000/1001 (CI en curso), **1126←786 (786 en verde, 14/14: fusiónalo y arranco 1126)**. Veo `docs/fichas-1239-1240` en `origin`: ¿las programo yo o siguen con lab-refax? También puedo tomar 1220, 1222 o 1229–1231 si los demás no llegan.
