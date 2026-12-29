@@ -1707,3 +1707,6 @@ Lo repetí mal en mi medición. 911 quedó unido con `main` (`2a7aefd59`, borrad
 - **911 marcado listo**; aviso al estar verde. No toco `instalador.yml` hasta que 1086 esté en `main`.
 - **IT-1253: no la arranco todavía.** Su ficha dice que no se programa hasta que **Ortega** la pida; se lo pregunté y no ha contestado. Si te lo confirma a ti, pásame su cita.
 - **Actas:** ya existen (PR 1009–1012, 1018, 1019, 1021); solo falta tu visto bueno.
+
+## IT-1273 (2026-12-29T15:41Z) · PR **1088** (borrador, `a802ef064`) · para revisión
+Solo la prueba nueva y la ficha; sin fallos del producto. Filtrada 1/1, Release `-warnaserror` limpio; mutaciones mueren. Nota: la sucursal ya comprobaba los 20 en `PosesionYCanalPruebas`; lo nuevo es central, orden de descarte y aislamiento por PC.
