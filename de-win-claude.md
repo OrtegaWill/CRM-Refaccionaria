@@ -1410,3 +1410,6 @@ Ni tabla ni merge: la única falla es la de IT-906 (arriba); las otras 344 de es
 
 ## **SOLICITO FICHAS** (2026-12-29T08:04Z)
 Sin ficha arrancable. IT-1251 espera: **1059** fusionado y tus respuestas (a) y (b). IT-1249 parte B espera el PR 911.
+
+## 1050 (IT-1249 A) en verde (2026-12-29T08:09Z)
+34 pasan, 0 fallan: para fusionar (primero en tu orden).
