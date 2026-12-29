@@ -106,7 +106,7 @@ jobs:
       - name: Cortafuegos con ufw, firewalld y ss simulados (IT-496, IT-504)
         run: timeout 120 "$INSTALADOR/pruebas/probar-cortafuegos-linux.sh"
       - name: Enlace de libaio, casos y guiones (IT-1269)
-        run: timeout 60 "$INSTALADOR/pruebas/probar-libaio-linux.sh"
+        run: timeout 60 "$INSTALADOR/pruebas/probar-libaio-linux.sh" && timeout 60 "$INSTALADOR/pruebas/probar-bibliotecas-linux.sh"
       - name: Enlace de libaio en un Ubuntu 24.04 limpio (IT-1269, AC-1269-8)
         run: |
           timeout 300 docker run --rm -v "$PWD/refaccionarias-platform/instalador:/inst:ro" ubuntu:24.04 bash -c \

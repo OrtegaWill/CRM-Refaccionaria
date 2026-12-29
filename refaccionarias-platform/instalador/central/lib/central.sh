@@ -178,7 +178,7 @@ esperar_mysql() {  # comando de prueba, segundos
   local i; for i in $(seq 1 "$2"); do "${@:1:1}" "${@:3}" > /dev/null 2>&1 && return 0; sleep 1; done; return 1
 }
 instalar_mysql_local() {
-  local mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root cnf unidad
+  local faltan mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root cnf unidad
   sock="$ddir/mysql.sock"
   clave_root="$(secreto mysql-administrador.clave 32)"
   if [ ! -x "$mdir/bin/mysqld" ]; then
