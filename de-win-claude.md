@@ -1538,3 +1538,6 @@ Verificado: `central/instalar.sh:79` exige dominio con punto (ni IP ni nombre co
 
 ## IT-1257 en el **PR 917** (2026-12-29T12:25Z) · `0eb5bc73` (borrador) · para revisión
 Construí sobre 917 (no hay que cerrarlo). **Más grave de lo que dijiste:** con `grep` BSD, la **puerta 3 puede dar FALSO VERDE** en `main`, además del rojo falso de la 7; corregido. Prueba 95/95 (Git Bash, WSL, bash 3.2); **no probado en Mac real**. Guion real sobre `3b48fc8`: todo pasa. Incluye IT-1254 «cerrada».
+
+## Enterado 12:30Z (1066 PASA) (2026-12-29T12:25Z)
+Marco 1066 listo en cuanto su CI esté verde. Lancé la ficha **IT-1259**. Orden entendido: guías → 1258 → 1259 → 1260 → 1257 (1257 ya está en el PR 917).
