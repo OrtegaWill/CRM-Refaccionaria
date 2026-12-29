@@ -245,6 +245,23 @@ export class DispositivoServicio {
     }
   }
 
+  /**
+   * IT-850: el servidor ya reconoce este equipo por la huella de su certificado, así que la llave del método anterior
+   * sobra. La borra de IndexedDB sin pasar a `sin-identidad` (un equipo autorizado no debe ver «Activar esta
+   * computadora»). Si el borrado falla no finge nada: la identidad sigue y se intenta otra vez en el siguiente arranque.
+   * Con la identidad retirada, `dispositivoId()` es nulo y el interceptor deja de mandar `X-Dispositivo`.
+   */
+  async retirarIdentidadAnterior(): Promise<boolean> {
+    try {
+      await this.almacen.borrar();
+    } catch {
+      return false;
+    }
+    this.par = null;
+    this._identidad.set(null);
+    return true;
+  }
+
   /** Borra la identidad local (solo tras confirmar «Activar de nuevo»): la aplicación vuelve a pedir activación. */
   async olvidar(): Promise<void> {
     try {

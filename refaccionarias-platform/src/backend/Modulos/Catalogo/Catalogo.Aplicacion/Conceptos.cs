@@ -812,7 +812,7 @@ public sealed partial class ConsultarConceptos(
             : (int)await sql.ContarAsync("SELECT COUNT(*) FROM cat_concepto c WHERE " + baseTexto, cancelacion, [.. comunes]);
         if (totalTexto > 0)
         {
-            var limite = Math.Min(TopeDeTexto, pagina.Saltar + pagina.Tamano);
+            var limite = (int)Math.Min(TopeDeTexto, (long)pagina.Saltar + pagina.Tamano);
             var ordenTexto = parametrosDeTexto.Any(p => p.Item1 == "@ft") ? "MATCH(c.nombre, c.descripcion) AGAINST (@ft IN BOOLEAN MODE) DESC, c.nombre, c.id" : "c.nombre, c.id";
             foreach (var id in await sql.ListarAsync(
                 "SELECT c.id FROM cat_concepto c WHERE " + baseTexto + " ORDER BY " + ordenTexto + " LIMIT @lim", l => l.GetGuid(0), cancelacion,

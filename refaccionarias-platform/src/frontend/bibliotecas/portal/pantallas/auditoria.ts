@@ -136,7 +136,7 @@ function diasEntre(desde: string, hasta: string): number {
         font-family: var(--font-mono);
       }
       .panel h2:focus-visible {
-        outline: 2px solid var(--focus-ring, currentColor);
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
     `,

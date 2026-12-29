@@ -77,6 +77,16 @@ export const AVISO_REVERSA_EN_OTRA_PESTANA =
 export const AVISO_REVERSA_NO_QUEDO =
   'La reversa anterior no quedó registrada: no se devolvió dinero. Puedes revertir el abono.';
 
+/**
+ * El aviso de la reversa de un abono liquidado con descuento (SPEC-FIN-001 §15.7, IT-1246 punto 8): la reversa también
+ * revierte el descuento y por caja solo se devuelve lo cobrado en dinero.
+ */
+export const avisoDeReversaConDescuento = (
+  d: { readonly importe: number },
+  moneda?: string,
+): string =>
+  `Este abono se liquidó con un descuento de ${importeFin(d.importe, moneda)}. Al revertirlo también se revierte el descuento: cada documento vuelve al saldo que tenía antes del abono y solo se devuelve lo cobrado en dinero.`;
+
 /** Los avisos del controlador que hablan de un «cobro», dichos de la reversa (IT-290, C1). */
 const DICHO_DE_LA_REVERSA: ReadonlyMap<string, string> = new Map([
   [MENSAJE_COBRO_EN_OTRA_PESTANA, AVISO_REVERSA_EN_OTRA_PESTANA],
@@ -142,6 +152,11 @@ const comoReversa = (e: ErrorDeApi): ErrorDeApi => ({
           [controlador]="controlador"
           (resuelta)="alResolverAnterior($event)"
         />
+        @if (descuento(); as d) {
+          <ui-aviso tono="advertencia" data-aviso-descuento>
+            {{ avisoDeDescuento(d, datos.abono.moneda) }}
+          </ui-aviso>
+        }
         @if (pagos(); as p) {
           @if (!p.turnoActual.abierto) {
             <ui-aviso tono="advertencia" data-sin-turno>
@@ -287,6 +302,12 @@ export class ReversaAbono {
       this.controlador.sinConfirmar().length > 0,
   );
   protected importe = importeFin;
+  /** El descuento por liquidación del abono (SPEC-FIN-001 §15.7), solo si lo hubo: la reversa también lo revierte. */
+  protected readonly descuento = computed(() => {
+    const d = this.datos.abono.descuento;
+    return d && esMayor(d.importe, 0) ? d : null;
+  });
+  protected readonly avisoDeDescuento = avisoDeReversaConDescuento;
 
   private readonly hayCaptura = () =>
     this.controlador.sinRespuesta || (this.hecho() === null && this.motivoId() !== null);

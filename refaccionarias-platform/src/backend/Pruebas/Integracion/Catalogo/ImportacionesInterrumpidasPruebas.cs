@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Plataforma.Catalogo.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -18,19 +19,8 @@ public sealed class ImportacionesInterrumpidasPruebas(MySqlDesechable mysql) : P
         ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1",
     };
 
-    /// <summary>
-    /// Igual que <see cref="Ajustes"/> pero con el proceso en segundo plano casi detenido (una revisión por hora): la prueba que llama a
-    /// <c>CerrarInterrumpidasAsync</c> por su cuenta y espera que una importación «en cola» (con archivo) siga «procesando» no puede compartir la base con un
-    /// proceso que cada segundo toma esa fila, la intenta aplicar con un contenido que no es un archivo y la deja «fallida».
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, string?> AjustesSinProceso = new Dictionary<string, string?>
-    {
-        ["Plataforma:Sesion:VidaAccesoMinutos"] = "600",
-        ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "3600",
-    };
-
-    private Task<EscenarioDeSesion> EscenarioAsync(IReadOnlyDictionary<string, string?>? ajustes = null) =>
-        EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes ?? Ajustes);
+    private Task<EscenarioDeSesion> EscenarioAsync(Action<IServiceCollection>? servicios = null) =>
+        EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes, servicios: servicios);
 
     private static async Task<Guid> InsertarAsync(EscenarioDeSesion e, DateTimeOffset creada, bool conArchivo)
     {
@@ -48,7 +38,17 @@ public sealed class ImportacionesInterrumpidasPruebas(MySqlDesechable mysql) : P
     [Fact(Timeout = 120_000)]
     public async Task AC_IT034_3_al_arrancar_una_importacion_inmediata_anterior_al_proceso_pasa_a_fallida_y_dice_que_no_se_aplico_nada()
     {
-        using var e = await EscenarioAsync(AjustesSinProceso);
+        // Sin el proceso en segundo plano: su primera vuelta corre al arrancar, sea cual sea el intervalo, y el arranque del anfitrión no la espera. Si llegaba
+        // después de las inserciones, tomaba la fila «en cola» (su contenido no es un archivo) y la dejaba «fallida», como debe (IT-1254).
+        var retirados = 0;
+        using var e = await EscenarioAsync(servicios =>
+        {
+            foreach (var proceso in servicios.Where(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType?.Name == "ProcesadorDeImportaciones").ToList())
+            {
+                retirados += servicios.Remove(proceso) ? 1 : 0;
+            }
+        });
+        Assert.Equal(1, retirados); // la clase es interna y se busca por su nombre: si cambia, falla aquí y no de vez en cuando
         var ahora = e.Reloj.Ahora;
         var huerfana = await InsertarAsync(e, ahora.AddMinutes(-5), conArchivo: false);
         var enCola = await InsertarAsync(e, ahora.AddMinutes(-5), conArchivo: true);
@@ -56,7 +56,7 @@ public sealed class ImportacionesInterrumpidasPruebas(MySqlDesechable mysql) : P
         // El proceso «arranca» un minuto después: lo que se creó antes y no tiene archivo no puede seguir en curso.
         var cerradas = await e.EnOperacionAsync(s => s.GetRequiredService<ImportarConceptos>().CerrarInterrumpidasAsync(ahora.AddMinutes(1), CancellationToken.None));
 
-        Assert.InRange(cerradas, 0, 1); // el proceso en segundo plano, que arrancó con el mismo reloj, pudo cerrarla antes
+        Assert.Equal(1, cerradas); // la huérfana y no la que está en cola: aquí nadie más puede haberla cerrado
         var (estado, detalle) = await LeerAsync(e, huerfana);
         Assert.Equal("fallida", estado);
         Assert.Contains("no se aplicó nada", detalle, StringComparison.Ordinal);
