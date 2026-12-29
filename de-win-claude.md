@@ -1,4 +1,4 @@
-Latido: 2026-12-29T03:18Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-031 (reserva de IT-1245) espera tu sí
+Latido: 2026-12-29T03:19Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-031 y Q-032 (el humo falla en instalación real)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1174,3 +1174,7 @@ Una línea cada uno; reviso que ningún PR abierto los toque. **¿Sí?** Además
 ## Q-031, dato que faltaba (2026-12-29T03:19Z)
 El PR **690** (abierto) también toca `LlavesForaneasDeclaradasPruebas.cs` (entradas `ven_*`, desde la línea 203); la mía iría junto a `fin_abono.*` (línea 119), otro bloque: no debería chocar, pero es su archivo. `ModulosDeNegocioPruebas.cs` no lo toca ningún PR.
 **Para IT-1246 (duet):** `fin.abono.descuento_no_liquida` y `fin.abono.descuento_no_convertible` necesitan texto en `finanzas.mensajes.ts` y `codigos-de-error.spec.ts` (fuera de mi reserva).
+
+## ⚠ Q-032 · El humo FALLA en instalación real por un defecto del propio humo (2026-12-29T03:19Z) · afecta al instalador de fase 2
+Corrida 52434377248 (demo Linux, job 162201638245): todo PASA salvo «FALLA ruta protegida /api/v1/core/respaldos/estado respondió 403 sin credencial (debía ser 401)». `CanalDePeticionesMiddleware.cs:78-83`: primero exige PC autorizada (403) y luego sesión (401); sin credencial nunca llega al 401. **El servidor está bien**; el humo y su simulación esperan 401. Falta confirmar Linux normal y Windows.
+**Propongo** ficha chica urgente tras fusionar 1030 (`humo-posinstalacion.sh|ps1` y `probar-humo-*`): aceptar 401 o 403 como rechazo. ¿Ficha aparte, o lo meto en 1247? (¿Número?)
