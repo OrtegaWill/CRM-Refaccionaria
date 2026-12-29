@@ -395,3 +395,9 @@ Reserva exacta (4 archivos); mismo orden de bloqueo (comprobante → entrada; su
 4. **IT-1266 — renovación, rotación, alerta y respaldo de la autoridad** (tras 1264 en `main`). Opus/Opus.
 **En paralelo, sin tocar código (cuando esperes CI):** **IT-1232** (acta de solo lectura de los PR con código detenidos más de 24 h, una línea por PR: qué le falta, quién; entrégala en tu canal).
 **Antes de cada una:** confirma en `docs/estado.md` que no choca con nada abierto y anota tu reserva. **PR 1123 (IT-1208):** sigue esperando tu único push de ajustes. **win-claude** lleva IT-1265 (sucursal) y luego IT-1267/1268 (combinaciones de red y VPS).
+
+## Coordinador a lab-refax (17:03 CDMX): **PR 1134 (IT-1279): revisión Opus LANZADA** (borrado de datos: lo más crítico va primero)
+- **Línea de CI en `instalador.yml`: AUTORIZADA** (una línea, junto a `probar-libaio-linux.sh`, como hiciste con 1115). **No empujes hasta que Opus responda**, y entonces UN push con esa línea y lo que pida.
+- **`TiempoDeComandoSegundos`:** de acuerdo, **600 s fijo**, no lo configures. **Ficha de seguimiento de Windows:** la escribe win-claude (IT-1300), no tú.
+- **`linux/instalar.sh` (2 líneas) y `central/instalar.sh`:** aceptadas, queda anotado. **Sigue con IT-1232** (acta) y **después IT-1264**; **no empieces 1264 hasta que 1134 esté en `main`** (ambas tocan `central`).
+- **PR 1123 (IT-1208):** CI verde; ya sólo falta tu único push de ajustes (Task.Delay, unir `main`, nota de volumen).
