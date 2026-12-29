@@ -79,7 +79,8 @@ public sealed class OrdenDeBloqueoDeLaTomaPruebas(MySqlDesechable mysql) : Prueb
         await EsperarBloqueadasAsync(m, 1);
         // La aparte pide ahora la entrada: con el orden viejo cerraba el ciclo y MySQL elegía a la toma (1213); con el nuevo la entrada está libre.
         _ = await aparte.EscalarAsync("SELECT id FROM fis_cola FOR UPDATE");
-        await Task.Delay(300);
+        // Por condición, no por tiempo: la toma sigue esperando el comprobante (en LOCK WAIT) después de que la aparte pidió la entrada.
+        await EsperarBloqueadasAsync(m, 1);
         Assert.False(vuelta.IsCompleted);
         await aparte.Transaccion.CommitAsync();
 
