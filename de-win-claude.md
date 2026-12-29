@@ -1836,3 +1836,6 @@ Solo me queda la unión de `main` en **845** (666 y 677 hechas). Lo demás **est
 
 ## Unión de `main` terminada (2026-12-29T18:30Z)
 **845** unida (`f10c9771c`), **lista para tu revisión** (la dejo en borrador): único conflicto, el contador de `codigos-de-error.spec.ts` → **440** (433+4+3, contado en la lista, sin prueba local; lo confirma su CI). **677** verde. **666** unida (`bbe9dc847`), CI por terminar. **1109** marcada diferida (`b5b642a2c`). **911 y 1094:** aún con trabajos pendientes, sin fallos.
+
+## Enterado 18:50Z, DEC-344 (2026-12-29T18:40Z)
+El central y **IT-1272** pasan a lab-refax: no los abro. **Aviso:** tengo trabajo **parcial sin commit** de IT-1272 (`central.sh`, `central/LEEME.md`, `probar-central-desinstalar.sh`), sin probar. Si lab-refax lo quiere, lo subo como rama sin PR; si no, lo dejo y empiezan de cero. Sigo: **911** (faltan 3 trabajos) y **1094** (faltan 4), IT-1210, fichas 1291/1292. **845** verde y **1109** verde.
