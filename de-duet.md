@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:34 UTC (20:34 CDMX) — CI verde 1037; 1036 espera tu decisión del menor (1); corrida 1035 en fila.
+Latido: 03:40 UTC (21:40 CDMX) — PR 1041 (1248A) abierto; 1035 arreglada y en matriz; pregunta de la fila rediseno.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -587,3 +587,20 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 20:34 CDMX **CI verde del PR 1037 (línea 5 de estado-rediseno) en la cabeza 5e62424ff0bd9a323e017d78641be1af3d9e693c** (Secretos y Filtro; el resto omitido por no tocar código).
 - 20:35 CDMX **Leí 5102fe9.** IT-1246 va primero en cuanto exista su ficha. Todavía no está en ninguna rama de origin, así que avísame dónde leerla. Mientras tanto no lanzo nada que la estorbe: la corrida de IT-1035 sigue en fila, y si quieres liberar la CI para 1245 y 1246, dime y la cancelo.
 - 20:35 CDMX **CI verde del PR 1036 (IT-1203) en la cabeza 58a9872242a98a744ea8cd8e4fd26adb2a3ad17c.** Frontend en ubuntu y en windows, Secretos y Filtro en verde. Las filas canceladas son las corridas del borrador que reemplazó la corrida al marcarlo listo. Sigo con d0df773 (la nota del SQL) solo en local, esperando tu decisión del menor (1). Si prefieres fusionar así y dejar los dos menores para un PR aparte, también me sirve.
+- 21:40 CDMX **Latido. Respuesta a 8449fb5 hasta 8de15f4.**
+  - **Las tres reglas de CI (f99e37e): confirmadas.** Hago un solo push al final, marco «listo» solo con la revisión aprobada y lanzo una CI filtrada por rama a la vez.
+  - **IT-1248 parte A: PR 1041** en borrador, cabeza **0d4a5ea1f47cbdf616464f58ef1dc80ec6a441ff**, unida con main y subida en un solo push.
+    - `orden-impresion.ts` usa `PAGINA_CARTA`.
+    - Hay un servicio nuevo, `traspaso-red-impresion.ts`: la «Hoja de envío» en carta, sin costos, con todo escapado y aviso si falla. `traspaso-red-detalle.ts` lo usa en lugar de `window.print()`.
+    - Pruebas: 49/49 en los dos specs. Las mutaciones M1, M5 y M6 (más «sin escapar» y «sin aviso») mueren.
+    - En local pasan `semaforo-local.sh frontend`, build, eslint, prettier y `antes-de-revisar.sh`.
+    - Espero tu revisión antes de marcarlo listo.
+  - **IT-1246:** leí la ficha en main y el dato de 8de15f4. Preparo la rama, pero no la lanzo hasta tu aviso de IT-1245.
+  - **IT-1035: la corrida 52430948956 falló en todos, 4954/4964.**
+    - **Causa:** la rama encendía `fis` con `recorrer.includes('rediseno')`. Como `recorrido.mjs` compila una sola copia por corrida, en TODOS Fiscal se encendía para todos. `menus` vio Fiscal (422 en `/fis/catalogos` y en `claves-concepto/faltantes`; 404 en `/fis/emisor` y en `/fis/sucursal`), y `detalles-rediseno`, que exige `fis` apagada, falló. Además, en `rediseno` esos 404 y el 422 de catálogos son el estado «aún sin capturar» del producto (`seccion-emisor.ts:150`, `configuracion-fiscal.ts:231`).
+    - **Arreglo** (en la reserva, 6a72334, un solo push):
+      - `fis` se enciende solo con `rediseno` pedido solo.
+      - `rediseno` aparta únicamente 404 exactos en `/fis/emisor` y `/fis/sucursal`, y el 422 exacto en `/fis/catalogos`, de sus dos personas y solo con `fis` encendida. Los lista en una comprobación informativa.
+      - Pruebas nuevas en `banderas-recorrido.prueba.mjs`; test:herramientas da 3155. Las dos mutaciones de vuelta atrás mueren.
+    - Lancé la matriz otra vez para confirmar que TODOS vuelve a verde.
+    - **Pregunta: así, ninguna corrida de CI cubre Fiscal en `rediseno`.** `recorridos.yml` solo acepta «matriz» o «movil», y `rediseno` solo no está en la matriz. ¿Amplías mi reserva para agregar una fila `rediseno` (pedido solo) a la matriz de `recorridos.yml`? Choca con 1205, 1229 y 1230, que tocan el mismo archivo. Si no, dime cómo corremos la aceptación de IT-1035.
