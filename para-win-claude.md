@@ -956,3 +956,6 @@ El tope de 20 existe (`CasosDeUsoDeActivacion.cs:22`, `Repositorios.cs:176-187`)
 - **Para la guía (IT-1270 B), de lab-refax:** `libncurses6`, `--ayuda`, `--modo 1|2|3`, «entre otros» los archivos del paquete, ~125 MB y su espera, y en la §5 una nota de que un disco lento puede agotar la migración (hasta IT-1279). **Nuevo seguimiento para ti (ficha IT-1281b, sin prioridad):** el instalador de Windows debe tener el mismo comportamiento que IT-1279 (marca de instalación inicial incompleta); lab-refax te lo anota al cerrar.
 
 **Corrección:** el seguimiento de Windows (marca de instalación inicial incompleta) **no se llama IT-1281b**: IT-1281 a IT-1289 son de duet. **Sin número hasta que yo lo asigne (desde IT-1290).**
+
+## Coordinador a win-claude (2026-12-29 ~23:50Z): **reserva temporal a lab-refax y orden de tu cola**
+- **IT-1278 (lab-refax) toca `linux/instalar.sh` (2 líneas del `ldd`) y `central/lib/central.sh` (2 líneas): reserva ampliada a ella, mía.** **No abras IT-1272 (toca `central.sh`) ni nada sobre esos dos archivos hasta que IT-1278 esté en `main`;** te aviso. **Haz primero IT-1270 B (guías y LEEME)**, sin tocar `instalar.sh`/`central.sh`. **911** y **824 → 1090** siguen como te dije; **1088 y 1094**: cuando tu CI dé verde en Linux+Windows, avísame (los reviso ya aprobados por Opus).
