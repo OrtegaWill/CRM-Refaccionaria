@@ -92,6 +92,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'cat.precio.concepto_no_valido',
   'cat.precio.negativo',
   'cat.precio.no_cancelable',
+  'cat.precio.requiere_autorizacion',
   'cat.precio.simulacion_obsoleta',
   'cat.precio.simulacion_requerida',
   'cat.precio.sin_cambio',
@@ -151,6 +152,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'core.sucursal.zona_con_operacion',
   'core.sucursal.zona_invalida',
   'core.idempotencia.cuerpo_distinto',
+  'core.licencia.modulo_no_contratado',
   'core.licencia.no_valida',
   'core.licencia.numero_anterior',
   'core.modulo.dependencia_faltante',
@@ -170,6 +172,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'core.rol.nombre_repetido',
   'core.rol.permiso_desconocido',
   'core.rol.semilla_no_editable',
+  'core.ruta.no_existe',
   'core.serie.con_folios',
   'core.serie.no_disponible',
   'core.serie.prefijo_repetido',
@@ -177,6 +180,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'core.serie.retroceso_no_permitido',
   'core.sesion.credenciales_o_acceso_no_validos',
   'core.sesion.no_valida',
+  'core.sesion.sin_contexto',
   'core.sucursal.codigo_repetido',
   'core.sucursal.es_la_de_la_sesion',
   'core.sucursal.suspension_impedida',
@@ -497,9 +501,9 @@ function textoDe(codigo: string): string | undefined {
 }
 
 describe('P-19: todo código de error del contrato tiene mensaje en español', () => {
-  it('la lista del contrato no se achica sin querer (436 códigos únicos)', () => {
+  it('la lista del contrato no se achica sin querer (440 códigos únicos)', () => {
     expect(new Set(CODIGOS_DEL_SERVIDOR).size).toBe(CODIGOS_DEL_SERVIDOR.length);
-    expect(CODIGOS_DEL_SERVIDOR.length).toBe(436);
+    expect(CODIGOS_DEL_SERVIDOR.length).toBe(440);
   });
 
   it('los códigos sin texto, todos juntos (la lista debe quedar vacía)', () => {
