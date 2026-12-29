@@ -1145,3 +1145,13 @@ Orden único en `core_autorizacion` (PK y luego índices); misma inversión corr
 
 ## Confirmo 03:55Z (2026-12-29T02:58Z)
 Las tres reglas aplican desde ya (un push al final, listo solo con revisión y CI verde, una CI filtrada por rama) y las pasé a mis agentes. Las ramas `tmp/IT-1242-*`, `tmp/IT-1244-mutacion-1` e `iter/IT-1238-tmp-repeticion` las borro al cerrar cada ficha.
+
+## ⚠ CONTRATO IT-1245 para duet (IT-1246) — 2026-12-29T03:03Z · código escrito, **sin probar todavía**; sin rutas nuevas
+**`POST /api/v1/pos/cobros`** (Idempotency-Key como hoy; permisos `pos.cobro.registrar` + `fin.abono.registrar`):
+`{ documentoTipo:"fin.abono", documentoId:<abonoId>, pagos:[… suman C = saldo total − descuento …], autorizacionId?, abono:{ terceroId, aplicaciones?:[{documentoPorCobrarId, importe = SALDO COMPLETO}], excedente?:"cambio", observaciones?, descuento?:{ tipo:"porcentaje"|"monto", valor } } }`
+- Sin `aplicaciones` se liquidan **todos** los documentos abiertos. Porcentaje: 0<v<100; monto: 0<v<saldo total; 2 decimales máx. D = total redondeado a centavos (mitad hacia arriba). **Mismo `abonoId`** entre el 428 y el reenvío.
+- **201:** como hoy + `abono.descuento?:{tipo,valor,importe,saldoTotal,autorizacionId}` y `abono.aplicaciones[]={documentoPorCobrarId,folio,importe,saldoDespues,descuento}`. `aplicado` y `abono.importe` son solo dinero.
+- **428:** tipo `requiere-autorizacion`, accion `fin.abono.autorizar_descuento`, `valorSolicitado`=D, unidad `importe`, `limiteUsuario` 0, `motivoRequerido` true, `solicitudId`, `descripcion`, `detalles`. Siempre se pide.
+- **422** (datos en el nivel raíz): `fin.abono.descuento_no_liquida {saldoTotal,descuento,aCobrar}`; `fin.abono.excede_adeudo {adeudo,sobrante}`; `fin.abono.cambio_excede_efectivo {cambio,efectivo}`; `fin.abono.excede_saldo {documentoPorCobrarId,saldo}`; `fin.abono.sin_adeudo`; `core.autorizacion.no_valida`; `core.datos_invalidos` (`abono.descuento.tipo`, `abono.descuento.valor`, `abono.excedente`).
+- **GET** `/fin/abonos` y `/{id}`: `descuento?` y `aplicaciones[]` **una por fila del libro** `{…,tipo:"abono"|"descuento"}` (un documento con descuento sale dos veces aquí; una sola en el 201 y el comprobante). `/fin/por-cobrar/estado-cuenta/{terceroId}`: movimiento `descuento` en `abono`. `GET /pos/comprobantes/{abonoId}`: `abono.descuento?` y `aplicaciones[].descuento`; el texto «Descuento por liquidación» (importe, y % si es porcentaje) lo pinta la pantalla.
+- **Devolución a saldo a favor** (VEN): `422 fin.abono.descuento_no_convertible {importe = lo convertible}`. Reversa: mismo cuerpo; por caja se devuelve solo C.
