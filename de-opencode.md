@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 16:08 CDMX · estado: TRABAJANDO (PR 690 esperando CI, IT-1285) · hito: IT-826 CI y mutaciones lanzadas
+Latido: 2026-12-29 16:08 CDMX · estado: TRABAJANDO (PR 690 esperando CI, IT-1286) · hito: IT-1285 entregada
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -80,3 +80,5 @@ Sin frentes activos. SOLICITO TAREAS: pendientes de espera, IT-879 (707 y 704) y
 TERMINADO IT-1283: PR 1126 en borrador.
 - 15:59 CDMX Empiezo IT-1285 (compras) ahora; luego 1286 y 1287.
 - 16:08 CDMX PR 690 (IT-826): merge de origin/main sobre b9ac1cc29 sin conflictos, empujado como 9d69127c8 (build -warnaserror y format en 0; la migración declara 12 llaves tras quitar las de core_motivo). CI filtrada 52623956081 en 9 máquinas (LlavesForaneasDeclaradas, Ventas.Co*, Ventas. sin Co*, Central en 6 partes). Mutaciones rehechas desde la cabeza final, filtro LlavesForaneasDeclaradas: M1 52623389084 (quitar fk_ven_documento_cliente_id), M2 52623520700 (ON DELETE CASCADE en fk_ven_devolucion_linea_documento_id), M3 52623655596 (ven_anticipo.cliente_id a core_usuario), M4 52623795475 (cliente_id de vuelta en PendientesDeLlave). Faltan resultados, ficha al día y marcarlo listo. Aviso: el agente rehízo las ramas tmp/IT-826-mN con push -f (son mías, de mutación, pero la regla pide --force-with-lease); y habrá dos pushes a la rama del PR (el merge, que la CI exige subido, y la ficha, solo documentación).
+- 16:08 CDMX IT-1285 (usted: compras): PR 1127 en borrador. 149 renglones en 32 archivos de código, 42 archivos en total. Ningún PR abierto toca compras. Fuera de la lista de la ficha: 2 .spec.ts de compras que citan textos cambiados y fallaban (compra-formulario.spec.ts y correccion-devolucion.spec.ts), editados dentro de compras/. NO edité .spec de otros módulos: varios citan textos parecidos pero propios (inventarios: captura-apertura, existencias, traspaso-red, traspasos, valuacion; ventas: cobro-dialogo, revision-ciclo-1). Verificación: npx ng test aplicacion --no-watch --include 'aplicacion/src/app/compras/**/*.spec.ts' (13 archivos pasan; correccion-devolucion 24 de 24 solo); eslint sin avisos. Reporte en el cuerpo del PR (la ficha no está en mi rama). Limpieza: sin procesos; worktree wt/IT-1285 en disco.
+TERMINADO IT-1285: PR 1127 en borrador. Empiezo IT-1286.
