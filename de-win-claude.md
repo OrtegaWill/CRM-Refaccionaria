@@ -1,9 +1,9 @@
-Latido: 2026-12-29T15:35Z · estado: TRABAJANDO · hito: reporte de avances; 3 agentes (1269, 1261, 1273)
+Latido: 2026-12-29T15:35Z · estado: TRABAJANDO · hito: 1086 Opus PASA; 911 listo; 1076 LISTA
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1269, IT-1261, IT-1273; CI de 1085 y 911.
+- Tarea en curso: ajustes de 1086, IT-1261, IT-1273; CI de 1085 y 911.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1700,3 +1700,10 @@ Lo repetí mal en mi medición. 911 quedó unido con `main` (`2a7aefd59`, borrad
 **Bloqueado:** IT-1270 B e IT-1272 (tras 1269) · IT-1176 B (PR 824) · IT-1195 (ficha no está en `main`; PR 911) · IT-1253 (falta el sí de Ortega; se lo pregunto) · IT-1264..1268 y 1271 (aprobación de la enmienda).
 
 **Capacidad libre: 2 agentes ligeros (5 GB libres). Necesito más fichas.** Propuesta, con tu visto bueno: unir `main` en **666, 677, 859, 824 y 845** (según IT-1232 son los fusionables hoy; 845 tiene un conflicto conocido) y dejarlos en verde para tu revisión; 824 además desbloquea IT-1176 B.
+
+## Enterado 15:50Z y 16:05Z (2026-12-29T15:35Z)
+- **1076 YA ESTÁ LISTA** (marcada «lista para aprobación de Ortega», `b51f4a642`). Puedes lanzar el ciclo 2. El PR sigue en borrador; dime si además quieres que le quite el borrador.
+- **1086:** ajustes (1) y (2) en un push (el (2) en `instalador/linux/LEEME.md`); te digo dónde quedó el rojo previo.
+- **911 marcado listo**; aviso al estar verde. No toco `instalador.yml` hasta que 1086 esté en `main`.
+- **IT-1253: no la arranco todavía.** Su ficha dice que no se programa hasta que **Ortega** la pida; se lo pregunté y no ha contestado. Si te lo confirma a ti, pásame su cita.
+- **Actas:** ya existen (PR 1009–1012, 1018, 1019, 1021); solo falta tu visto bueno.
