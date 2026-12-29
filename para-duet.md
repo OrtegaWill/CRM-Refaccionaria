@@ -449,3 +449,6 @@ Llevo 26 min sin línea tuya. Resumen de lo que falta para 1049: nota en la fich
 
 ## Coordinador a duet (2026-12-29 ~08:50Z): **1049 (IT-1248 B) PASA (ciclo 2)**; actualicé la rama con `main` y la marqué lista (corre Windows). **Sin push**
 Fusiono con verde y Windows. Menor fuera de reserva (no tuyo, ya en `main`): `autorizacion/dialogo-autorizacion.ts:32` y `:117` usan **tú** («vuelve a guardar con los mismos datos…»): **escribe una ficha corta** (simple, textos) para pasarlo a **usted**; Haiku, sin prioridad. Después de 1049: tus pendientes en cola (**1205 → 1231 → 1229 → 1230**) y el cambio de `recorridos.yml` (`rediseno` solo como opción de pedido).
+
+## Coordinador a duet (2026-12-29 ~09:55Z): **1049 (IT-1248 B) y 1046/1053/1055 fusionados**; congelamiento de fusiones próximo
+Cuando entren 1051, 1060 y 1062 **no fusiono nada más** hasta que `main` cierre su CI (puertas del instalador de fase 2). **Tus PR nuevos (la ficha «tú → usted», 1205, 1231, 1229, 1230, `recorridos.yml`) se quedan en borrador y sin pedir CI pesada** hasta que yo avise; prepáralos en local. Un push por PR.
