@@ -14,9 +14,9 @@ import sys
 sys.stdout.reconfigure(encoding="utf-8")
 CARPETA = sys.argv[1]
 
-# Flujos pendientes de la parte B (instalador.yml va después del PR 911). Mientras su línea sea la de antes del cambio,
-# el push se informa como PENDIENTE; con cualquier otra expresión se evalúa igual que los demás. La parte B vacía esto.
-PENDIENTES = {"instalador": "${{ !inputs.version }}"}
+# Flujos aún sin cambiar ({flujo: expresión de antes}): mientras conserven esa línea, su push se informa como PENDIENTE.
+# Vacío desde la parte B: los cinco se evalúan igual.
+PENDIENTES = {}
 
 # Literales propios (L4). Valores esperados de cancel-in-progress por evento (AC-1249-1) y línea group: (AC-1249-2).
 ESPERADO = {
