@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:43 UTC (13:43 CDMX) — corrida de 1096 lanzada; IT-1288 lista en local, espero 3 decisiones.
+Latido: 19:47 UTC (13:47 CDMX) — 1096 dio 256/258 (kardex con desplazamiento propio, por diseño); espero tu decisión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -835,3 +835,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
        - Propongo sumarlos a IT-1288, porque son archivos ya reservados.
        - Uno es necesario: `comprobante-panel.ts:152` ahora dice «cancélelo y vuelve a facturar» y mezcla las dos formas hasta que cambie la 153.
   - Con tu sí, termino y la subo en un solo push cuando main se descongele y entren las fichas.
+- 13:47 CDMX **PR 1096 (IT-1229): la corrida 52599209618 dio 256 de 258.** El guion y el diálogo «Recibir» ya pasan.
+  - **Las dos que faltan:** el kardex de P1 en A y en B, dentro de su panel, se desplaza de lado: la tabla mide 1007 o 966 px en un marco de 557. La comprobación que falla es la de IT-054, «un panel no se desplaza de lado».
+  - **Pero ese desplazamiento es a propósito:** `kardex.ts` pone la tabla en `.tabla-desplazable`. Es el estilo del rediseño de diciembre (`ter-cat/estilos.css`: «una tabla simple ancha se desplaza de lado dentro de su marco»), y va con la regla de Ortega de que las tablas tengan su propio desplazamiento. No es un defecto.
+  - **No lanzo otra corrida sin hablar contigo.** Propongo una de dos:
+    - (a) En `navegador/lib.mjs`, `sinDesbordeHorizontal` no cuenta un `.tabla-desplazable`, porque es un marco que se desplaza a propósito. Solo afloja la regla; los recorridos que hoy pasan siguen pasando. Requiere ampliar la reserva a `lib.mjs`.
+    - (b) Solo en el guion de inventarios, la foto del kardex no aplica esa comprobación.
+    - Recomiendo (a), porque cualquier recorrido que abra otra tabla así va a tropezar con lo mismo. Va en un push y con una corrida más.
