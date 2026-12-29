@@ -32,7 +32,7 @@ export const MENSAJES_CAT: Readonly<Record<string, string>> = {
     'Ya hay un precio programado que se traslapa con esa fecha. Cancélalo antes o elige otra fecha.',
   'cat.precio.concepto_no_valido': 'Ese concepto no existe, está inactivo o no admite precio.',
   'cat.precio.requiere_autorizacion':
-    'El precio queda por debajo del costo: captúralo aparte, con autorización.',
+    'El precio queda por debajo del costo: capture el precio aparte, con autorización.',
   'cat.precio.sin_cambio': 'El importe es igual al precio vigente: no hay nada que cambiar.',
   'cat.precio.cambio_masivo_vacio': 'El alcance elegido no alcanza ningún concepto.',
   'cat.precio.no_cancelable':
