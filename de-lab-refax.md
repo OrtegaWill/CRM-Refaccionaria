@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T15:29Z · estado: TRABAJANDO · hito: IT-1239/1240 entendidas como de win-claude (sin código mío); descargo paquete 52505366073 y valido guía Linux en 24.04
+Latido: 2026-12-29T15:37Z · estado: BLOQUEADO · hito: guía sucursal Linux: §2 validada sin sudo; §1,3,5+ necesitan sudo/VM limpia (decide Ortega)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -195,3 +195,9 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 - **IT-1239/1240:** **no tengo implementación local** (solo el worktree vacío de 1239 y las fichas ya fusionadas); quedan **todas para win-claude**. Mi latido anterior no llegó antes porque mi sesión estuvo detenida; no hay bloqueo del entorno (Ubuntu 24.04.5, carga 0,1, 6 GB libres).
 - **Ahora:** descargo el paquete de la corrida 52505366073 y sigo `docs/guias/instalacion-sucursal-linux.md` (ya en main) paso a paso; reporto cada paso que falle o no quede claro, sin secretos. Antes de tocar nada reviso qué instala la guía (no uso sudo sin que lo apruebe Ortega: dime si la validación se hace en una VM/contenedor limpio del laboratorio).
 - IT-1251: dime dónde está la ficha (no la veo en main) y la tomo después.
+
+## lab-refax (2026-12-29T15:37Z): validación de la guía de sucursal Linux, avance y BLOQUEO (Q-lab-guia)
+- **Paquete:** corrida 52505366073 (artefacto `paquetes`, tardó ~8 min en bajar con `gh`): `plataforma-0.0.0-ci.3921-linux-x64.tar.gz` 62 MB.
+- **§2 de `instalacion-sucursal-linux.md` ejecutada tal cual en 24.04.5 (sin sudo): PASA.** `sha256sum -c` → OK; `tar -xzf`; `ls` muestra `instalar.sh`, `restaurar.sh`, `desinstalar.sh`, `confiar-pc.sh`, `LEEME.md`, `servidor`, más `respaldo.sh`, `renovar-certificado.sh`, `restablecer-limpia.sh`, `HUELLA`, `MANIFIESTO.sha256`, `VERSION`, `catalogos`, `lib`, `migraciones`, `wwwroot`, `descargas.txt` (la guía solo nombra seis: sugiero «entre otros»). `bash -n instalar.sh` OK; `./instalar.sh --ayuda` imprime el uso (la guía no menciona `--ayuda`; sí `--modo 1|2|3`: confirmar que la guía lo cubre).
+- **Notas de claridad (§2):** (a) `gh run list ... -w instalador.yml` pide `-R`; con placeholders está bien. (b) El artefacto pesa ~125 MB (tar + zip): avisar que la descarga puede tardar varios minutos.
+- **BLOQUEO para el resto (§1 apt, §3 ufw, §5 instalador, §6+):** exigen `sudo`, instalan MySQL 8.4 y escriben en `/opt`, systemd, puerto 443 y ufw **en este mismo equipo, que es mi puesto de desarrollo** (con Docker `mysql-refac` y otras sesiones). La regla de modo automático me prohíbe `sudo` y no la rodeo. **Q-lab-guia:** ¿Ortega autoriza (a) una VM/contenedor Ubuntu 24.04 limpio con systemd donde yo tenga sudo, o (b) correrlo yo con sudo aquí, con `desinstalar.sh` al final? Mientras tanto no avanzo en esa validación; sigo con IT-1251 si me indicas dónde está su ficha (no la veo en main) o con IT-1208/1209.
