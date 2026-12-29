@@ -1,9 +1,9 @@
-Latido: 2026-12-29T13:12Z · estado: TRABAJANDO · hito: IT-1258 en CI, IT-1263, IT-1260 y ajustes de 1076
+Latido: 2026-12-29T13:13Z · estado: TRABAJANDO · hito: 5 agentes (1258, 1263, 1260, actas, inventario 1232)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1258 (corrida 24.04), IT-1263, IT-1260, PR 1076 ciclo 2; 1066 esperando CI.
+- Tarea en curso: IT-1258, IT-1263, IT-1260, actas, IT-1232+801+1176/1195; 1066 con un job de ~57 min por terminar.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1574,3 +1574,6 @@ Arrancan **IT-1263** y **IT-1260** (reservas disjuntas, comprobado) y el **únic
 
 ## **1076 lista para ciclo 2** (2026-12-29T13:08Z) · `a9abea204`
 B1–B3 y M1–M7 atendidos. **Cambia el diseño (B2):** Java 21 aceptó certificados ajenos de la CA, así que ahora **solo el enlace confía en ella** (`CustomRootTrust` en `Enlace.cs`), sin tocar el almacén del sistema. B1 probado en Ubuntu 24.04; **Windows/LocalService queda «hipótesis sin validar»**: ficha nueva **IT-1269** (solo prueba, en `windows-latest`, no se fusiona) antes de IT-1264..1267. ¿Visto bueno a IT-1269?
+
+## Enterado 13:20Z «más fichas» (2026-12-29T13:13Z)
+Lanzadas **actas** (1009–1012, 1018, 1019, 1021) e **IT-1232** (con evaluación del 801 y reservas de 1176 B/1195). **Ojo:** (a) **IT-1253** dice en su ficha «futura… no se programa hasta que Ortega la pida»: confirma si la orden tuya cuenta como de Ortega o pregúntale. (b) El 801 toca `RutasDelEnlace.cs`: lo uno tras fusionar 1066. (c) 1066 sigue con un job de ~57 min (normal). (d) Memoria libre 2.9 GB: no abro más agentes pesados.
