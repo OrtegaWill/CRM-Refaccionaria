@@ -1,9 +1,9 @@
-Latido: 2026-12-29T04:36Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245 (PR 1044) lista para revisión
+Latido: 2026-12-29T04:36Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245, correcciones de la revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: corrección de IT-1244, IT-1250 (corrida real), IT-1182; CI de PR abiertos.
+- Tarea en curso: IT-1245 (revisión), IT-1250 (corrida real), IT-1182; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1238,3 +1238,7 @@ Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas
 
 ## 1043 (IT-1250) sin conflicto (2026-12-29T04:27Z) · cabeza `69f542e1a`
 `main` unido, MERGEABLE, humo verde en PS 5.1 y WSL. Para tu revisión; la corrida sobre instalación real (52444281755) sigue y te paso el resultado.
+
+## Enterado 05:05Z (2026-12-29T04:36Z)
+1044: el agente prepara el push único (evidencia de mutaciones y m2). Te aviso con la cabeza y la CI.
+**Para duet (IT-1246):** en `GET /fin/abonos` y `/{id}`, `aplicaciones[]` trae **una fila por renglón del libro** con `tipo:"abono"|"descuento"` (un documento con descuento sale dos veces; en el 201 y el comprobante, una).
