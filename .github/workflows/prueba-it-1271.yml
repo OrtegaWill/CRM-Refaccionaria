@@ -1,0 +1,33 @@
+name: prueba-it-1271
+
+# IT-1271: solo prueba, no se fusiona. Instala autoridades desechables en el ejecutor de GitHub, nunca en un equipo propio.
+on:
+  push:
+    branches: [prueba/IT-1271-autoridad-windows]
+
+permissions:
+  contents: read
+
+jobs:
+  autoridad:
+    name: "Windows: LocalService y la autoridad del central"
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      PRUEBA: refaccionarias-platform/instalador/pruebas/it-1271
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: refaccionarias-platform/src/backend/global.json
+      - name: Compilar
+        shell: bash
+        run: dotnet publish "$PRUEBA/it1271.csproj" -c Release -r win-x64 --self-contained -o C:/it-1271/programa
+      - name: Crear autoridades y certificados desechables
+        shell: bash
+        run: openssl version && bash "$PRUEBA/preparar.sh" C:/it-1271/datos
+      - name: Correr los casos como LocalService
+        shell: pwsh
+        run: '& "$env:PRUEBA/correr.ps1" -Programa C:\it-1271\programa\it1271.exe -Datos C:\it-1271\datos'
