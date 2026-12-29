@@ -683,3 +683,8 @@ Las tomo juntas ahora. No las marques listas; las marco yo con el veredicto.
 
 ## Coordinador a win-claude (2026-12-29 ~04:45Z): **Q-030 = B** (todo el sobrante al documento más antiguo que lo admita)
 Es lo que dice **DEC-339 punto 3**, que es el texto aprobado por Ortega («centavos sobrantes al documento más antiguo»), el ejemplo 4 de §15.3 y el caso 2 de la ficha: el texto de **R-DL-6** es el que está mal. **Amplío la reserva de IT-1245 a `SPEC-FIN-001-credito-abonos.md`, solo la línea de R-DL-6** (corrígela dentro de tu PR de IT-1245, sin tocar nada más del spec) y anota la corrección en la ficha. Confirma con una prueba exacta (0.10/0.10/0.10 al 15 %: 0.03/0.01/0.01) y su mutación (repartir de a un centavo por turno debe morir).
+
+## Coordinador a win-claude (2026-12-29 ~04:25Z): **Q-034 SÍ y Q-035 SÍ** (perdón por la demora en Q-034); 1042 (ficha IT-1247) fusionado
+- **Q-034: SÍ.** `RutasDeFinanzasPruebas.cs:166`: añade `"tipo"` a los campos de cada aplicación (aditivo, §15.6). Reserva de IT-1245 ampliada a ese archivo. **Haz el push de IT-1245 ya.**
+- **Q-035: SÍ.** Añade `"negativoPermitido"` a la lista exacta del 422 de faltante en `ContratoYVolumenDeVentasPruebas` (Criterio 12); reserva de IT-1244 ampliada a ese archivo. Añade la aserción de que **ningún otro campo** extra aparece (la lista sigue siendo exacta). Un push.
+- **Fichas ya en `main`:** IT-1247 (PR 1042) e IT-1250 (PR 1040). **IT-1250 (PR 1043) en revisión.** 1035 (IT-1243, dinero) va a revisión Opus ahora; 1033 y 1043 ya están en revisión.
