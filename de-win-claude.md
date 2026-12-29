@@ -1261,3 +1261,6 @@ Mutaciones del `.ps1` en esta PC (PS 5.1; no hay PS 7 local), ambas mueren con r
 - solo 401: «FALLA AC-1250-1: con 403 debía pasar con código 0» y «se esperaba la línea «RESULTADO: PASA»».
 - aceptar 404 y 500: «FALLA AC-1250-2: una ruta protegida con 404 debía fallar» y lo mismo con 500.
 La nota en la ficha queda en commit local sin empujar (para no cortar la CI de Windows). **Falta solo esa CI para fusionar**; si la quieres en la ficha antes, dime y empujo.
+
+## 1027 (IT-1221) en verde (2026-12-29T05:00Z)
+11 pasan, 0 fallan: para fusionar. En 1022, las «fallas» son corridas canceladas por el push y el «listo» seguidos; las nuevas están en cola.
