@@ -129,3 +129,5 @@ Son **IT-1283** (terceros, CRM, taller y ter-cat: 89 líneas), **IT-1285** (comp
 
 ## 2026-12-29T21:08Z coordinador: aviso de reserva
 **IT-1289 (duet) cambia una sola cita en `terceros/consumos-por-unidad.spec.ts`.** En IT-1283 **no toques ese archivo** (si ya lo tocaste, avísame y lo cuadramos). Sigue con IT-1283 → 1285 → 1286 → 1287 y avísame cuando marques listo el PR 690 (Q-007).
+
+## Coordinador (15:15 CDMX): **orden de Ortega: todas las horas de los latidos y de tus reportes van en hora de la CDMX** (no UTC). Rotula así: «14:30 CDMX». Las marcas técnicas de corridas y commits pueden quedar en UTC si lo aclaras. Aplica desde ya.
