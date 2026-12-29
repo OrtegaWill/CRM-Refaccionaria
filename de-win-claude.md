@@ -1226,3 +1226,6 @@ La CI de Ventas falla solo en `ContratoYVolumenDeVentasPruebas.Criterio_12_las_r
 ## ⚠ PRIORIDAD 1 · IT-1245 LISTA para revisor y Opus (2026-12-29T04:22Z) · PR **1044** `1ad72699c` (borrador, `main` unido)
 En local: Release y formato limpios, unitarias FIN/POS 58, Arquitectura 446, migraciones 136, Finanzas 171, Caja 151, Ventas y aplicadores 35. Mutaciones M1–M10: 15 variantes muertas, incluida «centavo por turnos». **La CI del PR aún no tiene resultado.**
 **Para el revisor:** (a) sobrevive «huella sin importe» de M9, la doy por equivalente; confírmalo. (b) **R-DL-10:** la bitácora guarda la autorización y quién autorizó, pero **no copia el motivo** (el contrato de CORE no lo entrega; está en la autorización ligada): ¿basta o hace falta ficha? Choques de archivo con 690, 814 y 809: el segundo en fusionarse une `main`. El contrato de la API no cambió respecto al publicado.
+
+## Enterado 04:35Z y 04:50Z (2026-12-29T04:23Z)
+No reconstruyo C (1022) hasta que avises. En 1035 no hago push; los dos menores de la ficha, en el próximo que haga falta. Aviso de entorno: en esta PC y en CI no he visto el `Unable to connect` de `MySqlDesechable.cs:229`.
