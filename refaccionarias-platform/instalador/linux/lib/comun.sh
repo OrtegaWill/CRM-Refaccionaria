@@ -384,8 +384,9 @@ restriccion_openssl() {
   printf '%s\n' "$texto"
 }
 
-# IT-589 (DEC-269, DEC-270): banderas.json junto a index.html. Solo la instalación marcada demo lo tiene (enciende taller y facturación en pantalla;
-# los permisos los sigue aplicando el servidor). Cualquier otra marca, también vacía o ilegible, lo quita.
+# IT-589 (DEC-269, DEC-270): banderas.json junto a index.html. Solo la instalación marcada demo lo tiene; los permisos los sigue aplicando el servidor.
+# Cualquier otra marca, también vacía o ilegible, lo quita. Taller va encendido en lo compilado (DEC-336): el archivo de la demo solo hace falta para
+# facturación (fis); se conserva taller en true por redundancia.
 banderas_demo() {  # carpeta-de-la-instalación tipo-de-la-marca
   local archivo="$1/wwwroot/banderas.json"
   if [ "$2" != demo ]; then rm -f "$archivo"; return 0; fi

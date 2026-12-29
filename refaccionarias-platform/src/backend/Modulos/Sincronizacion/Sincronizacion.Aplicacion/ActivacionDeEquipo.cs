@@ -121,6 +121,12 @@ public sealed class ActivarEquipo(
             return null;
         }
 
+        // IT-1119: el código de un teléfono o tableta se canjea por la ruta de móvil (protección «archivo»). Aquí, el mismo rechazo uniforme, sin gastar el código.
+        if (pc.Tipo is "movil" or "tableta")
+        {
+            return null;
+        }
+
         // Huella ya vigente en otro equipo no revocado (la revocada no estorba: el índice solo mira las vigentes).
         if (await dispositivos.BuscarPorHuellaAsync(huella, ct) is { Estado: not EstadoDePc.Revocada } vigente && vigente.Id != pc.Id)
         {

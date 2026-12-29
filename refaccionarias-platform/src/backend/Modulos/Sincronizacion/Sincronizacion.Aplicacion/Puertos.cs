@@ -85,7 +85,10 @@ public interface IRepositorioCodigos
     /// <summary>El código con ese resumen, para modificar y con su fila bloqueada: dos activaciones con el mismo código se ejecutan una tras otra.</summary>
     Task<CodigoActivacion?> BuscarPorResumenParaModificarAsync(byte[] resumen, CancellationToken cancelacion);
 
-    /// <summary>Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro.</summary>
+    /// <summary>
+    /// Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro, con sus filas bloqueadas hasta el final de la operación (IT-1051). Sin
+    /// códigos no bloquea nada: quien vaya a crear uno se turna además en la fila de la PC (<see cref="GeneradorDeCodigos.BloquearPcAsync"/>).
+    /// </summary>
     Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion);
 
     /// <summary>

@@ -93,3 +93,13 @@ Si la IP del servidor es dinámica: reservé su IP en el router (por MAC) **o** 
 ---
 
 Si algo falla: anote el **mensaje exacto** y el **código de salida** del instalador y consulte `instalador/LEEME.md` (sección «Recuperación» y «Problemas conocidos») o avise a quien mantiene la plataforma.
+
+## Comprobación automática (sucursal)
+
+Complementa las secciones B y D; no las sustituye. Sobre una instalación recién hecha, un guion dice PASA, AVISO o FALLA (con la causa) por comprobación y termina con código distinto de 0 si algo falla. No escribe datos, no usa contraseñas y no imprime llaves.
+
+- Linux: `instalador/pruebas/humo-posinstalacion.sh --carpeta /opt/plataforma --huella AA:BB:…` (la huella es la de la autoridad local que mostró el instalador).
+- Windows: `.\humo-posinstalacion.ps1 -Carpeta C:\Plataforma -Huella AA:BB:…`.
+- Comprueba: servicio activo, salud y base de datos, carpeta de migraciones, versión instalada, certificado vigente (AVISO a 30 días o menos, FALLA si venció) y firmado por la autoridad local, huella igual a la del instalador, puerto de MySQL cerrado al exterior, ruta de respaldo escribible y rutas protegidas que responden 401 sin credencial.
+
+- [ ] El guion termina con **RESULTADO: PASA** (código 0), o leí cada AVISO y corregí cada FALLA.
