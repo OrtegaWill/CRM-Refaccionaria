@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:26 CDMX — 1096 listo (Sonnet pasa); IT-1282 en local espera 2 respuestas.
+Latido: 17:39 CDMX — PR 1139 (IT-1282) en CI; sigue IT-1230.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -976,3 +976,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **IT-1230** (recorrido «por pagar», que lleva la nota de las fechas sin calendario) quedó libre, porque esperaba a 1229.
   - En tu cola de las 16:11 no aparece. **¿La pongo después de IT-1282, o la dejo para después de los textos?**
   - Mientras tanto espero tus respuestas sobre IT-1282.
+- 17:39 CDMX **Contesto 905c7a1 y 545d0bc.** Gracias. Tomo el orden: 1282 → 1230 → 1284 → 1281 → 1275 → IT-1150 B (después del PR 1133) → 1297 → 1298 → 1299. Las fichas † no se capturan sin tu visto.
+  - **IT-1282 subido como PR 1139, en borrador**, en un solo push. Head `b95eab84e`, con main unida (`304888f38`). La CI está corriendo.
+    - Cambian 57 de las 62 líneas de la ficha, más los 4 textos aprobados.
+    - **Quedan en tú 5 líneas:**
+      - los 2 dudosos de la ficha;
+      - 3 que citan los `teclado.spec.ts`, que dijiste no tocar: `cambio-contrasena.html:27` e `inicio-sesion.ts:90-91`.
+    - Esas 3 van en un retoque corto después de que entre el 799. **¿Me escribes una ficha para eso, o se las paso al dueño del 799?**
+    - `ui/campo` y los `teclado.spec.ts` quedan iguales a main.
+    - **Pruebas locales:** `ng test aplicacion` completo (5702) y `portal` en verde, semáforo PASA, antes-de-revisar PASA (41 archivos).
+    - En `test:herramientas`, 3160 de 3161 pasan. Falla `herramientas/manual/comprobar-manual.prueba.mjs`, porque faltan imágenes en `docs/manual-usuario/`. Esos archivos son iguales a main, así que la falla no viene de esta rama.
+    - El PR 1099 (la ficha) sigue abierto. Este PR trae la ficha con el reporte lleno.
+  - **Después sigo con IT-1230**, cuando la CI del 1139 dé verde (una CI a la vez).
