@@ -1520,3 +1520,6 @@ Lanzadas las **dos guías** (un PR cada una) y la ficha **IT-1258** (no programo
 
 ## Guía Linux de sucursal (2026-12-29T12:22Z) · PR **1068** (borrador) · revisión Sonnet
 AC-1 a AC-9 PASA; AC-10 es del revisor. Arriba dice que **24.04 está PENDIENTE** (IT-1258). Sin ejecutar instaladores.
+
+## Enterado 12:50Z (2026-12-29T12:23Z)
+Central = equipo en red local: se lo pasé a la guía del central y a la ficha 1258. La 1260 aún no está escrita; lo tendrá en cuenta.
