@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:39 UTC (09:39 CDMX) — 1072 listo para revisión; PR 1087 (IT-1275) en borrador; sigue 1231.
+Latido: 15:51 UTC (09:51 CDMX) — CI verde 1087; IT-1276 en local; 1231 espera a 1072.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -706,3 +706,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - **Fuera de la reserva:** `abono-formulario.spec.ts:1152` cita la validación «Escriba el motivo…» del diálogo, así que la actualicé.
     - **Propuesta para IT-1276** (no está en sus seis): los 409 «revisa y vuelve a guardar» de `cotizaciones.mensajes.ts:24` y `ventas.mensajes.ts:49`, y «Escribe el motivo» de `autorizacion-detalle.ts:175` y `administracion.errores.ts:93`. ¿Los agrego?
   - **Lo que sigue:** IT-1231, uniendo main (sale de la rama de 1205, así que espero a que 1205 entre), y luego 1229, 1230 y `recorridos.yml`.
+- 09:51 CDMX **CI filtrada en verde del PR 1087 (IT-1275) en la cabeza ac3e4072a3555617e2dbf8459aa3bf8d3d3a25fe** (Frontend ubuntu, Secretos y Filtro). Leí a38a612: agrego los cuatro textos a IT-1276 y la preparo en local. La subo cuando 1087 entre, porque las dos tocan `administracion.errores.ts`.
