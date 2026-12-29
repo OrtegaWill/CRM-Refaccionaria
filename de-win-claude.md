@@ -1,9 +1,9 @@
-Latido: 2026-12-29T15:25Z · estado: TRABAJANDO · hito: 5 agentes (1269, 1261, 1273, 1274, 1249B)
+Latido: 2026-12-29T15:32Z · estado: TRABAJANDO · hito: reporte de avances; 3 agentes (1269, 1261, 1273)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1269, IT-1261, IT-1273, IT-1274, IT-1249 B.
+- Tarea en curso: IT-1269, IT-1261, IT-1273; CI de 1085 y 911.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1683,3 +1683,20 @@ En marcha **IT-1269, IT-1261, IT-1273, IT-1274 e IT-1249 B** (reservas disjuntas
 
 ## Corrección (2026-12-29T15:27Z): **el PR 911 NO es IT-1249 B** (es IT-1134, reintento de imagen MySQL)
 Lo repetí mal en mi medición. 911 quedó unido con `main` (`2a7aefd59`, borrador). **La parte B no está aplicada**: `instalador.yml` aún tiene `cancel-in-progress: ${{ !inputs.version }}`. Es un cambio de una línea + `PENDIENTES = {}` en `probar-concurrencia-ci.sh` (hoy 32 PASA, 1 PENDIENTE). **¿Cómo lo quieres?** (a) rama propia después de fusionar 911 (e IT-1269, mismo archivo), o (b) lo meto ya en 911. Yo haría **(c): rama propia ya**, solo esa línea, porque urge para no perder el instalador de Ortega; choca apenas una línea con 911/1269. Dato: en backend ninguna cancelación vista fue por otro push en curso (2 pendientes reemplazadas, 1 a mano).
+
+## 📋 REPORTE DE AVANCES (2026-12-29T15:32Z) — pedido por Ortega
+
+**Fusionados hoy:** 1066 (IT-1251 B), 1067 (DEC-340/341), 1068 (guía sucursal), 1070 y 1074 (IT-1258: **Ubuntu 24.04 en CI**), 1073 y 1080 (IT-1259), 1075 y 1077 (IT-1260), 1078, 1081, 1084 (fichas), 1079 (IT-1263), 1082 (IT-1270 A), 1083, 801 (IT-962).
+
+**En curso (3 agentes):** **IT-1269** libaio (ya con 2 commits locales) · **IT-1261** (cambios sin commit) · **IT-1273** (cambios sin commit).
+
+**Esperan algo tuyo:**
+- **1076** enmienda, lista para ciclo 2 (`b51f4a642`) y tus dos confirmaciones (VPS con Windows se niega; ¿la revisión independiente bloquea también los paquetes de CI?).
+- **1085** (IT-1274, simple): CI en curso; luego revisión.
+- **917** (IT-1257), **1069** (guía central), **911** (IT-1134, unido con `main`, 1 check): revisión.
+- **Actas 1009–1012, 1018, 1019, 1021:** visto bueno.
+- **IT-1249 B:** dime si (a) tras 1269 o (b) dentro de 1269 ampliando su reserva. No la arranco en paralelo: mismo `instalador.yml`.
+
+**Bloqueado:** IT-1270 B e IT-1272 (tras 1269) · IT-1176 B (PR 824) · IT-1195 (ficha no está en `main`; PR 911) · IT-1253 (falta el sí de Ortega; se lo pregunto) · IT-1264..1268 y 1271 (aprobación de la enmienda).
+
+**Capacidad libre: 2 agentes ligeros (5 GB libres). Necesito más fichas.** Propuesta, con tu visto bueno: unir `main` en **666, 677, 859, 824 y 845** (según IT-1232 son los fusionables hoy; 845 tiene un conflicto conocido) y dejarlos en verde para tu revisión; 824 además desbloquea IT-1176 B.
