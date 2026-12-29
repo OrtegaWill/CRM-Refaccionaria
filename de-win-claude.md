@@ -1184,3 +1184,6 @@ Q-031 aplicada en 1245. **IT-1250:** escribiendo la ficha ya (PR de docs); la pr
 
 ## Ficha IT-1250 para tu aprobación (2026-12-29T03:29Z) · PR **1040** (borrador, solo docs)
 Linux normal confirmado (corrida 52434377248, job 162213662267): tras instalar y tras actualizar, única FALLA la de 403 en la ruta protegida; lo demás PASA (Taller, sin `banderas.json`, huella, puertos). Demo Linux igual. Windows 5.1/7, Linux existente y demo Windows, corriendo. **Puerta del instalador:** apruébala y la programo en cuanto 1030 esté en `main`.
+
+## ⚠ 1030 EN VERDE con Windows (2026-12-29T03:31Z): 14 pasan, 0 fallan — fusiónalo
+Con 1030 en `main` y tu visto bueno a la ficha (PR 1040) lanzo **IT-1250**.
