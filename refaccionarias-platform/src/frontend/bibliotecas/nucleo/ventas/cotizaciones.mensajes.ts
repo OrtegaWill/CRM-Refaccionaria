@@ -21,6 +21,6 @@ export const MENSAJES_COTIZACION: Readonly<Record<string, string>> = {
   'ven.cotizacion.motivo_requerido': 'Elige el motivo por el que se pierde la cotización.',
   'ven.cliente.no_valido': 'El cliente no existe, está inactivo o no es cliente ni prospecto.',
   'core.version_obsoleta':
-    'Otra persona cambió esta cotización mientras la editabas. Se recargó; revisa y vuelve a guardar.',
+    'Otra persona cambió esta cotización mientras usted la editaba. Se recargó; revise y vuelva a guardar.',
   'core.no_existe': 'La cotización no existe o es de otra sucursal.',
 };

@@ -172,7 +172,7 @@ export class AutorizacionDetalle {
       return;
     }
     if (accion === 'aprobar' && this.a().motivoRequerido && !motivo) {
-      this.errorMotivo.set('Escribe el motivo de la autorización.');
+      this.errorMotivo.set('Escriba el motivo de la autorización.');
       return;
     }
     this.errorMotivo.set(null);

@@ -266,7 +266,7 @@ export const AVISO_ABONO_EN_OTRA_PESTANA =
 export const AVISO_NO_SE_COBRO =
   'No se cobró nada: hay un abono anterior que todavía no se sabe si quedó registrado.';
 export const AVISO_SIGUE_ABIERTA =
-  'Todavía no se puede consultar desde aquí: el navegador da por abierta la otra pestaña. Resuélvelo allá o vuelve a intentarlo en unos minutos.';
+  'Todavía no se puede consultar desde aquí: el navegador da por abierta la otra pestaña. Resuélvalo allá o vuelva a intentarlo en unos minutos.';
 /** Código de esta pantalla (no del servidor) para el envío que ella misma no dejó salir. */
 const NO_SALIO_POR_PENDIENTE = 'pantalla.abono.pendiente';
 

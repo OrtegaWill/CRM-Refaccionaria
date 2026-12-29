@@ -234,6 +234,18 @@ describe('IT-639: el día «hasta» entra en el estado de cuenta (SPEC-FIN-001 �
     );
   });
 
+  it('IT-1276: si no se pudo imprimir, lo dice en usted', async () => {
+    const m = await consultarCon('2026-11-01', '2026-11-30');
+    m.ctl.expectOne((r) => r.url === URL).flush(ESTADO);
+    await m.esperar();
+    vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(false);
+    boton(m.el, 'Imprimir')?.click();
+    await m.esperar();
+    expect(m.el.querySelector('[data-error-impresion]')?.textContent?.trim()).toBe(
+      'No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.',
+    );
+  });
+
   it('solo «hasta»: se manda solo ese filtro y el 31 de diciembre pasa al 1 de enero', async () => {
     const m = await consultarCon('', '2026-12-31');
     const q = m.ctl.match((r) => r.url === URL);
