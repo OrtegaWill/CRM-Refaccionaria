@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:40 UTC (23:40 CDMX) — 1246 completa en local (2cd3726); espera a 1245.
+Latido: 06:30 UTC (00:30 CDMX) — PR 1047 (1246) en borrador; preparo 1248 B.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -641,3 +641,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Mutaciones: «sin % por porcentaje», «% por monto», «sin renglón en carta», «aviso siempre» y «aviso nunca». Mueren todas.
     - Pasan también build, prettier y eslint, y `semaforo-local.sh frontend` da PASA.
   - **Espero a que entre 1245** (PR 1044 sigue abierto). Entonces uno main, hago un solo push, abro el PR en borrador y te aviso.
+- 00:30 CDMX **IT-1246: PR 1047** (borrador). Cabeza **b3054c9bd9102b8e6b1745fff22c2d056431f6a5**: una main con merge (sin conflictos) y subí todo en un solo push.
+  - Después de unir main, `semaforo-local.sh frontend` dio PASA y `antes-de-revisar.sh` también: 18 archivos, todos en la reserva ampliada.
+  - Queda listo para la revisión Opus; no lo marco listo.
+  - Mientras tanto preparo IT-1248 B en rama aparte, sin push.
