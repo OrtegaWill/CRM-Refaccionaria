@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 16:12 CDMX · estado: TRABAJANDO · hito: IT-1208 lista (PR 1123, 3 ajustes Opus aplicados, un push); IT-1279 parte C#: tiempo de comando 600 s + mensaje de lentitud compilando
+Latido: 2026-12-29 16:52 CDMX · estado: ESPERANDO · hito: IT-1208 lista; IT-1279 parte .NET entregada en PR borrador, espero reserva de instalar.sh/central para la marca; pedi fichas
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
