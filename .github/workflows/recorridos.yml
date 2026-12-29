@@ -100,8 +100,8 @@ jobs:
       # Se bajan antes para que la descarga no cuente dentro del límite de tiempo del navegador.
       - name: Descargar las imágenes de MySQL y del navegador
         run: |
-          docker pull mysql:8.4
-          docker pull "$IMAGEN_NAVEGADOR"
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
+          bash docs/herramientas/descargar-imagen.sh "$IMAGEN_NAVEGADOR"
       # Con sudo: el contenedor del navegador escribe como root en la carpeta temporal del entorno y, sin esto,
       # el guion no puede borrarla al apagar.
       - name: Recorrer

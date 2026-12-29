@@ -139,7 +139,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
         }
         @if (falloImpresion()) {
           <ui-aviso tono="advertencia" data-error-impresion>
-            No se pudo imprimir. El estado de cuenta sigue aquí: vuelve a intentarlo.
+            No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.
           </ui-aviso>
         }
         @if (cargando()) {

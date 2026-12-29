@@ -1,12 +1,14 @@
-// Guion de los ejemplos §14.1 y §14.2 de taller (IT-1203, IT-1205; SPEC-TAL-004 §14; SPEC-TAL-001 §H, OC-28). Corre DENTRO del contenedor de Playwright: ver
-// `guion.mjs`. Lleva la orden por las pantallas con cuatro personas de roles de origen (asesor, jefe de taller, mecánico, almacenista) y el
-// cajero sembrado: clics y teclado sobre elementos nativos, NUNCA `page.goto`. La única operación fuera de pantalla es la compra del paso 10,
-// que es de COM y entra por su API (IT-582 D2). Tras cada paso se lee de la API, con el administrador y solo para leer, lo que la tabla de
-// §14.1 pide (estado, R en el vendible y en el no vendible, la línea de R, movimientos de la orden, documentos y lo cobrado) y se guarda en
-// `observado.datos.pasos`; después la orden de §14.2 (IT-1205), con su tabla en `observado.datos.e142.pasos` (F, H y P, sus líneas,
-// movimientos, documentos, anticipo y dinero recibido). §14.2 no tiene operaciones fuera de pantalla. Las comprobaciones las hace
+// Guion de los ejemplos §14.1, §14.2 y §14.3 de taller (IT-1203, IT-1205, IT-1231; SPEC-TAL-004 §14; SPEC-TAL-001 §H, OC-28). Corre DENTRO del
+// contenedor de Playwright: ver `guion.mjs`. Lleva las órdenes por las pantallas con cuatro personas de roles de origen (asesor, jefe de
+// taller, mecánico, almacenista), el cajero sembrado y, donde el servidor pide autorización (428), el supervisor sembrado en la terminal de
+// quien pide: clics y teclado sobre elementos nativos, NUNCA `page.goto`. Las únicas operaciones fuera de pantalla son las compras (paso 10
+// de §14.1 y paso 4 de §14.3), que son de COM y entran por su API (IT-582 D2). Tras cada paso se lee de la API, con el administrador y solo
+// para leer, lo que la tabla de §14.1 pide (estado, R en el vendible y en el no vendible, la línea de R, movimientos de la orden, documentos
+// y lo cobrado) y se guarda en `observado.datos.pasos`; después la orden de §14.2 (IT-1205), con su tabla en `observado.datos.e142.pasos`
+// (F, H y P, sus líneas, movimientos, documentos, anticipo y dinero recibido), y la de §14.3 (IT-1231), con su tabla en
+// `observado.datos.e143.pasos` (R y Q, sus líneas, movimientos, documentos y anticipo en poder del taller). Las comprobaciones las hace
 // `taller-ejemplos.mjs`.
-import { entrar, foto, irA, limpio, observado, paso } from './lib.mjs';
+import { autorizarAqui, entrar, foto, irA, limpio, observado, paso } from './lib.mjs';
 
 // Un PNG válido de 1 × 1 (inventado): la fotografía de ingreso y la hoja firmada.
 const PNG = Buffer.from(
@@ -569,6 +571,9 @@ export async function recorrer({ navegador, siembra: s }) {
 
   // ================================================================ §14.2 (IT-1205), con las mismas personas y la misma caja.
   await recorrerE142({ s, leer, asesor, jefe, mec, almacen, cajero, datos: R });
+
+  // ================================================================ §14.3 (IT-1231), con las mismas personas y la misma caja.
+  await recorrerE143({ s, leer, publicar, asesor, jefe, almacen, cajero, datos: R });
 }
 
 // ==================================================================================================================================
@@ -670,6 +675,32 @@ async function cobrarEnEfectivo(p, captura) {
   await p.locator('.cobro [data-nueva-venta]').click();
   await p.locator('app-cobro-dialogo').waitFor({ state: 'detached' });
   return total;
+}
+
+/**
+ * Caja (cajero): Ventas › Anticipos › Recibir, el cliente, el importe y la orden buscada por su folio, cobrado en efectivo exacto. Da el texto
+ * de la orden elegida (con su insignia) y el importe del cobro en pantalla. Lo comparten §14.2 (paso 2) y §14.3 (paso 2).
+ */
+async function recibirAnticipo(p, folio, importe, captura) {
+  await turnoAbierto(p);
+  await irA(p, 'Ventas', 'Anticipos');
+  await p.locator('[data-recibir]').click();
+  const r = p.locator('app-anticipo-recibir');
+  await r.locator('[data-elegir-cliente]').click();
+  await p.getByLabel('Buscar cliente').fill('Transportes');
+  await p.waitForTimeout(900); // la búsqueda espera a que se deje de escribir
+  await p.getByRole('button', { name: /Elegir a Transportes/ }).click();
+  await r.locator('[data-cliente]', { hasText: 'Transportes' }).waitFor();
+  await r.getByLabel('Importe del anticipo').fill(importe);
+  await r.getByLabel('Folio de la orden de taller (opcional)').fill(folio);
+  await r.locator('[data-buscar-orden]').click();
+  await r.locator(`[data-orden="${folio}"]`).click();
+  await r.locator('[data-orden-elegida]').waitFor();
+  const anticipo = { ordenElegida: limpio(await r.locator('[data-orden-elegida]').innerText()) };
+  await foto(p, `${captura}-orden`);
+  await r.locator('[data-continuar]').click();
+  anticipo.cobroPantalla = await cobrarEnEfectivo(p, `${captura}-cobrado`);
+  return anticipo;
 }
 
 async function recorrerE142({ s, leer, asesor, jefe, mec, almacen, cajero, datos }) {
@@ -776,25 +807,7 @@ async function recorrerE142({ s, leer, asesor, jefe, mec, almacen, cajero, datos
 
   // ---------------------------------------------------------------- 2. Anticipo en caja, buscando la orden por folio.
   await paso('14.2 · 2. La caja recibe un anticipo de 1,000.00 a nombre de la orden', async () => {
-    const p = cajero.p;
-    await turnoAbierto(p);
-    await irA(p, 'Ventas', 'Anticipos');
-    await p.locator('[data-recibir]').click();
-    const r = p.locator('app-anticipo-recibir');
-    await r.locator('[data-elegir-cliente]').click();
-    await p.getByLabel('Buscar cliente').fill('Transportes');
-    await p.waitForTimeout(900); // la búsqueda espera a que se deje de escribir
-    await p.getByRole('button', { name: /Elegir a Transportes/ }).click();
-    await r.locator('[data-cliente]', { hasText: 'Transportes' }).waitFor();
-    await r.getByLabel('Importe del anticipo').fill(e2.anticipo);
-    await r.getByLabel('Folio de la orden de taller (opcional)').fill(E.folio);
-    await r.locator('[data-buscar-orden]').click();
-    await r.locator(`[data-orden="${E.folio}"]`).click();
-    await r.locator('[data-orden-elegida]').waitFor();
-    E.anticipo = { ordenElegida: limpio(await r.locator('[data-orden-elegida]').innerText()) };
-    await foto(p, 'E142-2-anticipo-orden');
-    await r.locator('[data-continuar]').click();
-    E.anticipo.cobroPantalla = await cobrarEnEfectivo(p, 'E142-2-anticipo-cobrado');
+    E.anticipo = await recibirAnticipo(cajero.p, E.folio, e2.anticipo, 'E142-2-anticipo');
     await anotar(2);
   });
 
@@ -1029,4 +1042,404 @@ async function recorrerE142({ s, leer, asesor, jefe, mec, almacen, cajero, datos
     await foto(p, 'E142-12-entregada');
     await anotar(12);
   });
+}
+
+// ==================================================================================================================================
+// §14.3 (IT-1231; SPEC-TAL-004 §14.3; SPEC-TAL-001 «Cancelar»; BR-TAL-017): orden cancelada con piezas ya entregadas y el anticipo devuelto.
+
+/**
+ * En la ficha (jefe): «Cancelar» con el motivo y la respuesta del servidor. Si rechaza (422), se leen su código, su mensaje, lo que la
+ * pantalla enseña y se cierra el panel con «No cancelar»; si acepta, el aviso de cancelada de la ficha.
+ */
+async function intentarCancelar(p, folio, motivo, captura) {
+  await abrirOrden(p, folio);
+  await p.locator('[data-accion="cancelar"]').click();
+  const f = p.locator('[data-formulario-cancelacion]');
+  await f.waitFor();
+  await f.locator('[data-motivo]').fill(motivo);
+  // El navegador registra el 422 como error de consola: es el esperado de los pasos 5 y 8.
+  observado.esperadoConsola = /\b422 \(/;
+  const respuesta = p.waitForResponse(
+    (r) => r.request().method() === 'POST' && /\/ordenes\/[^/]+\/cancelar$/.test(r.url()),
+  );
+  await f.locator('[data-confirmar-cancelacion]').click();
+  const r = await respuesta;
+  const cuerpo = await r.json().catch(() => ({}));
+  const x = { estado: r.status(), codigo: cuerpo.codigo ?? null, motivo };
+  if (r.status() === 422) {
+    await p.locator('[data-error-cancelacion]').waitFor();
+    x.mensaje = limpio(String(cuerpo.mensaje ?? ''));
+    x.pantalla = limpio(await p.locator('[data-error-cancelacion]').innerText());
+    x.lineas = (cuerpo.lineas ?? []).map((l) => ({
+      codigo: l.codigo,
+      consumida: l.consumida,
+      sinClasificar: l.sinClasificar,
+    }));
+    x.folios = cuerpo.folios ?? [];
+    const sin = p.locator('[data-sin-clasificar]');
+    if (await sin.count()) x.sinClasificar = limpio(await sin.innerText());
+    const ant = p.locator('[data-anticipos]');
+    if (await ant.count()) x.anticiposPantalla = limpio(await ant.innerText());
+    await foto(p, captura);
+    observado.esperadoConsola = null;
+    await f.locator('[data-cerrar-cancelacion]').click();
+    await f.waitFor({ state: 'detached' });
+  } else {
+    observado.esperadoConsola = null;
+    await p.locator('[data-cancelacion]').waitFor();
+    x.pantalla = limpio(await p.locator('[data-cancelacion]').innerText());
+    await foto(p, captura);
+  }
+  return x;
+}
+
+async function recorrerE143({ s, leer, publicar, asesor, jefe, almacen, cajero, datos }) {
+  const e3 = s.e143;
+  const E = (datos.e143 = { pasos: [] });
+  const cod = e3.codigos;
+  const piezas = ['R', 'Q'];
+  const saldoDe = async (k) =>
+    (await leer(`/inv/saldos?conceptoId=${e3.ids[k]}&almacenId=${s.almacenId}`)).datos?.[0] ?? {};
+
+  /** Lo que la tabla de §14.3 pide tras el paso `n`, leído de la API con el administrador. */
+  const anotar = async (n) => {
+    const o = await leer(`/tal/ordenes/${E.ordenId}`);
+    const lineas = (await leer(`/tal/ordenes/${E.ordenId}/lineas`)).elementos ?? [];
+    const linea = (k) => {
+      const l = lineas.find((x) => x.codigo === cod[k]);
+      return l
+        ? {
+            lineaId: l.lineaId,
+            estado: l.estado,
+            autorizada: l.autorizada,
+            consumida: l.consumida,
+            noRequerida: l.noRequerida,
+            reservada: l.reservada,
+            porSurtir: l.porSurtir,
+            cobrada: l.cobrada,
+          }
+        : null;
+    };
+    const pz = {};
+    let movimientos = 0;
+    let movimientosTodos = 0;
+    for (const k of piezas) {
+      const v = await saldoDe(k);
+      pz[k] = [Number(v.existencia ?? 0), Number(v.reservado ?? 0)];
+      const m =
+        (
+          await leer(
+            `/inv/movimientos?conceptoId=${e3.ids[k]}&almacenId=${s.almacenId}&pagina=1&tamano=50`,
+          )
+        ).datos ?? [];
+      movimientos += m.filter((x) => String(x.origen?.tipo ?? '').startsWith('tal')).length;
+      movimientosTodos += m.length;
+    }
+    const docs = await leer('/ven/documentos?pagina=1&tamano=50');
+    // Anticipo en poder del taller: lo recibido menos lo aplicado a documentos y lo devuelto.
+    const ants =
+      (await leer(`/ven/anticipos?origenTipo=tal.orden&origenId=${E.ordenId}&pagina=1&tamano=50`))
+        .datos ?? [];
+    const sumaA = (campo) => ants.reduce((t, a) => t + cts(a[campo] ?? 0), 0);
+    const anticipo = {
+      cuantos: ants.length,
+      folios: ants.map((a) => a.folio),
+      importe: sumaA('importe'),
+      aplicado: sumaA('aplicado'),
+      devuelto: sumaA('devuelto'),
+      saldo: sumaA('saldo'),
+    };
+    anticipo.enPoder = anticipo.importe - anticipo.aplicado - anticipo.devuelto;
+    E.pasos.push({
+      paso: n,
+      estado: o.estado ?? null,
+      version: o.version ?? null,
+      piezas: pz,
+      lineas: { R: linea('R'), Q: linea('Q') },
+      movimientos,
+      movimientosTodos,
+      documentos: docs.total ?? docs.datos?.length ?? null,
+      anticipo,
+    });
+  };
+
+  // ---------------------------------------------------------------- 0. Recepción y presupuesto (antes de la tabla).
+  await paso(
+    '14.3 · 0. Recibir la unidad y enviar el presupuesto: 1 × S, 3 × R y 4 × Q por 1,867.60',
+    async () => {
+      const docs = await leer('/ven/documentos?pagina=1&tamano=50');
+      E.documentosAntes = docs.total ?? docs.datos?.length ?? null;
+      const p = asesor.p;
+      Object.assign(E, await recibir(p, e3.unidad, '3500'));
+      await abrirOrden(p, E.folio);
+      await pestana(p, 'Presupuesto');
+      await p.locator('[data-crear]').click();
+      await agregarLinea(p, 'Mano de obra', cod.S, 1, e3.descripcionS);
+      await agregarLinea(p, 'Refacción', cod.R, e3.pide.R);
+      await agregarLinea(p, 'Refacción', cod.Q, e3.pide.Q);
+      E.presupuestoPantalla = await totalDelPresupuesto(p, conComas(e3.total));
+      await foto(p, 'E143-0-presupuesto');
+      await p.locator('[data-presentar]').click();
+      await p.locator('[data-autorizar]').waitFor();
+    },
+  );
+
+  // ---------------------------------------------------------------- 1. Autoriza todo; el jefe asigna responsable (sin actividad).
+  await paso(
+    '14.3 · 1. El cliente autoriza todo (se reservan 2 × R y 4 × Q); responsable sin actividad',
+    async () => {
+      await autorizarTodo(asesor.p, 'E143-1-autorizada');
+      // Como IT-582: el responsable queda asignado, pero nadie crea ni comienza una actividad.
+      const p = jefe.p;
+      await abrirOrden(p, E.folio);
+      await asignar(p, 'responsable');
+      E.responsable = true;
+      await p.locator('[data-cerrar-asignacion]').click();
+      await pestana(p, 'Trabajo');
+      await p.locator('[data-solicitar-todo]').click();
+      await p.locator('[data-refacciones] [data-hecho]').waitFor();
+      await foto(p, 'E143-1-responsable');
+      await anotar(1);
+    },
+  );
+
+  // ---------------------------------------------------------------- 2. La caja recibe el anticipo.
+  await paso('14.3 · 2. La caja recibe un anticipo de 500.00 a nombre de la orden', async () => {
+    E.anticipo = await recibirAnticipo(cajero.p, E.folio, e3.anticipo, 'E143-2-anticipo');
+    await anotar(2);
+  });
+
+  // ---------------------------------------------------------------- 3. Entregar 2 × R y 1 × Q; nadie comienza el trabajo.
+  await paso('14.3 · 3. Entregar 2 × R y 1 × Q (nadie comienza el trabajo)', async () => {
+    await entregar(almacen.p, cod.R, 2, 'E143-3-entregar-R');
+    await entregar(almacen.p, cod.Q, 1, 'E143-3-entregar-Q');
+    await anotar(3);
+  });
+
+  // ---------------------------------------------------------------- 4. Llega 1 × R (COM) y se reserva.
+  await paso(
+    '14.3 · 4. Llega 1 × R (compra por la API de COM) y se reserva: la orden pasa a en proceso',
+    async () => {
+      const compraId = crypto.randomUUID();
+      const lineaId = crypto.randomUUID();
+      E.compra = {
+        compra: await publicar('/com/compras', {
+          compraId,
+          proveedorId: s.proveedorId,
+          documentoProveedor: 'FAC-' + compraId.slice(-6),
+          almacenId: s.almacenId,
+          lineas: [
+            {
+              lineaId,
+              conceptoId: e3.ids.R,
+              cantidad: e3.compra.cantidad,
+              costoUnitario: e3.compra.costo,
+            },
+          ],
+        }),
+      };
+      E.compra.recepcion = await publicar(`/com/compras/${compraId}/recepciones`, {
+        recepcionId: crypto.randomUUID(),
+        lineas: [
+          {
+            recepcionLineaId: crypto.randomUUID(),
+            compraLineaId: lineaId,
+            cantidadRecibida: e3.compra.cantidad,
+            cantidadDanada: 0,
+          },
+        ],
+      });
+      // La tarea `tal.completar_reservas` corre cada 60 s: se le dan 70 s; si no llegó, el jefe pulsa «Completar reservas».
+      const reservada = async () => Number((await saldoDe('R')).reservado ?? 0) >= 1;
+      const limite = Date.now() + 70_000;
+      while (Date.now() < limite && !(await reservada()))
+        await new Promise((f) => setTimeout(f, 3000));
+      if (await reservada()) E.completadoPor = 'tarea';
+      else {
+        const p = jefe.p;
+        await abrirOrden(p, E.folio);
+        await pestana(p, 'Trabajo');
+        await p.locator('[data-completar]').click();
+        await p.locator('[data-refacciones] [data-hecho]').waitFor();
+        await foto(p, 'E143-4-completar-reservas');
+        E.completadoPor = 'botón';
+      }
+      await anotar(4);
+    },
+  );
+
+  // ---------------------------------------------------------------- 5. El cliente desiste: 422 BR-TAL-017.
+  await paso(
+    '14.3 · 5. El cliente desiste: cancelar responde 422 BR-TAL-017 (2 × R y 1 × Q sin resolver)',
+    async () => {
+      E.cancelar5 = await intentarCancelar(
+        jefe.p,
+        E.folio,
+        'El cliente desiste del servicio',
+        'E143-5-cancelar-422',
+      );
+      await anotar(5);
+    },
+  );
+
+  // ---------------------------------------------------------------- 6. Devolver 2 × R sin reposición.
+  await paso('14.3 · 6. Devolver 2 × R al vendible, sin reposición', async () => {
+    const p = jefe.p;
+    await abrirOrden(p, E.folio);
+    await pestana(p, 'Trabajo');
+    await p
+      .locator('[data-refaccion]')
+      .filter({ hasText: `${cod.R} ·` })
+      .locator('[data-devolver]')
+      .click();
+    const f = p.locator('form:has(#devolucion-cantidad)');
+    await f.waitFor();
+    await f.locator('input[name="entrega-original"]').first().check();
+    await f.locator('[data-cantidad]').fill('2');
+    await f.locator('[data-motivo]').selectOption('sobrante');
+    await f.locator('input[name="condicion"][value="vendible"]').check();
+    await f.locator('input[name="reponer"][value="no"]').check();
+    await f.locator('[data-tecnico]').selectOption({ index: 1 });
+    await f.locator('[data-nota]').fill('El cliente desiste: regresan sin abrir');
+    E.devolucion = {
+      reponer: await f.locator('input[name="reponer"]:checked').getAttribute('value'),
+      condicion: await f.locator('input[name="condicion"]:checked').getAttribute('value'),
+    };
+    await foto(p, 'E143-6-devolver');
+    await f.locator('[data-confirmar-devolucion]').click();
+    await p.locator('[data-refacciones] [data-hecho]').waitFor();
+    await anotar(6);
+  });
+
+  // ---------------------------------------------------------------- 7. La Q no regresa: cargo interno, con autorización.
+  await paso(
+    '14.3 · 7. Clasificar la Q abierta como cargo interno (autoriza el supervisor)',
+    async () => {
+      const p = jefe.p;
+      await abrirOrden(p, E.folio);
+      await p.locator('[data-accion="clasificarConsumo"]').click();
+      const f = p.locator('[data-formulario-clasificacion]');
+      await f.waitFor();
+      const fila = f.locator('[data-fila]').filter({ hasText: cod.Q }).first();
+      await fila.waitFor();
+      await fila.locator('[data-clasificacion]').selectOption('cargoInterno');
+      await fila.locator('[data-cantidad]').fill('1');
+      await fila.locator('[data-motivo-linea]').fill('Se abrió y no puede volver al almacén');
+      // Las respuestas del envío y de su reenvío con la autorización.
+      const respuestas = [];
+      const oir = (r) => {
+        if (r.request().method() === 'POST' && /\/clasificar-consumo$/.test(r.url()))
+          respuestas.push(
+            r.json().then(
+              (c) => ({ estado: r.status(), cuerpo: c }),
+              () => ({ estado: r.status(), cuerpo: {} }),
+            ),
+          );
+      };
+      p.on('response', oir);
+      await foto(p, 'E143-7-clasificar');
+      await f.locator('[data-confirmar-clasificacion]').click();
+      const dialogo = p.locator('app-dialogo-autorizacion');
+      const hecho = p.locator('app-taller-cancelacion [data-hecho]');
+      await dialogo.or(hecho).first().waitFor();
+      E.clasificacion = { pidioDialogo: await dialogo.isVisible() };
+      if (E.clasificacion.pidioDialogo) {
+        E.clasificacion.valorPantalla = limpio(
+          (await dialogo
+            .locator('[data-valor]')
+            .innerText()
+            .catch(() => '')) ?? '',
+        );
+        await autorizarAqui(p, s.supervisor, 'Pieza abierta: cargo interno');
+        await foto(p, 'E143-7-autorizacion');
+        await dialogo.locator('[data-autorizar]').click();
+      }
+      await hecho.waitFor();
+      E.clasificacion.pantalla = limpio(await hecho.innerText());
+      p.off('response', oir);
+      const vistas = await Promise.all(respuestas);
+      const pide = vistas.find((x) => x.estado === 428);
+      const bien = vistas.find((x) => x.estado === 200);
+      E.clasificacion.pide = pide
+        ? {
+            estado: 428,
+            solicitudId: pide.cuerpo.solicitudId ?? null,
+            valorSolicitado: pide.cuerpo.valorSolicitado ?? null,
+          }
+        : null;
+      E.clasificacion.hecha = bien
+        ? { estado: 200, consumos: bien.cuerpo.consumos ?? [] }
+        : { estado: vistas.at(-1)?.estado ?? null };
+      await foto(p, 'E143-7-clasificada');
+      await p.locator('[data-cerrar-cancelacion]').click();
+      await anotar(7);
+    },
+  );
+
+  // ---------------------------------------------------------------- 8. Cancelar: 422 por el anticipo.
+  await paso(
+    '14.3 · 8. Cancelar responde 422 tal.orden.anticipo_pendiente (el anticipo tiene saldo)',
+    async () => {
+      E.cancelar8 = await intentarCancelar(
+        jefe.p,
+        E.folio,
+        'El cliente desiste del servicio',
+        'E143-8-cancelar-422',
+      );
+      await anotar(8);
+    },
+  );
+
+  // ---------------------------------------------------------------- 9. La caja devuelve el anticipo en dinero.
+  await paso('14.3 · 9. La caja devuelve los 500.00 del anticipo en dinero', async () => {
+    const p = cajero.p;
+    const folio = E.cancelar8?.folios?.[0] ?? E.pasos.at(-1)?.anticipo?.folios?.[0];
+    await turnoAbierto(p);
+    await irA(p, 'Ventas', 'Anticipos');
+    await p.getByRole('button', { name: `Ver ${folio}` }).click();
+    const d = p.locator('app-anticipo-detalle');
+    await d.locator('[data-saldo]').waitFor();
+    await d.getByText('En dinero', { exact: true }).click();
+    await d.getByLabel('Importe a devolver').fill(e3.anticipo);
+    await d.locator('ui-selector').locator('button, [role=combobox]').first().click();
+    await p.getByRole('option', { name: new RegExp(e3.motivoAnticipo) }).click();
+    await foto(p, 'E143-9-devolver');
+    const saldoAntes = limpio(await d.locator('[data-saldo]').innerText());
+    await d.locator('[data-devolver]').click();
+    // Si VEN pide autorización, la da el supervisor en esta terminal.
+    const pide = p.getByLabel('Acceso del autorizador');
+    await pide.or(d.locator('[data-devuelto]')).first().waitFor();
+    E.devolucionAnticipo = { folio, pidio: await pide.isVisible() };
+    if (E.devolucionAnticipo.pidio) {
+      await autorizarAqui(p, s.supervisor, 'El cliente desiste');
+      await p.locator('app-dialogo-autorizacion [data-autorizar]').click();
+    }
+    await d.locator('[data-devuelto]').waitFor();
+    E.devolucionAnticipo.aviso = limpio(await d.locator('[data-devuelto]').innerText());
+    // El aviso sale antes de que el panel vuelva a leer el anticipo: se espera (hasta 5 s) a que el saldo cambie.
+    let saldo = limpio(await d.locator('[data-saldo]').innerText());
+    for (let i = 0; i < 20 && saldo === saldoAntes; i++) {
+      await p.waitForTimeout(250);
+      saldo = limpio(await d.locator('[data-saldo]').innerText());
+    }
+    E.devolucionAnticipo.saldo = saldo;
+    await foto(p, 'E143-9-devuelto');
+    await d.getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await d.waitFor({ state: 'detached' });
+    await anotar(9);
+  });
+
+  // ---------------------------------------------------------------- 10. Cancelar: se sueltan las reservas.
+  await paso(
+    '14.3 · 10. Cancelar la orden: se sueltan las reservas, ningún documento',
+    async () => {
+      E.cancelar10 = await intentarCancelar(
+        jefe.p,
+        E.folio,
+        'El cliente desiste del servicio',
+        'E143-10-cancelada',
+      );
+      await anotar(10);
+    },
+  );
 }

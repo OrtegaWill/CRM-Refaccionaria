@@ -25,6 +25,8 @@ Prototipo de interfaz del POS y Design System (`Prototipo/`) aprobados como lín
 
 ## Iteraciones abiertas y reservas vigentes
 
+- **Traspaso DEC-344 (2026-12-29):** el código del central (`instalador/central/**` y las pruebas del central en Linux) es de `lab-refax` desde que ninguna iteración abierta lo toque; **IT-1278 (lab-refax)** reserva además las dos líneas del `ldd` de `instalador/linux/instalar.sh` (~454-455) y de `instalador/central/lib/central.sh` (~196-197). `win-claude` no abre IT-1272 ni la serie del modo local sobre el central hasta que IT-1278 esté en `main`; IT-1272 y las piezas del central de IT-1264 a IT-1268 pasan a `lab-refax`. `win-claude` conserva `linux/instalar.sh`, `instalador*.yml`, Windows y guías.
+
 **IT-388 (OC-06):** `Modulos/Taller/**`, pruebas de Taller, `migrations/tal/`, solución, anfitrión, pruebas de arquitectura y de SYN que listan módulos, migraciones de `core/` y `syn/`, `permisos.md`, `catalogo-api.md`, `catalogo-tablas.md`, `modelo-fisico.md`. **IT-389 (OC-22):** `app/taller/**`, `bibliotecas/nucleo/taller/**`, rutas, entornos, menú, banderas. **IT-390 (OC-33):** `Conceptos.cs`, pruebas de Catálogo, `app/catalogo/{concepto-formulario,conceptos,cambio-masivo}.ts`, SPEC-CAT-001. **IT-391 (documentos):** SC-029, especificaciones del taller, fila TAL del diccionario.
 
 
