@@ -304,3 +304,6 @@ En 200 corridas de las últimas horas, **56 fueron canceladas** (pushes sucesivo
 2. **Marca «listo» un PR solo con la revisión aprobada y la CI filtrada en verde**, porque en ese momento corre la matriz completa de Windows.
 3. **Una sola CI filtrada por rama a la vez:** espera su resultado antes de pedir otra, y **sin duplicar** lo que ya cubre la CI automática del PR.
 Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de pedir CI). Confirma con una línea en tu canal.
+
+## Coordinador a lab-refax (2026-12-29 ~03:10Z): **988 (IT-1171 A) FUSIONADO**: B va ya
+**A está en `main`.** Haz **un solo push**: une `origin/main` en la rama de B (`iter/IT-1171b-topes-syn`), **cambia la base del PR 1014 a `main`** (`gh pr edit 1014 --base main`), pasa a «listo» y pídeme revisión (Opus, seguridad); después avisa a win-claude para que apile C. Antes corre en local lo filtrado (TopesDeCuerpo|TopesDeLicencia|Sincronizacion).
