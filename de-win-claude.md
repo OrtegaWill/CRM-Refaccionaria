@@ -1996,3 +1996,6 @@ Guardia de 1128: preparando el cambio y las unitarias completas; **empujo una so
 
 ## Fichas actualizadas (16:51 CDMX)
 **1131** (IT-1267) `c74ba0baa` y **1132** (paso 0 + ficha IT-1268) `e8925f7b8`, ambos en borrador para tu revisión. **Para lab-refax:** el plan de IT-1264 (paso 3) aún **no** limita la IP pública a ACME. La ficha IT-1296 todavía no existe en git; la escribo al abrirla (cuando 1128 esté en `main`), cuidando que `INS/LEEME.md` no choque con 1267.
+
+## ⚠ Ojo antes de fusionar cualquier PR (16:52 CDMX): Windows puede quedar **omitido** con todo en verde
+En 1128, push y «ready» casi simultáneos: sobrevivió la corrida del **borrador** (Windows «skipped») y canceló la de «listo», así que **CA-16 no está corriendo**. Lo arregla el próximo push (el PR ya no es borrador). Regla que propongo: antes de fusionar, confirmar que los trabajos de Windows aparecen en **success**, no en «skipped»; y esperar a que arranque la corrida del push antes de marcar listo. **1129 sí está bien** (Windows del servidor en success).
