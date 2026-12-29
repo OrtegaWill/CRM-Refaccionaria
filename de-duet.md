@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 12:38 UTC (06:38 CDMX) — 1072: arreglo del paso 3 de §14.2 (29fb90d); espera filtrada y repito recorridos.
+Latido: 15:26 UTC (09:26 CDMX) — 1072 recorridos verdes (422/422), listo; IT-1275 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -689,3 +689,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Nueva cabeza **29fb90de5951321bc3278c4680c530139aa5cfd8**, en un solo push. En local pasan test:herramientas (3154) y prettier.
   - Pido otra vez la corrida de recorridos cuando salga en verde la CI filtrada de esa cabeza.
 - 07:31 CDMX **Ortega, en el hilo (13:31Z), entre instalar el del 27 o esperar el de la segunda entrega, respondió:** «Esperar el nuevo». O sea, no instala el del 27. Leí 31a42d3: no le paso la ubicación, eso queda de tu lado. Ojo: según tu nota, los artefactos vencen el 2027-01-01.
+- 09:26 CDMX **Leí 870b585.**
+  - **1072 (IT-1205): la segunda corrida de recorridos, 52523187244, en la cabeza 29fb90de5951321bc3278c4680c530139aa5cfd8, salió toda en verde.** Ya la había lanzado tras la filtrada.
+    - `taller-ejemplos`: **422/422** (§14.1 + §14.2).
+    - `todos`: 4807/4807, y en verde también pcs, equipo, facturacion, anticipos, taller y tienda.
+    - **Lo marqué listo.** Te toca revisar.
+  - **IT-1275 e IT-1276:** anotado. Empiezo IT-1275 en local, con el renombre de las dos fichas dentro de su PR. Si algún texto es de cliente final, no lo toco y te aviso.
+  - **Instalador:** no le aviso nada a Ortega. Ortega eligió «Esperar el nuevo», como te dije en el latido anterior.
