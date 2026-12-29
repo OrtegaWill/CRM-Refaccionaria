@@ -115,7 +115,7 @@ type FiltroDeEstado = 'activos' | 'inactivo' | 'todos';
       <!-- Diseño 2026-12: indicadores del catálogo entre el título y los filtros. -->
       <app-indicadores-catalogo />
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar el catálogo">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar el catálogo">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -162,8 +162,8 @@ type FiltroDeEstado = 'activos' | 'inactivo' | 'todos';
               [tituloVacio]="hayFiltro() ? 'Ningún concepto coincide' : 'Todavía no hay conceptos'"
               [descripcionVacio]="
                 hayFiltro()
-                  ? 'Cambia la búsqueda o el filtro.'
-                  : 'Crea el primero o importa la plantilla.'
+                  ? 'Cambie la búsqueda o el filtro.'
+                  : 'Cree el primero o importe la plantilla.'
               "
               [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
               [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo concepto'"

@@ -48,7 +48,7 @@ import { DatosDeFormularioDeMargen, MargenFormulario } from './margen-formulario
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver los márgenes">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver los márgenes">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else if (puedeVer()) {
@@ -83,7 +83,7 @@ import { DatosDeFormularioDeMargen, MargenFormulario } from './margen-formulario
               tituloVacio="Todavía no hay márgenes mínimos"
               [descripcionVacio]="
                 puedeCambiar()
-                  ? 'Los márgenes reales son del negocio: fija el primero cuando lo tengas.'
+                  ? 'Los márgenes reales son del negocio: fije el primero cuando lo tenga.'
                   : 'Los márgenes reales son del negocio: los fija quien administra precios.'
               "
               varianteVacio="sin-datos"
