@@ -33,24 +33,34 @@ if [ "$gh_ok" = 1 ]; then
   [ ${#commit} -eq 40 ] || commit=""
 fi
 
-# Puerta 1: 716 fusionado en integra/autorizacion-fase1, 669 fusionado en main, e integra al dia con main
-# (sin archivos de codigo de main que le falten; los de docs/ no cuentan).
+# Puerta 1: el PR 855 (base integra/autorizacion-fase1) esta MERGED, el PR 669 esta MERGED en main, y la
+# rama integra/autorizacion-fase1 no tiene commits propios sin fusionar: su cabeza es el commit de fusion
+# del PR 855 (mergeCommit.oid lo da GitHub tanto con squash como con merge o rebase). Si la rama
+# tiene commits despues de esa fusion, FALLA. Si no se puede saber, NO VERIFICABLE. No se compara
+# contra main: que main haya avanzado no es trabajo pendiente de la rama.
 p1() {
   [ "$gh_ok" = 1 ] || { res 1 "$NV" "sin gh autenticado"; return; }
-  local r716 r669 atras malas=""
-  r716=$(gh pr view 716 --repo "$R" --json state,baseRefName --jq '.state + " " + .baseRefName' 2>/dev/null) \
-    || { res 1 "$NV" "no se pudo leer el PR 716"; return; }
+  local r855 r669 est base moid head malas=""
+  r855=$(gh pr view 855 --repo "$R" --json state,baseRefName,mergeCommit \
+           --jq '.state + " " + .baseRefName + " " + (.mergeCommit.oid // "-")' 2>/dev/null) \
+    || { res 1 "$NV" "no se pudo leer el PR 855"; return; }
   r669=$(gh pr view 669 --repo "$R" --json state,baseRefName --jq '.state + " " + .baseRefName' 2>/dev/null) \
     || { res 1 "$NV" "no se pudo leer el PR 669"; return; }
-  [ "$r716" = "MERGED integra/autorizacion-fase1" ] || malas="$malas PR 716 ($r716);"
+  read -r est base moid <<<"$r855"
   [ "$r669" = "MERGED main" ] || malas="$malas PR 669 ($r669);"
+  if [ "$est" != MERGED ] || [ "$base" != integra/autorizacion-fase1 ]; then
+    malas="$malas PR 855 ($r855);"
+  fi
   if [ -n "$malas" ]; then res 1 FALLA "sin fusionar como debe:$malas"; return; fi
-  atras=$(gh api "repos/$R/compare/integra/autorizacion-fase1...main" \
-            --jq '[.files[]?.filename | select(startswith("docs/") | not)] | length' 2>/dev/null) \
-    || { res 1 "$NV" "no se pudo comparar integra con main"; return; }
-  [ -n "$atras" ] || { res 1 "$NV" "comparación integra/main sin datos"; return; }
-  if [ "$atras" != 0 ]; then res 1 FALLA "integra/autorizacion-fase1 atrasada: $atras archivo(s) de código de main que le faltan"; return; fi
-  res 1 PASA "716 en integra/autorizacion-fase1, 669 en main, integra al día con main"
+  [ ${#moid} -eq 40 ] || { res 1 "$NV" "el PR 855 no da el commit de fusión"; return; }
+  head=$(gh api "repos/$R/branches/integra/autorizacion-fase1" --jq .commit.sha 2>/dev/null) \
+    || { res 1 "$NV" "no se pudo leer la rama integra/autorizacion-fase1"; return; }
+  [ ${#head} -eq 40 ] || { res 1 "$NV" "la rama integra/autorizacion-fase1 sin cabeza legible"; return; }
+  if [ "$head" != "$moid" ]; then
+    res 1 FALLA "integra/autorizacion-fase1 tiene commits sin fusionar: cabeza ${head:0:7} distinta de la fusión del 855 (${moid:0:7})"
+    return
+  fi
+  res 1 PASA "PR 855 fusionado en integra/autorizacion-fase1 (${moid:0:7}); la rama no tiene commits propios pendientes; PR 669 en main"
 }
 
 # Puerta 2: IT-852 parte B fusionada (PR fusionado con «IT-852» y «parte B» en el título).

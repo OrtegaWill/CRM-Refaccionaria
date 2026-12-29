@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # IT-931: prueba de humo-posinstalacion.sh contra un servidor HTTPS simulado (python3) y un systemctl falso. No instala nada, no necesita root
-# y todo es ficticio (certificados efímeros en una carpeta temporal). Cubre AC-931-1 a AC-931-5.
+# y todo es ficticio (certificados efímeros en una carpeta temporal). Cubre AC-931-1 a AC-931-5 y AC-1126-2 (web servida: Taller y banderas.json).
 # Uso: probar-humo-linux.sh [ruta de humo-posinstalacion.sh]
 set -euo pipefail
 HUMO="${1:-$(cd "$(dirname "$0")" && pwd)/humo-posinstalacion.sh}"
@@ -43,24 +43,41 @@ hoja vencida "$(f '-300 days' -300d)" "$(f '-2 days' -2d)"
 # ---- Servidor simulado: MODO_RUTA = 401 | 200 ; el cuerpo del 200 lleva una llave ficticia que el guion jamás debe imprimir
 cat > "$T/servidor.py" <<FIN
 import http.server, ssl, sys, os
-crt, key, modo, puertof = sys.argv[1:5]
+crt, key, modo, puertof, web = sys.argv[1:6]
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def responder(self, c, cuerpo):
-        self.send_response(c); self.send_header('Content-Type','application/json'); self.end_headers(); self.wfile.write(cuerpo.encode())
+        datos = cuerpo if isinstance(cuerpo, bytes) else cuerpo.encode()
+        # Con Content-Length: sin él, curl lee hasta el cierre sin close_notify y sale con error en OpenSSL 3.
+        self.send_response(c); self.send_header('Content-Type','application/json'); self.send_header('Content-Length', str(len(datos))); self.end_headers(); self.wfile.write(datos)
     def do_GET(self):
         if self.path == '/api/v1/core/salud': self.responder(200, '{"baseDatos":"ok","estado":"ok","servidor":"ok"}')
+        elif not self.path.startswith('/api/'): self.web()
         elif modo == '200': self.responder(200, '{"llave":"$SENTINELA"}')
         else: self.responder(401, '{}')
+    def web(self):  # como ServidorWeb: el archivo si existe y, si no, el índice con 200 (o 404 si está la marca «sin-respaldo»)
+        f = os.path.join(web, self.path.lstrip('/'))
+        if not os.path.isfile(f):
+            if os.path.exists(os.path.join(web, 'sin-respaldo')): return self.responder(404, '')
+            f = os.path.join(web, 'index.html')
+        self.responder(200, open(f, 'rb').read())
 s = http.server.HTTPServer(('127.0.0.1', 0), H)
 c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain(crt, key); s.socket = c.wrap_socket(s.socket, server_side=True)
 open(puertof,'w').write(str(s.server_address[1])); s.serve_forever()
 FIN
 arrancar() {  # hoja modo
   [ -z "$PID" ] || { kill "$PID" 2> /dev/null; wait "$PID" 2> /dev/null || true; }
-  rm -f "$T/puerto"; python3 "$T/servidor.py" "$T/$1.crt" "$T/$1.key" "$2" "$T/puerto" & PID=$!
+  rm -f "$T/puerto"; python3 "$T/servidor.py" "$T/$1.crt" "$T/$1.key" "$2" "$T/puerto" "$T/web" & PID=$!
   for _ in $(seq 1 50); do [ -s "$T/puerto" ] && return 0; sleep 0.1; done; echo "FALLA  el servidor simulado no arrancó" >&2; exit 1
 }
+
+# ---- Web ficticia: índice y paquete principal con las banderas tal como las minifica el `ng build` de producción
+mkdir -p "$T/web"
+printf '<!doctype html>\n<html><body><app-root></app-root><script src="main-PRUEBA00.js" type="module"></script></body></html>\n' > "$T/web/index.html"
+web_con_taller() { echo 'var e={banderas:{inv:!0,fis:!1,anticipos:!0,taller:!0}};' > "$T/web/main-PRUEBA00.js"; }
+# Apagado, con un señuelo «taller:!0» fuera de las banderas: el humo no debe conformarse con él.
+web_sin_taller() { echo 'var m={taller:!0},e={banderas:{inv:!0,fis:!1,anticipos:!0,taller:!1}};' > "$T/web/main-PRUEBA00.js"; }
+web_con_taller
 
 # ---- Carpeta de instalación ficticia y systemctl falso
 C="$T/inst"; mkdir -p "$C/pki" "$C/migraciones" "$C/respaldos" "$C/configuracion"
@@ -105,5 +122,30 @@ pasa "AC-931-4 y AC-931-5: ruta protegida con 200 FALLA y la salida no contiene 
 correr --puertos-cerrados "$(cat "$T/puerto")"; esperar "puertos" 'FALLA  puerto .* abierto'
 correr --respaldo "$T/no-existe"; esperar "respaldo" 'FALLA  ruta de respaldo no escribible'
 pasa "puerto abierto y respaldo no escribible: FALLA"
+
+# ---- IT-1126: la web servida (AC-1126-2). Cada instalación falsa debe fallar solo por su causa.
+solo_falla() {  # etiqueta texto
+  [ "$RC" -ne 0 ] || falla "$1: debía fallar"
+  esperar "$1" "$2"
+  [ "$(grep -c '^FALLA' "$T/sal")" = 1 ] || { falla "$1: debía haber una sola comprobación en FALLA"; cat "$T/sal" >&2; }
+}
+sana() {  # etiqueta texto
+  [ "$RC" -eq 0 ] || { falla "$1: debía pasar con código 0"; cat "$T/sal" >&2; }
+  esperar "$1" "$2"
+}
+arrancar vigente 401; correr
+sana "AC-1126-2" 'PASA   web compilada con Taller encendido'; esperar "AC-1126-2" 'PASA   sin banderas.json'
+: > "$T/web/sin-respaldo"; correr; sana "AC-1126-2 (404)" 'PASA   sin banderas.json'; rm "$T/web/sin-respaldo"
+echo '{"banderas":{"taller":true,"fis":true}}' > "$T/web/banderas.json"; correr
+solo_falla "AC-1126-2" 'FALLA  existe banderas.json'; pasa "AC-1126-2: banderas.json en la instalación normal, FALLA"
+correr --tipo demo; sana "AC-1126-2" 'PASA   banderas.json no apaga Taller'
+echo '{"banderas": {"taller": false, "fis": true}}' > "$T/web/banderas.json"; correr --tipo demo
+solo_falla "AC-1126-2" 'FALLA  banderas.json de la demo apaga Taller'; pasa "AC-1126-2: banderas.json de la demo con Taller apagado, FALLA"
+rm "$T/web/banderas.json"; correr --tipo demo; sana "AC-1126-2" 'PASA   banderas.json no apaga Taller'
+web_sin_taller; correr
+solo_falla "AC-1126-2" 'FALLA  web sin Taller encendido'; pasa "AC-1126-2: paquete con Taller apagado, FALLA"
+web_con_taller
+correr --tipo otro; [ "$RC" -eq 2 ] || falla "--tipo desconocido debía salir con código 2"
+
 [ "$FALLO" -eq 0 ] || { echo "FALLA  probar-humo-linux.sh" >&2; exit 1; }
 echo "PASA   probar-humo-linux.sh"

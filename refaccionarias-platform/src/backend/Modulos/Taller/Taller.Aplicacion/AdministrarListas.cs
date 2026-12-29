@@ -3,6 +3,7 @@ using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Taller.Dominio;
+using Plataforma.Terceros.Contratos;
 
 namespace Plataforma.Taller.Aplicacion;
 
@@ -10,7 +11,7 @@ namespace Plataforma.Taller.Aplicacion;
 /// Listas de verificación y campos obligatorios de la recepción (SPEC-TAL-001 §6.1 puntos 3 y 4, «Listas y campos»; US-TAL-027). El sistema no inventa listas ni campos: los captura el negocio
 /// (N1, N2). Una lista no se borra: se desactiva; un punto que ya no viene queda inactivo, y las respuestas guardadas conservan su copia del texto.
 /// </summary>
-public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, RegistroDeTaller registro, IReloj reloj, IGeneradorIdentificador identificadores)
+public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, RegistroDeTaller registro, IReloj reloj, IGeneradorIdentificador identificadores, ITiposDeUnidad tiposDeUnidad)
 {
     public const int NombreMaximo = 200;
     public const int TextoDePuntoMaximo = 300;
@@ -149,6 +150,11 @@ public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOper
             return Resultado.Fallo<ListaDto>(valida.Error!);
         }
 
+        if (await TipoAjenoEnElCuerpoAsync(p.TipoUnidadId, ct) is { } tipoAjeno)
+        {
+            return Resultado.Fallo<ListaDto>(tipoAjeno);
+        }
+
         var nueva = id ?? identificadores.Nuevo();
         var (nombre, momento, activa, puntos) = valida.Valor;
         var ahora = Utiles.Truncar(reloj.Ahora);
@@ -199,6 +205,11 @@ public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOper
         if (!valida.EsCorrecto)
         {
             return Resultado.Fallo<ListaDto>(valida.Error!);
+        }
+
+        if (await TipoAjenoEnElCuerpoAsync(p.TipoUnidadId, ct) is { } tipoAjeno)
+        {
+            return Resultado.Fallo<ListaDto>(tipoAjeno);
         }
 
         var anterior = (await ObtenerAsync(id, ct))!;
@@ -267,9 +278,21 @@ public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOper
         ["puntos"] = l.Puntos.Select(p => new { p.Id, p.Numero, p.Texto, p.TipoRespuesta, p.Obligatorio, p.Activo }).ToList(),
     };
 
+    // ---------- Tipo de unidad (IT-1233; BR-CORE-001): lo resuelve TER por su contrato, con la empresa de la sesión ----------
+
+    private Task<bool> TipoExisteAsync(Guid tipoUnidadId, CancellationToken ct) => tiposDeUnidad.ExisteAsync(contexto.SesionRequerida.EmpresaId, tipoUnidadId, ct);
+
+    /// <summary>Como referencia en el cuerpo es un dato inválido; el texto no distingue el que no existe del que es de otra empresa.</summary>
+    private async Task<ErrorRegla?> TipoAjenoEnElCuerpoAsync(Guid? tipoUnidadId, CancellationToken ct) =>
+        tipoUnidadId is { } t && !await TipoExisteAsync(t, ct) ? ErroresTaller.DatoInvalido("tipoUnidadId", "No es un tipo de unidad válido.") : null;
+
     // ---------- Campos obligatorios ----------
 
-    public async Task<CamposDeRecepcionDto> CamposAsync(Guid tipoUnidadId, CancellationToken ct)
+    /// <summary>Nulo si el tipo de unidad no existe en la empresa.</summary>
+    public async Task<CamposDeRecepcionDto?> CamposAsync(Guid tipoUnidadId, CancellationToken ct) =>
+        await TipoExisteAsync(tipoUnidadId, ct) ? await LeerCamposAsync(tipoUnidadId, ct) : null;
+
+    private async Task<CamposDeRecepcionDto> LeerCamposAsync(Guid tipoUnidadId, CancellationToken ct)
     {
         var sesion = contexto.SesionRequerida;
         var filas = await sql.ListarAsync(
@@ -308,7 +331,12 @@ public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOper
             return Resultado.Fallo<CamposDeRecepcionDto>(ErroresTaller.DatosInvalidos(errores));
         }
 
-        var antes = await CamposAsync(tipoUnidadId, ct);
+        if (!await TipoExisteAsync(tipoUnidadId, ct))
+        {
+            return Resultado.Fallo<CamposDeRecepcionDto>(ErroresTaller.NoExiste("El tipo de unidad"));
+        }
+
+        var antes = await LeerCamposAsync(tipoUnidadId, ct);
         var ahora = Utiles.Truncar(reloj.Ahora);
         foreach (var (campo, obligatorio) in nuevos)
         {
@@ -318,7 +346,7 @@ public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOper
                 ct, Utiles.Origen(actor, ahora).Con(("@id", identificadores.Nuevo()), ("@e", actor.EmpresaId), ("@t", tipoUnidadId), ("@c", campo), ("@o", obligatorio)));
         }
 
-        var despues = await CamposAsync(tipoUnidadId, ct);
+        var despues = await LeerCamposAsync(tipoUnidadId, ct);
         await registro.BitacoraAsync(
             "tal_recepcion_campo", tipoUnidadId, "editar", antes.Campos.ToDictionary(c => c.Campo, c => (object?)c.Obligatorio), despues.Campos.ToDictionary(c => c.Campo, c => (object?)c.Obligatorio), ct);
         return Resultado.Correcto(despues);
