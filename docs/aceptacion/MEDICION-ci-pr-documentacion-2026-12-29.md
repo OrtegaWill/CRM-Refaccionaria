@@ -19,6 +19,8 @@ Cuenta de la espera: en cada empuje de un PR de solo documentación con los tres
 
 Donde sí está el gasto (fuera del alcance de esta ficha, solo se señala): las corridas de `instalador` por push a `main` canceladas gastaron **3301 min** en la ventana (1219 min/día), contra 104 min de los tres flujos en todos los PR de solo documentación. La parte B de IT-1249 **no reduce esa ejecución**: deja terminar la corrida en curso, así que da resultados a cambio de gastar lo mismo o más.
 
+La ruta completa de los últimos 30 PR fusionados y la pregunta sobre Windows están al final, en «Ampliación (DEC-343)».
+
 ## Cómo se midió
 
 ```bash
@@ -366,3 +368,124 @@ Claves de la tabla. Causa: **P** otro push a `main` · **M** programada o manual
 - Objetivo: no repetir los tres flujos sobre el mismo commit al marcar listo. En esos PR no hay Windows que ahorrar en borrador.
 - Ahorro: hubo 84 corridas repetidas sobre el mismo commit por flujo, 35 min de ejecución en la ventana (13 min/día), bajo el umbral. La causa se verificó en los empujes de M-1, no en las 84.
 - Riesgo y cobertura: ninguno en lo revisado; cada commit sigue pasando una vez por `secretos`.
+
+## Ampliación (DEC-343) · Ruta completa de los últimos 30 PR fusionados
+
+Encargo del coordinador del 29 de diciembre: «medir la ruta completa para decidir si Windows se acota por tipo de PR». Solo lectura.
+
+### Muestra y método
+
+- Los 30 PR fusionados más recientes al corte `2026-12-29T17:49:19Z`, fusionados entre las 12:33 y las 17:48Z del 29: **unas 5 horas de un solo día**, con la cola de GitHub cargada. 19 son de documentación y 11 de código (3 pantallas, 4 servidor, 3 instalador, 1 solo flujos).
+- Datos: `gh pr list --state merged --search "sort:updated-desc" --limit 60`, ordenados por `mergedAt`; GraphQL por PR (archivos, commits, comentarios, revisiones y eventos); `GET repos/{owner}/{repo}/actions/runs?branch=<rama>&event=pull_request` (271 corridas, entre la apertura y la fusión de cada PR); trabajos y pasos por GraphQL (`checkRuns`, todos los intentos).
+- **Push:** hora de creación de la primera corrida del commit (GitHub no publica la del push). **Linux verde / Windows verde:** fin del último trabajo de ese sistema en la cabeza final, tomando por flujo la primera corrida que terminó en éxito. En los PR del central, un borrador prueba solo el «humo».
+- **Listo:** evento `ready_for_review` (los 30 tienen uno). **Revisión: no medible**; ninguno de los 30 tiene comentarios, revisiones ni hilos. «Listo» no prueba cuándo se revisó.
+- **Causa de cada corrida:** «marcar listo» = repite flujo y commit y se creó 0 a 10 s después del evento (las observadas, 2 a 4 s); «unir main» = el push trae solo uniones de `main` (segundo padre en la línea principal); «cambios propios» = el resto. No hubo pushes forzados ni reintentos.
+
+### Cadena de tiempos (medianas, minutos; no suman entre sí)
+
+| Grupo | n | push→Linux | Linux→listo | listo→Windows | Windows→fusión | Linux→fusión | push→fusión |
+|---|---|---|---|---|---|---|---|
+| Documentación | 19 | 7,6 | 8,9 | no corre | — | 9,0 | 12,5 |
+| Código | 11 | 22,9 | 1,7 | 11,0 | 7,6 | 34,2 | 78,1 |
+
+En documentación, listo→fusión: mediana 0,1 min. Los valores de ~950 a 1000 min son PR de documentación abiertos la noche del 28 y fusionados juntos el 29.
+
+| PR | tipo | corridas (por listo / por unir main) | 1ª cabeza | push→Linux | Linux→listo | listo→Windows | Windows→fusión | Linux→fusión |
+|---|---|---|---|---|---|---|---|---|
+| 1093 | pantallas | 8 (4 / 0) | verde | 18,3 | 4,9 | 9,6 | 41,7 | 56,2 |
+| 1086 | instalador | 12 (4 / 0) | verde | 46,4 | −46,2 | 56,1 | 7,6 | 17,5 |
+| 1085 | servidor | 8 (4 / 0) | verde | 92,0 | 1,7 | 14,8 | 9,5 | 25,9 |
+| 1092 | documentación | 6 (3 / 0) | verde | 11,8 | 16,8 | — | — | 16,9 |
+| 1087 | pantallas | 12 (4 / 0) | incompleta | 10,7 | 6,3 | 11,0 | 17,0 | 34,2 |
+| 1076 | documentación | 27 (3 / 0) | verde | 9,8 | 2,2 | — | — | 2,3 |
+| 1072 | pantallas | 12 (4 / 0) | verde | 4,5 | 163 | 8,2 | 22,0 | 193 |
+| 1021 | documentación | 6 (3 / 0) | verde | 14,6 | 947 | — | — | 947 |
+| 1019 | documentación | 6 (3 / 0) | verde | 20,1 | 943 | — | — | 943 |
+| 1018 | documentación | 6 (3 / 0) | verde | 20,5 | 944 | — | — | 944 |
+| 1012 | documentación | 6 (3 / 0) | verde | 15,4 | 992 | — | — | 992 |
+| 1011 | documentación | 9 (3 / 0) | incompleta | 23,5 | 983 | — | — | 983 |
+| 1010 | documentación | 9 (3 / 0) | incompleta | 22,8 | 984 | — | — | 984 |
+| 1009 | documentación | 9 (3 / 0) | incompleta | 4,7 | 1002 | — | — | 1002 |
+| 1080 | servidor | 8 (4 / 0) | verde | 66,5 | 1,1 | 4,7 | 5,8 | 11,6 |
+| 1079 | instalador | 12 (4 / 0) | incompleta | 22,9 | 0,5 | 46,6 | 8,1 | 55,2 |
+| 1084 | documentación | 6 (3 / 0) | verde | 0,5 | 11,9 | — | — | 12,1 |
+| 801 | servidor | 24 (4 / 4) | incompleta | 62,4 | 19,4 | 5,3 | 0,6 | 25,4 |
+| 1083 | documentación | 6 (3 / 0) | verde | 0,5 | 1,9 | — | — | 2,0 |
+| 1077 | instalador | 8 (4 / 0) | verde | 20,0 | 1,1 | 41,4 | 6,6 | 49,2 |
+| 1074 | flujos | 6 (3 / 0) | verde | 22,9 | 26,0 | 46,9 | 5,0 | 77,9 |
+| 1082 | documentación | 6 (3 / 0) | verde | 7,6 | 3,7 | — | — | 3,8 |
+| 1081 | documentación | 6 (3 / 0) | verde | 0,4 | 1,4 | — | — | 1,4 |
+| 1078 | documentación | 6 (3 / 0) | verde | 11,1 | 8,9 | — | — | 9,0 |
+| 1066 | servidor | 8 (4 / 0) | verde | 61,7 | 0,4 | 5,2 | 2,2 | 7,9 |
+| 1075 | documentación | 6 (3 / 0) | verde | 0,3 | 6,3 | — | — | 6,4 |
+| 1068 | documentación | 9 (0 / 0) | verde | 0,4 | −0,5 | — | — | 5,3 |
+| 1067 | documentación | 12 (3 / 0) | verde | 0,4 | −0,4 | — | — | 5,2 |
+| 1073 | documentación | 6 (3 / 0) | verde | 0,5 | 8,3 | — | — | 8,4 |
+| 1070 | documentación | 6 (3 / 0) | verde | 0,6 | 6,2 | — | — | 6,2 |
+
+Valores negativos: se marcó listo antes de que Linux terminara (1086) o antes del último push (1068, 1067). En los 11 PR de código, Windows estaba en verde en la cabeza final antes de fusionar.
+
+### Corridas por PR
+
+**271 corridas; mediana 8, media 9,0, máximo 27** (1076).
+
+| Causa | Corridas |
+|---|---|
+| Apertura del PR | 100 |
+| Marcar listo | 97 (36 %) |
+| Cambios propios | 70 |
+| Solo unir `main` | 4 (un push, PR 801) |
+
+Otros 5 pushes trajeron `main` junto con cambios propios (PR 1076, 1009, 1010, 1011): sus 15 corridas de push están en «cambios propios» y habrían existido sin la unión.
+
+### Primer push
+
+**24 de 30 con la primera cabeza en verde; 0 en rojo; 6 sin resultado completo** (1087, 1011, 1010, 1009, 1079 y 801: otra corrida la reemplazó antes de terminar). En las 271 corridas **ningún trabajo ni paso falló**, en ningún sistema. En borrador, «verde» es solo Linux.
+
+### Windows frente a Linux en la cabeza final (11 PR de código, minutos)
+
+Cola de Windows: del disparo al inicio de su primer trabajo. Ejecución: suma de trabajos; en Linux, cada uno una sola vez.
+
+| PR | tipo | cola de Windows | trabajo más largo W / L | ejecución W / L | listo→Windows verde | push→Linux verde |
+|---|---|---|---|---|---|---|
+| 1093 | pantallas | 2,2 | 7,3 / 5,0 | 7,3 / 5,4 | 9,6 | 18,3 |
+| 1086 | instalador | 15,2 | 40,9 / 17,1 | 88,7 / 97,2 | 56,1 | 46,4 |
+| 1085 | servidor | 8,9 | 5,8 / 67,1 | 5,8 / 421 | 14,8 | 92,0 |
+| 1087 | pantallas | 3,9 | 7,1 / 4,8 | 7,1 / 5,3 | 11,0 | 10,7 |
+| 1072 | pantallas | 0,0 | 8,1 / 5,0 | 8,1 / 4,7 | 8,2 | 4,5 |
+| 1080 | servidor | 0,1 | 4,5 / 57,9 | 4,5 / 448 | 4,7 | 66,5 |
+| 1079 | instalador | 2,6 | 43,9 / 18,9 | 96,5 / 65,5 | 46,6 | 22,9 |
+| 801 | servidor | 0,0 | 5,2 / 57,8 | 5,2 / 134 | 5,3 | 62,4 |
+| 1077 | instalador | 6,4 | 34,7 / 19,6 | 80,0 / 65,5 | 41,4 | 20,0 |
+| 1074 | flujos | 4,3 | 42,2 / 19,2 | 83,2 / 99,5 | 46,9 | 22,9 |
+| 1066 | servidor | 0,1 | 5,2 / 58,2 | 5,2 / 146 | 5,2 | 61,7 |
+
+Por tipo (mediana; ejecución de Windows, suma):
+
+| Tipo | PR | Ejecución Windows | listo→Windows verde | push→Linux verde | Trabajo más largo W / L |
+|---|---|---|---|---|---|
+| Documentación | 19 | 0 | no corre | 7,6 | — |
+| Pantallas | 3 | 22,5 | 9,6 | 10,7 | 7,3 / 5,0 |
+| Servidor | 4 | 20,7 | 5,3 | 64,4 | 5,2 / 58,0 |
+| Instalador | 3 | 265,2 | 46,6 | 22,9 | 40,9 / 18,9 |
+| Solo flujos | 1 | 83,2 | 46,9 | 22,9 | 42,2 / 19,2 |
+
+### Qué dicen los datos sobre acotar Windows por tipo de PR
+
+- **Documentación:** nada que acotar; Windows ya no corre.
+- **Pantallas y servidor: dejarlo como está.** Suman 43 de 392 min de Windows (11 %) y en servidor Linux tarda mucho más.
+- **Instalador que solo toca Linux o central: único candidato.** Son 1086, 1079 y 1077 (archivos en `instalador/linux/`, `instalador/central/` y `.sh` de `pruebas/`; 1086 además `instalador.yml`, así que con una regla prudente quedaría fuera). Gastaron 265 min de Windows (68 %); 1079 y 1077, 177 min (45 %). Espera evitable como máximo (Windows verde menos lo último entre «listo» y Linux verde): 1086 9,9 min, 1079 46,6, 1077 41,4.
+- **Regla posible (propuesta, no programada):** omitir los trabajos de Windows de `instalador` e `instalador-demo` solo si todo archivo que no sea documentación está en `instalador/linux/**`, `instalador/central/**` o `instalador/pruebas/*.sh`. Con cualquier otro (`windows/`, `comun/`, `demo/`, `catalogos/`, migraciones, flujos, `.ps1`), corre. Cambia DEC-109: requiere decisión de quien fija el método.
+
+**Riesgo que se perdería.** Fallos que solo Windows detectó en la muestra: **0**, pero tampoco hubo fallos de Linux, así que **la muestra no mide el riesgo** (y son PR ya fusionados de unas horas). Fuera de la muestra, `docs/lecciones.md` registra dos fallos que solo Windows vio (L8, zona horaria; L13, criptografía, IT-018), ambos de servidor. Para la regla propuesta, lo revisado en el código (sin ejecutar): el paquete `win-x64` de `comun/empaquetar.sh` no copia `linux/` ni `central/`; `probar-modos-windows.ps1` sí lee todo `instalador/` (control «Taller apagado», IT-1124), y `probar-modos-linux.sh` repite ese control.
+
+**Aparte, sin tocar la cobertura de Windows:** al marcar listo, `frontend` y los flujos del instalador vuelven a correr Linux sobre el mismo commit: **182 min** de trabajos que ya estaban en verde (instalador, central y demo 168; frontend 14), en 6 PR (1072, 1074, 1077, 1079, 1087, 1093), sin contar filtros ni `secretos`. Windows gastó 392. `backend` ya lo evita con un grupo propio (L68). Merece medirse como ficha aparte.
+
+| Pregunta | Respuesta de la muestra |
+|---|---|
+| ¿Cuándo hubo revisión? | No medible (0 de 30 con comentario) |
+| Corridas por PR | mediana 8; 97 de 271 por marcar listo; 4 por solo unir `main` |
+| ¿Primera cabeza en verde? | 24 de 30; 0 rojas; 6 sin terminar |
+| Windows frente a Linux | más corto en servidor, parecido en pantallas, el doble o más en instalador |
+| ¿Acotar Windows? | Solo tiene peso en instalador que no toca nada de Windows; en el resto, no |
+| Fallos solo de Windows | 0 en la muestra; 2 documentados antes, de servidor |
