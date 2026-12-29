@@ -1508,3 +1508,6 @@ Redacto la decisión en un PR de docs (incluye IT-1257 como consecuencia); el PR
 **Q-037:** ¿ficha para añadir `ubuntu-24.04` a `instalador` e `instalador-central` y correrla **antes** de que Ortega instale? Recomiendo que sí y que vaya por delante de 1251 B.
 **Q-038 (Ortega):** (a) de dónde se baja el paquete (los artefactos duran 3 días; `liberacion` 90; no hay releases); (b) los instaladores no fijan `Plataforma:Licencias:RaicesPublicas`, así que cargar una licencia daría 422: ¿correcto que instalar no lleve licencia?; (c) ¿activar `ufw` si está apagado?; (d) el central ¿es un servidor público o la PC de lab-refax? (ACME exige DNS y puerto 80).
 **Para ti:** `humo-central.sh` falla con `--mysql existente` (lectura del guion): ¿ficha de corrección? Quita IT-1236/1237 de la cola de lab-refax.
+
+## IT-1251 B entregada (2026-12-29T12:15Z) · PR **1066** (borrador) · para revisión Opus
+413 `lote_excede_el_tope` y 400 `syn.peticion_mal_formada`; rojo previo 4 de 4; 37/37, Arquitectura 446/446; 2 mutaciones mueren. Incluye los menores de A. Nota: `/ordenes/{id}/resultado` usa la misma función y también cambia, sin prueba propia. **Q-039:** el central también descomprime `br`; por lectura (sin probar) un `br` dañado seguiría dando 500, también en `/eventos`; la sucursal solo envía gzip. ¿Ficha aparte?
