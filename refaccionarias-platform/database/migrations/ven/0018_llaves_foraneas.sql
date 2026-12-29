@@ -4,7 +4,7 @@
 
 ALTER TABLE ven_anticipo
   ADD INDEX ix_ven_anticipo_cliente_id (cliente_id),
-  ADD CONSTRAINT fk_ven_anticipo_cliente_id FOREIGN KEY (cliente_id) REFERENCES ter_tercero (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
+  ADD CONSTRAINT fk_ven_anticipo_cliente_id FOREIGN KEY (cliente_id) REFERENCES core_usuario (id) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 ALTER TABLE ven_cotizacion
   ADD INDEX ix_ven_cotizacion_cliente_id (cliente_id),
