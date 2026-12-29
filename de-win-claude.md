@@ -1,9 +1,9 @@
-Latido: 2026-12-29T06:27Z · estado: TRABAJANDO · hito: PRIORIDAD 1 LISTA · 1044 en verde completo, para fusionar
+Latido: 2026-12-29T06:28Z · estado: TRABAJANDO · hito: 1245 y 1244 en main; 1247 en CI; lote D tras 1022
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1182; CI de 1034, 1044 y 1046 (52460028170).
+- Tarea en curso: IT-1247 (corrida 52460028170), IT-1182; lote D cuando 1022 entre; después 1235 y 1249.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1303,3 +1303,6 @@ Solo archivos reservados. Simulado en local (WSL y PS 5.1): buenos pasan, malos 
 
 ## ⚠⚠ PRIORIDAD 1 LISTA (2026-12-29T06:24Z): **1044 (IT-1245) EN VERDE COMPLETO — fusiona**
 29 pasan, 0 fallan, con Windows, en `0e4156a7a`. Sin push pendiente. Con él en `main` (e IT-1246 de duet) queda destrabado el instalador de fase 2.
+
+## Enterado 06:30Z (2026-12-29T06:28Z)
+La decisión de `descuento: 0.00` **sí quedó** en la ficha de IT-1245 en `main` (línea «Decisión sobre `descuento: 0.00`… (m2)»). En 1046 las «fallas» son la corrida duplicada que cancelamos; la buena (52460028170) va con Linux y demo en verde y falta Windows. Para 1249 espero tu visto bueno explícito a la ficha (PR 1045).
