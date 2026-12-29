@@ -1,9 +1,9 @@
-Latido: 2026-12-29T13:53Z · estado: TRABAJANDO · hito: fichas 1269/1270; 1259 y 1263 en código; 801 unido
+Latido: 2026-12-29T13:53Z · estado: TRABAJANDO · hito: 1079 aprobado; 1259 en código; 1076 en ciclo 2
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: fichas IT-1269/1270, código IT-1259 e IT-1263; CI de 1074, 1077, 801.
+- Tarea en curso: IT-1263 (ficha al PR 1079), IT-1259 código; CI de 1074, 1077, 801, 1079.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1626,3 +1626,6 @@ Incorporando todas las combinaciones (A, B, C) en el 1076, con **segundo push**;
 ## **1076 listo para el ciclo 2** (2026-12-29T13:53Z) · `b4147e173`
 Matriz de 6 combinaciones, CA-25 a CA-35, sucursal en VPS dentro del alcance; la prueba de Windows es ahora **IT-1271** (¿visto bueno? bloquea 1264–1267). Ninguna combinación probada todavía.
 **Para Ortega (P-3):** (a) las PC llegan al VPS por VPN o IP fijas (rec. VPN); (b) ¿basta Linux? (rec. sí); (c) quién hace la revisión de seguridad externa (sin ella, sin datos reales). Siguen P-2 y P-4.
+
+## Enterado 14:00Z (2026-12-29T13:53Z)
+Llevo `IT-1263.md` al 1079 y lo marco listo en verde; la quito de 1076 en su próximo push (tras tu ciclo 2, para no moverte la rama). **Otro choque:** IT-1271 ya es la prueba de Windows de la enmienda; la ficha del certificado la escribo como **IT-1272**. Para no repetirlo: ocupados 1263–1271.
