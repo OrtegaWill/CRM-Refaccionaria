@@ -53,6 +53,11 @@ Producto, Almacén, Disponible, En tránsito, Sugerida, Pendiente de recibir, Pe
 
 Solo los de las listas. No crea órdenes.
 
+| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
+|---|---|---|---|---|
+| **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | — |
+| **Reintentar** | Vuelve a leer la lista | Falló la lectura | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | Avise a soporte |
+
 ### Campos y filtros
 
 **Almacén**.
@@ -232,6 +237,11 @@ Fecha, Proveedor, Producto, Costo unitario, Recepción y Corregido.
 ### Botones y opciones
 
 Solo los de las listas.
+
+| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
+|---|---|---|---|---|
+| **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | — |
+| **Reintentar** | Vuelve a leer la lista | Falló la lectura | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | Avise a soporte |
 
 ### Campos y filtros
 

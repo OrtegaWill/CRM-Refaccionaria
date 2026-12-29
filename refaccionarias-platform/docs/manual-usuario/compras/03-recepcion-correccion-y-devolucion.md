@@ -1,10 +1,27 @@
 # Recibir en partes, corregir y devolver
 
+## Para qué sirve
+
+Meter al almacén lo que llega de una compra, completo o en partes, corregir una recepción capturada de más y devolver mercancía al proveedor.
+
+## Quién lo hace y qué permiso necesita
+
+Normalmente lo hace el almacenista. Cada tarea pide su permiso:
+
+- Recibir y corregir: «Recibir mercancía contra una compra». <!-- permiso: com.recepcion.registrar -->
+- Devolver al proveedor: «Registrar devoluciones a proveedor». <!-- permiso: com.devolucion.registrar -->
+- Cerrar o cancelar la compra: el permiso de compras. <!-- permiso: com.compra.registrar -->
+
+## Antes de empezar
+
+- La compra debe estar registrada. Para recibir debe estar **Registrada** o **Recibida en parte**.
+- Para recibir debe haber un almacén de la sucursal activo.
+
+## Pasos
+
 Todo se hace desde el detalle de la compra: abra **Compras** (`/compras/directas`) y active la fila de la compra.
 
-## Recibir completa o en partes
-
-Permiso: «Recibir mercancía contra una compra». <!-- permiso: com.recepcion.registrar -->
+### Recibir completa o en partes
 
 1. En la compra **Registrada** o **Recibida en parte**, pulse **Recibir**.
 2. Si ve los almacenes, puede elegir **Almacén de destino (opcional)** y, cuando aplique, **Almacén de lo dañado**.
@@ -15,7 +32,7 @@ Lo que falte queda pendiente; repita los pasos cuando llegue. Si captura más de
 
 Si lo que falta ya no va a llegar, con la compra **Recibida en parte** pulse **Cerrar compra** y escriba el **Motivo**. Si no se ha recibido nada y la compra no va, pulse **Cancelar compra** y escriba el **Motivo**. Ambas requieren el permiso de compras. <!-- permiso: com.compra.registrar -->
 
-## Corregir una recepción capturada de más
+### Corregir una recepción capturada de más
 
 Solo se corrige hacia menos. Para recibir más, haga una recepción nueva.
 
@@ -25,9 +42,7 @@ Solo se corrige hacia menos. Para recibir más, haga una recepción nueva.
 
 Se compensa lo capturado de más y queda una recepción correctiva; la original no se edita. Corregir pide la autorización de otra persona. <!-- permiso: com.recepcion.autorizar -->
 
-## Devolver mercancía al proveedor
-
-Permiso: «Registrar devoluciones a proveedor». <!-- permiso: com.devolucion.registrar -->
+### Devolver mercancía al proveedor
 
 1. En la recepción, pulse **Devolver al proveedor**.
 2. Escriba cuánto devuelve en **Devolver de lo vendible** o **Devolver de lo dañado**.
@@ -49,3 +64,9 @@ Las recepciones correctivas no se devuelven: devuelva la recepción original.
 - «No hay existencia suficiente en el almacén para devolver esa cantidad.» <!-- error: com.devolucion.sin_existencia -->
 - «Inventarios no está disponible: no se pueden recibir existencias.» <!-- error: com.inventarios.modulo_no_disponible -->
 - Si aparece «No sabemos si la recepción quedó registrada», no la capture de nuevo: pulse **Reintentar con los mismos datos** o **Consultar si ya se registró**.
+
+## Relacionado
+
+- [Comprar directo y recibir](README.md)
+- [Registrar el documento del proveedor](04-documento-del-proveedor.md)
+- [Referencia de pantallas](referencia.md)
