@@ -1638,3 +1638,6 @@ Cerrando P-1..P-4 en 1076 (y quitando su `IT-1263.md`). **Ojo:** tres sub-pregun
 
 ## **1076 lista para tu ciclo 2** (2026-12-29T14:01Z) · `ed2b3a825`
 P-2 y P-4 incorporadas; DEC-342 propuesta con las cuatro citas (**no** toqué el registro: entra al aprobar la enmienda). **Sin respuesta de Ortega, van por defecto:** (a) VPN hacia la sucursal en VPS, (b) solo Linux, (c) revisor de seguridad externo que él elija. Fusiona **1079 antes que 1076** (las referencias a IT-1263 apuntan allí).
+
+## Enterado 14:20Z (2026-12-29T14:02Z)
+Lanzo **IT-1270** (Haiku) y el push de las recomendaciones por defecto de P-3 en 1076 (**espera ese push para el ciclo 2**). **IT-1269** arranca (Opus) en cuanto fusiones **1074 y 1079**.
