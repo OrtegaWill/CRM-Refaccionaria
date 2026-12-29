@@ -155,7 +155,7 @@ describe('Pagos a proveedores y reversa (IT-405; SPEC-FIN-002 §5.2, BR-FIN-003)
 
   it('sin fin.cxp.administrar (ni siquiera consultar) no hay pagos ni se consulta', async () => {
     const m = await montar(['fin.cxp.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver los pagos a proveedores');
+    expect(m.el.textContent).toContain('No tiene permiso para ver los pagos a proveedores');
     expect(m.el.querySelector('[data-nuevo]')).toBeNull();
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/pagos-proveedor`));
   });
@@ -362,7 +362,7 @@ describe('Pagos a proveedores y reversa (IT-405; SPEC-FIN-002 §5.2, BR-FIN-003)
     (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(`${FIN}/pagos-proveedor/pg-1/revertir`);
-    expect(panel().textContent).toContain('Elige el motivo');
+    expect(panel().textContent).toContain('Elija el motivo');
     await elegirOpcion(m.esperar, panel(), 'Motivo de la reversa', 'Motivo de prueba');
     (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
     await m.esperar();

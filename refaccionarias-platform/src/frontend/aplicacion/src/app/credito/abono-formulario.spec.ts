@@ -662,8 +662,8 @@ describe('Un solo abono sin respuesta por cliente en el navegador (IT-359; DEC-2
     await capturar(m, 'cliente-uno');
     const texto = impedido(m)?.textContent ?? '';
     expect(texto).toContain('Este cliente tiene un abono del que todavía no se sabe');
-    expect(texto).toContain('Si esa pestaña sigue abierta, resuélvelo allá');
-    expect(texto).toContain('Si ya la cerraste');
+    expect(texto).toContain('Si esa pestaña sigue abierta, resuélvalo allá');
+    expect(texto).toContain('Si usted ya la cerró');
     expect(botonCobrar(m).disabled).toBe(true);
     await enter(m);
     m.c.cobrar(new Event('submit'));

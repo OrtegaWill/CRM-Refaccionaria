@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # IT-1292 (AC-1292-1 y AC-1292-2): la detección de secretos ve también lo escrito en commits de fusión.
+# IT-1294 (AC-1294-1 y AC-1294-2, casos 10 a 12): también en las fusiones de 3 o más padres (octopus).
 # Extrae el paso del propio flujo y lo ejecuta sobre repositorios temporales que borra al salir.
 # Uso: probar-secretos-fusion.sh [secretos.yml]. Necesita Docker.
-# Salida: 0 pasan los 9 casos; 1 falla alguno; 2 no se pudo probar (nunca 0). Bash 3.2.
+# Salida: 0 pasan los 12 casos; 1 falla alguno; 2 no se pudo probar (nunca 0). Bash 3.2.
 # El valor es falso y se arma por partes al correr: aquí no hay nada que gitleaks marque.
 set -u
 
@@ -125,6 +126,32 @@ printf 'linea de la rama\nlinea de main\n' > "$REPO/comun.txt"
 confirmar fusion
 RESUELTA_BASE="$(g rev-parse main)"; RESUELTA_CABEZA="$(g rev-parse HEAD)"
 
+# main, `iter` y otras dos ramas, cada una con su archivo; deja la fusión de 3 padres sin confirmar en `iter`.
+preparar_pulpo() {
+  nuevo_repo "$1"
+  g checkout -q iter; printf 'rama\n' > "$REPO/rama.txt"; confirmar rama
+  g checkout -q -b uno main; printf 'uno\n' > "$REPO/uno.txt"; confirmar uno
+  g checkout -q -b dos main; printf 'dos\n' > "$REPO/dos.txt"; confirmar dos
+  g checkout -q iter
+  g merge -q --no-ff --no-commit uno dos > /dev/null 2>&1 || no_probado "la fusión de 3 padres no debía tener conflicto"
+}
+
+confirmar_pulpo() {
+  confirmar fusion
+  [ -n "$(g rev-list --min-parents=3 HEAD)" ] || no_probado "la fusión no salió de 3 padres"
+}
+
+# Casos 10 y 11: un valor escrito solo en la fusión de 3 padres.
+preparar_pulpo pulpo
+printf 'clave = %s\n' "$FALSO" > "$REPO/colado.txt"
+confirmar_pulpo
+PULPO_BASE="$(g rev-parse main)"; PULPO_CABEZA="$(g rev-parse HEAD)"
+
+# Caso 12: fusión de 3 padres sin valores.
+preparar_pulpo pulpolimpio
+confirmar_pulpo
+PULPOLIMPIO_BASE="$(g rev-parse main)"; PULPOLIMPIO_CABEZA="$(g rev-parse HEAD)"
+
 FALLAS=0
 # caso <número> <halla|nada|rojo> <repo> <evento> <base> <cabeza> <descripción>
 caso() {
@@ -157,9 +184,12 @@ caso 7 nada resuelta pull_request "$RESUELTA_BASE" "$RESUELTA_CABEZA" "conflicto
 caso 8 nada limpia push "" "$LIMPIA_CABEZA" "fusión limpia que trae un exceptuado, push"
 INEXISTENTE="$(printf '%040d' 0 | tr 0 d)"
 caso 9 rojo normal pull_request "$INEXISTENTE" "$NORMAL_CABEZA" "BASE inexistente (git falla), PR"
+caso 10 halla pulpo pull_request "$PULPO_BASE" "$PULPO_CABEZA" "valor solo en una fusión de 3 padres, PR"
+caso 11 halla pulpo push "" "$PULPO_CABEZA" "valor solo en una fusión de 3 padres, push"
+caso 12 nada pulpolimpio pull_request "$PULPOLIMPIO_BASE" "$PULPOLIMPIO_CABEZA" "fusión de 3 padres sin valores, PR"
 
 if [ "$FALLAS" -ne 0 ]; then
-  echo "NO PASA: $FALLAS de 9 casos fallan."
+  echo "NO PASA: $FALLAS de 12 casos fallan."
   exit 1
 fi
-echo "PASA: 9 de 9 casos."
+echo "PASA: 12 de 12 casos."

@@ -20,9 +20,11 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
     /// La ficha de descarga del móvil (SPEC-SYN-001 §5) es un secreto de un solo uso que viaja en la ruta: desde el tramo
     /// que sigue a <c>/syn/activacion/movil/</c> todo se sustituye por un marcador (IT-1173, NFR-OBS-04). Por segmentos y sin
     /// distinguir mayúsculas, como el enrutado, y con barras repetidas (<c>movil//ficha</c>); <c>movilidad</c> o <c>movil-x</c> no coinciden.
+    /// La barra codificada <c>%2F</c> cuenta como barra en todo el tramo: el servidor la deja así en la ruta y la petición responde 404,
+    /// pero la ficha seguiría viva y en claro en el registro (IT-1210). Solo decide qué se oculta: lo demás se registra como llegó.
     /// </summary>
     private static readonly Regex FichaDeMovil = new(
-        @"(/+syn/+activacion/+movil/+)[^/].*$",
+        @"((?:/|%2F)+syn(?:/|%2F)+activacion(?:/|%2F)+movil(?:/|%2F)+)(?!/|%2F).+$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline,
         TimeSpan.FromMilliseconds(50));
 

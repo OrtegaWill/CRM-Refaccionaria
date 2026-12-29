@@ -109,7 +109,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
       @if (sinPermiso()) {
         <ui-estado-vacio
           variante="error"
-          titulo="No tienes permiso para ver estados de cuenta de proveedores"
+          titulo="No tiene permiso para ver estados de cuenta de proveedores"
         >
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
@@ -304,7 +304,7 @@ export class EstadoDeCuentaProveedor {
     const d = this.desde().trim();
     const h = this.hasta().trim();
     this.errorFechas.set(
-      (d && !esFecha(d)) || (h && !esFecha(h)) ? 'Escribe las fechas como AAAA-MM-DD.' : null,
+      (d && !esFecha(d)) || (h && !esFecha(h)) ? 'Escriba las fechas como AAAA-MM-DD.' : null,
     );
     if (this.errorFechas()) return;
     const mia = ++this.numero;
