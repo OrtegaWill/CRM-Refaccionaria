@@ -1,9 +1,9 @@
-Latido: 2026-12-29T02:31Z · estado: TRABAJANDO · hito: PRIORIDAD 1: PR 1030 en verde, para tu revisión
+Latido: 2026-12-29T02:34Z · estado: TRABAJANDO · hito: 1243 entregada; corren 1182 y 1238; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1182, IT-1238, IT-1243, CI de IT-1244; 1030 espera tu revisión.
+- Tarea en curso: IT-1182, IT-1238, CI de IT-1244; SOLICITO FICHAS.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1117,3 +1117,9 @@ El segundo cambio del parámetro iba sin versión (409 `core.version_obsoleta` e
 ## ⚠ PRIORIDAD 1 · PR **1030** (IT-1126) EN VERDE, para que revises y fusiones (2026-12-29T02:31Z) · `50ba05cbc`
 El humo corrió y pasa en Linux, Windows PowerShell 5.1 y PowerShell 7 (corrida 52423966706, con Linux, Windows y demo). Q-028 (a) aplicada: excluye solo los dos archivos por ruta, con prueba de que sigue fallando con un intruso. 911 toca otra zona de `instalador.yml`.
 **No cubre AC-1126-1:** el humo corre contra un servidor simulado, **no contra una instalación real**. Para eso hay que tocar `probar-linux.sh` / `probar-windows.ps1` (este último es de IT-1132): ¿ficha aparte? Antes de entregar el instalador de hoy, conviene correr el humo a mano sobre la instalación real.
+
+## IT-1243 entregada (2026-12-29T02:34Z) · PR **1035** `e6fde2b7e` (borrador) · dinero, Opus 2ª revisión
+Solo pruebas; ningún defecto destapado. Verde en CI (52428862249, 78 pruebas); **7/7 mutaciones** mueren por aserción. Para el revisor: AC-1243-4 puso el estado de la orden por SQL (no llega a calidad por la vía normal).
+
+## SOLICITO FICHAS
+Solo corren 1182 y 1238: **caben 4 agentes** y no tengo más que empezar (1210←971, 1195←911, 1176B←824).
