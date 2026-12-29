@@ -800,12 +800,14 @@ async function recorrerE142({ s, leer, asesor, jefe, mec, almacen, cajero, datos
 
   // ---------------------------------------------------------------- 3. Entregar 1 × F; comenzar S.
   await paso('14.2 · 3. Entregar 1 × F y comenzar S', async () => {
-    await entregar(almacen.p, cod.F, 1, 'E142-3-entregar-F');
+    // Surtido solo ofrece como «Técnico que recibe» a los técnicos con asignación vigente (surtido.ts, `tecnicos`):
+    // primero se asigna al responsable y luego se entrega.
     const p = jefe.p;
     await abrirOrden(p, E.folio);
     await asignar(p, 'responsable');
     await crearActividad(p);
     await p.locator('[data-cerrar-asignacion]').click();
+    await entregar(almacen.p, cod.F, 1, 'E142-3-entregar-F');
     const t = await trabajoDeS(mec.p, e2.descripciones.S);
     await t.locator('[data-comenzar]').click();
     await t.locator('[data-terminar]').waitFor();
