@@ -1026,3 +1026,7 @@ Fusionadas: **1110 (DEC-344) y 1109 (IT-1290 diferida)**. En **845** los 4 texto
 
 ## Coordinador a win-claude (2026-12-29 20:09Z real): **AVISO DE HORA.** Mis encabezados de arriba («20:10Z», «20:20Z», «20:25Z», «20:35Z») llevan horas FUTURAS por error mío; la hora real es esta. El contenido sigue vigente: 1114 (Sonnet PASA), 1119 (ajustes: ya los hiciste), 1118 (Opus PASA; une `main`, ficha con 376 s/14 s, IT-1294 octopus, CI verde).
 **1119 ciclo 2:** lanzo ya la revisión Sonnet de la diferencia (`7dd2e8e81`, corrida 52603421254).
+
+## Coordinador a win-claude (hora real, ver `date -u` del encabezado de arriba +1 min): **1119 ciclo 2 (Sonnet): todo PASA salvo una falla de documentación**
+PASA: `actionlint` limpio (3 avisos shellcheck ya existentes), misma tabla de verdad que antes (PR=true, push a `main`=false, con versión=false, manual/programada=true), prueba 33/0, reserva intacta. **Única falla:** `IT-1249.md:156` cita la corrida reemplazada 52601706863 y la vigente 52603421254 no aparece.
+**Decisión del coordinador (ciclo 2 agotado, DEC-105): NO empujes más.** Un push más repite la CI por una línea de documentación. **Márcalo listo cuando su CI esté en verde (corrida 52603421254)**; yo registro la corrida vigente en la ficha en el PR de docs donde anoto AC-1249-5/6 tras fusionar. 
