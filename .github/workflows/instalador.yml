@@ -46,7 +46,9 @@ permissions:
 concurrency:
   # Una liberación va en su propio grupo y no se cancela: a mano desde main no choca con la corrida del empuje a main.
   group: instalador-${{ inputs.version && 'liberacion-' || '' }}${{ github.ref }}
-  cancel-in-progress: ${{ !inputs.version }}
+  # IT-1249: un push a main no cancela la corrida en curso (queda una sola pendiente); la programada y la manual, que
+  # comparten grupo, sí la cancelan.
+  cancel-in-progress: ${{ !(inputs.version || github.event_name == 'push') }}
 
 env:
   DOTNET_NOLOGO: true
@@ -105,6 +107,12 @@ jobs:
           find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155
       - name: Cortafuegos con ufw, firewalld y ss simulados (IT-496, IT-504)
         run: timeout 120 "$INSTALADOR/pruebas/probar-cortafuegos-linux.sh"
+      - name: Enlace de libaio, casos y guiones (IT-1269)
+        run: timeout 60 "$INSTALADOR/pruebas/probar-libaio-linux.sh" && timeout 60 "$INSTALADOR/pruebas/probar-bibliotecas-linux.sh"
+      - name: Enlace de libaio en un Ubuntu 24.04 limpio (IT-1269, AC-1269-8)
+        run: |
+          timeout 300 docker run --rm -v "$PWD/refaccionarias-platform/instalador:/inst:ro" ubuntu:24.04 bash -c \
+            'apt-get update -qq && apt-get install -y -qq libaio1t64 libnuma1 > /dev/null && /inst/pruebas/probar-libaio-linux.sh --sistema'
       - name: Clave pública de versiones del central (IT-516)
         run: timeout 120 "$INSTALADOR/pruebas/probar-clave-versiones-linux.sh"
       - name: Humo después de instalar, con simulaciones (IT-931, IT-1126)
@@ -203,8 +211,9 @@ jobs:
         if: matrix.mysql == 'instalar'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libaio1t64 libnuma1
-          # MySQL busca libaio.so.1; en Ubuntu 24.04 el paquete la trae como libaio.so.1t64.
-          [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+          # IT-1269: el enlace libaio.so.1 lo crea el instalador; aquí se comprueba que la máquina empieza sin él.
+          l=/usr/lib/x86_64-linux-gnu/libaio.so.1
+          if [ -e "$l" ] || [ -L "$l" ]; then echo "::error::$l ya existe antes de instalar"; exit 1; fi
       - name: MySQL 8.4 que ya existe (contenedor de la prueba)
         if: matrix.mysql == 'existente'
         run: |
@@ -213,6 +222,7 @@ jobs:
           echo "PLATAFORMA_MYSQL_ADMIN_CONTRASENA=$clave" >> "$GITHUB_ENV"
           echo "PRUEBA_MYSQL_ADMIN_USUARIO=root" >> "$GITHUB_ENV"
           echo "PRUEBA_MYSQL_HOST_USUARIO=%" >> "$GITHUB_ENV"
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
           docker run -d --name mysql-existente -e MYSQL_ROOT_PASSWORD="$clave" -p 127.0.0.1:3307:3306 mysql:8.4
           # La imagen arranca un servidor temporal para inicializarse y luego lo reinicia: se espera a ver el definitivo por la red.
           for i in $(seq 1 60); do mysql -h 127.0.0.1 -P 3307 -uroot -p"$clave" -e 'SELECT 1' > /dev/null 2>&1 && break; sleep 3; done
@@ -225,6 +235,11 @@ jobs:
         run: |
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
           sudo timeout 900 "$INSTALADOR/pruebas/probar-restablecer-linux.sh" --real "$paquete" --puerto 8446 --mysql-puerto 3395
+      - name: El instalador creó el enlace de libaio (IT-1269, AC-1269-9)
+        if: matrix.mysql == 'instalar'
+        run: |
+          destino="$(readlink /usr/lib/x86_64-linux-gnu/libaio.so.1 || true)"; echo "libaio.so.1 -> $destino"
+          [ "$destino" = libaio.so.1t64 ] || { echo "::error::El instalador no creó libaio.so.1 -> libaio.so.1t64"; exit 1; }
       - name: Prueba de punta a punta
         env:
           MODO: ${{ matrix.mysql }}

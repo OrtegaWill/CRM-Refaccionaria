@@ -99,7 +99,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver estados de cuenta">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver estados de cuenta">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -139,7 +139,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
         }
         @if (falloImpresion()) {
           <ui-aviso tono="advertencia" data-error-impresion>
-            No se pudo imprimir. El estado de cuenta sigue aquí: vuelve a intentarlo.
+            No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.
           </ui-aviso>
         }
         @if (cargando()) {
@@ -309,7 +309,7 @@ export class EstadoDeCuenta {
     const d = this.desde().trim();
     const h = this.hasta().trim();
     this.errorFechas.set(
-      (d && !esFecha(d)) || (h && !esFecha(h)) ? 'Escribe las fechas como AAAA-MM-DD.' : null,
+      (d && !esFecha(d)) || (h && !esFecha(h)) ? 'Escriba las fechas como AAAA-MM-DD.' : null,
     );
     if (!this.errorFechas() && d && h && d > h) {
       this.errorFechas.set('«Desde» no puede ser posterior a «Hasta».');

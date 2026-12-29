@@ -50,7 +50,7 @@ const CAMPOS = ['rfc', 'nombre', 'regimenFiscal', 'codigoPostal', 'usoHabitual',
         }
         <p>{{ datos.cliente }}</p>
         <p class="ayuda">
-          Cópialos de la constancia de situación fiscal. Sin datos válidos la venta no se detiene:
+          Cópielos de la constancia de situación fiscal. Sin datos válidos la venta no se detiene:
           va a la factura global.
         </p>
         <ui-campo etiqueta="RFC" [(valor)]="rfc" [error]="errores()['rfc'] ?? null" />
@@ -160,10 +160,10 @@ export class FormularioDeReceptor {
       ...(this.actual ? { version: this.actual.version } : {}),
     };
     this.errores.set({
-      rfc: cuerpo.rfc ? null : 'Escribe el RFC.',
-      nombre: cuerpo.nombre ? null : 'Escribe el nombre o la razón social.',
-      regimenFiscal: cuerpo.regimenFiscal ? null : 'Elige el régimen fiscal.',
-      codigoPostal: cuerpo.codigoPostal ? null : 'Escribe el código postal.',
+      rfc: cuerpo.rfc ? null : 'Escriba el RFC.',
+      nombre: cuerpo.nombre ? null : 'Escriba el nombre o la razón social.',
+      regimenFiscal: cuerpo.regimenFiscal ? null : 'Elija el régimen fiscal.',
+      codigoPostal: cuerpo.codigoPostal ? null : 'Escriba el código postal.',
     });
     if (!cuerpo.rfc || !cuerpo.nombre || !cuerpo.regimenFiscal || !cuerpo.codigoPostal) return;
 

@@ -178,7 +178,7 @@ esperar_mysql() {  # comando de prueba, segundos
   local i; for i in $(seq 1 "$2"); do "${@:1:1}" "${@:3}" > /dev/null 2>&1 && return 0; sleep 1; done; return 1
 }
 instalar_mysql_local() {
-  local mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root cnf unidad
+  local faltan mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root cnf unidad
   sock="$ddir/mysql.sock"
   clave_root="$(secreto mysql-administrador.clave 32)"
   if [ ! -x "$mdir/bin/mysqld" ]; then
@@ -193,8 +193,9 @@ instalar_mysql_local() {
     info "Instalando MySQL en $mdir"
     rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
   fi
-  if ldd "$mdir/bin/mysqld" 2> /dev/null | grep -q 'not found'; then
-    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes (el instalador no instala paquetes del sistema): libaio.so.1 es libaio1 en Ubuntu 22.04 y libaio1t64 en 24.04; libnuma.so.1 es libnuma1. En Ubuntu 24.04 o más nuevo puede hacer falta el enlace libaio.so.1 -> libaio.so.1t64."
+  faltan="$(bibliotecas_faltantes "$mdir")"
+  if [ -n "$faltan" ]; then
+    die "A MySQL le faltan bibliotecas del sistema: $faltan. El instalador no instala paquetes del sistema. En Ubuntu 24.04 o más nuevo: apt-get install -y libaio1t64 libnuma1; en Ubuntu 22.04: apt-get install -y libaio1 libnuma1. Después repita la instalación: el enlace libaio.so.1 -> libaio.so.1t64 lo crea el instalador."
   fi
   getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"
   cnf="[mysqld]

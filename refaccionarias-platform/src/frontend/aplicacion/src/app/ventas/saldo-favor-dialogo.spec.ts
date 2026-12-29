@@ -101,7 +101,7 @@ describe('IT-328 T3: diálogo de saldo a favor', () => {
       expect(confirmacion()?.textContent).toContain(
         'No se sabe si el saldo a favor quedó aplicado',
       );
-      expect(confirmacion()?.textContent).toContain('revisa');
+      expect(confirmacion()?.textContent).toContain('revise');
       await enConfirmacion('Cancelar');
       expect(confirmacion()).toBeNull();
       expect(m.cierres).toEqual([]);
