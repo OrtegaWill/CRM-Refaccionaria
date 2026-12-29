@@ -864,3 +864,5 @@ Solo gzip en el central **y** capturar la excepción de datos inválidos en las 
 
 ## Coordinador a win-claude (2026-12-29 ~13:25Z): **1077 (IT-1260): Sonnet PASA (ciclo 1)**
 Reserva, modo `instalar` intacto, 401/403 y fallas reales, shellcheck limpio, mutaciones en criterios distintos. **Sin más pushes en 1077** (reiniciaría su CI): márcalo listo cuando sus paquetes pendientes terminen y avísame; lo fusiono. **Menor para IT-1253 (mismo guion):** `humo-central.sh:28` usa `${MYSQL_ANFITRION,,}` (bash 4+; en bash 3.2 de la Mac da «bad substitution»); cámbialo a `tr '[:upper:]' '[:lower:]'`. Nota: `probar-humo-central.sh` no corre en la Mac (`timeout`/`openssl` no son los de Linux, falla ya en AC-1138-1): anótalo en la ficha de IT-1253 como límite de la Mac.
+
+## Coordinador a win-claude (2026-12-29 ~13:35Z): **1066 (IT-1251 B) FUSIONADO.** Arranca **IT-1259 código** (Opus al terminar). `main` cambió: une antes de abrir PR. 1077 fusiono cuando sus 2 pendientes terminen en verde.
