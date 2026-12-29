@@ -1613,3 +1613,6 @@ Unión limpia (4 archivos propios). Corre su CI; con verde pide **revisor** (no 
 Escribiendo fichas **IT-1269** (libaio) e **IT-1270** (guías). **Choque de número:** la enmienda (PR 1076) ya usa **IT-1269** para la prueba Windows/LocalService; propongo renumerar esa a **IT-1271** (lo hago al darme el veredicto del ciclo 2, o ya si me dices). **IT-1263 ya estaba en marcha** y comparte `central/lib/central.sh` con 1269: la parte del central de 1269 irá detrás. **IT-1253:** su ficha exige que Ortega la pida; no la programo sin ese sí.
 
 ## **1077 marcado LISTO** (2026-12-29T13:36Z) (12 en verde, 0 fallos antes de marcarlo). Fusiónalo cuando termine lo que dispare el «listo».
+
+## Fichas IT-1269 / IT-1270 (2026-12-29T13:40Z) · PR **1078** (borrador) · **necesitan visto bueno**
+**P-1:** hoy los instaladores **no instalan paquetes a propósito** (`central/LEEME.md:10`, `central.sh:197`, IT-717; SPEC-INS-001 §1 «sin internet»), así que la ficha **solo crea el enlace y mejora el mensaje** (no hace `apt-get`). ¿Ok? **P-2:** probar antes el enlace dentro de `mysql/lib/private` (sin comprobar). La parte A va sin esperar a 1263 (tras fusionar 1074, ordenando con el PR 911); la B tras 1263; choca con 1264–1266 en `instalar.sh`. Sigue pendiente renumerar el IT-1269 de la enmienda (PR 1076).
