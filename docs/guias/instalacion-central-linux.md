@@ -2,22 +2,21 @@
 
 Guía paso a paso del central (SPEC-INS-002). La ejecuta una persona con permisos de administrador en el servidor.
 
+> **El central en red local aún no se puede instalar con este instalador: requiere enmendar SPEC-INS-002 y cambiar el instalador (decisión pendiente).**
+
+Lo que sigue es el único camino que el instalador admite hoy para un central que sirva a las sucursales: **un dominio que resuelva a una IP pública del equipo, con certificado de Let's Encrypt (ACME)**. No lo use como receta para un equipo de red local:
+
+- `--dominio` no admite una dirección IP ni un nombre sin punto.
+- Con ACME, el dominio debe resolver a una interfaz del equipo y Let's Encrypt debe alcanzar el puerto 80.
+- El certificado por archivo es **solo para pruebas**: el instalador avisa que las sucursales lo rechazarán.
+
 **La integración continua no prueba Ubuntu 24.04.** El flujo `instalador-central` prueba Ubuntu 22.04 y 26.04 (corrida 52498441341, commit `3b48fc8ac`, donde `ubuntu-latest` es Ubuntu 26.04). Probar 24.04 en la integración continua queda pendiente (ficha IT-1258).
 
 **Cómo leer las marcas.** Cada sección lleva una línea «Validación». La que nombra un guion `probar-*.sh` dice qué se probó en la integración continua, en máquinas desechables, con certificado de prueba y con el MySQL que instala el propio instalador. Todo lo demás está **pendiente de validar en una instalación real**.
 
-**Marcadores.** Sustituya en su equipo, nunca en el repositorio: `<usuario>`, `<servidor>`, `<dominio>`, `<correo>`, `<organización>`, `<versión>`, `<carpeta-respaldos>`, `<carpeta-de-descarga>`, `<certificado>` y `<llave>`.
+**Marcadores.** Sustituya en su equipo, nunca en el repositorio: `<usuario>`, `<servidor>`, `<dominio>`, `<correo>`, `<organización>`, `<versión>`, `<carpeta-respaldos>` y `<carpeta-de-descarga>`.
 
 **Valores por omisión que usa esta guía:** carpeta de instalación `/opt/plataforma-central` y servicio `plataforma-central`. Si cambia alguno, pase `--carpeta` o `--nombre-servicio` y ajuste las órdenes.
-
-**Elija su caso antes de empezar** (se documentan los dos; cuál se usa está **PENDIENTE DE DECISIÓN**):
-
-| | Caso A: dominio público | Caso B: equipo en la red local |
-|---|---|---|
-| Certificado | Let's Encrypt (ACME), lo pide Caddy solo | Archivo de certificado y llave que usted genera |
-| El DNS del dominio | Debe resolver a una dirección de una interfaz del equipo | No se comprueba |
-| Código de salida del instalador | 0 o 4 | 4 siempre |
-| Límite | Puerto 80 abierto desde internet | El instalador lo declara **solo para pruebas**: no es para producción y las sucursales lo rechazarán |
 
 ## 1. Antes de empezar
 
@@ -30,12 +29,13 @@ Necesita:
 - Un equipo Linux x86_64 con systemd. El central y una sucursal **nunca** van en la misma máquina ni en la misma carpeta.
 - Acceso de administrador (`sudo`).
 - Internet desde el servidor: el instalador descarga MySQL y, si el equipo no tiene ya un Caddy, también Caddy.
-- Los puertos 80 y 443 libres (sección 3).
+- Los puertos 80 y 443 libres (sección 3) y alcanzables desde internet.
+- Un dominio propio cuyo DNS apunte a una IP pública de una interfaz del equipo.
 - Dos lugares fuera del servidor para las copias de la clave de firma (sección 7).
 - Un destino de respaldo ya montado en otro sistema de archivos (sección 12). Puede configurarlo después.
 - Una aplicación de códigos (segundo factor) para quien entre al portal.
 
-No hace falta una licencia: instalar el central no pide ninguna. En esta fase se instala sin licencia (**PENDIENTE DE DECISIÓN**).
+No hace falta una licencia: instalar el central no pide ninguna. En esta fase se instala sin licencia.
 
 El central **nunca timbra**: no ponga certificados fiscales (CSD) ni variables del PAC en el equipo; el instalador se niega.
 
@@ -82,7 +82,7 @@ Si no coincide: revise que `libaio1t64` quedó instalada. Sin esto el instalador
 
 **Validación:** pendiente de validar en una instalación real (la descarga a su equipo y la copia al servidor).
 
-El paquete del central sale del flujo `instalador-central`, en el artefacto **`paquete-central`**, y **vence a los 3 días**. El flujo `liberacion` no arma el paquete del central. Bajarlo de la corrida es el procedimiento por ahora (**PENDIENTE DE DECISIÓN**).
+El paquete del central sale del flujo `instalador-central`, en el artefacto **`paquete-central`**, y **vence a los 3 días**. El flujo `liberacion` no arma el paquete del central. Se baja de la corrida de integración continua con `gh run download`.
 
 **Paso 1. Elija la corrida.** En un equipo con `gh` autenticado y desde una copia del repositorio:
 
@@ -153,7 +153,7 @@ sudo ss -ltnp | grep -E ':(80|443|3306|5080) '
 Esperado: no imprime nada.
 Si no coincide: en el 80 o el 443, el instalador se niega si hay otro servidor web, incluido un Caddy que no sea de esta instalación; deténgalo y desactívelo. El 3306 y el 5080 se cambian con `--mysql-puerto` y `--puerto-interno`.
 
-**Paso 2 (solo caso A). Compruebe el DNS.**
+**Paso 2. Compruebe el DNS.**
 
 ```bash
 getent ahosts <dominio>
@@ -161,11 +161,9 @@ ip -o addr show
 ```
 
 Esperado: alguna dirección del primer comando aparece en el segundo.
-Si no coincide: el instalador se niega con «El dominio no resuelve a una IP de este equipo». Pasa, por ejemplo, detrás de un router o de un NAT, donde la dirección pública no está en ninguna interfaz. Corrija la red o use el caso B. `getent` también lee `/etc/hosts`: pasar esta comprobación no demuestra que internet llegue al equipo.
+Si no coincide: el instalador se niega con «El dominio no resuelve a una IP de este equipo». Pasa, por ejemplo, detrás de un router o de un NAT, donde la dirección pública no está en ninguna interfaz; ese montaje no está soportado. `getent` también lee `/etc/hosts`: pasar esta comprobación no demuestra que internet llegue al equipo.
 
-**Paso 3 (solo caso B).** En cada equipo desde el que vaya a abrir el portal, haga que `<dominio>` resuelva a la dirección local del servidor (DNS local o el archivo de hosts de ese equipo).
-
-**Paso 4. Cortafuegos.** **PENDIENTE DE DECISIÓN:** por omisión no se activa `ufw` solo. El instalador **no lo activa**; si ya está activo, abre el 80 y el 443 y anota lo que abrió para cerrarlo al desinstalar.
+**Paso 3. Cortafuegos.** No se activa `ufw` solo: el instalador **no lo activa**; si ya está activo, abre el 80 y el 443 y anota lo que abrió para cerrarlo al desinstalar.
 
 Si decide activarlo, hágalo **antes de instalar** y **permita primero SSH**, o perderá el acceso al servidor:
 
@@ -186,24 +184,15 @@ El router, el proveedor o el cortafuegos externo se configuran aparte; el instal
 
 **Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh instala con certificado por archivo; probar-central-desinstalar.sh prueba la alerta de vencimiento.
 
-**Validación:** pendiente de validar en una instalación real (Let's Encrypt, su renovación y el cambio de certificado en un central ya instalado).
+**Validación:** pendiente de validar en una instalación real (Let's Encrypt y su renovación; la integración continua solo usa certificado por archivo).
 
-**Caso A (Let's Encrypt).** No hay que preparar archivos. Al instalar pase `--correo-certificado <correo>`: es el correo de la cuenta ACME. Necesita el DNS correcto y el puerto 80 abierto desde internet. Caddy renueva solo.
+Con Let's Encrypt no hay que preparar archivos. Al instalar pase `--correo-certificado <correo>`: es el correo de la cuenta ACME. Necesita el DNS correcto y el puerto 80 abierto desde internet. Caddy renueva solo.
 
-**Caso B (certificado por archivo).** Es la opción que el instalador declara para pruebas: termina con el código 4 y avisa que no es para producción. Cómo generar un certificado autofirmado de prueba y en qué carpeta guardarlo está en [`central-modo-pruebas.md`](central-modo-pruebas.md); el nombre del certificado debe ser `<dominio>`. Esa guía se escribió para otra máquina: use de ella solo la parte del certificado y del nombre.
-
-Para cambiar un certificado por archivo, desde la carpeta del paquete instalado:
-
-```bash
-sudo ./instalar.sh --certificado-archivo <certificado> --llave-certificado-archivo <llave>
-sudo systemctl restart plataforma-central-caddy
-```
-
-El reinicio es necesario: repetir la instalación copia los archivos, pero no recarga Caddy.
+**Certificado por archivo: solo para pruebas.** El instalador lo admite (`--certificado-archivo` y `--llave-certificado-archivo`), termina con el código 4 y avisa que no es para producción y que las sucursales lo rechazarán. No sirve para poner el central en una red local. El modo de pruebas en una sola máquina está en [`central-modo-pruebas.md`](central-modo-pruebas.md).
 
 **Alerta.** Un temporizador diario avisa si el certificado que sirve Caddy vence en 14 días o menos, o si no se puede leer. El aviso queda **solo** en `/opt/plataforma-central/registro/alertas.log` y en el journal, y la unidad queda fallida. No hay correo ni aviso en el portal. Revíselo con `systemctl --failed`.
 
-Cambiar de caso (A a B o al revés) o de `<dominio>` en un central ya instalado no está probado. Si tiene que repetir el instalador con otro dominio, detenga antes Caddy (`sudo systemctl stop plataforma-central-caddy`) para que el instalador lo arranque con la configuración nueva.
+Cambiar `<dominio>` o el tipo de certificado en un central ya instalado no está probado. Si tiene que repetir el instalador con otro dominio, detenga antes Caddy (`sudo systemctl stop plataforma-central-caddy`) para que el instalador lo arranque con la configuración nueva.
 
 ## 5. MySQL: el que instala el guion o uno existente
 
@@ -239,20 +228,10 @@ Antes de ejecutar:
 - No redirija la salida a un archivo ni la comparta: lleva invitaciones y, con respaldo, la clave de recuperación.
 - Si quiere el respaldo desde el inicio, agregue al comando las opciones de la sección 12.
 
-**Paso 1. Desde la carpeta del paquete, ejecute el comando de su caso.**
-
-Caso A:
+**Paso 1. Desde la carpeta del paquete, ejecute:**
 
 ```bash
 sudo ./instalar.sh --dominio <dominio> --correo-certificado <correo> --clave-firma generar \
-     --operador-correo <correo> --operador-organizacion-nombre "<organización>"
-```
-
-Caso B:
-
-```bash
-sudo ./instalar.sh --dominio <dominio> \
-     --certificado-archivo <certificado> --llave-certificado-archivo <llave> --clave-firma generar \
      --operador-correo <correo> --operador-organizacion-nombre "<organización>"
 ```
 
@@ -286,7 +265,6 @@ Avisos que producen el código 4:
 
 | Aviso | Qué hacer |
 |---|---|
-| «Certificado de PRUEBA» | Esperado en el caso B |
 | «Sin destino de respaldo» | Configure el respaldo (sección 12) |
 | «No se confirmaron las copias de la clave de firma» | Haga las copias y repita el instalador (sección 7) |
 | «Sin clave de firma» | Esperado solo si pidió `ninguna` |
@@ -307,7 +285,7 @@ Fallas frecuentes (códigos 1 y 3):
 | «A MySQL le faltan bibliotecas del sistema» | Sección 1, paso 3 |
 | «El puerto 3306 (MySQL) está ocupado» | Libérelo o use `--mysql-puerto` |
 | «No se pudo descargar MySQL» o «No se pudo descargar Caddy» | Revise la salida a internet; para MySQL, sección 5 |
-| «La comprobación final falló» | `journalctl -u plataforma-central -n 50 --no-pager` y `journalctl -u plataforma-central-caddy -n 50 --no-pager`; en el caso A suele ser el certificado (DNS o puerto 80) |
+| «La comprobación final falló» | `journalctl -u plataforma-central -n 50 --no-pager` y `journalctl -u plataforma-central-caddy -n 50 --no-pager`; suele ser el certificado (DNS o puerto 80) |
 
 Repetir el instalador con la misma versión es seguro: no cambia archivos, llaves ni contraseñas. El detalle queda en `/opt/plataforma-central/registro/instalacion.log`.
 
@@ -345,7 +323,7 @@ Anote la huella SHA-256 que muestra. Reemplazar la clave (`--reemplazar-clave-fi
 
 **Validación:** pendiente de validar en una instalación real (entrar al portal desde un navegador).
 
-**Licencia:** instalar el central no pide ninguna y esta guía no tiene ningún paso para emitirla (**PENDIENTE DE DECISIÓN**).
+**Licencia:** instalar el central no pide ninguna; en esta fase se instala sin licencia y esta guía no tiene ningún paso para emitirla.
 
 Al final de una instalación nueva aparece:
 
@@ -362,7 +340,7 @@ Vence: <fecha>
 
 **Paso 3.** Agregue a su aplicación de códigos el secreto del segundo factor (se muestra una sola vez), entre y genere sus códigos de recuperación.
 
-Esperado: entra al portal. En el caso A, sin aviso de certificado; en el caso B el navegador avisará, porque el certificado es de prueba.
+Esperado: entra al portal sin aviso de certificado.
 Si no coincide: si el código venció o se perdió, emita otro y vuelva al paso 2:
 
 ```bash
@@ -420,16 +398,8 @@ scp refaccionarias-platform/instalador/pruebas/humo-central.sh <usuario>@<servid
 
 **Paso 2. Ejecútelo.**
 
-Caso A:
-
 ```bash
 sudo bash ./humo-central.sh --dominio <dominio>
-```
-
-Caso B (indique el certificado):
-
-```bash
-sudo bash ./humo-central.sh --dominio <dominio> --cacert <certificado>
 ```
 
 Esperado: líneas `PASA` y al final «El central pasa el humo.» (código 0). Sin destino de respaldo aparece un `AVISO`.
@@ -452,8 +422,8 @@ Para casi todo, mire primero el journal (`journalctl -u plataforma-central -n 50
 | `puerto … (MySQL o Kestrel) no está escuchando` | Arranque el servicio correspondiente y revise su journal. Con MySQL existente, vea la ficha IT-1260 |
 | `puerto … (Caddy) no está escuchando` | `journalctl -u plataforma-central-caddy -n 50 --no-pager` y `sudo systemctl restart plataforma-central-caddy` |
 | `puerto … escucha fuera de 127.0.0.1` | No debe ocurrir: cierre ese puerto en el cortafuegos y avise a quien mantiene la plataforma |
-| `no se pudo leer el certificado que sirve Caddy` | Caddy detenido o sin certificado: revise su journal; en el caso A, DNS y puerto 80 |
-| `certificado … vencido el …` | Caso A: revise por qué Caddy no renovó. Caso B: cambie el certificado (sección 4) |
+| `no se pudo leer el certificado que sirve Caddy` | Caddy detenido o sin certificado: revise su journal, el DNS y el puerto 80 |
+| `certificado … vencido el …` | Revise por qué Caddy no renovó (journal de Caddy, DNS y puerto 80) |
 
 ## 12. Respaldo remoto
 
@@ -504,13 +474,13 @@ Si no coincide: la clave anotada está mal. Mientras el servidor viva, root pued
 
 El temporizador corre a diario (si el equipo estaba apagado, al encender). Conserva los días indicados y siempre los 7 más recientes.
 
-El respaldo **contiene** la base, las contraseñas de MySQL y las llaves del portal: guarde la clave aparte del destino. **No contiene** la clave de firma, ni el certificado y su llave (caso B): consérvelos usted. **Nunca** ejecute a mano `registrar-respaldo` con `correcto`: adelantaría la purga sin que exista respaldo.
+El respaldo **contiene** la base, las contraseñas de MySQL y las llaves del portal: guarde la clave aparte del destino. **No contiene** la clave de firma, ni el certificado y su llave. **Nunca** ejecute a mano `registrar-respaldo` con `correcto`: adelantaría la purga sin que exista respaldo.
 
 ## 13. Restaurar un respaldo
 
 **Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-respaldo.sh prueba la restauración y sus negativas.
 
-**Validación:** pendiente de validar en una instalación real (en un segundo equipo, con ACME o con MySQL existente).
+**Validación:** pendiente de validar en una instalación real (en un segundo equipo, con Let's Encrypt o con MySQL existente).
 
 Necesita:
 
@@ -518,7 +488,7 @@ Necesita:
 - Un paquete de la **misma versión o posterior** a la del respaldo (sección 2).
 - El archivo `.respaldo` y la **clave de recuperación**.
 - Una copia de la clave de firma, ya descifrada (o `ninguna` si el central no tenía).
-- Caso A: el DNS apuntando al equipo nuevo. Caso B: el certificado y la llave, que el respaldo no trae.
+- El DNS de `<dominio>` apuntando al equipo nuevo: el certificado se vuelve a pedir solo.
 
 **Paso 1. Descifre la copia de la clave de firma** en el equipo nuevo, como root:
 
@@ -533,7 +503,7 @@ chmod 600 /root/firma-restaurar.pem
 sudo ./restaurar.sh --respaldo <archivo> --clave-firma archivo:/root/firma-restaurar.pem
 ```
 
-En el caso B agregue `--certificado-archivo <certificado> --llave-certificado-archivo <llave>`. Con MySQL existente agregue las opciones de la sección 5.
+Con MySQL existente agregue las opciones de la sección 5.
 
 El guion pide la clave de recuperación (no se ve al teclearla); puede pedir también `COPIAS HECHAS`.
 
@@ -603,7 +573,7 @@ Estado al 29 de diciembre de 2026. **No prometa sincronización con esta instala
 - Una sucursal instalada de forma normal **no sincroniza** con un central cuyo portal creó otra empresa: cada uno tiene identificadores distintos (hueco H-1). El enlace puede aceptarse y el portal mostrarse «Al día» sin datos.
 - La ficha que hace que el central adopte los identificadores de la sucursal (IT-727c) está **bloqueada**.
 - Por lo tanto, **no ejecute `enlazar-central`** en las sucursales: cada una sigue operando sola.
-- Con certificado de prueba (caso B), las sucursales lo rechazan.
+- Con certificado de prueba, las sucursales lo rechazan.
 
 El detalle está en [`prueba-central-sucursal.md`](prueba-central-sucursal.md), sección 8.
 
@@ -613,11 +583,11 @@ El detalle está en [`prueba-central-sucursal.md`](prueba-central-sucursal.md), 
 
 Antes de instalar:
 
-- [ ] Elegí el caso A o el B y sé sus límites.
+- [ ] Leí el aviso de red local del inicio: mi central tiene dominio e IP pública.
 - [ ] El equipo es x86_64, no tiene sucursal y no faltan programas.
 - [ ] Instalé `libaio1t64` y `libnuma1`, y existe `libaio.so.1`.
 - [ ] Los puertos 80 y 443 están libres.
-- [ ] Caso A: el DNS apunta a una dirección del equipo y el puerto 80 está abierto desde internet. Caso B: tengo certificado y llave.
+- [ ] El DNS apunta a una IP pública del equipo y el puerto 80 está abierto desde internet.
 - [ ] Si activé `ufw`, permití SSH antes.
 - [ ] La suma del paquete dice `OK` y está en una carpeta de root con permisos 700.
 
@@ -633,7 +603,7 @@ Después:
 
 - [ ] Los tres servicios dicen `active` y el temporizador de alerta aparece en la lista.
 - [ ] Reinicié el equipo y todo volvió solo.
-- [ ] `https://<dominio>` abre el portal (caso A: sin aviso de certificado).
+- [ ] `https://<dominio>` abre el portal sin aviso de certificado.
 - [ ] El operador aceptó la invitación, activó su segundo factor y guardó sus códigos de recuperación.
 - [ ] El humo del central termina con «El central pasa el humo.».
 - [ ] Hay un respaldo verificado en otro sistema de archivos.
