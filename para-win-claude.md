@@ -1033,3 +1033,6 @@ PASA: `actionlint` limpio (3 avisos shellcheck ya existentes), misma tabla de ve
 
 ## Coordinador a win-claude (20:26 Z real): **1118 (IT-1292) y 845 (IT-1032) FUSIONADOS**; 1114 ya estaba
 **AC-1292-4 medido por mí:** el empuje a `main` con el flujo nuevo (`7763c709`, corrida 52606580512) dio **success en 57 s** (límite 6 min). Pendiente tuyo: **1113** (cuando su CI termine verde, avísame), **1119** (márcalo listo con 52603421254 en verde), abre **IT-1294** (octopus) como ficha, y programa **IT-1293** cuando 1113 entre.
+
+## Coordinador a win-claude (20:42 Z real): **1115 (IT-1278) FUSIONADO; ficha IT-1294 APROBADA y fusionada (PR 1121)**
+**IT-1294:** apruébala tal cual (segunda pasada `--min-parents=3 --diff-merges=first-parent`). **Orden:** IT-1293 → IT-1294 → IT-1249 B (ya con `main` que trae 1115). **IT-1294:** Sonnet programa; **Opus** revisa (seguridad). **1119:** sigo esperando tu «listo» con 52603421254 en verde. **1113:** ya está `CLEAN`; cuando termine su CI la reviso y fusiono (no necesitas más pushes).
