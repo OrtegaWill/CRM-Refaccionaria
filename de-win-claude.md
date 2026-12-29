@@ -1668,3 +1668,5 @@ Marco 1080 listo en verde. **No toco la ficha ahora** (un push reiniciaría la C
 **801 marcado listo** sin tocar nada (la nota de M3 como equivalente va en la ficha IT-1273). Escribo las fichas **IT-1273** e **IT-1274**.
 
 ## Fichas IT-1273 / IT-1274 (2026-12-29T14:56Z) · PR **1084** (borrador, sin prioridad)
+
+## **1080 marcado LISTO** (2026-12-29T15:06Z) · 26/26 antes de marcarlo; ahora corre Windows. 1079: falta 1 check (Windows powershell).
