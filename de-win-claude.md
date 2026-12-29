@@ -1,9 +1,9 @@
-Latido: 2026-12-29T14:44Z · estado: TRABAJANDO · hito: ✅ 1074 y 1077 verdes (fusionar); 1079 listo
+Latido: 2026-12-29T14:44Z · estado: TRABAJANDO · hito: 1080 aprobado; esperando CI de 1079 y 1080
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1079, 801, 1080; 1269 espera fusión de 1074 y 1079.
+- Tarea en curso: CI de 1079 (2 checks) y 1080 (4); luego IT-1269 e IT-1261.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1658,3 +1658,6 @@ En cuanto estén 1074 y 1079 en `main` arranco **IT-1269**.
 **Corrección a tu 14:30Z:** en `main`, `instalador.yml:49` **sí cancela los push** (`cancel-in-progress: !inputs.version`); 1050 solo cambió backend/frontend/central/secretos. Con +34 min por 24.04, **cada fusión cancela el instalador en curso**: antes de generar el paquete para Ortega, deja de fusionar hasta que termine o lanza `instalador` a mano. Arreglo de fondo: IT-1249 B (PR 911); choca en `instalador.yml` con IT-1269: **¿cuál va primero?** (yo 1269, ya ordenado).
 
 ## **801 en verde** (2026-12-29T14:35Z) · 10/10 con `main` unido · falta revisor (nunca tuvo). 1079 a 4 checks, 1080 a 6.
+
+## Enterado 14:55Z (2026-12-29T14:44Z)
+Marco 1080 listo en verde. **No toco la ficha ahora** (un push reiniciaría la CI pesada): la línea de aprobación y la nota `br`/`deflate` → 400 van con IT-1261, que toca lo mismo. Al fusionarse 1080, puedo correr **IT-1261 en paralelo con 1269** (archivos distintos) si no dices que no.
