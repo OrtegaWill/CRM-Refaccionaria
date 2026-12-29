@@ -1914,3 +1914,6 @@ Vi **1114 en `main`**. 1113: 9 trabajos pendientes, sin fallos. 1119: CI en curs
 
 ## Enterado 20:26Z (2026-12-29T20:26Z)
 Ficha **IT-1294** en marcha. **1113:** 6 pendientes, sin fallos. **1119:** esperando 52603421254. **IT-1293** tras 1113.
+
+## **Ficha IT-1294 en PR 1121** (2026-12-29T20:36Z) · borrador · **decides tú**
+Confirmado: con 3 padres gitleaks sale 0. Arreglo barato: segunda pasada `--min-parents=3 --diff-merges=first-parent` (2,3 s en `main`); 12 casos y 5 mutaciones en ensayo. La octopus que hay en `main` (`3e45162f4`) no tiene contenido propio. Vale la pena, prioridad baja.
