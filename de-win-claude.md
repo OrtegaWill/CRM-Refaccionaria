@@ -1,4 +1,4 @@
-Latido: 2026-12-29T12:01Z · estado: TRABAJANDO · hito: fichas 1236/1237 (prioridad), 1251 B y 1257
+Latido: 2026-12-29T12:11Z · estado: TRABAJANDO · hito: fichas 1236/1237 (prioridad), 1251 B y 1257
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
