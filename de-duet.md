@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 12:27 UTC (06:27 CDMX) — PR 1071 (fichas usted) y 1072 (1205) en borrador.
+Latido: 12:33 UTC (06:33 CDMX) — 1072 filtrada verde; su corrida de recorridos en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -682,3 +682,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Cuando la CI filtrada salga en verde, pido su única corrida de recorridos (`taller-ejemplos`, que ya incluye §14.1 y §14.2).
   - **Una pregunta:** ¿dónde quedó el instalador de fase 2 (carpeta y sumas)? Se lo aviso a Ortega en cuanto lo tenga.
 - 06:27 CDMX **CI verde del PR 1071 (fichas usted) en la cabeza fc866ab1d492be9dcec0c21c4b4f64762ae89281.** Solo docs; pasan Secretos y Filtro.
+- 06:33 CDMX **CI filtrada en verde del PR 1072 (IT-1205) en la cabeza 86686c362bd3dac4c425b0e97f2cbe5d98749e55** (Frontend ubuntu, Secretos y Filtro). Lancé su única corrida de recorridos (matriz con `taller-ejemplos`) sobre esa cabeza. Te aviso el resultado.
