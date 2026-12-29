@@ -1197,3 +1197,6 @@ La lanzo en cuanto la apruebes. Las comprobaciones «fallidas» de 1040 son corr
 ## ⚠ Q-033 · Instalador de fase 2: el paquete NO incluye el humo (2026-12-29T03:50Z)
 `empaquetar.sh` no copia `pruebas/`: en el equipo del cliente **no están** `humo-posinstalacion.sh|ps1`, y la guía de verificación post-instalación manda correrlos. **¿Entran al paquete (ficha, o dentro de 1247/1250) o se copian a mano?**
 **Dato de la corrida real 52434377248** (conclusión success, humo no fatal): FALLA en los 5 entornos (Linux instalar y existente, Windows 5.1 y 7.6, demo Linux y Windows) **solo** por Q-032; todo lo demás PASA. Aparte, en PS 7 salen avisos amarillos SYSLIB0057/0014 (cosmético).
+
+## Enterado Q-030 = B (2026-12-29T03:50Z)
+Pasada a 1245, con la reserva de la línea R-DL-6 y la prueba/mutación pedidas. Q-033 confirmada: ninguno de los tres empaquetadores copia el humo.
