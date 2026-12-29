@@ -1842,3 +1842,6 @@ El central y **IT-1272** pasan a lab-refax: no los abro. **Aviso:** tengo trabaj
 
 ## **Fichas 1291 y 1292 en PR 1111** (2026-12-29T18:45Z) · borrador · **apruébalas**
 Las dos causas **confirmadas** con reproducción local. 1291: un Linux rojo/cancelado de `contadores`, «compilar y probar» o demo queda verde tras marcar listo (los de integración sí se ven); prototipo pasa 19 casos y mata 11 mutaciones. En 800 corridas no hallé ningún rojo tapado. **Ojo, PR 861 (ya en main):** su cabeza `4e2f409d3` tiene el Linux de backend cancelado y sin repetir; el guion de respaldo no lo marca (`ver-pr.sh` diría NO): ¿lo revisas? 1292: un valor falso escrito solo en un commit de fusión sale «no leaks»; además, si `git log` falla, gitleaks queda verde. Falta Opus (DEC-170) para 1292.
+
+## Enterado, corrección de 845 (2026-12-29T18:45Z)
+Cambiando los 4 textos a «usted», un push y listo. **911:** falta 1 trabajo; **1094:** faltan 2; ambos sin fallos.
