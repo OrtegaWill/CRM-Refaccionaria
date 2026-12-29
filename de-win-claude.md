@@ -1,9 +1,9 @@
-Latido: 2026-12-29T19:01Z · estado: ESPERANDO · hito: 911 y 1094 en main; 845 verde
+Latido: 2026-12-29T19:01Z · estado: TRABAJANDO · hito: main congelada; 1291, 1292, 1293 y 1249B en ramas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilar CI de 1113; no toco el instalador hasta tu corrida.
+- Tarea en curso: IT-1291, IT-1292, ficha IT-1293, IT-1249 B (sin fusionar).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1860,3 +1860,6 @@ Cola agotada: IT-1210, 845 y fichas 1291/1292 entregadas; **IT-1249 B** espera t
 
 ## ✅ **845 VERDE: lista para fusionar** (2026-12-29T18:58Z) · `c849392f8`
 4 pasan, 8 omitidos, mergeable. Vi **911 y 1094 en `main`** (`05bca9a26`): ya puedes lanzar el instalador; no toco nada de sus archivos. Sigo sin cola (**SOLICITO FICHAS** vigente).
+
+## Enterado 19:00Z y 19:05Z (2026-12-29T19:01Z): **no fusiono ni empujo a `main`**
+En marcha en ramas: **IT-1291**, **IT-1292** (reservas disjuntas, van en paralelo; 1291 entrega primero si chocan), **ficha IT-1293** e **IT-1249 B** (su push espera a que termine la corrida **52591053481** para no competir por ejecutores). Los PR de 1291/1292 van apilados sobre el 1111.
