@@ -361,7 +361,7 @@ Identificadores globales, eventos completos, clave pública de las PCs en el cen
 ## 10. Seguridad
 
 - **Identidad del servidor:** par de claves ECDSA P-256 generado en la sucursal al enlazar. La clave privada se guarda como los demás secretos del instalador (SPEC-INS-001 §6). El central solo guarda la pública. Robar la base del central no permite suplantar a una sucursal.
-- **TLS obligatorio** y con certificado público válido. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.
+- **TLS obligatorio** y con certificado válido: público, según el sistema operativo; o, con un central en red local, emitido por la autoridad que se guardó con `confiar-central`, que entonces es la única que cuenta (DEC-342). Un archivo de autoridad dañado detiene el enlace. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.
 - **La contraseña de mostrador no sale de la sucursal.** Es de 4 a 8 caracteres (DEC-085): quien robara sus resúmenes del central las adivinaría en minutos. El central distribuye a la persona, su estado y sus roles. En cada sucursal un administrador le genera su contraseña temporal. El portal usa otra credencial (SPEC-SYN-003).
 - **Órdenes permitidas:** lista cerrada (suspender o revocar una PC, reenviar un registro, pedir línea base, cambiar la dirección del central, subir diagnóstico sin datos personales; en V2, `suspenderVenta` de ADR-015, SC-036, y `reanudarVenta`, que la levanta al cerrar la conciliación, DEC-278; y `reactivarPc`, DEC-280; y, para administrar las PCs desde el portal, `altaPc`, `renombrarPc` y `reasignarPc`, DEC-281 y DEC-283). No existe una orden que ejecute texto, SQL o archivos: ninguna lleva texto libre más allá de `nombre`.
 - **Órdenes de PC (SPEC-SYN-003 §6).**
@@ -522,6 +522,7 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
+| Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 (§10, certificado de un central en red local) |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |
 
 

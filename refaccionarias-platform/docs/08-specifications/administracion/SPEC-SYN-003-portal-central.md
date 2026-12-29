@@ -223,7 +223,7 @@ Aquí no hay red local que proteja. Cada punto de esta sección es requisito, no
 - Solo inserta, como `core_bitacora`. La copia diaria sale del servidor: quien entre a él no puede borrar su rastro.
 
 ### 8.7 Servidor
-- Puertos públicos: solo 80 (redirige) y 443. La administración, por SSH con llave y desde orígenes permitidos. **MySQL escucha solo dentro del equipo.**
+- Puertos públicos: solo 80 (redirige) y 443. En red local, solo 443 (DEC-342). La administración, por SSH con llave y desde orígenes permitidos. **MySQL escucha solo dentro del equipo.**
 - Un proxy inverso termina TLS, con renovación automática del certificado y alerta antes de que venza. La aplicación corre con un usuario sin privilegios y con límites de memoria.
 - Encabezados estrictos: transporte seguro, política de contenido sin scripts en línea ni de otros dominios, sin incrustar en otros sitios y sin referencias externas.
 - La cuenta de base de datos de la aplicación no puede cambiar el esquema ni borrar en las tablas de solo inserción.
@@ -314,6 +314,7 @@ Además: prueba de carga con el volumen de NFR-ESC-02 en varias sucursales, acce
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
+| Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 (§8.7, puertos en red local) |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (PCs desde el portal) |
 
 **Otros datos pendientes (solo Ortega, sin valor inventado):** las llaves de firma de versiones (la privada del central y la pública de confianza de cada sucursal; sin la pública, la sucursal rechaza toda versión) y si la oficina podrá poner precios de sucursal (cambiaría DV2-10).

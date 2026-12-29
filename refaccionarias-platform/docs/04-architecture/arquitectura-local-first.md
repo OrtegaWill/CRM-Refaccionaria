@@ -16,6 +16,8 @@ La sucursal es autosuficiente. Todo lo que necesita para vender, cobrar, mover i
 
 Por qué ADR-012 no lo comprometió: exigía que el nivel central tuviera el detalle completo y actual de la sucursal y pudiera emitir folios y mover existencias en su nombre, con dos fuentes de verdad para la misma existencia (BR-SYN-005). DEC-093 lo reabrió y ADR-015 (Aceptado, DEC-243) lo resuelve sin romper esa regla: solo escribe uno a la vez (el servidor de la sucursal o el central en emergencia), el central no mueve el libro de inventario de la sucursal y las salidas se registran en la sucursal al conciliar. La caída del servidor con internet disponible se cubre con el nivel 3; la caída total, y la de la red local sin salida a internet, siguen cubiertas con recuperación rápida y papel (sección 5). El nivel 2 no se construye con ADR-015 (DV2-01 = A).
 
+Excepción: una sucursal instalada en un servidor público no tiene servidor en el negocio; sin internet, sus PC no venden (DEC-342).
+
 ## 3. Comportamiento en nivel 1
 
 | Función | Sin internet | Al volver |
