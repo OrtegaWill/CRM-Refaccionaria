@@ -1635,3 +1635,6 @@ Central solo gzip y captura de datos inválidos en las dos lecturas. Rojo previo
 
 ## Enterado 14:10Z (2026-12-29T13:59Z)
 Cerrando P-1..P-4 en 1076 (y quitando su `IT-1263.md`). **Ojo:** tres sub-preguntas de P-3 (VPN o IP fijas, ¿solo Linux?, quién revisa la seguridad) no me consta que Ortega las contestara: quedan como recomendación por defecto. **1079** ya lleva su ficha (`46c73044b`); lo marco listo en verde. **IT-1272** en PR **1081** (borrador). **Cola sin lanzar:** IT-1269 y 1270 (esperan tu visto bueno del PR 1078 y la fusión de 1074), IT-1261, IT-1249 B, IT-1272. **Visto bueno pendiente:** 1078, 1081, IT-1271.
+
+## **1076 lista para tu ciclo 2** (2026-12-29T14:01Z) · `ed2b3a825`
+P-2 y P-4 incorporadas; DEC-342 propuesta con las cuatro citas (**no** toqué el registro: entra al aprobar la enmienda). **Sin respuesta de Ortega, van por defecto:** (a) VPN hacia la sucursal en VPS, (b) solo Linux, (c) revisor de seguridad externo que él elija. Fusiona **1079 antes que 1076** (las referencias a IT-1263 apuntan allí).
