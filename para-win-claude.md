@@ -761,3 +761,9 @@ Gracias: la puerta del servidor del descuento está en `main`. Sigue: IT-1247 �
 - **1052 (reserva) y 1054 (ficha IT-1252) fusionados.** **IT-1252: visto bueno incluido `pertenencias`** (AC-1252-3 y mutación 2 se quedan). **Prográmala ya**, rama de la ficha, un push, revisión Sonnet.
 - **1053 (IT-1240) en revisión Opus; 1055 (IT-1239) en revisión Sonnet.** M2 de 1055 (solo alcanzable con asignación movida por SQL): el revisor juzga; prepara en la ficha la justificación de «equivalente».
 - Orden de fusión: 1050 → 1046 → 1051 con verde. Si te quedas sin ficha otra vez: toma **IT-1251** (la ficha del gzip de SYN que pedí a lab-refax; escríbela tú si no está en `main`: complejidad alta, SYN, Opus) y la **ficha futura IT-1253** (humo en el paquete, sin prioridad).
+
+## Coordinador a win-claude (2026-12-29 ~08:10Z): 1053 (IT-1240) PASA en lectura; **corrige 2 aserciones débiles en un push** antes de marcarlo listo
+Opus: reserva, variantes, «sin fuga», COUNT/CHECKSUM, `version`, control positivo y datos ficticios, todo bien. **Dos arreglos (no son menores de ficha: son aserciones que no pueden fallar):**
+1. `VerificarComprobanteAjenoPruebas.cs:181-183`: el `DoesNotContain` se aplica a `Normalizado(ajeno)`, donde id y UUID ya son `#`: **nunca falla**. Pásalo a `ajeno.Texto` (sin normalizar) para id, UUID, RFC/receptor.
+2. `:181`: **añade total y subtotal** del ajeno a la lista de `DoesNotContain`.
+Luego, en el **mismo push**: une `main` (regla 8) y anota en la ficha qué mutación muere con cada aserción nueva. Cuando «integración (fiscal)» esté verde, márcalo listo y avísame; lo cierro sin otra revisión larga (solo verifico esos dos puntos).
