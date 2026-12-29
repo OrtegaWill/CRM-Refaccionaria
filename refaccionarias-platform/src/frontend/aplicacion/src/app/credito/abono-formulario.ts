@@ -1319,8 +1319,9 @@ export class AbonoFormulario {
           break;
         }
         default:
-          // 428 que no se autorizó (Cancelar o «Esperar a otra persona»): no salió nada y la captura se conserva.
-          if (e?.clase === 'autorizacion') {
+          // 428 del descuento que no se autorizó (Cancelar o «Esperar a otra persona»): no salió nada y la captura se
+          // conserva. Sin descuento, la autorización fallida se queda en el diálogo de cobro, como antes de IT-1246.
+          if (e?.clase === 'autorizacion' && descuento) {
             this.controlador.cancelarEnvio();
             this.aviso.set(AVISO_DESCUENTO_SIN_AUTORIZAR);
             cerrarDialogo = true;

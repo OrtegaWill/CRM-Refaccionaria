@@ -1199,6 +1199,36 @@ describe('Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)', () => {
       m.ctl.match(() => true);
     });
 
+  for (const como of ['Cancelar', 'Escape'] as const)
+    it(`sin descuento, con «${como}» en la autorización no se muestra el aviso del descuento`, async () => {
+      const m = await conDocumentos([DOC_1, DOC_2], true);
+      escribir(campoPorEtiqueta(m.el, 'Importe del abono'), '100');
+      await asentar(m.f);
+      await cobrarExacto(m);
+      const primera = m.ctl.expectOne(`${POS}/cobros`);
+      expect((primera.request.body as CuerpoConDescuento).abono['descuento']).toBeUndefined();
+      primera.flush(SOLICITUD, R428);
+      const d = await dialogoDeAutorizacion();
+      if (como === 'Cancelar') (d.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      else
+        d.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      await esperarMs(30);
+      await asentar(m.f);
+      m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+      expect(texto(m, '[data-aviso]')).not.toContain(AVISO_DESCUENTO_SIN_AUTORIZAR);
+      expect(m.el.textContent ?? '').not.toContain('el descuento no quedó autorizado');
+      // Como antes de IT-1246: el diálogo de cobro sigue abierto con su propio error.
+      expect(capa().querySelector('app-cobro-dialogo')).not.toBeNull();
+      m.ctl.match(() => true);
+    });
+
   it('aceptación 5: 422 `fin.abono.descuento_no_liquida` muestra los importes del servidor y recalcula; no se reenvía solo', async () => {
     const m = await conDocumentos();
     await liquidar(m, 'Monto', '100');
