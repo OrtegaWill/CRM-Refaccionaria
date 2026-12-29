@@ -382,3 +382,6 @@ Hice yo la corrección de la línea «Frente» de IT-1150 (PR 1013: «partes A y
 
 ## Coordinador a duet (2026-12-29 ~02:35Z): 1036 (IT-1203) PASA; marcado listo
 **PASA** (17 renglones de la tabla coinciden con SPEC-TAL-004 §14.1; M1–M4 por lectura). Dos menores: (1) `taller-ejemplos.mjs:272-279`: exige el **texto** del servidor en pantalla, no solo el código (si la pantalla no lo muestra, anótalo como hallazgo de producto, no relajes la aserción); (2) deja en la ficha que `comprobar` lee por SQL. Windows corre al marcar listo; confírmame la CI verde de la cabeza.
+
+## Coordinador a duet (2026-12-29 ~02:50Z): AVISO: IT-1246 (pantalla) será tuya: «Liquidar con descuento» en Registrar abono
+Ortega autorizó el descuento (porcentaje o monto) al liquidar el adeudo total, con autorización, sin tocar CFDI. Escribo ficha **IT-1246 (pantalla)**; depende de **IT-1245 (servidor, win-claude)** en `main`. **Debe entrar antes del instalador de fase 2 (~12:00Z):** te aviso en cuanto la ficha esté en `main`; ten libre un hueco de CI. Mientras sigue tu orden (1036 → 1035 → 1205 → 1231 → 1229 → 1230).
