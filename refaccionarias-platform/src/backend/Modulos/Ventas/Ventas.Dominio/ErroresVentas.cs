@@ -103,8 +103,9 @@ public static class ErroresVentas
     public static ErrorRegla YaConfirmado(Guid documentoId, string? folio) =>
         new(DocumentoYaConfirmado, "Ese documento ya está confirmado con otro contenido.") { Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId, ["folio"] = folio } };
 
-    public static ErrorRegla Faltantes(object lineas) =>
-        new(FaltanteSinDecidir, "Hay líneas sin existencia suficiente y sin decidir (BR-VEN-003).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas } };
+    /// <summary><paramref name="negativoPermitido"/> solo dice si la terminal puede ofrecer vender sin existencia (AC-INV-06); por omisión, no.</summary>
+    public static ErrorRegla Faltantes(object lineas, bool negativoPermitido = false) =>
+        new(FaltanteSinDecidir, "Hay líneas sin existencia suficiente y sin decidir (BR-VEN-003).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas, ["negativoPermitido"] = negativoPermitido } };
 
     public static ErrorRegla NegativoNoPermitido(object lineas) =>
         new(SinExistencia, "No hay existencia disponible y la sucursal no permite vender sin existencia (BR-INV-006).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas } };

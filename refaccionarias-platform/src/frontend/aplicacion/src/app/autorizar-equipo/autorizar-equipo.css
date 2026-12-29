@@ -1,0 +1,71 @@
+.pantalla {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--space-4);
+  background: var(--bg);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--panel-width);
+  padding: var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.titulo {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.texto {
+  margin: 0;
+}
+
+.direccion {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.secreto {
+  font: var(--text-title);
+  font-family: var(--font-mono, monospace);
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.descarga {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-touch);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--text-body);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.descarga:hover {
+  background: var(--primary-hover);
+}
+
+.descarga:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

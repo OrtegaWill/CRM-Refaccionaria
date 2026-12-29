@@ -128,7 +128,8 @@ public sealed class ElaborarPresupuesto(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var numero = (int)await sql.ContarAsync("SELECT COALESCE(MAX(version_numero), 0) + 1 FROM tal_presupuesto WHERE orden_id = @o", ct, ("@o", ordenId));
+        var numero = (int)await sql.ContarAsync(
+            "SELECT COALESCE(MAX(version_numero), 0) + 1 FROM tal_presupuesto WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         if (reemplazada is not null)
         {
             _ = await sql.EjecutarAsync(
@@ -173,7 +174,7 @@ public sealed class ElaborarPresupuesto(
                 "UPDATE tal_orden SET complementario_pendiente = 1 WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct, ("@i", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(
             "presupuesto_creado",
             new ContextoDeCambio(
@@ -523,7 +524,7 @@ public sealed class ElaborarPresupuesto(
         }
 
         await EscrituraDePresupuesto.GuardarCalculoAsync(sql, actor, borrador.Id, resultado.Valor, ahora, ct);
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(accion, new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(new { presupuestoId = borrador.Id, lineaId })));
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
         await registro.BitacoraAsync("tal_orden_linea", lineaId, accion, anteriores, nuevos, ct);

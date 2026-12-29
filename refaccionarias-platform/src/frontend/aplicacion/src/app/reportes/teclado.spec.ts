@@ -44,10 +44,7 @@ const DATOS_TALLER = {
   avisos: [],
 };
 
-/**
- * Con la lista vacía el panel de exportaciones muestra un estado vacío sin acción y el Design System lo rechaza
- * (diseno-interfaz.md §4): defecto de producto reportado al coordinador; aquí siempre hay una exportación.
- */
+/** Exportación de ejemplo para el panel con lista (la lista vacía se prueba en exportaciones-panel.spec.ts, IT-974). */
 const EXPORTACION = {
   id: 'e-1',
   reporte: 'ventas',

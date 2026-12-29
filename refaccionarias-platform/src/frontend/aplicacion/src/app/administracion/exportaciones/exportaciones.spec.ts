@@ -106,7 +106,7 @@ async function abierta(datos: object[] = [fila(1)], total?: number) {
 }
 
 const consultar = (el: HTMLElement) =>
-  (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
+  (el.querySelector('[data-consultar]') as HTMLButtonElement).click();
 const fecha = (el: HTMLElement, i: number) =>
   el.querySelectorAll('app-campo-fecha ui-campo input:not([type="date"])')[i];
 const celdas = (el: HTMLElement, i: number) =>

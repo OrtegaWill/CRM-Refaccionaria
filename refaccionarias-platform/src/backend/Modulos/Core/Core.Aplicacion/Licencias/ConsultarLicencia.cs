@@ -87,14 +87,7 @@ public sealed class ConsultarLicencia(
         var id = await sql.EscalarAsync(
             "SELECT e.zona_horaria FROM core_empresa e LEFT JOIN core_organizacion o ON o.id = e.organizacion_id AND o.empresa_duena_id = e.id "
             + "WHERE e.organizacion_id = @o ORDER BY o.id IS NULL, e.creado_en, e.id LIMIT 1", ct, ("@o", organizacion)) as string;
-        try
-        {
-            return string.IsNullOrWhiteSpace(id) ? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(id);
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return TimeZoneInfo.Utc;
-        }
+        return (string.IsNullOrWhiteSpace(id) ? null : ZonasHorarias.Buscar(id)) ?? TimeZoneInfo.Utc;
     }
 
     internal static DateOnly Hoy(TiempoDeLicencia tiempo, TimeZoneInfo zona, DateTimeOffset ahora) =>

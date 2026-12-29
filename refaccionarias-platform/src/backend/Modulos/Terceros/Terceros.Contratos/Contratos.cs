@@ -67,6 +67,12 @@ public interface IUnidades
 {
     Task<UnidadResumen?> ObtenerAsync(Guid empresaId, Guid unidadId, CancellationToken cancelacion);
 
+    /// <summary>
+    /// La última lectura de uso de varias unidades en un lote: para cada una, lo mismo que la de <see cref="ObtenerAsync"/>. No aparecen las inexistentes, las de otra empresa ni las que no
+    /// tienen propietario vigente; una sin lectura aparece con nulo. Los repetidos cuentan una vez, una lista vacía no consulta y el diccionario no tiene orden.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, decimal?>> LecturasAsync(Guid empresaId, IReadOnlyCollection<Guid> unidadIds, CancellationToken cancelacion);
+
     /// <summary>El propietario de la unidad en una fecha, según el historial; nulo si no tenía. Las órdenes anteriores conservan su cliente original.</summary>
     Task<Guid?> PropietarioEnAsync(Guid empresaId, Guid unidadId, DateTimeOffset fecha, CancellationToken cancelacion);
 

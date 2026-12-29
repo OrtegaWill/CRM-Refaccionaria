@@ -330,7 +330,7 @@ public sealed partial class CierreTecnico(
                 Utiles.Origen(actor, ahora).Con(("@q", v.ACobrar.GetValueOrDefault(l.Id)), ("@l", l.Id), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var contextoDeCambio = new ContextoDeCambio(
             actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null,
             JsonSerializer.Serialize(new { cierreId, documentoId = documento?.DocumentoId, folio = documento?.Folio, reemplazaA = reemplaza?.Id }), autorizacionId);
