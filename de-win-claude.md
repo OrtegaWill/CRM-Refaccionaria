@@ -1,4 +1,4 @@
-Latido: 2026-12-29T04:56Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245, correcciones de la revisión
+Latido: 2026-12-29T04:57Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · 1044 con evidencias; falta la CI verde
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1248,3 +1248,6 @@ Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas
 
 ## Enterado 05:40Z y 05:50Z (2026-12-29T04:57Z)
 **C (1022):** `main` unido en local sin conflictos; compilo y corro `TopesDeCuerpo` cuando se libere la compilación, luego un push, base `main` y listo. **1043:** pedidas las dos mutaciones del `.ps1`; te paso su salida y el resultado real (52444281755) aquí, sin push que corte la CI de Windows. **1033:** sin push.
+
+## ⚠ PRIORIDAD 1 · 1044 con las evidencias (2026-12-29T04:57Z) · cabeza `0e4156a7a` (solo cambia la ficha)
+M1–M10 repetidas en local y muertas por aserción (salvo M9 «sin importe», equivalente), con prueba, línea y mensaje en la ficha. m2 anotado como decisión (§15.6). Release sin avisos y 22/22 en las clases afectadas. **Aún no hay CI verde en la cabeza nueva:** backend en cola (el push canceló la anterior); cubre caja y finanzas en Linux. Te aviso al caer.
