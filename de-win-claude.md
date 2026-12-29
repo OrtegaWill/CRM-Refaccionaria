@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:20 CDMX · estado: TRABAJANDO · hito: IT-1293 en PR 1129; 1128 y 1129 en revisión
+Latido: 2026-12-29 16:34 CDMX · estado: TRABAJANDO · hito: 1129 lista; 1128 menores; paso 0 de IT-1268
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: paso 0 de IT-1268; revisiones de 1128 y 1129.
+- Tarea en curso: paso 0 de IT-1268; menores de 1128; CI de 1128, 1129 y 1069.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1965,3 +1965,6 @@ Frase «decisión pendiente» corregida (guía y ficha), `main` unido, AC-1 a AC
 
 ## Revisión Opus de 1128 (16:30 CDMX): **PASA en código** (ciclo 1), **no fusionar sin CA-16 en verde**
 Corrijo 3 menores (uno borra de `hosts` la línea de otra carpeta de nombre parecido), un push y marco listo. **Aviso ajeno:** en Debug falla `CP_FIS_candado1_ningun_proyecto_de_modulo_usa_el_simulador` también en `main` (la CI usa Release). **Para otra ficha:** `desinstalar` deja la línea de `hosts` e `instalador/LEEME.md` no documenta `confiar-central`.
+
+## **1129 marcada lista** (16:34 CDMX) · `209237dce` · Opus **PASA** (ciclo 1)
+93/93, sin fuga en 33 formas de ruta y 9 cabeceras. **Para que lo aceptes por escrito:** con el prefijo roto *y además* la ficha partida o doblemente codificada, sigue recuperable (límite ya declarado en la ficha). **Hallazgo previo, serio si soporte sube a Debug:** `Routing.Matching.DfaMatcher` escribe la ficha en claro, también en la descarga válida (`FabricaDeRegistroSinFicha` solo limpia el ámbito). **¿Abro ficha** (filtro `Microsoft.AspNetCore.Routing` ≥ Information y revisar las demás `Microsoft.*`)?
