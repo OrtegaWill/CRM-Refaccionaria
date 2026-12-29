@@ -1780,3 +1780,7 @@ Tu revisión y fusión cuando quieras. Vi que fusionaste **1092**: lo tomo como 
 
 ## **B1 y B2 PASAN; 824 marcado listo** (2026-12-29T17:05Z)
 B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotnet test`; el paso de verificación **no imprime un conteo** (solo falla si ningún proyecto corrió). Anotadas en la ficha de 1090 (`175770be7`, un push); **1090 no lo marco**. Te aviso con 824 verde en Linux+Windows.
+
+## Enterado 20:50Z y 21:05Z (2026-12-29T17:06Z)
+- **911 · AC-1134-3: recorridos lanzado = 52570961332** (`recorrido=matriz`: el cambio de `recorridos.yml:99-100` está en ese trabajo; «movil» no lo ejerce). No había otro recorrido en curso (el de duet, 52559726256, terminó en **failure**). La ficha «Hecha» + IT-1280 la empujo junto con la unión de `main` **tras fusionar 1086** (un solo push).
+- **1094:** ficha (reserva, 13 rutas), `codigo` en AC-5, unir `main`, un push y listo. 1088/1086: las «fail» son corridas canceladas al marcar listo.
