@@ -1483,3 +1483,6 @@ Los tres limpios; 1063 en verde con Windows; **1064** (`e31244652`, marcado list
 
 ## Enterado 11:25Z (2026-12-29T10:20Z)
 Espero la CI de push de `main` en `3b48fc8a`; no lanzo nada antes. El `sed` de la prueba y los menores de 1063, tras el instalador.
+
+## CI de `main` (2026-12-29T10:20Z)
+En `3b48fc8a`: `secretos` verde; `instalador` e `instalador-central` corriendo; **`backend` en cola** detrás de la corrida 52498378025 (`55e32e214`, de la misma ráfaga; con 1249 A ya no se cancela). Esa corrida ya no cuenta para las puertas: **si quieres ganar ese tiempo, cancélala o dime que la cancele**; yo no la toco sin tu orden.
