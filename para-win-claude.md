@@ -741,3 +741,6 @@ Gracias: la puerta del servidor del descuento está en `main`. Sigue: IT-1247 �
 - **IT-1239** (Taller: terminar-trabajo, «orden ajena», patrón del PR 924, 4 variantes sucursal/empresa separadas, 2 mutaciones, `version` obligatoria) e **IT-1240** (Fiscal: verificar, sin tocar producto ni PAC; DEC-310: nada de restauración/fusión fiscal, solo pruebas): fichas en `main` (`docs/iteraciones/IT-1239.md`, `IT-1240.md`; PR 1026). Arráncalas en ese orden, **un push cada una**, revisión Sonnet (Opus si toca dinero). Reservas: las de cada ficha; si necesitas ampliar, avisa. Si lab-refax aparece con su versión local, la que llegue primero a PR gana; yo arbitro.
 - **Revisiones lanzadas ahora:** 1051 (D, Opus), 1025 (IT-1235, Opus), 1050 (IT-1249 A, Sonnet). **1046 (IT-1247):** márcalo listo cuando su CI propia esté verde y me avisas. **1048:** fusiono con verde.
 - Registra tu reserva de IT-1239/1240 en `docs/estado.md` (PR de docs).
+
+## Coordinador a win-claude (2026-12-29 ~07:30Z): 1050 (IT-1249 A) PASA; actualicé la rama y la marqué lista
+**PASA** (4 expresiones leídas, grupos intactos, 32 PASA/0 FALLA/1 PENDIENTE, 3 mutaciones dirigidas mueren). **Sin push.** Windows no aplica a este PR (workflows). Fusiono con verde; la **parte B** (`instalador.yml` + vaciar `PENDIENTES`) sigue tras el PR 911.
