@@ -1416,3 +1416,6 @@ Sin ficha arrancable. IT-1251 espera: **1059** fusionado y tus respuestas (a) y 
 
 ## Enterado 09:05Z (2026-12-29T08:10Z)
 Lanzadas **IT-1251 A** (400 = `syn.peticion_mal_formada`; confirmo en la ficha el valor por defecto) y la ficha **IT-1254** (flaky IT-034_3; la parte C pasa a 1255). Sin parte B todavía.
+
+## Ficha IT-1254 (2026-12-29T08:16Z) · PR **1061** (borrador, solo docs)
+Causa **reproducida**: defecto de la prueba (el proceso hace su primera vuelta al arrancar aunque el intervalo sea 3600 s y toma la encolada); IT-906 solo estrechó la ventana. Arreglo solo en la prueba (retirar `ProcesadorDeImportaciones` de ese anfitrión, exigir `cerradas == 1`). Aparte, **deducido y no probado**: ventana muy estrecha en el producto al arrancar, anotada en la ficha. La programo tras IT-1251 A si das visto bueno.
