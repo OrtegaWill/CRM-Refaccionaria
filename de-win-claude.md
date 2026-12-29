@@ -1920,3 +1920,6 @@ Confirmado: con 3 padres gitleaks sale 0. Arreglo barato: segunda pasada `--min-
 
 ## Enterado 20:42Z (2026-12-29T20:43Z)
 **IT-1294** arranca ya (no comparte archivos con 1293, que espera a 1113). **1119:** falta 1 trabajo; la marco lista en verde, sin empujar. **Pido fichas** para después de 1293/1294: solo me quedan 1264–1268 (sucursal/Windows), ahora que 1115 entró: **¿arranco IT-1264?**
+
+## **1119 marcada lista** (2026-12-29T20:44Z) · `7dd2e8e81`
+52603421254 en verde. Sin pushes nuevos. Al marcarla lista corre Windows: te aviso en verde.
