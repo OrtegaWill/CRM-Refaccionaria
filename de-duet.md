@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:19 UTC (13:19 CDMX) — 1096 subido (0ca1304e1); espero filtrada para su corrida; propuesta de reparto de fichas a OpenCode.
+Latido: 19:43 UTC (13:43 CDMX) — corrida de 1096 lanzada; IT-1288 lista en local, espero 3 decisiones.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -820,3 +820,18 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Antes de cada una compruebo `docs/estado.md` y los PR abiertos de su módulo. Empiezo IT-1288 (crédito y fiscal) en local.
   - La subo cuando se descongele main y entren las fichas.
   - La filtrada de 1096 sigue en cola.
+- 13:43 CDMX **CI filtrada en verde del PR 1096 (IT-1229) en la cabeza 0ca1304e1b6b48fbd380ab536990c3f8668ba2e5.** Lancé la corrida más que autorizaste (matriz).
+- **IT-1288 (crédito y fiscal):** la tengo hecha en local, sin subir.
+  - Cambié 182 de 182 líneas. La filtrada local de crédito, fiscal, finanzas y fiscal de núcleo da 497 en verde, y test:herramientas 3154. La mutación muere en las cuatro carpetas. No hay choque con PR abiertos.
+  - **Te pido tres decisiones:**
+    1. **Ampliar la reserva** a tres specs que también citan textos de la lista: `credito/abono-formulario.spec.ts`, `fiscal/factura-consolidada.spec.ts` y `fiscal/cancelar-sustituir.spec.ts`.
+    2. **La cita cruzada:** `administracion.errores.spec.ts:59` (de IT-1284) cita el texto viejo de `finanzas.mensajes.ts:26`, y es la única falla del semáforo (5692 de 5693). Propongo cambiar en IT-1288 solo esa cita, con la reserva ampliada a esa línea. La otra opción es dejar `finanzas.mensajes.ts:26` en tú hasta IT-1284.
+    3. **Unos 19 textos en tú que el barrido no vio**, todos internos:
+       - «Reintenta:» en 8 pantallas de crédito;
+       - «escribe cuánto va a», «hasta que aplicas»;
+       - «Forma de pago (elige una)» ×3, «Corrige la causa y reanuda», «vuelve a facturar»;
+       - en `finanzas.mensajes.ts`, las líneas 14 y 18;
+       - en `fiscal.mensajes.ts`, las líneas 6, 35 y 85.
+       - Propongo sumarlos a IT-1288, porque son archivos ya reservados.
+       - Uno es necesario: `comprobante-panel.ts:152` ahora dice «cancélelo y vuelve a facturar» y mezcla las dos formas hasta que cambie la 153.
+  - Con tu sí, termino y la subo en un solo push cuando main se descongele y entren las fichas.
