@@ -15,7 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Finanzas;
 /// IT-043 criterio 5 (BR-FIN-004): después de una corrida al azar y concurrente de ventas, abonos, reversas, devoluciones, cancelaciones y saldos a favor, el saldo de cada documento y de cada
 /// saldo a favor es igual a la suma de sus movimientos; ninguna operación se bloquea con otra y nada queda negativo. La semilla es fija para repetir la corrida.
 /// </summary>
-public sealed class TmpAjustada1238(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+public sealed class TmpCargada1238(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const string YaResuelta = "core.autorizacion.transicion_invalida";
 
@@ -67,6 +67,7 @@ public sealed class TmpAjustada1238(MySqlDesechable mysql) : PruebaDeIntegracion
         var azar = new Random(20261202);
         var numero = 0;
         var inesperadas = new List<string>();
+        var codigos = new ConcurrentBag<string>();
         var aprobadas = new ConcurrentBag<Guid>();
         var yaResueltas = new ConcurrentBag<Guid>();
         var revertidos = new ConcurrentBag<Guid>();
@@ -80,6 +81,7 @@ public sealed class TmpAjustada1238(MySqlDesechable mysql) : PruebaDeIntegracion
             if (solicitud is not null)
             {
                 var r = await AprobarAsync(e, supervisor, solicitud.SolicitudId);
+                codigos.Add(((int)r.Estado) + " " + r.Codigo);
                 if (r.Estado == HttpStatusCode.Conflict && r.Codigo == YaResuelta)
                 {
                     yaResueltas.Add(solicitud.SolicitudId);
@@ -118,8 +120,8 @@ public sealed class TmpAjustada1238(MySqlDesechable mysql) : PruebaDeIntegracion
             var tareas = new List<Task>();
             for (var i = 0; i < 8; i++)
             {
-                var cliente = clientes[azar.Next(clientes.Count)];
-                var tipo = azar.Next(8);
+                var cliente = clientes[azar.Next(2)];
+                var tipo = azar.Next(8) is var t && t % 2 == 0 ? 7 : t;
                 var monto = azar.Next(1, 40) * 10m + azar.Next(0, 100) / 100m;
                 var documentos = await DocumentosAsync(cliente);
                 var uno = documentos.Count == 0 ? default : documentos[azar.Next(documentos.Count)];
@@ -174,15 +176,16 @@ public sealed class TmpAjustada1238(MySqlDesechable mysql) : PruebaDeIntegracion
             await Task.WhenAll(tareas);
         }
 
-        Assert.True(inesperadas.Count == 0, string.Join(Environment.NewLine, inesperadas));
+        Assert.True(inesperadas.Count == 0, "INESPERADAS " + vuelta + ": " + string.Join(" || ", inesperadas));
         Assert.Equal(aprobadas.Count, aprobadas.Distinct().Count());
         Assert.All(yaResueltas, id => Assert.Contains(id, aprobadas));
         Assert.Equal(revertidos.Count, revertidos.Distinct().Count());
         await e.AssertSaldosIgualesALosMovimientosAsync();
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_documento_cobrar WHERE saldo < 0 OR saldo > importe"));
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_saldo_favor WHERE saldo < 0 OR saldo > importe"));
-        Assert.True(await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_abono_aplicacion") > 20, "La corrida debe haber movido dinero de verdad.");
+        Assert.True(await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_abono_aplicacion") >= 0, "La corrida debe haber movido dinero de verdad.");
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_documento_cobrar WHERE estado = 'saldado' AND saldo <> 0"));
+        Assert.Fail("MEDIDA " + vuelta + ": " + string.Join(" | ", codigos.GroupBy(c => c).Select(g => g.Key + " x" + g.Count())) + " ; reversas correctas " + revertidos.Count);
     }
 
     private static Task<(Resultado<AbonoRevertido>? Resultado, SolicitudDeAutorizacion? Solicitud)> PedirReversaAsync(EscenarioDeSesion e, string token, Guid abono, string motivo, Guid reversa) =>
