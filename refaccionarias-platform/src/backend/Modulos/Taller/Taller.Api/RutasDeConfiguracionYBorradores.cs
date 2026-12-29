@@ -74,7 +74,11 @@ internal static class RutasDeConfiguracionYBorradores
         return resultado.EsCorrecto ? RespuestasApi.Json(resultado.Valor) : RutasDeOrdenes.Falla(http, resultado.Error!);
     }
 
-    private static async Task<IResult> CamposAsync(Guid tipoUnidadId, AdministrarListas caso, CancellationToken ct) => RespuestasApi.Json(await caso.CamposAsync(tipoUnidadId, ct));
+    private static async Task<IResult> CamposAsync(Guid tipoUnidadId, HttpContext http, AdministrarListas caso, CancellationToken ct)
+    {
+        var campos = await caso.CamposAsync(tipoUnidadId, ct);
+        return campos is null ? RespuestasApi.ErrorDeRegla(http, ErroresTaller.NoExiste("El tipo de unidad")) : RespuestasApi.Json(campos);
+    }
 
     private static async Task<IResult> GuardarCamposAsync(Guid tipoUnidadId, HttpContext http, IConexionOperacion operacion, AdministrarListas caso, CancellationToken ct)
     {
