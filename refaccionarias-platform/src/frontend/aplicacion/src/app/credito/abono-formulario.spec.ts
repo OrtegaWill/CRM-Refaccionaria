@@ -25,6 +25,7 @@ import { ImpresionServicio } from '../ventas/impresion';
 import {
   AVISO_AUTORIZACION_DEL_DESCUENTO,
   AVISO_DESCUENTO_SIN_AUTORIZAR,
+  AVISO_SIGUE_ABIERTA,
   AbonoFormulario,
   calcularLiquidacion,
 } from './abono-formulario';
@@ -1894,5 +1895,13 @@ describe('Formato del comprobante de abono (IT-1248 parte B; DEC-294, DEC-136)',
     expect(imprimirBoton.disabled).toBe(false);
     expect(await violacionesAxe(m.raiz)).toEqual([]);
     m.ctl.match(() => true);
+  });
+});
+
+describe('IT-1276: texto en usted', () => {
+  it('la otra pestaña abierta se resuelve en usted', () => {
+    expect(AVISO_SIGUE_ABIERTA).toBe(
+      'Todavía no se puede consultar desde aquí: el navegador da por abierta la otra pestaña. Resuélvalo allá o vuelva a intentarlo en unos minutos.',
+    );
   });
 });
