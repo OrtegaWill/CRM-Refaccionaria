@@ -1583,3 +1583,10 @@ Son números de PR (no de ficha): todas en borrador, MERGEABLE y verdes. 1009=IT
 
 ## IT-1260 (2026-12-29T13:15Z) · PR **1077** (borrador) · para revisión
 Con `--mysql existente` ya no exige la unidad `-mysql`; MySQL remoto = AVISO. Rojo previo, verde en Git Bash y Linux, 3 mutaciones mueren. Sin probar en instalación real. Límite: si `--mysql-anfitrion` es la IP o el nombre del propio equipo, avisa sin mirar el puerto. La guía 1069 aún dice que falla (se actualizará con la enmienda).
+
+## Resultado 1232 / 801 / 1176 B / 1195 / 1253 (2026-12-29T13:17Z)
+- **1012 (IT-1232):** los 31 siguen abiertos; propongo cerrar 0. Fusionables hoy (traer `main` + verde): 666, 677, 859, 824, 845 (845 con conflicto). Luego 864 y 710 (710 es de Ortega), 778 y 777; al resto le falta sobre todo revisor.
+- **801 (IT-962): vigente, unir** tras 1066 (`merge-tree` limpio) y pasarlo por revisor, que no tuvo.
+- **1176 B:** vigente, la bloquea el PR 824 (borrador quieto desde el 27). Reserva `pruebas.yml` + ficha.
+- **1195:** su ficha **no está en `main`** (solo en PR 944): no la programo. Además la bloquea el PR 911 y choca con 1258 en `instalador.yml`.
+- **1253:** la ficha exige que **Ortega** la pida (reabre Q-033): no la arranco sin su sí.
