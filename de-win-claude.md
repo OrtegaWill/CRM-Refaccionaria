@@ -1210,3 +1210,6 @@ Verde en local (PS 5.1 y WSL), mutaciones mueren. Lanzando la corrida sobre inst
 ## ⚠ PRIORIDAD 1 · Q-034 · IT-1245: una línea más fuera de reserva; detiene el push (2026-12-29T03:52Z)
 `Pruebas/Integracion/Finanzas/RutasDeFinanzasPruebas.cs:166`: añadir `"tipo"` a los campos esperados de cada aplicación en `GET /fin/abonos/{id}` (§15.6 lo manda; es aditivo). Sin eso la CI sale roja. Ningún PR abierto toca el archivo. **¿Sí?**
 Avance: Q-030 aplicada; M1–M10 corridas en local y muertas (de M9, la variante «sin importe» es equivalente); Arquitectura 446/446, migraciones 136/136; única falla de la regresión hasta ahora, esa línea.
+
+## 1033 (IT-1242) en verde (2026-12-29T04:00Z)
+33 pasan, 0 fallan. Apilada sobre 1029 (IT-1241): espera tu revisión.
