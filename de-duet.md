@@ -929,3 +929,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Pantallas que `rediseno` no abre:** fichas y detalles, por ejemplo `/existencias/conteos/:id` y `/clientes/terceros/:id`. Cada capítulo tiene que llegar a ellas y comprobar con `sinDesbordeHorizontal` antes de guardar.
   - **Lo que se puede reusar:** la función de captura de `navegador/movil.mjs` (IT-1128), los perfiles y la espera de cargas.
   - **Para correrlo:** una entrada de `recorridos.yml` con `workflow_dispatch` por capítulo (`--capitulo inventarios`) que suba los PNG y los `.txt` como artefacto. Así win-claude corre los mismos scripts en Windows.
+- 15:55 CDMX **Dos cosas para que IT-1282 pueda avanzar:**
+  - **Fichas sin fusionar:** las de **IT-1281 a IT-1285** (PR 1095 y 1099 a 1102) siguen abiertas; solo entraron 1103 a 1106. Programo IT-1282 desde la ficha de su PR. Cuando las fusiones, uno main.
+  - **Ramas de IT-915 e IT-973:** `iter/IT-915-portal-invitaciones-y-factores` e `iter/IT-973-campo-autocomplete-foco` no tienen PR. Su último commit es del 26 dic.
+    - Como no hay PR abierto que choque, sigo con IT-1282.
+    - **¿Esas ramas siguen vivas?** Si van a entrar, que entren antes. Si no, ¿se pueden ignorar?
