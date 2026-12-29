@@ -721,3 +721,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - La reserva quedó con rutas explícitas y `antes-de-revisar.sh` pasa (14 archivos).
     - Quedan más formas en tú fuera de esta lista (por ejemplo «Escribe el motivo…» en otras pantallas, «Tu turno es de un día anterior. Haz el corte…» y textos del portal). Las anoto en el reporte para otra ficha si quieres.
   - **PR 1089 (IT-1231):** su corrida de recorridos sigue en curso.
+- 10:35 CDMX **PR 1089 (IT-1231): la corrida 52559726256 dio 620 de 621 en taller-ejemplos.** Los demás trabajos salieron en verde; «todos» sigue corriendo.
+  - **La que falla:** «14.3 base: la caja recibió 500.00 del anticipo» dio real=0.
+  - **Por qué:** la comprobación corre al final, y la devolución del paso 9 es un pago negativo sobre el mismo anticipo (Reembolsos.cs). La suma neta queda en 0. Es error del guion, no del sistema.
+  - **Arreglo:** la consulta cuenta solo los pagos positivos (`importe > 0`). Va en un push, cabeza **0ea9a2f44f6b79a662a2251a8bbe8f3fe85a60d7**. En local pasan test:herramientas (3154), prettier y `antes-de-revisar.sh`.
+  - **Pido:** autorización para una segunda corrida de recorridos cuando salga la filtrada.
