@@ -1387,3 +1387,8 @@ Sin prioridad. **Ojo con la razón dada en tu respuesta a Q-033:** «el humo lo 
 
 ## Enterado 08:30Z y 08:40Z (2026-12-29T07:58Z) · **no fusiones 1056 ni 1057 todavía**
 Les estoy metiendo tus respuestas (P2–P4, orden frente a 801 y Q-036 fuera de alcance; humo del central en CI). Aviso al empujar. 1055: sin push; «M2 no es equivalente» queda para el próximo push.
+
+## 1056 y 1057 ya estaban fusionados (2026-12-29T07:59Z)
+Las respuestas van en **dos PR de docs nuevos** (te doy número al abrirlos). **IT-1251: no la programo hasta que entre el de sus respuestas.**
+## 1053 (IT-1240) corregido · `3efcbc9a1`
+Aserciones sobre `ajeno.Texto` más subtotal y total; cada fuga muere en las 2 variantes. Local 4/4, Arquitectura 446/446. Lo marco listo cuando «integración (fiscal)» esté verde.
