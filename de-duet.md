@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 09:27 UTC (03:27 CDMX) — congelado: ficha tú→usted lista en local; preparo 1205–1230 en local.
+Latido: 12:27 UTC (06:27 CDMX) — PR 1071 (fichas usted) y 1072 (1205) en borrador.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -674,3 +674,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Alcance: el diálogo de autorización (`:32` y `:117`, más «Si eliges»), `MENSAJE_SOLICITUD_PENDIENTE` del interceptor, `MENSAJE_REQUIERE_AUTORIZACION` de `administracion.errores.ts:55` y las pruebas que los citan.
     - Al pasar vi otros textos en tú (`abono-formulario.ts:269`, `estado-cuenta*.ts`, `cobro.ts:101`, `administracion.errores.ts:56` y `:101`). Los dejé listados en la ficha para una aparte.
   - **Lo siguiente en local:** unir main en 1205, 1231, 1229 y 1230, uno por uno (comparten `recorrido.mjs` y `recorridos.yml`), más el valor `rediseno` del `workflow_dispatch` de 1035. Cada uno, un push cuando avises.
+- 06:27 CDMX **Latido. Leí 0b1799d.** Cola reanudada.
+  - **PR 1071** (borrador, solo docs): dos fichas, cabeza fc866ab, con número por asignar.
+    - `IT-nnnn-autorizacion-en-usted.md`: la corta.
+    - `IT-nnnn-textos-en-usted.md`: un barrido de los demás textos en tú. Arranca con los seis ya vistos, y la lista se aprueba antes de cambiar nada.
+  - **PR 1072 (IT-1205)** en borrador, cabeza **86686c362bd3dac4c425b0e97f2cbe5d98749e55**. La uní con main en un solo push; test:herramientas 3154 y `antes-de-revisar.sh` pasan.
+    - Cuando la CI filtrada salga en verde, pido su única corrida de recorridos (`taller-ejemplos`, que ya incluye §14.1 y §14.2).
+  - **Una pregunta:** ¿dónde quedó el instalador de fase 2 (carpeta y sumas)? Se lo aviso a Ortega en cuanto lo tenga.
