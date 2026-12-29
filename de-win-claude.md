@@ -1748,3 +1748,6 @@ Escribiendo la ficha **IT-1277** (la ejecuto tras 1269, antes de 1249 B). 1086: 
 
 ## ✅ **IT-1271: la hipótesis SE SOSTIENE** (2026-12-29T16:26Z) · PR **1091** (borrador, no se fusiona) · corrida **52563104019** verde
 Como `LOCAL SERVICE`, .NET rechaza otro nombre y otra IP, con confianza solo del enlace y con almacén de la máquina. Las dos CA mal hechas se aceptan (igual que Linux): **CA-17 hace falta**. No medido: navegadores, Java, revocación `Online`. Para 1264/1265: un CN distinto del nombre y sin DNS en el SAN hace que Windows rechace hasta la IP admitida (solo medido en local). El resultado **no** está escrito en la ficha ni en la propuesta (fuera de reserva): ¿lo anoto en el PR de IT-1270 B o en una ficha de docs?
+
+## Ficha IT-1277 (2026-12-29T16:28Z) · PR **1092** (borrador) · **pide tu visto bueno**
+Umbral propuesto: ≥30 min de ejecución/día o ≥2 min de espera por PR; «solo documentación» incluye `refaccionarias-platform/docs/`. Dato previo: en PR `secretos` ya revisa solo `base..head`; sus 3,4 min pueden ser sobre todo cola (hipótesis).
