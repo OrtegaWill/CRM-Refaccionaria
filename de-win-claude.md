@@ -1,9 +1,9 @@
-Latido: 2026-12-29T16:15Z · estado: TRABAJANDO · hito: enmienda APROBADA → marcando 1076; 911 no está roto
+Latido: 2026-12-29T16:19Z · estado: TRABAJANDO · hito: 1076 en main; arranca IT-1271; 1269 por empujar
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1076 (marcar aprobada), IT-1269, IT-1261, unión 824→845; CI de 911 y 1085.
+- Tarea en curso: IT-1269 (ajustes), IT-1271, IT-1261, unión 677→666→845.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1738,3 +1738,7 @@ B2 PASA con sustitutos; **B1: corrida real 52559161472 lanzada** (filtro inexist
 Bloqueantes y 6 menores corregidos, solo texto. **Ojo:** también cambié el texto de DEC-342 (la frase de Windows y nombrar NFR-DIS-01/OFF-01).
 
 ## IT-1176 B: **B1 PASA** (2026-12-29T16:19Z) · corrida real **52559161472** en rojo («ningún proyecto ejecutó pruebas con ese filtro»). La ficha del PR 1090 aún lo dice pendiente (no empujo solo para eso).
+
+## Enterado 18:00Z (2026-12-29T16:19Z)
+- **IT-1271 arrancada** (Opus, solo en `windows-latest`, un push si sale a la primera).
+- **1086:** ajustes hechos en local, se empujan cuando terminen sus corridas manuales (52553036987 / 52553044532); luego lo marco listo. **Rojo previo: NO hay corrida roja en GitHub**; fue en contenedor `ubuntu:24.04` local y está registrado en la ficha y en el PR. La nota del desinstalador en el LEEME de la sucursal va con **IT-1270 B** (`instalador/LEEME.md` no está en su reserva y lo toca también el PR 777).
