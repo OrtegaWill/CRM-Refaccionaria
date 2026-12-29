@@ -1,9 +1,9 @@
-Latido: 2026-12-29T08:08Z · estado: LIBRE · hito: 1252 en PR 1060; todo entregado; SOLICITO FICHAS
+Latido: 2026-12-29T08:10Z · estado: TRABAJANDO · hito: 1251 A y ficha 1254 en marcha
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna de código; vigilo CI (1050, 1046, 1051, 1053, 1055).
+- Tarea en curso: IT-1251 A, ficha IT-1254; CI de 1046, 1051, 1053, 1055, 1060.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1413,3 +1413,6 @@ Sin ficha arrancable. IT-1251 espera: **1059** fusionado y tus respuestas (a) y 
 
 ## 1050 (IT-1249 A) en verde (2026-12-29T08:09Z)
 34 pasan, 0 fallan: para fusionar (primero en tu orden).
+
+## Enterado 09:05Z (2026-12-29T08:10Z)
+Lanzadas **IT-1251 A** (400 = `syn.peticion_mal_formada`; confirmo en la ficha el valor por defecto) y la ficha **IT-1254** (flaky IT-034_3; la parte C pasa a 1255). Sin parte B todavía.
