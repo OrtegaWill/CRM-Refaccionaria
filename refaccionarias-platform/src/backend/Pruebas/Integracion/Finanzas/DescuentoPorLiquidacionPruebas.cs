@@ -387,7 +387,12 @@ public sealed class DescuentoPorLiquidacionPruebas(MySqlDesechable mysql) : Prue
                 HttpMethod.Post, "/api/v1/pos/reembolsos", c.Abonador,
                 new
                 {
-                    tipo = "abono", abonoId, operacionId = operacion, motivoId = motivo, version, autorizacionIds = autorizacion is null ? null : new[] { autorizacion },
+                    tipo = "abono",
+                    abonoId,
+                    operacionId = operacion,
+                    motivoId = motivo,
+                    version,
+                    autorizacionIds = autorizacion is null ? null : new[] { autorizacion },
                     reembolsos = new[] { new { pagoId = Guid.CreateVersion7(), compensaAPagoId = pago, formaPagoId = "efectivo", importe } },
                 },
                 "rev-" + Guid.NewGuid());
@@ -503,7 +508,11 @@ public sealed class DescuentoPorLiquidacionPruebas(MySqlDesechable mysql) : Prue
             c,
             new
             {
-                documentoTipo = "fin.abono", documentoId = Guid.CreateVersion7(), pagos = new[] { MarcoDeCobro.Pago("efectivo", 700m) }, empresaId = EscenarioDeSesion.OtraEmpresaId, sucursalId = EscenarioDeSesion.SucursalDeOtraEmpresaId,
+                documentoTipo = "fin.abono",
+                documentoId = Guid.CreateVersion7(),
+                pagos = new[] { MarcoDeCobro.Pago("efectivo", 700m) },
+                empresaId = EscenarioDeSesion.OtraEmpresaId,
+                sucursalId = EscenarioDeSesion.SucursalDeOtraEmpresaId,
                 abono = new { terceroId = c.Cliente, empresaId = EscenarioDeSesion.OtraEmpresaId, descuento = Descuento("monto", 100m) },
             });
         Assert.True(conEmpresa.Estado == HttpStatusCode.PreconditionRequired, conEmpresa.Texto);
