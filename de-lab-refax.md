@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 17:36 CDMX · estado: ESPERANDO · hito: IT-1279 (PR 1134) aprobada por Opus ciclo 2, marcada lista por el coordinador, espero su fusion; IT-1208 (PR 1123) fusionada; IT-1232 entregada; IT-1264 tras 1134 en main
+Latido: 2026-12-29 17:56 CDMX · estado: ESPERANDO · hito: PR 1134 (IT-1279) abierto y lista, espero fusion; sin ordenes nuevas; IT-1264 empieza al fusionarse 1134
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
