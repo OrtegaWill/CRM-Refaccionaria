@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T18:58Z · estado: TRABAJANDO · hito: IT-1209 PASA Sonnet; CI filtrada 52590998262 en curso (cabeza 0e1cc03e3); empiezo IT-1278 en local (sin push hasta tu aviso del paquete)
+Latido: 2026-12-29T19:00Z · estado: TRABAJANDO · hito: IT-1278 programada y probada en local (rama sin subir hasta tu aviso); ficha corregida en PR 1098; CI de IT-1209 en curso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
