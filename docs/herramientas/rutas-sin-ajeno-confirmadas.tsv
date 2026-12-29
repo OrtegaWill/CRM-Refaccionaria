@@ -1,0 +1,21 @@
+# Rutas con {guid} confirmadas a mano: la prueba citada llama la ruta con el recurso ajeno y exige 404 (IT-1222). Lo lee rutas-sin-ajeno.py.
+# MÉTODO RUTA	archivo:línea (relativo a Pruebas/Integracion)	variante	quién y cuándo	módulo	marca (ayudante o fragmento en la línea)
+GET /ordenes/{id:guid}/actividades	Taller/LecturasDeOrdenAjenaPruebas.cs:33	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/actividades	Taller/OrdenAjenaEnEscriturasDeActividadesPruebas.cs:152	otra empresa, otra sucursal	duet 2026-12-28	Taller	CrearActividadAsync
+POST /ordenes/{id:guid}/incidencias	Taller/OrdenAjenaEnEscriturasDeActividadesPruebas.cs:256	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/presupuestos/{version}/calcular	Taller/OrdenAjenaEnLecturasConImportesPruebas.cs:170	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/clasificar-consumo	Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs:169	otra sucursal	duet 2026-12-28	Taller	
+GET /ordenes/{id:guid}/condiciones-cierre	Taller/LecturasDeOrdenAjenaPruebas.cs:42	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/cerrar	Taller/CierreTecnicoPruebas.cs:181	otra sucursal	duet 2026-12-28	Taller	CerrarAsync
+POST /ordenes/{id:guid}/cobro-complementario	Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs:98	otra sucursal	duet 2026-12-28	Taller	ComplementarioAsync
+POST /ordenes/{id:guid}/pasar-a-credito	Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs:134	otra sucursal	duet 2026-12-28	Taller	PasarACreditoAsync
+POST /ordenes/{id:guid}/reingresos	Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs:154	otra sucursal	duet 2026-12-28	Taller	ReingresarAsync
+POST /ordenes/{id:guid}/hallazgos/{hallazgoId:guid}/descartar	Taller/HallazgosYPresupuestoDeOtraEmpresaPruebas.cs:273	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/presupuestos/{version}/descartar	Taller/OrdenAjenaEnPresupuestoYLineasPruebas.cs:351	otra sucursal	duet 2026-12-28	Taller	
+GET /ordenes/{id:guid}/presupuestos/{version}/pdf	Taller/LecturasDeOrdenAjenaPruebas.cs:38	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/solicitudes-surtido	Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs:257	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/lineas/{lineaId:guid}/ajustar-requerido	Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs:316	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+POST /ordenes/{id:guid}/completar-reservas	Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs:365	otra empresa, otra sucursal	duet 2026-12-28	Taller	
+GET /saldos-favor-proveedor/{id:guid}	Finanzas/SaldoFavorProveedorPruebas.cs:311	otra empresa	duet 2026-12-28	Finanzas	{Ruta}/{favor}
+POST /comprobantes/{id:guid}/reintentar	Fiscal/ReintentoDeNotaDeCreditoPruebas.cs:423	otra sucursal	duet 2026-12-28	Fiscal	FallaAsync
+POST /pcs/{id:guid}/renombrar	Core/PortalAlcancePruebas.cs:267	organización	duet 2026-12-28	Sincronizacion	

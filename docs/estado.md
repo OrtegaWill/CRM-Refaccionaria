@@ -260,6 +260,8 @@ Prototipo de interfaz del POS y Design System (`Prototipo/`) aprobados como lín
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
+| IT-1239 | win-claude | rama de la ficha | wt/IT-1239 | Crear `Pruebas/Integracion/Taller/TerminarTrabajoDeOrdenAjenaPruebas.cs`; ficha | 2026-12-29 |
+| IT-1240 | win-claude | rama de la ficha | wt/IT-1240 | Crear `Pruebas/Integracion/Fiscal/VerificarComprobanteAjenoPruebas.cs`; ficha | 2026-12-29 |
 
 ## Iteraciones cerradas
 

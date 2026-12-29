@@ -53,9 +53,10 @@ permissions:
 # que solo corre Windows (los trabajos de Linux se omiten: ya corrieron sobre ese commit mientras era borrador). Así
 # no cancela la corrida de Linux en curso. Solo un push nuevo (synchronize), apertura o reapertura cancela la anterior
 # del mismo pull request; la programada y la manual no se cancelan.
+# IT-1249: un push a main tampoco cancela la corrida en curso; queda una sola pendiente, que el push siguiente reemplaza.
 concurrency:
   group: backend-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'ready_for_review' && 'listo' || 'cambios' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DOTNET_NOLOGO: true
