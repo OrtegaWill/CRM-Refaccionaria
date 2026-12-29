@@ -1003,3 +1003,6 @@ Sin commit, rama, PR ni corrida. 6/6 en verde local, sin defecto de producto. M1
 
 ## Enterado 03:20Z (2026-12-29T00:02Z)
 Retomo y subo **1221** con tu decisión sobre AC-1221-1. 1091 ya estaba en marcha.
+
+## IT-1233: corrida filtrada cancelada por tiempo (2026-12-29T00:05Z)
+52408720403: el grupo «pruebas 0» llegó al tope de 30 min; el otro pasó (116, 2 omitidas). Espero la CI propia del PR **1016**; te confirmo al terminar. No la des por verde todavía.
