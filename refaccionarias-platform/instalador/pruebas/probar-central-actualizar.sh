@@ -190,6 +190,17 @@ if [ "$REMOTO" = 1 ]; then
   TIMER_ANTES="$(systemctl cat "$SV-respaldo.timer" 2> /dev/null | sha256sum)"
 fi
 
+# IT-1263 criterio 5: una instalación anterior a IT-1263 tiene ExecReload en la unidad de Caddy. Se deja así antes de actualizar.
+UNIDAD_C="/etc/systemd/system/$SV-caddy.service"
+CADDY_BIN="$(sed -n 's/^ExecStart=\([^ ]*\) run .*/\1/p' "$UNIDAD_C")"
+[ -x "$CADDY_BIN" ] || falla "IT-1263 5: no se encontró el binario de Caddy en su unidad"
+sed -i '/^ExecReload=/d' "$UNIDAD_C"
+sed -i "\|^ExecStart=|a ExecReload=$CADDY_BIN reload --config $C/proxy/Caddyfile --adapter caddyfile --force" "$UNIDAD_C"
+systemctl daemon-reload
+[ "$(grep -c '^ExecReload=' "$UNIDAD_C")" -eq 1 ] || falla "IT-1263 5: no quedó la unidad anterior con ExecReload"
+pid_caddy() { systemctl show -p MainPID --value "$SV-caddy.service"; }
+PID_CADDY_V1="$(pid_caddy)"
+
 # ---------------------------------------------------------------- 1. Actualización correcta (CA-8): v1 -> v2
 PID_ANTES="$(pid_servicio)"
 CLAVES_ANTES="$(sha256sum "$CLAVE" "$ENT" "$SEC"/mysql-*.clave | sha256sum)"
@@ -214,6 +225,8 @@ salud_ok || falla "1: la salud debía dar 200 con modo=central"
 ! grep -q 'se muestra una vez' "$T/terminal-v2.txt" || falla "1: la actualización mostró un código de invitación"
 grep -qx 'Plataforma__Migraciones__EjecutarAlArrancar=false' "$ENT" || falla "1: EjecutarAlArrancar debe seguir en false"
 ca7 "tras v2"
+! grep -q '^ExecReload=' "$UNIDAD_C" && [ "$(pid_caddy)" != "$PID_CADDY_V1" ] || falla "IT-1263 5: la unidad de Caddy debía quedar sin ExecReload y reiniciada"
+pasa "IT-1263 5 una instalación con ExecReload en la unidad de Caddy se actualiza sin error"
 pasa "1 v1 a v2: 4, VERSION y HUELLA de v2, tabla creada, respaldo previo completo, previa 700, MainPID nuevo, salud y portal, secretos y filas intactos, CA-7"
 
 # ---------------------------------------------------------------- 2. CA-2 después de actualizar
@@ -418,6 +431,40 @@ inst "$PQ/v8" ""; espera_rc 4 "7: v7 a v8"
 [ -n "$(find "$C/respaldos" -maxdepth 1 -name "*-v$VER1-g.sql.gz" -print -quit)" ] || falla "7: falta el respaldo de la última actualización (v7)"
 [ "$(find "$C/respaldos" -maxdepth 1 -name '*-antes-de-*.sql.gz' | LC_ALL=C sort | sha256sum)" = "$ANTES_TODOS" ] || falla "7: se tocó un antes-de-*"
 pasa "7 conservación: quedan 3 *-v*.sql.gz (con el de v7) y siguen todos los antes-de-*"
+
+# ---------------------------------------------------------------- 12. IT-1263 criterios 2 y 3: actualizar con otra plantilla de Caddyfile (sobre v8)
+# variante_caddy VERSION SALIDA MARCA: como v8, pero su plantilla de Caddyfile agrega la cabecera X-Prueba-Caddy: MARCA.
+variante_caddy() {
+  variante "$PQ/v8" "$1" "$2"
+  sed -i "s/^\theader Strict-Transport-Security .*/&\n\theader X-Prueba-Caddy $3/" "$2/plantillas/Caddyfile"
+  grep -qx $'\theader X-Prueba-Caddy '"$3" "$2/plantillas/Caddyfile" || falla "IT-1263: no se cambió la plantilla de Caddyfile del paquete $1"
+  "$INST/comun/huella.sh" "$2" --escribir > /dev/null
+}
+cabecera_caddy() { $VER -D - -o /dev/null "https://$DOM/api/v1/salud" | tr -d '\r' | sed -n 's/^x-prueba-caddy: //Ip'; }
+suma_caddy() { sha256sum "$UNIDAD_C" "$DROPIN_CADDY"; }   # si la unidad cambiara, Caddy reiniciaría por ella y la prueba no diría nada del Caddyfile
+salud_ok && [ -z "$(cabecera_caddy)" ] || falla "IT-1263: control: v8 no debe traer la cabecera de prueba"
+UNIDAD_CADDY_V8="$(suma_caddy)"; SUMA_V8="$(suma "$C")"; CADDYFILE_V8="$(sha256sum "$C/proxy/Caddyfile")"
+# 3 (primero, sobre v8): la plantilla nueva se llega a servir y la verificación falla después (portal sin <html): vuelve la anterior.
+variante_caddy "$VER1-i" "$PQ/v9" rechazada
+echo 'sin portal' > "$PQ/v9/portal/index.html"; "$INST/comun/huella.sh" "$PQ/v9" --escribir > /dev/null
+PID_CADDY_V8="$(pid_caddy)"
+inst "$PQ/v9" ""
+espera_rc 1 "IT-1263 3: la actualización con otra plantilla y verificación fallida"
+grep -q 'El portal no responde' "$T/terminal.txt" || { tail -30 "$T/terminal.txt" >&2; falla "IT-1263 3: la falla debía ser la verificación posterior a Caddy"; }
+[ "$(pid_caddy)" != "$PID_CADDY_V8" ] || falla "IT-1263 3: la actualización no llegó a reiniciar Caddy con la plantilla nueva"
+salud_ok || falla "IT-1263 3: la salud debía dar 200 tras volver atrás"
+[ -z "$(cabecera_caddy)" ] || falla "IT-1263 3: Caddy sigue sirviendo el Caddyfile rechazado después de volver atrás"
+[ "$(sha256sum "$C/proxy/Caddyfile")" = "$CADDYFILE_V8" ] && [ "$(suma_caddy)" = "$UNIDAD_CADDY_V8" ] && [ "$(suma "$C")" = "$SUMA_V8" ] && [ "$(vh)" = "$(vh_de "$PQ/v8")" ] \
+  || falla "IT-1263 3: no volvieron la versión, los archivos o el Caddyfile de v8"
+pasa "IT-1263 3 si la actualización con otra plantilla falla después, Caddy vuelve a servir la anterior"
+# 2: la misma clase de cambio, ahora sin falla.
+variante_caddy "$VER1-j" "$PQ/v10" nueva
+inst "$PQ/v10" ""
+espera_rc 4 "IT-1263 2: actualizar con otra plantilla de Caddyfile"
+[ "$(suma_caddy)" = "$UNIDAD_CADDY_V8" ] || falla "IT-1263 2: la unidad de Caddy no debía cambiar (la prueba sería vacía)"
+salud_ok && [ "$(cabecera_caddy)" = nueva ] || falla "IT-1263 2: Caddy no sirve la plantilla nueva"
+pasa "IT-1263 2 actualizar con una plantilla de Caddyfile distinta termina bien y sirve la nueva"
+rm -rf "$PQ/v9" "$PQ/v10"
 
 # ---------------------------------------------------------------- 9. Procesos
 for s in "$(cat "$SEC/mysql-aplicacion.clave")" "$(cat "$SEC/mysql-migracion.clave")" "$(cat "$SEC/mysql-administrador.clave")" $PORTAL_ANTES; do
