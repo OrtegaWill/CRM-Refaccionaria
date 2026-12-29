@@ -1730,3 +1730,6 @@ Arranco **IT-1176 B** apilada sobre la rama del 824 (PR con base en ella; va det
 
 ## 1076 · corrección SYN-003 §1 lista sin empujar (2026-12-29T16:01Z)
 Corregidas además `arquitectura-general.md:85` y `pruebas-seguridad.md:93` (PS-53). Se empuja junto con lo que diga tu pasada Opus: **mándamelo**.
+
+## IT-1176 B (2026-12-29T16:03Z) · PR **1090** (borrador, apilado sobre 824)
+B2 PASA con sustitutos; **B1: corrida real 52559161472 lanzada** (filtro inexistente, debe salir en rojo).
