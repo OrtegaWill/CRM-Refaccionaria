@@ -166,6 +166,42 @@ base_vacia() {
 vaciar_base() {
   "$2" --defaults-extra-file="$1" -e "DROP DATABASE IF EXISTS \`$3\`; CREATE DATABASE \`$3\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" > /dev/null 2>&1
 }
+# ---- Instalación inicial incompleta (IT-1279). Una migración inicial puede fallar a medias (p. ej. el tiempo de un disco lento): el DDL de MySQL no se
+# deshace y el reintento chocaría con «Table … already exists». El instalador deja una MARCA (un archivo con el nombre de la base) cuando va a migrar una
+# base que estaba VACÍA y la quita solo cuando todas las migraciones terminaron. Solo con la marca puesta se recrea la base vacía; sin ella, nunca se borra nada.
+marca_incompleta_hay() {  # ARCHIVO BASE: 0 si la marca existe y es de esa base
+  [ -f "$1" ] && [ "$(cat "$1" 2> /dev/null)" = "$2" ]
+}
+marca_incompleta_poner() { ( umask 077; printf '%s' "$2" > "$1" ); }  # ARCHIVO BASE
+marca_incompleta_quitar() { rm -f "$1"; }
+# migrar_primera_instalacion MARCA CNF MYSQL BASE COMANDO [ARGUMENTOS…]: corre el comando de migrar. Base vacía → pone la marca; con la marca puesta de una
+# corrida anterior → recrea la base vacía antes; base con datos (o cargada de un respaldo: BASE_CARGADA=1) → no marca y no borra jamás.
+# Si el comando falla y la marca está puesta, deja la base recreada y vacía (la marca sigue hasta que una corrida termine bien). Devuelve el código del comando.
+migrar_primera_instalacion() {
+  local marca="$1" cnf="$2" my="$3" base="$4" rc=0
+  shift 4
+  if [ "${BASE_CARGADA:-0}" = 1 ]; then
+    marca_incompleta_quitar "$marca"
+  elif marca_incompleta_hay "$marca" "$base"; then
+    info "Una instalación inicial anterior quedó incompleta: se recrea vacía la base '$base' antes de migrar."
+    vaciar_base "$cnf" "$my" "$base" || { info "No se pudo recrear la base '$base'."; return 3; }
+  else
+    base_vacia "$cnf" "$my" "$base" || rc=$?
+    case "$rc" in
+      0) marca_incompleta_poner "$marca" "$base" ;;
+      1) ;;
+      *) info "No se pudo comprobar si la base '$base' está vacía; no se migró nada."; return 2 ;;
+    esac
+    rc=0
+  fi
+  rc=0
+  "$@" || rc=$?
+  if [ "$rc" -eq 0 ]; then marca_incompleta_quitar "$marca"; return 0; fi
+  if marca_incompleta_hay "$marca" "$base"; then
+    vaciar_base "$cnf" "$my" "$base" && info "La instalación inicial quedó incompleta: la base '$base' se recreó vacía; al repetir el instalador empieza limpia."
+  fi
+  return "$rc"
+}
 # cargar_en_base_vacia CNF MYSQL BASE ARCHIVO.sql.gz: comprueba que la base está vacía ANTES de tocarla (1: tiene algo; 2: no se pudo comprobar; en ambos
 # casos no se toca) y solo entonces marca BASE_CARGADA=1 (el instalador la vaciará si algo falla después) y carga el volcado.
 cargar_en_base_vacia() {
