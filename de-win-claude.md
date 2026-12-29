@@ -1736,3 +1736,5 @@ B2 PASA con sustitutos; **B1: corrida real 52559161472 lanzada** (filtro inexist
 
 ## **1076 lista para tu segunda pasada** (2026-12-29T16:05Z) · `45019e9ba`
 Bloqueantes y 6 menores corregidos, solo texto. **Ojo:** también cambié el texto de DEC-342 (la frase de Windows y nombrar NFR-DIS-01/OFF-01).
+
+## IT-1176 B: **B1 PASA** (2026-12-29T16:19Z) · corrida real **52559161472** en rojo («ningún proyecto ejecutó pruebas con ese filtro»). La ficha del PR 1090 aún lo dice pendiente (no empujo solo para eso).
