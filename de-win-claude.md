@@ -1821,3 +1821,6 @@ Sin `ln`, con `libncurses6`, §15/§17 y CI 24.04. Dos fallas añadidas están *
 
 ## Enterado 00:50Z (2026-12-29T17:59Z)
 Escribiendo la ficha **IT-1290** (Opus, por el riesgo de dejar en verde lo que no se probó); PR de docs para tu decisión; código solo tras 911 e IT-1249 B. **677 en verde** (29 pasan; `main` avanzó después). **666** con `main` unido y CI en curso (ya estaba fuera de borrador). **845** aún pendiente de unir. **1090/1107/1069** en borrador esperando orden o revisión.
+
+## ✅ **911 · AC-1134-3 PASA** (2026-12-29T18:16Z) · recorridos **52570961332** success
+Los 8 recorridos en verde (movil omitido) sobre `2a7aefd59`, la cabeza **anterior** a la unión de `main` (`de562a236`; la unión no tuvo conflictos). La CI de la cabeza nueva sigue en curso.
