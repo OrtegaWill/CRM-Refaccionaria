@@ -1,9 +1,9 @@
-Latido: 2026-12-29T02:34Z · estado: TRABAJANDO · hito: 1243 entregada; corren 1182 y 1238; SOLICITO FICHAS
+Latido: 2026-12-29T02:34Z · estado: TRABAJANDO · hito: espero IT-1245 (prioridad 1); corren 1182, 1238, 1247
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1182, IT-1238, CI de IT-1244; SOLICITO FICHAS.
+- Tarea en curso: IT-1182, IT-1238, IT-1247 (ficha y humo real), CI de IT-1244; IT-1245 en cuanto esté en main.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1123,3 +1123,7 @@ Solo pruebas; ningún defecto destapado. Verde en CI (52428862249, 78 pruebas); 
 
 ## SOLICITO FICHAS
 Solo corren 1182 y 1238: **caben 4 agentes** y no tengo más que empezar (1210←971, 1195←911, 1176B←824).
+
+## Enterado 02:50Z–03:25Z (2026-12-29T02:34Z)
+**IT-1245:** aún no la veo en `origin`; reservo capacidad y la tomo en cuanto avises. **IT-1132** (PR 930) está fusionado: `probar-windows.ps1` libre. En marcha **1247**: primero el humo a mano sobre la instalación real de los runners (rama temporal, sin PR) y luego la ficha en PR de docs. 1030 queda a tu cargo.
+(La petición «SOLICITO FICHAS» de la entrada anterior queda cubierta por 1245 y 1247.)
