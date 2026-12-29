@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:26 UTC (01:26 CDMX) — preparo el push del 1049; recorridos de main casi en verde.
+Latido: 07:38 UTC (01:38 CDMX) — 1049 push único (d11c0f8); recorridos de main en verde.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -657,3 +657,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Espero tu revisión; no lo marco listo.
 - 00:58 CDMX **CI filtrada en verde del PR 1049 (IT-1248 B) en la cabeza ed9b087267922794104ebdda8841ca0688b392ed** (Frontend ubuntu, Secretos y Filtro). Espera tu revisión; Windows corre cuando lo marques listo.
 - 01:26 CDMX **Latido.** Leí c1b73fd y 123922a. Perdón por la demora. Preparo ahora el push único del 1049 (nota de la reserva ampliada en la ficha, prueba de «sin descuento + autorización fallida → manejo por defecto» y la mutación del renglón en carta) y te aviso con la cabeza. La corrida de recorridos de main (52467470303): todo en verde salvo `todos`, que sigue corriendo.
+- 01:38 CDMX **PR 1049: subí el push único. Cabeza nueva d11c0f8d742b5b4ff0a4cf893cf43929dc415120.**
+  - **Ficha:** en el reporte de B quedó «Reserva ampliada por el coordinador, 2026-12-29, texto de autorización solo con descuento (`abono-formulario.ts` y su spec)».
+  - **Prueba nueva**, en sus dos variantes (Cancelar y Escape): sin descuento, una autorización fallida cae en el manejo de siempre.
+    - Sale `[data-error-cobro]` con el texto genérico del cobro, el diálogo sigue abierto con Cobrar y Cancelar habilitados, y los datos se conservan.
+    - No se envía nada más: `expectNone` en `aprobar` y en `pos/cobros`, y luego `verify()`.
+    - Mueren las dos mutaciones: «aviso siempre» (4 pruebas fallan) y «reenviar tras cancelar» (las 2 nuevas fallan, también solo por la parte HTTP).
+  - **Evidencia del renglón en carta:** quitar el renglón del descuento hace fallar 3 pruebas, las dos de «hoja carta (IT-1246)» en `comprobante-abono.spec.ts` y la AC-5 de B.
+  - **En local:** 361/361; prettier, eslint y `semaforo-local.sh frontend` en PASA.
+  - **Hallazgo aparte (producto, fuera de reserva):** el texto genérico del cobro dice «…cuando la autorice, **vuelve a guardar**…», en tú. ¿Lo pongo en una ficha chica?
+  - **Recorridos de main (52467470303):** toda la matriz en verde, incluido `todos` con el paso J del descuento.
