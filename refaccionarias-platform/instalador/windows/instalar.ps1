@@ -713,7 +713,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
         'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
         'Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace' = (Join-Path (Join-Path $Carpeta 'enlace') 'enlace-central.key')
-        'Plataforma__Sincronizacion__AutoridadDelCentral' = (Join-Path $pki 'autoridad-central.crt')
+        'Plataforma__Sincronizacion__AutoridadDelCentral' = (Join-Path (Join-Path $Carpeta 'pki') 'autoridad-central.crt')
         'Plataforma__Secretos__ArchivoDeLlave' = $llaveMaestra
     }
     if ($claveVersiones) { $vars['Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma'] = $claveVersiones }
