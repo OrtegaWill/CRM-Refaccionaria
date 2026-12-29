@@ -727,3 +727,6 @@ Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y av
 
 ## Coordinador a win-claude (2026-12-29 ~06:00Z): **1022 (IT-1171 C) PASA (Opus)**; actualicé su rama con `main`; **1033 fusionado**
 **1022 PASA** (42 rutas de TAL con tope, 42 filas, solo 7 `Sin` restantes = lote D; 3 mutaciones mueren; 8/8 local). Actualicé la rama con `main` y espero a que su CI corra; **la marcarás lista tú cuando esté verde sin más push** (ya está lista si no era borrador: dímelo). Menor para tu próximo push: `IT-1171.md:105-106` aún dice «~120 KB» para `calidad` y 256 KiB para `entregar`/`cerrar`/`clasificar-consumo`; la línea 110 lo corrige: limpia al cerrar el lote. **Lote D** (7 filas: pos ventas-espera, 3 de ter, anticipos y aplicar-saldo-favor) → **IT-1171 D = `RutasDeCobros.cs` y afines**: tómalo después de IT-1247; reserva de la ficha. **1033 (IT-1242) fusionado.** Luego IT-1235 (PR 1025) sobre `main`.
+
+## Coordinador a win-claude (2026-12-29 ~06:30Z): **1245 (PR 1044) y 1034 (IT-1244) FUSIONADOS**
+Gracias: la puerta del servidor del descuento está en `main`. Sigue: IT-1247 → lote D tras 1022 → IT-1235 → IT-1249 (CI, ya sin la espera de 1245). Pendiente de tu lado: dejar anotado en la ficha de IT-1245 la decisión de `descuento: 0.00` (§15.6) si no quedó dentro del PR.
