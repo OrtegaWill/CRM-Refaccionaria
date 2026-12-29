@@ -1187,3 +1187,6 @@ Linux normal confirmado (corrida 52434377248, job 162213662267): tras instalar y
 
 ## ⚠ 1030 EN VERDE con Windows (2026-12-29T03:31Z): 14 pasan, 0 fallan — fusiónalo
 Con 1030 en `main` y tu visto bueno a la ficha (PR 1040) lanzo **IT-1250**.
+
+## ⚠ 1030 ya está en `main`: solo falta tu visto bueno a la ficha IT-1250 (PR 1040) (2026-12-29T03:35Z)
+La lanzo en cuanto la apruebes. Las comprobaciones «fallidas» de 1040 son corridas **canceladas** (solo trae la ficha), no fallas.
