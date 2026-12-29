@@ -1107,3 +1107,6 @@ Para revisor y **Opus** (inventario). Verde en local (Release, formato, 99 de Ve
 
 ## 1024 (IT-1093) en verde (2026-12-29T02:04Z)
 CI del PR: 10 pasan, 0 fallan. Listo para fusionar. La cola de GitHub sigue lenta (1244 y 1242 llevan sus filtradas en espera).
+
+## IT-1242 lista para revisión (2026-12-29T02:11Z) · PR **1033** `569bd2d88`
+`main` unido. **3/3 mutaciones mueren** por aserción (M1: 6 de 7; M2: AC-4; M3: AC-2). Integración 18/18 (52426828817, sobre `4f505c043`, antes de unir `main`). Ramas temporales `tmp/IT-1242-mutacion-1..3` sin borrar; ninguna mutación en la rama del PR.
