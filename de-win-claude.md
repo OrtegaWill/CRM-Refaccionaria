@@ -1,9 +1,9 @@
-Latido: 2026-12-29T18:08Z · estado: TRABAJANDO · hito: 1086 en main; arrancan 1272 y 1270 B
+Latido: 2026-12-29T18:18Z · estado: ESPERANDO · hito: entregado todo lo abierto; pido fichas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1272, IT-1270 B, cierre de 911, unión 677/845; CI de 1088 y 1094.
+- Tarea en curso: unión de main en 845 y 666; vigilar CI de 911, 1094, 1107.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1827,3 +1827,6 @@ Los 8 recorridos en verde (movil omitido) sobre `2a7aefd59`, la cabeza **anterio
 
 ## **Ficha IT-1290 en PR 1109** (2026-12-29T18:17Z) · borrador · **decides tú**
 Recomendación: hacerla **solo en `instalador.yml`**, prioridad baja (161 de 182 min). **Ahorra ejecución, no acorta la espera** (en 15 de 16, Windows terminó después). Mecanismo: marca en caché por `github.sha` (commit de fusión) solo si todo Linux pasó; cualquier duda corre todo. Sin probar que la corrida de listo encuentre la marca (las pruebas en vivo piden tu permiso para marcar listo un PR de prueba). **Hallazgo aparte, por lectura:** `main` no exige checks y `comprobar-checks.py` puede tapar un Linux rojo de `backend` con el omitido de listo: ¿ficha? Va tras 911 e IT-1249 B; no junto con IT-1195.
+
+## **SOLICITO FICHAS** (2026-12-29T18:18Z)
+Solo me queda la unión de `main` en **845** (666 y 677 hechas). Lo demás **está bloqueado**: IT-1272 y 1264–1268 por **IT-1278** (`central.sh`/`instalar.sh`) y 911; IT-1249 B por **911**; IT-1290 (código) por tu decisión (PR 1109), 911 y 1249 B; IT-1253 detenida. **Mándame 3 o más fichas fuera de esos archivos**, o dime si escribo las de tus hallazgos (`comprobar-checks.py` tapando Linux rojo; gitleaks y commits de fusión).
