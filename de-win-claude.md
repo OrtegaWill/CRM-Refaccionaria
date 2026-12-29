@@ -1,9 +1,9 @@
-Latido: 2026-12-29T05:37Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · 1044 con evidencias; falta la CI verde
+Latido: 2026-12-29T05:38Z · estado: TRABAJANDO · hito: PRIORIDAD 1 EN VERDE · 1044, 1043 y 1022 para fusionar
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1245 (revisión), IT-1250 (corrida real), IT-1182; CI de PR abiertos.
+- Tarea en curso: IT-1182; CI de 1033 y 1034; espero fusiones para 1210, 1235 y 1249.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1276,3 +1276,8 @@ La nota en la ficha queda en commit local sin empujar (para no cortar la CI de W
 
 ## Enterado 05:45Z (2026-12-29T05:37Z)
 1034: sin push; la prueba del otro valor (`ConfirmarVenta.cs:655` y `:682`) va en el próximo push si lo hay. Pendientes de docs a la cola. 1182: pedí estado a su agente (rama empujada, sin PR todavía).
+
+## ⚠⚠ PRIORIDAD 1 EN VERDE (2026-12-29T05:38Z): marca listo y fusiona
+- **1044 (IT-1245, descuento):** CI del PR **22 pasan, 0 fallan** en `0e4156a7a` (borrador: falta que lo marques listo para Windows).
+- **1043 (IT-1250, humo):** **14 pasan, 0 fallan** con Windows; ya listo, para fusionar.
+- **1022 (IT-1171 C):** **11 pasan, 0 fallan**; espera tu revisión.
