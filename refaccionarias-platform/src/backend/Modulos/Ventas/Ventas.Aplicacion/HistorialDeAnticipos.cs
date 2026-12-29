@@ -1,5 +1,6 @@
 using System.Globalization;
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
@@ -32,7 +33,7 @@ public sealed class HistorialDeAnticipos(ComandosSql sql, IContextoOperacion con
         var anticipos = await sql.ListarAsync(
             $"SELECT {LectorDeAnticipos.Columnas} FROM ven_anticipo a "
             + $"JOIN (SELECT id FROM ven_anticipo WHERE {Condicion} ORDER BY creado_en DESC, id DESC LIMIT @n OFFSET @o) p ON p.id = a.id ORDER BY a.creado_en DESC, a.id DESC",
-            LectorDeAnticipos.Leer, cancelacion, [.. parametros, ("@n", tamano), ("@o", Math.Max(0, pagina - 1) * tamano)]);
+            LectorDeAnticipos.Leer, cancelacion, [.. parametros, ("@n", tamano), ("@o", new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar)]);
         return new PaginaDeSeccion(total, [.. anticipos.Select(Elemento)]);
     }
 

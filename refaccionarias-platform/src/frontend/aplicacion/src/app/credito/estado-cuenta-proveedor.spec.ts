@@ -203,6 +203,19 @@ describe('IT-636: estado de cuenta del proveedor (SPEC-FIN-002 §5.2, AC-V1B-17)
     expect(html).not.toContain('com.documento_proveedor');
   });
 
+  it('IT-1276: si no se pudo imprimir, lo dice en usted', async () => {
+    const m = await conProveedor();
+    await consultar(m);
+    m.ctl.expectOne((r) => r.url === URL).flush(ESTADO_PROVEEDOR);
+    await m.esperar();
+    vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(false);
+    boton(m.el, 'Imprimir')?.click();
+    await m.esperar();
+    expect(texto(m.el.querySelector('[data-error-impresion]'))).toBe(
+      'No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.',
+    );
+  });
+
   it('con solo fin.cxp.consultar se ve y se consulta; sin ninguno de los dos, no', async () => {
     const m = await conProveedor(['fin.cxp.consultar']);
     expect(m.el.querySelector('ui-estado-vacio')).toBeNull();

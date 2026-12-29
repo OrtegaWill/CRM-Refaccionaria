@@ -21,6 +21,8 @@ import {
   solicitud428,
 } from '../../pruebas/inv';
 import { ANA, pagina, permisos } from '../../pruebas/ter-cat';
+import { htmlDeOrden } from './orden-impresion';
+import type { Orden } from './orden.servicio';
 import { Ordenes } from './ordenes';
 
 // Datos inventados: ningún dato del negocio ni del cliente.
@@ -806,5 +808,69 @@ describe('Órdenes de compra: detalle y acciones (IT-409; AC-V1B-04 a 08)', () =
     expect(marco?.contentDocument?.body.textContent ?? '').toContain('Proveedor de prueba');
     void imprimir;
     m.ctl.expectNone((r) => r.method !== 'GET');
+  });
+
+  // IT-1248 (AC-6, AC-8): la orden sale siempre en Tamaño Carta, con `@page` explícito; sin costos del servidor no hay importes.
+  const CARTA = '@page{size:letter;margin:12mm}';
+
+  it('imprime en Tamaño Carta con costos y total cuando el servidor los mandó', async () => {
+    const m = await abrir(ENVIADA);
+    const marcos = vi.spyOn(document, 'createElement');
+    boton(panel(), 'Imprimir')?.click();
+    await m.esperar();
+    const marco = marcos.mock.results
+      .map((r) => r.value)
+      .find((e) => e instanceof HTMLIFrameElement) as HTMLIFrameElement | undefined;
+    marcos.mockRestore();
+    const doc = marco?.contentDocument;
+    expect(doc?.querySelector('style')?.textContent ?? '').toContain(CARTA);
+    const texto = doc?.body.textContent ?? '';
+    expect(texto).toContain('Costo unitario');
+    expect(texto).toContain('Total sin impuestos');
+  });
+
+  it('una falla al imprimir muestra el aviso y no toca la orden', async () => {
+    const m = await abrir(ENVIADA);
+    const mostrar = vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar');
+    const original = document.createElement.bind(document);
+    const marcos = vi
+      .spyOn(document, 'createElement')
+      .mockImplementation((t: string, o?: ElementCreationOptions) => {
+        if (t === 'iframe') throw new Error('sin marco');
+        return original(t, o);
+      });
+    boton(panel(), 'Imprimir')?.click();
+    marcos.mockRestore();
+    await m.esperar();
+    expect(mostrar).toHaveBeenCalledWith('No se pudo abrir la impresión. La orden no cambió.');
+    expect(panel().textContent).toContain('P-0001');
+    m.ctl.expectNone((r) => r.method !== 'GET');
+  });
+});
+
+describe('Órdenes de compra: hoja carta (IT-1248, AC-6)', () => {
+  const CARTA = '@page{size:letter;margin:12mm}';
+
+  it('sin cat.costo.consultar la hoja carta no trae costos ni importes', () => {
+    const html = htmlDeOrden({
+      ...ENVIADA,
+      importeTotal: undefined,
+      lineas: [{ ...LINEA, costoUnitario: undefined, importe: undefined }],
+    } as unknown as Orden);
+    expect(html).toContain(CARTA);
+    expect(html).toContain('COD-001');
+    expect(html).not.toContain('Costo unitario');
+    expect(html).not.toContain('Importe');
+    expect(html).not.toContain('Total sin impuestos');
+    expect(html).not.toContain('1,000');
+  });
+
+  it('el texto de la orden va escapado en la hoja carta', () => {
+    const html = htmlDeOrden({
+      ...ENVIADA,
+      observaciones: '<b>urgente</b>',
+    } as unknown as Orden);
+    expect(html).toContain('&lt;b&gt;urgente&lt;/b&gt;');
+    expect(html).not.toContain('<b>urgente</b>');
   });
 });

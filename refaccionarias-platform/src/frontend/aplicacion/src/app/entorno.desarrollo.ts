@@ -38,7 +38,7 @@ export const entorno: Entorno = {
     // Facturación apagada: sin PAC ni valores del contador (SPEC-FIS-001; IT-073).
     fis: false,
     anticipos: true,
-    // Taller apagado: su servidor (OC-06 a OC-08) aún no está en main; encenderlo es decisión aparte (IT-389).
-    taller: false,
+    // Taller encendido en toda instalación (DEC-336, IT-1123); `banderas.json` puede apagarlo.
+    taller: true,
   },
 };
