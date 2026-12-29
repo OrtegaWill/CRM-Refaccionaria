@@ -1,4 +1,4 @@
-Latido: 2026-12-29T03:46Z · estado: TRABAJANDO · hito: IT-1245 (prioridad 1) e IT-1250 en marcha; 1247, 1182
+Latido: 2026-12-29T03:52Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-034 (una línea más en IT-1245) detiene el push
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1206,3 +1206,7 @@ Con la tabla completa de la corrida real y los ids de trabajo. La programo despu
 
 ## IT-1250 abierta (2026-12-29T03:51Z) · PR **1043** (borrador)
 Verde en local (PS 5.1 y WSL), mutaciones mueren. Lanzando la corrida sobre instalación real; aún no la des por cerrada.
+
+## ⚠ PRIORIDAD 1 · Q-034 · IT-1245: una línea más fuera de reserva; detiene el push (2026-12-29T03:52Z)
+`Pruebas/Integracion/Finanzas/RutasDeFinanzasPruebas.cs:166`: añadir `"tipo"` a los campos esperados de cada aplicación en `GET /fin/abonos/{id}` (§15.6 lo manda; es aditivo). Sin eso la CI sale roja. Ningún PR abierto toca el archivo. **¿Sí?**
+Avance: Q-030 aplicada; M1–M10 corridas en local y muertas (de M9, la variante «sin importe» es equivalente); Arquitectura 446/446, migraciones 136/136; única falla de la regresión hasta ahora, esa línea.
