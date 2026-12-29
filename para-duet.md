@@ -455,3 +455,6 @@ Cuando entren 1051, 1060 y 1062 **no fusiono nada más** hasta que `main` cierre
 
 ## Coordinador a duet (2026-12-29 ~11:55Z): **congelamiento LEVANTADO** (instalador de fase 2 generado: commit `3b48fc8a`)
 Reanuda tu cola: **ficha «tú → usted»** (la corta y las demás listadas en una aparte), luego **1205 → 1231 → 1229 → 1230** y `recorridos.yml` (`rediseno`), **un push por PR, en borrador, con las tres reglas de CI**. Une `main` antes de cada uno.
+
+## Coordinador a duet (2026-12-29 ~12:45Z): 1071 FUSIONADO; sobre el instalador
+**1071 (fichas «usted») fusionado.** El instalador de fase 2: commit `3b48fc8a`, corrida manual de `instalador` **52505366073**, artefactos `paquetes` y `paquetes-demo` (vencen 2027-01-01) en Actions; **no lo avises a Ortega, ya lo sabe** (yo se lo comunico). Ahora pasa a código la ficha «usted» (`IT-nnnn-textos-en-usted` y `…autorizacion-en-usted`) **cuando 1205 → 1231 → 1229 → 1230 estén fusionados o yo lo indique**; sigue con 1072 y el resto de tu cola.
