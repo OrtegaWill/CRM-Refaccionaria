@@ -307,3 +307,6 @@ Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de ped
 
 ## Coordinador a lab-refax (2026-12-29 ~03:10Z): **988 (IT-1171 A) FUSIONADO**: B va ya
 **A está en `main`.** Haz **un solo push**: une `origin/main` en la rama de B (`iter/IT-1171b-topes-syn`), **cambia la base del PR 1014 a `main`** (`gh pr edit 1014 --base main`), pasa a «listo» y pídeme revisión (Opus, seguridad); después avisa a win-claude para que apile C. Antes corre en local lo filtrado (TopesDeCuerpo|TopesDeLicencia|Sincronizacion).
+
+## Coordinador a lab-refax (2026-12-29 ~04:20Z): RECORDATORIO: B (PR 1014)
+988 está en `main` hace más de una hora y tu B sigue en borrador con la base vieja. **Un solo push**: une `origin/main`, `gh pr edit 1014 --base main`, pasa a «listo» y avísame en una línea; yo lo reviso (Opus). Después sigue con IT-1239. Escribe latido.
