@@ -21,6 +21,14 @@ public sealed class VolumenDeGarantiasYExpedienteDeTallerPruebas(MySqlDesechable
     private const string Garantias = "/api/v1/tal/garantias";
     private const string MisActividades = "/api/v1/tal/mis-actividades";
 
+    private readonly List<string> lineas = [];
+
+    private void Anotar(string linea)
+    {
+        salida.WriteLine(linea);
+        lineas.Add(linea);
+    }
+
     private static readonly string Digitos = "(SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9)";
 
     /// <summary>Los números de <paramref name="desde"/> (incluido) a <paramref name="hasta"/> (excluido), hasta 10 000.</summary>
@@ -83,7 +91,7 @@ public sealed class VolumenDeGarantiasYExpedienteDeTallerPruebas(MySqlDesechable
             tiempos.Add(reloj.Elapsed.TotalMilliseconds);
         }
 
-        salida.WriteLine(string.Create(
+        Anotar(string.Create(
             CultureInfo.InvariantCulture, $"TIEMPO IT-1182 {nombre}: mediana {tiempos.OrderBy(t => t).ElementAt(2):0} ms (de {string.Join(", ", tiempos.Select(t => t.ToString("0", CultureInfo.InvariantCulture)))})"));
     }
 
@@ -92,7 +100,7 @@ public sealed class VolumenDeGarantiasYExpedienteDeTallerPruebas(MySqlDesechable
     {
         var con50 = await ConsultasAsync(e, ruta(50), token);
         var con5 = await ConsultasAsync(e, ruta(5), token);
-        salida.WriteLine(string.Create(CultureInfo.InvariantCulture, $"CONSULTAS IT-1182 {nombre}: {con50} con 50 renglones y {con5} con 5"));
+        Anotar(string.Create(CultureInfo.InvariantCulture, $"CONSULTAS IT-1182 {nombre}: {con50} con 50 renglones y {con5} con 5"));
         Assert.True(Math.Abs(con50 - con5) <= 1, $"{nombre}: con 50 renglones hizo {con50} consultas y con 5, {con5}.");
         Assert.True(con50 < tope, $"{nombre}: hizo {con50} consultas por página (tope {tope}).");
         return con50;
@@ -142,6 +150,7 @@ public sealed class VolumenDeGarantiasYExpedienteDeTallerPruebas(MySqlDesechable
         await LoteAsync(Base, 2 * Base);
         var doble = await MedirConsultasAsync(e, $"garantias ({2 * Base})", t => Ruta(1, t), m.Lector, 30);
         Assert.True(doble <= conBase + 1, $"Con {Base} garantías hizo {conBase} consultas y con el doble, {doble}.");
+        Assert.Fail(string.Join("\n", lineas));
     }
 
     [Fact(Timeout = 280_000)]
@@ -190,6 +199,7 @@ public sealed class VolumenDeGarantiasYExpedienteDeTallerPruebas(MySqlDesechable
         Assert.Equal(2 * Base + 3, (await LeerAsync(e, Ruta(1, 5), jefe)).GetProperty("ordenes").GetProperty("total").GetInt32());
         var doble = await MedirConsultasAsync(e, $"expediente ({2 * Base})", t => Ruta(1, t), jefe, 30);
         Assert.True(doble <= conBase + 1, $"Con {Base} órdenes hizo {conBase} consultas y con el doble, {doble}.");
+        Assert.Fail(string.Join("\n", lineas));
     }
 
     [Fact(Timeout = 280_000)]
@@ -244,5 +254,6 @@ public sealed class VolumenDeGarantiasYExpedienteDeTallerPruebas(MySqlDesechable
         Assert.Equal(2 * Base, (await LeerAsync(e, Ruta(1, 5), token)).GetProperty("total").GetInt32());
         var doble = await MedirConsultasAsync(e, $"mis-actividades ({2 * Base})", t => Ruta(1, t), token, 20);
         Assert.True(doble <= conBase + 1, $"Con {Base} actividades hizo {conBase} consultas y con el doble, {doble}.");
+        Assert.Fail(string.Join("\n", lineas));
     }
 }
