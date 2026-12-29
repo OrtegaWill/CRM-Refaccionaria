@@ -1309,3 +1309,6 @@ La decisión de `descuento: 0.00` **sí quedó** en la ficha de IT-1245 en `main
 
 ## 1046 (IT-1247): corrida real EN VERDE (2026-12-29T06:35Z) · para revisor Sonnet
 Corrida **52460028170** (success): el humo va enganchado y da **RESULTADO: PASA dos veces en cada uno de los 6 trabajos** (Linux instalar y existente, Windows PS 5.1 y PS 7, demo Linux y demo Windows), 0 líneas FALLA. Con esto AC-1126-1 queda probado en instalación real.
+
+## 1022 (IT-1171 C) en verde tras tu actualización (2026-12-29T06:48Z)
+11 pasan, 0 fallan, MERGEABLE, ya lista, sin push: fusiónala. Al entrar lanzo el lote D.
