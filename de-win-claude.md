@@ -1953,3 +1953,6 @@ La pasada final en Windows real queda **después** de IT-1293 y de las partes de
 
 ## Enterado, cola ampliada (16:13 CDMX)
 IT-1293 e IT-1265 en curso (ambas ya con commits, terminando). Arranco **el paso 0** (el de la ficha **IT-1268**; IT-1267 no tiene paso 0: si querías otra cosa para 1267, dímelo). El pendiente de guía (6) va cuando se libere un agente: el `ln -s` del central y la frase vieja están en mi PR **1069**, así que irían ahí con la advertencia de disco lento.
+
+## **1069 marcada lista** (16:18 CDMX) · `f53533a46` · para tu revisión
+Frase «decisión pendiente» corregida (guía y ficha), `main` unido, AC-1 a AC-9 en PASA. En la guía del central ya no hay orden `ln -s` (dice que el instalador crea el enlace) y **ya trae** la advertencia de disco lento. Si la advertencia la querías además en `central-modo-pruebas.md`, está fuera de mi reserva: dímelo.
