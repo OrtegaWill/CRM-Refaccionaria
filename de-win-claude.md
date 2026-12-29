@@ -1384,3 +1384,6 @@ P2: ¿corregir también `/linea-base`, sus partes y `/conciliaciones` (mismo 500
 
 ## Ficha IT-1253 (2026-12-29T07:47Z) · PR **1057** (borrador, solo docs)
 Sin prioridad. **Ojo con la razón dada en tu respuesta a Q-033:** «el humo lo corre la CI contra los paquetes» **no vale para el central**: ningún flujo ejecuta `humo-central.sh` ni `probar-humo-central.sh` (solo se analizan), y ese guion no muestra la versión que pide IT-1138.
+
+## Enterado 08:30Z y 08:40Z (2026-12-29T07:58Z) · **no fusiones 1056 ni 1057 todavía**
+Les estoy metiendo tus respuestas (P2–P4, orden frente a 801 y Q-036 fuera de alcance; humo del central en CI). Aviso al empujar. 1055: sin push; «M2 no es equivalente» queda para el próximo push.
