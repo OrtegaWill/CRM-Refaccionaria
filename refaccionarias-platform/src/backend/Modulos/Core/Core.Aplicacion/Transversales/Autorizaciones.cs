@@ -262,7 +262,7 @@ public sealed class ServicioDeAutorizaciones(
     private async Task<Resultado<Guid>> ConsumirAsync(Guid id, SesionActual sesion, DateTimeOffset ahora, CancellationToken cancelacion)
     {
         var consumidas = await sql.EjecutarAsync(
-            "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND vence_en > @ahora",
+            "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND estado = 'aprobada' AND vence_en > @ahora",
             cancelacion, ("@ahora", ahora), ("@u", sesion.UsuarioId), ("@id", id));
         if (consumidas != 1)
         {
