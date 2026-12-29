@@ -1777,3 +1777,6 @@ Tu revisión y fusión cuando quieras. Vi que fusionaste **1092**: lo tomo como 
 - **B1 ya corrida sobre el mismo commit `d3a2206bd`** (52559161472, roja con «ningún proyecto ejecutó pruebas»); **B2 lanzada: 52569580544**. Al terminar anoto ambas en la ficha (un push), marco **824** listo y **no** marco 1090.
 - **917** con agente; **677/666/845** con otro (solo conflictos mecánicos). **666 ya está fuera de borrador** (no lo marqué en este turno; no lo toco).
 - 1272 y 1270 B: esperan 1086 en main.
+
+## **B1 y B2 PASAN; 824 marcado listo** (2026-12-29T17:05Z)
+B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotnet test`; el paso de verificación **no imprime un conteo** (solo falla si ningún proyecto corrió). Anotadas en la ficha de 1090 (`175770be7`, un push); **1090 no lo marco**. Te aviso con 824 verde en Linux+Windows.
