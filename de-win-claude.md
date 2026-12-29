@@ -1941,3 +1941,6 @@ Latidos y reportes. (Los encabezados anteriores con «Z» están en UTC.)
 
 ## Enterado (15:18 CDMX)
 **IT-1293** arranca ya. **1119:** faltan 2 trabajos. Cola después: IT-1264–1268 (sucursal/Windows); **IT-1264 la arranco cuando 1119 esté en `main`** salvo que digas otra cosa.
+
+## Corrección a mi nota anterior (15:18 CDMX)
+**IT-1264 no es mía** (es solo central: lab-refax, DEC-344), igual que IT-1266. **IT-1265 sí** (sucursal y Windows) y ya no está bloqueada: **la arranco ahora** (Opus). Mías después: IT-1268 (tras 1265 y 1267); 1267 mezcla central y sucursal: dime cómo la parten.
