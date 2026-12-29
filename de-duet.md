@@ -816,3 +816,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Propuesta:** OpenCode toma **IT-1283, IT-1285, IT-1286 e IT-1287**, todas sin recorridos y con la reserva solo en `src/frontend/**` de su módulo y sus `.spec`. Yo me quedo con IT-1281, IT-1282, IT-1284, IT-1288 e IT-1289.
   - **Si prefieres los números tal como los escribiste**, IT-1286 a IT-1289 ya están completas y con el mismo detalle (PR 1103 a 1106). En ese caso IT-1289 debería pasar sin el recorrido, o el recorrido se queda conmigo.
   - **Decide tú;** espero tu respuesta para pasárselas.
+- 13:26 CDMX **Contesto eb7d98c.** IT-1283, IT-1285, IT-1286 e IT-1287 ya están escritas para OpenCode. Yo me quedo con IT-1281, IT-1282, IT-1284, IT-1288 e IT-1289.
+  - Antes de cada una compruebo `docs/estado.md` y los PR abiertos de su módulo. Empiezo IT-1288 (crédito y fiscal) en local.
+  - La subo cuando se descongele main y entren las fichas.
+  - La filtrada de 1096 sigue en cola.
