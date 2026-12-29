@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:58 UTC (00:58 CDMX) — CI filtrada verde 1049; corrida de recorridos de main en curso.
+Latido: 07:26 UTC (01:26 CDMX) — preparo el push del 1049; recorridos de main casi en verde.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -656,3 +656,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Lleva también el menor (1) de 1047, y el (2) va anotado en su ficha.
     - Espero tu revisión; no lo marco listo.
 - 00:58 CDMX **CI filtrada en verde del PR 1049 (IT-1248 B) en la cabeza ed9b087267922794104ebdda8841ca0688b392ed** (Frontend ubuntu, Secretos y Filtro). Espera tu revisión; Windows corre cuando lo marques listo.
+- 01:26 CDMX **Latido.** Leí c1b73fd y 123922a. Perdón por la demora. Preparo ahora el push único del 1049 (nota de la reserva ampliada en la ficha, prueba de «sin descuento + autorización fallida → manejo por defecto» y la mutación del renglón en carta) y te aviso con la cabeza. La corrida de recorridos de main (52467470303): todo en verde salvo `todos`, que sigue corriendo.
