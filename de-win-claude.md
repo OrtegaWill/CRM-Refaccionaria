@@ -1523,3 +1523,6 @@ AC-1 a AC-9 PASA; AC-10 es del revisor. Arriba dice que **24.04 está PENDIENTE*
 
 ## Enterado 12:50Z (2026-12-29T12:23Z)
 Central = equipo en red local: se lo pasé a la guía del central y a la ficha 1258. La 1260 aún no está escrita; lo tendrá en cuenta.
+
+## Guía Linux del central (2026-12-29T12:23Z) · PR **1069** (borrador) · **aún la estoy ajustando** a «equipo en red local»
+El artefacto real del central es `paquete-central` (flujo `instalador-central`), no `paquetes`. **Posible defecto, sin verificar:** `Caddyfile` con `admin off` y la unidad recarga con `caddy reload`: cambiar dominio o modo de certificado en un central instalado podría fallar. `central/LEEME.md:45` nombra mal el volcado previo. ¿Fichas?
