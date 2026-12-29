@@ -152,6 +152,7 @@ pasa "IT-759b procesos_en_puerto: Caddy propio + proxy del runner no es otro pro
 [ "$(uname -s)" = Linux ] && [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ] || { echo "Hace falta Linux con systemd y administrador (la VM del runner)." >&2; exit 2; }
 { [ "${GITHUB_ACTIONS:-}" = true ] || [ "${PLATAFORMA_VM_DESECHABLE:-}" = 1 ]; } || { echo "Esta prueba instala servicios de verdad: use la VM del runner o PLATAFORMA_VM_DESECHABLE=1." >&2; exit 2; }
 SV="prueba-central"; C="/opt/prueba-central"; DOM="central.prueba.test"; BD="central"
+DOM2="central2.prueba.test"   # IT-1263: el nombre al que se cambia al repetir
 [ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
 # Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
@@ -176,7 +177,7 @@ if command -v apt-get > /dev/null; then
 fi
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM,DNS:$DOM2" 2> /dev/null
 COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
 MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
 NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
@@ -381,7 +382,8 @@ done
 pasa "CA-10 las dos invitaciones solo en la terminal (ni instalacion.log ni journal)"
 
 # ---------------------------------------------------------------- CA-2
-PID_ANTES="$(systemctl show -p MainPID --value "$SV.service")"
+PID_ANTES="$(systemctl show -p MainPID --value "$SV.service")"; PID_CADDY_ANTES="$(systemctl show -p MainPID --value "$SV-caddy.service")"
+[ "$PID_CADDY_ANTES" -gt 1 ] || falla "IT-1263 4: Caddy debía estar en marcha antes de repetir"
 ANTES="$(suma "$C")"; CLAVE_ANTES="$(sha256sum "$CLAVE")"; ENT_ANTES="$(sha256sum "$ENT" "$SEC/migrar.env")"; LLAVES_ANTES="$(sha256sum "$SEC"/mysql-*.clave)"
 inst "" "${NUEVA[@]}" --clave-firma generar
 [ "$RC" -eq 4 ] || { cat "$T/terminal.txt" >&2; falla "CA-2: repetir debía salir con 4 y salió $RC"; }
@@ -389,7 +391,25 @@ inst "" "${NUEVA[@]}" --clave-firma generar
 [ "$(sha256sum "$CLAVE")" = "$CLAVE_ANTES" ] && [ "$(sha256sum "$ENT" "$SEC/migrar.env")" = "$ENT_ANTES" ] && [ "$(sha256sum "$SEC"/mysql-*.clave)" = "$LLAVES_ANTES" ] \
   || falla "CA-2: cambiaron la clave de firma, las llaves del portal o las contraseñas"
 [ "$(systemctl show -p MainPID --value "$SV.service")" = "$PID_ANTES" ] || falla "CA-2: cambió el MainPID del servicio"
-pasa "CA-2 repetir con la misma versión no cambia archivos, llaves, clave de firma ni MainPID"
+[ "$(systemctl show -p MainPID --value "$SV-caddy.service")" = "$PID_CADDY_ANTES" ] || falla "IT-1263 4: repetir sin cambios reinició Caddy (cambió su MainPID)"
+pasa "CA-2 repetir con la misma versión no cambia archivos, llaves, clave de firma ni MainPID (tampoco el de Caddy)"
+
+# ---------------------------------------------------------------- IT-1263 criterio 1: repetir con la misma versión y otro --dominio
+# salud_de NOMBRE: la salud del central responde por ese nombre. Solo eso distingue el nombre servido (Caddy redirige a https cualquier nombre en el 80).
+salud_de() { [ "$(curl -sk --max-time 15 --resolve "$1:443:127.0.0.1" -o "$T/cuerpo.txt" -w '%{http_code}' "https://$1/api/v1/salud" 2> /dev/null || true)" = 200 ] && grep -q '"modo":"central"' "$T/cuerpo.txt"; }
+# otro_dominio NUEVO ANTERIOR: repite con --dominio NUEVO; Caddy debe servir NUEVO y dejar de servir ANTERIOR.
+otro_dominio() {
+  inst "" "${NUEVA[@]}" --clave-firma generar --dominio "$1"
+  [ "$RC" -eq 4 ] || { tail -20 "$T/terminal.txt" >&2; falla "IT-1263 1: repetir con --dominio $1 debía salir con 4 y salió $RC"; }
+  salud_de "$1" || falla "IT-1263 1: Caddy no sirve el nombre nuevo $1"
+  ! salud_de "$2" || falla "IT-1263 1: Caddy sigue sirviendo el nombre anterior $2"
+}
+salud_de "$DOM" || falla "IT-1263 1: control: $DOM debía responder la salud antes de cambiar"
+! salud_de "$DOM2" || falla "IT-1263 1: control: $DOM2 no debía responder la salud antes de cambiar"
+otro_dominio "$DOM2" "$DOM"
+otro_dominio "$DOM" "$DOM2"
+[ "$(suma "$C")" = "$ANTES" ] || falla "IT-1263 1: al volver al nombre original la carpeta debía quedar como antes"
+pasa "IT-1263 1 repetir con otro --dominio termina bien y Caddy sirve el nombre nuevo (ida y vuelta)"
 
 # ---------------------------------------------------------------- CA-5: reinstalar, sin copias, reemplazo
 for malo in publica rsa p384; do
