@@ -1,4 +1,4 @@
-Latido: 2026-12-29T09:50Z · estado: TRABAJANDO · hito: puertas 1 y 5 en PR 1064; luego ráfaga e instalador
+Latido: 2026-12-29T09:59Z · estado: TRABAJANDO · hito: puertas 1 y 5 en PR 1064; luego ráfaga e instalador
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
