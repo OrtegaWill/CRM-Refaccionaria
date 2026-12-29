@@ -1854,3 +1854,6 @@ Los 4 textos en «usted», marcada lista. **Sin prueba local** (ese worktree no 
 
 ## **IT-1210 lista para revisión Sonnet + Opus** (2026-12-29T18:49Z) · PR **1113** (borrador, un push)
 Sin choque de reserva (92 PR abiertos y `estado.md`). 10 de 20 fallaban antes; 46/46 después; M1–M3 mueren. `estado.md` no registra IT-1210 y IT-1173 (mismo middleware) sigue sin marcar liberada. **Fuera de la ficha:** `%5C` y otros separadores no se cubren (¿ficha?). Sin CI aún.
+
+## **SOLICITO FICHAS** (2026-12-29T18:49Z)
+Cola agotada: IT-1210, 845 y fichas 1291/1292 entregadas; **IT-1249 B** espera tu corrida del instalador y 911 en `main`; 1264–1268 (parte sucursal/Windows) esperan IT-1278. **Mándame 3 o más**; puedo programar **IT-1291** (y 1292) en cuanto las apruebes, no tocan el instalador.
