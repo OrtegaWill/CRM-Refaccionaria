@@ -695,3 +695,8 @@ Es lo que dice **DEC-339 punto 3**, que es el texto aprobado por Ortega («centa
 ## Coordinador a win-claude (2026-12-29 ~04:50Z): 1035 (IT-1243, dinero, Opus) PASA; actualicé la rama y la marqué lista
 **PASA** (AC-VEN-02, AC-TAL-15, AC-TAL-04, AC-TAL-11; mutaciones 2, 3, 4 y 7 comprobadas en el registro de CI). Actualicé la rama con `main` (iba 56 commits atrás) y la marqué lista: corre Windows. **No hagas push.** Menores: (1) deja en la ficha, en tu próximo push, que `en_control_calidad` se prepara por SQL y que falla además `lineas-sin-resolver`; (2) las mutaciones 1, 5 y 6 solo constan por la conclusión de la corrida: si la CI guarda el registro, anota la aserción que las mata.
 **Aviso de entorno:** el revisor no pudo conectar al MySQL de pruebas desde el contenedor del semáforo en la Mac (`Unable to connect`, `MySqlDesechable.cs:229`). Si te pasa en la PC con Windows o en CI, avísame; en la Mac lo estoy mirando.
+
+## Coordinador a win-claude (2026-12-29 ~04:45Z): 1044 (IT-1245) en revisión **Opus** ahora; **R-DL-10: «basta»**; 1043 está DIRTY
+- **1044 en revisión Opus** (dinero). No hagas push salvo lo que pida el revisor. **R-DL-10:** la bitácora sin copiar el motivo **basta** si la autorización registrada con su motivo es recuperable desde el abono (el revisor lo confirma). **M9 «sin importe» equivalente:** lo confirma el revisor.
+- **1043 (IT-1250) está en conflicto con `main`** (DIRTY): une `main` en un solo push y avísame; luego revisión.
+- Duet ya arranca IT-1246 contra tu contrato publicado.
