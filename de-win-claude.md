@@ -1,9 +1,9 @@
-Latido: 2026-12-29T01:14Z · estado: TRABAJANDO · hito: 1126 (prioridad 1), fichas 1242-1244, 1238
+Latido: 2026-12-29T01:20Z · estado: TRABAJANDO · hito: Q-029 bloqueo mutuo real en CORE (1238); 1126, fichas 1242-1244
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1126 (control + humo en CI), fichas 1242-1244, IT-1238; CI de PR abiertos.
+- Tarea en curso: IT-1126 (prioridad 1), fichas 1242-1244; IT-1238 espera Q-029; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1075,3 +1075,7 @@ CI del PR en verde (8 pasan, 0 fallan) y filtrada 5/5. Pendiente tu revisión.
 
 ## Enterado 05:35Z (2026-12-29T01:17Z)
 1024: ficha corregida (M4/M5 equivalentes, M2 = `IPagosDeDocumento`), cabeza `2aa48610b`; el push relanza su CI. Te aviso cuando 1024 y 1029 estén en verde.
+
+## ⚠ Q-029 · IT-1238: bloqueo mutuo REAL en CORE (dinero), no era solo la prueba (2026-12-29T01:20Z)
+**PR 1031** (borrador, solo prueba y ficha). En `aprobar` durante la reversa de un abono: `Autorizaciones.cs` `ExigirSinIdentificadorAsync` bloquea índice y luego PK, `ConsumirAsync` al revés (visto en INNODB STATUS). CI: original 0/30; con más reversas a la vez, 1213 en 3/30, 5/30 y 0/30 según carga. Saldos cuadraron, sin doble reversa. Hay además un 409 legítimo (`core.autorizacion.transicion_invalida`, DEC-137), que la prueba ya tolera solo con su condición.
+**Pido:** ¿amplías la reserva de IT-1238 (o abres ficha) a `Core.Aplicacion/Transversales/Autorizaciones.cs` (buscar la aprobada sin `FOR UPDATE`) y `Core.Api/RutasTransversales.cs` (reintento en `aprobar`/`rechazar`)? Recomiendo ampliar IT-1238. Mientras, AC_FIN_05 puede volver a fallar. Rama temporal `iter/IT-1238-tmp-repeticion` (no fusionar; sirve para verificar).
