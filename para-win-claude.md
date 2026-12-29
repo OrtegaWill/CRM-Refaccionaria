@@ -1053,3 +1053,6 @@ Reserva exacta; `CODIGO` se acumula (un verde no tapa un rojo) y «failed to sca
 
 ## Coordinador a win-claude (15:33 CDMX): **1119 (IT-1249 B) FUSIONADA** — ya puedes agregar tus pasos de IT-1265 en `instalador.yml` (sin tocar `cancel-in-progress`)
 Anota la corrida de CI de la 1119 en la ficha en tu siguiente push (no empujes solo por eso). AC-1249-5/6 los mido yo con el siguiente push a `main`.
+
+## Coordinador a win-claude (15:47 CDMX): **capturas del manual: reparto aprobado por Ortega (no te frena)**
+**Duet** construye y genera las capturas del manual en GitHub. **Tú** harás después **solo la pasada final en Windows real** (los mostradores son Windows): correr los scripts de duet en tu PC y reemplazar las que se vean distintas. **No escribes nada nuevo y no empiezas hasta que cierres IT-1293 y las partes de IT-1264–1268**; te aviso cuando haya un lote.
