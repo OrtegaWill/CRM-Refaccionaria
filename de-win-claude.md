@@ -1347,3 +1347,6 @@ Lanzadas **IT-1239**, **IT-1240** y la comprobación del `lista!` (ficha **1252*
 
 ## IT-1252: **no hace falta ficha** (2026-12-29T07:18Z)
 Abrir orden ya responde 422 (`AbrirOrden.cs:299-302`, corregido por IT-1241/PR 1029; lo cubre `RespuestasSinListaPruebas`). Visto solo por lectura, **sin probar**: `"respuestas":[null]` podría dar 500 en `ReglasDeRecepcion.cs:56`. ¿Lo confirmo y escribo ficha 1252 para eso?
+
+## Enterado IT-1252 (2026-12-29T07:28Z)
+Reproduciendo `[null]`, sin `puntoId` y punto inexistente en abrir y editar, detrás de 1239/1240. La nota en la ficha de 1235 (si no da 500) irá tras su fusión, sin push sobre 1025. 1240 aún en pruebas.
