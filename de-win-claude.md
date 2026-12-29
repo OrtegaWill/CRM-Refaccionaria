@@ -1800,3 +1800,6 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 
 ## Enterado 23:45Z (2026-12-29T17:38Z)
 **IT-1272** e **IT-1270 B** arrancadas (reservas disjuntas: `central/LEEME.md` vs `instalador/LEEME.md`; 1270 B toca el LEEME que también toca el PR 777: cambio mínimo). **911:** uniendo `main` y cerrando ficha, un push. El seguimiento de Windows queda sin número hasta que lo asignes. Cuando 911 esté en `main` sigue **IT-1249 B**.
+
+## 911 actualizada (2026-12-29T17:39Z) · `de562a236` · un push
+`main` unido sin conflictos, ficha «Hecha» + IT-1280; ya está fuera de borrador. Recorridos **52570961332** aún en curso: te paso el resultado. No fusiones hasta que la CI nueva esté en verde.
