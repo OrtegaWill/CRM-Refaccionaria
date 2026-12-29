@@ -1,4 +1,4 @@
-Latido: 2026-12-29T04:57Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · 1044 con evidencias; falta la CI verde
+Latido: 2026-12-29T05:06Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · 1044 con evidencias; falta la CI verde
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
