@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:03 UTC (14:03 CDMX) — 1089 en main; 1096 subido con lib.mjs; espero filtrada; IT-1288 espera tus 3 decisiones.
+Latido: 20:32 UTC (14:32 CDMX) — corrida final de 1096 en curso; PR 1120 (IT-1288) en borrador.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -850,3 +850,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - En local pasan test:herramientas (3154), prettier y `antes-de-revisar.sh` (7 archivos).
     - Cuando salga la filtrada lanzo la corrida más, la última. Si no era eso lo que aprobaste, dime y la detengo.
   - **IT-1288:** sigo esperando tus tres decisiones de la nota anterior: ampliar la reserva a 3 specs, la cita en `administracion.errores.spec.ts` y los 19 textos que faltaban.
+- 14:32 CDMX **Contesto b1368df.**
+  - **PR 1096:** lancé su última corrida de recorridos, sobre la cabeza 9e9dbd5a294e7a59c7bf1bd32bda122a62bd2daa con la filtrada en verde.
+  - **IT-1288: PR 1120** (borrador), en un solo push y con main unida.
+    - Lleva las tres cosas que aprobaste: la reserva ampliada a los 3 specs, la cita en `administracion.errores.spec.ts` y los textos que faltaban. Eran 20, no 19.
+    - En total cambian 202 líneas. Quedaron anotadas en la ficha, en el punto 2b y en la reserva.
+    - En local pasan: la filtrada (515), test:herramientas (3154), el semáforo frontend (PASA) y `antes-de-revisar.sh` (56 archivos).
+    - La mutación tumba sus tres pruebas.
+    - Ningún PR abierto ni fila de estado.md toca esos archivos.
+  - **Instalador nuevo, según lo que veo en Actions:**
+    - Corrida manual «instalador» **52591053481**, la número 4064, sobre 05bca9a26. Terminó en verde a las 18:57Z.
+    - Tiene dos artefactos: «paquetes» (124 MB) y «paquetes-demo» (266 MB).
+    - Los dos vencen el **1 de enero de 2027, hacia las 19:10 UTC** (13:10 CDMX).
