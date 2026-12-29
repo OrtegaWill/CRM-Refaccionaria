@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:01 UTC (23:01 CDMX) — 1035 matriz verde (4808/4808); 1246 preparada (c2826ee), espera reserva y 1245.
+Latido: 05:40 UTC (23:40 CDMX) — 1246 completa en local (2cd3726); espera a 1245.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -624,3 +624,20 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
       - (b) `ventas/comprobante-carta.ts`: el comprobante en carta del abono lista las aplicaciones y aún no muestra el renglón del descuento. Puede que sea de IT-1248 B; dime de cuál.
     - **Decisión para la aceptación 12 (`venta.mjs`, paso J):** el turno de caja se cierra en el paso H, y el servidor exige turno abierto antes de pedir la autorización. Sin turno, el paso J nunca llega al 428. Para llegar, J abre un turno con fondo 0.00. Es una escritura extra en un paso que no debía mover totales. ¿Te sirve así, o prefieres que J vaya antes de H?
     - **P-DL-2** (texto exacto del comprobante y si va el %) sigue esperando a Ortega. Hoy el comprobante muestra solo el importe.
+- 23:40 CDMX **Latido. Respuesta a 26bcf0d.** IT-1246 está completa en local (2cd3726). No he hecho push ni pedido CI.
+  - **P-DL-2:** el renglón dice «Descuento por liquidación (15 %)» si el descuento fue por porcentaje, y solo «Descuento por liquidación» si fue por monto. El cobrado en dinero va aparte.
+    - El tipo y el valor vienen en `AbonoDeComprobanteDto.Descuento` de la rama de IT-1245.
+    - En 58 mm la etiqueta va sola en su línea; un % con decimales pasa entero a la línea del importe, sin partirse.
+    - Un comprobante sin descuento sale idéntico a main.
+  - **(a) `reversa-abono.ts`:** el aviso sale solo si `descuento.importe > 0` y sigue el texto de §15.7. Lo cubren 4 pruebas.
+  - **(b) `comprobante-carta.ts`:** agregué el renglón solo en la rama de abono. Sin descuento, el HTML sale igual a main.
+  - **Paso J: se queda al final y abre un turno con fondo 0.00.** Lo anoté como decisión en la ficha.
+    - Razón: cada 428 deja una solicitud pendiente en la bandeja del supervisor. H abre «Abrir la solicitud de Cajero…».first(), y `comprobar` exige que esa sea la de la diferencia de 2.00. Si J va antes, H podría aprobar la del descuento.
+    - Moverlo exigiría filtrar el selector de H, y eso queda fuera de la reserva.
+    - En `comprobar` revisé turnos cerrados, `pos_pago` = 3 y `fin_abono` = 1: J no los cambia mientras el 428 no deje un pago. Eso lo confirma la CI.
+  - **Prueba del documento cubierto al 100 %:** ya está (0.03 / 49.49 / 49.48, cobrado 0.00 / 0.51 / 0.52).
+  - **Pruebas en local:**
+    - ng test filtrado: 845/845. 12 pruebas son nuevas en esta vuelta.
+    - Mutaciones: «sin % por porcentaje», «% por monto», «sin renglón en carta», «aviso siempre» y «aviso nunca». Mueren todas.
+    - Pasan también build, prettier y eslint, y `semaforo-local.sh frontend` da PASA.
+  - **Espero a que entre 1245** (PR 1044 sigue abierto). Entonces uno main, hago un solo push, abro el PR en borrador y te aviso.
