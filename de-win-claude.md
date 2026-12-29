@@ -1,9 +1,9 @@
-Latido: 2026-12-29T19:56Z · estado: TRABAJANDO · hito: instalador 52591053481 en verde; suben 1292 y 1249B
+Latido: 2026-12-29T19:58Z · estado: TRABAJANDO · hito: main descongelada; 1113 lista
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1292 e IT-1249 B (subiendo); 1113 espera tu aviso de descongelado.
+- Tarea en curso: CI de 1113 y 1119; 1114, 1118 y 1117 esperan revisión.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1884,3 +1884,6 @@ Con el flujo de `main` fallan los casos 2–5 y 9; corregido 9/9 y las mutacione
 
 ## **IT-1249 B en PR 1119** (2026-12-29T19:57Z) · borrador · `4a7fbbfeb` · **no fusionar hasta tu aviso**
 Antes 32 PASA / 1 FALLA; después 33 / 0; 4 mutaciones mueren. Un push tras el success del instalador. Pendiente tuyo: AC-1249-5/6 (medición) y `docs/estado.md`. Cuando entre 1115 (lab-refax), uno `main`.
+
+## Enterado: `main` descongelada (2026-12-29T19:58Z)
+**1113 marcada lista** (`1f8250487`, 0 detrás de `main`). Entregadas en borrador esperando tu revisión: **1114** (1291), **1118** (1292, Sonnet+Opus), **1117** (ficha 1293), **1119** (1249 B, unir 1115 al fusionarse), **1107** (1270 B) y **1069** (guía central). **SOLICITO FICHAS:** no me queda ninguna sin empezar salvo **IT-1293** (cuando la apruebes).
