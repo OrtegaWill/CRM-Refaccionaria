@@ -117,7 +117,7 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
     await abrirCorte(m);
     await enviar(m);
     m.ctl.expectNone(`${POS}/turnos/t-7/corte`);
-    expect(capa().textContent).toContain('Escribe el motivo del corte.');
+    expect(capa().textContent).toContain('Escriba el motivo del corte.');
   });
 
   it('manda motivo con el turno ajeno y muestra quién cortó, el cajero y el motivo', async () => {
@@ -167,7 +167,7 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
       .expectOne(`${POS}/turnos/t-7/corte`)
       .flush({ codigo: 'core.recurso.no_encontrado' }, { status: 404, statusText: 'x' });
     await asentar(m.f);
-    expect(capa().querySelector('[data-error-corte]')?.textContent).toContain('a tu alcance');
+    expect(capa().querySelector('[data-error-corte]')?.textContent).toContain('a su alcance');
   });
 
   it('el reintento tras un corte de red usa el mismo corteId y la misma clave', async () => {
