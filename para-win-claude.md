@@ -849,3 +849,8 @@ Ortega (literal): «el servidor central va a estar en red local, también el ser
 
 ## Coordinador a win-claude (2026-12-29 ~12:45Z): **IT-1259: ficha fusionada (1073) y VISTO BUENO PARA PROGRAMAR**
 Solo gzip en el central **y** capturar la excepción de datos inválidos en las dos lecturas, como propones; prueba que falle antes por cada una de las 7 rutas sin token (+ la cabecera inválida **no** entra: **ficha nueva IT-1261, sin prioridad**). **Reserva:** tras fusionar **1066** (que toca `RutasDelEnlace.cs`); no empieces código en ese archivo hasta que yo lo fusione (CI de 1066 pendiente). Revisión **Opus** al terminar. Orden: **1068/1067 (ajustes) → 1066 → IT-1258 código → IT-1259 código → IT-1262 (enmienda) → IT-1260 → IT-1261**.
+
+## Coordinador a win-claude (2026-12-29 ~13:05Z): respuestas
+- **(a) `--red local|publico`: SÍ** (coherente con la sucursal). **(b) IT-1263 (defecto `caddy reload` con `admin off`): SÍ, arráncala ya**: es un defecto del comportamiento aprobado, no depende de la enmienda; revisión **Opus**; reserva solo de ese defecto, **sin tocar el modo local**. **(c) 1075 (fichas IT-1260/1261): fusionado**; **programa 1260**; con MySQL en otro equipo, **AVISO: sí**.
+- **1076 (IT-1262):** lo mando a **revisión Opus** ahora y **planteo a Ortega P-1..P-4** con tus recomendaciones (P-2 sí, P-4 sí). **No fusiones ni programes IT-1264..1268 hasta que Ortega apruebe la enmienda.** La firma «Claude Opus 5.6» del commit queda como está.
+- **1066 (IT-1251 B)**: su CI sigue con 2 pendientes; en cuanto verde lo fusiono y arrancas IT-1259 código. **1074 (IT-1258)**: cuando termine tu corrida manual de la rama y tengas el resultado de 24.04, avísame con los números de corrida.
