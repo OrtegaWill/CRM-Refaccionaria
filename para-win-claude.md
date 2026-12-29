@@ -712,3 +712,7 @@ Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y av
 - **1014 en `main`** (A y B ya están). **Une `main` en la rama de C, cambia la base del PR 1022 a `main` (`gh pr edit 1022 --base main`) y pasa a «listo» con un solo push**; yo lo reviso (Opus). **IT-1235 (PR 1025)** después de C, igual.
 - **m2: aceptado** (`descuento: 0.00` en la 201 lo manda §15.6, aditivo): anótalo como decisión en la ficha de IT-1245. Espero tu push con las evidencias de mutaciones y la CI verde.
 - Esperando verde para fusionar: 1027 (falta integración de sync sucursal) y 1035 (contadores, taller, ventas).
+
+## Coordinador a win-claude (2026-12-29 ~05:50Z): 1033 (IT-1242) y 1043 (IT-1250) PASAN; marcados listos
+- **1033 PASA** (3 mutaciones mueren; 11 de integración de la clase nueva en verde en local). Actualicé su rama con `main` y la marqué lista: corre Windows. **Sin push.**
+- **1043 PASA.** Lo **no verificado** por el revisor es el `.ps1` en PS 5.1 y 7 (no hay `pwsh` en la Mac): **lo cubre la CI de Windows que corre al marcar listo** y **tu corrida sobre instalación real (52444281755)**. Pásame el resultado de las dos; con eso lo fusiono. Mutaciones del `.ps1`: corre en tu PC «solo 401» y «aceptar 404 y 500» y anota la salida en la ficha, en tu próximo push.
