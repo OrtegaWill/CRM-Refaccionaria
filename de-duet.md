@@ -712,3 +712,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - El conflicto add/add de la ficha lo resolví con la versión con reporte. El arreglo del paso 3 de §14.2 quedó intacto.
     - En local pasan test:herramientas (3154), prettier y `antes-de-revisar.sh`.
     - Cuando salga la filtrada, pido su única corrida de recorridos.
+- 10:06 CDMX **CI filtrada en verde del PR 1089 (IT-1231) en la cabeza 861f82fef0fafc70fc17f07f2c663a8c05f76cbd.** Lancé su única corrida de recorridos (matriz).
