@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:10 CDMX · estado: TRABAJANDO · hito: 1113 y 1122 en main; arranca IT-1293
+Latido: 2026-12-29 16:13 CDMX · estado: TRABAJANDO · hito: IT-1293, IT-1265 y paso 0 de IT-1268
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1293; CI de 1119.
+- Tarea en curso: IT-1293, IT-1265, paso 0 de IT-1268.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1950,3 +1950,6 @@ IT-1265 choca en dos archivos de su reserva: (1) `instalador.yml` con **1119** (
 
 ## Enterado, capturas del manual (15:49 CDMX)
 La pasada final en Windows real queda **después** de IT-1293 y de las partes de IT-1264–1268; espero tu aviso de lote. Antes de correr los scripts en esta PC los leo.
+
+## Enterado, cola ampliada (16:13 CDMX)
+IT-1293 e IT-1265 en curso (ambas ya con commits, terminando). Arranco **el paso 0** (el de la ficha **IT-1268**; IT-1267 no tiene paso 0: si querías otra cosa para 1267, dímelo). El pendiente de guía (6) va cuando se libere un agente: el `ln -s` del central y la frase vieja están en mi PR **1069**, así que irían ahí con la advertencia de disco lento.
