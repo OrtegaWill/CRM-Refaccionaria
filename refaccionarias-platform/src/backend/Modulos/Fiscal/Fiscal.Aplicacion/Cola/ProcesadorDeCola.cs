@@ -121,13 +121,19 @@ public sealed partial class ProcesadorDeCola(
         // 1. Tomar: primero consta que se va a enviar (mutación 2).
         var referencia = ReferenciaDeEnvio.De(cabeza.ComprobanteId);
         DateTimeOffset? primerEnvio = null;
-        var tomada = await operacion.EjecutarAsync(
-            async ct =>
-            {
-                var r = await TomarAsync(cabeza, referencia, envio.Sha256, ahora, ct);
-                primerEnvio = r.PrimerEnvio;
-                return r.Resultado;
-            },
+        // Si MySQL elige la toma como víctima de un interbloqueo con el descarte (1213) o agota la espera (1205), se repite solo la toma, en una transacción nueva (IT-1129).
+        var tomada = await ReintentoDeOperacion.EjecutarAsync(
+            operacion,
+            "fis.cola.tomar",
+            (_, ct) => operacion.EjecutarAsync(
+                async ct2 =>
+                {
+                    var r = await TomarAsync(cabeza, referencia, envio.Sha256, ahora, ct2);
+                    primerEnvio = r.PrimerEnvio;
+                    return r.Resultado;
+                },
+                ct),
+            puedeRepetirse: null,
             cancelacion);
         if (!tomada.EsCorrecto)
         {

@@ -21,6 +21,7 @@ internal sealed record PeticionDeCredencialDeEmergencia(string? Contrasena);
 public static class RutasDeCredencialDeEmergenciaDelPortal
 {
     private const int LimiteDeCuerpo = 4 * 1024;
+    private const int LimiteDeBorrado = 1024;
 
     public static void Mapear(RouteGroupBuilder grupo)
     {
@@ -29,7 +30,8 @@ public static class RutasDeCredencialDeEmergenciaDelPortal
         grupo.MapPut("/sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}", AltaAsync)
             .WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo))
             .WithMetadata(ConfirmacionRecienteDelPortal.Instancia);
-        grupo.MapDelete("/sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}", BajaAsync);
+        grupo.MapDelete("/sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}", BajaAsync)
+            .WithMetadata(new RequestSizeLimitAttribute(LimiteDeBorrado));
     }
 
     /// <summary>La sesión con la empresa de la sucursal ya cruzada con el alcance, o la respuesta de rechazo.</summary>

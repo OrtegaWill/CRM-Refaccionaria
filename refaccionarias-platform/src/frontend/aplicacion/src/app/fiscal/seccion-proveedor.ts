@@ -241,7 +241,7 @@ export class SeccionProveedor {
     const ambiente = this.ambiente();
     const llave = this.llave().trim();
     if (!llave) {
-      this.errorDeLlave.set('Escribe la llave de API.');
+      this.errorDeLlave.set('Escriba la llave de API.');
       return;
     }
     if (!llave.startsWith(PREFIJOS[ambiente]) || llave.length === PREFIJOS[ambiente].length) {

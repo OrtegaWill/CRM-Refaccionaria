@@ -27,6 +27,12 @@ public static class RutasDelEnlace
 
     private const int LimiteDeCuerpo = 4 * 1024;
 
+    /// <summary>
+    /// Tope del cuerpo de un lote de eventos (SPEC-SYN-002 §12: 1 MB), comprimido y descomprimido. Es fijo y manda: <c>BytesPorLote</c> puede ser menor,
+    /// y con uno mayor el servidor no arranca (IT-1251).
+    /// </summary>
+    public const int LimiteDeLote = 1024 * 1024;
+
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
@@ -35,7 +41,8 @@ public static class RutasDelEnlace
         grupo.MapPost("/accesos", AccederAsync).WithMetadata(limite);
 
         // SYN-02 (IT-411): el token del enlace va en la cabecera Authorization (Bearer); la identidad sale del enlace, nunca del cuerpo.
-        grupo.MapPost("/eventos", EventosAsync);
+        // SPEC-SYN-002 §12: tope fijo de la ruta; BytesPorLote, que corta dentro de EventosAsync, nunca lo pasa. Mismo valor que linea-base y conciliaciones.
+        grupo.MapPost("/eventos", EventosAsync).WithMetadata(new RequestSizeLimitAttribute(LimiteDeLote));
         grupo.MapPost("/latido", LatidoAsync).WithMetadata(limite);
 
         // SYN-04 (IT-430): línea base «adoptar» y conciliación diaria (SPEC-SYN-002 §7.1, §8.6, §8.10). Mismo token del enlace. Las partes pueden ser grandes.
@@ -57,6 +64,7 @@ public static class RutasDelEnlace
         // SYN-06 (IT-584): flujo de cambios hacia la sucursal y resultado de las órdenes (SPEC-SYN-002 §7.1, §8.8, §10). Solo de la sucursal del token.
         grupo.MapGet("/cambios", (long? desde, int? limite, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, ServirCambios c, CancellationToken ct) =>
             ConLineaBaseAsync<object>(http, v, t, (i, _) => c.EjecutarAsync(i, desde, limite, ct), ct, leerCuerpo: false));
+        // IT-962 (regla 11): sin .Idempotente() a propósito; es idempotente por naturaleza: la repetición del mismo estado responde igual sin otra bitácora y otro estado sobre una orden terminada es 409 (IdempotenciaDelEnlaceYEmergenciaPruebas).
         grupo.MapPost("/ordenes/{id:guid}/resultado", (Guid id, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, RecibirResultadoDeOrden c, CancellationToken ct) =>
             ConLineaBaseAsync<Plataforma.Core.Contratos.ResultadoDeOrden>(http, v, t, (i, p) => c.EjecutarAsync(i, id, p, ct), ct)).WithMetadata(limite);
 
@@ -91,8 +99,14 @@ public static class RutasDelEnlace
             {
                 peticion = await http.Request.ReadFromJsonAsync<T>(RutasComunes.OpcionesJson, cancelacion);
             }
-            catch (System.Text.Json.JsonException)
+            catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
             {
+                // El tope de la ruta, como en EventosAsync: lo lanza Kestrel o el descompresor (IT-1251).
+                return LoteExcedeElTope(http);
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException)
+            {
+                // JSON mal formado o cuerpo gzip dañado.
                 peticion = null;
             }
 
@@ -139,15 +153,28 @@ public static class RutasDelEnlace
         var tope = opciones.Value.BytesPorLote;
         using var cuerpo = new MemoryStream();
         var bufer = new byte[16 * 1024];
-        int leidos;
-        while ((leidos = await http.Request.Body.ReadAsync(bufer, cancelacion)) > 0)
+        try
         {
-            if (cuerpo.Length + leidos > tope)
+            int leidos;
+            while ((leidos = await http.Request.Body.ReadAsync(bufer, cancelacion)) > 0)
             {
-                return RutasComunes.Error(http, StatusCodes.Status413PayloadTooLarge, RutasComunes.TipoPeticion, ErroresSincronizacion.PeticionMalFormada(), "lote_excede_el_tope");
-            }
+                if (cuerpo.Length + leidos > tope)
+                {
+                    return LoteExcedeElTope(http);
+                }
 
-            cuerpo.Write(bufer, 0, leidos);
+                cuerpo.Write(bufer, 0, leidos);
+            }
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            // El tope de la ruta: lo lanza Kestrel por lo que llega de la red, o el descompresor por lo ya descomprimido (IT-1251).
+            return LoteExcedeElTope(http);
+        }
+        catch (InvalidDataException)
+        {
+            // Cuerpo gzip dañado.
+            return RutasComunes.PeticionMalFormada(http);
         }
 
         LoteDeEventos? lote;
@@ -183,6 +210,10 @@ public static class RutasDelEnlace
                 tipo, rechazo.Error.Codigo, rechazo.Error.Mensaje, http.Response.Headers["X-Correlacion"].ToString(), rechazo.RecibidoHasta, rechazo.EpocaVigente, rechazo.VersionMinima),
             RutasComunes.OpcionesJson, statusCode: rechazo.Estado);
     }
+
+    /// <summary>413 del lote (§7.1): la sucursal lo parte a la mitad. Es la misma respuesta para el tope de la ruta y para <c>BytesPorLote</c>.</summary>
+    private static IResult LoteExcedeElTope(HttpContext http) =>
+        RutasComunes.Error(http, StatusCodes.Status413PayloadTooLarge, RutasComunes.TipoPeticion, ErroresSincronizacion.PeticionMalFormada(), "lote_excede_el_tope");
 
     private static async Task<IResult> LatidoAsync(
         HttpContext http, VerificarTokenDeEnlace verificar, TopeDeLlamadasDelEnlace topeDeLlamadas, RecibirLatido caso,

@@ -531,7 +531,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 
 ### 4.2 Lo que el sistema debe impedir
 
-- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decide qué hacer con cada producto.» Si elige «Vender sin existencia (pide autorización)» el sistema responde «No hay existencia suficiente y la sucursal no permite vender sin existencia. Vende lo disponible o quita la línea.» Solo se puede quitar la línea o vender 0.
+- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decide qué hacer con cada producto.» y solo ofrece «Vender solo lo disponible» y «Quitar de la venta»: con la venta en negativo apagada (así viene) no aparece «Vender sin existencia». Solo se puede quitar la línea o vender 0.
 - [ ] **Descuento sin permiso.** Cajero: ponga `BAL-001` en el ticket, **Descuento o precio**, `10`, **Aplicar**: el renglón dice «Pide autorización». Al cobrar pide la autorización de otra persona; si se **Cancela**, la venta no se hace con descuento. (Ningún rol de origen da descuento sin autorización.)
 - [ ] **Cajero no ve costos.** Con `cajero1` en el menú **no** aparece la sección Compras; en **Existencias** no están **Valuación** ni **Existencia inicial**; en **Catálogo** no está **Margen mínimo**; los productos no muestran costo.
 - [ ] **Almacenista no ve costos.** En la compra, sin columnas **Costo** ni **Importe**, y no tiene **Historial de costos**.
@@ -574,7 +574,7 @@ Solo los que existen hoy en la aplicación. En algunas laptops las teclas **F** 
 - **Facturación.** Las pantallas están construidas (facturar, facturas, factura global, cola, cancelar y sustituir, descartar y verificar), pero con la bandera `fis` **apagada**: en el paquete instalado no aparecen y las ventas no se timbran. Se prueban aparte, solo desde el código fuente y contra un simulador, con la [guía de facturación](guia-prueba-facturacion.md). Los catálogos del SAT no se cargan desde pantalla: el instalador los carga si el paquete los trae, y el administrador del servidor puede cargar uno con el comando `cargar-catalogos-fiscales <zip>` (con `--reactivar` vuelve a una versión reemplazada). Quien prueba la tienda no necesita ese comando.
 - **Reportes.** Sí están en el menú (paso 11). Esta guía no revisa cada reporte uno por uno ni la exportación a todos los formatos.
 - **Seguimiento de clientes (CRM).** Encendido en esta versión: la sección **Seguimiento** está en el menú, con las tareas y las interacciones de cada cliente, **Mis pendientes** en el inicio, una pestaña en la ficha del cliente y el registro de seguimiento desde las cotizaciones. Lo que ve cada usuario depende de sus permisos. Esta guía no tiene un paso propio para CRM: si lo prueba, anótelo con el formato de la sección 7. No hay recordatorios automáticos.
-- **Taller.** En la instalación normal está apagado: la sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». Se prueba en la instalación de demostración (sección 9).
+- **Taller.** Por DEC-336 va encendido en toda instalación, a partir del instalador que incluya IT-1123. En un paquete anterior sigue apagado y la sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». Se prueba en la instalación normal; la demostración lo trae con datos ya cargados (sección 9).
 - Otras ausencias: sucursales conectadas entre sí (no hay central instalado; ver sección 10), tienda en línea, IA por foto o voz, nómina, contabilidad completa.
 - **Respaldo.** El indicador «Sin respaldo» en rojo es normal en una prueba (el respaldo programado se configura aparte).
 
@@ -615,10 +615,11 @@ Ya integrado: PR 105 (rama `iter/tanda-e1c-2026-12-04`), PR 107 (`iter/tanda-e1d
 
 ---
 
-## 9. Taller (solo en la instalación de demostración)
+## 9. Taller (DEC-336: encendido en toda instalación)
 
-En la instalación de las secciones 1 a 3 el taller está apagado. Para probarlo se instala la **demostración** (modo 3) en
-un equipo o carpeta aparte, con la [guía de instalación de la demostración](Demo-BD/guia-instalacion-demo.md), y se
+A partir del instalador que incluya IT-1123, el taller está encendido en la instalación de las secciones 1 a 3 y se prueba ahí;
+la `fis` sigue apagada. Con un paquete anterior (por ejemplo el 2026.12.13.1) el taller sigue apagado y solo se prueba en la
+**demostración**. La demostración (modo 3) trae además datos del taller ya cargados: se instala en un equipo o carpeta aparte, con la [guía de instalación de la demostración](Demo-BD/guia-instalacion-demo.md), y se
 sigue el [guion de demostración del taller](aceptacion/guion-demo-e2.md). Sus usuarios están en [usuarios y accesos](Demo-BD/usuarios-y-accesos.md); las contraseñas
 temporales salen al instalar y se muestran una sola vez.
 

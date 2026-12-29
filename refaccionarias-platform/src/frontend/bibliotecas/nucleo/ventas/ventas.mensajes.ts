@@ -46,7 +46,7 @@ export const MENSAJES_VEN: Readonly<Record<string, string>> = {
     'La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
   'core.version_obsoleta':
-    'Otra persona cambió este registro mientras lo editabas. Se recargó; revisa y vuelve a guardar.',
+    'Otra persona cambió este registro mientras usted lo editaba. Se recargó; revise y vuelva a guardar.',
   'core.ruta.metodo_no_permitido': 'Un documento confirmado no se edita ni se borra.',
   'ven.calculo.precio_convenido_no_valido':
     'El precio convenido solo se admite en conceptos sin existencias.',

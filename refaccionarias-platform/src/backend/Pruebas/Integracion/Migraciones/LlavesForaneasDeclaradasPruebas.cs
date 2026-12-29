@@ -116,6 +116,7 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["core_parametro_valor.nivel_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["core_sesion_emergencia.emergencia_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["core_sesion_emergencia.organizacion_id"] = "referencia a CORE; modelo-logico.md §8 línea 157 y modelo-fisico.md línea 222: con llave a CORE",
+        ["fin_abono.descuento_autorizacion_id"] = "referencia a core_autorizacion (CORE); sin llave foránea por SPEC-FIN-001 §15.5 y diccionario-datos.md",
         ["fin_abono.reversa_autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
         ["fin_abono.reversa_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["fin_abono.reversa_motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",

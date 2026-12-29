@@ -45,6 +45,20 @@ export function descripcionConUnidad(
   return `${descripcion} \u2014 Unidad: ${detalle}`;
 }
 
+/**
+ * El rótulo del descuento por liquidación de un abono (SPEC-FIN-001 §15.6; texto de P-DL-2, confirmado por Ortega): si se
+ * pidió por porcentaje, el porcentaje va entre paréntesis; si fue por monto, solo el rótulo. Lo usan el ticket y la carta;
+ * el importe va aparte del dinero cobrado, nunca sumado a «ABONO».
+ */
+export function rotuloDeDescuentoDeAbono(d: {
+  readonly tipo: string;
+  readonly valor: number;
+}): string {
+  return d.tipo === 'porcentaje'
+    ? `Descuento por liquidación (${formatearCantidad(d.valor)} %)`
+    : 'Descuento por liquidación';
+}
+
 const e = escaparHtml;
 
 function dato(rotulo: string, valor: string | undefined | null): string {
@@ -109,6 +123,11 @@ export function cuerpoDeCarta(
     );
   } else if (c.abono) {
     const a = c.abono;
+    // Descuento por liquidación: su renglón, aparte del dinero; sin descuento la hoja queda igual que antes (IT-1246).
+    const descuentoDe = (x: typeof a): (readonly [string, string])[] =>
+      x.descuento && x.descuento.importe > 0
+        ? [[rotuloDeDescuentoDeAbono(x.descuento), importe(x.descuento.importe)]]
+        : [];
     o.push(
       `<dl>${dato('Folio', a.folio)}${dato('Fecha', mostrarFecha(a.creadoEn))}${dato('Cliente', a.terceroNombre)}${dato('Atendió', c.cajero?.nombre)}${dato('Caja', caja)}</dl>`,
     );
@@ -120,7 +139,7 @@ export function cuerpoDeCarta(
       .join('');
     o.push(
       `<table aria-label="Aplicaciones del abono"><thead><tr><th scope="col">Aplicado a</th><th scope="col" class="num">Importe</th><th scope="col" class="num">Saldo del documento</th></tr></thead><tbody>${filas}</tbody></table>`,
-      `<table class="totales" aria-label="Total del abono"><tbody><tr class="total"><td>ABONO</td><td class="num">${e(importe(a.importe))}</td></tr>${renglones([['Saldo del cliente', importe(a.saldoRestanteDelCliente)]])}</tbody></table>`,
+      `<table class="totales" aria-label="Total del abono"><tbody><tr class="total"><td>ABONO</td><td class="num">${e(importe(a.importe))}</td></tr>${renglones([...descuentoDe(a), ['Saldo del cliente', importe(a.saldoRestanteDelCliente)]])}</tbody></table>`,
     );
   }
 
