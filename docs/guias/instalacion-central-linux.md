@@ -10,7 +10,7 @@ Lo que sigue es el único camino que el instalador admite hoy para un central qu
 - Con ACME, el dominio debe resolver a una interfaz del equipo y Let's Encrypt debe alcanzar el puerto 80.
 - El certificado por archivo es **solo para pruebas**: el instalador avisa que las sucursales lo rechazarán.
 
-**La integración continua no prueba Ubuntu 24.04.** El flujo `instalador-central` prueba Ubuntu 22.04 y 26.04 (corrida 52498441341, commit `3b48fc8ac`, donde `ubuntu-latest` es Ubuntu 26.04). Probar 24.04 en la integración continua queda pendiente (ficha IT-1258).
+**La integración continua prueba Ubuntu 22.04, 24.04 y 26.04** (flujo `instalador-central`, corrida 52564029127, commit `d6ac05dfc`, donde `ubuntu-latest` es Ubuntu 26.04), en máquinas desechables. Eso no sustituye la validación en un servidor real.
 
 **Cómo leer las marcas.** Cada sección lleva una línea «Validación». La que nombra un guion `probar-*.sh` dice qué se probó en la integración continua, en máquinas desechables, con certificado de prueba y con el MySQL que instala el propio instalador. Todo lo demás está **pendiente de validar en una instalación real**.
 
@@ -20,9 +20,9 @@ Lo que sigue es el único camino que el instalador admite hoy para un central qu
 
 ## 1. Antes de empezar
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh prueba las negativas (puerto 80 ocupado, variables fiscales en el entorno, carpeta de una sucursal) y, en sus máquinas, instala las bibliotecas de MySQL y crea el enlace si falta.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh prueba las negativas (puerto 80 ocupado, variables fiscales en el entorno, carpeta de una sucursal), prepara `libaio` y `libnuma` y, donde Ubuntu trae `libaio.so.1t64`, comprueba que el instalador crea el enlace. No prueba un equipo sin `libncurses6`.
 
-**Validación:** pendiente de validar en una instalación real (Ubuntu 24.04 y el tamaño del servidor, para el que esta guía no da cifra).
+**Validación:** pendiente de validar en una instalación real (un servidor con Ubuntu 24.04 y su tamaño, para el que esta guía no da cifra).
 
 Necesita:
 
@@ -62,23 +62,19 @@ Si no coincide: instale el paquete que trae el programa que falta. El instalador
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y libaio1t64 libnuma1
-ls -l /usr/lib/x86_64-linux-gnu/libaio.so.1
+sudo apt-get install -y libaio1t64 libnuma1 libncurses6
 ```
 
-Si el último comando dice que el archivo no existe, cree el enlace (el paquete no lo crea):
+MySQL busca `libaio.so.1` y Ubuntu 24.04 entrega esa biblioteca como `libaio.so.1t64`: el instalador crea el enlace `libaio.so.1` si falta, y no cambia uno que ya exista. Vale para paquetes armados con ese cambio (IT-1269, en `main` desde el commit `a39b7e747`); con un paquete anterior, baje uno más reciente (sección 2).
 
-```bash
-sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
-sudo ldconfig
-```
+`libncurses6` la pide el programa cliente de MySQL. En Ubuntu Server normalmente ya viene; en una imagen mínima puede faltar, y el instalador no la comprueba.
 
-Esperado: `libaio.so.1` existe y apunta a la biblioteca.
-Si no coincide: revise que `libaio1t64` quedó instalada. Sin esto el instalador falla con «A MySQL le faltan bibliotecas del sistema».
+Esperado: `apt-get` termina sin errores.
+Si no coincide: no siga. Sin `libaio1t64` y `libnuma1` el instalador falla con «A MySQL le faltan bibliotecas del sistema»; sin `libncurses6`, vea la tabla de la sección 6.
 
 ## 2. Obtener y comprobar el paquete
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — el flujo comprueba el paquete con `sha256sum -c` y lo analiza en busca de secretos, y probar-central-linux.sh instala ese mismo paquete.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — el flujo comprueba el paquete con `sha256sum -c` y lo analiza en busca de secretos, y probar-central-linux.sh instala ese mismo paquete.
 
 **Validación:** pendiente de validar en una instalación real (la descarga a su equipo y la copia al servidor).
 
@@ -131,7 +127,7 @@ El empaquetador rechaza llaves y secretos que reconoce por texto o por nombre; n
 
 ## 3. Dominio, puertos y cortafuegos
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh prueba que con el 80 ocupado se niega y que MySQL y Kestrel escuchan solo en el equipo; probar-central-desinstalar.sh prueba el cierre de puertos con un `ufw` simulado.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh prueba que con el 80 ocupado se niega y que MySQL y Kestrel escuchan solo en el equipo; probar-central-desinstalar.sh prueba el cierre de puertos con un `ufw` simulado.
 
 **Validación:** pendiente de validar en una instalación real (DNS, router o proveedor, y un `ufw` activo).
 
@@ -182,7 +178,7 @@ El router, el proveedor o el cortafuegos externo se configuran aparte; el instal
 
 ## 4. Certificado
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh instala con certificado por archivo; probar-central-desinstalar.sh prueba la alerta de vencimiento.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh instala con certificado por archivo; probar-central-desinstalar.sh prueba la alerta de vencimiento.
 
 **Validación:** pendiente de validar en una instalación real (Let's Encrypt y su renovación; la integración continua solo usa certificado por archivo).
 
@@ -196,7 +192,7 @@ Cambiar `<dominio>` o el tipo de certificado en un central ya instalado no está
 
 ## 5. MySQL: el que instala el guion o uno existente
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh instala el MySQL que trae el guion, comprueba que solo escucha en `127.0.0.1` y que la cuenta de la aplicación no puede alterar la bitácora.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh instala el MySQL que trae el guion, comprueba que solo escucha en `127.0.0.1` y que la cuenta de la aplicación no puede alterar la bitácora.
 
 **Validación:** pendiente de validar en una instalación real (todo `--mysql existente`).
 
@@ -204,7 +200,7 @@ Cambiar `<dominio>` o el tipo de certificado en un central ya instalado no está
 
 Sin internet, descargue antes el archivo de MySQL que nombra `descargas.txt` (dentro del paquete, línea `mysql-linux`) y agregue `--paquete-mysql <archivo>`.
 
-**MySQL existente.** Aviso: **`humo-central.sh` falla con `--mysql existente`** (exige la unidad de MySQL del central y el puerto en este equipo). La corrección está en la ficha IT-1260. Si aun así lo usa:
+**MySQL existente.** Si lo usa:
 
 - Servidor MySQL **8.4** y sus clientes `mysql` y `mysqldump` 8.4 en el servidor central.
 - Opciones `--mysql existente`, `--mysql-anfitrion`, `--mysql-puerto` y `--mysql-admin-usuario`.
@@ -218,7 +214,7 @@ read -rs PLATAFORMA_MYSQL_ADMIN_CONTRASENA && export PLATAFORMA_MYSQL_ADMIN_CONT
 
 ## 6. Instalar
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh prueba la instalación nueva y que repetirla con la misma versión no cambia archivos, llaves ni contraseñas.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh prueba la instalación nueva y que repetirla con la misma versión no cambia archivos, llaves ni contraseñas.
 
 **Validación:** pendiente de validar en una instalación real (con datos reales y con Let's Encrypt).
 
@@ -257,7 +253,7 @@ echo $?
 |---|---|---|
 | 0 | Correcto | Siga |
 | 4 | Instalado con avisos | Lea cada línea `AVISO:` (tabla siguiente) |
-| 1 | Falló un paso ya iniciado | Corrija la causa y repita **el mismo comando completo** |
+| 1 | Falló un paso ya iniciado | Corrija la causa y repita **el mismo comando completo** (salvo la migración que agota el tiempo, abajo) |
 | 2 | Parámetros | Corrija el comando; `./instalar.sh --ayuda` |
 | 3 | Se niega sin cambiar nada | Corrija la causa que nombra y repita |
 
@@ -283,15 +279,19 @@ Fallas frecuentes (códigos 1 y 3):
 | «El puerto 80 (o 443) lo ocupa…» | Sección 3, paso 1 |
 | «El dominio… no resuelve a una IP de este equipo» | Sección 3, paso 2 |
 | «A MySQL le faltan bibliotecas del sistema» | Sección 1, paso 3 |
+| «IT-735: MySQL nuevo debe arrancar sin red…» | Ejecute `/opt/plataforma-central/mysql/bin/mysql --version`. Si dice `error while loading shared libraries`, instale la biblioteca que nombra (por ejemplo `libncurses6`, sección 1, paso 3) y repita |
+| «El comando migrar falló» | Si arriba dice `The Command Timeout expired`, **no repita**: vea «Disco lento», abajo. Avise |
 | «El puerto 3306 (MySQL) está ocupado» | Libérelo o use `--mysql-puerto` |
 | «No se pudo descargar MySQL» o «No se pudo descargar Caddy» | Revise la salida a internet; para MySQL, sección 5 |
 | «La comprobación final falló» | `journalctl -u plataforma-central -n 50 --no-pager` y `journalctl -u plataforma-central-caddy -n 50 --no-pager`; suele ser el certificado (DNS o puerto 80) |
 
-Repetir el instalador con la misma versión es seguro: no cambia archivos, llaves ni contraseñas. El detalle queda en `/opt/plataforma-central/registro/instalacion.log`.
+Repetir el instalador con la misma versión ya instalada es seguro: no cambia archivos, llaves ni contraseñas. El detalle queda en `/opt/plataforma-central/registro/instalacion.log`.
+
+**Disco lento (hasta que se integre IT-1279):** la migración inicial puede agotar el tiempo de espera (`The Command Timeout expired before the operation completed`). En ese caso **no repita la orden**: la migración que quedó a medias no se registra y al repetirla puede fallar con `Table '…' already exists`. Copie el mensaje y avise. Se observó al instalar una sucursal; el central usa el mismo ejecutor de migraciones, pero en el central no se ha reproducido.
 
 ## 7. Clave de firma de versiones
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh prueba los permisos, la huella, el rechazo de claves que no sirven, el aviso sin `COPIAS HECHAS` y el reemplazo con confirmación.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh prueba los permisos, la huella, el rechazo de claves que no sirven, el aviso sin `COPIAS HECHAS` y el reemplazo con confirmación.
 
 **Validación:** pendiente de validar en una instalación real (las copias reales y su custodia).
 
@@ -319,7 +319,7 @@ Anote la huella SHA-256 que muestra. Reemplazar la clave (`--reemplazar-clave-fi
 
 ## 8. Primeros accesos y licencia
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh prueba que las invitaciones salen solo en la terminal (ni en el registro ni en el journal).
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh prueba que las invitaciones salen solo en la terminal (ni en el registro ni en el journal).
 
 **Validación:** pendiente de validar en una instalación real (entrar al portal desde un navegador).
 
@@ -351,7 +351,7 @@ El portal pantalla por pantalla está en [`guia-del-portal.md`](guia-del-portal.
 
 ## 9. Servicios systemd
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-linux.sh prueba el endurecimiento de las tres unidades y dónde pueden escribir.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-linux.sh prueba el endurecimiento de las tres unidades y dónde pueden escribir.
 
 **Validación:** pendiente de validar en una instalación real (el arranque tras reiniciar el equipo).
 
@@ -388,7 +388,7 @@ El instalador **solo avisa** sobre SSH y sobre las actualizaciones automáticas;
 
 `humo-central.sh` **no viaja en el paquete**: está en el repositorio, en `refaccionarias-platform/instalador/pruebas/`. Solo lee; no cambia nada. No comprueba rutas protegidas sin credencial.
 
-Con **`--mysql existente` falla** aunque el central esté bien (ficha IT-1260).
+Con `--mysql existente` no exige la unidad de MySQL del central y, si MySQL está en otro equipo, avisa que no comprueba su puerto.
 
 **Paso 1. Cópielo al servidor** desde su copia del repositorio:
 
@@ -419,7 +419,7 @@ Para casi todo, mire primero el journal (`journalctl -u plataforma-central -n 50
 | `GET /api/v1/salud no responde 200 con "modo":"central"` | Revise el servicio y MySQL; después Caddy (`journalctl -u plataforma-central-caddy`) |
 | `GET / no entrega el portal` | Revise que exista `/opt/plataforma-central/portal` y el journal de Caddy y del servicio |
 | `GET /api/x debía responder 404` | Algo que no es este central responde en el 443, o el paquete está mal: no lo use y avise a quien mantiene la plataforma |
-| `puerto … (MySQL o Kestrel) no está escuchando` | Arranque el servicio correspondiente y revise su journal. Con MySQL existente, vea la ficha IT-1260 |
+| `puerto … (MySQL o Kestrel) no está escuchando` | Arranque el servicio correspondiente y revise su journal. Con MySQL existente en este equipo, revise ese MySQL |
 | `puerto … (Caddy) no está escuchando` | `journalctl -u plataforma-central-caddy -n 50 --no-pager` y `sudo systemctl restart plataforma-central-caddy` |
 | `puerto … escucha fuera de 127.0.0.1` | No debe ocurrir: cierre ese puerto en el cortafuegos y avise a quien mantiene la plataforma |
 | `no se pudo leer el certificado que sirve Caddy` | Caddy detenido o sin certificado: revise su journal, el DNS y el puerto 80 |
@@ -427,7 +427,7 @@ Para casi todo, mire primero el journal (`journalctl -u plataforma-central -n 50
 
 ## 12. Respaldo remoto
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-respaldo.sh, contra un destino de prueba: configuración, destinos malos, primer respaldo, contenido y verificación.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-respaldo.sh, contra un destino de prueba: configuración, destinos malos, primer respaldo, contenido y verificación.
 
 **Validación:** pendiente de validar en una instalación real (el destino real y su montaje).
 
@@ -478,7 +478,7 @@ El respaldo **contiene** la base, las contraseñas de MySQL y las llaves del por
 
 ## 13. Restaurar un respaldo
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-respaldo.sh prueba la restauración y sus negativas.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-respaldo.sh prueba la restauración y sus negativas.
 
 **Validación:** pendiente de validar en una instalación real (en un segundo equipo, con Let's Encrypt o con MySQL existente).
 
@@ -516,7 +516,7 @@ Se conservan las contraseñas y las llaves del portal: los inicios de sesión si
 
 ## 14. Actualizar y volver atrás
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-actualizar.sh, con paquetes de prueba: actualizar, fallar y volver atrás, y recuperar una actualización cortada.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-actualizar.sh, con paquetes de prueba: actualizar, fallar y volver atrás, y recuperar una actualización cortada.
 
 **Validación:** pendiente de validar en una instalación real (con un paquete descargado, sobre datos reales).
 
@@ -543,7 +543,7 @@ Volver a una versión anterior **no** es correr su instalador: se niega con 3. M
 
 ## 15. Desinstalar
 
-**Validación:** validada en CI (Ubuntu 22.04 y 26.04) — probar-central-desinstalar.sh prueba la desinstalación que conserva los datos, la reinstalación y el borrado total.
+**Validación:** validada en CI (Ubuntu 22.04, 24.04 y 26.04) — probar-central-desinstalar.sh prueba la desinstalación que conserva los datos, la reinstalación y el borrado total.
 
 **Conservando los datos:**
 
@@ -561,6 +561,8 @@ sudo /opt/plataforma-central/desinstalar.sh --borrar-todo --confirmo-borrar-todo
 ```
 
 Esperado: «Se borró todo». No borra el destino de respaldo. Con MySQL existente, la base y las cuentas siguen en ese MySQL.
+
+Ni esta desinstalación ni el borrado total quitan el enlace `/usr/lib/x86_64-linux-gnu/libaio.so.1` ni los paquetes de Ubuntu.
 
 El desinstalador nunca toca SSH ni el puerto 22.
 
@@ -585,7 +587,7 @@ Antes de instalar:
 
 - [ ] Leí el aviso de red local del inicio: mi central tiene dominio e IP pública.
 - [ ] El equipo es x86_64, no tiene sucursal y no faltan programas.
-- [ ] Instalé `libaio1t64` y `libnuma1`, y existe `libaio.so.1`.
+- [ ] Instalé `libaio1t64`, `libnuma1` y `libncurses6` (el instalador crea el enlace `libaio.so.1`).
 - [ ] Los puertos 80 y 443 están libres.
 - [ ] El DNS apunta a una IP pública del equipo y el puerto 80 está abierto desde internet.
 - [ ] Si activé `ufw`, permití SSH antes.
