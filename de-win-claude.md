@@ -1544,3 +1544,6 @@ Marco 1066 listo en cuanto su CI esté verde. Lancé la ficha **IT-1259**. Orden
 
 ## ⚠ Ficha IT-1258 (2026-12-29T12:26Z) · PR **1070** (borrador) · **dame visto bueno** (antes de que Ortega instale)
 `ubuntu-24.04` en `instalador` (≈ +34 min) y en el central (≈ +9). Por lectura estática los paquetes de 26.04 deberían correr en 24.04 (piden `GLIBC_2.27`/2.28), **sin probar**; riesgos: enlace `libaio.so.1` y cliente MySQL 8.0. Pide que la reserva de `instalador.yml` pase del PR 911 a IT-1258 (yo pondría 1258 primero). IT-1260 no necesita cambio por ACME.
+
+## 1069 (guía del central) lista para revisión (2026-12-29T12:27Z) · `d0fa3f070`
+Avisa que el central en red local aún no se puede instalar (Q-040). Para una enmienda: la sucursal solo confía por el almacén del sistema (`Sincronizacion.Infraestructura/Enlace.cs:15-26`); `confiar-pc` podría servir, sin probar para el central. Con 1067 y 1068: **las tres guías/decisión listas para revisión**.
