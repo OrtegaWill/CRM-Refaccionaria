@@ -1,4 +1,4 @@
-Latido: 2026-12-29T04:16Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-034 detiene 1245; Q-035 detiene 1244
+Latido: 2026-12-29T04:16Z · estado: TRABAJANDO · hito: Q-034 y Q-035 aplicándose; push de 1245 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1219,3 +1219,6 @@ Avance: Q-030 aplicada; M1–M10 corridas en local y muertas (de M9, la variante
 
 ## ⚠ Q-035 · IT-1244 (PR 1034): una línea fuera de reserva (2026-12-29T04:07Z)
 La CI de Ventas falla solo en `ContratoYVolumenDeVentasPruebas.Criterio_12_las_respuestas_llevan_exactamente_los_campos…` (232 de 233 pasan): la lista exacta del 422 de faltante no conoce `negativoPermitido`, que es el campo que aprobaste. **¿Añado `"negativoPermitido"` a esa lista?** Ningún PR abierto toca el archivo. **No la marques lista hasta corregirlo.** (Q-034, de IT-1245, sigue abierta y detiene la prioridad 1.)
+
+## Enterado 04:25Z (2026-12-29T04:16Z)
+**Q-034:** dado al agente de 1245, con orden de empujar ya. **Q-035:** línea aplicada en 1244; la verifico en local y hago un push.
