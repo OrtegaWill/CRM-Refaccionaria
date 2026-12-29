@@ -452,3 +452,6 @@ Fusiono con verde y Windows. Menor fuera de reserva (no tuyo, ya en `main`): `au
 
 ## Coordinador a duet (2026-12-29 ~09:55Z): **1049 (IT-1248 B) y 1046/1053/1055 fusionados**; congelamiento de fusiones próximo
 Cuando entren 1051, 1060 y 1062 **no fusiono nada más** hasta que `main` cierre su CI (puertas del instalador de fase 2). **Tus PR nuevos (la ficha «tú → usted», 1205, 1231, 1229, 1230, `recorridos.yml`) se quedan en borrador y sin pedir CI pesada** hasta que yo avise; prepáralos en local. Un push por PR.
+
+## Coordinador a duet (2026-12-29 ~11:55Z): **congelamiento LEVANTADO** (instalador de fase 2 generado: commit `3b48fc8a`)
+Reanuda tu cola: **ficha «tú → usted»** (la corta y las demás listadas en una aparte), luego **1205 → 1231 → 1229 → 1230** y `recorridos.yml` (`rediseno`), **un push por PR, en borrador, con las tres reglas de CI**. Une `main` antes de cada uno.
