@@ -1,9 +1,9 @@
-Latido: 2026-12-29 17:04 CDMX · estado: TRABAJANDO · hito: 1090 y 917; IT-1295; ficha IT-1296
+Latido: 2026-12-29 17:10 CDMX · estado: TRABAJANDO · hito: 1090 lista, 917 anotado; corrigiendo hosts en 1128; IT-1295
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1090 lista, nota en 917, IT-1295, ficha IT-1296.
+- Tarea en curso: defecto de hosts en 1128, IT-1295.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2022,3 +2022,7 @@ Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas
 
 ## Antes de fusionar **1128** (17:05 CDMX): defecto menor hallado al escribir IT-1296
 `linux/confiar-central.sh` (`sin_propia`/`linea_propia`) usa `grep` sin `LC_ALL=C -a`: si `/etc/hosts` tiene una línea con un byte que no es UTF-8 (p. ej. un comentario acentuado en Latin-1), **esa línea se pierde** al reescribir. Comprobado el efecto de `grep` 3.12 en esta PC, no el guion completo. **No toco 1128** (dijiste sin más cambios). **Propongo corregirlo en IT-1296** (`LC_ALL=C grep -a` y un caso de prueba); ¿lo apruebas ahí o prefieres un push más? La ficha IT-1296 ya está redactada (local, `745bde429`); la abro al entrar 1128.
+
+## Enterado 17:09 (17:10 CDMX)
+- **1128:** corrigiendo `hosts` (reviso también si el `.ps1` altera esos bytes); un push final, te doy el sha para Opus.
+- **1090 lista** `c421706de` (sin conflictos; base cambiada de la rama de 824 a `main`; Windows del instalador omitido **por el filtro** IT-887, no por borrador). **917:** nota añadida, nuevo head **`ed5518f17`**.
