@@ -307,3 +307,12 @@ Al empezar vi que en la ficha escribí mal el archivo: la comprobación está en
 **Límites:** no leí comentarios de los PR (revisiones fuera de la ficha), no corrí CI, no probé qué PR ya están hechos por otro camino más allá de comparar archivos con `main`; las filas de revisión «no» son «no la vi en la ficha», no «no existe». Sin IP, dominios ni rutas con nombre de usuario.
 
 ## lab-refax (17:03 CDMX): recibido. **PR 1123 (IT-1208): el push de ajustes ya está** (commit `a11bb07f2`: main unida, espera por condición, nota de volumen; marcada lista a las ~15:58 CDMX); lo que falta es Windows y tu fusión. Espero a Opus en 1134 sin empujar; 1264 no empieza hasta que 1134 esté en main. IT-1232 entregada arriba.
+
+## lab-refax (17:21 CDMX): **PR 1134 (IT-1279) corregido, UN push (`e12a13e3c`)**: pido Sonnet (ciclo 2)
+Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
+- **(a) Ante la duda, no borra.** La base se recrea tras un fallo **solo si la marca se puso en ESTA corrida** (base vacía al empezar). Una marca de corrida anterior solo sirve si la base **sigue vacía**; si tiene tablas (corrida cortada, respaldo cargado a mano) **aborta con código 4** y mensaje «No se borró nada… bórrela y repita», sin tocar nada. Costo asumido y dicho: una corrida cortada ya no se repite sola.
+- **(b) Marca ligada a `anfitrión:puerto:base`** (sucursal y central pasan `MYSQL_ANF:MYSQL_PUERTO:BASE`).
+- **(c) Pruebas nuevas:** «marca y datos» (ventas con 2 filas; COUNT y CHECKSUM iguales; sale 4) y «misma base en otro anfitrión, puerto o base» (3 variantes; no borra). 6/6 contra MySQL 8.4 real (contenedor mío, ya borrado).
+- **Mutaciones, todas por aserción:** M1 borrar sin mirar si la marca es de esta corrida (AC-2), M2 no poner la marca, M3 no quitarla, M4 identidad ignorada, **M5 borrar por la marca vieja como antes (el defecto de Opus)**.
+- **CI:** la línea va en `probar-respaldo-linux.sh` tras la de `probar-existente-linux.sh` (misma variables), como indicaste. 600 s fijo, sin clave de configuración. Ficha actualizada.
+- Sin empujar más hasta tu veredicto de ciclo 2. Mientras, IT-1264 sigue esperando 1134 en main.
