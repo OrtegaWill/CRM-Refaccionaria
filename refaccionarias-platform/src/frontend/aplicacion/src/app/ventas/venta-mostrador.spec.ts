@@ -1061,6 +1061,42 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     m.ctl.expectNone(`${POS}/ventas`);
   });
 
+  // IT-1244, AC-INV-06: el valor del 422 llega al diálogo desde la pantalla completa.
+  for (const negativoPermitido of [false, true]) {
+    for (const camino of ['cobro', 'pendiente'] as const) {
+      it(`AC-1244-3: ${camino} con negativoPermitido ${negativoPermitido} en el 422`, async () => {
+        const m = await montar();
+        await escanear(m, 'COD-001');
+        if (camino === 'cobro') {
+          await abrirCobro(m);
+          await enviarCobro(m);
+        } else {
+          (m.el.querySelector('[data-pendiente]') as HTMLButtonElement).click();
+          await asentar(m.f);
+        }
+        const q = m.ctl.expectOne(camino === 'cobro' ? `${POS}/ventas` : `${VEN}/documentos`);
+        const lineaId = q.request.body.lineas[0].lineaId;
+        q.flush(
+          {
+            codigo: 'BR-VEN-003',
+            lineas: [{ lineaId, conceptoId: 'c-1', solicitada: 1, disponible: 0 }],
+            negativoPermitido,
+          },
+          { status: 422, statusText: 'x' },
+        );
+        await asentar(m.f);
+        const valores = [
+          ...capa().querySelectorAll<HTMLInputElement>('app-dialogo-faltantes input[type="radio"]'),
+        ].map((r) => r.value);
+        expect(valores).toEqual(
+          negativoPermitido
+            ? ['venderDisponible', 'quitar', 'autorizarNegativo']
+            : ['venderDisponible', 'quitar'],
+        );
+      });
+    }
+  }
+
   it('dejar pendiente de cobro: POST /ven/documentos con el mismo cuerpo y sin pagos; el documento queda a la vista', async () => {
     const m = await montar();
     await escanear(m, 'COD-001');

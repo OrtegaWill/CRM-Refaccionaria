@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -19,9 +20,11 @@ internal static class RutasDeCierre
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
+        var limiteConsumos = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 16); // IT-1171: sin máximo de líneas, cada una con su motivo.
         grupo.MapGet("/ordenes/{id:guid}/condiciones-cierre", CondicionesAsync).ConPermiso(PermisosDeTaller.OrdenConsultar);
-        grupo.MapPost("/ordenes/{id:guid}/cerrar", CerrarAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).SuspendibleEnEmergencia().Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/cobro-complementario", ComplementarioAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).SuspendibleEnEmergencia().Idempotente(); // IT-539; IT-610: crea documento
+        grupo.MapPost("/ordenes/{id:guid}/cerrar", CerrarAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).SuspendibleEnEmergencia().Idempotente().WithMetadata(limiteConsumos);
+        grupo.MapPost("/ordenes/{id:guid}/cobro-complementario", ComplementarioAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).SuspendibleEnEmergencia().Idempotente().WithMetadata(limiteListas); // IT-539; IT-610: crea documento
     }
 
     private static async Task<IResult> CondicionesAsync(Guid id, HttpContext http, CierreTecnico caso, CancellationToken ct)

@@ -1,5 +1,8 @@
 import { MENSAJES_POS } from '../pos/pos.mensajes';
 
+/** El renglón del descuento por liquidación (SPEC-FIN-001 §15.6; texto por confirmar, P-DL-2). */
+export const ETIQUETA_DESCUENTO_POR_LIQUIDACION = 'Descuento por liquidación';
+
 /** Textos de los errores de FIN por código (SPEC-FIN-001 §5.1) y de los reembolsos de POS que usa la reversa de un abono. */
 export const MENSAJES_FIN: Readonly<Record<string, string>> = {
   ...MENSAJES_POS,
@@ -23,6 +26,10 @@ export const MENSAJES_FIN: Readonly<Record<string, string>> = {
     'El cambio solo sale del efectivo recibido. Deja el sobrante como saldo a favor o ajusta el pago.',
   'fin.abono.saldo_favor_usado':
     'El saldo a favor que generó este abono ya se usó. Deshaz primero esa aplicación y vuelve a intentar.',
+  'fin.abono.descuento_no_liquida':
+    'El descuento solo se otorga al liquidar por completo los documentos y el importe cobrado no los liquida. Otra caja pudo haber abonado: revise el resumen con los importes del servidor y vuelva a cobrar.',
+  'fin.abono.descuento_no_convertible':
+    'Parte de lo que se pide pasar a saldo a favor fue un descuento por liquidación, no dinero: solo lo abonado en dinero pasa a saldo a favor. Para devolver más, primero revierta el abono.',
   'fin.abono.devuelto_a_saldo_favor':
     'No se puede revertir este abono: una devolución ya pasó a saldo a favor dinero abonado a uno de sus documentos. Mientras sea así, no se revierte ningún abono de ese documento.',
   'fin.saldo_favor.insuficiente': 'El saldo a favor no alcanza.',

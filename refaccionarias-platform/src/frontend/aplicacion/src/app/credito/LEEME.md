@@ -35,6 +35,14 @@ La interfaz no toca tablas. Saldos, disponible y vencido los calcula el servidor
 - La reversa exige `version` del abono (IT-285): sin ella no sale. La lista de abonos avisa de abonos y reversas sin confirmar de quien atiende (`cobrosPendientesDe`).
 - Pruebas: `datos-de-prueba.ts` (todo inventado); `ng test --include 'app/credito/**/*.spec.ts'`.
 
+## Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)
+
+- «Registrar abono» ofrece «Liquidar con descuento» solo con cliente y documentos abiertos. Se liquida el saldo completo: por antigüedad no van `aplicaciones` (el servidor liquida todos los abiertos; si la lista trae menos que `total`, se pide elegirlos); con «Elegir documentos» se marcan y cada `importe` es el saldo del documento. No hay importe parcial ni saldo a favor: `excedente: "cambio"` siempre, y el cobro (`parcial: false`) es por «A cobrar».
+- `calcularLiquidacion` es solo la vista previa, en centavos enteros (`BigInt`): R-DL-3 sobre el total, mitad hacia arriba; R-DL-6 como `ReglasDeFinanzas.RepartirDescuento` del servidor (los centavos sobrantes al más antiguo que los admita; el texto de §15.2 dice «de un centavo en uno», el código y el caso sintético de §15.3 no). Con 422 `fin.abono.descuento_no_liquida` el resumen pasa a los `saldoTotal`, `descuento` y `aCobrar` del servidor hasta que algo cambie, y se releen los documentos; no se reenvía solo.
+- El 428 `fin.abono.autorizar_descuento` lo atiende el interceptor (misma clave, `autorizacionId` al nivel del cobro); el motivo lo pide su diálogo (`motivoRequerido`). Sin autorizar, se cierra el cobro y la captura se conserva (el `abonoId` también: la huella de la autorización lo incluye).
+- `GET /fin/abonos/{id}` trae una fila del libro por aplicación (`tipo` `abono` o `descuento`): `aplicacionesPorDocumento` las junta. «Cobrado» es `importe` (solo dinero) y «Descuento por liquidación», `descuento.importe`; nunca se suman.
+- Falta (fuera de la reserva de IT-1246): el aviso de la reversa (`reversa-abono.ts`) de que también se revierte el descuento y solo se devuelve lo cobrado, y el renglón en el comprobante tamaño carta (`ventas/comprobante-carta.ts`).
+
 ## Por pagar (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)
 
 - Ruta `/credito/por-pagar` (`por-pagar.ts`), detrás de la bandera `fin`. Se ofrece con `fin.cxp.administrar` o `fin.cxp.consultar` (este último solo del administrador por ahora, DN-25); programar exige administrar.
