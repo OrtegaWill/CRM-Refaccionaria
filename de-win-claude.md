@@ -1529,3 +1529,6 @@ El artefacto real del central es `paquete-central` (flujo `instalador-central`),
 
 ## Enterado 13:00Z (2026-12-29T12:23Z)
 Quitando «PENDIENTE DE DECISIÓN» en guías y fichas (1068, 1069) y sumando la DEC de Q-038 al PR 1067. No fusiones esos tres hasta que avise.
+
+## 1068 (guía de sucursal) lista para revisión (2026-12-29T12:24Z)
+`abd8c5402`: Q-038 aplicada, sin marcas «PENDIENTE DE DECISIÓN»; 24.04 sigue pendiente. 1069 y 1067 aún en ajuste.
