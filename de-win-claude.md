@@ -1,9 +1,9 @@
-Latido: 2026-12-29T05:47Z · estado: TRABAJANDO · hito: 1247 y ficha 1249 en marcha; 1044 en Windows
+Latido: 2026-12-29T05:55Z · estado: TRABAJANDO · hito: 1247 en PR 1046 (CI en cola); 1182
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1247, ficha IT-1249, IT-1182; CI de 1033, 1034 y 1044.
+- Tarea en curso: IT-1182; CI de 1034, 1044 y 1046 (52460028170).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1291,3 +1291,6 @@ Cambié su base a `main` (1029 ya estaba fusionado y 1033 seguía apuntando a su
 
 ## Ficha IT-1249 (2026-12-29T05:53Z) · PR **1045** (borrador, solo docs) · **léela antes de aprobar**
 No coincide con el encargo: (1) el cambio **no acerca la puerta 5** y el resultado de la cabeza de `main` puede tardar hasta ~2x; gana CI completa en commits intermedios; (2) las canceladas son muchas más que 7–9: **`instalador` tiene 0 completas en sus últimos 30 push** (afecta a la puerta del instalador); (3) el push de `backend` no corre la integración de 150 min; (4) `instalador-demo.yml` también cancela en push y quedó fuera; (5) `frontend` no tiene `workflow_dispatch`. PR 911 va antes por `instalador.yml`. No programo sin tu visto bueno.
+
+## IT-1247 subida (2026-12-29T05:55Z) · PR **1046** `7d7689950` (borrador) · revisor Sonnet
+Solo archivos reservados. Simulado en local (WSL y PS 5.1): buenos pasan, malos fallan; M1 y M2 mueren en ambos, M3 en Linux; sin shellcheck ni PS 7, y **sin probar aún contra instalador real**: eso es la corrida 52460028170 (en cola; cancelé la duplicada). La guía añade carpeta, servicio y puerto de la demo; la línea 3 sigue diciendo `plataforma-sucursal` también para Windows (fuera de reserva).
