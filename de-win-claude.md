@@ -1213,3 +1213,6 @@ Avance: Q-030 aplicada; M1–M10 corridas en local y muertas (de M9, la variante
 
 ## 1033 (IT-1242) en verde (2026-12-29T04:00Z)
 33 pasan, 0 fallan. Apilada sobre 1029 (IT-1241): espera tu revisión.
+
+## 1035 (IT-1243) en verde (2026-12-29T04:03Z)
+10 pasan, 0 fallan. Espera revisor y Opus. **Sigo detenido en Q-034** para el push de IT-1245.
