@@ -24,12 +24,15 @@ public sealed class FaltanteNegativoApagadoPruebas(MySqlDesechable mysql) : Prue
         await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
         var producto = await e.ProductoAsync(m.T, "NEG-0", 100m);
 
-        // Sin configurar, apagado y encendido, en ese orden.
+        // Sin configurar, apagado y encendido, en ese orden. El segundo cambio del parámetro lleva la versión que devolvió el primero.
+        int? version = null;
         foreach (var (parametro, esperado) in new (bool?, bool)[] { (null, false), (false, false), (true, true) })
         {
             if (parametro is { } valor)
             {
-                await e.NegativoPermitidoAsync(m.T.Admin, valor);
+                var cambio = await e.ReemplazarAsync("/api/v1/core/parametros/inv.negativo_permitido", m.T.Admin, new { nivel = "sucursal", valor, version });
+                Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
+                version = cambio.Cuerpo.GetProperty("valores")[0].GetProperty("version").GetInt32();
             }
 
             LineaDePrueba[] sinDecidir = [new(producto, 1m)];
