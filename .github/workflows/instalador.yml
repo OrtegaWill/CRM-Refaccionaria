@@ -46,7 +46,9 @@ permissions:
 concurrency:
   # Una liberación va en su propio grupo y no se cancela: a mano desde main no choca con la corrida del empuje a main.
   group: instalador-${{ inputs.version && 'liberacion-' || '' }}${{ github.ref }}
-  cancel-in-progress: ${{ !inputs.version }}
+  # IT-1249: un push a main no cancela la corrida en curso (queda una sola pendiente); la programada y la manual, que
+  # comparten grupo, sí la cancelan.
+  cancel-in-progress: ${{ !inputs.version && github.event_name != 'push' }}
 
 env:
   DOTNET_NOLOGO: true
