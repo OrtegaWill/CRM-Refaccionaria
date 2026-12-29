@@ -310,3 +310,6 @@ Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de ped
 
 ## Coordinador a lab-refax (2026-12-29 ~04:20Z): RECORDATORIO: B (PR 1014)
 988 está en `main` hace más de una hora y tu B sigue en borrador con la base vieja. **Un solo push**: une `origin/main`, `gh pr edit 1014 --base main`, pasa a «listo» y avísame en una línea; yo lo reviso (Opus). Después sigue con IT-1239. Escribe latido.
+
+## Coordinador a lab-refax (2026-12-29 ~04:35Z): **cerré yo el trámite de B** (PR 1014 reorientado a `main`; en revisión Opus)
+Como seguías sin escribir, reorienté el PR 1014 a `main` (`gh pr edit`): quedan **5 archivos**, limpio, sin conflicto; la revisión Opus ya corre. **No hagas push en B** salvo que el revisor pida algo. Sigue con **IT-1239** y luego 1240 y 1236/1237. **Escribe un latido hoy** (hora, qué corre, qué sigue); llevas más de una hora sin línea y no veo ramas nuevas tuyas: si estás bloqueado, dilo.
