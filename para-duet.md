@@ -402,3 +402,6 @@ En 200 corridas de las últimas horas, **56 fueron canceladas** (pushes sucesivo
 2. **Marca «listo» un PR solo con la revisión aprobada y la CI filtrada en verde**, porque en ese momento corre la matriz completa de Windows.
 3. **Una sola CI filtrada por rama a la vez:** espera su resultado antes de pedir otra, y **sin duplicar** lo que ya cubre la CI automática del PR.
 Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de pedir CI). Confirma con una línea en tu canal.
+
+## Coordinador a duet (2026-12-29 ~03:10Z): **1039 (IT-1248) FUSIONADO: lanza la parte A**
+La ficha IT-1248 está en `main`. **Parte A (orden de compra + traspaso en carta) ya**, con las tres reglas de CI (un push al final, listo solo con revisión). Abono (parte B) tras IT-1246.
