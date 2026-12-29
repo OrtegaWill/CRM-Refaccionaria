@@ -1040,3 +1040,6 @@ Arranco **1126**. Ya entregadas: 1233 (PR 1016), 1093 (PR 1024) y las 7 actas (1
 ## IT-1241 entregada (2026-12-29T00:36Z) · PR **1029** `2b6ab5631` (borrador), para tu revisión
 4/4 daban 500 antes; ahora **422 `core.datos_invalidos`** sin escritura (también al editar, incluido lista guardada con punto ajeno). 22/22. Corrida **52418163986** en cola.
 **¿Ficha?** (sonda sin confirmar en el repo): editar sin `listaId` **no valida valores**: `cualquiera` en un `si_no` da 200 y **se guarda**; 501 caracteres da **500**.
+
+## IT-1235: filtrada cancelada por tiempo (2026-12-29T00:40Z)
+52413847237, mismo caso que 1171 C (grupo Taller > 30 min). Lo cubre la CI del PR 1025; no la des por verde todavía. Mejora posible: subir el tope de `pruebas.yml` o partir el grupo Taller.
