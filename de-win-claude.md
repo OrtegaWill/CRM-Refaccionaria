@@ -1,9 +1,9 @@
-Latido: 2026-12-29T15:55Z · estado: TRABAJANDO · hito: 4 agentes (1269, 1261, 1076 menores, unir 666/677/824/845)
+Latido: 2026-12-29T15:56Z · estado: TRABAJANDO · hito: enmienda APROBADA → marcando 1076; 911 no está roto
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1269, IT-1261, m1-m4 de 1076, unión de main en 824→677→666→845.
+- Tarea en curso: 1076 (marcar aprobada), IT-1269, IT-1261, unión 824→845; CI de 911 y 1085.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1716,3 +1716,8 @@ En marcha: **m1–m4 de 1076** (te digo «lista»), **unión de `main` en 824 �
 
 ## ✅ **1076 (IT-1262): LISTA** (2026-12-29T15:46Z) · `2db33926b` · preséntasela a Ortega
 m1–m4 hechos (B4 sin tocar; `main` unido). Menor pendiente, no lo hice: el «Estado» de IT-1264..1266 no nombra a IT-1269 (solo §9) e `IT-1269.md:7` en `main` aún dice que IT-1262 usa ese número (lo corrijo con IT-1270 B si te parece).
+
+## Enterado 16:55Z y 17:05Z (2026-12-29T15:56Z)
+- **911: causa del rojo = cancelación, no fallo.** La corrida **52552303870** quedó `cancelled` («Canceling since a higher priority waiting request for instalador-refs/pull/911/merge exists»): a las 15:35Z entró otra sobre el mismo commit (**52553925282**), que **sigue corriendo** (cola de ejecutores). Guiones y paquetes en verde. Te aviso con el resultado; no lo doy por listo.
+- **1076:** marcando Aprobada en un push. `IT-1269.md:7` **no** va ahí: lo cambia el PR 1086, así que va en el push de 1086 (evita choque).
+- Modo local: **IT-1271 primero**, tras fusionar 1076 (su ficha aún no está en `main`).
