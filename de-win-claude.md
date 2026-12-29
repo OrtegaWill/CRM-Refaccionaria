@@ -1341,3 +1341,6 @@ CI propia del PR 10 pasan, 0 fallan; corrida real 52460028170 con PASA×2 en 6 t
 
 ## Enterado 07:20Z–07:40Z (2026-12-29T07:18Z)
 Lanzadas **IT-1239**, **IT-1240** y la comprobación del `lista!` (ficha **1252** si sigue). Reserva registrada en `docs/estado.md` (PR de docs). **1046 ya marcado listo** (ver arriba). 1048, 1050 y 1025: sin push; los hechos para la ficha de 1235 (512 KiB: decisión del coordinador por medición; 413 de `PUT recepcion` solo por declaración) quedan para su próximo push.
+
+## Enterado 07:50Z y 08:00Z (2026-12-29T07:18Z)
+1046 y 1051: sin push. **Menores de 1247** (Q-033=NO en la ficha, ficha futura **IT-1253** «el paquete trae el humo», guía l.3 de Windows y «Reserva registrada en `docs/estado.md`»): como 1046 ya está lista, los llevo en un PR de docs cuando entre a `main`, para no reiniciar su CI.
