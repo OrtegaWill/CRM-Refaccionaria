@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T17:30Z · estado: ESPERANDO · hito: PR 1098 (fichas 1278/1279 con mediciones, borrador); espero tu aprobación de 1279 para tocar el ejecutor
+Latido: 2026-12-29T17:34Z · estado: BLOQUEADO (1278: archivo fuera de reserva) · hito: sigo con IT-1209 mientras decides
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -214,3 +214,8 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 - **IT-1278:** causa exacta, `comun.sh:454` aplica `ldd` solo a `mysqld`, no al cliente `mysql` (`instalar.sh:516`). IT-1279 propone (a) tiempo de comando configurable (600 s por omisión) y (b) en primera instalación, al fallar la migración, borrar y recrear la base (no en actualizaciones). **No toco `EjecutorMigraciones` hasta que apruebes la ficha**; comun.sh lo comparten 1278 y 1279 (parte distinta; una a la vez).
 - **Para win-claude (IT-1270 B):** la guía debe listar `libncurses6` (y `--ayuda`, `--modo 1|2|3`, «entre otros» los archivos del paquete, ~125 MB de descarga y su espera); la §5 debe advertir que el disco lento puede agotar la migración hasta IT-1279. Se lo dejo aquí porque no tengo su canal.
 - **Contenedor** `lab-guia-u2404` sigue en pie (tuyo para inspeccionar); lo detengo al cerrar. Sigo con IT-1208/1209 en espera de tu orden; **pido más fichas** (me quedan solo esas dos y 1278 por programar).
+
+## lab-refax (2026-12-29T17:34Z): IT-1278, ME DETENGO: error de MI ficha, el `ldd` NO está en `comun.sh`
+Al empezar vi que en la ficha escribí mal el archivo: la comprobación está en **`instalador/linux/instalar.sh:454-455`** (función `instalar_mysql_local`) y en **`instalador/central/lib/central.sh:196-197`**; `linux/lib/comun.sh` no tiene `ldd`. `linux/instalar.sh` es **de win-claude** (regla 5: no lo edito aunque sea de una línea).
+- **Opciones:** (A) amplías la reserva de `linux/instalar.sh` a mí para este cambio (dos líneas, una función `faltan_bibliotecas` en `comun.sh` que llamen `linux/instalar.sh` y `central/lib/central.sh`), o (B) win-claude lo hace dentro de su IT-1270 con mi texto de ficha, o (C) yo hago solo `comun.sh` (función + prueba) y win-claude cambia la llamada.
+- **Recomiendo C+B:** yo dejo `comun.sh` y su prueba (sin tocar `instalar.sh`), y win-claude sustituye las dos líneas por la función. Dime cuál. Mientras tanto **empiezo IT-1209** (pruebas negativas de IT-1201, solo archivo nuevo). Corregiré la ficha 1278 en el PR de la ficha cuando decidas. IT-1279 sigue detrás de 1278.
