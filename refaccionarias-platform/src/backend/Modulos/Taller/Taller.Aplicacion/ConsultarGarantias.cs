@@ -29,8 +29,8 @@ public sealed class ConsultarGarantias(IContextoOperacion contexto, ComandosSql 
         l.IsDBNull(8) ? null : DateOnly.FromDateTime(l.GetDateTime(8)), l.IsDBNull(9) ? null : l.GetDecimal(9), Utiles.TextoONulo(l, 10));
 
     /// <summary>
-    /// <c>GET /garantias</c>: de la sucursal, de la más reciente a la más antigua. Con <paramref name="activas"/>, la fecha se filtra en SQL y el uso, que depende de la lectura en TER, aquí;
-    /// por eso la página se arma después de calcular <c>activa</c>. Las activas (<c>activas=true</c>) se ordenan antes de paginar por la que vence antes (IT-648).
+    /// <c>GET /garantias</c>: de la sucursal, de la más reciente a la más antigua. Sin <paramref name="activas"/> se pagina en SQL y <c>activa</c> se calcula solo para la página.
+    /// Con <paramref name="activas"/>, la fecha se filtra en SQL y el uso, que depende de la lectura en TER, aquí; por eso la página se arma después de calcular <c>activa</c>. Las activas (<c>activas=true</c>) se ordenan antes de paginar por la que vence antes (IT-648).
     /// </summary>
     public async Task<PaginaDeDatos<GarantiaConsultadaDto>> ListarAsync(Guid? unidadId, Guid? clienteId, bool? activas, ParametrosDePagina pagina, CancellationToken ct)
     {
@@ -57,16 +57,24 @@ public sealed class ConsultarGarantias(IContextoOperacion contexto, ComandosSql 
             p.Add(("@hoy", hoy.ToDateTime(TimeOnly.MinValue)));
         }
 
-        var filas = await sql.ListarAsync($"SELECT {Columnas} {donde} ORDER BY g.desde DESC, g.id DESC", Leer, ct, [.. p]);
+        var consulta = $"SELECT {Columnas} {donde} ORDER BY g.desde DESC, g.id DESC";
+        if (activas is null)
+        {
+            var total = (int)await sql.ContarAsync($"SELECT COUNT(*) {donde}", ct, [.. p]);
+            var dePagina = await sql.ListarAsync($"{consulta} LIMIT @tomar OFFSET @saltar", Leer, ct, [.. p, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);
+            return new PaginaDeDatos<GarantiaConsultadaDto>(await ConEstadoAsync(actor, dePagina, hoy, ct), pagina.Pagina, pagina.Tamano, total);
+        }
+
+        var filas = await sql.ListarAsync(consulta, Leer, ct, [.. p]);
         var todas = await ConEstadoAsync(actor, filas, hoy, ct);
-        var elegidas = activas is { } a ? todas.Where(g => g.Activa == a).ToList() : todas;
+        var elegidas = todas.Where(g => g.Activa == activas.Value).ToList();
         if (activas == true)
         {
             // Sin fecha al final y, a igualdad, sin uso al final (mismo orden que la pantalla).
             elegidas = [.. elegidas.OrderBy(g => g.VigenteHastaFecha ?? DateOnly.MaxValue).ThenBy(g => g.VigenteHastaUso ?? decimal.MaxValue).ThenBy(g => g.Id)];
         }
 
-        var datos = elegidas.Skip((pagina.Pagina - 1) * pagina.Tamano).Take(pagina.Tamano).ToList();
+        var datos = elegidas.Skip(pagina.Saltar).Take(pagina.Tamano).ToList();
         return new PaginaDeDatos<GarantiaConsultadaDto>(datos, pagina.Pagina, pagina.Tamano, elegidas.Count);
     }
 
@@ -85,11 +93,11 @@ public sealed class ConsultarGarantias(IContextoOperacion contexto, ComandosSql 
 
     private async Task<List<GarantiaConsultadaDto>> ConEstadoAsync(Actor actor, IReadOnlyList<Fila> filas, DateOnly hoy, CancellationToken ct)
     {
-        var lecturas = new Dictionary<Guid, decimal?>();
-        foreach (var unidad in filas.Where(f => f.HastaUso is not null).Select(f => f.UnidadId).Distinct())
-        {
-            lecturas[unidad] = (await unidades.ObtenerAsync(actor.EmpresaId, unidad, ct))?.LecturaUso;
-        }
+        // Una sola llamada por lote: solo las unidades con límite de uso necesitan la lectura de TER.
+        Guid[] conLimiteDeUso = [.. filas.Where(f => f.HastaUso is not null).Select(f => f.UnidadId).Distinct()];
+        var lecturas = conLimiteDeUso.Length > 0
+            ? await unidades.LecturasAsync(actor.EmpresaId, conLimiteDeUso, ct)
+            : new Dictionary<Guid, decimal?>();
 
         return [.. filas.Select(f =>
         {

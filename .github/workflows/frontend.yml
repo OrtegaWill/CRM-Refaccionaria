@@ -21,9 +21,10 @@ on:
 permissions:
   contents: read
 
+# IT-1249: un push a main no cancela la corrida en curso; queda una sola pendiente, que el push siguiente reemplaza.
 concurrency:
   group: frontend-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 env:
   RAIZ: refaccionarias-platform/src/frontend

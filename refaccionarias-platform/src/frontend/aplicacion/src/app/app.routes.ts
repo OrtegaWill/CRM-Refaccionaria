@@ -9,7 +9,12 @@ import {
   PERMISO_SERIES,
   puedeAutorizar,
 } from './administracion/compartido/permisos';
-import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
+import {
+  coincideConBandera,
+  guardiaDeCondicion,
+  guardiaDePermiso,
+  guardiaDeSeccion,
+} from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
 import { rutasInv } from './inventarios/rutas';
 import { rutasCom } from './compras/rutas';
@@ -147,6 +152,14 @@ export const routes: Routes = [
       ...rutasFiscalDeAdministracion,
     ],
   },
+  // IT-855: teléfonos y tabletas. Sin permiso: quien la abre todavía no tiene sesión; la protege el código de un uso.
+  {
+    path: 'autorizar-equipo',
+    title: 'Autorizar equipo',
+    canMatch: [coincideConBandera('pcConParDeClaves')],
+    loadComponent: () =>
+      import('./autorizar-equipo/autorizar-equipo').then((m) => m.AutorizarEquipo),
+  },
   // IT-029 (C4): a donde lleva la guardia de sección cuando el tipo de esta PC no admite el módulo.
   {
     path: 'modulo-no-admitido',
@@ -167,7 +180,7 @@ export const routes: Routes = [
   ...rutasFin,
   // IT-061: detrás de la bandera `crm` (apagada: no coincide y no hay menú ni ruta de seguimiento).
   ...rutasCrm,
-  // IT-389: detrás de la bandera `taller` (apagada: no coincide y `/taller` sigue pendiente, sin menú ni peticiones a `/tal`).
+  // IT-389: detrás de la bandera `taller` (encendida, DEC-336; apagada con `banderas.json`, `/taller` sigue pendiente y sin `/tal`).
   ...rutasTaller,
   ...rutaPendienteDeTaller,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion' && s.id !== 'seguimiento').map(

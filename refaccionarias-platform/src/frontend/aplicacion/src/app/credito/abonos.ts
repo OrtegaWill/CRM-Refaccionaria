@@ -212,6 +212,13 @@ export class Abonos {
     { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (a) => a.tercero?.nombre ?? '' },
     { clave: 'fecha', encabezado: 'Fecha', valor: (a) => mostrarFecha(a.creadoEn) },
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (a) => importeFin(a.importe) },
+    // El descuento por liquidación (SPEC-FIN-001 §15.6) va aparte: «Importe» es solo el dinero cobrado.
+    {
+      clave: 'descontado',
+      encabezado: 'Descontado',
+      tipo: 'cifra',
+      valor: (a) => (a.descuento ? importeFin(a.descuento.importe) : ''),
+    },
     { clave: 'registro', encabezado: 'Registró', valor: (a) => a.registradoPor?.nombre ?? '' },
     { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     // Dos botones (Reimprimir y Revertir): con peso 1, a 1280 px «Revertir» salía de su columna y no recibía el clic (IT-283).

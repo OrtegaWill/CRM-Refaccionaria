@@ -194,7 +194,7 @@ instalar_mysql_local() {
     rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
   fi
   if ldd "$mdir/bin/mysqld" 2> /dev/null | grep -q 'not found'; then
-    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes (el instalador no instala paquetes del sistema): libaio.so.1 es libaio1 en Ubuntu 22.04 y libaio1t64 en 24.04; libnuma.so.1 es libnuma1. En Ubuntu 24.04 o más nuevo puede hacer falta el enlace libaio.so.1 -> libaio.so.1t64."
+    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). El instalador no instala paquetes del sistema. En Ubuntu 24.04 o más nuevo: apt-get install -y libaio1t64 libnuma1; en Ubuntu 22.04: apt-get install -y libaio1 libnuma1. Después repita la instalación: el enlace libaio.so.1 -> libaio.so.1t64 lo crea el instalador."
   fi
   getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"
   cnf="[mysqld]
@@ -413,7 +413,6 @@ Wants=$UNIDAD
 User=$USUARIO_CADDY
 Environment=XDG_DATA_HOME=$CARPETA/caddy-datos XDG_CONFIG_HOME=$CARPETA/caddy-datos
 ExecStart=$bin run --config $CARPETA/proxy/Caddyfile --adapter caddyfile
-ExecReload=$bin reload --config $CARPETA/proxy/Caddyfile --adapter caddyfile --force
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=on-failure
 RestartSec=5
@@ -424,13 +423,13 @@ LimitNOFILE=65535
 
 [Install]
 WantedBy=multi-user.target"
-  if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=2; fi
+  if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=1; fi
   # IT-735: refuerzo de Caddy como drop-in (la unidad se escribe arriba; el endurecimiento va aparte y se reaplica en cada corrida).
-  if escribir_dropin "$UNIDAD_CADDY" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-caddy.conf" "ESTADO=$CARPETA/caddy-datos")"; then systemctl daemon-reload; cambio=2; fi
+  if escribir_dropin "$UNIDAD_CADDY" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-caddy.conf" "ESTADO=$CARPETA/caddy-datos")"; then systemctl daemon-reload; cambio=1; fi
   systemctl enable "$UNIDAD_CADDY" > /dev/null 2>&1
+  # IT-1263: el Caddyfile lleva "admin off" y "caddy reload" necesita esa interfaz: no hay recarga, todo cambio (también solo del Caddyfile) reinicia.
   if ! systemctl is-active --quiet "$UNIDAD_CADDY"; then systemctl start "$UNIDAD_CADDY"
-  elif [ "$cambio" = 2 ]; then systemctl restart "$UNIDAD_CADDY"
-  elif [ "$cambio" = 1 ]; then systemctl reload "$UNIDAD_CADDY"; fi
+  elif [ "$cambio" = 1 ]; then systemctl restart "$UNIDAD_CADDY"; fi
 }
 
 # ---------------------------------------------------------------- comprobación final (§5)

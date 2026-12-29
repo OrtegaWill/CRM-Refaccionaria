@@ -4,6 +4,7 @@
 # Uso: mysql-pruebas.sh [detener | limpiar]. Arranque con candado (dos agentes no lo arrancan a la vez) e idempotente.
 # limpiar: borra solo las bases pl_* con más de 6 h y sin conexiones activas. Mientras esté arriba, probar.sh lo usa solo.
 set -eu
+set +x # IT-921: con bash -x no se imprime la cadena ni la clave derivada
 . "$(dirname "$0")/entorno.sh"
 if [ "${1:-}" = limpiar ]; then
   [ -n "$(docker ps -q -f name='^mysql-pruebas$')" ] || { echo "mysql-pruebas no está arriba"; exit 0; }

@@ -14,6 +14,13 @@ export interface DatosDeCodigo {
   readonly nombre: string;
   readonly venceEn: string;
   readonly secreto: SecretoDeUnaVez;
+  /**
+   * IT-851 e IT-1064: una PC del método nuevo, o una PC nueva (pendiente), usa el código en el programa de
+   * autorización de Windows (`autorizar-equipo`), no en la página.
+   */
+  readonly enGuion?: boolean;
+  /** IT-1118: teléfono o tableta; el código se escribe en `/autorizar-equipo`. */
+  readonly enMovil?: boolean;
 }
 
 /**
@@ -28,8 +35,19 @@ export interface DatosDeCodigo {
   template: `
     <div class="formulario">
       <ui-aviso tono="advertencia" titulo="Anótalo ahora">
-        Este código no se vuelve a mostrar. Escríbelo en <strong>{{ datos.nombre }}</strong>, en la
-        pantalla «Activar esta computadora». Se usa una sola vez.
+        Este código no se vuelve a mostrar.
+        @if (datos.enMovil) {
+          Escríbelo en el teléfono o tableta <strong>{{ datos.nombre }}</strong>: abre ahí la
+          dirección del sistema seguida de <em>/autorizar-equipo</em> (en iPhone o iPad con Safari;
+          en Android con Chrome). Antes, el equipo debe confiar en el servidor de la sucursal.
+        } @else if (datos.enGuion) {
+          Escríbelo en <strong>{{ datos.nombre }}</strong> al correr el programa
+          <em>autorizar-equipo</em> (lo explica la guía «Autorizar equipos»).
+        } @else {
+          Escríbelo en <strong>{{ datos.nombre }}</strong>, en la pantalla «Activar esta
+          computadora».
+        }
+        Se usa una sola vez.
       </ui-aviso>
       <output class="secreto" data-codigo aria-label="Código de activación">{{ codigo() }}</output>
       <p class="texto" data-vencimiento>Vence el {{ vence }}.</p>

@@ -25,7 +25,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
 import { ImpresionServicio } from '../ventas/impresion';
 import { Abonos } from './abonos';
-import { ABONO, CLIENTE, DOC_1, DOC_2, FIN } from './datos-de-prueba';
+import { ABONO, ABONO_CON_DESCUENTO, CLIENTE, DOC_1, DOC_2, FIN } from './datos-de-prueba';
 import { entradaDeReversa } from './reversa-abono';
 
 /**
@@ -993,11 +993,48 @@ describe('Abono sin marca de pestaña (IT-109)', () => {
       expect(panel().querySelector('[data-aviso]')?.textContent).toContain('Libera espacio');
       expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
       (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
-      await esperarMs(300);
+      await vi.waitFor(() => expect(document.querySelector('app-abono-formulario')).toBeNull());
       await m.esperar();
-      expect(document.querySelector('app-abono-formulario')).toBeNull();
     } finally {
       usarPestana(anterior);
     }
+  });
+});
+
+describe('Lista de abonos con descuento por liquidación (IT-1246; SPEC-FIN-001 §15.6)', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    localStorage.clear();
+    restaurar = simularMedidasDeTabla();
+  });
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  it('«Descontado» va aparte de «Importe», que es solo el dinero; sin descuento queda vacío', async () => {
+    const ctl = configurarVen([], { banderas: { venPos: true } } as never);
+    await conSesion(ctl, permisos(...TODOS));
+    const f = TestBed.createComponent(Abonos);
+    f.detectChanges();
+    ctl.expectOne(LISTA).flush(pagina([ABONO_CON_DESCUENTO, ABONO]));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    const encabezados = [...el.querySelectorAll('[role="columnheader"], th')].map((x) =>
+      x.textContent?.trim(),
+    );
+    expect(encabezados).toContain('Descontado');
+    const filas = [...el.querySelectorAll('[role="row"]')]
+      .map((x) => (x.textContent ?? '').replace(/\s+/g, ' '))
+      .filter((t) => t.includes('AB-000'));
+    const conDescuento = filas.find((t) => t.includes('AB-0007'))!;
+    expect(conDescuento).toContain('$700.00');
+    expect(conDescuento).toContain('$100.00');
+    expect(conDescuento).not.toContain('$800.00');
+    const sinDescuento = filas.find((t) => t.includes('AB-0001'))!;
+    expect(sinDescuento).toContain('$600.00');
+    expect(sinDescuento).not.toContain('$100.00');
+    expect(await violacionesAxe(el)).toEqual([]);
   });
 });

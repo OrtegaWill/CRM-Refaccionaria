@@ -58,6 +58,11 @@ internal static class RutasComunes
         {
             return null;
         }
+        catch (InvalidDataException)
+        {
+            // Cuerpo comprimido que no se puede leer (IT-1259).
+            return null;
+        }
     }
 
     public static IResult Json(object cuerpo, int estado = StatusCodes.Status200OK) => Results.Json(cuerpo, OpcionesJson, statusCode: estado);

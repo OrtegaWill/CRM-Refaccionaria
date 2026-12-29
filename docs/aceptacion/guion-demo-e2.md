@@ -7,11 +7,16 @@ sí sola.
 
 > Todo es ficticio. No capture nombres, teléfonos, placas, firmas, fotografías ni contraseñas reales: el repositorio es público.
 
-Puesto al día el 2026-12-14 contra el código de `main`; **sigue sin recorrerse en pantalla**.
+Puesto al día el 2026-12-26 contra `main` (IT-953): cada ruta, botón y etiqueta citados se comprobó con `git grep` en
+`src/frontend/aplicacion/src/app/taller/` y `src/backend/Modulos/Reportes/`. **Sigue sin recorrerse en pantalla.**
 
-**Ojo con el paquete:** el instalador **2026.12.13.1 no trae** los botones **Terminar el trabajo** ni **Cancelar línea**.
-Hace falta un paquete armado después. Con el 2026.12.13.1 la orden nueva se queda en «En proceso» (paso 15): salte el
-paso 15b y en la parte B use una orden del historial que ya esté en control de calidad.
+**Ojo con el paquete:** **Terminar el trabajo** (IT-601) y **Cancelar línea** (IT-602) están en `main` desde la fusión de
+esas iteraciones, pero solo aparecen en un paquete armado **después** de esa fusión. Quien arma el paquete debe confirmar
+la versión que los trae; este guion no la afirma. Si el paquete instalado es anterior, la orden nueva se queda en «En
+proceso» (paso 15): salte el paso 15b y, en la parte B, use una orden del historial que ya esté en control de calidad.
+
+Bloques de unos 5 minutos: **Parte A** (pasos 1 a 11), **Parte A, continuación** (12 a 15b), **Parte B** (16 a 20), **Parte B,
+continuación** (21 a 24). El **Extra** solo si sobra tiempo. El «Antes» no cuenta.
 
 ## Antes (no cuenta en el tiempo)
 
@@ -67,6 +72,8 @@ La unidad de ejemplo es la placa `32-AK-4D` (generada, con historial y sin orden
 | 20 | ídem · **Caja → Pendientes de cobro** | Busque el documento de **T** en «Folio o cliente», **Cobrar**; sin escribir importes, **Cobrar … en efectivo** (es el total exacto) | Insignia «Taller»; «Cobro registrado». El cobro no mueve inventario | |
 | 21 | `esalinas` · ficha de **T**, pestaña **Entrega** | Lectura de salida igual o mayor que la de ingreso, quién recibe (ficticio), deje las garantías propuestas, «No firma: motivo», **Entregar la unidad** | «Unidad entregada», pagada; orden «Entregada» con sus garantías | |
 | 22 | ídem | **Descargar comprobante de entrega**; **Ver el expediente de la unidad** | PDF de prueba; la orden **T** y sus garantías en el historial | |
+| 23 | `lmendez` · **Reportes** (ruta `/reportes`) | Revise el bloque **Indicadores del taller** (solo si la sesión tiene el permiso de reportes del taller) | Cuatro tarjetas: Órdenes abiertas, Órdenes terminadas, Cumplimiento de fecha prometida, Presupuestos sin respuesta. Ojo: no hay tarjeta de ingresos | |
+| 24 | ídem · ruta directa `/reportes/taller-7` y luego `/reportes/taller-8` | Lea el total de cada reporte en el periodo que incluya el documento de **T** | Ingresos por mano de obra (7) y por refacciones (8), sin impuestos; el de **T** entra en ambos. La ruta directa es una comprobación no recorrida: si la pantalla no abre el reporte o no muestra importe, anótelo como falla | |
 
 ## Cuentas para comparar
 
@@ -89,15 +96,28 @@ La unidad de ejemplo es la placa `32-AK-4D` (generada, con historial y sin orden
 - **Devolución de sobrante:** en una orden con piezas entregadas, pestaña **Trabajo** → **Devolver** (`arosales`).
 - **Anticipo:** `druiz`, **Ventas → Anticipos**, con «Folio de la orden de taller (opcional)».
 - **Teléfono:** abra **Mis trabajos** en 390 px de ancho.
+- **Entrega con crédito (`esalinas`):** en otra orden entregada solo con saldo (condición «Con saldo»), en la pestaña
+  **Entrega**, aparece **Pasar a crédito** (con folio si hay varios saldos). Pide cliente identificado y línea de crédito
+  vigente; si la demo no trae línea para ese cliente, anótelo como «no probado», no lo invente.
+- **Recierre (volver a cerrar):** solo si el documento de la orden se canceló en Ventas. Entonces la pestaña **Entrega**
+  muestra «El documento de la orden está cancelado» y **Volver a cerrar** (`esalinas`). Si la sesión no puede cerrar,
+  aparece «Quien puede volver a cerrar la orden es otra persona».
+- **Garantías:** en la recepción y en la ficha aparece «Garantías activas» de la unidad (paso 2). En la pestaña **Entrega**,
+  las garantías propuestas se dejan al entregar (paso 21).
+- **Reingreso de una pieza:** en la ficha de una orden entregada, acción de reingreso (sección «Reingresar una pieza»).
+  Quien lo haga debe tener el permiso; la etiqueta del botón no está en el catálogo de textos: anote el texto que muestre.
+- **Regresar a trabajo desde calidad:** en **Control de calidad**, **Regresar a trabajo** (con motivo y retrabajo). Si ya
+  pasó la última ronda, solo puede regresarse a trabajo.
 
-## Lo que no está construido o no muestra esta demo
+## Lo que no está construido o no se recorre en este guion
 
-- **Citas (OC-21):** no están; esperan al cliente. La recepción empieza sin cita.
-- **Lista de verificación de recepción:** la demo no trae ninguna, por eso el asistente salta ese paso (se configura en
-  **Taller → Configuración**).
+- **Citas (OC-21):** no están; el servidor rechaza una cita en la apertura de orden (T1). La recepción empieza sin cita.
+- **Lista de verificación de recepción:** en **Taller → Configuración** existe (se configura ahí). No se verificó si la demo
+  trae una; si no la trae, el asistente salta ese paso.
 - **Facturar el documento del taller:** fuera de este guion (`docs/guia-prueba-facturacion.md`).
-- Cancelación de orden, complementario completo, garantía no cobrada, regreso a trabajo desde calidad, reingreso de una
-  pieza y atender una recomendación de otra orden: existen, no se recorren aquí.
+- **Cancelación de la orden:** existe (pantalla «Cancelar la orden», con motivo y modo cancelar o clasificar); no se
+  recorre aquí para no perder la orden **T**.
+- **Cobro complementario y presupuesto complementario:** existen (acción «Cobro complementario»); no se recorren aquí.
 
 ## Resultado
 
