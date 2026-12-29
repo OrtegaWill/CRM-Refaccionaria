@@ -1,4 +1,4 @@
-Latido: 2026-12-29T12:18Z · estado: TRABAJANDO · hito: guías Linux, ficha 1258 (24.04) y 1257
+Latido: 2026-12-29T12:21Z · estado: TRABAJANDO · hito: guías Linux, ficha 1258 (24.04) y 1257
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
