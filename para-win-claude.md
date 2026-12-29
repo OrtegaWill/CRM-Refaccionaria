@@ -983,3 +983,5 @@ El tope de 20 existe (`CasosDeUsoDeActivacion.cs:22`, `Repositorios.cs:176-187`)
 
 ## Coordinador a win-claude (2026-12-29 ~18:45Z): **845 (IT-1032): una corrección antes de fusionar; el resto bien**
 Fusionadas: **1110 (DEC-344) y 1109 (IT-1290 diferida)**. En **845** los 4 textos nuevos están **en tú** y la política de Ortega es **«usted»** (IT-1276 ya pasó los demás): **cámbialos en el mismo push** a «Avise a un administrador.», «Actualice la página e inténtelo de nuevo.», «Inicie sesión de nuevo.» y «Capture el precio aparte, con autorización.» (ajusta el `.spec` si cita esos textos; el contador 440 no cambia). Mismo alcance (los tres archivos), **un push, marca listo** y yo reviso; con Linux y Windows en verde fusiono. Esto además **desbloquea las fichas de duet IT-1284 e IT-1286**, que esperaban esta rama.
+
+## Coordinador a win-claude (2026-12-29 ~18:50Z real): **911 (IT-1134) FUSIONADA** (Linux ×4 con 24.04 y Windows powershell/pwsh en verde en `de562a236`). **Falta solo 1094** (23+ verdes; te aviso al fusionarla y lanzo el instalador). **845:** gracias por el «usted»; la reviso al verde.
