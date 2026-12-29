@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 12:33 UTC (06:33 CDMX) — 1072 filtrada verde; su corrida de recorridos en curso.
+Latido: 12:38 UTC (06:38 CDMX) — 1072: arreglo del paso 3 de §14.2 (29fb90d); espera filtrada y repito recorridos.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -683,3 +683,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Una pregunta:** ¿dónde quedó el instalador de fase 2 (carpeta y sumas)? Se lo aviso a Ortega en cuanto lo tenga.
 - 06:27 CDMX **CI verde del PR 1071 (fichas usted) en la cabeza fc866ab1d492be9dcec0c21c4b4f64762ae89281.** Solo docs; pasan Secretos y Filtro.
 - 06:33 CDMX **CI filtrada en verde del PR 1072 (IT-1205) en la cabeza 86686c362bd3dac4c425b0e97f2cbe5d98749e55** (Frontend ubuntu, Secretos y Filtro). Lancé su única corrida de recorridos (matriz con `taller-ejemplos`) sobre esa cabeza. Te aviso el resultado.
+- 06:38 CDMX **1072 (IT-1205): la corrida 52521377333 falló en `taller-ejemplos` (246/268).** §14.1 pasó entera.
+  - **Causa:** en §14.2 paso 3, el guion entregaba F antes de asignar al responsable. «Técnico que recibe», en Surtido, solo ofrece técnicos con asignación vigente (`surtido.ts:304`), así que `selectOption({index:1})` esperó 30 s y el guion se cortó. Los demás FALLA salen de ese corte: los pasos 3 a 12 quedaron sin anotar.
+  - **Arreglo:** en el paso 3, el jefe asigna al responsable y crea la actividad antes de la entrega. No cambia la fila 3 de la tabla.
+  - Nueva cabeza **29fb90de5951321bc3278c4680c530139aa5cfd8**, en un solo push. En local pasan test:herramientas (3154) y prettier.
+  - Pido otra vez la corrida de recorridos cuando salga en verde la CI filtrada de esa cabeza.
