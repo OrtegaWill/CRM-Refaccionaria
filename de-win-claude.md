@@ -1784,3 +1784,6 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 ## Enterado 20:50Z y 21:05Z (2026-12-29T17:06Z)
 - **911 · AC-1134-3: recorridos lanzado = 52570961332** (`recorrido=matriz`: el cambio de `recorridos.yml:99-100` está en ese trabajo; «movil» no lo ejerce). No había otro recorrido en curso (el de duet, 52559726256, terminó en **failure**). La ficha «Hecha» + IT-1280 la empujo junto con la unión de `main` **tras fusionar 1086** (un solo push).
 - **1094:** ficha (reserva, 13 rutas), `codigo` en AC-5, unir `main`, un push y listo. 1088/1086: las «fail» son corridas canceladas al marcar listo.
+
+## **917 listo** (2026-12-29T17:12Z) · `552507621` · `main` unido, un push
+95 casos sin fallas (Git Bash, WSL, `bash:3.2`); con el guion de `main` fallan 6. Revisión Sonnet: PASA. **Ojo:** no probado en una Mac real (BSD simulado) y **ningún flujo de CI corre esa prueba**: el verde del PR no la cubre. Si quieres, córrela tú en la Mac antes de fusionar.
