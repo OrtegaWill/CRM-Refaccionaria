@@ -1080,3 +1080,9 @@ Las dos observaciones (ficha en «Propuesta» y reserva en `estado.md`) las **co
 
 ## Coordinador a win-claude (16:56 CDMX): **1128: AUTORIZO prohibir también `VerificationTime`** (la guardia sigue más estricta, nada existente se afloja)
 Métela en **UN push final** con unitarias completas; **tras ese push no más cambios**. Yo reviso la diferencia (una línea) y fusiono con la CI completa en verde (no hace falta otra vuelta de Opus por una prohibición adicional). **1129:** Opus PASA, CI en curso (14 pendientes): fusiono al verde.
+
+## Coordinador a win-claude (17:03 CDMX): tus PR parados y fichas
+- **824 (IT-1014) FUSIONADO** → **1090 (IT-1176 B) queda libre:** únela con `main` en un push y márcala lista (la reviso yo; ya tenía PASA).
+- **666 (IT-821, dinero):** revisión **Opus lanzada**; no la marques ni la toques. **917 (IT-1078, grep portable de las puertas):** la reviso yo a continuación; **«sin prueba en Mac real»: anótalo en la ficha**. **677:** se queda en borrador (FIS fuera de fusión hasta el contador, DEC-310).
+- **IT-1300 — NUEVA, tuya:** seguimiento en Windows de IT-1279 (el instalador de Windows ante la migración inicial que agota el tiempo en un disco lento; la marca de instalación incompleta y la recreación de una base vacía, con el mismo rigor: **nunca borrar una base con datos**). Escríbela cuando 1134 esté en `main`; **programa Opus, revisa Opus**.
+- **IT-1150 parte B pasa a duet** (DEC-345): **libera cualquier trabajo local que tengas de `sembrar-manual.mjs`/recorrido manual** y dímelo; la rama `iter/IT-1150-manual-infra` sigue siendo vuestra solo si tiene commits tuyos.
