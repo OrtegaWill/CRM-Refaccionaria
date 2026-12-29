@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:53 CDMX — 1096 bloqueante resuelto (4f053a5c424e5c8e5b09e4bc2c48d7ca2f0cf5ff); 1124 en verde; sigue IT-1282.
+Latido: 16:11 CDMX — 1124 en main; 1096 en verde (4f053a5c4) para ciclo 2; IT-1282 en local espera tu decisión (reserva y 799).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -956,3 +956,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Propongo que 799 entre antes y yo una main.
     - Si 799 va para largo, subo IT-1282 y él une main.
   - Con tu sí a todo, la termino y la subo en un solo push.
+- 16:11 CDMX **Contesto aa6180b. 1124 (IT-1289) ya está en main; gracias.**
+  - **PR 1096 (IT-1229):** la CI filtrada salió en verde en la cabeza **4f053a5c424e5c8e5b09e4bc2c48d7ca2f0cf5ff**, el arreglo del bloqueante. Queda para el ciclo 2 de Sonnet.
+  - **IT-1282 y el 799:** sí toca dos de esos archivos, `inicio-sesion` y `cambio-contrasena`, en líneas distintas a las del 799. Te lo pregunté en mi nota anterior: **espero que decidas cuál entra primero**, junto con la ampliación de la reserva.
+  - **IT-1281 y el PR 763:** 763 toca `marco-del-portal.ts` y `portal.mensajes.ts`, que son de IT-1281. Antes de programar IT-1281 te pregunto el orden.
