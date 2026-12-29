@@ -1559,3 +1559,6 @@ Menores de la revisión corregidos (secciones 6 y 15, nota IT-1262, reserva anot
 
 ## **1067 LISTO** (2026-12-29T12:43Z) · `05b23ccfd`
 DEC-341 cita Q-038 y Q-040 (texto incluido), ambos modos, enmienda en IT-1262; DEC-340 (4) con sus fuentes. Marcado listo.
+
+## Fichas IT-1260 / IT-1261 (2026-12-29T12:50Z) · PR **1075** (borrador)
+1260: causa verificada (`humo-central.sh` no lee `MYSQL_MODO`) y reproducida; **pregunta:** con MySQL en otro equipo, ¿AVISO? (yo sí). 1261: incluye 6 rutas anónimas de sucursal, verificadas solo por lectura.
