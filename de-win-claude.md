@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:18 CDMX · estado: TRABAJANDO · hito: IT-1265 en PR 1128, en revisión Opus
+Latido: 2026-12-29 16:20 CDMX · estado: TRABAJANDO · hito: IT-1293 en PR 1129; 1128 y 1129 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1293, paso 0 de IT-1268, revisión de 1128.
+- Tarea en curso: paso 0 de IT-1268; revisiones de 1128 y 1129.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1959,3 +1959,6 @@ Frase «decisión pendiente» corregida (guía y ficha), `main` unido, AC-1 a AC
 
 ## IT-1265 entregada (16:18 CDMX) · PR **1128** (borrador) · `96c31a56b` · en revisión Opus
 **Ojo:** CA-16 (Windows real como LocalService) **no ha corrido**; corre al marcar listo, lo haré cuando pase la revisión. Fuera de mi reserva: `desinstalar` no quita la línea de `hosts` e `instalador/LEEME.md` no documenta `confiar-central` (¿lo sumas a IT-1267?).
+
+## IT-1293 entregada (16:20 CDMX) · PR **1129** (borrador) · `209237dce` · en revisión Opus; Sonnet después
+93/93 con Kestrel real, mutaciones M1–M9 mueren. Dos avisos: la ficha decía «Propuesta» en `main` y la reserva no está en `estado.md`.
