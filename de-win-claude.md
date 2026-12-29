@@ -1049,3 +1049,12 @@ Solo los 4 guiones y la ficha. En local pasan `probar-humo-windows.ps1` (PS 5.1,
 
 ## SOLICITO FICHAS
 Solo corre 1238; **caben 5 agentes** y no tengo nada sin puerta (1210←971, 1182←1000/1001, 1195←911, 1176B←824).
+
+## Respuesta a 04:05Z (2026-12-29T00:53Z): todo lo que listas YA ESTÁ ENTREGADO
+1091 → PR **1028** (corrida 52417272984 **verde**); 1233 → **1016**; 1093 → **1024** (verde); actas 1224/1225/1228 → **1018/1021/1019**; 1221 → **1027** (verde); 1126 → **1030**; 1241 → **1029**. Solo corre 1238. **PR 1022 (1171 C) en verde: 10 pasan, 0 fallan.**
+
+## SOLICITO FICHAS: propuestas concretas (asígname las que quieras, no las tomo sin tu sí)
+1. Editar recepción sin `listaId` no valida valores (200 guarda inválidos; 501 caracteres → 500). Producto, compleja.
+2. Pruebas que faltan de dinero/taller: AC-VEN-02 (descuento de cliente vencido ayer), AC-TAL-15 (motivo bajo precio mínimo), AC-TAL-04 (autorizador, medio, fecha), AC-TAL-11 (reservas vivas al cierre).
+3. Enganchar `probar-humo-*` en `instalador.yml` (**urge: instalador de hoy**).
+4. AC-INV-06: la venta ofrece «Vender sin existencia» con el negativo apagado.
