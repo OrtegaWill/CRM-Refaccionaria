@@ -65,6 +65,10 @@ jobs:
           - nombre: taller-ejemplos
             argumentos: taller-ejemplos
             minutos: 45
+          # IT-1229: conteo ciego, ajuste, traspaso entre almacenes, resurtido y kardex; siembra su propio mundo y va solo.
+          - nombre: inventarios
+            argumentos: inventarios
+            minutos: 45
           # IT-1072: Administración > PCs; enciende `pcConParDeClaves` en su copia, por eso va solo.
           - nombre: pcs
             argumentos: pcs

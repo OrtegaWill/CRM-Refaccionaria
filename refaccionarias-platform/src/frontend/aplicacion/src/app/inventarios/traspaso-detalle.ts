@@ -198,13 +198,6 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
               <th scope="col" class="cifra">Recibida</th>
               <th scope="col" class="cifra">Dañada</th>
               <th scope="col" class="cifra">Diferencia</th>
-              @if (modo() === 'enviar') {
-                <th scope="col" class="cifra">Enviar ahora</th>
-              }
-              @if (modo() === 'recibir') {
-                <th scope="col" class="cifra">Recibida ahora</th>
-                <th scope="col" class="cifra">Dañada ahora</th>
-              }
             </tr>
           </thead>
           <tbody>
@@ -216,47 +209,59 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
                 <td class="cifra">{{ cant(l.cantidadRecibida) }}</td>
                 <td class="cifra">{{ cant(l.cantidadDanada) }}</td>
                 <td class="cifra">{{ cant(l.diferencia) }}</td>
-                @if (modo() === 'enviar') {
-                  <td class="cifra">
-                    <input
-                      class="entrada-cantidad"
-                      type="text"
-                      inputmode="decimal"
-                      data-enviar-linea
-                      (keydown.enter)="seleccionarTexto($event)"
-                      [attr.aria-label]="'Cantidad a enviar de ' + l.nombre"
-                      [value]="envio()[l.id] ?? ''"
-                      (input)="poner(envio, l.id, $any($event.target).value)"
-                    />
-                  </td>
-                }
-                @if (modo() === 'recibir') {
-                  <td class="cifra">
-                    <input
-                      class="entrada-cantidad"
-                      type="text"
-                      inputmode="decimal"
-                      data-recibida-linea
-                      (keydown.enter)="volverALectura($event)"
-                      [attr.aria-label]="'Cantidad recibida ahora de ' + l.nombre"
-                      [value]="recibida()[l.id] ?? ''"
-                      (input)="poner(recibida, l.id, $any($event.target).value)"
-                    />
-                  </td>
-                  <td class="cifra">
-                    <input
-                      class="entrada-cantidad"
-                      type="text"
-                      inputmode="decimal"
-                      data-danada-linea
-                      (keydown.enter)="volverALectura($event)"
-                      [attr.aria-label]="'Cantidad dañada ahora de ' + l.nombre"
-                      [value]="danada()[l.id] ?? ''"
-                      (input)="poner(danada, l.id, $any($event.target).value)"
-                    />
-                  </td>
-                }
               </tr>
+              <!-- La captura va en un renglón propio: con dos columnas más la tabla no cabía en el panel a 1280 × 720 (IT-1229). -->
+              @if (modo() === 'enviar') {
+                <tr class="captura" data-captura-linea>
+                  <td colspan="6">
+                    <span class="campo-captura">
+                      <span aria-hidden="true">Enviar ahora</span>
+                      <input
+                        class="entrada-cantidad"
+                        type="text"
+                        inputmode="decimal"
+                        data-enviar-linea
+                        (keydown.enter)="seleccionarTexto($event)"
+                        [attr.aria-label]="'Cantidad a enviar de ' + l.nombre"
+                        [value]="envio()[l.id] ?? ''"
+                        (input)="poner(envio, l.id, $any($event.target).value)"
+                      />
+                    </span>
+                  </td>
+                </tr>
+              }
+              @if (modo() === 'recibir') {
+                <tr class="captura" data-captura-linea>
+                  <td colspan="6">
+                    <span class="campo-captura">
+                      <span aria-hidden="true">Recibida ahora</span>
+                      <input
+                        class="entrada-cantidad"
+                        type="text"
+                        inputmode="decimal"
+                        data-recibida-linea
+                        (keydown.enter)="volverALectura($event)"
+                        [attr.aria-label]="'Cantidad recibida ahora de ' + l.nombre"
+                        [value]="recibida()[l.id] ?? ''"
+                        (input)="poner(recibida, l.id, $any($event.target).value)"
+                      />
+                    </span>
+                    <span class="campo-captura">
+                      <span aria-hidden="true">Dañada ahora</span>
+                      <input
+                        class="entrada-cantidad"
+                        type="text"
+                        inputmode="decimal"
+                        data-danada-linea
+                        (keydown.enter)="volverALectura($event)"
+                        [attr.aria-label]="'Cantidad dañada ahora de ' + l.nombre"
+                        [value]="danada()[l.id] ?? ''"
+                        (input)="poner(danada, l.id, $any($event.target).value)"
+                      />
+                    </span>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -361,6 +366,38 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
     </div>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styles: [
+    `
+      .captura td {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .campo-captura {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-right: var(--space-4);
+        color: var(--text-2);
+        font: var(--text-small);
+      }
+      .entrada-cantidad {
+        width: calc(var(--space-12) * 2);
+        min-height: var(--control-sm);
+        padding: var(--space-1) var(--space-2);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        color: var(--text);
+        font: var(--text-body);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .entrada-cantidad:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 1px;
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TraspasoDetalle {
