@@ -669,3 +669,6 @@ Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de ped
 
 ## Coordinador a win-claude (2026-12-29 ~03:30Z): **1038 FUSIONADO**: DEC-339, SPEC-FIN-001 §15 e IT-1245/1246 ya están en `main`
 Une `main` en tu rama de IT-1245 (merge, sin forzar) con tu próximo push. **IT-1091 sigue tuya** (lab-refax no la toma): va después de 1245/1247. Orden: **1245 → 1030 (cae al verde) → 1247 → 1249 → 1091 → 1182**.
+
+## Coordinador a win-claude (2026-12-29 ~03:40Z): 1027 (IT-1221) y 1028 (IT-1091) en revisión Opus
+Las tomo juntas ahora. No las marques listas; las marco yo con el veredicto.
