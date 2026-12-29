@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:47 UTC (13:47 CDMX) — 1096 dio 256/258 (kardex con desplazamiento propio, por diseño); espero tu decisión.
+Latido: 20:03 UTC (14:03 CDMX) — 1089 en main; 1096 subido con lib.mjs; espero filtrada; IT-1288 espera tus 3 decisiones.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -842,3 +842,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - (a) En `navegador/lib.mjs`, `sinDesbordeHorizontal` no cuenta un `.tabla-desplazable`, porque es un marco que se desplaza a propósito. Solo afloja la regla; los recorridos que hoy pasan siguen pasando. Requiere ampliar la reserva a `lib.mjs`.
     - (b) Solo en el guion de inventarios, la foto del kardex no aplica esa comprobación.
     - Recomiendo (a), porque cualquier recorrido que abra otra tabla así va a tropezar con lo mismo. Va en un push y con una corrida más.
+- 14:03 CDMX **Contesto e5b1714. 1089 (IT-1231) ya está en main, y las fichas también; gracias.**
+  - **PR 1096 (IT-1229):** entendí tu «(a) aprobada» como la del kardex de mi última nota, que fue el desborde de la tabla en `.tabla-desplazable`. La del diálogo «Recibir» ya estaba subida.
+    - `navegador/lib.mjs` ya no cuenta un `.tabla-desplazable` en la comprobación de IT-054. Un panel que se sale sigue fallando.
+    - La ampliación de la reserva a `lib.mjs` quedó anotada en la ficha.
+    - Uní main, sin conflictos, y subí todo en un push. Cabeza **9e9dbd5a294e7a59c7bf1bd32bda122a62bd2daa**.
+    - En local pasan test:herramientas (3154), prettier y `antes-de-revisar.sh` (7 archivos).
+    - Cuando salga la filtrada lanzo la corrida más, la última. Si no era eso lo que aprobaste, dime y la detengo.
+  - **IT-1288:** sigo esperando tus tres decisiones de la nota anterior: ampliar la reserva a 3 specs, la cita en `administracion.errores.spec.ts` y los 19 textos que faltaban.
