@@ -23,7 +23,8 @@ tablas() { admin -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_
 # Un «migrar» que crea una tabla y falla (el DDL queda: es el defecto medido) y otro que termina bien.
 migrar_falla() { admin "$B" -e "CREATE TABLE a (id INT PRIMARY KEY)"; return 7; }
 migrar_bien() { admin "$B" -e "CREATE TABLE a (id INT PRIMARY KEY)"; }
-correr() { local rc=0; migrar_primera_instalacion "$MARCA" "$T/admin.cnf" "$MY" "$B" "$@" > "$T/salida.txt" 2>&1 || rc=$?; echo "$rc"; }
+ID="$ANF:$PTO:$B"
+correr() { local rc=0; migrar_primera_instalacion "$MARCA" "$ID" "$T/admin.cnf" "$MY" "$B" "$@" > "$T/salida.txt" 2>&1 || rc=$?; echo "$rc"; }
 
 # AC-2: base CON datos, sin marca: el fallo no borra nada ni deja marca.
 crear; admin "$B" -e "CREATE TABLE datos (id INT PRIMARY KEY, v VARCHAR(20)); INSERT INTO datos VALUES (1,'uno'),(2,'dos'),(3,'tres')"
@@ -46,17 +47,36 @@ crear; rm -f "$MARCA"
 [ ! -e "$MARCA" ] || falla "IT-1279 AC-1: la marca debía quitarse al terminar bien"
 pasa "IT-1279 AC-1: falla a medias, la base queda vacía y el reintento termina bien; la marca se quita al final"
 
-# Corrida cortada (señal, apagón): la marca está y la base quedó a medias; el reintento la recrea ANTES de migrar.
-crear; admin "$B" -e "CREATE TABLE a (id INT PRIMARY KEY)"; marca_incompleta_poner "$MARCA" "$B"
-[ "$(correr migrar_bien)" = 0 ] || { cat "$T/salida.txt" >&2; falla "IT-1279: con la marca y la base a medias el reintento debía recrearla y terminar bien"; }
-[ ! -e "$MARCA" ] || falla "IT-1279: la marca debía quitarse al terminar bien"
-pasa "IT-1279: una corrida cortada se repite sin borrar nada a mano"
+# Corrida cortada (señal, apagón): la marca es de una corrida anterior y la base quedó a medias: NO se borra (ante la duda, no); se aborta con mensaje claro.
+crear; admin "$B" -e "CREATE TABLE a (id INT PRIMARY KEY)"; marca_incompleta_poner "$MARCA" "$ID"
+[ "$(correr migrar_bien)" = 4 ] || { cat "$T/salida.txt" >&2; falla "IT-1279: marca vieja con la base a medias debía abortar con 4"; }
+grep -q "No se borró nada" "$T/salida.txt" || falla "IT-1279: el aborto debía decir que no se borró nada"
+[ "$(tablas)" = 1 ] || falla "IT-1279: la corrida cortada perdió o cambió tablas"
+pasa "IT-1279: una corrida cortada aborta con mensaje y sin borrar nada"
 
-# La marca de OTRA base no da permiso de borrar esta, y una base cargada de un respaldo (BASE_CARGADA=1) no se borra aunque haya marca vieja.
-crear; admin "$B" -e "CREATE TABLE datos (id INT PRIMARY KEY); INSERT INTO datos VALUES (1)"; marca_incompleta_poner "$MARCA" "$OTRA"
-[ "$(correr migrar_falla)" = 7 ] || falla "IT-1279: debía devolver 7"
-[ "$(admin "$B" -e "SELECT COUNT(*) FROM datos")" = 1 ] || falla "IT-1279: la marca de otra base permitió borrar esta"
-crear; admin "$B" -e "CREATE TABLE datos (id INT PRIMARY KEY); INSERT INTO datos VALUES (1)"; marca_incompleta_poner "$MARCA" "$B"
-rc=0; BASE_CARGADA=1 migrar_primera_instalacion "$MARCA" "$T/admin.cnf" "$MY" "$B" migrar_falla > /dev/null 2>&1 || rc=$?
+# MARCA Y DATOS (hallazgo de la revisión Opus): falla la instalación (queda la marca y la base vacía), el operador carga un respaldo a mano y repite:
+# NO se borra y sale con error.
+crear; rm -f "$MARCA"
+[ "$(correr migrar_falla)" = 7 ] || falla "IT-1279 marca y datos: debía devolver 7"
+[ -f "$MARCA" ] && [ "$(tablas)" = 0 ] || falla "IT-1279 marca y datos: se esperaba marca y base vacía"
+admin "$B" -e "CREATE TABLE ventas (id INT PRIMARY KEY, total INT); INSERT INTO ventas VALUES (1,100),(2,250)"
+ANTES="$(admin "$B" -e "SELECT COUNT(*) FROM ventas"; admin -e "CHECKSUM TABLE \`$B\`.ventas")"
+[ "$(correr migrar_bien)" = 4 ] || falla "IT-1279 marca y datos: debía abortar con 4"
+DESPUES="$(admin "$B" -e "SELECT COUNT(*) FROM ventas"; admin -e "CHECKSUM TABLE \`$B\`.ventas")"
+[ "$ANTES" = "$DESPUES" ] && [ "$(tablas)" = 1 ] || falla "IT-1279 marca y datos: se borró o cambió la base con datos"
+pasa "IT-1279: con marca y datos cargados a mano NO se borra y sale con error"
+
+# Misma base, OTRO anfitrión o puerto (--mysql existente hacia otro servidor): la marca no es de este destino y no da permiso de borrar.
+crear; admin "$B" -e "CREATE TABLE datos (id INT PRIMARY KEY); INSERT INTO datos VALUES (1),(2)"
+for otro in "otro-anfitrion:$PTO:$B" "$ANF:$((PTO + 1)):$B" "$ANF:$PTO:$OTRA"; do
+  marca_incompleta_poner "$MARCA" "$otro"
+  [ "$(correr migrar_falla)" = 7 ] || falla "IT-1279: con la marca de «$otro» debía devolver 7"
+  [ "$(admin "$B" -e "SELECT COUNT(*) FROM datos")" = 2 ] || falla "IT-1279: la marca de otro destino («$otro») permitió borrar esta base"
+done
+pasa "IT-1279: la marca de otro anfitrión, puerto o base no permite borrar"
+
+# Una base cargada de un respaldo (BASE_CARGADA=1) no se borra aunque haya marca vieja de este mismo destino.
+crear; admin "$B" -e "CREATE TABLE datos (id INT PRIMARY KEY); INSERT INTO datos VALUES (1)"; marca_incompleta_poner "$MARCA" "$ID"
+rc=0; BASE_CARGADA=1 migrar_primera_instalacion "$MARCA" "$ID" "$T/admin.cnf" "$MY" "$B" migrar_falla > /dev/null 2>&1 || rc=$?
 [ "$rc" = 7 ] && [ "$(admin "$B" -e "SELECT COUNT(*) FROM datos")" = 1 ] && [ ! -e "$MARCA" ] || falla "IT-1279: una base cargada de un respaldo se borró o conservó la marca"
-pasa "IT-1279: ni la marca de otra base ni una base cargada de un respaldo permiten borrar"
+pasa "IT-1279: una base cargada de un respaldo no se borra"

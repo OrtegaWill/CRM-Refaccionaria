@@ -304,7 +304,7 @@ escribir_entorno
 escribir_comando
 if [ "$MODO" = nueva ]; then
 info "Aplicando las migraciones (comando migrar)"
-migrar_primera_instalacion "$CONF/instalacion-incompleta" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$CARPETA/comando.sh" migrar < /dev/null \
+migrar_primera_instalacion "$CONF/instalacion-incompleta" "${MYSQL_ANF:-local}:${MYSQL_PUERTO:-}:$BASE" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$CARPETA/comando.sh" migrar < /dev/null \
   || die "El comando migrar falló. Si la base era nueva se recreó vacía: corrija la causa (si fue lentitud del disco, ver el mensaje de arriba) y repita el instalador."
 fi
 

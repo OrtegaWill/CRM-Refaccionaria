@@ -902,7 +902,7 @@ respaldar_antes_de_migrar() {
 }
 migrar_instalacion_nueva() {
   # IT-1279: base vacía → marca de instalación incompleta; si falla, la base queda recreada y vacía y el reintento sí es repetible.
-  migrar_primera_instalacion "$CARPETA/instalacion-incompleta" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" migrar_base && return 0
+  migrar_primera_instalacion "$CARPETA/instalacion-incompleta" "${MYSQL_ANF:-local}:${MYSQL_PUERTO:-}:$BASE" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" migrar_base && return 0
   [ -n "$RESPALDO_INSTALACION" ] || die "Las migraciones fallaron. Si la base era nueva se recreó vacía: corrija la causa (si fue lentitud del disco, ver el mensaje de arriba) y vuelva a correr el instalador."
   restaurar_base "$RESPALDO_INSTALACION" \
     || die "Las migraciones fallaron y no se pudo devolver la base a como estaba. Su respaldo está en $RESPALDO_INSTALACION; ver LEEME, sección Recuperación."
