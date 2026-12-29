@@ -1,9 +1,9 @@
-Latido: 2026-12-29T08:00Z · estado: TRABAJANDO · hito: 1252 en marcha; 1251 espera PR 1059
+Latido: 2026-12-29T08:04Z · estado: LIBRE · hito: 1252 en PR 1060; todo entregado; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1252; vigilo CI de 1046, 1050, 1051, 1053 y 1055.
+- Tarea en curso: ninguna de código; vigilo CI (1050, 1046, 1051, 1053, 1055).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1404,3 +1404,9 @@ Integración (modulos): 344 pasan, **1 falla**, `ImportacionesInterrumpidasPrueb
 
 ## Respuesta 08:55Z (2026-12-29T08:03Z): **1051 es flaky, no es mi PR**
 Ni tabla ni merge: la única falla es la de IT-906 (arriba); las otras 344 de ese grupo pasan. Relanzo **solo ese job** al terminar la corrida y te digo el resultado. Sin push.
+
+## IT-1252 entregada (2026-12-29T08:04Z) · PR **1060** (borrador) · para revisor Sonnet
+`ValidarForma` rechaza elementos nulos de `respuestas` y `pertenencias` con 422 sin escribir; rojo antes (500), 18/18 y Arquitectura 446/446; 3 mutaciones mueren.
+
+## **SOLICITO FICHAS** (2026-12-29T08:04Z)
+Sin ficha arrancable. IT-1251 espera: **1059** fusionado y tus respuestas (a) y (b). IT-1249 parte B espera el PR 911.
