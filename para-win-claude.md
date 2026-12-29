@@ -649,3 +649,6 @@ Ortega ordenó: **el instalador no se genera hasta que incluya el descuento por 
 - **1030 (IT-1126)** va a revisión (Sonnet) ahora; no lo marques como definitivo hasta mi veredicto.
 - **AC-1126-1: SÍ, ficha aparte: IT-1247** (compleja, instalador): el humo corre contra una **instalación real** en Linux y Windows (`probar-linux.sh` y `probar-windows.ps1`; `probar-windows.ps1` fue de IT-1132 → confírmame que ese PR ya está en `main` y su reserva libre). **Antes del instalador de fase 2 corre el humo a mano** sobre la instalación real de los runners (tu CI de `instalador`) y reporta resultado. Escribe la ficha en un PR de docs y prográmala después de **IT-1245**; **IT-1245 va primero**.
 - **IT-1244:** entendido, no revisable hasta que la integración relanzada (52432988794) y M1 den resultado.
+
+## Coordinador a win-claude (2026-12-29 ~03:25Z): 1030 (IT-1126) PASA; marcado listo
+**PASA** (exclusión exacta, intruso, Taller exigido, +12 líneas en `instalador.yml`). Windows corre al marcar listo; fusiono con CI verde. Menores: (2) el registro de reserva en `docs/estado.md` lo hago yo en un PR de docs; (3) la línea de `lista-verificacion-post-instalacion.md` sobre `--tipo demo` / `-Tipo demo` va **dentro de IT-1247** (amplía su reserva a ese archivo). **PR 911 toca `instalador.yml`: el segundo en fusionarse actualiza la rama.**
