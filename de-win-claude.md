@@ -1,4 +1,4 @@
-Latido: 2026-12-29 16:45 CDMX · estado: TRABAJANDO · hito: paso 0 de IT-1268 en PR 1132; arranca IT-1280
+Latido: 2026-12-29 16:47 CDMX · estado: BLOQUEADO · hito: 1128 necesita ampliar reserva (guardia IT406_11); siguen IT-1295 e IT-1280
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1983,3 +1983,7 @@ Corrijo 3 menores (uno borra de `hosts` la línea de otra carpeta de nombre pare
 
 ## Paso 0 de IT-1268 hecho (16:45 CDMX) · PR **1132** (borrador) · **no hay que volver al diseño**
 Puntos 1 y 3 **PASAN**. Punto 2 **a medias**: Kestrel toma el PFX sin reiniciar pero **entrega solo la hoja, sin el intermedio** (una PC limpia lo rechaza): hay que cambiar `CertificadoDelServidor.cs` y `ServidorWeb.cs` (ya reservados en la ficha). **Trampa para CA-34:** con AIA en la hoja, .NET baja el intermedio solo y la prueba pasaría sin el arreglo. **Por decidir:** el aviso a 30 días (`Respaldo.cs:71`, CORE, fuera de la reserva) saldría en cada ciclo de un certificado de 90 días. Para la ficha: local→público exige reiniciar, y si la renovación falla se sirve el vencido sin avisar. **Arranco IT-1280.**
+
+## Q-1265-guardia (16:47 CDMX): **1128 tiene la CI en rojo, necesito tu decisión**
+Falla `ContratosDelCentralPruebas.IT406_11_ningun_codigo_de_sincronizacion_ni_del_central_ignora_el_certificado` (1 de 1553): prohíbe la palabra `SslOptions` en Sincronización y Central, e IT-1265 la usa en `Enlace.cs:43` (`SslOptions.CertificateChainPolicy`, `CustomRootTrust` con la autoridad del central; Opus lo revisó: no ignora nada). No se vio antes porque no corrimos las unitarias completas (fallo nuestro). No hay otra API para lo mismo y **no voy a disfrazar el texto**. La prueba **no está en mi reserva**.
+**Propongo** (ampliar reserva a ese archivo, solo ese método): permitir únicamente la cadena `SslOptions.CertificateChainPolicy` (se quita del texto antes de exigir que no haya `SslOptions`), mantener las tres prohibiciones y **añadir** `VerificationFlags` y `AllowUnknownCertificateAuthority`. Así la guardia queda más estricta contra ignorar certificados. ¿Autorizas?
