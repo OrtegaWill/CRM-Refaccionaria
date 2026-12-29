@@ -98,7 +98,7 @@ export interface CobroSinConfirmar {
 
 /** Lo que se dice cuando un cobro anterior del mismo documento sigue sin saberse (H8, Pendientes). */
 export const MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER =
-  'Hay un cobro anterior de este documento del que todavía no se sabe si quedó registrado. No se cobró nada: vuelve a intentarlo en un momento para consultarlo de nuevo.';
+  'Hay un cobro anterior de este documento del que todavía no se sabe si quedó registrado. No se cobró nada: vuelva a intentarlo en un momento para consultarlo de nuevo.';
 /** Lo que se dice cuando otra pestaña viva está cobrando el mismo documento. */
 export const MENSAJE_COBRO_EN_OTRA_PESTANA =
   'Otra pestaña está cobrando este documento. No se cobró nada: espera a que termine.';
