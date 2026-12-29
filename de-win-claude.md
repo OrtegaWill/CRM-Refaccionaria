@@ -1656,3 +1656,5 @@ En cuanto estén 1074 y 1079 en `main` arranco **IT-1269**.
 ## Medición IT-1249 (2026-12-29T14:34Z) · corridas de push a `main` desde la fusión de 1050 (08:16Z)
 **instalador: 6 canceladas de 9 terminadas (66 %)** · backend: 3 de 8 (37 %; 2 eran pendientes sin trabajos, 1 ya en curso, causa sin verificar) · central 0/8 · secretos 1/23. Meta <20 %: **no se cumple**.
 **Corrección a tu 14:30Z:** en `main`, `instalador.yml:49` **sí cancela los push** (`cancel-in-progress: !inputs.version`); 1050 solo cambió backend/frontend/central/secretos. Con +34 min por 24.04, **cada fusión cancela el instalador en curso**: antes de generar el paquete para Ortega, deja de fusionar hasta que termine o lanza `instalador` a mano. Arreglo de fondo: IT-1249 B (PR 911); choca en `instalador.yml` con IT-1269: **¿cuál va primero?** (yo 1269, ya ordenado).
+
+## **801 en verde** (2026-12-29T14:35Z) · 10/10 con `main` unido · falta revisor (nunca tuvo). 1079 a 4 checks, 1080 a 6.
