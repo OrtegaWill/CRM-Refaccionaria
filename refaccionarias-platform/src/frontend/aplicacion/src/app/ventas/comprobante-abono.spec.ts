@@ -139,6 +139,78 @@ describe('Comprobante de un abono por caja (IT-049, SPEC-POS-001 §5.1)', () => 
       ).toBe(true);
     });
 
+  /**
+   * Revisión de IT-1246: 0.03, 50.00 y 50.00 liquidados con `monto` 99.00. `RepartirDescuento` de IT-1245 da 0.03, 49.49 y
+   * 49.48 de descuento: el más antiguo se liquida todo con descuento y no recibe dinero. Se cobran 1.03 con 2.00 en efectivo.
+   */
+  const UNO_SIN_DINERO = {
+    ...DEL_SERVIDOR,
+    pagos: [
+      { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 2, cambio: 0.97, referencia: null },
+    ],
+    abono: {
+      ...(DEL_SERVIDOR as unknown as { abono: object }).abono,
+      importe: 1.03,
+      cambio: 0.97,
+      aplicaciones: [
+        {
+          documentoPorCobrarId: 'd-1',
+          folio: 'A-000301',
+          importe: 0,
+          saldoDespues: 0,
+          descuento: 0.03,
+        },
+        {
+          documentoPorCobrarId: 'd-2',
+          folio: 'A-000302',
+          importe: 0.51,
+          saldoDespues: 0,
+          descuento: 49.49,
+        },
+        {
+          documentoPorCobrarId: 'd-3',
+          folio: 'A-000303',
+          importe: 0.52,
+          saldoDespues: 0,
+          descuento: 49.48,
+        },
+      ],
+      saldoRestanteDelCliente: 0,
+      descuento: {
+        tipo: 'monto',
+        valor: 99,
+        importe: 99,
+        saldoTotal: 100.03,
+        autorizacionId: 'au-1',
+      },
+    },
+  } as unknown as Comprobante;
+
+  for (const formato of ['58', '80'] as const)
+    it(`IT-1246, revisión (${formato} mm): el documento que cubre solo el descuento sale con 0.00 de dinero; «ABONO» es 1.03`, () => {
+      const n = formato === '58' ? 32 : 48;
+      const filas = textoDeComprobante(UNO_SIN_DINERO, formato).split('\n');
+      const linea = (izq: string, der: string) =>
+        izq + ' '.repeat(n - izq.length - der.length) + der;
+      const i = filas.indexOf(linea('Abono a A-000301', '$0.00'));
+      expect(i).toBeGreaterThan(-1);
+      expect(filas.slice(i, i + 6)).toEqual([
+        linea('Abono a A-000301', '$0.00'),
+        linea('  Saldo del documento', '$0.00'),
+        linea('Abono a A-000302', '$0.51'),
+        linea('  Saldo del documento', '$0.00'),
+        linea('Abono a A-000303', '$0.52'),
+        linea('  Saldo del documento', '$0.00'),
+      ]);
+      expect(filas[i + 6]).toBe(linea('ABONO', '$1.03'));
+      const d = filas.findIndex((l) => l.startsWith('Descuento por liquidación'));
+      expect(d).toBe(i + 7);
+      // «$99.00» cabe junto a la etiqueta también en 58 mm (25 + 1 + 6 = 32).
+      expect(filas[d]).toBe(linea('Descuento por liquidación', '$99.00'));
+      expect(filas).toContain(linea('Saldo del cliente', '$0.00'));
+      expect(filas.every((l) => l.length <= n)).toBe(true);
+    });
+
   it('no se cae si el servidor no manda documento ni abono', () => {
     const vacio = { ...DEL_SERVIDOR, abono: undefined } as Comprobante;
     expect(() => textoDeComprobante(vacio, '58')).not.toThrow();

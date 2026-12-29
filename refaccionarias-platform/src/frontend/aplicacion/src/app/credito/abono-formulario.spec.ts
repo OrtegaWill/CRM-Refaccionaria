@@ -28,7 +28,16 @@ import {
   AbonoFormulario,
   calcularLiquidacion,
 } from './abono-formulario';
-import { ABONO, ABONO_CON_DESCUENTO, DOC_1, DOC_2, DOC_SI, FIN } from './datos-de-prueba';
+import {
+  ABONO,
+  ABONO_CON_DESCUENTO,
+  ABONO_UNO_SIN_DINERO,
+  DOCS_UNO_SIN_DINERO,
+  DOC_1,
+  DOC_2,
+  DOC_SI,
+  FIN,
+} from './datos-de-prueba';
 
 const TODOS = ['fin.abono.registrar', 'pos.cobro.registrar'];
 const DIARIO = 'pos.diario-de-cobros';
@@ -1317,6 +1326,87 @@ describe('Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)', () => {
       ['A-000102', '$262.50', '$37.50', '$0.00'],
     ]);
     expect(await violacionesAxe(m.el)).toEqual([]);
+    m.ctl.match(() => true);
+  });
+
+  it('revisión: un documento antiguo que el descuento cubre todo sale con Cobrado 0.00, su saldo como Descuento y Saldo final 0.00', async () => {
+    // Números de `RepartirDescuento` de IT-1245; ver DOCS_UNO_SIN_DINERO.
+    const m = await conDocumentos(DOCS_UNO_SIN_DINERO);
+    await liquidar(m, 'Monto', '99');
+    expect(resumen(m)).toEqual(['$100.03', '$99.00', '$1.03']);
+    expect(repartos(m)).toEqual(['$0.03', '$49.49', '$49.48']);
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    const b = q.request.body as CuerpoConDescuento;
+    expect(b.pagos.map((p) => p.importe)).toEqual([1.03]);
+    q.flush(
+      {
+        documentoTipo: 'fin.abono',
+        documentoId: b.documentoId,
+        folio: 'AB-0031',
+        aplicado: 1.03,
+        cambio: 0,
+        pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', importe: 1.03, cambio: 0 }],
+        turnoId: 'tu-1',
+        abono: {
+          id: b.documentoId,
+          folio: 'AB-0031',
+          terceroId: 't-1',
+          terceroNombre: 'Cliente de prueba',
+          importe: 1.03,
+          // La copia de POS lleva una por documento, también la de 0.00 de dinero.
+          aplicaciones: [
+            {
+              documentoPorCobrarId: 'dc-31',
+              folio: 'A-000301',
+              importe: 0,
+              saldoDespues: 0,
+              descuento: 0.03,
+            },
+            {
+              documentoPorCobrarId: 'dc-32',
+              folio: 'A-000302',
+              importe: 0.51,
+              saldoDespues: 0,
+              descuento: 49.49,
+            },
+            {
+              documentoPorCobrarId: 'dc-33',
+              folio: 'A-000303',
+              importe: 0.52,
+              saldoDespues: 0,
+              descuento: 49.48,
+            },
+          ],
+          saldoRestanteDelCliente: 0,
+          descuento: {
+            tipo: 'monto',
+            valor: 99,
+            importe: 99,
+            saldoTotal: 100.03,
+            autorizacionId: 'sol-1',
+          },
+        },
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    (capa().querySelector('[data-nueva-venta]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${FIN}/abonos/${b.documentoId}`)
+      .flush({ ...ABONO_UNO_SIN_DINERO, id: b.documentoId });
+    await asentar(m.f);
+    expect(texto(m, '[data-cobrado]')).toBe('Cobrado $1.03.');
+    expect(texto(m, '[data-descontado]')).toBe('Descuento por liquidación $99.00.');
+    const filas = [...m.el.querySelectorAll('[data-aplicacion]')].map((f) =>
+      [...f.querySelectorAll('td')].map((c) => c.textContent?.trim()),
+    );
+    expect(filas).toEqual([
+      ['A-000301', '$0.00', '$0.03', '$0.00'],
+      ['A-000302', '$0.51', '$49.49', '$0.00'],
+      ['A-000303', '$0.52', '$49.48', '$0.00'],
+    ]);
     m.ctl.match(() => true);
   });
 

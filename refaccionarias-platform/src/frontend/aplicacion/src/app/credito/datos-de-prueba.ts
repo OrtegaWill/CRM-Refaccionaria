@@ -123,6 +123,67 @@ export const ABONO_CON_DESCUENTO = {
   descuento: { tipo: 'monto', valor: 100, importe: 100, saldoTotal: 800, autorizacionId: 'sol-1' },
 };
 
+/**
+ * Revisión de IT-1246: tres saldos (0.03, 50.00 y 50.00, del más antiguo al más reciente) liquidados con `monto` 99.00. Con
+ * `ReglasDeFinanzas.RepartirDescuento` de IT-1245 (truncado a centavos: 2, 4948 y 4948; los dos centavos que sobran, uno al
+ * más antiguo, que ya no admite más, y otro al segundo) el descuento queda en 0.03, 49.49 y 49.48: el más antiguo se liquida
+ * todo con descuento y no recibe dinero. Se cobran 1.03 (0.00, 0.51 y 0.52).
+ */
+export const DOCS_UNO_SIN_DINERO = [
+  { id: 'dc-31', folio: 'A-000301', saldo: 0.03, vence: '2026-11-01' },
+  { id: 'dc-32', folio: 'A-000302', saldo: 50, vence: '2026-11-02' },
+  { id: 'dc-33', folio: 'A-000303', saldo: 50, vence: '2026-11-03' },
+].map((d) => ({ ...DOC_1, ...d, documentoVentaId: `dv-${d.id}`, importe: d.saldo }));
+
+/**
+ * Ese abono como lo lee `GET /fin/abonos/{id}`: el servidor no escribe la fila `abono` de 0.00 (solo las de importe mayor
+ * que 0), así que A-000301 trae únicamente la de `descuento`.
+ */
+export const ABONO_UNO_SIN_DINERO = {
+  ...ABONO,
+  id: 'ab-31',
+  folio: 'AB-0031',
+  importe: 1.03,
+  aplicaciones: [
+    {
+      documentoPorCobrarId: 'dc-31',
+      folio: 'A-000301',
+      importe: 0.03,
+      saldoDespues: 0,
+      tipo: 'descuento',
+    },
+    {
+      documentoPorCobrarId: 'dc-32',
+      folio: 'A-000302',
+      importe: 0.51,
+      saldoDespues: 49.49,
+      tipo: 'abono',
+    },
+    {
+      documentoPorCobrarId: 'dc-32',
+      folio: 'A-000302',
+      importe: 49.49,
+      saldoDespues: 0,
+      tipo: 'descuento',
+    },
+    {
+      documentoPorCobrarId: 'dc-33',
+      folio: 'A-000303',
+      importe: 0.52,
+      saldoDespues: 49.48,
+      tipo: 'abono',
+    },
+    {
+      documentoPorCobrarId: 'dc-33',
+      folio: 'A-000303',
+      importe: 49.48,
+      saldoDespues: 0,
+      tipo: 'descuento',
+    },
+  ],
+  descuento: { tipo: 'monto', valor: 99, importe: 99, saldoTotal: 100.03, autorizacionId: 'sol-1' },
+};
+
 /** Un documento por cobrar que viene de un saldo inicial (SPEC-FIN-001 §14.4): sin venta, con la referencia anterior. */
 export const DOC_SI = {
   ...DOC_1,
