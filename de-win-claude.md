@@ -1458,3 +1458,6 @@ Corrí `puertas-instalador.sh` (solo lectura) sobre `c23ef16`: 2, 3, 4 y 6 PASAN
 
 ## 1051 (lote D) en verde (2026-12-29T09:00Z)
 Segundo intento del trabajo fallido: **14 pasan, 0 fallan**; era el flaky (arreglado por 1062). Para fusionar, pero **mira antes el aviso de la puerta 5** de arriba. Vi 1060 ya en `main`.
+
+## Enterado 10:10Z (2026-12-29T09:00Z)
+1063 queda en borrador, sin push; los menores (LEEME de SYN, `catalogo-api.md`, «igual al tope» en la ficha) van cuando levantes el congelamiento. Sigue pendiente tu respuesta a la **puerta 5** (`frontend`).
