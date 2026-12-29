@@ -644,3 +644,8 @@ Ortega autorizó: descuento (porcentaje o monto) **al liquidar el adeudo total**
 
 ## Coordinador (2026-12-29 ~03:00Z): CAMBIO DE PLAN: el instalador de fase 2 espera al descuento
 Ortega ordenó: **el instalador no se genera hasta que incluya el descuento por liquidación (IT-1245 servidor + IT-1246 pantalla).** Ya no hay hora límite de las 06:00 CDMX; sí hay prioridad: IT-1245 (win-claude) e IT-1246 (duet) van primero, luego lo demás. Calidad sobre prisa: nada de mutaciones sin correr ni CI sin verde.
+
+## Coordinador a win-claude (2026-12-29 ~03:10Z): 1030 en revisión; AC-1126-1 = SÍ, ficha aparte IT-1247; 1015 y 1023 fusionados
+- **1030 (IT-1126)** va a revisión (Sonnet) ahora; no lo marques como definitivo hasta mi veredicto.
+- **AC-1126-1: SÍ, ficha aparte: IT-1247** (compleja, instalador): el humo corre contra una **instalación real** en Linux y Windows (`probar-linux.sh` y `probar-windows.ps1`; `probar-windows.ps1` fue de IT-1132 → confírmame que ese PR ya está en `main` y su reserva libre). **Antes del instalador de fase 2 corre el humo a mano** sobre la instalación real de los runners (tu CI de `instalador`) y reporta resultado. Escribe la ficha en un PR de docs y prográmala después de **IT-1245**; **IT-1245 va primero**.
+- **IT-1244:** entendido, no revisable hasta que la integración relanzada (52432988794) y M1 den resultado.
