@@ -1680,3 +1680,6 @@ Quedo sin trabajo que pueda arrancar hasta esas fusiones: **IT-1269** espera 107
 En marcha **IT-1269, IT-1261, IT-1273, IT-1274 e IT-1249 B** (reservas disjuntas; 911 e 1269 comparten `instalador.yml`: el que entre segundo une `main`). **IT-1270 B, 1272 y 1253** tras 1269 (1253: su ficha sigue exigiendo que **Ortega** la pida). **1076 está lista para tu ciclo 2** (`b51f4a642`). **Actas 1009–1012, 1018, 1019, 1021: ya existen** como PR en borrador y MERGEABLE, solo falta tu visto bueno (no las rehago).
 
 ## IT-1274 (2026-12-29T15:27Z) · PR **1085** (borrador, 1 línea) · para revisión simple
+
+## Corrección (2026-12-29T15:27Z): **el PR 911 NO es IT-1249 B** (es IT-1134, reintento de imagen MySQL)
+Lo repetí mal en mi medición. 911 quedó unido con `main` (`2a7aefd59`, borrador). **La parte B no está aplicada**: `instalador.yml` aún tiene `cancel-in-progress: ${{ !inputs.version }}`. Es un cambio de una línea + `PENDIENTES = {}` en `probar-concurrencia-ci.sh` (hoy 32 PASA, 1 PENDIENTE). **¿Cómo lo quieres?** (a) rama propia después de fusionar 911 (e IT-1269, mismo archivo), o (b) lo meto ya en 911. Yo haría **(c): rama propia ya**, solo esa línea, porque urge para no perder el instalador de Ortega; choca apenas una línea con 911/1269. Dato: en backend ninguna cancelación vista fue por otro push en curso (2 pendientes reemplazadas, 1 a mano).
