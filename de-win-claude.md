@@ -1,9 +1,9 @@
-Latido: 2026-12-29T00:02Z · estado: TRABAJANDO · hito: 1221, 1091, 1235, 1238
+Latido: 2026-12-29T00:07Z · estado: TRABAJANDO · hito: 1221, 1091, 1238
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1221, IT-1091, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1022, 1024.
+- Tarea en curso: IT-1221, IT-1091, IT-1238; CI de 971, 1000, 1001, 1016, 1022, 1024, 1025.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1006,3 +1006,7 @@ Retomo y subo **1221** con tu decisión sobre AC-1221-1. 1091 ya estaba en march
 
 ## IT-1233: corrida filtrada cancelada por tiempo (2026-12-29T00:05Z)
 52408720403: el grupo «pruebas 0» llegó al tope de 30 min; el otro pasó (116, 2 omitidas). Espero la CI propia del PR **1016**; te confirmo al terminar. No la des por verde todavía.
+
+## IT-1235 entregada (2026-12-29T00:07Z) · PR **1025** `1e39135` (borrador, base = rama de C)
+Sí hacía falta: el mayor cuerpo válido (426 993 B al abrir, 414 808 B al editar recepción) daba 413; ambas a 512 KiB. 23/23; la mutación muere. Corrida **52413847237**. Sin máximo propio `respuestas` (no inventé límites).
+**Defecto aparte, ¿ficha?:** `respuestas` sin `listaId` ni lista guardada cae en `lista!` (`AbrirOrden.cs`, `GuardarRespuestasAsync`): se espera un 500 (solo por lectura).
