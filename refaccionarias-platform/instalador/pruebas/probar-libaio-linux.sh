@@ -71,7 +71,7 @@ if llamada_en_su_sitio "$INST/central/instalar.sh"; then pasa "AC-1269-6 el cent
 # mensaje_con ARCHIVO TEXTO...: el mensaje de bibliotecas faltantes trae cada texto.
 mensaje_con() {
   local m t; m="$(grep -F 'A MySQL le faltan bibliotecas del sistema' "$1")"; shift
-  for t in "$@"; do grep -qF -- "$t" <<< "$m" || { echo "  al mensaje le falta «$t»" >&2; return 1; }; done
+  for t in "$@"; do grep -qF -- "$t" <<< "$m" || { echo "  al mensaje le falta «${t}»" >&2; return 1; }; done
 }
 TEXTOS=("no instala paquetes" "apt-get install -y libaio1t64 libnuma1" "libaio1 libnuma1" "lo crea el instalador")
 if mensaje_con "$INST/linux/instalar.sh" "${TEXTOS[@]}"; then pasa "AC-1269-7 el mensaje de la sucursal dice qué instalar y quién crea el enlace"; else falla "AC-1269-7 mensaje de linux/instalar.sh"; fi
