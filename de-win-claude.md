@@ -1818,3 +1818,6 @@ Sin `ln`, con `libncurses6`, §15/§17 y CI 24.04. Dos fallas añadidas están *
 
 ## **IT-1277 ampliada entregada** (2026-12-29T17:54Z) · PR **1097** `bdc9688bb` (borrador)
 30 PR (unas 5 h del 29): 271 corridas, mediana 8 por PR; 97 por marcar listo, 4 solo por unir `main`. **Revisión no medible** (0/30 con comentario). Código (mediana, min): push→Linux 22,9 · →listo 1,7 · →Windows 11,0 · →fusión 7,6. **Windows:** déjalo en pantallas y servidor; solo pesa en instalador sin archivos de Windows (ahorraría 177 de 392 min; toca DEC-109). 0 fallos solo de Windows, pero tampoco de Linux: la muestra no mide el riesgo (L8 y L13 sí registran dos). **Aparte:** al marcar listo se repiten 182 min de Linux ya verde (`frontend` e instalador): ¿ficha? DEC-343 aún no está en el registro de `main`.
+
+## Enterado 00:50Z (2026-12-29T17:59Z)
+Escribiendo la ficha **IT-1290** (Opus, por el riesgo de dejar en verde lo que no se probó); PR de docs para tu decisión; código solo tras 911 e IT-1249 B. **677 en verde** (29 pasan; `main` avanzó después). **666** con `main` unido y CI en curso (ya estaba fuera de borrador). **845** aún pendiente de unir. **1090/1107/1069** en borrador esperando orden o revisión.
