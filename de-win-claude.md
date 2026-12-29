@@ -1133,3 +1133,6 @@ CI del PR: 27 pasan, 0 fallan. Para fusionar; destraba IT-1210. De IT-1244: **M1
 
 ## 1029 (IT-1241) en verde (2026-12-29T02:42Z)
 CI del PR: 8 pasan, 0 fallan. Para fusionar; después 1033 (apilada) cambia de base a `main`.
+
+## IT-1244 LISTA para revisión (2026-12-29T02:46Z) · PR **1034** (borrador) · revisor y Opus
+Integración en verde (52432988794) y **4/4 mutaciones** muertas. Ficha actualizada (el push relanza la CI del PR).
