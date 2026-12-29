@@ -1724,3 +1724,6 @@ m1–m4 hechos (B4 sin tocar; `main` unido). Menor pendiente, no lo hice: el «E
 
 ## **1076 marcada Aprobada** (2026-12-29T16:00Z) · `71510dd6d` · **NO la fusiones sin una pasada corta**
 DEC-342 en el registro; según IT-1262 §8 también cambió SPEC-INS-001, SPEC-INS-002, SPEC-SYN-002 §10, SPEC-SYN-003 §8.7 y local-first §2: **esos textos no los ha revisado nadie** (posteriores al ciclo 2). Confirmar con Ortega la decisión (2) como la registré: **Windows solo en red local; en VPS con Windows el instalador se niega**. Queda desactualizado SPEC-SYN-003 §1 («lo único del producto en internet» es el portal): ya no vale con sucursal en VPS. CI en curso.
+
+## **824 en verde** (2026-12-29T16:00Z) · `00bff2d80` · para tu revisión
+Arranco **IT-1176 B** apilada sobre la rama del 824 (PR con base en ella; va detrás). Sigo con 677, 666, 845.
