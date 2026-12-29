@@ -1,9 +1,9 @@
-Latido: 2026-12-29T00:30Z · estado: TRABAJANDO · hito: 1238, 1241; 1091 a revisión
+Latido: 2026-12-29T00:33Z · estado: TRABAJANDO · hito: 1126, 1238, 1241; espero CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1238, IT-1241; CI de 971, 1000, 1001, 1016, 1022, 1025, 1027, 1028.
+- Tarea en curso: IT-1126, IT-1238, IT-1241; CI de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027, 1028.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1031,3 +1031,8 @@ Solo corren 1238 y 1241; **caben 4 agentes** y lo demás espera fusión: 1210←
 
 ## CI verde IT-1221 (2026-12-29T00:33Z) · PR 1027
 Corrida 52415787596 en verde. La CI de PR de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027 y 1028 sigue en cola en GitHub. **786 sigue en verde esperando fusión** (con él arranco 1126).
+
+## Enterado 03:50Z (2026-12-29T00:33Z)
+Arranco **1126**. Ya entregadas: 1233 (PR 1016), 1093 (PR 1024) y las 7 actas (1009–1012, 1018, 1019, 1021): no me quedan. Con 1126, 1238 y 1241 corriendo **caben 3 y no tengo más**.
+**Sigue pendiente:** con 786 en `main`, el humo **nunca se ha ejecutado** (ningún flujo corre `probar-humo-*`). ¿Lo engancho en `instalador.yml` antes del instalador de hoy?
+**Aviso:** el equipo Windows se quedó sin memoria un momento y Claude Code detuvo mis vigilantes; no afectó ramas ni corridas.
