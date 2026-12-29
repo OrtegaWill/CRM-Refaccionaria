@@ -56,8 +56,17 @@ public sealed class ReintentosDeConexion(int intentos, TimeSpan espera, Func<Tim
 /// Como DDL no es transaccional en MySQL, un guion que falla a medias no queda registrado: se corrige
 /// restaurando el respaldo anterior a la actualización, no con migraciones inversas.
 /// </summary>
-public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigraciones, IReloj reloj, ReintentosDeConexion? reintentos = null)
+public sealed class EjecutorMigraciones(
+    string cadenaConexion, string raizMigraciones, IReloj reloj, ReintentosDeConexion? reintentos = null, TimeSpan? tiempoDeComando = null)
 {
+    /// <summary>
+    /// Tiempo máximo de cada guion (IT-1279). Los 30 segundos por omisión de MySqlConnector no alcanzan para la migración inicial en un disco lento (cada
+    /// <c>CREATE TABLE</c> espera su escritura sincronizada): se medió en un servidor con ≈80 ms por escritura. Solo cubre el guion; no el candado ni la tabla de control.
+    /// </summary>
+    public static readonly TimeSpan TiempoDeComandoPorOmision = TimeSpan.FromSeconds(600);
+
+    private readonly TimeSpan _tiempoDeComando = tiempoDeComando is { } t && t >= TimeSpan.FromSeconds(1) ? t : TiempoDeComandoPorOmision;
+
     private readonly ReintentosDeConexion _reintentos = reintentos ?? new ReintentosDeConexion(ReintentosDeConexion.IntentosPorOmision, ReintentosDeConexion.EsperaPorOmision);
 
     // La misma cadena normalizada que usan los contextos (ADR-014 D3): GuidFormat=Binary16, o excepción si pide otro formato.
@@ -253,8 +262,15 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         {
             // MySqlConnector envía varias sentencias separadas por ';' en un mismo comando.
             // No se admiten guiones con DELIMITER (rutinas almacenadas): el expediente no los pide.
-            await using var guionSql = new MySqlCommand(guion.Contenido, conexion);
+            await using var guionSql = new MySqlCommand(guion.Contenido, conexion) { CommandTimeout = (int)Math.Ceiling(_tiempoDeComando.TotalSeconds) };
             await guionSql.ExecuteNonQueryAsync(cancelacion);
+        }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.CommandTimeoutExpired)
+        {
+            // El tiempo se agotó, no el SQL: casi siempre es un disco o un servidor MySQL lentos. El guion pudo dejar tablas a medias (el DDL de MySQL no se deshace).
+            throw new MigracionInvalidaException(
+                $"Módulo '{modulo}': falló el guion {guion.Archivo}: se agotó el tiempo de comando ({(int)_tiempoDeComando.TotalSeconds} s). El disco o el servidor MySQL están lentos; "
+                + "el guion pudo dejar tablas a medias.");
         }
         catch (MySqlException ex)
         {
