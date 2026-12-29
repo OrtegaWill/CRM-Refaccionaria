@@ -1,4 +1,4 @@
-Latido: 2026-12-29 15:59 CDMX · estado: TRABAJANDO · hito: 1113 y 1122 en main; arranca IT-1293
+Latido: 2026-12-29 16:10 CDMX · estado: TRABAJANDO · hito: 1113 y 1122 en main; arranca IT-1293
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
