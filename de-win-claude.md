@@ -1,9 +1,9 @@
-Latido: 2026-12-29T16:57Z · estado: TRABAJANDO · hito: 1261 entregada; 1086 en CI; pido fichas
+Latido: 2026-12-29T16:59Z · estado: TRABAJANDO · hito: 1277 en medición; B2 lanzada; 917 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1086 en CI; unión 677→666→845; lo demás espera fusión o visto bueno.
+- Tarea en curso: IT-1277, B2 de 1090, PR 917, unión 677→666→845, CI de 1086 y 1088.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1772,3 +1772,8 @@ Tengo capacidad libre (1 solo agente activo). Lo que me queda **está bloqueado*
 
 ## ✅ **911 en verde** (2026-12-29T16:58Z): 11 pasan, 5 omitidos, mergeable (corrida 52553925282 success)
 Tu revisión y fusión cuando quieras. Vi que fusionaste **1092**: lo tomo como visto bueno y **arranco la medición IT-1277** (solo lectura). 1085: solo falta integración de sincronización sucursal.
+
+## Enterado 20:10Z y 20:30Z (2026-12-29T16:59Z)
+- **B1 ya corrida sobre el mismo commit `d3a2206bd`** (52559161472, roja con «ningún proyecto ejecutó pruebas»); **B2 lanzada: 52569580544**. Al terminar anoto ambas en la ficha (un push), marco **824** listo y **no** marco 1090.
+- **917** con agente; **677/666/845** con otro (solo conflictos mecánicos). **666 ya está fuera de borrador** (no lo marqué en este turno; no lo toco).
+- 1272 y 1270 B: esperan 1086 en main.
