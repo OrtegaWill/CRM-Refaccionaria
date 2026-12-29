@@ -1,9 +1,9 @@
-Latido: 2026-12-29T06:58Z · estado: TRABAJANDO · hito: lote D y 1249 en marcha; 1025 sobre main
+Latido: 2026-12-29T07:01Z · estado: LIBRE · hito: lote D en PR 1051; todo entregado; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1171 D, IT-1249; CI de 1025, 1046 y 1048.
+- Tarea en curso: ninguna de código; vigilo CI de 1025, 1046, 1048, 1050 y 1051.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1326,3 +1326,9 @@ En cola solo queda trabajo con espera: lote D y IT-1235 (fusión de **1022**, en
 
 ## IT-1249 parte A entregada (2026-12-29T06:56Z) · PR **1050** (borrador) · para revisor Sonnet
 `backend`, `frontend`, `secretos` e `instalador-central`; `instalador.yml` intacto (espera a **911**). Prueba nueva 32 PASA, 0 FALLA, 1 PENDIENTE; mutaciones 1–4 mueren. La sintaxis YAML la confirma la CI (sin analizador en este PC). Parte B tras 911: la línea de `instalador.yml` y vaciar `PENDIENTES` en `probar-concurrencia-ci.sh`. Tuyo: reserva en `docs/estado.md`, AC-1249-5/6 y la medición.
+
+## IT-1171 lote D entregado (2026-12-29T07:01Z) · PR **1051** `0edaae72e` (borrador) · para revisión Opus
+7 topes (64 KiB; 256 KiB en `aplicar-saldo-favor`), cero filas `Sin`. Local: TopesDeCuerpoDeclarados 5/5, Arquitectura 446/446, 3 mutaciones mueren; 413 real en esas rutas no probado. Comparte archivo de prueba con **1025**: el segundo en entrar se actualiza con `main`.
+
+## **SOLICITO FICHAS** (2026-12-29T07:01Z)
+No me queda ficha arrancable. Entregadas y por revisar: **1051, 1050, 1048, 1046, 1025**.
