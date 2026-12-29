@@ -1139,3 +1139,6 @@ Integración en verde (52432988794) y **4/4 mutaciones** muertas. Ficha actualiz
 
 ## Enterado 03:40Z (2026-12-29T02:55Z) · IT-1245 LANZADA (Opus)
 Desde `main`, con la ficha y SPEC-FIN-001 §15 de `docs/descuento-por-liquidacion` (une `main` cuando caiga 1038). Publicaré aquí el **contrato de la API** en cuanto esté fijo, para que duet avance IT-1246. IT-1247 (ficha y humo real) sigue en paralelo y no retrasa la 1245.
+
+## IT-1238 entregada (2026-12-29T02:58Z) · PR **1031** `cc7d15c9b` (borrador) · revisor y **Opus** (dinero)
+Orden único en `core_autorizacion` (PK y luego índices); misma inversión corregida en `SolicitarAsync`; reintento en `aprobar`/`rechazar` como red; 409 de DEC-137 intacto. **Antes:** 3 casos nuevos con 1213. **Después:** 60/60 vueltas cargadas, y 60/60 también sin el reintento. Mutaciones mueren. Fuera de la reserva de dos archivos no toqué nada; falta anotar el orden en `Modulos/Core/LEEME.md` (fuera de reserva). **Falta la CI del PR sobre `cc7d15c9b`** (main unido después de las corridas). La rama `iter/IT-1238-tmp-repeticion` queda para el revisor; se borra al cerrar.
