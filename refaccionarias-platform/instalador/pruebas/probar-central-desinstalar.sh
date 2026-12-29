@@ -51,7 +51,7 @@ SV="prueba-desinst"; C="/opt/prueba-desinst"; DOM="central.prueba.test"; BD="cen
 [ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
 # Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
-# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y hace falta el enlace.
+# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y el enlace lo crea el instalador (IT-1269).
 # ldconfig indexa por el SONAME del archivo real, no por el nombre de un enlace: se mira también el directorio (el cargador sí lo encuentra por nombre).
 BIBDIRS="/usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib64 /usr/lib"
 hay_biblioteca() {  # NOMBRE (libaio.so.1)
@@ -70,13 +70,17 @@ if command -v apt-get > /dev/null; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" >> "$T/apt.txt" 2>&1 || { tail -5 "$T/apt.txt" >&2; falla "apt-get install falló"; }
     ldconfig
   fi
-  if ! hay_biblioteca libaio.so.1; then
-    real="$(ldconfig -p | awk '/libaio\.so\.1t64/{print $NF; exit}')"
-    [ -n "$real" ] || falla "no hay libaio.so.1 ni libaio.so.1t64 después de instalar los paquetes"
-    ln -sf "$real" /usr/lib/x86_64-linux-gnu/libaio.so.1; ldconfig; echo "enlace libaio.so.1 -> $real"
-  fi
-  for lib in libaio.so.1 libnuma.so.1; do hay_biblioteca "$lib" || falla "falta la biblioteca $lib después de preparar la VM"; done
+  hay_biblioteca libnuma.so.1 || falla "falta la biblioteca libnuma.so.1 después de preparar la VM"
+  hay_biblioteca libaio.so.1 || hay_biblioteca libaio.so.1t64 || falla "no hay libaio.so.1 ni libaio.so.1t64 después de preparar la VM"
 fi
+# IT-1269: donde el paquete trae libaio.so.1t64 (Ubuntu 24.04 o más nuevo), el enlace libaio.so.1 lo crea el instalador, no esta preparación.
+LIBAIO=/usr/lib/x86_64-linux-gnu/libaio.so.1
+if [ -e "${LIBAIO}t64" ]; then { [ ! -e "$LIBAIO" ] && [ ! -L "$LIBAIO" ]; } || falla "AC-1269: $LIBAIO ya existe antes de instalar"; fi
+enlace_libaio() {  # después de instalar
+  [ -e "${LIBAIO}t64" ] || return 0
+  [ "$(readlink "$LIBAIO")" = libaio.so.1t64 ] || falla "AC-1269: el instalador debía crear $LIBAIO -> libaio.so.1t64"
+  pasa "AC-1269 el instalador creó el enlace libaio.so.1 -> libaio.so.1t64"
+}
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 for f in instalar.sh desinstalar.sh alerta-certificado.sh; do [ -x "$PKG/$f" ] || falla "el paquete no trae $f"; done
 for f in lib/alerta-certificado.sh plantillas/alerta-certificado.service plantillas/alerta-certificado.timer; do [ -f "$PKG/$f" ] || falla "el paquete no trae $f"; done
@@ -107,6 +111,7 @@ ssl_esperar() { local i; for i in $(seq 1 60); do curl -sk --max-time 5 --resolv
 inst "COPIAS HECHAS
 " "${NUEVA[@]}" --clave-firma generar
 [ "$RC" -eq 4 ] || { cat "$T/terminal.txt" >&2; falla "A-1: la instalación nueva debía salir con 4 (certificado de prueba) y salió $RC"; }
+enlace_libaio
 cp "$T/terminal.txt" "$T/terminal-nueva.txt"
 SEC="$C/secretos"; ENT="$C/configuracion/servidor.env"; AL="$C/registro/alertas.log"
 TA="/etc/systemd/system/$SV-alerta-certificado.timer"; UA="$SV-alerta-certificado.service"

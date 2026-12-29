@@ -156,7 +156,7 @@ DOM2="central2.prueba.test"   # IT-1263: el nombre al que se cambia al repetir
 [ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
 # Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
-# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y hace falta el enlace.
+# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y el enlace lo crea el instalador (IT-1269).
 if command -v apt-get > /dev/null; then
   paquetes=()
   hay_biblioteca libaio.so.1 || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
@@ -168,13 +168,17 @@ if command -v apt-get > /dev/null; then
     tail -5 "$T/apt.txt"
     ldconfig
   fi
-  if ! hay_biblioteca libaio.so.1; then
-    real="$(ldconfig -p | awk '/libaio\.so\.1t64/{print $NF; exit}')"
-    [ -n "$real" ] || falla "no hay libaio.so.1 ni libaio.so.1t64 después de instalar los paquetes"
-    ln -sf "$real" /usr/lib/x86_64-linux-gnu/libaio.so.1; ldconfig; echo "enlace libaio.so.1 -> $real"
-  fi
-  for lib in libaio.so.1 libnuma.so.1; do hay_biblioteca "$lib" || falla "falta la biblioteca $lib después de preparar la VM"; done
+  hay_biblioteca libnuma.so.1 || falla "falta la biblioteca libnuma.so.1 después de preparar la VM"
+  hay_biblioteca libaio.so.1 || hay_biblioteca libaio.so.1t64 || falla "no hay libaio.so.1 ni libaio.so.1t64 después de preparar la VM"
 fi
+# IT-1269: donde el paquete trae libaio.so.1t64 (Ubuntu 24.04 o más nuevo), el enlace libaio.so.1 lo crea el instalador, no esta preparación.
+LIBAIO=/usr/lib/x86_64-linux-gnu/libaio.so.1
+if [ -e "${LIBAIO}t64" ]; then { [ ! -e "$LIBAIO" ] && [ ! -L "$LIBAIO" ]; } || falla "AC-1269: $LIBAIO ya existe antes de instalar"; fi
+enlace_libaio() {  # después de instalar
+  [ -e "${LIBAIO}t64" ] || return 0
+  [ "$(readlink "$LIBAIO")" = libaio.so.1t64 ] || falla "AC-1269: el instalador debía crear $LIBAIO -> libaio.so.1t64"
+  pasa "AC-1269 el instalador creó el enlace libaio.so.1 -> libaio.so.1t64"
+}
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM,DNS:$DOM2" 2> /dev/null
@@ -231,6 +235,7 @@ inst "COPIAS HECHAS
 kill "$SAMP" 2> /dev/null || true; wait "$SAMP" 2> /dev/null || true; SAMP=""
 if [ "$RC" -ne 4 ]; then cat "$T/terminal.txt" >&2; falla "CA-1: la instalación nueva debía salir con 4 (certificado de prueba) y salió $RC"; fi
 grep -q 'Certificado de PRUEBA' "$T/terminal.txt" || falla "CA-1: falta el aviso del certificado de prueba"
+enlace_libaio
 cp "$T/terminal.txt" "$T/terminal-nueva.txt"
 VER="curl -sk --max-time 15 --resolve $DOM:443:127.0.0.1"
 code() { $VER -o "$T/cuerpo.txt" -w '%{http_code}' "https://$DOM$1"; }
