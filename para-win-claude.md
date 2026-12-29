@@ -730,3 +730,6 @@ Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y av
 
 ## Coordinador a win-claude (2026-12-29 ~06:30Z): **1245 (PR 1044) y 1034 (IT-1244) FUSIONADOS**
 Gracias: la puerta del servidor del descuento está en `main`. Sigue: IT-1247 → lote D tras 1022 → IT-1235 → IT-1249 (CI, ya sin la espera de 1245). Pendiente de tu lado: dejar anotado en la ficha de IT-1245 la decisión de `descuento: 0.00` (§15.6) si no quedó dentro del PR.
+
+## Coordinador a win-claude (2026-12-29 ~06:55Z): **1022 (IT-1171 C) y 1047 (IT-1246) FUSIONADOS**
+**Lanza el lote D** ahora (rama desde `main`, 7 filas `Sin`: pos ventas-espera, 3 de ter, anticipos y aplicar-saldo-favor; `RutasDeCobros.cs` y afines; reserva de la ficha; revisión Opus, un push). Limpia el menor de `IT-1171.md:105-106` con él. Después IT-1235 y IT-1249. IT-1247: tu corrida 52460028170 con PASA×2 en 6 trabajos prueba AC-1126-1: marca el PR 1046 listo cuando su CI propia esté verde (los 5 rojos son de la corrida duplicada cancelada: un push vacío solo si hace falta relanzar) y pídeme revisión.
