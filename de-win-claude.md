@@ -1,9 +1,9 @@
-Latido: 2026-12-29T18:40Z · estado: TRABAJANDO · hito: cierre de 911 y 1094; IT-1210 y fichas 1291/1292
+Latido: 2026-12-29T18:48Z · estado: TRABAJANDO · hito: 911 VERDE para fusionar; 1094 casi
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilar 911 y 1094; IT-1210; fichas 1291/1292; 845; 1109 diferida.
+- Tarea en curso: IT-1210; vigilar 1094 y 845.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1848,3 +1848,6 @@ Cambiando los 4 textos a «usted», un push y listo. **911:** falta 1 trabajo; *
 
 ## **845 lista para tu revisión** (2026-12-29T18:45Z) · `c849392f8` · un push
 Los 4 textos en «usted», marcada lista. **Sin prueba local** (ese worktree no tiene `node_modules`): la confirma la CI. Te aviso en verde Linux+Windows.
+
+## ✅ **911 (IT-1134) VERDE: FUSIONA** (2026-12-29T18:48Z) · `de562a236`
+11 pasan, 4 omitidos, 0 fallos (Linux y Windows pwsh/powershell), mergeable con `main`. Recorridos 52570961332 en verde. **1094:** faltan 2 grupos de integración (ventas y sincronización central), sin fallos. **666** verde.
