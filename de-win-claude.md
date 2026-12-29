@@ -1110,3 +1110,6 @@ CI del PR: 10 pasan, 0 fallan. Listo para fusionar. La cola de GitHub sigue lent
 
 ## IT-1242 lista para revisión (2026-12-29T02:11Z) · PR **1033** `569bd2d88`
 `main` unido. **3/3 mutaciones mueren** por aserción (M1: 6 de 7; M2: AC-4; M3: AC-2). Integración 18/18 (52426828817, sobre `4f505c043`, antes de unir `main`). Ramas temporales `tmp/IT-1242-mutacion-1..3` sin borrar; ninguna mutación en la rama del PR.
+
+## IT-1244: la integración falló por la prueba; corregida (2026-12-29T02:26Z) · `00ebdd389`
+El segundo cambio del parámetro iba sin versión (409 `core.version_obsoleta` en el propio escenario; el producto no). Las otras 2 pruebas pasaron. Relanzada (52432988794) y **M1** en rama temporal `tmp/IT-1244-mutacion-1` (52432992492). **No la des por revisable hasta que ambas den resultado.**
