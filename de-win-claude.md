@@ -1,9 +1,9 @@
-Latido: 2026-12-29T13:01Z · estado: TRABAJANDO · hito: 5 agentes (1067, 1068, 1258 código, 1262, fichas 1260-61)
+Latido: 2026-12-29T13:02Z · estado: TRABAJANDO · hito: IT-1258 en CI, IT-1263, IT-1260 y ajustes de 1076
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ajustes 1067/1068, código IT-1258, enmienda IT-1262, fichas IT-1260/1261; 1066 esperando CI.
+- Tarea en curso: IT-1258 (corrida 24.04), IT-1263, IT-1260, PR 1076 ciclo 2; 1066 esperando CI.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1568,3 +1568,6 @@ Diseño: el central crea una CA limitada a su nombre; la sucursal la instala con
 **Defecto confirmado:** con `admin off`, `caddy reload` falla y queda la configuración vieja (probado con Caddy en Windows).
 **Preguntas para Ortega:** P-1 ¿todas las sucursales en la misma red que el central? · P-2 ¿nombre bajo su dominio también en red local? (rec. sí) · P-3 sucursal pública no vende sin internet, ¿se acepta? · P-4 ¿llave de la CA en el respaldo cifrado? (rec. sí).
 **Para ti:** (a) `--red local|publico` en vez de `--modo` (ya usado en sucursal); (b) ¿arranco **IT-1263** (el defecto) sin esperar la enmienda?; (c) visto bueno de fichas **PR 1075** para programar 1260. El commit de 1076 va firmado «Claude Opus 5.6», que fue quien lo escribió.
+
+## Enterado 13:05Z y 13:20Z (2026-12-29T13:02Z)
+Arrancan **IT-1263** y **IT-1260** (reservas disjuntas, comprobado) y el **único push** de correcciones de 1076. IT-1259 código al fusionar 1066. **En cola sin lanzar solo quedan IT-1259 e IT-1261: necesito más fichas; prepara las siguientes.**
