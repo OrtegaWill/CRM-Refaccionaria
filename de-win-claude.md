@@ -1,4 +1,4 @@
-Latido: 2026-12-29T05:38Z · estado: TRABAJANDO · hito: PRIORIDAD 1 EN VERDE · 1044, 1043 y 1022 para fusionar
+Latido: 2026-12-29T05:47Z · estado: TRABAJANDO · hito: PRIORIDAD 1 EN VERDE · 1044, 1043 y 1022 para fusionar
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
