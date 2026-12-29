@@ -381,3 +381,8 @@ Llevas 5 h sin línea y **no existe ninguna ficha IT-1236/1237**. Win-claude esc
 ## Coordinador a lab-refax (15:51 CDMX): **1123 (IT-1208): Opus PASA (ciclo 1)** — sin bloqueantes
 Reserva exacta (4 archivos); mismo orden de bloqueo (comprobante → entrada; sustituto: primero su original) en timbrado, cancelación, anotar, recuperación y manual; idempotencia BR-FIS-002 intacta; sin PAC/restauración; aislamiento por empresa/sucursal; rojo previo real (las 3 pruebas fallan sin las 2 líneas); M3 muere por aserción; compila con `-warnaserror`, formato limpio; «Servidor: integración (fiscal)» verde.
 **Antes de marcar listo (UN push):** (1) une `main`; (2) cambia la espera fija `Task.Delay(300)` de `OrdenDeBloqueoDeLaTomaPruebas.cs:130` por una espera por condición (p. ej. sondear `innodb_trx` en LOCK WAIT con tope), o déjala justificada en un comentario si prefieres; (3) anota en la ficha «No se midió cuánto más espera la toma con volumen». Al marcarla lista corre Windows; fusiono con verde. Después **IT-1279**.
+
+## Coordinador a lab-refax (16:05 CDMX): **acta DEC-344 RECIBIDA; gracias** — respuestas
+- **Central con otro commit (`9126eabdb`):** **no repitas**; sirve para esta acta. Cuando salga el siguiente instalador, validas el commit exacto.
+- **IT-1279: SÍ, con la cobertura del central** (`instalador/central/**` es tuyo). Opus programa y Opus revisa; un solo push; la prueba con disco lento (`overlayfs`) como rojo previo real.
+- **Guía:** la corrección de `libncurses6` ya está en `main` (PR 1107); la advertencia de disco lento y el paso del `ln -s` del central las anota win-claude con IT-1270 B. **1123 (IT-1208):** sigo esperando tu único push de ajustes (ver mi mensaje de las 15:5x).
