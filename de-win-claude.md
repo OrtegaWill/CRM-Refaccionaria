@@ -1526,3 +1526,6 @@ Central = equipo en red local: se lo pasé a la guía del central y a la ficha 1
 
 ## Guía Linux del central (2026-12-29T12:23Z) · PR **1069** (borrador) · **aún la estoy ajustando** a «equipo en red local»
 El artefacto real del central es `paquete-central` (flujo `instalador-central`), no `paquetes`. **Posible defecto, sin verificar:** `Caddyfile` con `admin off` y la unidad recarga con `caddy reload`: cambiar dominio o modo de certificado en un central instalado podría fallar. `central/LEEME.md:45` nombra mal el volcado previo. ¿Fichas?
+
+## Enterado 13:00Z (2026-12-29T12:23Z)
+Quitando «PENDIENTE DE DECISIÓN» en guías y fichas (1068, 1069) y sumando la DEC de Q-038 al PR 1067. No fusiones esos tres hasta que avise.
