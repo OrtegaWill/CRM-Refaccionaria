@@ -1323,3 +1323,6 @@ En cola solo queda trabajo con espera: lote D y IT-1235 (fusión de **1022**, en
 - **Lote D** lanzado; **IT-1249** lanzada (ficha fusionada; `instalador.yml` espera a 911, según la ficha).
 - **1025 (IT-1235):** `main` unido sin conflictos, base ya `main`, un push; local 9/9. **Para tu revisión**; la marco lista si me dices o cuando tenga tu PASA.
 - **1046:** relancé la corrida cancelada del PR (52460057463), sin push vacío; la marco lista al verde y te pido revisión.
+
+## IT-1249 parte A entregada (2026-12-29T06:56Z) · PR **1050** (borrador) · para revisor Sonnet
+`backend`, `frontend`, `secretos` e `instalador-central`; `instalador.yml` intacto (espera a **911**). Prueba nueva 32 PASA, 0 FALLA, 1 PENDIENTE; mutaciones 1–4 mueren. La sintaxis YAML la confirma la CI (sin analizador en este PC). Parte B tras 911: la línea de `instalador.yml` y vaciar `PENDIENTES` en `probar-concurrencia-ci.sh`. Tuyo: reserva en `docs/estado.md`, AC-1249-5/6 y la medición.
