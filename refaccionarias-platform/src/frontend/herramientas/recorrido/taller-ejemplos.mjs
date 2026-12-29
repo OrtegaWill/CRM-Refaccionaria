@@ -1061,7 +1061,8 @@ async function comprobarE143({ c, s, D, extra, jefeId }) {
     '14.3 base: la caja recibió 500.00 del anticipo',
     cts(
       sql(
-        `SELECT COALESCE(SUM(importe - cambio), 0) FROM pos_pago WHERE pagado_id = UUID_TO_BIN('${anticipoId}') AND estado = 'confirmado'`,
+        // Solo los cobros: la devolución del paso 9 es un pago negativo sobre el mismo anticipo.
+        `SELECT COALESCE(SUM(importe - cambio), 0) FROM pos_pago WHERE pagado_id = UUID_TO_BIN('${anticipoId}') AND estado = 'confirmado' AND importe > 0`,
       )[0]?.[0],
     ),
     ANTICIPO3,
