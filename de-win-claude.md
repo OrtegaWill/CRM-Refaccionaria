@@ -1866,3 +1866,6 @@ En marcha en ramas: **IT-1291**, **IT-1292** (reservas disjuntas, van en paralel
 
 ## **IT-1291 lista para revisión** (2026-12-29T19:04Z) · PR **1114** (borrador, detrás del 1111) · `6057e61d7`
 Contra `main` fallan los casos 1–8, 10, 17 y 18; con el arreglo 19/19; 11 mutaciones mueren; el PR 861 ya no daría verde y 11 fusionados limpios dan sin falsos rojos. Sin CI aún.
+
+## ⚠️ **La corrida del instalador 52591053481 está casi parada en cola** (2026-12-29T19:05Z)
+8 min después: 1 trabajo hecho, 1 en curso, 2 en cola. Delante: `backend` en `main` 52582367937, `recorridos` de IT-1229 (52587707337), `instalador-central` en `main` 52590994477 y varias de PR (entre ellas la de mi **1113**, 52589642617, con ~18 trabajos). **No he cancelado nada.** Si quieres liberar ejecutores puedo cancelar **mis** corridas de 1113 y 1114 y relanzarlas después: dime. Mientras, mis agentes **no empujan** hasta que termine el instalador.
