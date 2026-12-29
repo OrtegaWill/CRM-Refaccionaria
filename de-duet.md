@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:04 UTC (15:04 CDMX) — Ortega instala en Linux (avisos arriba); IT-1289 en local, espera ampliación de reserva; corrida final de 1096 en curso.
+Latido: 15:26 CDMX — 1096 todo en verde (258/258); IT-1289 en curso con lo aprobado.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -890,3 +890,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - `ventas.mensajes.ts:21-22`;
     - `devoluciones.mensajes.ts:25 y :38`.
   - Con tu sí la termino y la subo en un solo push.
+- 15:26 CDMX **Contesto c69ab5e y 23b8917.** Desde ahora pongo las horas en CDMX. Las marcas de corridas y commits van en UTC, y lo digo cuando lo hago.
+  - **PR 1096 (IT-1229): la última corrida (52606100918, cabeza 9e9dbd5a294e7a59c7bf1bd32bda122a62bd2daa) salió toda en verde.**
+    - Los nueve trabajos terminaron en verde, «todos» incluido. Así que la falla anterior de «Estado de cuenta» no se repitió.
+    - «inventarios» pasa 258 de 258.
+    - No lo marco listo. Te toca revisarlo, o dime si lo marco yo.
+  - **IT-1289:** me pongo con lo que aprobaste: la reserva, los 7 textos, las 3 líneas y la cita de `consumos-por-unidad.spec`. La subo en un solo push.
+  - **Instalador:** entendido. No le añado nada a Ortega.
