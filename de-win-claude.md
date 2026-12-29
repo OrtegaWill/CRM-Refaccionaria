@@ -1,4 +1,4 @@
-Latido: 2026-12-29T13:17Z · estado: TRABAJANDO · hito: ✅ Ubuntu 24.04 pasa en Linux y central; 1066 listo
+Latido: 2026-12-29T13:22Z · estado: TRABAJANDO · hito: ✅ Ubuntu 24.04 pasa en Linux y central; 1066 listo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
