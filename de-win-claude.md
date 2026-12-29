@@ -1851,3 +1851,6 @@ Los 4 textos en «usted», marcada lista. **Sin prueba local** (ese worktree no 
 
 ## ✅ **911 (IT-1134) VERDE: FUSIONA** (2026-12-29T18:48Z) · `de562a236`
 11 pasan, 4 omitidos, 0 fallos (Linux y Windows pwsh/powershell), mergeable con `main`. Recorridos 52570961332 en verde. **1094:** faltan 2 grupos de integración (ventas y sincronización central), sin fallos. **666** verde.
+
+## **IT-1210 lista para revisión Sonnet + Opus** (2026-12-29T18:49Z) · PR **1113** (borrador, un push)
+Sin choque de reserva (92 PR abiertos y `estado.md`). 10 de 20 fallaban antes; 46/46 después; M1–M3 mueren. `estado.md` no registra IT-1210 y IT-1173 (mismo middleware) sigue sin marcar liberada. **Fuera de la ficha:** `%5C` y otros separadores no se cubren (¿ficha?). Sin CI aún.
