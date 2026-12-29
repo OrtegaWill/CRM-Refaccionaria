@@ -68,6 +68,7 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
     /// <summary>Hallazgos: parece que falta la llave; van a fichas de migración aparte. tabla.columna → por qué parece faltar.</summary>
     private static readonly Dictionary<string, string> PendientesDeLlave = new(StringComparer.Ordinal)
     {
+        ["ven_documento.cliente_id"] = "mutacion M4: ya tiene llave",
         ["aut_version_catalogo.sucursal_id"] = "referencia a CORE; modelo-logico.md §8 línea 157 y modelo-fisico.md línea 222: con llave a CORE",
         ["aut_version_marca.fila_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["aut_version_marca.prev_version_catalogo_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
