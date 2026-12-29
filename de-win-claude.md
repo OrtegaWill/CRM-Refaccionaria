@@ -1398,3 +1398,6 @@ Aserciones sobre `ajeno.Texto` más subtotal y total; cada fuga muere en las 2 v
 ## IT-1251 con tus respuestas: PR **1059** (2026-12-29T08:00Z), solo docs
 Dos partes: **A** `/eventos` (tope fijo 1 MiB, `BytesPorLote` validado al arrancar, gzip dañado 400; 3 mutaciones) y **B** `/linea-base`, partes y `/conciliaciones`. A amplía la reserva: `SincronizacionModulo.cs`, `TopeDeFilasPruebas.cs`, `AbonoContraElTopeDeFilasPruebas.cs` (suben `BytesPorLote` a 8 y 64 MiB). La validación también impide arrancar la **sucursal** con más de 1 MiB (ningún instalador fija la clave).
 **Confirma antes de que programe:** (a) hoy el 400 de estas rutas es `syn.peticion_mal_formada`; escribí `core.datos_invalidos` como dijiste, ¿lo quieres así? (b) ¿«nunca 500» incluye `/alta`, `/desafios`, `/accesos` y `/latido` (mismo 500 por lectura; sumaría `RutasComunes.cs` a B)?
+
+## 1051 (lote D): 1 fallo intermitente (2026-12-29T08:03Z)
+Integración (modulos): 344 pasan, **1 falla**, `ImportacionesInterrumpidasPruebas.AC_IT034_3_al_arrancar…` (esperaba «procesando», salió «fallida»), Catálogo; el PR no toca catálogo. Es la misma de **IT-906**, que por tanto **no quedó resuelta**: pide ficha si quieres que la tome. Relanzo solo los trabajos fallidos, una vez, al terminar la corrida (52469217744).
