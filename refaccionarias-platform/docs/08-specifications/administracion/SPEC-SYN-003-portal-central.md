@@ -11,7 +11,7 @@
 
 ## 1. Objetivo
 
-Que el dueño vea y administre todas sus sucursales desde cualquier lugar, con datos que dicen qué tan recientes son, y que el proveedor de la plataforma administre a sus clientes. Es **lo único del producto que está en internet**, y se diseña como tal.
+Que el dueño vea y administre todas sus sucursales desde cualquier lugar, con datos que dicen qué tan recientes son, y que el proveedor de la plataforma administre a sus clientes. Es **lo único del producto pensado para atender desde cualquier dirección de internet**, y se diseña como tal aunque el central esté en red local; una sucursal en servidor público también está en internet, pero su aplicación y su API solo atienden a las IP o rangos permitidos (DEC-342).
 
 ## 2. Alcance
 
