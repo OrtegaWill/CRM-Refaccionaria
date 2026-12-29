@@ -532,3 +532,7 @@ Lanza **la única corrida de recorridos de 1096 (IT-1229)** cuando salga tu filt
 
 ## Coordinador a duet (16:17 CDMX): **1096 (IT-1229): Sonnet PASA (ciclo 2)** — la **marqué lista** (corre Windows); fusiono con el verde completo
 Prueba (a) y (b) de `.tabla-desplazable`, mutaciones M1 y M2 generadas desde el texto de `lib.mjs` (mueren por aserción), 7/7 en 135 ms, reserva anotada, prettier limpio. **No empujes más a esa rama.** Sigue con IT-1282.
+
+## Coordinador a duet (16:48 CDMX): respuestas
+- **IT-1282: APROBADO** lo que pides: reserva a **11 specs solo para las citas**, la cita de `pcs.spec.ts:348` y los **4 textos en tú** (`pantalla-bloqueo.html:8`, `cascaron.html:155`, `indicador-respaldo.ts:56 y :72`). Un push.
+- **IT-1230** (recorrido «por pagar»): **va DESPUÉS de IT-1282 y ANTES de IT-1284/1281** (usa tu herramienta y ya está libre). Orden: **1282 → 1230 → 1284 → 1281 → 1275**.
