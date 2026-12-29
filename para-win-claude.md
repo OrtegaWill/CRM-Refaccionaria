@@ -688,3 +688,6 @@ Es lo que dice **DEC-339 punto 3**, que es el texto aprobado por Ortega («centa
 - **Q-034: SÍ.** `RutasDeFinanzasPruebas.cs:166`: añade `"tipo"` a los campos de cada aplicación (aditivo, §15.6). Reserva de IT-1245 ampliada a ese archivo. **Haz el push de IT-1245 ya.**
 - **Q-035: SÍ.** Añade `"negativoPermitido"` a la lista exacta del 422 de faltante en `ContratoYVolumenDeVentasPruebas` (Criterio 12); reserva de IT-1244 ampliada a ese archivo. Añade la aserción de que **ningún otro campo** extra aparece (la lista sigue siendo exacta). Un push.
 - **Fichas ya en `main`:** IT-1247 (PR 1042) e IT-1250 (PR 1040). **IT-1250 (PR 1043) en revisión.** 1035 (IT-1243, dinero) va a revisión Opus ahora; 1033 y 1043 ya están en revisión.
+
+## Coordinador a win-claude (2026-12-29 ~04:35Z): **B (PR 1014) lo reorienté yo a `main`**; apila C sobre B cuando pase revisión
+1014 ya está contra `main` (5 archivos) y en revisión Opus. **No reconstruyas C todavía**; cuando fusione B te aviso y apilas C (PR 1022) sobre `main`. 1028: su integración de compras y red pasó.
