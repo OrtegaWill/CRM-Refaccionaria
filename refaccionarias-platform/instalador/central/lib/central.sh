@@ -413,7 +413,6 @@ Wants=$UNIDAD
 User=$USUARIO_CADDY
 Environment=XDG_DATA_HOME=$CARPETA/caddy-datos XDG_CONFIG_HOME=$CARPETA/caddy-datos
 ExecStart=$bin run --config $CARPETA/proxy/Caddyfile --adapter caddyfile
-ExecReload=$bin reload --config $CARPETA/proxy/Caddyfile --adapter caddyfile --force
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=on-failure
 RestartSec=5
@@ -424,13 +423,13 @@ LimitNOFILE=65535
 
 [Install]
 WantedBy=multi-user.target"
-  if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=2; fi
+  if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=1; fi
   # IT-735: refuerzo de Caddy como drop-in (la unidad se escribe arriba; el endurecimiento va aparte y se reaplica en cada corrida).
-  if escribir_dropin "$UNIDAD_CADDY" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-caddy.conf" "ESTADO=$CARPETA/caddy-datos")"; then systemctl daemon-reload; cambio=2; fi
+  if escribir_dropin "$UNIDAD_CADDY" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-caddy.conf" "ESTADO=$CARPETA/caddy-datos")"; then systemctl daemon-reload; cambio=1; fi
   systemctl enable "$UNIDAD_CADDY" > /dev/null 2>&1
+  # IT-1263: el Caddyfile lleva "admin off" y "caddy reload" necesita esa interfaz: no hay recarga, todo cambio (también solo del Caddyfile) reinicia.
   if ! systemctl is-active --quiet "$UNIDAD_CADDY"; then systemctl start "$UNIDAD_CADDY"
-  elif [ "$cambio" = 2 ]; then systemctl restart "$UNIDAD_CADDY"
-  elif [ "$cambio" = 1 ]; then systemctl reload "$UNIDAD_CADDY"; fi
+  elif [ "$cambio" = 1 ]; then systemctl restart "$UNIDAD_CADDY"; fi
 }
 
 # ---------------------------------------------------------------- comprobación final (§5)
