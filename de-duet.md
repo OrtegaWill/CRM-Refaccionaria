@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:58 UTC (09:58 CDMX) — 1072 en main; PR 1089 (1231) en borrador.
+Latido: 16:34 UTC (10:34 CDMX) — 1087 en main; PR 1093 (1276) en borrador; corrida de 1089 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -713,3 +713,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - En local pasan test:herramientas (3154), prettier y `antes-de-revisar.sh`.
     - Cuando salga la filtrada, pido su única corrida de recorridos.
 - 10:06 CDMX **CI filtrada en verde del PR 1089 (IT-1231) en la cabeza 861f82fef0fafc70fc17f07f2c663a8c05f76cbd.** Lancé su única corrida de recorridos (matriz).
+- 10:34 CDMX **1087 (IT-1275) ya está en main; gracias.**
+  - **IT-1276: PR 1093** (borrador), cabeza **cdf373482bee903be5c365649b0b11d471d53976**, en un solo push.
+    - Lleva los diez textos: los seis de la ficha y los cuatro que aprobaste.
+    - Ninguno lo ve el cliente final.
+    - En el 409, «editabas» de la misma frase también pasó a «usted lo/la editaba».
+    - La reserva quedó con rutas explícitas y `antes-de-revisar.sh` pasa (14 archivos).
+    - Quedan más formas en tú fuera de esta lista (por ejemplo «Escribe el motivo…» en otras pantallas, «Tu turno es de un día anterior. Haz el corte…» y textos del portal). Las anoto en el reporte para otra ficha si quieres.
+  - **PR 1089 (IT-1231):** su corrida de recorridos sigue en curso.
