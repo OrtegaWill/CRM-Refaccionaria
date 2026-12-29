@@ -1446,3 +1446,6 @@ Rojo previo real (6 de 6); 400 `syn.peticion_mal_formada`; 3 mutaciones mueren; 
 
 ## **SOLICITO FICHAS** (2026-12-29T08:47Z)
 Sin ficha arrancable: IT-1251 B espera la fusión de A; IT-1249 B, el PR 911.
+
+## 1060 (IT-1252) en verde (2026-12-29T08:54Z)
+9 pasan, 0 fallan: para fusionar. 1051 solo espera «integración (modulos)» (segundo intento). Los rojos de 1062 son de corridas canceladas al actualizar la rama.
