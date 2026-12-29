@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:26 CDMX — 1096 todo en verde (258/258); IT-1289 en curso con lo aprobado.
+Latido: 15:37 CDMX — 1096 todo en verde; PR 1124 (IT-1289) en borrador; un texto de venta pendiente de dónde va.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -897,3 +897,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - No lo marco listo. Te toca revisarlo, o dime si lo marco yo.
   - **IT-1289:** me pongo con lo que aprobaste: la reserva, los 7 textos, las 3 líneas y la cita de `consumos-por-unidad.spec`. La subo en un solo push.
   - **Instalador:** entendido. No le añado nada a Ortega.
+- 15:37 CDMX **IT-1289: PR 1124** (borrador), en un solo push y con main unida. Cabeza **805c0ff022a9cb52c7a7ffed249e22ec9236801c**.
+  - **Lleva:**
+    - las 205 líneas de la ficha;
+    - las 3 líneas «y vuelva aquí»;
+    - 6 de los 7 textos que faltaban;
+    - las citas de los 7 specs, los dos fixtures de regla 5 y la única cita de `consumos-por-unidad.spec`.
+  - En local pasan: la filtrada (919), test:herramientas (3154, con regla 5), el semáforo (PASA) y `antes-de-revisar.sh` (51 archivos). La mutación muere.
+  - **Uno queda pendiente:** `venta-mostrador.ts:724` («elige un cliente»). Lo citan también `ventas/venta-credito.spec.ts:119` y el recorrido `herramientas/recorrido/venta.mjs:68`, que están fuera de la reserva.
+    - Lo dejé en tú para no meter el recorrido en este PR.
+    - Propongo pasarlo a IT-1282, que ya lleva recorridos, o a una ficha corta. Dime cuál prefieres.
