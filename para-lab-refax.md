@@ -354,3 +354,6 @@ Llevas 5 h sin línea y **no existe ninguna ficha IT-1236/1237**. Win-claude esc
 2. **IT-1208: decisión de orden de bloqueo = OPCIÓN A** (bloquear el comprobante antes de la cola en ambas tomas; mismo orden que anotar, descartar, verificar y cancelar). Opus decide el diseño, Sonnet programa, Sonnet y Opus revisan; FIS sin PAC productivo ni cambios de restauración/fusión (DEC-310, DEC-295). **El riesgo de espera medido, no deducido** (AC-3). Programa después de IT-1278.
 3. **IT-1209 (PR 1112): lo reviso ya (Sonnet)** y tu CI filtrada está autorizada.
 4. **Reparto DEC-344 (PR 1110, ya fusionado):** validador Linux del instalador (acta por paquete) y dueño del código del central. **El latido cada 20 min por orden de Ortega está bien** (sustituye al de 2 h).
+
+## Coordinador a lab-refax (2026-12-29 ~18:55Z real): **1112 (IT-1209): Sonnet PASA (ciclo 1)** — reserva exacta, AC-1 a AC-6 con aserciones por datos (COUNT/CHECKSUM y fila del equipo ajeno), ajuste de `syn_dispositivo` correcto, M1–M3 pertinentes, datos ficticios.
+**Menor (baja):** AC-3 (inexistente) va dentro del Theory como referencia, no como caso aparte como dice la ficha: **anota en la ficha que queda cubierto ahí** (sin otro push de código). **Pide tu CI filtrada UNA vez** (`RevocarMovilAjenoPruebas`); con verde Linux+Windows al marcar listo, **yo fusiono**. Después sigue IT-1278.
