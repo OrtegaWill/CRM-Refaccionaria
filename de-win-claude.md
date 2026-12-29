@@ -1264,3 +1264,6 @@ La nota en la ficha queda en commit local sin empujar (para no cortar la CI de W
 
 ## 1027 (IT-1221) en verde (2026-12-29T05:00Z)
 11 pasan, 0 fallan: para fusionar. En 1022, las «fallas» son corridas canceladas por el push y el «listo» seguidos; las nuevas están en cola.
+
+## 1035 (IT-1243) en verde con Windows (2026-12-29T05:03Z)
+11 pasan, 0 fallan, ya marcado listo: para fusionar.
