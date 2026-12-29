@@ -1,6 +1,6 @@
 # Propuesta de enmienda: central y sucursal en red local o en servidor público (IT-1262)
 
-**Estado: PROPUESTA. No está Aprobada: nada de esto se programa hasta que Ortega la apruebe (regla 1, DEC-032).** Fecha: 2026-12-29.
+**Estado: PROPUESTA, lista para aprobación de Ortega. No está Aprobada: nada de esto se programa hasta que Ortega la apruebe (regla 1, DEC-032).** Fecha: 2026-12-29.
 Solicitud de cambio: `EXP/00-governance/cambios/SC-038.md`. `EXP/` es `refaccionarias-platform/docs/`; `INS/` es `refaccionarias-platform/instalador/`; `BE/` es `refaccionarias-platform/src/backend/`. Código leído en `origin/main` `549e19cdd`.
 
 **Origen (Ortega, literal, respuesta a Q-040):** «el servidor central va a estar en red local, también el servidor de sucursal estará en red local, pero también se deben de poder instalar en servidor público de VPS».
@@ -100,7 +100,7 @@ No se depende de `.local` (mDNS) ni de los nombres de Windows (NetBIOS, LLMNR): 
 
 Las PC que abran el **portal** sí necesitan la autoridad en su almacén, porque el navegador no lee el archivo de la sucursal. Se usa el `confiar-pc` que ya existe, siempre con `--huella`, **solo en las PC que administran el portal**, y se resuelve el nombre. En esas PC queda el riesgo de RL-1. Firefox usa su propio almacén.
 
-**Recomendación (P-2):** usar también en red local un nombre bajo el dominio propio. Si el central pasa después al VPS con el mismo nombre, las sucursales no se vuelven a enlazar (H-10); solo se quita la autoridad en cada una (§4.1).
+**Decidido (P-2):** el central en red local usa también un nombre bajo el dominio propio de Ortega, no solo su IP. El nombre no se escribe en el repositorio; se da al instalar. Si el central pasa después al VPS con el mismo nombre, las sucursales no se vuelven a enlazar (H-10); solo se quita la autoridad en cada una (§4.1).
 
 ### 3.4 Alternativas descartadas
 
@@ -194,7 +194,7 @@ Una organización puede mezclar filas: el mismo central atiende a cada sucursal 
 ### 5.2 Un solo nombre para todas las redes
 1. **El certificado se emite para el nombre, no para la dirección por la que se llega.** Así vale por la red local, la VPN o el reenvío, y **la IP del router no va en el certificado**.
 2. **El nombre es el mismo en todas las sucursales y resuelve distinto en cada una:** la IP local en A, la de la VPN en B1, la del router en B2. Lo resuelve el DNS de cada red o la línea de `hosts` que escribe `confiar-central --ip-central`.
-3. Se recomienda un nombre bajo el dominio propio (P-2). No hace falta publicarlo en el DNS de internet, y publicar ahí una IP privada se desaconseja: la revela, y algunos routers bloquean esa respuesta.
+3. Es un nombre bajo el dominio propio de Ortega (P-2). No hace falta publicarlo en el DNS de internet, y publicar ahí una IP privada se desaconseja: la revela, y algunos routers bloquean esa respuesta.
 4. **El puerto puede cambiar en B2** (por ejemplo, 8443 hacia el 443). Va en la dirección al enlazar: `--url https://<nombre>:8443`. El código ya conserva el puerto (`Enlace.cs:60,112`, `GetLeftPart(Authority)`).
 5. **`--ip` es opcional y solo sirve en A y B1**, para entrar por `https://<ip>`. La IP debe ser del propio equipo: la local, o la de la VPN si termina en él.
 6. **Si una sucursal se muda de red,** se corrige su `hosts` o su DNS. Ni la autoridad ni el enlace cambian, mientras el puerto sea el mismo (H-10).
@@ -222,7 +222,7 @@ Después de enlazar, el humo de la sucursal comprueba además un latido correcto
 
 ### 5.5 Qué NO cubre todavía esta enmienda
 - **VPN, router y DNS:** los pone y administra el cliente.
-- **Sucursal en VPS con Windows:** solo Linux (P-3).
+- **Sucursal en VPS con Windows:** solo Linux (por defecto, §11 b).
 - **Cambiar el nombre o el puerto del central sin volver a enlazar:** no está construido (H-10).
 - **Windows:** el rechazo de certificados ajenos con `LocalService` es una hipótesis hasta IT-1271 (§2.2).
 - **Portal desde Mac o celular con el central en red local:** no hay guion.
@@ -246,7 +246,7 @@ Después de enlazar, el humo de la sucursal comprueba además un latido correcto
 ### 6.2 Diseño
 - **Sin proxy delante.** Un Caddy que terminara TLS ocultaría el certificado del equipo y rompería ADR-018 (H-12). Kestrel sigue sirviendo el 443.
 - **Certificado:** un cliente ACME aparte usa solo el puerto 80, y una tarea de root convierte el resultado en `pki/servidor.pfx`, que Kestrel toma sin reiniciar (H-13). Candidato: el Caddy ya fijado, usado solo para emitir, con la validación por el 443 desactivada. **Sin probar**; su ficha empieza por esa prueba.
-- **Solo Linux** en la primera versión, como el central (P-3).
+- **Solo Linux** en la primera versión, como el central (por defecto, §11 b).
 - **Dirección:** `--direccion` lleva un solo nombre, el dominio público, que debe resolver a una IP pública del equipo.
 - **Acceso restringido, siempre.** `--permitir-desde` lleva la lista de IP o rangos permitidos (los de la VPN, si la hay). **Sin lista no se instala, y no hay confirmación que lo salte.** No admite `0.0.0.0/0` ni `::/0`. Además, revisión de seguridad externa antes de usarla con datos reales.
 - **El cortafuegos debe estar activo y negar por omisión** la entrada, en IPv4 e IPv6. El instalador no lo activa (DEC-341, c): si está apagado, o si ya hay una regla que abre el 443 a todos, se niega con 3 y muestra el remedio, con el aviso de abrir antes SSH.
@@ -263,7 +263,7 @@ Después de enlazar, el humo de la sucursal comprueba además un latido correcto
 | RL-2 | Entregan una autoridad falsa a la sucursal | Huella obligatoria por otro medio y restricción comprobada antes de instalar |
 | RL-3 | Una autoridad demasiado amplia | `confiar-central` rechaza lo que no sea exactamente el nombre y la IP dados. También si no limita las IP, o si limita IPv4 y no IPv6 (§2.2) |
 | RL-4 | Comprometen Caddy, que está expuesto a la red | Lee la llave del certificado, no la de la autoridad. Se emite otro certificado; el robado vale hasta vencer (**90 días** como máximo) o hasta rotar la autoridad |
-| RL-5 | Se pierde el central y no hay copia de la autoridad | Se incluye en el respaldo cifrado (P-4). Sin ella, se visita cada sucursal. Hoy se copiaría el certificado sin su llave (H-11) |
+| RL-5 | Se pierde el central y no hay copia de la autoridad | Su llave va en el respaldo cifrado (P-4). El instalador, al configurar el respaldo o si falta su destino, y la guía avisan: la pérdida de esa llave, o del respaldo y su clave, obliga a reinstalar la confianza en **todas** las sucursales. Hoy se copiaría el certificado sin su llave (H-11) |
 | RL-6 | Respaldo y clave de recuperación caen en las mismas manos | Ya existe hoy con las llaves del portal (R-2). La clave se guarda aparte |
 | RL-7 | Falsifican el DNS o la IP en la red | TLS lo rechaza; el efecto es un corte, no una intrusión |
 | RL-8 | El central en red local queda alcanzable desde internet por un reenvío (B2) | Se expone también el portal. Filtro por IP de origen en el router, a cargo del cliente. La guía pide comprobarlo desde una red ajena. Se recomienda VPN |
@@ -284,7 +284,7 @@ Se aplican al aprobarse, de arriba hacia abajo (`EXP/10-sdd/control-cambios.md` 
 | §2, certificado | «**En `publico`:** Let's Encrypt, como hasta ahora. **En `local`:** autoridad propia del central limitada a su nombre y, si se da, a su IP; certificado de 90 días renovado por una tarea diaria a menos de 30. La alerta diaria cubre el certificado (14 días) y la autoridad (180 días). En los dos modos la sucursal rechaza un certificado inválido» |
 | §2, cortafuegos | «Abre 80 y 443 en `publico`; solo 443 en `local`» |
 | §2, «No incluye» | «Autoridad local, `confiar-pc` y `--direccion`» pasa a «`confiar-pc` y `--direccion`; la confianza de la sucursal en el central es `confiar-central` (SPEC-INS-001)» |
-| §2.1 | El contenido agrega, en `local`, la autoridad y su llave (P-4). Al restaurar se conserva la autoridad y se emite otro certificado |
+| §2.1 | El contenido agrega, en `local`, la autoridad y su llave (P-4), con este aviso: «la pérdida de esa llave, o del respaldo y su clave, obliga a reinstalar la confianza en todas las sucursales». Al restaurar se conserva la autoridad y se emite otro certificado |
 | §4 | Agrega `--red`, `--ip`, `--cambiar-red`, `--mostrar-autoridad`, `--preparar-autoridad` y `--activar-autoridad` (§4 y §4.1 de esta propuesta). `--correo-certificado`: solo en `publico` |
 | §5 | El dominio debe resolver a una IP pública del equipo **solo en `publico`, y solo en la instalación nueva o con `--cambiar-red`**. Validaciones de `local`: tabla de §4 |
 | §6 | «Hacia fuera, solo 80 y 443 en `publico`; solo 443 en `local`. La llave de la autoridad es de root, 600; ni Caddy ni el servicio la leen» |
@@ -323,7 +323,7 @@ Se aplican al aprobarse, de arriba hacia abajo (`EXP/10-sdd/control-cambios.md` 
 | CA-20 | Con la autoridad preparada e instalada, activarla no corta el enlace. Una sucursal que no la instaló rechaza el certificado |
 | CA-21 | Cambiar la IP con enlace por nombre: tras corregir `hosts`, el enlace vuelve sin tocar autoridad ni enlace |
 | CA-22 | La llave de la autoridad es 600 de root; las cuentas de Caddy y del servicio no la leen; no aparece en el paquete, la salida, el registro ni los argumentos |
-| CA-23 | Restaurar en un equipo limpio conserva la huella de la autoridad, y la sucursal conecta sin repetir `confiar-central` |
+| CA-23 | Restaurar en un equipo limpio conserva la huella de la autoridad, y la sucursal conecta sin repetir `confiar-central`. La salida muestra el aviso de P-4 al configurar el respaldo y cuando falta su destino |
 | CA-24 | Un central anterior, sin `RED`, se actualiza como `publico`, con el mismo Caddyfile y el mismo certificado, **aunque su dominio resuelva a una IP privada** |
 
 **Por combinación.** Cada prueba se corre primero en la situación de la columna «Falla antes» y debe fallar por ese motivo; después pasa. «Funciona» significa: `--probar` en PASA, alta del enlace, dos latidos correctos y un evento de la sucursal recibido en el central.
@@ -366,7 +366,7 @@ En la CI, las redes se simulan con contenedores y el certificado público, con u
 
 ## 9. Fichas
 
-Todas en `docs/iteraciones/`. **Sin la enmienda aprobada solo pueden ir IT-1263**, ya autorizada por el coordinador, **e IT-1271**, que es una prueba y no se fusiona.
+Todas en `docs/iteraciones/`. La de IT-1263 va en su propio PR (1079), con el código. **Sin la enmienda aprobada solo pueden ir IT-1263**, ya autorizada por el coordinador, **e IT-1271**, que es una prueba y no se fusiona.
 
 | Orden | Ficha | Contenido | Depende de |
 |---|---|---|---|
@@ -374,7 +374,7 @@ Todas en `docs/iteraciones/`. **Sin la enmienda aprobada solo pueden ir IT-1263*
 | 2 | **IT-1271** | Prueba en Windows que decide la hipótesis de §2.2 | Visto bueno del coordinador |
 | 3 | IT-1264 | Central: `--red local`, autoridad y certificado | Enmienda Aprobada, IT-1263, IT-1271 |
 | 4 | IT-1265 | Sucursal: `confiar-central` y confianza solo del enlace, en Linux y Windows | Enmienda Aprobada, IT-1271. Puede ir a la par de IT-1264 |
-| 5 | IT-1266 | Central: renovación, rotación, alerta y respaldo de la autoridad | IT-1264, P-4 |
+| 5 | IT-1266 | Central: renovación, rotación, alerta y respaldo de la autoridad | IT-1264 |
 | 6 | IT-1267 | CI de punta a punta en A, B1, B2 y C1, y guía | IT-1264 a IT-1266 |
 | 7 | IT-1268 | Sucursal en VPS, con C2 y C3 | Enmienda Aprobada, IT-1265 e IT-1267. Su paso 0 (prueba técnica) puede adelantarse al aprobarse la enmienda |
 
@@ -382,16 +382,26 @@ Todas en `docs/iteraciones/`. **Sin la enmienda aprobada solo pueden ir IT-1263*
 
 Texto para `EXP/00-governance/registro-decisiones.md` **cuando Ortega apruebe**. DEC-342 está libre al 2026-12-29: `main` llega a DEC-341. Se confirma al registrar.
 
-> **DEC-342 (PROPUESTA; fecha y texto de aprobación de Ortega pendientes; enmienda SPEC-INS-002, SPEC-INS-001, SPEC-SYN-002 §10, SPEC-SYN-003 §8.7 y arquitectura local-first §2; SC-038; desarrolla DEC-341 (d)):** el central y la sucursal se instalan en **red local** o en **servidor público**, y el modo se elige con `--red local|publico`. Deben funcionar **todas las combinaciones**: misma red, redes distintas (VPN, ruta o reenvío de puerto) y VPS en uno o en los dos lados (Ortega: «la sucursal y central pueden estar en la misma red, también en redes diferentes y en VPS. Deben ser capaces de funcionar así»). La VPN, las rutas, el router y el DNS son del cliente. (1) **Central público:** sigue DEC-287 (3) y DEC-288 sin cambio. (2) **Central en red local:** sin dominio público, ACME ni puerto 80; una autoridad propia, limitada a su nombre y, si se da, a su IP, firma su certificado; cada sucursal la guarda una vez, solo para el enlace y sin tocar el almacén del sistema, con la huella comprobada por otro medio. Nunca se desactiva la validación del certificado. (3) **DEC-287 (3)** queda precisada: Let's Encrypt y el dominio propio se exigen solo en modo público; Caddy y la alerta de 14 días rigen en los dos. **DEC-287 (8)**, que ya sustituyó DEC-332 (16), no revive: el VPS es una opción. (4) **DEC-288** rige solo para el modo público. (5) El resto de DEC-287 no cambia: solo Linux, máquinas separadas, custodia de la clave de firma, respaldo y purga, y avisos de SSH. (6) **Sucursal en servidor público:** solo Linux, con certificado público servido por Kestrel (ADR-018), lista obligatoria de IP o rangos permitidos y cortafuegos que niega por omisión; sin eso no se instala. Excepción a local-first: sin internet, sus PC no venden. DEC-287 y DEC-288 conservan su texto.
+> **DEC-342 (PROPUESTA; fecha y texto de aprobación de Ortega pendientes; enmienda SPEC-INS-002, SPEC-INS-001, SPEC-SYN-002 §10, SPEC-SYN-003 §8.7 y arquitectura local-first §2; SC-038; desarrolla DEC-341 (d)):** el central y la sucursal se instalan en **red local** o en **servidor público**, y el modo se elige con `--red local|publico`. Deben funcionar **todas las combinaciones**: misma red, redes distintas (VPN, ruta o reenvío de puerto) y VPS en uno o en los dos lados (Ortega: «la sucursal y central pueden estar en la misma red, también en redes diferentes y en VPS. Deben ser capaces de funcionar así»). La VPN, las rutas, el router y el DNS son del cliente. (1) **Central público:** sigue DEC-287 (3) y DEC-288 sin cambio. (2) **Central en red local:** sin dominio público, ACME ni puerto 80; una autoridad propia, limitada a su nombre y, si se da, a su IP, firma su certificado; cada sucursal la guarda una vez, solo para el enlace y sin tocar el almacén del sistema, con la huella comprobada por otro medio. Nunca se desactiva la validación del certificado. (3) **DEC-287 (3)** queda precisada: Let's Encrypt y el dominio propio se exigen solo en modo público; Caddy y la alerta de 14 días rigen en los dos. **DEC-287 (8)**, que ya sustituyó DEC-332 (16), no revive: el VPS es una opción. (4) **DEC-288** rige solo para el modo público. (5) El resto de DEC-287 no cambia: solo Linux, máquinas separadas, custodia de la clave de firma, respaldo y purga, y avisos de SSH. (6) **Sucursal en servidor público:** solo Linux, con certificado público servido por Kestrel (ADR-018), lista obligatoria de IP o rangos permitidos y cortafuegos que niega por omisión; sin eso no se instala. Excepción a local-first: sin internet, sus PC no venden. (7) **Respaldo:** la llave de la autoridad del central va en el respaldo diario cifrado, con el aviso de que perderla obliga a reinstalar la confianza en todas las sucursales. (8) **Respuestas de Ortega a IT-1262 (2026-12-29, transmitidas por el coordinador):** **P-1**, combinaciones de red: «la sucursal y central pueden estar en la misma red, también en redes diferentes y en VPS. Deben ser capaces de funcionar así». **P-2**, nombre bajo su dominio también en red local: sí, «vamos con tu recomendación». **P-3**, sucursal en VPS: absorbida por P-1, entra en el alcance. **P-4**, llave en el respaldo cifrado: sí, «vamos con tu recomendación». (9) **Sin respuesta de Ortega; rige la recomendación por defecto, que él puede cambiar:** las PC llegan a la sucursal en VPS por VPN, o por IP fijas en la lista; solo Linux; y revisión de seguridad por alguien ajeno al desarrollo antes de usarla con datos reales, con la persona por definir. DEC-287 y DEC-288 conservan su texto.
 
-## 11. Preguntas para Ortega
+## 11. Respuestas de Ortega y puntos sin respuesta
 
-| # | Pregunta | Recomendación | Si no se responde |
+Las cuatro preguntas quedaron cerradas el 2026-12-29. Las respuestas las transmitió el coordinador.
+
+| # | Pregunta | Respuesta | Dónde se aplica |
 |---|---|---|---|
-| ~~P-1~~ | **Respondida (2026-12-29):** deben funcionar la misma red, redes diferentes y VPS | §5 | Cerrada |
-| **P-2** | ¿El central en red local usa un nombre bajo su dominio propio? | Sí: así puede pasar al VPS sin volver a enlazar sucursales; solo hay que quitar la autoridad en cada una. El nombre no se escribe en el repositorio | Se admite cualquier nombre; la guía recomienda este |
-| **P-3** | La sucursal en VPS ya entra. Falta decidir: **(a)** ¿las PC llegan por VPN o desde IP públicas fijas? **(b)** ¿basta con Linux? **(c)** ¿quién hace la revisión de seguridad externa antes de usarla con datos reales? | (a) VPN, salvo que cada negocio tenga IP fija. (b) Sí. (c) Alguien ajeno al desarrollo, que elija Ortega | Se construye con la lista obligatoria, que admite las dos opciones de (a), y solo Linux. **No se usa con datos reales hasta resolver (c)** |
-| **P-4** | ¿La llave de la autoridad del central va en el respaldo diario cifrado? | Sí: sin ella, restaurar obliga a visitar cada sucursal, y solo sirve para suplantar a este central | IT-1266 espera |
+| P-1 | ¿Comparten red todas las sucursales y el central? | «la sucursal y central pueden estar en la misma red, también en redes diferentes y en VPS. Deben ser capaces de funcionar así» | §5 |
+| P-2 | ¿El central en red local usa un nombre bajo su dominio propio? | **Sí:** «vamos con tu recomendación» | §3.3, §5.2 |
+| P-3 | ¿Se acepta la sucursal en VPS? | Absorbida por P-1: **entra en el alcance** | §5, §6 |
+| P-4 | ¿La llave de la autoridad va en el respaldo cifrado? | **Sí:** «vamos con tu recomendación» | §7 (RL-5), §8.1 |
+
+**Sin respuesta de Ortega.** De la sucursal en VPS quedaron tres puntos que no consta que haya contestado. **No están decididos:** la propuesta sigue la recomendación por defecto y Ortega puede cambiarla al aprobar o después.
+
+| Punto | Por defecto | Si Ortega decide otra cosa |
+|---|---|---|
+| (a) ¿Las PC llegan por VPN o desde IP públicas fijas? | VPN. La lista obligatoria admite las dos | Solo cambia la guía |
+| (b) ¿Basta con Linux? | Sí | Windows necesitaría otra ficha |
+| (c) ¿Quién hace la revisión de seguridad externa? | Alguien ajeno al desarrollo, que elija Ortega | **Hasta que se haga, no se usa con datos reales** |
 
 **Resuelto por el coordinador (2026-12-29):** se usa `--red`, e IT-1263 puede empezar.
 
