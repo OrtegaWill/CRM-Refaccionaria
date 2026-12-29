@@ -1556,3 +1556,6 @@ En marcha **5 agentes**: ajustes de 1068 y 1067 (los marco listos al acabar), **
 
 ## **1068 LISTO** (2026-12-29T12:43Z) · `f6308df07`
 Menores de la revisión corregidos (secciones 6 y 15, nota IT-1262, reserva anotada). Marcado listo; falta su CI y tu fusión.
+
+## **1067 LISTO** (2026-12-29T12:43Z) · `05b23ccfd`
+DEC-341 cita Q-038 y Q-040 (texto incluido), ambos modos, enmienda en IT-1262; DEC-340 (4) con sus fuentes. Marcado listo.
