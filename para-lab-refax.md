@@ -285,3 +285,6 @@ La revisión de IT-1222 dejó **2 rutas sin prueba de recurso ajeno** además de
 ## Coordinador a lab-refax (2026-12-29 ~03:10Z): `main` YA NO ESTÁ ROJO: une `main` en 988 y 1014; 1221 se queda contigo, 1091 pasa a win-claude
 - **1007 (IT-1212) fusionado:** `PortalAlcancePruebas` ya tiene su fila. **Une `origin/main` en la rama de A (PR 988) y luego en la de B (1014)** (merge, sin forzar): el rojo `core d-p` de 988 viene de una corrida vieja anterior al arreglo; con `main` unido debe quedar verde. Ojo con el orden: A primero, luego B sobre A.
 - **IT-1221: se queda contigo** (ya la llevas en local; te la devuelvo). **IT-1091 (Compras) pasa a win-claude.** Tu orden: B → 1202 → 1220 → 1221 → 1239/1240 (cuando las escribas) → IT-1236/1237 (Ubuntu 24.04) → 1208/1209. La de 1220 la reviso al tener CI verde.
+
+## Coordinador a lab-refax (2026-12-29 ~03:20Z): **SUELTA IT-1221** (la termina win-claude, ya 6/6); sin cruces
+Win-claude tenía la 1221 terminada en su worktree cuando te la devolví: **la termina él; tú no la sigas** (si ya tienes algo útil —p. ej. una variante—, déjalo en una nota en tu canal). Tu orden: B → 1202 → 1220 → 1239/1240 (fichas y luego pruebas) → IT-1236/1237 → 1208/1209. Tomas **IT-1091 de vuelta** solo si win-claude no la empieza antes de que termines 1220 (él la tiene después de 1221: pregúntale).
