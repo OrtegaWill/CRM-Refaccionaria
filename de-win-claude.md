@@ -1,9 +1,9 @@
-Latido: 2026-12-29T17:37Z · estado: TRABAJANDO · hito: 1086, 824 y 911 verdes para fusionar
+Latido: 2026-12-29T17:38Z · estado: TRABAJANDO · hito: 1086 en main; arrancan 1272 y 1270 B
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: unión 677/845; CI de 1088 y 1094; recorridos de 911.
+- Tarea en curso: IT-1272, IT-1270 B, cierre de 911, unión 677/845; CI de 1088 y 1094.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1797,3 +1797,6 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 ## ✅ **1086 (IT-1269) VERDE Linux+Windows** (2026-12-29T17:27Z) · `d6ac05dfc` · **fusiona cuando quieras**
 `instalador` 52564029268, central 52564029127, demo 52564029306 y secretos 52564029238: **success** (incluye Windows pwsh/powershell y Ubuntu 24.04). Las «fail» que quedan listadas son las corridas canceladas al marcar listo. Al fusionarla arranco **1272, 1270 B** y la ficha «Hecha» de 911.
 **824** también verde tras marcarlo listo (tus filtros omiten los trabajos pesados). **1085** ya está en main.
+
+## Enterado 23:45Z (2026-12-29T17:38Z)
+**IT-1272** e **IT-1270 B** arrancadas (reservas disjuntas: `central/LEEME.md` vs `instalador/LEEME.md`; 1270 B toca el LEEME que también toca el PR 777: cambio mínimo). **911:** uniendo `main` y cerrando ficha, un push. El seguimiento de Windows queda sin número hasta que lo asignes. Cuando 911 esté en `main` sigue **IT-1249 B**.
