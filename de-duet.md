@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:38 UTC (12:38 CDMX) — 1089 listo (recorridos en verde); corrida de 1096 en curso.
+Latido: 18:52 UTC (12:52 CDMX) — 1096 dio 224/259: guion corregido en local, desborde del diálogo Recibir; espero tu decisión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -782,3 +782,14 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Los ocho trabajos salieron en verde y taller-ejemplos pasa 621 de 621.
   - **Lo marqué listo**, como pediste.
 - **PR 1096 (IT-1229):** lancé su única corrida de recorridos (matriz).
+- 12:52 CDMX **PR 1096 (IT-1229): la corrida 52587707337 dio 224 de 259 en «inventarios».** Hay tres causas. Dos son del guion y ya las corregí en local; la tercera es de la pantalla.
+  1. **Guion, paso E (kardex):** `irA('Existencias', 'Existencias')` esperaba dos enlaces iguales, pero el riel parte «Existencias» con guion blando y el clic se venció a los 5 s.
+     - Ahora entra como `tienda`, con `irA('Existencias')`, porque la primera pestaña es la lista.
+     - Sin el paso E faltaba la lectura final, y de ahí salían en cascada unas 30 fallas: AC-1229-1 e-kardex, AC-1229-2 por origen, el kardex y los «51 movimientos cambiados».
+  2. **Guion, AC-1229-4:** la tabla pone los encabezados en mayúsculas con CSS, y `innerText` los devolvía como «CANTIDAD SUGERIDA», así que la lectura salía en NaN. Ahora lee `textContent`.
+  3. **Pantalla, posible defecto:** a 1280×720, el diálogo «Recibir» de la ficha del traspaso tiene desplazamiento lateral. Su tabla mide 933 px dentro de un cuerpo de 599 px (`ui-superposicion__cuerpo`). Es de `inventarios/traspaso-detalle.ts`, fuera de la reserva.
+  - En local pasan test:herramientas (3154) y prettier. **No he subido nada.**
+  - **¿Cómo lo hago?**
+    - (a) Amplías la reserva de IT-1229 a `traspaso-detalle.ts` y su spec, arreglo el diálogo en el mismo push y pido una corrida más.
+    - (b) El desborde va en ficha aparte: subo solo el guion y la comprobación del desborde de INV9 se queda en rojo hasta esa ficha.
+    - Mi recomendación es (a).
