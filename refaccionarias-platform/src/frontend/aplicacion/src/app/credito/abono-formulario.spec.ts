@@ -1199,6 +1199,81 @@ describe('Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)', () => {
       m.ctl.match(() => true);
     });
 
+  for (const como of ['Cancelar', 'Escape'] as const)
+    it(`sin descuento, con «${como}» en la autorización no se muestra el aviso del descuento`, async () => {
+      const m = await conDocumentos([DOC_1, DOC_2], true);
+      escribir(campoPorEtiqueta(m.el, 'Importe del abono'), '100');
+      await asentar(m.f);
+      await cobrarExacto(m);
+      const primera = m.ctl.expectOne(`${POS}/cobros`);
+      expect((primera.request.body as CuerpoConDescuento).abono['descuento']).toBeUndefined();
+      primera.flush(SOLICITUD, R428);
+      const d = await dialogoDeAutorizacion();
+      if (como === 'Cancelar') (d.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      else
+        d.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      await esperarMs(30);
+      await asentar(m.f);
+      m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+      expect(texto(m, '[data-aviso]')).not.toContain(AVISO_DESCUENTO_SIN_AUTORIZAR);
+      expect(m.el.textContent ?? '').not.toContain('el descuento no quedó autorizado');
+      // Como antes de IT-1246: el diálogo de cobro sigue abierto con su propio error.
+      expect(capa().querySelector('app-cobro-dialogo')).not.toBeNull();
+      m.ctl.match(() => true);
+    });
+
+  for (const como of ['Cancelar', 'Escape'] as const)
+    it(`sin descuento, con «${como}» en la autorización cae en el manejo de siempre: el error del cobro, el diálogo sigue abierto y no se envía nada más`, async () => {
+      const m = await conDocumentos([DOC_1, DOC_2], true);
+      escribir(campoPorEtiqueta(m.el, 'Importe del abono'), '100');
+      await asentar(m.f);
+      await cobrarExacto(m);
+      const primera = m.ctl.expectOne(`${POS}/cobros`);
+      expect((primera.request.body as CuerpoConDescuento).abono['descuento']).toBeUndefined();
+      primera.flush(SOLICITUD, R428);
+      const d = await dialogoDeAutorizacion();
+      if (como === 'Cancelar') (d.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      else
+        d.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      await esperarMs(30);
+      await asentar(m.f);
+      const dc = capa().querySelector('app-cobro-dialogo') as HTMLElement;
+      expect(dc).not.toBeNull();
+      expect((dc.querySelector('[data-error-cobro]')?.textContent ?? '').trim()).toBe(
+        'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.',
+      );
+      expect(texto(m, '[data-aviso]')).toBe('');
+      expect(m.el.textContent ?? '').not.toContain(
+        'No se cobró nada: el descuento no quedó autorizado. Los datos siguen capturados; cuando tenga la autorización, vuelva a cobrar.',
+      );
+      const cobrar = dc.querySelector('[data-cobrar]') as HTMLButtonElement;
+      const cancelar = dc.querySelector('[data-cancelar]') as HTMLButtonElement;
+      expect([cobrar.textContent?.trim(), cobrar.disabled]).toEqual(['Cobrar', false]);
+      expect([cancelar.textContent?.trim(), cancelar.disabled]).toEqual(['Cancelar', false]);
+      expect((campoPorEtiqueta(dc, 'Efectivo') as HTMLInputElement).value).toBe('100.00');
+      expect((campoPorEtiqueta(m.el, 'Importe del abono') as HTMLInputElement).value).toBe('100');
+      // Nada más sale: ni la aprobación ni un reenvío del cobro, tampoco un momento después.
+      await esperarMs(100);
+      await asentar(m.f);
+      m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+      m.ctl.expectNone(`${POS}/cobros`);
+      m.ctl.verify();
+    });
+
   it('aceptación 5: 422 `fin.abono.descuento_no_liquida` muestra los importes del servidor y recalcula; no se reenvía solo', async () => {
     const m = await conDocumentos();
     await liquidar(m, 'Monto', '100');
@@ -1538,5 +1613,286 @@ describe('Cálculo de la liquidación con descuento (IT-1246; SPEC-FIN-001 §15.
       '0.1',
     );
     expect(q.ok && [q.saldo, q.descuento, q.aCobrar]).toEqual([0.3, 0.1, 0.2]);
+  });
+});
+
+describe('Formato del comprobante de abono (IT-1248 parte B; DEC-294, DEC-136)', () => {
+  const CLAVE = 'plataforma.comprobante.formato';
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    limpiar();
+    localStorage.clear();
+  });
+
+  /** Literal de `GET /pos/comprobantes/{abonoId}` para un abono (`ComprobanteDto`), con texto que se debe escapar. */
+  const DEL_SERVIDOR = {
+    esCopia: false,
+    formato: '80',
+    empresa: { nombre: 'Empresa de prueba', identificadorFiscal: 'XXX010101XXX' },
+    sucursal: { codigo: 'S1', nombre: 'Sucursal de prueba' },
+    pagos: [
+      { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 700, cambio: 100, referencia: null },
+    ],
+    saldoPorPagar: 0,
+    cajero: { id: 'u-1', nombre: 'Cajera de prueba' },
+    caja: { clave: 'C1', nombre: 'Caja de prueba' },
+    leyendas: [],
+    abono: {
+      id: 'ab-1',
+      folio: 'AB-000007',
+      creadoEn: '2026-12-02T10:15:00-06:00',
+      terceroId: 't-1',
+      terceroNombre: 'Refacciones <Norte> & Hijos',
+      importe: 600,
+      cambio: 100,
+      aplicaciones: [
+        { documentoPorCobrarId: 'd-1', folio: 'A-000010', importe: 600, saldoDespues: 150.5 },
+      ],
+      saldoRestanteDelCliente: 150.5,
+    },
+  };
+  /** SPEC-FIN-001 §15.3: 500.00 y 300.00 liquidados con 100.00 de descuento; se cobran 700.00 con 800.00 en efectivo. */
+  const CON_DESCUENTO = {
+    ...DEL_SERVIDOR,
+    pagos: [
+      { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 800, cambio: 100, referencia: null },
+    ],
+    abono: {
+      ...DEL_SERVIDOR.abono,
+      importe: 700,
+      aplicaciones: [
+        {
+          documentoPorCobrarId: 'd-1',
+          folio: 'A-000010',
+          importe: 437.5,
+          saldoDespues: 0,
+          descuento: 62.5,
+        },
+        {
+          documentoPorCobrarId: 'd-2',
+          folio: 'A-000011',
+          importe: 262.5,
+          saldoDespues: 0,
+          descuento: 37.5,
+        },
+      ],
+      saldoRestanteDelCliente: 0,
+      descuento: { tipo: 'porcentaje', valor: 12.5, importe: 100, saldoTotal: 800 },
+    },
+  };
+
+  /** El ticket de 80 mm de hoy, renglón por renglón (sin la fecha, que depende de la zona del equipo). */
+  const TICKET_80 = [
+    '               Empresa de prueba',
+    '               Sucursal de prueba',
+    '------------------------------------------------',
+    '              COMPROBANTE DE ABONO',
+    'Folio: AB-000007',
+    'Cliente: Refacciones <Norte> & Hijos',
+    'Atendió: Cajera de prueba',
+    'Caja: Caja de prueba',
+    '------------------------------------------------',
+    'Abono a A-000010                         $600.00',
+    '  Saldo del documento                    $150.50',
+    'ABONO                                    $600.00',
+    '------------------------------------------------',
+    'Efectivo                                 $700.00',
+    '  Cambio                                 $100.00',
+    'Saldo del cliente                        $150.50',
+  ];
+  const INICIO_80 =
+    '<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Comprobante</title><style>@page{size:80mm auto;margin:0}html,body{margin:0}body{width:80mm}pre{width:48ch;margin:0 auto;padding:2mm 0;font:2.4mm/1.3 monospace;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><pre>';
+  const FIN_80 = '</pre></body></html>';
+  const desescapar = (t: string) =>
+    t
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&amp;', '&');
+
+  async function montarConAbono(conDescuento = false) {
+    const ctl = configurarVen([
+      {
+        provide: RefSuperposicion,
+        useValue: { cerrar: () => undefined, intentarCerrar: () => undefined },
+      },
+    ]);
+    await conSesion(ctl, permisos(...TODOS));
+    const f = TestBed.createComponent(AbonoFormulario);
+    const interno = f.componentInstance as unknown as {
+      registrados: { set(v: readonly unknown[]): void };
+    };
+    interno.registrados.set([conDescuento ? ABONO_CON_DESCUENTO : { ...ABONO, id: 'ab-1' }]);
+    await asentar(f);
+    const imprimir = vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(true);
+    const raiz = f.nativeElement as HTMLElement;
+    const grupo = () => raiz.querySelector<HTMLElement>('[data-abono] ui-segmentado')!;
+    const opcion = (etiqueta: string) =>
+      [...grupo().querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
+        (b) => b.textContent!.trim() === etiqueta,
+      )!;
+    const id = conDescuento ? ABONO_CON_DESCUENTO.id : 'ab-1';
+    /** Pulsa «Imprimir», contesta el servidor y devuelve la petición y el HTML que se mandó a imprimir. */
+    const imprimirCon = async (respuesta: object = conDescuento ? CON_DESCUENTO : DEL_SERVIDOR) => {
+      imprimir.mockClear();
+      raiz.querySelector<HTMLButtonElement>(`[data-imprimir-abono="${id}"]`)!.click();
+      const q = ctl.expectOne((r) => r.url === `${POS}/comprobantes/${id}`);
+      q.flush(respuesta);
+      await asentar(f);
+      return { q, html: imprimir.mock.calls.at(-1)?.[0] as string | undefined };
+    };
+    return { ctl, f, raiz, grupo, opcion, imprimir, imprimirCon };
+  }
+
+  it('AC-1, AC-3, AC-4: por omisión elige «Ticket 80 mm» y el HTML del ticket es idéntico al de hoy', async () => {
+    const m = await montarConAbono();
+    const etiquetas = [...m.grupo().querySelectorAll('[role="radio"]')].map((b) =>
+      b.textContent!.trim(),
+    );
+    expect(m.grupo().getAttribute('aria-label')).toBe('Formato');
+    expect(etiquetas).toEqual(['Ticket 80 mm', 'Tamaño Carta', '58 mm']);
+    expect(m.opcion('Ticket 80 mm').getAttribute('aria-checked')).toBe('true');
+    const { q, html } = await m.imprimirCon();
+    expect(q.request.params.get('formato')).toBe('80');
+    expect(q.request.params.get('copia')).toBe('false');
+    expect(html!.startsWith(INICIO_80)).toBe(true);
+    expect(html!.endsWith(FIN_80)).toBe(true);
+    const texto = desescapar(html!.slice(INICIO_80.length, -FIN_80.length));
+    expect(texto.split('\n').filter((l) => !l.startsWith('Fecha: '))).toEqual(TICKET_80);
+    expect(texto.split('\n').filter((l) => l.startsWith('Fecha: '))).toHaveLength(1);
+    expect(html).toContain('Refacciones &lt;Norte&gt; &amp; Hijos');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-1, AC-2, AC-4, AC-5: al elegir «Tamaño Carta» se guarda, al servidor se le pide 80 y se imprime la hoja carta', async () => {
+    const m = await montarConAbono();
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    expect(localStorage.getItem(CLAVE)).toBe('carta');
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    const { q, html } = await m.imprimirCon();
+    expect(q.request.params.get('formato')).toBe('80');
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    expect(html).not.toContain('@page{size:80mm auto;margin:0}');
+    expect(html).toContain('Comprobante de abono');
+    for (const t of [
+      'Empresa de prueba',
+      'Sucursal de prueba',
+      'AB-000007',
+      'Refacciones &lt;Norte&gt; &amp; Hijos',
+      'Aplicaciones del abono',
+      'A-000010',
+      '$600.00',
+      'Saldo del cliente',
+      '$150.50',
+      'Efectivo',
+    ])
+      expect(html).toContain(t);
+    expect(html).not.toContain('<Norte>');
+    expect(html).not.toMatch(/[Cc]osto|[Mm]argen/);
+    // La reimpresión es copia y lo dice en la hoja.
+    const otra = await m.imprimirCon({ ...DEL_SERVIDOR, esCopia: true });
+    expect(otra.q.request.params.get('copia')).toBe('true');
+    expect(otra.html).toContain('*** COPIA ***');
+    expect(otra.html).toContain('@page{size:letter;margin:12mm}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-1, AC-2: con «58 mm» se pide y se imprime el ticket de 58; al volver a «Ticket 80 mm», el de 80', async () => {
+    const m = await montarConAbono();
+    m.opcion('58 mm').click();
+    await asentar(m.f);
+    expect(localStorage.getItem(CLAVE)).toBe('58');
+    const de58 = await m.imprimirCon({ ...DEL_SERVIDOR, formato: '58' });
+    expect(de58.q.request.params.get('formato')).toBe('58');
+    expect(de58.html).toContain('@page{size:58mm auto;margin:0}');
+    expect(de58.html).not.toContain('@page{size:letter;margin:12mm}');
+    m.opcion('Ticket 80 mm').click();
+    await asentar(m.f);
+    expect(localStorage.getItem(CLAVE)).toBe('80');
+    const de80 = await m.imprimirCon();
+    expect(de80.q.request.params.get('formato')).toBe('80');
+    expect(de80.html).toContain('@page{size:80mm auto;margin:0}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-4: lee la preferencia guardada (la misma clave de ventas) al abrir e imprime en ese formato', async () => {
+    localStorage.setItem(CLAVE, 'carta');
+    const m = await montarConAbono();
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    const { q, html } = await m.imprimirCon();
+    expect(q.request.params.get('formato')).toBe('80');
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-4: si el almacenamiento falla no se rompe y el formato elegido vale en esta vista', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('sin almacenamiento');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('sin almacenamiento');
+    });
+    const m = await montarConAbono();
+    expect(m.opcion('Ticket 80 mm').getAttribute('aria-checked')).toBe('true');
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    const { html } = await m.imprimirCon();
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-5, IT-1246: la hoja carta de un abono con descuento lleva el renglón «Descuento por liquidación» aparte de lo cobrado', async () => {
+    const m = await montarConAbono(true);
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    const { html } = await m.imprimirCon();
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    expect(html).toMatch(/<td>ABONO<\/td><td class="num">\$700\.00<\/td>/);
+    expect(html).toMatch(
+      /<td>Descuento por liquidación \(12\.5 %\)<\/td><td class="num">\$100\.00<\/td>/,
+    );
+    expect(html).toContain('A-000011');
+    // En el ticket también: el mismo abono en 80 mm.
+    m.opcion('Ticket 80 mm').click();
+    await asentar(m.f);
+    const ticket = await m.imprimirCon();
+    expect(ticket.html).toContain('@page{size:80mm auto;margin:0}');
+    expect(ticket.html).toMatch(/Descuento por liquidación \(12\.5 %\) +\$100\.00/);
+    m.ctl.match(() => true);
+  });
+
+  it('AC-8, AC-9: si la impresión falla se avisa en usted y el abono sigue registrado', async () => {
+    const m = await montarConAbono();
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    m.imprimir.mockReturnValue(false);
+    await m.imprimirCon();
+    const aviso = m.raiz.querySelector('[data-abono] [data-error-comprobante]');
+    expect(aviso?.textContent?.trim()).toBe(
+      'No se pudo imprimir el comprobante. El abono ya está registrado: vuelva a intentarlo.',
+    );
+    expect(m.raiz.querySelector('[data-abono] code')?.textContent).toBe(ABONO.folio);
+    m.ctl.expectNone((r) => r.method !== 'GET');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-10: el selector y «Imprimir» se alcanzan y se activan con teclado; axe sin violaciones', async () => {
+    const m = await montarConAbono();
+    const elegida = m.opcion('Ticket 80 mm');
+    expect(elegida.tabIndex).toBe(0);
+    expect(m.opcion('Tamaño Carta').tabIndex).toBe(-1);
+    elegida.focus();
+    elegida.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await asentar(m.f);
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem(CLAVE)).toBe('carta');
+    const imprimirBoton = m.raiz.querySelector<HTMLButtonElement>('[data-imprimir-abono="ab-1"]')!;
+    expect(imprimirBoton.tagName).toBe('BUTTON');
+    expect(imprimirBoton.disabled).toBe(false);
+    expect(await violacionesAxe(m.raiz)).toEqual([]);
+    m.ctl.match(() => true);
   });
 });

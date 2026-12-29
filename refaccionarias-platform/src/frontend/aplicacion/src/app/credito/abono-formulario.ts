@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
+import { guardarFormato, leerFormatoGuardado } from '@nucleo/tema/preferencia-comprobante';
 import { esMayor, sumar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, leerImporte } from '@nucleo/comun/importe';
@@ -57,7 +58,11 @@ import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura
 import { ControladorDeCobro } from '../ventas/cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from '../ventas/cobro-dialogo';
 import { EnvioSinRespuesta } from '../ventas/envio-sin-respuesta';
-import { htmlDeImpresion, ImpresionServicio, textoDeComprobante } from '../ventas/impresion';
+import {
+  ImpresionServicio,
+  paginaDeComprobante,
+  type FormatoDeImpresion,
+} from '../ventas/impresion';
 import { adaptadorDePos } from './adaptador-de-pos';
 import { MONEDA_DE_LA_EMPRESA, diasVencidos, importeFin, marcaDeSaldoInicial } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
@@ -79,6 +84,13 @@ const SOBRANTES = [
   { valor: 'ninguno' as Sobrante, etiqueta: 'Sin sobrante' },
   { valor: 'saldoFavor' as Sobrante, etiqueta: 'Saldo a favor' },
   { valor: 'cambio' as Sobrante, etiqueta: 'Cambio' },
+];
+
+// Mismas etiquetas y orden que el comprobante de venta (`ventas/comprobante.ts`): 80 mm por omisión (DEC-136), carta (DEC-294) y 58 mm.
+const FORMATOS_DE_COMPROBANTE = [
+  { valor: '80' as FormatoDeImpresion, etiqueta: 'Ticket 80 mm' },
+  { valor: 'carta' as FormatoDeImpresion, etiqueta: 'Tamaño Carta' },
+  { valor: '58' as FormatoDeImpresion, etiqueta: '58 mm' },
 ];
 
 const TIPOS_DE_DESCUENTO = [
@@ -386,6 +398,13 @@ function impedimentoDe(
               </p>
             }
             <div class="acciones">
+              <ui-segmentado
+                etiqueta="Formato"
+                [attr.data-formato-abono]="a.id"
+                [opciones]="formatos"
+                [valor]="formato()"
+                (valorChange)="cambiarFormato($event)"
+              />
               <button
                 uiBoton
                 type="button"
@@ -397,7 +416,8 @@ function impedimentoDe(
               </button>
               @if (errorComprobante() === a.id) {
                 <span class="texto" role="alert" data-error-comprobante>
-                  No se pudo imprimir el comprobante. El abono ya está registrado: reintenta.
+                  No se pudo imprimir el comprobante. El abono ya está registrado: vuelva a
+                  intentarlo.
                 </span>
               }
             </div>
@@ -1299,8 +1319,9 @@ export class AbonoFormulario {
           break;
         }
         default:
-          // 428 que no se autorizó (Cancelar o «Esperar a otra persona»): no salió nada y la captura se conserva.
-          if (e?.clase === 'autorizacion') {
+          // 428 del descuento que no se autorizó (Cancelar o «Esperar a otra persona»): no salió nada y la captura se
+          // conserva. Sin descuento, la autorización fallida se queda en el diálogo de cobro, como antes de IT-1246.
+          if (e?.clase === 'autorizacion' && descuento) {
             this.controlador.cancelarEnvio();
             this.aviso.set(AVISO_DESCUENTO_SIN_AUTORIZAR);
             cerrarDialogo = true;
@@ -1343,17 +1364,34 @@ export class AbonoFormulario {
   protected readonly errorComprobante = signal<string | null>(null);
   private readonly yaImpresos = new Set<string>();
 
+  /** Formatos del comprobante, iguales que en el de venta (DEC-294): ticket de 80 mm, carta y 58 mm. */
+  protected readonly formatos = FORMATOS_DE_COMPROBANTE;
+  /** La misma preferencia del equipo que el comprobante de venta (`plataforma.comprobante.formato`; IT-1248). */
+  protected readonly formato = signal<FormatoDeImpresion>(leerFormatoGuardado());
+
+  protected cambiarFormato(f: FormatoDeImpresion | null): void {
+    if (!f) return;
+    this.formato.set(f);
+    guardarFormato(f);
+  }
+
   protected async imprimirComprobante(abonoId: string): Promise<void> {
     const vigencia = this.vigencia;
+    const formato = this.formato();
     // La primera impresión no es copia; toda reimpresión sí y queda en bitácora (`pos.comprobante.reimpreso`).
-    const r = await this.pos.comprobante(abonoId, this.yaImpresos.has(abonoId), '80');
+    // Carta usa los datos estructurados: al servidor se le pide el de 80 mm, igual que en el comprobante de venta.
+    const r = await this.pos.comprobante(
+      abonoId,
+      this.yaImpresos.has(abonoId),
+      formato === 'carta' ? '80' : formato,
+    );
     // Destruida o con otra sesión mientras se leía: el comprobante de antes no se imprime ni se anuncia.
     if (vigencia !== this.vigencia) return;
     if (!r.ok) {
       this.errorComprobante.set(abonoId);
       return;
     }
-    const salio = this.impresion.imprimir(htmlDeImpresion(textoDeComprobante(r.valor, '80'), '80'));
+    const salio = this.impresion.imprimir(paginaDeComprobante(r.valor, formato));
     this.errorComprobante.set(salio ? null : abonoId);
     if (salio) this.yaImpresos.add(abonoId);
   }
