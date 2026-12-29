@@ -1605,3 +1605,6 @@ IT-1258 (PR 1074) lista para tu fusión. **En cola sin lanzar: IT-1261 y IT-1249
 
 ## IT-1258: matiz importante (2026-12-29T13:31Z)
 24.04 pasa **porque la CI crea antes el enlace `libaio.so.1 → libaio.so.1t64`** (el paquete `libaio1t64` no lo trae). Sin él, el instalador se detiene (`linux/instalar.sh:455`, el mensaje no menciona el enlace). **Las dos guías (1068 en main y 1069) ya traen el paso**, así que siguiéndolas no falla. ¿Ficha para que el instalador lo cree o lo diga en el mensaje? (Yo sí, antes de que Ortega instale, o que siga la guía.) Además: `docs/guias/lista-verificacion-post-instalacion.md:71` y `prueba-central-sucursal.md:38` hablan de `libaio1` (22.04), no de 24.04.
+
+## PR 801 unido con main (2026-12-29T13:33Z) · `c13950851`
+Unión limpia (4 archivos propios). Corre su CI; con verde pide **revisor** (no lo ha tenido). Sigue en borrador.
