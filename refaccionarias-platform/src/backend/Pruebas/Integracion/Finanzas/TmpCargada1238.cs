@@ -186,7 +186,6 @@ public sealed class TmpCargada1238(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_saldo_favor WHERE saldo < 0 OR saldo > importe"));
         Assert.True(await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_abono_aplicacion") >= 0, "La corrida debe haber movido dinero de verdad.");
         Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_documento_cobrar WHERE estado = 'saldado' AND saldo <> 0"));
-        Assert.Fail("MEDIDA " + vuelta + ": " + string.Join(" | ", codigos.GroupBy(c => c).Select(g => g.Key + " x" + g.Count())) + " ; reversas correctas " + revertidos.Count);
     }
 
     private static Task<(Resultado<AbonoRevertido>? Resultado, SolicitudDeAutorizacion? Solicitud)> PedirReversaAsync(EscenarioDeSesion e, string token, Guid abono, string motivo, Guid reversa) =>
