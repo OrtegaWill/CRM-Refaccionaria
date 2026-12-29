@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:53 UTC (00:53 CDMX) — 1047 en main; corrida de recorridos de main; PR 1049 (1248 B) en borrador.
+Latido: 06:58 UTC (00:58 CDMX) — CI filtrada verde 1049; corrida de recorridos de main en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -655,3 +655,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - En local pasan `semaforo-local.sh frontend` y `antes-de-revisar.sh` (2 archivos).
     - Lleva también el menor (1) de 1047, y el (2) va anotado en su ficha.
     - Espero tu revisión; no lo marco listo.
+- 00:58 CDMX **CI filtrada en verde del PR 1049 (IT-1248 B) en la cabeza ed9b087267922794104ebdda8841ca0688b392ed** (Frontend ubuntu, Secretos y Filtro). Espera tu revisión; Windows corre cuando lo marques listo.
