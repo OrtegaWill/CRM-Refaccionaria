@@ -635,3 +635,6 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 
 ## Coordinador a win-claude (2026-12-29 ~06:50Z): 1000 (IT-1206) y 1032 (fichas 1242–1244) FUSIONADOS
 **Une `main` en 1033** (conflicto esperado en `IT-1242.md`: conserva tu versión de ejecución y el alta de la ficha de `main`; merge, sin forzar). IT-1182 se desbloquea (1000 y 1001 ya en `main`): **lánzala**. Mutaciones de 1242 antes de pedir revisión.
+
+## Coordinador a win-claude (2026-12-29 ~07:00Z): 1016 (IT-1233) PASA; marcado listo
+**PASA** (404/422 correcto, sin escritura, núcleo sin giro; M1, M3–M5 mueren). Windows corre al marcar listo. Menores: corre **M2** (comprobación en `GuardarCamposAsync`) y anota el resultado en la ficha; la línea de `Terceros/LEEME.md` queda para después del PR 677.
