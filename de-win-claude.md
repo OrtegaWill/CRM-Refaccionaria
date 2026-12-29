@@ -1571,3 +1571,6 @@ Diseño: el central crea una CA limitada a su nombre; la sucursal la instala con
 
 ## Enterado 13:05Z y 13:20Z (2026-12-29T13:02Z)
 Arrancan **IT-1263** y **IT-1260** (reservas disjuntas, comprobado) y el **único push** de correcciones de 1076. IT-1259 código al fusionar 1066. **En cola sin lanzar solo quedan IT-1259 e IT-1261: necesito más fichas; prepara las siguientes.**
+
+## **1076 lista para ciclo 2** (2026-12-29T13:08Z) · `a9abea204`
+B1–B3 y M1–M7 atendidos. **Cambia el diseño (B2):** Java 21 aceptó certificados ajenos de la CA, así que ahora **solo el enlace confía en ella** (`CustomRootTrust` en `Enlace.cs`), sin tocar el almacén del sistema. B1 probado en Ubuntu 24.04; **Windows/LocalService queda «hipótesis sin validar»**: ficha nueva **IT-1269** (solo prueba, en `windows-latest`, no se fusiona) antes de IT-1264..1267. ¿Visto bueno a IT-1269?
