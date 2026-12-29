@@ -10,6 +10,7 @@ using Plataforma.Fiscal.Simulador;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Fiscal;
@@ -72,7 +73,7 @@ public sealed class VerificarComprobanteAjenoPruebas(MySqlDesechable mysql) : Pr
         }
     }
 
-    private sealed record Caso(MundoDeTimbrado M, ProveedorContado Proveedor, Guid Id, string Quien, int Version, string Serie, string Folio, string Uuid)
+    private sealed record Caso(MundoDeTimbrado M, ProveedorContado Proveedor, Guid Id, string Quien, int Version, string Serie, string Folio, string Uuid, string Subtotal, string Total)
     {
         public Task<RespuestaHttp> Verificar(Guid id, int version) =>
             M.E.ConClaveAsync(HttpMethod.Post, $"/api/v1/fis/comprobantes/{id}/verificar", Quien, new { version }, Guid.NewGuid().ToString());
@@ -91,7 +92,15 @@ public sealed class VerificarComprobanteAjenoPruebas(MySqlDesechable mysql) : Pr
                 return proveedor;
             });
         });
-        var id = await m.ComprobanteAsync();
+        // Importes propios y raros, con su venta: no salen por casualidad en otra parte de una respuesta.
+        var producto = await m.E.ProductoAsync(m.T, "FIS-1240", 2417.63m, existencia: 5m);
+        await m.E.EjecutarAsync(
+            "INSERT INTO fis_clave_concepto (id, empresa_id, alcance, concepto_id, clave_producto, clave_unidad, objeto_impuesto, creado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'concepto', UUID_TO_BIN('{producto}'), '01010101', 'H87', '02', UTC_TIMESTAMP(3))");
+        var documento = await m.VentaCobradaAsync(producto);
+        var id = Guid.CreateVersion7();
+        var facturado = await m.FacturarAsync(documento, id);
+        Assert.True(facturado.Estado == HttpStatusCode.Created, facturado.Texto);
         m.Simulador.Programar(MundoDeTimbrado.Referencia(id), GuionDeTimbrado.CodigoDesconocido);
         Assert.Equal(VueltaDeCola.Siguiente, await m.VueltaAsync());
         Assert.Equal(("porConfirmar", "porConfirmar"), (await m.EstadoAsync(id), await m.ColaAsync(id)));
@@ -99,6 +108,9 @@ public sealed class VerificarComprobanteAjenoPruebas(MySqlDesechable mysql) : Pr
 
         var quien = await EscenarioFiscal.UsuarioAsync(m.E, "verifica", Cancelar);
         var donde = $"FROM fis_comprobante WHERE id = UUID_TO_BIN('{id}')";
+        var subtotal = await m.E.ConsultarEscalarAsync<string>($"SELECT CAST(subtotal AS CHAR) {donde}");
+        var total = await m.E.ConsultarEscalarAsync<string>($"SELECT CAST(total AS CHAR) {donde}");
+        Assert.Equal(("2084.16", "2417.63"), (subtotal, total));
         return new Caso(
             m,
             proveedor,
@@ -107,7 +119,9 @@ public sealed class VerificarComprobanteAjenoPruebas(MySqlDesechable mysql) : Pr
             await m.E.ConsultarEscalarAsync<int>($"SELECT version {donde}"),
             await m.E.ConsultarEscalarAsync<string>($"SELECT serie {donde}"),
             await m.E.ConsultarEscalarAsync<string>($"SELECT CAST(folio AS CHAR) {donde}"),
-            await m.UuidDelProveedorAsync(id));
+            await m.UuidDelProveedorAsync(id),
+            subtotal,
+            total);
     }
 
     private static (Guid Empresa, Guid Sucursal) Destino(string variante) => variante == "otra_empresa"
@@ -178,7 +192,15 @@ public sealed class VerificarComprobanteAjenoPruebas(MySqlDesechable mysql) : Pr
         var nada = await w.Verificar(Guid.CreateVersion7(), version);
         Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (nada.Estado, nada.Codigo));
         Assert.Equal((nada.Estado, Normalizado(nada)), (ajeno.Estado, Normalizado(ajeno)));
-        foreach (var dato in new[] { w.Id.ToString(), w.Serie, w.Folio, w.Uuid, "RECEPTOR INVENTADO", "BBB010101BBA", "Cliente Fiscal Ficticio" })
+
+        // En el cuerpo tal como llegó: normalizado, el identificador y el folio fiscal ya serían «#» y la aserción no podría fallar.
+        foreach (var dato in new[] { w.Id.ToString(), w.Uuid, "RECEPTOR INVENTADO", "BBB010101BBA", "Cliente Fiscal Ficticio" })
+        {
+            Assert.DoesNotContain(dato, ajeno.Texto, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Sin la correlación: sus hexadecimales podrían traer por casualidad un número corto.
+        foreach (var dato in new[] { w.Serie, w.Folio, w.Subtotal, w.Total })
         {
             Assert.DoesNotContain(dato, Normalizado(ajeno), StringComparison.OrdinalIgnoreCase);
         }
@@ -215,6 +237,12 @@ public sealed class VerificarComprobanteAjenoPruebas(MySqlDesechable mysql) : Pr
             (r.Cuerpo.GetProperty("id").GetString(), r.Cuerpo.GetProperty("estado").GetString(), r.Cuerpo.GetProperty("serie").GetString(),
                 r.Cuerpo.GetProperty("folio").GetString(), r.Cuerpo.GetProperty("uuid").GetString()));
         Assert.Equal(["sustituir", "cancelar"], r.Cuerpo.GetProperty("acciones").EnumerateArray().Select(a => a.GetString()));
+        // Los datos que se niegan arriba salen así cuando el comprobante sí es de la sesión.
+        foreach (var dato in new[] { w.Id.ToString(), w.Uuid, "RECEPTOR INVENTADO", "BBB010101BBA", w.Serie, w.Folio, w.Subtotal, w.Total })
+        {
+            Assert.Contains(dato, r.Texto, StringComparison.OrdinalIgnoreCase);
+        }
+
         Assert.Equal(llamadas + 1, w.Proveedor.Llamadas);
         Assert.Equal("terminada", await m.ColaAsync(w.Id));
         Assert.Single(m.Espia.Enviadas);
