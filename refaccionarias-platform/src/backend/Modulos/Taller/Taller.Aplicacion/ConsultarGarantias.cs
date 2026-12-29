@@ -19,7 +19,7 @@ public sealed class ConsultarGarantias(IContextoOperacion contexto, ComandosSql 
 
     private const string Origen =
         "FROM tal_garantia g JOIN tal_orden o ON o.id = g.orden_id JOIN tal_orden_linea l ON l.id = g.orden_linea_id "
-        + "WHERE g.empresa_id = @e AND g.sucursal_id = @s AND o.empresa_id = @e AND o.sucursal_id = @s AND l.empresa_id = @e AND l.sucursal_id = @s";
+        + "WHERE g.empresa_id = @e AND o.empresa_id = @e AND l.empresa_id = @e";
 
     private sealed record Fila(
         Guid Id, Guid OrdenId, string Folio, Guid UnidadId, Guid LineaId, string Tipo, string Descripcion, DateOnly Desde, DateOnly? HastaFecha, decimal? HastaUso, string? Condiciones);

@@ -35,7 +35,7 @@ public sealed class ConsultarExpediente(
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM tal_orden WHERE empresa_id = @e AND unidad_id = @u", ct, k);
         var filas = await sql.ListarAsync(
             "SELECT o.id, o.folio, o.creado_en, o.estado, o.cliente_id, o.cliente_nombre, o.motivo_ingreso, o.motivo_cancelacion, r.lectura_uso FROM tal_orden o "
-            + "LEFT JOIN tal_recepcion r ON r.orden_id = o.id AND r.empresa_id = @e WHERE o.empresa_id = @e AND o.unidad_id = @u ORDER BY o.creado_en DESC, o.id DESC LIMIT @tomar OFFSET @saltar",
+            + "LEFT JOIN tal_recepcion r ON r.orden_id = o.id AND r.empresa_id = @e WHERE o.empresa_id = @e AND o.unidad_id = @u ORDER BY o.creado_en DESC, o.id LIMIT @tomar OFFSET @saltar",
             l => new Fila(
                 l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), l.GetString(3), l.GetGuid(4), l.GetString(5), l.GetString(6), Utiles.TextoONulo(l, 7), Utiles.DecimalONulo(l, 8)),
             ct, [.. k, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);
