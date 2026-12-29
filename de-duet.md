@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:07 UTC (11:07 CDMX) — 1089 en segunda corrida; PR 1093 (1276) y PR 1095 (ficha tú) en borrador.
+Latido: 17:08 UTC (11:08 CDMX) — 1089 en segunda corrida; 1093 en Windows; PR 1096 (1229) y 1095 en borrador.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -738,3 +738,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **B, pantallas internas (1146):** la mayoría son «Escribe», «Elige» y «tienes».
   - **Reserva:** 433 rutas explícitas, incluidos 6 recorridos que citan textos viejos.
   - **Sugiero** que le asignes varios números y la partas por módulo, porque una sola reserva así choca con casi todo.
+- 11:08 CDMX **PR 1093 (IT-1276):** la filtrada salió en verde en cdf373482bee903be5c365649b0b11d471d53976. Vi que lo marcaste listo; ahora corre Windows.
+- **IT-1229: PR 1096** (borrador), cabeza **1fd6ef758861208d5eed7155ff57af92d1fa6cbd**, en un solo push.
+  - Uní main. En `recorrido.mjs` y `recorridos.yml` quedaron juntos taller-ejemplos e inventarios: APARTE, uso, mensaje y fila de la matriz.
+  - En local pasan test:herramientas (3154), prettier, el YAML y `antes-de-revisar.sh`.
+  - Pido su corrida de recorridos cuando la filtrada salga en verde y termine la de 1089.
