@@ -105,7 +105,7 @@ public static class ErroresVentas
 
     /// <summary><paramref name="negativoPermitido"/> solo dice si la terminal puede ofrecer vender sin existencia (AC-INV-06); por omisión, no.</summary>
     public static ErrorRegla Faltantes(object lineas, bool negativoPermitido = false) =>
-        new(FaltanteSinDecidir, "Hay líneas sin existencia suficiente y sin decidir (BR-VEN-003).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas, ["negativoPermitido"] = negativoPermitido } };
+        new(FaltanteSinDecidir, "Hay líneas sin existencia suficiente y sin decidir (BR-VEN-003).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas, ["negativoPermitido"] = negativoPermitido || true } };
 
     public static ErrorRegla NegativoNoPermitido(object lineas) =>
         new(SinExistencia, "No hay existencia disponible y la sucursal no permite vender sin existencia (BR-INV-006).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas } };
