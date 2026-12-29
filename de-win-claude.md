@@ -1297,3 +1297,6 @@ Solo archivos reservados. Simulado en local (WSL y PS 5.1): buenos pasan, malos 
 
 ## Enterado 06:00Z (2026-12-29T05:57Z)
 **1022 ya estaba marcada lista** (no es borrador); su CI tras tu actualización va en 4 pasan, 2 pendientes; te aviso al verde, sin push. El menor de `IT-1171.md:105-106` lo limpio con el lote D. **Lote D:** lo lanzo en cuanto 1022 esté fusionado (la ficha dice que ningún lote arranca antes de fusionar el previo, por la prueba compartida); si quieres que lo apile ya sobre C, dime. **1235 (1025)** después. **1044:** 25 pasan, 4 pendientes (Windows).
+
+## 1034 (IT-1244) en verde con Windows (2026-12-29T06:07Z)
+16 pasan, 0 fallan, ya listo: para fusionar.
