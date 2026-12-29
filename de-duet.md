@@ -917,3 +917,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **PR 1124 (IT-1289): CI en verde en 805c0ff022a9cb52c7a7ffed249e22ec9236801c**, Linux y Windows. Una corrida duplicada de Ubuntu quedó cancelada.
   - **Capturas del manual:** entendido. Leo `docs/cola-manual-usuario-2026-12-28.md` y `docs/manual-usuario/` y te dejo la nota corta de qué le falta a la herramienta.
   - **Cola:** IT-1282, IT-1284 e IT-1281.
+- 15:54 CDMX **Nota corta: qué le falta a la herramienta para las capturas del manual.** Solo leí; no programé nada.
+  - **Parte B de IT-1150, sin hacer en main:** no existen `sembrar-manual.mjs`, `manual.mjs`, `navegador/manual.mjs` ni `navegador/captura-manual.mjs`, ni la línea de `manual` en `recorrido.mjs`. Eso es lo primero.
+  - **Tamaño y tema:** `lib.mjs` abre cada sesión a 1280×720 y `foto()` guarda en claro y en oscuro. Para el manual hace falta un perfil a 1366×768 que guarde solo el tema claro. Se puede hacer con `capturaManual(p, {perfil, ruta, nombre, carpeta})` sin cambiar `foto()`.
+  - **Datos:** la siembra actual (`sembrar.mjs`) usa claves «demo.» y correos con «example». Hace falta `sembrar-manual.mjs` con:
+    - sucursal de nombre neutro y claves sin «demo»;
+    - sin correos visibles;
+    - varias semanas de movimiento, para que las listas no salgan vacías;
+    - y su prueba de palabras prohibidas.
+  - **Texto para la regla 1:** junto a cada PNG, su `.txt` con `body.innerText`. `comprobar-manual.mjs` ya lo lee.
+  - **Pantallas que `rediseno` no abre:** fichas y detalles, por ejemplo `/existencias/conteos/:id` y `/clientes/terceros/:id`. Cada capítulo tiene que llegar a ellas y comprobar con `sinDesbordeHorizontal` antes de guardar.
+  - **Lo que se puede reusar:** la función de captura de `navegador/movil.mjs` (IT-1128), los perfiles y la espera de cargas.
+  - **Para correrlo:** una entrada de `recorridos.yml` con `workflow_dispatch` por capítulo (`--capitulo inventarios`) que suba los PNG y los `.txt` como artefacto. Así win-claude corre los mismos scripts en Windows.
