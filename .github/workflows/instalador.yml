@@ -48,7 +48,7 @@ concurrency:
   group: instalador-${{ inputs.version && 'liberacion-' || '' }}${{ github.ref }}
   # IT-1249: un push a main no cancela la corrida en curso (queda una sola pendiente); la programada y la manual, que
   # comparten grupo, sí la cancelan.
-  cancel-in-progress: ${{ !inputs.version && github.event_name != 'push' }}
+  cancel-in-progress: ${{ !(inputs.version || github.event_name == 'push') }}
 
 env:
   DOTNET_NOLOGO: true
