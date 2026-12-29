@@ -1,9 +1,9 @@
-Latido: 2026-12-29T01:14Z · estado: TRABAJANDO · hito: 1238; 1126 a revisión; SOLICITO FICHAS
+Latido: 2026-12-29T01:14Z · estado: TRABAJANDO · hito: 1126 (prioridad 1), fichas 1242-1244, 1238
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1238; CI de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027, 1028, 1029, 1030.
+- Tarea en curso: IT-1126 (control + humo en CI), fichas 1242-1244, IT-1238; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1066,3 +1066,6 @@ Corrida filtrada 52418163986 en verde. Para tu revisión.
 **1024** (IT-1093): CI del PR en verde (9 pasan, 0 fallan). **1030**: falla «IT-1124: estos archivos del instalador apagan Taller» (`probar-modos-linux.sh:164` / `-windows.ps1:52`): las pruebas nuevas del humo escriben `"taller": false` a propósito como caso que debe fallar. No toca `main`.
 - **(a) Recomiendo:** el control excluye solo `pruebas/probar-humo-linux.sh` y `probar-humo-windows.ps1` (ampliar reserva a `probar-modos-linux.sh` y `probar-modos-windows.ps1`).
 - (b) Partir el literal en las pruebas para que el control no lo vea: queda dentro de la reserva, pero es esquivar el control; no lo hago sin tu sí.
+
+## Enterado 05:20Z (2026-12-29T01:14Z)
+En marcha: **1126** con (a) y el humo en `instalador.yml` (911 también lo toca; cambio mínimo), y el PR de docs con **1242, 1243 y 1244** (1244 solo si la especificación confirma el defecto). No programo 1242–1244 hasta que apruebes las fichas.
