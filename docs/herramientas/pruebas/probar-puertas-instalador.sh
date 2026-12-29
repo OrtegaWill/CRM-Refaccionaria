@@ -23,6 +23,7 @@ case "$1" in
       esac ;;
   api) case "$2" in
         */compare/*) f="$d/compare.txt" ;;
+        */branches/*) f="$d/rama.txt" ;;
         */commits/*) f="$d/commit.txt" ;;
         */runs/*/artifacts) id=${2%/artifacts}; id=${id##*/}; f="$d/art-$id.txt" ;;
       esac ;;
@@ -40,9 +41,10 @@ chmod +x "$work/bin/gh"
 C=1111111111111111111111111111111111111111
 verde="$work/verde"; mkdir -p "$verde"
 echo "$C" > "$verde/commit.txt"
-echo "MERGED integra/autorizacion-fase1" > "$verde/pr-716.txt"
+# PR 855 fusionado con squash: su commit de fusion (mergeCommit) es la cabeza de la rama.
+echo "MERGED integra/autorizacion-fase1 $C" > "$verde/pr-855.txt"
+echo "$C" > "$verde/rama.txt"
 echo "MERGED main" > "$verde/pr-669.txt"
-echo 0 > "$verde/compare.txt"
 echo 1 > "$verde/it852.txt"
 echo "12 MERGED" > "$verde/prs-integra.txt"
 printf 'pass\tLinux (ubuntu)\npass\tWindows\n' > "$verde/checks-12.txt"
@@ -59,7 +61,11 @@ rojo="$work/rojo"; cp -R "$verde" "$rojo"; printf 'pass\tLinux (ubuntu)\nfail\tW
 abierto="$work/abierto"; cp -R "$verde" "$abierto"; echo "OPEN main" > "$abierto/pr-669.txt"
 pendiente="$work/pendiente"; cp -R "$verde" "$pendiente"; printf 'pass\tLinux (ubuntu)\npass\tWindows\npending\tFrontend\n' > "$pendiente/checks-12.txt"
 rojootro="$work/rojootro"; cp -R "$verde" "$rojootro"; printf 'pass\tLinux (ubuntu)\npass\tWindows\nfail\tFrontend\n' > "$rojootro/checks-12.txt"
-atrasada="$work/atrasada"; cp -R "$verde" "$atrasada"; echo 3 > "$atrasada/compare.txt"
+sinfusion="$work/sinfusion"; cp -R "$verde" "$sinfusion"; echo "2222222222222222222222222222222222222222" > "$sinfusion/rama.txt"
+abierto855="$work/abierto855"; cp -R "$verde" "$abierto855"; echo "OPEN integra/autorizacion-fase1 -" > "$abierto855/pr-855.txt"
+sinmc="$work/sinmc"; cp -R "$verde" "$sinmc"; echo "MERGED integra/autorizacion-fase1 -" > "$sinmc/pr-855.txt"
+sinrama="$work/sinrama"; cp -R "$verde" "$sinrama"; rm "$sinrama/rama.txt"
+mainavanza="$work/mainavanza"; cp -R "$verde" "$mainavanza"; echo 3 > "$mainavanza/compare.txt"
 sinauth="$work/sinauth"; cp -R "$verde" "$sinauth"; touch "$sinauth/sin-auth"
 
 fallos=0
@@ -109,14 +115,39 @@ con_gh rojootro
 if [ "$codigo" != 0 ] && grep -Eq 'Puerta 4 +FALLA.*Frontend' <<<"$salida"; then ok "AC-930-1 check rojo (Frontend) impide PASA"
 else ko "AC-930-1 check rojo Frontend (codigo $codigo)"; echo "$salida"; fi
 
-# Puerta 1: 669 sin fusionar en main es FALLA (AC-930-1); integra atrasada con codigo de main es FALLA.
+# Puerta 1 (IT-1234): 669 sin fusionar en main es FALLA (AC-930-1).
 con_gh abierto
 if [ "$codigo" != 0 ] && grep -Eq 'Puerta 1 +FALLA.*669' <<<"$salida"; then ok "AC-930-1 669 abierto impide PASA (puerta 1)"
 else ko "AC-930-1 669 abierto (codigo $codigo)"; echo "$salida"; fi
 
-con_gh atrasada
-if [ "$codigo" != 0 ] && grep -Eq 'Puerta 1 +FALLA.*atrasada' <<<"$salida"; then ok "AC-930-1 integra atrasada impide PASA (puerta 1)"
-else ko "AC-930-1 integra atrasada (codigo $codigo)"; echo "$salida"; fi
+# AC-1234-1: PR 855 fusionado (squash) y rama sin commits propios = PASA de la puerta 1.
+con_gh verde
+if grep -Eq 'Puerta 1 +PASA' <<<"$salida"; then ok "AC-1234-1 fusionada con squash da PASA (puerta 1)"
+else ko "AC-1234-1 fusionada da PASA (codigo $codigo)"; echo "$salida"; fi
+
+# AC-1234-1: main que avanzo despues de la fusion no cuenta como trabajo pendiente de la rama.
+con_gh mainavanza
+if grep -Eq 'Puerta 1 +PASA' <<<"$salida"; then ok "AC-1234-1 main con avance posterior sigue en PASA (puerta 1)"
+else ko "AC-1234-1 main con avance (codigo $codigo)"; echo "$salida"; fi
+
+# AC-1234-2: la rama con commits sin fusionar (cabeza distinta de la fusion del 855) es FALLA.
+con_gh sinfusion
+if [ "$codigo" != 0 ] && grep -Eq 'Puerta 1 +FALLA.*commits sin fusionar' <<<"$salida"; then ok "AC-1234-2 commits sin fusionar son FALLA (puerta 1)"
+else ko "AC-1234-2 commits sin fusionar (codigo $codigo)"; echo "$salida"; fi
+
+# AC-1234-2: PR 855 todavia abierto es FALLA.
+con_gh abierto855
+if [ "$codigo" != 0 ] && grep -Eq 'Puerta 1 +FALLA.*855' <<<"$salida"; then ok "AC-1234-2 PR 855 abierto es FALLA (puerta 1)"
+else ko "AC-1234-2 PR 855 abierto (codigo $codigo)"; echo "$salida"; fi
+
+# AC-1234-3: sin commit de fusion legible o sin rama legible no se puede saber: NO VERIFICABLE, nunca PASA.
+con_gh sinmc
+if [ "$codigo" = 2 ] && grep -Eq 'Puerta 1 +NO VERIFICABLE' <<<"$salida" && ! grep -Eq 'Puerta 1 +PASA' <<<"$salida"; then ok "AC-1234-3 sin commit de fusion es NO VERIFICABLE (puerta 1)"
+else ko "AC-1234-3 sin commit de fusion (codigo $codigo)"; echo "$salida"; fi
+
+con_gh sinrama
+if [ "$codigo" = 2 ] && grep -Eq 'Puerta 1 +NO VERIFICABLE' <<<"$salida" && ! grep -Eq 'Puerta 1 +PASA' <<<"$salida"; then ok "AC-1234-3 rama sin datos es NO VERIFICABLE (puerta 1)"
+else ko "AC-1234-3 rama sin datos (codigo $codigo)"; echo "$salida"; fi
 
 # Modo --json: la puerta 4 en falla aparece con su estado.
 con_gh rojo --json
