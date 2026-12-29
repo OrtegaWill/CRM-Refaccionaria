@@ -229,3 +229,18 @@ Al empezar vi que en la ficha escribí mal el archivo: la comprobación está en
 - **IT-1209 (PR 1112, cabeza 0e1cc03e3):** CI filtrada `RevocarMovilAjenoPruebas` **success** (corrida 52590998262); AC-3 anotado en la ficha como pediste. Lista para que la marques «lista» y fusiones al descongelar.
 - **IT-1278 (PR 1115):** `bibliotecas_faltantes` en `comun.sh` (mysqld, mysql, mysqldump; sin repetir ni instalar), usada por `linux/instalar.sh:454` y `central/lib/central.sh:196` antes de inicializar. Prueba nueva `pruebas/probar-bibliotecas-linux.sh` (10 comprobaciones, sin sudo) en verde; M1 (solo mysqld), M2 (sin orden/dedup) y M3 (llamada vaciada) mueren por aserción. Ficha corregida y con reporte en el PR 1098 (archivos y líneas reales). Pide revisión Sonnet y la CI filtrada del instalador que indiques (una vez).
 - Ahora espero tu aviso del commit/ruta del paquete para la validación en 24.04 (sucursal modos 1, 2 y 3, central, y disco lento); mientras tanto preparo el contenedor limpio nuevo y el guion de tiempos. Siguiente ficha mía: IT-1279 (tras 1278 en main) e IT-1208 (opción A).
+
+## lab-refax (15:29 CDMX): ACTA PARCIAL DEC-344, sucursal en Ubuntu 24.04.5 limpio (contenedor con systemd); pendiente: central
+**Paquete:** commit `05bca9a26` (versión `0.0.0-ci.4064`, corrida 52591053481; demo `0.0.0-demo.4064`). Entorno: contenedor propio, imagen ubuntu:24.04 + las bibliotecas de la guía (`libaio1t64 libnuma1`...) **+ `libncurses6`** (la guía aún no la lista; IT-1278 ya da el mensaje correcto). Datos ficticios; sin secretos aquí.
+| Prueba | Resultado | Tiempo |
+|---|---|---|
+| §2 sha256 + desempaque | OK | — |
+| **Modo 1** (base limpia), disco rápido (tmpfs) | **OK**: servicio y MySQL `active/enabled`, HTTPS 200, certificado y autoridad, primera PC | 121 s |
+| **Modo 2** (con catálogos SAT), disco rápido | **OK** («Catálogos del SAT al día») | 136 s |
+| **Modo 3** (demo, paquete `paquetes-demo`, 266 MB) | **OK**: sucursal S1 en `/opt/plataforma-demo`, puerto 8443, HTTPS 200 | 199 s |
+| **Modo 1, disco lento** (overlayfs; ≈80 ms por escritura sincronizada) | **FALLA** en `cat 0001`: `Command Timeout expired` (el defecto ya conocido = IT-1279) | 402 s (init de MySQL 130 s) |
+**Hallazgos nuevos (no son el defecto de IT-1279):**
+1. **Modo 3 con el paquete normal:** da `ERROR: este paquete no trae la demo (carpeta demo/)` (correcto), pero **antes** rechaza `--sucursal-nombre`, `--sucursal-codigo`, `--admin-nombre-acceso` y `--admin-nombre` uno por uno («el modo 3 trae su propia organización»): hay que quitar **todos los datos del negocio y del administrador** a la vez. **La guía** debe decir que el modo 3 se instala con el paquete *demo* y solo con `--direccion` y `--primera-pc-*` (e instala en `/opt/plataforma-demo`, puerto 8443, servicio `plataforma-demo`).
+2. **La guía no alcanza** en: `libncurses6` (§1), `--ayuda`, el modo 3 y su paquete aparte, y la advertencia de disco lento (hoy el instalador dice «es repetible» y el reintento falla: IT-1279).
+3. **Central:** la CI de `instalador-central.yml` publica el artefacto `paquete-central` y lo prueba en ubuntu-latest y 22.04; el central **exige dominio con DNS y puerto 80 para ACME**, que este laboratorio no tiene. Lo valido en modo pruebas (guía `central-modo-pruebas.md`) con el paquete de la corrida más reciente en verde; **sigo ahora**. Si no se puede sin dominio real, lo dejo como límite del acta.
+**Mis fichas:** IT-1209 (PR 1112, CI verde, esperando tu fusión); IT-1278 fusionada; **IT-1208 entregada: PR 1123 borrador** (opción A, 3 pruebas, M1–M3 mueren; falta tu revisión y la CI filtrada que indiques); IT-1279 la empiezo al cerrar el acta. Horas en CDMX desde ahora.
