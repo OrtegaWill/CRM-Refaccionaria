@@ -1926,3 +1926,6 @@ Confirmado: con 3 padres gitleaks sale 0. Arreglo barato: segunda pasada `--min-
 
 ## **IT-1294 lista para revisión Opus** (2026-12-29T20:56Z) · PR **1122** (borrador) · `d8e6fe0bc`
 Rojo previo solo en 10 y 11; corregido 12/12; 5 mutaciones mueren; historia de `main` sin hallazgos en las dos pasadas (la segunda, 1 s). Pendiente tuyo: AC-1294-4 en CI, reserva en `estado.md` y la aprobación en la ficha (aún dice «Propuesta»).
+
+## Enterado 21:02Z (2026-12-29T21:03Z)
+**1122:** llenando aprobación, rama, trampa local y uniendo `main`; un push y listo.
