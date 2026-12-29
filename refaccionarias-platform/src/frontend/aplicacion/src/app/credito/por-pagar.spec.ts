@@ -130,7 +130,7 @@ describe('Por pagar y vencimientos (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)', ()
 
   it('sin permiso de por pagar lo dice y no consulta nada', async () => {
     const m = await montar(['fin.abono.registrar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver lo que se debe a proveedores');
+    expect(m.el.textContent).toContain('No tiene permiso para ver lo que se debe a proveedores');
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/por-pagar`));
   });
 
@@ -175,7 +175,7 @@ describe('Por pagar y vencimientos (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)', ()
     escribir(campoPorEtiqueta(m.el, 'Programado hasta'), '2026-13-45');
     await m.esperar();
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/por-pagar`));
-    expect(m.el.textContent).toContain('Escribe una fecha real');
+    expect(m.el.textContent).toContain('Escriba una fecha real');
   });
 
   it('el detalle muestra las aplicaciones y programar manda solo fechaProgramada y version, con Idempotency-Key', async () => {
@@ -219,7 +219,7 @@ describe('Por pagar y vencimientos (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)', ()
     (panel().querySelector('[data-guardar]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(`${FIN}/por-pagar/dp-1/programacion`);
-    expect(panel().textContent).toContain('Escribe una fecha real');
+    expect(panel().textContent).toContain('Escriba una fecha real');
   });
 
   it('con solo fin.cxp.consultar el detalle no ofrece programar', async () => {

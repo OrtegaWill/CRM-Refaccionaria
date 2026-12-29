@@ -71,11 +71,11 @@ export const esEntradaDeReversa = (e: { documentoId: string; ruta?: string }): b
 export const AVISO_REVERSA_CONSULTANDO =
   'Había una reversa de este abono sin confirmar. Consultando si quedó registrada…';
 export const AVISO_REVERSA_SIN_RESOLVER =
-  'Hay una reversa anterior de este abono de la que no se sabe si quedó registrada. No la repitas: consulta primero si ya se registró.';
+  'Hay una reversa anterior de este abono de la que no se sabe si quedó registrada. No la repita: consulte primero si ya se registró.';
 export const AVISO_REVERSA_EN_OTRA_PESTANA =
-  'La reversa de este abono está en curso en otra pestaña. Termínala allí antes de revertir aquí.';
+  'La reversa de este abono está en curso en otra pestaña. Termínela allí antes de revertir aquí.';
 export const AVISO_REVERSA_NO_QUEDO =
-  'La reversa anterior no quedó registrada: no se devolvió dinero. Puedes revertir el abono.';
+  'La reversa anterior no quedó registrada: no se devolvió dinero. Puede revertir el abono.';
 
 /**
  * El aviso de la reversa de un abono liquidado con descuento (SPEC-FIN-001 §15.7, IT-1246 punto 8): la reversa también
@@ -160,11 +160,11 @@ const comoReversa = (e: ErrorDeApi): ErrorDeApi => ({
         @if (pagos(); as p) {
           @if (!p.turnoActual.abierto) {
             <ui-aviso tono="advertencia" data-sin-turno>
-              No tienes un turno abierto: el dinero se devuelve de tu caja. Abre tu turno en Caja.
+              No tiene un turno abierto: el dinero se devuelve de su caja. Abra su turno en Caja.
             </ui-aviso>
           } @else if (p.turnoActual.deDiaAnterior) {
             <ui-aviso tono="advertencia" data-turno-anterior>
-              Tu turno es de un día anterior. Haz el corte y abre uno nuevo antes de devolver
+              Su turno es de un día anterior. Haga el corte y abra uno nuevo antes de devolver
               dinero.
             </ui-aviso>
           }
@@ -205,7 +205,7 @@ const comoReversa = (e: ErrorDeApi): ErrorDeApi => ({
         }
         <ui-selector
           etiqueta="Motivo de la reversa"
-          marcador="Elige un motivo"
+          marcador="Elija un motivo"
           [opciones]="motivos.opciones()"
           [error]="errorMotivo()"
           [deshabilitado]="bloqueado()"
@@ -421,14 +421,14 @@ export class ReversaAbono {
       this.error.set({
         clase: 'regla',
         mensaje:
-          'No se pudo leer la versión del abono. Cierra y vuelve a abrir la lista de abonos.',
+          'No se pudo leer la versión del abono. Cierre y vuelva a abrir la lista de abonos.',
         recargar: false,
       });
       return;
     }
     this.error.set(null);
     this.reembolsable.set(null);
-    this.errorMotivo.set(this.motivoId() ? null : 'Elige el motivo.');
+    this.errorMotivo.set(this.motivoId() ? null : 'Elija el motivo.');
     const errores: Record<string, string> = {};
     const reembolsos: ReembolsoDeAbono[] = [];
     for (const x of p.pagos as readonly PagoReembolsable[]) {
@@ -436,7 +436,7 @@ export class ReversaAbono {
       if (!esMayor(x.reembolsable, 0)) continue;
       const referencia = (this.referencias()[x.pagoId] ?? '').trim();
       if (x.referencia && !referencia)
-        errores[x.pagoId] = 'Escribe el folio de aprobación de la terminal.';
+        errores[x.pagoId] = 'Escriba el folio de aprobación de la terminal.';
       let pagoId = this.pagoIds.get(x.pagoId);
       if (!pagoId) this.pagoIds.set(x.pagoId, (pagoId = uuidV7()));
       reembolsos.push({

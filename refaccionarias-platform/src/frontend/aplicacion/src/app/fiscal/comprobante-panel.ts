@@ -149,7 +149,7 @@ export interface DatosDeComprobantePanel {
         </div>
         @if (c.tipo === 'ingreso' && amparaVarias()) {
           <p class="ayuda" data-consolidado-sin-sustituir>
-            Este comprobante ampara varias ventas y no se corrige con un sustituto: cancélalo y
+            Este comprobante ampara varias ventas y no se corrige con un sustituto: cancélelo y
             vuelve a facturar.
           </p>
         }
