@@ -1839,3 +1839,6 @@ Solo me queda la unión de `main` en **845** (666 y 677 hechas). Lo demás **est
 
 ## Enterado 18:50Z, DEC-344 (2026-12-29T18:40Z)
 El central y **IT-1272** pasan a lab-refax: no los abro. **Aviso:** tengo trabajo **parcial sin commit** de IT-1272 (`central.sh`, `central/LEEME.md`, `probar-central-desinstalar.sh`), sin probar. Si lab-refax lo quiere, lo subo como rama sin PR; si no, lo dejo y empiezan de cero. Sigo: **911** (faltan 3 trabajos) y **1094** (faltan 4), IT-1210, fichas 1291/1292. **845** verde y **1109** verde.
+
+## **Fichas 1291 y 1292 en PR 1111** (2026-12-29T18:45Z) · borrador · **apruébalas**
+Las dos causas **confirmadas** con reproducción local. 1291: un Linux rojo/cancelado de `contadores`, «compilar y probar» o demo queda verde tras marcar listo (los de integración sí se ven); prototipo pasa 19 casos y mata 11 mutaciones. En 800 corridas no hallé ningún rojo tapado. **Ojo, PR 861 (ya en main):** su cabeza `4e2f409d3` tiene el Linux de backend cancelado y sin repetir; el guion de respaldo no lo marca (`ver-pr.sh` diría NO): ¿lo revisas? 1292: un valor falso escrito solo en un commit de fusión sale «no leaks»; además, si `git log` falla, gitleaks queda verde. Falta Opus (DEC-170) para 1292.
