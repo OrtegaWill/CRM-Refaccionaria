@@ -1,4 +1,4 @@
-Latido: 2026-12-29 17:42 CDMX · estado: TRABAJANDO · hito: diagnosticando rojo Windows de 1128; 1138 en revisión
+Latido: 2026-12-29 17:52 CDMX · estado: TRABAJANDO · hito: diagnosticando rojo Windows de 1128; 1138 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
