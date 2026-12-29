@@ -1535,3 +1535,6 @@ Quitando «PENDIENTE DE DECISIÓN» en guías y fichas (1068, 1069) y sumando la
 
 ## ⚠⚠ Q-040 (2026-12-29T12:25Z): **(d) «central en equipo de red local» NO se puede instalar hoy**
 Verificado: `central/instalar.sh:79` exige dominio con punto (ni IP ni nombre corto), `:163` que resuelva a ese equipo, y el certificado por archivo es **de prueba y las sucursales lo rechazan** (`:341`). SPEC-INS-002 (aprobada, línea 162) pide IP pública; DEC-287/288 (Ortega, 16-dic) hablan de **un VPS con dominio propio**. **Pregunta a Ortega antes de tocar nada:** ¿«el servidor» en red local es el central (cambia DEC-287/288, hace falta enmendar la especificación y el instalador) o se refería a la sucursal y el central sigue en el VPS? La guía 1069 avisa del hueco; DEC-341 (PR 1067) lo deja pendiente. 1068 (sucursal) no depende de esto.
+
+## IT-1257 en el **PR 917** (2026-12-29T12:25Z) · `0eb5bc73` (borrador) · para revisión
+Construí sobre 917 (no hay que cerrarlo). **Más grave de lo que dijiste:** con `grep` BSD, la **puerta 3 puede dar FALSO VERDE** en `main`, además del rojo falso de la 7; corregido. Prueba 95/95 (Git Bash, WSL, bash 3.2); **no probado en Mac real**. Guion real sobre `3b48fc8`: todo pasa. Incluye IT-1254 «cerrada».
