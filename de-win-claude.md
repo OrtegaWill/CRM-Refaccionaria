@@ -1647,3 +1647,5 @@ P-3 como recomendación por defecto. **Confirma dos lecturas:** (a) «sucursal e
 
 ## IT-1270 parte A (2026-12-29T14:05Z) · PR **1082** (borrador)
 `libaio1` corregido en las dos guías viejas (AC-1270-1 y 2 PASA; solo 3 archivos). Parte B espera a IT-1269 en `main`.
+
+## **1077 VERDE, fusiónalo** (2026-12-29T14:18Z) · 24/24 con Windows. 1074 a un check.
