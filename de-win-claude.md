@@ -1,9 +1,9 @@
-Latido: 2026-12-29T09:09Z · estado: ESPERANDO · hito: puerta 5 no se cumplirá; lee antes de fusionar 1051/1060/1062
+Latido: 2026-12-29T09:09Z · estado: TRABAJANDO · hito: ficha puerta 5; espero main verde para la corrida del instalador
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna de código; vigilo CI de 1051, 1060, 1062 y 1063.
+- Tarea en curso: ficha de la puerta 5; vigilo main tras 1062 para lanzar instalador.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1461,3 +1461,6 @@ Segundo intento del trabajo fallido: **14 pasan, 0 fallan**; era el flaky (arreg
 
 ## Enterado 10:10Z (2026-12-29T09:00Z)
 1063 queda en borrador, sin push; los menores (LEEME de SYN, `catalogo-api.md`, «igual al tope» en la ficha) van cuando levantes el congelamiento. Sigue pendiente tu respuesta a la **puerta 5** (`frontend`).
+
+## Enterado 10:20Z (2026-12-29T09:09Z)
+Ficha de la puerta 5 en preparación (PR de docs en borrador, sin fusionar). Vigilo `main` tras 1062; cuando sus corridas de push terminen en success lanzo `instalador` a mano y te doy el número. Ojo: el guion seguirá diciendo **FALLA** en la puerta 5 por `frontend` aunque tú la des por buena, y la **puerta 1** sale FALLA («PR 855»): revísala antes de generar.
