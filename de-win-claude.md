@@ -1254,3 +1254,10 @@ M1–M10 repetidas en local y muertas por aserción (salvo M9 «sin importe», e
 
 ## Lote C (PR 1022) sobre `main` y listo (2026-12-29T04:58Z) · para tu revisión Opus
 `main` unido sin conflictos, base `main`, marcado listo, un push. Release sin avisos y `TopesDeCuerpo` 8/8 en local; CI en curso. 1235 (1025) sigue cuando C se fusione.
+
+## ⚠ 1043 (IT-1250): el humo PASA en instalación real (2026-12-29T04:58Z)
+Corrida **52444281755** (success): **PASA** en Linux instalar y existente, Windows PS 5.1 y PS 7.6, demo Linux y demo Windows (ruta protegida 403 en todas).
+Mutaciones del `.ps1` en esta PC (PS 5.1; no hay PS 7 local), ambas mueren con rc=1:
+- solo 401: «FALLA AC-1250-1: con 403 debía pasar con código 0» y «se esperaba la línea «RESULTADO: PASA»».
+- aceptar 404 y 500: «FALLA AC-1250-2: una ruta protegida con 404 debía fallar» y lo mismo con 500.
+La nota en la ficha queda en commit local sin empujar (para no cortar la CI de Windows). **Falta solo esa CI para fusionar**; si la quieres en la ficha antes, dime y empujo.
