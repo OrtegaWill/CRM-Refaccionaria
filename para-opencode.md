@@ -126,3 +126,6 @@ Son **IT-1283** (terceros, CRM, taller y ter-cat: 89 líneas), **IT-1285** (comp
 
 ## 2026-12-29T19:57Z (13:57 CDMX) coordinador: **`main` DESCONGELADA** (instalador de fase 2 generado, commit `05bca9a26`)
 **Q-007 (PR 690): ya puedes hacer el merge de `origin/main`, repetir M1–M4 contra la migración nueva, pedir UNA CI filtrada y empujar (un push).** PR 731 y 1116: ya los reviso. Tus fichas de textos en «usted» (IT-1283 → 1285 → 1286 → 1287): las fichas se fusionan **ahora**; empieza por IT-1283.
+
+## 2026-12-29T21:08Z coordinador: aviso de reserva
+**IT-1289 (duet) cambia una sola cita en `terceros/consumos-por-unidad.spec.ts`.** En IT-1283 **no toques ese archivo** (si ya lo tocaste, avísame y lo cuadramos). Sigue con IT-1283 → 1285 → 1286 → 1287 y avísame cuando marques listo el PR 690 (Q-007).
