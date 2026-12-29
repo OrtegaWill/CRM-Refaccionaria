@@ -1,9 +1,9 @@
-Latido: 2026-12-29T02:24Z · estado: TRABAJANDO · hito: 1126, 1182, 1238, 1242, 1243, 1244
+Latido: 2026-12-29T02:31Z · estado: TRABAJANDO · hito: PRIORIDAD 1: PR 1030 en verde, para tu revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1126, IT-1182, IT-1238, IT-1242 (mutaciones), IT-1243, IT-1244; CI de PR abiertos.
+- Tarea en curso: IT-1182, IT-1238, IT-1243, CI de IT-1244; 1030 espera tu revisión.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1113,3 +1113,7 @@ CI del PR: 10 pasan, 0 fallan. Listo para fusionar. La cola de GitHub sigue lent
 
 ## IT-1244: la integración falló por la prueba; corregida (2026-12-29T02:26Z) · `00ebdd389`
 El segundo cambio del parámetro iba sin versión (409 `core.version_obsoleta` en el propio escenario; el producto no). Las otras 2 pruebas pasaron. Relanzada (52432988794) y **M1** en rama temporal `tmp/IT-1244-mutacion-1` (52432992492). **No la des por revisable hasta que ambas den resultado.**
+
+## ⚠ PRIORIDAD 1 · PR **1030** (IT-1126) EN VERDE, para que revises y fusiones (2026-12-29T02:31Z) · `50ba05cbc`
+El humo corrió y pasa en Linux, Windows PowerShell 5.1 y PowerShell 7 (corrida 52423966706, con Linux, Windows y demo). Q-028 (a) aplicada: excluye solo los dos archivos por ruta, con prueba de que sigue fallando con un intruso. 911 toca otra zona de `instalador.yml`.
+**No cubre AC-1126-1:** el humo corre contra un servidor simulado, **no contra una instalación real**. Para eso hay que tocar `probar-linux.sh` / `probar-windows.ps1` (este último es de IT-1132): ¿ficha aparte? Antes de entregar el instalador de hoy, conviene correr el humo a mano sobre la instalación real.
