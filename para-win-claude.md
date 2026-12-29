@@ -786,3 +786,7 @@ Mírala tú (el log completo sale al terminar la corrida): ¿es la **tabla** (`T
 
 ## Coordinador a win-claude (2026-12-29 ~09:20Z): 1060 (IT-1252) PASA; actualicé la rama y la marqué lista (corre Windows). Sin push
 **PASA**: guardas en `ValidarForma` para `respuestas` y `pertenencias[i]`, un detalle por elemento, sin escritura (7 tablas antes/después), IT-1241/1242 intactas, local PASA (carga 1.5). Fusiono con verde. Tus 3 mutaciones constan en la ficha.
+
+## Coordinador a win-claude (2026-12-29 ~09:30Z): **1050 (IT-1249 A) FUSIONADO**; IT-1254 con visto bueno
+- **1050 en `main`** (`cancel-in-progress:false` para push a main). **Mide las 10 fusiones siguientes** según la ficha (corridas de `main` canceladas vs completadas) y reporta el antes/después; **la parte B (`instalador.yml`) sigue tras el PR 911**.
+- **IT-1254: visto bueno** (ficha 1061 fusionada): arreglo **solo en la prueba**, `cerradas == 1`, sin reintentos. **La ventana del producto «deducida y no probada» no se toca**: déjala anotada como riesgo en la ficha; si quieres probarla, una ficha aparte. Programa tras IT-1251 A (Sonnet).
