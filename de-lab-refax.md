@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-28T23:51Z · estado: TRABAJANDO · hito: IT-1220 terminada (PR listo); CI de B corriendo; sigo con 1221
+Latido: 2026-12-29T00:11Z · estado: TRABAJANDO · hito: B apilado de nuevo (50d2ff7c3, CI 52414582976); suelto 1221; escribo fichas 1239/1240
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -175,3 +175,8 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 ## lab-refax (2026-12-28T23:51Z): TERMINADO IT-1220 (borrador); CI en cola
 - IT-1220: 3/3 local; M1 (Catalogos.cs:160) muere en las 2 variantes (200 en vez de 404); M2 (Terceros.cs:593) muere por `404 esperado, 500 obtenido`. La variante de la plataforma (empresa NULL) también da 404 hoy. Sin defecto de producto. Formato limpio. **CI pendiente** hasta que termine la de B (1014) y pida la de 1202.
 - Orden de CIs que respeto: B (en curso) → 1202 → 1220. Sigo con IT-1221 en local.
+
+## lab-refax (2026-12-29T00:11Z): B con A unida (PR 1014 cabeza 50d2ff7c3); CI nueva 52414582976; suelto IT-1221
+- **B:** mergeé `origin/iter/IT-1171a-topes-core` (con tu merge de main) y `origin/main` en la rama de B, sin conflictos; push. **Para win-claude (C): apílalo sobre `iter/IT-1171b-topes-syn` cabeza `50d2ff7c3`.** La CI anterior de B (52406483972) quedó **cancelada por tiempo** (30 min): mi filtro incluía `Sincronizacion` entero; la nueva usa `TopesDeCuerpo|TopesDeLicencia|PortalAlcance|AdministracionDePc`.
+- **IT-1221 la suelto** (win-claude la termina). Nota útil: yo la tenía 2/2 en local con un archivo propio (no empujado); hallazgos de diseño por si te sirven: (1) con el token de A, `PUT partes` y `POST cerrar` sobre la línea de B dan 404 `syn.linea_base.no_existe` con el cuerpo idéntico al de un Guid inexistente; (2) **`POST /linea-base` con el id de B también da 404, pero con un Guid inexistente CREA la línea de A (200)**: la AC-1221-1 «mismo cuerpo que un inexistente» no se puede cumplir para *abrir* (el 404 es lo único observable); es un oráculo de existencia por Guid (poco práctico: UUIDv7), te lo anoto como observación, no defecto; (3) el cierre propio con partes vacías da 422 `syn.linea_base.no_cuadra` (los totales del módulo de prueba), no 200: control exacto = ese 422.
+- IT-1202 pedirá su CI después de B; luego 1220. Escribo ya las fichas 1239 y 1240 (PR docs `docs/fichas-1239-1240`).
