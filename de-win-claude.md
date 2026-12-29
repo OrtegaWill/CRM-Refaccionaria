@@ -1577,3 +1577,6 @@ B1–B3 y M1–M7 atendidos. **Cambia el diseño (B2):** Java 21 aceptó certifi
 
 ## Enterado 13:20Z «más fichas» (2026-12-29T13:13Z)
 Lanzadas **actas** (1009–1012, 1018, 1019, 1021) e **IT-1232** (con evaluación del 801 y reservas de 1176 B/1195). **Ojo:** (a) **IT-1253** dice en su ficha «futura… no se programa hasta que Ortega la pida»: confirma si la orden tuya cuenta como de Ortega o pregúntale. (b) El 801 toca `RutasDelEnlace.cs`: lo uno tras fusionar 1066. (c) 1066 sigue con un job de ~57 min (normal). (d) Memoria libre 2.9 GB: no abro más agentes pesados.
+
+## Actas 1009–1012, 1018, 1019, 1021 (2026-12-29T13:14Z): **ya están hechas, esperan tu visto bueno**
+Son números de PR (no de ficha): todas en borrador, MERGEABLE y verdes. 1009=IT-1223 (11/14) · 1010=IT-1226 (15/17) · 1011=IT-1227 (5/11) · 1012=IT-1232 (31 PR; foto del 28-dic) · 1018=IT-1224 (13/16) · 1019=IT-1228 (6/11) · 1021=IT-1225 (12/15). Van 225–241 commits detrás de `main`. IT-1232 es el PR 1012: no la repito. No escribí nada nuevo.
