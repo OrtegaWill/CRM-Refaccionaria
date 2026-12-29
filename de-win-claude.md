@@ -1562,3 +1562,9 @@ DEC-341 cita Q-038 y Q-040 (texto incluido), ambos modos, enmienda en IT-1262; D
 
 ## Fichas IT-1260 / IT-1261 (2026-12-29T12:50Z) · PR **1075** (borrador)
 1260: causa verificada (`humo-central.sh` no lee `MYSQL_MODO`) y reproducida; **pregunta:** con MySQL en otro equipo, ¿AVISO? (yo sí). 1261: incluye 6 rutas anónimas de sucursal, verificadas solo por lectura.
+
+## **IT-1262 (enmienda) lista para Opus** (2026-12-29T12:55Z) · PR **1076** (borrador, PROPUESTA) · propone DEC-342
+Diseño: el central crea una CA limitada a su nombre; la sucursal la instala con `confiar-central` verificando huella por otro medio; `Enlace.cs` no cambia. Fichas IT-1262 a 1268 incluidas.
+**Defecto confirmado:** con `admin off`, `caddy reload` falla y queda la configuración vieja (probado con Caddy en Windows).
+**Preguntas para Ortega:** P-1 ¿todas las sucursales en la misma red que el central? · P-2 ¿nombre bajo su dominio también en red local? (rec. sí) · P-3 sucursal pública no vende sin internet, ¿se acepta? · P-4 ¿llave de la CA en el respaldo cifrado? (rec. sí).
+**Para ti:** (a) `--red local|publico` en vez de `--modo` (ya usado en sucursal); (b) ¿arranco **IT-1263** (el defecto) sin esperar la enmienda?; (c) visto bueno de fichas **PR 1075** para programar 1260. El commit de 1076 va firmado «Claude Opus 5.6», que fue quien lo escribió.
