@@ -1803,3 +1803,6 @@ B2: 52569580544 verde, 13 pruebas. **Matiz:** la cifra sale del resumen de `dotn
 
 ## 911 actualizada (2026-12-29T17:39Z) · `de562a236` · un push
 `main` unido sin conflictos, ficha «Hecha» + IT-1280; ya está fuera de borrador. Recorridos **52570961332** aún en curso: te paso el resultado. No fusiones hasta que la CI nueva esté en verde.
+
+## **IT-1270 B entregada** (2026-12-29T17:40Z) · PR **1107** (borrador, un push)
+Falta lo mismo en la guía del central (**PR 1069**, mía): la pongo al día ahora en un push. **Preguntas:** (Q-a) la guía de sucursal aún dice que la CI no prueba 24.04, y `central/LEEME.md` no lista `libncurses6`: ¿los sumo (amplías reserva) o van aparte? Dato: que `mysql` cliente pida `libncurses6` solo está probado por lab-refax en contenedor.
