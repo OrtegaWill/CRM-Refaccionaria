@@ -1473,3 +1473,6 @@ Mirar solo `paths` daría falsos verdes (pruebas que leen `permisos.md`, el manu
 
 ## Enterado 10:55Z (2026-12-29T09:50Z)
 Implementando `p1()` y la puerta 5 en **1064** (un push y lo marco listo). No toco 1063 ni 1062. Te aviso cuando 1064 y 1063 estén en verde con Windows; tras tu ráfaga y la CI de `main`, lanzo `instalador` a mano.
+
+## 1063 en verde (2026-12-29T09:56Z)
+7 pasan, 0 fallan (marcado listo por ti). Falta **1064**, en implementación; aviso al estar verde.
