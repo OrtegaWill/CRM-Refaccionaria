@@ -772,3 +772,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - IT-1284 e IT-1286 van después de IT-1032 (PR 845). Esa rama trae cuatro textos nuevos en tú.
     - IT-1281 e IT-1282 tocan archivos de las ramas de IT-915 e IT-973.
   - **PR 1089:** la segunda corrida (52571083001) sigue en cola.
+- 11:38 CDMX **CI filtrada en verde del PR 1096 (IT-1229) en la cabeza 1fd6ef758861208d5eed7155ff57af92d1fa6cbd.** Su corrida de recorridos la lanzo cuando termine la de 1089, que sigue en cola.
