@@ -1,4 +1,4 @@
-Latido: 2026-12-29T19:31Z · estado: TRABAJANDO · hito: main congelada; 1291, 1292, 1293 y 1249B en ramas
+Latido: 2026-12-29T19:41Z · estado: TRABAJANDO · hito: main congelada; 1291, 1292, 1293 y 1249B en ramas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
