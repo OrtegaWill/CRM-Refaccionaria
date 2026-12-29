@@ -16,12 +16,13 @@ internal static class RutasDeVentasEnEspera
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(256 * 1024);
+        var limiteSinCuerpo = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         grupo.MapPost("/ventas-espera", CrearAsync).ConPermiso(PermisosDeVentas.VentaCrear).Idempotente().WithMetadata(limite);
         grupo.MapGet("/ventas-espera", ListarAsync).ConSesion();
         grupo.MapGet("/ventas-espera/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarVentasEnEspera caso, CancellationToken ct) =>
             RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
         grupo.MapDelete("/ventas-espera/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarVentasEnEspera caso, CancellationToken ct) =>
-            RespuestasCaja.Respuesta(http, await caso.RecuperarAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeVentas.VentaCrear).Idempotente();
+            RespuestasCaja.Respuesta(http, await caso.RecuperarAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeVentas.VentaCrear).Idempotente().WithMetadata(limiteSinCuerpo);
     }
 
     private static async Task<IResult> CrearAsync(HttpContext http, IContextoOperacion c, AdministrarVentasEnEspera caso, CancellationToken ct)

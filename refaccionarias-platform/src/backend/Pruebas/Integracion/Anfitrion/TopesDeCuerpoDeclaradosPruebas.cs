@@ -39,13 +39,13 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
     {
         ["DELETE /api/v1/core/sesiones"] = K64,
         ["DELETE /api/v1/core/usuarios/{id:guid}/asignaciones/{asignacionId:guid}"] = K64,
-        ["DELETE /api/v1/pos/ventas-espera/{id:guid}"] = Sin,
+        ["DELETE /api/v1/pos/ventas-espera/{id:guid}"] = K64,
         ["DELETE /api/v1/syn/dispositivos/{id:guid}/codigo"] = K16,
         ["DELETE /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}"] = K64,
         ["DELETE /api/v1/tal/recepciones-borrador/{id:guid}"] = K64,
-        ["DELETE /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}"] = Sin,
-        ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = Sin,
-        ["DELETE /api/v1/ter/terceros/{id:guid}/roles/{rol}"] = Sin,
+        ["DELETE /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}"] = K64,
+        ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = K64,
+        ["DELETE /api/v1/ter/terceros/{id:guid}/roles/{rol}"] = K64,
         ["PATCH /api/v1/syn/dispositivos/{id:guid}"] = K16,
         ["POST /api/v1/aut/aplicaciones"] = K64,
         ["POST /api/v1/aut/aplicaciones/{id:guid}/revisar"] = K64,
@@ -250,15 +250,15 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/ter/tipos-unidad"] = K64,
         ["POST /api/v1/ter/unidades"] = K64,
         ["POST /api/v1/ter/unidades/{id:guid}/cambiar-propietario"] = K64,
-        ["POST /api/v1/ven/anticipos/{id:guid}/aplicar"] = Sin,
-        ["POST /api/v1/ven/anticipos/{id:guid}/devolver"] = Sin,
+        ["POST /api/v1/ven/anticipos/{id:guid}/aplicar"] = K64,
+        ["POST /api/v1/ven/anticipos/{id:guid}/devolver"] = K64,
         ["POST /api/v1/ven/cotizaciones"] = K256,
         ["POST /api/v1/ven/cotizaciones/{id:guid}/convertir"] = K256,
         ["POST /api/v1/ven/cotizaciones/{id:guid}/perder"] = K256,
         ["POST /api/v1/ven/devoluciones"] = K256,
         ["POST /api/v1/ven/devoluciones/calcular"] = K256,
         ["POST /api/v1/ven/documentos"] = K256,
-        ["POST /api/v1/ven/documentos/{id:guid}/aplicar-saldo-favor"] = Sin,
+        ["POST /api/v1/ven/documentos/{id:guid}/aplicar-saldo-favor"] = K256,
         ["POST /api/v1/ven/documentos/{id:guid}/cancelar"] = K256,
         ["POST /api/v1/ven/precios/calcular"] = K256,
         ["POST /api/v1/ven/reglas-descuento"] = K64,
@@ -414,6 +414,15 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
     {
         await using var central = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         Comparar("central", TablaDelCentral, Actuales(central.Servicios));
+    }
+
+    [Fact]
+    public void IT1171_1_ninguna_ruta_de_escritura_queda_sin_tope()
+    {
+        var sinTope = TablaDeSucursal.Where(p => p.Value == Sin).Select(p => "sucursal " + p.Key)
+            .Concat(TablaDelCentral.Where(p => p.Value == Sin).Select(p => "central " + p.Key))
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.True(sinTope.Count == 0, "Rutas de escritura sin tope de cuerpo (ADR-011): " + string.Join("; ", sinTope));
     }
 
     /// <summary>Un módulo con tope: la ruta representativa (idempotente), su tope y la tabla de su módulo.</summary>
