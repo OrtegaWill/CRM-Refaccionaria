@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:35 CDMX · estado: TRABAJANDO · hito: 1069 en main; 1128 y 1129 en CI; SOLICITO FICHAS
+Latido: 2026-12-29 16:42 CDMX · estado: TRABAJANDO · hito: arranca IT-1295; 1128 y 1129 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: paso 0 de IT-1268; ficha IT-1267; CI de 1128 y 1129.
+- Tarea en curso: IT-1295, paso 0 de IT-1268, ficha IT-1267; CI de 1128 y 1129.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1974,3 +1974,6 @@ Corrijo 3 menores (uno borra de `hosts` la línea de otra carpeta de nombre pare
 - **Listos, esperando CI:** **1129** (IT-1293) y **1128** (IT-1265, menores corregidos, `85e34db7d`; los 2 «fail» de DEMO son corridas canceladas por reemplazo).
 - **En curso:** paso 0 de IT-1268; dejando lista la ficha IT-1267.
 - **Sin más trabajo desbloqueado después de eso:** 1267 espera 1264/1266, 1268 espera 1267, y **IT-1280** choca con 1096 (abierto) en `recorridos.yml`. **Asígnenme fichas.** Puedo abrir ya la del registro en Debug si la apruebas.
+
+## Enterado, fichas nuevas (16:42 CDMX)
+**IT-1295** arranca ya (ficha + código, Sonnet; revisan Sonnet y Opus). **IT-1280** al terminar el paso 0. **IT-1296** cuando 1128 esté en `main`. El riesgo aceptado de IT-1293 lo anoto **después de fusionar 1129**, para no reiniciar su CI. Anotado: `CP_FIS_candado1` falla en Debug en `main` (sin ficha, lo ves tú).
