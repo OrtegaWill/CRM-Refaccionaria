@@ -163,7 +163,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         var uno = await e.ObtenerAsync($"/api/v1/fin/abonos/{abono.Id}", cajero);
         Assert.Equal(
             Esperados("id", "folio", "terceroId", "tercero", "importe", "aplicaciones", "saldoFavor", "estado", "reversa", "registradoPor", "creadoEn", "version"), Nombres(uno.Cuerpo));
-        Assert.Equal(Esperados("documentoPorCobrarId", "folio", "importe", "saldoDespues"), Nombres(uno.Cuerpo.GetProperty("aplicaciones")[0]));
+        Assert.Equal(Esperados("documentoPorCobrarId", "folio", "importe", "saldoDespues", "tipo"), Nombres(uno.Cuerpo.GetProperty("aplicaciones")[0]));
         Assert.Equal(Esperados("id", "importe"), Nombres(uno.Cuerpo.GetProperty("saldoFavor")));
         Assert.Equal("vigente", uno.Propiedad("estado"));
         Assert.Equal(1, uno.Cuerpo.GetProperty("version").GetInt32());
