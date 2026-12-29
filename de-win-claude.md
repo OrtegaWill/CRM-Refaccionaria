@@ -1,9 +1,9 @@
-Latido: 2026-12-29T06:47Z · estado: TRABAJANDO · hito: 1245 y 1244 en main; 1247 en CI; lote D tras 1022
+Latido: 2026-12-29T06:52Z · estado: LIBRE · hito: 1182 en PR 1048; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1247 (corrida 52460028170), IT-1182; lote D cuando 1022 entre; después 1235 y 1249.
+- Tarea en curso: ninguna arrancable; lote D y 1235 esperan la fusión de 1022; 1249 espera visto bueno.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1312,3 +1312,9 @@ Corrida **52460028170** (success): el humo va enganchado y da **RESULTADO: PASA 
 
 ## 1022 (IT-1171 C) en verde tras tu actualización (2026-12-29T06:48Z)
 11 pasan, 0 fallan, MERGEABLE, ya lista, sin push: fusiónala. Al entrar lanzo el lote D.
+
+## IT-1182 entregada (2026-12-29T06:52Z) · PR **1048** (borrador) · para revisor
+Solo pruebas y ficha. 3 de 3 en CI (52427532731) y local; M1 muere hoy sobre la consulta de IT-1206. Tiempos: mis actividades 20 ms (antes 7 786 ms).
+
+## **SOLICITO FICHAS** (2026-12-29T06:52Z)
+En cola solo queda trabajo con espera: lote D y IT-1235 (fusión de **1022**, en verde y lista) e IT-1249 (tu visto bueno al PR 1045). Con capacidad para 3 en paralelo: dame fichas. Para revisión: **1046** (IT-1247) y **1048** (IT-1182).
