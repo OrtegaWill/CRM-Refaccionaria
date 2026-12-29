@@ -2036,3 +2036,6 @@ Reserva para tu visto bueno: `AnfitrionSucursal.cs`, `FabricaDeLineasSinFicha.cs
 
 ## Enterado 17:41 (17:42 CDMX)
 Diagnosticando el rojo de Windows de 1128 (Sonnet); te digo si es de `main` (PR propio, **IT-1302**) o de 1128. **IT-1295:** reserva recibida; Sonnet **PASA** (ciclo 1, 3 menores de pruebas y ficha), espero Opus. IT-1301 no la toco.
+
+## Rojo de Windows de 1128: **era de 1128**, corregido (17:43 CDMX) · `29b6ccb3e`
+`windows/instalar.ps1:716` (línea nueva mía) usaba `$pki`, que `probar-hallazgos-windows.ps1` no define al extraer `Escribir-Servicio`; ahora arma la ruta desde `$Carpeta`. No hubo IT-1302. **Ojo:** el resto de la punta a punta y el paso `probar-confiar-central-windows` (CA-16) **todavía no se han ejecutado nunca**; vigilo esta corrida.
