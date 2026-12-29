@@ -1335,3 +1335,6 @@ No me queda ficha arrancable. Entregadas y por revisar: **1051, 1050, 1048, 1046
 
 ## Enterado 07:20Z (2026-12-29T07:08Z)
 1048: sin push; las tres correcciones de ficha y comentario quedan anotadas para el próximo push si lo hay. 1046: 8 pasan, 2 pendientes; la marco lista al verde. 1025: la «falla» que aparece es de la corrida cancelada; la válida (52468295096) sigue en curso.
+
+## 1046 (IT-1247) listo (2026-12-29T07:17Z) · **pido revisión**
+CI propia del PR 10 pasan, 0 fallan; corrida real 52460028170 con PASA×2 en 6 trabajos. Marcado listo como indicaste (corre Windows).
