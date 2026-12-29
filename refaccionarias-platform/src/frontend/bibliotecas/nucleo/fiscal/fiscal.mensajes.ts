@@ -2,8 +2,8 @@ import type { ErrorDeApi } from '../comun/llamar-api';
 
 /** Textos de los errores de configuración de FIS por código (SPEC-FIS-001 §6.1 puntos 6, 14 y 15). */
 export const MENSAJES_FIS: Readonly<Record<string, string>> = {
-  'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
-  'fis.emisor.incompleto': 'Primero captura el emisor: RFC, nombre y régimen fiscal.',
+  'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
+  'fis.emisor.incompleto': 'Primero capture el emisor: RFC, nombre y régimen fiscal.',
   'fis.certificado.no_disponible':
     'No hay certificado de sello disponible o falta la llave maestra de la instalación. Se puede vender, pero no facturar.',
   'fis.proveedor.no_configurado': 'Falta configurar el proveedor de timbrado.',
@@ -18,7 +18,7 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.certificado.vencido': 'El certificado no está vigente en este momento.',
   'fis.certificado.de_otro_rfc': 'El RFC del certificado no es el del emisor.',
   'fis.certificado.no_es_de_sello':
-    'No se confirmó que sea un certificado de sello digital y no una e.firma. Marca la confirmación si lo es.',
+    'No se confirmó que sea un certificado de sello digital y no una e.firma. Marque la confirmación si lo es.',
   'fis.certificado.ya_registrado': 'Ese certificado ya está registrado y activo.',
   'fis.certificado.transicion_invalida': 'El certificado ya está retirado.',
   // Facturar y consultar (renglón D).
@@ -29,10 +29,10 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'BR-FIS-005': 'Faltan claves del SAT validadas y vigentes. La venta no se detiene (BR-FIS-005).',
   'BR-CAT-006': 'El comprobante no cuadra con la venta y no se timbra (BR-CAT-006).',
   'fis.comprobante.ya_registrado':
-    'Ese intento ya se usó con otros datos. Vuelve a abrir la facturación de la venta.',
+    'Ese intento ya se usó con otros datos. Vuelva a abrir la facturación de la venta.',
   'fis.comprobante.sin_timbrar': 'El comprobante aún no está timbrado: todavía no hay XML.',
   'fis.receptor.publico_en_general':
-    'El público en general no lleva datos fiscales: elige o da de alta a quien pide la factura.',
+    'El público en general no lleva datos fiscales: elija o dé de alta a quien pide la factura.',
   'fis.receptor.no_es_el_cliente':
     'El receptor no es el cliente de la venta: solo una venta a público en general se factura a otro.',
   'fis.documento.cancelado': 'La venta está cancelada: no se puede facturar.',
@@ -42,14 +42,14 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.documento.credito_no_habilitado': 'Facturar ventas a crédito no está habilitado.',
   'fis.documento.linea_en_cero': 'La venta tiene una línea en cero y no se puede facturar.',
   'fis.documento.moneda_no_admitida': 'La moneda de la venta no se admite para facturar.',
-  'fis.forma_pago.requerida': 'Elige la forma de pago.',
+  'fis.forma_pago.requerida': 'Elija la forma de pago.',
   // Factura consolidada (SPEC-VEN-004 §5 y §7).
   'fis.documento.otro_cliente':
     'Ese documento es de otro cliente: la factura consolidada solo junta documentos del mismo cliente.',
   'fis.documento.en_factura_global':
     'Ese documento ya está en una factura global: no entra a la factura consolidada.',
   'fis.forma_pago.distinta':
-    'Los documentos marcados no tienen la misma forma de pago: factúralos por separado.',
+    'Los documentos marcados no tienen la misma forma de pago: factúrelos por separado.',
   // Factura global (renglón G).
   'fis.global.sin_periodicidad':
     'No está definida la periodicidad de la factura global: no se emite hasta que el contador la confirme.',
@@ -61,28 +61,28 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.global.periodo_ya_emitido':
     'El periodo ya tiene factura global. Las ventas que llegaron después quedan en «ventas sin comprobante».',
   'fis.global.propuesta_desactualizada':
-    'Las ventas del periodo cambiaron. Revisa la propuesta nueva y vuelve a confirmar.',
+    'Las ventas del periodo cambiaron. Revise la propuesta nueva y vuelva a confirmar.',
   'fis.global.a_credito': 'Venta a crédito.',
   'fis.global.total_en_cero': 'Total en cero.',
   'fis.global.con_comprobante': 'Ya tiene un comprobante.',
   'fis.texto.no_valido':
-    'Un texto de la venta o del cliente no se puede poner en la factura. Revísalo.',
+    'Un texto de la venta o del cliente no se puede poner en la factura. Revíselo.',
   'fis.cancelacion.motivo_no_valido':
-    'El motivo de cancelación no es válido. Revisa el motivo y, si pide un comprobante que lo sustituya, que esté indicado.',
+    'El motivo de cancelación no es válido. Revise el motivo y, si pide un comprobante que lo sustituya, que esté indicado.',
   'fis.catalogo.archivo_no_valido':
-    'El archivo de catálogos no es válido. Revisa que sea el archivo correcto y vuelve a cargarlo.',
+    'El archivo de catálogos no es válido. Revise que sea el archivo correcto y vuelva a cargarlo.',
   'fis.comprobante.con_relacionados':
-    'El comprobante tiene notas de crédito vivas relacionadas. Cancélalas antes, en orden.',
+    'El comprobante tiene notas de crédito vivas relacionadas. Cancélelas antes, en orden.',
   'fis.comprobante.no_descargado':
-    'No se pudo descargar el XML de ese folio fiscal. Verifica el folio o intenta más tarde.',
+    'No se pudo descargar el XML de ese folio fiscal. Verifique el folio o intente más tarde.',
   'fis.comprobante.sustitucion_en_curso':
-    'El comprobante tiene una sustitución en curso. Espera a que se resuelva: el original no se cancela por separado mientras tanto.',
+    'El comprobante tiene una sustitución en curso. Espere a que se resuelva: el original no se cancela por separado mientras tanto.',
   'fis.comprobante.transicion_no_valida':
     'Esa acción no es válida con el estado actual del comprobante.',
   'fis.comprobante.ya_enviado':
     'Solo se descarta un comprobante pendiente que no se está enviando ni confirmando: este ya se envió o ya terminó.',
   'fis.nota_credito.en_espera':
-    'La nota de crédito todavía no se puede emitir. No se guardó nada; intenta de nuevo cuando se cumpla lo que falta.',
+    'La nota de crédito todavía no se puede emitir. No se guardó nada; intente de nuevo cuando se cumpla lo que falta.',
   'fis.nota_credito.ya_reintentada':
     'Esa nota de crédito ya se volvió a emitir. Se reintenta el último intento, no uno anterior.',
   'fis.nota_credito.ya_viva': 'La devolución ya tiene otra nota de crédito viva.',

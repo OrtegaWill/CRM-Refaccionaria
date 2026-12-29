@@ -129,7 +129,7 @@ function describirFaltante(f: FaltanteDeClave): string {
         </div>
       } @else if (sinRespuesta()) {
         <ui-aviso tono="advertencia" titulo="No llegó la respuesta del servidor" data-sin-respuesta>
-          No se sabe si la factura quedó registrada. No cambies los datos: consulta, o repite el
+          No se sabe si la factura quedó registrada. No cambie los datos: consulte, o repita el
           mismo envío; no se factura dos veces.
         </ui-aviso>
         @if (nota(); as n) {
@@ -197,7 +197,7 @@ function describirFaltante(f: FaltanteDeClave): string {
               </div>
             } @else {
               <ui-aviso tono="informacion" titulo="Venta a público en general" data-publico>
-                Elige a quién se factura. Si nadie la pide, irá a la factura global.
+                Elija a quién se factura. Si nadie la pide, irá a la factura global.
               </ui-aviso>
               <app-elegir-receptor (elegido)="elegirReceptor($event)" />
             }
@@ -301,7 +301,7 @@ function describirFaltante(f: FaltanteDeClave): string {
               />
               @if (opciones().length) {
                 <fieldset class="seccion" data-formas>
-                  <legend>Forma de pago (elige una)</legend>
+                  <legend>Forma de pago (elija una)</legend>
                   @for (o of opciones(); track o) {
                     <label class="casilla-fila">
                       <input
@@ -661,11 +661,11 @@ export class FacturarDialogo {
     this.limpiarErrores();
     const uso = this.uso().trim();
     if (!uso) {
-      this.errorDeUso.set('Elige el uso del CFDI.');
+      this.errorDeUso.set('Elija el uso del CFDI.');
       return;
     }
     if (this.opciones().length && !this.forma()) {
-      this.error.set({ clase: 'regla', mensaje: 'Elige la forma de pago.', recargar: false });
+      this.error.set({ clase: 'regla', mensaje: 'Elija la forma de pago.', recargar: false });
       return;
     }
     await this.enviar({
@@ -692,7 +692,7 @@ export class FacturarDialogo {
     this.ocupado.set(false);
     if (r.ok) this.mostrar(r.valor, false);
     else if (r.error.clase === 'no-existe') {
-      this.nota.set('Todavía no aparece registrada. Puedes repetir el mismo envío.');
+      this.nota.set('Todavía no aparece registrada. Puede repetir el mismo envío.');
     } else this.nota.set(r.error.mensaje);
   }
 
@@ -744,7 +744,7 @@ export class FacturarDialogo {
       this.error.set({
         ...e,
         mensaje:
-          'La venta o los datos fiscales cambiaron. Se volvieron a leer: revísalos y factura de nuevo.',
+          'La venta o los datos fiscales cambiaron. Se volvieron a leer: revíselos y facture de nuevo.',
       });
       await this.cargar();
       return;
