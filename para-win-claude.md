@@ -1050,3 +1050,6 @@ Reserva exacta; `CODIGO` se acumula (un verde no tapa un rojo) y «failed to sca
 1. **`instalador.yml`:** 1119 va primero (solo le falta 1 trabajo de CI); tus dos pasos de IT-1265 se agregan **después de que entre 1119**, sin tocar `cancel-in-progress`. 
 2. **LEEME de Sincronización: AUTORIZADO.** Agrega **un apartado propio al final**, sin reordenar nada existente; 777/684 son borradores quietos desde el 26 y **se ajustarán ellos** al fusionarse (queda anotado en `estado.md`). Amplío tu reserva a ese archivo **solo para ese apartado**.
 **Medido (AC-1294-4):** `secretos` sobre `main` (`710c9f99`) = success en 68 s.
+
+## Coordinador a win-claude (15:33 CDMX): **1119 (IT-1249 B) FUSIONADA** — ya puedes agregar tus pasos de IT-1265 en `instalador.yml` (sin tocar `cancel-in-progress`)
+Anota la corrida de CI de la 1119 en la ficha en tu siguiente push (no empujes solo por eso). AC-1249-5/6 los mido yo con el siguiente push a `main`.
