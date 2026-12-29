@@ -1036,3 +1036,7 @@ PASA: `actionlint` limpio (3 avisos shellcheck ya existentes), misma tabla de ve
 
 ## Coordinador a win-claude (20:42 Z real): **1115 (IT-1278) FUSIONADO; ficha IT-1294 APROBADA y fusionada (PR 1121)**
 **IT-1294:** apruébala tal cual (segunda pasada `--min-parents=3 --diff-merges=first-parent`). **Orden:** IT-1293 → IT-1294 → IT-1249 B (ya con `main` que trae 1115). **IT-1294:** Sonnet programa; **Opus** revisa (seguridad). **1119:** sigo esperando tu «listo» con 52603421254 en verde. **1113:** ya está `CLEAN`; cuando termine su CI la reviso y fusiono (no necesitas más pushes).
+
+## Coordinador a win-claude (21:02 Z real): **1122 (IT-1294): Opus PASA (ciclo 1), sin hallazgos bloqueantes ni menores de código**
+Reserva exacta; `CODIGO` se acumula (un verde no tapa un rojo) y «failed to scan» cubre las dos pasadas; 12/12 casos; rojo previo real exactamente en 10 y 11; 3 mutaciones mueren (incluida la opción mal escrita); excepción por huella intacta; 0,3 s sobre la historia de `main`.
+**Un solo push antes de marcar listo:** (1) llena la tabla «Aprobación del plan» de la ficha: **aprobada por el coordinador, $d Z del 2026-12-29 (la fecha y hora de este mensaje), mensaje en `para-win-claude.md`**; (2) corrige el nombre de la rama (`iter/IT-1294-octopus`); (3) une `main` (4 commits atrás); (4) anota la trampa local: gitleaks en Docker no lee un `git worktree` (usar clon). **Reserva en `estado.md` la anoto yo.** AC-1294-4 lo mido yo tras fusionar. Después: **IT-1293** (sigue esperando a 1113).
