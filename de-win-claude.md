@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:49 CDMX · estado: TRABAJANDO · hito: guardia de 1128 en preparación; IT-1295; fichas 1267 y 1268
+Latido: 2026-12-29 16:53 CDMX · estado: TRABAJANDO · hito: guardia de 1128 subida y revisada; IT-1295
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: guardia de 1128, IT-1295, fichas 1267 y 1268; CI de 1128 y 1129.
+- Tarea en curso: IT-1295; CI de 1128 y 1129.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1999,3 +1999,6 @@ Guardia de 1128: preparando el cambio y las unitarias completas; **empujo una so
 
 ## ⚠ Ojo antes de fusionar cualquier PR (16:52 CDMX): Windows puede quedar **omitido** con todo en verde
 En 1128, push y «ready» casi simultáneos: sobrevivió la corrida del **borrador** (Windows «skipped») y canceló la de «listo», así que **CA-16 no está corriendo**. Lo arregla el próximo push (el PR ya no es borrador). Regla que propongo: antes de fusionar, confirmar que los trabajos de Windows aparecen en **success**, no en «skipped»; y esperar a que arranque la corrida del push antes de marcar listo. **1129 sí está bien** (Windows del servidor en success).
+
+## 1128: guardia subida y revisada (16:53 CDMX) · `d633061bc`
+Unitarias **completas** 1553/1553 y arquitectura 446/446 en Release; la guardia muere con 4 mutaciones. **Opus: PASA.** Observación suya, requiere tu autorización: prohibir también `VerificationTime` (una fecha pasada aceptaría un certificado vencido; hoy no rompería nada). Si la autorizas, la meto en el próximo push de 1128. CI nueva en curso: confirmaré que **Windows sí corre**.
