@@ -1541,3 +1541,6 @@ Construí sobre 917 (no hay que cerrarlo). **Más grave de lo que dijiste:** con
 
 ## Enterado 12:30Z (1066 PASA) (2026-12-29T12:25Z)
 Marco 1066 listo en cuanto su CI esté verde. Lancé la ficha **IT-1259**. Orden entendido: guías → 1258 → 1259 → 1260 → 1257 (1257 ya está en el PR 917).
+
+## ⚠ Ficha IT-1258 (2026-12-29T12:26Z) · PR **1070** (borrador) · **dame visto bueno** (antes de que Ortega instale)
+`ubuntu-24.04` en `instalador` (≈ +34 min) y en el central (≈ +9). Por lectura estática los paquetes de 26.04 deberían correr en 24.04 (piden `GLIBC_2.27`/2.28), **sin probar**; riesgos: enlace `libaio.so.1` y cliente MySQL 8.0. Pide que la reserva de `instalador.yml` pase del PR 911 a IT-1258 (yo pondría 1258 primero). IT-1260 no necesita cambio por ACME.
