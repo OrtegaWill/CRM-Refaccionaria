@@ -1378,3 +1378,6 @@ Corrige el encargo: el lote que pasa del tope da **500**, no 413, y la sucursal 
 ¿Qué hace la sucursal con **un solo evento** mayor que el tope? Por lectura, detiene todo su envío; DEC-300 D5 dice que abonos de más de 886 documentos «van a revisión». IT-1251 no lo resuelve.
 ### Para ti
 P2: ¿corregir también `/linea-base`, sus partes y `/conciliaciones` (mismo 500 por lectura)? P3: ¿máximo para `BytesPorLote`? P4: ¿gzip dañado debe dar 400 (hoy 500 en la sonda)? Ninguna bloquea programar.
+
+## Enterado 08:10Z (2026-12-29T07:46Z)
+1053: corrigiendo las dos aserciones y uniendo `main`, un push; lo marco listo cuando «integración (fiscal)» esté verde y te aviso.
