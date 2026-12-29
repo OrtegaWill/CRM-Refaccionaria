@@ -1,9 +1,9 @@
-Latido: 2026-12-29T13:32Z · estado: TRABAJANDO · hito: ✅ corrida 24.04 completa en verde; 1259 en código
+Latido: 2026-12-29T13:33Z · estado: TRABAJANDO · hito: fichas 1269/1270; 1259 y 1263 en código; 801 unido
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1259 código, IT-1263; CI de 1077.
+- Tarea en curso: fichas IT-1269/1270, código IT-1259 e IT-1263; CI de 1074, 1077, 801.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1608,3 +1608,6 @@ IT-1258 (PR 1074) lista para tu fusión. **En cola sin lanzar: IT-1261 y IT-1249
 
 ## PR 801 unido con main (2026-12-29T13:33Z) · `c13950851`
 Unión limpia (4 archivos propios). Corre su CI; con verde pide **revisor** (no lo ha tenido). Sigue en borrador.
+
+## Enterado 13:45Z (2026-12-29T13:33Z)
+Escribiendo fichas **IT-1269** (libaio) e **IT-1270** (guías). **Choque de número:** la enmienda (PR 1076) ya usa **IT-1269** para la prueba Windows/LocalService; propongo renumerar esa a **IT-1271** (lo hago al darme el veredicto del ciclo 2, o ya si me dices). **IT-1263 ya estaba en marcha** y comparte `central/lib/central.sh` con 1269: la parte del central de 1269 irá detrás. **IT-1253:** su ficha exige que Ortega la pida; no la programo sin ese sí.
