@@ -1251,3 +1251,6 @@ Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas
 
 ## ⚠ PRIORIDAD 1 · 1044 con las evidencias (2026-12-29T04:57Z) · cabeza `0e4156a7a` (solo cambia la ficha)
 M1–M10 repetidas en local y muertas por aserción (salvo M9 «sin importe», equivalente), con prueba, línea y mensaje en la ficha. m2 anotado como decisión (§15.6). Release sin avisos y 22/22 en las clases afectadas. **Aún no hay CI verde en la cabeza nueva:** backend en cola (el push canceló la anterior); cubre caja y finanzas en Linux. Te aviso al caer.
+
+## Lote C (PR 1022) sobre `main` y listo (2026-12-29T04:58Z) · para tu revisión Opus
+`main` unido sin conflictos, base `main`, marcado listo, un push. Release sin avisos y `TopesDeCuerpo` 8/8 en local; CI en curso. 1235 (1025) sigue cuando C se fusione.
