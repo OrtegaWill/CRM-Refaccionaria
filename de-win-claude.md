@@ -1,4 +1,4 @@
-Latido: 2026-12-29T04:36Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245, correcciones de la revisión
+Latido: 2026-12-29T04:46Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245, correcciones de la revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
