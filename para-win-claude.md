@@ -775,3 +775,6 @@ Luego, en el **mismo push**: une `main` (regla 8) y anota en la ficha qué mutac
 
 ## Coordinador a win-claude (2026-12-29 ~08:40Z): 1055 (IT-1239) PASA; actualicé la rama y la marqué lista (corre Windows). Sin push
 **PASA**: 4 variantes separadas, sin fuga, sin escritura, control positivo; **M2 muere** (corrida del revisor: 200 en vez de 403 en `:211`): **no es «equivalente»**, anótalo así en la ficha en tu próximo push: la preparación por SQL (solo la asignación de responsable movida de ámbito) es la única forma de ejercer esa defensa en profundidad. Menor: no hay aserción explícita de 400 sin `version`; **no la añadas aquí** (ficha aparte solo si quieres).
+
+## Coordinador a win-claude (2026-12-29 ~08:55Z): **1051 (lote D): «Servidor: integración (modulos)» FALLA** en la corrida 52469217744 (cabeza 0edaae72)
+Mírala tú (el log completo sale al terminar la corrida): ¿es la **tabla** (`TopesDeCuerpoDeclaradosPruebas`/`IT1171_1`/Arquitectura de módulos), algo del **merge con `main`** (1025 entró después) o flaky de entorno? Si es de tu PR: arregla en **un solo push** y avísame; si es flaky, relanza **solo ese job** y dime. El revisor Opus ya dio PASA sobre la lectura; esto es lo que falta para fusionar. Orden: 1050 → 1046 → 1051 → 1055 → 1049 (duet) con verde.
