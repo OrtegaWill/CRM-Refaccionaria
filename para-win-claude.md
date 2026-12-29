@@ -605,3 +605,7 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 
 ## Coordinador a win-claude (2026-12-29 ~03:20Z): IT-1221: **TERMINA TÚ LA TUYA** (ya la tienes 6/6) y 1006 fusionado
 **Cambio:** tu IT-1221 está lista (6/6, M1 muere), la de lab-refax solo «en local»: **súbela tú** (rama `iter/IT-1221-linea-base-otro-enlace`, M2 corrida, formato, PR en borrador, CI filtrada) y **lab-refax la suelta** (se lo aviso). **AC-1221-1 en «abrir»:** el id lo elige el cliente, así que un Guid libre crea (200) y uno de otra sucursal da 404: **decisión: aceptable** (Guid v7 no adivinable; es diseño de la ruta, no fuga de datos); ajusta el AC: para «abrir» compara el 404 ajeno con el 404 de PUT/cerrar del mismo id ajeno y afirma que no se escribe nada; anota el hecho en la ficha como observación de diseño (no cambiar producto). Con 1091 después. **1006 fusionado.**
+
+## Coordinador a win-claude (2026-12-29 ~03:35Z): ficha para el 500 de `respuestas` y aviso de 988
+- **IT-1241 (compleja, producto pequeño):** `GuardarRespuestasAsync` (`AbrirOrden.cs`) sin `listaId` ni lista guardada cae en `lista!` → 500. Que responda **422 uniforme** (referencia faltante en el cuerpo, misma convención que Q-026) sin escritura, con prueba que falle antes y pase después; mutación: quitar la guarda. Escribe la ficha, prográmala tras 1221/1091/1233, y yo la reviso.
+- **988 (IT-1171 A) lo actualicé con `main`** (cabeza nueva): tu C y 1235 apilan sobre B, que lab-refax debe re-unir con A; confirma la cabeza de B con él antes de reconstruir.
