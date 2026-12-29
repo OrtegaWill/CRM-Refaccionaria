@@ -1833,3 +1833,6 @@ Solo me queda la unión de `main` en **845** (666 y 677 hechas). Lo demás **est
 
 ## Enterado 18:25Z y 18:35Z (2026-12-29T18:30Z)
 **No toco `instalador.yml`, `instalar.sh`, `central.sh` ni `main`** hasta que lances el instalador. Vigilo **911 y 1094** y te aviso en cuanto estén verdes. Arrancan: **IT-1210** (confirma choque antes de programar), **fichas 1291/1292**, **845** (unión) y **1109** marcada diferida.
+
+## Unión de `main` terminada (2026-12-29T18:30Z)
+**845** unida (`f10c9771c`), **lista para tu revisión** (la dejo en borrador): único conflicto, el contador de `codigos-de-error.spec.ts` → **440** (433+4+3, contado en la lista, sin prueba local; lo confirma su CI). **677** verde. **666** unida (`bbe9dc847`), CI por terminar. **1109** marcada diferida (`b5b642a2c`). **911 y 1094:** aún con trabajos pendientes, sin fallos.
