@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# IT-931 (SPEC-INS-001 §4 y §5.1; DEC-214, DEC-276): prueba de humo después de instalar la sucursal en Linux. Una línea por comprobación
+# (PASA / AVISO / FALLA con la causa) y código de salida 1 si algo falla. No escribe datos, no usa credenciales y no imprime llaves,
+# contraseñas ni cuerpos de respuesta (DEC-276).
+# Uso: humo-posinstalacion.sh [--carpeta /opt/plataforma] [--servicio plataforma-sucursal] [--url https://127.0.0.1:443]
+#        [--huella AA:BB:..] [--version-esperada V] [--direccion-externa IP] [--puertos-cerrados 3306,3307] [--respaldo RUTA]
+#        [--ruta-protegida /api/v1/...]   (repetible)
+set -uo pipefail
+CARPETA=/opt/plataforma; SERVICIO=plataforma-sucursal; URL=https://127.0.0.1:443; HUELLA_ESPERADA=""; VERSION_ESPERADA=""
+EXTERNA=""; PUERTOS=""; RESPALDO=""; RUTAS=()
+SYSTEMCTL="${HUMO_SYSTEMCTL:-systemctl}"
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || { echo "FALLA  falta el valor de $1" >&2; exit 2; }
+  case "$1" in
+    --carpeta) CARPETA="$2";; --servicio) SERVICIO="$2";; --url) URL="${2%/}";; --huella) HUELLA_ESPERADA="$2";;
+    --version-esperada) VERSION_ESPERADA="$2";; --direccion-externa) EXTERNA="$2";; --puertos-cerrados) PUERTOS="$2";;
+    --respaldo) RESPALDO="$2";; --ruta-protegida) RUTAS+=("$2");; *) echo "FALLA  opción desconocida: $1" >&2; exit 2;;
+  esac; shift 2
+done
+[ "${#RUTAS[@]}" -gt 0 ] || RUTAS=(/api/v1/core/respaldos/estado)
+CA="$CARPETA/pki/autoridad-local.crt"; FALLAS=0
+pasa() { echo "PASA   $*"; }
+aviso() { echo "AVISO  $*"; }
+falla() { echo "FALLA  $*"; FALLAS=$((FALLAS + 1)); }
+# Código HTTP de una ruta, confiando solo en la autoridad local; sin credenciales y sin mostrar el cuerpo.
+codigo() { curl -sS -o /dev/null -w '%{http_code}' --max-time 10 --cacert "$CA" "$URL$1" 2> /dev/null || echo 000; }
+host_puerto() { local h="${URL#*://}"; h="${h%%/*}"; echo "${h%:*} ${h##*:}"; }
+
+# 1. Servicio activo
+if "$SYSTEMCTL" is-active --quiet "$SERVICIO" 2> /dev/null; then pasa "servicio activo ($SERVICIO)"; else falla "servicio inactivo ($SERVICIO)"; fi
+
+# 2. Salud (sin sesión) y base de datos
+cuerpo="$(curl -sS --max-time 10 --cacert "$CA" "$URL/api/v1/core/salud" 2> /dev/null || true)"
+if [ "$(codigo /api/v1/core/salud)" = 200 ] && grep -Eq '"estado" *: *"ok"' <<< "$cuerpo"; then pasa "salud ok"; else falla "salud no responde ok"; fi
+if grep -Eq '"baseDatos" *: *"ok"' <<< "$cuerpo"; then pasa "migraciones aplicadas: el servidor llegó a la base de datos"; else falla "migraciones: la base de datos no responde ok"; fi
+if [ -d "$CARPETA/migraciones" ] && [ -n "$(ls -A "$CARPETA/migraciones" 2> /dev/null)" ]; then pasa "carpeta de migraciones presente"; else falla "carpeta de migraciones vacía o ausente"; fi
+
+# 3. Versión instalada
+version="$(tr -d '[:space:]' < "$CARPETA/VERSION" 2> /dev/null || true)"
+if [ -z "$version" ]; then falla "versión: no hay VERSION en la carpeta"
+elif [ -n "$VERSION_ESPERADA" ] && [ "$version" != "$VERSION_ESPERADA" ]; then falla "versión instalada $version distinta de la esperada $VERSION_ESPERADA"
+else pasa "versión instalada $version"; fi
+
+# 4. Certificado del servidor: vigencia y cadena hacia la autoridad local; huella de la autoridad igual a la del instalador
+read -r H P <<< "$(host_puerto)"
+if [ ! -f "$CA" ]; then falla "certificado: no existe la autoridad local ($CA)"; else
+  hoja="$(mktemp)"; trap 'rm -f "$hoja"' EXIT
+  salida="$(echo | openssl s_client -connect "$H:$P" -servername "$H" -CAfile "$CA" 2> /dev/null)"
+  printf '%s\n' "$salida" | openssl x509 > "$hoja" 2> /dev/null
+  if [ ! -s "$hoja" ]; then falla "certificado: el servidor no presentó certificado"; else
+    if openssl x509 -in "$hoja" -noout -checkend 0 > /dev/null; then
+      if openssl x509 -in "$hoja" -noout -checkend $((30 * 86400)) > /dev/null; then pasa "certificado vigente"
+      else aviso "certificado vigente pero vence en 30 días o menos (DEC-214)"; fi
+    else falla "certificado vencido"; fi
+    if grep -q 'Verify return code: 0 ' <<< "$salida"; then pasa "certificado firmado por la autoridad local"; else falla "certificado no verifica contra la autoridad local"; fi
+  fi
+  real="$(openssl x509 -in "$CA" -noout -fingerprint -sha256 2> /dev/null | cut -d= -f2)"
+  if [ -z "$HUELLA_ESPERADA" ]; then falla "huella: falta --huella (la que mostró el instalador)"
+  elif [ "$(printf '%s' "$real" | tr -d ':' | tr 'a-f' 'A-F')" = "$(printf '%s' "$HUELLA_ESPERADA" | tr -d ': ' | tr 'a-f' 'A-F')" ]; then pasa "huella de la autoridad igual a la del instalador"
+  else falla "huella distinta: la autoridad instalada es $real"; fi
+fi
+
+# 5. Puertos cerrados al exterior (por omisión el de MySQL de la instalación)
+if [ -z "$EXTERNA" ]; then EXTERNA="$(hostname -I 2> /dev/null | tr ' ' '\n' | grep -v '^127\.' | head -1)"; fi
+if [ -z "$PUERTOS" ]; then PUERTOS="$(sed -n 's/^MYSQL_PUERTO=//p' "$CARPETA/configuracion/parametros-instalacion.env" 2> /dev/null | head -1)"; PUERTOS="${PUERTOS:-3306}"; fi
+if [ -z "$EXTERNA" ]; then aviso "puertos: no hay dirección externa que probar (use --direccion-externa)"; else
+  IFS=',' read -ra lista <<< "$PUERTOS"
+  for p in "${lista[@]}"; do
+    if (exec 3<> "/dev/tcp/$EXTERNA/$p") 2> /dev/null; then falla "puerto $p abierto en $EXTERNA"; else pasa "puerto $p cerrado al exterior"; fi
+  done
+fi
+
+# 6. Ruta de respaldo escribible
+if [ -z "$RESPALDO" ]; then RESPALDO="$(sed -n 's/^RESP_DESTINO=//p' "$CARPETA/configuracion/parametros-instalacion.env" 2> /dev/null | head -1)"; RESPALDO="${RESPALDO:-$CARPETA/respaldos}"; fi
+if [ -d "$RESPALDO" ] && prueba="$(mktemp "$RESPALDO/.humo.XXXXXX" 2> /dev/null)"; then rm -f "$prueba"; pasa "ruta de respaldo escribible ($RESPALDO)"; else falla "ruta de respaldo no escribible ($RESPALDO)"; fi
+
+# 7. Rutas protegidas: sin credencial deben responder 401
+for r in "${RUTAS[@]}"; do
+  c="$(codigo "$r")"
+  if [ "$c" = 401 ]; then pasa "ruta protegida $r responde 401 sin credencial"; else falla "ruta protegida $r respondió $c sin credencial (debía ser 401)"; fi
+done
+
+if [ "$FALLAS" -eq 0 ]; then echo "RESULTADO: PASA"; exit 0; fi
+echo "RESULTADO: FALLA ($FALLAS comprobaciones)"; exit 1
