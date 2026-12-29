@@ -26,6 +26,7 @@ import {
   respuestaDeInicio,
   responderPermisos,
 } from '../../pruebas/aplicacion';
+import { conBanderas } from '../banderas-instalacion';
 import { Cascaron } from './cascaron';
 import { SECCIONES } from './menu';
 import { routes } from '../app.routes';
@@ -203,6 +204,33 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       TestBed.resetTestingModule();
       const { el } = await montar([permiso('tal.orden.crear')], { banderas: { taller: true } });
       expect(enlaces(el)).toEqual(['Taller']);
+    });
+
+    it('AC-1123-2: compilado encendido y `banderas.json` que apaga `taller`: sin Taller en el menú', async () => {
+      const efectivo = conBanderas(
+        { urlApi: API, tokenTerminal: null, banderas: { taller: true } },
+        { banderas: { taller: false } },
+      );
+      expect(efectivo.banderas?.taller).toBe(false);
+      const { el } = await montar([permiso('tal.orden.crear')], { banderas: efectivo.banderas });
+      expect(enlaces(el)).toEqual([]);
+    });
+
+    it('AC-1123-3: una PC de mostrador no ve Taller aunque el usuario tenga permisos `tal.*`', async () => {
+      const ctl = configurar([{ path: '**', component: Captura }], { banderas: { taller: true } });
+      const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+      ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+      await p;
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush({
+        permisos: [permiso('tal.orden.consultar'), permiso('ter.cliente.consultar')],
+        // Los de «mostrador» (DEC-095): sin `tal`.
+        modulosDeLaPc: ['aut', 'cat', 'crm', 'fis', 'inv', 'rep', 'ter', 'ven'],
+      });
+      await Promise.resolve();
+      const f = TestBed.createComponent(Cascaron);
+      f.detectChanges();
+      expect(enlaces(f.nativeElement)).toEqual(['Clientes']);
+      ctl.expectNone((r) => r.url.startsWith(`${API}/tal`));
     });
 
     it('un permiso que no es de un módulo conocido, o que solo se le parece, no abre nada', async () => {
@@ -1246,5 +1274,69 @@ describe('Cascaron: franja de licencia (IT-630)', () => {
     expect(el.querySelector('main [data-franja-licencia]')?.textContent).toContain(
       'Aviso ficticio',
     );
+  });
+});
+
+describe('Encabezado con hasta cinco estatus; el sexto va en «Más» (DEC-320 g, IT-888)', () => {
+  afterEach(limpiar);
+  const RESPALDO = `${API}/core/respaldos/estado`;
+  const INSTALACION = `${API}/core/instalacion`;
+  const PERMISOS = [
+    { permiso: 'core.respaldo.consultar', limite: null },
+    { permiso: 'core.sucursal.administrar', limite: null },
+  ];
+  const respaldo = (conCertificado: boolean) => ({
+    ultimoRespaldoEn: '2026-12-01T03:00:00-06:00',
+    resultado: 'correcto',
+    semaforo: 'verde',
+    tareasFallidas: [{ tarea: 'prueba.una', falloEn: '2026-12-01T03:00:00Z', detalle: null }],
+    ...(conCertificado
+      ? {
+          certificado: {
+            venceEn: '2027-03-15T18:30:00+00:00',
+            diasRestantes: 30,
+            semaforo: 'amarillo',
+          },
+        }
+      : {}),
+  });
+
+  async function conEstatus(conCertificado: boolean) {
+    const m = await montar(PERMISOS, { banderas: { core002: true } });
+    m.f.detectChanges();
+    await tick();
+    m.ctl.expectOne(INSTALACION).flush({ tipo: 'demo', catalogos: 'pendientes' });
+    m.ctl.expectOne(RESPALDO).flush(respaldo(conCertificado));
+    await tick();
+    m.f.detectChanges();
+    await tick();
+    m.f.detectChanges();
+    return m;
+  }
+
+  it('con seis estatus, cinco quedan en la barra y el certificado pasa a «Más»', async () => {
+    const { el } = await conEstatus(true);
+    const barra = el.querySelector('header') as HTMLElement;
+    expect(barra.querySelector('[data-conexion]')).not.toBeNull();
+    expect(barra.querySelector('[data-aviso-demo]')).not.toBeNull();
+    expect(barra.querySelector('[data-aviso-sat]')).not.toBeNull();
+    expect(barra.querySelector('[data-respaldo]')).not.toBeNull();
+    expect(barra.querySelector('details[data-tareas]')).not.toBeNull();
+    expect(barra.querySelector('details[data-certificado]')).toBeNull();
+    const mas = barra.querySelector('details[data-mas-estatus]') as HTMLDetailsElement;
+    expect(mas.querySelector('summary')?.textContent).toContain('Más (1)');
+    const fila = mas.querySelector('li[data-estatus="certificado"]');
+    expect(fila?.textContent).toContain('Certificado por vencer');
+    expect(fila?.textContent).toContain('15/03/27');
+    mas.open = true;
+    // Solo la barra: el riel tiene su propia prueba de accesibilidad.
+    expect(await violacionesAxe(barra)).toEqual([]);
+  });
+
+  it('con cinco estatus no hay «Más» y todos están en la barra', async () => {
+    const { el } = await conEstatus(false);
+    expect(el.querySelector('header details[data-mas-estatus]')).toBeNull();
+    expect(el.querySelector('header details[data-tareas]')).not.toBeNull();
+    expect(el.querySelector('header [data-aviso-sat]')).not.toBeNull();
   });
 });

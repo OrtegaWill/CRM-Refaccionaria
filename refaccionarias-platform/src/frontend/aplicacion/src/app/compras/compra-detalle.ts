@@ -189,7 +189,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
           @if (veAlmacenes()) {
             <div class="herramientas" data-almacenes>
               <app-selector-almacen
-                etiqueta="Almacén de destino"
+                etiqueta="Almacén de destino (opcional)"
                 marcador="El de la compra o el único vendible"
                 [deshabilitado]="op.ocupada"
                 [(valor)]="almacenId"

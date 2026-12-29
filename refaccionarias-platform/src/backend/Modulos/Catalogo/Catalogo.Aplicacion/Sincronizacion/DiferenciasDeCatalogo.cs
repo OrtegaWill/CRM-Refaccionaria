@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 
 namespace Plataforma.Catalogo.Aplicacion.Sincronizacion;
@@ -102,7 +103,7 @@ public sealed class DiferenciasDeCatalogo : IDiferenciasDeSeccion
             : new { id = f[id], codigo = f[codigo], nombre = f[nombre], estado = f[estado] };
 
         var (precios, proporcion) = Precios(antes, despues);
-        var saltar = (consulta.Pagina - 1) * consulta.Tamano;
+        var saltar = new ParametrosDePagina(Math.Max(consulta.Pagina, 1), consulta.Tamano).Saltar;
         return new
         {
             conceptosNuevos = nuevos.Skip(saltar).Take(consulta.Tamano).Select(Concepto),

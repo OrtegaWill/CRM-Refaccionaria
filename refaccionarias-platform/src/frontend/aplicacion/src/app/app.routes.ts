@@ -3,12 +3,18 @@ import { DATOS_SECCIONES, DatosSeccion } from './cascaron/secciones';
 import {
   PERMISO_BITACORA,
   PERMISO_CATALOGOS,
+  PERMISO_EXPORTACIONES,
   PERMISO_MODULOS,
   PERMISO_PARAMETROS,
   PERMISO_SERIES,
   puedeAutorizar,
 } from './administracion/compartido/permisos';
-import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
+import {
+  coincideConBandera,
+  guardiaDeCondicion,
+  guardiaDePermiso,
+  guardiaDeSeccion,
+} from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
 import { rutasInv } from './inventarios/rutas';
 import { rutasCom } from './compras/rutas';
@@ -89,6 +95,16 @@ export const routes: Routes = [
         canActivate: [guardiaDePermiso(PERMISO_BITACORA, 'core002', aAdministracion)],
         loadComponent: () => import('./administracion/bitacora/bitacora').then((m) => m.Bitacora),
       },
+      // IT-892: solo ver las exportaciones de la empresa; con la interfaz de REP (bandera `rep`).
+      {
+        path: 'exportaciones',
+        title: 'Exportaciones',
+        canActivate: [guardiaDePermiso(PERMISO_EXPORTACIONES, 'rep', aAdministracion)],
+        loadComponent: () =>
+          import('./administracion/exportaciones/exportaciones').then(
+            (m) => m.ExportacionesDeLaEmpresa,
+          ),
+      },
       {
         path: 'parametros',
         title: 'Parámetros',
@@ -136,6 +152,14 @@ export const routes: Routes = [
       ...rutasFiscalDeAdministracion,
     ],
   },
+  // IT-855: teléfonos y tabletas. Sin permiso: quien la abre todavía no tiene sesión; la protege el código de un uso.
+  {
+    path: 'autorizar-equipo',
+    title: 'Autorizar equipo',
+    canMatch: [coincideConBandera('pcConParDeClaves')],
+    loadComponent: () =>
+      import('./autorizar-equipo/autorizar-equipo').then((m) => m.AutorizarEquipo),
+  },
   // IT-029 (C4): a donde lleva la guardia de sección cuando el tipo de esta PC no admite el módulo.
   {
     path: 'modulo-no-admitido',
@@ -156,7 +180,7 @@ export const routes: Routes = [
   ...rutasFin,
   // IT-061: detrás de la bandera `crm` (apagada: no coincide y no hay menú ni ruta de seguimiento).
   ...rutasCrm,
-  // IT-389: detrás de la bandera `taller` (apagada: no coincide y `/taller` sigue pendiente, sin menú ni peticiones a `/tal`).
+  // IT-389: detrás de la bandera `taller` (encendida, DEC-336; apagada con `banderas.json`, `/taller` sigue pendiente y sin `/tal`).
   ...rutasTaller,
   ...rutaPendienteDeTaller,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion' && s.id !== 'seguimiento').map(

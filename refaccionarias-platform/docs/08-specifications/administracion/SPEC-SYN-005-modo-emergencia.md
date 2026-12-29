@@ -70,7 +70,7 @@ Eventos (sucursal ← central): `ven.documento.confirmado`, `pos.pago.registrado
 | Validación | Regla | Respuesta |
 |---|---|---|
 | Solo una emergencia abierta por sucursal | ADR-015 punto 1 | 409 |
-| PC activa con clave pública replicada | ADR-016 | 403 `syn.pc.no_autorizada` |
+| PC activa con clave pública o huella replicada (la huella de 32 bytes viaja en `syn.pc.actualizada`; ningún certificado ni llave, DEC-276) | ADR-016, ADR-018 | 403 `syn.pc.no_autorizada` |
 | Usuario con `syn.emergencia.operar` en esa sucursal | BR-CORE-003 | 403 |
 | Venta solo de contado | ADR-015 punto 4 | 422 |
 | Sin existencia conocida suficiente y parámetro apagado | BR-INV-006 | 422 |

@@ -146,6 +146,7 @@ Precios de sucursal, V2 (SC-036; DEC-243, SPEC-CAT-002 §5 y §9): `cat.precio_s
 | `fin.credito.autorizar_excedente` | A | A | | | | | | L | | | | |
 | `fin.abono.registrar` | | S | S | | S | | | S | | | | |
 | `fin.abono.autorizar_reversa` | S | | | | | | | | | | | |
+| `fin.abono.autorizar_descuento` (descuento por liquidación del adeudo total; siempre se pide, sin tope; DEC-339) | S | S | | | | | | | | | | |
 | `fin.cxp.administrar` | S | | | | | | | S | | | | |
 | `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
 | `fis.factura.cancelar` | A | L | | | | | | S | | | | |
@@ -206,10 +207,13 @@ Taller (SC-024, planeado): sin `tal.orden.consultar_todas` solo existen las órd
 | `rep.taller.consultar` | S | S | | | | | | | S | S | | S |
 | `rep.consolidado.consultar` | S | | | | | | | | | | | S |
 | `rep.crm.consultar` (indicadores de CRM; SPEC-REP-002 §5.4) | S | S | S | | | | | | | S | | C |
+| `rep.exportaciones.administrar` (ver las exportaciones de toda la empresa en Administración > Exportaciones, sin descargar; IT-892) | S | | | | | | | | | | | |
 
 `rep.taller.consultar` no se da al Mecánico (IT-581, menor privilegio): el panel del taller muestra las cifras de toda la sucursal y el permiso «solo lo propio» (su anterior `P`) no existe todavía; puede ampliarse cuando exista. El Asesor de servicio sí lo tiene (decisión de Ortega, 2026-12-13); los importes exigen además `tal.importe.consultar`.
 
 `rep.crm.consultar` (SC-035, DEC-243 punto 3): los mismos roles que `crm.actividad.consultar_todas` (§3.4).
+
+`rep.exportaciones.administrar` (IT-892, decisión de Ortega del 2026-12-25): solo el Administrador de empresa; el Gerente de sucursal queda fuera por ahora. Da la lista de las exportaciones de toda la empresa, solo en las sucursales donde se tiene, sin filtros guardados ni descarga; cada consulta queda en la bitácora.
 
 ## 4. Reglas que la matriz debe cumplir
 

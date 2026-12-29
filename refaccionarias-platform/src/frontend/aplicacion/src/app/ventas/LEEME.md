@@ -37,7 +37,7 @@ Servicios de `bibliotecas/nucleo/`: `ventas`, `pos` y `finanzas` (línea de cré
 ## Distribución de la venta y del cobro (IT-515, DEC-262)
 
 - La venta tiene alto propio (excepción a DEC-255, `diseno-interfaz.md` §4): `.ticket-cuerpo` se desplaza; `.ticket-pie` (total `--text-display`, Cobrar, secundarias) no. Estilos propios en `venta-mostrador.css`; lo compartido (cobro, tabla de resultados) en `estilos.css`, que tiene presupuesto de 4 kB. La etiqueta oculta de «Cantidad» vive en `styles.css`.
-- Resultados en tabla; ↑↓ marcan fila y Enter agrega la marcada solo si el campo dice lo mismo que se buscó. Sin marca, Enter va a la cola de lectura (el lector no pulsa flechas).
+- Resultados en tabla; ↑↓ marcan fila y Enter agrega la marcada solo si el campo dice lo mismo que se buscó. Sin marca, Enter va a la cola de lectura (el lector no pulsa flechas). Con la búsqueda vacía (más vendidos) Enter no agrega nada (DEC-320 h); se agrega con doble clic o «Agregar».
 - Atajos: F2, F3, F4, F8, F9, Alt+C, Alt+G, Alt+D (ajuste de la última línea), Alt+E (ventas en espera, ↑↓ en la lista).
 - Cobro: el efectivo ya no se prellena; sin importes, Enter cobra el total en efectivo exacto y lo deja escrito. «Poner lo que falta» por forma; recuadro falta/completo/cambio/se-pasa. Mutaciones vigiladas en `cobro-dialogo.spec.ts`: no efectivo mayor que lo que falta, faltante en cobro no parcial, folio obligatorio.
 
