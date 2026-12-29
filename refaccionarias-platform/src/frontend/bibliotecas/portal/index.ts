@@ -8,3 +8,7 @@ export {
   URL_DEL_PORTAL,
 } from './sesion-del-portal';
 export type * from './portal.tipos';
+export { InvitacionesServicio } from './invitaciones.servicio';
+export { FactoresServicio } from './factores.servicio';
+export type * from './invitaciones.tipos';
+export type * from './factores.tipos';

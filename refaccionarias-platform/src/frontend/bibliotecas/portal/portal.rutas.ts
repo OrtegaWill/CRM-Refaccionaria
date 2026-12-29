@@ -133,6 +133,20 @@ export const rutasDelPortal: Routes = [
         canActivate: [guardiaDelPortal('completa')],
         title: 'Invitar administrador',
       },
+      // Invitaciones y factores (IT-915): carga diferida y sesión completa (§8.3).
+      {
+        path: 'invitaciones',
+        loadComponent: () =>
+          import('./pantallas/invitaciones').then((m) => m.InvitacionesDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Invitaciones',
+      },
+      {
+        path: 'factores',
+        loadComponent: () => import('./pantallas/mis-factores').then((m) => m.MisFactoresDelPortal),
+        canActivate: [guardiaDelPortal('completa')],
+        title: 'Mis factores',
+      },
     ],
   },
 ];

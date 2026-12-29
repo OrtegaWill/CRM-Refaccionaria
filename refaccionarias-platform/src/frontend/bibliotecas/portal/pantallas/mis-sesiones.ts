@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { formatearFechaHora } from '@nucleo/formato/formato';
+import { RouterLink } from '@angular/router';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { EstadoVacio } from '@ui/estado-vacio/estado-vacio';
@@ -12,12 +13,13 @@ import { ESTILOS_PORTAL } from './estilos';
 /** Mis sesiones abiertas (SPEC-SYN-003 §8.2): ver y cerrar las otras. Pide sesión reciente (`portal.sesion.confirmar`). */
 @Component({
   selector: 'app-portal-mis-sesiones',
-  imports: [Aviso, Boton, EstadoVacio, Esqueleto, Insignia],
+  imports: [Aviso, Boton, EstadoVacio, Esqueleto, Insignia, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: ESTILOS_PORTAL,
   template: `
     <section class="tarjeta" aria-labelledby="portal-sesiones">
       <h1 id="portal-sesiones">Mis sesiones</h1>
+      <a routerLink="../factores" data-ir-factores>Administrar mis factores</a>
       @if (avisoCierre(); as texto) {
         <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
       }
