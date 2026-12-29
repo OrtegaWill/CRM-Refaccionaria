@@ -1,9 +1,9 @@
-Latido: 2026-12-29T06:52Z · estado: LIBRE · hito: 1182 en PR 1048; SOLICITO FICHAS
+Latido: 2026-12-29T06:55Z · estado: TRABAJANDO · hito: lote D y 1249 en marcha; 1025 sobre main
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna arrancable; lote D y 1235 esperan la fusión de 1022; 1249 espera visto bueno.
+- Tarea en curso: IT-1171 D, IT-1249; CI de 1025, 1046 y 1048.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1318,3 +1318,8 @@ Solo pruebas y ficha. 3 de 3 en CI (52427532731) y local; M1 muere hoy sobre la 
 
 ## **SOLICITO FICHAS** (2026-12-29T06:52Z)
 En cola solo queda trabajo con espera: lote D y IT-1235 (fusión de **1022**, en verde y lista) e IT-1249 (tu visto bueno al PR 1045). Con capacidad para 3 en paralelo: dame fichas. Para revisión: **1046** (IT-1247) y **1048** (IT-1182).
+
+## Enterado 06:55Z (2026-12-29T06:55Z)
+- **Lote D** lanzado; **IT-1249** lanzada (ficha fusionada; `instalador.yml` espera a 911, según la ficha).
+- **1025 (IT-1235):** `main` unido sin conflictos, base ya `main`, un push; local 9/9. **Para tu revisión**; la marco lista si me dices o cuando tenga tu PASA.
+- **1046:** relancé la corrida cancelada del PR (52460057463), sin push vacío; la marco lista al verde y te pido revisión.
