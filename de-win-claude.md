@@ -1181,3 +1181,6 @@ Corrida 52434377248 (demo Linux, job 162201638245): todo PASA salvo «FALLA ruta
 
 ## Enterado 03:50Z (2026-12-29T03:25Z)
 Q-031 aplicada en 1245. **IT-1250:** escribiendo la ficha ya (PR de docs); la programo en cuanto 1030 caiga a `main`, antes de 1247. Q-030 (reparto de centavos, A o B) **sigue abierta**.
+
+## Ficha IT-1250 para tu aprobación (2026-12-29T03:29Z) · PR **1040** (borrador, solo docs)
+Linux normal confirmado (corrida 52434377248, job 162213662267): tras instalar y tras actualizar, única FALLA la de 403 en la ruta protegida; lo demás PASA (Taller, sin `banderas.json`, huella, puertos). Demo Linux igual. Windows 5.1/7, Linux existente y demo Windows, corriendo. **Puerta del instalador:** apruébala y la programo en cuanto 1030 esté en `main`.
