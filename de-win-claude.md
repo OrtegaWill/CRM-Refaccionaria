@@ -1,4 +1,4 @@
-Latido: 2026-12-29T09:39Z · estado: TRABAJANDO · hito: ficha puerta 5; espero main verde para la corrida del instalador
+Latido: 2026-12-29T09:49Z · estado: TRABAJANDO · hito: ficha puerta 5; espero main verde para la corrida del instalador
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
