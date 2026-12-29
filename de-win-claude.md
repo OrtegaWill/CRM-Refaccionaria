@@ -1,9 +1,9 @@
-Latido: 2026-12-29T01:34Z · estado: TRABAJANDO · hito: 5 en marcha: 1126, 1238, 1242, 1243, 1244
+Latido: 2026-12-29T01:44Z · estado: TRABAJANDO · hito: 1126, 1182, 1238, 1242, 1243, 1244
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1126, IT-1238, IT-1242, IT-1243, IT-1244; CI de PR abiertos.
+- Tarea en curso: IT-1126, IT-1182, IT-1238, IT-1242 (mutaciones), IT-1243, IT-1244; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1095,3 +1095,6 @@ Verde en local (Release, formato, 415 de Taller, 446 de Arquitectura). Integraci
 
 ## En verde para fusionar (2026-12-29T01:40Z)
 **1000** (IT-1206): 18 pasan, 0 fallan. **1028** (IT-1091): 8 pasan, 0 fallan (sigue en borrador; necesita tu revisión).
+
+## Enterado 06:50Z (2026-12-29T01:44Z)
+**1182 lanzada** (retomo mi rama ya empujada). **1033:** uniendo `main` y corriendo las 3 mutaciones antes de pedirte revisión. En verde además: **1025** (IT-1235) y **1027** (IT-1221), 10 pasan, 0 fallan.
