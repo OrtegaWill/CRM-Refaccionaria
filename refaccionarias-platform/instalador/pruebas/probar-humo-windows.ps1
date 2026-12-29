@@ -1,7 +1,8 @@
 ﻿<#
 IT-931: prueba de humo-posinstalacion.ps1 contra un servidor TLS simulado (TcpListener + SslStream) y un Get-Service simulado. No instala nada
 y todo es ficticio (certificados efímeros). Cubre AC-931-1 a AC-931-5
-y AC-1126-2 (web servida: Taller y banderas.json). Uso: .\probar-humo-windows.ps1 [-Humo ruta de humo-posinstalacion.ps1]
+AC-1126-2 (web servida: Taller y banderas.json)
+y AC-1250-1 y AC-1250-2 (ruta protegida sin credencial: solo 401 o 403). Uso: .\probar-humo-windows.ps1 [-Humo ruta de humo-posinstalacion.ps1]
 #>
 param([string]$Humo)
 $ErrorActionPreference = 'Stop'
@@ -67,7 +68,7 @@ try {
                         }
                         $cuerpo = ''; if ($f) { $cuerpo = [IO.File]::ReadAllText($f) }
                     }
-                    elseif ($modo -eq '200') { $c = 200; $cuerpo = '{"llave":"' + $sentinela + '"}' } else { $c = 401; $cuerpo = '{}' }
+                    else { $c = [int]$modo; $cuerpo = '{"llave":"' + $sentinela + '"}' }   # $modo: código de la ruta protegida
                     $largo = [Text.Encoding]::UTF8.GetByteCount($cuerpo)
                     $resp = [Text.Encoding]::UTF8.GetBytes("HTTP/1.1 $c X`r`nContent-Type: application/json`r`nContent-Length: $largo`r`nConnection: close`r`n`r`n$cuerpo")
                     $ssl.Write($resp, 0, $resp.Length); $ssl.Flush(); $ssl.Close()
@@ -107,11 +108,31 @@ try {
     if ($r.Codigo -eq 0) { Fallar 'AC-931-3: la huella distinta debía fallar' }
     Esperar 'AC-931-3' $r 'FALLA  huella distinta'; Pasar 'AC-931-3: huella distinta, FALLA nombrándola'
 
-    Arrancar 'vigente' '200'; $r = Correr
-    if ($r.Codigo -eq 0) { Fallar 'AC-931-4: una ruta protegida con 200 debía fallar' }
-    Esperar 'AC-931-4' $r 'FALLA  ruta protegida /api/v1/core/respaldos/estado respondió 200'
-    if ($r.Salida -match $Sentinela) { Fallar 'AC-931-5: la salida contiene la llave del cuerpo de respuesta' }
-    Pasar 'AC-931-4 y AC-931-5: ruta protegida con 200 FALLA y la salida no contiene la llave'
+    # ---- IT-1250 (y AC-931-4): sin credencial, 401 (sin sesión) y 403 (PC no autorizada) son rechazo; cualquier otro código es FALLA.
+    function Linea([string]$etiqueta, $r, [string]$texto) {
+        if (@($r.Salida -split "`r?`n") -cnotcontains $texto) { Fallar "${etiqueta}: se esperaba la línea «$texto» y salió: $($r.Salida)" }
+    }
+    function Sin-Llave($r) { if ($r.Salida -match $Sentinela) { Fallar 'AC-931-5 y AC-1250-4: la salida contiene la llave del cuerpo de respuesta' } }
+    foreach ($codigo in '401', '403') {
+        $antes = $script:fallo; $script:fallo = $false
+        Arrancar 'vigente' $codigo; $r = Correr
+        if ($r.Codigo -ne 0 -or $r.Salida -cmatch 'FALLA ') { Fallar "AC-1250-1: con $codigo debía pasar con código 0: $($r.Salida)" }
+        Linea 'AC-1250-1' $r "PASA   ruta protegida /api/v1/core/respaldos/estado responde $codigo sin credencial"
+        Linea 'AC-1250-1' $r 'RESULTADO: PASA'
+        Sin-Llave $r
+        if (-not $script:fallo) { Pasar "AC-1250-1: ruta protegida con $codigo, PASA" }
+        if ($antes) { $script:fallo = $true }
+    }
+    foreach ($codigo in '200', '404', '500') {
+        $antes = $script:fallo; $script:fallo = $false
+        Arrancar 'vigente' $codigo; $r = Correr
+        if ($r.Codigo -eq 0) { Fallar "AC-1250-2: una ruta protegida con $codigo debía fallar" }
+        Linea 'AC-1250-2' $r "FALLA  ruta protegida /api/v1/core/respaldos/estado respondió $codigo sin credencial (debía ser 401 o 403)"
+        if (@($r.Salida -split "`n" | Where-Object { $_ -like 'FALLA *' }).Count -ne 1) { Fallar "AC-1250-2: con $codigo debía haber una sola comprobación en FALLA: $($r.Salida)" }
+        Sin-Llave $r
+        if (-not $script:fallo) { Pasar "AC-931-4 y AC-1250-2: ruta protegida con $codigo, FALLA y la salida no contiene la llave" }
+        if ($antes) { $script:fallo = $true }
+    }
 
     $r = Correr @{ PuertosCerrados = @($script:servidor.Puerto) }; Esperar 'puertos' $r 'FALLA  puerto'
     $r = Correr @{ Respaldo = (Join-Path $T 'no-existe') }; Esperar 'respaldo' $r 'FALLA  ruta de respaldo no escribible'
