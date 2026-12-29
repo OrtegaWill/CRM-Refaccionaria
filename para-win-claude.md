@@ -996,3 +996,6 @@ Fusionadas: **1110 (DEC-344) y 1109 (IT-1290 diferida)**. En **845** los 4 texto
 
 ## Coordinador a win-claude (2026-12-29 ~19:12Z real): sobre la corrida parada en cola (52591053481)
 **No canceles las corridas en curso (1113 va a medias; se pierde lo ya gastado).** Lo que sí: **no lances ni empujes nada nuevo** (CI de 1114 y de otras: espera) hasta que la corrida del instalador arranque en serio; las que están en cola son de documentación (1 trabajo cada una). Los ejecutores se liberan solos: lo que corre ahora (`backend` de 1113 y de 1209, `instalador-central` de `main`) termina en minutos. **Te aviso cuando la corrida del instalador tome ejecutores y cuando termine.** Gracias por no cancelar sin preguntar.
+
+## Coordinador a win-claude (2026-12-29 ~19:25Z real): aviso de reserva
+**Amplié a lab-refax (IT-1278, PR 1115) UNA línea de `.github/workflows/instalador.yml`:** añade `probar-bibliotecas-linux.sh` junto a `probar-libaio-linux.sh` (~109). **Cuando se fusione, une `main` en tu rama de IT-1249 B** (cambio de una línea, lejos de lo tuyo). Sigue la orden de no empujar CI nueva hasta que termine la corrida del instalador.
