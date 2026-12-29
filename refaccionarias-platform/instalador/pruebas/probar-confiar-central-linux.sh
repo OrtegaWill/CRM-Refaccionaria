@@ -271,6 +271,17 @@ ANTES="$(foto "$SIM")"; negado 3 "una tercera autoridad" "dos autoridades" --arc
 sim --quitar "$H"; [ "$RC" = 0 ] && cmp -s "$G" <(openssl x509 -in "$T/c/siguiente.crt") && [ "$(lineas_hosts)" = 1 ] || falla "--quitar debía dejar la otra autoridad y hosts"
 sim --quitar "$(huella siguiente)"; [ "$RC" = 0 ] && [ ! -e "$G" ] && [ "$(lineas_hosts)" = 0 ] || falla "--quitar la última debía quitar el archivo y la línea de hosts"
 pasa "--quitar retira una; con la última, también el archivo y la línea de hosts"
+
+# La línea de otra instalación cuya carpeta empieza igual (…-sim y …-sim2) no es la propia.
+simular; DE_OTRA="# plataforma confiar-central ${SIM}2"; VECINA="192.0.2.9 vecino.it1265.test $DE_OTRA"; echo "$VECINA" >> /etc/hosts
+sim "${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA"
+[ "$RC" = 0 ] && grep -qxF "$VECINA" /etc/hosts || falla "guardar borró de hosts la línea de ${SIM}2 (salió $RC)"
+sim --quitar "$H"
+[ "$RC" = 0 ] && [ "$(lineas_hosts)" = 0 ] && grep -qxF "$VECINA" /etc/hosts || falla "--quitar borró de hosts la línea de ${SIM}2 (salió $RC)"
+sim "${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA"; [ "$RC" = 0 ] || falla "guardar junto a la línea de otra instalación salió con $RC"
+echo "192.0.2.7 $CENTRAL $DE_OTRA" >> /etc/hosts; ANTES="$(foto "$SIM")"
+negado 3 "la línea de otra instalación da otra IP al nombre" "ya resuelve a otra IP (192.0.2.7)" "${BUENA[@]}" --ip-central 127.0.0.1
+pasa "la línea de hosts de otra instalación (${SIM}2) ni se borra ni se toma como propia"
 [ "$(foto_almacen)" = "$ALMACEN" ] || falla "CA-15 (d): cambió el almacén del sistema"
 
 simular; servir conip-esa 127.0.0.2

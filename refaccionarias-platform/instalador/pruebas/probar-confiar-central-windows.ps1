@@ -348,3 +348,4 @@ try {
     }
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
 }
+exit 0   # los casos negados dejan un código distinto de 0 en $LASTEXITCODE y el paso de la CI lo tomaría

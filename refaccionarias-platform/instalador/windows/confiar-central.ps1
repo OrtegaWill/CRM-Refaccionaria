@@ -286,7 +286,7 @@ namespace Plataforma {
         }
         // Devuelve { motivo, vencimiento, respuesta }; motivo vacio si el certificado vale.
         public static string[] Pedir(string nombre, int puerto, X509Certificate2[] autoridades) {
-            string motivo = "", vence = "", respuesta = "";
+            string motivo = "", vence = "", respuesta = ""; bool autenticado = false;
             RemoteCertificateValidationCallback validar = delegate(object s, X509Certificate cert, X509Chain cadena, SslPolicyErrors errores) {
                 if (cert == null) { motivo = "sin-certificado"; return false; }
                 X509Certificate2 hoja = new X509Certificate2(cert);
@@ -324,6 +324,7 @@ namespace Plataforma {
                     tcp.ReceiveTimeout = 20000; tcp.SendTimeout = 20000;
                     using (SslStream ssl = new SslStream(tcp.GetStream(), false, validar)) {
                         ssl.AuthenticateAsClient(nombre, null, System.Security.Authentication.SslProtocols.Tls12, false);
+                        autenticado = true;
                         byte[] pet = Encoding.ASCII.GetBytes("GET /api/v1/salud HTTP/1.1\r\nHost: " + nombre + "\r\nConnection: close\r\n\r\n");
                         ssl.Write(pet, 0, pet.Length); ssl.Flush();
                         byte[] b = new byte[4096]; int n; MemoryStream m = new MemoryStream();
@@ -331,7 +332,8 @@ namespace Plataforma {
                         respuesta = Encoding.UTF8.GetString(m.ToArray());
                     }
                 }
-            } catch (Exception) { if (motivo == "" && vence == "") motivo = "tls"; }
+            // Si crypt32 falla dentro de la comprobacion, el vencimiento ya se leyo: sin motivo, el paso 3 diria PASA.
+            } catch (Exception ex) { if (motivo == "" && !autenticado) motivo = vence == "" ? "tls" : "sin-comprobar: " + ex.Message; }
             return new string[] { motivo, vence, respuesta };
         }
     }
@@ -356,6 +358,7 @@ function Probar-Central([string]$N, [int]$P, $Autoridades) {  # $true si los cua
             'vigencia' { $e = "el certificado está vencido o todavía no es válido, o el reloj de este equipo está mal ($hora UTC)." }
             'otro-nombre' { $e = 'el certificado es de otro nombre o de otra IP.' }
             'tls' { $e = 'no se completó la conexión TLS.' }
+            { $_ -like 'sin-comprobar:*' } { $e = "no se pudo comprobar (falló $($r[0].Substring(15)))." }
             default { $e = "error $($r[0])." }
         }
         Paso 'FALLA' 3 "Certificado de $N contra ${quien}: $e"; Faltantes 4; return $false
