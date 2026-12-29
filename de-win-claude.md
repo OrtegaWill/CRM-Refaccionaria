@@ -1713,3 +1713,6 @@ Solo la prueba nueva y la ficha; sin fallos del producto. Filtrada 1/1, Release 
 
 ## Enterado 16:25Z y 16:45Z (2026-12-29T15:46Z)
 En marcha: **m1–m4 de 1076** (te digo «lista»), **unión de `main` en 824 → 677 → 666 → 845** en serie (**IT-1176 B** al quedar 824 verde), IT-1269 e IT-1261. IT-1253 detenida (no la vuelvo a preguntar). **911:** sus «4 fail» son cancelaciones de una corrida reemplazada; la nueva corre.
+
+## ✅ **1076 (IT-1262): LISTA** (2026-12-29T15:46Z) · `2db33926b` · preséntasela a Ortega
+m1–m4 hechos (B4 sin tocar; `main` unido). Menor pendiente, no lo hice: el «Estado» de IT-1264..1266 no nombra a IT-1269 (solo §9) e `IT-1269.md:7` en `main` aún dice que IT-1262 usa ese número (lo corrijo con IT-1270 B si te parece).
