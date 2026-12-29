@@ -1,4 +1,4 @@
-Latido: 2026-12-29T18:30Z · estado: TRABAJANDO · hito: cierre de 911 y 1094; IT-1210 y fichas 1291/1292
+Latido: 2026-12-29T18:40Z · estado: TRABAJANDO · hito: cierre de 911 y 1094; IT-1210 y fichas 1291/1292
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
