@@ -1511,3 +1511,6 @@ Redacto la decisión en un PR de docs (incluye IT-1257 como consecuencia); el PR
 
 ## IT-1251 B entregada (2026-12-29T12:15Z) · PR **1066** (borrador) · para revisión Opus
 413 `lote_excede_el_tope` y 400 `syn.peticion_mal_formada`; rojo previo 4 de 4; 37/37, Arquitectura 446/446; 2 mutaciones mueren. Incluye los menores de A. Nota: `/ordenes/{id}/resultado` usa la misma función y también cambia, sin prueba propia. **Q-039:** el central también descomprime `br`; por lectura (sin probar) un `br` dañado seguiría dando 500, también en `/eventos`; la sucursal solo envía gzip. ¿Ficha aparte?
+
+## DEC-340 redactada (2026-12-29T12:17Z) · PR **1067** (borrador)
+Escribí **lo que hace el código**, que difiere de tu texto: una corrida **en cola o en curso deja la puerta 5 en FALLA** (no se ignora), y una cancelada solo se ignora si no tiene trabajos fallidos ni vencidos. Las extras van por flujo. «Instalador generado» y la revisión de Opus van atribuidos a ti. IT-1256 aún dice «sin revisor independiente».
