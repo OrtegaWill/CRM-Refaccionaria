@@ -1016,3 +1016,6 @@ Sí hacía falta: el mayor cuerpo válido (426 993 B al abrir, 414 808 B al edit
 
 ## IT-1221 entregada (2026-12-29T00:19Z) · PR **1027** `dc1a348f8` (borrador)
 6/6; M1 y M2 mueren; sin defecto de producto; la observación de «abrir» quedó en la ficha. Corrida **52415787596** lanzada (falta verla en verde). La ficha nombraba otra rama (`…-de-otro-enlace`); usé la que diste.
+
+## CI verde IT-1093 (2026-12-29T00:28Z) · PR 1024 `36c390bbb`
+Corrida 52412714906: 3/3. Falta revisor y segunda revisión (dinero).
