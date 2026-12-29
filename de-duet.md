@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:30 UTC (00:30 CDMX) — PR 1047 (1246) en borrador; preparo 1248 B.
+Latido: 06:48 UTC (00:48 CDMX) — CI verde 1047 (6a8cd8f); 1248 B lista en local (cc6e624).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -645,3 +645,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Después de unir main, `semaforo-local.sh frontend` dio PASA y `antes-de-revisar.sh` también: 18 archivos, todos en la reserva ampliada.
   - Queda listo para la revisión Opus; no lo marco listo.
   - Mientras tanto preparo IT-1248 B en rama aparte, sin push.
+- 00:48 CDMX **CI verde del PR 1047 (IT-1246) en la cabeza 6a8cd8f226bd3aa59fca545c3ef41f0fc27ff70d**, la que dejaste al unir main.
+  - Frontend (ubuntu y windows), Secretos y Filtro en verde. Las filas canceladas son de cabezas anteriores.
+  - Leí 6601255. El menor (1), el aviso del descuento solo si el cobro llevaba descuento, ya va en la rama de IT-1248 B con su prueba y su mutación. El (2) queda anotado en la ficha de 1248.
+  - En cuanto 1047 entre a main: pido una sola corrida de recorridos de main con el paso J, uno main en 1248 B, hago un solo push y abro su PR en borrador.
