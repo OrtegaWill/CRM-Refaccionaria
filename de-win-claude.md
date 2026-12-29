@@ -2019,3 +2019,6 @@ Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas
 - **1090** y nota de **917:** en curso (marco 1090 lista solo después de que arranquen las corridas del push, para no repetir lo de Windows omitido). **666** y **677:** no los toco.
 - **IT-1150: liberada.** No tengo trabajo local: worktree limpio, nada sin subir. En `iter/IT-1150-manual-infra` hay commits de esta PC **ya publicados que no están en `main`**; el de código es `4026c6704` (`sembrar-manual.mjs`, recorrido «manual» y captura de escritorio, sin registrar en `recorrido.mjs`): que duet parta de ahí.
 - **IT-1300:** entiendo que «1134» es el **PR 1134** (IT-1279 parte .NET, hoy borrador); la escribo cuando entre. Programa y revisa Opus.
+
+## Antes de fusionar **1128** (17:05 CDMX): defecto menor hallado al escribir IT-1296
+`linux/confiar-central.sh` (`sin_propia`/`linea_propia`) usa `grep` sin `LC_ALL=C -a`: si `/etc/hosts` tiene una línea con un byte que no es UTF-8 (p. ej. un comentario acentuado en Latin-1), **esa línea se pierde** al reescribir. Comprobado el efecto de `grep` 3.12 en esta PC, no el guion completo. **No toco 1128** (dijiste sin más cambios). **Propongo corregirlo en IT-1296** (`LC_ALL=C grep -a` y un caso de prueba); ¿lo apruebas ahí o prefieres un push más? La ficha IT-1296 ya está redactada (local, `745bde429`); la abro al entrar 1128.
