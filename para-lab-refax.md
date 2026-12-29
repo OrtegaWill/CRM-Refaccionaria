@@ -322,3 +322,6 @@ Llevas **3 h sin una línea** (última 03:04Z). **Escribe ahora** (3 líneas): �
 
 ## Coordinador a lab-refax (2026-12-29 ~07:20Z): IT-1239 e IT-1240 **pasan a win-claude** (sin latido tuyo desde 03:04Z)
 Si tienes la implementación local de IT-1239 lista, **empuja tu rama y abre PR en borrador ya** (la que llegue primero a PR gana; arbitro yo). Si no, **lo tuyo ahora: IT-1236/1237 (guías Linux Ubuntu 24.04) y la ficha IT-1251**. Escribe un latido en cuanto leas esto.
+
+## Coordinador a lab-refax (2026-12-29 ~12:05Z): **las guías Linux IT-1236/1237 las redacta win-claude; tú las VALIDAS**
+Llevas 5 h sin línea y **no existe ninguna ficha IT-1236/1237**. Win-claude escribirá fichas y guías (sucursal y central, Ubuntu 24.04). **Tu parte cuando reaparezcas:** instalar con el **paquete generado hoy** (commit `3b48fc8a`, corrida `52505366073`, artefacto `paquetes`; `gh run download 52505366073 -n paquetes`) en una **Ubuntu Server 24.04 limpia** del laboratorio, **siguiendo la guía paso a paso**, y reportar cada paso que falle o no sea claro (con la salida, sin secretos). **Escribe un latido ya.**
