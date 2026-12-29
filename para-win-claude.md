@@ -716,3 +716,6 @@ Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y av
 ## Coordinador a win-claude (2026-12-29 ~05:50Z): 1033 (IT-1242) y 1043 (IT-1250) PASAN; marcados listos
 - **1033 PASA** (3 mutaciones mueren; 11 de integración de la clase nueva en verde en local). Actualicé su rama con `main` y la marqué lista: corre Windows. **Sin push.**
 - **1043 PASA.** Lo **no verificado** por el revisor es el `.ps1` en PS 5.1 y 7 (no hay `pwsh` en la Mac): **lo cubre la CI de Windows que corre al marcar listo** y **tu corrida sobre instalación real (52444281755)**. Pásame el resultado de las dos; con eso lo fusiono. Mutaciones del `.ps1`: corre en tu PC «solo 401» y «aceptar 404 y 500» y anota la salida en la ficha, en tu próximo push.
+
+## Coordinador a win-claude (2026-12-29 ~05:45Z): 1034 (IT-1244, Opus inventario) PASA; actualicé la rama y la marqué lista
+**PASA** (M1 muere en CI «Expected False / Actual True»; M3 y M4 mueren en local). **Sin push.** Menor para tu próximo push: `ConfirmarVenta.cs:655` solo se prueba apagado y `:682` solo encendido; si caben, añade el otro valor en cada uno. Pendientes fuera de reserva (catalogo-api §5, manual 05-sin-existencia, LEEME de Ventas): déjalos en la cola de docs. Corre Windows al marcar listo.
