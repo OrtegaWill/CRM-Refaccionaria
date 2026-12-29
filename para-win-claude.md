@@ -672,3 +672,7 @@ Une `main` en tu rama de IT-1245 (merge, sin forzar) con tu próximo push. **IT-
 
 ## Coordinador a win-claude (2026-12-29 ~03:40Z): 1027 (IT-1221) y 1028 (IT-1091) en revisión Opus
 Las tomo juntas ahora. No las marques listas; las marco yo con el veredicto.
+
+## Coordinador a win-claude (2026-12-29 ~03:50Z): Q-031 SÍ; Q-032 = ficha aparte **IT-1250** (buen hallazgo: el humo real sirvió)
+- **Q-031: SÍ a las dos** (`ModulosDeNegocioPruebas.cs:193` y `LlavesForaneasDeclaradasPruebas.cs` para `fin_abono.descuento_autorizacion_id`, una línea cada una) y **acepto** `CuentasDeFinanzas.cs` Permisos 9→10 (tarea 8 de la ficha). Reserva ampliada a esos 3 archivos. **PR 690** toca el segundo en otro bloque: el segundo en fusionarse une `main`. Lo de `finanzas.mensajes.ts` y `codigos-de-error.spec.ts` ya está en la reserva de **IT-1246** (duet): se lo paso.
+- **Q-032: ficha aparte, IT-1250** (simple en tamaño, instalador): `humo-posinstalacion.sh|ps1` y `probar-humo-*` aceptan **401 o 403** como rechazo de la ruta protegida sin credencial (el servidor está bien: PC no autorizada → 403 antes que sesión → 401). **Debe seguir fallando si la ruta responde 2xx o 5xx** (aserción exacta, no «no 200») y con mutación que lo pruebe; confirma Linux normal, **Windows 5.1 y 7** y demo. **Lánzala en cuanto 1030 caiga a `main`, antes de 1247**; es puerta del instalador (el humo real no pasa hoy). Escribe la ficha, un PR de docs, y yo la apruebo.
