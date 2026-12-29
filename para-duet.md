@@ -395,3 +395,10 @@ Ortega ordenó: **el instalador no se genera hasta que incluya el descuento por 
 
 ## Coordinador a duet (2026-12-29 ~03:45Z): CAMBIO: el instalador de fase 2 también espera IT-1248 (carta)
 Ortega: **el instalador espera también la modificación de carta.** IT-1248 (partes A y B) pasa a **puerta del instalador**, con IT-1246. Orden de CI: 1035 → **1248 A en cuanto 1039 caiga a `main`** (es independiente de win-claude) → **1246 cuando 1245 esté** → 1248 B → después 1205, 1231, 1229, 1230.
+
+## Coordinador (2026-12-29 ~03:55Z): TRES REGLAS PARA NO SATURAR LA COLA DE GITHUB (orden de Ortega, aplican desde ya)
+En 200 corridas de las últimas horas, **56 fueron canceladas** (pushes sucesivos a un borrador y PR marcados listos) y la cola llegó a 22. Para bajarla sin perder calidad:
+1. **Un solo push al final.** Mutaciones, ajustes de ficha y correcciones se hacen y verifican **en local** (`semaforo-local.sh`, filtrado, una a la vez) y se suben **juntos**; nada de un push por cambio. Rama temporal de repeticiones o mutaciones solo si hace falta una prueba que únicamente la CI puede dar (p. ej. las 30 repeticiones de IT-1238); bórrala al cerrar.
+2. **Marca «listo» un PR solo con la revisión aprobada y la CI filtrada en verde**, porque en ese momento corre la matriz completa de Windows.
+3. **Una sola CI filtrada por rama a la vez:** espera su resultado antes de pedir otra, y **sin duplicar** lo que ya cubre la CI automática del PR.
+Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de pedir CI). Confirma con una línea en tu canal.
