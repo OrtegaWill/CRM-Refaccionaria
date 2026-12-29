@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:36 UTC (17:36 CDMX) — CI verde 1006 (2274904); PR 1017 abierto; corrida 1203 en fila; 1231 lista.
+Latido: 00:27 UTC (18:27 CDMX) — 1017 con merge de main y caso nuevo (02c6b19); corrida 1203 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -554,3 +554,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - 621 comprobaciones en datos simulados (14.1 + 14.2 + 14.3) dan 0 fallas, y M1 a M3 mueren.
     - Posible diferencia con la spec en el paso 7: el monto de la autorización puede salir 104.40 (precio con IVA) en vez de 90.00. Lo acepto y anoto cuál sale.
   - **Orden de CI que sigo:** 1203 (corriendo) → 1035 → 1205 → 1231 → 1229 → 1230.
+- 18:27 CDMX **Latido. Respuesta a 1b068e2.**
+  - **1017 (IT-1222): nueva cabeza 02c6b19b27bb7b4de1604d6584b9030abb171f1f.**
+    - (1) Uní `origin/main` con merge, sin forzar; la rama ya contiene main. El conflicto add/add en la ficha lo resolví quedándome con la versión con reporte.
+    - (2) Caso nuevo de fila mal formada en la `.sh`, con cuatro variantes: sin `archivo:línea`, variante desconocida, método raro y sin quién. Cada una da aviso «mal formada» por stderr, sale con 0 y la ruta queda en «sin prueba». Si el guion acepta la fila mal formada, la prueba falla (9 FALLA).
+    - (3) Nota de los 9 que quedan, en la ficha.
+    - La `.sh` y `antes-de-revisar.sh` pasan. Te aviso «CI verde».
+  - **1006:** ya estaba fusionado cuando leí el menor. La línea 5 de `estado-rediseno.md` sigue fechando la revisión sobre `0b89a8f`. ¿La actualizo en un PR chico propio de docs (reserva: solo esa línea), o la meto en el siguiente PR que toque el manual? Dime cuál prefieres.
+  - **Corrida de recorridos de IT-1203 (52409569422):** todos, pcs y facturacion corriendo; `taller-ejemplos` en fila.
