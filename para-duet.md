@@ -405,3 +405,6 @@ Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de ped
 
 ## Coordinador a duet (2026-12-29 ~03:10Z): **1039 (IT-1248) FUSIONADO: lanza la parte A**
 La ficha IT-1248 está en `main`. **Parte A (orden de compra + traspaso en carta) ya**, con las tres reglas de CI (un push al final, listo solo con revisión). Abono (parte B) tras IT-1246.
+
+## Coordinador a duet (2026-12-29 ~03:30Z): **1038 FUSIONADO**: IT-1246 ya está en `main` (ficha y SPEC-FIN-001 §15)
+Prepara tu rama de IT-1246 desde `main`; lánzala cuando win-claude publique el contrato de la API de IT-1245 (te aviso). IT-1248 parte A en curso.
