@@ -63,7 +63,7 @@ Con certificados desechables y datos ficticios, ya borrados. En Linux: contenedo
 | **Autoridad que excluye IPv4 y no IPv6:** para una IPv6 | **acepta** | no se probó | no se probó | acepta |
 
 Conclusiones:
-- **En Linux la restricción funciona con .NET**, también desde el almacén de la máquina. Un proceso ya en marcha tomó la autoridad en unos 5 segundos, sin reiniciar.
+- **En Linux, con .NET, se rechazó todo lo que se probó con una autoridad bien hecha.** Con la confianza solo del enlace, que es el diseño propuesto, se probaron otro nombre y una IPv4 con las IP excluidas. **No se probaron ahí las IPv6, otra IPv4 con una admitida ni las autoridades mal hechas.** Los certificados ajenos los verificará CA-15; las autoridades mal hechas las debe rechazar antes `confiar-central` (CA-17). Un proceso ya en marcha tomó la autoridad en unos 5 segundos, sin reiniciar.
 - **No todos los programas la respetan:** Java aceptó los certificados para otro nombre y otra IP. Por eso la autoridad no debe entrar al almacén de la máquina de la sucursal (§3.5).
 - **La autoridad siempre debe limitar nombres, IPv4 e IPv6.** Las dos últimas filas son autoridades mal hechas, y `confiar-central` debe rechazarlas (CA-17).
 
@@ -366,17 +366,18 @@ En la CI, las redes se simulan con contenedores y el certificado público, con u
 
 ## 9. Fichas
 
-Todas en `docs/iteraciones/`. La de IT-1263 va en su propio PR (1079), con el código. **Sin la enmienda aprobada solo pueden ir IT-1263**, ya autorizada por el coordinador, **e IT-1271**, que es una prueba y no se fusiona.
+Todas en `docs/iteraciones/`. La de IT-1263 va en su propio PR (1079), con el código. **Sin la enmienda aprobada solo pueden ir IT-1263**, ya autorizada por el coordinador, **e IT-1271**, que es una prueba y no se fusiona. IT-1269 (enlace de `libaio`) no es de esta enmienda ni espera su aprobación; está en el orden porque reserva los mismos `instalar.sh` que IT-1264 a IT-1266.
 
 | Orden | Ficha | Contenido | Depende de |
 |---|---|---|---|
 | 1 | IT-1263 | Defecto: reiniciar Caddy en vez de recargarlo | Autorizada |
 | 2 | **IT-1271** | Prueba en Windows que decide la hipótesis de §2.2 | Visto bueno del coordinador |
-| 3 | IT-1264 | Central: `--red local`, autoridad y certificado | Enmienda Aprobada, IT-1263, IT-1271 |
-| 4 | IT-1265 | Sucursal: `confiar-central` y confianza solo del enlace, en Linux y Windows | Enmienda Aprobada, IT-1271. Puede ir a la par de IT-1264 |
-| 5 | IT-1266 | Central: renovación, rotación, alerta y respaldo de la autoridad | IT-1264 |
-| 6 | IT-1267 | CI de punta a punta en A, B1, B2 y C1, y guía | IT-1264 a IT-1266 |
-| 7 | IT-1268 | Sucursal en VPS, con C2 y C3 | Enmienda Aprobada, IT-1265 e IT-1267. Su paso 0 (prueba técnica) puede adelantarse al aprobarse la enmienda |
+| 3 | IT-1269 | Ajena a la enmienda: el instalador crea `libaio.so.1` en Ubuntu 24.04 o más nuevo | Su propia ficha |
+| 4 | IT-1264 | Central: `--red local`, autoridad y certificado | Enmienda Aprobada, IT-1263, IT-1269, IT-1271 |
+| 5 | IT-1265 | Sucursal: `confiar-central` y confianza solo del enlace, en Linux y Windows | Enmienda Aprobada, IT-1269, IT-1271. Puede ir a la par de IT-1264 |
+| 6 | IT-1266 | Central: renovación, rotación, alerta y respaldo de la autoridad | IT-1264, IT-1269 |
+| 7 | IT-1267 | CI de punta a punta en A, B1, B2 y C1, y guía | IT-1264 a IT-1266 |
+| 8 | IT-1268 | Sucursal en VPS, con C2 y C3 | Enmienda Aprobada, IT-1265 e IT-1267. Su paso 0 (prueba técnica) puede adelantarse al aprobarse la enmienda |
 
 **Seguridad (por defecto, §11, punto 3):** Opus revisa cada ficha del modo local. Después, y antes de generar el instalador, se hace una revisión de seguridad independiente del conjunto.
 
