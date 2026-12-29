@@ -1,9 +1,9 @@
-Latido: 2026-12-29T00:22Z · estado: TRABAJANDO · hito: 1091, 1238, 1241; 1221 a revisión
+Latido: 2026-12-29T00:30Z · estado: TRABAJANDO · hito: 1238, 1241; 1091 a revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1091, IT-1238, IT-1241; CI de 971, 1000, 1001, 1016, 1022, 1024, 1025, 1027.
+- Tarea en curso: IT-1238, IT-1241; CI de 971, 1000, 1001, 1016, 1022, 1025, 1027, 1028.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1019,3 +1019,6 @@ Sí hacía falta: el mayor cuerpo válido (426 993 B al abrir, 414 808 B al edit
 
 ## CI verde IT-1093 (2026-12-29T00:28Z) · PR 1024 `36c390bbb`
 Corrida 52412714906: 3/3. Falta revisor y segunda revisión (dinero).
+
+## IT-1091 entregada (2026-12-29T00:30Z) · PR **1028** `0d17f29f9` (borrador)
+2/2; sin defectos de producto. M1, M2, M4, M6 mueren; M3 y M5 sobreviven por equivalentes (M5b, quitando dos líneas juntas, muere). Corrida **52417272984** lanzada. **Para lecciones:** en Windows `probar.sh` se queda esperando (Git Bash no da `MemAvailable`).
