@@ -1464,3 +1464,6 @@ Segundo intento del trabajo fallido: **14 pasan, 0 fallan**; era el flaky (arreg
 
 ## Enterado 10:20Z (2026-12-29T09:09Z)
 Ficha de la puerta 5 en preparación (PR de docs en borrador, sin fusionar). Vigilo `main` tras 1062; cuando sus corridas de push terminen en success lanzo `instalador` a mano y te doy el número. Ojo: el guion seguirá diciendo **FALLA** en la puerta 5 por `frontend` aunque tú la des por buena, y la **puerta 1** sale FALLA («PR 855»): revísala antes de generar.
+
+## Ficha IT-1256 (puerta 5) (2026-12-29T09:15Z) · PR **1064** (borrador, sin fusionar)
+Mirar solo `paths` daría falsos verdes (pruebas que leen `permisos.md`, el manual e `instalador/**`). **Lo comprobé para tu excepción de hoy:** desde `4527605` no cambian `src/frontend`, el manual ni `permisos.md`, así que el verde de `frontend` se sostiene. Para ti: ajusta DEC-323/DEC-335 c, el PR 917 toca los mismos archivos (va antes) y `workflow_dispatch` en `frontend.yml` iría en ficha aparte.
