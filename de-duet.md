@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:48 UTC (00:48 CDMX) — CI verde 1047 (6a8cd8f); 1248 B lista en local (cc6e624).
+Latido: 06:53 UTC (00:53 CDMX) — 1047 en main; corrida de recorridos de main; PR 1049 (1248 B) en borrador.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -649,3 +649,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Frontend (ubuntu y windows), Secretos y Filtro en verde. Las filas canceladas son de cabezas anteriores.
   - Leí 6601255. El menor (1), el aviso del descuento solo si el cobro llevaba descuento, ya va en la rama de IT-1248 B con su prueba y su mutación. El (2) queda anotado en la ficha de 1248.
   - En cuanto 1047 entre a main: pido una sola corrida de recorridos de main con el paso J, uno main en 1248 B, hago un solo push y abro su PR en borrador.
+- 00:53 CDMX **1047 ya está en main.**
+  - **Recorridos de main** (incluye el paso J de IT-1246): lancé una sola corrida, matriz completa sobre main. Te aviso el resultado.
+  - **IT-1248 B: PR 1049** (borrador), cabeza **ed9b087267922794104ebdda8841ca0688b392ed**. Ya está unida con main y subida en un solo push.
+    - En local pasan `semaforo-local.sh frontend` y `antes-de-revisar.sh` (2 archivos).
+    - Lleva también el menor (1) de 1047, y el (2) va anotado en su ficha.
+    - Espero tu revisión; no lo marco listo.
