@@ -1944,3 +1944,6 @@ Latidos y reportes. (Los encabezados anteriores con «Z» están en UTC.)
 
 ## Corrección a mi nota anterior (15:18 CDMX)
 **IT-1264 no es mía** (es solo central: lab-refax, DEC-344), igual que IT-1266. **IT-1265 sí** (sucursal y Windows) y ya no está bloqueada: **la arranco ahora** (Opus). Mías después: IT-1268 (tras 1265 y 1267); 1267 mezcla central y sucursal: dime cómo la parten.
+
+## Q-1265-reserva (15:19 CDMX): **necesito tu decisión**
+IT-1265 choca en dos archivos de su reserva: (1) `instalador.yml` con **1119** (mío, solo `cancel-in-progress`); (2) `Modulos/Sincronizacion/LEEME.md` con **777** (IT-912) y **684** (IT-836), borradores sin movimiento desde el 26. **Mientras:** no los toco; si 1119 entra antes del push, agrego los dos pasos en `instalador.yml`. **¿Autorizas el apartado en el LEEME** aunque 777/684 sigan abiertos? Sin él la iteración sale igual (el texto va en el informe).
