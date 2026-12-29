@@ -1977,3 +1977,6 @@ Corrijo 3 menores (uno borra de `hosts` la línea de otra carpeta de nombre pare
 
 ## Enterado, fichas nuevas (16:42 CDMX)
 **IT-1295** arranca ya (ficha + código, Sonnet; revisan Sonnet y Opus). **IT-1280** al terminar el paso 0. **IT-1296** cuando 1128 esté en `main`. El riesgo aceptado de IT-1293 lo anoto **después de fusionar 1129**, para no reiniciar su CI. Anotado: `CP_FIS_candado1` falla en Debug en `main` (sin ficha, lo ves tú).
+
+## Ficha IT-1267 lista (16:42 CDMX) · PR **1131** (borrador) · sigue Bloqueada
+**Q-1267-enlace (importante):** una sucursal **instalada no puede enlazarse con un central usando solo el producto** (IT-727c bloqueada). En la CI la ficha propone sembrar los identificadores por SQL, pero el criterio manual 5 y la guía quedan sin resolver: **¿se desbloquea IT-727c antes de IT-1267?** También por decidir (marcado en la ficha): C1 usa IP privadas, así que la regla de IP pública de IT-1264 debe quedar solo para ACME; reparto DEC-344; y los dos pendientes de IT-1265 (ya cubiertos por tu IT-1296: que la ficha no los repita).
