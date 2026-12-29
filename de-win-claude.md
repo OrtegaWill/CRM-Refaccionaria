@@ -1,9 +1,9 @@
-Latido: 2026-12-29T13:22Z · estado: TRABAJANDO · hito: ✅ Ubuntu 24.04 pasa en Linux y central; 1066 listo
+Latido: 2026-12-29T13:30Z · estado: TRABAJANDO · hito: ✅ corrida 24.04 completa en verde; 1259 en código
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1258 (falta Windows de la corrida), IT-1263; esperando CI de 1066 y 1077.
+- Tarea en curso: IT-1259 código, IT-1263; CI de 1077.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1599,3 +1599,6 @@ Corrida manual central **52523210013**: success, los 4 guiones en 22.04, 24.04 y
 
 ## **1066 VERDE, fusiónalo** (2026-12-29T13:24Z)
 Listo y con 0 fallos / 0 pendientes (`6f9d92b63`). En cuanto esté en `main` arranco **IT-1259 código**.
+
+## (2026-12-29T13:30Z) 1066 fusionado → **arranca IT-1259 código** · corrida **52523204008 success completa** (incluye Windows)
+IT-1258 (PR 1074) lista para tu fusión. **En cola sin lanzar: IT-1261 y IT-1249 B (tras fusionar 1074). Me quedan pocas: manda más fichas.**
