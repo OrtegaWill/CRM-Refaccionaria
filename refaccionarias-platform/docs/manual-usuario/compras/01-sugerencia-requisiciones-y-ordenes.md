@@ -6,12 +6,12 @@ El recorrido es: revisar qué falta, pedirlo con una requisición, crear la orde
 
 ## Quién lo hace y qué permiso necesita
 
-Normalmente lo hace quien compra. Cada paso pide su permiso, que se ve en **Administración > Roles**:
+Lo hace quien tenga estos permisos (se ven en **Administración > Roles**):
 
 - Sugerencia de compra y órdenes de compra (verlas): «Registrar y consultar compras y productos por proveedor». <!-- permiso: com.compra.registrar -->
 - Requisiciones: «Registrar y consultar requisiciones de compra».
 - Crear o confirmar una orden: el permiso de compras y, además, el de consultar costos. <!-- permiso: cat.costo.consultar -->
-- Si el importe de una orden pasa de su límite, otra persona debe autorizarla; el paso correspondiente lo indica.
+- Si el importe pasa de su límite, otra persona con el permiso «Confirmar órdenes de compra hasta el límite del rol y autorizar las que lo pasan» debe autorizarla. <!-- permiso: com.compra.autorizar -->
 
 ## Antes de empezar
 

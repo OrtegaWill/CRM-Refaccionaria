@@ -6,7 +6,7 @@ Aquí se capturan los precios que le da cada proveedor y se comparan. La pantall
 
 ## Quién lo hace y qué permiso necesita
 
-Normalmente lo hace quien compra. Necesita los dos permisos siguientes:
+Lo hace quien tenga estos permisos:
 
 - «Registrar y consultar compras y productos por proveedor». <!-- permiso: com.compra.registrar -->
 - «Consultar y escribir el costo de referencia y consultar el margen mínimo». <!-- permiso: cat.costo.consultar -->
@@ -14,7 +14,7 @@ Normalmente lo hace quien compra. Necesita los dos permisos siguientes:
 ## Antes de empezar
 
 - Tenga a la mano los precios que le dio el proveedor.
-- Si la cotización responde a una requisición, esa requisición debe estar registrada.
+- Si responde a una requisición, elíjala en la lista; solo aparecen las que tienen algo pendiente.
 
 ## Pasos
 

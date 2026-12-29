@@ -57,6 +57,7 @@ Solo los de las listas. No crea órdenes.
 |---|---|---|---|---|
 | **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | — |
 | **Reintentar** | Vuelve a leer la lista | Falló la lectura | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | Avise a soporte |
+| **Actualizar** | Vuelve a leer la lista | La lista está vacía | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | — |
 
 ### Campos y filtros
 
@@ -242,6 +243,7 @@ Solo los de las listas.
 |---|---|---|---|---|
 | **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | — |
 | **Reintentar** | Vuelve a leer la lista | Falló la lectura | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | Avise a soporte |
+| **Actualizar** | Vuelve a leer la lista | La lista está vacía | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | — |
 
 ### Campos y filtros
 

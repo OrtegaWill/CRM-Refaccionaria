@@ -6,7 +6,7 @@ Aquí se captura la factura o la nota de crédito del proveedor y se liga con lo
 
 ## Quién lo hace y qué permiso necesita
 
-Normalmente lo hace personal administrativo o de compras.
+Lo hace quien tenga estos permisos:
 
 - «Registrar, consultar y cancelar el documento del proveedor (factura y nota de crédito)».
 - Quien administra documentos por pagar puede consultarlos. <!-- permiso: fin.cxp.administrar -->

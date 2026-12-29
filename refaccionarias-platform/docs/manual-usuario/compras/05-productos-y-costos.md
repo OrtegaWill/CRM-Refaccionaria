@@ -6,7 +6,7 @@ Guardar qué productos vende cada proveedor y con qué código, y consultar los 
 
 ## Quién lo hace y qué permiso necesita
 
-Normalmente lo hace quien compra.
+Lo hace quien tenga estos permisos:
 
 - Productos por proveedor: «Registrar y consultar compras y productos por proveedor». <!-- permiso: com.compra.registrar -->
 - Historial de costos: «Consultar y escribir el costo de referencia y consultar el margen mínimo». <!-- permiso: cat.costo.consultar -->

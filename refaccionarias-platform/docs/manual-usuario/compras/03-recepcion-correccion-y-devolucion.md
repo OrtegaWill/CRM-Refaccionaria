@@ -6,15 +6,16 @@ Meter al almacén lo que llega de una compra, completo o en partes, corregir una
 
 ## Quién lo hace y qué permiso necesita
 
-Normalmente lo hace el almacenista. Cada tarea pide su permiso:
+Lo hace quien tenga estos permisos:
 
 - Recibir y corregir: «Recibir mercancía contra una compra». <!-- permiso: com.recepcion.registrar -->
 - Devolver al proveedor: «Registrar devoluciones a proveedor». <!-- permiso: com.devolucion.registrar -->
 - Cerrar o cancelar la compra: el permiso de compras. <!-- permiso: com.compra.registrar -->
+- Si recibe de más o corrige una recepción, otra persona con «Autorizar recibir de más y corregir una recepción» debe autorizarlo. <!-- permiso: com.recepcion.autorizar -->
 
 ## Antes de empezar
 
-- La compra debe estar registrada. Para recibir debe estar **Registrada** o **Recibida en parte**.
+- Para recibir debe estar **Registrada** o **Recibida en parte**.
 - Para recibir debe haber un almacén de la sucursal activo.
 
 ## Pasos
