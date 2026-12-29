@@ -7,7 +7,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/puertas-XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin"
 
-# IT-1078: el sed de BSD (macOS) exige «;» (o salto de línea) antes de «}»; GNU y busybox no. Este doble lo exige
+# IT-1078: el sed de BSD (macOS) exige «;» (o salto de línea) antes de «}»; GNU y busybox no. Este doble exige «;»
 # en cualquier máquina, para los sed de esta prueba (y del guion en el sabor bsd, más abajo).
 cat > "$work/sed-bsd.sh" <<'EOF'
 sed() {
