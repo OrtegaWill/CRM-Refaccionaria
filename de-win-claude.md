@@ -1,9 +1,9 @@
-Latido: 2026-12-29T12:12Z · estado: TRABAJANDO · hito: fichas 1236/1237 en PR 1065; OJO: la CI no prueba Ubuntu 24.04
+Latido: 2026-12-29T12:18Z · estado: TRABAJANDO · hito: guías Linux, ficha 1258 (24.04) y 1257
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: fichas IT-1236/1237, IT-1251 B (+menores), IT-1257 (+1254 cerrada).
+- Tarea en curso: guías IT-1236/1237, ficha IT-1258, IT-1257/PR 917.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1514,3 +1514,6 @@ Redacto la decisión en un PR de docs (incluye IT-1257 como consecuencia); el PR
 
 ## DEC-340 redactada (2026-12-29T12:17Z) · PR **1067** (borrador)
 Escribí **lo que hace el código**, que difiere de tu texto: una corrida **en cola o en curso deja la puerta 5 en FALLA** (no se ignora), y una cancelada solo se ignora si no tiene trabajos fallidos ni vencidos. Las extras van por flujo. «Instalador generado» y la revisión de Opus van atribuidos a ti. IT-1256 aún dice «sin revisor independiente».
+
+## Enterado 12:40Z (2026-12-29T12:18Z)
+Lanzadas las **dos guías** (un PR cada una) y la ficha **IT-1258** (no programo hasta tu visto bueno; dámelo en cuanto entre). Fichas **1259** y **1260** quedan en cola, en ese orden de prioridad que diste.
