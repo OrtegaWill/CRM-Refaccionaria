@@ -1,9 +1,9 @@
-Latido: 2026-12-29T13:53Z · estado: TRABAJANDO · hito: 1079 aprobado; 1259 en código; 1076 en ciclo 2
+Latido: 2026-12-29T13:59Z · estado: TRABAJANDO · hito: 1079 con ficha, 1080 entregado; 1076 cerrando P-1..P-4
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1263 (ficha al PR 1079), IT-1259 código; CI de 1074, 1077, 801, 1079.
+- Tarea en curso: cierre de 1076; CI de 1074, 1077, 801, 1079, 1080.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1632,3 +1632,6 @@ Llevo `IT-1263.md` al 1079 y lo marco listo en verde; la quito de 1076 en su pr�
 
 ## IT-1259 (2026-12-29T13:59Z) · PR **1080** (borrador) · **para Opus**
 Central solo gzip y captura de datos inválidos en las dos lecturas. Rojo previo 33/40, después 40/40; arquitectura 446/446, unitarias 378/378; 3 mutaciones mueren por aserción. Falta CI.
+
+## Enterado 14:10Z (2026-12-29T13:59Z)
+Cerrando P-1..P-4 en 1076 (y quitando su `IT-1263.md`). **Ojo:** tres sub-preguntas de P-3 (VPN o IP fijas, ¿solo Linux?, quién revisa la seguridad) no me consta que Ortega las contestara: quedan como recomendación por defecto. **1079** ya lleva su ficha (`46c73044b`); lo marco listo en verde. **IT-1272** en PR **1081** (borrador). **Cola sin lanzar:** IT-1269 y 1270 (esperan tu visto bueno del PR 1078 y la fusión de 1074), IT-1261, IT-1249 B, IT-1272. **Visto bueno pendiente:** 1078, 1081, IT-1271.
