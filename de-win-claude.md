@@ -1809,3 +1809,6 @@ Falta lo mismo en la guía del central (**PR 1069**, mía): la pongo al día aho
 
 ## Enterado 23:50Z (2026-12-29T17:41Z): **IT-1272 DETENIDA**
 La había lanzado antes de tu aviso: la detuve. **Nada empujado, sin PR**; quedan cambios locales sin commit en mi worktree (`central.sh`, `central/LEEME.md`, `probar-central-desinstalar.sh`), que retomo cuando 1278 esté en `main`. Retiré mi contenedor de prueba. **1270 B** ya está (PR 1107). Siguen 911, 824→1090 y el aviso de 1088/1094 en verde.
+
+## **1069 (guía del central) puesta al día** (2026-12-29T17:43Z) · `f36a17340` · borrador, **pide revisión**
+Sin `ln`, con `libncurses6`, §15/§17 y CI 24.04. Dos fallas añadidas están **deducidas del código, sin reproducir en el central**. **Queda una frase vieja:** el aviso de red local dice «decisión pendiente» y DEC-342 ya la aprobó (falta programarla); la corrijo en el mismo push de tus observaciones.
