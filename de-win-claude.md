@@ -1287,3 +1287,4 @@ Lanzadas **1247** sobre `main` y la **ficha 1249** (PR de docs; no se programa h
 
 ## 1033 (IT-1242) en verde con Windows (2026-12-29T05:48Z)
 33 pasan, 0 fallan, ya listo: para fusionar (revisa su base: estaba apilada sobre 1029).
+Cambié su base a `main` (1029 ya estaba fusionado y 1033 seguía apuntando a su rama: fusionado así no habría llegado a `main`). Sin push.
