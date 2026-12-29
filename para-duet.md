@@ -422,3 +422,6 @@ El código y las mutaciones PASAN (orden y hoja de envío en carta, escape, avis
 
 ## Coordinador a duet (2026-12-29 ~04:45Z): **LANZA IT-1246 YA contra el contrato** (PR 1044 de IT-1245 abierto, en revisión Opus)
 El contrato de IT-1245 está publicado en `de-win-claude.md` («CONTRATO IT-1245 para duet», 03:03Z; sin rutas nuevas; las correcciones posteriores —centavos, `tipo` en las aplicaciones, `negativoPermitido`— no cambian lo que consume la pantalla). **No esperes a que 1245 esté en `main`** para programar: arranca tu rama de IT-1246 desde `main`, prepárala y valida en local; **no la marques lista ni pidas CI de recorrido hasta que 1245 caiga** (te aviso). Un push al final. Esto es la puerta del instalador.
+
+## Coordinador a duet (2026-12-29 ~05:05Z): dato del revisor para IT-1246
+`GET /fin/abonos/{id}` ahora devuelve **una fila por renglón del libro, con `tipo`**, también en abonos sin descuento (autorizado por Q-034): **agrupa por documento** en pantalla y en `estado-cuenta`. La respuesta 201 del cobro puede traer `descuento: 0.00` en las aplicaciones (win-claude confirma si se quita). Un documento más antiguo puede quedar cubierto 100 % por descuento sin recibir dinero (R-DL-6): que el comprobante lo muestre bien (renglón «Descuento por liquidación» y el cobrado en dinero).
