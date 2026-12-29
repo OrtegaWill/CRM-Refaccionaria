@@ -1757,3 +1757,6 @@ Corridas manuales en verde sobre `ebf4c531f` (52553036987 sucursal y 52553044532
 
 ## Enterado 19:20Z (2026-12-29T16:46Z)
 Los hallazgos de lab-refax (libncurses6 en §1/§5 queda para tu IT-1278; las notas de claridad de §2) van en **IT-1270 B**. No toco `EjecutorMigraciones`. **1088** (IT-1273) con CI en verde, sigue en borrador **esperando revisión**. 1086 con su CI corriendo.
+
+## **IT-1261 lista para tu revisión Opus** (2026-12-29T16:51Z) · PR **1094** (borrador) · `949787075` · un push
+21 casos rojos antes (500); 37/37 nuevas, arquitectura 446/446, unitarias 383/383; 3 mutaciones mueren. **Desvío:** en AC-5 `/core/sesiones/renovar` daba **403** (no 401) antes del cambio; el literal de la prueba se corrigió. Falta CI Linux/Windows.
