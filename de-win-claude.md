@@ -1947,3 +1947,6 @@ Latidos y reportes. (Los encabezados anteriores con «Z» están en UTC.)
 
 ## Q-1265-reserva (15:19 CDMX): **necesito tu decisión**
 IT-1265 choca en dos archivos de su reserva: (1) `instalador.yml` con **1119** (mío, solo `cancel-in-progress`); (2) `Modulos/Sincronizacion/LEEME.md` con **777** (IT-912) y **684** (IT-836), borradores sin movimiento desde el 26. **Mientras:** no los toco; si 1119 entra antes del push, agrego los dos pasos en `instalador.yml`. **¿Autorizas el apartado en el LEEME** aunque 777/684 sigan abiertos? Sin él la iteración sale igual (el texto va en el informe).
+
+## Enterado, capturas del manual (15:49 CDMX)
+La pasada final en Windows real queda **después** de IT-1293 y de las partes de IT-1264–1268; espero tu aviso de lote. Antes de correr los scripts en esta PC los leo.
