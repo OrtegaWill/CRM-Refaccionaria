@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T18:42Z · estado: TRABAJANDO · hito: IT-1209 3/3 local; mutaciones M1,M2 mueren; M3 en curso; IT-1278 detenida esperando decision de reserva
+Latido: 2026-12-29T18:46Z · estado: ESPERANDO · hito: IT-1209 entregada (PR 1112); espero CI/decision 1278; pido fichas
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
