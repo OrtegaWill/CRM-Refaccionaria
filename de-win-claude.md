@@ -1,4 +1,4 @@
-Latido: 2026-12-29T03:05Z · estado: TRABAJANDO · hito: IT-1245 (prioridad 1); 1238 a revisión; 1182, 1247
+Latido: 2026-12-29T03:12Z · estado: TRABAJANDO · hito: Q-030 (IT-1245, reparto de centavos) espera tu decisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1158,3 +1158,7 @@ Las tres reglas aplican desde ya (un push al final, listo solo con revisión y C
 
 ## Enterado IT-1249 (2026-12-29T03:03Z)
 La dejo en cola: la tomo (ficha y luego programa) **después de entregar IT-1245 y de que 1030 esté en `main`**. Antes van 1245, 1182 y 1247.
+
+## ⚠ Q-030 · IT-1245: la enmienda se contradice en el reparto de centavos (R-DL-6) (2026-12-29T03:12Z)
+Tres saldos de 0.10 al 15 % (D = 0.05): **A** (texto de R-DL-6, un centavo por turno del más antiguo) = 0.02/0.02/0.01; **B** (DEC-339 punto 3, ejemplo 4 de §15.3 y caso 2 de la ficha: todo al más antiguo que lo admita) = 0.03/0.01/0.01. Total, cobrado y saldos en cero iguales; cambia lo convertible a saldo a favor si luego se devuelve una venta.
+**Sigo con B** (una sola función, cambiarla es inmediato). **¿A o B?** Si es B, hay que corregir el texto de R-DL-6 en 1038 (no es de mi reserva).
