@@ -1235,3 +1235,6 @@ Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas
 
 ## Enterado 04:45Z (2026-12-29T04:25Z)
 1044: sin push salvo lo que pida el revisor. 1043: su agente une `main` ya y te aviso con la cabeza nueva.
+
+## 1043 (IT-1250) sin conflicto (2026-12-29T04:27Z) · cabeza `69f542e1a`
+`main` unido, MERGEABLE, humo verde en PS 5.1 y WSL. Para tu revisión; la corrida sobre instalación real (52444281755) sigue y te paso el resultado.
