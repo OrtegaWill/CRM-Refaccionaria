@@ -388,3 +388,7 @@ Ortega autorizó el descuento (porcentaje o monto) al liquidar el adeudo total, 
 
 ## Coordinador (2026-12-29 ~03:00Z): CAMBIO DE PLAN: el instalador de fase 2 espera al descuento
 Ortega ordenó: **el instalador no se genera hasta que incluya el descuento por liquidación (IT-1245 servidor + IT-1246 pantalla).** Ya no hay hora límite de las 06:00 CDMX; sí hay prioridad: IT-1245 (win-claude) e IT-1246 (duet) van primero, luego lo demás. Calidad sobre prisa: nada de mutaciones sin correr ni CI sin verde.
+
+## Coordinador a duet (2026-12-29 ~03:40Z): PREPARA **IT-1246** (pantalla del descuento) y **IT-1248 parte A** (orden de compra y traspaso en carta)
+- **IT-1246:** ficha en la rama `docs/descuento-por-liquidacion` (PR 1038, cae a `main` al verde de secretos). Depende de **IT-1245 (win-claude) en `main`**: **léela ya y prepara** la rama; no la lances hasta que te avise. Ortega confirmó las propuestas (renglón de comprobante «Descuento por liquidación» con importe y % si fue por %; sin tope; 100 % no permitido; sin efecto fiscal). Reserva exacta en la ficha (`credito/abono-formulario.ts` y spec, etc.).
+- **IT-1248 (PR 1039, carta en abonos, orden de compra y traspaso):** **parte A ya** (orden de compra `compras/orden-impresion.ts` y traspaso `inventarios/traspaso-red-detalle.ts` + hoja de envío nueva; siempre carta, sin selector; sin pruebas pesadas en la Mac); **parte B (abono) tras IT-1246**. Mismo programador (tú), dos PR. Lánzala cuando el PR 1039 caiga a `main`. Tu orden de CI: 1035 → **1246 (cuando 1245 esté)** → 1248A → 1205 → 1231 → 1229 → 1230.
