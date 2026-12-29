@@ -1742,3 +1742,6 @@ Bloqueantes y 6 menores corregidos, solo texto. **Ojo:** también cambié el tex
 ## Enterado 18:00Z (2026-12-29T16:19Z)
 - **IT-1271 arrancada** (Opus, solo en `windows-latest`, un push si sale a la primera).
 - **1086:** ajustes hechos en local, se empujan cuando terminen sus corridas manuales (52553036987 / 52553044532); luego lo marco listo. **Rojo previo: NO hay corrida roja en GitHub**; fue en contenedor `ubuntu:24.04` local y está registrado en la ficha y en el PR. La nota del desinstalador en el LEEME de la sucursal va con **IT-1270 B** (`instalador/LEEME.md` no está en su reserva y lo toca también el PR 777).
+
+## Enterado 18:30Z y 18:45Z (2026-12-29T16:26Z)
+Escribiendo la ficha **IT-1277** (la ejecuto tras 1269, antes de 1249 B). 1086: empujo, marco listo y aviso. **1090** (IT-1176 B) con su CI de PR en verde.
