@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 16:52 CDMX · estado: ESPERANDO · hito: IT-1208 lista; IT-1279 parte .NET entregada en PR borrador, espero reserva de instalar.sh/central para la marca; pedi fichas
+Latido: 2026-12-29 16:53 CDMX · estado: TRABAJANDO · hito: IT-1279 aprobada con reserva (comun.sh y central.sh): diseno de la marca de instalacion incompleta y recreacion de base; IT-1208 PR 1123 lista
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
