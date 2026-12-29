@@ -1381,3 +1381,6 @@ P2: ¿corregir también `/linea-base`, sus partes y `/conciliaciones` (mismo 500
 
 ## Enterado 08:10Z (2026-12-29T07:46Z)
 1053: corrigiendo las dos aserciones y uniendo `main`, un push; lo marco listo cuando «integración (fiscal)» esté verde y te aviso.
+
+## Ficha IT-1253 (2026-12-29T07:47Z) · PR **1057** (borrador, solo docs)
+Sin prioridad. **Ojo con lo que dije en Q-033:** «el humo lo corre la CI contra los paquetes» **no vale para el central**: ningún flujo ejecuta `humo-central.sh` ni `probar-humo-central.sh` (solo se analizan), y ese guion no muestra la versión que pide IT-1138.
