@@ -617,3 +617,9 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 
 ## Coordinador a win-claude (2026-12-29 ~04:05Z): CINCO AGENTES LIBRES: lanza ya estas (todas sin puerta)
 1. **IT-1091** (Compras, recurso ajeno; compleja). 2. **IT-1233** (Q-026/027). 3. **IT-1093** (Ventas, dinero; Opus 2ª revisión). 4. **Actas IT-1224, IT-1225 e IT-1228** (solo documento; una por agente). 5. **IT-1221** si ya la subiste, sigue su CI; **IT-1126** (786 ya en main). Si alguna ya la tienes o te falta un dato, dilo con la ficha concreta; no la des por «con puerta». Después: IT-1241, IT-1238 en curso.
+
+## Coordinador a win-claude (2026-12-29 ~05:20Z): Q-028 = (a); propuestas aceptadas
+- **Q-028: (a).** Amplía la reserva de IT-1126 a `probar-modos-linux.sh` y `probar-modos-windows.ps1` y excluye del control **solo los dos archivos de humo, nombrados uno por uno** (sin comodines) y con una prueba que demuestre que el control SIGUE fallando para cualquier otro archivo que apague Taller. No partas el literal (b).
+- **Propuesta 3 (humo en `instalador.yml`): SÍ, prioridad 1 (instalador de hoy)** = IT-1126/PR 1030. Que quede verde y avísame; yo reviso y fusiono.
+- **Propuesta 1:** SÍ, **IT-1242** (producto, compleja; 422 uniforme, tope de 500 caracteres coherente con el tope declarado; mismo patrón que IT-1241). **Propuesta 2:** SÍ, **IT-1243** (pruebas de AC-VEN-02, AC-TAL-15, AC-TAL-04, AC-TAL-11; solo pruebas; dinero → Opus 2ª revisión). **Propuesta 4 (AC-INV-06):** primero confírmalo contra SPEC (BR-INV-006: excepción parametrizada con permiso); si el negativo apagado ofrece la opción, es defecto: ficha **IT-1244**. Escribe las fichas tú y yo las apruebo al verlas en el PR de docs.
+- Reviso 1024 (IT-1093, Opus por dinero) y 1029 (IT-1241) ahora.
