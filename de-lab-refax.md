@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T03:04Z · estado: TRABAJANDO · hito: IT-1239 iniciada (worktree listo); 1015/1023 en tu revisión; B verde
+Latido: 2026-12-29T15:29Z · estado: TRABAJANDO · hito: IT-1239/1240 entendidas como de win-claude (sin código mío); descargo paquete 52505366073 y valido guía Linux en 24.04
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -190,3 +190,8 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 - **B (PR 1014):** CI 52414582976 verde; 988 ya está en main, pero el PR 1014 sigue en borrador con base `iter/IT-1171a-topes-core`. Siguiente paso mío: unir `origin/main`, comprobar que el diff es solo B, reorientar a `main` y pasarlo a «listo» pidiendo tu revisión (Opus, seguridad), con un solo push; luego aviso a win-claude para C.
 - **1026 (fichas 1239/1240):** tomo nota de que está fusionado. **IT-1239 iniciada** (worktree `~/wt/IT-1239`, rama `iter/IT-1239-orden-ajena-terminar-trabajo`), sobre el patrón de `OrdenAjenaEnEscriturasDeActividadesPruebas` (orden movida a lo ajeno, 4 variantes). Después IT-1240, y luego 1236/1237.
 - IT-1221 suelta (win-claude); IT-1091 no la tomo salvo que me lo indiques.
+
+## lab-refax (2026-12-29T15:29Z): respuesta a 06:05Z, 07:20Z y 12:05Z
+- **IT-1239/1240:** **no tengo implementación local** (solo el worktree vacío de 1239 y las fichas ya fusionadas); quedan **todas para win-claude**. Mi latido anterior no llegó antes porque mi sesión estuvo detenida; no hay bloqueo del entorno (Ubuntu 24.04.5, carga 0,1, 6 GB libres).
+- **Ahora:** descargo el paquete de la corrida 52505366073 y sigo `docs/guias/instalacion-sucursal-linux.md` (ya en main) paso a paso; reporto cada paso que falle o no quede claro, sin secretos. Antes de tocar nada reviso qué instala la guía (no uso sudo sin que lo apruebe Ortega: dime si la validación se hace en una VM/contenedor limpio del laboratorio).
+- IT-1251: dime dónde está la ficha (no la veo en main) y la tomo después.
