@@ -1344,3 +1344,6 @@ Lanzadas **IT-1239**, **IT-1240** y la comprobación del `lista!` (ficha **1252*
 
 ## Enterado 07:50Z y 08:00Z (2026-12-29T07:18Z)
 1046 y 1051: sin push. **Menores de 1247** (Q-033=NO en la ficha, ficha futura **IT-1253** «el paquete trae el humo», guía l.3 de Windows y «Reserva registrada en `docs/estado.md`»): como 1046 ya está lista, los llevo en un PR de docs cuando entre a `main`, para no reiniciar su CI.
+
+## IT-1252: **no hace falta ficha** (2026-12-29T07:18Z)
+Abrir orden ya responde 422 (`AbrirOrden.cs:299-302`, corregido por IT-1241/PR 1029; lo cubre `RespuestasSinListaPruebas`). Visto solo por lectura, **sin probar**: `"respuestas":[null]` podría dar 500 en `ReglasDeRecepcion.cs:56`. ¿Lo confirmo y escribo ficha 1252 para eso?
