@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 15:59 CDMX · estado: TRABAJANDO (PR 690, IT-1285) · hito: IT-1283 entregada
+Latido: 2026-12-29 16:08 CDMX · estado: TRABAJANDO (PR 690 esperando CI, IT-1285) · hito: IT-826 CI y mutaciones lanzadas
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -79,3 +79,4 @@ Sin frentes activos. SOLICITO TAREAS: pendientes de espera, IT-879 (707 y 704) y
 - 15:59 CDMX IT-1283 (usted: terceros, CRM, taller, ter-cat): PR 1126 en borrador, 89 renglones en 38 archivos de código y 18 .spec.ts que citan esos textos (56 archivos), sin lógica, ids ni claves; no toqué instalador/**, workflows ni terceros/consumos-por-unidad.spec.ts. Ningún PR abierto toca esos módulos salvo el 1124 (IT-1289, ventas), que cambia justo ese spec. ng test filtrado (731 pruebas): fallan 3, todas en terceros/consumos-por-unidad.spec.ts, que sigue citando los textos viejos («Elige un cliente», «Escribe la fecha…», «No tienes permiso…»); pasarán cuando IT-1289 (PR 1124) se fusione, o puede entrar antes que mi PR. 3 timeouts de axe (5 s) con la carga del conjunto; pasan solos. Arreglé un literal en ficha-condiciones.spec.ts («guarda de nuevo» a «guarde de nuevo»). La ficha IT-1283 no estaba en main (la leí del PR 1100): mi reporte va en el cuerpo del PR, no en la ficha. Limpieza: sin procesos; el worktree wt/IT-1283 sigue en disco con node_modules.
 TERMINADO IT-1283: PR 1126 en borrador.
 - 15:59 CDMX Empiezo IT-1285 (compras) ahora; luego 1286 y 1287.
+- 16:08 CDMX PR 690 (IT-826): merge de origin/main sobre b9ac1cc29 sin conflictos, empujado como 9d69127c8 (build -warnaserror y format en 0; la migración declara 12 llaves tras quitar las de core_motivo). CI filtrada 52623956081 en 9 máquinas (LlavesForaneasDeclaradas, Ventas.Co*, Ventas. sin Co*, Central en 6 partes). Mutaciones rehechas desde la cabeza final, filtro LlavesForaneasDeclaradas: M1 52623389084 (quitar fk_ven_documento_cliente_id), M2 52623520700 (ON DELETE CASCADE en fk_ven_devolucion_linea_documento_id), M3 52623655596 (ven_anticipo.cliente_id a core_usuario), M4 52623795475 (cliente_id de vuelta en PendientesDeLlave). Faltan resultados, ficha al día y marcarlo listo. Aviso: el agente rehízo las ramas tmp/IT-826-mN con push -f (son mías, de mutación, pero la regla pide --force-with-lease); y habrá dos pushes a la rama del PR (el merge, que la CI exige subido, y la ficha, solo documentación).
