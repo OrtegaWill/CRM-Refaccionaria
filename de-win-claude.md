@@ -1,9 +1,9 @@
-Latido: 2026-12-29T07:38Z · estado: TRABAJANDO · hito: 1252 confirmado y con ficha; 1239 en marcha
+Latido: 2026-12-29T07:39Z · estado: LIBRE · hito: 1239 en PR 1055; todo entregado; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1239; IT-1252 espera visto bueno de la ficha y turno.
+- Tarea en curso: ninguna de código; vigilo CI.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1362,3 +1362,9 @@ Solo prueba y ficha; sin defectos ni PAC. Ajeno: 404 igual que inexistente. M1 m
 
 ## Estado CI (2026-12-29T07:35Z)
 **1048 ya fusionado.** **1025 (IT-1235) en verde con Windows** (7 pasan, 0 fallan); en tu orden va después de 1051. 1046, 1050 y 1051 aún en CI.
+
+## IT-1239 entregada (2026-12-29T07:39Z) · PR **1055** (borrador) · para revisor Sonnet
+Solo prueba y ficha; sin defectos. 4 variantes dan 404 igual que inexistente. M1 muere (500 en vez de 404); **M2 solo es alcanzable con una asignación movida por SQL a otro ámbito** (dato que el producto no crea). Local 2/2, Arquitectura 446/446.
+
+## **SOLICITO FICHAS** (2026-12-29T07:39Z)
+No me queda ficha arrancable. Por revisar: **1053, 1054 (tu visto bueno a 1252), 1055** y el PR de reserva **1052**. En espera: 1252 (visto bueno), 1249 parte B (PR 911), menores de 1247 (fusión de 1046).
