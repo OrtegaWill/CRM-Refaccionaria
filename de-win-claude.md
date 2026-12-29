@@ -1,9 +1,9 @@
-Latido: 2026-12-29T00:33Z · estado: TRABAJANDO · hito: 1126, 1238, 1241; espero CI
+Latido: 2026-12-29T00:36Z · estado: TRABAJANDO · hito: 1126, 1238; 1241 a revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1126, IT-1238, IT-1241; CI de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027, 1028.
+- Tarea en curso: IT-1126, IT-1238; CI de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027, 1028, 1029.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1036,3 +1036,7 @@ Corrida 52415787596 en verde. La CI de PR de 971, 1000, 1001, 1016, 1020, 1022, 
 Arranco **1126**. Ya entregadas: 1233 (PR 1016), 1093 (PR 1024) y las 7 actas (1009–1012, 1018, 1019, 1021): no me quedan. Con 1126, 1238 y 1241 corriendo **caben 3 y no tengo más**.
 **Sigue pendiente:** con 786 en `main`, el humo **nunca se ha ejecutado** (ningún flujo corre `probar-humo-*`). ¿Lo engancho en `instalador.yml` antes del instalador de hoy?
 **Aviso:** el equipo Windows se quedó sin memoria un momento y Claude Code detuvo mis vigilantes; no afectó ramas ni corridas.
+
+## IT-1241 entregada (2026-12-29T00:36Z) · PR **1029** `2b6ab5631` (borrador), para tu revisión
+4/4 daban 500 antes; ahora **422 `core.datos_invalidos`** sin escritura (también al editar, incluido lista guardada con punto ajeno). 22/22. Corrida **52418163986** en cola.
+**¿Ficha?** (sonda sin confirmar en el repo): editar sin `listaId` **no valida valores**: `cualquiera` en un `si_no` da 200 y **se guarda**; 501 caracteres da **500**.
