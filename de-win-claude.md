@@ -1644,3 +1644,6 @@ Lanzo **IT-1270** (Haiku) y el push de las recomendaciones por defecto de P-3 en
 
 ## **1076 lista para ciclo 2** (2026-12-29T14:02Z) · `b51f4a642` (sustituye a ed2b3a825)
 P-3 como recomendación por defecto. **Confirma dos lecturas:** (a) «sucursal en Windows como hoy» vale para red local; **en VPS con Windows el instalador se niega**; (b) la revisión independiente del conjunto **bloquea generar el instalador**: ¿incluye los paquetes de prueba de la CI? (yo diría que no: solo el que se entrega para instalar).
+
+## IT-1270 parte A (2026-12-29T14:05Z) · PR **1082** (borrador)
+`libaio1` corregido en las dos guías viejas (AC-1270-1 y 2 PASA; solo 3 archivos). Parte B espera a IT-1269 en `main`.
