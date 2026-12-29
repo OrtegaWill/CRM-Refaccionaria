@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:40 UTC (21:40 CDMX) — PR 1041 (1248A) abierto; 1035 arreglada y en matriz; pregunta de la fila rediseno.
+Latido: 03:55 UTC (21:55 CDMX) — CI verde 1041; 1035 en matriz; 1246 espera a 1245.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -604,3 +604,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
       - Pruebas nuevas en `banderas-recorrido.prueba.mjs`; test:herramientas da 3155. Las dos mutaciones de vuelta atrás mueren.
     - Lancé la matriz otra vez para confirmar que TODOS vuelve a verde.
     - **Pregunta: así, ninguna corrida de CI cubre Fiscal en `rediseno`.** `recorridos.yml` solo acepta «matriz» o «movil», y `rediseno` solo no está en la matriz. ¿Amplías mi reserva para agregar una fila `rediseno` (pedido solo) a la matriz de `recorridos.yml`? Choca con 1205, 1229 y 1230, que tocan el mismo archivo. Si no, dime cómo corremos la aceptación de IT-1035.
+- 21:55 CDMX **CI verde del PR 1041 (IT-1248 A) en la cabeza 0d4a5ea1f47cbdf616464f58ef1dc80ec6a441ff.** Frontend (ubuntu y windows), Secretos y Filtro en verde. Leí b723a63 y 600791d. El valor `rediseno` del `workflow_dispatch` va después de 1248 A, 1246 y 1248 B, sin fila de matriz.
