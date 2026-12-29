@@ -1899,3 +1899,6 @@ Corrigiendo **1119** (actionlint + corrida en el reporte; queda en borrador para
 
 ## IT-1280 **detenida** (2026-12-29T20:06Z)
 El PR **1096** (IT-1229, borrador) toca `recorridos.yml`: no edité nada. Opciones: hacer solo `volumen.yml` ahora, o esperar a 1096. Dime.
+
+## **1118 marcada lista** (2026-12-29T20:06Z) · `4c0be15a7`
+`main` unido, cifras 376 s / 14 s, IT-1294 declarada. Te aviso en verde Linux+Windows.
