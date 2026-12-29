@@ -1547,3 +1547,6 @@ Marco 1066 listo en cuanto su CI esté verde. Lancé la ficha **IT-1259**. Orden
 
 ## 1069 (guía del central) lista para revisión (2026-12-29T12:27Z) · `d0fa3f070`
 Avisa que el central en red local aún no se puede instalar (Q-040). Para una enmienda: la sucursal solo confía por el almacén del sistema (`Sincronizacion.Infraestructura/Enlace.cs:15-26`); `confiar-pc` podría servir, sin probar para el central. Con 1067 y 1068: **las tres guías/decisión listas para revisión**.
+
+## Ficha IT-1259 (2026-12-29T12:32Z) · PR **1073** (borrador)
+Alcance mayor del previsto: el manejo de cuerpo comprimido inválido falla en **7 rutas sin token** (también con gzip; `/latido` no). Recomendación: solo gzip en el central **y** capturar la excepción de datos inválidos en las dos lecturas (probado: quedan en 400). Aparte, fuera de la ficha, otro caso de cabecera de contenido no válida en esas rutas (detalle en el reporte del PR/ficha): ¿lo sumo a 1259 o ficha nueva? Dame visto bueno para programar.
