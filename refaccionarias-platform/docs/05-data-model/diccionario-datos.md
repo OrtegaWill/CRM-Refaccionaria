@@ -33,7 +33,8 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `fin_documento_cobrar.estado` | `abierto`, `saldado`, `cancelado` |
 | `fin_abono.estado` | `vigente`, `revertido` |
 | `fin_abono.excedente_tipo` | `saldoFavor`, `cambio`; nulo si no hubo excedente |
-| `fin_abono_aplicacion.tipo` | `abono`, `devolucion`, `cancelacion`, `saldoFavor`, `reversa` |
+| `fin_abono.descuento_tipo` | `porcentaje`, `monto`; nulo si no hubo descuento por liquidación |
+| `fin_abono_aplicacion.tipo` | `abono`, `devolucion`, `cancelacion`, `saldoFavor`, `reversa`, `descuento` (descuento por liquidación: resta saldo, no es dinero) |
 | `fin_abono_aplicacion.origen_tipo` | `fin.abono`, `ven.devolucion`, `ven.cancelacion`, `fin.saldo_favor` |
 | `com_compra.estado` | `registrada`, `parcial`, `recibida`, `cerrada`, `cancelada` |
 | `com_recepcion.tipo` | `recepcion`, `correccion` |
@@ -431,6 +432,9 @@ Columnas comunes en `modelo-logico.md` §1. El crédito y los saldos son de la e
 | `saldo_favor_id` | Identificador | No | El saldo que generó el excedente |
 | `estado` | Clave | Sí | `revertido` tras la reversa total |
 | `turno_id` | Identificador | No | Opaco, de POS |
+| `descuento_tipo`, `descuento_valor` | Clave, importe | No | Lo pedido en el descuento por liquidación (`fin/0011`, SPEC-FIN-001 §15). Las cuatro columnas van juntas o ninguna |
+| `descuento_importe` | Importe | No | Lo descontado; mayor que cero. No está en `importe`, que es solo el dinero |
+| `descuento_autorizacion_id` | Identificador | No | La autorización consumida; sin llave foránea, como `reversa_autorizacion_id` |
 
 Índice para la lista de la empresa, del más reciente al más antiguo (`fin/0007`): `empresa_id, creado_en, id`.
 

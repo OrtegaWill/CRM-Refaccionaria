@@ -61,6 +61,10 @@ jobs:
           - nombre: taller
             argumentos: taller
             minutos: 45
+          # IT-1203: el recorrido de ejemplo de SPEC-TAL-004 §14.1 por las pantallas; como `taller`, va solo.
+          - nombre: taller-ejemplos
+            argumentos: taller-ejemplos
+            minutos: 45
           # IT-1229: conteo ciego, ajuste, traspaso entre almacenes, resurtido y kardex; siembra su propio mundo y va solo.
           - nombre: inventarios
             argumentos: inventarios

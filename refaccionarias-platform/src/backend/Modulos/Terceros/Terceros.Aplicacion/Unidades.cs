@@ -642,6 +642,28 @@ public sealed class UnidadesEnProceso(ComandosSql sql, IConexionOperacion operac
             l => new UnidadResumen(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetString(4), Lectura.DecimalONulo(l, 5), l.GetString(6), l.GetGuid(7)),
             cancelacion, ("@e", empresaId), ("@i", unidadId));
 
+    public async Task<IReadOnlyDictionary<Guid, decimal?>> LecturasAsync(Guid empresaId, IReadOnlyCollection<Guid> unidadIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(unidadIds);
+        var lecturas = new Dictionary<Guid, decimal?>();
+        foreach (var lote in unidadIds.Distinct().Chunk(500))
+        {
+            var marcas = string.Join(", ", lote.Select((_, i) => "@i" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            var parametros = new List<(string, object?)> { ("@e", empresaId) };
+            parametros.AddRange(lote.Select((id, i) => ("@i" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), (object?)id)));
+            var filas = await sql.ListarAsync(
+                "SELECT u.id, u.lectura_uso FROM ter_unidad u JOIN ter_unidad_propietario p ON p.unidad_id = u.id AND p.hasta IS NULL "
+                + $"WHERE u.empresa_id = @e AND u.id IN ({marcas})",
+                l => (l.GetGuid(0), Lectura.DecimalONulo(l, 1)), cancelacion, [.. parametros]);
+            foreach (var (id, lectura) in filas)
+            {
+                lecturas[id] = lectura;
+            }
+        }
+
+        return lecturas;
+    }
+
     public async Task<Guid?> PropietarioEnAsync(Guid empresaId, Guid unidadId, DateTimeOffset fecha, CancellationToken cancelacion)
     {
         var filas = await sql.ListarAsync(

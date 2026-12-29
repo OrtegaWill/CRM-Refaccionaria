@@ -146,6 +146,7 @@ Precios de sucursal, V2 (SC-036; DEC-243, SPEC-CAT-002 §5 y §9): `cat.precio_s
 | `fin.credito.autorizar_excedente` | A | A | | | | | | L | | | | |
 | `fin.abono.registrar` | | S | S | | S | | | S | | | | |
 | `fin.abono.autorizar_reversa` | S | | | | | | | | | | | |
+| `fin.abono.autorizar_descuento` (descuento por liquidación del adeudo total; siempre se pide, sin tope; DEC-339) | S | S | | | | | | | | | | |
 | `fin.cxp.administrar` | S | | | | | | | S | | | | |
 | `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
 | `fis.factura.cancelar` | A | L | | | | | | S | | | | |

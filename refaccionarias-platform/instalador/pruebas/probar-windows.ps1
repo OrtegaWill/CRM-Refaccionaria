@@ -300,6 +300,32 @@ try {
     $svc = Get-CimInstance Win32_Service -Filter "Name='$Servicio'"
     Afirmar ($svc.StartMode -eq 'Auto' -and $svc.State -eq 'Running') 'el servicio queda en inicio automático y ejecutándose'
 
+    Write-Host '== Humo posinstalación sobre la instalación real (IT-1247, AC-1126-1)'
+    # Con los valores por omisión con que lo usa quien instala (sin -PuertosCerrados ni -Respaldo). La huella es la que IMPRIMIÓ el instalador:
+    # calcularla del archivo haría la comprobación circular. Antes de mostrar la salida se comprueba que no lleve secretos (DEC-276).
+    function Humo-Real([string]$SalidaInstalador, [string]$Version) {
+        $m = [regex]::Matches($SalidaInstalador, 'Huella SHA-256 de la autoridad[^\r\n]*?((?:[0-9A-F]{2}:){31}[0-9A-F]{2})')
+        if (-not $m.Count) { Falla 'AC-1247-3: el instalador no imprimió la línea «Huella SHA-256 de la autoridad …»; el humo no se corre con una huella calculada del archivo' }
+        $huellaImpresa = $m[$m.Count - 1].Groups[1].Value
+        $secretos = @($temporal, $codigo) + @(Get-ChildItem -LiteralPath (Join-Path $Carpeta 'secretos') -Filter 'mysql-*.clave.dpapi' | ForEach-Object { Leer-Protegido $_.FullName })
+        if ($secretos.Count -lt 4) { Falla 'AC-1247-5: no se encontraron las contraseñas de MySQL de la instalación, así que la salida del humo no se puede comprobar' }
+        if ($env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA) { $secretos += $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA }
+        $lineas = New-Object System.Collections.Generic.List[string]; $interrupcion = ''
+        $global:LASTEXITCODE = 0
+        try { & (Join-Path $PSScriptRoot 'humo-posinstalacion.ps1') -Carpeta $Carpeta -Servicio $Servicio -Url "https://127.0.0.1:$Puerto" -Huella $huellaImpresa -VersionEsperada $Version *>&1 | ForEach-Object { $lineas.Add("$_") } }
+        catch { $interrupcion = "$_" }
+        $codigoHumo = $global:LASTEXITCODE; $global:LASTEXITCODE = 0
+        $todo = ($lineas -join "`n") + "`n" + $interrupcion
+        foreach ($s in $secretos) {
+            if (-not $s) { Falla 'AC-1247-5: no se pudo leer un secreto de la instalación, así que la salida del humo no se puede comprobar' }
+            if ($todo.Contains($s)) { Falla 'AC-1247-5: la salida del humo contiene un secreto de la instalación (DEC-276); no se muestra' }
+        }
+        $lineas | ForEach-Object { Write-Host $_ }
+        if ($interrupcion -or $codigoHumo -ne 0 -or $lineas -cnotcontains 'RESULTADO: PASA') { Falla "AC-1247-2: el humo sobre la instalación real (versión $Version) salió con código $codigoHumo $interrupcion" }
+        Pasa "AC-1247-2: humo en verde sobre la instalación real (versión $Version), con la huella que imprimió el instalador y sin secretos en su salida"
+    }
+    Humo-Real $script:UltimaSalida $ver1
+
     Write-Host '== HTTPS y certificado (AC2)'
     $sinConfianza = $false; try { Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing | Out-Null } catch { $sinConfianza = $true }
     Afirmar $sinConfianza 'sin la autoridad, el navegador advertiría (la petición se rechaza)'
@@ -717,6 +743,7 @@ static class Programa {
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
     Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
     Verificar-Limitada 'tras la actualización correcta'
+    Humo-Real $script:UltimaSalida "$ver1-e"
 
     Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
     Afirmar ((Get-FileHash $enlaceLlave -Algorithm SHA256).Hash -eq $huellaEnlace) 'A-2: la llave del enlace es la misma tras actualizar y volver atrás'

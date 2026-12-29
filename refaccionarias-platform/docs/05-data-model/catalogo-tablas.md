@@ -200,7 +200,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 |---|---|---|---|---|
 | `fin_linea_credito` | Límite y plazo por cliente | E | E1 | construida (`fin/0001`) |
 | `fin_documento_cobrar` | Adeudo por venta a crédito | S | E1 | construida (`fin/0001`) |
-| `fin_abono`, `fin_abono_aplicacion` | Abonos y su aplicación | S | E1 | construida (`fin/0001`) |
+| `fin_abono`, `fin_abono_aplicacion` | Abonos y su aplicación; con el descuento por liquidación (`fin/0011`) | S | E1 | construida (`fin/0001`) |
 | `fin_saldo_favor` | Saldos a favor de clientes | E | E1 | construida (`fin/0001`) |
 | `fin_saldo_favor_aplicacion` | Uso de un saldo a favor y su reversa (SC-016) | E | E1 | construida (`fin/0001`) |
 | `fin_documento_pagar` | Adeudo con proveedor | S | V1 | construida (`fin/0008`, IT-394) |
