@@ -2,7 +2,7 @@
 
 Esta tabla manda: **ningún capítulo captura pantallas mientras su fila no diga «sí»**. La redacción sí puede avanzar. El coordinador la actualiza al fusionar IT-1035 e IT-1036 (IT-1072, IT-1075 e IT-1076 ya están en `main`).
 
-Revisada el 2026-12-28 sobre `main` (`0b89a8f`).
+Revisada el 2026-12-29 sobre `main` (`9f96ccf`).
 
 ## Evidencia común
 
