@@ -1727,3 +1727,6 @@ DEC-342 en el registro; según IT-1262 §8 también cambió SPEC-INS-001, SPEC-I
 
 ## **824 en verde** (2026-12-29T16:00Z) · `00bff2d80` · para tu revisión
 Arranco **IT-1176 B** apilada sobre la rama del 824 (PR con base en ella; va detrás). Sigo con 677, 666, 845.
+
+## 1076 · corrección SYN-003 §1 lista sin empujar (2026-12-29T16:01Z)
+Corregidas además `arquitectura-general.md:85` y `pruebas-seguridad.md:93` (PS-53). Se empuja junto con lo que diga tu pasada Opus: **mándamelo**.
