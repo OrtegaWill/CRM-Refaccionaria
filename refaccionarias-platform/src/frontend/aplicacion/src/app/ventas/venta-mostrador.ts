@@ -302,7 +302,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             No hay resultados para este código. No se agregó nada.
                           }
                           @case ('error') {
-                            {{ l.error?.mensaje }} No se agregó; reintenta.
+                            {{ l.error?.mensaje }} No se agregó; reintente.
                           }
                           @case ('varios') {
                             Hay varios resultados: elija cuál agregar.

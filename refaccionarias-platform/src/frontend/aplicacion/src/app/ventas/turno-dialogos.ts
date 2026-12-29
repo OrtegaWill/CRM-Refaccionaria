@@ -383,7 +383,7 @@ export class MovimientoDialogo {
       !(await confirmar(this.superposicion, {
         titulo: 'Capturar otro movimiento',
         mensaje:
-          'El movimiento sin respuesta no quedó registrado. Captura otro solo si todavía hace falta.',
+          'El movimiento sin respuesta no quedó registrado. Capture otro solo si todavía hace falta.',
         textoConfirmar: 'Capturar otro',
       }))
     )

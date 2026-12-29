@@ -34,6 +34,7 @@ import {
   responderFormas,
 } from '../../pruebas/ven';
 import { CarritoDeVenta } from './carrito';
+import { TEXTO_OTRA_PESTANA } from './devolucion-panel';
 import { VentaMostrador } from './venta-mostrador';
 
 async function montar(
@@ -1744,6 +1745,15 @@ describe('IT-1289: textos de caja y devoluciones en usted (literales)', () => {
     expect(MENSAJES_ANTICIPO['BR-POS-001']).toBe('No tiene un turno abierto. Ábralo en Caja.');
     expect(MENSAJES_DEVOLUCION['pos.reembolso.excede_efectivo']).toBe(
       'No hay efectivo suficiente en su caja para este reembolso. Pida a un supervisor que registre una entrada de caja y repita.',
+    );
+    expect(MENSAJES_DEVOLUCION['ven.devolucion.reembolso_distinto']).toBe(
+      'Lo reembolsado no es lo que el servidor calculó. Se vuelve a calcular; revise y repita.',
+    );
+    expect(MENSAJES_DEVOLUCION['pos.reembolso.orden_no_valido']).toBe(
+      'Los reembolsos siguen el orden en que se cobró, cada pago hasta lo que pagó. Se vuelve a calcular; revise y repita.',
+    );
+    expect(TEXTO_OTRA_PESTANA).toBe(
+      'Termine o resuelva eso allá antes de capturar algo nuevo de este documento: si no, el dinero podría devolverse dos veces.',
     );
   });
 });

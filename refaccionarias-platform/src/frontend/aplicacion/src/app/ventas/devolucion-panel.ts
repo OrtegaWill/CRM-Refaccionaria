@@ -67,7 +67,7 @@ const RESOLUCIONES = [
 const PAUSA_DE_CALCULO_MS = 250;
 const CODIGOS_DE_ALMACEN = ['ven.almacen.no_definido', 'ven.devolucion.destino_no_valido'];
 export const TEXTO_OTRA_PESTANA =
-  'Termina o resuelve eso allá antes de capturar algo nuevo de este documento: si no, el dinero podría devolverse dos veces.';
+  'Termine o resuelva eso allá antes de capturar algo nuevo de este documento: si no, el dinero podría devolverse dos veces.';
 
 /** Lo que el servidor pedirá antes de aceptar la devolución, dicho en palabras (DEC-137: toda solicitud dice qué se autoriza). */
 export function textoDeAutorizacion(a: AutorizacionPrevista): string {

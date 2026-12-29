@@ -22,7 +22,7 @@ export const MENSAJES_DEVOLUCION: Readonly<Record<string, string>> = {
   'ven.devolucion.cliente_no_identificado':
     'Para dejar saldo a favor hace falta un cliente identificado, no el público en general.',
   'ven.devolucion.reembolso_distinto':
-    'Lo reembolsado no es lo que el servidor calculó. Se vuelve a calcular; revisa y repite.',
+    'Lo reembolsado no es lo que el servidor calculó. Se vuelve a calcular; revise y repita.',
   'ven.saldo_favor.modulo_no_disponible':
     'El saldo a favor no está disponible: solo hay reembolso.',
   'ven.saldo_favor.insuficiente': 'El cliente no tiene tanto saldo a favor.',
@@ -35,7 +35,7 @@ export const MENSAJES_DEVOLUCION: Readonly<Record<string, string>> = {
   'pos.pago.ya_registrado': 'Este reembolso ya estaba registrado.',
   'pos.reembolso.excede_pagado': 'Un reembolso es mayor que lo que se pagó con esa forma de pago.',
   'pos.reembolso.orden_no_valido':
-    'Los reembolsos siguen el orden en que se cobró, cada pago hasta lo que pagó. Se vuelve a calcular; revisa y repite.',
+    'Los reembolsos siguen el orden en que se cobró, cada pago hasta lo que pagó. Se vuelve a calcular; revise y repita.',
   'ven.reembolso.excede_pagado':
     'No se puede devolver en caja más de lo que se pagó en caja por esta venta.',
   'ven.devolucion.excede_pagado':
