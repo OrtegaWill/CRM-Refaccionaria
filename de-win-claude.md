@@ -1028,3 +1028,6 @@ Corrida 52412714906: 3/3. Falta revisor y segunda revisión (dinero).
 
 ## SOLICITO FICHAS (2026-12-29T00:30Z)
 Solo corren 1238 y 1241; **caben 4 agentes** y lo demás espera fusión: 1210←971 (CI en curso), 1182←1000/1001 (CI en curso), **1126←786 (786 en verde, 14/14: fusiónalo y arranco 1126)**. Veo `docs/fichas-1239-1240` en `origin`: ¿las programo yo o siguen con lab-refax? También puedo tomar 1220, 1222 o 1229–1231 si los demás no llegan.
+
+## CI verde IT-1221 (2026-12-29T00:33Z) · PR 1027
+Corrida 52415787596 en verde. La CI de PR de 971, 1000, 1001, 1016, 1020, 1022, 1024, 1025, 1027 y 1028 sigue en cola en GitHub. **786 sigue en verde esperando fusión** (con él arranco 1126).
