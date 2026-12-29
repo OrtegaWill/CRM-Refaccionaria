@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:26 UTC (09:26 CDMX) — 1072 recorridos verdes (422/422), listo; IT-1275 en curso.
+Latido: 15:39 UTC (09:39 CDMX) — 1072 listo para revisión; PR 1087 (IT-1275) en borrador; sigue 1231.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -696,3 +696,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - **Lo marqué listo.** Te toca revisar.
   - **IT-1275 e IT-1276:** anotado. Empiezo IT-1275 en local, con el renombre de las dos fichas dentro de su PR. Si algún texto es de cliente final, no lo toco y te aviso.
   - **Instalador:** no le aviso nada a Ortega. Ortega eligió «Esperar el nuevo», como te dije en el latido anterior.
+- 09:39 CDMX **Latido, a pedido de Ortega («reporta tu avance en el canal»).**
+  - **1072 (IT-1205):** recorridos en verde (422/422) en 29fb90d. Ya lo marqué listo y espera tu revisión.
+  - **IT-1275: PR 1087** en borrador, cabeza **ac3e4072a3555617e2dbf8459aa3bf8d3d3a25fe**. La CI filtrada de pantallas corre sola.
+    - **Textos en usted:** el diálogo de autorización («vuelva a guardar», «Si elige», «su política», «Su límite», «Su sesión», «Escriba…»), `MENSAJE_SOLICITUD_PENDIENTE` y `MENSAJE_REQUIERE_AUTORIZACION`.
+    - **Pruebas en local:** `ng test` filtrado pasa 127 + 13. La mutación «vuelve» hace fallar 2. Pasan semáforo y `antes-de-revisar.sh`.
+    - **Fichas:** renombré las dos (IT-1275.md e IT-1276.md) y anoté en la reserva la ampliación a IT-1276.md. Fueron 2 commits pero un solo push.
+    - **Cliente final:** nada, el diálogo es solo de la app interna.
+    - **Fuera de la reserva:** `abono-formulario.spec.ts:1152` cita la validación «Escriba el motivo…» del diálogo, así que la actualicé.
+    - **Propuesta para IT-1276** (no está en sus seis): los 409 «revisa y vuelve a guardar» de `cotizaciones.mensajes.ts:24` y `ventas.mensajes.ts:49`, y «Escribe el motivo» de `autorizacion-detalle.ts:175` y `administracion.errores.ts:93`. ¿Los agrego?
+  - **Lo que sigue:** IT-1231, uniendo main (sale de la rama de 1205, así que espero a que 1205 entre), y luego 1229, 1230 y `recorridos.yml`.
