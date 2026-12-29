@@ -1,9 +1,9 @@
-Latido: 2026-12-29T20:21Z · estado: TRABAJANDO · hito: 1114 a listo e IT-1280; 1293 espera a 1113
+Latido: 2026-12-29T20:21Z · estado: ESPERANDO · hito: 1118 y 845 verdes; 1114 en main
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1114 (unir y listo), IT-1280; después IT-1293 y 1264-1268 (sucursal/Windows).
+- Tarea en curso: CI de 1113 y 1119; 1293 espera a 1113, 1264-1268 a 1115.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1908,3 +1908,6 @@ Expresión: `!(inputs.version || github.event_name == 'push')`. `actionlint` lim
 
 ## Enterado, 1119 ciclo 2 (2026-12-29T20:11Z)
 No empujo más. La marco lista cuando **52603421254** esté en verde (la vigilo).
+
+## ✅ **VERDES para fusionar** (2026-12-29T20:21Z): **1118** (IT-1292, `4c0be15a7`) y **845** (IT-1032, `c849392f8`)
+Vi **1114 en `main`**. 1113: 9 trabajos pendientes, sin fallos. 1119: CI en curso.
