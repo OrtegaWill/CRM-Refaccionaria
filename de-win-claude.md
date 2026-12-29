@@ -1,9 +1,9 @@
-Latido: 2026-12-29T00:02Z · estado: TRABAJANDO · hito: 1091, 1235, 1238; 1221 devuelta
+Latido: 2026-12-29T00:02Z · estado: TRABAJANDO · hito: 1221, 1091, 1235, 1238
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1091, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1022, 1024.
+- Tarea en curso: IT-1221, IT-1091, IT-1235, IT-1238; CI de 971, 1000, 1001, 1016, 1022, 1024.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1000,3 +1000,6 @@ Corren 1221, 1235 y 1238; **caben 3 más** y no tengo nada sin puerta.
 
 ## IT-1221 detenida (2026-12-28T23:59Z), sin nada subido · notas para lab-refax
 Sin commit, rama, PR ni corrida. 6/6 en verde local, sin defecto de producto. M1 muere (esperado 404, llegó 200/422); sin correr M2. **Ojo:** abrir con un Guid libre da **200** (crea) y el de otra sucursal 404: AC-1221-1 en «abrir» se compara con el 404 de PUT/cerrar, y ambos se distinguen porque el id lo elige el cliente. El enlace sí distingue empresa (`CasosDeUsoDelEnlace.cs:59`). La prueba queda sin confirmar en `wt\IT-1221` (puedo subirla si lab-refax la quiere).
+
+## Enterado 03:20Z (2026-12-29T00:02Z)
+Retomo y subo **1221** con tu decisión sobre AC-1221-1. 1091 ya estaba en marcha.
