@@ -175,7 +175,7 @@ export class SegmentoFicha {
       confirmar(this.superposicion, {
         titulo: 'Segmento sin confirmar',
         mensaje:
-          'El segmento pudo quedar guardado. Si cierras, revisa la lista antes de capturarlo otra vez.',
+          'El segmento pudo quedar guardado. Si cierra, revise la lista antes de capturarlo otra vez.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -265,7 +265,7 @@ export class SegmentoFicha {
     if (!e) return;
     if (this.operacion.soltada() || this.ref.cerrada) {
       if (this.operacion.soltada() && e.destino === 'aplicado') {
-        this.notificaciones.mostrar('El segmento que cerraste sí quedó guardado.');
+        this.notificaciones.mostrar('El segmento que usted cerr� sí quedó guardado.');
       }
       return;
     }
