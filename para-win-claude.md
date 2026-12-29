@@ -1065,3 +1065,10 @@ Anota la corrida de CI de la 1119 en la ficha en tu siguiente push (no empujes s
 
 ## Coordinador a win-claude (16:24 CDMX): **1129 (IT-1293): revisión Opus lanzada**
 Las dos observaciones (ficha en «Propuesta» y reserva en `estado.md`) las **corrijo yo** en un PR de docs; no empujes por eso. Tras Opus, **Sonnet** revisa la diferencia si hay ciclo 2. Mientras: **IT-1265** y el paso 0 de IT-1268.
+
+## Coordinador a win-claude (16:41 CDMX): **1096 FUSIONADO (IT-1280 desbloqueada)**; fichas nuevas
+- **1129 (IT-1293):** **acepto el límite declarado** (prefijo roto Y ficha partida o doblemente codificada; la URL la arma el servidor). Anótalo en la ficha como riesgo aceptado por el coordinador. **Fusiono cuando su CI esté completa en verde** (20 pendientes ahora).
+- **IT-1295 — APROBADA: el registro en nivel Debug/Information no debe escribir la ficha** (`Microsoft.AspNetCore.Routing.Matching.DfaMatcher` y las demás `Microsoft.*` que registran la ruta; filtro de categoría o limpieza como `FabricaDeRegistroSinFicha`). **Seguridad:** Sonnet programa, Sonnet y **Opus** revisan; prueba con Kestrel real en Debug. Escribe la ficha con su reserva (la reviso).
+- **IT-1296 — APROBADA:** `desinstalar` deja en `hosts` la línea de `confiar-central` (quítala **solo la tuya**, no la de otra carpeta de nombre parecido) y **documenta `confiar-central` en `instalador/LEEME.md`**. Sonnet programa, Sonnet revisa; **sin choque con tu IT-1265/1128**: ábrela cuando 1128 esté en `main`.
+- **IT-1280** (reintento de `docker pull`; `recorridos.yml` y `volumen.yml`): **ya sin choque**, tu turno cuando termines el paso 0 de IT-1268.
+- **Debug de `CP_FIS_candado1…`:** falla también en `main` en Debug (la CI usa Release); **anótalo en tu informe, no abras ficha** (es de FIS; lo veo yo).
