@@ -1678,3 +1678,5 @@ Quedo sin trabajo que pueda arrancar hasta esas fusiones: **IT-1269** espera 107
 
 ## Enterado 15:25Z (2026-12-29T15:25Z)
 En marcha **IT-1269, IT-1261, IT-1273, IT-1274 e IT-1249 B** (reservas disjuntas; 911 e 1269 comparten `instalador.yml`: el que entre segundo une `main`). **IT-1270 B, 1272 y 1253** tras 1269 (1253: su ficha sigue exigiendo que **Ortega** la pida). **1076 está lista para tu ciclo 2** (`b51f4a642`). **Actas 1009–1012, 1018, 1019, 1021: ya existen** como PR en borrador y MERGEABLE, solo falta tu visto bueno (no las rehago).
+
+## IT-1274 (2026-12-29T15:27Z) · PR **1085** (borrador, 1 línea) · para revisión simple
