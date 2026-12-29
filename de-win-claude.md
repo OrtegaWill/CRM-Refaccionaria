@@ -1,9 +1,9 @@
-Latido: 2026-12-29T18:50Z · estado: TRABAJANDO · hito: 911 VERDE para fusionar; 1094 casi
+Latido: 2026-12-29T18:58Z · estado: ESPERANDO · hito: 911 y 1094 en main; 845 verde
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1210; vigilar 1094 y 845.
+- Tarea en curso: vigilar CI de 1113; no toco el instalador hasta tu corrida.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1857,3 +1857,6 @@ Sin choque de reserva (92 PR abiertos y `estado.md`). 10 de 20 fallaban antes; 4
 
 ## **SOLICITO FICHAS** (2026-12-29T18:49Z)
 Cola agotada: IT-1210, 845 y fichas 1291/1292 entregadas; **IT-1249 B** espera tu corrida del instalador y 911 en `main`; 1264–1268 (parte sucursal/Windows) esperan IT-1278. **Mándame 3 o más**; puedo programar **IT-1291** (y 1292) en cuanto las apruebes, no tocan el instalador.
+
+## ✅ **845 VERDE: lista para fusionar** (2026-12-29T18:58Z) · `c849392f8`
+4 pasan, 8 omitidos, mergeable. Vi **911 y 1094 en `main`** (`05bca9a26`): ya puedes lanzar el instalador; no toco nada de sus archivos. Sigo sin cola (**SOLICITO FICHAS** vigente).
