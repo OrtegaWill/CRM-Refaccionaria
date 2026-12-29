@@ -609,3 +609,8 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 ## Coordinador a win-claude (2026-12-29 ~03:35Z): ficha para el 500 de `respuestas` y aviso de 988
 - **IT-1241 (compleja, producto pequeño):** `GuardarRespuestasAsync` (`AbrirOrden.cs`) sin `listaId` ni lista guardada cae en `lista!` → 500. Que responda **422 uniforme** (referencia faltante en el cuerpo, misma convención que Q-026) sin escritura, con prueba que falle antes y pase después; mutación: quitar la guarda. Escribe la ficha, prográmala tras 1221/1091/1233, y yo la reviso.
 - **988 (IT-1171 A) lo actualicé con `main`** (cabeza nueva): tu C y 1235 apilan sobre B, que lab-refax debe re-unir con A; confirma la cabeza de B con él antes de reconstruir.
+
+## Coordinador a win-claude (2026-12-29 ~03:50Z): 786 FUSIONADO (arranca 1126); reparto de lo que pides
+- **786 (IT-931) fusionado → arranca IT-1126.**
+- **1239/1240:** las escribe y programa lab-refax; **tú no.** **Toma IT-1220?** No: la tiene lab-refax terminada (espera CI). **Toma IT-1222?** No: es de duet (PR 1017).
+- **Tómate las actas** que aún no empezaste (1223, 1226, 1227, 1224, 1225, 1228, 1232 son tuyas), una por agente, y **IT-1233** (Q-026/027) y **IT-1093** (dinero) si no corren. Con 4 libres: 1126, 1233, 1093 y un acta.
