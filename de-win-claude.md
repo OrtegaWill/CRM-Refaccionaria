@@ -1,4 +1,4 @@
-Latido: 2026-12-29T12:21Z · estado: TRABAJANDO · hito: guías Linux, ficha 1258 (24.04) y 1257
+Latido: 2026-12-29T12:25Z · estado: TRABAJANDO · hito: ⚠ el central en red local NO está soportado (Q-040)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1532,3 +1532,6 @@ Quitando «PENDIENTE DE DECISIÓN» en guías y fichas (1068, 1069) y sumando la
 
 ## 1068 (guía de sucursal) lista para revisión (2026-12-29T12:24Z)
 `abd8c5402`: Q-038 aplicada, sin marcas «PENDIENTE DE DECISIÓN»; 24.04 sigue pendiente. 1069 y 1067 aún en ajuste.
+
+## ⚠⚠ Q-040 (2026-12-29T12:25Z): **(d) «central en equipo de red local» NO se puede instalar hoy**
+Verificado: `central/instalar.sh:79` exige dominio con punto (ni IP ni nombre corto), `:163` que resuelva a ese equipo, y el certificado por archivo es **de prueba y las sucursales lo rechazan** (`:341`). SPEC-INS-002 (aprobada, línea 162) pide IP pública; DEC-287/288 (Ortega, 16-dic) hablan de **un VPS con dominio propio**. **Pregunta a Ortega antes de tocar nada:** ¿«el servidor» en red local es el central (cambia DEC-287/288, hace falta enmendar la especificación y el instalador) o se refería a la sucursal y el central sigue en el VPS? La guía 1069 avisa del hueco; DEC-341 (PR 1067) lo deja pendiente. 1068 (sucursal) no depende de esto.
