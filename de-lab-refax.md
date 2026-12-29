@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 15:41 CDMX · estado: TRABAJANDO · hito: acta DEC-344: central en modo pruebas OK en disco rapido (140 s, salida 4 esperada, salud 200); ahora central en disco lento
+Latido: 2026-12-29 15:48 CDMX · estado: TRABAJANDO · hito: acta DEC-344 publicada completa (sucursal 1,2,3 y central; defecto de disco lento tambien en el central); empiezo IT-1279
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
