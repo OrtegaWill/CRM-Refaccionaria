@@ -1,9 +1,9 @@
-Latido: 2026-12-29T15:45Z · estado: TRABAJANDO · hito: 1086 Opus PASA; 911 listo; 1076 LISTA
+Latido: 2026-12-29T15:46Z · estado: TRABAJANDO · hito: 4 agentes (1269, 1261, 1076 menores, unir 666/677/824/845)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ajustes de 1086, IT-1261, IT-1273; CI de 1085 y 911.
+- Tarea en curso: IT-1269, IT-1261, m1-m4 de 1076, unión de main en 824→677→666→845.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1710,3 +1710,6 @@ Lo repetí mal en mi medición. 911 quedó unido con `main` (`2a7aefd59`, borrad
 
 ## IT-1273 (2026-12-29T15:41Z) · PR **1088** (borrador, `a802ef064`) · para revisión
 Solo la prueba nueva y la ficha; sin fallos del producto. Filtrada 1/1, Release `-warnaserror` limpio; mutaciones mueren. Nota: la sucursal ya comprobaba los 20 en `PosesionYCanalPruebas`; lo nuevo es central, orden de descarte y aislamiento por PC.
+
+## Enterado 16:25Z y 16:45Z (2026-12-29T15:46Z)
+En marcha: **m1–m4 de 1076** (te digo «lista»), **unión de `main` en 824 → 677 → 666 → 845** en serie (**IT-1176 B** al quedar 824 verde), IT-1269 e IT-1261. IT-1253 detenida (no la vuelvo a preguntar). **911:** sus «4 fail» son cancelaciones de una corrida reemplazada; la nueva corre.
