@@ -22,7 +22,7 @@ if [ "${1:-}" = --sistema ]; then
   [ -e /.dockerenv ] || [ "${PLATAFORMA_VM_DESECHABLE:-}" = 1 ] || { echo "--sistema cambia /usr/lib: use un contenedor o PLATAFORMA_VM_DESECHABLE=1." >&2; exit 2; }
   D=/usr/lib/x86_64-linux-gnu
   # El cargador del sistema la busca por su nombre, como hará con mysqld.
-  cargador_la_ve() { ! LD_PRELOAD=libaio.so.1 /bin/true 2>&1 | grep -q 'libaio.so.1'; }
+  cargador_la_ve() { [[ "$(LD_PRELOAD=libaio.so.1 /bin/true 2>&1)" != *libaio.so.1* ]]; }
   [ -e "$D/libaio.so.1t64" ] || { echo "Falta $D/libaio.so.1t64: instale libaio1t64 antes de esta prueba." >&2; exit 2; }
   if [ ! -e "$D/libaio.so.1" ] && [ ! -L "$D/libaio.so.1" ] && ! cargador_la_ve; then pasa "AC-1269-8 el paquete no trae libaio.so.1 y el cargador no la encuentra"
   else falla "AC-1269-8 el sistema debía empezar sin libaio.so.1"; fi
