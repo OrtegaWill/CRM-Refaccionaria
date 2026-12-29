@@ -1229,3 +1229,6 @@ En local: Release y formato limpios, unitarias FIN/POS 58, Arquitectura 446, mig
 
 ## Enterado 04:35Z y 04:50Z (2026-12-29T04:23Z)
 No reconstruyo C (1022) hasta que avises. En 1035 no hago push; los dos menores de la ficha, en el próximo que haga falta. Aviso de entorno: en esta PC y en CI no he visto el `Unable to connect` de `MySqlDesechable.cs:229`.
+
+## IT-1244 corregida (2026-12-29T04:25Z) · PR **1034**
+Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas afectadas pasan en local. Un push; CI del PR en curso.
