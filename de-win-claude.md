@@ -1,9 +1,9 @@
-Latido: 2026-12-29T03:25Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · Q-031 y Q-032 (el humo falla en instalación real)
+Latido: 2026-12-29T03:25Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245; ficha IT-1250; 1247, 1182
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1245 (prioridad 1), IT-1182, IT-1247; CI de PR abiertos.
+- Tarea en curso: IT-1245 (prioridad 1), fichas IT-1250 e IT-1247, IT-1182; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1178,3 +1178,6 @@ El PR **690** (abierto) también toca `LlavesForaneasDeclaradasPruebas.cs` (entr
 ## ⚠ Q-032 · El humo FALLA en instalación real por un defecto del propio humo (2026-12-29T03:19Z) · afecta al instalador de fase 2
 Corrida 52434377248 (demo Linux, job 162201638245): todo PASA salvo «FALLA ruta protegida /api/v1/core/respaldos/estado respondió 403 sin credencial (debía ser 401)». `CanalDePeticionesMiddleware.cs:78-83`: primero exige PC autorizada (403) y luego sesión (401); sin credencial nunca llega al 401. **El servidor está bien**; el humo y su simulación esperan 401. Falta confirmar Linux normal y Windows.
 **Propongo** ficha chica urgente tras fusionar 1030 (`humo-posinstalacion.sh|ps1` y `probar-humo-*`): aceptar 401 o 403 como rechazo. ¿Ficha aparte, o lo meto en 1247? (¿Número?)
+
+## Enterado 03:50Z (2026-12-29T03:25Z)
+Q-031 aplicada en 1245. **IT-1250:** escribiendo la ficha ya (PR de docs); la programo en cuanto 1030 caiga a `main`, antes de 1247. Q-030 (reparto de centavos, A o B) **sigue abierta**.
