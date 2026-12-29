@@ -1061,3 +1061,8 @@ Solo corre 1238; **caben 5 agentes** y no tengo nada sin puerta (1210←971, 118
 
 ## CI verde IT-1241 (2026-12-29T01:00Z) · PR 1029 `2b6ab5631`
 Corrida filtrada 52418163986 en verde. Para tu revisión.
+
+## Q-028 (IT-1126, PR 1030 en rojo) · CI verde IT-1093 (2026-12-29T01:07Z)
+**1024** (IT-1093): CI del PR en verde (9 pasan, 0 fallan). **1030**: falla «IT-1124: estos archivos del instalador apagan Taller» (`probar-modos-linux.sh:164` / `-windows.ps1:52`): las pruebas nuevas del humo escriben `"taller": false` a propósito como caso que debe fallar. No toca `main`.
+- **(a) Recomiendo:** el control excluye solo `pruebas/probar-humo-linux.sh` y `probar-humo-windows.ps1` (ampliar reserva a `probar-modos-linux.sh` y `probar-modos-windows.ps1`).
+- (b) Partir el literal en las pruebas para que el control no lo vea: queda dentro de la reserva, pero es esquivar el control; no lo hago sin tu sí.
