@@ -34,7 +34,7 @@ on:
 # Un rojo en la corrida diaria bloquea nuevas fusiones hasta atenderlo (lo revisa el coordinador en el control horario).
 # Modo ligero en borrador (IT-886, aprobado por Ortega): en un PR en borrador el paquete se arma igual, pero solo corre un guion de
 # humo (probar-central-linux.sh, la instalación base) en ubuntu-latest. La matriz completa (todos los probar-central-*.sh en
-# ubuntu-latest y ubuntu-22.04) corre al marcar el PR listo (ready_for_review), en cada push a un PR listo, en push a main, a mano y a
+# ubuntu-latest, ubuntu-22.04 y ubuntu-24.04, IT-1258) corre al marcar el PR listo (ready_for_review), en cada push a un PR listo, en push a main, a mano y a
 # diario. Por qué: un borrador cambia muchas veces y la matriz entera tarda y gasta minutos; el humo basta para avisar pronto.
 # DEC-109 se mantiene: los PR se fusionan listos, y un PR listo siempre corre la matriz completa. El job de humo lleva otro nombre
 # («Humo del central (borrador)»), así que no cubre los checks «Central en Linux: …» de la matriz completa.
@@ -164,7 +164,7 @@ jobs:
           echo "guiones=$lista" >> "$GITHUB_OUTPUT"
 
   probar:
-    name: "${{ needs.filtro.outputs.completo == 'true' && 'Central en Linux' || 'Humo del central (borrador)' }}: ${{ matrix.guion }}${{ matrix.so == 'ubuntu-22.04' && ' (Ubuntu 22.04)' || '' }}"
+    name: "${{ needs.filtro.outputs.completo == 'true' && 'Central en Linux' || 'Humo del central (borrador)' }}: ${{ matrix.guion }}${{ matrix.so == 'ubuntu-22.04' && ' (Ubuntu 22.04)' || matrix.so == 'ubuntu-24.04' && ' (Ubuntu 24.04)' || '' }}"
     needs: [filtro, paquete]
     if: ${{ needs.paquete.outputs.guiones != '[]' && needs.paquete.outputs.guiones != '' }}
     runs-on: ${{ matrix.so }}
@@ -175,9 +175,16 @@ jobs:
         guion: ${{ fromJSON(needs.paquete.outputs.guiones) }}
         # El VPS del central es Ubuntu 22.04 (DEC-290); la CI también prueba en esa versión, además de la última.
         # IT-886: en borrador solo ubuntu-latest.
-        so: ${{ fromJSON(needs.filtro.outputs.completo == 'true' && '["ubuntu-latest","ubuntu-22.04"]' || '["ubuntu-latest"]') }}
+        so: ${{ fromJSON(needs.filtro.outputs.completo == 'true' && '["ubuntu-latest","ubuntu-22.04","ubuntu-24.04"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Versión de Ubuntu del ejecutor (IT-1258)
+        env:
+          SO: ${{ matrix.so }}
+        run: |
+          . /etc/os-release
+          echo "UBUNTU_VERSION_ID=$VERSION_ID"; getconf GNU_LIBC_VERSION; mysql --version || true
+          [ "$SO" != ubuntu-24.04 ] || [ "$VERSION_ID" = 24.04 ] || { echo "::error::Se pidió $SO y el ejecutor es $VERSION_ID"; exit 1; }
       # IT-759: hasta 3 intentos con espera; el digest se sigue verificando (digest-mismatch: error por defecto) en cada uno.
       - id: descarga1
         continue-on-error: true
