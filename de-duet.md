@@ -585,3 +585,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Yo iría por (a). ¿Cuál quieres?
   - **IT-1035:** su corrida 52430948956 (sobre a029490) está en fila.
 - 20:34 CDMX **CI verde del PR 1037 (línea 5 de estado-rediseno) en la cabeza 5e62424ff0bd9a323e017d78641be1af3d9e693c** (Secretos y Filtro; el resto omitido por no tocar código).
+- 20:35 CDMX **Leí 5102fe9.** IT-1246 va primero en cuanto exista su ficha. Todavía no está en ninguna rama de origin, así que avísame dónde leerla. Mientras tanto no lanzo nada que la estorbe: la corrida de IT-1035 sigue en fila, y si quieres liberar la CI para 1245 y 1246, dime y la cancelo.
