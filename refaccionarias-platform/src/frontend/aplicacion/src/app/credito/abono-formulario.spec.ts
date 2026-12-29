@@ -1229,6 +1229,51 @@ describe('Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)', () => {
       m.ctl.match(() => true);
     });
 
+  for (const como of ['Cancelar', 'Escape'] as const)
+    it(`sin descuento, con «${como}» en la autorización cae en el manejo de siempre: el error del cobro, el diálogo sigue abierto y no se envía nada más`, async () => {
+      const m = await conDocumentos([DOC_1, DOC_2], true);
+      escribir(campoPorEtiqueta(m.el, 'Importe del abono'), '100');
+      await asentar(m.f);
+      await cobrarExacto(m);
+      const primera = m.ctl.expectOne(`${POS}/cobros`);
+      expect((primera.request.body as CuerpoConDescuento).abono['descuento']).toBeUndefined();
+      primera.flush(SOLICITUD, R428);
+      const d = await dialogoDeAutorizacion();
+      if (como === 'Cancelar') (d.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      else
+        d.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      await esperarMs(30);
+      await asentar(m.f);
+      const dc = capa().querySelector('app-cobro-dialogo') as HTMLElement;
+      expect(dc).not.toBeNull();
+      expect((dc.querySelector('[data-error-cobro]')?.textContent ?? '').trim()).toBe(
+        'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.',
+      );
+      expect(texto(m, '[data-aviso]')).toBe('');
+      expect(m.el.textContent ?? '').not.toContain(
+        'No se cobró nada: el descuento no quedó autorizado. Los datos siguen capturados; cuando tenga la autorización, vuelva a cobrar.',
+      );
+      const cobrar = dc.querySelector('[data-cobrar]') as HTMLButtonElement;
+      const cancelar = dc.querySelector('[data-cancelar]') as HTMLButtonElement;
+      expect([cobrar.textContent?.trim(), cobrar.disabled]).toEqual(['Cobrar', false]);
+      expect([cancelar.textContent?.trim(), cancelar.disabled]).toEqual(['Cancelar', false]);
+      expect((campoPorEtiqueta(dc, 'Efectivo') as HTMLInputElement).value).toBe('100.00');
+      expect((campoPorEtiqueta(m.el, 'Importe del abono') as HTMLInputElement).value).toBe('100');
+      // Nada más sale: ni la aprobación ni un reenvío del cobro, tampoco un momento después.
+      await esperarMs(100);
+      await asentar(m.f);
+      m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+      m.ctl.expectNone(`${POS}/cobros`);
+      m.ctl.verify();
+    });
+
   it('aceptación 5: 422 `fin.abono.descuento_no_liquida` muestra los importes del servidor y recalcula; no se reenvía solo', async () => {
     const m = await conDocumentos();
     await liquidar(m, 'Monto', '100');
