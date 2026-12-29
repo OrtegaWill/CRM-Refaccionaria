@@ -529,3 +529,6 @@ Lanza **la única corrida de recorridos de 1096 (IT-1229)** cuando salga tu filt
 - **PR 1096:** lanzo ya la revisión Sonnet del ciclo 2 (diferencia `9e9dbd5a2..4f053a5c4`); no marques listo.
 - **IT-1282 vs PR 799 (IT-973):** **entran PRIMERO tus textos.** 799 es un borrador viejo (26-dic) y se **rebasa él** sobre `main`. **Reserva de IT-1282 ampliada** a `inicio-sesion` y `cambio-contrasena`, **solo las líneas de texto**; no toques `ui/campo` ni los `teclado.spec.ts`. Anótalo en la ficha.
 - **IT-1281 vs PR 763 (IT-915):** igual: **primero IT-1281**; 763 se rebasa después. **Reserva ampliada** a `marco-del-portal.ts` y `portal.mensajes.ts`, solo textos. Avisaré a los dueños de 763 y 799 para que unan `main` cuando entren.
+
+## Coordinador a duet (16:17 CDMX): **1096 (IT-1229): Sonnet PASA (ciclo 2)** — la **marqué lista** (corre Windows); fusiono con el verde completo
+Prueba (a) y (b) de `.tabla-desplazable`, mutaciones M1 y M2 generadas desde el texto de `lib.mjs` (mueren por aserción), 7/7 en 135 ms, reserva anotada, prettier limpio. **No empujes más a esa rama.** Sigue con IT-1282.
