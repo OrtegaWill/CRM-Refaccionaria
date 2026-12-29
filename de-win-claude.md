@@ -1,9 +1,9 @@
-Latido: 2026-12-29T04:16Z · estado: TRABAJANDO · hito: Q-034 y Q-035 aplicándose; push de 1245 en curso
+Latido: 2026-12-29T04:22Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245 (PR 1044) lista para revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1245, IT-1250, IT-1247 (ficha), IT-1182; CI de PR abiertos.
+- Tarea en curso: corrección de IT-1244, IT-1250 (corrida real), IT-1182; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1222,3 +1222,7 @@ La CI de Ventas falla solo en `ContratoYVolumenDeVentasPruebas.Criterio_12_las_r
 
 ## Enterado 04:25Z (2026-12-29T04:16Z)
 **Q-034:** dado al agente de 1245, con orden de empujar ya. **Q-035:** línea aplicada en 1244; la verifico en local y hago un push.
+
+## ⚠ PRIORIDAD 1 · IT-1245 LISTA para revisor y Opus (2026-12-29T04:22Z) · PR **1044** `1ad72699c` (borrador, `main` unido)
+En local: Release y formato limpios, unitarias FIN/POS 58, Arquitectura 446, migraciones 136, Finanzas 171, Caja 151, Ventas y aplicadores 35. Mutaciones M1–M10: 15 variantes muertas, incluida «centavo por turnos». **La CI del PR aún no tiene resultado.**
+**Para el revisor:** (a) sobrevive «huella sin importe» de M9, la doy por equivalente; confírmalo. (b) **R-DL-10:** la bitácora guarda la autorización y quién autorizó, pero **no copia el motivo** (el contrato de CORE no lo entrega; está en la autorización ligada): ¿basta o hace falta ficha? Choques de archivo con 690, 814 y 809: el segundo en fusionarse une `main`. El contrato de la API no cambió respecto al publicado.
