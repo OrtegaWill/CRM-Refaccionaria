@@ -62,7 +62,7 @@ Instalar, actualizar, respaldar, restaurar y desinstalar el central (API del enl
 - **no** la clave de firma (§2.2);
 - ni `secretos/migrar.env`, que se regenera al restaurar con la cuenta administradora.
 - **Frecuencia y conservación:** como SPEC-INS-001 §2.1. Uno al día a la hora configurable, 14 días, y siempre al menos los 7 correctos más recientes.
-- **Destino:** una carpeta remota **ya montada** en el VPS. El instalador no monta nada. Comprueba que el destino sea un punto de montaje distinto del volumen de datos; si no lo es, se niega. El proveedor del destino no se escribe en el repositorio (§8.7).
+- **Destino:** una carpeta remota **ya montada** en el servidor. El instalador no monta nada. Comprueba que el destino sea un punto de montaje distinto del volumen de datos; si no lo es, se niega. El proveedor del destino no se escribe en el repositorio (§8.7).
 - **Cifrado y verificación:** AES-256 con HMAC y clave de recuperación mostrada una sola vez, como en la sucursal. Un respaldo solo cuenta como correcto después de descifrarlo y comprobarlo completo **en el destino**.
 - **Purga:**
 - el volcado se toma en una sola transacción consistente;
@@ -165,7 +165,7 @@ Los secretos nunca van como argumento: van por archivo o por entorno.
 - **Antes de cambiar nada, se niega (salida 3)** si:
 - el sistema no es Linux con systemd;
 - no hay permisos de administrador;
-- el 80 o el 443 están ocupados por otro proceso que no sea Caddy;
+- el 443 o, solo en `publico`, el 80 están ocupados por otro proceso que no sea Caddy;
 - hay variables o archivos `Plataforma__Fiscal__CfdiExpress__*` o CSD en la configuración (DEC-276);
 - la carpeta tiene `ROL` de sucursal o el servidor ya tiene una sucursal instalada (DEC-287, 2).
 - **El dominio, en `publico`,** debe resolver a una IP del equipo; si no, se niega con 3. Que esa IP sea **pública** se exige solo en la instalación nueva o con `--cambiar-red` (DEC-342). Con certificado de prueba no se comprueba.

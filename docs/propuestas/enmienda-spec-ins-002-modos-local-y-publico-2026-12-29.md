@@ -222,7 +222,7 @@ Después de enlazar, el humo de la sucursal comprueba además un latido correcto
 
 ### 5.5 Qué NO cubre todavía esta enmienda
 - **VPN, router y DNS:** los pone y administra el cliente.
-- **Sucursal en VPS con Windows:** el servidor público va en Linux (decidido, §11, punto 2). La sucursal en Windows sigue como hoy, en red local.
+- **Modo `publico` en Windows:** el servidor público va en Linux (decidido, §11, punto 2). La sucursal en Windows sigue como hoy, en `local`: el instalador de Windows rechaza `-Red publico` (sale con 2); no detecta si el equipo es un VPS.
 - **Cambiar el nombre o el puerto del central sin volver a enlazar:** no está construido (H-10).
 - **Windows:** el rechazo de certificados ajenos con `LocalService` es una hipótesis hasta IT-1271 (§2.2).
 - **Portal desde Mac o celular con el central en red local:** no hay guion.
@@ -246,7 +246,7 @@ Después de enlazar, el humo de la sucursal comprueba además un latido correcto
 ### 6.2 Diseño
 - **Sin proxy delante.** Un Caddy que terminara TLS ocultaría el certificado del equipo y rompería ADR-018 (H-12). Kestrel sigue sirviendo el 443.
 - **Certificado:** un cliente ACME aparte usa solo el puerto 80, y una tarea de root convierte el resultado en `pki/servidor.pfx`, que Kestrel toma sin reiniciar (H-13). Candidato: el Caddy ya fijado, usado solo para emitir, con la validación por el 443 desactivada. **Sin probar**; su ficha empieza por esa prueba.
-- **Servidor en Linux**, como el central (decidido, §11, punto 2). No quita la sucursal en Windows, que sigue en red local.
+- **Servidor en Linux**, como el central (decidido, §11, punto 2). No quita la sucursal en Windows, que sigue en `local`: el instalador de Windows rechaza `-Red publico` (sale con 2); no detecta si el equipo es un VPS.
 - **Dirección:** `--direccion` lleva un solo nombre, el dominio público, que debe resolver a una IP pública del equipo.
 - **Acceso restringido, siempre.** `--permitir-desde` lleva la lista de IP o rangos permitidos (los de la VPN, si la hay). **Sin lista no se instala, y no hay confirmación que lo salte.** No admite `0.0.0.0/0` ni `::/0`. La VPN o las IP fijas son prerrequisito del cliente: el instalador no las crea (decidido, §11, punto 1).
 - **El cortafuegos debe estar activo y negar por omisión** la entrada, en IPv4 e IPv6. El instalador no lo activa (DEC-341, c): si está apagado, o si ya hay una regla que abre el 443 a todos, se niega con 3 y muestra el remedio, con el aviso de abrir antes SSH.
@@ -298,7 +298,7 @@ Aplicados el 2026-12-29 (DEC-342), de arriba hacia abajo (`EXP/10-sdd/control-ca
 |---|---|
 | §2 | «**Confianza en el central (`confiar-central`):** guarda en la carpeta de la instalación la autoridad de un central en red local, solo para el enlace, con huella obligatoria y restricción de nombres comprobada. No toca el almacén del sistema. Se conserva al actualizar, respaldar y restaurar» |
 | §2 | «**Sucursal en servidor público (`--red publico`):** certificado público renovado solo y servido por el propio servidor, sin proxy. No crea autoridad local ni usa `confiar-pc`. Sin internet, sus PC no venden» |
-| §4 | `--red local\|publico` · `-Red`. Sin él, `local`. En Windows, la sucursal se instala como hoy, en `local`; `publico` termina con 2 (decidido, §11, punto 2) |
+| §4 | `--red local\|publico` · `-Red`. Sin él, `local`. En Windows, la sucursal se instala como hoy, en `local`: el instalador de Windows rechaza `-Red publico` (sale con 2); no detecta si el equipo es un VPS (decidido, §11, punto 2) |
 | §4 | En `publico`: servidor en Linux (decidido, §11, punto 2); `--direccion` con un único dominio público; `--correo-certificado` y `--permitir-desde`, obligatorios; confirmación escrita de que sin internet no se vende |
 | §5 | «En `publico`, se niega (3) si falta la lista, si admite a todo internet, si el cortafuegos no está activo y negando por omisión, si otra regla abre el 443 a todos, o si el dominio no resuelve a una IP pública del equipo» |
 | §6 | «La autoridad del central solo vale para el enlace, y solo se guarda con la huella dada por otro medio» |
@@ -308,6 +308,8 @@ Aplicados el 2026-12-29 (DEC-342), de arriba hacia abajo (`EXP/10-sdd/control-ca
 - **SPEC-SYN-002 §10.** Actual: «**TLS obligatorio** y con certificado público válido. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.» Propuesto: «**TLS obligatorio** y con certificado válido: público, según el sistema operativo; o, con un central en red local, emitido por la autoridad que se guardó con `confiar-central`, que entonces es la única que cuenta. Un archivo de autoridad dañado detiene el enlace. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.»
 - **SPEC-SYN-003 §8.7.** Actual: «Puertos públicos: solo 80 (redirige) y 443.» Propuesto: agrega «En red local, solo 443».
 - **`arquitectura-local-first.md` §2.** Agrega: «Excepción: una sucursal instalada en un servidor público no tiene servidor en el negocio; sin internet, sus PC no venden (DEC-342)».
+- **NFR-DIS-01 y NFR-OFF-01.** Nota: la sucursal en modo `publico` es una excepción aprobada por Ortega el 2026-12-29; sin internet, no vende.
+- **Textos que dejaban de ser ciertos:** SPEC-SYN-003 §1 y §8, `arquitectura-general.md` §4 y PS-53 de `pruebas-seguridad.md`.
 
 ### 8.4 Criterios de aceptación nuevos (pasa/falla)
 
@@ -401,7 +403,7 @@ Las cuatro preguntas quedaron cerradas el 2026-12-29. Las respuestas las transmi
 | Punto | Decisión | Si después cambia |
 |---|---|---|
 | 1. ¿VPN o IP fijas para llegar a la sucursal en VPS? | Cualquiera de las dos, como **prerrequisito del cliente**. El instalador no las crea; la lista obligatoria admite ambas | Que el instalador las cree sería otra ficha |
-| 2. ¿En qué sistema va el servidor público? | **Linux.** La sucursal sigue pudiendo ir en Windows, como hoy, en red local | Windows en VPS necesitaría otra ficha |
+| 2. ¿En qué sistema va el servidor público? | **Linux.** La sucursal sigue pudiendo ir en Windows, como hoy, en `local`: el instalador de Windows rechaza `-Red publico` (sale con 2); no detecta si el equipo es un VPS | El modo `publico` en Windows necesitaría otra ficha |
 | 3. ¿Cómo se revisa la seguridad? | **Opus revisa cada ficha del modo local**, y además hay **una revisión de seguridad independiente del conjunto antes de generar el instalador** | Cambian los pasos previos a generar el instalador |
 
 **Resuelto por el coordinador (2026-12-29):** se usa `--red`, e IT-1263 puede empezar.

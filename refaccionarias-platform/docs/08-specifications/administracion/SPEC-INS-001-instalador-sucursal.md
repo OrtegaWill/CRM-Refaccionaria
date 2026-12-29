@@ -14,7 +14,7 @@
 
 ## 1. Objetivo
 
-Que una sucursal se instale y se actualice de forma repetible, en Windows o en Linux, sin depender de internet, y que sus PCs de mostrador se conecten por HTTPS para poder activarse con su par de claves.
+Que una sucursal se instale y se actualice de forma repetible, en Windows o en Linux, sin depender de internet (salvo en modo `publico`, que lo necesita para su certificado y para operar; DEC-342), y que sus PCs de mostrador se conecten por HTTPS para poder activarse con su par de claves.
 
 ## 2. Alcance
 
@@ -85,14 +85,14 @@ Parámetros reales, según `refaccionarias-platform/instalador/LEEME.md` (Linux 
 | `--precios-con-impuesto si\|no` · `-PreciosConImpuesto si\|no` | Si los precios incluyen impuesto |
 | `--admin-nombre-acceso` · `-AdminNombreAcceso`; `--admin-nombre` · `-AdminNombre` | Primer administrador de la empresa |
 | `--moneda` | Opcional (ISO 4217). Sin ella rige la que el servidor trae por omisión, pendiente de confirmar con el negocio |
-| `--direccion` · `-Direccion` | Nombres y/o IP con que las PCs abren la aplicación, separados por coma (el certificado los lleva todos) |
+| `--direccion` · `-Direccion` | Nombres y/o IP con que las PCs abren la aplicación, separados por coma (el certificado los lleva todos). En `publico`, un solo dominio público, el único que lleva el certificado (DEC-342) |
 | `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión |
 | `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
 | `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` | Confirmación para instalar sobre datos de esta misma sucursal (§5.1) |
 | `--renovar-autoridad` · `-RenovarAutoridad` | Crea una autoridad local nueva con los nombres de `--direccion` (DEC-212, N-03); después hay que repetir la confianza en cada PC |
 | `--modo 1\|2\|3` · `-Modo 1\|2\|3` | Modo de instalación nueva (§4.1). Sin él y con terminal, se pregunta; sin terminal, se detiene |
-| `--red local\|publico` · `-Red` | Sin él, `local`. En Windows, la sucursal se instala como hoy, en `local`; `publico` termina con 2 (DEC-342) |
+| `--red local\|publico` · `-Red` | Sin él, `local`. En Windows, la sucursal se instala como hoy, en `local`: el instalador de Windows rechaza `-Red publico` (sale con 2); no detecta si el equipo es un VPS (DEC-342) |
 | `--correo-certificado`, `--permitir-desde` | Solo en `publico`, y obligatorios: correo de la cuenta del certificado público, y lista de IP o rangos permitidos. En `publico`, además, el servidor es Linux, `--direccion` lleva un único dominio público y se confirma por escrito que sin internet no se vende (DEC-342) |
 | `--primera-pc-nombre` · `-PrimeraPcNombre`; `--primera-pc-tipo` · `-PrimeraPcTipo` | PC cuyo código de activación se muestra al final |
 
@@ -111,7 +111,7 @@ Los datos del negocio (organización, empresa, sucursal y administrador) **no se
 ## 5. Validaciones
 
 - La instalación se niega si el puerto está ocupado, si no hay permisos de administrador o si el sistema no está soportado.
-- El certificado debe incluir el nombre y la IP con los que las PCs abren la aplicación.
+- El certificado debe incluir el nombre y la IP con los que las PCs abren la aplicación. En `publico`, solo el dominio (DEC-342).
 - **En `publico` (DEC-342), se niega (3)** si falta la lista, si admite a todo internet, si el cortafuegos no está activo y negando por omisión, si otra regla abre el 443 a todos, o si el dominio no resuelve a una IP pública del equipo.
 - Instalación nueva sobre una base con datos (D-23, DEC-204, SC-022; DEC-207): ver §5.1.
 - La instalación termina con una comprobación:

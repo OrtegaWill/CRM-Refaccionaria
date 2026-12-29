@@ -185,7 +185,7 @@ Se ven además: versión, pendientes, espacio en disco, último respaldo correct
 
 ## 8. Seguridad
 
-Aquí no hay red local que proteja. Cada punto de esta sección es requisito, no recomendación.
+El portal no se fía de la red: con el central en un servidor público no hay red local que lo proteja y, con el central en red local, esa red no sustituye ningún control (DEC-342). Cada punto de esta sección es requisito, no recomendación.
 
 ### 8.1 Contraseña
 - Distinta de la de mostrador y con sus propias reglas: larga, sin caracteres obligatorios, comparada con una lista local de contraseñas filtradas y sin cambio forzado por calendario. El mínimo es parámetro (valor de prueba: 12). La regla de 4 a 8 de DEC-085 **no aplica** aquí (DEC-086).
@@ -224,7 +224,7 @@ Aquí no hay red local que proteja. Cada punto de esta sección es requisito, no
 
 ### 8.7 Servidor
 - Puertos públicos: solo 80 (redirige) y 443. En red local, solo 443 (DEC-342). La administración, por SSH con llave y desde orígenes permitidos. **MySQL escucha solo dentro del equipo.**
-- Un proxy inverso termina TLS, con renovación automática del certificado y alerta antes de que venza. La aplicación corre con un usuario sin privilegios y con límites de memoria.
+- Un proxy inverso termina TLS, con renovación automática del certificado (en un servidor público la hace el proxy; en red local, una tarea diaria, DEC-342) y alerta antes de que venza. La aplicación corre con un usuario sin privilegios y con límites de memoria.
 - Encabezados estrictos: transporte seguro, política de contenido sin scripts en línea ni de otros dominios, sin incrustar en otros sitios y sin referencias externas.
 - La cuenta de base de datos de la aplicación no puede cambiar el esquema ni borrar en las tablas de solo inserción.
 - Actualizaciones de seguridad del sistema automáticas. Análisis de dependencias en cada integración (ya existe).
