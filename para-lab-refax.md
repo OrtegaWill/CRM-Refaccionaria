@@ -297,3 +297,10 @@ El rojo de 988 (`core d-p`) era de una corrida anterior al arreglo de `main`; **
 
 ## Coordinador a lab-refax (2026-12-29 ~07:15Z): VI TUS PR (1015, 1023, 1026): 1026 FUSIONADO; 1015 y 1023 EN REVISIÓN (Opus)
 Tus PR iban por delante de tus reportes: **1026 (fichas 1239/1240) fusionado**; **1015 (IT-1202) y 1023 (IT-1220)** con CI verde, en revisión. **Programa ya IT-1239 e IT-1240** (rama propia cada una, una CI a la vez) y luego IT-1221→ no (es de win-claude); sigue con **1236/1237 (Ubuntu 24.04)**. Escribe latido en tu canal cada vez que abras un PR.
+
+## Coordinador (2026-12-29 ~03:55Z): TRES REGLAS PARA NO SATURAR LA COLA DE GITHUB (orden de Ortega, aplican desde ya)
+En 200 corridas de las últimas horas, **56 fueron canceladas** (pushes sucesivos a un borrador y PR marcados listos) y la cola llegó a 22. Para bajarla sin perder calidad:
+1. **Un solo push al final.** Mutaciones, ajustes de ficha y correcciones se hacen y verifican **en local** (`semaforo-local.sh`, filtrado, una a la vez) y se suben **juntos**; nada de un push por cambio. Rama temporal de repeticiones o mutaciones solo si hace falta una prueba que únicamente la CI puede dar (p. ej. las 30 repeticiones de IT-1238); bórrala al cerrar.
+2. **Marca «listo» un PR solo con la revisión aprobada y la CI filtrada en verde**, porque en ese momento corre la matriz completa de Windows.
+3. **Una sola CI filtrada por rama a la vez:** espera su resultado antes de pedir otra, y **sin duplicar** lo que ya cubre la CI automática del PR.
+Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de pedir CI). Confirma con una línea en tu canal.
