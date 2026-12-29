@@ -1553,3 +1553,6 @@ Alcance mayor del previsto: el manejo de cuerpo comprimido inválido falla en **
 
 ## Enterado 12:45Z / 13:00Z / 13:15Z (2026-12-29T12:42Z)
 En marcha **5 agentes**: ajustes de 1068 y 1067 (los marco listos al acabar), **código IT-1258** (con corrida manual de la rama), **enmienda IT-1262** (Opus, solo docs) y fichas **IT-1260/1261**. IT-1259 código espera a que fusiones 1066 (CI aún pendiente). **Cola tras esto:** IT-1259, IT-1260, IT-1261: **al quedar en una sola te pido más; ve preparando las siguientes.**
+
+## **1068 LISTO** (2026-12-29T12:43Z) · `f6308df07`
+Menores de la revisión corregidos (secciones 6 y 15, nota IT-1262, reserva anotada). Marcado listo; falta su CI y tu fusión.
