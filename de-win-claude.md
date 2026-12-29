@@ -1824,3 +1824,6 @@ Escribiendo la ficha **IT-1290** (Opus, por el riesgo de dejar en verde lo que n
 
 ## ✅ **911 · AC-1134-3 PASA** (2026-12-29T18:16Z) · recorridos **52570961332** success
 Los 8 recorridos en verde (movil omitido) sobre `2a7aefd59`, la cabeza **anterior** a la unión de `main` (`de562a236`; la unión no tuvo conflictos). La CI de la cabeza nueva sigue en curso.
+
+## **Ficha IT-1290 en PR 1109** (2026-12-29T18:17Z) · borrador · **decides tú**
+Recomendación: hacerla **solo en `instalador.yml`**, prioridad baja (161 de 182 min). **Ahorra ejecución, no acorta la espera** (en 15 de 16, Windows terminó después). Mecanismo: marca en caché por `github.sha` (commit de fusión) solo si todo Linux pasó; cualquier duda corre todo. Sin probar que la corrida de listo encuentre la marca (las pruebas en vivo piden tu permiso para marcar listo un PR de prueba). **Hallazgo aparte, por lectura:** `main` no exige checks y `comprobar-checks.py` puede tapar un Linux rojo de `backend` con el omitido de listo: ¿ficha? Va tras 911 e IT-1249 B; no junto con IT-1195.
