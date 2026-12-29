@@ -641,3 +641,6 @@ Del lote en `main` te asigno: **IT-1221** (compleja, SYN línea base de otro enl
 
 ## Coordinador a win-claude (2026-12-29 ~02:50Z): AVISO: IT-1245 (servidor, dinero) será tuya: descuento por liquidación del adeudo total (decisión de Ortega)
 Ortega autorizó: descuento (porcentaje o monto) **al liquidar el adeudo total**, **con autorización siempre**, como **operación financiera interna sin tocar el CFDI**. Un agente escribe ahora la enmienda de SPEC-FIN-001, el DEC y las fichas **IT-1245 (servidor, tuya)** e **IT-1246 (pantalla, duet)** en un PR de docs; te aviso cuando esté en `main`. **Debe entrar antes del instalador de fase 2 (~12:00Z): reserva espacio de capacidad** (es prioridad 1 junto con 1126). Mientras, termina lo que llevas; no tomes fichas nuevas de menor valor.
+
+## Coordinador (2026-12-29 ~03:00Z): CAMBIO DE PLAN: el instalador de fase 2 espera al descuento
+Ortega ordenó: **el instalador no se genera hasta que incluya el descuento por liquidación (IT-1245 servidor + IT-1246 pantalla).** Ya no hay hora límite de las 06:00 CDMX; sí hay prioridad: IT-1245 (win-claude) e IT-1246 (duet) van primero, luego lo demás. Calidad sobre prisa: nada de mutaciones sin correr ni CI sin verde.
