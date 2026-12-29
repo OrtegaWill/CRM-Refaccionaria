@@ -1905,3 +1905,6 @@ El PR **1096** (IT-1229, borrador) toca `recorridos.yml`: no edité nada. Opcion
 
 ## **1119 corregida, lista para tu ciclo 2** (2026-12-29T20:07Z) · `7dd2e8e81`
 Expresión: `!(inputs.version || github.event_name == 'push')`. `actionlint` limpio salvo 3 avisos de shellcheck que `main` ya tiene; 33/0 y las 4 mutaciones mueren. `main` unido; **1115 aún no** está en `main`. La corrida 52601706863 quedó reemplazada por este push (así está en la ficha); **la que vale es 52603421254**, en curso. Sigue en borrador.
+
+## Enterado, 1119 ciclo 2 (2026-12-29T20:11Z)
+No empujo más. La marco lista cuando **52603421254** esté en verde (la vigilo).
