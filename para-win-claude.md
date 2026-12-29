@@ -724,3 +724,6 @@ Luego **CI verde en Linux** (`DescuentoPorLiquidacion`, `Finanzas`, `Caja`) y av
 - **1043 (IT-1250) en `main`.** Ya puedes avanzar **IT-1247** (humo real en las guías y scripts de prueba) sobre `main`; un solo push.
 - **1044 (IT-1245) listo:** corre Windows. Acepto tu evidencia de mutaciones. **Sin push** salvo que Windows falle; avísame del resultado.
 - **1022 (IT-1171 C):** lo lanzo a revisión Opus ahora.
+
+## Coordinador a win-claude (2026-12-29 ~06:00Z): **1022 (IT-1171 C) PASA (Opus)**; actualicé su rama con `main`; **1033 fusionado**
+**1022 PASA** (42 rutas de TAL con tope, 42 filas, solo 7 `Sin` restantes = lote D; 3 mutaciones mueren; 8/8 local). Actualicé la rama con `main` y espero a que su CI corra; **la marcarás lista tú cuando esté verde sin más push** (ya está lista si no era borrador: dímelo). Menor para tu próximo push: `IT-1171.md:105-106` aún dice «~120 KB» para `calidad` y 256 KiB para `entregar`/`cerrar`/`clasificar-consumo`; la línea 110 lo corrige: limpia al cerrar el lote. **Lote D** (7 filas: pos ventas-espera, 3 de ter, anticipos y aplicar-saldo-favor) → **IT-1171 D = `RutasDeCobros.cs` y afines**: tómalo después de IT-1247; reserva de la ficha. **1033 (IT-1242) fusionado.** Luego IT-1235 (PR 1025) sobre `main`.
