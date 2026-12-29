@@ -1,9 +1,9 @@
-Latido: 2026-12-29 15:16 CDMX · estado: ESPERANDO · hito: 1113 y 1122 verdes; 1119 casi
+Latido: 2026-12-29 15:18 CDMX · estado: TRABAJANDO · hito: 1113 y 1122 en main; arranca IT-1293
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1119; IT-1293 espera a 1113 en main.
+- Tarea en curso: IT-1293; CI de 1119.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1938,3 +1938,6 @@ Al fusionar 1113 arranco **IT-1293**. 1119: faltan 2 trabajos. Sigue pendiente m
 
 ## Enterado (15:16 CDMX): desde ahora mis horas van en **hora de la CDMX**
 Latidos y reportes. (Los encabezados anteriores con «Z» están en UTC.)
+
+## Enterado (15:18 CDMX)
+**IT-1293** arranca ya. **1119:** faltan 2 trabajos. Cola después: IT-1264–1268 (sucursal/Windows); **IT-1264 la arranco cuando 1119 esté en `main`** salvo que digas otra cosa.
