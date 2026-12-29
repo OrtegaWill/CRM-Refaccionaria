@@ -19,6 +19,8 @@ export interface DatosDeCodigo {
    * autorización de Windows (`autorizar-equipo`), no en la página.
    */
   readonly enGuion?: boolean;
+  /** IT-1118: teléfono o tableta; el código se escribe en `/autorizar-equipo`. */
+  readonly enMovil?: boolean;
 }
 
 /**
@@ -34,7 +36,11 @@ export interface DatosDeCodigo {
     <div class="formulario">
       <ui-aviso tono="advertencia" titulo="Anótalo ahora">
         Este código no se vuelve a mostrar.
-        @if (datos.enGuion) {
+        @if (datos.enMovil) {
+          Escríbelo en el teléfono o tableta <strong>{{ datos.nombre }}</strong>: abre ahí la
+          dirección del sistema seguida de <em>/autorizar-equipo</em> (en iPhone o iPad con Safari;
+          en Android con Chrome). Antes, el equipo debe confiar en el servidor de la sucursal.
+        } @else if (datos.enGuion) {
           Escríbelo en <strong>{{ datos.nombre }}</strong> al correr el programa
           <em>autorizar-equipo</em> (lo explica la guía «Autorizar equipos»).
         } @else {

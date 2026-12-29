@@ -193,6 +193,7 @@ Llegan como revisión `sinAplicador` y se descartan con nota desde la cola de re
 - **Huella:** sale solo del certificado de cliente de la conexión TLS (`HuellaDeConexion.DeCertificado`). El cuerpo de `/activacion/equipo` no tiene campo de huella: si llega, se ignora.
 - **Puerto:** `IVerificadorDeEquipoPorCertificado` (contrato en `Core.Contratos/Dispositivos.cs`) lo usa `ConsultarEquipo` para `GET /equipo`.
 - **Estados:** `pendiente`, `activa` y `revocada` aceptan código nuevo (`GenerarCodigo`) y activación por equipo (`ActivarEquipo` admite las tres). Una `revocada` ya no es definitiva y libera su huella (`huella_vigente` nula). `suspendida` no admite código: 409 `syn.dispositivo.transicion_invalida`.
+- **Un solo código vigente por PC (IT-1051):** `GenerarCodigo` y la orden `altaPc` pasan por `GeneradorDeCodigos.BloquearPcAsync`. Orden de bloqueos: **código y después PC**, igual que las activaciones; al revés hay bloqueo mutuo (1213).
 - **Revocar:** `RevocarDispositivo` llama a `ICierreDeSesionesDePc` (Core) antes de revocar, en la misma transacción; si el cierre falla, la PC no se revoca.
 - **Convivencia:** las PC del método anterior (clave pública del navegador, `/activacion`, `/desafios`) siguen igual, con `huella` nula. `ck_syn_dispositivo_clave` admite una PC activa con clave pública o con huella.
 - **Central (IT-857):** `syn.pc.actualizada` lleva la `Huella` como campo opcional al final del contrato (`PcsEnElCentral.cs`); ausente o nula = sin huella, compatible hacia atrás.
