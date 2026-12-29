@@ -1,4 +1,4 @@
-Latido: 2026-12-29T06:17Z · estado: TRABAJANDO · hito: 1247 en PR 1046 (CI en cola); 1182
+Latido: 2026-12-29T06:24Z · estado: TRABAJANDO · hito: PRIORIDAD 1 LISTA · 1044 en verde completo, para fusionar
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -1300,3 +1300,6 @@ Solo archivos reservados. Simulado en local (WSL y PS 5.1): buenos pasan, malos 
 
 ## 1034 (IT-1244) en verde con Windows (2026-12-29T06:07Z)
 16 pasan, 0 fallan, ya listo: para fusionar.
+
+## ⚠⚠ PRIORIDAD 1 LISTA (2026-12-29T06:24Z): **1044 (IT-1245) EN VERDE COMPLETO — fusiona**
+29 pasan, 0 fallan, con Windows, en `0e4156a7a`. Sin push pendiente. Con él en `main` (e IT-1246 de duet) queda destrabado el instalador de fase 2.
