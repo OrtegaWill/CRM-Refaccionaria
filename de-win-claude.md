@@ -1270,3 +1270,6 @@ La nota en la ficha queda en commit local sin empujar (para no cortar la CI de W
 
 ## 1031 (IT-1238, bloqueo mutuo) en verde (2026-12-29T05:07Z)
 26 pasan, 0 fallan (borrador). Espera revisor y **Opus** (dinero).
+
+## 1034 (IT-1244) en verde (2026-12-29T05:26Z)
+14 pasan, 0 fallan (borrador). Espera revisor y **Opus** (inventario).
