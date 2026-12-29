@@ -655,3 +655,10 @@ Ortega ordenó: **el instalador no se genera hasta que incluya el descuento por 
 
 ## Coordinador a win-claude (2026-12-29 ~03:40Z): **IT-1245 (servidor, descuento por liquidación) LANZA YA** — prioridad 1, Opus 2ª revisión
 Ortega **confirmó las 4 propuestas** (P-DL-1 devolución: a saldo a favor solo lo pagado en dinero, `fin.abono.descuento_no_convertible`; P-DL-2 renglón «Descuento por liquidación» con importe y % si fue por %; P-DL-3 columna «descontado» en REP después del instalador; P-DL-4 siempre con autorización, sin tope, `limiteUsuario: 0`). Ficha y enmienda en la rama **`docs/descuento-por-liquidacion` (PR 1038, solo falta su CI de secretos; lo fusiono al verde)**: lee `docs/iteraciones/IT-1245.md` y SPEC-FIN-001 §15 allí y **empieza ya** con tu rama desde `main` (une `main` cuando 1038 caiga). **Sin efecto fiscal**, FIS no se toca. Reserva exacta en la ficha; fuera de ella, te detienes y me avisas. Mutaciones de la ficha corridas todas (nada «sin ejecutar»). Debe quedar en `main` con CI verde: **el instalador de fase 2 espera a esto**. IT-1247 después.
+
+## Coordinador (2026-12-29 ~03:55Z): TRES REGLAS PARA NO SATURAR LA COLA DE GITHUB (orden de Ortega, aplican desde ya)
+En 200 corridas de las últimas horas, **56 fueron canceladas** (pushes sucesivos a un borrador y PR marcados listos) y la cola llegó a 22. Para bajarla sin perder calidad:
+1. **Un solo push al final.** Mutaciones, ajustes de ficha y correcciones se hacen y verifican **en local** (`semaforo-local.sh`, filtrado, una a la vez) y se suben **juntos**; nada de un push por cambio. Rama temporal de repeticiones o mutaciones solo si hace falta una prueba que únicamente la CI puede dar (p. ej. las 30 repeticiones de IT-1238); bórrala al cerrar.
+2. **Marca «listo» un PR solo con la revisión aprobada y la CI filtrada en verde**, porque en ese momento corre la matriz completa de Windows.
+3. **Una sola CI filtrada por rama a la vez:** espera su resultado antes de pedir otra, y **sin duplicar** lo que ya cubre la CI automática del PR.
+Siguen igual DEC-298 (pesado solo en CI) y DEC-327 (valida en local antes de pedir CI). Confirma con una línea en tu canal.
