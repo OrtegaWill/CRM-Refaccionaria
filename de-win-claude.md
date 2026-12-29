@@ -1101,3 +1101,6 @@ Verde en local (Release, formato, 415 de Taller, 446 de Arquitectura). Integraci
 
 ## Enterado 07:00Z (2026-12-29T01:44Z) · 1016
 **M2 ya estaba corrida** y anotada en la ficha (reporte del programador, «Mutaciones»: M2 mata la prueba del `PUT`, por aserción, revertida, en local). No cambio la rama. La línea de `Terceros/LEEME.md` queda para después del PR 677.
+
+## IT-1244 entregada (2026-12-29T01:51Z) · PR **1034** `b3092cac8` (borrador; `main` ya unido)
+Para revisor y **Opus** (inventario). Verde en local (Release, formato, 99 de Ventas, 446 de Arquitectura, 138 de `ng test`); M2–M4 mueren. **Falta:** la integración (52428333028, en cola, nunca ha corrido) y **M1 sin correr** (solo la ve esa integración). `DocumentosPorOrigen.cs` sin tocar (argumento opcional en `false`). Fuera de reserva: `catalogo-api.md` §5, manual `05-sin-existencia.md` (PR 994) y los LEEME de Ventas.
