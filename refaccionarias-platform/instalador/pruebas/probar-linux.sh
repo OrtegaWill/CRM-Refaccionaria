@@ -154,6 +154,28 @@ pasa "AC-454-5: cargar catálogos no crea comprobantes ni cola fiscal"
 grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "el servidor no quedó en solo verificar"; pasa "en operación normal el servidor solo verifica (ADR-014 D5)"
 systemctl is-enabled --quiet "$SERVICIO.service" || falla "el servicio no arranca con el sistema"; pasa "el servicio queda habilitado para arrancar con el sistema"
 
+echo "== Humo posinstalación sobre la instalación real (IT-1247, AC-1126-1)"
+# Con los valores por omisión con que lo usa quien instala (sin --puertos-cerrados ni --respaldo). La huella es la que IMPRIMIÓ el instalador: calcularla
+# del archivo haría la comprobación circular. Antes de mostrar la salida se comprueba que no lleve secretos de la instalación (DEC-276).
+humo_real() {  # salida-del-instalador versión-esperada
+  local h salida rc=0 s f secretos=()
+  h="$(grep -a 'Huella SHA-256 de la autoridad' "$1" | grep -aEo '([0-9A-F]{2}:){31}[0-9A-F]{2}' | tail -1 || true)"
+  [ -n "$h" ] || falla "AC-1247-3: el instalador no imprimió la línea «Huella SHA-256 de la autoridad …»; el humo no se corre con una huella calculada del archivo"
+  salida="$(bash "$(dirname "${BASH_SOURCE[0]}")/humo-posinstalacion.sh" --carpeta "$CARPETA" --servicio "$SERVICIO" --url "https://127.0.0.1:$PUERTO" --huella "$h" --version-esperada "$2" 2>&1)" || rc=$?
+  secretos+=("$(grep -aEo 'Contraseña temporal: [^[:space:]]{8}' "$T/salida1.txt" | head -1 | sed 's/.*: //' || true)")
+  secretos+=("$(grep -aEo 'activación: [0-9]{8}' "$T/salida1.txt" | head -1 | grep -Eo '[0-9]{8}' || true)")
+  for f in "$CARPETA"/secretos/mysql-*.clave; do secretos+=("$(cat "$f")"); done
+  [ -z "${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}" ] || secretos+=("$PLATAFORMA_MYSQL_ADMIN_CONTRASENA")
+  for s in "${secretos[@]}"; do
+    [ -n "$s" ] || falla "AC-1247-5: no se pudo leer un secreto de la instalación, así que la salida del humo no se puede comprobar"
+    ! grep -qF -- "$s" <<< "$salida" || falla "AC-1247-5: la salida del humo contiene un secreto de la instalación (DEC-276); no se muestra"
+  done
+  printf '%s\n' "$salida"
+  [ "$rc" -eq 0 ] && grep -qx 'RESULTADO: PASA' <<< "$salida" || falla "AC-1247-1: el humo sobre la instalación real (versión $2) salió con código $rc"
+  pasa "AC-1247-1: humo en verde sobre la instalación real (versión $2), con la huella que imprimió el instalador y sin secretos en su salida"
+}
+humo_real "$T/salida1.txt" "$VER1"
+
 echo "== HTTPS y certificado (AC2)"
 curl -sS --max-time 10 --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" > /dev/null 2>&1 && falla "HTTPS respondió sin confiar en la autoridad (¿ya estaba confiada?)"
 pasa "sin la autoridad, el navegador advertiría (la petición se rechaza)"
@@ -486,6 +508,7 @@ instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla
 [ ! -e "$CARPETA/secretos/una-cuenta" ] || falla "la actualización correcta no borró la marca una-cuenta"
 verificar_limitada "tras la actualización correcta"
 pasa "IT-055: una actualización correcta deja la cuenta de operar limitada y sin la marca una-cuenta"
+humo_real "$T/salida6.txt" "$VER1-e"
 RECIEN="$(sed -n 's/^Respaldo previo: //p' "$T/salida6.txt" | head -1)"
 [ "$(previos)" = 3 ] && [ -s "$RECIEN" ] || falla "R6: tras actualizar deben quedar 3 respaldos previos, con el recién hecho (quedan $(previos))"
 pasa "R6: tras una actualización terminada quedan 3 respaldos previos, incluido el recién hecho"
