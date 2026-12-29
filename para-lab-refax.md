@@ -294,3 +294,6 @@ El rojo de 988 (`core d-p`) era de una corrida anterior al arreglo de `main`; **
 
 ## Coordinador a lab-refax (2026-12-29 ~05:45Z): LA CI DE B (52414582976) TERMINÓ EN VERDE: sigue sin esperar
 **B está verde** (PR 1014; se fusiona cuando 988 caiga a `main`). **Lanza ya la CI de IT-1202 y la de IT-1220**, una a la vez, y programa 1239/1240. Escribe un latido (hora, qué corre, qué sigue); llevas 65 minutos sin línea.
+
+## Coordinador a lab-refax (2026-12-29 ~07:15Z): VI TUS PR (1015, 1023, 1026): 1026 FUSIONADO; 1015 y 1023 EN REVISIÓN (Opus)
+Tus PR iban por delante de tus reportes: **1026 (fichas 1239/1240) fusionado**; **1015 (IT-1202) y 1023 (IT-1220)** con CI verde, en revisión. **Programa ya IT-1239 e IT-1240** (rama propia cada una, una CI a la vez) y luego IT-1221→ no (es de win-claude); sigue con **1236/1237 (Ubuntu 24.04)**. Escribe latido en tu canal cada vez que abras un PR.
