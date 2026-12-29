@@ -268,7 +268,7 @@ export class DialogoDeAjuste {
         this.error.set(
           t.includes(',')
             ? MENSAJE_COMA
-            : 'Escribe un porcentaje mayor que 0 y hasta 100, con punto decimal.',
+            : 'Escriba un porcentaje mayor que 0 y hasta 100, con punto decimal.',
         );
         return;
       }
@@ -277,7 +277,7 @@ export class DialogoDeAjuste {
       const n = leerPrecio(t);
       if (n === null) {
         this.error.set(
-          t.includes(',') ? MENSAJE_COMA : 'Escribe un precio mayor que 0, con punto decimal.',
+          t.includes(',') ? MENSAJE_COMA : 'Escriba un precio mayor que 0, con punto decimal.',
         );
         return;
       }
@@ -309,7 +309,7 @@ export type DecisionesDeFaltante = Readonly<Record<string, DecisionDeFaltante>>;
   imports: [Boton],
   template: `
     <form class="formulario" novalidate (submit)="aplicar($event)">
-      <p class="texto">No hay existencia suficiente. Decide qué hacer con cada producto.</p>
+      <p class="texto">No hay existencia suficiente. Decida qué hacer con cada producto.</p>
       @for (l of datos.lineas; track l.lineaId) {
         <fieldset class="renglones" [attr.data-faltante]="l.lineaId">
           <legend>
@@ -413,7 +413,7 @@ export class DialogoDeFaltantes {
         <ui-estado-vacio
           variante="sin-datos"
           titulo="No hay ventas en espera"
-          descripcion="Con F8 dejas la venta en espera y la recuperas aquí, tú o quien cobre."
+          descripcion="Con F8 deja la venta en espera y la recupera aquí, usted o quien cobre."
         >
           <button uiBoton accion type="button" (click)="ref.cerrar()">Cerrar</button>
         </ui-estado-vacio>

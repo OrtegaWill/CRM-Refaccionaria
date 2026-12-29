@@ -186,7 +186,7 @@ export async function abrirAplicarAnticipo(
         } @else if (conSaldoPorCobrar()) {
           <ui-selector
             etiqueta="Anticipo"
-            marcador="Elige un anticipo"
+            marcador="Elija un anticipo"
             [opciones]="opciones()"
             [deshabilitado]="bloqueado()"
             [valor]="anticipoId()"
@@ -316,7 +316,7 @@ export class AplicarAnticipoDialogo {
     if (t.includes(',')) return MENSAJE_COMA;
     const n = leerImporte(t);
     if (n === null || !esMayor(n, 0))
-      return 'Escribe un importe mayor que cero, con punto decimal.';
+      return 'Escriba un importe mayor que cero, con punto decimal.';
     if (esMayor(n, a.saldo)) return 'El anticipo no tiene tanto saldo.';
     if (esMayor(n, d.saldoPorPagar)) return 'No puede ser mayor que lo que falta por cobrar.';
     return null;

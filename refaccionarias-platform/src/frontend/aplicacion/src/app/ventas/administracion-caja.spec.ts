@@ -81,9 +81,7 @@ describe('Reglas de descuento (IT-033; SPEC-VEN-001 §6.1)', () => {
     expect(await violacionesAxe(m.el)).toEqual([]);
     TestBed.resetTestingModule();
     const s = await montar(['ven.venta.crear']);
-    expect(s.el.textContent).toContain(
-      'No tienes permiso para administrar las reglas de descuento',
-    );
+    expect(s.el.textContent).toContain('No tiene permiso para administrar las reglas de descuento');
   });
 
   it('editar manda solo lo que cambió y version; no hay borrar, solo desactivar', async () => {
