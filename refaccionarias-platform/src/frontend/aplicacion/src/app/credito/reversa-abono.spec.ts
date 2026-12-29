@@ -318,7 +318,7 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     const texto = (s: string) => (el.querySelector(s)?.textContent ?? '').replace(/\s+/g, ' ');
     const sinSaber = texto('app-envio-sin-respuesta');
     expect(sinSaber).toContain('No sabemos si la reversa quedó registrada');
-    expect(sinSaber).toContain('No vuelvas a revertir');
+    expect(sinSaber).toContain('No vuelva a revertir');
     expect(sinSaber).not.toMatch(/cobr/i);
     (el.querySelector('[data-consultar]') as HTMLButtonElement).click();
     await asentar(m.f);

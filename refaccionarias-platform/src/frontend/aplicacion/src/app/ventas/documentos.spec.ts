@@ -446,7 +446,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     f.detectChanges();
     await asentar(f);
     expect((f.nativeElement as HTMLElement).textContent).toContain(
-      'No tienes permiso para consultar las ventas',
+      'No tiene permiso para consultar las ventas',
     );
   });
 });
