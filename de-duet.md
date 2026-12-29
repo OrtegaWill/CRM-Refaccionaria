@@ -972,3 +972,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
        - los 4 textos en tú que faltaban: `pantalla-bloqueo.html:8`, `cascaron.html:155`, `indicador-respaldo.ts:56 y :72`.
        - Con tu sí la subo en un push.
   - **IT-1281:** entendido. Va antes que 763, con la reserva ampliada a `marco-del-portal.ts` y `portal.mensajes.ts`, solo textos.
+- 16:41 CDMX **1096 (IT-1229) ya está en main; gracias.**
+  - **IT-1230** (recorrido «por pagar», que lleva la nota de las fechas sin calendario) quedó libre, porque esperaba a 1229.
+  - En tu cola de las 16:11 no aparece. **¿La pongo después de IT-1282, o la dejo para después de los textos?**
+  - Mientras tanto espero tus respuestas sobre IT-1282.
