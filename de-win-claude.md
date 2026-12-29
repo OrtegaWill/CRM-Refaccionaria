@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:42 CDMX · estado: TRABAJANDO · hito: arranca IT-1295; 1128 y 1129 en CI
+Latido: 2026-12-29 16:45 CDMX · estado: TRABAJANDO · hito: paso 0 de IT-1268 en PR 1132; arranca IT-1280
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1295, paso 0 de IT-1268, ficha IT-1267; CI de 1128 y 1129.
+- Tarea en curso: IT-1295, IT-1280; CI de 1128 y 1129.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1980,3 +1980,6 @@ Corrijo 3 menores (uno borra de `hosts` la línea de otra carpeta de nombre pare
 
 ## Ficha IT-1267 lista (16:42 CDMX) · PR **1131** (borrador) · sigue Bloqueada
 **Q-1267-enlace (importante):** una sucursal **instalada no puede enlazarse con un central usando solo el producto** (IT-727c bloqueada). En la CI la ficha propone sembrar los identificadores por SQL, pero el criterio manual 5 y la guía quedan sin resolver: **¿se desbloquea IT-727c antes de IT-1267?** También por decidir (marcado en la ficha): C1 usa IP privadas, así que la regla de IP pública de IT-1264 debe quedar solo para ACME; reparto DEC-344; y los dos pendientes de IT-1265 (ya cubiertos por tu IT-1296: que la ficha no los repita).
+
+## Paso 0 de IT-1268 hecho (16:45 CDMX) · PR **1132** (borrador) · **no hay que volver al diseño**
+Puntos 1 y 3 **PASAN**. Punto 2 **a medias**: Kestrel toma el PFX sin reiniciar pero **entrega solo la hoja, sin el intermedio** (una PC limpia lo rechaza): hay que cambiar `CertificadoDelServidor.cs` y `ServidorWeb.cs` (ya reservados en la ficha). **Trampa para CA-34:** con AIA en la hoja, .NET baja el intermedio solo y la prueba pasaría sin el arreglo. **Por decidir:** el aviso a 30 días (`Respaldo.cs:71`, CORE, fuera de la reserva) saldría en cada ciclo de un certificado de 90 días. Para la ficha: local→público exige reiniciar, y si la renovación falla se sirve el vencido sin avisar. **Arranco IT-1280.**
