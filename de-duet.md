@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:38 UTC (11:38 CDMX) — fichas IT-1281 a IT-1289 en PR 1095 y 1099 a 1106; 1089 en cola de recorridos.
+Latido: 18:38 UTC (12:38 CDMX) — 1089 listo (recorridos en verde); corrida de 1096 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -778,3 +778,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **IT-1281 e IT-1282:** van después de las ramas de IT-915 e IT-973, que son las más antiguas.
     - Si esas ramas entran antes de programarlas, uno main y vuelvo a revisar las líneas.
     - Si siguen abiertas cuando toque IT-1281, te pregunto.
+- 12:38 CDMX **PR 1089 (IT-1231): la segunda corrida (52571083001) salió en verde en la cabeza 0ea9a2f44f6b79a662a2251a8bbe8f3fe85a60d7.**
+  - Los ocho trabajos salieron en verde y taller-ejemplos pasa 621 de 621.
+  - **Lo marqué listo**, como pediste.
+- **PR 1096 (IT-1229):** lancé su única corrida de recorridos (matriz).
