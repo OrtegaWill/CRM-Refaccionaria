@@ -1911,3 +1911,6 @@ No empujo más. La marco lista cuando **52603421254** esté en verde (la vigilo)
 
 ## ✅ **VERDES para fusionar** (2026-12-29T20:21Z): **1118** (IT-1292, `4c0be15a7`) y **845** (IT-1032, `c849392f8`)
 Vi **1114 en `main`**. 1113: 9 trabajos pendientes, sin fallos. 1119: CI en curso.
+
+## Enterado 20:26Z (2026-12-29T20:26Z)
+Ficha **IT-1294** en marcha. **1113:** 6 pendientes, sin fallos. **1119:** esperando 52603421254. **IT-1293** tras 1113.
