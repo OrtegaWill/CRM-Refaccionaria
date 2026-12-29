@@ -45,8 +45,8 @@ if [ -z "$r" ]; then pasa "una carpeta sin bin/ no dice nada ni falla"; else fal
 
 # Los dos instaladores la usan y la comprobación va antes de inicializar MySQL (antes del primer uso del cliente).
 for f in linux/instalar.sh central/lib/central.sh; do
-  llamada="$(grep -n 'bibliotecas_faltantes "\$mdir"' "$INST/$f" | head -1 | cut -d: -f1)"
-  inicio="$(grep -n 'Inicializando la base\|--initialize' "$INST/$f" | head -1 | cut -d: -f1)"
+  llamada="$(grep -n 'bibliotecas_faltantes "\$mdir"' "$INST/$f" | head -1 | cut -d: -f1 || true)"
+  inicio="$(grep -n 'Inicializando la base\|--initialize' "$INST/$f" | head -1 | cut -d: -f1 || true)"
   if [ -n "$llamada" ] && [ -n "$inicio" ] && [ "$llamada" -lt "$inicio" ]; then pasa "AC-1278-1 $f comprueba antes de inicializar (línea $llamada < $inicio)"
   else falla "AC-1278-1 $f debía llamar bibliotecas_faltantes antes de inicializar (llamada=${llamada:-ninguna}, inicio=${inicio:-ninguno})"; fi
   if grep -q 'ldd "\$mdir/bin/mysqld"' "$INST/$f"; then falla "$f aún comprueba solo mysqld"; else pasa "$f ya no comprueba solo mysqld"; fi
