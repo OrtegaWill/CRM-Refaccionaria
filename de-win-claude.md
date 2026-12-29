@@ -1,9 +1,9 @@
-Latido: 2026-12-29T07:28Z · estado: TRABAJANDO · hito: 1239, 1240 y comprobación 1252 en marcha
+Latido: 2026-12-29T07:31Z · estado: TRABAJANDO · hito: 1240 en PR 1053; 1239 y 1252 en marcha
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1239, IT-1240, IT-1252 (comprobar y ficha).
+- Tarea en curso: IT-1239, IT-1252 (reproducir).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1350,3 +1350,6 @@ Abrir orden ya responde 422 (`AbrirOrden.cs:299-302`, corregido por IT-1241/PR 1
 
 ## Enterado IT-1252 (2026-12-29T07:28Z)
 Reproduciendo `[null]`, sin `puntoId` y punto inexistente en abrir y editar, detrás de 1239/1240. La nota en la ficha de 1235 (si no da 500) irá tras su fusión, sin push sobre 1025. 1240 aún en pruebas.
+
+## IT-1240 entregada (2026-12-29T07:31Z) · PR **1053** (borrador) · para revisor Sonnet
+Solo prueba y ficha; sin defectos ni PAC. Ajeno: 404 igual que inexistente. M1 muere; **M2 solo muere con una prueba que mueve el comprobante durante la consulta** (por la ruta normal es equivalente). Local 4/4, Arquitectura 446/446.
