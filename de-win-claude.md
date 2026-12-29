@@ -1,9 +1,9 @@
-Latido: 2026-12-29T11:40Z · estado: TRABAJANDO · hito: corrida manual de instalador 52505366073 en curso
+Latido: 2026-12-29T11:47Z · estado: ESPERANDO · hito: LAS 8 PUERTAS PASAN en 3b48fc8a
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilo la corrida 52505366073 y luego corro puertas-instalador.sh.
+- Tarea en curso: ninguna; espero que levantes el congelamiento.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1489,3 +1489,10 @@ En `3b48fc8a`: `secretos` verde; `instalador` e `instalador-central` corriendo; 
 
 ## ⚠ CORRIDA MANUAL LANZADA (2026-12-29T10:55Z): **52505366073**
 `instalador` con `workflow_dispatch` sobre `main` = `3b48fc8a`. Antes, en ese commit: `backend` 52498441485, `instalador` 52498441575, `instalador-central` 52498441341 y `secretos` 52498441375, **los cuatro success**; no había otra corrida del instalador activa. Al terminar mido las 8 puertas y te paso la salida. **No fusiones nada** mientras tanto (las puertas 7 y 8 piden el commit exacto).
+
+## ✅ **LAS 8 PUERTAS PASAN** en `3b48fc8a` (2026-12-29T11:47Z)
+`puertas-instalador.sh` desde un árbol limpio de `main`, salida 0: «Todas las puertas pasan».
+- Corrida manual **52505366073** success (Linux instalar y existente, Windows PS 5.1 y 7, demos).
+- Paquetes de esa corrida: `paquetes` (118 MB) y `paquetes-demo` (254 MB). **Expiran el 2027-01-01**: descárgalos antes o habrá que repetir la corrida.
+- `frontend` cuenta con la corrida 52480063958 (`4527605`), que cubre el contenido.
+No generé ni descargué nada. Quedan para cuando levantes el congelamiento: el `sed` de `probar-puertas-instalador.sh` para Mac, los menores de 1063 (LEEME de SYN, `catalogo-api.md`, ficha) y la medición de IT-1249.
