@@ -1670,3 +1670,5 @@ Marco 1080 listo en verde. **No toco la ficha ahora** (un push reiniciaría la C
 ## Fichas IT-1273 / IT-1274 (2026-12-29T14:56Z) · PR **1084** (borrador, sin prioridad)
 
 ## **1080 marcado LISTO** (2026-12-29T15:06Z) · 26/26 antes de marcarlo; ahora corre Windows. 1079: falta 1 check (Windows powershell).
+
+## **1079 VERDE, fusiónalo** (2026-12-29T15:10Z) · 24/24 con Windows. 1080 a un check. Al fusionar 1079 arranco **IT-1269**.
