@@ -1149,7 +1149,7 @@ describe('Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)', () => {
     boton(d, 'Autorizar')!.click();
     await esperarMs(20);
     // El motivo lo exige el diálogo (`motivoRequerido: true`): sin él no se aprueba.
-    expect(d.textContent).toContain('Escribe el motivo de la autorización.');
+    expect(d.textContent).toContain('Escriba el motivo de la autorización.');
     m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
     escribir(campoPorEtiqueta(d, 'Motivo'), 'Liquidación pactada');
     boton(d, 'Autorizar')!.click();
@@ -1254,7 +1254,7 @@ describe('Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)', () => {
       const dc = capa().querySelector('app-cobro-dialogo') as HTMLElement;
       expect(dc).not.toBeNull();
       expect((dc.querySelector('[data-error-cobro]')?.textContent ?? '').trim()).toBe(
-        'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.',
+        'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.',
       );
       expect(texto(m, '[data-aviso]')).toBe('');
       expect(m.el.textContent ?? '').not.toContain(

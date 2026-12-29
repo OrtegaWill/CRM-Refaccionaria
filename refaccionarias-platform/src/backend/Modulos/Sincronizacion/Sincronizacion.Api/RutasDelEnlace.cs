@@ -64,6 +64,7 @@ public static class RutasDelEnlace
         // SYN-06 (IT-584): flujo de cambios hacia la sucursal y resultado de las órdenes (SPEC-SYN-002 §7.1, §8.8, §10). Solo de la sucursal del token.
         grupo.MapGet("/cambios", (long? desde, int? limite, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, ServirCambios c, CancellationToken ct) =>
             ConLineaBaseAsync<object>(http, v, t, (i, _) => c.EjecutarAsync(i, desde, limite, ct), ct, leerCuerpo: false));
+        // IT-962 (regla 11): sin .Idempotente() a propósito; es idempotente por naturaleza: la repetición del mismo estado responde igual sin otra bitácora y otro estado sobre una orden terminada es 409 (IdempotenciaDelEnlaceYEmergenciaPruebas).
         grupo.MapPost("/ordenes/{id:guid}/resultado", (Guid id, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, RecibirResultadoDeOrden c, CancellationToken ct) =>
             ConLineaBaseAsync<Plataforma.Core.Contratos.ResultadoDeOrden>(http, v, t, (i, p) => c.EjecutarAsync(i, id, p, ct), ct)).WithMetadata(limite);
 
@@ -98,8 +99,14 @@ public static class RutasDelEnlace
             {
                 peticion = await http.Request.ReadFromJsonAsync<T>(RutasComunes.OpcionesJson, cancelacion);
             }
-            catch (System.Text.Json.JsonException)
+            catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
             {
+                // El tope de la ruta, como en EventosAsync: lo lanza Kestrel o el descompresor (IT-1251).
+                return LoteExcedeElTope(http);
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException)
+            {
+                // JSON mal formado o cuerpo gzip dañado.
                 peticion = null;
             }
 
