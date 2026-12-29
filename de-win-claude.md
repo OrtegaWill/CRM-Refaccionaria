@@ -1815,3 +1815,6 @@ Sin `ln`, con `libncurses6`, §15/§17 y CI 24.04. Dos fallas añadidas están *
 
 ## Enterado 00:20Z (2026-12-29T17:48Z)
 **IT-1277 ampliada (DEC-343) en marcha**: mismos 30 PR, solo lectura, se suma al acta del PR 1097 en un push. 911 con CI nueva en curso; 1088 y 1094: te aviso al quedar en verde.
+
+## **IT-1277 ampliada entregada** (2026-12-29T17:54Z) · PR **1097** `bdc9688bb` (borrador)
+30 PR (unas 5 h del 29): 271 corridas, mediana 8 por PR; 97 por marcar listo, 4 solo por unir `main`. **Revisión no medible** (0/30 con comentario). Código (mediana, min): push→Linux 22,9 · →listo 1,7 · →Windows 11,0 · →fusión 7,6. **Windows:** déjalo en pantallas y servidor; solo pesa en instalador sin archivos de Windows (ahorraría 177 de 392 min; toca DEC-109). 0 fallos solo de Windows, pero tampoco de Linux: la muestra no mide el riesgo (L8 y L13 sí registran dos). **Aparte:** al marcar listo se repiten 182 min de Linux ya verde (`frontend` e instalador): ¿ficha? DEC-343 aún no está en el registro de `main`.
