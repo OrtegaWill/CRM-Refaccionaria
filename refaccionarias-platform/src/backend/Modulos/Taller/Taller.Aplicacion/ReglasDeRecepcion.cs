@@ -164,7 +164,7 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
         }
 
         // Sin listaId, al editar, los valores se revisan contra la lista guardada, que es donde se escriben (IT-1242). Los puntos obligatorios siguen saliendo solo de la pedida.
-        var deLosValores = lista ?? (r.Respuestas is { Count: > 0 } && listaYaGuardada is { } guardada ? await CargarListaAsync(empresaId, guardada, cancelacion) : null);
+        var deLosValores = lista;
         var respuestas = (r.Respuestas ?? []).Where(x => x.PuntoId is not null).ToDictionary(x => x.PuntoId!.Value);
         if (deLosValores is not null)
         {
