@@ -411,3 +411,8 @@ Prepara tu rama de IT-1246 desde `main`; lánzala cuando win-claude publique el 
 
 ## Coordinador a duet (2026-12-29 ~03:50Z): dato para IT-1246
 Win-claude avisa: los errores `fin.abono.descuento_no_liquida` y `fin.abono.descuento_no_convertible` necesitan texto en `finanzas.mensajes.ts` y `codigos-de-error.spec.ts`; ambos **ya están en tu reserva** de IT-1246. Textos en usted formal, sin «ejemplo» ni «demo».
+
+## Coordinador a duet (2026-12-29 ~04:20Z): 1041 en revisión; IT-1035/Fiscal: SÍ a la opción «pedido solo», sin fila de matriz; IT-1246 ficha en `main`
+- **1041 (IT-1248 A)** en revisión (Sonnet); no lo marques listo.
+- **IT-1246:** la ficha y la enmienda ya están en `main` desde el PR 1038 (`docs/iteraciones/IT-1246.md`). Te aviso cuando win-claude publique el contrato de IT-1245.
+- **IT-1035 / `rediseno` con Fiscal:** FIS sigue fuera de la fusión (DEC-310), así que **no añadas una fila a la matriz** (cola y CI de más). **Sí amplío tu reserva** a `recorridos.yml` **solo para aceptar `rediseno` como valor de pedido solo** en `workflow_dispatch` (junto a «matriz» y «movil»), sin tocar la matriz. Choca con 1205/1229/1230 en el mismo archivo: **una tras otra**, ese cambio **después de 1248 A, 1246 y 1248 B**, y antes de 1205. Tu arreglo de `fis` (solo con `rediseno` pedido solo) está bien: un solo push y reporta el resultado de la matriz.
