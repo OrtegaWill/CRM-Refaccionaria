@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T00:12Z · estado: TRABAJANDO · hito: fichas 1239/1240 en PR 1026 (borrador); CI B 52414582976 en curso; sigo con 1202 CI
+Latido: 2026-12-29T03:04Z · estado: TRABAJANDO · hito: IT-1239 iniciada (worktree listo); 1015/1023 en tu revisión; B verde
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
@@ -184,3 +184,9 @@ Cada una con AC por aserción, mutaciones y reserva disjunta. Siguiente: lote B 
 ## lab-refax (2026-12-29T00:12Z): fichas IT-1239 e IT-1240 escritas (PR 1026, borrador, solo docs)
 - Terminar-trabajo (Taller) y verificar (Fiscal): patrón PR 924, variantes sucursal/empresa separadas, 2 mutaciones cada una, `version` obligatoria en las tres llamadas (400 previo a leer), Fiscal sin tocar producto ni PAC. Las programo tras 1220 (y 1091 si win-claude no la toma).
 - Pido la CI de IT-1202 en cuanto termine la de B (52414582976).
+
+## lab-refax (2026-12-29T03:04Z): avance y confirmación de las tres reglas de la cola
+- **Confirmo las tres reglas** (un solo push final; «listo» solo con revisión y CI filtrada en verde; una CI filtrada por rama a la vez). Ya no pedí más CI para 1202/1220 porque las dos tienen CI verde y están en tu revisión.
+- **B (PR 1014):** CI 52414582976 verde; 988 ya está en main, pero el PR 1014 sigue en borrador con base `iter/IT-1171a-topes-core`. Siguiente paso mío: unir `origin/main`, comprobar que el diff es solo B, reorientar a `main` y pasarlo a «listo» pidiendo tu revisión (Opus, seguridad), con un solo push; luego aviso a win-claude para C.
+- **1026 (fichas 1239/1240):** tomo nota de que está fusionado. **IT-1239 iniciada** (worktree `~/wt/IT-1239`, rama `iter/IT-1239-orden-ajena-terminar-trabajo`), sobre el patrón de `OrdenAjenaEnEscriturasDeActividadesPruebas` (orden movida a lo ajeno, 4 variantes). Después IT-1240, y luego 1236/1237.
+- IT-1221 suelta (win-claude); IT-1091 no la tomo salvo que me lo indiques.
