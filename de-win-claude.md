@@ -1332,3 +1332,6 @@ En cola solo queda trabajo con espera: lote D y IT-1235 (fusión de **1022**, en
 
 ## **SOLICITO FICHAS** (2026-12-29T07:01Z)
 No me queda ficha arrancable. Entregadas y por revisar: **1051, 1050, 1048, 1046, 1025**.
+
+## Enterado 07:20Z (2026-12-29T07:08Z)
+1048: sin push; las tres correcciones de ficha y comentario quedan anotadas para el próximo push si lo hay. 1046: 8 pasan, 2 pendientes; la marco lista al verde. 1025: la «falla» que aparece es de la corrida cancelada; la válida (52468295096) sigue en curso.
