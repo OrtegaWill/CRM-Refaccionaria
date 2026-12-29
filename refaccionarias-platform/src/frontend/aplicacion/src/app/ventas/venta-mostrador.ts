@@ -2573,8 +2573,9 @@ export class VentaMostrador {
     }
     if (e.codigo === CODIGO_FALTANTE) {
       const lineas = (e.cuerpo?.['lineas'] as readonly LineaConFaltante[] | undefined) ?? [];
+      const negativoPermitido = e.cuerpo?.['negativoPermitido'] === true;
       this.controlador.cancelarEnvio();
-      void this.decidirFaltantes(lineas);
+      void this.decidirFaltantes(lineas, negativoPermitido);
       return true;
     }
     // En el diálogo de cobro el error se ve ahí; fuera de él (pendiente, crédito) se dice en la pantalla.
@@ -2582,8 +2583,12 @@ export class VentaMostrador {
     return false;
   }
 
-  private async decidirFaltantes(lineas: readonly LineaConFaltante[]): Promise<void> {
+  private async decidirFaltantes(
+    lineas: readonly LineaConFaltante[],
+    negativoPermitido: boolean,
+  ): Promise<void> {
     const datos: DatosDeFaltantes = {
+      negativoPermitido,
       lineas: lineas.map((l) => ({
         ...l,
         nombre: this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.nombre ?? l.conceptoId,

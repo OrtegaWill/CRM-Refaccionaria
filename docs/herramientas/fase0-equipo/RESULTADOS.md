@@ -157,3 +157,35 @@ Cómo llenar:
 - Certificado creado (se): CN=Equipo-D2DC7C, O=Plataforma-Equipos, primeros 8 B6514BAC, vence 9999-12-31.
 - Safari https://localhost:8443/: CERTIFICADO RECIBIDO B6514BAC, TLS 1.2, serie del servidor 7531E5C2943E967E375526BAA008D6F3 vence 2028-12-25.
 - Chrome: ventana de selección ofreciendo Equipo-D2DC7C; al aceptar, CERTIFICADO RECIBIDO B6514BAC, TLS 1.2.
+
+### M3/M4/M5/M7 — Mac, 2026-12-26 — PASA con aviso único de Safari tras reiniciar
+- M3: politica-chrome para https://localhost:8443 escrita en preferencias de usuario; chrome://policy AutoSelectCertificateForUrls fuente Plataforma, usuario actual, nivel Recomendado, estado Válido; página CERTIFICADO RECIBIDO.
+- M4: preferencia de identidad guardada para https://localhost:8443/ por el guion; Safari y Chrome CERTIFICADO RECIBIDO sin anuncios.
+- M5 sin reinicio: Safari 3/3 y Chrome 3/3 recibido, 0 avisos cerrando con Cmd+Q entre entradas.
+- M7 acotado a localhost: no aparecieron datos de localhost en Safari ni Chrome. Tras reiniciar la Mac y rearrancar el servidor con la misma autoridad, Chrome recibido sin anuncios; Safari mostró diálogo de selección Equipo-D2DC7C una vez pese a la preferencia, al Continuar recibido, y al repetir tras Cmd+Q entró directo sin diálogo.
+
+
+### M9 extra — Mac, 2026-12-26 — cerrada con hallazgo
+- limpiar borró identidad Secure Enclave, preferencia y confianza, pero dejó la política de Chrome instalada; se quitó a mano con defaults delete com.google.Chrome AutoSelectCertificateForUrls.
+- Solo confianza 7E4A0E57, sin identidad ni política: Safari y Chrome SIN CERTIFICADO sin diálogo.
+- Certificado ajeno (se) CN=Otro-706738, O=Prueba-Ajena, primeros 8 9B48FB1F, sin política ni preferencia: Safari y Chrome interrumpieron con diálogo ofreciendo Otro-706738; al Cancelar, SIN CERTIFICADO. A diferencia de Chrome en Windows, que no interrumpió.
+- Con política de Chrome puesta: volvió a aparecer Otro-706738; al Cancelar, SIN CERTIFICADO. La política no suprime la ventana en Chrome de Mac si ningún certificado cumple el filtro.
+
+### Prueba 7 día 0 y 11 parte iPhone — 2026-12-26 — PASA, repetición día 8 el 2027-01-03
+- iPhone iOS 27.3.1, mismo wifi de casa, con bloqueo. Servidor en la Mac por 192.168.1.119, autoridad huella 7E4A0E57.
+- Confianza Fase0 instalada por perfil y activada plenamente en Ajustes de confianza de certificados.
+- Perfil Movil-ios-94A08B instalado, primeros 8 13F8AA46. Safari https://192.168.1.119:8443/: CERTIFICADO RECIBIDO.
+- Revocar: estado 200, petición siguiente 403 misma conexión, PASA se cortó. Reactivar en la Mac: lista de revocadas vacía; Safari recibido sin pedir seleccionar certificado.
+- Borrado acotado: no apareció 192.168.1.119 en datos de Safari. Tras reiniciar el iPhone: CERTIFICADO RECIBIDO sin pedir certificado ni Face ID.
+- Prueba 11 iPhone: renovar cambió serie del servidor de 7531E5C2943E967E375526BAA008D6F3 a 0E8C3FEC2EEB767E5A342D418A25176A, vence 2028-12-25; tras cerrar Safari correctamente, CERTIFICADO RECIBIDO.
+- Pendiente: repetición día 8 el 2027-01-03 sin reinstalar perfiles, y prueba 9 quitar bloqueo después de esa repetición.
+
+### Pruebas de Android (8, 9 Android y 11 Android) — 2026-12-26 — DADAS POR BUENAS por decisión de Ortega, NO ejecutadas
+- Ortega no tiene un equipo Android para probar. Para no retrasar la autorización por equipo físico, las acepta como buenas (DEC-322). No hay datos medidos: la fila queda como «Aceptada sin ejecutar», no como «Pasa».
+- Riesgo asumido: el comportamiento de Chrome en Android con el .p12 (avisos al entrar, tras reiniciar, a los 8 días, y al quitar el bloqueo de pantalla) no está verificado. Se confirmará con el primer Android real de un cliente; si falla, se registra y se corrige entonces.
+- Lo que sí cubre el equivalente de iPhone y las pruebas del agente: .p12 con 3DES, una sola descarga y contraseña de 16 (openssl), y la huella revocada que corta la petición siguiente.
+
+### Revisión del archivo — 2026-12-26 (coordinador)
+- Pasa: 1 (PC1 Edge y Chrome), 10 (Windows), 11 (Windows e iPhone), 7 día 0 (iPhone), 6 sin reinicio, M0/M1, M3, M4, M5, M7 acotado y M9 (Mac).
+- Hallazgos que afectan el diseño: (a) 2: el TPM falla en PC1 (0x80090017), el guion cae a software; (b) extra: un certificado ajeno hace que Edge (Windows) y Safari y Chrome (Mac) muestren la ventana de selección; Cancelar deja SIN CERTIFICADO; (c) M1: la llave software de Mac con `security import -x` se pudo exportar, la del Secure Enclave no; (d) Chrome conserva el certificado en memoria hasta terminar sus procesos en segundo plano.
+- Pendientes reales: 3 (sin dominio), 4 (otra cuenta), 5 (cambio y restablecer contraseña), 6 con reinicio, 10 con servidor en Linux, 7 y 11 en iPhone a los 8 días (2027-01-03) y 9 iPhone después de esa repetición; Mac M2 (cuenta estándar), M6 y M8, diferidas por Ortega. Ninguna bloquea la fase 1 de la autorización por equipo salvo lo que Ortega decida sobre 3, 4 y 5.

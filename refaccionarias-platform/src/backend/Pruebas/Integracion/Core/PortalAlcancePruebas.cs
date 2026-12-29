@@ -31,8 +31,10 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
     private static readonly Guid SucursalB = Guid.Parse("00000000-0000-7000-8000-0000006140b3");
     private static readonly Guid RevisionB = Guid.Parse("00000000-0000-7000-8000-0000006540b4");
     private static readonly Guid PcB = Guid.Parse("00000000-0000-7000-8000-0000006560b4");
+    private static readonly Guid PcA = Guid.Parse("00000000-0000-7000-8000-0000012120a4");
     private static readonly Guid OrdenB = Guid.Parse("00000000-0000-7000-8000-0000006560b5");
     private static readonly Guid EmergenciaB = Guid.Parse("00000000-0000-7000-8000-0000006790b6");
+    private static readonly Guid InvitacionAjenaB = Guid.Parse("00000000-0000-7000-8000-0000008040c1");
     private static readonly Guid AltaUrgenteB = Guid.Parse("00000000-0000-7000-8000-0000006870b7");
 
     private sealed record Cuenta(NavegadorDePortal Navegador, Guid UsuarioId, byte[] Secreto);
@@ -178,6 +180,16 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 Assert.Equal(HttpStatusCode.Created, r.Estado);
                 Assert.Equal(OrganizacionA.ToString(), await c.EscalarAsync($"SELECT BIN_TO_UUID(organizacion_id) FROM core_invitacion WHERE id = UUID_TO_BIN('{r.Cuerpo.GetProperty("id").GetString()}')"));
             },
+            ["GET /invitaciones"] = async () =>
+            {
+                _ = await c.EjecutarSqlAsync(
+                    "INSERT INTO core_invitacion (id, correo, organizacion_id, tipo, resumen_codigo, vence_en, creado_en) "
+                    + $"VALUES (UUID_TO_BIN('{InvitacionAjenaB}'), 'ajena.b@ficticia.invalid', UUID_TO_BIN('{OrganizacionB}'), 'organizacion', UNHEX(SHA2('ajena-804-alcance', 256)), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 1 DAY), UTC_TIMESTAMP(3))");
+                var r = await a.EnviarAsync("GET", "/invitaciones");
+                Assert.Equal(HttpStatusCode.OK, r.Estado);
+                Assert.DoesNotContain(InvitacionAjenaB.ToString(), r.Cuerpo.ToString(), StringComparison.Ordinal);
+            },
+            ["DELETE /invitaciones/{id:guid}"] = () => NoExisteAsync("DELETE", $"/invitaciones/{InvitacionAjenaB}"),
             ["GET /empresas"] = async () => Assert.DoesNotContain(EmpresaB.ToString(), Ids((await a.EnviarAsync("GET", "/empresas")).Cuerpo)),
             ["POST /empresas"] = async () =>
             {
@@ -248,6 +260,20 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ["POST /pcs/{id:guid}/suspender"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/suspender"),
             ["POST /pcs/{id:guid}/revocar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/revocar"),
             ["POST /pcs/{id:guid}/reactivar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reactivar"),
+
+            // Reasignar de sucursal (IT-858, IT-1212): la PC ajena con un destino propio, y la PC propia con un destino ajeno. Los cuerpos son válidos.
+            ["POST /pcs/{id:guid}/reasignar-sucursal"] = async () =>
+            {
+                await NoExisteAsync("POST", $"/pcs/{PcB}/reasignar-sucursal", new { sucursalDestinoId = SucursalA, motivo = "Motivo ficticio 1212" });
+                _ = await c.EjecutarSqlAsync(
+                    "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en) "
+                    + $"VALUES (UUID_TO_BIN('{PcA}'), UUID_TO_BIN('{EmpresaA}'), UUID_TO_BIN('{SucursalA}'), 'caja-propia', 'caja', 'activa', 'clave-ficticia', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+
+                // La PC propia sí se ubica y el cuerpo sí se lee (destino igual al origen: 422), así que el 404 siguiente es por el destino ajeno.
+                var propia = await a.EnviarAsync("POST", $"/pcs/{PcA}/reasignar-sucursal", new { sucursalDestinoId = SucursalA, motivo = "Motivo ficticio 1212" });
+                Assert.Equal("syn.datos_invalidos", CodigoDeError(propia));
+                await NoExisteAsync("POST", $"/pcs/{PcA}/reasignar-sucursal", new { sucursalDestinoId = SucursalB, motivo = "Motivo ficticio 1212" });
+            },
             ["GET /sucursales/{id:guid}/cajas"] = () => NoExisteAsync("GET", $"/sucursales/{SucursalB}/cajas"),
             ["POST /pcs/{id:guid}/reasignar"] = () => NoExisteAsync("POST", $"/pcs/{PcB}/reasignar", new { cajaId = (string?)null }),
             ["GET /pcs/{id:guid}/historial"] = () => NoExisteAsync("GET", $"/pcs/{PcB}/historial"),
@@ -323,6 +349,8 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal("enRevision", await c.EscalarAsync($"SELECT estado FROM syn_revision WHERE id = UUID_TO_BIN('{RevisionB}')"));
         Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'revision'"));
         Assert.Equal(1L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_orden"));
+        Assert.Equal("activa", await c.EscalarAsync($"SELECT estado FROM syn_dispositivo WHERE id = UUID_TO_BIN('{PcB}')"));
+        Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'pc' AND accion = 'reasignar_sucursal'"));
         Assert.Equal("pendiente", await c.EscalarAsync($"SELECT estado FROM syn_orden WHERE id = UUID_TO_BIN('{OrdenB}')"));
         Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'orden'"));
         Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_credencial_central"));

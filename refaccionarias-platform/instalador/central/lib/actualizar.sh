@@ -163,8 +163,10 @@ act_recargar_caddy() {
     esperar_mysql "$CLIENTE_MYSQL" 90 --defaults-extra-file="$MY_MIG" -e "SELECT 1" "$BASE" || aviso "MySQL no aceptó consultas sin el endurecimiento nuevo."
   fi
   systemctl is-active --quiet "$UNIDAD_CADDY" || return 0
-  if [ "$ACT_UNIDAD_CADDY_CAMBIO" = 1 ]; then systemctl restart "$UNIDAD_CADDY" || aviso "Caddy no reinició con su unidad anterior."
-  elif [ "$ACT_CADDYFILE_CAMBIO" = 1 ]; then systemctl reload "$UNIDAD_CADDY" || aviso "Caddy no recargó su Caddyfile anterior."; fi
+  # IT-1263: con "admin off" no hay recarga; el Caddyfile anterior solo se toma reiniciando.
+  if [ "$ACT_UNIDAD_CADDY_CAMBIO" = 1 ] || [ "$ACT_CADDYFILE_CAMBIO" = 1 ]; then
+    systemctl restart "$UNIDAD_CADDY" || aviso "Caddy no reinició con su configuración anterior."
+  fi
 }
 
 # IT-735: un volcado solo sirve si se descomprime entero y termina con la línea que escribe mysqldump al acabar. Devuelve 0 si está íntegro.

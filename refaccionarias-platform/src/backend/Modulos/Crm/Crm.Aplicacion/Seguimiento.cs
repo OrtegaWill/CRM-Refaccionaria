@@ -147,12 +147,29 @@ public sealed class ConsultarSeguimiento(ComandosSql sql, IUsuarios usuarios, IT
 
     /// <summary>
     /// «Todos»: cada fuente da sus primeros <c>Saltar + Tamano</c> en su propio orden (vigencia y luego id; al revés en «vencidos») y se intercalan por vigencia, sin cambiar el orden
-    /// de cada fuente; a igual vigencia va primero la fuente de menor tipo. El total es la suma.
+    /// de cada fuente; a igual vigencia va primero la fuente de menor tipo. El total es la suma. Desde la página 2 se cuenta antes (<c>tomar</c> = 0): más allá del final no se piden filas,
+    /// y así la <c>pagina</c> que elige el cliente no hace cargar a cada fuente todas las suyas (IT-1177). Es pública para probarla sin base de datos.
     /// </summary>
-    private static async Task<(int Total, IReadOnlyList<(string Tipo, DocumentoPorSeguir Documento)> Pagina)> VariasFuentesAsync(
+    public static async Task<(int Total, IReadOnlyList<(string Tipo, DocumentoPorSeguir Documento)> Pagina)> VariasFuentesAsync(
         IReadOnlyList<FuenteDisponible> fuentes, FiltroDeSeguimiento filtro, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
-        var hasta = pagina.Saltar + pagina.Tamano;
+        ArgumentNullException.ThrowIfNull(fuentes);
+        ArgumentNullException.ThrowIfNull(pagina);
+        if (pagina.Saltar > 0)
+        {
+            var disponibles = 0;
+            foreach (var f in fuentes)
+            {
+                disponibles += (await f.Fuente.ListarAsync(f.Alcance, filtro, 0, 0, cancelacion)).Total;
+            }
+
+            if (pagina.Saltar >= disponibles)
+            {
+                return (disponibles, []);
+            }
+        }
+
+        var hasta = (int)Math.Min((long)pagina.Saltar + pagina.Tamano, int.MaxValue);
         var colas = new List<(string Tipo, IReadOnlyList<DocumentoPorSeguir> Filas)>();
         var total = 0;
         foreach (var f in fuentes)
@@ -164,7 +181,7 @@ public sealed class ConsultarSeguimiento(ComandosSql sql, IUsuarios usuarios, IT
 
         var descendente = filtro.Vista == VistaDeSeguimiento.Vencidos;
         var posiciones = new int[colas.Count];
-        var mezcla = new List<(string Tipo, DocumentoPorSeguir Documento)>(hasta);
+        var mezcla = new List<(string Tipo, DocumentoPorSeguir Documento)>(Math.Min(hasta, total));
         while (mezcla.Count < hasta)
         {
             var mejor = -1;

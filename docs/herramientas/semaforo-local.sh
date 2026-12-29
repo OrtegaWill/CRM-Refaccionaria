@@ -10,7 +10,7 @@
 # Sello (IT-889): guarda alcance (servidor, pantallas, grupos) y solo con el árbol limpio; un filtro libre no sella. Es una barrera blanda, no una garantía.
 # NO cubre: Windows, instalador ni instalador-central (siguen solo en GitHub), y no sustituye a GitHub para fusionar.
 # Limpieza: solo detiene su contenedor, por su nombre único semaforo-<IT>-<pid>-<sufijo aleatorio> (IT-896: el sufijo evita borrar un contenedor ajeno con pid reciclado).
-# MySQL lleno (IT-896): antes de integrar avisa si el disco de datos del MySQL de pruebas pasa de SEMAFORO_MYSQL_AVISO (70 %) y, solo sin otro trabajo pesado ni conexiones a bases pl_*, borra las pl_<hash> huérfanas (las lista antes); si sigue >= 95 % sale 5 «MySQL de pruebas lleno».
+# MySQL lleno (IT-896): antes de integrar avisa si el disco de datos del MySQL de pruebas pasa de SEMAFORO_MYSQL_AVISO (70 %) y, solo sin otro trabajo pesado ni conexiones a bases pl_*, borra las pl_<hash> huérfanas de más de 10 minutos (las lista antes; IT-911); si sigue >= 95 % sale 5 «MySQL de pruebas lleno».
 # Limpieza (cont.): Variables de prueba: SEMAFORO_SECO=1 (plan sin ejecutar), SEMAFORO_DOCKER, SEMAFORO_CON_MYSQL, SEMAFORO_ARCHIVOS.
 set -u; . "$(dirname "$0")/entorno.sh"
 docker=${SEMAFORO_DOCKER:-docker}; imagen=${SEMAFORO_IMAGEN:-mcr.microsoft.com/dotnet/sdk:10.0}
@@ -50,7 +50,9 @@ if [ "${1:-}" = --interno ]; then
     if "$@" >>"$sal" 2>&1; then echo "  ok    $n"; else echo "  FALLA $n  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; return 1; fi
   }
   if [ "$hacer_servidor" = 1 ]; then
-    cadena=${PLATAFORMA_MYSQL_PRUEBAS:-}; [ -n "$cadena" ] || { echo "NO VERIFICADO: sin cadena del MySQL de pruebas"; exit 5; }
+    # IT-911 punto 1: con «bash -x» la cadena no debe imprimirse; se apaga el rastreo antes de tocarla y se restaura tras crear su archivo.
+    xtr=0; case $- in *x*) xtr=1; set +x ;; esac
+    cadena=${PLATAFORMA_MYSQL_PRUEBAS:-};[ -n "$cadena" ] || { echo "NO VERIFICADO: sin cadena del MySQL de pruebas"; exit 5; }
     mysql_pruebas_limpiar() {  # IT-896 punto 7: solo el contenedor MySQL de pruebas; solo bases pl_<hash> sin conexiones y sin otro trabajo pesado; nunca sudo ni reinicios
       local mc='' n c uso aviso=${SEMAFORO_MYSQL_AVISO:-70} q b busy=0 cupos=${PLATAFORMA_PESADO:-2} otras
       mc=${SEMAFORO_MYSQL_CONTENEDOR:-}
@@ -72,6 +74,10 @@ if [ "${1:-}" = --interno ]; then
           for b in $lista; do
             [[ $b =~ ^pl_[0-9a-f]{8}[A-Za-z0-9_]*$ ]] || continue
             c=$(mq "select count(*) from information_schema.processlist where db='$b'"); [ "${c:-1}" = 0 ] || continue
+            # IT-911 punto 2: sin conexiones no basta (una corrida recién creada aún no conectó). Antigüedad = mtime del directorio de la base en el MySQL
+            # (cambia al crear o borrar tablas; aproximación). Más de 10 min o no se mide => no se borra.
+            old=$("$docker" exec "$mc" sh -c "find /var/lib/mysql/$b -maxdepth 0 -mmin +10 2>/dev/null" </dev/null)
+            [ -n "$old" ] || { echo "AVISO: la base $b tiene menos de 10 minutos o no se pudo medir su antigüedad; no la borro"; continue; }
             "$docker" exec -e B="$b" "$mc" sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot -h127.0.0.1 -e "drop database \`$B\`"' >/dev/null 2>&1 </dev/null && n=$((n+1))
           done
           echo "bases pl_* borradas: $n"
@@ -92,7 +98,9 @@ paso "build -warnaserror" dotnet build Plataforma.sln --configuration Release -w
 paso "format" dotnet format Plataforma.sln --verify-no-changes
 paso "unitarias" dotnet test Pruebas/Unitarias -c Release --no-build
 paso "arquitectura" dotnet test Pruebas/Arquitectura -c Release --no-build
-printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" || exit 1; done'
+i=0; printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; i=$((i+1)); paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" --logger "trx;LogFileName=int-$i.trx" --results-directory /tmp/trx || exit 1; done || exit 1
+# IT-1175: dotnet test sale 0 si el filtro no empareja nada; se suman las ejecutadas de los .trx (no depende del idioma). Sin .trx cuenta 0.
+[ -z "$SEMAFORO_GRUPOS" ] || [ "$(cat /tmp/trx/*.trx 2>/dev/null | grep -o "<Counters [^>]*" | grep -o " executed=\"[0-9]*" | grep -o "[0-9]*$" | awk "{s+=\$1} END {print s+0}")" -gt 0 ] || exit 6'
     # IT-890: la cadena viaja en un archivo temporal 600 montado de solo lectura (no en -e: «docker inspect» la mostraría); se borra en el trap.
     # IT-891 punto 2: restos de un «kill -9» anterior (archivos de cadena de más de 1 hora) se barren; los contenedores ajenos solo se avisan, nunca se tocan.
     cfile=$(umask 077; mktemp "$tmp/cadena.XXXXXX") || { echo "NO VERIFICADO: no pude crear el archivo temporal"; exit 5; }
@@ -103,7 +111,7 @@ printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ 
     nombre=semaforo-$it-$$-${cfile##*.}; cid=''; lg=''
     wp=''; limpiar() { [ -z "$wp" ] || kill "$wp" 2>/dev/null; [ -z "$lg" ] || kill "$lg" 2>/dev/null; [ -z "$nombre" ] || "$docker" rm -f "$nombre" >/dev/null 2>&1; rm -f "$cfile" "$cfile.rc"; }  # solo lo propio, por nombre único (también si TERM llega durante «docker run -d», con el id aún vacío)
     trap limpiar EXIT; trap 'exit 130' INT TERM
-    printf '%s' "$cadena" >"$cfile"; unset cadena PLATAFORMA_MYSQL_PRUEBAS PLATAFORMA_DEMO_MYSQL
+    printf '%s' "$cadena" >"$cfile"; unset cadena PLATAFORMA_MYSQL_PRUEBAS PLATAFORMA_DEMO_MYSQL; [ "$xtr" = 1 ] && set -x  # IT-911 punto 1: restaura el rastreo
     # IT-891 punto 1: con Docker rootless o userns-remap el root del contenedor puede no leer el archivo 600; sin esta prueba la falla parecería de conexión.
     dentro='[ -s /run/cadena ] || { echo "NO VERIFICADO: la cadena no llegó al contenedor"; exit 5; }; export PLATAFORMA_MYSQL_PRUEBAS=$(cat /run/cadena) PLATAFORMA_DEMO_MYSQL=$(cat /run/cadena); '$dentro
     cid=$("$docker" run -q -d --name "$nombre" ${red[@]+"${red[@]}"} --memory "${SEMAFORO_MEMORIA:-6g}" -e SEMAFORO_GRUPOS \
@@ -113,6 +121,7 @@ printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ 
     wait "$lg" 2>/dev/null; lg=''; rm -f "$cfile" "$cfile.rc"
     grep -aE '^(OK|FALLA) ' "$sal" | sed 's/^OK /  ok    /; s/^FALLA /  FALLA /'
     [ "$r" != 5 ] || { grep -a 'NO VERIFICADO' "$sal" | tail -1; exit 5; }
+    [ "$r" != 6 ] || exit 6
     [ "$r" = 0 ] || { ! grep -aq 'is full' "$sal" || { echo "NO VERIFICADO: MySQL de pruebas lleno (la prueba falló con «table is full»)"; exit 5; }; echo "  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; exit 1; }
   fi
   if [ "$hacer_pantallas" = 1 ]; then
@@ -197,5 +206,6 @@ case $r in
   75) echo "NO ES MOMENTO: sin turno de pesado.sh; vuelve a correr (no es PASA ni NO PASA)"; exit 4 ;;
   5) echo "NO VERIFICADO: faltan requisitos (código 5); lee arriba. No es PASA ni NO PASA"; exit 5 ;;
   2) echo "NO VERIFICADO: uso o clasificación inválidos (código 2); lee arriba"; exit 2 ;;
+  6) echo "NO PASA: no corrió ninguna prueba de integración (el filtro no empareja ninguna); usa 'FullyQualifiedName~Clase' · detalle en $sal"; exit 1 ;;
   *) echo "NO PASA: falló una comprobación; detalle en $sal"; exit 1 ;;
 esac

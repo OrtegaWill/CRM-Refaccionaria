@@ -142,6 +142,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
       'pcs',
       'autorizaciones',
       'bitacora',
+      'exportaciones',
       'parametros',
       'catalogos',
       'series',

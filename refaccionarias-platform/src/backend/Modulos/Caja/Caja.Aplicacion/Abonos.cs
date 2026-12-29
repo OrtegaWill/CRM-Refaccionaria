@@ -12,16 +12,32 @@ namespace Plataforma.Caja.Aplicacion;
 /// <summary>Un importe del abono dirigido a un documento por cobrar. Sin aplicaciones, FIN aplica por antigüedad.</summary>
 public sealed record AplicacionDeAbonoPeticion(Guid? DocumentoPorCobrarId, decimal? Importe);
 
-/// <summary>El bloque <c>abono</c> del cuerpo de <c>POST /pos/cobros</c> con <c>documentoTipo: "fin.abono"</c> (SPEC-FIN-001 §5.1). <c>excedente</c>: <c>saldoFavor</c> o <c>cambio</c>.</summary>
-public sealed record AbonoPeticion(Guid? TerceroId, IReadOnlyList<AplicacionDeAbonoPeticion>? Aplicaciones, string? Excedente, string? Observaciones);
+/// <summary>El descuento por liquidación (SPEC-FIN-001 §15.3): <c>tipo</c>, <c>porcentaje</c> o <c>monto</c>; <c>valor</c>, de dos decimales como máximo. Su autorización va en <c>autorizacionId</c> del cobro.</summary>
+public sealed record DescuentoDeAbonoPeticion(string? Tipo, decimal? Valor);
 
-public sealed record AplicacionDeAbonoDto(Guid DocumentoPorCobrarId, string Folio, decimal Importe, decimal SaldoDespues);
+/// <summary>El bloque <c>abono</c> del cuerpo de <c>POST /pos/cobros</c> con <c>documentoTipo: "fin.abono"</c> (SPEC-FIN-001 §5.1). <c>excedente</c>: <c>saldoFavor</c> o <c>cambio</c>.</summary>
+public sealed record AbonoPeticion(Guid? TerceroId, IReadOnlyList<AplicacionDeAbonoPeticion>? Aplicaciones, string? Excedente, string? Observaciones, DescuentoDeAbonoPeticion? Descuento = null);
+
+/// <summary><c>importe</c> es el dinero y <c>descuento</c>, la parte del descuento por liquidación de ese documento (cero si no hubo).</summary>
+public sealed record AplicacionDeAbonoDto(Guid DocumentoPorCobrarId, string Folio, decimal Importe, decimal SaldoDespues, decimal Descuento = 0m);
+
+/// <summary>El descuento por liquidación otorgado (SPEC-FIN-001 §15.6). No es un pago ni entra al corte.</summary>
+public sealed record DescuentoDeAbonoDto(string Tipo, decimal Valor, decimal Importe, decimal SaldoTotal, Guid AutorizacionId)
+{
+    public static DescuentoDeAbonoDto? De(DescuentoAplicado? d) => d is null ? null : new(d.Tipo, d.Valor + 0.00m, d.Importe + 0.00m, d.SaldoTotal + 0.00m, d.AutorizacionId);
+}
+
+/// <summary>Una aplicación en la copia del abono. Si hubo descuento, la primera lleva también lo otorgado (<c>otorgado</c>): así la copia no necesita más columnas y las anteriores se leen igual.</summary>
+internal sealed record AplicacionEnCopia(
+    Guid DocumentoPorCobrarId, string Folio, decimal Importe, decimal SaldoDespues, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] decimal Descuento = 0m,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DescuentoDeAbonoDto? Otorgado = null);
 
 public sealed record SaldoFavorDeAbonoDto(Guid Id, decimal Importe);
 
 public sealed record AbonoCobradoDetalleDto(
     Guid Id, string Folio, Guid TerceroId, string TerceroNombre, string Moneda, decimal Importe, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SaldoFavorDeAbonoDto? SaldoFavor, decimal SaldoRestanteDelCliente);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SaldoFavorDeAbonoDto? SaldoFavor, decimal SaldoRestanteDelCliente,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DescuentoDeAbonoDto? Descuento = null);
 
 /// <summary>La respuesta 201 de un abono por caja: la de un cobro con <c>documentoTipo: "fin.abono"</c> y el bloque <c>abono</c> (SPEC-FIN-001 §5.1).</summary>
 public sealed record AbonoCobradoDto(
@@ -29,7 +45,8 @@ public sealed record AbonoCobradoDto(
 
 /// <summary>El abono tal como se guardó al cobrarlo, para su comprobante.</summary>
 public sealed record AbonoDeComprobanteDto(
-    Guid Id, string Folio, DateTimeOffset CreadoEn, Guid TerceroId, string TerceroNombre, string Moneda, decimal Importe, decimal Cambio, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones, decimal SaldoRestanteDelCliente);
+    Guid Id, string Folio, DateTimeOffset CreadoEn, Guid TerceroId, string TerceroNombre, string Moneda, decimal Importe, decimal Cambio, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones, decimal SaldoRestanteDelCliente,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DescuentoDeAbonoDto? Descuento = null);
 
 /// <summary>Copia del abono cobrado (<c>pos_abono_cobrado</c>): POS no lee las tablas de FIN.</summary>
 public sealed class AbonosCobrados(ComandosSql sql)
@@ -39,7 +56,8 @@ public sealed class AbonosCobrados(ComandosSql sql)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(abono);
-        var aplicaciones = JsonSerializer.Serialize(abono.Aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe, a.SaldoDespues)), RespuestasApi.OpcionesJson);
+        var aplicaciones = JsonSerializer.Serialize(
+            abono.Aplicaciones.Select((a, i) => new AplicacionEnCopia(a.DocumentoPorCobrarId, a.Folio, a.Importe, a.SaldoDespues, a.Descuento, i == 0 ? DescuentoDeAbonoDto.De(abono.Descuento) : null)), RespuestasApi.OpcionesJson);
         return sql.EjecutarAsync(
             "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, tercero_nombre, moneda, importe, cambio, saldo_restante, aplicaciones, " + Utiles.ColumnasDeCreacion
             + ") VALUES (@id, @e, @s, @t, @fo, @te, @tn, @mon, @imp, @cam, @sal, @ap, " + Utiles.ValoresDeCreacion + ")",
@@ -54,9 +72,14 @@ public sealed class AbonosCobrados(ComandosSql sql)
         ArgumentNullException.ThrowIfNull(sesion);
         var filas = await sql.ListarAsync(
             "SELECT id, folio, creado_en, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones, moneda FROM pos_abono_cobrado WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-            l => new AbonoDeComprobanteDto(
-                l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), l.GetGuid(3), l.GetString(4), l.GetString(9), l.GetDecimal(5), l.GetDecimal(6),
-                JsonSerializer.Deserialize<List<AplicacionDeAbonoDto>>(l.GetString(8), RespuestasApi.OpcionesJson) ?? [], l.GetDecimal(7)),
+            l =>
+            {
+                var aplicaciones = JsonSerializer.Deserialize<List<AplicacionEnCopia>>(l.GetString(8), RespuestasApi.OpcionesJson) ?? [];
+                return new AbonoDeComprobanteDto(
+                    l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), l.GetGuid(3), l.GetString(4), l.GetString(9), l.GetDecimal(5), l.GetDecimal(6),
+                    [.. aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe, a.SaldoDespues, a.Descuento))], l.GetDecimal(7),
+                    aplicaciones.Select(a => a.Otorgado).FirstOrDefault(d => d is not null));
+            },
             ct, ("@id", abonoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         return filas.Count == 0 ? null : filas[0];
     }
@@ -119,6 +142,30 @@ public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcio
                     errores.Add(new DetalleError("abono.observaciones", "No puede pasar de 500 caracteres."));
                 }
 
+                DescuentoSolicitado? descuento = null;
+                if (cuerpo?.Descuento is { } pedido)
+                {
+                    // Aquí solo la forma: que el descuento liquide el adeudo y deje algo por cobrar lo decide FIN con los saldos bloqueados (SPEC-FIN-001 §15.2).
+                    if (pedido.Tipo is not (TiposDeDescuento.Porcentaje or TiposDeDescuento.Monto))
+                    {
+                        errores.Add(new DetalleError("abono.descuento.tipo", "Debe ser porcentaje o monto."));
+                    }
+
+                    if (pedido.Valor is not { } valor || valor <= 0m || decimal.Round(valor, 2) != valor || (pedido.Tipo == TiposDeDescuento.Porcentaje && valor >= 100m))
+                    {
+                        errores.Add(new DetalleError("abono.descuento.valor", "Debe ser mayor que cero y de dos decimales como máximo; un porcentaje, menor que 100."));
+                    }
+                    else
+                    {
+                        descuento = new DescuentoSolicitado(pedido.Tipo ?? string.Empty, valor);
+                    }
+
+                    if (excedente == ExcedenteDeAbono.SaldoFavor)
+                    {
+                        errores.Add(new DetalleError("abono.excedente", "Con descuento por liquidación el excedente solo puede ser cambio."));
+                    }
+                }
+
                 var aplicaciones = new List<AplicacionDeAbonoSolicitada>();
                 for (var i = 0; i < (cuerpo?.Aplicaciones?.Count ?? 0); i++)
                 {
@@ -161,7 +208,8 @@ public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcio
                 var ahora = reloj.Ahora;
                 var comando = new RegistrarAbonoComando(
                     datos.DocumentoId!.Value, cuerpo!.TerceroId!.Value, aplicaciones.Count == 0 ? null : aplicaciones, excedente, cuerpo.Observaciones,
-                    porCobrar.Sum(p => p.Importe), porCobrar.Where(p => p.EsEfectivo).Sum(p => p.Importe), [.. porCobrar.Select(p => p.PagoId)], turno.Valor.Id, ahora);
+                    porCobrar.Sum(p => p.Importe), porCobrar.Where(p => p.EsEfectivo).Sum(p => p.Importe), [.. porCobrar.Select(p => p.PagoId)], turno.Valor.Id, ahora,
+                    descuento, datos.AutorizacionId);
                 var registrado = await abonos.RegistrarAsync(comando, ct);
                 if (!registrado.EsCorrecto)
                 {
@@ -193,8 +241,8 @@ public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcio
                         DocumentoDeAbono, abono.Id, abono.Folio, abono.Importe + 0.00m, abono.Cambio + 0.00m, RegistroDePagos.Dtos(reparto), turno.Valor.Id,
                         new AbonoCobradoDetalleDto(
                             abono.Id, abono.Folio, abono.TerceroId, abono.TerceroNombre, moneda, abono.Importe + 0.00m,
-                            [.. abono.Aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe + 0.00m, a.SaldoDespues + 0.00m))],
-                            abono.SaldoFavor is { } f ? new SaldoFavorDeAbonoDto(f.Id, f.Importe + 0.00m) : null, abono.SaldoRestanteDelCliente + 0.00m)));
+                            [.. abono.Aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe + 0.00m, a.SaldoDespues + 0.00m, a.Descuento + 0.00m))],
+                            abono.SaldoFavor is { } f ? new SaldoFavorDeAbonoDto(f.Id, f.Importe + 0.00m) : null, abono.SaldoRestanteDelCliente + 0.00m, DescuentoDeAbonoDto.De(abono.Descuento))));
             },
             cancelacion);
     }

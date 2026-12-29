@@ -186,4 +186,41 @@ describe('IT-348 U1: Enter pasa de campo y cerrar turno con formas vacías se co
     expect(document.querySelector('app-confirmacion')).toBeNull();
     ctl.expectOne(CORTE);
   });
+
+  it('BR-POS-003 (IT-958): Enter doble con todo contado envía una sola petición', async () => {
+    const ctl = await abrir('corte');
+    escribir(campo('Contado en Efectivo'), '10');
+    escribir(campo('Contado en Tarjeta'), '5');
+    await esperar();
+    const form = capa().querySelector('form') as HTMLFormElement;
+    form.requestSubmit();
+    form.requestSubmit();
+    await esperar();
+    expect(ctl.match(CORTE)).toHaveLength(1);
+  });
+
+  it('BR-POS-003 (IT-958): cancelar la confirmación de vacías no envía y deja el botón habilitado', async () => {
+    const ctl = await abrir('corte');
+    escribir(campo('Contado en Efectivo'), '10');
+    await esperar();
+    await pulsarCerrar();
+    (document.querySelector('app-confirmacion button[type="button"]') as HTMLButtonElement).click();
+    await esperar();
+    ctl.expectNone(CORTE);
+    expect((capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('BR-POS-003 (IT-958): Escape en la confirmación no deja «guardando» y se puede volver a cerrar', async () => {
+    const ctl = await abrir('corte');
+    escribir(campo('Contado en Efectivo'), '10');
+    await esperar();
+    await pulsarCerrar();
+    document
+      .querySelector('app-confirmacion')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await esperar();
+    ctl.expectNone(CORTE);
+    expect((capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).disabled).toBe(false);
+  });
 });

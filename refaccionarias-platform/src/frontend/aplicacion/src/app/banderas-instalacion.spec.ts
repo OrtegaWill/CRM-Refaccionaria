@@ -23,6 +23,13 @@ describe('Banderas de la instalación (IT-589)', () => {
     expect(conBanderas(COMPILADO, { banderas: { venPos: false } }).banderas?.venPos).toBe(false);
   });
 
+  it('AC-1123-2: apaga taller aunque lo compilado lo traiga encendido', async () => {
+    const encendido: Entorno = { ...COMPILADO, banderas: { ...COMPILADO.banderas, taller: true } };
+    const e = await cargarEntorno(encendido, responde('{"banderas":{"taller":false}}'));
+    expect(e.banderas?.taller).toBe(false);
+    expect(encendido.banderas?.taller).toBe(true);
+  });
+
   // Mutación 2: sin archivo o con uno inválido la aplicación arranca con lo compilado.
   const invalidos: [string, typeof fetch][] = [
     ['sin archivo (404)', responde('no', 404)],
