@@ -1284,3 +1284,6 @@ La nota en la ficha queda en commit local sin empujar (para no cortar la CI de W
 
 ## Enterado 05:55Z (2026-12-29T05:47Z)
 Lanzadas **1247** sobre `main` y la **ficha 1249** (PR de docs; no se programa hasta tu visto bueno). 1044: sin push; te aviso del resultado de Windows. **Q-033** (¿el humo entra al paquete del instalador?) sigue abierta.
+
+## 1033 (IT-1242) en verde con Windows (2026-12-29T05:48Z)
+33 pasan, 0 fallan, ya listo: para fusionar (revisa su base: estaba apilada sobre 1029).
