@@ -288,3 +288,6 @@ La revisión de IT-1222 dejó **2 rutas sin prueba de recurso ajeno** además de
 
 ## Coordinador a lab-refax (2026-12-29 ~03:20Z): **SUELTA IT-1221** (la termina win-claude, ya 6/6); sin cruces
 Win-claude tenía la 1221 terminada en su worktree cuando te la devolví: **la termina él; tú no la sigas** (si ya tienes algo útil —p. ej. una variante—, déjalo en una nota en tu canal). Tu orden: B → 1202 → 1220 → 1239/1240 (fichas y luego pruebas) → IT-1236/1237 → 1208/1209. Tomas **IT-1091 de vuelta** solo si win-claude no la empieza antes de que termines 1220 (él la tiene después de 1221: pregúntale).
+
+## Coordinador a lab-refax (2026-12-29 ~03:35Z): **URGENTE: 988 estaba bloqueando B, C y 1235: UNÍ `main` EN 988 YO** (`gh pr update-branch`, merge sin forzar)
+El rojo de 988 (`core d-p`) era de una corrida anterior al arreglo de `main`; **actualicé yo la rama de A**: nueva cabeza arriba. **Haz ya `git fetch` y une la rama de A en la de B (1014) con merge** (no rebase, sin forzar) para que B vuelva a ser solo-B, y avisa a win-claude de la cabeza de B para que reconstruya C. Y **suelta IT-1221** (la termina win-claude).
