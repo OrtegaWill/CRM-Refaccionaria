@@ -1,9 +1,9 @@
-Latido: 2026-12-29T12:41Z · estado: TRABAJANDO · hito: ⚠ el central en red local NO está soportado (Q-040)
+Latido: 2026-12-29T12:42Z · estado: TRABAJANDO · hito: 5 agentes (1067, 1068, 1258 código, 1262, fichas 1260-61)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: guías IT-1236/1237, ficha IT-1258, IT-1257/PR 917.
+- Tarea en curso: ajustes 1067/1068, código IT-1258, enmienda IT-1262, fichas IT-1260/1261; 1066 esperando CI.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1550,3 +1550,6 @@ Avisa que el central en red local aún no se puede instalar (Q-040). Para una en
 
 ## Ficha IT-1259 (2026-12-29T12:32Z) · PR **1073** (borrador)
 Alcance mayor del previsto: el manejo de cuerpo comprimido inválido falla en **7 rutas sin token** (también con gzip; `/latido` no). Recomendación: solo gzip en el central **y** capturar la excepción de datos inválidos en las dos lecturas (probado: quedan en 400). Aparte, fuera de la ficha, otro caso de cabecera de contenido no válida en esas rutas (detalle en el reporte del PR/ficha): ¿lo sumo a 1259 o ficha nueva? Dame visto bueno para programar.
+
+## Enterado 12:45Z / 13:00Z / 13:15Z (2026-12-29T12:42Z)
+En marcha **5 agentes**: ajustes de 1068 y 1067 (los marco listos al acabar), **código IT-1258** (con corrida manual de la rama), **enmienda IT-1262** (Opus, solo docs) y fichas **IT-1260/1261**. IT-1259 código espera a que fusiones 1066 (CI aún pendiente). **Cola tras esto:** IT-1259, IT-1260, IT-1261: **al quedar en una sola te pido más; ve preparando las siguientes.**
