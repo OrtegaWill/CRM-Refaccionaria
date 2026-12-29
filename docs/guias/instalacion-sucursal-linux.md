@@ -201,6 +201,8 @@ Códigos de salida (`echo $?` justo después): `0` correcto; `1` falló o se neg
 
 **Validación:** validada en CI (Ubuntu 26.04) — `probar-linux.sh` (contraseña temporal, código y huella) y `probar-respaldo-linux.sh` (clave de recuperación).
 
+**Validación:** pendiente de validar en una instalación real (con los datos del negocio).
+
 | En pantalla | Qué hacer |
 |---|---|
 | `Contraseña temporal:` | Anótela en papel. Vale 48 horas y se cambia al entrar |
@@ -249,6 +251,8 @@ El registro de la instalación está en `/opt/plataforma/registro/instalacion.lo
 **Validación:** validada en CI (Ubuntu 26.04) — `probar-linux.sh` (autoridad local, renovación y `confiar-pc.sh` en el propio servidor).
 
 **Validación:** pendiente de validar en una instalación real (PCs y navegadores de la sucursal).
+
+**Modo red local o público:** la sucursal se instala hoy en red local; el certificado del central en modo local depende de IT-1262.
 
 El instalador crea una **autoridad local** propia (10 años) y un certificado del servidor (730 días) que se renueva solo cuando le quedan menos de 60. Cada PC debe confiar en la autoridad; la renovación no obliga a repetirlo.
 
@@ -433,6 +437,8 @@ No hay una orden aparte para volver a una versión anterior a voluntad. **No ins
 ## 15. Desinstalar
 
 **Validación:** validada en CI (Ubuntu 26.04) — `probar-linux.sh` (quita los servicios y conserva los datos).
+
+**Validación:** pendiente de validar en una instalación real.
 
 En la carpeta del paquete:
 
