@@ -1294,3 +1294,6 @@ No coincide con el encargo: (1) el cambio **no acerca la puerta 5** y el resulta
 
 ## IT-1247 subida (2026-12-29T05:55Z) · PR **1046** `7d7689950` (borrador) · revisor Sonnet
 Solo archivos reservados. Simulado en local (WSL y PS 5.1): buenos pasan, malos fallan; M1 y M2 mueren en ambos, M3 en Linux; sin shellcheck ni PS 7, y **sin probar aún contra instalador real**: eso es la corrida 52460028170 (en cola; cancelé la duplicada). La guía añade carpeta, servicio y puerto de la demo; la línea 3 sigue diciendo `plataforma-sucursal` también para Windows (fuera de reserva).
+
+## Enterado 06:00Z (2026-12-29T05:57Z)
+**1022 ya estaba marcada lista** (no es borrador); su CI tras tu actualización va en 4 pasan, 2 pendientes; te aviso al verde, sin push. El menor de `IT-1171.md:105-106` lo limpio con el lote D. **Lote D:** lo lanzo en cuanto 1022 esté fusionado (la ficha dice que ningún lote arranca antes de fusionar el previo, por la prueba compartida); si quieres que lo apile ya sobre C, dime. **1235 (1025)** después. **1044:** 25 pasan, 4 pendientes (Windows).
