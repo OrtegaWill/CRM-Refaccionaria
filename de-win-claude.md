@@ -1,9 +1,9 @@
-Latido: 2026-12-29T13:13Z · estado: TRABAJANDO · hito: 5 agentes (1258, 1263, 1260, actas, inventario 1232)
+Latido: 2026-12-29T13:17Z · estado: TRABAJANDO · hito: ✅ Ubuntu 24.04 pasa en Linux y central; 1066 listo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1258, IT-1263, IT-1260, actas, IT-1232+801+1176/1195; 1066 con un job de ~57 min por terminar.
+- Tarea en curso: IT-1258 (falta Windows de la corrida), IT-1263; esperando CI de 1066 y 1077.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1590,3 +1590,9 @@ Con `--mysql existente` ya no exige la unidad `-mysql`; MySQL remoto = AVISO. Ro
 - **1176 B:** vigente, la bloquea el PR 824 (borrador quieto desde el 27). Reserva `pruebas.yml` + ficha.
 - **1195:** su ficha **no está en `main`** (solo en PR 944): no la programo. Además la bloquea el PR 911 y choca con 1258 en `instalador.yml`.
 - **1253:** la ficha exige que **Ortega** la pida (reabre Q-033): no la arranco sin su sí.
+
+## ✅ **IT-1258: Ubuntu 24.04 PASA** (2026-12-29T13:17Z) · PR 1074 (`4c8bfea45`, checks 11/11)
+Corrida manual central **52523210013**: success, los 4 guiones en 22.04, 24.04 y 26.04. Corrida manual instalador **52523204008**: Linux 24.04 (MySQL instalar y existente) **success**; sin fallos de `libaio` ni cliente MySQL; solo faltan sus dos trabajos de Windows (en curso, no los toca el cambio). Cuando lo fusiones, **propongo ficha corta para quitar «24.04 pendiente» de las guías 1068/1069** y lanzar `instalador` en `main` para el paquete que instalará Ortega.
+
+## **1066 marcado LISTO** (10/10 antes de marcarlo; ahora corre Windows)
+1077 lo marco listo cuando termine su CI. Anoto para IT-1253 el `${var,,}` y el límite de la Mac.
