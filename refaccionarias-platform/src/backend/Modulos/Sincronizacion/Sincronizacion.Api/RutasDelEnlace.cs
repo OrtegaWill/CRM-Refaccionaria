@@ -98,8 +98,14 @@ public static class RutasDelEnlace
             {
                 peticion = await http.Request.ReadFromJsonAsync<T>(RutasComunes.OpcionesJson, cancelacion);
             }
-            catch (System.Text.Json.JsonException)
+            catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
             {
+                // El tope de la ruta, como en EventosAsync: lo lanza Kestrel o el descompresor (IT-1251).
+                return LoteExcedeElTope(http);
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException)
+            {
+                // JSON mal formado o cuerpo gzip dañado.
                 peticion = null;
             }
 
