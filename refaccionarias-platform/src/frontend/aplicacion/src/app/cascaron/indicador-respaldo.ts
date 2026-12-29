@@ -122,7 +122,7 @@ export function presentarCertificado(e: EstadoDeRespaldo | null): Presentacion |
                   <li>{{ r }}</li>
                 }
               </ul>
-              <p>Avisa al administrador.</p>
+              <p>Avise al administrador.</p>
             </div>
           </details>
         }

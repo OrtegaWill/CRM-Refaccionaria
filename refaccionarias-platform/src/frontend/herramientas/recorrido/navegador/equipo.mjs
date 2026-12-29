@@ -30,14 +30,14 @@ const MOTIVOS = {
   },
 };
 const TERMINAL_RECHAZADA =
-  'Esta PC ya no está autorizada para operar. Lo que tenías capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avisa al administrador para que la autorice.';
+  'Esta PC ya no está autorizada para operar. Lo que usted tenía capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avise al administrador para que la autorice.';
 const AYUDA_SUSPENDIDA =
   'Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla otra vez.';
 const AYUDA_REVOCADA =
   'Esta PC ya no está autorizada en el sistema. Puedes activarla de nuevo con un código nuevo del administrador.';
 const SIN_CAPTURA = 'No hay nada capturado sin guardar.';
 const NO_ADMITIDO =
-  'El tipo de esta PC no incluye ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC.';
+  'El tipo de esta PC no incluye ese módulo. Úselo desde otra PC de la sucursal o pida al administrador que cambie el tipo de esta PC.';
 
 let R;
 let S;

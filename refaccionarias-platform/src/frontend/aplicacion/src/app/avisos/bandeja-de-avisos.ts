@@ -42,7 +42,7 @@ const SEVERIDAD: Record<string, { tono: TonoInsignia; texto: string }> = {
       </div>
       @if (quedanCriticos()) {
         <ui-aviso tono="advertencia" data-criticos titulo="Quedan avisos críticos">
-          Los avisos críticos no se marcan todos a la vez: ábrelos o márcalos uno por uno.
+          Los avisos críticos no se marcan todos a la vez: ábralos o márquelos uno por uno.
         </ui-aviso>
       }
       @if (error(); as e) {
