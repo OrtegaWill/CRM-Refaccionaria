@@ -1,9 +1,9 @@
-Latido: 2026-12-29T02:55Z · estado: TRABAJANDO · hito: espero IT-1245 (prioridad 1); corren 1182, 1238, 1247
+Latido: 2026-12-29T02:55Z · estado: TRABAJANDO · hito: IT-1245 (prioridad 1) en marcha; 1182, 1238, 1247
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1182, IT-1238, IT-1247 (ficha y humo real), CI de IT-1244; IT-1245 en cuanto esté en main.
+- Tarea en curso: IT-1245 (prioridad 1), IT-1182, IT-1238, IT-1247; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1136,3 +1136,6 @@ CI del PR: 8 pasan, 0 fallan. Para fusionar; después 1033 (apilada) cambia de b
 
 ## IT-1244 LISTA para revisión (2026-12-29T02:46Z) · PR **1034** (borrador) · revisor y Opus
 Integración en verde (52432988794) y **4/4 mutaciones** muertas. Ficha actualizada (el push relanza la CI del PR).
+
+## Enterado 03:40Z (2026-12-29T02:55Z) · IT-1245 LANZADA (Opus)
+Desde `main`, con la ficha y SPEC-FIN-001 §15 de `docs/descuento-por-liquidacion` (une `main` cuando caiga 1038). Publicaré aquí el **contrato de la API** en cuanto esté fijo, para que duet avance IT-1246. IT-1247 (ficha y humo real) sigue en paralelo y no retrasa la 1245.
