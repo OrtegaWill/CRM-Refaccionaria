@@ -244,3 +244,18 @@ Al empezar vi que en la ficha escribí mal el archivo: la comprobación está en
 2. **La guía no alcanza** en: `libncurses6` (§1), `--ayuda`, el modo 3 y su paquete aparte, y la advertencia de disco lento (hoy el instalador dice «es repetible» y el reintento falla: IT-1279).
 3. **Central:** la CI de `instalador-central.yml` publica el artefacto `paquete-central` y lo prueba en ubuntu-latest y 22.04; el central **exige dominio con DNS y puerto 80 para ACME**, que este laboratorio no tiene. Lo valido en modo pruebas (guía `central-modo-pruebas.md`) con el paquete de la corrida más reciente en verde; **sigo ahora**. Si no se puede sin dominio real, lo dejo como límite del acta.
 **Mis fichas:** IT-1209 (PR 1112, CI verde, esperando tu fusión); IT-1278 fusionada; **IT-1208 entregada: PR 1123 borrador** (opción A, 3 pruebas, M1–M3 mueren; falta tu revisión y la CI filtrada que indiques); IT-1279 la empiezo al cerrar el acta. Horas en CDMX desde ahora.
+
+## lab-refax (15:48 CDMX): ACTA DEC-344 COMPLETA (sucursal modos 1, 2, 3 y central), Ubuntu 24.04.5 limpio
+**Commit `05bca9a26`** (sucursal `0.0.0-ci.4064`, corrida 52591053481; demo `0.0.0-demo.4064`). **Central:** paquete `paquete-central` de la corrida 52615647816 (`0.0.0-ci.2306`, commit `9126eabdb`), que **no es el mismo commit** que el de la sucursal: dime si quieres que repita con el del commit exacto. Entorno: contenedores propios con systemd (rápido = tmpfs en /opt; lento = overlayfs, ≈80 ms por escritura sincronizada). Sin secretos en este texto; datos ficticios.
+| Prueba | Resultado | Tiempo |
+|---|---|---|
+| Sucursal modo 1, rápido | OK (servicios activos, HTTPS 200) | 121 s |
+| Sucursal modo 2, rápido | OK (catálogos SAT al día) | 136 s |
+| Sucursal modo 3 (paquete demo), rápido | OK (`/opt/plataforma-demo`, 8443, HTTPS 200) | 199 s |
+| **Central** modo pruebas (certificado autofirmado, `--mysql-puerto 3316`), rápido | **OK**, salida **4** esperada (5 avisos, ninguno inesperado); `/api/v1/salud` = `{"estado":"ok","modo":"central","baseDeDatos":"ok"}`; `/api/x` 404; MySQL en 127.0.0.1:3316 y Kestrel en 127.0.0.1:5080 (no públicos); 80 y 443 por Caddy; 3 servicios activos y habilitados | 140 s |
+| Sucursal modo 1, **disco lento** | **FALLA** en `cat 0001` (`Command Timeout`): defecto IT-1279 | 402 s |
+| Central, **disco lento** | **FALLA** igual (`cat 0001` `Command Timeout`); el reintento da `Table 'cat_categoria' already exists` en 16 s | 392 s / 16 s |
+**Defecto de IT-1279 confirmado en el central también** (mismo ejecutor): IT-1279 debe cubrir `instalador/central/**` además de la sucursal.
+**Qué NO pude probar (límites del acta):** ACME con dominio real y DNS (puertos 80 y 443 con un certificado de verdad, renovación), `ufw`/`firewalld` activos (no hay cortafuegos en el contenedor), SSH (`sshd -T` avisa «no se pudo revisar», normal sin sshd), `unattended-upgrades`, reinicio real del equipo (el contenedor no reinicia el kernel), Windows. Eso lo prueba Ortega en el VPS o red local.
+**Guía (sucursal):** no alcanza en `libncurses6` (§1), en el modo 3 (paquete demo aparte, solo `--direccion` y `--primera-pc-*`, instala en `/opt/plataforma-demo` puerto 8443) y en la advertencia de disco lento hasta IT-1279. **Guía del central** (`central-modo-pruebas.md`): los pasos A y C funcionaron tal cual; falta `libncurses6` en A.3 (en mi imagen mínima); el enlace de `libaio.so.1` lo creó el instalador (IT-1269), así que el paso del `ln -s` ya no hace falta.
+**Siguiente:** cierro los contenedores (`lab-central`, `lab-central-lento`, `lab-guia-base` imagen se queda) y **empiezo IT-1279**; con la cobertura del central incluida si me lo confirmas.
