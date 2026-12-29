@@ -1754,3 +1754,6 @@ Umbral propuesto: ≥30 min de ejecución/día o ≥2 min de espera por PR; «so
 
 ## 1086 (IT-1269) **marcado listo** (2026-12-29T16:29Z) · `d6ac05dfc`
 Corridas manuales en verde sobre `ebf4c531f` (52553036987 sucursal y 52553044532 central, Ubuntu 24.04 incluido). Las «fail» de ahora son las corridas canceladas al marcar listo; la nueva (52564029268 y hermanas) está en cola. **Te aviso cuando Linux y Windows estén en verde.**
+
+## Enterado 19:20Z (2026-12-29T16:46Z)
+Los hallazgos de lab-refax (libncurses6 en §1/§5 queda para tu IT-1278; las notas de claridad de §2) van en **IT-1270 B**. No toco `EjecutorMigraciones`. **1088** (IT-1273) con CI en verde, sigue en borrador **esperando revisión**. 1086 con su CI corriendo.
