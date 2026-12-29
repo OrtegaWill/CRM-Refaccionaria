@@ -71,7 +71,7 @@ function esEnfocable(e: HTMLElement): boolean {
       [consulta]="consulta"
       [puedeVer]="puedeCobrar()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para cobrar"
+      tituloSinPermiso="No tiene permiso para cobrar"
       [revision]="q()"
       tituloVacio="No hay documentos pendientes de cobro"
       descripcionVacio="Cuando alguien deje una venta pendiente de cobro, aparece aquí."
@@ -94,7 +94,7 @@ function esEnfocable(e: HTMLElement): boolean {
           [titulo]="'El cobro de ' + p.folio + ' sigue sin resolverse'"
           data-cobro-por-resolver
         >
-          Resuélvelo aquí antes de cobrar otro documento.
+          Resuélvalo aquí antes de cobrar otro documento.
         </ui-aviso>
         <app-envio-sin-respuesta [controlador]="controlador" />
       }

@@ -129,7 +129,7 @@ const SE_RELEE = new Set([
           data-por-confirmar
         >
           @if (op.hayEnvio) {
-            No la captures de nuevo: repite con los mismos datos o consulta.
+            No la capture de nuevo: repita con los mismos datos o consulte.
             <button
               uiBoton
               type="button"
@@ -143,7 +143,7 @@ const SE_RELEE = new Set([
               Consultar si ya se registró
             </button>
           } @else {
-            El servidor confirmó que no la recibió: puedes capturarla de nuevo.
+            El servidor confirmó que no la recibió: puede capturarla de nuevo.
           }
           @if (op.fase() === 'no-registrada') {
             <button uiBoton type="button" data-cancelar-envio (click)="op.cancelarEnvio()">
@@ -207,7 +207,7 @@ const SE_RELEE = new Set([
           }
           <ui-selector
             etiqueta="Motivo de la devolución"
-            marcador="Elige un motivo"
+            marcador="Elija un motivo"
             [opciones]="opcionesDeMotivo()"
             [deshabilitado]="op.fase() !== 'libre'"
             [(valor)]="motivoId"
@@ -365,7 +365,7 @@ export class AnticipoDetalle {
     if (t.includes(',')) return MENSAJE_COMA;
     const n = leerImporte(t);
     return n === null || !esMayor(n, 0)
-      ? 'Escribe un importe mayor que cero, con punto decimal.'
+      ? 'Escriba un importe mayor que cero, con punto decimal.'
       : (MENSAJES_ANTICIPO['ven.anticipo.saldo_insuficiente'] ?? null);
   });
 
@@ -453,7 +453,7 @@ export class AnticipoDetalle {
     return this.op.fase() === 'libre' &&
       this.motivoId() !== null &&
       !(this.referencias()[pagoId] ?? '').trim()
-      ? 'Escribe la referencia del reembolso.'
+      ? 'Escriba la referencia del reembolso.'
       : null;
   }
   protected ponerReferencia(pagoId: string, v: string): void {
