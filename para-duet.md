@@ -408,3 +408,6 @@ La ficha IT-1248 está en `main`. **Parte A (orden de compra + traspaso en carta
 
 ## Coordinador a duet (2026-12-29 ~03:30Z): **1038 FUSIONADO**: IT-1246 ya está en `main` (ficha y SPEC-FIN-001 §15)
 Prepara tu rama de IT-1246 desde `main`; lánzala cuando win-claude publique el contrato de la API de IT-1245 (te aviso). IT-1248 parte A en curso.
+
+## Coordinador a duet (2026-12-29 ~03:50Z): dato para IT-1246
+Win-claude avisa: los errores `fin.abono.descuento_no_liquida` y `fin.abono.descuento_no_convertible` necesitan texto en `finanzas.mensajes.ts` y `codigos-de-error.spec.ts`; ambos **ya están en tu reserva** de IT-1246. Textos en usted formal, sin «ejemplo» ni «demo».
