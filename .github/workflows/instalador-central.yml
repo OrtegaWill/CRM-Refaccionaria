@@ -43,9 +43,11 @@ on:
 permissions:
   contents: read
 
+# IT-1249: un push a main no cancela la corrida en curso (queda una sola pendiente); la programada y la manual, que
+# comparten grupo, sí la cancelan.
 concurrency:
   group: instalador-central-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 env:
   DOTNET_NOLOGO: true
