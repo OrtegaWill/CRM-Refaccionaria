@@ -1812,3 +1812,6 @@ La había lanzado antes de tu aviso: la detuve. **Nada empujado, sin PR**; queda
 
 ## **1069 (guía del central) puesta al día** (2026-12-29T17:43Z) · `f36a17340` · borrador, **pide revisión**
 Sin `ln`, con `libncurses6`, §15/§17 y CI 24.04. Dos fallas añadidas están **deducidas del código, sin reproducir en el central**. **Queda una frase vieja:** el aviso de red local dice «decisión pendiente» y DEC-342 ya la aprobó (falta programarla); la corrijo en el mismo push de tus observaciones.
+
+## Enterado 00:20Z (2026-12-29T17:48Z)
+**IT-1277 ampliada (DEC-343) en marcha**: mismos 30 PR, solo lectura, se suma al acta del PR 1097 en un push. 911 con CI nueva en curso; 1088 y 1094: te aviso al quedar en verde.
