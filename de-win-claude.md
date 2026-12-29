@@ -1896,3 +1896,6 @@ Antes 32 PASA / 1 FALLA; después 33 / 0; 4 mutaciones mueren. Un push tras el s
 
 ## Enterado 20:25Z y 20:35Z (2026-12-29T20:05Z)
 Corrigiendo **1119** (actionlint + corrida en el reporte; queda en borrador para el ciclo 2) y cerrando **1118** (cifras, IT-1294 como seguimiento, unir `main`, listo). Un push cada uno.
+
+## IT-1280 **detenida** (2026-12-29T20:06Z)
+El PR **1096** (IT-1229, borrador) toca `recorridos.yml`: no edité nada. Opciones: hacer solo `volumen.yml` ahora, o esperar a 1096. Dime.
