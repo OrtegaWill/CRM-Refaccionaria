@@ -43,6 +43,102 @@ describe('Comprobante de un abono por caja (IT-049, SPEC-POS-001 §5.1)', () => 
     expect(t).not.toMatch(/Subtotal|Impuestos|TOTAL/);
   });
 
+  /** El texto de hoy (antes de IT-1246) para ese literal, sin la fecha, que depende de la zona del equipo. */
+  const DE_HOY = [
+    '       Empresa de prueba',
+    '       Sucursal de prueba',
+    '--------------------------------',
+    '      COMPROBANTE DE ABONO',
+    'Folio: AB-000007',
+    'Cliente: Refaccionaria de prueba',
+    'Atendió: Cajera de prueba',
+    'Caja: Caja de prueba',
+    '--------------------------------',
+    'Abono a A-000010         $600.00',
+    '  Saldo del documento    $150.50',
+    'ABONO                    $600.00',
+    '--------------------------------',
+    'Efectivo                 $700.00',
+    '  Cambio                 $100.00',
+    'Saldo del cliente        $150.50',
+  ];
+  const sinFecha = (t: string) => t.split('\n').filter((l) => !l.startsWith('Fecha: '));
+
+  it('IT-1246: un abono sin descuento sale idéntico a hoy, con `descuento` ausente, nulo o en cero por documento', () => {
+    const a = (DEL_SERVIDOR as unknown as { abono: Record<string, unknown> }).abono;
+    for (const abono of [
+      a,
+      { ...a, descuento: null },
+      {
+        ...a,
+        aplicaciones: [
+          {
+            documentoPorCobrarId: 'd-1',
+            folio: 'A-000010',
+            importe: 600,
+            saldoDespues: 150.5,
+            descuento: 0,
+          },
+        ],
+      },
+    ])
+      expect(
+        sinFecha(textoDeComprobante({ ...DEL_SERVIDOR, abono } as unknown as Comprobante, '58')),
+      ).toEqual(DE_HOY);
+  });
+
+  /** SPEC-FIN-001 §15.3: 500.00 y 300.00 liquidados con `monto` 100.00; se cobraron 700.00 con 800.00 en efectivo. */
+  const CON_DESCUENTO = {
+    ...DEL_SERVIDOR,
+    pagos: [
+      { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 800, cambio: 100, referencia: null },
+    ],
+    abono: {
+      ...(DEL_SERVIDOR as unknown as { abono: object }).abono,
+      importe: 700,
+      aplicaciones: [
+        {
+          documentoPorCobrarId: 'd-1',
+          folio: 'A-000010',
+          importe: 437.5,
+          saldoDespues: 0,
+          descuento: 62.5,
+        },
+        {
+          documentoPorCobrarId: 'd-2',
+          folio: 'A-000011',
+          importe: 262.5,
+          saldoDespues: 0,
+          descuento: 37.5,
+        },
+      ],
+      saldoRestanteDelCliente: 0,
+      descuento: {
+        tipo: 'monto',
+        valor: 100,
+        importe: 100,
+        saldoTotal: 800,
+        autorizacionId: 'au-1',
+      },
+    },
+  } as unknown as Comprobante;
+
+  for (const formato of ['58', '80'] as const)
+    it(`IT-1246 (${formato} mm): con descuento lleva el renglón «Descuento por liquidación» aparte; «ABONO» es solo lo cobrado`, () => {
+      const filas = textoDeComprobante(CON_DESCUENTO, formato).split('\n');
+      const abono = filas.find((l) => l.startsWith('ABONO'));
+      expect(abono).toMatch(/\$700\.00$/);
+      const i = filas.findIndex((l) => l.startsWith('Descuento por liquidación'));
+      expect(i).toBeGreaterThan(filas.indexOf(abono!));
+      // La etiqueta sale completa; la cifra, en su renglón o en el siguiente si no cabe.
+      expect(`${filas[i]} ${filas[i + 1]}`).toMatch(/^Descuento por liquidación\b.*\$100\.00/);
+      expect(filas.every((l) => l.length <= (formato === '58' ? 32 : 48))).toBe(true);
+      expect(filas.join('\n')).not.toContain('$800.00 ');
+      expect(
+        filas.filter((l) => l.includes('Saldo del documento')).every((l) => l.endsWith('$0.00')),
+      ).toBe(true);
+    });
+
   it('no se cae si el servidor no manda documento ni abono', () => {
     const vacio = { ...DEL_SERVIDOR, abono: undefined } as Comprobante;
     expect(() => textoDeComprobante(vacio, '58')).not.toThrow();

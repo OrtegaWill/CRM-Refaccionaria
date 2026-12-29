@@ -16,14 +16,19 @@ import { MENSAJE_COMA, leerImporte } from '@nucleo/comun/importe';
 import { FinanzasServicio } from '@nucleo/finanzas';
 import type {
   Abono,
+  AplicacionDeAbono,
   AplicacionSolicitada,
   CobroDeAbonoPeticion,
+  DatosDeDescuentoNoLiquida,
   DatosDeExcedeAdeudo,
   DatosDeExcedeSaldo,
+  DescuentoSolicitado,
   DocumentoPorCobrar,
   ErrorDeApi,
   Excedente,
+  TipoDeDescuento,
 } from '@nucleo/finanzas';
+import { ETIQUETA_DESCUENTO_POR_LIQUIDACION } from '@nucleo/finanzas/finanzas.mensajes';
 import {
   PosServicio,
   cobrosDeOtraPestana,
@@ -58,6 +63,13 @@ import { MONEDA_DE_LA_EMPRESA, diasVencidos, importeFin, marcaDeSaldoInicial } f
 import { PERMISOS_FIN } from './permisos';
 
 type Modo = 'antiguedad' | 'elegir';
+/** Lo que se pide al servidor, ya revisado. */
+interface Preparado {
+  readonly importe: number;
+  readonly aplicaciones?: AplicacionSolicitada[];
+  readonly excedente?: Excedente;
+  readonly descuento?: DescuentoSolicitado;
+}
 type Sobrante = 'ninguno' | Excedente;
 const MODOS = [
   { valor: 'antiguedad' as Modo, etiqueta: 'Del más antiguo al más reciente' },
@@ -68,6 +80,170 @@ const SOBRANTES = [
   { valor: 'saldoFavor' as Sobrante, etiqueta: 'Saldo a favor' },
   { valor: 'cambio' as Sobrante, etiqueta: 'Cambio' },
 ];
+
+const TIPOS_DE_DESCUENTO = [
+  { valor: 'porcentaje' as TipoDeDescuento, etiqueta: 'Porcentaje' },
+  { valor: 'monto' as TipoDeDescuento, etiqueta: 'Monto' },
+];
+export const AVISO_AUTORIZACION_DEL_DESCUENTO =
+  'Este descuento requiere autorización de un gerente o del administrador.';
+export const AVISO_DESCUENTO_SIN_AUTORIZAR =
+  'No se cobró nada: el descuento no quedó autorizado. Los datos siguen capturados; cuando tenga la autorización, vuelva a cobrar.';
+
+/** Un documento que se liquida, con lo que el reparto necesita para ordenarlo por antigüedad. */
+export interface DocumentoALiquidar {
+  readonly id: string;
+  readonly saldo: number;
+  readonly vence: string;
+  readonly fechaDocumento: string;
+}
+
+/** La vista previa de la liquidación, en pesos. El servidor la vuelve a calcular con los saldos bloqueados y manda él. */
+export type VistaDeLiquidacion =
+  | {
+      readonly ok: true;
+      readonly saldo: number;
+      readonly descuento: number;
+      readonly aCobrar: number;
+      readonly valor: number;
+      /** R-DL-6: lo descontado a cada documento. */
+      readonly reparto: ReadonlyMap<string, number>;
+    }
+  | { readonly ok: false; readonly saldo: number; readonly error: string | null };
+
+const centavos = (n: number): bigint => BigInt(Math.round(n * 100));
+const pesos = (c: bigint): number => Number(c) / 100;
+
+/** El valor escrito, en centésimos (de peso o de punto porcentual); `null` si está vacío, o el texto del problema. */
+export function leerValorDeDescuento(texto: string): bigint | null | { error: string } {
+  const t = texto.trim();
+  if (t === '') return null;
+  if (t.includes(','))
+    return { error: 'Escriba el valor con punto decimal y sin separador de miles.' };
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(t);
+  if (!m) return { error: 'Escriba un número mayor que cero, con punto decimal.' };
+  if ((m[2] ?? '').length > 2) return { error: 'Escriba el valor con dos decimales como máximo.' };
+  return BigInt(m[1]) * 100n + BigInt((m[2] ?? '').padEnd(2, '0'));
+}
+
+/** R-DL-6: del más antiguo al más reciente: `vence`, luego fecha del documento, luego identificador. */
+function porAntiguedad(a: DocumentoALiquidar, b: DocumentoALiquidar): number {
+  const v = a.vence.slice(0, 10).localeCompare(b.vence.slice(0, 10));
+  if (v !== 0) return v;
+  const fa = Date.parse(a.fechaDocumento);
+  const fb = Date.parse(b.fechaDocumento);
+  const f =
+    Number.isNaN(fa) || Number.isNaN(fb)
+      ? a.fechaDocumento.localeCompare(b.fechaDocumento)
+      : fa - fb;
+  if (f !== 0) return f;
+  const ia = a.id.toLowerCase();
+  const ib = b.id.toLowerCase();
+  return ia < ib ? -1 : ia > ib ? 1 : 0;
+}
+
+/**
+ * La liquidación con descuento (SPEC-FIN-001 §15.2), en centavos enteros. R-DL-3: el descuento se calcula sobre el saldo
+ * total, nunca por documento; en porcentaje, solo el resultado se lleva a centavos, mitad hacia arriba. R-DL-4: debe quedar
+ * algo por cobrar. R-DL-6, como lo programa el servidor (`ReglasDeFinanzas.RepartirDescuento`): a cada documento su parte
+ * proporcional truncada a centavos, y los centavos que sobran al más antiguo que todavía los admita.
+ */
+export function calcularLiquidacion(
+  documentos: readonly DocumentoALiquidar[],
+  tipo: TipoDeDescuento,
+  texto: string,
+): VistaDeLiquidacion {
+  const saldos = documentos.map((d) => centavos(d.saldo));
+  const total = saldos.reduce((a, b) => a + b, 0n);
+  const falla = (error: string | null): VistaDeLiquidacion => ({
+    ok: false,
+    saldo: pesos(total),
+    error,
+  });
+  const leido = leerValorDeDescuento(texto);
+  if (leido === null) return falla(null);
+  if (typeof leido === 'object') return falla(leido.error);
+  if (total <= 0n) return falla('No hay saldo que liquidar.');
+  let descuento: bigint;
+  if (tipo === 'porcentaje') {
+    if (leido <= 0n || leido >= 10000n)
+      return falla('El porcentaje debe ser mayor que 0 y menor que 100.');
+    descuento = (total * leido + 5000n) / 10000n;
+  } else {
+    if (leido <= 0n || leido >= total)
+      return falla(
+        `El monto debe ser mayor que 0 y menor que el saldo (${importeFin(pesos(total))}).`,
+      );
+    descuento = leido;
+  }
+  if (descuento <= 0n)
+    return falla('Con ese valor el descuento queda en $0.00: escriba un valor mayor.');
+  const aCobrar = total - descuento;
+  if (aCobrar <= 0n)
+    return falla(
+      'Con ese valor no queda nada por cobrar: el descuento debe dejar un importe a cobrar.',
+    );
+  const ordenados = [...documentos].sort(porAntiguedad);
+  const saldosOrdenados = ordenados.map((d) => centavos(d.saldo));
+  const partes = saldosOrdenados.map((s) => (s * descuento) / total);
+  let sobrante = descuento - partes.reduce((a, b) => a + b, 0n);
+  for (let i = 0; i < partes.length && sobrante > 0n; i++) {
+    const cabe = saldosOrdenados[i] - partes[i];
+    const admite = sobrante < cabe ? sobrante : cabe;
+    partes[i] += admite;
+    sobrante -= admite;
+  }
+  return {
+    ok: true,
+    saldo: pesos(total),
+    descuento: pesos(descuento),
+    aCobrar: pesos(aCobrar),
+    valor: pesos(leido),
+    reparto: new Map(ordenados.map((d, i) => [d.id, pesos(partes[i])])),
+  };
+}
+
+/** Una fila por documento de lo que dejó el abono: el dinero, lo descontado y el saldo final, sin sumar uno con otro. */
+export interface AplicacionPorDocumento {
+  readonly documentoPorCobrarId: string;
+  readonly folio?: string;
+  readonly cobrado: number;
+  readonly descuento: number;
+  readonly saldoFinal?: number;
+}
+
+/**
+ * `GET /fin/abonos/{id}` manda una fila del libro por aplicación (`tipo` `abono` o `descuento`): un documento liquidado con
+ * descuento sale dos veces. Aquí se juntan por documento, en el orden en que llegan; el saldo final es el más bajo.
+ */
+export function aplicacionesPorDocumento(
+  aplicaciones: readonly AplicacionDeAbono[],
+): AplicacionPorDocumento[] {
+  const filas = new Map<
+    string,
+    { folio?: string; cobrado: bigint; descuento: bigint; saldoFinal?: number }
+  >();
+  for (const x of aplicaciones) {
+    const f = filas.get(x.documentoPorCobrarId) ?? { cobrado: 0n, descuento: 0n };
+    if (x.folio !== undefined) f.folio ??= x.folio;
+    if (x.tipo === 'descuento') f.descuento += centavos(x.importe);
+    else {
+      f.cobrado += centavos(x.importe);
+      f.descuento += centavos(x.descuento ?? 0);
+    }
+    if (x.saldoDespues !== undefined)
+      f.saldoFinal =
+        f.saldoFinal === undefined ? x.saldoDespues : Math.min(f.saldoFinal, x.saldoDespues);
+    filas.set(x.documentoPorCobrarId, f);
+  }
+  return [...filas].map(([id, f]) => ({
+    documentoPorCobrarId: id,
+    ...(f.folio !== undefined ? { folio: f.folio } : {}),
+    cobrado: pesos(f.cobrado),
+    descuento: pesos(f.descuento),
+    ...(f.saldoFinal !== undefined ? { saldoFinal: f.saldoFinal } : {}),
+  }));
+}
 
 const COMO_RESOLVERLO =
   'Si esa pestaña sigue abierta, resuélvelo allá con «Consultar si ya se registró» o «Reintentar con los mismos datos» (si allá cerraste el formulario, vuelve a abrir «Registrar abono»). Si ya la cerraste, usa «Consultar si quedó registrado»: puede tardar hasta 3 minutos en dejar consultarlo.';
@@ -159,7 +335,15 @@ function impedimentoDe(
         @for (a of registrados(); track a.id) {
           <div class="formulario" data-abono>
             <ui-aviso tono="correcto" titulo="Abono registrado">
-              Folio <code>{{ a.folio }}</code>. Importe {{ importe(a.importe, a.moneda) }}.
+              Folio <code>{{ a.folio }}</code>.
+              @if (a.descuento; as d) {
+                <span data-cobrado>Cobrado {{ importe(a.importe, a.moneda) }}.</span>
+                <span data-descontado
+                  >{{ etiquetaDescuento }} {{ importe(d.importe, a.moneda) }}.</span
+                >
+              } @else {
+                Importe {{ importe(a.importe, a.moneda) }}.
+              }
             </ui-aviso>
             <table
               class="tabla-simple"
@@ -169,17 +353,28 @@ function impedimentoDe(
               <thead>
                 <tr>
                   <th scope="col">Documento</th>
-                  <th scope="col" class="cifra">Aplicado</th>
-                  <th scope="col" class="cifra">Saldo después</th>
+                  @if (a.descuento) {
+                    <th scope="col" class="cifra">Cobrado</th>
+                    <th scope="col" class="cifra">Descuento</th>
+                    <th scope="col" class="cifra">Saldo final</th>
+                  } @else {
+                    <th scope="col" class="cifra">Aplicado</th>
+                    <th scope="col" class="cifra">Saldo después</th>
+                  }
                 </tr>
               </thead>
               <tbody>
-                @for (x of a.aplicaciones; track x.documentoPorCobrarId) {
+                @for (x of porDocumento(a); track x.documentoPorCobrarId) {
                   <tr data-aplicacion>
                     <td>{{ x.folio ?? x.documentoPorCobrarId }}</td>
-                    <td class="cifra">{{ importe(x.importe, a.moneda) }}</td>
+                    <td class="cifra">{{ importe(x.cobrado, a.moneda) }}</td>
+                    @if (a.descuento) {
+                      <td class="cifra" data-descuento-documento>
+                        {{ importe(x.descuento, a.moneda) }}
+                      </td>
+                    }
                     <td class="cifra">
-                      {{ x.saldoDespues === undefined ? '' : importe(x.saldoDespues, a.moneda) }}
+                      {{ x.saldoFinal === undefined ? '' : importe(x.saldoFinal, a.moneda) }}
                     </td>
                   </tr>
                 }
@@ -290,7 +485,12 @@ function impedimentoDe(
                   <th scope="col" class="cifra">Saldo</th>
                   <th scope="col" class="cifra">Vencido hace</th>
                   @if (modo() === 'elegir') {
-                    <th scope="col" class="cifra">Aplicar</th>
+                    <th scope="col" class="cifra">
+                      {{ descuentoActivo() ? 'Liquidar' : 'Aplicar' }}
+                    </th>
+                  }
+                  @if (descuentoActivo()) {
+                    <th scope="col" class="cifra">Descuento</th>
                   }
                 </tr>
               </thead>
@@ -308,16 +508,30 @@ function impedimentoDe(
                     <td class="cifra">{{ dias(d.diasVencido) }}</td>
                     @if (modo() === 'elegir') {
                       <td class="cifra">
-                        <input
-                          class="entrada-cantidad"
-                          type="text"
-                          inputmode="decimal"
-                          data-aplicar
-                          [attr.aria-label]="'Importe a aplicar al documento ' + d.folio"
-                          [value]="aplicar()[d.id] ?? ''"
-                          (input)="poner(d.id, $any($event.target).value)"
-                        />
+                        @if (descuentoActivo()) {
+                          <input
+                            class="casilla"
+                            type="checkbox"
+                            data-incluir
+                            [attr.aria-label]="'Liquidar el documento ' + d.folio"
+                            [checked]="incluidos().has(d.id)"
+                            (change)="incluir(d.id, $any($event.target).checked)"
+                          />
+                        } @else {
+                          <input
+                            class="entrada-cantidad"
+                            type="text"
+                            inputmode="decimal"
+                            data-aplicar
+                            [attr.aria-label]="'Importe a aplicar al documento ' + d.folio"
+                            [value]="aplicar()[d.id] ?? ''"
+                            (input)="poner(d.id, $any($event.target).value)"
+                          />
+                        }
                       </td>
+                    }
+                    @if (descuentoActivo()) {
+                      <td class="cifra" data-reparto>{{ repartoDe(d.id) }}</td>
                     }
                   </tr>
                 }
@@ -325,24 +539,77 @@ function impedimentoDe(
             </table>
           }
         }
-        <ui-campo
-          etiqueta="Importe del abono (pesos, con punto decimal)"
-          [(valor)]="importeTexto"
-          [error]="errorImporte()"
-        />
+        @if (puedeLiquidar()) {
+          <label class="casilla-fila">
+            <input
+              class="casilla"
+              type="checkbox"
+              data-liquidar-con-descuento
+              [checked]="conDescuento()"
+              (change)="cambiarConDescuento($any($event.target).checked)"
+            />
+            Liquidar con descuento
+          </label>
+        }
+        @if (descuentoActivo()) {
+          <div class="formulario" data-descuento>
+            <ui-segmentado
+              etiqueta="Tipo de descuento"
+              [opciones]="tiposDeDescuento"
+              [valor]="tipoDescuento()"
+              (valorChange)="cambiarTipoDescuento($event)"
+            />
+            <ui-campo
+              [etiqueta]="etiquetaValor()"
+              [valor]="valorDescuento()"
+              [error]="errorDescuento()"
+              (valorChange)="cambiarValorDescuento($event)"
+            />
+            <dl class="datos" aria-label="Resumen de la liquidación" data-resumen>
+              <dt>Saldo</dt>
+              <dd data-saldo-total>{{ importe(resumen().saldo) }}</dd>
+              <dt>Descuento</dt>
+              <dd data-descuento-total>{{ cifraDelResumen(resumen().descuento) }}</dd>
+              <dt>A cobrar</dt>
+              <dd aria-live="polite" data-a-cobrar>{{ cifraDelResumen(resumen().aCobrar) }}</dd>
+            </dl>
+            @if (delServidor()) {
+              <p class="ayuda" data-del-servidor>
+                Importes que calculó el servidor con los saldos actuales.
+              </p>
+            }
+            @if (errorIncluidos(); as t) {
+              <p class="ayuda" role="alert" data-error-incluidos>{{ t }}</p>
+            }
+            <ui-aviso tono="informacion" data-aviso-autorizacion>{{ avisoAutorizacion }}</ui-aviso>
+            <p class="ayuda" data-sin-saldo-a-favor>
+              Con descuento se liquida el saldo completo de los documentos. Si el cliente entrega
+              más efectivo, se le da cambio; no queda saldo a favor.
+            </p>
+          </div>
+        } @else {
+          <ui-campo
+            etiqueta="Importe del abono (pesos, con punto decimal)"
+            [(valor)]="importeTexto"
+            [error]="errorImporte()"
+          />
+        }
         <ui-segmentado
           etiqueta="A qué documentos se aplica"
           [opciones]="modos"
-          [(valor)]="modoElegido"
+          [valor]="modoElegido()"
+          (valorChange)="cambiarModo($event)"
         />
         @if (errorAplicar()) {
           <p class="ayuda" role="alert" data-error-aplicar>{{ errorAplicar() }}</p>
         }
-        <ui-segmentado
-          etiqueta="Si sobra sobre lo que debe, lo decide quien cobra con el cliente"
-          [opciones]="sobrantes"
-          [(valor)]="sobranteElegido"
-        />
+        @if (!descuentoActivo()) {
+          <ui-segmentado
+            etiqueta="Si sobra sobre lo que debe, lo decide quien cobra con el cliente"
+            [opciones]="sobrantes"
+            [(valor)]="sobranteElegido"
+          />
+        }
         <ui-campo etiqueta="Observaciones (opcional)" [(valor)]="observaciones" />
         <div class="acciones">
           <button
@@ -359,7 +626,12 @@ function impedimentoDe(
             type="submit"
             variante="primario"
             data-cobrar
-            [disabled]="!puedeCobrar() || bloqueado() || impedimento() !== null"
+            [disabled]="
+              !puedeCobrar() ||
+              bloqueado() ||
+              impedimento() !== null ||
+              (descuentoActivo() && !descuentoListo())
+            "
           >
             Cobrar abono
           </button>
@@ -403,6 +675,9 @@ export class AbonoFormulario {
 
   protected readonly modos = MODOS;
   protected readonly sobrantes = SOBRANTES;
+  protected readonly tiposDeDescuento = TIPOS_DE_DESCUENTO;
+  protected readonly avisoAutorizacion = AVISO_AUTORIZACION_DEL_DESCUENTO;
+  protected readonly etiquetaDescuento = ETIQUETA_DESCUENTO_POR_LIQUIDACION;
   protected readonly puedeCobrar = computed(
     () =>
       tienePermiso(this.sesion.permisos(), PERMISOS_FIN.cobrar) &&
@@ -418,6 +693,81 @@ export class AbonoFormulario {
   protected readonly sobranteElegido = signal<Sobrante | null>('ninguno');
   protected readonly aplicar = signal<Record<string, string>>({});
   protected readonly observaciones = signal('');
+  /**
+   * Liquidar con descuento (SPEC-FIN-001 §15, IT-1246): solo con cliente y documentos abiertos. Se liquida el saldo completo de
+   * todos (por antigüedad) o de los marcados; no hay importe parcial. Lo que se ve aquí es una vista previa: manda el servidor.
+   */
+  protected readonly conDescuento = signal(false);
+  protected readonly tipoDescuento = signal<TipoDeDescuento | null>('porcentaje');
+  protected readonly valorDescuento = signal('');
+  /** Los documentos marcados en «Elegir documentos» con descuento: se liquidan con su saldo completo. */
+  protected readonly incluidos = signal<ReadonlySet<string>>(new Set());
+  /** Lo que respondió el servidor con `fin.abono.descuento_no_liquida`: sustituye a la vista previa hasta que algo cambie. */
+  protected readonly delServidor = signal<{
+    saldoTotal: number;
+    descuento: number;
+    aCobrar: number;
+  } | null>(null);
+  /** Se intentó cobrar: un valor vacío ya se señala. */
+  private readonly intentoConDescuento = signal(false);
+  /** La lista trae menos documentos abiertos que los del cliente: sin elegirlos, el servidor liquidaría también los que no se ven. */
+  protected readonly hayMasDocumentos = signal(false);
+  protected readonly puedeLiquidar = computed(
+    () => this.clienteId() !== null && this.documentosCargados() && this.documentos().length > 0,
+  );
+  protected readonly descuentoActivo = computed(() => this.conDescuento() && this.puedeLiquidar());
+  private readonly aLiquidar = computed<readonly DocumentoPorCobrar[]>(() =>
+    this.modo() === 'elegir'
+      ? this.documentos().filter((d) => this.incluidos().has(d.id))
+      : this.documentos(),
+  );
+  protected readonly liquidacion = computed(() =>
+    calcularLiquidacion(
+      this.aLiquidar(),
+      this.tipoDescuento() ?? 'porcentaje',
+      this.valorDescuento(),
+    ),
+  );
+  protected readonly etiquetaValor = computed(() =>
+    this.tipoDescuento() === 'monto'
+      ? 'Monto del descuento (pesos, con punto decimal)'
+      : 'Porcentaje de descuento (con punto decimal)',
+  );
+  protected readonly errorDescuento = computed(() => {
+    if (!this.descuentoActivo()) return null;
+    const l = this.liquidacion();
+    if (l.ok) return null;
+    if (l.error !== null) return l.error;
+    return this.intentoConDescuento() ? 'Escriba el valor del descuento.' : null;
+  });
+  protected readonly errorIncluidos = computed(() => {
+    if (!this.descuentoActivo()) return null;
+    if (this.modo() === 'elegir')
+      return this.incluidos().size === 0 ? 'Marque los documentos que se liquidan.' : null;
+    return this.hayMasDocumentos()
+      ? 'El cliente tiene más documentos abiertos de los que se muestran: elija los documentos que se liquidan.'
+      : null;
+  });
+  protected readonly descuentoListo = computed(
+    () => this.descuentoActivo() && this.liquidacion().ok && this.errorIncluidos() === null,
+  );
+  /** El resumen: lo del servidor si respondió con otros importes; si no, la vista previa. */
+  protected readonly resumen = computed(() => {
+    const s = this.delServidor();
+    if (s) return { saldo: s.saldoTotal, descuento: s.descuento, aCobrar: s.aCobrar };
+    const l = this.liquidacion();
+    return l.ok
+      ? { saldo: l.saldo, descuento: l.descuento, aCobrar: l.aCobrar }
+      : { saldo: l.saldo, descuento: null, aCobrar: null };
+  });
+  protected readonly cifraDelResumen = (n: number | null) => (n === null ? '—' : this.importe(n));
+  protected repartoDe(id: string): string {
+    const l = this.liquidacion();
+    if (this.delServidor() || !l.ok) return '';
+    const d = l.reparto.get(id);
+    return d === undefined ? '' : this.importe(d);
+  }
+  protected readonly porDocumento = (a: Abono) => aplicacionesPorDocumento(a.aplicaciones);
   protected readonly errorCliente = signal<string | null>(null);
   protected readonly errorImporte = signal<string | null>(null);
   protected readonly errorAplicar = signal<string | null>(null);
@@ -516,6 +866,7 @@ export class AbonoFormulario {
     this.sobranteElegido.set('ninguno');
     this.aplicar.set({});
     this.observaciones.set('');
+    this.olvidarDescuento();
     this.errorDocumentos.set(null);
     this.errorCliente.set(null);
     this.errorImporte.set(null);
@@ -681,8 +1032,48 @@ export class AbonoFormulario {
     this.aplicar.update((m) => ({ ...m, [id]: v }));
   }
 
+  private olvidarDescuento(): void {
+    this.conDescuento.set(false);
+    this.tipoDescuento.set('porcentaje');
+    this.valorDescuento.set('');
+    this.incluidos.set(new Set());
+    this.delServidor.set(null);
+    this.intentoConDescuento.set(false);
+    this.hayMasDocumentos.set(false);
+  }
+
+  /** Cualquier cambio de lo que se liquida deja atrás los importes que había dado el servidor. */
+  protected cambiarConDescuento(v: boolean): void {
+    this.conDescuento.set(v);
+    this.delServidor.set(null);
+    this.intentoConDescuento.set(false);
+  }
+  protected cambiarTipoDescuento(t: TipoDeDescuento | null): void {
+    this.tipoDescuento.set(t);
+    this.delServidor.set(null);
+  }
+  protected cambiarValorDescuento(v: string): void {
+    this.valorDescuento.set(v);
+    this.delServidor.set(null);
+  }
+  protected cambiarModo(m: Modo | null): void {
+    this.modoElegido.set(m);
+    this.delServidor.set(null);
+  }
+  protected incluir(id: string, si: boolean): void {
+    this.incluidos.update((x) => {
+      const n = new Set(x);
+      if (si) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+    this.delServidor.set(null);
+  }
+
   protected alElegirCliente(): void {
     this.revisarDiario();
+    // Otro cliente: nada de la liquidación anterior se le aplica.
+    this.olvidarDescuento();
     void this.cargarDocumentos();
   }
 
@@ -704,13 +1095,15 @@ export class AbonoFormulario {
     if (r.ok) {
       this.documentos.set(r.valor.datos);
       this.documentosCargados.set(true);
+      this.hayMasDocumentos.set(r.valor.total > r.valor.datos.length);
+      // Al volver a leer, los marcados que ya no están abiertos dejan de liquidarse.
+      const abiertos = new Set(r.valor.datos.map((d) => d.id));
+      this.incluidos.update((x) => new Set([...x].filter((id) => abiertos.has(id))));
     } else this.errorDocumentos.set(r.error);
   }
 
   /** Arma lo que se pide al servidor. Devuelve el texto del problema si algo no cuadra: no se envía incompleto. */
-  private preparar():
-    | { importe: number; aplicaciones?: AplicacionSolicitada[]; excedente?: Excedente }
-    | { campo: 'importe' | 'aplicar'; texto: string } {
+  private preparar(): Preparado | { campo: 'importe' | 'aplicar'; texto: string } {
     const falla = (campo: 'importe' | 'aplicar', texto: string) => ({ campo, texto });
     const importe = leerImporte(this.importeTexto());
     if (importe === null || !esMayor(importe, 0))
@@ -754,6 +1147,50 @@ export class AbonoFormulario {
     };
   }
 
+  /**
+   * El cobro de una liquidación con descuento (SPEC-FIN-001 §15.3). Se cobra «A cobrar»: el del servidor si respondió con
+   * otros importes, o la vista previa. Con «Elegir documentos» cada aplicación es el saldo completo del documento; si no,
+   * no se mandan y el servidor liquida todos los abiertos. Con descuento el excedente solo puede ser cambio.
+   */
+  private prepararLiquidacion(): Preparado | { campo: 'descuento' | 'aplicar'; texto: string } {
+    this.intentoConDescuento.set(true);
+    const l = this.liquidacion();
+    if (!l.ok) return { campo: 'descuento', texto: l.error ?? 'Escriba el valor del descuento.' };
+    const incluidos = this.errorIncluidos();
+    if (incluidos) return { campo: 'aplicar', texto: incluidos };
+    const s = this.delServidor();
+    const importe = s && esMayor(s.aCobrar, 0) ? s.aCobrar : l.aCobrar;
+    return {
+      importe,
+      ...(this.modo() === 'elegir'
+        ? {
+            aplicaciones: this.aLiquidar().map((d) => ({
+              documentoPorCobrarId: d.id,
+              importe: d.saldo,
+            })),
+          }
+        : {}),
+      excedente: 'cambio',
+      descuento: { tipo: this.tipoDescuento() ?? 'porcentaje', valor: l.valor },
+    };
+  }
+
+  /** El foco va al primer campo con error (Design System, teclado completo). */
+  private enfocarPrimerError(): void {
+    afterNextRender(
+      () => {
+        const raiz = this.elemento.nativeElement;
+        const destino =
+          raiz.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+          (this.errorAplicar() || this.errorIncluidos()
+            ? raiz.querySelector<HTMLElement>('[data-incluir], [data-aplicar]')
+            : null);
+        destino?.focus();
+      },
+      { injector: this.inyector },
+    );
+  }
+
   protected cobrar(evento: Event): void {
     evento.preventDefault();
     if (!this.puedeCobrar() || this.controlador.sinRespuesta || this.bloqueado()) return;
@@ -763,18 +1200,20 @@ export class AbonoFormulario {
     this.error.set(null);
     this.aviso.set(null);
     this.errorCliente.set(this.clienteId() ? null : 'Elige al cliente.');
-    const p = this.preparar();
+    const p = this.descuentoActivo() ? this.prepararLiquidacion() : this.preparar();
     const falla = 'campo' in p ? p : null;
     this.errorImporte.set(falla?.campo === 'importe' ? falla.texto : null);
     this.errorAplicar.set(falla?.campo === 'aplicar' ? falla.texto : null);
     const cliente = this.clienteId();
-    if ('campo' in p || !cliente) return;
+    if ('campo' in p || !cliente) return this.enfocarPrimerError();
+    const descuento = p.descuento;
     const observaciones = this.observaciones().trim();
     const abono = {
       terceroId: cliente,
       ...(p.aplicaciones ? { aplicaciones: p.aplicaciones } : {}),
       ...(p.excedente ? { excedente: p.excedente } : {}),
       ...(observaciones ? { observaciones } : {}),
+      ...(descuento ? { descuento } : {}),
     };
     this.controlador.nuevaVenta();
     const vigencia = this.vigencia;
@@ -782,8 +1221,10 @@ export class AbonoFormulario {
       controlador: this.controlador,
       total: p.importe,
       moneda: MONEDA_DE_LA_EMPRESA,
-      etiquetaTotal: 'Abono',
-      parcial: true,
+      // Con descuento se cobra exactamente «A cobrar» (R-DL-5): ni menos ni saldo a favor; con efectivo, cambio.
+      etiquetaTotal: descuento ? 'A cobrar' : 'Abono',
+      parcial: !descuento,
+      ...(descuento ? { textoDeCierre: 'Listo' } : {}),
       enviar: async (pagos: readonly PagoPeticion[]) => {
         // Un diálogo que sobrevivió a su sesión no envía la captura de otra persona.
         if (vigencia !== this.vigencia) return ref.cerrar();
@@ -838,6 +1279,32 @@ export class AbonoFormulario {
           cerrarDialogo = true;
           await this.terminar();
           break;
+        case 'fin.abono.descuento_no_liquida': {
+          // Otra caja pudo haber abonado: se muestran los importes del servidor y se vuelven a leer los saldos. No se reenvía.
+          const d = (e?.cuerpo ?? {}) as DatosDeDescuentoNoLiquida;
+          this.controlador.cancelarEnvio();
+          if (
+            typeof d.saldoTotal === 'number' &&
+            typeof d.descuento === 'number' &&
+            typeof d.aCobrar === 'number'
+          )
+            this.delServidor.set({
+              saldoTotal: d.saldoTotal,
+              descuento: d.descuento,
+              aCobrar: d.aCobrar,
+            });
+          this.aviso.set(e?.mensaje ?? null);
+          cerrarDialogo = true;
+          await this.cargarDocumentos();
+          break;
+        }
+        default:
+          // 428 que no se autorizó (Cancelar o «Esperar a otra persona»): no salió nada y la captura se conserva.
+          if (e?.clase === 'autorizacion') {
+            this.controlador.cancelarEnvio();
+            this.aviso.set(AVISO_DESCUENTO_SIN_AUTORIZAR);
+            cerrarDialogo = true;
+          }
       }
     };
     ref.cerrado.subscribe(() => {

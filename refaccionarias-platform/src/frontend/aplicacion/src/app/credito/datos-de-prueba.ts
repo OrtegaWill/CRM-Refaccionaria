@@ -81,6 +81,48 @@ export const ABONO = {
   version: 7,
 };
 
+/**
+ * Un abono que liquidó DOC_1 y DOC_2 (500.00 y 300.00) con `monto` 100.00, como lo lee `GET /fin/abonos/{id}` del servidor de
+ * IT-1245: una fila del libro por aplicación, con su `tipo`; `importe` es solo el dinero (SPEC-FIN-001 §15.3 y §15.6).
+ */
+export const ABONO_CON_DESCUENTO = {
+  ...ABONO,
+  id: 'ab-7',
+  folio: 'AB-0007',
+  importe: 700,
+  aplicaciones: [
+    {
+      documentoPorCobrarId: 'dc-1',
+      folio: 'A-000101',
+      importe: 437.5,
+      saldoDespues: 62.5,
+      tipo: 'abono',
+    },
+    {
+      documentoPorCobrarId: 'dc-1',
+      folio: 'A-000101',
+      importe: 62.5,
+      saldoDespues: 0,
+      tipo: 'descuento',
+    },
+    {
+      documentoPorCobrarId: 'dc-2',
+      folio: 'A-000102',
+      importe: 262.5,
+      saldoDespues: 37.5,
+      tipo: 'abono',
+    },
+    {
+      documentoPorCobrarId: 'dc-2',
+      folio: 'A-000102',
+      importe: 37.5,
+      saldoDespues: 0,
+      tipo: 'descuento',
+    },
+  ],
+  descuento: { tipo: 'monto', valor: 100, importe: 100, saldoTotal: 800, autorizacionId: 'sol-1' },
+};
+
 /** Un documento por cobrar que viene de un saldo inicial (SPEC-FIN-001 §14.4): sin venta, con la referencia anterior. */
 export const DOC_SI = {
   ...DOC_1,

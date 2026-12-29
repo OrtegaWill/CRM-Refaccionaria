@@ -139,6 +139,14 @@ function textoDeAbono(
     filas.push(derecha('  Saldo del documento', importe(x.saldoDespues), n));
   }
   if (a) filas.push(derecha('ABONO', importe(a.importe), n));
+  // Descuento por liquidación (SPEC-FIN-001 §15.6; texto por confirmar, P-DL-2): aparte del dinero, nunca sumado al abono.
+  if (a?.descuento && a.descuento.importe > 0) {
+    const etiqueta = 'Descuento por liquidación';
+    const cifra = importe(a.descuento.importe);
+    // En 58 mm no cabe junto a la cifra: la etiqueta va completa en su renglón y la cifra debajo, a la derecha.
+    if (etiqueta.length + 1 + cifra.length > n) filas.push(etiqueta, derecha('', cifra, n));
+    else filas.push(derecha(etiqueta, cifra, n));
+  }
   pagosDe(c, n, filas, importe);
   if (a) filas.push(derecha('Saldo del cliente', importe(a.saldoRestanteDelCliente), n));
   for (const t of abajo) filas.push(centrar(cortar(t, n), n));
