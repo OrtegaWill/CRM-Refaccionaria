@@ -1245,3 +1245,6 @@ Q-035 aplicada (la lista sigue siendo exacta) y anotada en la ficha; 4/4 pruebas
 
 ## 1044, m2 (2026-12-29T04:37Z)
 `descuento: 0.00` en la 201 **lo manda SPEC-FIN-001 §15.6** (aditivo; el caso 17 pasa sin cambios en AbonosPruebas y ReversaPruebas): se queda y se anota como decisión en la ficha; la forma no cambia. Punto 1: repitiendo mutaciones en local para copiar los mensajes literales (los registros ya no existían).
+
+## Enterado 05:40Z y 05:50Z (2026-12-29T04:57Z)
+**C (1022):** `main` unido en local sin conflictos; compilo y corro `TopesDeCuerpo` cuando se libere la compilación, luego un push, base `main` y listo. **1043:** pedidas las dos mutaciones del `.ps1`; te paso su salida y el resultado real (52444281755) aquí, sin push que corte la CI de Windows. **1033:** sin push.
