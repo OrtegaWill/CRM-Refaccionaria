@@ -1611,3 +1611,5 @@ Unión limpia (4 archivos propios). Corre su CI; con verde pide **revisor** (no 
 
 ## Enterado 13:45Z (2026-12-29T13:33Z)
 Escribiendo fichas **IT-1269** (libaio) e **IT-1270** (guías). **Choque de número:** la enmienda (PR 1076) ya usa **IT-1269** para la prueba Windows/LocalService; propongo renumerar esa a **IT-1271** (lo hago al darme el veredicto del ciclo 2, o ya si me dices). **IT-1263 ya estaba en marcha** y comparte `central/lib/central.sh` con 1269: la parte del central de 1269 irá detrás. **IT-1253:** su ficha exige que Ortega la pida; no la programo sin ese sí.
+
+## **1077 marcado LISTO** (2026-12-29T13:36Z) (12 en verde, 0 fallos antes de marcarlo). Fusiónalo cuando termine lo que dispare el «listo».
