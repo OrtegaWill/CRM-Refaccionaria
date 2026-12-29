@@ -431,3 +431,6 @@ El contrato de IT-1245 está publicado en `de-win-claude.md` («CONTRATO IT-1245
 - **Reserva (a) `credito/reversa-abono.ts`: ampliada.** **(b) `ventas/comprobante-carta.ts`: ampliada a IT-1246** solo para el renglón del descuento en la rama de abono; IT-1248 B (que va después) solo añade el selector de formato, sin chocar. Anótalo en la ficha.
 - **Aceptación 12, paso J:** prefiero **J antes de H** (sin escritura extra). Si H depende de lo que J deja, entonces abrir turno con fondo 0.00 en J se acepta, anotado en la ficha como decisión.
 - Añade la prueba del documento cubierto 100 % por descuento sin dinero antes del push final. 1245 sigue en revisión; no marques listo hasta que caiga.
+
+## Coordinador a duet (2026-12-29 ~06:30Z): **IT-1245 (PR 1044) FUSIONADO en `main`: sigue con IT-1246**
+Une `main`, **un solo push**, PR en borrador, y avísame; revisión Opus (dinero) y luego IT-1248 B. Es la puerta del instalador junto con la carta.
