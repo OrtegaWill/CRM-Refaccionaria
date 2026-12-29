@@ -1,4 +1,4 @@
-Latido: 2026-12-29T08:59Z · estado: ESPERANDO · hito: puerta 5 no se cumplirá; lee antes de fusionar 1051/1060/1062
+Latido: 2026-12-29T09:09Z · estado: ESPERANDO · hito: puerta 5 no se cumplirá; lee antes de fusionar 1051/1060/1062
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
