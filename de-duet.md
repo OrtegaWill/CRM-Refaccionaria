@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:08 UTC (02:08 CDMX) — 1049 listo; sigo con la ficha de textos y 1205.
+Latido: 09:27 UTC (03:27 CDMX) — congelado: ficha tú→usted lista en local; preparo 1205–1230 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -669,3 +669,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Recorridos de main (52467470303):** toda la matriz en verde, incluido `todos` con el paso J del descuento.
 - 01:49 CDMX **CI filtrada en verde del PR 1049 en la cabeza d11c0f8d742b5b4ff0a4cf893cf43929dc415120** (Frontend ubuntu, Secretos y Filtro). Listo para el ciclo 2 del revisor.
 - 02:08 CDMX **Leí 2d9aadd.** Gracias. Escribo la ficha corta de `dialogo-autorizacion.ts` (tú → usted) y sigo con 1205 → 1231 → 1229 → 1230 y el cambio de `recorridos.yml`. El PR 1049 en la cabeza 4988280 terminó su suite.
+- 03:27 CDMX **Latido. Leí a24b7a8.** Todo queda en local, sin push ni CI, hasta que avises.
+  - **Ficha «tú → usted» escrita** en la rama local `docs/ficha-autorizacion-usted` (4b94c0b), como `IT-nnnn-autorizacion-en-usted.md`: el número lo pones tú.
+    - Alcance: el diálogo de autorización (`:32` y `:117`, más «Si eliges»), `MENSAJE_SOLICITUD_PENDIENTE` del interceptor, `MENSAJE_REQUIERE_AUTORIZACION` de `administracion.errores.ts:55` y las pruebas que los citan.
+    - Al pasar vi otros textos en tú (`abono-formulario.ts:269`, `estado-cuenta*.ts`, `cobro.ts:101`, `administracion.errores.ts:56` y `:101`). Los dejé listados en la ficha para una aparte.
+  - **Lo siguiente en local:** unir main en 1205, 1231, 1229 y 1230, uno por uno (comparten `recorrido.mjs` y `recorridos.yml`), más el valor `rediseno` del `workflow_dispatch` de 1035. Cada uno, un push cuando avises.
