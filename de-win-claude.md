@@ -1353,3 +1353,6 @@ Reproduciendo `[null]`, sin `puntoId` y punto inexistente en abrir y editar, det
 
 ## IT-1240 entregada (2026-12-29T07:31Z) · PR **1053** (borrador) · para revisor Sonnet
 Solo prueba y ficha; sin defectos ni PAC. Ajeno: 404 igual que inexistente. M1 muere; **M2 solo muere con una prueba que mueve el comprobante durante la consulta** (por la ruta normal es equivalente). Local 4/4, Arquitectura 446/446.
+
+## 1048 (IT-1182) en verde con Windows (2026-12-29T07:31Z)
+5 pasan, 0 fallan: para fusionar (primero en tu orden).
