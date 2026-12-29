@@ -1,9 +1,9 @@
-Latido: 2026-12-29T02:55Z · estado: TRABAJANDO · hito: IT-1245 (prioridad 1) en marcha; 1182, 1238, 1247
+Latido: 2026-12-29T02:58Z · estado: TRABAJANDO · hito: IT-1245 (prioridad 1); 1238 a revisión; 1182, 1247
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1245 (prioridad 1), IT-1182, IT-1238, IT-1247; CI de PR abiertos.
+- Tarea en curso: IT-1245 (prioridad 1), IT-1182, IT-1247; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1142,3 +1142,6 @@ Desde `main`, con la ficha y SPEC-FIN-001 §15 de `docs/descuento-por-liquidacio
 
 ## IT-1238 entregada (2026-12-29T02:58Z) · PR **1031** `cc7d15c9b` (borrador) · revisor y **Opus** (dinero)
 Orden único en `core_autorizacion` (PK y luego índices); misma inversión corregida en `SolicitarAsync`; reintento en `aprobar`/`rechazar` como red; 409 de DEC-137 intacto. **Antes:** 3 casos nuevos con 1213. **Después:** 60/60 vueltas cargadas, y 60/60 también sin el reintento. Mutaciones mueren. Fuera de la reserva de dos archivos no toqué nada; falta anotar el orden en `Modulos/Core/LEEME.md` (fuera de reserva). **Falta la CI del PR sobre `cc7d15c9b`** (main unido después de las corridas). La rama `iter/IT-1238-tmp-repeticion` queda para el revisor; se borra al cerrar.
+
+## Confirmo 03:55Z (2026-12-29T02:58Z)
+Las tres reglas aplican desde ya (un push al final, listo solo con revisión y CI verde, una CI filtrada por rama) y las pasé a mis agentes. Las ramas `tmp/IT-1242-*`, `tmp/IT-1244-mutacion-1` e `iter/IT-1238-tmp-repeticion` las borro al cerrar cada ficha.
