@@ -818,3 +818,11 @@ describe('IT-329 (H2): cobro de una pestaña cerrada, sin esperar la vigencia de
     expect(duenoGuardado()).toBe('otra');
   });
 });
+
+describe('IT-1276: texto en usted', () => {
+  it('el cobro anterior sin resolver pide volver a intentarlo en usted', () => {
+    expect(MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER).toBe(
+      'Hay un cobro anterior de este documento del que todavía no se sabe si quedó registrado. No se cobró nada: vuelva a intentarlo en un momento para consultarlo de nuevo.',
+    );
+  });
+});

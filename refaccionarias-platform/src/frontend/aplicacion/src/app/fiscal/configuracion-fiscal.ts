@@ -77,7 +77,7 @@ const DE_CLAVES: Pestana[] = [
         </nav>
       }
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para configurar la facturación">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para configurar la facturación">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else if (pestanas().length) {

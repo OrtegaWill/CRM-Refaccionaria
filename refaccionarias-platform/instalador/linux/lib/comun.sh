@@ -37,6 +37,18 @@ enlazar_libaio() {  # [carpeta de bibliotecas]
   return 0
 }
 
+# IT-1278: bibliotecas que el sistema no tiene para los programas de MySQL que el instalador ejecuta (el servidor y el cliente: sin las del cliente
+# falla «No se pudo proteger la cuenta administradora» en vez de decir qué falta). Imprime los nombres que ldd da como «not found», sin repetir y
+# en orden, separados por un espacio; no imprime nada si no falta ninguna. Siempre devuelve 0; no instala nada.
+bibliotecas_faltantes() {  # carpeta de MySQL (la que tiene bin/)
+  local d="$1" p
+  for p in mysqld mysql mysqldump; do
+    [ -f "$d/bin/$p" ] || continue
+    ldd "$d/bin/$p" 2> /dev/null | awk '/not found/ {print $1}'
+  done | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ *$//'
+  return 0
+}
+
 # Huella del contenido de una carpeta de paquete: misma regla que comun/huella.sh.
 calcular_huella() {
   ( cd "$1" && find . -type f ! -name HUELLA ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 )

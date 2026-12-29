@@ -36,7 +36,7 @@ const SE_RELEE = new Set(['core.version_obsoleta', 'ven.documento.sin_saldo']);
 const PREGUNTA_SIN_RESPUESTA = {
   titulo: 'Cerrar sin saber si se aplicó',
   mensaje:
-    'No se sabe si el saldo a favor quedó aplicado. Antes de repetirlo, revisa lo que falta por cobrar del documento y el saldo a favor del cliente. ¿Cerrar de todos modos?',
+    'No se sabe si el saldo a favor quedó aplicado. Antes de repetirlo, revise lo que falta por cobrar del documento y el saldo a favor del cliente. ¿Cerrar de todos modos?',
   textoConfirmar: 'Cerrar sin saberlo',
   destructiva: true,
 } as const;
@@ -76,7 +76,7 @@ const PREGUNTA_SIN_RESPUESTA = {
       } @else if (doc(); as d) {
         @if (fase() === 'por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-            No se recibió respuesta. No lo captures de nuevo: repite con los mismos datos.
+            No se recibió respuesta. No lo capture de nuevo: repita con los mismos datos.
             <button
               uiBoton
               type="button"
@@ -169,7 +169,7 @@ export class SaldoFavorDialogo {
   protected readonly sinConsulta = computed(() =>
     this.puedeVerSaldo()
       ? 'No se pudo consultar'
-      : 'No tienes permiso para consultarlo: el servidor dirá si alcanza',
+      : 'No tiene permiso para consultarlo: el servidor dirá si alcanza',
   );
 
   /** El importe escrito si es válido; `null` si no (vacío, con coma, cero, más de lo que falta o de lo que hay). */
@@ -189,7 +189,7 @@ export class SaldoFavorDialogo {
     if (t.includes(',')) return MENSAJE_COMA;
     const n = leerImporte(t);
     if (n === null || !esMayor(n, 0))
-      return 'Escribe un importe mayor que cero, con punto decimal.';
+      return 'Escriba un importe mayor que cero, con punto decimal.';
     if (esMayor(n, d.saldoPorPagar)) return 'No puede ser mayor que lo que falta por cobrar.';
     const disp = this.disponible();
     if (disp !== null && esMayor(n, disp)) return 'El cliente no tiene tanto saldo a favor.';

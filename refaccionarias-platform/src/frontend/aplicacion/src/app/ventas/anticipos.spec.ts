@@ -210,7 +210,7 @@ describe('Anticipos: recuperar tras recargar (IT-101; SPEC-VEN-003 §5.1)', () =
     cortar(m.ctl.expectOne(ANTICIPO));
     await vueltas(m.f);
     expect(texto(m.f)).toContain('Un anticipo anterior sin confirmar');
-    expect(texto(m.f)).toContain('No vuelvas a recibir ese anticipo');
+    expect(texto(m.f)).toContain('No vuelva a recibir ese anticipo');
     expect(texto(m.f)).not.toContain('venta');
     (m.f.nativeElement.querySelector('[data-recibir]') as HTMLButtonElement).click();
     await vueltas(m.f);

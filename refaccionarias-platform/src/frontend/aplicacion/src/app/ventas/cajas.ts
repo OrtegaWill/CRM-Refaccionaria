@@ -102,8 +102,8 @@ export class CajaFormulario {
     evento.preventDefault();
     if (this.guardando()) return;
     const e: Record<string, string> = {};
-    if (!this.clave().trim()) e['clave'] = 'Escribe la clave de la caja.';
-    if (!this.nombre().trim()) e['nombre'] = 'Escribe el nombre de la caja.';
+    if (!this.clave().trim()) e['clave'] = 'Escriba la clave de la caja.';
+    if (!this.nombre().trim()) e['nombre'] = 'Escriba el nombre de la caja.';
     this.errores.set(e);
     if (Object.keys(e).length) return;
     this.guardando.set(true);
@@ -147,7 +147,7 @@ export class CajaFormulario {
       [consulta]="consulta"
       [puedeVer]="puedeAdministrar()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para administrar las cajas"
+      tituloSinPermiso="No tiene permiso para administrar las cajas"
       tituloVacio="No hay cajas configuradas"
       descripcionVacio="Da de alta la primera caja de la sucursal para poder abrir turnos."
       elementos="cajas"

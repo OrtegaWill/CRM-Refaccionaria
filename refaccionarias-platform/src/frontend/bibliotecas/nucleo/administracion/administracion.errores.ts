@@ -53,7 +53,7 @@ export const MENSAJE_REGLA_GENERICA =
   'No se pudo completar la operación porque no cumple una regla.';
 export const MENSAJE_REQUIERE_AUTORIZACION =
   'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.';
-export const MENSAJE_PETICION = 'Revisa los datos e inténtalo de nuevo.';
+export const MENSAJE_PETICION = 'Revise los datos e inténtelo de nuevo.';
 
 /** Textos de los 422 y 409 de CORE por código (catalogo-api §1, IT-011 e IT-015). */
 const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
@@ -90,7 +90,7 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
     'No puedes autorizar tu propia solicitud. Pide a otra persona que la autorice.',
   'core.autorizacion.transicion_invalida':
     'Esta solicitud ya fue resuelta, venció o ya se usó. Actualiza la lista.',
-  'core.autorizacion.motivo_requerido': 'Escribe el motivo de la autorización.',
+  'core.autorizacion.motivo_requerido': 'Escriba el motivo de la autorización.',
   'core.autorizacion.no_valida':
     'La autorización ya no sirve: venció, ya se usó o es de otra operación.',
   'core.parametro.fuera_de_rango': 'El valor está fuera del rango permitido para este parámetro.',
@@ -98,7 +98,7 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.parametro.tipo_invalido': 'El valor no es del tipo que pide este parámetro.',
   'core.catalogo.clave_repetida': 'Ya existe un elemento con esa clave en este catálogo.',
   'core.catalogo.efectivo_con_turnos_abiertos':
-    'No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos. Haz el corte de esos turnos y vuelve a intentarlo.',
+    'No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos. Haga el corte de esos turnos y vuelva a intentarlo.',
   'core.catalogo.en_uso':
     'No se puede desactivar: ya se usa en documentos o configuraciones. Déjalo activo.',
   'core.serie.repetida': 'Ya hay una serie para esta sucursal y este tipo de documento.',

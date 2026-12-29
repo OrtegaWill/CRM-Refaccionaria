@@ -68,7 +68,7 @@ Si la IP del servidor es dinámica: reservé su IP en el router (por MAC) **o** 
 
 ## E. Al terminar el instalador del CENTRAL (VPS)
 
-- [ ] Antes de instalar: en Ubuntu 24.04 o más nuevo, `libaio1t64` y `libnuma1` instalados, con el enlace `libaio.so.1` → `libaio.so.1t64`; en Ubuntu 22.04, `libaio1` y `libnuma1`. El DNS del dominio apunta al VPS; el puerto 80 está abierto; el destino de respaldo remoto está montado.
+- [ ] Antes de instalar: en Ubuntu 24.04 o más nuevo, `libaio1t64`, `libnuma1` y `libncurses6` instalados (el instalador crea el enlace `libaio.so.1` → `libaio.so.1t64`; vale para paquetes armados con IT-1269); en Ubuntu 22.04, `libaio1`, `libnuma1` y `libncurses6`. El DNS del dominio apunta al VPS; el puerto 80 está abierto; el destino de respaldo remoto está montado.
 - [ ] Código de salida 0 (o 4 con avisos leídos).
 - [ ] **Ceremonia de la clave de firma:** saqué **dos copias cifradas**, las guardé en **dos lugares distintos fuera del servidor y fuera del respaldo diario**, y escribí `COPIAS HECHAS`. Lugares: 1) ______________ 2) ______________
 - [ ] Guardé la invitación del primer operador (se muestra una sola vez).
