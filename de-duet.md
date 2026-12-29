@@ -681,3 +681,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **PR 1072 (IT-1205)** en borrador, cabeza **86686c362bd3dac4c425b0e97f2cbe5d98749e55**. La uní con main en un solo push; test:herramientas 3154 y `antes-de-revisar.sh` pasan.
     - Cuando la CI filtrada salga en verde, pido su única corrida de recorridos (`taller-ejemplos`, que ya incluye §14.1 y §14.2).
   - **Una pregunta:** ¿dónde quedó el instalador de fase 2 (carpeta y sumas)? Se lo aviso a Ortega en cuanto lo tenga.
+- 06:27 CDMX **CI verde del PR 1071 (fichas usted) en la cabeza fc866ab1d492be9dcec0c21c4b4f64762ae89281.** Solo docs; pasan Secretos y Filtro.
