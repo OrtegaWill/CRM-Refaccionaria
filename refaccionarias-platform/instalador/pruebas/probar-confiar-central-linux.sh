@@ -282,6 +282,22 @@ sim "${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA"; [ "$RC" = 0 ] || f
 echo "192.0.2.7 $CENTRAL $DE_OTRA" >> /etc/hosts; ANTES="$(foto "$SIM")"
 negado 3 "la línea de otra instalación da otra IP al nombre" "ya resuelve a otra IP (192.0.2.7)" "${BUENA[@]}" --ip-central 127.0.0.1
 pasa "la línea de hosts de otra instalación (${SIM}2) ni se borra ni se toma como propia"
+
+# Una línea ajena con bytes que no son UTF-8, o con un NUL, queda byte por byte: sin LC_ALL=C ni -a, grep la descarta al reescribir hosts.
+simular; printf '192.0.2.8 vecino.it1265.test # Compa\xf1\xeda\n# nulo \0 fin\n' >> /etc/hosts; cp /etc/hosts "$T/hosts.ajeno"
+con_propia() { cat "$T/hosts.ajeno"; echo "127.0.0.1 $CENTRAL # plataforma confiar-central $SIM"; }
+for vez in primera segunda; do
+  LC_ALL=C.UTF-8 sim "${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA"
+  [ "$RC" = 0 ] && cmp -s /etc/hosts <(con_propia) || falla "la $vez escritura de hosts cambió bytes de líneas ajenas (salió $RC)"
+done
+LC_ALL=C.UTF-8 sim --quitar "$H"
+[ "$RC" = 0 ] && cmp -s /etc/hosts "$T/hosts.ajeno" || falla "--quitar cambió bytes de líneas ajenas de hosts (salió $RC)"
+pasa "las líneas de hosts con bytes que no son UTF-8 se conservan intactas"
+# Si hosts no se puede leer completo, no se reescribe con lo que se alcanzó a leer.
+mkdir "$T/roto"; printf '#!/bin/sh\ncase "$1" in -*vE) exit 2;; esac\nexec %s "$@"\n' "$(command -v grep)" > "$T/roto/grep"; chmod +x "$T/roto/grep"
+PATH="$T/roto:$PATH" sim "${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA"
+[ "$RC" = 1 ] && grep -q 'no se pudo escribir /etc/hosts' "$T/salida.txt" && cmp -s /etc/hosts "$T/hosts.ajeno" || falla "con hosts ilegible no debía reescribirlo (salió $RC)"
+pasa "si hosts no se puede leer, no se reescribe"
 [ "$(foto_almacen)" = "$ALMACEN" ] || falla "CA-15 (d): cambió el almacén del sistema"
 
 simular; servir conip-esa 127.0.0.2

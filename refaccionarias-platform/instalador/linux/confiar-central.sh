@@ -213,19 +213,20 @@ separar_guardadas() {
 resolver() { timeout 20 getent ahosts "$1" 2> /dev/null | awk '{print $1}' | LC_ALL=C sort -u || true; }
 # La línea propia es la que TERMINA en la marca: la de /opt/plataforma2 contiene la de /opt/plataforma y es ajena.
 FIN_MARCA="$(printf '%s' "$MARCA" | sed 's/[.]/\\./g')\$"
-linea_propia() { grep -E -- "$FIN_MARCA" "$HOSTS" 2> /dev/null || true; }
-sin_propia() { grep -vE -- "$FIN_MARCA" "$HOSTS" || true; }
+# hosts se lee byte por byte (LC_ALL=C y -a): sin eso, grep descarta las líneas ajenas que no son UTF-8 o traen un NUL, y al reescribir se perderían.
+linea_propia() { LC_ALL=C grep -aE -- "$FIN_MARCA" "$HOSTS" 2> /dev/null || true; }
+sin_propia() { LC_ALL=C grep -avE -- "$FIN_MARCA" "$HOSTS" || [ $? -eq 1 ]; }  # 1: no queda ninguna; 2: no se pudo leer
 # otras_ips NOMBRE: a qué IP resuelve sin contar la línea que escribió este guion.
 otras_ips() {
   local propia; propia="$(linea_propia | awk '{print $1}' | head -1)"
   if [ -z "$propia" ]; then resolver "$1"; return; fi
-  { sin_propia | sed 's/#.*//' | awk -v n="$1" '{for (i = 2; i <= NF; i++) if (tolower($i) == n) print $1}'
+  { sin_propia | LC_ALL=C sed 's/#.*//' | LC_ALL=C awk -v n="$1" '{for (i = 2; i <= NF; i++) if (tolower($i) == n) print $1}'
     # systemd-resolved también contesta con lo de /etc/hosts: la IP de la línea propia no cuenta como ajena.
     timeout 20 getent -s dns ahosts "$1" 2> /dev/null | awk '{print $1}' | grep -vxF -- "$propia" || true; } | LC_ALL=C sort -u
 }
 escribir_hosts() {  # [línea]: quita la propia y, si se da, agrega la nueva. Sin renombrar: en un contenedor /etc/hosts es un montaje
-  sin_propia > "$T/hosts"
-  [ -z "${1:-}" ] || printf '%s\n' "$1" >> "$T/hosts"
+  sin_propia > "$T/hosts" || return 1  # con «|| die» del que llama, set -e no corta aquí dentro
+  [ -z "${1:-}" ] || printf '%s\n' "$1" >> "$T/hosts" || return 1
   cat "$T/hosts" > "$HOSTS"
 }
 
