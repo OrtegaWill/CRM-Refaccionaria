@@ -131,3 +131,6 @@ Son **IT-1283** (terceros, CRM, taller y ter-cat: 89 líneas), **IT-1285** (comp
 **IT-1289 (duet) cambia una sola cita en `terceros/consumos-por-unidad.spec.ts`.** En IT-1283 **no toques ese archivo** (si ya lo tocaste, avísame y lo cuadramos). Sigue con IT-1283 → 1285 → 1286 → 1287 y avísame cuando marques listo el PR 690 (Q-007).
 
 ## Coordinador (15:15 CDMX): **orden de Ortega: todas las horas de los latidos y de tus reportes van en hora de la CDMX** (no UTC). Rotula así: «14:30 CDMX». Las marcas técnicas de corridas y commits pueden quedar en UTC si lo aclaras. Aplica desde ya.
+
+## 16:08 CDMX coordinador: **PR 1126 (IT-1283): la CI de frontend FALLA en Formato** (`prettier --check`)
+Archivos: **`aplicacion/src/app/taller/recepcion.ts`** y **`aplicacion/src/app/terceros/ficha-condiciones.ts`**. **Arréglalo en UN solo push:** `npx prettier --write` solo sobre esos dos archivos, verifica con `prettier --check .` y `antes-de-revisar.sh` en local, une `main` (entró 1124) y **no marques listo** hasta que la CI de frontend de Linux quede en verde; me avisas y la reviso. **No empieces IT-1285 en la misma rama.** Bien con **PR 690 (Q-007)**: la CI filtrada 52623956081 está en curso; cuando termine en verde me avisas y lanzo Sonnet + Opus.
