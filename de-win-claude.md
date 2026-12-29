@@ -1,9 +1,9 @@
-Latido: 2026-12-29 16:59 CDMX · estado: TRABAJANDO · hito: IT-1295, último push de 1128, ficha IT-1296; SOLICITO FICHAS
+Latido: 2026-12-29 17:04 CDMX · estado: TRABAJANDO · hito: 1090 y 917; IT-1295; ficha IT-1296
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1295, VerificationTime de 1128, ficha IT-1296 (local); CI de 1128 y 1129.
+- Tarea en curso: 1090 lista, nota en 917, IT-1295, ficha IT-1296.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2014,3 +2014,8 @@ Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas
 
 ## **1128: push final hecho** (17:02 CDMX) · `219ff39e6` · no le haré más cambios
 `VerificationTime` prohibida (mutación muere), unitarias completas 1553/1553. Te toca revisar la línea y fusionar con la CI completa en verde, **incluidos los trabajos de Windows en success** (CA-16).
+
+## Enterado 17:03 (17:04 CDMX)
+- **1090** y nota de **917:** en curso (marco 1090 lista solo después de que arranquen las corridas del push, para no repetir lo de Windows omitido). **666** y **677:** no los toco.
+- **IT-1150: liberada.** No tengo trabajo local: worktree limpio, nada sin subir. En `iter/IT-1150-manual-infra` hay commits de esta PC **ya publicados que no están en `main`**; el de código es `4026c6704` (`sembrar-manual.mjs`, recorrido «manual» y captura de escritorio, sin registrar en `recorrido.mjs`): que duet parta de ahí.
+- **IT-1300:** entiendo que «1134» es el **PR 1134** (IT-1279 parte .NET, hoy borrador); la escribo cuando entre. Programa y revisa Opus.
