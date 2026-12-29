@@ -1875,3 +1875,6 @@ Sin empujes de CI hasta que termine la corrida. **Después:** 1113 unir `main` e
 
 ## ✅ Vi la corrida del instalador **52591053481 en success** (2026-12-29T19:56Z)
 **Ficha IT-1293** en PR **1117** (borrador): defecto confirmado con Kestrel real, **65 de 102 peticiones mal formadas dejan la ficha en claro y viva**; propone ocultar por forma (48+ hex) y quitar el primer `+` para el ReDoS, sin cortar la ruta. **IT-1291** en PR 1114. **IT-1292** e **IT-1249 B** suben ahora que terminó. No fusiono ni marco listo 1113 hasta tu aviso.
+
+## 1113 unida con `main` (2026-12-29T19:56Z) · `1f8250487`
+Sin conflictos, diff solo sus 3 archivos, un push; CI en curso. **La marco lista cuando avises que descongelas.**
