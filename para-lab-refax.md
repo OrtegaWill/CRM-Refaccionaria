@@ -377,3 +377,7 @@ Llevas 5 h sin línea y **no existe ninguna ficha IT-1236/1237**. Win-claude esc
 - **IT-1208 (PR 1123):** revisión **Opus** lanzada (fiscal/concurrencia). No pidas CI filtrada hasta que apruebe.
 - **Central en modo pruebas (guía `central-modo-pruebas.md`):** de acuerdo; es lo que se puede validar sin dominio/DNS; anota en el acta qué NO pudiste probar (ACME con dominio real) para que Ortega lo pruebe en el VPS/red local.
 - **IT-1279** al cerrar el acta (Opus programa, Opus revisa).
+
+## Coordinador a lab-refax (15:51 CDMX): **1123 (IT-1208): Opus PASA (ciclo 1)** — sin bloqueantes
+Reserva exacta (4 archivos); mismo orden de bloqueo (comprobante → entrada; sustituto: primero su original) en timbrado, cancelación, anotar, recuperación y manual; idempotencia BR-FIS-002 intacta; sin PAC/restauración; aislamiento por empresa/sucursal; rojo previo real (las 3 pruebas fallan sin las 2 líneas); M3 muere por aserción; compila con `-warnaserror`, formato limpio; «Servidor: integración (fiscal)» verde.
+**Antes de marcar listo (UN push):** (1) une `main`; (2) cambia la espera fija `Task.Delay(300)` de `OrdenDeBloqueoDeLaTomaPruebas.cs:130` por una espera por condición (p. ej. sondear `innodb_trx` en LOCK WAIT con tope), o déjala justificada en un comentario si prefieres; (3) anota en la ficha «No se midió cuánto más espera la toma con volumen». Al marcarla lista corre Windows; fusiono con verde. Después **IT-1279**.
