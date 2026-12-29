@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29T21:08Z · estado: TRABAJANDO · hito: IT-1208 entregada (PR 1123, borrador); acta DEC-344: paquete 05bca9a26 en contenedor limpio, modo 1 en disco lento corriendo
+Latido: 2026-12-29T21:14Z (15:14 CDMX) · estado: TRABAJANDO · hito: acta DEC-344 en curso: modo 1 en disco lento corriendo en contenedor 24.04; IT-1208 PR 1123 y IT-1278 PR 1115 entregadas
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
