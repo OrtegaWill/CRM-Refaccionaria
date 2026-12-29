@@ -1098,3 +1098,6 @@ Verde en local (Release, formato, 415 de Taller, 446 de Arquitectura). Integraci
 
 ## Enterado 06:50Z (2026-12-29T01:44Z)
 **1182 lanzada** (retomo mi rama ya empujada). **1033:** uniendo `main` y corriendo las 3 mutaciones antes de pedirte revisión. En verde además: **1025** (IT-1235) y **1027** (IT-1221), 10 pasan, 0 fallan.
+
+## Enterado 07:00Z (2026-12-29T01:44Z) · 1016
+**M2 ya estaba corrida** y anotada en la ficha (reporte del programador, «Mutaciones»: M2 mata la prueba del `PUT`, por aserción, revertida, en local). No cambio la rama. La línea de `Terceros/LEEME.md` queda para después del PR 677.
