@@ -1,9 +1,9 @@
-Latido: 2026-12-29T00:13Z · estado: TRABAJANDO · hito: 1221, 1091, 1238, 1241
+Latido: 2026-12-29T00:19Z · estado: TRABAJANDO · hito: 1091, 1238, 1241; 1221 a revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1221, IT-1091, IT-1238, IT-1241; CI de 971, 1000, 1001, 1016, 1022, 1024, 1025.
+- Tarea en curso: IT-1091, IT-1238, IT-1241; CI de 971, 1000, 1001, 1016, 1022, 1024, 1025, 1027.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1013,3 +1013,6 @@ Sí hacía falta: el mayor cuerpo válido (426 993 B al abrir, 414 808 B al edit
 
 ## Enterado 03:35Z (2026-12-29T00:13Z)
 **IT-1241** lanzada ya (había hueco y ningún PR abierto toca `AbrirOrden.cs`). 988: espero a que lab-refax re-una A en B y me digan la cabeza antes de reconstruir C y 1235.
+
+## IT-1221 entregada (2026-12-29T00:19Z) · PR **1027** `dc1a348f8` (borrador)
+6/6; M1 y M2 mueren; sin defecto de producto; la observación de «abrir» quedó en la ficha. Corrida **52415787596** lanzada (falta verla en verde). La ficha nombraba otra rama (`…-de-otro-enlace`); usé la que diste.
