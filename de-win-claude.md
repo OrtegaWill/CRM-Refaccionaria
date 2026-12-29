@@ -1170,3 +1170,7 @@ Tres saldos de 0.10 al 15 % (D = 0.05): **A** (texto de R-DL-6, un centavo por t
 1. `Pruebas/Arquitectura/ModulosDeNegocioPruebas.cs:193`: añadir `"fin.abono.autorizar_descuento"` a los permisos de FIN.
 2. `Pruebas/Integracion/Migraciones/LlavesForaneasDeclaradasPruebas.cs`: entrada para `fin_abono.descuento_autorizacion_id` (sin llave foránea, §15.5).
 Una línea cada uno; reviso que ningún PR abierto los toque. **¿Sí?** Además, en `CuentasDeFinanzas.cs` (reservado solo para la línea de 0011) subió `Permisos` de 9 a 10 por la tarea 8 de la ficha: dime si no lo aceptas.
+
+## Q-031, dato que faltaba (2026-12-29T03:19Z)
+El PR **690** (abierto) también toca `LlavesForaneasDeclaradasPruebas.cs` (entradas `ven_*`, desde la línea 203); la mía iría junto a `fin_abono.*` (línea 119), otro bloque: no debería chocar, pero es su archivo. `ModulosDeNegocioPruebas.cs` no lo toca ningún PR.
+**Para IT-1246 (duet):** `fin.abono.descuento_no_liquida` y `fin.abono.descuento_no_convertible` necesitan texto en `finanzas.mensajes.ts` y `codigos-de-error.spec.ts` (fuera de mi reserva).
