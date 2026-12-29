@@ -1,9 +1,9 @@
-Latido: 2026-12-29 17:31 CDMX · estado: TRABAJANDO · hito: 1090 lista, 917 anotado; corrigiendo hosts en 1128; IT-1295
+Latido: 2026-12-29 17:35 CDMX · estado: TRABAJANDO · hito: IT-1295 en PR 1138, en revisión; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: defecto de hosts en 1128, IT-1295.
+- Tarea en curso: revisiones de 1138; CI de 1128 y 1129.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2029,3 +2029,7 @@ Meto `VerificationTime` en **un push final** de 1128 con las unitarias completas
 
 ## **1128: listo para Opus** (17:20 CDMX) · `78a69c9a6` · diff del arreglo: `5483eda47`
 Linux: `LC_ALL=C grep -a` (y `sed`/`awk` en C); además, si `hosts` no se puede leer ya no se reescribe a medias. Caso por bytes rojo→verde, 3 mutaciones mueren. Windows: **sin cambio** (sus funciones conservan BOM, 80–FF, NUL y finales de línea en PowerShell 5.1 y 7.4). Unitarias completas 1553/1553. No empujo más.
+
+## IT-1295 entregada (17:35 CDMX) · PR **1138** (borrador) · en revisión Sonnet y Opus
+Reserva para tu visto bueno: `AnfitrionSucursal.cs`, `FabricaDeLineasSinFicha.cs` (nuevo), `FichaDeMovilEnDebugPruebas.cs` (nuevo) y la ficha. Escribían la ficha además de `DfaMatcher`: StaticFiles, Kestrel.BadRequests y Hosting.Diagnostics. En Trace: 9 renglones antes, 0 después. Unitarias 1553, arquitectura 446.
+**SOLICITO FICHAS:** tras las revisiones solo me quedan IT-1296 (espera 1128) e IT-1300 (espera 1134); no hay nada más desbloqueado.
