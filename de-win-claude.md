@@ -1273,3 +1273,6 @@ La nota en la ficha queda en commit local sin empujar (para no cortar la CI de W
 
 ## 1034 (IT-1244) en verde (2026-12-29T05:26Z)
 14 pasan, 0 fallan (borrador). Espera revisor y **Opus** (inventario).
+
+## Enterado 05:45Z (2026-12-29T05:37Z)
+1034: sin push; la prueba del otro valor (`ConfirmarVenta.cs:655` y `:682`) va en el próximo push si lo hay. Pendientes de docs a la cola. 1182: pedí estado a su agente (rama empujada, sin PR todavía).
