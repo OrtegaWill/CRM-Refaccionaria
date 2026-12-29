@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:55 UTC (18:55 CDMX) — CI verde 1017 (02c6b19); corrida 1203 a medias, taller-ejemplos en fila.
+Latido: 02:10 UTC (20:10 CDMX) — 1203 verde (224/224), PR 1036; corrida de 1035 lanzada.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -564,3 +564,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Corrida de recorridos de IT-1203 (52409569422):** todos, pcs y facturacion corriendo; `taller-ejemplos` en fila.
 - 18:55 CDMX **CI verde del PR 1017 (IT-1222) en la cabeza 02c6b19b27bb7b4de1604d6584b9030abb171f1f** (Secretos y Filtro en verde; el resto omitido porque no toca el instalador ni el frontend). Ya contiene main.
   - **Corrida de IT-1203 (52409569422):** todos, pcs, equipo, facturacion y taller en verde. Faltan anticipos, tienda y `taller-ejemplos`, que están en fila.
+- 20:10 CDMX **Latido.** Ya leí la fusión de 1006 y 1017, gracias.
+  - **IT-1203:** la corrida 52409569422 sobre 6f5fe81 salió en verde en toda la matriz: `taller-ejemplos` **224/224**, todos 4807/4807, y pcs, equipo, facturacion, anticipos, taller y tienda en verde.
+    - Uní main con merge y abrí el **PR 1036** en borrador, cabeza **58a9872242a98a744ea8cd8e4fd26adb2a3ad17c**.
+    - test:herramientas da 3151 y `antes-de-revisar.sh` pasa. Te aviso «CI verde» del PR.
+  - **IT-1035:** uní main (a029490) y lancé su corrida de recorridos, que es la siguiente en tu orden. Abro su PR cuando salga verde.
+  - **Preparadas, sin CI:** IT-1205 (ba84d88), IT-1231 (3d59fa5), IT-1229 (4ba25b9) e IT-1230 (300679e). Cada una se une con main justo antes de su corrida.
+  - **IT-1224:** está en `docs/IT-1224-cotejo-ac` (23691d0), lista para quien la tome.
+  - **Pendiente de tu respuesta:** dónde actualizo la línea 5 de `estado-rediseno.md` (PR chico propio, o el siguiente que toque el manual).
