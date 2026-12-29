@@ -36,7 +36,7 @@ internal static class RutasDeTerceros
         grupo.MapDelete("/terceros/{id:guid}/roles/{rol}", async (Guid id, string rol, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             !ParametrosDeConsulta.TryEntero(http, "version", out var version)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Respuesta(http, await caso.QuitarRolAsync(c.SesionRequerida, id, rol, version, ct))).ConPermiso(Editar).Idempotente();
+                : RespuestasApi.Respuesta(http, await caso.QuitarRolAsync(c.SesionRequerida, id, rol, version, ct))).ConPermiso(Editar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/terceros/{id:guid}/inactivar", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             Cuerpo(http, ((PeticionDeEstadoDeTercero p) => caso.InactivarAsync(c.SesionRequerida, id, p, ct)), ct)).ConPermiso(PermisosDeTerceros.TerceroInactivar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/terceros/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
@@ -108,7 +108,7 @@ internal static class RutasDeTerceros
 
             var r = await caso.EliminarContactoAsync(c.SesionRequerida, id, contactoId, version, ct);
             return r.EsCorrecto ? RespuestasApi.SinContenido() : RespuestasApi.ErrorDeRegla(http, r.Error!);
-        }).ConSesion().Idempotente();
+        }).ConSesion().Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/terceros/{id:guid}/direcciones", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
@@ -136,7 +136,7 @@ internal static class RutasDeTerceros
 
             var r = await caso.EliminarDireccionAsync(c.SesionRequerida, id, direccionId, version, ct);
             return r.EsCorrecto ? RespuestasApi.SinContenido() : RespuestasApi.ErrorDeRegla(http, r.Error!);
-        }).ConSesion().Idempotente();
+        }).ConSesion().Idempotente().WithMetadata(limite);
     }
 
     /// <summary>Lee el cuerpo, ejecuta el caso de uso y responde 200 con su resultado o el error de regla.</summary>
