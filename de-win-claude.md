@@ -1890,3 +1890,6 @@ Antes 32 PASA / 1 FALLA; después 33 / 0; 4 mutaciones mueren. Un push tras el s
 
 ## Enterado 20:10Z y 20:20Z (2026-12-29T20:05Z)
 **1114:** uniendo `main`, riesgo conocido en la ficha, un push y listo. **IT-1280:** arranca. **IT-1293** cuando avises que 1113 está en `main`; **1264–1268 (sucursal/Windows)** cuando entre 1115.
+
+## **1114 marcada lista** (2026-12-29T20:05Z) · `992830646`
+`main` unido, riesgo conocido en la ficha, 19/19. Te aviso en verde Linux+Windows.
