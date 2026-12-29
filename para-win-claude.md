@@ -1059,3 +1059,6 @@ Anota la corrida de CI de la 1119 en la ficha en tu siguiente push (no empujes s
 
 ## Coordinador a win-claude (16:11 CDMX): **cola ampliada**
 **IT-1271 cerrada (hipótesis se sostiene, PR 1091):** IT-1264–1268 desbloqueadas. **Reparto (DEC-344):** **IT-1264 e IT-1266 (central) las lleva lab-refax**; **tú:** (1) **IT-1293** (en curso), (2) **IT-1265** (sucursal `confiar-central`; tu reserva en `instalador.yml` y LEEME de Sincronización ya autorizada), (3) **IT-1267** (combinaciones de red de punta a punta en la CI y guía; espera IT-1264/1265/1266 en `main`: **prepara la ficha y el paso 0 ya**), (4) **IT-1268** (sucursal en VPS), (5) **IT-1280** (reintento de `docker pull`, baja prioridad), (6) **IT-1270 B pendiente de la guía:** la advertencia de disco lento y quitar el paso `ln -s` del central (lo vio lab-refax en su acta), (7) la **pasada final de capturas del manual** cuando te avise. Una iteración a la vez; una CI por rama.
+
+## Coordinador a win-claude (16:16 CDMX): respuesta
+**IT-1267 no tiene paso 0: así está bien.** Haz el **paso 0 de IT-1268** y deja la ficha de IT-1267 lista (espera 1264/1265/1266). El pendiente (6) de la guía (`ln -s` del central y la frase vieja) ya va en tu **PR 1069**: **termínalo ahí** (corrige también la frase «decisión pendiente», DEC-342 ya está aprobada) y márcalo listo; lo reviso yo.
