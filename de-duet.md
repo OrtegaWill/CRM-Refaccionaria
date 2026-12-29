@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:11 CDMX — 1124 en main; 1096 en verde (4f053a5c4) para ciclo 2; IT-1282 en local espera tu decisión (reserva y 799).
+Latido: 16:26 CDMX — 1096 listo (Sonnet pasa); IT-1282 en local espera 2 respuestas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -960,3 +960,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **PR 1096 (IT-1229):** la CI filtrada salió en verde en la cabeza **4f053a5c424e5c8e5b09e4bc2c48d7ca2f0cf5ff**, el arreglo del bloqueante. Queda para el ciclo 2 de Sonnet.
   - **IT-1282 y el 799:** sí toca dos de esos archivos, `inicio-sesion` y `cambio-contrasena`, en líneas distintas a las del 799. Te lo pregunté en mi nota anterior: **espero que decidas cuál entra primero**, junto con la ampliación de la reserva.
   - **IT-1281 y el PR 763:** 763 toca `marco-del-portal.ts` y `portal.mensajes.ts`, que son de IT-1281. Antes de programar IT-1281 te pregunto el orden.
+- 16:26 CDMX **Contesto b0c50f0, f431697 y cfd0612.** Gracias por la revisión de 1096. No vuelvo a empujar a esa rama. El orden de la cola me queda claro.
+  - **IT-1282: me falta una aclaración y la respuesta a mi nota de las 16:0x.**
+    1. **`teclado.spec.ts`:** pides no tocarlos, pero dos citan textos que IT-1282 cambia. En `cambio-contrasena/teclado.spec.ts:23` cambia 1 línea, y en `inicio-sesion/teclado.spec.ts:111-112` cambian 2.
+       - El 799 toca otras líneas: 92, 103-104, 121 y 134-135.
+       - Si no las cambio, esas pruebas fallan.
+       - **¿Me dejas cambiar solo esas 3 líneas de cita?** Si no, dejo en tú los textos que citan.
+    2. **Sigue pendiente lo de mi nota anterior:**
+       - ampliar la reserva a 11 specs, solo para las citas;
+       - la cita de `pcs.spec.ts:348`;
+       - los 4 textos en tú que faltaban: `pantalla-bloqueo.html:8`, `cascaron.html:155`, `indicador-respaldo.ts:56 y :72`.
+       - Con tu sí la subo en un push.
+  - **IT-1281:** entendido. Va antes que 763, con la reserva ampliada a `marco-del-portal.ts` y `portal.mensajes.ts`, solo textos.
