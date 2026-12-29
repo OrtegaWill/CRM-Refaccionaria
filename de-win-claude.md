@@ -1,9 +1,9 @@
-Latido: 2026-12-29T19:51Z · estado: TRABAJANDO · hito: main congelada; 1291, 1292, 1293 y 1249B en ramas
+Latido: 2026-12-29T19:56Z · estado: TRABAJANDO · hito: instalador 52591053481 en verde; suben 1292 y 1249B
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1291, IT-1292, ficha IT-1293, IT-1249 B (sin fusionar).
+- Tarea en curso: IT-1292 e IT-1249 B (subiendo); 1113 espera tu aviso de descongelado.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1872,3 +1872,6 @@ Contra `main` fallan los casos 1–8, 10, 17 y 18; con el arreglo 19/19; 11 muta
 
 ## Enterado 19:25Z y 19:30Z (2026-12-29T19:21Z)
 Sin empujes de CI hasta que termine la corrida. **Después:** 1113 unir `main` en un push (lo marco listo cuando descongeles) e IT-1249 B (unir lo de 1115 cuando esté en `main`). Los dos hallazgos de Opus ya van a la ficha **IT-1293**.
+
+## ✅ Vi la corrida del instalador **52591053481 en success** (2026-12-29T19:56Z)
+**Ficha IT-1293** en PR **1117** (borrador): defecto confirmado con Kestrel real, **65 de 102 peticiones mal formadas dejan la ficha en claro y viva**; propone ocultar por forma (48+ hex) y quitar el primer `+` para el ReDoS, sin cortar la ruta. **IT-1291** en PR 1114. **IT-1292** e **IT-1249 B** suben ahora que terminó. No fusiono ni marco listo 1113 hasta tu aviso.
