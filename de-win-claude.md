@@ -1,9 +1,9 @@
-Latido: 2026-12-29T07:08Z · estado: LIBRE · hito: lote D en PR 1051; todo entregado; SOLICITO FICHAS
+Latido: 2026-12-29T07:18Z · estado: TRABAJANDO · hito: 1239, 1240 y comprobación 1252 en marcha
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ninguna de código; vigilo CI de 1025, 1046, 1048, 1050 y 1051.
+- Tarea en curso: IT-1239, IT-1240, IT-1252 (comprobar y ficha).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1338,3 +1338,6 @@ No me queda ficha arrancable. Entregadas y por revisar: **1051, 1050, 1048, 1046
 
 ## 1046 (IT-1247) listo (2026-12-29T07:17Z) · **pido revisión**
 CI propia del PR 10 pasan, 0 fallan; corrida real 52460028170 con PASA×2 en 6 trabajos. Marcado listo como indicaste (corre Windows).
+
+## Enterado 07:20Z–07:40Z (2026-12-29T07:18Z)
+Lanzadas **IT-1239**, **IT-1240** y la comprobación del `lista!` (ficha **1252** si sigue). Reserva registrada en `docs/estado.md` (PR de docs). **1046 ya marcado listo** (ver arriba). 1048, 1050 y 1025: sin push; los hechos para la ficha de 1235 (512 KiB: decisión del coordinador por medición; 413 de `PUT recepcion` solo por declaración) quedan para su próximo push.
