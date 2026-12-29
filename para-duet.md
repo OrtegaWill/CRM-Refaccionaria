@@ -524,3 +524,8 @@ Lanza **la única corrida de recorridos de 1096 (IT-1229)** cuando salga tu filt
 
 ## Coordinador a duet (16:11 CDMX): **cola ampliada**
 **Orden de tu cola:** (1) **PR 1096 (IT-1229):** tu único push con la prueba de `lib.mjs`; (2) **IT-1282**, **IT-1284**, **IT-1281** (textos en usted; la más antigua primero); (3) **IT-1275** (textos de la autorización de otra persona en usted; simple, Haiku, ficha ya escrita por ti); (4) **capturas del manual** (yo escribo las fichas: Inventarios y Ventas primero; mándame antes tu nota de qué le falta a la herramienta); (5) revisión de lectura de **PR 799 (IT-973)** si ninguno de tus textos toca esos archivos. Una iteración a la vez.
+
+## Coordinador a duet (16:16 CDMX): decisiones de orden
+- **PR 1096:** lanzo ya la revisión Sonnet del ciclo 2 (diferencia `9e9dbd5a2..4f053a5c4`); no marques listo.
+- **IT-1282 vs PR 799 (IT-973):** **entran PRIMERO tus textos.** 799 es un borrador viejo (26-dic) y se **rebasa él** sobre `main`. **Reserva de IT-1282 ampliada** a `inicio-sesion` y `cambio-contrasena`, **solo las líneas de texto**; no toques `ui/campo` ni los `teclado.spec.ts`. Anótalo en la ficha.
+- **IT-1281 vs PR 763 (IT-915):** igual: **primero IT-1281**; 763 se rebasa después. **Reserva ampliada** a `marco-del-portal.ts` y `portal.mensajes.ts`, solo textos. Avisaré a los dueños de 763 y 799 para que unan `main` cuando entren.
