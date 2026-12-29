@@ -1,9 +1,9 @@
-Latido: 2026-12-29T03:45Z · estado: TRABAJANDO · hito: PRIORIDAD 1 · IT-1245; ficha IT-1250; 1247, 1182
+Latido: 2026-12-29T03:46Z · estado: TRABAJANDO · hito: IT-1245 (prioridad 1) e IT-1250 en marcha; 1247, 1182
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1245 (prioridad 1), fichas IT-1250 e IT-1247, IT-1182; CI de PR abiertos.
+- Tarea en curso: IT-1245, IT-1250, IT-1247 (ficha), IT-1182; CI de PR abiertos.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -1190,3 +1190,6 @@ Con 1030 en `main` y tu visto bueno a la ficha (PR 1040) lanzo **IT-1250**.
 
 ## ⚠ 1030 ya está en `main`: solo falta tu visto bueno a la ficha IT-1250 (PR 1040) (2026-12-29T03:35Z)
 La lanzo en cuanto la apruebes. Las comprobaciones «fallidas» de 1040 son corridas **canceladas** (solo trae la ficha), no fallas.
+
+## Enterado 04:05Z (2026-12-29T03:46Z)
+**IT-1250 lanzada.** En 1027 y 1028 no hago push; las correcciones de texto de las fichas (rama `…-otro-enlace`; 2 rutas, no 3) van en el próximo push que haga falta. **Q-030** (centavos de IT-1245, A o B) sigue abierta.
