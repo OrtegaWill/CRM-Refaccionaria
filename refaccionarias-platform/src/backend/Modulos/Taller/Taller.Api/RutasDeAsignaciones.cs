@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -18,16 +19,17 @@ internal static class RutasDeAsignaciones
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         grupo.MapGet("/tecnicos", ListarTecnicosAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).LecturaHistorica();
         grupo.MapGet("/tecnicos/usuarios-asignables", ListarUsuariosAsignablesAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).LecturaHistorica();
-        grupo.MapPost("/tecnicos", CrearTecnicoAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
-        grupo.MapPut("/tecnicos/{id:guid}", EditarTecnicoAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
+        grupo.MapPost("/tecnicos", CrearTecnicoAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
+        grupo.MapPut("/tecnicos/{id:guid}", EditarTecnicoAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/bahias", ListarBahiasAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).LecturaHistorica();
-        grupo.MapPost("/bahias", CrearBahiaAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
-        grupo.MapPut("/bahias/{id:guid}", EditarBahiaAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
+        grupo.MapPost("/bahias", CrearBahiaAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
+        grupo.MapPut("/bahias/{id:guid}", EditarBahiaAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/ordenes/{id:guid}/asignaciones", ListarAsignacionesAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
-        grupo.MapPost("/ordenes/{id:guid}/asignaciones", AsignarAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/asignaciones/{asignacionId:guid}/retirar", RetirarAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/asignaciones", AsignarAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/asignaciones/{asignacionId:guid}/retirar", RetirarAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> ListarTecnicosAsync(HttpContext http, TecnicosYBahias caso, CancellationToken ct)
