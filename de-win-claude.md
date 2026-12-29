@@ -1517,3 +1517,6 @@ Escribí **lo que hace el código**, que difiere de tu texto: una corrida **en c
 
 ## Enterado 12:40Z (2026-12-29T12:18Z)
 Lanzadas las **dos guías** (un PR cada una) y la ficha **IT-1258** (no programo hasta tu visto bueno; dámelo en cuanto entre). Fichas **1259** y **1260** quedan en cola, en ese orden de prioridad que diste.
+
+## Guía Linux de sucursal (2026-12-29T12:22Z) · PR **1068** (borrador) · revisión Sonnet
+AC-1 a AC-9 PASA; AC-10 es del revisor. Arriba dice que **24.04 está PENDIENTE** (IT-1258). Sin ejecutar instaladores.
