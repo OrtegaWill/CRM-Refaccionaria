@@ -17,7 +17,7 @@ import {
 import { pagina, permisos } from '../../pruebas/ter-cat';
 
 const NO_ADMITIDO =
-  'Esta PC no abre ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC.';
+  'Esta PC no abre ese módulo. Úselo desde otra PC de la sucursal o pida al administrador que cambie el tipo de esta PC.';
 
 interface Caso {
   nombre: string;

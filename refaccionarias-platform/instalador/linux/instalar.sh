@@ -662,6 +662,7 @@ Plataforma__Https__Contrasena=$PFX_CLAVE
 Plataforma__Web__Ruta=$CARPETA/wwwroot
 Plataforma__Archivos__Ruta=$CARPETA/archivos
 Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace=$ARCHIVO_LLAVE_ENLACE
+Plataforma__Sincronizacion__AutoridadDelCentral=$PKI/autoridad-central.crt
 Plataforma__Secretos__ArchivoDeLlave=$LLAVE_MAESTRA"
   [ -z "$CLAVE_VERSIONES" ] || contenido="$contenido
 Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma=$CLAVE_VERSIONES"

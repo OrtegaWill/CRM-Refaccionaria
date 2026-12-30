@@ -254,6 +254,13 @@ jobs:
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
           if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3399); fi
           sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO "$INSTALADOR/pruebas/probar-respaldo-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8444 "${adicional[@]}"
+      - name: Confianza en el central, solo para el enlace (IT-1265)
+        env:
+          MODO: ${{ matrix.mysql }}
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
+          if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3393); fi
+          sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO timeout 1200 "$INSTALADOR/pruebas/probar-confiar-central-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8448 "${adicional[@]}"
       - name: Limpieza
         if: always()
         run: docker rm -f mysql-existente 2> /dev/null || true
@@ -338,6 +345,20 @@ jobs:
         run: |
           $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
           & "$env:INSTALADOR\pruebas\probar-respaldo-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8444 -MysqlPuerto 3398
+      - name: Confianza en el central, solo para el enlace, como LocalService (IT-1265, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        timeout-minutes: 25
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-confiar-central-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8448 -MysqlPuerto 3393
+      - name: Confianza en el central, solo para el enlace, como LocalService (IT-1265, PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-confiar-central-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8448 -MysqlPuerto 3393
 
   # IT-488 (DEC-257, DEC-258): regenera el paquete DEMO con lo nuevo (generador + MySQL de trabajo con Docker), mide tiempo y tamaños y valida con ese paquete
   # los modos 1, 2 y 3, el SAT roto (salida 4 y reintento) y restablecer a limpia. Solo a mano o de noche (workflow_dispatch): no corre en cada pull request.

@@ -235,7 +235,7 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
       .expectOne(APROBAR)
       .flush({ codigo: 'core.permiso.denegado' }, { status: 403, statusText: 'x' });
     await esperar();
-    expect(d.querySelector('[data-error]')?.textContent).toContain('No tienes permiso');
+    expect(d.querySelector('[data-error]')?.textContent).toContain('No tiene permiso');
   });
 
   it('exige acceso y contraseña, y el motivo cuando es obligatorio; no llama al servidor', async () => {
