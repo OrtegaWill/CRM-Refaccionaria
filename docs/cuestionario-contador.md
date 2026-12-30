@@ -398,6 +398,14 @@ Ortega decidió que, cuando un cliente pide factura de una venta que ya está en
 - **Qué cambia:** las relaciones que se registran y cuándo se ofrece el egreso.
 - **Respuesta:** Casos del egreso: __________ · Relaciones: __________
 - **Sugerencia aprobada por Ortega el 2026-12-30** (DEC-356): el egreso en lugar de la cancelación 04 solo con autorización de Ortega y suya; no se programa nada de las relaciones hasta su respuesta.
+- **Propuesta cerrada por Ortega; usted la confirma** (DEC-358, 2026-12-30; lo anterior se conserva). Sin timbrado productivo hasta su confirmación y la validación con el SAT y el proveedor.
+  - Ningún comprobante se modifica; se conservan XML, folio fiscal, estados, fechas y relaciones de los cancelados.
+  - Un egreso nuevo va al comprobante **vigente** donde quedó la operación: a la global reexpedida si siguió en ella, o a la factura a nombre del cliente si salió de la global. Nunca a un folio fiscal cancelado, y el sistema, no la persona, elige el comprobante.
+  - Un egreso emitido antes de cancelar la global es una inconsistencia que se regulariza: antes de proponer el motivo 04 se listan los egresos relacionados y su cancelación y reemisión se agregan como pasos, con autorización de Ortega y suya. *Por validar con usted.*
+  - El motivo de cancelación 04 no es el tipo de relación 04. La relación 04 en la global reexpedida, «cuando corresponda»; las relaciones 01 y 03 de un egreso a una global, «cuando aplique». *Por validar con usted, contra el Anexo 20, el Apéndice 2 de la Guía de llenado del CFDI global y el proveedor.*
+  - Los pasos de factura a crédito y complementos por cobros anteriores siguen pendientes de usted (pregunta 38).
+  - El descuento posterior por egreso (relación 01 al comprobante vigente) es de una segunda versión; en la primera, la factura a nombre del cliente ya facturada completa no admite descuento (DEC-356).
+  - **Respuesta:** ☐ Confirmo ☐ Cambios: ____________
 
 ---
 
@@ -503,7 +511,7 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 | 40 | Devoluciones | Parcial y total con la global (dividida en 40A y 40B por DEC-357) | K | C | Ajuste antes; egreso relacionado después | |
 | 40A | Devoluciones | Devolución antes de generar la global | K | C | Global por el importe neto, sin egreso | |
 | 40B | Devoluciones | Devolución después de la global (parcial, total, por cobros) | K | C | Egreso por lo incluido, relacionado; reparto entre globales | |
-| 41 | Regularización | Relaciones y casos del egreso | K | C | Registrar todas; usted dice cuándo egreso | |
+| 41 | Regularización | Relaciones y casos del egreso | K | C | Registrar todas; usted dice cuándo egreso (propuesta cerrada por Ortega, DEC-358: usted confirma) | |
 
 ---
 

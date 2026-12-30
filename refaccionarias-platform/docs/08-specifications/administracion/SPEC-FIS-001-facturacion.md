@@ -13,6 +13,7 @@
 | Enmienda DEC-355 (2026-12-30; **Borrador: requiere validación del contador antes del timbrado productivo** y aprobación de Ortega; ficha IT-1359, no lanzar) | Regularización fiscal de una venta incluida en una global que después pide factura: CP-FIS-52 se conserva (sin nominativo directo), pero la solicitud abre un procedimiento controlado (cancelación 04 y reexpedición de la global, nominativo y relaciones), con propuesta y **registro manual** en la primera versión, agrupación por periodo, permiso `fis.regularizacion.autorizar` (propuesto), plazos del SAT mostrados y no fijados, y estado «regularización incompleta». El egreso pasa a alternativa con autorización de Ortega y del contador. Devoluciones A, B y C. Toca §6.1 puntos 1, 9 y 13, F6, F7 y la sección «Enmienda DEC-355». Mientras no se programe, el comportamiento de hoy no cambia |
 | Enmienda DEC-356 (2026-12-30; decisión de Ortega; **Borrador: requiere validación del contador antes del timbrado productivo**) | Permisos `fis.regularizacion.preparar` y `fis.regularizacion.autorizar` aprobados y separados (quien prepara no autoriza) y estado «en regularización» por importe aprobado; las ventas «retenidas» siguen como propuesta. La nominativa facturada completa no admite descuento por liquidación en la primera versión (aviso antes de cobrar). Sección «Enmienda DEC-356» |
 | Enmienda DEC-357 (2026-12-30; decisión de Ortega con cinco precisiones aprobadas; **Borrador: requiere validación del contador antes del timbrado productivo**; ficha IT-1364, no lanzar) | Devoluciones de ventas de público en general y la global. **Sustituye a F6 para la global:** antes de generarla, la global lleva el importe neto y no hay egreso; después, egreso relacionado con la global solo por lo incorporado; varias globales con reparto proporcional (propuesta); lo no incorporado se ajusta en cuentas por cobrar o saldo a favor; egreso ≠ reembolso. La nominativa sigue con BR-FIS-003. Sección «Enmienda DEC-357» |
+| Enmienda DEC-358 (2026-12-30; propuesta cerrada por Ortega con siete ajustes; **Borrador: requiere validación del contador antes del timbrado productivo**; extensión de IT-1364, no lanzar) | Relaciones fiscales y efectos de los egresos (pregunta 41): trazabilidad completa sin modificar comprobantes; el egreso va al comprobante vigente donde quedó la operación (reexpedida o nominativa), nunca a un UUID cancelado; egresos previos contra una global que se regulariza se listan y se agrupan como pasos con autorización; relaciones 01, 03 y 04 por validar; FIN solo expone datos, sin libro contable. Matriz de cumplimiento, doce escenarios y CP-FIS-506 a 521. Sección «Enmienda DEC-358» |
 
 ## 1. Objetivo
 
@@ -1265,3 +1266,101 @@ Rutas relativas a `refaccionarias-platform/src/backend/Modulos/`.
 8. Tope del egreso por el total del documento en vez de lo incorporado (CP-FIS-497, 503).
 9. Relacionar el egreso con una global cancelada o emitir con la regularización abierta (CP-FIS-504).
 10. Cambiar el camino de la nominativa (CP-FIS-505).
+
+## Enmienda DEC-358: relaciones fiscales y efectos de los CFDI de egreso (pregunta 41; precisa «Enmienda DEC-355», «Enmienda DEC-357» y §6.1 punto 13) (2026-12-30)
+
+**Borrador: requiere validación del contador antes del timbrado productivo.** La pregunta 41 es una **propuesta cerrada por Ortega; el contador la confirma** (DEC-358, con los siete ajustes aprobados). Sin timbrado productivo hasta esa confirmación y la validación de XML, catálogos, estados y cancelaciones contra el SAT y el PAC. **Nada de esta sección está implementado** salvo lo que la matriz (§1) marca «Hoy cumple». Ficha: extensión DEC-358 de IT-1364, «No lanzar». No se copia ni se parafrasea texto legal.
+
+### 1. Matriz de cumplimiento contra el código actual (solo lectura)
+Leído en `docs/dec-355-regularizacion-fiscal` (mismo código que `main`, 2026-12-30). Rutas relativas a `refaccionarias-platform/src/backend/Modulos/Fiscal/` salvo que se indique. «Hoy cumple» = ya lo hace el código; «Falta» = documentado, no construido.
+
+| Requisito (sección de DEC-358) | Estado | Evidencia |
+|---|---|---|
+| §1 No se modifica un comprobante timbrado; cancelados conservados | Hoy cumple | La cancelación solo cambia estado y `activo` (`Fiscal.Aplicacion/Cola/ProcesadorDeCola.Cancelacion.cs:243-253`); no hay borrado de `fis_*` (convención de §6.1 punto 5) |
+| §1 Relación comercial separada de la fiscal | Hoy cumple | Venta en `ven_documento` (VEN); relación fiscal en `fis_comprobante_documento` y `fis_comprobante_relacion` (`database/migrations/fis/0002_comprobantes_cola_bitacora.sql:153-202`) |
+| §2 Cancelación 04 y reexpedición | Falta | El 04 no se admite (`Fiscal.Aplicacion/Comprobantes/CancelarComprobante.cs:23-24` solo 02 y 03); diseño en «Enmienda DEC-355», IT-1359 |
+| §2 Relación CFDI 04 en la reexpedida | Falta; **por validar** (Anexo 20 y PAC) | Hoy la relación 04 solo la usa la sustitución (`Fiscal.Aplicacion/Comprobantes/SolicitarComprobante.cs:106`, `RelacionDeSustitucion`); el motivo 04 de cancelación se rechaza (`CancelarComprobante.cs:64`) |
+| §3 Todas las globales de los cobros | Falta | Depende de FIS-COB-2/3 (SPEC-FIS-004) y de IT-1359 (CP-FIS-468) |
+| §3 pasos 6 a 8 (`PPD` y complementos por cobros previos) | Falta; **pendiente del contador y del PAC** | Bloqueado por `fis.regularizacion.pendiente_del_contador` (SPEC-FIS-004 §5.4) |
+| §4 Egreso por descuento posterior | Falta (segunda versión) | Hoy solo hay egresos por devolución (`Fiscal.Aplicacion/NotasDeCredito/EmisionDeNotasDeCredito.cs:283-284`); DEC-356 (6) |
+| §5 Egreso por devolución con conceptos e impuestos | Hoy cumple (contado) | `EmisionDeNotasDeCredito.cs:364-375`, `:584-588`; relación con el UUID `:411`, `:479-481` |
+| §5 y ajuste 7: tipo de relación 01 o 03 | Parcial; **por validar** (Apéndice 2 y PAC) | Es un parámetro (`fis.egreso_tipo_relacion`, `Fiscal.Contratos/DeclaracionFiscal.cs:55`; lectura `EmisionDeNotasDeCredito.cs:211-212`), no una regla por caso |
+| §6 Nunca contra un UUID cancelado | Hoy cumple en lo básico | El egreso busca la factura **vigente** por `ampara_activo` (`EmisionDeNotasDeCredito.cs:289-292`) y espera si no está `timbrado` (`:298`); una global cancelada deja `activo = 0` (`ProcesadorDeCola.Cancelacion.cs:253`) |
+| §6 casos A y B (reexpedida o nominativa) | Hoy cumple por construcción, **sin probar** | Al amparar la reexpedida o la nominativa, `ampara_activo` apunta a ella y el egreso la toma; falta la prueba y la espera con regularización abierta (CP-FIS-475, IT-1359) |
+| §6 caso C (egreso previo contra la global original) | Parcial | La global con egresos vivos no se cancela (`CancelarComprobante.cs:129-131`, `:205-210`; cola `ProcesadorDeCola.Cancelacion.cs:212`); falta listarlos en la propuesta y agruparlos como pasos (ajuste 5) |
+| §7 El sistema determina el CFDI elegible | Hoy cumple | No hay ruta para elegir el CFDI del egreso: lo da `ampara_activo` |
+| §8 Varios UUID con importe atribuible | Parcial | Una relación por par (`0002…sql:202`), sin columna de importe atribuible; el tope evita doble devolución (`EmisionDeNotasDeCredito.cs:315-322`) y la llave `devolucion_activa` (`0002…sql:166`, `:175`) un solo egreso |
+| §10 Idempotencia y concurrencia | Hoy cumple en egreso | Llave `devolucion_activa`; reintento idempotente (enmienda de reintento, DEC-195) |
+| §11 Egreso sin movimiento bancario | Hoy cumple | FIS no llama a POS ni a FIN al emitir (regla dura 3; el dinero lo mueve la devolución en VEN, `Ventas/Ventas.Aplicacion/DevolverVenta.cs:232-264`) |
+| §11 y ajuste 6: datos para el registro contable | Parcial | FIN y VEN publican eventos y lecturas (`ven.devolucion.registrada`, SPEC-VEN-003 §5.1); **no hay libro contable ni declaraciones** (`CLAUDE.md`) |
+| §12 Validación previa al timbrado | Parcial | Validador del armado y vista previa del proveedor; falta la regla de elegibilidad de §4 |
+
+### 2. Información mínima a conservar (§9)
+- **Comercial (VEN, FIN):** venta, líneas, devoluciones con condición y resolución, abonos, descuentos, saldo.
+- **Fiscal (FIS):** cada CFDI con UUID, tipo, estado, fechas, XML y acuse; cada relación con tipo e **importe atribuible** (columna nueva propuesta en `fis_comprobante_relacion`, aditiva); motivo y acuse de cada cancelación.
+- **Trazabilidad:** importe → venta o abono → CFDI que lo ampara → CFDI que lo corrige, sin huecos (invariante de «Enmienda DEC-355» §6).
+
+### 3. Prohibiciones (§10)
+1. Modificar un XML timbrado. 2. Eliminar un CFDI cancelado o su relación. 3. Cambiar un UUID histórico. 4. Inventar relaciones. 5. Relacionar un egreso nuevo con un UUID cancelado si hay uno vigente. 6. Elegir libremente el CFDI del egreso. 7. Duplicar un descuento o una devolución entre CFDI. 8. Emitir la nominativa sin reconstruir la cadena. 9. Marcar como implementado lo solo documentado. Control: idempotencia por paso y por egreso; orden de bloqueos `ven_documento` → FIS → FIN (DEC-349 punto 4).
+
+### 4. Validación previa al timbrar un egreso (§12; propuesta)
+Antes de armar: (i) el comprobante relacionado está `timbrado` y ampara hoy la operación; (ii) ninguna regularización abierta sobre él (CP-FIS-475); (iii) Σ egresos vivos de la operación + este ≤ lo amparado o incorporado atribuible; (iv) el tipo de relación está configurado y vigente en el catálogo; (v) la vista previa del proveedor coincide.
+
+### 5. Tabla de decisiones (§13)
+
+| Situación | Destino del egreso | Estado |
+|---|---|---|
+| Venta en global vigente, devolución | La global (DEC-357) | Hoy cumple (contado) |
+| Operación que siguió en la reexpedida | La reexpedida vigente | Falta prueba (CP-FIS-507) |
+| Operación retirada y facturada nominativa | La nominativa vigente | Falta prueba (CP-FIS-508) |
+| Egreso previo contra la global original | Inconsistencia: se lista y se regulariza (cancelar y reemitir como pasos agrupados) | Falta; por validar con el contador |
+| Global en regularización abierta | Espera | IT-1359 (CP-FIS-475) |
+| Descuento posterior en nominativa | Egreso relación 01 al UUID vigente | Segunda versión (DEC-356 (6)) |
+
+### 6. Escenarios (§15; importes inventados)
+
+| # | Escenario | Comercial | Fiscal | Contable (datos de FIN) | Riesgo |
+|---|---|---|---|---|---|
+| 1 | Global de marzo cancelada y reexpedida por una nominativa | Sin cambio en ventas ni cobros | Global original cancelada (04), reexpedida sin la venta, nominativa; relaciones registradas | Sin movimiento | Venta sin documento entre pasos: retención (DEC-355) |
+| 2 | Descuento posterior en la reexpedida | Descuento registrado en FIN | Egreso relación 01 a la reexpedida, repartido por concepto (segunda versión) | Descuento expuesto por FIN | Relacionar con la original cancelada |
+| 3 | Descuento posterior en nominativa | Descuento en FIN | Primera versión: no se admite (aviso); segunda: egreso 01 al UUID vigente | Ninguno en primera versión | Aplicar el descuento sin egreso |
+| 4 | Egreso emitido antes de cancelar la global | Devolución ya registrada | Inconsistencia: el 04 no procede hasta cancelar el egreso; se agrupa en la regularización | Sin movimiento nuevo | Cancelar la global con relacionados vivos |
+| 5 | Devolución parcial sobre nominativa | Devolución en VEN, inventario y dinero | Egreso al `I` vigente (BR-FIS-003) | Devolución y reembolso o saldo a favor | Egreso = reembolso |
+| 6 | Devolución sobre global | Igual | Egreso a la global (DEC-357) | Igual | Egreso por lo no incorporado |
+| 7 | Venta con tres abonos en periodos distintos | Abonos en FIN | Tres globales identificadas; regularización de todas (pasos 6 a 8 pendientes) | Sin movimiento | Excluir dos veces un cobro |
+| 8 | Operación con dos egresos | Dos devoluciones | Dos egresos, tope Σ ≤ amparado | Dos devoluciones | Doble devolución |
+| 9 | Egreso sobre UUID cancelado | — | Rechazado: espera al vigente | — | Relación inválida |
+| 10 | Cancelación de global con relacionados | — | 422 `fis.comprobante.con_relacionados` con la lista | — | Cancelar sin cancelar antes los egresos |
+| 11 | Dos regularizaciones simultáneas del mismo periodo | — | Un grupo, una cancelación y una reexpedición | — | Doble cancelación |
+| 12 | Error en emisión o cancelación y reintento | — | `incompleta` y reintento idempotente; nunca dos documentos | — | Duplicar un timbre |
+
+### 7. Casos de prueba y mutaciones (propuestos; sin implementar)
+
+| Caso | Pasa si |
+|---|---|
+| CP-FIS-506 | Escenario 1: tras registrar los tres pasos, la cadena venta → original (cancelada) → reexpedida → nominativa se lee completa; XML y UUID originales sin cambio |
+| CP-FIS-507 | Caso A: devolución de una venta que siguió en la reexpedida: el egreso se relaciona con la reexpedida, nunca con la original |
+| CP-FIS-508 | Caso B: devolución de la venta regularizada: el egreso se relaciona con la nominativa |
+| CP-FIS-509 | Caso C: global con un egreso vivo: la propuesta de regularización lo lista; autorizar sin las dos autorizaciones de la cancelación y reemisión del egreso responde 422 `fis.regularizacion.egreso_sin_autorizacion`; nunca se cambia su UUID ni su relación |
+| CP-FIS-510 | Escenario 10: cancelar la global con egresos vivos: 422 `fis.comprobante.con_relacionados` (como hoy) |
+| CP-FIS-511 | Escenario 9: forzar el armado de un egreso con la global cancelada y sin reexpedida: espera; ninguna relación con el UUID cancelado |
+| CP-FIS-512 | §7: ninguna ruta acepta un `relacionadoId` elegido por el usuario para el egreso |
+| CP-FIS-513 | Escenario 8: dos devoluciones de la misma venta, tarea y reintento a la vez: dos egresos, uno por devolución, Σ ≤ amparado |
+| CP-FIS-514 | §8: egreso repartido entre dos globales: dos relaciones con su importe atribuible; Σ = egreso |
+| CP-FIS-515 | Ajuste 4: descuento en nominativa facturada en primera versión: aviso y 422 (CP-FIS-481); ningún egreso |
+| CP-FIS-516 | Ajuste 2: regularización con cobros: la propuesta muestra los pasos 6 a 8 como «pendiente del contador» y `autorizar` responde 422 `fis.regularizacion.pendiente_del_contador` |
+| CP-FIS-517 | Ajuste 3: la reexpedida registrada a mano sin relación 04 se acepta mientras la relación esté «por validar»; con relación, se guarda tal cual sin inventar otra |
+| CP-FIS-518 | Ajuste 6: emitir un egreso no crea filas en POS ni en FIN (conteo antes y después) |
+| CP-FIS-519 | Escenario 11: dos regularizaciones simultáneas del mismo periodo: un grupo (CP-FIS-466) |
+| CP-FIS-520 | Escenario 12: emisión fallida y reintento del egreso: un egreso, un timbre en el simulador |
+| CP-FIS-521 | §1: ninguna prueba de esta enmienda modifica ni borra filas de `fis_comprobante`, `fis_comprobante_xml` o `fis_comprobante_relacion` de un comprobante timbrado o cancelado (conteo y huella antes y después) |
+
+**Mutaciones que deben morir:** (1) relacionar el egreso con la global original cancelada (CP-FIS-507, 511); (2) tomar el CFDI del cuerpo de la petición (CP-FIS-512); (3) reasignar o borrar la relación de un egreso previo (CP-FIS-509, 521); (4) cancelar la global con egresos vivos (CP-FIS-510); (5) emitir un segundo egreso por la misma devolución (CP-FIS-513); (6) perder el importe atribuible de una de las relaciones (CP-FIS-514); (7) emitir egreso por descuento en la primera versión (CP-FIS-515); (8) autorizar con cobros sin el contador (CP-FIS-516); (9) inventar la relación 04 en la reexpedida (CP-FIS-517); (10) mover dinero al emitir el egreso (CP-FIS-518).
+
+### 8. Riesgos y propuesta por etapas (§16)
+- **Riesgo alto:** el caso C (egresos previos contra una global que se regulariza) y la reexpedición, porque afectan a todas las ventas del periodo.
+- **Etapa 1 (documental, este cambio):** criterio, matriz y escenarios; pregunta 41 al contador.
+- **Etapa 2 (IT-1359):** regularización manual con retención y espera del egreso.
+- **Etapa 3 (IT-1364 con su extensión DEC-358):** egreso al comprobante vigente tras la reexpedición, egresos relacionados listados y agrupados en la propuesta, importe atribuible por relación.
+- **Etapa 4 (segunda versión, con el contador):** egreso por descuento posterior (relación 01) y pasos 6 a 8 de los cobros.
+- **Etapa 5:** timbrado productivo, solo tras la confirmación del contador y la validación contra el SAT y el PAC (DEC-295, DEC-311).

@@ -801,3 +801,46 @@ Fundamento que cita la decisión, sin parafrasear: **art. 29 del CFF** y **Apén
 **Análisis del código, documentos afectados, pruebas y ficha:** SPEC-FIS-001, «Enmienda DEC-357» (archivo:línea leídos), con CP-FIS-493 a 505 y sus mutaciones; nota en SPEC-VEN-003 y en SPEC-FIS-004 §12 (pregunta 9); preguntas 21 y 40A/40B del cuestionario. Ficha **IT-1364** «No lanzar», compleja: comparte archivos con IT-1358, IT-1359, IT-1348 y FIS-COB-3 y **no va en paralelo** con ninguna.
 
 **Pendiente de validación del contador antes del timbrado productivo:** 40A y 40B; el reparto entre varias globales (c); el egreso de una venta incorporada por cobros (5); el tipo de relación del egreso con la global (pregunta 20).
+
+**DEC-358 (2026-12-30, Ortega: propuesta «Cierre fiscal y funcional, pregunta 41: relaciones fiscales y efectos de los CFDI de egreso» (16 secciones) y «apruebo los siete ajustes y registro esto como DEC-358», transmitido por el coordinador; Aprobada como criterio. **Borrador: requiere validación del contador antes del timbrado productivo.** La pregunta 41 queda como **«propuesta cerrada por Ortega; el contador la confirma»**. El timbrado productivo sigue bloqueado hasta esa confirmación y la validación de XML, catálogos, estados y cancelaciones contra el SAT y el PAC. Precisa DEC-355, DEC-356 (6) y (7) y DEC-357; desarrolla la pregunta 41 del cuestionario. **No cambia ninguna BR aprobada.** Siguen DEC-295, DEC-310 y DEC-311. Solo documentación: nada se marca como implementado):**
+
+*Marcas.* «Decisión de Ortega» es su propuesta con los siete ajustes; «**Pendiente del contador**» o «**por validar**» queda abierto. No se copia ni se parafrasea texto legal: se citan el Anexo 20, el Apéndice 2 de la Guía de llenado del CFDI global y la pregunta 22 del cuestionario por su nombre.
+
+(1) **Trazabilidad (§1).** Cadena completa venta → global → cancelación → global reexpedida → nominativa → egreso → pago → devoluciones. Ningún comprobante se modifica retroactivamente; se conservan XML, UUID, estados, fechas y relaciones. La relación **comercial** y la **fiscal** se guardan por separado.
+
+(2) **Global → nominativa (§2).** Identificar la operación y la global; verificar abonos, complementos, descuentos, devoluciones y egresos relacionados; determinar **todas** las globales afectadas; cancelar con motivo SAT 04; reexpedir la global sin la operación; emitir la nominativa; conservar las relaciones. El **motivo de cancelación 04** no es el **tipo de relación CFDI 04**. La nominativa no duplica el ingreso de la global.
+- **Ajuste 3:** la relación CFDI 04 en la global reexpedida va «**cuando corresponda; por validar contra el Anexo 20 y el PAC**», sin implementar. La reexpedición no es una sustitución 01 (DEC-355).
+
+(3) **Abonos en distintos periodos (§3).** Pasos 1 a 5 y 9, **firmes**: identificar pagos, fechas, importes y cada global; reconstruir importes; regularizar las globales afectadas conservando las demás operaciones; impedir que un cobro quede en la global y en la nominativa; no emitir la nominativa sin reconstruir antes la cadena; procedimiento controlado.
+- **Ajuste 2:** los pasos 6 a 8 (nominativa `PPD` y complementos por los cobros ya recibidos) quedan como «**propuesta pendiente del contador y de la validación con el PAC**». Es el tratamiento de pagos anteriores que la pregunta 38 acordó no inventar. Requisito fijo: cuadrar al centavo. Sigue el bloqueo `fis.regularizacion.pendiente_del_contador`.
+
+(4) **Descuento posterior (§4).** No se modifica ni cancela la factura: egreso con relación 01 al UUID vigente, repartido en proporción entre los conceptos afectados con sus bases y tasas.
+- **Ajuste 4:** la regla de la primera versión de DEC-356 (6) **se mantiene**: la nominativa facturada completa no admite descuento por liquidación. Este punto es el **mecanismo fiscal de la segunda versión** y de los descuentos comerciales posteriores autorizados.
+
+(5) **Devolución (§5).** Registrar la devolución física; identificar la venta y su CFDI vigente, los conceptos y cantidades, los importes e impuestos; egreso (relación 03 cuando aplique); inventario y movimiento financiero por separado. La devolución física no es la devolución del dinero (DEC-357).
+- **Ajuste 7:** los tipos de relación 01 y 03 de un egreso relacionado con una global van «**cuando aplique, por validar contra el Apéndice 2 de la guía y el PAC**», sin marcarlos implementados (hoy el tipo de relación es un parámetro, `fis.egreso_tipo_relacion`).
+
+(6) **Egreso nuevo nunca contra un UUID cancelado si hay uno vigente (§6).**
+- **Caso A:** la operación siguió en la global reexpedida → el egreso va a la **reexpedida vigente**.
+- **Caso B:** la operación salió de la global y se facturó nominativa → el egreso va a la **nominativa vigente**.
+- **Caso C:** un egreso ya emitido contra la global original antes de cancelarla es una **inconsistencia fiscal** que requiere regularización documental. No se cambia su UUID, no se reasigna sin documentación, no se elimina la relación ni se altera el XML. Se cancela y sustituye cuando proceda. Antes de cancelar cualquier CFDI se comprueba que no tenga relacionados que lo impidan.
+- **Ajuste 5:** antes de proponer el 04, el sistema **lista los egresos relacionados** con la global. La regularización incluye cancelar y reemitir esos egresos como **pasos agrupados**, con autorización de Ortega y del contador, «**por validar con el contador**». Un comprobante con relacionados vigentes no se cancela hasta cancelar sus relacionados (pregunta 22; hoy `CancelarComprobante.cs:129-131`).
+
+(7) **Tras una reexpedición (§7).** El egreso va al comprobante donde quedó documentada la operación. No se elige libremente el CFDI: el sistema determina los elegibles por trazabilidad.
+
+(8) **Varios CFDI relacionados (§8).** Se conservan todos los UUID, el tipo de relación y el importe atribuible, sin doble descuento ni doble devolución.
+
+(9) **Información mínima (§9).** La comercial, la fiscal y la de trazabilidad (detalle en SPEC-FIS-001, «Enmienda DEC-358» §2).
+
+(10) **Prohibiciones y control (§10).** Las nueve prohibiciones de la propuesta, más concurrencia e idempotencia (regla dura 11). Lista en la enmienda §3.
+
+(11) **Tres registros independientes (§11).** Comercial (VEN), fiscal (FIS) y contable. Un egreso no genera movimiento bancario ni un segundo ajuste comercial.
+- **Ajuste 6:** el registro «contable» es solo que **FIN expone datos y eventos** (descuentos, devoluciones, IVA y ajustes, aplicación de pagos). **No hay libro contable ni cálculo de declaraciones** (`CLAUDE.md`, «Qué NO construir»; D-2 de DEC-353).
+
+(12) **Validación previa al timbrado (§12)** y **tabla de decisiones (§13):** enmienda §4 y §5.
+
+(13) **Entregables (§14 a §16).** Revisión documental, matriz de cumplimiento contra el código (solo lectura, archivo:línea), doce escenarios con resultado comercial, fiscal y contable, riesgos y propuesta por etapas: SPEC-FIS-001, «Enmienda DEC-358». Restricciones: sin XML modificados, sin eliminar cancelados, sin inventar relaciones, sin cambiar UUID históricos, y nada marcado como implementado si solo está documentado.
+
+**Casos y ficha.** CP-FIS-506 a 521 y sus mutaciones (enmienda §7). **No hay ficha nueva:** se **extiende IT-1364** con la sección «Extensión DEC-358» (egreso al comprobante vigente tras la reexpedición; caso C y egresos relacionados como pasos de la regularización), coordinada con IT-1359. Sigue «No lanzar».
+
+**Pendiente de validación del contador antes del timbrado productivo:** pregunta 41 completa (propuesta cerrada por Ortega); pasos 6 a 8 de (3); la relación CFDI 04 de la reexpedida (Anexo 20 y PAC); las relaciones 01 y 03 de egresos a una global (Apéndice 2 y PAC); la cancelación y reemisión agrupada de egresos relacionados (5); el mecanismo de descuento posterior de la segunda versión (4).
