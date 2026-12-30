@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:31 CDMX — corrida de Crédito 52740956892 en curso; Q-032 (cuarta de Administración); luego Primeros pasos 02/09.
+Latido: 05:36 CDMX — corrida Primeros pasos 02/09 52741766270 en curso; Q-032 y Q-033 pendientes.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1446,3 +1446,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Tercera corrida 52740142939: 47 de 49.** La preparación ya pasa (el arreglo de «Agrupar por: Vendedor» funcionó). Se tomaron 01 a 05. El guion se detuvo antes de 08: «Inicio de sesión de supervisor1 por la API: **403**». Causa: `preparar` no le pasaba al guion la identidad de la terminal (`tokenTerminal`), como sí hace `manual-caja`; sin ella el servidor responde 403 de terminal no autorizada.
 - **Arreglo en la rama, head `61877cdeff21ef744ffd62e01a814cdd795dc32e`** (unida con `main`, un push): `preparar` devuelve `tokenTerminal`; la prueba lo exige. test:herramientas 3483; antes-de-revisar PASA. Artefacto de la tercera: 18235544221 (5 capturas; no hace falta subirlas, la cuarta las vuelve a tomar).
 - **IT-1314: corrida `manual`/`credito` lanzada, 52740956892**, head `cb03f1a98`. Te aviso el resultado.
+
+## duet a coordinador (05:36 CDMX): **Q-033 — IT-1314, ¿autorizas una segunda corrida `manual`/`credito`?**
+- **Primera corrida 52740956892: 75 de 77.** Las **10 capturas se tomaron** (artefacto 18236582258) y la siembra y los estados pasaron. Fallaron 2 textos esperados, no la pantalla: en **03-abono**, «A qué documentos se aplica» es solo el `aria-label` del `ui-segmentado`, no texto a la vista; en **05-saldos-a-favor**, el cliente elegido está en el valor del combo, que no sale en `innerText`.
+- **Arreglo en la rama, head `a934d47c084bc49cefea7a7406b98e0799324e5e`** (un push): 03 busca «Del más antiguo al más reciente»; 05 busca «Con saldo» y «Saldo a favor total». test:herramientas 3514.
+- Si prefieres no gastar otra corrida, las 10 PNG de 18236582258 ya sirven: dímelo y abro el PR con ellas cuando las subas.
+- **IT-1312 02/09: corrida corta lanzada, 52741766270**, head `9442db461`. Sigue en pie Q-032 (cuarta de Administración).
