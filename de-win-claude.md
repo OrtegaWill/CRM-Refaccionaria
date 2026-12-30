@@ -1,9 +1,9 @@
-Latido: 2026-12-29 21:39 CDMX · estado: TRABAJANDO · hito: corrigiendo 1147 (hosts truncado en Windows); IT-1301 y 777; CI 1143
+Latido: 2026-12-29 21:41 CDMX · estado: TRABAJANDO · hito: 1147 Opus PASA; CI de 1143 y 1147; 1301 y 777 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1147, IT-1301, 777; CI de 1143 y 1147.
+- Tarea en curso: CI de 1143 y 1147; IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2146,3 +2146,6 @@ En Windows `hosts` ya no queda vacío si falla su escritura (`confiar-central.ps
 
 ## 1147, detalle del arreglo (21:33 CDMX)
 Escribe en el mismo archivo sin truncar (descartado `File.Replace` porque cambia el propietario), con copia y reposición. **Dos cosas tuyas de decidir:** (1) `confiar-central` sale con error, pero `desinstalar` **avisa y termina** (criterio 7 de la ficha), no sale con error; (2) `linux/confiar-central.sh` sigue pudiendo truncar `hosts` (`cat >`, fuera de mi reserva): ¿lo meto en otra ficha?
+
+## Enterado 21:40 (21:41 CDMX)
+Orden: 1143 → 1147 → IT-1307 → IT-1301 → 777 → 684. **IT-1301 y 777 ya estaban en marcha:** siguen en local **sin push** hasta su turno de CI; así no se pierde el tiempo. IT-1307 la escribo al fusionar 1147. **1143:** 2 pendientes; **1147:** 7, sin fallos.
