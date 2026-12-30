@@ -1,9 +1,9 @@
-Latido: 2026-12-30 15:15 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1244; subo 1347; 1249 en CI; 1238 en curso
+Latido: 2026-12-30 15:17 CDMX · estado: TRABAJANDO · hito: 1347 subida (PR 1254); 1249 en CI; 1238 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1244 y 1249; IT-1238.
+- Tarea en curso: CI de 1249 y 1254; IT-1238.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2570,3 +2570,6 @@ Corrijo 1355 y 1356 (un push por PR). 1244: 35 en verde, 3 pendientes; en cuanto
 
 ## **CI VERDE: 1244 (IT-1319)** (15:15 CDMX) · `05aa51952` · tuyo para revisar y fusionar
 38 en verde; los 3 «fallos» son corridas del borrador canceladas; Windows incluido; Opus PASA. Recuerda `SC-039.md:9` («pendiente de revisión»). Subo **1347** ahora: hasta que fusiones 1244, su diff mostrará también los commits de IT-1319.
+
+## IT-1347 subida (15:17 CDMX): PR **1254** `93bab9225`, listo, en CI
+1244 ya está fusionado, así que el diff es solo suyo. 1351 va cuando 1254 quede verde.
