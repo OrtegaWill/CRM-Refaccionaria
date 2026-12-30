@@ -294,6 +294,7 @@ function apiDeMentira({
     total: 300,
     saldoPorPagar: 300,
   });
+  let tolerancia = null;
   const responder = (metodo, ruta, cuerpo, token) => {
     const [camino] = ruta.split('?');
     if (metodo === 'POST' && camino === '/pos/cajas') {
@@ -307,6 +308,10 @@ function apiDeMentira({
       if (cuerpo.version !== x.version) return [409, null];
       Object.assign(x, { activa: cuerpo.activa, version: x.version + 1 });
       return [200, x];
+    }
+    if (metodo === 'PUT' && camino === '/core/parametros/pos.tolerancia_diferencia') {
+      tolerancia = cuerpo;
+      return [200, { codigo: 'pos.tolerancia_diferencia', ...cuerpo }];
     }
     if (metodo === 'GET' && camino === '/pos/cajas') return [200, { datos: cajas }];
     if (metodo === 'GET' && camino === '/pos/turnos/actual')
@@ -343,7 +348,7 @@ function apiDeMentira({
       return { token: `token-${acceso}` };
     },
   };
-  return { c, llamadas, cajas, pendientes };
+  return { c, llamadas, cajas, pendientes, tolerancia: () => tolerancia };
 }
 
 /** Lo que deja la siembra común (`sembrarManual`) y que este capítulo usa. */
@@ -390,9 +395,12 @@ describe('preparar', () => {
         .filter((l) => l.metodo !== 'GET' && l.ruta !== '/core/sesiones')
         .map((l) => [l.metodo, l.ruta.replace(/[0-9a-f-]{36}/, ':id'), l.token]),
     ).toEqual([
+      ['PUT', '/core/parametros/pos.tolerancia_diferencia', 'token-admin'],
       ['POST', '/pos/cajas', 'token-admin'],
       ['PUT', '/pos/cajas/:id', 'token-admin'],
     ]);
+    // La tolerancia del corte queda en 0 en la sucursal: la diferencia de la captura 08 pide autorización.
+    expect(api.tolerancia()).toEqual({ nivel: 'sucursal', valor: '0' });
     expect(api.llamadas.some((l) => l.ruta === '/pos/turnos' && l.metodo === 'POST')).toBe(false);
     // Los tres documentos de la siembra común, por cliente y en su uso; el de otro cliente no se toma.
     expect(x.pendientes.map((d) => [d.folio, d.cliente, d.total])).toEqual([

@@ -202,6 +202,9 @@ export async function leerEstados(c, { t, tc, ts }, { clientes, motivoDeRetiro }
 
 // ——— Siembra del capítulo ———
 
+/** El parámetro del corte que perdona diferencias por forma de pago (BR-POS-003). */
+export const PARAMETRO_TOLERANCIA = 'pos.tolerancia_diferencia';
+
 export async function preparar(c, s, { estado, plan = planDeSiembra() } = {}) {
   exigirEntornoDesechable(estado);
   const t = s.admin;
@@ -209,6 +212,13 @@ export async function preparar(c, s, { estado, plan = planDeSiembra() } = {}) {
   const sesion = async (u) => (await c.iniciarSesion(u.acceso, u.contrasena)).token;
   const tc = await sesion(cajero);
   const ts = await sesion(supervisor);
+
+  // 0. Tolerancia del corte en 0 (DEC del coordinador, 01:48 CDMX): la captura 08 necesita que la diferencia pida autorización.
+  // Sin valor del negocio ya rige 0 (migración pos/0001), pero se fija para no depender de lo que otro capítulo o la siembra hagan.
+  await c.exigir([200], 'PUT', `/core/parametros/${PARAMETRO_TOLERANCIA}`, {
+    token: t,
+    cuerpo: { nivel: 'sucursal', valor: '0' },
+  });
 
   // 1. Una caja inactiva para la lista de Cajas (se da de alta y se desactiva, como en la pantalla).
   const alta = await c.exigir([201], 'POST', '/pos/cajas', {
