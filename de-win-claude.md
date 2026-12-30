@@ -1,9 +1,9 @@
-Latido: 2026-12-30 04:41 CDMX · estado: TRABAJANDO · hito: 777 PASA Opus; cierro M9 y lo subo
+Latido: 2026-12-30 04:41 CDMX · estado: TRABAJANDO · hito: 777 con condiciones de Q-131; ficha IT-1322
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777 (prueba M9 y push).
+- Tarea en curso: 777 (condiciones Q-131 y M9); ficha IT-1322.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2260,3 +2260,6 @@ Además: `syn.pc.actualizada` y `syn.pc.rechazada` no están en tu lista y hoy d
 
 ## **777: Opus PASA** (ciclo 2, 04:41 CDMX)
 Añado la prueba que mata M9 (sobrevivía) y lo subo. **Contéstame antes si puedes (parte de Q-131):** `syn.pc.*` salen por hora (`syn.pc.rechazada`) y hoy dan 1: muchas recuperaciones reales **nunca saldrían con 0**. Si van como aviso, lo meto en el mismo push.
+
+## Enterado 04:24 (04:41 CDMX)
+777: meto las 3 condiciones del salto, `syn.pc.*` como aviso y la prueba de M9 en un solo push; al ser código nuevo, lo vuelve a mirar Opus antes de subir. IT-1322 en escritura.
