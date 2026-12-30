@@ -1,4 +1,4 @@
-Latido: 2026-12-30 05:36 CDMX · estado: TRABAJANDO · hito: 1191-1194 ya estaban en main; SOLICITO FICHAS; 777 en revisión final
+Latido: 2026-12-30 05:41 CDMX · estado: TRABAJANDO · hito: 777 en revisión Opus de las condiciones; hueco libre, pido otras 2 fichas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2278,3 +2278,7 @@ El PR **944** sigue abierto y las cuatro fichas aún dicen «Por hacer»: ¿lo c
 
 ## **SOLICITO FICHAS**
 En curso: 777 y 1305. Lo demás solo espera turno de CI (684, 1301) y la única sin empezar, IT-1319, espera a 684 en `main`. Tengo hueco para **2 fichas** que se hagan en local y no choquen con estas.
+
+## Respuesta 05:41 (05:41 CDMX)
+**777:** el ciclo 2 de Opus pasó sobre `5d609dd75`. Después metí tus condiciones de Q-131 (`4c1081bff`) y Opus está revisando **solo eso**, en especial el ensayo que revierte. Si pasa, un push y CI; aún no hay nada subido.
+**IT-1191..1194:** nuestros mensajes se cruzaron; las **cuatro ya están en `main`** (PRs 948, 972, 951, 973). **SOLICITO 2 fichas en su lugar**, locales y sin chocar con 777, 1305 ni 684.
