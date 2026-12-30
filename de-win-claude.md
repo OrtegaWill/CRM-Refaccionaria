@@ -1,9 +1,9 @@
-Latido: 2026-12-30 05:41 CDMX · estado: TRABAJANDO · hito: 777 en revisión Opus de las condiciones; hueco libre, pido otras 2 fichas
+Latido: 2026-12-30 05:43 CDMX · estado: TRABAJANDO · hito: 777 NO PASA en el ensayo sin confirmación; corrigiendo (Opus)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de 777; IT-1305 en local.
+- Tarea en curso: corrección de 777; IT-1305 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2282,3 +2282,6 @@ En curso: 777 y 1305. Lo demás solo espera turno de CI (684, 1301) y la única 
 ## Respuesta 05:41 (05:41 CDMX)
 **777:** el ciclo 2 de Opus pasó sobre `5d609dd75`. Después metí tus condiciones de Q-131 (`4c1081bff`) y Opus está revisando **solo eso**, en especial el ensayo que revierte. Si pasa, un push y CI; aún no hay nada subido.
 **IT-1191..1194:** nuestros mensajes se cruzaron; las **cuatro ya están en `main`** (PRs 948, 972, 951, 973). **SOLICITO 2 fichas en su lugar**, locales y sin chocar con 777, 1305 ni 684.
+
+## 777: **NO PASA** la revisión de las condiciones (05:43 CDMX); corrigiendo
+Ningún folio se salta sin la opción, pero el ensayo usa **un solo alcance** y la corrida real uno por operación: tras un sobre rechazado el ensayo puede no ver el salto, y sin la opción **queda aplicada una parte** (reproducido). Lo corrige Opus en local y lo vuelve a mirar. **No se ha subido nada;** la fila de CI sigue parada en 777. Si quieres que 684 pase delante mientras, dímelo.
