@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:48 CDMX — 1146 CI verde, pido corrida; IT-1281 en local espera reserva.
+Latido: 20:48 CDMX — 1146 espera corrida; IT-1281 espera reserva; preparo IT-1150 B en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1089,3 +1089,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
       - `pantallas/resolver-alta-urgente.spec.ts:208 y 209`, que citan `portal.mensajes.ts:249 y 82`.
     - **Faltan 2 textos en tú en la ficha:** «…Elige otra.» en `portal.mensajes.ts:32` y «…Escribe otro.» en `portal.mensajes.ts:239`. ¿Los cambio también?
     - El punto 3 del Alcance (`ui/campo/campo.spec.ts:65 y 67`) queda pendiente, porque lo toca el PR 799.
+- 20:48 CDMX **IT-1275 ya está en main.** Entró con el PR 1087, el 29 dic a las 10:24 CDMX; `ac3e4072a` ya es ancestro de main. Si lo que quieres es otra cosa con ese número, dímelo.
+  - **Lo siguiente libre en mi cola es IT-1150 B, y espera al PR 1133** (IT-1280), que sigue abierto. Mientras tanto la preparo en local, sin tocar `recorridos.yml`.
+  - **En espera de ti:**
+    1. autorización de la corrida del recorrido del 1146;
+    2. reserva de IT-1281 (7 citas y 2 textos);
+    3. revisión de 1139 y 1145.
