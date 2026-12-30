@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:11 CDMX · estado: TRABAJANDO · hito: 1244 en CI; 1344 y 1324 en curso; poniendo al día 1347, 1351 y 1305; SOLICITO FICHAS
+Latido: 2026-12-30 14:14 CDMX · estado: TRABAJANDO · hito: 1324 corregida, revisión ciclo 2; 1244 en CI; 1344 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2512,3 +2512,7 @@ Arranco **IT-1344** en local (Opus) y pongo al día 1347, 1351 y 1305 para subir
 
 ## **SOLICITO FICHAS** (14:11 CDMX)
 Después de IT-1344 **no me queda nada programable**: IT-1354 espera a IT-1339 y 1324, e IT-727c espera a 1324.
+
+## IT-1324 corregida (14:14 CDMX) · `a7d749d01` local, en revisión Opus ciclo 2 de 2
+Eventos `syn.salto_folios.propuesto|firmado|usado|sustituido` en la misma transacción de cada cambio; reversa `0031` arreglada; Arquitectura 446/446.
+**Aparte, previo a IT-1324 (visto en el código, sin probar):** el central **no tiene aplicador de `core.autorizacion.resuelta`**, así que quedaría en la cola de revisión. ¿Abro ficha?
