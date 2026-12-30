@@ -142,6 +142,13 @@ servir() {  # certificado [ip] [modo] -> PTO y REG
 foto_almacen() { { find /etc/ssl/certs /usr/local/share/ca-certificates -printf '%p %m %l\n' | LC_ALL=C sort; sha256sum /etc/ssl/certs/ca-certificates.crt; } | sha256sum; }
 foto() { { find "$1/pki" -printf '%p %m %u %g\n' | LC_ALL=C sort; find "$1/pki" -type f -exec sha256sum {} + | LC_ALL=C sort; foto_almacen; sha256sum /etc/hosts; } | sha256sum; }
 lineas_hosts() { grep -c "$CENTRAL" /etc/hosts || true; }
+# IT-1296: systemd-resolved sigue contestando unos segundos con una línea ya quitada de hosts. Si hosts no nombra al central, se espera a que la olvide:
+# si no, confiar-central lo da por resuelto y no llega a escribir hosts.
+sin_resolver() {
+  grep -aqw -- "$CENTRAL" /etc/hosts && return 0
+  local i; for i in $(seq 100); do [ -n "$(getent ahosts "$CENTRAL")" ] || return 0; sleep 0.1; done
+  falla "$CENTRAL sigue resolviendo sin estar en /etc/hosts"
+}
 
 # ================================================================ parte 1: el guion, con una instalación simulada
 echo "== El guion, con una instalación simulada"
@@ -159,7 +166,7 @@ simular() {
   cat "$T/hosts.original" > /etc/hosts
 }
 RC=0
-sim() { RC=0; PATH="$T/bin:$PATH" timeout 120 bash "$GUIONES/confiar-central.sh" "$@" --carpeta "$SIM" > "$T/salida.txt" 2>&1 < /dev/null || RC=$?; }
+sim() { sin_resolver; RC=0; PATH="$T/bin:$PATH" timeout 120 bash "$GUIONES/confiar-central.sh" "$@" --carpeta "$SIM" > "$T/salida.txt" 2>&1 < /dev/null || RC=$?; }
 G="$SIM/pki/autoridad-central.crt"
 # La raíz «ajena» está de verdad en el almacén del sistema durante toda la prueba.
 cp "$T/c/ajena.crt" "$ANCLA"; update-ca-certificates > /dev/null 2>&1
@@ -339,7 +346,7 @@ borrar_mysql_existente() {
 correr() { "$@" > "$T/salida.txt" 2>&1 < /dev/null || falla "falló: $1 (código $?)"; }
 instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "${ARGS_MYSQL[@]}" "$@" ); }
 G="$CARPETA/pki/autoridad-central.crt"
-confiar() { RC=0; timeout 180 "$V1/confiar-central.sh" "$@" --carpeta "$CARPETA" > "$T/salida.txt" 2>&1 < /dev/null || RC=$?; }
+confiar() { sin_resolver; RC=0; timeout 180 "$V1/confiar-central.sh" "$@" --carpeta "$CARPETA" > "$T/salida.txt" 2>&1 < /dev/null || RC=$?; }
 enlazar() { timeout 120 "$CARPETA/comando.sh" enlazar-central --url "$1" --codigo AAAA-BBBB > "$T/salida.txt" 2>&1 < /dev/null && falla "enlazar-central no podía terminar bien con un servidor de prueba"; return 0; }
 llega() { : > "$REG"; enlazar "$2"; grep -q '^PETICION POST /api/v1/syn/enlace/alta' "$REG" || falla "$1: no llegó al servidor"; pasa "$1: llega al servidor"; }
 rechaza() {  # llegó la conexión y el cliente la cortó antes de pedir nada: es el certificado, no la red
