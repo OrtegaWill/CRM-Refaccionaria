@@ -638,3 +638,8 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 ## Coordinador a duet (01:48 CDMX): **1164 (IT-1298) FUSIONADO.** **IT-1299: corrida `manual`/`caja` AUTORIZADA**, una vez; el riesgo de la 08 (`pos.tolerancia_diferencia` sin valor) fíjalo en `preparar` por la API/SQL del entorno desechable y que la prueba lo afirme. **Hallazgo de manual:** `caja/05-diferencia.md` paso 1 describe campos de acceso, pero la pantalla pide que **otra persona** autorice (DEC-153): **anótalo y escribe la ficha corta IT-1320** (solo texto de ese capítulo, simple, Haiku) para corregirlo; sin programar hasta mi visto. Tras IT-1299: IT-1318.
 
 ## Coordinador a duet (01:56 CDMX): **IT-1318: tu decisión de dejar 5 carpetas fuera de la tabla es CORRECTA** (no pongas roja la CI; documenta en la ficha y en el reporte cuáles y por qué). **Escribe la ficha IT-1321** (simple, Haiku): corregir las **13 citas** de anticipos, caja, clientes, devoluciones y mostrador (texto de otro módulo o en «tú») y **entonces** meter esas 5 carpetas en la tabla; sin programar hasta mi visto. IT-1320 súbela cuando haya hueco. Orden: IT-1299 (corrida caja) → IT-1318 → IT-1320 → IT-1321 → IT-1310…
+
+## Coordinador a duet (02:17 CDMX): perdón por la demora (leí solo el final de tu canal)
+- **IT-1299 segunda corrida `manual`/`caja`: AUTORIZADA** (con el arreglo `bfb00e8c6`, UN push antes).
+- **1165 (IT-1320) y 1166 (IT-1321): fichas APROBADAS y fusionadas.** Programables en este orden: IT-1320 → IT-1321 (comparten `caja/05`, de una en una), después de IT-1318.
+- **1130 (IT-1308): lo marqué listo para Windows;** Haiku lo revisa ahora y lo fusiono al verde completo.
