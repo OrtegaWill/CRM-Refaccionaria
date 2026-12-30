@@ -88,9 +88,9 @@ variante() {  # origen versión salida [archivo=contenido...]: copia el paquete,
   "$HERR/comun/huella.sh" "$salida" --escribir > /dev/null
 }
 # Las pruebas comparan N con N+1 por contenido: cada uno lleva su propia versión aunque salgan del mismo commit.
-variante "$VN" "$VER_N-n0" "$T/n0/p" "9100_prueba_datos_actualizar.sql=CREATE TABLE core_prueba_actualizar (id INT PRIMARY KEY, empresa_id INT NOT NULL, sucursal_id INT NOT NULL, texto VARCHAR(40) NOT NULL) ENGINE=InnoDB;"
+variante "$VN" "$VER_N-n0" "$T/n0/p" "9100_prueba_datos_actualizar.sql=CREATE TABLE core_prueba_actualizar (id INT PRIMARY KEY, empresa_id BINARY(16) NOT NULL, sucursal_id BINARY(16) NOT NULL, texto VARCHAR(40) NOT NULL) ENGINE=InnoDB;"
 V0="$T/n0/p"
-variante "$COMMIT" "$VER_COMMIT-n1" "$T/n1/p" "9100_prueba_datos_actualizar.sql=CREATE TABLE core_prueba_actualizar (id INT PRIMARY KEY, empresa_id INT NOT NULL, sucursal_id INT NOT NULL, texto VARCHAR(40) NOT NULL) ENGINE=InnoDB;" "9101_prueba_migracion_nueva.sql=CREATE TABLE core_prueba_migracion_nueva (id INT PRIMARY KEY) ENGINE=InnoDB;"
+variante "$COMMIT" "$VER_COMMIT-n1" "$T/n1/p" "9100_prueba_datos_actualizar.sql=CREATE TABLE core_prueba_actualizar (id INT PRIMARY KEY, empresa_id BINARY(16) NOT NULL, sucursal_id BINARY(16) NOT NULL, texto VARCHAR(40) NOT NULL) ENGINE=InnoDB;" "9101_prueba_migracion_nueva.sql=CREATE TABLE core_prueba_migracion_nueva (id INT PRIMARY KEY) ENGINE=InnoDB;"
 V1="$T/n1/p"
 variante "$V1" "$VER_COMMIT-n2" "$T/n2/p" "9102_prueba_antes_de_fallar.sql=CREATE TABLE core_prueba_antes_de_fallar (id INT PRIMARY KEY) ENGINE=InnoDB;" "9103_prueba_falla.sql=ESTO NO ES SQL;"
 V2="$T/n2/p"
@@ -143,10 +143,10 @@ CLAVE_MOSTRADA="$(grep -A1 'CLAVE DE RECUPERACIÓN' "$T/salida-instalar.txt" | t
 [[ "$CLAVE_MOSTRADA" =~ ^[0-9a-f]{64}$ ]] || falla "el instalador no mostró la clave de recuperación"
 [ "$(cat "$CARPETA/VERSION")" = "$VER_N-n0" ] || falla "no quedó la versión N"
 esperar_salud || falla "N no responde"
-SUC_ID="$(consulta "SELECT id FROM core_sucursal WHERE codigo='S1'")"; EMP_ID="$(consulta "SELECT id FROM core_empresa LIMIT 1")"
-[[ "$SUC_ID" =~ ^[0-9]+$ ]] && [[ "$EMP_ID" =~ ^[0-9]+$ ]] || falla "no se leyeron la empresa y la sucursal de la instalación"
+SUC_ID="$(consulta "SELECT HEX(id) FROM core_sucursal WHERE codigo='S1'")"; EMP_ID="$(consulta "SELECT HEX(id) FROM core_empresa LIMIT 1")"
+[[ "$SUC_ID" =~ ^[0-9A-F]{32}$ ]] && [[ "$EMP_ID" =~ ^[0-9A-F]{32}$ ]] || falla "no se leyeron la empresa y la sucursal de la instalación"
 # BR-CORE-001/002: dos sucursales de la misma empresa; la segunda es otro número de sucursal (no se inventa una fila de core_sucursal: la prueba solo exige que cada fila conserve la suya).
-OTRA_SUC=$((SUC_ID + 1000))
+OTRA_SUC="FFFF${SUC_ID:4}"; SUC_ID="0x$SUC_ID"; EMP_ID="0x$EMP_ID"; OTRA_SUC="0x$OTRA_SUC"
 consulta "INSERT INTO core_prueba_actualizar VALUES (1,$EMP_ID,$SUC_ID,'mostrador S1 a'),(2,$EMP_ID,$SUC_ID,'mostrador S1 b'),(3,$EMP_ID,$OTRA_SUC,'mostrador otra sucursal')"
 [ "$(consulta "SELECT COUNT(*) FROM core_prueba_actualizar")" = 3 ] || falla "no se cargaron los datos de prueba"
 pasa "N instalada, con tres filas de prueba repartidas en dos sucursales"
