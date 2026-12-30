@@ -105,7 +105,7 @@ sudo PLATAFORMA_CLAVE_RECUPERACION=<clave> ./restaurar.sh --respaldo <archivo> -
 - Un temporizador diario (`<servicio>-alerta-certificado.timer`) lee el certificado que **sirve** Caddy y avisa si vence en **14 días o menos** o si no se puede leer.
 - **V1: el aviso queda solo** en `registro/alertas.log` y en el journal (`journalctl -u <servicio>-alerta-certificado`); la unidad queda fallida (`systemctl --failed`) para que se vea.
   No hay correo ni aviso en el portal.
-- Con ACME, Caddy renueva solo. Con un certificado por archivo, **tras cambiarlo hay que reiniciar la unidad de Caddy** (`systemctl restart <servicio>-caddy`): repetir la instalación copia el archivo pero no recarga Caddy.
+- Con ACME, Caddy renueva solo. Con un certificado por archivo, repetir la instalación con otro certificado o otra llave reinicia Caddy solo (con los mismos no lo reinicia).
 
 ## Endurecimiento de las unidades (IT-735)
 
