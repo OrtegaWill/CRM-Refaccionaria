@@ -85,7 +85,7 @@ describe('Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1 y §9)', () => {
     (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
     await asentar(f);
     ctl.expectNone(esBitacora);
-    expect(el.querySelector('[data-error-rango]')?.textContent).toContain('Elige la fecha');
+    expect(el.querySelector('[data-error-rango]')?.textContent).toContain('Elija la fecha');
   });
 
   it('los filtros de usuario, entidad y acción viajan en la consulta', async () => {
@@ -113,7 +113,7 @@ describe('Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1 y §9)', () => {
     await asentar(f);
     ctl.expectNone(esBitacora);
     expect(el.querySelector('ui-campo p.error[role="alert"]')?.textContent).toContain(
-      'Escribe el identificador completo del usuario',
+      'Escriba el identificador completo del usuario',
     );
     expect(el.querySelector('[data-error]')).toBeNull();
   });
@@ -185,7 +185,7 @@ describe('Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1 y §9)', () => {
   it('sin core.bitacora.consultar no pide nada', async () => {
     const { ctl, el } = await montar([{ permiso: 'core.rol.administrar', limite: null }]);
     ctl.expectNone(esBitacora);
-    expect(el.textContent).toContain('No tienes permiso para consultar la bitácora');
+    expect(el.textContent).toContain('No tiene permiso para consultar la bitácora');
   });
 
   it('criterio 7: axe sin violaciones', async () => {

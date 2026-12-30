@@ -133,7 +133,7 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
 
   it('sin permiso de CRM no se consulta nada', async () => {
     const m = await montar(permisosCrm('ter.tercero.consultar'));
-    expect(m.el.textContent).toContain('No tienes permiso para ver el seguimiento');
+    expect(m.el.textContent).toContain('No tiene permiso para ver el seguimiento');
     m.ctl.expectNone(URL1);
   });
 

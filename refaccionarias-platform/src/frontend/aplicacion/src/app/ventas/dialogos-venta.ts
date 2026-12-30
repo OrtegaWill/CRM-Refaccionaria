@@ -17,6 +17,7 @@ import type { Tercero } from '@nucleo/terceros';
 import type { DecisionDeFaltante, LineaConFaltante } from '@nucleo/ventas';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, EstadoVacio, RefSuperposicion } from '@ui';
 import { Busqueda, Segmentado } from '@ui/pesados';
+import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { mostrarFecha } from '../ter-cat/comun';
 import type { ClienteElegido } from './carrito';
 
@@ -185,7 +186,9 @@ type TipoDeAjuste = 'descuento' | 'precio' | 'ninguno';
         recibe además el descuento del cliente.
       </ui-aviso>
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
+          Cancelar
+        </button>
         <button uiBoton type="submit" variante="primario" data-aplicar-ajuste>Aplicar</button>
       </div>
     </form>
@@ -220,8 +223,16 @@ export class DialogoDeAjuste {
   protected readonly error = signal<string | null>(null);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly inyector = inject(Injector);
+  /** Lo que traía al abrir: solo un cambio respecto de esto es un ajuste a medias. */
+  private readonly tipoInicial = this.tipo();
+  private readonly textoInicial = this.texto().trim();
 
   constructor() {
+    // IT-1057: un ajuste escrito y no aplicado no se pierde sin preguntar (como la cancelación y el retiro).
+    guardarCierreDelPanel(
+      this.ref,
+      () => this.tipo() !== this.tipoInicial || this.texto().trim() !== this.textoInicial,
+    );
     // IT-515 (DEC-262, cambio 4): al abrir, el cursor queda en el campo, con lo que traía seleccionado.
     this.enfocarCampo();
   }
@@ -257,7 +268,7 @@ export class DialogoDeAjuste {
         this.error.set(
           t.includes(',')
             ? MENSAJE_COMA
-            : 'Escribe un porcentaje mayor que 0 y hasta 100, con punto decimal.',
+            : 'Escriba un porcentaje mayor que 0 y hasta 100, con punto decimal.',
         );
         return;
       }
@@ -266,7 +277,7 @@ export class DialogoDeAjuste {
       const n = leerPrecio(t);
       if (n === null) {
         this.error.set(
-          t.includes(',') ? MENSAJE_COMA : 'Escribe un precio mayor que 0, con punto decimal.',
+          t.includes(',') ? MENSAJE_COMA : 'Escriba un precio mayor que 0, con punto decimal.',
         );
         return;
       }
@@ -284,16 +295,21 @@ export interface LineaDeFaltante extends LineaConFaltante {
 }
 export interface DatosDeFaltantes {
   readonly lineas: readonly LineaDeFaltante[];
+  /** `negativoPermitido` del 422 `BR-VEN-003`. Ausente vale apagado: la opción no se ofrece (AC-INV-06). */
+  readonly negativoPermitido?: boolean;
 }
 export type DecisionesDeFaltante = Readonly<Record<string, DecisionDeFaltante>>;
 
-/** Ninguna venta cobra líneas con faltante sin decidir (BR-VEN-003). Vender sin existencia pide autorización (BR-INV-006). */
+/**
+ * Ninguna venta cobra líneas con faltante sin decidir (BR-VEN-003). Vender sin existencia pide autorización y solo se ofrece
+ * si el servidor dice que la sucursal lo permite (BR-INV-006, AC-INV-06).
+ */
 @Component({
   selector: 'app-dialogo-faltantes',
   imports: [Boton],
   template: `
     <form class="formulario" novalidate (submit)="aplicar($event)">
-      <p class="texto">No hay existencia suficiente. Decide qué hacer con cada producto.</p>
+      <p class="texto">No hay existencia suficiente. Decida qué hacer con cada producto.</p>
       @for (l of datos.lineas; track l.lineaId) {
         <fieldset class="renglones" [attr.data-faltante]="l.lineaId">
           <legend>
@@ -314,7 +330,9 @@ export type DecisionesDeFaltante = Readonly<Record<string, DecisionDeFaltante>>;
         </fieldset>
       }
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
+          Cancelar
+        </button>
         <button
           uiBoton
           type="submit"
@@ -337,12 +355,24 @@ export class DialogoDeFaltantes {
   protected readonly opciones: readonly { valor: DecisionDeFaltante; etiqueta: string }[] = [
     { valor: 'venderDisponible', etiqueta: 'Vender solo lo disponible' },
     { valor: 'quitar', etiqueta: 'Quitar de la venta' },
-    { valor: 'autorizarNegativo', etiqueta: 'Vender sin existencia (pide autorización)' },
+    ...(this.datos.negativoPermitido === true
+      ? [
+          {
+            valor: 'autorizarNegativo' as const,
+            etiqueta: 'Vender sin existencia (pide autorización)',
+          },
+        ]
+      : []),
   ];
   protected readonly elegidas = signal<Readonly<Record<string, DecisionDeFaltante>>>({});
   protected readonly completo = computed(() =>
     this.datos.lineas.every((l) => this.elegidas()[l.lineaId] !== undefined),
   );
+
+  constructor() {
+    // IT-1058: las decisiones elegidas y no aplicadas no se pierden sin preguntar (como la cancelación y el retiro).
+    guardarCierreDelPanel(this.ref, () => Object.keys(this.elegidas()).length > 0);
+  }
 
   protected elegir(lineaId: string, d: DecisionDeFaltante): void {
     this.elegidas.update((m) => ({ ...m, [lineaId]: d }));
@@ -383,7 +413,7 @@ export class DialogoDeFaltantes {
         <ui-estado-vacio
           variante="sin-datos"
           titulo="No hay ventas en espera"
-          descripcion="Con F8 dejas la venta en espera y la recuperas aquí, tú o quien cobre."
+          descripcion="Con F8 deja la venta en espera y la recupera aquí, usted o quien cobre."
         >
           <button uiBoton accion type="button" (click)="ref.cerrar()">Cerrar</button>
         </ui-estado-vacio>

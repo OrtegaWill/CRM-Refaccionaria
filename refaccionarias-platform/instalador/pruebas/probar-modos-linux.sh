@@ -158,6 +158,26 @@ grep -qx 'banderas_demo "$CARPETA" "$(marca_leer tipo || true)"' "$INST" || fall
 grep -q '^banderas_demo "$CARPETA" productiva' "$INSTALADOR/linux/restablecer-limpia.sh" || falla "restablecer a limpia no quita las banderas"
 [ -z "$(find "$INSTALADOR/comun" "$INSTALADOR/demo" -name banderas.json)" ] || falla "ningún paquete debe traer banderas.json"
 pasa "IT-589: solo la marca exacta demo escribe banderas.json; las demás lo quitan"
+# IT-1124 (DEC-336): ningún guion ni archivo de paquete apaga Taller. Los .md quedan fuera (pueden explicar cómo apagarlo en una instalación de prueba).
+APAGA='taller\\*"+[[:space:]]*:[[:space:]]*false'
+# IT-1126 (Q-028): las dos pruebas del humo escriben el apagado a propósito (es lo que el humo debe rechazar). Se excluyen esos dos archivos por su
+# ruta exacta, nunca por nombre ni con comodines: uno igual en otra carpeta sigue contando.
+apagan_taller() {  # carpeta del instalador
+  { grep -rIilE --exclude='*.md' -- "$APAGA" "$1" || true; } | { grep -vxF -e "$1/pruebas/probar-humo-linux.sh" -e "$1/pruebas/probar-humo-windows.ps1" || true; }
+}
+hallados="$(apagan_taller "$INSTALADOR")"
+[ -z "$hallados" ] || falla "IT-1124: estos archivos del instalador apagan Taller: $hallados"
+pasa "IT-1124: ningún guion ni archivo del instalador apaga Taller"
+# IT-1126: el control sigue fallando para todo lo demás. Árbol de mentira cuyo contenido es el de las propias pruebas del humo.
+CONTROL="$T/control"
+for d in pruebas/probar-humo-linux.sh pruebas/probar-humo-windows.ps1 pruebas/humo-posinstalacion.sh linux/probar-humo-linux.sh windows/probar-humo-windows.ps1 otra/pruebas/probar-humo-linux.sh; do
+  mkdir -p "$CONTROL/$(dirname "$d")"
+  case "$d" in *.ps1) cp "$AQUI/probar-humo-windows.ps1" "$CONTROL/$d";; *) cp "$AQUI/probar-humo-linux.sh" "$CONTROL/$d";; esac
+done
+obtenidos="$(apagan_taller "$CONTROL" | sed "s|^$CONTROL/||" | LC_ALL=C sort | tr '\n' ' ')"
+[ "$obtenidos" = "linux/probar-humo-linux.sh otra/pruebas/probar-humo-linux.sh pruebas/humo-posinstalacion.sh windows/probar-humo-windows.ps1 " ] \
+  || falla "IT-1126: el control de Taller solo debía excluir las dos pruebas del humo por su ruta; detectó: $obtenidos"
+pasa "IT-1126: cualquier otro archivo que apague Taller sigue haciendo fallar el control"
 echo "== IT-591: adaptador de CFDI Express (sandbox) solo en la instalación marcada demo, sin llave y solo en test"
 C="$T/unidad.service.d/fiscal-demo.conf"
 fiscal_demo "$C" demo || falla "la demo debía escribir el complemento fiscal (y avisar que cambió)"

@@ -82,7 +82,12 @@ public static class AnfitrionCentral
         constructor.Services.TryAddSingleton<IReloj, RelojSistema>();
         constructor.Services.TryAddSingleton<IGeneradorIdentificador, GeneradorIdentificador>();
         constructor.Services.AgregarConexionDeOperacion();
-        constructor.Services.AddRequestDecompression();
+        // SPEC-SYN-002 §14: en las peticiones solo se admite gzip (IT-1259).
+        constructor.Services.AddRequestDecompression(o =>
+        {
+            _ = o.DecompressionProviders.Remove("br");
+            _ = o.DecompressionProviders.Remove("deflate");
+        });
         constructor.Services.AddResponseCompression(o =>
         {
             o.EnableForHttps = true;

@@ -339,7 +339,15 @@ public sealed class Credito(
             await sql.EscalarAsync(
                 "SELECT COALESCE(SUM(importe), 0) FROM fin_devolucion_de_abono WHERE empresa_id = @e AND documento_cobrar_id = @d", cancelacion, ("@e", actor.EmpresaId), ("@d", documento.Id)),
             System.Globalization.CultureInfo.InvariantCulture);
-        if (documento.Saldo != 0m || importe > vigente - yaDeclarado)
+        var porDescuentos = abonado.Where(f => f.Tipo == Abonos.TipoDescuento && !compensadas.Contains(f.Id)).Sum(f => f.Importe);
+        var convertible = vigente - yaDeclarado;
+        if (documento.Saldo == 0m && importe > convertible && importe <= convertible + porDescuentos)
+        {
+            // Lo que falta fue un descuento por liquidación, no dinero (SPEC-FIN-001 §15.7): repetir la devolución no lo cambia.
+            return Resultado.Fallo<AbonosDeclarados>(ErroresFinanzas.DescuentoNoConvertible(convertible));
+        }
+
+        if (documento.Saldo != 0m || importe > convertible)
         {
             // VEN calculó lo abonado con una lectura sin candado y otro movimiento lo cambió: no se declara ni se ajusta en silencio.
             throw new OperacionGanadaPorOtraException("Los abonos del documento por cobrar cambiaron durante la devolución; se repite completa.");
@@ -381,12 +389,14 @@ public sealed class Credito(
                 return Resultado.Correcto(new DocumentoPorCobrarCancelado(0m, 0m));
             }
 
-            var reversasPrevias = filas.Where(f => f.Tipo == "reversa" && f.OrigenTipo == cancelacionPrevia.OrigenTipo && f.OrigenId == cancelacionPrevia.OrigenId).Sum(f => f.Importe);
-            return Resultado.Correcto(new DocumentoPorCobrarCancelado(cancelacionPrevia.Importe - reversasPrevias, reversasPrevias));
+            var reversasPrevias = filas.Where(f => f.Tipo == "reversa" && f.OrigenTipo == cancelacionPrevia.OrigenTipo && f.OrigenId == cancelacionPrevia.OrigenId).ToList();
+            var descuentosPrevios = filas.Where(f => f.Tipo == Abonos.TipoDescuento).Select(f => f.Id).ToHashSet();
+            return Resultado.Correcto(new DocumentoPorCobrarCancelado(
+                cancelacionPrevia.Importe - reversasPrevias.Sum(f => f.Importe), reversasPrevias.Where(f => !descuentosPrevios.Contains(f.CompensaAId!.Value)).Sum(f => f.Importe)));
         }
 
         var compensadas = filas.Where(f => f.CompensaAId is not null).Select(f => f.CompensaAId!.Value).ToHashSet();
-        var porRevertir = filas.Where(f => f.Tipo is "abono" or "saldoFavor" && !compensadas.Contains(f.Id)).ToList();
+        var porRevertir = filas.Where(f => f.Tipo is "abono" or "saldoFavor" or Abonos.TipoDescuento && !compensadas.Contains(f.Id)).ToList();
         var saldoAntes = documento.Saldo;
         var aplicaciones = new List<AplicacionDeEvento>();
         var actual = documento;
@@ -397,7 +407,8 @@ public sealed class Credito(
             aplicaciones.Add(a);
         }
 
-        var aFavor = porRevertir.Sum(f => f.Importe);
+        // El descuento por liquidación se revierte pero nunca fue dinero del cliente: no pasa a saldo a favor (SPEC-FIN-001 §15.7).
+        var aFavor = porRevertir.Where(f => f.Tipo != Abonos.TipoDescuento).Sum(f => f.Importe);
         var restante = documento.Importe - filas.Where(f => f.Tipo == "devolucion").Sum(f => f.Importe);
         if (restante > 0m)
         {

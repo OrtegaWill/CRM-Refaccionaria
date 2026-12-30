@@ -61,7 +61,7 @@ export class Declaracion {
       if (t.trim() !== '' && leerImporte(t) === null)
         e[k] = t.includes(',')
           ? MENSAJE_COMA
-          : 'Escribe el importe con punto decimal y dos decimales como máximo.';
+          : 'Escriba el importe con punto decimal y dos decimales como máximo.';
     }
     return e;
   });

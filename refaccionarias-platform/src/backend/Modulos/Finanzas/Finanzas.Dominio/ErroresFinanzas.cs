@@ -30,6 +30,8 @@ public static class ErroresFinanzas
     public const string AbonoYaRevertido = "fin.abono.ya_revertido";
     public const string AbonoSaldoFavorUsado = "fin.abono.saldo_favor_usado";
     public const string AbonoDevueltoASaldoFavor = "fin.abono.devuelto_a_saldo_favor";
+    public const string AbonoDescuentoNoLiquida = "fin.abono.descuento_no_liquida";
+    public const string AbonoDescuentoNoConvertible = "fin.abono.descuento_no_convertible";
 
     public const string PorPagarProveedorNoValido = "fin.por_pagar.proveedor_no_valido";
     public const string PorPagarOrigenConDatosDistintos = "fin.por_pagar.origen_con_datos_distintos";
@@ -193,6 +195,18 @@ public static class ErroresFinanzas
 
     public static ErrorRegla AbonoDevueltoASaldoFavorPor(decimal importe) =>
         new(AbonoDevueltoASaldoFavor, "No se puede revertir este abono: una devolución ya convirtió en saldo a favor dinero abonado a uno de sus documentos, y revertirlo volvería a cobrar mercancía devuelta (BR-FIN-003).")
+        {
+            Datos = new Dictionary<string, object?> { ["importe"] = importe },
+        };
+
+    public static ErrorRegla DescuentoNoLiquida(decimal saldoTotal, decimal descuento, decimal aCobrar) =>
+        new(AbonoDescuentoNoLiquida, "El descuento solo se otorga al liquidar por completo los documentos incluidos: el pago más el descuento deben dejarlos en cero (SPEC-FIN-001 §15).")
+        {
+            Datos = new Dictionary<string, object?> { ["saldoTotal"] = saldoTotal, ["descuento"] = descuento, ["aCobrar"] = aCobrar },
+        };
+
+    public static ErrorRegla DescuentoNoConvertible(decimal importe) =>
+        new(AbonoDescuentoNoConvertible, "Parte de lo que se pide a saldo a favor fue un descuento por liquidación, no dinero: solo lo abonado en dinero puede pasar a saldo a favor. Para devolver más, primero se revierte el abono.")
         {
             Datos = new Dictionary<string, object?> { ["importe"] = importe },
         };

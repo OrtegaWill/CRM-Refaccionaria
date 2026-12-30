@@ -71,7 +71,7 @@ type Envio = EnvioCongelado<null, ResultadoApi<ResultadoDeFacturar>>;
       @if (sinPermiso()) {
         <ui-estado-vacio
           variante="error"
-          titulo="No tienes permiso para emitir la factura consolidada"
+          titulo="No tiene permiso para emitir la factura consolidada"
           data-sin-permiso
         >
           <a accion uiBoton routerLink="/">Volver al inicio</a>
@@ -250,7 +250,7 @@ type Envio = EnvioCongelado<null, ResultadoApi<ResultadoDeFacturar>>;
               />
               @if (opciones().length) {
                 <fieldset class="seccion" data-formas>
-                  <legend>Forma de pago (elige una)</legend>
+                  <legend>Forma de pago (elija una)</legend>
                   @for (o of opciones(); track o) {
                     <label class="casilla-fila">
                       <input
@@ -271,7 +271,7 @@ type Envio = EnvioCongelado<null, ResultadoApi<ResultadoDeFacturar>>;
               }
               @if (congelado()) {
                 <ui-aviso tono="advertencia" titulo="No llegó la respuesta" data-sin-respuesta>
-                  La factura pudo haberse registrado. Repite el mismo envío: no se factura dos
+                  La factura pudo haberse registrado. Repita el mismo envío: no se factura dos
                   veces.
                   <button
                     uiBoton
@@ -472,7 +472,7 @@ export class FacturaConsolidada {
     if (!esFecha(desde) || !esFecha(hasta)) {
       this.errorDeLista.set({
         clase: 'regla',
-        mensaje: 'Escribe el periodo como AAAA-MM-DD.',
+        mensaje: 'Escriba el periodo como AAAA-MM-DD.',
         recargar: false,
       });
       return;
@@ -565,17 +565,17 @@ export class FacturaConsolidada {
     this.errorDeUso.set(null);
     const seleccion = this.seleccion();
     if (seleccion.length === 0) {
-      this.error.set({ clase: 'regla', mensaje: 'Marca al menos un documento.', recargar: false });
+      this.error.set({ clase: 'regla', mensaje: 'Marque al menos un documento.', recargar: false });
       return;
     }
     const uso = this.uso().trim();
     if (!uso) {
-      this.errorDeUso.set('Elige el uso del CFDI.');
+      this.errorDeUso.set('Elija el uso del CFDI.');
       return;
     }
     const forma = this.forma();
     if (this.opciones().length && !forma) {
-      this.error.set({ clase: 'regla', mensaje: 'Elige la forma de pago.', recargar: false });
+      this.error.set({ clase: 'regla', mensaje: 'Elija la forma de pago.', recargar: false });
       return;
     }
     const n = seleccion.length;

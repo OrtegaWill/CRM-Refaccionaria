@@ -88,7 +88,7 @@ const ORDENES_POR_BUSQUEDA = 20;
             </button>
           }
           @if (hayMas()) {
-            <p class="texto" data-hay-mas>Hay más órdenes: escribe el folio completo.</p>
+            <p class="texto" data-hay-mas>Hay más órdenes: escriba el folio completo.</p>
           }
         }
       }
@@ -139,7 +139,7 @@ export class AnticipoRecibir {
   protected readonly errorImporte = computed(() => {
     const t = this.texto().trim();
     if (t === '' || this.importe() !== null) return null;
-    return t.includes(',') ? MENSAJE_COMA : 'Escribe un importe mayor que cero, con punto decimal.';
+    return t.includes(',') ? MENSAJE_COMA : 'Escriba un importe mayor que cero, con punto decimal.';
   });
   /** Un folio escrito sin orden elegida no se descarta en silencio: se elige o se borra. */
   protected readonly listo = computed(
@@ -189,7 +189,7 @@ export class AnticipoRecibir {
     if (q === '' || this.buscando()) return;
     const cliente = this.cliente();
     if (!cliente) {
-      this.errorOrden.set('Elige primero el cliente.');
+      this.errorOrden.set('Elija primero el cliente.');
       return;
     }
     this.olvidarBusqueda();

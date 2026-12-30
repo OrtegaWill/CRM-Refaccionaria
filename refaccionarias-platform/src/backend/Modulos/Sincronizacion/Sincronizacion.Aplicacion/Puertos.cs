@@ -19,7 +19,7 @@ public sealed record ParametrosDePagina(int Pagina, int Tamano)
     public static ParametrosDePagina Normalizar(int? pagina, int? tamano) =>
         new(Math.Max(pagina ?? 1, 1), Math.Clamp(tamano ?? TamanoPorOmision, 1, TamanoMaximo));
 
-    public int Saltar => (Pagina - 1) * Tamano;
+    public int Saltar => (int)Math.Min((long)(Pagina - 1) * Tamano, int.MaxValue);
 }
 
 /// <summary>Respuesta de una lista: <c>datos</c>, <c>pagina</c>, <c>tamano</c> y <c>total</c> (catalogo-api §1).</summary>
@@ -45,6 +45,12 @@ public interface IRepositorioDispositivos
 
     /// <summary>Como <see cref="BuscarPorIdAsync"/>, pero la entidad queda seguida y su fila bloqueada hasta el final de la operación.</summary>
     Task<Dispositivo?> BuscarPorIdParaModificarAsync(Guid id, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Sin seguimiento, la PC con esa huella (ADR-018): primero la no revocada (<c>huella_vigente</c>, a lo más una); si no hay, una revocada
+    /// con esa huella; nula si ninguna. Sin acotar por sucursal: la base es de una sola, y una PC de otra sucursal no está en ella (CA-314-10).
+    /// </summary>
+    Task<Dispositivo?> BuscarPorHuellaAsync(HuellaDeEquipo huella, CancellationToken cancelacion);
 
     Task GuardarAsync(CancellationToken cancelacion);
 
@@ -79,8 +85,19 @@ public interface IRepositorioCodigos
     /// <summary>El código con ese resumen, para modificar y con su fila bloqueada: dos activaciones con el mismo código se ejecutan una tras otra.</summary>
     Task<CodigoActivacion?> BuscarPorResumenParaModificarAsync(byte[] resumen, CancellationToken cancelacion);
 
-    /// <summary>Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro.</summary>
+    /// <summary>
+    /// Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro, con sus filas bloqueadas hasta el final de la operación (IT-1051). Sin
+    /// códigos no bloquea nada: quien vaya a crear uno se turna además en la fila de la PC (<see cref="GeneradorDeCodigos.BloquearPcAsync"/>).
+    /// </summary>
     Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Anula los códigos sin usar y sin vencer de la PC (vencen ahora) y guarda. Devuelve cuántos anuló; con ninguno no escribe nada (IT-845).
+    /// </summary>
+    Task<int> AnularVigentesAsync(Guid pcId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion);
+
+    /// <summary>El vencimiento del código vigente de cada PC dada que tenga uno; sin seguimiento. Nunca el código ni su resumen (IT-845).</summary>
+    Task<IReadOnlyDictionary<Guid, DateTimeOffset>> VencimientosVigentesAsync(IReadOnlyCollection<Guid> pcIds, DateTimeOffset ahora, CancellationToken cancelacion);
 
     Task GuardarAsync(CancellationToken cancelacion);
 }

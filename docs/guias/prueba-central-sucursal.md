@@ -35,8 +35,8 @@ de certificado (`BE/Modulos/Sincronizacion/LEEME.md:12`: «`ClienteDelCentral` s
 
 ## 2. Requisitos previos
 
-1. **VPS** Ubuntu 22.04 x86_64 con systemd, bibliotecas `libaio1` y `libnuma1` (el instalador no instala paquetes:
-   `INS/central/LEEME.md:10-13`). Puertos **80 y 443** abiertos también en el cortafuegos del proveedor del VPS.
+1. **VPS** Ubuntu 24.04 o más nuevo x86_64 con systemd, bibliotecas `libaio1t64`, `libnuma1` y `libncurses6`
+   (en Ubuntu 22.04: `libaio1`, `libnuma1` y `libncurses6`; el instalador crea el enlace `libaio.so.1`, con paquetes armados con IT-1269, pero no instala paquetes: `INS/central/LEEME.md:10-13`). Puertos **80 y 443** abiertos también en el cortafuegos del proveedor del VPS.
 2. **DNS:** un registro A de `<dominio-del-central>` → `<ip-del-vps>`, ya propagado. El instalador se niega si el dominio
    no resuelve a una IP del propio equipo (`INS/central/instalar.sh:155-157`; `lib/central.sh:75-81`). Si el VPS tiene
    la IP pública por NAT (no en la interfaz), esa comprobación falla: ver H-9.

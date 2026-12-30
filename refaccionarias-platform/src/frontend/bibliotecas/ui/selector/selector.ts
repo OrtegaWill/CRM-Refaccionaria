@@ -63,7 +63,7 @@ export class Selector<T = string> {
   readonly opciones = input.required<readonly OpcionSelector<T>[]>();
   readonly valor = model<T | null>(null);
   /** Texto del control cuando no hay nada elegido. */
-  readonly marcador = input('Elige una opción');
+  readonly marcador = input('Elija una opción');
   /** Con búsqueda: el control es un campo de texto que filtra las opciones. */
   readonly buscable = input(false);
   /** Mensaje de error; vacío o ausente significa sin error. */

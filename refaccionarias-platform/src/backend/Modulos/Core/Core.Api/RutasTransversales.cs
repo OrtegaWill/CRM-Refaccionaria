@@ -54,9 +54,9 @@ internal static class RutasTransversales
         // Módulos.
         grupo.MapGet("/modulos", async (AdministrarModulos caso, CancellationToken ct) => RutasComunes.Json(await caso.ListarAsync(ct))).ConPermiso(PermisosDeCore.ModuloHabilitar);
         grupo.MapPost("/modulos/{codigo}/habilitar", async (string codigo, HttpContext http, AdministrarModulos caso, CancellationToken ct) =>
-            RutasComunes.Respuesta(http, await caso.HabilitarAsync(codigo, ct))).ConPermiso(PermisosDeCore.ModuloHabilitar).Idempotente();
+            RutasComunes.Respuesta(http, await caso.HabilitarAsync(codigo, ct))).ConPermiso(PermisosDeCore.ModuloHabilitar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/modulos/{codigo}/deshabilitar", async (string codigo, HttpContext http, AdministrarModulos caso, CancellationToken ct) =>
-            RutasComunes.Respuesta(http, await caso.DeshabilitarAsync(codigo, ct))).ConPermiso(PermisosDeCore.ModuloHabilitar).Idempotente();
+            RutasComunes.Respuesta(http, await caso.DeshabilitarAsync(codigo, ct))).ConPermiso(PermisosDeCore.ModuloHabilitar).Idempotente().WithMetadata(limite);
 
         // Archivos: el permiso es el de la entidad vinculada.
         grupo.MapPost("/archivos", GuardarArchivoAsync).ConSesion().DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(LimiteDeCargaEnBytes));

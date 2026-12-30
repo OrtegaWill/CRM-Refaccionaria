@@ -10,6 +10,18 @@ on:
   schedule:
     - cron: '47 9 * * *'
   workflow_dispatch:
+    # IT-1128: «matriz» corre la de siempre; «movil» corre solo las capturas de la guía de móviles (a mano, una vez).
+    # IT-1150: «manual» corre solo las capturas del manual de usuario (a mano), con los capítulos de «capitulo».
+    inputs:
+      recorrido:
+        description: '«matriz»: la de siempre. «movil»: solo las capturas de IT-1128. «manual»: las del manual (IT-1150).'
+        type: choice
+        options: ['matriz', 'movil', 'manual']
+        default: 'matriz'
+      capitulo:
+        description: 'Solo con «manual»: capítulos separados por comas (inventarios,ventas). Vacío: todos.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -28,6 +40,8 @@ env:
 
 jobs:
   recorrido:
+    # La corrida nocturna (sin entradas) y la manual con «matriz» no cambian.
+    if: ${{ inputs.recorrido != 'movil' && inputs.recorrido != 'manual' }}
     name: "Recorrido: ${{ matrix.nombre }}"
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.minutos }}
@@ -52,6 +66,26 @@ jobs:
           - nombre: taller
             argumentos: taller
             minutos: 45
+          # IT-1203: el recorrido de ejemplo de SPEC-TAL-004 §14.1 por las pantallas; como `taller`, va solo.
+          - nombre: taller-ejemplos
+            argumentos: taller-ejemplos
+            minutos: 45
+          # IT-1229: conteo ciego, ajuste, traspaso entre almacenes, resurtido y kardex; siembra su propio mundo y va solo.
+          - nombre: inventarios
+            argumentos: inventarios
+            minutos: 45
+          # IT-1072: Administración > PCs; enciende `pcConParDeClaves` en su copia, por eso va solo.
+          - nombre: pcs
+            argumentos: pcs
+            minutos: 45
+          # IT-1075: pantallas de entrada de la PC; como `pcs`, enciende `pcConParDeClaves` y además un punto HTTPS de prueba.
+          - nombre: equipo
+            argumentos: equipo
+            minutos: 45
+          # IT-1230: por pagar de punta a punta (documento por COM, pago, rechazos, reversa autorizada y estado de cuenta), solo.
+          - nombre: por-pagar
+            argumentos: por-pagar
+            minutos: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -75,8 +109,8 @@ jobs:
       # Se bajan antes para que la descarga no cuente dentro del límite de tiempo del navegador.
       - name: Descargar las imágenes de MySQL y del navegador
         run: |
-          docker pull mysql:8.4
-          docker pull "$IMAGEN_NAVEGADOR"
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
+          bash docs/herramientas/descargar-imagen.sh "$IMAGEN_NAVEGADOR"
       # Con sudo: el contenedor del navegador escribe como root en la carpeta temporal del entorno y, sin esto,
       # el guion no puede borrarla al apagar.
       - name: Recorrer
@@ -95,4 +129,95 @@ jobs:
           name: capturas-${{ matrix.nombre }}
           path: ${{ runner.temp }}/capturas
           if-no-files-found: ignore
+          retention-days: 7
+
+  # IT-1128: solo a pedido; fuera de la matriz obligatoria y de la corrida nocturna. Los mismos pasos que «recorrido» sin el
+  # lector de PDF; las capturas se suben siempre, porque son el resultado.
+  movil:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.recorrido == 'movil' }}
+    name: "Recorrido: movil (capturas)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.BACKEND }}/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.FRONTEND }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND }}/package-lock.json
+      - name: Instalar dependencias de la aplicación
+        working-directory: ${{ env.FRONTEND }}
+        run: npm ci
+      - name: Compilar el servidor en Release
+        run: dotnet build ${{ env.BACKEND }}/Anfitrion.Sucursal --configuration Release
+      - name: Descargar las imágenes de MySQL y del navegador
+        run: |
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
+          bash docs/herramientas/descargar-imagen.sh "$IMAGEN_NAVEGADOR"
+      - name: Recorrer movil
+        working-directory: ${{ env.FRONTEND }}
+        run: |
+          sudo -E env "PATH=$PATH" timeout 30m \
+            node herramientas/recorrido/recorrido.mjs movil --capturas "$RUNNER_TEMP/capturas"
+      - name: Subir las capturas de la guía (datos inventados)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-movil
+          path: ${{ runner.temp }}/capturas
+          if-no-files-found: error
+          retention-days: 7
+
+  # IT-1150: capturas del manual de usuario, solo a pedido; fuera de la matriz obligatoria y de la corrida nocturna. Los mismos
+  # pasos que «movil»; las capturas (PNG y su texto visible) se suben siempre, porque son el resultado.
+  manual:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.recorrido == 'manual' }}
+    name: "Recorrido: manual (capturas)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.BACKEND }}/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.FRONTEND }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND }}/package-lock.json
+      - name: Instalar dependencias de la aplicación
+        working-directory: ${{ env.FRONTEND }}
+        run: npm ci
+      - name: Compilar el servidor en Release
+        run: dotnet build ${{ env.BACKEND }}/Anfitrion.Sucursal --configuration Release
+      - name: Descargar las imágenes de MySQL y del navegador
+        run: |
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
+          bash docs/herramientas/descargar-imagen.sh "$IMAGEN_NAVEGADOR"
+      # El nombre de los capítulos llega como texto libre: se valida antes de usarlo y nunca se interpola en el guion.
+      - name: Recorrer manual
+        working-directory: ${{ env.FRONTEND }}
+        env:
+          CAPITULO: ${{ inputs.capitulo }}
+        run: |
+          capitulo=()
+          if [ -n "$CAPITULO" ]; then
+            if ! [[ "$CAPITULO" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]]; then
+              echo "Capítulo no válido: use nombres en minúsculas separados por comas." >&2
+              exit 2
+            fi
+            capitulo=(--capitulo "$CAPITULO")
+          fi
+          sudo -E env "PATH=$PATH" timeout 75m \
+            node herramientas/recorrido/recorrido.mjs manual "${capitulo[@]}" --capturas "$RUNNER_TEMP/capturas"
+      - name: Subir las capturas del manual (datos inventados)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-manual
+          path: ${{ runner.temp }}/capturas
+          if-no-files-found: error
           retention-days: 7

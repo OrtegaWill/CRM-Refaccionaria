@@ -1,0 +1,63 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Mínimos y máximos
+Más opciones
+Mínimos y máximos
+Definir umbrales
+Buscar producto
+Almacén
+Todos los almacenes
+Ver 50 filas
+PRODUCTO
+ALMACÉN
+MÍNIMO
+PUNTO DE REORDEN
+MÁXIMO
+ACCIONES
+TVN-1008 · Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta
+PRINCIPAL · Almacén principal
+10
+60
+80
+Editar
+VCP-1036 · Anillos de pistón estándar 125 mm Vectrapes
+PRINCIPAL · Almacén principal
+8
+50
+70
+Editar
+ILV-1064 · Filtro de combustible elemento cartucho 13 L Ilvanto
+PRINCIPAL · Almacén principal
+2
+4
+60
+Editar
+Página 1 de 1 · 3 productos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
