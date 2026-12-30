@@ -20,8 +20,10 @@ falla() { echo "FALLA  $*" >&2; fallos=$((fallos + 1)); }
 pasa() { echo "PASA   $*"; }
 
 # Reglas de gitleaks: las de fábrica más una propia, porque las de fábrica no detectan «Contrasena=…» en una cadena de conexión.
-# El nombre va al inicio o tras «;», espacio, coma o comilla (no tras «-»: `--password=` de una opción no es una cadena) y el valor,
-# de al menos 3 caracteres, no es un marcador (<...>, {...}, $..., %...%, [...], *): una cadena sin valor no se marca.
+# Un literal de cadena de conexión: el nombre va al inicio de línea o tras «;» (no tras «-»: `--password=` de una opción no es una cadena)
+# y el valor, de al menos 4 caracteres, es texto plano: sin paréntesis, comillas, llaves, ni marcadores o referencias a variables
+# (`$X`, `%X%`, `<X>`, `[X]`, `*`). Así no marca el JS minificado de la interfaz (`acceso=Qo(...)`) ni los guiones que arman la cadena
+# con variables. Limitación dicha: una contraseña real con `$`, `%` o `*` dentro de un literal no se vería con esta regla (sí con las de fábrica si aplican).
 cat > "$T/gitleaks.toml" << 'REGLAS'
 [extend]
 useDefault = true
@@ -29,7 +31,7 @@ useDefault = true
 [[rules]]
 id = "cadena-de-conexion-contrasena"
 description = "Contraseña en una cadena de conexión (Contrasena=, Password= o Pwd=)"
-regex = '''(?i)(?:^|[;\s,"'])(?:contrasena|password|pwd)\s*=\s*[^;\s"'<>{}$%\[\]*]{3,}'''
+regex = '''(?i)(?:^|;)\s*(?:contrasena|password|pwd)\s*=\s*[^;\s()`{}'"$%<>\[\]*]{4,}'''
 tags = ["connection-string", "password"]
 REGLAS
 
