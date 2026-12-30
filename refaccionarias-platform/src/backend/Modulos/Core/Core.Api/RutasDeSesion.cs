@@ -67,7 +67,8 @@ internal static class RutasDeSesion
     {
         grupo.MapPost("/sesiones", IniciarAsync).SinSesion().WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
         grupo.MapPost("/sesiones/renovar", RenovarAsync).SinSesion().WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
-        grupo.MapDelete("/sesiones", CerrarAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
+        grupo.MapDelete("/sesiones", CerrarAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true)
+            .WithMetadata(new RequestSizeLimitAttribute(RutasComunes.LimiteDeCuerpo));
         grupo.MapGet("/sesiones/permisos", PermisosAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
         grupo.MapGet("/sesiones/contexto", ContextoAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
         grupo.MapPost("/sesiones/verificar", VerificarAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true)

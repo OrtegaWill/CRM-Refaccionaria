@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TipoDispositivo } from '@nucleo';
 import {
   Dispositivo,
@@ -6,6 +6,7 @@ import {
   DispositivosServicio,
   ETIQUETA_TIPO_DISPOSITIVO,
   TIPOS_DE_DISPOSITIVO,
+  esTelefonoOTableta,
 } from '@nucleo/dispositivo';
 import {
   Aviso,
@@ -56,10 +57,19 @@ export const MENSAJE_PC_CAMBIADA = 'Otra persona cambió la PC. Se volvió a lee
         [opciones]="opciones"
         [(valor)]="tipo"
         [error]="errorTipo()"
+        [deshabilitado]="tipoFijo"
       />
+      @if (tipoFijo) {
+        <p class="texto" data-tipo-fijo>El tipo no se cambia en una PC ya autorizada.</p>
+      }
       @if (!edicion) {
-        <p class="texto">
-          Después de registrarla, genera su código y escríbelo en esa computadora para activarla.
+        <p class="texto" data-ayuda-alta>
+          @if (esMovil()) {
+            Después de registrarla, genera su código y escríbelo en la página
+            <em>/autorizar-equipo</em> del teléfono o tableta.
+          } @else {
+            Después de registrarla, genera su código y escríbelo en esa computadora para activarla.
+          }
         </p>
       }
       <div class="acciones">
@@ -86,6 +96,9 @@ export class PcNueva {
     TIPOS_DE_DISPOSITIVO.map((t) => ({ valor: t, etiqueta: ETIQUETA_TIPO_DISPOSITIVO[t] }));
   protected readonly nombre = signal(this.edicion?.nombre ?? '');
   protected readonly tipo = signal<TipoDispositivo | null>(this.edicion?.tipo ?? null);
+  /** IT-1118 (D1): el servidor rechaza cambiar el tipo de una PC ya autorizada. */
+  protected readonly tipoFijo = !!this.edicion?.activadaEn;
+  protected readonly esMovil = computed(() => esTelefonoOTableta(this.tipo()));
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly errorNombre = signal<string | null>(null);

@@ -267,6 +267,7 @@ CLAVE_PORTAL="$(guardado "$ARCHIVO_ENTORNO" Plataforma__Portal__ClaveAdicional |
 # ---------------------------------------------------------------- MySQL
 if [ "$MYSQL_MODO" = instalar ]; then
   puerto_escucha "$MYSQL_PUERTO" && ! systemctl is-active --quiet "$UNIDAD_MYSQL" 2> /dev/null && die "El puerto $MYSQL_PUERTO (MySQL) está ocupado. Use --mysql-puerto."
+  enlazar_libaio
   instalar_mysql_local
 else
   [ -n "$CLIENTE_MYSQL" ] || die "Falta el cliente mysql."

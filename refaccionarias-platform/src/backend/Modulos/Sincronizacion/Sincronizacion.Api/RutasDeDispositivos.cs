@@ -34,7 +34,7 @@ internal static class RutasDeDispositivos
         grupo.MapGet("/dispositivos/{id:guid}", ObtenerAsync).ConPermiso(Permiso);
         grupo.MapPatch("/dispositivos/{id:guid}", EditarAsync).ConPermiso(Permiso).WithMetadata(limite);
         grupo.MapPost("/dispositivos/{id:guid}/codigo", GenerarCodigoAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapDelete("/dispositivos/{id:guid}/codigo", AnularCodigoAsync).ConPermiso(Permiso);
+        grupo.MapDelete("/dispositivos/{id:guid}/codigo", AnularCodigoAsync).ConPermiso(Permiso).WithMetadata(limite);
         grupo.MapPost("/dispositivos/{id:guid}/suspender", (Guid id, HttpContext http, IContextoOperacion contexto, SuspenderDispositivo caso, CancellationToken ct) =>
             CambiarAsync(id, http, contexto, caso, ct)).ConPermiso(Permiso).WithMetadata(limite);
         grupo.MapPost("/dispositivos/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion contexto, ReactivarDispositivo caso, CancellationToken ct) =>

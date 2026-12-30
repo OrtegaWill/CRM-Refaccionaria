@@ -244,12 +244,12 @@ describe('IT-1058: Esc en «Productos sin existencia suficiente» con decisiones
     disponible: 1,
   });
 
-  async function abrirFaltantes() {
+  async function abrirFaltantes(negativo: { negativoPermitido?: boolean } = {}) {
     const ctl = configurar([], { banderas: { venPos: true } });
     await conSesion(ctl, permisos('ven.venta.crear'));
     const ref = TestBed.inject(SuperposicionServicio).abrirDialogo(DialogoDeFaltantes, {
       titulo: 'Productos sin existencia suficiente',
-      datos: { lineas: [linea('l-1'), linea('l-2')] },
+      datos: { lineas: [linea('l-1'), linea('l-2')], ...negativo },
       ancho: 'amplio',
     });
     const cierres: unknown[] = [];
@@ -299,7 +299,7 @@ describe('IT-1058: Esc en «Productos sin existencia suficiente» con decisiones
   });
 
   it('con todas elegidas, «Aplicar» cierra con las decisiones sin preguntar', async () => {
-    const m = await abrirFaltantes();
+    const m = await abrirFaltantes({ negativoPermitido: true });
     await m.elegir('l-1', 'venderDisponible');
     await m.elegir('l-2', 'autorizarNegativo');
     (capa().querySelector('[data-aplicar-faltantes]') as HTMLButtonElement).click();
@@ -307,4 +307,48 @@ describe('IT-1058: Esc en «Productos sin existencia suficiente» con decisiones
     expect(confirmacion()).toBeNull();
     expect(m.cierres).toEqual([{ 'l-1': 'venderDisponible', 'l-2': 'autorizarNegativo' }]);
   });
+
+  // IT-1244, AC-INV-06: la salida sin existencia solo se ofrece si el 422 lo dice.
+  const DOS = ['Vender solo lo disponible', 'Quitar de la venta'];
+  const TRES = [...DOS, 'Vender sin existencia (pide autorización)'];
+  const opcionesDe = (lineaId: string) =>
+    [...capa().querySelectorAll(`[data-faltante="${lineaId}"] label`)].map((l) =>
+      l.textContent?.trim(),
+    );
+
+  for (const [caso, negativo, esperadas] of [
+    ['apagado', { negativoPermitido: false }, DOS],
+    ['sin el campo', {}, DOS],
+    ['encendido', { negativoPermitido: true }, TRES],
+  ] as const) {
+    it(`AC-1244-2: parámetro ${caso}, cada producto ofrece ${esperadas.length} opciones`, async () => {
+      const m = await abrirFaltantes(negativo);
+      for (const lineaId of ['l-1', 'l-2']) expect(opcionesDe(lineaId)).toEqual(esperadas);
+      expect(m.radio('l-1', 'autorizarNegativo') !== null).toBe(esperadas.length === 3);
+    });
+
+    it(`AC-1244-5: parámetro ${caso}, todo se alcanza y se aplica con el teclado`, async () => {
+      const m = await abrirFaltantes(negativo);
+      const radios = [...capa().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+      expect(radios).toHaveLength(esperadas.length * 2);
+      for (const radio of radios) {
+        radio.focus();
+        expect(document.activeElement).toBe(radio);
+        expect(radio.tabIndex).toBeGreaterThanOrEqual(0);
+      }
+      // Controles nativos: Espacio marca el radio enfocado y Enter envía el formulario (equivalen a `click` en jsdom).
+      const ultima = radios.at(-1) as HTMLInputElement;
+      await m.elegir('l-1', 'quitar');
+      ultima.focus();
+      ultima.click();
+      await esperar();
+      const aplicar = capa().querySelector('[data-aplicar-faltantes]') as HTMLButtonElement;
+      expect(aplicar.type).toBe('submit');
+      aplicar.focus();
+      expect(document.activeElement).toBe(aplicar);
+      aplicar.click();
+      await esperar();
+      expect(m.cierres).toEqual([{ 'l-1': 'quitar', 'l-2': ultima.value }]);
+    });
+  }
 });

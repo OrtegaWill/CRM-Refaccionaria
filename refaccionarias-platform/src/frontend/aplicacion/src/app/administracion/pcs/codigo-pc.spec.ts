@@ -6,11 +6,11 @@ import { CodigoPc, DatosDeCodigo, SecretoDeUnaVez } from './codigo-pc';
 describe('CodigoPc: el código se muestra una sola vez (IT-017, criterio 6; BR-SYN-002)', () => {
   afterEach(limpiar);
 
-  async function abrir(secreto: SecretoDeUnaVez, enGuion?: boolean) {
+  async function abrir(secreto: SecretoDeUnaVez, enGuion?: boolean, enMovil?: boolean) {
     configurar();
     const ref = TestBed.inject(SuperposicionServicio).abrirDialogo<void, DatosDeCodigo>(CodigoPc, {
       titulo: 'Código de Caja 2',
-      datos: { nombre: 'Caja 2', venceEn: '2026-12-01T10:15:00Z', secreto, enGuion },
+      datos: { nombre: 'Caja 2', venceEn: '2026-12-01T10:15:00Z', secreto, enGuion, enMovil },
     });
     await new Promise((r) => setTimeout(r));
     return ref;
@@ -43,6 +43,16 @@ describe('CodigoPc: el código se muestra una sola vez (IT-017, criterio 6; BR-S
     );
     expect(aviso()).not.toContain('Activar esta computadora');
     expect(aviso()).not.toMatch(/guion/i);
+  });
+
+  it('IT-1118: en un teléfono o tableta manda a /autorizar-equipo, aunque también venga enGuion', async () => {
+    await abrir({ valor: '48215937' }, true, true);
+    expect(aviso()).toContain(
+      'Escríbelo en el teléfono o tableta Caja 2: abre ahí la dirección del sistema seguida de /autorizar-equipo (en iPhone o iPad con Safari; en Android con Chrome). Antes, el equipo debe confiar en el servidor de la sucursal.',
+    );
+    expect(aviso()).toContain('Se usa una sola vez.');
+    expect(aviso()).not.toContain('programa');
+    expect(aviso()).not.toContain('Activar esta computadora');
   });
 
   it('IT-1064: sin programa sigue la pantalla «Activar esta computadora»', async () => {

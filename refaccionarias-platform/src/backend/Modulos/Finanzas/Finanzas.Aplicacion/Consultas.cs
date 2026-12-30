@@ -41,9 +41,14 @@ public sealed record EstadoDeCuenta(
 
 public sealed record ReversaDeAbonoDto(Guid Id, string Motivo, DateTimeOffset CreadoEn);
 
+/// <summary>Una fila del libro que dejó un abono: <c>tipo</c> es <c>abono</c> (dinero) o <c>descuento</c> (descuento por liquidación, SPEC-FIN-001 §15.6).</summary>
+public sealed record AplicacionDeAbonoDto(Guid DocumentoPorCobrarId, string Folio, decimal Importe, decimal SaldoDespues, string Tipo);
+
+/// <summary><c>importe</c> es solo el dinero; lo descontado va aparte, en <c>descuento</c>, que se omite si no hubo.</summary>
 public sealed record AbonoDto(
-    Guid Id, string Folio, Guid TerceroId, PersonaDto Tercero, decimal Importe, IReadOnlyList<AplicacionDeAbono> Aplicaciones, SaldoFavorGenerado? SaldoFavor, string Estado, ReversaDeAbonoDto? Reversa,
-    PersonaDto RegistradoPor, DateTimeOffset CreadoEn, int Version);
+    Guid Id, string Folio, Guid TerceroId, PersonaDto Tercero, decimal Importe, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones, SaldoFavorGenerado? SaldoFavor, string Estado, ReversaDeAbonoDto? Reversa,
+    PersonaDto RegistradoPor, DateTimeOffset CreadoEn, int Version,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DescuentoAplicado? Descuento);
 
 public sealed record SaldoFavorDto(
     Guid Id, Guid TerceroId, OrigenDeOperacion Origen, decimal Importe, decimal Aplicado, decimal Saldo, string Estado, DateTimeOffset CreadoEn,
@@ -243,7 +248,7 @@ public sealed class ConsultarFinanzas(
 
     private async Task<AbonoDto> ArmarAsync(Guid empresaId, AbonoFila fila, CancellationToken cancelacion)
     {
-        var registrado = await abonos.ArmarAsync(empresaId, fila, cancelacion);
+        var (registrado, aplicaciones) = await abonos.ArmarConFilasAsync(empresaId, fila, cancelacion);
         var tercero = await terceros.ObtenerAsync(empresaId, fila.TerceroId, cancelacion);
         var personas = await usuarios.ObtenerAsync(fila.CreadoPor is { } u ? [u] : [], cancelacion);
         ReversaDeAbonoDto? reversa = null;
@@ -254,7 +259,7 @@ public sealed class ConsultarFinanzas(
 
         var quien = fila.CreadoPor is { } id && personas.TryGetValue(id, out var persona) ? new PersonaDto(persona.Id, persona.Nombre) : new PersonaDto(fila.CreadoPor ?? Guid.Empty, "Sistema");
         return new AbonoDto(
-            fila.Id, fila.Folio, fila.TerceroId, new PersonaDto(fila.TerceroId, tercero?.Nombre ?? string.Empty), fila.Importe, registrado.Aplicaciones, registrado.SaldoFavor, fila.Estado, reversa, quien, fila.CreadoEn, fila.Version);
+            fila.Id, fila.Folio, fila.TerceroId, new PersonaDto(fila.TerceroId, tercero?.Nombre ?? string.Empty), fila.Importe, aplicaciones, registrado.SaldoFavor, fila.Estado, reversa, quien, fila.CreadoEn, fila.Version, registrado.Descuento);
     }
 
     public async Task<Resultado<ListaDeSaldosFavor>> ListarSaldosFavorAsync(SesionActual sesion, Guid terceroId, bool? conSaldo, ParametrosDePagina pagina, CancellationToken cancelacion)

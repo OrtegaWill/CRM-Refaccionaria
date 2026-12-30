@@ -15,6 +15,9 @@ public static class PermisosDeFinanzas
     /// <summary>Propuesto por SPEC-FIN-001 duda T4 (SC-016): autorizar la reversa de un abono.</summary>
     public const string AbonoAutorizarReversa = "fin.abono.autorizar_reversa";
 
+    /// <summary>Autorizar el descuento por liquidación del adeudo total (SPEC-FIN-001 §15.10). Sin límite: siempre se pide, por cualquier importe.</summary>
+    public const string AbonoAutorizarDescuento = "fin.abono.autorizar_descuento";
+
     /// <summary>Plantilla, simular, aplicar, consultar cargas de saldos iniciales y pedir sus reversas (SPEC-FIN-001 §14.5).</summary>
     public const string SaldoInicialCargar = "fin.saldo_inicial.cargar";
 
@@ -74,6 +77,7 @@ public static class DeclaracionFinanzas
             new(PermisosDeFinanzas.CreditoAutorizarExcedente, "Autorizar una venta a crédito sin disponible o con saldo vencido, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Administrativo0]),
             new(PermisosDeFinanzas.AbonoRegistrar, "Registrar abonos, consultarlos y ver saldos a favor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero, Administrativo]),
             new(PermisosDeFinanzas.AbonoAutorizarReversa, "Autorizar la reversa de un abono", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeFinanzas.AbonoAutorizarDescuento, "Autorizar el descuento por liquidación del adeudo total de un cliente", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
             new(PermisosDeFinanzas.SaldoInicialCargar, "Cargar saldos iniciales de cartera, consultarlos y pedir su reversa", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeFinanzas.SaldoInicialAutorizarReversa, "Autorizar la reversa de saldos iniciales", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeFinanzas.CxpAdministrar, "Administrar documentos por pagar, programar y registrar pagos a proveedores", RolesSemilla: [RolAdministradorDeEmpresa, Administrativo]),

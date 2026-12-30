@@ -8,10 +8,10 @@ Escrita por lab-refax para IT-1136 (SPEC-INS-002; DEC-334 puntos 26 y 30). **La 
 2. **Carpeta de root, permisos 700.** Desempaquete y corra desde una carpeta a la que nadie más escriba, p. ej. `sudo install -d -m 700 /root/paquete-central` y desempaquete ahí (LEEME «El paquete», punto 2: la huella se revisa al arrancar y otra persona no debe poder cambiar archivos entre la revisión y el uso).
 3. **Bibliotecas de Ubuntu 24.04.** El instalador no instala paquetes del sistema (LEEME «Requisitos»). Para el MySQL que trae el paquete:
    ```
-   sudo apt-get install -y libaio1t64 libnuma1
-   sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1     # solo si ese enlace no existe
+   sudo apt-get install -y libaio1t64 libnuma1 libncurses6
    ```
-   Cuando el paquete esté desempaquetado, compruebe `ldd <carpeta>/mysql/bin/mysqld`: no debe decir «not found». Si faltara un programa (openssl, curl, tar, xz, sha256sum, ss, runuser, gzip, flock, useradd…), el instalador se niega con salida 3 y dice cuál.
+   MySQL busca `libaio.so.1`: el instalador crea el enlace si falta (paquetes armados con ese cambio, IT-1269), y la desinstalación no lo quita. `libncurses6` la pide el cliente de MySQL y el instalador no la comprueba.
+   Después de instalar, compruebe `ldd <carpeta>/mysql/bin/mysqld`: no debe decir «not found». Si faltara un programa (openssl, curl, tar, xz, sha256sum, ss, runuser, gzip, flock, useradd…), el instalador se niega con salida 3 y dice cuál.
 
 ## B. Convivencia con el desarrollo en la misma PC
 

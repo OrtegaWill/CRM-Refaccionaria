@@ -29,7 +29,7 @@ Necesita el SDK de .NET de `global.json` y Node de `.nvmrc` (compila la aplicaci
 
 ## Requisitos de la máquina
 
-- **Linux:** x86_64 con systemd, `openssl`, `curl`, `tar`, `gzip`, `iproute2` (`ss`) y, para instalar MySQL, las bibliotecas `libaio` y `libnuma` de la distribución. Administrador (`sudo`).
+- **Linux:** x86_64 con systemd, `openssl`, `curl`, `tar`, `gzip`, `iproute2` (`ss`) y, para instalar MySQL, las bibliotecas `libaio`, `libnuma` y `libncurses` de la distribución (`libaio1t64`, `libnuma1` y `libncurses6` en Ubuntu 24.04 o más nuevo; `libaio1`, `libnuma1` y `libncurses6` en Ubuntu 22.04). En 24.04 el instalador crea el enlace `libaio.so.1` → `libaio.so.1t64` si falta, y la desinstalación no lo quita. Administrador (`sudo`).
 - **Windows:** Windows 10 o Windows Server 2016 en adelante, 64 bits; PowerShell 5.1 o 7 abierto «como administrador»; para instalar MySQL, el Visual C++ Redistributable 2015-2022 x64. La carpeta de instalación no puede llevar espacios.
 - Con MySQL **existente**: MySQL **8.4** y su cliente (`mysql` y `mysqldump`); una cuenta administradora, solo la primera vez, que además de crear la base, las cuentas y dar privilegios pueda **leer `mysql.user`** (`SELECT` sobre esa tabla): sin eso el instalador no puede saber si las cuentas ya existen y se detiene sin cambiar nada.
 - Internet solo para bajar MySQL (si se elige instalarlo). Sin internet, baje el archivo de `descargas.txt` en otra máquina y pásalo con `--paquete-mysql` (Linux) o `-PaqueteMysql` (Windows). Su suma SHA-256 se verifica siempre.

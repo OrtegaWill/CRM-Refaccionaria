@@ -26,6 +26,29 @@ sql_cadena() {
 
 es_ip() { [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || [[ "$1" == *:* ]]; }
 
+# IT-1269: MySQL pide libaio.so.1 y, desde Ubuntu 24.04, el paquete libaio1t64 solo trae libaio.so.1t64. Crea ese enlace si falta; nunca cambia
+# un libaio.so.1 que ya exista (ni un enlace colgando). Siempre devuelve 0: si no se pudo, la revisión con ldd de instalar_mysql_local lo dice.
+enlazar_libaio() {  # [carpeta de bibliotecas]
+  local d="${1:-/usr/lib/x86_64-linux-gnu}"
+  [ -e "$d/libaio.so.1t64" ] || return 0
+  if [ -e "$d/libaio.so.1" ] || [ -L "$d/libaio.so.1" ]; then return 0; fi
+  if ln -s libaio.so.1t64 "$d/libaio.so.1" 2> /dev/null; then info "Se creó el enlace $d/libaio.so.1 -> libaio.so.1t64, que MySQL necesita."
+  else info "No se pudo crear el enlace $d/libaio.so.1 -> libaio.so.1t64."; fi
+  return 0
+}
+
+# IT-1278: bibliotecas que el sistema no tiene para los programas de MySQL que el instalador ejecuta (el servidor y el cliente: sin las del cliente
+# falla «No se pudo proteger la cuenta administradora» en vez de decir qué falta). Imprime los nombres que ldd da como «not found», sin repetir y
+# en orden, separados por un espacio; no imprime nada si no falta ninguna. Siempre devuelve 0; no instala nada.
+bibliotecas_faltantes() {  # carpeta de MySQL (la que tiene bin/)
+  local d="$1" p
+  for p in mysqld mysql mysqldump; do
+    [ -f "$d/bin/$p" ] || continue
+    ldd "$d/bin/$p" 2> /dev/null | awk '/not found/ {print $1}'
+  done | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ *$//'
+  return 0
+}
+
 # Huella del contenido de una carpeta de paquete: misma regla que comun/huella.sh.
 calcular_huella() {
   ( cd "$1" && find . -type f ! -name HUELLA ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 )

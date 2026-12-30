@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { FinanzasServicio } from '@nucleo/finanzas';
+import { ETIQUETA_DESCUENTO_POR_LIQUIDACION } from '@nucleo/finanzas/finanzas.mensajes';
 import type {
   ErrorDeApi,
   EstadoDeCuenta as DatosDeEstadoDeCuenta,
@@ -22,9 +23,15 @@ import {
 } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
 
-/** El `cargo` de un saldo inicial no es una venta a crédito: lleva su marca con la referencia anterior (§14.4). */
+/**
+ * El `cargo` de un saldo inicial no es una venta a crédito: lleva su marca con la referencia anterior (§14.4). El
+ * `descuento` es el descuento por liquidación (§15.6): va en la columna de abonos, pero no es dinero.
+ */
 export function etiquetaDeMovimiento(x: MovimientoDeCuenta): string {
-  const base = ETIQUETA_DE_MOVIMIENTO[x.tipo] ?? x.tipo;
+  const base =
+    x.tipo === 'descuento'
+      ? ETIQUETA_DESCUENTO_POR_LIQUIDACION
+      : (ETIQUETA_DE_MOVIMIENTO[x.tipo] ?? x.tipo);
   const marca = marcaDeSaldoInicial(x, x.documento.folio);
   if (!marca) return base;
   return x.tipo === 'cargo' ? marca : `${base} (${MARCA_DE_SALDO_INICIAL.toLowerCase()})`;
@@ -92,7 +99,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver estados de cuenta">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver estados de cuenta">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -132,7 +139,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
         }
         @if (falloImpresion()) {
           <ui-aviso tono="advertencia" data-error-impresion>
-            No se pudo imprimir. El estado de cuenta sigue aquí: vuelve a intentarlo.
+            No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.
           </ui-aviso>
         }
         @if (cargando()) {
@@ -302,7 +309,7 @@ export class EstadoDeCuenta {
     const d = this.desde().trim();
     const h = this.hasta().trim();
     this.errorFechas.set(
-      (d && !esFecha(d)) || (h && !esFecha(h)) ? 'Escribe las fechas como AAAA-MM-DD.' : null,
+      (d && !esFecha(d)) || (h && !esFecha(h)) ? 'Escriba las fechas como AAAA-MM-DD.' : null,
     );
     if (!this.errorFechas() && d && h && d > h) {
       this.errorFechas.set('«Desde» no puede ser posterior a «Hasta».');

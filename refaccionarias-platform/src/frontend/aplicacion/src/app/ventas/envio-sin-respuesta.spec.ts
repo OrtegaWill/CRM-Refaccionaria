@@ -82,7 +82,7 @@ describe('IT-284: el aviso «anterior sin confirmar» dice qué era (SPEC-POS-00
       ' ',
     );
     expect(texto).toContain(titulo);
-    expect(texto).toContain(`No vuelvas a ${noRepetir} hasta saberlo.`);
+    expect(texto).toContain(`No vuelva a ${noRepetir} hasta saberlo.`);
     controlador.descartar();
   });
 });

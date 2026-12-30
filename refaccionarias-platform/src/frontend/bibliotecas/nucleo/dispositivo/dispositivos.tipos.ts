@@ -64,7 +64,14 @@ export const TIPOS_DE_DISPOSITIVO: readonly TipoDispositivo[] = [
   'almacen',
   'administracion',
   'taller',
+  'movil',
+  'tableta',
 ];
+
+/** Teléfonos y tabletas se autorizan en `/autorizar-equipo`, no con el programa de la PC (IT-1118). */
+export function esTelefonoOTableta(tipo: TipoDispositivo | null): boolean {
+  return tipo === 'movil' || tipo === 'tableta';
+}
 
 export const ETIQUETA_TIPO_DISPOSITIVO: Readonly<Record<TipoDispositivo, string>> = {
   caja: 'Caja',
@@ -72,6 +79,8 @@ export const ETIQUETA_TIPO_DISPOSITIVO: Readonly<Record<TipoDispositivo, string>
   almacen: 'Almacén',
   administracion: 'Administración',
   taller: 'Taller',
+  movil: 'Teléfono',
+  tableta: 'Tableta',
 };
 
 export const ETIQUETA_ESTADO_DISPOSITIVO: Readonly<Record<EstadoDispositivo, string>> = {

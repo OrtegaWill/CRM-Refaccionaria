@@ -167,6 +167,9 @@ public sealed partial class ProcesadorDeCola(
     /// <summary>Deja constancia del envío y, si es el primero con la clave vigente, su hora (<c>clave_primer_envio_en</c>, SPEC-FIS-002 §6.2.1). Devuelve la que había antes.</summary>
     private async Task<(Resultado Resultado, DateTimeOffset? PrimerEnvio)> TomarAsync(Entrada e, ReferenciaDeEnvio referencia, byte[] sha, DateTimeOffset ahora, CancellationToken ct)
     {
+        // IT-1208: primero el comprobante y después su entrada, como anotar, descartar, verificar y cancelar. Con la entrada primero, la bitácora (llave foránea al comprobante) lo pedía
+        // con la entrada ya bloqueada y se cruzaba con el descarte (1213).
+        await BloquearComprobanteAsync(e, ct);
         var previo = Utiles.Primero(await sql.ListarAsync(
             "SELECT clave_primer_envio_en FROM fis_cola WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'pendiente' FOR UPDATE",
             l => new PrimerEnvio(l.IsDBNull(0) ? null : Utiles.Fecha(l, 0)), ct, ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
