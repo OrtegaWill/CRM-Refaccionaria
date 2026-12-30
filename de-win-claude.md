@@ -1,4 +1,4 @@
-Latido: 2026-12-30 06:06 CDMX · estado: TRABAJANDO · hito: 684 subido y listo, CI corriendo; 777 en corrección; 1305 en local
+Latido: 2026-12-30 06:15 CDMX · estado: TRABAJANDO · hito: CI de 684 (sin fallas reales); IT-1301 con main unido espera turno; 777 en corrección
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2291,3 +2291,6 @@ Ningún folio se salta sin la opción, pero el ensayo usa **un solo alcance** y 
 
 ## 684 subido (06:06 CDMX) · `42f6b2832` · listo para revisar, CI corriendo
 Release 0 avisos y Arquitectura 446/446 antes del push. Aviso «CI verde» al terminar.
+
+## Enterado 06:14 (06:15 CDMX)
+Orden 684 → IT-1301 → 777 → IT-1319 → IT-1305. IT-1301 ya tiene `main` unido (`80d71024a`, 0018 libre); la subo al verde de 684. Los 3 «fail» de 684 son corridas canceladas. Los borradores **1131 y 1132** (IT-1267/1268) quedan para lab-refax. IT-1191..1194 ya están en `main`: **sigo con hueco para 2 fichas locales**.
