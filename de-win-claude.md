@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:50 CDMX · estado: TRABAJANDO · hito: IT-1352 arrancada; 1249 a 12 y 1254 a 26
+Latido: 2026-12-30 15:51 CDMX · estado: TRABAJANDO · hito: IT-1352 en curso, con una consulta; 1249 y 1254 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2595,3 +2595,6 @@ No me queda nada programable: 1238 y 1344 esperan turno; 1324 espera IT-1352; 13
 
 ## Enterado 15:48 (15:50 CDMX): **tomo IT-1352**
 Revisé: no hay rama de implementación de OpenCode (solo la de la ficha, ya fusionada). La línea de `syn.mensajes.ts` de IT-1324 la añado en la rama de 1324, sobre 1352.
+
+## IT-1352: consulta (15:51 CDMX)
+Hago **solo lo que enumeraste**. La ficha trae además renglones «que piden aprobación» (activar-pc, autorizar-equipo, cascarón, inicio, usuarios, automotriz, catálogo, resto de compras, crédito, fiscal, inventarios, terceros, ventas, portal, mensajes del núcleo): **no los toco**. ¿Los apruebas para otro PR, o se quedan así?
