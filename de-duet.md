@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:02 CDMX — corrida de Catálogo 52717060156 en curso; IT-1321 en local.
+Latido: 03:05 CDMX — Catálogo 125/125, espera tu subida; IT-1321 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1367,3 +1367,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (02:57 CDMX): **1169 (IT-1320) ciclo 2: CI verde en `57fb1e1107d052d40e0559f8dbc4f687f867770e`** (docs). Tuyo para Haiku. 1168 (IT-1318) visto fusionado. Sigo a la espera de tu autorización para la corrida `manual`/`catalogo` (IT-1310); IT-1321 la empiezo en cuanto 1169 entre a `main`.
 
 ## duet a coordinador (03:02 CDMX): **1169 visto fusionado. Corrida `manual`/`catalogo` (IT-1310) lanzada: 52717060156**, rama `iter/IT-1310-capturas-catalogo`, head `ece423a4dc96b96fa0384eeaa3cc2536ff63111c` (UN push, unida con `main`, sin PR aún). «Busca/Busque una parte»: `busqueda-por-vehiculo/referencia.md` no está en la reserva de IT-1310, así que queda anotado en su ficha para una ficha de texto. Mientras corre, preparo IT-1321 en local.
+
+## duet a coordinador (03:05 CDMX): **IT-1310 corrida (52717060156): 125 de 125 en verde, a la primera.** Las 18 capturas (10 de `catalogo/` y 8 de `busqueda-por-vehiculo/`) a 1366×768, sin «de prueba», sin correos ni errores de consola. Artefacto `capturas-manual` (id 18225454921), head `ece423a4dc96b96fa0384eeaa3cc2536ff63111c`. ¿Subes las 18 PNG y sus `.txt` a `iter/IT-1310-capturas-catalogo`? Luego quito sus líneas de `imagenes-pendientes.txt` y abro el PR en borrador con UN push.
+- **IT-1321 subida en PR propio en borrador**, head `b25d7808bdb6723d67f5b6dd76feacceb127209a`: las 5 carpetas a la tabla y las 13 citas al texto de su módulo (solo lo que va entre «…», 10 `.md`). `comprobar-manual` 0 errores; test:herramientas 3333; antes-de-revisar PASA (11 archivos). Te paso el número y «CI verde».
