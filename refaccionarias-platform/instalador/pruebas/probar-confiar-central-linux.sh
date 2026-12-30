@@ -35,6 +35,22 @@ falla() {
   [ -z "$PAQUETE_TGZ" ] || journalctl -u "$SERVICIO.service" -n 15 --no-pager 2> /dev/null || true
   exit 1
 }
+# IT-1307: lo que usa limpiar() se define antes de armar la trampa; una falla temprana lo llama igual.
+apagar_servidores() {  # solo los que levantó esta prueba: los termina por su PID y espera a que acaben
+  local p
+  for p in "${SERVIDORES[@]:-}"; do [ -z "$p" ] || { kill "$p" 2> /dev/null; wait "$p" 2> /dev/null; } || true; done
+  SERVIDORES=()
+}
+sql_admin() {
+  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$T/admin.cnf" )
+  mysql --defaults-extra-file="$T/admin.cnf" -e "$1"; rm -f "$T/admin.cnf"
+}
+borrar_mysql_existente() {
+  [ "$MODO" = existente ] || return 0
+  local h sql="DROP DATABASE IF EXISTS $BASE;"
+  for h in localhost 127.0.0.1 %; do sql="$sql DROP USER IF EXISTS 'plataforma_app'@'$h'; DROP USER IF EXISTS 'plataforma_mig'@'$h';"; done
+  sql_admin "$sql"
+}
 limpiar() {
   set +e
   local d c
@@ -105,7 +121,7 @@ hoja conip-otronombre conip $OTRO "DNS:$OTRO"
 
 # ---------------------------------------------------------------- servidor TLS de prueba: anota cada conexión y cada petición
 cat > "$T/servidor.py" <<'PY'
-import http.server, socket, ssl, sys
+import errno, http.server, socket, ssl, sys
 crt, llave, ip, puerto, modo, registro = sys.argv[1:]
 def anotar(t):
     with open(registro, "a") as f: f.write(t + "\n")
@@ -129,14 +145,28 @@ class Servidor(http.server.ThreadingHTTPServer):
         except (ssl.SSLError, OSError): pass
         finally: seguro.close()
 contexto = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); contexto.load_cert_chain(crt, llave)
-s = Servidor((ip, int(puerto)), Manejo); anotar("LISTO"); s.serve_forever()
+try: s = Servidor((ip, int(puerto)), Manejo)
+except OSError as e:
+    if e.errno != errno.EADDRINUSE: raise
+    anotar("OCUPADO"); sys.exit(1)
+anotar("LISTO"); s.serve_forever()
 PY
 SIGUIENTE=44400
-apagar_servidores() { local p; for p in "${SERVIDORES[@]:-}"; do [ -z "$p" ] || kill "$p" 2> /dev/null || true; done; SERVIDORES=(); }
 servir() {  # certificado [ip] [modo] -> PTO y REG
-  SIGUIENTE=$((SIGUIENTE + 1)); PTO=$SIGUIENTE; REG="$T/servidor-$PTO.log"; : > "$REG"
-  python3 -I "$T/servidor.py" "$T/c/$1.crt" "$T/c/$1.key" "${2:-127.0.0.1}" "$PTO" "${3:-central}" "$REG" & SERVIDORES+=($!)
-  local i; for i in $(seq 50); do grep -q LISTO "$REG" && return 0; sleep 0.1; done; falla "el servidor de prueba no arrancó ($1)"
+  # IT-1307: estos puertos caen en el rango de los efímeros y una conexión saliente puede tener tomado alguno: entonces se usa el siguiente.
+  local i p
+  while [ "$SIGUIENTE" -lt 44500 ]; do
+    SIGUIENTE=$((SIGUIENTE + 1)); PTO=$SIGUIENTE; REG="$T/servidor-$PTO.log"; : > "$REG"
+    python3 -I "$T/servidor.py" "$T/c/$1.crt" "$T/c/$1.key" "${2:-127.0.0.1}" "$PTO" "${3:-central}" "$REG" & p=$!; SERVIDORES+=("$p")
+    for i in $(seq 100); do
+      grep -q LISTO "$REG" && return 0
+      kill -0 "$p" 2> /dev/null || break
+      sleep 0.1
+    done
+    grep -q OCUPADO "$REG" || break
+    echo "AVISO  el puerto $PTO está ocupado: se usa el siguiente"
+  done
+  falla "el servidor de prueba no arrancó ($1)"
 }
 
 foto_almacen() { { find /etc/ssl/certs /usr/local/share/ca-certificates -printf '%p %m %l\n' | LC_ALL=C sort; sha256sum /etc/ssl/certs/ca-certificates.crt; } | sha256sum; }
@@ -424,16 +454,6 @@ if [ "$MODO" = existente ]; then
   ARGS_MYSQL+=(--mysql-anfitrion "$MYSQL_ANF" --mysql-admin-usuario "$PRUEBA_MYSQL_ADMIN_USUARIO")
   [ -z "${PRUEBA_MYSQL_HOST_USUARIO:-}" ] || ARGS_MYSQL+=(--mysql-host-usuario "$PRUEBA_MYSQL_HOST_USUARIO")
 fi
-sql_admin() {
-  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$T/admin.cnf" )
-  mysql --defaults-extra-file="$T/admin.cnf" -e "$1"; rm -f "$T/admin.cnf"
-}
-borrar_mysql_existente() {
-  [ "$MODO" = existente ] || return 0
-  local h sql="DROP DATABASE IF EXISTS $BASE;"
-  for h in localhost 127.0.0.1 %; do sql="$sql DROP USER IF EXISTS 'plataforma_app'@'$h'; DROP USER IF EXISTS 'plataforma_mig'@'$h';"; done
-  sql_admin "$sql"
-}
 correr() { "$@" > "$T/salida.txt" 2>&1 < /dev/null || falla "falló: $1 (código $?)"; }
 instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "${ARGS_MYSQL[@]}" "$@" ); }
 G="$CARPETA/pki/autoridad-central.crt"
