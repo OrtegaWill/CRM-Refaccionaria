@@ -42,7 +42,7 @@ const CONFLICTO: ErrorDeApi = {
   clase: 'version',
   codigo: CODIGO_VERSION_OBSOLETA,
   mensaje:
-    'Otra persona cambió estas condiciones mientras las editabas. Ya se volvieron a leer y lo que escribiste se conserva: revísalo y guarda de nuevo.',
+    'Otra persona cambió estas condiciones mientras usted las editaba. Ya se volvieron a leer y lo que usted escribió se conserva: revíselo y guarde de nuevo.',
   recargar: false,
 };
 
@@ -88,8 +88,12 @@ function campo<T extends string | null>(
         </ui-aviso>
       }
       @if (cambiadas().length) {
-        <ui-aviso tono="advertencia" titulo="Otra persona cambió lo que escribiste" data-cambiadas>
-          Se conserva lo tuyo; al guardar reemplaza lo de la otra persona.
+        <ui-aviso
+          tono="advertencia"
+          titulo="Otra persona cambió lo que usted escribió"
+          data-cambiadas
+        >
+          Se conserva lo suyo; al guardar reemplaza lo de la otra persona.
           @for (t of cambiadas(); track t) {
             <span class="ayuda" data-cambiada>{{ t }}</span>
           }
@@ -340,8 +344,8 @@ export class FichaCondiciones {
         e['tope'] = 'El tope debe ser un porcentaje positivo.';
       const d = this.desde().trim() === '' ? null : aFechaIso(this.desde());
       const h = this.hasta().trim() === '' ? null : finDeVigencia(this.hasta());
-      if (this.desde().trim() !== '' && !d) e['desde'] = 'Usa AAAA-MM-DD.';
-      if (this.hasta().trim() !== '' && !h) e['hasta'] = 'Usa AAAA-MM-DD.';
+      if (this.desde().trim() !== '' && !d) e['desde'] = 'Use AAAA-MM-DD.';
+      if (this.hasta().trim() !== '' && !h) e['hasta'] = 'Use AAAA-MM-DD.';
       if (d && h && h < d) e['hasta'] = 'La fecha final no puede ser anterior a la inicial.';
       if ((d || h) && pct === null && !e['descuento'])
         e['descuento'] = 'Una vigencia necesita un porcentaje.';
@@ -360,7 +364,7 @@ export class FichaCondiciones {
     }
     if (c.proveedor) {
       const dias = this.plazo().trim() === '' ? null : aEntero(this.plazo());
-      if (this.plazo().trim() !== '' && dias === null) e['plazo'] = 'Escribe un número de días.';
+      if (this.plazo().trim() !== '' && dias === null) e['plazo'] = 'Escriba un número de días.';
       proveedor = {
         condicionesPago: o_null(this.condicionesPago()),
         plazoEntregaDias: dias,

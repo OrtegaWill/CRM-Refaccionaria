@@ -54,13 +54,13 @@ Las recepciones correctivas no se devuelven: devuelva la recepción original.
 
 ## Si algo sale mal
 
-- «Captura al menos una pieza recibida o dañada.» <!-- error: com.recepcion.sin_lineas -->
+- «Capture al menos una pieza recibida o dañada.» <!-- error: com.recepcion.sin_lineas -->
 - «La compra está cancelada y no admite recepciones.» <!-- error: com.compra.cancelada -->
 - «La compra está cerrada y no admite recepciones.» <!-- error: com.compra.cerrada -->
 - «La compra ya se recibió completa.» <!-- error: com.compra.recibida -->
 - «La compra ya tiene recepciones: no se cancela ni se edita.» <!-- error: com.compra.con_recepciones -->
 - «Parte de lo recibido ya se vendió o salió: no hay existencia para corregir esa cantidad.» <!-- error: com.recepcion.correccion_sin_existencia -->
-- «Parte de lo recibido está reservado. Libera o reduce primero esas reservas y vuelve a corregir.» <!-- error: com.recepcion.correccion_afecta_reservas -->
+- «Parte de lo recibido está reservado. Libere o reduzca primero esas reservas y vuelva a corregir.» <!-- error: com.recepcion.correccion_afecta_reservas -->
 - «Lo devuelto no puede exceder lo recibido ni lo que ya se devolvió.» <!-- error: BR-COM-003 -->
 - «No hay existencia suficiente en el almacén para devolver esa cantidad.» <!-- error: com.devolucion.sin_existencia -->
 - «Inventarios no está disponible: no se pueden recibir existencias.» <!-- error: com.inventarios.modulo_no_disponible -->

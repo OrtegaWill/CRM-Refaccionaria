@@ -50,7 +50,7 @@ interface Borrador {
       <app-taller-sin-conexion />
       @if (sinPermiso()) {
         <ui-aviso tono="peligro" data-sin-permiso
-          >No tienes permiso para configurar el taller.</ui-aviso
+          >No tiene permiso para configurar el taller.</ui-aviso
         >
       } @else {
         <section class="paso" aria-labelledby="titulo-listas">
@@ -107,7 +107,7 @@ interface Borrador {
                 [valor]="b.nombre"
                 (valorChange)="cambiar('nombre', $event)"
                 [error]="
-                  intentado() && b.nombre.trim() === '' ? 'Escribe el nombre de la lista.' : null
+                  intentado() && b.nombre.trim() === '' ? 'Escriba el nombre de la lista.' : null
                 "
               />
               <div class="rejilla">
@@ -211,7 +211,7 @@ interface Borrador {
           <div class="campo-nativo">
             <label for="tipo-campos">Tipo de unidad</label>
             <select id="tipo-campos" (change)="elegirTipoDeCampos($any($event.target).value)">
-              <option value="">Elige un tipo</option>
+              <option value="">Elija un tipo</option>
               @for (t of tipos(); track t.id) {
                 <option [value]="t.id">{{ t.nombre }}</option>
               }
@@ -365,7 +365,7 @@ export class Configuracion {
       b.puntos.some((p) => p.texto.trim() === '')
     ) {
       if (b?.puntos.some((p) => p.texto.trim() === ''))
-        this.errorGuardar.set('Escribe el texto de cada punto o quítalo.');
+        this.errorGuardar.set('Escriba el texto de cada punto o quítelo.');
       return;
     }
     this.guardando.set(true);

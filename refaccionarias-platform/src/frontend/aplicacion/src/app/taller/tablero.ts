@@ -34,7 +34,7 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
         <h2 id="titulo-tablero">Tablero</h2>
       </header>
       @if (!puede()) {
-        <ui-aviso tono="peligro" data-sin-permiso>No tienes permiso para ver el tablero.</ui-aviso>
+        <ui-aviso tono="peligro" data-sin-permiso>No tiene permiso para ver el tablero.</ui-aviso>
       } @else {
         <p class="solo-lector" role="status" data-anuncio>{{ anuncio() }}</p>
         @if (indicadores().length > 0) {

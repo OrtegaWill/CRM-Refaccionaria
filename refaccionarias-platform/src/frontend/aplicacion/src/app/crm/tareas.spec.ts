@@ -138,7 +138,7 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
 
   it('sin ningún permiso de CRM no se consulta nada y se explica', async () => {
     const m = await montar(permisosCrm('ter.tercero.consultar'));
-    expect(m.el.textContent).toContain('No tienes permiso para ver las tareas');
+    expect(m.el.textContent).toContain('No tiene permiso para ver las tareas');
     m.ctl.expectNone(LISTA);
   });
 
@@ -155,7 +155,7 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
 
   it('«Equipo» sin consultar_todas no pide nada; con ella manda alcance=equipo y los filtros', async () => {
     const sin = await montar(permisosCrm(REGISTRAR), { alcance: 'equipo' });
-    expect(sin.el.textContent).toContain('No tienes permiso para ver las tareas');
+    expect(sin.el.textContent).toContain('No tiene permiso para ver las tareas');
     sin.ctl.expectNone(LISTA);
     TestBed.resetTestingModule();
     const m = await montar(permisosCrm(REGISTRAR, TODAS), { alcance: 'equipo' });

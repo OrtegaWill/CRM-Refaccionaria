@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Autoridad propia del central en red local (IT-1264; enmienda de SPEC-INS-002 §3.1, DEC-342). Se carga con "source" desde instalar.sh y lib/actualizar.sh.
+# Usa del instalador: PKI, SEC, DOMINIO, IP_CENTRAL, USUARIO_CADDY, info/die. La autoridad limita nombres: SOLO el nombre del central y, si se dio
+# --ip, solo esa IP (si no, todas las IPv4 e IPv6 quedan excluidas). La llave de la autoridad es de root, 600, y ni Caddy ni el servicio la leen (CA-22).
+# Las rutas se calculan al usarlas: PKI y SEC los define el instalador después de cargar esta biblioteca.
+aut_rutas() { AUT_CERT="$PKI/autoridad-central.crt"; AUT_LLAVE_DIR="$SEC/autoridad"; AUT_LLAVE="$SEC/autoridad/autoridad-central.llave"; }
+AUT_VIGENCIA_DIAS=3650; CERT_VIGENCIA_DIAS=90; CERT_RENOVAR_ANTES_DIAS=30
+
+# aut_restricciones DOMINIO IP: el texto de la restricción de nombres (crítica) en la sintaxis de OpenSSL.
+aut_restricciones() {
+  # «permitted;DNS:nombre» admite también sus subdominios; el «excluded;DNS:.nombre» los quita: solo el nombre exacto.
+  local r="permitted;DNS:$1, excluded;DNS:.$1"
+  if [ -n "${2:-}" ]; then
+    r="$r, permitted;IP:$2/255.255.255.255, excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0"
+  else
+    r="$r, excluded;IP:0.0.0.0/0.0.0.0, excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0"
+  fi
+  printf '%s' "$r"
+}
+
+# autoridad_admite DOMINIO IP: 0 si la autoridad guardada admite exactamente ese nombre y esa IP (o ninguna IP); 1 si no.
+autoridad_admite() {
+  aut_rutas
+  local texto; texto="$(openssl x509 -in "$AUT_CERT" -noout -ext nameConstraints 2> /dev/null)" || return 1
+  grep -oE 'DNS:[^ ,]+' <<< "$texto" | grep -qxF "DNS:$1" || return 1   # comparación literal: el nombre no se usa como expresión regular
+  grep -oE 'DNS:[^ ,]+' <<< "$texto" | grep -qxF "DNS:.$1" || return 1
+  if [ -n "${2:-}" ]; then
+    grep -qF "IP:$2/255.255.255.255" <<< "$texto" || return 1
+  else
+    grep -qF "IP:0.0.0.0/0.0.0.0" <<< "$texto" || return 1
+    ! grep -qE "IP:[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/255\.255\.255\.255" <<< "$texto" || return 1
+  fi
+  grep -qiE "IP:(0:0:0:0:0:0:0:0|::)/" <<< "$texto"
+}
+
+# autoridad_crear: crea la autoridad solo si no existe (RSA 3072, 10 años, pathlen 0, solo serverAuth, restricción de nombres crítica).
+autoridad_crear() {
+  aut_rutas
+  [ -s "$AUT_CERT" ] && [ -s "$AUT_LLAVE" ] && return 0
+  local tmp; tmp="$(mktemp -d)"; chmod 700 "$tmp"
+  install -d -m 700 -o root -g root "$AUT_LLAVE_DIR"
+  ( umask 077; openssl genrsa -out "$tmp/llave" 3072 2> /dev/null ) || { rm -rf "$tmp"; die "No se pudo generar la llave de la autoridad del central."; }
+  cat > "$tmp/aut.cnf" <<CNF
+[req]
+distinguished_name = dn
+prompt = no
+x509_extensions = v3
+[dn]
+CN = Autoridad del central $DOMINIO
+[v3]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage = critical, keyCertSign, cRLSign
+extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+nameConstraints = critical, $(aut_restricciones "$DOMINIO" "${IP_CENTRAL:-}")
+CNF
+  openssl req -x509 -new -key "$tmp/llave" -sha256 -days "$AUT_VIGENCIA_DIAS" -config "$tmp/aut.cnf" -out "$tmp/aut.crt" 2> /dev/null \
+    || { rm -rf "$tmp"; die "No se pudo crear la autoridad del central."; }
+  install -m 600 -o root -g root "$tmp/llave" "$AUT_LLAVE"
+  install -m 644 -o root -g root "$tmp/aut.crt" "$AUT_CERT"
+  rm -rf "$tmp"
+  info "Autoridad propia del central creada (vale 10 años y solo para este nombre)."
+}
+
+# certificado_vigente: 0 si el certificado del servidor existe, lo firmó esta autoridad, cubre el nombre (y la IP) y le quedan más de 30 días.
+certificado_vigente() {
+  aut_rutas
+  local crt="$PKI/central.crt"
+  [ -s "$crt" ] && [ -s "$SEC/certificado.llave" ] || return 1
+  openssl verify -CAfile "$AUT_CERT" "$crt" > /dev/null 2>&1 || return 1
+  openssl x509 -in "$crt" -noout -checkend $((CERT_RENOVAR_ANTES_DIAS * 86400)) > /dev/null 2>&1 || return 1
+  openssl x509 -in "$crt" -noout -checkhost "$DOMINIO" 2> /dev/null | grep -q 'does match' || return 1
+  [ -z "${IP_CENTRAL:-}" ] || openssl x509 -in "$crt" -noout -checkip "$IP_CENTRAL" 2> /dev/null | grep -q 'does match' || return 1
+  return 0
+}
+
+# certificado_emitir: certificado del servidor de 90 días, firmado por la autoridad; su llave queda 640 de root y del grupo de Caddy.
+certificado_emitir() {
+  aut_rutas
+  local tmp san; tmp="$(mktemp -d)"; chmod 700 "$tmp"
+  san="DNS:$DOMINIO"; [ -z "${IP_CENTRAL:-}" ] || san="$san,IP:$IP_CENTRAL"
+  ( umask 077; openssl ecparam -name prime256v1 -genkey -noout -out "$tmp/llave" 2> /dev/null ) || { rm -rf "$tmp"; die "No se pudo generar la llave del certificado."; }
+  openssl req -new -key "$tmp/llave" -subj "/CN=$DOMINIO" -out "$tmp/solicitud" 2> /dev/null || { rm -rf "$tmp"; die "No se pudo preparar la solicitud del certificado."; }
+  cat > "$tmp/ext.cnf" <<CNF
+subjectAltName = $san
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = serverAuth
+CNF
+  openssl x509 -req -in "$tmp/solicitud" -CA "$AUT_CERT" -CAkey "$AUT_LLAVE" -CAcreateserial -CAserial "$tmp/serie" -days "$CERT_VIGENCIA_DIAS" -sha256 \
+    -extfile "$tmp/ext.cnf" -out "$tmp/servidor.crt" 2> /dev/null || { rm -rf "$tmp"; die "No se pudo emitir el certificado del central."; }
+  install -m 640 -o root -g "$USUARIO_CADDY" "$tmp/llave" "$SEC/certificado.llave"
+  install -m 644 -o root -g root "$tmp/servidor.crt" "$PKI/central.crt"
+  rm -rf "$tmp"
+  info "Certificado del central emitido (90 días)."
+}
+
+# preparar_red_local: autoridad y certificado, sin tocar lo que ya sirve. Repetir el instalador no cambia archivos ni llaves.
+preparar_red_local() {
+  autoridad_crear
+  certificado_vigente || certificado_emitir
+}
+
+# autoridad_huella: huella SHA-256 del certificado de la autoridad, en cuatro renglones de ocho pares (para dictarla).
+autoridad_huella() {
+  aut_rutas
+  openssl x509 -in "$AUT_CERT" -noout -fingerprint -sha256 2> /dev/null | cut -d= -f2 | awk -F: '{ for (i = 1; i <= NF; i++) { printf "%s%s", $i, (i % 8 == 0 ? "\n" : (i == NF ? "\n" : ":")) } }'
+}
+mostrar_autoridad() {
+  aut_rutas
+  echo "Autoridad del central: $AUT_CERT"
+  echo "Huella SHA-256 (entréguela por otro medio que el archivo; no se descarga del propio central):"
+  autoridad_huella | sed 's/^/  /'
+}
