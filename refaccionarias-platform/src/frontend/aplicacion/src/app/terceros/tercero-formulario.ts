@@ -192,7 +192,7 @@ export class TerceroFormulario {
   protected readonly avisoSinPermiso = computed(() => {
     const roles = this.rolesSinPermiso();
     const verbo = roles.length === 1 ? 'no se agregará' : 'no se agregarán';
-    return `Al usar una ficha existente ${verbo} ${nombrarRoles(roles)}: no tienes permiso.`;
+    return `Al usar una ficha existente ${verbo} ${nombrarRoles(roles)}: no tiene permiso.`;
   });
 
   /** El rol de cliente se agrega con `crear`; cualquier otro, con `editar`. */
@@ -224,7 +224,7 @@ export class TerceroFormulario {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
     if (this.errorNombre()) return;
     this.coincidencias.set([]);
     this.fiscalRepetido.set(false);
@@ -338,7 +338,7 @@ export class TerceroFormulario {
     if (omitidos.length > 0) {
       const ellos = omitidos.length === 1 ? 'agregarlo' : 'agregarlos';
       this.notificaciones.mostrar(
-        `Tercero abierto sin ${nombrarRoles(omitidos)}: no tienes permiso para ${ellos}.`,
+        `Tercero abierto sin ${nombrarRoles(omitidos)}: no tiene permiso para ${ellos}.`,
       );
     }
     this.ocupado.set(false);

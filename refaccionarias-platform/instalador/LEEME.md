@@ -6,7 +6,7 @@ Qué deja instalado: el servidor .NET (autocontenido), la aplicación web (el se
 
 ## Contenido del paquete
 
-`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`, `respaldo`, `restaurar`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. Todo paquete trae además `catalogos/catalogos-sat.zip` (catálogos del SAT, ver abajo). **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
+`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`, `confiar-central`, `respaldo`, `restaurar`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. Todo paquete trae además `catalogos/catalogos-sat.zip` (catálogos del SAT, ver abajo). **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
 
 Para armar un paquete (desarrollo o integración continua), desde la raíz del repositorio:
 
@@ -141,6 +141,43 @@ Una PC solo abre la aplicación sin advertencias, y solo puede activarse con su 
 - **Linux:** `sudo ./confiar-pc.sh autoridad-local.crt --huella AA:BB:…` (usa `update-ca-certificates` o `update-ca-trust`; agrega también la base de navegadores del usuario si existe `certutil`).
 
 Los guiones se niegan si el archivo no es una autoridad, si trae una llave privada o si la huella no coincide. En Linux, además, el archivo debe traer **un solo certificado** en formato PEM, y se instala solo ese certificado, no el archivo recibido. Los nombres e IP de `--direccion` deben ser con los que se abre la aplicación; si cambia la dirección, reinstale con la nueva y se emite otro certificado. Si la autoridad admite la dirección nueva (ver «Autoridad local y sus nombres»), la autoridad no cambia y las PCs no repiten nada. **Firefox** usa su propio almacén: en `about:config` ponga `security.enterprise_roots.enabled` en `true`, o importe la autoridad en Ajustes → Certificados. Las tabletas y teléfonos no se cubren aquí.
+
+## Central en red local: confiar-central
+
+Cuando el central está en la red local (o en una VPN) y su certificado lo firma su propia autoridad, la sucursal tiene que confiar en esa autoridad **solo para el enlace** (SPEC-INS-001 §2, DEC-342). `confiar-central` la guarda en `<carpeta>/pki/autoridad-central.crt` y **no toca el almacén de certificados del sistema** (no lo confunda con `confiar-pc`, que es para las PCs que abren la aplicación). Se corre en el servidor de la sucursal, ya instalado, con `sudo` en Linux o como administrador en Windows:
+
+```bash
+sudo ./confiar-central.sh --archivo autoridad-central.crt --huella AA:BB:… --nombre <nombre-del-central> --ip-central <ip-del-central>
+sudo ./confiar-central.sh --probar --url https://<nombre-del-central>
+sudo ./confiar-central.sh --quitar AA:BB:…
+```
+
+```powershell
+.\confiar-central.ps1 -Archivo .\autoridad-central.crt -Huella "AA:BB:…" -Nombre <nombre-del-central> -IpCentral <ip-del-central>
+.\confiar-central.ps1 -Probar -Url https://<nombre-del-central>
+.\confiar-central.ps1 -Quitar "AA:BB:…"
+```
+
+| Opción (Linux · Windows) | Qué es |
+|---|---|
+| `--archivo` · `-Archivo` | Certificado de la autoridad del central (`autoridad-central.crt`). Puede llegar por cualquier medio |
+| `--huella` · `-Huella` | Huella SHA-256 completa que muestra el central. Es obligatoria y debe llegar por **otro** medio que el archivo (en papel o por teléfono). Se ignoran espacios, dos puntos, mayúsculas y el prefijo `SHA256:` |
+| `--nombre` · `-Nombre` | Nombre del central, el mismo con el que se instaló |
+| `--ip-certificado` · `-IpCertificado` | La IP que el central incluyó con `--ip`, si la incluyó |
+| `--ip-central` · `-IpCentral` | IPv4 por la que **esta** sucursal llega al central (local, de la VPN o del router); es la que se escribe en `hosts` |
+| `--puerto` · `-Puerto` | Puerto por el que se llega (443 por omisión) |
+| `--carpeta` · `-Carpeta` | Carpeta de la instalación (`/opt/plataforma` · `C:\Plataforma` por omisión) |
+| `--probar --url` · `-Probar -Url` | No cambia nada: dice PASA o FALLA en cuatro pasos. Sirve también con un central público |
+| `--quitar H` · `-Quitar H` | Retira la autoridad con esa huella; si no queda ninguna, también la línea de `hosts` |
+
+- **Se niega sin cambiar nada** si la huella no coincide, si el archivo no es una autoridad raíz vigente limitada exactamente al nombre y a la IP dados, o si trae una llave privada.
+- **`hosts`:** solo lo escribe con `--ip-central` y si el nombre no resuelve ya; si resuelve a otra IP, se niega. La línea lleva la marca `# plataforma confiar-central <carpeta>` y, al repetir con otra IP, se corrige.
+- **Reinicia el servicio** de la sucursal si está en marcha (corte de segundos).
+- **`--probar`** comprueba, en orden: (1) el nombre resuelve, (2) el puerto responde, (3) el certificado es válido según la autoridad guardada (o según el sistema, si no hay ninguna) y (4) la salud responde `modo=central`. En Linux necesita `sudo` para ver la autoridad guardada.
+- **Cambio de autoridad del central:** repetir con la nueva la agrega sin quitar la anterior (dos como máximo); cuando el central ya use la nueva, retire la anterior con `--quitar`.
+- **Códigos de salida:** 0 correcto; 1 algo falló: la prueba de salud (la autoridad queda guardada), una escritura o el reinicio del servicio (en `--probar`, algún paso o falta de permisos); 2 uso; 3 se niega sin cambiar nada.
+
+Después, enlace la sucursal con `comando … enlazar-central` (ver «Primera configuración y comandos del servidor»), con el puerto en la URL si no es 443. La autoridad guardada viaja en el respaldo y se restaura con él; **la línea de `hosts` no**, y desinstalar la quita. Tras reinstalar o restaurar, si el nombre del central no resuelve, repita `confiar-central` con `--ip-central` · `-IpCentral`.
 
 ## Autoridad local y sus nombres (DEC-212, N-03)
 
@@ -301,7 +338,7 @@ Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquea
 
 ## Desinstalar
 
-`sudo ./desinstalar.sh` · `.\desinstalar.ps1`: quita el servicio, MySQL como servicio (si lo instaló el guion) y la regla del cortafuegos de Windows, y borra el servidor, la aplicación web y las migraciones. **Conserva** la base, los respaldos, las contraseñas y la autoridad local, para poder reinstalar sobre lo mismo. Para borrar todo, incluida la base, hay que pedirlo y confirmarlo: `--borrar-todo --confirmo-borrar-todo` · `-BorrarTodo -ConfirmoBorrarTodo`. Solo se borra una carpeta con las señales de una instalación (`configuracion/parametros-instalacion.env` o `secretos/`): con otra (una `--carpeta` mal escrita) se niega antes de detener o borrar nada (IN-8). En Linux cierra en `ufw`/`firewalld` solo el puerto que el instalador abrió y anotó en `configuracion/cortafuegos.abierto`. No lo cierra si ya estaba abierto antes, si la regla de `ufw` ya no lleva el nombre del servicio o si otra instalación o programa usa ese puerto; sin anotación (instalaciones anteriores o datos incompletos) no toca nada y avisa para cerrarlo a mano. Con un **MySQL existente** (externo), `--borrar-todo` borra solo lo del equipo: **la base y las cuentas `plataforma_app` y `plataforma_mig` siguen en ese MySQL**; si ya no se usan, las borra quien lo administra. Reinstalar sin hacerlo se detiene porque las contraseñas nuevas no coinciden (ver Recuperación).
+`sudo ./desinstalar.sh` · `.\desinstalar.ps1`: quita el servicio, MySQL como servicio (si lo instaló el guion) y la regla del cortafuegos de Windows, y borra el servidor, la aplicación web y las migraciones. **Conserva** la base, los respaldos, las contraseñas y la autoridad local, para poder reinstalar sobre lo mismo. Para borrar todo, incluida la base, hay que pedirlo y confirmarlo: `--borrar-todo --confirmo-borrar-todo` · `-BorrarTodo -ConfirmoBorrarTodo`. Solo se borra una carpeta con las señales de una instalación (`configuracion/parametros-instalacion.env` o `secretos/`): con otra (una `--carpeta` mal escrita) se niega antes de detener o borrar nada (IN-8). También quita de `hosts` (`/etc/hosts` · `%SystemRoot%\System32\drivers\etc\hosts`) la línea que escribió `confiar-central` para **esa carpeta**, con o sin borrado total; las demás líneas, incluida la de otra instalación, quedan como estaban, y si no puede escribir el archivo, avisa y sigue (si la escritura se corta a la mitad, repone `hosts` o deja una copia íntegra y dice dónde). La autoridad del central (`pki/autoridad-central.crt`) se conserva salvo con borrado total. Tras reinstalar sobre lo mismo, si el nombre del central no resuelve, repita `confiar-central` con `--ip-central` · `-IpCentral` (ver «Central en red local: confiar-central»). En Linux cierra en `ufw`/`firewalld` solo el puerto que el instalador abrió y anotó en `configuracion/cortafuegos.abierto`. No lo cierra si ya estaba abierto antes, si la regla de `ufw` ya no lleva el nombre del servicio o si otra instalación o programa usa ese puerto; sin anotación (instalaciones anteriores o datos incompletos) no toca nada y avisa para cerrarlo a mano. Con un **MySQL existente** (externo), `--borrar-todo` borra solo lo del equipo: **la base y las cuentas `plataforma_app` y `plataforma_mig` siguen en ese MySQL**; si ya no se usan, las borra quien lo administra. Reinstalar sin hacerlo se detiene porque las contraseñas nuevas no coinciden (ver Recuperación).
 
 ## Dónde queda cada cosa y cómo se protege
 
@@ -311,6 +348,8 @@ Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquea
 | Llave de la autoridad local | `secretos/autoridad-local.key` (600). **No sale del servidor** | `secretos\autoridad-local.pfx` (protegida con su contraseña DPAPI) |
 | Certificado público de la autoridad (lo que va a las PCs) | `pki/autoridad-local.crt`; sus nombres admitidos en `pki/autoridad-local.nombres` | `pki\autoridad-local.crt`; `pki\autoridad-local.nombres` |
 | Carpeta de la instalación (DEC-212, N-02) | `root`; `registro/` 750 y lo sensible como arriba | La raíz **no hereda** los permisos de la unidad: solo SYSTEM y Administradores (control total) y `LocalService` (lectura). Programas, MySQL, base y registro la heredan; `datos` y `archivos` suman escritura de `LocalService`; `secretos` y `respaldos` solo SYSTEM y Administradores |
+| Autoridad del central (solo si se corrió `confiar-central`) | `pki/autoridad-central.crt` (644, `root`) | `pki\autoridad-central.crt` |
+| Línea del central en `hosts`, marcada `# plataforma confiar-central <carpeta>` | `/etc/hosts` | `%SystemRoot%\System32\drivers\etc\hosts` |
 | Certificado del servidor | `pki/servidor.pfx` (640, `root:<servicio>`) | `pki\servidor.pfx` |
 | Configuración del servicio (`Plataforma__…`) | `configuracion/servidor.env`, 600 | valor `Environment` de la clave del servicio en el registro (`HKLM\SYSTEM\CurrentControlSet\Services\<nombre>`), solo SYSTEM y Administradores |
 | Llave privada del enlace con el central (IT-725) | `enlace/enlace-central.key` (600), carpeta `enlace/` 700 del servicio | `enlace\enlace-central.key`; carpeta: SYSTEM y Administradores control total, cuenta del servicio solo lectura |
@@ -356,6 +395,8 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - `pruebas/probar-inicializacion-linux.sh` y `pruebas/probar-inicializacion-windows.ps1` (IN-4) cortan la preparación de MySQL a media inicialización, antes y después de proteger la cuenta administradora, y comprueban que repetir la repara sin tocar una carpeta de datos terminada. Usan un MySQL y unos servicios simulados en una carpeta temporal; no instalan nada. Las corren `probar-linux.sh` y `probar-windows.ps1`.
 - `pruebas/probar-respaldo-linux.sh` y `pruebas/probar-respaldo-windows.ps1` prueban el respaldo programado y la restauración: instalan, agregan el respaldo a una instalación existente, respaldan, comprueban el cifrado, la verificación (respaldo truncado o alterado), el destino en el mismo volumen o no disponible, el disco lleno, la conservación de 14 días y la lista de procesos; borran la instalación y restauran en un equipo limpio comparando los datos fila por fila, los archivos y la autoridad local. Las claves y contraseñas de prueba se generan al correr, nunca son literales.
 - `pruebas/probar-existente-linux.sh` (IT-093 e IT-210) comprueba contra un MySQL de prueba cómo se clasifica la base elegida (SPEC-INS-001 §5.1) y que las negativas no la cambian; que a una cuenta existente no se le cambia la contraseña y que `TERM`, `HUP` e `INT` limpian, que `preparar_base` de `instalar.sh` se niega ante una cuenta ajena sin crear nada y que una señal que llega solo a `restaurar.sh` alcanza al instalador; no necesita instalar nada, solo el cliente `mysql` y la cuenta administradora (ver su encabezado). La corre `probar-respaldo-linux.sh` con MySQL existente.
+- `pruebas/probar-confiar-central-linux.sh` y `pruebas/probar-confiar-central-windows.ps1` (IT-1265) prueban `confiar-central` y la confianza solo del enlace, con autoridades y certificados generados al correr. La de Linux cambia `hosts` y el almacén del sistema (y los deja como estaban); con un paquete, las dos instalan de verdad: úselas solo en una máquina de prueba.
+- `pruebas/probar-desinstalar-hosts-linux.sh` y `pruebas/probar-sust-desinstalar-hosts-windows.ps1` (IT-1296) comprueban que `desinstalar` quita de `hosts` solo su propia línea. Corren una copia del guion con un `hosts` temporal y sustitutos: no tocan el equipo ni necesitan administrador. La de Windows la corre `probar-windows.ps1`.
 - La integración continua (`.github/workflows/instalador.yml`) revisa los guiones, arma los dos paquetes con el servidor real y los prueba: Linux (MySQL instalado por el guion y MySQL existente) siempre; Windows (PowerShell 5.1 y 7) cuando el pull request deja de ser borrador (DEC-109).
 - No se prueba en la integración continua: el reinicio real del equipo (se comprueba que el servicio esté habilitado para arrancar con el sistema y que se reponga solo si el proceso cae), distribuciones distintas de Ubuntu, ni Windows Server.
 

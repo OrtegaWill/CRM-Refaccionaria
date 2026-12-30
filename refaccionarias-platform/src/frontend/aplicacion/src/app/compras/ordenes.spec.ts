@@ -217,7 +217,7 @@ describe('Órdenes de compra: lista (IT-409; SPEC-COM-002 §5.3, US-COM-012)', (
 
   it('sin com.compra.registrar no pide nada y lo dice', async () => {
     const m = await montar(['cat.costo.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver órdenes de compra');
+    expect(m.el.textContent).toContain('No tiene permiso para ver órdenes de compra');
     m.ctl.expectNone((r) => r.url.startsWith(URL));
   });
 
@@ -339,8 +339,8 @@ describe('Órdenes de compra: alta (IT-409; SPEC-COM-002 §5.3, FR-COM-008)', ()
     await abrirAlta(m);
     pulsar(panel().querySelector('[data-registrar]'));
     await m.esperar();
-    expect(panel().textContent).toContain('Elige el proveedor');
-    expect(panel().textContent).toContain('Agrega al menos un producto');
+    expect(panel().textContent).toContain('Elija el proveedor');
+    expect(panel().textContent).toContain('Agregue al menos un producto');
     m.ctl.expectNone(URL);
     escribir(campoPorEtiqueta(panel(), 'Cantidad'), '1');
     escribir(campoPorEtiqueta(panel(), 'Costo unitario'), '1,5');
@@ -753,7 +753,7 @@ describe('Órdenes de compra: detalle y acciones (IT-409; AC-V1B-04 a 08)', () =
     await m.esperar();
     pulsar(panel().querySelector('[data-confirmar]'));
     await m.esperar();
-    expect(panel().textContent).toContain('Elige el motivo');
+    expect(panel().textContent).toContain('Elija el motivo');
     m.ctl.expectNone(`${URL}/or-1/cerrar`);
     await conMotivo(m, 'cierreOrden');
     pulsar(panel().querySelector('[data-confirmar]'));

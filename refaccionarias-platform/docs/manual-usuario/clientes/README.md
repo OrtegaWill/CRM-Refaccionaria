@@ -162,8 +162,8 @@ Si una unidad cambió de dueño, ya no aparece en la lista de unidades del clien
 |---|---|---|
 | «Escribe el nombre.» | Falta el nombre | Captúrelo |
 | «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Algún dato no cumple; en el alta rápida, falta el teléfono | Revise los campos; en el alta rápida escriba nombre y teléfono |
-| «Ya hay una ficha parecida. Revisa las coincidencias.» <!-- error: ter.tercero.posible_duplicado --> | Puede ser la misma persona | Use la ficha existente o confirme que es otra |
-| «Ya existe un tercero con ese identificador fiscal. Usa la ficha existente.» <!-- error: ter.tercero.identificador_fiscal_repetido --> | El identificador fiscal ya está en otra ficha | Abra la ficha que existe |
+| «Ya hay una ficha parecida. Revise las coincidencias.» <!-- error: ter.tercero.posible_duplicado --> | Puede ser la misma persona | Use la ficha existente o confirme que es otra |
+| «Ya existe un tercero con ese identificador fiscal. Use la ficha existente.» <!-- error: ter.tercero.identificador_fiscal_repetido --> | El identificador fiscal ya está en otra ficha | Abra la ficha que existe |
 | «La clasificación elegida no existe o está inactiva.» <!-- error: ter.tercero.clasificacion_no_valida --> | La clasificación se desactivó | Elija otra |
 | «Ya existe una unidad con ese tipo e identificador.» <!-- error: ter.unidad.identificador_repetido --> | La unidad ya está registrada; se indica a nombre de quién | Si es de otro cliente, use **Cambiar propietario** |
 | «El propietario no existe, está inactivo o no tiene el rol de cliente.» <!-- error: ter.unidad.propietario_no_valido --> | No se puede asignar la unidad a esa ficha | Reactive la ficha o agréguele el rol de cliente |

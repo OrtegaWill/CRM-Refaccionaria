@@ -81,7 +81,7 @@ import { IndicadoresSeguimiento } from './indicadores-seguimiento';
       }
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver las tareas">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver las tareas">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
