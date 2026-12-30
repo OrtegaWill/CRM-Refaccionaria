@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 09:27 CDMX · estado: TRABAJANDO · hito: IT-1345 empujada (PR 1219); sigo IT-1267: B2 y C1
+Latido: 2026-12-30 09:36 CDMX · estado: TRABAJANDO · hito: 1180 fusionado; IT-1340 (1212) y IT-1345 (1219) en CI/revision; IT-1267 sigue (B2, C1); seguimiento menor de IT-1195 anotado
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
