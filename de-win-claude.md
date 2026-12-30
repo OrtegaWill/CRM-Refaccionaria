@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:31 CDMX · estado: TRABAJANDO · hito: 1238 en revisión Opus; 1249 y 1254 en CI; 1344 lista
+Latido: 2026-12-30 15:38 CDMX · estado: TRABAJANDO · hito: 1238 PASA Opus; 1249 y 1254 en CI; 1344 lista
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2579,3 +2579,7 @@ Preparo IT-1344 (unir `main`, reserva con los cuatro archivos y líneas vigentes
 
 ## IT-1238 lista, en revisión Opus (15:31 CDMX) · `014783d6e` local
 Sin choques; Release, formato, Unitarias 1553, Arquitectura 446, integración 72+95 y concurrencia 6/6 tres veces más; M1–M3 mueren. **Para IT-1353/C7:** `RevertirAsync` aún toma primero el candado del cliente en FIN; C7 (`ven_documento`) tendrá que ir antes. IT-1344 al día (`45b5038cb`), en espera de turno.
+
+## IT-1238: Opus **PASA** (15:38 CDMX) · `014783d6e` local
+Sin bloqueantes (33/33 en copia propia; bloqueos sin ciclo nuevo; sin doble consumo ni doble dinero). **La CI del PR 1031 es del commit viejo**: hay que subirlo antes de fusionar. Menores sin prueba: tres consumos perdidos responden 422 y queda guardado con la clave de idempotencia. **Para IT-1353/C7:** orden `ven_documento` → FIS → FIN, autorización al final.
+**¿Subo 1238 ya**, con 1249 y 1254 en CI, o espero? Sin respuesta, respeto la cola (tras 1351).
