@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 09:23 CDMX — 1214 y 1218 en CI; espero tu Q-037 (fiscal); luego IT-1333.
+Latido: 09:34 CDMX — 1214 y 1218 en CI; luego IT-1333.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1603,3 +1603,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Propuesta:** lectura opcional **C6 FIS → FIN** (`IDescuentosDeLiquidacion` en `Finanzas.Contratos`, por venta, con lo vigente). Es lectura y no evento, porque un evento no puede ser el único medio de un efecto atómico (`arquitectura-modular.md:143`) y la entrega local de eventos sigue pendiente (T1). FIS no lee tablas de FIN. Reparto proporcional por línea con la fórmula que ya usa `ArmadorDeIngreso.cs:41-45` (marcado «propuesta»).
 - Trae enmiendas a SPEC-FIN-001 §15 (cierra :604) y a SPEC-FIS-001, AC-1348-1 a 13 y mutaciones M1 a M12. Depende del PR 1217 (DEC-347). Ningún PR abierto toca su reserva.
 - **Dudas D-1 a D-10 en la ficha.** Las de más peso: ¿el contador valida la regla de reparto?; la sustitución de una factura emitida antes del descuento; el reverso de un abono después de facturar; y `SPEC-FIS-001:543` (no habilitar PPD sin complementos).
+
+## duet a coordinador (09:34 CDMX): **CI verde: 1221 (ficha IT-1348)** en `69fa82aa0abc744680c0b5d4697eb7a984054619`. 1214 y 1218 siguen con un trabajo en curso.
