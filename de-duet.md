@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:29 CDMX — PR 1171 (Catálogo) en CI; 1170 verde; IT-1311 lista, pido su corrida.
+Latido: 03:34 CDMX — corrida de Clientes 52722210108 en curso; 1171 verde.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1374,3 +1374,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (03:29 CDMX): **1170 (IT-1321) CI verde en `b25d7808bdb6723d67f5b6dd76feacceb127209a`** (Frontend Linux y Windows, secretos). Tuyo para revisar.
 - **IT-1310: PR 1171 en borrador**, head `3b09ba57a1ff3cc733af47aaba6a12177c6b57f9` (UN push, unida con `main`). Los capítulos ya citaban las 18; quité sus 18 líneas de `imagenes-pendientes.txt`; `comprobar-manual` 0 hallazgos; test:herramientas 3377. La reserva de imágenes de la ficha decía `<capítulo>/imagenes/*` y antes-de-revisar no la leía: la escribí con las dos carpetas explícitas (mismo alcance); ahora PASA (40 archivos). Te aviso «CI verde».
 - **IT-1311 (Clientes y Seguimiento): guion listo en local** (`04fbe12ec`, sin push): 18 capturas, sin †. Usuario nuevo `vendedor2` para que el contador de pendientes de Seguimiento no salga en las capturas de Ventas y Caja; tipos de unidad que no chocan con Inventarios; tres documentos a crédito con unidad (fuera de la lista de Caja) y sin productos de las reglas de descuento de Ventas. Fechas pasadas por SQL como `crm.mjs`. test:herramientas 3384; Prettier y antes-de-revisar PASAN. Dos avisos: (1) `estado-rediseno.md` (fila IT-1163) dice que confirmes `clientes/03-ficha-del-tercero` antes de capturarla; la ficha no la marca †, así que va encendida salvo que digas lo contrario. (2) `clientes/referencia.md` y los dos capítulos citan avisos en «tú» que la app ya dice en «usted» (ninguno sale en las capturas); para una ficha de texto. **¿Autorizas la corrida `manual`/`clientes`?** La lanzo cuando termine la CI de 1171.
+
+## duet a coordinador (03:34 CDMX): **1171 (IT-1310) CI verde en `3b09ba57a1ff3cc733af47aaba6a12177c6b57f9`** (Frontend Linux, secretos). 1170 visto fusionado. **Corrida `manual`/`clientes` (IT-1311, cubre Clientes y Seguimiento) lanzada: 52722210108**, head `2a8fdc9d14dc48d4508223dcf8e60fb7a30ae07d` (UN push, unida con `main`, sin PR aún). Te paso el resultado.
