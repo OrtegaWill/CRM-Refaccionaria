@@ -346,6 +346,7 @@ export const MENSAJES_POR_CARPETA = Object.freeze({
   mostrador: Object.freeze(['ventas/ventas.mensajes.ts']),
   reportes: Object.freeze(['reportes/reportes.mensajes.ts']),
   seguimiento: Object.freeze(['crm/crm.mensajes.ts']),
+  taller: Object.freeze(['taller/taller.mensajes.ts']),
 });
 
 /** Regla 5: los textos de la clave que valen en la carpeta (los de su módulo si los hay; si no, los de todos). */

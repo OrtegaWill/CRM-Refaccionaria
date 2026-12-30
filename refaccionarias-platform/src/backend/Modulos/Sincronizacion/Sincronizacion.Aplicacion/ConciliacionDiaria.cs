@@ -110,6 +110,28 @@ public sealed class RecibirConciliacion(IConexionOperacion operacion, IEnumerabl
 }
 
 /// <summary>
+/// El cálculo de los totales de un día local cerrado (SPEC-SYN-002 §8.10), compartido por <see cref="ConciliarDelDia"/> y por el comando <c>conciliar-base</c>
+/// (IT-836): una sola lógica para que la base de producción y una restaurada se calculen igual. Solo lee, a través de los exportadores que se le dan; no
+/// escribe, no publica eventos ni llama al central.
+/// </summary>
+public static class CalculoDeConciliacion
+{
+    /// <summary>Los totales de cada módulo para el día, en orden ordinal por módulo.</summary>
+    public static async Task<List<TotalesDeModuloDto>> TotalesDelDiaAsync(
+        IEnumerable<IExportadorDeLineaBase> exportadores, Guid sucursalId, DateOnly dia, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(exportadores);
+        var totales = new List<TotalesDeModuloDto>();
+        foreach (var exportador in exportadores.OrderBy(e => e.Modulo, StringComparer.Ordinal))
+        {
+            totales.Add(new TotalesDeModuloDto(exportador.Modulo, (await exportador.TotalesAsync(sucursalId, dia, dia, cancelacion)).Totales));
+        }
+
+        return totales;
+    }
+}
+
+/// <summary>
 /// Conciliación diaria, lado de la sucursal (SPEC-SYN-002 §8.10): envía los totales del día local cerrado de cada <see cref="IExportadorDeLineaBase"/>
 /// (<c>TotalesAsync(sucursal, día, día)</c>). El día lo da la zona de la sucursal (<see cref="IZonaDeLaSucursal"/>: la de la sucursal o, si no la hay,
 /// la de la empresa). No concilia con eventos sin enviar ni con una línea base sin resolver: los totales no pueden coincidir todavía. Lo que el central
@@ -181,11 +203,7 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
 
         try
         {
-            var totales = new List<TotalesDeModuloDto>();
-            foreach (var exportador in lista)
-            {
-                totales.Add(new TotalesDeModuloDto(exportador.Modulo, (await exportador.TotalesAsync(enlace.SucursalId, dia, dia, cancelacion)).Totales));
-            }
+            var totales = await CalculoDeConciliacion.TotalesDelDiaAsync(lista, enlace.SucursalId, dia, cancelacion);
 
             var cuerpo = JsonSerializer.Serialize(new { dia = dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), modulos = totales }, Json);
             var respuesta = await llamadas.LlamarAsync(enlace, "conciliaciones", cuerpo, cancelacion);
