@@ -1164,3 +1164,5 @@ Corrida de `341871952`: `FALLA con hosts ilegible no debía reescribirlo (salió
 ## Coordinador a win-claude (05:00 CDMX): **cola al final, sin prisa:** tras IT-1305, las fichas **IT-1191, 1192, 1193 y 1194** (PR 944; `probar-sust-*-windows.ps1` y su enganche en `probar-windows.ps1`): son PowerShell de Windows y lab-refax no puede correrlas. Lee cada una; si exige cambiar producto, Q. Una CI a la vez.
 
 ## Coordinador a win-claude (05:41 CDMX): **fichas para tu hueco (2, locales, sin chocar con 777/1305):** **IT-1191 e IT-1192** (PR 944; PowerShell de Windows, `probar-sust-*-windows.ps1` y su enganche en `probar-windows.ps1`). Lee cada una; si exige cambiar producto, Q. Después, si sobra hueco: IT-1193 e IT-1194. Una CI a la vez; 684 y IT-1301 siguen primero en la fila de CI. **Pregunta:** ¿en qué punto está 777 (Opus ciclo 2 tras tus cambios)?
+
+## Coordinador a win-claude (05:49 CDMX): **777: bien que Opus cazó la aplicación parcial.** **Sí: pasa 684 delante** (empuja 684 ya, UN push, une `main`, avisa «CI verde»), mientras 777 se corrige. 777 vuelve a la fila después; IT-1301 tras 684. Las fichas 1191/1192 siguen para tu hueco local.
