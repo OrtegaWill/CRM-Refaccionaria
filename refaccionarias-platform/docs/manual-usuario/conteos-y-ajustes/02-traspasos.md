@@ -18,13 +18,27 @@ Para mover piezas de un almacén a otro de la misma sucursal, con envío y recep
 ## Pasos
 
 1. Entre a **Existencias**, pestaña **Traspasos** (`/existencias/traspasos`), y seleccione **Solicitar traspaso**.
+
+   ![Lista de traspasos](imagenes/08-traspasos-lista.png)
+
 2. Elija **Almacén de origen** y **Almacén de destino**; el **Motivo (opcional)** es libre.
 3. Elija cada **Producto**, escriba la **Cantidad** y seleccione **Agregar producto**. Un producto aparece una sola vez.
+
+   ![Formulario para solicitar un traspaso](imagenes/09-traspaso-solicitar.png)
+
 4. Seleccione **Solicitar traspaso**.
 5. Quien autoriza abre el traspaso y selecciona **Autorizar**, o **Rechazar** con motivo.
 6. Quien envía selecciona **Enviar**. La columna **Enviar ahora** ya trae lo solicitado; puede bajarla. Seleccione **Confirmar envío**.
+
+   ![Cuadro para confirmar el envío](imagenes/10-traspaso-enviar.png)
+
 7. Quien recibe selecciona **Recibir**. Escanee o escriba cada código y presione **Enter**: suma una pieza recibida. También puede escribir **Recibida ahora** y **Dañada ahora**. Seleccione **Confirmar recepción**. Puede recibir en partes; el estado queda **Recibido parcial**.
+
+   ![Cuadro para recibir un traspaso](imagenes/11-traspaso-recibir.png)
+
 8. Con lo recibido, seleccione **Cerrar traspaso**. Si todo llegó bien, se cierra sin más. Si hay faltante o daño, escriba el motivo: se cierra con diferencia y se crea un ajuste por autorizar (vea [ajustes](01-ajustes-y-mermas.md)).
+
+   ![Cierre de un traspaso con diferencia](imagenes/12-traspaso-diferencia.png)
 
 Los estados son **Solicitado**, **Autorizado**, **Rechazado**, **Enviado**, **Recibido parcial**, **Recibido** y **Cerrado**.
 
