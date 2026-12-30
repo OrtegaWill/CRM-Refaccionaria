@@ -1,0 +1,38 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+asesor1
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Taller
+Tablero
+Órdenes
+Recibir unidad
+Recibir unidad
+1. Cliente y unidad
+2. Motivo y síntomas
+3. Ficha de la unidad
+4. Lista de verificación
+5. Pertenencias y daños
+6. Revisar y abrir
+7. Fotografías
+8. Firma o motivo
+Aceptación del cliente
+Firma en pantalla
+Hoja firmada (archivo)
+No firma: motivo
+Nombre de quien firma
+Firmar en pantalla
+Registrar aceptación
+Borrar
+Cancelar
+Usar esta firma
+Ctrl K Comandos
