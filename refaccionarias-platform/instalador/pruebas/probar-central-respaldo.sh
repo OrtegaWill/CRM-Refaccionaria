@@ -495,4 +495,17 @@ for s in "${secretos[@]}"; do
 done
 ! grep -qF -- "$CONTRASENA" "$T/ps.txt" || falla "R-9: la contraseña del portal apareció en la lista de procesos"
 pasa "R-9 ps -eo args cada 0.2 s durante R-3 a R-10 sin la clave de recuperación, contraseñas ni llaves del portal ($(wc -l < "$T/ps.txt") líneas)"
+# ---------------------------------------------------------------- R-12 (IT-1266, CA-23): la llave de la autoridad del central en red local
+# Este central es publico: se le pone RED=local en una copia de sus parámetros SIN autoridad. Un respaldo de un central local sin la llave de su autoridad debe FALLAR con un
+# mensaje claro y no dejar nada (restaurarlo crearía otra autoridad y habría que repetir confiar-central en todas las sucursales). La prueba completa del respaldo con
+# la llave y la restauración con la misma huella está en probar-central-autoridad.sh.
+PARAM="$C/configuracion/parametros-instalacion.env"; cp "$PARAM" "$T/param.copia"; N12="$(cuenta "$REM")"
+sed -i 's/^RED=.*/RED=local/' "$PARAM"; grep -qx 'RED=local' "$PARAM" || { cat "$T/param.copia" > "$PARAM"; falla "R-12 (preparación): no se pudo poner RED=local en la copia"; }
+RC=0; "$C/respaldo.sh" > "$T/r12.txt" 2>&1 || RC=$?
+cat "$T/param.copia" > "$PARAM"
+[ "$RC" -eq 1 ] && grep -q 'falta la autoridad o su llave' "$T/r12.txt" || { cat "$T/r12.txt" >&2; falla "R-12: un central local sin la llave de su autoridad debía fallar el respaldo con 1 y decir por qué (salió $RC)"; }
+[ "$(cuenta "$REM")" = "$N12" ] || falla "R-12: el respaldo fallido no debía dejar un archivo nuevo"
+grep -q 'secretos/autoridad' "$INST/central/respaldo.sh" && grep -q 'no trae la llave de su autoridad' "$INST/central/restaurar.sh" || falla "R-12 (estático): respaldo.sh debe incluir secretos/autoridad y restaurar.sh negarse sin ella"
+pasa "R-12 un central en red local sin la llave de su autoridad: el respaldo falla (1) con mensaje claro y sin dejar archivo; restaurar.sh se niega sin ella"
+
 echo "Todas las pruebas de IT-717 (respaldo) pasaron."

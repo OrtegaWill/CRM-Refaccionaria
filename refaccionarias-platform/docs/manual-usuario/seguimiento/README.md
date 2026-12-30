@@ -18,7 +18,7 @@ Vendedor, personal administrativo, supervisor y gerente. Cada tarea dice su perm
 - El menú **Seguimiento** aparece solo si su sucursal tiene el seguimiento habilitado y usted tiene alguno de estos permisos.
 - Al entrar verá las pestañas **Por seguir**, **Mis tareas**, **Oportunidades** y **Embudo**; las demás están en **Más opciones**. Solo aparecen las que su permiso permite.
 - El número junto a **Seguimiento** en el menú suma sus tareas vencidas y las de hoy.
-- Si no tiene ninguna subsección, verá «No tienes subsecciones de Seguimiento disponibles». Pida los permisos al administrador.
+- Si no tiene ninguna subsección, verá «No tiene subsecciones de Seguimiento disponibles». Pida los permisos al administrador.
 
 ## Pasos
 
@@ -34,10 +34,10 @@ El detalle de cada botón está en la [referencia por pantalla](referencia.md).
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para realizar esta acción.» | Su usuario no tiene el permiso necesario. | Pida al administrador que revise su rol. |
+| «No tiene permiso para realizar esta acción.» | Su usuario no tiene el permiso necesario. | Pida al administrador que revise su rol. |
 | «El seguimiento no está habilitado.» | La sucursal no tiene activo el seguimiento. | Copie lo que había escrito y avise al administrador. |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | No hay red con el servidor. | Revise la red y vuelva a intentar. |
-| «Tu sesión terminó. Inicia sesión de nuevo.» | La sesión venció. | Entre otra vez. |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | No hay red con el servidor. | Revise la red y vuelva a intentar. |
+| «Su sesión terminó. Inicie sesión de nuevo.» | La sesión venció. | Entre otra vez. |
 
 Si el sistema le dice que no sabe si el envío se guardó, use **Repetir el envío**: repite exactamente lo mismo y no crea un registro doble. No lo capture de nuevo.
 
