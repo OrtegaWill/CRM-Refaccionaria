@@ -1,4 +1,4 @@
-Latido: 2026-12-30 12:15 CDMX · estado: TRABAJANDO · hito: CI VERDE en 970; 777, 1324 y ficha 727c en curso
+Latido: 2026-12-30 12:17 CDMX · estado: TRABAJANDO · hito: ficha 727c aprobada y lista; 777 y 1324 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2470,3 +2470,6 @@ Actualizo IT-727c con P1–P4 y marco listo el PR 1227; se programa tras IT-1324
 
 ## **CI VERDE: 970 (IT-1180)** (12:15 CDMX) · `c2506ef2e` · con una salvedad
 **Servidor (Windows) en verde hoy** (es compilar, unitarias y arquitectura; la integración solo corre en Linux). La **integración es del 28 dic** (transversales y sincronización, en verde), sobre el `main` de entonces: hoy hay 1103 commits más. **Antes de fusionar**, si quieres certeza, uno `main`, subo y se repite la integración; dímelo.
+
+## PR **1227** (IT-727c) listo (12:17 CDMX) · `4ecc2e368` · «Aprobada para programar»
+**Revisa un añadido de diseño mío, por P2:** el portal no sabía que faltaba la línea base, así que la ficha suma `lineaBasePendiente` en los `GET` de empresas y sucursales, AC-727c-17, mutación M10 y dos archivos a la reserva (`RutasDeEmpresasDelPortal.cs`, `pantallas/empresas.ts`). Si no lo quieres, dímelo antes de fusionar.
