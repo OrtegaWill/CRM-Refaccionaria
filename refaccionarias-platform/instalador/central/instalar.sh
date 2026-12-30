@@ -77,6 +77,9 @@ CORREO_DADO="$CORREO_CERT"; CERT_ARCHIVO_DADO="$CERT_ARCHIVO"; IP_DADA="$IP_CENT
 VERSION_INSTALADA=""; [ -f "$CARPETA/VERSION" ] && VERSION_INSTALADA="$(tr -d '[:space:]' < "$CARPETA/VERSION")"
 # IT-1264: --red. Un central instalado antes de la enmienda, sin RED, cuenta como publico y no cambia (CA-24).
 case "$RED" in ""|local|publico) ;; *) uso "--red debe ser local o publico";; esac
+# La restauración (restaurar.sh) devuelve los parámetros del respaldo y corre este script en una carpeta sin VERSION: no es una instalación nueva, la red es la
+# guardada (o publico si el respaldo es de antes de la enmienda) y no se exige --red.
+if [ -z "$VERSION_INSTALADA" ] && [ -z "$RED" ] && [ "$(valor_guardado ROL)" = central ]; then RED="$(valor_guardado RED)"; RED="${RED:-publico}"; fi
 if [ -z "$VERSION_INSTALADA" ]; then
   [ -n "$RED" ] || [ "$MOSTRAR_AUTORIDAD" = 1 ] || uso "Falta --red local|publico (sin omisión)"
 else

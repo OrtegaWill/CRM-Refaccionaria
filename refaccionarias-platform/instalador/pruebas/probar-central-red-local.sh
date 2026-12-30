@@ -79,6 +79,11 @@ pasa "CA-13 la comprobación final en local valida con la autoridad y no usa -k"
 
 # ---------------------------------------------------------------- casos de falla (§8.5): ninguno cambia nada
 espera "sin --red" 2 --dominio "$DOM"
+# Una restauración (restaurar.sh) devuelve los parámetros del respaldo y corre instalar.sh en una carpeta sin VERSION: ahí no se exige --red (se toma la guardada).
+mkdir -p "$T/restaurada/configuracion"; printf 'ROL=central\nRED=publico\n' > "$T/restaurada/configuracion/parametros-instalacion.env"
+RC=0; "$PKG/instalar.sh" --carpeta "$T/restaurada" --nombre-servicio "$SV" --dominio "$DOM" > "$T/terminal.txt" 2>&1 < /dev/null || RC=$?
+[ "$RC" -eq 2 ] && ! grep -q -- '--red' "$T/terminal.txt" && grep -q -- '--correo-certificado' "$T/terminal.txt" || { cat "$T/terminal.txt" >&2; falla "restauración: con parámetros del respaldo no debía pedirse --red (salió $RC)"; }
+pasa "una carpeta restaurada (parámetros del respaldo, sin VERSION) no exige --red: toma la guardada"
 espera "--red desconocido" 2 --red nube --dominio "$DOM"
 espera "local con IP en --dominio" 2 --red local --dominio 10.1.2.3
 espera "local con localhost" 2 --red local --dominio localhost
