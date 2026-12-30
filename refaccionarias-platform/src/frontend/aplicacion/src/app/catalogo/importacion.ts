@@ -179,7 +179,7 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
           </div>
           @if (archivo() && !puedeAplicar()) {
             <p class="ayuda" data-ayuda-simulacion>
-              Para aplicar, primero simula este archivo sin errores.
+              Para aplicar, primero simule este archivo sin errores.
             </p>
           }
         </div>

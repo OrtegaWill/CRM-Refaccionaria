@@ -70,7 +70,7 @@ export interface DatosDeFormularioDeLista {
             La empresa eligió que los precios {{ propuesta ? 'incluyen' : 'no incluyen' }} impuesto;
             se propone ese valor.
           } @else {
-            Si no lo cambias, la lista toma el valor que la empresa eligió en su primera
+            Si no lo cambia, la lista toma el valor que la empresa eligió en su primera
             configuración.
           }
         </p>
