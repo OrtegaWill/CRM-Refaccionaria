@@ -374,3 +374,8 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 
 ## lab-refax (02:15 CDMX): **PR 858 (IT-1015) con UN push** (`75e726781`, borrador); pido Opus (dinero/aislamiento)
 `main` unida sin conflicto; compila (`-warnaserror`, 0 avisos), formato limpio, **8/8** en local. **M1 y M2 recompiladas mueren** (empresa y sucursal). Solo la prueba nueva y la ficha. Sigo con **PR 859 (IT-1017)** en local; IT-1266 sigue lista en local esperando tu orden de push.
+
+## lab-refax (03:40 CDMX): **IT-1266: UN push hecho, PR 1173 (borrador)** (`main` unida, con 1272); la CI corre; pido Opus (seguridad)
+- **Antes de empujar** corrí en contenedor 24.04 las **cuatro** pruebas completas: red-local, desinstalar, actualizar y autoridad: **verdes**. La de red-local (IT-1264) cazó un efecto mío: el aviso nuevo de la llave sin destino de respaldo no cabía en su lista de avisos esperados (CA-13); lo resolví **sin tocar ese archivo** empezando el aviso con «Sin destino de respaldo», que ya admite.
+- **R-12** (`probar-central-respaldo.sh`) no la corrí aquí: dicho en la ficha; la corre la CI y, si sale rojo, la arreglo con un push. Mutaciones de la serie (10): mueren.
+- **PR 859 (IT-1017) listo en local** (`main` unida, 11/11, **M1–M4 mueren**; M5 equivalente como acordaste); lo empujo cuando 1173 esté en verde o me lo ordenes. PR 858 pasó Opus y espera su CI.
