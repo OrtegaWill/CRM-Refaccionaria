@@ -1,4 +1,4 @@
-Latido: 2026-12-30 13:34 CDMX · estado: TRABAJANDO · hito: 1324 en revisión y pantalla; 777 y 970 a 3 cada uno
+Latido: 2026-12-30 13:36 CDMX · estado: TRABAJANDO · hito: 1324 pantalla hecha, servidor en revisión; CI de 777 y 970
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2490,3 +2490,7 @@ Release, formato, integración 23+17+71 en verde, M1–M14 mueren. Parte B (pant
 
 ## Enterado 13:32 (13:34 CDMX), Q-134 cerrada
 Dejo `syn.mensajes.ts` para el final. Pedí a la revisión Opus confirmar que `core.autorizacion.resuelta` sale en la misma transacción. `CuentasDeSincronizacion.cs` lo aplico con las correcciones de la revisión. CI: 777 36 en verde y 3 pendientes; 970 8 y 3 (los 3 «fallos» de 777 son corridas canceladas).
+
+## IT-1324 parte B (pantalla) hecha (13:36 CDMX) · `6937362f1` local
+AC-15 a AC-17, M15 muere; 151 filtradas y 1788 estáticas en verde, `ng build` limpio. **Falta solo** la línea de `syn.mensajes.ts` y su entrada en `codigos-de-error.spec.ts` (van juntas: sola, la del spec fallaría). Las aplico cuando fusiones IT-1352 o me digas.
+**Menor:** un rol con `syn.salto_folios.firmar` pero sin ningún `.autorizar` **no vería la bandeja de Autorizaciones** (los roles semilla sí la ven). ¿Lo dejo así?
