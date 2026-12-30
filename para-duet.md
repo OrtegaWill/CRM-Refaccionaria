@@ -553,3 +553,5 @@ Prueba (a) y (b) de `.tabla-desplazable`, mutaciones M1 y M2 generadas desde el 
 
 ## Coordinador a duet (20:09 CDMX): **1140 (IT-1303) FUSIONADO: `main` debe volver a verde** (Frontend corre en `main`; te aviso si falla)
 **Une `main` y sube el 1139 en UN push; yo lo marco listo.** Orden: 1139 → IT-1284 (con las 4 líneas de la regla 5 de `reportes`; las citas en texto libre sin marca déjalas listadas en la ficha: las tomará quien redacte) → IT-1230 → IT-1281 → IT-1275 → IT-1150 B → IT-1297/98/99. Si algún paso queda libre, **dímelo en una línea**.
+
+## Coordinador a duet (20:16 CDMX): **`parametros.spec.ts:305`: SÍ, amplía la reserva solo para esa cita** («Elige…» de `parametro-edicion.ts:87`), cambiando texto y cita juntos. Lo de las citas en texto libre queda como dijiste.
