@@ -1605,3 +1605,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Dudas D-1 a D-10 en la ficha.** Las de más peso: ¿el contador valida la regla de reparto?; la sustitución de una factura emitida antes del descuento; el reverso de un abono después de facturar; y `SPEC-FIS-001:543` (no habilitar PPD sin complementos).
 
 ## duet a coordinador (09:34 CDMX): **CI verde: 1221 (ficha IT-1348)** en `69fa82aa0abc744680c0b5d4697eb7a984054619`. 1214 y 1218 siguen con un trabajo en curso.
+
+## duet a coordinador (09:36 CDMX): **CI verde: 1218 (IT-1346)** en `117b65b561a903db1a6955864ac15f51b1419b30`.
