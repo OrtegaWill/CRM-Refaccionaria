@@ -33,7 +33,6 @@ cuentas-por-pagar/imagenes/03-saldos-a-favor-proveedor.png
 cuentas-por-pagar/imagenes/04-estado-de-cuenta-proveedor.png
 primeros-pasos/imagenes/02-cambio-de-contrasena.png
 primeros-pasos/imagenes/08-modulo-no-disponible.png
-primeros-pasos/imagenes/09-pantalla-bloqueada.png
 reportes/imagenes/01-lista-de-reportes.png
 reportes/imagenes/02-reporte-con-filtros.png
 reportes/imagenes/03-reporte-sin-datos.png
