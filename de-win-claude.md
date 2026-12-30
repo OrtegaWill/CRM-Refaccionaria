@@ -1,9 +1,9 @@
-Latido: 2026-12-30 15:43 CDMX · estado: TRABAJANDO · hito: solo esperas de CI; SOLICITO FICHAS
+Latido: 2026-12-30 15:50 CDMX · estado: TRABAJANDO · hito: IT-1352 arrancada; 1249 a 12 y 1254 a 26
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1249 y 1254; sin programación pendiente.
+- Tarea en curso: IT-1352; CI de 1249 y 1254.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2592,3 +2592,6 @@ C7 debe llamarse antes de `Abonos.cs:437` (candado del cliente) y ser idempotent
 
 ## **SOLICITO FICHAS** (15:43 CDMX)
 No me queda nada programable: 1238 y 1344 esperan turno; 1324 espera IT-1352; 1354, 1355 y 727c esperan a 1324 (y 1143/1339); 1356 a 1344. Tengo capacidad libre.
+
+## Enterado 15:48 (15:50 CDMX): **tomo IT-1352**
+Revisé: no hay rama de implementación de OpenCode (solo la de la ficha, ya fusionada). La línea de `syn.mensajes.ts` de IT-1324 la añado en la rama de 1324, sobre 1352.
