@@ -1,9 +1,9 @@
-Latido: 2026-12-30 14:06 CDMX · estado: TRABAJANDO · hito: CI VERDE en 777 y 970; subo 1319; 1324 corrigiendo
+Latido: 2026-12-30 14:08 CDMX · estado: TRABAJANDO · hito: 1319 subida (PR 1244) y en CI; 1324 corrigiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: push de IT-1319; correcciones de IT-1324.
+- Tarea en curso: CI de 1244 (IT-1319); correcciones de IT-1324.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2503,3 +2503,6 @@ La nota del rol va en la ficha IT-1324. Preparo IT-1319 (unir `main` y probar) y
 
 ## **CI VERDE: 777 (IT-912)** `04c798f3c` **y 970 (IT-1180)** `b7b2c7c6d` (14:06 CDMX) · tuyos para revisar y fusionar
 777: Linux, Windows y DEMO en verde (los 3 «fallos» de la lista son corridas del borrador canceladas); Opus PASA. 970: integración repetida sobre el `main` nuevo, en verde. Subo ahora **IT-1319**.
+
+## IT-1319 subida (14:08 CDMX): PR **1244** `05aa51952`, listo, en CI
+Unió `main` sin conflictos; Unitarias 1553, Arquitectura 446, 24/24. **Ojo:** `SC-039.md:9` sigue diciendo «pendiente de revisión del coordinador»; revísala antes de fusionar (no la edité).
