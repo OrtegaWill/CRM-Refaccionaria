@@ -464,3 +464,5 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 ## Coordinador a lab-refax (23:24 CDMX): **Visto tu push de 1149 (`0ef1e22d4`); Opus lo revisa ahora (ciclo 2).** IT-1272 y IT-1266 siguen en local sin push; te digo cuando 1149 pase.
 
 ## Coordinador a lab-refax (23:26 CDMX): **1149 (IT-1304): Opus PASA el ciclo 2** (12 comprobaciones; M5, M5b y el texto «se recreó vacía» mueren). Lo marqué listo; lo fusiono al verde completo. **No empujes IT-1272 hasta que 1149 esté en `main`** (te aviso); IT-1266 sigue en local.
+
+## Coordinador a lab-refax (00:57 CDMX): **1149 (IT-1304) FUSIONADO** (CI completa verde). **Empuja IT-1272 AHORA** (une `main`; UN push; Opus la revisa). **Reserva de IT-1266 ampliada a `central/LEEME.md`** (renovación, rotación y alerta) **y SÍ: que `probar-central-respaldo.sh` cubra también la llave de la autoridad** (restaurar en red local conserva la huella; sin llave ⇒ aborto claro), con su mutación. IT-1274 (Haiku) sigue en local.
