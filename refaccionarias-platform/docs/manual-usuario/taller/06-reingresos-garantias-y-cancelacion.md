@@ -63,7 +63,7 @@ Una unidad que regresa por una garantía se recibe con una orden nueva: vea [Rec
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Primero registra la devolución en ventas.» | La pieza ya se cobró y no se ha devuelto en ventas. | Registre la devolución en ventas y vuelva a reingresar. |
+| «Primero registre la devolución en ventas.» | La pieza ya se cobró y no se ha devuelto en ventas. | Registre la devolución en ventas y vuelva a reingresar. |
 | «Elija la refacción.» | Falta la pieza. | Elíjala. |
 | «Elija la entrega de la que regresa.» | Falta la entrega. | Elíjala. |
 | «Diga cómo viene la pieza.» | Falta la condición. | Elija **Vendible** o **No vendible**. |
