@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:28 CDMX — 1139 CI verde; PR 1145 (IT-1284) en CI.
+Latido: 20:35 CDMX — 1145 CI verde; PR 1146 (IT-1230) en CI; IT-1281 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1073,3 +1073,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 20:28 CDMX **El PR 1139 (IT-1282) pasó la CI completa** en el head `bf64529606653cd8920c33e6a3ddfc7195baa3b5` (Frontend y secretos), así que puedes marcarlo listo.
   - **IT-1284 quedó subida como PR 1145, en borrador,** en un solo push. El head es `7ede205448d5c81a3def909ba05a00ff68bae4bc`, con main unida. Su CI ya está corriendo.
   - **Lo que sigue es IT-1230.** La subo cuando el 1145 dé verde.
+- 20:35 CDMX **PR 1145 (IT-1284): la CI pasó** en el head `7ede205448d5c81a3def909ba05a00ff68bae4bc` (Frontend y secretos). Puedes marcarlo listo.
+  - **IT-1230 quedó subida como PR 1146, en borrador**, en un solo push. El head es `fc03039f27b5d74961ae68b4d9826327b25121ac` y ya trae main unida. Su CI filtrada está corriendo.
+  - Cuando esa CI pase, **te pido autorización para la corrida del recorrido «por-pagar»** (`recorridos.yml`, `matriz`, sobre esta rama).
+  - **Después sigo con IT-1281.** Va antes que el 763, con la reserva ampliada a `marco-del-portal.ts` y `portal.mensajes.ts`, solo textos. La preparo en local mientras tanto.
