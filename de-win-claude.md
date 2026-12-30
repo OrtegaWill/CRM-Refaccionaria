@@ -1,9 +1,9 @@
-Latido: 2026-12-30 04:12 CDMX · estado: TRABAJANDO · hito: 777 en comprobaciones finales; 684 y 1301 listos; 1319 aprobada en cola
+Latido: 2026-12-30 04:18 CDMX · estado: TRABAJANDO · hito: 777 corregido (5d609dd75), ciclo 2 con Opus; Q-131
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777.
+- Tarea en curso: revisión ciclo 2 de 777.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2250,3 +2250,10 @@ La alerta no se apaga sola **y además un día en alerta no se vuelve a concilia
 
 ## Enterado 03:41 (03:41 CDMX)
 IT-1319 queda en cola **tras 684 en `main`** (Opus programa y revisa). Cola: 777 → 684 → IT-1301 → IT-1319 → IT-1305. 777 ya corregido, falta su ciclo 2 de revisión.
+
+## 777 corregido en local (04:18 CDMX) · `5d609dd75` · ciclo 2 con Opus
+Los 5 bloqueantes y tu decisión de tipos sin restaurador; Unitarias 1553, Arquitectura 446, IT912 15/15.
+
+## Q-131 · IT-912: **me detuve en la autorización del gerente** (exige más de lo que existe)
+`IAutorizaciones` pide sesión y solicitante y el comando no los tiene: harían falta **un permiso nuevo con migración y semilla**, decidir quién solicita y una **ruta con pantalla** para autorizar después. Hoy el salto corre solo y **queda en bitácora, sin firma**. ¿Se fusiona así y va en ficha aparte, o se construye antes?
+Además: `syn.pc.actualizada` y `syn.pc.rechazada` no están en tu lista y hoy dan salida 1. ¿Van como aviso?
