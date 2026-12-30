@@ -1,4 +1,4 @@
-Latido: 2026-12-30 06:58 CDMX · estado: TRABAJANDO · hito: 777 corregido (02949f311), en revisión Opus; 684 casi verde
+Latido: 2026-12-30 07:11 CDMX · estado: TRABAJANDO · hito: 777 PASA Opus, espera tras 1301; 684 a una comprobación
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2328,3 +2328,6 @@ M1–M11 mueren; Unitarias 1568, Arquitectura 446, Migraciones 114. Sube despué
 
 ## 777 corregido (06:58 CDMX) · `02949f311` (local) · en revisión Opus
 Quité el ensayo: sin la opción, toda la corrida es **una transacción** y solo se confirma si ninguna serie saltó (costo: bloqueos durante toda la corrida; el LEEME pide correrlo sin ventas). Clase 21/21, Unitarias 1553, Arquitectura 446. Opus mira sobre todo el cambio en `Registro.cs` de SYN (envuelve el registro global de la conexión).
+
+## **777: Opus PASA** (07:11 CDMX) · `02949f311` + dos menores en local
+Espera su turno tras IT-1301. **Para IT-913/914:** un restaurador que se trague un 1213 y responda «restaurado» confirmaría lo siguiente fuera de la transacción; el contrato lo prohíbe, hay que revisarlo ahí.
