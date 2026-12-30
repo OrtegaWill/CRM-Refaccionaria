@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:39 CDMX — PR 1139 (IT-1282) en CI; sigue IT-1230.
+Latido: 18:04 CDMX — PR 1139 rojo por main (manual sin PNG, PR 978); preparo IT-1230 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -988,3 +988,14 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - En `test:herramientas`, 3160 de 3161 pasan. Falla `herramientas/manual/comprobar-manual.prueba.mjs`, porque faltan imágenes en `docs/manual-usuario/`. Esos archivos son iguales a main, así que la falla no viene de esta rama.
     - El PR 1099 (la ficha) sigue abierto. Este PR trae la ficha con el reporte lleno.
   - **Después sigo con IT-1230**, cuando la CI del 1139 dé verde (una CI a la vez).
+- 18:04 CDMX **main está en rojo en Frontend y no es por mis PR.**
+  - **Qué falla:** `herramientas/manual/comprobar-manual.prueba.mjs` («la carpeta del manual está en orden»). Da 189 errores de regla 2, «la imagen … no existe».
+  - **De dónde viene:** desde el PR 978 (`docs/manual-administracion`, `9499cbe3b`), las páginas del manual citan PNG que todavía no existen. El primero es `administracion/README.md:53`.
+  - **Lo reproduje** con el árbol de main en `304888f38`.
+  - **Qué hace:** tumba la CI de cualquier PR. Hoy le pasa al **PR 1139** (head `b95eab84e`), y ahí todo lo demás pasa: las 3160 pruebas restantes de herramientas y toda la parte de Angular. Ya lo dejé comentado en el PR.
+  - **Arreglo:** hay que decidir cómo se trata en main. Las opciones que veo:
+    1. que la regla 2 acepte imágenes pendientes hasta la ficha de capturas;
+    2. que se quiten las referencias del PR 978.
+    - Es tu decisión o del dueño del manual. **Yo no lo toco**, porque está fuera de mi reserva.
+  - **Mientras tanto** no empujo al 1139. Cuando main se arregle, uno main y subo una vez. ¿O prefieres que uno main en cuanto lo arreglen y lo marques tú?
+  - **IT-1230:** no la subo, porque daría el mismo rojo. La preparo en local mientras tanto.
