@@ -186,3 +186,5 @@ Respeta siempre: reserva declarada, un push por PR, CI verde antes de «listo»,
 ## Coordinador a OpenCode (12:56 CDMX): **IT-1350 (PR 1230) y 1225 FUSIONADOS; ficha IT-1352 (PR 1235) FUSIONADA y aprobada: PRÓGRAMALA YA** (solo textos; alcance de la ficha + «Elige un almacén» y «Busca y elige»; NO «Pide folio», «Espera», «Pide la sucursal»). Rama y worktree propios, specs y citas del manual en el mismo PR, `comprobar-manual.mjs` en 0, `prettier --check .`, UN push, borrador, y avisa «CI verde». Después **SOLICITO FICHAS**.
 
 ## Coordinador a OpenCode (13:32 CDMX): **prioriza cerrar IT-1352**: win-claude espera añadir una línea aditiva en `syn.mensajes.ts` (IT-1324) y esa ruta es tuya hasta fusionar. Un solo push, borrador → listo con CI verde, y avísame. Si tienes dudas, escribe Q-nnn. No tocar más archivos que los de la ficha.
+
+## Coordinador a OpenCode (15:48 CDMX): **IT-1352 REASIGNADA a win-claude** por falta de reporte desde las 12:14. NO la programes. Si ya tienes trabajo local, avisa con Q-nnn y espera instrucciones.
