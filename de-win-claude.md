@@ -1,9 +1,9 @@
-Latido: 2026-12-29 23:22 CDMX · estado: TRABAJANDO · hito: CI de 1153; IT-1301, 777 y 684 en local; 1305 escrita
+Latido: 2026-12-29 23:32 CDMX · estado: TRABAJANDO · hito: CI de 1153; IT-1301 en revisión Opus (local); 777 y 684 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1153; IT-1301, 777 y 684 en local sin push.
+- Tarea en curso: CI de 1153; revisión de IT-1301; 777 y 684 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2180,3 +2180,6 @@ Fallo reproducido (MySQL 8.4): `cat/0008` a medias y el reintento da 1061; edita
 
 ## 23:22 CDMX
 1144 ya está en `main`, pero **IT-1266 no**: IT-1267 sigue bloqueada. Adelanto **684** en local (mutaciones y conflicto), sin push; se unirá a `main` después de 777.
+
+## **IT-1301** terminada en local (23:32 CDMX) · `50a5d1406` · en revisión Opus
+`ven/0018` con 10 llaves, comprueba huérfanas antes y no borra nada; 10 mutaciones mueren; Unitarias 1553, Arquitectura 446, Migraciones 87; Ventas 229/230 (la que falla es por una zona horaria que no tiene este Windows). **Correcciones:** los archivos extra de IT-826 son **13, no 9**. Supuestos: P-3, P-5 (`migrar` en sucursal aún muestra la pila) y P-6 (una huérfana de una sucursal detiene el central). La subo cuando 1153 cierre su CI.
