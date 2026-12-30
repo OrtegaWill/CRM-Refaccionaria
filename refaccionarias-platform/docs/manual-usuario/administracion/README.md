@@ -8,14 +8,14 @@ Aquí se dan de alta las personas que usan el sistema, se decide qué puede hace
 
 Normalmente lo hace quien tiene el rol **Administrador de empresa**. El menú **Administración** muestra solo las opciones para las que usted tiene permiso.
 
-| Tarea                | Permiso, como aparece en **Roles**                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| Usuarios             | Administrar usuarios y sus asignaciones de rol <!-- permiso: core.usuario.administrar -->   |
-| Roles                | Administrar roles y sus permisos <!-- permiso: core.rol.administrar -->                     |
-| Sucursales y empresa | Administrar empresas y sucursales <!-- permiso: core.sucursal.administrar -->               |
-| PCs                  | Administrar las PC autorizadas de la sucursal <!-- permiso: syn.dispositivo.administrar --> |
-| Bitácora             | Consultar la bitácora <!-- permiso: core.bitacora.consultar -->                             |
-| Autorizaciones       | Cualquier permiso de autorizar (por cada acción hay uno)                                    |
+| Tarea | Permiso, como aparece en **Roles** |
+|---|---|
+| Usuarios | Administrar usuarios y sus asignaciones de rol <!-- permiso: core.usuario.administrar --> |
+| Roles | Administrar roles y sus permisos <!-- permiso: core.rol.administrar --> |
+| Sucursales y empresa | Administrar empresas y sucursales <!-- permiso: core.sucursal.administrar --> |
+| PCs | Administrar las PC autorizadas de la sucursal <!-- permiso: syn.dispositivo.administrar --> |
+| Bitácora | Consultar la bitácora <!-- permiso: core.bitacora.consultar --> |
+| Autorizaciones | Cualquier permiso de autorizar (por cada acción hay uno) |
 
 Los permisos de Usuarios, Roles, Sucursales, PCs y Bitácora solo valen si el rol se asigna a **Toda la empresa** (o a toda la organización). El rol **Administrador de empresa** los trae de origen.
 
@@ -23,20 +23,20 @@ Los permisos de Usuarios, Roles, Sucursales, PCs y Bitácora solo valen si el ro
 
 El sistema trae estos roles. No se modifican: se copian y se ajusta la copia.
 
-| Rol de origen            | Alcance habitual                     |
-| ------------------------ | ------------------------------------ |
-| Administrador de empresa | Toda la empresa                      |
-| Gerente de sucursal      | Una sucursal                         |
-| Supervisor               | Una sucursal                         |
-| Vendedor                 | Una sucursal                         |
-| Cajero                   | Una sucursal                         |
-| Almacenista              | Una sucursal                         |
-| Comprador                | Toda la empresa                      |
-| Administrativo           | Toda la empresa                      |
-| Asesor de servicio       | Una sucursal                         |
-| Jefe de taller           | Una sucursal                         |
-| Mecánico                 | Una sucursal, limitado a sus órdenes |
-| Dirección (consulta)     | Toda la empresa                      |
+| Rol de origen | Alcance habitual |
+|---|---|
+| Administrador de empresa | Toda la empresa |
+| Gerente de sucursal | Una sucursal |
+| Supervisor | Una sucursal |
+| Vendedor | Una sucursal |
+| Cajero | Una sucursal |
+| Almacenista | Una sucursal |
+| Comprador | Toda la empresa |
+| Administrativo | Toda la empresa |
+| Asesor de servicio | Una sucursal |
+| Jefe de taller | Una sucursal |
+| Mecánico | Una sucursal, limitado a sus órdenes |
+| Dirección (consulta) | Toda la empresa |
 
 ## Antes de empezar
 
@@ -98,7 +98,7 @@ No puede conceder permisos que usted no tiene ni con un límite mayor al suyo.
 
    ![Cuadro con el código de una PC](imagenes/07-pc-codigo-de-alta.png)
 
-4. En la computadora nueva ejecute el programa _autorizar-equipo_ y escriba el código, como explica la guía [Autorizar equipos](../../../../docs/guias/autorizar-equipos.md).
+4. En la computadora nueva ejecute el programa *autorizar-equipo* y escriba el código, como explica la guía [Autorizar equipos](../../../../docs/guias/autorizar-equipos.md).
 5. Para detener una PC un tiempo, seleccione **Suspender** y confirme. Con **Reactivar** vuelve a operar.
 6. Para retirar su autorización, seleccione **Revocar**, escriba el nombre de la PC y confirme. Se cierran sus sesiones abiertas. Si la vuelve a usar, seleccione **Autorizar de nuevo**: conserva su nombre, su caja y su historial.
 
@@ -131,23 +131,23 @@ La bitácora es solo de consulta: no se puede cambiar ni borrar.
 
 ## Si algo sale mal
 
-| Mensaje exacto                                                                                                                    | Qué significa                                             | Qué hacer                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| «Ya existe un usuario con ese nombre de acceso.»                                                                                  | El nombre de acceso está en uso                           | Escriba otro                                                                                  |
-| «No puede asignar un alcance mayor que el suyo.»                                                                                  | Intentó dar más alcance del que tiene                     | Pida ayuda a quien tenga ese alcance                                                          |
-| «El rol tiene permisos que exigen alcance de toda la empresa. Asígnelo con alcance de empresa.»                                   | El rol trae permisos de administración                    | Elija **Toda la empresa**                                                                     |
-| «No se puede quitar al último administrador de la empresa: asigne ese acceso a otra persona primero.»                             | Se quedaría sin administrador                             | Asigne antes el rol a otra persona                                                            |
-| «No puede conceder permisos que usted no tiene, ni con un límite mayor al suyo.»                                                  | El rol excede lo suyo                                     | Quite el permiso o baje el límite                                                             |
-| «Un rol semilla no se edita. Cópielo y cambie la copia.»                                                                          | Intentó cambiar un rol de origen                          | Cree una copia                                                                                |
-| «Ya existe una PC con ese nombre en esta sucursal.»                                                                               | El nombre está repetido                                   | Escriba otro nombre                                                                           |
-| «No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.»                               | Es la PC en uso                                           | Hágalo desde otra PC                                                                          |
-| «Esta solicitud ya fue resuelta, venció o ya se usó. Actualice la lista.»                                                         | Otra persona la resolvió o venció                         | Seleccione **Actualizar**                                                                     |
-| «No puede autorizar su propia solicitud. Pida a otra persona que la autorice.»                                                    | La solicitud es suya                                      | Pida a otra persona                                                                           |
-| «El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.»                              | El límite no basta                                        | Busque a alguien con límite mayor                                                             |
-| «Credenciales o acceso no válidos.» <!-- error: core.sesion.credenciales_o_acceso_no_validos -->                                  | El acceso o la contraseña del autorizador no se aceptaron | Vuelva a escribirlos con cuidado: los intentos fallidos cuentan para el bloqueo de esa cuenta |
-| «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Alguien más guardó antes                                  | Seleccione **Recargar** y repita el cambio                                                    |
-| «No tienes permiso para realizar esta acción.»                                                                                    | Su rol no lo permite                                      | Pida el permiso al administrador                                                              |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.»                                             | No hay red hacia el servidor                              | Revise la red de la sucursal                                                                  |
+| Mensaje exacto | Qué significa | Qué hacer |
+|---|---|---|
+| «Ya existe un usuario con ese nombre de acceso.» | El nombre de acceso está en uso | Escriba otro |
+| «No puede asignar un alcance mayor que el suyo.» | Intentó dar más alcance del que tiene | Pida ayuda a quien tenga ese alcance |
+| «El rol tiene permisos que exigen alcance de toda la empresa. Asígnelo con alcance de empresa.» | El rol trae permisos de administración | Elija **Toda la empresa** |
+| «No se puede quitar al último administrador de la empresa: asigne ese acceso a otra persona primero.» | Se quedaría sin administrador | Asigne antes el rol a otra persona |
+| «No puede conceder permisos que usted no tiene, ni con un límite mayor al suyo.» | El rol excede lo suyo | Quite el permiso o baje el límite |
+| «Un rol semilla no se edita. Cópielo y cambie la copia.» | Intentó cambiar un rol de origen | Cree una copia |
+| «Ya existe una PC con ese nombre en esta sucursal.» | El nombre está repetido | Escriba otro nombre |
+| «No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.» | Es la PC en uso | Hágalo desde otra PC |
+| «Esta solicitud ya fue resuelta, venció o ya se usó. Actualice la lista.» | Otra persona la resolvió o venció | Seleccione **Actualizar** |
+| «No puede autorizar su propia solicitud. Pida a otra persona que la autorice.» | La solicitud es suya | Pida a otra persona |
+| «El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.» | El límite no basta | Busque a alguien con límite mayor |
+| «Credenciales o acceso no válidos.» <!-- error: core.sesion.credenciales_o_acceso_no_validos --> | El acceso o la contraseña del autorizador no se aceptaron | Vuelva a escribirlos con cuidado: los intentos fallidos cuentan para el bloqueo de esa cuenta |
+| «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Alguien más guardó antes | Seleccione **Recargar** y repita el cambio |
+| «No tienes permiso para realizar esta acción.» | Su rol no lo permite | Pida el permiso al administrador |
+| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | No hay red hacia el servidor | Revise la red de la sucursal |
 
 ## Relacionado
 
