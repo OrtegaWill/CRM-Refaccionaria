@@ -1,4 +1,4 @@
-Latido: 2026-12-29 21:19 CDMX · estado: TRABAJANDO · hito: corrigiendo 1147 (hosts truncado en Windows); IT-1301 y 777; CI 1143
+Latido: 2026-12-29 21:29 CDMX · estado: TRABAJANDO · hito: corrigiendo 1147 (hosts truncado en Windows); IT-1301 y 777; CI 1143
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
