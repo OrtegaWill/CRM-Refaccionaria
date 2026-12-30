@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Plataforma.Anfitrion.Sucursal.Comandos;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -36,6 +37,7 @@ internal sealed class RestauradorDePrueba(IConexionOperacion operacion, IEventos
 
     public async Task<ResultadoDeRestauracion> RestaurarAsync(SobreDeEvento sobre, CancellationToken cancelacion)
     {
+        bloqueos.Restaurados.Add(sobre.Id);
         var cuerpo = JsonNode.Parse(sobre.Datos)!;
         var sql = new ComandosSql(operacion);
         if ((string?)cuerpo["padre"] is { } padre
@@ -62,6 +64,9 @@ internal sealed class RestauradorDePrueba(IConexionOperacion operacion, IEventos
         if (bloqueos.Dados < ((int?)cuerpo["bloqueos"] ?? 0))
         {
             bloqueos.Dados++;
+
+            // Como en un bloqueo mutuo de verdad: MySQL revierte la transacción entera, con sus puntos de retorno, y después responde 1213.
+            _ = await sql.EjecutarAsync("ROLLBACK", cancelacion);
             _ = await sql.EjecutarAsync("SIGNAL SQLSTATE '40001' SET MYSQL_ERRNO = 1213, MESSAGE_TEXT = 'bloqueo ficticio 912'", cancelacion);
         }
 
@@ -91,10 +96,20 @@ internal sealed class UnidadDePrueba
     public List<(Guid Id, Guid Agregado, int Valor)> Pendientes { get; } = [];
 }
 
-/// <summary>Cuántos bloqueos mutuos se han provocado; vive fuera de los alcances para que un reintento lo recuerde.</summary>
+/// <summary>Cuántos bloqueos mutuos se han provocado y qué sobres se han pedido restaurar; vive fuera de los alcances para que un reintento lo recuerde.</summary>
 internal sealed class BloqueosDePrueba
 {
     public int Dados { get; set; }
+
+    public List<Guid> Restaurados { get; } = [];
+}
+
+/// <summary>Una tarea de arranque que falla: el comando se corta antes de empezar la corrida.</summary>
+internal sealed class ArranqueQueFalla : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("arranque ficticio 912");
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 /// <summary>Conversor de la versión 3 que no entiende el cuerpo: así llega un sobre dañado.</summary>
@@ -134,6 +149,12 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
             await using var alcance = Sucursal.Servicios.CreateAsyncScope();
             return await alcance.ServiceProvider.GetRequiredService<AplicacionDeLaRecuperacion>()
                 .EjecutarAsync(new ConfirmacionDeSalto("Operador Ficticio 912", "restauración de prueba 912"), CancellationToken.None);
+        }
+
+        public async Task<ResultadoDeAplicacionDeRecuperacion> AplicarSinConfirmarAsync()
+        {
+            await using var alcance = Sucursal.Servicios.CreateAsyncScope();
+            return await alcance.ServiceProvider.GetRequiredService<AplicacionDeLaRecuperacion>().EjecutarAsync(null, CancellationToken.None);
         }
 
         /// <summary>Los rangos del asiento vigente de la serie: «desde-hasta» separados por comas.</summary>
@@ -564,7 +585,10 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.DoesNotContain("fis.", mal.Errores, StringComparison.Ordinal);
     }
 
-    private static async Task<(int Salida, string Texto, string Errores)> CorrerAsync(Escenario e, bool conRestaurador, params string[] args)
+    private static Task<(int Salida, string Texto, string Errores)> CorrerAsync(Escenario e, bool conRestaurador, params string[] args) =>
+        CorrerConAsync(e, conRestaurador ? AgregarDobles : _ => { }, args);
+
+    private static async Task<(int Salida, string Texto, string Errores)> CorrerConAsync(Escenario e, Action<IServiceCollection> servicios, params string[] args)
     {
         using var salida = new StringWriter();
         using var errores = new StringWriter();
@@ -579,10 +603,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
                 ["Plataforma:Sincronizacion:Enlace:EnvioAutomatico"] = "false",
                 ["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"] = e.Archivo,
             });
-            if (conRestaurador)
-            {
-                AgregarDobles(constructor.Services);
-            }
+            servicios(constructor.Services);
         });
         return (codigo, salida.ToString(), errores.ToString());
     }
@@ -759,6 +780,64 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.Equal(4, await e.NumeroAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'recuperacion_en_revision'"));
         Assert.Equal(1, await e.SiguienteAsync());
         Assert.Equal(0, await e.AsientosAsync());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT912_22_al_interrumpirse_el_mensaje_dice_lo_que_de_verdad_quedo_en_cada_modo()
+    {
+        await using var e = await CrearAsync(MySql);
+        await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10));
+        await SembrarAsync(e, 1, 2, 2, Cuerpo(AgregadoB, 2, 20, Con("bloqueos", 99)));
+
+        // Sin la opción, la primera operación ya se había restaurado y se revierte con toda la corrida.
+        var sin = await CorrerAsync(e, true, "aplicar-recuperacion");
+
+        Assert.Equal(ComandosDelServidor.Rechazado, sin.Salida);
+        Assert.Contains("se interrumpió (MySqlException)", sin.Errores, StringComparison.Ordinal);
+        Assert.Contains("no quedó nada aplicado", sin.Errores, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lo ya aplicado se queda", sin.Errores, StringComparison.Ordinal);
+        Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
+        Assert.Equal(2, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
+
+        // Con la opción, cada operación es su transacción: la primera se queda.
+        var con = await CorrerAsync(e, true, ConConfirmacion);
+
+        Assert.Equal(ComandosDelServidor.Rechazado, con.Salida);
+        Assert.Contains("Lo ya aplicado se queda", con.Errores, StringComparison.Ordinal);
+        Assert.DoesNotContain("no quedó nada aplicado", con.Errores, StringComparison.Ordinal);
+        Assert.Equal(1, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
+        Assert.Equal("aplicado", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(1)));
+        Assert.Equal("recibido", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(2)));
+
+        // Si falla al arrancar, ni siquiera empezó.
+        var arranque = await CorrerConAsync(e, x => x.AddSingleton<IHostedService, ArranqueQueFalla>(), ConConfirmacion);
+
+        Assert.Equal(ComandosDelServidor.Rechazado, arranque.Salida);
+        Assert.Contains("se interrumpió (InvalidOperationException). Esta corrida no llegó a aplicar nada", arranque.Errores, StringComparison.Ordinal);
+        Assert.DoesNotContain("arranque ficticio 912", arranque.Errores + arranque.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT912_23_sin_la_opcion_un_bloqueo_mutuo_repite_toda_la_corrida_y_cada_fila_entra_una_sola_vez()
+    {
+        await using var e = await CrearAsync(MySql);
+        await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10));
+        await SembrarAsync(e, 1, 2, 2, Cuerpo(AgregadoB, 2, 20, Con("bloqueos", 1)));
+        await SembrarAsync(e, 1, 3, 3, Cuerpo(AgregadoC, 3, 30));
+
+        ResultadoDeAplicacionDeRecuperacion? r = null;
+        var falla = await Record.ExceptionAsync(async () => r = await e.AplicarSinConfirmarAsync());
+
+        Assert.Null(falla);
+        Assert.Equal(FinDeAplicacionDeRecuperacion.Limpia, r!.Fin);
+        Assert.Equal(3, r.Aplicados);
+
+        // El bloqueo revirtió también a la primera, que se vuelve a restaurar: no basta con repetir la que chocó.
+        Assert.Equal([Id(1), Id(2), Id(1), Id(2), Id(3)], e.Sucursal.Servicios.GetRequiredService<BloqueosDePrueba>().Restaurados);
+        Assert.Equal(3, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada WHERE veces = 1"));
+        Assert.Equal(60, await e.NumeroAsync("SELECT CAST(SUM(valor) AS SIGNED) FROM prueba_restaurada"));
+        Assert.Equal(3, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'aplicado'"));
+        Assert.Equal(1, await e.NumeroAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'recuperacion_aplicada'"));
     }
 
     [Fact(Timeout = 240_000)]

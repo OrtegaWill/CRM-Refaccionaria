@@ -178,7 +178,8 @@ public static class ComandosDelServidor
         }
         catch (Exception ex) when (comando == AplicarRecuperacion && ex is not OperationCanceledException)
         {
-            return await RecuperacionInterrumpidaAsync(ex, errores);
+            // Falló al arrancar: la corrida no había empezado, con la opción o sin ella.
+            return await RecuperacionInterrumpidaAsync(ex, "Esta corrida no llegó a aplicar nada", errores);
         }
 
         await using var alcance = anfitrion.Services.CreateAsyncScope();
@@ -609,7 +610,11 @@ public static class ComandosDelServidor
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return await RecuperacionInterrumpidaAsync(ex, errores);
+            // Lo que quedó depende del modo: sin la opción toda la corrida es una transacción; con ella cada operación ya confirmada se queda.
+            var loQueQuedo = confirmacion is null
+                ? $"Sin {OpcionDeConfirmarSalto} la corrida va en una sola transacción: no quedó nada aplicado"
+                : "Lo ya aplicado se queda y lo demás sigue pendiente";
+            return await RecuperacionInterrumpidaAsync(ex, loQueQuedo, errores);
         }
 
         // Aviso, no error: no cambia el código de salida.
@@ -660,10 +665,9 @@ public static class ComandosDelServidor
     }
 
     /// <summary>Una falla que cortó <c>aplicar-recuperacion</c> (la base caída, un bloqueo que no cedió): solo el tipo de la excepción, nunca su texto ni la pila.</summary>
-    private static async Task<int> RecuperacionInterrumpidaAsync(Exception ex, TextWriter errores)
+    private static async Task<int> RecuperacionInterrumpidaAsync(Exception ex, string loQueQuedo, TextWriter errores)
     {
-        await errores.WriteLineAsync(
-            $"La aplicación de la recuperación se interrumpió ({ex.GetType().Name}). Lo ya aplicado se queda y lo demás sigue pendiente; repita el comando.");
+        await errores.WriteLineAsync($"La aplicación de la recuperación se interrumpió ({ex.GetType().Name}). {loQueQuedo}; repita el comando.");
         return Rechazado;
     }
 
