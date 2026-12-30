@@ -182,7 +182,7 @@ const VACIOS: FiltrosDeExportaciones = {
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="No hay exportaciones con esos filtros"
-            descripcionVacio="Cambia el periodo o quita filtros."
+            descripcionVacio="Cambie el periodo o quite filtros."
             varianteVacio="sin-resultados"
             accionVacio="Consultar de nuevo"
             (accionVacioElegida)="consultar()"
@@ -251,7 +251,7 @@ export class ExportacionesDeLaEmpresa {
       (this.falta() === 'hasta'
         ? 'Escribe también esta fecha, o borra las dos.'
         : this.excede()
-          ? `El periodo pasa de ${DIAS_MAXIMOS} días. Acórtalo o borra las dos fechas.`
+          ? `El periodo pasa de ${DIAS_MAXIMOS} días. Acórtelo o borre las dos fechas.`
           : null),
   );
   private readonly periodoValido = computed(

@@ -133,7 +133,7 @@ describe('ReportesServicio: rutas y parámetros de SPEC-REP-001 §6.1 (IT-057)',
       statusText: 'Gone',
     });
     const r = await d;
-    expect(!r.ok && r.error.mensaje).toBe('El archivo caducó. Vuelve a pedirlo.');
+    expect(!r.ok && r.error.mensaje).toBe('El archivo caducó. Vuelva a pedirlo.');
   });
 });
 

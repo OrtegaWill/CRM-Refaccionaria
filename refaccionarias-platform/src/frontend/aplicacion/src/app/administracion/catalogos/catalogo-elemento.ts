@@ -228,10 +228,10 @@ export class CatalogoElemento {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorClave.set(this.clave().trim() ? null : 'Escribe la clave.');
-    this.errorDescripcion.set(this.descripcion().trim() ? null : 'Escribe la descripción.');
+    this.errorClave.set(this.clave().trim() ? null : 'Escriba la clave.');
+    this.errorDescripcion.set(this.descripcion().trim() ? null : 'Escriba la descripción.');
     const pideTipo = this.datos.catalogo === 'motivos' || this.datos.catalogo === 'formas-pago';
-    this.errorTipo.set(pideTipo && !this.tipo().trim() ? 'Elige el tipo de la lista.' : null);
+    this.errorTipo.set(pideTipo && !this.tipo().trim() ? 'Elija el tipo de la lista.' : null);
     if (this.errorClave() || this.errorDescripcion() || this.errorTipo()) return;
     const base = {
       clave: this.clave().trim(),
@@ -265,7 +265,7 @@ export class CatalogoElemento {
     if (!activo) {
       const acepta = await confirmar(this.superposicion, {
         titulo: 'Desactivar elemento',
-        mensaje: `${actual.clave} dejará de ofrecerse en las pantallas nuevas. Nunca se borra: se conserva su historia y puedes reactivarlo.`,
+        mensaje: `${actual.clave} dejará de ofrecerse en las pantallas nuevas. Nunca se borra: se conserva su historia y puede reactivarlo.`,
         textoConfirmar: 'Desactivar',
         destructiva: true,
       });
@@ -319,7 +319,7 @@ export class CatalogoElemento {
     } else {
       this.error.set(
         r.ok
-          ? { clase: 'no-existe', mensaje: 'No existe o no tienes acceso.', recargar: false }
+          ? { clase: 'no-existe', mensaje: 'No existe o no tiene acceso.', recargar: false }
           : r.error,
       );
     }

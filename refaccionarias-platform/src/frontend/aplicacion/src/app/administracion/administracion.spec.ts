@@ -116,7 +116,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
   it('sin ningún permiso de administración lo dice y ofrece volver al inicio', async () => {
     const { el, router } = await montar('ven.venta.crear');
     expect(enlaces(el)).toEqual([]);
-    expect(el.textContent).toContain('No tienes subsecciones de administración disponibles');
+    expect(el.textContent).toContain('No tiene subsecciones de administración disponibles');
     Array.from(el.querySelectorAll('button'))
       .find((b) => b.textContent?.includes('Volver al inicio'))
       ?.click();

@@ -332,7 +332,7 @@ export class Licencia {
       if (r.error.clase === 'sin-red' || r.error.clase === 'servidor') {
         this.falla.set({
           mensaje: 'No se supo si la licencia quedó instalada.',
-          explicacion: 'Vuelve a confirmar: instalar el mismo archivo otra vez no cambia nada.',
+          explicacion: 'Vuelva a confirmar: instalar el mismo archivo otra vez no cambia nada.',
         });
       } else {
         this.propuesta.set(null);

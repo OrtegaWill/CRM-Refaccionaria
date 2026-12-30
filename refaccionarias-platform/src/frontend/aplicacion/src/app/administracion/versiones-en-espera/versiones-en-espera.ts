@@ -70,7 +70,7 @@ const SIN_RESOLVER: readonly ErrorUi['clase'][] = ['sin-red', 'servidor', 'sesio
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para confirmar versiones">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para confirmar versiones">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -167,7 +167,7 @@ const SIN_RESOLVER: readonly ErrorUi['clase'][] = ['sin-red', 'servidor', 'sesio
                         </p>
                         @if (faltaMotivo()) {
                           <p class="error-campo" role="alert" data-falta-motivo>
-                            Escribe el motivo del rechazo.
+                            Escriba el motivo del rechazo.
                           </p>
                         }
                       </div>

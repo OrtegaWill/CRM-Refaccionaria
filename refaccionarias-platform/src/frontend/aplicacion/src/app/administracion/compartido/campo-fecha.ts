@@ -124,7 +124,7 @@ export function validarPeriodo(
     : futura(h)
       ? `«Hasta» no puede ser después de hoy (${hoy}).`
       : h && d && esFecha(d) && esFecha(h) && h < d
-        ? '«Hasta» no puede ser antes de «Desde». Corrige una de las dos.'
+        ? '«Hasta» no puede ser antes de «Desde». Corrija una de las dos.'
         : null;
   const completas = (!d || esFecha(d)) && (!h || esFecha(h));
   const valido = completas && !errorDesde && !errorHasta;
@@ -132,6 +132,6 @@ export function validarPeriodo(
     ? '«Hasta» no puede ser antes de «Desde».'
     : errorDesde?.includes('después de hoy') || errorHasta?.includes('después de hoy')
       ? 'Las fechas no pueden ser posteriores a hoy.'
-      : 'Escribe las fechas como AAAA-MM-DD.';
+      : 'Escriba las fechas como AAAA-MM-DD.';
   return { desde: errorDesde, hasta: errorHasta, valido, aviso };
 }
