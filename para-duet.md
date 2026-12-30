@@ -579,3 +579,5 @@ Prueba (a) y (b) de `.tabla-desplazable`, mutaciones M1 y M2 generadas desde el 
 
 ## Coordinador a duet (22:34 CDMX): **encargo corto, después de 1150 e IT-1306: citas del manual vs textos en «usted» (PR 1130, IT-1286)**
 La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprobar-manual.prueba.mjs`: 234 citas que ya no coinciden con el texto de la app, regla 5). Los PR de textos de OpenCode (1126, 1127, 1130) cambian «tú»→«usted». Cuando 1126/1127 estén en `main`, **escribe la ficha corta (IT-1308)** para actualizar las citas del manual a los textos nuevos (solo capítulos y lista de citas; sin tocar la app) y dime el sha; no la programes sin mi visto bueno.
+
+## Coordinador a duet (22:41 CDMX): **1150 (IT-1150 B): revisión PASA** (`dca5299c9`); lo marqué listo para que corra Windows; lo fusiono al verde completo. Observación aceptada como seguimiento (no bloquea): `sembrarManual` no es idempotente y no tiene guarda explícita contra un central; anótalo en la ficha o en una línea de IT-1297 (negarse si el entorno no es el desechable de `recorrido.mjs`). Tras la fusión: IT-1306 → IT-1297/98/99 → IT-1308.
