@@ -23,7 +23,7 @@ Lo que tienen en común:
 
 ### Qué muestra
 
-La lista con **Folio**, **Se pide a la sucursal** (con **Tipo** en **Recibidas (me las pidieron)**, **Pide la sucursal**), **Estado** (**Solicitada**, **Atendida**, **Cancelada** o **Rechazada**), **Productos** (cuántos) y **Solicitada el**. Sin resultados dice «No hay solicitudes con ese filtro» y «Una solicitud pide mercancía a otra sucursal de la empresa; no mueve existencias hasta que el traspaso se envía.» Sin permiso, «No tienes permiso para ver solicitudes entre sucursales».
+La lista con **Folio**, **Se pide a la sucursal** (con **Tipo** en **Recibidas (nos las pidieron)**, **Pide la sucursal**), **Estado** (**Solicitada**, **Atendida**, **Cancelada** o **Rechazada**), **Productos** (cuántos) y **Solicitada el**. Sin resultados dice «No hay solicitudes con ese filtro» y «Una solicitud pide mercancía a otra sucursal de la empresa; no mueve existencias hasta que el traspaso se envía.» Sin permiso, «No tiene permiso para ver solicitudes entre sucursales».
 
 ![Lista de solicitudes a otras sucursales](imagenes/01-solicitudes-lista.png)
 
@@ -46,10 +46,10 @@ El detalle **Solicitud {folio}** muestra el estado, **Folio**, la otra sucursal,
 | **Quitar** | Borra el renglón de la tabla. | Para no pedir ese producto. | El mismo | — |
 | **Reintentar** (sucursales) | Vuelve a leer las sucursales. | Si no se pudieron cargar. | El mismo | El mensaje del error. |
 | **Cancelar** | Cierra el panel sin enviar. | Si no va a pedir. | Ninguno | — |
-| **Enviar solicitud** | Registra la solicitud; queda **Solicitada**. | Con sucursal, almacén y productos. | El mismo | «La sucursal elegida no es válida: debe ser otra sucursal activa de tu empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> |
-| **Reintentar** (sin respuesta) | Vuelve a enviar lo mismo; no se duplica. | Tras «No sabemos si la solicitud quedó registrada. Reintenta: se vuelve a enviar exactamente lo mismo.» | El mismo | «Esa solicitud ya estaba registrada y no se duplicó. Revísala en la lista.» |
+| **Enviar solicitud** | Registra la solicitud; queda **Solicitada**. | Con sucursal, almacén y productos. | El mismo | «La sucursal elegida no es válida: debe ser otra sucursal activa de su empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> |
+| **Reintentar** (sin respuesta) | Vuelve a enviar lo mismo; no se duplica. | Tras «No sabemos si la solicitud quedó registrada. Reintente: se vuelve a enviar exactamente lo mismo.» | El mismo | «Esa solicitud ya estaba registrada y no se duplicó. Revísela en la lista.» |
 | **Cerrar** | Cierra el detalle. | Al terminar. | Ninguno | — |
-| **Cancelar solicitud** | Pide el **Motivo** y cancela la solicitud con **Confirmar cancelación**. | En una solicitud propia **Solicitada**. | **Solicitar y enviar traspasos entre almacenes** | «Otra persona cambió esta solicitud mientras trabajabas. Cierra esta ventana: la lista se vuelve a leer y verás lo nuevo.» |
+| **Cancelar solicitud** | Pide el **Motivo** y cancela la solicitud con **Confirmar cancelación**. | En una solicitud propia **Solicitada**. | **Solicitar y enviar traspasos entre almacenes** | «Otra persona cambió esta solicitud mientras usted trabajaba. Cierre esta ventana: la lista se vuelve a leer y verá lo nuevo.» |
 | **Rechazar solicitud** | Pide el **Motivo** y rechaza la solicitud con **Confirmar rechazo**. | En una solicitud recibida **Solicitada** que no se puede surtir. | **Autorizar o rechazar traspasos entre almacenes** <!-- permiso: inv.traspaso.autorizar --> | El mismo mensaje. |
 | **Crear traspaso** | Abre **Traspaso para la solicitud {folio}** con sus productos. Al crearlo, la solicitud queda **Atendida**. | En una solicitud recibida **Solicitada**. | **Solicitar y enviar traspasos entre almacenes** | Los del [panel del traspaso](#traspasos-a-sucursal). |
 
@@ -57,9 +57,9 @@ El detalle **Solicitud {folio}** muestra el estado, **Folio**, la otra sucursal,
 
 | Campo o filtro | Qué acepta | Valor inicial | Cómo se vuelve a «Todos» |
 |---|---|---|---|
-| **Tipo** | **Enviadas (las que pedí)** o **Recibidas (me las pidieron)** | **Enviadas (las que pedí)** | No tiene «Todos»: se ven unas u otras. |
+| **Tipo** | **Enviadas (las que pedimos)** o **Recibidas (nos las pidieron)** | **Enviadas (las que pedimos)** | No tiene «Todos»: se ven unas u otras. |
 | **Estado** | **Todos**, **Solicitada**, **Atendida**, **Cancelada**, **Rechazada** | **Todos** | Elija **Todos** |
-| **Pedir a la sucursal** | Lista de las otras sucursales activas de la empresa | **Elige una sucursal** | — |
+| **Pedir a la sucursal** | Lista de las otras sucursales activas de la empresa | **Elija una sucursal** | — |
 | **Almacén que recibirá** | Lista de los almacenes de su sucursal | **Elige un almacén** | — |
 | **Motivo (opcional)** | Texto | Vacío | — |
 | **Buscar producto** y **Producto** | Código, código de barras o nombre; lista de coincidencias | Vacío | — |
@@ -83,7 +83,7 @@ El detalle **Solicitud {folio}** muestra el estado, **Folio**, la otra sucursal,
 
 ### Qué muestra
 
-La lista de los traspasos de su sucursal a otra sucursal, con **Folio**, **Origen → destino** (el almacén de origen y «Sucursal» con el nombre de la de destino), **Estado**, **Productos**, **Solicitó** y **Enviado el**. Sin resultados dice «No hay traspasos con ese filtro» y «Un traspaso a sucursal envía mercancía a otra sucursal de la empresa, con su autorización y su envío.» Sin permiso, «No tienes permiso para ver traspasos».
+La lista de los traspasos de su sucursal a otra sucursal, con **Folio**, **Origen → destino** (el almacén de origen y «Sucursal» con el nombre de la de destino), **Estado**, **Productos**, **Solicitó** y **Enviado el**. Sin resultados dice «No hay traspasos con ese filtro» y «Un traspaso a sucursal envía mercancía a otra sucursal de la empresa, con su autorización y su envío.» Sin permiso, «No tiene permiso para ver traspasos».
 
 ![Lista de traspasos a sucursal](imagenes/04-traspasos-lista.png)
 
@@ -112,7 +112,7 @@ El detalle **Traspaso {folio}** muestra el estado, **Folio**, **Almacén de orig
 | **Enviar** | Saca del almacén de origen todo lo solicitado; el traspaso queda **Enviado**. | Con el traspaso **Autorizado**. | **Solicitar y enviar traspasos entre almacenes** | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> |
 | **Vista de impresión** / **Volver al detalle** | Cambia entre el detalle y la hoja de envío. | Antes de imprimir. | Cualquiera de los tres de traspaso | — |
 | **Imprimir** | Imprime la hoja de envío en tamaño carta, sin costos. | Al mandar la mercancía. | El mismo | «No se pudo abrir la impresión. El traspaso no cambió.» |
-| **Reintentar** | Vuelve a enviar lo mismo. | Tras «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo. Mientras no se confirme no se puede autorizar ni enviar.» | El de la acción que se repite | El mensaje del error. |
+| **Reintentar** | Vuelve a enviar lo mismo. | Tras «No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo. Mientras no se confirme no se puede autorizar ni enviar.» | El de la acción que se repite | El mensaje del error. |
 | **Cerrar** | Cierra el detalle. | Al terminar. | Ninguno | — |
 
 ### Campos y filtros
@@ -121,7 +121,7 @@ El detalle **Traspaso {folio}** muestra el estado, **Folio**, **Almacén de orig
 |---|---|---|---|
 | **Estado** | **Todos**, **Solicitado**, **Autorizado**, **Rechazado**, **Enviado**, **Recibido parcial**, **Recibido**, **Cerrado** | **Todos** | Elija **Todos** |
 | **Almacén de origen** | Lista de los almacenes de su sucursal | **Elige un almacén** | — |
-| **Sucursal de destino** | Lista de las otras sucursales activas de la empresa | **Elige una sucursal** | — |
+| **Sucursal de destino** | Lista de las otras sucursales activas de la empresa | **Elija una sucursal** | — |
 | **Motivo (opcional)** | Texto | Vacío | — |
 | **Buscar producto**, **Producto** y **Cantidad** | Como en la solicitud | Vacío | — |
 | **Motivo** (rechazar) | Texto obligatorio | Vacío | — |
@@ -143,7 +143,7 @@ El detalle **Traspaso {folio}** muestra el estado, **Folio**, **Almacén de orig
 
 ### Qué muestra
 
-Lo que otras sucursales enviaron a la suya, con **Folio**, **Sucursal de origen**, **Estado** (**Por recibir**, **Recibido parcial**, **Recibido** o **Cerrado**), **Productos** y **Enviado el**. Sin resultados dice «No hay traspasos por recibir con ese filtro» y «Aquí aparecen los envíos que otras sucursales te mandan, en cuanto llegan a esta sucursal.» Sin permiso, «No tienes permiso para recibir traspasos».
+Lo que otras sucursales enviaron a la suya, con **Folio**, **Sucursal de origen**, **Estado** (**Por recibir**, **Recibido parcial**, **Recibido** o **Cerrado**), **Productos** y **Enviado el**. Sin resultados dice «No hay traspasos por recibir con ese filtro» y «Aquí aparecen los envíos que otras sucursales le mandan, en cuanto llegan a esta sucursal.» Sin permiso, «No tiene permiso para recibir traspasos».
 
 ![Lista de traspasos por recibir](imagenes/08-por-recibir-lista.png)
 
@@ -157,8 +157,8 @@ El detalle **Recibir traspaso {folio}** muestra el estado, **Folio de la sucursa
 |---|---|---|---|---|
 | Folio | Abre **Recibir traspaso {folio}**. | Cuando llega la mercancía. | **Recibir y cerrar traspasos entre almacenes** <!-- permiso: inv.traspaso.recibir --> | El mensaje del error. |
 | **Registrar recepción** | Registra esta entrega: lo bueno entra al almacén al costo de envío y lo dañado queda anotado. | Con lo contado capturado. | El mismo | «Lo recibido más lo dañado no puede exceder lo enviado.» <!-- error: inv.traspaso.recibido_mayor_enviado --> |
-| **Registrar recepción** (envío desconocido) | No registra nada: avisa que la sucursal todavía no conoce el envío. | Si la mercancía llegó antes que la información. | El mismo | «El envío todavía no llega a esta sucursal. Espera a que se sincronice e inténtalo de nuevo.» <!-- error: inv.traspaso.aun_no_llega --> |
-| **Reintentar** | Vuelve a enviar la misma recepción; no se duplica. | Tras «No sabemos si la recepción quedó registrada. Reintenta: se vuelve a enviar exactamente lo mismo y no se duplica.» | El mismo | «Esa recepción ya estaba registrada y no se duplicó. Revisa lo recibido en el traspaso.» <!-- error: inv.recepcion.ya_registrada --> |
+| **Registrar recepción** (envío desconocido) | No registra nada: avisa que la sucursal todavía no conoce el envío. | Si la mercancía llegó antes que la información. | El mismo | «El envío todavía no llega a esta sucursal. Espere a que se sincronice e inténtelo de nuevo.» <!-- error: inv.traspaso.aun_no_llega --> |
+| **Reintentar** | Vuelve a enviar la misma recepción; no se duplica. | Tras «No sabemos si la recepción quedó registrada. Reintente: se vuelve a enviar exactamente lo mismo y no se duplica.» | El mismo | «Esa recepción ya estaba registrada y no se duplicó. Revisa lo recibido en el traspaso.» <!-- error: inv.recepcion.ya_registrada --> |
 | **Cerrar** | Cierra el detalle; si hay una recepción sin respuesta, pregunta con **Cerrar sin confirmar**. | Al terminar. | Ninguno | — |
 
 ### Campos y filtros
@@ -186,7 +186,7 @@ El detalle **Recibir traspaso {folio}** muestra el estado, **Folio de la sucursa
 
 ### Qué muestra
 
-Los traspasos de su sucursal a otra sucursal, con **Folio**, **Origen → destino**, **Estado**, **Productos** y **Enviado el**. Sin resultados dice «No hay traspasos a sucursal con ese estado» y «Aquí se envía lo autorizado y se cierra lo enviado, con la diferencia que haya.» Sin permiso, «No tienes permiso para dar seguimiento a traspasos».
+Los traspasos de su sucursal a otra sucursal, con **Folio**, **Origen → destino**, **Estado**, **Productos** y **Enviado el**. Sin resultados dice «No hay traspasos a sucursal con ese estado» y «Aquí se envía lo autorizado y se cierra lo enviado, con la diferencia que haya.» Sin permiso, «No tiene permiso para dar seguimiento a traspasos».
 
 ![Lista de seguimiento de traspasos a sucursal](imagenes/10-seguimiento-lista.png)
 
@@ -204,7 +204,7 @@ El detalle **Traspaso {folio}** muestra el estado, **Folio**, **Almacén de orig
 | **Enviar** | Envía la cantidad escrita en cada **Cantidad a enviar de {código}**; el traspaso queda **Enviado**. | Con el traspaso **Autorizado**, para enviar menos de lo solicitado. | **Solicitar y enviar traspasos entre almacenes** <!-- permiso: inv.traspaso.solicitar --> | «No se puede enviar más de lo solicitado.» <!-- error: inv.traspaso.cantidad_mayor_solicitada --> |
 | **Enviar** (sin disponible) | No envía: avisa que no alcanza el disponible. | Si no alcanza el disponible. | El mismo | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> |
 | **Cerrar traspaso** | Cierra el traspaso. Con diferencia, crea un ajuste de merma pendiente de autorizar en **Ajustes y mermas**. | Con el traspaso **Enviado**, **Recibido parcial** o **Recibido**. | **Autorizar o rechazar traspasos entre almacenes** <!-- permiso: inv.traspaso.autorizar --> | «Con diferencia, escribe el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> |
-| **Reintentar** | Vuelve a enviar lo mismo; no se duplica. | Tras «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo y no se duplica. Mientras no se confirme no se puede hacer otra cosa.» | El de la acción que se repite | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> |
+| **Reintentar** | Vuelve a enviar lo mismo; no se duplica. | Tras «No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo y no se duplica. Mientras no se confirme no se puede hacer otra cosa.» | El de la acción que se repite | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> |
 | **Cerrar ventana** | Cierra el detalle; si hay una operación sin respuesta, pregunta con **Cerrar sin confirmar**. | Al terminar. | Ninguno | — |
 
 ### Campos y filtros
@@ -239,7 +239,7 @@ Arriba, **Buscar producto**, **Producto** y **Consultar**. Al consultar, el cód
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Consultar** | Busca el producto en las demás sucursales. | Después de elegir el producto. | **Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento** <!-- permiso: inv.existencia.consultar --> y, para elegir el producto, **Consultar el catálogo de conceptos y sus clasificaciones** <!-- permiso: cat.producto.consultar --> | «Elige el producto.» |
+| **Consultar** | Busca el producto en las demás sucursales. | Después de elegir el producto. | **Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento** <!-- permiso: inv.existencia.consultar --> y, para elegir el producto, **Consultar el catálogo de conceptos y sus clasificaciones** <!-- permiso: cat.producto.consultar --> | «Elija el producto.» |
 | **Reintentar** | Repite la consulta. | Si falló. | El mismo | El mensaje del error. |
 | **Volver al inicio** | Regresa al inicio. | Si no tiene permiso. | Ninguno | — |
 
