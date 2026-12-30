@@ -60,7 +60,7 @@ describe('Vínculos y números alternos (IT-032; SPEC-AUT-001 §5.1, FR-AUT-004)
 
   it('sin permiso lo dice y no pide nada', async () => {
     const m = await montar(['cat.producto.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para administrar vínculos');
+    expect(m.el.textContent).toContain('No tiene permiso para administrar vínculos');
     m.ctl.expectNone((r) => r.url.startsWith(AUT));
   });
 
@@ -87,7 +87,7 @@ describe('Vínculos y números alternos (IT-032; SPEC-AUT-001 §5.1, FR-AUT-004)
     const m = await montar();
     enviar(m.el.querySelector('[data-form-alterno]') as Element);
     await asentar(m.f);
-    expect(m.el.textContent).toContain('Escribe el número.');
+    expect(m.el.textContent).toContain('Escriba el número.');
     m.ctl.expectNone((r) => r.method === 'POST');
   });
 
@@ -120,7 +120,7 @@ describe('Vínculos y números alternos (IT-032; SPEC-AUT-001 §5.1, FR-AUT-004)
     const m = await montar();
     enviar(m.el.querySelector('[data-form-vinculo]') as Element);
     await asentar(m.f);
-    expect(m.el.textContent).toContain('Elige la parte.');
+    expect(m.el.textContent).toContain('Elija la parte.');
     m.ctl.expectNone((r) => r.method === 'POST');
   });
 

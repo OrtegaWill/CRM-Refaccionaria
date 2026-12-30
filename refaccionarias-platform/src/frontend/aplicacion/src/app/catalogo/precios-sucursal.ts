@@ -111,7 +111,7 @@ const TONO = {
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar los precios">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar los precios">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -153,7 +153,7 @@ const TONO = {
         } @else if (!hayCriterio()) {
           <ui-estado-vacio
             variante="sin-datos"
-            titulo="Elige una lista o un concepto"
+            titulo="Elija una lista o un concepto"
             descripcion="Los precios de esta sucursal se consultan por lista, por concepto o por ambos."
           >
             @if (puedeAdministrar()) {

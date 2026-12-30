@@ -32,7 +32,7 @@ const TAMANO = 200;
     <div class="pasos">
       <ui-selector
         etiqueta="Marca"
-        marcador="Elige la marca"
+        marcador="Elija la marca"
         [buscable]="true"
         [opciones]="marcas()"
         [valor]="marcaId()"
@@ -40,7 +40,7 @@ const TAMANO = 200;
       />
       <ui-selector
         etiqueta="Modelo"
-        marcador="Elige el modelo"
+        marcador="Elija el modelo"
         [buscable]="true"
         [opciones]="modelos()"
         [deshabilitado]="!marcaId()"
@@ -49,7 +49,7 @@ const TAMANO = 200;
       />
       <ui-selector
         etiqueta="Año"
-        marcador="Elige el año"
+        marcador="Elija el año"
         [buscable]="true"
         [opciones]="anios()"
         [deshabilitado]="!modeloId()"
@@ -58,7 +58,7 @@ const TAMANO = 200;
       />
       <ui-selector
         etiqueta="Motor"
-        marcador="Elige el motor"
+        marcador="Elija el motor"
         [opciones]="motores()"
         [deshabilitado]="!anio()"
         [valor]="configuracionId()"
@@ -67,7 +67,7 @@ const TAMANO = 200;
     </div>
     @if (anio() && motores().length === 0 && !error()) {
       <ui-aviso tono="advertencia" data-sin-configuraciones>
-        No hay configuraciones registradas para ese año. No se inventa un motor: prueba con otro
+        No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro
         año.
       </ui-aviso>
     }
