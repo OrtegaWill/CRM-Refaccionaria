@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:41 CDMX · estado: TRABAJANDO · hito: nota en IT-1353; 1249 y 1254 en CI; 1238 y 1344 esperan turno
+Latido: 2026-12-30 15:43 CDMX · estado: TRABAJANDO · hito: IT-1353 anotada (PR 1256); 1249 y 1254 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2586,3 +2586,6 @@ Sin bloqueantes (33/33 en copia propia; bloqueos sin ciclo nuevo; sin doble cons
 
 ## Enterado 15:40 (15:41 CDMX)
 1238 espera. IT-1344 ya está al día y lista (`45b5038cb`). Anoto el orden de candados en IT-1353. CI: 1249 16 pendientes, 1254 31; sin fallos reales.
+
+## Nota en IT-1353 (15:43 CDMX): PR **1256** (borrador), sigue «no programar»
+C7 debe llamarse antes de `Abonos.cs:437` (candado del cliente) y ser idempotente en «ya revertido». **Ojo, para DEC-349:** hoy VEN consume la autorización **antes** de FIN (`CancelarVenta.cs:125`/`:170`, `DevolverVenta.cs:141`/`:234`), así que «autorización al final» **no** se cumple ahí.
