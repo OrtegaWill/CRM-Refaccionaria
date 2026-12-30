@@ -397,7 +397,11 @@ function apiDeMentira({
     if (metodo === 'GET' && camino === '/rep/ventas') {
       const dia = q.get('desde');
       if (dia !== q.get('hasta')) return [422, { codigo: 'x' }];
-      return [200, { datos: dia === HOY || conVentasEnElDiaSinDatos ? [{}, {}] : [] }];
+      const conVentas = dia === HOY || conVentasEnElDiaSinDatos;
+      // Como el servidor: agrupado por día (el de fábrica) trae una fila por cada día, con o sin ventas.
+      if ((q.get('agrupar') ?? 'dia') === 'dia')
+        return [200, { datos: conVentas ? [{}, {}] : [{}] }];
+      return [200, { datos: conVentas ? [{}, {}] : [] }];
     }
     return [500, { ruta }];
   };
@@ -510,6 +514,8 @@ describe('preparar', () => {
       hoy: HOY,
       desdeExportacion: '2026-09-01',
       diaSinDatos: '2026-10-31',
+      agruparSinDatos: 'Vendedor',
+      agruparDeFabrica: 'Día',
     });
   });
 
@@ -532,6 +538,15 @@ describe('preparar', () => {
     await expect(
       preparar(api.c, siembraComun(), { estado: ENTORNO, ahora: AHORA }),
     ).rejects.toThrow(/asignado a alguien/);
+  });
+
+  it('agrupado por día el día sin ventas trae su fila; la comprobación pide agrupar por vendedor', async () => {
+    const api = apiDeMentira();
+    await preparar(api.c, siembraComun(), { estado: ENTORNO, ahora: AHORA });
+    const pedidas = api.llamadas
+      .map(({ ruta }) => ruta)
+      .filter((r) => r.startsWith('/rep/ventas') && r.includes('desde=2026-10-31'));
+    expect(pedidas).toEqual([expect.stringContaining('&agrupar=vendedor&')]);
   });
 
   it('falla antes de escribir si falta quien pide la autorización', async () => {
@@ -705,6 +720,8 @@ function siembraDelGuion() {
       hoy: HOY,
       desdeExportacion: '2026-09-01',
       diaSinDatos: '2026-10-31',
+      agruparSinDatos: 'Vendedor',
+      agruparDeFabrica: 'Día',
     },
   };
 }

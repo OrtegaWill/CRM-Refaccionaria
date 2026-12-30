@@ -64,9 +64,13 @@ export const TEXTOS = Object.freeze({
     grupos: Object.freeze(['Ventas', 'Inventario', 'Caja y cartera', 'Control']),
     // Más que los 93 días que se consultan en pantalla (de fábrica): la exportación se prepara en «Mis exportaciones».
     diasDeLaExportacion: 120,
-    // Un día sin ventas para «Reporte sin datos»: antes de la instalación del recorrido. «Ayer» no sirve: la siembra común
-    // deja turnos y ventas de días anteriores (corrida 52731375678: 1 fila ayer).
+    // Un día sin ventas para «Reporte sin datos»: antes de la instalación del recorrido.
     diasSinDatos: 60,
+    // Agrupado por día (el de fábrica), el reporte trae una fila por cada día del periodo aunque no haya ventas (corridas
+    // 52731375678 y 52734399378: 1 fila). Agrupado por vendedor solo trae los vendedores que vendieron: un día sin ventas
+    // queda vacío y se ve «No hay movimientos del…».
+    agruparSinDatos: Object.freeze({ clave: 'vendedor', etiqueta: 'Vendedor' }),
+    agruparDeFabrica: 'Día',
   }),
 });
 
@@ -191,8 +195,12 @@ export async function leerEstados(c, t, ids, { ahora = new Date() } = {}) {
   );
   const lista = await get('/rep');
   const R = TEXTOS.reportes;
-  const ventas = async (dia) =>
-    datosDe(await get(`/rep/${R.reporte}?desde=${dia}&hasta=${dia}&pagina=1&tamano=50`)).length;
+  const ventas = async (dia, agrupar) =>
+    datosDe(
+      await get(
+        `/rep/${R.reporte}?desde=${dia}&hasta=${dia}${agrupar ? `&agrupar=${agrupar}` : ''}&pagina=1&tamano=50`,
+      ),
+    ).length;
   return {
     usuarios: {
       activos: usuarios.filter((u) => u.estado === 'activo').length,
@@ -214,7 +222,7 @@ export async function leerEstados(c, t, ids, { ahora = new Date() } = {}) {
       grupos: [...new Set(datosDe(lista).map((x) => x.grupo))],
       conVentas: datosDe(lista).some((x) => x.reporte === R.reporte && x.titulo === R.titulo),
       hoy: await ventas(ids.hoy),
-      sinDatos: await ventas(masDias(ids.hoy, -TEXTOS.reportes.diasSinDatos)),
+      sinDatos: await ventas(masDias(ids.hoy, -R.diasSinDatos), R.agruparSinDatos.clave),
     },
   };
 }
@@ -308,6 +316,8 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), ahora } =
       hoy,
       desdeExportacion: masDias(hoy, -TEXTOS.reportes.diasDeLaExportacion),
       diaSinDatos: masDias(hoy, -TEXTOS.reportes.diasSinDatos),
+      agruparSinDatos: TEXTOS.reportes.agruparSinDatos.etiqueta,
+      agruparDeFabrica: TEXTOS.reportes.agruparDeFabrica,
     },
     estados,
   };

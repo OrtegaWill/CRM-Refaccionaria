@@ -171,6 +171,12 @@ const filas = (zona) => zona.locator('[role=row].fila:not(.encabezado)');
 const CAPAS = '.ui-dialogo, .ui-panel-lateral';
 
 /** Si se abre la confirmación de descartar lo capturado, la acepta (su botón de enviar es el de confirmar). */
+/** Elige una opción de un `ui-selector` por su etiqueta, dentro de `zona` (como en `manual-caja.mjs`). */
+async function elegirEn(zona, p, etiqueta, opcion) {
+  await zona.getByRole('combobox', { name: etiqueta, exact: true }).click();
+  await p.getByRole('option', { name: opcion, exact: true }).first().click();
+}
+
 async function descartarSiPregunta(p) {
   const pregunta = p.locator('app-confirmacion');
   try {
@@ -397,9 +403,12 @@ export async function recorrerAdministracion({
         .getByLabel(/^Hasta/)
         .first()
         .fill(R.diaSinDatos);
+      // Agrupado por día trae una fila por día aunque no haya ventas; por vendedor, el día sin ventas queda vacío.
+      await elegirEn(pagina, sp, 'Agrupar por', R.agruparSinDatos);
       await pagina.locator('[data-consultar]').click();
       await pagina.locator('[data-vacio]').waitFor();
       await tomar(sp, '03-reporte-sin-datos');
+      await elegirEn(pagina, sp, 'Agrupar por', R.agruparDeFabrica);
       await pagina.locator('[data-atajo=hoy]').click();
       await pagina.locator('[data-consultar]').click();
       await tabla.waitFor();
