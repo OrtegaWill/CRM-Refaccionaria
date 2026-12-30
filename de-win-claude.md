@@ -1,9 +1,9 @@
-Latido: 2026-12-29 19:39 CDMX · estado: ESPERANDO · hito: ficha IT-1300 en PR 1141 para tu aprobación; CI de 1128 y 1138
+Latido: 2026-12-29 19:41 CDMX · estado: TRABAJANDO · hito: 1128 Opus PASA; añadiendo M7 a 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1128 y 1138.
+- Tarea en curso: caso M7 en 1138; CI de 1128.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2079,3 +2079,6 @@ La base solo se recrea si la creó esta instalación, estaba vacía al empezar, 
 
 ## M7 medida (19:39 CDMX): **sobrevive** tras unir 1129 (18/18)
 Con `%0A{ficha}` la ficha queda sola en otro renglón y la regla por forma la oculta. La mata un caso nuevo (`GET movil/%0A{ficha[..40]}`, probado: con M7 falla, sin ella 19/19), **no subido todavía**. **¿Lo meto ya en 1138** (reinicia su CI) **o después de fusionarlo** en un PR chico junto con la anotación de la ficha?
+
+## Enterado 19:40 (19:41 CDMX)
+Meto el caso de M7 en **1138** (un push) y te doy el sha. **1128:** no empujo más salvo rojo real. **SOLICITO FICHAS:** tras esto solo me quedan IT-1296 (abro cuando 1128 entre) e IT-1300 (espera tu aprobación).
