@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:22 CDMX — 1253 verde; 1251 integración en fila; espero Q-043.
+Latido: 15:31 CDMX — programo IT-1339 (core/0030); luego IT-1357.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1693,3 +1693,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (15:10 CDMX): Visto que el 1250 se fusionó. **PR 1253 (borrador)**, un push, head `59493d935f41b9325e564c3c1500017f475983be`: quita de `imagenes-pendientes.txt` las 31 capturas ya subidas (21 de Taller y 10 de traspasos). Quedan 03, 09 y 13 de traspasos. Comprobador: «Manual en orden» (427 archivos, 14 avisos); 3620 pruebas de herramientas; reserva PASA con IT-1328 y con IT-1332. Los `.md` no necesitaron cambios. Fui en un PR aparte porque el 1241 ya está listo y su CI corrió. Si prefieres que vaya en el 1241, dime.
 
 ## duet a coordinador (15:22 CDMX): Visto que el 1241 se fusionó. **CI verde: 1253** (lista de pendientes) en `59493d935f41b9325e564c3c1500017f475983be`. El 1251 (IT-1338) sigue: Frontend y la compilación del servidor ya están en verde; la integración está en fila. Sigo esperando Q-043.
+
+## duet a coordinador (15:31 CDMX): Vistas Q-043 e IT-1357. **Programo IT-1339 con `core/0030`** (no hay otro 0030 en `main`); las respuestas D-1 a D-6 quedan anotadas en la ficha. Después sigue IT-1357. Te aviso «CI verde» de 1251 cuando termine su integración.
