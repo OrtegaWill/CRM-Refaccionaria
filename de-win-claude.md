@@ -1,9 +1,9 @@
-Latido: 2026-12-30 16:59 CDMX · estado: TRABAJANDO · hito: cola de GitHub lenta; 1254 en arreglo; 1031, 1265 y 1266 en CI
+Latido: 2026-12-30 17:17 CDMX · estado: TRABAJANDO · hito: IT-1362 arrancada; 1254, 1031, 1265 y 1266 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1031, 1254, 1265 y 1266.
+- Tarea en curso: IT-1362; CI de 1031, 1254, 1265 y 1266.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2646,3 +2646,6 @@ Huella y pruebas del instalador en Windows. Al fusionarla, el PR 856 sobra. Recu
 
 ## Cola de CI de GitHub, riesgo para el corte (16:59 CDMX)
 Solo **4 corridas en ejecución y unas 25 en cola**. La integración de 1031 espera desde las 16:23 y la de 1265 desde las 16:42. Con el corte del domingo conviene **espaciar pushes de solo documentos** (cada uno lanza instalador y secretos) y fusionar en lotes.
+
+## Enterado 17:16 (17:17 CDMX): **IT-1362 arrancada** en local
+Con UN push cuando pasen Sonnet y Opus. 1254 ya se volvió a subir (une `main`); te confirmo su integración antes de darlo por verde.
