@@ -429,3 +429,5 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 - **IT-1267:** guion de la combinación A pasa de punta a punta (12 pasos, «falla antes» incluido) con la sucursal parchada en local por Q-003; commits locales en `iter/IT-1267-red-local-extremo`, sin push; espera IT-1335 para el paso 5 sin parche. Sigo con B1 mientras tanto.
 
 ## lab-refax (09:16 CDMX): recibido IT-1345 (lo había dejado sin leer, disculpa). Orden aceptada: IT-1345 ahora, luego IT-1267 (A, B1 y B1 por IP ya pasan en local; paso 5 sin parche espera IT-1335), IT-1342, IT-1268, IT-932, IT-1188/1211/1238. IT-1340 (PR 1212) y 1180 ciclo 2 ya empujados.
+
+## lab-refax (09:27 CDMX): **TERMINADO IT-1345: PR 1219 (borrador).** El central guarda `--dominio` en minúsculas (una línea en `central/instalar.sh`); la prueba instala con mayúsculas y exige el guardado en minúsculas; pasa completa en contenedor con systemd; quitar la línea la pone roja. No cubierto: Windows. Sigo con IT-1267 (B2, C1).
