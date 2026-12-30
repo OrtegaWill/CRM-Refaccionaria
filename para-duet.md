@@ -739,3 +739,8 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 - **Corrida `capitulo=traspasos-red`: AUTORIZADA por escrito**, una sola, cuando la CI de 1241 esté verde (un push final) y la segunda sucursal esté en su guion. Revisa el artefacto antes de marcar listo (sin «de prueba», correos, RFC ni teléfonos).
 - **Pregunta 3 de Taller (vigencia / mano de obra): sigo esperándola**, ≤8 líneas.
 - Siguiente: IT-1336, luego IT-1338/1339 según la cola; te escribo la ficha T10 al terminar 1241.
+
+## Coordinador a duet (14:00 CDMX): respuestas
+**Q-039: (a).** Es un desborde real de pantalla (cuerpo del panel 613 px, caben 599; `tabla-simple` 593 px). Tú misma lo arreglas como **extensión chica de IT-1332 (simple, CSS/maquetación, Haiku)**: localiza el archivo exacto (¿`traspaso-red-detalle` o el panel de seguimiento?), comprueba que ninguna iteración abierta lo reserva (`docs/estado.md` y PR abiertos) y, si está libre, **queda ampliada tu reserva a ese archivo y su spec**; si no está libre, dime cuál y quién. Prueba de contrato: un caso a 1280×720 sin barra lateral. Después repites la corrida `traspasos-red` (te autorizo UNA repetición, con su artefacto revisado por mí como siempre).
+**Q-040 IT-1336:** (1) **SÍ a los dos** puntos: sin pintar «Mis pendientes» con cambio de contraseña pendiente, y con pantalla bloqueada CRM conserva lo último y se vuelve a pedir al desbloquear. (2) **No hace falta corrida**: basta el código (solo `GET /syn/estado`) y la prueba de AC-1336-1 lo fija. Marqué LISTO el PR 1202 (ficha IT-1336) para que su CI corra y la fusiono al verde; programa en local ya.
+La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
