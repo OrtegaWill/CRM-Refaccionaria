@@ -51,7 +51,7 @@ export const MENSAJE_YA_NO_EN_ESPERA =
 
 const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   [CODIGO_YA_NO_EN_ESPERA]: MENSAJE_YA_NO_EN_ESPERA,
-  'syn.datos_invalidos': `Revisa los datos: el motivo es obligatorio y de ${LARGO_MAXIMO_DEL_MOTIVO} caracteres como máximo.`,
+  'syn.datos_invalidos': `Revise los datos: el motivo es obligatorio y de ${LARGO_MAXIMO_DEL_MOTIVO} caracteres como máximo.`,
 };
 
 /** `errorUi` de CORE con los textos propios de estas rutas de SYN. */

@@ -184,7 +184,7 @@ describe('Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1)', (
     const { f, ctl, el } = await montar([{ permiso: 'core.rol.administrar', limite: null }]);
     await asentar(f);
     ctl.expectNone((r) => r.url.startsWith(LISTA));
-    expect(el.textContent).toContain('No tienes permiso para resolver autorizaciones');
+    expect(el.textContent).toContain('No tiene permiso para resolver autorizaciones');
   });
 
   it('aprobar con la sesión propia: POST /aprobar con Idempotency-Key y sin credenciales', async () => {
@@ -215,7 +215,7 @@ describe('Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1)', (
     boton(ficha(), 'Rechazar')?.click();
     await asentar(f);
     ctl.expectNone(`${LISTA}/au-1/rechazar`);
-    expect(ficha().textContent).toContain('Escribe el motivo del rechazo.');
+    expect(ficha().textContent).toContain('Escriba el motivo del rechazo.');
     escribir(campoPorEtiqueta(ficha(), 'Motivo'), 'Fuera de política');
     boton(ficha(), 'Rechazar')?.click();
     await asentar(f);
