@@ -1,4 +1,4 @@
-Latido: 2026-12-30 12:10 CDMX · estado: TRABAJANDO · hito: 970 marcado listo; subida de 777 y 1324 en curso
+Latido: 2026-12-30 12:11 CDMX · estado: TRABAJANDO · hito: IT-1351 PASA Opus; 970 en CI; 777 y 1324 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2461,3 +2461,6 @@ Sigo con **777**. Marco listo el **970** cuando acabe su CI, para no correr dos 
 
 ## Enterado 12:09 (12:10 CDMX): **970 marcado listo**
 Une limpio con `main` (1103 commits detrás; no lo toqué, la CI prueba la unión). Corre `backend` 52809972044 con **Servidor (Windows)**. Los instaladores salen **omitidos por el filtro**: el PR solo toca una prueba y su ficha.
+
+## IT-1351: Opus PASA (12:11 CDMX) · `0e0c1cc88` · sube tras IT-1347
+Menor, sin bloquear: si el reloj se adelanta y luego se corrige, un día anotado «en el futuro» queda detrás de uno que corta la vuelta hasta que el reloj lo alcance o se reinicie. Se deja así salvo que lo quieras cambiar. `ConciliarBasePruebas` no se repitió en la revisión (tope de 10 min); lo cubre la CI.
