@@ -240,7 +240,7 @@ const TEXTOS: Readonly<Record<string, { cumple: string; falla: string }>> = {
         </ul>
 
         @if (nuevoTotal()) {
-          <ui-aviso tono="advertencia" data-nuevo-total>Revisa el nuevo total.</ui-aviso>
+          <ui-aviso tono="advertencia" data-nuevo-total>Revise el nuevo total.</ui-aviso>
         }
         @if (verImportes()) {
           @if (totales(); as t) {

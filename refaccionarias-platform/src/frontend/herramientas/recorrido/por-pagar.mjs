@@ -375,12 +375,13 @@ export async function comprobar({ c, s, v, extra }) {
 
   // (a) Programación: la fecha escrita se guarda, una imposible no se manda y el filtro con calendario la encuentra.
   const prog = D.programacion ?? {};
-  // Falla de producto pendiente, ya pasada al coordinador: «Fecha de pago programada» y «Fecha del pago» no tienen calendario
-  // (la regla pide calendario + escritura). La ficha la anota y no arregla la pantalla: aquí se informa, no se cuenta como falla.
-  if (!prog.calendarioEnDetalle || !D.calendarioEnPago)
-    console.log(
-      `PENDIENTE (falla de producto, no del recorrido): campos de fecha sin calendario en por pagar: detalle=${prog.calendarioEnDetalle ?? '?'} pago=${D.calendarioEnPago ?? '?'}`,
-    );
+  // Regla de Ortega (2026-12-22): las fechas llevan calendario, escritura y validación. IT-1306 puso el calendario en
+  // «Fecha de pago programada» (detalle) y en «Fecha del pago» (formulario de pago).
+  comprueba(
+    'Calendario en «Fecha de pago programada» (detalle) y en «Fecha del pago» (pago)',
+    prog.calendarioEnDetalle >= 1 && D.calendarioEnPago >= 1,
+    todo({ detalle: prog.calendarioEnDetalle ?? null, pago: D.calendarioEnPago ?? null }),
+  );
   comprueba(
     'Programar: una fecha imposible se rechaza en pantalla sin enviar',
     /fecha real/i.test(prog.errorImposible ?? '') && prog.envioConImposible === 0,

@@ -33,7 +33,7 @@ export const importeDeEmbudo = (monto: number, moneda: string): string =>
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver el embudo">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver el embudo">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else if (error(); as e) {
@@ -53,7 +53,7 @@ export const importeDeEmbudo = (monto: number, moneda: string): string =>
             </ui-estado-vacio>
           } @else {
             <p class="texto" data-sin-etapas>
-              Aún no hay etapas en el embudo. Pide a quien administra la empresa que las configure.
+              Aún no hay etapas en el embudo. Pida a quien administra la empresa que las configure.
             </p>
           }
         } @else {

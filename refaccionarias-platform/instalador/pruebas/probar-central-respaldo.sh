@@ -161,7 +161,7 @@ mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth
 for f in instalar.sh respaldo.sh restaurar.sh desinstalar.sh; do [ -x "$PKG/$f" ] || falla "el paquete no trae $f"; done
 for f in lib/respaldo-remoto.sh plantillas/respaldo.service plantillas/respaldo.timer; do [ -f "$PKG/$f" ] || falla "el paquete no trae $f"; done
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 30 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
-COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
+COMUN=(--red publico --carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
 MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
 NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
 RC=0
