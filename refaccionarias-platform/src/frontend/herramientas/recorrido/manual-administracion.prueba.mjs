@@ -44,10 +44,14 @@ import {
 import { planDeSiembra, textosDelPlan } from './sembrar-manual.mjs';
 
 const tomadas = vi.hoisted(() => []);
+const consola = vi.hoisted(() => ({ observado: null }));
 vi.mock('./navegador/captura-manual.mjs', async (original) => ({
   ...(await original()),
   capturaManual: vi.fn(async (_p, o) => {
-    tomadas.push(o);
+    tomadas.push({
+      ...o,
+      ...(consola.observado ? { esperado: consola.observado.esperadoConsola } : {}),
+    });
     return o;
   }),
 }));
@@ -773,7 +777,30 @@ function apiDelGuion({ otraSolicitud = false } = {}) {
 }
 
 describe('el guion', () => {
-  beforeEach(() => tomadas.splice(0));
+  beforeEach(() => {
+    tomadas.splice(0);
+    consola.observado = null;
+  });
+
+  it('los 422 de las opciones con el periodo de la exportación se esperan solo en 04 y 05 (corrida 52742708336)', async () => {
+    const observado = { esperadoConsola: null };
+    consola.observado = observado;
+    await recorrerAdministracion({
+      navegador: {},
+      siembra: siembraDelGuion(),
+      datos: {},
+      lib: { ...libDeMentira(), observado },
+      api: apiDelGuion(),
+    });
+    const conEspera = tomadas.filter((o) => o.esperado).map((o) => o.nombre);
+    expect(conEspera).toEqual(['04-exportar', '05-mis-exportaciones']);
+    expect(
+      tomadas
+        .find((o) => o.nombre === '04-exportar')
+        .esperado.test('status of 422 (Unprocessable Entity)'),
+    ).toBe(true);
+    expect(observado.esperadoConsola).toBe(null);
+  });
 
   it('toma exactamente las 12 habilitadas, con su carpeta, ruta y el perfil de escritorio', async () => {
     const datos = {};

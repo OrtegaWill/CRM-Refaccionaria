@@ -219,7 +219,7 @@ export async function recorrerAdministracion({
   api = clienteApi({ api: s.api, tokenTerminal: s.tokenTerminal }),
   capturas = capturasHabilitadas(),
 }) {
-  const { entrar, irA, paso } = lib;
+  const { entrar, irA, paso, observado } = lib;
   const habilitadas = new Map(capturas.map((x) => [x.nombre, x]));
   datos.habilitadas = [...habilitadas.keys()];
   datos.capturadas = [];
@@ -415,31 +415,38 @@ export async function recorrerAdministracion({
     }
     if (!hay('04-exportar', '05-mis-exportaciones')) return;
     // Se exporta lo que está en los filtros, aunque no se haya consultado: 120 días, más de los 93 que se ven en pantalla.
-    await pagina
-      .getByLabel(/^Desde/)
-      .first()
-      .fill(R.desdeExportacion);
-    await pagina.locator('[data-vencido]').waitFor();
-    await tomar(sp, '04-exportar');
-    if (!hay('05-mis-exportaciones')) return;
-    const panel = sp.getByRole('region', { name: 'Mis exportaciones' });
-    for (const formato of ['xlsx', 'pdf']) {
-      await pagina.locator(`[data-exportar=${formato}]`).click();
-      await panel.waitFor();
-      if (formato === 'xlsx') {
-        await sp.keyboard.press('Escape');
-        await panel.waitFor({ state: 'detached' });
+    // Con ese periodo la pantalla pide las opciones de sus filtros y el servidor las rechaza con 422 (periodo largo, corrida
+    // 52742708336): el guion lo provoca a propósito, así que esos 422 no cuentan como error de consola mientras dure.
+    if (observado) observado.esperadoConsola = /\b422 \(Unprocessable/;
+    try {
+      await pagina
+        .getByLabel(/^Desde/)
+        .first()
+        .fill(R.desdeExportacion);
+      await pagina.locator('[data-vencido]').waitFor();
+      await tomar(sp, '04-exportar');
+      if (!hay('05-mis-exportaciones')) return;
+      const panel = sp.getByRole('region', { name: 'Mis exportaciones' });
+      for (const formato of ['xlsx', 'pdf']) {
+        await pagina.locator(`[data-exportar=${formato}]`).click();
+        await panel.waitFor();
+        if (formato === 'xlsx') {
+          await sp.keyboard.press('Escape');
+          await panel.waitFor({ state: 'detached' });
+        }
       }
+      // Las dos quedan listas (la tarea de fondo las prepara en segundos).
+      await sp.waitForFunction(
+        (n) => document.querySelectorAll('li.exportacion[data-estado=lista]').length >= n,
+        2,
+        { timeout: 60_000 },
+      );
+      await tomar(sp, '05-mis-exportaciones');
+      await sp.keyboard.press('Escape');
+      await panel.waitFor({ state: 'detached' });
+    } finally {
+      if (observado) observado.esperadoConsola = null;
     }
-    // Las dos quedan listas (la tarea de fondo las prepara en segundos).
-    await sp.waitForFunction(
-      (n) => document.querySelectorAll('li.exportacion[data-estado=lista]').length >= n,
-      2,
-      { timeout: 60_000 },
-    );
-    await tomar(sp, '05-mis-exportaciones');
-    await sp.keyboard.press('Escape');
-    await panel.waitFor({ state: 'detached' });
   });
 }
 
