@@ -163,6 +163,8 @@ base_vacia() {
   [ "$n" -eq 0 ]
 }
 # vaciar_base CNF MYSQL BASE: deja la base recién creada y sin nada.
+# Límite residual aceptado (IT-1304): entre la segunda lectura de migrar_primera_instalacion y este DROP DATABASE queda una ventana de milisegundos; un DROP no
+# cabe en una transacción ni se puede condicionar en MySQL. Se reduce al mínimo (las dos lecturas van juntas, justo antes) pero no se elimina.
 vaciar_base() {
   "$2" --defaults-extra-file="$1" -e "DROP DATABASE IF EXISTS \`$3\`; CREATE DATABASE \`$3\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" > /dev/null 2>&1
 }
@@ -218,6 +220,16 @@ migrar_primera_instalacion() {
       || { info "No se pudo recrear la base '$base' tras el fallo; bórrela y repita."; return 3; }
   fi
   return "$rc"
+}
+# texto_migracion_fallida CODIGO: el texto con el que el instalador termina cuando migrar_primera_instalacion devolvió CODIGO (IT-1304: no decir «se recreó
+# vacía» cuando no se borró nada). 4 = no se borró; 3 = no se pudo recrear; 2 = no se pudo comprobar; otro = la migración falló y la base se recreó vacía.
+texto_migracion_fallida() {
+  case "$1" in
+    4) printf '%s' "Las migraciones fallaron (o la base ya tenía algo) y NO se borró nada: la base conserva lo que tenía. Lea el mensaje de arriba, conserve o bórrela a mano (DROP DATABASE) y repita el instalador.";;
+    3) printf '%s' "Las migraciones fallaron y no se pudo recrear la base vacía: bórrela a mano (DROP DATABASE) y repita el instalador.";;
+    2) printf '%s' "No se pudo comprobar la base: no se migró nada ni se borró nada. Corrija el acceso a MySQL y repita el instalador.";;
+    *) printf '%s' "Las migraciones fallaron. La base era nueva y se recreó vacía: corrija la causa (si fue lentitud del disco, ver el mensaje de arriba) y repita el instalador.";;
+  esac
 }
 # base_antes_de_borrar: punto de enganche que no hace nada; las pruebas lo redefinen para simular una carga ajena entre la falla y el borrado (IT-1304).
 base_antes_de_borrar() { :; }

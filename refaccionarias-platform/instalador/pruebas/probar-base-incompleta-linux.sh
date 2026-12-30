@@ -113,6 +113,28 @@ crear; rm -f "$MARCA"; GANCHO="admin $B -e 'INSERT INTO core_permiso VALUES (99)
 pasa "IT-1304: una carga ajena dentro de una tabla con semillas también se detecta (se compara la base antes y después)"
 GANCHO=""
 
+# Si la comprobación misma falla (primera o segunda lectura ilegible) ⇒ 4, la base intacta y la marca puesta: ante la duda, no se borra.
+cp "$T/admin.cnf" "$T/admin.bueno"
+romper() { printf '[client]\nhost=%s\nport=%s\nuser=nadie\npassword=mala\n' "$ANF" "$PTO" > "$T/admin.cnf"; }
+arreglar() { cp "$T/admin.bueno" "$T/admin.cnf"; }
+migrar_rompe_acceso_y_falla() { admin "$B" -e "CREATE TABLE a (id INT PRIMARY KEY); INSERT INTO a VALUES (1)"; romper; return 7; }
+for caso in "primera:migrar_rompe_acceso_y_falla:" "segunda:migrar_deja_tabla_y_falla:romper"; do
+  nombre="${caso%%:*}"; resto="${caso#*:}"; fn="${resto%%:*}"; gancho="${resto#*:}"
+  crear; rm -f "$MARCA"; GANCHO="$gancho"
+  [ "$(correr "$fn")" = 4 ] || { arreglar; cat "$T/salida.txt" >&2; falla "IT-1304: con la $nombre lectura ilegible debía salir con 4"; }
+  arreglar; GANCHO=""
+  grep -q "No se borró nada" "$T/salida.txt" && [ -f "$MARCA" ] && [ "$(tablas)" -ge 1 ] || { cat "$T/salida.txt" >&2; falla "IT-1304: con la $nombre lectura ilegible la base debía quedar intacta y con la marca puesta"; }
+done
+pasa "IT-1304: si la comprobación misma falla (primera o segunda lectura) no se borra: 4, base intacta, marca puesta"
+
+# El texto con el que terminan los instaladores no dice «se recreó vacía» cuando no se borró nada, y los dos lo usan.
+t4="$(texto_migracion_fallida 4)"; t0="$(texto_migracion_fallida 7)"
+grep -q "NO se borró nada" <<< "$t4" && ! grep -q "recreó vacía" <<< "$t4" && grep -q "se recreó vacía" <<< "$t0" || falla "IT-1304: texto_migracion_fallida: el código 4 no debe decir que se recreó vacía"
+for f in "$INSTALADOR/linux/instalar.sh" "$INSTALADOR/central/instalar.sh"; do
+  grep -q 'texto_migracion_fallida' "$f" && ! grep -q 'Si la base era nueva se recreó vacía' "$f" || falla "IT-1304: $f debe usar texto_migracion_fallida y no el texto fijo"
+done
+pasa "IT-1304: los dos instaladores terminan con el texto según el código (4 no dice «se recreó vacía»)"
+
 # Filas que no son de las migraciones ya al fallar (sin tabla de control con filas del módulo): ante la duda, no se borra.
 crear; rm -f "$MARCA"
 [ "$(correr migrar_deja_datos_ajenos_y_falla)" = 4 ] || { cat "$T/salida.txt" >&2; falla "IT-1304: filas ajenas a las migraciones debían abortar con 4"; }
