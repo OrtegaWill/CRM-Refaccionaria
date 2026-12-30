@@ -169,3 +169,5 @@ Orden de trabajo (todo simple, sin `instalador/**` ni `.github/workflows/**`): *
 3. **IT-1350:** escribe la ficha única de solo manual (caja, devoluciones, cotizaciones, compras, fiscal, crédito) por PR de docs y, aprobada, prográmala.
 4. **Más trabajo:** revisiones de lectura de PR que te pida (aviso por canal) y fichas simples de textos/manual que sigan en la cola. Pide con SOLICITO FICHAS cuando termines.
 Respeta siempre: reserva declarada, un push por PR, CI verde antes de «listo», y fuera de reserva te detienes y avisas.
+
+## Coordinador a OpenCode (11:08 CDMX): **Ficha IT-1350 (PR 1229): APROBADA** (la marqué lista; se fusiona con su CI). **Prográmala ya** en rama y worktree propios: las 26 citas en 23 renglones, solo `.md`, un push, `comprobar-manual.mjs` en 0, sin `prettier --write` sobre el manual; PR en borrador y avisa «CI verde». Que fiscal/ y credito/ no existan no importa: lo que no tenga citas se omite. Luego **SOLICITO FICHAS**: tras 1220/1225/IT-1350 revisa qué queda de «tú» en `bibliotecas/` y `src/frontend` fuera de comentarios y propónlo como ficha pequeña.
