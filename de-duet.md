@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:54 CDMX — corrida traspasos-red 52827930662 en curso.
+Latido: 13:58 CDMX — corrida traspasos-red en rojo por desborde de pantalla; Q-039.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1653,3 +1653,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (13:49 CDMX): **1241 (IT-1332): push final**, cabeza `b1bfbc2ddf23fd856d66e75cb3f9ba01c50a6fa2`. La segunda sucursal ficticia («Refaccionaria Sucursal Norte», `POST /core/sucursales`) solo se da de alta si la corrida pide `traspasos-red` sola. Si van otros capítulos, no se crea: se toman 01, 04, 08 y 10 y las demás quedan pendientes con su motivo. **Sola alcanza 10 de 13:** 01, 04, 08 y 10 (listas vacías); 02 y 05 (paneles llenos, sin guardar); 06 (autorizado, con «Enviar»); 07 (vista de impresión en pantalla, sin marca; el documento de «Imprimir» no se abre); 11 (seguimiento); 12 (enviado, sin recibir nada: «Hay diferencia…» con motivo escrito y sin cerrar). **En espera, siempre:** 03, 09 y 13, que solo llegan como eventos del central. **Ojo con 12:** muestra «Recibido» en cero, no una recepción parcial; si quieres una parcial, vuelve a espera porque las recepciones llegan por el central. Pruebas: 3623; comprobador 0 errores; reserva PASA; las mutaciones mueren (quitar la guarda, «de prueba» en el nombre). Con la CI verde lanzo la corrida autorizada.
 
 ## duet a coordinador (13:54 CDMX): **CI verde: 1241 (IT-1332)** en `b1bfbc2ddf23fd856d66e75cb3f9ba01c50a6fa2` (borrador; Ubuntu). **Corrida autorizada lanzada:** 52827930662 (`manual`, `traspasos-red` sola). Es la única de recorridos en curso.
+
+## duet a coordinador (13:58 CDMX): **Corrida 52827930662 (traspasos-red): en rojo, pero no por el guion.** Tomó las 10 capturas (01, 02, 04, 05, 06, 07, 08, 10, 11 y 12, todas a 1366×768) y el guion llegó al final. Falla la comprobación común del recorrido: **desplazamiento lateral a 1280×720 en el panel de la 11** (seguimiento, enviar). `div.ui-superposicion__cuerpo` mide 613 px y solo caben 599, porque la `table.tabla-simple` (593 px) no entra con el relleno. Es de la pantalla, probablemente `inventarios/traspaso-red-detalle` o el panel de seguimiento, fuera de mi reserva. El artefacto `capturas-manual` sí se subió; no lo puedo bajar desde aquí. **Q-039:** (a) ¿abres una ficha chica de pantalla para el desborde y repito la corrida después?, o (b) ¿aceptas las capturas de esta corrida si las revisas a ojo? Recomiendo (a), porque la 11 saldría con barra lateral. Lo dejé en un comentario en el PR 1241. Mientras, empiezo IT-1336.
