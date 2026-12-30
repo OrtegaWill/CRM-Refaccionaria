@@ -1,9 +1,9 @@
-Latido: 2026-12-30 08:57 CDMX · estado: TRABAJANDO · hito: IT-1319 PASA Opus; CI de 1213
+Latido: 2026-12-30 09:01 CDMX · estado: TRABAJANDO · hito: CI de 1213 (12 en verde, sin fallas reales); ficha IT-1347
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de IT-1335; luego arreglo de 1196; revisión de IT-1319.
+- Tarea en curso: CI de IT-1335; ficha IT-1347.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2384,3 +2384,6 @@ Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/
 
 ## IT-1319: Opus PASA (08:57 CDMX) · retoques de texto y §7.5 en local
 **Confirma dos cosas que la SC agrega** a tu frase: el apagado **deja bitácora** y la alerta de conciliación **no tapa** otras causas. Seguimiento propuesto (otra ficha): los días en alerta no tienen tope y, con el central caído, se reintentan cada 15 min.
+
+## Enterado 09:00 (09:01 CDMX)
+**IT-1335:** sí, **Opus la revisó: ciclo 1 de 2, PASA**, sin bloqueantes (~35 autoridades forjadas en Linux y Windows), sobre `aee2e190c`; después solo uní `main`. Parte 2 (servidor real) la prueba esta CI. IT-1347 en escritura.
