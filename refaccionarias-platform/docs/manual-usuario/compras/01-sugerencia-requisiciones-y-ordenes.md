@@ -1,10 +1,26 @@
 # Sugerencia, requisiciones y órdenes de compra
 
+## Para qué sirve
+
 El recorrido es: revisar qué falta, pedirlo con una requisición, crear la orden, enviarla y recibir contra la compra que nace de ella. Cada paso se puede usar solo.
 
-## Revisar la sugerencia de compra
+## Quién lo hace y qué permiso necesita
 
-Permiso: «Registrar y consultar compras y productos por proveedor». <!-- permiso: com.compra.registrar -->
+Lo hace quien tenga estos permisos (se ven en **Administración > Roles**):
+
+- Sugerencia de compra y órdenes de compra (verlas): «Registrar y consultar compras y productos por proveedor». <!-- permiso: com.compra.registrar -->
+- Requisiciones: «Registrar y consultar requisiciones de compra».
+- Crear o confirmar una orden: el permiso de compras y, además, el de consultar costos. <!-- permiso: cat.costo.consultar -->
+- Si el importe pasa de su límite, otra persona con el permiso «Confirmar órdenes de compra hasta el límite del rol y autorizar las que lo pasan» debe autorizarla. <!-- permiso: com.compra.autorizar -->
+
+## Antes de empezar
+
+- Para enviar una orden, esta debe estar **Autorizada**.
+- Para cancelar, cerrar o rechazar, la lista de **Motivo** debe tener motivos dados de alta en **Administración > Catálogos > Motivos**.
+
+## Pasos
+
+### Revisar la sugerencia de compra
 
 1. Abra **Sugerencia de compra** (`/compras/sugerencia`).
 2. Si quiere, filtre por **Almacén**.
@@ -12,9 +28,7 @@ Permiso: «Registrar y consultar compras y productos por proveedor». <!-- permi
 
 La pantalla solo muestra la lista: no crea la orden. Lo pendiente de compras sin almacén, cuando no hay un solo almacén vendible, se muestra aparte y no se descuenta.
 
-## Registrar una requisición
-
-Permiso: «Registrar y consultar requisiciones de compra».
+### Registrar una requisición
 
 1. Abra **Requisiciones** (`/compras/requisiciones`) y pulse **Registrar requisición**.
 2. Si quiere, escriba **Área (opcional)** y **Observaciones (opcional)**.
@@ -23,9 +37,7 @@ Permiso: «Registrar y consultar requisiciones de compra».
 
 Mientras la requisición esté **Registrada**, quien tiene permiso de requisiciones puede usar **Cancelar requisición** y quien tiene permiso de compras puede usar **Rechazar requisición**. Las dos piden un **Motivo** de la lista.
 
-## Crear y enviar una orden de compra
-
-Para verlas: «Registrar y consultar compras y productos por proveedor». Para crearlas o confirmarlas necesita además el permiso de consultar costos. <!-- permiso: com.compra.registrar --> <!-- permiso: cat.costo.consultar -->
+### Crear y enviar una orden de compra
 
 1. Abra **Órdenes de compra** (`/compras/ordenes`) y pulse **Crear orden**.
 2. Elija el **Origen**: **En blanco**, **Desde una requisición** o **Desde una cotización**.
@@ -37,7 +49,7 @@ Para verlas: «Registrar y consultar compras y productos por proveedor». Para c
 
 Para imprimirla, pulse **Imprimir**. El formato impreso es provisional.
 
-## Cancelar o cerrar una orden
+### Cancelar o cerrar una orden
 
 - **Cancelar la orden**: en borrador, autorizada, o enviada sin nada recibido.
 - **Cerrar la orden**: enviada y recibida en parte.
@@ -51,3 +63,10 @@ Las dos piden un **Motivo** de la lista.
 - «La autorización ya no vale (venció, se usó o la orden cambió). Vuelve a confirmar para pedir otra.»
 - «Todavía no hay motivos configurados para esto. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.»
 - «La requisición ya está en atención, atendida, cancelada o rechazada: no admite esa operación.»
+
+## Relacionado
+
+- [Comprar directo y recibir](README.md)
+- [Pedir y comparar cotizaciones](02-cotizaciones.md)
+- [Recibir en partes, corregir y devolver](03-recepcion-correccion-y-devolucion.md)
+- [Referencia de pantallas](referencia.md)

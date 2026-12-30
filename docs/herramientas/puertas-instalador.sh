@@ -172,7 +172,7 @@ p3() {
   linea=$(grep -i -m1 'resultado' "$ficha873")
   if [ -z "$linea" ]; then res 3 FALLA "IT-873 sin marca «Resultado» (la pasada final no está hecha)"; return; fi
   case "$linea" in *[Pp]endiente*) res 3 FALLA "IT-873: el resultado está pendiente"; return ;; esac
-  hall=$(grep -n -i 'hallazgo\|discrepancia[s]* abiert' "$ficha873" | grep -i -v 'IT-\|ficha\|nota\|sin discrepancia\|ninguno' | head -1)
+  hall=$(grep -n -iE 'hallazgo|discrepancia[s]* abiert' "$ficha873" | grep -ivE 'IT-|ficha|nota|sin discrepancia|ninguno' | head -1)
   if [ -n "$hall" ]; then res 3 FALLA "IT-873 hallazgo o discrepancia sin ficha ni nota: línea ${hall%%:*}"
   else res 3 PASA "IT-873 con resultado y sin discrepancias abiertas"; fi
 }
@@ -328,7 +328,7 @@ p7() {
     jobs=$(gh run view "$id" --repo "$R" --json jobs --jq '.jobs[] | .name + " " + (.conclusion // "-")' 2>/dev/null) \
       || { res 7 "$NV" "no se pudieron leer los trabajos de la corrida $id"; return; }
     printf '%s\n' "$jobs" | grep -i 'windows.* success$' >/dev/null && w=1
-    printf '%s\n' "$jobs" | grep -i 'linux.* success$\|ubuntu.* success$' >/dev/null && l=1
+    printf '%s\n' "$jobs" | grep -iE 'linux.* success$|ubuntu.* success$' >/dev/null && l=1
   done
   [ $l = 1 ] || falta="Linux"
   [ $w = 1 ] || falta="$falta${falta:+ y }Windows"
