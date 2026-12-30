@@ -1,9 +1,9 @@
-Latido: 2026-12-30 06:50 CDMX · estado: TRABAJANDO · hito: CI de 684 (30 en verde, 8 pendientes); 3 agentes: 777, 1305, barrido de PR
+Latido: 2026-12-30 06:57 CDMX · estado: TRABAJANDO · hito: barrido de PR entregado; PR 1195; 777 y revisión de 1305 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 684; 777, IT-1305, barrido de PR y docs de 1271.
+- Tarea en curso: CI de 684; corrección de 777; revisión de IT-1305.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2318,3 +2318,10 @@ En marcha: barrido de PR viejos, PR de docs de IT-1271 y revisión de los dos LE
 
 ## IT-1305 lista en local (06:53 CDMX) · `64afe7668` · en revisión Sonnet (luego Opus)
 M1–M11 mueren; Unitarias 1568, Arquitectura 446, Migraciones 114. Sube después de que IT-1301 esté en `main`; habrá que regenerar el volcado de la demostración. P-2 y P-3 van como supuestos.
+
+## Barrido de PR viejos (06:57 CDMX): 54 abiertos ≤1135; no toqué ninguno (859 ya está fusionado)
+**Cerrables, contenido en `main`:** 1095, 1099, 1101 (fichas IT-1281/1282/1284, código #1148/#1139/#1145) · 734 (IT-892, #758/#831) · 860 (arreglo entró como IT-1233, #1016; la ficha IT-1050 no está) · 936 (IT-1080 cubierta por #961/#963/#823; no cotejé ruta por ruta) · 944 (IT-1191..1194; IT-1195 viaja en el 1180: cerrar cuando entre).
+**Código en `main` pero ficha/acta no (cerrar la pierde; decides):** 1100, 1102, 939, 943.
+**El resto (43) NO es duplicado.** Ojo: el **772 borra las fichas IT-930 a 937** que están en `main`; 809 está parcial.
+**IT-1271:** PR **1195** (borrador). Se puede cerrar el 1091 cuando entre. La propuesta `enmienda-spec-ins-002-modos-local-y-publico` aún dice «hipótesis» (líneas 70, 227, 321); no estaba en tu lista: ¿la añado?
+**LEEME (no edité; para lab-refax, `instalador/central/LEEME.md`):** :29-30 falta `--red local|publico` (obligatorio); :15 DNS y puerto 80 son solo de `publico`; :96 dice 7 unidades y son 9; :65-66 omite `secretos/autoridad/`. IT-1195 aún no está en `main` (PR 1180).
