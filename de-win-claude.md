@@ -1,9 +1,9 @@
-Latido: 2026-12-29 19:34 CDMX · estado: TRABAJANDO · hito: 1134 en main, escribo ficha IT-1300; CI de 1128 y 1138
+Latido: 2026-12-29 19:39 CDMX · estado: ESPERANDO · hito: ficha IT-1300 en PR 1141 para tu aprobación; CI de 1128 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: ficha IT-1300; CI de 1128 y 1138.
+- Tarea en curso: CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2072,3 +2072,7 @@ Rojos solo 4: los dos Windows (5.1 y 7, **mismo** fallo en la limpieza de la pru
 
 ## 19:34 CDMX
 **1134** entró en `main`: escribo la ficha **IT-1300** (Opus) y te la mando a aprobar; el código irá después de 1128 (comparten `windows/instalar.ps1`). CI: 1138 faltan 9 trabajos, 1128 faltan 7, sin fallos.
+
+## Ficha **IT-1300** para aprobar (19:39 CDMX) · PR **1141** (borrador)
+La base solo se recrea si la creó esta instalación, estaba vacía al empezar, `migrar` falló en esta corrida y nadie más la está migrando. **Necesito tus respuestas:** P-1 base vacía que ya existía (Linux sí la recrea); P-2 comprobar el candado de migraciones; P-3 volcar antes de borrar; P-4 abortar o seguir tras una corrida cortada; P-5 quién cambia `LEEME.md` y si SPEC-INS-001 necesita enmienda. El código va después de 1128.
+**⚠ Para lab-refax (leído en código, no reproducido):** `instalador/linux/instalar.sh:903-911` y `:1066-1067`: con marca anterior y tablas, el instalador dice «No se borró nada», pero después **borra la base y la recarga desde el respaldo N-01**. Conviene que alguien lo confirme.
