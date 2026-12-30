@@ -21,7 +21,7 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 | 8 | T3 Importación | A | No importa (DEC-168): fuera de E1 |
 | 9 | T4 Formas | **C** | Resuelta por DEC-354 salvo (a) saldo a favor y (b) anticipos, que siguen con el contador |
 | 10 | T4 Formas | A | Primero se cobra y después se factura |
-| 11 | T5 Individual | A | Precio neto por concepto; el ticket muestra el descuento (DEC-245) |
+| 11 | T5 Individual | B | Precio neto por concepto; el ticket muestra el descuento (DEC-245); B4 del contador sigue abierta |
 | 12 | T5 Individual | B | Línea con 100 % de descuento: la factura individual no se emite y la venta se lista |
 | 13 | T5 Individual | B | Aviso a las 12 h; se rearma con fecha nueva a las 70 h solo si consta que no se timbró |
 | 14 | T5 Individual | A | E1: descarga e impresión; correo en una etapa posterior |
@@ -40,22 +40,22 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 | 39 | T8 Regularización | **C** | Orden de los pasos, plazos y relación |
 | 41 | T8 Regularización | **C** | Propuesta cerrada por Ortega (DEC-358); relaciones por validar |
 | 20 | T9 Devoluciones | B | Nota de crédito: relación 01, uso `G02`, forma de la factura; factura no pagada no se da en E1 |
-| 21 | T9 Devoluciones | A | Camino 2 antes de la global y camino 1 después (DEC-357) |
-| 40 | T9 Devoluciones | A | Principio: la devolución es operación comercial independiente (DEC-357) |
+| 21 | T9 Devoluciones | A | Cubierta por 40A/40B (camino 2 antes y camino 1 después, DEC-357); no es respuesta propia |
+| 40 | T9 Devoluciones | A | Cubierta por 40A/40B; el principio de DEC-357 (0) no se repite |
 | 40A | T9 Devoluciones | **C** | DEC-355 (7) exige validación del contador antes de programar |
 | 40B | T9 Devoluciones | **C** | Ídem; reparto entre globales y venta por cobros |
-| 24 bis | T9 Devoluciones | B | Devolución que queda en 0.00: se registra sin egreso y se lista; nunca se timbra un egreso de 0.00 |
+| 24 bis | T9 Devoluciones | B | Devolución que queda en 0.00: se registra sin egreso y se lista (excepción diferida a BR-FIS-003, pendiente del contador) |
 | 22 | T10 Cancelación | **C** | Plazos legales de la cancelación y del motivo 04 |
 | 23 | T10 Cancelación | A | Primero se cancelan las notas, después se sustituye la factura; el sistema lo impone |
 | 24 | T11 Redondeo | B | Método de DEC-142 y Guía de llenado; validación en la certificación |
-| 25 | T11 Redondeo | A | Tolerancia de $0.01 por comprobante (DEC-245) |
+| 25 | T11 Redondeo | B | Tolerancia de $0.01 por comprobante (decisión de Ortega, DEC-245); B5 del contador sigue abierta |
 | 26 | T11 Redondeo | B | Mayor residuo (en empate, la tasa menor); egreso a seis decimales |
 | 27 | T12 Certificado | A | Uno por empresa, cargado por el dueño en el panel del proveedor; avisos 60, 30, 15 y 7 días |
 | 28 | T12 Proveedor | A | CFDI Express (DEC-189), aceptado por el contador (B1), solo demostración (DEC-295) |
 | 29 | T12 Certificación | A | Lista ampliada de casos; el contador verifica la primera factura real |
 | 35 | T12 Certificado | A | El proveedor guarda el certificado y sella: aceptado por el contador (B2) |
 
-**Conteo:** 44 preguntas. **A: 22** · **B: 12** · **C: 10**. Bloqueaban la construcción **11** (8, 9, 18, 30, 37, 38, 39, 40, 40A, 40B y 41); **ahora bloquean 6** (37, 38, 39, 40A, 40B y 41), todas por DEC-355 (7), que pide la validación del contador antes de programar. La 8, la 18 y la 40 quedan resueltas; la 9 y la 30 se construyen con salvaguarda.
+**Conteo:** 44 preguntas. **A: 20** · **B: 14** · **C: 10**. Bloqueaban la construcción **11** (8, 9, 18, 30, 37, 38, 39, 40, 40A, 40B y 41); **ahora bloquean 6** (37, 38, 39, 40A, 40B y 41), todas por DEC-355 (7), que pide la validación del contador antes de programar. La 8 y la 18 quedan resueltas y la 40 queda cubierta por 40A/40B; la 9 y la 30 se construyen con salvaguarda.
 
 **Contradicciones encontradas con lo aprobado (pasadas a C, no aplicadas):** responder aquí las preguntas 37, 38, 39, 40A, 40B y 41 contradiría DEC-355 (7) («Validación del contador antes de programar») y DEC-358 («el contador la confirma»); por eso siguen en el cuestionario aunque Ortega ya aprobó sus propuestas. En la 30, sumar varios abonos de una venta es «propuesta del coordinador, pendiente del contador, no se programa» (DEC-354 (3 bis)): la respuesta de abajo **no** la programa y usa la elección humana.
 
@@ -80,7 +80,7 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 #### 2. Alcance de la primera entrega · **B**
 **Pregunta original:** la primera entrega solo cubre ventas en pesos mexicanos, sin retenciones, sin impuestos locales, sin comercio exterior y sin carta porte.
 **Respuesta concreta** (autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo):
-- **Regla:** E1 emite solo en `MXN`, sin retenciones, sin impuestos locales, sin complemento de comercio exterior ni carta porte. Una operación que necesite cualquiera de ellos **no se factura con el sistema**: el armado la rechaza con el motivo y la venta aparece en «ventas sin comprobante» para que el responsable la atienda fuera del sistema. El sistema nunca la timbra a medias ni sin el dato.
+- **Regla** (sin código nuevo: el armado de hoy no tiene moneda distinta ni retenciones; IT-1365 solo agrega el motivo visible en la lista): E1 emite solo en `MXN`, sin retenciones, sin impuestos locales, sin complemento de comercio exterior ni carta porte. Una operación que necesite cualquiera de ellos **no se factura con el sistema**: el armado la rechaza con el motivo y la venta aparece en «ventas sin comprobante» para que el responsable la atienda fuera del sistema. El sistema nunca la timbra a medias ni sin el dato.
 - **Ejemplo:** una venta que el cliente pide con retención no se arma; se lista con «Esta operación necesita un dato fiscal que el sistema todavía no maneja.»
 - **Por qué es prudente:** el sistema no supone que la operación no lo necesita: si lo necesita, se detiene.
 - **Alternativa descartada:** construir ahora monedas o retenciones sin un caso real: más alcance sin especificación.
@@ -113,7 +113,7 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 #### 5. Facturar a alguien distinto del cliente de la venta, y a extranjeros · **A**
 **Pregunta original:** evita facturar a terceros por error. El RFC genérico del público en general y el de extranjeros se reconocen como genéricos (RMF, regla 2.7.1.23).
 **Respuesta concreta** (autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo):
-- **Regla:** solo se factura al cliente de la venta; si la venta es de público en general, se puede facturar a quien la pida con sus datos. En venta a nombre de un cliente, 422 `fis.receptor.no_es_el_cliente` (ya construido, `Fiscal/LEEME.md:107`). La clasificación por lo que pide el comprador sigue DEC-353 (1). Extranjeros con RFC genérico: fuera de E1 (la factura se rechaza con mensaje).
+- **Regla:** solo se factura al cliente de la venta; si la venta es de público en general, se puede facturar a quien la pida con sus datos. En venta a nombre de un cliente, 422 `fis.receptor.no_es_el_cliente` (ya construido, `Fiscal/LEEME.md:107`). La clasificación por lo que pide el comprador sigue DEC-353 (1). Extranjeros con RFC genérico: fuera de E1. Hoy `XEXX010101000` se acepta como genérico (`Emisor.cs:13`); el rechazo de una factura a extranjero **se construirá en IT-1365**.
 - **Ejemplo:** venta registrada al cliente A; el cliente B pide la factura → se rechaza. Venta a «público en general» → B la puede pedir.
 - **Por qué es prudente:** es una política de control, no un criterio fiscal: impide facturar a quien no compró.
 - **Alternativa descartada:** permitir siempre cambiar el receptor.
@@ -167,15 +167,17 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 
 ### T5. Factura individual
 
-#### 11. Mostrar el descuento en la factura · **A**
+#### 11. Mostrar el descuento en la factura · **B**
 **Pregunta original:** el ticket muestra el descuento; la factura puede mostrarlo o presentar solo el precio final.
 **Respuesta concreta** (autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo):
-- **Regla:** prevalece DEC-245 (B4): el comprobante lleva el **precio neto por concepto**, sin `cartDiscount`; el ticket muestra el descuento. La propuesta anterior del cuestionario («mostrar el descuento») y F18 de SPEC-FIS-001 quedan sustituidas.
+- **Regla:** decisión de Ortega en DEC-245 sobre B4: el comprobante lleva el **precio neto por concepto**, sin `cartDiscount`; el ticket muestra el descuento. La propuesta anterior del cuestionario («mostrar el descuento») y F18 de SPEC-FIS-001 quedan sustituidas.
+- **Respuesta contraria del contador, registrada:** el 6-dic (B4, `docs/propuestas/fis/respuestas-contador.md:12`) el contador respondió que **el descuento debe reflejarse en el CFDI** (en `cartDiscount`, prorrateado); quedó «abierta y en conflicto» con DF-02, y Ortega dejó vigente el precio neto mientras se confirma con él.
 - **Ejemplo:** pieza de lista 200.00 con 10 %: concepto de 180.00, impuesto 28.80, total 208.80; el ticket muestra 200.00 − 20.00.
-- **Por qué es prudente:** es lo que Ortega dejó vigente tras la respuesta del contador; simplifica el cuadre de centavos.
+- **Por qué es prudente:** es lo que Ortega dejó vigente mientras B4 sigue abierta; simplifica el cuadre de centavos y el total cobrado es el mismo en ambos casos.
 - **Alternativa descartada:** mostrar el descuento en el CFDI.
 - **Cómo se revierte:** cambio de presentación y del cuadre (preguntas 24 y 25), en una ficha.
-- **Qué cambia:** SPEC-FIS-001 F18 pasa a «Resuelta (DEC-245)».
+- **Qué cambia:** SPEC-FIS-001 F18 pasa a «Decidida por Ortega (DEC-245); B4 del contador abierta».
+- **Validación diferida:** B4 del contador sigue abierta. No bloquea la construcción; bloquea solo el encendido productivo. Si el contador mantiene B4, se cambia la presentación y el cuadre (preguntas 24 y 25).
 
 #### 12. Línea con 100 % de descuento · **B**
 **Pregunta original:** el estándar exige base mayor que cero en el traslado; una pieza regalada tendría base cero.
@@ -248,7 +250,7 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 **Respuesta concreta** (autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo):
 - **Regla:** (1) los valores fijos de la guía, en un solo lugar (`Fiscal.Dominio/Armado/ValoresDeLaGlobal.cs`). (2) **Un concepto por tasa y por abono** (DEC-245 B6 y SPEC-FIS-004), como resolvió Ortega. (3) La global se parte solo al pasar `fis.global_maximo_documentos` = 1000, en orden cronológico, y la forma de pago se calcula **por parte** (DEC-354 (3)).
 - **Ejemplo:** tres ventas de 116.00, 232.00 y 58.00: un concepto por venta y tasa; total 406.00; forma la del comprobante de 232.00.
-- **Por qué es prudente:** son valores de la guía; el concepto por tasa ya lo respondió el contador.
+- **Por qué es prudente:** son valores de la guía; el concepto por tasa lo decidió Ortega (DEC-245 sobre B6) y la pregunta P-6 al proveedor sigue abierta (`docs/propuestas/fis/respuestas-contador.md:27`), así que se valida en la certificación.
 - **Alternativa descartada:** un concepto por venta sin separar tasas.
 - **Cómo se revierte:** los valores viven en un solo archivo; el tope se ajusta por parámetro cuando el proveedor confirme el suyo.
 - **Qué cambia:** nada en código.
@@ -322,22 +324,22 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 - **Qué cambia:** valores iniciales de la instalación. Las relaciones de un egreso a una **global** no se fijan aquí: siguen en la 41.
 - **Validación diferida:** uso `G02` y la factura no pagada con crédito. No bloquea la construcción; bloquea solo el encendido productivo.
 
-#### 21. Devolución de una venta que está o estuvo en la global · **A**
+#### 21. Devolución de una venta que está o estuvo en la global · **A (cubierta por 40A/40B)**
 **Pregunta original:** hay dos formas de tratarla: dejar la global igual y emitir un egreso relacionado (camino 1) o emitir la global por el importe neto (camino 2).
 **Respuesta concreta** (autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo):
 - **Regla:** DEC-357: camino 2 antes de la global; camino 1 después, parcial o total; solo público en general; la venta nunca se cancela para simular una devolución. Lo que DEC-357 (9 a) llama «la misma pregunta» sigue en 40A y 40B, que van al contador.
 - **Ejemplo:** global de marzo por 406.00; devolución de 116.00 antes del cierre → global de 290.00; después del cierre → global de 406.00 y egreso de 116.00.
-- **Por qué es prudente:** decisión de Ortega; sin timbrado productivo hasta 40A y 40B.
+- **Por qué es prudente:** no se responde aparte: DEC-357 (9 a) dice que la 40A es la misma pregunta 21, y 40A y 40B van al contador; sin timbrado productivo hasta su respuesta.
 - **Alternativa descartada:** F6 («siempre importe completo y egreso»).
 - **Cómo se revierte:** según 40A y 40B.
 - **Qué cambia:** nada adicional.
 
-#### 40. Devoluciones parciales y totales de ventas en la global · **A**
+#### 40. Devoluciones parciales y totales de ventas en la global · **A (cubierta por 40A/40B)**
 **Pregunta original:** una devolución no es una solicitud de factura y no debe cancelar la global ni la venta.
 **Respuesta concreta** (autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo):
 - **Regla:** el principio de DEC-357 (0): la devolución es una operación comercial independiente; no cancela ni reexpide la venta ni la global. El detalle va en 40A y 40B (al contador).
 - **Ejemplo:** devolución en abril de una pieza de una venta de marzo: la global de marzo no se toca.
-- **Por qué es prudente:** decisión de Ortega con el fundamento que cita DEC-357.
+- **Por qué es prudente:** no se responde aparte: el principio es decisión de Ortega y su validación es la de 40A y 40B, que van al contador.
 - **Alternativa descartada:** cancelar la global.
 - **Cómo se revierte:** no aplica sin cambiar DEC-357.
 - **Qué cambia:** nada.
@@ -350,7 +352,7 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 - **Por qué es prudente:** no emite un comprobante cuyo tratamiento no está validado y no esconde el caso.
 - **Alternativa descartada:** emitir nota por 0.00 o mover centavos entre devoluciones.
 - **Cómo se revierte:** si el contador pide la nota, se emite desde la lista con el mismo identificador (idempotente).
-- **Qué cambia:** SPEC-FIS-001 y SPEC-VEN-003 registran el estado (CP-FIS-523).
+- **Qué cambia:** SPEC-FIS-001 y SPEC-VEN-003 registran el estado (CP-FIS-523). Es una **excepción diferida a BR-FIS-003** (regla dura 9: la devolución facturada genera nota de crédito), pendiente del contador; no cambia la BR.
 - **Validación diferida:** si basta registrar la devolución sin comprobante. No bloquea la construcción; bloquea solo esas devoluciones.
 
 ### T10. Cancelación y sustitución
@@ -378,16 +380,17 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 - **Qué cambia:** nada.
 - **Validación diferida:** DEC-142 y DEC-353 (9) piden la validación antes de timbrar en productivo: se hace en la certificación. No bloquea la construcción.
 
-#### 25. Tolerancia de centavos entre el ticket y el comprobante · **A**
+#### 25. Tolerancia de centavos entre el ticket y el comprobante · **B**
 **Pregunta original:** la venta redondea una vez el total; el comprobante redondea por separado subtotal, descuento y cada tasa. El total del comprobante siempre es el de la venta: si no coincide, se mueve una fracción de centavo en un solo concepto.
 **Respuesta concreta** (autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo):
-- **Regla:** prevalece DEC-245: **$0.01 por comprobante**. `fis.tolerancia_centavos` = 1 (ya es el valor por omisión) y `fis.ajuste_centavos_maximo` = **0.01** (antes recomendado 0.02 por DEC-166, que queda como antecedente). Lo que necesite más de 0.01 no se ajusta: 422 `BR-CAT-006`, la venta queda en «ventas sin comprobante» con ese motivo y nunca se cambia el total.
+- **Regla:** decisión de Ortega en DEC-245: **$0.01 por comprobante**. `fis.tolerancia_centavos` = 1 (ya es el valor por omisión) y `fis.ajuste_centavos_maximo` = **0.01** (antes recomendado 0.02 por DEC-166, que queda como antecedente). Lo que necesite más de 0.01 no se ajusta: 422 `BR-CAT-006`, la venta queda en «ventas sin comprobante» con ese motivo y nunca se cambia el total.
 - **Ejemplo:** ticket 35.85, comprobante sin ajuste 35.84 → se mueve 0.002501 en una línea con descuento y queda 35.85.
-- **Por qué es prudente:** es el valor que dio el contador; el exceso se detiene, no se timbra.
+- **Por qué es prudente:** es el valor que fijó Ortega (el contador dijo en B5 que la tolerancia la define él, y no dio número: `docs/propuestas/fis/respuestas-contador.md:13`); el exceso se detiene, no se timbra.
 - **Consecuencia medida:** la simulación de SPEC-FIS-001 movió una línea hasta 0.0169: con 0.01, esos casos no se facturan en automático. Se cuentan en la certificación; si no son raros, Ortega decide separar el tope de la línea del de la diferencia (no es pregunta nueva al contador).
 - **Alternativa descartada:** 0.02 (DEC-166).
 - **Cómo se revierte:** son parámetros de empresa.
 - **Qué cambia:** valor inicial de `fis.ajuste_centavos_maximo` en SPEC-FIS-001 §5.
+- **Validación diferida:** B5 del contador sigue abierta. No bloquea la construcción; bloquea solo el encendido productivo.
 
 #### 26. Reparto de centavos en la global y en las notas de crédito · **B**
 **Pregunta original:** en la global, cada venta es un concepto con los importes a centavos del documento; con varias tasas, los centavos se reparten por el mayor residuo. En el egreso se parte del importe devuelto de cada línea, a centavos, y se separan base e impuesto a seis decimales.
@@ -451,7 +454,7 @@ Se aplican en el PR de **DEC-359** (sin tocar código ni habilitar el timbrado p
 | Archivo | Cambio |
 |---|---|
 | `EXP/00-governance/registro-decisiones.md` | DEC-359 con la lista de respuestas A y B |
-| `EXP/08-specifications/administracion/SPEC-FIS-001-facturacion.md` | «Enmienda DEC-359»: F4, F5, F11, F13, F14, F15, F16, F17, F18, F19 y F20 respondidas; valores iniciales de instalación; `fis.ajuste_centavos_maximo` = 0.01; parámetro nuevo `fis.linea_cero_omitir`; estado «sin egreso por importe cero»; PDF con descripciones; alcance de E1; casos CP-FIS-522 a 527 |
+| `EXP/08-specifications/administracion/SPEC-FIS-001-facturacion.md` | «Enmienda DEC-359»: F4, F5, F11, F13, F14, F15, F16, F17, F18, F19 y F20 respondidas; valores iniciales de instalación; `fis.ajuste_centavos_maximo` = 0.01; parámetro nuevo `fis.linea_cero_omitir`; estado «sin egreso por importe cero»; PDF con descripciones; alcance de E1; casos CP-FIS-522 a 526 |
 | `.../SPEC-FIS-004-global-por-cobros.md` | Nota: varios abonos con formas distintas se tratan como empate (pregunta 30) |
 | `.../ventas/SPEC-VEN-003-cancelaciones-devoluciones-anticipos.md` | Nota: devolución con egreso de 0.00 (pregunta 24 bis) |
 | `.../pos/SPEC-POS-001-turno-cobro-corte.md` y `.../ventas/SPEC-VEN-001-venta-mostrador.md` | Nota: aviso de cambio de mes en la captura tardía (pregunta 33) |

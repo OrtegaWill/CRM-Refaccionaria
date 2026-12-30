@@ -4,7 +4,7 @@
 
 Preparado el 30 de diciembre de 2026 a partir del cuestionario vigente (`docs/cuestionario-contador.md`, versión con DEC-354 a DEC-358) y del registro de decisiones (DEC-245 y DEC-353 a DEC-358). Ningún dato del negocio ni del cliente forma parte de este documento; todos los importes son inventados y los únicos RFC que aparecen son los genéricos públicos del SAT.
 
-**34 preguntas fueron resueltas por el coordinador** con autorización de Ortega del 2026-12-30; ver `docs/cuestionario-respuestas-del-coordinador.md`. Esas respuestas son revisables por usted antes del timbrado productivo y se repasan en la corrida de certificación (no son preguntas nuevas). Aquí quedan **10 preguntas** que sí requieren su criterio.
+**34 preguntas fueron resueltas por el coordinador** (20 de clase A y 14 de clase B, con validación diferida) con autorización de Ortega del 2026-12-30; ver `docs/cuestionario-respuestas-del-coordinador.md`. Esas respuestas son revisables por usted antes del timbrado productivo y se repasan en la corrida de certificación (no son preguntas nuevas). Aquí quedan **10 preguntas** que sí requieren su criterio.
 
 **Numeración.** Cada pregunta conserva su número original (1 a 41, más 24 bis, 40A y 40B) para cruzarla con el cuestionario completo. Faltan, por estar resueltas: 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 24 bis, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36 y 40.
 
