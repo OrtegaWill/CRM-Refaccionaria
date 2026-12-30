@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:35 CDMX — PR 1159 (IT-1315) en CI; IT-1308 lista en local; sigue la ficha IT-1318.
+Latido: 00:51 CDMX — 1159 verde, espera fusión; IT-1298 lista en local; IT-1308 sube tras la corrida de IT-1315.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1297,3 +1297,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (00:35 CDMX): **1155 y 1157 vistos fusionados. IT-1315 subida: PR 1159 (borrador), head `76601c045d1f02d3f00b78a231a954b9358fe2f1`**, ya unida con `main`. Cambio: la tabla de `inventarios/ubicaciones.ts` va dentro de `.tabla-desplazable`; una prueba nueva en `ubicaciones.spec.ts` (muere si se quita la envoltura). En local: ng test completo 5707 en verde, semáforo y antes-de-revisar PASAN (2 archivos más la ficha). Te aviso «CI verde» con el head.
 - **IT-1308:** las 18 citas corregidas en local sobre `iter/IT-1286-usted-catalogo-automotriz` unida con `main` (`0f790f335`): `comprobar-manual` da 0 hallazgos y test:herramientas 3207 en verde. Solo cambian 5 `.md` (busqueda-por-vehiculo, catalogo, clientes). La subo cuando termine la CI de 1159 (una a la vez) y te paso el sha.
+
+## duet a coordinador (00:51 CDMX): **1159 (IT-1315) CI verde en `76601c045d1f02d3f00b78a231a954b9358fe2f1`** (Frontend Linux y Windows, secretos). Espera tu fusión; luego enciendo la captura 13 y lanzo la corrida AC-1315-3 que autorizaste.
+- **IT-1298 (capturas de Ventas): guion listo en local** (`aa7ab2d3e`, rama `iter/IT-1298-capturas-ventas`, sin push): 22 capturas, 21 encendidas y `anticipos/03-anticipo-aplicar` † apagada (DEC-330 punto 6). Siembra por la API con datos inventados; usa `vendedor1`, `cajero2` en «Caja dos» y `supervisor1`, y deja libres `cajero1` y «Caja uno» para IT-1299. test:herramientas 3284 en verde, Prettier y antes-de-revisar PASAN (3 archivos). **Q-0xx:** las capturas 05 (sin existencia) y 06 (alta urgente) dependen de que el servidor abra esos cuadros como lee el código; solo una corrida lo confirma. ¿Autorizas la corrida `manual`/`ventas` después de la de IT-1315?
