@@ -101,6 +101,11 @@ preparar_red_local() {
   certificado_vigente || certificado_emitir
 }
 
+# aviso_llave_autoridad: el aviso de P-4 (RL-5, CA-23) que sale al configurar el respaldo y cuando falta su destino, solo en red local.
+aviso_llave_autoridad() {
+  printf '%s' "La llave de la autoridad de este central (secretos/autoridad/autoridad-central.llave) va en el respaldo cifrado: la pérdida de esa llave, o del respaldo y su clave, obliga a reinstalar la confianza en todas las sucursales."
+}
+
 # autoridad_huella: huella SHA-256 del certificado de la autoridad, en cuatro renglones de ocho pares (para dictarla).
 autoridad_huella() {
   aut_rutas

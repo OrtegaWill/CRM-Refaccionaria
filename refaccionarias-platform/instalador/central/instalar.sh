@@ -413,11 +413,13 @@ if [ -n "$RESP_DESTINO" ]; then
     # shellcheck source=/dev/null
     . "$PAQUETE/lib/respaldo-remoto.sh"
     configurar_respaldo_remoto || aviso "El respaldo remoto no quedó configurado."
+    [ "$RED" != local ] || aviso "$(aviso_llave_autoridad)"
   else
     aviso "El respaldo remoto ($RESP_DESTINO) necesita lib/respaldo-remoto.sh (IT-717), que este paquete aún no trae."
   fi
 else
   aviso "Sin destino de respaldo (--respaldo-destino): no hay respaldo programado."
+  [ "$RED" != local ] || aviso "Sin respaldo, la pérdida de la llave de la autoridad obliga a reinstalar la confianza en todas las sucursales. $(aviso_llave_autoridad)"
 fi
 
 # ---------------------------------------------------------------- comprobación final (§5)

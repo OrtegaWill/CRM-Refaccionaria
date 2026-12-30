@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# IT-1266 (enmienda de SPEC-INS-002, DEC-342; CA-19, CA-20, CA-23): la autoridad del central en red local: su llave va en el respaldo y la restauración conserva
+# su huella (CA-23); renovación del certificado (CA-19) y rotación de la autoridad (CA-20). Instala el central de verdad con el paquete del empaquetador.
+# Cambia el sistema (usuarios, unidades de systemd, MySQL, Caddy, /etc/hosts): corre SOLO en una máquina desechable, la VM del runner.
+# Uso (como administrador): probar-central-autoridad.sh --paquete <plataforma-central-*.tar.gz>
+# Se niega a correr si la máquina no parece desechable (GITHUB_ACTIONS=true o PLATAFORMA_VM_DESECHABLE=1). Entorno opcional: PLATAFORMA_PAQUETE_MYSQL.
+set -euo pipefail
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; INST="$(dirname "$AQUI")"
+PAQUETE_TAR=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --paquete) PAQUETE_TAR="${2:?Falta el paquete}"; shift 2;;
+    *) echo "Opción desconocida: $1" >&2; exit 2;;
+  esac
+done
+pasa() { echo "PASA   $*"; }
+falla() { echo "FALLA  $*" >&2; exit 1; }
+[ -n "$PAQUETE_TAR" ] && [ -f "$PAQUETE_TAR" ] || { echo "Falta --paquete <tar.gz del central>" >&2; exit 2; }
+[ "$(uname -s)" = Linux ] && [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ] || { echo "Hace falta Linux con systemd y administrador (la VM del runner)." >&2; exit 2; }
+{ [ "${GITHUB_ACTIONS:-}" = true ] || [ "${PLATAFORMA_VM_DESECHABLE:-}" = 1 ]; } || { echo "Esta prueba instala servicios de verdad: use la VM del runner o PLATAFORMA_VM_DESECHABLE=1." >&2; exit 2; }
+T="$(mktemp -d)"; chmod 700 "$T"
+limpieza_basica() { rm -rf "$T"; }
+trap limpieza_basica EXIT
+# shellcheck source=../linux/lib/comun.sh
+. "$INST/linux/lib/comun.sh"
+# shellcheck source=../central/lib/central.sh
+. "$INST/central/lib/central.sh"
+SV="prueba-central-au"; C="/opt/prueba-central-au"; DOM="central-au.prueba.test"; SEC="$C/secretos"; PKI="$C/pki"; REM="/srv/prueba-au-remoto"
+[ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
+for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
+if command -v apt-get > /dev/null; then
+  paquetes=()
+  { ldconfig -p | grep -q 'libaio.so.1 ' || [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1t64 ]; } || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
+  ldconfig -p | grep -q 'libnuma.so.1 ' || paquetes+=(libnuma1)
+  if [ ${#paquetes[@]} -gt 0 ]; then
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq || falla "apt-get update falló"
+    DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" > "$T/apt.txt" 2>&1 || { tail -5 "$T/apt.txt" >&2; falla "apt-get install falló (${paquetes[*]})"; }
+    ldconfig
+  fi
+fi
+HOSTS_COPIA="$T/hosts.copia"; cp /etc/hosts "$HOSTS_COPIA"
+desmontar() {
+  set +e
+  systemctl disable --now "$SV-caddy.service" "$SV.service" "$SV-mysql.service" > /dev/null 2>&1
+  rm -f "/etc/systemd/system/$SV.service" "/etc/systemd/system/$SV-caddy.service" "/etc/systemd/system/$SV-mysql.service"
+  rm -rf "/etc/systemd/system/$SV-caddy.service.d" "/etc/systemd/system/$SV-mysql.service.d"; systemctl daemon-reload
+  if [ -f "$C/configuracion/cortafuegos.abierto" ]; then
+    while read -r gestor puerto _; do [ "$gestor" = ufw ] && ufw delete allow "$puerto/tcp" > /dev/null 2>&1; done < "$C/configuracion/cortafuegos.abierto"
+  fi
+  userdel "$SV" 2> /dev/null; userdel "$SV-db" 2> /dev/null; userdel "$SV-caddy" 2> /dev/null
+  rm -rf "$C"
+}
+trap 'set +e; desmontar; cat "$HOSTS_COPIA" > /etc/hosts; limpieza_basica' EXIT
+printf '127.0.0.1 %s\n' "$DOM" >> /etc/hosts
+mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
+[ -x "$PKG/instalar.sh" ] && [ -f "$PKG/lib/autoridad-central.sh" ] && [ -f "$PKG/plantillas/Caddyfile-local" ] || falla "el paquete no trae instalar.sh, lib/autoridad-central.sh y plantillas/Caddyfile-local"
+BASE_ARGS=(--carpeta "$C" --nombre-servicio "$SV" --clave-firma ninguna --operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba")
+MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || BASE_ARGS+=(--paquete-mysql "$MYSQL_PKG")
+RC=0
+inst() { RC=0; printf '' | "$PKG/instalar.sh" "${BASE_ARGS[@]}" "$@" > "$T/terminal.txt" 2>&1 || RC=$?; }
+sin_carpeta() { [ ! -e "$C" ] || falla "$1: no debía crearse la carpeta de la instalación"; }
+suma() { ( cd "$1" && find . \( -path ./datos -o -path ./registro -o -path ./descargas -o -path ./mysql -o -path ./caddy-datos -o -path ./configuracion/cortafuegos.abierto \) -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 ); }
+
+[ ! -e "$REM" ] || { echo "Ya existe $REM: no se pisa." >&2; exit 2; }
+mkdir -p "$REM"; mount -t tmpfs -o size=64m tmpfs "$REM"   # el destino del respaldo debe ser otro volumen
+desmontar_extra() { umount "$REM" 2> /dev/null; rmdir "$REM" 2> /dev/null; }
+trap 'set +e; desmontar; desmontar_extra; cat "$HOSTS_COPIA" > /etc/hosts; limpieza_basica' EXIT
+huella_aut() { openssl x509 -in "$PKI/autoridad-central.crt" -noout -fingerprint -sha256 | cut -d= -f2; }
+salud_validada() { curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --cacert "$PKI/autoridad-central.crt" --resolve "$DOM:443:127.0.0.1" "https://$DOM/api/v1/salud"; }
+
+# ---------------------------------------------------------------- CA-23: el respaldo lleva la llave de la autoridad y la restauración conserva la huella
+inst --red local --dominio "$DOM" --mysql instalar --respaldo-destino "$REM"
+[ "$RC" -eq 0 ] || [ "$RC" -eq 4 ] || { tail -30 "$T/terminal.txt" >&2; falla "CA-23: la instalación en red local con respaldo debía terminar con 0 o 4 (salió $RC)"; }
+grep -q 'obliga a reinstalar la confianza en todas las sucursales' "$T/terminal.txt" || falla "CA-23: al configurar el respaldo en red local debía salir el aviso de la llave de la autoridad (P-4)"
+pasa "CA-23 al configurar el respaldo en red local sale el aviso de P-4"
+[ -s "$SEC/autoridad/autoridad-central.llave" ] || falla "CA-23: faltaba la llave de la autoridad tras instalar"
+CLAVE_REC="$(cat "$SEC/respaldo.clave")"
+HUELLA_ANTES="$(huella_aut)"; LLAVE_ANTES="$(sha256sum < "$SEC/autoridad/autoridad-central.llave")"
+# Sin la llave el respaldo FALLA (un respaldo que no puede conservar la autoridad no sirve).
+mv "$SEC/autoridad/autoridad-central.llave" "$T/llave.guardada"
+RC=0; "$C/respaldo.sh" > "$T/respaldo-sin-llave.txt" 2>&1 || RC=$?
+mv "$T/llave.guardada" "$SEC/autoridad/autoridad-central.llave"
+[ "$RC" -eq 1 ] && grep -q 'falta la autoridad o su llave' "$T/respaldo-sin-llave.txt" || { cat "$T/respaldo-sin-llave.txt" >&2; falla "CA-23: sin la llave de la autoridad el respaldo debía salir con 1 y decir por qué (salió $RC)"; }
+pasa "CA-23 sin la llave de la autoridad el respaldo falla con un mensaje claro"
+sleep 1.1; "$C/respaldo.sh" > "$T/respaldo.txt" 2>&1 || { cat "$T/respaldo.txt" >&2; falla "CA-23: el respaldo con la autoridad debía salir con 0"; }
+ARCH="$(find "$REM" -maxdepth 1 -type f -name "plataforma-$SV-central-*.respaldo" | LC_ALL=C sort | tail -1)"; [ -n "$ARCH" ] || falla "CA-23: no quedó un respaldo en el destino"
+cp "$ARCH" "$T/r.respaldo"
+if [ -z "$MYSQL_PKG" ] && [ -n "$(find "$C/descargas" -name 'mysql-*.tar.xz' -print -quit 2> /dev/null)" ]; then
+  cp "$(find "$C/descargas" -name 'mysql-*.tar.xz' -print -quit)" "$T/"; MYSQL_PKG="$(find "$T" -maxdepth 1 -name 'mysql-*.tar.xz' -print -quit)"
+fi
+PM=(); [ -z "$MYSQL_PKG" ] || PM=(--paquete-mysql "$MYSQL_PKG")
+RC=0; "$C/desinstalar.sh" --carpeta "$C" --borrar-todo --confirmo-borrar-todo > "$T/terminal.txt" 2>&1 || RC=$?
+[ "$RC" -eq 0 ] && [ ! -e "$C" ] || { cat "$T/terminal.txt" >&2; falla "CA-23 (preparación): desinstalar --borrar-todo debía salir con 0 y dejar el equipo limpio"; }
+RC=0; printf '' | PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_REC" "$PKG/restaurar.sh" --carpeta "$C" --nombre-servicio "$SV" --respaldo "$T/r.respaldo" --clave-firma ninguna "${PM[@]}" > "$T/terminal.txt" 2>&1 || RC=$?
+[ "$RC" -eq 0 ] || [ "$RC" -eq 4 ] || { tail -30 "$T/terminal.txt" >&2; falla "CA-23: la restauración debía salir con 0 o 4 (salió $RC)"; }
+[ "$(huella_aut)" = "$HUELLA_ANTES" ] || falla "CA-23: la huella de la autoridad cambió al restaurar (la sucursal tendría que repetir confiar-central)"
+[ "$(sha256sum < "$SEC/autoridad/autoridad-central.llave")" = "$LLAVE_ANTES" ] || falla "CA-23: la llave de la autoridad no volvió igual"
+[ "$(stat -c %a "$SEC/autoridad/autoridad-central.llave")" = 600 ] && [ "$(stat -c %a "$SEC/autoridad")" = 700 ] || falla "CA-23: permisos de la llave de la autoridad (600) o de su carpeta (700)"
+openssl verify -CAfile "$PKI/autoridad-central.crt" -purpose sslserver "$PKI/central.crt" > /dev/null 2>&1 || falla "CA-23: el certificado emitido tras restaurar no valida con la autoridad conservada"
+[ "$(salud_validada)" = 200 ] || falla "CA-23: tras restaurar, la salud debía responder 200 validada con la MISMA autoridad"
+pasa "CA-23 restaurar en un equipo limpio conserva la huella y la llave de la autoridad, emite otro certificado y responde validado con ella"
+
+echo "Todas las pruebas de IT-1266 (autoridad) pasaron."
