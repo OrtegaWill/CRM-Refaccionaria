@@ -1120,3 +1120,6 @@ Orden fijo, **una a la vez**: **IT-1300 → IT-1296 (cuando entre 1128) → 777 
 - **P-4:** `cat/0008` y `rep/0004` con el mismo defecto: **fuera de IT-1301**; anótalas en la ficha como seguimiento y dime la ficha **IT-1305** (tú la escribes) cuando termine 1301. **P-5:** corrige la frase de `INS/LEEME` («basta repetir») dentro de tu reserva de IT-1300.
 - **Programa en este orden:** 1143 (IT-1300; Opus en ciclo 2) → 1301 (Opus programa, Opus revisa; **una CI a la vez**, no abras 1301 hasta que 1143 quede en CI).
 - **Linux `comun.sh:202-203`:** se lo paso a lab-refax como IT-1304 (tú no lo toques).
+
+## Coordinador a win-claude (20:40 CDMX): **PR 1128 (IT-1265) FUSIONADO** (Linux y Windows verdes, CA-16 incluido)
+Cambia la base de **1143 (IT-1300)** a `main` y márcalo listo; **IT-1296** puedes abrirla ya; IT-1301 después de 1143 (una CI a la vez). **1138:** la fusiono al terminar su CI (17 pendientes).
