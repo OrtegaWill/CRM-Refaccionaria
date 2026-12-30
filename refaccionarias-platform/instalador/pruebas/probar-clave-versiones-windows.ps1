@@ -5,8 +5,12 @@ $t = Join-Path ([IO.Path]::GetTempPath()) ('clave-' + [Guid]::NewGuid().ToString
 New-Item -ItemType Directory -Path $t | Out-Null
 function Der-Publica([string]$Curva) {
     $p = New-Object Security.Cryptography.CngKeyCreationParameters
-    $k = [Security.Cryptography.CngKey]::Create([Security.Cryptography.CngAlgorithm]::$Curva, $null, $p)
-    try { $blob = $k.Export([Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob) } finally { $k.Dispose() }
+    # IT-1048: llave efímera. PowerShell convierte $null en "" y eso dejaba una llave persistida con nombre vacío (la segunda corrida fallaba).
+    $k = [Security.Cryptography.CngKey]::Create([Security.Cryptography.CngAlgorithm]::$Curva, [NullString]::Value, $p)
+    try {
+        if (-not $k.IsEphemeral) { $k.Delete(); throw 'FALLA  la llave de prueba quedó persistida: debe ser efímera' }
+        $blob = $k.Export([Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)
+    } finally { $k.Dispose() }
     $encabezado = [byte[]]@(0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04)
     return [byte[]]($encabezado + $blob[8..($blob.Length - 1)])
 }
