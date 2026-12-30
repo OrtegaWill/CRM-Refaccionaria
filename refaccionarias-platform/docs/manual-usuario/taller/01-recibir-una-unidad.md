@@ -71,7 +71,7 @@ Si el cliente no firmó al recibir, la orden muestra **Sin aceptación** y el bo
 | «Falta la firma del cliente o el motivo de por qué no firma.» <!-- error: tal.recepcion.sin_aceptacion --> | No se capturó la aceptación. | Capture la firma, el archivo o el motivo. |
 | «La recepción ya fue aceptada y no puede cambiarse.» <!-- error: tal.recepcion.ya_aceptada --> | La aceptación ya estaba registrada. | No hace falta repetirla. |
 | «El archivo no es una imagen o PDF válido para esta orden.» <!-- error: tal.archivo.no_valido --> | El archivo de la hoja firmada no sirve. | Elija una imagen JPEG o PNG, o un PDF. |
-| «Escribe el nombre de quien firma.» | Falta el nombre de quien firma. | Escríbalo. |
+| «Escriba el nombre de quien firma.» | Falta el nombre de quien firma. | Escríbalo. |
 | «Escriba el motivo para continuar sin firma.» | Falta el motivo. | Escríbalo. |
 | «No se pudo preparar la imagen. Elija otra.» | La fotografía no se pudo procesar. | Tome o elija otra. |
 
