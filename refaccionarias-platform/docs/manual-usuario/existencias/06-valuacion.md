@@ -19,6 +19,8 @@ Quien tiene **Consultar y escribir el costo de referencia y consultar el margen 
 3. Seleccione **Consultar**.
 4. Arriba de la lista ve el **Valor total** a esa fecha. En cada renglón: **Existencia**, **Costo promedio** y **Valor**. La etiqueta **Existencia negativa** avisa un saldo por debajo de cero.
 
+   ![Valuación del inventario](imagenes/11-valuacion.png)
+
 ## Si algo sale mal
 
 | Mensaje exacto | Qué significa | Qué hacer |

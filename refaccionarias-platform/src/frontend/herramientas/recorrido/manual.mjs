@@ -69,6 +69,45 @@ export const ORGANIZACION = 'Refaccionaria Sucursal Centro';
 /** Lo que `recorrido.mjs` pasa a `levantar` para este recorrido: solo el nombre de la organización. */
 export const entorno = () => ({ organizacion: ORGANIZACION });
 
+// ——— Guarda del entorno desechable ———
+
+/** El prefijo de la terminal de desarrollo que `entorno-real.mjs` da a cada corrida (`nuevoTokenDeTerminal`; la prueba lo fija). */
+export const PREFIJO_TERMINAL_DEL_RECORRIDO = 'terminal-recorrido-';
+
+/**
+ * Por qué `estado` NO es el entorno desechable de `recorrido.mjs` (lista vacía: sí lo es). Lo que ese entorno siempre tiene:
+ * la API en 127.0.0.1 (`levantar`), la terminal de desarrollo con su prefijo (`nuevoTokenDeTerminal`) y su carpeta temporal.
+ * Un central o una sucursal instalada no cumplen las dos primeras.
+ */
+export function entornoDesechable(estado) {
+  const motivos = [];
+  let host = null;
+  try {
+    host = new URL(String(estado?.api ?? '')).hostname;
+  } catch {
+    /* sin dirección */
+  }
+  if (host !== '127.0.0.1')
+    motivos.push(`la API no es la local del recorrido (${host ?? 'sin dirección'})`);
+  if (!String(estado?.tokenTerminal ?? '').startsWith(PREFIJO_TERMINAL_DEL_RECORRIDO))
+    motivos.push('la terminal no es la de desarrollo del recorrido');
+  if (!estado?.carpeta) motivos.push('no tiene la carpeta temporal del recorrido');
+  return motivos;
+}
+
+/**
+ * Lanza si `estado` no es el entorno desechable (antes de cualquier llamada a la API). `sembrarManual` no es idempotente y
+ * no se niega a un central: por eso `preparar` lo exige antes de sembrar, y cada capítulo puede exigirlo otra vez.
+ */
+export function exigirEntornoDesechable(estado, quien = 'Manual') {
+  const motivos = entornoDesechable(estado);
+  if (motivos.length)
+    throw new Error(
+      `${quien}: se niega a sembrar fuera del entorno desechable de recorrido.mjs: ` +
+        motivos.join('; '),
+    );
+}
+
 /** Carga la mitad del servidor de un capítulo (se reemplaza en las pruebas). */
 export const cargarCapitulo = (m) => import(`./manual-${m}.mjs`);
 
@@ -87,6 +126,8 @@ export async function preparar(
     sembrar = sembrarManual,
   } = {},
 ) {
+  // Antes de cualquier llamada: solo en el entorno desechable de `recorrido.mjs` (ni un central ni una sucursal instalada).
+  exigirEntornoDesechable(estado);
   const capitulos = capitulosPedidos(argv, descubrirCapitulos());
   Object.assign(s, await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal }));
   const porCapitulo = {};
