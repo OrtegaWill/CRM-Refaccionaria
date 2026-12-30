@@ -89,7 +89,6 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         "INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, existencia_resultante, costo_promedio_resultante, creado_en) VALUES "
         + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), '{tipo}', {sentido}, {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, 'prueba', UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), {cantidad.ToString(CultureInfo.InvariantCulture)}, 2, '{dia} 14:00:00'); ";
 
-    /// <summary>La suma de verificación del contenido de cada tabla: cambia con un alta, una baja y también con una modificación.</summary>
     /// <summary>Un almacén, 3 y 5 de entrada en el día, una venta de 2 al día siguiente y el saldo que queda (6 si está sano; nulo, sin fila de saldo).</summary>
     private static async Task InsertarInventarioAsync(EscenarioDeSesion e, decimal? saldo, string tipoDeLaSegundaEntrada = "entrada_compra")
     {
@@ -105,6 +104,7 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
             + "SET foreign_key_checks = 1");
     }
 
+    /// <summary>La suma de verificación del contenido de cada tabla: cambia con un alta, una baja y también con una modificación.</summary>
     private static async Task<Dictionary<string, long>> HuellasAsync(string cadena)
     {
         await using var conexion = new MySqlConnection(cadena);

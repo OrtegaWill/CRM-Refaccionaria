@@ -289,6 +289,8 @@ Correr el instalador con **la misma versión** y las mismas opciones no cambia n
 
 Una misma versión con contenido distinto se rechaza: cambie el número de versión. De estos respaldos previos se conservan **los 3 últimos** (DEC-209): al terminar bien una actualización se borran los más viejos, y el recién hecho nunca se borra. Una actualización fallida no borra ninguno. Los volcados `…-antes-de-recuperar.sql.gz` y `…-antes-de-volver-atras.sql.gz` (ver Recuperación) no cuentan ni se borran solos. No sustituyen al respaldo programado de la sección siguiente.
 
+**Sucursal enlazada con un central (IT-836):** central y sucursal se actualizan juntos. Actualice ambos; hasta entonces la conciliación diaria puede alertar, porque una versión manda totales que la otra no calcula. Actualizar no quita una alerta ya marcada: hoy ningún proceso la apaga y el central sigue mostrando la sucursal con error.
+
 ## Respaldo programado y restauración (SPEC-INS-001 §2.1, DEC-121)
 
 Un respaldo completo **al día**, a la hora que se elija (02:00 por omisión), conservado **14 días**; nunca se borra el último respaldo correcto. Contenido: la base de datos, los archivos adjuntos (`<carpeta>/archivos`), la configuración y los secretos. Se programa con el instalador (también en una instalación que ya existe: se corre de nuevo con los parámetros nuevos, con la misma versión no cambia nada más):
