@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 03:19 CDMX · estado: TRABAJANDO · hito: IT-1266: main unida; la prueba de red local (IT-1264) cazo un aviso nuevo y lo ajuste sin tocar archivos ajenos; reviso red-local, desinstalar, actualizar y autoridad antes del UN push
+Latido: 2026-12-30 03:40 CDMX · estado: ESPERANDO · hito: IT-1266 empujada (PR 1173, borrador) con las cuatro pruebas del central en verde; PR 859 lista en local; espero CI y revision Opus
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
