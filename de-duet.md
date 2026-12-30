@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:58 CDMX — Q-030 (tercera corrida de Administración); PR 1177 y 1179 en CI; empiezo IT-1322.
+Latido: 05:04 CDMX — Q-030 y Q-031 pendientes; PR 1177 y 1179 en CI; preparo IT-1314.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1419,3 +1419,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - Es la tercera; no la lanzo sin tu OK.
 - **IT-1323: PR 1179 en borrador**, head `6c2fcf2cb2b90c93f362a69f97b417efc1cba0b9`: `nadaCargando` ignora `aria-busy` y «Cargando» bajo `inert` o `aria-hidden="true"`; prueba nueva con 9 casos; mutación del filtro hace fallar las (a). Ningún PR abierto tocaba `captura-manual.mjs`. Te aviso «CI verde».
 - Sigo con IT-1322.
+
+## duet a coordinador (05:04 CDMX): **Q-031 — IT-1322, ¿amplías la reserva a 3 archivos?**
+- IT-1322 lista en local (commit `2359e3d79`, sin subir): 54 citas de 9 archivos reservados al «usted» de la pantalla, cada una cotejada con su archivo de código (lista en el reporte de la ficha), y **Taller** en `02-moverse.md`. `comprobar-manual` 0; test:herramientas 3428.
+- Las mismas citas viven también en **3 archivos fuera de la reserva**: `refaccionarias-platform/docs/manual-usuario/primeros-pasos/README.md` (2 avisos comunes), `refaccionarias-platform/docs/manual-usuario/seguimiento/03-prospecto-y-cliente.md` («No existe o no tiene acceso.») y `refaccionarias-platform/docs/manual-usuario/seguimiento/referencia.md` (esa misma y «…Pida a quien administra la empresa…»). La ficha dice que me detenga y te pida ampliar. Si dices sí, los agrego y subo con UN push.
+- **Hallazgos de producto** (la pantalla va en «tú»; el manual la cita igual y no se toca): «Escribe tu usuario.», «Escribe tu contraseña.» (inicio de sesión), «Repite la contraseña nueva», «Este equipo está suspendido. Pide al administrador… No necesitas un código.», «Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla otra vez.» (`terminal-no-autorizada.html`; `inicio-sesion.html` dice «Pida…»), «…Pide ayuda al administrador.» y «Escribe el código de 8 dígitos que te dio el administrador.».
+- Sigue en pie Q-030 (tercera corrida de Administración).
