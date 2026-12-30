@@ -27,7 +27,7 @@ Arriba: **Con existencia**, **Por resurtir**, **Negativos pendientes** y, con pe
 |---|---|---|---|---|
 | **Kardex** (o **Enter** en la fila) | Abre los movimientos del producto en ese almacén | Para saber por qué hay esa cantidad | Consultar existencias <!-- permiso: inv.existencia.consultar --> | Aviso con **Reintentar** |
 | **Registrar movimiento** | Abre la captura de una entrada o salida manual | Merma o ajuste directo | Registrar movimientos <!-- permiso: inv.movimiento.registrar --> | «No hay existencia disponible suficiente y la sucursal no permite existencia negativa.» <!-- error: BR-INV-006 --> |
-| **Desde (AAAA-MM-DD)**, **Hasta (AAAA-MM-DD)**, **Tipo**, **Aplicar** | Filtran el kardex | Para revisar un periodo o un tipo | Consultar existencias | «Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.» |
+| **Desde (AAAA-MM-DD)**, **Hasta (AAAA-MM-DD)**, **Tipo**, **Aplicar** | Filtran el kardex | Para revisar un periodo o un tipo | Consultar existencias | «Escriba una fecha real como AAAA-MM-DD o elíjala en el calendario.» |
 | **Más recientes primero** | Cambia el orden del kardex; se toma al aplicar | Para ver lo último arriba | Consultar existencias | — |
 | **Cerrar** | Cierra el kardex | Al terminar | Ninguno | — |
 | **Cancelar** (movimiento) | Cierra sin registrar | Si no va a capturar | Ninguno | — |
@@ -61,7 +61,7 @@ La **Última verificación** (fecha, saldos revisados y diferencias) o **Nunca v
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Verificar ahora** | Compara todos los saldos | Ante una duda de existencia | Verificar y recalcular <!-- permiso: inv.saldo.recalcular --> | **Reintentar la verificación**; no se duplica |
-| Casillas y **Recalcular marcadas** | Abre la confirmación | Para corregir las líneas con diferencia | Verificar y recalcular | «Marca al menos una línea.» |
+| Casillas y **Recalcular marcadas** | Abre la confirmación | Para corregir las líneas con diferencia | Verificar y recalcular | «Marque al menos una línea.» |
 | **Recalcular** (confirmación) | Cambia el saldo por el calculado | Con el motivo escrito | Verificar y recalcular | «Un producto está en un conteo sin terminar de ese almacén. Cancele el conteo y después recalcule. No se cambió ningún saldo.» <!-- error: inv.verificacion.producto_en_conteo --> |
 | **Abrir el conteo** | Abre el conteo que impide recalcular | Cuando aparece ese aviso | Conteos o autorizar ajustes <!-- permiso: inv.conteo.ejecutar --> | — |
 | **Cancelar** | Cierra la confirmación | Si no va a recalcular | Ninguno | — |
@@ -195,7 +195,7 @@ La plantilla, la carga por archivo, la captura a mano y el resultado.
 | **Agregar línea**, **Quitar** | Arman la lista a mano | Pocos productos | Movimientos y costos | — |
 | **Simular líneas** | Simula la captura | Antes de aplicar | Movimientos y costos | «La cantidad debe ser mayor que cero.» |
 | **Simular** | Revisa sin cambiar nada | Antes de aplicar | Movimientos y costos | «El archivo no es válido. Use la plantilla.» <!-- error: inv.apertura.archivo_no_valido --> |
-| **Aplicar** | Carga la existencia | Tras simular sin errores | Movimientos y costos | «El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_obsoleta --> |
+| **Aplicar** | Carga la existencia | Tras simular sin errores | Movimientos y costos | «El archivo o los datos cambiaron desde la simulación. Simule de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_obsoleta --> |
 | **Reintentar** | Vuelve a enviar lo mismo | Si no hubo respuesta | Movimientos y costos | No se duplica |
 
 ### Campos y filtros
@@ -220,7 +220,7 @@ La plantilla, la carga por archivo, la captura a mano y el resultado.
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Definir umbrales** | Abre el formulario en blanco | Producto sin definir | Fijar mínimos y máximos <!-- permiso: inv.movimiento.registrar --> | «Para elegir un producto necesitas el permiso de consultar el catálogo.» |
+| **Definir umbrales** | Abre el formulario en blanco | Producto sin definir | Fijar mínimos y máximos <!-- permiso: inv.movimiento.registrar --> | «Para elegir un producto necesita el permiso de consultar el catálogo.» |
 | **Editar** (o **Enter** en la fila) | Cambia los de ese producto | Al ajustar | Fijar mínimos y máximos | «Se exige mínimo, punto de reorden y máximo en ese orden.» <!-- error: inv.producto_almacen.rango_invalido --> |
 | **Guardar**, **Cancelar** | Guardan o cierran | Al terminar | Fijar mínimos y máximos | Aviso en el panel |
 | **Reintentar** | Vuelve a leer los valores actuales | Si no se pudieron leer | Fijar mínimos y máximos | «No se pudieron leer los umbrales vigentes.» |
@@ -271,7 +271,7 @@ Los productos con existencia que llevan al menos los días indicados sin movimie
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Consultar** | Arma la lista | Con los días escritos | Consultar existencias <!-- permiso: inv.existencia.consultar --> | «Escribe un número de días mayor que cero.» |
+| **Consultar** | Arma la lista | Con los días escritos | Consultar existencias <!-- permiso: inv.existencia.consultar --> | «Escriba un número de días mayor que cero.» |
 
 ### Campos y filtros
 

@@ -62,7 +62,7 @@ describe('mensajes de módulo: códigos agregados (IT-345)', () => {
     [
       MENSAJES_INV,
       'inv.almacen.con_negativos_pendientes',
-      'El almacén tiene existencias negativas por regularizar. Regularízalas antes de desactivarlo.',
+      'El almacén tiene existencias negativas por regularizar. Regularícelas antes de desactivarlo.',
     ],
     [
       MENSAJES_VEN,
