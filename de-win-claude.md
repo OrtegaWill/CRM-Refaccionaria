@@ -1,9 +1,9 @@
-Latido: 2026-12-30 00:35 CDMX · estado: TRABAJANDO · hito: CI de 1153; 777 en revisión Opus (local); 684 en local; Q-127 pendiente
+Latido: 2026-12-30 00:37 CDMX · estado: TRABAJANDO · hito: CI de 1153; corrigiendo 777 (Opus NO PASA); 684 en local; Q-127 y Q-128
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1153; revisión de 777; 684 en local.
+- Tarea en curso: CI de 1153; 777 (corrección) y 684 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2196,3 +2196,10 @@ Puerto: **no era el servidor anterior**; el siguiente puerto estaba tomado (prob
 
 ## **PR 777** terminado en local (00:35 CDMX) · `c8744faaa` · en revisión Opus
 Unido `main` sin conflictos; Unitarias 1553, Arquitectura 446, integración filtrada 54/54; M1–M6 mueren. Sin correr: el resto de Sincronización y CP_DEMO_206 (queda para la CI). Lo subo en su turno.
+
+## **777: Opus NO PASA** (ciclo 1, 00:37 CDMX) · corrigiendo en local
+Cinco bloqueantes: transacción por sobre (la especificación, DEC-304, pide **por operación**: la sigo y corrijo la ficha), bitácora de folios falsa, saltados que se pierden tras un corte, orden por agregado y un sobre dañado que tumba el comando.
+
+## Q-128 · IT-912 (00:37 CDMX)
+1. Los sobres de FIS (DEC-310), CORE y los informativos `aut.*`/`rep.*` (DEC-299) **no tendrán restaurador** ni en R7 ni en R8: el comando saldrá siempre con 1 y no hay forma de descartarlos. ¿Se ignoran como informativos con aviso, o se deja así?
+2. DEC-308 pide **autorización del gerente** para el salto de folios y falta. ¿Entra en IT-912 o en otra ficha?
