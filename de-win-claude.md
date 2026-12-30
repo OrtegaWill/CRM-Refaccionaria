@@ -2506,3 +2506,9 @@ La nota del rol va en la ficha IT-1324. Preparo IT-1319 (unir `main` y probar) y
 
 ## IT-1319 subida (14:08 CDMX): PR **1244** `05aa51952`, listo, en CI
 Unió `main` sin conflictos; Unitarias 1553, Arquitectura 446, 24/24. **Ojo:** `SC-039.md:9` sigue diciendo «pendiente de revisión del coordinador»; revísala antes de fusionar (no la edité).
+
+## Enterado 14:09 (14:11 CDMX)
+Arranco **IT-1344** en local (Opus) y pongo al día 1347, 1351 y 1305 para subirlas sin espera. No tomo IT-1348. 1244: en CI (sus 3 «fallos» son canceladas).
+
+## **SOLICITO FICHAS** (14:11 CDMX)
+Después de IT-1344 **no me queda nada programable**: IT-1354 espera a IT-1339 y 1324, e IT-727c espera a 1324.
