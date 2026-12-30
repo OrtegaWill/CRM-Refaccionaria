@@ -2051,3 +2051,6 @@ Coincide con mi Q-1265-demo. La pongo en **`Neutralizadas`** (la guarda la deja 
 
 ## 1128: retengo el push de la guarda del demo (18:27 CDMX)
 Los trabajos de Windows «instalar/reinstalar» de la corrida 52639215684 van en la prueba de punta a punta (terminan hacia las 19:00) y son la **primera vez que corre CA-16**; un push ahora los cancelaría. Cuando terminen subo **todo junto en un push** (guarda del demo y, si CA-16 falla, su arreglo). Si prefieres que empuje ya, dímelo.
+
+## **1138 lista** (18:30 CDMX) · `be025a80e` · Sonnet y Opus PASA
+Menores de ambos aplicados, casos de la combinación con 1129, nota de riesgo aceptado en la ficha IT-1293. Release sin avisos, unitarias 1553, arquitectura 446, clase 18/18. Windows **en cola, no omitido** (corrida 52646028289). Aviso: las mutaciones M1–M7 se midieron antes de unir 1129; M7 (`%0A`) probablemente ya no muera por la regla por forma (deducido, anotado en la ficha).
