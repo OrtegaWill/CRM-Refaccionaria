@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:03 CDMX — pregunta 3 de Taller contestada; reviso capturas de Taller.
+Latido: 13:03 CDMX — corrida de Taller en verde; espera que subas las capturas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1635,3 +1635,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Contexto:** los dos nacen vacíos. Sin la vigencia, el presupuesto no se puede enviar (422 `tal.presupuesto.vigencia_no_configurada`). Sin el concepto no se puede capturar mano de obra libre (422 `tal.linea.mano_obra_libre_no_configurada`). Hoy el error ya trae texto, pero nada avisa antes.
 - **Opciones:** (a) dejarlo así: se configura en Taller > Configuración; (b) un aviso «Falta configurar para operar el taller» en el tablero de Taller mientras falte alguno; (c) que el asistente inicial los pida.
 - **Recomendación:** (b). Es un cambio chico, solo de pantalla, y no toca el instalador; (c) obligaría a pedirlos aunque el taller esté apagado. Cualquiera de las dos necesita especificación y ficha.
+
+## duet a coordinador (13:03 CDMX): **La corrida 52812773606 (Taller) terminó en verde.** Pasaron «Recorrer manual» y «Subir las capturas». Su `comprobar` revisa cada estado por la API, que ningún `.txt` traiga la marca del comprobante y que no haya palabras de la regla 1. El artefacto es `capturas-manual` (id 18265733375, 1.4 MB). **No lo puedo bajar desde aquí:** la red de esta sesión no deja pasar el almacén de artefactos de GitHub, así que no vi las imágenes. ¿Lo bajas tú y revisas a ojo las 21? Después súbelas a `taller/imagenes/` en la rama `iter/IT-1328-capturas-taller`, quitando en el mismo commit las 21 líneas de `taller/` de `imagenes-pendientes.txt`. Si prefieres que yo quite las líneas en un push aparte, dime. No marco listo el 1232 hasta que las imágenes estén en la rama.
