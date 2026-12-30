@@ -8,12 +8,12 @@ Para que el administrador ajuste cómo trabaja la sucursal: parámetros, motivos
 
 Lo hace el administrador. Cada tarea pide su propio permiso, que se asigna en Administración > Roles:
 
-| Tarea | Permiso, con el nombre que se ve en Roles | Rol que lo trae de origen |
-|---|---|---|
-| Parámetros, catálogos generales y ver la licencia | Editar parámetros y catálogos generales <!-- permiso: core.parametro.editar --> | Administrador de empresa |
-| Series de folios | Administrar series de folios <!-- permiso: core.folio.administrar --> | Administrador de empresa |
-| Encender o apagar módulos y cargar un archivo de licencia | Habilitar y deshabilitar módulos <!-- permiso: core.modulo.habilitar --> | Administrador de empresa |
-| Confirmar o rechazar una versión de precios | Confirmar o rechazar en la sucursal una versión del central que espera confirmación <!-- permiso: syn.version.confirmar --> | Administrador de empresa y Gerente de sucursal |
+| Tarea                                                     | Permiso, con el nombre que se ve en Roles                                                                                   | Rol que lo trae de origen                      |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Parámetros, catálogos generales y ver la licencia         | Editar parámetros y catálogos generales <!-- permiso: core.parametro.editar -->                                             | Administrador de empresa                       |
+| Series de folios                                          | Administrar series de folios <!-- permiso: core.folio.administrar -->                                                       | Administrador de empresa                       |
+| Encender o apagar módulos y cargar un archivo de licencia | Habilitar y deshabilitar módulos <!-- permiso: core.modulo.habilitar -->                                                    | Administrador de empresa                       |
+| Confirmar o rechazar una versión de precios               | Confirmar o rechazar en la sucursal una versión del central que espera confirmación <!-- permiso: syn.version.confirmar --> | Administrador de empresa y Gerente de sucursal |
 
 Los tres primeros permisos solo cuentan si se asignan con alcance de toda la empresa. Una sección para la que no tiene permiso no aparece en el menú.
 
@@ -114,16 +114,16 @@ Cuando llega del central una versión que cambia más precios que el porcentaje 
 
 ## Si algo sale mal
 
-| Mensaje exacto | Qué significa | Qué hacer |
-|---|---|---|
-| «No tienes permiso para realizar esta acción.» | Su rol no permite la operación. | Pida el permiso al administrador de la empresa. |
-| «Revisa los datos e inténtalo de nuevo.» | El servidor no entendió lo capturado. | Revise los campos y repita. |
-| «No existe o no tienes acceso.» | El registro ya no está o no es de su empresa o sucursal. | Actualice la lista. |
-| «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Alguien guardó antes que usted. | Seleccione **Recargar** y capture de nuevo. |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | La PC no alcanza el servidor. | Revise la red y repita. |
-| «No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.» | Falla del servidor. | Repita; si sigue, avise a soporte. |
-| «Tu sesión terminó. Inicia sesión de nuevo.» | La sesión venció. | Vuelva a entrar. |
-| «No se pudo completar la operación porque no cumple una regla.» | El servidor rechazó el cambio sin un texto propio; en módulos puede ser que no esté contratado. | Revise la licencia o avise a soporte. |
+| Mensaje exacto                                                                                                                    | Qué significa                                                                                   | Qué hacer                                       |
+| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| «No tienes permiso para realizar esta acción.»                                                                                    | Su rol no permite la operación.                                                                 | Pida el permiso al administrador de la empresa. |
+| «Revisa los datos e inténtalo de nuevo.»                                                                                          | El servidor no entendió lo capturado.                                                           | Revise los campos y repita.                     |
+| «No existe o no tiene acceso.»                                                                                                    | El registro ya no está o no es de su empresa o sucursal.                                        | Actualice la lista.                             |
+| «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Alguien guardó antes que usted.                                                                 | Seleccione **Recargar** y capture de nuevo.     |
+| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.»                                             | La PC no alcanza el servidor.                                                                   | Revise la red y repita.                         |
+| «No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.»           | Falla del servidor.                                                                             | Repita; si sigue, avise a soporte.              |
+| «Tu sesión terminó. Inicie sesión de nuevo.»                                                                                      | La sesión venció.                                                                               | Vuelva a entrar.                                |
+| «No se pudo completar la operación porque no cumple una regla.»                                                                   | El servidor rechazó el cambio sin un texto propio; en módulos puede ser que no esté contratado. | Revise la licencia o avise a soporte.           |
 
 Los mensajes propios de cada pantalla están en la [referencia](referencia.md).
 

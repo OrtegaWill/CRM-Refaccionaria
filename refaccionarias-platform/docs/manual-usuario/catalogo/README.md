@@ -10,16 +10,16 @@ El detalle de cada botón, campo y mensaje está en la [referencia por pantalla]
 
 Los productos y sus clasificaciones los capturan normalmente el Administrador de empresa y el Comprador; las listas y los precios de la empresa, el Administrador de empresa. Los demás puestos consultan según sus permisos. Los nombres son los que se ven en **Administración**, apartado de roles.
 
-| Para | Permiso |
-|---|---|
-| Ver productos, clasificaciones e impuestos | Consultar el catálogo de conceptos y sus clasificaciones <!-- permiso: cat.producto.consultar --> |
-| Crear y cambiar productos, clasificaciones, impuestos e importar | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> |
-| Ver listas de precios y precios | Consultar listas de precios y precios <!-- permiso: cat.precio.consultar --> |
-| Crear listas, cambiar precios y fijar la política por sucursal | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> |
-| Ver y capturar el costo, y ver el margen mínimo | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> |
-| Autorizar un precio menor que el costo | Autorizar un precio por debajo del costo <!-- permiso: cat.precio.autorizar --> |
-| Poner el precio propio de la sucursal | Poner o cancelar el precio de su sucursal dentro de la política de la empresa <!-- permiso: cat.precio_sucursal.administrar --> |
-| Autorizar una venta por debajo del margen mínimo | Autorizar una venta bajo el margen mínimo <!-- permiso: ven.margen.autorizar --> |
+| Para                                                             | Permiso                                                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Ver productos, clasificaciones e impuestos                       | Consultar el catálogo de conceptos y sus clasificaciones <!-- permiso: cat.producto.consultar -->                               |
+| Crear y cambiar productos, clasificaciones, impuestos e importar | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar -->                  |
+| Ver listas de precios y precios                                  | Consultar listas de precios y precios <!-- permiso: cat.precio.consultar -->                                                    |
+| Crear listas, cambiar precios y fijar la política por sucursal   | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar -->                                                |
+| Ver y capturar el costo, y ver el margen mínimo                  | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar -->                  |
+| Autorizar un precio menor que el costo                           | Autorizar un precio por debajo del costo <!-- permiso: cat.precio.autorizar -->                                                 |
+| Poner el precio propio de la sucursal                            | Poner o cancelar el precio de su sucursal dentro de la política de la empresa <!-- permiso: cat.precio_sucursal.administrar --> |
+| Autorizar una venta por debajo del margen mínimo                 | Autorizar una venta bajo el margen mínimo <!-- permiso: ven.margen.autorizar -->                                                |
 
 Los permisos para administrar el catálogo y los precios, y para autorizar un precio bajo el costo, valen para toda la empresa.
 
@@ -192,19 +192,19 @@ Con más de 5000 filas se procesa en segundo plano y la pantalla muestra el avan
 
 ## Si algo sale mal
 
-| Mensaje exacto | Qué significa | Qué hacer |
-|---|---|---|
-| «Ya existe un concepto con ese código.» <!-- error: cat.concepto.codigo_repetido --> | El código interno ya está usado | Búsquelo en la lista o use otro código |
-| «Ese código de barras o secundario ya lo usa otro concepto.» <!-- error: cat.codigo.repetido --> | El código pertenece a otro producto | Revise el código capturado |
-| «La categoría, la marca, la unidad o el impuesto elegido no existe o está inactivo.» <!-- error: cat.concepto.referencia_no_valida --> | Lo elegido ya no se puede usar | Cierre, vuelva a abrir y elija otro |
-| «El importe es igual al precio vigente: no hay nada que cambiar.» <!-- error: cat.precio.sin_cambio --> | El precio es el mismo | No capture nada o cambie el importe |
-| «La vigencia no puede ser anterior a este momento.» <!-- error: cat.precio.vigencia_en_el_pasado --> | La fecha ya pasó | Deje el campo vacío o ponga una fecha futura |
-| «Ya hay un precio programado que se traslapa con esa fecha. Cancélelo antes o elija otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Hay otro precio programado | Cancele el programado o elija una fecha posterior |
-| «El archivo tiene errores: no se aplicó nada.» <!-- error: cat.importacion.con_errores --> | Alguna fila no es válida | Corrija las filas y simule de nuevo |
-| «El importe sale del rango que fija la política de la empresa para esta lista.» <!-- error: cat.precio_sucursal.fuera_de_politica --> | El precio de sucursal está fuera de lo permitido | Capture un importe dentro del rango que se muestra |
-| «No tienes permiso para realizar esta acción.» | Su usuario no tiene el permiso | Pida el permiso al administrador |
-| «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Alguien guardó antes que usted | Cierre, vuelva a abrir y repita el cambio |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | La computadora no alcanza al servidor | Revise la red |
+| Mensaje exacto                                                                                                                                | Qué significa                                    | Qué hacer                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------- |
+| «Ya existe un concepto con ese código.» <!-- error: cat.concepto.codigo_repetido -->                                                          | El código interno ya está usado                  | Búsquelo en la lista o use otro código             |
+| «Ese código de barras o secundario ya lo usa otro concepto.» <!-- error: cat.codigo.repetido -->                                              | El código pertenece a otro producto              | Revise el código capturado                         |
+| «La categoría, la marca, la unidad o el impuesto elegido no existe o está inactivo.» <!-- error: cat.concepto.referencia_no_valida -->        | Lo elegido ya no se puede usar                   | Cierre, vuelva a abrir y elija otro                |
+| «El importe es igual al precio vigente: no hay nada que cambiar.» <!-- error: cat.precio.sin_cambio -->                                       | El precio es el mismo                            | No capture nada o cambie el importe                |
+| «La vigencia no puede ser anterior a este momento.» <!-- error: cat.precio.vigencia_en_el_pasado -->                                          | La fecha ya pasó                                 | Deje el campo vacío o ponga una fecha futura       |
+| «Ya hay un precio programado que se traslapa con esa fecha. Cancélelo antes o elija otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Hay otro precio programado                       | Cancele el programado o elija una fecha posterior  |
+| «El archivo tiene errores: no se aplicó nada.» <!-- error: cat.importacion.con_errores -->                                                    | Alguna fila no es válida                         | Corrija las filas y simule de nuevo                |
+| «El importe sale del rango que fija la política de la empresa para esta lista.» <!-- error: cat.precio_sucursal.fuera_de_politica -->         | El precio de sucursal está fuera de lo permitido | Capture un importe dentro del rango que se muestra |
+| «No tienes permiso para realizar esta acción.»                                                                                                | Su usuario no tiene el permiso                   | Pida el permiso al administrador                   |
+| «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.»             | Alguien guardó antes que usted                   | Cierre, vuelva a abrir y repita el cambio          |
+| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.»                                                         | La computadora no alcanza al servidor            | Revise la red                                      |
 
 Los demás mensajes están en la [referencia por pantalla](referencia.md).
 

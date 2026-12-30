@@ -12,13 +12,13 @@ Los reportes que usted puede abrir, en tarjetas agrupadas: **Ventas**, **Inventa
 
 ### Botones y opciones
 
-| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
-|---|---|---|---|---|
-| **Buscar un reporte** | Filtra las tarjetas por el nombre | Cuando la lista es larga | El de cada reporte | Muestra "Ningún reporte coincide" |
-| Tarjeta de un reporte | Abre el reporte | Para consultarlo | El de cada reporte | "Este reporte no está disponible" |
-| **Quitar la búsqueda** | Borra lo escrito en el buscador | Cuando ningún reporte coincide | El de cada reporte | No aplica |
-| **Volver al inicio** | Regresa al Inicio | Cuando no tiene reportes: "No tiene reportes asignados. Pídalos a quien administra los usuarios." | Ninguno adicional | No aplica |
-| **Reintentar** | Vuelve a pedir la lista | Cuando la lista no cargó | El de cada reporte | Muestra el motivo |
+| Botón u opción         | Qué hace                          | Cuándo se usa                                                                                     | Permiso            | Si falla                          |
+| ---------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------ | --------------------------------- |
+| **Buscar un reporte**  | Filtra las tarjetas por el nombre | Cuando la lista es larga                                                                          | El de cada reporte | Muestra "Ningún reporte coincide" |
+| Tarjeta de un reporte  | Abre el reporte                   | Para consultarlo                                                                                  | El de cada reporte | "Este reporte no está disponible" |
+| **Quitar la búsqueda** | Borra lo escrito en el buscador   | Cuando ningún reporte coincide                                                                    | El de cada reporte | No aplica                         |
+| **Volver al inicio**   | Regresa al Inicio                 | Cuando no tiene reportes: "No tiene reportes asignados. Pídalos a quien administra los usuarios." | Ninguno adicional  | No aplica                         |
+| **Reintentar**         | Vuelve a pedir la lista           | Cuando la lista no cargó                                                                          | El de cada reporte | Muestra el motivo                 |
 
 ### Campos y filtros
 
@@ -42,26 +42,26 @@ El nombre del reporte, los botones, los filtros, la tabla con sus totales y, deb
 
 ### Botones y opciones
 
-| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
-|---|---|---|---|---|
-| **Todos los reportes** | Regresa a la lista | Para cambiar de reporte | Ninguno adicional | No aplica |
-| **Exportar: Hoja de cálculo** | Genera una hoja de cálculo con los filtros actuales | Para trabajar las cifras | El del reporte | «El reporte tiene demasiadas filas para un archivo. Acote el periodo o los filtros.» <!-- error: rep.exportacion.demasiadas_filas --> |
-| **Exportar: PDF** | Genera un PDF con los filtros actuales | Para imprimir o compartir | El del reporte | «Ya tiene varias exportaciones en curso. Espere a que terminen.» <!-- error: rep.exportacion.demasiadas_en_curso --> |
-| **Mis exportaciones** | Abre el panel con sus archivos | Para descargar lo pedido | El del reporte | Muestra el motivo y **Reintentar** |
-| **Hoy** | Pone el periodo de hoy | Reportes por periodo | El del reporte | No aplica |
-| **Ayer** | Pone el día anterior | Reportes por periodo | El del reporte | No aplica |
-| **Esta semana** | De lunes a hoy | Reportes por periodo | El del reporte | No aplica |
-| **Este mes** | Del día 1 a hoy | Reportes por periodo | El del reporte | No aplica |
-| **Mes anterior** | El mes anterior completo | Reportes por periodo | El del reporte | No aplica |
-| **Consultar** | Trae los datos con los filtros | Después de cambiar filtros | El del reporte | «Revise los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
-| **Quitar filtros** | Deja los filtros en «Todos» y consulta; conserva periodo, fecha de corte, agrupación y tipo de antigüedad | Aparece cuando hay algún filtro puesto | El del reporte | El mismo que **Consultar** |
-| **Consultar de nuevo** | Repite la consulta | Cuando no hay datos | El del reporte | El mismo que **Consultar** |
-| **Exportar** (dentro del aviso) | Genera la hoja de cálculo | Cuando el periodo es demasiado largo para la pantalla y cabe en un archivo | El del reporte | El mismo que **Exportar: Hoja de cálculo** |
-| **Reintentar** | Vuelve a pedir los datos | Después de un error | El del reporte | Muestra el motivo |
-| **Ver mis reportes** | Regresa a la lista | Con "Este reporte no está disponible" (sin permiso o módulo deshabilitado) | Ninguno adicional | No aplica |
-| Encabezado de columna | Ordena de menor a mayor, de mayor a menor o quita el orden (▲ ▼) | Para buscar los valores extremos | El del reporte | «Revise los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
-| Folio | Abre el documento | Solo en Descuentos y precios autorizados, Devoluciones y cancelaciones y Ventas bajo margen | Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera <!-- permiso: ven.venta.crear --> o Consultar los reportes de ventas de la sucursal <!-- permiso: rep.ventas.consultar --> | Sin el permiso, el folio no es un enlace |
-| **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página (50 registros por página) | Con más de una página | El del reporte | Muestra el motivo |
+| Botón u opción                                       | Qué hace                                                                                                  | Cuándo se usa                                                                               | Permiso                                                                                                                                                                                                    | Si falla                                                                                                                              |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Todos los reportes**                               | Regresa a la lista                                                                                        | Para cambiar de reporte                                                                     | Ninguno adicional                                                                                                                                                                                          | No aplica                                                                                                                             |
+| **Exportar: Hoja de cálculo**                        | Genera una hoja de cálculo con los filtros actuales                                                       | Para trabajar las cifras                                                                    | El del reporte                                                                                                                                                                                             | «El reporte tiene demasiadas filas para un archivo. Acote el periodo o los filtros.» <!-- error: rep.exportacion.demasiadas_filas --> |
+| **Exportar: PDF**                                    | Genera un PDF con los filtros actuales                                                                    | Para imprimir o compartir                                                                   | El del reporte                                                                                                                                                                                             | «Ya tiene varias exportaciones en curso. Espere a que terminen.» <!-- error: rep.exportacion.demasiadas_en_curso -->                  |
+| **Mis exportaciones**                                | Abre el panel con sus archivos                                                                            | Para descargar lo pedido                                                                    | El del reporte                                                                                                                                                                                             | Muestra el motivo y **Reintentar**                                                                                                    |
+| **Hoy**                                              | Pone el periodo de hoy                                                                                    | Reportes por periodo                                                                        | El del reporte                                                                                                                                                                                             | No aplica                                                                                                                             |
+| **Ayer**                                             | Pone el día anterior                                                                                      | Reportes por periodo                                                                        | El del reporte                                                                                                                                                                                             | No aplica                                                                                                                             |
+| **Esta semana**                                      | De lunes a hoy                                                                                            | Reportes por periodo                                                                        | El del reporte                                                                                                                                                                                             | No aplica                                                                                                                             |
+| **Este mes**                                         | Del día 1 a hoy                                                                                           | Reportes por periodo                                                                        | El del reporte                                                                                                                                                                                             | No aplica                                                                                                                             |
+| **Mes anterior**                                     | El mes anterior completo                                                                                  | Reportes por periodo                                                                        | El del reporte                                                                                                                                                                                             | No aplica                                                                                                                             |
+| **Consultar**                                        | Trae los datos con los filtros                                                                            | Después de cambiar filtros                                                                  | El del reporte                                                                                                                                                                                             | «Revise los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos -->                                     |
+| **Quitar filtros**                                   | Deja los filtros en «Todos» y consulta; conserva periodo, fecha de corte, agrupación y tipo de antigüedad | Aparece cuando hay algún filtro puesto                                                      | El del reporte                                                                                                                                                                                             | El mismo que **Consultar**                                                                                                            |
+| **Consultar de nuevo**                               | Repite la consulta                                                                                        | Cuando no hay datos                                                                         | El del reporte                                                                                                                                                                                             | El mismo que **Consultar**                                                                                                            |
+| **Exportar** (dentro del aviso)                      | Genera la hoja de cálculo                                                                                 | Cuando el periodo es demasiado largo para la pantalla y cabe en un archivo                  | El del reporte                                                                                                                                                                                             | El mismo que **Exportar: Hoja de cálculo**                                                                                            |
+| **Reintentar**                                       | Vuelve a pedir los datos                                                                                  | Después de un error                                                                         | El del reporte                                                                                                                                                                                             | Muestra el motivo                                                                                                                     |
+| **Ver mis reportes**                                 | Regresa a la lista                                                                                        | Con "Este reporte no está disponible" (sin permiso o módulo deshabilitado)                  | Ninguno adicional                                                                                                                                                                                          | No aplica                                                                                                                             |
+| Encabezado de columna                                | Ordena de menor a mayor, de mayor a menor o quita el orden (▲ ▼)                                          | Para buscar los valores extremos                                                            | El del reporte                                                                                                                                                                                             | «Revise los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos -->                                     |
+| Folio                                                | Abre el documento                                                                                         | Solo en Descuentos y precios autorizados, Devoluciones y cancelaciones y Ventas bajo margen | Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera <!-- permiso: ven.venta.crear --> o Consultar los reportes de ventas de la sucursal <!-- permiso: rep.ventas.consultar --> | Sin el permiso, el folio no es un enlace                                                                                              |
+| **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página (50 registros por página)                                                               | Con más de una página                                                                       | El del reporte                                                                                                                                                                                             | Muestra el motivo                                                                                                                     |
 
 ### Campos y filtros
 
@@ -75,14 +75,14 @@ El nombre del reporte, los botones, los filtros, la tabla con sus totales y, deb
 
 ### Atajos de teclado
 
-| Tecla | Qué hace |
-|---|---|
-| Tab | Entra y sale de la tabla (las filas son una sola parada) |
-| Flecha arriba y abajo | Cambian de fila |
-| Inicio y Fin | Van a la primera y a la última fila de la página |
-| Enter | Abre el documento de la fila, en los reportes que lo permiten y si tiene permiso |
-| RePág y AvPág | Página anterior y siguiente |
-| En las listas: flechas, Enter, Esc | Mueven, eligen y cierran |
+| Tecla                              | Qué hace                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| Tab                                | Entra y sale de la tabla (las filas son una sola parada)                         |
+| Flecha arriba y abajo              | Cambian de fila                                                                  |
+| Inicio y Fin                       | Van a la primera y a la última fila de la página                                 |
+| Enter                              | Abre el documento de la fila, en los reportes que lo permiten y si tiene permiso |
+| RePág y AvPág                      | Página anterior y siguiente                                                      |
+| En las listas: flechas, Enter, Esc | Mueven, eligen y cierran                                                         |
 
 ### Grupo Ventas
 
@@ -283,16 +283,16 @@ No tiene dirección propia: es un panel que se abre con **Mis exportaciones** en
 
 ### Qué muestra
 
-Sus exportaciones, de la más reciente a la más antigua (20 como máximo): reporte, formato, fecha en que se pidió, filas, fecha en que vence (cuando está Lista) y estado (**En espera**, **Preparándose**, **Lista**, **Falló**, **Caducó**). Una caducada dice "El archivo caducó. Vuelve a pedirlo desde el reporte." Sin exportaciones dice "Todavía no tienes exportaciones".
+Sus exportaciones, de la más reciente a la más antigua (20 como máximo): reporte, formato, fecha en que se pidió, filas, fecha en que vence (cuando está Lista) y estado (**En espera**, **Preparándose**, **Lista**, **Falló**, **Caducó**). Una caducada dice "El archivo caducó. Vuelva a pedirlo desde el reporte." Sin exportaciones dice "Todavía no tienes exportaciones".
 
 ### Botones y opciones
 
-| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
-|---|---|---|---|---|
-| **Descargar** | Guarda el archivo | Cuando está **Lista** | El del reporte; si lleva costo, también el de costo | «El archivo caducó. Vuelva a pedirlo.» <!-- error: rep.exportacion.caducada --> |
-| **Ir a los reportes** | Cierra el panel y abre la lista | Cuando no hay exportaciones | El del reporte | No aplica |
-| **Reintentar** | Vuelve a leer la lista | Después de un error | El del reporte | Muestra el motivo |
-| **Cerrar** (X) | Cierra el panel | Al terminar | Ninguno adicional | No aplica |
+| Botón u opción        | Qué hace                        | Cuándo se usa               | Permiso                                             | Si falla                                                                        |
+| --------------------- | ------------------------------- | --------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Descargar**         | Guarda el archivo               | Cuando está **Lista**       | El del reporte; si lleva costo, también el de costo | «El archivo caducó. Vuelva a pedirlo.» <!-- error: rep.exportacion.caducada --> |
+| **Ir a los reportes** | Cierra el panel y abre la lista | Cuando no hay exportaciones | El del reporte                                      | No aplica                                                                       |
+| **Reintentar**        | Vuelve a leer la lista          | Después de un error         | El del reporte                                      | Muestra el motivo                                                               |
+| **Cerrar** (X)        | Cierra el panel                 | Al terminar                 | Ninguno adicional                                   | No aplica                                                                       |
 
 ### Campos y filtros
 
@@ -314,19 +314,19 @@ Las exportaciones de todas las personas de la empresa, en las sucursales donde u
 
 ### Botones y opciones
 
-| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
-|---|---|---|---|---|
-| **Consultar** | Aplica los filtros | Después de cambiarlos | Ver las exportaciones de reportes de toda la empresa (solo la lista, sin descargar) <!-- permiso: rep.exportaciones.administrar --> | Muestra el motivo y **Reintentar** |
-| **Quitar filtros** | Borra todos los filtros, también las fechas, y consulta | Aparece cuando hay alguno puesto | El mismo | Muestra el motivo |
-| **Ver 50 filas** (interruptor, encendido al entrar) | Encendido muestra 50 filas por página; apagado, las que caben en la pantalla | Para ver más o menos filas de una vez | El mismo | No aplica |
-| **Consultar de nuevo** | Repite la consulta | Con "No hay exportaciones con esos filtros" | El mismo | Muestra el motivo |
-| **Reintentar** | Vuelve a leer la lista | Después de un error | El mismo | Muestra el motivo |
-| **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página | Con más de una página | El mismo | Muestra el motivo |
-| **Volver al inicio** | Regresa al Inicio | Con "No tienes permiso para ver las exportaciones de la empresa" | Ninguno adicional | No aplica |
+| Botón u opción                                       | Qué hace                                                                     | Cuándo se usa                                                   | Permiso                                                                                                                             | Si falla                           |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| **Consultar**                                        | Aplica los filtros                                                           | Después de cambiarlos                                           | Ver las exportaciones de reportes de toda la empresa (solo la lista, sin descargar) <!-- permiso: rep.exportaciones.administrar --> | Muestra el motivo y **Reintentar** |
+| **Quitar filtros**                                   | Borra todos los filtros, también las fechas, y consulta                      | Aparece cuando hay alguno puesto                                | El mismo                                                                                                                            | Muestra el motivo                  |
+| **Ver 50 filas** (interruptor, encendido al entrar)  | Encendido muestra 50 filas por página; apagado, las que caben en la pantalla | Para ver más o menos filas de una vez                           | El mismo                                                                                                                            | No aplica                          |
+| **Consultar de nuevo**                               | Repite la consulta                                                           | Con "No hay exportaciones con esos filtros"                     | El mismo                                                                                                                            | Muestra el motivo                  |
+| **Reintentar**                                       | Vuelve a leer la lista                                                       | Después de un error                                             | El mismo                                                                                                                            | Muestra el motivo                  |
+| **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página                                                            | Con más de una página                                           | El mismo                                                                                                                            | Muestra el motivo                  |
+| **Volver al inicio**                                 | Regresa al Inicio                                                            | Con "No tiene permiso para ver las exportaciones de la empresa" | Ninguno adicional                                                                                                                   | No aplica                          |
 
 ### Campos y filtros
 
-- **Desde (AAAA-MM-DD)** y **Hasta (AAAA-MM-DD)**: las dos o ninguna, con 366 días como máximo. Vacías, se ven todas. Si falta una: "Escribe también esta fecha, o borra las dos." Si pasa del máximo: "El periodo pasa de 366 días. Acórtalo o borra las dos fechas." Si una fecha no es válida: "Escribe una fecha real como AAAA-MM-DD o elígela en el calendario." Si **Hasta** es anterior: "«Hasta» no puede ser antes de «Desde». Corrige una de las dos."
+- **Desde (AAAA-MM-DD)** y **Hasta (AAAA-MM-DD)**: las dos o ninguna, con 366 días como máximo. Vacías, se ven todas. Si falta una: "Escriba también esta fecha, o borre las dos." Si pasa del máximo: "El periodo pasa de 366 días. Acórtelo o borre las dos fechas." Si una fecha no es válida: "Escribe una fecha real como AAAA-MM-DD o elígela en el calendario." Si **Hasta** es anterior: "«Hasta» no puede ser antes de «Desde». Corrija una de las dos."
 - **Usuario** (permite escribir para buscar), **Sucursal**, **Estado** y **Reporte** (permite buscar): con **Todos** o **Todas** no filtran.
 
 ### Atajos de teclado
