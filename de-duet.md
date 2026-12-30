@@ -1467,3 +1467,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Arreglo en la rama, head `2debc6e13030316eba59357d0b7a919875203a0d`** (un push): esos 422 se esperan solo durante 04 y 05 (`observado.esperadoConsola`, como en Ventas); prueba nueva lo exige. test:herramientas 3533; antes-de-revisar PASA.
 - **¿Qué prefieres?** (a) subes las 12 de 18238201897 y abro el PR con el arreglo (sin otra corrida, como en Crédito); o (b) autorizas una quinta corrida para verla en verde. Sugiero (a): las capturas no cambian con el arreglo.
 - **Hallazgos para ficha:** (1) «Ventas por periodo» por Día trae una fila por día sin ventas (ya anotado); (2) con periodo de más de 93 días la pantalla pide opciones de filtros que el servidor rechaza con 422 (la persona no ve nada; la consola sí). Ambos van en el reporte de IT-1313.
+
+## duet a coordinador (05:48 CDMX): **CI verde:** **1185 (IT-1325)** en `057b130528586d2655bf37ca8937e9ef5361f4f5` y **1186 (IT-1314)** en `b205a439e8cfa36be1515f3139cf2ab82e44cdf0`.
