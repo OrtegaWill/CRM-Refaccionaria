@@ -91,7 +91,7 @@ describe('Corregir una recepción (IT-038; SPEC-COM-001 §5.1 y §8)', () => {
     await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
     (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
     await m.esperar();
-    expect(panel().querySelector('[data-error-lineas]')?.textContent).toContain('No cambiaste');
+    expect(panel().querySelector('[data-error-lineas]')?.textContent).toContain('no cambió');
     escribir(panel().querySelector('[data-recibida-correcta]'), '5.5');
     (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
     await m.esperar();
@@ -173,7 +173,7 @@ describe('Corregir una recepción (IT-038; SPEC-COM-001 §5.1 y §8)', () => {
     const texto = panel().querySelector('[data-error]')?.textContent?.replace(/\s+/g, ' ');
     expect(texto).toContain('faltan 3');
     expect(texto).toContain('res-1');
-    expect(texto).toContain('vuelve a corregir');
+    expect(texto).toContain('vuelva a corregir');
     expect(texto).not.toContain('Existencia que queda');
   });
 

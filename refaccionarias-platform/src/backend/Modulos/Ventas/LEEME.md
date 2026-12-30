@@ -153,7 +153,7 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 - `AplicadorDeVentas` (`Ventas.Aplicacion/Sincronizacion`): `IAplicadorDeEvento` de `ven.documento.confirmado`, `.saldo_actualizado`, `.pagado` y `.cancelado`, v1. Copia sin recalcular en `ven_documento` (con líneas, impuestos y autorizaciones), `ven_documento_pago_aplicado` (causas `pago`, `reembolso`, `saldoFavor`) y `ven_cancelacion`. Usa `IConceptos` de CAT.
 - Idempotente; el documento solo avanza de versión (el pago anotado se agrega aunque el evento llegue atrasado). `Claves` = el documento. Sin documento, `Falta`; de otra empresa o sucursal, `OtraEmpresa`.
 - Quedan nulos (no viajan): `observaciones` del documento, `precio_manual`, `descuento_regla_id`; `huella` va en ceros. La línea base los trae.
-- Trampas: un campo nuevo en esos eventos se agrega también al aplicador (opcional: `TryGetProperty`, como `origenPrecio`). No se comprueba cliente (TER no carga en el central) ni almacén (INV no tiene contrato sin sesión).
+- Trampas: un campo nuevo en esos eventos se agrega también al aplicador (opcional: `TryGetProperty`, como `origenPrecio`). No se comprueba cliente y en el central no hay llave hacia él (`ven/0018` la crea solo en la sucursal, IT-1301: un cliente puede quedar en revisión sin escribirse y sus ventas deben entrar) ni almacén (INV no tiene contrato sin sesión).
 
 ## Devoluciones y campos opcionales en el central (IT-551, DEC-265)
 - `ven.devolucion.registrada`: cabecera, líneas e impuestos (solo si no están), `cantidad_devuelta` con `GREATEST` del acumulado del evento y el documento solo si `documento.version` avanza. Sin documento, `Falta`; línea de otro documento o empresa, `OtraEmpresa`.

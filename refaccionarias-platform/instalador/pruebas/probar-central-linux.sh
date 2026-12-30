@@ -81,12 +81,12 @@ pasa "revisiones 1, 2 y 8 (comprobaciones estáticas y valor_cnf)"
 ln -s /etc "$T/enlace"; camino_con_enlaces "$T/enlace/x" && ! camino_con_enlaces "$(cd "$T" && pwd -P)" || falla "revisión 2.º ciclo: camino_con_enlaces"
 for r in /. /./etc /tmp/. /opt// /var/lib// /home// /opt/x/../y; do ! ruta_normal "$r" || falla "ruta_normal debía rechazar '$r'"; done
 # El USO: instalar.sh de verdad (paquete falso, nada se instala) sale con 2 con cada ruta peligrosa.
-mkdir -p "$T/falso/lib" "$T/falso/servidor" "$T/falso/portal"; cp "$INST/central/instalar.sh" "$T/falso/"; cp "$INST/central/lib/central.sh" "$INST/linux/lib/comun.sh" "$INST/linux/lib/cifrado.sh" "$T/falso/lib/"
+mkdir -p "$T/falso/lib" "$T/falso/servidor" "$T/falso/portal"; cp "$INST/central/instalar.sh" "$T/falso/"; cp "$INST/central/lib/central.sh" "$INST/central/lib/autoridad-central.sh" "$INST/linux/lib/comun.sh" "$INST/linux/lib/cifrado.sh" "$T/falso/lib/"
 for r in / /. /./etc /tmp/. /opt// /var/lib// /home// /etc/x /usr/x /opt /var/lib; do
-  rc=0; "$T/falso/instalar.sh" --carpeta "$r" --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
+  rc=0; "$T/falso/instalar.sh" --red publico --carpeta "$r" --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
   [ "$rc" -eq 2 ] || falla "instalar.sh --carpeta '$r' debía salir con 2 (salió $rc)"
 done
-rc=0; "$T/falso/instalar.sh" --carpeta /opt/ok-x --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
+rc=0; "$T/falso/instalar.sh" --red publico --carpeta /opt/ok-x --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
 [ "$rc" -ne 2 ] || falla "una carpeta válida no debía salir con 2"
 pasa "--carpeta peligrosa sale con 2 desde instalar.sh"
 # valor_cnf se usa al escribir el .cnf de administrador.
@@ -152,10 +152,11 @@ pasa "IT-759b procesos_en_puerto: Caddy propio + proxy del runner no es otro pro
 [ "$(uname -s)" = Linux ] && [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ] || { echo "Hace falta Linux con systemd y administrador (la VM del runner)." >&2; exit 2; }
 { [ "${GITHUB_ACTIONS:-}" = true ] || [ "${PLATAFORMA_VM_DESECHABLE:-}" = 1 ]; } || { echo "Esta prueba instala servicios de verdad: use la VM del runner o PLATAFORMA_VM_DESECHABLE=1." >&2; exit 2; }
 SV="prueba-central"; C="/opt/prueba-central"; DOM="central.prueba.test"; BD="central"
+DOM2="central2.prueba.test"   # IT-1263: el nombre al que se cambia al repetir
 [ ! -e "$C" ] && [ ! -e "/etc/systemd/system/$SV.service" ] && ! getent passwd "$SV" > /dev/null || { echo "Ya hay una instalación '$SV': no se pisa." >&2; exit 2; }
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
 # Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
-# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y hace falta el enlace.
+# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y el enlace lo crea el instalador (IT-1269).
 if command -v apt-get > /dev/null; then
   paquetes=()
   hay_biblioteca libaio.so.1 || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
@@ -167,17 +168,21 @@ if command -v apt-get > /dev/null; then
     tail -5 "$T/apt.txt"
     ldconfig
   fi
-  if ! hay_biblioteca libaio.so.1; then
-    real="$(ldconfig -p | awk '/libaio\.so\.1t64/{print $NF; exit}')"
-    [ -n "$real" ] || falla "no hay libaio.so.1 ni libaio.so.1t64 después de instalar los paquetes"
-    ln -sf "$real" /usr/lib/x86_64-linux-gnu/libaio.so.1; ldconfig; echo "enlace libaio.so.1 -> $real"
-  fi
-  for lib in libaio.so.1 libnuma.so.1; do hay_biblioteca "$lib" || falla "falta la biblioteca $lib después de preparar la VM"; done
+  hay_biblioteca libnuma.so.1 || falla "falta la biblioteca libnuma.so.1 después de preparar la VM"
+  hay_biblioteca libaio.so.1 || hay_biblioteca libaio.so.1t64 || falla "no hay libaio.so.1 ni libaio.so.1t64 después de preparar la VM"
 fi
+# IT-1269: donde el paquete trae libaio.so.1t64 (Ubuntu 24.04 o más nuevo), el enlace libaio.so.1 lo crea el instalador, no esta preparación.
+LIBAIO=/usr/lib/x86_64-linux-gnu/libaio.so.1
+if [ -e "${LIBAIO}t64" ]; then { [ ! -e "$LIBAIO" ] && [ ! -L "$LIBAIO" ]; } || falla "AC-1269: $LIBAIO ya existe antes de instalar"; fi
+enlace_libaio() {  # después de instalar
+  [ -e "${LIBAIO}t64" ] || return 0
+  [ "$(readlink "$LIBAIO")" = libaio.so.1t64 ] || falla "AC-1269: el instalador debía crear $LIBAIO -> libaio.so.1t64"
+  pasa "AC-1269 el instalador creó el enlace libaio.so.1 -> libaio.so.1t64"
+}
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
-COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM,DNS:$DOM2" 2> /dev/null
+COMUN=(--red publico --carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
 MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
 NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
 RC=0
@@ -230,6 +235,7 @@ inst "COPIAS HECHAS
 kill "$SAMP" 2> /dev/null || true; wait "$SAMP" 2> /dev/null || true; SAMP=""
 if [ "$RC" -ne 4 ]; then cat "$T/terminal.txt" >&2; falla "CA-1: la instalación nueva debía salir con 4 (certificado de prueba) y salió $RC"; fi
 grep -q 'Certificado de PRUEBA' "$T/terminal.txt" || falla "CA-1: falta el aviso del certificado de prueba"
+enlace_libaio
 cp "$T/terminal.txt" "$T/terminal-nueva.txt"
 VER="curl -sk --max-time 15 --resolve $DOM:443:127.0.0.1"
 code() { $VER -o "$T/cuerpo.txt" -w '%{http_code}' "https://$DOM$1"; }
@@ -381,7 +387,8 @@ done
 pasa "CA-10 las dos invitaciones solo en la terminal (ni instalacion.log ni journal)"
 
 # ---------------------------------------------------------------- CA-2
-PID_ANTES="$(systemctl show -p MainPID --value "$SV.service")"
+PID_ANTES="$(systemctl show -p MainPID --value "$SV.service")"; PID_CADDY_ANTES="$(systemctl show -p MainPID --value "$SV-caddy.service")"
+[ "$PID_CADDY_ANTES" -gt 1 ] || falla "IT-1263 4: Caddy debía estar en marcha antes de repetir"
 ANTES="$(suma "$C")"; CLAVE_ANTES="$(sha256sum "$CLAVE")"; ENT_ANTES="$(sha256sum "$ENT" "$SEC/migrar.env")"; LLAVES_ANTES="$(sha256sum "$SEC"/mysql-*.clave)"
 inst "" "${NUEVA[@]}" --clave-firma generar
 [ "$RC" -eq 4 ] || { cat "$T/terminal.txt" >&2; falla "CA-2: repetir debía salir con 4 y salió $RC"; }
@@ -389,7 +396,25 @@ inst "" "${NUEVA[@]}" --clave-firma generar
 [ "$(sha256sum "$CLAVE")" = "$CLAVE_ANTES" ] && [ "$(sha256sum "$ENT" "$SEC/migrar.env")" = "$ENT_ANTES" ] && [ "$(sha256sum "$SEC"/mysql-*.clave)" = "$LLAVES_ANTES" ] \
   || falla "CA-2: cambiaron la clave de firma, las llaves del portal o las contraseñas"
 [ "$(systemctl show -p MainPID --value "$SV.service")" = "$PID_ANTES" ] || falla "CA-2: cambió el MainPID del servicio"
-pasa "CA-2 repetir con la misma versión no cambia archivos, llaves, clave de firma ni MainPID"
+[ "$(systemctl show -p MainPID --value "$SV-caddy.service")" = "$PID_CADDY_ANTES" ] || falla "IT-1263 4: repetir sin cambios reinició Caddy (cambió su MainPID)"
+pasa "CA-2 repetir con la misma versión no cambia archivos, llaves, clave de firma ni MainPID (tampoco el de Caddy)"
+
+# ---------------------------------------------------------------- IT-1263 criterio 1: repetir con la misma versión y otro --dominio
+# salud_de NOMBRE: la salud del central responde por ese nombre. Solo eso distingue el nombre servido (Caddy redirige a https cualquier nombre en el 80).
+salud_de() { [ "$(curl -sk --max-time 15 --resolve "$1:443:127.0.0.1" -o "$T/cuerpo.txt" -w '%{http_code}' "https://$1/api/v1/salud" 2> /dev/null || true)" = 200 ] && grep -q '"modo":"central"' "$T/cuerpo.txt"; }
+# otro_dominio NUEVO ANTERIOR: repite con --dominio NUEVO; Caddy debe servir NUEVO y dejar de servir ANTERIOR.
+otro_dominio() {
+  inst "" "${NUEVA[@]}" --clave-firma generar --dominio "$1"
+  [ "$RC" -eq 4 ] || { tail -20 "$T/terminal.txt" >&2; falla "IT-1263 1: repetir con --dominio $1 debía salir con 4 y salió $RC"; }
+  salud_de "$1" || falla "IT-1263 1: Caddy no sirve el nombre nuevo $1"
+  ! salud_de "$2" || falla "IT-1263 1: Caddy sigue sirviendo el nombre anterior $2"
+}
+salud_de "$DOM" || falla "IT-1263 1: control: $DOM debía responder la salud antes de cambiar"
+! salud_de "$DOM2" || falla "IT-1263 1: control: $DOM2 no debía responder la salud antes de cambiar"
+otro_dominio "$DOM2" "$DOM"
+otro_dominio "$DOM" "$DOM2"
+[ "$(suma "$C")" = "$ANTES" ] || falla "IT-1263 1: al volver al nombre original la carpeta debía quedar como antes"
+pasa "IT-1263 1 repetir con otro --dominio termina bien y Caddy sirve el nombre nuevo (ida y vuelta)"
 
 # ---------------------------------------------------------------- CA-5: reinstalar, sin copias, reemplazo
 for malo in publica rsa p384; do

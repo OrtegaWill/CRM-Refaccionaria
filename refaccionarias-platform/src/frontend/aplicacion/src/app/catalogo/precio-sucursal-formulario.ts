@@ -148,7 +148,7 @@ export class PrecioSucursalFormulario {
       confirmar(this.superposicion, {
         titulo: 'Cerrar sin confirmar',
         mensaje:
-          'El precio pudo quedar guardado. Antes de repetirlo, revisa el historial de precios de sucursal.',
+          'El precio pudo quedar guardado. Antes de repetirlo, revise el historial de precios de sucursal.',
         textoConfirmar: 'Cerrar',
         destructiva: true,
       }),
@@ -180,17 +180,17 @@ export class PrecioSucursalFormulario {
 
   /** El cuerpo exacto del alta, o `null` si falta algo (los errores quedan en su campo). */
   private armar(): DatosDePrecioDeSucursal | null {
-    this.errorLista.set(this.listaPrecioId() ? null : 'Elige la lista.');
-    this.errorConcepto.set(this.conceptoId() ? null : 'Elige el concepto.');
+    this.errorLista.set(this.listaPrecioId() ? null : 'Elija la lista.');
+    this.errorConcepto.set(this.conceptoId() ? null : 'Elija el concepto.');
     const importe = aImporte(this.importe());
     this.errorImporte.set(
-      importe === null ? 'Escribe un importe con punto decimal y hasta dos decimales.' : null,
+      importe === null ? 'Escriba un importe con punto decimal y hasta dos decimales.' : null,
     );
     const desde =
       this.vigenteDesde().trim() === '' ? undefined : (aFechaIso(this.vigenteDesde()) ?? 'mal');
-    this.errorFecha.set(desde === 'mal' ? 'Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.' : null);
+    this.errorFecha.set(desde === 'mal' ? 'Use AAAA-MM-DD o AAAA-MM-DD HH:mm.' : null);
     const motivo = this.motivo().trim();
-    this.errorMotivo.set(motivo ? null : 'Escribe el motivo.');
+    this.errorMotivo.set(motivo ? null : 'Escriba el motivo.');
     if (this.errorLista() || this.errorConcepto() || importe === null || desde === 'mal' || !motivo)
       return null;
     return {
@@ -222,7 +222,7 @@ export class PrecioSucursalFormulario {
         r.ok
           ? 'El precio de sucursal quedó guardado.'
           : envio.destino === 'por-confirmar'
-            ? 'No sabemos si el precio de sucursal quedó guardado: revisa el historial antes de repetirlo.'
+            ? 'No sabemos si el precio de sucursal quedó guardado: revise el historial antes de repetirlo.'
             : `El precio de sucursal no se guardó. ${r.error.mensaje}`,
       );
       return;
@@ -242,7 +242,7 @@ export class PrecioSucursalFormulario {
         ? {
             ...r.error,
             mensaje:
-              'Otra persona registró un precio de este concepto al mismo tiempo. Revisa el historial antes de repetirlo.',
+              'Otra persona registró un precio de este concepto al mismo tiempo. Revise el historial antes de repetirlo.',
           }
         : r.error,
     );

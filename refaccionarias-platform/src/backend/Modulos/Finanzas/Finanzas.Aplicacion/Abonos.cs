@@ -1,4 +1,8 @@
 using System.Data.Common;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -12,7 +16,7 @@ namespace Plataforma.Finanzas.Aplicacion;
 /// <summary>Un abono tal como está en la base.</summary>
 public sealed record AbonoFila(
     Guid Id, string FolioSerie, long FolioNumero, Guid TerceroId, decimal Importe, string? ExcedenteTipo, Guid? SaldoFavorId, string Estado, Guid? TurnoId, Guid? ReversaId, Guid? ReversaMotivoId,
-    Guid? ReversaAutorizacionId, DateTimeOffset? RevertidoEn, DateTimeOffset CreadoEn, Guid? CreadoPor, int Version, string Folio, decimal Cambio, decimal SaldoRestanteDelCliente);
+    Guid? ReversaAutorizacionId, DateTimeOffset? RevertidoEn, DateTimeOffset CreadoEn, Guid? CreadoPor, int Version, string Folio, decimal Cambio, decimal SaldoRestanteDelCliente, DescuentoAplicado? Descuento);
 
 /// <summary><see cref="IAbonos"/> (SPEC-FIN-001 §5.1, «Abono» y «Reversa de un abono»): POS abre la transacción; FIN bloquea y aplica sobre los saldos ya bloqueados.</summary>
 public sealed class Abonos(
@@ -22,13 +26,21 @@ public sealed class Abonos(
     public const string TipoDeFolio = "fin.abono";
     public const string OrigenDeAbono = "fin.abono";
 
+    /// <summary>El tipo de la fila del libro que resta el descuento por liquidación (SPEC-FIN-001 §15.2, R-DL-7). No es dinero.</summary>
+    public const string TipoDescuento = "descuento";
+
+    /// <summary>La acción con que el descuento queda en la bitácora.</summary>
+    public const string AccionDescuento = "descuento";
+
     public const string SeleccionDeAbono =
-        "SELECT id, folio_serie, folio_numero, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, reversa_id, reversa_motivo_id, reversa_autorizacion_id, revertido_en, creado_en, creado_por, version, folio, cambio, saldo_restante_cliente "
+        "SELECT id, folio_serie, folio_numero, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, reversa_id, reversa_motivo_id, reversa_autorizacion_id, revertido_en, creado_en, creado_por, version, folio, cambio, saldo_restante_cliente, "
+        + "descuento_tipo, descuento_valor, descuento_importe, descuento_autorizacion_id "
         + "FROM fin_abono WHERE empresa_id = @e";
 
     public static AbonoFila MapaDeAbono(DbDataReader l) =>
         new(l.GetGuid(0), l.GetString(1), l.GetInt64(2), l.GetGuid(3), l.GetDecimal(4), Lectura.TextoONulo(l, 5), Lectura.GuidONulo(l, 6), l.GetString(7), Lectura.GuidONulo(l, 8), Lectura.GuidONulo(l, 9),
-            Lectura.GuidONulo(l, 10), Lectura.GuidONulo(l, 11), Lectura.FechaONula(l, 12), ComandosSql.Fecha(l, 13), Lectura.GuidONulo(l, 14), l.GetInt32(15), l.GetString(16), l.GetDecimal(17), l.GetDecimal(18));
+            Lectura.GuidONulo(l, 10), Lectura.GuidONulo(l, 11), Lectura.FechaONula(l, 12), ComandosSql.Fecha(l, 13), Lectura.GuidONulo(l, 14), l.GetInt32(15), l.GetString(16), l.GetDecimal(17), l.GetDecimal(18),
+            l.IsDBNull(19) ? null : new DescuentoAplicado(l.GetString(19), l.GetDecimal(20), l.GetDecimal(21), l.GetDecimal(4) + l.GetDecimal(21), l.GetGuid(22)));
 
     public async Task<Resultado<AbonoRegistrado>> RegistrarAsync(RegistrarAbonoComando comando, CancellationToken cancelacion)
     {
@@ -78,9 +90,28 @@ public sealed class Abonos(
                 errores.Add(new DetalleError("aplicaciones", "Un documento solo puede aparecer una vez."));
             }
 
-            if (comando.Aplicaciones.Sum(a => a.Importe) > comando.ImporteAbonado)
+            // Con descuento, cada aplicación es el saldo completo del documento: lo que falta de dinero lo pone el descuento y se revisa con los saldos bloqueados (SPEC-FIN-001 §15.2).
+            if (comando.Descuento is null && comando.Aplicaciones.Sum(a => a.Importe) > comando.ImporteAbonado)
             {
                 errores.Add(new DetalleError("aplicaciones", "Lo aplicado no puede pasar del importe del abono."));
+            }
+        }
+
+        if (comando.Descuento is { } pedido)
+        {
+            var esTipoValido = pedido.Tipo is TiposDeDescuento.Porcentaje or TiposDeDescuento.Monto;
+            if (!esTipoValido)
+            {
+                errores.Add(new DetalleError("abono.descuento.tipo", "Debe ser porcentaje o monto."));
+            }
+            else if (!ReglasDeFinanzas.EsValorDeDescuentoValido(pedido.Tipo == TiposDeDescuento.Porcentaje, pedido.Valor))
+            {
+                errores.Add(ValorDeDescuentoInvalido());
+            }
+
+            if (comando.Excedente == ExcedenteDeAbono.SaldoFavor)
+            {
+                errores.Add(new DetalleError("abono.excedente", "Con descuento por liquidación el excedente solo puede ser cambio."));
             }
         }
 
@@ -137,6 +168,36 @@ public sealed class Abonos(
             partes = ReglasDeFinanzas.RepartirPorAntiguedad(abiertos.Select(d => new DocumentoAbierto(d.Id, d.Saldo)), comando.ImporteAbonado);
         }
 
+        // Descuento por liquidación (SPEC-FIN-001 §15): se calcula y se reparte sobre los saldos ya bloqueados, y lo que lo impide se revisa antes de pedir la autorización.
+        var saldoTotal = 0m;
+        var descontado = 0m;
+        Dictionary<Guid, decimal> descuentos = new Dictionary<Guid, decimal>();
+        if (comando.Descuento is { } descuento)
+        {
+            if (tomados.Count == 0)
+            {
+                return Resultado.Fallo<AbonoRegistrado>(ErroresFinanzas.AbonoSinDeuda());
+            }
+
+            IReadOnlyList<DocumentoFila> ordenados = [.. tomados.OrderBy(d => d.Vence).ThenBy(d => d.FechaDocumento).ThenBy(d => d.Id, Comparer<Guid>.Create(Utiles.Comparar))];
+            saldoTotal = ordenados.Sum(d => d.Saldo);
+            descontado = ReglasDeFinanzas.CalcularDescuento(saldoTotal, descuento.Tipo == TiposDeDescuento.Porcentaje, descuento.Valor);
+            var aCobrar = saldoTotal - descontado;
+            if (descontado <= 0m || aCobrar <= 0m)
+            {
+                return Resultado.Fallo<AbonoRegistrado>(ErroresFinanzas.DatosInvalidos([ValorDeDescuentoInvalido()]));
+            }
+
+            var saldos = tomados.ToDictionary(d => d.Id, d => d.Saldo);
+            if ((explicito && comando.Aplicaciones!.Any(a => a.Importe != saldos[a.DocumentoPorCobrarId])) || comando.ImporteAbonado < aCobrar)
+            {
+                return Resultado.Fallo<AbonoRegistrado>(ErroresFinanzas.DescuentoNoLiquida(saldoTotal, descontado, aCobrar));
+            }
+
+            descuentos = ReglasDeFinanzas.RepartirDescuento([.. ordenados.Select(d => new DocumentoAbierto(d.Id, d.Saldo))], descontado).ToDictionary(p => p.DocumentoId, p => p.Importe);
+            partes = [.. ordenados.Select(d => new ParteDeAbono(d.Id, d.Saldo - descuentos[d.Id]))];
+        }
+
         var aplicado = partes.Sum(p => p.Importe);
         var sobrante = comando.ImporteAbonado - aplicado;
         var cambio = 0m;
@@ -167,6 +228,18 @@ public sealed class Abonos(
             }
         }
 
+        DescuentoAplicado? otorgado = null;
+        if (comando.Descuento is { } porAutorizar)
+        {
+            var exigida = await ExigirDescuentoAsync(comando, porAutorizar, datosDelCliente.Nombre, tomados, saldoTotal, descontado, cancelacion);
+            if (!exigida.EsCorrecto)
+            {
+                return Resultado.Fallo<AbonoRegistrado>(exigida.Error!);
+            }
+
+            otorgado = new DescuentoAplicado(porAutorizar.Tipo, porAutorizar.Valor, descontado, saldoTotal, exigida.Valor);
+        }
+
         var folio = await folios.SiguienteAsync(actor.SucursalId, TipoDeFolio, cancelacion);
         if (!folio.EsCorrecto)
         {
@@ -175,7 +248,7 @@ public sealed class Abonos(
 
         var abonoId = comando.AbonoId;
         var importe = comando.ImporteAbonado - cambio;
-        var restanteDelCliente = await libro.SaldoDelClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion) - aplicado;
+        var restanteDelCliente = await libro.SaldoDelClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion) - aplicado - descontado;
         Guid? favorId = null;
         if (aFavor > 0m)
         {
@@ -192,11 +265,13 @@ public sealed class Abonos(
         try
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO fin_abono (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, observaciones, cambio, saldo_restante_cliente, " + Utiles.ColumnasDeCreacion + ") "
-                + "VALUES (@id, @e, @s, @fs, @fn, @fo, @t, @imp, @ex, @sf, 'vigente', @turno, @obs, @cambio, @restante, " + Utiles.ValoresDeCreacion + ")",
+                "INSERT INTO fin_abono (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, observaciones, cambio, saldo_restante_cliente, "
+                + "descuento_tipo, descuento_valor, descuento_importe, descuento_autorizacion_id, " + Utiles.ColumnasDeCreacion + ") "
+                + "VALUES (@id, @e, @s, @fs, @fn, @fo, @t, @imp, @ex, @sf, 'vigente', @turno, @obs, @cambio, @restante, @dt, @dv, @di, @da, " + Utiles.ValoresDeCreacion + ")",
                 cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(
                     ("@id", abonoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@fs", folio.Valor.Prefijo), ("@fn", folio.Valor.Numero), ("@fo", folio.Valor.Texto), ("@t", comando.TerceroId), ("@imp", importe),
-                    ("@ex", aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null), ("@sf", favorId), ("@turno", comando.TurnoId), ("@obs", observaciones), ("@cambio", cambio), ("@restante", restanteDelCliente)));
+                    ("@ex", aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null), ("@sf", favorId), ("@turno", comando.TurnoId), ("@obs", observaciones), ("@cambio", cambio), ("@restante", restanteDelCliente),
+                    ("@dt", otorgado?.Tipo), ("@dv", otorgado?.Valor), ("@di", otorgado?.Importe), ("@da", otorgado?.AutorizacionId)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -213,10 +288,16 @@ public sealed class Abonos(
         foreach (var parte in partes)
         {
             var documento = porDocumento[parte.DocumentoId];
-            var (aplicacion, estado) = await libro.AplicarAsync(actor, documento, new OrigenDeOperacion(OrigenDeAbono, abonoId), "abono", parte.Importe, null, cancelacion);
-            aplicaciones.Add(aplicacion);
+            var delDescuento = descuentos.GetValueOrDefault(documento.Id);
+            SaldoPorCobrar estado = new(documento.Id, documento.Saldo, documento.Estado);
+            foreach (var (tipo, monto) in new[] { ("abono", parte.Importe), (TipoDescuento, delDescuento) }.Where(f => f.Item2 > 0m))
+            {
+                (var aplicacion, estado) = await libro.AplicarAsync(actor, documento, new OrigenDeOperacion(OrigenDeAbono, abonoId), tipo, monto, null, cancelacion);
+                aplicaciones.Add(aplicacion);
+            }
+
             documentos.Add(estado);
-            respuesta.Add(new AplicacionDeAbono(documento.Id, documento.Folio, parte.Importe, estado.Saldo));
+            respuesta.Add(new AplicacionDeAbono(documento.Id, documento.Folio, parte.Importe, estado.Saldo, delDescuento));
         }
 
         var restante = restanteDelCliente;
@@ -232,8 +313,12 @@ public sealed class Abonos(
                 ["cambio"] = cambio,
             },
             cancelacion);
-        await registro.EventoAsync(
-            actor, EventosDeFinanzas.AbonoRegistrado,
+        if (otorgado is not null)
+        {
+            await AnotarDescuentoAsync(abonoId, otorgado, respuesta, cancelacion);
+        }
+
+        var cuerpo = JsonSerializer.SerializeToNode(
             new
             {
                 abonoId,
@@ -251,10 +336,66 @@ public sealed class Abonos(
                 aplicaciones,
                 documentos,
             },
-            cancelacion);
+            RespuestasApi.OpcionesJson)!.AsObject();
+        if (otorgado is not null)
+        {
+            cuerpo["descuento"] = JsonSerializer.SerializeToNode(new { otorgado.Tipo, otorgado.Valor, otorgado.Importe, otorgado.AutorizacionId }, RespuestasApi.OpcionesJson);
+        }
+
+        await registro.EventoAsync(actor, EventosDeFinanzas.AbonoRegistrado, cuerpo, cancelacion);
         return Resultado.Correcto(new AbonoRegistrado(
-            abonoId, folio.Valor.Texto, comando.TerceroId, importe, respuesta, favorId is { } f ? new SaldoFavorGenerado(f, aFavor) : null, cambio, restante, datosDelCliente.Nombre));
+            abonoId, folio.Valor.Texto, comando.TerceroId, importe, respuesta, favorId is { } f ? new SaldoFavorGenerado(f, aFavor) : null, cambio, restante, datosDelCliente.Nombre, otorgado));
     }
+
+    private static DetalleError ValorDeDescuentoInvalido() =>
+        new("abono.descuento.valor", "El porcentaje debe ser mayor que 0 y menor que 100, y el monto, mayor que 0 y menor que el saldo total; con dos decimales como máximo, y debe quedar algo por cobrar.");
+
+    /// <summary>
+    /// La autorización del descuento (R-DL-8, BR-CORE-004): siempre, sin límite propio de quien cobra. Se liga a una huella del abono, el cliente, lo pedido, el importe y cada documento con su saldo
+    /// (SPEC-FIN-001 §15.4): si algo de eso cambia, la que había ya no sirve.
+    /// </summary>
+    private Task<Resultado<Guid>> ExigirDescuentoAsync(
+        RegistrarAbonoComando comando, DescuentoSolicitado pedido, string cliente, IReadOnlyList<DocumentoFila> documentos, decimal saldoTotal, decimal descuento, CancellationToken cancelacion)
+    {
+        var saldos = string.Join(';', documentos.OrderBy(d => d.Id, Comparer<Guid>.Create(Utiles.Comparar)).Select(d => $"{d.Id:N}:{Texto(d.Saldo)}"));
+        var huella = $"{PermisosDeFinanzas.AbonoAutorizarDescuento}|{comando.AbonoId:N}|{comando.TerceroId:N}|{pedido.Tipo}|{Texto(pedido.Valor)}|{Texto(descuento)}|{Texto(saldoTotal)}|{saldos}";
+        return autorizaciones.ExigirAsync(
+            new PeticionDeAutorizacion(
+                PermisosDeFinanzas.AbonoAutorizarDescuento, OrigenDeAbono, new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(huella))[..16]), descuento, UnidadDeValor.Importe, 0m, true, comando.AutorizacionId,
+                Descripcion: "Descuento por liquidación del adeudo",
+                Detalles:
+                [
+                    new DetalleDeAutorizacion("Cliente", cliente),
+                    new DetalleDeAutorizacion("Saldo total", Texto(saldoTotal)),
+                    new DetalleDeAutorizacion("Descuento pedido", pedido.Tipo == TiposDeDescuento.Porcentaje ? Texto(pedido.Valor) + " %" : Texto(pedido.Valor)),
+                    new DetalleDeAutorizacion("Descuento", Texto(descuento)),
+                    new DetalleDeAutorizacion("Importe a cobrar", Texto(saldoTotal - descuento)),
+                    new DetalleDeAutorizacion("Documentos", documentos.Count.ToString(CultureInfo.InvariantCulture)),
+                ]),
+            cancelacion);
+    }
+
+    /// <summary>R-DL-10: una entrada por abono con descuento. El motivo lo guarda la autorización que se adjunta.</summary>
+    private async Task AnotarDescuentoAsync(Guid abonoId, DescuentoAplicado d, IReadOnlyList<AplicacionDeAbono> aplicaciones, CancellationToken cancelacion)
+    {
+        var resolucion = await autorizaciones.ResolucionAsync(d.AutorizacionId, cancelacion);
+        await registro.BitacoraAsync(
+            "fin_abono", abonoId, AccionDescuento, null,
+            new Dictionary<string, object?>
+            {
+                ["tipo"] = d.Tipo,
+                ["valor"] = d.Valor,
+                ["descuento"] = d.Importe,
+                ["saldo_total"] = d.SaldoTotal,
+                ["a_cobrar"] = d.SaldoTotal - d.Importe,
+                ["documentos"] = aplicaciones.Select(a => new Dictionary<string, object?> { ["id"] = a.DocumentoPorCobrarId, ["folio"] = a.Folio, ["descuento"] = a.Descuento }).ToList(),
+                ["autorizacion_id"] = d.AutorizacionId,
+                ["autorizador_id"] = resolucion?.AutorizadorId,
+            },
+            cancelacion, d.AutorizacionId);
+    }
+
+    private static string Texto(decimal importe) => importe.ToString("0.00", CultureInfo.InvariantCulture);
 
     public async Task<Resultado<AbonoRevertido>> RevertirAsync(
         Guid abonoId, Guid motivoId, Guid? autorizacionId, OrigenDeOperacion origen, DateTimeOffset fechaOperacion, CancellationToken cancelacion, int? version = null)
@@ -320,7 +461,8 @@ public sealed class Abonos(
             return Resultado.Fallo<AbonoRevertido>(ErroresFinanzas.VersionObsoleta());
         }
 
-        var originales = filas.Where(f => f.Tipo == "abono").ToList();
+        // Con el abono se revierte también su descuento por liquidación (SPEC-FIN-001 §15.7); por caja solo se devuelve abono.Importe.
+        var originales = filas.Where(f => f.Tipo is "abono" or TipoDescuento).ToList();
         var documentosTomados = await libro.BloquearDocumentosAsync(cliente, [.. originales.Select(f => f.DocumentoCobrarId)], cancelacion);
         var porDocumento = documentosTomados.ToDictionary(d => d.Id);
 
@@ -335,7 +477,8 @@ public sealed class Abonos(
         }
 
         var vigentes = originales.Where(f => !compensadasPor.ContainsKey(f.Id)).ToList();
-        var porCancelacion = originales.Where(f => compensadasPor.ContainsKey(f.Id)).GroupBy(f => f.DocumentoCobrarId).ToList();
+        // Solo el dinero pasó a saldo a favor: el descuento que revirtió la cancelación no se reclama.
+        var porCancelacion = originales.Where(f => f.Tipo == "abono" && compensadasPor.ContainsKey(f.Id)).GroupBy(f => f.DocumentoCobrarId).ToList();
 
         // Lo que impide la reversa se decide antes de escribir nada.
         // Si una devolución convirtió en saldo a favor lo abonado a alguno de sus documentos, revertir volvería a cobrar mercancía devuelta (DEC-219, H-45 A). Con varios abonos
@@ -457,19 +600,29 @@ public sealed class Abonos(
     }
 
     /// <summary>El abono con lo que aplicó, para responder el 409 de un identificador repetido (con el registro) y el detalle.</summary>
-    public async Task<AbonoRegistrado> ArmarAsync(Guid empresaId, AbonoFila abono, CancellationToken cancelacion)
+    public async Task<AbonoRegistrado> ArmarAsync(Guid empresaId, AbonoFila abono, CancellationToken cancelacion) => (await ArmarConFilasAsync(empresaId, abono, cancelacion)).Abono;
+
+    /// <summary>El abono con una aplicación por documento (dinero y descuento juntos) y, aparte, las filas del libro tal como están, cada una con su tipo.</summary>
+    public async Task<(AbonoRegistrado Abono, IReadOnlyList<AplicacionDeAbonoDto> Filas)> ArmarConFilasAsync(Guid empresaId, AbonoFila abono, CancellationToken cancelacion)
     {
+        ArgumentNullException.ThrowIfNull(abono);
         var filas = await sql.ListarAsync(
-            "SELECT a.documento_cobrar_id, a.importe, d.folio, a.saldo_despues FROM fin_abono_aplicacion a JOIN fin_documento_cobrar d ON d.id = a.documento_cobrar_id AND d.empresa_id = a.empresa_id "
-            + "WHERE a.empresa_id = @e AND a.origen_tipo = @ot AND a.origen_id = @oi AND a.tipo = 'abono' ORDER BY a.creado_en, a.id",
-            l => new AplicacionDeAbono(l.GetGuid(0), Lectura.TextoONulo(l, 2) ?? string.Empty, l.GetDecimal(1), l.GetDecimal(3)), cancelacion,
+            "SELECT a.documento_cobrar_id, a.importe, d.folio, a.saldo_despues, a.tipo FROM fin_abono_aplicacion a JOIN fin_documento_cobrar d ON d.id = a.documento_cobrar_id AND d.empresa_id = a.empresa_id "
+            + "WHERE a.empresa_id = @e AND a.origen_tipo = @ot AND a.origen_id = @oi AND a.tipo IN ('abono', 'descuento') ORDER BY a.creado_en, a.id",
+            l => new AplicacionDeAbonoDto(l.GetGuid(0), Lectura.TextoONulo(l, 2) ?? string.Empty, l.GetDecimal(1), l.GetDecimal(3), l.GetString(4)), cancelacion,
             ("@e", empresaId), ("@ot", OrigenDeAbono), ("@oi", abono.Id));
         var favorImporte = abono.SaldoFavorId is null
             ? 0m
             : Convert.ToDecimal(await sql.EscalarAsync("SELECT importe FROM fin_saldo_favor WHERE id = @id AND empresa_id = @e", cancelacion, ("@id", abono.SaldoFavorId), ("@e", empresaId)), System.Globalization.CultureInfo.InvariantCulture);
-        return new AbonoRegistrado(
-            abono.Id, abono.Folio, abono.TerceroId, abono.Importe, filas, abono.SaldoFavorId is { } f ? new SaldoFavorGenerado(f, favorImporte) : null, abono.Cambio, abono.SaldoRestanteDelCliente,
-            (await terceros.ObtenerAsync(empresaId, abono.TerceroId, cancelacion))?.Nombre ?? string.Empty);
+        IReadOnlyList<AplicacionDeAbono> porDocumento =
+        [
+            .. filas.GroupBy(f => f.DocumentoPorCobrarId).Select(g => new AplicacionDeAbono(
+                g.Key, g.First().Folio, g.Where(f => f.Tipo == "abono").Sum(f => f.Importe), g.Min(f => f.SaldoDespues), g.Where(f => f.Tipo == TipoDescuento).Sum(f => f.Importe))),
+        ];
+        var armado = new AbonoRegistrado(
+            abono.Id, abono.Folio, abono.TerceroId, abono.Importe, porDocumento, abono.SaldoFavorId is { } f ? new SaldoFavorGenerado(f, favorImporte) : null, abono.Cambio, abono.SaldoRestanteDelCliente,
+            (await terceros.ObtenerAsync(empresaId, abono.TerceroId, cancelacion))?.Nombre ?? string.Empty, abono.Descuento);
+        return (armado, filas);
     }
 
     public Task<AbonoFila?> LeerAsync(Guid empresaId, Guid abonoId, CancellationToken cancelacion) =>

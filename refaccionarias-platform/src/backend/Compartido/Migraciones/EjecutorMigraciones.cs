@@ -55,13 +55,29 @@ public sealed class ReintentosDeConexion(int intentos, TimeSpan espera, Func<Tim
 /// Un guion ya aplicado que cambió, o que desapareció, detiene la ejecución (estrategia-migraciones §2).
 /// Como DDL no es transaccional en MySQL, un guion que falla a medias no queda registrado: se corrige
 /// restaurando el respaldo anterior a la actualización, no con migraciones inversas.
+/// Un guion que agrega llaves foráneas declara sus relaciones y se comprueban antes de ejecutarlo (<see cref="ComprobacionDeHuerfanas"/>).
+/// Sucursal y central aplican los mismos guiones, con la misma huella. Lo que cambia entre ambos lo decide el guion con <c>@modo_central</c> (1 en el central, 0 en la sucursal),
+/// que se fija antes de cada guion; por omisión, sucursal (IT-1301).
 /// </summary>
-public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigraciones, IReloj reloj, ReintentosDeConexion? reintentos = null)
+public sealed class EjecutorMigraciones(
+    string cadenaConexion, string raizMigraciones, IReloj reloj, ReintentosDeConexion? reintentos = null, TimeSpan? tiempoDeComando = null,
+    bool modoCentral = false)
 {
+    /// <summary>
+    /// Tiempo máximo de cada guion (IT-1279). Los 30 segundos por omisión de MySqlConnector no alcanzan para la migración inicial en un disco lento (cada
+    /// <c>CREATE TABLE</c> espera su escritura sincronizada): se medió en un servidor con ≈80 ms por escritura. Solo cubre el guion; no el candado ni la tabla de control.
+    /// </summary>
+    public static readonly TimeSpan TiempoDeComandoPorOmision = TimeSpan.FromSeconds(600);
+
+    private readonly TimeSpan _tiempoDeComando = tiempoDeComando is { } t && t >= TimeSpan.FromSeconds(1) ? t : TiempoDeComandoPorOmision;
+
     private readonly ReintentosDeConexion _reintentos = reintentos ?? new ReintentosDeConexion(ReintentosDeConexion.IntentosPorOmision, ReintentosDeConexion.EsperaPorOmision);
 
     // La misma cadena normalizada que usan los contextos (ADR-014 D3): GuidFormat=Binary16, o excepción si pide otro formato.
     private readonly string _cadena = CadenaConexionPlataforma.Normalizar(cadenaConexion);
+
+    // Solo para aplicar guiones (IT-1301): los que se pueden repetir usan variables de sesión (SET @x, PREPARE), que sin esto MySqlConnector toma por parámetros sin definir.
+    private string CadenaParaAplicar => new MySqlConnectionStringBuilder(_cadena) { AllowUserVariables = true }.ConnectionString;
 
     /// <summary>Formato de identificador con el que el ejecutor se conecta; siempre <c>Binary16</c> (ADR-014 D3).</summary>
     public MySqlGuidFormat FormatoDeIdentificador => new MySqlConnectionStringBuilder(_cadena).GuidFormat;
@@ -96,7 +112,7 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         var orden = ValidadorModulos.Validar(modulos);
         var aplicadas = new List<string>();
 
-        await using var conexion = await _reintentos.AbrirAsync(_cadena, cancelacion);
+        await using var conexion = await _reintentos.AbrirAsync(CadenaParaAplicar, cancelacion);
         await TomarCandadoAsync(conexion, Candado, cancelacion);
         try
         {
@@ -249,12 +265,25 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
 
     private async Task AplicarAsync(MySqlConnection conexion, string modulo, GuionMigracion guion, CancellationToken cancelacion)
     {
+        await ComprobacionDeHuerfanas.ComprobarAsync(conexion, modulo, guion, modoCentral, _tiempoDeComando, cancelacion);
+        await using (var modo = new MySqlCommand($"SET @modo_central = {(modoCentral ? 1 : 0)}", conexion))
+        {
+            await modo.ExecuteNonQueryAsync(cancelacion);
+        }
+
         try
         {
             // MySqlConnector envía varias sentencias separadas por ';' en un mismo comando.
             // No se admiten guiones con DELIMITER (rutinas almacenadas): el expediente no los pide.
-            await using var guionSql = new MySqlCommand(guion.Contenido, conexion);
+            await using var guionSql = new MySqlCommand(guion.Contenido, conexion) { CommandTimeout = (int)Math.Ceiling(_tiempoDeComando.TotalSeconds) };
             await guionSql.ExecuteNonQueryAsync(cancelacion);
+        }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.CommandTimeoutExpired)
+        {
+            // El tiempo se agotó, no el SQL: casi siempre es un disco o un servidor MySQL lentos. El guion pudo dejar tablas a medias (el DDL de MySQL no se deshace).
+            throw new MigracionInvalidaException(
+                $"Módulo '{modulo}': falló el guion {guion.Archivo}: se agotó el tiempo de comando ({(int)_tiempoDeComando.TotalSeconds} s). El disco o el servidor MySQL están lentos; "
+                + "el guion pudo dejar tablas a medias.");
         }
         catch (MySqlException ex)
         {

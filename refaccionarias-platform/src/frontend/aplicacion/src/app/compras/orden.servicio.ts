@@ -86,7 +86,7 @@ export interface ConsultaDeOrdenes {
 
 /** Textos de los errores de la orden (SPEC-COM-002 §5.3; `ErroresDeCompras`). */
 export const MENSAJES_ORDEN: Readonly<Record<string, string>> = {
-  'com.orden.sin_lineas': 'Agrega al menos un producto a la orden.',
+  'com.orden.sin_lineas': 'Agregue al menos un producto a la orden.',
   'com.orden.ya_registrada': 'Ya existe una orden con ese identificador y otro contenido.',
   'com.orden.estado_no_valido':
     'La orden ya cambió de estado y no admite esa operación. Se volvió a leer.',
@@ -94,9 +94,9 @@ export const MENSAJES_ORDEN: Readonly<Record<string, string>> = {
   'com.orden.linea_no_valida':
     'Una línea no corresponde a la requisición o a la cotización de origen.',
   'core.autorizacion.no_valida':
-    'La autorización ya no vale (venció, se usó o la orden cambió). Vuelve a confirmar para pedir otra.',
+    'La autorización ya no vale (venció, se usó o la orden cambió). Vuelva a confirmar para pedir otra.',
   'core.version_obsoleta':
-    'Otra persona cambió esta orden mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',
+    'Otra persona cambió esta orden mientras usted trabajaba. Se volvió a leer; revise y confirme de nuevo.',
 };
 
 const seg = encodeURIComponent;

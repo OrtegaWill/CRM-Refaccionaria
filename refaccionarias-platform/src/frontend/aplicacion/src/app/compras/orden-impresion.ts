@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { cantidad, costoUnitario, importe } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
+import { PAGINA_CARTA } from '../ventas/comprobante-carta';
 import { ETIQUETA_DE_ORDEN, ETIQUETA_DE_RECEPCION } from './orden-comun';
 import type { Orden } from './orden.servicio';
 
@@ -18,7 +19,7 @@ const e = (t: string | null | undefined): string =>
 /**
  * La orden como página imprimible (SPEC-COM-002 §5.3, «Impresión»; formato definitivo pendiente de dato, DN-06). Todo sale de
  * lo que el servidor mandó; costos e importes solo si vienen (sin `cat.costo.consultar` el servidor los omite). No lleva datos
- * del cliente de validación ni textos del negocio inventados.
+ * del cliente de validación ni textos del negocio inventados. Siempre en Tamaño Carta, con `@page` explícito (IT-1248, DEC-294).
  */
 export function htmlDeOrden(o: Orden): string {
   const conCosto = o.importeTotal !== undefined;
@@ -32,7 +33,7 @@ export function htmlDeOrden(o: Orden): string {
         }</tr>`,
     )
     .join('');
-  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Orden ${e(o.folio)}</title><style>body{font:12pt sans-serif;margin:12mm}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #999;padding:2mm;text-align:left}.n{text-align:right}</style></head><body><h1>Orden de compra ${e(o.folio)}</h1><p>Estado: ${e(ETIQUETA_DE_ORDEN[o.estado])}${o.estadoRecepcion ? ` · Recepción: ${e(ETIQUETA_DE_RECEPCION[o.estadoRecepcion])}` : ''}</p><p>Proveedor: ${e(o.proveedor.nombre)}</p><p>Fecha: ${e(mostrarFecha(o.creadoEn))}${o.fechaEntregaEsperada ? ` · Entrega esperada: ${e(o.fechaEntregaEsperada)}` : ''}</p>${o.observaciones ? `<p>Observaciones: ${e(o.observaciones)}</p>` : ''}<table><thead><tr><th>Código</th><th>Producto</th><th class="n">Cantidad</th>${conCosto ? '<th class="n">Costo unitario</th><th class="n">Importe</th>' : ''}</tr></thead><tbody>${filas}</tbody></table>${conCosto ? `<p><strong>Total sin impuestos: ${e(importe(o.importeTotal, o.moneda))}</strong></p>` : ''}</body></html>`;
+  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Orden ${e(o.folio)}</title><style>${PAGINA_CARTA}body{font:12pt sans-serif;margin:0}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #999;padding:2mm;text-align:left}.n{text-align:right}</style></head><body><h1>Orden de compra ${e(o.folio)}</h1><p>Estado: ${e(ETIQUETA_DE_ORDEN[o.estado])}${o.estadoRecepcion ? ` · Recepción: ${e(ETIQUETA_DE_RECEPCION[o.estadoRecepcion])}` : ''}</p><p>Proveedor: ${e(o.proveedor.nombre)}</p><p>Fecha: ${e(mostrarFecha(o.creadoEn))}${o.fechaEntregaEsperada ? ` · Entrega esperada: ${e(o.fechaEntregaEsperada)}` : ''}</p>${o.observaciones ? `<p>Observaciones: ${e(o.observaciones)}</p>` : ''}<table><thead><tr><th>Código</th><th>Producto</th><th class="n">Cantidad</th>${conCosto ? '<th class="n">Costo unitario</th><th class="n">Importe</th>' : ''}</tr></thead><tbody>${filas}</tbody></table>${conCosto ? `<p><strong>Total sin impuestos: ${e(importe(o.importeTotal, o.moneda))}</strong></p>` : ''}</body></html>`;
 }
 
 /** Imprime desde el navegador, en un marco oculto. Una falla al imprimir nunca afecta a la orden. */

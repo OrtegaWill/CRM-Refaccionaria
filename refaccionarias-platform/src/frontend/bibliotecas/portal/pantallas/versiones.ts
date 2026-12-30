@@ -100,7 +100,7 @@ const TAMANO = 25;
         border-radius: var(--radius-md);
       }
       .panel h2:focus-visible {
-        outline: 2px solid var(--focus-ring, currentColor);
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
     `,
@@ -111,7 +111,7 @@ const TAMANO = 25;
       <div class="seleccion">
         <label for="portal-versiones-empresa">Empresa</label>
         <select id="portal-versiones-empresa" (change)="filtrarEmpresa($event)">
-          <option value="" [selected]="!empresa()">Según tu sesión</option>
+          <option value="" [selected]="!empresa()">Según su sesión</option>
           @for (e of empresas(); track e.id) {
             <option [value]="e.id" [selected]="e.id === empresa()">{{ e.nombre }}</option>
           }

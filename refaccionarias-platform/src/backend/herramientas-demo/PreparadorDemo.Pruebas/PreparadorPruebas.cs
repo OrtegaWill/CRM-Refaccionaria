@@ -399,6 +399,12 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         Preparador.Configurar(constructor, new Dictionary<string, string?> { ["Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace"] = "/ruta/real.key" });
         Assert.Equal(string.Empty, constructor.Build()["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"]);
         Assert.Empty(GuardaDeEntorno.VariablesAjenas(new Dictionary<string, string?> { ["Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace"] = "x" }));
+        // La autoridad del central tampoco entra: queda sin valor, que el servidor trata igual que vacío (ManejadorDelCentral).
+        Assert.DoesNotContain("Plataforma__Sincronizacion__AutoridadDelCentral", GuardaDeEntorno.Permitidas);
+        var conAutoridad = new Microsoft.Extensions.Configuration.ConfigurationBuilder();
+        Preparador.Configurar(conAutoridad, new Dictionary<string, string?> { ["Plataforma__Sincronizacion__AutoridadDelCentral"] = "/ruta/autoridad-central.crt" });
+        Assert.True(string.IsNullOrEmpty(conAutoridad.Build()["Plataforma:Sincronizacion:AutoridadDelCentral"]));
+        Assert.Empty(GuardaDeEntorno.VariablesAjenas(new Dictionary<string, string?> { ["Plataforma__Sincronizacion__AutoridadDelCentral"] = "x" }));
     }
 
     private async Task<SesionDePrueba> SesionDePruebaAsync()

@@ -50,7 +50,7 @@ const TAMANO = 200;
         <h2 id="titulo-vinculos">Vínculos y números alternos</h2>
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar vínculos">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar vínculos">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -67,7 +67,7 @@ const TAMANO = 200;
         }
         @if (!conceptoId()) {
           <ui-aviso tono="informacion" data-falta-filtro>
-            Elige un producto para ver y administrar sus vínculos y números alternos.
+            Elija un producto para ver y administrar sus vínculos y números alternos.
           </ui-aviso>
         } @else {
           <section class="seccion" aria-labelledby="titulo-partes-vinculadas">
@@ -316,7 +316,7 @@ export class VinculosYNumeros {
     this.error.set(null);
     this.detalle.set([]);
     const edicion = this.vinculoEnEdicion();
-    this.errorParte.set(edicion || this.parteId() ? null : 'Elige la parte.');
+    this.errorParte.set(edicion || this.parteId() ? null : 'Elija la parte.');
     if (this.errorParte()) return;
     this.ocupado.set(true);
     const r = edicion
@@ -373,7 +373,7 @@ export class VinculosYNumeros {
     this.error.set(null);
     this.detalle.set([]);
     const numero = this.numero().trim();
-    this.errorNumero.set(numero ? null : 'Escribe el número.');
+    this.errorNumero.set(numero ? null : 'Escriba el número.');
     if (!numero) return;
     const edicion = this.alternoEnEdicion();
     this.ocupado.set(true);

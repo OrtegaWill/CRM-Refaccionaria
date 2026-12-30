@@ -1,0 +1,51 @@
+# Imágenes pendientes del manual de usuario (IT-1303).
+#
+# Regla 2 de comprobar-manual.mjs: cada imagen citada en docs/manual-usuario debe existir en su carpeta imagenes/.
+# Mientras dura la fase de capturas, las imágenes de esta lista pueden faltar: salen como aviso y no fallan.
+# Una imagen que falta y no está aquí sigue siendo error, y una de esta lista que ya existe también lo es.
+#
+# Condición de retiro: se quita al cerrar la pasada final de capturas de win-claude.
+#
+# Cada PR de capturas borra de aquí las líneas de las imágenes que trae.
+# Formato: una ruta por línea, relativa a docs/manual-usuario, con «/»; las líneas que empiezan con # son comentarios.
+
+administracion/imagenes/06-pcs.png
+administracion/imagenes/07-pc-codigo-de-alta.png
+anticipos/imagenes/03-anticipo-aplicar.png
+configuracion/imagenes/05-licencia.png
+configuracion/imagenes/06-versiones-en-espera.png
+primeros-pasos/imagenes/08-modulo-no-disponible.png
+taller/imagenes/01-recibir-unidad-cliente.png
+taller/imagenes/02-recibir-unidad-lista.png
+taller/imagenes/03-recibir-unidad-firma.png
+taller/imagenes/04-orden-diagnostico.png
+taller/imagenes/05-orden-presupuesto.png
+taller/imagenes/06-autorizacion-del-cliente.png
+taller/imagenes/07-asignacion.png
+taller/imagenes/08-mis-trabajos.png
+taller/imagenes/09-orden-trabajo-refacciones.png
+taller/imagenes/10-surtido.png
+taller/imagenes/11-control-de-calidad.png
+taller/imagenes/12-cierre.png
+taller/imagenes/13-entrega.png
+taller/imagenes/14-cancelar-orden.png
+taller/imagenes/15-reingreso.png
+taller/imagenes/16-tablero.png
+taller/imagenes/17-ordenes.png
+taller/imagenes/18-expediente.png
+taller/imagenes/19-tecnicos-bahias.png
+taller/imagenes/20-configuracion.png
+taller/imagenes/21-orden-recepcion.png
+traspasos-entre-sucursales/imagenes/01-solicitudes-lista.png
+traspasos-entre-sucursales/imagenes/02-solicitud-nueva.png
+traspasos-entre-sucursales/imagenes/03-solicitud-recibida.png
+traspasos-entre-sucursales/imagenes/04-traspasos-lista.png
+traspasos-entre-sucursales/imagenes/05-traspaso-nuevo.png
+traspasos-entre-sucursales/imagenes/06-traspaso-detalle.png
+traspasos-entre-sucursales/imagenes/07-hoja-de-envio.png
+traspasos-entre-sucursales/imagenes/08-por-recibir-lista.png
+traspasos-entre-sucursales/imagenes/09-recibir-traspaso.png
+traspasos-entre-sucursales/imagenes/10-seguimiento-lista.png
+traspasos-entre-sucursales/imagenes/11-seguimiento-enviar.png
+traspasos-entre-sucursales/imagenes/12-seguimiento-cerrar.png
+traspasos-entre-sucursales/imagenes/13-existencia-otras-sucursales.png

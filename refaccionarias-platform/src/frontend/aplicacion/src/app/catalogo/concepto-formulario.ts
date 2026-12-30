@@ -91,14 +91,14 @@ interface RenglonDeCodigo {
         <ui-aviso tono="peligro" data-error>
           {{ e.mensaje }}
           @if (e.recargar) {
-            <span>Cierra y vuelve a abrir el concepto.</span>
+            <span>Cierre y vuelva a abrir el concepto.</span>
           }
         </ui-aviso>
       }
       @if (datos.inicial; as i) {
         @if (i.precio || i.nota) {
           <ui-aviso tono="advertencia" data-por-copiar>
-            Aquí no se guardan; cópialos antes de cerrar.
+            Aquí no se guardan; cópielos antes de cerrar.
             @if (i.precio) {
               <span>Precio de venta: {{ i.precio }}.</span>
             }
@@ -138,7 +138,7 @@ interface RenglonDeCodigo {
       />
       <ui-selector
         etiqueta="Unidad de medida"
-        marcador="Elige la unidad"
+        marcador="Elija la unidad"
         [opciones]="unidades"
         [error]="errorUnidad()"
         [(valor)]="unidadMedidaId"
@@ -147,7 +147,7 @@ interface RenglonDeCodigo {
         @if (unidades.length === 0) {
           Todavía no hay unidades de medida: sin una no se puede guardar el producto.
         } @else {
-          ¿No está la unidad que necesitas?
+          ¿No está la unidad que necesita?
         }
         Se crean en Catálogo, Clasificaciones, Unidades de medida:
         <a href="/catalogo/clasificaciones?clasificacion=unidades" (click)="irAUnidades($event)"
@@ -193,7 +193,7 @@ interface RenglonDeCodigo {
           </label>
         } @empty {
           <p class="ayuda" data-sin-impuestos>
-            Todavía no hay impuestos. Créalos en Catálogo, Impuestos.
+            Todavía no hay impuestos. Créelos en Catálogo, Impuestos.
           </p>
         }
       </fieldset>
@@ -405,16 +405,16 @@ export class ConceptoFormulario {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorCodigo.set(this.c || this.codigo().trim() ? null : 'Escribe el código interno.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
-    this.errorUnidad.set(this.unidadMedidaId() ? null : 'Elige la unidad de medida.');
+    this.errorCodigo.set(this.c || this.codigo().trim() ? null : 'Escriba el código interno.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
+    this.errorUnidad.set(this.unidadMedidaId() ? null : 'Elija la unidad de medida.');
     this.errorSustituto.set(
       this.c && this.estado() === 'sustituido' && !this.sustitutoId()
-        ? 'Elige el sustituto.'
+        ? 'Elija el sustituto.'
         : null,
     );
     const costo = this.puedeVerCosto()
-      ? this.opcional(this.costo(), aImporte, 'Escribe un importe con hasta dos decimales.', (m) =>
+      ? this.opcional(this.costo(), aImporte, 'Escriba un importe con hasta dos decimales.', (m) =>
           this.errorCosto.set(m),
         )
       : undefined;
@@ -423,12 +423,12 @@ export class ConceptoFormulario {
       ? this.opcional(
           this.precioMinimo(),
           aImporte,
-          'Escribe un importe con hasta dos decimales.',
+          'Escriba un importe con hasta dos decimales.',
           (m) => this.errorPrecioMinimo.set(m),
         )
       : undefined;
     const duracion = esServicio
-      ? this.opcional(this.duracion(), aEntero, 'Escribe los minutos como un número entero.', (m) =>
+      ? this.opcional(this.duracion(), aEntero, 'Escriba los minutos como un número entero.', (m) =>
           this.errorDuracion.set(m),
         )
       : undefined;

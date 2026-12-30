@@ -182,6 +182,32 @@ function Instalar-QueRecupera([string]$Dir) {
     return New-Object psobject -Property @{ Salida = ($lineas -join "`n"); Mensaje = $mensaje }
 }
 
+# ---- Cortafuegos de Windows (SPEC-INS-001 §6): se abre solo el puerto elegido y desinstalar quita la regla (IT-1132)
+# Sin -ErrorAction: si la consulta falla, la prueba falla; nunca se toma por «no hay regla».
+function Reglas-Cortafuegos { return @(Get-NetFirewallRule | Where-Object { $_.DisplayName -like "$Servicio HTTPS *" }) }
+function Perfiles-Cortafuegos { return (@(Get-NetFirewallProfile | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Enabled)" }) -join ',') }
+function Afirmar-SoloPuerto([int]$Elegido, [string]$Momento) {
+    $reglas = @(Reglas-Cortafuegos)
+    Afirmar ($reglas.Count -eq 1) "IT-1132 ${Momento}: hay exactamente una regla '$Servicio HTTPS *' ($($reglas.Count))"
+    $filtro = $reglas[0] | Get-NetFirewallPortFilter
+    $puertos = @($filtro.LocalPort)
+    Afirmar ("$($filtro.Protocol)" -eq 'TCP' -and $puertos.Count -eq 1 -and "$($puertos[0])" -ceq "$Elegido") "IT-1132 ${Momento}: la regla abre solo TCP $Elegido (abre $($filtro.Protocol) $($puertos -join ','))"
+    Afirmar ("$($reglas[0].Direction)" -eq 'Inbound' -and "$($reglas[0].Action)" -eq 'Allow') "IT-1132 ${Momento}: la regla es de entrada y permite"
+}
+function Afirmar-SinRegla([string]$Momento) {
+    $reglas = @(Reglas-Cortafuegos)
+    Afirmar ($reglas.Count -eq 0) "IT-1132 ${Momento}: no queda ninguna regla '$Servicio HTTPS *' ($(($reglas | ForEach-Object { $_.DisplayName }) -join ', '))"
+}
+# Cambio de puerto: la regla nueva tiene que estar; si además queda cualquier otra abierta, es el defecto.
+function Afirmar-PuertoCambiado([int]$Nuevo) {
+    $puertos = @(Reglas-Cortafuegos | ForEach-Object { @(($_ | Get-NetFirewallPortFilter).LocalPort) } | ForEach-Object { "$_" })
+    Afirmar ($puertos -ccontains "$Nuevo") "IT-1132 cambio de puerto: el puerto nuevo $Nuevo queda abierto"
+    if (@($puertos | Where-Object { $_ -cne "$Nuevo" }).Count -gt 0) { Falla "DEFECTO IT-1132: queda abierto el puerto anterior (reglas abiertas: $($puertos -join ', '); elegido: $Nuevo)" }
+    Afirmar-SoloPuerto $Nuevo 'tras cambiar de puerto'
+}
+function Quitar-ReglasDePrueba { $reglas = @(Reglas-Cortafuegos); if ($reglas.Count -gt 0) { $reglas | Remove-NetFirewallRule } }
+$perfilesOriginales = $null
+
 try {
     Write-Host '== Validaciones previas (SPEC-INS-001 5)'
     $oyente = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Any, ($Puerto + 1)); $oyente.Start()
@@ -233,9 +259,21 @@ try {
     Write-Host '== Hallazgos H1, H2 y H4 (IT-300)'
     Correr-Hijo 'probar-hallazgos-windows.ps1' @{ Guiones = $V1 }
 
+    Write-Host '== Pruebas con sustitutos (probar-sust-*, IT-1191)'
+    $sustitutos = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'probar-sust-*-windows.ps1' -File | Sort-Object Name)
+    if (-not $sustitutos.Count) { Falla 'no hay ningún probar-sust-*-windows.ps1' }
+    foreach ($s in $sustitutos) { Correr-Hijo $s.Name @{ Guiones = $V1 } }
+
+    # IT-1132: con los perfiles apagados en el equipo de prueba no se vería si el instalador apaga el cortafuegos: se encienden y al final se devuelven.
+    $perfilesOriginales = @(Get-NetFirewallProfile | ForEach-Object { New-Object psobject -Property @{ Nombre = "$($_.Name)"; Activo = "$($_.Enabled)" } })
+    Set-NetFirewallProfile -Name @($perfilesOriginales | ForEach-Object { $_.Nombre }) -Enabled True
+    $perfilesAntes = Perfiles-Cortafuegos
+
     Write-Host "== Instalación limpia"
     Instalar $V1
     Afirmar ($script:UltimaSalida -match 'Contraseña temporal: \S{8}') 'la instalación mostró la contraseña temporal del primer administrador'
+    Afirmar-SoloPuerto $Puerto 'tras instalar'
+    Afirmar ((Perfiles-Cortafuegos) -ceq $perfilesAntes) "IT-1132: instalar no cambia el estado de los perfiles del cortafuegos (antes $perfilesAntes; después $(Perfiles-Cortafuegos))"
     $temporal = [regex]::Match($script:UltimaSalida, 'temporal: (\S{8})').Groups[1].Value
     Afirmar ($script:UltimaSalida -match 'Código de activación: \d{8}') 'AC4: la instalación mostró el código de activación'
     $codigo = [regex]::Match($script:UltimaSalida, 'activación: (\d{8})').Groups[1].Value
@@ -261,6 +299,32 @@ try {
     Afirmar ($entorno -contains 'Plataforma__Migraciones__EjecutarAlArrancar=false') 'en operación normal el servidor solo verifica (ADR-014 D5)'
     $svc = Get-CimInstance Win32_Service -Filter "Name='$Servicio'"
     Afirmar ($svc.StartMode -eq 'Auto' -and $svc.State -eq 'Running') 'el servicio queda en inicio automático y ejecutándose'
+
+    Write-Host '== Humo posinstalación sobre la instalación real (IT-1247, AC-1126-1)'
+    # Con los valores por omisión con que lo usa quien instala (sin -PuertosCerrados ni -Respaldo). La huella es la que IMPRIMIÓ el instalador:
+    # calcularla del archivo haría la comprobación circular. Antes de mostrar la salida se comprueba que no lleve secretos (DEC-276).
+    function Humo-Real([string]$SalidaInstalador, [string]$Version) {
+        $m = [regex]::Matches($SalidaInstalador, 'Huella SHA-256 de la autoridad[^\r\n]*?((?:[0-9A-F]{2}:){31}[0-9A-F]{2})')
+        if (-not $m.Count) { Falla 'AC-1247-3: el instalador no imprimió la línea «Huella SHA-256 de la autoridad …»; el humo no se corre con una huella calculada del archivo' }
+        $huellaImpresa = $m[$m.Count - 1].Groups[1].Value
+        $secretos = @($temporal, $codigo) + @(Get-ChildItem -LiteralPath (Join-Path $Carpeta 'secretos') -Filter 'mysql-*.clave.dpapi' | ForEach-Object { Leer-Protegido $_.FullName })
+        if ($secretos.Count -lt 4) { Falla 'AC-1247-5: no se encontraron las contraseñas de MySQL de la instalación, así que la salida del humo no se puede comprobar' }
+        if ($env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA) { $secretos += $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA }
+        $lineas = New-Object System.Collections.Generic.List[string]; $interrupcion = ''
+        $global:LASTEXITCODE = 0
+        try { & (Join-Path $PSScriptRoot 'humo-posinstalacion.ps1') -Carpeta $Carpeta -Servicio $Servicio -Url "https://127.0.0.1:$Puerto" -Huella $huellaImpresa -VersionEsperada $Version *>&1 | ForEach-Object { $lineas.Add("$_") } }
+        catch { $interrupcion = "$_" }
+        $codigoHumo = $global:LASTEXITCODE; $global:LASTEXITCODE = 0
+        $todo = ($lineas -join "`n") + "`n" + $interrupcion
+        foreach ($s in $secretos) {
+            if (-not $s) { Falla 'AC-1247-5: no se pudo leer un secreto de la instalación, así que la salida del humo no se puede comprobar' }
+            if ($todo.Contains($s)) { Falla 'AC-1247-5: la salida del humo contiene un secreto de la instalación (DEC-276); no se muestra' }
+        }
+        $lineas | ForEach-Object { Write-Host $_ }
+        if ($interrupcion -or $codigoHumo -ne 0 -or $lineas -cnotcontains 'RESULTADO: PASA') { Falla "AC-1247-2: el humo sobre la instalación real (versión $Version) salió con código $codigoHumo $interrupcion" }
+        Pasa "AC-1247-2: humo en verde sobre la instalación real (versión $Version), con la huella que imprimió el instalador y sin secretos en su salida"
+    }
+    Humo-Real $script:UltimaSalida $ver1
 
     Write-Host '== HTTPS y certificado (AC2)'
     $sinConfianza = $false; try { Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing | Out-Null } catch { $sinConfianza = $true }
@@ -414,11 +478,124 @@ try {
     Verificar-Limitada 'tras el traslado de una sola cuenta'
     [void](Raiz-In5 "DROP DATABASE IF EXISTS ``$vecina``;")
 
+    Write-Host '== Renovación diaria del certificado del servidor (DEC-314, ADR-018 decisión 9)'
+    $tareaRenovar = "$Servicio-renovar-certificado"
+    $logRenovar = Join-Path $Carpeta 'registro\renovar-certificado.log'
+    $pkiRenovar = Join-Path $Carpeta 'pki'
+    function Cert-DeDias([int]$Dias) {  # reemplaza pki\servidor.{crt,pfx} por uno de la autoridad instalada que vence en N días, con los mismos nombres (literales propios, no la emisión del instalador)
+        $xx = 'System.Security.Cryptography.X509Certificates'
+        $caP = New-Object "$xx.X509Certificate2" -ArgumentList (Join-Path $Carpeta 'secretos\autoridad-local.pfx'), (Leer-Protegido (Join-Path $Carpeta 'secretos\autoridad-local.clave.dpapi')), ([Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
+        $rsaP = [Security.Cryptography.RSA]::Create(2048)
+        $reqP = New-Object "$xx.CertificateRequest" -ArgumentList 'CN=servidor-prueba.local', $rsaP, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        $sabP = New-Object "$xx.SubjectAlternativeNameBuilder"
+        foreach ($e in (([IO.File]::ReadAllText((Join-Path $pkiRenovar 'servidor.san'))).Trim() -split ',')) {
+            if ($e.StartsWith('DNS:')) { $sabP.AddDnsName($e.Substring(4)) } elseif ($e.StartsWith('IP:')) { $sabP.AddIpAddress([Net.IPAddress]::Parse($e.Substring(3))) }
+        }
+        [void]$reqP.CertificateExtensions.Add($sabP.Build())
+        $serieP = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serieP); $serieP[0] = $serieP[0] -band 0x7F
+        $hojaP = $reqP.Create($caP, [DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays($Dias), $serieP)
+        $conP = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($hojaP, $rsaP)
+        [IO.File]::WriteAllBytes((Join-Path $pkiRenovar 'servidor.pfx'), $conP.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, (Leer-Protegido (Join-Path $Carpeta 'secretos\certificado.clave.dpapi'))))
+        [IO.File]::WriteAllText((Join-Path $pkiRenovar 'servidor.crt'), (Certificado-APem $hojaP))
+    }
+    function Dias-Restantes { return [int][Math]::Floor(((Certificado-DePem (Join-Path $pkiRenovar 'servidor.crt')).NotAfter.ToUniversalTime() - [DateTime]::UtcNow).TotalDays) }
+    function Estado-Cert { return ((@('servidor.crt', 'servidor.pfx', 'servidor.san') | ForEach-Object { (Get-FileHash (Join-Path $pkiRenovar $_) -Algorithm SHA256).Hash }) -join ',') }
+    function Correr-Tarea([string]$Nombre) {  # devuelve el código de salida de la tarea (0 = bien); si no es 0, muestra el final de su registro
+        $antes = (Get-ScheduledTaskInfo -TaskName $Nombre).LastRunTime
+        # LastRunTime tiene resolución de segundo: si se arranca en el mismo segundo de la corrida anterior, la espera de abajo no terminaría.
+        while ((Get-Date) -lt $antes.AddSeconds(2)) { Start-Sleep -Milliseconds 200 }
+        Start-ScheduledTask -TaskName $Nombre
+        $limite = (Get-Date).AddSeconds(240)
+        do {
+            Start-Sleep -Milliseconds 500
+            $estado = (Get-ScheduledTask -TaskName $Nombre).State   # primero el estado y después los datos: con la tarea terminada, el resultado ya es el final
+            $info = Get-ScheduledTaskInfo -TaskName $Nombre
+            $enCurso = ($estado -eq 'Running') -or ($info.LastRunTime -eq $antes) -or (@(267009, 267011) -contains [int]$info.LastTaskResult)
+        } while ($enCurso -and (Get-Date) -lt $limite)
+        if ($enCurso) { Falla "CA-314-12: la tarea $Nombre no terminó en 4 minutos" }
+        if ($info.LastTaskResult -ne 0 -and (Test-Path -LiteralPath $logRenovar)) { Write-Host "   código de la tarea: $($info.LastTaskResult); registro:"; Get-Content -LiteralPath $logRenovar -Tail 5 | ForEach-Object { Write-Host "   $_" } }
+        return [int]$info.LastTaskResult
+    }
+    function Pid-Servicio { return [int](Get-CimInstance Win32_Service -Filter "Name='$Servicio'").ProcessId }
+    # Criterio 4: la tarea es diaria y corre como SYSTEM; la cuenta del servicio no abre la carpeta de la llave de la autoridad.
+    $tarea = Get-ScheduledTask -TaskName $tareaRenovar -ErrorAction SilentlyContinue
+    Afirmar ($null -ne $tarea -and @($tarea).Count -eq 1) 'CA-314-12: existe una sola tarea de renovación'
+    Afirmar ($tarea.Principal.UserId -eq 'SYSTEM' -and $tarea.Principal.LogonType -eq 'ServiceAccount') 'CA-314-12: la tarea de renovación corre como SYSTEM'
+    Afirmar (@($tarea.Triggers).Count -eq 1 -and $tarea.Triggers[0].CimClass.CimClassName -eq 'MSFT_TaskDailyTrigger') 'CA-314-12: la tarea de renovación es diaria'
+    Afirmar ($tarea.Settings.StartWhenAvailable -and "$($tarea.Settings.MultipleInstances)" -eq 'IgnoreNew') 'CA-314-12: la tarea recupera la corrida perdida y no se duplica'
+    $quienesSec = @((Get-Acl (Join-Path $Carpeta 'secretos')).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+    Afirmar (-not ($quienesSec | Where-Object { $_ -notin @('S-1-5-18', 'S-1-5-32-544') })) 'CA-314-12: la cuenta del servicio (LocalService) no puede leer la carpeta de secretos, con la llave de la autoridad'
+    # Criterio 1: a 59 días renueva, con la misma autoridad y los mismos nombres.
+    Cert-DeDias 59
+    Afirmar ((Dias-Restantes) -le 59) 'CA-314-12 (preparación): el certificado de prueba vence en 59 días'
+    $sanAntes = ((Certificado-DePem (Join-Path $pkiRenovar 'servidor.crt')).Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }).Format($true)
+    $huellaCaAntes = (Get-FileHash $ca -Algorithm SHA256).Hash
+    $pidAntes = Pid-Servicio
+    Afirmar ($pidAntes -gt 0) 'CA-314-12: el servicio está activo antes de renovar'
+    $estado59 = Estado-Cert
+    $codigo59 = Correr-Tarea $tareaRenovar
+    Afirmar ($codigo59 -eq 0) "CA-314-12: la tarea de renovación terminó con código 0 con 59 días (código $codigo59)"
+    $dr = Dias-Restantes
+    Afirmar ($dr -ge 729 -and $dr -le 730) "CA-314-12: con 59 días queda un certificado de 730 días (±1): $dr"
+    Afirmar ((Estado-Cert) -ne $estado59) 'CA-314-12: con 59 días cambió el certificado'
+    $nuevoCert = Certificado-DePem (Join-Path $pkiRenovar 'servidor.crt')
+    Afirmar ((Get-FileHash $ca -Algorithm SHA256).Hash -eq $huellaCaAntes) 'CA-314-12: la renovación no cambió la autoridad'
+    $cadenaR = New-Object Security.Cryptography.X509Certificates.X509Chain
+    $cadenaR.ChainPolicy.RevocationMode = [Security.Cryptography.X509Certificates.X509RevocationMode]::NoCheck
+    $cadenaR.ChainPolicy.ExtraStore.Add((Certificado-DePem $ca)) | Out-Null
+    $cadenaR.ChainPolicy.VerificationFlags = [Security.Cryptography.X509Certificates.X509VerificationFlags]::AllowUnknownCertificateAuthority
+    [void]$cadenaR.Build($nuevoCert)
+    Afirmar ($cadenaR.ChainElements.Count -ge 2 -and $cadenaR.ChainElements[1].Certificate.Thumbprint -eq (Certificado-DePem $ca).Thumbprint) 'CA-314-12: el certificado renovado lo emitió la misma autoridad (mismo emisor)'
+    Afirmar ((($nuevoCert.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }).Format($true)) -eq $sanAntes) 'CA-314-12: la renovación conserva los mismos nombres'
+    $pfxRenovado = New-Object Security.Cryptography.X509Certificates.X509Certificate2 -ArgumentList (Join-Path $pkiRenovar 'servidor.pfx'), (Leer-Protegido (Join-Path $Carpeta 'secretos\certificado.clave.dpapi'))
+    Afirmar ($pfxRenovado.Thumbprint -eq $nuevoCert.Thumbprint) 'CA-314-12: el .pfx renovado lleva el mismo certificado que el .crt'
+    Afirmar (-not (Get-ChildItem $pkiRenovar -Force -File | Where-Object { $_.Name -like '.*' })) 'CA-314-12: la renovación no dejó temporales en pki'
+    Afirmar (Salud) 'CA-314-12: tras renovar, el HTTPS con la misma autoridad responde sin advertencia'
+    Afirmar ((Get-Content -LiteralPath $logRenovar -Raw) -match 'renovado; vigente hasta el') 'CA-314-12: la corrida quedó en el registro'
+    # Criterio 3: sin reinicio.
+    Afirmar ((Pid-Servicio) -eq $pidAntes) 'CA-314-12 (sin reinicio): el id del proceso del servicio es el mismo antes y después de renovar'
+    # Criterio 2: a 61 días no cambia nada.
+    Cert-DeDias 61
+    $estado61 = Estado-Cert; $lineas61 = @(Get-Content -LiteralPath $logRenovar).Count
+    Afirmar ((Correr-Tarea $tareaRenovar) -eq 0) 'CA-314-12: la tarea terminó con código 0 con 61 días'
+    Afirmar ((Estado-Cert) -ceq $estado61) 'CA-314-12 (61 días): la tarea no cambia nada (mismo SHA-256 de los archivos)'
+    $lineasLog = @(Get-Content -LiteralPath $logRenovar)
+    Afirmar ($lineasLog.Count -gt $lineas61 -and $lineasLog[-1] -match 'no se cambi.{1,3} nada') 'CA-314-12 (61 días): lo deja en el registro'
+    Afirmar ((Pid-Servicio) -eq $pidAntes) 'CA-314-12: la tarea no reinició el servicio con 61 días'
+    # Criterio 6: sin la llave de la autoridad, falla con código distinto de 0 y el certificado vigente queda intacto.
+    Cert-DeDias 59
+    $estadoFallo = Estado-Cert
+    $caPfxRuta = Join-Path $Carpeta 'secretos\autoridad-local.pfx'
+    Rename-Item -LiteralPath $caPfxRuta -NewName 'autoridad-local.pfx.oculta'
+    try { $codigoFallo = Correr-Tarea $tareaRenovar } finally { Rename-Item -LiteralPath "$caPfxRuta.oculta" -NewName 'autoridad-local.pfx' }
+    Afirmar ($codigoFallo -ne 0) "CA-314-12 (fallo): sin la llave de la autoridad la tarea sale con código distinto de 0 ($codigoFallo)"
+    Afirmar ((Estado-Cert) -ceq $estadoFallo) 'CA-314-12 (fallo): el certificado vigente queda intacto'
+    Afirmar (-not (Get-ChildItem $pkiRenovar -Force -File | Where-Object { $_.Name -like '.*' })) 'CA-314-12 (fallo): no quedan temporales en pki'
+    Afirmar ((@(Get-Content -LiteralPath $logRenovar)[-1]) -match 'ERROR') 'CA-314-12 (fallo): el error quedó en el registro'
+    Afirmar ((Pid-Servicio) -eq $pidAntes -and (Salud)) 'CA-314-12 (fallo): el servicio sigue igual'
+    Afirmar ((Correr-Tarea $tareaRenovar) -eq 0) 'CA-314-12: devuelta la llave, la tarea renueva'
+    $dr = Dias-Restantes
+    Afirmar ($dr -ge 729 -and $dr -le 730) "CA-314-12: devuelta la llave, el certificado queda de 730 días: $dr"
+    # Reemplazo atómico: un fallo a medias deja el archivo vigente (Move-Item -Force en 5.1 borra el destino y luego mueve).
+    $dirReemplazo = Join-Path $T 'reemplazo'; New-Item -ItemType Directory $dirReemplazo | Out-Null
+    $vigenteR = Join-Path $dirReemplazo 'servidor.pfx'; $nuevoR = Join-Path $dirReemplazo '.servidor.pfx.nuevo'
+    [IO.File]::WriteAllText($vigenteR, 'vigente'); [IO.File]::WriteAllText($nuevoR, 'nuevo')
+    $bloqueoR = [IO.File]::Open($nuevoR, 'Open', 'Read', 'None')   # el origen no se puede abrir: el reemplazo falla
+    $falloR = $false
+    try { Reemplazar-Archivo $nuevoR $vigenteR } catch { $falloR = $true } finally { $bloqueoR.Dispose() }
+    Afirmar ($falloR) 'CA-314-12: un reemplazo que falla lanza el error'
+    Afirmar ((Test-Path -LiteralPath $vigenteR) -and ([IO.File]::ReadAllText($vigenteR) -ceq 'vigente')) 'CA-314-12 (fallo entre medias): el archivo vigente sigue ahí, intacto'
+    Reemplazar-Archivo $nuevoR $vigenteR
+    Afirmar (([IO.File]::ReadAllText($vigenteR) -ceq 'nuevo') -and -not (Test-Path -LiteralPath $nuevoR)) 'CA-314-12: sin fallo, el reemplazo deja el archivo nuevo'
+    # [espera IT-847] CA-314-12 criterio 7: con IT-847 en la rama de integración, aquí se agrega que GET /core/respaldos/estado publica la fecha nueva y el apretón de manos entrega el certificado nuevo, sin reiniciar.
+
     Write-Host '== Reinstalación idempotente (AC1)'
     $antes = Instantanea
     Instalar $V1
     $despues = Instantanea
     Afirmar ($antes -ceq $despues) 'reinstalar la misma versión no cambia archivos, proceso, certificado ni datos'
+    Afirmar-SoloPuerto $Puerto 'tras reinstalar la misma versión'
+    Afirmar (@(Get-ScheduledTask | Where-Object { $_.TaskName -eq $tareaRenovar }).Count -eq 1) 'CA-314-12: reinstalar no duplica la tarea de renovación'
     Afirmar (((Consulta 'SELECT COUNT(*) FROM fis_catalogo_version') -eq '1') -and ((Consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '1')) 'AC-454-4: reinstalar con el mismo ZIP no crea otra versión de catálogos'
     Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación|Contraseña temporal') 'la reinstalación avisa que no cambia nada y no emite otro código'
 
@@ -566,6 +743,7 @@ static class Programa {
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
     Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
     Verificar-Limitada 'tras la actualización correcta'
+    Humo-Real $script:UltimaSalida "$ver1-e"
 
     Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
     Afirmar ((Get-FileHash $enlaceLlave -Algorithm SHA256).Hash -eq $huellaEnlace) 'A-2: la llave del enlace es la misma tras actualizar y volver atrás'
@@ -772,6 +950,8 @@ static class Programa {
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Afirmar (-not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'el servicio ya no existe'
+    Afirmar-SinRegla 'tras desinstalar sin borrar todo'
+    Afirmar (-not (Get-ScheduledTask -TaskName $tareaRenovar -ErrorAction SilentlyContinue)) 'CA-314-12: desinstalar quita la tarea de renovación'
     Afirmar ((Test-Path (Join-Path $Carpeta 'respaldos')) -and (Test-Path (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')) -and (Test-Path $ca)) 'se conservan respaldos, secretos y autoridad'
     Write-Host '== Base con datos (SPEC-INS-001 5.1, D-23)'
     $ajena = 'prueba_ajena'; $media = 'prueba_media'
@@ -801,6 +981,8 @@ static class Programa {
     Set-Location $T
     Afirmar ($script:UltimaSalida -notmatch 'ya tiene datos de esta sucursal') 'D-P5: reinstalar tras desinstalar, con la configuración guardada, sigue sin confirmación'
     $conteos = Conteos
+    Write-Host '== Instalación inicial incompleta: marca y recreación de la base (IT-1300)'
+    Correr-Hijo 'probar-base-incompleta-windows.ps1' @{ Guiones = $V1; Mysql = $mysqlExe; Cnf = $cnfRaiz }
     [void](Administrar "CREATE DATABASE $ajena; CREATE TABLE $ajena.pedidos (id INT PRIMARY KEY); INSERT INTO $ajena.pedidos VALUES (1);")
     Stop-Service -Name $Servicio -Force
     $antes = Foto-Mysql
@@ -850,13 +1032,30 @@ static class Programa {
     Set-Location $T
     Afirmar ((Salud) -and (Consulta 'SELECT id FROM core_prueba_buena').Trim() -eq '11') 'N-01: tras devolver la base, repetir con una versión buena funciona sin perder datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
-    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9006_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+    # IT-1300: el guion crea una tabla y después falla (MySQL no deshace el DDL). El reintento con v5 crea la misma tabla: solo termina bien si la base se recreó.
+    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9005_prueba_buena.sql' = "CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;`nESTO NO ES SQL;" }
     $mensaje = ''; try { Instalar (Join-Path $T 'v8') @{ BaseDatos = $media } } catch { $mensaje = "$_" }
     Set-Location $T
     Afirmar ($mensaje -match 'Las migraciones fallaron') "la instalación limpia con migración rota falla al migrar ($mensaje)"
+    $marcaIncompleta = Join-Path $Carpeta 'instalacion-incompleta'
+    $objetosMedia = "SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$media') + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$media') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$media') + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$media')"
+    Afirmar ("$(Administrar $objetosMedia)".Trim() -eq '0') 'AC-1300-1: tras el fallo la base creada por esta instalación quedó recreada y vacía'
+    Afirmar ((Test-Path -LiteralPath $marcaIncompleta -PathType Leaf) -and [IO.File]::ReadAllText($marcaIncompleta).Trim() -ceq "127.0.0.1:${MysqlPuerto}:$media") 'AC-1300-1: tras el fallo sigue la marca, con anfitrión, puerto y base'
     Instalar (Join-Path $T 'v5') @{ BaseDatos = $media }
     Set-Location $T
     Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
+    Afirmar (-not (Test-Path -LiteralPath $marcaIncompleta)) 'AC-1300-1: al terminar bien no queda la marca'
+
+    Write-Host '== Cortafuegos de Windows al cambiar de puerto (SPEC-INS-001 §6, IT-1132)'
+    $puertoAnterior = $Puerto; $otroPuerto = $Puerto + 2
+    while ($otroPuerto -eq $MysqlPuerto -or (Puerto-Ocupado $otroPuerto)) { $otroPuerto++ }
+    Afirmar-SoloPuerto $puertoAnterior 'antes de cambiar de puerto'
+    $Puerto = $otroPuerto   # Salud pregunta en el puerto de la instalación
+    Instalar (Join-Path $T 'v5') @{ BaseDatos = $media; Puerto = $otroPuerto }
+    Set-Location $T
+    Afirmar (Salud) "IT-1132: el servidor responde en el puerto nuevo $otroPuerto"
+    Afirmar-PuertoCambiado $otroPuerto
+
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Pasa 'IT-739: el guion llegó al final (cierre de la prueba de punta a punta)'
     Write-Host 'RESULTADO: todo pasa'
@@ -865,6 +1064,9 @@ static class Programa {
 } finally {
     $ErrorActionPreference = 'Continue'
     try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
+    # IT-1132: la limpieza no depende de desinstalar.ps1; quita la regla (también la del puerto alterno) y devuelve los perfiles como estaban.
+    try { Quitar-ReglasDePrueba } catch { Write-Host "Limpieza: $_" }
+    try { foreach ($perfil in $perfilesOriginales) { Set-NetFirewallProfile -Name $perfil.Nombre -Enabled $perfil.Activo } } catch { Write-Host "Limpieza: $_" }
     Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like 'CN=Autoridad local - Sucursal de prueba*' } | Remove-Item -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force "$Carpeta-in8" -ErrorAction SilentlyContinue

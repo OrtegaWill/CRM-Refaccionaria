@@ -17,16 +17,18 @@ import type {
 
 /** 422 `syn.dispositivo.es_el_de_la_sesion`: es la PC desde la que se opera (SPEC-SYN-001 §7, DEC-091 y DEC-094). */
 export const MENSAJE_PC_PROPIA =
-  'No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.';
+  'No puede suspender ni revocar la computadora desde la que está trabajando. Hágalo desde otra PC.';
 
 export const MENSAJE_NOMBRE_REPETIDO = 'Ya existe una PC con ese nombre en esta sucursal.';
 export const MENSAJE_TIPO_NO_VALIDO = 'Ese tipo de PC no es válido.';
+export const MENSAJE_TIPO_FIJO = 'El tipo de una PC ya autorizada no se puede cambiar.';
 export const MENSAJE_TRANSICION_DE_PC = 'Esta acción no es válida en el estado actual de la PC.';
 
 /** Textos por código de los errores de SYN (SPEC-SYN-001 §5, «Precisiones del contrato»). */
 const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'syn.dispositivo.es_el_de_la_sesion': MENSAJE_PC_PROPIA,
   'syn.dispositivo.nombre_repetido': MENSAJE_NOMBRE_REPETIDO,
+  'syn.dispositivo.tipo_fijo': MENSAJE_TIPO_FIJO,
   'syn.dispositivo.tipo_no_valido': MENSAJE_TIPO_NO_VALIDO,
   'syn.dispositivo.transicion_invalida': MENSAJE_TRANSICION_DE_PC,
 };

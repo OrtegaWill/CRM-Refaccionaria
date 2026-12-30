@@ -271,4 +271,67 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(q, 'I3-corte-ajeno-cerrado');
     await q.locator('[data-cerrar-corte]').click();
   });
+
+  // IT-1246 (SPEC-FIN-001 §15): sin cobrar. El cobro pasa por el turno antes de pedir la autorización, y el del cajero ya se
+  // cerró en H: se abre otro con fondo 0.00 (no es un turno cerrado ni mueve dinero). La autorización se cancela: no queda
+  // abono, pago ni corte, y los totales del recorrido no cambian.
+  // Va al final y no antes de H (decisión del 2026-12-29): el 428 deja en la bandeja del supervisor una solicitud pendiente
+  // «de Cajero», y H abre la primera solicitud de Cajero de esa bandeja para aprobar el corte (y `comprobar` exige que sea la
+  // de la diferencia). Antes de H, H podría abrir y aprobar la del descuento.
+  await paso('J. Liquidar con descuento: resumen y 428 de autorización, sin cobrar', async () => {
+    await irA(p, 'Caja', 'Mi turno');
+    await p.waitForTimeout(800);
+    if (!(await p.locator('[data-turno-abierto]').count())) {
+      await p.locator('ui-selector button, ui-selector [role=combobox]').first().click();
+      await p.getByRole('option', { name: /C1/ }).click();
+      await p.getByLabel('Fondo inicial').fill('0');
+      await p.getByRole('button', { name: 'Abrir turno' }).click();
+      await p.locator('[data-turno-abierto]').waitFor();
+    }
+    await irA(p, 'Crédito', 'Abonos');
+    await p.waitForTimeout(1000);
+    await p.getByRole('button', { name: 'Registrar abono' }).click();
+    await p.waitForTimeout(800);
+    await p.getByPlaceholder('Nombre, teléfono o identificador').last().fill('Transportes');
+    await p.waitForTimeout(1200);
+    await p.locator('ui-selector').last().locator('button, [role=combobox]').first().click();
+    await p.getByRole('option', { name: /Transportes/ }).click();
+    await p.locator('[data-liquidar-con-descuento]').waitFor();
+    await p.locator('[data-liquidar-con-descuento]').check();
+    await p.locator('[data-descuento]').getByRole('radio', { name: 'Monto' }).click();
+    await p.getByLabel('Monto del descuento (pesos, con punto decimal)').fill('10');
+    await p.waitForFunction(() =>
+      document.querySelector('[data-descuento-total]')?.textContent.includes('$10.00'),
+    );
+    const resumen = {
+      saldo: limpio(await p.locator('[data-saldo-total]').innerText()),
+      descuento: limpio(await p.locator('[data-descuento-total]').innerText()),
+      aCobrar: limpio(await p.locator('[data-a-cobrar]').innerText()),
+    };
+    const cts = (t) => Math.round(Number(t.replace(/[^\d.]/g, '')) * 100);
+    R.liquidacion = {
+      ...resumen,
+      cuadra: cts(resumen.saldo) - cts(resumen.descuento) === cts(resumen.aCobrar),
+      avisoAutorizacion: limpio(await p.locator('[data-aviso-autorizacion]').innerText()),
+    };
+    await foto(p, 'J1-liquidar-con-descuento');
+    await p.getByRole('button', { name: 'Cobrar abono' }).click();
+    await p.locator('.cobro [data-forma="efectivo"] input').waitFor();
+    await p.locator('.cobro [data-forma="efectivo"] input').press('Enter');
+    // El servidor pide la autorización del descuento (428): se abre el diálogo y se cancela sin autorizar.
+    const autorizacion = p.locator('.ui-dialogo', { hasText: 'Acceso del autorizador' });
+    await autorizacion.waitFor();
+    R.liquidacion.dialogoDeAutorizacion = limpio(await autorizacion.innerText());
+    await foto(p, 'J2-autorizacion-del-descuento');
+    await autorizacion.getByRole('button', { name: 'Cancelar' }).click();
+    await autorizacion.waitFor({ state: 'detached' });
+    await p.locator('.cobro').waitFor({ state: 'detached' });
+    R.liquidacion.sinAutorizar = limpio(await p.locator('[data-aviso]').first().innerText());
+    await foto(p, 'J3-descuento-sin-autorizar');
+    await p.keyboard.press('Escape');
+    const descartar = p
+      .locator('.ui-dialogo')
+      .getByRole('button', { name: /Descartar|Salir|Cerrar/ });
+    if (await descartar.count()) await descartar.first().click();
+  });
 }

@@ -26,7 +26,7 @@ export const TODOS_LOS_ALMACENES = '';
 })
 export class SelectorAlmacen {
   readonly etiqueta = input('Almacén');
-  readonly marcador = input('Elige un almacén');
+  readonly marcador = input('Elija un almacén');
   readonly valor = model<string | null>(null);
   readonly conTodos = input(false);
   readonly error = input<string | null>(null);

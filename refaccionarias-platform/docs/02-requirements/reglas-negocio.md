@@ -137,6 +137,8 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-FIS-004 | El timbrado pendiente se procesa en orden al recuperar la conexión, sin duplicar | L | D-07 §8 | CONFIRMADO |
 | BR-FIS-005 | El PAC y las claves fiscales no se inventan: se configuran con datos validados por el contador | L | D-07 | CONFIRMADO |
 
+*Nota a BR-FIS-002 (2026-12-30):* sin cambio de comportamiento; la elegibilidad del descuento por liquidación de crédito (SPEC-FIN-001 §15) depende de este estado: una venta ya facturada, individualmente o en una factura global timbrada, o con solicitud pendiente, no recibe descuento (DEC-349, IT-1348, contrato C7). La facturación sigue siendo por documento; no se introduce facturación parcial.
+
 ## 11. Extensión automotriz (AUT)
 
 | ID | Regla | Clase | Origen | Estado |

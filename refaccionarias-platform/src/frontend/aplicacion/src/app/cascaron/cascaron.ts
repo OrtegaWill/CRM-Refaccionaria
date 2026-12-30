@@ -86,7 +86,7 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
     tono: 'peligro',
     titulo: 'Sin servidor de sucursal',
     texto:
-      'No se puede cobrar. Lo que tienes capturado se conserva en pantalla. Revisa que el servidor esté encendido y la red conectada; se vuelve a intentar solo.',
+      'No se puede cobrar. Lo que tiene capturado se conserva en pantalla. Revise que el servidor esté encendido y la red conectada; se vuelve a intentar solo.',
   },
   'sin-internet': {
     tono: 'advertencia',
@@ -98,7 +98,7 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
     tono: 'peligro',
     titulo: 'Error de sincronización',
     texto:
-      'Puedes seguir vendiendo. Avisa al administrador si el aviso no se quita. El botón «Reintentar» llega con la sincronización (SYN).',
+      'Puede seguir vendiendo. Avise al administrador si el aviso no se quita. El botón «Reintentar» llega con la sincronización (SYN).',
   },
 };
 
@@ -387,7 +387,7 @@ export class Cascaron {
       const confirmada = await confirmar(this.superposicion, {
         titulo: 'Hay una captura sin guardar',
         mensaje:
-          'Hay una captura sin guardar en esta pantalla. Si recargas ahora se pierde. Termina o guarda lo que estás haciendo y recarga después, o recarga y descártala. Un cobro que esté por confirmarse se recupera al recargar.',
+          'Hay una captura sin guardar en esta pantalla. Si recarga ahora se pierde. Termine o guarde lo que está haciendo y recargue después, o recargue y descártela. Un cobro que esté por confirmarse se recupera al recargar.',
         textoConfirmar: 'Recargar y descartar',
         destructiva: true,
       });

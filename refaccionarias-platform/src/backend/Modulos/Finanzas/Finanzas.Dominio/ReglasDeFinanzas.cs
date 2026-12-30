@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Plataforma.Finanzas.Dominio;
 
 /// <summary>Un documento por cobrar abierto, tal como lo ve el reparto de un abono.</summary>
@@ -55,5 +57,41 @@ public static class ReglasDeFinanzas
         }
 
         return partes;
+    }
+
+    /// <summary>R-DL-2: un porcentaje es mayor que 0 y menor que 100; un monto, mayor que 0. Los dos, de dos decimales como máximo (que el monto quede bajo el saldo se revisa con el saldo a la vista).</summary>
+    public static bool EsValorDeDescuentoValido(bool esPorcentaje, decimal valor) => valor > 0m && EsImporteValido(valor) && (!esPorcentaje || valor < 100m);
+
+    /// <summary>
+    /// R-DL-3: el descuento sobre el saldo total, nunca por documento. En porcentaje se calcula con todos los decimales y solo el resultado se lleva a centavos, mitad hacia arriba (DEC-142).
+    /// </summary>
+    public static decimal CalcularDescuento(decimal saldoTotal, bool esPorcentaje, decimal valor) =>
+        esPorcentaje ? Math.Round(saldoTotal * valor / 100m, 2, MidpointRounding.AwayFromZero) : valor;
+
+    /// <summary>
+    /// R-DL-6: reparte el descuento en proporción al saldo de cada documento, truncado a centavos; los centavos que sobran van al más antiguo que todavía los admita, sin pasar del saldo de
+    /// ninguno (DEC-339, punto 3). El llamador entrega los documentos ya ordenados por antigüedad; el resultado trae uno por documento, en ese orden, aunque le toque cero. En centavos enteros: sin redondeo intermedio.
+    /// </summary>
+    public static IReadOnlyList<ParteDeAbono> RepartirDescuento(IReadOnlyList<DocumentoAbierto> ordenados, decimal descuento)
+    {
+        ArgumentNullException.ThrowIfNull(ordenados);
+        var saldos = ordenados.Select(d => new BigInteger(d.Saldo * 100m)).ToList();
+        var total = saldos.Aggregate(BigInteger.Zero, (a, b) => a + b);
+        var porRepartir = new BigInteger(descuento * 100m);
+        if (porRepartir <= 0 || porRepartir > total)
+        {
+            throw new ArgumentOutOfRangeException(nameof(descuento), descuento, "El descuento debe ser mayor que cero y no pasar del saldo total.");
+        }
+
+        var partes = saldos.Select(s => s * porRepartir / total).ToList();
+        var sobrante = partes.Aggregate(porRepartir, (a, b) => a - b);
+        for (var i = 0; i < partes.Count && sobrante > 0; i++)
+        {
+            var admite = BigInteger.Min(sobrante, saldos[i] - partes[i]);
+            partes[i] += admite;
+            sobrante -= admite;
+        }
+
+        return [.. ordenados.Select((d, i) => new ParteDeAbono(d.Id, (decimal)partes[i] / 100m))];
     }
 }

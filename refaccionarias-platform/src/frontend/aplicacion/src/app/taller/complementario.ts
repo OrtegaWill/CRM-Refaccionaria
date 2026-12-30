@@ -130,7 +130,7 @@ const pendiente = (l: LineaDeCierre): number =>
               <p class="error-campo" role="alert" data-error-captura>{{ e }}</p>
             }
             @if (nuevoTotal()) {
-              <ui-aviso tono="advertencia" data-nuevo-total>Revisa el nuevo total.</ui-aviso>
+              <ui-aviso tono="advertencia" data-nuevo-total>Revise el nuevo total.</ui-aviso>
             }
             @if (totales(); as t) {
               <dl class="totales" data-totales>

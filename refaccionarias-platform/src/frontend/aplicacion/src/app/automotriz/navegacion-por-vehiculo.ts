@@ -46,7 +46,7 @@ import { ResultadosDePartes, tamanoDePartes } from './resultados-de-partes';
         <h2 id="titulo-navegacion-aut">Partes por vehículo</h2>
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar partes">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar partes">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -153,17 +153,17 @@ import { ResultadosDePartes, tamanoDePartes } from './resultados-de-partes';
             @if (motorFaltante()) {
               <ui-aviso tono="advertencia" titulo="Falta el motor" data-motor-requerido>
                 «{{ tipoElegido()?.nombre }}» depende del motor y este vehículo no lo tiene
-                registrado. No se rellena con otro motor: cambia de vehículo y elige el motor.
+                registrado. No se rellena con otro motor: cambie de vehículo y elija el motor.
                 <button uiBoton type="button" data-cambiar-vehiculo (click)="cambiarVehiculo()">
                   Cambiar vehículo
                 </button>
               </ui-aviso>
             } @else if (motoresOfrecidos().length > 0) {
               <ui-aviso tono="advertencia" titulo="Falta el motor" data-motor-requerido>
-                Elige el motor para ver las partes.
+                Elija el motor para ver las partes.
                 <ui-selector
                   etiqueta="Motor del vehículo"
-                  marcador="Elige el motor"
+                  marcador="Elija el motor"
                   [opciones]="opcionesDeMotor()"
                   (valorChange)="elegirMotor($event)"
                 />

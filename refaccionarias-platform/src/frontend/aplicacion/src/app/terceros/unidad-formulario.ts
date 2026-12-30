@@ -85,7 +85,7 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
         />
         <ui-selector
           etiqueta="Propietario"
-          marcador="Elige un cliente"
+          marcador="Elija un cliente"
           [opciones]="propietarios()"
           [(valor)]="propietarioId"
           [error]="errorPropietario()"
@@ -159,13 +159,13 @@ export class UnidadFormulario {
     this.error.set(null);
     this.existente.set(null);
     const tipo = this.tipoUnidadId();
-    this.errorTipo.set(tipo ? null : 'Elige el tipo de unidad.');
-    this.errorIdentificador.set(this.identificador().trim() ? null : 'Escribe el identificador.');
-    this.errorDescripcion.set(this.descripcion().trim() ? null : 'Escribe la descripción.');
+    this.errorTipo.set(tipo ? null : 'Elija el tipo de unidad.');
+    this.errorIdentificador.set(this.identificador().trim() ? null : 'Escriba el identificador.');
+    this.errorDescripcion.set(this.descripcion().trim() ? null : 'Escriba la descripción.');
     const lectura = this.lectura().trim() === '' ? undefined : (aDecimal(this.lectura()) ?? NaN);
     this.errorLectura.set(Number.isNaN(lectura) ? 'La lectura debe ser un número.' : null);
     const propietario = this.propietarioId();
-    this.errorPropietario.set(this.u || propietario ? null : 'Elige al propietario.');
+    this.errorPropietario.set(this.u || propietario ? null : 'Elija al propietario.');
     if (
       !tipo ||
       this.errorDescripcion() ||

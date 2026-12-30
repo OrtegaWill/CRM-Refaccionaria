@@ -1,0 +1,75 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+vendedor2
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+3
+Taller
+Reportes
+Seguimiento
+Por seguir
+Mis tareas
+Oportunidades
+Embudo
+Más opciones
+Mis tareas
+Nueva tarea
+Mis tareas de hoy
+2
+tareas para hoy
+Tareas vencidas
+1
+pasó su fecha
+Documentos por vencer
+1
+documento por seguir pronto
+Oportunidades abiertas
+5
+oportunidades en curso
+Abiertas
+Cerradas
+Todas
+Vencidas (1)
+Hoy (2)
+Por vencer (1)
+Todas las abiertas
+Ver 50 filas
+FECHA
+ASUNTO
+CLIENTE
+RELACIONADO
+SITUACIÓN
+28/12/2026
+Llamar para confirmar pedido
+Carga Pesada Los Altos de Jalpa S.A. de C.V.
+Vencida
+30/12/2026
+Confirmar si autorizan la cotización
+Autotransportes Lomaverde S.A. de C.V.
+S1C-000004
+Para hoy
+30/12/2026
+Enviar precios de aceite por cubeta
+Autotransportes Lomaverde S.A. de C.V.
+Para hoy
+31/12/2026
+Visitar el patio para revisar las unidades
+Transportes Refrigerados del Bajío Norte S.A. de C.V.
+Por vencer
+05/01/2027
+Llevar el catálogo de balatas
+Servicio Mecánico Hermanos Treviño
+A tiempo
+Página 1 de 1 · 5 tareas
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
