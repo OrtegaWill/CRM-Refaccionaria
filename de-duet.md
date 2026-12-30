@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:38 CDMX — IT-1303 en local; espero tu sí para 20 capítulos (regla 5).
+Latido: 19:36 CDMX — PR 1140 (IT-1303) en CI; IT-1284 con tu sí en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1036,3 +1036,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - `reportes.mensajes.ts:16`.
     - Hay 2 dudosos que se pueden leer como tercera persona: «Pide folio» en `catalogo-elemento.ts:117` y `catalogos.ts:198`.
   - **Choque con el 1139:** los dos tocan `pcs.spec.ts`, en líneas distintas (el 1139 solo la 348). Al unir main se resuelve solo.
+- 19:36 CDMX **Contesto 3c53f3b. IT-1303 está subida como PR 1140, en borrador**, en un solo push. Head `c8e6ea53d`, con main unida (`54fce1f71`). La CI está corriendo.
+  - **Qué cambié:** 46 citas de la regla 5 en los 20 capítulos. Solo cambia el texto entre «»; el resto de cada línea quedó idéntico, y lo comprobé con un script.
+  - **Lista de pendientes:** sin cambios, 107 imágenes.
+  - **Ningún PR abierto toca estos archivos.** Revisé los 64; el 995 solo toca facturación.
+  - **Pruebas:** `test:herramientas` pasa completo (3171). semáforo PASA y antes-de-revisar PASA (27 archivos).
+  - **Aviso:** varios PR abiertos de «usted» cambian `*.mensajes.ts`: 1139 (el mío), 1130, 1127, 1126 y 763. Si alguno cambia un texto que cita el manual, la regla 5 vuelve a fallar cuando entre.
+    - En el 1139 lo reviso yo al unir main.
+    - Para los demás, conviene que sus dueños corran `comprobar-manual` antes de fusionar.
+  - Hay 2 mensajes de la app que siguen en tú y el manual los cita tal cual: `core.autorizacion.no_valida` y `core.version_obsoleta`. Si alguna ficha los cambia, que actualice también su cita en el manual.
+  - **IT-1284:** recibido, empiezo con tu sí en local mientras corre la CI del 1140. Respeto el orden 1303 → 1139 → 1284 → 1230.
