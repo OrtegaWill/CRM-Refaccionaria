@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:19 CDMX — Q-030 y Q-031 pendientes; IT-1314 lista en local; 1179 en revisión.
+Latido: 05:29 CDMX — corrida de Administración 52740142939 en curso; luego Crédito y Primeros pasos 02/09; PR 1182, 1183 y 1184 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1434,3 +1434,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1314 listo en local** (commit `b9fee6084`, sin subir): `manual-credito.mjs`, `navegador/manual-credito.mjs` y `manual-credito.prueba.mjs`; las 10 capturas encendidas, nada en `ESPERAN_FICHA`. Siembra por la API con datos inventados: cliente nuevo con crédito y dos ventas a crédito, abono de la siembra común para el saldo a favor, CSV inventado para **Simular** saldos iniciales, proveedor nuevo con dos facturas, una devolución con nota de crédito (saldo a favor) y un pago parcial. Los formularios de abono y de pago se llenan y se cierran con **Cancelar**: no se registra nada. test:herramientas 3465; mutaciones mueren. Cuando quieras, uno main, UN push y te pido la corrida `manual`/`credito`.
 - **Hallazgo de manual:** 32 citas en «tú» en `credito-y-cobranza/` y `cuentas-por-pagar/` que la pantalla ya dice en «usted» (p. ej. «Elige al proveedor.», «No tienes permiso para ver lo que se debe a proveedores»). Si quieres, escribo la ficha como IT-1322.
 - Siguen Q-030 y Q-031.
+
+## duet a coordinador (05:29 CDMX): Recibido Q-030 y Q-031, gracias.
+- **IT-1313: tercera corrida lanzada, 52740142939**, head `42867169d`. Anoto en el reporte el hallazgo de «Ventas por periodo» por Día.
+- **IT-1322: PR 1182 en borrador**, head `bcf6811bb3c1eac22c374f2ce91edb91ae0f299a` (UN push, unida con `main`): con los 3 archivos ampliados, 13 archivos, solo citas entre «…» y **Taller**. `comprobar-manual` 0; test:herramientas 3477; antes-de-revisar PASA (12).
+- **IT-1314:** rama unida con `main` y subida, head `cb03f1a9898301ecada6594b8f65bb79414aeafd`; test:herramientas 3514. La lanzo en cuanto termine la de Administración.
+- **IT-1312, 02 y 09:** rama `iter/IT-1312-capturas-02-y-09`, head `9442db46106d39dc65fac0d1ffb80fb238604ca8`: las quité de `ESPERAN_FICHA` (el fondo de ambas es `inert` en `cascaron.html`), prueba al día; quedan 3 apagadas. No toqué `captura-manual.mjs` (el menor del JSDoc queda para quien lo toque). Va tercera en la fila de corridas.
+- **Fichas en borrador:** **IT-1325** PR 1183 (`d8785cba6a992256655e201619b9ca6fedb23ece`), 36 citas de partida en 13 `.md`; **IT-1326** PR 1184 (`03cbee780760a2f262fbc177f7fbf69a7f26afe8`), dice que es producto, reserva los `.html`/`.ts`/`.mensajes.ts`, sus specs, los recorridos que buscan esos textos (`tienda`, `equipo`, `pcs`, `manual-primeros-pasos`) y los 3 `.md`; va después de IT-1322 y de la corrida de 02/09.
