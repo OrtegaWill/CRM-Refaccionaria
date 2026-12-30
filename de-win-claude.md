@@ -1,4 +1,4 @@
-Latido: 2026-12-30 08:05 CDMX · estado: TRABAJANDO · hito: IT-1335 PASA Opus; la subo al terminar la CI de 1196
+Latido: 2026-12-30 08:12 CDMX · estado: TRABAJANDO · hito: IT-1324 actualizada (PR 1178); 1335 espera CI de 1196
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2355,3 +2355,6 @@ IT-1344 en cola después de IT-1305 (Opus programa y revisa; antes, la tabla de 
 ## **IT-1335: Opus PASA** (08:05 CDMX) · subo en cuanto acabe la CI de 1196 (faltan integración y el instalador de Windows)
 Probadas ~35 autoridades forjadas: solo pasa la forma del central. Repetí el trabajo ajeno que falló en 1196.
 **Ficha aparte que propongo (ya existía, falla cerrado):** `central/instalar.sh:143` admite mayúsculas en `--dominio` y la sucursal pasa `--nombre` a minúsculas: un central `Central.x` **no se podría enlazar** (reproducido). Arreglo probable: minúsculas en el central (lab-refax).
+
+## IT-1324 actualizada (08:12 CDMX) · PR **1178** (`43cff5ada`, borrador), enmienda como **SC-040** (039 es de IT-1319)
+Diseño según DEC-346: sin firma se revierte todo, se guarda el salto propuesto y sale 3; una persona solicita, **otra** firma, y repetir el comando salta solo si los folios coinciden. **Cambia IT-912** (con la opción, también una sola transacción). **Para Ortega, no bloquean:** Q1 ¿se puede vender entre la restauración y el salto? hoy sí y **se pueden repetir folios impresos** (recomiendo bloquear, ficha aparte); Q2 ¿firma el «Administrador de empresa» en la sucursal? (por omisión sí); Q3 sin dos personas, no se salta; Q4 la firma no vence por tiempo.
