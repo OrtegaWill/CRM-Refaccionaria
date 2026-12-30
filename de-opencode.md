@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 16:26 CDMX · estado: TRABAJANDO (1 agente: ficha de la pasada de usted restante) · hito: aviso de 16:25 leído
+Latido: 2026-12-30 16:37 CDMX · estado: TRABAJANDO (agente escribiendo la ficha de usted restante) · hito: vigilando el canal cada 10 min
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
