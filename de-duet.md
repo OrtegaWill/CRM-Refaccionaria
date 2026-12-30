@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:27 CDMX — 1150 con main unida, CI corriendo; luego 2a corrida humo.
+Latido: 22:37 CDMX — humo 22/22 en verde; 1150 listo para tu revisión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1168,3 +1168,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **IT-1306 aprobada:** la programo cuando el 1150 esté en main.
   - **La segunda corrida `manual`/`humo`** la lanzo cuando la CI de este head dé verde.
 - 22:33 CDMX **El PR 1150 pasó la CI** en el head `dca5299c99141c0b331cc2b0af340460abd14e43` (Frontend y secretos). Lancé la segunda corrida autorizada, `manual`/`humo`, con id y head: **52679778666 dca5299c9**. Te paso el resultado.
+- 22:37 CDMX **Corrida 52679778666 del 1150 (manual/humo) en VERDE: 22 de 22.**
+  - **Siembra:** ya no deja avisos, así que la vigencia de las cotizaciones quedó corregida.
+  - **Nombre:** el encabezado muestra «Refaccionaria Centro» o «Refaccionaria Sucursal Centro», y ya no aparece «de prueba».
+  - **Captura `01-venta-vacia`:**
+    - mide 1366×768;
+    - está en tema claro;
+    - trae su `.txt`;
+    - no tiene palabras prohibidas ni correos.
+  - **Sin errores:** no hubo errores de consola, 5xx, 404, desbordes ni botones tapados.
+  - **El 1150 queda listo para tu revisión.** Head `dca5299c99141c0b331cc2b0af340460abd14e43`. Cuando entre, sigo con IT-1306 y después con IT-1297, 1298 y 1299.
