@@ -360,7 +360,7 @@ Ortega decidió que, cuando un cliente pide factura de una venta que ya está en
 **39. Cancelación y reexpedición de la global** [CONSTRUCCIÓN] · C
 - **Por qué importa:** cancelar una global afecta a todas las ventas del periodo. El orden de los pasos y los plazos deciden si la operación queda bien amparada.
 - **Ejemplo:** global de marzo con 120 ventas; una de 580.00 pide factura en abril.
-- **Proponemos:** el sistema calcula y muestra los plazos antes de proponer, sin fijar plazos propios; usted nos da los aplicables. Si el plazo del motivo 04 venció, la propuesta pasa al egreso con su autorización. Solo la persona responsable con permiso autoriza, y queda registrado. La regularización se cierra solo con confirmación de la cancelación, de la reexpedición y de la factura nominativa; si un paso falla, queda «incompleta» con alerta.
+- **Proponemos:** el sistema calcula y muestra los plazos antes de proponer, sin fijar plazos propios; usted nos da los aplicables. Si el plazo del motivo 04 venció, la propuesta pasa al egreso con autorización de Ortega y suya. Mientras se reexpide la global, las demás ventas del periodo quedan retenidas y no se facturan por otro lado. Solo la persona responsable con permiso autoriza, y queda registrado. La regularización se cierra solo con confirmación de la cancelación, de la reexpedición y de la factura nominativa; si un paso falla, queda «incompleta» con alerta.
 - **Qué cambia:** el orden de los pasos, qué folio fiscal se relaciona en cada uno y los plazos del aviso.
 - **Respuesta:** Orden de los pasos: __________ · Plazo del motivo 04: ______ · Plazo de reexpedición: ______ · Relación: ______
 

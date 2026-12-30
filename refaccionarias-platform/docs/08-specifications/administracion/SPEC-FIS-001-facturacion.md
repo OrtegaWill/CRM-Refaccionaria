@@ -1029,7 +1029,7 @@ Fuente: motivo 04 del esquema de cancelación y **pregunta frecuente 10** del do
 ### 5. Plazos (ajuste (b))
 - Antes de proponer, el sistema calcula y muestra los plazos del SAT que apliquen a cada global: el de la cancelación con motivo 04 y el de la reexpedición.
 - **No se fijan plazos propios.** Los valores son **pendiente del contador** (pregunta 39). Se configuran como parámetros de empresa cuando él los dé; sin valor, la propuesta muestra «plazo sin configurar» y no se autoriza.
-- Si el plazo del 04 venció, la propuesta pasa a la **ruta de egreso**, y esta exige registrar la autorización del contador (quién, cuándo y su referencia) antes de autorizar.
+- Si el plazo del 04 venció, la propuesta pasa a la **ruta de egreso**, **con autorización de Ortega y del contador** (pregunta 22 del cuestionario). Las dos se registran (quién, cuándo y su referencia) antes de autorizar.
 
 ### 6. Agrupación y riesgo alto (ajuste (a))
 - Las regularizaciones abiertas del **mismo periodo** (misma global) se agrupan en **una sola** cancelación y reexpedición.
@@ -1045,6 +1045,23 @@ Fuente: motivo 04 del esquema de cancelación y **pregunta frecuente 10** del do
 - **amparado por el nominativo**.
 
 Así ninguna venta queda con dos documentos. El estado «en regularización» se ve y lleva alerta, de modo que ninguna queda sin documento en silencio.
+
+**La invariante alcanza a todas las ventas de la global afectada** (*propuesta del coordinador*, revisión del PR 1260). No basta con la venta regularizada: las demás ventas del periodo también pierden su comprobante al cancelarse la global.
+- **Hoy:**
+  - el acuse de la cancelación de una global pone `activo = 0` en todos sus documentos (`ProcesadorDeCola.Cancelacion.cs:253`), que quedan libres para otro comprobante;
+  - la llave `uq_fis_comprobante_documento_ampara_activo` (`database/migrations/fis/0002_comprobantes_cola_bitacora.sql:174`) impide registrar la reexpedida mientras la original las ampara.
+- **Mecanismo propuesto, la retención:**
+  - En la **misma transacción** que registra la cancelación confirmada de una global con regularización, cada documento de esa global pasa de `papel = 'ampara'` a `papel = 'retenida'`, con `activo = 1`. Así deja libre `ampara_activo` para la reexpedida, pero la venta sigue ocupada.
+  - Una columna generada `retenida_activa` con llave única impide retener dos veces la misma venta.
+  - **Alcance:** mientras una venta esté retenida, `QuienAmparaAsync` y `AmparadosAsync` la tratan como amparada:
+    - no entra a otra global ni a la propuesta del periodo siguiente;
+    - `POST /comprobantes` y el consolidado responden 409 `fis.regularizacion.venta_retenida` (propuesto);
+    - `IRestriccionesDeDocumento.PuedeCancelarAsync` impide cancelarla en VEN.
+  - Al registrar la reexpedida, en una transacción, cada venta retenida que siga en ella pasa a `ampara` de la reexpedida y su fila `retenida` a `activo = 0`, una vez cada una.
+  - La venta regularizada sigue retenida hasta registrar el nominativo, que la ampara.
+  - Si la reexpedición falla, las ventas siguen retenidas y la regularización queda `incompleta`. Nunca se liberan solas.
+  - Una global con regularización autorizada no se cancela por «Cancelar» con 02: 409 `fis.regularizacion.global_en_regularizacion` (propuesto).
+- **Pendiente del contador** (pregunta 39): el orden exacto de los pasos. Si el SAT pidiera reexpedir antes del acuse, la retención se toma en ese momento, con la misma regla.
 
 ### 7. Primera versión: propuesta y registro manual (ajuste (d))
 - El sistema prepara la propuesta. El responsable ejecuta la cancelación, la reexpedición y el nominativo con el proveedor o en el portal, y **registra** el resultado de cada paso: UUID, fecha, estado confirmado y XML o acuse.
@@ -1065,9 +1082,10 @@ Son distintas de la solicitud de factura: no cancelan ni reexpiden la global.
 
 ### 9. Modelo y contratos propuestos (propuesta del coordinador; aditivos, solo FIS)
 **Tablas:**
-- `fis_regularizacion`: venta, periodo, grupo, estado (`preparada`, `autorizada`, `en_curso`, `incompleta`, `cerrada`, `descartada`), ruta (`cancelacion04`, `egreso`), autorizada por y en, autorización del contador, `regularizacion_id` del cliente (idempotencia).
+- `fis_regularizacion`: venta, periodo, grupo, estado (`preparada`, `autorizada`, `en_curso`, `incompleta`, `cerrada`, `descartada`), ruta (`cancelacion04`, `egreso`), autorizada por y en, autorizaciones de Ortega y del contador para la ruta `egreso`, `regularizacion_id` del cliente (idempotencia).
 - `fis_regularizacion_importe`: una fila por importe excluido (documento o aplicación, global de origen, importe). Llave única **activa** por (importe, global), que impide excluir dos veces.
 - `fis_regularizacion_paso`: paso, comprobante o UUID, estado confirmado, acuse, registrado por y en.
+- `fis_comprobante_documento`: valor nuevo `papel = 'retenida'` y columna generada `retenida_activa`, con llave única (§6).
 
 **Rutas** (base `/api/v1/fis/regularizaciones`): `POST` (preparar, con `regularizacionId`), `GET` y `GET /{id}`, `POST /{id}/autorizar`, `POST /{id}/pasos`, `POST /{id}/cerrar` y `POST /{id}/descartar` (solo antes de autorizar).
 
@@ -1075,7 +1093,9 @@ Son distintas de la solicitud de factura: no cancelan ni reexpiden la global.
 - 422 `fis.regularizacion.pendiente_del_contador` (ya en SPEC-FIS-004).
 - 409 `fis.regularizacion.periodo_en_curso`: el grupo del periodo ya está autorizado.
 - 422 `fis.regularizacion.plazo_sin_configurar`.
-- 422 `fis.regularizacion.egreso_sin_autorizacion_del_contador`.
+- 422 `fis.regularizacion.egreso_sin_autorizacion`: faltan la autorización de Ortega o la del contador.
+- 409 `fis.regularizacion.venta_retenida`: la venta pertenece a una global cancelada en regularización (§6).
+- 409 `fis.regularizacion.global_en_regularizacion`: cancelar con 02 una global con regularización autorizada.
 - 422 `fis.regularizacion.sin_confirmacion`: cerrar sin acuse.
 - 422 `fis.regularizacion.no_cuadra`.
 - 422 `fis.regularizacion.paso_no_coincide`.
@@ -1093,11 +1113,11 @@ Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobars
 - `reglas-negocio.md` (nota, sin cambiar BR);
 - `permisos.md` §3.3 (dos permisos, al aprobar);
 - `catalogo-api.md` y `catalogo-tablas.md` (al aprobar);
-- `09-testing/casos-prueba.md` y `matriz-trazabilidad.md` (CP-FIS-460 a 473, al aprobar);
+- `09-testing/casos-prueba.md` y `matriz-trazabilidad.md` (CP-FIS-460 a 475, al aprobar);
 - `docs/cuestionario-contador.md` (17, 21, 36 y 37 a 41).
 
 **Dependencias:**
-- IT-1358 (DEC-354) y FIS-COB-3 (SPEC-FIS-004 §11.2) reservan `SeleccionDeGlobal.cs`, `FacturaGlobal.cs`, `ErroresFiscales.cs` y `RutasDeFiscal.cs`: **no en paralelo** con IT-1359.
+- Archivos compartidos (no en paralelo; la enmienda de SPEC-FIS-001 §10 y la ficha IT-1359 listan los mismos): con **IT-1358** (DEC-354): `DeclaracionFiscal.cs`, `SeleccionDeGlobal.cs`, `FacturaGlobal.cs`, `AvisosDeGlobal.cs`, `SolicitarComprobante.cs`, `ErroresFiscales.cs`, `RutasDeFiscal.cs`, `Fiscal/LEEME.md` y `permisos.md`; con **IT-1348** (IT-1348.md, archivos reservados): `FacturaGlobal.cs`, `SolicitarComprobante.cs`, `ProcesadorDeCola.Cancelacion.cs` y `Fiscal/LEEME.md`; con **FIS-COB-3** (SPEC-FIS-004 §11.2): `SeleccionDeGlobal.cs`, `FacturaGlobal.cs`, `RutasDeFiscal.cs` e `IRestriccionesDeDocumento` de FIS (`RestriccionesFiscales.cs`).
 - Con abonos (§4): FIS-COB-2, FIS-COB-3 y SPEC-FIS-003 aprobada.
 - IT-1354 (folios), si la reexpedición toma folio nuevo.
 - La integración automática con el PAC: otra ficha, después de DEC-295.
@@ -1111,7 +1131,7 @@ Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobars
 | CP-FIS-462 | **Cancelación sin confirmación:** con el paso de cancelación «solicitada» y sin acuse, `cerrar` responde 422 `fis.regularizacion.sin_confirmacion`; la global original sigue amparando la venta (`ampara_activo`) |
 | CP-FIS-463 | **Reintento duplicado:** el mismo `regularizacionId`, la misma autorización o el mismo paso enviados dos veces (y diez a la vez): una regularización, una autorización, un paso, un evento de cada uno |
 | CP-FIS-464 | **Regularización incompleta:** cancelación confirmada y reexpedición rechazada: estado `incompleta`, aviso en `GET /preparacion`, `cerrar` rechazado; el importe queda «en regularización», nunca con dos documentos ni sin estado |
-| CP-FIS-465 | **Plazo vencido:** con el plazo configurado y vencido, la propuesta sale por la ruta `egreso`; autorizar sin la autorización del contador responde 422 `fis.regularizacion.egreso_sin_autorizacion_del_contador`. Sin plazo configurado: `fis.regularizacion.plazo_sin_configurar` |
+| CP-FIS-465 | **Plazo vencido:** con el plazo configurado y vencido, la propuesta sale por la ruta `egreso`; autorizar sin la autorización de Ortega o sin la del contador responde 422 `fis.regularizacion.egreso_sin_autorizacion`. Sin plazo configurado: `fis.regularizacion.plazo_sin_configurar` |
 | CP-FIS-466 | **Global agrupada:** tres solicitudes del mismo periodo forman un grupo, con una cancelación y una reexpedición; con el grupo autorizado, una cuarta responde 409 `fis.regularizacion.periodo_en_curso` y la global reexpedida no se cancela otra vez |
 | CP-FIS-467 | Sin `fis.regularizacion.autorizar`: 403 y nada escrito; con él, bitácora de FIS y de CORE con el usuario de la sesión, aunque el cuerpo traiga otro |
 | CP-FIS-468 | Venta con filas `cobro` en dos globales de periodos distintos: la propuesta lista las dos y cada importe; `autorizar` responde 422 `fis.regularizacion.pendiente_del_contador` (§4) |
@@ -1120,6 +1140,8 @@ Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobars
 | CP-FIS-471 | Devolución parcial (B) y total (C) después de la global: egreso relacionado con la global, venta conservada, movimientos de inventario y de Finanzas; la venta no se cancela en VEN |
 | CP-FIS-472 | Cancelados conservados: tras cerrar, la global original sigue legible con su XML, su acuse y sus relaciones; nada se borra |
 | CP-FIS-473 | Aislamiento: otra empresa u otra sucursal reciben 404 en cada ruta |
+| CP-FIS-474 | **Las demás ventas de la global quedan retenidas.** Global con cinco ventas, una regularizada. Tras registrar la cancelación confirmada y antes de la reexpedida: las otras cuatro quedan `retenida`; `POST /comprobantes` de una de ellas responde 409 `fis.regularizacion.venta_retenida`; la propuesta de global del periodo y la del siguiente no las incluyen; cancelarla en VEN se rechaza; cancelar con 02 la global da 409 `fis.regularizacion.global_en_regularizacion`. Al registrar la reexpedida, las cuatro quedan amparadas por ella, una vez cada una. Con la reexpedición rechazada siguen retenidas y la regularización queda `incompleta` |
+| CP-FIS-475 | **Egreso en espera con una regularización abierta.** Se devuelve una venta de una global con regularización autorizada: `EmisionDeNotasDeCredito` no emite y el reintento responde `en_espera` (caso 12 de la enmienda de reintento). Al cerrar la regularización, o al marcarla `incompleta`, se emite **un** egreso, relacionado con el comprobante que entonces ampare la venta (cuál, pendiente del contador, pregunta 41). La tarea corrida dos veces no lo duplica |
 
 **Mutaciones que deben morir** (DEC-110: dinero, fiscal, concurrencia y contratos):
 1. Quitar la llave única activa de `fis_regularizacion_importe` (CP-FIS-461).
@@ -1133,3 +1155,7 @@ Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobars
 9. Aceptar un paso sin compararlo con la propuesta (CP-FIS-469).
 10. Mover inventario o Finanzas al solicitar (CP-FIS-470).
 11. Cancelar la venta en VEN para simular una devolución (CP-FIS-471).
+12. Liberar las demás ventas de la global (`activo = 0` sin retención) al confirmar la cancelación (CP-FIS-474).
+13. Ampararlas con otro comprobante o en otra global mientras están retenidas: la prueba debe fallar (CP-FIS-474).
+14. Emitir el egreso de una devolución mientras la regularización de su global está abierta (CP-FIS-475).
+15. Encolar la cancelación de la global, o tocar la cola o un comprobante, al **preparar** la propuesta (CP-FIS-460).

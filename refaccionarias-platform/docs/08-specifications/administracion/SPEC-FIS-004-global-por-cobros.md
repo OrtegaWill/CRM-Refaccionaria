@@ -449,10 +449,10 @@ Encender `fis.facturar_credito` solo después de SPEC-FIS-003, esta, la de pendi
 
 **Reordenada por DEC-355 (2026-12-30; borrador: requiere validación del contador antes del timbrado productivo).** Lo anterior queda como historia y no se borra. Criterio de Ortega:
 - La **ruta (a)** es el **procedimiento general**: cancelación con motivo 04 (pregunta frecuente 10 de cancelación 2026 del SAT, S9 de SPEC-FIS-001) y reexpedición de **cada** global afectada sin los importes de la venta, nominativo y relaciones registradas.
-- La **ruta (b)** pasa a **alternativa**: solo en los casos que fiscalmente correspondan y con autorización del contador registrada. Su caso conocido es el plazo vencido del motivo 04, que el sistema calcula y muestra sin fijar plazos propios (pendiente del contador).
+- La **ruta (b)** pasa a **alternativa**: solo en los casos que fiscalmente correspondan y con autorización del contador registrada; en el plazo vencido del motivo 04, su caso conocido, con autorización de Ortega y del contador, que el sistema calcula y muestra sin fijar plazos propios (pendiente del contador).
 - **Varias globales:** se consultan todos los abonos y se regularizan todos los periodos afectados, no solo el último. Un importe se excluye una sola vez (BR-FIS-002). Cada global afectada se cancela y reexpide, y el nominativo y sus complementos cuadran al centavo con lo cobrado.
 - **Bloqueo:** el tratamiento de los pagos anteriores (nominativo más complementos, SPEC-FIS-003) no se inventa. La regularización de una venta con filas `cobro` activas responde 422 `fis.regularizacion.pendiente_del_contador` hasta que lo apruebe el contador y lo valide el PAC (CP-FIS-423, CP-FIS-468).
-- **Primera versión:** propuesta y registro manual, con regularizaciones del mismo periodo agrupadas, permiso `fis.regularizacion.autorizar` (propuesto), cierre solo con confirmación y estado «regularización incompleta». Detalle, rutas y pruebas (CP-FIS-460 a 473): SPEC-FIS-001, «Enmienda DEC-355»; ficha IT-1359.
+- **Primera versión:** propuesta y registro manual, con regularizaciones del mismo periodo agrupadas, permiso `fis.regularizacion.autorizar` (propuesto), cierre solo con confirmación y estado «regularización incompleta». Detalle, rutas y pruebas (CP-FIS-460 a 475): SPEC-FIS-001, «Enmienda DEC-355»; ficha IT-1359.
 - **Pregunta 9 de arriba (devolución con parte incorporada):** se mantiene como pregunta; los casos A, B y C de DEC-355 punto 4 la enmarcan (pregunta 40 del cuestionario).
 
 **Para Ortega:**
