@@ -33,12 +33,10 @@ autoridad_admite() {
   grep -qiE "IP:(0:0:0:0:0:0:0:0|::)/" <<< "$texto"
 }
 
-# autoridad_crear: crea la autoridad solo si no existe (RSA 3072, 10 años, pathlen 0, solo serverAuth, restricción de nombres crítica).
-autoridad_crear() {
-  aut_rutas
-  [ -s "$AUT_CERT" ] && [ -s "$AUT_LLAVE" ] && return 0
-  local tmp; tmp="$(mktemp -d)"; chmod 700 "$tmp"
-  install -d -m 700 -o root -g root "$AUT_LLAVE_DIR"
+# autoridad_generar CERT LLAVE: crea una autoridad (RSA 3072, 10 años, pathlen 0, solo serverAuth, restricción de nombres crítica) en esas dos rutas.
+autoridad_generar() {
+  local cert="$1" llave="$2" tmp; tmp="$(mktemp -d)"; chmod 700 "$tmp"
+  install -d -m 700 -o root -g root "$(dirname "$llave")"
   ( umask 077; openssl genrsa -out "$tmp/llave" 3072 2> /dev/null ) || { rm -rf "$tmp"; die "No se pudo generar la llave de la autoridad del central."; }
   cat > "$tmp/aut.cnf" <<CNF
 [req]
@@ -56,10 +54,47 @@ nameConstraints = critical, $(aut_restricciones "$DOMINIO" "${IP_CENTRAL:-}")
 CNF
   openssl req -x509 -new -key "$tmp/llave" -sha256 -days "$AUT_VIGENCIA_DIAS" -config "$tmp/aut.cnf" -out "$tmp/aut.crt" 2> /dev/null \
     || { rm -rf "$tmp"; die "No se pudo crear la autoridad del central."; }
-  install -m 600 -o root -g root "$tmp/llave" "$AUT_LLAVE"
-  install -m 644 -o root -g root "$tmp/aut.crt" "$AUT_CERT"
+  install -m 600 -o root -g root "$tmp/llave" "$llave"
+  install -m 644 -o root -g root "$tmp/aut.crt" "$cert"
   rm -rf "$tmp"
+}
+# autoridad_crear: crea la autoridad solo si no existe.
+autoridad_crear() {
+  aut_rutas
+  [ -s "$AUT_CERT" ] && [ -s "$AUT_LLAVE" ] && return 0
+  autoridad_generar "$AUT_CERT" "$AUT_LLAVE"
   info "Autoridad propia del central creada (vale 10 años y solo para este nombre)."
+}
+
+# Rotación de la autoridad (IT-1266, CA-20; enmienda §4.1), en dos pasos para no cortar: --preparar-autoridad crea la SIGUIENTE (misma restricción de nombres) y muestra su
+# huella; se agrega en cada sucursal con confiar-central; --activar-autoridad empieza a usarla. Al final, confiar-central --quitar <huella> retira la anterior.
+aut_rutas_siguiente() { AUT_SIG_CERT="$PKI/autoridad-central-siguiente.crt"; AUT_SIG_LLAVE="$SEC/autoridad/siguiente/autoridad-central.llave"; }
+autoridad_preparar_siguiente() {
+  aut_rutas; aut_rutas_siguiente
+  [ -s "$AUT_CERT" ] && [ -s "$AUT_LLAVE" ] || die "Este central no tiene autoridad propia: no hay nada que rotar."
+  if [ -s "$AUT_SIG_CERT" ] && [ -s "$AUT_SIG_LLAVE" ]; then info "Ya hay una autoridad siguiente preparada (no se crea otra)."
+  else
+    autoridad_generar "$AUT_SIG_CERT" "$AUT_SIG_LLAVE"
+    info "Autoridad siguiente preparada (vale 10 años y solo para este nombre). Todavía NO se usa."
+  fi
+  echo "Huella SHA-256 de la autoridad SIGUIENTE (entréguela por otro medio; agréguela en cada sucursal con confiar-central y luego active con --activar-autoridad):"
+  autoridad_huella_de "$AUT_SIG_CERT" | sed 's/^/  /'
+}
+autoridad_activar_siguiente() {
+  aut_rutas; aut_rutas_siguiente
+  [ -s "$AUT_SIG_CERT" ] && [ -s "$AUT_SIG_LLAVE" ] || return 3   # sin prepararla no se activa
+  [ -s "$AUT_CERT" ] && [ -s "$AUT_LLAVE" ] || die "Falta la autoridad actual o su llave: no se cambió nada."
+  local ant_dir="$SEC/autoridad/anterior"
+  install -d -m 700 -o root -g root "$ant_dir"
+  # La anterior se conserva (para volver atrás y para quitarla en las sucursales); el orden deja un estado que la renovación diaria repara si algo se corta.
+  cp -p "$AUT_CERT" "$PKI/autoridad-central-anterior.crt"; cp -p "$AUT_LLAVE" "$ant_dir/autoridad-central.llave"
+  mv -f "$AUT_SIG_LLAVE" "$AUT_LLAVE.nueva" && mv -f "$AUT_SIG_CERT" "$AUT_CERT.nueva" && mv -f "$AUT_LLAVE.nueva" "$AUT_LLAVE" && mv -f "$AUT_CERT.nueva" "$AUT_CERT"
+  rmdir "$(dirname "$AUT_SIG_LLAVE")" 2> /dev/null || true
+  certificado_emitir
+  info "Autoridad nueva activa: el certificado del central ya lo firma ella."
+}
+autoridad_huella_de() {  # CERT: huella en renglones de ocho pares
+  openssl x509 -in "$1" -noout -fingerprint -sha256 2> /dev/null | cut -d= -f2 | awk -F: '{ for (i = 1; i <= NF; i++) { printf "%s%s", $i, (i % 8 == 0 ? "\n" : (i == NF ? "\n" : ":")) } }'
 }
 
 # certificado_vigente: 0 si el certificado del servidor existe, lo firmó esta autoridad, cubre el nombre (y la IP) y le quedan más de 30 días.

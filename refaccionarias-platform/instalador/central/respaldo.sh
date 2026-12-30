@@ -104,8 +104,7 @@ cp -a "$CARPETA/pki" "$CONT/pki"
 if [ "$(guardado "$CONF/parametros-instalacion.env" RED)" = local ]; then
   [ -s "$SEC/autoridad/autoridad-central.llave" ] && [ -s "$CARPETA/pki/autoridad-central.crt" ] \
     || fallar "El central está en red local y falta la autoridad o su llave (secretos/autoridad/autoridad-central.llave): el respaldo no podría conservar la confianza de las sucursales."
-  mkdir -p "$CONT/secretos/autoridad"; chmod 700 "$CONT/secretos/autoridad"
-  cp -p "$SEC/autoridad/autoridad-central.llave" "$CONT/secretos/autoridad/autoridad-central.llave"
+  mkdir -p "$CONT/secretos"; cp -a "$SEC/autoridad" "$CONT/secretos/autoridad"   # la actual y, si las hay, la siguiente (preparada) y la anterior (rotación, IT-1266)
 fi
 cp "$CARPETA/VERSION" "$CONT/VERSION"
 ( cd "$CONT" && find . -type f ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFIESTO.sha256 )

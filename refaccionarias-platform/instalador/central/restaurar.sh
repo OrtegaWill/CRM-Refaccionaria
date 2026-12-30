@@ -157,7 +157,9 @@ for f in mysql-aplicacion.clave mysql-migracion.clave mysql-administrador.clave;
 done
 if [ -s "$C/secretos/autoridad/autoridad-central.llave" ]; then   # IT-1266: la autoridad vuelve con su llave; instalar.sh la reconoce y solo emite otro certificado
   install -d -m 700 -o root -g root "$CARPETA/secretos/autoridad"
-  install -m 600 -o root -g root "$C/secretos/autoridad/autoridad-central.llave" "$CARPETA/secretos/autoridad/autoridad-central.llave"
+  ( umask 077; cp -R --no-preserve=mode,ownership "$C/secretos/autoridad/." "$CARPETA/secretos/autoridad/" )
+  find "$CARPETA/secretos/autoridad" -type d -exec chmod 700 {} +; find "$CARPETA/secretos/autoridad" -type f -exec chmod 600 {} +
+  chown -R root:root "$CARPETA/secretos/autoridad"
 fi
 cp -R --no-preserve=mode,ownership "$C/pki/." "$CARPETA/pki/"; find "$CARPETA/pki" -type f -exec chmod 644 {} +
 ( umask 077; printf '%s' "$CLAVE" > "$CARPETA/secretos/respaldo.clave" ); chown root:root "$CARPETA/secretos/respaldo.clave"; chmod 600 "$CARPETA/secretos/respaldo.clave"

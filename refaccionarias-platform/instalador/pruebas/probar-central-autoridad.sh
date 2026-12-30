@@ -149,6 +149,59 @@ grep -q 'ALERTA renovación del certificado' "$C/registro/alertas.log" || falla 
 systemctl reset-failed "$RU.service" 2> /dev/null || true
 pasa "CA-19 si la renovación falla el certificado vigente queda intacto, sin reinicio, la unidad fallida y la línea en alertas.log"
 
+# ---------------------------------------------------------------- CA-20: rotación de la autoridad en dos pasos
+AUT_ANTES="$(huella_aut)"; CRT_AUT_ANTES="$T/autoridad-anterior.crt"; cp "$PKI/autoridad-central.crt" "$CRT_AUT_ANTES"
+op() { RC=0; "$PKG/instalar.sh" --carpeta "$C" --nombre-servicio "$SV" "$@" > "$T/terminal.txt" 2>&1 < /dev/null || RC=$?; }
+op --activar-autoridad
+[ "$RC" -eq 3 ] && grep -q 'corra primero --preparar-autoridad' "$T/terminal.txt" && [ "$(huella_aut)" = "$AUT_ANTES" ] || { cat "$T/terminal.txt" >&2; falla "CA-20: activar sin haber preparado debía salir con 3 y no cambiar la autoridad (salió $RC)"; }
+op --preparar-autoridad --activar-autoridad
+[ "$RC" -eq 2 ] || falla "CA-20: pedir los dos pasos juntos debía salir con 2 (salió $RC)"
+op --preparar-autoridad
+[ "$RC" -eq 0 ] || { cat "$T/terminal.txt" >&2; falla "CA-20: --preparar-autoridad debía salir con 0 (salió $RC)"; }
+SIG="$PKI/autoridad-central-siguiente.crt"
+[ -s "$SIG" ] && [ -s "$SEC/autoridad/siguiente/autoridad-central.llave" ] || falla "CA-20: faltan la autoridad siguiente o su llave"
+[ "$(stat -c %a "$SEC/autoridad/siguiente/autoridad-central.llave")" = 600 ] && [ "$(stat -c %a "$SEC/autoridad/siguiente")" = 700 ] || falla "CA-20: permisos de la llave siguiente (600) o de su carpeta (700)"
+HUELLA_SIG="$(openssl x509 -in "$SIG" -noout -fingerprint -sha256 | cut -d= -f2)"
+[ "$HUELLA_SIG" != "$AUT_ANTES" ] && [[ "$(tr -d ' \n:' < "$T/terminal.txt")" == *"$(tr -d '\n:' <<< "$HUELLA_SIG")"* ]] || falla "CA-20: la autoridad siguiente debía ser distinta y mostrar su huella"
+[ "$(huella_aut)" = "$AUT_ANTES" ] && [ "$(salud_validada)" = 200 ] || falla "CA-20: preparar no debe cambiar la autoridad que se usa ni cortar el enlace"
+openssl x509 -in "$SIG" -noout -ext nameConstraints,basicConstraints 2> /dev/null | grep -q "DNS:$DOM" && openssl x509 -in "$SIG" -noout -text | grep -q 'pathlen:0' || falla "CA-20: la siguiente debe llevar la misma restricción de nombres y pathlen 0"
+cp "$SIG" "$T/autoridad-siguiente.crt"
+op --preparar-autoridad
+[ "$RC" -eq 0 ] && [ "$(openssl x509 -in "$SIG" -noout -fingerprint -sha256 | cut -d= -f2)" = "$HUELLA_SIG" ] || falla "CA-20: repetir --preparar-autoridad no debe crear otra"
+pasa "CA-20 preparar crea la siguiente (misma restricción, huella mostrada), no cambia lo que se usa y repetirlo no crea otra"
+PID_R="$(pid_caddy)"
+op --activar-autoridad
+[ "$RC" -eq 0 ] || { cat "$T/terminal.txt" >&2; falla "CA-20: --activar-autoridad debía salir con 0 (salió $RC)"; }
+[ "$(huella_aut)" = "$HUELLA_SIG" ] || falla "CA-20: tras activar, la autoridad en uso debía ser la preparada"
+[ -s "$PKI/autoridad-central-anterior.crt" ] && [ -s "$SEC/autoridad/anterior/autoridad-central.llave" ] || falla "CA-20: la autoridad anterior debía conservarse"
+[ ! -e "$SIG" ] || falla "CA-20: la siguiente ya no debe figurar como pendiente"
+[ "$(pid_caddy)" != "$PID_R" ] || falla "CA-20: activar debía reiniciar Caddy"
+for _ in $(seq 1 30); do [ -n "$(huella_servida)" ] && break; sleep 1; done
+openssl verify -CAfile "$T/autoridad-siguiente.crt" -purpose sslserver "$PKI/central.crt" > /dev/null 2>&1 || falla "CA-20: el certificado debía quedar firmado por la autoridad nueva"
+! openssl verify -CAfile "$CRT_AUT_ANTES" -purpose sslserver "$PKI/central.crt" > /dev/null 2>&1 || falla "CA-20: el certificado no debía seguir validando con la autoridad anterior"
+cat "$CRT_AUT_ANTES" "$T/autoridad-siguiente.crt" > "$T/ambas.crt"
+conecta() { curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --cacert "$1" --resolve "$DOM:443:127.0.0.1" "https://$DOM/api/v1/salud" 2> /dev/null || true; }
+[ "$(conecta "$T/autoridad-siguiente.crt")" = 200 ] && [ "$(conecta "$T/ambas.crt")" = 200 ] || falla "CA-20: una sucursal que instaló la siguiente (sola o junto a la anterior) debía seguir conectada"
+[ "$(conecta "$CRT_AUT_ANTES")" != 200 ] || falla "CA-20: una sucursal que NO instaló la siguiente debía rechazar el certificado"
+pasa "CA-20 activar emite con la autoridad nueva: la sucursal que la instaló sigue conectada y la que no, rechaza el certificado"
+
+# ---------------------------------------------------------------- alerta de la autoridad a 180 días (la de 14 días del certificado no cambia)
+UA="$SV-alerta-certificado.service"; AL="$C/registro/alertas.log"; : > "$AL"
+systemctl start "$UA" || { journalctl -u "$UA" -n 20 --no-pager >&2; falla "alerta: con la autoridad lejos de vencer y el certificado vigente la unidad debía terminar con éxito"; }
+[ ! -s "$AL" ] || { cat "$AL" >&2; falla "alerta: con la autoridad a 10 años no debía haber ninguna línea"; }
+cp "$PKI/autoridad-central.crt" "$T/aut.respaldo"
+for dias in 200 150; do
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/aut-falsa.llave" -out "$PKI/autoridad-central.crt" -days "$dias" -subj "/CN=falsa" 2> /dev/null
+  : > "$AL"
+  if systemctl start "$UA"; then cp "$T/aut.respaldo" "$PKI/autoridad-central.crt"; [ "$dias" -ge 181 ] || falla "alerta: con la autoridad a $dias días la unidad debía quedar fallida"
+  else cp "$T/aut.respaldo" "$PKI/autoridad-central.crt"; [ "$dias" -lt 181 ] || falla "alerta: con la autoridad a $dias días (más de 180) la unidad no debía fallar"; fi
+  if [ "$dias" -ge 181 ]; then [ ! -s "$AL" ] || falla "alerta: a $dias días no debía haber línea"
+  else grep -q 'la autoridad del central vence' "$AL" && grep -q 'preparar-autoridad' "$AL" || { cat "$AL" >&2; falla "alerta: a $dias días debía haber una línea de la autoridad con qué hacer"; }
+  fi
+done
+systemctl reset-failed "$UA" 2> /dev/null || true
+pasa "alerta: la autoridad avisa a 180 días o menos (unidad fallida y línea con la acción) y no a más de 180"
+
 # En publico no hay tarea de renovación propia (Caddy renueva con ACME): al pasar de local a publico se quita.
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 20 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
 inst --red publico --cambiar-red --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave" --mysql instalar
