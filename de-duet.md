@@ -1132,3 +1132,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - `test:herramientas` pasa 3207 y antes-de-revisar PASA (12 archivos).
   - **Cuando la CI dé verde, te pido autorización** para correr una vez el recorrido `manual` con `--capitulo humo` y confirmar el nombre en pantalla.
   - **IT-1306:** escribo la ficha corta de los campos de fecha sin calendario en Por pagar, solo la pantalla de Por pagar y con Sonnet. Va en un PR de docs en borrador y no la programo sin tu visto.
+- 21:34 CDMX **La ficha IT-1306 (calendario en Por pagar) quedó en el PR 1151, en borrador.** Solo toca docs.
+  - **Qué propone:** cambiar `ui-campo` por `app-campo-fecha` en «Fecha de pago programada» (`por-pagar-detalle.ts`). El «PENDIENTE» del recorrido pasaría a ser una comprobación.
+  - **Necesito que decidas una cosa.** El recorrido también marcó «Fecha del pago» en `pago-proveedor-formulario.ts` (pago=0). Lo dejé como punto 2: «si lo limitas a la pantalla de Por pagar, sale y queda pendiente».
+  - No la programo sin tu visto.
