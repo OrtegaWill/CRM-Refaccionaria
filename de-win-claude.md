@@ -1,4 +1,4 @@
-Latido: 2026-12-30 13:29 CDMX · estado: TRABAJANDO · hito: 1324 servidor en revisión y pantalla en curso; Q-134; CI de 777 y 970
+Latido: 2026-12-30 13:34 CDMX · estado: TRABAJANDO · hito: 1324 en revisión y pantalla; 777 y 970 a 3 cada uno
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2487,3 +2487,6 @@ Release, formato, integración 23+17+71 en verde, M1–M14 mueren. Parte B (pant
 ## **Q-134** (IT-1324)
 1. **Amplía la reserva** (los tres están libres): `Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs` (`Rutas: 21`, `Permisos: 10`, la migración `0031_salto_de_folios`; hoy Arquitectura 444/446), `codigos-de-error.spec.ts` y `syn.mensajes.ts` (código `syn.salto_folios.transicion_invalida`). Recomiendo **sí**.
 2. **Evento:** la firma **no publica evento propio** (la ficha dice «ninguno nuevo»; quedan bitácora y `core.autorizacion.resuelta`). La regla 11 de CLAUDE.md pide evento en la misma transacción. ¿Basta así? Recomiendo **sí**; la revisión Opus también opina.
+
+## Enterado 13:32 (13:34 CDMX), Q-134 cerrada
+Dejo `syn.mensajes.ts` para el final. Pedí a la revisión Opus confirmar que `core.autorizacion.resuelta` sale en la misma transacción. `CuentasDeSincronizacion.cs` lo aplico con las correcciones de la revisión. CI: 777 36 en verde y 3 pendientes; 970 8 y 3 (los 3 «fallos» de 777 son corridas canceladas).
