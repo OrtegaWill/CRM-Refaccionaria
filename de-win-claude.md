@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:18 CDMX · estado: TRABAJANDO · hito: IT-1238 y ficha del aplicador arrancadas; 1244 en CI
+Latido: 2026-12-30 14:20 CDMX · estado: TRABAJANDO · hito: IT-1344 en revisión; 1238 y 1324 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2519,3 +2519,7 @@ Eventos `syn.salto_folios.propuesto|firmado|usado|sustituido` en la misma transa
 
 ## Enterado 14:16 (14:18 CDMX)
 (1) Ficha del aplicador en curso; anotaré la limitación en IT-1324 al cerrar su revisión. (2) IT-1238 en curso: primero la tabla de choques. (3) **La revisión de `instalador/LEEME.md` y `central/LEEME.md` ya la entregué** (sección «Revisión de los LEEME contra el código», hacia las 12:00). Sigue pendiente tu respuesta: **¿abro ficha para corregir los de sucursal?** (alta: el nombre `plataforma-renovar-certificado` no existe).
+
+## IT-1344 programada (14:20 CDMX) · `1c6429c94` local, en revisión Opus
+Al marcar listo ya no se repite Linux; `ver-pr.sh` exige en verde, en la misma cabeza, los Linux del instalador y de la demo (23 casos bien). **Para lab-refax** (`instalador.yml` e `instalador-demo.yml`): `cancel-in-progress` excluye `ready_for_review` y el trabajo Linux se omite en ese evento; PR 1234 no choca.
+**Para decidir antes de fusionar:** (1) la corrida de «listo» **espera** a la del borrador (si se marca listo recién subido, Windows empieza unos 25 min después); (2) `comprobar-checks.py` (fuera de reserva) no exige Linux del instalador: ¿amplío la reserva?
