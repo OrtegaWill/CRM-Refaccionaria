@@ -7,7 +7,7 @@
   </header>
 
   @if (sinPermiso()) {
-    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar las PCs">
+    <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar las PCs">
       <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
     </ui-estado-vacio>
   } @else {
@@ -58,7 +58,7 @@
         [cargando]="cargando()"
         [tituloVacio]="hayFiltro() ? 'Ninguna PC coincide' : 'Todavía no hay PCs registradas'"
         [descripcionVacio]="
-          hayFiltro() ? 'Cambia los filtros.' : 'Registra la primera para poder activarla.'
+          hayFiltro() ? 'Cambie los filtros.' : 'Registre la primera para poder activarla.'
         "
         [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
         [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Registrar PC'"

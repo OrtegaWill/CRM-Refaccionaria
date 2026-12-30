@@ -211,7 +211,7 @@ export class Usuarios {
       });
     } else if (this.banderas?.contrasenaInicialGeneradaPorServidor === true) {
       this.notificaciones.mostrar(
-        `Usuario ${usuario.nombreAcceso} creado. Para darle una contraseña, restablécela desde su ficha.`,
+        `Usuario ${usuario.nombreAcceso} creado. Para darle una contraseña, restablézcala desde su ficha.`,
       );
     } else {
       this.notificaciones.mostrar(`Usuario ${usuario.nombreAcceso} creado`);

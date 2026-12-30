@@ -243,7 +243,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       expect(enlaces(el)).toEqual([]);
       expect(el.querySelectorAll('nav [data-sin-secciones]')).toHaveLength(1);
       expect(vacio(el)?.textContent?.trim()).toBe(
-        'Todavía no hay secciones disponibles para tu usuario',
+        'Todavía no hay secciones disponibles para su usuario',
       );
     });
 
@@ -531,7 +531,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       await tick();
       const entrada = dialogo()!.querySelector('input') as HTMLInputElement;
       const etiqueta = dialogo()!.querySelector(`label[for="${entrada.id}"]`);
-      expect(etiqueta?.textContent).toContain('Escribe el nombre de un comando');
+      expect(etiqueta?.textContent).toContain('Escriba el nombre de un comando');
     });
 
     it('axe: el cascarón y la paleta abierta, sin violaciones', async () => {
@@ -678,7 +678,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       const sesion = TestBed.inject(SesionServicio);
       expect(sesion.estado()).toBe('reautenticacion');
       const pantalla = el.querySelector('app-pantalla-bloqueo [role="dialog"]')!;
-      expect(pantalla.textContent).toContain('Tu sesión terminó');
+      expect(pantalla.textContent).toContain('Su sesión terminó');
       expect(pantalla.getAttribute('aria-modal')).toBe('true');
       expect(document.activeElement).toBe(pantalla.querySelector('input'));
       for (const zona of ['header', 'nav', 'main', 'footer']) {
@@ -747,7 +747,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       sesion.vencer();
       f.detectChanges();
       expect(el.querySelector('app-pantalla-bloqueo')).toBe(antes);
-      expect(antes?.textContent).toContain('Tu sesión terminó');
+      expect(antes?.textContent).toContain('Su sesión terminó');
     });
 
     it('axe: la pantalla de reautenticación, sin violaciones', async () => {
@@ -1007,7 +1007,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       const { el } = await conCambio();
       const pantalla = el.querySelector('app-cambio-contrasena [role="dialog"]')!;
       expect(pantalla.getAttribute('aria-modal')).toBe('true');
-      expect(pantalla.textContent).toContain('Cambia tu contraseña');
+      expect(pantalla.textContent).toContain('Cambie su contraseña');
       for (const zona of ['header', 'nav', 'main', 'footer']) {
         expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(true);
       }
@@ -1026,11 +1026,11 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       enviar(el, '', 'abcd');
       await tick();
       f.detectChanges();
-      expect(texto()).toContain('Escribe tu contraseña actual');
+      expect(texto()).toContain('Escriba su contraseña actual');
       enviar(el, 'provisional', '');
       await tick();
       f.detectChanges();
-      expect(texto()).toContain('Escribe la contraseña nueva');
+      expect(texto()).toContain('Escriba la contraseña nueva');
       enviar(el, 'provisional', 'abcd', 'abce');
       await tick();
       f.detectChanges();
@@ -1047,7 +1047,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     it('la pantalla muestra la guía de la política: de 4 a 8, sin el nombre de acceso y no común', async () => {
       const { el } = await conCambio();
       expect(el.querySelector('app-cambio-contrasena')?.textContent).toMatch(
-        /De 4 a 8 caracteres, sin tu nombre de acceso/,
+        /De 4 a 8 caracteres, sin su nombre de acceso/,
       );
     });
 

@@ -126,7 +126,7 @@ describe('Portal: historial de PC (IT-698; SPEC-SYN-003 §6 F3)', () => {
     m.pedir('pc-1').flush({ mensaje: 'x' }, { status: 403, statusText: 'x' });
     await m.listo();
     expect(m.raiz().querySelector('[data-error-historial]')!.textContent).toContain(
-      'No tienes permiso',
+      'No tiene permiso',
     );
     expect(m.raiz().querySelector('[data-sin-historial]')).toBeNull();
     m.f.componentInstance.pc.set('pc-2');

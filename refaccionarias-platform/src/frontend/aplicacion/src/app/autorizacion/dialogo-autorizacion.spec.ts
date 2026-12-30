@@ -198,10 +198,7 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     const { d, ctl } = await montar();
     for (const [codigo, texto] of [
       ['core.autorizacion.limite_insuficiente', 'límite de esa persona no alcanza'],
-      [
-        'core.autorizacion.autoautorizacion_no_permitida',
-        'No puedes autorizar tu propia solicitud',
-      ],
+      ['core.autorizacion.autoautorizacion_no_permitida', 'No puede autorizar su propia solicitud'],
     ]) {
       await capturar(d);
       boton(d, 'Autorizar')?.click();
@@ -235,7 +232,7 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
       .expectOne(APROBAR)
       .flush({ codigo: 'core.permiso.denegado' }, { status: 403, statusText: 'x' });
     await esperar();
-    expect(d.querySelector('[data-error]')?.textContent).toContain('No tienes permiso');
+    expect(d.querySelector('[data-error]')?.textContent).toContain('No tiene permiso');
   });
 
   it('exige acceso y contraseña, y el motivo cuando es obligatorio; no llama al servidor', async () => {

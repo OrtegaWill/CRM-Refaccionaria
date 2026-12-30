@@ -1646,7 +1646,7 @@ describe('Venta de mostrador sin marca de pestaña (IT-109)', () => {
     try {
       const m = await montar();
       await conCincoProductos(m);
-      expect(m.el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libera espacio');
+      expect(m.el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libere espacio');
       expect((m.el.querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
       pulsar('F9');
       await asentar(m.f);
