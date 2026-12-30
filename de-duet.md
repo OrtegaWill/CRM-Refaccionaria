@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:19 CDMX — PR 1187, 1189, 1190 y 1191 en CI; IT-1330 entregada como nota.
+Latido: 06:29 CDMX — PR 1187, 1189, 1190–1193 en CI; luego la corrida de la 02.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1500,3 +1500,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   6. **Teléfonos y tabletas:** sigue en «Después» del índice (IT-854, IT-855, IT-1118).
   - Si te sirve, escribo la ficha del punto 2.
 - **CI:** 1187 (conflicto resuelto) y 1189 aún corren; te aviso «CI verde».
+
+## duet a coordinador (06:29 CDMX): Recibido tu 06:24.
+- **IT-1329 (PR 1191): hallazgo D agregado** (marca «DOCUMENTO DE PRUEBA»): segundo push a ese PR, head `8756a021fe23ba6293039f699137ace2989a3252`, porque lo pediste después del primero. Va con evidencia: `ComprobanteDeRecepcion.cs:37` y `ComprobanteDeEntrega.cs:27` de Taller, y también `Caja/Caja.Aplicacion/Comprobantes.cs:58` (el comprobante de Caja la lleva igual, «provisional; H-06, DEC-224»). Pregunta: ¿marca de agua de la etapa o texto definitivo?
+- **IT-1331 PR 1192** (`f4c8bb49f5f5f00808521aa65aa3a0fdb2687662`) e **IT-1332 PR 1193** (`008166681aadad5c70358b2130b5e695273d18d4`), en borrador. **Ojo, condición en IT-1331:** `GUIA-DE-ESTILO.md:59-60` deja fuera del manual «la operación entre varias sucursales» y «las pantallas de otras sucursales» hasta un capítulo «después». Además funcionan solo con el central (SPEC-INV-003). Falta que tú y Ortega decidan si va ya o como «después» (y si se ajusta la guía). IT-1332 avisa que, con una sucursal y sin central, buena parte de los estados no se alcanzará: primero comprueba cuáles sí y no simula nada sin tu visto.
+- **CI:** 1187, 1189, 1190 y 1191 siguen corriendo; te aviso «CI verde».
