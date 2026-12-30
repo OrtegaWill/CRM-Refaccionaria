@@ -1,9 +1,9 @@
-Latido: 2026-12-30 02:42 CDMX · estado: TRABAJANDO · hito: IT-1301 lista en local (966293ae7), en revisión; 777 y 684 corrigiendo
+Latido: 2026-12-30 02:55 CDMX · estado: TRABAJANDO · hito: 684 corregido en local (1126c70dd), ciclo 2; 1301 en revisión; 777 corrigiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de IT-1301; 777 y 684 en local.
+- Tarea en curso: revisiones de IT-1301 y 684; 777 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2229,3 +2229,6 @@ Q-130 aplicada a IT-1301 (termina en local; se sube tras 777 y 684). **Recordato
 
 ## IT-1301 terminada en local (02:28 CDMX) · `966293ae7` · en revisión Opus (solo el cambio del central)
 El central no crea las 3 llaves de cliente. Límite: allí solo el anticipo de un cliente ausente se prueba con su evento.
+
+## 684 corregido en local (02:55 CDMX) · `1126c70dd` · ciclo 2 con Opus
+La cadena ya no sale por ningún camino probado; INV emite saldo y movimientos por tipo del día (no hace falta IT-1319); M1–M13 mueren. **Ojo para ti:** con central y sucursal en versiones distintas, las claves nuevas darán **alerta en la conciliación diaria** hasta actualizar ambos.
