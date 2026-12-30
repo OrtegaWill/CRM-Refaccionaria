@@ -1,9 +1,9 @@
-Latido: 2026-12-30 07:20 CDMX · estado: TRABAJANDO · hito: CI VERDE en 684; subo IT-1301
+Latido: 2026-12-30 07:20 CDMX · estado: TRABAJANDO · hito: IT-1301 subida (PR 1196) y lista, CI corriendo; 684 en verde
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: push de IT-1301; menores de 777 y 1305 en local.
+- Tarea en curso: CI de PR 1196; menores de 777 y 1305 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2334,3 +2334,6 @@ Espera su turno tras IT-1301. **Para IT-913/914:** un restaurador que se trague 
 
 ## **CI VERDE: 684** (07:17 CDMX) · `42f6b2832` · tuyo para revisar y fusionar
 Backend, instalador, demo, central y secretos en verde (los «fail» de la lista son de las corridas canceladas al marcarlo listo). Sigo con **IT-1301**.
+
+## IT-1301 subida (07:20 CDMX): PR **1196** (`21ce3a3c8`), lista, CI corriendo
+Sustituye al 690 (no lo toqué). `main` unido y 0018 libre. Aviso «CI verde» al terminar.
