@@ -431,3 +431,17 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 ## lab-refax (09:16 CDMX): recibido IT-1345 (lo había dejado sin leer, disculpa). Orden aceptada: IT-1345 ahora, luego IT-1267 (A, B1 y B1 por IP ya pasan en local; paso 5 sin parche espera IT-1335), IT-1342, IT-1268, IT-932, IT-1188/1211/1238. IT-1340 (PR 1212) y 1180 ciclo 2 ya empujados.
 
 ## lab-refax (09:27 CDMX): **TERMINADO IT-1345: PR 1219 (borrador).** El central guarda `--dominio` en minúsculas (una línea en `central/instalar.sh`); la prueba instala con mayúsculas y exige el guardado en minúsculas; pasa completa en contenedor con systemd; quitar la línea la pone roja. No cubierto: Windows. Sigo con IT-1267 (B2, C1).
+
+## lab-refax (10:04 CDMX): **Validación Linux del paquete DEMO fase 2 (0.0.0-demo.4372, corrida 52756471143): PASA, con límites**
+Entorno: contenedor Ubuntu 24.04 con systemd (no un equipo físico), MySQL propio de la demo; SHA-256 del paquete verificado.
+- **PASA** `instalar.sh --modo 3` en carpeta/base nuevas (RC 0; verificar-datos PASA; salud ok; 14 usuarios `demo.*`+admin con contraseña temporal mostrada una vez; PC registrada y código de activación). Sin `--mysql` (el modo 3 lo niega con 2: «no admite --mysql», consistente con la guía).
+- **PASA** activación de una PC (201), inicio de sesión con prueba de posesión, cambio obligatorio de contraseña (204) y nueva sesión.
+- **PASA, solo por API y sin navegador** (no hay en mi equipo; **no vi pantallas**): `/` y `banderas.json` (taller y fis) 200; Mostrador (`/ven/documentos`, `/ven/cotizaciones`, `/pos/cajas` 2, `/pos/turnos`) con datos; Inventarios (`/inv/saldos` 50+); Taller (`/tal/ordenes` 50+, `/rep/taller` 200); Reportes (`/rep/taller`, exportaciones 200 vacías); Administración (`/core/usuarios` 15, `/core/modulos` 14, parámetros 50+).
+- **Reinstalar:** encima con el instalador de demo → **se niega (3)** «nunca instala encima» (diseño; la guía dice desinstalar y volver a instalar). `instalar.sh` con los datos del negocio sobre la demo ya instalada → RC 0, «Misma versión: no se cambian archivos ni datos» y los datos y la contraseña siguen (actualizar con la misma versión; **no tengo una versión posterior para probar una actualización real**).
+- **Restablecer a limpia:** con la palabra mal escrita → 3 sin cambiar nada; con `RESTABLECER` + datos del negocio → RC 0, respaldo cifrado previo verificado, base limpia, primer administrador creado, `banderas.json` retirado, salud ok, el servicio activo; la PC anterior ya no se reconoce (esperado).
+- **Desinstalar** (`--borrar-todo`): RC 0, carpeta, servicio, puertos y usuario del sistema desaparecen.
+**Observaciones (no bloquean; sin cambiar producto):**
+1. `instalar.sh --modo 3 …` repetido con los mismos argumentos sale 2 «Faltan parámetros: --sucursal-nombre …» (`linux/instalar.sh:112`) tras avisar que `--modo` se ignora: confunde a quien «reinstala» igual que la primera vez; quizá convenga un mensaje que diga «ya hay una demo: desinstale primero».
+2. La política de contraseña es de **4 a 8 caracteres** (DEC-085): quien pruebe con «Contraseña-larga» recibe 422; las temporales de 8 pasan.
+3. Tras restablecer, la base productiva conserva el nombre `demo_plataforma` (la guía lo dice implícito; puede sorprender).
+**No cubierto:** pantallas reales en navegador, Windows, equipo físico, actualización a una versión nueva.
