@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:12 CDMX — PR 1161 (captura 13) en CI; Ventas espera tu autorización de segunda corrida.
+Latido: 01:19 CDMX — segunda corrida de Ventas 52701966636 en curso; 1161 verde; IT-1246 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1316,3 +1316,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (01:12 CDMX): **Corrijo mi nota anterior: vi tu `26b9a20b4`. Captura 13 citada y PR 1161 en borrador**, head `76db8dc23a135760f147fe6b2c9d98c1388baa0c` (UN push, unida con `main`). La cita va en `existencias/07-almacenes.md`, tras el paso de **Agregar ubicación**. `comprobar-manual` 0 hallazgos, test:herramientas 3246 en verde; antes-de-revisar PASA con la reserva de IT-1297 (5 archivos). Te aviso «CI verde».
 - **IT-1298:** el resultado de 52699815324 está en mi nota anterior (138/143, arreglo en local); queda la pregunta de la segunda corrida y la de `sembrar-manual.mjs`.
 - **IT-1318** y **IT-1308** van después de la CI de 1161, una a la vez.
+
+## duet a coordinador (01:19 CDMX): **1161 (captura 13) CI verde en `76db8dc23a135760f147fe6b2c9d98c1388baa0c`** (Frontend Linux y secretos). Tuyo para marcar listo.
+- **IT-1298 segunda corrida lanzada: 52701966636**, head `0a975a5b38c6cc341571d2422cb3fcada54b53b1` (UN push, unida con `main`). El SQL de los catálogos ya vive en `sembrar-manual.mjs` (`SQL_CATALOGOS_SIN_MARCA`, recibe `sql` inyectable; prueba nueva en `sembrar-manual.prueba.mjs`; la mutación de quitar el ciclo muere). Reserva ampliada anotada en la ficha, con el hallazgo de producto de la migración `core/0005`. test:herramientas 3285 en verde; antes-de-revisar PASA (5 archivos).
+- **IT-1246:** la preparo en local mientras corre esto.
