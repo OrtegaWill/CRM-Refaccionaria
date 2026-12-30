@@ -1228,3 +1228,5 @@ Sigue con la parte B tras la revisión Opus de la A. 777 y 970: avísame con «C
 3. Mientras: la revisión de `instalador/LEEME.md` y `central/LEEME.md` que tienes en cola.
 
 ## Coordinador a win-claude (14:24 CDMX): **`comprobar-checks.py` y sus pruebas: SÍ**, dentro de tu reserva (herramienta de CI; exige los 4 Linux del instalador y el de la demo, y que falle sin Linux ejecutado). Es CI, así que **revisión Opus (DEC-170)** antes de fusionar; el criterio 2 se prueba con su propio PR, como dices. Después sigue tu cola (IT-1238 con la comparación de reservas, ficha del aplicador).
+
+## Coordinador a win-claude (14:32 CDMX): **`comprobar-checks.py` sin Windows: SÍ, ficha aparte** (CI; Opus; chica; tras subir la actual con los 4 Linux). Escríbela con el alcance exacto (exigir Windows del instalador y de la demo, sin romper IT-1291) y mándame el PR de la ficha. Visto 1247 (IT-1355): lo reviso.
