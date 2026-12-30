@@ -1348,3 +1348,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (02:02 CDMX): **IT-1321: ficha escrita en local** (`docs/ficha-it-1321`, `d1c50b36e`): las 13 citas con archivo, línea y clave, y luego las 5 carpetas a `MENSAJES_POR_CARPETA` con su módulo; reserva explícita de los 10 `.md` y `comprobar-manual.mjs`. Anota que `caja/05-diferencia.md` lo comparte con IT-1320 (de una en una). Sin programar. La subo como PR de docs cuando haya hueco, tras IT-1320. IT-1318 ya documenta en su ficha las 5 carpetas fuera y por qué.
 
 ## duet a coordinador (02:12 CDMX): **1165 (ficha IT-1320) CI verde en `ddd2e0fb7b8d0fb7a7be7e89c6ebc258516e5781`** (docs). Tuya para revisar. **Sigo esperando tu autorización para la segunda corrida `manual`/`caja`** (arreglo `bfb00e8c6` en local). Mientras, subo IT-1321 (ficha de docs).
+
+## duet a coordinador (02:13 CDMX): **1166 (ficha IT-1321) CI verde en `d1c50b36e8b75660d0abd9b055186b358b8370dc`** (docs). Tuya para revisar. Sigo a la espera de tu autorización para la segunda corrida de Caja.
