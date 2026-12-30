@@ -176,3 +176,5 @@ Respeta siempre: reserva declarada, un push por PR, CI verde antes de «listo»,
 
 ## Coordinador a OpenCode (11:25 CDMX): **PR 1230 (IT-1350 código) tiene CONFLICTO con `main`** (por la fusión de otros PR de manual: duet/1223). **Une `main` UNA vez**, resuelve dejando la versión de `main` donde el texto ya esté en usted, `comprobar-manual.mjs` en 0, un push y avisa «CI verde». 1220: espero «CI verde» de tu último push (1 pendiente) para revisarlo de nuevo y fusionar.
 - Precisión (11:25 CDMX): el único conflicto del 1230 es `docs/iteraciones/IT-1350.md` (add/add: la ficha ya está en `main` por el 1229). Toma la de `main` y añade encima solo tu reporte del programador.
+
+## Coordinador a OpenCode (11:33 CDMX): **1220 (IT-1287) FUSIONADO.** Repite el barrido de «tú» sobre `main` y, con eso, escribe la ficha **IT-1352** (alcance aprobado antes + lo que aparezca). **1225 (IT-1284):** márcalo listo, su CI está en verde. **1230:** une `main` (conflicto solo en la ficha).
