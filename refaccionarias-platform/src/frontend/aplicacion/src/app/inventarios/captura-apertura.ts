@@ -40,14 +40,14 @@ const celda = (t: string): string => (/[",;]/.test(t) ? `"${t.replaceAll('"', '"
 function revisar(l: Linea): ErroresDeLinea {
   const n = aCantidad(l.cantidad);
   return {
-    codigo: l.codigo.trim() ? null : 'Escribe el código del producto.',
+    codigo: l.codigo.trim() ? null : 'Escriba el código del producto.',
     cantidad:
       n === null || !esMayor(n, 0)
         ? errorDeCantidad(l.cantidad, 'La cantidad debe ser mayor que cero.')
         : null,
     costo:
       aCosto(l.costo) === null
-        ? errorDeCantidad(l.costo, 'Escribe el costo unitario (hasta cuatro decimales).')
+        ? errorDeCantidad(l.costo, 'Escriba el costo unitario (hasta cuatro decimales).')
         : null,
   };
 }
@@ -64,7 +64,7 @@ function revisar(l: Linea): ErroresDeLinea {
   template: `
     <section class="seccion" aria-labelledby="titulo-captura-apertura">
       <h3 id="titulo-captura-apertura">Capturar a mano</h3>
-      <p class="texto">Para pocos productos: escribe una línea por producto, sin usar archivo.</p>
+      <p class="texto">Para pocos productos: escriba una línea por producto, sin usar archivo.</p>
       @for (l of lineas(); track l.id; let i = $index) {
         <div
           class="rejilla"

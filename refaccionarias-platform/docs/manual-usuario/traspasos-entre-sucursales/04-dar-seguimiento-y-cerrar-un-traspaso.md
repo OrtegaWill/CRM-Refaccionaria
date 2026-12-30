@@ -56,7 +56,7 @@ La sucursal que recibe registra la diferencia y la sucursal que envió autoriza 
 | «No se puede enviar más de lo solicitado.» <!-- error: inv.traspaso.cantidad_mayor_solicitada --> | Escribió más de lo solicitado. | Baje la cantidad. |
 | «No hay nada que enviar: escriba una cantidad mayor que cero en alguna línea.» | Todas las cantidades están en cero. | Capture al menos una. |
 | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> | No alcanza el disponible del almacén de origen. | Baje la cantidad. |
-| «Con diferencia, escribe el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> | Hay diferencia y falta el motivo. | Escríbalo en **Motivo del cierre**. |
+| «Con diferencia, escriba el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> | Hay diferencia y falta el motivo. | Escríbalo en **Motivo del cierre**. |
 | «El motivo admite hasta 500 caracteres.» | El motivo es muy largo. | Acórtelo. |
 | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> | El traspaso ya cambió de estado. | Cierre la ventana y revise la lista. |
 | «Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y confirme de nuevo.» | Alguien más lo envió o lo cerró, o llegó una recepción. | Revise el detalle, que ya se actualizó. |

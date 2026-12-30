@@ -65,7 +65,7 @@ describe('Valuación (IT-030; SPEC-INV-001 §5.1, FR-INV-007; criterio 3)', () =
 
   it('criterio 3: sin cat.costo.consultar no se pide ni se muestra nada de costos', async () => {
     const m = await montar(['inv.existencia.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para consultar costos');
+    expect(m.el.textContent).toContain('No tiene permiso para consultar costos');
     m.ctl.expectNone((r) => r.url.startsWith(`${INV}/valuacion`));
     expect(m.el.textContent).not.toContain('Costo promedio');
   });
