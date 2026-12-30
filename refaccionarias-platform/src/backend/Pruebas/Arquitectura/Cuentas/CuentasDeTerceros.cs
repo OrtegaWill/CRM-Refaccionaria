@@ -12,6 +12,7 @@ public sealed record CuentasDeTerceros() : CuentasDelModulo(
         "0002_importacion_de_terceros:be50fdf76887",
         "0003_telefono_normalizado:677a84687ece",
         "0004_exige_unidad:3bed96356c99",
+        "0005_posible_duplicado_por_rfc:45d8ed2a2071",
     ],
     EscriturasSinIdempotencia:
     [

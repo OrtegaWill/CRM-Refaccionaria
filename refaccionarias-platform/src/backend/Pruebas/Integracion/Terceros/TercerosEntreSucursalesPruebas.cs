@@ -36,6 +36,8 @@ public sealed class TercerosEntreSucursalesPruebas(MySqlDesechable mysql) : Prue
         // El identificador fiscal tampoco se repite desde la otra sucursal: no hay una ficha por sucursal.
         var repetido = await e.DesdeLaSegundaAsync(HttpMethod.Post, "/api/v1/ter/terceros", norte, new { tipoPersona = "moral", nombre = "Otro nombre", identificadorFiscal = "FCO010101AB1", confirmaDistinto = true });
         Assert.Equal("ter.tercero.identificador_fiscal_repetido", repetido.Codigo);
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", "identificador_fiscal_clave = 'FCO010101AB1'"));
+        Assert.Equal(0, await e.ContarAsync("ter_tercero", "posible_duplicado = 1"));
 
         // Se administra desde la segunda, con la versión que dejó la primera, y la primera ve el cambio.
         var version = leidas.Cuerpo.GetProperty("cliente").GetProperty("version").GetInt32();
