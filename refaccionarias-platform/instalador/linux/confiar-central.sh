@@ -224,10 +224,25 @@ otras_ips() {
     # systemd-resolved también contesta con lo de /etc/hosts: la IP de la línea propia no cuenta como ajena.
     timeout 20 getent -s dns ahosts "$1" 2> /dev/null | awk '{print $1}' | grep -vxF -- "$propia" || true; } | LC_ALL=C sort -u
 }
-escribir_hosts() {  # [línea]: quita la propia y, si se da, agrega la nueva. Sin renombrar: en un contenedor /etc/hosts es un montaje
-  sin_propia > "$T/hosts" || return 1  # con «|| die» del que llama, set -e no corta aquí dentro
-  [ -z "${1:-}" ] || printf '%s\n' "$1" >> "$T/hosts" || return 1
-  cat "$T/hosts" > "$HOSTS"
+# IT-1307: escribe el contenido de ARCHIVO sobre el mismo hosts SIN vaciarlo antes (cat > lo trunca: con el disco lleno quedaba recortado) y luego ajusta el
+# largo. Mismo archivo: conserva propietario y permisos. Sin renombrar: en un contenedor /etc/hosts es un montaje.
+poner_en_hosts() { dd if="$1" of="$HOSTS" conv=notrunc status=none && truncate -s "$(wc -c < "$1")" "$HOSTS" && cmp -s "$1" "$HOSTS"; }
+escribir_hosts() {  # [línea]: quita la propia y, si se da, agrega la nueva. Si falla, hosts se repone desde una copia de antes
+  local previo="" rc=1  # con «|| …» del que llama, set -e no corta aquí dentro
+  sin_propia > "$T/hosts" || return 1
+  if [ -n "${1:-}" ]; then printf '%s\n' "$1" >> "$T/hosts" || return 1
+  # grep le pone salto a una última línea que no lo traía: si esa línea es ajena, se le quita.
+  elif [ "$(tail -c 1 "$HOSTS" | od -An -tx1 | tr -d ' \n')" != 0a ] && ! LC_ALL=C grep -aqE -- "$FIN_MARCA" <(tail -n 1 "$HOSTS"); then
+    truncate -s -1 "$T/hosts" || return 1
+  fi
+  # La copia va fuera de $T, que la trampa de salida borra.
+  previo="$(mktemp)" && cp "$HOSTS" "$previo" || { [ -z "$previo" ] || rm -f "$previo"; return 1; }
+  ignorar_senales  # una señal a media escritura dejaría hosts a medias
+  if poner_en_hosts "$T/hosts"; then rm -f "$previo"; rc=0
+  elif cmp -s "$previo" "$HOSTS" || poner_en_hosts "$previo"; then info "AVISO: $HOSTS sigue como estaba; queda una copia en $previo."
+  else info "AVISO: $HOSTS puede haber quedado incompleto; cópiele encima la copia íntegra $previo."; fi
+  atrapar_senales
+  return "$rc"
 }
 
 # ---------------------------------------------------------------- los cuatro pasos (propuesta §5.4)
@@ -313,7 +328,7 @@ guardar() {
 }
 
 if [ -n "$QUITAR" ]; then
-  encontrada=0; : > "$T/nuevo.crt"
+  encontrada=0; hosts_pendiente=0; : > "$T/nuevo.crt"
   for i in $(seq "$GUARDADAS"); do
     if [ "$(huella_de "$T/guardada-$i.crt")" = "$HUELLA" ]; then encontrada=1; else openssl x509 -in "$T/guardada-$i.crt" >> "$T/nuevo.crt"; fi
   done
@@ -322,10 +337,11 @@ if [ -n "$QUITAR" ]; then
     guardar || die "No se pudo escribir $GUARDADO."
     info "Se retiró la autoridad; queda la otra."
   else
-    rm -f "$GUARDADO"; [ -z "$(linea_propia)" ] || escribir_hosts
+    rm -f "$GUARDADO"; [ -z "$(linea_propia)" ] || escribir_hosts || hosts_pendiente=1
     info "Se retiró la autoridad del central. El enlace valida ahora como el sistema operativo: solo sirve con un central público."
   fi
   reiniciar || die "La autoridad se retiró, pero el servicio $SERVICIO no se pudo reiniciar: hágalo a mano para que deje de usarla."
+  [ "$hosts_pendiente" = 0 ] || die "La autoridad se retiró, pero no se pudo quitar de $HOSTS la línea «$MARCA»: bórrela a mano."
   exit 0
 fi
 
