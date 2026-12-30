@@ -8,7 +8,7 @@
 //
 // Las capturas marcadas † en la ficha (conteo a ciegas y diferencias de un conteo) solo se toman con el visto bueno escrito del
 // coordinador: su código está aquí, pero quedan apagadas mientras su nombre no esté en `DAGA_CON_VISTO_BUENO`. Las que esperan
-// otra ficha (`ESPERAN_FICHA`, hoy la 13 de Ubicaciones hasta IT-1315) también quedan apagadas, con su motivo.
+// otra ficha (`ESPERAN_FICHA`; la 13 de Ubicaciones se encendió con IT-1315) también quedan apagadas, con su motivo.
 // No importa `playwright-core` ni `lib.mjs` al cargarse, para probarlo en Node (`manual-inventarios.prueba.mjs`).
 import { capturaManual, rutaCoincide } from './captura-manual.mjs';
 
@@ -123,9 +123,7 @@ export const PENDIENTES_DE_SIEMBRA = Object.freeze([]);
  * Capturas que esperan otra ficha antes de tomarse (nombre → por qué). Apagadas hasta que esa ficha esté en `main`; al
  * fusionarse se quita su renglón en un commit que lo cite.
  */
-export const ESPERAN_FICHA = Object.freeze({
-  '13-almacen-ubicaciones': 'espera IT-1315, desborde del panel de Ubicaciones',
-});
+export const ESPERAN_FICHA = Object.freeze({});
 
 /** Las capturas que se toman en esta corrida, en orden. */
 export function capturasHabilitadas({

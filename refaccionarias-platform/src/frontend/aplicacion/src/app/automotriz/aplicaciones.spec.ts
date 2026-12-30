@@ -49,7 +49,7 @@ describe('Aplicaciones y su revisión (IT-032; SPEC-AUT-001 §5.1, BR-AUT-007)',
 
   it('sin permiso de revisar lo dice y no pide nada', async () => {
     const m = await montar(['cat.producto.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para revisar compatibilidades');
+    expect(m.el.textContent).toContain('No tiene permiso para revisar compatibilidades');
     m.ctl.expectNone((r) => r.url.startsWith(AUT));
   });
 
@@ -147,9 +147,9 @@ describe('Aplicaciones y su revisión (IT-032; SPEC-AUT-001 §5.1, BR-AUT-007)',
       new Event('submit', { cancelable: true }),
     );
     await asentar(m.f);
-    expect(capa().textContent).toContain('Elige la parte.');
-    expect(capa().textContent).toContain('Elige el vehículo.');
-    expect(capa().textContent).toContain('Escribe la fuente');
+    expect(capa().textContent).toContain('Elija la parte.');
+    expect(capa().textContent).toContain('Elija el vehículo.');
+    expect(capa().textContent).toContain('Escriba la fuente');
     m.ctl.expectNone((r) => r.method === 'POST');
   });
 

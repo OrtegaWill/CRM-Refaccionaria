@@ -88,16 +88,14 @@ describe('la lista de capturas (AC-1297-1)', () => {
     expect(new Set(nombres(CAPTURAS)).size).toBe(26);
   });
 
-  it('la 13 (Ubicaciones) queda apagada hasta IT-1315, con su motivo', () => {
-    expect(ESPERAN_FICHA).toEqual({
-      '13-almacen-ubicaciones': 'espera IT-1315, desborde del panel de Ubicaciones',
-    });
-    expect(nombres(capturasHabilitadas())).not.toContain('13-almacen-ubicaciones');
-    expect(nombres(capturasHabilitadas({ esperan: {} }))).toContain('13-almacen-ubicaciones');
-    // Las habilitadas hoy: las 26 de la ficha sin las dos † ni la 13.
-    expect(nombres(capturasHabilitadas())).toEqual(
-      FICHA.filter((x) => !x[3] && x[1] !== '13-almacen-ubicaciones').map((x) => x[1]),
-    );
+  it('la 13 (Ubicaciones) ya está encendida: IT-1315 está en main', () => {
+    expect(ESPERAN_FICHA).toEqual({});
+    expect(nombres(capturasHabilitadas())).toContain('13-almacen-ubicaciones');
+    expect(
+      nombres(capturasHabilitadas({ esperan: { '13-almacen-ubicaciones': 'x' } })),
+    ).not.toContain('13-almacen-ubicaciones');
+    // Las habilitadas hoy: las 26 de la ficha sin las dos †.
+    expect(nombres(capturasHabilitadas())).toEqual(FICHA.filter((x) => !x[3]).map((x) => x[1]));
   });
 
   it('las † quedan apagadas mientras el coordinador no da su visto bueno', () => {
@@ -107,7 +105,7 @@ describe('la lista de capturas (AC-1297-1)', () => {
     expect(conConteoCerrado()).toBe(false);
   });
 
-  it('con visto bueno, la † entra; la reserva ya se siembra y entra; la 13 espera IT-1315', () => {
+  it('con visto bueno, la † entra; la reserva ya se siembra y entra; la 13 ya entra', () => {
     expect(PENDIENTES_DE_SIEMBRA).toEqual([]);
     expect(nombres(capturasHabilitadas())).toContain('03-reservas-lista');
     expect(conReserva()).toBe(true);
@@ -115,8 +113,8 @@ describe('la lista de capturas (AC-1297-1)', () => {
     expect(nombres(capturasHabilitadas({ pendientes: ['reserva'] }))).not.toContain(
       '03-reservas-lista',
     );
-    expect(capturasHabilitadas()).toHaveLength(23);
-    expect(capturasHabilitadas({ daga: DAGAS })).toHaveLength(25);
+    expect(capturasHabilitadas()).toHaveLength(24);
+    expect(capturasHabilitadas({ daga: DAGAS })).toHaveLength(26);
     expect(nombres(capturasHabilitadas({ daga: ['04-conteo-diferencias'] }))).toContain(
       '04-conteo-diferencias',
     );
@@ -687,7 +685,8 @@ describe('el guion', () => {
         carpeta: x.carpeta,
       });
     }
-    for (const d of [...DAGAS, '13-almacen-ubicaciones']) expect(datos.capturadas).not.toContain(d);
+    for (const d of DAGAS) expect(datos.capturadas).not.toContain(d);
+    expect(datos.capturadas).toContain('13-almacen-ubicaciones');
     expect(datos.capturadas).toContain('03-reservas-lista');
   });
 

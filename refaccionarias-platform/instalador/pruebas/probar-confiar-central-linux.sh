@@ -35,6 +35,22 @@ falla() {
   [ -z "$PAQUETE_TGZ" ] || journalctl -u "$SERVICIO.service" -n 15 --no-pager 2> /dev/null || true
   exit 1
 }
+# IT-1307: lo que usa limpiar() se define antes de armar la trampa; una falla temprana lo llama igual.
+apagar_servidores() {  # solo los que levantó esta prueba: los termina por su PID y espera a que acaben
+  local p
+  for p in "${SERVIDORES[@]:-}"; do [ -z "$p" ] || { kill "$p" 2> /dev/null; wait "$p" 2> /dev/null; } || true; done
+  SERVIDORES=()
+}
+sql_admin() {
+  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$T/admin.cnf" )
+  mysql --defaults-extra-file="$T/admin.cnf" -e "$1"; rm -f "$T/admin.cnf"
+}
+borrar_mysql_existente() {
+  [ "$MODO" = existente ] || return 0
+  local h sql="DROP DATABASE IF EXISTS $BASE;"
+  for h in localhost 127.0.0.1 %; do sql="$sql DROP USER IF EXISTS 'plataforma_app'@'$h'; DROP USER IF EXISTS 'plataforma_mig'@'$h';"; done
+  sql_admin "$sql"
+}
 limpiar() {
   set +e
   local d c
@@ -105,7 +121,7 @@ hoja conip-otronombre conip $OTRO "DNS:$OTRO"
 
 # ---------------------------------------------------------------- servidor TLS de prueba: anota cada conexión y cada petición
 cat > "$T/servidor.py" <<'PY'
-import http.server, socket, ssl, sys
+import errno, http.server, socket, ssl, sys
 crt, llave, ip, puerto, modo, registro = sys.argv[1:]
 def anotar(t):
     with open(registro, "a") as f: f.write(t + "\n")
@@ -129,14 +145,28 @@ class Servidor(http.server.ThreadingHTTPServer):
         except (ssl.SSLError, OSError): pass
         finally: seguro.close()
 contexto = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); contexto.load_cert_chain(crt, llave)
-s = Servidor((ip, int(puerto)), Manejo); anotar("LISTO"); s.serve_forever()
+try: s = Servidor((ip, int(puerto)), Manejo)
+except OSError as e:
+    if e.errno != errno.EADDRINUSE: raise
+    anotar("OCUPADO"); sys.exit(1)
+anotar("LISTO"); s.serve_forever()
 PY
 SIGUIENTE=44400
-apagar_servidores() { local p; for p in "${SERVIDORES[@]:-}"; do [ -z "$p" ] || kill "$p" 2> /dev/null || true; done; SERVIDORES=(); }
 servir() {  # certificado [ip] [modo] -> PTO y REG
-  SIGUIENTE=$((SIGUIENTE + 1)); PTO=$SIGUIENTE; REG="$T/servidor-$PTO.log"; : > "$REG"
-  python3 -I "$T/servidor.py" "$T/c/$1.crt" "$T/c/$1.key" "${2:-127.0.0.1}" "$PTO" "${3:-central}" "$REG" & SERVIDORES+=($!)
-  local i; for i in $(seq 50); do grep -q LISTO "$REG" && return 0; sleep 0.1; done; falla "el servidor de prueba no arrancó ($1)"
+  # IT-1307: estos puertos caen en el rango de los efímeros y una conexión saliente puede tener tomado alguno: entonces se usa el siguiente.
+  local i p
+  while [ "$SIGUIENTE" -lt 44500 ]; do
+    SIGUIENTE=$((SIGUIENTE + 1)); PTO=$SIGUIENTE; REG="$T/servidor-$PTO.log"; : > "$REG"
+    python3 -I "$T/servidor.py" "$T/c/$1.crt" "$T/c/$1.key" "${2:-127.0.0.1}" "$PTO" "${3:-central}" "$REG" & p=$!; SERVIDORES+=("$p")
+    for i in $(seq 100); do
+      grep -q LISTO "$REG" && return 0
+      kill -0 "$p" 2> /dev/null || break
+      sleep 0.1
+    done
+    grep -q OCUPADO "$REG" || break
+    echo "AVISO  el puerto $PTO está ocupado: se usa el siguiente"
+  done
+  falla "el servidor de prueba no arrancó ($1)"
 }
 
 foto_almacen() { { find /etc/ssl/certs /usr/local/share/ca-certificates -printf '%p %m %l\n' | LC_ALL=C sort; sha256sum /etc/ssl/certs/ca-certificates.crt; } | sha256sum; }
@@ -305,6 +335,97 @@ mkdir "$T/roto"; printf '#!/bin/sh\ncase "$1" in -*vE) exit 2;; esac\nexec %s "$
 PATH="$T/roto:$PATH" sim "${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA"
 [ "$RC" = 1 ] && grep -q 'no se pudo escribir /etc/hosts' "$T/salida.txt" && cmp -s /etc/hosts "$T/hosts.ajeno" || falla "con hosts ilegible no debía reescribirlo (salió $RC)"
 pasa "si hosts no se puede leer, no se reescribe"
+
+# IT-1307: confiar-central nunca deja hosts vacío ni recortado. TMPDIR propio: ahí quedan las copias que haga el guion.
+mkdir "$T/tmp" "$T/disco-lleno"
+identidad() { stat -c '%i %a %u %g' /etc/hosts; }
+IDENTIDAD="$(identidad)"
+con_ip=("${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA")
+sin_copias() { rm -rf "$T/tmp" "$T/escrituras"; mkdir "$T/tmp"; }
+copia_integra() {  # descripción archivo-con-lo-que-había: queda una sola copia, igual a eso, y el mensaje dice dónde
+  local copias=("$T/tmp"/*)
+  [ "${#copias[@]}" = 1 ] && cmp -s "${copias[0]}" "$2" && grep -qF "${copias[0]}" "$T/salida.txt" || falla "$1: debía quedar una copia íntegra de hosts y decir dónde"
+}
+# Ni un byte se puede escribir en hosts (tope 0): debe quedar intacto, no vacío. El dd cubre la escritura del guion; el cat, una vuelta a «cat >», que
+# trunca al redirigir.
+cat > "$T/disco-lleno/dd" <<SIM_DD
+#!/bin/bash
+case "\$*" in *of=/etc/hosts*) trap '' XFSZ; ulimit -f 0;; esac
+exec "$(command -v dd)" "\$@"
+SIM_DD
+cat > "$T/disco-lleno/cat" <<SIM_CAT
+#!/bin/bash
+[ ! /proc/self/fd/1 -ef /etc/hosts ] || { trap '' XFSZ; ulimit -f 0; }
+exec "$(command -v cat)" "\$@"
+SIM_CAT
+chmod 755 "$T/disco-lleno/dd" "$T/disco-lleno/cat"
+simular; sin_copias; cp /etc/hosts "$T/hosts.antes"
+TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim "${con_ip[@]}"
+rm -f "$T/disco-lleno/cat"
+cmp -s /etc/hosts "$T/hosts.antes" && [ "$(identidad)" = "$IDENTIDAD" ] || falla "sin poder escribir, hosts quedó recortado o cambió (salió $RC)"
+[ "$RC" = 1 ] && grep -q 'no se pudo escribir /etc/hosts' "$T/salida.txt" && grep -qF '/etc/hosts sigue como estaba' "$T/salida.txt" \
+  || falla "sin poder escribir debía salir con 1 y decir que hosts sigue como estaba (salió $RC)"
+copia_integra "sin poder escribir" "$T/hosts.antes"
+pasa "sin poder escribir ni un byte, hosts queda intacto, no vacío"
+# Disco lleno de verdad: el dd que escribe hosts corre con un tope de 8 KiB por archivo y hosts con la línea nueva ya no cabe: el sistema corta la escritura
+# a la mitad (vale también como root). El resto del guion corre sin tope.
+relleno() { local n=$((8180 - $(stat -c %s /etc/hosts))); [ "$n" -gt 2 ] || falla "el hosts de prueba es demasiado grande"; printf '#%*s\n' $((n - 2)) '' >> /etc/hosts; }
+cat > "$T/disco-lleno/dd" <<SIM_DD
+#!/bin/bash
+case "\$*" in *of=/etc/hosts*) trap '' XFSZ; ulimit -f 8;; esac
+exec "$(command -v dd)" "\$@"
+SIM_DD
+chmod 755 "$T/disco-lleno/dd"
+simular; sin_copias; relleno; cp /etc/hosts "$T/hosts.antes"
+TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim "${con_ip[@]}"
+[ "$RC" = 1 ] && grep -q 'no se pudo escribir /etc/hosts' "$T/salida.txt" && grep -q 'File too large' "$T/salida.txt" || falla "con el disco lleno debía salir con 1 y decirlo (salió $RC)"
+cmp -s /etc/hosts "$T/hosts.antes" && [ "$(identidad)" = "$IDENTIDAD" ] || falla "con el disco lleno cambió hosts, su propietario o sus permisos"
+grep -qF '/etc/hosts sigue como estaba' "$T/salida.txt" || falla "con el disco lleno no dijo que hosts sigue como estaba"
+copia_integra "disco lleno" "$T/hosts.antes"
+pasa "con el disco lleno, hosts queda como estaba y la copia se conserva"
+# Fallo inyectado: un dd que deja hosts recortado las primeras $FALLOS veces que escribe en él.
+cat > "$T/disco-lleno/dd" <<SIM_DD
+#!/bin/sh
+case "\$*" in *of=/etc/hosts*) ;; *) exec "$(command -v dd)" "\$@";; esac
+n=\$(wc -l < "$T/escrituras" 2> /dev/null || echo 0); echo x >> "$T/escrituras"
+[ "\$n" -ge "\$FALLOS" ] && exec "$(command -v dd)" "\$@"
+printf 'roto' > /etc/hosts; exit 1
+SIM_DD
+for FALLOS in 1 99; do
+  export FALLOS
+  simular; sin_copias; cp /etc/hosts "$T/hosts.antes"
+  TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim "${con_ip[@]}"
+  [ "$RC" = 1 ] && grep -q 'no se pudo escribir /etc/hosts' "$T/salida.txt" || falla "escritura cortada ($FALLOS): debía salir con 1 (salió $RC)"
+  copia_integra "escritura cortada ($FALLOS)" "$T/hosts.antes"
+  if [ "$FALLOS" = 1 ]; then cmp -s /etc/hosts "$T/hosts.antes" && grep -qF '/etc/hosts sigue como estaba' "$T/salida.txt" || falla "escritura cortada: no repuso hosts"
+  else grep -qF '/etc/hosts puede haber quedado incompleto' "$T/salida.txt" || falla "si no puede reponer hosts debía decirlo"; fi
+done
+pasa "con la escritura cortada repone hosts; si no puede, conserva la copia íntegra y dice dónde"
+# --quitar con la escritura cortada: la autoridad se retira y el servicio se reinicia, pero sale con 1 y dice qué línea borrar.
+simular; sin_copias; sim "${con_ip[@]}"; [ "$RC" = 0 ] || falla "guardar antes de --quitar salió con $RC"
+cp /etc/hosts "$T/hosts.antes"; : > "$T/systemctl.txt"; export FALLOS=1
+TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim --quitar "$H"
+[ "$RC" = 1 ] && [ ! -e "$G" ] && grep -q 'restart prueba-simulada.service' "$T/systemctl.txt" && grep -q 'no se pudo quitar de /etc/hosts' "$T/salida.txt" \
+  && cmp -s /etc/hosts "$T/hosts.antes" || falla "--quitar con la escritura cortada: debía reiniciar, salir con 1 y dejar hosts como estaba (salió $RC)"
+pasa "--quitar que no puede escribir hosts: reinicia, sale con 1 y dice qué línea borrar"
+# Una señal a media escritura no deja hosts a medias. Llega al guion y al dd, como desde una terminal.
+printf '#!/bin/sh\ncase "$*" in *of=/etc/hosts*) kill -$SENAL $PPID $$;; esac\nexec %s "$@"\n' "$(command -v dd)" > "$T/disco-lleno/dd"
+for SENAL in HUP INT TERM QUIT PIPE; do
+  export SENAL
+  simular; sin_copias
+  TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim "${con_ip[@]}"
+  [ "$RC" = 0 ] && cmp -s /etc/hosts <(cat "$T/hosts.original"; echo "127.0.0.1 $CENTRAL # plataforma confiar-central $SIM") \
+    || falla "la señal $SENAL a media escritura dejó hosts a medias (salió $RC)"
+done
+pasa "una señal (HUP, INT, TERM, QUIT o PIPE) que llega mientras escribe hosts no lo deja a medias"
+# --quitar no agrega salto a una última línea ajena que no lo traía, y hosts sigue siendo el mismo archivo.
+simular; sim "${con_ip[@]}"; [ "$RC" = 0 ] || falla "guardar salió con $RC"
+printf '192.0.2.8 ultimo.it1265.test' >> /etc/hosts
+sim --quitar "$H"
+[ "$RC" = 0 ] && cmp -s /etc/hosts <(cat "$T/hosts.original"; printf '192.0.2.8 ultimo.it1265.test') && [ "$(identidad)" = "$IDENTIDAD" ] \
+  || falla "--quitar cambió el final de una última línea ajena, el propietario o los permisos (salió $RC)"
+pasa "--quitar no agrega salto a una última línea ajena y conserva propietario y permisos"
+simular
 [ "$(foto_almacen)" = "$ALMACEN" ] || falla "CA-15 (d): cambió el almacén del sistema"
 
 simular; servir conip-esa 127.0.0.2
@@ -333,16 +454,6 @@ if [ "$MODO" = existente ]; then
   ARGS_MYSQL+=(--mysql-anfitrion "$MYSQL_ANF" --mysql-admin-usuario "$PRUEBA_MYSQL_ADMIN_USUARIO")
   [ -z "${PRUEBA_MYSQL_HOST_USUARIO:-}" ] || ARGS_MYSQL+=(--mysql-host-usuario "$PRUEBA_MYSQL_HOST_USUARIO")
 fi
-sql_admin() {
-  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$T/admin.cnf" )
-  mysql --defaults-extra-file="$T/admin.cnf" -e "$1"; rm -f "$T/admin.cnf"
-}
-borrar_mysql_existente() {
-  [ "$MODO" = existente ] || return 0
-  local h sql="DROP DATABASE IF EXISTS $BASE;"
-  for h in localhost 127.0.0.1 %; do sql="$sql DROP USER IF EXISTS 'plataforma_app'@'$h'; DROP USER IF EXISTS 'plataforma_mig'@'$h';"; done
-  sql_admin "$sql"
-}
 correr() { "$@" > "$T/salida.txt" 2>&1 < /dev/null || falla "falló: $1 (código $?)"; }
 instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "${ARGS_MYSQL[@]}" "$@" ); }
 G="$CARPETA/pki/autoridad-central.crt"

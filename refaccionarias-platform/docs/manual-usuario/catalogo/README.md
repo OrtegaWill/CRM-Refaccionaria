@@ -199,7 +199,7 @@ Con más de 5000 filas se procesa en segundo plano y la pantalla muestra el avan
 | «La categoría, la marca, la unidad o el impuesto elegido no existe o está inactivo.» <!-- error: cat.concepto.referencia_no_valida --> | Lo elegido ya no se puede usar | Cierre, vuelva a abrir y elija otro |
 | «El importe es igual al precio vigente: no hay nada que cambiar.» <!-- error: cat.precio.sin_cambio --> | El precio es el mismo | No capture nada o cambie el importe |
 | «La vigencia no puede ser anterior a este momento.» <!-- error: cat.precio.vigencia_en_el_pasado --> | La fecha ya pasó | Deje el campo vacío o ponga una fecha futura |
-| «Ya hay un precio programado que se traslapa con esa fecha. Cancélalo antes o elige otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Hay otro precio programado | Cancele el programado o elija una fecha posterior |
+| «Ya hay un precio programado que se traslapa con esa fecha. Cancélelo antes o elija otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Hay otro precio programado | Cancele el programado o elija una fecha posterior |
 | «El archivo tiene errores: no se aplicó nada.» <!-- error: cat.importacion.con_errores --> | Alguna fila no es válida | Corrija las filas y simule de nuevo |
 | «El importe sale del rango que fija la política de la empresa para esta lista.» <!-- error: cat.precio_sucursal.fuera_de_politica --> | El precio de sucursal está fuera de lo permitido | Capture un importe dentro del rango que se muestra |
 | «No tienes permiso para realizar esta acción.» | Su usuario no tiene el permiso | Pida el permiso al administrador |

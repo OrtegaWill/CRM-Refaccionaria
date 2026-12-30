@@ -74,7 +74,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
       } @else {
         <ui-selector
           etiqueta="Lista de precios"
-          marcador="Elige la lista"
+          marcador="Elija la lista"
           [opciones]="opcionesListas"
           [buscable]="true"
           [error]="errorLista()"
@@ -144,7 +144,7 @@ export class PoliticaSucursalFormulario {
     confirmarCierre: () =>
       confirmar(this.superposicion, {
         titulo: 'Cerrar sin confirmar',
-        mensaje: 'La política pudo quedar guardada. Antes de repetirla, revisa la lista.',
+        mensaje: 'La política pudo quedar guardada. Antes de repetirla, revise la lista.',
         textoConfirmar: 'Cerrar',
         destructiva: true,
       }),
@@ -189,11 +189,11 @@ export class PoliticaSucursalFormulario {
   /** Valida y arma el cuerpo; `null` si falta algo o no hay cambios. */
   private armar(): DatosDePoliticaDePrecioSucursal | null {
     const p = this.actual();
-    this.errorLista.set(p || this.listaPrecioId() ? null : 'Elige la lista.');
+    this.errorLista.set(p || this.listaPrecioId() ? null : 'Elija la lista.');
     const min = aPorcentaje(this.minimo());
     const max = aPorcentaje(this.maximo());
     const formato =
-      'Escribe un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).';
+      'Escriba un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).';
     this.errorMinimo.set(min === null ? formato : null);
     this.errorMaximo.set(max === null ? formato : null);
     if (min !== null && max !== null) {
@@ -204,7 +204,7 @@ export class PoliticaSucursalFormulario {
     const textoFecha = this.vigenteDesde().trim();
     const fechaTocada = textoFecha !== this.fechaMostrada;
     const desde = !fechaTocada || textoFecha === '' ? undefined : (aFechaIso(textoFecha) ?? 'mal');
-    this.errorFecha.set(desde === 'mal' ? 'Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.' : null);
+    this.errorFecha.set(desde === 'mal' ? 'Use AAAA-MM-DD o AAAA-MM-DD HH:mm.' : null);
     if (this.errorLista() || this.errorMinimo() || this.errorMaximo() || desde === 'mal')
       return null;
     if (!p) {
@@ -275,7 +275,7 @@ export class PoliticaSucursalFormulario {
         ) {
           this.error.set({
             clase: 'regla',
-            mensaje: 'Esa lista (y categoría) ya tiene política: cámbiala desde la lista.',
+            mensaje: 'Esa lista (y categoría) ya tiene política: cámbiela desde la lista.',
             recargar: false,
           });
           return;
@@ -291,7 +291,7 @@ export class PoliticaSucursalFormulario {
         r.ok
           ? 'La política de precio de sucursal quedó guardada.'
           : envio.destino === 'por-confirmar'
-            ? 'No sabemos si la política quedó guardada: revisa la lista antes de repetirla.'
+            ? 'No sabemos si la política quedó guardada: revise la lista antes de repetirla.'
             : `La política no se guardó. ${conMensajeDeAlcance(r.error).mensaje}`,
       );
       return;
@@ -324,7 +324,7 @@ export class PoliticaSucursalFormulario {
       this.error.set({
         clase: 'version',
         mensaje:
-          'Otra persona cambió esta política y no se pudo volver a leer. Cierra y abre la lista.',
+          'Otra persona cambió esta política y no se pudo volver a leer. Cierre y abra la lista.',
         recargar: true,
       });
       return;
@@ -335,7 +335,7 @@ export class PoliticaSucursalFormulario {
     if (sinTocar) this.vigenteDesde.set(this.fechaMostrada);
     this.error.set({
       clase: 'version',
-      mensaje: `Otra persona cambió esta política mientras la editabas: ahora va de ${nueva.variacionMinPct} % a ${nueva.variacionMaxPct} %, ${nueva.activa ? 'activa' : 'inactiva'}. Revisa tus valores y guarda de nuevo.`,
+      mensaje: `Otra persona cambió esta política mientras usted la editaba: ahora va de ${nueva.variacionMinPct} % a ${nueva.variacionMaxPct} %, ${nueva.activa ? 'activa' : 'inactiva'}. Revise sus valores y guarde de nuevo.`,
       recargar: false,
     });
   }

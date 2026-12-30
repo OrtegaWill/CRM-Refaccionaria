@@ -1,12 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { conBarras, rutaDe } from '../rutas.mjs';
 import {
   IMAGENES_PENDIENTES,
+  MENSAJES_POR_CARPETA,
   PALABRAS_PROHIBIDAS,
   buscarPalabrasProhibidas,
+  cargarMensajes,
   comprobarManual,
   extraerRutas,
   leerPendientes,
@@ -223,6 +225,55 @@ describe('Guion de comprobación del manual (IT-1150)', () => {
         'capitulo.md:5:5',
         'capitulo.md:7:5',
       ]);
+    });
+
+    describe('IT-1318: el texto se compara con los mensajes del módulo del capítulo', () => {
+      const NUCLEO_FIXTURE = caso(5, 'modulo-nucleo');
+      const MANUAL_FIXTURE = caso(5, 'modulo');
+      const DE_COTIZACION = 'Otra persona cambió esta cotización. Se recargó; vuelva a guardar.';
+      const hallazgos = () =>
+        comprobarManual(MANUAL_FIXTURE, {
+          fuentes: {
+            rutas: new Set(),
+            permisos: new Set(),
+            mensajes: cargarMensajes(NUCLEO_FIXTURE),
+          },
+        }).errores.map(
+          (e) =>
+            `${conBarras(relative(MANUAL_FIXTURE, e.archivo))}:${e.linea}:${e.regla} ${e.mensaje}`,
+        );
+      const esperado = (texto) =>
+        `el texto del mensaje «core.version_obsoleta» no es idéntico; debe decir «${texto}»`;
+
+      it('guarda de qué archivo viene cada texto de la clave repetida', () => {
+        const porArchivo = cargarMensajes(NUCLEO_FIXTURE).get('core.version_obsoleta');
+        expect([...porArchivo.keys()]).toEqual([
+          'ventas/cotizaciones.mensajes.ts',
+          'ventas/ventas.mensajes.ts',
+        ]);
+      });
+
+      it('AC-1318-1: citar el texto del otro módulo da un hallazgo con el texto del módulo propio', () => {
+        // `cotizaciones/` está en la tabla: la línea 5 cita el texto de ventas.mensajes.ts.
+        expect(hallazgos()).toContain(`cotizaciones/README.md:5:5 ${esperado(DE_COTIZACION)}`);
+      });
+
+      it('AC-1318-2: el texto propio, la clave que solo está en otro módulo y la carpeta fuera de la tabla, como hoy', () => {
+        // Nada en `cotizaciones/` líneas 3 (texto propio) y 7 (clave solo en ventas); en `otra-carpeta/`, fuera de la
+        // tabla, valen los dos textos (líneas 3 y 5) y solo el que no es de ningún archivo da hallazgo, como hoy.
+        expect(hallazgos()).toEqual([
+          `cotizaciones/README.md:5:5 ${esperado(DE_COTIZACION)}`,
+          `otra-carpeta/README.md:7:5 ${esperado(DE_COTIZACION)}`,
+        ]);
+      });
+
+      it('la tabla nombra carpetas del manual y archivos *.mensajes.ts que existen', () => {
+        const NUCLEO = rutaDe('../../bibliotecas/nucleo/', import.meta.url);
+        for (const [carpeta, archivos] of Object.entries(MENSAJES_POR_CARPETA)) {
+          expect(existsSync(join(MANUAL, carpeta)), carpeta).toBe(true);
+          for (const a of archivos) expect(existsSync(join(NUCLEO, a)), a).toBe(true);
+        }
+      });
     });
   });
 

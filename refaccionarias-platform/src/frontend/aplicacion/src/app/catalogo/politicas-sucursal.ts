@@ -71,7 +71,7 @@ import {
       @if (sinPermiso()) {
         <ui-estado-vacio
           variante="error"
-          titulo="No tienes permiso para administrar la política de precios"
+          titulo="No tiene permiso para administrar la política de precios"
         >
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
