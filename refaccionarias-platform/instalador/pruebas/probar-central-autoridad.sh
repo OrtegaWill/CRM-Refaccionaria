@@ -68,8 +68,22 @@ trap 'set +e; desmontar; desmontar_extra; cat "$HOSTS_COPIA" > /etc/hosts; limpi
 huella_aut() { openssl x509 -in "$PKI/autoridad-central.crt" -noout -fingerprint -sha256 | cut -d= -f2; }
 salud_validada() { curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --cacert "$PKI/autoridad-central.crt" --resolve "$DOM:443:127.0.0.1" "https://$DOM/api/v1/salud"; }
 
+# ---------------------------------------------------------------- la red de una restauración: sale de los parámetros del respaldo; sin RED (respaldo anterior a la enmienda), publico
+# restaurar.sh corre instalar.sh en una carpeta con los parámetros del respaldo y sin VERSION. Aquí se ve con --ip pública, que SOLO se rechaza en publico
+# («--ip solo se admite con --red local») y en local se rechaza por otra razón (no es privada): así se distingue qué red se tomó, sin instalar nada.
+red_tomada() {  # PARÁMETROS: imprime publico o local según el mensaje de instalar.sh con una carpeta restaurada así
+  rm -rf "$T/vieja"; mkdir -p "$T/vieja/configuracion"; printf "$1" > "$T/vieja/configuracion/parametros-instalacion.env"
+  RC=0; "$PKG/instalar.sh" --carpeta "$T/vieja" --nombre-servicio "$SV-v" --dominio "$DOM" --ip 8.8.8.8 > "$T/terminal.txt" 2>&1 < /dev/null || RC=$?
+  if grep -q 'solo se admite con --red local' "$T/terminal.txt"; then echo publico; else echo local; fi
+}
+[ "$(red_tomada 'ROL=central\nRED=local\nIP=10.1.2.3\n')" = local ] || falla "restauración: con RED=local guardada debía tomarse local"
+[ "$(red_tomada 'ROL=central\nRED=publico\n')" = publico ] || falla "restauración: con RED=publico guardada debía tomarse publico"
+[ "$(red_tomada 'ROL=central\n')" = publico ] || falla "restauración: un respaldo sin RED (anterior a la enmienda) debía tomarse como publico"
+pasa "restauración: la red sale de los parámetros del respaldo (local, publico) y un respaldo sin RED cuenta como publico"
+
 # ---------------------------------------------------------------- CA-23: el respaldo lleva la llave de la autoridad y la restauración conserva la huella
-inst --red local --dominio "$DOM" --mysql instalar --respaldo-destino "$REM"
+IPL="$(hostname -I 2> /dev/null | tr ' ' '\n' | grep -E '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' | head -1 || true)"   # una IP privada de este equipo (para probar que la restauración conserva IP y red)
+inst --red local --dominio "$DOM" ${IPL:+--ip "$IPL"} --mysql instalar --respaldo-destino "$REM"
 [ "$RC" -eq 0 ] || [ "$RC" -eq 4 ] || { tail -30 "$T/terminal.txt" >&2; falla "CA-23: la instalación en red local con respaldo debía terminar con 0 o 4 (salió $RC)"; }
 grep -q 'obliga a reinstalar la confianza en todas las sucursales' "$T/terminal.txt" || falla "CA-23: al configurar el respaldo en red local debía salir el aviso de la llave de la autoridad (P-4)"
 pasa "CA-23 al configurar el respaldo en red local sale el aviso de P-4"
@@ -98,6 +112,11 @@ RC=0; printf '' | PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_REC" "$PKG/restaurar.sh"
 [ "$(stat -c %a "$SEC/autoridad/autoridad-central.llave")" = 600 ] && [ "$(stat -c %a "$SEC/autoridad")" = 700 ] || falla "CA-23: permisos de la llave de la autoridad (600) o de su carpeta (700)"
 openssl verify -CAfile "$PKI/autoridad-central.crt" -purpose sslserver "$PKI/central.crt" > /dev/null 2>&1 || falla "CA-23: el certificado emitido tras restaurar no valida con la autoridad conservada"
 [ "$(salud_validada)" = 200 ] || falla "CA-23: tras restaurar, la salud debía responder 200 validada con la MISMA autoridad"
+grep -qx 'RED=local' "$C/configuracion/parametros-instalacion.env" || falla "CA-23: la restauración debía conservar RED=local (no pasar a publico)"
+if [ -n "$IPL" ]; then
+  grep -qx "IP=$IPL" "$C/configuracion/parametros-instalacion.env" && openssl x509 -in "$PKI/central.crt" -noout -checkip "$IPL" | grep -q 'does match' || falla "CA-23: la restauración debía conservar la IP guardada y emitir el certificado también para ella"
+else echo "OMITE  CA-23: este equipo no tiene una IP privada para probar --ip"; fi
+[ ! -e "/etc/systemd/system/$SV-renovar-certificado.timer" ] || systemctl is-active --quiet "$SV-renovar-certificado.timer" || falla "CA-23: tras restaurar en red local la renovación diaria debía quedar activa"
 pasa "CA-23 restaurar en un equipo limpio conserva la huella y la llave de la autoridad, emite otro certificado y responde validado con ella"
 
 # ---------------------------------------------------------------- CA-19: renovación diaria del certificado
