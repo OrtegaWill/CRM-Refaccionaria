@@ -115,9 +115,9 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     (panel().querySelector('button[type="submit"]') as HTMLButtonElement).click();
     await m.esperar();
     const t = panel().textContent ?? '';
-    expect(t).toContain('Elige el almacén de origen');
-    expect(t).toContain('Elige el almacén de destino');
-    expect(t).toContain('Agrega al menos un producto');
+    expect(t).toContain('Elija el almacén de origen');
+    expect(t).toContain('Elija el almacén de destino');
+    expect(t).toContain('Agregue al menos un producto');
     m.ctl.expectNone(`${INV}/traspasos`);
   });
 
@@ -359,7 +359,7 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     limpiar();
     TestBed.resetTestingModule();
     const c = await montar(['inv.existencia.consultar']);
-    expect(c.el.textContent).toContain('No tienes permiso');
+    expect(c.el.textContent).toContain('No tiene permiso');
     c.ctl.expectNone((r) => r.url.startsWith(`${INV}/traspasos`));
   });
 

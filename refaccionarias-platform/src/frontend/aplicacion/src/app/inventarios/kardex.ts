@@ -20,7 +20,7 @@ import { AlmacenesDeInv } from './almacenes.servicio';
 import { PERMISOS_INV } from './permisos';
 
 const TAMANO = 50;
-const A_MEDIAS = 'Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.';
+const A_MEDIAS = 'Escriba una fecha real como AAAA-MM-DD o elíjala en el calendario.';
 
 /** «Hasta D» incluye todo el día D del equipo, al milisegundo que filtra el servidor (como DEC-218). */
 function finDelDia(dia: string): string | undefined {

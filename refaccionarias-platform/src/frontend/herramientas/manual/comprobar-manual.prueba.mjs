@@ -269,10 +269,37 @@ describe('Guion de comprobación del manual (IT-1150)', () => {
 
       it('la tabla nombra carpetas del manual y archivos *.mensajes.ts que existen', () => {
         const NUCLEO = rutaDe('../../bibliotecas/nucleo/', import.meta.url);
+        // IT-1333: las rutas con `app/` son relativas a `aplicacion/src`.
+        const FUENTES_APLICACION = rutaDe('../../aplicacion/src/', import.meta.url);
+        const deLaAplicacion = [];
         for (const [carpeta, archivos] of Object.entries(MENSAJES_POR_CARPETA)) {
           expect(existsSync(join(MANUAL, carpeta)), carpeta).toBe(true);
-          for (const a of archivos) expect(existsSync(join(NUCLEO, a)), a).toBe(true);
+          for (const a of archivos) {
+            const base = a.startsWith('app/') ? FUENTES_APLICACION : NUCLEO;
+            if (base === FUENTES_APLICACION) deLaAplicacion.push(a);
+            expect(existsSync(join(base, a)), a).toBe(true);
+          }
         }
+        expect(deLaAplicacion).toEqual([
+          'app/taller/actividades.mensajes.ts',
+          'app/taller/calidad.mensajes.ts',
+          'app/taller/cierre.mensajes.ts',
+          'app/taller/entrega.mensajes.ts',
+          'app/taller/presupuesto.mensajes.ts',
+          'app/taller/surtido.mensajes.ts',
+        ]);
+      });
+
+      it('IT-1333: una clave de aplicacion/src/app/taller/*.mensajes.ts se reconoce, con su ruta app/taller/…', () => {
+        const porArchivo = cargarMensajes().get('tal.calidad.prueba_incorrecta');
+        expect(porArchivo?.get('app/taller/calidad.mensajes.ts')).toEqual(
+          new Set(['No puede pasar con una prueba incorrecta.']),
+        );
+        // Los del núcleo siguen relativos a `bibliotecas/nucleo`, y con otra carpeta no se leen los de la aplicación.
+        expect(
+          cargarMensajes().get('tal.recepcion.ya_aceptada')?.has('taller/taller.mensajes.ts'),
+        ).toBe(true);
+        expect(cargarMensajes(NUCLEO_FIXTURE).has('tal.calidad.prueba_incorrecta')).toBe(false);
       });
     });
   });

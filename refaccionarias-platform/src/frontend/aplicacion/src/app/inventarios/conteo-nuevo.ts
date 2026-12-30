@@ -160,7 +160,7 @@ export class ConteoNuevo {
     this.error.set(null);
     const almacenId = this.almacen();
     const tipo = this.tipo();
-    this.errorAlmacen.set(almacenId ? null : 'Elige el almacén.');
+    this.errorAlmacen.set(almacenId ? null : 'Elija el almacén.');
     const ubicacion = this.ubicacionId() || undefined;
     const ids = this.conceptos().map((c) => c.id);
     this.errorAlcance.set(
