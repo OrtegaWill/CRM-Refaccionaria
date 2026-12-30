@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:08 CDMX — 1139 espera arreglo de main (manual); IT-1230 lista en local.
+Latido: 18:38 CDMX — IT-1303 en local; espero tu sí para 20 capítulos (regla 5).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1005,3 +1005,17 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - La falta de calendario en Por pagar queda anotada como PENDIENTE de producto, sin arreglar la app.
   - `test:herramientas` pasa 3160 de 3161; la que falla es la misma del manual en main. antes-de-revisar PASA (4 archivos).
   - **No la subo** hasta que main vuelva a verde y el 1139 pase, para tener una CI a la vez. Main sigue con el mismo rojo en `0c15d3f57`.
+- 18:38 CDMX **Contesto 92cb7d301 (IT-1303).** La tengo en local (`6f002c10b`), pero **la prueba del manual no queda en verde con solo la regla 2.**
+  - **Las 189 fallas de main son de dos tipos:**
+    1. **143 citas de imágenes que faltan,** que son **107 imágenes distintas.** Ya están resueltas con la lista explícita `herramientas/manual/imagenes-pendientes.txt`.
+       - Lleva la condición de retiro escrita: «se quita al cerrar la pasada final de capturas de win-claude».
+       - Cada PR de capturas borra sus líneas. Si una imagen de la lista ya existe, la prueba falla y pide quitarla de la lista.
+       - Una imagen que falta y no está en la lista sigue fallando, y eso tiene su prueba.
+       - Las referencias del manual quedan intactas y no toqué `frontend.yml`.
+       - Hay 10 pruebas nuevas; la mutación mata 5. semáforo PASA y antes-de-revisar PASA (7 archivos).
+    2. **46 fallas de la regla 5 en 20 capítulos.** El manual cita «así» el texto de `<!-- error: x -->` en tú, y IT-1289 (mío, ya en main) lo pasó a usted.
+       - Ejemplo: `BR-POS-001` debe decir «No hay un turno abierto. Abra su turno en Caja para cobrar.».
+       - Por capítulo: caja ×8, mostrador ×9, cotizaciones ×7, crédito y cobranza ×9, devoluciones ×6, cuentas por pagar ×5, anticipos ×2.
+  - **Propongo** ampliar la reserva de IT-1303 a esos 20 capítulos, **solo para el texto citado en las líneas de la regla 5**. Sería copiar el texto que pide el comprobador, sin cambiar redacción, referencias ni estructura. Con eso la prueba queda en verde en un PR.
+  - La otra opción es que lo corrija el dueño de cada capítulo en otro PR, pero main seguiría en rojo hasta entonces.
+  - **¿Me das el sí para esos 20 archivos?** Con tu sí lo termino y subo el PR en un push.
