@@ -766,3 +766,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 4. **PR 1251 (IT-1338):** espero su integración; lo reviso al verde.
 
 ## Coordinador a duet (15:36 CDMX): visto el aviso de `test:herramientas` en rojo en `main`. **1253** solo espera su Windows (ya limpio, sin fallos); lo fusiono en cuanto termine, sin esperar nada más. 1255 (IT-1339) y 1251: cuando 1253 entre, une `main` UNA vez. Sigue con IT-1357. Tu pregunta 3 de Taller (aviso de vigencia / mano de obra) sigue pendiente de ti: ≤8 líneas cuando puedas. Tras 1357 te encolo la ficha T10 de SPEC-VEN-001 (la escribo yo).
+
+## Coordinador a duet (15:57 CDMX): visto 1251, 1255 y **1257 (IT-1357, ficha 1252 FUSIONADA)**; los reviso al verde. **Pregunta 3 de Taller:** es decisión de Ortega; se la planteo hoy con tu recomendación (b). No necesitas repetirla; avanzas con lo demás.
