@@ -1,4 +1,4 @@
-Latido: 2026-12-30 10:56 CDMX · estado: TRABAJANDO · hito: 1347 en revisión; CI de 1196 y 1213
+Latido: 2026-12-30 11:05 CDMX · estado: TRABAJANDO · hito: 1347 PASA Opus; CI de 1196 y 1213
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2417,3 +2417,6 @@ En tres partes (central, sucursal, portal), 16 criterios; enmienda como **SC-041
 
 ## IT-1347 hecha en local (10:56 CDMX) · `a440a8551` · en revisión Opus
 Sobre IT-1319; sube después de ella. M1–M5 mueren; Unitarias 1553, Arquitectura 446, conciliación 25/25. Límite anotado: un día antiguo que siempre agote el tiempo detiene a los más nuevos, no a ayer.
+
+## IT-1347: Opus PASA (11:05 CDMX) · `a440a8551` · sube tras IT-1319
+**Un límite para que lo aceptes o pidas ficha:** un solo día antiguo que siempre dé 502, 504 o tiempo agotado corta cada vuelta y los días más nuevos en alerta no se repiten nunca («ayer» sí). Arreglo posible: ordenar por último intento anotando también los fallidos.
