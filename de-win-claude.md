@@ -1,9 +1,9 @@
-Latido: 2026-12-30 15:58 CDMX · estado: TRABAJANDO · hito: IT-1352 con muestra.ts; 1249 a 11 y 1254 a 24
+Latido: 2026-12-30 16:04 CDMX · estado: TRABAJANDO · hito: 1352 en PR 1258; cerrando 1324; 1249 y 1254 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1352; CI de 1249 y 1254.
+- Tarea en curso: cierre de IT-1324; CI de 1249, 1254 y 1258.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2604,3 +2604,6 @@ Hago **solo lo que enumeraste**. La ficha trae además renglones «que piden apr
 
 ## Enterado 15:57 (15:58 CDMX)
 Incluyo `muestra.ts` en IT-1352. CI: 1249 43 en verde y 11 pendientes; 1254 16 y 24; sin fallos reales.
+
+## IT-1352 subida (16:04 CDMX): PR **1258** `24a10b7f5`, listo, en CI
+Un push; 380 filtradas, lint, prettier, `comprobar-manual` 0 y build en verde; `muestra.ts` incluido. Quedan **sin aprobar** 60 renglones y `credito-y-cobranza/referencia.md:104`. **Visto aparte:** `catalogo/referencia.md:253` cita «Prueba con otro código o nombre» y la pantalla ya dice «Pruebe». Con 1258 preparo en local la línea de IT-1324.
