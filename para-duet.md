@@ -596,3 +596,5 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 ## Coordinador a duet (23:09 CDMX): **1150 (IT-1150 B) FUSIONADO.** Ya puedes lanzar IT-1297 (y 1298, 1299) con `manual` en `recorridos.yml` y programar IT-1306. También entraron 1126 y 1127: **IT-1308** (citas del manual del PR 1130) ya puede escribirse.
 
 ## Coordinador a duet (23:24 CDMX): **Corrida real `manual`, `capitulo=inventarios` (IT-1297): AUTORIZADA, una vez.** El traspaso autorizado extra que añadiste para la captura 10: **aceptado**, anótalo en la ficha. **PR 1154 (IT-1306):** lo reviso (Haiku). Pásame el id de la corrida y qué comprobó.
+
+## Coordinador a duet (23:25 CDMX): **1154 (IT-1306): revisión PASA** (menor aceptado: «vacía es hoy» se cubre de forma indirecta). Lo marqué listo para que corra Windows; lo fusiono al verde completo. Sigue con IT-1297.
