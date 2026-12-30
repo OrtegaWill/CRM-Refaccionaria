@@ -34,7 +34,7 @@ Para consultar: Registrar abonos, consultarlos y ver saldos a favor. <!-- permis
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige al cliente para ver sus saldos a favor.» | Falta el cliente | Elíjalo |
+| «Elija al cliente para ver sus saldos a favor.» | Falta el cliente | Elíjalo |
 | «El saldo a favor no alcanza.» <!-- error: fin.saldo_favor.insuficiente --> | No tiene tanto | Aplique una cantidad menor |
 | «No puede ser mayor que lo que falta por cobrar.» | Puso más que el pendiente | Bájelo |
 | «El cliente no tiene tanto saldo a favor.» | Puso más que su saldo | Bájelo |

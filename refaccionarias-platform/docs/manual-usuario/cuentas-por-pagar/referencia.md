@@ -161,7 +161,7 @@ Menú **Crédito**, pestaña **Estado de cuenta de proveedores**: `/credito/esta
 |---|---|---|---|---|
 | **Consultar** | Trae el estado de cuenta. Se activa al elegir proveedor. | Después de elegir proveedor y periodo. | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | Aparece un aviso con **Reintentar**. |
 | **Reintentar** | Consulta otra vez. | Si falló. | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | Avise al administrador. |
-| **Imprimir** | Imprime lo consultado con su periodo. Aparece después de consultar. | Para entregar en papel. | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | «No se pudo imprimir. El estado de cuenta sigue aquí: vuelve a intentarlo.» |
+| **Imprimir** | Imprime lo consultado con su periodo. Aparece después de consultar. | Para entregar en papel. | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | «No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.» |
 | **Volver al inicio** | Sale de la pantalla. | Sin permiso. | — | — |
 
 ### Campos y filtros
