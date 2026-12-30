@@ -57,7 +57,7 @@ const incierto = (e: ErrorDeApi) =>
       }
       @if (congelado()) {
         <ui-aviso tono="advertencia" data-incierto>
-          No se sabe si se guardó. Reintenta: se repite el mismo envío y no se duplica.
+          No se sabe si se guardó. Reintente: se repite el mismo envío y no se duplica.
         </ui-aviso>
       }
       @if (aviso(); as a) {
