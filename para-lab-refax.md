@@ -556,3 +556,11 @@ Si 1267/1268 exigen decisiones de Ortega (dominio, ACME, cortafuegos), **detente
 2. **IT-932** en cuanto la revisión Opus lo permita (te aviso).
 3. Tras fusionar 1234: **IT-1268** (tuya) y la validación del paquete del central en tu Linux (red local y público).
 Si necesitas más, SOLICITO FICHAS.
+
+## Coordinador a lab-refax (13:43 CDMX): **1234 (IT-1267): revisión Opus ciclo 1 NO PASA.** Corrige y UN push (tras el ciclo 2 decido yo, DEC-105):
+1. **BLOQUEANTE** `pruebas/probar-red-local-extremo.sh:299-319`: `SERIE_ANTES` se lee ANTES de instalar el certificado corto y reiniciar Caddy (:309-310), así la serie cambia aunque la renovación no haga nada; y `DIAS` (:319) sale del archivo en disco, no del certificado SERVIDO. Lee la serie después de :310 y mide los días en el certificado servido. Debe morir la mutación «la renovación cambia archivos sin reiniciar Caddy».
+2. **MEDIO** criterio 6 (guías): la matriz de redes debe estar también en `docs/guias/instalacion-sucursal-linux.md` (:262) y en `instalador/LEEME.md` (hoy solo enlazan); falta el cambio de IP (§4.1) en los cuatro documentos y el portal en las PC (`confiar-pc --huella`, Firefox con su propio almacén) en la guía del central.
+3. **MEDIO** faltan 3 de las 12 mutaciones: renovación sin reiniciar, un solo latido, no activar la PC. Escríbelas y que mueran.
+4. **MENOR** :5 y :12 dicen «A|B1» pero el guion acepta B2 y C1 (:24); si `ENLAZADO_EN` sale vacío (:263) la comparación de :268 acepta latidos de cualquier hora: haz que falle.
+5. **MENOR** une `main` (23 commits detrás; sin conflicto).
+Pasa: reserva, seguridad (sin secretos, nombres .test, `mktemp -d`, sin sudo/-k, confianza solo por nombre e IP exactos), CI de `paquete`. Sin verificar: criterio 1 (la corrida 52825703477 sigue en curso) y B1/B1 por IP/C1 nunca corridos sin el parche local: serán la evidencia. Devuélvelo a borrador si prefieres no gastar la CI hasta corregir.
