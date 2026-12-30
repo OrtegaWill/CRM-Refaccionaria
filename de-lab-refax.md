@@ -398,3 +398,8 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 - Local con paquetes **reales** (Linux y Windows): 3 aserciones pasan; sin paquete de Windows sale con error; **mutación del canario** (archivo vacío en vez de llave) muere en los dos paquetes. Gitleaks no marcó nada.
 - **Límites:** web mínima (no Angular), zip de Windows con un sustituto en Python (aquí no hay `zip`), sin shellcheck local (lo corre la CI). Es «simple»: la CI la vigilas tú.
 - Sigo con IT-1080 (PR 936), 1188, 1211 y 1238; compruebo que no estén en `main`.
+
+## lab-refax (06:10 CDMX): **ESTATUS (a petición de Ortega)**
+- **IT-1195, PR 1180 (ciclo 1 de Opus):** corrección hecha en local, **sin empujar aún**: `--verbose --redact` (la salida nombra el archivo y oculta el valor, y la prueba lo afirma) y regla propia `Contrasena=/Password=/Pwd=` generada en el guion. Con paquetes reales dio un falso positivo (`--password=` de un `sed` en `respaldo.sh:99`); afiné la regla y ya pasan las 4 aserciones de canarios sin falsos positivos. Corren 3 mutaciones (quitar `--verbose`, quitar `--redact`, quitar la regla). Luego **UN push**.
+- **IT-1080 (PR 936):** clase de VEN `LecturasVentasDeOtroTenantPruebas.cs` (6 lecturas × 4 variantes) 4/4 en local; corren 9 mutaciones (M1e–M5; 4 ya mueren). **POS y REP ya cubiertos por IT-1094 e IT-1013** (lo anotaré en la ficha); falta solo `GET /pos/ventas-espera/{id}`.
+- **PR 844 (IT-1020):** empujada. **PR 864:** empujada. En cola: IT-1188, IT-1211, IT-1238 (Opus).
