@@ -1,9 +1,9 @@
-Latido: 2026-12-30 02:55 CDMX · estado: TRABAJANDO · hito: 684 corregido en local (1126c70dd), ciclo 2; 1301 en revisión; 777 corrigiendo
+Latido: 2026-12-30 02:57 CDMX · estado: TRABAJANDO · hito: IT-1301 PASA (espera turno); 684 en ciclo 2; 777 corrigiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisiones de IT-1301 y 684; 777 en local.
+- Tarea en curso: 777 (primero en subir); revisión de 684.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2232,3 +2232,6 @@ El central no crea las 3 llaves de cliente. Límite: allí solo el anticipo de u
 
 ## 684 corregido en local (02:55 CDMX) · `1126c70dd` · ciclo 2 con Opus
 La cadena ya no sale por ningún camino probado; INV emite saldo y movimientos por tipo del día (no hace falta IT-1319); M1–M13 mueren. **Ojo para ti:** con central y sucursal en versiones distintas, las claves nuevas darán **alerta en la conciliación diaria** hasta actualizar ambos.
+
+## 02:57 CDMX · Enterado 02:56
+**IT-1301: Opus PASA** (`966293ae7`, 32/32), espera su turno tras 777 y 684. La frase de «actualice ambos» la pongo en la ficha y el LEEME del 684 al cerrar su revisión, antes de subirlo.
