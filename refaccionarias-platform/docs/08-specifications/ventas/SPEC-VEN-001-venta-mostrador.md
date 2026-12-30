@@ -26,7 +26,7 @@ No incluye: cotizaciones (SPEC-VEN-002); cancelación, devolución, anticipos y 
 | Reglas | BR-VEN-003 a 008; BR-CAT-002, 006, 007; BR-INV-009; BR-POS-001; BR-FIN-002 |
 | Historias | US-VEN-001 a 006 |
 | Casos de uso | UC-VEN-01, UC-VEN-03 |
-| Criterios de aceptación | AC-VEN-01 a 05, 07; AC-INV-04, 05; AC-FIN-01; CP-VEN-50 |
+| Criterios de aceptación | AC-VEN-01 a 05, 07; AC-INV-04, 05; AC-FIN-01; CP-VEN-50; AC-VEN-T10 (§11.1) |
 
 ## 4. Entidades
 
@@ -56,7 +56,7 @@ Este cálculo es un contrato (`ICalculoPrecios`) que también usan cotizaciones 
 | Calcular | `POST /ven/precios/calcular` | `ven.venta.crear` |
 | Confirmar documento sin cobro inmediato (a crédito o pendiente de cobro) | `POST /ven/documentos` | `ven.venta.crear` |
 | Confirmar venta de mostrador con cobro | `POST /pos/ventas` (ruta de POS; ver SPEC-POS-001) | `ven.venta.crear` y `pos.cobro.registrar` |
-| Consultar | `GET /ven/documentos`, `/{id}` | `ven.venta.crear` o `rep.ventas.consultar` |
+| Consultar | `GET /ven/documentos`, `/{id}` | Lista: `ven.venta.crear` (solo las propias) o `rep.ventas.consultar` (todas). Folio exacto: `ven.venta.crear`. Detalle de una venta ajena: `rep.ventas.consultar`, `pos.cobro.registrar`, `ven.devolucion.registrar` o `ven.venta.cancelar`. |
 | Venta en espera | `POST`, `GET`, `DELETE /pos/ventas-espera` | `ven.venta.crear` |
 | Reglas de descuento | `GET`, `POST`, `PUT /ven/reglas-descuento` | `cat.precio.administrar` |
 
@@ -166,7 +166,7 @@ En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_line
 4. La respuesta guardada por la clave dura lo que fije CORE (24 horas de prueba); el 409 por `documentoId` no caduca (duda T8).
 
 **Consultar** (`ven.venta.crear` o `rep.ventas.consultar`)
-- **`GET /ven/documentos?folio&clienteId&estado&desde&hasta&pendienteDeCobro&aCredito&pagina&tamano&orden`;** por omisión de lo más reciente a lo más antiguo. Elemento: `{ id, folio, estado, cliente: { id, nombre }, vendedor: { id, nombre }, total, saldoPorPagar, aCredito, creadoEn }`. Con `rep.ventas.consultar` de alcance propio (`P`) solo se listan los del usuario; la búsqueda por `folio` exacto está permitida a quien tiene `ven.venta.crear` (devoluciones por folio, duda T10).
+- **`GET /ven/documentos?folio&clienteId&estado&desde&hasta&pendienteDeCobro&aCredito&pagina&tamano&orden`;** por omisión de lo más reciente a lo más antiguo. Elemento: `{ id, folio, estado, cliente: { id, nombre }, vendedor: { id, nombre }, total, saldoPorPagar, aCredito, creadoEn }`. Sin `rep.ventas.consultar` la lista trae solo los documentos del usuario; la búsqueda por `folio` exacto está permitida a quien tiene `ven.venta.crear` (devoluciones por folio). **`GET /ven/documentos/{id}`** de un documento cuyo vendedor no es el usuario exige `rep.ventas.consultar`, `pos.cobro.registrar` (cobro de pendientes en caja), `ven.devolucion.registrar` o `ven.venta.cancelar` (devolución o cancelación por folio); sin ninguno, 403 con el permiso `rep.ventas.consultar` en la forma de error de siempre. Un documento que no existe o es de otra sucursal o empresa responde 404, antes de mirar el vendedor (BR-CORE-001). DEC-351 (2).
 - **`GET /ven/documentos/{id}` (`DocumentoVentaDetalle`):** `{ id, folio, estado, clase, origen: { tipo, id }, cliente: { id, nombre }, vendedor: { id, nombre }, turnoId, moneda, preciosConImpuesto, subtotal, descuentoTotal, impuestos, total, aCredito, importeACredito, saldoPorPagar, lineas: [ { id, conceptoId, tipo, codigo, descripcion, unidad: { clave, nombre }, cantidad, listaPrecioId, precioLista, descuento: { tipo, porcentaje, monto }, precioAplicado, base, impuestos: [ { clave, nombre, tasa, monto } ], importe, costoUnitario*, margen*, almacenId, surtidaPorOrigen, cantidadDevuelta, autorizaciones: [ { accion, autorizacionId, autorizador: { id, nombre }, heredada } ] } ], version, creadoEn }`. El asterisco es costo (§10). Los pagos no viajan aquí: son de POS y se ven en el comprobante.
 - **Copia de lo vendido (BR-VEN-007):** al confirmar se guardan en la línea el código, la descripción, la unidad (clave y nombre), el tipo, el precio de lista y su lista, el tipo, porcentaje y monto del descuento, cada impuesto con clave, nombre, tasa y monto, el autorizador de cada excepción y el costo; en el documento, el nombre del cliente y `preciosConImpuesto`. Cambiar después el concepto, su precio, sus impuestos o el cliente no toca el documento ni su reimpresión (AC-VEN-05). El nombre de la copia es el de `CopiaDeLoVendido`; si el contrato no trae la unidad ni la categoría, se amplía (duda T2).
 - **Estados:** `confirmado` y `cancelado`. «Pendiente de cobro» y «pagado» se derivan del saldo; no son estados.
@@ -218,7 +218,7 @@ En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_line
 - **T7.** Verificar que `IAutorizaciones.ExigirAsync` consume la autorización dentro de la transacción en curso y no en otra; si no, una venta revertida quemaría la autorización.
 - **T8.** CORE-002 §5.1 dice 24 horas para la clave y `modelo-fisico.md` §8 dice purga a los 7 días. Recomendación: 24 horas de vigencia para devolver la respuesta guardada; el 409 por `documentoId` cubre el resto.
 - **T9.** El 428 del margen no puede revelar el costo: por eso va el precio unitario como valor y 0 como límite. Recomendación: aceptar.
-- **T10.** Quién ve qué documentos: `ven.venta.crear` no distingue lo propio de lo ajeno. Recomendación: lista propia para el vendedor y por folio exacto para todos; el resto con `rep.ventas.consultar` total.
+- **T10.** Resuelta por DEC-351 (2) y la precisión de Ortega del 2026-12-30 (IT-1362): ver “Consultar”.
 - **T11.** Tablas: el diccionario §9 tiene un solo `impuesto_tasa` y un solo `autorizacion_id` por línea, pero un concepto puede tener varios impuestos (`impuestoIds` de CAT) y una línea hasta tres excepciones. Recomendación: tablas hijas `ven_documento_linea_impuesto` y `ven_documento_linea_autorizacion`; agregar a `ven_documento` `importe_a_credito`.
 - **T12.** `pos_venta_espera` se lista aquí en §4 y en `catalogo-tablas.md` como de POS. Recomendación: es de POS.
 - **N1.** Hasta qué porcentaje de descuento a mano puede dar cada rol y hasta cuánto puede cambiar un precio sin pedir permiso al jefe (DP-26). Recomendación: mientras no se den los números, el límite es cero y todo pasa por autorización.
@@ -304,9 +304,26 @@ El servidor recalcula siempre; nunca confía en el precio que envía la terminal
 |---|---|
 | Unitarias | Algoritmo de precio: cada tipo de descuento, empates, vigencias, tope, margen, redondeo con impuesto incluido y desglosado (tabla de casos) |
 | Integración | Confirmación completa; falla inyectada en cada paso sin dejar rastro; idempotencia; concurrencia por la última pieza; folios consecutivos; a crédito; con INV deshabilitado |
-| Aceptación | AC-VEN-01 a 05, 07; AC-INV-04, 05; AC-FIN-01 |
+| Aceptación | AC-VEN-01 a 05, 07; AC-INV-04, 05; AC-FIN-01; AC-VEN-T10 |
 | Rendimiento | Confirmación de 10 líneas en 2 segundos o menos (NFR-REN-03) |
 | Interfaz | Venta de tres líneas sin ratón (NFR-USA-01) |
+
+### 11.1 AC-VEN-T10: quién ve qué ventas (DEC-351 (2); IT-1362)
+
+Escenario: una sucursal, vendedor A y vendedor B, una venta confirmada de cada uno y una venta pendiente de cobro de B. «Solo X» es un rol con `ven.venta.crear` más X y nada más de `rep.ventas.consultar`, `pos.cobro.registrar`, `ven.devolucion.registrar` y `ven.venta.cancelar`.
+
+| # | Quién (permisos) | Petición | Esperado |
+|---|---|---|---|
+| 1 | A, solo `ven.venta.crear` | `GET /ven/documentos` | solo la de A |
+| 2 | A, solo `ven.venta.crear` | `GET /ven/documentos?folio=<folio de B>` | la de B (folio exacto) |
+| 3 | A, solo `ven.venta.crear` | `GET /ven/documentos/{id de A}` | 200 |
+| 4 | A, solo `ven.venta.crear` | `GET /ven/documentos/{id de B}` | 403, permiso `rep.ventas.consultar` |
+| 5 | C, `rep.ventas.consultar` | lista y `{id de B}` | las de A y B; 200 |
+| 6 | A, solo `ven.venta.crear` | `{id}` inexistente o de otra sucursal o empresa | 404 (no 403) |
+| 7 | cajero, solo `pos.cobro.registrar` | `{id de la pendiente de B}` y `POST /pos/cobros` sobre ella | 200 y cobro aplicado |
+| 8 | vendedor A, solo `ven.devolucion.registrar` | folio de B, `{id de B}` y `POST /ven/devoluciones` | 200 y devolución registrada (201) |
+| 9 | vendedor A, solo `ven.venta.cancelar` | folio de B y `{id de B}` | 200 |
+| 10 | roles de origen Cajero y Vendedor (`permisos.md` §3.3) | Cajero: abrir y cobrar la pendiente de B, y devolver por folio la de B; Vendedor: abrir por folio la de B y solicitar su cancelación | el cajero cobra y devuelve; el vendedor abre y la cancelación queda solicitada (428) |
 
 ## 12. Plan técnico
 

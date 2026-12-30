@@ -35,6 +35,12 @@ internal static class RutasDeVentas
     /// <summary>De REP, que aún no existe como módulo: quien lo tenga ve los documentos de todos.</summary>
     private const string ConsultarVentas = "rep.ventas.consultar";
 
+    /// <summary>De POS: aquí solo se lee el código del permiso; VEN no referencia ni llama a POS.</summary>
+    private const string CobrarEnCaja = "pos.cobro.registrar";
+
+    /// <summary>Con cualquiera se abre por identificador la venta de otro vendedor: consultar, cobrar, devolver o cancelar (SPEC-VEN-001 §6.1, AC-VEN-T10; DEC-351).</summary>
+    private static readonly string[] PermisosDeVentaAjena = [ConsultarVentas, CobrarEnCaja, PermisosDeVentas.DevolucionRegistrar, PermisosDeVentas.VentaCancelar];
+
     private const string DecisionAutorizarNegativo = "autorizarNegativo";
 
     public static void Mapear(IEndpointRouteBuilder grupo)
@@ -130,7 +136,7 @@ internal static class RutasDeVentas
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        // Quien solo vende ve lo suyo; por folio exacto, cualquiera (devoluciones por folio; duda T10).
+        // Quien solo vende ve lo suyo; por folio exacto, cualquiera (devoluciones por folio; DEC-351).
         // Una fecha sin hora es el día completo en la zona de la sucursal; con hora, el instante tal cual.
         var diaDesde = RutasDeCorrecciones.SoloDia(ParametrosDeConsulta.Texto(http, "desde"));
         var diaHasta = RutasDeCorrecciones.SoloDia(ParametrosDeConsulta.Texto(http, "hasta"));
@@ -140,7 +146,7 @@ internal static class RutasDeVentas
         return RespuestasApi.Json(await consulta.ListarAsync(filtro, pagina, ct));
     }
 
-    private static async Task<IResult> ObtenerAsync(Guid id, HttpContext http, IPermisos permisos, IConsultaDeDocumentos consulta, CancellationToken ct)
+    private static async Task<IResult> ObtenerAsync(Guid id, HttpContext http, IContextoOperacion contexto, IPermisos permisos, IConsultaDeDocumentos consulta, CancellationToken ct)
     {
         var concedidos = await permisos.DeLaSesionAsync(ct);
         if (!concedidos.Tiene(ConsultarVentas) && !concedidos.Tiene(PermisosDeVentas.VentaCrear))
@@ -148,10 +154,19 @@ internal static class RutasDeVentas
             return SinPermiso(http, PermisosDeVentas.VentaCrear);
         }
 
+        // El 404 va antes de mirar el vendedor: lo de otra empresa o sucursal no existe (BR-CORE-001).
         var documento = await consulta.ObtenerAsync(id, ct);
-        return documento is null
-            ? RespuestasApi.ErrorDeRegla(http, ErroresVentas.NoExiste("El documento"))
-            : RespuestasApi.Json(Detalle(documento, concedidos.Tiene(PermisosDeCatalogo.CostoConsultar)));
+        if (documento is null)
+        {
+            return RespuestasApi.ErrorDeRegla(http, ErroresVentas.NoExiste("El documento"));
+        }
+
+        if (documento.Vendedor.Id != contexto.SesionRequerida.UsuarioId && !PermisosDeVentaAjena.Any(concedidos.Tiene))
+        {
+            return SinPermiso(http, ConsultarVentas);
+        }
+
+        return RespuestasApi.Json(Detalle(documento, concedidos.Tiene(PermisosDeCatalogo.CostoConsultar)));
     }
 
     /// <summary>El detalle por HTTP: el costo y el margen de cada línea se <b>omiten</b> (no van en <c>null</c>) para quien no tiene <c>cat.costo.consultar</c> (§10).</summary>
