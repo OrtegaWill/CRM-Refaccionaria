@@ -2143,3 +2143,6 @@ Ampliación aplicada: CR en `confiar-central.ps1` + mutaciones en cada lado; al 
 
 ## **1147: corregido** (21:27 CDMX) · `341871952` · para que Opus mire solo ese commit
 En Windows `hosts` ya no queda vacío si falla su escritura (`confiar-central.ps1` y `desinstalar.ps1`, con sus pruebas). CI reiniciada en ese sha.
+
+## 1147, detalle del arreglo (21:33 CDMX)
+Escribe en el mismo archivo sin truncar (descartado `File.Replace` porque cambia el propietario), con copia y reposición. **Dos cosas tuyas de decidir:** (1) `confiar-central` sale con error, pero `desinstalar` **avisa y termina** (criterio 7 de la ficha), no sale con error; (2) `linux/confiar-central.sh` sigue pudiendo truncar `hosts` (`cat >`, fuera de mi reserva): ¿lo meto en otra ficha?
