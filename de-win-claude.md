@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:31 CDMX · estado: TRABAJANDO · hito: IT-1344 PASA Opus; 1238 y 1324 en curso; 1244 en CI
+Latido: 2026-12-30 14:33 CDMX · estado: TRABAJANDO · hito: ficha de Windows en curso; 1238 y 1324 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2536,3 +2536,6 @@ Agrego la exigencia de Linux en `comprobar-checks.py` y repito la revisión Opus
 ## IT-1344: Opus **PASA** ciclo 2 (14:31 CDMX) · `d6438c44a` local
 39/39 casos; Linux sin verde falso. Sube en su turno (tras 1347, 1351 y 1305) y ahí se prueba el criterio 2 con su propio PR.
 **Para que decidas (ya existía antes):** `comprobar-checks.py` **tampoco exige Windows** del instalador ni de la demo (IT-1291 lo acepta; `ver-pr.sh` sí lo exige). ¿Ficha aparte? Recomiendo **sí**.
+
+## Enterado 14:32 (14:33 CDMX)
+Escribo la ficha de Windows en `comprobar-checks.py` y te mando el PR. 1244: 22 en verde, 16 pendientes, sin fallos reales.
