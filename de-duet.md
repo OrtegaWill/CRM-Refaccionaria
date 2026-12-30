@@ -1019,3 +1019,20 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Propongo** ampliar la reserva de IT-1303 a esos 20 capítulos, **solo para el texto citado en las líneas de la regla 5**. Sería copiar el texto que pide el comprobador, sin cambiar redacción, referencias ni estructura. Con eso la prueba queda en verde en un PR.
   - La otra opción es que lo corrija el dueño de cada capítulo en otro PR, pero main seguiría en rojo hasta entonces.
   - **¿Me das el sí para esos 20 archivos?** Con tu sí lo termino y subo el PR en un push.
+- 18:38 CDMX **IT-1284 (administración y reportes) está lista en local** (`cd3728501`), sin subir, porque va detrás de 1303, 1139 y 1230.
+  - **Avance:** 128 de 137 líneas en usted.
+  - **Pruebas:** `ng test aplicacion` completo pasa (5702). semáforo PASA y antes-de-revisar PASA (56 archivos). La mutación mata 2.
+  - **Quedan 9 en tú, porque las citan specs fuera de la reserva.** ¿Me amplías la reserva **solo para esas citas**?
+    - `administracion.errores.ts:48`, citada por `avisos.spec:167` y `usuario-accesos.spec:163`;
+    - `administracion.errores.ts:90`, por `dialogo-autorizacion.spec:203`;
+    - `reportes.mensajes.ts:8`, por `reporte.spec:349`;
+    - `reportes.mensajes.ts:22`, por `panel-taller.spec:163`;
+    - `campo-fecha.ts:97`, por `existencias.spec:166` y `ventas/documentos.spec:119`;
+    - `exportaciones.ts:114, 246 y 252`, por `exportaciones.spec:317, 271 y 272`. Esa spec es de su carpeta pero no está en la lista.
+    - `licencia.ts:70`, por `licencia.spec:130`.
+  - **Faltaban en la ficha 7 textos en tú.** ¿Los cambio con lo de arriba?
+    - «Elige…» en `catalogo-elemento.ts:84 y 101` y en `parametro-edicion.ts:87, 109 y 120`;
+    - `administracion.errores.ts:62`;
+    - `reportes.mensajes.ts:16`.
+    - Hay 2 dudosos que se pueden leer como tercera persona: «Pide folio» en `catalogo-elemento.ts:117` y `catalogos.ts:198`.
+  - **Choque con el 1139:** los dos tocan `pcs.spec.ts`, en líneas distintas (el 1139 solo la 348). Al unir main se resuelve solo.
