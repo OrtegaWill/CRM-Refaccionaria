@@ -8,3 +8,5 @@ ef63a1690f0214bb80d50c95a0c0f75daa545f4d:refaccionarias-platform/src/backend/Pru
 # Prototipo de administración de terminales (commit 5db332f, subido por Ortega): identificadores de credencial ficticios de datos de demostración (CRT-A81F-29D0 y CRT-E19A-76B3), sin valor real.
 5db332f33c8a6928d3645499c3c2e2b20c94493b:docs/prototipo_admin_terminales/prototipo_administracion_terminales.html:generic-api-key:87
 5db332f33c8a6928d3645499c3c2e2b20c94493b:docs/prototipo_admin_terminales/prototipo_administracion_terminales.html:generic-api-key:92
+# IT-836 (commit 8ffcaeb): literal ficticio de una prueba (contrasena inventada de una cadena de conexion que no existe), falso positivo; sin valor real.
+8ffcaebffcdc32dd8e2a5dcd6c1e4b0c113766dc:refaccionarias-platform/src/backend/Pruebas/Integracion/Sincronizacion/ConciliarBasePruebas.cs:generic-api-key:185

@@ -92,7 +92,7 @@ describe('Traspasos por recibir (IT-465; SPEC-INV-003 §5.1, AC-INV-12, US-INV-0
 
   it('sin permiso lo dice', async () => {
     const s = await montar(['inv.existencia.consultar']);
-    expect(s.el.textContent).toContain('No tienes permiso para recibir traspasos');
+    expect(s.el.textContent).toContain('No tiene permiso para recibir traspasos');
   });
 
   it('el detalle pasa axe con la captura abierta', async () => {
@@ -159,7 +159,7 @@ describe('Traspasos por recibir (IT-465; SPEC-INV-003 §5.1, AC-INV-12, US-INV-0
     await m.esperar();
     await enviar(m);
     m.ctl.expectNone(RECIBIR);
-    expect(panel().textContent).toContain('Elige el almacén que recibe');
+    expect(panel().textContent).toContain('Elija el almacén que recibe');
     await elegirOpcion(m.esperar, panel(), 'Almacén que recibe', 'AL1');
     await enviar(m);
     expect(m.ctl.expectOne(RECIBIR).request.body).toEqual({
@@ -253,7 +253,9 @@ describe('Traspasos por recibir (IT-465; SPEC-INV-003 §5.1, AC-INV-12, US-INV-0
       .expectOne(RECIBIR)
       .flush({ codigo: 'inv.traspaso.aun_no_llega' }, { status: 409, statusText: 'x' });
     await m.esperar();
-    expect(panel().querySelector('[data-error]')?.textContent).toContain('todavía no llega');
+    expect(panel().querySelector('[data-error]')?.textContent).toContain(
+      'todavía no llega a esta sucursal. Espere a que se sincronice e inténtelo de nuevo',
+    );
     await enviar(m);
     m.ctl
       .expectOne(RECIBIR)

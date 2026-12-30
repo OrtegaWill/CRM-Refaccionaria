@@ -118,7 +118,8 @@ public sealed class ExportadorDeLineaBaseDeInventarios(ComandosSql sql, IConcept
     }
 
     /// <summary>
-    /// Totales para la conciliación. Del día o rango (cortado con la zona de la sucursal): movimientos, cantidades, valor y la existencia al cierre, todo desde el libro.
+    /// Totales para la conciliación. Del día o rango (cortado con la zona de la sucursal): movimientos, cantidades, valor y la existencia al cierre, todo desde el libro,
+    /// más movimientos y cantidad por tipo (IT-836). <c>saldoExistencia</c> sale de <c>inv_saldo</c> menos lo que el libro registró después del periodo.
     /// De todo el historial (la línea base), además las filas de cada tabla y las sumas de los saldos.
     /// </summary>
     public async Task<TotalesDeModulo> TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion)
@@ -144,6 +145,23 @@ public sealed class ExportadorDeLineaBaseDeInventarios(ComandosSql sql, IConcept
         totales["existenciaAlCierre"] = await SumarAsync(
             "SELECT COALESCE(SUM(sentido * cantidad), 0) FROM inv_movimiento WHERE sucursal_id = @s AND (@f IS NULL OR creado_en < @f)", sucursalId, fin, cancelacion);
 
+        // El saldo llevado atrás hasta el cierre del periodo (sin periodo no se le quita nada). Sano, coincide con existenciaAlCierre; un inv_saldo dañado o vacío (una
+        // restauración a medias), no. En una sola sentencia: las dos sumas son de la misma foto aunque haya ventas a la vez.
+        totales["saldoExistencia"] = await SumarAsync(
+            "SELECT (SELECT COALESCE(SUM(existencia), 0) FROM inv_saldo WHERE sucursal_id = @s) "
+            + "- (SELECT COALESCE(SUM(sentido * cantidad), 0) FROM inv_movimiento WHERE sucursal_id = @s AND creado_en >= @f)", sucursalId, fin, cancelacion);
+
+        // Por tipo solo en el periodo: los totales de la línea base no cambian.
+        if (!todo)
+        {
+            foreach (var (tipo, veces, cantidad) in await sql.ListarAsync(
+                "SELECT tipo, COUNT(*), SUM(cantidad) FROM inv_movimiento WHERE sucursal_id = @s AND (@i IS NULL OR creado_en >= @i) AND (@f IS NULL OR creado_en < @f) GROUP BY tipo",
+                l => (l.GetString(0), l.GetInt64(1), l.GetDecimal(2)), cancelacion, ("@s", sucursalId), ("@i", inicio), ("@f", fin)))
+            {
+                (totales["movimientos." + tipo], totales["cantidad." + tipo]) = (veces, cantidad);
+            }
+        }
+
         if (todo)
         {
             foreach (var tabla in TablasReplicadas.EnOrdenDeCarga)
@@ -151,7 +169,6 @@ public sealed class ExportadorDeLineaBaseDeInventarios(ComandosSql sql, IConcept
                 totales["filas." + tabla.Nombre] = await sql.ContarAsync(tabla.Leer("COUNT(*)") + " WHERE sucursal_id = @s", cancelacion, ("@s", sucursalId));
             }
 
-            totales["saldoExistencia"] = await SumarAsync("SELECT COALESCE(SUM(existencia), 0) FROM inv_saldo WHERE sucursal_id = @s", sucursalId, null, cancelacion);
             totales["saldoReservado"] = await SumarAsync("SELECT COALESCE(SUM(reservado), 0) FROM inv_saldo WHERE sucursal_id = @s", sucursalId, null, cancelacion);
             totales["saldoEnTransito"] = await SumarAsync("SELECT COALESCE(SUM(en_transito), 0) FROM inv_saldo WHERE sucursal_id = @s", sucursalId, null, cancelacion);
             totales["costoPromedio"] = await SumarAsync("SELECT COALESCE(SUM(costo_promedio), 0) FROM inv_costo WHERE sucursal_id = @s", sucursalId, null, cancelacion);

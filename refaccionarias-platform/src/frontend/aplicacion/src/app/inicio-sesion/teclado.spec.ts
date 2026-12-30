@@ -108,8 +108,8 @@ describe('Inicio de sesión con teclado (IT-966; seguridad y acceso)', () => {
     const { el, enviar } = await montar();
     await enviar();
     for (const [etiqueta, texto] of [
-      ['Usuario', 'Escribe tu usuario.'],
-      ['Contraseña', 'Escribe tu contraseña.'],
+      ['Usuario', 'Escriba su usuario.'],
+      ['Contraseña', 'Escriba su contraseña.'],
     ]) {
       const i = campoPorEtiqueta(el, etiqueta)!;
       expect(i.getAttribute('aria-invalid')).toBe('true');

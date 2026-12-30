@@ -19,7 +19,7 @@ Mensajes que pueden salir en cualquiera de estas pantallas:
 | «Tu sesión terminó. Inicia sesión de nuevo.» | Vuelva a entrar. |
 | «No existe o no tienes acceso.» | El registro ya no está disponible; vuelva a buscarlo. |
 | «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Cierre, vuelva a abrir el registro y repita el cambio. |
-| «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Lea el detalle que aparece junto al mensaje y corrija. |
+| «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Lea el detalle que aparece junto al mensaje y corrija. |
 
 En las listas de partes y de versiones, aplicaciones y referencias, el interruptor **Ver 50 filas** (encendido al abrir) muestra 50 renglones por página; apagado, muestra los que caben en la pantalla. Al pie están **Primero**, **Anterior**, **Siguiente** y **Último**, con el número de página y el total.
 

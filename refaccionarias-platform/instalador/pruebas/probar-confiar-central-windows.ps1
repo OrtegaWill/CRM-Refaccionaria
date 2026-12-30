@@ -3,7 +3,7 @@ Pruebas de confiar-central.ps1 y de la confianza solo del enlace en Windows (IT-
 Sin -Paquete: el guion, sin instalación. No necesita administrador y no cambia nada fuera de una carpeta temporal.
 Con -Paquete: además instala de verdad, INSTALA UNA AUTORIDAD DE PRUEBA en el almacén de la máquina y escribe en hosts; el cliente corre como LocalService
 con una tarea programada. Por eso se niega fuera de un ejecutor desechable de GitHub.
-Autoridades, certificados y llaves nacen al correr. Necesita openssl y python. Equivale a probar-confiar-central-linux.sh.
+Autoridades, certificados y llaves nacen al correr. Necesita openssl, python y Git para Windows. Equivale a probar-confiar-central-linux.sh.
 Uso: .\probar-confiar-central-windows.ps1 [-Guiones carpeta] [-Paquete plataforma-X-win-x64.zip -RaizDestinos D:\otra-unidad [-Puerto 8448] [-MysqlPuerto 3393]]
 #>
 param([string]$Guiones = '', [string]$Paquete = '', [string]$RaizDestinos = '', [int]$Puerto = 8448, [int]$MysqlPuerto = 3393)
@@ -116,7 +116,7 @@ function Probar-EscrituraCortada([string]$Guion, [string]$Donde) {
 }
 
 # ---------------------------------------------------------------- certificados de prueba
-$TODAS = 'excluded;IP:0.0.0.0/0.0.0.0,excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0'; $SIN4 = 'excluded;IP:0.0.0.0/0.0.0.0'; $SOLO = 'permitted;IP:127.0.0.2/255.255.255.255'
+$TODAS = 'excluded;IP:0.0.0.0/0.0.0.0,excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0'; $SIN4 = 'excluded;IP:0.0.0.0/0.0.0.0'; $SIN6 = 'excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0'; $SINSUB = 'excluded;DNS:.localhost'; $SOLO = 'permitted;IP:127.0.0.2/255.255.255.255'
 function Ssl([string[]]$Argumentos) { $r = Invoke-Nativo $openssl $Argumentos; if ($r.Codigo -ne 0) { throw "openssl falló: $($r.Salida)" }; return $r.Salida }
 function Escribir([string]$Ruta, [string]$Texto) { [IO.File]::WriteAllText($Ruta, $Texto, (New-Object Text.UTF8Encoding($false))) }
 function Autoridad([string]$N, [string]$Restriccion, [string]$Basica = 'CA:true,pathlen:0', [string]$Critica = 'critical,', [string]$Cn = '') {
@@ -131,6 +131,33 @@ function Hoja([string]$N, [string]$Ca, [string]$Cn, [string]$San) {
     [void](Ssl @('req', '-new', '-newkey', 'rsa:2048', '-nodes', '-keyout', "$C\$N.key", '-out', "$C\$N.csr", '-config', "$C\$N.cnf"))
     [void](Ssl @('x509', '-req', '-in', "$C\$N.csr", '-CA', "$C\$Ca.crt", '-CAkey', "$C\$Ca.key", '-CAcreateserial', '-out', "$C\$N.crt", '-days', '2', '-sha256', '-extfile', "$C\$N.cnf", '-extensions', 'ext'))
 }
+# IT-1335: la autoridad REAL y su certificado, con el código del central (preparar_red_local, en Bash de Git); así, si el central cambia lo que emite, esta
+# prueba lo ve. Lo único distinto del central: aquí no hay root ni permisos de Unix, y «install» solo copia o crea la carpeta.
+$bash = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
+if (-not (Test-Path -LiteralPath $bash)) { throw 'Se necesita Git para Windows (su Bash genera la autoridad del central).' }
+$autoridadDelCentral = (Resolve-Path -LiteralPath (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\central\lib\autoridad-central.sh')).ProviderPath
+Escribir "$T\del-central.sh" (@'
+set -euo pipefail
+unset MSYS_NO_PATHCONV; export MSYS2_ARG_CONV_EXCL='/CN='   # sin esto, Git convierte «-subj /CN=...» en una ruta de Windows
+die() { echo "ERROR: $*" >&2; exit 1; }; info() { :; }
+install() {
+  local a=() hacer=cp
+  while [ $# -gt 0 ]; do case "$1" in -o|-g|-m) shift 2;; -d) hacer="mkdir -p"; shift;; *) a+=("$1"); shift;; esac; done
+  $hacer "${a[@]}"
+}
+PKI="$2/pki"; SEC="$2/secretos"; DOMINIO="$3"; IP_CENTRAL="${4:-}"; USUARIO_CADDY=root; mkdir -p "$PKI"
+. "$1"
+preparar_red_local
+'@ -replace "`r", '')
+function Del-Central([string]$N, [string]$Hoja, [string]$Nombre, [string]$Ip = '') {
+    $d = "$T\central\$N"; New-Item -ItemType Directory $d | Out-Null
+    $a = @("$T\del-central.sh", $autoridadDelCentral, $d, $Nombre) | ForEach-Object { $_ -replace '\\', '/' }
+    if ($Ip) { $a += $Ip }
+    $r = Invoke-Nativo $bash $a; if ($r.Codigo -ne 0) { throw "el central no generó su autoridad (${N}): $($r.Salida)" }
+    Copy-Item "$d\pki\autoridad-central.crt" "$C\$N.crt"; Copy-Item "$d\secretos\autoridad\autoridad-central.llave" "$C\$N.key"
+    Copy-Item "$d\pki\central.crt" "$C\$Hoja.crt"; Copy-Item "$d\secretos\certificado.llave" "$C\$Hoja.key"
+}
+function Restriccion-De([string]$N) { return [Convert]::ToBase64String(@((Certificado-DePem "$C\$N.crt").Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.30' })[0].RawData) }
 function Huella([string]$N) { return (Huella-Formato (Certificado-DePem "$C\$N.crt")) }
 
 # ---------------------------------------------------------------- servidor TLS de prueba: anota cada conexión y cada petición
@@ -215,24 +242,30 @@ try {
     foreach ($n in @(@('l', 'localhost'), @('c', 'central.it1265.test'))) {
         $x = $n[0]; $nombre = $n[1]
         if ($x -eq 'c' -and -not $Paquete) { continue }
-        Autoridad "$x-buena" "permitted;DNS:$nombre,$TODAS"
-        Autoridad "$x-conip" "permitted;DNS:$nombre,$SOLO"
-        Autoridad "$x-ajena" "permitted;DNS:$nombre,$TODAS"
-        Hoja "$x-central" "$x-buena" $nombre "DNS:$nombre"
+        Del-Central "$x-buena" "$x-central" $nombre
+        Del-Central "$x-conip" "$x-conip-esa" $nombre '127.0.0.2'
+        Autoridad "$x-ajena" "permitted;DNS:$nombre,excluded;DNS:.$nombre,$TODAS"
+        Hoja "$x-subdominio" "$x-buena" "sub.$nombre" "DNS:sub.$nombre"
         Hoja "$x-central-ajena" "$x-ajena" $nombre "DNS:$nombre"
         Hoja "$x-otronombre" "$x-buena" $otro "DNS:$otro"
         Hoja "$x-ipv4" "$x-buena" $nombre "DNS:$nombre,IP:127.0.0.2"
         Hoja "$x-ipv6" "$x-buena" $nombre "DNS:$nombre,IP:::1"
-        Hoja "$x-conip-esa" "$x-conip" $nombre "DNS:$nombre,IP:127.0.0.2"
         Hoja "$x-conip-otra" "$x-conip" $nombre "DNS:$nombre,IP:127.0.0.3"
         Hoja "$x-conip-v6" "$x-conip" $nombre "DNS:$nombre,IP:::1"
         Hoja "$x-conip-otronombre" "$x-conip" $otro "DNS:$otro"
     }
-    Autoridad 'siguiente' "permitted;DNS:localhost,$TODAS"; Hoja 'central2' 'siguiente' 'localhost' 'DNS:localhost'
-    Autoridad 'tocaya' "permitted;DNS:localhost,$TODAS" 'CA:true,pathlen:0' 'critical,' 'l-buena'; Hoja 'central-tocaya' 'tocaya' 'localhost' 'DNS:localhost'
-    Autoridad 'libre' ''; Autoridad 'nocritica' "permitted;DNS:localhost,$TODAS" 'CA:true,pathlen:0' ''; Autoridad 'noca' "permitted;DNS:localhost,$TODAS" 'CA:false'
-    Autoridad 'sinmencion' 'permitted;DNS:localhost'; Autoridad 'solo4' "permitted;DNS:localhost,$SIN4"; Autoridad 'dosnombres' "permitted;DNS:localhost,permitted;DNS:$otro,$TODAS"
-    Autoridad 'red' 'permitted;DNS:localhost,permitted;IP:127.0.0.0/255.255.255.0'; Autoridad 'correo' "permitted;DNS:localhost,permitted;email:it1265.test,$TODAS"
+    Del-Central 'siguiente' 'central2' 'localhost'
+    Del-Central 'tocaya' 'central-tocaya' 'localhost'   # el central siempre le pone el mismo nombre a su autoridad
+    # Las que se rechazan se arman a mano, cada una con UNA diferencia respecto de la real; «exacta» y «exactaip» comprueban que se parte de la real.
+    Autoridad 'exacta' "permitted;DNS:localhost,$SINSUB,$TODAS"; Autoridad 'exactaip' "permitted;DNS:localhost,$SINSUB,$SOLO,$SIN6"
+    if ((Restriccion-De 'exacta') -cne (Restriccion-De 'l-buena') -or (Restriccion-De 'exactaip') -cne (Restriccion-De 'l-conip')) { Falla 'las autoridades armadas a mano ya no parten de lo que emite el central' }
+    Autoridad 'libre' ''; Autoridad 'nocritica' "permitted;DNS:localhost,$SINSUB,$TODAS" 'CA:true,pathlen:0' ''; Autoridad 'noca' "permitted;DNS:localhost,$SINSUB,$TODAS" 'CA:false'
+    Autoridad 'consub' "permitted;DNS:localhost,$TODAS"; Autoridad 'subajeno' "permitted;DNS:localhost,excluded;DNS:.$otro,$TODAS"
+    Autoridad 'sinpunto' "permitted;DNS:localhost,excluded;DNS:localhost,$TODAS"; Autoridad 'demas' "permitted;DNS:localhost,$SINSUB,excluded;DNS:.$otro,$TODAS"
+    Autoridad 'sinmencion' "permitted;DNS:localhost,$SINSUB"; Autoridad 'solo4' "permitted;DNS:localhost,$SINSUB,$SIN4"; Autoridad 'solo6' "permitted;DNS:localhost,$SINSUB,$SIN6"
+    Autoridad 'dosnombres' "permitted;DNS:localhost,permitted;DNS:$otro,$SINSUB,$TODAS"
+    Autoridad 'red' "permitted;DNS:localhost,permitted;IP:127.0.0.0/255.255.255.0,$SINSUB,$SIN6"; Autoridad 'correo' "permitted;DNS:localhost,permitted;email:it1265.test,$SINSUB,$TODAS"
+    Autoridad 'ipconsub' "permitted;DNS:localhost,$SOLO,$SIN6"; Autoridad 'ipsin6' "permitted;DNS:localhost,$SINSUB,$SOLO"
     $rsa = [System.Security.Cryptography.RSA]::Create()
     $pet = New-Object System.Security.Cryptography.X509Certificates.CertificateRequest('CN=IT-1265 vencida', $rsa, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
     $pet.CertificateExtensions.Add((New-Object System.Security.Cryptography.X509Certificates.X509BasicConstraintsExtension($true, $true, 0, $true)))
@@ -251,6 +284,10 @@ try {
     Escribir (Join-Path $script:DirCarpeta 'pki\autoridad-local.crt') 'autoridad local de mentira'
     $h = Huella 'l-buena'; $h64 = $h -replace ':', ''; $ultimo = '0'; if ($h64.EndsWith('0')) { $ultimo = '1' }
     $base1 = @('-Archivo', "$C\l-buena.crt", '-Nombre', 'localhost')
+    # IT-1335: lo que emite el central, la sucursal lo acepta: pasa la autoridad y se niega por lo siguiente (no hay instalación, o no se es administrador).
+    # La huella, como se dicta.
+    Negado 3 'autoridad del central, sin instalación' 'administrador|instalaci' ($base1 + @('-Huella', ('sha256: ' + ($h -replace ':', ' ').ToLowerInvariant())))
+    Negado 3 'autoridad del central con --ip, sin instalación' 'administrador|instalaci' @('-Archivo', "$C\l-conip.crt", '-Huella', (Huella 'l-conip'), '-Nombre', 'localhost', '-IpCertificado', '127.0.0.2')
     Negado 2 'sin huella' 'Falta -Huella' $base1
     Negado 2 '-Si no existe' 'desconocida: -Si' ($base1 + '-Si')
     Negado 2 'solo el principio de la huella' '64' ($base1 + @('-Huella', $h64.Substring(0, 16)))
@@ -266,6 +303,13 @@ try {
     Negar-Autoridad 'nocritica' 'restricción que no es crítica' 'un programa'
     Negar-Autoridad 'sinmencion' 'limita los nombres y no dice nada de las IP' 'exactamente'
     Negar-Autoridad 'solo4' 'excluye las IPv4 y no las IPv6' 'exactamente'
+    Negar-Autoridad 'solo6' 'excluye las IPv6 y no las IPv4' 'exactamente'
+    Negar-Autoridad 'consub' 'admite también los subdominios' 'exactamente'
+    Negar-Autoridad 'subajeno' 'excluye los subdominios de otro nombre' 'exactamente'
+    Negar-Autoridad 'sinpunto' 'excluye el propio nombre, no sus subdominios' 'exactamente'
+    Negar-Autoridad 'demas' 'trae una exclusión de más' 'exactamente'
+    Negar-Autoridad 'ipconsub' 'con -IpCertificado, admite también los subdominios' 'exactamente' @('-IpCertificado', '127.0.0.2')
+    Negar-Autoridad 'ipsin6' 'con -IpCertificado, no excluye las IPv6' 'exactamente' @('-IpCertificado', '127.0.0.2')
     Negar-Autoridad 'dosnombres' 'admite además otro nombre' 'exactamente'
     Negar-Autoridad 'correo' 'restringe algo que no es nombre ni IP' 'No se entiende'
     Negar-Autoridad 'l-conip' 'admite una IP que no se dio' 'exactamente'
@@ -273,9 +317,6 @@ try {
     Negar-Autoridad 'l-conip' 'admite otra IP que la dada' 'exactamente' @('-IpCertificado', '127.0.0.3')
     Negar-Autoridad 'l-buena' 'no admite la IP dada' 'exactamente' @('-IpCertificado', '127.0.0.2')
     Negado 3 'autoridad de otro nombre' 'exactamente' @('-Archivo', "$C\l-buena.crt", '-Huella', $h, '-Nombre', $otro)
-    # Con todo correcto pasa la autoridad y se niega por lo siguiente: no hay instalación (o no se es administrador). La huella, como se dicta.
-    Negado 3 'autoridad correcta, sin instalación' 'administrador|instalaci' ($base1 + @('-Huella', ('sha256: ' + ($h -replace ':', ' ').ToLowerInvariant())))
-    Negado 3 'autoridad correcta con su IP, sin instalación' 'administrador|instalaci' @('-Archivo', "$C\l-conip.crt", '-Huella', (Huella 'l-conip'), '-Nombre', 'localhost', '-IpCertificado', '127.0.0.2')
     Negado 2 '-Probar con http' 'https://' @('-Probar', '-Url', 'http://localhost')
     Negado 2 '-Probar junto con -Archivo' 'no va con' @('-Probar', '-Url', 'https://localhost', '-Archivo', "$C\l-buena.crt")
 
@@ -376,8 +417,9 @@ try {
     Llega 'CA-16 (a), después de confiar-central' $sBuena $central
     $rc = Confiar ($buena + @('-IpCentral', '127.0.0.1', '-Puerto', $sBuena.Puerto))
     Afirmar ($rc -eq 0 -and (Lineas-Hosts) -eq 1 -and [regex]::Matches([IO.File]::ReadAllText($guardado), 'BEGIN CERT').Count -eq 1) 'repetir no duplica ni la autoridad ni la línea de hosts'
-    Agregar-Hosts "127.0.0.1 $otro"
+    Agregar-Hosts "127.0.0.1 $otro sub.$central"
     Rechaza 'CA-16 (b), otro nombre' (Servir 'c-otronombre') $otro
+    Rechaza 'IT-1335, un subdominio del central' (Servir 'c-subdominio') "sub.$central"
     Rechaza 'CA-16 (b), sin --ip, una IPv4' (Servir 'c-ipv4' '127.0.0.2') '127.0.0.2'
     Rechaza 'CA-16 (b), sin --ip, una IPv6' (Servir 'c-ipv6' '::1') '[::1]'
     Rechaza 'CA-16 (c), otra autoridad que sí está en el almacén de Windows' $sAjena $central
