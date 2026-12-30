@@ -337,7 +337,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     );
     await m.listo();
     expect(m.raiz().querySelector('[data-error-ordenes]')?.textContent).toContain(
-      'No tienes permiso para ver esta lista.',
+      'No tiene permiso para ver esta lista.',
     );
     expect(m.raiz().querySelector('[data-sin-ordenes]')).toBeNull();
     await m.elegir('portal-pcs-sucursal', 'suc-1');
@@ -352,7 +352,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     m.ordenes().flush({ elementos: [orden('o-1')] });
     await m.listo();
     expect(m.raiz().querySelector('[data-error-pcs]')?.textContent).toContain(
-      'No tienes permiso para ver esta lista.',
+      'No tiene permiso para ver esta lista.',
     );
     expect(m.raiz().querySelector('[data-sin-pcs]')).toBeNull();
     expect(m.raiz().querySelectorAll('[data-orden]')).toHaveLength(1);

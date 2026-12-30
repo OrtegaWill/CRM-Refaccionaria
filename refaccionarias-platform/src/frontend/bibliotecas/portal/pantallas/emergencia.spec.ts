@@ -465,7 +465,7 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
       );
     await m.listo();
     expect(m.raiz().querySelector('[data-error-lista]')?.textContent).toContain(
-      'No tienes permiso para ver esta lista.',
+      'No tiene permiso para ver esta lista.',
     );
     expect(m.raiz().querySelector('[data-sin-filas]')).toBeNull();
   });

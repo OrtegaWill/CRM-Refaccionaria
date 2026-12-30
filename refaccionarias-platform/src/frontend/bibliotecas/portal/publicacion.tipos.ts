@@ -48,12 +48,12 @@ export const LARGO_MAXIMO_DE_NOTA = 500;
 
 export const MENSAJES_PUBLICACION: Readonly<Record<string, string>> = {
   [CODIGO_BORRADOR_CAMBIO]:
-    'El borrador cambió mientras lo revisabas; vuelve a ver las diferencias.',
+    'El borrador cambió mientras usted lo revisaba; vuelva a ver las diferencias.',
   [CODIGO_NO_PUBLICABLE]: 'Faltan datos para publicar.',
   [CODIGO_SIN_CLAVE_DE_FIRMA]:
     'El central no tiene clave para firmar versiones. Avise al administrador.',
   [CODIGO_SYN_DATOS_INVALIDOS]: 'Revise los datos.',
-  'core.permiso.denegado': 'No tienes permiso para publicar versiones. Pídelo al administrador.',
+  'core.permiso.denegado': 'No tiene permiso para publicar versiones. Pídalo al administrador.',
   'core.no_existe': 'Ya no existe o no está a su alcance.',
 };
 

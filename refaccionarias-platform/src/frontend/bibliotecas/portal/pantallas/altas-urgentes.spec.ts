@@ -162,7 +162,7 @@ describe('Portal: altas urgentes (IT-689; SPEC-SYN-003 §6)', () => {
       { status: 403, statusText: 'x' },
     );
     await m.listo();
-    expect(m.raiz().textContent).toContain('No tienes permiso para ver esta lista');
+    expect(m.raiz().textContent).toContain('No tiene permiso para ver esta lista');
     expect(m.raiz().textContent).not.toContain('No hay altas urgentes por revisar');
     expect(m.q('[role="alert"]')).not.toBeNull();
   });

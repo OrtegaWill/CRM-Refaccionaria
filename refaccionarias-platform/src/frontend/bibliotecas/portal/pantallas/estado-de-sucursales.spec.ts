@@ -156,7 +156,7 @@ describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-0
       .expectOne(`${P}/sucursales/estado`)
       .flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'x' });
     await m.listo();
-    expect(m.raiz().textContent).toContain('No tienes permiso para ver esta lista.');
+    expect(m.raiz().textContent).toContain('No tiene permiso para ver esta lista.');
     expect(m.raiz().textContent).not.toContain('No hay sucursales');
     expect(await violacionesAxe(m.raiz())).toEqual([]);
 

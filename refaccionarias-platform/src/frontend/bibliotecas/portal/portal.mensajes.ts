@@ -17,7 +17,7 @@ export const MENSAJES_PORTAL: Readonly<Record<string, string>> = {
   [CODIGO_SESION_REQUERIDA]: 'Su sesión del portal terminó. Vuelva a entrar.',
   [CODIGO_ACCESO_NO_VALIDO]: 'Correo o contraseña no válidos.',
   [CODIGO_SEGUNDO_FACTOR_REQUERIDO]: 'Falta confirmar su segundo factor.',
-  [CODIGO_SESION_CONFIRMAR]: 'Esta acción pide repetir tu segundo factor.',
+  [CODIGO_SESION_CONFIRMAR]: 'Esta acción pide repetir su segundo factor.',
   [CODIGO_ACCESO_ESPERA]: 'Demasiados intentos. Espere antes de volver a intentar.',
   [CODIGO_MARCA_NO_VALIDA]: 'La sesión de esta pestaña ya no es válida. Vuelva a entrar.',
   [CODIGO_INVITACION_NO_VALIDA]: 'La invitación no existe, ya se usó o venció. Pida una nueva.',
@@ -29,7 +29,7 @@ export const MENSAJES_PORTAL: Readonly<Record<string, string>> = {
 /** Reglas de `ContrasenaDelPortal` (campo `mensaje` del detalle). Sin cifras: el mínimo es parámetro del servidor. */
 export const MENSAJES_REGLA_CONTRASENA: Readonly<Record<string, string>> = {
   largo: 'La contraseña no tiene el largo que pide el portal.',
-  comun: 'Esa contraseña es muy común o apareció en filtraciones. Elige otra.',
+  comun: 'Esa contraseña es muy común o apareció en filtraciones. Elija otra.',
   'contiene-correo': 'La contraseña no puede contener su correo.',
 };
 
@@ -54,7 +54,7 @@ export const MENSAJES_ORGANIZACION: Readonly<Record<string, string>> = {
 };
 
 export const MENSAJE_SIN_PERMISO_LISTA =
-  'No tienes permiso para ver esta lista. Pídelo al administrador.';
+  'No tiene permiso para ver esta lista. Pídalo al administrador.';
 export const MENSAJE_REVOCAR_CANCELADO = 'No se revocó el enlace: no se repitió el segundo factor.';
 export const MENSAJE_INVITAR_CANCELADO =
   'No se envió la invitación: no se repitió el segundo factor.';
@@ -79,7 +79,7 @@ export const ESTADOS_DE_REVISION: Readonly<Record<string, string>> = {
   cerrada: 'Cerrada',
 };
 
-export const MENSAJE_NOTA_OBLIGATORIA = 'Escribe una nota que explique la decisión.';
+export const MENSAJE_NOTA_OBLIGATORIA = 'Escriba una nota que explique la decisión.';
 export const MENSAJE_NOTA_LARGA = 'La nota admite 500 caracteres como máximo.';
 export const MENSAJE_SIN_CONFIRMAR =
   'No se confirmó si se hizo. Revise la lista antes de repetir la acción.';
@@ -236,7 +236,7 @@ export const MENSAJES_DE_ALTAS: Readonly<Record<string, string>> = {
     'Esta alta ya se resolvió (adoptada o unida). Se cargó su estado actual; lo que usted escribió sigue aquí.',
   [CODIGO_ALTA_SUSTITUTO]:
     'Ese concepto no sirve de sustituto: debe estar activo y no estar por revisar. Se cargó el detalle actual.',
-  [CODIGO_ALTA_CODIGO_REPETIDO]: 'Ya hay un concepto con ese código. Escribe otro.',
+  [CODIGO_ALTA_CODIGO_REPETIDO]: 'Ya hay un concepto con ese código. Escriba otro.',
 };
 
 export const MENSAJE_UNIR_SIN_CHOQUES =
@@ -246,4 +246,4 @@ export const MENSAJE_UNIDA = 'La alta se unió al concepto elegido.';
 export const MENSAJE_IMPORTE_NO_VALIDO =
   'Escriba el precio con punto decimal y sin comas, por ejemplo 1250.50.';
 export const MENSAJE_CAMPO_VACIO = 'Este dato no puede quedar vacío.';
-export const MENSAJE_ELIGE_SUSTITUTO = 'Elige el concepto al que se une.';
+export const MENSAJE_ELIGE_SUSTITUTO = 'Elija el concepto al que se une.';

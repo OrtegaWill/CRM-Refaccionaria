@@ -265,7 +265,7 @@ describe('Portal: pantallas de acceso (IT-616; SPEC-SYN-003 §8.2, §8.3 y §11)
     expect(m.raiz().querySelector('[data-confirmacion]')).toBeNull();
     expect(m.sesion.nivel()).toBe('completa');
     expect(m.router.url).toBe('/portal/sesiones');
-    expect(m.raiz().textContent).toContain('Esta acción pide repetir tu segundo factor.');
+    expect(m.raiz().textContent).toContain('Esta acción pide repetir su segundo factor.');
     m.ctl.expectNone(`${P}/yo/sesiones`);
 
     // Reintentar: ahora sí confirma y la lectura se repite con la marca nueva.
