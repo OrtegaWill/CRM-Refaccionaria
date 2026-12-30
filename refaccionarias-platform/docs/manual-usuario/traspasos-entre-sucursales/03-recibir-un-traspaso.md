@@ -45,8 +45,8 @@ Lo que llegó en buen estado entra al almacén con el costo con que salió de la
 | «No hay nada que recibir: escribe lo recibido o lo dañado de alguna línea.» | Todo está vacío o en cero. | Capture al menos una cantidad. |
 | «Elige el almacén que recibe.» | El traspaso no trae almacén y no eligió uno. | Elíjalo. |
 | «Lo recibido más lo dañado no puede exceder lo enviado.» <!-- error: inv.traspaso.recibido_mayor_enviado --> | Con lo ya recibido, se pasa de lo enviado. | Revise la tabla y corrija. |
-| «El envío todavía no llega a esta sucursal. Espera a que se sincronice e inténtalo de nuevo.» <!-- error: inv.traspaso.aun_no_llega --> | La información del envío no ha llegado a su sucursal. | Vuelva a intentar más tarde. |
-| «Esa recepción ya estaba registrada y no se duplicó. Revisa lo recibido en el traspaso.» <!-- error: inv.recepcion.ya_registrada --> | Esa misma recepción ya se había registrado. | Revise las columnas **Recibido** y **Dañado**, que ya se actualizaron. |
+| «El envío todavía no llega a esta sucursal. Espere a que se sincronice e inténtelo de nuevo.» <!-- error: inv.traspaso.aun_no_llega --> | La información del envío no ha llegado a su sucursal. | Vuelva a intentar más tarde. |
+| «Esa recepción ya estaba registrada y no se duplicó. Revise lo recibido en el traspaso.» <!-- error: inv.recepcion.ya_registrada --> | Esa misma recepción ya se había registrado. | Revise las columnas **Recibido** y **Dañado**, que ya se actualizaron. |
 | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> | El traspaso ya está cerrado o cambió. | Cierre la ventana y revise la lista. |
 | «Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que falta por llegar y confirma de nuevo.» | Alguien más registró una entrega. | Revise **En tránsito** y capture de nuevo. |
 | «No sabemos si la recepción quedó registrada. Reintenta: se vuelve a enviar exactamente lo mismo y no se duplica.» | No llegó la respuesta. | Seleccione **Reintentar**. |

@@ -73,7 +73,7 @@ La solicitud llega a la otra sucursal por el central. Ahí aparece en el **Tipo*
 | «No hay otras sucursales.» | La empresa no tiene otra sucursal activa. | No se puede pedir a otra sucursal. |
 | «No sabemos si la solicitud quedó registrada. Reintenta: se vuelve a enviar exactamente lo mismo.» | Se envió la solicitud y no llegó la respuesta. | Seleccione **Reintentar**. No la capture de nuevo: no se duplica. |
 | «Esa solicitud ya estaba registrada y no se duplicó. Revísala en la lista.» | El reintento encontró la solicitud ya registrada. | Búsquela en la lista. |
-| «La sucursal elegida no es válida: debe ser otra sucursal activa de tu empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | La sucursal ya no está activa o es la suya. | Elija otra. |
+| «La sucursal elegida no es válida: debe ser otra sucursal activa de su empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | La sucursal ya no está activa o es la suya. | Elija otra. |
 | «Otra persona cambió esta solicitud mientras trabajabas. Cierra esta ventana: la lista se vuelve a leer y verás lo nuevo.» | Alguien más la canceló, la rechazó o la atendió. | Seleccione **Cerrar** y revise la solicitud en la lista. |
 
 Si intenta cerrar el panel con productos capturados, aparece **Captura sin guardar**: «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?» **Salir y descartar** cierra sin guardar.
