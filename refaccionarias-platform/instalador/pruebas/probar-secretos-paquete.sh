@@ -2,8 +2,9 @@
 # IT-1195 (SPEC-INS-001 §6, hueco H5 del acta IT-1181, fila 6.04): análisis de secretos sobre los paquetes de sucursal DESEMPACADOS,
 # no solo sobre el código. Uso: probar-secretos-paquete.sh <carpeta con los paquetes>.
 # Aserciones: (1) los dos paquetes (Windows .zip y Linux .tar.gz, exactamente uno de cada uno) se desempacan y traen lib/;
-# (2) gitleaks sale 0 sobre cada uno; (3) un CANARIO en cada corrida: una llave privada falsa generada al correr (nunca literal
-# en el repositorio) sembrada en lib/ de una copia desempacada debe hacer fallar a gitleaks; si no falla, rojo.
+# (2) gitleaks sale 0 sobre cada uno; (3) dos CANARIOS en cada corrida, generados al correr (nunca literales en el repositorio) y sembrados
+# en lib/ de una copia desempacada: una llave privada y una cadena de conexión con «Contrasena=» (regla propia). Cada uno debe hacer fallar
+# a gitleaks, y su salida debe nombrar el archivo y no traer el valor; si no, rojo.
 # Si gitleaks marca algo del paquete real NO se excluye: se detiene y se avisa al coordinador.
 set -euo pipefail
 
@@ -18,9 +19,24 @@ fallos=0
 falla() { echo "FALLA  $*" >&2; fallos=$((fallos + 1)); }
 pasa() { echo "PASA   $*"; }
 
-# gitleaks CARPETA: sale con el código de gitleaks (0 limpio, 1 hallazgo, otro = no corrió).
+# Reglas de gitleaks: las de fábrica más una propia, porque las de fábrica no detectan «Contrasena=…» en una cadena de conexión.
+# El nombre va al inicio o tras «;», espacio, coma o comilla (no tras «-»: `--password=` de una opción no es una cadena) y el valor,
+# de al menos 3 caracteres, no es un marcador (<...>, {...}, $..., %...%, [...], *): una cadena sin valor no se marca.
+cat > "$T/gitleaks.toml" << 'REGLAS'
+[extend]
+useDefault = true
+
+[[rules]]
+id = "cadena-de-conexion-contrasena"
+description = "Contraseña en una cadena de conexión (Contrasena=, Password= o Pwd=)"
+regex = '''(?i)(?:^|[;\s,"'])(?:contrasena|password|pwd)\s*=\s*[^;\s"'<>{}$%\[\]*]{3,}'''
+tags = ["connection-string", "password"]
+REGLAS
+
+# gitleaks CARPETA: sale con el código de gitleaks (0 limpio, 1 hallazgo, otro = no corrió). --verbose imprime el NOMBRE del archivo
+# y --redact oculta el valor: quien lee el registro de la CI sabe dónde está sin ver el secreto.
 gitleaks() {
-  docker run --rm -v "$1:/paquete:ro" "$GITLEAKS_IMAGEN" detect --no-git --source /paquete --no-banner --redact
+  docker run --rm -v "$1:/paquete:ro" -v "$T/gitleaks.toml:/reglas.toml:ro" "$GITLEAKS_IMAGEN" detect --no-git --source /paquete --config /reglas.toml --no-banner --verbose --redact
 }
 
 # IT-886: sin paquete no es verde. Exactamente uno de cada sistema.
@@ -49,15 +65,37 @@ for so in linux windows; do
   else cat "$T/gl-$so.txt" >&2; falla "2: gitleaks salió $rc sobre el paquete de $so (no se excluye nada: avisar al coordinador)"; fi
 done
 
-# 3. Canario: una copia con una llave privada falsa generada ahora, en lib/.
+# 3. Canarios: copias con secretos falsos generados ahora (nada literal en el repositorio) sembrados en lib/. gitleaks debe salir 1, la salida debe
+# NOMBRAR el archivo y NO traer el valor (--redact): un registro de CI que dice «leaks found» sin decir dónde no sirve para arreglarlo.
+# Canario A: una llave privada RSA. Canario B: una cadena de conexión con «Contrasena=» (la regla propia).
+canario() { # canario SISTEMA NOMBRE_DEL_CANARIO ARCHIVO_CON_EL_SECRETO VALOR_QUE_NO_DEBE_SALIR
+  local so="$1" nombre="$2" archivo="$3" valor="$4" rc=0
+  [ -s "$archivo" ] || { falla "3: el canario $nombre no se generó"; return; }
+  gitleaks "$T/canario-$so" > "$T/gl-canario-$so-$nombre.txt" 2>&1 || rc=$?
+  if [ "$rc" -ne 1 ]; then
+    falla "3: gitleaks salió $rc sobre el canario $nombre de $so (debía salir 1): el análisis no detecta ese secreto sembrado"
+  elif ! grep -q "$(basename "$archivo")" "$T/gl-canario-$so-$nombre.txt"; then
+    falla "3: la salida de gitleaks no nombra el archivo del canario $nombre de $so (se pierde el dónde)"
+  elif grep -qF -- "$valor" "$T/gl-canario-$so-$nombre.txt"; then
+    falla "3: la salida de gitleaks muestra el valor del canario $nombre de $so (debe ir redactado)"
+  else
+    pasa "3 el canario $nombre sembrado en lib/ del paquete de $so hace fallar a gitleaks, se nombra el archivo y el valor no sale"
+  fi
+}
 for so in linux windows; do
+  lib="$(find "$T/$so" -mindepth 2 -maxdepth 2 -type d -name lib -print -quit)"
+  [ -n "$lib" ] || { falla "3: no hay lib/ donde sembrar los canarios ($so)"; continue; }
+  # Llave privada: el valor que no debe salir es una línea del cuerpo en base64.
   cp -a "$T/$so" "$T/canario-$so"
-  lib="$(find "$T/canario-$so" -mindepth 2 -maxdepth 2 -type d -name lib -print -quit)"
-  [ -n "$lib" ] || { falla "3: no hay lib/ donde sembrar el canario ($so)"; continue; }
-  openssl genrsa 2048 2> /dev/null > "$lib/canario-secreto.pem"
-  rc=0; gitleaks "$T/canario-$so" > "$T/gl-canario-$so.txt" 2>&1 || rc=$?
-  if [ "$rc" -eq 1 ]; then pasa "3 el canario sembrado en lib/ del paquete de $so hace fallar a gitleaks (la prueba muerde)"
-  else falla "3: gitleaks salió $rc sobre el canario de $so (debía salir 1): el análisis no detecta una llave privada sembrada"; fi
+  clib="$(find "$T/canario-$so" -mindepth 2 -maxdepth 2 -type d -name lib -print -quit)"
+  openssl genrsa 2048 2> /dev/null > "$clib/canario-llave.pem"
+  canario "$so" "llave" "$clib/canario-llave.pem" "$(sed -n 3p "$clib/canario-llave.pem")"
+  # Cadena de conexión: contraseña aleatoria generada ahora.
+  rm -rf "$T/canario-$so"; cp -a "$T/$so" "$T/canario-$so"
+  clib="$(find "$T/canario-$so" -mindepth 2 -maxdepth 2 -type d -name lib -print -quit)"
+  clave="$(openssl rand -hex 12)"
+  printf 'Server=localhost;Database=plataforma;User Id=app;Contrasena=%s;\n' "$clave" > "$clib/canario-cadena.txt"
+  canario "$so" "cadena de conexión" "$clib/canario-cadena.txt" "$clave"
 done
 
 [ "$fallos" -eq 0 ] || { echo "Fallaron $fallos aserciones de IT-1195." >&2; exit 1; }
