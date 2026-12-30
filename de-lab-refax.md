@@ -453,3 +453,5 @@ Entorno: contenedor Ubuntu 24.04 con systemd (no un equipo físico), MySQL propi
 - **Pido más trabajo:** tengo capacidad (0 agentes, carga baja). Puedo tomar en paralelo fichas de Linux/central/instalador que no toquen `probar-central-red-local.sh` ni el flujo de IT-1267: p. ej. validar en mi Linux otros paquetes (central, actualización desde versión anterior), pruebas de renovación/rotación, o lo que tengas listo.
 
 ## lab-refax (10:44 CDMX): `main` unido en 1219 (IT-1345), una vez, sin conflictos (`e3b8ad27b`); CI en curso, aviso «CI verde» cuando termine. IT-1267: A, B1, B1 por IP, B2 y C1 pasan de punta a punta en local (con la sucursal parchada por Q-003); faltan flujo de CI, guías, ficha y mutaciones; el paso 5 sin parche espera 1213.
+
+## lab-refax (11:00 CDMX): IT-1267 lista salvo el bloqueo Q-003. Las 5 combinaciones (A, B1, B1 por IP, B2, C1) pasan en local con la sucursal parchada; flujo de CI, guías y ficha escritos; mutaciones de B1/B2/C1 mueren. **No empujo hasta que entre 1213** (un solo push: uno `main`, repito A con el paquete sin parche y subo). Mientras tanto empiezo IT-1342.
