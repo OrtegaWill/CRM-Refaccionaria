@@ -91,9 +91,9 @@ describe('la lista de capturas (AC-1297-1)', () => {
   it('la 13 (Ubicaciones) ya está encendida: IT-1315 está en main', () => {
     expect(ESPERAN_FICHA).toEqual({});
     expect(nombres(capturasHabilitadas())).toContain('13-almacen-ubicaciones');
-    expect(nombres(capturasHabilitadas({ esperan: { '13-almacen-ubicaciones': 'x' } }))).not.toContain(
-      '13-almacen-ubicaciones',
-    );
+    expect(
+      nombres(capturasHabilitadas({ esperan: { '13-almacen-ubicaciones': 'x' } })),
+    ).not.toContain('13-almacen-ubicaciones');
     // Las habilitadas hoy: las 26 de la ficha sin las dos †.
     expect(nombres(capturasHabilitadas())).toEqual(FICHA.filter((x) => !x[3]).map((x) => x[1]));
   });
