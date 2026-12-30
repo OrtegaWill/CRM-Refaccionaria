@@ -1,9 +1,9 @@
-Latido: 2026-12-30 06:17 CDMX · estado: TRABAJANDO · hito: CI de 684; 3 agentes: 777, 1305 y 1271
+Latido: 2026-12-30 06:18 CDMX · estado: TRABAJANDO · hito: 1271 ya hecha; 3 agentes: 777, 1305 y 1178/1179
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 684; 777, IT-1305 e IT-1271 en local.
+- Tarea en curso: CI de 684; 777, IT-1305 e IT-1178/1179 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2297,3 +2297,7 @@ Orden 684 → IT-1301 → 777 → IT-1319 → IT-1305. IT-1301 ya tiene `main` u
 
 ## Enterado 06:16 (06:17 CDMX)
 Arranco **IT-1271** (Opus). Con 777 y 1305 quedan mis 3 agentes; en cola: IT-1178/1179, 1048, 1180 y 932.
+
+## **IT-1271 ya estaba hecha** (06:18 CDMX): PR 1091, corrida 52563104019 en verde como LOCAL SERVICE; no hice nada
+Es solo prueba y no se fusiona: falta cerrar el PR. **Antes de cerrar, decide:** (1) la ficha pide revisor Opus y el PR no tiene ninguno registrado, ¿lo hubo o lo lanzo?; (2) el resultado no está en `main` (SPEC-INS-002 CA-16, SC-038 e IT-1265 «Bloqueada»): ¿quién lo anota?
+Paso a **IT-1178/1179**.
