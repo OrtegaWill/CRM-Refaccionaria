@@ -369,9 +369,7 @@ export class RecepcionRedDetalle {
     const estado = this.sesion.estado();
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
     if (this.sesion.usuario() !== this.usuario) return;
-    this.notificaciones.mostrar(
-      'La recepción que usted cerró pudo quedar registrada: revise la lista.',
-    );
+    this.notificaciones.mostrar('La recepción que cerró pudo quedar registrada: revise la lista.');
   }
 }
 

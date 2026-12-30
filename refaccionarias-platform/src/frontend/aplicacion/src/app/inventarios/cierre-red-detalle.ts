@@ -217,7 +217,7 @@ export class CierreRedDetalle {
       confirmar(this.superposicion, {
         titulo: 'Operación sin confirmar',
         mensaje:
-          'Lo que usted envió pudo quedar guardado. Si cierra, revise el estado del traspaso en la lista antes de repetirlo.',
+          'Lo que envió pudo quedar guardado. Si cierra, revise el estado del traspaso en la lista antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.congelado.porConfirmar(),
@@ -367,7 +367,7 @@ export class CierreRedDetalle {
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
-      'Lo que usted cerró pudo quedar guardado: revise el traspaso en la lista.',
+      'Lo que cerró pudo quedar guardado: revise el traspaso en la lista.',
     );
   }
 }

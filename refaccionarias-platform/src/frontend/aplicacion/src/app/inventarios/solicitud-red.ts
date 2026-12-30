@@ -26,8 +26,8 @@ import { SolicitudRedFormulario } from './solicitud-red-formulario';
 import { SucursalesDeRed } from './solicitud-red-sucursales';
 
 const DIRECCIONES: OpcionSelector[] = [
-  { valor: 'enviadas', etiqueta: 'Enviadas (las que pedí)' },
-  { valor: 'recibidas', etiqueta: 'Recibidas (me las pidieron)' },
+  { valor: 'enviadas', etiqueta: 'Enviadas (las que pedimos)' },
+  { valor: 'recibidas', etiqueta: 'Recibidas (nos las pidieron)' },
 ];
 const ESTADOS: OpcionSelector[] = [
   { valor: '', etiqueta: 'Todos' },

@@ -52,18 +52,18 @@ La sucursal que recibe registra la diferencia y la sucursal que envió autoriza 
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe una cantidad válida (cero o más).» | La cantidad a enviar es negativa o no es un número. | Corríjala. Si escribió una coma, el mensaje pide el punto decimal. |
+| «Escriba una cantidad válida (cero o más).» | La cantidad a enviar es negativa o no es un número. | Corríjala. Si escribió una coma, el mensaje pide el punto decimal. |
 | «No se puede enviar más de lo solicitado.» <!-- error: inv.traspaso.cantidad_mayor_solicitada --> | Escribió más de lo solicitado. | Baje la cantidad. |
-| «No hay nada que enviar: escribe una cantidad mayor que cero en alguna línea.» | Todas las cantidades están en cero. | Capture al menos una. |
+| «No hay nada que enviar: escriba una cantidad mayor que cero en alguna línea.» | Todas las cantidades están en cero. | Capture al menos una. |
 | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> | No alcanza el disponible del almacén de origen. | Baje la cantidad. |
 | «Con diferencia, escriba el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> | Hay diferencia y falta el motivo. | Escríbalo en **Motivo del cierre**. |
 | «El motivo admite hasta 500 caracteres.» | El motivo es muy largo. | Acórtelo. |
 | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> | El traspaso ya cambió de estado. | Cierre la ventana y revise la lista. |
-| «Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y confirma de nuevo.» | Alguien más lo envió o lo cerró, o llegó una recepción. | Revise el detalle, que ya se actualizó. |
-| «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo y no se duplica. Mientras no se confirme no se puede hacer otra cosa.» | No llegó la respuesta. | Seleccione **Reintentar**. |
+| «Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y confirme de nuevo.» | Alguien más lo envió o lo cerró, o llegó una recepción. | Revise el detalle, que ya se actualizó. |
+| «No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo y no se duplica. Mientras no se confirme no se puede hacer otra cosa.» | No llegó la respuesta. | Seleccione **Reintentar**. |
 | «Después del cierre llegó una recepción que no está conciliada con el ajuste. No se puede autorizar: la salida es rechazar el ajuste y conciliar la diferencia.» <!-- error: inv.ajuste.recepcion_posterior_sin_conciliar --> | Aparece en **Ajustes y mermas** al autorizar el ajuste de un traspaso que recibió mercancía después de cerrarse. | Rechace el ajuste y concilie la diferencia. |
 
-Si cierra la ventana mientras se envía o sin respuesta, aparece **Operación sin confirmar**: «Lo que enviaste pudo quedar guardado. Si cierras, revisa el estado del traspaso en la lista antes de repetirlo.» Con **Cerrar sin confirmar** se cierra; si después llega la respuesta, aparece «Lo que cerraste pudo quedar guardado: revisa el traspaso en la lista.»
+Si cierra la ventana mientras se envía o sin respuesta, aparece **Operación sin confirmar**: «Lo que envió pudo quedar guardado. Si cierra, revise el estado del traspaso en la lista antes de repetirlo.» Con **Cerrar sin confirmar** se cierra; si después llega la respuesta, aparece «Lo que cerró pudo quedar guardado: revise el traspaso en la lista.»
 
 ## Relacionado
 
