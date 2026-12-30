@@ -1,4 +1,4 @@
-Latido: 2026-12-30 16:09 CDMX · estado: TRABAJANDO · hito: cita del manual en 1258; cerrando 1324; 1249 a 7
+Latido: 2026-12-30 16:11 CDMX · estado: TRABAJANDO · hito: 1258 con la cita; cerrando 1324; 1249, 1254 y 1258 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2610,3 +2610,6 @@ Un push; 380 filtradas, lint, prettier, `comprobar-manual` 0 y build en verde; `
 
 ## Enterado 16:08 (16:09 CDMX)
 Añado la cita del catálogo a 1258 con un segundo push (autorizado) y listo los pendientes con archivo:línea. CI: 1249 47 en verde y 7 pendientes; 1254 18 y 22; sin fallos reales.
+
+## 1258 actualizado (16:11 CDMX) · `45b115d20`
+Cita de `catalogo/referencia.md:253` corregida (`comprobar-manual` 0, prettier verde). Los **60 renglones** sin aprobar y `credito-y-cobranza/referencia.md:104` quedan listados con archivo:línea en el reporte de la ficha IT-1352.
