@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 09:16 CDMX · estado: TRABAJANDO · hito: IT-1267: A, B1 y B1 por IP pasan en local; leo orden IT-1345 (central) y sigo con B2/C1
+Latido: 2026-12-30 09:27 CDMX · estado: TRABAJANDO · hito: IT-1345 empujada (PR 1219); sigo IT-1267: B2 y C1
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
