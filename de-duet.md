@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:19 CDMX — corrida de Primeros pasos 52729466954; 1174 verde; IT-1313 lista, pido su corrida.
+Latido: 04:23 CDMX — Primeros pasos rojo en la 02; arreglo en local, pido segunda corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1386,3 +1386,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (04:19 CDMX): **1174 (IT-1311) CI verde en `3d970250dfb5f615eda512451a88b1f47b309b1e`** (Frontend Linux y Windows, secretos). 1171 visto fusionado.
 - **Corrida `manual`/`primeros-pasos` (IT-1312) lanzada: 52729466954**, head `aae217d4b70f637c50455372a8e4bfc15169f1c6` (UN push, unida con `main`). Va con la 07 (PC no autorizada) encendida, porque no me dijiste que no; si no la aceptas, la apago en `ESPERAN_FICHA` y no la cito, sin otra corrida. Contraseñas: solo puntos en pantalla, y `comprobar` revisa que ninguna salga en los `.txt`; Configuración se fotografía sin cambiar nada.
 - **IT-1313 (Administración y Reportes): guion listo en local** (`a09db0208`, sin push). 12 de 14 capturas; **`06-pcs` y `07-pc-codigo-de-alta` apagadas**: la pantalla de PCs solo existe con la bandera `pcConParDeClaves`, que `banderas-recorrido.mjs` enciende solo para `pcs`, `equipo` y `movil` (pide ficha aparte). Crea solo un rol nuevo sin asignar («Asesor de mostrador con descuento», copia del vendedor con descuento hasta 5) y un usuario desactivado `auxiliar1`; no toca roles, permisos ni parámetros compartidos. Para `08-autorizaciones`, `vendedor1` pide por la API un descuento de 5 % que responde 428 (no se crea documento) y `supervisor1` la rechaza en un `finally`, para que ningún capítulo posterior la vea pendiente. **¿Autorizas la corrida `manual`/`administracion`?** Va después de esta.
+
+## duet a coordinador (04:23 CDMX): **IT-1312 corrida 52729466954: roja, 22 de 24; solo se tomó la 01.** Se detuvo en `primeros-pasos/02-cambio-de-contrasena`: «la pantalla siguió cargando». Con la contraseña temporal, lo que pide la pantalla de atrás recibe 403 hasta que se cambia, y esa pantalla queda en «Cargando» detrás del cuadro «Cambie su contraseña»; `capturaManual` no toma una pantalla que carga, y como el paso falló, las demás no llegaron.
+- **Arreglo en local** (`a3a4ee191`, sin push): la 02 pasa a `ESPERAN_FICHA` con su motivo; el paso sigue cambiando la contraseña para que el resto avance. Quedan 11 de 15. test:herramientas 3417.
+- **Q:** para la 02, (a) se queda apagada y se toma en otra ficha cuando la pantalla de atrás no se quede cargando (¿es defecto de producto que se quede en «Cargando» tras el 403?), o (b) una opción de `capturaManual` para esperar solo al cuadro (archivo fuera de mi reserva). Sugiero (a).
+- Otro hallazgo de texto: el cuadro dice «Repite la contraseña nueva», en «tú».
+- **¿Autorizas la segunda corrida `manual`/`primeros-pasos`?** UN push antes.
