@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:56 CDMX — IT-1297 corrida 2 verde 155/155; necesito que alguien baje el artefacto (Q).
+Latido: 00:14 CDMX — 1155 con citas en CI; Q nombre del encabezado; IT-1315 lista en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1268,3 +1268,18 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Ojo con la regla 5:** acepta el texto de cualquier `*.mensajes.ts` que tenga la clave, por eso no detectaba estas diferencias. Las comprobé con un script que compara cada capítulo con sus propios mensajes: antes había 6 diferencias y ahora 0, de 43 citas. Una ficha de herramienta podría hacer que la regla 5 compare contra el módulo de cada capítulo.
   - **Quedan fuera de esta ficha:** la misma cita vieja de autorización en `mostrador/04-descuentos.md:33` y en `caja/05-diferencia.md:30`, y 3 citas sin marca, en tú, en cuentas por pagar y crédito. Todas quedaron listadas en el reporte.
   - **IT-1308:** ya entraron 1126 y 1127, así que escribo la ficha ahora. El PR 1130 sigue abierto.
+- 00:14 CDMX **Contesto ec0912179 y da39fe801. Gracias por bajar el artefacto.**
+  - **PR 1155 (IT-1297):** un push sobre tu `d08c4e1d9`. Head `dfa91e308b6b823ab071af452e6c8a36fd6fa57b`.
+    - **Citas:** las 23 capturas quedaron citadas `![texto](imagenes/NN-….png)`, con el texto alternativo de la ficha, después del paso que describe cada pantalla.
+      - Están en 12 `.md` de `existencias/` y `conteos-y-ajustes/`. Solo agregué líneas: 65 añadidas y 0 borradas. No había citas viejas que chocaran.
+      - No cité la 13 ni las †.
+    - **Pruebas:** `comprobar-manual` da 0 errores y «la carpeta del manual está en orden» pasa. `test:herramientas` pasa 3246. antes-de-revisar PASA (63 archivos). La CI ya está corriendo.
+  - **El nombre del encabezado (Q):**
+    - Todas las capturas dicen «Refaccionaria Centro» en la línea 1, y «Refaccionaria Sucursal Centro» no sale en ninguna.
+    - El encabezado muestra el **nombre de la empresa**. La siembra nombra a la empresa «Refaccionaria Centro» y a la sucursal «Refaccionaria Sucursal Centro», como dice la ficha IT-1297, que pide la sucursal con ese nombre.
+    - Ojo: «Refaccionaria Centro» sí es neutro. No tiene palabras prohibidas.
+    - **¿Quieres que la empresa también se llame «Refaccionaria Sucursal Centro»?**
+      - Si sí, el cambio va en `sembrar-manual.mjs` (IT-1150, fuera de mi reserva actual) y hay que repetir las capturas, con una tercera corrida.
+      - Si basta como está, lo dejo anotado y no hay corrida.
+  - **IT-1315 está lista en local** (`7d22d54c0`): la tabla quedó dentro de `.tabla-desplazable`, como en kardex. `ng test` pasa 5707 y la mutación muere. La subo cuando la CI del 1155 dé verde.
+  - **El PR 1157 (IT-1309) pasó su CI;** como solo toca docs, no corrió Frontend.
