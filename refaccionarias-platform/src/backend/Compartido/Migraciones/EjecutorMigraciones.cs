@@ -55,6 +55,7 @@ public sealed class ReintentosDeConexion(int intentos, TimeSpan espera, Func<Tim
 /// Un guion ya aplicado que cambió, o que desapareció, detiene la ejecución (estrategia-migraciones §2).
 /// Como DDL no es transaccional en MySQL, un guion que falla a medias no queda registrado: se corrige
 /// restaurando el respaldo anterior a la actualización, no con migraciones inversas.
+/// Un guion que agrega llaves foráneas declara sus relaciones y se comprueban antes de ejecutarlo (<see cref="ComprobacionDeHuerfanas"/>).
 /// </summary>
 public sealed class EjecutorMigraciones(
     string cadenaConexion, string raizMigraciones, IReloj reloj, ReintentosDeConexion? reintentos = null, TimeSpan? tiempoDeComando = null)
@@ -71,6 +72,9 @@ public sealed class EjecutorMigraciones(
 
     // La misma cadena normalizada que usan los contextos (ADR-014 D3): GuidFormat=Binary16, o excepción si pide otro formato.
     private readonly string _cadena = CadenaConexionPlataforma.Normalizar(cadenaConexion);
+
+    // Solo para aplicar guiones (IT-1301): los que se pueden repetir usan variables de sesión (SET @x, PREPARE), que sin esto MySqlConnector toma por parámetros sin definir.
+    private string CadenaParaAplicar => new MySqlConnectionStringBuilder(_cadena) { AllowUserVariables = true }.ConnectionString;
 
     /// <summary>Formato de identificador con el que el ejecutor se conecta; siempre <c>Binary16</c> (ADR-014 D3).</summary>
     public MySqlGuidFormat FormatoDeIdentificador => new MySqlConnectionStringBuilder(_cadena).GuidFormat;
@@ -105,7 +109,7 @@ public sealed class EjecutorMigraciones(
         var orden = ValidadorModulos.Validar(modulos);
         var aplicadas = new List<string>();
 
-        await using var conexion = await _reintentos.AbrirAsync(_cadena, cancelacion);
+        await using var conexion = await _reintentos.AbrirAsync(CadenaParaAplicar, cancelacion);
         await TomarCandadoAsync(conexion, Candado, cancelacion);
         try
         {
@@ -258,6 +262,7 @@ public sealed class EjecutorMigraciones(
 
     private async Task AplicarAsync(MySqlConnection conexion, string modulo, GuionMigracion guion, CancellationToken cancelacion)
     {
+        await ComprobacionDeHuerfanas.ComprobarAsync(conexion, modulo, guion, _tiempoDeComando, cancelacion);
         try
         {
             // MySqlConnector envía varias sentencias separadas por ';' en un mismo comando.

@@ -36,6 +36,12 @@ Que cualquier base —la de una sucursal nueva, la de una sucursal en operación
 - Un ejecutor propio las aplica al arrancar el servidor, en el orden del grafo de dependencias, con una tabla de control por módulo (`{modulo}_migracion`) y un candado para que dos arranques no migren a la vez.
 - De cada guion aplicado se guarda una huella. Si un guion ya aplicado se modifica, el arranque se detiene (regla 5).
 - Un guion que falla detiene el arranque.
+- **Guiones que agregan llaves foráneas** (IT-1301, NFR-INT-04), desde `ven/0018`:
+  - Declaran cada relación en una línea `-- huerfanas: tabla.columna -> referida.columna`. Antes de ejecutar el guion, el ejecutor busca las filas de todas esas relaciones que apuntan a un registro que no existe. Si hay alguna, no ejecuta nada, no anota el guion y dice tabla, columna, total y hasta 20 filas por relación, solo con identificadores. Una declaración mal escrita detiene la migración.
+  - Una huérfana nunca se corrige ni se borra sola, y no hay un comando que lo haga: el mensaje pide no continuar, hacer un respaldo y avisar al soporte.
+  - Se pueden repetir: un bloque por tabla consulta `information_schema` y solo ejecuta el `ALTER TABLE` (índice y llave juntos) si la llave no existe con esa misma definición (columna, tabla referida y reglas), no solo con ese nombre. Usan `SET @variable`, `PREPARE` y `EXECUTE`, que viven en la sesión y no crean rutinas; el ejecutor abre su conexión con `AllowUserVariables`.
+  - No usan `foreign_key_checks`: apagado, MySQL acepta las huérfanas en silencio.
+  - El tiempo de comando (600 s) cubre cada búsqueda y el guion completo.
 - Los guiones no admiten rutinas almacenadas (no hay soporte de `DELIMITER`). El expediente no las pide.
 - **Diferencia con la regla 4:** hoy el ejecutor aplica los guiones de los módulos que el anfitrión tiene cargados, que por ahora es solo CORE. ADR-014 (D4) la resolvió en IT-004: el ejecutor migra todos los módulos del producto (`ModulosDeSucursal.DelProducto`), estén o no cargados; habilitar un módulo es un permiso, no una instalación.
 - **Ruta de migraciones** (IT-004): una ruta relativa en `Plataforma:Migraciones:Ruta` se resuelve contra la raíz de contenido del anfitrión, no contra el directorio de trabajo. Si la carpeta raíz no existe, el arranque se detiene. Una carpeta de módulo sin guiones es válida.
