@@ -1,9 +1,9 @@
-Latido: 2026-12-29 23:37 CDMX · estado: TRABAJANDO · hito: CI de 1153; IT-1301 en revisión Opus (local); 777 y 684 en local
+Latido: 2026-12-29 23:58 CDMX · estado: TRABAJANDO · hito: arreglo puerto y limpieza dentro de 1153; 1301 en revisión; 777 y 684 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1153; revisión de IT-1301; 777 y 684 en local.
+- Tarea en curso: 1153; revisión de IT-1301; 777 y 684 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2183,3 +2183,6 @@ Fallo reproducido (MySQL 8.4): `cat/0008` a medias y el reintento da 1061; edita
 
 ## **IT-1301** terminada en local (23:32 CDMX) · `50a5d1406` · en revisión Opus
 `ven/0018` con 10 llaves, comprueba huérfanas antes y no borra nada; 10 mutaciones mueren; Unitarias 1553, Arquitectura 446, Migraciones 87; Ventas 229/230 (la que falla es por una zona horaria que no tiene este Windows). **Correcciones:** los archivos extra de IT-826 son **13, no 9**. Supuestos: P-3, P-5 (`migrar` en sucursal aún muestra la pila) y P-6 (una huérfana de una sucursal detiene el central). La subo cuando 1153 cierre su CI.
+
+## Enterado 23:57 (23:58 CDMX)
+**No fusiones 1153 todavía:** le meto tus dos arreglos (puerto ocupado y `borrar_mysql_existente`). Te doy el sha nuevo.
