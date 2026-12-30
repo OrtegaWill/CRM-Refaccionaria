@@ -414,7 +414,7 @@ public sealed class AplicadorDeAnticipos(ComandosSql sql, IMotivos motivos) : IA
 
     /// <summary>
     /// <c>recibido</c>: el anticipo, si no está (es la primera versión: lo guardado ya es ese o uno posterior). <c>clienteNombre</c> es obligatorio; sin él, el cuerpo no es válido y va a revisión.
-    /// No se comprueba el cliente: TER no carga en el central.
+    /// No se comprueba el cliente y en el central no hay llave hacia él (ven/0018, IT-1301): puede estar en revisión sin haberse escrito, y el anticipo entra igual.
     /// </summary>
     private async Task<ResultadoDeAplicacion> RecibidoAsync(SobreDeEvento sobre, JsonElement c, Guid id, CancellationToken ct)
     {

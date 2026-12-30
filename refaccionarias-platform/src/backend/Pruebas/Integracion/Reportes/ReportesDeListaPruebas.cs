@@ -119,6 +119,9 @@ public sealed class ReportesDeListaPruebas(MySqlDesechable mysql) : PruebaDeInte
         var token = await EscenarioCatalogo.UsuarioAsync(c.E, "ve-clientes", Permisos);
         var ajeno = EscenarioVentas.NuevoId();
         // El documento de S1 (de otro vendedor) queda con un cliente ficticio propio, para distinguirlo del alcance propio.
+        await c.E.EjecutarAsync(
+            "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, estado, nombre_busqueda, creado_en) "
+            + $"SELECT UUID_TO_BIN('{ajeno}'), empresa_id, 'fisica', 'Cliente Ficticio Ajeno', 'activo', 'cliente ficticio ajeno', UTC_TIMESTAMP(3) FROM ven_documento WHERE id = UUID_TO_BIN('{c.S1}')");
         await c.E.EjecutarAsync($"UPDATE ven_documento SET cliente_id = UUID_TO_BIN('{ajeno}'), cliente_nombre = 'Cliente Ficticio Ajeno' WHERE id = UUID_TO_BIN('{c.S1}')");
         const string Periodo = "desde=2026-11-29&hasta=2026-12-01";
 
