@@ -495,7 +495,8 @@ export function textosEsperados(extra) {
     'credito-y-cobranza/03-abono': [
       'Registrar abono',
       'Importe del abono (pesos, con punto decimal)',
-      'A qué documentos se aplica',
+      // «A qué documentos se aplica» es el nombre accesible del grupo (`aria-label`), no texto a la vista: se busca su opción.
+      'Del más antiguo al más reciente',
       ...folios,
     ],
     'credito-y-cobranza/04-estado-de-cuenta': [
@@ -504,7 +505,8 @@ export function textosEsperados(extra) {
       'Saldo final',
       ...folios,
     ],
-    'credito-y-cobranza/05-saldos-a-favor': ['Saldos a favor', extra.saldoFavor?.cliente, 'Saldo'],
+    // El cliente elegido queda en el valor del combo, que no es texto a la vista (corrida 52740956892): se busca el total.
+    'credito-y-cobranza/05-saldos-a-favor': ['Saldos a favor', 'Con saldo', 'Saldo a favor total'],
     'credito-y-cobranza/06-saldos-iniciales': [
       'Saldos iniciales',
       'Resultado de la simulación',
