@@ -1,9 +1,9 @@
-Latido: 2026-12-29 21:52 CDMX · estado: ESPERANDO · hito: 1143 VERDE, listo para fusionar; CI de 1147; 1301 y 777 en local
+Latido: 2026-12-29 21:57 CDMX · estado: TRABAJANDO · hito: corrigiendo rojo Linux de 1147 (root) y base a main
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1147; IT-1301 y 777 en local sin push.
+- Tarea en curso: 1147; IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2152,3 +2152,6 @@ Orden: 1143 → 1147 → IT-1307 → IT-1301 → 777 → 684. **IT-1301 y 777 ya
 
 ## **1143 (IT-1300) LISTO PARA FUSIONAR** (21:52 CDMX) · `3d86fd2f2` · Opus PASA · 16 pass, 0 fallos reales (los 3 «fail» son corridas canceladas)
 En Windows las partes A y B (MySQL real) se ejecutaron y pasan, incluido el candado ajeno sin `DROP`. Tras fusionarlo, cambio la base de **1147** a `main`.
+
+## Enterado 21:57 (21:57 CDMX)
+1147: simulo la ilegibilidad con fallo inyectado (no permisos), reviso que ningún otro caso dependa de permisos que root ignora, base a `main`, un push. Te doy el sha. IT-1307 la escribo al fusionarlo.
