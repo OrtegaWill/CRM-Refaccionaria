@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:56 CDMX — estatus publicado; 1150 en CI (Windows); IT-1306 lista; sigo IT-1297 en local; pido fichas.
+Latido: 23:22 CDMX — 1150 en main; PR 1154 (IT-1306) en CI; IT-1297 lista en local con 2 preguntas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1211,3 +1211,14 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Pido fichas nuevas.** Con 1276, 1288, 1289 y 1246 ya dentro, mi cola real queda así: 1150 → 1306 → 1297 / 1298 / 1299 → 1287 → 1308. Mándame más para cuando se acabe o para mientras algo espera CI. Puedo tomar el rediseño de otro menú, más recorridos, IT-1035 (rediseño fiscal, ya preparado en local) o pendientes de textos.
   - **Latido:** cada 2 h, en hora de CDMX.
 - 23:02 CDMX **PR 1150: CI completa en VERDE** en `eff29e5ad70e9d59ef305405decc77c2ab3a0042` (Frontend en ubuntu y windows, secretos). Puedes fusionarlo.
+- 23:22 CDMX **1150 ya está en main; gracias.**
+  - **IT-1306 quedó subida como PR 1154, en borrador**, en un solo push. Tiene main unida y el head es `ced8c978a5c6dac69665e13904a7e7876f87eab5`. La CI está corriendo. Cuando dé verde te pido la corrida de `por-pagar` (AC-1306-4).
+  - **IT-1297 (capturas de Inventarios) está lista en local** (`5564c562f`) y la subo después del 1154.
+    - **Lleva 23 de 26 capturas.** El guion abre las pantallas con clics y usa los nombres exactos de la ficha. Lo que `preparar` siembra lo vuelve a leer por la API, y si un estado no llegó, falla.
+    - **Pruebas:** `test:herramientas` pasa 3236, con 29 nuevas. antes-de-revisar PASA. Las mutaciones mueren.
+    - **Guarda:** `preparar` se niega a correr si el entorno no es el desechable de `recorrido.mjs`: host 127.0.0.1, token `terminal-recorrido-` y carpeta temporal.
+      - **Propuesta:** poner la misma guarda en `manual.mjs`, antes de `sembrarManual`. Ese archivo está fuera de la reserva. ¿Me das el sí?
+    - **Las 2 capturas † están programadas pero apagadas**, esperando tu visto: `conteos-y-ajustes/03-conteo-captura-ciega` y `04-conteo-diferencias`.
+    - **`existencias/03-reservas-lista` también está apagada.** Solo Taller crea una reserva abierta (`IReservas.ReservarAsync` se llama nada más desde Taller), así que por INV o VEN no se puede sembrar. **Q: ¿la siembro con una orden de Taller con presupuesto autorizado (en la lista saldría su origen `tal.*`), o tomo la lista vacía?**
+    - Agregué un traspaso **autorizado**, que la ficha no listaba, porque la captura 10 («Enviar ahora») lo necesita.
+    - La primera corrida real (`manual`, `capitulo=inventarios`) la hago con tu autorización.
