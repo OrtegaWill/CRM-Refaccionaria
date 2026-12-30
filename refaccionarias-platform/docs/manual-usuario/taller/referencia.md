@@ -104,16 +104,16 @@ Los botones de acción de la orden aparecen solo cuando el estado y su permiso l
 | **Editar la recepción** | Lleva a la pestaña **Recepción**. | Antes de la aceptación. | **Abrir órdenes de servicio, capturar la recepción, la aceptación y las fotografías de ingreso** <!-- permiso: tal.orden.abrir --> | «La recepción ya fue aceptada y no puede cambiarse.» <!-- error: tal.recepcion.ya_aceptada --> |
 | **Registrar la aceptación** | Abre **Aceptación del cliente** en **Recepción**. | Orden sin aceptación. | El mismo | «La recepción cambió mientras el cliente firmaba. Revísela y pida que firme de nuevo.» <!-- error: tal.recepcion.cambio --> |
 | **Asignar** | Abre **Asignación**. | Para poner técnicos, bahía y actividades. | **Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios** <!-- permiso: tal.asignacion.administrar --> | Vea [Asignar técnico y bahía](03-asignar-y-ejecutar-el-trabajo.md#asignar-técnico-y-bahía). |
-| **Crear presupuesto** | Crea la primera versión. | Tras el diagnóstico. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «Ya hay un borrador abierto en esta orden.» |
-| **Terminar el trabajo** | Pasa la orden a control de calidad. | Con todo terminado. | **Iniciar, pausar y terminar actividades de trabajo** <!-- permiso: tal.actividad.registrar --> | «El trabajo no se puede terminar todavía: revise las condiciones pendientes.» |
-| **Control de calidad** | Abre la revisión. | Orden en control de calidad. | **Registrar el resultado del control de calidad** <!-- permiso: tal.calidad.liberar --> | «No puede pasar con una prueba incorrecta.» |
-| **Cerrar la orden** | Lleva al cierre en **Entrega**. | Tras la calidad. | **Cerrar técnicamente la orden** <!-- permiso: tal.orden.cerrar --> | «La orden no se puede cerrar todavía: revise las condiciones pendientes (BR-TAL-011).» |
-| **Cobro complementario** | Lleva al cobro complementario en **Entrega**. | Con consumo sin cobrar. | El mismo | «Se pide cobrar más de lo consumido y no cobrado. Revise las cantidades.» |
-| **Pasar a crédito** | Lleva a **Entrega**. | Orden lista para entrega con saldo. | **Entregar la unidad al cliente** <!-- permiso: tal.orden.entregar --> | «El cliente no tiene línea de crédito.» |
-| **Entregar la unidad** | Lleva a **Entrega**. | Orden lista para entrega. | El mismo | «La unidad ya se había entregado.» |
-| **Reingresar** | Abre **Reingresar una pieza**. | Orden lista para entrega, entregada o cancelada. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registre la devolución en ventas.» |
-| **Cancelar la orden** | Abre la cancelación. | Orden que no se trabajará. | **Cancelar una orden; con límite 0 pide autorización** <!-- permiso: tal.orden.cancelar --> | «Hay refacciones entregadas sin devolver ni clasificar: la orden no se cancela (BR-TAL-017).» |
-| **Clasificar consumo** | Abre **Refacciones que no regresan**. | Antes de cancelar, con piezas entregadas. | El mismo | «No se clasifica más de lo que se consumió (BR-TAL-021).» |
+| **Crear presupuesto** | Crea la primera versión. | Tras el diagnóstico. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «Ya hay un borrador abierto en esta orden.» <!-- error: tal.presupuesto.borrador_abierto --> |
+| **Terminar el trabajo** | Pasa la orden a control de calidad. | Con todo terminado. | **Iniciar, pausar y terminar actividades de trabajo** <!-- permiso: tal.actividad.registrar --> | «El trabajo no se puede terminar todavía: revise las condiciones pendientes.» <!-- error: tal.orden.trabajo_incompleto --> |
+| **Control de calidad** | Abre la revisión. | Orden en control de calidad. | **Registrar el resultado del control de calidad** <!-- permiso: tal.calidad.liberar --> | «No puede pasar con una prueba incorrecta.» <!-- error: tal.calidad.prueba_incorrecta --> |
+| **Cerrar la orden** | Lleva al cierre en **Entrega**. | Tras la calidad. | **Cerrar técnicamente la orden** <!-- permiso: tal.orden.cerrar --> | «La orden no se puede cerrar todavía: revise las condiciones pendientes (BR-TAL-011).» <!-- error: BR-TAL-011 --> |
+| **Cobro complementario** | Lleva al cobro complementario en **Entrega**. | Con consumo sin cobrar. | El mismo | «Se pide cobrar más de lo consumido y no cobrado. Revise las cantidades.» <!-- error: tal.cobro_complementario.excede --> |
+| **Pasar a crédito** | Lleva a **Entrega**. | Orden lista para entrega con saldo. | **Entregar la unidad al cliente** <!-- permiso: tal.orden.entregar --> | «El cliente no tiene línea de crédito.» <!-- error: fin.credito.sin_linea --> |
+| **Entregar la unidad** | Lleva a **Entrega**. | Orden lista para entrega. | El mismo | «La unidad ya se había entregado.» <!-- error: tal.entrega.ya_registrada --> |
+| **Reingresar** | Abre **Reingresar una pieza**. | Orden lista para entrega, entregada o cancelada. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registre la devolución en ventas.» <!-- error: tal.reingreso.sin_devolucion --> |
+| **Cancelar la orden** | Abre la cancelación. | Orden que no se trabajará. | **Cancelar una orden; con límite 0 pide autorización** <!-- permiso: tal.orden.cancelar --> | «Hay refacciones entregadas sin devolver ni clasificar: la orden no se cancela (BR-TAL-017).» <!-- error: BR-TAL-017 --> |
+| **Clasificar consumo** | Abre **Refacciones que no regresan**. | Antes de cancelar, con piezas entregadas. | El mismo | «No se clasifica más de lo que se consumió (BR-TAL-021).» <!-- error: BR-TAL-021 --> |
 | **Ver el expediente de la unidad** | Abre el expediente. | Para ver la historia de la unidad. | **Leer todas las órdenes de la sucursal, el tablero y el expediente de la unidad** <!-- permiso: tal.orden.consultar_todas --> | «No tiene permiso para ver el expediente.» |
 | **Atender en esta orden** | Liga una recomendación anterior a esta orden, tras confirmar con **Atender**. | Recomendación pendiente de otra orden. | El anterior y **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | El mensaje del error. |
 | **Volver a las órdenes** | Regresa a la lista. | Orden de otra sucursal o que no existe. | **Leer órdenes de servicio; sin consultar_todas, solo las asignadas** <!-- permiso: tal.orden.consultar --> | — |
@@ -142,8 +142,8 @@ Los hallazgos, cada uno con su número, gravedad, clase y estado (**Atendido** o
 |---|---|---|---|---|
 | **Agregar hallazgo** | Abre **Hallazgo nuevo**. | Al encontrar algo. | **Registrar hallazgos del diagnóstico** <!-- permiso: tal.diagnostico.registrar --> | «Describa lo que se encontró.» |
 | **Guardar hallazgo**, **Cancelar** | Guardan o cierran el hallazgo. | Al capturar. | El mismo | «Elija la gravedad.» |
-| **Editar** | Cambia un hallazgo abierto. | Para corregirlo. | El mismo | «Ese hallazgo ya está en un presupuesto presentado y no se cambia.» |
-| **Descartar**, **Descartar hallazgo** | Descarta el hallazgo con su motivo. | Si no procede. | El mismo | «Ese hallazgo ya no está abierto.» |
+| **Editar** | Cambia un hallazgo abierto. | Para corregirlo. | El mismo | «Ese hallazgo ya está en un presupuesto presentado y no se cambia.» <!-- error: tal.hallazgo.ya_presupuestado --> |
+| **Descartar**, **Descartar hallazgo** | Descarta el hallazgo con su motivo. | Si no procede. | El mismo | «Ese hallazgo ya no está abierto.» <!-- error: tal.hallazgo.no_abierto --> |
 | **Fotografías**, **Ver** | Muestran y descargan las fotografías del hallazgo. | Para consultarlas. | **Leer órdenes de servicio; sin consultar_todas, solo las asignadas** <!-- permiso: tal.orden.consultar --> | El mensaje del error. |
 
 Campos: **Qué se encontró**, **Gravedad** (**Baja**, **Media**, **Alta**), **Clase** (**Necesario**, **Recomendación**), **Motivo del descarte** y **Agregar fotografías**.
@@ -156,16 +156,16 @@ Cada versión con su estado, **Vencido** si pasó su vigencia, «Vigente hasta»
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Crear presupuesto**, **Nueva versión**, **Presupuesto complementario** | Crea una versión. | Sin borrador abierto. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «Ya hay un borrador abierto en esta orden.» |
+| **Crear presupuesto**, **Nueva versión**, **Presupuesto complementario** | Crea una versión. | Sin borrador abierto. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «Ya hay un borrador abierto en esta orden.» <!-- error: tal.presupuesto.borrador_abierto --> |
 | **Agregar línea**, **Agregar al presupuesto**, **Guardar línea** | Agregan o guardan una línea. | Versión en borrador. | El mismo | «Elija un concepto del catálogo.» |
 | **Buscar**, **Buscar por vehículo**, **Buscar partes**, **Cambiar** | Buscan en el catálogo o en las partes del vehículo de la unidad. | Al elegir el artículo. | El mismo; **Buscar por vehículo** solo si la unidad tiene vehículo y la persona puede consultar el catálogo y las unidades | «No hay coincidencias. Pruebe con otro texto o código.» |
-| **Editar**, **Retirar** | Cambian o quitan una línea. | Versión en borrador. | El mismo | «Esa línea ya no se puede cambiar.» |
-| **Presentar al cliente por** | Presenta la versión con el total que se ve. | Con las líneas listas. | El mismo | «Los precios cambiaron. Revise el total nuevo y vuelva a presentarlo.» |
+| **Editar**, **Retirar** | Cambian o quitan una línea. | Versión en borrador. | El mismo | «Esa línea ya no se puede cambiar.» <!-- error: tal.linea.no_editable --> |
+| **Presentar al cliente por** | Presenta la versión con el total que se ve. | Con las líneas listas. | El mismo | «Los precios cambiaron. Revise el total nuevo y vuelva a presentarlo.» <!-- error: tal.presupuesto.desactualizado --> |
 | **Imprimir** | Descarga el presupuesto en PDF. | Para el cliente. | **Ver precios, descuentos, impuestos y totales de las órdenes** <!-- permiso: tal.importe.consultar --> | El mensaje del error. |
-| **Autorización del cliente** | Abre la decisión del cliente. | Versión presentada y vigente. | **Registrar la autorización o el rechazo del cliente** <!-- permiso: tal.presupuesto.registrar_autorizacion --> | «El presupuesto venció. Cree una versión nueva.» |
-| **Registrar la decisión del cliente** | Guarda lo autorizado y lo rechazado. | Con todas las líneas decididas. | El mismo | «Esa versión ya no es la vigente. Revise la actual y pida la autorización de nuevo.» |
-| **Corregir la autorización** | Corrige la última decisión. | Orden autorizada, en proceso o en espera de refacción. | El mismo | «Esa línea ya tiene trabajo o entrega: su decisión no puede cambiar.» |
-| **Descartar versión**, **Descartar** | Descarta un borrador o un complementario sin respuesta. | Si ya no sirve. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «El presupuesto no admite esa acción en el estado actual.» |
+| **Autorización del cliente** | Abre la decisión del cliente. | Versión presentada y vigente. | **Registrar la autorización o el rechazo del cliente** <!-- permiso: tal.presupuesto.registrar_autorizacion --> | «El presupuesto venció. Cree una versión nueva.» <!-- error: tal.presupuesto.vencido --> |
+| **Registrar la decisión del cliente** | Guarda lo autorizado y lo rechazado. | Con todas las líneas decididas. | El mismo | «Esa versión ya no es la vigente. Revise la actual y pida la autorización de nuevo.» <!-- error: tal.presupuesto.version_no_vigente --> |
+| **Corregir la autorización** | Corrige la última decisión. | Orden autorizada, en proceso o en espera de refacción. | El mismo | «Esa línea ya tiene trabajo o entrega: su decisión no puede cambiar.» <!-- error: tal.autorizacion.linea_con_trabajo --> |
+| **Descartar versión**, **Descartar** | Descarta un borrador o un complementario sin respuesta. | Si ya no sirve. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «El presupuesto no admite esa acción en el estado actual.» <!-- error: tal.presupuesto.estado_no_valido --> |
 | **Volver al presupuesto**, **Cancelar**, **Cerrar** | Salen de la autorización. | Al terminar o desistir. | Ninguno | — |
 
 Campos de la línea: **Tipo de línea**, **Mano de obra libre (sin concepto del catálogo)**, **Buscar en el catálogo**, **Filtrar las partes del vehículo (opcional)**, **Descripción**, **Cantidad**, **Precio por unidad** o **Precio convenido (vacío: el de lista)**, **Tiempo estimado en minutos (opcional)**, **Descuento a mano en % (opcional)** (de más de 0 a 100), **Técnico (opcional)**, **Almacén** y **Hallazgo que atiende (opcional)**. De la versión: **Versión** (si hay más de una) y **Observaciones (opcional)**. De la autorización: **Autoriza** o **No autoriza** por línea, **Nombre de quien autoriza**, **Medio** (**Presencial**, **Teléfono**, **Mensaje**), **Evidencia** (**Firma en pantalla**, **Archivo**), **Hoja firmada** o **Captura del mensaje** (imagen o PDF), **Nota de lo conversado** u **Observaciones (opcional)** y **Motivo de la corrección**.
@@ -178,15 +178,15 @@ Las refacciones autorizadas con lo presupuestado, autorizado, entregado, devuelt
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Solicitar todo lo pendiente**, **Solicitar** | Avisan al almacén que surta. | Orden autorizada, en proceso o en espera de refacción. | **Solicitar el surtido de refacciones de una orden** <!-- permiso: tal.refaccion.solicitar --> | «No hay nada pendiente por surtir.» |
+| **Solicitar todo lo pendiente**, **Solicitar** | Avisan al almacén que surta. | Orden autorizada, en proceso o en espera de refacción. | **Solicitar el surtido de refacciones de una orden** <!-- permiso: tal.refaccion.solicitar --> | «No hay nada pendiente por surtir.» <!-- error: tal.refaccion.nada_pendiente --> |
 | **Completar reservas** | Aparta lo que ya hay en existencia. | Si faltaba existencia. | El mismo | El mensaje del error. |
 | **Ver entregas** | Muestra entregas y devoluciones de la refacción. | Para revisarlas. | **Leer órdenes de servicio; sin consultar_todas, solo las asignadas** <!-- permiso: tal.orden.consultar --> | — |
-| **Ajustar lo requerido**, **Ajustar** | Registra lo autorizado que ya no hace falta. | Si sobra. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «Lo no requerido pasa de lo que se puede dejar de requerir.» |
-| **Sustituir** | Cambia la pieza por otra. | Pieza equivocada o sin existencia. | El mismo | «Elija una pieza distinta de la original.» |
-| **Devolver** | Abre la devolución. | Pieza entregada que regresa. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «No se devuelve más de lo que queda de esa entrega (BR-TAL-009).» |
-| **Cancelar línea**, **Cancelar la línea** | Cancela una mano de obra autorizada. | Si ya no se hará. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «La línea ya tiene trabajo terminado: no se cancela; lo hecho se cobra como se autorizó.» |
+| **Ajustar lo requerido**, **Ajustar** | Registra lo autorizado que ya no hace falta. | Si sobra. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «Lo no requerido pasa de lo que se puede dejar de requerir.» <!-- error: tal.refaccion.no_requerida_excede --> |
+| **Sustituir** | Cambia la pieza por otra. | Pieza equivocada o sin existencia. | El mismo | «Elija una pieza distinta de la original.» <!-- error: tal.sustitucion.mismo_concepto --> |
+| **Devolver** | Abre la devolución. | Pieza entregada que regresa. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «No se devuelve más de lo que queda de esa entrega (BR-TAL-009).» <!-- error: BR-TAL-009 --> |
+| **Cancelar línea**, **Cancelar la línea** | Cancela una mano de obra autorizada. | Si ya no se hará. | **Elaborar y enviar presupuestos y sus líneas** <!-- permiso: tal.presupuesto.elaborar --> | «La línea ya tiene trabajo terminado: no se cancela; lo hecho se cobra como se autorizó.» <!-- error: tal.linea.con_trabajo_hecho --> |
 | **Cancelar actividad**, **Cancelar la actividad** | Cancela una actividad abierta. | Si ya no se hará. | **Iniciar, pausar y terminar actividades de trabajo** <!-- permiso: tal.actividad.registrar --> | «Escriba el motivo.» |
-| **Corregir tramo**, **Guardar la corrección** | Corrige inicio y fin de un tramo. | Hora mal registrada. | **Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios** <!-- permiso: tal.asignacion.administrar --> | «El tramo se encima con otro tramo del mismo técnico.» |
+| **Corregir tramo**, **Guardar la corrección** | Corrige inicio y fin de un tramo. | Hora mal registrada. | **Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios** <!-- permiso: tal.asignacion.administrar --> | «El tramo se encima con otro tramo del mismo técnico.» <!-- error: tal.actividad.tramo_traslapado --> |
 | **No cancelar**, **No corregir** | Cierran sin cambios. | Al desistir. | Ninguno | — |
 
 Campos: **No requerida**, **Buscar la pieza nueva**, **Cantidad**, **Motivo**, **Inicio**, **Fin**. Los de **Devolver** están en [Surtido del taller](#surtido-del-taller).
@@ -200,13 +200,13 @@ El cierre (**Condiciones de cierre**, **Qué se cobra**, totales y **Anticipos**
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Ir a la actividad**, **Ir a calidad**, **Ir al presupuesto**, **Ir a las refacciones** | Llevan a lo que falta para cerrar. | Condición que dice **Falta**. | **Cerrar técnicamente la orden** <!-- permiso: tal.orden.cerrar --> | — |
-| **No cobrar…**, **Sí cobrar** | Marcan o desmarcan lo que no se cobra. | Antes de cerrar. | El mismo | «Lo que se deja de cobrar pasa de lo consumido (BR-TAL-021).» |
-| **Cerrar y generar documento por**, **Cerrar sin cobro**, **Cerrar con lo no cobrado** | Cierran la orden. | Con las condiciones cumplidas. | El mismo, y para cobrar **Ver precios, descuentos, impuestos y totales de las órdenes** <!-- permiso: tal.importe.consultar --> | «Revise el nuevo total y vuelva a cerrar.» |
-| **Calcular total**, **Cobrar** | Calculan y generan el cobro complementario. | Consumo sin cobrar. | **Cerrar técnicamente la orden** <!-- permiso: tal.orden.cerrar --> | «La orden ya tiene un cobro complementario vigente: si está mal, cancélelo en ventas y emita otro.» |
-| **Volver a cerrar** | Abre el **Nuevo cierre**. | Documento principal cancelado. | El mismo | «El documento principal está cancelado: primero vuelva a cerrar la orden.» |
+| **No cobrar…**, **Sí cobrar** | Marcan o desmarcan lo que no se cobra. | Antes de cerrar. | El mismo | «Lo que se deja de cobrar pasa de lo consumido (BR-TAL-021).» <!-- error: BR-TAL-021 --> |
+| **Cerrar y generar documento por**, **Cerrar sin cobro**, **Cerrar con lo no cobrado** | Cierran la orden. | Con las condiciones cumplidas. | El mismo, y para cobrar **Ver precios, descuentos, impuestos y totales de las órdenes** <!-- permiso: tal.importe.consultar --> | «Revise el nuevo total y vuelva a cerrar.» <!-- error: ven.calculo.desactualizado --> |
+| **Calcular total**, **Cobrar** | Calculan y generan el cobro complementario. | Consumo sin cobrar. | **Cerrar técnicamente la orden** <!-- permiso: tal.orden.cerrar --> | «La orden ya tiene un cobro complementario vigente: si está mal, cancélelo en ventas y emita otro.» <!-- error: tal.cobro_complementario.ya_vigente --> |
+| **Volver a cerrar** | Abre el **Nuevo cierre**. | Documento principal cancelado. | El mismo | «El documento principal está cancelado: primero vuelva a cerrar la orden.» <!-- error: tal.cobro_complementario.principal_cancelado --> |
 | **Ya se cobró, revisar** | Vuelve a leer el estado del pago. | Tras cobrar en caja. | **Entregar la unidad al cliente** <!-- permiso: tal.orden.entregar --> | — |
-| **Pasar a crédito** | Pasa a crédito lo que falta por pagar. | Cliente con crédito. | El mismo | «El crédito pide un cliente identificado.» |
-| **Entregar la unidad**, **Entregar con saldo** | Registran la entrega. | Orden lista para entrega. | El mismo | «La entrega lleva la firma del cliente o el motivo por el que no firma.» |
+| **Pasar a crédito** | Pasa a crédito lo que falta por pagar. | Cliente con crédito. | El mismo | «El crédito pide un cliente identificado.» <!-- error: ven.credito.cliente_no_identificado --> |
+| **Entregar la unidad**, **Entregar con saldo** | Registran la entrega. | Orden lista para entrega. | El mismo | «La entrega lleva la firma del cliente o el motivo por el que no firma.» <!-- error: tal.entrega.aceptacion_requerida --> |
 | **Descargar firma del cliente** | Descarga la firma de la entrega. | Unidad entregada. | **Leer todas las órdenes de la sucursal, el tablero y el expediente de la unidad** <!-- permiso: tal.orden.consultar_todas --> | El mensaje del error. |
 | **Descargar comprobante de entrega** | Descarga el comprobante en PDF. | Unidad entregada. | **Leer órdenes de servicio; sin consultar_todas, solo las asignadas** <!-- permiso: tal.orden.consultar --> | El mensaje del error, debajo del botón. |
 | **Actualizar**, **Actualizar lo consumido** | Vuelven a leer la pestaña. | Si algo cambió. | El mismo | El mensaje del error. |
@@ -229,15 +229,15 @@ Se abren desde los botones de acción. Sus campos y pasos están en [Asignar té
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Guardar asignación** | Guarda papel, técnico, bahía y fecha prometida. | Al asignar. | **Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios** <!-- permiso: tal.asignacion.administrar --> | «El técnico anterior tiene un trabajo en curso o en pausa: debe terminarlo antes del cambio.» |
-| **Retirar**, **Retirar apoyo** | Quita a un técnico de apoyo. | Si ya no apoya. | El mismo | «Solo se retira a un apoyo.» |
+| **Guardar asignación** | Guarda papel, técnico, bahía y fecha prometida. | Al asignar. | **Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios** <!-- permiso: tal.asignacion.administrar --> | «El técnico anterior tiene un trabajo en curso o en pausa: debe terminarlo antes del cambio.» <!-- error: tal.asignacion.actividad_abierta --> |
+| **Retirar**, **Retirar apoyo** | Quita a un técnico de apoyo. | Si ya no apoya. | El mismo | «Solo se retira a un apoyo.» <!-- error: tal.asignacion.no_retirable --> |
 | **Crear actividad**, **Agregar actividad** | Crean actividades para los técnicos. | Tras asignar. | El mismo e **Iniciar, pausar y terminar actividades de trabajo** <!-- permiso: tal.actividad.registrar --> | «El tiempo estimado son minutos enteros mayores que cero.» |
 | **Agregar prueba**, **Quitar prueba** | Agregan o quitan pruebas de calidad. | En la revisión. | **Registrar el resultado del control de calidad** <!-- permiso: tal.calidad.liberar --> | «Escriba qué se probó y elija el resultado.» |
-| **Pasa** | Registra que la orden pasó. | Todo correcto. | El mismo | «Quien revisa no puede haber trabajado en la orden (BR-TAL-018). La revisión la registra otra persona.» |
+| **Pasa** | Registra que la orden pasó. | Todo correcto. | El mismo | «Quien revisa no puede haber trabajado en la orden (BR-TAL-018). La revisión la registra otra persona.» <!-- error: BR-TAL-018 --> |
 | **Regresar a trabajo**, **Agregar retrabajo**, **Quitar retrabajo**, **Confirmar regreso a trabajo** | Regresan la orden a trabajo con sus retrabajos. | Algo por corregir. | El mismo | «Agregue al menos un retrabajo.» |
 | **Cerrar revisión** | Cierra la revisión; con datos capturados pregunta con **Cerrar y descartar**. | Al terminar o desistir. | Ninguno | — |
-| **Reingresar** | Regresa al almacén una pieza después del cierre. | Pieza que vuelve. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registre la devolución en ventas.» |
-| **Cancelar la orden**, **No cancelar** | Cancelan la orden o salen. | Orden que no se trabajará. | **Cancelar una orden; con límite 0 pide autorización** <!-- permiso: tal.orden.cancelar --> | «La orden tiene anticipos con saldo: devuélvalos en caja antes de cancelar.» |
+| **Reingresar** | Regresa al almacén una pieza después del cierre. | Pieza que vuelve. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registre la devolución en ventas.» <!-- error: tal.reingreso.sin_devolucion --> |
+| **Cancelar la orden**, **No cancelar** | Cancelan la orden o salen. | Orden que no se trabajará. | **Cancelar una orden; con límite 0 pide autorización** <!-- permiso: tal.orden.cancelar --> | «La orden tiene anticipos con saldo: devuélvalos en caja antes de cancelar.» <!-- error: tal.orden.anticipo_pendiente --> |
 | **Clasificar lo que no regresa**, **Clasificar** | Clasifican piezas entregadas que no regresan. | Antes de cancelar. | El mismo | «Clasifique al menos una refacción.» |
 
 ### Campos y filtros
@@ -319,12 +319,12 @@ Los trabajos asignados a la persona: **Orden** con folio y unidad, estado del tr
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Comenzar** | Empieza o reanuda el trabajo. | Trabajo pendiente o en pausa. | **Iniciar, pausar y terminar actividades de trabajo** <!-- permiso: tal.actividad.registrar --> | «Ya tiene otro trabajo corriendo.» |
-| **Pausar esa y comenzar esta**, **No** | Cambian de trabajo o lo dejan como está. | Con otro trabajo corriendo. | El mismo | «El trabajo ya cambió de estado. Se volvió a leer.» |
+| **Comenzar** | Empieza o reanuda el trabajo. | Trabajo pendiente o en pausa. | **Iniciar, pausar y terminar actividades de trabajo** <!-- permiso: tal.actividad.registrar --> | «Ya tiene otro trabajo corriendo.» <!-- error: tal.tecnico.con_actividad_en_curso --> |
+| **Pausar esa y comenzar esta**, **No** | Cambian de trabajo o lo dejan como está. | Con otro trabajo corriendo. | El mismo | «El trabajo ya cambió de estado. Se volvió a leer.» <!-- error: tal.actividad.transicion_invalida --> |
 | **Pausar** | Detiene el tiempo, con su motivo. | Trabajo en curso. | El mismo | «Escriba por qué se pausa.» |
 | **Terminar**, **Terminar trabajo** | Termina el trabajo. | Trabajo en curso. | El mismo | «Responda si quedó hecho el trabajo.» |
 | **Reportar incidencia**, **Reportar** | Registra una incidencia con fotografía. | Algo que impide trabajar. | El mismo | «Describa la incidencia.» |
-| **Pedir refacciones** | Avisa al almacén. | Faltan piezas. | **Solicitar el surtido de refacciones de una orden** <!-- permiso: tal.refaccion.solicitar --> | «No hay nada pendiente por surtir.» |
+| **Pedir refacciones** | Avisa al almacén. | Faltan piezas. | **Solicitar el surtido de refacciones de una orden** <!-- permiso: tal.refaccion.solicitar --> | «No hay nada pendiente por surtir.» <!-- error: tal.refaccion.nada_pendiente --> |
 | **Reportar trabajo adicional** | Abre la orden en **Diagnóstico**. | Hallazgo nuevo. | **Registrar hallazgos del diagnóstico** <!-- permiso: tal.diagnostico.registrar --> | — |
 | **Actualizar**, **Volver a leer** | Vuelven a leer la lista. | En cualquier momento. | **Iniciar, pausar y terminar actividades de trabajo** <!-- permiso: tal.actividad.registrar --> | **Reintentar** |
 | **Cancelar** | Cierra el formulario abierto. | Al desistir. | Ninguno | — |
@@ -358,8 +358,8 @@ Las refacciones pendientes de surtir: código y descripción, insignia **Reserva
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Entregar** | Abre la entrega y, dentro, la registra. | Pieza que se entrega al técnico. | **Entregar refacciones al técnico** <!-- permiso: tal.refaccion.entregar --> | «No hay existencia suficiente para entregar (BR-INV-006).» |
-| **Devolver** | Abre la devolución y, dentro, la registra. | Pieza entregada que regresa. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «No se devuelve más de lo que queda de esa entrega (BR-TAL-009).» |
+| **Entregar** | Abre la entrega y, dentro, la registra. | Pieza que se entrega al técnico. | **Entregar refacciones al técnico** <!-- permiso: tal.refaccion.entregar --> | «No hay existencia suficiente para entregar (BR-INV-006).» <!-- error: BR-INV-006 --> |
+| **Devolver** | Abre la devolución y, dentro, la registra. | Pieza entregada que regresa. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «No se devuelve más de lo que queda de esa entrega (BR-TAL-009).» <!-- error: BR-TAL-009 --> |
 | **Cancelar**, **Cerrar** | Cierran la entrega o la devolución. | Al desistir. | Ninguno | — |
 | **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página. | Muchos pendientes. | **Entregar refacciones al técnico** <!-- permiso: tal.refaccion.entregar --> | — |
 | **Reintentar**, **Volver a leer** | Vuelven a leer la lista. | Tras un error o sin pendientes. | El mismo | El mensaje del error. |
@@ -428,11 +428,11 @@ Ninguno propio.
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Nuevo técnico** | Abre el alta de técnico. | Persona nueva en el taller. | **Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios** <!-- permiso: tal.asignacion.administrar --> | «Ese usuario ya está registrado como técnico en la sucursal.» |
-| **Nueva bahía** | Abre el alta de bahía. | Lugar de trabajo nuevo. | El mismo | «Ya hay una bahía con ese código en la sucursal.» |
+| **Nuevo técnico** | Abre el alta de técnico. | Persona nueva en el taller. | **Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios** <!-- permiso: tal.asignacion.administrar --> | «Ese usuario ya está registrado como técnico en la sucursal.» <!-- error: tal.tecnico.ya_registrado --> |
+| **Nueva bahía** | Abre el alta de bahía. | Lugar de trabajo nuevo. | El mismo | «Ya hay una bahía con ese código en la sucursal.» <!-- error: tal.bahia.codigo_repetido --> |
 | **Guardar**, **Cancelar** | Guardan o cierran el formulario. | Al capturar. | El mismo | «El código y el nombre son obligatorios.» |
 | **Editar** | Cambia un técnico o una bahía. | Para corregir. | El mismo | El mensaje del error. |
-| **Desactivar**, **Activar** | Dejan de ofrecer o vuelven a ofrecer al técnico o la bahía. | Cuando ya no se usa o regresa. | El mismo | «El técnico tiene trabajo abierto: ciérrelo antes de desactivarlo.» |
+| **Desactivar**, **Activar** | Dejan de ofrecer o vuelven a ofrecer al técnico o la bahía. | Cuando ya no se usa o regresa. | El mismo | «El técnico tiene trabajo abierto: ciérrelo antes de desactivarlo.» <!-- error: tal.tecnico.con_trabajo_abierto --> |
 
 ### Campos y filtros
 

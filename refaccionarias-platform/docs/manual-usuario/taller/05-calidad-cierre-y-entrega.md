@@ -83,25 +83,25 @@ Si el documento principal se canceló en ventas, aparece **Volver a cerrar**: ha
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Quien revisa no puede haber trabajado en la orden (BR-TAL-018). La revisión la registra otra persona.» | Usted trabajó en la orden. | Pida a otra persona que la revise. |
+| «Quien revisa no puede haber trabajado en la orden (BR-TAL-018). La revisión la registra otra persona.» <!-- error: BR-TAL-018 --> | Usted trabajó en la orden. | Pida a otra persona que la revise. |
 | «Escriba una nota: la respuesta es «no» o «mal».» | Falta la nota de un punto. | Escríbala. |
-| «No puede pasar con una prueba incorrecta.» | Una prueba salió incorrecta. | Regrese la orden a trabajo. |
-| «Para regresar a trabajo faltan el motivo y un retrabajo.» | Faltan datos del regreso. | Complételos. |
-| «La orden ya pasó el control de calidad: otra ronda solo puede regresarla a trabajo.» | La última ronda pasó. | Solo puede regresarla a trabajo. |
-| «La orden no se puede cerrar todavía: revise las condiciones pendientes (BR-TAL-011).» | Falta alguna condición de cierre. | Use el botón de la condición que falta. |
-| «Lo que se deja de cobrar pasa de lo consumido (BR-TAL-021).» | La cantidad no cobrada es mayor que la consumida. | Corríjala. |
-| «Revise el nuevo total y vuelva a cerrar.» | El total cambió. | Revíselo y cierre otra vez. |
+| «No puede pasar con una prueba incorrecta.» <!-- error: tal.calidad.prueba_incorrecta --> | Una prueba salió incorrecta. | Regrese la orden a trabajo. |
+| «Para regresar a trabajo faltan el motivo y un retrabajo.» <!-- error: tal.calidad.retrabajo_requerido --> | Faltan datos del regreso. | Complételos. |
+| «La orden ya pasó el control de calidad: otra ronda solo puede regresarla a trabajo.» <!-- error: tal.calidad.ya_aprobada --> | La última ronda pasó. | Solo puede regresarla a trabajo. |
+| «La orden no se puede cerrar todavía: revise las condiciones pendientes (BR-TAL-011).» <!-- error: BR-TAL-011 --> | Falta alguna condición de cierre. | Use el botón de la condición que falta. |
+| «Lo que se deja de cobrar pasa de lo consumido (BR-TAL-021).» <!-- error: BR-TAL-021 --> | La cantidad no cobrada es mayor que la consumida. | Corríjala. |
+| «Revise el nuevo total y vuelva a cerrar.» <!-- error: ven.calculo.desactualizado --> | El total cambió. | Revíselo y cierre otra vez. |
 | «Esperando autorización. Cuando esté resuelta, vuelva a cerrar.» | Falta la autorización. | Espere a que la aprueben y cierre otra vez. |
 | «Hay cobro: para cerrar se necesita ver los importes.» | Le falta el permiso de importes. | Pida a otra persona que cierre. |
-| «Se pide cobrar más de lo consumido y no cobrado. Revise las cantidades.» | El cobro complementario pasa del máximo. | Corrija las cantidades. |
-| «La orden ya tiene un cobro complementario vigente: si está mal, cancélelo en ventas y emita otro.» | Ya hay un cobro complementario. | Revise el que existe. |
-| «El documento de la orden está cancelado: primero vuelva a cerrar la orden.» | El documento se canceló en ventas. | Seleccione **Volver a cerrar**. |
-| «La lectura de salida no puede ser menor que la de ingreso.» | La lectura es menor. | Corríjala. |
+| «Se pide cobrar más de lo consumido y no cobrado. Revise las cantidades.» <!-- error: tal.cobro_complementario.excede --> | El cobro complementario pasa del máximo. | Corrija las cantidades. |
+| «La orden ya tiene un cobro complementario vigente: si está mal, cancélelo en ventas y emita otro.» <!-- error: tal.cobro_complementario.ya_vigente --> | Ya hay un cobro complementario. | Revise el que existe. |
+| «El documento de la orden está cancelado: primero vuelva a cerrar la orden.» <!-- error: tal.entrega.documento_cancelado --> | El documento se canceló en ventas. | Seleccione **Volver a cerrar**. |
+| «La lectura de salida no puede ser menor que la de ingreso.» <!-- error: tal.entrega.lectura_menor --> | La lectura es menor. | Corríjala. |
 | «Escriba quién recibe.» | Falta el nombre. | Escríbalo. |
-| «La entrega lleva la firma del cliente o el motivo por el que no firma.» | Falta la aceptación. | Capture la firma, el documento o el motivo. |
-| «El cliente no tiene línea de crédito.» | El cliente no tiene crédito. | Cobre en caja. |
-| «El crédito del cliente está cancelado.» | El crédito no está vigente. | Cobre en caja. |
-| «La unidad ya se había entregado.» | Otra persona ya la entregó. | Revise la entrega guardada. |
+| «La entrega lleva la firma del cliente o el motivo por el que no firma.» <!-- error: tal.entrega.aceptacion_requerida --> | Falta la aceptación. | Capture la firma, el documento o el motivo. |
+| «El cliente no tiene línea de crédito.» <!-- error: fin.credito.sin_linea --> | El cliente no tiene crédito. | Cobre en caja. |
+| «El crédito del cliente está cancelado.» <!-- error: fin.credito.cancelada --> | El crédito no está vigente. | Cobre en caja. |
+| «La unidad ya se había entregado.» <!-- error: tal.entrega.ya_registrada --> | Otra persona ya la entregó. | Revise la entrega guardada. |
 
 ## Relacionado
 

@@ -62,26 +62,26 @@ En la pestaña **Trabajo** de la orden, abajo de las refacciones, **Mano de obra
 
 1. Cuando todas las actividades están terminadas y las refacciones entregadas, en las acciones de la orden seleccione **Terminar el trabajo**.
 2. Aparece «El trabajo quedó terminado: la orden pasó a control de calidad.»
-3. Si falta algo, aparece «El trabajo no se puede terminar todavía: revise las condiciones pendientes.» con la lista de lo que falta: actividades sin terminar, mano de obra autorizada sin realizar, refacciones autorizadas pendientes de entregar o trabajo adicional por autorizar.
+3. Si falta algo, aparece «El trabajo no se puede terminar todavía: revise las condiciones pendientes.» <!-- error: tal.orden.trabajo_incompleto --> con la lista de lo que falta: actividades sin terminar, mano de obra autorizada sin realizar, refacciones autorizadas pendientes de entregar o trabajo adicional por autorizar.
 
 ## Si algo sale mal
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Elija el técnico.» | Falta el técnico. | Elíjalo. |
-| «Escriba por qué se cambia.» | Se cambia un responsable sin motivo. | Escriba el motivo. |
-| «El técnico anterior tiene un trabajo en curso o en pausa: debe terminarlo antes del cambio.» | El técnico que sale tiene trabajo abierto. | Pídale que termine su trabajo. |
-| «El técnico está inactivo y no se puede asignar.» | El técnico fue desactivado. | Elija otro o actívelo en **Técnicos y bahías**. |
-| «La bahía está inactiva.» | La bahía fue desactivada. | Elija otra. |
-| «La orden necesita un responsable con bahía antes de comenzar el trabajo.» | Falta el responsable o su bahía. | Asígnelos. |
-| «Ya tiene otro trabajo corriendo.» | El técnico tiene otro trabajo en curso. | Páuselo antes de comenzar este. |
-| «El trabajo ya cambió de estado. Se volvió a leer.» | Otra persona cambió el trabajo. | Revise y repita si hace falta. |
+| «Escriba por qué se cambia.» <!-- error: tal.asignacion.motivo_requerido --> | Se cambia un responsable sin motivo. | Escriba el motivo. |
+| «El técnico anterior tiene un trabajo en curso o en pausa: debe terminarlo antes del cambio.» <!-- error: tal.asignacion.actividad_abierta --> | El técnico que sale tiene trabajo abierto. | Pídale que termine su trabajo. |
+| «El técnico está inactivo y no se puede asignar.» <!-- error: tal.tecnico.inactivo --> | El técnico fue desactivado. | Elija otro o actívelo en **Técnicos y bahías**. |
+| «La bahía está inactiva.» <!-- error: tal.bahia.inactiva --> | La bahía fue desactivada. | Elija otra. |
+| «La orden necesita un responsable con bahía antes de comenzar el trabajo.» <!-- error: tal.asignacion.requerida --> | Falta el responsable o su bahía. | Asígnelos. |
+| «Ya tiene otro trabajo corriendo.» <!-- error: tal.tecnico.con_actividad_en_curso --> | El técnico tiene otro trabajo en curso. | Páuselo antes de comenzar este. |
+| «El trabajo ya cambió de estado. Se volvió a leer.» <!-- error: tal.actividad.transicion_invalida --> | Otra persona cambió el trabajo. | Revise y repita si hace falta. |
 | «Escriba por qué se pausa.» | Falta el motivo de la pausa. | Escríbalo. |
 | «Responda si quedó hecho el trabajo.» | Falta la respuesta. | Elija **Sí** o **No**. |
 | «Describa la incidencia.» | Falta la descripción. | Escríbala. |
 | «Espere a que suban las fotografías.» | Hay fotos subiendo. | Espere y vuelva a intentar. |
-| «La línea ya tiene trabajo terminado: no se cancela; lo hecho se cobra como se autorizó.» | La mano de obra ya se hizo. | Déjela como está. |
-| «El tramo se encima con otro tramo del mismo técnico.» | Las horas chocan con otro tramo. | Corrija las horas. |
+| «La línea ya tiene trabajo terminado: no se cancela; lo hecho se cobra como se autorizó.» <!-- error: tal.linea.con_trabajo_hecho --> | La mano de obra ya se hizo. | Déjela como está. |
+| «El tramo se encima con otro tramo del mismo técnico.» <!-- error: tal.actividad.tramo_traslapado --> | Las horas chocan con otro tramo. | Corrija las horas. |
 | «El fin debe ser posterior al inicio.» | Las horas están al revés. | Corríjalas. |
 | «Termina el trabajo el técnico responsable de la orden o el jefe de taller.» | Usted no es el responsable de la orden. | Pida al responsable o al jefe de taller que lo haga. |
 

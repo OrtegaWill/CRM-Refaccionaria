@@ -57,12 +57,12 @@ Al recibir una unidad, el asistente usa la lista de ingreso activa de su tipo de
 |---|---|---|
 | «No tiene permiso para configurar el taller.» | Su rol no tiene el permiso. | Pida a quien administra la sucursal que lo revise. |
 | «Elija el usuario.» | Falta el usuario del técnico. | Elíjalo. |
-| «Ese usuario ya está registrado como técnico en la sucursal.» | Ya existe ese técnico. | Edite el que existe. |
-| «Ese usuario no existe o está inactivo.» | El usuario no está activo. | Actívelo en Administración. |
-| «El técnico tiene trabajo abierto: ciérrelo antes de desactivarlo.» | El técnico tiene un trabajo sin cerrar. | Pida que lo termine. |
+| «Ese usuario ya está registrado como técnico en la sucursal.» <!-- error: tal.tecnico.ya_registrado --> | Ya existe ese técnico. | Edite el que existe. |
+| «Ese usuario no existe o está inactivo.» <!-- error: tal.tecnico.usuario_no_valido --> | El usuario no está activo. | Actívelo en Administración. |
+| «El técnico tiene trabajo abierto: ciérrelo antes de desactivarlo.» <!-- error: tal.tecnico.con_trabajo_abierto --> | El técnico tiene un trabajo sin cerrar. | Pida que lo termine. |
 | «El código y el nombre son obligatorios.» | Faltan datos de la bahía. | Escríbalos. |
-| «Ya hay una bahía con ese código en la sucursal.» | El código se repite. | Use otro. |
-| «La bahía tiene órdenes asignadas: ciérrelas antes de desactivarla.» | La bahía está ocupada. | Cambie la asignación de esas órdenes. |
+| «Ya hay una bahía con ese código en la sucursal.» <!-- error: tal.bahia.codigo_repetido --> | El código se repite. | Use otro. |
+| «La bahía tiene órdenes asignadas: ciérrelas antes de desactivarla.» <!-- error: tal.bahia.ocupada --> | La bahía está ocupada. | Cambie la asignación de esas órdenes. |
 | «Escriba el nombre de la lista.» | Falta el nombre. | Escríbalo. |
 | «Escriba el texto de cada punto o quítelo.» | Hay un punto vacío. | Escriba su texto o quítelo. |
 | «Ya hay otra lista activa para ese tipo de unidad y momento.» <!-- error: tal.lista.repetida --> | Solo puede haber una lista activa por tipo y momento. | Desactive la otra o cambie el tipo. |
