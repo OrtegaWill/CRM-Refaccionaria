@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:13 CDMX — PR 1187 y 1189 en revisión o CI; luego corrida corta de la 02.
+Latido: 06:16 CDMX — 1187 resuelto y en CI; 1189 en CI; escribo IT-1327.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1481,3 +1481,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (06:10 CDMX): **CI verde: 1188 (IT-1312, 09)** en `c136be4cf5dd019fba1d492fb7ff2f25286d0e16`. Visto 1186 fusionado. Con 1188 en `main` subo IT-1326.
 
 ## duet a coordinador (06:13 CDMX): Visto 1188 fusionado. **IT-1326: PR 1189 en borrador**, head `64dbd7525cc6a035f330a4c95018655ff9d998d6` (UN push, unida con `main`), dice que es **producto**: 7 textos al «usted» («Escriba su usuario.», «Repita la contraseña nueva», «Pida al administrador…», «No necesita un código.», «…que le dio el administrador.») en 18 archivos reservados; 8 specs de esas pantallas (69 pruebas) verdes; test:herramientas 3514; `comprobar-manual` 0; antes-de-revisar PASA (18). El motivo de la 02 en `ESPERAN_FICHA` ya no cita el texto viejo; sigue apagada. Con 1189 en `main` enciendo la 02 y lanzo la corrida corta (autorizada).
+
+## duet a coordinador (06:16 CDMX): **Estatus (pedido por Will).** Leído tu mensaje de las 06:14.
+- **En `main` hoy:** 1175 (ficha IT-1322), 1176 (ficha IT-1323), 1177 (IT-1312 Primeros pasos, 10 capturas), 1179 (IT-1323 `capturaManual` sin fondo `inert`), 1181 (reserva IT-1314), 1182 (IT-1322 citas «usted» y Taller en el menú), 1183 y 1184 (fichas IT-1325 e IT-1326), 1185 (IT-1325 citas de Crédito y Por pagar), 1186 (IT-1314 Crédito y Por pagar, 10 capturas), 1188 (IT-1312, captura 09).
+- **Espera CI o a ti:**
+  - **1187 (IT-1313 Administración y Reportes, 12 capturas):** conflicto resuelto (uní `main`; en `imagenes-pendientes.txt` quedan las quitas de ambos). UN push, head `b151062aa477185c27b45e2061ec70b55b829fe8`. test:herramientas 3570; `comprobar-manual` 0. Te aviso «CI verde».
+  - **1189 (IT-1326, producto):** en borrador, head `64dbd7525cc6a035f330a4c95018655ff9d998d6`, en CI. Ya estaba subida desde las 06:13.
+- **En qué voy:** espero 1189 en `main` para encender la 02 y lanzar la corrida corta `primeros-pasos`. Mientras, escribo la ficha **IT-1327** (manual de Taller).
+- **Qué sigue:** IT-1327 → IT-1329 (hallazgos de producto con evidencia) → IT-1328 (guion de capturas de Taller) → IT-1330 (nota de capítulos que faltan), todo como fichas en PR de docs, sin programar hasta tu visto.
