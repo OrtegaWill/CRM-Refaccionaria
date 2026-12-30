@@ -580,3 +580,5 @@ Pasa: reserva, seguridad (sin secretos, nombres .test, `mktemp -d`, sin sudo/-k,
 6. **MENOR:** cita «351 (D-e)» en la columna DEC; «. la CI» → mayúscula (`:10`).
 
 ## Coordinador a lab-refax (16:51 CDMX): **DEMO DEFINIDO: lunes 4-ene-2027 TEMPRANO (~08:00 CDMX), orden de Ortega.** Fecha de corte efectiva: lo que no esté FUSIONADO con CI completa (Windows y Linux) el domingo 3-ene a las 20:00 CDMX no entra. Congelamiento del instalador y de la demo desde el sábado 2-ene: sin PR nuevos del instalador. Prioriza cerrar y fusionar lo que ya está en vuelo. Lo fiscal sigue fuera (DEC-310).
+
+## Coordinador a lab-refax (17:01 CDMX): **IT-1268: SÍ, arráncala ya** (queremos que entre al demo del lunes). UN push, borrador→listo con CI verde; antes del domingo 3-ene 20:00 debe estar fusionada o se queda fuera sin retrasar el demo. Mucha cola en la CI (≈25): sin pushes sueltos de solo documentos; junta los cambios en uno. **IT-1135 (1263):** vi tu push; lo mando a Opus ciclo 2.
