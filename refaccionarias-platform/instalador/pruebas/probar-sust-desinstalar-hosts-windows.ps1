@@ -26,13 +26,34 @@ foreach ($n in 'Get-Service', 'Stop-Service', 'sc.exe', 'Get-ScheduledTask', 'Un
     if ((Get-Command $n).CommandType -ne 'Function') { throw "FALLA  $n no está sustituido; no se ejecuta la copia para no tocar el equipo" }
 }
 
+# Candado compartido desde el byte 8: todos leen y nadie escribe ahí. Quien trunca el archivo antes de escribir (WriteAllBytes) lo deja vacío.
+if (-not ('It1296.Candado' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace It1296 {
+    public static class Candado {
+        [StructLayout(LayoutKind.Sequential)] struct O { public IntPtr a; public IntPtr b; public uint bajo; public uint alto; public IntPtr evento; }
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool LockFileEx(IntPtr h, uint banderas, uint reservado, uint bajo, uint alto, ref O o);
+        public static bool Compartido(IntPtr h) { O o = new O(); o.bajo = 8; return LockFileEx(h, 0, 0, 0x100000, 0, ref o); }
+    }
+}
+'@
+}
+function Bloquear([string]$Ruta) {
+    $c = [IO.File]::Open($Ruta, 'Open', 'Read', 'ReadWrite')
+    if (-not [It1296.Candado]::Compartido($c.SafeFileHandle.DangerousGetHandle())) { $c.Dispose(); throw 'FALLA  no se pudo bloquear el hosts de prueba' }
+    return $c
+}
+
 # -Carpeta no admite espacios, acentos ni nombres cortos (~): la temporal del ejecutor o la ruta larga de la temporal del usuario; si no sirve, la pública.
 $base = $env:RUNNER_TEMP; if (-not $base) { $base = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp' }
 if ($base -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$') { $base = $env:PUBLIC }
 $T = Join-Path $base ('it1296-' + [Guid]::NewGuid().ToString('N'))
-$ubicacion = (Get-Location).Path; $directorio = [Environment]::CurrentDirectory
+$ubicacion = (Get-Location).Path; $directorio = [Environment]::CurrentDirectory; $temporalAntes = $env:TMP
 New-Item -ItemType Directory $T | Out-Null
 try {
+    $env:TMP = $T   # aquí quedan las copias que haga desinstalar
     $hostsPrueba = Join-Path $T 'hosts'
     $copia = Join-Path $T 'guiones'; New-Item -ItemType Directory (Join-Path $copia 'lib') | Out-Null
     Copy-Item -LiteralPath (Join-Path $Guiones 'lib\comun.ps1') (Join-Path $copia 'lib\comun.ps1')
@@ -111,6 +132,37 @@ try {
     Desinstalar $inst
     Afirmar (-not $script:fallo -and (Quedo "127.0.0.1 localhost`r192.0.2.8 ultimo.prueba.test`r`n")) '8: solo CR, la propia en medio: se quita y lo demás conserva sus finales'
 
+    # Una escritura que falla de verdad: hosts no queda vacío ni cambiado.
+    Nueva; $con = $antes + (Marca $inst) + "`r`n" + $despues; Escribir $con
+    $candado = Bloquear $hostsPrueba
+    try { Desinstalar $inst } finally { $candado.Dispose() }
+    Afirmar (-not $script:fallo -and (Quedo $con)) '9: si la escritura falla, hosts sigue idéntico'
+    Afirmar ($script:salida -match 'sigue como estaba') '9: lo dice'
+
+    # Falla a media, ya truncado (disco lleno): con Poner-Bytes cambiado por uno que corta las primeras escrituras.
+    $funcion = @([System.Management.Automation.Language.Parser]::ParseInput($texto, [ref]$null, [ref]$null).FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Poner-Bytes' }, $true))
+    Afirmar ($funcion.Count -eq 1) '10: desinstalar escribe hosts con Poner-Bytes'
+    if ($funcion.Count -eq 1) {
+        $cortada = 'function Poner-Bytes([string]$Ruta, [byte[]]$Datos) { $global:IT1296Escrituras++; if ($global:IT1296Escrituras -le $global:IT1296Fallos) { [IO.File]::WriteAllBytes($Ruta, [byte[]]@($Datos[0..4])); throw ''disco lleno (prueba)'' }; [IO.File]::WriteAllBytes($Ruta, $Datos) }'
+        $roto = Join-Path $copia 'desinstalar-cortado.ps1'
+        [IO.File]::WriteAllText($roto, ($texto.Substring(0, $funcion[0].Extent.StartOffset) + $cortada + $texto.Substring($funcion[0].Extent.EndOffset)), (New-Object System.Text.UTF8Encoding $true))
+        $entero = $desinstalar; $desinstalar = $roto
+        foreach ($fallos in 1, 99) {
+            $global:IT1296Escrituras = 0; $global:IT1296Fallos = $fallos
+            Get-ChildItem -LiteralPath $T -Filter 'hosts-antes-*' | Remove-Item -Force
+            Nueva; Escribir $con
+            Desinstalar $inst
+            $copias = @(Get-ChildItem -LiteralPath $T -Filter 'hosts-antes-*')
+            if ($fallos -eq 1) {
+                Afirmar (-not $script:fallo -and (Quedo $con) -and $copias.Count -eq 0 -and $script:salida -match 'sigue como estaba') '10: cortada la escritura, repone hosts y lo dice'
+            } else {
+                Afirmar (-not $script:fallo -and $copias.Count -eq 1 -and $latin.GetString([IO.File]::ReadAllBytes($copias[0].FullName)) -ceq $con) '10: si tampoco puede reponer, deja una copia íntegra'
+                Afirmar ($copias.Count -eq 1 -and $script:salida.Contains($copias[0].Name) -and $script:salida -match 'incompleto') '10: y dice dónde está'
+            }
+        }
+        $desinstalar = $entero; Remove-Variable -Scope Global -Name IT1296Escrituras, IT1296Fallos
+    }
+
     foreach ($borrar in $false, $true) {
         Nueva; $con = $antes + (Marca $inst) + "`r`n"; Escribir $con
         Set-ItemProperty -LiteralPath $hostsPrueba -Name IsReadOnly -Value $true
@@ -121,6 +173,7 @@ try {
         else { Afirmar ($script:salida -match 'Servicios y regla de cortafuegos quitados') '7: la desinstalación termina' }
     }
 } finally {
+    $env:TMP = $temporalAntes
     Set-Location -LiteralPath $ubicacion; [Environment]::CurrentDirectory = $directorio
     Remove-Item -Recurse -Force -LiteralPath $T -ErrorAction SilentlyContinue
 }

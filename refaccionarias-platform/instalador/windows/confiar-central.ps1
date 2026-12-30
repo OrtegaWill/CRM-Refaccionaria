@@ -212,12 +212,38 @@ function Otras-Ips([string]$N) {
     try { $r += @(Resolve-DnsName -Name $N -DnsOnly -NoHostsFile -ErrorAction Stop | Where-Object { $_.Type -eq 'A' -or $_.Type -eq 'AAAA' } | ForEach-Object { $_.IPAddress }) } catch { }
     return @($r | Sort-Object -Unique)
 }
+# hosts se reescribe en el mismo archivo (conserva propietario y ACL) y sin truncarlo antes: si la escritura falla, no queda vacío.
+function Poner-Bytes([string]$Ruta, [byte[]]$Datos) {
+    $f = New-Object IO.FileStream($Ruta, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::Read, 1)   # sin búfer: el fallo sale en Write
+    try {
+        $largo = $f.Length
+        if ($Datos.Length -gt $largo) { $f.SetLength($Datos.Length) }   # sin sitio en el disco, falla aquí, antes de pisar nada
+        try { $f.Write($Datos, 0, $Datos.Length) } catch { $f.SetLength($largo); throw }
+        $f.SetLength($Datos.Length)
+    } finally { $f.Dispose() }
+}
+# Con copia en disco mientras dura: si falla, repone lo de antes; si tampoco puede, conserva la copia y dice dónde. Siempre lanza al fallar.
+function Escribir-SinVaciar([string]$Ruta, [byte[]]$Datos) {
+    $antes = New-Object byte[] 0; if (Test-Path -LiteralPath $Ruta) { $antes = [IO.File]::ReadAllBytes($Ruta) }
+    $copia = Join-Path ([IO.Path]::GetTempPath()) ('hosts-antes-' + [Guid]::NewGuid().ToString('N'))
+    [IO.File]::WriteAllBytes($copia, $antes)   # si no se puede guardar la copia, no se toca nada
+    try { Poner-Bytes $Ruta $Datos }
+    catch {
+        $causa = $_.Exception.Message
+        try { Poner-Bytes $Ruta $antes } catch { }
+        $igual = $false; try { $igual = [Convert]::ToBase64String([IO.File]::ReadAllBytes($Ruta)) -ceq [Convert]::ToBase64String($antes) } catch { }
+        if (-not $igual) { throw "$Ruta puede haber quedado incompleto; cópiele encima $copia. $causa" }
+        Remove-Item -LiteralPath $copia -Force -ErrorAction SilentlyContinue
+        throw "$Ruta sigue como estaba. $causa"
+    }
+    Remove-Item -LiteralPath $copia -Force -ErrorAction SilentlyContinue
+}
 function Escribir-Hosts([string]$Linea) {  # quita la propia y, si se da, agrega la nueva; lo demás queda byte por byte
     $t = Leer-Hosts; $sin = New-Object Text.StringBuilder
     foreach ($m in [regex]::Matches($t, '[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+\z')) { if (-not (Es-LineaPropia $m.Value.TrimEnd("`r", "`n"))) { [void]$sin.Append($m.Value) } }
     $t = $sin.ToString()
     if ($Linea) { if ($t -and -not $t.EndsWith("`n")) { $t += "`r`n" }; $t += "$Linea`r`n" }
-    [IO.File]::WriteAllBytes($hosts, $bytesDeTexto.GetBytes($t))
+    Escribir-SinVaciar $hosts ($bytesDeTexto.GetBytes($t))
     try { Clear-DnsClientCache } catch { }
 }
 

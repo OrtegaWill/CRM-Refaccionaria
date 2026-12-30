@@ -30,7 +30,7 @@ function Afirmar([bool]$condicion, [string]$t) { if ($condicion) { Pasa $t } els
 # IT-1296: un hosts con finales de línea solo CR no se pierde al reescribirlo. Corre las funciones del guion, sacadas de su texto, sobre un hosts temporal.
 function Probar-FinesCR([string]$Guion, [string]$Donde) {
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($Guion, [ref]$null, [ref]$null)
-    $nombres = 'Leer-Hosts', 'Es-LineaPropia', 'Linea-Propia', 'Otras-Ips', 'Escribir-Hosts'
+    $nombres = 'Leer-Hosts', 'Es-LineaPropia', 'Linea-Propia', 'Otras-Ips', 'Escribir-Hosts', 'Escribir-SinVaciar', 'Poner-Bytes'
     $funciones = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $nombres -contains $n.Name }, $true))
     if ($funciones.Count -ne $nombres.Count) { Falla "confiar-central.ps1 no tiene las funciones $($nombres -join ', ')" }
     foreach ($f in $funciones) { . ([scriptblock]::Create($f.Extent.Text)) }
@@ -53,6 +53,66 @@ function Probar-FinesCR([string]$Guion, [string]$Donde) {
     Afirmar (Quedo "127.0.0.1 localhost`r192.0.2.8 ultimo.prueba.test`r`n") 'solo CR: la propia en medio se quita y lo demás conserva sus finales'
     Poner "192.0.2.7 central.prueba.test`r$propia"
     Afirmar ((@(Otras-Ips 'central.prueba.test') -join ',') -ceq '192.0.2.7') 'solo CR: la línea ajena con el mismo nombre se ve aunque la propia vaya después'
+}
+
+# Candado compartido desde el byte 8: todos leen y nadie escribe ahí. Quien trunca el archivo antes de escribir (WriteAllBytes) lo deja vacío.
+if (-not ('It1296.Candado' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace It1296 {
+    public static class Candado {
+        [StructLayout(LayoutKind.Sequential)] struct O { public IntPtr a; public IntPtr b; public uint bajo; public uint alto; public IntPtr evento; }
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool LockFileEx(IntPtr h, uint banderas, uint reservado, uint bajo, uint alto, ref O o);
+        public static bool Compartido(IntPtr h) { O o = new O(); o.bajo = 8; return LockFileEx(h, 0, 0, 0x100000, 0, ref o); }
+    }
+}
+'@
+}
+function Bloquear([string]$Ruta) {
+    $c = [IO.File]::Open($Ruta, 'Open', 'Read', 'ReadWrite')
+    if (-not [It1296.Candado]::Compartido($c.SafeFileHandle.DangerousGetHandle())) { $c.Dispose(); throw 'FALLA  no se pudo bloquear el hosts de prueba' }
+    return $c
+}
+
+# IT-1296: si escribir hosts falla, no queda vacío ni cambiado. Como Probar-FinesCR: las funciones del guion sobre un hosts temporal.
+function Probar-EscrituraCortada([string]$Guion, [string]$Donde) {
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($Guion, [ref]$null, [ref]$null)
+    $nombres = 'Leer-Hosts', 'Es-LineaPropia', 'Escribir-Hosts', 'Escribir-SinVaciar', 'Poner-Bytes'
+    foreach ($f in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $nombres -contains $n.Name }, $true)) { . ([scriptblock]::Create($f.Extent.Text)) }
+    function Clear-DnsClientCache { }
+    $hosts = Join-Path $Donde 'hosts-cortado'   # nunca el del equipo
+    $bytesDeTexto = [Text.Encoding]::GetEncoding(28591); $marca = '# plataforma confiar-central C:\Plataforma'
+    $propia = "127.0.0.1 central.prueba.test $marca"; $ajena = "127.0.0.1 localhost`r`n"
+    function Contenido([string]$Ruta) { return $bytesDeTexto.GetString([IO.File]::ReadAllBytes($Ruta)) }
+    function Intentar([string]$Texto, [string]$Linea) {  # escribe hosts con ese texto, pide el cambio y devuelve el error
+        [IO.File]::WriteAllBytes($hosts, $bytesDeTexto.GetBytes($Texto))
+        try { Escribir-Hosts $Linea; return '' } catch { return "$($_.Exception.Message)" }
+    }
+    $temporalAntes = $env:TMP; $env:TMP = $Donde
+    try {
+        foreach ($caso in @(@('quitar', ($ajena + "$propia`r`n"), ''), @('agregar', $ajena, $propia))) {
+            [IO.File]::WriteAllBytes($hosts, $bytesDeTexto.GetBytes($caso[1])); $candado = Bloquear $hosts
+            try { $error1 = ''; try { Escribir-Hosts $caso[2] } catch { $error1 = "$($_.Exception.Message)" } } finally { $candado.Dispose() }
+            Afirmar ($error1 -and (Contenido $hosts) -ceq $caso[1]) "al $($caso[0]), si la escritura falla: sale con error y hosts sigue idéntico"
+        }
+        # Falla a media, ya truncado (disco lleno): Poner-Bytes cambiado por uno que corta las primeras escrituras.
+        function Poner-Bytes([string]$Ruta, [byte[]]$Datos) {
+            $global:IT1296Escrituras++
+            if ($global:IT1296Escrituras -le $global:IT1296Fallos) { [IO.File]::WriteAllBytes($Ruta, [byte[]]@($Datos[0..4])); throw 'disco lleno (prueba)' }
+            [IO.File]::WriteAllBytes($Ruta, $Datos)
+        }
+        $con = $ajena + "$propia`r`n"
+        foreach ($fallos in 1, 99) {
+            $global:IT1296Escrituras = 0; $global:IT1296Fallos = $fallos
+            Get-ChildItem -LiteralPath $Donde -Filter 'hosts-antes-*' | Remove-Item -Force
+            $error1 = Intentar $con ''
+            $copias = @(Get-ChildItem -LiteralPath $Donde -Filter 'hosts-antes-*')
+            if ($fallos -eq 1) { Afirmar ($error1 -match 'sigue como estaba' -and (Contenido $hosts) -ceq $con -and $copias.Count -eq 0) 'cortada la escritura, repone hosts y sale con error' }
+            else { Afirmar ($copias.Count -eq 1 -and (Contenido $copias[0].FullName) -ceq $con -and $error1.Contains($copias[0].Name) -and $error1 -match 'incompleto') 'si tampoco puede reponer, deja una copia íntegra y dice dónde' }
+        }
+        Remove-Variable -Scope Global -Name IT1296Escrituras, IT1296Fallos
+    } finally { $env:TMP = $temporalAntes }
 }
 
 # ---------------------------------------------------------------- certificados de prueba
@@ -184,6 +244,8 @@ try {
     # ================================================================ parte 1: el guion, sin instalación
     Write-Host '== hosts con finales de línea solo CR (IT-1296)'
     Probar-FinesCR (Join-Path $Guiones 'confiar-central.ps1') $T
+    Write-Host '== hosts cuando la escritura falla (IT-1296)'
+    Probar-EscrituraCortada (Join-Path $Guiones 'confiar-central.ps1') $T
     Write-Host '== El guion, sin instalación: se niega sin cambiar nada'
     $script:DirGuion = $Guiones; $script:DirCarpeta = Join-Path $T 'inst'; New-Item -ItemType Directory (Join-Path $script:DirCarpeta 'pki') | Out-Null
     Escribir (Join-Path $script:DirCarpeta 'pki\autoridad-local.crt') 'autoridad local de mentira'
