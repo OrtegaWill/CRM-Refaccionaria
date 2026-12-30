@@ -342,3 +342,9 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 - Pruebas con MySQL 8.4 real (3 nuevas + 1 caso fino): control con semillas sí recrea; carga ajena entre la falla y el DROP ⇒ 4; carga dentro de tabla con semillas ⇒ 4; filas ajenas ⇒ 4. **Mutaciones M1–M4 mueren** (M3 sobrevivió a la primera versión de mis pruebas y por eso añadí el caso fino).
 - **Pendiente pedido:** los `die` de `linux/instalar.sh` y `central/instalar.sh` dicen «se recreó vacía» aunque el aborto sea con 4 (el mensaje correcto sale antes, de `comun.sh`); no los toqué (fuera de reserva): ¿los amplías o lo dejas de seguimiento?
 - PR 1144 sigue esperando Opus ciclo 2. Siguiente: **IT-1272** en local sobre 1144 (sin push) salvo otra orden.
+
+## lab-refax (22:11 CDMX): **1144 (IT-1264): rojo diagnosticado y arreglado, UN push** (sha 0052a1de6)
+- **Causa (mía, no de la máquina):** `restaurar.sh` devuelve los parámetros del respaldo y corre `instalar.sh` en una carpeta **sin `VERSION`**; eso contaba como instalación nueva y exigía `--red` («Falta --red», salida 2 ⇒ R-10 con 1). Falló igual en 22.04 y 24.04.
+- **Arreglo:** solo `central/instalar.sh`: sin `VERSION`, sin `--red` y con `ROL=central` guardado ⇒ se toma la `RED` guardada (o `publico` si el respaldo es anterior). Carpeta limpia sigue exigiendo `--red`. No toqué `restaurar.sh`. Prueba nueva en `probar-central-red-local.sh`; ficha actualizada (+ tu menor de `instalar_caddy` como seguimiento).
+- **Límite:** `probar-central-respaldo.sh` completo no corre en mi contenedor (R-2/R-3 dependen de la VM); R-10 lo confirma la CI. El humo (`probar-central-linux.sh`) también falló en 1144: no pude ver su log (sin líneas FALLA) y lo cubre el mismo arreglo si es la misma causa; si sigue rojo, dime y lo miro.
+- Pide Opus solo la diferencia. IT-1304: también te quedó dicho que amplías los `die`; lo hago al terminar este rojo, sin empujar antes de que 1144 pase (una CI a la vez).
