@@ -356,6 +356,20 @@ public sealed partial class GuionesRepetiblesPruebas(MySqlDesechable mysql) : Pr
         Assert.Empty(await Ejecutor(cadena, conAdjuntos).EjecutarAsync(Modulos));
         await Ejecutor(cadena, conAdjuntos).VerificarAsync(Modulos);
 
+        // Con el guion ya aplicado, un adjunto escrito para otro contenido no detiene nada: la huella solo se compara si está pendiente (§3.1).
+        foreach (var (modulo, guion, huella) in new[] { ("cat", GuionCat, HuellaCat), ("rep", GuionRep, HuellaRep) })
+        {
+            var adjunto = Path.Combine(conAdjuntos, modulo, guion + ".repetible");
+            var texto = await File.ReadAllTextAsync(adjunto);
+            Assert.Contains(huella, texto, StringComparison.Ordinal);
+            await File.WriteAllTextAsync(adjunto, texto.Replace(huella, new string('0', 64), StringComparison.Ordinal));
+        }
+
+        IReadOnlyList<string>? aplicadas = null;
+        Assert.Null(await Record.ExceptionAsync(async () => aplicadas = await Ejecutor(cadena, conAdjuntos).EjecutarAsync(Modulos)));
+        Assert.Empty(aplicadas!);
+        await Ejecutor(cadena, conAdjuntos).VerificarAsync(Modulos);
+
         Assert.Equal(esquema, await FirmaAsync(cadena));
         Assert.Equal(control, await ControlAsync(cadena));
     }
@@ -438,8 +452,41 @@ public sealed partial class GuionesRepetiblesPruebas(MySqlDesechable mysql) : Pr
 
         var mensaje = await MigrarYFallarAsync(cadena, raiz);
 
+        // Lo que falló es el adjunto: el mensaje nombra los dos, para que no se busque el error en el .sql.
+        var guion = modulo == "cat" ? GuionCat : GuionRep;
+        Assert.StartsWith($"Módulo '{modulo}': falló el guion {guion}.sql, en cuyo lugar se ejecutó su adjunto {guion}.repetible: ", mensaje, StringComparison.Ordinal);
         Assert.Contains($"fk_{tabla}_{columna}", mensaje, StringComparison.Ordinal);
         Assert.False(await AnotadoAsync(cadena, modulo, orden));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT1305_si_el_adjunto_agota_el_tiempo_de_comando_el_mensaje_nombra_el_guion_y_el_adjunto()
+    {
+        const string Segundo = "DO 0;\n";
+        var raiz = CarpetaNueva();
+        var core = Directory.CreateDirectory(Path.Combine(raiz, "core")).FullName;
+        await File.WriteAllTextAsync(
+            Path.Combine(core, "0001_primero.sql"),
+            "CREATE TABLE core_padre (id BINARY(16) NOT NULL PRIMARY KEY);\nCREATE TABLE core_hija (id BINARY(16) NOT NULL PRIMARY KEY, padre_id BINARY(16) NULL);\n");
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        IReadOnlyList<ModuloDeclaracion> core0 = [new ModuloDeclaracion("core", [], [])];
+        _ = await Ejecutor(cadena, raiz).EjecutarAsync(core0);
+        await File.WriteAllTextAsync(Path.Combine(core, "0002_segundo.sql"), Segundo);
+
+        // Una consulta que sí falla al interrumpirse (un SLEEP interrumpido no da error en MySQL).
+        await File.WriteAllTextAsync(
+            Path.Combine(core, "0002_segundo.repetible"),
+            $"-- sustituye: {LectorGuiones.Huella(Segundo)}\n-- huerfanas: core_hija.padre_id -> core_padre.id\n"
+            + "SELECT COUNT(*) FROM information_schema.columns a, information_schema.columns b, information_schema.columns c, information_schema.columns d;\n");
+        var ejecutor = new EjecutorMigraciones(cadena, raiz, new RelojSistema(), tiempoDeComando: TimeSpan.FromSeconds(1));
+
+        var ex = await Assert.ThrowsAsync<MigracionInvalidaException>(() => ejecutor.EjecutarAsync(core0));
+
+        Assert.StartsWith(
+            "Módulo 'core': falló el guion 0002_segundo.sql, en cuyo lugar se ejecutó su adjunto 0002_segundo.repetible: se agotó el tiempo de comando (1 s)",
+            ex.Message,
+            StringComparison.Ordinal);
+        Assert.Equal(["1"], await LeerAsync(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
     }
 
     [Fact(Timeout = 240_000)]

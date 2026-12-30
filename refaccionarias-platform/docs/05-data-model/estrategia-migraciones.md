@@ -46,7 +46,7 @@ Que cualquier base —la de una sucursal nueva, la de una sucursal en operación
 - **Adjunto repetible de un guion ya publicado** (IT-1305), para un guion que falla o no se puede reintentar y que la regla 5 no deja editar:
   - Es un archivo con el mismo nombre y extensión `.repetible`, en la misma carpeta. El guion no cambia ni un byte. Hoy lo tienen `cat/0008` y `rep/0004`.
   - Primera línea: `-- sustituye: ` y la huella SHA-256 completa del guion. Después, sus relaciones `-- huerfanas: …` (al menos una) y un bloque repetible por tabla, como arriba.
-  - Solo se usa si el guion está pendiente: el ejecutor compara la huella declarada, busca las huérfanas, ejecuta el adjunto en lugar del guion y anota el orden, el nombre y la huella **del guion**. Una base que ya lo aplicó no cambia, y una versión anterior del programa sigue reconociendo la base.
+  - Solo se usa si el guion está pendiente: el ejecutor compara la huella declarada, busca las huérfanas, ejecuta el adjunto en lugar del guion y anota el orden, el nombre y la huella **del guion**. Si el adjunto falla, el mensaje nombra el guion y el adjunto. Una base que ya lo aplicó no cambia, y una versión anterior del programa sigue reconociendo la base.
   - Debe dejar el mismo esquema que el guion, en la sucursal y en el central, y una prueba lo compara. Por eso no usa `@modo_central` ni `solo sucursal` si el guion no distinguía: los centrales que ya lo aplicaron quedarían con otro esquema.
   - Un adjunto sin su guion, con el nombre mal escrito, sin `-- sustituye:` o sin relaciones detiene la migración aunque el guion ya esté aplicado. Con otra huella la detiene solo si el guion está pendiente.
 - Los guiones no admiten rutinas almacenadas (no hay soporte de `DELIMITER`). El expediente no las pide.

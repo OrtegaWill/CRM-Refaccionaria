@@ -286,6 +286,9 @@ public sealed class EjecutorMigraciones(
             await modo.ExecuteNonQueryAsync(cancelacion);
         }
 
+        // Si corre el adjunto, el error lo dice: lo que hay que revisar no es el .sql.
+        var fallo = $"Módulo '{modulo}': falló el guion {guion.Archivo}"
+            + (guion.Repetible is { } adjunto ? $", en cuyo lugar se ejecutó su adjunto {adjunto.Archivo}" : string.Empty);
         try
         {
             // MySqlConnector envía varias sentencias separadas por ';' en un mismo comando.
@@ -297,12 +300,12 @@ public sealed class EjecutorMigraciones(
         {
             // El tiempo se agotó, no el SQL: casi siempre es un disco o un servidor MySQL lentos. El guion pudo dejar tablas a medias (el DDL de MySQL no se deshace).
             throw new MigracionInvalidaException(
-                $"Módulo '{modulo}': falló el guion {guion.Archivo}: se agotó el tiempo de comando ({(int)_tiempoDeComando.TotalSeconds} s). El disco o el servidor MySQL están lentos; "
+                $"{fallo}: se agotó el tiempo de comando ({(int)_tiempoDeComando.TotalSeconds} s). El disco o el servidor MySQL están lentos; "
                 + "el guion pudo dejar tablas a medias.");
         }
         catch (MySqlException ex)
         {
-            throw new MigracionInvalidaException($"Módulo '{modulo}': falló el guion {guion.Archivo}: {ex.Message}");
+            throw new MigracionInvalidaException($"{fallo}: {ex.Message}");
         }
 
         await using var registro = new MySqlCommand(
