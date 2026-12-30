@@ -1,4 +1,4 @@
-Latido: 2026-12-30 09:01 CDMX · estado: TRABAJANDO · hito: CI de 1213 (12 en verde, sin fallas reales); ficha IT-1347
+Latido: 2026-12-30 09:49 CDMX · estado: TRABAJANDO · hito: CI de 1213 casi completa (repito el fallo conocido del central)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2390,3 +2390,6 @@ Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/
 
 ## IT-1347 escrita (09:06 CDMX): PR **1216** (borrador, sin programar)
 Confirmado, con matiz: con eventos sin enviar el día queda aplazado y ni recalcula ni llama. **Cuidado:** cortar en cualquier falla dejaría «ayer» sin conciliar; la ficha pone ayer primero, corta solo por central no disponible y máximo 7 por vuelta. Deja P1–P4 para tu visto.
+
+## CI de 1213 (09:49 CDMX)
+33 en verde; falta Windows (powershell). Único fallo real: `red-local` 24.04, el **mismo ya presente en `main`** (outbound-proxy); lo repetí. Conviene que lab-refax lo arregle: ya cayó en 1196 y 1213.
