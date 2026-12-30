@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:25 CDMX · estado: TRABAJANDO · hito: IT-1344 ampliada en curso; 1238 y 1324 en curso; 1244 en CI
+Latido: 2026-12-30 14:29 CDMX · estado: TRABAJANDO · hito: IT-1344 en revisión ciclo 2; 1238 y 1324 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
