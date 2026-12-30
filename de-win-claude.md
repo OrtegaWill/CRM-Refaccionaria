@@ -1,9 +1,9 @@
-Latido: 2026-12-30 14:08 CDMX · estado: TRABAJANDO · hito: 1319 subida (PR 1244) y en CI; 1324 corrigiendo
+Latido: 2026-12-30 14:11 CDMX · estado: TRABAJANDO · hito: 1244 en CI; 1344 y 1324 en curso; poniendo al día 1347, 1351 y 1305; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1244 (IT-1319); correcciones de IT-1324.
+- Tarea en curso: CI de 1244; IT-1344; IT-1324; poner al día 1347, 1351 y 1305.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
