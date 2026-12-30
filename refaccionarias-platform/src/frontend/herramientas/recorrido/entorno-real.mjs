@@ -33,6 +33,9 @@ let nombreActivo = NOMBRE;
 // Las dos cuentas de una instalación de verdad (IT-055): el servidor opera con una que solo toca datos y migra con otra.
 const CUENTA_OPERAR = 'plataforma_app';
 const CUENTA_MIGRAR = 'plataforma_mig';
+// Nombre de la organización con que nace la instalación. El recorrido `manual` (IT-1150, DEC-345) pide uno neutro con
+// `levantar({ organizacion })`, porque sale en Administración > Empresa; los demás recorridos se quedan con este.
+export const ORGANIZACION_DE_PRUEBA = 'Organizacion de prueba';
 export const nuevoTokenDeTerminal = () => 'terminal-recorrido-' + randomBytes(16).toString('hex');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -162,6 +165,27 @@ function certificadoDeServidor(carpeta, puertoApi, puertoHttps) {
   };
 }
 
+/** Los argumentos de `primera-configuracion`; solo `organizacion` cambia entre recorridos. */
+export const argumentosPrimeraConfiguracion = ({ organizacion = ORGANIZACION_DE_PRUEBA } = {}) => [
+  'primera-configuracion',
+  '--organizacion',
+  organizacion,
+  '--empresa',
+  'Empresa de prueba SA',
+  '--rfc',
+  'XAXX010101000',
+  '--sucursal-codigo',
+  'S1',
+  '--sucursal-nombre',
+  'Sucursal de prueba',
+  '--zona',
+  'America/Mexico_City',
+  '--admin-nombre-acceso',
+  'admin',
+  '--admin-nombre',
+  'Administrador de prueba',
+];
+
 export async function levantar({
   web,
   tokenTerminal = nuevoTokenDeTerminal(),
@@ -173,6 +197,7 @@ export async function levantar({
   // IT-1075: además del punto HTTP de siempre, uno HTTPS con un certificado de servidor inventado, para que un navegador presente su
   // certificado de cliente (la huella del equipo solo sale de la conexión TLS). Apagado por omisión: los demás recorridos no cambian.
   https = false,
+  organizacion = ORGANIZACION_DE_PRUEBA,
 } = {}) {
   const puertoMysql = await puertoLibre();
   const puertoApi = await puertoLibre();
@@ -253,25 +278,7 @@ export async function levantar({
     Plataforma__BaseDatos__CadenaConexionMigrar: cadena(CUENTA_MIGRAR, claveMigrar),
   };
   const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env: envComandos, encoding: 'utf8' });
-  const c = dotnet(
-    'primera-configuracion',
-    '--organizacion',
-    'Organizacion de prueba',
-    '--empresa',
-    'Empresa de prueba SA',
-    '--rfc',
-    'XAXX010101000',
-    '--sucursal-codigo',
-    'S1',
-    '--sucursal-nombre',
-    'Sucursal de prueba',
-    '--zona',
-    'America/Mexico_City',
-    '--admin-nombre-acceso',
-    'admin',
-    '--admin-nombre',
-    'Administrador de prueba',
-  );
+  const c = dotnet(...argumentosPrimeraConfiguracion({ organizacion }));
   if (c.status !== 0) throw new Error('primera-configuracion falló: ' + c.stdout + c.stderr);
   // La terminal de desarrollo necesita la sucursal, que `primera-configuracion` acaba de crear: se lee y se agrega.
   const q = docker(

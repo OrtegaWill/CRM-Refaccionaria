@@ -47,13 +47,13 @@ trap limpieza_basica EXIT
 # shellcheck source=../central/lib/actualizar.sh
 . "$INST/central/lib/actualizar.sh"
 # El archivo de parámetros se escribe con el mismo texto, byte a byte, que instalar.sh (si no, CA-2 cambiaría la suma en cada corrida).
-SERVICIO=s1; BASE=b1; DOMINIO=d.test; CORREO_CERT=c@d.co; CERT_MODO=acme; PUERTO_INTERNO=5080; MYSQL_MODO=instalar; MYSQL_ANF=127.0.0.1
+RED=publico; IP_CENTRAL=""; SERVICIO=s1; BASE=b1; DOMINIO=d.test; CORREO_CERT=c@d.co; CERT_MODO=acme; PUERTO_INTERNO=5080; MYSQL_MODO=instalar; MYSQL_ANF=127.0.0.1
 MYSQL_PUERTO=3306; RESP_DESTINO=/x; RESP_HORA=02:00; RESP_DIAS=14
 orig="$(sed -n '/^escribir_si_cambia "\$PARAMETROS" 600 root:root "ROL=central/,/|| true$/p' "$INST/central/instalar.sh" | sed '1s/^.*root:root "//; $s/" || true$//')"
 [ -n "$orig" ] || falla "no se encontró el texto de los parámetros en instalar.sh"
 esperado="$(eval "printf '%s' \"$orig\"")"
 [ "$(act_texto_parametros)" = "$esperado" ] || falla "act_texto_parametros difiere del texto que escribe instalar.sh"
-[ "$(act_texto_parametros | head -1)" = "ROL=central" ] && [ "$(act_texto_parametros | wc -l)" -eq 12 ] || falla "act_texto_parametros: forma inesperada"
+[ "$(act_texto_parametros | head -1)" = "ROL=central" ] && [ "$(act_texto_parametros | wc -l)" -eq 14 ] || falla "act_texto_parametros: forma inesperada"
 pasa "1 los parámetros se escriben con el mismo texto que instalar.sh"
 # Estáticas (revisión ciclo 1): se verifica que el servicio se detuvo antes de volcar y que el centinela se escribe antes que la marca.
 grep -q '! systemctl is-active --quiet "\$UNIDAD" || die "No se pudo detener' "$INST/central/lib/actualizar.sh" || falla "actualizar.sh debe comprobar que el servicio se detuvo antes de volcar"
@@ -110,7 +110,7 @@ mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG1="$(find "$T/pq" -mindept
 [ -x "$PKG1/instalar.sh" ] && [ -f "$PKG1/lib/actualizar.sh" ] || falla "el paquete no trae instalar.sh y lib/actualizar.sh"
 VER1="$(tr -d '[:space:]' < "$PKG1/VERSION")"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
-COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
+COMUN=(--red publico --carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
 MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
 NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
 

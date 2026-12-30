@@ -222,7 +222,7 @@ describe('Oportunidades (IT-432; SPEC-CRM-002 §6; US-CRM-011)', () => {
     await asentar(f);
     ctl.expectNone(LISTA);
     expect((f.nativeElement as HTMLElement).textContent).toContain(
-      'No tienes permiso para ver las oportunidades',
+      'No tiene permiso para ver las oportunidades',
     );
   });
 

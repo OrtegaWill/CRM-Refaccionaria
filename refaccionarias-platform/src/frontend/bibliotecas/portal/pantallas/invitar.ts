@@ -72,7 +72,7 @@ export class InvitarAlPortal {
     if (this.enviando()) return;
     const correo = this.correo().trim();
     this.error.set(null);
-    this.errorCorreo.set(correo ? null : 'Escribe el correo de la persona que invitas.');
+    this.errorCorreo.set(correo ? null : 'Escriba el correo de la persona que invita.');
     if (!correo) {
       enfocarPrimerError(this.anfitrion);
       return;

@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] [detalles-rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | taller-ejemplos (solo) | inventarios (solo) | pcs (solo) | equipo (solo) | movil (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] [detalles-rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | taller-ejemplos (solo) | inventarios (solo) | pcs (solo) | equipo (solo) | movil (solo) | por-pagar (solo) | manual (solo) [--capitulo <m>[,<m>]] [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -34,6 +34,10 @@
 // certificado inventado, para que el navegador presente certificados de cliente (necesita `openssl`).
 // `movil` (IT-1128) se pide solo: capturas de `/autorizar-equipo` en iPhone, Android y tableta para la guía de móviles; enciende
 // `pcConParDeClaves` en su copia y compila otra con la bandera apagada. Las capturas quedan en `<capturas>/guias/imagenes`.
+// `por-pagar` (IT-1230) se pide solo: cuentas por pagar de punta a punta (documento por COM, programación, pago, rechazos, reversa
+// autorizada y estado de cuenta) con su propio proveedor; aparte para que sus documentos no cuenten en las listas de los demás.
+// `manual` (IT-1150) se pide solo: capturas del manual de usuario; en lugar de `sembrar.mjs` siembra `sembrar-manual.mjs` y
+// descubre los capítulos `manual-<m>.mjs` (ver `manual.mjs`); `--capitulo a,b` elige cuáles.
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -83,7 +87,14 @@ const TODOS = [
 ];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
-const opcionesConValor = ['--capturas', '--reusar-web', '--entorno', '--fases', '--reportes'];
+const opcionesConValor = [
+  '--capturas',
+  '--reusar-web',
+  '--entorno',
+  '--fases',
+  '--reportes',
+  '--capitulo',
+];
 const pedidos = args.filter(
   (a, i) => !a.startsWith('--') && !opcionesConValor.includes(args[i - 1]),
 );
@@ -97,7 +108,8 @@ const INV = 'inventarios';
 const PCS = 'pcs';
 const EQU = 'equipo';
 const MOV = 'movil';
-const APARTE = [SOLO, FIS, ANT, TAL, TEJ, INV, PCS, EQU, MOV];
+const PPG = 'por-pagar';
+const APARTE = [SOLO, FIS, ANT, TAL, TEJ, INV, PCS, EQU, MOV, PPG, 'manual'];
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
@@ -110,7 +122,7 @@ if (desconocidos.length) {
 }
 if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
   console.error(
-    'Los recorridos «tienda», «facturacion», «anticipos», «taller», «taller-ejemplos», «inventarios», «pcs», «equipo» y «movil» se piden solos.',
+    'Los recorridos «tienda», «facturacion», «anticipos», «taller», «taller-ejemplos», «inventarios», «pcs», «equipo», «movil», «por-pagar» y «manual» se piden solos.',
   );
   process.exit(2);
 }
@@ -270,7 +282,11 @@ async function main() {
       } else {
         console.log('Levantando MySQL y el servidor…');
         const propio =
-          RECORRER[0] === FIS ? (await import('./facturacion.mjs')).entorno(estado) : {};
+          RECORRER[0] === FIS
+            ? (await import('./facturacion.mjs')).entorno(estado)
+            : RECORRER[0] === 'manual'
+              ? (await import('./manual.mjs')).entorno()
+              : {};
         await levantar({
           web,
           tokenTerminal,
@@ -286,10 +302,9 @@ async function main() {
     const c = new ClienteApi(estado.api, estado.tokenTerminal);
     if (!s) {
       if (RECORRER[0] !== SOLO) console.log('Sembrando datos inventados');
-      s =
-        RECORRER[0] === SOLO
-          ? {}
-          : await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
+      s = [SOLO, 'manual'].includes(RECORRER[0])
+        ? {}
+        : await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
     }
     const guardar = () => {
       if (MANTENER) {
@@ -359,7 +374,11 @@ async function main() {
                     ? 45
                     : nombre === 'menus'
                       ? 20
-                      : 8,
+                      : nombre === PPG
+                        ? 15
+                        : nombre === 'manual'
+                          ? 60
+                          : 8,
         });
       } catch (e) {
         falloDelNavegador = e;
