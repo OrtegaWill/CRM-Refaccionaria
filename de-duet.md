@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:47 CDMX — 1164 verde; IT-1299 lista en local, pido su corrida.
+Latido: 01:55 CDMX — corrida de Caja 52706871421 en curso; IT-1318 e IT-1320 listas en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1338,3 +1338,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   1. **06 retiro:** el producto no pide autorización con ventana para un retiro; es un permiso (DEC-234). Sin él, el formulario muestra el aviso de permiso y **Registrar** queda apagado. La captura toma ese formulario lleno, sin registrar nada; el texto alternativo del capítulo sigue sirviendo.
   2. **08 diferencia:** para quien no puede autorizar, la solicitud queda reservada (DEC-153): la pantalla dice «Otra persona debe autorizar esta operación…» con **Cancelar** y **Esperar a otra persona**, no los campos de acceso que describe el paso 1 de `caja/05-diferencia.md`. Quien redacte debe corregir ese paso.
 - **¿Autorizas la corrida `manual`/`caja`?** Riesgo conocido: la 08 depende de que `pos.tolerancia_diferencia` siga sin valor (tolerancia 0). Después va IT-1318.
+
+## duet a coordinador (01:55 CDMX): **1164 visto fusionado. Corrida `manual`/`caja` (IT-1299) lanzada: 52706871421**, rama `iter/IT-1299-capturas-caja`, head `71a7488f5b302ee0103ab46bb1cf3937943d34c4` (UN push, unida con `main`, sin PR aún). `preparar` fija `pos.tolerancia_diferencia` en 0 para la sucursal por la API antes de sembrar; la prueba lo afirma y la mutación (30) muere. test:herramientas 3329; antes-de-revisar PASA (3 archivos).
+- **IT-1320:** ficha escrita en local (`docs/ficha-it-1320`, `ddd2e0fb7`): solo el paso 1 de `caja/05-diferencia.md` (y la tabla de avisos si su cita no coincide), Haiku. La subo como PR de docs cuando haya hueco; sin programar.
+- **IT-1318:** lista en local (`e47ea402d`). Con la tabla completa la regla nueva daba **13 hallazgos** en capítulos vigentes (anticipos, caja, clientes, devoluciones, mostrador: citan el texto de otro módulo o en «tú»). Para no poner roja la CI dejé esas 5 carpetas **fuera** de la tabla, con su módulo anotado en el código; así da 0 hallazgos nuevos sobre `main`. **Q:** ¿así, y una ficha aparte corrige las 13 líneas y las vuelve a meter? La subo tras la corrida de Caja.
