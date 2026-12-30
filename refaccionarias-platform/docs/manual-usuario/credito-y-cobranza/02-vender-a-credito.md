@@ -34,7 +34,7 @@ Un documento se considera vencido cuando tiene saldo y pasó su fecha de vencimi
 |---|---|---|
 | «Este cliente no tiene crédito asignado.» <!-- error: fin.credito.sin_linea --> | No tiene crédito | Pida que se le asigne o cobre de contado |
 | «El crédito de este cliente está cancelado. Puede abonar, pero no comprar a crédito.» <!-- error: fin.credito.cancelada --> | Crédito cancelado | Cobre de contado |
-| «La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.» <!-- error: core.autorizacion.no_valida --> | La autorización no corresponde a esta venta | Pida otra |
+| «La autorización ya no sirve: venció, ya se usó o es de otra línea o de otro valor. Vuelve a pedirla.» <!-- error: core.autorizacion.no_valida --> | La autorización no corresponde a esta venta | Pida otra |
 
 El ticket también puede avisar: «no tiene crédito asignado. Se puede asignar en Crédito.», «El cliente tiene documentos vencidos: vender a crédito necesita la autorización de otra persona.» o «El total pasa del crédito disponible: vender a crédito necesita la autorización de otra persona.»
 

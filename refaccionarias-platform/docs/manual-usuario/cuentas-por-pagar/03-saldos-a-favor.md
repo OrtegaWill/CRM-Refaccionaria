@@ -36,8 +36,8 @@ El personal administrativo, con **Administrar documentos por pagar, programar y 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Elige el documento por pagar.» | Falta el documento. | Elíjalo. |
-| «El saldo a favor del proveedor ya no alcanza para ese importe. Se volvió a leer: revisa el saldo y corrige el importe.» <!-- error: fin.saldo_favor_proveedor.insuficiente --> | El importe supera el saldo disponible. | Baje el importe. |
-| «El documento ya debe menos que el importe que quieres aplicar. Se volvió a leer: revisa su saldo y corrige el importe.» <!-- error: fin.por_pagar.excede_saldo --> | El importe supera el saldo del documento. | Baje el importe. |
+| «El saldo a favor del proveedor ya no alcanza para ese importe. Se volvió a leer: revise el saldo y corrija el importe.» <!-- error: fin.saldo_favor_proveedor.insuficiente --> | El importe supera el saldo disponible. | Baje el importe. |
+| «El documento ya debe menos que el importe que quiere aplicar. Se volvió a leer: revise su saldo y corrija el importe.» <!-- error: fin.por_pagar.excede_saldo --> | El importe supera el saldo del documento. | Baje el importe. |
 | «El saldo a favor y el documento deben ser del mismo proveedor y de esta sucursal.» <!-- error: fin.saldo_favor_proveedor.no_coincide --> | No se pueden combinar. | Elija otro documento. |
 | «Este proveedor no tiene documentos abiertos en esta sucursal.» | No hay dónde aplicar. | Espere a que haya un documento. |
 | «No sabemos si la aplicación quedó registrada. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**; no se duplica. |

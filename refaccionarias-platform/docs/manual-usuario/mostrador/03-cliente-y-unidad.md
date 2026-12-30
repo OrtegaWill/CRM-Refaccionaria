@@ -26,9 +26,9 @@ El vendedor. Para elegir la unidad necesita **Consultar terceros, contactos, dir
 | «No hay clientes con ese dato» | No hay coincidencias. | **Buscar de nuevo** con otro dato. |
 | «El cliente está bloqueado para ventas.» <!-- error: ven.cliente.bloqueado --> | No se le puede vender. | Avise a administración. |
 | «El cliente no existe, está inactivo o no es cliente.» <!-- error: ven.cliente.no_valido --> | No sirve como cliente. | Elija otro. |
-| «Este cliente exige la unidad en cada venta: elige la unidad.» <!-- error: ven.unidad.requerida --> | Falta la unidad. | Elíjala. |
-| «La unidad no es del cliente de la venta: elige otra.» <!-- error: ven.unidad.no_es_del_cliente --> | Unidad de otro cliente. | Elija otra. |
-| «La unidad está dada de baja: elige otra.» <!-- error: ven.unidad.inactiva --> | Unidad inactiva. | Elija otra. |
+| «Este cliente exige la unidad en cada venta: elija la unidad.» <!-- error: ven.unidad.requerida --> | Falta la unidad. | Elíjala. |
+| «La unidad no es del cliente de la venta: elija otra.» <!-- error: ven.unidad.no_es_del_cliente --> | Unidad de otro cliente. | Elija otra. |
+| «La unidad está dada de baja: elija otra.» <!-- error: ven.unidad.inactiva --> | Unidad inactiva. | Elija otra. |
 
 ## Relacionado
 

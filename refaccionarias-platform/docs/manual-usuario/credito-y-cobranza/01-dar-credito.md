@@ -37,7 +37,7 @@ Para cambiarlo después, elija al cliente y oprima **Cambiar el crédito**. Corr
 | «Escribe el plazo en días naturales, un número entero.» | El plazo está vacío o no es un número entero | Escriba los días |
 | «Escribe el motivo.» | Va a cancelar el crédito sin motivo | Escriba por qué lo cancela |
 | «Solo un cliente activo puede tener crédito, y no el público en general.» <!-- error: fin.credito.cliente_no_valido --> | El cliente no admite crédito | Revise la ficha del cliente |
-| «Para cancelar el crédito escribe el motivo.» <!-- error: fin.credito.motivo_requerido --> | Falta el motivo | Escríbalo y guarde otra vez |
+| «Para cancelar el crédito escriba el motivo.» <!-- error: fin.credito.motivo_requerido --> | Falta el motivo | Escríbalo y guarde otra vez |
 | «Otra persona cambió el crédito de este cliente mientras trabajabas. Cierra este panel y ábrelo de nuevo para ver lo vigente.» | Alguien lo modificó antes | Cierre el panel y ábralo otra vez |
 | «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta del servidor | Oprima **Reintentar**; no lo capture de nuevo |
 
