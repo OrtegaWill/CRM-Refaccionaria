@@ -63,6 +63,12 @@ export function capitulosPedidos(argv, disponibles) {
   return pedidos;
 }
 
+/** Nombre neutro de la organización (Administración > Empresa) con que nace la instalación del manual (DEC-345). */
+export const ORGANIZACION = 'Refaccionaria Sucursal Centro';
+
+/** Lo que `recorrido.mjs` pasa a `levantar` para este recorrido: solo el nombre de la organización. */
+export const entorno = () => ({ organizacion: ORGANIZACION });
+
 /** Carga la mitad del servidor de un capítulo (se reemplaza en las pruebas). */
 export const cargarCapitulo = (m) => import(`./manual-${m}.mjs`);
 

@@ -279,7 +279,11 @@ async function main() {
       } else {
         console.log('Levantando MySQL y el servidor…');
         const propio =
-          RECORRER[0] === FIS ? (await import('./facturacion.mjs')).entorno(estado) : {};
+          RECORRER[0] === FIS
+            ? (await import('./facturacion.mjs')).entorno(estado)
+            : RECORRER[0] === 'manual'
+              ? (await import('./manual.mjs')).entorno()
+              : {};
         await levantar({
           web,
           tokenTerminal,
