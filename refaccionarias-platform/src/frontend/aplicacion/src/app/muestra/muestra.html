@@ -1,6 +1,6 @@
 <h1 class="titulo">Muestra del Design System</h1>
 <p class="nota">
-  Página solo de desarrollo. Cambia el tema con el botón de la barra superior y recorre los
+  Página solo de desarrollo. Cambie el tema con el botón de la barra superior y recorra los
   controles con la tecla
   <kbd uiTecla>Tab</kbd> para ver el foco.
 </p>
@@ -50,7 +50,7 @@
     <ui-campo
       etiqueta="Con error"
       [(valor)]="vacio"
-      error="Escribe el nombre para registrar al cliente."
+      error="Escriba el nombre para registrar al cliente."
     />
     <ui-campo etiqueta="Deshabilitado" [deshabilitado]="true" [(valor)]="texto" />
   </div>
@@ -71,13 +71,13 @@
   <h2 id="m-avisos" class="seccion">Avisos en línea</h2>
   <div class="columna">
     <ui-aviso tono="correcto" titulo="Guardado"
-      >Los cambios ya están guardados. No necesitas hacer nada más.</ui-aviso
+      >Los cambios ya están guardados. No necesita hacer nada más.</ui-aviso
     >
-    <ui-aviso tono="advertencia" titulo="Revisa antes de seguir"
-      >Faltan datos opcionales. Puedes completarlos después.</ui-aviso
+    <ui-aviso tono="advertencia" titulo="Revise antes de seguir"
+      >Faltan datos opcionales. Puede completarlos después.</ui-aviso
     >
     <ui-aviso tono="peligro" titulo="No se pudo guardar"
-      >Revisa tu conexión y vuelve a intentarlo.</ui-aviso
+      >Revise su conexión y vuelva a intentarlo.</ui-aviso
     >
     <ui-aviso tono="informacion">Este mensaje es informativo y no pide ninguna acción.</ui-aviso>
   </div>
@@ -99,7 +99,7 @@
     etiqueta="Búsqueda principal"
     tamano="principal"
     atajo="F2"
-    marcador="Escribe un código o una descripción"
+    marcador="Escriba un código o una descripción"
     [(valor)]="textoBusqueda"
     (buscar)="ultimaBusqueda.set($event)"
     (accion)="ultimaAccion.set($event)"
@@ -138,7 +138,7 @@
       [(orden)]="orden"
       [cargando]="cargando()"
       tituloVacio="No hay filas"
-      descripcionVacio="Agrega la primera para empezar."
+      descripcionVacio="Agregue la primera para empezar."
       accionVacio="Agregar filas de ejemplo"
       (accionVacioElegida)="cantidad.set(25)"
       (activar)="activada.set($event.codigo)"
@@ -164,7 +164,7 @@
       etiqueta="Con error"
       [opciones]="almacenes"
       [(valor)]="almacenConError"
-      error="Elige un almacén para continuar."
+      error="Elija un almacén para continuar."
     />
     <ui-selector
       etiqueta="Deshabilitado"
@@ -264,21 +264,21 @@
     <ui-estado-vacio
       variante="sin-datos"
       titulo="Aún no hay nada"
-      descripcion="Cuando agregues algo aparecerá aquí."
+      descripcion="Cuando agregue algo aparecerá aquí."
     >
       <button uiBoton accion>Agregar el primero</button>
     </ui-estado-vacio>
     <ui-estado-vacio
       variante="sin-resultados"
       titulo="Sin resultados"
-      descripcion="Prueba con otro código o quita los filtros."
+      descripcion="Pruebe con otro código o quite los filtros."
     >
       <button uiBoton accion>Quitar filtros</button>
     </ui-estado-vacio>
     <ui-estado-vacio
       variante="error"
       titulo="No se pudo cargar"
-      descripcion="Revisa tu conexión y vuelve a intentarlo."
+      descripcion="Revise su conexión y vuelva a intentarlo."
     >
       <button uiBoton accion>Reintentar</button>
     </ui-estado-vacio>
@@ -292,10 +292,10 @@
 <ng-template #contenidoPanel let-ref="ref">
   <div class="columna">
     <p class="nota">
-      La pantalla de fondo se conserva. Prueba Tab, Mayús+Tab y Esc: el foco no sale de aquí y
+      La pantalla de fondo se conserva. Pruebe Tab, Mayús+Tab y Esc: el foco no sale de aquí y
       vuelve al botón que abrió el panel.
     </p>
-    <ui-campo etiqueta="Nota" marcador="Escribe algo" [(valor)]="notaPanel" />
+    <ui-campo etiqueta="Nota" marcador="Escriba algo" [(valor)]="notaPanel" />
     <div class="fila" data-zona role="group" aria-label="Acciones del panel">
       <button uiBoton variante="primario" (click)="ref.cerrar('Panel guardado')">Guardar</button>
       <button uiBoton (click)="ref.cerrar()">Cancelar</button>
@@ -305,7 +305,7 @@
 
 <ng-template #contenidoDialogo let-ref="ref">
   <div class="columna">
-    <ui-campo etiqueta="Motivo" marcador="Escribe el motivo" [(valor)]="notaDialogo" />
+    <ui-campo etiqueta="Motivo" marcador="Escriba el motivo" [(valor)]="notaDialogo" />
     <div class="fila" data-zona role="group" aria-label="Acciones del diálogo">
       <button uiBoton variante="primario" (click)="ref.cerrar('Diálogo aceptado')">Aceptar</button>
       <button uiBoton (click)="ref.cerrar()">Cancelar</button>

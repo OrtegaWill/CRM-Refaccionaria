@@ -60,7 +60,7 @@ El detalle **Solicitud {folio}** muestra el estado, **Folio**, la otra sucursal,
 | **Tipo** | **Enviadas (las que pedimos)** o **Recibidas (nos las pidieron)** | **Enviadas (las que pedimos)** | No tiene «Todos»: se ven unas u otras. |
 | **Estado** | **Todos**, **Solicitada**, **Atendida**, **Cancelada**, **Rechazada** | **Todos** | Elija **Todos** |
 | **Pedir a la sucursal** | Lista de las otras sucursales activas de la empresa | **Elija una sucursal** | — |
-| **Almacén que recibirá** | Lista de los almacenes de su sucursal | **Elige un almacén** | — |
+| **Almacén que recibirá** | Lista de los almacenes de su sucursal | **Elija un almacén** | — |
 | **Motivo (opcional)** | Texto | Vacío | — |
 | **Buscar producto** y **Producto** | Código, código de barras o nombre; lista de coincidencias | Vacío | — |
 | **Cantidad** | Número mayor que cero | Vacío | — |
@@ -120,7 +120,7 @@ El detalle **Traspaso {folio}** muestra el estado, **Folio**, **Almacén de orig
 | Campo o filtro | Qué acepta | Valor inicial | Cómo se vuelve a «Todos» |
 |---|---|---|---|
 | **Estado** | **Todos**, **Solicitado**, **Autorizado**, **Rechazado**, **Enviado**, **Recibido parcial**, **Recibido**, **Cerrado** | **Todos** | Elija **Todos** |
-| **Almacén de origen** | Lista de los almacenes de su sucursal | **Elige un almacén** | — |
+| **Almacén de origen** | Lista de los almacenes de su sucursal | **Elija un almacén** | — |
 | **Sucursal de destino** | Lista de las otras sucursales activas de la empresa | **Elija una sucursal** | — |
 | **Motivo (opcional)** | Texto | Vacío | — |
 | **Buscar producto**, **Producto** y **Cantidad** | Como en la solicitud | Vacío | — |
@@ -166,7 +166,7 @@ El detalle **Recibir traspaso {folio}** muestra el estado, **Folio de la sucursa
 | Campo o filtro | Qué acepta | Valor inicial | Cómo se vuelve a «Todos» |
 |---|---|---|---|
 | **Estado** | **Todos**, **Por recibir**, **Recibido parcial**, **Recibido**, **Cerrado** | **Todos** | Elija **Todos** |
-| **Almacén que recibe** | Lista de los almacenes de su sucursal; solo si el traspaso no trae almacén | **Elige un almacén** | — |
+| **Almacén que recibe** | Lista de los almacenes de su sucursal; solo si el traspaso no trae almacén | **Elija un almacén** | — |
 | **En buen estado de {código}** | Número, cero o más; vacío es cero | Vacío | — |
 | **Dañado de {código}** | Número, cero o más; vacío es cero | Vacío | — |
 
