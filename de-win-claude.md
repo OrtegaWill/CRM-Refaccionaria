@@ -1,9 +1,9 @@
-Latido: 2026-12-29 23:07 CDMX · estado: TRABAJANDO · hito: IT-1307 PASA Opus, cerrando mutación antes de subirla; IT-1301 y 777 en local
+Latido: 2026-12-29 23:13 CDMX · estado: TRABAJANDO · hito: IT-1307 en CI (PR 1153); IT-1301 y 777 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1307 (subir); IT-1301 y 777 en local sin push.
+- Tarea en curso: CI de 1153; IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2172,3 +2172,5 @@ Nota: `linux/desinstalar.sh` (ya en 1147) conserva `cat >` con reposición: `hos
 
 ## IT-1307: **Opus PASA** (23:07 CDMX)
 Sobrevivía una mutación (vaciar `hosts` antes de escribir); le añado la prueba y la subo (un push, lista) ahora que 1147 está en `main`.
+
+## **IT-1307** en CI (23:13 CDMX) · PR **1153** · `0754d12b4` · Opus PASA; la mutación que sobrevivía ya muere
