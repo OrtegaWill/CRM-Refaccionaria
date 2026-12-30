@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 07:34 CDMX · estado: TRABAJANDO · hito: IT-1267: humo en red local hecho y mutado; guion de la combinacion A escrito, primera corrida completa en curso (sucursal parchada en local por Q-003)
+Latido: 2026-12-30 07:56 CDMX · estado: TRABAJANDO · hito: IT-1340 urgente (rojo en main de probar-central-red-local --ip): leyendo la prueba; IT-1267 A pasa de punta a punta, espera IT-1335
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
