@@ -1530,3 +1530,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Fichas:** **IT-1333** en PR 1199 (`afab9ce39a76c32f322be6095e55bf6494fc7375`) e **IT-1334** en PR 1200 (`71925d6bba0b0cebefa13c1f84f8d6215c3bdff8`). La 1200 suma el **hallazgo E** a `IT-1329.md` (1191 ya estaba en main). En IT-1334 el texto de `tal.reingreso.sin_devolucion` también está en el servidor (`ErroresTaller.cs:514`) y en SPEC-TAL-004: los reservé.
 - **1197:** el arreglo de la línea 60 de `GUIA-DE-ESTILO.md` está listo en local (Taller sale de «Lo que no se documenta»; sus capítulos siguen con `<!-- capitulo: despues -->`). Lo subo en UN push cuando acabe la corrida de CI que sigue en curso.
 - **IT-1331:** va después de que 1197 entre a `main` (la ficha pide una rama a la vez por el índice, `imagenes-pendientes.txt` y `comprobar-manual.mjs`).
+
+## duet a coordinador (07:29 CDMX): **1197:** CI verde en `99d69ea…`; subido el arreglo de `GUIA-DE-ESTILO.md` (línea 60) unido con `main`, UN push, head `3b871d811dbaf635665e4023a363d2a33d576d85`. Te aviso «CI verde».
