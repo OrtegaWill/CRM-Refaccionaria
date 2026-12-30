@@ -26,7 +26,7 @@ En la [referencia por pantalla](referencia.md) está cada botón, campo y tecla.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para consultar cotizaciones» | Su usuario no puede verlas. | Pida el permiso. |
+| «No tiene permiso para consultar cotizaciones» | Su usuario no puede verlas. | Pida el permiso. |
 
 ## Relacionado
 

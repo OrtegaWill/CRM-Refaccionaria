@@ -61,8 +61,8 @@ Si una regla de esta skill contradice una intuición o un ejemplo de otro sistem
 - RN-14 Existencia es saldo calculado por parte-sucursal-bodega, nunca un campo editable.
 - RN-15 Diferencias de toma física solo con autorización y folio.
 - RN-16 Venta en negativo prohibida por defecto; excepción con permiso expreso y registro.
-- RN-17 Sin datos fiscales válidos CFDI 4.0 no hay factura individual; la venta va a factura global del período. La venta no se bloquea.
-- RN-18 Un folio de venta se factura una sola vez; devolución facturada genera nota de crédito relacionada.
+- RN-17 Sin datos fiscales válidos CFDI 4.0 no hay factura individual; la venta va a factura global del período. La venta no se bloquea. Desde DEC-353, solo si el comprador no pidió factura; si la pidió y faltan datos, queda pendiente de información fiscal (BR-FIS-001).
+- RN-18 Un folio de venta se factura una sola vez; devolución facturada genera nota de crédito relacionada. Enmendada por DEC-353: unicidad de la venta y de la aplicación fiscal de cada abono (BR-FIS-002).
 - RN-19 Una sola fuente de existencia para mostrador, web, WhatsApp y Mercado Libre.
 - RN-20 Orden de Mercado Libre se surte solo como venta del POS, con origen marketplace. (Posterior.)
 - RN-21 El agente de IA no cotiza precio cerrado sin aplicación confirmada; escala a humano ante ambigüedad. (Posterior.)

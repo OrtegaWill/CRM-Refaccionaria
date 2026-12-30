@@ -50,9 +50,9 @@ Para anular un conteo abierto o cerrado, seleccione **Cancelar conteo** y escrib
 | «No se encontró ese código. Revisa el código o escanéalo de nuevo.» | El código no corresponde. | Vuelva a leerlo. |
 | «Escribe una cantidad válida; el cero también se escribe.» | Cantidad no válida. | Corríjala. |
 | «No se puede cerrar un conteo sin ninguna captura.» <!-- error: inv.conteo.sin_capturas --> | No ha guardado nada. | Capture y guarde. |
-| «El conteo no se cerró: hay productos capturados sin registro de hasta qué movimientos se contaron. Vuelve a capturarlos o cancela el conteo.» <!-- error: inv.conteo.recaptura_requerida --> | Falta recontar algunos. | Cuente otra vez la cantidad total de cada uno y guarde. |
+| «El conteo no se cerró: hay productos capturados sin registro de hasta qué movimientos se contaron. Vuelva a capturarlos o cancele el conteo.» <!-- error: inv.conteo.recaptura_requerida --> | Falta recontar algunos. | Cuente otra vez la cantidad total de cada uno y guarde. |
 | «Quien contó no puede autorizar las diferencias de su propio conteo.» <!-- error: inv.conteo.autorizacion_del_contador --> | Usted contó. | Pida a otra persona que autorice. |
-| «Otro conteo ya ajustó productos de este después de su apertura. Autoriza sin esas líneas, o cancela y vuelve a contar.» <!-- error: inv.conteo.ajuste_posterior --> | Otro conteo se adelantó. | Desmarque las líneas señaladas. |
+| «Otro conteo ya ajustó productos de este después de su apertura. Autorice sin esas líneas, o cancele y vuelva a contar.» <!-- error: inv.conteo.ajuste_posterior --> | Otro conteo se adelantó. | Desmarque las líneas señaladas. |
 | «No hay ninguna diferencia marcada para autorizar en todo el conteo.» | Desmarcó todo. | Marque alguna o cancele. |
 
 Si aparece «No sabemos si se guardó la última captura. Reintenta: se vuelve a enviar exactamente lo mismo.», seleccione **Reintentar** antes de seguir. Si la otra persona guardó mientras usted contaba, revise los totales; donde haya conflicto, confirme con **Reemplazar por** y la cantidad.

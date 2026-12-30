@@ -39,7 +39,7 @@ Para vender a crédito, use **a crédito** en la venta. Con saldo a favor del cl
 |---|---|---|
 | «No hay un turno abierto. Abra su turno en Caja para cobrar.» <!-- error: BR-POS-001 --> | No hay turno. | Abra el turno. |
 | «Su turno es de un día anterior. Haga el corte y abra uno nuevo antes de cobrar.» <!-- error: pos.turno.de_dia_anterior --> | Turno de otro día. | Haga el corte. |
-| «Escribe el folio de aprobación de la terminal.» | Falta el folio. | Escríbalo. |
+| «Escriba el folio de aprobación de la terminal.» | Falta el folio. | Escríbalo. |
 | «Un pago con tarjeta o transferencia necesita el folio de aprobación de la terminal.» <!-- error: BR-POS-002 --> | Falta el folio. | Escríbalo. |
 | «La referencia parece un número de tarjeta. Escriba solo el folio de aprobación.» <!-- error: pos.pago.referencia_no_valida --> | Puso la tarjeta. | Escriba el folio. |
 | «El importe debe ser mayor que cero.» | Importe en cero. | Corrija. |

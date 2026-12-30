@@ -230,7 +230,7 @@ describe('Mínimos, puntos de reorden y máximos (IT-030; SPEC-INV-002 §5.1, FR
 
   it('sin inv.movimiento.registrar no se pide nada; un error al listar se dice como error', async () => {
     const s = await montar([]);
-    expect(s.el.textContent).toContain('No tienes permiso');
+    expect(s.el.textContent).toContain('No tiene permiso');
     s.ctl.expectNone((r) => r.url.startsWith(`${INV}/productos-almacen`));
     limpiar();
     TestBed.resetTestingModule();

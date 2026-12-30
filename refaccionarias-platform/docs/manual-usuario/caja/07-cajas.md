@@ -26,7 +26,7 @@ El administrador, con **Administrar empresas y sucursales**. <!-- permiso: core.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe la clave de la caja.», «Escribe el nombre de la caja.» | Falta un dato. | Complételo. |
+| «Escriba la clave de la caja.», «Escriba el nombre de la caja.» | Falta un dato. | Complételo. |
 | «Ya existe una caja con esa clave en esta sucursal.» <!-- error: pos.caja.clave_repetida --> | Clave repetida. | Use otra. |
 | «Esa PC ya está asignada a otra caja.» <!-- error: pos.caja.dispositivo_ya_asignado --> | PC ocupada. | Quítela de la otra caja. |
 | «Esa PC no es de esta sucursal o está revocada.» <!-- error: pos.caja.dispositivo_invalido --> | Identificador no válido. | Revise. |

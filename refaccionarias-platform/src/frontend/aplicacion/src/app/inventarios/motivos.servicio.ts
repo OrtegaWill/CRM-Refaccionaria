@@ -44,4 +44,4 @@ export class MotivosDeInv {
 }
 
 export const MENSAJE_SIN_MOTIVOS =
-  'Todavía no hay motivos configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.';
+  'Todavía no hay motivos configurados. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.';

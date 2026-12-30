@@ -189,7 +189,7 @@ export class AjusteDetalle {
     const motivo = await pedirMotivo(this.superposicion, {
       titulo: 'Autorizar ajuste',
       mensaje:
-        'Se genera un movimiento nuevo por cada línea; ninguna existencia se edita. Si pasa de tu límite se te pedirá una autorización.',
+        'Se genera un movimiento nuevo por cada línea; ninguna existencia se edita. Si pasa de su límite se le pedirá una autorización.',
       textoConfirmar: 'Autorizar ajuste',
       obligatorio: false,
     });
@@ -237,7 +237,7 @@ export class AjusteDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona ya cambió este ajuste. Ya se volvió a leer: revisa su estado antes de decidir.',
+          'Otra persona ya cambió este ajuste. Ya se volvió a leer: revise su estado antes de decidir.',
         ),
       );
       return;
