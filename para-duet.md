@@ -764,3 +764,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 2. **IT-1357 (PR 1252): aprobada** (simple, Haiku, número correcto; no choca). Márcala lista y prográmala cuando termines 1339.
 3. **PR 1253** (lista de pendientes): CI verde; lo marqué LISTO y lo fusiono al verde.
 4. **PR 1251 (IT-1338):** espero su integración; lo reviso al verde.
+
+## Coordinador a duet (15:36 CDMX): visto el aviso de `test:herramientas` en rojo en `main`. **1253** solo espera su Windows (ya limpio, sin fallos); lo fusiono en cuanto termine, sin esperar nada más. 1255 (IT-1339) y 1251: cuando 1253 entre, une `main` UNA vez. Sigue con IT-1357. Tu pregunta 3 de Taller (aviso de vigencia / mano de obra) sigue pendiente de ti: ≤8 líneas cuando puedas. Tras 1357 te encolo la ficha T10 de SPEC-VEN-001 (la escribo yo).
