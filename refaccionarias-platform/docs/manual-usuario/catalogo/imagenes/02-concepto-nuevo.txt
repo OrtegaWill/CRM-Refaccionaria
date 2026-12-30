@@ -1,0 +1,310 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Más opciones
+Conceptos
+Nuevo concepto
+Alt N
+Productos
+25
+sin contar los inactivos
+Servicios
+0
+sin contar los inactivos
+Inactivos
+0
+no aparecen al vender
+Listas de precios
+2
+listas activas
+Buscar concepto
+Alt B
+Todos
+Productos
+Servicios
+Conceptos
+Activos
+Inactivos
+Todos
+Ver 50 filas
+CÓDIGO
+NOMBRE
+TIPO
+COINCIDENCIA
+ESTADO
+ACCIONES
+QRV-1071
+Aceite para motor diésel 15W40 cubeta 4 L Quorvel
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+NDA-1078
+Aceite para transmisión SAE 50 sintético 19 L Nordalta
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+KLM-1015
+Amortiguador de cabina ojo-perno 310 mm Kalmeda
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+BRN-1022
+Amortiguador de eje delantero ojo-perno 500 mm Brintor
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+VCP-1036
+Anillos de pistón estándar 125 mm Vectrapes
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+RDX-1001
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+TVN-1171
+Balata para freno de tambor 16.5 x 7 in eje delantero Torvanta
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+KLM-1120
+Barra de dirección eje delantero 74 in Kalmeda
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+MVT-1155
+Birlo de rueda M22 x 1.5 de 95 mm Marvelt
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+FNV-1085
+Cruceta de cardán serie 1710 Fenvik
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+VCP-1141
+Espejo retrovisor principal lado derecho con calefacción Vectrapes
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+PSC-1057
+Filtro de aceite roscable 1 1/8-16 desvío Pesacor
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+ILV-1064
+Filtro de combustible elemento cartucho 13 L Ilvanto
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+SLK-1043
+Foco halógeno 1157 24 V doble polo Solkara
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+DNR-1029
+Juego de juntas de cabeza motor diésel 15 L Duranorte
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+SLK-1148
+Loderas 24 x 36 in con logotipo genérico Solkara
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+GVR-1099
+Manguera de radiador inferior 3 in Galvero
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+MVT-1050
+Plafón LED de gálibo rojo 2 in Marvelt
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+BRN-1127
+Silenciador horizontal 11 in entrada 4 in Brintor
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+TVN-1008
+Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+RDX-1106
+Tapón de radiador presión 7 psi Ruedax
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+TVN-1113
+Terminal de dirección rosca derecha 1 1/4 in Torvanta
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+DNR-1134
+Tubo flexible de escape 5 in x 12 in Duranorte
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+PSC-1162
+Tuerca de birlo 7/8 in derecha Pesacor
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+TRZ-1092
+Yugo de cardán serie 1810 deslizable Trazmont
+Producto
+Activo
+Historial
+Imágenes
+Equivalencias
+Editar
+Desactivar
+Página 1 de 1 · 25 conceptos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Alt N Nuevo concepto
+Alt B Buscar concepto
+Nuevo concepto
+Tipo
+Producto
+Código interno
+Nombre
+Descripción
+Categoría
+Marca
+Unidad de medida
+Juego
+
+¿No está la unidad que necesita? Se crean en Catálogo, Clasificaciones, Unidades de medida: crear una unidad de medida.
+
+Maneja existencias
+Costo de referencia
+Impuestos
+IVA 16 % (16 %)
+Códigos de barras y secundarios
+Agregar código
+Cancelar
+Crear concepto

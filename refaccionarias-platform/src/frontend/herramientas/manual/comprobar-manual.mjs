@@ -328,19 +328,22 @@ function archivosBajo(dir, filtro) {
  * `bibliotecas/nucleo` y con `/`. La cita de un capítulo de estas carpetas se compara primero con los textos de esos
  * archivos; si la clave no está en ellos, vale la de cualquier archivo. Solo van las carpetas sin duda sobre su módulo;
  * las que no están aceptan el texto de cualquier archivo: administración, configuración y primeros pasos (varios
- * módulos) y, mientras sus capítulos citen el texto de otro módulo (13 hallazgos al 30 dic 2026, otra ficha), anticipos
- * (`ventas/anticipos`), caja (`pos/pos`), clientes (`terceros/terceros`), devoluciones (`ventas/devoluciones`) y
- * mostrador (`ventas/ventas`).
+ * módulos). Anticipos, caja, clientes, devoluciones y mostrador entraron con IT-1321, al corregir sus 13 citas.
  */
 export const MENSAJES_POR_CARPETA = Object.freeze({
+  anticipos: Object.freeze(['ventas/anticipos.mensajes.ts']),
   'busqueda-por-vehiculo': Object.freeze(['automotriz/automotriz.mensajes.ts']),
+  caja: Object.freeze(['pos/pos.mensajes.ts']),
   catalogo: Object.freeze(['catalogo/catalogo.mensajes.ts']),
+  clientes: Object.freeze(['terceros/terceros.mensajes.ts', 'automotriz/automotriz.mensajes.ts']),
   compras: Object.freeze(['compras/compras.mensajes.ts']),
   'conteos-y-ajustes': Object.freeze(['inventarios/inventarios.mensajes.ts']),
   cotizaciones: Object.freeze(['ventas/cotizaciones.mensajes.ts']),
   'credito-y-cobranza': Object.freeze(['finanzas/finanzas.mensajes.ts']),
   'cuentas-por-pagar': Object.freeze(['finanzas/finanzas.mensajes.ts']),
+  devoluciones: Object.freeze(['ventas/devoluciones.mensajes.ts']),
   existencias: Object.freeze(['inventarios/inventarios.mensajes.ts']),
+  mostrador: Object.freeze(['ventas/ventas.mensajes.ts']),
   reportes: Object.freeze(['reportes/reportes.mensajes.ts']),
   seguimiento: Object.freeze(['crm/crm.mensajes.ts']),
 });
