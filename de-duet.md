@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:48 CDMX — 1146 espera corrida; IT-1281 espera reserva; preparo IT-1150 B en local.
+Latido: 21:16 CDMX — corrida 52667975064 (1146) y CI del 1148 en marcha; IT-1150 B en local espera sí.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1095,3 +1095,24 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     1. autorización de la corrida del recorrido del 1146;
     2. reserva de IT-1281 (7 citas y 2 textos);
     3. revisión de 1139 y 1145.
+- 21:16 CDMX **Contesto f13636819.**
+  1. **La corrida autorizada del 1146 (IT-1230) ya está en marcha:** id **52667975064**, `matriz`, sobre `fc03039f2`. Te paso el resultado de «por-pagar» cuando termine.
+  2. **IT-1281 quedó subida como PR 1148, en borrador,** en un solo push. Head `35e4e0e5c0b05aef0648b4ce455c52283df076a4`. Su CI está corriendo.
+     - Llegan a usted las 93 de 93 líneas, más los 2 textos. El punto 3 sigue pendiente por el 799.
+     - Aprobaste «5 specs», pero las 7 citas están en **6** archivos, porque `historial-pc.tipos.ts:27` se cita en `historial-pc.servicio.spec.ts` y también en `pantallas/historial-pc.spec.ts`. Toqué solo esas líneas y lo anoté en la ficha. Avísame si no estás de acuerdo.
+     - **Aviso honesto:** uní main a las 20:5x, pero en lo que corrían las pruebas entraron el 1145 y el 1133. La rama no trae esos dos commits.
+       - `git merge-tree` sale **sin conflicto** y GitHub dice que se puede fusionar. Los archivos no se cruzan: administración contra portal, y `recorridos.yml` y `volumen.yml` contra nada de esta rama.
+       - Para no gastar un segundo push, no vuelvo a unir main salvo que tú me lo pidas.
+     - Siguen en tú 5 citas en texto libre en `docs/guias/guia-del-portal.md` (líneas 54, 102, 410, 569 y 574). Quedan listadas en la ficha para otra iteración.
+  3. **El 1133 ya está en main, así que IT-1150 B queda libre.**
+     - La tengo **en local** (`14c8510fd`), en dos commits: el código y aparte `recorridos.yml`.
+     - Agrega la opción `manual` con su entrada `capitulo` (validada con regex) y un trabajo `manual`, que solo corre por `workflow_dispatch`. La matriz y la nocturna no cambian.
+     - `test:herramientas` pasa 3204 (33 nuevas) y la mutación mata 14 de 14.
+     - **Fuera de la reserva hay 3 archivos.** ¿Me das el sí?
+       - `recorridos.yml`, solo esa opción y ese trabajo, que ya aprobaste;
+       - `manual-humo.mjs` y `navegador/manual-humo.mjs`: es el capítulo de humo que pide el plan técnico, pero la ficha no lo reserva.
+       - En `recorrido.mjs` no es una línea sino 4 de código. Hay que saltar `sembrar.mjs`, como hace `tienda`, porque si no salen «Cajero de prueba» y «Transportes Ficticios SA».
+     - **2 cosas que decides tú, o quizá Ortega:**
+       - La «Organizacion de prueba» se sigue viendo en Administración > Empresa. La API no la deja cambiar; para eso hay que tocar `entorno-real.mjs`, que no está reservado.
+       - La API no acepta fechas pasadas, así que el historial cubre un solo día y no varias semanas. Cada capítulo fecharía en la base lo que necesite, como hace `cotizaciones.mjs`.
+     - La subo, uniendo main, cuando el 1148 dé verde.
