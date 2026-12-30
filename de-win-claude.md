@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:38 CDMX · estado: TRABAJANDO · hito: 1238 PASA Opus; 1249 y 1254 en CI; 1344 lista
+Latido: 2026-12-30 15:41 CDMX · estado: TRABAJANDO · hito: nota en IT-1353; 1249 y 1254 en CI; 1238 y 1344 esperan turno
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2583,3 +2583,6 @@ Sin choques; Release, formato, Unitarias 1553, Arquitectura 446, integración 72
 ## IT-1238: Opus **PASA** (15:38 CDMX) · `014783d6e` local
 Sin bloqueantes (33/33 en copia propia; bloqueos sin ciclo nuevo; sin doble consumo ni doble dinero). **La CI del PR 1031 es del commit viejo**: hay que subirlo antes de fusionar. Menores sin prueba: tres consumos perdidos responden 422 y queda guardado con la clave de idempotencia. **Para IT-1353/C7:** orden `ven_documento` → FIS → FIN, autorización al final.
 **¿Subo 1238 ya**, con 1249 y 1254 en CI, o espero? Sin respuesta, respeto la cola (tras 1351).
+
+## Enterado 15:40 (15:41 CDMX)
+1238 espera. IT-1344 ya está al día y lista (`45b5038cb`). Anoto el orden de candados en IT-1353. CI: 1249 16 pendientes, 1254 31; sin fallos reales.
