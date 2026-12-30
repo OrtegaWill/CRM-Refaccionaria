@@ -80,3 +80,41 @@ crear; admin "$B" -e "CREATE TABLE datos (id INT PRIMARY KEY); INSERT INTO datos
 rc=0; BASE_CARGADA=1 migrar_primera_instalacion "$MARCA" "$ID" "$T/admin.cnf" "$MY" "$B" migrar_falla > /dev/null 2>&1 || rc=$?
 [ "$rc" = 7 ] && [ "$(admin "$B" -e "SELECT COUNT(*) FROM datos")" = 1 ] && [ ! -e "$MARCA" ] || falla "IT-1279: una base cargada de un respaldo se borró o conservó la marca"
 pasa "IT-1279: una base cargada de un respaldo no se borra"
+
+# ---- IT-1304: se vuelve a comprobar justo ANTES del DROP. El gancho base_antes_de_borrar simula una carga ajena entre la falla y el borrado.
+base_antes_de_borrar() { [ -z "${GANCHO:-}" ] || eval "$GANCHO"; }
+migrar_siembra_y_falla() {  # lo que deja una instalación inicial que falla a medias de verdad: la tabla de control con su fila, una semilla y una tabla a medias
+  admin "$B" -e "CREATE TABLE core_migracion (orden INT PRIMARY KEY); INSERT INTO core_migracion VALUES (1),(2); CREATE TABLE core_permiso (id INT PRIMARY KEY); INSERT INTO core_permiso VALUES (1),(2),(3); CREATE TABLE cat_categoria (id INT PRIMARY KEY)"
+  return 7
+}
+migrar_deja_tabla_y_falla() { admin "$B" -e "CREATE TABLE a (id INT PRIMARY KEY)"; return 7; }
+migrar_deja_datos_ajenos_y_falla() { admin "$B" -e "CREATE TABLE ventas (id INT PRIMARY KEY, total INT); INSERT INTO ventas VALUES (1,100),(2,250)"; return 7; }
+
+# Control realista: las semillas de las migraciones (filas en tablas de un módulo cuya tabla de control ya tiene filas) NO impiden recrear la base.
+crear; rm -f "$MARCA"; GANCHO=""
+[ "$(correr migrar_siembra_y_falla)" = 7 ] || { cat "$T/salida.txt" >&2; falla "IT-1304 control: con semillas de migraciones debía recrear la base y devolver 7"; }
+[ "$(tablas)" = 0 ] || falla "IT-1304 control: con semillas de migraciones la base debía quedar recreada y vacía"
+pasa "IT-1304 control: las semillas de las migraciones no impiden recrear la base tras el fallo"
+
+# Una carga ajena ENTRE la falla y el DROP (filas en una tabla existente, o una tabla nueva con filas): no se borra, sale con 4 y la marca sigue.
+for gancho in "admin $B -e 'INSERT INTO a VALUES (1),(2)'" "admin $B -e 'CREATE TABLE ventas (id INT PRIMARY KEY); INSERT INTO ventas VALUES (1)'"; do
+  crear; rm -f "$MARCA"; GANCHO="$gancho"
+  [ "$(correr migrar_deja_tabla_y_falla)" = 4 ] || { cat "$T/salida.txt" >&2; falla "IT-1304: una carga ajena entre la falla y el DROP debía salir con 4 ($gancho)"; }
+  grep -q "No se borró nada" "$T/salida.txt" || falla "IT-1304: el aborto debía decir que no se borró nada"
+  [ "$(tablas)" -ge 1 ] && [ -f "$MARCA" ] || falla "IT-1304: la base se borró o se perdió la marca ($gancho)"
+  [ "$(admin "$B" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$B' AND table_name IN ('a','ventas')")" -ge 1 ] || falla "IT-1304: las tablas cargadas desaparecieron"
+done
+[ "$(admin "$B" -e "SELECT COUNT(*) FROM \`$B\`.ventas")" = 1 ] || falla "IT-1304: las filas cargadas por otro medio no deben cambiar"
+pasa "IT-1304: una carga ajena entre la falla y el DROP no se borra (sale con 4, la marca sigue)"
+# Caso fino: la carga ajena cae en una tabla de un módulo con semillas (pasa la regla de «filas de las migraciones»): solo lo detecta comparar la base antes y después.
+crear; rm -f "$MARCA"; GANCHO="admin $B -e 'INSERT INTO core_permiso VALUES (99)'"
+[ "$(correr migrar_siembra_y_falla)" = 4 ] || { cat "$T/salida.txt" >&2; falla "IT-1304: una carga ajena en una tabla con semillas debía salir con 4"; }
+[ "$(admin "$B" -e "SELECT COUNT(*) FROM \`$B\`.core_permiso")" = 4 ] || falla "IT-1304: la fila cargada por otro medio desapareció o se borró la base"
+pasa "IT-1304: una carga ajena dentro de una tabla con semillas también se detecta (se compara la base antes y después)"
+GANCHO=""
+
+# Filas que no son de las migraciones ya al fallar (sin tabla de control con filas del módulo): ante la duda, no se borra.
+crear; rm -f "$MARCA"
+[ "$(correr migrar_deja_datos_ajenos_y_falla)" = 4 ] || { cat "$T/salida.txt" >&2; falla "IT-1304: filas ajenas a las migraciones debían abortar con 4"; }
+[ "$(admin "$B" -e "SELECT COUNT(*) FROM \`$B\`.ventas")" = 2 ] || falla "IT-1304: las filas ajenas se borraron"
+pasa "IT-1304: filas que no son de las migraciones no se borran"

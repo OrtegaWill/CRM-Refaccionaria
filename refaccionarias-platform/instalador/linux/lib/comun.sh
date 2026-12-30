@@ -200,10 +200,57 @@ migrar_primera_instalacion() {
   "$@" || rc=$?
   if [ "$rc" -eq 0 ]; then marca_incompleta_quitar "$marca"; return 0; fi
   if [ "$propia" = 1 ]; then
+    # IT-1304: entre la falla y el DROP otro proceso pudo llenar la base. Se vuelve a comprobar justo antes de borrar; ante la duda NO se borra.
+    local antes despues motivo=""
+    if ! antes="$(base_instantanea "$cnf" "$my" "$base")"; then motivo="no se pudo leer lo que hay en la base"
+    elif ! datos_solo_de_migraciones "$antes"; then motivo="tiene filas que no son de las migraciones (datos cargados por otro medio)"
+    else
+      base_antes_de_borrar
+      if ! despues="$(base_instantanea "$cnf" "$my" "$base")"; then motivo="no se pudo volver a leer la base antes de borrarla"
+      elif [ "$antes" != "$despues" ]; then motivo="cambió entre la falla y el borrado (alguien la está usando)"
+      fi
+    fi
+    if [ -n "$motivo" ]; then
+      info "ERROR: la instalación inicial falló, pero NO se recreó la base '$base': $motivo. No se borró nada. Si no tiene nada que conservar, bórrela (DROP DATABASE) y repita el instalador."
+      return 4
+    fi
     vaciar_base "$cnf" "$my" "$base" && info "La instalación inicial quedó incompleta: la base '$base' se recreó vacía; al repetir el instalador empieza limpia." \
       || { info "No se pudo recrear la base '$base' tras el fallo; bórrela y repita."; return 3; }
   fi
   return "$rc"
+}
+# base_antes_de_borrar: punto de enganche que no hace nada; las pruebas lo redefinen para simular una carga ajena entre la falla y el borrado (IT-1304).
+base_antes_de_borrar() { :; }
+# base_instantanea CNF MYSQL BASE: imprime «objetos N» (rutinas, eventos, disparadores y vistas) y una línea «tabla filas» por tabla (conteo exacto, en orden).
+# Falla (1) si algo no se pudo leer: quien la use no debe borrar.
+base_instantanea() {
+  local cnf="$1" my="$2" base="$3" objetos tablas t n out
+  objetos="$("$my" --defaults-extra-file="$cnf" -N -e "SELECT (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$base') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$base') + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$base') + (SELECT COUNT(*) FROM information_schema.views WHERE table_schema='$base')" 2> /dev/null)" || return 1
+  [[ "$objetos" =~ ^[0-9]+$ ]] || return 1
+  tablas="$("$my" --defaults-extra-file="$cnf" -N -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$base' AND table_type='BASE TABLE' ORDER BY table_name" 2> /dev/null)" || return 1
+  out="objetos $objetos"$'\n'
+  while IFS= read -r t; do
+    [ -n "$t" ] || continue
+    n="$("$my" --defaults-extra-file="$cnf" -N -e "SELECT COUNT(*) FROM \`$base\`.\`${t//\`/\`\`}\`" 2> /dev/null)" || return 1
+    [[ "$n" =~ ^[0-9]+$ ]] || return 1
+    out+="$t $n"$'\n'
+  done <<< "$tablas"
+  printf '%s' "$out"
+}
+# datos_solo_de_migraciones INSTANTANEA: 0 si toda tabla con filas es una tabla de control («<módulo>_migracion») o es de un módulo que ya tiene filas en su
+# tabla de control (las migraciones siembran permisos, roles y parámetros); 1 si hay filas de otro origen o algo ilegible (ante la duda, no se borra).
+datos_solo_de_migraciones() {
+  local -A filas=(); local linea t n m
+  while read -r t n; do [ "$t" = objetos ] || filas["$t"]="$n"; done <<< "$1"
+  [ "$(awk '$1 == "objetos" {print $2}' <<< "$1")" = 0 ] || return 1
+  for t in "${!filas[@]}"; do
+    n="${filas[$t]}"
+    [ "$n" -gt 0 ] || continue
+    [[ "$t" == *_migracion ]] && continue
+    m="${t%%_*}_migracion"
+    [ "${filas[$m]:-0}" -gt 0 ] || return 1
+  done
+  return 0
 }
 # cargar_en_base_vacia CNF MYSQL BASE ARCHIVO.sql.gz: comprueba que la base está vacía ANTES de tocarla (1: tiene algo; 2: no se pudo comprobar; en ambos
 # casos no se toca) y solo entonces marca BASE_CARGADA=1 (el instalador la vaciará si algo falla después) y carga el volcado.
