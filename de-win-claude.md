@@ -2203,3 +2203,6 @@ Cinco bloqueantes: transacción por sobre (la especificación, DEC-304, pide **p
 ## Q-128 · IT-912 (00:37 CDMX)
 1. Los sobres de FIS (DEC-310), CORE y los informativos `aut.*`/`rep.*` (DEC-299) **no tendrán restaurador** ni en R7 ni en R8: el comando saldrá siempre con 1 y no hay forma de descartarlos. ¿Se ignoran como informativos con aviso, o se deja así?
 2. DEC-308 pide **autorización del gerente** para el salto de folios y falta. ¿Entra en IT-912 o en otra ficha?
+
+## **PR 684** terminado en local (00:39 CDMX) · `b0da86d50` · en revisión Opus
+M1, M3, M5 y M6 **mueren por aserción**; ConciliarBase 9/9 y Arquitectura 446/446. No emite `saldoExistencia` por día porque el exportador de INV no la da (anotado en la ficha). Choca con 777 en `ComandosDelServidor.cs`: la resuelve el segundo en fusionarse.
