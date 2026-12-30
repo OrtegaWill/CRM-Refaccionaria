@@ -9,6 +9,8 @@
 | Decisiones | ADR-013. DEC-167: la construcción ya no espera el PAC (DP-15); el encendido, sí. DEC-204 (D-07): rechazo por fecha después de un envío incierto, pendiente de construir |
 | Enmienda SC-1348-FIS (2026-12-30; **Aprobada** (DEC-349, 2026-12-30); ficha IT-1348) | Contrato C7 (FIS implementa el puerto `IFacturacionDeVentas` de `Finanzas.Contratos`; sustituye al C6 propuesto), factura por `Total − D` de una venta sin facturar con descuento por liquidación, reparto entre conceptos y revalidación antes de timbrar. Puntos 9, 10 y 11 de §6.1, contratos y `revisar`. Sin cambio de BR-FIS-002 ni FR-FIS-004 y sin facturación parcial |
 | Enmienda DEC-353 (2026-12-30; criterio **Aprobado** por Ortega; **no se programa** hasta que Ortega apruebe el resumen y estén aprobadas las especificaciones de DEC-353 punto 13) | Venta a crédito con emisor que tributa por flujo de efectivo (régimen confirmado: Persona Física con Actividades Empresariales y Profesionales). Nominativa a crédito: `I` `PPD` `99` más complementos de pago. Público en general a crédito: la global lleva solo lo cobrado (regla 2.7.1.21, criterio confirmado por el contador). BR-FIS-001 acotada y BR-FIS-002 enmendada (unicidad de la venta y de la aplicación fiscal de cada abono). C7 ampliado con el evento fiscal por abono. Descuento de IT-1348 solo sobre lo pendiente de facturación. Toca §6.1 puntos 5, 7, 9, 11 y 12 y las dudas F3, F7 y F9. Mientras no se construya, el comportamiento de hoy no cambia |
+| Enmienda DEC-354 (2026-12-30; **Borrador: requiere validación del contador antes del timbrado productivo** y revisión de Ortega; ficha IT-1358, no lanzar) | Formas de pago: claves `01`, `04`, `28`, `03` y las demás del catálogo vigente; sin claves propias para saldo a favor ni anticipo (el anticipo conserva su forma real; el saldo a favor deja la global «pendiente del contador»). Forma de la global = la del comprobante de mayor importe incluido (en crédito de público en general, por lo cobrado en el periodo), sin desempate silencioso: empate → «pendiente de elegir forma», elige el responsable (permiso `fis.global.elegir_forma_pago`, bitácora). Sin global en cero ni con `99` (`fis.global.sin_cobros`). La `tarjeta` histórica no se convierte. Códigos `fis.forma_pago.empate_sin_seleccion` y `fis.forma_pago.seleccion_no_valida`. Toca §6.1 puntos 5, 6, 11, 12, los errores y F10. **Sustituye**, solo en la global, el desempate implícito por orden del periodo. Mientras no se programe, el comportamiento de hoy no cambia |
+| Enmienda DEC-355 (2026-12-30; **Borrador: requiere validación del contador antes del timbrado productivo** y aprobación de Ortega; ficha IT-1359, no lanzar) | Regularización fiscal de una venta incluida en una global que después pide factura: CP-FIS-52 se conserva (sin nominativo directo), pero la solicitud abre un procedimiento controlado (cancelación 04 y reexpedición de la global, nominativo y relaciones), con propuesta y **registro manual** en la primera versión, agrupación por periodo, permiso `fis.regularizacion.autorizar` (propuesto), plazos del SAT mostrados y no fijados, y estado «regularización incompleta». El egreso pasa a alternativa con autorización de Ortega y del contador. Devoluciones A, B y C. Toca §6.1 puntos 1, 9 y 13, F6, F7 y la sección «Enmienda DEC-355». Mientras no se programe, el comportamiento de hoy no cambia |
 
 ## 1. Objetivo
 
@@ -70,7 +72,7 @@ Fija lo que falta para programar FIS **sin elegir PAC**. No cambia el estado de 
 | Emisor, certificado de sello digital, catálogos del SAT, claves por concepto, unidades, impuestos y formas de pago | Autofacturación (FR-FIS-009, V1) |
 | Datos fiscales del receptor | Factura consolidada de flotilla (FR-FIS-012, V2) |
 | Factura de **un** documento de venta, completa, con su cola sin internet | Factura de una parte de un documento, o de varios juntos |
-| Factura global por periodo y por sucursal | Factura individual de una venta ya incluida en una global (F7; CP-FIS-52 la impide) |
+| Factura global por periodo y por sucursal | Factura individual de una venta ya incluida en una global (F7; CP-FIS-52 la impide). **DEC-355 (borrador):** el nominativo directo sigue impedido; la regularización controlada es funcionalidad aparte (sección «Enmienda DEC-355», IT-1359) |
 | Nota de crédito (egreso) por devolución de un documento amparado | Nota de crédito por descuento o bonificación posterior; anticipos (E2, SPEC-VEN-003) |
 | Cancelación con motivo y sustitución | Retenciones, impuestos locales, comercio exterior, carta porte, otra moneda (solo MXN) |
 | Representación impresa en PDF y descarga del XML | Envío por correo: CORE no tiene servicio de correo (C4, F17) |
@@ -147,7 +149,7 @@ Migración `fis/0001`. Convenciones de `modelo-fisico.md`: `id BINARY(16)`, colu
 | `fis_clave_concepto` | `alcance`, `concepto_id NULL`, `categoria_id NULL`, `clave_producto`, `clave_unidad NULL`, `objeto_impuesto NULL`, `validada_por NULL`, `validada_en NULL` | Exactamente uno de los dos (verificación según `alcance IN ('concepto','categoria')`); única `empresa_id, concepto_id`; única `empresa_id, categoria_id` | L I A |
 | `fis_unidad` **nueva** | `unidad_clave VARCHAR(20)` (la de CAT copiada en la línea), `clave_unidad` | Única `empresa_id, unidad_clave` | L I A |
 | `fis_impuesto` **nueva** | `impuesto_clave VARCHAR(20)` y `tasa DECIMAL(7,4)` (las de la línea), `impuesto_sat`, `tipo_factor`, `tasa_o_cuota DECIMAL(8,6) NULL` | Única `empresa_id, impuesto_clave, tasa`; sin tasa si el factor es exento | L I A |
-| `fis_forma_pago` **nueva** | `origen VARCHAR(20)` (`forma`, `saldoFavor`, `anticipo`), `forma_clave VARCHAR(20)` (la de `core_forma_pago`, vacía en las otras dos), `clave_sat` | Única `empresa_id, origen, forma_clave` | L I A |
+| `fis_forma_pago` **nueva** | `origen VARCHAR(20)` (`forma`, `saldoFavor`, `anticipo`), `forma_clave VARCHAR(20)` (la de `core_forma_pago`, vacía en las otras dos), `clave_sat`; **DEC-354 (borrador):** sin columnas nuevas; `clave_sat` debe existir en `c_FormaPago` de la versión vigente; la fila (`forma`, `tarjeta`) histórica se conserva tal cual. *Propuesta del coordinador:* el origen `anticipo` deja de llevar clave propia (el anticipo conserva la forma real con que se recibió) y `saldoFavor` no da forma automática; sus claves son preguntas al contador | Única `empresa_id, origen, forma_clave` | L I A |
 | `fis_catalogo_version` **nueva** | `nombre_archivo`, `sha256 BINARY(32)`, `publicado_en DATE`, `cargado_en`, `estado`, `filas INT` | Sin `empresa_id`: son del producto. Única `sha256`; una sola `vigente` (columna generada); `estado IN ('cargando','vigente','reemplazada','fallida')` | L I A |
 | `fis_catalogo_valor` **nueva** | `version_id`, `catalogo VARCHAR(40)`, `clave VARCHAR(20)`, `descripcion VARCHAR(500)`, `vigente_desde DATE NULL`, `vigente_hasta DATE NULL`, `atributos JSON NULL` | Única `version_id, catalogo, clave`; texto completo en `descripcion` para buscar claves | L I |
 | `fis_comprobante` | Ver abajo | Ver abajo | L I A |
@@ -202,7 +204,7 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 | Corregir con sustitución | `POST /comprobantes/{id}/sustituir` | `fis.factura.cancelar` |
 | Cancelar | `POST /comprobantes/{id}/cancelar` | `fis.factura.cancelar` |
 | Atender uno incierto | `POST /comprobantes/{id}/verificar`; `POST /comprobantes/{id}/resolver` | `fis.factura.cancelar` |
-| Global | `GET /globales/propuesta`; `POST`, `GET /globales` | `fis.global.emitir` |
+| Global | `GET /globales/propuesta`; `POST`, `GET /globales` | `fis.global.emitir`; **DEC-354 (borrador):** además `fis.global.elegir_forma_pago` (propuesto) para mandar `formasElegidas` en un empate |
 | Ventas sin comprobante | `GET /documentos-sin-comprobante?desde&hasta` | `fis.global.emitir` |
 | Cola | `GET /cola` | `fis.comprobante.consultar` |
 
@@ -233,6 +235,7 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 - **`POST /{id}/sustituir`**: `{ comprobanteId, receptorTerceroId?, usoCfdi, formaPago?, observaciones, autorizacionId?, version }` (`autorizacionId` y el límite del rol también en «sustituir»: confirmado, DEC-204, SC-023). **`POST /{id}/cancelar`**: `{ cancelacionId, motivo, observaciones, autorizacionId?, version }`. Los dos, en el punto 13.
 - **`POST /{id}/verificar`**: `{ version }`, obligatoria; una versión distinta de la vigente se rechaza como obsoleta (confirmado, DEC-194, SC-018). Solo para un comprobante que se está confirmando con el proveedor; fuerza la consulta al PAC, nunca envía, y responde con el estado que quede. **`POST /{id}/resolver`**: punto 8.
 - **`GET /globales/propuesta?desde&hasta`** → `{ periodicidad, desde, hasta, cerrado, documentos, total, partes, formaPago, excluidos: [ { documentoId, folio, motivo } ] }`. **`POST /globales`**: `{ globalId, desde, hasta, totalEsperado, documentosEsperados }` → 201 con sus partes. Un total o conteo distinto del propuesto es 409 `fis.global.propuesta_desactualizada` con la propuesta nueva.
+  - **DEC-354 (borrador, propuesta del coordinador):** cada parte de la propuesta agrega `formaPago` (nulo si hay empate o pendiente del contador), `formaPagoPendiente` (booleano), `pendienteDelContador` (booleano: el mayor depende de saldo a favor o de un anticipo sin forma real) y `opcionesFormaPago: [ { clave, comprobantes: [ { documentoId?, aplicacionId?, folio, importe } ] } ]` con los comprobantes de mayor importe empatados. `POST /globales` acepta `formasElegidas: [ { parte, formaPago } ]`, solo con `fis.global.elegir_forma_pago`; se guarda en `fis_comprobante` (`forma_pago_origen` `regla` o `elegida`, `forma_pago_elegida_por`, `forma_pago_elegida_en`) y en la bitácora (`fis.global.forma_elegida`, con opciones, elegida y usuario; BR-CORE-003). Una parte con empate sin elección válida no se emite; las demás partes y globales sí; con la elección, se emite sin intervención de desarrollo.
 
 **Errores propios** (además de los comunes de SPEC-VEN-003 §5.1)
 
@@ -245,10 +248,12 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 | 422 | `fis.receptor.no_es_el_cliente` | El receptor no es el cliente del documento (F15) |
 | 422 | `BR-FIS-005` | Conceptos, unidades, impuestos o formas sin clave validada. Trae `lineas` con lo que falta |
 | 422 | `fis.documento.cancelado`, `fis.documento.devuelto_por_completo`, `fis.documento.pendiente_de_cobro`, `fis.documento.credito_no_habilitado`, `fis.documento.linea_en_cero`, `fis.documento.moneda_no_admitida` | El documento no se puede facturar |
-| 422 | `fis.forma_pago.requerida` | Empate o sin pagos conocidos. Trae `opciones` |
+| 422 | `fis.forma_pago.requerida` | Empate o sin pagos conocidos. Trae `opciones`. **DEC-354 (borrador, propuesto):** queda solo para «sin pagos conocidos» del CFDI individual; los empates pasan a `fis.forma_pago.empate_sin_seleccion` |
+| 422 | `fis.forma_pago.empate_sin_seleccion` | **DEC-354 (borrador, propuesto):** hay empate (formas de una operación, o comprobantes de mayor importe de una global) y no llegó elección. Trae `opciones` = solo las empatadas efectivamente usadas, nunca `99` |
+| 422 | `fis.forma_pago.seleccion_no_valida` | **DEC-354 (borrador, propuesto):** la forma elegida no está entre las empatadas, o se mandó elección sin empate. Sustituye al antes propuesto `fis.forma_pago.no_empatada` |
 | 422 | `BR-CAT-006` | El comprobante no cuadra con la venta. Trae `totalDocumento` y `totalComprobante` |
 | 422 | `fis.cancelacion.motivo_no_valido`, `fis.comprobante.con_relacionados`, `fis.comprobante.sustitucion_en_curso` | Punto 13 |
-| 422 | `fis.global.sin_periodicidad`, `fis.global.periodo_abierto`, `fis.global.periodo_no_valido`, `fis.global.sin_documentos` | Punto 12 |
+| 422 | `fis.global.sin_periodicidad`, `fis.global.periodo_abierto`, `fis.global.periodo_no_valido`, `fis.global.sin_documentos` | Punto 12. **DEC-354 (borrador, propuesto):** se agrega `fis.global.sin_cobros`, **solo** cuando el periodo no tuvo ningún cobro; si hubo cobros pero todos quedaron excluidos, se conserva `fis.global.sin_documentos` (`SeleccionDeGlobal.cs:217`, «revise las excluidas y su motivo»). En ninguno se emite en cero ni con `99`. La pantalla muestra su texto en `fiscal.mensajes.ts` |
 | 422 | `fis.global.periodo_ya_emitido` | `POST /globales` de un periodo que ya tiene global viva en la sucursal y todavía tiene ventas que entrarían (llegaron después). No se agregan solas; cómo ampararlas sigue en F5 |
 | 422 | `fis.certificado.no_corresponde`, `fis.certificado.contrasena_incorrecta`, `fis.certificado.vencido`, `fis.certificado.de_otro_rfc`, `fis.certificado.no_es_de_sello` | Punto 14 |
 | 428 | `requiere-autorizacion` | Cancelar o sustituir sobre el límite del rol: `accion: "fis.factura.cancelar"`, valor el total, unidad importe. En «sustituir», confirmado (DEC-204, SC-023) |
@@ -437,6 +442,8 @@ Los textos se limpian según el esquema (espacios y caracteres no admitidos) y *
 
 **Documento con devoluciones antes de facturarse (F6):** se factura completo y se emite un egreso por cada devolución ya registrada, igual que si hubiera ocurrido después. Si está devuelto por completo, `fis.documento.devuelto_por_completo`.
 
+- **DEC-355 (borrador: requiere validación del contador antes del timbrado productivo).** Este párrafo es la factura **individual**. Para la global, una devolución registrada **antes** de generarla se **ajusta en la operación antes de generar la global** (caso A de DEC-355 punto 4), en lugar de «siempre el importe completo y un egreso» de F6; queda pendiente de la pregunta 21 del cuestionario y, mientras no se valide, el código sigue como hoy. Las devoluciones después de la global (casos B y C) siguen el punto 13.
+
 **Venta con descuento por liquidación antes de facturarse (SC-1348-FIS; DEC-347 y DEC-349):** se factura por `importeAFacturar = Total − D`, con `D` el descuento vigente registrado en FIS por C7 (importe con impuesto). Reparto, **ratificado por el contador el 2026-12-30**: `D` se reparte proporcional al total con impuesto de cada línea (`D_k` truncado a centavos; sobrante a la línea de mayor total y, en empate, a la de menor identificador; `Σ D_k = D`); base nueva `(t_k − D_k)/(1 + tasa_k)` a seis decimales e impuestos recalculados; exentos y no objeto conservan su clasificación; una línea con impuesto por cuota sin regla validada bloquea con `fis.impuesto.cuota_sin_regla` (el contador confirmó el 2026-12-30 que el negocio no vende productos con cuota fija: la guardia se mantiene y, si se incorporan, su tratamiento se configura antes de facturarlos). Ejemplo: 11,600.00 con `D` = 1,160.00 sale por 10,440.00 (no 10,254.40). `fis_comprobante_documento.total` guarda lo facturado. **Revalidación:** la solicitud y la cola vuelven a leer, bajo el mismo bloqueo, la elegibilidad y la vigencia del descuento inmediatamente antes de timbrar; una consulta previa no autoriza. Una venta ya facturada no cambia; la sustitución de un CFDI no incorpora descuentos posteriores. La facturación sigue siendo por documento (BR-FIS-002): esto **no** introduce facturación parcial. Detalle y casos: IT-1348. **Precisado por DEC-353:** el descuento se aplica solo sobre los conceptos o cantidades **pendientes de facturación**, y el reparto anterior se hace sobre el total con impuesto **pendiente** de cada línea. Queda registrado por decisión de Ortega y **pendiente de validación del contador antes del timbrado productivo**. Lo ya facturado queda fuera y ningún CFDI timbrado se modifica. Una venta nominativa facturada completa desde el origen no tiene descuento.
 
 #### 10. Impuestos, redondeo y cuadre
@@ -561,12 +568,13 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 | Situación del documento al facturar | Método y forma | Fuente |
 |---|---|---|
 | Pagado por completo (`SaldoPorPagar = 0`, sin crédito) | `PUE` y la forma con que se pagó la mayor parte | S3, `FormaPago` y `MetodoPago` |
-| Dos formas con el mismo importe mayor | La elige la persona entre las empatadas | S3 («a su consideración») |
+| Dos formas con el mismo importe mayor | La elige la persona entre las empatadas. **DEC-354:** una de las efectivamente usadas, nunca otra ni `99` | S3 («a su consideración»); DEC-354 (2) |
 | A crédito con saldo | `PPD` y `99`; después, un comprobante con complemento por cada pago, a más tardar el día 5 del mes siguiente. **DEC-353:** solo en la venta **nominativa**; el complemento puede ser individual o agrupar pagos del mismo receptor, conforme a las disposiciones aplicables (no se supone un `P` por abono); el plazo es a más tardar el 5.º día natural del mes siguiente al que se recibió el pago; que se avise y no se bloquee es **propuesta del coordinador**. La de **público en general** a crédito no lleva `PPD` ni complementos: entra a la global solo por lo cobrado (2.7.1.21, criterio confirmado por el contador) | S3; S6, art. 29-A, VII b; S8, 2.7.1.29 y 2.7.1.32; DEC-353 |
 | Se espera cobrar completo en el mes | Puede ser `PUE`, con obligación de cancelar y sustituir si no se cobra | S8, 2.7.1.39. **No se usa en E1** |
 | De contado, sin cobrar o a medias | `fis.documento.pendiente_de_cobro`: primero se cobra (F4) | Decisión pendiente |
 
 - La mayor parte se mide sumando por forma los pagos de C2 más `ImporteSaldoFavor` y `ImporteAnticipos` de C1, cada uno con su correspondencia en `fis_forma_pago` [CONT] (F10).
+- **DEC-354 (borrador: requiere validación del contador antes del timbrado productivo).** Vale para **cada comprobante**: la suma es la de las formas de esa venta, agrupadas por clave SAT (propuesta del coordinador). Para la **global** ya no se usa ninguna suma de formas del periodo (punto 12). Claves: efectivo `01`, crédito `04`, débito `28`, transferencia `03`; las demás, del catálogo vigente. Empate: `fis.forma_pago.empate_sin_seleccion` con `opciones`; elección fuera del empate: `fis.forma_pago.seleccion_no_valida`; sin desempate silencioso. **Tarjeta histórica: no se convierte; elección humana si es necesario** (decisión de Ortega): se usa la clave ya configurada para (`forma`, `tarjeta`) en esa empresa; si no hay una clave inequívoca, es empate entre `04` y `28` (propuesta del coordinador). **Anticipo:** conserva la forma real con que se recibió; **saldo a favor:** sin forma automática (preguntas al contador en DEC-354, 4 bis).
 - **Venta a crédito:** con `fis.facturar_credito = false` responde `fis.documento.credito_no_habilitado`. No entra sola a la global: aparece en «ventas sin comprobante» (F3, F9). **No se habilita `PPD` sin tener resuelto quién emite los complementos**, porque cada abono crearía una obligación que el sistema no cumple. DEC-349 lo mantiene: PPD sigue deshabilitado hasta P-11 y una venta a crédito liquidada con descuento no se factura mientras el parámetro esté apagado (riesgo anotado). La global sigue excluyendo las ventas a crédito (`SeleccionDeGlobal.cs:134-136`); aun así, una venta amparada por una global timbrada no admite descuento (C7). *Precisada por DEC-353: el descuento solo recae sobre lo pendiente de facturación; un abono ya incluido en una global no lo impide y una venta nominativa facturada completa no tiene descuento.*
 - El modelo ya admite el complemento: otro `tipo` de comprobante, sus relaciones y C5. Se especifica aparte si F3 lo confirma.
 - **DEC-353 (venta a crédito con emisor por flujo de efectivo).** El criterio de flujo se deriva del régimen configurado del emisor (confirmado: Persona Física con Actividades Empresariales y Profesionales). Fundamentos: LISR 102, LIVA 1-B, CFF 29 y 29-A y RMF 2026 reglas 2.7.1.21 y, cuando corresponda, 2.7.1.32. Los cita la decisión de Ortega del 2026-12-30, con criterio confirmado por el contador; aquí no se parafrasea el texto legal. No hay un interruptor aparte. Con otro régimen, la venta a crédito no se factura.
@@ -584,6 +592,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 - **Cuándo:** solo con el periodo cerrado (`hasta` anterior a hoy en la zona de la sucursal); si no, `fis.global.periodo_abierto`. Avisa al acercarse a 24 horas del cierre.
 - **Valores fijos (S4):** receptor `XAXX010101000`, nombre `PUBLICO EN GENERAL`, código postal igual al de expedición, régimen `616`, uso `S01`; tipo de ingreso, método `PUE`, exportación `01`. Por venta: clave `01010101`, unidad `ACT`, descripción `Venta`, cantidad 1 y `NoIdentificacion` = folio de la venta. Viven en **una sola clase**, `ValoresDeLaGlobal`, con la dirección de la guía, y se comprueban contra el catálogo cargado.
 - **Forma de pago:** la de la venta de mayor importe (S4).
+  - **DEC-354 (borrador: requiere validación del contador antes del timbrado productivo; sustituye, solo aquí, el desempate implícito «la primera en el orden del periodo» de `SeleccionDeGlobal.MayorImporte`, `SeleccionDeGlobal.cs:101-115`, documentado como defecto, sin borrar la regla S4):** la forma es la del **comprobante de operaciones con público en general de mayor importe** entre los incluidos en esa global (por parte, si se parte); en la venta a crédito de público en general, el comprobante participa por **lo cobrado en el periodo**, no por su total (SPEC-FIS-004 §6.4). Si ese comprobante tiene formas empatadas, aplica el punto 11. No se usa la suma de formas del periodo. Si empatan comprobantes de igual importe y formas distintas, la parte queda «pendiente de elegir forma» (aviso `fis.global.forma_pago_pendiente`) y el responsable elige una de las empatadas (`fis.global.elegir_forma_pago`, bitácora); mientras tanto `FacturaGlobal` no emite **esa** parte, y las demás, las ventas y la caja siguen. Si el mayor depende de un saldo a favor (o de un anticipo sin forma real), la parte queda «pendiente del contador» y no se timbra. Sin ningún cobro en el periodo, 422 `fis.global.sin_cobros`; con cobros pero todos excluidos, 422 `fis.global.sin_documentos` (se conserva): nunca un CFDI en cero ni con `99`. La emisión automática aún no existe (`fis.global_automatica` sin uso): la misma regla se programa con ella. Las operaciones pendientes de cobro no entran (siguen en «Qué no entra»).
 - **Partes:** más de `fis.global_maximo_documentos` ventas se parten por `FechaLocal` y folio (T8) [PAC] [CONT].
 - **Emitir:** una transacción por parte, igual que una individual. Si otra persona factura una de esas ventas en ese momento, la llave única la detiene y la global responde 409 con la propuesta nueva.
 - **Tardías:** una venta que queda sin amparar después de emitida la global de su periodo aparece en `GET /documentos-sin-comprobante` y no se mete sola en el periodo siguiente (F5).
@@ -596,6 +605,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 - Si la factura sigue `pendiente` o `porConfirmar`, el egreso espera a que se timbre. Si se rechaza, la siguiente factura arrastra las devoluciones. Con una cancelación o sustitución en curso, espera el resultado.
 - Receptor: el de la factura. Relación con su folio fiscal. Método `PUE` (S3, apéndice 5). Tipo de relación, uso y forma de pago del egreso: F13 [CONT].
 - Devolución de una venta en la global: egreso al público en general relacionado con la global (S4, apéndice 2, caso I), mismo camino (F6).
+  - **DEC-355 (borrador: requiere validación del contador antes del timbrado productivo):** es el camino de los casos **B** (parcial después de la global: se conserva la venta, egreso por el importe devuelto relacionado con la global, trazabilidad con la venta y sus conceptos) y **C** (total después de la global: se conservan la venta y su historial, egreso relacionado con la global, y sus movimientos de inventario y de Finanzas). **No** se cancela la venta comercial para simular una devolución. Una devolución **no** es una regularización: no cancela ni reexpide la global.
 - El egreso nace solo, pero se ve: aparece en la cola y en el detalle de la venta.
 
 **Cancelar.** Motivos (S9): `01` con errores y sustituto, `02` con errores sin relación, `03` no se llevó a cabo, `04` nominativa relacionada en una global.
@@ -605,7 +615,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 | 01 | No se elige en «Cancelar»: es «Corregir y sustituir» |
 | 02 | Ingreso, egreso o global emitido por error. El documento queda libre |
 | 03 | Solo ingreso de **una** venta. Después se cancela la venta en VEN, si aún está en plazo |
-| 04 | No disponible hasta F7: 422 `fis.cancelacion.motivo_no_valido` |
+| 04 | No disponible hasta F7: 422 `fis.cancelacion.motivo_no_valido`. **DEC-355 (borrador):** sigue sin elegirse en «Cancelar»; solo existirá dentro de una regularización autorizada (sección «Enmienda DEC-355»), registrada a mano en la primera versión |
 
 - Orden: valida estado `timbrado`, motivo, permiso con su límite (428 si lo excede; sin límite en el rol no hay tope, que es lo que CORE guarda para «S»), y que no haya relacionados vivos: si hay egresos, 422 `fis.comprobante.con_relacionados` con su lista (punto 2, regla 5). Pasa a `cancelacionEnProceso` y entra a la cola. Antes de enviar, y siempre tras `NoSeSabe`, se consulta el estado por folio fiscal: si ya está cancelado, se toma como hecho. Pedir dos veces no cancela dos veces.
 - **El comprobante sigue vigente hasta el acuse.** `EnProceso` se consulta cada hora las primeras 24 y después cada 6. Si el receptor rechaza o el PAC dice que no procede, vuelve a `timbrado` con el motivo visible y se puede pedir otra vez.
@@ -617,6 +627,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 - Si el sustituto se rechaza, el original queda como estaba.
 - Si la cancelación del original no procede, hay **dos vigentes por la misma venta**: `requiereAtencion` en ambos. Salidas, según S9, pregunta 3: volver a pedirla, o cancelar el sustituto con motivo 02 y conservar el original.
 - Una sustitución a la vez por comprobante. Con egresos vivos no se sustituye hasta cancelarlos (F14). Una global no se sustituye en E1 (F7).
+- **DEC-355 (borrador):** la reexpedición de una global sin la operación regularizada **no** es una sustitución 01: es parte de la regularización (cancelación 04 y global nueva), con sus relaciones registradas, y no se hace con `POST /{id}/sustituir`.
 
 #### 14. Certificado de sello digital y credenciales
 
@@ -754,9 +765,12 @@ Todas son **complejas** (DEC-104: CFDI). Un renglón es una iteración con archi
 | F5 | Global: ¿periodicidad, automática o a mano, y qué pasa con una venta que queda sin amparar después de emitida? | **Mensual, propuesta por el sistema y confirmada por una persona**, si el contador la acepta: da todo el mes para pedir factura individual. Diaria reduce ese margen a un día y multiplica los casos de F7. Semanal exige definir la semana que cruza de mes. Las tardías, caso por caso con el contador | Contador; el cliente opina de su operación | No hay global |
 | F6 | Devolución de una venta que va o fue a la global | **Siempre el importe completo en la global y un egreso relacionado** (S4, caso I): un solo camino y sin recalcular. La alternativa, descontar en la global lo devuelto antes de emitirla, ahorra timbres y agrega un segundo cálculo | Contador | Se puede probar; no se enciende |
 | F7 | El cliente pide factura de una venta que ya está en la global | **E1: se impide y se explica** (CP-FIS-52); ajustar con F5 para que sea raro. El SAT describe dos caminos: cancelar la global con 04 y reemitirla (S9), o un egreso a la global y la factura nominativa (S4, caso III). El segundo no reabre el periodo y sería el recomendado para una iteración posterior | Contador elige camino; dueño, si entra en E1 | Se impide |
+| F6 (DEC-355) | Reordenada por DEC-355, pendiente de validar por el contador | Antes de la global, ajustar la operación antes de generarla (A); después de la global, egreso relacionado, parcial (B) o total (C), conservando la venta y su historial | Contador (pregunta 21 y pregunta 40) | Igual que F6 |
+| F7 (DEC-355) | Reordenada por DEC-355, pendiente de validar por el contador | Procedimiento general: cancelar la global con motivo 04 (pregunta frecuente 10 de cancelación 2026, S9) y reexpedirla sin la operación, y emitir el nominativo; el egreso a la global (S4, caso III) pasa a **alternativa** solo cuando fiscalmente corresponda y con autorización de Ortega y del contador. Primera versión con propuesta y registro manual. La recomendación anterior («el segundo… sería el recomendado») queda sustituida | Contador (preguntas 17, 36, 37 a 39 y 41); Ortega aprueba | Se impide (CP-FIS-52) |
 | F8 | ¿Se acepta mover hasta dos centavos en un concepto para que el total del CFDI sea el del ticket? DEC-142 pide validar el redondeo antes de facturar, no antes de construir | **Sí, con tope de 0.02.** Sin ajuste, entre 24 % y 43 % de las ventas con descuentos, dos tasas o cantidades fraccionarias no se podrían timbrar cuadradas; con él, las 1,344,000 simuladas cuadraron. A la vista: en el XML, la línea movida lleva, por ejemplo, 21.297499 en lugar de 21.30. Dejar que difieran rompe BR-CAT-006 y descuadra caja contra facturas | Contador | No timbra lo que no cuadre |
 | F9 | Una venta a crédito de un cliente sin datos fiscales, ¿cómo entra a la global? La regla 2.7.1.21 distingue a quien acumula por devengado (monto total) de quien lo hace por flujo (solo lo cobrado) | Definir el régimen del emisor. **Con devengado, incluirla completa**; con flujo, se necesita C5 | Contador | Se lista y no entra |
 | F10 | ¿Qué clave de forma de pago corresponde a cada forma de la caja, al saldo a favor y a los anticipos? | El contador llena la tabla. **Separar «tarjeta» en débito y crédito en la caja**: hoy la semilla trae una sola y el catálogo del SAT las distingue. Si no se separan, habrá que preguntar en cada factura | Contador; el cliente acepta el cambio en caja | Se captura al facturar, solo claves validadas |
+| F10 (DEC-354) | Resuelta por DEC-354, pendiente de validar por el contador | Separar débito (`28`) y crédito (`04`); efectivo `01`, transferencia `03`; las demás del catálogo vigente. Sin claves propias para saldo a favor ni anticipo; preguntas abiertas: clave al aplicar saldo a favor, y tratamiento de anticipos con su forma real | Contador | Igual que F10 |
 | F11 | ¿Quién asigna las claves de producto y unidad, y con qué detalle? | **Por categoría, y por producto solo en las excepciones.** Sin clave genérica de respaldo: facturar con una clave equivocada obliga a reexpedir (S3, pregunta 12). Por producto es más exacto y mucho más trabajo | Contador valida; el cliente llena | `BR-FIS-005` con la lista de faltantes |
 | F12 | Correspondencia de impuestos: tasas que se venden, tasa cero, exento y no objeto | El contador llena la tabla para cada impuesto de `cat_impuesto` que exista | Contador | `BR-FIS-005` |
 | F13 | Nota de crédito por devolución: ¿relación 01 o 03?, ¿forma de pago de la factura o la del reembolso?, ¿y si la factura no se ha pagado?, ¿qué uso? | Relación **01** («nota de crédito»), la que usa el SAT en su ejemplo de egreso por devolución (S4, caso I). La **03** («devolución de mercancía sobre facturas o traslados previos») también es válida sobre una factura de ingreso: S3 solo la impide sobre egreso, pago o nómina. Son excluyentes: una sola por egreso, la misma en todos, y la elige el contador; es configuración y no cambia lo que se construye. Forma: **la misma de la factura**, regla general de `FormaPago` (S3), que como opción admite la del reembolso; el apéndice 5 de S3 usa esta última. Uso: `G02`, el de los ejemplos de S4. Factura no pagada: S3 admite `15` «condonación» | Contador | Se puede probar; no se enciende |
@@ -772,6 +786,11 @@ Todas son **complejas** (DEC-104: CFDI). Un renglón es una iteración con archi
 - **F9: el criterio queda decidido.** El emisor tributa por flujo de efectivo, así que la venta a crédito de público en general entra a la global **solo por lo cobrado**: regla 2.7.1.21, criterio confirmado por el contador. Se construye con C7 ampliado y la especificación de la global por cobros. Mientras tanto vale la columna «Mientras»: se lista y no entra.
 - **F3: el criterio queda decidido.** La venta nominativa a crédito lleva complementos de pago, individuales o agrupados por receptor, conforme a las disposiciones aplicables. Su especificación es la iteración J; mientras tanto sigue «No factura ventas a crédito y las lista».
 - **F7: sigue abierta.** Depende de las preguntas 17 (venta ya incluida en la global que pide factura) y 21 (devolución de una venta en la global) de `docs/cuestionario-contador.md`, y de la pregunta de regularización que redacta DEC-353 punto 12: cancelar y reemitir la global, o egreso a la global más factura nominativa. Sugerencia: impedirlo en la primera entrega. Es la especificación de regularización de DEC-353 punto 12.
+
+**DEC-355 sobre F6 y F7 (2026-12-30; borrador: requiere validación del contador antes del timbrado productivo).**
+- **F7: criterio de Ortega.** Se sigue impidiendo el nominativo directo (CP-FIS-52), pero la solicitud del cliente abre una regularización controlada: cancelación 04 de la global y reexpedición sin la operación, nominativo y relaciones entre todos los CFDI. El egreso queda como alternativa con autorización de Ortega y del contador. Detalle: sección «Enmienda DEC-355».
+- **F6: criterio de Ortega.** Casos A (antes de la global), B (parcial después) y C (total después); se conserva la venta y la devolución tiene su propio registro y autorización.
+- Ambas siguen bloqueadas para programar hasta la validación del contador (preguntas 37 a 41 del cuestionario).
 
 **Técnicas.** El coordinador las puede resolver (DEC-076 A).
 
@@ -943,7 +962,7 @@ Con el adaptador simulado (punto 8) y datos ficticios generados por la prueba. *
 | 9 | Egreso `timbrado`, `pendiente`, `porConfirmar` o un ingreso | 409 `transicion_no_valida` |
 | 10 | Sin `fis.factura.emitir`; comprobante de otra sucursal | 403; 404 |
 | 11 | Carrera: reintento contra «Cancelar» de la factura base | O el egreso nace y la cancelación ve `con_relacionados`, o el reintento responde `en_espera`; nunca un egreso relacionado con una factura cancelada |
-| 12 | Devolución de una venta en la global (F6) | El reintento arma el egreso al público en general relacionado con la global, como la tarea |
+| 12 | Devolución de una venta en la global (F6) | El reintento arma el egreso al público en general relacionado con la global, como la tarea. **DEC-355 (borrador):** vale para los casos B y C. *Propuesta del coordinador:* si la global de origen está en una regularización abierta, el egreso espera (`en_espera`) a que la regularización cierre o se marque incompleta |
 | 13 | Evento y bitácoras | `fis.comprobante.registrado` con `reintentoDeId` en la misma transacción; `fis_bitacora` y bitácora de CORE con el motivo |
 | 14 | `acciones` y `reintentable=true` | Solo en los egresos de «`acciones` y consulta» |
 
@@ -970,3 +989,184 @@ La ruta y sus errores faltan en `catalogo-api.md`.
 **Casos de prueba:** alta y cambio sobre el público, 422 sin escritura; con una fila anterior, `revisar`, facturar y sustituir sin elegir receptor dan `BR-FIS-001`, y la fila sigue igual y legible. **Mutaciones que deben morir:** admitir el guardado; usar la fila guardada del público al facturar.
 
 `fis.receptor.publico_en_general` falta en `catalogo-api.md`.
+
+## Enmienda DEC-355: regularización fiscal de una venta incluida en una global, y devoluciones (precisa §6.1 puntos 1, 9 y 13, F6 y F7) (2026-12-30)
+
+**Borrador: requiere validación del contador antes del timbrado productivo.** Criterio de Ortega (DEC-355, con los ajustes (a) a (d) aprobados). No se programa hasta que el contador valide las preguntas 37 a 41 del cuestionario y Ortega apruebe esta enmienda (regla dura 1). Ficha: IT-1359, «No lanzar». Marcas: «decisión de Ortega», «**propuesta del coordinador**» (Ortega aún no la revisa) y «**pendiente del contador**». No cambia ninguna BR ni CP-FIS-52; tampoco el comportamiento actual mientras no se programe.
+
+### 1. Qué no cambia
+- Facturar directamente a nombre del cliente una venta que ampara una global vigente sigue impedido: `POST /comprobantes` responde 409 `BR-FIS-002` (CP-FIS-52).
+- «Cancelar» sigue sin ofrecer el motivo 04 (422 `fis.cancelacion.motivo_no_valido`). El 04 solo aparece dentro de una regularización autorizada.
+- Una global no se sustituye con el motivo 01 (F7).
+- Ventas y abonos no se borran. Los CFDI cancelados conservan su historial, su XML y sus relaciones (S6, art. 30: conservar 5 años).
+
+### 2. Procedimiento general (decisión de Ortega)
+Fuente: motivo 04 del esquema de cancelación y **pregunta frecuente 10** del documento de preguntas frecuentes de cancelación 2026 del SAT (S9). El programador abre la fuente al construir; aquí no se copia su texto.
+
+1. Identificar la venta y su comprobante de operaciones con público en general.
+2. Identificar la global (o las globales, §4) donde entró.
+3. Solicitar la cancelación de esa global con motivo 04.
+4. Reexpedir la global sin esa operación. Las demás operaciones del periodo entran igual, sin cambio.
+5. Emitir el nominativo de la operación.
+6. Registrar las relaciones entre los CFDI originales, cancelados, reexpedidos y nominativos.
+
+- **Nunca** existen a la vez el nominativo y el importe en la global vigente.
+- **Pendiente del contador** (pregunta 39): el orden exacto entre la cancelación, la reexpedición y el nominativo; qué UUID se relaciona en cada uno; y el tipo de relación.
+- **El egreso a la global (S4, caso III) no sustituye a la cancelación 04 como procedimiento general.** Es una alternativa documentada solo en los casos que fiscalmente correspondan, con autorización de Ortega y del contador registrada en la regularización. Su caso conocido es el plazo vencido del 04 (§5).
+
+### 3. La solicitud no mueve nada (decisión de Ortega)
+- Capturar la solicitud prepara una **propuesta** y no ejecuta ninguna cancelación.
+- La propuesta reúne la venta por folio, sus CFDI globales, todos sus abonos, lo ya facturado y lo pendiente, los plazos (§5) y los pasos.
+- La cancelación necesita revisión y autorización del responsable fiscal.
+- Solicitar una nominativa **no** mueve inventario ni Finanzas.
+
+### 4. Abonos en varias globales (decisión de Ortega y ajuste (c))
+- Se consultan **todos** los abonos de la venta. Se identifica cada importe ya incorporado y **cada** global afectada, de todos los periodos y no solo del último.
+- Un importe solo se excluye **una vez**.
+- El nominativo y sus complementos deben cuadrar **al centavo** con lo cobrado y con el saldo pendiente.
+- El tratamiento de los pagos anteriores (nominativo más complementos de pago, SPEC-FIS-003) requiere especificación fiscal aprobada por el contador y validada con el PAC. Mientras no exista, la regularización de una venta con filas `cobro` activas responde 422 **`fis.regularizacion.pendiente_del_contador`** (SPEC-FIS-004 §5.4, CP-FIS-423). La propuesta se puede **consultar**, pero no autorizar.
+
+### 5. Plazos (ajuste (b))
+- Antes de proponer, el sistema calcula y muestra los plazos del SAT que apliquen a cada global: el de la cancelación con motivo 04 y el de la reexpedición.
+- **No se fijan plazos propios.** Los valores son **pendiente del contador** (pregunta 39). Se configuran como parámetros de empresa cuando él los dé; sin valor, la propuesta muestra «plazo sin configurar» y no se autoriza.
+- Si el plazo del 04 venció, la propuesta pasa a la **ruta de egreso**, **con autorización de Ortega y del contador** (pregunta 22 del cuestionario). Las dos se registran (quién, cuándo y su referencia) antes de autorizar.
+
+### 6. Agrupación y riesgo alto (ajuste (a))
+- Las regularizaciones abiertas del **mismo periodo** (misma global) se agrupan en **una sola** cancelación y reexpedición.
+- Una global reexpedida no se vuelve a cancelar por otra regularización mientras haya abiertas de ese periodo. Una solicitud nueva se suma al grupo mientras el grupo no esté autorizado. Después de autorizarlo, la solicitud espera al cierre del grupo.
+- Autoriza solo quien tiene **`fis.regularizacion.autorizar`** (*propuesta del coordinador*: convención `fis.<objeto>.<acción>` de `permisos.md` §3.3, sin límite, misma columna que `fis.global.emitir`). Preparar y consultar requieren `fis.regularizacion.preparar` (*propuesta*: columnas de `fis.factura.emitir`).
+- La autorización queda en bitácora de FIS y de CORE (BR-CORE-003, BR-CORE-004). El usuario se toma de la sesión, nunca del cuerpo (BR-CORE-001).
+- La regularización **se cierra solo** con la confirmación del SAT o del PAC de la cancelación, de la reexpedición y del nominativo. Una cancelación sin acuse no cuenta.
+- Si un paso falla a la mitad, el estado es **«regularización incompleta»**: alerta en `GET /preparacion` y en la lista, y nunca se cierra así.
+- **Salidas de `incompleta`** (*propuesta del coordinador*; el orden de los pasos sigue pendiente del contador, pregunta 39):
+  - **Reintentar el paso.** Registrar el paso reintentado y confirmado (`POST /{id}/pasos`, idempotente por paso) vuelve la regularización a `en_curso`. Repetirlo no duplica el paso, el comprobante ni el evento.
+  - **Descartar después de autorizar.** Se hace con `POST /{id}/descartar`, con autorización de Ortega y del contador registradas y bitácora de FIS y de CORE.
+    - Libera las ventas retenidas **solo** si hay un comprobante vivo que las ampare: la global reexpedida, el nominativo o la global original si su cancelación no llegó a confirmarse.
+    - Si alguna venta quedaría sin documento, responde 422 `fis.regularizacion.descarte_sin_amparo` (propuesto) y no cambia nada.
+  - **Nunca** se libera una venta sin documento ni se emite un comprobante duplicado.
+
+**Invariante por importe** (*propuesta del coordinador*). En los registros del sistema, cada importe de la venta está en uno solo de tres estados:
+- **amparado por la global original**, hasta la confirmación de su cancelación;
+- **en regularización**, entre esa confirmación y la confirmación del nominativo. Es visible, nunca es final e impide cerrar;
+- **amparado por el nominativo**.
+
+Así ninguna venta queda con dos documentos. El estado «en regularización» se ve y lleva alerta, de modo que ninguna queda sin documento en silencio.
+
+**La invariante alcanza a todas las ventas de la global afectada** (*propuesta del coordinador*, revisión del PR 1260). No basta con la venta regularizada: las demás ventas del periodo también pierden su comprobante al cancelarse la global.
+- **Hoy:**
+  - el acuse de la cancelación de una global pone `activo = 0` en todos sus documentos (`ProcesadorDeCola.Cancelacion.cs:253`), que quedan libres para otro comprobante;
+  - la llave `uq_fis_comprobante_documento_ampara_activo` (`database/migrations/fis/0002_comprobantes_cola_bitacora.sql:174`) impide registrar la reexpedida mientras la original las ampara.
+- **Mecanismo propuesto, la retención:**
+  - En la **misma transacción** que registra la cancelación confirmada de una global con regularización, cada documento de esa global pasa de `papel = 'ampara'` a `papel = 'retenida'`, con `activo = 1`. Así deja libre `ampara_activo` para la reexpedida, pero la venta sigue ocupada.
+  - Una columna generada `retenida_activa` con llave única impide retener dos veces la misma venta.
+  - **Alcance:** mientras una venta esté retenida, `QuienAmparaAsync` y `AmparadosAsync` la tratan como amparada:
+    - no entra a otra global ni a la propuesta del periodo siguiente;
+    - `POST /comprobantes` y el consolidado responden 409 `fis.regularizacion.venta_retenida` (propuesto);
+    - `IRestriccionesDeDocumento.PuedeCancelarAsync` impide cancelarla en VEN.
+  - Al registrar la reexpedida, en una transacción, cada venta retenida que siga en ella pasa a `ampara` de la reexpedida y su fila `retenida` a `activo = 0`, una vez cada una.
+  - La venta regularizada sigue retenida hasta registrar el nominativo, que la ampara.
+  - Si la reexpedición falla, las ventas siguen retenidas y la regularización queda `incompleta`. Nunca se liberan solas: salen por el paso reintentado o por el descarte autorizado (§6, «Salidas de `incompleta`»).
+  - **Migración:** el CHECK `ck_fis_comprobante_documento_papel` (`0002_comprobantes_cola_bitacora.sql:186`) solo admite `ampara`, `sustituye` y `corrige`. La migración nueva lo **amplía** con `retenida`. No es puramente aditiva: modifica una restricción existente.
+  - Una global con regularización autorizada no se cancela por «Cancelar» con 02: 409 `fis.regularizacion.global_en_regularizacion` (propuesto).
+- **Pendiente del contador** (pregunta 39): el orden exacto de los pasos. Si el SAT pidiera reexpedir antes del acuse, la retención se toma en ese momento, con la misma regla.
+
+### 7. Primera versión: propuesta y registro manual (ajuste (d))
+- El sistema prepara la propuesta. El responsable ejecuta la cancelación, la reexpedición y el nominativo con el proveedor o en el portal, y **registra** el resultado de cada paso: UUID, fecha, estado confirmado y XML o acuse.
+- *Propuesta del coordinador:* el XML registrado se lee con `LectorDeComprobante`. Se rechaza si no coincide con la propuesta (UUID, receptor, total, conceptos excluidos y relaciones). Registrar dos veces el mismo paso devuelve lo ya registrado, sin duplicar (regla dura 11).
+- La integración que cancela y reexpide sola va en **otra ficha**, cuando el PAC lo permita. Hoy el PAC es solo demo (DEC-295) y no hay timbrado productivo.
+
+### 8. Devoluciones (decisión de Ortega)
+Son distintas de la solicitud de factura: no cancelan ni reexpiden la global.
+
+| Caso | Qué se hace |
+|---|---|
+| A. Antes de la global | Se ajusta la operación antes de generar la global (pendiente del contador, pregunta 40; hoy F6 incluye el importe completo y emite un egreso) |
+| B. Parcial después de la global | Se conserva la venta; se registra la devolución parcial en VEN; egreso por el importe, relacionado con la global; trazabilidad con la venta y sus conceptos (punto 13, como hoy) |
+| C. Total después de la global | Se conservan la venta y su historial; devolución total en VEN; egreso relacionado con la global; movimientos de inventario (BR-INV-001) y de Finanzas |
+
+- No se cancela una venta comercial para simular una devolución. La devolución tiene su registro y su autorización propios (VEN).
+- Las devoluciones sí generan sus movimientos comerciales, financieros y de inventario.
+
+### 9. Modelo y contratos propuestos (propuesta del coordinador; aditivos, solo FIS)
+**Tablas:**
+- `fis_regularizacion`: venta, periodo, grupo, estado (`preparada`, `autorizada`, `en_curso`, `incompleta`, `cerrada`, `descartada`), ruta (`cancelacion04`, `egreso`), autorizada por y en, autorizaciones de Ortega y del contador para la ruta `egreso`, `regularizacion_id` del cliente (idempotencia).
+- `fis_regularizacion_importe`: una fila por importe excluido (documento o aplicación, global de origen, importe). Llave única **activa** por (importe, global), que impide excluir dos veces.
+- `fis_regularizacion_paso`: paso, comprobante o UUID, estado confirmado, acuse, registrado por y en.
+- `fis_comprobante_documento`: valor nuevo `papel = 'retenida'` y columna generada `retenida_activa`, con llave única (§6).
+
+**Rutas** (base `/api/v1/fis/regularizaciones`): `POST` (preparar, con `regularizacionId`), `GET` y `GET /{id}`, `POST /{id}/autorizar`, `POST /{id}/pasos`, `POST /{id}/cerrar` y `POST /{id}/descartar`. Antes de autorizar, el descarte es libre con `fis.regularizacion.preparar`; después, desde `incompleta`, requiere las autorizaciones de Ortega y del contador (§6).
+
+**Errores y avisos propuestos:**
+- 422 `fis.regularizacion.pendiente_del_contador` (ya en SPEC-FIS-004).
+- 409 `fis.regularizacion.periodo_en_curso`: el grupo del periodo ya está autorizado.
+- 422 `fis.regularizacion.plazo_sin_configurar`.
+- 422 `fis.regularizacion.egreso_sin_autorizacion`: faltan la autorización de Ortega o la del contador.
+- 409 `fis.regularizacion.venta_retenida`: la venta pertenece a una global cancelada en regularización (§6).
+- 409 `fis.regularizacion.global_en_regularizacion`: cancelar con 02 una global con regularización autorizada.
+- 422 `fis.regularizacion.descarte_sin_amparo`: el descarte dejaría una venta sin comprobante vivo.
+- 422 `fis.regularizacion.sin_confirmacion`: cerrar sin acuse.
+- 422 `fis.regularizacion.no_cuadra`.
+- 422 `fis.regularizacion.paso_no_coincide`.
+- Aviso `fis.regularizacion.incompleta`.
+
+**Eventos:** `fis.regularizacion.preparada`, `.autorizada`, `.paso_registrado`, `.incompleta` y `.cerrada`, cada uno en la misma transacción que su cambio (regla dura 11).
+
+Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobarse.
+
+### 10. Documentos afectados, dependencias y pruebas
+
+**Documentos afectados:**
+- esta especificación (§6.1 puntos 1, 9 y 13, F6 y F7);
+- SPEC-FIS-004 (§2, §5.4 y §12);
+- `reglas-negocio.md` (nota, sin cambiar BR);
+- `permisos.md` §3.3 (dos permisos, al aprobar);
+- `catalogo-api.md` y `catalogo-tablas.md` (al aprobar);
+- `09-testing/casos-prueba.md` y `matriz-trazabilidad.md` (CP-FIS-460 a 476, al aprobar);
+- `docs/cuestionario-contador.md` (17, 21, 36 y 37 a 41).
+
+**Dependencias:**
+- Archivos compartidos (no en paralelo; la enmienda de SPEC-FIS-001 §10 y la ficha IT-1359 listan los mismos): con **IT-1358** (DEC-354): `DeclaracionFiscal.cs`, `SeleccionDeGlobal.cs`, `FacturaGlobal.cs`, `AvisosDeGlobal.cs`, `SolicitarComprobante.cs`, `RevisarComprobante.cs`, `ErroresFiscales.cs`, `RutasDeFiscal.cs`, `Fiscal/LEEME.md` y `permisos.md`; con **IT-1348** (IT-1348.md, archivos reservados): `FacturaGlobal.cs`, `SolicitarComprobante.cs`, `RevisarComprobante.cs`, `SolicitarConsolidado.cs`, `ProcesadorDeCola.Cancelacion.cs` y `Fiscal/LEEME.md`; con **FIS-COB-3** (SPEC-FIS-004 §11.2): `SeleccionDeGlobal.cs`, `FacturaGlobal.cs`, `RutasDeFiscal.cs` e `IRestriccionesDeDocumento` de FIS (`RestriccionesFiscales.cs`).
+- Con abonos (§4): FIS-COB-2, FIS-COB-3 y SPEC-FIS-003 aprobada.
+- IT-1354 (folios), si la reexpedición toma folio nuevo.
+- La integración automática con el PAC: otra ficha, después de DEC-295.
+
+**Pruebas propuestas** (integración con el simulador y datos inventados; importes escritos a mano, L4):
+
+| Caso | Pasa si |
+|---|---|
+| CP-FIS-460 | Venta en una global vigente: `POST /comprobantes` sigue con 409 `BR-FIS-002` (CP-FIS-52); `POST /regularizaciones` prepara la propuesta con la global, los plazos y los pasos, y no cambia ningún comprobante ni la cola |
+| CP-FIS-461 | **Doble exclusión de importe:** dos regularizaciones (o dos peticiones simultáneas) del mismo importe y la misma global: una sola fila activa en `fis_regularizacion_importe`; la global reexpedida excluye el importe una vez y su total = original − importe, al centavo |
+| CP-FIS-462 | **Cancelación sin confirmación:** con el paso de cancelación «solicitada» y sin acuse, `cerrar` responde 422 `fis.regularizacion.sin_confirmacion`; la global original sigue amparando la venta (`ampara_activo`) |
+| CP-FIS-463 | **Reintento duplicado:** el mismo `regularizacionId`, la misma autorización o el mismo paso enviados dos veces (y diez a la vez): una regularización, una autorización, un paso, un evento de cada uno |
+| CP-FIS-464 | **Regularización incompleta:** cancelación confirmada y reexpedición rechazada: estado `incompleta`, aviso en `GET /preparacion`, `cerrar` rechazado; el importe queda «en regularización», nunca con dos documentos ni sin estado |
+| CP-FIS-465 | **Plazo vencido:** con el plazo configurado y vencido, la propuesta sale por la ruta `egreso`; autorizar sin la autorización de Ortega o sin la del contador responde 422 `fis.regularizacion.egreso_sin_autorizacion`. Sin plazo configurado: `fis.regularizacion.plazo_sin_configurar` |
+| CP-FIS-466 | **Global agrupada:** tres solicitudes del mismo periodo forman un grupo, con una cancelación y una reexpedición; con el grupo autorizado, una cuarta responde 409 `fis.regularizacion.periodo_en_curso` y la global reexpedida no se cancela otra vez |
+| CP-FIS-467 | Sin `fis.regularizacion.autorizar`: 403 y nada escrito; con él, bitácora de FIS y de CORE con el usuario de la sesión, aunque el cuerpo traiga otro |
+| CP-FIS-468 | Venta con filas `cobro` en dos globales de periodos distintos: la propuesta lista las dos y cada importe; `autorizar` responde 422 `fis.regularizacion.pendiente_del_contador` (§4) |
+| CP-FIS-469 | Paso registrado con un XML cuyo total, receptor o relación no coincide con la propuesta: 422 `fis.regularizacion.paso_no_coincide`, sin escribir |
+| CP-FIS-470 | Preparar, autorizar y registrar no crean movimientos de INV ni de FIN (conteo de filas antes y después) |
+| CP-FIS-471 | Devolución parcial (B) y total (C) después de la global: egreso relacionado con la global, venta conservada, movimientos de inventario y de Finanzas; la venta no se cancela en VEN |
+| CP-FIS-472 | Cancelados conservados: tras cerrar, la global original sigue legible con su XML, su acuse y sus relaciones; nada se borra |
+| CP-FIS-473 | Aislamiento: otra empresa u otra sucursal reciben 404 en cada ruta |
+| CP-FIS-474 | **Las demás ventas de la global quedan retenidas.** Global con cinco ventas, una regularizada. Tras registrar la cancelación confirmada y antes de la reexpedida: las otras cuatro quedan `retenida`; `POST /comprobantes` de una de ellas responde 409 `fis.regularizacion.venta_retenida`; la propuesta de global del periodo y la del siguiente no las incluyen; cancelarla en VEN se rechaza; cancelar con 02 la global da 409 `fis.regularizacion.global_en_regularizacion`. Al registrar la reexpedida, las cuatro quedan amparadas por ella, una vez cada una. Con la reexpedición rechazada siguen retenidas y la regularización queda `incompleta` |
+| CP-FIS-475 | **Egreso en espera con una regularización abierta.** Se devuelve una venta de una global con regularización autorizada: `EmisionDeNotasDeCredito` no emite y el reintento responde `en_espera` (caso 12 de la enmienda de reintento). Mientras la regularización esté abierta, **incluso `incompleta`**, el egreso sigue **en espera**. Solo se emite, **una** vez, cuando exista un comprobante **vivo** que ampare la venta; cuál, pendiente del contador, pregunta 41. Nunca se relaciona con una global cancelada (caso 11 de la enmienda de reintento). La tarea corrida dos veces no lo duplica |
+| CP-FIS-476 | **Salida de `incompleta`:** (a) con la reexpedición rechazada, registrar el paso reintentado y confirmado devuelve la regularización a `en_curso`; enviarlo dos veces o diez a la vez da un paso y un evento; (b) descartar desde `incompleta` sin la autorización de Ortega o sin la del contador da 422 `fis.regularizacion.egreso_sin_autorizacion`; (c) con las dos autorizaciones y una venta que quedaría sin comprobante vivo, da 422 `fis.regularizacion.descarte_sin_amparo` y no cambia nada; (d) con todas amparadas, se liberan y queda bitácora. En ningún momento hay una venta sin documento ni con dos |
+
+**Mutaciones que deben morir** (DEC-110: dinero, fiscal, concurrencia y contratos):
+1. Quitar la llave única activa de `fis_regularizacion_importe` (CP-FIS-461).
+2. Cerrar o liberar el importe al **solicitar** la cancelación y no al acuse (CP-FIS-462).
+3. Omitir la idempotencia del paso o de la autorización (CP-FIS-463).
+4. Cerrar con un paso rechazado o marcar `cerrada` en lugar de `incompleta` (CP-FIS-464).
+5. Ignorar el plazo vencido, o usar un plazo escrito en código (CP-FIS-465).
+6. Permitir una segunda cancelación de la global reexpedida con un grupo abierto (CP-FIS-466).
+7. Tomar el usuario del cuerpo, o no exigir el permiso (CP-FIS-467).
+8. Regularizar solo la última global de una venta con cobros (CP-FIS-468).
+9. Aceptar un paso sin compararlo con la propuesta (CP-FIS-469).
+10. Mover inventario o Finanzas al solicitar (CP-FIS-470).
+11. Cancelar la venta en VEN para simular una devolución (CP-FIS-471).
+12. Liberar las demás ventas de la global (`activo = 0` sin retención) al confirmar la cancelación (CP-FIS-474).
+13. Ampararlas con otro comprobante o en otra global mientras están retenidas: la prueba debe fallar (CP-FIS-474).
+14. Emitir el egreso de una devolución mientras la regularización de su global está abierta (CP-FIS-475).
+15. Encolar la cancelación de la global, o tocar la cola o un comprobante, al **preparar** la propuesta (CP-FIS-460).
+16. Dejar `incompleta` sin salida, o descartar liberando una venta sin comprobante vivo, o sin las dos autorizaciones (CP-FIS-476).
+17. Emitir el egreso mientras la regularización está `incompleta`, o relacionarlo con la global cancelada (CP-FIS-475).

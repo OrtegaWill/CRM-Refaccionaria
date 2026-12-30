@@ -13,13 +13,13 @@ import {
 import { exportarPublica, firmarDesafio, generarPar } from './claves';
 
 export const MENSAJE_ACTIVACION_NO_VALIDA =
-  'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pide un código nuevo al administrador.';
+  'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pida un código nuevo al administrador.';
 export const MENSAJE_SIN_CONTEXTO_SEGURO =
-  'Esta computadora debe abrir la aplicación por la dirección segura del servidor (https://). Pide al administrador esa dirección; desde esta dirección no se puede activar.';
+  'Esta computadora debe abrir la aplicación por la dirección segura del servidor (https://). Pida al administrador esa dirección; desde esta dirección no se puede activar.';
 export const MENSAJE_SIN_ALMACEN =
-  'Este navegador no permite guardar la identidad de la computadora (por ejemplo, en una ventana privada). Abre la aplicación en una ventana normal e inténtalo de nuevo.';
+  'Este navegador no permite guardar la identidad de la computadora (por ejemplo, en una ventana privada). Abra la aplicación en una ventana normal e inténtelo de nuevo.';
 export const MENSAJE_ACTIVADA_SIN_GUARDAR =
-  'El servidor aceptó el código, pero este navegador no pudo guardar la identidad. Pide al administrador un código nuevo y activa de nuevo en una ventana normal.';
+  'El servidor aceptó el código, pero este navegador no pudo guardar la identidad. Pida al administrador un código nuevo y active de nuevo en una ventana normal.';
 
 /** Descripción de la PC que viaja en la activación (SPEC-SYN-001 §5). */
 export interface DescripcionDePc {

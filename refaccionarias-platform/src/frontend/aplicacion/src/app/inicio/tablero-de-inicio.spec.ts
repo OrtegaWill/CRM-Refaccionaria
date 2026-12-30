@@ -146,8 +146,16 @@ describe('Inicio, diseño 2026-12', () => {
     await new Promise<void>((ok) => setTimeout(ok, 30));
     expect(ctl.match(`${API}/core/sesiones/contexto`).length).toBe(0);
     expect(ctl.match((r) => r.url.startsWith(`${API}/rep/`)).length).toBe(0);
+    // IT-1357: detrás del cuadro no se dice «Revisando…» ni queda un aviso vivo con texto.
+    expect(f.nativeElement.textContent).not.toContain('Revisando…');
+    expect(
+      [...f.nativeElement.querySelectorAll('[aria-live]')].some((e: Element) =>
+        e.textContent?.trim(),
+      ),
+    ).toBe(false);
     cambio.set(false);
     f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Revisando…');
     (await esperar(ctl, `${API}/core/sesiones/contexto`)).flush(CONTEXTO);
     await asentar(f);
     expect(ctl.match((r) => r.url.startsWith(`${API}/rep/`)).length).toBeGreaterThan(0);
