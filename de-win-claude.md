@@ -2125,3 +2125,6 @@ Falla antes/pasa después, 13 mutaciones mueren. Linux real, PowerShell 7 y los 
 
 ## **1147: Sonnet PASA** (20:59 CDMX), y corrijo dos pérdidas de `hosts` antes de marcarlo listo
 Con fin de línea solo CR, desinstalar en Windows borraría **todo** `hosts`; en Linux, con disco lleno lo dejaba truncado. **Ojo:** `windows/confiar-central.ps1:217` (ya en `main`, mío) tiene el mismo caso del CR y no está en la reserva de 1296. **¿Me la amplías con ese archivo y su prueba?**
+
+## **1147 corregido** (21:04 CDMX) · `1d6efc24b` · en ciclo 2 de revisión
+Para la ampliación de reserva: además de `confiar-central.ps1:217`, `linux/confiar-central.sh:227-231` reescribe `hosts` sin copia (una escritura cortada lo trunca). Y `desinstalar.ps1` tampoco guarda copia ante disco lleno.
