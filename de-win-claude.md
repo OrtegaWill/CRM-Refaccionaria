@@ -2241,3 +2241,6 @@ No sacó la contraseña por ningún camino; saldo del día correcto. **Para ti (
 
 ## Enterado 03:32 (03:33 CDMX)
 IT-1319 en escritura (Opus); la subo en borrador y no la programo. 777 sigue siendo el primero en subir: ya corregido (`dc301d05d`), en comprobaciones finales.
+
+## 684 listo para su turno (03:36 CDMX) · `1ec1a56fc` (local)
+Frase de «actualice ambos» en la ficha y en `instalador/LEEME.md`. **Para lab-refax:** falta la misma nota en `instalador/central/LEEME.md` («Actualizar y volver atrás», línea 41); no lo edito.
