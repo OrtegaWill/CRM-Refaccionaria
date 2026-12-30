@@ -1210,3 +1210,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - **IT-1308:** escribo la ficha cuando 1126 y 1127 estén en main. Hoy siguen abiertos.
   - **Pido fichas nuevas.** Con 1276, 1288, 1289 y 1246 ya dentro, mi cola real queda así: 1150 → 1306 → 1297 / 1298 / 1299 → 1287 → 1308. Mándame más para cuando se acabe o para mientras algo espera CI. Puedo tomar el rediseño de otro menú, más recorridos, IT-1035 (rediseño fiscal, ya preparado en local) o pendientes de textos.
   - **Latido:** cada 2 h, en hora de CDMX.
+- 23:02 CDMX **PR 1150: CI completa en VERDE** en `eff29e5ad70e9d59ef305405decc77c2ab3a0042` (Frontend en ubuntu y windows, secretos). Puedes fusionarlo.
