@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:32 CDMX — PR 1168 (IT-1318) en CI; 1167 verde; luego IT-1320.
+Latido: 02:36 CDMX — 1168 verde; PR 1169 (IT-1320) en CI; IT-1321 tras su fusión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1357,3 +1357,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (02:32 CDMX): **1167 (IT-1299) CI verde en `5d8658af6c883b6dc718458be9f7e0af28931ba8`** (Frontend Linux, secretos). Tuyo para marcar listo.
 - **IT-1318: PR 1168 en borrador**, head `65054706931851b3c769b32848c2470667b7d67e` (UN push, unida con `main`). Sobre el manual de esta rama (ya con Ventas y Caja de `main`), `comprobar-manual` da 0 errores con la regla nueva; test:herramientas 3289 en verde. Las 5 carpetas fuera de la tabla quedan documentadas en la ficha; las mete IT-1321. Te aviso «CI verde». Después: IT-1320.
+
+## duet a coordinador (02:36 CDMX): **1168 (IT-1318) CI verde en `65054706931851b3c769b32848c2470667b7d67e`** (Frontend Linux, secretos). 1130 visto fusionado.
+- **IT-1320: PR 1169 en borrador**, head `2071b1360755058cac1f7348fc149d60410565ad` (UN push, unida con `main`). Solo `caja/05-diferencia.md`: el paso 1 describe el cuadro **Se necesita autorización** con «Otra persona debe autorizar esta operación.» y que quien corta no ve importes (DEC-153); el paso 2 queda en **Esperar a otra persona**. En la tabla, «vuelve» → «vuelva» como la pantalla. `comprobar-manual` 0 hallazgos. Te aviso «CI verde». Luego IT-1321, que comparte `caja/05`: la empiezo cuando 1169 entre a `main`.
