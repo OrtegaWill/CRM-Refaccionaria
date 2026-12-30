@@ -4,7 +4,9 @@
 set -euo pipefail
 carpeta="${1:?Uso: huella.sh <carpeta> [--escribir]}"
 cd "$carpeta"
-lista="$(find . -type f ! -name HUELLA ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum)"
+# En Git Bash (Windows) sha256sum escribe «suma *./ruta» (marca de modo binario); windows/lib/comun.ps1 (Huella-Carpeta) y Linux usan
+# dos espacios. Se normaliza la marca y se sigue leyendo en binario: la suma es la de los bytes del archivo (IT-1048).
+lista="$(find . -type f ! -name HUELLA ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sed 's/^\([0-9a-f]\{64\}\) \*/\1  /')"
 huella="$(printf '%s\n' "$lista" | sha256sum | cut -d' ' -f1)"
 if [ "${2:-}" = "--escribir" ]; then
   printf '%s\n' "$lista" > MANIFIESTO.sha256
